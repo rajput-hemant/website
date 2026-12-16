@@ -16,19 +16,20 @@ A flavor (edition) is a complete visual version of the portfolio: tokens, fonts,
 
 `flavors/registry.ts` is the single list: id, name, tagline, picker swatch and `status`. `DEFAULT_FLAVOR` is `minimal`. The picker lists `future` editions as coming later, and the proxy never routes to them.
 
-| Id            | Name            | Status | Design doc                                       | 3D                                                 |
-| ------------- | --------------- | ------ | ------------------------------------------------ | -------------------------------------------------- |
+| Id            | Name            | Status | Design doc                                                                      | 3D                                                              |
+| ------------- | --------------- | ------ | ------------------------------------------------------------------------------- | --------------------------------------------------------------- |
 | `minimal`     | Minimal         | live   | `docs/architecture/architecture.md` sections 3, 4, 9; `docs/flavors/minimal.md` | glyphs on every route (`docs/flavors/minimal.md`); `/lab` stage |
-| `drawing-set` | Drawing Set     | live   | `docs/flavors/design.md`, `docs/guides/m2-scene-spec.md`                  | R3F linework plan chest                            |
-| `surface`     | Control Surface | live   | `docs/flavors/surface.md`                                     | Plain three.js knob                                |
-| `timetable`   | Timetable       | live   | `docs/flavors/timetable.md`                                   | R3F split-flap indicator                           |
-| `survey`      | Field Survey    | live   | `docs/flavors/survey.md`                                      | Plain three.js relief                              |
-| `press`       | Press Proof     | live   | `docs/flavors/press.md`                                       | R3F press                                          |
-| `darkroom`    | Darkroom        | future | `docs/mocks/darkroom.md`                              | Being built now, not yet on `portfolio-3d`         |
-| `jacquard`    | Jacquard        | future | `docs/mocks/jacquard.md`                              | Being built now, not yet on `portfolio-3d`         |
-| `maquette`    | Maquette        | future | `docs/mocks/maquette.md`                              | Not scheduled                                      |
-| `mission`     | Flight Plan     | live   | `docs/flavors/mission.md`                                     | Plain three.js orthographic globe                  |
-| `calibre`     | Calibre         | live   | `docs/flavors/calibre.md`                                     | R3F watch movement                                 |
+| `drawing-set` | Drawing Set     | live   | `docs/flavors/design.md`, `docs/guides/m2-scene-spec.md`                        | R3F linework plan chest                                         |
+| `surface`     | Control Surface | live   | `docs/flavors/surface.md`                                                       | Plain three.js knob                                             |
+| `timetable`   | Timetable       | live   | `docs/flavors/timetable.md`                                                     | R3F split-flap indicator                                        |
+| `survey`      | Field Survey    | live   | `docs/flavors/survey.md`                                                        | Plain three.js relief                                           |
+| `press`       | Press Proof     | live   | `docs/flavors/press.md`                                                         | R3F press                                                       |
+| `darkroom`    | Darkroom        | future | `docs/mocks/darkroom.md`                                                        | Being built now, not yet on `portfolio-3d`                      |
+| `jacquard`    | Jacquard        | future | `docs/mocks/jacquard.md`                                                        | Being built now, not yet on `portfolio-3d`                      |
+| `maquette`    | Maquette        | future | `docs/mocks/maquette.md`                                                        | Not scheduled                                                   |
+| `mission`     | Flight Plan     | live   | `docs/flavors/mission.md`                                                       | Plain three.js orthographic globe                               |
+| `calibre`     | Calibre         | live   | `docs/flavors/calibre.md`                                                       | R3F watch movement                                              |
+| `runout`      | Run-out         | live   | `docs/flavors/runout.md`                                                        | R3F record and sleeve, shader grooves                           |
 
 ## Routing (as built)
 
