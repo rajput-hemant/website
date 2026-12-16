@@ -74,6 +74,7 @@ export function OwnerSignIn() {
         <input
           ref={inputRef}
           id={`${id}-passphrase`}
+          name="passphrase"
           type="password"
           autoComplete="current-password"
           required
