@@ -11,7 +11,7 @@
 ## Categories
 
 - [Architecture](architecture/architecture.md)
-- [Flavor architecture and design](flavors/README.md), with individual flavor notes in [flavors/](flavors/)
+- [Flavor architecture and design](flavors/README.md), with individual flavor notes in [flavors/](flavors/), the newest being [Broadside](flavors/broadside.md)
 - [Guides](guides/): Ask, Sanity and the scene specification
 - [Mocks](mocks/): design inputs
 - [Reference](reference/): prose and content facts
