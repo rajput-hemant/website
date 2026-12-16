@@ -3,6 +3,7 @@ import { ExternalLink as Calibre } from "@/flavors/calibre/components/ui/externa
 import { ExternalLink as Darkroom } from "@/flavors/darkroom/components/ui/external-link";
 import { ExternalLink as DrawingSet } from "@/flavors/drawing-set/components/ui/external-link";
 import { ExternalLink as Jacquard } from "@/flavors/jacquard/components/ui/external-link";
+import { ExternalLink as Kiln } from "@/flavors/kiln/components/ui/external-link";
 import { ExternalLink as Maquette } from "@/flavors/maquette/components/ui/external-link";
 import { ExternalLink as Minimal } from "@/flavors/minimal/components/ui/external-link";
 import { ExternalLink as Mission } from "@/flavors/mission/components/ui/external-link";
@@ -24,6 +25,7 @@ const LINKS: [string, Anchor][] = [
   ["darkroom", Darkroom],
   ["drawing-set", DrawingSet],
   ["jacquard", Jacquard],
+  ["kiln", Kiln],
   ["maquette", Maquette],
   ["minimal", Minimal],
   ["mission", Mission],

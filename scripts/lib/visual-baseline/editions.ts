@@ -15,6 +15,10 @@ import {
   defaultPrefs as jacquardPrefs,
 } from "@/flavors/jacquard/lib/prefs";
 import {
+  PREFS_KEY as kilnKey,
+  defaultPrefs as kilnPrefs,
+} from "@/flavors/kiln/lib/prefs";
+import {
   PREFS_KEY as maquetteKey,
   defaultPrefs as maquettePrefs,
 } from "@/flavors/maquette/lib/prefs";
@@ -74,6 +78,7 @@ export const editionPrefs: Record<LiveFlavorId, EditionPrefs> = {
   mission: { storageKey: missionKey, defaults: missionPrefs },
   maquette: { storageKey: maquetteKey, defaults: maquettePrefs },
   calibre: { storageKey: calibreKey, defaults: calibrePrefs },
+  kiln: { storageKey: kilnKey, defaults: kilnPrefs },
 };
 
 export function prefsForVariant(

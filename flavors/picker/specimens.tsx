@@ -1,3 +1,9 @@
+import {
+  cropBox,
+  VesselPlate,
+} from "@/flavors/kiln/components/vessel/vessel-plate";
+import { readSource, vesselParams } from "@/flavors/kiln/lib/vessel/form";
+import { drawPlate } from "@/flavors/kiln/lib/vessel/plate";
 import type { FlavorMeta, LiveFlavorId } from "@/flavors/registry";
 
 import type { SiteIdentity } from "@/lib/data/identity";
@@ -1101,6 +1107,68 @@ function CalibreSpecimen({ ground, ink, accent }: Swatch) {
   );
 }
 
+/** The Kiln Book tile's pots, thrown by the edition's own generator so the tile shows the real thing. */
+const KILN_POTS = [
+  {
+    slug: "ewer",
+    year: 2022,
+    stack: ["a", "b", "c", "d"],
+    status: "maintained",
+  },
+  {
+    slug: "vessel-b",
+    year: 2022,
+    stack: ["a", "b", "c", "d"],
+    status: "maintained",
+  },
+  {
+    slug: "jar",
+    year: 2022,
+    stack: ["a", "b", "c", "d"],
+    status: "maintained",
+  },
+].map((source) => drawPlate(vesselParams(readSource(source, 2026)), 36));
+
+/** The pots side by side on the shelf line, laid out once. */
+const KILN_SHELF = KILN_POTS.reduce<
+  {
+    plate: (typeof KILN_POTS)[number];
+    box: { x: number; y: number; width: number; height: number };
+  }[]
+>((placed, plate) => {
+  const [, , w = "0", h = "0"] = cropBox(plate).split(" ");
+  const width = Number(w) * 0.56;
+  const height = Number(h) * 0.56;
+  const last = placed.at(-1);
+  const x = last ? last.box.x + last.box.width + 6 : 40;
+  return [...placed, { plate, box: { x, y: 196 - height, width, height } }];
+}, []);
+
+/** A shelf in the studio: three generated pots at one scale, a catalogue caption under them. */
+function KilnSpecimen({ ground, ink, accent }: Swatch) {
+  const placed = KILN_SHELF;
+  return (
+    <svg viewBox="0 0 400 280" {...svgProps}>
+      <rect width="400" height="280" fill={ground} />
+      <rect y="186" width="400" height="16" fill={ink} opacity="0.07" />
+      <rect y="202" width="400" height="5" fill={ink} opacity="0.16" />
+      {placed.map(({ plate, box }, i) => (
+        <VesselPlate
+          key={i}
+          plate={plate}
+          id={`picker-kiln-${i}`}
+          crop
+          place={box}
+        />
+      ))}
+      <rect x="52" y="228" width="34" height="3" fill={accent} />
+      <rect x="96" y="228" width="120" height="3" fill={ink} opacity="0.55" />
+      <rect x="52" y="240" width="190" height="2" fill={ink} opacity="0.3" />
+      <rect x="52" y="250" width="140" height="2" fill={ink} opacity="0.3" />
+    </svg>
+  );
+}
+
 export const liveSpecimens: Record<
   LiveFlavorId,
   (swatch: Swatch, who: SiteIdentity) => React.ReactNode
@@ -1116,6 +1184,7 @@ export const liveSpecimens: Record<
   mission: MissionSpecimen,
   maquette: MaquetteSpecimen,
   calibre: CalibreSpecimen,
+  kiln: KilnSpecimen,
 };
 
 /** A generic page in an unbuilt edition's palette. */

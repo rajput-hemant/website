@@ -85,6 +85,12 @@
       }
     },
     {
+      "files": ["flavors/kiln/**", "app/f/kiln/**"],
+      "options": {
+        "tailwindStylesheet": "./flavors/kiln/styles.css"
+      }
+    },
+    {
       "files": ["flavors/picker/**", "app/flavors/**"],
       "options": {
         "tailwindStylesheet": "./flavors/picker/styles.css"

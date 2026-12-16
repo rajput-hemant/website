@@ -21,6 +21,7 @@ import calibre from "../flavors/calibre/lib/cn-config";
 import darkroom from "../flavors/darkroom/lib/cn-config";
 import drawingSet from "../flavors/drawing-set/lib/cn-config";
 import jacquard from "../flavors/jacquard/lib/cn-config";
+import kiln from "../flavors/kiln/lib/cn-config";
 import maquette from "../flavors/maquette/lib/cn-config";
 import minimal from "../flavors/minimal/lib/cn-config";
 import mission from "../flavors/mission/lib/cn-config";
@@ -35,6 +36,7 @@ export const editionConfigs: Record<string, ConfigExtension> = {
   darkroom,
   "drawing-set": drawingSet,
   jacquard,
+  kiln,
   maquette,
   minimal,
   mission,
