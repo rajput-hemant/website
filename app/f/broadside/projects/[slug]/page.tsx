@@ -8,6 +8,7 @@ import { Container } from "@/flavors/broadside/components/ui/container";
 import { PageHeader } from "@/flavors/broadside/components/ui/page-header";
 import { RichText } from "@/flavors/broadside/components/ui/rich-text";
 import { SectionHead } from "@/flavors/broadside/components/ui/section-head";
+import { SheetRail } from "@/flavors/broadside/components/work/sheet-rail";
 import { SiblingLink } from "@/flavors/broadside/components/work/sibling-link";
 import { coverPlate, pad2, platesOf } from "@/flavors/broadside/lib/plates";
 
@@ -49,11 +50,11 @@ export default async function ProjectPage({ params }: Props) {
   ].filter((link): link is { label: string; href: string } => !!link.href);
 
   const sections = [
-    { href: "#brief-heading", label: "The brief" },
+    { id: "brief-heading", label: "The brief" },
     ...(project.stack.length > 0
-      ? [{ href: "#stack-heading", label: "The stack" }]
+      ? [{ id: "stack-heading", label: "The stack" }]
       : []),
-    { href: "#more-projects", label: "Next project" },
+    { id: "more-projects", label: "Next project" },
   ];
   const tools = `${project.stack.length} ${project.stack.length === 1 ? "tool" : "tools"}`;
 
@@ -101,29 +102,7 @@ export default async function ProjectPage({ params }: Props) {
       </PageHeader>
 
       <Container className="mt-section grid gap-x-10 gap-y-14 lg:grid-cols-12">
-        <nav
-          aria-labelledby="rail-heading"
-          className="lg:sticky lg:top-24 lg:col-span-3 lg:self-start"
-        >
-          <h2 id="rail-heading" className="border-t-2 border-ink pt-4 meta">
-            On this sheet
-          </h2>
-          <ol className="mt-3">
-            {sections.map((section, i) => (
-              <li key={section.href}>
-                <a
-                  href={section.href}
-                  className="group flex min-h-11 items-baseline gap-4 border-b border-line py-2.5 text-lead font-semibold transition-colors duration-(--duration-ui) fine:hover:text-signal-ink"
-                >
-                  <span aria-hidden className="w-6 meta">
-                    {pad2(i + 1)}
-                  </span>
-                  {section.label}
-                </a>
-              </li>
-            ))}
-          </ol>
-        </nav>
+        <SheetRail sections={sections} />
         <div className="min-w-0 lg:col-span-8 lg:col-start-5">
           {project.image ? (
             <figure className="m-0 mb-12">

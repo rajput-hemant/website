@@ -23,7 +23,10 @@ export default function OwnerPage() {
           lede="Sign in with your passphrase to answer on the sheet and moderate new questions in place."
         />
         <Container className="mt-12">
-          <OwnerSignIn />
+          <div className="max-w-md border-t-2 border-ink pt-6">
+            <p className="mb-6 meta">The proof desk</p>
+            <OwnerSignIn />
+          </div>
         </Container>
       </OwnerProvider>
     </Page>
