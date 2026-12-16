@@ -63,6 +63,7 @@ import { SceneMonitor } from "@/components/semantic/scene/scene-monitor";
 const W = HALL.width / 2;
 const MATERIALS: readonly Material[] = ["bronze", "plaster", "basalt", "frame"];
 const WALL = 0.3;
+const WHITE = new Color(0xffffff);
 
 /** A soft vertical or radial ramp, for beams, pools and contact shadows. */
 function rampTexture(kind: "beam" | "pool" | "shadow") {
@@ -89,6 +90,16 @@ function rampTexture(kind: "beam" | "pool" | "shadow") {
     }
     g.fillStyle = grad;
     g.fillRect(0, 0, 128, 128);
+    if (kind === "beam") {
+      // Feather the sides too, so a beam is a haze, not a pane of glass.
+      const edge = g.createLinearGradient(0, 0, 128, 0);
+      edge.addColorStop(0, "rgba(255,255,255,0)");
+      edge.addColorStop(0.5, "rgba(255,255,255,1)");
+      edge.addColorStop(1, "rgba(255,255,255,0)");
+      g.globalCompositeOperation = "destination-in";
+      g.fillStyle = edge;
+      g.fillRect(0, 0, 128, 128);
+    }
   }
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;
@@ -127,13 +138,16 @@ function architecture(bays: number) {
     box(HALL.width, H, WALL, 0, H / 2, back - WALL / 2),
   ];
   const laylights: BufferGeometry[] = [];
+  const lintels: BufferGeometry[] = [];
   for (let i = 0; i < bays; i++) {
     const z = bayCentre(i) + HALL.bay / 2;
     if (i > 0) {
       const side = W - door;
       walls.push(
         box(side, H, WALL, -door - side / 2, H / 2, z),
-        box(side, H, WALL, door + side / 2, H / 2, z),
+        box(side, H, WALL, door + side / 2, H / 2, z)
+      );
+      lintels.push(
         box(HALL.door.width, H - doorH, WALL, 0, doorH + (H - doorH) / 2, z)
       );
     }
@@ -143,12 +157,16 @@ function architecture(bays: number) {
         .translate(0, H - 0.02, bayCentre(i))
     );
   }
-  return {
+  const merged = {
     floor,
     ceiling,
     walls: mergeGeometries(walls),
     laylights: mergeGeometries(laylights),
+    // A hall of one bay has no doorway, so nothing to merge.
+    lintels: lintels.length > 0 ? mergeGeometries(lintels) : null,
   };
+  for (const part of [...walls, ...laylights, ...lintels]) part.dispose();
+  return merged;
 }
 
 /** One work's pieces, extruded from the same silhouettes the plates draw. */
@@ -384,15 +402,22 @@ function createGallery(onDriven: (driven: boolean) => void) {
     ceiling.name = "ceiling";
     const walls = new Mesh(arch.walls, wallMat);
     walls.receiveShadow = true;
+    walls.name = "walls";
     const laylights = new Mesh(arch.laylights, laylightMat);
     laylights.name = "ceiling";
     built.add(floor, ceiling, walls, laylights);
     disposables.push(arch.floor, arch.ceiling, arch.walls, arch.laylights);
+    if (arch.lintels) {
+      const lintels = new Mesh(arch.lintels, wallMat);
+      lintels.name = "ceiling";
+      built.add(lintels);
+      disposables.push(arch.lintels);
+    }
 
     const plinths: BufferGeometry[] = [];
     const labels: BufferGeometry[] = [];
     const shadows: BufferGeometry[] = [];
-    const half = HALL.plinth.width;
+    const pw = HALL.plinth.width;
     const ph = HALL.plinth.height;
     const slots = plan.works.length + 1;
     beams = new Mesh(quads(slots * 2), beamMat);
@@ -407,10 +432,12 @@ function createGallery(onDriven: (driven: boolean) => void) {
     const place = (n: number) => {
       const side = sideOf(n);
       const { x, z } = plinthAt(n, side);
-      plinths.push(box(half, ph, half, x, ph / 2, z));
+      plinths.push(box(pw, ph, pw, x, ph / 2, z));
       labels.push(box(0.012, 0.17, 0.26, side * (W - 0.006), 1.42, z + 1.38));
       shadows.push(
-        new PlaneGeometry(1.5, 1.5).rotateX(-Math.PI / 2).translate(x, 0.004, z)
+        new PlaneGeometry(1.15, 1.15)
+          .rotateX(-Math.PI / 2)
+          .translate(x, 0.004, z)
       );
       // Two crossed quads make the beam read from any side.
       const i = n - 1;
@@ -533,12 +560,17 @@ function createGallery(onDriven: (driven: boolean) => void) {
       .copy(theme.ceiling)
       .lerp(theme.spot, theme.dark ? 0.1 : 0.5)
       .multiplyScalar(theme.dark ? 0.28 : 1.06);
-    hemi.color.copy(theme.spot);
+    // North light by day is neutral, a touch of the ceiling's own white; the
+    // warm tungsten belongs to the spotlights alone.
+    if (theme.dark) hemi.color.copy(theme.spot);
+    else hemi.color.copy(theme.ceiling).lerp(WHITE, 0.6);
     hemi.groundColor.copy(theme.floor);
-    hemi.intensity = theme.dark ? 0.22 : 1.75;
+    // The hemisphere's irradiance meets a Lambert albedo over pi, so
+    // daylight needs about pi to show the limewash at its own colour.
+    hemi.intensity = theme.dark ? 0.22 : 3.6;
     key.color.copy(theme.spot);
     for (const fill of fills) fill.color.copy(theme.spot);
-    shadowMat.opacity = theme.dark ? 0.65 : 0.32;
+    shadowMat.opacity = theme.dark ? 0.65 : 0.24;
     glowDirty = true;
     kick();
   }
@@ -598,8 +630,13 @@ function createGallery(onDriven: (driven: boolean) => void) {
     plan = next;
     const routeChanged = state.route !== route;
     route = state.route;
+    // The plan lifts the ceiling off and cuts the walls down to a dado, as
+    // the drawn plan does, so every bay reads from above.
+    const planView = route === "projects";
     for (const mesh of built.children) {
-      if (mesh.name === "ceiling") mesh.visible = route !== "projects";
+      if (mesh.name === "ceiling") mesh.visible = !planView;
+      if (mesh.name === "walls")
+        mesh.scale.y = planView ? HALL.planWall / HALL.height : 1;
     }
     // From above, a beam is only a wedge across the floor; the pools say enough.
     if (beams) beams.visible = route !== "projects";

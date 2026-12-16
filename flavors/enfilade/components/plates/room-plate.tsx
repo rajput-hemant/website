@@ -274,7 +274,7 @@ export function RoomPlate({
   const front = HALL.bay / 2;
   const back = bayCentre(bays - 1) - HALL.bay / 2;
   const cut = station.kind === "plan";
-  const wallTop = cut ? 1.6 : HALL.height;
+  const wallTop = cut ? HALL.planWall : HALL.height;
   const camera = view.position;
   const ids = {
     beam: `${id}-beam`,
