@@ -78,9 +78,12 @@ export function mountWorld(
   });
   const offDeck = deckStore.subscribe(() => kick(2));
   // Sound turned off, or the tab hidden: the surface noise stops with it.
+  // Sound turned back on while the record plays: it comes back.
   const hush = () => {
-    if (!isSoundOn() || document.hidden) sounds.surface(false);
     if (document.hidden) setPlaying(false);
+    sounds.surface(
+      deckStore.getState().playing && isSoundOn() && !document.hidden
+    );
   };
   const soundObserver = new MutationObserver(hush);
   soundObserver.observe(document.documentElement, {
