@@ -26,7 +26,7 @@ export function Threads({
   return (
     <div className={cn("min-w-0", className)}>
       <div className="relative">
-        <ol>
+        <ol className="relative z-10">
           {loom.rows.map((row) => {
             const end = row.start + row.length;
             const right = row.start > 0.5;
@@ -39,7 +39,7 @@ export function Threads({
                 <Link
                   href={hrefFor(row.role.id)}
                   className={cn(
-                    "group absolute top-0.5 flex max-w-full flex-col items-start gap-0 md:flex-row md:items-baseline md:gap-3 md:whitespace-nowrap",
+                    "group absolute top-0.5 flex max-w-full flex-col items-start gap-0 max-md:[text-shadow:0_0_4px_var(--color-ground),0_0_8px_var(--color-ground),0_0_12px_var(--color-ground)] md:flex-row md:items-baseline md:gap-3 md:whitespace-nowrap",
                     "max-md:right-auto! max-md:left-0!",
                     right && "md:text-right"
                   )}
