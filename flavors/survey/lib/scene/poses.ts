@@ -141,8 +141,9 @@ export function poseFor(
   const lastYear = Math.max(relief.from, ...sites.map((s) => s.year));
   const recent = sites.filter((s) => s.year === lastYear);
   const land = { x: coast - 40, p: 150 };
-  const trials = trialPoints(relief).map(({ x, p }) => ({ x, p }));
-  const trial = trialPoints(relief).find((t) => t.slug === target);
+  const staked = trialPoints(relief);
+  const trials = staked.map(({ x, p }) => ({ x, p }));
+  const trial = staked.find((t) => t.slug === target);
 
   const pick = (): { points: Focus[]; focus: Focus } => {
     switch (route) {
@@ -155,7 +156,7 @@ export function poseFor(
         };
       case "work":
         return {
-          points: summits.map((s) => ({ ...s, h: s.h })),
+          points: summits,
           focus: summit ?? current ?? land,
         };
       case "about":
@@ -321,7 +322,7 @@ export function propsFor(
       return [
         {
           kind: "theodolite",
-          ...THEODOLITE(relief),
+          ...theodoliteAt(relief),
           id: "place:/now",
           ...(peak && { to: [peak.x, peak.p] }),
         },
@@ -403,10 +404,9 @@ export function propsFor(
 }
 
 /** Where home's theodolite stands: at the coast, on the boundary. */
-export const THEODOLITE = (relief: Relief) => ({
-  x: relief.coast - 16,
-  p: SHEET.BOUNDARY,
-});
+export function theodoliteAt(relief: Relief) {
+  return { x: relief.coast - 16, p: SHEET.BOUNDARY };
+}
 
 /** The relief with this page's props on it, for its inset and poster. */
 export function withProps(

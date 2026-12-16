@@ -1,7 +1,9 @@
 import { loupe } from "@/flavors/survey/lib/loupe";
 import {
   heightAt,
+  LOUPE_RADIUS,
   SHEET,
+  TILT,
   type Prop,
   type PropKind,
 } from "@/flavors/survey/lib/relief";
@@ -57,9 +59,8 @@ export type PropFrame = {
 };
 
 /** World y per sheet unit of height on screen: the camera's 64 degree tilt. */
-const Y_SCALE = 1 / 0.436;
+const Y_SCALE = 1 / TILT;
 const HEIGHT = SHEET.LIFT * Y_SCALE;
-const LOUPE_RADIUS = 80;
 const MAX = 48;
 const RISE = 6;
 /** A filtered-out marker sinks below the ground. */

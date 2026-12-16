@@ -1,4 +1,4 @@
-import { SHEET } from "@/flavors/survey/lib/relief";
+import { SHEET, TILT } from "@/flavors/survey/lib/relief";
 import type { Board } from "@/flavors/survey/lib/scene/poses";
 import {
   DoubleSide,
@@ -113,7 +113,7 @@ export function createOverprint(
       p,
       x0: Math.max(SHEET.X0, x - sx * 2.4),
       x1: Math.min(board.coast, x + sx * 2.4),
-      top: ((h + 3) * SHEET.LIFT) / 0.436,
+      top: ((h + 3) * SHEET.LIFT) / TILT,
     };
   };
 
@@ -203,7 +203,7 @@ export function createOverprint(
     if (plane.visible) {
       plane.position.set(cut.x0, 0, cut.p);
       plane.scale.set(Math.max(1, cut.x1 - cut.x0), cut.top, 1);
-      size.set(cut.x1 - cut.x0, cut.top * 0.436);
+      size.set(cut.x1 - cut.x0, cut.top * TILT);
       uniforms.uCut.value.set(cut.p, cut.x0, cut.x1, 1);
     } else {
       uniforms.uCut.value.set(0, 0, 0, 0);

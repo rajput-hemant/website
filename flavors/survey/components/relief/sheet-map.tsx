@@ -13,6 +13,7 @@ import {
   heightAt,
   isoMonth,
   labelBox,
+  LOUPE,
   monthLabel,
   readout,
   readoutPlacement,
@@ -280,8 +281,8 @@ export function SheetMap({
             strokeWidth="0.9"
           />
           <ellipse
-            rx="84"
-            ry="76"
+            rx={LOUPE.RX}
+            ry={LOUPE.RY}
             className="fill-none stroke-ink opacity-50"
             strokeWidth="0.4"
           />

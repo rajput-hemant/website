@@ -33,6 +33,16 @@ export const SHEET = {
   BOUNDARY: 230,
 } as const;
 
+/**
+ * Screen height per unit of world height under the scene camera's 64 degree
+ * tilt; the relief mesh and its props divide by it so the oblique matches
+ * the SVG's `LIFT`.
+ */
+export const TILT = 0.436;
+
+/** The loupe's magnifying radius on the relief, sheet units. */
+export const LOUPE_RADIUS = 80;
+
 /** Relative spread of a hill east to west, as a share of its time span. */
 const EAST_SPREAD = 0.375;
 const LANE_TOP = 36;
@@ -154,7 +164,11 @@ export const monthAt = (relief: Pick<Relief, "from" | "yearW">, x: number) =>
 export const rowOf = (p: number) => clamp(9 - Math.floor(p / SHEET.ROW), 0, 9);
 
 /** "24 03": the grid square a point falls in. */
-export function gridRef(relief: Relief, x: number, p: number): string {
+export function gridRef(
+  relief: Pick<Relief, "from" | "yearW">,
+  x: number,
+  p: number
+): string {
   const year = Math.floor(monthAt(relief, x) / 12);
   return `${pad2(year % 100)} ${pad2(rowOf(p))}`;
 }
@@ -285,7 +299,7 @@ export function buildRelief(
         featured: project.featured,
         x,
         p,
-        ref: `${pad2(year % 100)} ${pad2(rowOf(p))}`,
+        ref: gridRef(frame, x, p),
       });
     });
   }
@@ -415,8 +429,9 @@ export function readoutPlacement(x: number, p: number, narrow: boolean) {
 export type Ring = { points: [number, number][]; closed: boolean };
 
 const STEP = 10;
-const P_MIN = -80;
-const P_MAX = 540;
+/** Northing range the contours (and the relief mesh) cover, past the sheet both ways. */
+export const P_MIN = -80;
+export const P_MAX = 540;
 
 /**
  * Contours of the relief at `level` months, traced with marching squares

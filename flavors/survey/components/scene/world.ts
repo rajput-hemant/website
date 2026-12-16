@@ -4,7 +4,13 @@ import {
   onLoupe,
   restLoupe,
 } from "@/flavors/survey/lib/loupe";
-import { SHEET } from "@/flavors/survey/lib/relief";
+import {
+  LOUPE_RADIUS,
+  P_MAX,
+  P_MIN,
+  SHEET,
+  TILT,
+} from "@/flavors/survey/lib/relief";
 import {
   decodeBoard,
   fit,
@@ -37,14 +43,11 @@ import { createProps, type PropFrame } from "./props";
 import { fragmentShader, MAX_HILLS, vertexShader } from "./shaders";
 
 /** World height per month in a role; with the camera's 64 degree tilt this is the SVG's 3.4 lift. */
-const HEIGHT = SHEET.LIFT / 0.436;
-const LOUPE_RADIUS = 80;
-const P_MIN = -80;
-const P_MAX = 540;
+const HEIGHT = SHEET.LIFT / TILT;
 const DISTANCE = 1000;
 
-const FORWARD = new Vector3(0, -0.9, -0.436).normalize();
-const UP = new Vector3(0, 0.436, -0.9).normalize();
+const FORWARD = new Vector3(0, -0.9, -TILT).normalize();
+const UP = new Vector3(0, TILT, -0.9).normalize();
 const Y_AXIS = new Vector3(0, 1, 0);
 const X_AXIS = new Vector3(1, 0, 0);
 
