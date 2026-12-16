@@ -50,7 +50,7 @@ export default async function ProjectPage({
     <Page>
       <PageHeader
         plate={pad2(plate.n)}
-        kicker={`${projectStatusLabels[project.status]}, of ${of}`}
+        kicker={projectStatusLabels[project.status]}
         title={project.name}
         lede={project.tagline}
         meta={[
@@ -142,7 +142,10 @@ export default async function ProjectPage({
               </li>
             ))}
           </ul>
-          <p className="micro">Cut as a {formName(plate.form).toLowerCase()}</p>
+          <p className="micro">
+            Cut as {/^[aeiou]/i.test(formName(plate.form)) ? "an" : "a"}{" "}
+            {formName(plate.form).toLowerCase()}
+          </p>
         </section>
       </Container>
 

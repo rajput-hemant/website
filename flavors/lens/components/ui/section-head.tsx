@@ -41,7 +41,7 @@ export function SectionHead({
         </h2>
       </div>
       {aside || action ? (
-        <div className="grid gap-1.5 sm:justify-items-end sm:text-right">
+        <div className="grid gap-1.5 sm:max-w-[24ch] sm:justify-items-end sm:text-right">
           {aside ? <div className="grid gap-1.5 micro">{aside}</div> : null}
           {action}
         </div>

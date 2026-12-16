@@ -38,7 +38,7 @@ export function Plate({
         <span data-plate-text className="micro">
           {view.kicker}
         </span>
-        <span data-plate-text className="micro">
+        <span data-plate-text className="micro normal-case">
           {view.readout}
         </span>
       </div>

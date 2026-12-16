@@ -73,7 +73,7 @@ export async function ResumeDocument({
   const indexOf = (part: number) =>
     parts.slice(0, part + 1).filter(Boolean).length;
   return (
-    <Container className="mt-12">
+    <Container className="mt-12 pb-section">
       <div
         data-print="hide"
         className="flex flex-wrap items-center justify-between gap-4 pb-6"

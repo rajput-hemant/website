@@ -10,7 +10,7 @@ const H = 176;
 /**
  * The career as an optical path, drawn: light enters from the left, passes
  * through one element per role (as wide as the role was long, concurrent
- * roles nested as a cemented doublet), and comes to focus at today.
+ * roles stacked across the beam), and comes to focus at today.
  * Decorative: the list beside it carries every fact.
  */
 export function OpticalPath({
@@ -48,27 +48,33 @@ export function OpticalPath({
         vectorEffect="non-scaling-stroke"
       />
       {path.elements.map((element) => {
-        const x0 = x(element.start);
-        const x1 = Math.max(x0 + 3, x(element.start + element.months));
-        const half = Math.max(14, 44 - element.lane * 12);
-        const bulge = Math.min(14, (x1 - x0) * 0.35 + 3);
+        const left = x(element.start);
+        const right = Math.max(left + 6, x(element.start + element.months));
+        /* The faces bulge outward from inside the element's span, so
+           elements that meet end to end touch without overlapping. */
+        const inset = Math.min(12, (right - left) * 0.25);
+        const x0 = left + inset;
+        const x1 = right - inset;
+        const band = 96 / path.lanes;
+        const cy = AXIS + (element.lane - (path.lanes - 1) / 2) * band;
+        const half = Math.min(42, band * 0.4);
+        const bulge = inset;
         return (
           <g key={element.role.id}>
             <path
-              d={`M${x0} ${AXIS - half} Q${x0 - bulge} ${AXIS} ${x0} ${AXIS + half} L${x1} ${AXIS + half} Q${x1 + bulge} ${AXIS} ${x1} ${AXIS - half} Z`}
+              d={`M${x0} ${cy - half} Q${x0 - bulge} ${cy} ${x0} ${cy + half} L${x1} ${cy + half} Q${x1 + bulge} ${cy} ${x1} ${cy - half} Z`}
               className={cn(
                 element.current
                   ? "fill-beam/15 stroke-beam"
-                  : "fill-ground stroke-ink",
-                element.lane > 0 && "fill-raise"
+                  : "fill-ground stroke-ink"
               )}
               strokeWidth={1}
               vectorEffect="non-scaling-stroke"
             />
-            {element.lane === 0 ? (
+            {x1 - x0 > 24 ? (
               <text
                 x={(x0 + x1) / 2}
-                y={AXIS - half - 12}
+                y={cy + 4}
                 textAnchor="middle"
                 className="fill-faint font-mono text-[11px] tracking-[0.06em] max-sm:hidden"
               >

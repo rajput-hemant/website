@@ -29,7 +29,7 @@ export function BenchLayout({
           {bench}
         </div>
       </div>
-      <div className="min-w-0 pb-section lg:col-span-6 lg:row-start-2">
+      <div className="min-w-0 pb-[clamp(3rem,1rem+6vw,7rem)] lg:col-span-6 lg:row-start-2">
         {children}
       </div>
     </Container>

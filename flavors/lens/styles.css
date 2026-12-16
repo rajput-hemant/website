@@ -234,7 +234,7 @@
     inset: 0;
     display: grid;
     grid-template-rows: auto 1fr auto;
-    padding: clamp(0.875rem, 2.4cqmin, 1.5rem);
+    padding: clamp(1.25rem, 2.4cqmin, 1.5rem);
     color: var(--color-ink);
     pointer-events: none;
     user-select: none;
@@ -252,8 +252,8 @@
   /* The optical axis and its scale, which the glass bends. */
   .plate-axis {
     position: absolute;
-    left: clamp(0.875rem, 2.4cqmin, 1.5rem);
-    right: clamp(0.875rem, 2.4cqmin, 1.5rem);
+    left: clamp(1.25rem, 2.4cqmin, 1.5rem);
+    right: clamp(1.25rem, 2.4cqmin, 1.5rem);
     top: 50%;
     height: 1px;
     background: var(--color-line-strong);
@@ -261,8 +261,8 @@
 
   .plate-scale {
     position: absolute;
-    left: clamp(0.875rem, 2.4cqmin, 1.5rem);
-    right: clamp(0.875rem, 2.4cqmin, 1.5rem);
+    left: clamp(1.25rem, 2.4cqmin, 1.5rem);
+    right: clamp(1.25rem, 2.4cqmin, 1.5rem);
     top: calc(50% + 0.5rem);
     height: 6px;
     color: var(--color-line-strong);

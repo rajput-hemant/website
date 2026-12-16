@@ -24,12 +24,14 @@ export function NavLinks({ className }: { className?: string }) {
           <Link
             href={item.href}
             aria-current={isActive(pathname, item.href) ? "page" : undefined}
-            className="group relative flex min-h-11 items-baseline gap-2 text-[0.9375rem] whitespace-nowrap text-soft transition-colors duration-(--duration-ui) aria-[current=page]:text-ink fine:hover:text-ink"
+            className="group relative flex min-h-11 items-center text-[0.9375rem] whitespace-nowrap text-soft transition-colors duration-(--duration-ui) aria-[current=page]:text-ink fine:hover:text-ink"
           >
-            <span aria-hidden className="micro text-[0.625rem]">
-              {pad2(item.plate ?? 0)}
+            <span className="flex items-baseline gap-2">
+              <span aria-hidden className="micro text-[0.625rem]">
+                {pad2(item.plate ?? 0)}
+              </span>
+              {item.label}
             </span>
-            {item.label}
             <span
               aria-hidden
               className="spectrum absolute inset-x-0 bottom-2 h-px origin-left scale-x-0 transition-transform duration-(--duration-slow) ease-(--ease-out) group-aria-[current=page]:scale-x-100"

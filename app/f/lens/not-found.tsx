@@ -57,7 +57,7 @@ export default function NotFound() {
                 kicker: "No plate",
                 title: "404",
                 left: "Out of focus",
-                right: `n ${indexGlass.nd.toFixed(3)}`,
+                right: `Index ${indexGlass.nd.toFixed(3)}`,
               })}
             />
           </div>

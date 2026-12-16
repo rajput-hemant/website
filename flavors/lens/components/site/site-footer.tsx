@@ -23,7 +23,7 @@ export async function SiteFooter() {
   const cut = [...new Set(Object.values(glasses).map((g) => g.name))];
 
   return (
-    <footer data-print="hide" className="mt-section">
+    <footer data-print="hide" className="mt-16">
       <div className="mx-auto max-w-[100rem] px-gutter">
         <div className="grid gap-x-10 gap-y-10 border-t border-line pt-10 pb-12 lg:grid-cols-12">
           <div className="lg:col-span-7">
