@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Page } from "@/flavors/broadside/components/site/page";
 import { SceneSlot } from "@/flavors/broadside/components/site/scene-slot";
@@ -9,6 +8,7 @@ import { Container } from "@/flavors/broadside/components/ui/container";
 import { PageHeader } from "@/flavors/broadside/components/ui/page-header";
 import { RichText } from "@/flavors/broadside/components/ui/rich-text";
 import { SectionHead } from "@/flavors/broadside/components/ui/section-head";
+import { SiblingLink } from "@/flavors/broadside/components/work/sibling-link";
 import { coverPlate, pad2, platesOf } from "@/flavors/broadside/lib/plates";
 
 import { getProfile } from "@/lib/data";
@@ -101,11 +101,13 @@ export default async function ProjectPage({ params }: Props) {
       </PageHeader>
 
       <Container className="mt-section grid gap-x-10 gap-y-14 lg:grid-cols-12">
-        <aside
-          aria-label="Facts"
+        <nav
+          aria-labelledby="rail-heading"
           className="lg:sticky lg:top-24 lg:col-span-3 lg:self-start"
         >
-          <p className="border-t-2 border-ink pt-4 meta">On this sheet</p>
+          <h2 id="rail-heading" className="border-t-2 border-ink pt-4 meta">
+            On this sheet
+          </h2>
           <ol className="mt-3">
             {sections.map((section, i) => (
               <li key={section.href}>
@@ -121,7 +123,7 @@ export default async function ProjectPage({ params }: Props) {
               </li>
             ))}
           </ol>
-        </aside>
+        </nav>
         <div className="min-w-0 lg:col-span-8 lg:col-start-5">
           {project.image ? (
             <figure className="m-0 mb-12">
@@ -191,52 +193,18 @@ export default async function ProjectPage({ params }: Props) {
         className="mt-section scroll-mt-20"
       >
         <div className="grid gap-px border-y-2 border-ink sm:grid-cols-2">
-          {previous ? (
-            <Link
-              href={`/projects/${previous.slug}`}
-              data-cursor="Back"
-              className="group grid min-h-40 content-between gap-6 py-6 sm:pr-8"
-            >
-              <span className="meta">← Project {pad2(index)}</span>
-              <span className="min-w-0 font-display text-h2 leading-[0.95] font-extrabold tracking-[-0.035em] [overflow-wrap:anywhere] underline decoration-transparent decoration-[0.06em] underline-offset-[0.12em] transition-colors fine:group-hover:decoration-signal-ink">
-                {previous.name}
-              </span>
-            </Link>
-          ) : (
-            <Link
-              href="/projects"
-              className="group grid min-h-40 content-between gap-6 py-6 sm:pr-8"
-            >
-              <span className="meta">← The index</span>
-              <span className="min-w-0 font-display text-h2 leading-[0.95] font-extrabold tracking-[-0.035em] [overflow-wrap:anywhere]">
-                All projects
-              </span>
-            </Link>
-          )}
-          {next ? (
-            <Link
-              href={`/projects/${next.slug}`}
-              data-cursor="Next"
-              className="group grid min-h-40 content-between gap-6 bg-signal py-6 text-on-signal max-sm:px-4 sm:px-8 sm:text-right"
-            >
-              <span className="meta text-on-signal">
-                Project {pad2(index + 2)} →
-              </span>
-              <span className="min-w-0 font-display text-h2 leading-[0.95] font-extrabold tracking-[-0.035em] [overflow-wrap:anywhere]">
-                {next.name}
-              </span>
-            </Link>
-          ) : (
-            <Link
-              href="/projects"
-              className="group grid min-h-40 content-between gap-6 bg-signal py-6 text-on-signal max-sm:px-4 sm:px-8 sm:text-right"
-            >
-              <span className="meta text-on-signal">The index →</span>
-              <span className="min-w-0 font-display text-h2 leading-[0.95] font-extrabold tracking-[-0.035em] [overflow-wrap:anywhere]">
-                All projects
-              </span>
-            </Link>
-          )}
+          <SiblingLink
+            direction="previous"
+            href={previous ? `/projects/${previous.slug}` : "/projects"}
+            kicker={previous ? `Project ${pad2(index)}` : "The index"}
+            title={previous ? previous.name : "All projects"}
+          />
+          <SiblingLink
+            direction="next"
+            href={next ? `/projects/${next.slug}` : "/projects"}
+            kicker={next ? `Project ${pad2(index + 2)}` : "The index"}
+            title={next ? next.name : "All projects"}
+          />
         </div>
       </Container>
     </Page>
