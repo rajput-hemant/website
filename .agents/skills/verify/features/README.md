@@ -32,7 +32,7 @@ Shared behavior:
 - [Scene, loading and error states](./scene-states.md): poster, tiers, lazy load, pause, failure.
 - [Reduced motion, keyboard and accessibility](./motion-and-a11y.md): motion, keyboard, axe, touch, print, layout.
 
-Editions (all eleven live editions in `flavors/registry.ts`):
+Editions (all twelve live editions in `flavors/registry.ts`):
 
 - [Minimal](./edition-minimal.md), the default.
 - [Drawing Set](./edition-drawing-set.md)
@@ -45,3 +45,4 @@ Editions (all eleven live editions in `flavors/registry.ts`):
 - [Maquette](./edition-maquette.md)
 - [Flight Plan](./edition-mission.md)
 - [Calibre](./edition-calibre.md)
+- [Broadside](./edition-broadside.md)

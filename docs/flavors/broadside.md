@@ -12,7 +12,7 @@ The Broadside edition (registry id `broadside`, prefs key `hr.bs.prefs`) present
 
 ## Type
 
-- Display: Anybody, variable width axis. The hero name and every page title widen under a fine pointer (`KineticHeading`, per-letter `--w`) and on scroll through CSS scroll-driven animations (`.scroll-wide`, `.scroll-narrow`), guarded by `@supports` and `[data-motion=on]`.
+- Display: Anybody, variable width axis. Page titles are fitted to the longest word (`fitChars`, `--chars`) so none crosses into the sheet or off a phone. The hero name and every page title widen under a fine pointer (`KineticHeading`, per-letter `--w`) and on scroll through CSS scroll-driven animations (`.scroll-wide`, `.scroll-narrow`), guarded by `@supports` and `[data-motion=on]`.
 - Text: Instrument Sans (weight axis only, to hold the two-preload font budget). Accent: Instrument Serif italic, not preloaded.
 - Reduced motion, or the 3D sheet turned off, sets everything static. The real text is always present for assistive tech; the letter spans are `aria-hidden`.
 
@@ -26,12 +26,16 @@ A 21 by 29 vertex plane, bent on the CPU each frame (`lib/scene/sheet.ts`). It s
 
 ## Pages
 
-Home (hero, experience index, selected work, ask), Projects (grouped by status), Project (case study: brief, stack index, previous and next), Experience (career line), About, Now (log), Ask (request book, thread, list pages), Lab, Resume, Owner, 404 (a misprint).
+Header: the stock toggle shows on phones as an icon. Home (hero, experience index, selected work, ask), Projects (grouped by status), Project (case study: facts in the head, a sticky "On this sheet" rail, the brief, stack index, previous and next), Experience (career line), About, Now (log), Ask (request book, thread, list pages), Lab, Resume, Owner, 404 (a misprint).
 
 ## Interaction
 
-Custom cursor (a difference dot that grows into a lime labelled disc, via `data-cursor`), magnetic buttons, a clip-path wipe page transition, Search command (`ShortcutLabel` hint), Customize popover (shared `use-command-trigger` and `use-trigger-toggle`), sound voices: leaf, thock, snap, rustle, chime, fold.
+Custom cursor (a difference dot that grows into a lime labelled disc at full size, via `data-cursor`; a control without a label gets a small disc), magnetic buttons, a clip-path wipe page transition, Search command (`ShortcutLabel` hint), Customize popover (shared `use-command-trigger` and `use-trigger-toggle`), sound voices: leaf, thock, snap, rustle, chime, fold.
 
 ## Verified
 
 Type-check, ESLint, unit tests, build, per-route budgets for every `/f/broadside/*` route, axe (serious and critical) in light and dark on desktop and mobile, the shared edition e2e specs, and screenshots at 1440 and 390 in both themes.
+
+## Checked in the polish pass
+
+Zero WebGL draws while idle and after a pointer lean settles (home, a project, about); the shared S2 session keeps its own rAF poll, as on every scene edition. Frame sequences for the plate swap, scroll curl, kinetic type, page wipe and cursor disc. Not checked: a real GPU, real touch hardware, sound by ear. Visual baselines are generated with `bun run visual-baseline` (the harness already lists this edition) and are not committed.
