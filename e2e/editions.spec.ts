@@ -111,6 +111,15 @@ const shapes: Partial<Record<EditionId, EditionShape>> = {
       phone: false,
     },
   },
+  kiln: {
+    customize: { group: "Light", dark: "Kiln" },
+    theme: {
+      role: "button",
+      fromLight: "Switch to kiln light",
+      fromDark: "Switch to studio light",
+      phone: false,
+    },
+  },
 };
 
 function shapeFor(edition: EditionId): EditionShape {
