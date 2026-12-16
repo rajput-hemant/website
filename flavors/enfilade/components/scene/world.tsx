@@ -1,0 +1,802 @@
+import * as React from "react";
+import { sideOf, type Material } from "@/flavors/enfilade/lib/gallery";
+import { silhouette, workHeight } from "@/flavors/enfilade/lib/scene/forms";
+import {
+  bayCentre,
+  between,
+  fitFov,
+  HALL,
+  parsePlan,
+  plinthAt,
+  vantage,
+  walkEase,
+  walkSeconds,
+  workOf,
+  type Plan,
+  type Station,
+  type Vantage,
+} from "@/flavors/enfilade/lib/scene/hall";
+import { currentStop, onStop } from "@/flavors/enfilade/lib/scene/walk";
+import { useFrame, useThree } from "@react-three/fiber";
+import {
+  AdditiveBlending,
+  BoxGeometry,
+  BufferAttribute,
+  BufferGeometry,
+  CanvasTexture,
+  Color,
+  DoubleSide,
+  EdgesGeometry,
+  ExtrudeGeometry,
+  Group,
+  HemisphereLight,
+  LineBasicMaterial,
+  LineSegments,
+  Mesh,
+  MeshBasicMaterial,
+  MeshLambertMaterial,
+  MeshStandardMaterial,
+  NeutralToneMapping,
+  Object3D,
+  PCFShadowMap,
+  PerspectiveCamera,
+  PlaneGeometry,
+  Shape,
+  SphereGeometry,
+  SpotLight,
+  SRGBColorSpace,
+  TorusGeometry,
+  Vector3,
+  type Material as ThreeMaterial,
+  type WebGLRenderer,
+} from "three";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+
+import { kick, motionOn, settle, tween } from "@/lib/scene/clock";
+import { tokenColor, watchTheme } from "@/lib/scene/colors";
+import { input, sceneStore, type Tier } from "@/lib/scene/store";
+import { SceneMonitor } from "@/components/semantic/scene/scene-monitor";
+
+const W = HALL.width / 2;
+const MATERIALS: readonly Material[] = ["bronze", "plaster", "basalt", "frame"];
+const WALL = 0.3;
+
+/** A soft vertical or radial ramp, for beams, pools and contact shadows. */
+function rampTexture(kind: "beam" | "pool" | "shadow") {
+  const canvas = document.createElement("canvas");
+  canvas.width = 128;
+  canvas.height = 128;
+  const g = canvas.getContext("2d");
+  if (g) {
+    const grad =
+      kind === "beam"
+        ? g.createLinearGradient(0, 0, 0, 128)
+        : g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    if (kind === "beam") {
+      grad.addColorStop(0, "rgba(255,255,255,0.9)");
+      grad.addColorStop(0.55, "rgba(255,255,255,0.22)");
+      grad.addColorStop(1, "rgba(255,255,255,0)");
+    } else if (kind === "pool") {
+      grad.addColorStop(0, "rgba(255,255,255,1)");
+      grad.addColorStop(0.45, "rgba(255,255,255,0.42)");
+      grad.addColorStop(1, "rgba(255,255,255,0)");
+    } else {
+      grad.addColorStop(0.2, "rgba(0,0,0,1)");
+      grad.addColorStop(1, "rgba(0,0,0,0)");
+    }
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 128, 128);
+  }
+  const texture = new CanvasTexture(canvas);
+  texture.colorSpace = SRGBColorSpace;
+  return texture;
+}
+
+const box = (
+  w: number,
+  h: number,
+  d: number,
+  x: number,
+  y: number,
+  z: number
+) => new BoxGeometry(w, h, d).translate(x, y, z);
+
+/** Floor, walls with their doorways, ceiling and the laylights, merged by material. */
+function architecture(bays: number) {
+  const front = HALL.bay / 2;
+  const back = bayCentre(bays - 1) - HALL.bay / 2;
+  const length = front - back;
+  const mid = (front + back) / 2;
+  const H = HALL.height;
+  const door = HALL.door.width / 2;
+  const doorH = HALL.door.height;
+
+  const floor = new PlaneGeometry(HALL.width, length)
+    .rotateX(-Math.PI / 2)
+    .translate(0, 0, mid);
+  const ceiling = new PlaneGeometry(HALL.width, length)
+    .rotateX(Math.PI / 2)
+    .translate(0, H, mid);
+
+  const walls: BufferGeometry[] = [
+    box(WALL, H, length, -W - WALL / 2, H / 2, mid),
+    box(WALL, H, length, W + WALL / 2, H / 2, mid),
+    box(HALL.width, H, WALL, 0, H / 2, back - WALL / 2),
+  ];
+  const laylights: BufferGeometry[] = [];
+  for (let i = 0; i < bays; i++) {
+    const z = bayCentre(i) + HALL.bay / 2;
+    if (i > 0) {
+      const side = W - door;
+      walls.push(
+        box(side, H, WALL, -door - side / 2, H / 2, z),
+        box(side, H, WALL, door + side / 2, H / 2, z),
+        box(HALL.door.width, H - doorH, WALL, 0, doorH + (H - doorH) / 2, z)
+      );
+    }
+    laylights.push(
+      new PlaneGeometry(3.2, 4.6)
+        .rotateX(Math.PI / 2)
+        .translate(0, H - 0.02, bayCentre(i))
+    );
+  }
+  return {
+    floor,
+    ceiling,
+    walls: mergeGeometries(walls),
+    laylights: mergeGeometries(laylights),
+  };
+}
+
+/** One work's pieces, extruded from the same silhouettes the plates draw. */
+function workGeometry(form: Parameters<typeof silhouette>[0], height: number) {
+  const h = workHeight(height);
+  const depth = form === "slab" || form === "fold" ? 0.12 : 0.18;
+  const pieces: BufferGeometry[] = [];
+  for (const shape of silhouette(form, h)) {
+    if (shape.kind === "disc") {
+      if (shape.hole !== undefined) {
+        const tube = (shape.r - shape.hole) / 2;
+        pieces.push(
+          new TorusGeometry(shape.r - tube, tube, 18, 64).translate(
+            shape.cx,
+            shape.cy,
+            0
+          )
+        );
+      } else {
+        pieces.push(
+          new SphereGeometry(shape.r, 48, 24).translate(shape.cx, shape.cy, 0)
+        );
+      }
+      continue;
+    }
+    const outline = new Shape();
+    shape.points.forEach(([x, y], i) => {
+      if (i === 0) outline.moveTo(x, y);
+      else outline.lineTo(x, y);
+    });
+    outline.closePath();
+    pieces.push(
+      new ExtrudeGeometry(outline, {
+        depth,
+        bevelEnabled: true,
+        bevelThickness: 0.008,
+        bevelSize: 0.008,
+        bevelSegments: 2,
+        curveSegments: 12,
+      }).translate(0, 0, -depth / 2)
+    );
+  }
+  const merged = mergeGeometries(
+    pieces.map((piece) => (piece.index ? piece.toNonIndexed() : piece))
+  );
+  for (const piece of pieces) piece.dispose();
+  merged.computeVertexNormals();
+  return merged;
+}
+
+/** Flat quads with a per-vertex colour, for every beam or pool in one draw. */
+function quads(count: number) {
+  const geometry = new BufferGeometry();
+  geometry.setAttribute(
+    "position",
+    new BufferAttribute(new Float32Array(count * 12), 3)
+  );
+  geometry.setAttribute(
+    "uv",
+    new BufferAttribute(new Float32Array(count * 8), 2)
+  );
+  geometry.setAttribute(
+    "color",
+    new BufferAttribute(new Float32Array(count * 12), 3)
+  );
+  const index: number[] = [];
+  for (let i = 0; i < count; i++) {
+    const o = i * 4;
+    index.push(o, o + 1, o + 2, o, o + 2, o + 3);
+  }
+  geometry.setIndex(index);
+  return geometry;
+}
+
+type Theme = {
+  dark: boolean;
+  wall: Color;
+  floor: Color;
+  ceiling: Color;
+  plinth: Color;
+  spot: Color;
+  materials: Record<Material, Color>;
+};
+
+function readTheme(): Theme {
+  const c = (token: string) => new Color(tokenColor(token));
+  return {
+    dark: document.documentElement.dataset.theme === "dark",
+    wall: c("--color-scene-wall"),
+    floor: c("--color-scene-floor"),
+    ceiling: c("--color-scene-ceiling"),
+    plinth: c("--color-scene-plinth"),
+    spot: c("--color-scene-spot"),
+    materials: {
+      bronze: c("--color-scene-bronze"),
+      plaster: c("--color-scene-plaster"),
+      basalt: c("--color-scene-basalt"),
+      frame: c("--color-scene-frame"),
+    },
+  };
+}
+
+/** Damps `state.value` toward `target`; true while it still moves. */
+function approach(
+  state: { value: number },
+  target: number,
+  rate: number,
+  dt: number
+) {
+  const d = target - state.value;
+  if (Math.abs(d) < 1e-4) {
+    state.value = target;
+    return false;
+  }
+  state.value += d * (1 - Math.pow(1 - rate, dt * 60));
+  return true;
+}
+
+/** The station the page asks for: the walk on home, the plan, a work, the empty bay. */
+function stationFor(route: string, plan: Plan): Station {
+  const bays = Math.max(1, plan.works.length);
+  if (route === "projects") return { kind: "plan", bays };
+  if (route === "notfound") return { kind: "empty", bays };
+  if (route === "project" && plan.focus > 0) {
+    return { kind: "work", n: plan.focus, side: sideOf(plan.focus) };
+  }
+  if (route === "home") {
+    const stop = currentStop();
+    if (stop === "exit") return { kind: "exit", bays };
+    if (typeof stop === "number" && stop <= plan.works.length) {
+      return { kind: "work", n: stop, side: sideOf(stop) };
+    }
+  }
+  return { kind: "entrance" };
+}
+
+/** Which work the key light picks out. */
+function focusFor(route: string, plan: Plan, hovered: string | null) {
+  const pointed = workOf(hovered);
+  if (pointed !== null && pointed <= plan.works.length) return pointed;
+  if (route === "project") return plan.focus;
+  if (route === "home") {
+    const stop = currentStop();
+    return typeof stop === "number" ? stop : 0;
+  }
+  return 0;
+}
+
+function createGallery(onDriven: (driven: boolean) => void) {
+  const root = new Group();
+  let theme = readTheme();
+
+  // Matte surfaces take the cheap Lambert model: limewash, oak and plaster
+  // have no highlight worth a physically based shader on a full-window
+  // canvas. Only the bronze is metal.
+  const wallMat = new MeshLambertMaterial();
+  const floorMat = new MeshLambertMaterial();
+  const ceilingMat = new MeshLambertMaterial();
+  const laylightMat = new MeshBasicMaterial();
+  const plinthMat = new MeshLambertMaterial();
+  const workMats: Record<Material, MeshLambertMaterial | MeshStandardMaterial> =
+    {
+      bronze: new MeshStandardMaterial({ metalness: 0.82, roughness: 0.36 }),
+      plaster: new MeshLambertMaterial(),
+      basalt: new MeshStandardMaterial({ metalness: 0.05, roughness: 0.62 }),
+      frame: new MeshLambertMaterial({
+        transparent: true,
+        opacity: 0.18,
+        depthWrite: false,
+      }),
+    };
+  const frameLines = new LineBasicMaterial();
+  const textures = {
+    beam: rampTexture("beam"),
+    pool: rampTexture("pool"),
+    shadow: rampTexture("shadow"),
+  };
+  const beamMat = new MeshBasicMaterial({
+    map: textures.beam,
+    vertexColors: true,
+    transparent: true,
+    depthWrite: false,
+    blending: AdditiveBlending,
+    side: DoubleSide,
+  });
+  const poolMat = new MeshBasicMaterial({
+    map: textures.pool,
+    vertexColors: true,
+    transparent: true,
+    depthWrite: false,
+    blending: AdditiveBlending,
+  });
+  const shadowMat = new MeshBasicMaterial({
+    map: textures.shadow,
+    transparent: true,
+    depthWrite: false,
+    opacity: 0.5,
+    color: 0x000000,
+  });
+
+  const hemi = new HemisphereLight(0xffffff, 0x000000, 1);
+  const key = new SpotLight(0xffffff, 0, 0, 0.4, 0.7, 1);
+  key.shadow.mapSize.set(1024, 1024);
+  key.shadow.bias = -0.0004;
+  key.shadow.normalBias = 0.02;
+  key.shadow.camera.near = 0.5;
+  key.shadow.camera.far = 8;
+  const fills = [
+    new SpotLight(0xffffff, 0, 0, 0.42, 0.8, 1),
+    new SpotLight(0xffffff, 0, 0, 0.42, 0.8, 1),
+  ];
+  root.add(hemi, key, key.target);
+  for (const fill of fills) root.add(fill, fill.target);
+
+  // Built per plan: the hall's length and its works.
+  const built = new Group();
+  root.add(built);
+  let signature = "";
+  let works: { n: number; x: number; z: number; object: Object3D }[] = [];
+  let beams: Mesh | null = null;
+  let pools: Mesh | null = null;
+  const disposables: { dispose: () => void }[] = [];
+
+  function build(plan: Plan) {
+    for (const item of disposables.splice(0)) item.dispose();
+    built.clear();
+    works = [];
+    const bays = Math.max(1, plan.works.length) + 1;
+    const arch = architecture(bays);
+    const floor = new Mesh(arch.floor, floorMat);
+    floor.receiveShadow = true;
+    const ceiling = new Mesh(arch.ceiling, ceilingMat);
+    ceiling.name = "ceiling";
+    const walls = new Mesh(arch.walls, wallMat);
+    walls.receiveShadow = true;
+    const laylights = new Mesh(arch.laylights, laylightMat);
+    laylights.name = "ceiling";
+    built.add(floor, ceiling, walls, laylights);
+    disposables.push(arch.floor, arch.ceiling, arch.walls, arch.laylights);
+
+    const plinths: BufferGeometry[] = [];
+    const labels: BufferGeometry[] = [];
+    const shadows: BufferGeometry[] = [];
+    const half = HALL.plinth.width;
+    const ph = HALL.plinth.height;
+    const slots = plan.works.length + 1;
+    beams = new Mesh(quads(slots * 2), beamMat);
+    pools = new Mesh(quads(slots), poolMat);
+    beams.frustumCulled = false;
+    pools.frustumCulled = false;
+    const beamPos = beams.geometry.getAttribute("position");
+    const beamUv = beams.geometry.getAttribute("uv");
+    const poolPos = pools.geometry.getAttribute("position");
+    const poolUv = pools.geometry.getAttribute("uv");
+
+    const place = (n: number) => {
+      const side = sideOf(n);
+      const { x, z } = plinthAt(n, side);
+      plinths.push(box(half, ph, half, x, ph / 2, z));
+      labels.push(box(0.012, 0.17, 0.26, side * (W - 0.006), 1.42, z + 1.38));
+      shadows.push(
+        new PlaneGeometry(1.5, 1.5).rotateX(-Math.PI / 2).translate(x, 0.004, z)
+      );
+      // Two crossed quads make the beam read from any side.
+      const i = n - 1;
+      const top = HALL.height - 0.05;
+      const spread = 1.05;
+      for (let q = 0; q < 2; q++) {
+        const o = (i * 2 + q) * 4;
+        const dx = q === 0 ? 1 : 0;
+        const dz = q === 0 ? 0 : 1;
+        beamPos.setXYZ(o, x - dx * 0.07, top, z - dz * 0.07);
+        beamPos.setXYZ(o + 1, x + dx * 0.07, top, z + dz * 0.07);
+        beamPos.setXYZ(o + 2, x + dx * spread, 0.02, z + dz * spread);
+        beamPos.setXYZ(o + 3, x - dx * spread, 0.02, z - dz * spread);
+        beamUv.setXY(o, 0, 0);
+        beamUv.setXY(o + 1, 1, 0);
+        beamUv.setXY(o + 2, 1, 1);
+        beamUv.setXY(o + 3, 0, 1);
+      }
+      const p = i * 4;
+      const r = 1.35;
+      poolPos.setXYZ(p, x - r, 0.006, z - r);
+      poolPos.setXYZ(p + 1, x + r, 0.006, z - r);
+      poolPos.setXYZ(p + 2, x + r, 0.006, z + r);
+      poolPos.setXYZ(p + 3, x - r, 0.006, z + r);
+      poolUv.setXY(p, 0, 0);
+      poolUv.setXY(p + 1, 1, 0);
+      poolUv.setXY(p + 2, 1, 1);
+      poolUv.setXY(p + 3, 0, 1);
+      return { side, x, z };
+    };
+
+    plan.works.forEach((work, i) => {
+      const n = i + 1;
+      const { side, x, z } = place(n);
+      const geometry = workGeometry(work.form, work.height);
+      disposables.push(geometry);
+      const group = new Group();
+      group.position.set(x, ph, z);
+      // Turned a little toward the visitor's side of the bay.
+      group.rotation.y = side * -0.55;
+      if (work.material === "frame") {
+        const edges = new EdgesGeometry(geometry, 28);
+        disposables.push(edges);
+        group.add(new LineSegments(edges, frameLines));
+      }
+      const mesh = new Mesh(geometry, workMats[work.material]);
+      mesh.castShadow = work.material !== "frame";
+      group.add(mesh);
+      built.add(group);
+      works.push({ n, x, z, object: group });
+    });
+    // The empty bay past the last work: a plinth waiting.
+    place(slots);
+
+    const plinthGeo = mergeGeometries(plinths);
+    const labelGeo = mergeGeometries(labels);
+    const shadowGeo = mergeGeometries(shadows);
+    for (const g of [...plinths, ...labels, ...shadows]) g.dispose();
+    const plinthMesh = new Mesh(plinthGeo, plinthMat);
+    plinthMesh.castShadow = true;
+    plinthMesh.receiveShadow = true;
+    built.add(
+      plinthMesh,
+      new Mesh(labelGeo, plinthMat),
+      new Mesh(shadowGeo, shadowMat),
+      beams,
+      pools
+    );
+    disposables.push(
+      plinthGeo,
+      labelGeo,
+      shadowGeo,
+      beams.geometry,
+      pools.geometry
+    );
+  }
+
+  /** Beam and pool brightness per work: the lit one full, the rest at rest. */
+  const glow: { value: number }[] = [];
+  function paintGlow() {
+    if (!beams || !pools) return;
+    const beamColor = beams.geometry.getAttribute("color");
+    const poolColor = pools.geometry.getAttribute("color");
+    const beamScale = theme.dark ? 0.5 : 0.06;
+    const poolScale = theme.dark ? 0.55 : 0.3;
+    for (let i = 0; i < glow.length; i++) {
+      const g = glow[i]?.value ?? 0;
+      for (let v = 0; v < 8; v++) {
+        beamColor.setXYZ(
+          i * 8 + v,
+          theme.spot.r * g * beamScale,
+          theme.spot.g * g * beamScale,
+          theme.spot.b * g * beamScale
+        );
+      }
+      for (let v = 0; v < 4; v++) {
+        poolColor.setXYZ(
+          i * 4 + v,
+          theme.spot.r * g * poolScale,
+          theme.spot.g * g * poolScale,
+          theme.spot.b * g * poolScale
+        );
+      }
+    }
+    beamColor.needsUpdate = true;
+    poolColor.needsUpdate = true;
+  }
+
+  function recolor() {
+    theme = readTheme();
+    wallMat.color.copy(theme.wall);
+    floorMat.color.copy(theme.floor);
+    ceilingMat.color.copy(theme.ceiling);
+    plinthMat.color.copy(theme.plinth);
+    for (const name of MATERIALS) {
+      workMats[name].color.copy(theme.materials[name]);
+    }
+    frameLines.color.copy(theme.materials.frame);
+    laylightMat.color
+      .copy(theme.ceiling)
+      .lerp(theme.spot, theme.dark ? 0.1 : 0.5)
+      .multiplyScalar(theme.dark ? 0.28 : 1.06);
+    hemi.color.copy(theme.spot);
+    hemi.groundColor.copy(theme.floor);
+    hemi.intensity = theme.dark ? 0.22 : 1.75;
+    key.color.copy(theme.spot);
+    for (const fill of fills) fill.color.copy(theme.spot);
+    shadowMat.opacity = theme.dark ? 0.65 : 0.32;
+    glowDirty = true;
+    kick();
+  }
+
+  // The walk: from wherever the eye is now to the next station.
+  let from: Vantage = vantage({ kind: "entrance" });
+  let to: Vantage = from;
+  let eye: Vantage = from;
+  let walking = false;
+  const step = { value: 1 };
+  let stationKey = "";
+  let route = "";
+  let plan: Plan = { focus: 0, works: [] };
+
+  function go(station: Station, instant: boolean) {
+    const key = JSON.stringify(station);
+    if (key === stationKey) return;
+    stationKey = key;
+    from = eye;
+    to = vantage(station);
+    if (instant || !motionOn()) {
+      step.value = 1;
+      eye = to;
+      kick();
+      return;
+    }
+    step.value = 0;
+    walking = true;
+    tween(step, {
+      value: 1,
+      duration: walkSeconds(from, to),
+      ease: "none",
+      onComplete: () => {
+        walking = false;
+      },
+    });
+  }
+
+  let focusTarget = 0;
+  /** How bright a work's beam stands: the focus full, its neighbours soft. */
+  const glowFor = (n: number) =>
+    focusTarget === 0
+      ? 0.55
+      : n === focusTarget
+        ? 1
+        : Math.abs(n - focusTarget) === 1
+          ? 0.4
+          : 0.22;
+  let glowDirty = true;
+  function refresh(instant: boolean) {
+    const state = sceneStore.getState();
+    const next = parsePlan(state.board);
+    const sig = next.works
+      .map((w) => `${w.form}${w.material}${w.height}`)
+      .join("");
+    const rebuilt = sig !== signature || glow.length === 0;
+    if (rebuilt) {
+      signature = sig;
+      build(next);
+      glow.length = 0;
+      for (let i = 0; i <= next.works.length; i++) glow.push({ value: 0.35 });
+      recolor();
+    }
+    plan = next;
+    const routeChanged = state.route !== route;
+    route = state.route;
+    for (const mesh of built.children) {
+      if (mesh.name === "ceiling") mesh.visible = route !== "projects";
+    }
+    // From above, a beam is only a wedge across the floor; the pools say enough.
+    if (beams) beams.visible = route !== "projects";
+    focusTarget = focusFor(route, plan, state.hovered);
+    // A new route or a new hang is a new room: arrive, do not walk, and
+    // find the lights already set.
+    const arrive = instant || routeChanged || rebuilt;
+    if (arrive) {
+      for (let i = 0; i < glow.length; i++) {
+        const g = glow[i];
+        if (g) g.value = glowFor(i + 1);
+      }
+      glowDirty = true;
+    }
+    go(stationFor(route, plan), arrive);
+    kick();
+  }
+
+  const offStore = sceneStore.subscribe((s, prev) => {
+    if (
+      s.board !== prev.board ||
+      s.route !== prev.route ||
+      s.hovered !== prev.hovered
+    ) {
+      refresh(false);
+    }
+  });
+  const offStop = onStop(() => refresh(false));
+  const offTheme = watchTheme(recolor);
+  refresh(true);
+
+  const parallaxX = { value: 0 };
+  const parallaxY = { value: 0 };
+  const lookAt = new Vector3();
+  const spotAt = new Vector3();
+  let driven = false;
+  let lastDriven = 0;
+
+  function frame(
+    camera: PerspectiveCamera,
+    width: number,
+    height: number,
+    delta: number
+  ) {
+    // Capped so a stalled tab does not jump, loose enough that a slow
+    // renderer still settles in about the same wall time.
+    const dt = Math.min(delta, 1 / 4);
+    const motion = motionOn();
+    let busy = walking;
+
+    if (walking || step.value < 1) {
+      eye = between(from, to, walkEase(step.value));
+    } else {
+      eye = to;
+    }
+
+    // A hand's breadth of parallax from a fine pointer, damped.
+    const pointerX = input.inside && motion ? input.px : 0;
+    const pointerY = input.inside && motion ? input.py : 0;
+    busy = approach(parallaxX, pointerX, 0.06, dt) || busy;
+    busy = approach(parallaxY, pointerY, 0.06, dt) || busy;
+
+    camera.position.set(
+      eye.position[0] + parallaxX.value * 0.18,
+      eye.position[1] + parallaxY.value * 0.06,
+      eye.position[2]
+    );
+    lookAt.set(eye.target[0], eye.target[1], eye.target[2]);
+    camera.lookAt(lookAt);
+    camera.aspect = width / Math.max(1, height);
+    camera.fov = fitFov(eye.fov, camera.aspect);
+    camera.updateProjectionMatrix();
+
+    // Light the focused work, its neighbours softer; everything else rests.
+    for (let i = 0; i < glow.length; i++) {
+      const target = glowFor(i + 1);
+      const g = glow[i];
+      if (!g || g.value === target) continue;
+      if (motion) {
+        const moving = approach(g, target, 0.08, dt);
+        busy = moving || busy;
+      } else {
+        g.value = target;
+      }
+      glowDirty = true;
+    }
+    if (glowDirty) {
+      glowDirty = false;
+      paintGlow();
+    }
+
+    let lit: (typeof works)[number] | undefined;
+    for (const w of works) if (w.n === focusTarget) lit = w;
+    const strength = theme.dark ? 60 : 10;
+    if (lit) {
+      key.position.set(lit.x - 0.4, HALL.height - 0.1, lit.z + 0.9);
+      spotAt.set(lit.x, HALL.plinth.height + 0.4, lit.z);
+      key.target.position.copy(spotAt);
+      key.intensity = strength;
+    } else {
+      key.intensity = 0;
+    }
+    let f = 0;
+    for (const w of works) {
+      if (!lit || f >= fills.length) break;
+      if (Math.abs(w.n - lit.n) !== 1) continue;
+      const fill = fills[f++];
+      if (!fill) continue;
+      fill.position.set(w.x, HALL.height - 0.1, w.z + 0.6);
+      fill.target.position.set(w.x, HALL.plinth.height, w.z);
+      fill.intensity = strength * 0.45;
+    }
+    for (; f < fills.length; f++) {
+      const fill = fills[f];
+      if (fill) fill.intensity = 0;
+    }
+
+    const now = performance.now();
+    if (busy) {
+      lastDriven = now;
+      if (!driven) onDriven((driven = true));
+    } else if (driven && now - lastDriven > 500) {
+      onDriven((driven = false));
+    }
+    settle(busy);
+  }
+
+  function shadows(tier: Tier) {
+    key.castShadow = tier === 2;
+  }
+
+  /** The renderer settings the rooms are lit for: soft shadows, neutral tone. */
+  function attach(gl: WebGLRenderer) {
+    gl.shadowMap.enabled = true;
+    gl.shadowMap.type = PCFShadowMap;
+    gl.toneMapping = NeutralToneMapping;
+  }
+
+  return {
+    root,
+    frame,
+    shadows,
+    attach,
+    dispose() {
+      offStore();
+      offStop();
+      offTheme();
+      for (const item of disposables.splice(0)) item.dispose();
+      const mats: ThreeMaterial[] = [
+        wallMat,
+        floorMat,
+        ceilingMat,
+        laylightMat,
+        plinthMat,
+        frameLines,
+        beamMat,
+        poolMat,
+        shadowMat,
+        ...Object.values(workMats),
+      ];
+      for (const mat of mats) mat.dispose();
+      for (const texture of Object.values(textures)) texture.dispose();
+      key.shadow.map?.dispose();
+    },
+  };
+}
+
+/** The galleries: one hall for the whole session, lent to each page's stage. */
+export function World() {
+  const [driven, setDriven] = React.useState(true);
+  const [w] = React.useState(() => createGallery(setDriven));
+  const gl = useThree((s) => s.gl);
+  React.useEffect(() => {
+    w.attach(gl);
+    const apply = () => w.shadows(sceneStore.getState().tier);
+    apply();
+    const off = sceneStore.subscribe((s, prev) => {
+      if (s.tier !== prev.tier) apply();
+    });
+    return () => {
+      off();
+    };
+  }, [gl, w]);
+  React.useEffect(() => () => w.dispose(), [w]);
+  useFrame((state, delta) => {
+    if (state.camera instanceof PerspectiveCamera) {
+      w.frame(state.camera, state.size.width, state.size.height, delta);
+    }
+  });
+  return (
+    <>
+      <primitive object={w.root} />
+      <SceneMonitor paused={!driven} />
+    </>
+  );
+}
