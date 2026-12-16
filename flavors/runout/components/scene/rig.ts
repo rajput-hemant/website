@@ -56,8 +56,8 @@ function shadowTexture(round: boolean) {
     ctx.filter = "blur(14px)";
     ctx.fillStyle = "rgb(0 0 0 / 0.5)";
     ctx.beginPath();
-    if (round) ctx.arc(128, 128, 92, 0, Math.PI * 2);
-    else ctx.rect(36, 36, 184, 184);
+    if (round) ctx.arc(128, 128, 104, 0, Math.PI * 2);
+    else ctx.rect(22, 22, 212, 212);
     ctx.fill();
   }
   const texture = new CanvasTexture(canvas);
@@ -108,9 +108,10 @@ export function createRig(options: {
       transparent: true,
       depthWrite: false,
       color: 0x000000,
+      opacity: 0.7,
     })
   );
-  roundShadow.scale.set(R * 2 * 1.45, 1, R * 2 * 1.45);
+  roundShadow.scale.set(R * 2 * 1.22, 1, R * 2 * 1.22);
   roundShadow.renderOrder = 0;
   const squareShadow = new Mesh(
     plane,
@@ -119,9 +120,10 @@ export function createRig(options: {
       transparent: true,
       depthWrite: false,
       color: 0x000000,
+      opacity: 0.6,
     })
   );
-  squareShadow.scale.set(sleeveBox.size * 1.4, 1, sleeveBox.size * 1.4);
+  squareShadow.scale.set(sleeveBox.size * 1.2, 1, sleeveBox.size * 1.2);
   squareShadow.position.set(
     sleeveBox.x + sleeveBox.size / 2 + 0.012,
     -0.002,
@@ -169,8 +171,23 @@ export function createRig(options: {
   });
   const tip = new Mesh(tipGeometry, tipMaterial);
   tip.renderOrder = 3;
+  // The light's pivot: a small fixed disc where the filament starts.
+  const pivotGeometry = new CircleGeometry(0.011, 32);
+  pivotGeometry.rotateX(-Math.PI / 2);
+  const pivotMaterial = new MeshBasicMaterial({ color: 0xf4f1ea });
+  const pivot = new Mesh(pivotGeometry, pivotMaterial);
+  pivot.position.set(LIGHT_PIVOT.x, 0.06, LIGHT_PIVOT.z);
+  pivot.renderOrder = 3;
 
-  root.add(squareShadow, roundShadow, flipGroup, sleeveMesh, beamMesh, tip);
+  root.add(
+    squareShadow,
+    roundShadow,
+    flipGroup,
+    sleeveMesh,
+    beamMesh,
+    tip,
+    pivot
+  );
 
   // State, all numbers.
   let boardText: string | null = null;
@@ -394,7 +411,7 @@ export function createRig(options: {
       input.inside && performance.now() - input.movedAt < HOVER_TURN_MS;
     const turning =
       motion && slide > 0.5 && (time < turnUntil || playing || hovering);
-    omega = approach(omega, turning ? TURN : 0, turning ? 1.6 : 1.1, dt);
+    omega = approach(omega, turning ? TURN : 0, 1.6, dt);
     if (omega < 1e-3 && !turning) omega = 0;
     angle = (angle - omega * dt) % (Math.PI * 2);
     spin.rotation.y = angle;
@@ -438,7 +455,7 @@ export function createRig(options: {
       -0.001,
       0.022 + lift * 0.3
     );
-    roundShadow.material.opacity = 1 - lift * 2.5;
+    roundShadow.material.opacity = 0.7 - lift * 2;
 
     // A personnel row lights its band on the side that is up.
     if (hiDirty) {
@@ -472,6 +489,7 @@ export function createRig(options: {
     record.u.uAccent.value.setStyle(accent);
     lightMaterial.color.setStyle(light);
     tipMaterial.color.setStyle(light);
+    pivotMaterial.color.setStyle(light);
   };
 
   const repress = () => {
@@ -490,6 +508,7 @@ export function createRig(options: {
     disc.dispose();
     beam.dispose();
     tipGeometry.dispose();
+    pivotGeometry.dispose();
     roundShadowTex.dispose();
     squareShadowTex.dispose();
     roundShadow.material.dispose();
@@ -498,6 +517,7 @@ export function createRig(options: {
     sleeve.material.dispose();
     lightMaterial.dispose();
     tipMaterial.dispose();
+    pivotMaterial.dispose();
     root.clear();
   };
 

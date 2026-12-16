@@ -19,8 +19,8 @@ export const STAGE = {
   box: { x: -1.07, z: -0.57, w: 1.925, h: 1.14 },
 };
 
-/** The pivot the light's reading line comes from, above and right of the record. */
-export const LIGHT_PIVOT = { x: STAGE.outX + 0.62, z: -0.5 };
+/** The pivot the light's reading line comes from, inside the frame, above and right of the record. */
+export const LIGHT_PIVOT = { x: STAGE.outX + 0.49, z: -0.46 };
 
 /** The poster's viewBox: the stage box in thousandths. */
 export const stageViewBox = [

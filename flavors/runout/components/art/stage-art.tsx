@@ -110,7 +110,17 @@ export function StageShapes({
 
   return (
     <g>
-      {empty ? null : (
+      {empty ? (
+        <circle
+          cx={cx}
+          cy={cy}
+          r={r}
+          fill="none"
+          stroke="var(--color-line-strong, rgb(0 0 0 / 0.3))"
+          strokeWidth={2}
+          strokeDasharray="6 10"
+        />
+      ) : (
         <>
           <Shadow x={cx - r + 14} y={cy - r + 22} w={r * 2} h={r * 2} round />
           <g transform={`translate(${cx - r} ${cy - r}) scale(${(r * 2) / K})`}>
@@ -156,6 +166,12 @@ export function StageShapes({
             strokeWidth={2.2}
             strokeLinecap="round"
             opacity={0.85}
+          />
+          <circle
+            cx={LIGHT_PIVOT.x * K}
+            cy={LIGHT_PIVOT.z * K}
+            r={11}
+            fill="var(--color-light, #f4f1ea)"
           />
           <circle
             cx={tip.x}

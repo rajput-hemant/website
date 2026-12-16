@@ -1,5 +1,5 @@
 import * as React from "react";
-import { deckStore } from "@/flavors/runout/lib/deck";
+import { deckStore, setPlaying } from "@/flavors/runout/lib/deck";
 import { surface, voices } from "@/flavors/runout/lib/sound/voices";
 import { useFrame } from "@react-three/fiber";
 import { PerspectiveCamera, type Group } from "three";
@@ -49,9 +49,10 @@ export function mountWorld(
   group: Group,
   onRig: (rig: Rig | null) => void
 ): () => void {
+  const sounds = createSounds();
   const rig = createRig({
     motion: motionOn,
-    sounds: createSounds(),
+    sounds,
     onRedraw: () => kick(),
   });
   group.add(rig.root);
@@ -76,12 +77,25 @@ export function mountWorld(
     if (s.hovered !== prev.hovered || s.board !== prev.board) kick(2);
   });
   const offDeck = deckStore.subscribe(() => kick(2));
+  // Sound turned off, or the tab hidden: the surface noise stops with it.
+  const hush = () => {
+    if (!isSoundOn() || document.hidden) sounds.surface(false);
+    if (document.hidden) setPlaying(false);
+  };
+  const soundObserver = new MutationObserver(hush);
+  soundObserver.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ["data-sound"],
+  });
+  document.addEventListener("visibilitychange", hush);
   kick(2);
 
   return () => {
     offTheme();
     offScene();
     offDeck();
+    soundObserver.disconnect();
+    document.removeEventListener("visibilitychange", hush);
     group.remove(rig.root);
     rig.dispose();
     releaseAll();
