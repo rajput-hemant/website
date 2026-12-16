@@ -34,11 +34,14 @@ const steps: readonly { title: string; body: string }[] = [
   },
 ];
 
-/** The book's three steps, set as large as the header's side column allows. */
-function HowItWorks() {
+/**
+ * The book's three steps, set as large as the header's side column allows.
+ * Phones get them under the slip instead, so the slip stays near the top.
+ */
+function HowItWorks({ id, className }: { id: string; className: string }) {
   return (
-    <section aria-labelledby="how-heading" className="lg:pt-4">
-      <h2 id="how-heading" className="border-b-2 border-ink pb-3 meta">
+    <section aria-labelledby={id} className={className}>
+      <h2 id={id} className="border-b-2 border-ink pb-3 meta">
         How it works
       </h2>
       <ol>
@@ -93,7 +96,7 @@ export default async function AskPage() {
               ),
             },
           ]}
-          side={<HowItWorks />}
+          side={<HowItWorks id="how-heading" className="pt-4 max-lg:hidden" />}
         />
 
         <Container
@@ -112,6 +115,7 @@ export default async function AskPage() {
               note={false}
             />
           </div>
+          <HowItWorks id="how-heading-phone" className="mt-12 lg:hidden" />
           <ModerationStrip className="mt-8" />
         </Container>
 
