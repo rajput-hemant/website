@@ -1,6 +1,7 @@
 import * as React from "react";
 import { ExternalLink as Calibre } from "@/flavors/calibre/components/ui/external-link";
 import { ExternalLink as Darkroom } from "@/flavors/darkroom/components/ui/external-link";
+import { ExternalLink as Device } from "@/flavors/device/components/ui/external-link";
 import { ExternalLink as DrawingSet } from "@/flavors/drawing-set/components/ui/external-link";
 import { ExternalLink as Jacquard } from "@/flavors/jacquard/components/ui/external-link";
 import { ExternalLink as Maquette } from "@/flavors/maquette/components/ui/external-link";
@@ -22,6 +23,7 @@ type Anchor = (props: {
 const LINKS: [string, Anchor][] = [
   ["calibre", Calibre],
   ["darkroom", Darkroom],
+  ["device", Device],
   ["drawing-set", DrawingSet],
   ["jacquard", Jacquard],
   ["maquette", Maquette],

@@ -1,6 +1,7 @@
 import * as React from "react";
 import { RichText as Calibre } from "@/flavors/calibre/components/ui/rich-text";
 import { RichText as Darkroom } from "@/flavors/darkroom/components/ui/rich-text";
+import { RichText as Device } from "@/flavors/device/components/ui/rich-text";
 import { RichText as DrawingSet } from "@/flavors/drawing-set/components/ui/rich-text";
 import { RichText as Jacquard } from "@/flavors/jacquard/components/ui/rich-text";
 import { RichText as Maquette } from "@/flavors/maquette/components/ui/rich-text";
@@ -21,6 +22,7 @@ type Renderer = (props: { value: RichTextValue }) => React.ReactNode;
 const RENDERERS: [string, Renderer][] = [
   ["calibre", Calibre],
   ["darkroom", Darkroom],
+  ["device", Device],
   ["drawing-set", DrawingSet],
   ["jacquard", Jacquard],
   ["maquette", Maquette],

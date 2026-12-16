@@ -7,6 +7,10 @@ import {
   defaultPrefs as darkroomPrefs,
 } from "@/flavors/darkroom/lib/prefs";
 import {
+  PREFS_KEY as deviceKey,
+  defaultPrefs as devicePrefs,
+} from "@/flavors/device/lib/prefs";
+import {
   PREFS_KEY as drawingSetKey,
   defaultPrefs as drawingSetPrefs,
 } from "@/flavors/drawing-set/lib/prefs";
@@ -74,6 +78,7 @@ export const editionPrefs: Record<LiveFlavorId, EditionPrefs> = {
   mission: { storageKey: missionKey, defaults: missionPrefs },
   maquette: { storageKey: maquetteKey, defaults: maquettePrefs },
   calibre: { storageKey: calibreKey, defaults: calibrePrefs },
+  device: { storageKey: deviceKey, defaults: devicePrefs },
 };
 
 export function prefsForVariant(

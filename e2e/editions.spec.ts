@@ -111,6 +111,15 @@ const shapes: Partial<Record<EditionId, EditionShape>> = {
       phone: false,
     },
   },
+  device: {
+    customize: { group: "Finish", dark: "Graphite" },
+    theme: {
+      role: "button",
+      fromLight: "Switch to the Graphite finish (dark theme)",
+      fromDark: "Switch to the Ivory finish (light theme)",
+      phone: false,
+    },
+  },
 };
 
 function shapeFor(edition: EditionId): EditionShape {
