@@ -82,9 +82,9 @@ export function CommandDialog({
             <CommandEmpty className="px-4 py-10 text-center text-sm">
               {menu.index ? (
                 <>
-                  <p>Nothing woven from “{menu.search.trim()}”</p>
+                  <p>Nothing in the manifest for “{menu.search.trim()}”</p>
                   <p className="mt-1 text-ink-soft">
-                    Try a project, a company, a technology or a year.
+                    Try a project, a company, a stack or a year.
                   </p>
                 </>
               ) : (
