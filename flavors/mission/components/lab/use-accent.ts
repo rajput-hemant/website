@@ -2,12 +2,12 @@
 
 import { createAccentHook } from "@/lib/lab/accent";
 
-/** Madder and the page's ink, live, for this edition's WebGL experiments. */
+/** Signal red and the page's ink, live, for this edition's WebGL experiments. */
 export const useAccent = createAccentHook({
   server: {
     hue: 10,
-    accent: "rgb(155, 45, 59)",
-    foreground: "rgb(30, 33, 37)",
+    accent: "rgb(210, 41, 29)",
+    foreground: "rgb(18, 20, 23)",
     theme: "light",
   },
   accent: () => "var(--color-signal)",
