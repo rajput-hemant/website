@@ -1,0 +1,91 @@
+"use client";
+
+import * as React from "react";
+import Link from "next/link";
+import { Stage } from "@/flavors/kiln/components/vessel/stage";
+import { catalogueNo, type Piece } from "@/flavors/kiln/lib/catalogue";
+import { cn } from "@/flavors/kiln/lib/utils";
+
+import { Caption } from "./caption";
+import { FinishChip } from "./finish-chip";
+import { ThrowAgain } from "./throw-again";
+
+/**
+ * The pieces on the wheel today: a short list beside the stage. Choosing
+ * one throws it (the list items are toggle buttons, one pressed) and its
+ * caption follows; each caption links on to the piece's own page.
+ */
+export function OnTheWheel({
+  pieces,
+  intro,
+  className,
+}: {
+  pieces: readonly Piece[];
+  /** The page's own heading and lede, set above the list. */
+  intro: React.ReactNode;
+  className?: string;
+}) {
+  const [chosen, setChosen] = React.useState(0);
+  const piece = pieces[chosen] ?? pieces[0];
+  const id = React.useId();
+  if (!piece) return <div className={className}>{intro}</div>;
+  return (
+    <div className={cn("grid gap-x-14 gap-y-12 lg:grid-cols-12", className)}>
+      <div className="flex flex-col lg:col-span-5">
+        {intro}
+        <div className="mt-12 lg:mt-auto lg:pt-14">
+          <p id={`${id}-label`} className="label">
+            On the wheel <span aria-hidden>·</span> choose a piece to throw it
+          </p>
+          <ul
+            aria-labelledby={`${id}-label`}
+            className="mt-3 border-t border-line-strong"
+          >
+            {pieces.map((p, i) => (
+              <li key={p.slug} className="border-b border-line">
+                <button
+                  type="button"
+                  aria-pressed={i === chosen}
+                  onClick={() => setChosen(i)}
+                  className="group grid min-h-14 w-full grid-cols-[3.75rem_minmax(0,1fr)_auto] items-center gap-x-3 py-2.5 text-left"
+                >
+                  <span className="label figures group-aria-pressed:text-accent">
+                    {catalogueNo(p.n)}
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block truncate font-display text-[1.375rem] leading-tight font-semibold transition-colors duration-(--duration-ui) group-aria-pressed:text-accent fine:group-hover:text-accent">
+                      {p.name}
+                    </span>
+                    <span className="block truncate text-sm text-soft">
+                      {p.form}, {p.glaze.toLowerCase()}
+                    </span>
+                  </span>
+                  <FinishChip piece={p} />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+      <figure className="m-0 lg:col-span-7">
+        <Stage
+          board={piece.board}
+          route="home"
+          className="mx-auto w-full max-w-[min(100%,calc((100svh-8rem)*0.8))]"
+        />
+        <figcaption className="mx-auto mt-5 grid w-full max-w-[min(100%,calc((100svh-8rem)*0.8))] gap-4">
+          <Caption piece={piece} />
+          <p className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1">
+            <Link
+              href={`/projects/${piece.slug}`}
+              className="inline-flex min-h-11 items-center text-sm font-medium underline decoration-line-strong underline-offset-[0.3em] fine:hover:text-accent fine:hover:decoration-accent"
+            >
+              The full entry for {piece.name}
+            </Link>
+            <ThrowAgain />
+          </p>
+        </figcaption>
+      </figure>
+    </div>
+  );
+}
