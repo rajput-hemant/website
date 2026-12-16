@@ -65,10 +65,11 @@ export type Plate = {
   crackle: string;
   crawl: readonly { x: number; y: number; rx: number; ry: number }[];
   rings: string;
+  /** The far inside wall seen through the mouth, lip (0) to depth (1). */
+  inside: readonly { offset: number; color: string }[];
   colors: {
     clay: string;
     iron: string;
-    inside: string;
     lip: string;
     pool: string;
     gloss: number;
@@ -98,10 +99,16 @@ export function drawPlate(params: VesselParams, detail = 48): Plate {
 
   const outside = points.slice(3, inside);
   const top = Math.max(...outside.map((p) => p.y));
-  const rim = section.rim;
+  // The silhouette climbs the wall to the crown of the lip and no further:
+  // past it the lip turns in, and seen from above the turn is the top of
+  // the lip, not its outline (going on drew a notch at each side).
+  const crownAt = outside.findIndex((p) => p.y >= top);
+  const wall = outside.slice(0, crownAt + 1);
+  const crown = wall[wall.length - 1] ?? { r: section.rim, y: top };
+  const rim = crown.r;
   const foot = section.foot;
-  const right = outside.map((p) => `${f(p.r)} ${f(-p.y * COS)}`);
-  const left = [...outside].reverse().map((p) => `${f(-p.r)} ${f(-p.y * COS)}`);
+  const right = wall.map((p) => `${f(p.r)} ${f(-p.y * COS)}`);
+  const left = [...wall].reverse().map((p) => `${f(-p.r)} ${f(-p.y * COS)}`);
   const rimY = -top * COS;
   const body = [
     `M ${right.join(" L ")}`,
@@ -210,13 +217,22 @@ export function drawPlate(params: VesselParams, detail = 48): Plate {
     );
   }
 
-  const innerRim = points[inside]?.r ?? rim * 0.9;
-  const deep = points[points.length - 1];
-  const insideTone = mixHex(
-    glaze.pool,
-    "#000000",
-    deep && top - deep.y > top * 0.5 ? 0.45 : 0.25
-  );
+  const innerRim = Math.min(points[inside]?.r ?? rim * 0.9, rim - 1);
+  // Through the mouth you see the far inside wall: lit glaze at the lip,
+  // falling into shade with depth, darker in a deep narrow pot than in an
+  // open bowl whose floor catches the light.
+  const floorY = points[points.length - 1]?.y ?? 0;
+  const depth = Math.min(1, (top - floorY) / Math.max(1, innerRim * 2.2));
+  // Shade is warm umber, never grey: a pale glaze in shadow stays a glaze.
+  const shade = "#2a1c10";
+  const well = [
+    { offset: 0, color: mixHex(glazeTone(params, 0.45), shade, 0.12) },
+    {
+      offset: 0.55,
+      color: mixHex(glazeTone(params, 0.75), shade, 0.2 + 0.25 * depth),
+    },
+    { offset: 1, color: mixHex(glaze.pool, shade, 0.3 + 0.4 * depth) },
+  ];
 
   return {
     params,
@@ -238,10 +254,10 @@ export function drawPlate(params: VesselParams, detail = 48): Plate {
     crackle,
     crawl,
     rings: ringLines.join(" "),
+    inside: well,
     colors: {
       clay: clay.fired,
       iron: clay.iron,
-      inside: insideTone,
       lip: glazeTone(params, 0.1),
       pool: glaze.pool,
       gloss: glaze.gloss,

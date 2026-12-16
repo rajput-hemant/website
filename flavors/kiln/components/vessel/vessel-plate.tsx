@@ -134,6 +134,15 @@ export function VesselPlate({
           <stop offset="0.86" stopColor="#fff" stopOpacity={gloss * 0.12} />
           <stop offset="0.9" stopColor="#fff" stopOpacity="0" />
         </linearGradient>
+        <linearGradient id={`${id}-well`} x1="0" x2="0" y1="0" y2="1">
+          {plate.inside.map((stop) => (
+            <stop
+              key={stop.offset}
+              offset={stop.offset}
+              stopColor={stop.color}
+            />
+          ))}
+        </linearGradient>
         <radialGradient id={`${id}-shadow`}>
           <stop offset="0" stopColor="#2a1c10" stopOpacity="0.42" />
           <stop offset="0.55" stopColor="#2a1c10" stopOpacity="0.16" />
@@ -210,9 +219,9 @@ export function VesselPlate({
             cy={plate.mouth.cy}
             rx={plate.mouth.rx}
             ry={plate.mouth.ry}
-            fill={colors.inside}
+            fill={url("well")}
             stroke={colors.lip}
-            strokeWidth="1.2"
+            strokeWidth="0.9"
           />
         )}
       </g>
