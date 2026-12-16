@@ -390,6 +390,20 @@
     color: black;
   }
 
+  /*
+   * Paper is daylight: the drawn rooms, the chronology and every token
+   * print in the light palette whichever theme is on screen.
+   */
+  :root[data-theme] {
+    color-scheme: light;
+  }
+
+  /* Bars and filled buttons are their background; keep it on paper. */
+  #chronology,
+  .press {
+    print-color-adjust: exact;
+  }
+
   html:has(.cv-sheet) {
     font-size: 11px;
     color-scheme: light;
