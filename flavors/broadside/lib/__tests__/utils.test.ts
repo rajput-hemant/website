@@ -18,4 +18,6 @@ test("fits display type to the longest word, with a floor", () => {
   expect(fitChars("Now")).toBe(4);
   expect(fitChars("Now", 6)).toBe(6);
   expect(fitChars("")).toBe(4);
+  expect(fitChars("Rajputana", 5, 0.72)).toBe(6);
+  expect(fitChars("Li", 5, 0.72)).toBe(5);
 });

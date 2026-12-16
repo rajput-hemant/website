@@ -24,7 +24,10 @@ export const cssVars = (vars: { [name: `--${string}`]: string }): CssVars =>
 /**
  * The letter count display type is fitted to (`--chars`): the longest word
  * of `text`, never below `min`, so a short title still gets a sane size.
+ * `scale` weighs a narrower face (the serif italic runs about 0.72 of the
+ * display face's width), so mixed lines are fitted to their widest.
  */
-export function fitChars(text: string, min = 4): number {
-  return Math.max(min, ...text.split(/\s+/).map((word) => word.length));
+export function fitChars(text: string, min = 4, scale = 1): number {
+  const longest = Math.max(0, ...text.split(/\s+/).map((word) => word.length));
+  return Math.max(min, Math.round(longest * scale));
 }

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { KineticHeading } from "@/flavors/broadside/components/type/kinetic-heading";
 import { buttonClass } from "@/flavors/broadside/components/ui/button";
 import { RichText } from "@/flavors/broadside/components/ui/rich-text";
-import { cssVars } from "@/flavors/broadside/lib/utils";
+import { cssVars, fitChars } from "@/flavors/broadside/lib/utils";
 
 import type { Profile } from "@/lib/data/types";
 
@@ -23,7 +23,8 @@ export function Hero({
 }) {
   const [first = "", ...rest] = profile.name.split(" ");
   const last = rest.join(" ");
-  const chars = Math.max(5, first.length, Math.round(last.length * 0.72));
+  // The surname is set in the serif italic, which runs narrower.
+  const chars = Math.max(fitChars(first, 5), fitChars(last, 5, 0.72));
   return (
     <section aria-labelledby="name" className="pt-6 lg:pt-10">
       <p className="flex flex-wrap items-center gap-x-5 gap-y-1 meta">

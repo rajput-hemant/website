@@ -329,9 +329,14 @@
  * face's width axis, and nothing runs while the page is still. Motion off,
  * or a browser without scroll timelines, shows the resting setting.
  */
+/* Letters inherit the heading's width (which .scroll-narrow animates); the wave sets its own inline. */
+.kinetic {
+  font-stretch: 108%;
+}
+
 .wave-letter {
   display: inline-block;
-  font-stretch: var(--w, 108%);
+  font-stretch: inherit;
   transition: font-stretch 180ms var(--ease-out);
 }
 

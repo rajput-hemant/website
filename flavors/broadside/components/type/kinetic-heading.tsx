@@ -5,10 +5,12 @@ import { cn } from "@/flavors/broadside/lib/utils";
 
 export type Line = { text: string; className?: string };
 
+/** A letter's centre, relative to the heading's box, so a scroll under a still pointer keeps the wave in place. */
 type Letter = { el: HTMLElement; x: number; y: number };
 
 /** The widest a letter gets under the pointer, as `font-stretch`. */
 const PEAK = 138;
+/** The resting width; `.kinetic` in styles.css sets the same on the heading. */
 const REST = 108;
 
 /**
@@ -40,23 +42,31 @@ export function KineticHeading({
     let letters: Letter[] = [];
     let sigma = 100;
     let frame = 0;
-    let at = { x: 0, y: 0 };
+    const at = { x: 0, y: 0 };
 
     const measure = () => {
+      const box = root.getBoundingClientRect();
       letters = [...root.querySelectorAll<HTMLElement>(".wave-letter")].map(
         (el) => {
           const r = el.getBoundingClientRect();
-          return { el, x: r.left + r.width / 2, y: r.top + r.height / 2 };
+          return {
+            el,
+            x: r.left + r.width / 2 - box.left,
+            y: r.top + r.height / 2 - box.top,
+          };
         }
       );
       sigma = Math.max(60, parseFloat(getComputedStyle(root).fontSize) * 0.7);
     };
     const paint = () => {
       frame = 0;
+      const box = root.getBoundingClientRect();
+      const px = at.x - box.left;
+      const py = at.y - box.top;
       for (const { el, x, y } of letters) {
-        const d2 = (x - at.x) ** 2 + (y - at.y) ** 2;
+        const d2 = (x - px) ** 2 + (y - py) ** 2;
         const w = REST + (PEAK - REST) * Math.exp(-d2 / (2 * sigma * sigma));
-        el.style.setProperty("--w", `${w.toFixed(1)}%`);
+        el.style.fontStretch = `${w.toFixed(1)}%`;
       }
     };
     const enabled = () =>
@@ -66,13 +76,15 @@ export function KineticHeading({
     };
     const move = (event: PointerEvent) => {
       if (!enabled() || event.pointerType === "touch") return;
-      at = { x: event.clientX, y: event.clientY };
+      at.x = event.clientX;
+      at.y = event.clientY;
       frame ||= requestAnimationFrame(paint);
     };
     const leave = () => {
       cancelAnimationFrame(frame);
       frame = 0;
-      for (const { el } of letters) el.style.removeProperty("--w");
+      // Back to the inherited width, which the scroll timeline may be animating.
+      for (const { el } of letters) el.style.removeProperty("font-stretch");
     };
 
     root.addEventListener("pointerenter", enter);
@@ -88,7 +100,7 @@ export function KineticHeading({
 
   const plain = lines.map((line) => line.text).join(" ");
   return (
-    <Tag id={id} className={className} style={style}>
+    <Tag id={id} className={cn("kinetic", className)} style={style}>
       <span className="sr-only">{plain}</span>
       <span ref={rootRef} aria-hidden className="block">
         {lines.map((line, i) => (
