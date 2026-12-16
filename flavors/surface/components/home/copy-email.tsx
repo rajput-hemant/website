@@ -31,7 +31,7 @@ export function CopyEmail({
     >
       <a
         href={`mailto:${email}`}
-        className="border-b border-seam pb-px font-medium transition-[border-color] duration-150 fine:hover:border-ink"
+        className="min-w-0 border-b border-seam pb-px font-medium wrap-anywhere transition-[border-color] duration-150 fine:hover:border-ink"
       >
         {email}
       </a>

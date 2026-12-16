@@ -112,7 +112,7 @@ export default async function HomePage() {
               </div>
             }
           />
-          <ol className="mt-8 grid gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
+          <ol className="mt-8 grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
             {featured.map((project) => (
               <li key={project.id}>
                 <PresetModule

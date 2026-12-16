@@ -85,7 +85,7 @@ export default async function ProjectsPage() {
                 ]}
               />
             </h2>
-            <ol className="grid gap-3.5 sm:grid-cols-2">
+            <ol className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
               {bank.items.map((project, j) => (
                 <li key={project.id}>
                   <PresetModule

@@ -84,10 +84,10 @@ export function PresetModule({
       <Link
         href={`/projects/${project.slug}`}
         data-lamp-host
-        className="key key-sm static self-start after:absolute after:inset-0 after:rounded-[10px] after:content-['']"
+        className="key key-sm static max-w-full self-start after:absolute after:inset-0 after:rounded-[10px] after:content-['']"
       >
         <Led />
-        Open {project.name}
+        <span className="min-w-0 truncate">Open {project.name}</span>
       </Link>
     </article>
   );

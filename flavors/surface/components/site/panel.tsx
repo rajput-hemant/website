@@ -81,7 +81,7 @@ export function Panel({
           data-print="hide"
           className="lg:col-span-4 lg:col-start-9 lg:row-span-2 lg:row-start-1 lg:pt-12"
         >
-          <div className="mod relative grid grid-cols-[minmax(0,9rem)_1fr] items-center gap-4 p-4 sm:grid-cols-[minmax(0,12rem)_1fr] lg:sticky lg:top-[calc(var(--header-height)+1.5rem)] lg:grid-cols-1 lg:gap-6 lg:p-8">
+          <div className="mod relative grid grid-cols-[minmax(0,9rem)_minmax(0,1fr)] items-center gap-4 p-4 sm:grid-cols-[minmax(0,12rem)_1fr] lg:sticky lg:top-[calc(var(--header-height)+1.5rem)] lg:grid-cols-1 lg:gap-6 lg:p-8">
             <Screws className="max-lg:hidden" />
             <Knob
               items={knob.items}
@@ -90,11 +90,12 @@ export function Panel({
               mode="item"
               className="w-full lg:mx-auto lg:max-w-[16rem]"
             />
-            <div className="grid gap-3">
+            <div className="grid min-w-0 gap-3">
               <KnobReadout
                 items={knob.items}
                 unit={knob.unit}
                 initial={knob.initial}
+                className="min-w-0"
               />
               {instrument}
               <Legend className="text-[0.625rem] tracking-[0.14em] max-sm:hidden">
