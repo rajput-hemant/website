@@ -14,6 +14,8 @@ import { VisuallyHidden } from "./visually-hidden";
 
 export type DimensionProps = {
   label: string;
+  /** A shorter label for narrow screens, where the full one would run under the end labels. */
+  compactLabel?: string;
   start?: string;
   end?: string;
   /** @default "h" */
@@ -41,6 +43,7 @@ const text =
  */
 export function Dimension({
   label,
+  compactLabel,
   start,
   end,
   orientation = "h",
@@ -163,7 +166,14 @@ export function Dimension({
             h ? "px-3.5" : "py-2"
           )}
         >
-          {label}
+          {compactLabel ? (
+            <>
+              <span className="sm:hidden">{compactLabel}</span>
+              <span className="max-sm:hidden">{label}</span>
+            </>
+          ) : (
+            label
+          )}
         </span>
         {end ? (
           <span

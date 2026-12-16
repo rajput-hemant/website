@@ -38,6 +38,8 @@ export function Hero({
     span > 0
       ? `${span} ${span === 1 ? "year" : "years"} building for the web`
       : "Building for the web";
+  const compactMeasure =
+    span > 0 ? `${span} ${span === 1 ? "year" : "years"} building` : "Building";
 
   return (
     <section
@@ -85,6 +87,7 @@ export function Hero({
         <div className="grid gap-2">
           <Dimension
             label={measure}
+            compactLabel={compactMeasure}
             start={`Est. ${firstYear}`}
             end={String(thisYear)}
           />
