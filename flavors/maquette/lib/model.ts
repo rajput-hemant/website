@@ -24,12 +24,6 @@ export const finishes: Record<ProjectStatus, Finish> = {
   archived: { material: "grey", word: "Grey card", meaning: "Archived" },
 };
 
-export const FOAM: Finish = {
-  material: "foam",
-  word: "Foam",
-  meaning: "Context",
-};
-
 export type Piece = {
   project: Project;
   /** Catalogue number, from 1. */

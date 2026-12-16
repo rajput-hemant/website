@@ -4,8 +4,6 @@ import {
   type KeyLike,
 } from "@/lib/command/shortcuts";
 
-export { GO_SEQUENCE_MS } from "@/lib/command/shortcuts";
-
 /** `g` then one of these keys navigates to the page. */
 export const goKeys = {
   h: "/",

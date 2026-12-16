@@ -1,7 +1,6 @@
 import { platforms } from "@/flavors/timetable/content";
 
 import {
-  GO_SEQUENCE_MS,
   goKeyFor as sharedGoKeyFor,
   goSequence as sharedGoSequence,
   type KeyLike,
@@ -11,8 +10,6 @@ import {
 export const goKeys: Readonly<Record<string, string>> = Object.fromEntries(
   platforms.map((p) => [p.platform, p.href])
 );
-
-export { GO_SEQUENCE_MS };
 
 export const goKeyFor = (href: string) => sharedGoKeyFor(href, goKeys);
 

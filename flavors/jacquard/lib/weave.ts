@@ -361,15 +361,6 @@ export function loomThreads(roles: readonly Experience[], today: Date): Loom {
   };
 }
 
-/** The dye each kind is spun in; also the CSS colour token `--color-<dye>`. */
-export const kindDye: Record<Kind, string> = {
-  lang: "woad",
-  ui: "madder",
-  data: "weld",
-  run: "walnut",
-  three: "orchil",
-};
-
 /** Sets `--y`, the element's yarn, to a kind's dye. Literal, so Tailwind sees it. */
 export const yarnClass: Record<Kind, string> = {
   lang: "[--y:var(--color-woad)]",

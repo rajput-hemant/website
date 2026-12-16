@@ -104,7 +104,6 @@ export function ViewCamera({
   );
 }
 
-const m = new Matrix4();
 const q = new Quaternion();
 const e = new Euler();
 const p3 = new Vector3();
@@ -122,9 +121,6 @@ export function compose(
   if (parent) out.premultiply(parent);
   return out;
 }
-
-/** Scratch matrix for callers that set one instance at a time. */
-export const scratch = m;
 
 /** The element's box relative to `el`'s top-left, in CSS px. */
 export function offsetIn(el: HTMLElement, child: Element) {

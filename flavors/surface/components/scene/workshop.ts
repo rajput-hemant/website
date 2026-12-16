@@ -8,7 +8,6 @@ import type {
 } from "@/flavors/surface/components/scene/bench";
 import { expApproach, springStep } from "@/flavors/surface/lib/knob/spring";
 import {
-  CanvasTexture,
   DirectionalLight,
   Group,
   LatheGeometry,
@@ -122,26 +121,6 @@ export function turned(
   );
   geometry.rotateX(Math.PI / 2);
   return geometry;
-}
-
-let blob: CanvasTexture | null = null;
-
-/** A soft round shadow, shared by every part that casts one. */
-export function shadowTexture(): CanvasTexture {
-  if (blob) return blob;
-  const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = 64;
-  const ctx = canvas.getContext("2d");
-  if (ctx) {
-    const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
-    g.addColorStop(0, "rgba(0,0,0,1)");
-    g.addColorStop(0.6, "rgba(0,0,0,.7)");
-    g.addColorStop(1, "rgba(0,0,0,0)");
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, 64, 64);
-  }
-  blob = new CanvasTexture(canvas);
-  return blob;
 }
 
 export type Sprung = { x: number; v: number };

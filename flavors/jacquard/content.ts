@@ -29,12 +29,3 @@ export const CARD_COUNT = cards.length;
 
 /** Primary navigation, in display order. */
 export const nav = cards.slice(1, 5);
-
-/** The card a path belongs to (`/projects/x` is card 2), if any. */
-export function cardFor(pathname: string): Card | undefined {
-  return cards.find(
-    (entry) =>
-      pathname === entry.href ||
-      (entry.href !== "/" && pathname.startsWith(`${entry.href}/`))
-  );
-}

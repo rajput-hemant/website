@@ -27,12 +27,3 @@ export const sections = [
 
 /** Primary navigation, in display order. */
 export const nav = sections.slice(1, 5);
-
-/** The section a path belongs to (`/projects/x` is 2.0), if any. */
-export function sectionFor(pathname: string): Section | undefined {
-  return sections.find(
-    (entry) =>
-      pathname === entry.href ||
-      (entry.href !== "/" && pathname.startsWith(`${entry.href}/`))
-  );
-}
