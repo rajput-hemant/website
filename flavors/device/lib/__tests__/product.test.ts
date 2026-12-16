@@ -48,6 +48,16 @@ describe("device product vocabulary", () => {
     }
   });
 
+  it("counts a revision's months as the resume does, both ends included", () => {
+    const role = experience[0];
+    if (!role) return;
+    const [only] = revisions(
+      [{ ...role, startDate: "2025-09-01", endDate: "2026-05-01" }],
+      new Date("2026-12-01")
+    ).revisions;
+    expect(only?.months).toBe(9);
+  });
+
   it("prints tenures the way a datasheet does", () => {
     expect(duration(8)).toBe("8 mo");
     expect(duration(24)).toBe("2 yr");

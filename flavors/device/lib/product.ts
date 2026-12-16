@@ -144,7 +144,11 @@ export function revisions(
       return {
         role,
         letter: revisionLetter(i, experience.length),
-        months: monthsBetween(role.startDate, end),
+        // Both end months count, as on the resume: Sep to May is 9 months.
+        months: Math.max(
+          1,
+          monthsBetweenRaw(new Date(role.startDate), end) + 1
+        ),
         current: !role.endDate,
         from: at(new Date(role.startDate)),
         to: at(end),

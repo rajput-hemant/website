@@ -33,9 +33,17 @@ export default async function WorkPage() {
   const history = revisions(experience, today);
   const startYear = history.start.getUTCFullYear();
   const endYear = today.getUTCFullYear();
+  // A year's tick marks its January, so a start part-way through a year
+  // is labelled by its month instead of a year tick in the wrong place.
+  const firstTick =
+    history.start.getUTCMonth() === 0 ? startYear : startYear + 1;
+  const startLabel =
+    firstTick === startYear
+      ? null
+      : `${history.start.toLocaleString("en", { month: "short", timeZone: "UTC" })} ${String(startYear).slice(2)}`;
   const ticks = Array.from(
-    { length: endYear - startYear + 1 },
-    (_, i) => startYear + i
+    { length: Math.max(0, endYear - firstTick + 1) },
+    (_, i) => firstTick + i
   ).filter(
     (year, i, all) => all.length <= 12 || i % 2 === 0 || year === endYear
   );
@@ -115,11 +123,16 @@ export default async function WorkPage() {
           aria-hidden
           className="relative mt-2 ml-[calc(4rem+0.75rem)] h-5 sm:ml-[calc(17rem+1.5rem)]"
         >
+          {startLabel && yearAt(firstTick) > 0.1 ? (
+            <span className="absolute left-0 figure text-label text-faint">
+              {startLabel}
+            </span>
+          ) : null}
           {ticks.map((year) => (
             <span
               key={year}
               style={cssVars({ "--at": pct(yearAt(year)) })}
-              className="absolute left-(--at) -translate-x-1/2 figure text-label text-faint"
+              className="absolute left-(--at) -translate-x-1/2 figure text-label text-faint before:absolute before:-top-2 before:left-1/2 before:h-1.5 before:w-px before:bg-line-strong"
             >
               {String(year).slice(2)}
             </span>
