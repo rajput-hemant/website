@@ -95,10 +95,9 @@ export async function SiteFooter() {
       </div>
       <p
         aria-hidden
-        className="scroll-wide pointer-events-none -mb-[0.2em] px-gutter text-center figure text-[length:clamp(4rem,1rem+19vw,24rem)] leading-[0.8] tracking-[-0.05em] whitespace-nowrap text-ground/12 select-none"
-      >
-        {site.name}
-      </p>
+        data-text={site.name}
+        className="scroll-wide pointer-events-none -mb-[0.2em] px-gutter text-center figure text-[length:clamp(4rem,1rem+19vw,24rem)] leading-[0.8] tracking-[-0.05em] whitespace-nowrap text-ground/12 select-none before:content-[attr(data-text)]"
+      />
     </footer>
   );
 }

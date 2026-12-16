@@ -182,7 +182,7 @@ export default async function ProjectPage({ params }: Props) {
               className="group grid min-h-40 content-between gap-6 py-6 sm:pr-8"
             >
               <span className="meta">← Project {pad2(index)}</span>
-              <span className="font-display text-h2 leading-[0.95] font-extrabold tracking-[-0.035em] underline decoration-transparent decoration-[0.06em] underline-offset-[0.12em] transition-colors fine:group-hover:decoration-signal-ink">
+              <span className="min-w-0 font-display text-h2 leading-[0.95] font-extrabold tracking-[-0.035em] [overflow-wrap:anywhere] underline decoration-transparent decoration-[0.06em] underline-offset-[0.12em] transition-colors fine:group-hover:decoration-signal-ink">
                 {previous.name}
               </span>
             </Link>
@@ -192,7 +192,7 @@ export default async function ProjectPage({ params }: Props) {
               className="group grid min-h-40 content-between gap-6 py-6 sm:pr-8"
             >
               <span className="meta">← The index</span>
-              <span className="font-display text-h2 leading-[0.95] font-extrabold tracking-[-0.035em]">
+              <span className="min-w-0 font-display text-h2 leading-[0.95] font-extrabold tracking-[-0.035em] [overflow-wrap:anywhere]">
                 All projects
               </span>
             </Link>
@@ -201,22 +201,22 @@ export default async function ProjectPage({ params }: Props) {
             <Link
               href={`/projects/${next.slug}`}
               data-cursor="Next"
-              className="group grid min-h-40 content-between gap-6 bg-signal py-6 text-on-signal max-sm:px-4 sm:pl-8 sm:text-right"
+              className="group grid min-h-40 content-between gap-6 bg-signal py-6 text-on-signal max-sm:px-4 sm:px-8 sm:text-right"
             >
               <span className="meta text-on-signal">
                 Project {pad2(index + 2)} →
               </span>
-              <span className="font-display text-h2 leading-[0.95] font-extrabold tracking-[-0.035em]">
+              <span className="min-w-0 font-display text-h2 leading-[0.95] font-extrabold tracking-[-0.035em] [overflow-wrap:anywhere]">
                 {next.name}
               </span>
             </Link>
           ) : (
             <Link
               href="/projects"
-              className="group grid min-h-40 content-between gap-6 bg-signal py-6 text-on-signal max-sm:px-4 sm:pl-8 sm:text-right"
+              className="group grid min-h-40 content-between gap-6 bg-signal py-6 text-on-signal max-sm:px-4 sm:px-8 sm:text-right"
             >
               <span className="meta text-on-signal">The index →</span>
-              <span className="font-display text-h2 leading-[0.95] font-extrabold tracking-[-0.035em]">
+              <span className="min-w-0 font-display text-h2 leading-[0.95] font-extrabold tracking-[-0.035em] [overflow-wrap:anywhere]">
                 All projects
               </span>
             </Link>
