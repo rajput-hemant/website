@@ -276,7 +276,7 @@ export function Composer({
               ? "Published."
               : isReply
                 ? "Reply received. It will appear for everyone once it's approved."
-                : "Question received. It goes in a engraving once it's approved."}
+                : "Question received. It goes in an engraving once it's approved."}
           </p>
         ) : null}
       </div>
