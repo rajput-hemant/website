@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ExperimentStage } from "@/flavors/survey/components/lab/experiment-stage";
+import { ExperimentPoster } from "@/flavors/survey/components/lab/poster";
 import { Page } from "@/flavors/survey/components/site/page";
 import { Container } from "@/flavors/survey/components/ui/container";
 import { PageHeader } from "@/flavors/survey/components/ui/page-header";
@@ -10,6 +11,8 @@ import { getRelief } from "@/flavors/survey/lib/sheet";
 
 import { getLabExperiment, labExperiments } from "@/content/lab";
 import { sitePage } from "@/content/site";
+import { getSiteIdentity } from "@/lib/data";
+import { personalize } from "@/lib/data/identity";
 import { pageMetadata } from "@/lib/metadata";
 
 const listPage = sitePage("/lab");
@@ -42,6 +45,7 @@ export default async function LabExperimentPage({
   const { slug } = await params;
   const experiment = getLabExperiment(slug);
   if (!experiment) notFound();
+  const site = await getSiteIdentity();
   const n = labExperiments.findIndex((entry) => entry.slug === slug) + 1;
   const relief = await getRelief();
 
@@ -62,7 +66,8 @@ export default async function LabExperimentPage({
       <Container className="mt-12">
         <ExperimentStage
           slug={experiment.slug}
-          label={experiment.label}
+          fallback={<ExperimentPoster slug={experiment.slug} />}
+          label={personalize(experiment.label, site)}
           hint={experiment.hint}
           className="aspect-[16/10] sm:aspect-[21/9]"
         />

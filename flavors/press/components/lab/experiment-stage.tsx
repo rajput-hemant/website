@@ -6,14 +6,10 @@ import { usePrefs } from "@/flavors/press/lib/prefs-store";
 import { cn } from "@/flavors/press/lib/utils";
 
 import type { LabSlug } from "@/content/lab";
-import { personalize } from "@/lib/data/identity";
 import type { ExperimentSceneProps } from "@/lib/lab/types";
 import { useWebGLSupport } from "@/lib/lab/use-webgl-support";
 import { pauseScene } from "@/lib/scene/store";
-import { useSiteIdentity } from "@/components/semantic/identity/site-identity";
 import { usePrefersReducedMotion } from "@/components/semantic/use-media-query";
-
-import { posters } from "./experiments";
 
 /* `ssr: false` keeps three.js out of every server bundle and every route without a stage. */
 const scenes = {
@@ -29,18 +25,19 @@ const scenes = {
  */
 export function ExperimentStage({
   slug,
+  fallback,
   label,
   hint,
   className,
 }: {
   slug: LabSlug;
+  /** The static poster, rendered by the page so its markup never ships in this client chunk. */
+  fallback: React.ReactNode;
   label: string;
   hint?: string;
   className?: string;
 }) {
   const Scene = scenes[slug];
-  const Poster = posters[slug];
-  const site = useSiteIdentity();
   const { motion } = usePrefs();
   const paused = usePrefersReducedMotion() || !motion;
   const webgl = useWebGLSupport();
@@ -69,7 +66,7 @@ export function ExperimentStage({
       >
         <div
           role="img"
-          aria-label={personalize(label, site)}
+          aria-label={label}
           className="absolute inset-0 overflow-hidden"
         >
           <div
@@ -78,7 +75,7 @@ export function ExperimentStage({
               show && ready && "opacity-0"
             )}
           >
-            <Poster />
+            {fallback}
           </div>
           {show ? (
             <div className="absolute inset-0">

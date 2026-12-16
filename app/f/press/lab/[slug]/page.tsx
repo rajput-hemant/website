@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ExperimentStage } from "@/flavors/press/components/lab/experiment-stage";
+import { posters } from "@/flavors/press/components/lab/experiments";
 import {
   AccentRollerPoster,
   LeverPoster,
@@ -15,6 +16,8 @@ import { VIEW } from "@/flavors/press/lib/scene/views";
 
 import { getLabExperiment, labExperiments } from "@/content/lab";
 import { sitePage } from "@/content/site";
+import { getSiteIdentity } from "@/lib/data";
+import { personalize } from "@/lib/data/identity";
 import { pageMetadata } from "@/lib/metadata";
 
 const listPage = sitePage("/lab");
@@ -40,6 +43,8 @@ export default async function LabExperimentPage({ params }: Props) {
   const { slug } = await params;
   const experiment = getLabExperiment(slug);
   if (!experiment) notFound();
+  const site = await getSiteIdentity();
+  const Poster = posters[experiment.slug];
   const n = labExperiments.findIndex((entry) => entry.slug === slug) + 1;
 
   return (
@@ -69,7 +74,8 @@ export default async function LabExperimentPage({ params }: Props) {
       <Container className="mt-12 px-[calc(var(--spacing-gutter)+0.875rem)]">
         <ExperimentStage
           slug={experiment.slug}
-          label={experiment.label}
+          fallback={<Poster />}
+          label={personalize(experiment.label, site)}
           hint={experiment.hint}
           className="aspect-[16/10] sm:aspect-[21/9]"
         />
