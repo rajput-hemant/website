@@ -37,6 +37,9 @@ const HOVER_TURN_MS = 4000;
 /** The light's elevation: low, so its reflection is one thin streak. */
 const LIGHT_ELEVATION = 0.34;
 const FLIP_SECONDS = 1.15;
+const TAU = Math.PI * 2;
+/** How hard the turn brakes as it comes to rest, radians a second squared. */
+const BRAKE = 0.32;
 const FOV = 14;
 
 const approach = (from: number, to: number, rate: number, dt: number) =>
@@ -134,6 +137,7 @@ export function createRig(options: {
   // The record: a flip group (turn over), a spin group (the slow turn), the disc.
   const flipGroup = new Group();
   const spin = new Group();
+  spin.name = "spin";
   const disc = new CircleGeometry(R, 160);
   const record = recordMaterial(R);
   const discMesh = new Mesh(disc, record.material);
@@ -411,9 +415,26 @@ export function createRig(options: {
       input.inside && performance.now() - input.movedAt < HOVER_TURN_MS;
     const turning =
       motion && slide > 0.5 && (time < turnUntil || playing || hovering);
-    omega = approach(omega, turning ? TURN : 0, 1.6, dt);
-    if (omega < 1e-3 && !turning) omega = 0;
-    angle = (angle - omega * dt) % (Math.PI * 2);
+    if (turning) {
+      omega = approach(omega, TURN, 1.6, dt);
+      angle = (angle - omega * dt) % TAU;
+    } else if (omega > 0) {
+      // Coast to rest with the label upright, as the still draws it: at
+      // the slow turn's speed, capped by a constant brake over what is
+      // left of the turn, so it never overshoots or crawls.
+      const left = ((angle % TAU) + TAU) % TAU;
+      omega = Math.min(
+        approach(omega, TURN, 1.6, dt),
+        Math.sqrt(2 * BRAKE * left)
+      );
+      const step = omega * dt;
+      if (step >= left || left < 1e-4) {
+        angle = 0;
+        omega = 0;
+      } else {
+        angle -= step;
+      }
+    }
     spin.rotation.y = angle;
 
     // A small lean towards the pointer while over the stage.

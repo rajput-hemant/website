@@ -101,8 +101,12 @@ describe("the stage world", () => {
     expect(step(1 / 60, camera)).toBe(true);
     expect(sceneStore.getState().active).toBe(releaseItem("r1001"));
     let busy = true;
-    for (let i = 0; i < 60 * 30 && busy; i++) busy = step(1 / 60, camera);
+    let frames = 0;
+    for (; frames < 60 * 30 && busy; frames++) busy = step(1 / 60, camera);
     expect(busy).toBe(false);
+    // The few arrival turns, then a coast that ends with the label upright.
+    expect(frames).toBeGreaterThan(60 * 4);
+    expect(rig.root.getObjectByName("spin")?.rotation.y).toBe(0);
     off();
   });
 
