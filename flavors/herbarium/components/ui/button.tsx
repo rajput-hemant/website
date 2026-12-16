@@ -5,8 +5,11 @@ export type ButtonVariant = "ink" | "outline" | "quiet";
 export type ButtonSize = "sm" | "md";
 
 const variants: Record<ButtonVariant, string> = {
-  /* Ink on the paper, paper-coloured type; violet on hover, like the stamp. */
-  ink: "bg-ink px-4.5 text-sheet fine:hover:bg-accent",
+  /*
+   * Ink on the paper, paper-coloured type; violet on hover, like the stamp.
+   * Print drops backgrounds, so on paper it is outlined instead.
+   */
+  ink: "bg-ink px-4.5 text-sheet fine:hover:bg-accent print:bg-transparent print:text-ink print:shadow-[inset_0_0_0_1px_currentColor]",
   outline:
     "px-4.5 text-ink shadow-[inset_0_0_0_1px_var(--color-line-strong)] fine:hover:shadow-[inset_0_0_0_1px_var(--color-ink)] aria-expanded:shadow-[inset_0_0_0_1px_var(--color-ink)]",
   quiet: "px-1.5 text-soft fine:hover:text-ink aria-expanded:text-ink",
