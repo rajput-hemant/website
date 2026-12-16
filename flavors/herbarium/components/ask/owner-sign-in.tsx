@@ -35,7 +35,7 @@ export function OwnerSignIn() {
         <p className="mt-3 text-soft">
           Your replies on the{" "}
           <Link href="/ask" className="text-ink underline">
-            requests
+            letters
           </Link>{" "}
           publish at once, and the moderation queue sits above the questions.
         </p>
