@@ -50,10 +50,18 @@ test.describe("⌘K dialog", () => {
       .first();
     const key = (await projects.locator("kbd").last().innerText()).trim();
 
-    await page.keyboard.press("g");
-    await page.keyboard.press(key.toLowerCase());
-
-    await page.waitForURL("**/projects");
+    // Playwright sends each key only once the page has taken the last one,
+    // so a scene compiling on the main thread (software GL here) can hold
+    // `g` past the one-second window and the field reads "g1". Clear the
+    // field and press again only while the page is still home.
+    await expect(async () => {
+      if (new URL(page.url()).pathname !== "/projects") {
+        await page.getByRole("combobox").fill("", { timeout: 2_000 });
+        await page.keyboard.press("g");
+        await page.keyboard.press(key.toLowerCase());
+      }
+      await page.waitForURL("**/projects", { timeout: 3_000 });
+    }).toPass({ timeout: 25_000 });
     await expect(page.getByRole("dialog")).toHaveCount(0);
   });
 
