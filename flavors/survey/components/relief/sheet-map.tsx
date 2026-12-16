@@ -324,7 +324,8 @@ export function SheetMap({
               key={s.id}
               href={`/work#${s.id}`}
               data-scene-item={`role:${s.id}`}
-              aria-label={`${s.company}, ${s.title}, ${monthLabel(s.start)} to ${s.current ? "now" : monthLabel(s.end)}, ${s.h} months${s.current ? " and counting" : ""}`}
+              // Starts with the lettering on the map (name, height, note), so the visible text is part of the name.
+              aria-label={`${s.company} ${s.h}${s.current ? " still rising" : ""}, ${s.title}, ${monthLabel(s.start)} to ${s.current ? "now" : monthLabel(s.end)}, ${s.h} months${s.current ? " and counting" : ""}`}
               onPointerEnter={(event) => {
                 aimLoupe(s.x, s.p);
                 pingSummit(event, s);
@@ -349,14 +350,14 @@ export function SheetMap({
                 )}
               >
                 {s.company.toUpperCase()}
-              </text>
+              </text>{" "}
               <text
                 x={s.x + 5}
                 y={y + 4}
                 className={cn(number, s.current && "fill-revision")}
               >
                 {s.h}
-              </text>
+              </text>{" "}
               {s.current ? (
                 <text
                   x={s.x}
@@ -389,7 +390,8 @@ export function SheetMap({
               key={site.id}
               href={`/projects/${site.slug}`}
               data-scene-item={`site:${site.slug}`}
-              aria-label={site.name}
+              // The name plus any status line, as lettered on the map.
+              aria-label={tag ? `${site.name} ${tag}` : site.name}
               onPointerEnter={(event) => {
                 aimLoupe(site.x, site.p);
                 pingSite(event);
@@ -419,7 +421,7 @@ export function SheetMap({
                   )}
                 >
                   {site.name}
-                </text>
+                </text>{" "}
                 {tag ? (
                   <text x={site.x + 11} y={y + 19} className={note}>
                     {tag}
