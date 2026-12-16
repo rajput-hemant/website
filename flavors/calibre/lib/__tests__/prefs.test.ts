@@ -8,6 +8,8 @@ import {
 import { prefsScript } from "@/flavors/calibre/lib/prefs-script";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { runInlineScript } from "@/lib/testing/run-inline-script";
+
 function mockMedia(matching: string[]) {
   vi.stubGlobal("matchMedia", (query: string) => ({
     matches: matching.includes(query),
@@ -65,8 +67,7 @@ describe("calibre prefs", () => {
       PREFS_KEY,
       JSON.stringify({ ...defaultPrefs, theme: "dark" })
     );
-    // eslint-disable-next-line @typescript-eslint/no-implied-eval, @typescript-eslint/no-unsafe-call -- the test must run the exact inline script string the page ships
-    new Function(prefsScript)();
+    runInlineScript(prefsScript);
     expect(document.documentElement.dataset.theme).toBe("dark");
   });
 });

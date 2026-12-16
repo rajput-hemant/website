@@ -9,6 +9,8 @@ import {
 import { prefsScript } from "@/flavors/timetable/lib/prefs-script";
 import { beforeAll, describe, expect, it } from "vitest";
 
+import { runInlineScript } from "@/lib/testing/run-inline-script";
+
 beforeAll(() => {
   window.matchMedia = ((query: string) => ({
     matches: query.includes("dark"),
@@ -73,8 +75,7 @@ describe("prefsScript", () => {
       PREFS_KEY,
       JSON.stringify({ ...defaultPrefs, theme: "light" })
     );
-    // eslint-disable-next-line @typescript-eslint/no-implied-eval, @typescript-eslint/no-unsafe-call -- the test deliberately evaluates the inline script source standalone, as the browser does
-    new Function(prefsScript)();
+    runInlineScript(prefsScript);
     expect(document.documentElement.dataset.theme).toBe("light");
   });
 });
