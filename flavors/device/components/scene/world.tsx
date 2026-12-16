@@ -506,6 +506,18 @@ function createWorld(onDriven: (driven: boolean) => void) {
   let driven = false;
   let lastDriven = 0;
 
+  /* The frame's easing, hoisted so a frame allocates nothing. */
+  const step = { dt: 0, moving: true };
+  const ease = (s: { value: number }, t: number, rate: number) => {
+    if (step.moving) return approach(s, t, rate, step.dt);
+    s.value = t;
+    return false;
+  };
+  const keyList: { id: ControlId; control: ControlMesh }[] = [];
+  for (const [id, control] of controls) {
+    if (id !== "dial") keyList.push({ id, control });
+  }
+
   function frame(
     camera: PerspectiveCamera,
     width: number,
@@ -513,13 +525,9 @@ function createWorld(onDriven: (driven: boolean) => void) {
     delta: number,
     host: HTMLElement | null
   ) {
-    const dt = Math.min(delta, 1 / 20);
-    const moving = motionOn();
-    const ease = (s: { value: number }, t: number, rate: number) => {
-      if (moving) return approach(s, t, rate, dt);
-      s.value = t;
-      return false;
-    };
+    step.dt = Math.min(delta, 1 / 20);
+    step.moving = motionOn();
+    const moving = step.moving;
     let busy = false;
 
     // A fine pointer over the slot leans the unit a few degrees towards it.
@@ -533,24 +541,32 @@ function createWorld(onDriven: (driven: boolean) => void) {
     busy = ease(explode, pose.explode, 0.06) || busy;
     unit.rotation.set(tiltY.value, tiltX.value, 0);
 
-    for (const layer of LAYERS) {
-      layers[layer].position.y = LIFT[layer] * explode.value;
+    for (let i = 0; i < LAYERS.length; i++) {
+      const layer = LAYERS[i];
+      if (layer) layers[layer].position.y = LIFT[layer] * explode.value;
     }
     const open = explode.value > 0.01;
-    for (const mesh of inside) mesh.visible = open;
+    for (let i = 0; i < inside.length; i++) {
+      const mesh = inside[i];
+      if (mesh) mesh.visible = open;
+    }
 
     // The dial turns to its detent; the faders run to the program's levels.
     busy = ease(dialTurn, dialTarget, 0.22) || busy;
     if (dial) dial.rotation.y = dialTurn.value;
-    faders.forEach((fader, i) => {
+    for (let i = 0; i < faders.length; i++) {
+      const fader = faders[i];
+      if (!fader) continue;
       busy = ease(fader.x, faderX(levels[i] ?? 0), 0.12) || busy;
       fader.mesh.position.x = fader.x.value;
-    });
+    }
 
     // Keys: pressed travel down, a hovered key lifts a hair.
     const { pressed, hovered } = unitStore.getState();
-    for (const [id, control] of controls) {
-      if (id === "dial") continue;
+    for (let i = 0; i < keyList.length; i++) {
+      const entry = keyList[i];
+      if (!entry) continue;
+      const { id, control } = entry;
       const target = pressed === id ? -TRAVEL : hovered === id ? HOVER_LIFT : 0;
       // Presses land at once; hover and release ease.
       if (pressed === id) control.depth.value = target;
@@ -559,7 +575,8 @@ function createWorld(onDriven: (driven: boolean) => void) {
     }
 
     const aspect = width / Math.max(1, height);
-    const [tx, , tz] = pose.target;
+    const tx = pose.target[0];
+    const tz = pose.target[2];
     const c = Math.cos(el.value);
     look.set(tx, ty.value, tz);
     eye.set(
