@@ -1,5 +1,14 @@
+import { catalogue } from "@/flavors/almanac/lib/almanac";
+import {
+  aimFor,
+  layoutPlate,
+  PLATE_H,
+  PLATE_W,
+} from "@/flavors/almanac/lib/plate";
+import { generateSky } from "@/flavors/almanac/lib/sky";
 import type { FlavorMeta, LiveFlavorId } from "@/flavors/registry";
 
+import { projects as fallbackProjects } from "@/content/fallback";
 import type { SiteIdentity } from "@/lib/data/identity";
 
 type Swatch = FlavorMeta["swatch"];
@@ -1101,6 +1110,95 @@ function CalibreSpecimen({ ground, ink, accent }: Swatch) {
   );
 }
 
+/** A plate of the Almanac's sky, from the edition's own generator and the bundled catalogue. */
+function AlmanacSpecimen({ ground, ink, accent }: Swatch) {
+  const sky = generateSky(catalogue(fallbackProjects));
+  const target = sky.constellations.at(-1) ?? null;
+  const layout = layoutPlate(sky, aimFor(sky, target?.slug ?? null, "home"));
+  const on = (con: number) => target !== null && con === target.index;
+  return (
+    <svg viewBox="0 0 400 280" {...svgProps}>
+      <rect width="400" height="280" fill={ground} />
+      <svg
+        x="14"
+        y="14"
+        width="372"
+        height="252"
+        viewBox={`0 0 ${PLATE_W} ${PLATE_H}`}
+        preserveAspectRatio="xMidYMid slice"
+      >
+        <path
+          d={layout.grid}
+          fill="none"
+          stroke={ink}
+          strokeOpacity="0.16"
+          strokeWidth="1.4"
+        />
+        <path
+          d={layout.equator}
+          fill="none"
+          stroke={ink}
+          strokeOpacity="0.36"
+          strokeWidth="1.6"
+        />
+        {layout.field.map((star, i) => (
+          <circle
+            key={i}
+            cx={star.x}
+            cy={star.y}
+            r={Math.max(1, star.r * 1.5)}
+            fill={ink}
+            opacity={Math.min(1, 0.3 + star.r * 0.5)}
+          />
+        ))}
+        {layout.lines.map((line, i) => (
+          <line
+            key={i}
+            x1={line.x1}
+            y1={line.y1}
+            x2={line.x2}
+            y2={line.y2}
+            stroke={on(line.con) ? accent : ink}
+            strokeOpacity={on(line.con) ? 1 : 0.45}
+            strokeWidth={on(line.con) ? 3 : 2}
+          />
+        ))}
+        {layout.stars.map((star, i) => (
+          <circle
+            key={i}
+            cx={star.x}
+            cy={star.y}
+            r={Math.max(2.4, star.r * 2.2)}
+            fill={on(star.con) ? accent : ink}
+            stroke={ground}
+            strokeWidth="5"
+            paintOrder="stroke"
+          />
+        ))}
+      </svg>
+      <rect
+        x="10"
+        y="10"
+        width="380"
+        height="260"
+        fill="none"
+        stroke={ink}
+        strokeWidth="1.5"
+      />
+      <rect
+        x="14"
+        y="14"
+        width="372"
+        height="252"
+        fill="none"
+        stroke={ink}
+        strokeOpacity="0.5"
+        strokeWidth="0.75"
+      />
+    </svg>
+  );
+}
+
 export const liveSpecimens: Record<
   LiveFlavorId,
   (swatch: Swatch, who: SiteIdentity) => React.ReactNode
@@ -1116,6 +1214,7 @@ export const liveSpecimens: Record<
   mission: MissionSpecimen,
   maquette: MaquetteSpecimen,
   calibre: CalibreSpecimen,
+  almanac: AlmanacSpecimen,
 };
 
 /** A generic page in an unbuilt edition's palette. */
