@@ -5,7 +5,6 @@ import { Hero } from "@/flavors/drawing-set/components/home/hero";
 import { SelectedSheets } from "@/flavors/drawing-set/components/home/selected-sheets";
 import {
   lastSheet,
-  revOf,
   sheetOf,
 } from "@/flavors/drawing-set/components/projects/sheet";
 import { Page } from "@/flavors/drawing-set/components/site";
@@ -21,6 +20,7 @@ import {
   getQuestions,
   getSiteIdentity,
 } from "@/lib/data";
+import { formatRevision } from "@/lib/format";
 import { pageMetadata } from "@/lib/metadata";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -74,7 +74,7 @@ export default async function HomePage() {
         thisYear={thisYear}
         sheet={sheetOf("/")}
         total={lastSheet}
-        rev={revOf(changelog[0]?.date ?? now.updatedAt)}
+        rev={formatRevision(changelog[0]?.date ?? now.updatedAt)}
         callouts={callouts}
       />
 

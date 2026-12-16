@@ -1,13 +1,13 @@
 import Link from "next/link";
-import { revOf } from "@/flavors/drawing-set/components/projects/sheet";
 import {
   ArrowLink,
   DateStamp,
   SheetHeading,
 } from "@/flavors/drawing-set/components/ui";
 
+import { visitorName } from "@/lib/ask/format";
 import type { Now, Question } from "@/lib/data/types";
-import { formatTimestamp, pad2 } from "@/lib/format";
+import { formatRevision, formatTimestamp, pad2 } from "@/lib/format";
 import { EXTERNAL_REL, isInternalHref, safeHref } from "@/lib/safe-href";
 
 const NOTES = 3;
@@ -50,7 +50,7 @@ function LatestRfi({ question }: { question: Question }) {
       <div className="p-4">
         <p className="text-ink">{excerpt(question.body)}</p>
         <p className="mt-2 font-mono text-mono-xs tracking-[0.08em] text-ink-faint uppercase">
-          {question.authorName ?? "Anonymous"}
+          {visitorName(question.authorName)}
         </p>
         {reply && (
           <p className="mt-4 border-l border-accent pl-4 text-sm text-ink-soft">
@@ -85,7 +85,7 @@ export function CurrentRevision({
         title="Current revision"
         aside={
           <>
-            Rev {revOf(now.updatedAt)} ·{" "}
+            Rev {formatRevision(now.updatedAt)} ·{" "}
             <DateStamp date={now.updatedAt} precision="month" />
           </>
         }

@@ -3,6 +3,7 @@ import { VisitorCounter } from "@/flavors/drawing-set/components/visitor-counter
 
 import { getChangelog, getProfile, getSiteIdentity } from "@/lib/data";
 import { isEditionPinned, isSanityConfigured } from "@/lib/env";
+import { formatRevision } from "@/lib/format";
 import { EXTERNAL_REL, safeHref } from "@/lib/safe-href";
 
 import { CopyEmail } from "./copy-email";
@@ -25,13 +26,6 @@ const headingClass =
 const footerLinkClass =
   "group relative inline-flex min-h-11 items-center font-display text-sm leading-none font-semibold tracking-[0.09em] text-ink-soft uppercase [font-stretch:72%] transition-colors duration-200 after:absolute after:inset-x-0 after:bottom-2.5 after:h-px after:origin-left after:scale-x-0 after:bg-accent motion:after:transition-transform motion:after:duration-200 motion:after:ease-glide fine:hover:text-ink fine:hover:after:scale-x-100";
 
-/** `2026-09-14` as the drawing revision `26.09`. */
-function revision(date: string | undefined): string {
-  if (!date) return "--";
-  const [year = "", month = ""] = date.split("-");
-  return `${year.slice(2)}.${month}`;
-}
-
 /**
  * The page end: where else to go and how to reach me on the left, the title
  * block on the right (full width on mobile), all from real data.
@@ -42,6 +36,7 @@ export async function SiteFooter() {
     getProfile(),
     getChangelog(),
   ]);
+  const latest = changelog[0]?.date;
   const social = profile.links.filter((link) => SOCIAL.has(link.label));
   const rows = [
     {
@@ -103,7 +98,10 @@ export async function SiteFooter() {
           </div>
         </div>
 
-        <FooterTitleBlock rows={rows} rev={revision(changelog[0]?.date)} />
+        <FooterTitleBlock
+          rows={rows}
+          rev={latest ? formatRevision(latest) : "--"}
+        />
       </div>
 
       <div className="mt-10 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 font-mono text-mono-xs tracking-[0.08em] text-ink-faint uppercase">
