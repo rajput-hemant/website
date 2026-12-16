@@ -4,9 +4,15 @@ export type LabelBox = { x: number; y: number; w: number; h: number };
 /**
  * How far each pin must rise so no two labels overlap: working up from the
  * lowest on screen (the nearest pieces), a label that would cover one
- * already placed climbs above it. Returns the rise for each box, in order.
+ * already placed climbs above it, but never above `floor` (the stage's top
+ * edge), so a crowded model overlaps a little instead of spilling onto the
+ * page. Returns the rise for each box, in order.
  */
-export function stackLabels(boxes: readonly LabelBox[], gap = 2): number[] {
+export function stackLabels(
+  boxes: readonly LabelBox[],
+  gap = 2,
+  floor = Number.NEGATIVE_INFINITY
+): number[] {
   const order = boxes
     .map((box, i) => ({ box, i }))
     .sort((a, b) => b.box.y - a.box.y);
@@ -25,6 +31,7 @@ export function stackLabels(boxes: readonly LabelBox[], gap = 2): number[] {
         }
       }
     }
+    y = Math.max(y, Math.min(floor, box.y));
     placed.push({ ...box, y });
     rise[i] = box.y - y;
   }

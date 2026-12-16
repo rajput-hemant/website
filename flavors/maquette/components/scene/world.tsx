@@ -398,7 +398,9 @@ function createWorld(gl: WebGLRenderer, inspect: InspectFrame) {
         y,
         w,
         h: 24,
-      }))
+      })),
+      2,
+      0
     );
     placed.forEach(({ el, x, y, flip, on }, i) => {
       const r = rise[i] ?? 0;

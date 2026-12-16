@@ -57,7 +57,7 @@ export function SceneSlot({
         {pins.length > 0 ? (
           <div
             aria-hidden
-            className="pointer-events-none absolute inset-0 hidden overflow-x-clip group-has-[[data-scene-live]]/fig:block"
+            className="pointer-events-none absolute inset-0 hidden overflow-clip group-has-[[data-scene-live]]/fig:block"
           >
             {pins.map(({ id, n, name }) => (
               <span

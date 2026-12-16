@@ -30,4 +30,18 @@ describe("stackLabels", () => {
       ])
     ).toEqual([0, 22, 17]);
   });
+
+  it("never climbs above the floor", () => {
+    // Unbounded, the upper label would climb to -2 (rise 12); the floor stops it at 0.
+    expect(
+      stackLabels(
+        [
+          { x: 0, y: 20, w: 80, h: 20 },
+          { x: 40, y: 10, w: 80, h: 20 },
+        ],
+        2,
+        0
+      )
+    ).toEqual([0, 10]);
+  });
 });
