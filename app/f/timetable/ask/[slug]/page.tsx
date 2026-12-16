@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { visitorName } from "@/flavors/timetable/components/ask/chat-bubble";
 import { ChatThread } from "@/flavors/timetable/components/ask/chat-thread";
 import { noticeLabel } from "@/flavors/timetable/components/ask/notice-number";
 import { Page } from "@/flavors/timetable/components/site";
 import { Container, PageHeader } from "@/flavors/timetable/components/ui";
 
+import { visitorName } from "@/lib/ask/format";
 import { questionMetadata, questionStaticParams } from "@/lib/ask/pages/load";
 import { getSiteIdentity } from "@/lib/data";
 import { formatTimestamp } from "@/lib/format";

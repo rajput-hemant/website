@@ -1,16 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import {
-  requestLabel,
-  visitorName,
-} from "@/flavors/calibre/components/ask/labels";
+import { requestLabel } from "@/flavors/calibre/components/ask/labels";
 import { Thread } from "@/flavors/calibre/components/ask/thread";
 import { Page } from "@/flavors/calibre/components/site/page";
 import { Container } from "@/flavors/calibre/components/ui/container";
 import { actionLinkClass } from "@/flavors/calibre/components/ui/link-class";
 import { PageHeader } from "@/flavors/calibre/components/ui/page-header";
 
+import { visitorName } from "@/lib/ask/format";
 import { questionMetadata, questionStaticParams } from "@/lib/ask/pages/load";
 import { getSiteIdentity } from "@/lib/data";
 import { formatTimestamp } from "@/lib/format";

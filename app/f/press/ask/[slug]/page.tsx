@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { queryLabel, visitorName } from "@/flavors/press/components/ask/labels";
+import { queryLabel } from "@/flavors/press/components/ask/labels";
 import { Thread } from "@/flavors/press/components/ask/thread";
 import {
   CorrectionPoster,
@@ -13,6 +13,7 @@ import { Container } from "@/flavors/press/components/ui/container";
 import { PageHeader } from "@/flavors/press/components/ui/page-header";
 import { VIEW, viewData } from "@/flavors/press/lib/scene/views";
 
+import { visitorName } from "@/lib/ask/format";
 import { questionMetadata, questionStaticParams } from "@/lib/ask/pages/load";
 import { getSiteIdentity } from "@/lib/data";
 import { formatTimestamp } from "@/lib/format";

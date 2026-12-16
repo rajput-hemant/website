@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { EntryMark } from "@/flavors/survey/components/ask/benchmark-disc";
-import { visitorName } from "@/flavors/survey/components/ask/chat-bubble";
 import { ChatThread } from "@/flavors/survey/components/ask/chat-thread";
 import { entryLabel } from "@/flavors/survey/components/ask/entry-number";
 import { Page } from "@/flavors/survey/components/site/page";
@@ -10,6 +9,7 @@ import { Container } from "@/flavors/survey/components/ui/container";
 import { PageHeader } from "@/flavors/survey/components/ui/page-header";
 import { getRelief } from "@/flavors/survey/lib/sheet";
 
+import { visitorName } from "@/lib/ask/format";
 import { questionMetadata, questionStaticParams } from "@/lib/ask/pages/load";
 import { getSiteIdentity } from "@/lib/data";
 import { formatTimestamp } from "@/lib/format";

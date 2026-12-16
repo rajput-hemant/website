@@ -5,16 +5,14 @@ import {
   CommentCard,
   isAnswered,
 } from "@/flavors/maquette/components/ask/card";
-import {
-  sleeveLabel,
-  visitorName,
-} from "@/flavors/maquette/components/ask/labels";
+import { sleeveLabel } from "@/flavors/maquette/components/ask/labels";
 import { Thread } from "@/flavors/maquette/components/ask/thread";
 import { Page } from "@/flavors/maquette/components/site/page";
 import { Container } from "@/flavors/maquette/components/ui/container";
 import { actionLinkClass } from "@/flavors/maquette/components/ui/link-class";
 import { PageHeader } from "@/flavors/maquette/components/ui/page-header";
 
+import { visitorName } from "@/lib/ask/format";
 import { questionMetadata, questionStaticParams } from "@/lib/ask/pages/load";
 import { getSiteIdentity } from "@/lib/data";
 import { formatTimestamp } from "@/lib/format";

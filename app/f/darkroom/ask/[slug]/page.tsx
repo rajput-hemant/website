@@ -1,16 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import {
-  sleeveLabel,
-  visitorName,
-} from "@/flavors/darkroom/components/ask/labels";
+import { sleeveLabel } from "@/flavors/darkroom/components/ask/labels";
 import { Thread } from "@/flavors/darkroom/components/ask/thread";
 import { Page } from "@/flavors/darkroom/components/site/page";
 import { Container } from "@/flavors/darkroom/components/ui/container";
 import { actionLinkClass } from "@/flavors/darkroom/components/ui/link-class";
 import { PageHeader } from "@/flavors/darkroom/components/ui/page-header";
 
+import { visitorName } from "@/lib/ask/format";
 import { questionMetadata, questionStaticParams } from "@/lib/ask/pages/load";
 import { getSiteIdentity } from "@/lib/data";
 import { formatTimestamp } from "@/lib/format";

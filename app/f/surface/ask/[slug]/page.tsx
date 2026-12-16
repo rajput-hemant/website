@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { visitorName } from "@/flavors/surface/components/ask/chat-bubble";
 import { ChatThread } from "@/flavors/surface/components/ask/chat-thread";
 import { queueLabel } from "@/flavors/surface/components/ask/queue-number";
 import { threadKnob } from "@/flavors/surface/components/ask/thread-knob";
 import { Panel } from "@/flavors/surface/components/site/panel";
 
+import { visitorName } from "@/lib/ask/format";
 import { questionMetadata, questionStaticParams } from "@/lib/ask/pages/load";
 import { ASK_PAGE_SIZE } from "@/lib/ask/pages/pagination";
 import { getSiteIdentity } from "@/lib/data";

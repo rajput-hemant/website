@@ -6,7 +6,7 @@ import { Button, IconButton, Tag } from "@/flavors/timetable/components/ui";
 import { cn } from "@/flavors/timetable/lib/utils";
 import { LoaderCircle, RotateCw } from "lucide-react";
 
-import { askEntryHref, excerpt } from "@/lib/ask/format";
+import { askEntryHref, excerpt, visitorName } from "@/lib/ask/format";
 import type { ModerationItem } from "@/lib/data/types";
 import { formatTimestamp } from "@/lib/format";
 import { useOwner } from "@/components/semantic/ask/owner-provider";
@@ -17,7 +17,6 @@ import {
   useModerationQueue,
 } from "@/components/semantic/ask/use-moderation";
 
-import { visitorName } from "./chat-bubble";
 import { MessageBody } from "./message-body";
 
 /** Owner-only queue of pending and recently flagged messages, above the notices. */

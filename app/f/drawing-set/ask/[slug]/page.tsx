@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { visitorName } from "@/flavors/drawing-set/components/ask/chat-bubble";
 import { ChatThread } from "@/flavors/drawing-set/components/ask/chat-thread";
 import { rfiLabel } from "@/flavors/drawing-set/components/ask/rfi-number";
 import { Page, SceneSlot } from "@/flavors/drawing-set/components/site";
 import { Container, MetaList } from "@/flavors/drawing-set/components/ui";
 import { ArrowLeft } from "lucide-react";
 
+import { visitorName } from "@/lib/ask/format";
 import { questionMetadata, questionStaticParams } from "@/lib/ask/pages/load";
 import { getSiteIdentity } from "@/lib/data";
 import { formatTimestamp } from "@/lib/format";

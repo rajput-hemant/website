@@ -1,11 +1,11 @@
 "use client";
 
+import { visitorName } from "@/lib/ask/format";
 import {
   usePendingReplies,
   usePendingThreads,
 } from "@/components/semantic/ask/pending-messages";
 
-import { visitorName } from "./labels";
 import { Message } from "./message";
 
 /** The sender's own new queries waiting for approval, above the sleeves. */

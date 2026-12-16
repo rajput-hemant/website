@@ -26,8 +26,6 @@ export type ChatBubbleProps = {
   className?: string;
 };
 
-export { visitorName };
-
 /**
  * One message: a legend line (who, status lamp, when), then the text on a
  * panel. Owner replies sit on the LCD glass with a lit "Answered" lamp;

@@ -2,11 +2,11 @@ import * as React from "react";
 import Link from "next/link";
 import { cn } from "@/flavors/mission/lib/utils";
 
+import { visitorName } from "@/lib/ask/format";
 import type { MessageAuthor } from "@/lib/data/types";
 import { formatTimestamp } from "@/lib/format";
 import { SiteIdentityText } from "@/components/semantic/identity/site-identity";
 
-import { visitorName } from "./labels";
 import { MessageBody } from "./message-body";
 
 /**

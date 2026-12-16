@@ -28,8 +28,6 @@ export type ChatBubbleProps = {
   className?: string;
 };
 
-export { visitorName };
-
 /**
  * One message, filed as a slip: a name line, then the text on an index card.
  * Owner slips carry an accent top line-strong and an "Answered" stamp; visitor slips

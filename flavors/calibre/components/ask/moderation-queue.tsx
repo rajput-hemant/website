@@ -6,7 +6,7 @@ import { Button, IconButton } from "@/flavors/calibre/components/ui/button";
 import { cn } from "@/flavors/calibre/lib/utils";
 import { LoaderCircle, RotateCw } from "lucide-react";
 
-import { askEntryHref, excerpt } from "@/lib/ask/format";
+import { askEntryHref, excerpt, visitorName } from "@/lib/ask/format";
 import type { ModerationItem } from "@/lib/data/types";
 import { formatTimestamp } from "@/lib/format";
 import {
@@ -16,7 +16,6 @@ import {
   useModerationQueue,
 } from "@/components/semantic/ask/use-moderation";
 
-import { visitorName } from "./labels";
 import { MessageBody } from "./message-body";
 
 /** The author's queue of pending and flagged messages, above the requests. */

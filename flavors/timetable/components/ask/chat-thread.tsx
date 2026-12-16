@@ -1,10 +1,10 @@
 import { Disclosure } from "@/flavors/timetable/components/ui";
 
-import { askEntryHref } from "@/lib/ask/format";
+import { askEntryHref, visitorName } from "@/lib/ask/format";
 import { getSiteIdentity } from "@/lib/data";
 import type { Question } from "@/lib/data/types";
 
-import { ChatBubble, visitorName } from "./chat-bubble";
+import { ChatBubble } from "./chat-bubble";
 import { MessageMenu } from "./message-menu";
 import { PendingReplies } from "./pending-echo";
 import {

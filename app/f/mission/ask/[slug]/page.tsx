@@ -1,15 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import {
-  sampleLabel,
-  visitorName,
-} from "@/flavors/mission/components/ask/labels";
+import { sampleLabel } from "@/flavors/mission/components/ask/labels";
 import { Thread } from "@/flavors/mission/components/ask/thread";
 import { Page } from "@/flavors/mission/components/site/page";
 import { Container } from "@/flavors/mission/components/ui/container";
 import { PageHeader } from "@/flavors/mission/components/ui/page-header";
 
+import { visitorName } from "@/lib/ask/format";
 import { questionMetadata, questionStaticParams } from "@/lib/ask/pages/load";
 import { getSiteIdentity } from "@/lib/data";
 import { formatTimestamp } from "@/lib/format";

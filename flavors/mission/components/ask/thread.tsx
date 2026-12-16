@@ -1,10 +1,9 @@
 import { Disclosure } from "@/flavors/mission/components/ui/disclosure";
 
-import { askEntryHref } from "@/lib/ask/format";
+import { askEntryHref, visitorName } from "@/lib/ask/format";
 import { getSiteIdentity } from "@/lib/data";
 import type { Question } from "@/lib/data/types";
 
-import { visitorName } from "./labels";
 import { Message } from "./message";
 import { OwnerMenu } from "./owner-menu";
 import { PendingReplies } from "./pending";

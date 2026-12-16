@@ -1,12 +1,11 @@
 import { Disclosure } from "@/flavors/maquette/components/ui/disclosure";
 import { cn } from "@/flavors/maquette/lib/utils";
 
-import { askEntryHref } from "@/lib/ask/format";
+import { askEntryHref, visitorName } from "@/lib/ask/format";
 import { getSiteIdentity } from "@/lib/data";
 import type { Question } from "@/lib/data/types";
 
 import { isAnswered } from "./card";
-import { visitorName } from "./labels";
 import { Message } from "./message";
 import { MessageMenu } from "./message-menu";
 import { PendingReplies } from "./pending";

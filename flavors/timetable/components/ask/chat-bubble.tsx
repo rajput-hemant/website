@@ -3,6 +3,7 @@ import Link from "next/link";
 import { cn } from "@/flavors/timetable/lib/utils";
 import { Clock3 } from "lucide-react";
 
+import { visitorName } from "@/lib/ask/format";
 import type { MessageAuthor } from "@/lib/data/types";
 import { formatTimestamp } from "@/lib/format";
 import { SiteIdentityText } from "@/components/semantic/identity/site-identity";
@@ -24,8 +25,6 @@ export type ChatBubbleProps = {
   actions?: React.ReactNode;
   className?: string;
 };
-
-export const visitorName = (authorName?: string) => authorName ?? "Anonymous";
 
 /**
  * One message on the information desk. A visitor's question sits on a plain
