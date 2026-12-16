@@ -20,6 +20,7 @@ import {
   select,
   selectedHref,
   step,
+  unitStore,
 } from "@/flavors/device/lib/unit-store";
 import { cn } from "@/flavors/device/lib/utils";
 
@@ -93,8 +94,9 @@ function ProgramDial() {
       ArrowUp: () => step(1),
       ArrowLeft: () => step(-1),
       ArrowDown: () => step(-1),
-      PageUp: () => step(3),
-      PageDown: () => step(-3),
+      // The big steps stop at the ends; the arrows go round, as the dial does.
+      PageUp: () => select(Math.min(count - 1, selected + 3)),
+      PageDown: () => select(Math.max(0, selected - 3)),
       Home: () => select(0),
       End: () => select(count - 1),
       Enter: () => router.push(selectedHref()),
@@ -102,8 +104,9 @@ function ProgramDial() {
     const run = keys[event.key];
     if (!run) return;
     event.preventDefault();
+    const before = unitStore.getState().selected;
     run();
-    if (event.key !== "Enter") unitSound("detent");
+    if (unitStore.getState().selected !== before) unitSound("detent");
   };
 
   return (
@@ -172,6 +175,34 @@ function ProgramDial() {
   );
 }
 
+/**
+ * Says the new program, briefly, when a key or the unit changes it. The
+ * dial announces its own value as it turns, so a change made from the
+ * focused dial stays quiet here rather than being read twice. Written to
+ * the node directly: a polite region that re-rendered the whole display
+ * read the tagline and the state on every detent.
+ */
+function Announcer() {
+  const ref = React.useRef<HTMLParagraphElement>(null);
+  React.useEffect(
+    () =>
+      unitStore.subscribe((state, prev) => {
+        const node = ref.current;
+        if (!node || state.steps === prev.steps) return;
+        const focused = document.activeElement;
+        if (focused?.getAttribute("role") === "slider") {
+          return;
+        }
+        const program = state.programs[state.selected];
+        node.textContent = program
+          ? `${programLabel(state.selected + 1)}, ${program.name}`
+          : "";
+      }),
+    []
+  );
+  return <p ref={ref} aria-live="polite" className="sr-only" />;
+}
+
 /** One fader's reading as a bar, with its value in figures. */
 function Level({
   name,
@@ -229,11 +260,8 @@ export function ControlPanel({ className }: { className?: string }) {
       aria-label="Unit controls"
       className={cn("module grid gap-5 rounded-[14px] p-4 sm:p-5", className)}
     >
-      <div
-        aria-live="polite"
-        aria-atomic="true"
-        className="glass grid min-h-[7.5rem] grid-cols-[auto_minmax(0,1fr)] gap-x-5 gap-y-1 rounded-[8px] px-4 py-3.5"
-      >
+      <Announcer />
+      <div className="glass grid min-h-[7.5rem] grid-cols-[auto_minmax(0,1fr)] gap-x-5 gap-y-1 rounded-[8px] px-4 py-3.5">
         <p className="row-span-2 self-start figure text-[2.75rem] leading-none tracking-[-0.04em] text-dot">
           {pad2(selected + 1)}
           <span className="sr-only"> of {count}:</span>
