@@ -27,6 +27,21 @@ describe("growth parameters", () => {
     expect(growthParams(input({ year: 2030 }), 2026).age).toBe(1);
   });
 
+  it("survive data the CMS never promised: a bad year, an unknown status, a unicode slug", () => {
+    const odd = growthParams(input({ year: Number.NaN }), 2026);
+    expect(odd.age).toBe(1);
+    const legacy = input();
+    // A status an old document still carries, past the generated types.
+    Reflect.set(legacy, "status", "deprecated");
+    const params = growthParams(legacy, 2026);
+    expect(params.phenology).toBe("leafing");
+    expect(decodeGrowth(encodeGrowth(params))).toEqual(params);
+    const unicode = growthParams(input({ slug: "पौधा-🌱" }), 2026);
+    expect(decodeGrowth(encodeGrowth(unicode))).toEqual(unicode);
+    const plant = growSpecimen(unicode);
+    expect(plant.stems.every((s) => Number.isFinite(s.b.y))).toBe(true);
+  });
+
   it("give the stem three nodes plus one per technology, within 4 to 11", () => {
     expect(growthParams(input({ stack: [] }), 2026).nodes).toBe(4);
     expect(growthParams(input(), 2026).nodes).toBe(7);

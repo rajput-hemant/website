@@ -88,8 +88,14 @@ export function growthParams(
   thisYear: number
 ): GrowthParams {
   const seed = hashString(input.slug);
-  const age = clamp(thisYear - (input.year ?? thisYear) + 1, 1, MAX_AGE);
-  const phenology = phenologyOf[input.status];
+  // A missing or malformed year (CMS data is not checked at runtime) counts as this season.
+  const year =
+    input.year !== null && Number.isFinite(input.year) ? input.year : thisYear;
+  const age = clamp(Math.round(thisYear - year) + 1, 1, MAX_AGE);
+  // So does a status this edition does not know: it is kept in leaf.
+  const phenology = Object.hasOwn(phenologyOf, input.status)
+    ? phenologyOf[input.status]
+    : "leafing";
   return {
     seed,
     age,
