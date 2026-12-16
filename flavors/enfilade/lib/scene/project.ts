@@ -37,12 +37,21 @@ const round = (n: number) => Math.round(n * 10) / 10;
 export function projector(
   view: Vantage,
   width: number,
-  height: number
+  height: number,
+  /**
+   * The narrowest frame the lens opens for: a tall plate wider than this
+   * keeps the composed height and lets the sides crop, so the work stays
+   * large on a phone instead of shrinking to fit the whole room.
+   */
+  minAspect = 0
 ): Projector {
   const back = unit(sub(view.position, view.target));
   const right = unit(cross([0, 1, 0], back));
   const up = cross(back, right);
-  const fov = fitFov(view.fov, width / Math.max(1, height));
+  const fov = fitFov(
+    view.fov,
+    Math.max(minAspect, width / Math.max(1, height))
+  );
   const focal = height / 2 / Math.tan(((fov / 2) * Math.PI) / 180);
 
   const toCamera = (p: Vec3): Vec3 => {

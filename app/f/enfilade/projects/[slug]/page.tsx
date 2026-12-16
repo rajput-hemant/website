@@ -70,6 +70,7 @@ export default async function ProjectPage({ params }: Props) {
               <div className="absolute inset-0 lg:hidden">
                 <RoomPlate
                   id="entry-mobile"
+                  tight
                   station={station}
                   works={works}
                   focus={n}

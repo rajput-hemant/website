@@ -125,6 +125,7 @@ export default async function HomePage() {
           <div className="relative aspect-[4/5] w-full overflow-hidden sm:aspect-[16/10] lg:hidden">
             <WalkPlate
               id="hero-plate"
+              tight
               station={{ kind: "entrance" }}
               works={works}
               width={900}
@@ -228,6 +229,7 @@ export default async function HomePage() {
                     <div className="relative aspect-[4/5] w-full overflow-hidden sm:aspect-[16/10] lg:hidden">
                       <WalkPlate
                         id={`plate-${exhibit.n}`}
+                        tight
                         station={{
                           kind: "work",
                           n: exhibit.n,

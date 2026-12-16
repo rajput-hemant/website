@@ -17,7 +17,7 @@ export type Shape =
 
 /** A work's height in metres, from its plan digit (4 to 9). */
 export function workHeight(height: number) {
-  return 0.35 + height * 0.09;
+  return 0.45 + height * 0.11;
 }
 
 /** The silhouettes the plates draw, one or more pieces a form. */

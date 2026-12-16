@@ -58,6 +58,7 @@ export default async function NotFound() {
             <div className="absolute inset-0 lg:hidden">
               <RoomPlate
                 id="empty-mobile"
+                tight
                 station={station}
                 works={works}
                 width={900}

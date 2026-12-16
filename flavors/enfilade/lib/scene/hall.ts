@@ -12,7 +12,7 @@ export const HALL = {
   width: 7.2,
   height: 4.4,
   door: { width: 3, height: 3.3 },
-  plinth: { width: 0.9, height: 0.92 },
+  plinth: { width: 0.72, height: 1 },
   /** How far off the axis each work stands. */
   offset: 1.55,
   /** How far behind its bay's centre each work stands. */
@@ -71,8 +71,8 @@ export function vantage(station: Station): Vantage {
   switch (station.kind) {
     case "entrance":
       return {
-        position: [0, EYE, HALL.bay / 2 + 1.2],
-        target: [0, 1.32, -40],
+        position: [0.35, EYE, HALL.bay / 2 + 1.2],
+        target: [-7, 1.32, -40],
         fov: 40,
       };
     case "work": {
@@ -82,15 +82,18 @@ export function vantage(station: Station): Vantage {
       // toward its wall and the label side of the frame stays open.
       return {
         position: [-s * 1.1, EYE, z + 4.9],
-        target: [x - s * 0.32, 1.04, z - 0.2],
+        target: [x - s * 0.32, 1.2, z - 0.2],
         fov: 37,
       };
     }
     case "exit": {
+      // From just inside the last bay, turned a little toward the left
+      // wall, so the line of doorways runs off toward the right of the
+      // frame, clear of the closing panel.
       const last = bayCentre(Math.max(0, station.bays - 1));
       return {
-        position: [0.2, EYE + 0.12, last - HALL.bay / 2 + 0.45],
-        target: [0, 1.42, 40],
+        position: [0.25, EYE + 0.12, last + 0.6],
+        target: [9, 1.42, 40],
         fov: 40,
       };
     }

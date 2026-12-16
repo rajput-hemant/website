@@ -250,6 +250,7 @@ export function RoomPlate({
   width = 1600,
   height = 900,
   id,
+  tight = false,
   className,
 }: {
   station: Station;
@@ -260,10 +261,15 @@ export function RoomPlate({
   height?: number;
   /** Unique per plate on the page: its gradients are named from it. */
   id: string;
+  /**
+   * A tall plate on a phone: open the lens only as far as a 5:4 frame and
+   * let the room crop at the sides, so the work keeps its size.
+   */
+  tight?: boolean;
   className?: string;
 }) {
   const view = vantage(station);
-  const p = projector(view, width, height);
+  const p = projector(view, width, height, tight ? 1.25 : 0);
   const bays = Math.max(1, works.length) + (station.kind === "empty" ? 1 : 0);
   const front = HALL.bay / 2;
   const back = bayCentre(bays - 1) - HALL.bay / 2;
