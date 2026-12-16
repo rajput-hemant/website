@@ -20,6 +20,7 @@ import {
   HemisphereLight,
   Line,
   LineBasicMaterial,
+  Matrix4,
   Mesh,
   MeshPhysicalMaterial,
   MeshStandardMaterial,
@@ -36,7 +37,8 @@ import {
 import { kick, motionOn, settle } from "@/lib/scene/clock";
 import { tokenColor, watchTheme } from "@/lib/scene/colors";
 import type { Posable } from "@/lib/scene/inspect";
-import { sceneStore } from "@/lib/scene/store";
+import { releaseGpu } from "@/lib/scene/release";
+import { sceneStore, type SceneState } from "@/lib/scene/store";
 import { SceneMonitor } from "@/components/semantic/scene/scene-monitor";
 
 const FOV = 30;
@@ -74,8 +76,10 @@ function wheelGeometry(r: number, teeth: number, spokes: number) {
     const a1 = ((i + 0.3) / teeth) * Math.PI * 2;
     const a2 = ((i + 0.55) / teeth) * Math.PI * 2;
     const a3 = ((i + 0.85) / teeth) * Math.PI * 2;
-    const p = (a: number, rr: number) =>
-      [Math.cos(a) * rr, Math.sin(a) * rr] as const;
+    const p = (a: number, rr: number): [number, number] => [
+      Math.cos(a) * rr,
+      Math.sin(a) * rr,
+    ];
     const [x0, y0] = p(a0, root);
     if (i === 0) shape.moveTo(x0, y0);
     else shape.lineTo(x0, y0);
@@ -176,7 +180,7 @@ const DRIVEN_DT = 1 / 40;
 /** How long the monitor stays on after the last driven frame, ms. */
 const DRIVEN_HOLD_MS = 500;
 
-function createWorld(
+export function createWorld(
   inspect: InspectFrame,
   onDriven: (driven: boolean) => void
 ) {
@@ -371,22 +375,19 @@ function createWorld(
     kick();
   };
   colours();
-  const offTheme = watchTheme(colours);
 
-  const offStore = sceneStore.subscribe((state, prev) => {
-    if (state.route !== prev.route) pose = poseFor(state.route);
+  /** Takes the store's route, board and hover; re-lays the jewels when they change. */
+  const sync = (state: SceneState, force = false) => {
+    pose = poseFor(state.route);
     // A card pointed at or focused lights its jewel; leaving it, the page's own.
-    if (state.board !== prev.board || state.hovered !== prev.hovered) {
-      const next = parseBoard(state.board);
-      const nextLit = litJewel(next, state.hovered);
-      if (state.board !== prev.board || nextLit !== lit) {
-        board = next;
-        lit = nextLit;
-        setJewels(board.jewels, lit);
-      }
-    }
+    const next = parseBoard(state.board);
+    const nextLit = litJewel(next, state.hovered);
+    const relay = force || next.jewels !== board.jewels || nextLit !== lit;
+    board = next;
+    lit = nextLit;
+    if (relay) setJewels(board.jewels, lit);
     kick();
-  });
+  };
 
   /*
    * The escapement: each beat the balance lands at one end of its swing and
@@ -397,7 +398,7 @@ function createWorld(
   let beats = 0;
   let swing = 0;
   let half: number | undefined;
-  const offBeat = onBeat(() => {
+  const beat = () => {
     if (!pose.running || !motionOn()) return;
     beats++;
     swing = beats % 2 ? AMPLITUDE : -AMPLITUDE;
@@ -407,28 +408,88 @@ function createWorld(
       swing = 0;
       kick();
     }, BEAT_MS / 2);
-  });
+  };
 
-  /** Lays the HTML name tags out over their jewels. */
+  /**
+   * Theme, store and beat, bound while the world is mounted. Attaching
+   * again (a remount) first catches up with whatever changed meanwhile;
+   * detaching also frees the GPU copies, which three.js uploads again if
+   * the world is drawn after a later attach.
+   */
+  function attach() {
+    colours();
+    sync(sceneStore.getState(), true);
+    staleTags();
+    const offTheme = watchTheme(colours);
+    const fonts = document.fonts;
+    fonts?.addEventListener("loadingdone", staleTags);
+    const offStore = sceneStore.subscribe((state, prev) => {
+      // The page's tags may have changed with anything the store heard.
+      tagsStale = true;
+      if (
+        state.route !== prev.route ||
+        state.board !== prev.board ||
+        state.hovered !== prev.hovered
+      ) {
+        sync(state);
+      }
+      kick();
+    });
+    const offBeat = onBeat(beat);
+    return () => {
+      window.clearTimeout(half);
+      swing = 0;
+      offBeat();
+      offStore();
+      offTheme();
+      fonts?.removeEventListener("loadingdone", staleTags);
+      releaseGpu(root);
+    };
+  }
+
+  /*
+   * The HTML name tags over their jewels. Laying them reads the DOM and
+   * costs a layout, so it runs only when the jewels move on screen (the
+   * beat turns the wheels, not the rig) or the page, its fonts or the
+   * store changed since the last lay.
+   */
   const tagAt = new Vector3();
+  const tagView = new Matrix4();
+  const laidView = new Matrix4();
+  const laid = { width: 0, height: 0 };
+  let laidCamera: PerspectiveCamera | null = null;
+  let tagsStale = true;
+  const staleTags = () => {
+    tagsStale = true;
+    kick();
+  };
+  const tagCentre = (n: number) => {
+    const stone = stones.get(n);
+    if (!stone || !laidCamera) return null;
+    stone.getWorldPosition(tagAt).project(laidCamera);
+    return {
+      x: ((tagAt.x + 1) / 2) * laid.width,
+      y: ((1 - tagAt.y) / 2) * laid.height,
+    };
+  };
   function tags(camera: PerspectiveCamera, width: number, height: number) {
-    if (!document.querySelector("[data-cb-tag]")) return;
     root.updateMatrixWorld();
     camera.updateMatrixWorld();
-    layTags(
-      document,
-      (n) => {
-        const stone = stones.get(n);
-        if (!stone) return null;
-        stone.getWorldPosition(tagAt).project(camera);
-        return {
-          x: ((tagAt.x + 1) / 2) * width,
-          y: ((1 - tagAt.y) / 2) * height,
-        };
-      },
-      width,
-      height
-    );
+    tagView
+      .multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
+      .multiply(rig.matrixWorld);
+    const moved =
+      !tagView.equals(laidView) ||
+      width !== laid.width ||
+      height !== laid.height;
+    if (!moved && !tagsStale) return;
+    laidView.copy(tagView);
+    laid.width = width;
+    laid.height = height;
+    laidCamera = camera;
+    tagsStale = false;
+    if (!document.querySelector("[data-cb-tag]")) return;
+    layTags(document, tagCentre, width, height);
   }
 
   let driven = false;
@@ -488,23 +549,14 @@ function createWorld(
     settle(busy);
   }
 
-  return {
-    root,
-    frame,
-    dispose() {
-      window.clearTimeout(half);
-      offBeat();
-      offStore();
-      offTheme();
-    },
-  };
+  return { root, frame, attach };
 }
 
 /** The movement behind the sapphire caseback, beating with the dial. */
 export function World({ inspect }: { inspect: InspectFrame }) {
   const [driven, setDriven] = React.useState(true);
   const [w] = React.useState(() => createWorld(inspect, setDriven));
-  React.useEffect(() => () => w.dispose(), [w]);
+  React.useEffect(() => w.attach(), [w]);
   useFrame((state, delta) => {
     if (state.camera instanceof PerspectiveCamera) {
       w.frame(state.camera, state.size.width, state.size.height, delta);
