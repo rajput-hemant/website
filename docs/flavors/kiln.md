@@ -72,7 +72,9 @@ One persistent R3F scene through the shared session (`lib/scene`), in viewport m
 - `components/scene/vessel-material.ts`: one `ShaderMaterial` per pot. Throw, fire and wobble are uniforms; the fragment shader layers clay, glaze thickness (pooling in recesses, breaking thin on rims and ridges), speckle, crawl, crackle (Voronoi at tier 2), gloss and a soft studio light, and ends with `tonemapping_fragment` and `colorspace_fragment` so the live pot matches the sRGB poster.
 - `components/scene/studio.ts`: the pot cache (LRU of 4, disposing geometry and material on eviction), the wheel head, the contact shadow, timing, turning and camera framing (only when the span or aspect changes). No allocations per frame.
 - `components/scene/bind-studio.ts`: subscribes to the board, the theme and "Throw it again" on mount and detaches all three on cleanup, disposing the GPU resources (tested under a StrictMode double mount).
-- Context loss drops the session to tier 0 and the poster returns.
+- Context loss drops the session to tier 0 and the poster returns (checked by forcing `WEBGL_lose_context`; navigation afterwards stays on posters with no errors).
+- The stage (`view-transition-name: stage`) and the session canvas (`scene`) are named apart, so page transitions never snapshot two elements under one name.
+- The shader's quality (`HQ`: Voronoi crackle, three-octave noise) is chosen once at mount from the tier; a later step down lowers the DPR but keeps the pot's material.
 - The canvas is `aria-hidden`; everything it shows is in HTML.
 
 ## Sound
@@ -90,7 +92,7 @@ Synthesized by the shared engine; `flavors/kiln/lib/sound/voices.ts`.
 
 ## Print
 
-Print hides the canvas and the chrome and forces the poster plate visible, so each piece prints as a catalogue plate with its caption, recipe and firing record; the resume prints as a plain curriculum.
+Print hides the canvas and the chrome and forces the poster plate visible, so each piece prints as a catalogue plate with its caption, recipe and firing record. "Throw it again" and the closing shelf stay off paper; the resume prints as a plain curriculum.
 
 ## Picker tile
 
@@ -98,7 +100,18 @@ The `/flavors` tile (`flavors/picker/specimens.tsx`) draws three real pots from 
 
 ## Budgets
 
-BUDGETS
+Measured with `node node_modules/next/dist/bin/next build && bun run budget` (fallback content):
+
+| Route                  | Initial JS (gz) | Ceiling |
+| ---------------------- | --------------: | ------: |
+| Home                   |        171.8 KB |  180 KB |
+| Text pages             |        163.4 KB |  180 KB |
+| `/projects/<slug>`     |        175.0 KB |  180 KB |
+| `/ask`                 |        178.7 KB |  240 KB |
+| `/lab/signature-field` |        166.2 KB |  170 KB |
+| Fonts                  |      2 preloads |       3 |
+
+The scene loader and the command dialog are lazy.
 
 ## Shared code this edition uses
 
