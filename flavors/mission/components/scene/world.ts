@@ -42,11 +42,24 @@ const SETTLE_TURN = 1.3;
 
 const EMPTY: Board = { now: 0, orbits: [] };
 
-/** Approaches `target` at `rate` per 60th of a second; returns whether it still moves. */
-function approach(value: number, target: number, rate: number, dt: number) {
-  const d = target - value;
-  if (Math.abs(d) < 1e-4) return { value: target, moving: false };
-  return { value: value + d * (1 - Math.pow(1 - rate, dt * 60)), moving: true };
+/**
+ * Moves `state[key]` toward `target` at `rate` per 60th of a second, in
+ * place (no object a frame); returns whether it still moves.
+ */
+function approach<K extends string>(
+  state: Record<K, number>,
+  key: K,
+  target: number,
+  rate: number,
+  dt: number
+) {
+  const d = target - state[key];
+  if (Math.abs(d) < 1e-4) {
+    state[key] = target;
+    return false;
+  }
+  state[key] += d * (1 - Math.pow(1 - rate, dt * 60));
+  return true;
 }
 
 const sph = (lat: number, lon: number, r = 1) =>
@@ -269,11 +282,8 @@ export function createWorld(
 
     // Reduced motion snaps into place.
     if (motionOn()) {
-      const yaw = approach(S.yaw, S.ty, 0.085, dt);
-      const pitch = approach(S.pitch, S.tp, 0.085, dt);
-      S.yaw = yaw.value;
-      S.pitch = pitch.value;
-      busy = yaw.moving || pitch.moving || busy;
+      busy = approach(S, "yaw", S.ty, 0.085, dt) || busy;
+      busy = approach(S, "pitch", S.tp, 0.085, dt) || busy;
     } else {
       S.yaw = S.ty;
       S.pitch = S.tp;

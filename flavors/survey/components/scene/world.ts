@@ -31,8 +31,8 @@ import { kick, settle, tween } from "@/lib/scene/clock";
 import { tokenColor, watchTheme } from "@/lib/scene/colors";
 import { input, sceneStore } from "@/lib/scene/store";
 
-import { createOverprint } from "./overprint";
-import { createProps } from "./props";
+import { createOverprint, type OverprintFrame } from "./overprint";
+import { createProps, type PropFrame } from "./props";
 import { fragmentShader, MAX_HILLS, vertexShader } from "./shaders";
 
 /** World height per month in a role; with the camera's 64 degree tilt this is the SVG's 3.4 lift. */
@@ -268,6 +268,24 @@ export function createWorld(renderer: WebGLRenderer) {
 
   let lastTime = 0;
 
+  /** Each frame's facts for the props and the overprint, refilled in place. */
+  const propFrame: PropFrame = {
+    dt: 0,
+    time: 0,
+    now: 0,
+    motion: false,
+    hovered: null,
+    active: null,
+    unitsPerPx: 1,
+    pointer: input,
+  };
+  const printFrame: OverprintFrame = {
+    dt: 0,
+    motion: false,
+    hovered: null,
+    route: "",
+  };
+
   function frame(width: number, height: number, time = 0) {
     const dt =
       lastTime > 0
@@ -302,24 +320,20 @@ export function createWorld(renderer: WebGLRenderer) {
 
     uniforms.uLoupe.value.set(loupe.x, loupe.p);
     const state = sceneStore.getState();
-    busy =
-      props.step({
-        dt,
-        time,
-        now: performance.now(),
-        motion: document.documentElement.dataset.motion === "on",
-        hovered: state.hovered,
-        active: state.active,
-        unitsPerPx: win.w / Math.max(1, width),
-        pointer: input,
-      }) || busy;
-    busy =
-      overprint.step({
-        dt,
-        motion: document.documentElement.dataset.motion === "on",
-        hovered: state.hovered,
-        route: state.route,
-      }) || busy;
+    const motion = document.documentElement.dataset.motion === "on";
+    propFrame.dt = dt;
+    propFrame.time = time;
+    propFrame.now = performance.now();
+    propFrame.motion = motion;
+    propFrame.hovered = state.hovered;
+    propFrame.active = state.active;
+    propFrame.unitsPerPx = win.w / Math.max(1, width);
+    busy = props.step(propFrame) || busy;
+    printFrame.dt = dt;
+    printFrame.motion = motion;
+    printFrame.hovered = state.hovered;
+    printFrame.route = state.route;
+    busy = overprint.step(printFrame) || busy;
     renderer.render(scene, camera);
     settle(busy);
   }

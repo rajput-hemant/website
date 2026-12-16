@@ -27,6 +27,7 @@ import {
   SphereGeometry,
   Vector2,
   Vector3,
+  type Intersection,
   type WebGLRenderer,
 } from "three";
 
@@ -58,11 +59,24 @@ const LIGHT = {
 
 const EMPTY: Weave = { w: 1, h: 1, ids: [], kinds: [], rows: [], cells: "." };
 
-/** Approaches `target` at `rate` per 60th of a second; returns whether it still moves. */
-function approach(value: number, target: number, rate: number, dt: number) {
-  const d = target - value;
-  if (Math.abs(d) < 1e-4) return { value: target, moving: false };
-  return { value: value + d * (1 - Math.pow(1 - rate, dt * 60)), moving: true };
+/**
+ * Moves `state[key]` toward `target` at `rate` per 60th of a second, in
+ * place (no object a frame); returns whether it still moves.
+ */
+function approach<K extends string>(
+  state: Record<K, number>,
+  key: K,
+  target: number,
+  rate: number,
+  dt: number
+) {
+  const d = target - state[key];
+  if (Math.abs(d) < 1e-4) {
+    state[key] = target;
+    return false;
+  }
+  state[key] += d * (1 - Math.pow(1 - rate, dt * 60));
+  return true;
 }
 
 function patternTexture(weave: Weave) {
@@ -196,6 +210,7 @@ export function createWorld(
   let lastPy = 0;
   const ray = new Raycaster();
   const ndc = new Vector2();
+  const hits: Intersection[] = [];
 
   const paintHot = () => {
     const on = hotIds(weave, hovered);
@@ -252,7 +267,8 @@ export function createWorld(
     lastPy = input.py;
     ndc.set(input.px, input.py);
     ray.setFromCamera(ndc, camera);
-    const uv = ray.intersectObject(cloth)[0]?.uv;
+    hits.length = 0;
+    const uv = ray.intersectObject(cloth, false, hits)[0]?.uv;
     if (!uv) return;
     uniforms.uRip.value.set((uv.x - 0.5) * CW, (uv.y - 0.5) * CH);
     S.amp = Math.min(0.14, S.amp + speed * 0.18);
@@ -268,11 +284,9 @@ export function createWorld(
     busy = turn.frame(turntable, dt);
 
     if (live) {
-      const yaw = approach(S.yaw, S.target, 0.14, dt);
-      const drape = approach(S.drape, pose.drape, 0.08, dt);
-      S.yaw = yaw.value;
-      S.drape = drape.value;
-      busy = yaw.moving || drape.moving;
+      // The inspect's own fling counts too: the clock sleeps only once both rest.
+      busy = approach(S, "yaw", S.target, 0.14, dt) || busy;
+      busy = approach(S, "drape", pose.drape, 0.08, dt) || busy;
       ripple();
       if (S.amp > 0) {
         S.amp *= Math.pow(0.95, dt * 60);
