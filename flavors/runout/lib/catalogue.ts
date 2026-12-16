@@ -3,7 +3,7 @@ import * as React from "react";
 import { getProjects, getSiteIdentity } from "@/lib/data";
 import { orderProjectsForCatalog } from "@/lib/data/project-order";
 
-import { imprint, releasesOf, type Release } from "./release";
+import { imprint, labelName, releasesOf, type Release } from "./release";
 import { stageRelease, type StageBoard } from "./stage";
 
 /** Every project as a release, in catalogue order, with the label's name. */
@@ -16,7 +16,7 @@ export const getCatalogue = React.cache(async () => {
   const releases = releasesOf(ordered, site.initials);
   return {
     site,
-    label: `${imprint(site.initials)} Records`,
+    label: labelName(site.initials),
     releases,
     projects: ordered,
   };

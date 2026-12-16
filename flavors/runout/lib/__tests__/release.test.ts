@@ -5,6 +5,7 @@ import {
   cleanYear,
   hash,
   imprint,
+  labelName,
   pressing,
   RECORD,
   releaseBySlug,
@@ -104,6 +105,8 @@ describe("releases", () => {
     expect(imprint("hr")).toBe("HR");
     expect(imprint("  ")).toBe("RO");
     expect(imprint("É.")).toBe("É");
+    expect(labelName("ab")).toBe("AB Records");
+    expect(labelName("")).toBe("RO Records");
   });
 
   it("hashes stably", () => {

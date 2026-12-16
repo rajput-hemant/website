@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { CommandTrigger } from "@/flavors/runout/components/command";
 import { CustomizeTrigger } from "@/flavors/runout/components/customize";
-import { imprint } from "@/flavors/runout/lib/release";
+import { labelName } from "@/flavors/runout/lib/release";
 
 import { getSiteIdentity } from "@/lib/data";
 
@@ -29,9 +29,7 @@ export async function SiteHeader() {
           <span className="text-[0.9375rem] font-medium tracking-[-0.01em]">
             {site.name}
           </span>
-          <span className="mono max-sm:hidden">
-            {imprint(site.initials)} Records
-          </span>
+          <span className="mono max-sm:hidden">{labelName(site.initials)}</span>
         </Link>
         <nav
           aria-label="Primary"

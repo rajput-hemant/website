@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { VisitorCounter } from "@/flavors/runout/components/visitor-counter/visitor-counter";
 import { more } from "@/flavors/runout/content";
-import { imprint } from "@/flavors/runout/lib/release";
+import { labelName } from "@/flavors/runout/lib/release";
 
 import { getProfile, getSiteIdentity } from "@/lib/data";
 import { isSanityConfigured } from "@/lib/env";
@@ -71,8 +71,8 @@ export async function SiteFooter() {
         </nav>
         <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-1 border-t border-line pt-5 lg:col-span-12">
           <p className="mono">
-            © {new Date().getFullYear()} {site.name} · {imprint(site.initials)}{" "}
-            Records, {town} · Set in Inter Tight and DM Mono
+            © {new Date().getFullYear()} {site.name} ·{" "}
+            {labelName(site.initials)}, {town} · Set in Inter Tight and DM Mono
           </p>
           <div className="flex flex-wrap items-center gap-x-8 mono">
             <VisitorCounter enabled={isSanityConfigured} />

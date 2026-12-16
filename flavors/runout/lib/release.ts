@@ -94,6 +94,9 @@ export function imprint(initials: string): string {
   return letters || "RO";
 }
 
+/** The label's name, from the owner's initials: "HR Records". */
+export const labelName = (initials: string) => `${imprint(initials)} Records`;
+
 export type Track = {
   /** "A1", "B3". */
   code: string;
