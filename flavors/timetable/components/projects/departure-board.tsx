@@ -2,7 +2,7 @@ import Link from "next/link";
 import { SceneView } from "@/flavors/timetable/components/site/scene-view";
 import { SignalPoster } from "@/flavors/timetable/components/site/view-posters";
 import { FlapText } from "@/flavors/timetable/components/ui/flap-text";
-import { departures } from "@/flavors/timetable/lib/board";
+import { departures, fitBoard, toDrum } from "@/flavors/timetable/lib/board";
 import { cn } from "@/flavors/timetable/lib/utils";
 
 import { stackSlug } from "@/lib/data/stack-slug";
@@ -13,6 +13,13 @@ const toneClass = {
   late: "text-signal",
   off: "text-flap-soft",
 } as const;
+
+/**
+ * The most modules a destination takes: "JioSaavn API (Rust)" at 390. A
+ * longer name is cut to whole words, as a real board would, so the row never
+ * pushes the table (and the page) wider than the screen.
+ */
+const NAME_CELLS = 19;
 
 export type DepartureBoardProps = {
   projects: Project[];
@@ -97,6 +104,7 @@ export function DepartureBoard({
             const status = departures[project.status];
             const [platform = "", ...via] = project.stack;
             const href = `/projects/${project.slug}`;
+            const cut = toDrum(project.name).length > NAME_CELLS;
             return (
               <tr
                 key={project.id}
@@ -120,9 +128,18 @@ export function DepartureBoard({
                 <td className="py-5 pr-4 max-md:col-span-2 max-md:row-start-2 max-md:p-0">
                   <Link
                     href={href}
+                    aria-label={cut ? project.name : undefined}
                     className="inline-block rounded-[3px] fine:group-hover:[&_[data-flap]>span]:shadow-[inset_0_0_0_1px_var(--color-signal)]"
                   >
-                    <FlapText text={project.name} cells={12} size="md" />
+                    <FlapText
+                      text={
+                        cut
+                          ? fitBoard(project.name, NAME_CELLS).trimEnd()
+                          : project.name
+                      }
+                      cells={12}
+                      size="md"
+                    />
                   </Link>
                   <p className="mt-2.5 max-w-[46ch] text-sm leading-snug text-flap-soft">
                     {project.tagline}
