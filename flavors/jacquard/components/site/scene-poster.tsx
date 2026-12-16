@@ -1,3 +1,4 @@
+import { facingLight } from "@/flavors/jacquard/lib/scene/light";
 import {
   cellAt,
   poses,
@@ -20,6 +21,22 @@ function raisedPath(weave: Weave) {
   }
   return d;
 }
+
+/**
+ * The night light, as the poster's tint: the live cloth's light on a
+ * viewer-facing surface, multiplied in linear light (an SVG filter's default
+ * space) so the hand-off to the canvas is seamless. Dark theme only.
+ */
+const NIGHT = facingLight("dark");
+const NIGHT_MATRIX = [
+  [NIGHT[0], 0, 0],
+  [0, NIGHT[1], 0],
+  [0, 0, NIGHT[2]],
+]
+  .map((row) => `${row.map((v) => v.toFixed(4)).join(" ")} 0 0`)
+  .concat("0 0 0 1 0")
+  .join(" ");
+const NIGHT_CLASS = "dark:[filter:url(#jq-poster-night)]";
 
 const CLOTH =
   "M110 40H290V430Q267 444 245 432Q222 446 200 432Q177 446 155 432Q132 446 110 432Z";
@@ -70,8 +87,11 @@ export function ScenePoster({
           <stop offset=".7" stopColor="#fff" stopOpacity=".12" />
           <stop offset="1" stopColor="#000" stopOpacity=".25" />
         </linearGradient>
+        <filter id="jq-poster-night" colorInterpolationFilters="linearRGB">
+          <feColorMatrix type="matrix" values={NIGHT_MATRIX} />
+        </filter>
       </defs>
-      <path d={CLOTH} fill={`url(#${id}-weave)`} />
+      <path d={CLOTH} fill={`url(#${id}-weave)`} className={NIGHT_CLASS} />
       {pose.broken ? (
         <g>
           <rect x="226" y="40" width="7" height="400" className="fill-ground" />
@@ -84,7 +104,14 @@ export function ScenePoster({
         </g>
       ) : null}
       <path d={CLOTH} fill={`url(#${id}-pleat)`} />
-      <rect x="222" y="392" width="54" height="16" fill={LABEL} />
+      <rect
+        x="222"
+        y="392"
+        width="54"
+        height="16"
+        fill={LABEL}
+        className={NIGHT_CLASS}
+      />
       <rect
         x="224.5"
         y="394.5"

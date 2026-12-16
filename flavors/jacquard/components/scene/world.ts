@@ -1,3 +1,4 @@
+import { LIGHT, STRENGTH, SUN_DIR } from "@/flavors/jacquard/lib/scene/light";
 import {
   asSceneRoute,
   cellAt,
@@ -52,11 +53,6 @@ const WARP = "#2b2e33";
 const LABEL = "#b8393f";
 /** The yarns, spun brighter than the page's dyes so they read on the cloth. */
 const YARNS = ["#4a66b3", "#b8393f", "#cfa634", "#8a5e3b", "#77519e"];
-
-const LIGHT = {
-  light: { sky: "#f4f2ec", floor: "#8d8d86", sun: "#fff6ea" },
-  dark: { sky: "#95a4d6", floor: "#1a2140", sun: "#c9d4ff" },
-};
 
 const EMPTY: Weave = { w: 1, h: 1, ids: [], kinds: [], rows: [], cells: "." };
 
@@ -125,7 +121,7 @@ export function createWorld(
     uSky: { value: new Color() },
     uFloor: { value: new Color() },
     uSun: { value: new Color() },
-    uSunDir: { value: new Vector3(-3, 4, 6).normalize() },
+    uSunDir: { value: new Vector3(...SUN_DIR).normalize() },
   };
 
   const cloth = new Mesh(
@@ -153,19 +149,17 @@ export function createWorld(
   }
   const hemi = new HemisphereLight("#ffffff", "#8a8a84", 1.3);
   const sun = new DirectionalLight("#fff8ee", 2);
-  sun.position.set(-3, 4, 6);
+  sun.position.set(...SUN_DIR);
   scene.add(hemi, sun);
 
   const light = () => {
     const dark = document.documentElement.dataset.theme === "dark";
     const set = dark ? LIGHT.dark : LIGHT.light;
     // Night keeps the cloth readable on indigo: a cooler light, nearly as strong.
-    const k = dark ? 0.95 : 1.08;
-    uniforms.uSky.value.set(set.sky).multiplyScalar(0.72 * k);
-    uniforms.uFloor.value
-      .set(set.floor)
-      .multiplyScalar((dark ? 0.9 : 0.55) * k);
-    uniforms.uSun.value.set(set.sun).multiplyScalar(0.42 * k);
+    const s = dark ? STRENGTH.dark : STRENGTH.light;
+    uniforms.uSky.value.set(set.sky).multiplyScalar(s.sky * s.k);
+    uniforms.uFloor.value.set(set.floor).multiplyScalar(s.floor * s.k);
+    uniforms.uSun.value.set(set.sun).multiplyScalar(s.sun * s.k);
     hemi.color.set(set.sky);
     hemi.groundColor.set(set.floor);
     hemi.intensity = dark ? 0.9 : 1.3;

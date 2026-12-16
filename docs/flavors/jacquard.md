@@ -77,7 +77,7 @@ One canvas, lent to each page's scene slot through the shared loader (`component
 - Idle: zero frames. The frame loop reports when yaw, drape, ripple and the re-weave have settled, and the shared clock sleeps.
 - Reduced motion or motion off: a static pose, no ripple or re-weave; dragging still turns it, without easing.
 - Inspect controls (wired, `lib/scene/inspect.ts`): the cloth is the object; pitch is limited to 1 radian either way, zoom 0.8 to 1.8. Drag turns it a full 360 degrees (on touch after a sideways move or with two fingers, so the page still scrolls), pinch or ctrl/cmd + scroll zooms, a plain wheel scrolls the page, a double click or tap resets, and the keyboard twin and one-time hint sit beside the host. Reduced motion snaps the drag and drops the coast; once settled the clock sleeps.
-- Fallback: `ScenePoster` draws the cloth in SVG from the same weave. It is the poster until WebGL is ready and the permanent scene on tier 0. The canvas, host and poster are `aria-hidden`; there is no canvas text (the label is stitched, not lettered).
+- Fallback: `ScenePoster` draws the cloth in SVG from the same weave. It is the poster until WebGL is ready and the permanent scene on tier 0. The canvas, host and poster are `aria-hidden`; there is no canvas text (the label is stitched, not lettered). By night the poster takes the live cloth's light as a tint (`facingLight("dark")` in `lib/scene/light.ts`, an SVG colour matrix in linear light), so the hand-off to the canvas does not jump in colour.
 - About 9.4k triangles and 4 draw calls (cloth, rod, two finials).
 
 ## Sound
