@@ -26,7 +26,7 @@ export const readThemeColors = (): StudioColors => ({
 
 /**
  * Makes a studio in `scene` and attaches everything it listens to: the
- * slot's board, the theme and the "throw it again" button. `detach` undoes
+ * slot's board, the tier, the theme and the "throw it again" button. `detach` undoes
  * all of it and frees the GPU, so a StrictMode double mount or a remount
  * leaves exactly one studio and no stray listeners.
  */
@@ -50,6 +50,12 @@ export function bindStudio(
     studio.show(state.board, moving() ? "throw" : "instant");
     kick();
   });
+  // A step down (or the visitor's own "low" setting) swaps the heavy
+  // material for the light one; tier 0 hands the slot back to the poster.
+  const offTier = sceneStore.subscribe((state, prev) => {
+    if (state.tier === prev.tier || state.tier === 0) return;
+    if (studio.setQuality(state.tier === 2 ? 2 : 1)) kick();
+  });
   const offTheme = watchTheme(() => {
     paint();
     kick();
@@ -64,6 +70,7 @@ export function bindStudio(
     studio,
     detach() {
       offBoard();
+      offTier();
       offTheme();
       offThrow();
       studio.dispose();

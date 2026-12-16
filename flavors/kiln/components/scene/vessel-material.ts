@@ -248,6 +248,23 @@ export type StudioLight = { key: string; sky: string; floor: string };
 
 const linear = (hex: string) => new Color(hex);
 
+/**
+ * The shader's quality: tier 2 adds Voronoi crackle and a third octave of
+ * noise. A fresh object each time, so a material never shares its defines.
+ */
+export const definesFor = (quality: 1 | 2): Record<string, string> =>
+  quality === 2 ? { HQ: "" } : {};
+
+/**
+ * Moves a pot's material to another quality. Three recompiles the program
+ * on the next draw; the uniforms (the throw, the firing, the light) carry
+ * over untouched.
+ */
+export function qualityMaterial(material: ShaderMaterial, quality: 1 | 2) {
+  material.defines = definesFor(quality);
+  material.needsUpdate = true;
+}
+
 /** A material for one pot; its uniforms are the only thing a frame writes. */
 export function vesselMaterial(params: VesselParams, quality: 1 | 2) {
   const glaze = glazes[params.glaze];
@@ -256,7 +273,7 @@ export function vesselMaterial(params: VesselParams, quality: 1 | 2) {
     vertexShader,
     fragmentShader,
     side: FrontSide,
-    defines: quality === 2 ? { HQ: "" } : {},
+    defines: definesFor(quality),
     uniforms: {
       uThrow: { value: 1 },
       uFire: { value: 1 },
