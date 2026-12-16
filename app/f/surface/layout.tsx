@@ -3,9 +3,9 @@ import type { Metadata, Viewport } from "next";
 import "@/flavors/surface/styles.css";
 
 import { CommandMenu } from "@/flavors/surface/components/command/command-menu";
-import { Cursor } from "@/flavors/surface/components/interaction/cursor";
 import { PrefsSync } from "@/flavors/surface/components/prefs/prefs-sync";
 import { ChannelShortcuts } from "@/flavors/surface/components/site/channel-shortcuts";
+import { DeferredShell } from "@/flavors/surface/components/site/deferred-shell";
 import { SkipLink } from "@/flavors/surface/components/site/page";
 import { SiteFooter } from "@/flavors/surface/components/site/site-footer";
 import { SiteHeader } from "@/flavors/surface/components/site/site-header";
@@ -67,7 +67,7 @@ export default async function SurfaceLayout({
           <SiteFooter />
           <CommandMenu />
           <ChannelShortcuts />
-          <Cursor />
+          <DeferredShell />
         </SiteIdentityProvider>
       </body>
     </html>
