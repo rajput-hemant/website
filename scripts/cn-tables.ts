@@ -25,6 +25,7 @@ import maquette from "../flavors/maquette/lib/cn-config";
 import minimal from "../flavors/minimal/lib/cn-config";
 import mission from "../flavors/mission/lib/cn-config";
 import press from "../flavors/press/lib/cn-config";
+import runout from "../flavors/runout/lib/cn-config";
 import surface from "../flavors/surface/lib/cn-config";
 import survey from "../flavors/survey/lib/cn-config";
 import timetable from "../flavors/timetable/lib/cn-config";
@@ -39,6 +40,7 @@ export const editionConfigs: Record<string, ConfigExtension> = {
   minimal,
   mission,
   press,
+  runout,
   surface,
   survey,
   timetable,

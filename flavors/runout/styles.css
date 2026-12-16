@@ -1,0 +1,362 @@
+/* Scan only this edition, so another flavor's classes never leak in. */
+@import "tailwindcss" source(none);
+@source "./";
+/* Generated merge tables: their packed strings would read as class names. */
+@source not "./lib/cn-tables.ts";
+@source "../../app/f/runout";
+@import "../../components/semantic/prefs/color-scheme.css";
+@import "../../components/semantic/command/shortcut-label.css";
+
+/* The pre-paint script resolves `theme: system`, so `dark:` follows data-theme. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+@custom-variant motion (&:where([data-motion="on"], [data-motion="on"] *));
+@custom-variant fine (@media (hover: hover) and (pointer: fine));
+@custom-variant live (&:where([data-scene-live] *));
+
+/*
+ * The Run-out palette (docs/flavors/runout.md): uncoated sleeve board by day,
+ * vinyl by night, and one accent, a deep viridian, for links, focus and the
+ * record that is showing. Each token is one light-dark() pair resolved by
+ * color-scheme, which data-theme pins, so an explicit choice wins.
+ */
+@theme static {
+  --color-ground: light-dark(#ecebe6, #121212);
+  --color-raise: light-dark(#f5f4f0, #1a1a1a);
+  --color-sunk: light-dark(#e2e1db, #0c0c0c);
+  --color-ink: light-dark(#121212, #e9e7e1);
+  --color-soft: light-dark(#4a4946, #b5b3ad);
+  --color-faint: light-dark(#696864, #8f8d88);
+  --color-line: light-dark(rgb(18 18 18 / 0.13), rgb(233 231 225 / 0.12));
+  --color-line-strong: light-dark(
+    rgb(18 18 18 / 0.38),
+    rgb(233 231 225 / 0.36)
+  );
+  --color-accent: light-dark(#0e6b58, #5cc4a7);
+  --color-danger: light-dark(#9b2c1f, #ff8f7a);
+  --color-focus: light-dark(#0e6b58, #5cc4a7);
+  /* The reading light over the record, and its tip. */
+  --color-light: light-dark(#a39f96, #d9d6cf);
+}
+
+@theme {
+  --font-sans:
+    var(--font-inter-tight), "Inter Tight", ui-sans-serif, system-ui, sans-serif;
+  --font-mono:
+    var(--font-dm-mono), "DM Mono", ui-monospace, "SFMono-Regular", monospace;
+
+  --text-micro: 0.75rem;
+  --text-micro--line-height: 1.35;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.5;
+  --text-base: 1.0625rem;
+  --text-base--line-height: 1.6;
+  --text-lead: clamp(1.1875rem, 1.05rem + 0.4vw, 1.375rem);
+  --text-lead--line-height: 1.45;
+  --text-h3: clamp(1.5rem, 1.25rem + 0.8vw, 2rem);
+  --text-h3--line-height: 1.12;
+  --text-h2: clamp(2rem, 1.4rem + 2vw, 3.25rem);
+  --text-h2--line-height: 1.04;
+  --text-title: clamp(2.5rem, 1.5rem + 3.4vw, 4.75rem);
+  --text-title--line-height: 0.98;
+  --text-display: clamp(2.875rem, 1.4rem + 5vw, 6.5rem);
+  --text-display--line-height: 0.94;
+
+  --spacing-gutter: clamp(1rem, 0.2rem + 2.8vw, 4rem);
+  --spacing-section: clamp(5rem, 3rem + 6vw, 10rem);
+
+  --shadow-lift: 0 1px 0 rgb(0 0 0 / 0.04), 0 18px 40px -22px rgb(0 0 0 / 0.45);
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in: cubic-bezier(0.55, 0.05, 0.68, 0.19);
+  --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@layer base {
+  :root {
+    color-scheme: light dark;
+    --duration-press: 110ms;
+    --duration-ui: 200ms;
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+    font-feature-settings: "ss01", "cv11";
+  }
+
+  html {
+    background: var(--color-ground);
+    scrollbar-gutter: stable;
+    scroll-padding-top: 1.5rem;
+  }
+
+  body {
+    min-height: 100svh;
+    overflow-x: clip;
+    color: var(--color-ink);
+    background: var(--color-ground);
+    font-family: var(--font-sans);
+    font-size: var(--text-base);
+    line-height: var(--text-base--line-height);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-weight: 300;
+    letter-spacing: -0.03em;
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  ::selection {
+    background: var(--color-accent);
+    color: var(--color-ground);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 3px;
+  }
+
+  a {
+    text-underline-offset: 0.24em;
+    text-decoration-thickness: 1px;
+  }
+
+  mark {
+    background: color-mix(in srgb, var(--color-accent) 16%, transparent);
+    color: inherit;
+    padding: 0 0.15em;
+  }
+}
+
+/* Scrollbars: a hairline track and a quiet thumb that takes the accent on hover. */
+@layer base {
+  html {
+    scrollbar-color: var(--color-faint) var(--color-ground);
+  }
+
+  * {
+    scrollbar-width: thin;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: var(--color-ground);
+  }
+
+  ::-webkit-scrollbar-thumb {
+    border: 3px solid var(--color-ground);
+    border-radius: 5px;
+    background: var(--color-faint);
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--color-accent);
+  }
+}
+
+/* Catalogue type: mono, small, tabular. Numbers, credits, dates. */
+@utility mono {
+  font-family: var(--font-mono);
+  font-size: var(--text-micro);
+  line-height: var(--text-micro--line-height);
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-faint);
+}
+
+@layer components {
+  .press {
+    transition: scale var(--duration-press) var(--ease-out);
+  }
+
+  .press:active {
+    scale: 0.97;
+  }
+
+  [data-motion="off"] .press:active {
+    scale: 0.99;
+  }
+
+  /* A sleeve in the catalogue lifts a hair on hover; the showing one is marked. */
+  .sleeve-card {
+    transition:
+      translate var(--duration-ui) var(--ease-out),
+      box-shadow var(--duration-ui) var(--ease-out);
+    box-shadow: 0 1px 0 var(--color-line);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    [data-motion="on"] a:hover > .sleeve-card {
+      translate: 0 -3px;
+      box-shadow: 0 14px 30px -18px rgb(0 0 0 / 0.45);
+    }
+  }
+
+  /* The poster holds the slot until the live stage covers it. */
+  [data-scene-poster="hidden"] {
+    visibility: hidden;
+  }
+}
+
+/* Motion off (OS or preference): nothing travels; colour and opacity still change, briefly. */
+[data-motion="off"] *,
+[data-motion="off"] *::before,
+[data-motion="off"] *::after {
+  scroll-behavior: auto !important;
+  animation-duration: 1ms !important;
+  animation-iteration-count: 1 !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-motion]) *,
+  html:not([data-motion]) *::before,
+  html:not([data-motion]) *::after {
+    animation-duration: 1ms !important;
+    transition-duration: 120ms !important;
+  }
+}
+
+/*
+ * Page changes cross-fade like a slow dissolve between sleeves. The header,
+ * the stage slot and the live canvas keep their own groups, so the record
+ * neither freezes nor fades with the page.
+ */
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+
+::view-transition-group(ro-header),
+::view-transition-group(ro-stage-canvas) {
+  animation: none;
+  z-index: 100;
+}
+
+::view-transition-old(ro-header),
+::view-transition-old(ro-stage-canvas) {
+  display: none;
+}
+
+::view-transition-new(ro-header),
+::view-transition-new(ro-stage-canvas) {
+  animation: none;
+}
+
+::view-transition-old(.ro-page-out) {
+  animation: ro-out 140ms var(--ease-in) both;
+}
+
+::view-transition-new(.ro-page-in) {
+  animation: ro-in 320ms var(--ease-out) 60ms both;
+}
+
+@keyframes ro-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes ro-in {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+
+[data-motion="off"]::view-transition-new(.ro-page-in) {
+  animation: ro-fade 140ms linear both;
+}
+
+@keyframes ro-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/*
+ * Print. Every transition stops, so nothing is caught mid-fade, and the
+ * stage prints as its drawn still: the poster at full opacity, never the
+ * canvas.
+ */
+@page {
+  size: A4;
+  margin: 13mm 15mm 14mm;
+}
+
+@media print {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+
+  [data-print="hide"],
+  canvas,
+  [data-scene-root] {
+    display: none !important;
+  }
+
+  html,
+  body {
+    background: white;
+    color: black;
+    color-scheme: light;
+  }
+
+  [data-scene-poster] {
+    opacity: 1 !important;
+    visibility: visible !important;
+  }
+
+  [data-scene-slot] {
+    break-inside: avoid;
+  }
+
+  a {
+    text-decoration: none;
+  }
+
+  h2,
+  h3 {
+    break-after: avoid;
+  }
+
+  .print-keep {
+    break-inside: avoid;
+  }
+
+  /* The one-sheet: type set in rem, so scaling the root sizes it for paper. */
+  html:has(.one-sheet) {
+    font-size: 11px;
+    background: none;
+  }
+
+  .one-sheet {
+    max-width: none;
+    padding: 0;
+    box-shadow: none;
+    background: none;
+  }
+
+  .one-sheet,
+  .one-sheet * {
+    color: #000 !important;
+    border-color: #000 !important;
+    box-shadow: none !important;
+  }
+}

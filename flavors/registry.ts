@@ -84,6 +84,13 @@ export const flavors = {
     status: "live",
     swatch: { ground: "#e9c2ae", ink: "#221c1a", accent: "#1c3491" },
   },
+  runout: {
+    name: "Run-out",
+    tagline:
+      "Every project pressed as a release, from sleeve to run-out groove.",
+    status: "live",
+    swatch: { ground: "#ecebe6", ink: "#121212", accent: "#0e6b58" },
+  },
 } as const satisfies Record<string, FlavorMeta>;
 
 export type FlavorId = keyof typeof flavors;
