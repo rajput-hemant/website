@@ -73,6 +73,8 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
           { label: "Instruments", value: String(project.stack.length) },
         ]}
         scene={{ relief, route: "project", target: project.slug }}
+        // A name is set in spaced capitals: a long word breaks, not the page.
+        className="[&_h1]:wrap-anywhere"
       >
         {links.length > 0 ? (
           <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
