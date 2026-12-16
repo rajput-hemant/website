@@ -8,6 +8,7 @@ import { Page } from "@/flavors/broadside/components/site/page";
 import { Container } from "@/flavors/broadside/components/ui/container";
 import { PageHeader } from "@/flavors/broadside/components/ui/page-header";
 import { SectionHead } from "@/flavors/broadside/components/ui/section-head";
+import { pad2 } from "@/flavors/broadside/lib/plates";
 
 import { loadAskList } from "@/lib/ask/pages/load";
 import { askMetadata } from "@/lib/ask/pages/metadata";
@@ -22,6 +23,47 @@ export function generateMetadata(): Promise<Metadata> {
     path: "/ask",
     siteImage: false,
   });
+}
+
+const steps: readonly { title: string; body: string }[] = [
+  { title: "You write", body: "A question, a thought, or just hello." },
+  { title: "I read it", body: "Every note is read by hand before it appears." },
+  {
+    title: "It goes up",
+    body: "I answer under the same request, and both are public.",
+  },
+];
+
+/** The book's three steps, set as large as the header's side column allows. */
+function HowItWorks() {
+  return (
+    <section aria-labelledby="how-heading" className="lg:pt-4">
+      <h2 id="how-heading" className="border-b-2 border-ink pb-3 meta">
+        How it works
+      </h2>
+      <ol>
+        {steps.map((step, i) => (
+          <li
+            key={step.title}
+            className="grid grid-cols-[3.5rem_minmax(0,1fr)] items-baseline gap-x-4 border-b border-line-strong py-5"
+          >
+            <span
+              aria-hidden
+              className="figure text-[2.5rem] leading-none text-signal-ink"
+            >
+              {pad2(i + 1)}
+            </span>
+            <span>
+              <span className="block font-display text-h3 font-extrabold tracking-[-0.03em]">
+                {step.title}
+              </span>
+              <span className="mt-1.5 block text-soft">{step.body}</span>
+            </span>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
 }
 
 /** The request book: every question on its own card, the answer set beneath it. */
@@ -51,6 +93,7 @@ export default async function AskPage() {
               ),
             },
           ]}
+          side={<HowItWorks />}
         />
 
         <Container
@@ -59,7 +102,7 @@ export default async function AskPage() {
           aria-label="Ask a question"
           className="mt-section scroll-mt-8"
         >
-          <div className="grid gap-8 lg:grid-cols-12 lg:items-start">
+          <div className="max-w-4xl">
             <Composer
               handle={site.handle}
               label="Ask a question"
@@ -67,23 +110,7 @@ export default async function AskPage() {
               expandedPlaceholder="A question, a thought, or just hello."
               collapsible
               note={false}
-              className="lg:col-span-8"
             />
-            <aside
-              aria-labelledby="how-heading"
-              className="border-t border-line-strong pt-4 lg:col-span-4"
-            >
-              <h2 id="how-heading" className="meta">
-                How it works
-              </h2>
-              <ol className="mt-3 grid gap-2 text-sm leading-snug text-soft">
-                <li>1. Every note is read by hand before it appears.</li>
-                <li>2. I answer myself, under the same request.</li>
-                <li>
-                  3. Once approved, a question and its replies are public.
-                </li>
-              </ol>
-            </aside>
           </div>
           <ModerationStrip className="mt-8" />
         </Container>
