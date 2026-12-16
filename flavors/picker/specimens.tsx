@@ -1,3 +1,8 @@
+import {
+  growSpecimen,
+  growthParams,
+} from "@/flavors/herbarium/lib/specimen/grow";
+import { drawPlate } from "@/flavors/herbarium/lib/specimen/plate";
 import type { FlavorMeta, LiveFlavorId } from "@/flavors/registry";
 
 import type { SiteIdentity } from "@/lib/data/identity";
@@ -1101,15 +1106,28 @@ function CalibreSpecimen({ ground, ink, accent }: Swatch) {
   );
 }
 
+/** The Herbarium tile's plant, grown by the edition's own generator so the tile shows the real thing. */
+const HERBARIUM_PLATE = drawPlate(
+  growSpecimen(
+    growthParams(
+      {
+        slug: "specimen",
+        year: 2023,
+        stack: ["a", "b", "c", "d"],
+        status: "active",
+      },
+      2026
+    )
+  ),
+  "thumb"
+);
+
+const HERBARIUM_FILL = { leaf: "#6c8757", dried: "#a08350" };
+
+/** A mounted sheet: a generated plant pressed flat, its label card and the violet accession stamp. */
 function HerbariumSpecimen({ ground, ink, accent }: Swatch) {
-  const leaves = [
-    { x: 200, y: 182, r: -58 },
-    { x: 200, y: 182, r: 58 },
-    { x: 201, y: 142, r: -48 },
-    { x: 201, y: 142, r: 48 },
-    { x: 203, y: 104, r: -38 },
-    { x: 203, y: 104, r: 38 },
-  ];
+  const plate = HERBARIUM_PLATE;
+  const widest = Math.max(1, ...plate.stems.map((stem) => stem.width));
   return (
     <svg viewBox="0 0 400 280" {...svgProps}>
       <rect width="400" height="280" fill={ground} />
@@ -1123,41 +1141,52 @@ function HerbariumSpecimen({ ground, ink, accent }: Swatch) {
         stroke={ink}
         strokeOpacity="0.15"
       />
-      <path
-        d="M200 222C199 190 200 150 203 112S206 72 205 58"
-        fill="none"
-        stroke={ink}
-        strokeWidth="2.2"
-        strokeLinecap="round"
-      />
-      <path
-        d="M200 222l-9 16M200 222l3 20M200 222l10 13"
-        stroke={ink}
-        strokeWidth="0.9"
-        fill="none"
-      />
-      {leaves.map((leaf) => (
-        <path
-          key={`${leaf.y}${leaf.r}`}
-          d="M0 0C6-7 22-8 34 0C22 8 6 7 0 0Z"
-          transform={`translate(${leaf.x} ${leaf.y}) rotate(${leaf.r > 0 ? -leaf.r : 180 - leaf.r}) scale(${1 - (182 - leaf.y) / 260})`}
-          fill="#6c8757"
-          fillOpacity="0.4"
-          stroke={ink}
-          strokeWidth="0.9"
-        />
-      ))}
-      {[0, 72, 144, 216, 288].map((deg) => (
-        <path
-          key={deg}
-          d="M0 0C3-4 9-4 12 0C9 4 3 4 0 0Z"
-          transform={`translate(205 56) rotate(${deg - 90})`}
-          fill={accent}
-          fillOpacity="0.45"
-          stroke={ink}
-          strokeWidth="0.7"
-        />
-      ))}
+      <svg
+        x="128"
+        y="30"
+        width="144"
+        height="186"
+        viewBox={plate.viewBox}
+        preserveAspectRatio="xMidYMid meet"
+        overflow="visible"
+      >
+        {plate.lines.map((line) => (
+          <path
+            key={line.tone}
+            d={line.d}
+            fill="none"
+            stroke={line.tone === "accent" ? accent : ink}
+            strokeOpacity={line.tone === "ink" ? 0.9 : 0.45}
+            strokeWidth="0.5"
+            strokeLinecap="round"
+            vectorEffect="non-scaling-stroke"
+          />
+        ))}
+        {plate.stems.map((stem) => (
+          <path
+            key={stem.width}
+            d={stem.d}
+            fill="none"
+            stroke={ink}
+            strokeWidth={0.6 + (stem.width / widest) * 1.1}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            vectorEffect="non-scaling-stroke"
+          />
+        ))}
+        {plate.blades.map((blade, i) => (
+          <path
+            key={i}
+            d={blade.d}
+            fill={blade.tone === "bloom" ? accent : HERBARIUM_FILL[blade.tone]}
+            fillOpacity={blade.tone === "bloom" ? 0.45 : 0.36}
+            stroke={ink}
+            strokeWidth="0.5"
+            strokeLinejoin="round"
+            vectorEffect="non-scaling-stroke"
+          />
+        ))}
+      </svg>
       <rect
         x="216"
         y="222"
