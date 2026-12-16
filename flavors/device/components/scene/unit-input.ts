@@ -121,7 +121,12 @@ export function bindUnitInput(host: HTMLElement) {
   };
 
   const wheelOn = (e: WheelEvent) => {
-    if (at(e) !== "dial") return;
+    // Only once the pointer has moved onto the dial: a page scrolling under
+    // a still pointer carries the dial past it, and must keep scrolling.
+    if (over !== "dial" || at(e) !== "dial") {
+      wheel = 0;
+      return;
+    }
     e.preventDefault();
     wheel += e.deltaY;
     while (Math.abs(wheel) >= WHEEL_STEP) {
