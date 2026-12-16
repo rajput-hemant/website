@@ -180,7 +180,8 @@ void main() {
 
   float thick = vGlaze.y;
   thick += (1.0 - inner) * 0.38 * exp(-max(above, 0.0) / 4.5);
-  thick += (fbm(vObj * 0.045) - 0.5) * 0.32;
+  // A little unevenness from the dip; more read as mottling the plate lacks.
+  thick += (fbm(vObj * 0.045) - 0.5) * 0.2;
   thick = clamp(thick, 0.0, 1.0);
   vec3 glaze = tone(thick);
 
@@ -190,8 +191,9 @@ void main() {
 
 #ifdef HQ
   if (uCrackle > 0.0) {
-    float line = 1.0 - smoothstep(0.015, 0.06, crackle(vObj / uCrackle));
-    glaze = mix(glaze, uPool * 0.7, line * 0.55);
+    // Hairlines, as crazing is: fine and stained, not a paving of cells.
+    float line = 1.0 - smoothstep(0.01, 0.045, crackle(vObj / uCrackle));
+    glaze = mix(glaze, uPool * 0.7, line * 0.45);
   }
 #endif
 
