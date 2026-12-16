@@ -30,6 +30,21 @@ export type Point = readonly [x: number, y: number, z: number];
  * axis, so a curl lifts the foot toward the viewer.
  */
 export function bendPoint(x: number, y: number, bend: Bend): Point {
+  const out: [number, number, number] = [0, 0, 0];
+  bendInto(x, y, bend, out);
+  return out;
+}
+
+/**
+ * {@link bendPoint} written into `out`, so the scene can bend every vertex
+ * each frame without allocating.
+ */
+export function bendInto(
+  x: number,
+  y: number,
+  bend: Bend,
+  out: [number, number, number]
+) {
   const pivot = SHEET_H * 0.12;
   let by = y;
   let bz = 0;
@@ -49,8 +64,17 @@ export function bendPoint(x: number, y: number, bend: Bend): Point {
   const angle = bend.twist * by;
   const bx = x * Math.cos(angle);
   bz += x * Math.sin(angle);
-  return [bx, by, bz];
+  out[0] = bx;
+  out[1] = by;
+  out[2] = bz;
 }
+
+/** Whether two bends would draw the same sheet. */
+export const sameBend = (a: Bend, b: Bend) =>
+  Math.abs(a.curl - b.curl) < 1e-4 &&
+  Math.abs(a.twist - b.twist) < 1e-4 &&
+  Math.abs(a.ruffle - b.ruffle) < 1e-4 &&
+  Math.abs(a.phase - b.phase) < 1e-4;
 
 /** Moves `value` toward `target` at `rate` per 60th of a second; true while it still moves. */
 export function approach(
@@ -72,12 +96,15 @@ const clamp = (v: number, lo: number, hi: number) =>
   Math.min(hi, Math.max(lo, v));
 
 /** The curl and twist scroll velocity asks for, in px per frame, capped so the sheet never rolls up. */
-export function bendForScroll(velocity: number, rest: number): Bend {
+export function bendForScroll(
+  velocity: number,
+  rest: number,
+  out: Bend = { ...FLAT }
+): Bend {
   const v = clamp(velocity / 60, -1, 1);
-  return {
-    curl: clamp(rest + v * 1.4, -0.6, 2.4),
-    twist: v * 0.4,
-    ruffle: 0,
-    phase: 0,
-  };
+  out.curl = clamp(rest + v * 1.4, -0.6, 2.4);
+  out.twist = v * 0.4;
+  out.ruffle = 0;
+  out.phase = 0;
+  return out;
 }
