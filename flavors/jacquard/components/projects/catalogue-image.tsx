@@ -1,6 +1,7 @@
 import { cn } from "@/flavors/jacquard/lib/utils";
 
 import type { Image } from "@/lib/data/types";
+import { PlainImage } from "@/components/semantic/image/plain-image";
 
 const WIDTHS = [640, 960, 1280, 1920];
 
@@ -36,8 +37,7 @@ export function CatalogueImage({
           : undefined
       }
     >
-      {/* eslint-disable-next-line @next/next/no-img-element -- next/image would add its client component to every project page, over the text-page budget */}
-      <img
+      <PlainImage
         src={sized(image.url, Math.min(image.width, 1280))}
         srcSet={widths.map((w) => `${sized(image.url, w)} ${w}w`).join(", ")}
         sizes={sizes}

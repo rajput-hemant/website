@@ -5,6 +5,7 @@ import { cn } from "@/flavors/survey/lib/utils";
 
 import type { LinkPreview } from "@/lib/link-previews/types";
 import { displayDomain } from "@/lib/link-previews/url";
+import { PlainImage } from "@/components/semantic/image/plain-image";
 
 export type LinkPreviewCardProps = {
   href: string;
@@ -60,8 +61,7 @@ export function LinkPreviewCard({ href, preview }: LinkPreviewCardProps) {
             </span>
           ) : (
             // Arbitrary external hosts: next/image would need every one allow-listed.
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
+            <PlainImage
               src={preview.image}
               alt=""
               loading="lazy"

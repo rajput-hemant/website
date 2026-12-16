@@ -5,6 +5,7 @@ import { cn } from "@/flavors/jacquard/lib/utils";
 
 import type { LinkPreview } from "@/lib/link-previews/types";
 import { displayDomain } from "@/lib/link-previews/url";
+import { PlainImage } from "@/components/semantic/image/plain-image";
 
 /**
  * A tag card for the destination, read before you go: its image in a reserved
@@ -31,8 +32,7 @@ export function LinkPreviewCard({
             </span>
           ) : (
             // Arbitrary external hosts: next/image would need every one allow-listed.
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
+            <PlainImage
               src={preview.image}
               alt=""
               loading="lazy"
