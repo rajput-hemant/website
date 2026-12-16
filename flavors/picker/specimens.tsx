@@ -1101,6 +1101,69 @@ function CalibreSpecimen({ ground, ink, accent }: Swatch) {
   );
 }
 
+function LensSpecimen({ ground, ink, accent }: Swatch) {
+  const hexagon = (r: number) =>
+    Array.from({ length: 6 }, (_, i) => {
+      const a = (i / 6) * Math.PI * 2 + Math.PI / 6;
+      return `${200 + Math.cos(a) * r},${140 + Math.sin(a) * r}`;
+    }).join(" ");
+  return (
+    <svg viewBox="0 0 400 280" {...svgProps}>
+      <rect width="400" height="280" fill={ground} />
+      <line
+        x1="28"
+        y1="140"
+        x2="372"
+        y2="140"
+        stroke={ink}
+        strokeOpacity="0.3"
+      />
+      <rect x="28" y="30" width="54" height="4" fill={ink} opacity="0.5" />
+      <rect x="318" y="30" width="54" height="4" fill={ink} opacity="0.5" />
+      <rect x="28" y="160" width="150" height="26" fill={ink} />
+      <rect x="222" y="160" width="150" height="26" fill={ink} />
+      <defs>
+        <clipPath id="lens-specimen-glass">
+          <polygon points={hexagon(84)} />
+        </clipPath>
+      </defs>
+      <g clipPath="url(#lens-specimen-glass)">
+        <rect width="400" height="280" fill={ground} />
+        <rect
+          x="96"
+          y="156"
+          width="208"
+          height="36"
+          fill="#d43a2f"
+          opacity="0.55"
+        />
+        <rect
+          x="104"
+          y="156"
+          width="208"
+          height="36"
+          fill="#5b3fd0"
+          opacity="0.55"
+        />
+        <rect x="100" y="156" width="208" height="36" fill={ink} />
+      </g>
+      <polygon
+        points={hexagon(84)}
+        fill="none"
+        stroke={ink}
+        strokeWidth="1.5"
+      />
+      <polygon
+        points={hexagon(70)}
+        fill="none"
+        stroke={ink}
+        strokeOpacity="0.25"
+      />
+      <circle cx="372" cy="140" r="4" fill={accent} />
+    </svg>
+  );
+}
+
 export const liveSpecimens: Record<
   LiveFlavorId,
   (swatch: Swatch, who: SiteIdentity) => React.ReactNode
@@ -1116,6 +1179,7 @@ export const liveSpecimens: Record<
   mission: MissionSpecimen,
   maquette: MaquetteSpecimen,
   calibre: CalibreSpecimen,
+  lens: LensSpecimen,
 };
 
 /** A generic page in an unbuilt edition's palette. */
