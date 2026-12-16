@@ -73,6 +73,12 @@
       }
     },
     {
+      "files": ["flavors/enfilade/**", "app/f/enfilade/**"],
+      "options": {
+        "tailwindStylesheet": "./flavors/enfilade/styles.css"
+      }
+    },
+    {
       "files": ["flavors/maquette/**", "app/f/maquette/**"],
       "options": {
         "tailwindStylesheet": "./flavors/maquette/styles.css"

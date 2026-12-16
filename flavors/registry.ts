@@ -84,6 +84,12 @@ export const flavors = {
     status: "live",
     swatch: { ground: "#e9c2ae", ink: "#221c1a", accent: "#1c3491" },
   },
+  enfilade: {
+    name: "Enfilade",
+    tagline: "A quiet retrospective, hung room by room under spotlights.",
+    status: "live",
+    swatch: { ground: "#ebe8e2", ink: "#18191a", accent: "#2f5a4c" },
+  },
 } as const satisfies Record<string, FlavorMeta>;
 
 export type FlavorId = keyof typeof flavors;

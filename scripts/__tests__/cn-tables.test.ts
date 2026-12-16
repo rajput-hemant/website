@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { cn as calibre } from "@/flavors/calibre/lib/utils";
 import { cn as darkroom } from "@/flavors/darkroom/lib/utils";
 import { cn as drawingSet } from "@/flavors/drawing-set/lib/utils";
+import { cn as enfilade } from "@/flavors/enfilade/lib/utils";
 import { cn as jacquard } from "@/flavors/jacquard/lib/utils";
 import { cn as maquette } from "@/flavors/maquette/lib/utils";
 import { cn as minimal } from "@/flavors/minimal/lib/utils";
@@ -23,6 +24,7 @@ const editionCn: Record<string, typeof minimal> = {
   calibre,
   darkroom,
   "drawing-set": drawingSet,
+  enfilade,
   jacquard,
   maquette,
   minimal,

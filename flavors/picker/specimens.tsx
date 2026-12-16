@@ -1101,6 +1101,74 @@ function CalibreSpecimen({ ground, ink, accent }: Swatch) {
   );
 }
 
+function EnfiladeSpecimen({ ground, ink, accent }: Swatch, who: SiteIdentity) {
+  // Doorways receding down one axis, each a little smaller, one work lit.
+  const frames = [0, 1, 2, 3, 4].map((k) => {
+    const s = 1 / (1 + k * 0.62);
+    return { k, w: 300 * s, h: 220 * s };
+  });
+  return (
+    <svg viewBox="0 0 400 280" {...svgProps}>
+      <defs>
+        <linearGradient id="enfilade-beam" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#fff2dc" stopOpacity="0.9" />
+          <stop offset="1" stopColor="#fff2dc" stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <rect width="400" height="280" fill={ground} />
+      {frames
+        .slice()
+        .reverse()
+        .map(({ k, w, h }) => (
+          <rect
+            key={k}
+            x={200 - w / 2}
+            y={150 - h * 0.62}
+            width={w}
+            height={h}
+            fill="none"
+            stroke={ink}
+            strokeOpacity={0.12 + k * 0.03}
+          />
+        ))}
+      <path
+        d="M50 236L200 150L350 236"
+        fill="none"
+        stroke={ink}
+        strokeOpacity="0.18"
+      />
+      <path d="M158 20H178L214 214H122Z" fill="url(#enfilade-beam)" />
+      <rect
+        x="150"
+        y="176"
+        width="36"
+        height="40"
+        fill="#f7f5f1"
+        stroke={ink}
+        strokeOpacity="0.2"
+      />
+      <circle
+        cx="168"
+        cy="160"
+        r="15"
+        fill="none"
+        stroke={accent}
+        strokeWidth="6"
+      />
+      <text
+        x="28"
+        y="262"
+        fill={ink}
+        fontFamily={SERIF}
+        fontSize="22"
+        fontStyle="italic"
+      >
+        {who.name}
+      </text>
+    </svg>
+  );
+}
+
 export const liveSpecimens: Record<
   LiveFlavorId,
   (swatch: Swatch, who: SiteIdentity) => React.ReactNode
@@ -1116,6 +1184,7 @@ export const liveSpecimens: Record<
   mission: MissionSpecimen,
   maquette: MaquetteSpecimen,
   calibre: CalibreSpecimen,
+  enfilade: EnfiladeSpecimen,
 };
 
 /** A generic page in an unbuilt edition's palette. */

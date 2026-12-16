@@ -11,6 +11,10 @@ import {
   defaultPrefs as drawingSetPrefs,
 } from "@/flavors/drawing-set/lib/prefs";
 import {
+  PREFS_KEY as enfiladeKey,
+  defaultPrefs as enfiladePrefs,
+} from "@/flavors/enfilade/lib/prefs";
+import {
   PREFS_KEY as jacquardKey,
   defaultPrefs as jacquardPrefs,
 } from "@/flavors/jacquard/lib/prefs";
@@ -74,6 +78,7 @@ export const editionPrefs: Record<LiveFlavorId, EditionPrefs> = {
   mission: { storageKey: missionKey, defaults: missionPrefs },
   maquette: { storageKey: maquetteKey, defaults: maquettePrefs },
   calibre: { storageKey: calibreKey, defaults: calibrePrefs },
+  enfilade: { storageKey: enfiladeKey, defaults: enfiladePrefs },
 };
 
 export function prefsForVariant(
