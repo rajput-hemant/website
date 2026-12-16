@@ -34,7 +34,7 @@ A running head with the name and "Almanac for {year}" over a double rule; nav as
 - Projects: the catalogue of figures, with a wide plate and a finder over every figure.
 - A project: a plate centred on its figure, the star table (Bayer letter, stack item, magnitude, coordinates), its neighbours in the catalogue.
 - Experience: the visibility chart and the ephemeris table.
-- About, Now, Lab, Ask, Resume, Owner and the 404 (a plate of an empty patch of sky) follow the shared hooks.
+- About, Now, Lab, Ask, Resume and Owner follow the shared hooks. The 404 is a static plate of an empty patch of sky below every figure, with every plate of the almanac listed.
 
 ## Motion and interaction
 
@@ -61,7 +61,21 @@ Six voices in `lib/sound/voices.ts`: quill (links), vernier (sliders), clamp (to
 
 ## Budgets
 
-Measured with `bun run build && bun run budget` (fallback content, no Sanity env). See the commit that adds this file for the numbers at the time.
+Measured with `bun run build && bun run budget` (fallback content, no Sanity env) on `8a75859` plus this edition:
+
+| Route                         | Initial JS (gz) | Ceiling |
+| ----------------------------- | --------------: | ------: |
+| Text pages (about, now, work) |        161.3 KB |  180 KB |
+| Home and `/projects`          |        166.1 KB |  180 KB |
+| `/projects/<slug>`            |        171.2 KB |  180 KB |
+| `/resume`                     |        161.8 KB |  180 KB |
+| `/owner`                      |        165.6 KB |  180 KB |
+| `/ask`                        |        176.5 KB |  240 KB |
+| `/lab/signature-field`        |        164.1 KB |  170 KB |
+| Fonts                         |      2 preloads |       3 |
+
+- The plate (generator, layout and finder) ships only with the pages that show it. The 404 prints its plate on the server (`components/plate/static-plate.tsx`): `not-found.tsx` sits in the layout's boundary, so a client plate there would ship with every page.
+- The scene chunk, the moderation queue, the message menu and the ⌘K dialog are lazy.
 
 ## Shared code this edition uses
 
