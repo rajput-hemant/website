@@ -30,7 +30,7 @@ const OFF = -0.6;
 const ON = 0.6;
 
 /** The experiment's stage says it is running with `data-stage-live`. */
-export const STAGE_LIVE = "[data-stage]";
+const STAGE_LIVE = "[data-stage]";
 
 /**
  * A start lever by the test's stage: it throws when the experiment starts

@@ -131,7 +131,7 @@ export const voices: Record<VoiceName, Voice> = {
 };
 
 const isVoiceName = (name: string): name is VoiceName =>
-  Object.prototype.hasOwnProperty.call(voices, name);
+  Object.hasOwn(voices, name);
 
 /**
  * Which voice a click plays: an element's own `data-voice`, else a link

@@ -143,7 +143,7 @@ export const whiteMaterial = (roughness = 0.8) =>
   new MeshStandardMaterial({ color: 0xffffff, roughness });
 
 /** Soft light from above and a key from the upper left, like the press. */
-export function createLights() {
+function createLights() {
   const g = new Group();
   g.add(new HemisphereLight(0xffffff, 0x9aa0a8, 1.9));
   const sun = new DirectionalLight(0xffffff, 1.4);

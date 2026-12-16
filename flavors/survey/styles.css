@@ -88,7 +88,6 @@
   /* Printed sheets have barely any radius. */
   --radius-sm: 2px;
   --radius-md: 3px;
-  --radius-lg: 5px;
 
   --ease-glide: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-enter: cubic-bezier(0.23, 1, 0.32, 1);
@@ -406,10 +405,8 @@
     background: white;
     color: black;
   }
-}
 
-/* The 3D layer is screen only: canvases, their posters and the glyph hosts do not print. */
-@media print {
+  /* The 3D layer is screen only: canvases, their posters and the glyph hosts do not print. */
   canvas,
   [data-scene-root],
   [data-scene-slot],

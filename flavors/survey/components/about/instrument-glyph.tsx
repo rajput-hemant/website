@@ -11,7 +11,7 @@ import { useGlyph } from "@/flavors/survey/components/scene/use-glyph";
 import { cn } from "@/flavors/survey/lib/utils";
 
 /** Each kit's bearing across the front (degrees past rest) and elevation. */
-export function kitSight(index: number, count: number) {
+function kitSight(index: number, count: number) {
   const bearing = count > 1 ? -70 + (140 * index) / (count - 1) : 0;
   const elevation = ((index * 7) % 5) * 3 - 5;
   return { bearing, elevation };

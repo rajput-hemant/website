@@ -13,7 +13,7 @@ const { X0, X1, Y0, P, YS, LIFT, INDEX, ROW } = SHEET;
 const Y1 = Y0 + P * YS;
 
 /** Sea hachure: lines crowd toward the coast, as on an engraved chart. */
-export function seaLines(coast: number) {
+function seaLines(coast: number) {
   const lines: number[] = [];
   for (let d = 3.5, gap = 4; coast + d < X1; gap += 1.6, d += gap) {
     lines.push(coast + d);

@@ -6,6 +6,8 @@ import { ShortcutHint } from "@/components/semantic/command/shortcut-hint";
 import { useCommandTrigger } from "@/components/semantic/command/use-command-trigger";
 
 const preloadDialog = () => void import("./command-dialog");
+
+/** Opens ⌘K. Hovering or focusing it warms the dialog's chunk. */
 export function CommandTrigger() {
   const commandTrigger = useCommandTrigger();
   return (

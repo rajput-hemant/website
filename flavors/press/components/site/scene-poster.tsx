@@ -2,6 +2,9 @@ import { posesFor, type SceneRoute } from "@/flavors/press/lib/scene/poses";
 
 import { getSiteIdentity } from "@/lib/data";
 
+/** The printed sheet with its corner peeled, in the sheet's own units. */
+const SHEET = "M0 0H260V150L190 230H0Z";
+
 /**
  * The press drawn flat: a printed sheet leaving the pink and blue drums, its
  * corner peeled, the next sheet waiting behind. It is the poster before the
@@ -22,7 +25,7 @@ export async function ScenePoster({ route }: { route: SceneRoute }) {
     >
       <defs>
         <clipPath id={`press-sheet-${route}`}>
-          <path d="M0 0H260V150L190 230H0Z" />
+          <path d={SHEET} />
         </clipPath>
       </defs>
       <g className="fill-shade stroke-ink [stroke-width:1.2] [stroke-linejoin:round]">
@@ -52,7 +55,7 @@ export async function ScenePoster({ route }: { route: SceneRoute }) {
       <g transform="translate(86 186) skewX(14)">
         <path
           className="fill-sheet stroke-ink [stroke-width:1.2] [stroke-linejoin:round]"
-          d="M0 0H260V150L190 230H0Z"
+          d={SHEET}
         />
         <g clipPath={`url(#press-sheet-${route})`}>
           <rect
