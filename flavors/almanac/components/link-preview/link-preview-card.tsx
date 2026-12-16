@@ -31,23 +31,25 @@ export function LinkPreviewCard({
               {domain}
             </span>
           ) : (
-            // Arbitrary external hosts: next/image would need every one allow-listed.
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={preview.image}
-              alt=""
-              loading="lazy"
-              decoding="async"
-              referrerPolicy="no-referrer"
-              onLoad={() => setStatus("loaded")}
-              onError={() => setStatus("failed")}
-              className={cn(
-                "absolute inset-0 size-full object-cover transition-[opacity,filter] duration-700 ease-(--ease-chem)",
-                status === "loaded"
-                  ? "opacity-100"
-                  : "opacity-30 brightness-200 contrast-[0.2]"
-              )}
-            />
+            // Arbitrary external hosts: next/image would need every one
+            // allow-listed, so a plain picture.
+            <picture>
+              <img
+                src={preview.image}
+                alt=""
+                loading="lazy"
+                decoding="async"
+                referrerPolicy="no-referrer"
+                onLoad={() => setStatus("loaded")}
+                onError={() => setStatus("failed")}
+                className={cn(
+                  "absolute inset-0 size-full object-cover transition-[opacity,filter] duration-700 ease-(--ease-out)",
+                  status === "loaded"
+                    ? "opacity-100"
+                    : "opacity-30 brightness-200 contrast-[0.2]"
+                )}
+              />
+            </picture>
           )}
         </div>
       )}

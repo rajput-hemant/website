@@ -74,7 +74,12 @@ export default async function WorkPage() {
             aside="Hatched: still above the horizon"
             size="h3"
           />
-          <div className="mt-6 overflow-x-auto">
+          <div
+            role="region"
+            aria-label="Visibility chart"
+            tabIndex={0}
+            className="mt-6 overflow-x-auto focus-visible:outline-2 focus-visible:outline-focus"
+          >
             <VisibilityChart
               chart={chart}
               rows={rows}

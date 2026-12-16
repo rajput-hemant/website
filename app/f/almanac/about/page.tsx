@@ -57,7 +57,7 @@ export default async function AboutPage() {
           <div className="lg:col-span-8 lg:col-start-5">
             <RichText
               value={profile.bio}
-              className="max-w-[44ch] text-[clamp(1.5rem,1.1rem+1.2vw,2.25rem)] leading-[1.28] first-letter:float-left first-letter:mr-2 first-letter:text-[3.4em] first-letter:leading-[0.8] first-letter:text-accent"
+              className="max-w-[44ch] text-[clamp(1.5rem,1.1rem+1.2vw,2.25rem)] leading-[1.28]"
             />
             <p className="mt-8 italic-serif text-[1.25rem] text-soft">
               {profile.name}, at {profile.location}

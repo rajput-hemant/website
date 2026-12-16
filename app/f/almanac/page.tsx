@@ -129,32 +129,6 @@ export default async function HomePage() {
 
       <Container
         as="section"
-        aria-labelledby="ephemeris-heading"
-        className="mt-section"
-      >
-        <SectionHead
-          id="ephemeris-heading"
-          kicker="Plate II · The ephemeris"
-          title={
-            <>
-              Bodies above <em>the horizon</em>
-            </>
-          }
-          action={
-            <Link href="/work" className={actionLinkClass}>
-              Every role in full
-            </Link>
-          }
-        />
-        <EphemerisTable
-          rows={rows}
-          caption="Roles, newest first: when each began, when it ended, and how long it ran"
-          className="mt-2"
-        />
-      </Container>
-
-      <Container
-        as="section"
         id="figures"
         aria-labelledby="figures-heading"
         className="mt-section scroll-mt-6"
@@ -189,6 +163,31 @@ export default async function HomePage() {
             </li>
           ))}
         </ul>
+      </Container>
+      <Container
+        as="section"
+        aria-labelledby="ephemeris-heading"
+        className="mt-section"
+      >
+        <SectionHead
+          id="ephemeris-heading"
+          kicker="Plate II · The ephemeris"
+          title={
+            <>
+              Bodies above <em>the horizon</em>
+            </>
+          }
+          action={
+            <Link href="/work" className={actionLinkClass}>
+              Every role in full
+            </Link>
+          }
+        />
+        <EphemerisTable
+          rows={rows}
+          caption="Roles, newest first: when each began, when it ended, and how long it ran"
+          className="mt-2"
+        />
       </Container>
     </Page>
   );

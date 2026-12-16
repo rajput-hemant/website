@@ -4,7 +4,7 @@ import { cn } from "@/flavors/almanac/lib/utils";
 /**
  * The almanac's visibility diagram: a column per year, a band per role
  * across the months it was above the horizon, hatched while it still is.
- * Decorative: the ephemeris table beside it carries the same facts.
+ * Summarised as one image: the ephemeris table beside it carries the facts.
  */
 export function VisibilityChart({
   chart,
@@ -24,7 +24,8 @@ export function VisibilityChart({
   return (
     <svg
       viewBox={`0 0 ${W} ${H}`}
-      aria-hidden
+      role="img"
+      aria-label={`${chart.rows.length} ${chart.rows.length === 1 ? "role" : "roles"} charted from ${chart.from} to ${chart.to}; the table that follows lists each one.`}
       focusable="false"
       className={cn("block h-auto w-full overflow-visible", className)}
     >

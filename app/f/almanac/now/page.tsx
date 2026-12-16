@@ -45,7 +45,7 @@ export default async function NowPage() {
         <SectionHead
           id="tonight-heading"
           kicker="Under observation"
-          title="Now"
+          title="This season"
         />
         <ol className="mt-4 grid gap-x-14 sm:grid-cols-2">
           {now.items.map((item, i) => (

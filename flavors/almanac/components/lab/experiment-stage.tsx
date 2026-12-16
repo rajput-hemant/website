@@ -69,7 +69,7 @@ export function ExperimentStage({
         >
           <div
             className={cn(
-              "absolute inset-0 transition-opacity duration-700 ease-(--ease-chem)",
+              "absolute inset-0 transition-opacity duration-700 ease-(--ease-out)",
               show && ready && "opacity-0"
             )}
           >
