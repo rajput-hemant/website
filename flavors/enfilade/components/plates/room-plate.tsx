@@ -125,9 +125,12 @@ function Work({
     anchor[1] > 0 &&
     anchor[1] - h * k < p.height;
   const faces: { points: Vec3[]; className: string }[] = [];
-  if (camera[2] > z + half) {
+  // The face toward the eye: the front from the entrance side, the back
+  // when looking up the hall from the exit.
+  if (camera[2] > z + half || camera[2] < z - half) {
+    const fz = camera[2] > z ? z + half : z - half;
     faces.push({
-      points: quad(x - half, 0, z + half, x + half, ph, z + half, "z"),
+      points: quad(x - half, 0, fz, x + half, ph, fz, "z"),
       className: "fill-scene-plinth",
     });
   }
@@ -276,11 +279,28 @@ export function RoomPlate({
   const door = HALL.door.width / 2;
   const doorTop = Math.min(HALL.door.height, wallTop);
 
-  /** Bays from far to near, so the nearer covers the farther. */
-  const order = Array.from({ length: bays }, (_, i) => i).sort(
-    (a, b) =>
-      Math.abs(bayCentre(b) - camera[2]) - Math.abs(bayCentre(a) - camera[2])
-  );
+  /*
+   * Painter's order: every work and every doorway wall, from far to near
+   * along the axis, so the nearer covers the farther whichever way the eye
+   * looks (down the hall from the entrance, or back up it from the exit).
+   * Each bay's doorway wall is its entrance side, between it and the bay
+   * before; the first bay has none.
+   */
+  const pieces: { z: number; key: string; kind: "work" | "door"; i: number }[] =
+    [];
+  for (let i = 0; i < bays; i++) {
+    const n = i + 1;
+    pieces.push({ z: plinthAt(n, sideOf(n)).z, key: `w${i}`, kind: "work", i });
+    if (i > 0) {
+      pieces.push({
+        z: bayCentre(i) + HALL.bay / 2,
+        key: `d${i}`,
+        kind: "door",
+        i,
+      });
+    }
+  }
+  pieces.sort((a, b) => Math.abs(b.z - camera[2]) - Math.abs(a.z - camera[2]));
   const outside = Math.abs(camera[0]) > W;
   const sideWall = (x: number) => (
     <Poly
@@ -369,39 +389,40 @@ export function RoomPlate({
         points={quad(-W, 0, back, W, wallTop, back, "z")}
         className="fill-scene-wall-shade"
       />
-      {order.map((i) => {
+      {pieces.map(({ key, kind, i, z }) => {
         const n = i + 1;
+        if (kind === "door") {
+          return (
+            <g key={key} className="fill-scene-wall">
+              <Poly p={p} points={quad(-W, 0, z, -door, wallTop, z, "z")} />
+              <Poly p={p} points={quad(door, 0, z, W, wallTop, z, "z")} />
+              {doorTop < wallTop ? (
+                <Poly
+                  p={p}
+                  points={quad(-door, doorTop, z, door, wallTop, z, "z")}
+                />
+              ) : null}
+            </g>
+          );
+        }
         const work = works[i];
-        const z = bayCentre(i) + HALL.bay / 2;
-        return (
-          <g key={i}>
-            {work ? (
-              <Work
-                p={p}
-                n={n}
-                work={work}
-                lit={focus === 0 || focus === n}
-                ids={ids}
-                camera={camera}
-                beam={!cut}
-              />
-            ) : station.kind === "empty" && i === bays - 1 ? (
-              <EmptyPlinth p={p} n={n} />
-            ) : null}
-            {i > 0 ? (
-              <g className="fill-scene-wall">
-                <Poly p={p} points={quad(-W, 0, z, -door, wallTop, z, "z")} />
-                <Poly p={p} points={quad(door, 0, z, W, wallTop, z, "z")} />
-                {doorTop < wallTop ? (
-                  <Poly
-                    p={p}
-                    points={quad(-door, doorTop, z, door, wallTop, z, "z")}
-                  />
-                ) : null}
-              </g>
-            ) : null}
-          </g>
-        );
+        if (work) {
+          return (
+            <Work
+              key={key}
+              p={p}
+              n={n}
+              work={work}
+              lit={focus === 0 || focus === n}
+              ids={ids}
+              camera={camera}
+              beam={!cut}
+            />
+          );
+        }
+        return station.kind === "empty" && i === bays - 1 ? (
+          <EmptyPlinth key={key} p={p} n={n} />
+        ) : null;
       })}
       {outside ? sideWall(nearWall) : null}
     </svg>
