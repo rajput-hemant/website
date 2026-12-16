@@ -315,7 +315,8 @@
   body {
     background: white;
     color: black;
-    color-scheme: light;
+    /* The pre-paint script pins the scheme inline; paper is always light. */
+    color-scheme: light !important;
   }
 
   [data-scene-poster] {

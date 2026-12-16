@@ -34,8 +34,8 @@ export default async function AskPage() {
       <OwnerProvider>
         <PageHeader
           number={6}
-          kicker="Correspondence"
-          title="Ask"
+          kicker="Ask"
+          title="Correspondence"
           lede="Curious about something I built, how I work, or anything else? Write to the label, or answer a letter already here."
           meta={[
             { label: "Letters", value: String(total) },

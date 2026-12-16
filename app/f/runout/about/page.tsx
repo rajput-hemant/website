@@ -35,8 +35,8 @@ export default async function AboutPage() {
     <Page>
       <PageHeader
         number={4}
-        kicker="Liner notes"
-        title={page.title}
+        kicker="About"
+        title="Liner notes"
         lede={page.description}
         meta={[
           { label: "Recorded in", value: profile.location },

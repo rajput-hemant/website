@@ -24,7 +24,7 @@ export async function SiteHeader() {
       <div className="mx-auto grid max-w-[100rem] grid-cols-[1fr_auto] items-center gap-x-4 px-gutter lg:h-[4.5rem] lg:grid-cols-[1fr_auto_1fr]">
         <Link
           href="/"
-          className="flex min-h-14 items-baseline gap-3 justify-self-start leading-none"
+          className="flex min-h-14 items-center gap-3 justify-self-start leading-none"
         >
           <span className="text-[0.9375rem] font-medium tracking-[-0.01em]">
             {site.name}

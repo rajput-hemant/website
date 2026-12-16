@@ -21,8 +21,8 @@ export default async function ResumePage() {
       <div data-print="hide">
         <PageHeader
           number={7}
-          kicker="One-sheet"
-          title={page.title}
+          kicker="Resume"
+          title="One-sheet"
           lede={page.description}
         />
       </div>

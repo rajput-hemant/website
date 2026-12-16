@@ -22,8 +22,8 @@ export default function LabPage() {
     <Page>
       <PageHeader
         number={3}
-        kicker="Outtakes"
-        title={page.title}
+        kicker="Lab"
+        title="Outtakes"
         lede={page.description}
         meta={[{ label: "Takes", value: String(labExperiments.length) }]}
       />

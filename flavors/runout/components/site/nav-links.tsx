@@ -21,7 +21,7 @@ export function NavLinks() {
           <Link
             href={item.href}
             aria-current={isActive(pathname, item.href) ? "page" : undefined}
-            className="group flex min-h-11 items-baseline gap-2 text-sm whitespace-nowrap text-soft transition-colors duration-(--duration-ui) aria-[current=page]:text-ink fine:hover:text-ink"
+            className="group flex min-h-11 items-center gap-2 text-sm whitespace-nowrap text-soft transition-colors duration-(--duration-ui) aria-[current=page]:text-ink fine:hover:text-ink"
           >
             <span
               aria-hidden

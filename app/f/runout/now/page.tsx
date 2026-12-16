@@ -28,8 +28,8 @@ export default async function NowPage() {
     <Page>
       <PageHeader
         number={5}
-        kicker="Now playing"
-        title={page.title}
+        kicker="Now"
+        title="Now playing"
         lede={page.description}
         meta={[
           { label: "Updated", value: formatDate(now.updatedAt) },
@@ -42,7 +42,11 @@ export default async function NowPage() {
         aria-labelledby="line-heading"
         className="mt-section"
       >
-        <SectionHead id="line-heading" kicker="On the turntable" title="Now" />
+        <SectionHead
+          id="line-heading"
+          kicker="On the turntable"
+          title="This season"
+        />
         <ol className="mt-8 grid gap-x-10 sm:grid-cols-2">
           {now.items.map((item, i) => (
             <li

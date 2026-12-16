@@ -41,8 +41,8 @@ export default async function WorkPage() {
     <Page>
       <PageHeader
         number={2}
-        kicker="Discography"
-        title={page.title}
+        kicker="Experience"
+        title="Discography"
         lede={page.description}
         meta={[
           { label: "Sessions", value: `${roles.length} roles` },
@@ -77,7 +77,7 @@ export default async function WorkPage() {
               id={role.id}
               className="grid scroll-mt-8 gap-x-12 gap-y-6 border-b border-line py-12 lg:grid-cols-12"
             >
-              <div className="grid grid-cols-[5.5rem_minmax(0,1fr)] gap-x-5 lg:col-span-5 lg:grid-cols-[8rem_minmax(0,1fr)]">
+              <div className="grid grid-cols-[5.5rem_minmax(0,1fr)] content-start gap-x-5 lg:col-span-5 lg:grid-cols-[8rem_minmax(0,1fr)]">
                 <Disc
                   id={role.id}
                   from={from}
