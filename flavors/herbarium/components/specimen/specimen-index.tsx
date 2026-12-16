@@ -51,9 +51,9 @@ export function SpecimenIndex({
                   type="button"
                   aria-pressed={i === chosen}
                   onClick={() => setChosen(i)}
-                  className="group grid min-h-14 w-full grid-cols-[3.25rem_minmax(0,1fr)_auto] items-baseline gap-x-3 py-3 text-left"
+                  className="group grid min-h-14 w-full grid-cols-[4.75rem_minmax(0,1fr)_auto] items-baseline gap-x-3 py-3 text-left"
                 >
-                  <span className="label figures group-aria-pressed:text-accent">
+                  <span className="label whitespace-nowrap figures group-aria-pressed:text-accent">
                     Tab. {roman(s.n)}
                   </span>
                   <span className="min-w-0">

@@ -49,7 +49,10 @@ export function Register({
               <th scope="col" className="pb-3 label font-normal">
                 Specimen
               </th>
-              <th scope="col" className="pb-3 label font-normal max-sm:hidden">
+              <th
+                scope="col"
+                className="pr-3 pb-3 label font-normal max-sm:hidden"
+              >
                 Collected
               </th>
               <th scope="col" className="pb-3 text-right label font-normal">

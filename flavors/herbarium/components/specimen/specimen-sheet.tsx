@@ -10,7 +10,10 @@ import {
   seasons,
   type SheetData,
 } from "@/flavors/herbarium/lib/herbarium";
-import { plateOfBoard } from "@/flavors/herbarium/lib/specimen/plate";
+import {
+  plateOfBoard,
+  type PlateDrawing,
+} from "@/flavors/herbarium/lib/specimen/plate";
 import { sow } from "@/flavors/herbarium/lib/specimen/sow";
 import { cn } from "@/flavors/herbarium/lib/utils";
 
@@ -59,7 +62,7 @@ export function SpecimenSheet({
       aria-labelledby={`${id}-name`}
       aria-describedby={`${id}-desc`}
       className={cn(
-        "sheet relative m-0 grid p-[clamp(1rem,0.6rem+1.4vw,2rem)]",
+        "sheet @container relative m-0 grid p-[clamp(1rem,0.6rem+1.4vw,2rem)]",
         className
       )}
     >
@@ -90,17 +93,6 @@ export function SpecimenSheet({
           {drawing ? <Plate drawing={drawing} /> : null}
         </div>
         {motion ? <LazySceneLoader route={route} /> : null}
-        {drawing ? (
-          <svg
-            aria-hidden
-            focusable="false"
-            viewBox={drawing.viewBox}
-            preserveAspectRatio="xMidYMid meet"
-            className="pointer-events-none absolute inset-0 size-full overflow-visible"
-          >
-            <ScaleBar viewBox={drawing.viewBox} season={drawing.season} />
-          </svg>
-        ) : null}
         {motion && live ? (
           <button
             type="button"
@@ -112,7 +104,15 @@ export function SpecimenSheet({
         ) : null}
       </div>
 
-      <p aria-hidden className="mt-1 label">
+      <p aria-hidden className="mt-2 flex items-center gap-3 label">
+        {drawing ? (
+          <span
+            className="relative h-1.5 shrink-0 border-x border-b border-ink"
+            style={{ width: scaleWidth(drawing, compact ? 6 / 5 : 5 / 4) }}
+          >
+            <span className="absolute bottom-0 left-1/2 h-1 w-px bg-ink" />
+          </span>
+        ) : null}
         Scale: one season
       </p>
 
@@ -183,36 +183,14 @@ export function SpecimenSheet({
   );
 }
 
-/** One season of growth, at the plant's own scale, in the lower left of its frame. */
-function ScaleBar({ viewBox, season }: { viewBox: string; season: number }) {
-  const [x = 0, y = 0, , h = 0] = viewBox.split(" ").map(Number);
-  const bottom = y + h;
-  const tick = h * 0.012;
-  const halves = [x, x + season / 2, x + season];
-  return (
-    <g
-      className="text-ink"
-      stroke="currentColor"
-      strokeWidth={1}
-      vectorEffect="non-scaling-stroke"
-    >
-      <line
-        x1={x}
-        y1={bottom}
-        x2={x + season}
-        y2={bottom}
-        vectorEffect="non-scaling-stroke"
-      />
-      {halves.map((at, i) => (
-        <line
-          key={at}
-          x1={at}
-          y1={bottom - (i === 1 ? tick * 0.6 : tick)}
-          x2={at}
-          y2={bottom}
-          vectorEffect="non-scaling-stroke"
-        />
-      ))}
-    </g>
-  );
+/**
+ * One season at the plant's own scale, as a CSS width. The slot is the
+ * sheet's full content width (100cqw) and `ratio` times as tall, and the
+ * plate meets it like SVG's `xMidYMid meet`, so its scale is the smaller of
+ * the two fits.
+ */
+function scaleWidth(drawing: PlateDrawing, ratio: number): string {
+  const [, , w = 1, h = 1] = drawing.viewBox.split(" ").map(Number);
+  const share = Math.min(drawing.season / w, (ratio * drawing.season) / h);
+  return `${(share * 100).toFixed(2)}cqw`;
 }
