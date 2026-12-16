@@ -114,5 +114,7 @@ void main() {
   vec3 light = mix(uFloor, uSky, n.y * 0.5 + 0.5)
     + uSun * max(dot(n, normalize(uSunDir)), 0.0);
   gl_FragColor = vec4(color * light, 1.0);
+  // The dyes arrive as linear uniforms (three's Color); encode for the sRGB canvas, as the poster is.
+  #include <colorspace_fragment>
 }
 `;
