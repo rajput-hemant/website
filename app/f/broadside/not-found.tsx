@@ -26,7 +26,7 @@ export default async function NotFound() {
       <Container className="grid gap-x-12 gap-y-10 pt-[clamp(2rem,1rem+4vw,5rem)] lg:grid-cols-12 lg:items-center">
         <div className="lg:col-span-7">
           <p className="meta">Misprint · 404</p>
-          <h1 className="mt-5 font-display text-display font-extrabold">
+          <h1 className="misregister mt-5 font-display text-display font-extrabold">
             Nothing is printed <span className="serif">here</span>
           </h1>
           <p className="mt-6 max-w-[40ch] text-lead text-soft">

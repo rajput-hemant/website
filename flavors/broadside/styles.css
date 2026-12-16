@@ -291,6 +291,17 @@
     border-bottom-width: 1px;
   }
 
+  /* A misprint: the lime plate landed off register, a hair down and right of the ink. */
+  .misregister {
+    text-shadow: 0.045em 0.035em 0 var(--color-signal);
+  }
+
+  @media print {
+    .misregister {
+      text-shadow: none;
+    }
+  }
+
   /* The index rows: the number, the title and the facts on one baseline. */
   .row-title {
     transition:

@@ -23,6 +23,7 @@ export async function SiteFooter() {
   const site = await getSiteIdentity();
   const profile = await getProfile();
   const social = profile.links.filter((link) => SOCIAL.has(link.label));
+  const at = profile.email.indexOf("@");
 
   return (
     <footer
@@ -34,9 +35,18 @@ export async function SiteFooter() {
         <a
           href={`mailto:${profile.email}`}
           data-cursor="Write"
-          className="mt-4 block figure text-[length:clamp(1.75rem,0.5rem+5.6vw,6.75rem)] leading-[0.95] tracking-[-0.04em] break-all transition-colors duration-(--duration-ui) fine:hover:text-signal"
+          className="mt-4 block figure text-[length:clamp(1.75rem,0.5rem+5.6vw,6.75rem)] leading-[0.95] tracking-[-0.04em] [overflow-wrap:anywhere] transition-colors duration-(--duration-ui) fine:hover:text-signal"
         >
-          {profile.email}
+          {/* A phone breaks the address after the @, never inside a word. */}
+          {at > 0 ? (
+            <>
+              {profile.email.slice(0, at + 1)}
+              <wbr />
+              {profile.email.slice(at + 1)}
+            </>
+          ) : (
+            profile.email
+          )}
         </a>
         <div className="mt-6 flex flex-wrap items-center gap-x-6">
           <CopyEmail email={profile.email} className={linkClass} />
