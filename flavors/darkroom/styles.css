@@ -31,6 +31,8 @@
 
   /* The grease pencil: red wax on the table, amber wax under the safelight. */
   --color-grease: light-dark(#c8101b, #ffb26b);
+  /* The same wax as lettering: deep enough for 4.5:1 on the film base too. */
+  --color-grease-ink: light-dark(#850a11, #ffb26b);
 
   /* Contact sheet paper, the film base, its sprocket holes and edge print. */
   --color-paper: light-dark(#fbfdfe, #24100b);
@@ -213,7 +215,7 @@
   font-weight: 400;
   letter-spacing: 0;
   text-transform: none;
-  color: var(--color-grease);
+  color: var(--color-grease-ink);
 }
 
 @layer components {
