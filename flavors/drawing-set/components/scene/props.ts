@@ -1,3 +1,4 @@
+import { indexOfId, memoLast } from "@/flavors/drawing-set/lib/scene/lookup";
 import {
   entriesFor,
   pageState,
@@ -98,14 +99,28 @@ export const A4 = new Matrix4()
   .premultiply(M.board);
 
 /** Resume: the document's sections, as `data-scene-item="section:*"`. */
-const sections = (items: readonly SceneItem[]) =>
-  items.filter((it) => it.id.startsWith("section:"));
+const sections = memoLast((items: readonly SceneItem[]) =>
+  items.filter((it) => it.id.startsWith("section:"))
+);
+
+/** RFI permalink: the thread's replies, as `data-scene-item="reply:*"`. */
+const replies = memoLast((items: readonly SceneItem[]) =>
+  items.filter((it) => it.id.startsWith("reply:"))
+);
+
+const archived = memoLast(
+  (entries: readonly PageEntry[] | null): readonly PageEntry[] =>
+    (entries ?? []).filter((entry) => entry.kind === "archived").slice(0, 6)
+);
 
 /** Projects: SUPERSEDED (archived) drawings, rolled into tubes on the board. */
-const superseded = (): readonly PageEntry[] =>
-  (entriesFor("projects") ?? [])
-    .filter((entry) => entry.kind === "archived")
-    .slice(0, 6);
+const superseded = () => archived(entriesFor("projects"));
+
+/** The drafting machine's base, in board coordinates. */
+const ARM_BASE = { x: -1.45, z: -0.95 };
+/** The arm's height over the board. */
+const ARM_Y = 0.07;
+const ORIGIN: readonly number[] = [0, 0];
 
 const hitOf = (entry: PageEntry | undefined): Hit => ({
   id: entry?.id ?? null,
@@ -161,45 +176,42 @@ export function createProps({ place, approach, presence, busy }: PropContext) {
   // The arm's head in board coordinates, and its turn about the board normal.
   const arm = { x: 0.55, z: -0.5, a: -0.25, hot: 0 };
 
+  /** Lays arm link `i` from `from` to `to` (board x, z from the base). */
+  function segment(i: number, from: readonly number[], to: readonly number[]) {
+    const dx = (to[0] ?? 0) - (from[0] ?? 0);
+    const dz = (to[1] ?? 0) - (from[1] ?? 0);
+    place(
+      links,
+      i,
+      [ARM_BASE.x + (from[0] ?? 0), ARM_Y, ARM_BASE.z + (from[1] ?? 0)],
+      [0, Math.atan2(-dz, dx), 0],
+      [Math.hypot(dx, dz), 1, 1],
+      M.board
+    );
+  }
+
   function frame(f: PropFrame) {
     const pHome = presence("home");
     if (pHome > 0) {
       // Aim at the pointed drawer (top drawers are the board's far side), else at A.
-      const k = Math.max(
-        0,
-        drawers.findIndex((d) => d.id === f.pointed)
-      );
+      const k = Math.max(0, indexOfId(drawers, f.pointed));
       arm.x = approach(arm.x, 0.55 - k * 0.04, 6, f.dt);
       arm.z = approach(arm.z, -0.5 + k * 0.16, 6, f.dt);
       arm.a = approach(arm.a, -0.25 + k * 0.08, 6, f.dt);
       arm.hot = approach(arm.hot, f.hovered === HEAD.id ? 1 : 0, 10, f.dt);
-      const base = { x: -1.45, z: -0.95 };
       const { elbow, tip } = reach(
-        arm.x - base.x,
-        arm.z - base.z,
+        arm.x - ARM_BASE.x,
+        arm.z - ARM_BASE.z,
         1.35,
         1.25,
         -1
       );
-      const y = 0.07;
-      const segment = (i: number, from: number[], to: number[]) => {
-        const dx = (to[0] ?? 0) - (from[0] ?? 0);
-        const dz = (to[1] ?? 0) - (from[1] ?? 0);
-        place(
-          links,
-          i,
-          [base.x + (from[0] ?? 0), y, base.z + (from[1] ?? 0)],
-          [0, Math.atan2(-dz, dx), 0],
-          [Math.hypot(dx, dz), 1, 1],
-          M.board
-        );
-      };
-      segment(0, [0, 0], elbow);
+      segment(0, ORIGIN, elbow);
       segment(1, elbow, tip);
       place(
         head,
         0,
-        [base.x + tip[0], y + 0.02, base.z + tip[1]],
+        [ARM_BASE.x + tip[0], ARM_Y + 0.02, ARM_BASE.z + tip[1]],
         [0, arm.a, 0],
         [1, 1, 1],
         M.board
@@ -215,9 +227,9 @@ export function createProps({ place, approach, presence, busy }: PropContext) {
     if (pProjects > 0) {
       const rolled = superseded();
       tubes.setCount(rolled.length);
-      rolled.forEach((entry, i) => {
-        const on = f.hovered === entry.id;
-        const r = (roll[i] = approach(roll[i]!, on ? 1 : 0, 9, f.dt));
+      for (let i = 0; i < rolled.length; i++) {
+        const on = f.hovered === rolled[i]?.id;
+        const r = (roll[i] = approach(roll[i] ?? 0, on ? 1 : 0, 9, f.dt));
         place(
           tubes,
           i,
@@ -231,7 +243,7 @@ export function createProps({ place, approach, presence, busy }: PropContext) {
           M.board
         );
         tubes.setHot(i, r);
-      });
+      }
     }
     tubes.commit(pProjects);
 
@@ -281,11 +293,11 @@ export function createProps({ place, approach, presence, busy }: PropContext) {
     // shingled under it; hovering a reply lifts its slip.
     const pRfi = presence("rfi");
     if (pRfi > 0) {
-      const replies = f.items.filter((it) => it.id.startsWith("reply:"));
-      const n = Math.min(pinned.max, replies.length + 1);
+      const thread = replies(f.items);
+      const n = Math.min(pinned.max, thread.length + 1);
       pinned.setCount(n);
       for (let i = 0; i < n; i++) {
-        const id = i ? replies[i - 1]?.id : null;
+        const id = i ? thread[i - 1]?.id : null;
         const l = (lifted[i] = approach(
           lifted[i]!,
           id && f.hovered === id ? 1 : 0,
@@ -345,8 +357,10 @@ export function createProps({ place, approach, presence, busy }: PropContext) {
     if (pResume > 0) {
       const list = sections(f.items);
       const n = Math.min(blocks.max, list.length);
-      const total = list.reduce((sum, it) => sum + it.weight, 0) || 1;
-      const current = list.findIndex((it) => it.id === f.hovered);
+      let total = 0;
+      for (const it of list) total += it.weight;
+      total ||= 1;
+      const current = indexOfId(list, f.hovered);
       const lit =
         current >= 0 ? current : Math.min(n - 1, Math.floor(f.progress * n));
       if (f.route === "resume") active = list[lit]?.id ?? null;

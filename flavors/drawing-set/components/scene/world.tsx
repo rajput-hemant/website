@@ -5,6 +5,7 @@ import {
   type Palette,
   type RGB,
 } from "@/flavors/drawing-set/lib/scene/accent";
+import { indexOfId, memoLast } from "@/flavors/drawing-set/lib/scene/lookup";
 import {
   entriesFor,
   pageState,
@@ -63,7 +64,14 @@ import { SceneMonitor } from "@/components/semantic/scene/scene-monitor";
 
 import { Linework, setPalette, sharedLinework } from "./linework";
 import * as M from "./models";
-import { A4, CLOUD, createProps, stage, type Hit } from "./props";
+import {
+  A4,
+  CLOUD,
+  createProps,
+  stage,
+  type Hit,
+  type PropFrame,
+} from "./props";
 import { fly, markTray } from "./views/flight-bus";
 
 /** Narrower slots stack the CTAs below the drawing, so they swap the CTA shift for NARROW. */
@@ -266,6 +274,20 @@ export function createWorld(turn: ReturnType<typeof sceneInspect>) {
     ...studies.map((lw, i) => ({ lw, pick: () => itemHit(i) })),
     ...props.pickable,
   ];
+  // The tag's search records, refreshed in place when a part is hovered.
+  const tagTargets = targets.map((t) => ({ ...t, drawn: false, count: 0 }));
+  // The chain's link weights and the props' frame input, reused every frame.
+  const weights = new Float32Array(chain.max);
+  const propFrame: PropFrame = {
+    route: "home",
+    dt: 0,
+    hovered: null,
+    pointed: null,
+    items: [],
+    progress: 0,
+    open,
+    motion: true,
+  };
 
   const first = poses[asSceneRoute(sceneStore.getState().route)];
   const cam = {
@@ -449,11 +471,11 @@ export function createWorld(turn: ReturnType<typeof sceneInspect>) {
     const svg = leaderSvg;
     if (!svg) return;
     const layout = (leaderLayout ??= measureLeaders(root, host));
-    drawers.forEach((d, k) => {
+    for (let k = 0; k < drawers.length; k++) {
       const anchor = layout.anchors[k];
-      if (!anchor) return;
+      if (!anchor) continue;
       const l = leaderLine(svg, k);
-      v.set(W / 2 - 0.08, drawerY(k) + 0.02, D / 2 + 0.03 + open[k]!);
+      v.set(W / 2 - 0.08, drawerY(k) + 0.02, D / 2 + 0.03 + (open[k] ?? 0));
       v.project(camera);
       const x = (((v.x + 1) / 2) * layout.width + layout.left).toFixed(1);
       const y = (((1 - v.y) / 2) * layout.height + layout.top).toFixed(1);
@@ -465,13 +487,15 @@ export function createWorld(turn: ReturnType<typeof sceneInspect>) {
         l.dot.setAttribute("cy", y);
       }
       const tone =
-        hovered === d.id ? "var(--color-accent)" : "var(--color-line-strong)";
+        hovered === drawers[k]?.id
+          ? "var(--color-accent)"
+          : "var(--color-line-strong)";
       if (tone !== l.tone) {
         l.tone = tone;
         l.line.style.stroke = tone;
         l.dot.style.fill = tone;
       }
-    });
+    }
     leaders = true;
   }
 
@@ -489,15 +513,13 @@ export function createWorld(turn: ReturnType<typeof sceneInspect>) {
   const tagMatrix = new Matrix4();
   const tagPoint = new Vector3();
 
-  const findTarget = (id: string) =>
-    findDrawn(
-      targets.map((t) => ({
-        ...t,
-        drawn: t.lw.group.visible && !!t.lw.proxy,
-        count: t.lw.count,
-      })),
-      id
-    );
+  function findTarget(id: string) {
+    for (const t of tagTargets) {
+      t.drawn = t.lw.group.visible && !!t.lw.proxy;
+      t.count = t.lw.count;
+    }
+    return findDrawn(tagTargets, id);
+  }
 
   function hideTag() {
     if (tagEl && tagEl.dataset.on !== undefined) delete tagEl.dataset.on;
@@ -519,9 +541,7 @@ export function createWorld(turn: ReturnType<typeof sceneInspect>) {
       tagPos = "";
     }
     const found =
-      id && !(callouts && drawers.some((d) => d.id === id))
-        ? findTarget(id)
-        : null;
+      id && !(callouts && indexOfId(drawers, id) >= 0) ? findTarget(id) : null;
     const label = found ? tagLabel(found.hit, items) : null;
     const geo = found?.t.lw.proxy?.geometry;
     if (!tagEl || !root || !found || !label || !geo) {
@@ -570,20 +590,17 @@ export function createWorld(turn: ReturnType<typeof sceneInspect>) {
     height: number
   ) {
     const box = host.getBoundingClientRect();
-    const screen = (x: number, z: number) => {
-      tagPoint.set(x, 0.05, z).applyMatrix4(trayMatrix).project(camera);
-      return {
-        x: box.left + ((tagPoint.x + 1) / 2) * width,
-        y: box.top + ((1 - tagPoint.y) / 2) * height,
-      };
-    };
-    const centre = screen(0, 0);
-    const left = screen(-0.675, 0);
-    const right = screen(0.675, 0);
-    return {
-      ...centre,
-      width: Math.hypot(right.x - left.x, right.y - left.y),
-    };
+    // The tray's centre and its two side edges, each projected to page px.
+    tagPoint.set(0, 0.05, 0).applyMatrix4(trayMatrix).project(camera);
+    const x = box.left + ((tagPoint.x + 1) / 2) * width;
+    const y = box.top + ((1 - tagPoint.y) / 2) * height;
+    tagPoint.set(-0.675, 0.05, 0).applyMatrix4(trayMatrix).project(camera);
+    const lx = tagPoint.x;
+    const ly = tagPoint.y;
+    tagPoint.set(0.675, 0.05, 0).applyMatrix4(trayMatrix).project(camera);
+    const dx = ((tagPoint.x - lx) / 2) * width;
+    const dy = ((ly - tagPoint.y) / 2) * height;
+    return { x, y, width: Math.hypot(dx, dy) };
   }
 
   // A touch tap that lands on no scene part drops the armed one.
@@ -652,9 +669,7 @@ export function createWorld(turn: ReturnType<typeof sceneInspect>) {
     const pose = poses[route];
     const hovered = st.hovered ?? st.focused;
     const items = st.items;
-    const indexOf = (id: string | null) =>
-      id ? items.findIndex((it) => it.id === id) : -1;
-    const hi = indexOf(hovered);
+    const hi = indexOfId(items, hovered);
     const pointedId = pointedDrawer(route, hovered);
     let active = hovered;
     prog = approach(prog, st.progress, 8, dt);
@@ -692,22 +707,20 @@ export function createWorld(turn: ReturnType<typeof sceneInspect>) {
       chest.setHot(k, heat[k]!);
     }
     chest.commit(1);
-    const drawn = props.frame({
-      route,
-      dt,
-      hovered,
-      pointed: pointedId,
-      items,
-      progress: prog,
-      open,
-      motion,
-    });
+    propFrame.route = route;
+    propFrame.dt = dt;
+    propFrame.hovered = hovered;
+    propFrame.pointed = pointedId;
+    propFrame.items = items;
+    propFrame.progress = prog;
+    propFrame.motion = motion;
+    const drawn = props.frame(propFrame);
 
     const pProjects = presence("projects");
     if (pProjects > 0) {
       const list = sheetList();
       const n = Math.min(sheets.max, list.length || 6);
-      const lit = hovered ? list.findIndex((e) => e.id === hovered) : -1;
+      const lit = indexOfId(list, hovered);
       sheets.setCount(n);
       for (let i = 0; i < n; i++) {
         const t = n === 1 ? 0 : i / (n - 1) - 0.5;
@@ -755,10 +768,11 @@ export function createWorld(turn: ReturnType<typeof sceneInspect>) {
     const pWork = presence("work");
     if (pWork > 0 || route === "work") {
       const n = Math.min(chain.max, items.length || 4);
-      const weights = Array.from({ length: n }, (_, i) =>
-        Math.max(0.1, items[i]?.weight ?? 1)
-      );
-      const total = weights.reduce((a, b) => a + b, 0);
+      let total = 0;
+      for (let i = 0; i < n; i++) {
+        weights[i] = Math.max(0.1, items[i]?.weight ?? 1);
+        total += weights[i] ?? 0;
+      }
       const gap = 0.04;
       const usable = 3 - gap * (n - 1);
       const current =
@@ -767,7 +781,7 @@ export function createWorld(turn: ReturnType<typeof sceneInspect>) {
       let y = CHEST.H / 2 + 0.1;
       chain.setCount(n);
       for (let i = 0; i < n; i++) {
-        const len = (usable * weights[i]!) / total;
+        const len = (usable * (weights[i] ?? 1)) / total;
         const k = (pop[i] = approach(pop[i]!, i === current ? 1 : 0, 9, dt));
         place(
           chain,
@@ -887,9 +901,11 @@ export function createWorld(turn: ReturnType<typeof sceneInspect>) {
       spin = approach(spin, target, 5, dt);
       const top = CHEST.H / 2 + 0.225;
       place(turntable, 0, [0, top, 0], [0, spin, 0], [1, 1, 1], staged.lab);
-      studies.forEach((lw, i) => {
+      for (let i = 0; i < studies.length; i++) {
+        const lw = studies[i];
+        if (!lw) continue;
         const a = (i / n) * TAU + spin;
-        const r = (raise[i] = approach(raise[i]!, i === hi ? 1 : 0, 9, dt));
+        const r = (raise[i] = approach(raise[i] ?? 0, i === hi ? 1 : 0, 9, dt));
         place(
           lw,
           0,
@@ -899,10 +915,12 @@ export function createWorld(turn: ReturnType<typeof sceneInspect>) {
           staged.lab
         );
         lw.setHot(0, r);
-      });
+      }
     }
     turntable.commit(pLab);
-    studies.forEach((lw, i) => lw.commit(i < n ? pLab : 0));
+    for (let i = 0; i < studies.length; i++) {
+      studies[i]?.commit(i < n ? pLab : 0);
+    }
 
     a4.setMatrix(0, A4);
     a4.commit(presence("resume"));
@@ -1017,14 +1035,13 @@ const drawerHit = (i: number): Hit => ({
   label: drawers[i]?.label,
 });
 
+const itemEntries = memoLast((items: readonly SceneItem[]): PageEntry[] =>
+  items.map((it) => ({ id: it.id, href: it.href, match: true }))
+);
+
 /** The projects fan: the register's full list when it published one, else the page items. */
 function sheetList(): readonly PageEntry[] {
-  return (
-    entriesFor("projects") ??
-    sceneStore
-      .getState()
-      .items.map((it) => ({ id: it.id, href: it.href, match: true }))
-  );
+  return entriesFor("projects") ?? itemEntries(sceneStore.getState().items);
 }
 
 const sheetHit = (i: number): Hit => {
