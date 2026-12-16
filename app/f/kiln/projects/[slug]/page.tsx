@@ -215,6 +215,7 @@ export default async function ProjectPage({ params }: Props) {
           current={piece.slug}
           className="mt-14"
           idPrefix="piece-shelf"
+          data-print="hide"
         />
       </Container>
     </Page>

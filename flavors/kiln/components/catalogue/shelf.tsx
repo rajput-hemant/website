@@ -22,15 +22,19 @@ export function Shelf({
   current,
   className,
   idPrefix = "shelf",
+  "data-print": print,
 }: {
   pieces: readonly Piece[];
   /** The piece this page is about, marked on the shelf. */
   current?: string;
   className?: string;
   idPrefix?: string;
+  /** "hide" keeps the shelf off paper where the page already prints its piece. */
+  "data-print"?: "hide";
 }) {
   return (
     <ul
+      data-print={print}
       className={cn(
         "flex flex-wrap items-end gap-y-6 [--mm:clamp(0.6px,0.3px+0.08vw,1.1px)]",
         className

@@ -18,6 +18,7 @@ export function ThrowAgain({ className }: { className?: string }) {
     <button
       type="button"
       data-voice="wheel"
+      data-print="hide"
       onClick={rethrow}
       className={cn(
         "press inline-flex min-h-11 items-center gap-2 text-sm font-medium text-accent underline decoration-current/40 underline-offset-[0.3em] fine:hover:decoration-current",
