@@ -37,7 +37,7 @@ export async function SiteFooter() {
       data-print="hide"
       className="seam-t mt-section px-4 pt-8 pb-8 md:px-6 lg:px-12"
     >
-      <div className="grid gap-4 md:grid-cols-12">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-12">
         <nav
           aria-labelledby="aux-legend"
           className="mod p-4 md:col-span-12 xl:col-span-5"
@@ -68,7 +68,7 @@ export async function SiteFooter() {
 
         <section
           aria-labelledby="service-legend"
-          className="mod flex items-center justify-between gap-4 p-4 md:col-span-6 xl:col-span-4"
+          className="mod flex flex-wrap items-center justify-between gap-x-4 gap-y-3 p-4 md:col-span-6 xl:col-span-4"
         >
           <Legend id="service-legend">Service</Legend>
           <div className="flex gap-6">
