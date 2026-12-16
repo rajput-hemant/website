@@ -34,7 +34,7 @@ export function LineGuide({
       data-scene-weight={months}
       data-scene-label={roleBoard(role)}
       style={{ "--c": lineVar(line.colour) } as React.CSSProperties}
-      className="group grid scroll-mt-[calc(var(--header-height)+1.5rem)] gap-x-6 gap-y-6 border-t border-rule py-12 @3xl:grid-cols-12"
+      className="group grid gap-x-6 gap-y-6 border-t border-rule py-12 @3xl:grid-cols-12"
     >
       <header className="@3xl:col-span-4">
         <div className="flex items-center gap-3">

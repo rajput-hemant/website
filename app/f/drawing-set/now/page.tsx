@@ -52,11 +52,7 @@ export default async function NowPage() {
           </div>
         </section>
 
-        <section
-          id="log"
-          aria-labelledby="log-heading"
-          className="mt-section scroll-mt-[calc(var(--header-height)+1rem)]"
-        >
+        <section id="log" aria-labelledby="log-heading" className="mt-section">
           <SheetHeading n="02" title="The log" id="log-heading" />
           <p className="mt-4 max-w-[60ch] text-ink-soft">
             A running record of what changed: work, projects, this site, and the

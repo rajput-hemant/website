@@ -23,7 +23,6 @@ export function SkillsSchedule({ groups }: { groups: SkillGroup[] }) {
           data-scene-item={`schedule:${group.id}`}
           data-scene-href={`#skills-${group.id}`}
           data-scene-label={group.title}
-          className="scroll-mt-[calc(var(--header-height)+1rem)]"
         >
           <Schedule
             caption={group.title}

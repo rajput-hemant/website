@@ -18,7 +18,7 @@ export function LogYear({
     <Disclosure
       id={`log-${year}`}
       defaultOpen={defaultOpen}
-      className="scroll-mt-[calc(var(--header-height)+1rem)] border-b border-line"
+      className="border-b border-line"
       summaryClassName="items-center py-4"
       contentClassName="pt-2 pb-6"
       summary={

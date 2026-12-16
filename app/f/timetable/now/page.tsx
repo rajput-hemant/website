@@ -87,7 +87,7 @@ export default async function NowPage() {
         as="section"
         id="log"
         aria-labelledby="log-heading"
-        className="mt-section scroll-mt-[calc(var(--header-height)+1rem)]"
+        className="mt-section"
       >
         <SectionHead
           id="log-heading"
@@ -132,7 +132,7 @@ export default async function NowPage() {
             >
               <h3
                 id={`log-${year.year}`}
-                className="scroll-mt-[calc(var(--header-height)+1rem)] pt-4 font-mono text-h3 font-bold tracking-normal"
+                className="pt-4 font-mono text-h3 font-bold tracking-normal"
               >
                 {year.year}
               </h3>

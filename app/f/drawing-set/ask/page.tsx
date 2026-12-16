@@ -58,7 +58,7 @@ export default async function AskPage() {
           <div className="relative">
             <SceneSlot route="ask" size="band" />
 
-            <Section id="start" className="scroll-mt-24 pt-0">
+            <Section id="start" className="pt-0">
               <div className="grid gap-8 lg:grid-cols-[1fr_18rem] lg:items-start lg:gap-12">
                 <ChatComposer
                   label="Submit an RFI"

@@ -45,10 +45,7 @@ function ManualSection({
       id={id}
       data-knob-item={n - 1}
       aria-labelledby={`${id}-title`}
-      className={cn(
-        "grid scroll-mt-[calc(var(--header-height)+1.5rem)] gap-6 md:grid-cols-[9rem_minmax(0,1fr)]",
-        className
-      )}
+      className={cn("grid gap-6 md:grid-cols-[9rem_minmax(0,1fr)]", className)}
     >
       <div className="seam-b flex items-baseline gap-3 pb-3 md:block md:border-0 md:pb-0 md:shadow-none">
         <p

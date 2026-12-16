@@ -38,7 +38,7 @@ export function RoleStrip({
       data-knob-item={track - 1}
       aria-labelledby={`${role.id}-title`}
       className={cn(
-        "rack-mod grid scroll-mt-[calc(var(--header-height)+1.5rem)] gap-6 px-[22px] pt-9 pb-8 transition-[box-shadow] duration-200 data-[knob-active]:shadow-[inset_0_1px_0_var(--color-hi),0_0_0_1px_var(--color-ink-3),0_10px_22px_-16px_rgb(0_0_0/0.45)] md:grid-cols-[13rem_minmax(0,1fr)] md:gap-8",
+        "rack-mod grid gap-6 px-[22px] pt-9 pb-8 transition-[box-shadow] duration-200 data-[knob-active]:shadow-[inset_0_1px_0_var(--color-hi),0_0_0_1px_var(--color-ink-3),0_10px_22px_-16px_rgb(0_0_0/0.45)] md:grid-cols-[13rem_minmax(0,1fr)] md:gap-8",
         className
       )}
     >

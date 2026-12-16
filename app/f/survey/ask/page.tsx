@@ -61,7 +61,7 @@ export default async function AskPage() {
           as="section"
           id="start"
           aria-label="Ask a question"
-          className="mt-section scroll-mt-[calc(var(--header-height)+1rem)]"
+          className="mt-section"
         >
           <div className="grid gap-10 lg:grid-cols-12 lg:items-start">
             <div className="lg:col-span-8">

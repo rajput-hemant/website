@@ -62,11 +62,7 @@ export default async function AskPage() {
         }
         knob={threadKnob(items)}
       >
-        <section
-          id="start"
-          aria-label="Ask a question"
-          className="scroll-mt-24"
-        >
+        <section id="start" aria-label="Ask a question">
           <div className="grid gap-6 xl:grid-cols-[1fr_16rem] xl:items-start">
             <ChatComposer
               label="Ask a question"

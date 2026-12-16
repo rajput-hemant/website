@@ -51,7 +51,7 @@ export function RoleTransect({
       id={role.id}
       data-scene-item={`role:${role.id}`}
       aria-labelledby={`${role.id}-heading`}
-      className="grid scroll-mt-[calc(var(--header-height)+1.5rem)] gap-x-12 gap-y-6 border-b border-rule py-12 first:pt-8 lg:grid-cols-12"
+      className="grid gap-x-12 gap-y-6 border-b border-rule py-12 first:pt-8 lg:grid-cols-12"
     >
       <div className="lg:col-span-3">
         <p

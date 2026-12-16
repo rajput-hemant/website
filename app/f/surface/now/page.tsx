@@ -55,7 +55,7 @@ export default async function NowPage() {
         id="now"
         data-knob-item={0}
         aria-labelledby="now-title"
-        className="mod scroll-mt-[calc(var(--header-height)+1.5rem)] p-2.5"
+        className="mod p-2.5"
       >
         <div className="flex items-start justify-between gap-4 px-2.5 pt-1.5 pb-3">
           <h2 id="now-title" className="legend">
@@ -87,11 +87,7 @@ export default async function NowPage() {
         </ol>
       </section>
 
-      <section
-        id="log"
-        aria-labelledby="log-title"
-        className="mt-section scroll-mt-[calc(var(--header-height)+1.5rem)]"
-      >
+      <section id="log" aria-labelledby="log-title" className="mt-section">
         <div className="seam-b pb-4">
           <Legend>Channel 05 &nbsp;·&nbsp; {changelog.length} entries</Legend>
           {years.length > 0 && (
@@ -116,7 +112,6 @@ export default async function NowPage() {
               id={`log-${year.year}`}
               data-knob-item={y + 1}
               aria-labelledby={`log-${year.year}-title`}
-              className="scroll-mt-[calc(var(--header-height)+1.5rem)]"
             >
               <h3 id={`log-${year.year}-title`} className="legend mb-3">
                 {year.year} &nbsp;·&nbsp; {year.entries.length}{" "}

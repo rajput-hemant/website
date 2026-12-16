@@ -157,6 +157,8 @@
     --press-scale: 0.97;
     /* Everything sticky clears the sticky sheet header (frame inset, tick band, 60px bar). */
     --header-height: calc(var(--frame-inset) + 0.875rem + 3.75rem);
+    /* Anchors and focused links land clear of the sticky sheet header. */
+    scroll-padding-top: calc(var(--header-height) + 1rem);
     -webkit-text-size-adjust: 100%;
     text-rendering: optimizeLegibility;
   }
@@ -166,7 +168,7 @@
       --frame-inset: 8px;
       --header-height: calc(var(--frame-inset) + 3.25rem);
       /* Focused links scroll clear of the sticky header and the dock. */
-      scroll-padding-block: var(--header-height)
+      scroll-padding-block: calc(var(--header-height) + 1rem)
         calc(var(--frame-inset) + 3.5rem + env(safe-area-inset-bottom));
     }
   }
