@@ -34,10 +34,16 @@ describe("SheetMap sites", () => {
     }
   });
 
-  it("names each site link by the project title alone", () => {
+  it("names each site link by the project title, then the status line lettered beside it", () => {
     for (const site of relief.sites) {
       const link = document.querySelector(`a[href="/projects/${site.slug}"]`);
-      expect(link?.getAttribute("aria-label")).toBe(site.name);
+      const label = link?.getAttribute("aria-label") ?? "";
+      expect(label.startsWith(site.name)).toBe(true);
+      const lettering = [...(link?.querySelectorAll("text") ?? [])]
+        .map((node) => node.textContent)
+        .filter(Boolean);
+      // What the map shows for the link is all in its name, in the same order.
+      expect(label).toBe(lettering.join(" "));
     }
   });
 });
