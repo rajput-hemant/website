@@ -5,7 +5,7 @@ import { Kbd } from "@/flavors/survey/components/ui/kbd";
 import { cn } from "@/flavors/survey/lib/utils";
 import { Search } from "lucide-react";
 
-import { ShortcutLabel } from "@/components/semantic/command/shortcut-label";
+import { ShortcutHint } from "@/components/semantic/command/shortcut-hint";
 import { useCommandTrigger } from "@/components/semantic/command/use-command-trigger";
 
 const preloadDialog = () => void import("./command-dialog");
@@ -55,7 +55,7 @@ export function CommandTrigger({
     >
       <Search aria-hidden strokeWidth={1.75} className="size-4" />
       <Kbd className="hidden text-ink-faint fine:inline-flex">
-        <ShortcutLabel />
+        <ShortcutHint />
       </Kbd>
     </button>
   );

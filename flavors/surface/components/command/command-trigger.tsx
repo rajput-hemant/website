@@ -2,7 +2,7 @@
 
 import { cn } from "@/flavors/surface/lib/utils";
 
-import { ShortcutLabel } from "@/components/semantic/command/shortcut-label";
+import { ShortcutHint } from "@/components/semantic/command/shortcut-hint";
 import { useCommandTrigger } from "@/components/semantic/command/use-command-trigger";
 
 const preloadDialog = () => void import("./command-dialog");
@@ -26,7 +26,7 @@ export function CommandTrigger({ className }: { className?: string }) {
       className={cn("key", className)}
     >
       <span aria-hidden>
-        <ShortcutLabel />
+        <ShortcutHint />
       </span>
     </button>
   );

@@ -1,0 +1,8 @@
+/*
+ * The text of `ShortcutHint`, as generated content: the label stays out of the
+ * DOM text so the button's `aria-label` is its whole name. The platform switch
+ * itself is in `shortcut-label.css`.
+ */
+[data-hint][data-key]::before {
+  content: attr(data-key);
+}

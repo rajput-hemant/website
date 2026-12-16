@@ -2,7 +2,7 @@
 
 import { Kbd } from "@/flavors/press/components/ui/kbd";
 
-import { ShortcutLabel } from "@/components/semantic/command/shortcut-label";
+import { ShortcutHint } from "@/components/semantic/command/shortcut-hint";
 import { useCommandTrigger } from "@/components/semantic/command/use-command-trigger";
 
 const preloadDialog = () => void import("./command-dialog");
@@ -28,7 +28,7 @@ export function CommandTrigger() {
         <path d="M10.5 10.5 14 14" />
       </svg>
       <Kbd aria-hidden className="hidden fine:inline-flex">
-        <ShortcutLabel />
+        <ShortcutHint />
       </Kbd>
     </button>
   );
