@@ -1101,6 +1101,74 @@ function CalibreSpecimen({ ground, ink, accent }: Swatch) {
   );
 }
 
+function DeviceSpecimen({ ground, ink, accent }: Swatch, who: SiteIdentity) {
+  const keys = [0, 1, 2, 3, 4, 5];
+  return (
+    <svg viewBox="0 0 400 280" {...svgProps}>
+      <rect width="400" height="280" fill={ground} />
+      <text
+        x="40"
+        y="44"
+        fontFamily={MONO}
+        fontSize="11"
+        fill={ink}
+        letterSpacing="1.2"
+      >
+        {`MODEL ${who.initials} 1`}
+      </text>
+      <rect x="40" y="66" width="320" height="176" rx="20" fill="#dedcd5" />
+      <rect x="46" y="70" width="308" height="166" rx="16" fill="#f6f5f1" />
+      <rect x="64" y="88" width="168" height="62" rx="5" fill="#161718" />
+      {Array.from({ length: 24 }, (_, i) => (
+        <rect
+          key={i}
+          x={74 + i * 6}
+          y={140 - ((i * 7) % 5) * 7 - 8}
+          width="4"
+          height={((i * 7) % 5) * 7 + 8}
+          fill={i === 9 ? accent : "#f2efe6"}
+        />
+      ))}
+      <circle cx="300" cy="118" r="34" fill="#cfcdc6" />
+      <circle cx="300" cy="118" r="27" fill="#dddbd4" />
+      <rect x="298" y="90" width="4" height="13" rx="2" fill={accent} />
+      {keys.map((i) => (
+        <rect
+          key={i}
+          x={64 + i * 30}
+          y="168"
+          width="24"
+          height="24"
+          rx="5"
+          fill="#e3e1da"
+          stroke="#c9c7c0"
+        />
+      ))}
+      <circle cx="300" cy="180" r="16" fill={accent} />
+      {[0, 1, 2].map((i) => (
+        <g key={i}>
+          <rect
+            x="196"
+            y={204 + i * 10}
+            width="132"
+            height="2"
+            rx="1"
+            fill="#bcbab3"
+          />
+          <rect
+            x={208 + i * 38}
+            y={201 + i * 10}
+            width="16"
+            height="8"
+            rx="2"
+            fill={ink}
+          />
+        </g>
+      ))}
+    </svg>
+  );
+}
+
 export const liveSpecimens: Record<
   LiveFlavorId,
   (swatch: Swatch, who: SiteIdentity) => React.ReactNode
@@ -1116,6 +1184,7 @@ export const liveSpecimens: Record<
   mission: MissionSpecimen,
   maquette: MaquetteSpecimen,
   calibre: CalibreSpecimen,
+  device: DeviceSpecimen,
 };
 
 /** A generic page in an unbuilt edition's palette. */
