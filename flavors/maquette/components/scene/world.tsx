@@ -13,7 +13,7 @@ import {
   SITE,
   STOREY,
 } from "@/flavors/maquette/lib/scene/axo";
-import { stackLabels } from "@/flavors/maquette/lib/scene/labels";
+import { stackLabels, terseLabels } from "@/flavors/maquette/lib/scene/labels";
 import { poseFor, type Pose } from "@/flavors/maquette/lib/scene/poses";
 import { lightAt, lightVector } from "@/flavors/maquette/lib/sun";
 import { sunStore } from "@/flavors/maquette/lib/sun-store";
@@ -399,20 +399,21 @@ function createWorld(gl: WebGLRenderer, inspect: InspectFrame) {
         on: piece.lift.value > LIFT / 2,
       });
     }
-    const rise = stackLabels(
-      placed.map(({ x, y, w, flip }) => ({
-        x: flip ? x + 24 - w : x,
-        y,
-        w,
-        h: 24,
-      })),
-      2,
-      floor
-    );
+    const boxes = placed.map(({ x, y, w, flip }) => ({
+      x: flip ? x + 24 - w : x,
+      y,
+      w,
+      h: 24,
+    }));
+    const rise = stackLabels(boxes, 2, floor);
+    // Names the floor left covering others show their number alone; a
+    // lifted piece always keeps its name.
+    const terse = terseLabels(boxes, rise);
     placed.forEach(({ el, x, y, flip, on }, i) => {
       const r = rise[i] ?? 0;
       el.toggleAttribute("data-flip", flip);
       el.toggleAttribute("data-on", on);
+      el.toggleAttribute("data-terse", !on && (terse[i] ?? false));
       el.style.opacity = "1";
       el.style.transform = `translate(${x.toFixed(1)}px, ${(y - r).toFixed(1)}px)`;
       el.style.setProperty("--rise", `${r.toFixed(1)}px`);

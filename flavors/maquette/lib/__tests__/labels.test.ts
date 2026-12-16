@@ -1,4 +1,4 @@
-import { stackLabels } from "@/flavors/maquette/lib/scene/labels";
+import { stackLabels, terseLabels } from "@/flavors/maquette/lib/scene/labels";
 import { describe, expect, it } from "vitest";
 
 describe("stackLabels", () => {
@@ -43,5 +43,23 @@ describe("stackLabels", () => {
         0
       )
     ).toEqual([0, 10]);
+  });
+});
+
+describe("terseLabels", () => {
+  it("keeps every name where the stack resolved the overlaps", () => {
+    const boxes = [
+      { x: 0, y: 100, w: 80, h: 20 },
+      { x: 40, y: 90, w: 80, h: 20 },
+    ];
+    expect(terseLabels(boxes, stackLabels(boxes))).toEqual([false, false]);
+  });
+
+  it("drops the farther name where the floor stopped the climb", () => {
+    const boxes = [
+      { x: 0, y: 20, w: 80, h: 20 },
+      { x: 40, y: 10, w: 80, h: 20 },
+    ];
+    expect(terseLabels(boxes, stackLabels(boxes, 2, 0))).toEqual([false, true]);
   });
 });

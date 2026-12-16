@@ -37,3 +37,37 @@ export function stackLabels(
   }
   return rise;
 }
+
+/**
+ * Which labels still cover another once `rise` is applied: where the floor
+ * stopped a climb, a crowded stage (a phone) would print names over names.
+ * Working from the nearest piece up, a label that would cover a name
+ * already shown is marked terse and shows its number alone.
+ */
+export function terseLabels(
+  boxes: readonly LabelBox[],
+  rise: readonly number[],
+  gap = 2
+): boolean[] {
+  const order = boxes
+    .map((box, i) => ({
+      box: { ...box, y: box.y - (rise[i] ?? 0) },
+      natural: box.y,
+      i,
+    }))
+    .sort((a, b) => b.natural - a.natural);
+  const shown: LabelBox[] = [];
+  const terse = boxes.map(() => false);
+  for (const { box, i } of order) {
+    const covers = shown.some(
+      (p) =>
+        box.x < p.x + p.w &&
+        p.x < box.x + box.w &&
+        box.y < p.y + p.h + gap &&
+        p.y < box.y + box.h + gap
+    );
+    if (covers) terse[i] = true;
+    else shown.push(box);
+  }
+  return terse;
+}
