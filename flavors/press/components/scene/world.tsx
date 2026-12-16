@@ -21,15 +21,16 @@ import {
   HemisphereLight,
   Mesh,
   MeshStandardMaterial,
+  PerspectiveCamera,
   Plane,
   PlaneGeometry,
   Vector3,
-  type PerspectiveCamera,
 } from "three";
 
 import { kick, motionOn, settle } from "@/lib/scene/clock";
 import { tokenColor, watchTheme } from "@/lib/scene/colors";
-import { input, sceneStore } from "@/lib/scene/store";
+import { releaseGpu } from "@/lib/scene/release";
+import { input, sceneStore, type SceneState } from "@/lib/scene/store";
 import {
   createGrainPool,
   isSoundOn,
@@ -80,7 +81,7 @@ function approach(
   return true;
 }
 
-function createWorld(initials: string) {
+export function createWorld(initials: string) {
   const poses = posesFor(initials);
   const root = new Group();
   root.add(new HemisphereLight(0xffffff, 0x9aa0a8, 1.9));
@@ -222,7 +223,6 @@ function createWorld(initials: string) {
     kick();
   };
   colours();
-  const offTheme = watchTheme(colours);
 
   void document.fonts?.ready
     .then(() => {
@@ -231,7 +231,10 @@ function createWorld(initials: string) {
     })
     .catch(() => {});
 
-  const offStore = sceneStore.subscribe((state, prev) => {
+  /** What the press last heard from the store, so a remount can catch up. */
+  let heard = sceneStore.getState();
+  const hear = (state: SceneState, prev: SceneState) => {
+    heard = state;
     if (state.route !== prev.route) {
       pose = poses[asSceneRoute(state.route)];
       // A new page feeds a new sheet out of the nip, a link or a peel turn
@@ -265,7 +268,7 @@ function createWorld(initials: string) {
       content = printOf();
     }
     kick();
-  });
+  };
 
   // A spoiled ball in the 404's bin: the press prints the next sheet.
   const refeed = () => {
@@ -273,7 +276,30 @@ function createWorld(initials: string) {
     if (isSoundOn()) feeds.play(pressVoices.feed);
     kick();
   };
-  addEventListener(VIEW_EVENT.feed, refeed);
+
+  /**
+   * Theme, store and the 404's refeed, bound while the press is mounted.
+   * Attaching again (a remount) first hears whatever the store said
+   * meanwhile; detaching also frees the GPU copies, which three.js uploads
+   * again if the press is drawn after a later attach.
+   */
+  function attach() {
+    colours();
+    const now = sceneStore.getState();
+    if (now !== heard) hear(now, heard);
+    const offTheme = watchTheme(colours);
+    const offStore = sceneStore.subscribe(hear);
+    addEventListener(VIEW_EVENT.feed, refeed);
+    kick();
+    return () => {
+      flex?.stop(0);
+      flex = null;
+      removeEventListener(VIEW_EVENT.feed, refeed);
+      offStore();
+      offTheme();
+      releaseGpu(root);
+    };
+  }
 
   function frame(
     camera: PerspectiveCamera,
@@ -369,30 +395,18 @@ function createWorld(initials: string) {
     settle(busy);
   }
 
-  return {
-    root,
-    frame,
-    dispose() {
-      flex?.stop(0);
-      removeEventListener(VIEW_EVENT.feed, refeed);
-      offStore();
-      offTheme();
-    },
-  };
+  return { root, frame, attach };
 }
 
 /** The press: two ink drums, the sheet they print, and the next one waiting. */
 export function World() {
   const { initials } = useSiteIdentity();
   const [w] = React.useState(() => createWorld(initials));
-  React.useEffect(() => () => w.dispose(), [w]);
+  React.useEffect(() => w.attach(), [w]);
   useFrame((state, delta) => {
-    w.frame(
-      state.camera as PerspectiveCamera,
-      state.size.width,
-      state.size.height,
-      delta
-    );
+    if (state.camera instanceof PerspectiveCamera) {
+      w.frame(state.camera, state.size.width, state.size.height, delta);
+    }
   });
   return (
     <>

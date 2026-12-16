@@ -8,9 +8,9 @@ import {
   createDamp,
   hoveredKey,
   inks,
-  onTheme,
   PressView,
   readData,
+  themed,
   type ViewWorld,
 } from "./kit";
 
@@ -47,7 +47,6 @@ function createFountain(el: HTMLElement | null): ViewWorld {
   }
   const wall = m.shade.clone();
   wall.side = DoubleSide;
-  const offTheme = onTheme(() => wall.color.copy(m.shade.color));
   const duct = new Mesh(trough, wall);
   const level = Math.max(0.08, Math.min(1, items / FULL)) * (DEPTH - 0.02);
   const ink = new Mesh(
@@ -80,7 +79,7 @@ function createFountain(el: HTMLElement | null): ViewWorld {
       knife.position.y = DEPTH + 0.02 - d.v.dip * 0.05;
       d.end();
     },
-    dispose: offTheme,
+    attach: () => themed(() => wall.color.copy(m.shade.color)),
   };
 }
 

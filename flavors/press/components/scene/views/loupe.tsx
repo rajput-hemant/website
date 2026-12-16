@@ -9,6 +9,7 @@ import {
   TorusGeometry,
 } from "three";
 
+import { all } from "@/lib/scene/release";
 import { sceneStore } from "@/lib/scene/store";
 
 import {
@@ -16,8 +17,8 @@ import {
   hoveredKey,
   inkColour,
   inks,
-  onTheme,
   PressView,
+  themed,
   trackPointer,
   visibleSize,
   type ViewWorld,
@@ -127,10 +128,10 @@ function createLoupeView(
 ): ViewWorld {
   const w = createLoupe();
   w.colours();
-  const offTheme = onTheme(w.colours);
   const pointer = trackPointer(el, 1);
   const d = createDamp({ y: 0, p1: 1, p2: 1, p3: 0, mis: 1 });
   let placed = false;
+  const weights = [1, 1, 0];
   return {
     root: w.root,
     frame(delta) {
@@ -159,14 +160,16 @@ function createLoupeView(
       d.to("mis", key === "both" ? 0 : 1, 0.12, delta);
       w.head.position.y = d.v.y;
       const u = w.lensMat.uniforms;
-      if (u.weights) u.weights.value = [d.v.p1, d.v.p2, d.v.p3];
+      if (u.weights) {
+        weights[0] = d.v.p1;
+        weights[1] = d.v.p2;
+        weights[2] = d.v.p3;
+        u.weights.value = weights;
+      }
       if (u.mis) u.mis.value = d.v.mis;
       d.end();
     },
-    dispose() {
-      offTheme();
-      pointer.dispose();
-    },
+    attach: () => all(themed(w.colours), pointer.attach()),
   };
 }
 

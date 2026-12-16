@@ -9,9 +9,9 @@ import {
   hoveredKey,
   inkColour,
   inks,
-  onTheme,
   PressView,
   readData,
+  themed,
   visibleSize,
   whiteMaterial,
   type ViewWorld,
@@ -62,7 +62,6 @@ function createFlags(el: HTMLElement | null): ViewWorld {
     if (flags.instanceColor) flags.instanceColor.needsUpdate = true;
   };
   colours();
-  const offTheme = onTheme(colours);
   const up = createDamp(
     Object.fromEntries(answered.map((_, i) => [String(i), 0]))
   );
@@ -99,7 +98,7 @@ function createFlags(el: HTMLElement | null): ViewWorld {
       }
       up.end();
     },
-    dispose: offTheme,
+    attach: () => themed(colours),
   };
 }
 

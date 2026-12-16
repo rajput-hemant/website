@@ -2,12 +2,13 @@ import { VIEW } from "@/flavors/press/lib/scene/views";
 import { BoxGeometry, InstancedMesh, Object3D } from "three";
 
 import { motionOn } from "@/lib/scene/clock";
+import { all } from "@/lib/scene/release";
 
 import {
   createDamp,
   inkColour,
-  onTheme,
   PressView,
+  themed,
   trackPointer,
   whiteMaterial,
   type Ink,
@@ -44,14 +45,14 @@ function createColourBar(el: HTMLElement | null): ViewWorld {
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
   };
   colours();
-  const offTheme = onTheme(colours);
   const pointer = trackPointer(el, 2.5);
   const d = createDamp(Object.fromEntries(PATCHES.map((p) => [p, 0])));
   return {
     root: mesh,
     frame(delta) {
       const live = motionOn();
-      PATCHES.forEach((ink, i) => {
+      for (let i = 0; i < PATCHES.length; i++) {
+        const ink = PATCHES[i] ?? "pink";
         const x = (i - (PATCHES.length - 1) / 2) * 0.56;
         const at = (pointer.p.x * PATCHES.length * 0.56) / 2;
         const near = Math.exp(-((x - at) ** 2) / 0.12);
@@ -60,14 +61,11 @@ function createColourBar(el: HTMLElement | null): ViewWorld {
         dummy.scale.set(1, 0.06 + (d.v[ink] ?? 0) * RISE, 1);
         dummy.updateMatrix();
         mesh.setMatrixAt(i, dummy.matrix);
-      });
+      }
       mesh.instanceMatrix.needsUpdate = true;
       d.end();
     },
-    dispose() {
-      offTheme();
-      pointer.dispose();
-    },
+    attach: () => all(themed(colours), pointer.attach()),
   };
 }
 

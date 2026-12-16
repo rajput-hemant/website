@@ -16,10 +16,10 @@ import {
   hoveredKey,
   inkColour,
   inks,
-  onTheme,
   pageProgress,
   PressView,
   readData,
+  themed,
   whiteMaterial,
   type ViewWorld,
 } from "./kit";
@@ -71,7 +71,6 @@ function createPile(el: HTMLElement | null): ViewWorld {
     if (sheets.instanceColor) sheets.instanceColor.needsUpdate = true;
   };
   colours();
-  const offTheme = onTheme(colours);
   const progress = pageProgress();
   const d = createDamp({ read: 0 });
   const fans = createDamp(Object.fromEntries(runs.map((r) => [r.id, 0])));
@@ -99,7 +98,7 @@ function createPile(el: HTMLElement | null): ViewWorld {
       d.end();
       fans.end();
     },
-    dispose: offTheme,
+    attach: () => themed(colours),
   };
 }
 

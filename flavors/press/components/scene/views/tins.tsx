@@ -9,9 +9,9 @@ import {
   hoveredKey,
   inkColour,
   inks,
-  onTheme,
   PressView,
   readData,
+  themed,
   whiteMaterial,
   type ViewWorld,
 } from "./kit";
@@ -61,7 +61,6 @@ function createTins(el: HTMLElement | null): ViewWorld {
     if (lids.instanceColor) lids.instanceColor.needsUpdate = true;
   };
   colours();
-  const offTheme = onTheme(colours);
   const lift = createDamp(Object.fromEntries(groups.map((g) => [g.id, 0])));
   const step = Math.min(0.62, 3 / n);
 
@@ -92,7 +91,7 @@ function createTins(el: HTMLElement | null): ViewWorld {
       }
       lift.end();
     },
-    dispose: offTheme,
+    attach: () => themed(colours),
   };
 }
 

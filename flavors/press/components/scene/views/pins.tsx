@@ -9,6 +9,7 @@ import {
 } from "three";
 
 import { kick, motionOn } from "@/lib/scene/clock";
+import { all } from "@/lib/scene/release";
 import { isSoundOn, playVoice } from "@/lib/sound";
 
 import {
@@ -60,7 +61,6 @@ function createPins(el: HTMLElement | null): ViewWorld {
     seatUntil = now + 0.06;
     kick();
   };
-  image?.addEventListener("click", seat);
 
   return {
     root,
@@ -91,9 +91,11 @@ function createPins(el: HTMLElement | null): ViewWorld {
       heads.instanceMatrix.needsUpdate = true;
       d.end();
     },
-    dispose() {
-      pointer.dispose();
-      image?.removeEventListener("click", seat);
+    attach() {
+      image?.addEventListener("click", seat);
+      return all(pointer.attach(), () =>
+        image?.removeEventListener("click", seat)
+      );
     },
   };
 }

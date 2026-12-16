@@ -13,6 +13,7 @@ import {
 } from "three";
 
 import { kick, motionOn } from "@/lib/scene/clock";
+import { all } from "@/lib/scene/release";
 import { sceneStore } from "@/lib/scene/store";
 
 import {
@@ -21,8 +22,8 @@ import {
   hoveredKey,
   inkColour,
   inks,
-  onTheme,
   PressView,
+  themed,
   visibleSize,
   whiteMaterial,
   type ViewWorld,
@@ -67,7 +68,6 @@ function createBall(el: HTMLElement | null): ViewWorld {
   const ball = new Mesh(crumple(), m.sheet);
   const binMat = m.inkSoft.clone();
   binMat.side = DoubleSide;
-  const offTheme = onTheme(() => binMat.color.copy(m.inkSoft.color));
   const bin = new Mesh(
     new CylinderGeometry(0.34, 0.26, 0.6, 24, 1, true).translate(0, 0.3, 0),
     binMat
@@ -126,10 +126,6 @@ function createBall(el: HTMLElement | null): ViewWorld {
     dragging = null;
     throwTo(v.x, v.y);
   };
-  el?.addEventListener("pointerdown", down);
-  el?.addEventListener("pointermove", move);
-  el?.addEventListener("pointerup", up);
-  el?.addEventListener("pointercancel", up);
 
   return {
     root,
@@ -167,12 +163,21 @@ function createBall(el: HTMLElement | null): ViewWorld {
       ball.position.copy(p);
       ball.rotation.z = -p.x / BALL_R;
     },
-    dispose() {
-      offTheme();
-      el?.removeEventListener("pointerdown", down);
-      el?.removeEventListener("pointermove", move);
-      el?.removeEventListener("pointerup", up);
-      el?.removeEventListener("pointercancel", up);
+    attach() {
+      el?.addEventListener("pointerdown", down);
+      el?.addEventListener("pointermove", move);
+      el?.addEventListener("pointerup", up);
+      el?.addEventListener("pointercancel", up);
+      return all(
+        themed(() => binMat.color.copy(m.inkSoft.color)),
+        () => {
+          dragging = null;
+          el?.removeEventListener("pointerdown", down);
+          el?.removeEventListener("pointermove", move);
+          el?.removeEventListener("pointerup", up);
+          el?.removeEventListener("pointercancel", up);
+        }
+      );
     },
   };
 }
@@ -210,15 +215,20 @@ function createTargets(el: HTMLElement | null): ViewWorld {
     if (rings.instanceColor) rings.instanceColor.needsUpdate = true;
   };
   colours();
-  const offTheme = onTheme(colours);
   const root = new Group();
   root.add(rings, cross);
   // Each plate's fixed offset out of register, per target.
   const off = Array.from({ length: TARGETS * 3 }, (_, i) => {
     const h = Math.sin(i * 12.9898) * 43758.5453;
     const a = (h - Math.floor(h)) * Math.PI * 2;
-    return [Math.cos(a) * 0.09, Math.sin(a) * 0.09] as const;
+    const at: readonly [number, number] = [
+      Math.cos(a) * 0.09,
+      Math.sin(a) * 0.09,
+    ];
+    return at;
   });
+  /** Each target's centre across the view, refilled each frame. */
+  const xs = new Float64Array(TARGETS);
   const d = createDamp(
     Object.fromEntries(
       Array.from({ length: TARGETS }, (_, i) => [String(i), 1])
@@ -235,33 +245,26 @@ function createTargets(el: HTMLElement | null): ViewWorld {
       const live = motionOn();
       const { width } = visibleSize(el, TARGET_FIT);
       const key = hoveredKey(sceneStore.getState().hovered, ITEM.sheet);
-      const links = [
-        ...document.querySelectorAll<HTMLElement>(
-          `[data-scene-item^="${ITEM.sheet}:"]`
-        ),
-      ];
-      const box = el?.getBoundingClientRect();
+      // The DOM is read only while a sheet is pointed at.
+      const box = key === null ? null : el?.getBoundingClientRect();
       const link =
-        key === null ? null : links[Number(key)]?.getBoundingClientRect();
+        key === null
+          ? null
+          : document
+              .querySelectorAll(`[data-scene-item^="${ITEM.sheet}:"]`)
+              [Number(key)]?.getBoundingClientRect();
       const fx =
         link && box
           ? (link.left + link.width / 2 - box.left) / Math.max(1, box.width)
           : -1;
-      const xs = Array.from(
-        { length: TARGETS },
-        (_, t) => ((t + 0.5) / TARGETS - 0.5) * width * 0.9
-      );
-      const nearest =
-        fx < 0
-          ? -1
-          : xs.reduce(
-              (best, x, t) =>
-                Math.abs(x - (fx - 0.5) * width) <
-                Math.abs((xs[best] ?? 0) - (fx - 0.5) * width)
-                  ? t
-                  : best,
-              0
-            );
+      let nearest = -1;
+      for (let t = 0; t < TARGETS; t++) {
+        xs[t] = ((t + 0.5) / TARGETS - 0.5) * width * 0.9;
+        if (fx < 0) continue;
+        const gap = Math.abs((xs[t] ?? 0) - (fx - 0.5) * width);
+        const best = Math.abs((xs[nearest] ?? 0) - (fx - 0.5) * width);
+        if (nearest < 0 || gap < best) nearest = t;
+      }
       for (let t = 0; t < TARGETS; t++) {
         d.to(String(t), live && t !== nearest ? 1 : 0, 0.16, delta);
         // Turn toward the link below: the nearer it is, the less it turns.
@@ -291,7 +294,7 @@ function createTargets(el: HTMLElement | null): ViewWorld {
       d.end();
       turn.end();
     },
-    dispose: offTheme,
+    attach: () => themed(colours),
   };
 }
 

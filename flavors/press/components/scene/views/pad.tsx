@@ -73,7 +73,7 @@ function createPad(el: HTMLElement | null): ViewWorld {
       root.rotation.set(d.v.pitch, d.v.yaw, 0);
       d.end();
     },
-    dispose: pointer.dispose,
+    attach: pointer.attach,
   };
 }
 

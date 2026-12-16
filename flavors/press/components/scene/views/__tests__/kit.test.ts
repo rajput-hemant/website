@@ -74,7 +74,10 @@ describe("trackPointer", () => {
   it("ignores touch and wakes the clock for a mouse near the element", () => {
     const el = document.createElement("div");
     el.getBoundingClientRect = () => new DOMRect(0, 0, 100, 100);
-    const { p, dispose } = trackPointer(el);
+    const { p, attach } = trackPointer(el);
+    // A remount detaches and attaches again: it must still listen.
+    attach()();
+    const detach = attach();
     const move = (clientX: number, pointerType: string) =>
       dispatchEvent(
         Object.assign(new MouseEvent("pointermove", { clientX, clientY: 50 }), {
@@ -86,6 +89,8 @@ describe("trackPointer", () => {
     move(75, "mouse");
     expect(p).toMatchObject({ inside: true, x: 0.5 });
     expect(clock.kick).toHaveBeenCalled();
-    dispose();
+    detach();
+    move(25, "mouse");
+    expect(p.inside).toBe(false);
   });
 });

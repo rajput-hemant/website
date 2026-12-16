@@ -9,9 +9,9 @@ import {
   hoveredKey,
   inkColour,
   inks,
-  onTheme,
   PressView,
   readData,
+  themed,
   whiteMaterial,
   type ViewWorld,
 } from "./kit";
@@ -56,7 +56,6 @@ function createBooks(el: HTMLElement | null): ViewWorld {
     if (books.instanceColor) books.instanceColor.needsUpdate = true;
   };
   colours();
-  const offTheme = onTheme(colours);
   const pull = createDamp(
     Object.fromEntries(Array.from({ length: count }, (_, i) => [String(i), 0]))
   );
@@ -86,7 +85,7 @@ function createBooks(el: HTMLElement | null): ViewWorld {
       }
       pull.end();
     },
-    dispose: offTheme,
+    attach: () => themed(colours),
   };
 }
 

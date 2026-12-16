@@ -63,7 +63,6 @@ function createStamp(el: HTMLElement | null): ViewWorld {
     press();
     if (isSoundOn()) playVoice(pressVoices.stamp);
   };
-  el?.addEventListener("click", click);
 
   return {
     root,
@@ -78,7 +77,10 @@ function createStamp(el: HTMLElement | null): ViewWorld {
       foot.scale.set(1 + d.v.squash * 0.06, 1 - d.v.squash * 0.35, 1);
       d.end();
     },
-    dispose: () => el?.removeEventListener("click", click),
+    attach() {
+      el?.addEventListener("click", click);
+      return () => el?.removeEventListener("click", click);
+    },
   };
 }
 

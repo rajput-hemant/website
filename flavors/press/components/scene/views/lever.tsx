@@ -58,9 +58,6 @@ function createLever(): ViewWorld {
   arm.add(rod, knob);
   root.add(base, arm);
   let running = false;
-  const offStage = watchAttribute(STAGE_LIVE, "data-stage-live", (v) => {
-    running = v !== null;
-  });
   const d = createDamp({ throw: OFF });
   return {
     root,
@@ -69,7 +66,10 @@ function createLever(): ViewWorld {
       arm.rotation.z = -d.v.throw;
       d.end();
     },
-    dispose: offStage,
+    attach: () =>
+      watchAttribute(STAGE_LIVE, "data-stage-live", (v) => {
+        running = v !== null;
+      }),
   };
 }
 
@@ -94,10 +94,6 @@ function createAccentRoller(): ViewWorld {
   root.add(roll, axle);
   const d = createDamp({ turn: 0 });
   let target = 0;
-  const offTheme = onTheme(() => {
-    target += Math.PI * 2;
-    kick();
-  });
   return {
     root,
     frame(delta) {
@@ -106,7 +102,12 @@ function createAccentRoller(): ViewWorld {
       root.position.x = -((d.v.turn - target) / (Math.PI * 2)) * 0.2;
       d.end();
     },
-    dispose: offTheme,
+    // A flip rolls it; a remount does not.
+    attach: () =>
+      onTheme(() => {
+        target += Math.PI * 2;
+        kick();
+      }),
   };
 }
 

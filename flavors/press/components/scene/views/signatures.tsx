@@ -8,9 +8,9 @@ import {
   createDamp,
   hoveredKey,
   inkColour,
-  onTheme,
   PressView,
   readData,
+  themed,
   visibleSize,
   whiteMaterial,
   type ViewWorld,
@@ -57,7 +57,6 @@ function createSignatures(el: HTMLElement | null): ViewWorld {
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
   };
   colours();
-  const offTheme = onTheme(colours);
 
   return {
     root: mesh,
@@ -83,7 +82,7 @@ function createSignatures(el: HTMLElement | null): ViewWorld {
       }
       lift.end();
     },
-    dispose: offTheme,
+    attach: () => themed(colours),
   };
 }
 

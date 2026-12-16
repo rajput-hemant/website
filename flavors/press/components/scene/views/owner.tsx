@@ -8,13 +8,14 @@ import {
 } from "three";
 
 import { kick, motionOn } from "@/lib/scene/clock";
+import { all } from "@/lib/scene/release";
 
 import {
   createDamp,
   inkColour,
   inks,
-  onTheme,
   PressView,
+  themed,
   watchAttribute,
   whiteMaterial,
   type ViewWorld,
@@ -65,10 +66,6 @@ function createChase(): ViewWorld {
   let state: string | null = null;
   let shakeFrom = -1;
   let now = 0;
-  const offState = watchAttribute(SIGN_IN, "data-owner-state", (v) => {
-    if (v === "error" && motionOn()) shakeFrom = now;
-    state = v;
-  });
   const d = createDamp({ lock: 0 });
   return {
     root,
@@ -78,16 +75,20 @@ function createChase(): ViewWorld {
       const t = shakeFrom < 0 ? 1 : (now - shakeFrom) / SHAKE_S;
       if (t < 1) d.hold();
       const shake = t < 1 ? Math.sin(t * Math.PI * 6) * 0.03 * (1 - t) : 0;
-      [0, 1].forEach((i) => {
+      for (let i = 0; i < 2; i++) {
         dummy.position.set(0.3 - d.v.lock * LOCK + shake, 0, i ? 0.25 : 0.05);
         dummy.rotation.set(0, i ? 0.12 : -0.12, 0);
         dummy.updateMatrix();
         quoins.setMatrixAt(i, dummy.matrix);
-      });
+      }
       quoins.instanceMatrix.needsUpdate = true;
       d.end();
     },
-    dispose: offState,
+    attach: () =>
+      watchAttribute(SIGN_IN, "data-owner-state", (v) => {
+        if (v === "error" && motionOn()) shakeFrom = now;
+        state = v;
+      }),
   };
 }
 
@@ -109,7 +110,6 @@ function createTarget(): ViewWorld {
     if (rings.instanceColor) rings.instanceColor.needsUpdate = true;
   };
   colours();
-  const offTheme = onTheme(colours);
   let energy = 0;
   let last = 0;
   const typed = (e: Event) => {
@@ -129,8 +129,6 @@ function createTarget(): ViewWorld {
       kick();
     }
   };
-  document.addEventListener("input", typed);
-  document.addEventListener("submit", submitted);
   const d = createDamp({ spread: 0 });
   return {
     root: rings,
@@ -139,23 +137,25 @@ function createTarget(): ViewWorld {
       if (energy > 0) d.hold();
       d.to("spread", motionOn() ? energy : 0, 0.2, delta);
       const s = d.v.spread * 0.18;
-      [
-        [-s, s],
-        [s, 0],
-        [0, -s],
-      ].forEach(([x, y], i) => {
-        dummy.position.set(x ?? 0, y ?? 0, i * 0.01);
+      // The three rings part toward the corners of a triangle.
+      for (let i = 0; i < 3; i++) {
+        const x = i === 0 ? -s : i === 1 ? s : 0;
+        const y = i === 0 ? s : i === 1 ? 0 : -s;
+        dummy.position.set(x, y, i * 0.01);
         dummy.rotation.set(0, 0, 0);
         dummy.updateMatrix();
         rings.setMatrixAt(i, dummy.matrix);
-      });
+      }
       rings.instanceMatrix.needsUpdate = true;
       d.end();
     },
-    dispose() {
-      offTheme();
-      document.removeEventListener("input", typed);
-      document.removeEventListener("submit", submitted);
+    attach() {
+      document.addEventListener("input", typed);
+      document.addEventListener("submit", submitted);
+      return all(themed(colours), () => {
+        document.removeEventListener("input", typed);
+        document.removeEventListener("submit", submitted);
+      });
     },
   };
 }

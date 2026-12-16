@@ -65,7 +65,7 @@ function createCorrection(el: HTMLElement | null): ViewWorld {
       root.rotation.set(d.v.pitch, d.v.yaw, answered ? -0.04 : 0.04);
       d.end();
     },
-    dispose: pointer.dispose,
+    attach: pointer.attach,
   };
 }
 

@@ -6,10 +6,10 @@ import { motionOn } from "@/lib/scene/clock";
 import {
   createDamp,
   inkColour,
-  onTheme,
   pageProgress,
   PressView,
   readData,
+  themed,
   whiteMaterial,
   type ViewWorld,
 } from "./kit";
@@ -51,7 +51,6 @@ function createYears(el: HTMLElement | null): ViewWorld {
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
   };
   colours();
-  const offTheme = onTheme(colours);
   const progress = pageProgress();
   const d = createDamp({ open: 0 });
   let read = 0;
@@ -72,7 +71,7 @@ function createYears(el: HTMLElement | null): ViewWorld {
       mesh.instanceMatrix.needsUpdate = true;
       d.end();
     },
-    dispose: offTheme,
+    attach: () => themed(colours),
   };
 }
 

@@ -43,7 +43,6 @@ function createGuillotine(): ViewWorld {
     dropUntil = now + 0.25;
     kick();
   };
-  addEventListener(VIEW_EVENT.print, drop);
 
   return {
     root,
@@ -58,7 +57,10 @@ function createGuillotine(): ViewWorld {
       blade.position.y = d.v.y;
       d.end();
     },
-    dispose: () => removeEventListener(VIEW_EVENT.print, drop),
+    attach() {
+      addEventListener(VIEW_EVENT.print, drop);
+      return () => removeEventListener(VIEW_EVENT.print, drop);
+    },
   };
 }
 

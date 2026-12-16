@@ -14,6 +14,7 @@ import {
 
 import { kick, motionOn } from "@/lib/scene/clock";
 import { tokenColor, watchTheme } from "@/lib/scene/colors";
+import { releaseGpu } from "@/lib/scene/release";
 import { sceneStore } from "@/lib/scene/store";
 
 /**
@@ -72,6 +73,8 @@ const byInk = <T,>(make: (name: Ink) => T): Record<Ink, T> => ({
 
 let palette: Record<Ink, Color> | null = null;
 let materials: Record<Ink, MeshStandardMaterial> | null = null;
+/** The shared inks, which a view's release leaves alone. */
+const inkMaterials = new Set<object>();
 const themeListeners = new Set<() => void>();
 
 function recolour() {
@@ -99,6 +102,9 @@ function ensureInks() {
   };
   palette = made.palette;
   materials = made.materials;
+  for (const material of Object.values(made.materials)) {
+    inkMaterials.add(material);
+  }
   recolour();
   // Session-long, like the press: the inks follow every theme flip.
   watchTheme(recolour);
@@ -122,6 +128,16 @@ export function onTheme(listener: () => void) {
   return () => {
     themeListeners.delete(listener);
   };
+}
+
+/**
+ * Runs `paint` now and after every theme flip; returns the unsubscribe.
+ * From a view's `attach`, so a remount picks up a flip it missed.
+ */
+export function themed(paint: () => void) {
+  ensureInks();
+  paint();
+  return onTheme(paint);
 }
 
 /** A plain material of its own, for a view that tints per instance. */
@@ -174,12 +190,16 @@ export function visibleSize(el: HTMLElement | null, fit: Fit) {
   return { width: height * aspect, height, aspect };
 }
 
-/** What a view's factory returns: its objects, its frame and its cleanup. */
+/** What a view's factory returns: its objects, its frame and its bindings. */
 export type ViewWorld = {
   root: Object3D;
   /** One frame; `delta` is capped so a wake from sleep never jumps. */
   frame: (delta: number) => void;
-  dispose?: () => void;
+  /**
+   * Theme, pointer and DOM listeners, bound by the view's effect while it
+   * is mounted (again after a remount); returns their cleanup.
+   */
+  attach?: () => () => void;
 };
 
 function createCamera(fit: Fit) {
@@ -224,7 +244,14 @@ export function PressView({
   const [w] = React.useState(() => create(el));
   const [cam] = React.useState(() => createCamera(fit));
   const [lights] = React.useState(createLights);
-  React.useEffect(() => () => w.dispose?.(), [w]);
+  React.useEffect(() => {
+    const detach = w.attach?.();
+    return () => {
+      detach?.();
+      // Frees the view's own GPU copies; the shared inks stay.
+      releaseGpu(w.root, (resource) => inkMaterials.has(resource));
+    };
+  }, [w]);
   React.useLayoutEffect(() => {
     const previous = get().camera;
     set({ camera: cam.camera });
@@ -276,7 +303,8 @@ export function createDamp<K extends string>(initial: Record<K, number>) {
 
 /**
  * Where the pointer is over `el`, -1..1, for a mouse or pen, and whether it
- * is within `reach` boxes of it; wakes the clock while it is near.
+ * is within `reach` boxes of it; wakes the clock while it is near. Listens
+ * from `attach` (a view's own) to its cleanup.
  */
 export function trackPointer(el: HTMLElement | null, reach = 1.2) {
   const p = { x: 0, y: 0, inside: false };
@@ -292,8 +320,16 @@ export function trackPointer(el: HTMLElement | null, reach = 1.2) {
     p.inside = inside;
     kick();
   };
-  addEventListener("pointermove", move, { passive: true });
-  return { p, dispose: () => removeEventListener("pointermove", move) };
+  return {
+    p,
+    attach: () => {
+      addEventListener("pointermove", move, { passive: true });
+      return () => {
+        removeEventListener("pointermove", move);
+        p.inside = false;
+      };
+    },
+  };
 }
 
 /** How far `el` has come up the viewport: 0 as its top enters, 1 once it's fully in. */
