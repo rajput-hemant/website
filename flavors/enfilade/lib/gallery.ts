@@ -6,8 +6,20 @@ import type { Experience, Project, ProjectStatus } from "@/lib/data/types";
  * plates and the 3D rooms all read the same numbers.
  */
 
-/** The sculptural forms a work can take, assigned in catalogue order. */
-export const FORMS = [
+/** A sculptural form a work can take. */
+export type Form =
+  | "monolith"
+  | "ring"
+  | "stack"
+  | "arch"
+  | "orb"
+  | "fold"
+  | "colonnade"
+  | "lintel"
+  | "slab";
+
+/** The forms, assigned in catalogue order. */
+export const FORMS: readonly Form[] = [
   "monolith",
   "ring",
   "stack",
@@ -17,9 +29,7 @@ export const FORMS = [
   "colonnade",
   "lintel",
   "slab",
-] as const;
-
-export type Form = (typeof FORMS)[number];
+];
 
 /** What a work is cast in; it follows the project's status. */
 export type Material = "bronze" | "plaster" | "frame" | "basalt";

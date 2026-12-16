@@ -17,7 +17,9 @@ export const HALL = {
   offset: 1.55,
   /** How far behind its bay's centre each work stands. */
   setBack: 1.1,
-} as const;
+  /** How high the walls stand in the plan, cut down so every bay reads from above. */
+  planWall: 1.6,
+};
 
 export type Vec3 = readonly [number, number, number];
 

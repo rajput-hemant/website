@@ -13,7 +13,7 @@ export type Page = NavItem & {
  * The exhibition, room by room. The header hangs the four galleries with
  * their numerals; the rest are reached from the footer and ⌘K.
  */
-export const pages = [
+export const pages: readonly Page[] = [
   { href: "/", label: "Home", key: "h", room: "Entrance", gallery: null },
   {
     href: "/projects",
@@ -58,9 +58,9 @@ export const pages = [
     room: "Curriculum vitae",
     gallery: null,
   },
-] as const satisfies readonly Page[];
+];
 
-type OnThePlan = (typeof pages)[number] & { gallery: string };
+type OnThePlan = Page & { gallery: string };
 
 /** Primary navigation, in display order: the four galleries. */
 export const nav = pages.filter(

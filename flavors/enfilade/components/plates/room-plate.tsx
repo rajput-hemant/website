@@ -64,7 +64,8 @@ const quad = (
 function ring(cx: number, y: number, cz: number, r: number): Vec3[] {
   return Array.from({ length: 20 }, (_, i) => {
     const a = (i / 20) * Math.PI * 2;
-    return [cx + Math.cos(a) * r, y, cz + Math.sin(a) * r] as const;
+    const point: Vec3 = [cx + Math.cos(a) * r, y, cz + Math.sin(a) * r];
+    return point;
   });
 }
 
