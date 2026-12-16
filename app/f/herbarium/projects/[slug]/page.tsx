@@ -153,7 +153,7 @@ export default async function ProjectPage({ params }: Props) {
             ))}
           </ul>
           <p className="text-sm text-soft">
-            Each one is a node on the stem of the plant above.
+            Their count sets the nodes on the stem of the plant above.
           </p>
         </section>
       </Container>

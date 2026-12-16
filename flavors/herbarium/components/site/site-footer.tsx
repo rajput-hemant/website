@@ -74,8 +74,8 @@ export async function SiteFooter() {
         <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-1 border-t border-line pt-4 text-sm text-soft lg:col-span-12">
           <p>
             © {new Date().getFullYear()} {site.name}. Herb. {site.initials},{" "}
-            {floraOf(profile.location).toLowerCase()}. Set in Source Serif and
-            IBM Plex Mono; every plant grown from its project&rsquo;s data.
+            {floraOf(profile.location)}. Set in Source Serif and IBM Plex Mono;
+            every plant grown from its project&rsquo;s data.
           </p>
           <div className="flex flex-wrap items-center gap-x-8">
             <VisitorCounter enabled={isSanityConfigured} />

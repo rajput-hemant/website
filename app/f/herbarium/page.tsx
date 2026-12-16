@@ -60,9 +60,9 @@ export default async function HomePage() {
               <p className="mt-6 max-w-[42ch] text-soft">
                 Every project kept here is a pressed specimen, grown from its
                 own data: the seasons since it was started give the plant its
-                height, each technology in its stack a node on the stem, and
-                whether it still ships decides if it is in flower, in leaf, a
-                seedling or gone to seed.
+                height, the size of its stack the nodes on its stem, and whether
+                it still ships decides if it is in flower, in leaf, a seedling
+                or gone to seed.
               </p>
               {profile.availability ? (
                 <p className="mt-6 flex items-baseline gap-2.5 text-sm">

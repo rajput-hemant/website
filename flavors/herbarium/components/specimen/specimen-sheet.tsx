@@ -119,8 +119,8 @@ export function SpecimenSheet({
       <p id={`${id}-desc`} className="sr-only">
         A drawing of a plant grown from the project&rsquo;s data:{" "}
         {epithetMeaning(sheet.epithet)}, {words.word.toLowerCase()} (
-        {words.meaning.toLowerCase()}), {seasons(sheet.age)} of growth, and a
-        node on the stem for each of the {sheet.stack} technologies in its
+        {words.meaning.toLowerCase()}), {seasons(sheet.age)} of growth, and the
+        nodes on its stem counted from the {sheet.stack} technologies in its
         stack.
       </p>
 
