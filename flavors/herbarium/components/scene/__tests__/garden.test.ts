@@ -16,6 +16,7 @@ import { sceneStore } from "@/lib/scene/store";
 
 import { bindGarden, type GardenColors } from "../bind-garden";
 import { Garden, growthEase } from "../garden";
+import { createMaterials, createUniforms } from "../specimen-mesh";
 
 const board = (slug: string, year = 2022) =>
   encodeGrowth(
@@ -122,6 +123,22 @@ describe("the garden", () => {
     garden.dispose();
     expect(geometries).toHaveBeenCalledTimes(27);
     expect(materials).toHaveBeenCalledTimes(3);
+  });
+});
+
+describe("the materials", () => {
+  it("encode their linear colours for the canvas, so the live plant matches its poster", () => {
+    const materials = createMaterials(createUniforms());
+    for (const material of [
+      materials.lines,
+      materials.blades,
+      materials.tubes,
+    ]) {
+      expect(material.fragmentShader).toContain(
+        "#include <colorspace_fragment>"
+      );
+    }
+    materials.dispose();
   });
 });
 

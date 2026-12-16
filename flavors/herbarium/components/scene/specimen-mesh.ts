@@ -65,6 +65,7 @@ void main() {
   float alpha = vTone > 0.5 && vTone < 1.5 ? 0.42 : 1.0;
   if (vTone > 2.5) alpha = 1.0 - smoothstep(0.18, 0.4, uGrow);
   gl_FragColor = vec4(color, alpha * uOpacity);
+  #include <colorspace_fragment>
 }
 `;
 
@@ -90,6 +91,7 @@ void main() {
   vec3 color = vTone < 0.5 ? uLeaf : vTone < 1.5 ? uDried : uBloom;
   float alpha = uLeafAlpha * (0.55 + 0.45 * vFacing) * (vTone > 1.5 ? 1.5 : 1.0);
   gl_FragColor = vec4(color, alpha * uOpacity);
+  #include <colorspace_fragment>
 }
 `;
 
@@ -107,6 +109,7 @@ uniform float uOpacity;
 varying float vTone;
 void main() {
   gl_FragColor = vec4(uInk, uOpacity);
+  #include <colorspace_fragment>
 }
 `;
 
