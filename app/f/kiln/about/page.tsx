@@ -4,7 +4,7 @@ import { CopyEmail } from "@/flavors/kiln/components/site/copy-email";
 import { Page } from "@/flavors/kiln/components/site/page";
 import { Container } from "@/flavors/kiln/components/ui/container";
 import { ExternalLink } from "@/flavors/kiln/components/ui/external-link";
-import { actionLinkClass } from "@/flavors/kiln/components/ui/link-class";
+import { linkClass } from "@/flavors/kiln/components/ui/link-class";
 import { PageHeader } from "@/flavors/kiln/components/ui/page-header";
 import { RichText } from "@/flavors/kiln/components/ui/rich-text";
 import { SectionHead } from "@/flavors/kiln/components/ui/section-head";
@@ -154,11 +154,11 @@ export default async function AboutPage() {
             </>
           }
         />
-        <ul className="grid gap-x-10 gap-y-2 pt-5 sm:grid-cols-2 lg:grid-cols-4">
-          <li>
+        <div className="grid gap-8 pt-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
+          <div>
             <a
               href={`mailto:${profile.email}`}
-              className={`${actionLinkClass} text-lead break-all`}
+              className={`${linkClass} font-display text-h2 [overflow-wrap:anywhere]`}
             >
               {profile.email}
             </a>
@@ -168,28 +168,36 @@ export default async function AboutPage() {
                 className="inline-flex min-h-11 items-center label fine:hover:text-ink"
               />
             </div>
-          </li>
-          {profile.links.map((link) => (
-            <li key={link.url}>
-              <ExternalLink
-                href={link.url}
-                className="inline-flex min-h-11 items-center text-lead font-medium"
+          </div>
+          <ul className="flex flex-wrap gap-x-7 gap-y-1">
+            {profile.links.map((link) => (
+              <li key={link.url}>
+                <ExternalLink
+                  href={link.url}
+                  className="inline-flex min-h-11 items-center font-medium"
+                >
+                  {link.label}
+                </ExternalLink>
+              </li>
+            ))}
+            <li>
+              <Link
+                href="/resume"
+                className={`${linkClass} inline-flex min-h-11 items-center font-medium`}
               >
-                {link.label}
-              </ExternalLink>
+                The curriculum
+              </Link>
             </li>
-          ))}
-          <li>
-            <Link href="/resume" className={`${actionLinkClass} text-lead`}>
-              The curriculum (resume)
-            </Link>
-          </li>
-          <li>
-            <Link href="/ask" className={`${actionLinkClass} text-lead`}>
-              Ask a question in public
-            </Link>
-          </li>
-        </ul>
+            <li>
+              <Link
+                href="/ask"
+                className={`${linkClass} inline-flex min-h-11 items-center font-medium`}
+              >
+                Ask in public
+              </Link>
+            </li>
+          </ul>
+        </div>
       </Container>
     </Page>
   );

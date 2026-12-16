@@ -89,7 +89,7 @@ export default async function ProjectPage({ params }: Props) {
             {project.tagline}
           </p>
           <div className="mt-8 border-t border-line-strong pt-5">
-            <Caption piece={piece} />
+            <Caption piece={piece} named={false} />
             <ThrowAgain className="mt-3" />
           </div>
           {links.length > 0 ? (
