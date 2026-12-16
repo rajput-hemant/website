@@ -584,9 +584,14 @@
     display: none !important;
   }
 
+  /* Paper is white whichever stock is chosen: the ink theme would print a black page margin. */
+  html {
+    color-scheme: light !important;
+  }
+
   html,
   body {
-    background: white;
+    background: white !important;
     color: black;
   }
 
