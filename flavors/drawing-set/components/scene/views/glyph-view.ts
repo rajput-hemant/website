@@ -1,9 +1,16 @@
 import { CylinderGeometry, Group, Matrix4 } from "three";
 
 import { kick } from "@/lib/scene/clock";
+import { releaseGpu } from "@/lib/scene/release";
 import { sceneStore } from "@/lib/scene/store";
 
-import { box, Linework, polyline, type Part } from "../linework";
+import {
+  box,
+  Linework,
+  polyline,
+  sharedLinework,
+  type Part,
+} from "../linework";
 import * as M from "../models";
 import { compose, type ViewFrame, type ViewModel } from "./kit";
 
@@ -407,7 +414,11 @@ export function createGlyph(): ViewModel {
       }
       invalid.disconnect();
       offActive();
-      if (kind) group.remove(kind.group);
+      if (kind) {
+        group.remove(kind.group);
+        // Each bind makes its kind afresh; the last one's copies go.
+        releaseGpu(kind.group, sharedLinework);
+      }
       kind = null;
       hovering = false;
       focused = false;

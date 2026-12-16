@@ -12,7 +12,10 @@ import type { Group, OrthographicCamera as OrthoCamera } from "three";
 import { useStore } from "zustand";
 
 import { kick, motionOn } from "@/lib/scene/clock";
+import { releaseGpu } from "@/lib/scene/release";
 import { viewStore } from "@/lib/scene/views";
+
+import { sharedLinework } from "../linework";
 
 /**
  * Shared pieces of the Drawing Set's tracked views (audit appendix B slice
@@ -185,6 +188,8 @@ export function TrackedView({
     () => (el && view.bind ? view.bind(el) : undefined),
     [el, view]
   );
+  // Unmounted, the view's own GPU copies go; the shared materials stay.
+  React.useEffect(() => () => releaseGpu(view.group, sharedLinework), [view]);
   return (
     <>
       <ViewCamera ref={camera} />

@@ -96,6 +96,12 @@ const fillMaterial = new ShaderMaterial({
 
 const proxyMaterial = new MeshBasicMaterial({ visible: false });
 
+/** The materials every linework shares, which no release frees. */
+export const sharedLinework = (resource: object) =>
+  resource === lineMaterial ||
+  resource === fillMaterial ||
+  resource === proxyMaterial;
+
 /**
  * `count` instances of the same drawing in two draw calls (lines + fill),
  * sharing one line and one fill material across the whole scene. Instance

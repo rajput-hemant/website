@@ -149,13 +149,14 @@ export function createProps({ place, approach, presence, busy }: PropContext) {
   const pen = new Linework(M.carriage());
   // The now cloud plots in once per visit, and again when the log's filter changes.
   let plot = 0;
-  const offPage = pageState.subscribe((s, prev) => {
+  type Page = ReturnType<typeof pageState.getState>;
+  const replot = (s: Page, prev: Page) => {
     // A filter change republishes the log's entries (clearing them first).
     if (s.route === "now" && s.entries !== prev.entries) {
       plot = 0;
       kick();
     }
-  });
+  };
 
   // The arm's head in board coordinates, and its turn about the board normal.
   const arm = { x: 0.55, z: -0.5, a: -0.25, hot: 0 };
@@ -434,6 +435,7 @@ export function createProps({ place, approach, presence, busy }: PropContext) {
       },
     ],
     frame,
-    dispose: offPage,
+    /** Listens for the log's filter while the chest is mounted. */
+    attach: () => pageState.subscribe(replot),
   };
 }

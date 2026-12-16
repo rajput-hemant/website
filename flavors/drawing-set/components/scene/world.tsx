@@ -45,6 +45,7 @@ import {
 
 import { kick, motionOn, settle, tween } from "@/lib/scene/clock";
 import type { sceneInspect } from "@/lib/scene/inspect";
+import { releaseGpu } from "@/lib/scene/release";
 import { useSceneSlot } from "@/lib/scene/session";
 import {
   clearHovered,
@@ -52,11 +53,13 @@ import {
   onSceneEvent,
   sceneStore,
   setHovered,
+  type SceneEvent,
   type SceneItem,
+  type SceneState,
 } from "@/lib/scene/store";
 import { SceneMonitor } from "@/components/semantic/scene/scene-monitor";
 
-import { Linework, setPalette } from "./linework";
+import { Linework, setPalette, sharedLinework } from "./linework";
 import * as M from "./models";
 import { A4, CLOUD, createProps, stage, type Hit } from "./props";
 import { fly, markTray } from "./views/flight-bus";
@@ -121,7 +124,7 @@ function eyePose() {
   };
 }
 
-function createWorld(turn: ReturnType<typeof sceneInspect>) {
+export function createWorld(turn: ReturnType<typeof sceneInspect>) {
   const body = new Linework(M.chestBody());
   const chest = new Linework(M.drawer(), N, true);
   const table = new Linework(M.table());
@@ -280,7 +283,7 @@ function createWorld(turn: ReturnType<typeof sceneInspect>) {
   let palette: Palette = readPalette();
   setPalette(palette);
 
-  const offPalette = watchPalette((next) => {
+  const repaint = (next: Palette) => {
     const from = palette;
     const mix = { t: 0 };
     const lerp = (a: number[], b: number[]) =>
@@ -299,9 +302,12 @@ function createWorld(turn: ReturnType<typeof sceneInspect>) {
       },
     });
     if (!motionOn()) setPalette((palette = next));
-  });
+  };
 
-  const offStore = sceneStore.subscribe((s, prev) => {
+  /** What the chest last heard from the store, so a remount can catch up. */
+  let heard = sceneStore.getState();
+  const hear = (s: SceneState, prev: SceneState) => {
+    heard = s;
     if (s.route !== prev.route) {
       gate.disarm();
       const pose = poses[asSceneRoute(s.route)];
@@ -330,9 +336,7 @@ function createWorld(turn: ReturnType<typeof sceneInspect>) {
     ) {
       kick();
     }
-  });
-
-  const offPage = pageState.subscribe(() => kick());
+  };
 
   const file = (height: number) => {
     const base = sceneStore.getState().items.length || 5;
@@ -345,10 +349,10 @@ function createWorld(turn: ReturnType<typeof sceneInspect>) {
   // A sent RFI flies from the composer when the flight view can take it
   // (views/flight-view.tsx) and settles into the tray as it lands;
   // otherwise it drops straight in.
-  const offEvents = onSceneEvent((event) => {
+  const asked = (event: SceneEvent) => {
     if (event.type !== "ask:sent") return;
     if (!fly(() => file(0.12))) file(1.4);
-  });
+  };
 
   const wide =
     typeof matchMedia === "function" ? matchMedia("(min-width: 48rem)") : null;
@@ -586,8 +590,47 @@ function createWorld(turn: ReturnType<typeof sceneInspect>) {
     }
     tapped = false;
   };
-  document.addEventListener("pointerdown", pressed, true);
-  document.addEventListener("click", clicked);
+
+  /**
+   * Palette, store, page state, the ask event and the page's taps, bound
+   * while the chest is mounted. Attaching again (a remount) first catches
+   * up with whatever changed meanwhile; detaching also frees the GPU
+   * copies (the shared linework materials stay), which three.js uploads
+   * again if the chest is drawn after a later attach.
+   */
+  function attach() {
+    const current = readPalette();
+    if (JSON.stringify(current) !== JSON.stringify(palette)) {
+      setPalette((palette = current));
+    }
+    const now = sceneStore.getState();
+    if (now !== heard) hear(now, heard);
+    const offPalette = watchPalette(repaint);
+    const offStore = sceneStore.subscribe(hear);
+    const offPage = pageState.subscribe(() => kick());
+    const offEvents = onSceneEvent(asked);
+    const offProps = props.attach();
+    document.addEventListener("pointerdown", pressed, true);
+    document.addEventListener("click", clicked);
+    kick();
+    return () => {
+      offPalette();
+      offStore();
+      offEvents();
+      offPage();
+      offProps();
+      leaderResize?.disconnect();
+      leaderResize = null;
+      // The next draw binds the leaders again.
+      leaderRoot = null;
+      document.removeEventListener("pointerdown", pressed, true);
+      document.removeEventListener("click", clicked);
+      releaseGpu(root, sharedLinework);
+      for (const { lw } of targets) {
+        if (lw.proxy) releaseGpu(lw.proxy, sharedLinework);
+      }
+    };
+  }
 
   function frame(
     camera: PerspectiveCamera,
@@ -915,16 +958,7 @@ function createWorld(turn: ReturnType<typeof sceneInspect>) {
     studies,
     props,
     frame,
-    dispose: () => {
-      offPalette();
-      offStore();
-      offEvents();
-      offPage();
-      props.dispose();
-      leaderResize?.disconnect();
-      document.removeEventListener("pointerdown", pressed, true);
-      document.removeEventListener("click", clicked);
-    },
+    attach,
   };
 }
 
@@ -1009,7 +1043,7 @@ type SlotRef = { readonly current: HTMLElement };
 export function World({ turn }: { turn: ReturnType<typeof sceneInspect> }) {
   const [w] = React.useState(() => createWorld(turn));
   const slot = useSceneSlot();
-  React.useEffect(() => w.dispose, [w]);
+  React.useEffect(() => w.attach(), [w]);
   useFrame((state, delta) => {
     const host = slot?.current;
     if (!host) return;
