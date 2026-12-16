@@ -1,6 +1,6 @@
 # Lens
 
-Last updated: 2026-12-16 on `design/flavor-glass-3d`.
+Last updated: 2026-12-16 on `design/flavor-glass-3d` (after the independent review).
 
 The Lens edition (registry id `lens`) is an optical bench. One piece of procedural glass floats over a plate of type, and the work is read through it: refracted, magnified and split into colour at the edges. Around it the page is quiet: large light type, generous space and a small mono vocabulary borrowed from optics (plate, glass, index, Abbe number, prescription, focal point). The metaphor is kept honest: every glass is a real catalogue glass with its real indices, every lens form comes from a project's slug, and every element in the prescription is a role's real dates (`lib/optics.ts`).
 
@@ -31,14 +31,14 @@ The Lens edition (registry id `lens`) is an optical bench. One piece of procedur
 
 - **Header.** The lens mark and the name; the four primary plates with their numbers; Resume, Search (⌘K), the illumination toggle ("Dark field" or "Bright field", hidden below `md`) and Customize. Below `lg` the plates drop to their own row.
 - **Bench layout** (home, projects): text on the left, the bench held in view on the right (`lg:sticky`, a full viewport tall). On a phone the bench is a full-bleed square between the head and the rest. The section drives the glass's turn with scroll.
-- **Page header** (work, about, lab, a project, ask, now, resume, owner): "Plate 02 · Prescription", the title, a lede and readouts; the bench on the right when the page has one.
+- **Page header** (work, about, lab, a project, ask, now, resume, owner): "Plate 02 · Prescription", the title, a lede and readouts; the bench on the right on work, about, lab, now and a project. Ask, resume and owner keep the column to themselves, so the composer and the sheet stay near the top on a phone.
 - **Footer.** The address large, Copy email, the other pages, RSS and socials, then a colophon (typefaces, the glasses in use), the visitor count ("Observations") and "Change edition".
 
 ## The bench (`components/bench`)
 
 The bench is the slot (`data-scene-slot`). It holds three layers, all the same size, so the handover never shifts anything:
 
-1. **The plate** (`plate.tsx`, aria-hidden): the page's or the pointed-at project's micro type, its title on one line (`titleFit`), the optical axis and a scale. It carries the lens's form and glass as `data-plate-form` and `data-plate-glass`. It is the scene's only input: the world photographs it into a canvas texture whenever it changes (Mutation and Resize observers, font loads, theme), never per frame.
+1. **The plate** (`plate.tsx`, aria-hidden): the page's or the pointed-at project's micro type, its title on one line (`titleFit`), the optical axis and a scale. It carries the lens's form and glass as `data-plate-form` and `data-plate-glass`. It is the scene's only input: the world photographs it into a canvas texture whenever it changes (Mutation and Resize observers, font loads, theme), never per frame. The photograph is plain `fillText` and `fillRect` of the plate's own computed styles (no foreign content, so the canvas is never tainted), at 1.25 texels per CSS pixel on tier 1 and 1.6 on tier 2, because the glass magnifies it about 1.4 times; no side exceeds 2048 texels.
 2. **The poster** (`data-scene-poster`): the drawn lens (`lens-drawing.tsx`, an SVG outline of the same form with a bevel, crease lines and two fringe arcs) over a loupe that clips a copy of the title, scaled 1.24 with a red and violet text shadow. This is the whole lens with motion off, reduced motion, 3D off, tier 0, before WebGL is ready and in print.
 3. **The glass**, once the scene is live.
 
@@ -51,16 +51,18 @@ Shared session root in viewport mode (`createSessionScene`, z-index 10, `lens-ca
 - **Refraction** (`glass-material.ts`): one pass. Each fragment magnifies toward the glass's projected centre (more for denser glass), bends the view ray through the surface with `refract`, and samples the plate texture once per colour band, at the glass's real C, d and F indices spread four times: seven bands at tier 2 (`SPECTRAL`), three at tier 1. Over that: a tint toward the rim, a dark edge, Fresnel reflection of a small studio (floor, sky, softbox and strip) and one key highlight. No render target and no second pass.
 - **Motion.** Each route has a pose (`lib/scene/pose.ts`); scroll progress turns the glass, the pointer leans it (desktop only), the IOR approaches the new glass's indices, all with frame-rate independent damping. The clock stays awake only while something is still moving, then settles: an idle page draws nothing (measured: 0 draw calls in 3 s after settling).
 - **Tiers and fallback.** The shared tiers pick the band count and grid. `SceneMonitor` steps a slow device down (DPR 1, then the poster). Context loss and three.js load failure fall back to the poster through the shared session. Motion off or reduced never loads three.js (`scene-gate.tsx`).
+- **Verified in a production build** (headless Chromium, SwiftShader): 0 draw calls in 3 s once settled, also after navigating away and back; one texture upload per plate swap and per theme change, two per resize; `WEBGL_lose_context` drops to the poster and later pages keep it. SwiftShader is slow enough that `SceneMonitor` steps it down to the poster within seconds, so these checks ran with the page clock slowed.
 - **Disposal.** The world's `dispose` frees both geometries, the glass and shadow materials and the plate texture; its effect starts the subscriptions and observers and tears them down on cleanup, so StrictMode's double effect leaves nothing behind.
 
 ## Pages
 
-- **Home:** the name and headline, the bench, the selected plates (pointing at one puts it under the glass), the optical path with the four latest roles.
+- **Home:** the name and headline, the bench, the selected plates ("04 of 09 plates"; pointing at one puts it under the glass, and the hint saying so shows only with a fine pointer while the glass is live), the optical path with the four latest roles.
+- **The optical path** (`components/path/optical-path.tsx`): an SVG drawing that scales with its column, with its labels (element numbers, years, Now) in HTML placed in percent over it, so the micro type is 11px whether it is drawn half width on home or across /work.
 - **Projects:** every plate, and the glasses in use with their indices and Abbe numbers.
 - **Project:** the plate under the glass, with its glass, index, Abbe number and year; the notes, the stack as numbered elements, the cut, and the neighbouring plates.
 - **Experience (/work):** the optical path drawn large, then every element newest first.
 - **About:** the colophon: the bio, the tools, education and contact.
-- **Now:** what is in focus, then the log by year. `/changelog` redirects to `/now#log`.
+- **Now:** Plate 05 on the bench, what is in focus, then the log by year. `/changelog` redirects to `/now#log`.
 - **Ask:** the correspondence: questions numbered `Question 014`, the composer, moderation for the author, pagination.
 - **Lab:** the bench of trials; each runs on its own page without the glass.
 - **Resume:** the data sheet, one white sheet in both themes, black on white in print.
