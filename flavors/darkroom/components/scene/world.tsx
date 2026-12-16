@@ -36,7 +36,8 @@ import {
 import { kick, motionOn, settle, tween } from "@/lib/scene/clock";
 import { tokenColor, watchTheme } from "@/lib/scene/colors";
 import type { Posable } from "@/lib/scene/inspect";
-import { input, sceneStore } from "@/lib/scene/store";
+import { releaseGpu } from "@/lib/scene/release";
+import { input, sceneStore, type SceneState } from "@/lib/scene/store";
 import { SceneMonitor } from "@/components/semantic/scene/scene-monitor";
 
 /** Tray width, depth, wall and height; the liquid inside it; the print lying on the bottom. */
@@ -160,7 +161,7 @@ type Ripple = { x: number; z: number; a: number; t: number };
 /** Steps the inspect and poses its group; whether it still moves. */
 type InspectFrame = (object: Posable, dt: number) => boolean;
 
-function createWorld(inspect: InspectFrame) {
+export function createWorld(inspect: InspectFrame) {
   const root = new Group();
   const hemi = new HemisphereLight(0xffffff, 0x000000, 1);
   const key = new DirectionalLight(0xffffff, 2.2);
@@ -246,7 +247,8 @@ function createWorld(inspect: InspectFrame) {
   paper.position.y = 0.055;
   rig.add(paper);
 
-  let pose: Pose = poseFor(sceneStore.getState().route);
+  let route = sceneStore.getState().route;
+  let pose: Pose = poseFor(route);
   let board = sceneStore.getState().board;
   let tones = readTones();
   const develop = { value: 0 };
@@ -275,18 +277,37 @@ function createWorld(inspect: InspectFrame) {
   };
   colours();
   startDeveloping();
-  const offTheme = watchTheme(colours);
 
-  const offStore = sceneStore.subscribe((state, prev) => {
-    if (state.route !== prev.route || state.board !== prev.board) {
-      pose = poseFor(state.route);
-      board = state.board;
-      redraw();
-      // A new page lays a fresh sheet in the tray, and it develops.
-      startDeveloping();
-    }
-    kick();
-  });
+  /** A new page, or a new board, lays a fresh sheet in the tray, and it develops. */
+  const sync = (state: SceneState) => {
+    if (state.route === route && state.board === board) return;
+    route = state.route;
+    pose = poseFor(route);
+    board = state.board;
+    redraw();
+    startDeveloping();
+  };
+
+  /**
+   * Theme and store, bound while the world is mounted. Attaching again (a
+   * remount) first catches up with whatever changed meanwhile; detaching
+   * also frees the GPU copies, which three.js uploads again if the world is
+   * drawn after a later attach.
+   */
+  function attach() {
+    colours();
+    sync(sceneStore.getState());
+    const offTheme = watchTheme(colours);
+    const offStore = sceneStore.subscribe((state) => {
+      sync(state);
+      kick();
+    });
+    return () => {
+      offStore();
+      offTheme();
+      releaseGpu(root);
+    };
+  }
 
   // Ripples from the pointer, found by casting onto the liquid's plane.
   const ripples: Ripple[] = [];
@@ -401,20 +422,13 @@ function createWorld(inspect: InspectFrame) {
     settle(moving);
   }
 
-  return {
-    root,
-    frame,
-    dispose() {
-      offStore();
-      offTheme();
-    },
-  };
+  return { root, frame, attach };
 }
 
 /** The developer tray under the safelight, with this page's print coming up in it. */
 export function World({ inspect }: { inspect: InspectFrame }) {
   const [w] = React.useState(() => createWorld(inspect));
-  React.useEffect(() => () => w.dispose(), [w]);
+  React.useEffect(() => w.attach(), [w]);
   useFrame((state, delta) => {
     if (state.camera instanceof PerspectiveCamera) {
       w.frame(state.camera, state.size.width, state.size.height, delta);
