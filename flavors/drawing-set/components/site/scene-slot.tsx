@@ -19,6 +19,11 @@ const SIZE_CLASS: Record<Exclude<SceneSize, "none">, string> = {
  * Where the scene sits on this page: the route's linework poster plus the
  * loader, which lends the session's one canvas to this slot and fades the
  * poster once it renders. Without WebGL the poster stays as the fallback.
+ *
+ * The view-transition name makes the slot a stacking context, so it sits at
+ * z-11, just over the session's fixed canvas (z-10) and under the header and
+ * dock (z-20): the loader's inspect hint, part tag and leaders then paint
+ * over the linework, as their z-20 means them to.
  */
 export function SceneSlot({
   route,
@@ -40,7 +45,7 @@ export function SceneSlot({
       data-scene-route={route}
       data-scene-size={size}
       style={{ viewTransitionName: "scene" }}
-      className={cn("relative w-full", SIZE_CLASS[size], className)}
+      className={cn("relative z-11 w-full", SIZE_CLASS[size], className)}
     >
       <div
         data-scene-poster
