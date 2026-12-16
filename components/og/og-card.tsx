@@ -128,7 +128,6 @@ export function SiteCard({ name, headline, url, avatar }: SiteCardProps) {
     <Frame footer={<Footer left={url} />}>
       {avatar ? (
         <div style={{ display: "flex", alignItems: "center", gap: 64 }}>
-          {/* eslint-disable-next-line @next/next/no-img-element -- rendered by Satori, not the browser */}
           <img
             src={avatar.src}
             alt={avatar.alt}

@@ -51,6 +51,37 @@ const config = [
     },
   },
   {
+    // Satori draws these cards to a PNG: no browser loads the <img>, so there
+    // is nothing for next/image to optimize. Next exempts its own
+    // opengraph-image routes from this rule for the same reason.
+    files: ["components/og/**/*.tsx"],
+    rules: { "@next/next/no-img-element": "off" },
+  },
+  {
+    // No suppressions outside Minimal: a rule that misfires is fixed in the
+    // code or scoped in this file, never silenced inline. ESLint ignores
+    // inline directives here, so the problem they hide still fails the
+    // lint, and TypeScript's ignore, expect-error and nocheck comments are
+    // banned. lib/__tests__/no-suppressions.test.ts backs this up for any
+    // directive that would only warn. Minimal keeps its own for now.
+    files: ["**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}"],
+    ignores: ["flavors/minimal/**", "app/f/minimal/**"],
+    linterOptions: {
+      noInlineConfig: true,
+    },
+    rules: {
+      "@typescript-eslint/ban-ts-comment": [
+        "error",
+        {
+          "ts-check": false,
+          "ts-expect-error": true,
+          "ts-ignore": true,
+          "ts-nocheck": true,
+        },
+      ],
+    },
+  },
+  {
     ignores: [
       ".next/**",
       "out/**",
