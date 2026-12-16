@@ -1,7 +1,6 @@
 "use client";
 
 import * as React from "react";
-import { playPlot } from "@/flavors/drawing-set/lib/sound/scene";
 import { cn } from "@/flavors/drawing-set/lib/utils";
 
 import {
@@ -21,6 +20,12 @@ export type DimensionProps = {
   orientation?: "h" | "v";
   className?: string | undefined;
 };
+
+/** The sound loads on first use (warmed once the browser is idle), so it is not in every page's initial chunks. */
+async function playPlotLater() {
+  const { playPlot } = await import("@/flavors/drawing-set/lib/sound/scene");
+  playPlot();
+}
 
 // `data-plot="pending"` hides the linework; switching to "drawn" plots it in.
 const stroke =
@@ -48,7 +53,7 @@ export function Dimension({
   React.useLayoutEffect(() => {
     const el = ref.current;
     const byNavigation = mountedByNavigation();
-    if (el && byNavigation && !belowFold(el)) playPlot();
+    if (el && byNavigation && !belowFold(el)) void playPlotLater();
     if (!el || !motionOn()) return;
     if (!byNavigation && !belowFold(el)) return;
 

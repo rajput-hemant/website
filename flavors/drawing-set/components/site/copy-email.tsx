@@ -1,9 +1,14 @@
 "use client";
 
 import { Stamp } from "@/flavors/drawing-set/components/ui";
-import { playStamp } from "@/flavors/drawing-set/lib/sound/voices";
 
 import { useCopyEmail } from "@/components/semantic/copy-email/use-copy-email";
+
+/** The sound voices load on first use (warmed once the browser is idle), so they are not in every page's initial chunks. */
+async function playStampLater() {
+  const { playStamp } = await import("@/flavors/drawing-set/lib/sound/voices");
+  playStamp();
+}
 
 /**
  * Copies the email; the address itself is the title, so it stays discoverable
@@ -23,7 +28,11 @@ export function CopyEmail({
   return (
     <button
       type="button"
-      onClick={() => void copy().then((ok) => ok && playStamp())}
+      onClick={() =>
+        void copy().then(async (ok) => {
+          if (ok) await playStampLater();
+        })
+      }
       title={email}
       data-cursor="Copy"
       className={className}
