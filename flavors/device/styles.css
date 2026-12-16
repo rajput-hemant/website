@@ -41,7 +41,7 @@
   /* The display: smoked glass and its warm dot matrix. */
   --color-glass: light-dark(#161718, #050505);
   --color-dot: #f2efe6;
-  --color-dot-dim: rgb(242 239 230 / 0.16);
+  --color-dot-dim: rgb(242 239 230 / 0.09);
 
   --color-danger: light-dark(#a3221b, #ff8a7a);
   --color-focus: light-dark(#b33800, #ff7a3d);
@@ -60,6 +60,9 @@
   --color-scene-edge: light-dark(rgb(20 20 20 / 0.28), rgb(236 235 230 / 0.2));
   --color-scene-sky: light-dark(#ffffff, #dcdcd8);
   --color-scene-floor: light-dark(#a8a59c, #050505);
+  /* The back light: soft on ivory, bright enough on graphite to lift the
+     unit's far edges off the dark ground. */
+  --color-scene-rim: light-dark(#b4b4b4, #ffffff);
 }
 
 @theme {

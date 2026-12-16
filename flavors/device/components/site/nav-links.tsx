@@ -26,9 +26,10 @@ export function NavLinks({ className }: { className?: string }) {
               aria-current={current ? "page" : undefined}
               className="group flex min-h-11 items-center gap-2 whitespace-nowrap text-soft transition-colors duration-(--duration-ui) aria-[current=page]:text-ink fine:hover:text-ink"
             >
+              {/* On a phone only the lit LED stays, so the four fit one row. */}
               <span
                 aria-hidden
-                className="led"
+                className={cn("led", !current && "max-sm:hidden")}
                 data-on={current ? "" : undefined}
               />
               <span aria-hidden className="figure text-label text-faint">

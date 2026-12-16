@@ -18,7 +18,9 @@ const HOVER: DragBounds = { x: [0, 0], y: [0, 0] };
 export const { mountScene, enableTilt } = createSessionScene({
   world: () => <World />,
   camera: { fov: 22, position: [-3.6, 5.2, 5.8] },
-  antialias: "wide",
+  // MSAA on phones too: without it the display's 672 dots shimmer into a
+  // moire at DPR 1, and the scene sleeps whenever nothing moves.
+  antialias: "always",
   viewport: { zIndex: 10, transitionName: "unit-canvas" },
   bindInput: (host) => {
     const offHover = bindDragInput(host, HOVER);
