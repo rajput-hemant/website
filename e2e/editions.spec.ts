@@ -150,12 +150,31 @@ async function clickUntil(target: Locator, done: () => Promise<void>) {
   }).toPass({ timeout: 15_000 });
 }
 
-/** Clicks `trigger` until hydration has wired it up and `panel` shows; never clicks an open panel shut. */
+/**
+ * Whether `trigger` already reports its panel open. Read without waiting: once
+ * a modal is up, role queries no longer find the trigger.
+ */
+async function expanded(trigger: Locator) {
+  const value = await trigger
+    .getAttribute("aria-expanded", { timeout: 500 })
+    .catch(() => null);
+  return value === "true";
+}
+
+/**
+ * Clicks `trigger` until hydration has wired it up and `panel` shows; never
+ * clicks an open panel shut. A click that landed flips the trigger's
+ * `aria-expanded` at once while the panel's lazy chunk may still be loading
+ * on a busy machine, so that state counts as landed: clicking again then
+ * would toggle the loading panel shut.
+ */
 async function openWith(trigger: Locator, panel: Locator) {
   await expect(async () => {
-    if (!(await panel.isVisible())) await trigger.click({ timeout: 2_000 });
+    if (!(await panel.isVisible()) && !(await expanded(trigger))) {
+      await trigger.click({ timeout: 2_000 });
+    }
     await expect(panel).toBeVisible({ timeout: 2_000 });
-  }).toPass({ timeout: 10_000 });
+  }).toPass({ timeout: 15_000 });
 }
 
 /** Presses Control+K until hydration has wired the shortcut up; never toggles an open menu shut. */
