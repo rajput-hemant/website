@@ -182,75 +182,79 @@ export default async function HomePage() {
 
         <Chronology experience={experience} />
 
-        <section
-          id="walk"
-          aria-labelledby="walk-heading"
-          className="relative scroll-mt-4"
-        >
-          <Container className="pt-section lg:pt-[18svh]">
-            <div className="lg:panel max-w-md lg:p-8">
-              <p className="smallcaps">
-                Gallery{" "}
-                <span className="numeral-italic text-[1.0625rem] tracking-normal normal-case">
-                  I
-                </span>{" "}
-                <span aria-hidden>·</span> Selected works
-              </p>
-              <h2 id="walk-heading" className="mt-4 text-h2">
-                {capital(spell(selected.length))} works, each in its own light
-              </h2>
-              <p className="mt-4 text-soft">
-                <span className="lg:hidden">
-                  Scroll to walk from one to the next.
-                </span>
-                <span className="max-lg:hidden">
-                  Scroll, or press <kbd className="font-label">→</kbd> and{" "}
-                  <kbd className="font-label">←</kbd>, to walk from one to the
-                  next.
-                </span>{" "}
-                Every work has a catalogue entry.
-              </p>
-            </div>
-          </Container>
-          <ol className="mt-section lg:mt-0">
-            {selected.map((exhibit) => (
-              <li
-                key={exhibit.project.id}
-                id={`stop-${exhibit.n}`}
-                data-stop={exhibit.n}
-                tabIndex={-1}
-                className="outline-none lg:flex lg:min-h-svh lg:items-center"
-              >
-                <Container className="grid gap-6 pb-16 lg:pb-0">
-                  <div className="relative aspect-[4/5] w-full overflow-hidden sm:aspect-[16/10] lg:hidden">
-                    <WalkPlate
-                      id={`plate-${exhibit.n}`}
-                      station={{
-                        kind: "work",
-                        n: exhibit.n,
-                        side: exhibit.side,
-                      }}
-                      works={works}
-                      focus={exhibit.n}
-                      width={900}
-                      height={1000}
-                      className="size-full"
+        {selected.length > 0 ? (
+          <section
+            id="walk"
+            aria-labelledby="walk-heading"
+            className="relative scroll-mt-4"
+          >
+            <Container className="pt-section lg:pt-[18svh]">
+              <div className="lg:panel max-w-md lg:p-8">
+                <p className="smallcaps">
+                  Gallery{" "}
+                  <span className="numeral-italic text-[1.0625rem] tracking-normal normal-case">
+                    I
+                  </span>{" "}
+                  <span aria-hidden>·</span> Selected works
+                </p>
+                <h2 id="walk-heading" className="mt-4 text-h2">
+                  {selected.length === 1
+                    ? "One work, in its own light"
+                    : `${capital(spell(selected.length))} works, each in its own light`}
+                </h2>
+                <p className="mt-4 text-soft">
+                  <span className="lg:hidden">
+                    Scroll to walk from one to the next.
+                  </span>
+                  <span className="max-lg:hidden">
+                    Scroll, or press <kbd className="font-label">→</kbd> and{" "}
+                    <kbd className="font-label">←</kbd>, to walk from one to the
+                    next.
+                  </span>{" "}
+                  Every work has a catalogue entry.
+                </p>
+              </div>
+            </Container>
+            <ol className="mt-section lg:mt-0">
+              {selected.map((exhibit) => (
+                <li
+                  key={exhibit.project.id}
+                  id={`stop-${exhibit.n}`}
+                  data-stop={exhibit.n}
+                  tabIndex={-1}
+                  className="outline-none lg:flex lg:min-h-svh lg:items-center"
+                >
+                  <Container className="grid gap-6 pb-16 lg:pb-0">
+                    <div className="relative aspect-[4/5] w-full overflow-hidden sm:aspect-[16/10] lg:hidden">
+                      <WalkPlate
+                        id={`plate-${exhibit.n}`}
+                        station={{
+                          kind: "work",
+                          n: exhibit.n,
+                          side: exhibit.side,
+                        }}
+                        works={works}
+                        focus={exhibit.n}
+                        width={900}
+                        height={1000}
+                        className="size-full"
+                      />
+                    </div>
+                    <WallLabel
+                      exhibit={exhibit}
+                      className={cn(
+                        "w-full lg:max-w-[27rem]",
+                        exhibit.side === -1
+                          ? "lg:justify-self-end"
+                          : "lg:justify-self-start"
+                      )}
                     />
-                  </div>
-                  <WallLabel
-                    exhibit={exhibit}
-                    className={cn(
-                      "w-full lg:max-w-[27rem]",
-                      exhibit.side === -1
-                        ? "lg:justify-self-end"
-                        : "lg:justify-self-start"
-                    )}
-                  />
-                </Container>
-              </li>
-            ))}
-          </ol>
-        </section>
+                  </Container>
+                </li>
+              ))}
+            </ol>
+          </section>
+        ) : null}
 
         <section
           id="exit"
@@ -261,37 +265,54 @@ export default async function HomePage() {
         >
           <Container>
             <div className="panel max-w-2xl p-[clamp(1.25rem,0.8rem+1.6vw,2.5rem)]">
-              <p className="smallcaps">Also in the collection</p>
+              <p className="smallcaps">
+                {selected.length > 0
+                  ? "Also in the collection"
+                  : "The collection"}
+              </p>
               <h2 id="rest-heading" className="mt-4 text-h2">
-                {capital(spell(rest.length))} more works, in the catalogue
+                {rest.length === 0
+                  ? all.length === 0
+                    ? "The rooms are still being hung"
+                    : "Every work is on the walk"
+                  : `${capital(spell(rest.length))} ${selected.length > 0 ? "more " : ""}${rest.length === 1 ? "work" : "works"}, in the catalogue`}
               </h2>
-              <ul className="mt-6 border-t border-line">
-                {rest.map((exhibit) => (
-                  <li key={exhibit.project.id}>
-                    <Link
-                      href={`/projects/${exhibit.project.slug}`}
-                      className="group grid min-h-12 grid-cols-[3.5rem_minmax(0,1fr)_auto] items-baseline gap-3 border-b border-line py-3"
-                    >
-                      <span className="smallcaps">
-                        {catalogueNumber(exhibit.n).replace("No. ", "")}
-                      </span>
-                      <span className="work-title text-[1.5rem] leading-tight transition-colors duration-(--duration-ui) fine:group-hover:text-patina">
-                        {exhibit.project.name}
-                      </span>
-                      <span className="text-sm text-soft max-sm:hidden">
-                        {exhibit.project.year ?? "Undated"} ·{" "}
-                        <Collection status={exhibit.project.status} />
-                      </span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
+              {rest.length === 0 ? (
+                <p className="mt-4 text-soft">
+                  {all.length === 0
+                    ? "Nothing is on view yet. The catalogue fills as the works arrive."
+                    : "Nothing waits in the side rooms: every work in the collection hangs on the walk above."}
+                </p>
+              ) : (
+                <ul className="mt-6 border-t border-line">
+                  {rest.map((exhibit) => (
+                    <li key={exhibit.project.id}>
+                      <Link
+                        href={`/projects/${exhibit.project.slug}`}
+                        className="group grid min-h-12 grid-cols-[3.5rem_minmax(0,1fr)_auto] items-baseline gap-3 border-b border-line py-3"
+                      >
+                        <span className="smallcaps">
+                          {catalogueNumber(exhibit.n).replace("No. ", "")}
+                        </span>
+                        <span className="work-title text-[1.5rem] leading-tight transition-colors duration-(--duration-ui) fine:group-hover:text-patina">
+                          {exhibit.project.name}
+                        </span>
+                        <span className="text-sm text-soft max-sm:hidden">
+                          {exhibit.project.year ?? "Undated"} ·{" "}
+                          <Collection status={exhibit.project.status} />
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
               <p className="mt-6">
                 <Link
                   href="/projects"
                   className={buttonClass({ variant: "outline" })}
                 >
-                  The full catalogue, {all.length} works
+                  The full catalogue, {all.length}{" "}
+                  {all.length === 1 ? "work" : "works"}
                 </Link>
               </p>
             </div>

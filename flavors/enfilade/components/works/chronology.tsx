@@ -45,6 +45,9 @@ export function Chronology({
             </Link>
           )}
         </div>
+        {rows.length === 0 ? (
+          <p className="py-6 text-soft">No roles are on the wall yet.</p>
+        ) : null}
         <div
           aria-hidden
           className="relative mt-4 hidden h-5 md:ml-[calc(40%+1.5rem)] md:block"
