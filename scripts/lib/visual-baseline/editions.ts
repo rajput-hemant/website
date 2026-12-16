@@ -32,6 +32,10 @@ import {
 } from "@/flavors/press/lib/prefs";
 import type { LiveFlavorId } from "@/flavors/registry";
 import {
+  PREFS_KEY as runoutKey,
+  defaultPrefs as runoutPrefs,
+} from "@/flavors/runout/lib/prefs";
+import {
   PREFS_KEY as surfaceKey,
   defaultPrefs as surfacePrefs,
 } from "@/flavors/surface/lib/prefs";
@@ -74,6 +78,7 @@ export const editionPrefs: Record<LiveFlavorId, EditionPrefs> = {
   mission: { storageKey: missionKey, defaults: missionPrefs },
   maquette: { storageKey: maquetteKey, defaults: maquettePrefs },
   calibre: { storageKey: calibreKey, defaults: calibrePrefs },
+  runout: { storageKey: runoutKey, defaults: runoutPrefs },
 };
 
 export function prefsForVariant(

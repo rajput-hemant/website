@@ -1,4 +1,6 @@
 import type { FlavorMeta, LiveFlavorId } from "@/flavors/registry";
+import { StageShapes } from "@/flavors/runout/components/art/stage-art";
+import { hash, imprint, tracksOf } from "@/flavors/runout/lib/release";
 
 import type { SiteIdentity } from "@/lib/data/identity";
 
@@ -1101,6 +1103,37 @@ function CalibreSpecimen({ ground, ink, accent }: Swatch) {
   );
 }
 
+/**
+ * A release on the stage, from Run-out's own generator: the sleeve, the
+ * record slid out with its bands, label and run-out, and the reading light.
+ */
+function RunoutSpecimen({ ground }: Swatch, who: SiteIdentity) {
+  const catalogue = `${imprint(who.initials)} 1001`;
+  const spec = {
+    title: "Selected works",
+    catalogue,
+    year: 2024,
+    seed: hash(who.name),
+    tracks: tracksOf(["TypeScript", "React", "three.js", "WebGL", "Rust"]),
+    matrix: { A: `${catalogue} A 1`, B: `${catalogue} B 1` },
+    artist: who.name,
+    imprint: imprint(who.initials),
+    live: true,
+  };
+  // The stage box is 1925 by 1140 thousandths, centred in the tile.
+  const scale = 372 / 1925;
+  return (
+    <svg viewBox="0 0 400 280" {...svgProps}>
+      <rect width="400" height="280" fill={ground} />
+      <g
+        transform={`translate(${14 + 1070 * scale} ${140 + (570 - 1140 / 2) * scale}) scale(${scale})`}
+      >
+        <StageShapes spec={spec} />
+      </g>
+    </svg>
+  );
+}
+
 export const liveSpecimens: Record<
   LiveFlavorId,
   (swatch: Swatch, who: SiteIdentity) => React.ReactNode
@@ -1116,6 +1149,7 @@ export const liveSpecimens: Record<
   mission: MissionSpecimen,
   maquette: MaquetteSpecimen,
   calibre: CalibreSpecimen,
+  runout: RunoutSpecimen,
 };
 
 /** A generic page in an unbuilt edition's palette. */

@@ -9,6 +9,7 @@ import { cn as minimal } from "@/flavors/minimal/lib/utils";
 import { cn as mission } from "@/flavors/mission/lib/utils";
 import { cn as press } from "@/flavors/press/lib/utils";
 import { flavors } from "@/flavors/registry";
+import { cn as runout } from "@/flavors/runout/lib/utils";
 import { cn as surface } from "@/flavors/surface/lib/utils";
 import { cn as survey } from "@/flavors/survey/lib/utils";
 import { cn as timetable } from "@/flavors/timetable/lib/utils";
@@ -28,6 +29,7 @@ const editionCn: Record<string, typeof minimal> = {
   minimal,
   mission,
   press,
+  runout,
   surface,
   survey,
   timetable,

@@ -7,6 +7,7 @@ import { ExternalLink as Maquette } from "@/flavors/maquette/components/ui/exter
 import { ExternalLink as Minimal } from "@/flavors/minimal/components/ui/external-link";
 import { ExternalLink as Mission } from "@/flavors/mission/components/ui/external-link";
 import { ExternalLink as Press } from "@/flavors/press/components/ui/external-link";
+import { ExternalLink as Runout } from "@/flavors/runout/components/ui/external-link";
 import { ExternalLink as Surface } from "@/flavors/surface/components/ui/primitives";
 import { ExternalLink as Survey } from "@/flavors/survey/components/ui/external-link";
 import { ExternalLink as Timetable } from "@/flavors/timetable/components/ui/external-link";
@@ -28,6 +29,7 @@ const LINKS: [string, Anchor][] = [
   ["minimal", Minimal],
   ["mission", Mission],
   ["press", Press],
+  ["runout", Runout],
   ["survey", Survey],
   ["timetable", Timetable],
   ["surface", Surface],
