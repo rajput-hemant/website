@@ -173,7 +173,8 @@ void main() {
   float crawl = 0.0;
   if (uCrawl > 0.0) {
     float c = fbm(vObj * 0.07 + 11.0);
-    float t = 1.0 - uCrawl * 0.42;
+    // Islands, as the plate draws them: a few bare patches, not a stain.
+    float t = 1.0 - uCrawl * 0.3;
     crawl = smoothstep(t, t + 0.035, c) * (1.0 - inner * 0.6);
     glazed *= 1.0 - crawl;
   }
@@ -186,7 +187,8 @@ void main() {
   vec3 glaze = tone(thick);
 
   float spot = noise(vObj * 0.55 + 3.0);
-  float speck = smoothstep(0.86 - uSpeckle * 0.1, 0.9 - uSpeckle * 0.1, spot);
+  // Sparse iron dots; a wider band reads as a dusting of dashes.
+  float speck = smoothstep(0.895 - uSpeckle * 0.07, 0.925 - uSpeckle * 0.07, spot);
   glaze = mix(glaze, uIron, speck * mix(0.75, 0.45, thick));
 
 #ifdef HQ
@@ -236,8 +238,9 @@ void main() {
 
   // Firing: the pot glows from inside the kiln, then cools to its glaze.
   float glow = uGlow * smoothstep(0.02, 0.2, uFire) * (1.0 - smoothstep(0.2, 0.85, uFire));
-  color = mix(color, color * 0.35, glow * 0.6);
-  color += vec3(1.0, 0.32, 0.07) * glow * (0.55 + 0.45 * fbm(vObj * 0.04)) * 1.2;
+  // A kiln's heat, not paint: the glaze still reads through, warmest where it is thick.
+  color = mix(color, color * 0.55, glow * 0.5);
+  color += vec3(1.0, 0.36, 0.1) * glow * (0.35 + 0.4 * fbm(vObj * 0.04) + 0.25 * thick) * 0.8;
 
   gl_FragColor = vec4(color, 1.0);
   #include <tonemapping_fragment>
