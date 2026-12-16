@@ -440,8 +440,10 @@
     display: none !important;
   }
 
+  /* No fade: a page printed while the live pot hid the plate prints it whole. */
   [data-scene-poster] {
     opacity: 1 !important;
     visibility: visible !important;
+    transition: none !important;
   }
 }
