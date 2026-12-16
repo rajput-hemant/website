@@ -152,6 +152,20 @@ describe("the generator", () => {
   });
 });
 
+describe("the scale bar", () => {
+  it("measures a season the plant really grew, seedlings included", () => {
+    for (const status of [
+      "maintained",
+      "wip",
+    ] satisfies GrowthInput["status"][]) {
+      const plant = growSpecimen(growthParams(input({ status }), 2026));
+      const { age } = plant.params;
+      expect(plant.season * age).toBeLessThan(plant.height);
+      expect(plant.season * age).toBeGreaterThan(plant.height * 0.4);
+    }
+  });
+});
+
 describe("pressing", () => {
   it("lays every blade face up on the sheet, as a mounted specimen", () => {
     const statuses: GrowthInput["status"][] = [

@@ -54,6 +54,8 @@ const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 /** Height a plant adds per season of growth, in scene units: the plate's scale bar. */
 export const SEASON = 0.42;
 export const MAX_AGE = 8;
+/** A seedling's season: its scale bar is honest to its slower growth. */
+const SEEDLING_SEASON = 0.08;
 
 export type GrowthParams = {
   /** From the slug: the same plant every time. */
@@ -281,9 +283,9 @@ export function growSpecimen(params: GrowthParams): Specimen {
   const marks: Mark[] = [];
   const seedling = params.phenology === "seedling";
   const seeding = params.phenology === "seeding";
-  const height = seedling
-    ? 0.42 + 0.08 * params.age
-    : 0.5 + SEASON * params.age;
+  // A seedling is still establishing: it puts on height slowly.
+  const season = seedling ? SEEDLING_SEASON : SEASON;
+  const height = (seedling ? 0.42 : 0.5) + season * params.age;
   /** Raw time is path length; leaves unfold over this much of it. */
   const unfold = 0.24 * height;
   const shootStart = 0.3 * height;
@@ -718,7 +720,7 @@ export function growSpecimen(params: GrowthParams): Specimen {
     blades: blades.map((b) => ({ ...b, t0: norm(b.t0), t1: norm(b.t1) })),
     marks: marks.map((m) => ({ ...m, t0: norm(m.t0), t1: norm(m.t1) })),
     height,
-    season: SEASON,
+    season,
   };
 }
 
