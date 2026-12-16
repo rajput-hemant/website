@@ -1,0 +1,72 @@
+import { onRethrow } from "@/flavors/kiln/lib/rethrow";
+import type { Object3D } from "three";
+
+import { kick, motionOn } from "@/lib/scene/clock";
+import { tokenColor, watchTheme } from "@/lib/scene/colors";
+import { sceneStore } from "@/lib/scene/store";
+
+import { Studio } from "./studio";
+import type { StudioLight } from "./vessel-material";
+
+export type StudioColors = {
+  light: StudioLight;
+  shadow: string;
+  wheel: string;
+};
+
+export const readThemeColors = (): StudioColors => ({
+  light: {
+    key: tokenColor("--color-scene-key", "#fff4e6"),
+    sky: tokenColor("--color-scene-sky", "#f2efe9"),
+    floor: tokenColor("--color-scene-floor", "#cdb79a"),
+  },
+  shadow: tokenColor("--color-scene-shadow", "#4a3826"),
+  wheel: tokenColor("--color-scene-wheel", "#8d8a84"),
+});
+
+/**
+ * Makes a studio in `scene` and attaches everything it listens to: the
+ * slot's board, the theme and the "throw it again" button. `detach` undoes
+ * all of it and frees the GPU, so a StrictMode double mount or a remount
+ * leaves exactly one studio and no stray listeners.
+ */
+export function bindStudio(
+  scene: Object3D,
+  quality: 1 | 2,
+  readColors: () => StudioColors = readThemeColors,
+  moving: () => boolean = motionOn
+) {
+  const studio = new Studio(quality);
+  scene.add(studio.root);
+  const paint = () => {
+    const colors = readColors();
+    studio.setColors(colors.light, colors.shadow, colors.wheel);
+  };
+  paint();
+  // The poster shows the finished pot, so the first live frame does too.
+  studio.show(sceneStore.getState().board, "instant");
+  const offBoard = sceneStore.subscribe((state, prev) => {
+    if (state.board === prev.board) return;
+    studio.show(state.board, moving() ? "throw" : "instant");
+    kick();
+  });
+  const offTheme = watchTheme(() => {
+    paint();
+    kick();
+  });
+  const offThrow = onRethrow(() => {
+    if (!moving()) return;
+    studio.rethrow();
+    kick();
+  });
+  kick();
+  return {
+    studio,
+    detach() {
+      offBoard();
+      offTheme();
+      offThrow();
+      studio.dispose();
+    },
+  };
+}

@@ -1,0 +1,182 @@
+// @vitest-environment jsdom
+import { rethrow } from "@/flavors/kiln/lib/rethrow";
+import { encodeVessel, readSource } from "@/flavors/kiln/lib/vessel/form";
+import { BufferGeometry, Material, PerspectiveCamera, Scene } from "three";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { sceneStore } from "@/lib/scene/store";
+
+import { bindStudio, type StudioColors } from "../bind-studio";
+import { Studio } from "../studio";
+
+const board = (slug: string, parts = 3) =>
+  encodeVessel(
+    readSource(
+      {
+        slug,
+        year: 2022,
+        stack: Array.from({ length: parts }, (_, i) => `t${i}`),
+        status: "active",
+      },
+      2026
+    )
+  );
+
+const colors: StudioColors = {
+  light: { key: "#ffffff", sky: "#eeeeee", floor: "#cccccc" },
+  shadow: "#000000",
+  wheel: "#888888",
+};
+
+const still = () => ({ delta: 0, dragging: false });
+
+/** Runs frames until the studio rests, or gives up after `max`. */
+function run(
+  studio: Studio,
+  camera: PerspectiveCamera,
+  max = 2000,
+  dt = 1 / 60
+) {
+  let frames = 0;
+  while (studio.frame(dt, camera, 0.8, still()) && frames < max) frames++;
+  return frames;
+}
+
+afterEach(() => {
+  sceneStore.setState({ board: null });
+  vi.restoreAllMocks();
+});
+
+describe("the studio", () => {
+  it("shows the first pot finished, at rest, with no frames to run", () => {
+    const studio = new Studio(1);
+    const camera = new PerspectiveCamera(10, 0.8, 0.1, 80);
+    studio.show(board("one"), "instant");
+    expect(studio.resting).toBe(true);
+    expect(run(studio, camera)).toBeLessThan(200);
+    expect(studio.frame(1 / 60, camera, 0.8, still())).toBe(false);
+    studio.dispose();
+  });
+
+  it("throws the next pot from the lump and comes to rest", () => {
+    const studio = new Studio(1);
+    const camera = new PerspectiveCamera(10, 0.8, 0.1, 80);
+    studio.show(board("one"), "instant");
+    run(studio, camera);
+    studio.show(board("two", 6), "throw");
+    expect(studio.frame(0.1, camera, 0.8, still())).toBe(true);
+    expect(studio.resting).toBe(false);
+    const frames = run(studio, camera);
+    expect(frames).toBeGreaterThan(60);
+    expect(frames).toBeLessThan(2000);
+    expect(studio.resting).toBe(true);
+    studio.dispose();
+  });
+
+  it("keeps a turn's momentum, then stops", () => {
+    const studio = new Studio(1);
+    const camera = new PerspectiveCamera(10, 0.8, 0.1, 80);
+    studio.show(board("one"), "instant");
+    run(studio, camera);
+    expect(
+      studio.frame(1 / 60, camera, 0.8, { delta: 0.05, dragging: false })
+    ).toBe(true);
+    expect(run(studio, camera)).toBeLessThan(2000);
+    expect(studio.frame(1 / 60, camera, 0.8, still())).toBe(false);
+    studio.dispose();
+  });
+
+  it("keeps at most four pots on the GPU and frees the rest", () => {
+    const disposed = vi.spyOn(BufferGeometry.prototype, "dispose");
+    const studio = new Studio(1);
+    for (let i = 0; i < 9; i++) studio.show(board(`pot-${i}`), "instant");
+    expect(studio.cached).toBe(4);
+    expect(disposed).toHaveBeenCalledTimes(5);
+    studio.dispose();
+    // The four pots, the wheel and the shadow.
+    expect(disposed).toHaveBeenCalledTimes(11);
+    expect(studio.cached).toBe(0);
+  });
+
+  it("shows nothing for a board that is not a pot", () => {
+    const studio = new Studio(1);
+    studio.show("not a board", "throw");
+    expect(studio.cached).toBe(0);
+    expect(studio.resting).toBe(true);
+    studio.dispose();
+  });
+});
+
+describe("binding the studio", () => {
+  it("survives a StrictMode double mount with one studio and no stray listeners", () => {
+    const scene = new Scene();
+    const materials = vi.spyOn(Material.prototype, "dispose");
+    sceneStore.setState({ board: board("first") });
+
+    const first = bindStudio(
+      scene,
+      1,
+      () => colors,
+      () => true
+    );
+    first.detach();
+    expect(scene.children).toHaveLength(0);
+    const mountMaterials = materials.mock.calls.length;
+    expect(mountMaterials).toBeGreaterThanOrEqual(3);
+
+    const second = bindStudio(
+      scene,
+      1,
+      () => colors,
+      () => true
+    );
+    expect(scene.children).toHaveLength(1);
+    const show = vi.spyOn(second.studio, "show");
+    const throwAgain = vi.spyOn(second.studio, "rethrow");
+
+    sceneStore.setState({ board: board("second") });
+    expect(show).toHaveBeenCalledTimes(1);
+    expect(show).toHaveBeenLastCalledWith(board("second"), "throw");
+    rethrow();
+    expect(throwAgain).toHaveBeenCalledTimes(1);
+
+    second.detach();
+    expect(scene.children).toHaveLength(0);
+    sceneStore.setState({ board: board("third") });
+    rethrow();
+    expect(show).toHaveBeenCalledTimes(1);
+    expect(throwAgain).toHaveBeenCalledTimes(1);
+  });
+
+  it("repaints on a theme change and stops after detach", async () => {
+    const scene = new Scene();
+    const read = vi.fn(() => colors);
+    const bound = bindStudio(scene, 1, read, () => true);
+    expect(read).toHaveBeenCalledTimes(1);
+    document.documentElement.dataset.theme = "dark";
+    await Promise.resolve();
+    expect(read).toHaveBeenCalledTimes(2);
+    bound.detach();
+    document.documentElement.dataset.theme = "light";
+    await Promise.resolve();
+    expect(read).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not throw a pot when motion is off", () => {
+    const scene = new Scene();
+    sceneStore.setState({ board: board("first") });
+    const bound = bindStudio(
+      scene,
+      1,
+      () => colors,
+      () => false
+    );
+    const show = vi.spyOn(bound.studio, "show");
+    const throwAgain = vi.spyOn(bound.studio, "rethrow");
+    sceneStore.setState({ board: board("second") });
+    expect(show).toHaveBeenLastCalledWith(board("second"), "instant");
+    rethrow();
+    expect(throwAgain).not.toHaveBeenCalled();
+    bound.detach();
+  });
+});

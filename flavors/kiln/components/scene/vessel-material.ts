@@ -1,0 +1,293 @@
+import type { VesselParams } from "@/flavors/kiln/lib/vessel/form";
+import { clays, glazes } from "@/flavors/kiln/lib/vessel/glaze";
+import { Color, FrontSide, ShaderMaterial, Vector3 } from "three";
+
+/**
+ * The thrown pot's shader. The throw is one uniform: each vertex carries
+ * where it sits on the lump and on the finished pot, and `uThrow` rises
+ * from the foot to the rim, the inside opening last. The glaze is computed
+ * per fragment from the same params the plate reads: the dipped edge (its
+ * waves and drips), thickness from the section (thin over edges, pooled in
+ * recesses and on the floor, rolled just above the edge), speckle, crawl,
+ * crackle and gloss. Light is a soft studio: a window key, a warm floor
+ * bounce, a cool sky, and the window reflected in glossy glaze. Colours are
+ * linear inside; the last two chunks tone map and convert to the output
+ * colour space, so the live pot matches its sRGB plate.
+ */
+
+const vertexShader = /* glsl */ `
+attribute vec4 aTarget;
+attribute vec4 aLump;
+attribute vec4 aGlaze;
+attribute float aPhi;
+
+uniform float uThrow;
+uniform float uHeight;
+uniform float uWobble;
+uniform float uTime;
+
+varying vec3 vObj;
+varying vec3 vNormal;
+varying vec3 vView;
+varying vec4 vGlaze;
+varying float vPhi;
+varying float vRise;
+
+float smoother(float t) {
+  t = clamp(t, 0.0, 1.0);
+  return t * t * t * (t * (t * 6.0 - 15.0) + 10.0);
+}
+
+void main() {
+  float h = clamp(aTarget.y / uHeight, 0.0, 1.0);
+  float lag = h * 0.55 + aGlaze.w * 0.12;
+  float k = smoother((uThrow - lag * 0.6) / 0.6);
+  float r = mix(aLump.x, aTarget.x, k);
+  float y = mix(aLump.y, aTarget.y, k);
+  // Off centre while it is still a lump; true once thrown.
+  r *= 1.0 + uWobble * (1.0 - k) * 0.035 * sin(aPhi + uTime * 2.1);
+  vec2 n = normalize(mix(aLump.zw, aTarget.zw, k));
+  float s = sin(aPhi);
+  float c = cos(aPhi);
+  vec3 thrown = vec3(r * s, y, r * c);
+  vec3 facing = vec3(n.x * s, n.y, n.x * c);
+  vec4 world = modelMatrix * vec4(thrown, 1.0);
+  vObj = thrown;
+  vNormal = normalize(mat3(modelMatrix) * facing);
+  vView = cameraPosition - world.xyz;
+  vGlaze = aGlaze;
+  vPhi = aPhi;
+  vRise = k;
+  gl_Position = projectionMatrix * viewMatrix * world;
+}
+`;
+
+const fragmentShader = /* glsl */ `
+uniform vec3 uPool;
+uniform vec3 uBase;
+uniform vec3 uThin;
+uniform vec3 uClay;
+uniform vec3 uWet;
+uniform vec3 uIron;
+uniform vec3 uKey;
+uniform vec3 uSky;
+uniform vec3 uFloor;
+uniform vec3 uKeyDir;
+uniform float uGloss;
+uniform float uSpeckle;
+uniform float uCrawl;
+uniform float uCrackle;
+uniform float uDip;
+uniform vec3 uWaves[3];
+uniform vec3 uDrips[4];
+uniform float uFire;
+uniform float uRingPitch;
+uniform float uRingDepth;
+uniform float uHeight;
+uniform float uSeed;
+
+varying vec3 vObj;
+varying vec3 vNormal;
+varying vec3 vView;
+varying vec4 vGlaze;
+varying float vPhi;
+varying float vRise;
+
+const float PI = 3.141592653589793;
+
+float hash3(vec3 p) {
+  p = fract(p * 0.1031 + uSeed);
+  p += dot(p, p.zyx + 31.32);
+  return fract((p.x + p.y) * p.z);
+}
+
+float noise(vec3 p) {
+  vec3 i = floor(p);
+  vec3 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(
+    mix(mix(hash3(i), hash3(i + vec3(1, 0, 0)), f.x),
+        mix(hash3(i + vec3(0, 1, 0)), hash3(i + vec3(1, 1, 0)), f.x), f.y),
+    mix(mix(hash3(i + vec3(0, 0, 1)), hash3(i + vec3(1, 0, 1)), f.x),
+        mix(hash3(i + vec3(0, 1, 1)), hash3(i + vec3(1, 1, 1)), f.x), f.y),
+    f.z);
+}
+
+float fbm(vec3 p) {
+  float v = 0.5 * noise(p);
+  v += 0.25 * noise(p * 2.03 + 7.1);
+#ifdef HQ
+  v += 0.125 * noise(p * 4.01 + 3.7);
+  return v / 0.875;
+#else
+  return v / 0.75;
+#endif
+}
+
+#ifdef HQ
+// Distance to the nearest crackle line: the gap between the two nearest cells.
+float crackle(vec3 p) {
+  vec3 i = floor(p);
+  vec3 f = fract(p);
+  float d1 = 8.0;
+  float d2 = 8.0;
+  for (int z = -1; z <= 1; z++)
+  for (int y = -1; y <= 1; y++)
+  for (int x = -1; x <= 1; x++) {
+    vec3 g = vec3(float(x), float(y), float(z));
+    vec3 o = vec3(hash3(i + g), hash3(i + g + 17.0), hash3(i + g + 41.0));
+    float d = length(g + o - f);
+    if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) { d2 = d; }
+  }
+  return d2 - d1;
+}
+#endif
+
+float edgeAt(float phi) {
+  float y = uDip;
+  for (int i = 0; i < 3; i++) {
+    y += uWaves[i].x * sin(uWaves[i].y * phi + uWaves[i].z);
+  }
+  for (int i = 0; i < 4; i++) {
+    float d = atan(sin(phi - uDrips[i].x), cos(phi - uDrips[i].x)) / uDrips[i].z;
+    y -= uDrips[i].y * exp(-d * d);
+  }
+  return y;
+}
+
+vec3 tone(float t) {
+  return t < 0.5 ? mix(uThin, uBase, t * 2.0) : mix(uBase, uPool, (t - 0.5) * 2.0);
+}
+
+void main() {
+  float inner = vGlaze.w;
+  float y = vObj.y;
+  float edge = edgeAt(vPhi);
+  float above = y - edge;
+
+  // Glazed: all the inside, and the outside down to the dipped edge.
+  float glazed = max(inner, smoothstep(-0.6, 0.6, above));
+
+  float crawl = 0.0;
+  if (uCrawl > 0.0) {
+    float c = fbm(vObj * 0.07 + 11.0);
+    float t = 1.0 - uCrawl * 0.42;
+    crawl = smoothstep(t, t + 0.035, c) * (1.0 - inner * 0.6);
+    glazed *= 1.0 - crawl;
+  }
+
+  float thick = vGlaze.y;
+  thick += (1.0 - inner) * 0.38 * exp(-max(above, 0.0) / 4.5);
+  thick += (fbm(vObj * 0.045) - 0.5) * 0.32;
+  thick = clamp(thick, 0.0, 1.0);
+  vec3 glaze = tone(thick);
+
+  float spot = noise(vObj * 0.55 + 3.0);
+  float speck = smoothstep(0.86 - uSpeckle * 0.1, 0.9 - uSpeckle * 0.1, spot);
+  glaze = mix(glaze, uIron, speck * mix(0.75, 0.45, thick));
+
+#ifdef HQ
+  if (uCrackle > 0.0) {
+    float line = 1.0 - smoothstep(0.015, 0.06, crackle(vObj / uCrackle));
+    glaze = mix(glaze, uPool * 0.7, line * 0.55);
+  }
+#endif
+
+  float ring = sin(y / uRingPitch * 2.0 * PI + fbm(vObj * 0.03) * 2.0);
+  vec3 clay = uClay * (1.0 - 0.06 * uRingDepth * ring);
+  clay = mix(clay, uIron, smoothstep(0.9, 0.94, spot) * 0.6);
+
+  vec3 fired = mix(clay, glaze, glazed);
+  vec3 wet = uWet * (1.0 - 0.1 * ring);
+  float fire = smoothstep(0.35, 0.95, uFire);
+  vec3 albedo = mix(wet, fired, fire);
+  float gloss = mix(0.55, mix(0.06, uGloss, glazed), fire);
+
+  // Throwing rings read in the light, strongest on bare wet clay.
+  vec3 n = normalize(vNormal);
+  float relief = uRingDepth * mix(0.16, mix(0.1, 0.03, glazed), fire);
+  n = normalize(n + vec3(0.0, cos(y / uRingPitch * 2.0 * PI) * relief, 0.0));
+  if (!gl_FrontFacing) n = -n;
+  vec3 v = normalize(vView);
+  vec3 l = normalize(uKeyDir);
+
+  float wrap = max(0.0, (dot(n, l) + 0.4) / 1.4);
+  vec3 hemi = mix(uFloor, uSky, n.y * 0.5 + 0.5);
+  // The inside and the foot sit in their own shade.
+  float h = clamp(y / uHeight, 0.0, 1.0);
+  float occlusion = mix(1.0, 0.45 + 0.4 * h, inner);
+  occlusion *= mix(0.7, 1.0, smoothstep(0.0, 10.0, y));
+  vec3 color = albedo * (uKey * wrap * 0.85 + hemi * 0.5) * occlusion;
+
+  vec3 hv = normalize(l + v);
+  float shine = mix(6.0, 140.0, gloss);
+  float spec = pow(max(dot(n, hv), 0.0), shine) * mix(0.02, 0.9, gloss);
+  float fresnel = 0.04 + 0.96 * pow(1.0 - max(dot(n, v), 0.0), 5.0);
+  vec3 r = reflect(-v, n);
+  // The studio window, a tall soft rectangle up and to the left.
+  float window = smoothstep(0.32, 0.12, abs(r.x + 0.5)) * smoothstep(-0.15, 0.35, r.y);
+  color += uKey * (spec + window * gloss * mix(0.12, 0.55, fresnel)) * occlusion;
+
+  // Firing: the pot glows from inside the kiln, then cools to its glaze.
+  float glow = smoothstep(0.02, 0.2, uFire) * (1.0 - smoothstep(0.2, 0.85, uFire));
+  color = mix(color, color * 0.35, glow * 0.6);
+  color += vec3(1.0, 0.32, 0.07) * glow * (0.55 + 0.45 * fbm(vObj * 0.04)) * 1.2;
+
+  gl_FragColor = vec4(color, 1.0);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}
+`;
+
+/** Studio light, set from the theme's tokens. */
+export type StudioLight = { key: string; sky: string; floor: string };
+
+const linear = (hex: string) => new Color(hex);
+
+/** A material for one pot; its uniforms are the only thing a frame writes. */
+export function vesselMaterial(params: VesselParams, quality: 1 | 2) {
+  const glaze = glazes[params.glaze];
+  const clay = clays[params.clay];
+  const material = new ShaderMaterial({
+    vertexShader,
+    fragmentShader,
+    side: FrontSide,
+    defines: quality === 2 ? { HQ: "" } : {},
+    uniforms: {
+      uThrow: { value: 1 },
+      uFire: { value: 1 },
+      uWobble: { value: 0 },
+      uTime: { value: 0 },
+      uHeight: { value: params.height },
+      uPool: { value: linear(glaze.pool) },
+      uBase: { value: linear(glaze.base) },
+      uThin: { value: linear(glaze.thin) },
+      uClay: { value: linear(clay.fired) },
+      uWet: { value: linear(clay.wet) },
+      uIron: { value: linear(clay.iron) },
+      uKey: { value: new Color("#fff4e6") },
+      uSky: { value: new Color("#f2efe9") },
+      uFloor: { value: new Color("#cdb79a") },
+      uKeyDir: { value: new Vector3(-0.62, 0.62, 0.48) },
+      uGloss: { value: glaze.gloss },
+      uSpeckle: { value: params.speckle },
+      uCrawl: { value: params.crawl },
+      uCrackle: { value: params.crackle },
+      uDip: { value: params.dip },
+      uWaves: { value: params.waves.map(([a, b, c]) => new Vector3(a, b, c)) },
+      uDrips: { value: params.drips.map(([a, b, c]) => new Vector3(a, b, c)) },
+      uRingPitch: { value: params.rings.pitch },
+      uRingDepth: { value: params.rings.depth },
+      uSeed: { value: (params.seed % 1000) / 1000 },
+    },
+  });
+  return material;
+}
+
+/** Writes the theme's studio light into a pot's uniforms (no allocation). */
+export function lightMaterial(material: ShaderMaterial, light: StudioLight) {
+  const u = material.uniforms;
+  if (u.uKey?.value instanceof Color) u.uKey.value.set(light.key);
+  if (u.uSky?.value instanceof Color) u.uSky.value.set(light.sky);
+  if (u.uFloor?.value instanceof Color) u.uFloor.value.set(light.floor);
+}
