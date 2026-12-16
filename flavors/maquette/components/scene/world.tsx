@@ -27,6 +27,7 @@ import {
   DirectionalLight,
   Group,
   HemisphereLight,
+  Matrix4,
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
@@ -44,7 +45,8 @@ import {
 import { kick, motionOn, settle } from "@/lib/scene/clock";
 import { tokenColor, watchTheme } from "@/lib/scene/colors";
 import type { Posable } from "@/lib/scene/inspect";
-import { sceneStore } from "@/lib/scene/store";
+import { releaseGpu } from "@/lib/scene/release";
+import { sceneStore, type SceneState } from "@/lib/scene/store";
 import { SceneMonitor } from "@/components/semantic/scene/scene-monitor";
 
 const FOV = 26;
@@ -90,7 +92,12 @@ type Piece = { block: Block; group: Group; lift: { value: number } };
 /** Steps the inspect and poses its group; whether it still moves. */
 type InspectFrame = (object: Posable, dt: number) => boolean;
 
-function createWorld(gl: WebGLRenderer, inspect: InspectFrame) {
+export function createWorld(
+  gl: {
+    shadowMap: Pick<WebGLRenderer["shadowMap"], "enabled" | "type">;
+  } & Pick<WebGLRenderer, "toneMapping">,
+  inspect: InspectFrame
+) {
   gl.shadowMap.enabled = true;
   gl.shadowMap.type = PCFShadowMap;
   // Neutral tone mapping keeps white card white under a strong sun.
@@ -294,23 +301,65 @@ function createWorld(gl: WebGLRenderer, inspect: InspectFrame) {
     kick();
   };
 
-  let pose: Pose = poseFor(sceneStore.getState().route);
-  let board = parseBoard(sceneStore.getState().board);
+  let route = sceneStore.getState().route;
+  let boardText = sceneStore.getState().board;
+  let pose: Pose = poseFor(route);
+  let board = parseBoard(boardText);
   const yaw = { value: pose.yaw };
   const pitch = { value: pose.pitch };
 
   build(board.blocks);
   colours();
-  const offTheme = watchTheme(colours);
-  const offStore = sceneStore.subscribe((state, prev) => {
-    if (state.route !== prev.route || state.board !== prev.board) {
-      pose = poseFor(state.route);
-      board = parseBoard(state.board);
-      build(board.blocks);
-    }
-    kick();
-  });
-  const offSun = sunStore.subscribe(() => kick());
+
+  // A hovered plaque, or the page's own piece, lifts its piece off the site.
+  // Items are `piece:<slug>` (plaques, vitrines) or `role:<id>` (phasing rows).
+  const pieceOf = (hovered: string | null) =>
+    hovered?.replace(/^(piece|role):/, "");
+  let hoveredPiece = pieceOf(sceneStore.getState().hovered);
+
+  /** A new page, or a new board, builds its site. */
+  const sync = (state: SceneState) => {
+    hoveredPiece = pieceOf(state.hovered);
+    if (state.route === route && state.board === boardText) return;
+    route = state.route;
+    boardText = state.board;
+    pose = poseFor(route);
+    board = parseBoard(boardText);
+    build(board.blocks);
+  };
+
+  /**
+   * Theme, store and the study's sun, bound while the world is mounted.
+   * Attaching again (a remount) first catches up with whatever changed
+   * meanwhile; detaching also frees the GPU copies (shadow maps included),
+   * which three.js makes again if the world is drawn after a later attach.
+   */
+  function attach() {
+    colours();
+    sync(sceneStore.getState());
+    pinsStale = true;
+    const offTheme = watchTheme(colours);
+    const offStore = sceneStore.subscribe((state) => {
+      sync(state);
+      // The page's pins may have changed with anything the store heard.
+      pinsStale = true;
+      kick();
+    });
+    const offSun = sunStore.subscribe(() => kick());
+    const fonts = document.fonts;
+    const restyle = () => {
+      pinsStale = true;
+      kick();
+    };
+    fonts?.addEventListener("loadingdone", restyle);
+    return () => {
+      offStore();
+      offTheme();
+      offSun();
+      fonts?.removeEventListener("loadingdone", restyle);
+      releaseGpu(root);
+    };
+  }
 
   const target = new Vector3();
   const current = new Vector3();
@@ -362,7 +411,35 @@ function createWorld(gl: WebGLRenderer, inspect: InspectFrame) {
    * the farther pin rises on a longer stem (`stackLabels`). Every width is
    * read before any pin moves, so it costs one layout.
    */
+  const pinView = new Matrix4();
+  const pinnedView = new Matrix4();
+  const pinned = { width: 0, height: 0, lift: -1 };
+  let pinsStale = true;
   function pins(camera: PerspectiveCamera, width: number, height: number) {
+    // Laying the pins reads the DOM and costs a layout: only when the site
+    // moved on screen (a turn, a lift) or the page or its fonts changed. The
+    // sun easing alone moves none of them.
+    pinView
+      .multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
+      .multiply(site.matrixWorld);
+    let lift = 0;
+    for (let i = 0; i < pieces.length; i++) {
+      lift += (pieces[i]?.lift.value ?? 0) * (i + 1);
+    }
+    if (
+      !pinsStale &&
+      lift === pinned.lift &&
+      width === pinned.width &&
+      height === pinned.height &&
+      pinView.equals(pinnedView)
+    ) {
+      return;
+    }
+    pinsStale = false;
+    pinnedView.copy(pinView);
+    pinned.width = width;
+    pinned.height = height;
+    pinned.lift = lift;
     const placed: {
       el: HTMLElement;
       x: number;
@@ -435,13 +512,9 @@ function createWorld(gl: WebGLRenderer, inspect: InspectFrame) {
     busy = approach(yaw, pose.yaw, live ? 0.11 : 0.3, dt) || busy;
     busy = approach(pitch, pose.pitch, live ? 0.11 : 0.3, dt) || busy;
 
-    // A hovered plaque, or the page's own piece, lifts its piece off the site.
-    // Items are `piece:<slug>` (plaques, vitrines) or `role:<id>` (phasing rows).
-    const hovered = sceneStore
-      .getState()
-      .hovered?.replace(/^(piece|role):/, "");
     for (const piece of pieces) {
-      const up = hovered === piece.block.id || board.focus === piece.block.id;
+      const up =
+        hoveredPiece === piece.block.id || board.focus === piece.block.id;
       const to = up ? LIFT : 0;
       if (live) busy = approach(piece.lift, to, 0.11, dt) || busy;
       else piece.lift.value = to;
@@ -468,22 +541,14 @@ function createWorld(gl: WebGLRenderer, inspect: InspectFrame) {
     settle(busy);
   }
 
-  return {
-    root,
-    frame,
-    dispose() {
-      offStore();
-      offTheme();
-      offSun();
-    },
-  };
+  return { root, frame, attach };
 }
 
 /** The site model on its plinth, under the study's sun or the night lamp. */
 export function World({ inspect }: { inspect: InspectFrame }) {
   const gl = useThree((state) => state.gl);
   const [w] = React.useState(() => createWorld(gl, inspect));
-  React.useEffect(() => () => w.dispose(), [w]);
+  React.useEffect(() => w.attach(), [w]);
   useFrame((state, delta) => {
     if (state.camera instanceof PerspectiveCamera) {
       w.frame(state.camera, state.size.width, state.size.height, delta);
