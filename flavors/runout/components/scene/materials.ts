@@ -109,14 +109,19 @@ void main() {
   if (level >= 0.0) {
     // The band's own tone, as the poster draws it.
     float tone = srgbToLinear((18.0 + level * 12.0) / 255.0);
-    float loud = level * (0.72 + 0.28 * sin(theta * 3.0 + phase + r * 31.0));
+    // A louder cut scatters the light a little wider; the slow swell
+    // round the band is kept small so the streak stays one clean line.
+    float loud = level * (0.9 + 0.1 * sin(theta * 2.0 + phase));
     float g = grooves(r, 520.0);
+    // Coarser rings that the eye reads inside the streak, filtered the
+    // same way, so they show at desktop sizes and fade out on a phone.
+    float rings = grooves(r + phase * 0.01, 170.0);
     color = vec3(tone) + vec3(0.006) * g * level;
-    spec = pow(s, mix(260.0, 90.0, loud)) * (0.28 + 0.5 * loud) * (0.75 + 0.25 * g);
+    spec = pow(s, mix(900.0, 320.0, loud)) * (0.4 + 0.6 * loud) * (0.7 + 0.6 * rings);
   } else {
-    // Lands, the lead-in and the edge: smooth and glossy, a narrow streak.
+    // Lands, the lead-in and the edge: smooth and glossy, a finer streak.
     color = vec3(srgbToLinear(8.0 / 255.0));
-    spec = pow(s, 900.0) * 0.9;
+    spec = pow(s, 2400.0) * 1.1;
   }
   color += uLight * spec * facing;
   color = mix(color, uAccent, hi * 0.22);
