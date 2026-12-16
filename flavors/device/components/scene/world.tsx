@@ -13,6 +13,7 @@ import {
   LAYERS,
   LIFT,
   PARTS,
+  SHADOW,
   TOP,
   type AnchorId,
   type ControlId,
@@ -182,7 +183,7 @@ function createWorld(onDriven: (driven: boolean) => void) {
   const hemi = new HemisphereLight(0xffffff, 0x888888, 1.35);
   const key = new DirectionalLight(0xffffff, 2.1);
   key.position.set(-3, 7, 5);
-  const rim = new DirectionalLight(0xffffff, 0.7);
+  const rim = new DirectionalLight(0xffffff, 2);
   rim.position.set(5, 3, -4);
   root.add(hemi, key, rim);
 
@@ -203,6 +204,7 @@ function createWorld(onDriven: (driven: boolean) => void) {
   };
   const materials: Material[] = [];
   const textures: Texture[] = [];
+  const instanced: InstancedMesh[] = [];
 
   const finishes = new Map<Finish, MeshStandardMaterial>();
   const finishOf = (finish: Finish) => {
@@ -300,6 +302,7 @@ function createWorld(onDriven: (driven: boolean) => void) {
       ribs.setMatrixAt(i, m);
     }
     dial.add(ribs);
+    instanced.push(ribs);
   }
 
   // The fader caps travel along their slots.
@@ -335,6 +338,7 @@ function createWorld(onDriven: (driven: boolean) => void) {
     }
   }
   layers.plate.add(dots);
+  instanced.push(dots);
 
   // The speaker grille: one instanced draw of dark holes.
   const holes = new InstancedMesh(
@@ -350,6 +354,7 @@ function createWorld(onDriven: (driven: boolean) => void) {
     });
   }
   layers.plate.add(holes);
+  instanced.push(holes);
 
   // The contact shadow on the floor.
   const shadowMap = shadowTexture();
@@ -362,7 +367,7 @@ function createWorld(onDriven: (driven: boolean) => void) {
   });
   materials.push(shadowMat);
   const shadow = new Mesh(
-    keep(new PlaneGeometry(4.6, 3.2).rotateX(-Math.PI / 2)),
+    keep(new PlaneGeometry(SHADOW.w, SHADOW.d).rotateX(-Math.PI / 2)),
     shadowMat
   );
   shadow.position.y = -0.002;
@@ -380,12 +385,13 @@ function createWorld(onDriven: (driven: boolean) => void) {
     indexMat.emissiveIntensity = 0.35;
     hemi.color.set(tokenColor("--color-scene-sky", "#ffffff"));
     hemi.groundColor.set(tokenColor("--color-scene-floor", "#a8a59c"));
+    rim.color.set(tokenColor("--color-scene-rim", "#b4b4b4"));
     const glass = tokenColor("--color-glass", "#161718");
     dotColours[0]?.set(glass);
     dotColours[2]?.set(tokenColor("--color-dot", "#f2efe6"));
     // The unlit dots: the dot colour faintly over the glass, as in the poster.
     if (dotColours[0] && dotColours[2]) {
-      dotColours[1]?.copy(dotColours[0]).lerp(dotColours[2], 0.16);
+      dotColours[1]?.copy(dotColours[0]).lerp(dotColours[2], 0.09);
     }
     dotColours[3]?.set(signal);
     paintDisplay();
@@ -428,32 +434,15 @@ function createWorld(onDriven: (driven: boolean) => void) {
     }
     levels = levelsFor(state.programs[state.selected], state.programs);
   };
-
+  // The first paint, before the effect wires the world up.
   colours();
-  const offTheme = watchTheme(colours);
-
-  const offUnit = unitStore.subscribe((state, prev) => {
-    if (state.selected !== prev.selected || state.programs !== prev.programs) {
-      aim(state, prev);
-      paintDisplay();
-      if (state.steps !== prev.steps) unitSound("motor");
-    }
-    kick();
-  });
-  const offScene = sceneStore.subscribe((state, prev) => {
-    if (state.route !== prev.route) {
-      pose = poseFor(state.route);
-      paintDisplay();
-    }
-    kick();
-  });
 
   /* Picking: a reused ray, run on pointer events only, never per frame. */
   const raycaster = new Raycaster();
   const ndc = new Vector2();
   let pickCamera: PerspectiveCamera | null = null;
   const hits: Intersection[] = [];
-  picker.pick = (x, y) => {
+  const pick = (x: number, y: number): Target | null => {
     if (!pickCamera) return null;
     ndc.set(x, y);
     raycaster.setFromCamera(ndc, pickCamera);
@@ -462,6 +451,50 @@ function createWorld(onDriven: (driven: boolean) => void) {
     const hit = hits[0];
     return hit ? (targets.get(hit.object) ?? null) : null;
   };
+
+  /**
+   * Wires the world to the page: the theme, both stores and the picker.
+   * Returns its undo, so a remount (StrictMode, an Activity coming back)
+   * wires it again instead of leaving a unit that no longer listens.
+   */
+  function attach() {
+    // Whatever changed while detached: the route, the program, the finish.
+    pose = poseFor(sceneStore.getState().route);
+    const now = unitStore.getState();
+    // The nearest turn to where the dial stands, so it never spins back.
+    const angle = -dialAngle(now.selected, now.programs.length);
+    const turns = Math.round((dialTurn.value - angle) / (Math.PI * 2));
+    dialTarget = angle + turns * Math.PI * 2;
+    levels = levelsFor(now.programs[now.selected], now.programs);
+    colours();
+    const offTheme = watchTheme(colours);
+    const offUnit = unitStore.subscribe((state, prev) => {
+      if (
+        state.selected !== prev.selected ||
+        state.programs !== prev.programs
+      ) {
+        aim(state, prev);
+        paintDisplay();
+        if (state.steps !== prev.steps) unitSound("motor");
+      }
+      kick();
+    });
+    const offScene = sceneStore.subscribe((state, prev) => {
+      if (state.route !== prev.route) {
+        pose = poseFor(state.route);
+        paintDisplay();
+      }
+      kick();
+    });
+    picker.pick = pick;
+    return () => {
+      offTheme();
+      offUnit();
+      offScene();
+      if (picker.pick === pick) picker.pick = () => null;
+      pickCamera = null;
+    };
+  }
 
   /* Damped state. */
   const az = { value: pose.azimuth };
@@ -612,16 +645,18 @@ function createWorld(onDriven: (driven: boolean) => void) {
   return {
     root,
     frame,
+    attach,
+    /**
+     * Frees the GPU side. three.js uploads a disposed geometry, material or
+     * texture again on its next draw, so a world disposed by a remount that
+     * then comes back still renders.
+     */
     dispose() {
-      offTheme();
-      offUnit();
-      offScene();
-      picker.pick = () => null;
       for (const geometry of geometries) geometry.dispose();
       for (const material of materials) material.dispose();
       for (const texture of textures) texture.dispose();
-      dots.dispose();
-      holes.dispose();
+      // The instance buffers, which no geometry owns.
+      for (const mesh of instanced) mesh.dispose();
     },
   };
 }
@@ -635,7 +670,14 @@ export function World() {
   const [driven, setDriven] = React.useState(true);
   const [world] = React.useState(() => createWorld(setDriven));
   const slot = useSceneSlot();
-  React.useEffect(() => () => world.dispose(), [world]);
+  React.useEffect(() => {
+    const detach = world.attach();
+    kick();
+    return () => {
+      detach();
+      world.dispose();
+    };
+  }, [world]);
   useFrame((state, delta) => {
     if (state.camera instanceof PerspectiveCamera) {
       world.frame(
