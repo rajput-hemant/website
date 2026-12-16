@@ -1,0 +1,624 @@
+/* Scan only this edition, so another flavor's classes never leak in. */
+@import "tailwindcss" source(none);
+@source "./";
+/* Generated merge tables: their packed strings would read as class names. */
+@source not "./lib/cn-tables.ts";
+@source "../../app/f/broadside";
+@import "../../components/semantic/prefs/color-scheme.css";
+@import "../../components/semantic/command/shortcut-label.css";
+
+/* The pre-paint script resolves `theme: system`, so `dark:` follows data-theme. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+@custom-variant motion (&:where([data-motion="on"], [data-motion="on"] *));
+@custom-variant fine (@media (hover: hover) and (pointer: fine));
+
+/*
+ * The Broadside palette (docs/flavors/broadside.md). Bone stock by day, ink
+ * stock by night, and one lime that is the press's second colour. Lime is a
+ * fill on both (type on it is ink); where lime would be text on bone, the
+ * deep moss `signal-ink` stands in. Each token is one light-dark() pair,
+ * resolved by color-scheme, which data-theme pins, so an explicit choice
+ * wins over the OS.
+ */
+@theme static {
+  --color-ground: light-dark(#e5e3d9, #0b0c0a);
+  --color-raise: light-dark(#eeece3, #151713);
+  --color-ink: light-dark(#0c0d0b, #ecebe2);
+  --color-soft: light-dark(#34362f, #c4c3b8);
+  --color-faint: light-dark(#575a50, #9a9b90);
+  --color-line: light-dark(rgb(12 13 11 / 0.14), rgb(236 235 226 / 0.14));
+  --color-line-strong: light-dark(rgb(12 13 11 / 0.5), rgb(236 235 226 / 0.46));
+
+  /* The press's second colour, as a fill. Ink type sits on it in both themes. */
+  --color-signal: light-dark(#c9f23a, #cdf545);
+  --color-on-signal: #0c0d0b;
+  /* Where lime would be text or a thin rule on the ground. */
+  --color-signal-ink: light-dark(#3a5700, #cdf545);
+
+  --color-danger: light-dark(#9b1c1c, #ff8f7a);
+  --color-focus: light-dark(#0c0d0b, #cdf545);
+
+  /* The sheet reads these through tokenColor(): paper a step off the ground, so ink type reads on it in both themes. */
+  --color-scene-paper: light-dark(#f8f6ee, #1b1d18);
+  --color-scene-back: light-dark(#dedcd0, #11130f);
+  --color-scene-ink: light-dark(#0c0d0b, #ecebe2);
+  --color-scene-signal: light-dark(#c9f23a, #cdf545);
+  --color-scene-shade: light-dark(#2a2c24, #000000);
+  /* The dark stage a WebGL experiment sits on. */
+  --color-well: light-dark(#14150f, #050604);
+}
+
+@theme {
+  --font-sans:
+    var(--font-instrument), "Instrument Sans", ui-sans-serif, system-ui,
+    sans-serif;
+  --font-display:
+    var(--font-anybody), "Anybody", "Arial Narrow", "Helvetica Neue", Arial,
+    sans-serif;
+  --font-serif:
+    var(--font-instrument-serif), "Instrument Serif", Georgia, serif;
+
+  --text-meta: 0.75rem;
+  --text-meta--line-height: 1.3;
+  --text-meta-lg: 0.8125rem;
+  --text-meta-lg--line-height: 1.3;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.5;
+  --text-base: 1.0625rem;
+  --text-base--line-height: 1.55;
+  --text-lead: clamp(1.1875rem, 1.05rem + 0.55vw, 1.5rem);
+  --text-lead--line-height: 1.32;
+  --text-h3: clamp(1.625rem, 1.25rem + 1.2vw, 2.375rem);
+  --text-h3--line-height: 1.02;
+  --text-h2: clamp(2.5rem, 1.4rem + 4vw, 5.25rem);
+  --text-h2--line-height: 0.94;
+  --text-title: clamp(3rem, 1.2rem + 6.6vw, 8.5rem);
+  --text-title--line-height: 0.9;
+  --text-display: clamp(3.5rem, 1rem + 9.4vw, 11rem);
+  --text-display--line-height: 0.88;
+  --text-name: clamp(4.25rem, 0.5rem + 15.2vw, 15.5rem);
+  --text-name--line-height: 0.82;
+
+  --spacing-gutter: clamp(1rem, 0.2rem + 2.6vw, 3.5rem);
+  --spacing-section: clamp(5.5rem, 3rem + 7vw, 11rem);
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in: cubic-bezier(0.55, 0.05, 0.68, 0.19);
+  /* The wipe: a press closing, slow in the middle. */
+  --ease-wipe: cubic-bezier(0.77, 0, 0.18, 1);
+
+  --shadow-sheet:
+    0 1px 0 var(--color-line), 0 40px 80px -48px rgb(12 13 11 / 0.55);
+}
+
+@layer base {
+  :root {
+    color-scheme: light dark;
+    --duration-press: 110ms;
+    --duration-ui: 200ms;
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+    font-variant-numeric: lining-nums;
+  }
+
+  html {
+    background: var(--color-ground);
+    scrollbar-gutter: stable;
+    scroll-padding-top: 4.5rem;
+  }
+
+  body {
+    min-height: 100svh;
+    overflow-x: clip;
+    color: var(--color-ink);
+    background: var(--color-ground);
+    font-family: var(--font-sans);
+    font-size: var(--text-base);
+    line-height: var(--text-base--line-height);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* Paper tooth: a fixed grain over everything, so flat colour reads as stock. */
+  body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 250;
+    pointer-events: none;
+    opacity: 0.55;
+    mix-blend-mode: multiply;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .07 0'/></filter><rect width='160' height='160' filter='url(%23n)'/></svg>");
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-stretch: 106%;
+    letter-spacing: -0.035em;
+    text-wrap: balance;
+  }
+
+  :is(h1, h2, h3) em {
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-weight: 400;
+    font-stretch: 100%;
+    letter-spacing: -0.02em;
+    font-size: 1.08em;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  ::selection {
+    background: var(--color-signal);
+    color: var(--color-on-signal);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 3px;
+  }
+
+  a {
+    text-underline-offset: 0.24em;
+    text-decoration-thickness: 1px;
+  }
+
+  mark {
+    background: var(--color-signal);
+    color: var(--color-on-signal);
+    padding: 0 0.15em;
+  }
+}
+
+/* Scrollbars: ink thumb on a bone gutter. */
+@layer base {
+  html {
+    scrollbar-color: var(--color-ink) var(--color-raise);
+  }
+
+  * {
+    scrollbar-width: thin;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: var(--color-raise);
+  }
+
+  ::-webkit-scrollbar-thumb {
+    border: 2px solid var(--color-raise);
+    border-radius: 5px;
+    background: var(--color-faint);
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--color-ink);
+  }
+}
+
+/* The sheet's small print: tracked capitals. */
+@utility meta {
+  font-family: var(--font-sans);
+  font-size: var(--text-meta);
+  line-height: var(--text-meta--line-height);
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-variant-numeric: lining-nums tabular-nums;
+  color: var(--color-faint);
+}
+
+/* Figures set in the display face. */
+@utility figure {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-stretch: 100%;
+  letter-spacing: -0.02em;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+@utility serif {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+
+@layer components {
+  /* A plate on the page: a hairline frame on a raised ground. */
+  .plate {
+    background: var(--color-raise);
+    box-shadow: inset 0 0 0 1px var(--color-line);
+  }
+
+  .press {
+    transition: scale var(--duration-press) var(--ease-out);
+  }
+
+  .press:active {
+    scale: 0.97;
+  }
+
+  [data-motion="off"] .press:active {
+    scale: 0.99;
+  }
+
+  /* Crop marks at the corners of the viewport: the sheet is trimmed here. */
+  .crop {
+    position: fixed;
+    z-index: 40;
+    width: 14px;
+    height: 14px;
+    pointer-events: none;
+    border: 0 solid var(--color-line-strong);
+  }
+
+  .crop[data-at="tl"] {
+    top: 10px;
+    left: 10px;
+    border-top-width: 1px;
+    border-left-width: 1px;
+  }
+
+  .crop[data-at="tr"] {
+    top: 10px;
+    right: 10px;
+    border-top-width: 1px;
+    border-right-width: 1px;
+  }
+
+  .crop[data-at="bl"] {
+    bottom: 10px;
+    left: 10px;
+    border-bottom-width: 1px;
+    border-left-width: 1px;
+  }
+
+  .crop[data-at="br"] {
+    right: 10px;
+    bottom: 10px;
+    border-right-width: 1px;
+    border-bottom-width: 1px;
+  }
+
+  /* The index rows: the number, the title and the facts on one baseline. */
+  .row-title {
+    transition:
+      translate 420ms var(--ease-out),
+      color var(--duration-ui);
+  }
+
+  .row-n {
+    transition:
+      background-color var(--duration-ui),
+      color var(--duration-ui);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    [data-motion="on"] .row:hover .row-title,
+    [data-motion="on"] .row:focus-visible .row-title {
+      translate: 1.25rem 0;
+    }
+
+    .row:hover .row-n,
+    .row:focus-visible .row-n {
+      background-color: var(--color-signal);
+      color: var(--color-on-signal);
+    }
+  }
+
+  [data-scene-active] .row-n {
+    background-color: var(--color-signal);
+    color: var(--color-on-signal);
+  }
+}
+
+/*
+ * Kinetic type. Everything here is CSS: letters widen with the pointer (set
+ * per letter by the wave) or with scroll position, through the display
+ * face's width axis, and nothing runs while the page is still. Motion off,
+ * or a browser without scroll timelines, shows the resting setting.
+ */
+.wave-letter {
+  display: inline-block;
+  font-stretch: var(--w, 108%);
+  transition: font-stretch 180ms var(--ease-out);
+}
+
+[data-motion="off"] .wave-letter {
+  transition: none;
+}
+
+@supports (animation-timeline: view()) {
+  [data-motion="on"] .scroll-wide {
+    animation: widen linear both;
+    animation-timeline: view();
+    animation-range: entry 0% cover 55%;
+  }
+
+  [data-motion="on"] .scroll-narrow {
+    animation: narrow linear both;
+    animation-timeline: view();
+    animation-range: exit 0% exit 100%;
+  }
+
+  [data-motion="on"] .rise {
+    animation: rise linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 40%;
+  }
+
+  [data-motion="on"] .drift {
+    animation: drift linear both;
+    animation-timeline: view();
+    animation-range: cover;
+  }
+
+  [data-motion="on"] .drift-back {
+    animation: drift-back linear both;
+    animation-timeline: view();
+    animation-range: cover;
+  }
+
+  [data-motion="on"] .rail {
+    animation: rail linear both;
+    animation-timeline: scroll(root);
+  }
+}
+
+@keyframes widen {
+  from {
+    font-stretch: 64%;
+    letter-spacing: 0.01em;
+  }
+
+  to {
+    font-stretch: 112%;
+    letter-spacing: -0.035em;
+  }
+}
+
+@keyframes narrow {
+  to {
+    font-stretch: 70%;
+    opacity: 0.35;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 2.5rem;
+  }
+}
+
+@keyframes drift {
+  from {
+    translate: 12% 0;
+  }
+
+  to {
+    translate: -22% 0;
+  }
+}
+
+@keyframes drift-back {
+  from {
+    translate: -26% 0;
+  }
+
+  to {
+    translate: 8% 0;
+  }
+}
+
+@keyframes rail {
+  from {
+    scale: 1 0;
+  }
+
+  to {
+    scale: 1 1;
+  }
+}
+
+/* The scroll rail: a hairline down the right edge that fills as the page is read. */
+.rail {
+  position: fixed;
+  top: 0;
+  right: 0;
+  z-index: 40;
+  width: 3px;
+  height: 100svh;
+  background: var(--color-signal);
+  transform-origin: top;
+  pointer-events: none;
+  scale: 1 0;
+}
+
+@supports not (animation-timeline: scroll()) {
+  .rail {
+    display: none;
+  }
+}
+
+/* Motion off (OS or preference): no travel, but colour, opacity and strokes still ease, shorter. */
+[data-motion="off"] *,
+[data-motion="off"] *::before,
+[data-motion="off"] *::after {
+  scroll-behavior: auto !important;
+  animation-duration: 1ms !important;
+  animation-iteration-count: 1 !important;
+}
+
+[data-motion="off"] .rail {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-motion]) *,
+  html:not([data-motion]) *::before,
+  html:not([data-motion]) *::after {
+    animation-duration: 1ms !important;
+    transition-duration: 120ms !important;
+  }
+}
+
+/*
+ * Page changes are a wipe: the old page lifts and dims, the new one is
+ * revealed from the foot upward like a sheet pulled off the press. The
+ * header, the frame and the sheet stay put.
+ */
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+
+::view-transition-group(site-header),
+::view-transition-group(scene),
+::view-transition-group(scene-canvas) {
+  animation: none;
+  z-index: 100;
+}
+
+::view-transition-old(site-header),
+::view-transition-old(scene),
+::view-transition-old(scene-canvas) {
+  display: none;
+}
+
+::view-transition-new(site-header),
+::view-transition-new(scene),
+::view-transition-new(scene-canvas) {
+  animation: none;
+}
+
+::view-transition-old(.page-out) {
+  animation: page-out 420ms var(--ease-wipe) both;
+}
+
+::view-transition-new(.page-in) {
+  animation: page-in 720ms var(--ease-wipe) 80ms both;
+}
+
+@keyframes page-out {
+  to {
+    opacity: 0.2;
+    translate: 0 -5svh;
+    scale: 0.985;
+  }
+}
+
+@keyframes page-in {
+  from {
+    clip-path: inset(100% 0 0 0);
+    translate: 0 6svh;
+  }
+
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+[data-motion="off"]::view-transition-old(.page-out) {
+  animation: fade 140ms linear both reverse;
+}
+
+[data-motion="off"]::view-transition-new(.page-in) {
+  animation: fade 160ms linear both;
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/*
+ * The resume on paper. It lives here rather than in a CSS module, so
+ * prefetching /resume never preloads a stylesheet the page doesn't use.
+ */
+@page {
+  size: A4;
+  margin: 13mm 15mm 14mm;
+}
+
+@media print {
+  [data-print="hide"] {
+    display: none !important;
+  }
+
+  body::after,
+  .crop,
+  .rail {
+    display: none !important;
+  }
+
+  html,
+  body {
+    background: white;
+    color: black;
+  }
+
+  /* Type is set in rem; scaling the root sizes the print for paper. */
+  html:has(.resume-sheet) {
+    font-size: 11px;
+    color-scheme: light;
+    background: none;
+  }
+
+  body:has(.resume-sheet) {
+    padding: 0;
+  }
+
+  .resume-sheet {
+    max-width: none;
+    padding: 0;
+    box-shadow: none;
+    background: none;
+  }
+
+  .resume-sheet,
+  .resume-sheet * {
+    color: #000 !important;
+    border-color: #000 !important;
+    box-shadow: none !important;
+  }
+
+  .resume-sheet a {
+    text-decoration: none;
+  }
+
+  .resume-sheet h2 {
+    break-after: avoid;
+  }
+
+  .print-keep {
+    break-inside: avoid;
+  }
+}
+
+/* The 3D layer is screen only: canvases, their posters and the glyph hosts do not print. */
+@media print {
+  canvas,
+  [data-scene-root],
+  [data-scene-slot],
+  [data-scene-view],
+  [data-scene-poster] {
+    display: none !important;
+  }
+}
