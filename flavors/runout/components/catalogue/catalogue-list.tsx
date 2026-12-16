@@ -36,7 +36,7 @@ export function CatalogueList({
               <span className="hidden mono text-ink sm:block">
                 {release.catalogue}
               </span>
-              <span className="row-span-2 block aspect-square w-16 bg-sunk sm:row-span-1 sm:w-[4.5rem]">
+              <span className="sleeve-edge row-span-2 block aspect-square w-16 bg-sunk sm:row-span-1 sm:w-[4.5rem]">
                 {spec ? (
                   <SleeveArt spec={spec} className="block size-full" />
                 ) : null}

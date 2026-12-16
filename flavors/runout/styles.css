@@ -188,6 +188,13 @@
   }
 
   /* A sleeve in the catalogue lifts a hair on hover; the showing one is marked. */
+  /* A printed sleeve's edge, in the page's line colour: a dark sleeve on
+     the vinyl ground, or a pale one on paper, still has a border. */
+  .sleeve-edge {
+    outline: 1px solid var(--color-line);
+    outline-offset: -1px;
+  }
+
   .sleeve-card {
     transition:
       translate var(--duration-ui) var(--ease-out),

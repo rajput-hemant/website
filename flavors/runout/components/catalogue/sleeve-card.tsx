@@ -26,7 +26,7 @@ export function SleeveCard({
       data-voice="sleeve"
       className={cn("group block outline-offset-4", className)}
     >
-      <div className="sleeve-card aspect-square w-full bg-sunk">
+      <div className="sleeve-card sleeve-edge aspect-square w-full bg-sunk">
         <SleeveArt spec={spec} className="block size-full" />
       </div>
       <p className="mt-4 flex justify-between gap-3 mono">
