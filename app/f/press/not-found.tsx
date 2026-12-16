@@ -27,7 +27,7 @@ export default function NotFound() {
           <p className="slug">Spoiled sheet &nbsp;/&nbsp; 404</p>
           <Overprint
             as="h1"
-            className="mt-5 pb-[0.08em] text-display [--mis:5]"
+            className="mt-5 pb-[0.08em] text-display [--mis:3]"
           >
             This sheet was never printed
           </Overprint>
