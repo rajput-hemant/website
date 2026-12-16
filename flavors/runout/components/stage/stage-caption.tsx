@@ -14,13 +14,13 @@ export type CaptionRelease = {
 };
 
 const buttonClass =
-  "press hidden min-h-11 items-center gap-2 px-1 font-mono text-micro tracking-[0.02em] text-soft transition-colors duration-(--duration-ui) live:inline-flex fine:hover:text-ink aria-pressed:text-accent";
+  "press group hidden min-h-11 items-center gap-2 px-1 font-mono text-micro tracking-[0.02em] text-soft transition-colors duration-(--duration-ui) live:inline-flex fine:hover:text-ink aria-pressed:text-accent";
 
 /**
  * What is on the turntable: catalogue number, title and side, in mono under
  * the stage. Hovering a row in the catalogue changes the record, and the
- * caption follows it. Live, two quiet controls: play, which turns the
- * record under the light (with sound, when sound is on), and turn over.
+ * caption follows it. Live, two quiet controls: Play, a toggle that turns
+ * the record under the light (with sound, when sound is on), and Turn over.
  */
 export function StageCaption({
   releases,
@@ -58,9 +58,10 @@ export function StageCaption({
         >
           <span
             aria-hidden
-            className="inline-block size-2 rounded-full border border-current"
+            className="inline-block size-2 rounded-full border border-current transition-colors duration-(--duration-ui) group-aria-pressed:bg-current"
           />
-          {playing ? "Stop" : "Play"}
+          {/* One name for a toggle: aria-pressed says whether it is on. */}
+          Play
         </button>
         <button
           type="button"

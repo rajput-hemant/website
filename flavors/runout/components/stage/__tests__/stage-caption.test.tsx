@@ -43,11 +43,15 @@ describe("stage caption", () => {
         <StageCaption releases={releases} current={1} />
       </React.StrictMode>
     );
-    fireEvent.click(screen.getByRole("button", { name: "Play" }));
+    const play = screen.getByRole("button", { name: "Play" });
+    expect(play.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(play);
     expect(deckStore.getState().playing).toBe(true);
+    expect(play.getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByRole("status").textContent).toBe("Playing");
-    fireEvent.click(screen.getByRole("button", { name: "Stop" }));
+    fireEvent.click(screen.getByRole("button", { name: "Play" }));
     expect(deckStore.getState().playing).toBe(false);
+    expect(screen.getByRole("status").textContent).toBe("Stopped");
     fireEvent.click(
       screen.getByRole("button", { name: "Turn over to Side B" })
     );
