@@ -8,7 +8,7 @@ import { employmentLabels } from "@/lib/data/labels";
 import { formatMonthYear, formatTenure, pad2 } from "@/lib/format";
 import { hostedResumeLabel } from "@/lib/resume/hosted-resume";
 import type { ResumeData } from "@/lib/resume/load";
-import { safeHref } from "@/lib/safe-href";
+import { EXTERNAL_REL, safeHref } from "@/lib/safe-href";
 
 import { PrintButton } from "./print-button";
 
@@ -104,7 +104,7 @@ export function ResumeDocument({
             <a
               href={safeHref(profile.resumeUrl)}
               target="_blank"
-              rel="noopener noreferrer"
+              rel={EXTERNAL_REL}
               className="inline-flex min-h-11 items-center font-semibold underline decoration-cut underline-offset-[0.2em]"
             >
               Also on {hostedResumeLabel(profile.resumeUrl)}

@@ -8,7 +8,7 @@ import {
 
 import type { Now, Question } from "@/lib/data/types";
 import { formatTimestamp, pad2 } from "@/lib/format";
-import { isInternalHref, safeHref } from "@/lib/safe-href";
+import { EXTERNAL_REL, isInternalHref, safeHref } from "@/lib/safe-href";
 
 const NOTES = 3;
 const EXCERPT = 160;
@@ -29,7 +29,7 @@ function NowNote({ text, link }: Now["items"][number]) {
     <a
       href={safeHref(link)}
       target="_blank"
-      rel="noopener noreferrer"
+      rel={EXTERNAL_REL}
       className={className}
     >
       {text}

@@ -21,7 +21,7 @@ import {
   projectMetadata,
   projectStaticParams,
 } from "@/lib/data/project-page";
-import { safeHref } from "@/lib/safe-href";
+import { EXTERNAL_REL, safeHref } from "@/lib/safe-href";
 
 type ProjectPageProps = { params: Promise<{ slug: string }> };
 
@@ -90,7 +90,7 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
                 <a
                   href={safeHref(link.href)}
                   target="_blank"
-                  rel="noopener noreferrer"
+                  rel={EXTERNAL_REL}
                   data-ticket-punch={
                     link.href === project.live ? "" : undefined
                   }

@@ -13,7 +13,7 @@ import type {
 } from "@/lib/data/types";
 import { formatMonthYear, formatTenure } from "@/lib/format";
 import { hostedResumeLabel } from "@/lib/resume/hosted-resume";
-import { safeHref } from "@/lib/safe-href";
+import { EXTERNAL_REL, safeHref } from "@/lib/safe-href";
 
 import { PrintButton } from "./print-button";
 import styles from "./resume.module.css";
@@ -95,7 +95,7 @@ export function ResumeDocument({
             <a
               href={safeHref(profile.resumeUrl)}
               target="_blank"
-              rel="noopener noreferrer"
+              rel={EXTERNAL_REL}
               className="inline-flex min-h-11 items-center font-bold underline decoration-2 underline-offset-[0.2em]"
             >
               Also on {hostedResumeLabel(profile.resumeUrl)}

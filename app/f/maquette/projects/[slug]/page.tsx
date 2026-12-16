@@ -24,7 +24,7 @@ import {
   projectStaticParams,
 } from "@/lib/data/project-page";
 import { pad2 } from "@/lib/format";
-import { safeHref } from "@/lib/safe-href";
+import { EXTERNAL_REL, safeHref } from "@/lib/safe-href";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -87,7 +87,7 @@ export default async function ProjectPage({ params }: Props) {
                 key={link.href}
                 href={safeHref(link.href)}
                 target="_blank"
-                rel="noopener noreferrer"
+                rel={EXTERNAL_REL}
                 className={buttonClass({
                   variant: i === 0 ? "ink" : "outline",
                 })}

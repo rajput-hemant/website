@@ -16,7 +16,7 @@ import { cn } from "@/flavors/survey/lib/utils";
 import { employmentLabels } from "@/lib/data/labels";
 import type { Experience } from "@/lib/data/types";
 import { formatDateRange } from "@/lib/format";
-import { safeHref } from "@/lib/safe-href";
+import { EXTERNAL_REL, safeHref } from "@/lib/safe-href";
 
 import { RidgeGlyph } from "./ridge-glyph";
 import { POSTER_BOX } from "./ridge-poster";
@@ -101,7 +101,7 @@ export function RoleTransect({
             <a
               href={safeHref(role.companyUrl)}
               target="_blank"
-              rel="noopener noreferrer"
+              rel={EXTERNAL_REL}
               className="underline decoration-transparent underline-offset-[0.2em] fine:hover:decoration-contour"
             >
               {role.company}

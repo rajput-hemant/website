@@ -16,7 +16,7 @@ import { getRelief } from "@/flavors/survey/lib/sheet";
 
 import { getProjects } from "@/lib/data";
 import { projectMetadata, projectStaticParams } from "@/lib/data/project-page";
-import { safeHref } from "@/lib/safe-href";
+import { EXTERNAL_REL, safeHref } from "@/lib/safe-href";
 
 type ProjectPageProps = { params: Promise<{ slug: string }> };
 
@@ -86,7 +86,7 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
                 <a
                   href={safeHref(link.href)}
                   target="_blank"
-                  rel="noopener noreferrer"
+                  rel={EXTERNAL_REL}
                 >
                   {link.label}
                   <span aria-hidden>↗</span>

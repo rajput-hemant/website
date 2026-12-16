@@ -255,10 +255,11 @@ Net-lines estimate (negative = lines removed), two buckets, not to be blended:
   - Preserved: every real route; inherited-key inputs now fall back correctly.
   - Accept: unit test that `asSceneRoute("constructor")` returns the fallback.
 
-- [ ] **WS-B-010** `P4` `deslop:style` Hand-typed `rel="noopener noreferrer"` where `EXTERNAL_REL` exists.
+- [x] **WS-B-010** `P4` `deslop:style` Hand-typed `rel="noopener noreferrer"` where `EXTERNAL_REL` exists.
   - Where: `flavors/calibre/components/resume/resume-document.tsx:69`, `flavors/drawing-set/components/home/current-revision.tsx:32`, `flavors/jacquard/.../resume-document.tsx:67`, `flavors/mission/.../resume-document.tsx:67`, `flavors/press/.../resume-document.tsx:71`, `flavors/survey/.../resume-document.tsx:94`, `flavors/survey/components/work/role-transect.tsx:104`. `flavors/survey/components/site/site-footer.tsx:54` already uses the constant.
   - Cut / replace: use `EXTERNAL_REL` (`lib/safe-href.ts:15`) or `hrefProps` (`lib/safe-href.ts:101`). net: 0.
   - Preserved: same attribute value. Accept: `rg 'rel="noopener noreferrer"' flavors` is empty in this partition.
+  - Done (2026-12-16, `lane/leftovers`): every hand-typed `rel` outside `components/ui` in the ten editions uses `EXTERNAL_REL`: nine resume documents, the eight `app/f/*/projects/[slug]` pages, Survey's role transect, Drawing Set's current revision and Timetable's line guide (the WS-A-027 bullet). The per-edition `components/ui` links (`external-link.tsx`, `arrow-link.tsx`, Surface `primitives.tsx` and `rich-text.tsx`) keep the literal: those files are not edited by agents.
 
 - [ ] **WS-B-011** `P3` `ponytail:stdlib` Drawing Set REV stamp formatters duplicate `formatRevision`.
   - Where: `flavors/drawing-set/components/site/site-footer.tsx:28-33` (`revision`) and `flavors/drawing-set/components/projects/sheet.ts:11-14` (`revOf`).
