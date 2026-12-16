@@ -1,3 +1,5 @@
+import { notFound } from "next/navigation";
+
 import { getSiteIdentity } from "@/lib/data";
 import { formatTimestamp } from "@/lib/format";
 import {
@@ -36,10 +38,13 @@ export async function askQuestionImageParams() {
   return questions.map((question) => ({ slug: question.slug }));
 }
 
-/** The social card for one ask conversation, or the ask page's card if it's gone. */
+/**
+ * The social card for one ask conversation. A slug with no published
+ * question is a 404, as it is for the page beside it.
+ */
 export async function renderAskQuestionImage(slug: string) {
   const question = await findPublishedQuestion(slug);
-  if (!question) return renderPageOgImage("/ask");
+  if (!question) notFound();
   const site = await getSiteIdentity();
 
   return renderOgImage(
