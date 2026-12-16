@@ -109,13 +109,18 @@ export default async function HomePage() {
         >
           <SectionHead
             id="work-heading"
-            kicker={`Plates ${pad2(1)} to ${pad2(shownPlates.length)}`}
+            kicker={`${pad2(shownPlates.length)} of ${pad2(plates.length)} plates`}
             title={
               <>
                 Selected <em className="font-italic">work</em>
               </>
             }
-            aside={<span>Point at a plate to see it through the glass</span>}
+            aside={
+              /* Only true while the glass is live and something can point. */
+              <span className="invisible fine:in-data-scene-live:visible">
+                Point at a plate to see it through the glass
+              </span>
+            }
             className="border-b-0"
           />
           <PlateList plates={shownPlates} projects={shown} />
