@@ -391,9 +391,9 @@ export function findConstellation(sky: Sky, slug: string | null) {
   return sky.constellations.find((c) => c.slug === slug) ?? null;
 }
 
-/** A star's apparent size in CSS px at rest, from its magnitude. */
+/** A star's disc diameter in plate units (1200 across), from its magnitude. */
 export function starSize(mag: number): number {
-  return clamp(0.9 + (MAG_LIMIT - mag) * 0.62, 0.9, 5.4);
+  return clamp(2.4 + (MAG_LIMIT - mag) * 1.9, 2.4, 16);
 }
 
 const pad = (n: number) => String(n).padStart(2, "0");

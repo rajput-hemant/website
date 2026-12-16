@@ -462,6 +462,11 @@ export function createSkyWorld(
     selected = nextSelected;
     pointUniforms.uSel.value = selected;
     if (!same) setTarget(aim, instant);
+    else {
+      // A new page can bring a new label layer for the same aim.
+      labelsDirty = true;
+      kick();
+    }
   }
 
   function lit() {

@@ -248,7 +248,8 @@
     position: absolute;
     left: 0;
     top: 0;
-    translate: -50% 0;
+    /* Sits on its point the way SVG text sits on its baseline. */
+    translate: -50% -82%;
     font-family: var(--font-italic);
     font-style: italic;
     font-size: clamp(0.8125rem, 0.7rem + 0.3vw, 1rem);
@@ -328,7 +329,7 @@
     fill: var(--color-sky-ink);
     font-family: var(--font-italic);
     font-style: italic;
-    font-size: 17px;
+    font-size: 23px;
     letter-spacing: 0.16em;
     text-anchor: middle;
     text-transform: uppercase;

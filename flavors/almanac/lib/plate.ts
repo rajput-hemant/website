@@ -156,9 +156,13 @@ const inside = (p: { x: number; y: number }, m = MARGIN) =>
 /** A figure star's radius in plate units (CSS px at the plate's own size). */
 export const starRadius = (mag: number) => starSize(mag) / 2;
 
-/** A field star's radius: nearer stars a touch larger, as the live sky draws them. */
+/**
+ * A field star's radius: smaller than a figure star of the same magnitude,
+ * so the figures read first, and nearer stars a touch larger, as the live
+ * sky draws them.
+ */
 export const fieldRadius = (s: { mag: number; depth: number }) =>
-  starRadius(s.mag) * Math.sqrt(SPHERE / s.depth);
+  starRadius(s.mag) * 0.5 * Math.sqrt(SPHERE / s.depth);
 
 /** Polylines through `points`, broken wherever a point falls out of view. */
 function polyline(
@@ -297,7 +301,7 @@ export function figureGlyph(c: Constellation, size: number, pad = 0.16) {
   const stars = raw.map((p) => ({
     x: size / 2 + p.x * k,
     y: size / 2 + p.y * k,
-    r: starRadius(p.mag) * (size / 120),
+    r: starRadius(p.mag) * (size / 260),
   }));
   const lines = c.edges.flatMap(([a, z]) => {
     const p = stars[a];

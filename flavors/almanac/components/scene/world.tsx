@@ -1,4 +1,5 @@
 import * as React from "react";
+import { PLATE_H, PLATE_W } from "@/flavors/almanac/lib/plate";
 import { useFrame, useThree } from "@react-three/fiber";
 import { PerspectiveCamera } from "three";
 
@@ -18,6 +19,10 @@ export function World() {
     const labels: LabelSink = (project, sky, selected) => {
       const layer = layerOf(slot?.current);
       if (!layer) return;
+      // The poster sets each name 34 plate units under its figure.
+      const below =
+        34 *
+        Math.max(layer.clientWidth / PLATE_W, layer.clientHeight / PLATE_H);
       for (const el of layer.children) {
         if (!(el instanceof HTMLElement)) continue;
         const c = sky.constellations[Number(el.dataset.con)];
@@ -32,7 +37,7 @@ export function World() {
           if (p) low = Math.max(low, p.y);
         }
         el.hidden = false;
-        el.style.transform = `translate(${Math.round(centre.x)}px, ${Math.round(low + 22)}px)`;
+        el.style.transform = `translate(${Math.round(centre.x)}px, ${Math.round(low + below)}px)`;
         el.toggleAttribute("data-selected", c.index === selected);
       }
       delete layer.dataset.moving;
