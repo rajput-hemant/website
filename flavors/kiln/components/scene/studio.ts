@@ -21,6 +21,7 @@ import {
 
 import {
   lightMaterial,
+  qualityMaterial,
   vesselMaterial,
   type StudioLight,
 } from "./vessel-material";
@@ -42,6 +43,9 @@ const RECLAIM = 0.55;
 const WHEEL = 1.9;
 /** The angle a pot comes to rest at, so the drips face the window. */
 const REST = -0.35;
+/** How fast a flung pot slows, per second, and below what speed it stops. */
+const DRAG = 3.2;
+const STOP = 0.002;
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 const easeOut = (t: number) => 1 - (1 - clamp01(t)) ** 3;
@@ -58,6 +62,11 @@ export type Turn = {
   /** Radians the pointer turned the pot since the last frame. */
   delta: number;
   dragging: boolean;
+  /**
+   * The pointer's speed when it let go, radians a second: 0 when it was
+   * held still first, so a pot only coasts when it is flung.
+   */
+  fling: number;
 };
 
 const shadowVertex = /* glsl */ `
@@ -134,7 +143,7 @@ export class Studio {
     floor: "#cdb79a",
   };
 
-  constructor(private readonly quality: 1 | 2) {
+  constructor(private quality: 1 | 2) {
     this.root.scale.setScalar(MM);
     this.root.add(this.turntable);
     this.wheel = new Mesh(
@@ -231,19 +240,28 @@ export class Studio {
       this.t += step;
       moving = this.advance(step);
     }
+    // A held pot follows the pointer and sleeps while the pointer rests;
+    // each move kicks the clock. Let go, it coasts only if it was flung.
     if (turn.delta !== 0) {
       this.angle += turn.delta;
-      this.coast = turn.delta / Math.max(step, 1 / 120);
       turn.delta = 0;
       moving = true;
-    } else if (!turn.dragging && Math.abs(this.coast) > 0.002) {
-      this.angle += this.coast * step;
-      this.coast *= Math.exp(-step * 3.2);
-      moving = true;
-    } else if (!turn.dragging) {
-      this.coast = 0;
     }
-    if (turn.dragging) moving = true;
+    if (turn.dragging) {
+      this.coast = 0;
+    } else {
+      if (turn.fling !== 0) {
+        this.coast = turn.fling;
+        turn.fling = 0;
+      }
+      if (Math.abs(this.coast) > STOP) {
+        this.angle += this.coast * step;
+        this.coast *= Math.exp(-step * DRAG);
+        moving = true;
+      } else {
+        this.coast = 0;
+      }
+    }
     this.turntable.rotation.y = this.angle;
 
     const target = this.shown?.span ?? this.span;
@@ -255,6 +273,19 @@ export class Studio {
     }
     this.frameCamera(camera, aspect);
     return moving;
+  }
+
+  /**
+   * Follows a tier change: every cached pot's material moves to the new
+   * quality (recompiled on its next draw), and pots thrown from now on use
+   * the new detail. Says whether anything changed.
+   */
+  setQuality(quality: 1 | 2): boolean {
+    if (quality === this.quality) return false;
+    this.quality = quality;
+    for (const entry of this.cache.values())
+      qualityMaterial(entry.mesh.material, quality);
+    return true;
   }
 
   dispose() {

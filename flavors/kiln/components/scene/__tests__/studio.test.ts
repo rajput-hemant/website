@@ -28,7 +28,7 @@ const colors: StudioColors = {
   wheel: "#888888",
 };
 
-const still = () => ({ delta: 0, dragging: false });
+const still = () => ({ delta: 0, dragging: false, fling: 0 });
 
 /** Runs frames until the studio rests, or gives up after `max`. */
 function run(
@@ -73,16 +73,45 @@ describe("the studio", () => {
     studio.dispose();
   });
 
-  it("keeps a turn's momentum, then stops", () => {
+  it("coasts after a fling, then stops", () => {
     const studio = new Studio(1);
     const camera = new PerspectiveCamera(10, 0.8, 0.1, 80);
     studio.show(board("one"), "instant");
     run(studio, camera);
     expect(
-      studio.frame(1 / 60, camera, 0.8, { delta: 0.05, dragging: false })
+      studio.frame(1 / 60, camera, 0.8, {
+        delta: 0.05,
+        dragging: false,
+        fling: 6,
+      })
     ).toBe(true);
-    expect(run(studio, camera)).toBeLessThan(2000);
+    const frames = run(studio, camera);
+    expect(frames).toBeGreaterThan(30);
+    expect(frames).toBeLessThan(400);
     expect(studio.frame(1 / 60, camera, 0.8, still())).toBe(false);
+    studio.dispose();
+  });
+
+  it("lets the clock sleep while a pot is held still, and does not coast after", () => {
+    const studio = new Studio(1);
+    const camera = new PerspectiveCamera(10, 0.8, 0.1, 80);
+    studio.show(board("one"), "instant");
+    run(studio, camera);
+    const held = { delta: 0.2, dragging: true, fling: 0 };
+    expect(studio.frame(1 / 60, camera, 0.8, held)).toBe(true);
+    expect(studio.frame(1 / 60, camera, 0.8, held)).toBe(false);
+    held.dragging = false;
+    expect(studio.frame(1 / 60, camera, 0.8, held)).toBe(false);
+    studio.dispose();
+  });
+
+  it("moves its pots to the light material when the tier steps down", () => {
+    const studio = new Studio(2);
+    studio.show(board("one"), "instant");
+    studio.show(board("two"), "instant");
+    expect(studio.setQuality(2)).toBe(false);
+    expect(studio.setQuality(1)).toBe(true);
+    expect(studio.setQuality(1)).toBe(false);
     studio.dispose();
   });
 
@@ -160,6 +189,26 @@ describe("binding the studio", () => {
     document.documentElement.dataset.theme = "light";
     await Promise.resolve();
     expect(read).toHaveBeenCalledTimes(2);
+  });
+
+  it("follows a tier change and stops after detach", () => {
+    const scene = new Scene();
+    sceneStore.setState({ tier: 2, board: board("first") });
+    const bound = bindStudio(
+      scene,
+      2,
+      () => colors,
+      () => true
+    );
+    const quality = vi.spyOn(bound.studio, "setQuality");
+    sceneStore.setState({ tier: 1 });
+    expect(quality).toHaveBeenLastCalledWith(1);
+    sceneStore.setState({ tier: 0 });
+    expect(quality).toHaveBeenCalledTimes(1);
+    bound.detach();
+    sceneStore.setState({ tier: 2 });
+    expect(quality).toHaveBeenCalledTimes(1);
+    sceneStore.setState({ tier: 0 });
   });
 
   it("does not throw a pot when motion is off", () => {
