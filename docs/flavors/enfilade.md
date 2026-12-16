@@ -38,7 +38,7 @@ The Enfilade edition (registry id `enfilade`) hangs the portfolio as a quiet ret
 
 ## Pages
 
-- **Home: the walk.** The entrance (name, headline, works, practising since, studio), the chronology wall, then four featured works, each a station with its wall label on the side away from the work, then the exit, looking back, with the rest of the collection, and what is currently on view. On `lg` the rooms stand sticky behind the text and the camera walks to each station as it crosses the middle of the screen; a small bottom bar names the station ("No. 03 leetcode 3/6") with previous and next buttons, and the arrow keys or `j` and `k` step along while the walk is on screen. On phones each station carries its own drawn room above its label: a vertical sequence, not a shrunken scene.
+- **Home: the walk.** The entrance (name, headline, works, practising since, studio), the chronology wall, then four featured works, each a station with its wall label on the side away from the work, then the exit, looking back, with the rest of the collection, and what is currently on view. On `lg` the rooms stand sticky behind the text and the camera walks to each station as it crosses the middle of the screen; a small bottom bar names the station ("No. 03 leetcode 3/6") with previous and next buttons, and the arrow keys or `j` and `k` step along while the walk is on screen. On phones each station carries its own drawn room above its label: a vertical sequence, not a shrunken scene. Phone plates use a tight lens (`tight`): it opens only as far as a 5:4 frame and lets the room crop at the sides, so the work keeps its size in a tall frame.
 - **Works (/projects):** the hang in plan, ceiling lifted, then the full catalogue as a numbered list with medium and collection. Pointing at or focusing an entry lights its work in the plan.
 - **Catalogue entry (/projects/[slug]):** an installation view of the work in its bay, "Installation view, Gallery I, bay VI"; the entry (italic title, tagline, a tombstone of year, medium, collection and where it hangs); the catalogue essay with a drop cap; materials; the works either side.
 - **Experience (/work):** the chronology wall at full size, then each role's notes, "Role 03 · Closed".
@@ -48,22 +48,24 @@ The Enfilade edition (registry id `enfilade`) hangs the portfolio as a quiet ret
 
 ## Motion and interaction
 
-- **Fixed vantage points.** The camera never free-roams. `lib/scene/hall.ts` defines every station (`vantage`): the entrance looking down the axis, each work from across its bay at eye height and three quarters, the exit looking back, the plan from above, and the empty bay. A walk between two eases slow to leave and slow to arrive (`walkEase`, a cubic in-out), takes 0.9 to 2.4 s by distance (`walkSeconds`), dips the eye a few centimetres mid-step and lets the gaze lead the feet (`between`). A new route or a new hang arrives without walking.
+- **Fixed vantage points.** The camera never free-roams. `lib/scene/hall.ts` defines every station (`vantage`): the entrance standing a little right of the axis and turned toward the left wall, so the line of doorways vanishes at about two thirds of the frame, clear of the name; each work from across its bay at eye height and three quarters; the exit just inside the last bay, turned back toward the left wall so the doorways frame the works hung on the way; the plan from above, and the empty bay. A walk between two eases slow to leave and slow to arrive (`walkEase`, a cubic in-out), takes 0.9 to 2.4 s by distance (`walkSeconds`), dips the eye a few centimetres mid-step and lets the gaze lead the feet (`walkPoint`, writing into reused buffers, so a walk allocates nothing per frame). A new route or a new hang arrives without walking. The walk tween runs on the shared clock and the frame loop goes idle the moment it lands.
 - **Light follows attention.** The focused work's key spot comes up, its neighbours take a softer fill, the rest rest. Pointing at a wall label (`data-scene-item="work:<n>"`) lights its work.
 - **Parallax.** A hand's breadth of damped parallax from a fine pointer only.
 - **Zero idle frames.** Frames run through the shared clock only while walking, fading lights or settling parallax; an idle page renders nothing.
 - **Page changes** cross-fade with the house lights dimming and lifting (View Transitions); the header and the canvas keep their place.
+- **Keyboard and announcements.** The station bar's buttons and the arrow, `j` and `k` keys step stations; the bar's station name is a polite live region, so a screen reader hears each arrival.
 - **Motion off or reduced:** the scene loader never mounts, so the drawn plates are the whole picture; the walk jumps between stations and the plates swap without transition.
 
 ## 3D: the galleries
 
 One persistent R3F scene in the shared session's viewport mode (`createSessionScene` with `viewport`, `components/scene/scene-root.tsx`): one fixed canvas behind the page, lent to each page's `[data-scene-slot]` (`components/scene/stage.tsx`).
 
-- **Procedural and light.** The architecture is merged into a handful of meshes: floor, ceiling, walls with their doorway partitions, laylights. Works are extruded silhouettes (`lib/scene/forms.ts`), the wire-frame material is edges only. Plinths, labels and contact shadows are merged. All beams are one vertex-coloured additive mesh and all pools another, repainted only when a light changes. Hemisphere fill, one key spotlight (shadows at tier 2 only) and two neighbour fills. No models, no textures but two small canvas ramps.
+- **Procedural and light.** The architecture is merged into a handful of meshes: floor, ceiling, walls with their doorway partitions, laylights. Works are extruded silhouettes (`lib/scene/forms.ts`), the wire-frame material is edges only. Plinths, labels and contact shadows are merged. All beams are one vertex-coloured additive mesh and all pools another, repainted only when a light changes. Hemisphere fill (daylight in the light theme: the warm ceiling bounce mixed with white at an intensity near pi, because the Lambert albedo is divided by pi; the dark theme keeps the spotlit night), one key spotlight (shadows at tier 2 only) and two neighbour fills. No models, no textures but two small canvas ramps; the beam ramp feathers at its sides so a beam reads as light, not a panel. On the plan the walls are cut at plan height like a drawn plan and the lintels hide, in the scene and the plates alike.
 - **The hang travels on the slot.** `data-scene-board` carries `encodePlan`: the focus and three characters a work (form, material, height), so the server decides the hang and the client never fetches.
 - **Lens fitting.** Every vantage is composed for 16:10; narrower frames open the lens until the composed width fits (`fitFov`), in the canvas and the plates alike.
 - **Disposal.** Every geometry, material, texture and the shadow map are disposed when the world unmounts; the theme recolours in place (`watchTheme`).
-- **Fallback.** `components/plates/room-plate.tsx` draws the same rooms as SVG through a pinhole projector (`lib/scene/project.ts`) from the identical vantages, painter-sorted, with near-plane clipping. It is the poster until the first frame, the whole picture on phones, with motion reduced, on tier 0 or a lost WebGL context, and in print.
+- **Fallback.** `components/plates/room-plate.tsx` draws the same rooms as SVG through a pinhole projector (`lib/scene/project.ts`) from the identical vantages, painter-sorted (works and doorway walls in one order by depth from the camera, so looking back the near wall covers the far work), with near-plane clipping and polygons wholly off the plate dropped. It is the poster until the first frame, the whole picture on phones, with motion reduced, on tier 0 or a lost WebGL context, and in print. On home only the plates near the current station are drawn (`StationPlates`, a small client component), which cut the home HTML from about 480 KB to under 200 KB.
+- **Print.** Always the light palette, whichever theme is on screen; the skip link hides; the chronology bars and solid buttons print their backgrounds.
 
 ## Sound
 
@@ -86,9 +88,9 @@ Measured with `bun run build && bun run budget` (fallback content, no Sanity env
 
 | Route                  | Initial JS (gz) | Ceiling |
 | ---------------------- | --------------: | ------: |
-| Home                   |        161.5 KB |  180 KB |
+| Home                   |        167.9 KB |  180 KB |
 | Text pages             |        159.2 KB |  180 KB |
-| `/projects/<slug>`     |        164.6 KB |  180 KB |
+| `/projects/<slug>`     |        164.5 KB |  180 KB |
 | `/resume`              |        159.8 KB |  180 KB |
 | `/owner`               |        163.6 KB |  180 KB |
 | `/ask`                 |        174.4 KB |  240 KB |
@@ -100,4 +102,4 @@ Measured with `bun run build && bun run budget` (fallback content, no Sanity env
 
 ## Shared code this edition uses
 
-`lib/prefs/standard.ts` (own key `hr.en.prefs`), `lib/scene/*` (session viewport mode, clock, store, dom, colors) and `components/semantic/scene/*`, `lib/command/standard-actions.ts` with `use-command-dialog`, `use-command-menu`, `use-command-trigger` and `use-trigger-toggle`, `ShortcutLabel`, `ClickSound` with `voiceFor` and `onToggle`, `TouchHaptics`, the ask hooks and loaders, `lib/data/project-page.ts`, `lib/resume/load.ts`, `getSiteIdentity`, the lab hooks, `use-link-preview`, `use-visitor-count` and `use-copy-email`. It adds nothing to shared code; the registry, picker specimen, cn tables, e2e shape and visual-baseline lists gain one entry each.
+`lib/prefs/standard.ts` (own key `hr.en.prefs`), `lib/scene/*` (session viewport mode, clock, store, dom, colors) and `components/semantic/scene/*`, `lib/command/standard-actions.ts` with `use-command-dialog`, `use-command-menu`, `use-command-trigger` and `use-trigger-toggle`, `ShortcutLabel`, `ClickSound` with `voiceFor` and `onToggle`, `TouchHaptics`, the ask hooks and loaders, `lib/data/project-page.ts`, `lib/resume/load.ts`, `getSiteIdentity`, the lab hooks, `use-link-preview`, `use-visitor-count` and `use-copy-email`. In shared code it changed one thing: `use-command-dialog` times the `g` jump from the key events' own timestamps, not from when they are handled, so a busy main thread (a shader compiling) cannot turn `g 1` into a search for "g1". The editions e2e opens Customize only when it is not already open. Otherwise the registry, picker specimen, cn tables, e2e shape and visual-baseline lists gain one entry each.
