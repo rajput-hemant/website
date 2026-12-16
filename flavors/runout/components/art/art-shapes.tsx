@@ -1,3 +1,4 @@
+import * as React from "react";
 import type { Font, Shape } from "@/flavors/runout/lib/art";
 
 /** The edition's faces, by the generator's font keys. */
@@ -6,24 +7,13 @@ export const FONT_FAMILY: Record<Font, string> = {
   mono: "var(--font-mono)",
 };
 
-/** How many steps a vertical fade is drawn in; the canvas uses the same. */
-export const FADE_STEPS = 32;
-
-const mix = (a: string, b: string, t: number) => {
-  const parse = (hex: string) =>
-    [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16));
-  const [ar = 0, ag = 0, ab = 0] = parse(a);
-  const [br = 0, bg = 0, bb = 0] = parse(b);
-  const c = (x: number, y: number) => Math.round(x + (y - x) * t);
-  return `rgb(${c(ar, br)} ${c(ag, bg)} ${c(ab, bb)})`;
-};
-
-/** The colour of step `i` of a fade, shared with the canvas renderer. */
-export const fadeStep = (from: string, to: string, i: number) =>
-  mix(from, to, i / (FADE_STEPS - 1));
-
-/** Draws the generator's primitives as SVG. No ids, so a sleeve can repeat on a page. */
+/**
+ * Draws the generator's primitives as SVG. A fade is a real gradient (a
+ * stack of bands seams at fractional pixels), under an id from `useId`,
+ * so a sleeve can repeat on a page.
+ */
 export function ArtShapes({ shapes }: { shapes: readonly Shape[] }) {
+  const id = React.useId();
   return shapes.map((shape, i) => {
     switch (shape.kind) {
       case "rect":
@@ -39,20 +29,22 @@ export function ArtShapes({ shapes }: { shapes: readonly Shape[] }) {
           />
         );
       case "fade": {
-        const h = shape.h / FADE_STEPS;
+        const fill = `${id}f${i}`;
         return (
           <g key={i}>
-            {Array.from({ length: FADE_STEPS }, (_, s) => (
-              <rect
-                key={s}
-                x={shape.x}
-                y={shape.y + s * h}
-                width={shape.w}
-                // Overlap by a hair so no seam shows between steps.
-                height={h + 0.6}
-                fill={fadeStep(shape.from, shape.to, s)}
-              />
-            ))}
+            <defs>
+              <linearGradient id={fill} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stopColor={shape.from} />
+                <stop offset="1" stopColor={shape.to} />
+              </linearGradient>
+            </defs>
+            <rect
+              x={shape.x}
+              y={shape.y}
+              width={shape.w}
+              height={shape.h}
+              fill={`url(#${fill})`}
+            />
           </g>
         );
       }

@@ -46,6 +46,7 @@ export function stageRelease(
 ): StageRelease {
   return {
     key: release.key,
+    n: release.n,
     title: release.title,
     catalogue: release.catalogue,
     year: release.year,
@@ -85,8 +86,10 @@ function release(value: unknown): StageRelease | null {
   const key = str(value.key);
   if (!key) return null;
   const year = value.year;
+  const n = num(value.n, 1);
   return {
     key,
+    n: Number.isInteger(n) && n > 0 ? n : 1,
     title: str(value.title, "Untitled"),
     catalogue: str(value.catalogue),
     year: typeof year === "number" && Number.isFinite(year) ? year : null,

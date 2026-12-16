@@ -91,19 +91,22 @@ export const ACCENT = "#0e6b58";
 
 type Tone = { ground: string; ink: string; soft: string; shade: string };
 
-/** Quiet board and paper tones; two dark ones for rhythm in the catalogue. */
+/**
+ * Quiet board and paper tones, in catalogue order: every third sleeve is
+ * dark, so the catalogue has a rhythm and no two neighbours share a ground.
+ */
 const TONES: readonly Tone[] = [
   { ground: "#e9e7e2", ink: "#161616", soft: "#64625e", shade: "#d6d3cc" },
-  { ground: "#d3d1cb", ink: "#141414", soft: "#55534f", shade: "#bcb9b2" },
-  { ground: "#f1efea", ink: "#181818", soft: "#6c6a65", shade: "#e0ddd6" },
   { ground: "#c4c3bf", ink: "#121212", soft: "#4f4e4b", shade: "#aeada8" },
   { ground: "#2a2b2b", ink: "#ebe9e4", soft: "#a3a19c", shade: "#3a3b3b" },
+  { ground: "#f1efea", ink: "#181818", soft: "#6c6a65", shade: "#e0ddd6" },
+  { ground: "#d3d1cb", ink: "#141414", soft: "#55534f", shade: "#bcb9b2" },
   { ground: "#141414", ink: "#e6e4df", soft: "#94928d", shade: "#262626" },
 ];
 
 export type ArtSpec = Pick<
   Release,
-  "title" | "catalogue" | "year" | "seed" | "tracks" | "matrix"
+  "n" | "title" | "catalogue" | "year" | "seed" | "tracks" | "matrix"
 > & {
   /** The artist line: the owner's name. */
   artist: string;
@@ -156,8 +159,12 @@ export function wrap(
   return kept;
 }
 
-export const toneOf = (seed: number): Tone =>
-  TONES[seed % TONES.length] ??
+/** Position in the catalogue, from 0, for any `n` (a bad one counts as the first). */
+const slot = (n: number) => (Number.isInteger(n) && n > 0 ? n - 1 : 0);
+
+/** The sleeve's tone, by catalogue position: neighbours never share one. */
+export const toneOf = (n: number): Tone =>
+  TONES[slot(n) % TONES.length] ??
   TONES[0] ?? {
     ground: "#e9e7e2",
     ink: "#161616",
@@ -174,8 +181,13 @@ const MOTIFS: readonly Motif[] = [
   "rule",
 ];
 
-export const motifOf = (seed: number): Motif =>
-  MOTIFS[Math.floor(seed / TONES.length) % MOTIFS.length] ?? "rule";
+/**
+ * The sleeve's motif, by catalogue position: five motifs against six
+ * tones, so a pairing repeats only after thirty releases. The release's
+ * own data then sets the motif's measures.
+ */
+export const motifOf = (n: number): Motif =>
+  MOTIFS[slot(n) % MOTIFS.length] ?? "rule";
 
 const text = (
   x: number,
@@ -209,8 +221,8 @@ const text = (
  * no two sleeves are alike and none is random.
  */
 export function sleeveArt(spec: ArtSpec): { ground: string; shapes: Shape[] } {
-  const tone = toneOf(spec.seed);
-  const motif = motifOf(spec.seed);
+  const tone = toneOf(spec.n);
+  const motif = motifOf(spec.n);
   const rand = seeded(spec.seed ^ 0x9e3779b9);
   const shapes: Shape[] = [];
   const count = spec.tracks.A.length + spec.tracks.B.length;
@@ -284,12 +296,13 @@ export function sleeveArt(spec: ArtSpec): { ground: string; shapes: Shape[] } {
       break;
     }
     case "plane": {
+      // Clear of the catalogue number at the foot.
       const w = 540 + yearStep * 28;
-      const h = 420 + (count % 6) * 40;
+      const h = 380 + (count % 6) * 36;
       shapes.push({
         kind: "fade",
         x: 1000 - w - 80,
-        y: 1000 - h - 80,
+        y: 860 - h,
         w,
         h,
         from: tone.shade,
@@ -312,27 +325,31 @@ export function sleeveArt(spec: ArtSpec): { ground: string; shapes: Shape[] } {
     }
   }
 
-  const titleLines = wrap(spec.title, 34, 560, 3);
-  const baseY = typeLow ? 840 - titleLines.length * 42 : 112;
+  // Type at a size that still reads on a catalogue thumbnail.
+  const titleSize = 46;
+  const lead = 54;
+  const titleLines = wrap(spec.title, titleSize, 620, 3);
+  const baseY = typeLow ? 840 - titleLines.length * lead : 118;
   shapes.push(
     text(80, baseY, spec.artist, tone.ink, {
-      size: 26,
+      size: 30,
       weight: 500,
-      tracking: 0.01,
+      tracking: 0,
     })
   );
   titleLines.forEach((line, i) => {
     shapes.push(
-      text(80, baseY + 46 + i * 42, line, tone.ink, {
-        size: 34,
+      text(80, baseY + 58 + i * lead, line, tone.ink, {
+        size: titleSize,
         weight: 300,
-        tracking: -0.01,
+        tracking: -0.02,
       })
     );
   });
+  const numberSize = 24;
   shapes.push(
     text(920, 930, spec.catalogue, tone.soft, {
-      size: 20,
+      size: numberSize,
       font: "mono",
       anchor: "end",
       tracking: 0.04,
@@ -340,13 +357,14 @@ export function sleeveArt(spec: ArtSpec): { ground: string; shapes: Shape[] } {
   );
   if (spec.live) {
     // The one accent: a small square beside the catalogue number.
-    const w = graphemes(spec.catalogue).length * 20 * (ADVANCE.mono + 0.04);
+    const w =
+      graphemes(spec.catalogue).length * numberSize * (ADVANCE.mono + 0.04);
     shapes.push({
       kind: "rect",
-      x: 920 - w - 30,
-      y: 916,
-      w: 12,
-      h: 12,
+      x: 920 - w - 32,
+      y: 913,
+      w: 14,
+      h: 14,
       fill: ACCENT,
     });
   }
@@ -376,7 +394,7 @@ export function arcGlyphs(
  * is drawn, so the record shows through.
  */
 export function labelArt(spec: ArtSpec, side: Side): Shape[] {
-  const tone = toneOf(spec.seed);
+  const tone = toneOf(spec.n);
   const c = 500;
   const R = LABEL_R;
   const tracks = spec.tracks[side];

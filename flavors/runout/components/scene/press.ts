@@ -1,8 +1,4 @@
 import {
-  FADE_STEPS,
-  fadeStep,
-} from "@/flavors/runout/components/art/art-shapes";
-import {
   labelArt,
   sleeveArt,
   type Font,
@@ -73,11 +69,12 @@ export function drawShapes(
         ctx.fillRect(shape.x, shape.y, shape.w, shape.h);
         break;
       case "fade": {
-        const h = shape.h / FADE_STEPS;
-        for (let s = 0; s < FADE_STEPS; s++) {
-          ctx.fillStyle = fadeStep(shape.from, shape.to, s);
-          ctx.fillRect(shape.x, shape.y + s * h, shape.w, h + 0.6);
-        }
+        // The same two-stop gradient as the SVG, in the same sRGB space.
+        const fill = ctx.createLinearGradient(0, shape.y, 0, shape.y + shape.h);
+        fill.addColorStop(0, shape.from);
+        fill.addColorStop(1, shape.to);
+        ctx.fillStyle = fill;
+        ctx.fillRect(shape.x, shape.y, shape.w, shape.h);
         break;
       }
       case "line":

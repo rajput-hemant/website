@@ -52,6 +52,8 @@ export default async function NotFound() {
           <StageArt
             empty
             spec={{
+              // The position that gives a pale sleeve with an aperture.
+              n: 28,
               title: "Not in the catalogue",
               catalogue: `${letters} 404`,
               year: null,

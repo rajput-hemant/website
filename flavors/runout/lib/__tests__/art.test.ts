@@ -1,7 +1,9 @@
 import {
   labelArt,
+  motifOf,
   recordArt,
   sleeveArt,
+  toneOf,
   wrap,
   type ArtSpec,
 } from "@/flavors/runout/lib/art";
@@ -9,6 +11,7 @@ import { bandsFor, tracksOf } from "@/flavors/runout/lib/release";
 import { describe, expect, it } from "vitest";
 
 const spec = (patch: Partial<ArtSpec> = {}): ArtSpec => ({
+  n: 1,
   title: "Infinitunes",
   catalogue: "HR 1001",
   year: 2023,
@@ -31,9 +34,19 @@ describe("sleeve and label art", () => {
   });
 
   it("varies with the seed", () => {
-    expect(sleeveArt(spec({ seed: 1 }))).not.toEqual(
-      sleeveArt(spec({ seed: 2 }))
+    expect(sleeveArt(spec({ n: 2, seed: 1 }))).not.toEqual(
+      sleeveArt(spec({ n: 2, seed: 2 }))
     );
+  });
+
+  it("never gives catalogue neighbours the same ground or motif", () => {
+    for (let n = 1; n < 40; n++) {
+      expect(toneOf(n)).not.toEqual(toneOf(n + 1));
+      expect(motifOf(n)).not.toBe(motifOf(n + 1));
+    }
+    // A bad position falls back to the first, never to nothing.
+    expect(toneOf(0)).toEqual(toneOf(1));
+    expect(motifOf(Number.NaN)).toBe(motifOf(1));
   });
 
   it("sets the catalogue number and title on the sleeve", () => {

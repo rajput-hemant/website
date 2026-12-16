@@ -1110,6 +1110,7 @@ function CalibreSpecimen({ ground, ink, accent }: Swatch) {
 function RunoutSpecimen({ ground }: Swatch, who: SiteIdentity) {
   const catalogue = `${imprint(who.initials)} 1001`;
   const spec = {
+    n: 1,
     title: "Selected works",
     catalogue,
     year: 2024,
