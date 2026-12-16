@@ -36,6 +36,7 @@ import {
 
 import { kick, motionOn, settle, tween } from "@/lib/scene/clock";
 import { tokenColor, watchTheme } from "@/lib/scene/colors";
+import { clamp } from "@/lib/scene/math";
 import { releaseGpu } from "@/lib/scene/release";
 import {
   input,
@@ -55,7 +56,6 @@ const ROD = 6;
 const FOV = 26;
 /** One flap falls in this long; a real Solari module is close to 20 per second. */
 const FLIP = 0.055;
-const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 
 type Spring = { x: number; v: number };
 const spring = (s: Spring, target: number, k: number, damp: number) => {

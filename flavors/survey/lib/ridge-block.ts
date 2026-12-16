@@ -1,3 +1,5 @@
+import { clamp, DEG } from "@/lib/scene/math";
+
 import { eastingOf, heightAt, SHEET, type Relief, type Summit } from "./relief";
 
 /**
@@ -90,12 +92,12 @@ export function blockFrame(spec: BlockSpec, aspect: number) {
   const top =
     worldHeight(spec, Math.max(0, ...blockHeights(spec))) +
     (spec.stake ? STAKE_H : 0);
-  const e = (RIDGE_VIEW.elevation * Math.PI) / 180;
+  const e = RIDGE_VIEW.elevation * DEG;
   let wide = 0;
   let low = Infinity;
   let high = -Infinity;
   for (let k = -2; k <= 2; k++) {
-    const a = ((RIDGE_VIEW.yaw + (k * RIDGE_RANGE) / 2) * Math.PI) / 180;
+    const a = (RIDGE_VIEW.yaw + (k * RIDGE_RANGE) / 2) * DEG;
     for (const x of [-BLOCK_W / 2, BLOCK_W / 2]) {
       for (const z of [-d / 2, d / 2]) {
         const rx = Math.cos(a) * x + Math.sin(a) * z;
@@ -153,7 +155,7 @@ export function blockHeights(spec: BlockSpec): Float32Array {
 
 /** Which of the eight layer tints a height in months falls in. */
 export const tintIndex = (spec: BlockSpec, h: number) =>
-  Math.max(0, Math.min(7, Math.floor((h / spec.tallest) * 8)));
+  clamp(Math.floor((h / spec.tallest) * 8), 0, 7);
 
 /**
  * The poster: the block at its resting view (yaw and elevation in degrees)
@@ -181,10 +183,10 @@ export function blockPoster(
 ) {
   const heights = blockHeights(spec);
   const d = blockDepth(spec);
-  const cy = Math.cos((yaw * Math.PI) / 180);
-  const sy = Math.sin((yaw * Math.PI) / 180);
-  const ce = Math.cos((elevation * Math.PI) / 180);
-  const se = Math.sin((elevation * Math.PI) / 180);
+  const cy = Math.cos(yaw * DEG);
+  const sy = Math.sin(yaw * DEG);
+  const ce = Math.cos(elevation * DEG);
+  const se = Math.sin(elevation * DEG);
   const scale = w / (2 * extent);
   // World to the glyph camera's screen, y down.
   const project = (x: number, y: number, z: number): [number, number] => {

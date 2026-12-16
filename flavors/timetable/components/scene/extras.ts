@@ -21,6 +21,7 @@ import {
 } from "three";
 
 import { kick, tween } from "@/lib/scene/clock";
+import { clamp01 } from "@/lib/scene/math";
 
 import { createClockFace } from "./clock-face";
 
@@ -188,7 +189,7 @@ function createLeaflet(rodMaterial: Material, ceiling: number) {
   return {
     group,
     update(state: ExtraState) {
-      target = Math.min(1, Math.max(0, state.progress * 3));
+      target = clamp01(state.progress * 3);
     },
     frame(live: boolean) {
       if (!live) {

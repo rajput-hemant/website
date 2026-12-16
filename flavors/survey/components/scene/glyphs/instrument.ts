@@ -2,12 +2,12 @@ import type { OpenOptions } from "@/flavors/survey/components/scene/use-glyph";
 import { Group, Scene } from "three";
 
 import type { Glyph } from "@/lib/scene/blit";
+import { DEG } from "@/lib/scene/math";
 
 import { theodolite } from "../models";
 import { glyphs } from "./engine";
 import {
   createTurntable,
-  DEG,
   disposeGeometry,
   ease,
   glyphCamera,

@@ -13,11 +13,11 @@ import {
 } from "three";
 
 import { kick, motionOn } from "@/lib/scene/clock";
+import { clamp } from "@/lib/scene/math";
 import { all } from "@/lib/scene/release";
 import { sceneStore } from "@/lib/scene/store";
 
 import {
-  clamp,
   createDamp,
   hoveredKey,
   inkColour,

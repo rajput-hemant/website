@@ -2,6 +2,7 @@ import { VIEW } from "@/flavors/press/lib/scene/views";
 import { BoxGeometry, InstancedMesh, Object3D } from "three";
 
 import { motionOn } from "@/lib/scene/clock";
+import { clamp01 } from "@/lib/scene/math";
 
 import {
   createDamp,
@@ -62,7 +63,7 @@ function createYears(el: HTMLElement | null): ViewWorld {
       d.to("open", motionOn() ? read : 1, 0.12, delta);
       for (let i = 0; i < years; i++) {
         // Year i opens once the reading is past its share of the log.
-        const share = Math.min(1, Math.max(0, d.v.open * n - i));
+        const share = clamp01(d.v.open * n - i);
         dummy.position.set(-0.45, 0, i * 0.02);
         dummy.rotation.set(0, 0, (share * SPREAD * (i + 1)) / n - 0.1);
         dummy.updateMatrix();

@@ -14,6 +14,7 @@ import {
 
 import { kick, motionOn } from "@/lib/scene/clock";
 import { tokenColor, watchTheme } from "@/lib/scene/colors";
+import { clamp, damp } from "@/lib/scene/math";
 import { releaseGpu } from "@/lib/scene/release";
 import { sceneStore } from "@/lib/scene/store";
 
@@ -24,9 +25,6 @@ import { sceneStore } from "@/lib/scene/store";
  * settles the clock itself (the press does); it kicks one more frame while
  * anything it draws is still moving, so an idle page renders nothing.
  */
-
-export const clamp = (v: number, a: number, b: number) =>
-  Math.min(b, Math.max(a, v));
 
 /** The placeholder's `data-view` facts, or `fallback` when missing or bad. */
 export function readData<K extends keyof ViewData>(
@@ -287,7 +285,7 @@ export function createDamp<K extends string>(initial: Record<K, number>) {
         v[key] = target;
         return;
       }
-      v[key] = value + d * (1 - Math.pow(1 - rate, delta * 60));
+      v[key] = damp(value, target, rate, delta);
       busy = true;
     },
     /** Marks the frame busy for work the damped keys don't cover. */

@@ -2,10 +2,10 @@ import type { OpenOptions } from "@/flavors/survey/components/scene/use-glyph";
 import { BoxGeometry, Group, Mesh, PlaneGeometry, Scene } from "three";
 
 import type { Glyph } from "@/lib/scene/blit";
+import { DEG } from "@/lib/scene/math";
 
 import { glyphs } from "./engine";
 import {
-  DEG,
   disposeGeometry,
   ease,
   glyphCamera,

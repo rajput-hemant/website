@@ -9,11 +9,11 @@ import {
   Vector3,
 } from "three";
 
+import { clamp } from "@/lib/scene/math";
 import { sceneStore, type SceneState } from "@/lib/scene/store";
 
 import {
   all,
-  clamp,
   group,
   lights,
   spring0,

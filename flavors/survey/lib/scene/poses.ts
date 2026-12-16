@@ -1,6 +1,5 @@
 import { places } from "@/flavors/survey/content";
 import {
-  clamp,
   eastingOf,
   gridRef,
   screenY,
@@ -11,6 +10,7 @@ import {
 } from "@/flavors/survey/lib/relief";
 
 import { labExperiments } from "@/content/lab";
+import { clamp } from "@/lib/scene/math";
 
 /**
  * Where the camera looks on each page: a window on the sheet, in sheet
@@ -260,7 +260,7 @@ const CAIRN = [
 
 /** Stone `i` of a cairn: rings from the ground up, each ring turned a little. */
 export function cairnStone(i: number) {
-  let k = Math.max(0, Math.min(CAIRN_MAX - 1, i));
+  let k = clamp(i, 0, CAIRN_MAX - 1);
   for (const [level, ring] of CAIRN.entries()) {
     if (k < ring.n) {
       const a = ((k + level * 0.5) / ring.n) * Math.PI * 2;

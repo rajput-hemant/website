@@ -1,3 +1,5 @@
+import { DEG } from "@/lib/scene/math";
+
 import { MAX_ORBITS, type MissionState } from "./flight";
 
 /**
@@ -12,7 +14,6 @@ export const PATCH_C = 60;
 /** Orbits are flattened ellipses: seen from just above the plane. */
 const FLAT = 0.34;
 const PLANET = 8.5;
-const D = Math.PI / 180;
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
 const ring = (j: number) => 16 + j * 7;
@@ -36,7 +37,7 @@ export type Patch = {
 
 /** Where the craft sits, from the launch year and the patch's place in a list. */
 const phaseAngle = (year: number | null, index: number) =>
-  (30 + (((year ?? 2024) * 37 + index * 53) % 110)) * D;
+  (30 + (((year ?? 2024) * 37 + index * 53) % 110)) * DEG;
 
 export function patchFor({
   technologies,

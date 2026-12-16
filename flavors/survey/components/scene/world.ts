@@ -4,7 +4,7 @@ import {
   onLoupe,
   restLoupe,
 } from "@/flavors/survey/lib/loupe";
-import { clamp, SHEET } from "@/flavors/survey/lib/relief";
+import { SHEET } from "@/flavors/survey/lib/relief";
 import {
   decodeBoard,
   fit,
@@ -27,8 +27,9 @@ import {
   type WebGLRenderer,
 } from "three";
 
-import { kick, settle, tween } from "@/lib/scene/clock";
+import { kick, motionOn, settle, tween } from "@/lib/scene/clock";
 import { tokenColor, watchTheme } from "@/lib/scene/colors";
+import { clamp } from "@/lib/scene/math";
 import { input, sceneStore } from "@/lib/scene/store";
 
 import { createOverprint, type OverprintFrame } from "./overprint";
@@ -294,9 +295,7 @@ export function createWorld(renderer: WebGLRenderer) {
     lastTime = time;
     const aspect = width / Math.max(1, height);
     const win = fit(view, aspect);
-    const leaning =
-      sceneStore.getState().route !== "home" &&
-      document.documentElement.dataset.motion === "on";
+    const leaning = sceneStore.getState().route !== "home" && motionOn();
     const lx = leaning && input.inside ? input.px : 0;
     const ly = leaning && input.inside ? input.py : 0;
     let busy = spring(yaw, lx * 0.12, dt);
@@ -320,7 +319,7 @@ export function createWorld(renderer: WebGLRenderer) {
 
     uniforms.uLoupe.value.set(loupe.x, loupe.p);
     const state = sceneStore.getState();
-    const motion = document.documentElement.dataset.motion === "on";
+    const motion = motionOn();
     propFrame.dt = dt;
     propFrame.time = time;
     propFrame.now = performance.now();

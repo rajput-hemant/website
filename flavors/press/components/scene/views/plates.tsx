@@ -2,6 +2,7 @@ import { ITEM, VIEW } from "@/flavors/press/lib/scene/views";
 import { BoxGeometry, Group, Mesh } from "three";
 
 import { motionOn } from "@/lib/scene/clock";
+import { clamp01 } from "@/lib/scene/math";
 import { sceneStore } from "@/lib/scene/store";
 
 import {
@@ -46,7 +47,7 @@ function createPlates(): ViewWorld {
       const live = motionOn();
       const key = hoveredKey(sceneStore.getState().hovered, ITEM.plate);
       // Read from a fifth of the way in, fully in register past two thirds.
-      const read = Math.min(1, Math.max(0, (progress() - 0.2) / 0.45));
+      const read = clamp01((progress() - 0.2) / 0.45);
       d.to("space", live ? SPACE * (1 - read) : 0, 0.12, delta);
       d.to("p1", live && key === "p1" ? PULL : 0, 0.18, delta);
       d.to("p2", live && key === "p2" ? PULL : 0, 0.18, delta);

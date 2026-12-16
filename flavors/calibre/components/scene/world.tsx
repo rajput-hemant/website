@@ -37,6 +37,7 @@ import {
 import { kick, motionOn, settle } from "@/lib/scene/clock";
 import { tokenColor, watchTheme } from "@/lib/scene/colors";
 import type { Posable } from "@/lib/scene/inspect";
+import { dampKey } from "@/lib/scene/math";
 import { releaseGpu } from "@/lib/scene/release";
 import { sceneStore, type SceneState } from "@/lib/scene/store";
 import { SceneMonitor } from "@/components/semantic/scene/scene-monitor";
@@ -51,21 +52,6 @@ const TOP_Z = 0.16;
 const ESCAPE_TEETH = 15;
 /** The balance's swing either side of rest, radians. */
 const AMPLITUDE = 1.1;
-
-function approach(
-  state: { value: number },
-  target: number,
-  rate: number,
-  delta: number
-) {
-  const d = target - state.value;
-  if (Math.abs(d) < 1e-4) {
-    state.value = target;
-    return false;
-  }
-  state.value += d * (1 - Math.pow(1 - rate, delta * 60));
-  return true;
-}
 
 /** A wheel: a toothed rim with its crossing cut into spokes, extruded. */
 function wheelGeometry(r: number, teeth: number, spokes: number) {
@@ -507,8 +493,8 @@ export function createWorld(
     // The route's pose, damped; a drag, pinch or key turns the turntable round it.
     let busy = inspect(turntable, delta);
     if (motionOn()) {
-      busy = approach(turn, pose.turn, 0.14, dt) || busy;
-      busy = approach(tilt, pose.tilt, 0.14, dt) || busy;
+      busy = dampKey(turn, "value", pose.turn, 0.14, dt) || busy;
+      busy = dampKey(tilt, "value", pose.tilt, 0.14, dt) || busy;
     } else {
       turn.value = pose.turn;
       tilt.value = pose.tilt;

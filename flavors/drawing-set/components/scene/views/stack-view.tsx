@@ -2,6 +2,7 @@ import { Group, Matrix4 } from "three";
 
 import { kick, motionOn } from "@/lib/scene/clock";
 import { applyPose, bindInspect, createInspect } from "@/lib/scene/inspect";
+import { clamp01 } from "@/lib/scene/math";
 import { sceneStore } from "@/lib/scene/store";
 
 import { Linework } from "../linework";
@@ -10,7 +11,7 @@ import { unitBox } from "./parts";
 
 const MAX = 12;
 const smooth = (a: number, b: number, x: number) => {
-  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  const t = clamp01((x - a) / (b - a));
   return t * t * (3 - 2 * t);
 };
 

@@ -29,6 +29,7 @@ import {
 
 import { kick, motionOn, settle } from "@/lib/scene/clock";
 import { tokenColor, watchTheme } from "@/lib/scene/colors";
+import { clamp, dampKey } from "@/lib/scene/math";
 import { releaseGpu } from "@/lib/scene/release";
 import { input, sceneStore, type SceneState } from "@/lib/scene/store";
 import {
@@ -60,26 +61,6 @@ const SHEET_IN_DELAY = 0.06;
 const FLEX_SPEED = 900;
 /** How far a fully read page feeds its sheet out of the nip. */
 const READ_OUT = 0.5;
-
-const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
-
-/** Approaches `target` by `rate` per 60th of a second; returns whether it still moves. */
-function approach(
-  state: Record<string, number>,
-  key: string,
-  target: number,
-  rate: number,
-  delta: number
-) {
-  const value = state[key] ?? target;
-  const d = target - value;
-  if (Math.abs(d) < 5e-4) {
-    state[key] = target;
-    return false;
-  }
-  state[key] = value + d * (1 - Math.pow(1 - rate, delta * 60));
-  return true;
-}
 
 export function createWorld(initials: string) {
   const poses = posesFor(initials);
@@ -362,7 +343,8 @@ export function createWorld(initials: string) {
         busy = next !== null || busy;
       } else {
         const before = S[k]!;
-        busy = approach(S, k, target, k === "feed" ? 0.07 : 0.14, dt) || busy;
+        busy =
+          dampKey(S, k, target, k === "feed" ? 0.07 : 0.14, dt, 5e-4) || busy;
         if (k === "peel") peelV = (S.peel! - before) / Math.max(dt, 1e-3);
       }
     }

@@ -2,6 +2,7 @@ import { VIEW } from "@/flavors/press/lib/scene/views";
 import { BoxGeometry, Color, InstancedMesh, Object3D } from "three";
 
 import { motionOn } from "@/lib/scene/clock";
+import { clamp } from "@/lib/scene/math";
 import { sceneStore } from "@/lib/scene/store";
 
 import {
@@ -65,7 +66,7 @@ function createSignatures(el: HTMLElement | null): ViewWorld {
       const live = motionOn();
       const { width } = visibleSize(el, FIT);
       const gap = (width * 0.9) / Math.max(1, sigs.length) - SIG_W;
-      const step = SIG_W + Math.min(0.1, Math.max(0.01, gap));
+      const step = SIG_W + clamp(gap, 0.01, 0.1);
       const x0 = -((sigs.length - 1) * step) / 2;
       sigs.forEach((sig, i) => {
         lift.to(sig.id, live && sig.id === key ? LIFT : 0, 0.18, delta);

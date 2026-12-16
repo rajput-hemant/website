@@ -45,6 +45,7 @@ import {
 import { kick, motionOn, settle } from "@/lib/scene/clock";
 import { tokenColor, watchTheme } from "@/lib/scene/colors";
 import type { Posable } from "@/lib/scene/inspect";
+import { dampKey } from "@/lib/scene/math";
 import { releaseGpu } from "@/lib/scene/release";
 import { sceneStore, type SceneState } from "@/lib/scene/store";
 import { SceneMonitor } from "@/components/semantic/scene/scene-monitor";
@@ -53,22 +54,6 @@ const FOV = 26;
 /** How far a hovered piece lifts off the site, model units. */
 const LIFT = 0.16;
 const TREES = 6;
-
-/** Approaches `target` by `rate` per 60th of a second; returns whether it still moves. */
-function approach(
-  state: { value: number },
-  target: number,
-  rate: number,
-  delta: number
-) {
-  const d = target - state.value;
-  if (Math.abs(d) < 1e-4) {
-    state.value = target;
-    return false;
-  }
-  state.value += d * (1 - Math.pow(1 - rate, delta * 60));
-  return true;
-}
 
 const isNight = () => document.documentElement.dataset.theme === "dark";
 
@@ -509,14 +494,14 @@ export function createWorld(
 
     // The route's pose, eased; a drag, pinch or key turns the turntable round it.
     busy = inspect(turntable, delta);
-    busy = approach(yaw, pose.yaw, live ? 0.11 : 0.3, dt) || busy;
-    busy = approach(pitch, pose.pitch, live ? 0.11 : 0.3, dt) || busy;
+    busy = dampKey(yaw, "value", pose.yaw, live ? 0.11 : 0.3, dt) || busy;
+    busy = dampKey(pitch, "value", pose.pitch, live ? 0.11 : 0.3, dt) || busy;
 
     for (const piece of pieces) {
       const up =
         hoveredPiece === piece.block.id || board.focus === piece.block.id;
       const to = up ? LIFT : 0;
-      if (live) busy = approach(piece.lift, to, 0.11, dt) || busy;
+      if (live) busy = dampKey(piece.lift, "value", to, 0.11, dt) || busy;
       else piece.lift.value = to;
       piece.group.position.y = piece.lift.value;
     }

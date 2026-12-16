@@ -1,3 +1,5 @@
+import { DEG } from "@/lib/scene/math";
+
 import {
   craftAngle,
   litAt,
@@ -18,7 +20,6 @@ import {
  * for line. Pure, for the poster and the tests.
  */
 
-const D = Math.PI / 180;
 const N = 64;
 const ORBIT = 96;
 const r3 = (n: number) => Math.round(n * 1000) / 1000;
@@ -61,13 +62,13 @@ export function drawGlobe(
   for (let lat = -75; lat <= 75; lat += 15) {
     const ring: V3[] = [];
     for (let i = 0; i <= N; i++)
-      ring.push(seen(sph(lat * D, (i / N) * 2 * Math.PI)));
+      ring.push(seen(sph(lat * DEG, (i / N) * 2 * Math.PI)));
     graticule += trace(ring, back);
   }
   for (let lon = 0; lon < 360; lon += 15) {
     const meridian: V3[] = [];
     for (let i = 0; i <= N / 2; i++) {
-      meridian.push(seen(sph((i / (N / 2) - 0.5) * Math.PI, lon * D)));
+      meridian.push(seen(sph((i / (N / 2) - 0.5) * Math.PI, lon * DEG)));
     }
     graticule += trace(meridian, back);
   }
@@ -86,7 +87,7 @@ export function drawGlobe(
     };
   });
 
-  const s = seen(sph(SITE.lat * D, SITE.lon * D));
+  const s = seen(sph(SITE.lat * DEG, SITE.lon * DEG));
   return {
     graticule,
     orbits,

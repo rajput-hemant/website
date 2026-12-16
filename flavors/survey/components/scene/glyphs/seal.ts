@@ -12,10 +12,10 @@ import {
 } from "three";
 
 import type { Glyph } from "@/lib/scene/blit";
+import { DEG } from "@/lib/scene/math";
 
 import { glyphs } from "./engine";
 import {
-  DEG,
   disposeGeometry,
   ease,
   glyphCamera,

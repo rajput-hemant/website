@@ -1,3 +1,4 @@
+import { clamp } from "@/lib/scene/math";
 import {
   createGrainPool,
   isSoundOn,
@@ -135,7 +136,7 @@ const MAX_MONTHS = 72;
 /** Pitch ratio for a role `months` tall: one octave per 24 months. */
 export function pingDetune(months: number): number {
   const h = Number.isFinite(months) ? months : 0;
-  return 2 ** (Math.min(MAX_MONTHS, Math.max(0, h)) / 24);
+  return 2 ** (clamp(h, 0, MAX_MONTHS) / 24);
 }
 
 const MAX_TALLY = 8;
@@ -143,7 +144,7 @@ const MAX_TALLY = 8;
 /** Pitch ratio for `n` roles running: a minor third per role over 880Hz. */
 export function tallyDetune(n: number): number {
   const count = Number.isFinite(n) ? Math.round(n) : 0;
-  return 2 ** ((Math.min(MAX_TALLY, Math.max(0, count)) * 3) / 12);
+  return 2 ** ((clamp(count, 0, MAX_TALLY) * 3) / 12);
 }
 
 /**

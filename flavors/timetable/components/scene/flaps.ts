@@ -13,6 +13,8 @@ import {
   type Texture,
 } from "three";
 
+import { clamp01 } from "@/lib/scene/math";
+
 /** Drum glyphs, then the same glyphs printed signal yellow. */
 const N = DRUM.length;
 export const COLS = 16;
@@ -259,9 +261,7 @@ export function createModules(
       topGlyph.setX(i, falling ? m.next! : m.cur);
       bottomGlyph.setX(i, m.cur);
       flapGlyph.setXY(i, m.cur, m.next ?? m.cur);
-      const k = falling
-        ? Math.min(1, Math.max(0, (time - m.t0) / flipSeconds))
-        : 0;
+      const k = falling ? clamp01((time - m.t0) / flipSeconds) : 0;
       flapAngle.setX(i, Math.PI * k * k);
       flapSize.setXY(i, falling ? m.w : 0, falling ? m.h : 0);
     });

@@ -1,5 +1,6 @@
 import type { Experience, Project, ProjectStatus } from "@/lib/data/types";
 import { monthIndex } from "@/lib/format";
+import { clamp } from "@/lib/scene/math";
 
 /**
  * The survey sheet (docs/flavors/survey.md). Eastings are calendar years; north of
@@ -140,9 +141,6 @@ export type Relief = {
   /** What stands on this page's square; set per page by `withProps`. */
   props?: readonly Prop[];
 };
-
-export const clamp = (v: number, a: number, b: number) =>
-  Math.min(b, Math.max(a, v));
 
 /** Sheet x for a month count. */
 export const eastingOf = (relief: Pick<Relief, "from" | "yearW">, m: number) =>

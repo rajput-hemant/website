@@ -12,6 +12,7 @@ import {
 } from "three";
 
 import { kick, tween } from "@/lib/scene/clock";
+import { approach, spring } from "@/lib/scene/math";
 import type { SceneState } from "@/lib/scene/store";
 
 /** The relief uniforms the overprint drives (see `shaders.ts`). */
@@ -180,20 +181,11 @@ export function createOverprint(
     const toMix = on ? 1 : 0;
     if (mix !== toMix) {
       const d = f.motion ? f.dt / 0.12 : 1;
-      uniforms.uHotMix.value =
-        toMix > mix ? Math.min(1, mix + d) : Math.max(0, mix - d);
+      uniforms.uHotMix.value = approach(mix, toMix, d);
       busy = true;
     }
     const toLift = on && f.motion ? RISE / SHEET.LIFT : 0;
-    for (let t = f.dt; t > 0; t -= 1 / 120) {
-      const h = Math.min(t, 1 / 120);
-      lift.v += (380 * (toLift - lift.x) - 32 * lift.v) * h;
-      lift.x += lift.v * h;
-    }
-    if (Math.abs(lift.v) < 1e-3 && Math.abs(toLift - lift.x) < 1e-3) {
-      lift.x = toLift;
-      lift.v = 0;
-    } else busy = true;
+    if (spring(lift, toLift, f.dt)) busy = true;
     if (!f.motion) lift.x = toLift;
     uniforms.uHotLift.value = lift.x;
     if (!on && uniforms.uHotMix.value === 0 && lift.x === 0) hot = -1;
@@ -224,8 +216,7 @@ export function createOverprint(
     const rev = uniforms.uRevision.value;
     if (rev !== target) {
       const d = f.motion ? f.dt / 0.2 : 1;
-      uniforms.uRevision.value =
-        target > rev ? Math.min(target, rev + d) : Math.max(target, rev - d);
+      uniforms.uRevision.value = approach(rev, target, d);
       busy = true;
     }
     return busy;

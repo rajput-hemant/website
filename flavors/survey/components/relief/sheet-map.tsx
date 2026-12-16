@@ -30,6 +30,7 @@ import {
 import { cn } from "@/flavors/survey/lib/utils";
 
 import { formatMonthYear } from "@/lib/format";
+import { clamp } from "@/lib/scene/math";
 import { useMediaQuery } from "@/components/semantic/use-media-query";
 
 const { X0, X1, Y0, P, YS, ROW } = SHEET;
@@ -162,10 +163,7 @@ export function SheetMap({
     const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(
       ctm.inverse()
     );
-    aimLoupe(
-      Math.max(X0, Math.min(X1, point.x)),
-      Math.max(0, Math.min(P, (point.y - Y0) / YS))
-    );
+    aimLoupe(clamp(point.x, X0, X1), clamp((point.y - Y0) / YS, 0, P));
   };
 
   const years = Array.from({ length: relief.to - relief.from }, (_, i) => ({

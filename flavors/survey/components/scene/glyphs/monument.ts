@@ -16,9 +16,10 @@ import {
 import type { ProjectStatus } from "@/lib/data/types";
 import type { Glyph, GlyphOptions } from "@/lib/scene/blit";
 import { tokenColor } from "@/lib/scene/colors";
+import { DEG } from "@/lib/scene/math";
 
 import { glyphs } from "./engine";
-import { createTurntable, DEG, turntableHandle, type Handle } from "./kit";
+import { createTurntable, turntableHandle, type Handle } from "./kit";
 
 /** Half the glyph's world width: the tallest model (the antiquity's 10) and its pad, framed. */
 const EXTENT = 7;

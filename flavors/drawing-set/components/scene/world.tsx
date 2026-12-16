@@ -46,6 +46,7 @@ import {
 
 import { kick, motionOn, settle, tween } from "@/lib/scene/clock";
 import type { sceneInspect } from "@/lib/scene/inspect";
+import { clamp } from "@/lib/scene/math";
 import { releaseGpu } from "@/lib/scene/release";
 import { useSceneSlot } from "@/lib/scene/session";
 import {
@@ -71,7 +72,6 @@ const WIDE_ASPECT = 1.2;
 const { W, D, N } = CHEST;
 const TAU = Math.PI * 2;
 const SVG_NS = "http://www.w3.org/2000/svg";
-const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const nearest = (from: number, to: number) =>
   to + TAU * Math.round((from - to) / TAU);
 

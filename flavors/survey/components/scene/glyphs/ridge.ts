@@ -24,12 +24,12 @@ import {
 } from "three";
 
 import type { Glyph } from "@/lib/scene/blit";
+import { DEG } from "@/lib/scene/math";
 
 import { model } from "../models";
 import { glyphs } from "./engine";
 import {
   createTurntable,
-  DEG,
   disposeGeometry,
   glyphCamera,
   glyphInks,

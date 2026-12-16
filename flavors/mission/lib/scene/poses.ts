@@ -1,5 +1,6 @@
 import type { Flight } from "@/flavors/mission/lib/flight";
 
+import { DEG } from "@/lib/scene/math";
 import { isRouteIn } from "@/lib/scene/routes";
 
 /**
@@ -98,8 +99,6 @@ export const orbitRadius = (i: number) => 1.2 + i * 0.1;
 /** Half the view, in globe radii: the frame fits the widest orbit. */
 export const VIEW = 1.92;
 
-const D = Math.PI / 180;
-
 export type V3 = [number, number, number];
 
 /** A point on the sphere: y up, z toward the viewer at lon 0. */
@@ -123,7 +122,7 @@ const rotY = ([x, y, z]: V3, a: number): V3 => [
 
 /** The rig's turn for a pose: yaw brings the launch site round to face the viewer. */
 export const rigAngles = (pose: Pose) => ({
-  yaw: -SITE.lon * D + pose.yaw,
+  yaw: -SITE.lon * DEG + pose.yaw,
   pitch: pose.pitch,
 });
 
@@ -136,9 +135,9 @@ export const orbitPoint = (orbit: Orbit, i: number, u: number): V3 =>
   rotY(
     rotX(
       [Math.cos(u) * orbitRadius(i), 0, Math.sin(u) * orbitRadius(i)],
-      orbit.inc * D
+      orbit.inc * DEG
     ),
-    orbit.node * D
+    orbit.node * DEG
   );
 
 /** Hidden by the globe: behind it and inside its disc. */

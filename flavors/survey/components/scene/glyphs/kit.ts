@@ -13,6 +13,7 @@ import {
 } from "three";
 
 import { tokenColor } from "@/lib/scene/colors";
+import { DEG, spring, type Spring } from "@/lib/scene/math";
 
 /**
  * What every Survey glyph shares: the sheet's inks as unlit materials, one
@@ -20,36 +21,15 @@ import { tokenColor } from "@/lib/scene/colors";
  * (`Group`), so a later inspect control can take hold of one object.
  */
 
-export const DEG = Math.PI / 180;
-
 export const motionOn = () => document.documentElement.dataset.motion === "on";
 
-export type Spring = { x: number; v: number };
-
-/** Critically damped by default (stiffness 380, damping 32: about 180ms), as the props'. */
-export function spring(
-  s: Spring,
-  target: number,
-  dt: number,
-  k = 380,
-  c = 32
-): boolean {
-  for (let t = dt; t > 0; t -= 1 / 120) {
-    const h = Math.min(t, 1 / 120);
-    s.v += (k * (target - s.x) - c * s.v) * h;
-    s.x += s.v * h;
-  }
-  if (Math.abs(s.v) < 0.05 && Math.abs(target - s.x) < 0.05) {
-    s.x = target;
-    s.v = 0;
-    return false;
-  }
-  return true;
-}
-
-/** Springs with motion on, snaps with it off; whether it still moves. */
+/**
+ * The props' spring (stiffness 380, damping 32: about 180ms) with motion on,
+ * resting within 0.05 (a glyph is a few dozen pixels); snaps with motion
+ * off. Returns whether it still moves.
+ */
 export function ease(s: Spring, target: number, dt: number, motion: boolean) {
-  if (motion) return spring(s, target, dt);
+  if (motion) return spring(s, target, dt, 380, 32, 0.05);
   s.x = target;
   s.v = 0;
   return false;

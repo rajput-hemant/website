@@ -33,34 +33,14 @@ import {
 import { kick, motionOn, settle } from "@/lib/scene/clock";
 import { tokenColor, watchTheme } from "@/lib/scene/colors";
 import type { sceneInspect } from "@/lib/scene/inspect";
+import { dampKey, DEG } from "@/lib/scene/math";
 import { sceneStore } from "@/lib/scene/store";
 
-const D = Math.PI / 180;
 const N = 120;
 /** How far round the globe starts before it settles on the launch site. */
 const SETTLE_TURN = 1.3;
 
 const EMPTY: Board = { now: 0, orbits: [] };
-
-/**
- * Moves `state[key]` toward `target` at `rate` per 60th of a second, in
- * place (no object a frame); returns whether it still moves.
- */
-function approach<K extends string>(
-  state: Record<K, number>,
-  key: K,
-  target: number,
-  rate: number,
-  dt: number
-) {
-  const d = target - state[key];
-  if (Math.abs(d) < 1e-4) {
-    state[key] = target;
-    return false;
-  }
-  state[key] += d * (1 - Math.pow(1 - rate, dt * 60));
-  return true;
-}
 
 const sph = (lat: number, lon: number, r = 1) =>
   new Vector3(
@@ -137,16 +117,16 @@ export function createWorld(
   for (let lat = -75; lat <= 75; lat += 15) {
     for (let i = 0; i < N; i++) {
       seg(
-        sph(lat * D, (i / N) * 2 * Math.PI),
-        sph(lat * D, ((i + 1) / N) * 2 * Math.PI)
+        sph(lat * DEG, (i / N) * 2 * Math.PI),
+        sph(lat * DEG, ((i + 1) / N) * 2 * Math.PI)
       );
     }
   }
   for (let lon = 0; lon < 360; lon += 15) {
     for (let i = 0; i < N / 2; i++) {
       seg(
-        sph((i / (N / 2) - 0.5) * Math.PI, lon * D),
-        sph(((i + 1) / (N / 2) - 0.5) * Math.PI, lon * D)
+        sph((i / (N / 2) - 0.5) * Math.PI, lon * DEG),
+        sph(((i + 1) / (N / 2) - 0.5) * Math.PI, lon * DEG)
       );
     }
   }
@@ -155,7 +135,7 @@ export function createWorld(
   limb.renderOrder = 9;
   scene.add(limb);
 
-  const at = sph(SITE.lat * D, SITE.lon * D, 1.004);
+  const at = sph(SITE.lat * DEG, SITE.lon * DEG, 1.004);
   const site = new Group();
   site.position.copy(at);
   site.lookAt(at.clone().multiplyScalar(2));
@@ -196,8 +176,8 @@ export function createWorld(
       const r = orbitRadius(i);
       const outer = new Group();
       const inner = new Group();
-      outer.rotation.y = orbit.node * D;
-      inner.rotation.x = orbit.inc * D;
+      outer.rotation.y = orbit.node * DEG;
+      inner.rotation.x = orbit.inc * DEG;
       outer.add(inner);
       rig.add(outer);
       const cp: number[] = [];
@@ -282,8 +262,8 @@ export function createWorld(
 
     // Reduced motion snaps into place.
     if (motionOn()) {
-      busy = approach(S, "yaw", S.ty, 0.085, dt) || busy;
-      busy = approach(S, "pitch", S.tp, 0.085, dt) || busy;
+      busy = dampKey(S, "yaw", S.ty, 0.085, dt) || busy;
+      busy = dampKey(S, "pitch", S.tp, 0.085, dt) || busy;
     } else {
       S.yaw = S.ty;
       S.pitch = S.tp;

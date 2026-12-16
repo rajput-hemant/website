@@ -10,12 +10,12 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
 import { kick, motionOn } from "@/lib/scene/clock";
+import { clamp } from "@/lib/scene/math";
 import { onSceneEvent } from "@/lib/scene/store";
 
 import {
   all,
   bindHover,
-  clamp,
   fitCamera,
   group,
   lights,

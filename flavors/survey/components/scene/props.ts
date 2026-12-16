@@ -22,6 +22,7 @@ import {
 } from "three";
 
 import { kick } from "@/lib/scene/clock";
+import { spring } from "@/lib/scene/math";
 import { onSceneEvent } from "@/lib/scene/store";
 
 import { model, type Solid } from "./models";
@@ -154,27 +155,6 @@ type Live = {
   sunk: boolean;
   wasHot: boolean;
 };
-
-/** Critically damped by default (stiffness 380, damping 32: about 180ms). */
-function spring(
-  s: { x: number; v: number },
-  target: number,
-  dt: number,
-  k = 380,
-  c = 32
-) {
-  for (let t = dt; t > 0; t -= 1 / 120) {
-    const h = Math.min(t, 1 / 120);
-    s.v += (k * (target - s.x) - c * s.v) * h;
-    s.x += s.v * h;
-  }
-  if (Math.abs(s.v) < 1e-3 && Math.abs(target - s.x) < 1e-3) {
-    s.x = target;
-    s.v = 0;
-    return false;
-  }
-  return true;
-}
 
 /** `bearing` as the angle nearest `from`: the short way round. */
 const shortWay = (from: number, bearing: number) =>

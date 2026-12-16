@@ -11,16 +11,10 @@ import {
 } from "three";
 
 import type { Glyph } from "@/lib/scene/blit";
+import { approach, clamp, DEG } from "@/lib/scene/math";
 
 import { glyphs } from "./engine";
-import {
-  DEG,
-  disposeGeometry,
-  ease,
-  glyphCamera,
-  glyphInks,
-  motionOn,
-} from "./kit";
+import { disposeGeometry, ease, glyphCamera, glyphInks, motionOn } from "./kit";
 
 /** World units a pointed tile rises; about 8 sheet units at glyph scale. */
 const LIFT = 1.4;
@@ -57,7 +51,7 @@ export function attachLayers(
 
   let y = 0;
   const tiles = counts.map((count, i) => {
-    const t = Math.min(THICK, Math.max(THIN, count * PER_ENTRY));
+    const t = clamp(count * PER_ENTRY, THIN, THICK);
     const geometry = new BoxGeometry(10, t, 7).translate(0, t / 2, 0);
     const fill = new MeshBasicMaterial({
       polygonOffset: true,
@@ -106,10 +100,7 @@ export function attachLayers(
         const target = on ? 1 : 0;
         if (t.mix !== target) {
           const d = motion ? dt / 0.12 : 1;
-          t.mix =
-            target > t.mix
-              ? Math.min(target, t.mix + d)
-              : Math.max(target, t.mix - d);
+          t.mix = approach(t.mix, target, d);
           moving = true;
         }
         t.tile.position.y = t.rest + t.lift.x;

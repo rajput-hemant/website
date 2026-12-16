@@ -1,8 +1,7 @@
 import { playRing } from "@/flavors/timetable/lib/sound/voices";
 
+import { clamp } from "@/lib/scene/math";
 import { input } from "@/lib/scene/store";
-
-const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 
 /**
  * The indicator's own pointer input: the shared drag, plus the release speed

@@ -36,6 +36,7 @@ import {
 import { kick, motionOn, settle, tween } from "@/lib/scene/clock";
 import { tokenColor, watchTheme } from "@/lib/scene/colors";
 import type { Posable } from "@/lib/scene/inspect";
+import { clamp } from "@/lib/scene/math";
 import { releaseGpu } from "@/lib/scene/release";
 import { input, sceneStore, type SceneState } from "@/lib/scene/store";
 import { SceneMonitor } from "@/components/semantic/scene/scene-monitor";
@@ -59,8 +60,6 @@ const DEVELOP_S = 1.8;
 /** A ripple dies out after this long, ms. */
 const RIPPLE_MS = 2600;
 const MAX_RIPPLES = 12;
-
-const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 
 const VERTEX = /* glsl */ `
 varying vec2 vUv;

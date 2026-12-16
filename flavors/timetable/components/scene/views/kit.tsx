@@ -13,6 +13,7 @@ import {
 
 import { kick, motionOn } from "@/lib/scene/clock";
 import { tokenColor, watchTheme } from "@/lib/scene/colors";
+import { clamp } from "@/lib/scene/math";
 import { releaseGpu } from "@/lib/scene/release";
 
 import { sharedGlyphs } from "./glyphs";
@@ -104,9 +105,6 @@ export function step(s: Spring, target: number, k = 0.05, damp = 0.88) {
   }
   return moving;
 }
-
-export const clamp = (v: number, a: number, b: number) =>
-  Math.min(b, Math.max(a, v));
 
 /** The indicator's light: a sky and one key from the upper right. */
 export function lights(root: Object3D) {

@@ -34,6 +34,7 @@ import {
 import { kick, motionOn, settle } from "@/lib/scene/clock";
 import { tokenColor, watchTheme } from "@/lib/scene/colors";
 import type { sceneInspect } from "@/lib/scene/inspect";
+import { dampKey } from "@/lib/scene/math";
 import { input, sceneStore } from "@/lib/scene/store";
 
 import { fragmentShader, vertexShader } from "./shaders";
@@ -58,26 +59,6 @@ const LIGHT = {
 };
 
 const EMPTY: Weave = { w: 1, h: 1, ids: [], kinds: [], rows: [], cells: "." };
-
-/**
- * Moves `state[key]` toward `target` at `rate` per 60th of a second, in
- * place (no object a frame); returns whether it still moves.
- */
-function approach<K extends string>(
-  state: Record<K, number>,
-  key: K,
-  target: number,
-  rate: number,
-  dt: number
-) {
-  const d = target - state[key];
-  if (Math.abs(d) < 1e-4) {
-    state[key] = target;
-    return false;
-  }
-  state[key] += d * (1 - Math.pow(1 - rate, dt * 60));
-  return true;
-}
 
 function patternTexture(weave: Weave) {
   const data = new Uint8Array(weave.w * weave.h * 4);
@@ -285,8 +266,8 @@ export function createWorld(
 
     if (live) {
       // The inspect's own fling counts too: the clock sleeps only once both rest.
-      busy = approach(S, "yaw", S.target, 0.14, dt) || busy;
-      busy = approach(S, "drape", pose.drape, 0.08, dt) || busy;
+      busy = dampKey(S, "yaw", S.target, 0.14, dt) || busy;
+      busy = dampKey(S, "drape", pose.drape, 0.08, dt) || busy;
       ripple();
       if (S.amp > 0) {
         S.amp *= Math.pow(0.95, dt * 60);

@@ -13,13 +13,13 @@ import {
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
 import { kick, tween } from "@/lib/scene/clock";
+import { clamp } from "@/lib/scene/math";
 import { sceneStore, type SceneState } from "@/lib/scene/store";
 
 import {
   all,
   bindDrag,
   bindHover,
-  clamp,
   fitCamera,
   group,
   lights,
