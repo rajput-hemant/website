@@ -6,7 +6,7 @@
  * the mobile line diagram and the tests all read the same layout.
  */
 import type { Experience, IsoDate } from "@/lib/data/types";
-import { monthIndex } from "@/lib/format";
+import { monthIndex, pad2 } from "@/lib/format";
 
 export type NetworkRole = Pick<
   Experience,
@@ -64,7 +64,7 @@ export { monthIndex };
 export function monthDate(index: number): IsoDate {
   const year = Math.floor(index / 12);
   const month = (index % 12) + 1;
-  return `${year}-${String(month).padStart(2, "0")}-01`;
+  return `${year}-${pad2(month)}-01`;
 }
 
 const list = (names: string[]) =>

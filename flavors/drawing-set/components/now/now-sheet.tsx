@@ -1,4 +1,5 @@
 import type { Now } from "@/lib/data/types";
+import { pad2 } from "@/lib/format";
 
 import { ItemLink } from "./item-link";
 
@@ -15,7 +16,7 @@ export function NowSheet({ items }: { items: Now["items"] }) {
             aria-hidden
             className="pt-[0.15em] font-mono text-mono-xs text-ink-faint tabular-nums"
           >
-            {String(index + 1).padStart(2, "0")}
+            {pad2(index + 1)}
           </span>
           <div className="min-w-0">
             <p className="text-lg text-ink">{item.text}</p>

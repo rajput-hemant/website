@@ -4,6 +4,7 @@ import Link from "next/link";
 import { nav } from "@/flavors/press/content";
 import { cn } from "@/flavors/press/lib/utils";
 
+import { pad2 } from "@/lib/format";
 import { isActivePath, usePublicPathname } from "@/lib/public-pathname";
 
 /** Sheets 2 to 5. The current sheet is underlined in pink, like a mark on the proof. */
@@ -22,7 +23,7 @@ export function NavLinks({ className }: { className?: string }) {
             className="group relative flex min-h-11 items-center gap-1.5 text-sm leading-none font-semibold"
           >
             <span className="slug text-[0.625rem] text-ink-soft" aria-hidden>
-              {String(item.n).padStart(2, "0")}
+              {pad2(item.n)}
             </span>
             <span className="underline decoration-transparent decoration-3 underline-offset-[0.45em] transition-[text-decoration-color] duration-(--duration-ui) group-aria-[current=page]:decoration-pink fine:group-hover:decoration-pink">
               {item.label}

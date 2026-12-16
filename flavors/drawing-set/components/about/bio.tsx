@@ -4,6 +4,7 @@ import { DividersPoster } from "@/flavors/drawing-set/components/site/view-poste
 import { MetaList, RichText } from "@/flavors/drawing-set/components/ui";
 
 import type { Profile } from "@/lib/data/types";
+import { pad2 } from "@/lib/format";
 
 /**
  * "General notes": the bio as numbered notes, one per paragraph block, the
@@ -28,7 +29,7 @@ export function GeneralNotes({ profile }: { profile: Profile }) {
                   aria-hidden
                   className="pt-[0.3em] font-mono text-mono-xs text-ink-faint tabular-nums"
                 >
-                  {String(index + 1).padStart(2, "0")}
+                  {pad2(index + 1)}
                 </span>
                 <RichText value={[block]} className="max-w-none" />
               </li>

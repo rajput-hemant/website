@@ -5,9 +5,10 @@ import { SceneSlot } from "@/flavors/jacquard/components/site/scene-slot";
 import { Container } from "@/flavors/jacquard/components/ui/container";
 import { cards } from "@/flavors/jacquard/content";
 import { draftWeave } from "@/flavors/jacquard/lib/scene/poses";
-import { buildDraft, pad2 } from "@/flavors/jacquard/lib/weave";
+import { buildDraft } from "@/flavors/jacquard/lib/weave";
 
 import { getProjects } from "@/lib/data";
+import { pad2 } from "@/lib/format";
 
 export const metadata: Metadata = {
   title: "Broken end",

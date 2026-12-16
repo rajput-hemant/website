@@ -5,7 +5,7 @@ import { toPlainText } from "@portabletext/toolkit";
 
 import { site } from "@/content/site";
 import { employmentLabels } from "@/lib/data/labels";
-import { formatMonthYear, formatTenure } from "@/lib/format";
+import { formatMonthYear, formatTenure, pad2 } from "@/lib/format";
 import { hostedResumeLabel } from "@/lib/resume/hosted-resume";
 import type { ResumeData } from "@/lib/resume/load";
 import { safeHref } from "@/lib/safe-href";
@@ -31,7 +31,7 @@ function Part({
     <section className={cn("border-t border-current pt-2.5", className)}>
       <h2 className="flex items-baseline gap-3 font-display text-[0.875rem] font-medium tracking-[0.16em] uppercase">
         <span className="font-mono text-[0.75rem] font-normal tracking-[0.06em] opacity-70">
-          {String(n).padStart(2, "0")}
+          {pad2(n)}
         </span>
         {title}
       </h2>

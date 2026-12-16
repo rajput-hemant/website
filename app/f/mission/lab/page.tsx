@@ -4,13 +4,14 @@ import { posters } from "@/flavors/mission/components/lab/experiments";
 import { Page } from "@/flavors/mission/components/site/page";
 import { Container } from "@/flavors/mission/components/ui/container";
 import { PageHeader } from "@/flavors/mission/components/ui/page-header";
-import { flightPlan, pad2 } from "@/flavors/mission/lib/flight";
+import { flightPlan } from "@/flavors/mission/lib/flight";
 import { boardFor } from "@/flavors/mission/lib/scene/poses";
 
 import { labExperiments } from "@/content/lab";
 import { sitePage } from "@/content/site";
 import { getExperience, getProjects } from "@/lib/data";
 import { labStatusLabels } from "@/lib/data/labels";
+import { pad2 } from "@/lib/format";
 import { pageMetadata } from "@/lib/metadata";
 
 const page = sitePage("/lab");

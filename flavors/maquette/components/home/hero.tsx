@@ -9,12 +9,12 @@ import { buttonClass } from "@/flavors/maquette/components/ui/button";
 import { RichText } from "@/flavors/maquette/components/ui/rich-text";
 import {
   dimensions,
-  pad2,
   type Piece,
   type PhasingPlan as Plan,
 } from "@/flavors/maquette/lib/model";
 
 import type { Profile } from "@/lib/data/types";
+import { pad2 } from "@/lib/format";
 import { EXTERNAL_REL, safeHref } from "@/lib/safe-href";
 
 const SOCIAL = new Set(["GitHub", "LinkedIn"]);

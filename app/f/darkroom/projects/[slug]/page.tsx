@@ -10,7 +10,7 @@ import { actionLinkClass } from "@/flavors/darkroom/components/ui/link-class";
 import { PageHeader } from "@/flavors/darkroom/components/ui/page-header";
 import { RichText } from "@/flavors/darkroom/components/ui/rich-text";
 import { archetypeFor, hash } from "@/flavors/darkroom/lib/frame-art";
-import { development, pad2, STOCK } from "@/flavors/darkroom/lib/roll";
+import { development, STOCK } from "@/flavors/darkroom/lib/roll";
 import { encodeBoard } from "@/flavors/darkroom/lib/scene/prints";
 
 import { orderProjectsForCatalog } from "@/lib/data/project-order";
@@ -19,6 +19,7 @@ import {
   projectMetadata,
   projectStaticParams,
 } from "@/lib/data/project-page";
+import { pad2 } from "@/lib/format";
 import { safeHref } from "@/lib/safe-href";
 
 type Props = { params: Promise<{ slug: string }> };

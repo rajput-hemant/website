@@ -6,13 +6,13 @@ import { PageHeader } from "@/flavors/jacquard/components/ui/page-header";
 import { SectionHead } from "@/flavors/jacquard/components/ui/section-head";
 import { logWeave } from "@/flavors/jacquard/lib/scene/poses";
 import { cn } from "@/flavors/jacquard/lib/utils";
-import { categoryYarn, pad2, yarnClass } from "@/flavors/jacquard/lib/weave";
+import { categoryYarn, yarnClass } from "@/flavors/jacquard/lib/weave";
 
 import { sitePage } from "@/content/site";
 import { getChangelog, getNow } from "@/lib/data";
 import { groupByYear } from "@/lib/data/group-by-year";
 import { updateCategoryLabels } from "@/lib/data/labels";
-import { formatDate, formatShortDate } from "@/lib/format";
+import { formatDate, formatShortDate, pad2 } from "@/lib/format";
 import { pageMetadata } from "@/lib/metadata";
 import { hrefProps } from "@/lib/safe-href";
 

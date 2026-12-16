@@ -4,6 +4,8 @@ import { knobStore } from "@/flavors/surface/lib/knob/store";
 import { knobSounds } from "@/flavors/surface/lib/sound/detents";
 import { cn } from "@/flavors/surface/lib/utils";
 
+import { pad2 } from "@/lib/format";
+
 import { Levers } from "./toggles";
 
 const PITCH = 36;
@@ -62,7 +64,7 @@ export function StudyToggles({
             className="legend text-center text-[0.5625rem]"
             style={{ width: PITCH }}
           >
-            {String(i + 1).padStart(2, "0")}
+            {pad2(i + 1)}
           </span>
         ))}
       </span>

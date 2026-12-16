@@ -1,3 +1,5 @@
+import { pad2 } from "@/lib/format";
+
 /**
  * The shadow study: where the sun stands over Mathura on the study date,
  * minute by minute. NOAA's low-precision solar position, good to a few
@@ -98,7 +100,7 @@ export const compassPoint = (bearing: number) =>
 
 /** `15:10` for 910 minutes. */
 export const clock = (minutes: number) =>
-  `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+  `${pad2(Math.floor(minutes / 60))}:${pad2(minutes % 60)}`;
 
 /** The reading under the study, and the slider's spoken value. */
 export function describeLight(minutes: number, night: boolean) {

@@ -13,6 +13,7 @@ import { getLabExperiment, labExperiments } from "@/content/lab";
 import { sitePage } from "@/content/site";
 import { getSiteIdentity } from "@/lib/data";
 import { personalize } from "@/lib/data/identity";
+import { pad2 } from "@/lib/format";
 import { pageMetadata } from "@/lib/metadata";
 
 const listPage = sitePage("/lab");
@@ -53,7 +54,7 @@ export default async function LabExperimentPage({
       <Container className="py-section">
         <PageHeader
           sheet="03"
-          eyebrow={`Study ${String(n).padStart(2, "0")} · ${listPage.title}`}
+          eyebrow={`Study ${pad2(n)} · ${listPage.title}`}
           title={experiment.title}
           lede={experiment.description}
         />

@@ -5,6 +5,7 @@ import { Container, PageHeader } from "@/flavors/drawing-set/components/ui";
 
 import { labExperiments } from "@/content/lab";
 import { sitePage } from "@/content/site";
+import { pad2 } from "@/lib/format";
 import { pageMetadata } from "@/lib/metadata";
 
 const page = sitePage("/lab");
@@ -40,7 +41,7 @@ export default function LabPage() {
             <li key={experiment.slug}>
               <StudyCard
                 experiment={experiment}
-                n={String(i + 1).padStart(2, "0")}
+                n={pad2(i + 1)}
                 glyph={i < 3 ? (["a", "b", "c"] as const)[i] : undefined}
               />
             </li>

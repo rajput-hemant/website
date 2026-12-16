@@ -8,7 +8,7 @@ import { ExternalLink } from "@/flavors/mission/components/ui/external-link";
 import { PageHeader } from "@/flavors/mission/components/ui/page-header";
 import { RichText } from "@/flavors/mission/components/ui/rich-text";
 import { SectionHead } from "@/flavors/mission/components/ui/section-head";
-import { flightPlan, launchLabel, pad2 } from "@/flavors/mission/lib/flight";
+import { flightPlan, launchLabel } from "@/flavors/mission/lib/flight";
 import { boardFor } from "@/flavors/mission/lib/scene/poses";
 
 import { sitePage } from "@/content/site";
@@ -20,7 +20,7 @@ import {
   getProjects,
   getSkills,
 } from "@/lib/data";
-import { formatDate } from "@/lib/format";
+import { formatDate, pad2 } from "@/lib/format";
 import { pageMetadata } from "@/lib/metadata";
 
 const page = sitePage("/about");

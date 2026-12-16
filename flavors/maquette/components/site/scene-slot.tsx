@@ -2,6 +2,8 @@ import { LazySceneLoader } from "@/flavors/maquette/components/scene/lazy-scene-
 import { poses, type SceneRoute } from "@/flavors/maquette/lib/scene/poses";
 import { cn } from "@/flavors/maquette/lib/utils";
 
+import { pad2 } from "@/lib/format";
+
 import { ScenePoster, type Pin } from "./scene-poster";
 
 export type { Pin, SceneRoute };
@@ -66,7 +68,7 @@ export function SceneSlot({
                 className="absolute top-0 left-0 h-[38px] w-6 opacity-0 will-change-transform after:absolute after:top-6 after:left-[11.5px] after:h-[calc(0.875rem+var(--rise,0px))] after:w-px after:bg-piece-edge data-[on]:z-10 data-[on]:[&>b]:border-wood data-[on]:[&>b]:bg-wood data-[on]:[&>i]:bg-wood data-[on]:[&>i]:text-[#202326]"
               >
                 <b className="absolute top-0 left-0 z-1 grid size-6 place-items-center rounded-full border border-piece-edge bg-piece font-mono text-[10px] leading-none font-normal text-[#202326] shadow-[0_3px_8px_-4px_var(--color-shade)] transition-colors duration-(--duration-ui)">
-                  {String(n).padStart(2, "0")}
+                  {pad2(n)}
                 </b>
                 <i className="absolute top-[3px] left-4.5 rounded-r-full bg-ground/85 py-0.5 pr-2 pl-2.5 font-display text-[0.75rem] leading-[1.15] font-medium whitespace-nowrap text-ink not-italic transition-colors duration-(--duration-ui) [[data-flip]>&]:translate-x-[calc(-100%-12px)] [[data-flip]>&]:rounded-l-full [[data-flip]>&]:rounded-r-none [[data-flip]>&]:pr-2.5 [[data-flip]>&]:pl-2 [[data-terse]>&]:hidden">
                   {name}

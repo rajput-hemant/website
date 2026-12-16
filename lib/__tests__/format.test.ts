@@ -10,6 +10,7 @@ import {
   formatYearRange,
   isMonthPrecision,
   monthIndex,
+  pad2,
   parseIsoDate,
   toDateTime,
   toMonthDateTime,
@@ -129,5 +130,14 @@ describe("monthIndex", () => {
     expect(monthIndex("2024-09-01")).toBe(2024 * 12 + 8);
     expect(monthIndex("2024-09")).toBe(2024 * 12 + 8);
     expect(monthIndex(new Date(2026, 0, 15))).toBe(2026 * 12);
+  });
+});
+
+describe("pad2", () => {
+  it("pads to two digits and leaves longer numbers alone", () => {
+    expect(pad2(5)).toBe("05");
+    expect(pad2(0)).toBe("00");
+    expect(pad2(12)).toBe("12");
+    expect(pad2(123)).toBe("123");
   });
 });

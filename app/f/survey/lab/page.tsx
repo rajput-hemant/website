@@ -12,6 +12,7 @@ import { getRelief } from "@/flavors/survey/lib/sheet";
 import { labExperiments } from "@/content/lab";
 import { sitePage } from "@/content/site";
 import { labStatusLabels } from "@/lib/data/labels";
+import { pad2 } from "@/lib/format";
 import { pageMetadata } from "@/lib/metadata";
 
 const page = sitePage("/lab");
@@ -61,8 +62,7 @@ export default async function LabPage() {
                     </div>
                     <div className="caps flex items-center justify-between gap-3 px-1 pt-4 text-ink-faint">
                       <span>
-                        Trial {String(i + 1).padStart(2, "0")} ·{" "}
-                        {experiment.year}
+                        Trial {pad2(i + 1)} · {experiment.year}
                       </span>
                       <span className="text-wood">
                         {labStatusLabels[experiment.status]}

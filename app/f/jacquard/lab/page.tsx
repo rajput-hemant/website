@@ -5,12 +5,13 @@ import { Page } from "@/flavors/jacquard/components/site/page";
 import { Container } from "@/flavors/jacquard/components/ui/container";
 import { PageHeader } from "@/flavors/jacquard/components/ui/page-header";
 import { draftWeave } from "@/flavors/jacquard/lib/scene/poses";
-import { buildDraft, pad2 } from "@/flavors/jacquard/lib/weave";
+import { buildDraft } from "@/flavors/jacquard/lib/weave";
 
 import { labExperiments } from "@/content/lab";
 import { sitePage } from "@/content/site";
 import { getProjects } from "@/lib/data";
 import { labStatusLabels } from "@/lib/data/labels";
+import { pad2 } from "@/lib/format";
 import { pageMetadata } from "@/lib/metadata";
 
 const page = sitePage("/lab");

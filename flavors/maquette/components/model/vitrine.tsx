@@ -1,6 +1,8 @@
 import Link from "next/link";
-import { dimensions, pad2, type Piece } from "@/flavors/maquette/lib/model";
+import { dimensions, type Piece } from "@/flavors/maquette/lib/model";
 import { cn } from "@/flavors/maquette/lib/utils";
+
+import { pad2 } from "@/lib/format";
 
 import { PieceDrawing } from "./drawing";
 

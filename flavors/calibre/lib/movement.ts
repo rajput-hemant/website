@@ -29,8 +29,6 @@ export const BEATS_PER_SECOND = HZ * 2;
 /** A movement always has two pallet stones; every other jewel sits in a chaton. */
 export const PALLET_STONES = 2;
 
-export const pad2 = (n: number) => String(n).padStart(2, "0");
-
 const ROMAN = [
   "XII",
   "I",

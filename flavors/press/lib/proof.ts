@@ -1,6 +1,9 @@
 import type { Experience, Project, ProjectStatus } from "@/lib/data/types";
 import { formatTenure, monthIndex } from "@/lib/format";
 
+/** Re-exported for this edition's `components/ui/page-header.tsx`, which is not edited. */
+export { pad2 } from "@/lib/format";
+
 /** Two plates in register: P1 pink is interface, P2 blue is systems. */
 export type Plate = "p1" | "p2";
 
@@ -56,8 +59,6 @@ export const printStatus: Record<ProjectStatus, PrintStatus> = {
   wip: { label: "Proofing", meaning: "In progress", stamp: "dashed" },
   archived: { label: "Out of print", meaning: "Archived", stamp: "struck" },
 };
-
-export const pad2 = (n: number) => String(n).padStart(2, "0");
 
 export type PressRun = {
   role: Experience;

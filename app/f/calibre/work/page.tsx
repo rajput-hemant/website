@@ -13,7 +13,6 @@ import { RichText } from "@/flavors/calibre/components/ui/rich-text";
 import { SectionHead } from "@/flavors/calibre/components/ui/section-head";
 import {
   bezelPrints,
-  pad2,
   serviceRecord,
   span,
 } from "@/flavors/calibre/lib/movement";
@@ -26,7 +25,7 @@ import {
   getSiteIdentity,
 } from "@/lib/data";
 import { employmentLabels } from "@/lib/data/labels";
-import { formatMonthYear, formatTenure } from "@/lib/format";
+import { formatMonthYear, formatTenure, pad2 } from "@/lib/format";
 import { pageMetadata } from "@/lib/metadata";
 
 const page = sitePage("/work");

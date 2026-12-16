@@ -7,12 +7,12 @@ import { Page } from "@/flavors/calibre/components/site/page";
 import { Container } from "@/flavors/calibre/components/ui/container";
 import { actionLinkClass } from "@/flavors/calibre/components/ui/link-class";
 import { PageHeader } from "@/flavors/calibre/components/ui/page-header";
-import { pad2 } from "@/flavors/calibre/lib/movement";
 
 import { getLabExperiment, labExperiments } from "@/content/lab";
 import { sitePage } from "@/content/site";
 import { getSiteIdentity } from "@/lib/data";
 import { personalize } from "@/lib/data/identity";
+import { pad2 } from "@/lib/format";
 import { pageMetadata } from "@/lib/metadata";
 
 const listPage = sitePage("/lab");

@@ -15,7 +15,7 @@ import { sitePage } from "@/content/site";
 import { getChangelog, getNow } from "@/lib/data";
 import { groupByYear } from "@/lib/data/group-by-year";
 import { updateCategoryLabels } from "@/lib/data/labels";
-import { formatDate, formatShortDate } from "@/lib/format";
+import { formatDate, formatShortDate, pad2 } from "@/lib/format";
 import { pageMetadata } from "@/lib/metadata";
 import { hrefProps } from "@/lib/safe-href";
 
@@ -63,7 +63,7 @@ export default async function NowPage() {
               className="grid grid-cols-[2.5rem_minmax(0,1fr)] items-baseline gap-4 rounded-md bg-surface px-5 py-5 shadow-[inset_4px_0_0_var(--color-signal)]"
             >
               <span className="font-mono text-mono-sm font-bold text-ink-soft">
-                {String(i + 1).padStart(2, "0")}
+                {pad2(i + 1)}
               </span>
               <p className="text-lead leading-snug">
                 {item.link ? (

@@ -7,12 +7,12 @@ import { Page } from "@/flavors/maquette/components/site/page";
 import { Container } from "@/flavors/maquette/components/ui/container";
 import { actionLinkClass } from "@/flavors/maquette/components/ui/link-class";
 import { PageHeader } from "@/flavors/maquette/components/ui/page-header";
-import { pad2 } from "@/flavors/maquette/lib/model";
 
 import { getLabExperiment, labExperiments } from "@/content/lab";
 import { sitePage } from "@/content/site";
 import { getSiteIdentity } from "@/lib/data";
 import { personalize } from "@/lib/data/identity";
+import { pad2 } from "@/lib/format";
 import { pageMetadata } from "@/lib/metadata";
 
 const listPage = sitePage("/lab");

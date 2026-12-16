@@ -14,7 +14,6 @@ import {
   bezelPrints,
   jewels,
   jewelTags,
-  pad2,
   states,
 } from "@/flavors/calibre/lib/movement";
 import { encodeBoard } from "@/flavors/calibre/lib/scene/poses";
@@ -26,6 +25,7 @@ import {
   projectMetadata,
   projectStaticParams,
 } from "@/lib/data/project-page";
+import { pad2 } from "@/lib/format";
 import { safeHref } from "@/lib/safe-href";
 
 type Props = { params: Promise<{ slug: string }> };

@@ -12,7 +12,6 @@ import { RichText } from "@/flavors/maquette/components/ui/rich-text";
 import {
   dimensions,
   encodeBoard,
-  pad2,
   pieces,
   sitePlan,
 } from "@/flavors/maquette/lib/model";
@@ -24,6 +23,7 @@ import {
   projectMetadata,
   projectStaticParams,
 } from "@/lib/data/project-page";
+import { pad2 } from "@/lib/format";
 import { safeHref } from "@/lib/safe-href";
 
 type Props = { params: Promise<{ slug: string }> };

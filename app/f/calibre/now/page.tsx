@@ -5,7 +5,7 @@ import { Container } from "@/flavors/calibre/components/ui/container";
 import { linkClass } from "@/flavors/calibre/components/ui/link-class";
 import { PageHeader } from "@/flavors/calibre/components/ui/page-header";
 import { SectionHead } from "@/flavors/calibre/components/ui/section-head";
-import { bezelPrints, pad2 } from "@/flavors/calibre/lib/movement";
+import { bezelPrints } from "@/flavors/calibre/lib/movement";
 
 import { sitePage } from "@/content/site";
 import {
@@ -17,7 +17,7 @@ import {
 } from "@/lib/data";
 import { groupByYear } from "@/lib/data/group-by-year";
 import { updateCategoryLabels } from "@/lib/data/labels";
-import { formatDate, formatShortDate } from "@/lib/format";
+import { formatDate, formatShortDate, pad2 } from "@/lib/format";
 import { pageMetadata } from "@/lib/metadata";
 import { hrefProps } from "@/lib/safe-href";
 

@@ -21,7 +21,6 @@ import {
   buildDraft,
   byYear,
   kindNames,
-  pad2,
   pickFor,
 } from "@/flavors/jacquard/lib/weave";
 
@@ -32,6 +31,7 @@ import {
   projectMetadata,
   projectStaticParams,
 } from "@/lib/data/project-page";
+import { pad2 } from "@/lib/format";
 import { safeHref } from "@/lib/safe-href";
 
 type Props = { params: Promise<{ slug: string }> };

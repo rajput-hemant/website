@@ -1,3 +1,4 @@
+import { pad2 } from "@/lib/format";
 import { isRouteIn } from "@/lib/scene/routes";
 
 /**
@@ -160,7 +161,6 @@ const SLOTS = BODY.length;
 const tally = (n: number) =>
   Array.from({ length: SLOTS }, (_, i) => (i < n ? 1 : 0));
 
-const pad2 = (n: number) => String(n).padStart(2, "0");
 const upper = (text: string) =>
   text.length > 28
     ? `${text.slice(0, 27).trimEnd().toUpperCase()}.`

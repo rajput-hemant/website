@@ -10,7 +10,6 @@ import { RichText } from "@/flavors/maquette/components/ui/rich-text";
 import { SectionHead } from "@/flavors/maquette/components/ui/section-head";
 import {
   encodeBoard,
-  pad2,
   phaseBoard,
   phaseDates,
   phasingPlan,
@@ -19,7 +18,7 @@ import {
 import { sitePage } from "@/content/site";
 import { getExperience } from "@/lib/data";
 import { employmentLabels } from "@/lib/data/labels";
-import { formatMonthYear } from "@/lib/format";
+import { formatMonthYear, pad2 } from "@/lib/format";
 import { pageMetadata } from "@/lib/metadata";
 
 const page = sitePage("/work");

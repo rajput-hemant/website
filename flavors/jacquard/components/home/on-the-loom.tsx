@@ -1,11 +1,10 @@
 import Link from "next/link";
 import { NowItem } from "@/flavors/jacquard/components/now/now-item";
 import { SectionHead } from "@/flavors/jacquard/components/ui/section-head";
-import { pad2 } from "@/flavors/jacquard/lib/weave";
 
 import { askEntryHref } from "@/lib/ask/format";
 import type { Now, Question } from "@/lib/data/types";
-import { formatDate } from "@/lib/format";
+import { formatDate, pad2 } from "@/lib/format";
 
 /** What is on the loom now, and the newest question pinned to the sampler board. */
 export function OnTheLoom({

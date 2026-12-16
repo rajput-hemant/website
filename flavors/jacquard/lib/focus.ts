@@ -1,4 +1,6 @@
-import { kindNames, pad2, type Draft, type Kind } from "./weave";
+import { pad2 } from "@/lib/format";
+
+import { kindNames, type Draft, type Kind } from "./weave";
 
 /** What the draft is pointing at: one pick (a project) or one end (a technology). */
 export type Focus = { type: "pick" | "end"; i: number } | null;

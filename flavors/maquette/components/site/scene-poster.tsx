@@ -8,6 +8,7 @@ import { poses, type SceneRoute } from "@/flavors/maquette/lib/scene/poses";
 import { lightAt } from "@/flavors/maquette/lib/sun";
 import { useSunMinutes } from "@/flavors/maquette/lib/sun-store";
 
+import { pad2 } from "@/lib/format";
 import { useRootData } from "@/components/semantic/use-root-data";
 
 /** A piece that carries a numbered pin over the model, with its name. */
@@ -122,7 +123,7 @@ export function ScenePoster({
               dy="3.5"
               className="fill-[#202326] font-mono text-[10px]"
             >
-              {String(pin.n).padStart(2, "0")}
+              {pad2(pin.n)}
             </text>
             <text
               x={flip ? -15 : 15}

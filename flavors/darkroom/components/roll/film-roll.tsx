@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { pad2, STOCK, type RollFrame } from "@/flavors/darkroom/lib/roll";
+import { STOCK, type RollFrame } from "@/flavors/darkroom/lib/roll";
 import { cn } from "@/flavors/darkroom/lib/utils";
 
-import { formatMonthYear } from "@/lib/format";
+import { formatMonthYear, pad2 } from "@/lib/format";
 
 /**
  * The experience roll: one strip of film, one frame per role, oldest first

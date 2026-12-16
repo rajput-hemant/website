@@ -5,7 +5,7 @@ import { SectionHead } from "@/flavors/press/components/ui/section-head";
 
 import { askEntryHref } from "@/lib/ask/format";
 import type { Now, Question } from "@/lib/data/types";
-import { formatDate } from "@/lib/format";
+import { formatDate, pad2 } from "@/lib/format";
 
 /** The latest proof, marked in yellow: what is current, and the newest query on the corrections sheet. */
 export function LatestProof({
@@ -33,7 +33,7 @@ export function LatestProof({
               key={item.text}
               className="grid grid-cols-[2.5rem_minmax(0,1fr)] items-baseline border-t border-rule pt-3"
             >
-              <span className="slug">{String(i + 1).padStart(2, "0")}</span>
+              <span className="slug">{pad2(i + 1)}</span>
               <p className="text-lead leading-snug">
                 <NowItem item={item} />
               </p>

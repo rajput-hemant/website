@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { Overprint } from "@/flavors/press/components/ui/overprint";
-import { pad2 } from "@/flavors/press/lib/proof";
 import { cn } from "@/flavors/press/lib/utils";
 
 import type { Project } from "@/lib/data/types";
+import { pad2 } from "@/lib/format";
 
 import { ProgressiveProof } from "./progressive-proof";
 import { StatusStamp } from "./status-stamp";

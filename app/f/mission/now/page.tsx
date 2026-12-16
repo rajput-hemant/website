@@ -4,14 +4,14 @@ import { Page } from "@/flavors/mission/components/site/page";
 import { Container } from "@/flavors/mission/components/ui/container";
 import { PageHeader } from "@/flavors/mission/components/ui/page-header";
 import { SectionHead } from "@/flavors/mission/components/ui/section-head";
-import { elapsed, flightPlan, pad2 } from "@/flavors/mission/lib/flight";
+import { elapsed, flightPlan } from "@/flavors/mission/lib/flight";
 import { boardFor } from "@/flavors/mission/lib/scene/poses";
 
 import { sitePage } from "@/content/site";
 import { getChangelog, getExperience, getNow, getProjects } from "@/lib/data";
 import { groupByYear } from "@/lib/data/group-by-year";
 import { updateCategoryLabels } from "@/lib/data/labels";
-import { formatDate, formatShortDate, monthIndex } from "@/lib/format";
+import { formatDate, formatShortDate, monthIndex, pad2 } from "@/lib/format";
 import { pageMetadata } from "@/lib/metadata";
 import { hrefProps } from "@/lib/safe-href";
 

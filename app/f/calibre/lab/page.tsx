@@ -5,12 +5,13 @@ import { posters } from "@/flavors/calibre/components/lab/experiments";
 import { Page } from "@/flavors/calibre/components/site/page";
 import { Container } from "@/flavors/calibre/components/ui/container";
 import { PageHeader } from "@/flavors/calibre/components/ui/page-header";
-import { bezelPrints, pad2 } from "@/flavors/calibre/lib/movement";
+import { bezelPrints } from "@/flavors/calibre/lib/movement";
 
 import { labExperiments } from "@/content/lab";
 import { sitePage } from "@/content/site";
 import { getProfile, getProjects, getSiteIdentity } from "@/lib/data";
 import { labStatusLabels } from "@/lib/data/labels";
+import { pad2 } from "@/lib/format";
 import { pageMetadata } from "@/lib/metadata";
 
 const page = sitePage("/lab");

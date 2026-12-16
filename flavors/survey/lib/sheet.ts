@@ -4,6 +4,7 @@ import * as React from "react";
 import { buildRelief } from "@/flavors/survey/lib/relief";
 
 import { getExperience, getProjects } from "@/lib/data";
+import { pad2 } from "@/lib/format";
 
 /** The sheet, laid out once per render from the real roles and projects. */
 export const getRelief = React.cache(async () => {
@@ -16,4 +17,4 @@ export const getRelief = React.cache(async () => {
 
 /** "Sheet 26": this edition's sheet number is the year it was revised. */
 export const sheetNumber = () =>
-  `Sheet ${String(new Date().getFullYear() % 100).padStart(2, "0")}`;
+  `Sheet ${pad2(new Date().getFullYear() % 100)}`;

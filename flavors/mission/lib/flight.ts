@@ -1,5 +1,5 @@
 import type { Experience, Project, ProjectStatus } from "@/lib/data/types";
-import { monthIndex, parseIsoDate } from "@/lib/format";
+import { monthIndex, pad2, parseIsoDate } from "@/lib/format";
 
 /**
  * The mission model (docs/flavors/mission.md): the career read as one flight. T-0 is
@@ -23,8 +23,6 @@ const MON = [
   "NOV",
   "DEC",
 ] as const;
-
-export const pad2 = (n: number) => String(n).padStart(2, "0");
 
 export type Phase = {
   /** The role's id, the anchor of its briefing on /work. */

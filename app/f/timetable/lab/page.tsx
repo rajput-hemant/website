@@ -9,6 +9,7 @@ import { Container, PageHeader, Tag } from "@/flavors/timetable/components/ui";
 import { labExperiments } from "@/content/lab";
 import { sitePage } from "@/content/site";
 import { labStatusLabels } from "@/lib/data/labels";
+import { pad2 } from "@/lib/format";
 import { pageMetadata } from "@/lib/metadata";
 
 const page = sitePage("/lab");
@@ -58,8 +59,7 @@ export default function LabPage() {
                   </div>
                   <div className="flex items-center justify-between gap-3 px-1 pt-4">
                     <span className="font-mono text-mono-xs font-bold tracking-[0.08em] text-ink-soft uppercase">
-                      Experiment {String(i + 1).padStart(2, "0")} ·{" "}
-                      {experiment.year}
+                      Experiment {pad2(i + 1)} · {experiment.year}
                     </span>
                     <Tag className="text-xs">
                       {labStatusLabels[experiment.status]}

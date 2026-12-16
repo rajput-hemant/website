@@ -1,5 +1,5 @@
 import type { Experience, Project, ProjectStatus } from "@/lib/data/types";
-import { monthIndex } from "@/lib/format";
+import { monthIndex, pad2 } from "@/lib/format";
 import { clamp } from "@/lib/scene/math";
 
 /**
@@ -156,7 +156,7 @@ export const rowOf = (p: number) => clamp(9 - Math.floor(p / SHEET.ROW), 0, 9);
 /** "24 03": the grid square a point falls in. */
 export function gridRef(relief: Relief, x: number, p: number): string {
   const year = Math.floor(monthAt(relief, x) / 12);
-  return `${String(year % 100).padStart(2, "0")} ${String(rowOf(p)).padStart(2, "0")}`;
+  return `${pad2(year % 100)} ${pad2(rowOf(p))}`;
 }
 
 /** Screen y on the sheet for a ground point at height `h`. */
@@ -285,7 +285,7 @@ export function buildRelief(
         featured: project.featured,
         x,
         p,
-        ref: `${String(year % 100).padStart(2, "0")} ${String(rowOf(p)).padStart(2, "0")}`,
+        ref: `${pad2(year % 100)} ${pad2(rowOf(p))}`,
       });
     });
   }
@@ -355,7 +355,7 @@ export const monthLabel = (m: number) =>
 
 /** A month count as `YYYY-MM-01`, for the shared date formatters. */
 export const isoMonth = (m: number) =>
-  `${Math.floor(m / 12)}-${String((m % 12) + 1).padStart(2, "0")}-01`;
+  `${Math.floor(m / 12)}-${pad2((m % 12) + 1)}-01`;
 
 /** Roles running during month `m`. */
 export const rolesRunning = (relief: Relief, m: number) =>

@@ -3,10 +3,11 @@ import { cn } from "@/flavors/jacquard/lib/utils";
 import {
   kindNames,
   KINDS,
-  pad2,
   yarnClass,
   type Draft,
 } from "@/flavors/jacquard/lib/weave";
+
+import { pad2 } from "@/lib/format";
 
 /** Row layout of the draft: numbers, five shafts, a gap, then one row per pick. */
 const SHAFTS = KINDS.length;

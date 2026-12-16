@@ -9,13 +9,13 @@ import { PageHeader } from "@/flavors/darkroom/components/ui/page-header";
 import { RichText } from "@/flavors/darkroom/components/ui/rich-text";
 import { SectionHead } from "@/flavors/darkroom/components/ui/section-head";
 import { hash } from "@/flavors/darkroom/lib/frame-art";
-import { filmRoll, pad2 } from "@/flavors/darkroom/lib/roll";
+import { filmRoll } from "@/flavors/darkroom/lib/roll";
 import { encodeBoard } from "@/flavors/darkroom/lib/scene/prints";
 
 import { sitePage } from "@/content/site";
 import { getExperience } from "@/lib/data";
 import { employmentLabels } from "@/lib/data/labels";
-import { formatMonthYear } from "@/lib/format";
+import { formatMonthYear, pad2 } from "@/lib/format";
 import { pageMetadata } from "@/lib/metadata";
 
 const page = sitePage("/work");

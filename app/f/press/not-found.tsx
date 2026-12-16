@@ -10,8 +10,9 @@ import { SceneSlot } from "@/flavors/press/components/site/scene-slot";
 import { Container } from "@/flavors/press/components/ui/container";
 import { Overprint } from "@/flavors/press/components/ui/overprint";
 import { sheets } from "@/flavors/press/content";
-import { pad2 } from "@/flavors/press/lib/proof";
 import { ITEM, VIEW } from "@/flavors/press/lib/scene/views";
+
+import { pad2 } from "@/lib/format";
 
 export const metadata: Metadata = {
   title: "Spoiled sheet",

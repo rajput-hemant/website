@@ -1,15 +1,11 @@
 import Link from "next/link";
 import { MuseumLabel } from "@/flavors/jacquard/components/ui/museum-label";
 import { cn } from "@/flavors/jacquard/lib/utils";
-import {
-  endFor,
-  pad2,
-  type Draft,
-  type Pick,
-} from "@/flavors/jacquard/lib/weave";
+import { endFor, type Draft, type Pick } from "@/flavors/jacquard/lib/weave";
 
 import { projectStatusLabels } from "@/lib/data/labels";
 import type { Project } from "@/lib/data/types";
+import { pad2 } from "@/lib/format";
 
 import { SwatchCloth } from "./swatch-cloth";
 

@@ -1,10 +1,8 @@
 import type { Experience, Project, ProjectStatus } from "@/lib/data/types";
-import { formatTenure, monthIndex, parseIsoDate } from "@/lib/format";
+import { formatTenure, monthIndex, pad2, parseIsoDate } from "@/lib/format";
 
 /** The model's scale, printed beside the name. */
 export const SCALE = "1:100";
-
-export const pad2 = (n: number) => String(n).padStart(2, "0");
 
 export type Material = "card" | "wood" | "grey" | "foam";
 

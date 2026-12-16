@@ -6,12 +6,12 @@ import { posters } from "@/flavors/mission/components/lab/experiments";
 import { Page } from "@/flavors/mission/components/site/page";
 import { Container } from "@/flavors/mission/components/ui/container";
 import { PageHeader } from "@/flavors/mission/components/ui/page-header";
-import { pad2 } from "@/flavors/mission/lib/flight";
 
 import { getLabExperiment, labExperiments } from "@/content/lab";
 import { sitePage } from "@/content/site";
 import { getSiteIdentity } from "@/lib/data";
 import { personalize } from "@/lib/data/identity";
+import { pad2 } from "@/lib/format";
 import { pageMetadata } from "@/lib/metadata";
 
 const listPage = sitePage("/lab");

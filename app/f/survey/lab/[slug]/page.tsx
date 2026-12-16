@@ -13,6 +13,7 @@ import { getLabExperiment, labExperiments } from "@/content/lab";
 import { sitePage } from "@/content/site";
 import { getSiteIdentity } from "@/lib/data";
 import { personalize } from "@/lib/data/identity";
+import { pad2 } from "@/lib/format";
 import { pageMetadata } from "@/lib/metadata";
 
 const listPage = sitePage("/lab");
@@ -52,7 +53,7 @@ export default async function LabExperimentPage({
   return (
     <Page>
       <PageHeader
-        kicker={`Trial ${String(n).padStart(2, "0")}`}
+        kicker={`Trial ${pad2(n)}`}
         title={experiment.title}
         lede={experiment.description}
         scene={{ relief, route: "trial", target: experiment.slug }}

@@ -1,13 +1,11 @@
 import type { Experience, Project, ProjectStatus } from "@/lib/data/types";
-import { formatTenure, monthIndex, parseIsoDate } from "@/lib/format";
+import { formatTenure, monthIndex, pad2, parseIsoDate } from "@/lib/format";
 
 import { archetypeFor, hash, type Archetype } from "./frame-art";
 
 /** The invented film stock the whole roll is shot on: TypeScript, 2026. */
 export const STOCK = "Halide TS·26";
 export const ROLL = 26;
-
-export const pad2 = (n: number) => String(n).padStart(2, "0");
 
 /** Edge print under a frame: the arrowed number and its half-frame code, the last one reads End. */
 export const edgeCodes = (n: number, last: boolean) => ({

@@ -15,7 +15,7 @@ import { sitePage } from "@/content/site";
 import { getChangelog, getNow } from "@/lib/data";
 import { groupByYear } from "@/lib/data/group-by-year";
 import { updateCategoryLabels } from "@/lib/data/labels";
-import { formatDate, formatShortDate } from "@/lib/format";
+import { formatDate, formatShortDate, pad2 } from "@/lib/format";
 import { pageMetadata } from "@/lib/metadata";
 import { hrefProps } from "@/lib/safe-href";
 
@@ -75,7 +75,7 @@ export default async function NowPage() {
               data-scene-item={`now:${i}`}
               className="grid grid-cols-[2.5rem_minmax(0,1fr)] items-baseline border-t-2 border-ink pt-4"
             >
-              <span className="slug">{String(i + 1).padStart(2, "0")}</span>
+              <span className="slug">{pad2(i + 1)}</span>
               <p className="text-[clamp(1.1875rem,1rem+0.5vw,1.4375rem)] leading-snug">
                 <NowItem item={item} />
               </p>

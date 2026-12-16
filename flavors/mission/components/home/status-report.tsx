@@ -1,11 +1,10 @@
 import Link from "next/link";
 import { NowItem } from "@/flavors/mission/components/now/now-item";
 import { SectionHead } from "@/flavors/mission/components/ui/section-head";
-import { pad2 } from "@/flavors/mission/lib/flight";
 
 import { askEntryHref } from "@/lib/ask/format";
 import type { Now, Question } from "@/lib/data/types";
-import { formatDate } from "@/lib/format";
+import { formatDate, pad2 } from "@/lib/format";
 
 /** The latest status report, and the newest transmission on the capcom loop. */
 export function StatusReport({

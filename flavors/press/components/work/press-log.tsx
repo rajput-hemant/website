@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { RollerPoster } from "@/flavors/press/components/scene/view-posters";
 import { ViewSlot } from "@/flavors/press/components/scene/view-slot";
-import { pad2, type PressLog as Log } from "@/flavors/press/lib/proof";
+import type { PressLog as Log } from "@/flavors/press/lib/proof";
 import { VIEW, viewData } from "@/flavors/press/lib/scene/views";
 import { cn } from "@/flavors/press/lib/utils";
 
-import { formatMonthYear } from "@/lib/format";
+import { formatMonthYear, pad2 } from "@/lib/format";
 
 const pct = (n: number) => `${(n * 100).toFixed(3)}%`;
 

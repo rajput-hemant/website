@@ -10,12 +10,12 @@ import { SectionHead } from "@/flavors/jacquard/components/ui/section-head";
 import { Threads } from "@/flavors/jacquard/components/work/threads";
 import { threadWeave } from "@/flavors/jacquard/lib/scene/poses";
 import { cn } from "@/flavors/jacquard/lib/utils";
-import { loomThreads, pad2, yarnClass } from "@/flavors/jacquard/lib/weave";
+import { loomThreads, yarnClass } from "@/flavors/jacquard/lib/weave";
 
 import { sitePage } from "@/content/site";
 import { getExperience } from "@/lib/data";
 import { employmentLabels } from "@/lib/data/labels";
-import { formatMonthYear } from "@/lib/format";
+import { formatMonthYear, pad2 } from "@/lib/format";
 import { pageMetadata } from "@/lib/metadata";
 
 const page = sitePage("/work");

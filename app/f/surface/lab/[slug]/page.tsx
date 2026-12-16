@@ -10,6 +10,7 @@ import { getLabExperiment, labExperiments } from "@/content/lab";
 import { sitePage } from "@/content/site";
 import { getSiteIdentity } from "@/lib/data";
 import { personalize } from "@/lib/data/identity";
+import { pad2 } from "@/lib/format";
 import { pageMetadata } from "@/lib/metadata";
 
 const listPage = sitePage("/lab");
@@ -48,7 +49,7 @@ export default async function LabExperimentPage({
   return (
     <Panel
       ch="03"
-      name={`Lab · Study ${String(n).padStart(2, "0")}`}
+      name={`Lab · Study ${pad2(n)}`}
       aside={experiment.year}
       title={experiment.title}
       lede={experiment.description}

@@ -1,7 +1,9 @@
 import Link from "next/link";
-import { pad2, type Jewel } from "@/flavors/calibre/lib/movement";
+import type { Jewel } from "@/flavors/calibre/lib/movement";
 import { jewelItem } from "@/flavors/calibre/lib/scene/poses";
 import { cn } from "@/flavors/calibre/lib/utils";
+
+import { pad2 } from "@/lib/format";
 
 import { JewelMap } from "./jewel-map";
 import { StatePip } from "./state-pip";

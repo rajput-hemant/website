@@ -4,11 +4,12 @@ import { posters } from "@/flavors/maquette/components/lab/experiments";
 import { Page } from "@/flavors/maquette/components/site/page";
 import { Container } from "@/flavors/maquette/components/ui/container";
 import { PageHeader } from "@/flavors/maquette/components/ui/page-header";
-import { encodeBoard, pad2 } from "@/flavors/maquette/lib/model";
+import { encodeBoard } from "@/flavors/maquette/lib/model";
 
 import { labExperiments } from "@/content/lab";
 import { sitePage } from "@/content/site";
 import { labStatusLabels } from "@/lib/data/labels";
+import { pad2 } from "@/lib/format";
 import { pageMetadata } from "@/lib/metadata";
 
 const page = sitePage("/lab");

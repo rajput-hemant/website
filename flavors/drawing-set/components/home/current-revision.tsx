@@ -7,7 +7,7 @@ import {
 } from "@/flavors/drawing-set/components/ui";
 
 import type { Now, Question } from "@/lib/data/types";
-import { formatTimestamp } from "@/lib/format";
+import { formatTimestamp, pad2 } from "@/lib/format";
 import { isInternalHref, safeHref } from "@/lib/safe-href";
 
 const NOTES = 3;
@@ -100,7 +100,7 @@ export function CurrentRevision({
                   className="grid grid-cols-[3rem_1fr] border-b border-line py-4"
                 >
                   <span className="pt-1 font-mono text-mono-xs text-ink-faint tabular-nums">
-                    {String(i + 1).padStart(2, "0")}
+                    {pad2(i + 1)}
                   </span>
                   <span>
                     <NowNote {...item} />

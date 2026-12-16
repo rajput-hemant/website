@@ -29,7 +29,7 @@ import {
 } from "@/flavors/survey/lib/sound/benchmark";
 import { cn } from "@/flavors/survey/lib/utils";
 
-import { formatMonthYear } from "@/lib/format";
+import { formatMonthYear, pad2 } from "@/lib/format";
 import { clamp } from "@/lib/scene/math";
 import { useMediaQuery } from "@/components/semantic/use-media-query";
 
@@ -479,7 +479,7 @@ export function SheetMap({
                 y={screenY((10 - n) * ROW) + 3}
                 className={cn(grid, n === 5 && "fill-ink-soft")}
               >
-                {String(n).padStart(2, "0")}
+                {pad2(n)}
               </text>
             ))}
           </g>

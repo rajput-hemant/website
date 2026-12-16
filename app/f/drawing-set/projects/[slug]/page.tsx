@@ -26,6 +26,7 @@ import {
   projectMetadata,
   projectStaticParams,
 } from "@/lib/data/project-page";
+import { pad2 } from "@/lib/format";
 
 type ProjectPageProps = { params: Promise<{ slug: string }> };
 
@@ -141,7 +142,7 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
                   { key: "item", label: "Stack" },
                 ]}
                 rows={project.stack.map((name, i) => ({
-                  mark: `S-${String(i + 1).padStart(2, "0")}`,
+                  mark: `S-${pad2(i + 1)}`,
                   item: name,
                 }))}
                 rowItem={(_, i) => `stack:${i}`}

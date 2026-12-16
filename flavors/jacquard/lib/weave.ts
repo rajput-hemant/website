@@ -1,5 +1,8 @@
 import type { Experience, Project, UpdateCategory } from "@/lib/data/types";
-import { formatTenure, monthIndex } from "@/lib/format";
+import { formatTenure, monthIndex, pad2 } from "@/lib/format";
+
+/** Re-exported for this edition's `components/ui/page-header.tsx`, which is not edited. */
+export { pad2 } from "@/lib/format";
 
 /**
  * The loom's model (docs/flavors/jacquard.md). Technologies are the warp, set up once
@@ -198,8 +201,6 @@ export function pickFor(draft: Draft, slug: string): Pick | undefined {
   return draft.picks.find((pick) => pick.project.slug === slug);
 }
 
-export const pad2 = (n: number) => String(n).padStart(2, "0");
-
 /**
  * Accession numbers, the way a museum numbers a sample book: the year, then
  * the object's place in that year's intake, oldest first, after the
@@ -271,8 +272,7 @@ export type Loom = {
   from: string;
 };
 
-const monthLabel = (m: number) =>
-  `${Math.floor(m / 12)}-${String((m % 12) + 1).padStart(2, "0")}`;
+const monthLabel = (m: number) => `${Math.floor(m / 12)}-${pad2((m % 12) + 1)}`;
 
 /**
  * Roles as threads over time. A role that continued into another (the team

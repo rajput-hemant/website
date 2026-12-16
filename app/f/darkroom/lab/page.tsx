@@ -4,11 +4,11 @@ import { posters } from "@/flavors/darkroom/components/lab/experiments";
 import { Page } from "@/flavors/darkroom/components/site/page";
 import { Container } from "@/flavors/darkroom/components/ui/container";
 import { PageHeader } from "@/flavors/darkroom/components/ui/page-header";
-import { pad2 } from "@/flavors/darkroom/lib/roll";
 
 import { labExperiments } from "@/content/lab";
 import { sitePage } from "@/content/site";
 import { labStatusLabels } from "@/lib/data/labels";
+import { pad2 } from "@/lib/format";
 import { pageMetadata } from "@/lib/metadata";
 
 const page = sitePage("/lab");
