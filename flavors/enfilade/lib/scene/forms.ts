@@ -1,0 +1,107 @@
+import type { Form } from "../gallery";
+
+/**
+ * Each form as flat silhouettes: the plates draw them as they are and the 3D
+ * rooms extrude them, so a work has one shape in both.
+ */
+/** A work's silhouette in metres, x right and y up from the plinth top's centre. */
+export type Shape =
+  | { kind: "poly"; points: readonly (readonly [number, number])[] }
+  | {
+      kind: "disc";
+      cx: number;
+      cy: number;
+      r: number;
+      hole?: number | undefined;
+    };
+
+/** A work's height in metres, from its plan digit (4 to 9). */
+export function workHeight(height: number) {
+  return 0.35 + height * 0.09;
+}
+
+/** The silhouettes the plates draw, one or more pieces a form. */
+export function silhouette(form: Form, h: number): Shape[] {
+  const rect = (x0: number, y0: number, x1: number, y1: number): Shape => ({
+    kind: "poly",
+    points: [
+      [x0, y0],
+      [x1, y0],
+      [x1, y1],
+      [x0, y1],
+    ],
+  });
+  switch (form) {
+    case "monolith":
+      return [rect(-0.11, 0, 0.11, h)];
+    case "ring":
+      return [{ kind: "disc", cx: 0, cy: h / 2, r: h / 2, hole: h * 0.3 }];
+    case "stack": {
+      const n = 4;
+      const step = h / n;
+      return Array.from({ length: n }, (_, i) =>
+        rect(
+          -0.3 + i * 0.05,
+          i * step,
+          0.3 - i * 0.05 - (i % 2) * 0.06,
+          (i + 1) * step - 0.015
+        )
+      );
+    }
+    case "arch": {
+      const points: [number, number][] = [[-0.3, 0]];
+      for (let i = 0; i <= 12; i++) {
+        const a = Math.PI - (i / 12) * Math.PI;
+        points.push([Math.cos(a) * 0.3, h - 0.3 + Math.sin(a) * 0.3]);
+      }
+      points.push([0.3, 0], [0.16, 0]);
+      for (let i = 12; i >= 0; i--) {
+        const a = Math.PI - (i / 12) * Math.PI;
+        points.push([Math.cos(a) * 0.16, h - 0.3 + Math.sin(a) * 0.16]);
+      }
+      points.push([-0.16, 0]);
+      return [{ kind: "poly", points }];
+    }
+    case "orb":
+      return [
+        rect(-0.04, 0, 0.04, h * 0.25),
+        { kind: "disc", cx: 0, cy: h * 0.25 + h * 0.36, r: h * 0.36 },
+      ];
+    case "fold":
+      return [
+        {
+          kind: "poly",
+          points: [
+            [-0.32, 0],
+            [0.3, 0],
+            [0.12, h * 0.42],
+            [0.28, h],
+            [-0.2, h * 0.7],
+            [-0.04, h * 0.36],
+          ],
+        },
+      ];
+    case "colonnade":
+      return [-0.24, 0, 0.24].map((x, i) =>
+        rect(x - 0.05, 0, x + 0.05, h * (1 - Math.abs(i - 1) * 0.18))
+      );
+    case "lintel":
+      return [
+        rect(-0.3, 0, -0.18, h - 0.12),
+        rect(0.18, 0, 0.3, h - 0.12),
+        rect(-0.38, h - 0.12, 0.38, h),
+      ];
+    case "slab":
+      return [
+        {
+          kind: "poly",
+          points: [
+            [-0.3, 0],
+            [-0.1, 0],
+            [0.3, h],
+            [0.1, h],
+          ],
+        },
+      ];
+  }
+}
