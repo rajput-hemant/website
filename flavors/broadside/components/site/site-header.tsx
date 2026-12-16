@@ -38,7 +38,7 @@ export async function SiteHeader() {
           aria-label="Primary"
           className="col-span-2 row-start-2 -mx-gutter overflow-x-auto border-t border-line px-gutter pb-1 lg:col-span-1 lg:col-start-2 lg:row-start-1 lg:mx-0 lg:overflow-visible lg:border-0 lg:px-0 lg:pb-0"
         >
-          <NavLinks className="-ml-3 justify-between sm:justify-start lg:ml-0" />
+          <NavLinks className="-ml-2 justify-between sm:-ml-3 sm:justify-start lg:ml-0" />
         </nav>
         <div className="-mr-2 flex items-center gap-1 justify-self-end lg:col-start-3 lg:row-start-1">
           <Link
@@ -48,7 +48,7 @@ export async function SiteHeader() {
             Resume
           </Link>
           <CommandTrigger />
-          <ThemeToggle className="max-sm:hidden" />
+          <ThemeToggle />
           <CustomizeTrigger />
         </div>
       </div>

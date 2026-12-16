@@ -29,11 +29,11 @@ export function ThemeToggle({ className }: { className?: string }) {
     >
       <span
         aria-hidden
-        className="rounded-full px-3 py-1.5 meta text-soft shadow-[inset_0_0_0_1px_var(--color-line-strong)] transition-[color,background-color] duration-(--duration-ui) fine:group-hover/toggle:bg-signal fine:group-hover/toggle:text-on-signal"
+        className="rounded-full px-3 py-1.5 meta text-soft shadow-[inset_0_0_0_1px_var(--color-line-strong)] transition-[color,background-color] duration-(--duration-ui) max-sm:p-2.5 fine:group-hover/toggle:bg-signal fine:group-hover/toggle:text-on-signal"
       >
         <span className="inline-flex items-center gap-1.5">
-          <span className="size-2.5 rounded-full border border-current bg-[linear-gradient(90deg,currentColor_50%,transparent_50%)]" />
-          {dark ? "Ink" : "Bone"}
+          <span className="size-2.5 rounded-full border border-current bg-[linear-gradient(90deg,currentColor_50%,transparent_50%)] max-sm:size-4" />
+          <span className="max-sm:hidden">{dark ? "Ink" : "Bone"}</span>
         </span>
       </span>
     </button>

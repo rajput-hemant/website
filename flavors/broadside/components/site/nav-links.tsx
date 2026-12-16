@@ -26,7 +26,7 @@ export function NavLinks({ className }: { className?: string }) {
               aria-current={current ? "page" : undefined}
               data-cursor={item.label}
               className={cn(
-                "group flex min-h-11 items-center gap-1.5 rounded-full px-3 whitespace-nowrap transition-colors duration-(--duration-ui)",
+                "group flex min-h-11 items-center gap-1.5 rounded-full px-2 whitespace-nowrap transition-colors duration-(--duration-ui) sm:px-3",
                 current
                   ? "bg-signal text-on-signal"
                   : "text-soft fine:hover:text-ink"

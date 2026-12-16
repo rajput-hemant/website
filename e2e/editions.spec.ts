@@ -117,7 +117,7 @@ const shapes: Partial<Record<EditionId, EditionShape>> = {
       role: "button",
       fromLight: "Print on ink stock (dark theme)",
       fromDark: "Print on bone stock (light theme)",
-      phone: false,
+      phone: true,
     },
   },
 };
