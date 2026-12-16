@@ -1,0 +1,538 @@
+/* Scan only this edition, so another flavor's classes never leak in. */
+@import "tailwindcss" source(none);
+@source "./";
+/* Generated merge tables: their packed strings would read as class names. */
+@source not "./lib/cn-tables.ts";
+@source "../../app/f/device";
+@import "../../components/semantic/prefs/color-scheme.css";
+@import "../../components/semantic/command/shortcut-label.css";
+
+/* The pre-paint script resolves `theme: system`, so `dark:` follows data-theme. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+@custom-variant motion (&:where([data-motion="on"], [data-motion="on"] *));
+@custom-variant fine (@media (hover: hover) and (pointer: fine));
+
+/*
+ * The Device palette (docs/flavors/device.md): the unit in two finishes.
+ * Ivory is a warm white ABS shell under studio light; Graphite is the
+ * anodised black run. One signal orange marks what is live: the LED, the
+ * dial's index, the enter key, the selected program. Text never sits on the
+ * raw signal in Ivory; it uses the deeper signal-ink. Each colour is one
+ * light-dark() pair, so an explicit finish wins over the OS.
+ */
+@theme static {
+  --color-ground: light-dark(#eeede9, #111111);
+  --color-raise: light-dark(#f8f7f4, #1a1a19);
+  --color-sunk: light-dark(#e2e1dc, #0a0a0a);
+  --color-ink: light-dark(#141414, #ecebe6);
+  --color-soft: light-dark(#4a4945, #aeada7);
+  --color-faint: light-dark(#64635e, #8f8e88);
+  --color-line: light-dark(rgb(20 20 20 / 0.12), rgb(236 235 230 / 0.12));
+  --color-line-strong: light-dark(
+    rgb(20 20 20 / 0.32),
+    rgb(236 235 230 / 0.32)
+  );
+
+  /* The one signal colour: marks only. Its ink twin carries text and focus. */
+  --color-signal: light-dark(#ff4f00, #ff5b14);
+  --color-signal-ink: light-dark(#b33800, #ff7a3d);
+  --color-on-signal: #141414;
+
+  /* The display: smoked glass and its warm dot matrix. */
+  --color-glass: light-dark(#161718, #050505);
+  --color-dot: #f2efe6;
+  --color-dot-dim: rgb(242 239 230 / 0.16);
+
+  --color-danger: light-dark(#a3221b, #ff8a7a);
+  --color-focus: light-dark(#b33800, #ff7a3d);
+
+  /* The unit, read by the 3D scene (tokenColor) and drawn by the poster. */
+  --color-scene-shell: light-dark(#e6e4de, #2b2c2d);
+  --color-scene-plate: light-dark(#f3f2ee, #232425);
+  --color-scene-key: light-dark(#d9d7d0, #3a3b3d);
+  --color-scene-knob: light-dark(#c9c7c0, #4a4b4d);
+  --color-scene-cap: light-dark(#2a2a2b, #161617);
+  --color-scene-slot: light-dark(#bcbab3, #0d0d0e);
+  --color-scene-board: light-dark(#2f3b35, #24302a);
+  --color-scene-chip: light-dark(#1c1d1e, #0f1010);
+  --color-scene-cell: light-dark(#b9bcc0, #5c6064);
+  --color-scene-edge: light-dark(rgb(20 20 20 / 0.28), rgb(236 235 230 / 0.2));
+  --color-scene-sky: light-dark(#ffffff, #dcdcd8);
+  --color-scene-floor: light-dark(#a8a59c, #050505);
+}
+
+@theme {
+  --font-sans:
+    var(--font-instrument), "Instrument Sans", ui-sans-serif, system-ui,
+    sans-serif;
+  --font-mono:
+    var(--font-geist-mono), "Geist Mono", ui-monospace, "SFMono-Regular",
+    monospace;
+
+  --text-label: 0.75rem;
+  --text-label--line-height: 1.3;
+  --text-label-lg: 0.8125rem;
+  --text-label-lg--line-height: 1.3;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.5;
+  --text-base: 1rem;
+  --text-base--line-height: 1.6;
+  --text-lead: clamp(1.125rem, 1rem + 0.4vw, 1.3125rem);
+  --text-lead--line-height: 1.45;
+  --text-h3: clamp(1.375rem, 1.1rem + 0.8vw, 1.875rem);
+  --text-h3--line-height: 1.12;
+  --text-h2: clamp(2rem, 1.2rem + 2.6vw, 3.5rem);
+  --text-h2--line-height: 1;
+  --text-title: clamp(2.5rem, 1.2rem + 4.4vw, 5rem);
+  --text-title--line-height: 0.95;
+  --text-display: clamp(3rem, 0.9rem + 7.2vw, 8.75rem);
+  --text-display--line-height: 0.88;
+
+  --spacing-gutter: clamp(1rem, 0.4rem + 2.4vw, 3rem);
+  --spacing-section: clamp(4.5rem, 2.8rem + 5vw, 8.5rem);
+
+  /* Hardware moves: a quick travel and a firm stop, never a bounce. */
+  --ease-out: cubic-bezier(0.2, 0.9, 0.25, 1);
+  --ease-in: cubic-bezier(0.55, 0.05, 0.68, 0.19);
+  --ease-enter: cubic-bezier(0.2, 0.9, 0.25, 1);
+
+  --shadow-unit:
+    0 1px 0 rgb(255 255 255 / 0.5) inset, 0 0 0 1px var(--color-line),
+    0 24px 48px -32px rgb(0 0 0 / 0.45);
+  --shadow-key:
+    0 1px 0 rgb(255 255 255 / 0.55) inset, 0 -1px 0 rgb(0 0 0 / 0.08) inset,
+    0 0 0 1px var(--color-line-strong), 0 2px 0 var(--color-line-strong);
+}
+
+@layer base {
+  :root {
+    color-scheme: light dark;
+    --duration-press: 90ms;
+    --duration-ui: 180ms;
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+    font-variant-numeric: lining-nums;
+  }
+
+  html {
+    background: var(--color-ground);
+    scrollbar-gutter: stable;
+    scroll-padding-top: 1.5rem;
+  }
+
+  body {
+    min-height: 100svh;
+    overflow-x: clip;
+    color: var(--color-ink);
+    background: var(--color-ground);
+    font-family: var(--font-sans);
+    font-size: var(--text-base);
+    line-height: var(--text-base--line-height);
+    font-variation-settings: "wdth" 100;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-weight: 500;
+    letter-spacing: -0.025em;
+    text-wrap: balance;
+  }
+
+  h1 {
+    font-variation-settings: "wdth" 84;
+    letter-spacing: -0.045em;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  ::selection {
+    background: var(--color-signal);
+    color: var(--color-on-signal);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 3px;
+  }
+
+  a {
+    text-underline-offset: 0.24em;
+    text-decoration-thickness: 1px;
+  }
+
+  mark {
+    background: color-mix(in srgb, var(--color-signal) 22%, transparent);
+    color: inherit;
+    padding: 0 0.15em;
+  }
+}
+
+/* Scrollbars: a ground track and a graphite thumb that lights on hover. */
+@layer base {
+  html {
+    scrollbar-color: var(--color-faint) var(--color-ground);
+  }
+
+  * {
+    scrollbar-width: thin;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: var(--color-ground);
+  }
+
+  ::-webkit-scrollbar-thumb {
+    border: 3px solid var(--color-ground);
+    border-radius: 5px;
+    background: var(--color-faint);
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--color-signal);
+  }
+}
+
+/* The datasheet's legend: mono, upper case, tracked, tabular. */
+@utility label {
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  line-height: var(--text-label--line-height);
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-faint);
+}
+
+/* Figures in a readout or a table: mono, tabular, no tracking. */
+@utility figure {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums slashed-zero;
+  letter-spacing: -0.01em;
+}
+
+/* The product title's narrow cut. */
+@utility narrow {
+  font-variation-settings: "wdth" 80;
+}
+
+@layer components {
+  /* A hairline spec table: label column in mono, values in text. */
+  .spec-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .spec-table :is(th, td) {
+    padding: 0.7rem 0;
+    border-bottom: 1px solid var(--color-line);
+    text-align: left;
+    vertical-align: baseline;
+  }
+
+  .spec-table th {
+    font-weight: 400;
+  }
+
+  /* A numbered callout: a small ring with the figure in it. */
+  .callout-mark {
+    display: inline-grid;
+    place-items: center;
+    width: 1.375rem;
+    height: 1.375rem;
+    flex: none;
+    border-radius: 999px;
+    box-shadow: inset 0 0 0 1px currentColor;
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0;
+  }
+
+  /* A hardware key: a soft square cap that travels when pressed. */
+  .hw-key {
+    background: var(--color-raise);
+    box-shadow: var(--shadow-key);
+    border-radius: 6px;
+    transition:
+      translate var(--duration-press) var(--ease-out),
+      box-shadow var(--duration-press) var(--ease-out),
+      background-color var(--duration-ui) var(--ease-out);
+  }
+
+  .hw-key:active,
+  .hw-key[data-pressed] {
+    translate: 0 1px;
+    box-shadow:
+      0 1px 0 rgb(255 255 255 / 0.4) inset,
+      0 0 0 1px var(--color-line-strong),
+      0 1px 0 var(--color-line-strong);
+  }
+
+  [data-motion="off"] .hw-key:active {
+    translate: none;
+  }
+
+  /* The status LED: a lit dot with a soft halo. */
+  .led {
+    display: inline-block;
+    width: 0.5rem;
+    height: 0.5rem;
+    flex: none;
+    border-radius: 999px;
+    background: var(--color-line-strong);
+  }
+
+  .led[data-on] {
+    background: var(--color-signal);
+    box-shadow: 0 0 0 3px
+      color-mix(in srgb, var(--color-signal) 22%, transparent);
+  }
+
+  /* The smoked display glass behind every readout. */
+  .glass {
+    background: var(--color-glass);
+    color: var(--color-dot);
+    box-shadow:
+      inset 0 0 0 1px rgb(255 255 255 / 0.06),
+      inset 0 10px 24px -14px rgb(255 255 255 / 0.18);
+  }
+
+  /* A raised module on the sheet. */
+  .module {
+    background: var(--color-raise);
+    box-shadow: var(--shadow-unit);
+  }
+
+  .press {
+    transition: scale var(--duration-press) var(--ease-out);
+  }
+
+  .press:active {
+    scale: 0.97;
+  }
+
+  [data-motion="off"] .press:active {
+    scale: 0.99;
+  }
+
+  /* Leader lines from a callout to the part it names. */
+  .leader {
+    stroke: var(--color-line-strong);
+    stroke-width: 1;
+    fill: none;
+    vector-effect: non-scaling-stroke;
+  }
+
+  /* The poster: the unit drawn flat from the same model as the 3D. */
+  .poster .f-shell {
+    fill: var(--color-scene-shell);
+  }
+  .poster .f-plate {
+    fill: var(--color-scene-plate);
+  }
+  .poster .f-key {
+    fill: var(--color-scene-key);
+  }
+  .poster .f-knob {
+    fill: var(--color-scene-knob);
+  }
+  .poster .f-cap {
+    fill: var(--color-scene-cap);
+  }
+  .poster .f-slot {
+    fill: var(--color-scene-slot);
+  }
+  .poster .f-board {
+    fill: var(--color-scene-board);
+  }
+  .poster .f-chip {
+    fill: var(--color-scene-chip);
+  }
+  .poster .f-cell {
+    fill: var(--color-scene-cell);
+  }
+  .poster .f-glass {
+    fill: var(--color-glass);
+  }
+  .poster .f-signal {
+    fill: var(--color-signal);
+  }
+  .poster .f-port {
+    fill: var(--color-scene-cap);
+  }
+  .poster .shade {
+    fill: #000;
+  }
+  .poster .edge {
+    stroke: var(--color-scene-edge);
+    stroke-width: 0.6;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+  .poster .dot-off {
+    fill: var(--color-dot-dim);
+  }
+  .poster .dot-on {
+    fill: var(--color-dot);
+  }
+  .poster .dot-signal {
+    fill: var(--color-signal);
+  }
+}
+
+/* Motion off (OS or preference): no travel, but colour and opacity still ease, shorter. */
+[data-motion="off"] *,
+[data-motion="off"] *::before,
+[data-motion="off"] *::after {
+  scroll-behavior: auto !important;
+  animation-duration: 1ms !important;
+  animation-iteration-count: 1 !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-motion]) *,
+  html:not([data-motion]) *::before,
+  html:not([data-motion]) *::after {
+    animation-duration: 1ms !important;
+    transition-duration: 120ms !important;
+  }
+}
+
+/*
+ * Page changes: the old sheet lifts away, the new one slides up a few
+ * pixels and settles. The header and the unit stay put; the canvas is its
+ * own live group, so it never freezes into the snapshot.
+ */
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+
+::view-transition-group(site-header),
+::view-transition-group(unit-canvas) {
+  animation: none;
+  z-index: 100;
+}
+
+::view-transition-old(site-header),
+::view-transition-old(unit-canvas) {
+  display: none;
+}
+
+::view-transition-new(site-header),
+::view-transition-new(unit-canvas) {
+  animation: none;
+}
+
+::view-transition-old(.page-out) {
+  animation: sheet-out 120ms var(--ease-in) both;
+}
+
+::view-transition-new(.page-in) {
+  animation: sheet-in 280ms var(--ease-out) 40ms both;
+}
+
+@keyframes sheet-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes sheet-in {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+  }
+}
+
+[data-motion="off"]::view-transition-old(.page-out) {
+  animation: sheet-out 100ms linear both;
+}
+
+[data-motion="off"]::view-transition-new(.page-in) {
+  animation: fade 140ms linear both;
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@page {
+  size: A4;
+  margin: 13mm 15mm 14mm;
+}
+
+@media print {
+  [data-print="hide"] {
+    display: none !important;
+  }
+
+  html,
+  body {
+    background: white;
+    color: black;
+    color-scheme: light;
+  }
+
+  html:has(.datasheet) {
+    font-size: 11px;
+    background: none;
+  }
+
+  .datasheet {
+    max-width: none;
+    padding: 0;
+    box-shadow: none;
+    background: none;
+  }
+
+  .datasheet,
+  .datasheet * {
+    color: #000 !important;
+    border-color: #000 !important;
+    box-shadow: none !important;
+  }
+
+  .datasheet a {
+    text-decoration: none;
+  }
+
+  .datasheet h2 {
+    break-after: avoid;
+  }
+
+  .print-keep {
+    break-inside: avoid;
+  }
+
+  /*
+   * On paper the unit is its drawing: the canvas and the live controls drop
+   * out, the poster stays, in the Ivory finish.
+   */
+  canvas,
+  [data-scene-root] {
+    display: none !important;
+  }
+
+  [data-scene-poster] {
+    opacity: 1 !important;
+  }
+}

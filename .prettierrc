@@ -85,6 +85,12 @@
       }
     },
     {
+      "files": ["flavors/device/**", "app/f/device/**"],
+      "options": {
+        "tailwindStylesheet": "./flavors/device/styles.css"
+      }
+    },
+    {
       "files": ["flavors/picker/**", "app/flavors/**"],
       "options": {
         "tailwindStylesheet": "./flavors/picker/styles.css"

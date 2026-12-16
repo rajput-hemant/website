@@ -84,6 +84,12 @@ export const flavors = {
     status: "live",
     swatch: { ground: "#e9c2ae", ink: "#221c1a", accent: "#1c3491" },
   },
+  device: {
+    name: "Device",
+    tagline: "The work as a product: one control unit, every dial real.",
+    status: "live",
+    swatch: { ground: "#eeede9", ink: "#141414", accent: "#ff4f00" },
+  },
 } as const satisfies Record<string, FlavorMeta>;
 
 export type FlavorId = keyof typeof flavors;
