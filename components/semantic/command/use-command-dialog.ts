@@ -43,6 +43,12 @@ type GoSequence = (
   event: KeyboardEvent
 ) => string | undefined;
 
+/** How long ago, in ms, the browser received `event`; 0 where its clock is not comparable. */
+function keyLag(event: Event): number {
+  const lag = performance.now() - event.timeStamp;
+  return lag > 0 && lag < 60_000 ? lag : 0;
+}
+
 /**
  * Everything the ⌘K dialog does, without markup, for editions on the
  * standard preferences: the index and groups, running actions, navigating
@@ -72,6 +78,7 @@ export function useCommandDialog({
     useAfterClose(open, onOpenChange);
   const newTab = React.useRef(false);
   const goStartedAt = React.useRef<number | null>(null);
+  const gPressedAt = React.useRef<number | null>(null);
 
   const [search, setSearch] = React.useState("");
   const [copiedId, setCopiedId] = React.useState<string | null>(null);
@@ -190,11 +197,24 @@ export function useCommandDialog({
       value: search,
       onValueChange: (next: string) => {
         // A lone `g` typed into an empty field may start a page jump.
-        goStartedAt.current = search === "" && next === "g" ? Date.now() : null;
+        goStartedAt.current =
+          search === "" && next === "g"
+            ? (gPressedAt.current ?? Date.now())
+            : null;
         setSearch(next);
       },
       onKeyDown: (event: React.KeyboardEvent) => {
-        const href = goSequence(search, goStartedAt.current, event.nativeEvent);
+        // The jump window is timed from when each key was pressed, not when
+        // a busy main thread got to it, so a stall between `g` and the page
+        // key does not turn the jump into a search for "gp".
+        const lag = keyLag(event.nativeEvent);
+        const startedAt = goStartedAt.current;
+        const href = goSequence(
+          search,
+          startedAt === null ? null : startedAt + lag,
+          event.nativeEvent
+        );
+        gPressedAt.current = event.key === "g" ? Date.now() - lag : null;
         if (!href) return;
         event.preventDefault();
         goStartedAt.current = null;

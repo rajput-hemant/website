@@ -108,6 +108,50 @@ describe("useCommandDialog", () => {
     expect(push).toHaveBeenCalledTimes(1);
   });
 
+  describe("the jump window, timed from key presses", () => {
+    /** A keydown the browser received at `pressedAt` on its performance clock. */
+    const keyAt = (target: Element, key: string, pressedAt: number) => {
+      const event = new KeyboardEvent("keydown", { key, bubbles: true });
+      Object.defineProperty(event, "timeStamp", { value: pressedAt });
+      act(() => {
+        target.dispatchEvent(event);
+      });
+    };
+    const clock = (perf: number) => {
+      vi.spyOn(performance, "now").mockReturnValue(perf);
+      vi.spyOn(Date, "now").mockReturnValue(1_000_000 + perf);
+    };
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it("still jumps when the page key waited behind a long task", async () => {
+      render(<Menu />);
+      const input = screen.getByRole("combobox");
+      clock(1_000);
+      keyAt(input, "g", 1_000);
+      fireEvent.change(input, { target: { value: "g" } });
+      // Pressed 300 ms after `g`, handled 1.5 s after it.
+      clock(2_500);
+      keyAt(input, "p", 1_300);
+      await waitFor(() => expect(push).toHaveBeenCalledWith("/projects"));
+    });
+
+    it("searches when the page key really came late", async () => {
+      render(<Menu />);
+      const input = screen.getByRole("combobox");
+      clock(1_000);
+      keyAt(input, "g", 1_000);
+      fireEvent.change(input, { target: { value: "g" } });
+      clock(2_500);
+      keyAt(input, "p", 2_500);
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect(push).not.toHaveBeenCalled();
+      expect(screen.getByRole("dialog")).toBeTruthy();
+    });
+  });
+
   it("navigates only after the dialog has left the page", async () => {
     let dialogOnScreenAtPush: boolean | null = null;
     push.mockImplementation(() => {
