@@ -9,7 +9,7 @@ import { drawPlate } from "@/flavors/kiln/lib/vessel/plate";
 
 /** The shelf under a row: its top surface, then its front edge. */
 const board =
-  "bg-[linear-gradient(to_bottom,transparent_calc(100%-3.5rem),var(--color-shelf)_calc(100%-3.5rem),var(--color-shelf)_calc(100%-2.55rem),var(--color-shelf-edge)_calc(100%-2.55rem),var(--color-shelf-edge)_calc(100%-2.25rem),transparent_calc(100%-2.25rem))]";
+  "bg-[linear-gradient(to_bottom,transparent_calc(100%-5.75rem),var(--color-shelf)_calc(100%-5.75rem),var(--color-shelf)_calc(100%-4.8rem),var(--color-shelf-edge)_calc(100%-4.8rem),var(--color-shelf-edge)_calc(100%-4.5rem),transparent_calc(100%-4.5rem))]";
 
 /**
  * Every piece on the studio shelves, drawn at one scale, so a tea bowl
@@ -60,11 +60,11 @@ export function Shelf({
                 className="-mb-3 block h-auto max-w-none transition-transform duration-(--duration-ui) ease-(--ease-out) motion:fine:group-hover:-translate-y-1"
                 style={{ width: `calc(var(--mm) * ${width})` }}
               />
-              <span className="flex h-[3.5rem] items-end gap-1.5 pb-0.5 whitespace-nowrap">
+              <span className="flex h-[5.75rem] flex-col items-center gap-0.5 pt-7 text-center">
                 <span className="label group-aria-[current=page]:text-accent">
                   {catalogueNo(piece.n)}
                 </span>
-                <span className="max-w-[13ch] truncate text-sm font-medium text-soft group-aria-[current=page]:text-ink fine:group-hover:text-accent">
+                <span className="max-w-[16ch] text-sm leading-snug font-medium text-balance text-soft group-aria-[current=page]:text-ink fine:group-hover:text-accent">
                   {piece.name}
                 </span>
               </span>

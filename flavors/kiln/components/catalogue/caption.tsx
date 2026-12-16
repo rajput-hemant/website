@@ -10,15 +10,18 @@ const litres = (ml: number) =>
  * A catalogue caption, as a museum or a studio sale prints one: number and
  * state, the title, what the pot is and what it is made of, its
  * dimensions in millimetres and its firing. `heading` sets the title's
- * level (a caption under a stage is not always a heading).
+ * level (a caption under a stage is not always a heading); `named={false}`
+ * leaves the title out where the page's own heading already says it.
  */
 export function Caption({
   piece,
   heading = "p",
+  named = true,
   className,
 }: {
   piece: Piece;
   heading?: "p" | "h2" | "h3";
+  named?: boolean;
   className?: string;
 }) {
   const Title = heading;
@@ -31,9 +34,11 @@ export function Caption({
           {piece.state}
         </span>
       </p>
-      <Title className="font-display text-h3 font-medium [overflow-wrap:anywhere]">
-        {piece.name}
-      </Title>
+      {named ? (
+        <Title className="font-display text-h3 font-medium [overflow-wrap:anywhere]">
+          {piece.name}
+        </Title>
+      ) : null}
       <p className="text-soft">
         {piece.form}. {piece.clay}, {piece.glaze.toLowerCase()} glaze,{" "}
         {piece.glazeNote}.
