@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 
 import {
   editionFromTestInfo,
+  goTo,
   gotoSettled,
   html,
   prefsKeyFor,
@@ -43,9 +44,7 @@ test.describe("command menu", () => {
       "keyboard shortcuts; desktop only"
     );
     await gotoSettled(page, "/");
-    await page.keyboard.press("g");
-    await page.keyboard.press("e");
-    await page.waitForURL("**/work");
+    await goTo(page, "e", "/work");
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   });
 });

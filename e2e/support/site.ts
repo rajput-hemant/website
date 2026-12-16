@@ -127,6 +127,23 @@ async function sleepThen(page: Page, read: () => Promise<number>) {
   return read();
 }
 
+/**
+ * Presses `g` then `key` until the page reaches `path`. The shortcut binds
+ * after hydration, and a settled network does not mean a hydrated page: on a
+ * busy machine the keys can land before the listener exists and are lost. It
+ * presses again only while the page is still elsewhere, so a jump that is
+ * already under way is never doubled.
+ */
+export async function goTo(page: Page, key: string, path: string) {
+  await expect(async () => {
+    if (new URL(page.url()).pathname !== path) {
+      await page.keyboard.press("g");
+      await page.keyboard.press(key);
+    }
+    await page.waitForURL(`**${path}`, { timeout: 3_000 });
+  }).toPass({ timeout: 20_000 });
+}
+
 export const html = (page: Page) => page.locator("html");
 
 export async function storedPrefs(
