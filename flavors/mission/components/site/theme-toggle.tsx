@@ -24,7 +24,12 @@ export function ThemeToggle({ className }: { className?: string }) {
         aria-hidden
         className="size-3.5 rounded-full border-[1.5px] border-current bg-[linear-gradient(90deg,currentColor_50%,transparent_50%)]"
       />
-      <span>{dark ? "Orbit" : "Paper"}</span>
+      {/* Generated text: the visible word names the current theme, the label the one it goes to. */}
+      <span
+        aria-hidden
+        data-key={dark ? "Orbit" : "Paper"}
+        className="before:content-[attr(data-key)]"
+      />
     </button>
   );
 }
