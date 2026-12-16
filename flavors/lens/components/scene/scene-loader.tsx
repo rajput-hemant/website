@@ -1,0 +1,27 @@
+"use client";
+
+import type { SceneRoute } from "@/flavors/lens/lib/scene/pose";
+
+import { useSceneMount } from "@/components/semantic/scene/use-scene-mount";
+
+const importScene = () => import("./scene-root");
+
+/**
+ * The host the shared mount hook lends the session canvas to. The glass
+ * needs no drag: it turns with the page's scroll and leans toward the
+ * pointer, and the plates it shows are chosen from the page itself, by
+ * pointer or keyboard focus.
+ */
+export function SceneLoader({ route }: { route: SceneRoute }) {
+  const { rootRef, hostRef, live } = useSceneMount(route, importScene);
+  return (
+    <div
+      ref={rootRef}
+      data-scene-root
+      data-scene-live={live ? "" : undefined}
+      className="absolute inset-0"
+    >
+      <div ref={hostRef} aria-hidden className="absolute inset-0" />
+    </div>
+  );
+}
