@@ -26,6 +26,8 @@ export function OnTheWheel({
   className?: string;
 }) {
   const [chosen, setChosen] = React.useState(0);
+  // Nothing is announced until a visitor chooses; then one short line.
+  const [picked, setPicked] = React.useState(false);
   const piece = pieces[chosen] ?? pieces[0];
   const id = React.useId();
   if (!piece) return <div className={className}>{intro}</div>;
@@ -46,7 +48,10 @@ export function OnTheWheel({
                 <button
                   type="button"
                   aria-pressed={i === chosen}
-                  onClick={() => setChosen(i)}
+                  onClick={() => {
+                    setChosen(i);
+                    setPicked(true);
+                  }}
                   className="group grid min-h-14 w-full grid-cols-[3.75rem_minmax(0,1fr)_auto] items-center gap-x-3 py-2.5 text-left"
                 >
                   <span className="label figures group-aria-pressed:text-accent">
@@ -74,10 +79,16 @@ export function OnTheWheel({
           className="mx-auto w-full max-w-[min(100%,calc((100svh-8rem)*0.8))]"
         />
         <figcaption className="mx-auto mt-5 grid w-full max-w-[min(100%,calc((100svh-8rem)*0.8))] gap-4">
-          {/* Announced when another piece is chosen; the links below are not. */}
-          <div aria-live="polite">
-            <Caption piece={piece} />
-          </div>
+          {/*
+            The caption is read in place; a choice announces only the piece
+            and its form, not the whole caption again.
+          */}
+          <p aria-live="polite" className="sr-only">
+            {picked
+              ? `${catalogueNo(piece.n)}, ${piece.name}: ${piece.form.toLowerCase()} on the stage.`
+              : ""}
+          </p>
+          <Caption piece={piece} />
           <p className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1">
             <Link
               href={`/projects/${piece.slug}`}
