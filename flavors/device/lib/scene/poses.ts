@@ -42,8 +42,10 @@ export const poses: Record<SceneRoute, Pose> = {
     ...hero,
     azimuth: -0.62,
     elevation: 0.42,
-    distance: 10.2,
-    target: [0, 0.9, 0],
+    // Far enough, and the look-at low and to the left enough, that the
+    // open stack and the whole of its floor shadow sit inside the square.
+    distance: 11.8,
+    target: [-0.15, 0.75, 0],
     explode: 1,
     aspect: 1,
   },

@@ -11,6 +11,12 @@ import { COLS, ROWS } from "../display";
 export const SHELL = { w: 3.2, d: 2.0, h: 0.22, r: 0.2 };
 export const PLATE = { w: 3.08, d: 1.88, h: 0.03, r: 0.15 };
 export const TOP = SHELL.h + PLATE.h;
+/**
+ * The contact shadow's plane on the floor: a radial falloff, fully clear
+ * at its edge. Every pose keeps the visible part inside the slot, which
+ * clips the canvas.
+ */
+export const SHADOW = { w: 4.6, d: 3.2 };
 
 export type Finish =
   | "shell"
