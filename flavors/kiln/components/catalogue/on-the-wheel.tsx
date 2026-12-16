@@ -74,7 +74,10 @@ export function OnTheWheel({
           className="mx-auto w-full max-w-[min(100%,calc((100svh-8rem)*0.8))]"
         />
         <figcaption className="mx-auto mt-5 grid w-full max-w-[min(100%,calc((100svh-8rem)*0.8))] gap-4">
-          <Caption piece={piece} />
+          {/* Announced when another piece is chosen; the links below are not. */}
+          <div aria-live="polite">
+            <Caption piece={piece} />
+          </div>
           <p className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1">
             <Link
               href={`/projects/${piece.slug}`}
