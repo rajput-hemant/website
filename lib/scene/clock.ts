@@ -83,10 +83,14 @@ export function startClock(fn: Render) {
   };
 }
 
-/** A GSAP tween that keeps the clock awake while it runs. Instant with motion off. */
+/**
+ * A GSAP tween that keeps the clock awake while it runs. Instant with motion off.
+ * The caller's own onComplete and onInterrupt still run, after the clock is released.
+ */
 export function tween(target: object, vars: gsap.TweenVars) {
+  const { onComplete, onInterrupt, ...rest } = vars;
   let done = false;
-  const end = () => {
+  const release = () => {
     if (done) return;
     done = true;
     tweens--;
@@ -97,9 +101,15 @@ export function tween(target: object, vars: gsap.TweenVars) {
     duration: 1.1,
     ease: "expo.out",
     overwrite: "auto",
-    ...vars,
+    ...rest,
     ...(motionOn() ? {} : { duration: 0 }),
-    onComplete: end,
-    onInterrupt: end,
+    onComplete: () => {
+      release();
+      onComplete?.();
+    },
+    onInterrupt: () => {
+      release();
+      onInterrupt?.();
+    },
   });
 }

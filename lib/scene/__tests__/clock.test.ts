@@ -2,7 +2,7 @@
 import { gsap } from "gsap";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { kick, startClock } from "../clock";
+import { kick, startClock, tween } from "../clock";
 import { input, pauseScene, sceneStore } from "../store";
 
 const render = vi.fn();
@@ -70,5 +70,29 @@ describe("the scene clock", () => {
     second();
     frames(10);
     expect(render).toHaveBeenCalledTimes(5);
+  });
+
+  it("runs the caller's onComplete and still lets the clock sleep", () => {
+    const done = vi.fn();
+    const target = { t: 0 };
+    tween(target, { t: 1, duration: 0, onComplete: done });
+    frames(5);
+    expect(done).toHaveBeenCalledTimes(1);
+    expect(target.t).toBe(1);
+    render.mockClear();
+    frames(120);
+    expect(render).not.toHaveBeenCalled();
+  });
+
+  it("sleeps again after a newer tween overwrites a running one", () => {
+    const interrupted = vi.fn();
+    const target = { t: 0 };
+    tween(target, { t: 1, duration: 5, onInterrupt: interrupted });
+    frames(2);
+    tween(target, { t: 0, duration: 0 });
+    frames(2);
+    render.mockClear();
+    frames(120);
+    expect(render).not.toHaveBeenCalled();
   });
 });
