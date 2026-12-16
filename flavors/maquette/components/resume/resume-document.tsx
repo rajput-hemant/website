@@ -5,7 +5,8 @@ import { toPlainText } from "@portabletext/toolkit";
 
 import { site } from "@/content/site";
 import { employmentLabels } from "@/lib/data/labels";
-import { formatMonthYear, formatTenure, pad2 } from "@/lib/format";
+import { formatMonthYear, formatTenure } from "@/lib/format";
+import { pad2 } from "@/lib/pad2";
 import { hostedResumeLabel } from "@/lib/resume/hosted-resume";
 import type { ResumeData } from "@/lib/resume/load";
 import { EXTERNAL_REL, safeHref } from "@/lib/safe-href";

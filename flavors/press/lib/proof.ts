@@ -2,7 +2,7 @@ import type { Experience, Project, ProjectStatus } from "@/lib/data/types";
 import { formatTenure, monthIndex } from "@/lib/format";
 
 /** Re-exported for this edition's `components/ui/page-header.tsx`, which is not edited. */
-export { pad2 } from "@/lib/format";
+export { pad2 } from "@/lib/pad2";
 
 /** Two plates in register: P1 pink is interface, P2 blue is systems. */
 export type Plate = "p1" | "p2";

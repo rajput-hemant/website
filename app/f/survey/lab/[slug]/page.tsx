@@ -13,8 +13,8 @@ import { getLabExperiment, labExperiments } from "@/content/lab";
 import { sitePage } from "@/content/site";
 import { getSiteIdentity } from "@/lib/data";
 import { personalize } from "@/lib/data/identity";
-import { pad2 } from "@/lib/format";
 import { pageMetadata } from "@/lib/metadata";
+import { pad2 } from "@/lib/pad2";
 
 const listPage = sitePage("/lab");
 

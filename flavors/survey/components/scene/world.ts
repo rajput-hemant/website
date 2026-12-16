@@ -4,13 +4,7 @@ import {
   onLoupe,
   restLoupe,
 } from "@/flavors/survey/lib/loupe";
-import {
-  LOUPE_RADIUS,
-  P_MAX,
-  P_MIN,
-  SHEET,
-  TILT,
-} from "@/flavors/survey/lib/relief";
+import { P_MAX, P_MIN, SHEET } from "@/flavors/survey/lib/relief";
 import {
   decodeBoard,
   fit,
@@ -39,7 +33,7 @@ import { clamp } from "@/lib/scene/math";
 import { input, sceneStore } from "@/lib/scene/store";
 
 import { createOverprint, type OverprintFrame } from "./overprint";
-import { createProps, type PropFrame } from "./props";
+import { createProps, LOUPE_RADIUS, TILT, type PropFrame } from "./props";
 import { fragmentShader, MAX_HILLS, vertexShader } from "./shaders";
 
 /** World height per month in a role; with the camera's 64 degree tilt this is the SVG's 3.4 lift. */

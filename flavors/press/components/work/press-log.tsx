@@ -5,7 +5,8 @@ import type { PressLog as Log } from "@/flavors/press/lib/proof";
 import { VIEW, viewData } from "@/flavors/press/lib/scene/views";
 import { cn } from "@/flavors/press/lib/utils";
 
-import { formatMonthYear, pad2 } from "@/lib/format";
+import { formatMonthYear } from "@/lib/format";
+import { pad2 } from "@/lib/pad2";
 
 const pct = (n: number) => `${(n * 100).toFixed(3)}%`;
 

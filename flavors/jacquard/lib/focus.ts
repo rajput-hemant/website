@@ -1,4 +1,4 @@
-import { pad2 } from "@/lib/format";
+import { pad2 } from "@/lib/pad2";
 
 import { kindNames, type Draft, type Kind } from "./weave";
 

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { development, type Frame } from "@/flavors/darkroom/lib/roll";
 import { cn } from "@/flavors/darkroom/lib/utils";
 
-import { pad2 } from "@/lib/format";
+import { pad2 } from "@/lib/pad2";
 
 import { frameId } from "./frame";
 

@@ -25,8 +25,9 @@ import {
   getSiteIdentity,
 } from "@/lib/data";
 import { employmentLabels } from "@/lib/data/labels";
-import { formatMonthYear, formatTenure, pad2 } from "@/lib/format";
+import { formatMonthYear, formatTenure } from "@/lib/format";
 import { pageMetadata } from "@/lib/metadata";
+import { pad2 } from "@/lib/pad2";
 
 const page = sitePage("/work");
 

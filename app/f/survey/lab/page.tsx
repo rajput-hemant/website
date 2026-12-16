@@ -12,8 +12,8 @@ import { getRelief } from "@/flavors/survey/lib/sheet";
 import { labExperiments } from "@/content/lab";
 import { sitePage } from "@/content/site";
 import { labStatusLabels } from "@/lib/data/labels";
-import { pad2 } from "@/lib/format";
 import { pageMetadata } from "@/lib/metadata";
+import { pad2 } from "@/lib/pad2";
 
 const page = sitePage("/lab");
 

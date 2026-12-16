@@ -4,7 +4,7 @@ import Link from "next/link";
 import { nav } from "@/flavors/press/content";
 import { cn } from "@/flavors/press/lib/utils";
 
-import { pad2 } from "@/lib/format";
+import { pad2 } from "@/lib/pad2";
 import { isActivePath, usePublicPathname } from "@/lib/public-pathname";
 
 /** Sheets 2 to 5. The current sheet is underlined in pink, like a mark on the proof. */

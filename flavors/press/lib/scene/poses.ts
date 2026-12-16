@@ -1,4 +1,4 @@
-import { pad2 } from "@/lib/format";
+import { pad2 } from "@/lib/pad2";
 import { isRouteIn } from "@/lib/scene/routes";
 
 /**

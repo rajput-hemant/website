@@ -1,8 +1,9 @@
 import type { Experience, Project, UpdateCategory } from "@/lib/data/types";
-import { formatTenure, monthIndex, pad2 } from "@/lib/format";
+import { formatTenure, monthIndex } from "@/lib/format";
+import { pad2 } from "@/lib/pad2";
 
 /** Re-exported for this edition's `components/ui/page-header.tsx`, which is not edited. */
-export { pad2 } from "@/lib/format";
+export { pad2 } from "@/lib/pad2";
 
 /**
  * The loom's model (docs/flavors/jacquard.md). Technologies are the warp, set up once

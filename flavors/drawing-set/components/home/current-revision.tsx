@@ -7,7 +7,8 @@ import {
 
 import { visitorName } from "@/lib/ask/format";
 import type { Now, Question } from "@/lib/data/types";
-import { formatRevision, formatTimestamp, pad2 } from "@/lib/format";
+import { formatRevision, formatTimestamp } from "@/lib/format";
+import { pad2 } from "@/lib/pad2";
 import { EXTERNAL_REL, isInternalHref, safeHref } from "@/lib/safe-href";
 
 const NOTES = 3;

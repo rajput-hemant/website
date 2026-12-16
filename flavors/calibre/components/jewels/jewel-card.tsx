@@ -3,7 +3,7 @@ import type { Jewel } from "@/flavors/calibre/lib/movement";
 import { jewelItem } from "@/flavors/calibre/lib/scene/poses";
 import { cn } from "@/flavors/calibre/lib/utils";
 
-import { pad2 } from "@/lib/format";
+import { pad2 } from "@/lib/pad2";
 
 import { JewelMap } from "./jewel-map";
 import { StatePip } from "./state-pip";

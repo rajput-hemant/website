@@ -1,6 +1,5 @@
 import type { Experience, Project, ProjectStatus } from "@/lib/data/types";
-import { monthIndex, pad2 } from "@/lib/format";
-import { clamp } from "@/lib/scene/math";
+import { monthIndex } from "@/lib/format";
 
 /**
  * The survey sheet (docs/flavors/survey.md). Eastings are calendar years; north of
@@ -32,16 +31,6 @@ export const SHEET = {
   ROW: 46,
   BOUNDARY: 230,
 } as const;
-
-/**
- * Screen height per unit of world height under the scene camera's 64 degree
- * tilt; the relief mesh and its props divide by it so the oblique matches
- * the SVG's `LIFT`.
- */
-export const TILT = 0.436;
-
-/** The loupe's magnifying radius on the relief, sheet units. */
-export const LOUPE_RADIUS = 80;
 
 /** Relative spread of a hill east to west, as a share of its time span. */
 const EAST_SPREAD = 0.375;
@@ -152,6 +141,15 @@ export type Relief = {
   props?: readonly Prop[];
 };
 
+/**
+ * Kept here rather than imported from `lib/scene/math` (and the grid refs
+ * below pad in place rather than import `lib/pad2`): this module ships in
+ * every Survey page's first chunks, twice on home, where each shared
+ * module costs more than the line it saves (measured with `bun run budget`).
+ */
+export const clamp = (v: number, a: number, b: number) =>
+  Math.min(b, Math.max(a, v));
+
 /** Sheet x for a month count. */
 export const eastingOf = (relief: Pick<Relief, "from" | "yearW">, m: number) =>
   SHEET.X0 + (m / 12 - relief.from) * relief.yearW;
@@ -170,7 +168,7 @@ export function gridRef(
   p: number
 ): string {
   const year = Math.floor(monthAt(relief, x) / 12);
-  return `${pad2(year % 100)} ${pad2(rowOf(p))}`;
+  return `${String(year % 100).padStart(2, "0")} ${String(rowOf(p)).padStart(2, "0")}`;
 }
 
 /** Screen y on the sheet for a ground point at height `h`. */
@@ -369,7 +367,7 @@ export const monthLabel = (m: number) =>
 
 /** A month count as `YYYY-MM-01`, for the shared date formatters. */
 export const isoMonth = (m: number) =>
-  `${Math.floor(m / 12)}-${pad2((m % 12) + 1)}-01`;
+  `${Math.floor(m / 12)}-${String((m % 12) + 1).padStart(2, "0")}-01`;
 
 /** Roles running during month `m`. */
 export const rolesRunning = (relief: Relief, m: number) =>

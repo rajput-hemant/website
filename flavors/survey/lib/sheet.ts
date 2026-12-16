@@ -4,7 +4,7 @@ import * as React from "react";
 import { buildRelief } from "@/flavors/survey/lib/relief";
 
 import { getExperience, getProjects } from "@/lib/data";
-import { pad2 } from "@/lib/format";
+import { pad2 } from "@/lib/pad2";
 
 /** The sheet, laid out once per render from the real roles and projects. */
 export const getRelief = React.cache(async () => {

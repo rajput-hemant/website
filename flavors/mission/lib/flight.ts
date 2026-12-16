@@ -1,5 +1,6 @@
 import type { Experience, Project, ProjectStatus } from "@/lib/data/types";
-import { monthIndex, pad2, parseIsoDate } from "@/lib/format";
+import { monthIndex, parseIsoDate } from "@/lib/format";
+import { pad2 } from "@/lib/pad2";
 
 /**
  * The mission model (docs/flavors/mission.md): the career read as one flight. T-0 is

@@ -56,8 +56,7 @@ function toCalendarDate(date: DateInput): CalendarDate {
   };
 }
 
-/** "05": a number as at least two digits (month, index, sheet). */
-export const pad2 = (value: number) => String(value).padStart(2, "0");
+const pad = (value: number) => String(value).padStart(2, "0");
 
 function monthName(month: number): string {
   return MONTHS[month - 1] ?? "";
@@ -76,7 +75,7 @@ export function formatMonthYear(date: DateInput): string {
 /** "26.09": the REV stamp style (2-digit year, month) used in title blocks and revision tables. */
 export function formatRevision(date: IsoDate): string {
   const { year, month } = parseIsoDate(date);
-  return `${String(year).slice(-2)}.${pad2(month)}`;
+  return `${String(year).slice(-2)}.${pad(month)}`;
 }
 
 /** "Sep 25, 2026". */
@@ -112,13 +111,13 @@ export function formatShortDate(date: IsoDate): string {
 /** Month precision for `<time dateTime>`: "2026-01". */
 export function toMonthDateTime(date: DateInput): string {
   const { year, month } = toCalendarDate(date);
-  return `${year}-${pad2(month)}`;
+  return `${year}-${pad(month)}`;
 }
 
 /** Day precision for `<time dateTime>`: "2026-09-25". */
 export function toDateTime(date: DateInput): string {
   const { year, month, day } = toCalendarDate(date);
-  return `${year}-${pad2(month)}-${pad2(day)}`;
+  return `${year}-${pad(month)}-${pad(day)}`;
 }
 
 /** "Sep 2024 – Jan 2026", or "Jan 2026 – Present" when `end` is absent. */

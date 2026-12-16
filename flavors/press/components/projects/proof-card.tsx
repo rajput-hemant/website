@@ -3,7 +3,7 @@ import { Overprint } from "@/flavors/press/components/ui/overprint";
 import { cn } from "@/flavors/press/lib/utils";
 
 import type { Project } from "@/lib/data/types";
-import { pad2 } from "@/lib/format";
+import { pad2 } from "@/lib/pad2";
 
 import { ProgressiveProof } from "./progressive-proof";
 import { StatusStamp } from "./status-stamp";

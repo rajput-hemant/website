@@ -26,7 +26,7 @@ import {
   projectMetadata,
   projectStaticParams,
 } from "@/lib/data/project-page";
-import { pad2 } from "@/lib/format";
+import { pad2 } from "@/lib/pad2";
 
 type ProjectPageProps = { params: Promise<{ slug: string }> };
 

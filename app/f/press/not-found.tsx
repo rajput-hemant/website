@@ -12,7 +12,7 @@ import { Overprint } from "@/flavors/press/components/ui/overprint";
 import { sheets } from "@/flavors/press/content";
 import { ITEM, VIEW } from "@/flavors/press/lib/scene/views";
 
-import { pad2 } from "@/lib/format";
+import { pad2 } from "@/lib/pad2";
 
 export const metadata: Metadata = {
   title: "Spoiled sheet",

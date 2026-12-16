@@ -1,4 +1,4 @@
-import { pad2 } from "@/lib/format";
+import { pad2 } from "@/lib/pad2";
 
 /**
  * The shadow study: where the sun stands over Mathura on the study date,

@@ -1,7 +1,7 @@
 import { ring } from "@/flavors/calibre/lib/movement";
 import { cn } from "@/flavors/calibre/lib/utils";
 
-import { pad2 } from "@/lib/format";
+import { pad2 } from "@/lib/pad2";
 
 /**
  * Where a jewel sits among all of them: one chaton per project round a

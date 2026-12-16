@@ -8,7 +8,7 @@ import { draftWeave } from "@/flavors/jacquard/lib/scene/poses";
 import { buildDraft } from "@/flavors/jacquard/lib/weave";
 
 import { getProjects } from "@/lib/data";
-import { pad2 } from "@/lib/format";
+import { pad2 } from "@/lib/pad2";
 
 export const metadata: Metadata = {
   title: "Broken end",

@@ -1,4 +1,4 @@
-import { SHEET, TILT } from "@/flavors/survey/lib/relief";
+import { SHEET } from "@/flavors/survey/lib/relief";
 import type { Board } from "@/flavors/survey/lib/scene/poses";
 import {
   DoubleSide,
@@ -14,6 +14,8 @@ import {
 import { kick, tween } from "@/lib/scene/clock";
 import { approach, spring } from "@/lib/scene/math";
 import type { SceneState } from "@/lib/scene/store";
+
+import { TILT } from "./props";
 
 /** The relief uniforms the overprint drives (see `shaders.ts`). */
 export type OverprintUniforms = {

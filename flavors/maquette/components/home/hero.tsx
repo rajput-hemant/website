@@ -14,7 +14,7 @@ import {
 } from "@/flavors/maquette/lib/model";
 
 import type { Profile } from "@/lib/data/types";
-import { pad2 } from "@/lib/format";
+import { pad2 } from "@/lib/pad2";
 import { EXTERNAL_REL, safeHref } from "@/lib/safe-href";
 
 const SOCIAL = new Set(["GitHub", "LinkedIn"]);

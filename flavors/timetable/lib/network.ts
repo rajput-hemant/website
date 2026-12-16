@@ -6,7 +6,8 @@
  * the mobile line diagram and the tests all read the same layout.
  */
 import type { Experience, IsoDate } from "@/lib/data/types";
-import { monthIndex, pad2 } from "@/lib/format";
+import { monthIndex } from "@/lib/format";
+import { pad2 } from "@/lib/pad2";
 
 export type NetworkRole = Pick<
   Experience,

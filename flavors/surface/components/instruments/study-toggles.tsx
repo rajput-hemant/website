@@ -4,7 +4,7 @@ import { knobStore } from "@/flavors/surface/lib/knob/store";
 import { knobSounds } from "@/flavors/surface/lib/sound/detents";
 import { cn } from "@/flavors/surface/lib/utils";
 
-import { pad2 } from "@/lib/format";
+import { pad2 } from "@/lib/pad2";
 
 import { Levers } from "./toggles";
 

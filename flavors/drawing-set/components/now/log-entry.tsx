@@ -1,7 +1,8 @@
 import { DateStamp, Tag } from "@/flavors/drawing-set/components/ui";
 
 import { updateCategoryLabels } from "@/lib/data/labels";
-import { isMonthPrecision, pad2 } from "@/lib/format";
+import { isMonthPrecision } from "@/lib/format";
+import { pad2 } from "@/lib/pad2";
 
 import { ItemLink } from "./item-link";
 import type { RevisionEntry } from "./types";

@@ -5,7 +5,7 @@ import { endFor, type Draft, type Pick } from "@/flavors/jacquard/lib/weave";
 
 import { projectStatusLabels } from "@/lib/data/labels";
 import type { Project } from "@/lib/data/types";
-import { pad2 } from "@/lib/format";
+import { pad2 } from "@/lib/pad2";
 
 import { SwatchCloth } from "./swatch-cloth";
 

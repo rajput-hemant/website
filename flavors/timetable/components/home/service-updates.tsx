@@ -5,7 +5,8 @@ import { SectionHead } from "@/flavors/timetable/components/ui/section-head";
 
 import { excerpt } from "@/lib/ask/format";
 import type { Now, Question } from "@/lib/data/types";
-import { formatDate, pad2 } from "@/lib/format";
+import { formatDate } from "@/lib/format";
+import { pad2 } from "@/lib/pad2";
 import { hrefProps } from "@/lib/safe-href";
 
 /**

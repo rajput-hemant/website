@@ -1,5 +1,6 @@
 import type { Experience, Project, ProjectStatus } from "@/lib/data/types";
-import { formatTenure, monthIndex, pad2, parseIsoDate } from "@/lib/format";
+import { formatTenure, monthIndex, parseIsoDate } from "@/lib/format";
+import { pad2 } from "@/lib/pad2";
 
 import { archetypeFor, hash, type Archetype } from "./frame-art";
 

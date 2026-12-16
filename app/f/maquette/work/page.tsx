@@ -18,8 +18,9 @@ import {
 import { sitePage } from "@/content/site";
 import { getExperience } from "@/lib/data";
 import { employmentLabels } from "@/lib/data/labels";
-import { formatMonthYear, pad2 } from "@/lib/format";
+import { formatMonthYear } from "@/lib/format";
 import { pageMetadata } from "@/lib/metadata";
+import { pad2 } from "@/lib/pad2";
 
 const page = sitePage("/work");
 

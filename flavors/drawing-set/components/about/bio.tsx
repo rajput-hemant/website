@@ -4,7 +4,7 @@ import { DividersPoster } from "@/flavors/drawing-set/components/site/view-poste
 import { MetaList, RichText } from "@/flavors/drawing-set/components/ui";
 
 import type { Profile } from "@/lib/data/types";
-import { pad2 } from "@/lib/format";
+import { pad2 } from "@/lib/pad2";
 
 /**
  * "General notes": the bio as numbered notes, one per paragraph block, the

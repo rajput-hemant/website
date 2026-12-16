@@ -1,9 +1,7 @@
 import { loupe } from "@/flavors/survey/lib/loupe";
 import {
   heightAt,
-  LOUPE_RADIUS,
   SHEET,
-  TILT,
   type Prop,
   type PropKind,
 } from "@/flavors/survey/lib/relief";
@@ -57,6 +55,16 @@ export type PropFrame = {
     dragY: number;
   };
 };
+
+/**
+ * Screen height per unit of world height under the scene camera's 64 degree
+ * tilt; the relief mesh and its props divide by it so the oblique matches
+ * the SVG's `LIFT`. Scene-only, so it lives here and not in `lib/relief`,
+ * which ships in every page's first chunks.
+ */
+export const TILT = 0.436;
+/** The loupe's magnifying radius on the relief, sheet units. */
+export const LOUPE_RADIUS = 80;
 
 /** World y per sheet unit of height on screen: the camera's 64 degree tilt. */
 const Y_SCALE = 1 / TILT;

@@ -1,5 +1,5 @@
 import type { Now } from "@/lib/data/types";
-import { pad2 } from "@/lib/format";
+import { pad2 } from "@/lib/pad2";
 
 import { ItemLink } from "./item-link";
 

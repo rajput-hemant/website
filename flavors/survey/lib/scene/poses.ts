@@ -1,5 +1,6 @@
 import { places } from "@/flavors/survey/content";
 import {
+  clamp,
   eastingOf,
   gridRef,
   screenY,
@@ -10,7 +11,6 @@ import {
 } from "@/flavors/survey/lib/relief";
 
 import { labExperiments } from "@/content/lab";
-import { clamp } from "@/lib/scene/math";
 
 /**
  * Where the camera looks on each page: a window on the sheet, in sheet

@@ -2,7 +2,7 @@ import { LazySceneLoader } from "@/flavors/maquette/components/scene/lazy-scene-
 import { poses, type SceneRoute } from "@/flavors/maquette/lib/scene/poses";
 import { cn } from "@/flavors/maquette/lib/utils";
 
-import { pad2 } from "@/lib/format";
+import { pad2 } from "@/lib/pad2";
 
 import { ScenePoster, type Pin } from "./scene-poster";
 

@@ -13,7 +13,6 @@ import {
   heightAt,
   isoMonth,
   labelBox,
-  LOUPE,
   monthLabel,
   readout,
   readoutPlacement,
@@ -30,8 +29,7 @@ import {
 } from "@/flavors/survey/lib/sound/benchmark";
 import { cn } from "@/flavors/survey/lib/utils";
 
-import { formatMonthYear, pad2 } from "@/lib/format";
-import { clamp } from "@/lib/scene/math";
+import { formatMonthYear } from "@/lib/format";
 import { useMediaQuery } from "@/components/semantic/use-media-query";
 
 const { X0, X1, Y0, P, YS, ROW } = SHEET;
@@ -164,7 +162,10 @@ export function SheetMap({
     const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(
       ctm.inverse()
     );
-    aimLoupe(clamp(point.x, X0, X1), clamp((point.y - Y0) / YS, 0, P));
+    aimLoupe(
+      Math.max(X0, Math.min(X1, point.x)),
+      Math.max(0, Math.min(P, (point.y - Y0) / YS))
+    );
   };
 
   const years = Array.from({ length: relief.to - relief.from }, (_, i) => ({
@@ -281,8 +282,8 @@ export function SheetMap({
             strokeWidth="0.9"
           />
           <ellipse
-            rx={LOUPE.RX}
-            ry={LOUPE.RY}
+            rx="84"
+            ry="76"
             className="fill-none stroke-ink opacity-50"
             strokeWidth="0.4"
           />
@@ -480,7 +481,7 @@ export function SheetMap({
                 y={screenY((10 - n) * ROW) + 3}
                 className={cn(grid, n === 5 && "fill-ink-soft")}
               >
-                {pad2(n)}
+                {String(n).padStart(2, "0")}
               </text>
             ))}
           </g>

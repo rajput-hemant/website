@@ -7,7 +7,7 @@ import {
   type Draft,
 } from "@/flavors/jacquard/lib/weave";
 
-import { pad2 } from "@/lib/format";
+import { pad2 } from "@/lib/pad2";
 
 /** Row layout of the draft: numbers, five shafts, a gap, then one row per pick. */
 const SHAFTS = KINDS.length;

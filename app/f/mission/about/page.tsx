@@ -20,8 +20,9 @@ import {
   getProjects,
   getSkills,
 } from "@/lib/data";
-import { formatDate, pad2 } from "@/lib/format";
+import { formatDate } from "@/lib/format";
 import { pageMetadata } from "@/lib/metadata";
+import { pad2 } from "@/lib/pad2";
 
 const page = sitePage("/about");
 

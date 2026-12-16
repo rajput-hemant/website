@@ -8,7 +8,7 @@ import { poses, type SceneRoute } from "@/flavors/maquette/lib/scene/poses";
 import { lightAt } from "@/flavors/maquette/lib/sun";
 import { useSunMinutes } from "@/flavors/maquette/lib/sun-store";
 
-import { pad2 } from "@/lib/format";
+import { pad2 } from "@/lib/pad2";
 import { useRootData } from "@/components/semantic/use-root-data";
 
 /** A piece that carries a numbered pin over the model, with its name. */

@@ -4,7 +4,8 @@ import { SectionHead } from "@/flavors/jacquard/components/ui/section-head";
 
 import { askEntryHref } from "@/lib/ask/format";
 import type { Now, Question } from "@/lib/data/types";
-import { formatDate, pad2 } from "@/lib/format";
+import { formatDate } from "@/lib/format";
+import { pad2 } from "@/lib/pad2";
 
 /** What is on the loom now, and the newest question pinned to the sampler board. */
 export function OnTheLoom({
