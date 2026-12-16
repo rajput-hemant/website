@@ -32,6 +32,12 @@ type ProjectPageProps = { params: Promise<{ slug: string }> };
 
 const pad = (n: number) => String(n).padStart(3, "0");
 
+/**
+ * Every project is prerendered; one published after the build renders on its
+ * first request once the `project` tag is expired, then stays cached.
+ */
+export const dynamicParams = true;
+
 export async function generateStaticParams() {
   return projectStaticParams();
 }

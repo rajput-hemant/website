@@ -71,6 +71,19 @@ describe("project page loaders", () => {
     expect(await loadProjectPage("missing")).toBeNull();
   });
 
+  it("resolves a project published after the static params were generated", async () => {
+    const [first] = projects;
+    if (!first) throw new Error("fixture is empty");
+    vi.mocked(getProjects).mockResolvedValue([first]);
+    expect(await projectStaticParams()).toEqual([{ slug: "first" }]);
+
+    // The page guards against the current (tagged) list, not the build's.
+    vi.mocked(getProjects).mockResolvedValue(projects);
+    const result = await loadProjectPage("third");
+    expect(result?.project).toBe(projects[2]);
+    expect(result?.previous).toBe(projects[1]);
+  });
+
   it("uses the supplied order to resolve the project and its neighbors", async () => {
     const result = await loadProjectPage("second", (items) =>
       [...items].reverse()

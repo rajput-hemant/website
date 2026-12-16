@@ -20,6 +20,12 @@ import { EXTERNAL_REL, safeHref } from "@/lib/safe-href";
 
 type ProjectPageProps = { params: Promise<{ slug: string }> };
 
+/**
+ * Every project is prerendered; one published after the build renders on its
+ * first request once the `project` tag is expired, then stays cached.
+ */
+export const dynamicParams = true;
+
 export async function generateStaticParams() {
   return projectStaticParams();
 }
