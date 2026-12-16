@@ -56,10 +56,43 @@
   --color-tint-8: light-dark(#c29a70, #40442f);
 }
 
+/*
+ * Stand-in for Spectral 400 while it loads (it is not preloaded). next/font's
+ * own fallback asks only for local(Times New Roman), which Linux and ChromeOS
+ * do not have, so the lede fell through to a wider system serif and shifted
+ * 4 to 6 px on swap. This one also matches the metric-compatible Liberation
+ * Serif and Tinos, and has a real italic for the lede. size-adjust is the
+ * width ratio against Spectral on English text, per style; ascent and descent
+ * are Spectral's, divided by size-adjust. No fourth preload needed.
+ */
+@font-face {
+  font-family: "Spectral Stand-in";
+  src:
+    local("Liberation Serif"), local("Tinos"), local("Times New Roman"),
+    local("TimesNewRomanPSMT");
+  ascent-override: 96.98%;
+  descent-override: 42.4%;
+  line-gap-override: 0%;
+  size-adjust: 109.19%;
+}
+
+@font-face {
+  font-family: "Spectral Stand-in";
+  font-style: italic;
+  src:
+    local("Liberation Serif Italic"), local("Tinos Italic"),
+    local("Times New Roman Italic"), local("TimesNewRomanPS-ItalicMT");
+  ascent-override: 106.01%;
+  descent-override: 46.34%;
+  line-gap-override: 0%;
+  size-adjust: 99.89%;
+}
+
 @theme {
   --font-display: var(--font-spectral-display), Georgia, serif;
   --font-serif:
-    var(--font-spectral), var(--font-spectral-display), Georgia, serif;
+    var(--font-spectral), "Spectral Stand-in", var(--font-spectral-display),
+    Georgia, serif;
   --font-sans: var(--font-public-sans), ui-sans-serif, system-ui, sans-serif;
   --font-gothic: var(--font-unifraktur), var(--font-serif);
 

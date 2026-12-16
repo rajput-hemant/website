@@ -54,12 +54,60 @@
   --color-scene-floor: light-dark(#6d5448, #15171a);
 }
 
+/*
+ * Stand-ins for the two faces that swap in late (neither is preloaded, to keep
+ * three preloads): Bodoni Moda italic and Alegreya Sans SC 500 and 700.
+ * next/font's own fallbacks ask only for local(Times New Roman) or
+ * local(Arial), which Linux and ChromeOS do not have, so titles and the nav
+ * reflowed on swap. These also match the metric-compatible Liberation, Tinos
+ * and Arimo faces, in the matching style and weight. size-adjust is the width
+ * ratio against the real face on English text; ascent and descent are the
+ * real face's, divided by size-adjust.
+ */
+@font-face {
+  font-family: "Bodoni Italic Stand-in";
+  font-style: italic;
+  src:
+    local("Liberation Serif Italic"), local("Tinos Italic"),
+    local("Times New Roman Italic"), local("TimesNewRomanPS-ItalicMT");
+  ascent-override: 105.41%;
+  descent-override: 37.48%;
+  line-gap-override: 0%;
+  size-adjust: 106.74%;
+}
+
+@font-face {
+  font-family: "Alegreya SC Stand-in";
+  font-weight: 500;
+  src:
+    local("Liberation Sans"), local("Arimo"), local("Arial"), local("ArialMT");
+  ascent-override: 92.25%;
+  descent-override: 30.75%;
+  line-gap-override: 0%;
+  size-adjust: 97.55%;
+}
+
+@font-face {
+  font-family: "Alegreya SC Stand-in";
+  font-weight: 700;
+  src:
+    local("Liberation Sans Bold"), local("Arimo Bold"), local("Arial Bold"),
+    local("Arial-BoldMT");
+  ascent-override: 98.83%;
+  descent-override: 32.94%;
+  line-gap-override: 0%;
+  size-adjust: 91.06%;
+}
+
 @theme {
   --font-sans:
     var(--font-alegreya), "Alegreya Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-spec: var(--font-alegreya-sc), "Alegreya Sans SC", var(--font-sans);
+  --font-spec:
+    var(--font-alegreya-sc), "Alegreya Sans SC", "Alegreya SC Stand-in",
+    var(--font-sans);
   --font-display: var(--font-bodoni), "Bodoni Moda", "Didot", serif;
-  --font-display-italic: var(--font-bodoni-italic), var(--font-display);
+  --font-display-italic:
+    var(--font-bodoni-italic), "Bodoni Italic Stand-in", var(--font-display);
 
   --text-spec: 0.8125rem;
   --text-spec--line-height: 1.25;
