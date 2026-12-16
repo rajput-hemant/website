@@ -42,7 +42,7 @@ export function SceneLoader({ route }: { route: SceneRoute }) {
       />
       <InspectHint
         target={hostRef}
-        className="pointer-events-none absolute bottom-[14%] left-1/2 z-10 m-0 -translate-x-1/2 rounded-full bg-ground/85 px-3 py-1 spec whitespace-nowrap"
+        className="pointer-events-none absolute bottom-[14%] left-1/2 z-10 m-0 w-max max-w-[62%] -translate-x-1/2 rounded-2xl bg-ground/85 px-3 py-1 text-center spec text-balance sm:max-w-none sm:rounded-full sm:whitespace-nowrap"
       />
     </div>
   );
