@@ -1,0 +1,113 @@
+import type { EphemerisRow, Visibility } from "@/flavors/almanac/lib/almanac";
+import { cn } from "@/flavors/almanac/lib/utils";
+
+/**
+ * The almanac's visibility diagram: a column per year, a band per role
+ * across the months it was above the horizon, hatched while it still is.
+ * Decorative: the ephemeris table beside it carries the same facts.
+ */
+export function VisibilityChart({
+  chart,
+  rows,
+  className,
+}: {
+  chart: Visibility;
+  rows: readonly EphemerisRow[];
+  className?: string;
+}) {
+  const years = chart.to - chart.from + 1;
+  const W = 1000;
+  const rowH = 30;
+  const top = 34;
+  const H = top + chart.rows.length * rowH + 14;
+  const names = new Map(rows.map((r) => [r.role.id, r.role.company]));
+  return (
+    <svg
+      viewBox={`0 0 ${W} ${H}`}
+      aria-hidden
+      focusable="false"
+      className={cn("block h-auto w-full overflow-visible", className)}
+    >
+      <defs>
+        <pattern
+          id="almanac-hatch"
+          width="6"
+          height="6"
+          patternUnits="userSpaceOnUse"
+          patternTransform="rotate(45)"
+        >
+          <rect width="6" height="6" className="fill-ground" />
+          <rect width="1.6" height="6" className="fill-accent" />
+        </pattern>
+      </defs>
+      {Array.from({ length: years + 1 }, (_, i) => {
+        const x = (i / years) * W;
+        return (
+          <g key={i}>
+            <line
+              x1={x}
+              x2={x}
+              y1={top - 8}
+              y2={H}
+              className="stroke-line-strong"
+              strokeWidth={i === 0 || i === years ? 1.2 : 0.6}
+            />
+            {i < years ? (
+              <text
+                x={x + W / years / 2}
+                y={top - 14}
+                textAnchor="middle"
+                className="fill-faint text-[15px] figures"
+              >
+                {chart.from + i}
+              </text>
+            ) : null}
+          </g>
+        );
+      })}
+      <line
+        x1={0}
+        x2={W}
+        y1={top - 8}
+        y2={top - 8}
+        className="stroke-ink"
+        strokeWidth={1.4}
+      />
+      {chart.rows.map((row, i) => {
+        const y = top + i * rowH;
+        const x1 = row.start * W;
+        const x2 = row.end * W;
+        return (
+          <g key={row.id}>
+            <line
+              x1={0}
+              x2={W}
+              y1={y + rowH - 4}
+              y2={y + rowH - 4}
+              className="stroke-line"
+              strokeWidth={0.6}
+            />
+            <rect
+              x={x1}
+              y={y + 6}
+              width={Math.max(3, x2 - x1)}
+              height={rowH - 14}
+              className={row.current ? "stroke-accent" : "fill-ink stroke-ink"}
+              fill={row.current ? "url(#almanac-hatch)" : undefined}
+              strokeWidth={1}
+            />
+            <text
+              x={x1 > W * 0.62 ? x1 - 8 : x2 + 8}
+              y={y + rowH / 2 + 3}
+              textAnchor={x1 > W * 0.62 ? "end" : "start"}
+              className="fill-soft text-[15px] italic"
+              style={{ fontFamily: "var(--font-italic)" }}
+            >
+              {names.get(row.id) ?? ""}
+            </text>
+          </g>
+        );
+      })}
+    </svg>
+  );
+}

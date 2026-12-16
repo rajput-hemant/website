@@ -1,0 +1,541 @@
+/* Scan only this edition, so another flavor's classes never leak in. */
+@import "tailwindcss" source(none);
+@source "./";
+/* Generated merge tables: their packed strings would read as class names. */
+@source not "./lib/cn-tables.ts";
+@source "../../app/f/almanac";
+@import "../../components/semantic/prefs/color-scheme.css";
+@import "../../components/semantic/command/shortcut-label.css";
+
+/* The pre-paint script resolves `theme: system`, so `dark:` follows data-theme. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+@custom-variant motion (&:where([data-motion="on"], [data-motion="on"] *));
+@custom-variant fine (@media (hover: hover) and (pointer: fine));
+
+/*
+ * The Almanac palette (docs/flavors/almanac.md). By day a printed atlas
+ * plate: iron-gall ink on rag paper, with the rubricator's vermilion for
+ * what is marked. By night the sky itself: starlight on a deep blue-black,
+ * the marks in gilt. Each token is one light-dark() pair, resolved by
+ * color-scheme, which data-theme pins, so an explicit choice wins.
+ */
+@theme static {
+  --color-ground: light-dark(#f2ede1, #0b1120);
+  --color-raise: light-dark(#f8f4ea, #111a2d);
+  --color-ink: light-dark(#191f2e, #ebe4d1);
+  --color-soft: light-dark(#40465a, #bdb8aa);
+  --color-faint: light-dark(#5a5f6e, #9b988f);
+  --color-line: light-dark(rgb(25 31 46 / 0.16), rgb(235 228 209 / 0.14));
+  --color-line-strong: light-dark(rgb(25 31 46 / 0.5), rgb(235 228 209 / 0.42));
+
+  /* The rubric: vermilion by day, gilt by night. Marks, links and focus. */
+  --color-accent: light-dark(#a3361f, #e0b15a);
+  --color-on-accent: light-dark(#f8f4ea, #0b1120);
+
+  --color-danger: light-dark(#9a1f1f, #ff9a85);
+  --color-focus: light-dark(#a3361f, #e0b15a);
+
+  /* The plate: the SVG and the live sky read these (tokenColor()). */
+  --color-sky-ground: light-dark(#ebe4d2, #070b17);
+  --color-sky-ink: light-dark(#191f2e, #f2ebd8);
+  --color-sky-accent: light-dark(#a3361f, #eab85e);
+}
+
+@theme {
+  --font-serif:
+    var(--font-garamond), "EB Garamond", "Garamond", "Iowan Old Style", serif;
+  --font-italic: var(--font-garamond-italic), var(--font-serif);
+  --font-mono:
+    var(--font-fragment), "Fragment Mono", ui-monospace, "SFMono-Regular",
+    monospace;
+
+  --text-mono: 0.75rem;
+  --text-mono--line-height: 1.35;
+  --text-caps: 1rem;
+  --text-caps--line-height: 1.3;
+  --text-sm: 1rem;
+  --text-sm--line-height: 1.5;
+  --text-base: 1.1875rem;
+  --text-base--line-height: 1.5;
+  --text-lead: 1.375rem;
+  --text-lead--line-height: 1.4;
+  --text-h3: clamp(1.625rem, 1.35rem + 0.9vw, 2.125rem);
+  --text-h3--line-height: 1.1;
+  --text-h2: clamp(2.25rem, 1.6rem + 2.4vw, 3.75rem);
+  --text-h2--line-height: 1.02;
+  --text-title: clamp(2.75rem, 1.6rem + 4.2vw, 5.5rem);
+  --text-title--line-height: 0.98;
+  --text-display: clamp(3rem, 1.4rem + 5.6vw, 6.5rem);
+  --text-display--line-height: 0.94;
+  --text-name: clamp(3.25rem, 1.2rem + 6.8vw, 7.5rem);
+  --text-name--line-height: 0.92;
+
+  --spacing-gutter: clamp(1rem, 0.3rem + 2.6vw, 3.5rem);
+  --spacing-section: clamp(4.5rem, 3rem + 4.5vw, 8rem);
+
+  --shadow-leaf:
+    0 1px 0 var(--color-line), 0 28px 60px -34px rgb(8 12 28 / 0.55);
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+@layer base {
+  :root {
+    color-scheme: light dark;
+    --duration-press: 110ms;
+    --duration-ui: 200ms;
+    --duration-label: 420ms;
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+    font-kerning: normal;
+  }
+
+  html {
+    background: var(--color-ground);
+    scrollbar-gutter: stable;
+    scroll-padding-top: 1.5rem;
+  }
+
+  body {
+    min-height: 100svh;
+    overflow-x: clip;
+    color: var(--color-ink);
+    background: var(--color-ground);
+    font-family: var(--font-serif);
+    font-size: var(--text-base);
+    line-height: var(--text-base--line-height);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-serif);
+    font-weight: 400;
+    letter-spacing: -0.012em;
+    text-wrap: balance;
+    font-variant-numeric: lining-nums;
+  }
+
+  :is(h1, h2, h3) em {
+    font-family: var(--font-italic);
+    font-style: italic;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  ::selection {
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 3px;
+  }
+
+  a {
+    text-underline-offset: 0.2em;
+    text-decoration-thickness: 1px;
+  }
+
+  mark {
+    background: color-mix(in srgb, var(--color-accent) 18%, transparent);
+    color: inherit;
+    padding: 0 0.1em;
+  }
+}
+
+/* Scrollbars: a paper margin with an ink thumb that turns to the rubric. */
+@layer base {
+  html {
+    scrollbar-color: var(--color-faint) var(--color-ground);
+  }
+
+  * {
+    scrollbar-width: thin;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: var(--color-ground);
+    box-shadow: inset 1px 0 0 var(--color-line);
+  }
+
+  ::-webkit-scrollbar-thumb {
+    border: 3px solid var(--color-ground);
+    border-radius: 0;
+    background: var(--color-faint);
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--color-accent);
+  }
+}
+
+/* Catalogue numbers and coordinates: the small mono, tabular. */
+@utility mono {
+  font-family: var(--font-mono);
+  font-size: var(--text-mono);
+  line-height: var(--text-mono--line-height);
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The almanac's running heads: Garamond's true small caps, tracked. */
+@utility caps {
+  font-family: var(--font-serif);
+  font-size: var(--text-caps);
+  line-height: var(--text-caps--line-height);
+  font-variant-caps: all-small-caps;
+  font-variant-numeric: lining-nums tabular-nums;
+  letter-spacing: 0.08em;
+  color: var(--color-faint);
+}
+
+/* Tables of figures: lining, tabular, so columns align to the digit. */
+@utility figures {
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+@utility italic-serif {
+  font-family: var(--font-italic);
+  font-style: italic;
+}
+
+@layer components {
+  /*
+   * A thick and thin rule, the atlas plate's border, used to open a section.
+   * Drawn with two backgrounds so it prints and scales without a seam.
+   */
+  .rule-double {
+    background:
+      linear-gradient(var(--color-ink), var(--color-ink)) 0 0 / 100% 2px
+        no-repeat,
+      linear-gradient(var(--color-ink), var(--color-ink)) 0 5px / 100% 1px
+        no-repeat;
+    padding-top: 1.1rem;
+  }
+
+  /* A sheet laid on the page: a lighter paper inside a hairline. */
+  .sheet {
+    background: var(--color-raise);
+    box-shadow: inset 0 0 0 1px var(--color-line-strong);
+  }
+
+  .press {
+    transition: scale var(--duration-press) var(--ease-out);
+  }
+
+  .press:active {
+    scale: 0.97;
+  }
+
+  [data-motion="off"] .press:active {
+    scale: 0.99;
+  }
+
+  /* The live figure names over the sky, placed by the scene once settled. */
+  .sky-labels > span {
+    position: absolute;
+    left: 0;
+    top: 0;
+    translate: -50% 0;
+    font-family: var(--font-italic);
+    font-style: italic;
+    font-size: clamp(0.8125rem, 0.7rem + 0.3vw, 1rem);
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: var(--color-sky-ink);
+    opacity: 0.62;
+    transition: opacity var(--duration-label) var(--ease-out);
+  }
+
+  .sky-labels > span[data-selected] {
+    color: var(--color-sky-accent);
+    opacity: 1;
+  }
+
+  .sky-labels[data-moving] > span {
+    opacity: 0;
+    transition-duration: 120ms;
+  }
+
+  /* The poster's own drawing, in the plate's tokens. */
+  .plate-svg {
+    background: var(--color-sky-ground);
+  }
+
+  .plate-svg .grid {
+    fill: none;
+    stroke: var(--color-sky-ink);
+    stroke-width: 0.8;
+    opacity: 0.14;
+  }
+
+  .plate-svg .equator {
+    fill: none;
+    stroke: var(--color-sky-ink);
+    stroke-width: 0.9;
+    opacity: 0.32;
+  }
+
+  .plate-svg .ecliptic {
+    fill: none;
+    stroke: var(--color-sky-ink);
+    stroke-width: 0.9;
+    stroke-dasharray: 6 5;
+    opacity: 0.26;
+  }
+
+  .plate-svg .field {
+    fill: var(--color-sky-ink);
+  }
+
+  .plate-svg .figure-line {
+    stroke: var(--color-sky-ink);
+    stroke-width: 1.1;
+    opacity: 0.38;
+  }
+
+  .plate-svg .figure-line[data-on] {
+    stroke: var(--color-sky-accent);
+    stroke-width: 1.3;
+    opacity: 1;
+  }
+
+  .plate-svg .figure-star {
+    fill: var(--color-sky-ink);
+    stroke: var(--color-sky-ground);
+    stroke-width: 4;
+    paint-order: stroke;
+  }
+
+  .plate-svg .figure-star[data-on] {
+    fill: var(--color-sky-accent);
+  }
+
+  .plate-svg .label {
+    fill: var(--color-sky-ink);
+    font-family: var(--font-italic);
+    font-style: italic;
+    font-size: 17px;
+    letter-spacing: 0.16em;
+    text-anchor: middle;
+    text-transform: uppercase;
+    opacity: 0.62;
+  }
+
+  .plate-svg .label[data-on] {
+    fill: var(--color-sky-accent);
+    opacity: 1;
+  }
+
+  /* Small figure glyphs on cards and in tables. */
+  .glyph .glyph-line {
+    stroke: currentColor;
+    stroke-width: 1;
+    opacity: 0.45;
+  }
+
+  .glyph .glyph-star {
+    fill: currentColor;
+    stroke: var(--color-ground);
+    stroke-width: 2.5;
+    paint-order: stroke;
+  }
+
+  .glyph .glyph-star[data-alpha] {
+    fill: var(--color-accent);
+  }
+}
+
+/* Motion off (OS or preference): no travel; colour still eases, shorter. */
+[data-motion="off"] *,
+[data-motion="off"] *::before,
+[data-motion="off"] *::after {
+  scroll-behavior: auto !important;
+  animation-duration: 1ms !important;
+  animation-iteration-count: 1 !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-motion]) *,
+  html:not([data-motion]) *::before,
+  html:not([data-motion]) *::after {
+    animation-duration: 1ms !important;
+    transition-duration: 120ms !important;
+  }
+}
+
+/*
+ * Page changes turn like a leaf of the almanac: the old page fades, the new
+ * one settles up 6px. The header and the plate stay put; the live canvas is
+ * its own group, so it keeps drawing through a route or theme change.
+ */
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+
+::view-transition-group(almanac-header),
+::view-transition-group(almanac-plate),
+::view-transition-group(almanac-sky-canvas) {
+  animation: none;
+  z-index: 100;
+}
+
+::view-transition-group(almanac-sky-canvas) {
+  z-index: 101;
+}
+
+::view-transition-old(almanac-header),
+::view-transition-old(almanac-plate),
+::view-transition-old(almanac-sky-canvas) {
+  display: none;
+}
+
+::view-transition-new(almanac-header),
+::view-transition-new(almanac-plate),
+::view-transition-new(almanac-sky-canvas) {
+  animation: none;
+}
+
+::view-transition-old(.page-out) {
+  animation: leaf-out 160ms var(--ease-out) both;
+}
+
+::view-transition-new(.page-in) {
+  animation: leaf-in 340ms var(--ease-out) 60ms both;
+}
+
+@keyframes leaf-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes leaf-in {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+}
+
+[data-motion="off"]::view-transition-old(.page-out) {
+  animation: leaf-out 100ms linear both;
+}
+
+[data-motion="off"]::view-transition-new(.page-in) {
+  animation: fade 140ms linear both;
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/*
+ * Paper. Either theme prints ink on white: the tokens are pinned to black
+ * and white, transitions are off so nothing is caught mid-fade, the live
+ * canvas is dropped and the SVG plate prints in its place.
+ */
+@page {
+  size: A4;
+  margin: 13mm 15mm 14mm;
+}
+
+@media print {
+  :root,
+  :root[data-theme] {
+    color-scheme: light !important;
+    --color-ground: #fff !important;
+    --color-raise: #fff !important;
+    --color-ink: #000 !important;
+    --color-soft: #222 !important;
+    --color-faint: #333 !important;
+    --color-line: rgb(0 0 0 / 0.2) !important;
+    --color-line-strong: rgb(0 0 0 / 0.55) !important;
+    --color-accent: #000 !important;
+    --color-sky-ground: #fff !important;
+    --color-sky-ink: #000 !important;
+    --color-sky-accent: #000 !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+
+  [data-print="hide"] {
+    display: none !important;
+  }
+
+  html,
+  body {
+    background: #fff !important;
+    color: #000;
+  }
+
+  canvas,
+  [data-scene-root] {
+    display: none !important;
+  }
+
+  /* The poster may have faded out for the live sky: bring it back whole. */
+  [data-scene-poster] {
+    opacity: 1 !important;
+    visibility: visible !important;
+  }
+
+  .plate-svg .label[data-on] {
+    font-weight: 600;
+  }
+
+  .print-keep {
+    break-inside: avoid;
+  }
+
+  /* Type is set in rem; scaling the root sizes the abstract for paper. */
+  html:has(.abstract) {
+    font-size: 11px;
+  }
+
+  .abstract {
+    max-width: none;
+    padding: 0;
+    box-shadow: none;
+    background: none;
+  }
+
+  .abstract,
+  .abstract * {
+    color: #000 !important;
+    border-color: #000 !important;
+    box-shadow: none !important;
+  }
+
+  .abstract a {
+    text-decoration: none;
+  }
+
+  .abstract h2 {
+    break-after: avoid;
+  }
+}

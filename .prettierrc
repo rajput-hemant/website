@@ -85,6 +85,12 @@
       }
     },
     {
+      "files": ["flavors/almanac/**", "app/f/almanac/**"],
+      "options": {
+        "tailwindStylesheet": "./flavors/almanac/styles.css"
+      }
+    },
+    {
       "files": ["flavors/picker/**", "app/flavors/**"],
       "options": {
         "tailwindStylesheet": "./flavors/picker/styles.css"

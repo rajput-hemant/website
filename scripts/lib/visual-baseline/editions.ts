@@ -1,4 +1,8 @@
 import {
+  PREFS_KEY as almanacKey,
+  defaultPrefs as almanacPrefs,
+} from "@/flavors/almanac/lib/prefs";
+import {
   PREFS_KEY as calibreKey,
   defaultPrefs as calibrePrefs,
 } from "@/flavors/calibre/lib/prefs";
@@ -74,6 +78,7 @@ export const editionPrefs: Record<LiveFlavorId, EditionPrefs> = {
   mission: { storageKey: missionKey, defaults: missionPrefs },
   maquette: { storageKey: maquetteKey, defaults: maquettePrefs },
   calibre: { storageKey: calibreKey, defaults: calibrePrefs },
+  almanac: { storageKey: almanacKey, defaults: almanacPrefs },
 };
 
 export function prefsForVariant(

@@ -1,4 +1,5 @@
 import * as React from "react";
+import { RichText as Almanac } from "@/flavors/almanac/components/ui/rich-text";
 import { RichText as Calibre } from "@/flavors/calibre/components/ui/rich-text";
 import { RichText as Darkroom } from "@/flavors/darkroom/components/ui/rich-text";
 import { RichText as DrawingSet } from "@/flavors/drawing-set/components/ui/rich-text";
@@ -19,6 +20,7 @@ type Renderer = (props: { value: RichTextValue }) => React.ReactNode;
 
 /** Every edition's CMS rich-text renderer. */
 const RENDERERS: [string, Renderer][] = [
+  ["almanac", Almanac],
   ["calibre", Calibre],
   ["darkroom", Darkroom],
   ["drawing-set", DrawingSet],

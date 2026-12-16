@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { cn as almanac } from "@/flavors/almanac/lib/utils";
 import { cn as calibre } from "@/flavors/calibre/lib/utils";
 import { cn as darkroom } from "@/flavors/darkroom/lib/utils";
 import { cn as drawingSet } from "@/flavors/drawing-set/lib/utils";
@@ -20,6 +21,7 @@ import { describe, expect, test } from "vitest";
 import { compileEditionTables, editionConfigs, tablesPath } from "../cn-tables";
 
 const editionCn: Record<string, typeof minimal> = {
+  almanac,
   calibre,
   darkroom,
   "drawing-set": drawingSet,
