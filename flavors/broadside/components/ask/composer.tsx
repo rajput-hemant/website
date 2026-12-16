@@ -1,38 +1,21 @@
 "use client";
 
-import { Button } from "@/flavors/broadside/components/ui/button";
-import { Kbd } from "@/flavors/broadside/components/ui/kbd";
 import { voices } from "@/flavors/broadside/lib/sound/voices";
 import { cn } from "@/flavors/broadside/lib/utils";
-import { ArrowUp, CircleAlert, LoaderCircle } from "lucide-react";
+import { CircleAlert } from "lucide-react";
 
 import type { PostStatus } from "@/lib/ask/client";
-import { askFieldLimits } from "@/lib/ask/fields";
 import { emit } from "@/lib/scene/store";
-import { playVoice } from "@/lib/sound";
+import { isSoundOn, playVoice } from "@/lib/sound";
 import {
   bodyMax,
   bodyMin,
   describedBy,
   useAskComposer,
-  useIsApple,
 } from "@/components/semantic/ask/use-composer";
 
-function FieldError({
-  id,
-  message,
-}: {
-  id: string;
-  message?: string | undefined;
-}) {
-  if (!message) return null;
-  return (
-    <p id={id} className="flex items-start gap-2 text-sm text-danger">
-      <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
-      {message}
-    </p>
-  );
-}
+import { ComposerActions } from "./composer-actions";
+import { FieldError } from "./field-error";
 
 /**
  * The note slip: new questions and replies. Visitors' messages wait for
@@ -49,6 +32,7 @@ export function Composer({
   autoFocus = false,
   onSent,
   onCancel,
+  note = true,
   className,
 }: {
   /** The author's handle, passed in so this client file never imports site config. */
@@ -62,9 +46,10 @@ export function Composer({
   autoFocus?: boolean;
   onSent?: (status: PostStatus) => void;
   onCancel?: (() => void) | undefined;
+  /** The moderation note under a visitor's slip; off where the page already says it. */
+  note?: boolean;
   className?: string;
 }) {
-  const apple = useIsApple();
   const {
     body,
     bodyError,
@@ -94,9 +79,7 @@ export function Composer({
     onSent: (sent) => {
       emit({ type: "ask:sent" });
       // A rare confirmation, so it plays on touch too: the sheet folded and laid down.
-      if (document.documentElement.dataset.sound === "on") {
-        playVoice(voices.fold);
-      }
+      if (isSoundOn()) playVoice(voices.fold);
       onSent?.(sent);
     },
     onCancel,
@@ -127,11 +110,13 @@ export function Composer({
             if (!expanded) textareaRef.current?.focus();
           }}
           className={cn(
-            "rounded-[3px] bg-raise shadow-[inset_0_0_0_1px_var(--color-line)] transition-[shadow,translate,opacity] duration-(--duration-ui) ease-out",
+            "rounded-[3px] bg-raise shadow-[inset_0_0_0_1px_var(--color-line)] transition-[box-shadow,translate,opacity] duration-(--duration-ui) ease-out",
             !expanded && "cursor-text",
             "has-[textarea:focus-visible]:shadow-[inset_0_0_0_2px_var(--color-focus)] fine:hover:shadow-[inset_0_0_0_1px_var(--color-ink)]",
+            // The author's slip keeps its hairline and gains a lime edge.
+            owner &&
+              "shadow-[inset_3px_0_0_var(--color-signal),inset_0_0_0_1px_var(--color-line)]",
             bodyError && "shadow-[inset_0_0_0_2px_var(--color-danger)]",
-            owner && "shadow-[inset_3px_0_0_var(--color-signal)]",
             justFiled && "motion:translate-y-1 motion:opacity-80"
           )}
         >
@@ -168,72 +153,18 @@ export function Composer({
             hidden={!expanded}
             className="flex flex-wrap items-center gap-x-3 gap-y-2 px-2 pt-1 pb-2 sm:pl-4"
           >
-            {owner ? (
-              <p className="min-w-0 flex-1 pl-2 text-sm text-soft sm:pl-0">
-                Replying as <b className="font-medium text-ink">{handle}</b>,
-                published at once
-              </p>
-            ) : (
-              <div className="min-w-0 flex-1 basis-40">
-                <label htmlFor={ids.name} className="sr-only">
-                  Your name (optional)
-                </label>
-                <input
-                  ref={nameRef}
-                  id={ids.name}
-                  name="name"
-                  type="text"
-                  autoComplete="name"
-                  maxLength={askFieldLimits.name.max}
-                  placeholder="Your name (optional)"
-                  onChange={() => clearFieldError("name")}
-                  aria-invalid={nameError ? true : undefined}
-                  aria-describedby={describedBy(
-                    ids.nameHint,
-                    nameError && ids.nameError
-                  )}
-                  className="h-11 w-full min-w-0 bg-transparent px-2 text-sm text-ink placeholder:text-soft focus-visible:outline-offset-0 sm:-ml-2"
-                />
-                <p id={ids.nameHint} className="sr-only">
-                  Shown with your message. Leave it empty to stay anonymous.
-                </p>
-              </div>
-            )}
-            <div className="ml-auto flex items-center gap-3">
-              {body.length > 0 ? (
-                <span
-                  aria-hidden
-                  className={cn(
-                    "meta tabular-nums",
-                    body.length >= bodyMax * 0.9 && "text-danger!"
-                  )}
-                >
-                  {body.length}/{bodyMax}
-                </span>
-              ) : null}
-              <span className="hidden items-center gap-1 fine:flex" aria-hidden>
-                <Kbd>{apple ? "⌘" : "Ctrl"}</Kbd>
-                <Kbd>Enter</Kbd>
-              </span>
-              {onCancel ? (
-                <Button variant="quiet" size="sm" onClick={onCancel}>
-                  Cancel
-                </Button>
-              ) : null}
-              <Button type="submit" size="sm" className="min-w-28">
-                {isSending ? (
-                  <>
-                    <LoaderCircle aria-hidden className="animate-spin" />
-                    Sending
-                  </>
-                ) : (
-                  <>
-                    {isReply ? "Reply" : "Send"}
-                    <ArrowUp aria-hidden strokeWidth={2} />
-                  </>
-                )}
-              </Button>
-            </div>
+            <ComposerActions
+              owner={owner}
+              handle={handle}
+              length={body.length}
+              isReply={isReply}
+              isSending={isSending}
+              ids={ids}
+              nameRef={nameRef}
+              nameError={nameError}
+              onNameChange={() => clearFieldError("name")}
+              onCancel={onCancel}
+            />
           </div>
         </div>
         {/* Hidden from people; anything typed here marks the request as automated. */}
@@ -253,10 +184,12 @@ export function Composer({
         </div>
         <FieldError id={ids.bodyError} message={bodyError} />
         <FieldError id={ids.nameError} message={nameError} />
-        <p className="meta">
-          Every note is read by hand. Nothing is public until it&rsquo;s
-          approved.
-        </p>
+        {owner || !note ? null : (
+          <p className="meta">
+            Every note is read by hand. Nothing is public until it&rsquo;s
+            approved.
+          </p>
+        )}
       </fieldset>
       {/* Always rendered: a live region added together with its text is often not announced. */}
       <div aria-live="polite" className="text-sm">

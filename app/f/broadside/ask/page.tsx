@@ -66,6 +66,7 @@ export default async function AskPage() {
               placeholder="Write your request…"
               expandedPlaceholder="A question, a thought, or just hello."
               collapsible
+              note={false}
               className="lg:col-span-8"
             />
             <aside
