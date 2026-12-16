@@ -130,6 +130,31 @@ a few calls a minute), which expires every Sanity tag listed in
 regenerate from the dataset on their next request. The button needs
 `ASK_COOKIE_SECRET` and `ASK_OWNER_PASSPHRASE`; visitors never see it.
 
+### What to expect after a webhook or refresh
+
+- **Edited entries** (a project's text, an answer, the profile) show the new
+  content on the next request to each page that uses them.
+- **New entries** need no redeploy. A project or published /ask thread added
+  after the build gets its own page (`/projects/<slug>`, `/ask/<slug>`) and
+  appears in the lists and the search index (an /ask thread also in the
+  sitemap); the page renders on its first
+  visit and is then served statically like the rest. Ask pages added by a
+  growing archive (`/ask/page/<n>`) work the same way.
+- **Before the tag is expired** a new slug answers 404, because the cached
+  list does not know it yet. The webhook (or the refresh button) clears that
+  404 along with everything else under the tag.
+- **Removed or unpublished entries** answer 404 on their next request.
+- **Minimal edition**: it has no project pages, and `/projects/<slug>` sends
+  visitors to `/projects`. That redirect is fixed at build time, so a project
+  added later answers 404 there (its list entry still appears) until the next
+  deploy.
+- **Lab experiments** live in `content/lab.ts`, not Sanity, so a new one
+  always needs a deploy.
+
+These are checked by `lib/__tests__/edition-dynamic-routes.test.ts`: every
+edition except Minimal keeps `dynamicParams = true` on its project and /ask
+routes.
+
 Published reads skip Sanity's API CDN (`useCdn: false`), because they only run
 at build and regeneration and the CDN can briefly return the pre-edit
 document right after a tag is expired.
