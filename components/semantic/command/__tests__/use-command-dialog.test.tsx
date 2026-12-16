@@ -57,8 +57,8 @@ function Menu() {
     prefs: standardDefaults,
     setPrefs: () => {},
     copy,
-    goSequence: (query, startedAt, event) =>
-      goSequence(query, startedAt, event, keys),
+    goSequence: (query, startedAt, event, now) =>
+      goSequence(query, startedAt, event, keys, now),
     hrefForUpdate: (year) => `/now#${year}`,
   });
   return (
@@ -106,6 +106,25 @@ describe("useCommandDialog", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     await waitFor(() => expect(push).toHaveBeenCalledWith("/projects"));
     expect(push).toHaveBeenCalledTimes(1);
+  });
+
+  it("times the `g` jump from the key presses, not from when they are handled", async () => {
+    render(<Menu />);
+    const input = screen.getByRole("combobox");
+    const press = (key: string, at: number) => {
+      const event = new KeyboardEvent("keydown", { key, bubbles: true });
+      Object.defineProperty(event, "timeStamp", { value: at });
+      fireEvent(input, event);
+    };
+    const typedAt = Date.now();
+    press("g", typedAt);
+    fireEvent.change(input, { target: { value: "g" } });
+    // A long task held the second key back: handled 5s later, pressed 200ms later.
+    const later = vi.spyOn(Date, "now").mockReturnValue(typedAt + 5_000);
+    press("p", typedAt + 200);
+    later.mockRestore();
+
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/projects"));
   });
 
   it("navigates only after the dialog has left the page", async () => {

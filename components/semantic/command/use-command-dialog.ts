@@ -40,8 +40,21 @@ export const OWNER_ENTRY: SearchEntry = {
 type GoSequence = (
   query: string,
   startedAt: number | null,
-  event: KeyboardEvent
+  event: KeyboardEvent,
+  now: number
 ) => string | undefined;
+
+/**
+ * When a key was pressed, in `Date.now()` time, from the event's own stamp
+ * rather than the moment it is handled: a main thread busy between the two
+ * keys of the `g` jump (a 3D scene compiling its shaders, say) delays their
+ * delivery, and must not stretch the jump past its window. A runtime that
+ * still stamps events in epoch time is read as is.
+ */
+function pressedAt(event: Event): number {
+  const stamp = event.timeStamp;
+  return stamp > 1e12 ? stamp : performance.timeOrigin + stamp;
+}
 
 /**
  * Everything the ⌘K dialog does, without markup, for editions on the
@@ -72,6 +85,8 @@ export function useCommandDialog({
     useAfterClose(open, onOpenChange);
   const newTab = React.useRef(false);
   const goStartedAt = React.useRef<number | null>(null);
+  /** When `g` went down in an empty field, until the field takes it. */
+  const goKeyAt = React.useRef<number | null>(null);
 
   const [search, setSearch] = React.useState("");
   const [copiedId, setCopiedId] = React.useState<string | null>(null);
@@ -189,12 +204,24 @@ export function useCommandDialog({
     inputProps: {
       value: search,
       onValueChange: (next: string) => {
-        // A lone `g` typed into an empty field may start a page jump.
-        goStartedAt.current = search === "" && next === "g" ? Date.now() : null;
+        // A lone `g` typed into an empty field may start a page jump, timed
+        // from its key press (or now, for a `g` that arrived another way).
+        goStartedAt.current =
+          search === "" && next === "g"
+            ? (goKeyAt.current ?? Date.now())
+            : null;
+        goKeyAt.current = null;
         setSearch(next);
       },
       onKeyDown: (event: React.KeyboardEvent) => {
-        const href = goSequence(search, goStartedAt.current, event.nativeEvent);
+        const at = pressedAt(event.nativeEvent);
+        goKeyAt.current = search === "" && event.key === "g" ? at : null;
+        const href = goSequence(
+          search,
+          goStartedAt.current,
+          event.nativeEvent,
+          at
+        );
         if (!href) return;
         event.preventDefault();
         goStartedAt.current = null;
