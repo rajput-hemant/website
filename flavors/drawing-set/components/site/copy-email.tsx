@@ -26,30 +26,32 @@ export function CopyEmail({
   const { copied, copy } = useCopyEmail(email, 1600);
 
   return (
-    <button
-      type="button"
-      onClick={() =>
-        void copy().then(async (ok) => {
-          if (ok) await playStampLater();
-        })
-      }
-      title={email}
-      data-cursor="Copy"
-      className={className}
-    >
-      Copy email
-      <span aria-live="polite" className="sr-only">
+    <>
+      <button
+        type="button"
+        onClick={() =>
+          void copy().then(async (ok) => {
+            if (ok) await playStampLater();
+          })
+        }
+        title={email}
+        data-cursor="Copy"
+        className={className}
+      >
+        Copy email
+        <span
+          aria-hidden
+          data-copied={copied || undefined}
+          className="motion:starting:-rotate-3.5 -my-2 ml-2 hidden origin-left transition-[opacity,scale,rotate,display] transition-discrete duration-160 ease-exit not-data-copied:opacity-0 data-copied:inline-block data-copied:duration-180 data-copied:ease-flick starting:opacity-0 motion:starting:scale-[1.12]"
+        >
+          <Stamp tone="accent" meaning="Email copied">
+            Copied
+          </Stamp>
+        </span>
+      </button>
+      <span role="status" className="sr-only">
         {copied ? "Copied" : ""}
       </span>
-      <span
-        aria-hidden
-        data-copied={copied || undefined}
-        className="motion:starting:-rotate-3.5 -my-2 ml-2 hidden origin-left transition-[opacity,scale,rotate,display] transition-discrete duration-160 ease-exit not-data-copied:opacity-0 data-copied:inline-block data-copied:duration-180 data-copied:ease-flick starting:opacity-0 motion:starting:scale-[1.12]"
-      >
-        <Stamp tone="accent" meaning="Email copied">
-          Copied
-        </Stamp>
-      </span>
-    </button>
+    </>
   );
 }

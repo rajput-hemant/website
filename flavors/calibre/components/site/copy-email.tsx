@@ -12,17 +12,22 @@ export function CopyEmail({
 }) {
   const { copied, copy } = useCopyEmail(email, 1600);
   return (
-    <button
-      type="button"
-      onClick={() => void copy()}
-      title={email}
-      data-voice="repeater"
-      className={className}
-    >
-      Copy email
-      <span aria-live="polite" className="ml-2 spec">
+    <>
+      <button
+        type="button"
+        onClick={() => void copy()}
+        title={email}
+        data-voice="repeater"
+        className={className}
+      >
+        Copy email
+        <span aria-hidden className="ml-2 spec">
+          {copied ? "Copied" : ""}
+        </span>
+      </button>
+      <span role="status" className="sr-only">
         {copied ? "Copied" : ""}
       </span>
-    </button>
+    </>
   );
 }
