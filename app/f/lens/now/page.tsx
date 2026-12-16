@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
+import { Bench } from "@/flavors/lens/components/bench/bench";
 import { Page } from "@/flavors/lens/components/site/page";
 import { Container } from "@/flavors/lens/components/ui/container";
 import { linkClass } from "@/flavors/lens/components/ui/link-class";
 import { PageHeader } from "@/flavors/lens/components/ui/page-header";
 import { SectionHead } from "@/flavors/lens/components/ui/section-head";
 import { pad2 } from "@/flavors/lens/lib/optics";
+import { pageView } from "@/flavors/lens/lib/views";
 
 import { sitePage } from "@/content/site";
 import { getChangelog, getNow } from "@/lib/data";
@@ -36,6 +38,19 @@ export default async function NowPage() {
           { label: "Updated", value: formatDate(now.updatedAt) },
           { label: "Entries", value: String(changelog.length) },
         ]}
+        bench={
+          <Bench
+            route="now"
+            className="size-full"
+            plate={pageView({
+              id: "now",
+              kicker: "Plate 05 · Log",
+              title: page.title,
+              left: `Updated ${formatShortDate(now.updatedAt)}`,
+              right: `${changelog.length} entries`,
+            })}
+          />
+        }
       />
 
       <Container

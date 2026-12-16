@@ -11,7 +11,6 @@ export type SceneRoute =
   | "lab"
   | "about"
   | "now"
-  | "ask"
   | "notfound";
 
 /** Radians: `yaw` about the vertical, `pitch` about the horizontal, `roll` about the axis. */
@@ -25,7 +24,6 @@ const POSES: Record<SceneRoute, Pose> = {
   lab: { yaw: -0.7, pitch: -0.28, roll: 0.3 },
   about: { yaw: 0.18, pitch: 0.4, roll: -0.2 },
   now: { yaw: -0.5, pitch: 0.06, roll: 0.12 },
-  ask: { yaw: 0.3, pitch: -0.36, roll: 0.06 },
   /* Out of focus: turned nearly edge on. */
   notfound: { yaw: 1.18, pitch: 0.12, roll: 0.5 },
 };
