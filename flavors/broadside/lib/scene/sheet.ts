@@ -76,7 +76,7 @@ export function bendForScroll(velocity: number, rest: number): Bend {
   const v = clamp(velocity / 60, -1, 1);
   return {
     curl: clamp(rest + v * 1.4, -0.6, 2.4),
-    twist: v * 0.55,
+    twist: v * 0.4,
     ruffle: 0,
     phase: 0,
   };

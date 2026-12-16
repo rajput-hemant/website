@@ -8,7 +8,7 @@ export type Line = { text: string; className?: string };
 type Letter = { el: HTMLElement; x: number; y: number };
 
 /** The widest a letter gets under the pointer, as `font-stretch`. */
-const PEAK = 150;
+const PEAK = 138;
 const REST = 108;
 
 /**

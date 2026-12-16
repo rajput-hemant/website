@@ -106,15 +106,15 @@ function createWorld() {
     map: shade,
     transparent: true,
     depthWrite: false,
-    opacity: 0.5,
+    opacity: 0.42,
   });
-  const shadow = new Mesh(new PlaneGeometry(1.7, 2.2), shadowMaterial);
-  shadow.position.set(0.05, -0.1, -0.16);
+  const shadow = new Mesh(new PlaneGeometry(1.3, 1.72), shadowMaterial);
+  shadow.position.set(0.06, -0.12, -0.14);
   rig.add(shadow);
 
-  const hemi = new HemisphereLight(0xffffff, 0x8a8a80, 1.5);
-  const sun = new DirectionalLight(0xffffff, 1.6);
-  sun.position.set(-1.4, 2.2, 3.4);
+  const hemi = new HemisphereLight(0xffffff, 0x8a8a80, 1.05);
+  const sun = new DirectionalLight(0xffffff, 2.1);
+  sun.position.set(-2.2, 1.8, 2.4);
   root.add(hemi, sun);
 
   let colors: PlateColors = {

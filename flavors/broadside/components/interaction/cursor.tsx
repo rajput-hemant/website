@@ -76,10 +76,10 @@ export const Cursor = React.forwardRef<CursorApi>(function Cursor(_, ref) {
         <span className="absolute -top-1.5 -left-1.5 block size-3 rounded-full bg-white mix-blend-difference transition-[scale,opacity] duration-200 ease-out group-data-over/cursor:scale-0" />
       </span>
       <span ref={disc} className="absolute top-0 left-0">
-        <span className="absolute -top-9 -left-9 grid size-[4.5rem] scale-0 place-items-center rounded-full bg-signal text-on-signal opacity-0 transition-[scale,opacity] duration-200 ease-out group-data-label/cursor:scale-100 group-data-label/cursor:opacity-100 group-data-over/cursor:scale-[0.45] group-data-over/cursor:opacity-100">
+        <span className="absolute -top-9 -left-9 grid size-[4.5rem] scale-0 place-items-center rounded-full bg-signal text-on-signal opacity-0 transition-[scale,opacity] duration-200 ease-out group-data-label/cursor:scale-100 group-data-label/cursor:opacity-100 group-data-over/cursor:opacity-100 group-[[data-over]:not([data-label])]/cursor:scale-[0.45]">
           <span
             ref={label}
-            className="meta text-[0.625rem] text-on-signal opacity-0 transition-opacity duration-150 group-data-label/cursor:opacity-100"
+            className="meta text-[0.6875rem] text-on-signal opacity-0 transition-opacity duration-150 group-data-label/cursor:opacity-100"
           />
         </span>
       </span>
