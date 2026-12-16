@@ -84,10 +84,10 @@ export type Form = {
 /** The index plate's form: a softly faceted hexagonal lens. */
 export const indexForm: Form = {
   sides: 6,
-  round: 0.32,
-  depth: 0.62,
-  crown: 0.55,
-  twist: 0.18,
+  round: 0.2,
+  depth: 0.56,
+  crown: 0.38,
+  twist: 0.16,
 };
 
 /** FNV-1a, 32 bit: a stable hash for a slug. */
@@ -110,7 +110,7 @@ export function formFor(slug: string): Form {
     sides: SIDES[h % SIDES.length] ?? 6,
     round: 0.12 + unit(8) * 0.4,
     depth: 0.42 + unit(16) * 0.36,
-    crown: 0.3 + unit(24) * 0.6,
+    crown: 0.22 + unit(24) * 0.46,
     twist: (unit(4) - 0.5) * 0.7,
   };
 }

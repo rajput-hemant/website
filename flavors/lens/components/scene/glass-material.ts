@@ -5,7 +5,7 @@ import { Color, ShaderMaterial, Vector3, type Texture } from "three";
  * it. Each fragment bends the view ray through the surface (Snell, by GLSL
  * `refract`) and reads the plate where the bent ray lands, once per colour
  * band, so the colours part at the edges the way a real glass of that
- * Abbe number parts them, only more. Over that: Fresnel reflection of a
+ * Abbe number parts them, only a few times more. Over that: Fresnel reflection of a
  * small studio (floor, sky, one softbox), a key highlight, and the faint
  * tint of thick glass toward the rim. No render targets, no second pass:
  * the plate texture changes only when the plate does.
@@ -21,6 +21,7 @@ uniform float uMorph;
 varying vec3 vNormal;
 varying vec3 vView;
 varying vec4 vClip;
+varying vec4 vCenter;
 
 void main() {
   vec3 p = mix(position, position2, uMorph);
@@ -29,6 +30,7 @@ void main() {
   vView = mv.xyz;
   vNormal = normalize(normalMatrix * n);
   vClip = projectionMatrix * mv;
+  vCenter = projectionMatrix * modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0);
   gl_Position = vClip;
 }
 `;
@@ -48,6 +50,7 @@ uniform vec3 uTint;
 varying vec3 vNormal;
 varying vec3 vView;
 varying vec4 vClip;
+varying vec4 vCenter;
 
 vec3 plate(vec2 uv) {
   vec2 inside = step(vec2(0.0), uv) * step(uv, vec2(1.0));
@@ -70,9 +73,13 @@ vec3 studio(vec3 d) {
 void main() {
   vec3 n = normalize(vNormal);
   vec3 v = normalize(vView);
-  vec2 uv = vClip.xy / vClip.w * 0.5 + 0.5;
   float facing = clamp(dot(n, -v), 0.0, 1.0);
   float nd = uIor.y;
+  /* A thick lens magnifies what is behind it, denser glass more: read the
+     plate nearer the glass's centre where the glass faces the eye. */
+  vec2 centre = vCenter.xy / vCenter.w * 0.5 + 0.5;
+  vec2 uv = vClip.xy / vClip.w * 0.5 + 0.5;
+  uv = centre + (uv - centre) / (1.0 + (nd - 1.0) * 0.75 * facing);
 
 #ifdef SPECTRAL
   vec3 color = vec3(0.0);
@@ -100,6 +107,8 @@ void main() {
 
   float rim = 1.0 - facing;
   color *= mix(vec3(1.0), uTint, rim * 0.7);
+  /* The edge of thick glass goes dark where light leaves it sideways. */
+  color *= 1.0 - smoothstep(0.72, 0.98, rim) * 0.28;
 
   vec3 rd = reflect(v, n);
   float f0 = pow((nd - 1.0) / (nd + 1.0), 2.0);
@@ -132,7 +141,7 @@ export function createGlassMaterial(spectral: boolean) {
     uPlate: { value: null },
     uMorph: { value: 0 },
     uIor: { value: new Vector3(1.615, 1.62, 1.632) },
-    uSpread: { value: 7 },
+    uSpread: { value: 4 },
     uStrength: { value: 0.32 },
     uGround: { value: new Color() },
     uFloor: { value: new Color() },
