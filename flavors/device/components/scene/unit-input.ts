@@ -1,5 +1,6 @@
 import { unitSound } from "@/flavors/device/lib/sound/voices";
 import {
+  DETENT_PX,
   hold,
   hover,
   press,
@@ -14,8 +15,6 @@ import { sceneStore } from "@/lib/scene/store";
 
 import { picker, type Target } from "./world";
 
-/** CSS px of drag per dial detent. */
-const DETENT_PX = 26;
 /** Wheel delta per detent; trackpads send many small deltas. */
 const WHEEL_STEP = 60;
 

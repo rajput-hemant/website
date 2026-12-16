@@ -20,6 +20,9 @@ export type UnitState = {
   steps: number;
 };
 
+/** CSS px of drag per dial detent, on the unit and on its HTML twin alike. */
+export const DETENT_PX = 26;
+
 export const unitStore = createStore<UnitState>()(() => ({
   programs: [],
   selected: 0,

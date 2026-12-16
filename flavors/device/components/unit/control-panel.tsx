@@ -13,6 +13,7 @@ import { dialAngle } from "@/flavors/device/lib/scene/drawing";
 import type { ControlId } from "@/flavors/device/lib/scene/model";
 import { unitSound } from "@/flavors/device/lib/sound/voices";
 import {
+  DETENT_PX,
   hold,
   presetIndex,
   press,
@@ -26,8 +27,6 @@ import { cn } from "@/flavors/device/lib/utils";
 
 import { useUnit } from "./unit-provider";
 
-/** CSS px of drag per detent on the panel's dial, as on the unit. */
-const DETENT_PX = 26;
 const PRESETS = ["p1", "p2", "p3", "p4"] satisfies ControlId[];
 
 /** A key on the panel: held while pressed, acting on click like the unit's. */
