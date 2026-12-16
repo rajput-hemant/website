@@ -1,3 +1,5 @@
+import { isRouteIn } from "@/lib/scene/routes";
+
 /**
  * The press's route states. No three.js here, so the poster and the loader
  * read the same numbers the scene uses.
@@ -138,7 +140,7 @@ export function posesFor(initials: string): Record<SceneRoute, Pose> {
 
 /** The shared store holds any edition's route; this narrows it to ours. */
 export const asSceneRoute = (route: string): SceneRoute =>
-  route in poses ? (route as SceneRoute) : "home";
+  isRouteIn(poses, route) ? route : "home";
 
 /**
  * What the sheet prints: the glyph and slug, and the rule bars beside the

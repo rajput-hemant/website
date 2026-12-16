@@ -1,3 +1,5 @@
+import { isRouteIn } from "@/lib/scene/routes";
+
 /**
  * The tray's route states. No three.js here, so the poster and the loader
  * read the same numbers the scene uses.
@@ -39,7 +41,7 @@ export const poses: Record<SceneRoute, Pose> = {
 };
 
 export const isSceneRoute = (route: string): route is SceneRoute =>
-  Object.prototype.hasOwnProperty.call(poses, route);
+  isRouteIn(poses, route);
 
 /** The shared store holds any edition's route; this narrows it to ours. */
 export const poseFor = (route: string): Pose =>

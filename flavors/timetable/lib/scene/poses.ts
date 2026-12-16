@@ -1,3 +1,5 @@
+import { isRouteIn } from "@/lib/scene/routes";
+
 /**
  * The indicator's route states. No three.js here, so DOM code (the poster,
  * the loader) can read the same numbers the scene uses.
@@ -199,4 +201,4 @@ export function fitDistance(
 
 /** The shared store holds any edition's route; this narrows it to ours. */
 export const asSceneRoute = (route: string): SceneRoute =>
-  route in poses ? (route as SceneRoute) : "home";
+  isRouteIn(poses, route) ? route : "home";

@@ -1,3 +1,5 @@
+import { isRouteIn } from "@/lib/scene/routes";
+
 export type SceneRoute =
   | "home"
   | "projects"
@@ -284,4 +286,4 @@ export function fitDistance(
 
 /** The shared store holds any edition's route; this narrows it to ours. */
 export const asSceneRoute = (route: string): SceneRoute =>
-  route in poses ? (route as SceneRoute) : "home";
+  isRouteIn(poses, route) ? route : "home";

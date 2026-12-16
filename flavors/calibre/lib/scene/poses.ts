@@ -1,3 +1,5 @@
+import { isRouteIn } from "@/lib/scene/routes";
+
 import { jewelling, PALLET_STONES } from "../movement";
 
 /**
@@ -26,7 +28,7 @@ export const poses: Record<SceneRoute, Pose> = {
 };
 
 export const isSceneRoute = (route: string): route is SceneRoute =>
-  Object.prototype.hasOwnProperty.call(poses, route);
+  isRouteIn(poses, route);
 
 /** The shared store holds any edition's route; this narrows it to ours. */
 export const poseFor = (route: string): Pose =>

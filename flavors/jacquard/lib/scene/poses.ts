@@ -9,6 +9,7 @@ import {
 } from "@/flavors/jacquard/lib/weave";
 
 import type { Update } from "@/lib/data/types";
+import { isRouteIn } from "@/lib/scene/routes";
 
 /**
  * The cloth's route states and the weave it hangs with. No three.js here, so
@@ -51,11 +52,8 @@ export const poses: Record<SceneRoute, Pose> = {
 };
 
 /** The shared store holds any edition's route; this narrows it to ours. */
-const isSceneRoute = (route: string): route is SceneRoute =>
-  Object.hasOwn(poses, route);
-
 export const asSceneRoute = (route: string): SceneRoute =>
-  isSceneRoute(route) ? route : "home";
+  isRouteIn(poses, route) ? route : "home";
 
 /**
  * What the cloth is woven from, passed to the scene through the slot's

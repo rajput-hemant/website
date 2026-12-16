@@ -1,5 +1,7 @@
 import type { Flight } from "@/flavors/mission/lib/flight";
 
+import { isRouteIn } from "@/lib/scene/routes";
+
 /**
  * Fig. 1, the globe: its route states and the orbits it carries. No three.js
  * here, so the poster, the loader and the scene read the same numbers.
@@ -37,11 +39,8 @@ export const poses: Record<SceneRoute, Pose> = {
 };
 
 /** The shared store holds any edition's route; this narrows it to ours. */
-const isSceneRoute = (route: string): route is SceneRoute =>
-  Object.hasOwn(poses, route);
-
 export const asSceneRoute = (route: string): SceneRoute =>
-  isSceneRoute(route) ? route : "home";
+  isRouteIn(poses, route) ? route : "home";
 
 /** The launch site, Mathura, in degrees. */
 export const SITE = { lat: 27.49, lon: 77.67 } as const;
