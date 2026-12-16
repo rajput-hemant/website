@@ -3,7 +3,7 @@ export function SkipLink() {
   return (
     <a
       href="#main"
-      className="fixed top-2 left-2 z-[200] -translate-y-[calc(100%+1rem)] bg-accent px-4 py-2.5 text-sheet transition-transform duration-150 ease-out focus-visible:translate-y-0"
+      className="fixed top-2 left-2 z-[200] -translate-y-[calc(100%+1rem)] bg-accent px-4 py-2.5 text-sheet transition-transform duration-150 ease-out focus-visible:translate-y-0 print:hidden"
     >
       Skip to content
     </a>
