@@ -2,6 +2,7 @@ import * as React from "react";
 import { RichText as Calibre } from "@/flavors/calibre/components/ui/rich-text";
 import { RichText as Darkroom } from "@/flavors/darkroom/components/ui/rich-text";
 import { RichText as DrawingSet } from "@/flavors/drawing-set/components/ui/rich-text";
+import { RichText as Herbarium } from "@/flavors/herbarium/components/ui/rich-text";
 import { RichText as Jacquard } from "@/flavors/jacquard/components/ui/rich-text";
 import { RichText as Maquette } from "@/flavors/maquette/components/ui/rich-text";
 import { RichText as Minimal } from "@/flavors/minimal/components/ui/portable-text";
@@ -22,6 +23,7 @@ const RENDERERS: [string, Renderer][] = [
   ["calibre", Calibre],
   ["darkroom", Darkroom],
   ["drawing-set", DrawingSet],
+  ["herbarium", Herbarium],
   ["jacquard", Jacquard],
   ["maquette", Maquette],
   ["minimal", Minimal],

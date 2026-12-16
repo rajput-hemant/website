@@ -1101,6 +1101,94 @@ function CalibreSpecimen({ ground, ink, accent }: Swatch) {
   );
 }
 
+function HerbariumSpecimen({ ground, ink, accent }: Swatch) {
+  const leaves = [
+    { x: 200, y: 182, r: -58 },
+    { x: 200, y: 182, r: 58 },
+    { x: 201, y: 142, r: -48 },
+    { x: 201, y: 142, r: 48 },
+    { x: 203, y: 104, r: -38 },
+    { x: 203, y: 104, r: 38 },
+  ];
+  return (
+    <svg viewBox="0 0 400 280" {...svgProps}>
+      <rect width="400" height="280" fill={ground} />
+      <rect x="112" y="18" width="176" height="244" fill="#f8f6f0" />
+      <rect
+        x="112.5"
+        y="18.5"
+        width="175"
+        height="243"
+        fill="none"
+        stroke={ink}
+        strokeOpacity="0.15"
+      />
+      <path
+        d="M200 222C199 190 200 150 203 112S206 72 205 58"
+        fill="none"
+        stroke={ink}
+        strokeWidth="2.2"
+        strokeLinecap="round"
+      />
+      <path
+        d="M200 222l-9 16M200 222l3 20M200 222l10 13"
+        stroke={ink}
+        strokeWidth="0.9"
+        fill="none"
+      />
+      {leaves.map((leaf) => (
+        <path
+          key={`${leaf.y}${leaf.r}`}
+          d="M0 0C6-7 22-8 34 0C22 8 6 7 0 0Z"
+          transform={`translate(${leaf.x} ${leaf.y}) rotate(${leaf.r > 0 ? -leaf.r : 180 - leaf.r}) scale(${1 - (182 - leaf.y) / 260})`}
+          fill="#6c8757"
+          fillOpacity="0.4"
+          stroke={ink}
+          strokeWidth="0.9"
+        />
+      ))}
+      {[0, 72, 144, 216, 288].map((deg) => (
+        <path
+          key={deg}
+          d="M0 0C3-4 9-4 12 0C9 4 3 4 0 0Z"
+          transform={`translate(205 56) rotate(${deg - 90})`}
+          fill={accent}
+          fillOpacity="0.45"
+          stroke={ink}
+          strokeWidth="0.7"
+        />
+      ))}
+      <rect
+        x="216"
+        y="222"
+        width="58"
+        height="28"
+        fill="none"
+        stroke={ink}
+        strokeOpacity="0.5"
+      />
+      <rect x="222" y="230" width="40" height="2" fill={ink} opacity="0.6" />
+      <rect x="222" y="238" width="28" height="2" fill={ink} opacity="0.35" />
+      <rect
+        x="124"
+        y="232"
+        width="40"
+        height="18"
+        fill="none"
+        stroke={accent}
+      />
+      <rect
+        x="121"
+        y="229"
+        width="46"
+        height="24"
+        fill="none"
+        stroke={accent}
+      />
+    </svg>
+  );
+}
+
 export const liveSpecimens: Record<
   LiveFlavorId,
   (swatch: Swatch, who: SiteIdentity) => React.ReactNode
@@ -1116,6 +1204,7 @@ export const liveSpecimens: Record<
   mission: MissionSpecimen,
   maquette: MaquetteSpecimen,
   calibre: CalibreSpecimen,
+  herbarium: HerbariumSpecimen,
 };
 
 /** A generic page in an unbuilt edition's palette. */

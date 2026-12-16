@@ -85,6 +85,12 @@
       }
     },
     {
+      "files": ["flavors/herbarium/**", "app/f/herbarium/**"],
+      "options": {
+        "tailwindStylesheet": "./flavors/herbarium/styles.css"
+      }
+    },
+    {
       "files": ["flavors/picker/**", "app/flavors/**"],
       "options": {
         "tailwindStylesheet": "./flavors/picker/styles.css"

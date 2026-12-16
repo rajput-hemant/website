@@ -20,6 +20,7 @@ import type { ConfigExtension } from "cn/config";
 import calibre from "../flavors/calibre/lib/cn-config";
 import darkroom from "../flavors/darkroom/lib/cn-config";
 import drawingSet from "../flavors/drawing-set/lib/cn-config";
+import herbarium from "../flavors/herbarium/lib/cn-config";
 import jacquard from "../flavors/jacquard/lib/cn-config";
 import maquette from "../flavors/maquette/lib/cn-config";
 import minimal from "../flavors/minimal/lib/cn-config";
@@ -34,6 +35,7 @@ export const editionConfigs: Record<string, ConfigExtension> = {
   calibre,
   darkroom,
   "drawing-set": drawingSet,
+  herbarium,
   jacquard,
   maquette,
   minimal,
