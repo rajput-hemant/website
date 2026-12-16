@@ -1,5 +1,8 @@
 import { CanvasTexture, LinearFilter, SRGBColorSpace } from "three";
 
+/** The photograph's longest side, in texels, however large the bench. */
+const MAX_SIDE = 2048;
+
 /**
  * A photograph of the plate, for the glass to refract: the bench's ground,
  * then every `[data-plate-rule]`, `[data-plate-scale]` and
@@ -55,8 +58,12 @@ export function createPlateTexture() {
     if (!ctx) return false;
     const frame = host.getBoundingClientRect();
     if (frame.width < 1 || frame.height < 1) return false;
-    const width = Math.max(2, Math.round(frame.width * scale));
-    const height = Math.max(2, Math.round(frame.height * scale));
+    const texels = Math.min(
+      scale,
+      MAX_SIDE / Math.max(frame.width, frame.height)
+    );
+    const width = Math.max(2, Math.round(frame.width * texels));
+    const height = Math.max(2, Math.round(frame.height * texels));
     if (width !== canvas.width || height !== canvas.height) {
       canvas.width = width;
       canvas.height = height;

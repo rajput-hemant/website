@@ -49,8 +49,14 @@ const SHARE = 0.58;
 const RADIUS = 1.04;
 /** Seconds a re-form takes. */
 const MORPH_S = 0.95;
-/** Texels per CSS pixel for the plate's photograph, by tier. */
-const PLATE_SCALE = { 1: 0.85, 2: 1.25 } satisfies Record<1 | 2, number>;
+/**
+ * Texels per CSS pixel for the plate's photograph, by tier. The glass
+ * magnifies the plate about 1.4 times at its centre, so the photograph is
+ * taken finer than the page to stay crisp under it (a phone's bench is
+ * small: about 1 MB at tier 1; a desktop bench about 6 MB at tier 2, and
+ * never more than 2048 texels a side).
+ */
+const PLATE_SCALE = { 1: 1.25, 2: 1.6 } satisfies Record<1 | 2, number>;
 /** Grid density by tier: columns round, rows pole to pole. */
 const GRIDS = {
   1: { columns: 80, rows: 40 },
