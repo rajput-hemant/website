@@ -1,8 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { pad2 } from "@/flavors/broadside/lib/plates";
-import { cn } from "@/flavors/broadside/lib/utils";
+import { cn, pad2 } from "@/flavors/broadside/lib/utils";
 
 export type RailSection = { id: string; label: string };
 

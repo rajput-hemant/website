@@ -31,3 +31,6 @@ export function fitChars(text: string, min = 4, scale = 1): number {
   const longest = Math.max(0, ...text.split(/\s+/).map((word) => word.length));
   return Math.max(min, Math.round(longest * scale));
 }
+
+/** A sheet number, two digits. Here rather than in plates.ts so client code never pulls zod in for it. */
+export const pad2 = (n: number) => String(n).padStart(2, "0");

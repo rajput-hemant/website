@@ -2,6 +2,8 @@ import { z } from "zod";
 
 import type { Project } from "@/lib/data/types";
 
+import { pad2 } from "./utils";
+
 /**
  * One printed plate of the broadside: what the sheet shows for a project, or
  * for the cover. A pure model, shared by the SVG poster and the 3D sheet so
@@ -31,7 +33,7 @@ const plateSchema = z.object({
   year: z.string().max(12),
 });
 
-export const pad2 = (n: number) => String(n).padStart(2, "0");
+export { pad2 };
 
 const statusWord: Record<Project["status"], string> = {
   active: "In service",
