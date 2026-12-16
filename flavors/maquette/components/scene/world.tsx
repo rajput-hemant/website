@@ -371,6 +371,13 @@ function createWorld(gl: WebGLRenderer, inspect: InspectFrame) {
       flip: boolean;
       on: boolean;
     }[] = [];
+    // Pins climb no higher than the stage's top, or below the drag hint
+    // where it shows (fine pointers), so a name never covers it.
+    const hint = document.querySelector<HTMLElement>("[data-mq-hint]");
+    const floor =
+      hint && hint.offsetHeight > 0
+        ? hint.offsetTop + hint.offsetHeight + 4
+        : 0;
     for (const el of document.querySelectorAll<HTMLElement>("[data-mq-pin]")) {
       const piece = pieces.find((p) => p.block.id === el.dataset.mqPin);
       if (!piece) {
@@ -400,7 +407,7 @@ function createWorld(gl: WebGLRenderer, inspect: InspectFrame) {
         h: 24,
       })),
       2,
-      0
+      floor
     );
     placed.forEach(({ el, x, y, flip, on }, i) => {
       const r = rise[i] ?? 0;

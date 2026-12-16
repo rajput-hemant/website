@@ -77,6 +77,7 @@ export function SceneSlot({
         ) : null}
         <p
           aria-hidden
+          data-mq-hint
           className="pointer-events-none absolute top-1 right-0 hidden num fine:group-has-[[data-scene-live]]/fig:block"
         >
           {hint}
