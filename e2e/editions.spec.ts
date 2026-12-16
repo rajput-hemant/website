@@ -111,6 +111,15 @@ const shapes: Partial<Record<EditionId, EditionShape>> = {
       phone: false,
     },
   },
+  herbarium: {
+    customize: { group: "Light", dark: "Lamplight" },
+    theme: {
+      role: "button",
+      fromLight: "Switch to lamplight",
+      fromDark: "Switch to daylight",
+      phone: false,
+    },
+  },
 };
 
 function shapeFor(edition: EditionId): EditionShape {
