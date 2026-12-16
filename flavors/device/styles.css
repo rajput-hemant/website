@@ -52,6 +52,7 @@
   --color-scene-key: light-dark(#d9d7d0, #3a3b3d);
   --color-scene-knob: light-dark(#c9c7c0, #4a4b4d);
   --color-scene-cap: light-dark(#2a2a2b, #161617);
+  --color-scene-fader: light-dark(#2a2a2b, #d9d7d0);
   --color-scene-slot: light-dark(#bcbab3, #0d0d0e);
   --color-scene-board: light-dark(#2f3b35, #24302a);
   --color-scene-chip: light-dark(#1c1d1e, #0f1010);
@@ -350,6 +351,9 @@
   }
   .poster .f-cap {
     fill: var(--color-scene-cap);
+  }
+  .poster .f-fader {
+    fill: var(--color-scene-fader);
   }
   .poster .f-slot {
     fill: var(--color-scene-slot);

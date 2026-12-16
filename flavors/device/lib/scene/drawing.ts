@@ -127,7 +127,7 @@ export function faderParts(levels: Levels): Part[] {
   return FADERS.z.map((z, i) => ({
     id: `fader-${i}`,
     layer: "plate",
-    finish: "cap",
+    finish: "fader",
     shape: "box",
     x: faderX(levels[i] ?? 0),
     z,

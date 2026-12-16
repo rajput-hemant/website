@@ -18,6 +18,7 @@ export type Finish =
   | "key"
   | "knob"
   | "cap"
+  | "fader"
   | "slot"
   | "glass"
   | "signal"

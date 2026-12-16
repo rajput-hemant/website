@@ -61,8 +61,8 @@ export function PosterLive({
   }
   return drawFaders(pose, levelsFor(program, programs)).map((shape) => (
     <g key={shape.id}>
-      <polygon points={points(shape.hull)} className="f-cap" />
-      <polygon points={points(shape.top)} className="f-cap edge" />
+      <polygon points={points(shape.hull)} className="f-fader" />
+      <polygon points={points(shape.top)} className="f-fader edge" />
     </g>
   ));
 }

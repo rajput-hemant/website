@@ -53,7 +53,7 @@ export default async function NotFound() {
               </ul>
             </nav>
           </div>
-          <div className="lg:col-span-6">
+          <div className="max-lg:order-first lg:col-span-6">
             <UnitSlot route="notfound" />
           </div>
         </Container>

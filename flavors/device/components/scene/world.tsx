@@ -143,6 +143,7 @@ const FINISH_TOKENS: Record<Finish, [string, string]> = {
   key: ["--color-scene-key", "#d9d7d0"],
   knob: ["--color-scene-knob", "#c9c7c0"],
   cap: ["--color-scene-cap", "#2a2a2b"],
+  fader: ["--color-scene-fader", "#2a2a2b"],
   slot: ["--color-scene-slot", "#bcbab3"],
   glass: ["--color-glass", "#161718"],
   signal: ["--color-signal", "#ff4f00"],
@@ -158,6 +159,7 @@ const ROUGHNESS: Record<Finish, number> = {
   key: 0.6,
   knob: 0.38,
   cap: 0.5,
+  fader: 0.45,
   slot: 0.85,
   glass: 0.12,
   signal: 0.48,
@@ -305,7 +307,7 @@ function createWorld(onDriven: (driven: boolean) => void) {
     roundedBox(FADERS.cap.w, FADERS.cap.d, FADERS.cap.h, 0.018)
   );
   const faders = FADERS.z.map((z) => {
-    const mesh = new Mesh(faderGeo, finishOf("cap"));
+    const mesh = new Mesh(faderGeo, finishOf("fader"));
     mesh.position.set(faderX(0), TOP, z);
     layers.plate.add(mesh);
     return { mesh, x: { value: faderX(0) } };
