@@ -78,7 +78,7 @@ export function Hero({
             </a>
             <a
               href={`mailto:${profile.email}`}
-              className="inline-flex min-h-11 items-center border-b border-line-strong font-display text-[0.9375rem] transition-colors duration-(--duration-ui) fine:hover:border-cut fine:hover:text-cut"
+              className="inline-flex min-h-11 min-w-0 items-center border-b border-line-strong font-display text-[0.9375rem] wrap-anywhere transition-colors duration-(--duration-ui) fine:hover:border-cut fine:hover:text-cut"
             >
               {profile.email}
             </a>

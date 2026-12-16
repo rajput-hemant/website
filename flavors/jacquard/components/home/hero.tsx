@@ -71,7 +71,7 @@ export function Hero({
         <p className="mt-5 flex flex-wrap gap-x-6">
           <a
             href={`mailto:${profile.email}`}
-            className="thread-link inline-flex min-h-11 items-center text-[0.9375rem] font-medium"
+            className="thread-link inline-flex min-h-11 min-w-0 items-center text-[0.9375rem] font-medium wrap-anywhere"
           >
             {profile.email}
           </a>

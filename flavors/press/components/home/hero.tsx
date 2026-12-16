@@ -103,7 +103,7 @@ export async function Hero({
           </Link>
           <a
             href={`mailto:${profile.email}`}
-            className="inline-flex min-h-11 items-center underline decoration-pink decoration-2 underline-offset-[0.3em] fine:hover:decoration-blue"
+            className="inline-flex min-h-11 min-w-0 items-center wrap-anywhere underline decoration-pink decoration-2 underline-offset-[0.3em] fine:hover:decoration-blue"
           >
             {profile.email}
           </a>
