@@ -116,6 +116,14 @@ function Work({
   const anchor = p.toPlate(p.toCamera(top));
   const k = p.scaleAt(top);
   const h = workHeight(work.height);
+  // The piece stands up from the plinth top; skip it when none of it lands.
+  const onPlate =
+    anchor !== null &&
+    k > 0 &&
+    anchor[0] > -k &&
+    anchor[0] < p.width + k &&
+    anchor[1] > 0 &&
+    anchor[1] - h * k < p.height;
   const faces: { points: Vec3[]; className: string }[] = [];
   if (camera[2] > z + half) {
     faces.push({
@@ -164,7 +172,7 @@ function Work({
         points={quad(x - half, ph, z - half, x + half, ph, z + half, "y")}
         className="fill-scene-plinth"
       />
-      {anchor && k > 0
+      {onPlate
         ? silhouette(work.form, h).map((shape, i) => {
             const at = (sx: number, sy: number) =>
               `${(anchor[0] + sx * k).toFixed(1)},${(anchor[1] - sy * k).toFixed(1)}`;

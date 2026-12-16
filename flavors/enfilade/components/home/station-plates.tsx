@@ -1,31 +1,66 @@
 "use client";
 
 import * as React from "react";
-import { onStop, type WalkStop } from "@/flavors/enfilade/lib/scene/walk";
+import { RoomPlate } from "@/flavors/enfilade/components/plates/room-plate";
+import type { PlanWork, Station } from "@/flavors/enfilade/lib/scene/hall";
+import { currentStop, onStop } from "@/flavors/enfilade/lib/scene/walk";
 
 /**
- * The walkthrough's drawn rooms, one per stop, stacked in the stage. The
- * current one shows; the rest wait at zero opacity and crossfade in as the
- * visitor walks (a cut with motion off). The server marks the entrance.
+ * A drawn room on the home walk. Home draws a dozen, so they render through
+ * this client boundary: the page's RSC payload then carries each plate's few
+ * props instead of its hundred polygons a second time. The server still
+ * renders the SVG into the HTML, and hydration recomputes the same numbers.
+ * Other pages draw one or two and keep the plate a server component, so its
+ * code never reaches their bundles.
  */
-export function StationPlates({ children }: { children: React.ReactNode }) {
-  const ref = React.useRef<HTMLDivElement>(null);
-  React.useEffect(() => {
-    const host = ref.current;
-    if (!host) return;
-    const show = (stop: WalkStop) => {
-      for (const plate of host.querySelectorAll<HTMLElement>("[data-plate]")) {
-        plate.toggleAttribute(
-          "data-shown",
-          plate.dataset.plate === String(stop)
-        );
-      }
-    };
-    return onStop(show);
-  }, []);
-  return (
-    <div ref={ref} className="absolute inset-0">
-      {children}
-    </div>
+export function WalkPlate(props: React.ComponentProps<typeof RoomPlate>) {
+  return <RoomPlate {...props} />;
+}
+
+const entrance = () => "entrance";
+const stopKey = () => String(currentStop());
+
+/**
+ * The walkthrough's drawn rooms, stacked in the stage. Only the room the
+ * visitor stands in, the rooms either side and the one just left are drawn,
+ * so the page carries two plates, not one per station; the next room is
+ * already there at zero opacity when the walk reaches it, and crossfades in
+ * (a cut with motion off).
+ */
+export function StationPlates({
+  stations,
+  works,
+}: {
+  stations: readonly { key: string; station: Station }[];
+  works: readonly PlanWork[];
+}) {
+  const key = React.useSyncExternalStore(onStop, stopKey, entrance);
+  const [shown, setShown] = React.useState(key);
+  const [left, setLeft] = React.useState(key);
+  if (shown !== key) {
+    setLeft(shown);
+    setShown(key);
+  }
+  const at = Math.max(
+    0,
+    stations.findIndex((entry) => entry.key === key)
+  );
+
+  return stations.map(({ key: plate, station }, i) =>
+    Math.abs(i - at) <= 1 || plate === left ? (
+      <div
+        key={plate}
+        data-shown={plate === key ? "" : undefined}
+        className="station-plate absolute inset-0 data-shown:opacity-100"
+      >
+        <RoomPlate
+          id={`stage-${plate}`}
+          station={station}
+          works={works}
+          focus={station.kind === "work" ? station.n : 0}
+          className="size-full"
+        />
+      </div>
+    ) : null
   );
 }

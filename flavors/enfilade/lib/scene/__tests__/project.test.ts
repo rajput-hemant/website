@@ -41,6 +41,20 @@ describe("enfilade plate projector", () => {
     expect(crossing ?? "").not.toContain("NaN");
   });
 
+  it("drops a polygon that lands wholly off the plate", () => {
+    const p = projector(view, 1600, 1000);
+    const square = (x: number) =>
+      p.polygon([
+        [x, -1, 0],
+        [x + 1, -1, 0],
+        [x + 1, 1, 0],
+        [x, 1, 0],
+      ]);
+    expect(square(-0.5)).not.toBeNull();
+    expect(square(40)).toBeNull();
+    expect(square(-41)).toBeNull();
+  });
+
   it("draws nearer things larger", () => {
     const p = projector(view, 1600, 1000);
     expect(p.scaleAt([0, 0, 5])).toBeGreaterThan(p.scaleAt([0, 0, -5]));

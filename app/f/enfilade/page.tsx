@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { StationPlates } from "@/flavors/enfilade/components/home/station-plates";
+import {
+  StationPlates,
+  WalkPlate,
+} from "@/flavors/enfilade/components/home/station-plates";
 import { Walkthrough } from "@/flavors/enfilade/components/home/walkthrough";
-import { RoomPlate } from "@/flavors/enfilade/components/plates/room-plate";
 import { buttonClass } from "@/flavors/enfilade/components/primitives/button";
 import { Container } from "@/flavors/enfilade/components/primitives/container";
 import { linkClass } from "@/flavors/enfilade/components/primitives/link-class";
@@ -104,26 +106,7 @@ export default async function HomePage() {
           <Stage
             route="home"
             plan={plan}
-            poster={
-              <StationPlates>
-                {stations.map(({ key, station }) => (
-                  <div
-                    key={key}
-                    data-plate={key}
-                    data-shown={key === "entrance" ? "" : undefined}
-                    className="station-plate absolute inset-0 data-shown:opacity-100"
-                  >
-                    <RoomPlate
-                      id={`stage-${key}`}
-                      station={station}
-                      works={works}
-                      focus={station.kind === "work" ? station.n : 0}
-                      className="size-full"
-                    />
-                  </div>
-                ))}
-              </StationPlates>
-            }
+            poster={<StationPlates stations={stations} works={works} />}
           />
           {/* Wall-text legibility: the room falls away under the labels. */}
           <div
@@ -140,7 +123,7 @@ export default async function HomePage() {
           className="relative outline-none lg:flex lg:min-h-[calc(100svh-4rem)] lg:items-end"
         >
           <div className="relative aspect-[4/5] w-full overflow-hidden sm:aspect-[16/10] lg:hidden">
-            <RoomPlate
+            <WalkPlate
               id="hero-plate"
               station={{ kind: "entrance" }}
               works={works}
@@ -240,7 +223,7 @@ export default async function HomePage() {
               >
                 <Container className="grid gap-6 pb-16 lg:pb-0">
                   <div className="relative aspect-[4/5] w-full overflow-hidden sm:aspect-[16/10] lg:hidden">
-                    <RoomPlate
+                    <WalkPlate
                       id={`plate-${exhibit.n}`}
                       station={{
                         kind: "work",

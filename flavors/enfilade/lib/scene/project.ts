@@ -10,7 +10,7 @@ export type Projector = {
   toCamera: (p: Vec3) => Vec3;
   /** A camera-space point on the plate, or null behind the near plane. */
   toPlate: (c: Vec3) => readonly [number, number] | null;
-  /** A world polygon as an SVG points list, clipped to the near plane. */
+  /** A world polygon as an SVG points list, clipped to the near plane; null when nothing of it lands on the plate. */
   polygon: (points: readonly Vec3[]) => string | null;
   /** Plate pixels per metre at a world point's depth, 0 behind the camera. */
   scaleAt: (p: Vec3) => number;
@@ -81,11 +81,21 @@ export function projector(
     const clipped = clip(points.map(toCamera));
     if (clipped.length < 3) return null;
     const flat: string[] = [];
+    let left = Infinity;
+    let right = -Infinity;
+    let top = Infinity;
+    let bottom = -Infinity;
     for (const c of clipped) {
       const p = toPlate(c);
       if (!p) return null;
+      left = Math.min(left, p[0]);
+      right = Math.max(right, p[0]);
+      top = Math.min(top, p[1]);
+      bottom = Math.max(bottom, p[1]);
       flat.push(`${round(p[0])},${round(p[1])}`);
     }
+    // Wholly off the plate: nothing to draw, so nothing to send.
+    if (right < 0 || left > width || bottom < 0 || top > height) return null;
     return flat.join(" ");
   };
 
