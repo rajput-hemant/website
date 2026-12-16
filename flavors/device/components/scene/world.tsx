@@ -1,0 +1,637 @@
+import * as React from "react";
+import { COLS, renderDisplay, ROWS } from "@/flavors/device/lib/display";
+import { levelsFor } from "@/flavors/device/lib/product";
+import { detent, dialAngle } from "@/flavors/device/lib/scene/drawing";
+import {
+  ANCHORS,
+  DIAL,
+  DOTS,
+  FADERS,
+  faderX,
+  GRILLE_HOLES,
+  GRILLE_R,
+  LAYERS,
+  LIFT,
+  PARTS,
+  TOP,
+  type AnchorId,
+  type ControlId,
+  type Finish,
+  type Layer,
+  type Part,
+} from "@/flavors/device/lib/scene/model";
+import { poseFor, type Pose } from "@/flavors/device/lib/scene/poses";
+import { unitSound } from "@/flavors/device/lib/sound/voices";
+import { unitStore } from "@/flavors/device/lib/unit-store";
+import { useFrame } from "@react-three/fiber";
+import {
+  BoxGeometry,
+  BufferGeometry,
+  CanvasTexture,
+  CircleGeometry,
+  Color,
+  CylinderGeometry,
+  DirectionalLight,
+  ExtrudeGeometry,
+  Group,
+  HemisphereLight,
+  InstancedMesh,
+  Material,
+  Matrix4,
+  Mesh,
+  MeshBasicMaterial,
+  MeshStandardMaterial,
+  Object3D,
+  PerspectiveCamera,
+  PlaneGeometry,
+  Raycaster,
+  Shape,
+  SRGBColorSpace,
+  Texture,
+  Vector2,
+  Vector3,
+  type Intersection,
+} from "three";
+
+import { kick, motionOn, settle } from "@/lib/scene/clock";
+import { tokenColor, watchTheme } from "@/lib/scene/colors";
+import { useSceneSlot } from "@/lib/scene/session";
+import { input, sceneStore } from "@/lib/scene/store";
+import { SceneMonitor } from "@/components/semantic/scene/scene-monitor";
+
+/** What a pointer can land on: a control, or the display (which opens the program). */
+export type Target = ControlId | "display";
+
+/**
+ * The scene's picker, set by the live world: what sits under a point in
+ * the slot (normalised device coordinates). The input binding reads it, so
+ * the DOM listeners never import three.js themselves.
+ */
+export const picker: { pick: (x: number, y: number) => Target | null } = {
+  pick: () => null,
+};
+
+/** Moves `state.value` towards `target`; whether it is still moving. */
+function approach(
+  state: { value: number },
+  target: number,
+  rate: number,
+  dt: number,
+  epsilon = 1e-4
+) {
+  const d = target - state.value;
+  if (Math.abs(d) < epsilon) {
+    state.value = target;
+    return false;
+  }
+  state.value += d * (1 - Math.pow(1 - rate, dt * 60));
+  return true;
+}
+
+/** A rounded rectangle in plan, extruded up from y 0 to `h`, softly bevelled. */
+function roundedBox(w: number, d: number, h: number, r: number) {
+  const bevel = h > 0.03 ? Math.min(0.014, h / 4, r / 2) : 0;
+  const hw = w / 2 - bevel;
+  const hd = d / 2 - bevel;
+  const rr = Math.max(0.001, Math.min(r - bevel, hw, hd));
+  const shape = new Shape();
+  shape.moveTo(-hw + rr, -hd);
+  shape.lineTo(hw - rr, -hd);
+  shape.absarc(hw - rr, -hd + rr, rr, -Math.PI / 2, 0, false);
+  shape.lineTo(hw, hd - rr);
+  shape.absarc(hw - rr, hd - rr, rr, 0, Math.PI / 2, false);
+  shape.lineTo(-hw + rr, hd);
+  shape.absarc(-hw + rr, hd - rr, rr, Math.PI / 2, Math.PI, false);
+  shape.lineTo(-hw, -hd + rr);
+  shape.absarc(-hw + rr, -hd + rr, rr, Math.PI, (Math.PI * 3) / 2, false);
+  const geometry = new ExtrudeGeometry(shape, {
+    depth: h - bevel * 2,
+    bevelEnabled: bevel > 0,
+    bevelSize: bevel,
+    bevelThickness: bevel,
+    bevelSegments: 2,
+    curveSegments: 6,
+  });
+  // Extruded along +z from the shape in xy: stand it up so it rises in y.
+  geometry.rotateX(-Math.PI / 2);
+  geometry.translate(0, bevel, 0);
+  return geometry;
+}
+
+/** The contact shadow under the unit: a soft radial falloff, no text. */
+function shadowTexture() {
+  const canvas = document.createElement("canvas");
+  canvas.width = 128;
+  canvas.height = 128;
+  const g = canvas.getContext("2d");
+  if (g) {
+    const grad = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    grad.addColorStop(0, "rgba(0,0,0,0.5)");
+    grad.addColorStop(0.55, "rgba(0,0,0,0.2)");
+    grad.addColorStop(1, "rgba(0,0,0,0)");
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 128, 128);
+  }
+  const texture = new CanvasTexture(canvas);
+  texture.colorSpace = SRGBColorSpace;
+  return texture;
+}
+
+const FINISH_TOKENS: Record<Finish, [string, string]> = {
+  shell: ["--color-scene-shell", "#e6e4de"],
+  plate: ["--color-scene-plate", "#f3f2ee"],
+  key: ["--color-scene-key", "#d9d7d0"],
+  knob: ["--color-scene-knob", "#c9c7c0"],
+  cap: ["--color-scene-cap", "#2a2a2b"],
+  slot: ["--color-scene-slot", "#bcbab3"],
+  glass: ["--color-glass", "#161718"],
+  signal: ["--color-signal", "#ff4f00"],
+  board: ["--color-scene-board", "#2f3b35"],
+  chip: ["--color-scene-chip", "#1c1d1e"],
+  cell: ["--color-scene-cell", "#b9bcc0"],
+  port: ["--color-scene-cap", "#2a2a2b"],
+};
+
+const ROUGHNESS: Record<Finish, number> = {
+  shell: 0.62,
+  plate: 0.55,
+  key: 0.6,
+  knob: 0.38,
+  cap: 0.5,
+  slot: 0.85,
+  glass: 0.12,
+  signal: 0.48,
+  board: 0.7,
+  chip: 0.4,
+  cell: 0.3,
+  port: 0.6,
+};
+
+/** How far a key travels when pressed, and lifts under a fine pointer. */
+const TRAVEL = 0.028;
+const HOVER_LIFT = 0.006;
+/** Steps closer than this frame gap are continuous runs, worth sampling. */
+const DRIVEN_DT = 1 / 40;
+
+type ControlMesh = { object: Object3D; base: number; depth: { value: number } };
+
+function createWorld(onDriven: (driven: boolean) => void) {
+  const root = new Group();
+  const hemi = new HemisphereLight(0xffffff, 0x888888, 1.35);
+  const key = new DirectionalLight(0xffffff, 2.1);
+  key.position.set(-3, 7, 5);
+  const rim = new DirectionalLight(0xffffff, 0.7);
+  rim.position.set(5, 3, -4);
+  root.add(hemi, key, rim);
+
+  const unit = new Group();
+  root.add(unit);
+  const layers: Record<Layer, Group> = {
+    shell: new Group(),
+    cell: new Group(),
+    board: new Group(),
+    plate: new Group(),
+  };
+  for (const layer of LAYERS) unit.add(layers[layer]);
+
+  const geometries: BufferGeometry[] = [];
+  const keep = <T extends BufferGeometry>(geometry: T) => {
+    geometries.push(geometry);
+    return geometry;
+  };
+  const materials: Material[] = [];
+  const textures: Texture[] = [];
+
+  const finishes = new Map<Finish, MeshStandardMaterial>();
+  const finishOf = (finish: Finish) => {
+    const existing = finishes.get(finish);
+    if (existing) return existing;
+    const material = new MeshStandardMaterial({
+      roughness: ROUGHNESS[finish],
+      metalness: finish === "cell" ? 0.6 : finish === "knob" ? 0.15 : 0,
+    });
+    finishes.set(finish, material);
+    materials.push(material);
+    return material;
+  };
+
+  const geometryOf = (part: Part) =>
+    keep(
+      part.shape === "cylinder"
+        ? new CylinderGeometry(part.r, part.r, part.h, 48).translate(
+            0,
+            part.h / 2,
+            0
+          )
+        : roundedBox(part.w, part.d, part.h, part.r)
+    );
+
+  const controls = new Map<ControlId, ControlMesh>();
+  const pickables: Object3D[] = [];
+  const targets = new Map<Object3D, Target>();
+  const inside: Object3D[] = [];
+  let dial: Group | null = null;
+
+  for (const part of PARTS) {
+    const mesh = new Mesh(geometryOf(part), finishOf(part.finish));
+    mesh.position.set(part.x, part.y, part.z);
+    if (part.inside) {
+      inside.push(mesh);
+      mesh.visible = false;
+    }
+    if (part.control === "dial") {
+      // The dial turns as a group: the knob, its index and its knurling.
+      const group = new Group();
+      group.position.set(part.x, part.y, part.z);
+      mesh.position.set(0, 0, 0);
+      group.add(mesh);
+      dial = group;
+      layers[part.layer].add(group);
+      controls.set("dial", {
+        object: group,
+        base: part.y,
+        depth: { value: 0 },
+      });
+    } else {
+      layers[part.layer].add(mesh);
+      if (part.control) {
+        controls.set(part.control, {
+          object: mesh,
+          base: part.y,
+          depth: { value: 0 },
+        });
+      }
+    }
+    if (part.control) {
+      targets.set(mesh, part.control);
+      pickables.push(mesh);
+    }
+    if (part.finish === "glass") {
+      targets.set(mesh, "display");
+      pickables.push(mesh);
+    }
+  }
+
+  // The dial's index line and knurled ribs ride with it.
+  const indexMat = finishOf("signal");
+  if (dial) {
+    const index = new Mesh(
+      keep(new BoxGeometry(0.03, 0.008, DIAL.r * 0.55)),
+      indexMat
+    );
+    index.position.set(0, DIAL.h + 0.004, -DIAL.r * 0.6);
+    dial.add(index);
+    const ribs = new InstancedMesh(
+      keep(new BoxGeometry(0.012, DIAL.h * 0.8, 0.03)),
+      finishOf("knob"),
+      36
+    );
+    const m = new Matrix4();
+    for (let i = 0; i < 36; i++) {
+      const a = (i / 36) * Math.PI * 2;
+      m.makeRotationY(-a);
+      m.setPosition(
+        Math.sin(a) * (DIAL.r + 0.004),
+        DIAL.h * 0.45,
+        Math.cos(a) * (DIAL.r + 0.004)
+      );
+      ribs.setMatrixAt(i, m);
+    }
+    dial.add(ribs);
+  }
+
+  // The fader caps travel along their slots.
+  const faderGeo = keep(
+    roundedBox(FADERS.cap.w, FADERS.cap.d, FADERS.cap.h, 0.018)
+  );
+  const faders = FADERS.z.map((z) => {
+    const mesh = new Mesh(faderGeo, finishOf("cap"));
+    mesh.position.set(faderX(0), TOP, z);
+    layers.plate.add(mesh);
+    return { mesh, x: { value: faderX(0) } };
+  });
+
+  // The display's dot matrix: one instanced draw.
+  const dotMat = new MeshBasicMaterial({ toneMapped: false });
+  materials.push(dotMat);
+  const dots = new InstancedMesh(
+    keep(new PlaneGeometry(DOTS.size, DOTS.size).rotateX(-Math.PI / 2)),
+    dotMat,
+    COLS * ROWS
+  );
+  {
+    const m = new Matrix4();
+    const off = new Color(0);
+    for (let i = 0; i < COLS * ROWS; i++) {
+      m.makeTranslation(
+        DOTS.x0 + (i % COLS) * DOTS.pitch,
+        TOP + 0.0035,
+        DOTS.z0 + Math.floor(i / COLS) * DOTS.pitch
+      );
+      dots.setMatrixAt(i, m);
+      dots.setColorAt(i, off);
+    }
+  }
+  layers.plate.add(dots);
+
+  // The speaker grille: one instanced draw of dark holes.
+  const holes = new InstancedMesh(
+    keep(new CircleGeometry(GRILLE_R, 16).rotateX(-Math.PI / 2)),
+    finishOf("cap"),
+    GRILLE_HOLES.length
+  );
+  {
+    const m = new Matrix4();
+    GRILLE_HOLES.forEach((hole, i) => {
+      m.makeTranslation(hole.x, TOP + 0.0015, hole.z);
+      holes.setMatrixAt(i, m);
+    });
+  }
+  layers.plate.add(holes);
+
+  // The contact shadow on the floor.
+  const shadowMap = shadowTexture();
+  textures.push(shadowMap);
+  const shadowMat = new MeshBasicMaterial({
+    map: shadowMap,
+    transparent: true,
+    depthWrite: false,
+    toneMapped: false,
+  });
+  materials.push(shadowMat);
+  const shadow = new Mesh(
+    keep(new PlaneGeometry(4.6, 3.2).rotateX(-Math.PI / 2)),
+    shadowMat
+  );
+  shadow.position.y = -0.002;
+  root.add(shadow);
+
+  /* Colours from the CSS tokens, again on every theme flip. */
+  const dotColours = [new Color(), new Color(), new Color(), new Color()];
+  const colours = () => {
+    for (const [finish, material] of finishes) {
+      const [token, fallback] = FINISH_TOKENS[finish];
+      material.color.set(tokenColor(token, fallback));
+    }
+    const signal = tokenColor("--color-signal", "#ff4f00");
+    indexMat.emissive.set(signal);
+    indexMat.emissiveIntensity = 0.35;
+    hemi.color.set(tokenColor("--color-scene-sky", "#ffffff"));
+    hemi.groundColor.set(tokenColor("--color-scene-floor", "#a8a59c"));
+    const glass = tokenColor("--color-glass", "#161718");
+    dotColours[0]?.set(glass);
+    dotColours[2]?.set(tokenColor("--color-dot", "#f2efe6"));
+    // The unlit dots: the dot colour faintly over the glass, as in the poster.
+    if (dotColours[0] && dotColours[2]) {
+      dotColours[1]?.copy(dotColours[0]).lerp(dotColours[2], 0.16);
+    }
+    dotColours[3]?.set(signal);
+    paintDisplay();
+    kick();
+  };
+
+  let pose: Pose = poseFor(sceneStore.getState().route);
+
+  function paintDisplay() {
+    const { programs, selected } = unitStore.getState();
+    const program = programs[selected];
+    const lit = renderDisplay({
+      index: pose.signal && program ? selected : null,
+      count: programs.length,
+      seed: program?.slug ?? "",
+    });
+    for (let i = 0; i < lit.length; i++) {
+      const colour = dotColours[lit[i] ?? 0];
+      if (colour) dots.setColorAt(i, colour);
+    }
+    if (dots.instanceColor) dots.instanceColor.needsUpdate = true;
+  }
+
+  /* Targets the frame loop eases towards. */
+  const start = unitStore.getState();
+  // The dial turns the other way from its drawn angle: three.js turns
+  // counter-clockwise about y, the drawing measures clockwise from above.
+  let dialTarget = -dialAngle(start.selected, start.programs.length);
+  const dialTurn = { value: dialTarget };
+  let levels = levelsFor(start.programs[start.selected], start.programs);
+  const aim = (state: typeof start, prev: typeof start) => {
+    const count = state.programs.length;
+    if (state.programs !== prev.programs || count < 2) {
+      dialTarget = -dialAngle(state.selected, count);
+    } else {
+      // The short way round, so a wrap from the last program turns one detent.
+      let d = state.selected - prev.selected;
+      if (Math.abs(d) > count / 2) d -= Math.sign(d) * count;
+      dialTarget -= d * detent(count);
+    }
+    levels = levelsFor(state.programs[state.selected], state.programs);
+  };
+
+  colours();
+  const offTheme = watchTheme(colours);
+
+  const offUnit = unitStore.subscribe((state, prev) => {
+    if (state.selected !== prev.selected || state.programs !== prev.programs) {
+      aim(state, prev);
+      paintDisplay();
+      if (state.steps !== prev.steps) unitSound("motor");
+    }
+    kick();
+  });
+  const offScene = sceneStore.subscribe((state, prev) => {
+    if (state.route !== prev.route) {
+      pose = poseFor(state.route);
+      paintDisplay();
+    }
+    kick();
+  });
+
+  /* Picking: a reused ray, run on pointer events only, never per frame. */
+  const raycaster = new Raycaster();
+  const ndc = new Vector2();
+  let pickCamera: PerspectiveCamera | null = null;
+  const hits: Intersection[] = [];
+  picker.pick = (x, y) => {
+    if (!pickCamera) return null;
+    ndc.set(x, y);
+    raycaster.setFromCamera(ndc, pickCamera);
+    hits.length = 0;
+    raycaster.intersectObjects(pickables, false, hits);
+    const hit = hits[0];
+    return hit ? (targets.get(hit.object) ?? null) : null;
+  };
+
+  /* Damped state. */
+  const az = { value: pose.azimuth };
+  const el = { value: pose.elevation };
+  const dist = { value: pose.distance };
+  const ty = { value: pose.target[1] };
+  const explode = { value: pose.explode };
+  const tiltX = { value: 0 };
+  const tiltY = { value: 0 };
+  const eye = new Vector3();
+  const look = new Vector3();
+  const point = new Vector3();
+
+  /* The callouts in the slot, re-read only when the slot changes. */
+  let anchorHost: HTMLElement | null = null;
+  let anchors: HTMLElement[] = [];
+  const placed = new Map<HTMLElement, number>();
+
+  function placeAnchors(host: HTMLElement | null, camera: PerspectiveCamera) {
+    if (host !== anchorHost) {
+      anchorHost = host;
+      const slot = host?.closest("[data-scene-slot]");
+      anchors = slot
+        ? Array.from(slot.querySelectorAll<HTMLElement>("[data-anchor]"))
+        : [];
+      placed.clear();
+    }
+    for (const el of anchors) {
+      const id = el.dataset.anchor;
+      if (!id || !isAnchor(id)) continue;
+      const a = ANCHORS[id];
+      point.set(a.x, a.y + LIFT[a.layer] * explode.value, a.z);
+      unit.localToWorld(point).project(camera);
+      const x = (point.x + 1) * 50;
+      const y = (1 - point.y) * 50;
+      const key = Math.round(x * 20) * 10000 + Math.round(y * 20);
+      if (placed.get(el) === key) continue;
+      placed.set(el, key);
+      el.style.setProperty("--x", `${x.toFixed(2)}%`);
+      el.style.setProperty("--y", `${y.toFixed(2)}%`);
+    }
+  }
+
+  let driven = false;
+  let lastDriven = 0;
+
+  function frame(
+    camera: PerspectiveCamera,
+    width: number,
+    height: number,
+    delta: number,
+    host: HTMLElement | null
+  ) {
+    const dt = Math.min(delta, 1 / 20);
+    const moving = motionOn();
+    const ease = (s: { value: number }, t: number, rate: number) => {
+      if (moving) return approach(s, t, rate, dt);
+      s.value = t;
+      return false;
+    };
+    let busy = false;
+
+    // A fine pointer over the slot leans the unit a few degrees towards it.
+    const lean = moving && input.inside;
+    busy = ease(tiltX, lean ? input.px * 0.06 : 0, 0.08) || busy;
+    busy = ease(tiltY, lean ? input.py * 0.04 : 0, 0.08) || busy;
+    busy = ease(az, pose.azimuth, 0.07) || busy;
+    busy = ease(el, pose.elevation, 0.07) || busy;
+    busy = ease(dist, pose.distance, 0.07) || busy;
+    busy = ease(ty, pose.target[1], 0.07) || busy;
+    busy = ease(explode, pose.explode, 0.06) || busy;
+    unit.rotation.set(tiltY.value, tiltX.value, 0);
+
+    for (const layer of LAYERS) {
+      layers[layer].position.y = LIFT[layer] * explode.value;
+    }
+    const open = explode.value > 0.01;
+    for (const mesh of inside) mesh.visible = open;
+
+    // The dial turns to its detent; the faders run to the program's levels.
+    busy = ease(dialTurn, dialTarget, 0.22) || busy;
+    if (dial) dial.rotation.y = dialTurn.value;
+    faders.forEach((fader, i) => {
+      busy = ease(fader.x, faderX(levels[i] ?? 0), 0.12) || busy;
+      fader.mesh.position.x = fader.x.value;
+    });
+
+    // Keys: pressed travel down, a hovered key lifts a hair.
+    const { pressed, hovered } = unitStore.getState();
+    for (const [id, control] of controls) {
+      if (id === "dial") continue;
+      const target = pressed === id ? -TRAVEL : hovered === id ? HOVER_LIFT : 0;
+      // Presses land at once; hover and release ease.
+      if (pressed === id) control.depth.value = target;
+      else busy = ease(control.depth, target, 0.3) || busy;
+      control.object.position.y = control.base + control.depth.value;
+    }
+
+    const aspect = width / Math.max(1, height);
+    const [tx, , tz] = pose.target;
+    const c = Math.cos(el.value);
+    look.set(tx, ty.value, tz);
+    eye.set(
+      tx + dist.value * Math.sin(az.value) * c,
+      ty.value + dist.value * Math.sin(el.value),
+      tz + dist.value * Math.cos(az.value) * c
+    );
+    // A slot narrower than the pose's drawing pulls the camera back to fit.
+    const fit = Math.max(1, pose.aspect / aspect);
+    eye.sub(look).multiplyScalar(fit).add(look);
+    camera.fov = pose.fov;
+    camera.aspect = aspect;
+    camera.position.copy(eye);
+    camera.lookAt(look);
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld();
+    root.updateMatrixWorld();
+    pickCamera = camera;
+    placeAnchors(host, camera);
+
+    const now = performance.now();
+    if (busy || delta < DRIVEN_DT) {
+      lastDriven = now;
+      if (!driven) onDriven((driven = true));
+    } else if (driven && now - lastDriven > 500) {
+      onDriven((driven = false));
+    }
+    settle(busy);
+  }
+
+  return {
+    root,
+    frame,
+    dispose() {
+      offTheme();
+      offUnit();
+      offScene();
+      picker.pick = () => null;
+      for (const geometry of geometries) geometry.dispose();
+      for (const material of materials) material.dispose();
+      for (const texture of textures) texture.dispose();
+      dots.dispose();
+      holes.dispose();
+    },
+  };
+}
+
+function isAnchor(value: string): value is AnchorId {
+  return Object.prototype.hasOwnProperty.call(ANCHORS, value);
+}
+
+/** The unit on its sweep: view 0 of the edition's viewport canvas. */
+export function World() {
+  const [driven, setDriven] = React.useState(true);
+  const [world] = React.useState(() => createWorld(setDriven));
+  const slot = useSceneSlot();
+  React.useEffect(() => () => world.dispose(), [world]);
+  useFrame((state, delta) => {
+    if (state.camera instanceof PerspectiveCamera) {
+      world.frame(
+        state.camera,
+        state.size.width,
+        state.size.height,
+        delta,
+        slot?.current ?? null
+      );
+    }
+  });
+  return (
+    <>
+      <primitive object={world.root} />
+      <SceneMonitor paused={!driven} />
+    </>
+  );
+}

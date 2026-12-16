@@ -1,0 +1,312 @@
+import { COLS, ROWS } from "../display";
+import type { Levels } from "../product";
+import {
+  ANCHORS,
+  DIAL,
+  DOTS,
+  FADERS,
+  faderX,
+  GRILLE_HOLES,
+  GRILLE_R,
+  LIFT,
+  PARTS,
+  SHELL,
+  TOP,
+  type AnchorId,
+  type Finish,
+  type Part,
+} from "./model";
+import { projector, type Pose } from "./poses";
+
+/**
+ * The poster: the unit drawn flat from the same parts and the same camera
+ * as the 3D scene. Each part is a footprint extruded upwards; in a
+ * perspective view its visible sides are the convex hull of its bottom and
+ * top outlines, so a part draws as that hull (shaded) with its top face
+ * over it. Pure, so it renders on the server and is tested without a DOM.
+ */
+
+type Pt = { x: number; y: number };
+
+export type Shape = {
+  id: string;
+  finish: Finish;
+  /** The sides, shaded, then the top face. */
+  hull: Pt[];
+  top: Pt[];
+};
+
+export type Drawing = {
+  width: number;
+  height: number;
+  shapes: Shape[];
+  /** The display's dot grid as an SVG matrix from grid units to the drawing. */
+  display: readonly [number, number, number, number, number, number];
+  holes: { x: number; y: number; rx: number; ry: number }[];
+  /** Dashed assembly lines between layers, when exploded. */
+  guides: [Pt, Pt][];
+  /** Where the unit meets the floor, for the contact shadow. */
+  floor: { cx: number; cy: number; rx: number; ry: number };
+};
+
+export const DRAWING_WIDTH = 1200;
+
+/** Footprint outline in plan: a rounded rectangle or a circle. */
+export function footprint(
+  part: Pick<Part, "shape" | "x" | "z" | "w" | "d" | "r">
+) {
+  const out: { x: number; z: number }[] = [];
+  if (part.shape === "cylinder") {
+    for (let i = 0; i < 32; i++) {
+      const a = (i / 32) * Math.PI * 2;
+      out.push({
+        x: part.x + Math.cos(a) * part.r,
+        z: part.z + Math.sin(a) * part.r,
+      });
+    }
+    return out;
+  }
+  const r = Math.min(part.r, part.w / 2, part.d / 2);
+  const hx = part.w / 2 - r;
+  const hz = part.d / 2 - r;
+  const corners = [
+    { cx: hx, cz: hz, a0: 0 },
+    { cx: -hx, cz: hz, a0: Math.PI / 2 },
+    { cx: -hx, cz: -hz, a0: Math.PI },
+    { cx: hx, cz: -hz, a0: (Math.PI * 3) / 2 },
+  ];
+  for (const corner of corners) {
+    for (let i = 0; i <= 4; i++) {
+      const a = corner.a0 + (i / 4) * (Math.PI / 2);
+      out.push({
+        x: part.x + corner.cx + Math.cos(a) * r,
+        z: part.z + corner.cz + Math.sin(a) * r,
+      });
+    }
+  }
+  return out;
+}
+
+/** Andrew's monotone chain. */
+export function hull(points: readonly Pt[]): Pt[] {
+  const sorted = [...points].sort((a, b) => a.x - b.x || a.y - b.y);
+  if (sorted.length < 3) return sorted;
+  const turn = (o: Pt, a: Pt, b: Pt) =>
+    (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+  const lower: Pt[] = [];
+  for (const p of sorted) {
+    while (lower.length >= 2) {
+      const a = lower[lower.length - 2];
+      const b = lower[lower.length - 1];
+      if (!a || !b || turn(a, b, p) > 0) break;
+      lower.pop();
+    }
+    lower.push(p);
+  }
+  const upper: Pt[] = [];
+  for (let i = sorted.length - 1; i >= 0; i--) {
+    const p = sorted[i];
+    if (!p) continue;
+    while (upper.length >= 2) {
+      const a = upper[upper.length - 2];
+      const b = upper[upper.length - 1];
+      if (!a || !b || turn(a, b, p) > 0) break;
+      upper.pop();
+    }
+    upper.push(p);
+  }
+  return [...lower.slice(0, -1), ...upper.slice(0, -1)];
+}
+
+/** How far a part rises at this much explode. */
+export const liftOf = (part: Pick<Part, "layer">, explode: number) =>
+  LIFT[part.layer] * explode;
+
+/** Program-driven parts: the fader caps, placed for the given levels. */
+export function faderParts(levels: Levels): Part[] {
+  return FADERS.z.map((z, i) => ({
+    id: `fader-${i}`,
+    layer: "plate",
+    finish: "cap",
+    shape: "box",
+    x: faderX(levels[i] ?? 0),
+    z,
+    y: TOP,
+    w: FADERS.cap.w,
+    d: FADERS.cap.d,
+    h: FADERS.cap.h,
+    r: 0.018,
+  }));
+}
+
+/**
+ * The dial's turn for a selected program, clockwise from twelve o'clock seen
+ * from above: one detent per program, so a full turn walks the whole range.
+ */
+export const detent = (count: number) => (Math.PI * 2) / Math.max(1, count);
+export const dialAngle = (selected: number, count: number) =>
+  selected * detent(count);
+
+type ToPt = (x: number, y: number, z: number) => Pt;
+
+function pointMapper(pose: Pose): ToPt {
+  const width = DRAWING_WIDTH;
+  const height = Math.round(width / pose.aspect);
+  const project = projector(pose);
+  return (x, y, z) => {
+    const p = project([x, y, z]);
+    return { x: +(p.x * width).toFixed(1), y: +(p.y * height).toFixed(1) };
+  };
+}
+
+function shapeOf(part: Part, explode: number, toPt: ToPt): Shape {
+  const lift = liftOf(part, explode);
+  const plan = footprint(part);
+  const bottom = plan.map((p) => toPt(p.x, part.y + lift, p.z));
+  const top = plan.map((p) => toPt(p.x, part.y + part.h + lift, p.z));
+  return {
+    id: part.id,
+    finish: part.finish,
+    hull: hull([...bottom, ...top]),
+    top,
+  };
+}
+
+/** The fader caps for a program's levels, front to back, drawn over the rest. */
+export function drawFaders(pose: Pose, levels: Levels): Shape[] {
+  const toPt = pointMapper(pose);
+  return faderParts(levels)
+    .reverse()
+    .map((part) => shapeOf(part, pose.explode, toPt));
+}
+
+/** The dial's index line for a selected program, centre to rim on its top. */
+export function dialIndex(
+  pose: Pose,
+  selected: number,
+  count: number
+): [Pt, Pt] {
+  const toPt = pointMapper(pose);
+  const angle = dialAngle(selected, count);
+  const y = TOP + DIAL.h + LIFT.plate * pose.explode + 0.002;
+  const at = (k: number) =>
+    toPt(
+      DIAL.x + Math.sin(angle) * DIAL.r * k,
+      y,
+      DIAL.z - Math.cos(angle) * DIAL.r * k
+    );
+  return [at(0.35), at(0.88)];
+}
+
+export function drawUnit(pose: Pose): Drawing {
+  const width = DRAWING_WIDTH;
+  const height = Math.round(width / pose.aspect);
+  const project = projector(pose);
+  const toPt = pointMapper(pose);
+  const explode = pose.explode;
+  const parts = PARTS.filter((part) => !part.inside || explode > 0.01);
+
+  const order = (part: Part) => {
+    const layer = ["shell", "cell", "board", "plate"].indexOf(part.layer);
+    // Flat parts lie on the plate under the raised ones.
+    const raised = part.id === "plate" ? -1 : part.h > 0.02 ? 1 : 0;
+    const depth = project([part.x, part.y, part.z]).depth;
+    return { layer, raised, depth };
+  };
+  const sorted = parts
+    .map((part) => ({ part, key: order(part) }))
+    .sort(
+      (a, b) =>
+        a.key.layer - b.key.layer ||
+        a.key.raised - b.key.raised ||
+        b.key.depth - a.key.depth
+    )
+    .map(({ part }) => part);
+
+  const shapes = sorted.map((part) => shapeOf(part, explode, toPt));
+
+  const plateLift = LIFT.plate * explode;
+  const gridAt = (u: number, v: number) =>
+    toPt(
+      DOTS.x0 + u * DOTS.pitch,
+      TOP + plateLift + 0.003,
+      DOTS.z0 + v * DOTS.pitch
+    );
+  const o = gridAt(0, 0);
+  const ux = gridAt(1, 0);
+  const vy = gridAt(0, 1);
+  const display: Drawing["display"] = [
+    +(ux.x - o.x).toFixed(4),
+    +(ux.y - o.y).toFixed(4),
+    +(vy.x - o.x).toFixed(4),
+    +(vy.y - o.y).toFixed(4),
+    o.x,
+    o.y,
+  ];
+
+  const holes = GRILLE_HOLES.map((hole) => {
+    const c = toPt(hole.x, TOP + plateLift + 0.001, hole.z);
+    const ex = toPt(hole.x + GRILLE_R, TOP + plateLift + 0.001, hole.z);
+    const ez = toPt(hole.x, TOP + plateLift + 0.001, hole.z + GRILLE_R);
+    return {
+      x: c.x,
+      y: c.y,
+      rx: +Math.hypot(ex.x - c.x, ex.y - c.y).toFixed(2),
+      ry: +Math.hypot(ez.x - c.x, ez.y - c.y).toFixed(2),
+    };
+  });
+
+  const guides: [Pt, Pt][] = [];
+  if (explode > 0.01) {
+    const inset = 0.25;
+    for (const [sx, sz] of [
+      [-1, -1],
+      [1, -1],
+      [1, 1],
+      [-1, 1],
+    ] satisfies [number, number][]) {
+      const x = sx * (SHELL.w / 2 - inset);
+      const z = sz * (SHELL.d / 2 - inset);
+      guides.push([toPt(x, SHELL.h, z), toPt(x, SHELL.h + plateLift, z)]);
+    }
+  }
+
+  const c = toPt(0, 0, 0);
+  const ex = toPt(SHELL.w / 2 + 0.25, 0, 0);
+  const ez = toPt(0, 0, SHELL.d / 2 + 0.25);
+  const floor = {
+    cx: c.x,
+    cy: c.y,
+    rx: +Math.hypot(ex.x - c.x, ex.y - c.y).toFixed(1),
+    ry: +Math.hypot(ez.x - c.x, ez.y - c.y).toFixed(1),
+  };
+
+  return { width, height, shapes, display, holes, guides, floor };
+}
+
+/** Where each callout's point sits in the slot, as percentages. */
+export function anchorsFor(
+  pose: Pose
+): Record<AnchorId, { x: number; y: number }> {
+  const project = projector(pose);
+  const at = (id: AnchorId) => {
+    const a = ANCHORS[id];
+    const p = project([a.x, a.y + LIFT[a.layer] * pose.explode, a.z]);
+    return { x: +(p.x * 100).toFixed(2), y: +(p.y * 100).toFixed(2) };
+  };
+  return {
+    display: at("display"),
+    dial: at("dial"),
+    keys: at("keys"),
+    enter: at("enter"),
+    faders: at("faders"),
+    grille: at("grille"),
+    plate: at("plate"),
+    board: at("board"),
+    cell: at("cell"),
+    shell: at("shell"),
+  };
+}
+
+/** The grid size the display matrix maps from. */
+export const DISPLAY_GRID = { cols: COLS, rows: ROWS };
