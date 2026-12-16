@@ -81,6 +81,8 @@ uniform float uDip;
 uniform vec3 uWaves[3];
 uniform vec3 uDrips[4];
 uniform float uFire;
+// 1 while the kiln fires the glaze; 0 while a pot is reclaimed, so it never glows backwards.
+uniform float uGlow;
 uniform float uRingPitch;
 uniform float uRingDepth;
 uniform float uHeight;
@@ -221,15 +223,17 @@ void main() {
 
   vec3 hv = normalize(l + v);
   float shine = mix(6.0, 140.0, gloss);
-  float spec = pow(max(dot(n, hv), 0.0), shine) * mix(0.02, 0.9, gloss);
+  float spec = pow(max(dot(n, hv), 0.0), shine) * mix(0.02, 0.5, gloss);
   float fresnel = 0.04 + 0.96 * pow(1.0 - max(dot(n, v), 0.0), 5.0);
   vec3 r = reflect(-v, n);
   // The studio window, a tall soft rectangle up and to the left.
-  float window = smoothstep(0.32, 0.12, abs(r.x + 0.5)) * smoothstep(-0.15, 0.35, r.y);
-  color += uKey * (spec + window * gloss * mix(0.12, 0.55, fresnel)) * occlusion;
+  // Its edge wavers with the glaze's own unevenness, so it never reads as chrome.
+  float waver = (fbm(vObj * 0.03) - 0.5) * 0.12;
+  float window = smoothstep(0.4, 0.06, abs(r.x + 0.5 + waver)) * smoothstep(-0.2, 0.45, r.y);
+  color += uKey * (spec + window * gloss * mix(0.07, 0.32, fresnel)) * occlusion;
 
   // Firing: the pot glows from inside the kiln, then cools to its glaze.
-  float glow = smoothstep(0.02, 0.2, uFire) * (1.0 - smoothstep(0.2, 0.85, uFire));
+  float glow = uGlow * smoothstep(0.02, 0.2, uFire) * (1.0 - smoothstep(0.2, 0.85, uFire));
   color = mix(color, color * 0.35, glow * 0.6);
   color += vec3(1.0, 0.32, 0.07) * glow * (0.55 + 0.45 * fbm(vObj * 0.04)) * 1.2;
 
@@ -256,6 +260,7 @@ export function vesselMaterial(params: VesselParams, quality: 1 | 2) {
     uniforms: {
       uThrow: { value: 1 },
       uFire: { value: 1 },
+      uGlow: { value: 1 },
       uWobble: { value: 0 },
       uTime: { value: 0 },
       uHeight: { value: params.height },

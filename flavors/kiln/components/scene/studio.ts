@@ -312,7 +312,8 @@ export class Studio {
       this.uniforms(
         Math.min(typeof thrown === "number" ? thrown : 1, 1 - easeIn(k)),
         Math.min(typeof fire === "number" ? fire : 1, 1 - clamp01(k * 3)),
-        1
+        1,
+        0
       );
       this.wheelAt(easeOut(k * 1.6), 1);
       this.angle += WHEEL * easeIn(k) * dt;
@@ -349,10 +350,11 @@ export class Studio {
     return this.shown?.mesh.material ?? null;
   }
 
-  private uniforms(thrown: number, fire: number, wobble: number) {
+  private uniforms(thrown: number, fire: number, wobble: number, glow = 1) {
     const m = this.mat();
     if (!m) return;
     const u = m.uniforms;
+    if (u.uGlow) u.uGlow.value = glow;
     if (u.uThrow) u.uThrow.value = thrown;
     if (u.uFire) u.uFire.value = fire;
     if (u.uWobble) u.uWobble.value = wobble;
