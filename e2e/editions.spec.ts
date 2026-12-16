@@ -111,6 +111,15 @@ const shapes: Partial<Record<EditionId, EditionShape>> = {
       phone: false,
     },
   },
+  almanac: {
+    customize: { group: "Sky", dark: "Night" },
+    theme: {
+      role: "button",
+      fromLight: "Show the night sky",
+      fromDark: "Show the printed plate",
+      phone: false,
+    },
+  },
 };
 
 function shapeFor(edition: EditionId): EditionShape {
