@@ -20,3 +20,11 @@ export type CssVars = React.CSSProperties & { [name: `--${string}`]: string };
 /** Custom properties for a `style` prop, typed without a cast. */
 export const cssVars = (vars: { [name: `--${string}`]: string }): CssVars =>
   vars;
+
+/**
+ * The letter count display type is fitted to (`--chars`): the longest word
+ * of `text`, never below `min`, so a short title still gets a sane size.
+ */
+export function fitChars(text: string, min = 4): number {
+  return Math.max(min, ...text.split(/\s+/).map((word) => word.length));
+}

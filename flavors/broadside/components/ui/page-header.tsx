@@ -1,6 +1,6 @@
 import * as React from "react";
 import { KineticHeading } from "@/flavors/broadside/components/type/kinetic-heading";
-import { cn } from "@/flavors/broadside/lib/utils";
+import { cn, cssVars, fitChars } from "@/flavors/broadside/lib/utils";
 
 import { getSiteIdentity } from "@/lib/data";
 
@@ -50,7 +50,11 @@ export async function PageHeader({
         <div className={cn("min-w-0", side && "lg:col-span-7")}>
           <KineticHeading
             lines={[{ text: title }]}
-            className="relative z-20 -ml-[0.04em] text-display [overflow-wrap:anywhere]"
+            style={cssVars({ "--chars": String(fitChars(title)) })}
+            className={cn(
+              "relative z-20 -ml-[0.04em] text-[length:min(var(--text-display),calc(var(--span)/(var(--chars)*0.66)))] leading-[0.88] [overflow-wrap:anywhere] [--span:calc(98vw_-_2*var(--spacing-gutter))]",
+              side && "lg:[--span:50vw]"
+            )}
           />
           {lede ? (
             <div className="mt-8 max-w-[34ch] text-lead font-medium">

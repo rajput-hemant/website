@@ -1,4 +1,4 @@
-import { cn, cssVars } from "@/flavors/broadside/lib/utils";
+import { cn, cssVars, fitChars } from "@/flavors/broadside/lib/utils";
 import { expect, test } from "vitest";
 
 test("keeps custom sizes next to colour classes", () => {
@@ -10,4 +10,12 @@ test("keeps custom sizes next to colour classes", () => {
 
 test("passes custom properties through untouched", () => {
   expect(cssVars({ "--dd": "80ms" })).toEqual({ "--dd": "80ms" });
+});
+
+test("fits display type to the longest word, with a floor", () => {
+  expect(fitChars("Experience")).toBe(10);
+  expect(fitChars("Latest questions")).toBe(9);
+  expect(fitChars("Now")).toBe(4);
+  expect(fitChars("Now", 6)).toBe(6);
+  expect(fitChars("")).toBe(4);
 });

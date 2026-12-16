@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { VisitorCounter } from "@/flavors/broadside/components/visitor-counter/visitor-counter";
 import { more } from "@/flavors/broadside/content";
+import { cssVars } from "@/flavors/broadside/lib/utils";
 
 import { getProfile, getSiteIdentity } from "@/lib/data";
 import { isSanityConfigured } from "@/lib/env";
@@ -96,7 +97,8 @@ export async function SiteFooter() {
       <p
         aria-hidden
         data-text={site.name}
-        className="scroll-wide pointer-events-none -mb-[0.2em] px-gutter text-center figure text-[length:clamp(4rem,1rem+19vw,24rem)] leading-[0.8] tracking-[-0.05em] whitespace-nowrap text-ground/12 select-none before:content-[attr(data-text)]"
+        style={cssVars({ "--chars": String(Math.max(6, site.name.length)) })}
+        className="scroll-wide pointer-events-none -mb-[0.2em] px-gutter text-center figure text-[length:min(24rem,calc((100vw-2*var(--spacing-gutter))/(var(--chars)*0.68)))] leading-[0.8] tracking-[-0.05em] whitespace-nowrap text-ground/12 select-none before:content-[attr(data-text)]"
       />
     </footer>
   );
