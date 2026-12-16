@@ -1,0 +1,434 @@
+/* Scan only this edition, so another flavor's classes never leak in. */
+@import "tailwindcss" source(none);
+@source "./";
+/* Generated merge tables: their packed strings would read as class names. */
+@source not "./lib/cn-tables.ts";
+@source "../../app/f/kiln";
+@import "../../components/semantic/prefs/color-scheme.css";
+@import "../../components/semantic/command/shortcut-label.css";
+
+/* The pre-paint script resolves `theme: system`, so `dark:` follows data-theme. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+@custom-variant motion (&:where([data-motion="on"], [data-motion="on"] *));
+@custom-variant fine (@media (hover: hover) and (pointer: fine));
+
+/*
+ * The Kiln Book palette (docs/flavors/kiln.md). Studio light: a bisque
+ * ground like a sheet of unglazed paper clay, iron-brown ink, and one accent,
+ * a deep celadon. Kiln light: the studio after dark, smoke-brown, the
+ * celadon lifted. The glazes themselves belong to the pots, never the UI.
+ * Each token is one light-dark() pair, resolved by color-scheme, which
+ * data-theme pins, so an explicit choice wins over the OS.
+ */
+@theme static {
+  --color-ground: light-dark(#ebe5db, #1a1714);
+  --color-raise: light-dark(#f4efe7, #24201c);
+  --color-sunk: light-dark(#e0d7c9, #13110f);
+  --color-ink: light-dark(#262019, #ece4d8);
+  --color-soft: light-dark(#51483e, #c2b8aa);
+  --color-faint: light-dark(#645a4e, #9d9385);
+  --color-line: light-dark(rgb(38 32 25 / 0.14), rgb(236 228 216 / 0.12));
+  --color-line-strong: light-dark(rgb(38 32 25 / 0.4), rgb(236 228 216 / 0.38));
+
+  /* Celadon: links, focus, the selected piece. */
+  --color-accent: light-dark(#2f5d4c, #95c4ae);
+  --color-danger: light-dark(#8f2a1c, #f0957f);
+  --color-focus: light-dark(#2f5d4c, #95c4ae);
+
+  /* The shelf the pots rest on, its front edge, and the studio wall. */
+  --color-shelf: light-dark(#ddd3c4, #2a2520);
+  --color-shelf-edge: light-dark(#c6b8a4, #3a332c);
+  --color-wall: light-dark(#e6dfd3, #1e1b17);
+
+  /* The scene reads these through tokenColor(). */
+  --color-scene-shadow: light-dark(#4a3826, #000000);
+  --color-scene-wheel: light-dark(#8d8a84, #6c6964);
+  --color-scene-key: light-dark(#fff4e6, #ffe7cf);
+  --color-scene-sky: light-dark(#f2efe9, #b9b3ab);
+  --color-scene-floor: light-dark(#cdb79a, #5a4a3b);
+}
+
+@theme {
+  --font-sans:
+    var(--font-ysabeau), "Ysabeau Office", ui-sans-serif, system-ui, sans-serif;
+  --font-display:
+    var(--font-cormorant), "Cormorant Garamond", "Garamond", ui-serif, serif;
+  --font-display-italic: var(--font-cormorant-italic), var(--font-display);
+
+  --text-label: 0.75rem;
+  --text-label--line-height: 1.3;
+  --text-label-lg: 0.8125rem;
+  --text-label-lg--line-height: 1.3;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.5;
+  --text-base: 1.0625rem;
+  --text-base--line-height: 1.6;
+  --text-lead: clamp(1.1875rem, 1.1rem + 0.3vw, 1.375rem);
+  --text-lead--line-height: 1.45;
+  --text-h3: clamp(1.625rem, 1.35rem + 0.9vw, 2.25rem);
+  --text-h3--line-height: 1.08;
+  --text-h2: clamp(2.25rem, 1.6rem + 2.3vw, 3.75rem);
+  --text-h2--line-height: 1.02;
+  --text-title: clamp(2.75rem, 1.5rem + 4.2vw, 5.5rem);
+  --text-title--line-height: 0.96;
+  --text-display: clamp(3.25rem, 1.6rem + 5.6vw, 7rem);
+  --text-display--line-height: 0.92;
+
+  --spacing-gutter: clamp(1rem, 0.2rem + 2.6vw, 3.5rem);
+  --spacing-section: clamp(4.5rem, 2.8rem + 5vw, 8rem);
+
+  /* A UI ease for state; the throw itself is eased in the shader. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in: cubic-bezier(0.55, 0.05, 0.68, 0.19);
+  --ease-enter: cubic-bezier(0.22, 0.61, 0.36, 1);
+
+  /* A card lifted off the wall: a hairline and a long, soft studio shadow. */
+  --shadow-lift:
+    0 1px 0 var(--color-line), 0 28px 60px -36px rgb(60 38 18 / 0.45);
+}
+
+@layer base {
+  :root {
+    color-scheme: light dark;
+    --duration-press: 110ms;
+    --duration-ui: 220ms;
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+  }
+
+  html {
+    background: var(--color-ground);
+    scrollbar-gutter: stable;
+    scroll-padding-top: 1.5rem;
+  }
+
+  body {
+    min-height: 100svh;
+    overflow-x: clip;
+    color: var(--color-ink);
+    background: var(--color-ground);
+    font-family: var(--font-sans);
+    font-size: var(--text-base);
+    line-height: var(--text-base--line-height);
+    font-variant-numeric: lining-nums;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-weight: 500;
+    letter-spacing: -0.012em;
+    text-wrap: balance;
+  }
+
+  :is(h1, h2, h3) em {
+    font-family: var(--font-display-italic);
+    font-style: italic;
+    font-weight: 400;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  ::selection {
+    background: color-mix(in srgb, var(--color-accent) 28%, transparent);
+    color: var(--color-ink);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 3px;
+  }
+
+  a {
+    text-underline-offset: 0.24em;
+    text-decoration-thickness: 1px;
+  }
+
+  mark {
+    background: color-mix(in srgb, var(--color-accent) 18%, transparent);
+    color: inherit;
+    padding: 0 0.15em;
+  }
+}
+
+/* Scrollbars: a thin bisque track and an iron thumb that turns celadon on hover. */
+@layer base {
+  html {
+    scrollbar-color: var(--color-faint) var(--color-sunk);
+  }
+
+  * {
+    scrollbar-width: thin;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: var(--color-sunk);
+  }
+
+  ::-webkit-scrollbar-thumb {
+    border: 3px solid var(--color-sunk);
+    border-radius: 5px;
+    background: var(--color-faint);
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--color-accent);
+  }
+}
+
+/* Catalogue labels: the humanist sans in tracked capitals, tabular figures. */
+@utility label {
+  font-family: var(--font-sans);
+  font-size: var(--text-label);
+  line-height: var(--text-label--line-height);
+  font-weight: 600;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  font-variant-numeric: lining-nums tabular-nums;
+  color: var(--color-faint);
+}
+
+/* Figures in a caption: tabular, lining, so columns of millimetres align. */
+@utility figures {
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+/* The serif's own figures, old style, for catalogue numbers. */
+@utility folio {
+  font-family: var(--font-display);
+  font-weight: 500;
+  letter-spacing: 0;
+  font-variant-numeric: oldstyle-nums proportional-nums;
+}
+
+@utility folio-italic {
+  font-family: var(--font-display-italic);
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: 0;
+  font-variant-numeric: oldstyle-nums proportional-nums;
+}
+
+@layer components {
+  /*
+   * The stage: the studio wall and the shelf the pot rests on. The shelf is
+   * drawn here, under both the poster and the canvas, so the handoff never
+   * moves it. Fractions match SHELF_LINE in lib/vessel/plate.ts.
+   */
+  .stage {
+    position: relative;
+    aspect-ratio: 4 / 5;
+    background:
+      linear-gradient(
+        to bottom,
+        transparent 0 76.5%,
+        var(--color-shelf) 76.5% 84.5%,
+        var(--color-shelf-edge) 84.5% 88%,
+        color-mix(in srgb, var(--color-shelf-edge) 40%, transparent) 88% 88.6%,
+        transparent 88.6%
+      ),
+      radial-gradient(
+        120% 80% at 32% 18%,
+        color-mix(in srgb, var(--color-raise) 90%, transparent),
+        transparent 70%
+      ),
+      var(--color-wall);
+  }
+
+  /* A catalogue card: a hairline and the faintest lift off the wall. */
+  .tile {
+    background: color-mix(in srgb, var(--color-raise) 78%, transparent);
+    box-shadow:
+      inset 0 0 0 1px var(--color-line),
+      0 18px 40px -34px rgb(40 26 12 / 0.45);
+  }
+
+  /* A glaze chip: a small fired swatch with a bare foot, for legends. */
+  .chip {
+    display: inline-block;
+    width: 0.75rem;
+    height: 0.875rem;
+    border-radius: 0.375rem 0.375rem 0.1875rem 0.1875rem;
+    background: linear-gradient(
+      to bottom,
+      var(--chip-glaze, var(--color-accent)) 0 72%,
+      var(--chip-clay, var(--color-shelf-edge)) 72%
+    );
+    box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.12);
+    flex: none;
+  }
+
+  .press {
+    transition: scale var(--duration-press) var(--ease-out);
+  }
+
+  .press:active {
+    scale: 0.97;
+  }
+
+  [data-motion="off"] .press:active {
+    scale: 0.99;
+  }
+}
+
+/* Motion off (OS or preference): no travel, but colour and opacity still ease, shorter. */
+[data-motion="off"] *,
+[data-motion="off"] *::before,
+[data-motion="off"] *::after {
+  scroll-behavior: auto !important;
+  animation-duration: 1ms !important;
+  animation-iteration-count: 1 !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-motion]) *,
+  html:not([data-motion]) *::before,
+  html:not([data-motion]) *::after {
+    animation-duration: 1ms !important;
+    transition-duration: 120ms !important;
+  }
+}
+
+/*
+ * Page changes settle in like a sheet laid on a table: the old page lifts
+ * away, the new one rises a few pixels into place. The header and the
+ * scene stay put.
+ */
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+
+::view-transition-group(site-header),
+::view-transition-group(scene) {
+  animation: none;
+  z-index: 100;
+}
+
+::view-transition-old(site-header),
+::view-transition-old(scene) {
+  display: none;
+}
+
+::view-transition-new(site-header),
+::view-transition-new(scene) {
+  animation: none;
+}
+
+::view-transition-old(.page-out) {
+  animation: lift-out 140ms var(--ease-in) both;
+}
+
+::view-transition-new(.page-in) {
+  animation: settle-in 420ms var(--ease-out) 60ms both;
+}
+
+@keyframes lift-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes settle-in {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+  }
+}
+
+[data-motion="off"]::view-transition-new(.page-in) {
+  animation: fade 160ms linear both;
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/*
+ * Paper. The vitae lives here rather than in a CSS module, so prefetching
+ * /resume never preloads a stylesheet the page doesn't use.
+ */
+@page {
+  size: A4;
+  margin: 13mm 15mm 14mm;
+}
+
+@media print {
+  [data-print="hide"] {
+    display: none !important;
+  }
+
+  html,
+  body {
+    background: white;
+    color: black;
+    color-scheme: light;
+  }
+
+  html:has(.vitae) {
+    font-size: 11px;
+    background: none;
+  }
+
+  body:has(.vitae) {
+    padding: 0;
+  }
+
+  .vitae {
+    max-width: none;
+    padding: 0;
+    box-shadow: none;
+    background: none;
+  }
+
+  .vitae,
+  .vitae * {
+    color: #000 !important;
+    border-color: #000 !important;
+    box-shadow: none !important;
+  }
+
+  .vitae a {
+    text-decoration: none;
+  }
+
+  .vitae h2 {
+    break-after: avoid;
+  }
+
+  .print-keep {
+    break-inside: avoid;
+  }
+
+  /* A catalogue page on paper: the plate prints, the canvas never does. */
+  .stage {
+    background: none;
+    box-shadow: inset 0 -1px 0 #000;
+  }
+
+  canvas,
+  [data-scene-root] {
+    display: none !important;
+  }
+
+  [data-scene-poster] {
+    opacity: 1 !important;
+    visibility: visible !important;
+  }
+}
