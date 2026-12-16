@@ -106,7 +106,14 @@ export function bindSceneDom() {
       });
     }
   });
-  observer.observe(document.body, { childList: true, subtree: true });
+  // A slot can change its board in place (Timetable's /owner after sign-in)
+  // with no node added or removed, so the attribute is watched too.
+  observer.observe(document.body, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ["data-scene-board"],
+  });
   const offActive = sceneStore.subscribe((s, prev) => {
     if (s.active !== prev.active) mirror();
   });
