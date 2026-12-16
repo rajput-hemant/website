@@ -27,7 +27,7 @@ import {
   type WebGLRenderer,
 } from "three";
 
-import { kick, motionOn, settle, tween } from "@/lib/scene/clock";
+import { kick, settle, tween } from "@/lib/scene/clock";
 import { tokenColor, watchTheme } from "@/lib/scene/colors";
 import { input, sceneStore } from "@/lib/scene/store";
 
@@ -186,11 +186,8 @@ export function createWorld(renderer: WebGLRenderer) {
   const offTheme = watchTheme(() => {
     const next = readColours();
     const prev = snapshot();
-    if (!motionOn()) {
-      mixColours(prev, next, 1);
-      return;
-    }
     const mix = { t: 0 };
+    // With motion off the clock's tween lands at once (onComplete included).
     tween(mix, {
       t: 1,
       duration: 0.22,

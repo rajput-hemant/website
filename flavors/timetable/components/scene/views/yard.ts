@@ -12,7 +12,7 @@ import {
 } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
-import { kick, motionOn, tween } from "@/lib/scene/clock";
+import { kick, tween } from "@/lib/scene/clock";
 import { sceneStore, type SceneState } from "@/lib/scene/store";
 
 import {
@@ -385,7 +385,7 @@ export function createBufferStop(host: HTMLElement): ViewObject {
         bindHover(host, (inside) => {
           tween(lampMaterial, {
             emissiveIntensity: inside ? 1 : 0,
-            duration: motionOn() ? 0.2 : 0,
+            duration: 0.2,
             ease: "power2.out",
           });
         }),

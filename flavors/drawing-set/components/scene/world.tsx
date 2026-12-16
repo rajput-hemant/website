@@ -3,6 +3,7 @@ import {
   readPalette,
   watchPalette,
   type Palette,
+  type RGB,
 } from "@/flavors/drawing-set/lib/scene/accent";
 import {
   entriesFor,
@@ -286,8 +287,11 @@ export function createWorld(turn: ReturnType<typeof sceneInspect>) {
   const repaint = (next: Palette) => {
     const from = palette;
     const mix = { t: 0 };
-    const lerp = (a: number[], b: number[]) =>
-      a.map((x, i) => x + ((b[i] ?? x) - x) * mix.t) as Palette["ink"];
+    const lerp = (a: RGB, b: RGB): RGB => [
+      a[0] + (b[0] - a[0]) * mix.t,
+      a[1] + (b[1] - a[1]) * mix.t,
+      a[2] + (b[2] - a[2]) * mix.t,
+    ];
     tween(mix, {
       t: 1,
       duration: 0.4,
@@ -300,8 +304,9 @@ export function createWorld(turn: ReturnType<typeof sceneInspect>) {
         };
         setPalette(palette);
       },
+      // Lands exactly on the new palette; with motion off, at once.
+      onComplete: () => setPalette((palette = next)),
     });
-    if (!motionOn()) setPalette((palette = next));
   };
 
   /** What the chest last heard from the store, so a remount can catch up. */
