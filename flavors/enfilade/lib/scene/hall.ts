@@ -114,29 +114,54 @@ export function vantage(station: Station): Vantage {
   }
 }
 
+/** A vantage the walk writes into in place, so a moving camera allocates nothing. */
+export type Eye = {
+  position: [number, number, number];
+  target: [number, number, number];
+  fov: number;
+};
+
+export const eyeAt = (v: Vantage): Eye => ({
+  position: [v.position[0], v.position[1], v.position[2]],
+  target: [v.target[0], v.target[1], v.target[2]],
+  fov: v.fov,
+});
+
+/** Copies `v` into `out`; returns `out`. */
+export function copyEye(out: Eye, v: Vantage): Eye {
+  out.position[0] = v.position[0];
+  out.position[1] = v.position[1];
+  out.position[2] = v.position[2];
+  out.target[0] = v.target[0];
+  out.target[1] = v.target[1];
+  out.target[2] = v.target[2];
+  out.fov = v.fov;
+  return out;
+}
+
+const mix = (p: number, q: number, k: number) => p + (q - p) * k;
+
 /**
- * A point on the walk between two vantages, `t` from 0 to 1 already eased.
- * The eye dips a little mid-walk, the way a step does, and the target leads
- * the position, so the turn starts before the feet.
+ * A point on the walk between two vantages, `t` from 0 to 1 already eased,
+ * written into `out`. The eye dips a little mid-walk, the way a step does,
+ * and the target leads the position, so the turn starts before the feet.
  */
-export function between(a: Vantage, b: Vantage, t: number): Vantage {
-  const mix = (p: number, q: number, k: number) => p + (q - p) * k;
+export function walkPoint(a: Vantage, b: Vantage, t: number, out: Eye): Eye {
   const lead = Math.min(1, t * 1.25);
   const dip = Math.sin(Math.PI * t) * 0.06;
-  return {
-    position: [
-      mix(a.position[0], b.position[0], t),
-      mix(a.position[1], b.position[1], t) - dip,
-      mix(a.position[2], b.position[2], t),
-    ],
-    target: [
-      mix(a.target[0], b.target[0], lead),
-      mix(a.target[1], b.target[1], lead),
-      mix(a.target[2], b.target[2], lead),
-    ],
-    fov: mix(a.fov, b.fov, t),
-  };
+  out.position[0] = mix(a.position[0], b.position[0], t);
+  out.position[1] = mix(a.position[1], b.position[1], t) - dip;
+  out.position[2] = mix(a.position[2], b.position[2], t);
+  out.target[0] = mix(a.target[0], b.target[0], lead);
+  out.target[1] = mix(a.target[1], b.target[1], lead);
+  out.target[2] = mix(a.target[2], b.target[2], lead);
+  out.fov = mix(a.fov, b.fov, t);
+  return out;
 }
+
+/** {@link walkPoint} into a fresh vantage. */
+export const between = (a: Vantage, b: Vantage, t: number): Vantage =>
+  walkPoint(a, b, t, eyeAt(a));
 
 /** The docent's ease: slow to leave, slow to arrive. */
 export const walkEase = (t: number) => {

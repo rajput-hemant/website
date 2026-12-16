@@ -3,13 +3,15 @@ import { sideOf, type Material } from "@/flavors/enfilade/lib/gallery";
 import { silhouette, workHeight } from "@/flavors/enfilade/lib/scene/forms";
 import {
   bayCentre,
-  between,
+  copyEye,
+  eyeAt,
   fitFov,
   HALL,
   parsePlan,
   plinthAt,
   vantage,
   walkEase,
+  walkPoint,
   walkSeconds,
   workOf,
   type Plan,
@@ -54,6 +56,7 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
 import { kick, motionOn, settle, tween } from "@/lib/scene/clock";
 import { tokenColor, watchTheme } from "@/lib/scene/colors";
+import { useSceneSlot } from "@/lib/scene/session";
 import { input, sceneStore, type Tier } from "@/lib/scene/store";
 import { SceneMonitor } from "@/components/semantic/scene/scene-monitor";
 
@@ -540,11 +543,12 @@ function createGallery(onDriven: (driven: boolean) => void) {
     kick();
   }
 
-  // The walk: from wherever the eye is now to the next station.
-  let from: Vantage = vantage({ kind: "entrance" });
+  // The walk: from wherever the eye is now to the next station. `from` and
+  // `eye` are written in place, so a walk allocates nothing per frame.
+  const from = eyeAt(vantage({ kind: "entrance" }));
   let to: Vantage = from;
-  let eye: Vantage = from;
-  let walking = false;
+  const eye = eyeAt(from);
+  /** 0 to 1 along the current walk; 1 when standing. */
   const step = { value: 1 };
   let stationKey = "";
   let route = "";
@@ -554,24 +558,16 @@ function createGallery(onDriven: (driven: boolean) => void) {
     const key = JSON.stringify(station);
     if (key === stationKey) return;
     stationKey = key;
-    from = eye;
+    copyEye(from, eye);
     to = vantage(station);
     if (instant || !motionOn()) {
       step.value = 1;
-      eye = to;
+      copyEye(eye, to);
       kick();
       return;
     }
     step.value = 0;
-    walking = true;
-    tween(step, {
-      value: 1,
-      duration: walkSeconds(from, to),
-      ease: "none",
-      onComplete: () => {
-        walking = false;
-      },
-    });
+    tween(step, { value: 1, duration: walkSeconds(from, to), ease: "none" });
   }
 
   let focusTarget = 0;
@@ -652,13 +648,11 @@ function createGallery(onDriven: (driven: boolean) => void) {
     // renderer still settles in about the same wall time.
     const dt = Math.min(delta, 1 / 4);
     const motion = motionOn();
-    let busy = walking;
-
-    if (walking || step.value < 1) {
-      eye = between(from, to, walkEase(step.value));
-    } else {
-      eye = to;
-    }
+    // The clock's tween owns `onComplete`, so the walk is read off its
+    // progress: standing once it reaches 1.
+    let busy = step.value < 1;
+    if (busy) walkPoint(from, to, walkEase(step.value), eye);
+    else copyEye(eye, to);
 
     // A hand's breadth of parallax from a fine pointer, damped.
     const pointerX = input.inside && motion ? input.px : 0;
@@ -788,10 +782,19 @@ export function World() {
     };
   }, [gl, w]);
   React.useEffect(() => () => w.dispose(), [w]);
+  const slot = useSceneSlot();
   useFrame((state, delta) => {
-    if (state.camera instanceof PerspectiveCamera) {
-      w.frame(state.camera, state.size.width, state.size.height, delta);
-    }
+    if (!(state.camera instanceof PerspectiveCamera)) return;
+    // The stage's own box, not the view's portal size, which catches up a
+    // frame after the canvas is lent to a stage of another shape: an idle
+    // scene may draw no frame after that one, so it must be right first.
+    const host = slot?.current;
+    w.frame(
+      state.camera,
+      host?.clientWidth || state.size.width,
+      host?.clientHeight || state.size.height,
+      delta
+    );
   });
   return (
     <>

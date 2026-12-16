@@ -1,13 +1,16 @@
 import {
   between,
   COMPOSED_ASPECT,
+  copyEye,
   encodePlan,
+  eyeAt,
   fitFov,
   HALL,
   parsePlan,
   plinthAt,
   vantage,
   walkEase,
+  walkPoint,
   walkSeconds,
   workItem,
   workOf,
@@ -107,6 +110,21 @@ describe("enfilade hall", () => {
     const mid = between(a, b, 0.5);
     const straight = (a.position[1] + b.position[1]) / 2;
     expect(mid.position[1]).toBeLessThan(straight);
+  });
+
+  it("walks in place: the eye is written into, never replaced", () => {
+    const a = vantage({ kind: "entrance" });
+    const b = vantage({ kind: "exit", bays: 4 });
+    const eye = eyeAt(a);
+    const { position, target } = eye;
+    for (const t of [0.25, 0.5, 1]) {
+      expect(walkPoint(a, b, t, eye)).toBe(eye);
+      expect(eye.position).toBe(position);
+      expect(eye.target).toBe(target);
+    }
+    expect(eye.position[2]).toBeCloseTo(b.position[2]);
+    copyEye(eye, a);
+    expect(eye).toEqual(eyeAt(a));
   });
 
   it("takes longer for longer walks, within bounds", () => {
