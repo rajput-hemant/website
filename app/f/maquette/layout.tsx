@@ -9,7 +9,7 @@ import { SiteFooter } from "@/flavors/maquette/components/site/site-footer";
 import { SiteHeader } from "@/flavors/maquette/components/site/site-header";
 import { SkipLink } from "@/flavors/maquette/components/site/skip-link";
 import { fontVariables } from "@/flavors/maquette/lib/fonts";
-import { prefsScript } from "@/flavors/maquette/lib/prefs";
+import { prefsScript } from "@/flavors/maquette/lib/prefs-script";
 
 import { getSiteIdentity } from "@/lib/data";
 import { titleTemplate } from "@/lib/metadata";

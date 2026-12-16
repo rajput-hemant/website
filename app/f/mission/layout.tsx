@@ -9,7 +9,7 @@ import { SiteFooter } from "@/flavors/mission/components/site/site-footer";
 import { SiteHeader } from "@/flavors/mission/components/site/site-header";
 import { SkipLink } from "@/flavors/mission/components/site/skip-link";
 import { fontVariables } from "@/flavors/mission/lib/fonts";
-import { prefsScript } from "@/flavors/mission/lib/prefs";
+import { prefsScript } from "@/flavors/mission/lib/prefs-script";
 
 import { getSiteIdentity } from "@/lib/data";
 import { titleTemplate } from "@/lib/metadata";

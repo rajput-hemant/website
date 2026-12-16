@@ -11,7 +11,7 @@ import {
   SkipLink,
 } from "@/flavors/survey/components/site";
 import { fontVariables } from "@/flavors/survey/lib/fonts";
-import { prefsScript } from "@/flavors/survey/lib/prefs";
+import { prefsScript } from "@/flavors/survey/lib/prefs-script";
 
 import { getSiteIdentity } from "@/lib/data";
 import { titleTemplate } from "@/lib/metadata";

@@ -9,7 +9,7 @@ import { SiteFooter } from "@/flavors/jacquard/components/site/site-footer";
 import { SiteHeader } from "@/flavors/jacquard/components/site/site-header";
 import { SkipLink } from "@/flavors/jacquard/components/site/skip-link";
 import { fontVariables } from "@/flavors/jacquard/lib/fonts";
-import { prefsScript } from "@/flavors/jacquard/lib/prefs";
+import { prefsScript } from "@/flavors/jacquard/lib/prefs-script";
 
 import { getSiteIdentity } from "@/lib/data";
 import { titleTemplate } from "@/lib/metadata";

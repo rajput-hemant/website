@@ -9,7 +9,7 @@ import { SiteFooter } from "@/flavors/darkroom/components/site/site-footer";
 import { SiteHeader } from "@/flavors/darkroom/components/site/site-header";
 import { SkipLink } from "@/flavors/darkroom/components/site/skip-link";
 import { fontVariables } from "@/flavors/darkroom/lib/fonts";
-import { prefsScript } from "@/flavors/darkroom/lib/prefs";
+import { prefsScript } from "@/flavors/darkroom/lib/prefs-script";
 
 import { getSiteIdentity } from "@/lib/data";
 import { titleTemplate } from "@/lib/metadata";

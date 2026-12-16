@@ -4,8 +4,8 @@ import {
   defaultPrefs,
   migratePrefs,
   PREFS_KEY,
-  prefsScript,
 } from "@/flavors/maquette/lib/prefs";
+import { prefsScript } from "@/flavors/maquette/lib/prefs-script";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 function mockMedia(matching: string[]) {

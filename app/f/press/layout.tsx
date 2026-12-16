@@ -10,7 +10,7 @@ import { SiteFooter } from "@/flavors/press/components/site/site-footer";
 import { SiteHeader } from "@/flavors/press/components/site/site-header";
 import { SkipLink } from "@/flavors/press/components/site/skip-link";
 import { fontVariables } from "@/flavors/press/lib/fonts";
-import { prefsScript } from "@/flavors/press/lib/prefs";
+import { prefsScript } from "@/flavors/press/lib/prefs-script";
 
 import { getSiteIdentity } from "@/lib/data";
 import { titleTemplate } from "@/lib/metadata";

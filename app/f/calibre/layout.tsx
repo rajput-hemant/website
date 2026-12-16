@@ -9,7 +9,7 @@ import { SiteFooter } from "@/flavors/calibre/components/site/site-footer";
 import { SiteHeader } from "@/flavors/calibre/components/site/site-header";
 import { SkipLink } from "@/flavors/calibre/components/site/skip-link";
 import { fontVariables } from "@/flavors/calibre/lib/fonts";
-import { prefsScript } from "@/flavors/calibre/lib/prefs";
+import { prefsScript } from "@/flavors/calibre/lib/prefs-script";
 
 import { getSiteIdentity } from "@/lib/data";
 import { titleTemplate } from "@/lib/metadata";
