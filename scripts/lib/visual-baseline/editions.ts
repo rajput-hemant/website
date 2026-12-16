@@ -1,4 +1,8 @@
 import {
+  PREFS_KEY as broadsideKey,
+  defaultPrefs as broadsidePrefs,
+} from "@/flavors/broadside/lib/prefs";
+import {
   PREFS_KEY as calibreKey,
   defaultPrefs as calibrePrefs,
 } from "@/flavors/calibre/lib/prefs";
@@ -74,6 +78,7 @@ export const editionPrefs: Record<LiveFlavorId, EditionPrefs> = {
   mission: { storageKey: missionKey, defaults: missionPrefs },
   maquette: { storageKey: maquetteKey, defaults: maquettePrefs },
   calibre: { storageKey: calibreKey, defaults: calibrePrefs },
+  broadside: { storageKey: broadsideKey, defaults: broadsidePrefs },
 };
 
 export function prefsForVariant(

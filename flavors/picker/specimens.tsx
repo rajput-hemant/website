@@ -1101,6 +1101,66 @@ function CalibreSpecimen({ ground, ink, accent }: Swatch) {
   );
 }
 
+/** A broadside: giant stacked type bars, a lime block, and a sheet curling off a plinth of rules. */
+function BroadsideSpecimen({ ground, ink, accent }: Swatch) {
+  return (
+    <svg viewBox="0 0 400 280" {...svgProps}>
+      <rect width="400" height="280" fill={ground} />
+      <g stroke={ink} strokeOpacity="0.4" strokeWidth="1">
+        <path
+          d="M12 24v-12h12M388 24v-12h-12M12 256v12h12M388 256v12h-12"
+          fill="none"
+        />
+      </g>
+      <rect x="28" y="40" width="238" height="44" rx="3" fill={ink} />
+      <rect
+        x="28"
+        y="92"
+        width="170"
+        height="44"
+        rx="3"
+        fill="none"
+        stroke={ink}
+        strokeWidth="2"
+      />
+      <rect x="28" y="152" width="120" height="4" fill={ink} opacity="0.55" />
+      <rect x="28" y="164" width="96" height="4" fill={ink} opacity="0.3" />
+      <rect x="28" y="176" width="108" height="4" fill={ink} opacity="0.3" />
+      <rect x="28" y="214" width="62" height="22" rx="11" fill={accent} />
+      <path
+        d="M232 70C262 56 318 58 348 76L340 214C312 200 268 206 224 224Z"
+        fill="#f8f6ee"
+        stroke={ink}
+        strokeOpacity="0.5"
+      />
+      <path
+        d="M240 98C270 88 312 90 338 104"
+        fill="none"
+        stroke={ink}
+        strokeWidth="6"
+        strokeLinecap="round"
+      />
+      <rect
+        x="244"
+        y="126"
+        width="46"
+        height="46"
+        rx="2"
+        fill={accent}
+        transform="rotate(-6 267 149)"
+      />
+      <path
+        d="M232 224C268 212 312 208 340 222"
+        fill="none"
+        stroke={ink}
+        strokeOpacity="0.25"
+        strokeWidth="8"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
 export const liveSpecimens: Record<
   LiveFlavorId,
   (swatch: Swatch, who: SiteIdentity) => React.ReactNode
@@ -1116,6 +1176,7 @@ export const liveSpecimens: Record<
   mission: MissionSpecimen,
   maquette: MaquetteSpecimen,
   calibre: CalibreSpecimen,
+  broadside: BroadsideSpecimen,
 };
 
 /** A generic page in an unbuilt edition's palette. */

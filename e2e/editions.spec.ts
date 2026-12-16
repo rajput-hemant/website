@@ -111,6 +111,15 @@ const shapes: Partial<Record<EditionId, EditionShape>> = {
       phone: false,
     },
   },
+  broadside: {
+    customize: { group: "Stock", dark: "Ink" },
+    theme: {
+      role: "button",
+      fromLight: "Print on ink stock (dark theme)",
+      fromDark: "Print on bone stock (light theme)",
+      phone: false,
+    },
+  },
 };
 
 function shapeFor(edition: EditionId): EditionShape {

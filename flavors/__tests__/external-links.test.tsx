@@ -1,4 +1,5 @@
 import * as React from "react";
+import { ExternalLink as Broadside } from "@/flavors/broadside/components/ui/external-link";
 import { ExternalLink as Calibre } from "@/flavors/calibre/components/ui/external-link";
 import { ExternalLink as Darkroom } from "@/flavors/darkroom/components/ui/external-link";
 import { ExternalLink as DrawingSet } from "@/flavors/drawing-set/components/ui/external-link";
@@ -21,6 +22,7 @@ type Anchor = (props: {
 /** Every edition's new-tab link, which CMS socials and project links reach. */
 const LINKS: [string, Anchor][] = [
   ["calibre", Calibre],
+  ["broadside", Broadside],
   ["darkroom", Darkroom],
   ["drawing-set", DrawingSet],
   ["jacquard", Jacquard],

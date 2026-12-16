@@ -84,6 +84,13 @@ export const flavors = {
     status: "live",
     swatch: { ground: "#e9c2ae", ink: "#221c1a", accent: "#1c3491" },
   },
+  broadside: {
+    name: "Broadside",
+    tagline:
+      "One oversized sheet, set in kinetic type, that curls as you read.",
+    status: "live",
+    swatch: { ground: "#e5e3d9", ink: "#0c0d0b", accent: "#c9f23a" },
+  },
 } as const satisfies Record<string, FlavorMeta>;
 
 export type FlavorId = keyof typeof flavors;

@@ -85,6 +85,12 @@
       }
     },
     {
+      "files": ["flavors/broadside/**", "app/f/broadside/**"],
+      "options": {
+        "tailwindStylesheet": "./flavors/broadside/styles.css"
+      }
+    },
+    {
       "files": ["flavors/picker/**", "app/flavors/**"],
       "options": {
         "tailwindStylesheet": "./flavors/picker/styles.css"
