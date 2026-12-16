@@ -48,6 +48,15 @@ export default async function ProjectPage({ params }: Props) {
     { label: "Source on GitHub", href: project.github },
   ].filter((link): link is { label: string; href: string } => !!link.href);
 
+  const sections = [
+    { href: "#brief-heading", label: "The brief" },
+    ...(project.stack.length > 0
+      ? [{ href: "#stack-heading", label: "The stack" }]
+      : []),
+    { href: "#more-projects", label: "Next project" },
+  ];
+  const tools = `${project.stack.length} ${project.stack.length === 1 ? "tool" : "tools"}`;
+
   return (
     <Page>
       <PageHeader
@@ -55,6 +64,11 @@ export default async function ProjectPage({ params }: Props) {
         kicker={`Project ${n} of ${pad2(projects.length)}`}
         title={project.name}
         lede={project.tagline}
+        meta={[
+          { label: "Year", value: project.year ?? "Undated" },
+          { label: "State", value: projectStatusLabels[project.status] },
+          { label: "Stack", value: tools },
+        ]}
         side={
           <SceneSlot
             route="project"
@@ -91,25 +105,22 @@ export default async function ProjectPage({ params }: Props) {
           aria-label="Facts"
           className="lg:sticky lg:top-24 lg:col-span-3 lg:self-start"
         >
-          <dl className="grid gap-5 border-t-2 border-ink pt-4">
-            <div>
-              <dt className="meta">Year</dt>
-              <dd className="figure text-h3">{project.year ?? "Undated"}</dd>
-            </div>
-            <div>
-              <dt className="meta">State</dt>
-              <dd className="text-lead font-semibold">
-                {projectStatusLabels[project.status]}
-              </dd>
-            </div>
-            <div>
-              <dt className="meta">Stack</dt>
-              <dd className="text-lead font-semibold">
-                {project.stack.length}{" "}
-                {project.stack.length === 1 ? "tool" : "tools"}
-              </dd>
-            </div>
-          </dl>
+          <p className="border-t-2 border-ink pt-4 meta">On this sheet</p>
+          <ol className="mt-3">
+            {sections.map((section, i) => (
+              <li key={section.href}>
+                <a
+                  href={section.href}
+                  className="group flex min-h-11 items-baseline gap-4 border-b border-line py-2.5 text-lead font-semibold transition-colors duration-(--duration-ui) fine:hover:text-signal-ink"
+                >
+                  <span aria-hidden className="w-6 meta">
+                    {pad2(i + 1)}
+                  </span>
+                  {section.label}
+                </a>
+              </li>
+            ))}
+          </ol>
         </aside>
         <div className="min-w-0 lg:col-span-8 lg:col-start-5">
           {project.image ? (
@@ -132,7 +143,7 @@ export default async function ProjectPage({ params }: Props) {
             </figure>
           ) : null}
           <section aria-labelledby="brief-heading">
-            <h2 id="brief-heading" className="meta">
+            <h2 id="brief-heading" className="scroll-mt-24 meta">
               The brief
             </h2>
             <RichText
@@ -153,7 +164,7 @@ export default async function ProjectPage({ params }: Props) {
             id="stack-heading"
             n="Built with"
             title="The stack"
-            aside={`${project.stack.length} ${project.stack.length === 1 ? "tool" : "tools"}`}
+            aside={tools}
           />
           <ol className="grid sm:grid-cols-2">
             {project.stack.map((item, i) => (
@@ -173,7 +184,12 @@ export default async function ProjectPage({ params }: Props) {
         </Container>
       ) : null}
 
-      <Container as="nav" aria-label="More projects" className="mt-section">
+      <Container
+        as="nav"
+        id="more-projects"
+        aria-label="More projects"
+        className="mt-section scroll-mt-20"
+      >
         <div className="grid gap-px border-y-2 border-ink sm:grid-cols-2">
           {previous ? (
             <Link

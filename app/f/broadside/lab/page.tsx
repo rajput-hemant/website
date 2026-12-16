@@ -29,11 +29,22 @@ export default function LabPage() {
         meta={[{ label: "On the bench", value: String(labExperiments.length) }]}
       />
       <Container className="mt-section">
-        <ul className="grid gap-10 sm:grid-cols-2 lg:grid-cols-3">
+        <ul
+          className={
+            labExperiments.length > 1
+              ? "grid gap-10 sm:grid-cols-2 lg:grid-cols-3"
+              : "grid gap-10 lg:grid-cols-12"
+          }
+        >
           {labExperiments.map((experiment, i) => {
             const Poster = posters[experiment.slug];
             return (
-              <li key={experiment.slug}>
+              <li
+                key={experiment.slug}
+                className={
+                  labExperiments.length > 1 ? undefined : "lg:col-span-7"
+                }
+              >
                 <Link href={`/lab/${experiment.slug}`} className="group block">
                   <div className="plate rounded-[3px] p-2">
                     <div className="aspect-video overflow-hidden rounded-[2px] ring-signal transition-shadow duration-(--duration-ui) fine:group-hover:ring-2">
