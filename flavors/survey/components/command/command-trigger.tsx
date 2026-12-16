@@ -54,7 +54,7 @@ export function CommandTrigger({
       )}
     >
       <Search aria-hidden strokeWidth={1.75} className="size-4" />
-      <Kbd className="hidden text-ink-faint fine:inline-flex">
+      <Kbd className="hidden text-ink-faint sm:fine:inline-flex">
         <ShortcutHint />
       </Kbd>
     </button>

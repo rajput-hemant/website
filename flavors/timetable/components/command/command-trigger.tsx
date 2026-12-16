@@ -10,7 +10,7 @@ import { useCommandTrigger } from "@/components/semantic/command/use-command-tri
 const preloadDialog = () => void import("./command-dialog");
 
 export type CommandTriggerProps = {
-  /** "header" shows the ⌘K/Ctrl K hint on fine pointers; "dock" is icon-only, for the mobile bar. */
+  /** "header" shows the ⌘K/Ctrl K hint on fine pointers from `sm` (a phone-width window has no room); "dock" is icon-only, for the mobile bar. */
   variant?: "header" | "dock";
   className?: string;
 };
@@ -55,7 +55,7 @@ export function CommandTrigger({
       <Search aria-hidden strokeWidth={1.75} className="size-4" />
       <Kbd
         aria-hidden
-        className="hidden border-on-sign-soft text-on-sign-soft fine:inline-flex"
+        className="hidden border-on-sign-soft whitespace-nowrap text-on-sign-soft sm:fine:inline-flex"
       >
         <ShortcutHint />
       </Kbd>
