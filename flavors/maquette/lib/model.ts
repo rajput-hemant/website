@@ -200,7 +200,11 @@ export type PhasingPlan = {
   phases: Phase[];
   /** The axis: its first month and the year marks along it (0..1). */
   from: string;
-  ticks: { label: string; at: number }[];
+  /**
+   * `phone` is false for a year mark that would print over the first or
+   * last label on a phone's narrow axis (about 140px wide).
+   */
+  ticks: { label: string; at: number; phone: boolean }[];
   /** Months on the axis, for the plan's grid (one line per month). */
   months: number;
 };
@@ -219,6 +223,14 @@ const MONTHS = [
   "Nov",
   "Dec",
 ];
+
+/*
+ * On a phone the axis is about 140px: "Jun 2024" takes its first 35
+ * percent and "Now" its last 15, and a centred year mark is about 25px, so
+ * marks closer than these to either end would print over the end labels.
+ */
+const PHONE_START = 0.45;
+const PHONE_END = 0.77;
 
 /**
  * The phasing plan: each role as a dated phase on one axis from the first
@@ -252,14 +264,20 @@ export function phasingPlan(
   });
   const firstYear = Math.floor(first / 12);
   const firstMonth = first % 12;
-  const ticks: { label: string; at: number }[] = [
-    { label: `${MONTHS[firstMonth] ?? ""} ${firstYear}`, at: 0 },
+  const ticks: PhasingPlan["ticks"] = [
+    { label: `${MONTHS[firstMonth] ?? ""} ${firstYear}`, at: 0, phone: true },
   ];
   for (let y = firstYear + 1; y * 12 <= now; y++) {
     const at = (y * 12 - first) / months;
-    if (at > 0.12 && at < 0.88) ticks.push({ label: String(y), at });
+    if (at > 0.12 && at < 0.88) {
+      ticks.push({
+        label: String(y),
+        at,
+        phone: at > PHONE_START && at < PHONE_END,
+      });
+    }
   }
-  ticks.push({ label: "Now", at: 1 });
+  ticks.push({ label: "Now", at: 1, phone: true });
   return {
     phases,
     from: `${MONTHS[firstMonth] ?? ""} ${firstYear}`,

@@ -32,6 +32,7 @@ export function PhasingPlan({
               style={cssVars({ "--at": `${(tick.at * 100).toFixed(2)}%` })}
               className={cn(
                 "absolute bottom-1 left-(--at) whitespace-nowrap max-sm:text-[10px]",
+                !tick.phone && "max-sm:hidden",
                 i === 0
                   ? ""
                   : i === plan.ticks.length - 1

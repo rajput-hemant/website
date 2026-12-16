@@ -103,6 +103,17 @@ describe("phasingPlan", () => {
     );
   });
 
+  it("keeps a phone's year marks clear of the end labels", () => {
+    // Jun 2024 to Dec 2026: 2025 sits a fifth of the way in, 2026 past half.
+    const marks = phasingPlan(experience, new Date("2026-12-16")).ticks;
+    expect(marks.map((t) => [t.label, t.phone])).toEqual([
+      ["Jun 2024", true],
+      ["2025", false],
+      ["2026", true],
+      ["Now", true],
+    ]);
+  });
+
   it("numbers phases from the oldest", () => {
     const oldest = plan.phases.find((p) => p.n === 1);
     const starts = experience.map((r) => r.startDate).sort();
