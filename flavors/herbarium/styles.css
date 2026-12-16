@@ -1,0 +1,442 @@
+/* Scan only this edition, so another flavor's classes never leak in. */
+@import "tailwindcss" source(none);
+@source "./";
+/* Generated merge tables: their packed strings would read as class names. */
+@source not "./lib/cn-tables.ts";
+@source "../../app/f/herbarium";
+@import "../../components/semantic/prefs/color-scheme.css";
+@import "../../components/semantic/command/shortcut-label.css";
+
+/* The pre-paint script resolves `theme: system`, so `dark:` follows data-theme. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+@custom-variant motion (&:where([data-motion="on"], [data-motion="on"] *));
+@custom-variant fine (@media (hover: hover) and (pointer: fine));
+
+/*
+ * The Herbarium palette (docs/flavors/herbarium.md). Daylight is a laid
+ * rag-paper mount in a cabinet room: oak-gall ink, sage for the pressed
+ * leaves, a dried straw for seed, and one accent, the aniline violet of an
+ * accession stamp. Lamplight is the same sheet under a reading lamp: a deep
+ * moss ground with the ink lifted to bone. Each token is one light-dark()
+ * pair, resolved by color-scheme, which data-theme pins.
+ */
+@theme static {
+  --color-ground: light-dark(#ebe7dc, #131711);
+  --color-raise: light-dark(#f5f2ea, #1a1f18);
+  --color-sheet: light-dark(#f8f6f0, #1d221b);
+  --color-ink: light-dark(#1f2620, #e7e3d5);
+  --color-soft: light-dark(#3f483e, #c2beb0);
+  --color-faint: light-dark(#5a6156, #9d9b8e);
+  --color-line: light-dark(rgb(31 38 32 / 0.15), rgb(231 227 213 / 0.13));
+  --color-line-strong: light-dark(rgb(31 38 32 / 0.4), rgb(231 227 213 / 0.38));
+
+  /* The one accent: aniline violet, the accession stamp's ink. */
+  --color-accent: light-dark(#5b3f8f, #b9a6ec);
+  /* The pressed plant itself. */
+  --color-leaf: light-dark(#6c8757, #93ab7c);
+  --color-dried: light-dark(#a08350, #c4a874);
+
+  /* The glasshouse's dark case, for lab stages. */
+  --color-well: light-dark(#1b2119, #0b0e0a);
+  --color-well-ink: light-dark(#e7e3d5, #d9d5c6);
+
+  --color-danger: light-dark(#8a2a1c, #f09a86);
+  --color-focus: light-dark(#5b3f8f, #b9a6ec);
+
+  /* The scene reads these through tokenColor(). */
+  --color-scene-ink: light-dark(#1f2620, #e2ddcd);
+  --color-scene-leaf: light-dark(#6c8757, #8fa878);
+  --color-scene-dried: light-dark(#a88a55, #b99d68);
+  --color-scene-bloom: light-dark(#6a4aa0, #b29ee8);
+}
+
+@theme {
+  --font-serif:
+    var(--font-source-serif), "Source Serif 4", "Iowan Old Style", Georgia,
+    serif;
+  --font-italic: var(--font-source-serif-italic), var(--font-serif);
+  --font-mono:
+    var(--font-plex-mono), "IBM Plex Mono", ui-monospace, "SFMono-Regular",
+    monospace;
+
+  --text-label: 0.6875rem;
+  --text-label--line-height: 1.35;
+  --text-label-lg: 0.8125rem;
+  --text-label-lg--line-height: 1.35;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.5;
+  --text-base: 1.0625rem;
+  --text-base--line-height: 1.6;
+  --text-lead: 1.25rem;
+  --text-lead--line-height: 1.45;
+  --text-h3: clamp(1.5rem, 1.25rem + 0.8vw, 2rem);
+  --text-h3--line-height: 1.12;
+  --text-h2: clamp(2rem, 1.4rem + 2vw, 3.25rem);
+  --text-h2--line-height: 1.04;
+  --text-title: clamp(2.5rem, 1.5rem + 3.6vw, 4.75rem);
+  --text-title--line-height: 1;
+  --text-display: clamp(2.75rem, 1.2rem + 5.4vw, 6.25rem);
+  --text-display--line-height: 0.95;
+
+  --spacing-gutter: clamp(1rem, 0.2rem + 2.6vw, 3.5rem);
+  --spacing-section: clamp(4.5rem, 2.8rem + 5vw, 8rem);
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+
+  --shadow-sheet:
+    0 0 0 1px var(--color-line), 0 1px 0 rgb(255 255 255 / 0.35) inset,
+    0 30px 60px -44px rgb(31 38 22 / 0.45);
+}
+
+@layer base {
+  :root {
+    color-scheme: light dark;
+    --duration-press: 110ms;
+    --duration-ui: 220ms;
+    /* Laid paper: faint chain lines every 2.6rem, the mould's wires. */
+    --chain: light-dark(rgb(31 38 32 / 0.035), rgb(231 227 213 / 0.025));
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+    font-variant-numeric: oldstyle-nums proportional-nums;
+  }
+
+  html {
+    background: var(--color-ground);
+    scrollbar-gutter: stable;
+    scroll-padding-top: 1.5rem;
+  }
+
+  body {
+    min-height: 100svh;
+    overflow-x: clip;
+    color: var(--color-ink);
+    background:
+      repeating-linear-gradient(
+        90deg,
+        var(--chain) 0 1px,
+        transparent 1px 2.6rem
+      ),
+      var(--color-ground);
+    font-family: var(--font-serif);
+    font-size: var(--text-base);
+    line-height: var(--text-base--line-height);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-serif);
+    font-weight: 400;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
+
+  :is(h1, h2, h3) em,
+  i,
+  em {
+    font-family: var(--font-italic);
+    font-style: italic;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  ::selection {
+    background: var(--color-accent);
+    color: var(--color-sheet);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 3px;
+  }
+
+  a {
+    text-underline-offset: 0.22em;
+    text-decoration-thickness: 1px;
+  }
+
+  mark {
+    background: color-mix(in srgb, var(--color-accent) 16%, transparent);
+    color: inherit;
+    padding: 0 0.15em;
+  }
+
+  html {
+    scrollbar-color: var(--color-faint) var(--color-ground);
+  }
+
+  * {
+    scrollbar-width: thin;
+  }
+}
+
+/* The label's typewriter: small mono capitals, tracked, tabular figures. */
+@utility label {
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  line-height: var(--text-label--line-height);
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums lining-nums;
+  color: var(--color-faint);
+}
+
+/* A Latin binomial: italic, and never broken between genus and epithet. */
+@utility binomial {
+  font-family: var(--font-italic);
+  font-style: italic;
+  letter-spacing: 0;
+}
+
+/* Lining, tabular figures for tables of dates and counts. */
+@utility figures {
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+@layer components {
+  /* A mounted herbarium sheet: the heavier paper, a hairline, a lift off the ground. */
+  .sheet {
+    background: var(--color-sheet);
+    box-shadow: var(--shadow-sheet);
+  }
+
+  /* The accession stamp: aniline violet in a double rule. */
+  .stamp {
+    display: inline-grid;
+    gap: 0.15rem;
+    padding: 0.4rem 0.6rem 0.35rem;
+    border: 1px solid var(--color-accent);
+    outline: 1px solid var(--color-accent);
+    outline-offset: 2px;
+    color: var(--color-accent);
+    font-family: var(--font-mono);
+    font-size: var(--text-label);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+
+  /* The plate's parts, coloured from tokens so the theme flips them. */
+  .plate .stem {
+    stroke: var(--color-ink);
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .plate .blade {
+    stroke: var(--color-ink);
+    stroke-width: 0.75;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+    fill-opacity: 0.34;
+  }
+
+  .plate .blade[data-tone="leaf"] {
+    fill: var(--color-leaf);
+  }
+
+  .plate .blade[data-tone="dried"] {
+    fill: var(--color-dried);
+    fill-opacity: 0.42;
+  }
+
+  .plate .blade[data-tone="bloom"] {
+    fill: var(--color-accent);
+    fill-opacity: 0.4;
+  }
+
+  .plate .line {
+    fill: none;
+    stroke: var(--color-ink);
+    stroke-width: 0.7;
+    stroke-linecap: round;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .plate .line[data-tone="vein"],
+  .plate .line[data-tone="soft"] {
+    stroke-opacity: 0.45;
+  }
+
+  .plate .line[data-tone="accent"] {
+    stroke: var(--color-accent);
+  }
+
+  .press {
+    transition: scale var(--duration-press) var(--ease-out);
+  }
+
+  .press:active {
+    scale: 0.97;
+  }
+
+  [data-motion="off"] .press:active {
+    scale: 0.99;
+  }
+}
+
+/* Motion off (OS or preference): no travel, but colour and opacity still ease, shorter. */
+[data-motion="off"] *,
+[data-motion="off"] *::before,
+[data-motion="off"] *::after {
+  scroll-behavior: auto !important;
+  animation-duration: 1ms !important;
+  animation-iteration-count: 1 !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-motion]) *,
+  html:not([data-motion]) *::before,
+  html:not([data-motion]) *::after {
+    animation-duration: 1ms !important;
+    transition-duration: 120ms !important;
+  }
+}
+
+/*
+ * Page changes turn like a sheet in a folder: the old page lifts away, the
+ * new one settles. The header and the specimen canvas stay put.
+ */
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+
+::view-transition-group(site-header),
+::view-transition-group(scene) {
+  animation: none;
+  z-index: 100;
+}
+
+::view-transition-old(site-header),
+::view-transition-old(scene) {
+  display: none;
+}
+
+::view-transition-new(site-header),
+::view-transition-new(scene) {
+  animation: none;
+}
+
+::view-transition-old(.page-out) {
+  animation: sheet-out 160ms var(--ease-in-out) both;
+}
+
+::view-transition-new(.page-in) {
+  animation: sheet-in 360ms var(--ease-out) 60ms both;
+}
+
+@keyframes sheet-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes sheet-in {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+  }
+}
+
+[data-motion="off"]::view-transition-new(.page-in) {
+  animation: fade 140ms linear both;
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/*
+ * The curriculum vitae on paper. It lives here rather than in a CSS module,
+ * so prefetching /resume never preloads a stylesheet the page doesn't use.
+ */
+@page {
+  size: A4;
+  margin: 13mm 15mm 14mm;
+}
+
+@media print {
+  [data-print="hide"] {
+    display: none !important;
+  }
+
+  html,
+  body {
+    background: white;
+    color: black;
+    color-scheme: light;
+  }
+
+  html:has(.vitae) {
+    font-size: 11px;
+    background: none;
+  }
+
+  body:has(.vitae) {
+    padding: 0;
+  }
+
+  .vitae {
+    max-width: none;
+    padding: 0;
+    box-shadow: none;
+    background: none;
+  }
+
+  .vitae,
+  .vitae * {
+    color: #000 !important;
+    border-color: #000 !important;
+    box-shadow: none !important;
+  }
+
+  .vitae a {
+    text-decoration: none;
+  }
+
+  .vitae h2 {
+    break-after: avoid;
+  }
+
+  .print-keep {
+    break-inside: avoid;
+  }
+
+  /* Sheets print as plates: no lift, the plant in ink. */
+  .sheet {
+    box-shadow: none;
+    border: 0.5pt solid #000;
+    break-inside: avoid;
+  }
+}
+
+/*
+ * The canvas is screen only. On paper every slot prints its static plate,
+ * drawn from the same generated geometry, even where the live scene hid it.
+ */
+@media print {
+  canvas,
+  [data-scene-root] {
+    display: none !important;
+  }
+
+  [data-scene-poster] {
+    opacity: 1 !important;
+    visibility: visible !important;
+  }
+}

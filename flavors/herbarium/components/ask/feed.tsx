@@ -1,0 +1,44 @@
+import type { Question } from "@/lib/data/types";
+
+import { letterLabel } from "./labels";
+import { Thread } from "./thread";
+
+/** Published threads, latest activity first. Numbers count down from `startNumber`, so they never shift. */
+export function Feed({
+  threads,
+  startNumber,
+}: {
+  threads: Question[];
+  startNumber: number;
+}) {
+  if (threads.length === 0) {
+    return (
+      <div className="bg-raise px-6 py-12 text-center shadow-sheet ring-1 ring-line">
+        <p className="text-[1.625rem] leading-tight">No letters on file yet.</p>
+        <p className="mx-auto mt-3 max-w-[42ch] text-soft">
+          Ask about something I built, how I work, or anything on your mind. The
+          first letter could be yours.
+        </p>
+        <a
+          href="#start"
+          className="mt-6 inline-flex min-h-11 items-center underline decoration-accent decoration-2 underline-offset-[0.3em]"
+        >
+          Write the first letter
+        </a>
+      </div>
+    );
+  }
+  return (
+    <ol className="grid gap-5">
+      {threads.map((thread, i) => (
+        <li
+          key={thread.id}
+          data-scene-item={`letter:${thread.id}`}
+          className="sheet px-4 py-6 sm:px-7 sm:py-8"
+        >
+          <Thread thread={thread} label={letterLabel(startNumber - i)} />
+        </li>
+      ))}
+    </ol>
+  );
+}
