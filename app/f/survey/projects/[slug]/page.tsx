@@ -99,7 +99,7 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
       </PageHeader>
 
       <Container className="mt-section grid gap-x-12 gap-y-14 lg:grid-cols-12">
-        <section aria-labelledby="report-heading" className="lg:col-span-7">
+        <section aria-labelledby="report-heading" className="lg:col-span-6">
           <SectionHead id="report-heading" as="h2" title="Field notes" />
           {project.image ? (
             <Image
@@ -119,7 +119,7 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
         </section>
         <section
           aria-labelledby="instruments-heading"
-          className="lg:col-span-4 lg:col-start-9"
+          className="lg:col-span-5 lg:col-start-8"
         >
           <SectionHead
             id="instruments-heading"

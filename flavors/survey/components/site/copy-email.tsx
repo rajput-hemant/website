@@ -21,13 +21,17 @@ export function CopyEmail({
       data-cursor="Copy"
       className={className}
     >
-      <span className="relative">
-        Copy email
-        {/* Beside the label, so confirming never moves the page. */}
+      {/* One cell, two words: confirming swaps them in place, so the page never moves or widens. */}
+      <span
+        data-shown={clipboard.copied ? "" : undefined}
+        className="group/copy inline-grid"
+      >
+        <span className="col-start-1 row-start-1 transition-opacity duration-150 group-data-[shown]/copy:opacity-0">
+          Copy email
+        </span>
         <span
           aria-hidden
-          data-shown={clipboard.copied ? "" : undefined}
-          className="copied caps pointer-events-none absolute top-1/2 left-full ml-2 -translate-y-1/2 whitespace-nowrap text-wood"
+          className="copied caps pointer-events-none col-start-1 row-start-1 text-wood"
         >
           Copied
         </span>

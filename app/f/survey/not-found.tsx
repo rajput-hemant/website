@@ -34,10 +34,12 @@ export default async function NotFound() {
                   <Link
                     href={item.href}
                     data-scene-item={`place:${item.href}`}
-                    className="flex min-h-12 items-baseline justify-between gap-3 border-b border-rule py-3 fine:hover:text-water"
+                    className="flex min-h-12 flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 border-b border-rule py-3 fine:hover:text-water"
                   >
                     <span className="font-display text-lead">{item.label}</span>
-                    <span className="caps text-ink-faint">{item.sheet}</span>
+                    <span className="caps whitespace-nowrap text-ink-faint">
+                      {item.sheet}
+                    </span>
                   </Link>
                 </li>
               ))}
