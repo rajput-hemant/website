@@ -4,10 +4,7 @@ import Link from "next/link";
 import { nav } from "@/flavors/jacquard/content";
 import { cn } from "@/flavors/jacquard/lib/utils";
 
-import { usePublicPathname } from "@/lib/public-pathname";
-
-export const isActive = (pathname: string, href: string) =>
-  pathname === href || pathname.startsWith(`${href}/`);
+import { isActivePath, usePublicPathname } from "@/lib/public-pathname";
 
 /**
  * Cards 2 to 5, each with its count as a superscript (projects, roles). The
@@ -29,7 +26,9 @@ export function NavLinks({
           <li key={item.href}>
             <Link
               href={item.href}
-              aria-current={isActive(pathname, item.href) ? "page" : undefined}
+              aria-current={
+                isActivePath(pathname, item.href) ? "page" : undefined
+              }
               className="group flex min-h-11 items-center text-sm font-medium text-ink-soft transition-colors duration-(--duration-ui) ease-out aria-[current=page]:text-ink fine:hover:text-ink"
             >
               <span className="border-b border-transparent py-1 transition-[border-color] duration-(--duration-ui) ease-out group-aria-[current=page]:border-madder fine:group-hover:border-madder">

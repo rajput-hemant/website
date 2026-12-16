@@ -4,10 +4,7 @@ import Link from "next/link";
 import { nav } from "@/flavors/darkroom/content";
 import { cn } from "@/flavors/darkroom/lib/utils";
 
-import { usePublicPathname } from "@/lib/public-pathname";
-
-export const isActive = (pathname: string, href: string) =>
-  pathname === href || pathname.startsWith(`${href}/`);
+import { isActivePath, usePublicPathname } from "@/lib/public-pathname";
 
 /** Frames 01 to 04 of the roll. The current page gets a wax underline. */
 export function NavLinks({ className }: { className?: string }) {
@@ -18,7 +15,9 @@ export function NavLinks({ className }: { className?: string }) {
         <li key={item.href}>
           <Link
             href={item.href}
-            aria-current={isActive(pathname, item.href) ? "page" : undefined}
+            aria-current={
+              isActivePath(pathname, item.href) ? "page" : undefined
+            }
             className="group flex min-h-11 items-center gap-1.5 text-sm leading-none font-medium text-soft transition-colors duration-(--duration-ui) aria-[current=page]:text-ink fine:hover:text-ink"
           >
             <span aria-hidden className="edge text-[0.75rem] tracking-[0.1em]">

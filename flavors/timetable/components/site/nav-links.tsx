@@ -4,11 +4,7 @@ import Link from "next/link";
 import { nav } from "@/flavors/timetable/content";
 import { cn } from "@/flavors/timetable/lib/utils";
 
-import { usePublicPathname } from "@/lib/public-pathname";
-
-export function isActive(pathname: string, href: string) {
-  return pathname === href || pathname.startsWith(`${href}/`);
-}
+import { isActivePath, usePublicPathname } from "@/lib/public-pathname";
 
 /**
  * The platform nav on the sign band: a numbered platform plate, then the
@@ -23,7 +19,9 @@ export function NavLinks({ className }: { className?: string }) {
         <li key={item.href} className="min-w-0">
           <Link
             href={item.href}
-            aria-current={isActive(pathname, item.href) ? "page" : undefined}
+            aria-current={
+              isActivePath(pathname, item.href) ? "page" : undefined
+            }
             data-scene-item={`platform:${item.href}`}
             data-scene-label={item.board.join("|")}
             className="group flex min-h-11 items-center gap-2.5 text-[0.9375rem] leading-none font-semibold text-on-sign max-lg:min-h-13 max-lg:flex-col max-lg:justify-center max-lg:gap-1.5 max-lg:text-[0.8125rem]"

@@ -4,10 +4,7 @@ import Link from "next/link";
 import { nav } from "@/flavors/mission/content";
 import { cn } from "@/flavors/mission/lib/utils";
 
-import { usePublicPathname } from "@/lib/public-pathname";
-
-export const isActive = (pathname: string, href: string) =>
-  pathname === href || pathname.startsWith(`${href}/`);
+import { isActivePath, usePublicPathname } from "@/lib/public-pathname";
 
 /**
  * Sections 2.0 to 5.0. A red square marks the current one, and the one
@@ -21,7 +18,9 @@ export function NavLinks({ className }: { className?: string }) {
         <li key={item.href}>
           <Link
             href={item.href}
-            aria-current={isActive(pathname, item.href) ? "page" : undefined}
+            aria-current={
+              isActivePath(pathname, item.href) ? "page" : undefined
+            }
             className="group relative flex min-h-11 items-center font-display text-[0.9375rem] leading-none font-bold text-ink-soft transition-colors duration-(--duration-ui) ease-out aria-[current=page]:text-ink fine:hover:text-ink"
           >
             <i

@@ -4,10 +4,7 @@ import Link from "next/link";
 import { nav } from "@/flavors/press/content";
 import { cn } from "@/flavors/press/lib/utils";
 
-import { usePublicPathname } from "@/lib/public-pathname";
-
-export const isActive = (pathname: string, href: string) =>
-  pathname === href || pathname.startsWith(`${href}/`);
+import { isActivePath, usePublicPathname } from "@/lib/public-pathname";
 
 /** Sheets 2 to 5. The current sheet is underlined in pink, like a mark on the proof. */
 export function NavLinks({ className }: { className?: string }) {
@@ -18,7 +15,9 @@ export function NavLinks({ className }: { className?: string }) {
         <li key={item.href}>
           <Link
             href={item.href}
-            aria-current={isActive(pathname, item.href) ? "page" : undefined}
+            aria-current={
+              isActivePath(pathname, item.href) ? "page" : undefined
+            }
             data-cursor={`Sheet ${item.n}`}
             className="group relative flex min-h-11 items-center gap-1.5 text-sm leading-none font-semibold"
           >

@@ -6,10 +6,7 @@ import { askHour } from "@/flavors/calibre/lib/beat";
 import { roman } from "@/flavors/calibre/lib/movement";
 import { cn } from "@/flavors/calibre/lib/utils";
 
-import { usePublicPathname } from "@/lib/public-pathname";
-
-export const isActive = (pathname: string, href: string) =>
-  pathname === href || pathname.startsWith(`${href}/`);
+import { isActivePath, usePublicPathname } from "@/lib/public-pathname";
 
 /**
  * The four pages at their hour marks: XII Projects, III Experience, VI Lab,
@@ -25,7 +22,9 @@ export function NavLinks({ className }: { className?: string }) {
         <li key={item.href}>
           <Link
             href={item.href}
-            aria-current={isActive(pathname, item.href) ? "page" : undefined}
+            aria-current={
+              isActivePath(pathname, item.href) ? "page" : undefined
+            }
             onPointerEnter={() => askHour(item.hour)}
             onPointerLeave={() => askHour(null)}
             onFocus={() => askHour(item.hour)}
