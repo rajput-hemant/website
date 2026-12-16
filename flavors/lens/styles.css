@@ -1,0 +1,493 @@
+/* Scan only this edition, so another flavor's classes never leak in. */
+@import "tailwindcss" source(none);
+@source "./";
+/* Generated merge tables: their packed strings would read as class names. */
+@source not "./lib/cn-tables.ts";
+@source "../../app/f/lens";
+@import "../../components/semantic/prefs/color-scheme.css";
+@import "../../components/semantic/command/shortcut-label.css";
+
+/* The pre-paint script resolves `theme: system`, so `dark:` follows data-theme. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+@custom-variant motion (&:where([data-motion="on"], [data-motion="on"] *));
+@custom-variant fine (@media (hover: hover) and (pointer: fine));
+
+/*
+ * The Lens palette (docs/flavors/lens.md). Bright field by day: a cool,
+ * nearly white bench under even light, graphite type. Dark field by night:
+ * the same bench unlit, the type and the glass lit from the side. One
+ * accent, a spectral violet blue, for focus, links and the current plate.
+ * Each token is one light-dark() pair, resolved by color-scheme, which
+ * data-theme pins, so an explicit choice wins over the OS.
+ */
+@theme static {
+  --color-ground: light-dark(#f1f2f0, #0c0d0f);
+  --color-raise: light-dark(#f8f9f7, #141619);
+  --color-well: light-dark(#e7e9e6, #08090a);
+  --color-ink: light-dark(#131518, #e9ebe8);
+  --color-soft: light-dark(#464b51, #aab0b5);
+  --color-faint: light-dark(#5f656c, #8a9197);
+  --color-line: light-dark(rgb(19 21 24 / 0.1), rgb(233 235 232 / 0.1));
+  --color-line-strong: light-dark(rgb(19 21 24 / 0.3), rgb(233 235 232 / 0.3));
+
+  /* The beam: links, focus and the current plate. */
+  --color-beam: light-dark(#3b44c9, #a9afff);
+  --color-danger: light-dark(#a31d24, #ff8a80);
+  --color-focus: light-dark(#3b44c9, #a9afff);
+
+  /* The spectrum, for the one hairline where light is split on purpose. */
+  --color-red: light-dark(#d43a2f, #ff6b5e);
+  --color-green: light-dark(#2f8f4e, #6fd391);
+  --color-violet: light-dark(#5b3fd0, #a68bff);
+
+  /*
+   * The glass reads these through tokenColor(): its edge in the drawing, the
+   * studio it reflects (a floor, a sky and a softbox key), the faint tint of
+   * thick glass, and the shadow it casts on the plate.
+   */
+  --color-glass-edge: light-dark(#3a3f47, #c9d2e0);
+  --color-glass-floor: light-dark(#2a2e35, #030405);
+  --color-glass-sky: light-dark(#ffffff, #1a1f27);
+  --color-glass-key: light-dark(#ffffff, #eef2ff);
+  --color-glass-tint: light-dark(#e3e9f1, #cfd8e8);
+  --color-glass-shadow: light-dark(#1a1d22, #000000);
+}
+
+@theme {
+  --font-sans:
+    var(--font-geist), "Geist", ui-sans-serif, system-ui, -apple-system,
+    sans-serif;
+  --font-mono:
+    var(--font-geist-mono), "Geist Mono", ui-monospace, "SFMono-Regular",
+    monospace;
+  --font-italic: var(--font-instrument-italic), "Instrument Serif", serif;
+
+  --text-micro: 0.6875rem;
+  --text-micro--line-height: 1.35;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.5;
+  --text-base: 1.0625rem;
+  --text-base--line-height: 1.6;
+  --text-lead: clamp(1.1875rem, 1.05rem + 0.4vw, 1.375rem);
+  --text-lead--line-height: 1.45;
+  --text-h3: clamp(1.5rem, 1.25rem + 0.8vw, 2rem);
+  --text-h3--line-height: 1.15;
+  --text-h2: clamp(2.125rem, 1.4rem + 2.4vw, 3.5rem);
+  --text-h2--line-height: 1.04;
+  --text-title: clamp(2.75rem, 1.3rem + 5.2vw, 6.25rem);
+  --text-title--line-height: 0.98;
+  --text-display: clamp(3.25rem, 1.2rem + 7.6vw, 8.75rem);
+  --text-display--line-height: 0.92;
+  --text-plate: 1rem;
+  --text-plate--line-height: 1;
+
+  --spacing-gutter: clamp(1.25rem, 0.4rem + 3.2vw, 4rem);
+
+  /* A pane lifted off the bench: a hairline and a long, soft fall. */
+  --shadow-lift:
+    0 0 0 1px var(--color-line), 0 30px 60px -36px rgb(10 12 16 / 0.42);
+  --spacing-section: clamp(6rem, 3.5rem + 7vw, 11rem);
+
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in: cubic-bezier(0.55, 0.05, 0.68, 0.19);
+  --ease-lens: cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+@layer base {
+  :root {
+    color-scheme: light dark;
+    --duration-press: 120ms;
+    --duration-ui: 220ms;
+    --duration-slow: 520ms;
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+  }
+
+  html {
+    background: var(--color-ground);
+    scrollbar-gutter: stable;
+    scroll-padding-top: 6rem;
+  }
+
+  body {
+    min-height: 100svh;
+    overflow-x: clip;
+    color: var(--color-ink);
+    background: var(--color-ground);
+    font-family: var(--font-sans);
+    font-size: var(--text-base);
+    line-height: var(--text-base--line-height);
+    font-weight: 400;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-weight: 300;
+    letter-spacing: -0.035em;
+    text-wrap: balance;
+  }
+
+  h3 {
+    font-weight: 400;
+    letter-spacing: -0.02em;
+  }
+
+  :is(h1, h2, h3) em {
+    font-family: var(--font-italic);
+    font-style: italic;
+    font-weight: 400;
+    letter-spacing: -0.01em;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  ::selection {
+    background: var(--color-beam);
+    color: var(--color-ground);
+  }
+
+  :focus-visible {
+    outline: 1.5px solid var(--color-focus);
+    outline-offset: 4px;
+    border-radius: 2px;
+  }
+
+  a {
+    text-underline-offset: 0.28em;
+    text-decoration-thickness: 1px;
+  }
+
+  mark {
+    background: color-mix(in srgb, var(--color-beam) 16%, transparent);
+    color: inherit;
+    padding: 0 0.15em;
+  }
+}
+
+/* Scrollbars: a hairline rail and a graphite thumb that turns to the beam. */
+@layer base {
+  html {
+    scrollbar-color: var(--color-line-strong) transparent;
+  }
+
+  * {
+    scrollbar-width: thin;
+  }
+
+  ::-webkit-scrollbar {
+    width: 9px;
+    height: 9px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    border: 3px solid var(--color-ground);
+    border-radius: 5px;
+    background: var(--color-line-strong);
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--color-beam);
+  }
+}
+
+/* The bench's micro type: plate numbers, indices, dates and labels. */
+@utility micro {
+  font-family: var(--font-mono);
+  font-size: var(--text-micro);
+  line-height: var(--text-micro--line-height);
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums slashed-zero;
+  color: var(--color-faint);
+}
+
+/* Figures set in the mono: years, months, counts. */
+@utility figure {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums slashed-zero;
+  letter-spacing: -0.01em;
+}
+
+@layer components {
+  /*
+   * The bench: the plate, the drawn lens and the glass. Its size never
+   * depends on its content, so the scene can take it over without a shift.
+   */
+  .bench {
+    container-type: size;
+    position: relative;
+    isolation: isolate;
+  }
+
+  .plate {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    padding: clamp(0.875rem, 2.4cqmin, 1.5rem);
+    color: var(--color-ink);
+    pointer-events: none;
+    user-select: none;
+  }
+
+  .plate-title {
+    display: inline-block;
+    font-weight: 300;
+    font-size: calc(var(--fit, 20) * 1cqw);
+    line-height: 1;
+    letter-spacing: -0.045em;
+    white-space: nowrap;
+  }
+
+  /* The optical axis and its scale, which the glass bends. */
+  .plate-axis {
+    position: absolute;
+    left: clamp(0.875rem, 2.4cqmin, 1.5rem);
+    right: clamp(0.875rem, 2.4cqmin, 1.5rem);
+    top: 50%;
+    height: 1px;
+    background: var(--color-line-strong);
+  }
+
+  .plate-scale {
+    position: absolute;
+    left: clamp(0.875rem, 2.4cqmin, 1.5rem);
+    right: clamp(0.875rem, 2.4cqmin, 1.5rem);
+    top: calc(50% + 0.5rem);
+    height: 6px;
+    color: var(--color-line-strong);
+    --tick: 12px;
+    background: repeating-linear-gradient(
+      90deg,
+      currentColor 0 1px,
+      transparent 1px var(--tick)
+    );
+  }
+
+  @keyframes focus-in {
+    from {
+      opacity: 0;
+      filter: blur(6px);
+    }
+  }
+
+  /* The drawn lens: the poster, and the whole lens without the scene. */
+  .loupe {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 58cqmin;
+    height: 58cqmin;
+    translate: -50% -50%;
+    overflow: hidden;
+    background: var(--color-ground);
+  }
+
+  .loupe-copy {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 100cqw;
+    height: 100cqh;
+    translate: -50% -50%;
+    scale: 1.24;
+    display: grid;
+    place-items: center;
+  }
+
+  .loupe-copy .plate-title {
+    text-shadow:
+      -0.014em 0 0 color-mix(in srgb, var(--color-red) 55%, transparent),
+      0.014em 0 0 color-mix(in srgb, var(--color-violet) 55%, transparent);
+  }
+
+  /* The one spectral hairline: the current page in the header. */
+  .spectrum {
+    background: linear-gradient(
+      90deg,
+      var(--color-red),
+      var(--color-green) 50%,
+      var(--color-violet)
+    );
+  }
+
+  .press {
+    transition: scale var(--duration-press) var(--ease-out);
+  }
+
+  .press:active {
+    scale: 0.97;
+  }
+
+  [data-motion="off"] .press:active {
+    scale: 0.99;
+  }
+
+  /* A card on the bench: a hairline frame, no shadow. */
+  .sheet {
+    background: color-mix(in srgb, var(--color-raise) 80%, transparent);
+    box-shadow: inset 0 0 0 1px var(--color-line);
+  }
+}
+
+/* Motion off (OS or preference): no travel, but colour and opacity still ease, shorter. */
+[data-motion="off"] *,
+[data-motion="off"] *::before,
+[data-motion="off"] *::after {
+  scroll-behavior: auto !important;
+  animation-duration: 1ms !important;
+  animation-iteration-count: 1 !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-motion]) *,
+  html:not([data-motion]) *::before,
+  html:not([data-motion]) *::after {
+    animation-duration: 1ms !important;
+    transition-duration: 120ms !important;
+  }
+}
+
+/*
+ * Page changes: the old page dims out, the new one comes into focus. The
+ * header and the glass stay where they are.
+ */
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+
+::view-transition-group(site-header),
+::view-transition-group(lens-canvas) {
+  animation: none;
+  z-index: 100;
+}
+
+::view-transition-old(site-header),
+::view-transition-old(lens-canvas) {
+  display: none;
+}
+
+::view-transition-new(site-header),
+::view-transition-new(lens-canvas) {
+  animation: none;
+}
+
+::view-transition-old(.page-out) {
+  animation: dim-out 160ms var(--ease-in) both;
+}
+
+::view-transition-new(.page-in) {
+  animation: focus-in 420ms var(--ease-out) 60ms both;
+}
+
+@keyframes dim-out {
+  to {
+    opacity: 0;
+  }
+}
+
+[data-motion="off"]::view-transition-old(.page-out) {
+  animation: dim-out 100ms linear both;
+}
+
+[data-motion="off"]::view-transition-new(.page-in) {
+  animation: fade 140ms linear both;
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/*
+ * The data sheet on paper. It lives here rather than in a CSS module, so
+ * prefetching /resume never preloads a stylesheet the page doesn't use.
+ */
+@page {
+  size: A4;
+  margin: 13mm 15mm 14mm;
+}
+
+@media print {
+  [data-print="hide"] {
+    display: none !important;
+  }
+
+  html,
+  body {
+    background: white;
+    color: black;
+  }
+
+  html:has(.data-sheet) {
+    font-size: 11px;
+    color-scheme: light;
+    background: none;
+  }
+
+  body:has(.data-sheet) {
+    padding: 0;
+  }
+
+  .data-sheet {
+    max-width: none;
+    padding: 0;
+    box-shadow: none;
+    background: none;
+  }
+
+  .data-sheet,
+  .data-sheet * {
+    color: #000 !important;
+    border-color: #000 !important;
+    box-shadow: none !important;
+  }
+
+  .data-sheet a {
+    text-decoration: none;
+  }
+
+  .data-sheet h2 {
+    break-after: avoid;
+  }
+
+  .print-keep {
+    break-inside: avoid;
+  }
+
+  /* On paper the bench is a small plate with its drawn lens; the canvas stays home. */
+  .bench {
+    height: 16rem !important;
+    position: relative !important;
+    top: auto !important;
+    break-inside: avoid;
+  }
+}
+
+/* The 3D layer is screen only: canvases and their hosts do not print. */
+@media print {
+  canvas,
+  [data-scene-root] {
+    display: none !important;
+  }
+
+  [data-scene-poster] {
+    opacity: 1 !important;
+  }
+}

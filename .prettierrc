@@ -89,6 +89,12 @@
       "options": {
         "tailwindStylesheet": "./flavors/picker/styles.css"
       }
+    },
+    {
+      "files": ["flavors/lens/**", "app/f/lens/**"],
+      "options": {
+        "tailwindStylesheet": "./flavors/lens/styles.css"
+      }
     }
   ]
 }
