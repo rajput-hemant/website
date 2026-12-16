@@ -116,7 +116,10 @@ export function Hero({
                 ]
               : []),
             { label: "Location", value: profile.location },
-            { label: "Contact", value: profile.email },
+            {
+              label: "Contact",
+              value: <span className="break-all">{profile.email}</span>,
+            },
           ]}
           sheet={sheet}
           total={total}
