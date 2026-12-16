@@ -301,8 +301,8 @@
 
 /*
  * Page changes settle in like a sheet laid on a table: the old page lifts
- * away, the new one rises a few pixels into place. The header and the
- * scene stay put.
+ * away, the new one rises a few pixels into place. The header, the stage
+ * and the canvas over it (each named once) stay put.
  */
 ::view-transition {
   pointer-events: none;
@@ -314,17 +314,20 @@
 }
 
 ::view-transition-group(site-header),
+::view-transition-group(stage),
 ::view-transition-group(scene) {
   animation: none;
   z-index: 100;
 }
 
 ::view-transition-old(site-header),
+::view-transition-old(stage),
 ::view-transition-old(scene) {
   display: none;
 }
 
 ::view-transition-new(site-header),
+::view-transition-new(stage),
 ::view-transition-new(scene) {
   animation: none;
 }

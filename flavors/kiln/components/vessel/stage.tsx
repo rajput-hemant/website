@@ -42,7 +42,7 @@ export function Stage({
       data-scene-slot
       data-scene-route={route}
       data-scene-board={board}
-      style={{ viewTransitionName: "scene" }}
+      style={{ viewTransitionName: "stage" }}
       className={cn("stage", className)}
     >
       <div
