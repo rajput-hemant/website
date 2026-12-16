@@ -152,6 +152,26 @@ describe("the generator", () => {
   });
 });
 
+describe("pressing", () => {
+  it("lays every blade face up on the sheet, as a mounted specimen", () => {
+    const statuses: GrowthInput["status"][] = [
+      "active",
+      "maintained",
+      "archived",
+      "wip",
+    ];
+    for (const slug of ["infinitunes", "lipi", "calculator", "shellai"]) {
+      for (const status of statuses) {
+        const plant = growSpecimen(growthParams(input({ slug, status }), 2026));
+        for (const b of plant.blades) {
+          const facing = Math.abs(b.dir.x * b.side.y - b.dir.y * b.side.x);
+          expect(facing).toBeGreaterThan(0.6);
+        }
+      }
+    }
+  });
+});
+
 describe("the buffers", () => {
   it("give every vertex a position, origin, span and tone, and index inside the mesh", () => {
     const { lines, blades, tubes } = buildBuffers(

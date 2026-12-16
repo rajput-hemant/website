@@ -231,7 +231,6 @@ export function drawPlate(
   for (const m of specimen.marks) {
     // The plate shows the grown plant: the seed coat has gone.
     if (m.tone === "seed") continue;
-    if (detail === "thumb" && m.tone !== "ink") continue;
     push(lines, m.tone, `M${m.points.map(xy).join("L")}`);
   }
 

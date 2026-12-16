@@ -2,12 +2,10 @@ import type { ProjectStatus } from "@/lib/data/types";
 
 import { createRng, hashString } from "./random";
 import {
-  add,
   addScaled,
   basis,
   cross,
   normalize,
-  scale,
   sub,
   tilt,
   UP,
@@ -216,6 +214,21 @@ const LEAF = 0.3;
 /** Past this many blades a plant stops leafing: a sheet, not a thicket. */
 const MAX_BLADES = 64;
 const DOWN = vec(0, -1, 0);
+const TOWARD = vec(0, 0, 1);
+/** How much depth a pressed part keeps: the rest is folded into the sheet's plane. */
+const PRESS = 0.3;
+
+/**
+ * A direction as a collector presses it: its depth (z) folded sideways into
+ * the plane of the sheet, so leaves and branches fan out flat to the viewer
+ * the way they lie on a mounted specimen, instead of pointing at it edge on.
+ * Keeps a little depth so the plant still turns in the jar.
+ */
+export function press(d: Vec3): Vec3 {
+  const side = d.x >= 0 ? 1 : -1;
+  const x = side * Math.sqrt(d.x * d.x + d.z * d.z * (1 - PRESS * PRESS));
+  return normalize(vec(x, d.y, d.z * PRESS));
+}
 
 /** Half-width of a blade at `u` (0 base, 1 tip), as a share of its full width. */
 export function bladeWidth(shape: BladeShape, u: number): number {
@@ -277,15 +290,17 @@ export function growSpecimen(params: GrowthParams): Specimen {
 
   const blade = (
     node: Vec3,
-    dir: Vec3,
+    raw: Vec3,
     size: number,
     shape: BladeShape,
     tone: Tone,
     t: number,
     droop: number
   ) => {
+    // The blade lies face up on the sheet: its width runs across the plane.
+    const dir = press(raw);
     const side = normalize(
-      cross(dir, Math.abs(dir.y) > 0.98 ? vec(1, 0, 0) : UP)
+      cross(dir, Math.abs(dir.z) > 0.98 ? vec(1, 0, 0) : TOWARD)
     );
     const length = height * LEAF * size;
     const aspect =
@@ -340,9 +355,11 @@ export function growSpecimen(params: GrowthParams): Specimen {
   const flower = (at: Vec3, dir: Vec3, size: number, t: number) => {
     const petals = params.seed % 2 === 0 ? 5 : 4;
     const turn = rng.next() * Math.PI;
+    // Pressed face up, as flowers are mounted: the corolla a flat star.
     for (let j = 0; j < petals; j++) {
-      const petalDir = tilt(dir, 1.1, turn + (j / petals) * Math.PI * 2);
-      blade(at, petalDir, size, "petal", "bloom", t + j * 0.004, 0.04);
+      const a = turn + (j / petals) * Math.PI * 2;
+      const petalDir = vec(Math.cos(a), Math.sin(a), 0.2);
+      blade(at, petalDir, size * 0.62, "petal", "bloom", t + j * 0.004, 0);
     }
     for (let j = 0; j < 5; j++) {
       const stamen = tilt(dir, 0.35, turn + j * 1.3);
@@ -510,7 +527,7 @@ export function growSpecimen(params: GrowthParams): Specimen {
             blade(
               p,
               tilt(d, 1.25, azimuth + side),
-              1.5,
+              1.1,
               "round",
               "leaf",
               t,
@@ -539,7 +556,9 @@ export function growSpecimen(params: GrowthParams): Specimen {
         for (const side of from) {
           grow({
             from: p,
-            dir: tilt(d, rng.range(0.62, 0.95), side + rng.signed() * 0.2),
+            dir: press(
+              tilt(d, rng.range(0.62, 0.95), side + rng.signed() * 0.2)
+            ),
             length: (axis.length - travelled) * rng.range(0.55, 0.78),
             nodes: Math.max(2, Math.round((n - i) * 0.7)),
             order: axis.order + 1,
@@ -632,17 +651,11 @@ export function growSpecimen(params: GrowthParams): Specimen {
   if (params.habit === "rosette" && !seedling) {
     const count = params.nodes + 2;
     for (let j = 0; j < count; j++) {
-      const azimuth = j * GOLDEN;
-      const elevation = rng.range(0.25, 0.6);
-      const dir = normalize(
-        add(
-          scale(
-            vec(Math.cos(azimuth), 0, Math.sin(azimuth)),
-            Math.cos(elevation)
-          ),
-          scale(UP, Math.sin(elevation))
-        )
-      );
+      // Pressed, a rosette fans out across the sheet: the golden ratio
+      // spreads the leaves round the fan without two landing together.
+      const fan = ((j * GOLDEN) / (Math.PI * 2)) % 1;
+      const lean = (fan * 2 - 1) * 1.38;
+      const dir = vec(Math.sin(lean), Math.cos(lean), rng.signed() * 0.12);
       const dried = seeding && rng.chance(0.75);
       blade(
         vec(0, 0.01 * height, 0),
@@ -658,7 +671,9 @@ export function growSpecimen(params: GrowthParams): Specimen {
     for (let j = 0; j < scapes; j++) {
       grow({
         from: vec(0, 0.01 * height, 0),
-        dir: tilt(UP, j === 0 ? 0.06 : rng.range(0.18, 0.32), j * 2.4 + 0.5),
+        dir: press(
+          tilt(UP, j === 0 ? 0.06 : rng.range(0.18, 0.32), j * 2.4 + 0.5)
+        ),
         length: height * (j === 0 ? 1 : rng.range(0.62, 0.82)),
         nodes: Math.max(3, params.nodes - 2),
         order: 0,
