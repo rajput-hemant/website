@@ -30,12 +30,13 @@ import {
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
+  PerspectiveCamera,
   PlaneGeometry,
-  type PerspectiveCamera,
 } from "three";
 
 import { kick, motionOn, settle, tween } from "@/lib/scene/clock";
 import { tokenColor, watchTheme } from "@/lib/scene/colors";
+import { releaseGpu } from "@/lib/scene/release";
 import {
   input,
   onSceneEvent,
@@ -47,7 +48,7 @@ import { SceneMonitor } from "@/components/semantic/scene/scene-monitor";
 
 import { createExtras } from "./extras";
 import { createModules, sharedAtlas, turnModules } from "./flaps";
-import { glyphGeometry, type GlyphRun } from "./views/glyphs";
+import { glyphGeometry, sharedGlyphs, type GlyphRun } from "./views/glyphs";
 
 const { W, H, D, rodX } = HOUSING;
 const ROD = 6;
@@ -118,7 +119,7 @@ function createPlate(handle: string) {
   };
 }
 
-function createWorld(handle: string) {
+export function createWorld(handle: string) {
   const root = new Group();
   root.add(new HemisphereLight(0xffffff, 0x3a4450, 1.1));
   const sun = new DirectionalLight(0xffffff, 1.6);
@@ -220,7 +221,6 @@ function createWorld(handle: string) {
   };
   let lineColours: string[] = [];
   colours();
-  const offTheme = watchTheme(colours);
 
   const homeFrame = poseFrame(poses.home);
   const base = {
@@ -333,17 +333,36 @@ function createWorld(handle: string) {
   }
 
   update(sceneStore.getState());
-  const offStore = sceneStore.subscribe((state) => {
-    update(state);
-    kick();
-  });
 
-  const offEvents = onSceneEvent((event) => {
-    if (event.type !== "ask:sent") return;
-    noticeUntil = time + 6;
-    setBoard(ASK_SENT_BOARD);
-    kick();
-  });
+  /**
+   * Theme, store and the ask notice, bound while the indicator is mounted.
+   * Attaching again (a remount) first catches up with whatever changed
+   * meanwhile; detaching also frees the GPU copies (the session's flap
+   * atlas stays), which three.js uploads again on a later attach.
+   */
+  function attach() {
+    colours();
+    update(sceneStore.getState());
+    const offTheme = watchTheme(colours);
+    const offStore = sceneStore.subscribe((state) => {
+      update(state);
+      kick();
+    });
+    const offEvents = onSceneEvent((event) => {
+      if (event.type !== "ask:sent") return;
+      noticeUntil = time + 6;
+      setBoard(ASK_SENT_BOARD);
+      kick();
+    });
+    const offExtras = extras.attach();
+    return () => {
+      offStore();
+      offTheme();
+      offEvents();
+      offExtras();
+      releaseGpu(root, sharedGlyphs);
+    };
+  }
 
   function frame(
     camera: PerspectiveCamera,
@@ -404,30 +423,17 @@ function createWorld(handle: string) {
     settle(busy);
   }
 
-  return {
-    root,
-    frame,
-    dispose() {
-      offStore();
-      offTheme();
-      offEvents();
-      extras.dispose();
-      plate.dispose();
-    },
-  };
+  return { root, frame, attach };
 }
 
 export function World() {
   const { handle } = useSiteIdentity();
   const [w] = React.useState(() => createWorld(handle.toLocaleUpperCase()));
-  React.useEffect(() => () => w.dispose(), [w]);
+  React.useEffect(() => w.attach(), [w]);
   useFrame((state, delta) => {
-    w.frame(
-      state.camera as PerspectiveCamera,
-      state.size.width,
-      state.size.height,
-      delta
-    );
+    if (state.camera instanceof PerspectiveCamera) {
+      w.frame(state.camera, state.size.width, state.size.height, delta);
+    }
   });
   return (
     <>

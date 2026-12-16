@@ -75,3 +75,7 @@ export function glyphMaterial() {
   material ??= new MeshBasicMaterial({ map: sharedAtlas().texture });
   return material;
 }
+
+/** The session's atlas and glyph material, which no view's release frees. */
+export const sharedGlyphs = (resource: object) =>
+  resource === sharedAtlas().texture || resource === material;

@@ -300,8 +300,10 @@ export function createExtras(rodMaterial: Material, ceiling: number) {
       if (current === "leaflet") return leaflet.frame(live);
       return false;
     },
-    dispose() {
-      clock.show(false);
+    /** Runs the /now clock's minute timer while mounted; returns the stop. */
+    attach() {
+      clock.show(current === "clock");
+      return () => clock.show(false);
     },
   };
 }

@@ -13,6 +13,9 @@ import {
 
 import { kick, motionOn } from "@/lib/scene/clock";
 import { tokenColor, watchTheme } from "@/lib/scene/colors";
+import { releaseGpu } from "@/lib/scene/release";
+
+import { sharedGlyphs } from "./glyphs";
 
 /**
  * The kit every in-page view is built from (docs/flavors/timetable.md, "Views"):
@@ -58,7 +61,15 @@ export function sceneView(
     React.useLayoutEffect(() => {
       if (object) set({ camera: object.camera });
     }, [object, set]);
-    React.useEffect(() => object?.bind(), [object]);
+    React.useEffect(() => {
+      if (!object) return;
+      const unbind = object.bind();
+      return () => {
+        unbind();
+        // The view's own GPU copies; the session's flap atlas stays.
+        releaseGpu(object.root, sharedGlyphs);
+      };
+    }, [object]);
     useFrame((state, delta) => {
       if (object?.frame(delta, state.size.width, state.size.height)) kick();
     });
