@@ -21,8 +21,19 @@ export function CommandTrigger() {
       onFocus={preloadDialog}
       className={chipClass}
     >
-      <span className="chip-box inline-block text-center">
-        <ShortcutHint />
+      {/* A touch screen has no ⌘K, so the chip shows the lens there. */}
+      <span className="chip-box inline-flex items-center justify-center text-center">
+        <svg
+          aria-hidden
+          viewBox="0 0 16 16"
+          className="size-3 fill-none stroke-current stroke-[1.6] fine:hidden"
+        >
+          <circle cx="7" cy="7" r="4.5" />
+          <path d="M10.5 10.5 14 14" />
+        </svg>
+        <span className="hidden fine:contents">
+          <ShortcutHint />
+        </span>
       </span>
     </button>
   );
