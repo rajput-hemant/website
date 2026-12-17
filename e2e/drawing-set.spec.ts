@@ -123,3 +123,94 @@ test.describe("viewport", () => {
     expect(overflow).toBeLessThanOrEqual(0);
   });
 });
+
+test.describe("plan chest and sheet set", () => {
+  test("the drawing list and the project sheet give the same DWG number", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/projects");
+    const items = page.locator("[data-project-list] [data-project]");
+    const count = await items.count();
+    expect(count).toBeGreaterThan(1);
+    const last = items.nth(count - 1);
+    const slug = await last.getAttribute("data-slug");
+    const dwg = `DWG ${String(count).padStart(3, "0")}`;
+    await gotoSettled(page, `/projects/${slug}`);
+    await expect(page.getByText(new RegExp(`${dwg} ·`)).first()).toBeVisible();
+  });
+
+  test("a drawer opens from its label by keyboard and shows its sheets", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/projects");
+    const drawers = page.locator("details.chest-drawer");
+    expect(await drawers.count()).toBeGreaterThan(1);
+    await expect(page.locator("details.chest-drawer[open]")).toHaveCount(1);
+    const closed = page.locator("details.chest-drawer:not([open])").first();
+    const status = await closed.getAttribute("data-drawer");
+    await closed.locator("summary").focus();
+    await page.keyboard.press("Enter");
+    const opened = page.locator(
+      `details.chest-drawer[data-drawer="${status}"]`
+    );
+    await expect(opened).toHaveJSProperty("open", true);
+    // Exclusive: pulling one drawer pushes the others in.
+    await expect(page.locator("details.chest-drawer[open]")).toHaveCount(1);
+    await expect(opened.locator(".chest-sheet").first()).toBeVisible();
+  });
+
+  test("sheet tabs switch sheets by fragment and Redline shows the remarks", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/projects");
+    const href = await page
+      .locator("[data-project-list] a[data-project-link]")
+      .first()
+      .getAttribute("href");
+    await gotoSettled(page, href ?? "/projects");
+    const first = page.locator("#a-101");
+    const last = page.locator("#a-401");
+    await expect(first).toBeVisible();
+    await expect(last).toBeHidden();
+    await page.locator('[data-sheet-tab="a-401"]').click();
+    await expect(page).toHaveURL(/#a-401$/);
+    await expect(last).toBeVisible();
+    await expect(first).toBeHidden();
+
+    await page.locator('[data-sheet-tab="a-101"]').click();
+    const toggle = page.getByRole("button", { name: /redline/i });
+    await expect(toggle).toHaveAttribute("aria-pressed", "false");
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator(".sheet-set[data-redline-on]")).toHaveCount(1);
+    await expect(first.locator("[data-redline]").first()).toBeVisible();
+  });
+
+  test("print shows every sheet of the set", async ({ page }) => {
+    await gotoSettled(page, "/projects");
+    const href = await page
+      .locator("[data-project-list] a[data-project-link]")
+      .first()
+      .getAttribute("href");
+    await gotoSettled(page, href ?? "/projects");
+    await page.emulateMedia({ media: "print" });
+    for (const id of ["#a-101", "#a-401"])
+      await expect(page.locator(id)).toBeVisible();
+  });
+});
+
+test.describe("command menu focus", () => {
+  test("Escape returns focus to where it was", async ({ page, isMobile }) => {
+    test.skip(isMobile, "keyboard shortcut; desktop only");
+    await gotoSettled(page, "/projects");
+    const link = page
+      .locator("[data-project-list] a[data-project-link]")
+      .first();
+    await link.focus();
+    await page.keyboard.press("Control+k");
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(link).toBeFocused();
+  });
+});

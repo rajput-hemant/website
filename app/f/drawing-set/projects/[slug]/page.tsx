@@ -33,11 +33,11 @@ import {
 } from "@/flavors/drawing-set/components/ui";
 
 import {
-  loadProjectPage,
+  loadProjectShowcase,
   projectMetadata,
   projectStaticParams,
 } from "@/lib/data/project-page";
-import type { Project } from "@/lib/data/types";
+import type { Project, ProjectSection } from "@/lib/data/types";
 import { pad2 } from "@/lib/pad2";
 
 type ProjectPageProps = { params: Promise<{ slug: string }> };
@@ -68,8 +68,14 @@ const noteLabel =
 const bandCount = (project: Project) =>
   Math.min(6, Math.max(2, project.stack.length));
 
-/** A-101: the general arrangement, one viewport on the elevation and the general notes. */
-function GeneralArrangement({ project }: { project: Project }) {
+/** A-101: the summary, one viewport on the elevation and the first general note. */
+function GeneralArrangement({
+  project,
+  summary,
+}: {
+  project: Project;
+  summary: ProjectSection | undefined;
+}) {
   return (
     <div className="grid gap-x-10 gap-y-10 lg:grid-cols-12">
       <div className="lg:col-span-8">
@@ -96,12 +102,24 @@ function GeneralArrangement({ project }: { project: Project }) {
       </div>
       <div className="grid content-start gap-6 lg:col-span-4">
         <p className={noteLabel}>General notes</p>
-        <p className="grid grid-cols-[2.25rem_minmax(0,1fr)] gap-x-3">
-          <span className="pt-1.5 font-mono text-mono-xs text-accent">N.1</span>
-          <span className="text-[1.25rem] leading-snug font-[340] text-ink">
-            {project.tagline}
-          </span>
-        </p>
+        {summary ? (
+          <div className="grid grid-cols-[2.25rem_minmax(0,1fr)] gap-x-3">
+            <span className="pt-1.5 font-mono text-mono-xs text-accent">
+              N.1
+            </span>
+            <div>
+              {summary.heading ? (
+                <h3 className="mb-2 font-mono text-mono-xs tracking-[0.08em] text-ink-soft uppercase">
+                  {summary.heading}
+                </h3>
+              ) : null}
+              <RichText
+                value={summary.body}
+                className="max-w-[46ch] [&_p]:text-[1.125rem] [&_p]:leading-snug"
+              />
+            </div>
+          </div>
+        ) : null}
         <div className="grid gap-3">
           {project.stack.length > 0 ? (
             <Redline n={1}>
@@ -116,6 +134,33 @@ function GeneralArrangement({ project }: { project: Project }) {
         </div>
       </div>
     </div>
+  );
+}
+
+/** A-201: the approach, the rest of the write-up as numbered general notes. */
+function NotesSheet({ notes }: { notes: ProjectSection[] }) {
+  return (
+    <ol className="grid gap-x-12 gap-y-10 md:grid-cols-2">
+      {notes.map((note, i) => (
+        <li
+          key={note.id}
+          id={note.id}
+          className="grid grid-cols-[2.25rem_minmax(0,1fr)] gap-x-3 border-t border-line pt-5"
+        >
+          <span className="pt-1 font-mono text-mono-xs text-accent tabular-nums">
+            N.{i + 2}
+          </span>
+          <div>
+            {note.heading ? (
+              <h3 className="mb-3 font-display text-[1.375rem] leading-none font-[540] uppercase [font-stretch:66%]">
+                {note.heading}
+              </h3>
+            ) : null}
+            <RichText value={note.body} className="max-w-[60ch]" />
+          </div>
+        </li>
+      ))}
+    </ol>
   );
 }
 
@@ -162,7 +207,7 @@ function StackSheet({ project }: { project: Project }) {
   );
 }
 
-/** A-401: the issue sheet, where the drawing was issued to and its status. */
+/** A-401: the result, the issue sheet: where the drawing was issued to and its status. */
 function IssueSheet({
   project,
   dwg,
@@ -220,9 +265,10 @@ function IssueSheet({
 export default async function ProjectPage({ params }: ProjectPageProps) {
   const { slug } = await params;
   // Register order (getProjects), so the drawing number matches /projects.
-  const page = await loadProjectPage(slug);
+  const page = await loadProjectShowcase(slug);
   if (!page) notFound();
-  const { project, projects, previous, next } = page;
+  const { project, projects, sections, previous, next } = page;
+  const [summary, ...notes] = sections;
   const number = drawingNumber(projects, project.slug);
   const dwg = dwgLabel(number);
   const links = [
@@ -233,15 +279,17 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
   const sheets: SetSheet[] = [
     {
       code: "A-101",
-      title: "Arrangement",
-      body: <GeneralArrangement project={project} />,
-    },
-    {
-      code: "A-201",
-      title: "Notes",
-      body: <RichText value={project.description} className="max-w-[66ch]" />,
+      title: "Summary",
+      body: <GeneralArrangement project={project} summary={summary} />,
     },
   ];
+  if (notes.length > 0) {
+    sheets.push({
+      code: "A-201",
+      title: "Approach",
+      body: <NotesSheet notes={notes} />,
+    });
+  }
   if (project.stack.length > 0) {
     sheets.push({
       code: "A-301",
@@ -251,7 +299,7 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
   }
   sheets.push({
     code: "A-401",
-    title: "Issue",
+    title: "Result",
     body: <IssueSheet project={project} dwg={dwg} links={links} />,
   });
 

@@ -33,7 +33,10 @@ export function SheetSet({
   return (
     <div className={cn("sheet-set", className)}>
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b border-line-strong">
-        <nav aria-label={`${label}: sheets`} className="-mb-px">
+        <nav
+          aria-label={`${label}: sheets`}
+          className="-mb-px max-w-full min-w-0"
+        >
           <ol className="flex [scrollbar-width:none] overflow-x-auto">
             {sheets.map((sheet, i) => (
               <li key={sheet.code}>

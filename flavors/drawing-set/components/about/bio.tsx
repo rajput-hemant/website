@@ -8,28 +8,26 @@ import { pad2 } from "@/lib/pad2";
 
 /**
  * "General notes": the bio as numbered notes, one per paragraph block, the
- * way a drawing's general notes are genuinely numbered. An avatar (only
- * when the profile has one) sits as a small framed print beside them.
+ * way a drawing's general notes are genuinely numbered, with a pair of
+ * dividers stepping down the gutter beside them. An avatar (only when the
+ * profile has one) sits as a small framed print beside them.
  */
 export function GeneralNotes({ profile }: { profile: Profile }) {
   return (
-    <header className="grid gap-6 sm:grid-cols-[1fr_auto] sm:items-start">
+    <div className="grid gap-6 sm:grid-cols-[1fr_auto] sm:items-start">
       <div className="max-w-[64ch]">
-        <div className="relative lg:pl-14">
-          {/* Dividers that step off the notes in the gutter (B1). */}
+        <div className="relative md:pl-16">
+          {/* Dividers that step off the notes in the gutter; a floor height keeps them for a one-note bio. */}
           <SceneView
             id="dividers"
-            className="pointer-events-none absolute inset-y-0 left-0 hidden w-12 lg:block"
+            className="pointer-events-none absolute top-0 left-0 hidden h-full min-h-48 w-12 md:block"
             poster={<DividersPoster />}
           />
-          <ol className="grid gap-4">
+          <ol className="grid min-h-48 content-start gap-5">
             {profile.bio.map((block, index) => (
               <li key={block._key ?? index} data-note className="flex gap-3">
-                <span
-                  aria-hidden
-                  className="pt-[0.3em] font-mono text-mono-xs text-ink-faint tabular-nums"
-                >
-                  {pad2(index + 1)}
+                <span className="pt-[0.35em] font-mono text-mono-xs text-accent tabular-nums">
+                  <span className="sr-only">Note </span>N.{pad2(index + 1)}
                 </span>
                 <RichText value={[block]} className="max-w-none" />
               </li>
@@ -37,7 +35,7 @@ export function GeneralNotes({ profile }: { profile: Profile }) {
           </ol>
         </div>
         <MetaList
-          className="mt-6"
+          className="mt-8 md:ml-16"
           items={[
             ...(profile.location
               ? [{ label: "Location", value: profile.location }]
@@ -76,6 +74,6 @@ export function GeneralNotes({ profile }: { profile: Profile }) {
           />
         </div>
       )}
-    </header>
+    </div>
   );
 }

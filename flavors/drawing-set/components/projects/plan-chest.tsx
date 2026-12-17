@@ -113,8 +113,8 @@ function ChestSheet({
  * label card listing the drawing numbers inside. Pulling a drawer (click,
  * Enter, or dragging its handle, DrawerPull) slides it out in perspective and
  * fans its sheets; each sheet is a project, with its generated elevation and
- * title block, and a link to the drawing. The register below stays the
- * complete, filterable list.
+ * title block, and a link to the drawing. The drawing list beside it is the
+ * complete list in register order.
  */
 export function PlanChest({
   projects,
@@ -187,8 +187,8 @@ export function PlanChest({
       </div>
       <p className="mt-3 font-mono text-mono-xs tracking-[0.08em] text-ink-faint uppercase">
         <span className="text-accent">Note 2</span> Pull a drawer by its handle,
-        or press its label. {dwgLabel(1)} to {dwgLabel(projects.length)} are
-        listed in the register below.
+        or press its label. {dwgLabel(1)} to {dwgLabel(projects.length)} are all
+        in the drawing list too.
       </p>
     </section>
   );

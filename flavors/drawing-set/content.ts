@@ -19,7 +19,7 @@ export const sheetTotal: string = sheets.at(-1)?.sheet ?? "";
 /** Sheet ledes that differ from the shared `content/site.ts` copy. */
 export const pageLedes: Partial<Record<string, string>> = {
   "/work":
-    "Where I've worked and what I built there, drawn to scale as one chain, newest at the right.",
+    "Where I've worked and what I built there, newest first, each role measured off one chain dimension in proportion to its length.",
   "/now":
     "The current revision on sheet 05, plus the running log of changes to work, projects, this site, and the odd bit of life.",
 };

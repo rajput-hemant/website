@@ -1,5 +1,5 @@
 import { editionContract } from "./support/edition-contract";
 
-// The showcase contract on an edition as it stands; each edition lane adds
-// its own `contract-<id>.spec.ts` the same way.
-editionContract("drawing-set");
+// The Drawing Set's projects index is the shared ProjectList (the drawing
+// list) beside the plan chest, so the contract holds it to that list.
+editionContract("drawing-set", { listSelector: "[data-project-list]" });

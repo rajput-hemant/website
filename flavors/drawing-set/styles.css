@@ -1021,14 +1021,20 @@
   position: relative;
   display: grid;
   gap: 0.35rem;
-  min-width: 7.5rem;
+  min-width: 5.25rem;
   min-height: 3.5rem;
-  padding: 0.6rem 1.25rem 0.75rem 0.9rem;
+  padding: 0.6rem 0.75rem 0.75rem 0.6rem;
   border: 1px solid transparent;
   border-bottom: 0;
   color: var(--color-ink-soft);
   white-space: nowrap;
   transition: color var(--duration-ui) var(--ease-enter);
+}
+@media (width >= 40rem) {
+  .sheet-tab {
+    min-width: 7.5rem;
+    padding: 0.6rem 1.25rem 0.75rem 0.9rem;
+  }
 }
 .sheet-tab:hover {
   color: var(--color-ink);
@@ -1142,5 +1148,92 @@
     height: auto !important;
     clip-path: none !important;
     white-space: normal !important;
+  }
+}
+
+/*
+ * The drawing list on the projects index: the shared ProjectList set as the
+ * title block's list of drawings, numbered DWG 001 on in register order.
+ */
+@counter-style dwg {
+  system: extends decimal;
+  pad: 3 "0";
+}
+.drawing-list {
+  counter-reset: dwg;
+}
+.drawing-list-item {
+  counter-increment: dwg;
+  border-bottom: 1px solid var(--color-line);
+}
+.drawing-list-link {
+  display: grid;
+  grid-template-columns: 4.25rem minmax(0, 1fr) auto;
+  grid-template-areas: "no name year" "no status status";
+  align-items: baseline;
+  column-gap: 0.75rem;
+  row-gap: 0.125rem;
+  min-height: 2.75rem;
+  padding-block: 0.625rem;
+  color: var(--color-ink-soft);
+  text-decoration: none;
+}
+.drawing-list-link::before {
+  grid-area: no;
+  content: "DWG " counter(dwg, dwg);
+  font-family: var(--font-mono);
+  font-size: var(--text-mono-xs);
+  letter-spacing: 0.08em;
+  color: var(--color-ink-faint);
+  font-variant-numeric: tabular-nums;
+}
+.drawing-list-name {
+  grid-area: name;
+  font-family: var(--font-display);
+  font-size: 1.1875rem;
+  line-height: 1;
+  font-weight: 540;
+  font-stretch: 66%;
+  text-transform: uppercase;
+  color: var(--color-ink);
+  transition: color var(--duration-ui) ease;
+}
+.drawing-list-year {
+  grid-area: year;
+  font-family: var(--font-mono);
+  font-size: var(--text-mono-xs);
+  color: var(--color-ink-faint);
+  font-variant-numeric: tabular-nums;
+}
+.drawing-list-status {
+  grid-area: status;
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-ink-faint);
+}
+.drawing-list-item[data-featured] .drawing-list-status::after {
+  content: " · Selected";
+  color: var(--color-accent);
+}
+.drawing-list-link:focus-visible .drawing-list-name,
+.drawing-list-link:hover .drawing-list-name {
+  color: var(--color-accent);
+}
+.drawing-list-link:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+.chest-drawer[data-hint] > .chest-front .chest-handle-bar {
+  border-color: var(--color-accent);
+}
+.chest-drawer[data-hint] > .chest-front .chest-letter {
+  color: var(--color-accent);
+  border-color: var(--color-accent);
+}
+@media print {
+  .drawing-list-link {
+    min-height: 0;
   }
 }

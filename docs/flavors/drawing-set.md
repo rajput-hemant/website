@@ -12,9 +12,9 @@ The edition runs on the shared viewport session (`lib/scene/session.tsx`): one f
 | View              | Where                               | What it does                                                                                                             |
 | ----------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
 | `scale` (H2)      | home, under the hero dimension      | Architect's scale on the dimension; drag or click turns it to one of three faces (years, months, plain 10px)             |
-| `stack` (J1)      | project view B                      | Exploded axonometric of the stack; slabs part on scroll, a Stack schedule row (`stack:<i>`) redlines and slides its slab |
+| `stack` (J1)      | project sheet A-301                 | Exploded axonometric of the stack; slabs part on scroll, a Stack schedule row (`stack:<i>`) redlines and slides its slab |
 | `year-scale` (W1) | work, the year rail (lg)            | Sticky scale beside the year links, turning with the active year                                                         |
-| `dividers` (B1)   | about, the notes gutter (lg)        | Dividers that step down the General notes with scroll                                                                    |
+| `dividers` (B1)   | about, the notes gutter (md)        | Dividers that step down the General notes with scroll                                                                    |
 | `piles` (N2)      | now, the year index (lg)            | A pile of sheets per year (one per entry); hover lifts, the category filter redlines                                     |
 | `flight` (K1)     | ask, over the composer and the slot | A sent RFI folds off the composer and flies to the tray (`views/flight-bus.ts`); no tray or no motion: it drops in       |
 | `glyph-a/b/c`     | see below                           | Small objects that answer to the nearest `[data-glyph-host]`                                                             |
@@ -34,6 +34,16 @@ The edition runs on the shared viewport session (`lib/scene/session.tsx`): one f
 | `dial`    | owner sign-in (O2)                                                                                             | A notch per submit; shakes back on a failed attempt                           |
 
 Deferred (see `../TODO.md`): P2 (the register preview's mini sheet), S2 (the study page's drawer glyph, since `/lab/[slug]` has no slot), S1 (the view cube, since the experiment's camera belongs to the shared lab scene), and a 3D stamp for every answered thread past the first two.
+
+## Showcase: plan chest, sheet sets, one-sheet About
+
+The edition presents the work its own way (SHOWCASE.md section 6.1) on the shared showcase layer (`docs/guides/showcase-layer.md`).
+
+- **Projects index** (`app/f/drawing-set/projects/page.tsx`). The shared `ProjectList` is the drawing list: every project in register order, numbered DWG 001 on by a CSS `@counter-style dwg`, the keyboard and screen reader path and the edition contract's list (`e2e/contract-drawing-set.spec.ts` passes `listSelector: "[data-project-list]"`). Beside it, `components/projects/plan-chest.tsx` files the same drawings by status, one native `<details name="plan-chest">` drawer each (A in progress, B issued, C as built, D superseded, empty drawers left out), with the fullest drawer out at T0. A drawer pulls out by its label (click, Enter) or by dragging its handle (`drawer-pull.tsx`: a critically damped spring on `--pull` whose frame loop runs only while it moves; reduced motion snaps). The open drawer's sheets fan in CSS 3D (`.chest-fan`, `.chest-sheet-paper`) and lift on hover or focus. `chest-sync.tsx` ties the two: pointing at a drawing in the list lifts its sheet, or marks the closed drawer that files it, and `#project-<slug>` opens that drawer. No WebGL on this page.
+- **Project page** (`app/f/drawing-set/projects/[slug]/page.tsx`). A sheet set (`components/sheet-set/sheet-set.tsx`) behind a tab strip of sheet codes: A-101 Summary (viewport VP-1 on the photo or the generated elevation, and the first section as note N.1), A-201 Approach (the remaining `projectSections` as numbered general notes; left out when there are none), A-301 Stack (the `stack` view and the Stack schedule; left out with no stack), A-401 Result (the issue schedule and where it was issued). Tabs are links to `#a-101` and so on, and CSS `:target` shows the sheet, so it works with no script, URLs are shareable, and print shows every sheet. The Redline toggle (`redline-toggle.tsx`, `aria-pressed`) turns on the remarks layer (`[data-redline]` asides, always read by screen readers). Remarks state only facts in the content (stack bands, status, year). The title block at the foot links the register and the drawings either side, by DWG number.
+- **About** (`app/f/drawing-set/about/page.tsx`). One sheet: General notes (the bio, numbered N.01 on, with the dividers stepping down the gutter and a floor height so one note still shows them), Education beside it, the Skills schedule across, and the title block with contact bottom right.
+- **Drawing numbers** come from register order everywhere (`drawingNumber`, `dwgLabel` in `components/projects/sheet.ts`); a project with no image draws a generated elevation from its stack (`elevation-model.ts`, deterministic per slug).
+- **Posters** for the desk are projected from the live pose (`components/site/pose-projection.ts`), so the T0 poster and the scene agree.
 
 ## Inspect controls (wired)
 

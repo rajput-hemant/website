@@ -1,15 +1,16 @@
 import type { Metadata } from "next";
+import { ChestSync } from "@/flavors/drawing-set/components/projects/chest-sync";
 import { PlanChest } from "@/flavors/drawing-set/components/projects/plan-chest";
-import { ProjectRegister } from "@/flavors/drawing-set/components/projects/project-register";
 import { sheetOf } from "@/flavors/drawing-set/components/projects/sheet";
-import { StampLegend } from "@/flavors/drawing-set/components/projects/status-stamp";
+import { stampWord } from "@/flavors/drawing-set/components/projects/status-stamp";
 import { SheetHead } from "@/flavors/drawing-set/components/sheet/sheet-head";
 import { Page } from "@/flavors/drawing-set/components/site";
-import { Container, SheetHeading } from "@/flavors/drawing-set/components/ui";
+import { Container } from "@/flavors/drawing-set/components/ui";
 
 import { sitePage } from "@/content/site";
 import { getProjects } from "@/lib/data";
 import { pageMetadata } from "@/lib/metadata";
+import { ProjectList } from "@/components/semantic/showcase/project-list";
 
 const page = sitePage("/projects");
 
@@ -17,16 +18,22 @@ export function generateMetadata(): Promise<Metadata> {
   return pageMetadata(page);
 }
 
+/**
+ * The projects index (SHOWCASE 6.1): the drawing list, the one semantic list
+ * of every project in register order, beside the plan chest that files the
+ * same drawings by status. The list is the keyboard and screen reader path;
+ * the chest is the object.
+ */
 export default async function ProjectsPage() {
   const projects = await getProjects();
   const featured = projects.filter((project) => project.featured);
 
   return (
     <Page>
-      <Container>
+      <Container className="pb-section">
         <SheetHead
           sheet={sheetOf("/projects")}
-          kind="Plan chest and register"
+          kind="Plan chest and drawing list"
           title={page.title}
           note={page.description}
           facts={[
@@ -34,22 +41,35 @@ export default async function ProjectsPage() {
             { label: "Selected", value: String(featured.length) },
           ]}
         />
-        <PlanChest projects={projects} className="mt-16 md:mt-24" />
-        <section
-          aria-labelledby="register"
-          className="mt-24 pb-section sm:mt-32"
-        >
-          <SheetHeading
-            id="register"
-            n={`Sheet ${sheetOf("/projects")}`}
-            title="Drawing register"
-            aside={`${projects.length} drawings · ${featured.length} selected`}
-          />
-          <StampLegend className="mt-4 md:pl-[120px]" />
-          <div className="mt-8">
-            <ProjectRegister projects={projects} />
-          </div>
-        </section>
+        <div className="mt-16 grid gap-x-10 gap-y-14 md:mt-24 lg:grid-cols-12">
+          <section aria-labelledby="drawing-list" className="lg:col-span-3">
+            <h2
+              id="drawing-list"
+              className="flex items-baseline justify-between border-b border-line-strong pb-3 font-mono text-mono-xs tracking-[0.08em] text-ink-soft uppercase"
+            >
+              Drawing list
+              <span className="text-ink-faint tabular-nums">
+                {projects.length}
+              </span>
+            </h2>
+            <ProjectList
+              projects={projects}
+              label="Drawing list"
+              className="drawing-list"
+              classNames={{
+                item: "drawing-list-item",
+                link: "drawing-list-link",
+                name: "drawing-list-name",
+                tagline: "sr-only",
+                year: "drawing-list-year",
+                status: "drawing-list-status",
+              }}
+              statusLabel={stampWord}
+            />
+            <ChestSync />
+          </section>
+          <PlanChest projects={projects} className="lg:col-span-9" />
+        </div>
       </Container>
     </Page>
   );

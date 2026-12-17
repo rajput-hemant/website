@@ -15,7 +15,7 @@ const mark = (index: number) => String.fromCharCode(65 + (index % 26));
  */
 export function SkillsSchedule({ groups }: { groups: SkillGroup[] }) {
   return (
-    <div data-scene-section className="gap-x-10 sm:columns-2 lg:columns-3">
+    <div data-scene-section className="gap-x-10 sm:columns-2 lg:columns-4">
       {groups.map((group) => (
         <div
           key={group.id}

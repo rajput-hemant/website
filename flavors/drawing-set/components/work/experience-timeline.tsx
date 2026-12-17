@@ -67,11 +67,6 @@ export function ExperienceTimeline({ id, roles }: ExperienceTimelineProps) {
                 className="hidden h-full md:block"
               />
               <TimelineRail segments={rows[index] ?? []} />
-              {/* Redline tick in the margin, on hover or focus within the row. */}
-              <span
-                aria-hidden
-                className="pointer-events-none absolute inset-y-0 -left-3 hidden w-px origin-center scale-y-0 bg-accent transition-transform duration-(--duration-ui) ease-enter md:block fine:motion:group-focus-within/row:scale-y-100 fine:motion:group-hover/row:scale-y-100"
-              />
             </div>
             <article
               id={role.id}
