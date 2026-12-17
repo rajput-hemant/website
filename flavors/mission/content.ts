@@ -14,7 +14,7 @@ export type Section = NavItem & {
  * profile is 1.0, the missions 2.0, and so on. The header shows 2 to 5;
  * the rest are in the footer and ⌘K.
  */
-export const sections = [
+export const sections: readonly Section[] = [
   { href: "/", label: "Home", n: 1, job: "Crew profile", key: "h" },
   { href: "/projects", label: "Projects", n: 2, job: "Missions", key: "p" },
   { href: "/work", label: "Experience", n: 3, job: "Trajectory", key: "e" },
@@ -23,7 +23,7 @@ export const sections = [
   { href: "/now", label: "Now", n: 6, job: "Status report", key: "n" },
   { href: "/ask", label: "Ask", n: 7, job: "Capcom", key: "q" },
   { href: "/resume", label: "Resume", n: 8, job: "Crew record", key: "r" },
-] as const satisfies readonly Section[];
+];
 
 /** Primary navigation, in display order. */
 export const nav = sections.slice(1, 5);

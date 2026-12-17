@@ -1,6 +1,7 @@
 import type { Question } from "@/lib/data/types";
 
 import { sampleLabel } from "./labels";
+import { OpenChannel } from "./open-channel";
 import { Thread } from "./thread";
 
 /** Published threads, latest activity first. Numbers count down from `startNumber`, so they never shift. */
@@ -13,18 +14,17 @@ export function Feed({
 }) {
   if (threads.length === 0) {
     return (
-      <div className="bg-panel px-6 py-12 text-center shadow-card">
-        <p className="text-h3 font-medium">No transmissions on the loop yet.</p>
-        <p className="mx-auto mt-3 max-w-[42ch] text-ink-soft">
-          Ask about something I built, how I work, or anything on your mind. The
-          first question could be yours.
+      <div className="grid grid-cols-[4.5rem_minmax(0,1fr)] items-baseline gap-x-4 border-y border-rule py-4">
+        <span className="label font-semibold text-signal">TX 000</span>
+        <p className="leading-snug">
+          <span className="label text-ink">Loop open.</span>{" "}
+          <span className="text-ink-soft">
+            No transmissions yet. The first question could be yours.
+          </span>{" "}
+          <OpenChannel className="rule-link inline-flex min-h-11 items-center font-medium">
+            Open the channel
+          </OpenChannel>
         </p>
-        <a
-          href="#start"
-          className="rule-link mt-6 inline-flex min-h-11 items-center font-medium"
-        >
-          Ask a question
-        </a>
       </div>
     );
   }

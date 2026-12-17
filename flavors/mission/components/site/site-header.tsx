@@ -8,7 +8,12 @@ import {
   revision,
 } from "@/flavors/mission/lib/flight";
 
-import { getExperience, getProjects, getSiteIdentity } from "@/lib/data";
+import {
+  getExperience,
+  getNow,
+  getProjects,
+  getSiteIdentity,
+} from "@/lib/data";
 
 import { NavLinks } from "./nav-links";
 import { MetClock } from "./telemetry";
@@ -22,13 +27,15 @@ import { ThemeToggle } from "./theme-toggle";
  */
 export async function SiteHeader() {
   const site = await getSiteIdentity();
-  const [experience, projects] = await Promise.all([
+  const [experience, projects, now] = await Promise.all([
     getExperience(),
     getProjects(),
+    getNow(),
   ]);
+  // The build's day; the MET clock reads the real one after hydration.
   const today = new Date();
   const flight = flightPlan(experience, projects, today);
-  const { plan, rev } = revision(today, site.initials);
+  const { plan, rev } = revision(now.updatedAt, site.initials);
   const current = flight.phases.findLast((p) => p.b === null);
   const launch = launchTime(flight);
   const [first = "", ...rest] = site.name.split(" ");

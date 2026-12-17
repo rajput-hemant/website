@@ -78,12 +78,10 @@ export default async function AskPage() {
               <h2 id="how-heading" className="label">
                 How the loop works
               </h2>
-              <ol className="mt-3 grid gap-2 text-sm leading-snug text-ink-soft">
-                <li>
-                  1. Every transmission is read by hand before it goes out.
-                </li>
-                <li>2. I answer myself, on the same channel.</li>
-                <li>3. Once approved, the transcript is public.</li>
+              <ol className="mt-3 grid list-decimal gap-2 pl-5 text-sm leading-snug text-ink-soft marker:font-mono marker:text-[0.6875rem] marker:text-ink">
+                <li>Every transmission is read by hand before it goes out.</li>
+                <li>I answer myself, on the same channel.</li>
+                <li>Once approved, the transcript is public.</li>
               </ol>
             </aside>
           </div>

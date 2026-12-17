@@ -51,9 +51,12 @@ export default async function ProjectsPage() {
           {
             label: "Nominal",
             value: `${count("nominal") + count("operational")} maintained`,
+          },
+          {
+            label: "In flight",
+            value: `${count("inflight")} in progress`,
             nominal: true,
           },
-          { label: "In flight", value: `${count("inflight")} in progress` },
           { label: "Deorbited", value: `${count("deorbited")} archived` },
         ]}
         scene={{
@@ -69,7 +72,7 @@ export default async function ProjectsPage() {
           its craft on the outer orbit; one in flight is still drawing it, in
           red; a deorbited one decays in a spiral to the planet.
         </p>
-        <Manifest projects={byLaunch(projects)} headingLevel="h2" />
+        <Manifest projects={byLaunch(projects)} headingLevel="h2" columns={3} />
       </Container>
     </Page>
   );

@@ -34,7 +34,10 @@ export default async function LabPage() {
         title={page.title}
         lede={page.description}
         meta={[
-          { label: "On the stand", value: `${labExperiments.length} tests` },
+          {
+            label: "On the stand",
+            value: `${labExperiments.length} ${labExperiments.length === 1 ? "test" : "tests"}`,
+          },
         ]}
         scene={{
           route: "lab",

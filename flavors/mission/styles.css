@@ -306,10 +306,30 @@
     stroke-dasharray: 1.5 4;
   }
 
+  /* Each label knocks the arcs out under it, so a crossing stays legible. */
   .traj .al {
     font: 600 10px var(--font-mono);
     letter-spacing: 0.04em;
     fill: var(--color-ink-soft);
+    paint-order: stroke;
+    stroke: var(--color-ground);
+    stroke-width: 3px;
+    stroke-linejoin: round;
+  }
+
+  /* Pre-launch: a tick per year, a square per ground test, the year under the cursor in red. */
+  .traj .py line {
+    stroke: var(--color-ink-faint);
+  }
+
+  .traj .py rect {
+    fill: var(--color-ground);
+    stroke: var(--color-ink-soft);
+  }
+
+  .traj .py.on rect {
+    fill: var(--color-signal);
+    stroke: var(--color-signal);
   }
 
   .traj .al.on {
@@ -535,6 +555,18 @@
 }
 
 @media print {
+  /* Every page prints on Paper: each token flips to its light value, and the
+     sheet is white to the margins, whichever theme is on screen. */
+  :root,
+  :root[data-theme] {
+    color-scheme: light !important;
+  }
+
+  html,
+  body {
+    background: #fff !important;
+  }
+
   /* Type is set in rem; scaling the root sizes the print for paper. */
   html:has(.crew-record) {
     font-size: 11px;

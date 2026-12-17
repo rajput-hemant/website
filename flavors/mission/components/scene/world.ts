@@ -1,4 +1,5 @@
 import {
+  advanceBoard,
   asSceneRoute,
   craftAngle,
   decodeBoard,
@@ -40,7 +41,7 @@ const N = 120;
 /** How far round the globe starts before it settles on the launch site. */
 const SETTLE_TURN = 1.3;
 
-const EMPTY: Board = { now: 0, orbits: [] };
+const EMPTY: Board = { t0: 0, now: 0, orbits: [] };
 
 const sph = (lat: number, lon: number, r = 1) =>
   new Vector3(
@@ -202,7 +203,9 @@ export function createWorld(
   const setBoard = (value: string | null) => {
     if (value === boardKey) return;
     boardKey = value;
-    board = decodeBoard(value) ?? EMPTY;
+    // The page was prerendered; the globe reads the real day.
+    const decoded = decodeBoard(value);
+    board = decoded ? advanceBoard(decoded, new Date()) : EMPTY;
     T = scrubTime() ?? board.now;
     build(board);
   };

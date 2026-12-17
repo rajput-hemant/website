@@ -16,7 +16,7 @@ The Flight Plan edition (registry id `mission`) presents the career as one missi
 | Missions                | Every project, designated by name and launch year (`INF-22`)                                  |
 | Mission patches         | One orbit per technology aboard, up to five                                                   |
 | Mission states          | Nominal = maintained, Operational = active, In flight = in progress, Deorbited = archived     |
-| Checklists              | Key facts with dotted leaders; a lit red lamp marks a nominal status                          |
+| Checklists              | Key facts with dotted leaders; a lit red lamp marks what is in flight now                     |
 | `SR-01`, `LOG-12`       | Status report lines on /now, and log entries, each also dated in mission time (`T+ 1Y 04M`)   |
 | Capcom                  | /ask: transmissions numbered `TX 014`, moderated before they go out                           |
 

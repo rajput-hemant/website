@@ -1,10 +1,6 @@
 import Link from "next/link";
 import { MissionPatch } from "@/flavors/mission/components/flight/patch";
-import {
-  designation,
-  missionState,
-  stateLabels,
-} from "@/flavors/mission/lib/flight";
+import { missionState, stateLabels } from "@/flavors/mission/lib/flight";
 import { cn } from "@/flavors/mission/lib/utils";
 
 import { projectStatusLabels } from "@/lib/data/labels";
@@ -41,18 +37,20 @@ export function StateLamp({
  */
 export function MissionCard({
   project,
+  code,
   index,
   headingLevel = "h3",
   className,
 }: {
   project: Project;
+  /** Its designation, unique across the manifest. */
+  code: string;
   index: number;
   headingLevel?: "h2" | "h3";
   className?: string;
 }) {
   const Heading = headingLevel;
   const state = missionState[project.status];
-  const code = designation(project);
   return (
     <article
       className={cn(

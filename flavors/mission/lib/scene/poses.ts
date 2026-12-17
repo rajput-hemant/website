@@ -1,4 +1,4 @@
-import type { Flight } from "@/flavors/mission/lib/flight";
+import { nowAt, type Flight } from "@/flavors/mission/lib/flight";
 
 import { DEG } from "@/lib/scene/math";
 import { isRouteIn } from "@/lib/scene/routes";
@@ -44,32 +44,58 @@ export const asSceneRoute = (route: string): SceneRoute =>
   isRouteIn(poses, route) ? route : "home";
 
 /** The launch site, Mathura, in degrees. */
-export const SITE = { lat: 27.49, lon: 77.67 } as const;
+export const SITE: { readonly lat: number; readonly lon: number } = {
+  lat: 27.49,
+  lon: 77.67,
+};
 
 /** One orbit: the phase's span in months from T-0, its inclination and node in degrees. */
 export type Orbit = { a: number; b: number | null; inc: number; node: number };
 
-/** What the globe carries, through the slot's `data-scene-board`. */
-export type Board = { now: number; orbits: Orbit[] };
+/**
+ * What the globe carries, through the slot's `data-scene-board`: T-0 as a
+ * month index, today in months from it, and one orbit per phase.
+ */
+export type Board = { t0: number; now: number; orbits: Orbit[] };
 
 export const boardFor = (flight: Flight): Board => ({
+  t0: flight.t0,
   now: flight.now,
   orbits: flight.phases.map(({ a, b, inc, node }) => ({ a, b, inc, node })),
 });
 
-/** `now|a,b,inc,node;…`, with an empty `b` for the phase still in flight. */
+/**
+ * The board on another day: today moves, and so does the inclination of the
+ * orbit still in flight (whole months served x 4), as in `advance`.
+ */
+export function advanceBoard(board: Board, today: Date): Board {
+  const now = nowAt(board.t0, today);
+  if (now === board.now) return board;
+  return {
+    ...board,
+    now,
+    orbits: board.orbits.map((o) =>
+      o.b === null ? { ...o, inc: Math.round(Math.max(0, now - o.a)) * 4 } : o
+    ),
+  };
+}
+
+/** `t0@now|a,b,inc,node;…`, with an empty `b` for the phase still in flight. */
 export function encodeBoard(board: Board): string {
   const orbits = board.orbits
     .map((o) => `${o.a},${o.b ?? ""},${o.inc},${o.node}`)
     .join(";");
-  return `${board.now.toFixed(2)}|${orbits}`;
+  return `${board.t0}@${board.now.toFixed(2)}|${orbits}`;
 }
 
 export function decodeBoard(value: string | null): Board | null {
   if (!value) return null;
-  const [head, body = ""] = value.split("|");
-  const now = Number(head);
-  if (!head || !Number.isFinite(now)) return null;
+  const [head = "", body = ""] = value.split("|");
+  const [start, at] = head.split("@");
+  const t0 = Number(start);
+  const now = Number(at);
+  if (!start || !at || !Number.isFinite(t0) || !Number.isFinite(now))
+    return null;
   const orbits: Orbit[] = [];
   for (const part of body.split(";")) {
     if (!part) continue;
@@ -83,7 +109,7 @@ export function decodeBoard(value: string | null): Board | null {
     if (![orbit.a, orbit.inc, orbit.node].every(Number.isFinite)) return null;
     orbits.push(orbit);
   }
-  return { now, orbits };
+  return { t0, now, orbits };
 }
 
 /** Whether an orbit is lit at `t` in this pose. */

@@ -1,5 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import {
+  LiveInclination,
+  LiveTenure,
+} from "@/flavors/mission/components/flight/live";
 import { Trajectory } from "@/flavors/mission/components/flight/trajectory";
 import { Page } from "@/flavors/mission/components/site/page";
 import { Checklist } from "@/flavors/mission/components/ui/checklist";
@@ -22,11 +26,23 @@ import { employmentLabels } from "@/lib/data/labels";
 import { formatMonthYear, formatTenure } from "@/lib/format";
 import { pageMetadata } from "@/lib/metadata";
 
-const page = sitePage("/work");
+/*
+ * This edition's own lede and title: here skills and education live on the
+ * crew biography, and the nav names the page Experience.
+ */
+const page = {
+  ...sitePage("/work"),
+  title: "Experience",
+  description:
+    "Every phase of the flight, newest first: the dates, the terms, and what I built.",
+};
 
 export function generateMetadata(): Promise<Metadata> {
   return pageMetadata(page);
 }
+
+/** A note as a sentence: it ends in a full stop. */
+const sentence = (note: string) => (/[.!?]$/.test(note) ? note : `${note}.`);
 
 /** The full trajectory, then a briefing for each phase, newest first. */
 export default async function WorkPage() {
@@ -116,12 +132,28 @@ export default async function WorkPage() {
                       },
                       {
                         label: "Duration",
-                        value: formatTenure(
-                          role.startDate,
-                          role.endDate ?? today
+                        value: role.endDate ? (
+                          formatTenure(role.startDate, role.endDate)
+                        ) : (
+                          <LiveTenure
+                            start={role.startDate}
+                            initial={formatTenure(role.startDate, today)}
+                          />
                         ),
                       },
-                      { label: "Inclination", value: `${phase.inc}°` },
+                      {
+                        label: "Inclination",
+                        value:
+                          phase.b === null ? (
+                            <LiveInclination
+                              t0={flight.t0}
+                              a={phase.a}
+                              initial={phase.inc}
+                            />
+                          ) : (
+                            `${phase.inc}°`
+                          ),
+                      },
                       {
                         label: "Terms",
                         value:
@@ -185,10 +217,10 @@ export default async function WorkPage() {
                             {phaseOf.get(role.continuedFrom.id)?.code ?? ""}{" "}
                             {role.continuedFrom.company}
                           </a>
+                          .
                           {role.continuedFrom.note
-                            ? `, ${role.continuedFrom.note}`
-                            : ""}
-                          .{" "}
+                            ? ` ${sentence(role.continuedFrom.note)}`
+                            : ""}{" "}
                         </>
                       ) : null}
                       {role.continuedInto ? (
@@ -201,10 +233,10 @@ export default async function WorkPage() {
                             {phaseOf.get(role.continuedInto.id)?.code ?? ""}{" "}
                             {role.continuedInto.company}
                           </a>
-                          {role.continuedInto.note
-                            ? `, ${role.continuedInto.note}`
-                            : ""}
                           .
+                          {role.continuedInto.note
+                            ? ` ${sentence(role.continuedInto.note)}`
+                            : ""}
                         </>
                       ) : null}
                     </p>

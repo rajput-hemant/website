@@ -1,6 +1,7 @@
 import { flightPlan } from "@/flavors/mission/lib/flight";
 import { drawGlobe } from "@/flavors/mission/lib/scene/drawing";
 import {
+  advanceBoard,
   asSceneRoute,
   boardFor,
   decodeBoard,
@@ -45,12 +46,15 @@ describe("board", () => {
     const decoded = decodeBoard(encodeBoard(board));
     expect(decoded?.orbits).toEqual(board.orbits);
     expect(decoded?.now).toBeCloseTo(board.now, 2);
+    expect(decoded?.t0).toBe(board.t0);
   });
 
   it("rejects anything malformed", () => {
     expect(decodeBoard(null)).toBeNull();
     expect(decodeBoard("x|1,2,3,4")).toBeNull();
     expect(decodeBoard("3|a,,b,c")).toBeNull();
+    expect(decodeBoard("3|1,,2,3")).toBeNull();
+    expect(decodeBoard("x@3|1,,2,3")).toBeNull();
   });
 });
 
@@ -68,5 +72,32 @@ describe("drawGlobe", () => {
     expect(home.orbits.every((o) => o.d.startsWith("M"))).toBe(true);
     expect(home.orbits.filter((o) => o.lit)).toHaveLength(1);
     expect(home.orbits.filter((o) => !o.lit).every((o) => !o.craft)).toBe(true);
+  });
+});
+
+describe("advanceBoard", () => {
+  it("moves today and only the orbit still in flight", () => {
+    const later = advanceBoard(board, new Date(2027, 2, 27));
+    expect(later.now).toBeCloseTo(board.now + 6, 5);
+    board.orbits.forEach((orbit, i) => {
+      const moved = at(later.orbits, i);
+      if (orbit.b === null) {
+        expect(moved.inc).toBe(Math.round(later.now - orbit.a) * 4);
+        expect(moved.inc).toBeGreaterThan(orbit.inc);
+      } else {
+        expect(moved).toBe(orbit);
+      }
+    });
+  });
+
+  it("agrees with a flight planned on that day", () => {
+    const day = new Date(2027, 2, 27);
+    expect(advanceBoard(board, day)).toEqual(
+      boardFor(flightPlan(experience, projects, day))
+    );
+  });
+
+  it("returns the same board on the same day", () => {
+    expect(advanceBoard(board, new Date(2026, 8, 27))).toBe(board);
   });
 });

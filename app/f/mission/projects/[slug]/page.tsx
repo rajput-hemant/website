@@ -13,10 +13,12 @@ import { RichText } from "@/flavors/mission/components/ui/rich-text";
 import {
   byLaunch,
   designation,
+  designations,
   missionState,
   stateLabels,
 } from "@/flavors/mission/lib/flight";
 
+import { getProjects } from "@/lib/data";
 import { projectStatusLabels } from "@/lib/data/labels";
 import {
   loadProjectPage,
@@ -45,8 +47,9 @@ export default async function ProjectPage({ params }: Props) {
   const result = await loadProjectPage(slug, byLaunch);
   if (!result) notFound();
   const { project, index, previous: prev, next } = result;
+  const codes = designations(await getProjects());
   const state = missionState[project.status];
-  const code = designation(project);
+  const code = codes.get(project.id) ?? designation(project);
 
   const links = [
     { label: "See it live", href: project.live },
@@ -66,7 +69,8 @@ export default async function ProjectPage({ params }: Props) {
           {
             label: "State",
             value: `${stateLabels[state]}, ${projectStatusLabels[project.status].toLowerCase()}`,
-            nominal: state === "nominal" || state === "operational",
+            // Red means in flight, as everywhere else in the edition.
+            nominal: state === "inflight",
           },
           { label: "Orbits", value: String(project.stack.length) },
         ]}
@@ -178,7 +182,10 @@ export default async function ProjectPage({ params }: Props) {
               href={`/projects/${prev.slug}`}
               className="group grid min-h-11 content-start gap-1"
             >
-              <span className="label">← {designation(prev)}</span>
+              <span className="label">
+                <span aria-hidden>← </span>
+                {codes.get(prev.id)}
+              </span>
               <span className="font-display text-h3 transition-colors duration-(--duration-ui) ease-out fine:group-hover:text-signal">
                 {prev.name}
               </span>
@@ -197,7 +204,10 @@ export default async function ProjectPage({ params }: Props) {
               href={`/projects/${next.slug}`}
               className="group grid min-h-11 content-start gap-1 sm:text-right"
             >
-              <span className="label">{designation(next)} →</span>
+              <span className="label">
+                {codes.get(next.id)}
+                <span aria-hidden> →</span>
+              </span>
               <span className="font-display text-h3 transition-colors duration-(--duration-ui) ease-out fine:group-hover:text-signal">
                 {next.name}
               </span>

@@ -1,12 +1,12 @@
 import { buildActions } from "@/flavors/mission/components/command/items";
 import { describe, expect, it } from "vitest";
 
-const base = {
+const base: Parameters<typeof buildActions>[0] = {
   theme: "light",
   motion: true,
   sound: false,
   scene: "auto",
-} as const;
+};
 
 describe("buildActions", () => {
   it("offers copy email only when there is an address", () => {

@@ -3,7 +3,7 @@ import { VisitorCounter } from "@/flavors/mission/components/visitor-counter/vis
 import { sections } from "@/flavors/mission/content";
 import { revision } from "@/flavors/mission/lib/flight";
 
-import { getProfile, getSiteIdentity } from "@/lib/data";
+import { getNow, getProfile, getSiteIdentity } from "@/lib/data";
 import { isSanityConfigured } from "@/lib/env";
 import { EXTERNAL_REL, safeHref } from "@/lib/safe-href";
 import { EditionChoice } from "@/components/semantic/edition-choice";
@@ -24,9 +24,9 @@ const linkClass =
 /** The foot of the flight plan: channels, the downlink, and the imprint. */
 export async function SiteFooter() {
   const site = await getSiteIdentity();
-  const profile = await getProfile();
+  const [profile, now] = await Promise.all([getProfile(), getNow()]);
   const social = profile.links.filter((link) => SOCIAL.has(link.label));
-  const { plan } = revision(new Date(), site.initials);
+  const { plan } = revision(now.updatedAt, site.initials);
 
   return (
     <footer
@@ -50,6 +50,9 @@ export async function SiteFooter() {
             <li>
               <a href="/ask/feed.xml" className={linkClass}>
                 RSS
+                <small className="ml-2 font-sans text-[0.8125rem] font-normal text-ink-soft max-sm:hidden">
+                  Capcom transcripts, as a feed
+                </small>
               </a>
             </li>
           </ul>
@@ -89,7 +92,7 @@ export async function SiteFooter() {
             Flight plan {plan} · {profile.location}
           </p>
           <p>
-            © {new Date().getFullYear()} {site.handle} · Set in Chivo, Public
+            © {now.updatedAt.slice(0, 4)} {site.handle} · Set in Chivo, Public
             Sans and Overpass Mono
           </p>
           <div className="flex flex-wrap items-center gap-x-8 md:justify-end">

@@ -2,18 +2,21 @@
 
 import * as React from "react";
 import {
+  advance,
   isActive,
   phaseSpan,
   readout,
   type Flight,
 } from "@/flavors/mission/lib/flight";
 import { setScrub } from "@/flavors/mission/lib/scrub";
+import { useToday } from "@/flavors/mission/lib/today";
 import {
   NARROW,
   plotFor,
   timeAt,
   WIDE,
   xAt,
+  yearAt,
   yOn,
   type Plot,
 } from "@/flavors/mission/lib/trajectory";
@@ -50,14 +53,16 @@ function PlotSvg({
 }) {
   const { size, base } = plot;
   const g = plot.tg < 0 ? size.gutter : 0;
-  const x = xAt(plot, t);
+  const slot = yearAt(plot, flight, t);
+  // Before launch the cursor stands in the middle of its year's slot.
+  const x = slot ? (slot.x0 + slot.x1) / 2 : xAt(plot, t);
   const pre = flight.pre;
   const move = (e: React.PointerEvent<SVGSVGElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
     const px = ((e.clientX - r.left) / r.width) * size.width;
     onScrub(timeAt(plot, px, flight.now));
   };
-  const key = (e: React.KeyboardEvent<SVGSVGElement>) => {
+  const key = (e: React.KeyboardEvent<HTMLDivElement>) => {
     const step = KEYS[e.key];
     let next: number | null = null;
     if (step !== undefined) next = Math.round(t) + step;
@@ -68,9 +73,10 @@ function PlotSvg({
     onScrub(Math.max(plot.tg, Math.min(flight.now, next)));
   };
 
+  // The slider is an HTML element round the drawing, so focus goes back to
+  // it when a dialog opened from it closes.
   return (
-    <svg
-      viewBox={`0 0 ${size.width} ${size.height}`}
+    <div
       role="slider"
       tabIndex={0}
       aria-label={label}
@@ -78,116 +84,142 @@ function PlotSvg({
       aria-valuemax={Math.round(flight.now)}
       aria-valuenow={Math.round(t)}
       aria-valuetext={valueText}
-      onPointerMove={move}
-      onPointerDown={move}
-      onPointerLeave={(e) => {
-        if (e.pointerType !== "touch") onScrub(null);
-      }}
       onKeyDown={key}
       onBlur={() => onScrub(null)}
-      className={cn(
-        "traj block h-auto w-full cursor-crosshair touch-pan-y overflow-visible focus-visible:outline-offset-[6px]",
-        className
-      )}
+      className={cn("focus-visible:outline-offset-[6px]", className)}
     >
-      {g ? (
-        <>
-          <defs>
-            <pattern
-              id={`${id}-hatch`}
-              width="6"
-              height="6"
-              patternUnits="userSpaceOnUse"
-              patternTransform="rotate(45)"
-            >
-              <line x1="0" y1="0" x2="0" y2="6" className="hl" />
-            </pattern>
-          </defs>
-          <rect
-            x="0"
-            y="10"
-            width={g}
-            height={base - 10}
-            fill={`url(#${id}-hatch)`}
-          />
-          {pre ? (
-            <text
-              className="tl"
-              transform={`translate(${g / 2 + 3.5} ${base - 8}) rotate(-90)`}
-            >
-              PRE-LAUNCH {pre.from} TO {pre.to}
-            </text>
-          ) : null}
-          <line className="axis" x1="0" y1={base} x2={g + 3} y2={base} />
-          <path
-            className="axis"
-            d={`M${g + 1} ${base + 4}l4 -8M${g + 6} ${base + 4}l4 -8`}
-          />
-        </>
-      ) : null}
-      <line
-        className="axis"
-        x1={g ? plot.x0 - 3 : 0}
-        y1={base}
-        x2={size.width}
-        y2={base}
-      />
-      {plot.ticks.map((tick, i) => (
-        <React.Fragment key={i}>
-          <line
-            className="tk"
-            x1={tick.x}
-            y1={base}
-            x2={tick.x}
-            y2={base + (tick.major ? 6 : 3)}
-          />
-          {tick.label ? (
-            <text
-              className={i === 0 ? "tx t0" : "tx"}
-              x={tick.x}
-              y={base + 17}
-              textAnchor="middle"
-            >
-              {tick.label}
-            </text>
-          ) : null}
-        </React.Fragment>
-      ))}
-      <path className="red" d={`M${plot.x0} ${base - 1}l-4 -7h8z`} />
-      <line className="now" x1={plot.nowX} y1="12" x2={plot.nowX} y2={base} />
-      <text className="tx" x={plot.nowX} y="6" textAnchor="middle">
-        NOW
-      </text>
-      {plot.arcs.map((arc) => {
-        const on = isActive(arc.phase, t);
-        return (
-          <React.Fragment key={arc.phase.id}>
-            {arc.cont ? <path className="cont" d={arc.cont} /> : null}
-            <path className={on ? "arc on" : "arc"} d={arc.d} />
-            <text
-              className={on ? "al on" : "al"}
-              x={arc.label.x}
-              y={arc.label.y}
-              textAnchor="middle"
-            >
-              {arc.phase.code}
-            </text>
+      <svg
+        viewBox={`0 0 ${size.width} ${size.height}`}
+        aria-hidden
+        focusable="false"
+        onPointerMove={move}
+        onPointerDown={move}
+        onPointerLeave={(e) => {
+          if (e.pointerType !== "touch") onScrub(null);
+        }}
+        className="traj block h-auto w-full cursor-crosshair touch-pan-y overflow-visible"
+      >
+        {g ? (
+          <>
+            <defs>
+              <pattern
+                id={`${id}-hatch`}
+                width="6"
+                height="6"
+                patternUnits="userSpaceOnUse"
+                patternTransform="rotate(45)"
+              >
+                <line x1="0" y1="0" x2="0" y2="6" className="hl" />
+              </pattern>
+            </defs>
+            <rect
+              x="0"
+              y="10"
+              width={g}
+              height={base - 10}
+              fill={`url(#${id}-hatch)`}
+            />
+            {plot.years.map((year) => {
+              const lit = slot?.year === year.year;
+              const mid = (year.x0 + year.x1) / 2;
+              return (
+                <g key={year.year} className={lit ? "py on" : "py"}>
+                  <line x1={year.x1} y1={base - 6} x2={year.x1} y2={base} />
+                  {year.tests.map((name, i) => (
+                    <rect
+                      key={name}
+                      x={mid - 2.5}
+                      y={base - 10 - i * 8}
+                      width="5"
+                      height="5"
+                    >
+                      <title>{name}</title>
+                    </rect>
+                  ))}
+                </g>
+              );
+            })}
+            {pre ? (
+              <text
+                className="tl"
+                transform={`translate(9 ${base - 40}) rotate(-90)`}
+              >
+                {size.compact
+                  ? "PRE-LAUNCH"
+                  : `PRE-LAUNCH ${pre.from} TO ${pre.to}`}
+              </text>
+            ) : null}
+            <line className="axis" x1="0" y1={base} x2={g + 3} y2={base} />
+            <path
+              className="axis"
+              d={`M${g + 1} ${base + 4}l4 -8M${g + 6} ${base + 4}l4 -8`}
+            />
+          </>
+        ) : null}
+        <line
+          className="axis"
+          x1={g ? plot.x0 - 3 : 0}
+          y1={base}
+          x2={size.width}
+          y2={base}
+        />
+        {plot.ticks.map((tick, i) => (
+          <React.Fragment key={i}>
+            <line
+              className="tk"
+              x1={tick.x}
+              y1={base}
+              x2={tick.x}
+              y2={base + (tick.major ? 6 : 3)}
+            />
+            {tick.label ? (
+              <text
+                className={i === 0 ? "tx t0" : "tx"}
+                x={tick.x}
+                y={base + 17}
+                textAnchor="middle"
+              >
+                {tick.label}
+              </text>
+            ) : null}
           </React.Fragment>
-        );
-      })}
-      <line className="cur" x1={x} x2={x} y1="12" y2={base} />
-      {plot.arcs.map((arc) =>
-        isActive(arc.phase, t) ? (
-          <circle
-            key={arc.phase.id}
-            className="dot"
-            r="3.6"
-            cx={x}
-            cy={yOn(plot, arc, t, flight.now)}
-          />
-        ) : null
-      )}
-    </svg>
+        ))}
+        <path className="red" d={`M${plot.x0} ${base - 1}l-4 -7h8z`} />
+        <line className="now" x1={plot.nowX} y1="12" x2={plot.nowX} y2={base} />
+        <text className="tx" x={plot.nowX} y="6" textAnchor="middle">
+          NOW
+        </text>
+        {plot.arcs.map((arc) => {
+          const on = isActive(arc.phase, t);
+          return (
+            <React.Fragment key={arc.phase.id}>
+              {arc.cont ? <path className="cont" d={arc.cont} /> : null}
+              <path className={on ? "arc on" : "arc"} d={arc.d} />
+              <text
+                className={on ? "al on" : "al"}
+                x={arc.label.x}
+                y={arc.label.y}
+                textAnchor={arc.label.anchor}
+              >
+                {arc.phase.code}
+              </text>
+            </React.Fragment>
+          );
+        })}
+        <line className="cur" x1={x} x2={x} y1="12" y2={base} />
+        {plot.arcs.map((arc) =>
+          isActive(arc.phase, t) ? (
+            <circle
+              key={arc.phase.id}
+              className="dot"
+              r="3.6"
+              cx={x}
+              cy={yOn(plot, arc, t, flight.now)}
+            />
+          ) : null
+        )}
+      </svg>
+    </div>
   );
 }
 
@@ -199,7 +231,7 @@ function PlotSvg({
  * board. At rest it reads today.
  */
 export function Trajectory({
-  flight,
+  flight: planned,
   figure = 2,
   headingLevel = "h2",
   className,
@@ -209,6 +241,11 @@ export function Trajectory({
   headingLevel?: "h2" | "h3";
   className?: string;
 }) {
+  const today = useToday();
+  const flight = React.useMemo(
+    () => (today ? advance(planned, today) : planned),
+    [planned, today]
+  );
   const [scrub, setLocal] = React.useState<number | null>(null);
   const t = scrub ?? flight.now;
   const wide = React.useMemo(() => plotFor(flight, WIDE), [flight]);
