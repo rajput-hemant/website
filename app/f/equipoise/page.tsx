@@ -1,0 +1,146 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { ElementKey } from "@/flavors/equipoise/components/mobile/element-key";
+import { MobileFrame } from "@/flavors/equipoise/components/mobile/mobile-frame";
+import { Page } from "@/flavors/equipoise/components/site/page";
+import { Container } from "@/flavors/equipoise/components/ui/container";
+import {
+  actionLinkClass,
+  quietLinkClass,
+} from "@/flavors/equipoise/components/ui/link-class";
+import { SectionHead } from "@/flavors/equipoise/components/ui/section-head";
+import { Chronology } from "@/flavors/equipoise/components/work/chronology";
+import {
+  collection,
+  plural,
+  yearSpan,
+} from "@/flavors/equipoise/lib/collection";
+
+import {
+  getExperience,
+  getProfile,
+  getProjects,
+  getSiteIdentity,
+} from "@/lib/data";
+import { pageMetadata } from "@/lib/metadata";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const site = await getSiteIdentity();
+  return pageMetadata({ description: site.description, path: "/" });
+}
+
+/** The frame's width cap: it never grows taller than the screen. */
+const frameWidth = "mx-auto w-full max-w-[min(100%,calc((100svh-8rem)*5/6))]";
+
+/**
+ * The mobile on the wall with its label, the chronology straight after,
+ * then the key: every element, named.
+ */
+export default async function HomePage() {
+  const [site, profile, experience, projects] = await Promise.all([
+    getSiteIdentity(),
+    getProfile(),
+    getExperience(),
+    getProjects(),
+  ]);
+  const c = collection(projects);
+  const count = c.elements.length;
+
+  return (
+    <Page>
+      <Container className="grid gap-x-12 gap-y-10 pt-[clamp(2rem,1rem+4vw,4.5rem)] lg:grid-cols-12">
+        <div className="flex min-w-0 flex-col lg:col-span-5 lg:pb-6">
+          <p className="label">The mobile</p>
+          <h1 className="mt-6 -ml-[0.06em] text-name [overflow-wrap:anywhere]">
+            {site.name}
+          </h1>
+          <p className="mt-8 max-w-[30ch] text-lead text-soft">
+            {profile.headline}
+          </p>
+          {profile.availability ? (
+            <p className="mt-6 flex items-center gap-2.5 text-sm font-medium">
+              <span
+                aria-hidden
+                className="size-2.5 shrink-0 rounded-full bg-paint-yellow"
+              />
+              {profile.availability}
+            </p>
+          ) : null}
+          <div className="mt-9 flex flex-wrap gap-x-7 gap-y-2">
+            <Link href="/projects" className={actionLinkClass}>
+              The elements
+            </Link>
+            <Link href="/work" className={quietLinkClass}>
+              Experience
+            </Link>
+            <Link href="/resume" className={quietLinkClass}>
+              Resume
+            </Link>
+          </div>
+          <dl className="mt-16 hidden grid-cols-[auto_1fr] gap-x-8 gap-y-1.5 border-t border-line pt-4 text-sm lg:mt-auto lg:grid">
+            <dt className="pt-0.5 label">Based in</dt>
+            <dd>{profile.location}</dd>
+            <dt className="pt-0.5 label">Elements</dt>
+            <dd className="figures">{count}</dd>
+            <dt className="pt-0.5 label">Roles</dt>
+            <dd className="figures">{experience.length}</dd>
+          </dl>
+        </div>
+        <figure className="min-w-0 lg:col-span-7">
+          <MobileFrame
+            sources={c.sources}
+            route="home"
+            className={frameWidth}
+          />
+          <figcaption className={`${frameWidth} mt-4 text-sm text-soft`}>
+            <span className="font-semibold text-ink">{site.name}</span>,{" "}
+            <span className="caption">Equipoise</span>, {yearSpan(c)}. Painted
+            sheet and steel wire, {plural(count, "element")}, each arm balanced
+            against what it carries. Colour by status, area by years in the
+            collection, shape cut from the name.
+          </figcaption>
+        </figure>
+      </Container>
+
+      <Container
+        as="section"
+        aria-labelledby="chronology-heading"
+        className="mt-section"
+      >
+        <SectionHead
+          id="chronology-heading"
+          kicker="Chronology"
+          title="Experience"
+          action={
+            <Link href="/work" className={actionLinkClass}>
+              Every role in full
+            </Link>
+          }
+        />
+        <Chronology
+          roles={experience}
+          today={new Date()}
+          className="border-t-0"
+        />
+      </Container>
+
+      <Container
+        as="section"
+        aria-labelledby="key-heading"
+        className="mt-section grid gap-x-12 gap-y-8 lg:grid-cols-12"
+      >
+        <div className="lg:col-span-4">
+          <p className="label">Key</p>
+          <h2 id="key-heading" className="mt-4 text-h2">
+            The elements
+          </h2>
+          <p className="mt-5 max-w-[32ch] text-soft">
+            One sheet per project, numbered as it hangs, oldest at the top.
+            Point at a name and its sheet turns to face you.
+          </p>
+        </div>
+        <ElementKey entries={c.entries} className="lg:col-span-8" />
+      </Container>
+    </Page>
+  );
+}

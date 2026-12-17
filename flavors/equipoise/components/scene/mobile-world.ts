@@ -1,0 +1,790 @@
+import { ARM_SEGMENTS } from "@/flavors/equipoise/lib/mobile/elevation";
+import { project, type Frame } from "@/flavors/equipoise/lib/mobile/frame";
+import {
+  decodeBoard,
+  elementItem,
+  itemElement,
+  mobileModel,
+  type MobileModel,
+} from "@/flavors/equipoise/lib/mobile/model";
+import {
+  advance,
+  armPoint,
+  createRig,
+  nudge,
+  pose,
+  snap,
+  type Rig,
+} from "@/flavors/equipoise/lib/mobile/rig";
+import { OUTLINE_POINTS } from "@/flavors/equipoise/lib/mobile/silhouette";
+import {
+  BufferAttribute,
+  BufferGeometry,
+  Color,
+  DoubleSide,
+  DynamicDrawUsage,
+  Group,
+  LessDepth,
+  Mesh,
+  ShaderMaterial,
+  ShapeUtils,
+  Vector2,
+  Vector3,
+  type PerspectiveCamera,
+} from "three";
+
+import { kick, motionOn, settle } from "@/lib/scene/clock";
+import { tokenColor, watchTheme } from "@/lib/scene/colors";
+import { sceneStore } from "@/lib/scene/store";
+
+import { pointer } from "./pointer";
+
+/** Rod widths in CSS pixels: the steel arms, the wires, a white sheet's edge. */
+const ARM_PX = 2.2;
+const WIRE_PX = 1.1;
+const EDGE_PX = 1;
+/** How far the pointer's breath of air carries, as a share of the frame. */
+const AIR = 0.17;
+/** Turn and swing given per unit of pointer speed (frames per second). */
+const AIR_TURN = 1.1;
+const AIR_SWING = 0.35;
+
+const SHEET_VERTEX = /* glsl */ `
+attribute vec3 paint;
+varying vec3 vPaint;
+varying vec3 vNormal;
+void main() {
+  vPaint = paint;
+  vNormal = normal;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}
+`;
+
+/** Matte paint: a soft key light and a high ambient, as in a gallery. */
+const SHEET_FRAGMENT = /* glsl */ `
+uniform vec3 toLight;
+uniform float ambient;
+varying vec3 vPaint;
+varying vec3 vNormal;
+void main() {
+  vec3 n = normalize(vNormal) * (gl_FrontFacing ? 1.0 : -1.0);
+  float lit = max(dot(n, toLight), 0.0);
+  gl_FragColor = vec4(vPaint * (ambient + (1.0 - ambient) * lit), 1.0);
+  #include <colorspace_fragment>
+}
+`;
+
+const ROD_VERTEX = /* glsl */ `
+void main() {
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}
+`;
+
+const ROD_FRAGMENT = /* glsl */ `
+uniform vec3 ink;
+void main() {
+  gl_FragColor = vec4(ink, 1.0);
+  #include <colorspace_fragment>
+}
+`;
+
+/** Carries every point along the light onto the wall behind. */
+const SHADOW_VERTEX = /* glsl */ `
+uniform vec3 light;
+uniform float wall;
+void main() {
+  vec3 p = position;
+  p += light * ((wall - p.z) / light.z);
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+}
+`;
+
+const SHADOW_FRAGMENT = /* glsl */ `
+uniform vec3 tint;
+uniform float alpha;
+void main() {
+  gl_FragColor = vec4(tint, alpha);
+  #include <colorspace_fragment>
+}
+`;
+
+const PAINT_TOKENS = {
+  red: "--color-paint-red",
+  blue: "--color-paint-blue",
+  yellow: "--color-paint-yellow",
+  black: "--color-paint-black",
+  white: "--color-paint-white",
+};
+
+type Built = {
+  key: string;
+  model: MobileModel;
+  rig: Rig;
+  /** The model's frame, with this view's aspect. */
+  view: Frame;
+  sheets: BufferGeometry;
+  rods: BufferGeometry;
+  sheetPositions: Float32Array;
+  sheetNormals: Float32Array;
+  paint: Float32Array;
+  rodPositions: Float32Array;
+  /** First vertex of each element's outline in the sheet buffer. */
+  firstVertex: Int32Array;
+  /** Rest position of each sheet's hole in the frame, u and v. */
+  restU: Float64Array;
+  restV: Float64Array;
+  /** Rest position of every node's middle in the frame, for the air. */
+  nodeU: Float64Array;
+  nodeV: Float64Array;
+  /** Segments (x0 y0 z0 x1 y1 z1 width) before they become ribbons. */
+  segments: Float64Array;
+  segmentCount: number;
+  meshes: Mesh[];
+};
+
+/**
+ * The mobile, in plain three.js: one draw for every sheet, one for every
+ * wire and arm (camera-facing ribbons), and the same two again as shadows
+ * on the wall. Geometry is built once per set of projects; each frame only
+ * rewrites positions in place. `attach` subscribes, `detach` unsubscribes
+ * and frees the GPU side, so a remount starts clean.
+ */
+/** Pointer speed, in frames per second, capped so a flick stays a breath. */
+const clampSpeed = (x: number) => Math.min(4, Math.max(-4, x));
+
+/** Writes one rod segment (two ends and a width in px); returns the next slot. */
+function segment(
+  out: Float64Array,
+  s: number,
+  x0: number,
+  y0: number,
+  z0: number,
+  x1: number,
+  y1: number,
+  z1: number,
+  px: number
+): number {
+  const o = s * 7;
+  out[o] = x0;
+  out[o + 1] = y0;
+  out[o + 2] = z0;
+  out[o + 3] = x1;
+  out[o + 4] = y1;
+  out[o + 5] = z1;
+  out[o + 6] = px;
+  return s + 1;
+}
+
+export function createMobileWorld() {
+  const root = new Group();
+  const ink = new Color();
+  const tint = new Color();
+  const wall = { value: -1 };
+  const alpha = { value: 0.12 };
+  const sheetMaterial = new ShaderMaterial({
+    vertexShader: SHEET_VERTEX,
+    fragmentShader: SHEET_FRAGMENT,
+    side: DoubleSide,
+    uniforms: {
+      toLight: { value: new Vector3(-0.17, 0.24, 1).normalize() },
+      ambient: { value: 0.66 },
+    },
+  });
+  const rodMaterial = new ShaderMaterial({
+    vertexShader: ROD_VERTEX,
+    fragmentShader: ROD_FRAGMENT,
+    side: DoubleSide,
+    uniforms: { ink: { value: ink } },
+  });
+  const shadowMaterial = new ShaderMaterial({
+    vertexShader: SHADOW_VERTEX,
+    fragmentShader: SHADOW_FRAGMENT,
+    side: DoubleSide,
+    transparent: true,
+    depthWrite: true,
+    depthFunc: LessDepth,
+    uniforms: {
+      light: { value: new Vector3(0.17, -0.24, -1) },
+      wall,
+      tint: { value: tint },
+      alpha,
+    },
+  });
+
+  let built: Built | null = null;
+  let attached = false;
+  let board = decodeBoard(null);
+  let boardKey = "";
+  /** The projects on the board, without the selection: what geometry depends on. */
+  let sourcesKey = "";
+  let hoveredItem = -1;
+  let hoverSheet = -1;
+  let selected = -1;
+  let shadows = true;
+  let arrived = false;
+  let lastU = 0.5;
+  let lastV = 0.5;
+  let lastMoved = 0;
+  let testedAt = -1;
+  let tags: (HTMLElement | null)[] = [];
+  let tagU = new Float64Array(0);
+  let tagV = new Float64Array(0);
+  let cursor = "";
+  const scratch = new Color();
+  const point = { u: 0, v: 0 };
+  const along = { x: 0, y: 0, z: 0 };
+  let offStore = () => {};
+  let offTheme = () => {};
+
+  function paintColors() {
+    const b = built;
+    if (!b) return;
+    const style = (token: string, fallback: string) =>
+      scratch.setStyle(tokenColor(token, fallback));
+    b.model.elements.forEach((el) => {
+      style(PAINT_TOKENS[el.paint], "#888888");
+      const first = b.firstVertex[el.index] ?? 0;
+      for (let k = 0; k < OUTLINE_POINTS; k++) {
+        const o = (first + k) * 3;
+        b.paint[o] = scratch.r;
+        b.paint[o + 1] = scratch.g;
+        b.paint[o + 2] = scratch.b;
+      }
+    });
+    const paint = b.sheets.getAttribute("paint");
+    paint.needsUpdate = true;
+    style("--color-scene-ink", "#141413");
+    ink.copy(scratch);
+    style("--color-scene-shadow", "#000000");
+    tint.copy(scratch);
+    alpha.value =
+      document.documentElement.dataset.theme === "dark" ? 0.5 : 0.13;
+    kick();
+  }
+
+  function free() {
+    if (!built) return;
+    for (const mesh of built.meshes) root.remove(mesh);
+    built.sheets.dispose();
+    built.rods.dispose();
+    built = null;
+  }
+
+  function build(key: string) {
+    free();
+    const model = mobileModel(board.sources);
+    const { elements, mobile } = model;
+    const rig = createRig(mobile);
+    const leaves = elements.length;
+    const vertexCount = leaves * OUTLINE_POINTS;
+    const sheetPositions = new Float32Array(vertexCount * 3);
+    const sheetNormals = new Float32Array(vertexCount * 3);
+    const paint = new Float32Array(vertexCount * 3);
+    const firstVertex = new Int32Array(leaves);
+    const indices: number[] = [];
+    elements.forEach((el, n) => {
+      const first = n * OUTLINE_POINTS;
+      firstVertex[el.index] = first;
+      const contour: Vector2[] = [];
+      for (let k = 0; k < OUTLINE_POINTS; k++) {
+        contour.push(
+          new Vector2(el.outline[k * 2] ?? 0, el.outline[k * 2 + 1] ?? 0)
+        );
+      }
+      for (const triangle of ShapeUtils.triangulateShape(contour, [])) {
+        for (const corner of triangle) indices.push(first + corner);
+      }
+    });
+    const sheets = new BufferGeometry();
+    sheets.setAttribute(
+      "position",
+      new BufferAttribute(sheetPositions, 3).setUsage(DynamicDrawUsage)
+    );
+    sheets.setAttribute(
+      "normal",
+      new BufferAttribute(sheetNormals, 3).setUsage(DynamicDrawUsage)
+    );
+    sheets.setAttribute("paint", new BufferAttribute(paint, 3));
+    sheets.setIndex(indices);
+
+    const arms = mobile.nodes.filter((n) => n.kind === "arm").length;
+    const whites = elements.filter((e) => e.paint === "white").length;
+    const segmentCount =
+      mobile.nodes.length + arms * ARM_SEGMENTS + whites * OUTLINE_POINTS;
+    const rodPositions = new Float32Array(segmentCount * 4 * 3);
+    const rodIndex: number[] = [];
+    for (let s = 0; s < segmentCount; s++) {
+      const v = s * 4;
+      rodIndex.push(v, v + 1, v + 2, v + 2, v + 1, v + 3);
+    }
+    const rods = new BufferGeometry();
+    rods.setAttribute(
+      "position",
+      new BufferAttribute(rodPositions, 3).setUsage(DynamicDrawUsage)
+    );
+    rods.setIndex(rodIndex);
+
+    const sheetMesh = new Mesh(sheets, sheetMaterial);
+    const rodMesh = new Mesh(rods, rodMaterial);
+    const sheetShadow = new Mesh(sheets, shadowMaterial);
+    const rodShadow = new Mesh(rods, shadowMaterial);
+    const meshes = [sheetShadow, rodShadow, rodMesh, sheetMesh];
+    meshes.forEach((mesh, order) => {
+      // Positions move every frame; the mobile always fills its frame.
+      mesh.frustumCulled = false;
+      mesh.renderOrder = order;
+      root.add(mesh);
+    });
+    sheetShadow.visible = shadows;
+    rodShadow.visible = shadows;
+    wall.value = model.frame.wall;
+
+    const restU = new Float64Array(leaves);
+    const restV = new Float64Array(leaves);
+    for (const el of elements) {
+      const leaf = mobile.leafOf[el.index] ?? -1;
+      project(
+        model.frame,
+        model.rig.hole[leaf * 3] ?? 0,
+        model.rig.hole[leaf * 3 + 1] ?? 0,
+        model.rig.hole[leaf * 3 + 2] ?? 0,
+        point
+      );
+      restU[el.index] = point.u;
+      restV[el.index] = point.v;
+    }
+    const nodeU = new Float64Array(mobile.nodes.length);
+    const nodeV = new Float64Array(mobile.nodes.length);
+    mobile.nodes.forEach((node, i) => {
+      project(
+        model.frame,
+        model.rig.hole[i * 3] ?? 0,
+        (model.rig.hole[i * 3 + 1] ?? 0) - node.depth * 0.3,
+        model.rig.hole[i * 3 + 2] ?? 0,
+        point
+      );
+      nodeU[i] = point.u;
+      nodeV[i] = point.v;
+    });
+
+    built = {
+      key,
+      model,
+      rig,
+      view: { ...model.frame },
+      sheets,
+      rods,
+      sheetPositions,
+      sheetNormals,
+      paint,
+      rodPositions,
+      firstVertex,
+      restU,
+      restV,
+      nodeU,
+      nodeV,
+      segments: new Float64Array(segmentCount * 7),
+      segmentCount,
+      meshes,
+    };
+    paintColors();
+    findTags(leaves);
+    // Just hung: a small turn of the whole, which settles in a few seconds.
+    if (motionOn() && !arrived && mobile.nodes.length > 0) {
+      nudge(rig, 0, 0.35, 0.04, -0.05);
+    }
+    arrived = true;
+  }
+
+  /** The page's HTML labels, which the scene moves with their sheets. */
+  function findTags(count: number) {
+    tags = Array.from({ length: count }, () => null);
+    tagU = new Float64Array(count);
+    tagV = new Float64Array(count);
+    for (const el of document.querySelectorAll<HTMLElement>("[data-eq-tag]")) {
+      const n = Number(el.dataset.eqTag);
+      if (Number.isInteger(n) && n >= 0 && n < count) {
+        tags[n] = el;
+        el.style.translate = "";
+      }
+    }
+  }
+
+  function readStore() {
+    const state = sceneStore.getState();
+    const nextKey = state.board ?? "";
+    if (nextKey !== boardKey) {
+      boardKey = nextKey;
+      board = decodeBoard(state.board);
+      sourcesKey = JSON.stringify(board.sources);
+      // Same projects, another page: keep the mobile, refind the labels.
+      if (built) findTags(built.model.elements.length);
+    }
+    hoveredItem = itemElement(state.hovered);
+    const wantShadows = state.tier === 2;
+    if (wantShadows !== shadows) {
+      shadows = wantShadows;
+      if (built) {
+        const [sheetShadow, rodShadow] = built.meshes;
+        if (sheetShadow) sheetShadow.visible = shadows;
+        if (rodShadow) rodShadow.visible = shadows;
+      }
+    }
+    kick();
+  }
+
+  function attach() {
+    if (attached) return;
+    attached = true;
+    offStore = sceneStore.subscribe((s, prev) => {
+      if (
+        s.board !== prev.board ||
+        s.hovered !== prev.hovered ||
+        s.tier !== prev.tier
+      ) {
+        readStore();
+      }
+    });
+    offTheme = watchTheme(paintColors);
+    readStore();
+  }
+
+  function detach() {
+    if (!attached) return;
+    attached = false;
+    offStore();
+    offTheme();
+    offStore = () => {};
+    offTheme = () => {};
+    if (pointer.host) pointer.host.style.cursor = "";
+    cursor = "";
+    for (const tag of tags) if (tag) tag.style.translate = "";
+    tags = [];
+    free();
+    // Programs too: three compiles them again if this world is attached again.
+    sheetMaterial.dispose();
+    rodMaterial.dispose();
+    shadowMaterial.dispose();
+    boardKey = "";
+    sourcesKey = "";
+    selected = -1;
+    arrived = false;
+  }
+
+  /** Which sheet is under the pointer now, from the live outlines. */
+  function sheetUnderPointer(b: Built, tapped: boolean): number {
+    if (!pointer.inside && !tapped) return -1;
+    const { u, v } = pointer;
+    let hit = -1;
+    for (let n = 0; n < b.model.elements.length; n++) {
+      const el = b.model.elements[n];
+      if (!el) continue;
+      const first = b.firstVertex[el.index] ?? 0;
+      let inside = false;
+      let pu = 0;
+      let pv = 0;
+      for (let k = 0; k <= OUTLINE_POINTS; k++) {
+        const o = (first + (k % OUTLINE_POINTS)) * 3;
+        project(
+          b.view,
+          b.sheetPositions[o] ?? 0,
+          b.sheetPositions[o + 1] ?? 0,
+          b.sheetPositions[o + 2] ?? 0,
+          point
+        );
+        if (k > 0 && pv > v !== point.v > v) {
+          const x = pu + ((v - pv) / (point.v - pv)) * (point.u - pu);
+          if (u < x) inside = !inside;
+        }
+        pu = point.u;
+        pv = point.v;
+      }
+      if (inside) hit = el.index;
+    }
+    return hit;
+  }
+
+  function writeSheets(b: Built) {
+    const { model, rig } = b;
+    for (let n = 0; n < model.elements.length; n++) {
+      const el = model.elements[n];
+      if (!el) continue;
+      const leaf = model.mobile.leafOf[el.index] ?? -1;
+      if (leaf < 0) continue;
+      const hx = rig.hole[leaf * 3] ?? 0;
+      const hy = rig.hole[leaf * 3 + 1] ?? 0;
+      const hz = rig.hole[leaf * 3 + 2] ?? 0;
+      const o9 = leaf * 9;
+      const xx = rig.body[o9] ?? 1;
+      const xy = rig.body[o9 + 1] ?? 0;
+      const xz = rig.body[o9 + 2] ?? 0;
+      const yx = rig.body[o9 + 3] ?? 0;
+      const yy = rig.body[o9 + 4] ?? 1;
+      const yz = rig.body[o9 + 5] ?? 0;
+      const nx = rig.body[o9 + 6] ?? 0;
+      const ny = rig.body[o9 + 7] ?? 0;
+      const nz = rig.body[o9 + 8] ?? 1;
+      const first = b.firstVertex[el.index] ?? 0;
+      for (let k = 0; k < OUTLINE_POINTS; k++) {
+        const lx = el.outline[k * 2] ?? 0;
+        const ly = el.outline[k * 2 + 1] ?? 0;
+        const o = (first + k) * 3;
+        b.sheetPositions[o] = hx + xx * lx + yx * ly;
+        b.sheetPositions[o + 1] = hy + xy * lx + yy * ly;
+        b.sheetPositions[o + 2] = hz + xz * lx + yz * ly;
+        b.sheetNormals[o] = nx;
+        b.sheetNormals[o + 1] = ny;
+        b.sheetNormals[o + 2] = nz;
+      }
+    }
+    b.sheets.getAttribute("position").needsUpdate = true;
+    b.sheets.getAttribute("normal").needsUpdate = true;
+  }
+
+  function writeRods(b: Built, perPx: number, camZ: number) {
+    const { model, rig, segments } = b;
+    let s = 0;
+    const nodes = model.mobile.nodes;
+    for (let i = 0; i < nodes.length; i++) {
+      const node = nodes[i];
+      if (!node) continue;
+      const hx = rig.hole[i * 3] ?? 0;
+      const hy = rig.hole[i * 3 + 1] ?? 0;
+      const hz = rig.hole[i * 3 + 2] ?? 0;
+      const top = node.parent < 0 ? hy + 100 : (rig.anchor[i * 3 + 1] ?? 0);
+      s = segment(
+        segments,
+        s,
+        rig.anchor[i * 3] ?? 0,
+        top,
+        rig.anchor[i * 3 + 2] ?? 0,
+        hx,
+        hy,
+        hz,
+        WIRE_PX
+      );
+      if (node.kind !== "arm") continue;
+      const length = node.left + node.right;
+      armPoint(rig, i, -node.left, along);
+      for (let k = 1; k <= ARM_SEGMENTS; k++) {
+        const x0 = along.x;
+        const y0 = along.y;
+        const z0 = along.z;
+        armPoint(rig, i, -node.left + (length * k) / ARM_SEGMENTS, along);
+        s = segment(segments, s, x0, y0, z0, along.x, along.y, along.z, ARM_PX);
+      }
+    }
+    for (let n = 0; n < model.elements.length; n++) {
+      const el = model.elements[n];
+      if (!el) continue;
+      if (el.paint !== "white") continue;
+      const first = b.firstVertex[el.index] ?? 0;
+      for (let k = 0; k < OUTLINE_POINTS; k++) {
+        const a = (first + k) * 3;
+        const c = (first + ((k + 1) % OUTLINE_POINTS)) * 3;
+        const p = b.sheetPositions;
+        s = segment(
+          segments,
+          s,
+          p[a] ?? 0,
+          p[a + 1] ?? 0,
+          p[a + 2] ?? 0,
+          p[c] ?? 0,
+          p[c + 1] ?? 0,
+          p[c + 2] ?? 0,
+          EDGE_PX
+        );
+      }
+    }
+    // Ribbons that face the camera, a set number of pixels wide.
+    const cx = b.view.cx;
+    const cy = b.view.cy;
+    const out = b.rodPositions;
+    for (let k = 0; k < b.segmentCount; k++) {
+      const o = k * 7;
+      const x0 = segments[o] ?? 0;
+      const y0 = segments[o + 1] ?? 0;
+      const z0 = segments[o + 2] ?? 0;
+      const x1 = segments[o + 3] ?? 0;
+      const y1 = segments[o + 4] ?? 0;
+      const z1 = segments[o + 5] ?? 0;
+      const dx = x1 - x0;
+      const dy = y1 - y0;
+      const dz = z1 - z0;
+      const vx = cx - (x0 + x1) / 2;
+      const vy = cy - (y0 + y1) / 2;
+      const vz = camZ - (z0 + z1) / 2;
+      let sx = dy * vz - dz * vy;
+      let sy = dz * vx - dx * vz;
+      let sz = dx * vy - dy * vx;
+      const len = Math.hypot(sx, sy, sz) || 1;
+      const half =
+        ((segments[o + 6] ?? 1) * perPx * Math.hypot(vx, vy, vz)) / 2;
+      sx = (sx / len) * half;
+      sy = (sy / len) * half;
+      sz = (sz / len) * half;
+      const p = k * 12;
+      out[p] = x0 - sx;
+      out[p + 1] = y0 - sy;
+      out[p + 2] = z0 - sz;
+      out[p + 3] = x0 + sx;
+      out[p + 4] = y0 + sy;
+      out[p + 5] = z0 + sz;
+      out[p + 6] = x1 - sx;
+      out[p + 7] = y1 - sy;
+      out[p + 8] = z1 - sz;
+      out[p + 9] = x1 + sx;
+      out[p + 10] = y1 + sy;
+      out[p + 11] = z1 + sz;
+    }
+    b.rods.getAttribute("position").needsUpdate = true;
+  }
+
+  function moveTags(b: Built) {
+    const { model, rig } = b;
+    for (let n = 0; n < model.elements.length; n++) {
+      const el = model.elements[n];
+      if (!el) continue;
+      const tag = tags[el.index];
+      if (!tag) continue;
+      const leaf = model.mobile.leafOf[el.index] ?? -1;
+      project(
+        b.view,
+        rig.hole[leaf * 3] ?? 0,
+        rig.hole[leaf * 3 + 1] ?? 0,
+        rig.hole[leaf * 3 + 2] ?? 0,
+        point
+      );
+      const du = point.u - (b.restU[el.index] ?? 0);
+      const dv = point.v - (b.restV[el.index] ?? 0);
+      if (
+        Math.abs(du - (tagU[el.index] ?? 0)) < 4e-4 &&
+        Math.abs(dv - (tagV[el.index] ?? 0)) < 4e-4
+      ) {
+        continue;
+      }
+      tagU[el.index] = du;
+      tagV[el.index] = dv;
+      tag.style.translate =
+        Math.abs(du) < 4e-4 && Math.abs(dv) < 4e-4
+          ? ""
+          : `${(du * 100).toFixed(2)}cqw ${(dv * 100).toFixed(2)}cqh`;
+    }
+  }
+
+  /** The breath of air: pointer speed pushes what hangs near it. */
+  function stir(b: Built, dt: number) {
+    if (!pointer.inside || pointer.movedAt === lastMoved || dt <= 0) {
+      lastMoved = pointer.movedAt;
+      lastU = pointer.u;
+      lastV = pointer.v;
+      return;
+    }
+    const su = clampSpeed((pointer.u - lastU) / dt);
+    const sv = clampSpeed((pointer.v - lastV) / dt);
+    lastU = pointer.u;
+    lastV = pointer.v;
+    lastMoved = pointer.movedAt;
+    for (let i = 0; i < b.rig.count; i++) {
+      const du = (b.nodeU[i] ?? 0) - pointer.u;
+      const dv = (b.nodeV[i] ?? 0) - pointer.v;
+      const w = Math.exp(-(du * du + dv * dv) / (AIR * AIR));
+      if (w < 0.02) continue;
+      const side = dv > 0 ? 1 : -1;
+      nudge(
+        b.rig,
+        i,
+        AIR_TURN * su * w * dt * side,
+        AIR_SWING * 0.6 * sv * w * dt,
+        -AIR_SWING * su * w * dt
+      );
+    }
+  }
+
+  function frame(
+    camera: PerspectiveCamera,
+    width: number,
+    height: number,
+    delta: number
+  ) {
+    if (!attached) return;
+    if (!built || built.key !== sourcesKey) build(sourcesKey);
+    const b = built;
+    if (!b) return;
+    const dt = Math.min(Math.max(delta, 0), 1 / 20);
+    const motion = motionOn();
+
+    if (testedAt !== pointer.movedAt) {
+      testedAt = pointer.movedAt;
+      hoverSheet = sheetUnderPointer(b, false);
+      const want = hoverSheet >= 0 ? "pointer" : "";
+      if (pointer.host && want !== cursor) {
+        cursor = want;
+        pointer.host.style.cursor = want;
+      }
+    }
+    if (pointer.clicked) {
+      pointer.clicked = false;
+      // A tap has no hover before it: test where it landed.
+      const el = b.model.elements[sheetUnderPointer(b, true)];
+      if (el)
+        sceneStore
+          .getState()
+          .navigate?.(`/projects/${encodeURIComponent(el.slug)}`);
+    }
+
+    const pick =
+      hoveredItem >= 0 && hoveredItem < b.model.elements.length
+        ? hoveredItem
+        : hoverSheet >= 0
+          ? hoverSheet
+          : board.facing;
+    if (pick !== selected) {
+      selected = pick;
+      b.rig.facing = pick >= 0 ? (b.model.mobile.leafOf[pick] ?? -1) : -1;
+      sceneStore.setState({ active: pick >= 0 ? elementItem(pick) : null });
+    }
+
+    let moving = false;
+    if (motion) {
+      stir(b, dt);
+      moving = advance(b.rig, b.model.mobile, dt);
+    } else {
+      snap(b.rig, b.model.mobile);
+    }
+    pose(b.rig, b.model.mobile);
+
+    const aspect = width / Math.max(1, height);
+    b.view.aspect = aspect;
+    camera.fov = b.view.fov;
+    camera.aspect = aspect;
+    camera.near = 0.1;
+    camera.far = b.view.distance - b.view.wall + 10;
+    camera.position.set(b.view.cx, b.view.cy, b.view.distance);
+    camera.lookAt(b.view.cx, b.view.cy, 0);
+    camera.updateProjectionMatrix();
+
+    writeSheets(b);
+    // World units per CSS pixel, per unit of distance from the camera.
+    const perPx = (2 * b.view.tan) / Math.max(1, height);
+    writeRods(b, perPx, b.view.distance);
+    moveTags(b);
+    settle(moving);
+  }
+
+  return {
+    root,
+    attach,
+    detach,
+    frame,
+    /** For tests: the live state, read only. */
+    inspect: () => ({
+      built: built !== null,
+      attached,
+      children: root.children.length,
+    }),
+    dispose: detach,
+  };
+}
+
+export type MobileWorld = ReturnType<typeof createMobileWorld>;
