@@ -33,8 +33,20 @@ function jitter(seed: number, salt: number): number {
   return ((h >>> 0) % 1000) / 1000;
 }
 
+/** Stutters already placed, per seed: a strike reads them every frame. */
+const placed = new Map<number, readonly [number, number, number][]>();
+
 /** The stutters before a strike: [start, end, level], seconds. */
-export function stutters(seed: number): [number, number, number][] {
+export function stutters(seed: number): readonly [number, number, number][] {
+  const known = placed.get(seed);
+  if (known) return known;
+  const made = place(seed);
+  if (placed.size > 256) placed.clear();
+  placed.set(seed, made);
+  return made;
+}
+
+function place(seed: number): [number, number, number][] {
   const out: [number, number, number][] = [];
   let t = 0.02 + jitter(seed, 1) * 0.04;
   const count = 2 + Math.floor(jitter(seed, 2) * 2);
