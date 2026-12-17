@@ -182,7 +182,17 @@ export function stackCounts(
   }));
 }
 
-const listFormat = new Intl.ListFormat("en", { type: "conjunction" });
+/**
+ * Built on first use: this module is in the page's client chunks, and the
+ * first Intl object pays for ICU's locale data, which at import would land in
+ * hydration.
+ */
+let listFormat: Intl.ListFormat | null = null;
+
+function formatList(items: string[]): string {
+  listFormat ??= new Intl.ListFormat("en", { type: "conjunction" });
+  return listFormat.format(items);
+}
 
 /**
  * How the movement was assembled, from the roles: remote, for the countries
@@ -203,7 +213,7 @@ export function assembly(roles: readonly Experience[]): string | undefined {
     ),
   ];
   return countries.length
-    ? `Remote, for teams in ${listFormat.format(countries)}`
+    ? `Remote, for teams in ${formatList(countries)}`
     : "Remote";
 }
 
