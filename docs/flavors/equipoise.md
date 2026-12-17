@@ -66,7 +66,7 @@ Odd data is covered: no projects (an empty hook), one, two, forty, zero duration
 
 - **The mobile (the signature).** On arrival it turns a little and settles in about four seconds. The pointer is a breath of air: its speed pushes what hangs near it, falling off with distance. Pointing at a sheet or at its row in the key (`data-scene-item="el:<n>"`) turns that sheet to face you and the label's figure turns red; a click on a sheet opens its project (taps too). Every movement comes to rest and the shared clock sleeps: measured, zero draw calls in two idle seconds after arrival, after a stir and after a selection.
 - **No scroll traps.** The frame listens to `pointermove` (fine pointers), `pointerleave` and `click` only, all passive; it never captures the pointer or prevents a default, so a swipe over it scrolls.
-- **Motion off or reduced:** the rig snaps straight to its target (a selection still turns its sheet), page changes crossfade.
+- **Motion off or reduced:** the scene never mounts (and unmounts if motion is turned off later): the elevation drawing is the same balanced mobile, still. Page changes crossfade. If the world ever runs with motion off, the rig snaps to its target instead of swinging.
 - **Page changes:** view transitions named `eq-header`, `eq-canvas`, `eq-page-in` and `eq-page-out`.
 
 ## 3D
