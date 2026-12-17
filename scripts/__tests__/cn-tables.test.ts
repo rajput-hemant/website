@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { cn as calibre } from "@/flavors/calibre/lib/utils";
 import { cn as darkroom } from "@/flavors/darkroom/lib/utils";
 import { cn as drawingSet } from "@/flavors/drawing-set/lib/utils";
+import { cn as equipoise } from "@/flavors/equipoise/lib/utils";
 import { cn as jacquard } from "@/flavors/jacquard/lib/utils";
 import { cn as maquette } from "@/flavors/maquette/lib/utils";
 import { cn as minimal } from "@/flavors/minimal/lib/utils";
@@ -21,6 +22,7 @@ import { compileEditionTables, editionConfigs, tablesPath } from "../cn-tables";
 
 const editionCn: Record<string, typeof minimal> = {
   calibre,
+  equipoise,
   darkroom,
   "drawing-set": drawingSet,
   jacquard,

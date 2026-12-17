@@ -1,5 +1,9 @@
+import { collection } from "@/flavors/equipoise/lib/collection";
+import type { Paint } from "@/flavors/equipoise/lib/mobile/elements";
+import { drawing, mobileModel } from "@/flavors/equipoise/lib/mobile/model";
 import type { FlavorMeta, LiveFlavorId } from "@/flavors/registry";
 
+import { projects as fallbackProjects } from "@/content/fallback/projects";
 import type { SiteIdentity } from "@/lib/data/identity";
 
 type Swatch = FlavorMeta["swatch"];
@@ -1101,6 +1105,61 @@ function CalibreSpecimen({ ground, ink, accent }: Swatch) {
   );
 }
 
+const EQUIPOISE_PAINT: Record<Exclude<Paint, "white">, string> = {
+  red: "#c8281e",
+  blue: "#1f3f9e",
+  yellow: "#e8b417",
+  black: "#151514",
+};
+
+/** The edition's own generator: the sample projects balanced on one mobile, drawn as its poster is. */
+function EquipoiseSpecimen({ ground, ink }: Swatch) {
+  const plan = drawing(
+    mobileModel(collection(fallbackProjects).sources, 400 / 280)
+  );
+  return (
+    <svg viewBox="0 0 400 280" {...svgProps}>
+      <rect width="400" height="280" fill={ground} />
+      <svg
+        viewBox={`0 0 ${plan.width} ${plan.height}`}
+        width="400"
+        height="280"
+        preserveAspectRatio="xMidYMid meet"
+      >
+        <path d={plan.shadow} fill={ink} opacity="0.1" />
+        {plan.rods.map((rod, i) => (
+          <polyline
+            key={i}
+            points={rod.points}
+            fill="none"
+            stroke={ink}
+            strokeWidth={rod.kind === "arm" ? 2.4 : 1.2}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        ))}
+        {plan.sheets.map((sheet) =>
+          sheet.paint === "white" ? (
+            <path
+              key={sheet.element}
+              d={sheet.d}
+              fill="#fbfaf6"
+              stroke={ink}
+              strokeWidth="1.2"
+            />
+          ) : (
+            <path
+              key={sheet.element}
+              d={sheet.d}
+              fill={EQUIPOISE_PAINT[sheet.paint]}
+            />
+          )
+        )}
+      </svg>
+    </svg>
+  );
+}
+
 export const liveSpecimens: Record<
   LiveFlavorId,
   (swatch: Swatch, who: SiteIdentity) => React.ReactNode
@@ -1116,6 +1175,7 @@ export const liveSpecimens: Record<
   mission: MissionSpecimen,
   maquette: MaquetteSpecimen,
   calibre: CalibreSpecimen,
+  equipoise: EquipoiseSpecimen,
 };
 
 /** A generic page in an unbuilt edition's palette. */
