@@ -10,6 +10,7 @@ import type { StoneSource } from "@/flavors/raking/lib/garden/stones";
 import { cn, cssVars } from "@/flavors/raking/lib/utils";
 
 import { PlateDrawing } from "./plate-drawing";
+import { PlateHover } from "./plate-hover";
 
 const pct = (n: number) => `${(n * 100).toFixed(2)}%`;
 
@@ -66,6 +67,7 @@ export function GardenPlate({
         />
       </div>
       <LazySceneLoader route={route} />
+      <PlateHover />
       <div aria-hidden className="pointer-events-none absolute inset-0 z-20">
         {sources.map((source, i) => {
           const w = wideDrawing.labels[i];
@@ -76,6 +78,8 @@ export function GardenPlate({
               key={`${i}-${source.slug}`}
               data-scene-item={stoneItem(i)}
               data-focus={i === focus ? "" : undefined}
+              data-wside={w.side}
+              data-tside={t.side}
               className="rl-tag absolute"
               style={cssVars({
                 "--wx": pct(w.u),
@@ -84,10 +88,12 @@ export function GardenPlate({
                 "--ty": pct(t.v),
               })}
             >
-              <span className="rl-tag-figure figures">{figureOf(i)}</span>
-              {source.name ? (
-                <span className="rl-tag-name">{source.name}</span>
-              ) : null}
+              <span className="rl-tag-mark">
+                <span className="figures">{figureOf(i)}</span>
+                {source.name ? (
+                  <span className="rl-tag-name">{source.name}</span>
+                ) : null}
+              </span>
             </span>
           );
         })}

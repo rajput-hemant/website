@@ -16,6 +16,7 @@ import {
   FRAMES,
   groundAt,
   project,
+  type Shape,
 } from "@/flavors/raking/lib/garden/frame";
 import {
   groupsInWords,
@@ -243,6 +244,56 @@ describe("the poster", () => {
       expect(l.u).toBeLessThan(1);
     }
     expect(drawGarden(gardenModel(sample, "wide")).focus).toBeNull();
+  });
+
+  it("sets every figure clear of the other stones", () => {
+    // A figure's centre, from where its leader meets the stone (drawing.ts).
+    const centre = (side: string, x: number, y: number, em: number) =>
+      side === "top"
+        ? [x, y - 2.1 * em - 0.65 * em]
+        : side === "bottom"
+          ? [x, y + 2.1 * em + 0.65 * em]
+          : side === "left"
+            ? [x - 2.1 * em - 0.8 * em, y]
+            : [x + 2.1 * em + 0.8 * em, y];
+    const polygon = (d: string) =>
+      [...d.matchAll(/[ML](-?[\d.]+) (-?[\d.]+)/g)].map((m) => [
+        Number(m[1]),
+        Number(m[2]),
+      ]);
+    const inside = (poly: number[][], x: number, y: number) => {
+      let hit = false;
+      for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+        const [ax = 0, ay = 0] = poly[i] ?? [];
+        const [bx = 0, by = 0] = poly[j] ?? [];
+        if (ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax)
+          hit = !hit;
+      }
+      return hit;
+    };
+    for (const [shape, em] of [
+      ["wide", 12.5],
+      ["tall", 26],
+    ] satisfies [Shape, number][]) {
+      for (const sources of [sample, sample.slice(0, 5), sample.slice(0, 1)]) {
+        const drawing = drawGarden(gardenModel(sources, shape));
+        expect(drawing.labels.map((l) => l.index)).toEqual(
+          sources.map((_, i) => i)
+        );
+        for (const label of drawing.labels) {
+          const [x = 0, y = 0] = centre(
+            label.side,
+            label.u * drawing.width,
+            label.v * drawing.height,
+            em
+          );
+          for (const stone of drawing.stones) {
+            if (stone.index === label.index) continue;
+            expect(inside(polygon(stone.outline), x, y)).toBe(false);
+          }
+        }
+      }
+    }
   });
 
   it("draws an empty garden as rows alone", () => {

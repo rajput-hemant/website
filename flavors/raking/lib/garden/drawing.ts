@@ -12,6 +12,8 @@ import type { Placed } from "./layout";
 import type { GardenModel } from "./model";
 import { surfacePoint } from "./surface";
 
+type Pt = [number, number];
+
 /** The poster's viewBox is this wide; its height follows the plate's aspect. */
 export const DRAWING_WIDTH = 1000;
 
@@ -25,11 +27,15 @@ export type StoneShape = {
   foot: string;
 };
 
+/** Which way a figure's leader leaves its stone. */
+export type LabelSide = "top" | "left" | "right" | "bottom";
+
 export type Label = {
   index: number;
-  /** Where the figure sits, 0..1 across and down the plate. */
+  /** Where the leader meets the stone, 0..1 across and down the plate. */
   u: number;
   v: number;
+  side: LabelSide;
 };
 
 export type Drawing = {
@@ -51,8 +57,6 @@ const r1 = (n: number) => Math.round(n * 10) / 10;
 
 const fogOf = (frame: Frame, depth: number) =>
   1 - smoothstep(frame.fogNear, frame.fogFar, depth);
-
-type Pt = [number, number];
 
 function screen(frame: Frame, width: number, height: number, p: Vec3): Pt {
   const s = project(frame, p);
@@ -145,13 +149,19 @@ function rows(model: GardenModel, width: number, height: number): Stroke[] {
   let lastY = Number.POSITIVE_INFINITY;
   const nearZ = groundAt(frame, 0.5, 1.02, [0, 0])?.[1] ?? 3;
   const kNear = Math.ceil(nearZ / PITCH);
+  /*
+   * At least about 3px between rows as the plate is shown: the tall plate
+   * is a phone's width (some 2.6 units a pixel), the wide one 768px and up.
+   * Any closer and the far rows fill in to a dark band.
+   */
+  const minGap = frame.shape === "tall" ? 7.5 : 3.6;
   for (let k = kNear; k > kNear - 400; k--) {
     const z = k * PITCH;
     const mid = project(frame, [0, 0, z]);
     const y = mid.y * height;
     if (mid.y < 0 || mid.depth > frame.fogFar) break;
     // Far rows crowd together; keep one in every few, as the eye does.
-    if (lastY - y < 3.2) continue;
+    if (lastY - y < minGap) continue;
     lastY = y;
     const a = groundAt(frame, -0.02, mid.y, left);
     const b = groundAt(frame, 1.02, mid.y, right);
@@ -333,12 +343,14 @@ function rings(model: GardenModel, width: number, height: number): Stroke[] {
 const LON = 28;
 const LAT = 10;
 
+type Silhouette = StoneShape & { hull: Pt[] };
+
 function stoneShape(
   stone: Placed,
   frame: Frame,
   width: number,
   height: number
-): StoneShape {
+): Silhouette {
   const p: [number, number, number] = [0, 0, 0];
   const pts: Pt[] = [];
   for (let la = 0; la <= LAT; la++) {
@@ -365,9 +377,11 @@ function stoneShape(
       ])
     );
   }
+  const outline = hull(pts);
   return {
     index: stone.index,
-    outline: pathOf(hull(pts), true),
+    hull: outline,
+    outline: pathOf(outline, true),
     foot: pathOf(foot, true),
   };
 }
@@ -397,29 +411,217 @@ function focusRing(stone: Placed, frame: Frame, width: number, height: number) {
   return pathOf(pts, true);
 }
 
+/*
+ * A figure's size on the plate, in drawing units per em of its type: the
+ * tag is set at min(1.25cqw, 12px) on the wide plate and min(2.6cqw, 12px)
+ * on the tall one, so an em is at most 12.5 or 26 thousandths of the width.
+ * The box below is the figure (1.6em by 1.3em), its leader (1.6em) and
+ * the gap to the stone (0.5em), as styles.css sets them.
+ */
+const EM: Record<"wide" | "tall", number> = { wide: 12.5, tall: 26 };
+const FIGURE_W = 1.6;
+const FIGURE_H = 1.3;
+const LEADER = 1.6;
+const GAP = 0.5;
+
+type Box = { x0: number; y0: number; x1: number; y1: number };
+
+function inside(poly: readonly Pt[], x: number, y: number): boolean {
+  let hit = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const a = poly[i];
+    const b = poly[j];
+    if (!a || !b) continue;
+    if (
+      a[1] > y !== b[1] > y &&
+      x < ((b[0] - a[0]) * (y - a[1])) / (b[1] - a[1]) + a[0]
+    )
+      hit = !hit;
+  }
+  return hit;
+}
+
+/** The hull's extent across at height y, or null where it does not reach. */
+function spanAt(poly: readonly Pt[], y: number): [number, number] | null {
+  let lo = Infinity;
+  let hi = -Infinity;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const a = poly[i];
+    const b = poly[j];
+    if (!a || !b || a[1] > y === b[1] > y) continue;
+    const x = a[0] + ((b[0] - a[0]) * (y - a[1])) / (b[1] - a[1]);
+    lo = Math.min(lo, x);
+    hi = Math.max(hi, x);
+  }
+  return lo <= hi ? [lo, hi] : null;
+}
+
+const overlaps = (a: Box, b: Box) =>
+  a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+
+/**
+ * Sets each stone's figure where it plainly belongs to that stone: above
+ * it on a vertical leader if that is clear of every other stone and
+ * figure, else beside it on a level leader, else below its foot, else
+ * wherever it collides least. Nearer stones choose first, since they hide more of the plate.
+ */
+function placeLabels(
+  silhouettes: readonly Silhouette[],
+  em: number,
+  width: number,
+  height: number
+): Label[] {
+  const taken: Box[] = [];
+  const out: Label[] = [];
+  const ordered = [...silhouettes].sort((a, b) => {
+    const ya = Math.max(...a.hull.map((p) => p[1]));
+    const yb = Math.max(...b.hull.map((p) => p[1]));
+    return yb - ya;
+  });
+  for (const own of ordered) {
+    const ys = own.hull.map((p) => p[1]);
+    const top = Math.min(...ys);
+    const bottom = Math.max(...ys);
+    const crown = spanAt(own.hull, top + 0.5) ?? [0, 0];
+    const midY = top + (bottom - top) * 0.45;
+    const mid = spanAt(own.hull, midY) ?? crown;
+    const fw = FIGURE_W * em;
+    const fh = FIGURE_H * em;
+    const reach = (LEADER + GAP) * em;
+    const candidates: { side: LabelSide; at: Pt; box: Box; leader: Box }[] = [];
+    const cx = (crown[0] + crown[1]) / 2;
+    candidates.push({
+      side: "top",
+      at: [cx, top],
+      box: {
+        x0: cx - fw / 2,
+        y0: top - reach - fh,
+        x1: cx + fw / 2,
+        y1: top - reach,
+      },
+      leader: {
+        x0: cx - 0.5,
+        y0: top - reach,
+        x1: cx + 0.5,
+        y1: top - GAP * em,
+      },
+    });
+    candidates.push({
+      side: "left",
+      at: [mid[0], midY],
+      box: {
+        x0: mid[0] - reach - fw,
+        y0: midY - fh / 2,
+        x1: mid[0] - reach,
+        y1: midY + fh / 2,
+      },
+      leader: {
+        x0: mid[0] - reach,
+        y0: midY - 0.5,
+        x1: mid[0] - GAP * em,
+        y1: midY + 0.5,
+      },
+    });
+    candidates.push({
+      side: "right",
+      at: [mid[1], midY],
+      box: {
+        x0: mid[1] + reach,
+        y0: midY - fh / 2,
+        x1: mid[1] + reach + fw,
+        y1: midY + fh / 2,
+      },
+      leader: {
+        x0: mid[1] + GAP * em,
+        y0: midY - 0.5,
+        x1: mid[1] + reach,
+        y1: midY + 0.5,
+      },
+    });
+    const foot = spanAt(own.hull, bottom - 0.5) ?? crown;
+    const fx = (foot[0] + foot[1]) / 2;
+    candidates.push({
+      side: "bottom",
+      at: [fx, bottom],
+      box: {
+        x0: fx - fw / 2,
+        y0: bottom + reach,
+        x1: fx + fw / 2,
+        y1: bottom + reach + fh,
+      },
+      leader: {
+        x0: fx - 0.5,
+        y0: bottom + GAP * em,
+        x1: fx + 0.5,
+        y1: bottom + reach,
+      },
+    });
+    let best = candidates[0];
+    let bestCost = Infinity;
+    for (const c of candidates) {
+      let cost = 0;
+      // Off the plate, or into its faded sides, reads as lost.
+      if (
+        c.box.x0 < width * 0.07 ||
+        c.box.x1 > width * 0.93 ||
+        c.box.y0 < 0 ||
+        c.box.y1 > height * 0.96
+      )
+        cost += 50;
+      for (const other of taken) if (overlaps(c.box, other)) cost += 40;
+      for (const other of silhouettes) {
+        if (other === own) continue;
+        for (const b of [c.box, c.leader]) {
+          for (let i = 0; i <= 4; i++) {
+            for (let j = 0; j <= 2; j++) {
+              const x = b.x0 + ((b.x1 - b.x0) * i) / 4;
+              const y = b.y0 + ((b.y1 - b.y0) * j) / 2;
+              if (inside(other.hull, x, y)) cost += 1;
+            }
+          }
+        }
+      }
+      if (cost < bestCost) {
+        best = c;
+        bestCost = cost;
+      }
+      if (cost === 0) break;
+    }
+    if (!best) continue;
+    taken.push(best.box);
+    out.push({
+      index: own.index,
+      u: Math.round((best.at[0] / width) * 10000) / 10000,
+      v: Math.round((best.at[1] / height) * 10000) / 10000,
+      side: best.side,
+    });
+  }
+  return out.sort((a, b) => a.index - b.index);
+}
+
 /** The plate drawn from the model: the poster, the print and the picker's card. */
 export function drawGarden(model: GardenModel, focus = -1): Drawing {
   const { frame, stones } = model;
   const width = DRAWING_WIDTH;
   const height = Math.round(DRAWING_WIDTH / frame.aspect);
+  const silhouettes = stones.map((s) => stoneShape(s, frame, width, height));
   // Far stones first, so nearer ones overlap them.
-  const byDepth = [...stones].sort((a, b) => a.z - b.z);
+  const byDepth = stones
+    .map((s, i) => ({ z: s.z, shape: silhouettes[i] }))
+    .sort((a, b) => a.z - b.z);
   const focused = stones[focus];
   return {
     width,
     height,
     rows: rows(model, width, height),
     rings: rings(model, width, height),
-    stones: byDepth.map((s) => stoneShape(s, frame, width, height)),
+    stones: byDepth.flatMap(({ shape }) =>
+      shape
+        ? [{ index: shape.index, outline: shape.outline, foot: shape.foot }]
+        : []
+    ),
     focus: focused ? focusRing(focused, frame, width, height) : null,
-    labels: stones.map((s) => {
-      const top = project(frame, [s.x, s.height * 1.02, s.z]);
-      return {
-        index: s.index,
-        u: Math.round(top.x * 10000) / 10000,
-        v: Math.round(top.y * 10000) / 10000,
-      };
-    }),
+    labels: placeLabels(silhouettes, EM[frame.shape], width, height),
     horizon: Math.max(0, project(frame, [0, 0, -200]).y),
   };
 }

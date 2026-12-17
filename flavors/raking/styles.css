@@ -273,13 +273,20 @@
       var(--color-veranda);
   }
 
-  /* Figures on the plate: set above each stone on a hairline. */
+  /*
+   * Figures on the plate, each on a hairline from its own stone: above it,
+   * or beside or below it where another stone stands in the way. The model
+   * picks the side per plate shape (drawing.ts, placeLabels) with these
+   * same measures in em: a 1.6em leader and a 0.5em gap.
+   */
   .rl-tag {
+    --gap: 0.5em;
     left: var(--tx);
     top: var(--ty);
-    display: grid;
-    justify-items: center;
-    translate: -50% calc(-100% - 0.5rem);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    translate: -50% calc(-100% - var(--gap));
     font-family: var(--font-sans);
     font-size: min(2.6cqw, 0.75rem);
     letter-spacing: 0.08em;
@@ -288,26 +295,98 @@
     color: var(--color-ink);
   }
 
+  .rl-tag::after {
+    content: "";
+    width: 1px;
+    height: 1.2em;
+    margin-top: 0.4em;
+    background: currentColor;
+    opacity: 0.45;
+  }
+
+  .rl-tag-mark {
+    position: relative;
+  }
+
+  @media (max-width: 47.99rem) {
+    .rl-tag[data-tside="left"],
+    .rl-tag[data-tside="right"] {
+      flex-direction: row;
+      translate: calc(-100% - var(--gap)) -50%;
+    }
+
+    .rl-tag[data-tside="right"] {
+      flex-direction: row-reverse;
+      translate: var(--gap) -50%;
+    }
+
+    .rl-tag[data-tside="left"]::after,
+    .rl-tag[data-tside="right"]::after {
+      width: 1.2em;
+      height: 1px;
+      margin: 0 0 0 0.4em;
+    }
+
+    .rl-tag[data-tside="right"]::after {
+      margin: 0 0.4em 0 0;
+    }
+
+    .rl-tag[data-tside="bottom"] {
+      flex-direction: column-reverse;
+      translate: -50% var(--gap);
+    }
+
+    .rl-tag[data-tside="bottom"]::after {
+      margin: 0 0 0.4em;
+    }
+  }
+
   @media (min-width: 48rem) {
     .rl-tag {
       left: var(--wx);
       top: var(--wy);
       font-size: min(1.25cqw, 0.75rem);
     }
+
+    .rl-tag[data-wside="left"],
+    .rl-tag[data-wside="right"] {
+      flex-direction: row;
+      translate: calc(-100% - var(--gap)) -50%;
+    }
+
+    .rl-tag[data-wside="right"] {
+      flex-direction: row-reverse;
+      translate: var(--gap) -50%;
+    }
+
+    .rl-tag[data-wside="left"]::after,
+    .rl-tag[data-wside="right"]::after {
+      width: 1.2em;
+      height: 1px;
+      margin: 0 0 0 0.4em;
+    }
+
+    .rl-tag[data-wside="right"]::after {
+      margin: 0 0.4em 0 0;
+    }
+
+    .rl-tag[data-wside="bottom"] {
+      flex-direction: column-reverse;
+      translate: -50% var(--gap);
+    }
+
+    .rl-tag[data-wside="bottom"]::after {
+      margin: 0 0 0.4em;
+    }
   }
 
-  .rl-tag::after {
-    content: "";
-    width: 1px;
-    height: 0.9rem;
-    margin-top: 0.3rem;
-    background: currentColor;
-    opacity: 0.45;
-  }
-
+  /* The name, shown while its stone is chosen, stands over the figure. */
   .rl-tag-name {
-    order: -1;
-    margin-bottom: 0.2rem;
+    position: absolute;
+    bottom: 100%;
+    left: 50%;
+    translate: -50% 0;
+    margin-bottom: 0.2em;
     font-family: var(--font-display);
     font-size: 1.15em;
     letter-spacing: 0;
@@ -315,13 +394,18 @@
     transition: opacity var(--duration-ui) var(--ease-out);
   }
 
-  .rl-tag[data-scene-active],
+  /*
+   * A key row under the pointer or the keyboard marks its figure here
+   * (PlateHover), whether or not the live scene is drawing: the poster,
+   * motion off and a plate scrolled out of view all follow the key.
+   */
+  .rl-tag[data-hover],
   .rl-tag[data-focus] {
     color: var(--color-accent);
   }
 
-  .rl-tag[data-scene-active] .rl-tag-name,
-  .rl-plate:not(:has([data-scene-active])) .rl-tag[data-focus] .rl-tag-name {
+  .rl-tag[data-hover] .rl-tag-name,
+  .rl-plate:not(:has([data-hover])) .rl-tag[data-focus] .rl-tag-name {
     opacity: 1;
     color: var(--color-ink);
   }
@@ -341,7 +425,13 @@
     fill: var(--color-stone);
   }
 
-  [data-scene-item][data-scene-active] .rl-glyph-ring,
+  @media (hover: hover) and (pointer: fine) {
+    .rl-key-row:hover .rl-glyph-ring {
+      stroke: var(--color-accent);
+    }
+  }
+
+  .rl-key-row:has(:focus-visible) .rl-glyph-ring,
   [aria-current="page"] .rl-glyph-ring {
     stroke: var(--color-accent);
   }
