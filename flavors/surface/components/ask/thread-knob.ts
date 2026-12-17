@@ -20,6 +20,7 @@ export function threadKnob(
             href: `/ask/${thread.slug}`,
           }))
         : [{ label: "Queue empty" }],
+    empty: threads.length === 0,
     unit: "Thread",
     label: "Thread selector",
     initial,

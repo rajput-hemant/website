@@ -25,6 +25,7 @@ export function SkipLink() {
   return (
     <a
       href="#main"
+      data-print="hide"
       className="key fixed top-2 left-2 z-[200] -translate-y-[calc(100%+1rem)] focus-visible:translate-y-0"
     >
       Skip to content

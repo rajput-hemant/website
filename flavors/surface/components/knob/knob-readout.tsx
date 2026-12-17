@@ -15,12 +15,15 @@ export function KnobReadout({
   items,
   unit,
   initial = 0,
+  empty = false,
   className,
 }: {
   items: readonly KnobItem[];
   /** What a detent is called here: "Preset", "Track", "Section". */
   unit: string;
   initial?: number | undefined;
+  /** The one detent is a placeholder: count zero of zero, not one of one. */
+  empty?: boolean | undefined;
   className?: string;
 }) {
   const live = useKnob((s) => s.count === items.length);
@@ -48,11 +51,11 @@ export function KnobReadout({
       <div data-lcd className="flex items-end gap-5">
         <div>
           <p className="legend mb-1.5 text-[0.59375rem]">{unit}</p>
-          <Seg value={pad2(i + 1)} className="h-9" />
+          <Seg value={empty ? "00" : pad2(i + 1)} className="h-9" />
         </div>
         <div>
           <p className="legend mb-1.5 text-[0.59375rem]">Of</p>
-          <Seg value={pad2(items.length)} className="h-9" />
+          <Seg value={empty ? "00" : pad2(items.length)} className="h-9" />
         </div>
       </div>
       <p

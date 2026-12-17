@@ -30,6 +30,8 @@ export type PanelProps = {
     unit: string;
     label: string;
     initial?: number | undefined;
+    /** Nothing listed yet: the readout counts zero of zero over the one placeholder detent. */
+    empty?: boolean;
   };
   /** A 3D instrument for the knob module, under the readout (a meter on /work). */
   instrument?: React.ReactNode;
@@ -95,6 +97,7 @@ export function Panel({
                 items={knob.items}
                 unit={knob.unit}
                 initial={knob.initial}
+                empty={knob.empty}
                 className="min-w-0"
               />
               {instrument}

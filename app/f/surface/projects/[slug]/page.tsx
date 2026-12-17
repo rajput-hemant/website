@@ -154,16 +154,19 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
 
       <nav
         aria-label="Other presets"
-        className="seam-t mt-16 flex flex-wrap justify-between gap-3 pt-6"
+        className="seam-t mt-16 grid grid-cols-2 items-center gap-3 pt-6 sm:flex sm:flex-wrap sm:justify-between"
       >
         {prev ? (
-          <KeyLink href={`/projects/${prev.slug}`}>
+          <KeyLink
+            href={`/projects/${prev.slug}`}
+            className="justify-self-start text-left"
+          >
             <span aria-hidden>←</span> {pad2(index)} {prev.name}
           </KeyLink>
         ) : (
           <span />
         )}
-        <div className="flex items-center gap-3">
+        <div className="col-span-2 row-start-2 flex items-center justify-center gap-3">
           <NavToggle
             key={project.slug}
             prev={prev && `/projects/${prev.slug}`}
@@ -172,11 +175,14 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
           <KeyLink href="/projects">All presets</KeyLink>
         </div>
         {next ? (
-          <KeyLink href={`/projects/${next.slug}`}>
+          <KeyLink
+            href={`/projects/${next.slug}`}
+            className="justify-self-end text-right"
+          >
             {pad2(index + 2)} {next.name} <span aria-hidden>→</span>
           </KeyLink>
         ) : (
-          <Legend as="span" className="self-center">
+          <Legend as="span" className="self-center justify-self-end">
             Last preset
           </Legend>
         )}
