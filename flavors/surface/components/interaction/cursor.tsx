@@ -51,6 +51,7 @@ function Probe() {
     <div
       ref={root}
       aria-hidden
+      data-print="hide"
       className="group/cursor pointer-events-none fixed top-0 left-0 z-[300] opacity-0 transition-opacity duration-150 data-away:opacity-0! data-shown:opacity-100"
     >
       <svg

@@ -671,6 +671,9 @@
     display: none !important;
   }
 
+  /* The root paints the page canvas, so it goes white too or its ground
+     prints around the sheet when background graphics are on. */
+  html,
   body {
     background: white;
     color: black;

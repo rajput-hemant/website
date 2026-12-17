@@ -81,7 +81,7 @@ export async function ResumeDocument(props: ResumeDocumentProps) {
               <span aria-hidden>·</span>
             </>
           )}
-          A4, prints to two pages
+          A4 or Letter, prints to two pages
         </p>
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
           {profile.resumeUrl && (
