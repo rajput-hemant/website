@@ -1113,7 +1113,14 @@ function CalibreSpecimen({ ground, ink, accent }: Swatch) {
 /** A plate of the Almanac's sky, from the edition's own generator and the bundled catalogue. */
 function AlmanacSpecimen({ ground, ink, accent }: Swatch) {
   const sky = generateSky(catalogue(fallbackProjects));
-  const target = sky.constellations.at(-1) ?? null;
+  // The figure the home plate centres on: the latest featured one.
+  const featured = new Set(
+    fallbackProjects.filter((p) => p.featured).map((p) => p.slug)
+  );
+  const target =
+    sky.constellations.filter((c) => featured.has(c.slug)).at(-1) ??
+    sky.constellations.at(-1) ??
+    null;
   const layout = layoutPlate(sky, aimFor(sky, target?.slug ?? null, "home"));
   const on = (con: number) => target !== null && con === target.index;
   return (
