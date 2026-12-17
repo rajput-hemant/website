@@ -1,5 +1,10 @@
+import { collection } from "@/flavors/ebru/lib/collection";
+import { previewOf } from "@/flavors/ebru/lib/marbling/preview";
+import { SQUARE } from "@/flavors/ebru/lib/marbling/raster";
+import { patternName, sampleNo } from "@/flavors/ebru/lib/marbling/sheet";
 import type { FlavorMeta, LiveFlavorId } from "@/flavors/registry";
 
+import { projects as fallbackProjects } from "@/content/fallback/projects";
 import type { SiteIdentity } from "@/lib/data/identity";
 
 type Swatch = FlavorMeta["swatch"];
@@ -1101,6 +1106,49 @@ function CalibreSpecimen({ ground, ink, accent }: Swatch) {
   );
 }
 
+/** The edition's own model: three sample sheets pulled small, each tipped onto a page with its ticket. */
+function EbruSpecimen({ ground, ink, accent }: Swatch) {
+  const sheets = collection(fallbackProjects).sheets.slice(0, 3);
+  return (
+    <svg viewBox="0 0 400 280" {...svgProps}>
+      <rect width="400" height="280" fill={ground} />
+      {sheets.map((s, i) => (
+        <g key={s.index} transform={`translate(${24 + i * 124} 44)`}>
+          <rect width="104" height="104" fill="#fbf7ee" />
+          <image
+            x="6"
+            y="6"
+            width="92"
+            height="92"
+            preserveAspectRatio="none"
+            href={previewOf(s, SQUARE, 64, 64)}
+          />
+          <text
+            x="0"
+            y="124"
+            fontFamily={SERIF}
+            fontSize="10"
+            fontStyle="italic"
+            fill={i === 1 ? accent : ink}
+          >
+            No. {sampleNo(s.index)} · {patternName(s)}
+          </text>
+        </g>
+      ))}
+      <text
+        x="24"
+        y="224"
+        fontFamily={MONO}
+        fontSize="9"
+        letterSpacing="1.4"
+        fill={ink}
+      >
+        A MARBLER&apos;S SAMPLE BOOK
+      </text>
+    </svg>
+  );
+}
+
 export const liveSpecimens: Record<
   LiveFlavorId,
   (swatch: Swatch, who: SiteIdentity) => React.ReactNode
@@ -1116,6 +1164,7 @@ export const liveSpecimens: Record<
   mission: MissionSpecimen,
   maquette: MaquetteSpecimen,
   calibre: CalibreSpecimen,
+  ebru: EbruSpecimen,
 };
 
 /** A generic page in an unbuilt edition's palette. */

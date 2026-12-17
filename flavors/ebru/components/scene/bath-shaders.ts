@@ -1,0 +1,269 @@
+import { MARBLE_GLSL } from "@/flavors/ebru/lib/marbling/glsl";
+
+/**
+ * The live bath's passes. Every pass draws one full-screen triangle; the
+ * simulation passes write data into render targets with no colour space,
+ * so the closing `colorspace_fragment` leaves them as they are, and the
+ * last pass, onto the canvas, encodes for the screen.
+ */
+export const FULLSCREEN = /* glsl */ `
+varying vec2 vUv;
+void main() {
+  vUv = position.xy * 0.5 + 0.5;
+  gl_Position = vec4(position.xy, 0.0, 1.0);
+}
+`;
+
+/** The sheet's exact pattern (or a clean bath) into the dye. */
+export const PATTERN = /* glsl */ `
+precision highp float;
+precision highp int;
+${MARBLE_GLSL}
+uniform vec4 uCrop;
+uniform vec2 uPx;
+uniform float uClean;
+varying vec2 vUv;
+void main() {
+  vec2 p = vec2(mix(uCrop.x, uCrop.z, vUv.x), mix(uCrop.w, uCrop.y, vUv.y));
+  vec3 c = uClean > 0.5 ? uPaper : sheetColour(p, uPx);
+  gl_FragColor = vec4(c, 1.0);
+  #include <colorspace_fragment>
+}
+`;
+
+/**
+ * Force from the stylus (or the comb's tines) into the velocity: along the
+ * stroke, falling off with the distance to the stroke's segment; or, for a
+ * drop, outward from its centre. Distances in the bath's own units (the
+ * stage's height is 1), so a stroke is round at any aspect.
+ */
+export const SPLAT = /* glsl */ `
+uniform sampler2D uVelocity;
+uniform vec2 uFrom;
+uniform vec2 uTo;
+uniform vec2 uForce;
+uniform float uRadius;
+uniform float uTines;
+uniform float uGap;
+uniform float uRadial;
+uniform float uAspect;
+varying vec2 vUv;
+
+float segment(vec2 p, vec2 a, vec2 b) {
+  vec2 ab = b - a;
+  float t = clamp(dot(p - a, ab) / max(dot(ab, ab), 1e-8), 0.0, 1.0);
+  vec2 d = p - (a + ab * t);
+  return dot(d, d);
+}
+
+void main() {
+  vec2 s = vec2(uAspect, 1.0);
+  vec2 p = vUv * s;
+  vec2 a = uFrom * s;
+  vec2 b = uTo * s;
+  vec4 v = texture2D(uVelocity, vUv);
+  if (uRadial > 0.0) {
+    vec2 d = p - a;
+    float r2 = dot(d, d);
+    float k = exp(-r2 / (uRadius * uRadius));
+    v.xy += normalize(d + 1e-6) * uRadial * k;
+  } else {
+    vec2 dir = b - a;
+    float len = length(dir);
+    vec2 side = len > 1e-6 ? vec2(-dir.y, dir.x) / len : vec2(0.0, 1.0);
+    float k = 0.0;
+    for (int i = 0; i < 9; i++) {
+      if (float(i) >= uTines) break;
+      vec2 o = side * (float(i) - (uTines - 1.0) * 0.5) * uGap;
+      k += exp(-segment(p, a + o, b + o) / (uRadius * uRadius));
+    }
+    v.xy += uForce * min(k, 1.0);
+  }
+  gl_FragColor = v;
+  #include <colorspace_fragment>
+}
+`;
+
+/** Semi-Lagrangian advection; the velocity is in bath units a second. */
+export const ADVECT = /* glsl */ `
+uniform sampler2D uVelocity;
+uniform sampler2D uSource;
+uniform float uDt;
+uniform float uAspect;
+uniform float uKeep;
+varying vec2 vUv;
+void main() {
+  vec2 v = texture2D(uVelocity, vUv).xy;
+  vec2 from = vUv - v * uDt / vec2(uAspect, 1.0);
+  gl_FragColor = texture2D(uSource, from) * vec4(uKeep, uKeep, uKeep, 1.0);
+  #include <colorspace_fragment>
+}
+`;
+
+export const DIVERGENCE = /* glsl */ `
+uniform sampler2D uVelocity;
+uniform vec2 uTexel;
+uniform float uDx;
+varying vec2 vUv;
+void main() {
+  float l = texture2D(uVelocity, vUv - vec2(uTexel.x, 0.0)).x;
+  float r = texture2D(uVelocity, vUv + vec2(uTexel.x, 0.0)).x;
+  float b = texture2D(uVelocity, vUv - vec2(0.0, uTexel.y)).y;
+  float t = texture2D(uVelocity, vUv + vec2(0.0, uTexel.y)).y;
+  gl_FragColor = vec4((r - l + t - b) / (2.0 * uDx), 0.0, 0.0, 1.0);
+  #include <colorspace_fragment>
+}
+`;
+
+export const JACOBI = /* glsl */ `
+uniform sampler2D uPressure;
+uniform sampler2D uDivergence;
+uniform vec2 uTexel;
+uniform float uDx;
+varying vec2 vUv;
+void main() {
+  float l = texture2D(uPressure, vUv - vec2(uTexel.x, 0.0)).x;
+  float r = texture2D(uPressure, vUv + vec2(uTexel.x, 0.0)).x;
+  float b = texture2D(uPressure, vUv - vec2(0.0, uTexel.y)).x;
+  float t = texture2D(uPressure, vUv + vec2(0.0, uTexel.y)).x;
+  float d = texture2D(uDivergence, vUv).x;
+  gl_FragColor = vec4((l + r + b + t - d * uDx * uDx) * 0.25, 0.0, 0.0, 1.0);
+  #include <colorspace_fragment>
+}
+`;
+
+export const GRADIENT = /* glsl */ `
+uniform sampler2D uPressure;
+uniform sampler2D uVelocity;
+uniform vec2 uTexel;
+uniform float uDx;
+varying vec2 vUv;
+void main() {
+  float l = texture2D(uPressure, vUv - vec2(uTexel.x, 0.0)).x;
+  float r = texture2D(uPressure, vUv + vec2(uTexel.x, 0.0)).x;
+  float b = texture2D(uPressure, vUv - vec2(0.0, uTexel.y)).x;
+  float t = texture2D(uPressure, vUv + vec2(0.0, uTexel.y)).x;
+  vec2 v = texture2D(uVelocity, vUv).xy - vec2(r - l, t - b) / (2.0 * uDx);
+  // The walls of the tray: nothing flows through them.
+  vec2 edge = step(uTexel, vUv) * step(vUv, 1.0 - uTexel);
+  gl_FragColor = vec4(v * edge, 0.0, 1.0);
+  #include <colorspace_fragment>
+}
+`;
+
+/**
+ * A drop growing by a ring of area into the dye, exactly: inside the new
+ * ring's radius the drop's ink, outside it the dye from where the drop has
+ * pushed it (the same map as the sheets, in the stage's units).
+ */
+export const DROP = /* glsl */ `
+uniform sampler2D uSource;
+uniform vec2 uCenter;
+uniform float uGrow;
+uniform vec3 uInk;
+uniform float uAspect;
+varying vec2 vUv;
+void main() {
+  vec2 s = vec2(uAspect, 1.0);
+  vec2 q = (vUv - uCenter) * s;
+  float d2 = dot(q, q);
+  vec4 c;
+  if (d2 < uGrow) {
+    c = vec4(uInk, 1.0);
+  } else {
+    vec2 from = uCenter + q * sqrt(1.0 - uGrow / d2) / s;
+    c = texture2D(uSource, from);
+  }
+  gl_FragColor = c;
+  #include <colorspace_fragment>
+}
+`;
+
+/**
+ * The bath under the room's light, onto the canvas. The surface's height
+ * is the pressure of the flow (a moving stylus heaps the size ahead of it
+ * and draws it down behind), the meniscus climbing the tray's walls, and a
+ * dimple where the stylus rests; its normal bends the dye a little (the
+ * size is clear) and turns the reflection of a window across it. Fresnel
+ * keeps the reflection faint where the surface faces up, as water's does.
+ * While a sheet is laid or lifted, its paper lies over the bath with a soft
+ * shadow at its edge.
+ */
+export const COMPOSITE = /* glsl */ `
+uniform sampler2D uDye;
+uniform sampler2D uPressure;
+uniform vec2 uDyeTexel;
+uniform vec2 uPTexel;
+uniform float uAspect;
+uniform float uHeight;
+uniform vec3 uStylus;
+uniform float uLay;
+uniform float uPeel;
+uniform vec3 uSheetPaper;
+uniform vec3 uRoom;
+uniform vec3 uWindow;
+uniform float uMeniscus;
+varying vec2 vUv;
+
+vec3 toLinear(vec3 c) {
+  return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c));
+}
+
+float height(vec2 uv) {
+  float h = texture2D(uPressure, uv).x * uHeight;
+  // The meniscus: the size climbs each wall of the tray.
+  vec2 w = min(uv, 1.0 - uv) * vec2(uAspect, 1.0);
+  float e = min(w.x, w.y);
+  h += uMeniscus * exp(-e / 0.012);
+  // The stylus, resting in the size, draws a small dimple.
+  vec2 d = (uv - uStylus.xy) * vec2(uAspect, 1.0);
+  h -= uStylus.z * 0.0035 * exp(-dot(d, d) / 0.00012);
+  return h;
+}
+
+float pane(vec2 p) {
+  // A tall window of four panes, soft at its edges, off to the upper left.
+  vec2 q = (p - vec2(0.2, 0.78)) / vec2(0.34, 0.5);
+  float box = smoothstep(0.5, 0.42, abs(q.x)) * smoothstep(0.5, 0.4, abs(q.y));
+  float bars = smoothstep(0.012, 0.022, abs(q.x)) * smoothstep(0.012, 0.022, abs(q.y));
+  return box * (0.35 + 0.65 * bars);
+}
+
+void main() {
+  vec2 e = uPTexel;
+  float hl = height(vUv - vec2(e.x, 0.0));
+  float hr = height(vUv + vec2(e.x, 0.0));
+  float hb = height(vUv - vec2(0.0, e.y));
+  float ht = height(vUv + vec2(0.0, e.y));
+  vec3 n = normalize(vec3((hl - hr) / (2.0 * e.x * uAspect), (hb - ht) / (2.0 * e.y), 1.0));
+  // The dye seen through the clear size, bent by its slope.
+  vec2 uv = clamp(vUv + n.xy * 0.006, uDyeTexel, 1.0 - uDyeTexel);
+  vec3 ink = toLinear(texture2D(uDye, uv).rgb);
+  // Floating colour reads a touch deeper than the dried sheet.
+  ink = pow(ink, vec3(1.06));
+  float light = 0.9 + 0.1 * dot(n, normalize(vec3(-0.45, 0.6, 0.66)));
+  vec3 col = ink * uRoom * light;
+  // The tray's walls shade the size near them.
+  vec2 w = min(vUv, 1.0 - vUv) * vec2(uAspect, 1.0);
+  float wall = min(w.x, w.y);
+  col *= 0.86 + 0.14 * smoothstep(0.0, 0.05, wall);
+  // A window reflected in the surface, moved by its slope; Fresnel.
+  vec3 r = reflect(vec3(0.0, 0.0, -1.0), n);
+  float cosT = clamp(n.z, 0.0, 1.0);
+  float fresnel = 0.02 + 0.98 * pow(1.0 - cosT, 5.0);
+  float glint = pane(vUv + r.xy * 2.4);
+  col += uWindow * glint * (0.045 + fresnel * 3.0);
+  // A bright thread where the meniscus meets the wall.
+  col += uWindow * 0.18 * exp(-wall / 0.0025);
+  // A sheet laid (from the left) and lifted (from the left again).
+  float x = vUv.x;
+  float covered = step(x, uLay) * step(uPeel, x);
+  float edge = uPeel > 0.0 ? uPeel : uLay;
+  float shadow = 1.0 - 0.35 * exp(-abs(x - edge) / 0.025) * step(0.001, uLay) * (1.0 - covered);
+  col *= shadow;
+  vec3 paper = uSheetPaper * uRoom * (0.97 + 0.05 * smoothstep(0.06, 0.0, abs(x - edge)));
+  col = mix(col, paper, covered);
+  gl_FragColor = vec4(col, 1.0);
+  #include <colorspace_fragment>
+}
+`;

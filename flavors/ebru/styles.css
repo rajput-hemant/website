@@ -1,0 +1,767 @@
+/* Scan only this edition, so another flavor's classes never leak in. */
+@import "tailwindcss" source(none);
+@source "./";
+/* Generated merge tables: their packed strings would read as class names. */
+@source not "./lib/cn-tables.ts";
+@source "../../app/f/ebru";
+@import "../../components/semantic/prefs/color-scheme.css";
+@import "../../components/semantic/command/shortcut-label.css";
+
+/* The pre-paint script resolves `theme: system`, so `dark:` follows data-theme. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+@custom-variant motion (&:where([data-motion="on"], [data-motion="on"] *));
+@custom-variant fine (@media (hover: hover) and (pointer: fine));
+
+/*
+ * The Ebru palette (docs/flavors/ebru.md). By daylight, a sample book open
+ * by the studio window: a warm laid leaf, a blue-black bookcloth ink, and
+ * one accent, madder lake. By lamplight, the same book under the bench
+ * lamp: a dark green-black cloth, the leaf in shadow, the ink warm, the
+ * madder lifted. The marbled sheets themselves keep their own colours in
+ * either light (a pulled sheet is an object, not a surface colour), and
+ * every word over or beside them sits on a paper ticket, never on ink.
+ * Each token is one light-dark() pair, resolved by color-scheme, which
+ * data-theme pins.
+ */
+@theme static {
+  --color-ground: light-dark(#efe9dc, #121513);
+  --color-raise: light-dark(#f6f2e8, #191c1a);
+  --color-sunk: light-dark(#e4dccb, #0c0e0d);
+  --color-ink: light-dark(#1d1f26, #ece4d3);
+  --color-soft: light-dark(#454851, #c2b9a8);
+  --color-faint: light-dark(#5c5e66, #a0978a);
+  --color-line: light-dark(rgb(29 31 38 / 0.15), rgb(236 228 211 / 0.14));
+  --color-line-strong: light-dark(rgb(29 31 38 / 0.5), rgb(236 228 211 / 0.44));
+
+  --color-accent: light-dark(#962a30, #eb9a7f);
+  --color-danger: light-dark(#a3170f, #ff8f7a);
+  --color-focus: light-dark(#962a30, #eb9a7f);
+
+  /* The book's leaves, onto which the sheets are tipped. */
+  --color-leaf: light-dark(#f8f4ea, #1d201e);
+  --color-leaf-edge: light-dark(rgb(60 50 30 / 0.16), rgb(0 0 0 / 0.5));
+  /* A ticket is paper in both lights: lamplit, a shade warmer. */
+  --color-ticket: light-dark(#fbf7ee, #ece3cf);
+  --color-ticket-ink: #1d1f26;
+  --color-ticket-accent: #8c252b;
+
+  /* The bath: the size itself, and the room's light on it (read by the scene). */
+  --color-size: #e7e0d0;
+  --color-bath-room: light-dark(#ffffff, #b7ab95);
+  --color-bath-window: light-dark(#ffffff, #ffd7a3);
+}
+
+@theme {
+  --font-display:
+    var(--font-book), "Libre Caslon Text", ui-serif, Georgia, serif;
+  --font-sans:
+    var(--font-ticket), "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, Menlo, monospace;
+  --font-serif: var(--font-display);
+
+  --text-label: 0.71875rem;
+  --text-label--line-height: 1.35;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.6;
+  --text-base: 1rem;
+  --text-base--line-height: 1.75;
+  --text-lead: clamp(1.1875rem, 1.05rem + 0.4vw, 1.4375rem);
+  --text-lead--line-height: 1.65;
+  --text-h3: clamp(1.3125rem, 1.15rem + 0.5vw, 1.625rem);
+  --text-h3--line-height: 1.3;
+  --text-h2: clamp(1.875rem, 1.4rem + 1.6vw, 2.875rem);
+  --text-h2--line-height: 1.15;
+  --text-title: clamp(2.5rem, 1.6rem + 3.4vw, 4.75rem);
+  --text-title--line-height: 1.05;
+  --text-name: clamp(2.5rem, 1.4rem + 4.2vw, 5.5rem);
+  --text-name--line-height: 1.04;
+
+  --spacing-gutter: clamp(1.25rem, 0.4rem + 3.4vw, 5rem);
+  --spacing-section: clamp(6rem, 3.5rem + 8vw, 12rem);
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in: cubic-bezier(0.55, 0.05, 0.68, 0.19);
+  --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@layer base {
+  :root {
+    color-scheme: light dark;
+    --duration-press: 110ms;
+    --duration-ui: 220ms;
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+  }
+
+  html {
+    background: var(--color-ground);
+    scrollbar-gutter: stable;
+    scroll-padding-top: 1.5rem;
+  }
+
+  body {
+    min-height: 100svh;
+    overflow-x: clip;
+    color: var(--color-ink);
+    background: var(--color-ground);
+    font-family: var(--font-display);
+    font-size: var(--text-base);
+    line-height: var(--text-base--line-height);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    font-kerning: normal;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-weight: 400;
+    letter-spacing: -0.012em;
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+    hanging-punctuation: first;
+  }
+
+  ::selection {
+    background: var(--color-ink);
+    color: var(--color-ground);
+  }
+
+  :focus-visible {
+    outline: 1.5px solid var(--color-focus);
+    outline-offset: 4px;
+  }
+
+  a {
+    text-underline-offset: 0.24em;
+    text-decoration-thickness: 1px;
+  }
+
+  mark {
+    background: color-mix(in srgb, var(--color-accent) 16%, transparent);
+    color: inherit;
+    padding: 0 0.15em;
+  }
+}
+
+/* Scrollbars: a ground-coloured track and a hairline thumb, violet under the hand. */
+@layer base {
+  html {
+    scrollbar-color: var(--color-line-strong) var(--color-ground);
+  }
+
+  * {
+    scrollbar-width: thin;
+  }
+
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: var(--color-ground);
+  }
+
+  ::-webkit-scrollbar-thumb {
+    border: 3px solid var(--color-ground);
+    background: var(--color-line-strong);
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--color-accent);
+  }
+}
+
+/* Labels: the catalogue's small capitals in the sans, tabular figures. */
+@utility label {
+  font-family: var(--font-sans);
+  font-size: var(--text-label);
+  line-height: var(--text-label--line-height);
+  font-weight: 400;
+  letter-spacing: 0.11em;
+  font-stretch: 88%;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-faint);
+}
+
+/* A plate caption's voice: the serif, small and soft. */
+@utility caption {
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: 0.005em;
+}
+
+/* Running text set vertically in the margin, as a plate's spine. */
+@utility spine {
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+}
+
+@utility figures {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+@layer components {
+  /* A figure set on the page, with its margins. */
+  .eb-figure {
+    margin-inline: auto;
+    max-width: 104rem;
+    padding-inline: var(--spacing-gutter);
+  }
+
+  /*
+   * The bath's stage: the size itself under everything (what shows before
+   * the sheet is drawn), framed as a sample book frames a plate: a hairline,
+   * a narrow margin of the page, a second hairline. The tray's rim lies
+   * over the drawn sheet and the live bath alike.
+   */
+  .eb-stage {
+    container-type: size;
+    background: var(--color-size);
+    box-shadow:
+      0 0 0 1px var(--color-line-strong),
+      0 0 0 6px var(--color-ground),
+      0 0 0 7px var(--color-line);
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .eb-rim {
+    box-shadow:
+      inset 0 0 0 1px rgb(20 18 12 / 0.35),
+      inset 0 3px 7px -2px rgb(20 18 12 / 0.32),
+      inset 0 0 28px rgb(20 18 12 / 0.1);
+  }
+
+  /* A sheet's small pull from the server, softened, until it is drawn sharp. */
+  .eb-pulled {
+    background-color: var(--color-size);
+    background-size: cover;
+    background-position: center;
+  }
+
+  .eb-pulled > canvas {
+    width: 100%;
+    height: 100%;
+  }
+
+  /*
+   * The page's marks: one sheet's ticket and caption line show at a time,
+   * the pointed-at one or else the page's own.
+   */
+  .eb-bath .eb-mark {
+    visibility: hidden;
+  }
+
+  .eb-bath .eb-mark[data-hover],
+  .eb-bath:not(:has(.eb-mark[data-hover])) .eb-mark[data-focus] {
+    visibility: visible;
+  }
+
+  .eb-in-bath {
+    display: grid;
+    gap: 0.125rem;
+  }
+
+  .eb-bath:has(.eb-mark[data-hover]) .eb-in-bath[data-hover] > :first-child {
+    color: var(--color-accent);
+  }
+
+  /*
+   * A leaf of the book with a sheet tipped onto it: the sheet sits a
+   * hair proud of the leaf (its edge casts the faintest shadow) and
+   * carries the grain of handmade paper.
+   */
+  .eb-mount {
+    background: var(--color-leaf);
+    box-shadow:
+      0 0 0 1px var(--color-leaf-edge),
+      0 1px 2px var(--color-leaf-edge);
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .eb-tipped {
+    box-shadow:
+      0 0.5px 1px rgb(40 30 10 / 0.28),
+      0 4px 10px -5px rgb(40 30 10 / 0.35);
+    transition:
+      translate 420ms var(--ease-out),
+      box-shadow 420ms var(--ease-out);
+  }
+
+  .eb-tipped::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.45 0 0 0 0 0.4 0 0 0 0 0.3 0 0 0 0.55 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+    mix-blend-mode: multiply;
+    opacity: 0.32;
+  }
+
+  /*
+   * A ticket pasted on the sheet's corner, as a marbler labels a sample:
+   * paper in both lights, so its words keep their contrast over any ink.
+   */
+  .eb-ticket {
+    position: absolute;
+    z-index: 2;
+    left: 9%;
+    bottom: 3%;
+    display: grid;
+    gap: 0.15rem;
+    padding: 0.4rem 0.6rem 0.45rem;
+    background: var(--color-ticket);
+    color: var(--color-ticket-ink);
+    box-shadow:
+      0 0.5px 1px rgb(30 20 5 / 0.35),
+      0 2px 5px -2px rgb(30 20 5 / 0.3);
+    line-height: 1;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .eb-ticket-no {
+    font-family: var(--font-sans);
+    font-size: 0.65625rem;
+    font-stretch: 88%;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    font-variant-numeric: tabular-nums;
+    transition: color var(--duration-ui) var(--ease-out);
+  }
+
+  .eb-ticket-name {
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: 0.875rem;
+  }
+
+  /* On the bath, the ticket sits in the tray's corner, clear of the rim. */
+  .eb-bath-ticket {
+    left: clamp(0.75rem, 2cqw, 1.5rem);
+    top: clamp(0.75rem, 2cqw, 1.5rem);
+    bottom: auto;
+  }
+
+  .eb-plate-name {
+    transition: color var(--duration-ui) var(--ease-out);
+  }
+
+  .eb-plate-link {
+    outline-offset: 6px;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .eb-plate-link:hover .eb-tipped {
+      translate: 0 -3px;
+      box-shadow:
+        0 1px 1px rgb(40 30 10 / 0.25),
+        0 14px 22px -12px rgb(40 30 10 / 0.5);
+    }
+
+    .eb-plate-link:hover .eb-plate-name,
+    .eb-plate-link:hover .eb-ticket-no {
+      color: var(--color-accent);
+    }
+
+    .eb-plate-link:hover .eb-ticket-no {
+      color: var(--color-ticket-accent);
+    }
+  }
+
+  [data-motion="off"] .eb-plate-link:hover .eb-tipped {
+    translate: none;
+  }
+
+  .eb-plate-link:focus-visible .eb-plate-name,
+  .eb-plate-link[aria-current="page"] .eb-plate-name {
+    color: var(--color-accent);
+  }
+
+  .eb-plate-link:focus-visible .eb-ticket-no,
+  .eb-plate-link[aria-current="page"] .eb-ticket-no {
+    color: var(--color-ticket-accent);
+  }
+
+  /* What went into the bath: the ticket's small sans, lining figures. */
+  .eb-numbers {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1em;
+    font-family: var(--font-sans);
+    font-size: 0.78125rem;
+    line-height: 1.5;
+    letter-spacing: 0.01em;
+    font-variant-numeric: tabular-nums lining-nums;
+    color: var(--color-soft);
+  }
+
+  /* The pots: the paper, then each ink in throwing order. */
+  .eb-swatches {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+  }
+
+  .eb-chip {
+    display: inline-block;
+    width: 0.75rem;
+    height: 0.75rem;
+    box-shadow: inset 0 0 0 1px rgb(20 18 12 / 0.22);
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .eb-chip-paper {
+    margin-right: 4px;
+    box-shadow: inset 0 0 0 1px rgb(20 18 12 / 0.32);
+  }
+
+  .eb-swatches-named {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr));
+    gap: 0.4rem 1rem;
+    color: var(--color-ink);
+  }
+
+  .eb-swatches-named li {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .eb-swatches-named .eb-chip {
+    width: 1rem;
+    height: 1rem;
+    margin: 0;
+  }
+
+  /* The invitation to work the size, only while the live bath can feel it. */
+  .eb-bath:not(:has([data-scene-live])) .eb-live-hint,
+  :root:not([data-motion="on"]) .eb-live-hint {
+    visibility: hidden;
+  }
+
+  .eb-tool-mark {
+    position: relative;
+    display: inline-block;
+    width: 0.875rem;
+    height: 0.875rem;
+  }
+
+  .eb-tool-drop {
+    border-radius: 50%;
+    background: radial-gradient(
+      circle at 50% 50%,
+      var(--color-accent) 0 34%,
+      transparent 36% 56%,
+      currentColor 58% 66%,
+      transparent 68%
+    );
+  }
+
+  .eb-tool-comb {
+    background:
+      linear-gradient(currentColor, currentColor) 0 0 / 100% 1.5px no-repeat,
+      repeating-linear-gradient(
+          90deg,
+          currentColor 0 1.5px,
+          transparent 1.5px 4px
+        )
+        0 0 / 100% 100% no-repeat;
+    mask: linear-gradient(#000, #000) 0 0 / 100% 70% no-repeat;
+  }
+
+  .eb-tool-again {
+    border: 1.5px solid currentColor;
+    border-radius: 50%;
+    border-right-color: transparent;
+    rotate: 30deg;
+  }
+
+  /*
+   * Pinned beside the samples (Projects, from lg): the whole figure, the
+   * bath and its caption, stays inside the viewport, so the sheet pointed
+   * at is never below the fold. The stage narrows rather than changing its
+   * aspect.
+   */
+  @media (min-width: 64rem) {
+    .eb-pinned .eb-stage {
+      max-inline-size: calc((100svh - 22rem) * 0.8);
+    }
+  }
+
+  /* A clean bath, entered in the book: the 404's stamp, on a ticket. */
+  .eb-blank {
+    position: absolute;
+    left: 50%;
+    top: 48%;
+    translate: -50% -50%;
+    rotate: -3deg;
+    display: grid;
+    justify-items: center;
+    gap: 0.35em;
+    padding: 0.45em 1em 0.55em;
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: clamp(1.5rem, 5cqw, 3.5rem);
+    line-height: 1;
+    color: var(--color-ticket-accent);
+    background: var(--color-ticket);
+    box-shadow:
+      0 1px 2px rgb(30 20 5 / 0.3),
+      0 10px 24px -12px rgb(30 20 5 / 0.45);
+  }
+
+  .eb-blank > span:last-child {
+    font-family: var(--font-sans);
+    font-style: normal;
+    font-size: 0.28em;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--color-ticket-ink);
+  }
+
+  .panel {
+    background: var(--color-raise);
+    box-shadow: inset 0 0 0 1px var(--color-line);
+  }
+
+  .press {
+    transition: scale var(--duration-press) var(--ease-out);
+  }
+
+  .press:active {
+    scale: 0.97;
+  }
+
+  [data-motion="off"] .press:active {
+    scale: 0.99;
+  }
+}
+
+/* Motion off (OS or preference): no travel; colour and opacity still ease, shorter. */
+[data-motion="off"] *,
+[data-motion="off"] *::before,
+[data-motion="off"] *::after {
+  scroll-behavior: auto !important;
+  animation-duration: 1ms !important;
+  animation-iteration-count: 1 !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-motion]) *,
+  html:not([data-motion]) *::before,
+  html:not([data-motion]) *::after {
+    animation-duration: 1ms !important;
+    transition-duration: 120ms !important;
+  }
+}
+
+/*
+ * Page changes: the old page fades, the new one settles in from a few
+ * pixels below, like a plate turned in the catalogue. The header stays put.
+ */
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+
+::view-transition-group(eb-header),
+::view-transition-group(eb-canvas) {
+  animation: none;
+}
+
+::view-transition-group(eb-header) {
+  z-index: 100;
+}
+
+::view-transition-old(eb-header),
+::view-transition-old(eb-canvas) {
+  display: none;
+}
+
+::view-transition-new(eb-header),
+::view-transition-new(eb-canvas) {
+  animation: none;
+}
+
+::view-transition-old(.eb-page-out) {
+  animation: eb-out 140ms var(--ease-in) both;
+}
+
+::view-transition-new(.eb-page-in) {
+  animation: eb-in 420ms var(--ease-enter) 60ms both;
+}
+
+@keyframes eb-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes eb-in {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+  }
+}
+
+[data-motion="off"]::view-transition-new(.eb-page-in) {
+  animation: eb-fade 140ms linear both;
+}
+
+@keyframes eb-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@page {
+  margin: 14mm 16mm;
+}
+
+/*
+ * Print: black ink on white from either theme. The canvas never prints; the
+ * drawing of the plate does, at full strength even if it had faded out for
+ * the live scene. Nothing animates on the way to paper.
+ */
+@media print {
+  [data-print="hide"],
+  canvas,
+  [data-scene-root] {
+    display: none !important;
+  }
+
+  /* Every light-dark() token resolves to its daylight value on paper. */
+  :root,
+  :root[data-theme="dark"] {
+    color-scheme: light !important;
+  }
+
+  html,
+  body {
+    background: white !important;
+    color: black !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+
+  [data-scene-poster] {
+    opacity: 1 !important;
+    visibility: visible !important;
+  }
+
+  /* A sample, the bath and its caption never split across sheets. */
+  .eb-bath,
+  .eb-plates > li,
+  .eb-mount {
+    break-inside: avoid;
+  }
+
+  .eb-mount {
+    box-shadow: 0 0 0 0.5pt #999 !important;
+    background: white !important;
+  }
+
+  .eb-ticket {
+    box-shadow: 0 0 0 0.5pt #777 !important;
+  }
+
+  /*
+   * Three samples to a row on paper. Chrome splits grid items across
+   * sheets whatever break-inside says; an inline block never splits, so a
+   * sample that would not fit moves to the next sheet whole.
+   */
+  .eb-plates {
+    display: block !important;
+  }
+
+  .eb-plates > li {
+    display: inline-block;
+    vertical-align: top;
+    width: calc((100% - 2.5rem) / 3);
+    margin: 0 1.25rem 1.75rem 0;
+  }
+
+  .eb-plates > li:nth-child(3n) {
+    margin-right: 0;
+  }
+
+  /* Pinned beside the samples on screen; on paper, a bath at sample size. */
+  .eb-pinned .eb-stage {
+    max-inline-size: 15rem;
+  }
+
+  /* Every sheet's ticket and line would print at once: only the page's own. */
+  .eb-bath .eb-mark:not([data-focus]) {
+    display: none;
+  }
+
+  .eb-bath .eb-mark[data-focus] {
+    visibility: visible !important;
+    opacity: 1 !important;
+  }
+
+  a {
+    color: black !important;
+    text-decoration: none;
+  }
+
+  /* A filled button would print as a black block: an outline on paper. */
+  .eb-button-ink {
+    background: none !important;
+    box-shadow: inset 0 0 0 1px black !important;
+  }
+
+  html:has(.eb-cv) {
+    font-size: 9.75px;
+  }
+
+  /* Tight enough that a full resume keeps to one sheet. */
+  .eb-cv {
+    gap: 1.25rem !important;
+    max-width: none !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+    background: none !important;
+  }
+
+  .eb-cv,
+  .eb-cv * {
+    color: #000 !important;
+    border-color: #000 !important;
+  }
+
+  .eb-cv h2 {
+    break-after: avoid;
+  }
+
+  .print-keep {
+    break-inside: avoid;
+  }
+
+  /* A section's heading stays with the first of what it heads. */
+  section > :first-child,
+  h2,
+  h3 {
+    break-after: avoid;
+  }
+}

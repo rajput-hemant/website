@@ -84,6 +84,12 @@ export const flavors = {
     status: "live",
     swatch: { ground: "#e9c2ae", ink: "#221c1a", accent: "#1c3491" },
   },
+  ebru: {
+    name: "Ebru",
+    tagline: "A marbler's sample book: every project a sheet pulled from the size.",
+    status: "live",
+    swatch: { ground: "#efe9dc", ink: "#1d1f26", accent: "#962a30" },
+  },
 } as const satisfies Record<string, FlavorMeta>;
 
 export type FlavorId = keyof typeof flavors;
