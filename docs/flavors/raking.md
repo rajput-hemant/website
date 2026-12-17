@@ -28,7 +28,7 @@ Pure, deterministic and tested (`lib/__tests__/garden.test.ts`); the poster, the
 - `surface.ts`: value noise and the stone surface.
 - `light.ts`: `lightAt(hour, dark)`: the sun crosses behind the garden from left to right, its elevation `lerp(10, 64, sin(pi t)^1.4)` degrees; at night (dark theme) a cool moon at 19 degrees. `phaseOf` names it for the caption.
 - `model.ts`: `gardenModel(sources, shape)`, `encodeBoard`/`decodeBoard` for the scene store, `stoneItem` and `figureOf`.
-- `drawing.ts`: the static drawing: rows, ring contours (marching squares, simplified), stone silhouettes (convex hulls of the projected surface), foot shadows, the focus ring and label positions in percent.
+- `drawing.ts`: the static drawing: rows (never closer than about 3px as shown, so the far rows do not fill in), ring contours (marching squares, simplified), stone silhouettes (convex hulls of the projected surface), foot shadows, the focus ring and the labels. Each figure goes on a hairline above its stone, or, where that would land on another stone or figure, level to its left or right or below its foot (`placeLabels`, nearer stones first, measured in the tag's own em); the side is per plate shape (`data-wside`, `data-tside`).
 - `rake.ts`: the visitor's raking as a 192 x 144 RGBA float map (freshness, stroke direction, signed offset across the stroke), stamped along strokes and settled on an exponential (four seconds to a third). Stones block the rake.
 
 Odd data is covered: no projects (an empty raked garden), one, two, many (up to 24 in the shader), unknown statuses, non-numeric years, unicode and empty slugs.
@@ -48,7 +48,7 @@ Odd data is covered: no projects (an empty raked garden), one, two, many (up to 
 ## Layout and chrome
 
 - **Header.** The name and "Raking Light" in small caps, the four primary pages (a small ellipse marks the current one), Resume, ⌘K, "Moonlight" or "Daylight", Customize. At 390 the nav takes its own row and the theme lives in Customize.
-- **The garden plate.** A full-bleed band, 2:1 wide and 4:5 tall, faded at the sides into the page, with a thin dark veranda edge at its foot. Labels are figures on fine leaders, placed by CSS custom properties from the model, so nothing shifts when the scene arrives.
+- **The garden plate.** A full-bleed band, 2:1 wide and 4:5 tall, faded at the sides into the page, with a thin dark veranda edge at its foot. Labels are figures on fine leaders, placed by CSS custom properties from the model, so nothing shifts when the scene arrives; no figure ever stands on another stone (tested).
 - **Footer.** Email and Copy email, the other pages and socials, then the colophon.
 
 ## Pages
@@ -56,13 +56,13 @@ Odd data is covered: no projects (an empty raked garden), one, two, many (up to 
 - **Home:** the name, the line and three links, then the garden with its caption ("Lit as it is lit where you are: morning."), Chronology, and the key to the stones.
 - **Projects:** the garden, the counts in words, and the full key (a plan-view glyph per stone, number, name, line, form, year).
 - **Project:** the facts, the same garden with this stone ringed in red, the story, an aside with the stone's glyph and its form in words ("An arching stone, 2024."), and the stones either side. `dynamicParams = true`.
-- **Experience, About, Now, Ask, Lab, Resume, Owner:** the shared contracts in this type and palette. The resume prints black on white on one sheet. The owner passphrase input has no `name` and is read through a ref.
-- **404:** "Only the rings are left here": the drawing of a garden with one stone lifted out, its rings still raked round nothing.
+- **Experience, About, Now, Ask, Lab, Resume, Owner:** the shared contracts in this type and palette. The resume prints black on white on one A4 sheet (fallback content measured; print sets the root at 10.5px). The owner passphrase input has no `name` and is read through a ref.
+- **404:** "Only the rings are left here": the drawing of a garden with one large stone lifted out, set by hand a little right of centre and up from the veranda, its rings still raked round nothing; 2:1 wide and 4:5 on phones, like the plate.
 
 ## Motion and interaction
 
 - **Raking (the signature).** A fine pointer moving over the gravel rakes it; on touch, a drag rakes (`touch-action: pan-y`, so a vertical swipe still scrolls). Grooves follow the stroke, curve with it and part round the stones, then settle back into the garden's own pattern over a few seconds. The map is uploaded only while it changes; once it is clear the world calls `settle()` and the shared clock sleeps: measured, zero draw calls in three idle seconds after raking.
-- **Selection.** Hovering or focusing a key row (`data-scene-item="stone:<n>"`) rings that stone; the project page fixes it.
+- **Selection.** Hovering or focusing a key row (`data-scene-item="stone:<n>"`) rings that stone in the live scene; the project page fixes it. The row's figure on the plate and the row's own glyph mark from the DOM (`PlateHover`, `:hover`, `:focus-visible`), not from the scene's `active`, so they follow the key with motion off, without WebGL, and while the plate is scrolled away and the scene sleeps.
 - **Motion off or reduced:** the scene never mounts; the poster is the same garden, still, drawn from the same model. Page changes crossfade.
 
 ## 3D
@@ -86,8 +86,8 @@ Measured with `next build` and `bun run budget` (fallback content):
 
 | Route                  | Initial JS (gz) | Ceiling |
 | ---------------------- | --------------: | ------: |
-| Home and text pages    |        159.6 KB |  180 KB |
-| `/projects/<slug>`     |        164.2 KB |  180 KB |
+| Home and text pages    |        160.0 KB |  180 KB |
+| `/projects/<slug>`     |        164.6 KB |  180 KB |
 | `/owner`               |        162.9 KB |  180 KB |
 | `/ask`                 |        173.9 KB |  240 KB |
 | `/lab/signature-field` |        161.4 KB |  170 KB |
