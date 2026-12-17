@@ -1,5 +1,11 @@
 import * as React from "react";
-import { PLATE_H, PLATE_W } from "@/flavors/almanac/lib/plate";
+import {
+  placeLabels,
+  PLATE_H,
+  PLATE_W,
+  type Box,
+  type LabelSeed,
+} from "@/flavors/almanac/lib/plate";
 import { useFrame, useThree } from "@react-three/fiber";
 import { PerspectiveCamera } from "three";
 
@@ -19,26 +25,79 @@ export function World() {
     const labels: LabelSink = (project, sky, selected) => {
       const layer = layerOf(slot?.current);
       if (!layer) return;
-      // The poster sets each name 34 plate units under its figure.
-      const below =
-        34 *
-        Math.max(layer.clientWidth / PLATE_W, layer.clientHeight / PLATE_H);
+      const width = layer.clientWidth;
+      const height = layer.clientHeight;
+      const scale = Math.max(width / PLATE_W, height / PLATE_H);
+      const origin = layer.getBoundingClientRect();
+      const corners =
+        layer
+          .closest("[data-scene-slot]")
+          ?.querySelectorAll<HTMLElement>("[data-plate-corner]") ?? [];
+      const reserved: Box[] = [];
+      for (const el of corners) {
+        const r = el.getBoundingClientRect();
+        if (!r.width) continue;
+        reserved.push({
+          x0: r.left - origin.left - 4,
+          y0: r.top - origin.top - 4,
+          x1: r.right - origin.left + 4,
+          y1: r.bottom - origin.top + 4,
+        });
+      }
+      // Project first, then show the names in view, then measure them all.
+      const lines: { x1: number; y1: number; x2: number; y2: number }[] = [];
+      const shown: { el: HTMLElement; seed: Omit<LabelSeed, "w" | "h"> }[] = [];
       for (const el of layer.children) {
         if (!(el instanceof HTMLElement)) continue;
         const c = sky.constellations[Number(el.dataset.con)];
-        const centre = c ? project(c.centre) : null;
-        if (!c || !centre) {
-          el.hidden = true;
-          continue;
+        const at = c ? c.stars.map((s) => project(s)) : [];
+        for (const [a, z] of c ? c.edges : []) {
+          const p = at[a];
+          const q = at[z];
+          if (p && q) lines.push({ x1: p.x, y1: p.y, x2: q.x, y2: q.y });
         }
-        let low = centre.y;
-        for (const s of c.stars) {
-          const p = project(s);
-          if (p) low = Math.max(low, p.y);
-        }
-        el.hidden = false;
-        el.style.transform = `translate(${Math.round(centre.x)}px, ${Math.round(low + below)}px)`;
-        el.toggleAttribute("data-selected", c.index === selected);
+        const seen = at.filter(
+          (p): p is { x: number; y: number } =>
+            p !== null && p.x > 0 && p.x < width && p.y > 0 && p.y < height
+        );
+        el.hidden = !c || !seen.length;
+        if (!c || !seen.length) continue;
+        const xs = seen.map((p) => p.x);
+        const ys = seen.map((p) => p.y);
+        const centre = project(c.centre);
+        shown.push({
+          el,
+          seed: {
+            con: c.index,
+            cx: centre ? centre.x : (Math.min(...xs) + Math.max(...xs)) / 2,
+            left: Math.min(...xs),
+            right: Math.max(...xs),
+            top: Math.min(...ys),
+            bottom: Math.max(...ys),
+          },
+        });
+      }
+      const seeds = shown.map(({ el, seed }) => ({
+        ...seed,
+        w: el.offsetWidth,
+        h: el.offsetHeight,
+      }));
+      const spots = new Map(
+        placeLabels(seeds, {
+          view: { x0: 0, y0: 0, x1: width, y1: height },
+          gap: Math.max(6, 14 * scale),
+          pad: 12,
+          reserved,
+          lines,
+          selected,
+        }).map((spot) => [spot.con, spot])
+      );
+      for (const { el, seed } of shown) {
+        const spot = spots.get(seed.con);
+        el.hidden = !spot;
+        if (!spot) continue;
+        el.style.transform = `translate(${Math.round(spot.x)}px, ${Math.round(spot.y)}px)`;
+        el.toggleAttribute("data-selected", seed.con === selected);
       }
       delete layer.dataset.moving;
     };

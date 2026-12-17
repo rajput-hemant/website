@@ -258,6 +258,10 @@
     white-space: nowrap;
     color: var(--color-sky-ink);
     opacity: 0.62;
+    text-shadow:
+      0 0 2px var(--color-sky-ground),
+      0 0 3px var(--color-sky-ground),
+      0 0 4px var(--color-sky-ground);
     transition: opacity var(--duration-label) var(--ease-out);
   }
 
@@ -333,12 +337,37 @@
     letter-spacing: 0.16em;
     text-anchor: middle;
     text-transform: uppercase;
-    opacity: 0.62;
+    fill-opacity: 0.62;
+    /* A knock-out in the ground, as engraved names sit clear of the lines. */
+    stroke: var(--color-sky-ground);
+    stroke-width: 6px;
+    stroke-linejoin: round;
+    paint-order: stroke;
+  }
+
+  .plate-svg .labels-square .label {
+    font-size: 32px;
+    stroke-width: 8px;
+  }
+
+  /* The slot is square below sm and 4:3 from sm up: one set of names each. */
+  .plate-svg .labels-wide {
+    display: none;
+  }
+
+  @media (width >= 40rem) {
+    .plate-svg .labels-wide {
+      display: inline;
+    }
+
+    .plate-svg .labels-square {
+      display: none;
+    }
   }
 
   .plate-svg .label[data-on] {
     fill: var(--color-sky-accent);
-    opacity: 1;
+    fill-opacity: 1;
   }
 
   /* Small figure glyphs on cards and in tables. */

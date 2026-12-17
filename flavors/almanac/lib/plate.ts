@@ -67,12 +67,12 @@ export type Basis = { f: Vec3; r: Vec3; u: Vec3 };
 /** The camera's axes looking at (ra, dec), celestial north up. */
 export function basisFor(ra: number, dec: number): Basis {
   const f = direction(ra, dec);
-  // r = f x north(+y), u = r x f; never degenerate below |dec| = 90.
-  let rx = -f.z;
-  let rz = f.x;
-  const len = Math.hypot(rx, rz) || 1;
-  rx /= len;
-  rz /= len;
+  // r = f x north(+y), u = r x f. At a pole f x north vanishes, so the
+  // hour circle of `ra` stands in for north and the plate keeps its turn.
+  const a = ra * 15 * (Math.PI / 180);
+  const len = Math.hypot(f.z, f.x);
+  const rx = len > 1e-9 ? -f.z / len : Math.cos(a);
+  const rz = len > 1e-9 ? f.x / len : -Math.sin(a);
   const r = { x: rx, y: 0, z: rz };
   const u = {
     x: r.y * f.z - r.z * f.y,
@@ -131,16 +131,213 @@ export type PlateLabel = {
   slug: string;
   name: string;
   abbr: string;
+  /** The name's centre and baseline, in plate units. */
   x: number;
   y: number;
   con: number;
 };
 
+/** A rectangle: left, top, right, bottom. */
+export type Box = { x0: number; y0: number; x1: number; y1: number };
+
+/** A figure to name: its visible stars' extent and its centre's x. */
+export type LabelSeed = {
+  con: number;
+  /** Where the name centres across, before it is kept inside the view. */
+  cx: number;
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+  /** The name's set width and height (cap height plus descent). */
+  w: number;
+  h: number;
+};
+
+export type LabelSpot = { con: number; x: number; y: number };
+
+/** Where a name's box sits, for a baseline at (x, y): the span is lifted 82%. */
+const boxAt = (x: number, y: number, w: number, h: number): Box => ({
+  x0: x - w / 2,
+  y0: y - h * 0.82,
+  x1: x + w / 2,
+  y1: y + h * 0.18,
+});
+
+const overlaps = (a: Box, b: Box) =>
+  a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+
+/** Whether segment p-q crosses box `b` (Liang-Barsky). */
+function crosses(
+  b: Box,
+  l: { x1: number; y1: number; x2: number; y2: number }
+) {
+  const dx = l.x2 - l.x1;
+  const dy = l.y2 - l.y1;
+  let t0 = 0;
+  let t1 = 1;
+  const sides: [number, number][] = [
+    [-dx, l.x1 - b.x0],
+    [dx, b.x1 - l.x1],
+    [-dy, l.y1 - b.y0],
+    [dy, b.y1 - l.y1],
+  ];
+  for (const [p, q] of sides) {
+    if (p === 0) {
+      if (q < 0) return false;
+      continue;
+    }
+    const t = q / p;
+    if (p < 0) t0 = Math.max(t0, t);
+    else t1 = Math.min(t1, t);
+    if (t0 > t1) return false;
+  }
+  return true;
+}
+
+/**
+ * Sets the figure names the way an atlas does: under the figure, else over
+ * it, else beside it; always wholly inside the view, clear of the corner
+ * prints and of every other name, and off the figure lines where it can be.
+ * The chosen figure is named first and always; a name with no clear place
+ * is left off rather than printed over another. Pure, in any units.
+ */
+export function placeLabels(
+  seeds: readonly LabelSeed[],
+  options: {
+    view: Box;
+    /** Space between a figure's stars and its name. */
+    gap: number;
+    /** Corner prints and anything else a name must keep off. */
+    reserved?: readonly Box[];
+    lines?: readonly { x1: number; y1: number; x2: number; y2: number }[];
+    selected: number;
+    /** How far every name keeps in from the view's edge. */
+    pad?: number;
+  }
+): LabelSpot[] {
+  const { view, gap, reserved = [], lines = [], selected } = options;
+  const pad = options.pad ?? gap * 0.5;
+  const order = [...seeds].sort(
+    (a, b) => Number(b.con === selected) - Number(a.con === selected)
+  );
+  const taken: Box[] = [...reserved];
+  const spots: LabelSpot[] = [];
+  const keepIn = (x: number, w: number) =>
+    Math.min(
+      Math.max(x, view.x0 + pad + w / 2),
+      Math.max(view.x0 + pad + w / 2, view.x1 - pad - w / 2)
+    );
+  for (const s of order) {
+    const below = s.bottom + gap + s.h * 0.82;
+    const above = s.top - gap - s.h * 0.18;
+    const mid = (s.top + s.bottom) / 2 + s.h * 0.32;
+    const candidates: [number, number][] = [
+      [keepIn(s.cx, s.w), below],
+      [keepIn(s.cx, s.w), above],
+      [s.right + gap + s.w / 2, mid],
+      [s.left - gap - s.w / 2, mid],
+    ];
+    const fits = (x: number, y: number, strict: boolean) => {
+      const b = boxAt(x, y, s.w, s.h);
+      if (
+        b.x0 < view.x0 + pad - 0.5 ||
+        b.x1 > view.x1 - pad + 0.5 ||
+        b.y0 < view.y0 + pad ||
+        b.y1 > view.y1 - pad
+      ) {
+        return false;
+      }
+      if (taken.some((t) => overlaps(t, b))) return false;
+      return !strict || !lines.some((l) => crosses(b, l));
+    };
+    const spot =
+      candidates.find(([x, y]) => fits(x, y, true)) ??
+      candidates.find(([x, y]) => fits(x, y, false)) ??
+      (s.con === selected
+        ? [keepIn(s.cx, s.w), Math.min(below, view.y1 - pad - s.h * 0.18)]
+        : null);
+    if (!spot) continue;
+    const [x, y] = spot;
+    taken.push(boxAt(x, y, s.w, s.h));
+    spots.push({ con: s.con, x, y });
+  }
+  return spots;
+}
+
+/** The plate units a name takes at `size`: italic capitals tracked 0.16em. */
+export const labelWidth = (name: string, size: number) =>
+  [...name].length * size * 0.8;
+
+/**
+ * The views the poster is cut to: the whole 4:3 plate from `sm` up, and its
+ * middle square below (the slot's aspect), each with its own name size so
+ * the names read at about the size the live sky sets them.
+ */
+export const PLATE_VIEWS = {
+  wide: {
+    view: { x0: 0, y0: 0, x1: PLATE_W, y1: PLATE_H },
+    size: 23,
+    /** Plate units per CSS px at the smallest wide plate. */
+    unitsPerPx: 2,
+  },
+  square: {
+    view: {
+      x0: (PLATE_W - PLATE_H) / 2,
+      y0: 0,
+      x1: (PLATE_W + PLATE_H) / 2,
+      y1: PLATE_H,
+    },
+    size: 32,
+    unitsPerPx: 2.5,
+  },
+} satisfies Record<string, { view: Box; size: number; unitsPerPx: number }>;
+
+/**
+ * The corner prints' boxes for a view, from their text: 11px mono at 0.6em a
+ * glyph, 12px in from the frame, 10px down, with a 4px pad each side.
+ */
+export function cornerBoxes(
+  corners: { tl: string; tr: string; bl: string; br: string },
+  view: Box,
+  unitsPerPx: number,
+  bottomLeft: boolean
+): Box[] {
+  const k = unitsPerPx;
+  const w = (text: string) => (text.length * 6.6 + 8 + 16) * k;
+  const h = 34 * k;
+  const boxes: Box[] = [
+    { x0: view.x0, y0: view.y0, x1: view.x0 + w(corners.tl), y1: view.y0 + h },
+    { x0: view.x1 - w(corners.tr), y0: view.y0, x1: view.x1, y1: view.y0 + h },
+    { x0: view.x1 - w(corners.br), y0: view.y1 - h, x1: view.x1, y1: view.y1 },
+  ];
+  if (bottomLeft) {
+    boxes.push({
+      x0: view.x0,
+      y0: view.y1 - h,
+      x1: view.x0 + w(corners.bl),
+      y1: view.y1,
+    });
+  }
+  return boxes;
+}
+
+/** What a plate prints in its four corners. */
+export const cornerTexts = (plate: string, epoch: string, fov: number) => ({
+  tl: `Plate ${plate}`,
+  tr: `Epoch ${epoch}`,
+  bl: `Gnomonic, field ${Math.round(fov)}\u00b0`,
+  br: `Lim. mag. ${MAG_LIMIT}`,
+});
+
 export type PlateLayout = {
   field: PlateStar[];
   stars: PlateStar[];
   lines: PlateLine[];
+  /** Names set for the whole 4:3 plate. */
   labels: PlateLabel[];
+  /** Names set for the plate's middle square, as phones cut it. */
+  squareLabels: PlateLabel[];
   /** Graticule polylines as SVG path data: hour circles and parallels. */
   grid: string;
   /** The celestial equator, drawn a little stronger. */
@@ -207,14 +404,22 @@ export function graticule(): {
   }
   const equator: Vec3[] = [];
   for (let m = 0; m <= 24 * 12; m++) equator.push(direction(m / 12, 0));
-  // The ecliptic: the equator tilted 23.44 degrees about the RA 0 axis.
+  return { lines, equator, ecliptic: ecliptic(24 * 12) };
+}
+
+/** The ecliptic in `steps` points: the equator tilted 23.44 degrees about the RA 0 axis. */
+export function ecliptic(steps: number): Vec3[] {
   const e = (23.44 * Math.PI) / 180;
-  const ecliptic = equator.map((v) => ({
-    x: v.x,
-    y: v.y * Math.cos(e) - v.z * Math.sin(e),
-    z: v.y * Math.sin(e) + v.z * Math.cos(e),
-  }));
-  return { lines, equator, ecliptic };
+  const out: Vec3[] = [];
+  for (let m = 0; m <= steps; m++) {
+    const v = direction((m / steps) * 24, 0);
+    out.push({
+      x: v.x,
+      y: v.y * Math.cos(e) - v.z * Math.sin(e),
+      z: v.y * Math.sin(e) + v.z * Math.cos(e),
+    });
+  }
+  return out;
 }
 
 let cachedGrid: ReturnType<typeof graticule> | null = null;
@@ -223,9 +428,17 @@ let cachedGrid: ReturnType<typeof graticule> | null = null;
 export function layoutPlate(
   sky: Sky,
   aim: Aim,
-  options: { fieldLimit?: number; magLimit?: number } = {}
+  options: {
+    fieldLimit?: number;
+    magLimit?: number;
+    /** The corner prints, so no name is set under them. */
+    corners?: { tl: string; tr: string; bl: string; br: string };
+    /** The centred figure's index: named first, and always. */
+    selected?: number;
+  } = {}
 ): PlateLayout {
   const { fieldLimit = sky.field.length, magLimit = MAG_LIMIT } = options;
+  const corners = options.corners ?? cornerTexts("", "", aim.fov);
   const b = basisFor(aim.ra, aim.dec);
   const field: PlateStar[] = [];
   for (let i = 0; i < Math.min(fieldLimit, sky.field.length); i++) {
@@ -242,42 +455,85 @@ export function layoutPlate(
   }
   const stars: PlateStar[] = [];
   const lines: PlateLine[] = [];
-  const labels: PlateLabel[] = [];
+  const placed: {
+    c: Constellation;
+    at: ({ x: number; y: number } | null)[];
+  }[] = [];
   for (const c of sky.constellations) {
-    const placed = c.stars.map((s) => toPlate(b, s, aim.fov));
+    const at = c.stars.map((s) => toPlate(b, s, aim.fov));
+    placed.push({ c, at });
     for (const [a, z] of c.edges) {
-      const p = placed[a];
-      const q = placed[z];
+      const p = at[a];
+      const q = at[z];
       if (!p || !q || (!inside(p) && !inside(q))) continue;
       lines.push({ x1: p.x, y1: p.y, x2: q.x, y2: q.y, con: c.index });
     }
-    let low = -Infinity;
-    let any = false;
     c.stars.forEach((s, i) => {
-      const p = placed[i];
+      const p = at[i];
       if (!p || !inside(p, 10)) return;
-      any = true;
-      low = Math.max(low, p.y);
       stars.push({ x: p.x, y: p.y, r: starRadius(s.mag), con: c.index });
     });
-    const centre = toPlate(b, c.centre, aim.fov);
-    if (any && centre) {
-      labels.push({
-        slug: c.slug,
-        name: c.name,
-        abbr: c.abbr,
-        x: centre.x,
-        y: Math.max(centre.y, low) + 34,
-        con: c.index,
-      });
-    }
   }
+  const selected = options.selected ?? -1;
+  const nameFor = (key: keyof typeof PLATE_VIEWS): PlateLabel[] => {
+    const { view, size, unitsPerPx } = PLATE_VIEWS[key];
+    const seeds = placed.flatMap(({ c, at }) => {
+      const seen = at.filter(
+        (p): p is { x: number; y: number } =>
+          p !== null &&
+          p.x > view.x0 &&
+          p.x < view.x1 &&
+          p.y > view.y0 &&
+          p.y < view.y1
+      );
+      if (!seen.length) return [];
+      const centre = toPlate(b, c.centre, aim.fov);
+      const xs = seen.map((p) => p.x);
+      const ys = seen.map((p) => p.y);
+      return [
+        {
+          con: c.index,
+          cx: centre ? centre.x : (Math.min(...xs) + Math.max(...xs)) / 2,
+          left: Math.min(...xs),
+          right: Math.max(...xs),
+          top: Math.min(...ys),
+          bottom: Math.max(...ys),
+          w: labelWidth(c.name, size),
+          h: size * 1.05,
+        },
+      ];
+    });
+    const spots = placeLabels(seeds, {
+      view,
+      gap: size * 0.6,
+      pad: size * 0.75,
+      reserved: cornerBoxes(corners, view, unitsPerPx, key === "wide"),
+      lines,
+      selected,
+    });
+    return spots.flatMap((spot) => {
+      const c = sky.constellations[spot.con];
+      return c
+        ? [
+            {
+              slug: c.slug,
+              name: c.name,
+              abbr: c.abbr,
+              x: spot.x,
+              y: spot.y,
+              con: c.index,
+            },
+          ]
+        : [];
+    });
+  };
   cachedGrid ??= graticule();
   return {
     field,
     stars,
     lines,
-    labels,
+    labels: nameFor("wide"),
+    squareLabels: nameFor("square"),
     grid: cachedGrid.lines.map((l) => polyline(b, aim.fov, l, false)).join(""),
     equator: polyline(b, aim.fov, cachedGrid.equator, false),
     ecliptic: polyline(b, aim.fov, cachedGrid.ecliptic, false),

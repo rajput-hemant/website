@@ -69,19 +69,26 @@ export function PlateSvg({
           />
         ))}
       </g>
-      <g>
-        {layout.labels.map((label) => (
-          <text
-            key={label.con}
-            className="label"
-            data-on={label.con === selected ? "" : undefined}
-            x={f(label.x)}
-            y={f(label.y)}
-          >
-            {label.name}
-          </text>
-        ))}
-      </g>
+      {(
+        [
+          ["labels-wide", layout.labels],
+          ["labels-square", layout.squareLabels],
+        ] satisfies [string, PlateLayout["labels"]][]
+      ).map(([set, labels]) => (
+        <g key={set} className={set}>
+          {labels.map((label) => (
+            <text
+              key={label.con}
+              className="label"
+              data-on={label.con === selected ? "" : undefined}
+              x={f(label.x)}
+              y={f(label.y)}
+            >
+              {label.name}
+            </text>
+          ))}
+        </g>
+      ))}
     </svg>
   );
 }

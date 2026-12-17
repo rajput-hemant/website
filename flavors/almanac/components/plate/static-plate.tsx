@@ -1,4 +1,4 @@
-import { aimFor, layoutPlate } from "@/flavors/almanac/lib/plate";
+import { aimFor, cornerTexts, layoutPlate } from "@/flavors/almanac/lib/plate";
 import {
   formatDec,
   formatRa,
@@ -34,7 +34,12 @@ export function StaticPlate({
         <div className="pointer-events-none absolute inset-[3px] border border-line-strong" />
         <div className="relative aspect-square overflow-hidden bg-sky-ground sm:aspect-[4/3]">
           <div aria-hidden className="absolute inset-0">
-            <PlateSvg layout={layoutPlate(sky, aim)} selected={-1} />
+            <PlateSvg
+              layout={layoutPlate(sky, aim, {
+                corners: cornerTexts(plate, epoch, aim.fov),
+              })}
+              selected={-1}
+            />
           </div>
           <PlateCorners plate={plate} epoch={epoch} fov={aim.fov} />
         </div>

@@ -4,6 +4,7 @@ import * as React from "react";
 import { LazySceneLoader } from "@/flavors/almanac/components/scene/lazy-scene-loader";
 import {
   aimFor,
+  cornerTexts,
   encodeBoard,
   layoutPlate,
   type SkyRoute,
@@ -84,7 +85,10 @@ export function Plate({
       : (sky.constellations.find((c) => c.slug === aimed) ??
         sky.constellations[0] ??
         null);
-  const layout = layoutPlate(sky, aim);
+  const layout = layoutPlate(sky, aim, {
+    corners: cornerTexts(plate, epoch, aim.fov),
+    selected: target ? target.index : -1,
+  });
   const labels = sky.constellations.map((c) => ({
     con: c.index,
     name: c.name,
