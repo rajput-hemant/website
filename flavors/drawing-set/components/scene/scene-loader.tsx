@@ -6,8 +6,6 @@ import { cn } from "@/flavors/drawing-set/lib/utils";
 
 import { useSceneMount } from "@/components/semantic/scene/use-scene-mount";
 
-import { SceneNav } from "./scene-nav";
-
 const importScene = () => import("./scene-root");
 const InspectDom = React.lazy(() => import("./inspect-dom"));
 
@@ -16,16 +14,11 @@ const InspectDom = React.lazy(() => import("./inspect-dom"));
  * The shared mount hook picks the tier, loads the scene chunk once the slot
  * nears the viewport, draws the desk over `hostRef` on the session's fixed
  * canvas (z-10) and hides the poster once a frame is on screen; this adds
- * the drawers nav on home, the tag that names a hovered part's destination,
- * and the tilt button, all at z-20 so they paint over the canvas.
+ * the leaders to the drawers nav (which the slot renders on home), the tag
+ * that names a hovered part's destination, and the tilt button, all at z-20
+ * so they paint over the canvas.
  */
-export function SceneLoader({
-  route,
-  callouts,
-}: {
-  route: SceneRoute;
-  callouts?: Partial<Record<string, string>> | undefined;
-}) {
+export function SceneLoader({ route }: { route: SceneRoute }) {
   const { rootRef, hostRef, live, canTilt, enableTilt } = useSceneMount(
     route,
     importScene
@@ -60,7 +53,6 @@ export function SceneLoader({
         aria-hidden
         className="pointer-events-none absolute top-0 left-0 z-20 border border-accent bg-ground px-2 py-1 font-mono text-mono-xs tracking-[0.08em] whitespace-nowrap text-accent uppercase opacity-0 transition-opacity duration-(--duration-ui) data-[on]:opacity-100"
       />
-      {home && <SceneNav meta={callouts} />}
       {canTilt && (
         <button
           type="button"
