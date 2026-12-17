@@ -2,12 +2,13 @@ import {
   aimFor,
   asSkyRoute,
   decodeBoard,
+  ecliptic,
   fieldRadius,
   graticule,
+  PLATE_ASPECT,
   PLATE_H,
   PLATE_W,
   starRadius,
-  viewTangents,
   type Aim,
   type SkyRoute,
 } from "@/flavors/almanac/lib/plate";
@@ -37,7 +38,7 @@ import { input, sceneStore, type Tier } from "@/lib/scene/store";
  */
 
 /** Field stars drawn per tier: all of them at T2, the brighter part at T1. */
-export const FIELD_PER_TIER: Record<1 | 2, number> = { 1: 1100, 2: 2400 };
+export const FIELD_PER_TIER: Record<1 | 2, number> = { 1: 1600, 2: 3600 };
 
 /** How far the pointer moves the observer, in sky units at radius 50. */
 const PARALLAX = 0.9;
@@ -149,6 +150,7 @@ void main() {
 const easeInOut = (t: number) =>
   t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
+const DEG = Math.PI / 180;
 
 /** The figure a hovered `data-scene-item="con:<slug>"` names, or null. */
 export const hoveredSlug = (hovered: string | null) =>
@@ -251,22 +253,25 @@ export function buildLines(sky: Sky) {
 
 /** The graticule as segments, with the equator and ecliptic stronger. */
 export function buildGrid() {
-  const { lines, equator, ecliptic } = graticule();
-  const all: { line: typeof equator; alpha: number }[] = [
+  const { lines, equator } = graticule();
+  // Finer than the plate's path, so the dashes come out near the plate's.
+  const fine = ecliptic(24 * 48);
+  const all: { line: typeof equator; alpha: number; dashed?: boolean }[] = [
     ...lines.map((line) => ({ line, alpha: 0.5 })),
     { line: equator, alpha: 1 },
-    { line: ecliptic, alpha: 0.9 },
+    // Dashed, as the plate draws it: every other step is left out.
+    { line: fine, alpha: 0.9, dashed: true },
   ];
   const segments = all.reduce((n, l) => n + Math.max(0, l.line.length - 1), 0);
   const position = new Float32Array(segments * 6);
   const alpha = new Float32Array(segments * 2);
   const r = SPHERE * 1.4;
   let k = 0;
-  for (const { line, alpha: a } of all) {
+  for (const { line, alpha: a, dashed } of all) {
     for (let i = 1; i < line.length; i++) {
       const p = line[i - 1];
       const q = line[i];
-      if (!p || !q) continue;
+      if (!p || !q || (dashed && i % 2 === 0)) continue;
       position.set(
         [p.x * r, p.y * r, p.z * r, q.x * r, q.y * r, q.z * r],
         k * 6
@@ -279,6 +284,7 @@ export function buildGrid() {
   const geometry = new BufferGeometry();
   geometry.setAttribute("position", new BufferAttribute(position, 3));
   geometry.setAttribute("aAlpha", new BufferAttribute(alpha, 1));
+  geometry.setDrawRange(0, k * 2);
   return geometry;
 }
 
@@ -398,6 +404,15 @@ export function createSkyWorld(
   const up = new Vector3();
   const north = new Vector3(0, 1, 0);
   const probe = new Vector3();
+  // Where it looks, in RA (hours) and Dec (degrees): the slew drives the
+  // two axes of an equatorial mount, so north stays up and no path crosses
+  // a pole, where a look-at camera would spin about its axis.
+  let ra = 0;
+  let dec = 0;
+  let fromRa = 0;
+  let fromDec = 0;
+  let turnRa = 0;
+  let toDec = 0;
   let fov = 46;
   let fromFov = 46;
   let toFov = 46;
@@ -412,12 +427,30 @@ export function createSkyWorld(
   let labelsDirty = true;
   let labelled = false;
 
+  const point = (atRa: number, atDec: number) => {
+    const a = atRa * 15 * DEG;
+    const d = atDec * DEG;
+    dir.set(
+      -Math.cos(d) * Math.sin(a),
+      Math.sin(d),
+      -Math.cos(d) * Math.cos(a)
+    );
+  };
+
   const setTarget = (aim: Aim, instant: boolean) => {
     const d = direction(aim.ra, aim.dec);
     to.set(d.x, d.y, d.z);
     toFov = aim.fov;
+    fromRa = ra;
+    fromDec = dec;
+    // The shorter way round in hours, across 0h when that is nearer.
+    turnRa = ((((aim.ra - ra) % 24) + 36) % 24) - 12;
+    toDec = aim.dec;
     if (instant || !placed) {
-      dir.copy(to);
+      ra = fromRa = aim.ra;
+      dec = fromDec = aim.dec;
+      turnRa = 0;
+      point(ra, dec);
       from.copy(to);
       fov = fromFov = toFov;
       slew = 1;
@@ -529,20 +562,9 @@ export function createSkyWorld(
     if (slew < 1) {
       slew = Math.min(1, slew + dt / slewFor);
       const e = easeInOut(slew);
-      // Spherical interpolation, written out to allocate nothing.
-      const cos = Math.min(1, Math.max(-1, from.dot(to)));
-      const angle = Math.acos(cos);
-      if (angle < 1e-5) dir.copy(to);
-      else {
-        const s = Math.sin(angle);
-        const a = Math.sin((1 - e) * angle) / s;
-        const b = Math.sin(e * angle) / s;
-        dir.set(
-          from.x * a + to.x * b,
-          from.y * a + to.y * b,
-          from.z * a + to.z * b
-        );
-      }
+      ra = (((fromRa + turnRa * e) % 24) + 24) % 24;
+      dec = fromDec + (toDec - fromDec) * e;
+      point(ra, dec);
       fov = fromFov + (toFov - fromFov) * e;
       busy = true;
       labelled = false;
@@ -574,8 +596,10 @@ export function createSkyWorld(
     look.copy(dir).multiplyScalar(SPHERE);
     camera.lookAt(look);
 
+    // viewTangents, inlined so a frame allocates nothing.
     const aspect = width / Math.max(1, height);
-    const { ty: tanY } = viewTangents(fov, aspect);
+    const ty0 = Math.tan((fov * Math.PI) / 360);
+    const tanY = aspect >= PLATE_ASPECT ? (ty0 * PLATE_ASPECT) / aspect : ty0;
     camera.fov = (Math.atan(tanY) * 360) / Math.PI;
     camera.aspect = aspect;
     camera.near = 0.1;
