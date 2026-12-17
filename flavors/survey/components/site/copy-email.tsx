@@ -1,8 +1,15 @@
 "use client";
 
-import { playConfirm } from "@/flavors/survey/lib/sound/voices";
-
 import { useCopyEmail } from "@/components/semantic/copy-email/use-copy-email";
+
+/**
+ * The voices load on first use; DeferredLayers has them in by idle, so this
+ * is not in every page's initial chunks.
+ */
+async function playConfirmLater() {
+  const { playConfirm } = await import("@/flavors/survey/lib/sound/voices");
+  playConfirm();
+}
 
 /** Copies the email; the address is the title, so it stays discoverable without a click. */
 export function CopyEmail({
@@ -17,7 +24,11 @@ export function CopyEmail({
     <>
       <button
         type="button"
-        onClick={() => void clipboard.copy().then((ok) => ok && playConfirm())}
+        onClick={() =>
+          void clipboard.copy().then(async (ok) => {
+            if (ok) await playConfirmLater();
+          })
+        }
         title={email}
         data-cursor="Copy"
         className={className}

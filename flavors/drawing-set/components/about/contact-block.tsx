@@ -7,13 +7,18 @@ import {
   ExternalLink,
   TitleBlock,
 } from "@/flavors/drawing-set/components/ui";
-import { playStamp } from "@/flavors/drawing-set/lib/sound/voices";
 import { Check, Copy } from "lucide-react";
 
 import type { Link as ProfileLink } from "@/lib/data/types";
 import { haptic } from "@/lib/haptics";
 
 const RESET_AFTER_MS = 1800;
+
+/** The voices load on first use, as the footer's copy button does. */
+async function playStampLater() {
+  const { playStamp } = await import("@/flavors/drawing-set/lib/sound/voices");
+  playStamp();
+}
 
 /** A 24px hit area with no visual change: the box grows, the text stays put. */
 const hitArea = "inline-flex min-h-6 items-center";
@@ -33,7 +38,7 @@ function CopyEmail({ email }: { email: string }) {
       return;
     }
     setCopied(true);
-    playStamp();
+    void playStampLater();
     haptic("success");
     clearTimeout(resetTimer.current);
     resetTimer.current = setTimeout(() => setCopied(false), RESET_AFTER_MS);
