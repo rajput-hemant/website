@@ -111,6 +111,15 @@ const shapes: Partial<Record<EditionId, EditionShape>> = {
       phone: false,
     },
   },
+  nephele: {
+    customize: { group: "Light", dark: "Night" },
+    theme: {
+      role: "button",
+      fromLight: "Night (dark theme)",
+      fromDark: "Day (light theme)",
+      phone: false,
+    },
+  },
 };
 
 function shapeFor(edition: EditionId): EditionShape {
@@ -348,5 +357,103 @@ test.describe("theme toggle", () => {
     await clickUntil(control(theme.fromDark), () =>
       expectTheme(page, "light", 5_000)
     );
+  });
+});
+
+/**
+ * Nephele's plates mark their cloud in the sky (its outline on the poster
+ * and its line under the plate). That is the page's own state, not the
+ * scene's, so it must stay right across client-side navigation, where a
+ * page swap can leave a stale mark behind.
+ */
+test.describe("Nephele plates and the sky", () => {
+  const marked = (page: Page) => page.locator(".nf-mark[data-hover]");
+  /** A plate's name as it reads, without its screen-reader prefix. */
+  const plateName = async (plate: Locator) =>
+    (await plate.locator(".nf-plate-name").innerText())
+      .replace(/^Plate \w+:\s*/, "")
+      .trim();
+  const focused = (page: Page) =>
+    visible(page.locator(".nf-on-plate[data-focus]"));
+
+  test("hover and focus stay right from home to a plate, the next, and home", async ({
+    page,
+    isMobile,
+  }, testInfo) => {
+    test.skip(editionFromTestInfo(testInfo) !== "nephele", "Nephele only");
+    await gotoSettled(page, "/");
+    // Home stands on the first featured plate.
+    const home = (await focused(page).innerText()).split("\n")[0]?.trim() ?? "";
+    expect(home.length).toBeGreaterThan(0);
+    await expect(marked(page)).toHaveCount(0);
+
+    // Through the header, as a visitor would: a client-side navigation.
+    await visible(page.locator('a[href="/projects"]')).click();
+    await page.waitForURL(/\/projects$/);
+    await expect(marked(page)).toHaveCount(0);
+
+    const plates = page.locator(".nf-plates .nf-plate-link");
+    const second = plates.nth(1);
+    const id = await second.getAttribute("data-scene-item");
+    if (!id) throw new Error("a plate without its cloud");
+    const name = await plateName(second);
+    if (isMobile) {
+      await second.focus();
+    } else {
+      await second.hover();
+    }
+    // Its cloud on the poster and its line under the sky, nothing else.
+    const own = await page.locator(`.nf-mark[data-scene-item="${id}"]`).count();
+    expect(own).toBeGreaterThan(0);
+    await expect(
+      page.locator(`.nf-mark[data-hover][data-scene-item="${id}"]`)
+    ).toHaveCount(own);
+    await expect(marked(page)).toHaveCount(own);
+    await expect(
+      visible(page.locator(`.nf-on-plate[data-scene-item="${id}"]`))
+    ).toContainText(name);
+
+    await second.click();
+    await page.waitForURL(/\/projects\/[^/]+$/);
+    await expect(marked(page)).toHaveCount(0);
+    await expect(focused(page)).toContainText(name);
+
+    const next = page
+      .getByRole("navigation", { name: "Neighbouring plates" })
+      .getByRole("link", { name: /→/ });
+    const nextName = (await next.locator(".nf-plate-name").innerText()).trim();
+    const before = page.url();
+    await next.click();
+    await page.waitForURL((url) => url.href !== before);
+    await expect(focused(page)).toContainText(nextName);
+    // Off every link, nothing may stay marked from the last page.
+    await page.mouse.move(2, 2);
+    await page.evaluate(() => {
+      const el = document.activeElement;
+      if (el instanceof HTMLElement) el.blur();
+    });
+    await expect(marked(page)).toHaveCount(0);
+
+    await visible(page.locator('header a[href="/"]')).click();
+    await page.waitForURL((url) => new URL(url).pathname === "/");
+    await expect(marked(page)).toHaveCount(0);
+    await expect(focused(page)).toContainText(home);
+    await expect(
+      page.locator(".nf-on-plate").filter({ visible: true })
+    ).toHaveCount(1);
+  });
+
+  test("the wind hint hides when motion is off, and the drawn sky remains", async ({
+    page,
+  }, testInfo) => {
+    test.skip(editionFromTestInfo(testInfo) !== "nephele", "Nephele only");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await gotoSettled(page, "/");
+    await expect(html(page)).toHaveAttribute("data-motion", "off");
+    await expect(page.locator(".nf-live-hint").first()).toBeHidden();
+    await expect(page.locator("canvas")).toHaveCount(0);
+    await expect(
+      visible(page.locator("[data-scene-poster] .nf-poster-cloud[data-focus]"))
+    ).toBeAttached();
   });
 });
