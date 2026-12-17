@@ -1,0 +1,846 @@
+/* Scan only this edition, so another flavor's classes never leak in. */
+@import "tailwindcss" source(none);
+@source "./";
+/* Generated merge tables: their packed strings would read as class names. */
+@source not "./lib/cn-tables.ts";
+@source "../../app/f/benchlight";
+@import "../../components/semantic/prefs/color-scheme.css";
+@import "../../components/semantic/command/shortcut-label.css";
+
+/* The pre-paint script resolves `theme: system`, so `dark:` follows data-theme. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+@custom-variant motion (&:where([data-motion="on"], [data-motion="on"] *));
+@custom-variant fine (@media (hover: hover) and (pointer: fine));
+
+/*
+ * The Benchlight palette (docs/flavors/benchlight.md). By day, the bending
+ * shop with the doors open: a pale concrete ground, graphite ink, and one
+ * accent, the red-orange of neon, deepened until it reads as text. At
+ * night, the same shop with the lights off and the signs on: a blue-black
+ * ground, warm paper-white ink, the accent at full strength. A lit tube
+ * keeps its own colour in either light (it is an object, not a surface),
+ * and every word beside a drawing sits on paper (a card, a ticket, the
+ * page), never on glow. Each token is one light-dark() pair, resolved by
+ * color-scheme, which data-theme pins.
+ */
+@theme static {
+  --color-ground: light-dark(#e8e5df, #0e1012);
+  --color-raise: light-dark(#f0eee9, #15181b);
+  --color-sunk: light-dark(#dcd8d0, #090a0b);
+  --color-ink: light-dark(#16181b, #ece7de);
+  --color-soft: light-dark(#43464b, #bdb7ad);
+  --color-faint: light-dark(#585b61, #9b968d);
+  --color-line: light-dark(rgb(22 24 27 / 0.14), rgb(236 231 222 / 0.13));
+  --color-line-strong: light-dark(rgb(22 24 27 / 0.48), rgb(236 231 222 / 0.42));
+
+  --color-accent: light-dark(#a8330d, #ff8257);
+  --color-danger: light-dark(#a3170f, #ff8f7a);
+  --color-focus: light-dark(#a8330d, #ff8257);
+
+  /* A card: pattern paper pinned up, white by day, in shadow by night. */
+  --color-plate: light-dark(#f4f2ec, #131619);
+  --color-plate-edge: light-dark(rgb(40 36 30 / 0.16), rgb(0 0 0 / 0.6));
+  /* A ticket is paper in both lights: at night, a shade warmer. */
+  --color-ticket: light-dark(#f6f3ec, #ece4d2);
+  --color-ticket-ink: #16181b;
+  --color-ticket-accent: #9e300c;
+
+  /* The pattern on the bench, and the bench (read by the scene). */
+  --color-pattern: #ebe6da;
+  --color-pattern-line: #3b3a37;
+  --color-pattern-guide: #9fb2c4;
+  --color-steel: #8b9095;
+  /* The drawn bench: its paper and steel as each light shows them. */
+  --color-stage-paper: light-dark(#e9e4d8, #15161a);
+  --color-stage-steel: light-dark(#9ca1a6, #08090a);
+  --color-stage-line: light-dark(rgb(59 58 55 / 0.62), rgb(236 231 222 / 0.16));
+  --color-stage-guide: light-dark(rgb(120 150 178 / 0.55), rgb(120 150 178 / 0.12));
+  --color-glass-wall: light-dark(#6f7b7e, #3a4245);
+}
+
+@theme {
+  --font-display:
+    var(--font-shop), "Archivo", ui-sans-serif, system-ui, sans-serif;
+  --font-sans:
+    var(--font-shop), "Archivo", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-order), "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  --font-serif: var(--font-display);
+
+  --text-label: 0.71875rem;
+  --text-label--line-height: 1.35;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.6;
+  --text-base: 1rem;
+  --text-base--line-height: 1.75;
+  --text-lead: clamp(1.1875rem, 1.05rem + 0.4vw, 1.4375rem);
+  --text-lead--line-height: 1.65;
+  --text-h3: clamp(1.3125rem, 1.15rem + 0.5vw, 1.625rem);
+  --text-h3--line-height: 1.3;
+  --text-h2: clamp(1.875rem, 1.4rem + 1.6vw, 2.875rem);
+  --text-h2--line-height: 1.15;
+  --text-title: clamp(2.5rem, 1.6rem + 3.4vw, 4.75rem);
+  --text-title--line-height: 1.05;
+  --text-name: clamp(2.5rem, 1.4rem + 4.2vw, 5.5rem);
+  --text-name--line-height: 1.04;
+
+  --spacing-gutter: clamp(1.25rem, 0.4rem + 3.4vw, 5rem);
+  --spacing-section: clamp(6rem, 3.5rem + 8vw, 12rem);
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in: cubic-bezier(0.55, 0.05, 0.68, 0.19);
+  --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@layer base {
+  :root {
+    --bn-lit: 0;
+    color-scheme: light dark;
+    --duration-press: 110ms;
+    --duration-ui: 220ms;
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+  }
+
+  html {
+    background: var(--color-ground);
+    scrollbar-gutter: stable;
+    scroll-padding-top: 1.5rem;
+  }
+
+  body {
+    min-height: 100svh;
+    overflow-x: clip;
+    color: var(--color-ink);
+    background: var(--color-ground);
+    font-family: var(--font-display);
+    font-size: var(--text-base);
+    line-height: var(--text-base--line-height);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    font-kerning: normal;
+  }
+
+  :root[data-theme="dark"] {
+    --bn-lit: 1;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-weight: 500;
+    font-stretch: 104%;
+    letter-spacing: -0.022em;
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+    hanging-punctuation: first;
+  }
+
+  ::selection {
+    background: var(--color-ink);
+    color: var(--color-ground);
+  }
+
+  :focus-visible {
+    outline: 1.5px solid var(--color-focus);
+    outline-offset: 4px;
+  }
+
+  a {
+    text-underline-offset: 0.24em;
+    text-decoration-thickness: 1px;
+  }
+
+  mark {
+    background: color-mix(in srgb, var(--color-accent) 16%, transparent);
+    color: inherit;
+    padding: 0 0.15em;
+  }
+}
+
+/* Scrollbars: a ground-coloured track and a hairline thumb, the accent under the hand. */
+@layer base {
+  html {
+    scrollbar-color: var(--color-line-strong) var(--color-ground);
+  }
+
+  * {
+    scrollbar-width: thin;
+  }
+
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: var(--color-ground);
+  }
+
+  ::-webkit-scrollbar-thumb {
+    border: 3px solid var(--color-ground);
+    background: var(--color-line-strong);
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--color-accent);
+  }
+}
+
+/* Labels: stencilled tags, the sans condensed in capitals, tabular figures. */
+@utility label {
+  font-family: var(--font-sans);
+  font-size: var(--text-label);
+  line-height: var(--text-label--line-height);
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  font-stretch: 78%;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-faint);
+}
+
+/* A caption's voice: the sans, small and soft. */
+@utility caption {
+  font-family: var(--font-sans);
+  font-weight: 400;
+  letter-spacing: 0.005em;
+}
+
+@utility figures {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+@layer components {
+  /* The name on the shop front: the face run wide and tight. */
+  .bn-name {
+    font-weight: 560;
+    font-stretch: 118%;
+    letter-spacing: -0.04em;
+  }
+
+  /* A figure set on the page, with its margins. */
+  .bn-figure {
+    margin-inline: auto;
+    max-width: 104rem;
+    padding-inline: var(--spacing-gutter);
+  }
+
+  /*
+   * The bench's stage: the steel of the bench, and on it the pattern's
+   * paper, inset as the live bench frames it. The drawn sign lies on the
+   * paper; the live bench lies exactly over both.
+   */
+  .bn-stage {
+    container-type: size;
+    background: var(--color-stage-steel);
+    box-shadow:
+      0 0 0 1px var(--color-line-strong),
+      0 0 0 6px var(--color-ground),
+      0 0 0 7px var(--color-line);
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .bn-sheet {
+    background: var(--color-stage-paper);
+    box-shadow: 0 1px 0 rgb(0 0 0 / 0.18), 0 6px 16px -10px rgb(0 0 0 / 0.5);
+  }
+
+  /*
+   * The live bench takes the stage at once but shows only once its programs
+   * are compiled and drawn (`data-bn-bench` on the root): until then the
+   * drawn bench stays, and then fades as the shared handoff asks.
+   */
+  :root:not([data-bn-bench]) .bn-stage > [data-scene-poster] {
+    opacity: 1 !important;
+  }
+
+  /*
+   * Lit or cold. `--bn-lit` is 1 where a sign is lit: by night, on a card
+   * pointed at, on the bench for the sign pointed at, and as the switch is
+   * thrown; a dead sign is always cold.
+   */
+  .bn-sign .bn-hot {
+    opacity: var(--bn-lit);
+  }
+
+  .bn-sign .bn-cold {
+    opacity: calc(1 - var(--bn-lit));
+  }
+
+  .bn-sign .bn-pattern use {
+    stroke: var(--color-stage-line);
+  }
+
+  .bn-sign .bn-guides line {
+    stroke: var(--color-stage-guide);
+  }
+
+  .bn-glass-wall {
+    stroke: var(--color-glass-wall);
+  }
+
+  .bn-electrode-cap {
+    fill: #7b8086;
+  }
+
+  :root[data-theme="dark"] .bn-sign .bn-cold {
+    filter: brightness(0.5);
+  }
+
+  .bn-stage[data-power="on"],
+  .bn-stage .bn-mark[data-hover] {
+    --bn-lit: 1;
+  }
+
+  .bn-stage[data-power="off"],
+  .bn-stage[data-power="off"] .bn-mark,
+  .bn-dead {
+    --bn-lit: 0;
+  }
+
+  /* A struck tube stutters before it holds. */
+  @keyframes bn-strike {
+    0% {
+      opacity: 0;
+    }
+    7% {
+      opacity: 0.75;
+    }
+    11% {
+      opacity: 0.05;
+    }
+    20% {
+      opacity: 0.55;
+    }
+    25% {
+      opacity: 0.1;
+    }
+    36% {
+      opacity: 1;
+    }
+    44% {
+      opacity: 0.9;
+    }
+    100% {
+      opacity: 1;
+    }
+  }
+
+  :root[data-motion="on"]:not([data-theme="dark"]) .bn-stage:not([data-power]) .bn-mark[data-hover] .bn-hot,
+  :root[data-motion="on"]:not([data-theme="dark"]) .bn-stage[data-power="auto"] .bn-mark[data-hover] .bn-hot {
+    animation: bn-strike 700ms linear both;
+  }
+
+  /*
+   * The page's marks: one sign's drawing, ticket and caption line show at
+   * a time, the pointed-at one or else the page's own.
+   */
+  .bn-bench .bn-mark {
+    visibility: hidden;
+  }
+
+  .bn-bench .bn-mark[data-hover],
+  .bn-bench:not(:has(.bn-mark[data-hover])) .bn-mark[data-focus] {
+    visibility: visible;
+  }
+
+  .bn-on-bench {
+    display: grid;
+    gap: 0.125rem;
+  }
+
+  .bn-bench:has(.bn-mark[data-hover]) .bn-on-bench[data-hover] > :first-child {
+    color: var(--color-accent);
+  }
+
+  /* A job card: the sign drawn on a pinned sheet of pattern paper. */
+  .bn-plate {
+    background: var(--color-plate);
+    box-shadow:
+      0 0 0 1px var(--color-plate-edge),
+      0 1px 2px var(--color-plate-edge);
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+    transition:
+      translate 420ms var(--ease-out),
+      box-shadow 420ms var(--ease-out);
+  }
+
+  .bn-plate-no {
+    position: absolute;
+    left: 0.6rem;
+    bottom: 0.55rem;
+    padding: 0.25rem 0.45rem 0.3rem;
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    line-height: 1;
+    letter-spacing: 0.04em;
+    color: var(--color-ticket-ink);
+    background: var(--color-ticket);
+    box-shadow: 0 0 0 1px rgb(22 24 27 / 0.16);
+  }
+
+  .bn-gas-dot {
+    display: inline-block;
+    width: 0.625rem;
+    height: 0.625rem;
+    border-radius: 50%;
+    box-shadow: 0 0 0 1px rgb(22 24 27 / 0.25);
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  /*
+   * The ticket on the bench, as a bender tags a job: paper in both lights,
+   * so its words keep their contrast over any glass or glow.
+   */
+  .bn-ticket {
+    position: absolute;
+    z-index: 2;
+    display: grid;
+    gap: 0.2rem;
+    padding: 0.4rem 0.6rem 0.45rem;
+    background: var(--color-ticket);
+    color: var(--color-ticket-ink);
+    box-shadow:
+      0 0.5px 1px rgb(10 10 10 / 0.35),
+      0 2px 5px -2px rgb(10 10 10 / 0.3);
+    line-height: 1;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .bn-ticket-no {
+    font-family: var(--font-sans);
+    font-size: 0.65625rem;
+    font-stretch: 80%;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .bn-ticket-name {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+  }
+
+  /* On the bench, the ticket is tied at the paper's corner. */
+  .bn-bench-ticket {
+    left: clamp(0.75rem, 3.6cqw, 2.25rem);
+    top: clamp(0.75rem, 4cqh, 2rem);
+  }
+
+  .bn-card-name {
+    transition: color var(--duration-ui) var(--ease-out);
+  }
+
+  .bn-card-link {
+    outline-offset: 6px;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .bn-card-link:hover {
+      --bn-lit: 1;
+    }
+
+    .bn-card-link:hover .bn-plate {
+      translate: 0 -3px;
+      box-shadow:
+        0 0 0 1px var(--color-plate-edge),
+        0 14px 22px -12px rgb(20 18 14 / 0.45);
+    }
+
+    .bn-card-link:hover .bn-card-name {
+      color: var(--color-accent);
+    }
+
+    :root[data-motion="on"]:not([data-theme="dark"]) .bn-card-link:hover .bn-hot {
+      animation: bn-strike 700ms linear both;
+    }
+  }
+
+  .bn-card-link:focus-visible {
+    --bn-lit: 1;
+  }
+
+  [data-motion="off"] .bn-card-link:hover .bn-plate {
+    translate: none;
+  }
+
+  .bn-card-link:focus-visible .bn-card-name,
+  .bn-card-link[aria-current="page"] .bn-card-name {
+    color: var(--color-accent);
+  }
+
+  /* The work order's figures: small mono, lining. */
+  .bn-numbers {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    line-height: 1.55;
+    letter-spacing: 0.01em;
+    font-variant-numeric: tabular-nums lining-nums;
+    color: var(--color-soft);
+  }
+
+  /* The transformer switch: a small toggle that throws to the right, lit. */
+  .bn-switch-lever {
+    position: relative;
+    display: inline-block;
+    width: 1.75rem;
+    height: 0.95rem;
+    border-radius: 999px;
+    box-shadow: inset 0 0 0 1.5px currentColor;
+    transition: background-color var(--duration-ui) var(--ease-out);
+  }
+
+  .bn-switch-lever::after {
+    content: "";
+    position: absolute;
+    top: 0.2rem;
+    left: 0.22rem;
+    width: 0.55rem;
+    height: 0.55rem;
+    border-radius: 50%;
+    background: currentColor;
+    transition: translate var(--duration-ui) var(--ease-out);
+  }
+
+  .bn-switch[aria-pressed="true"] .bn-switch-lever {
+    background: var(--color-accent);
+    box-shadow: inset 0 0 0 1.5px var(--color-accent);
+  }
+
+  .bn-switch[aria-pressed="true"] .bn-switch-lever::after {
+    translate: 0.78rem 0;
+    background: var(--color-ground);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .bn-switch:hover {
+      color: var(--color-accent);
+    }
+  }
+
+  /*
+   * The invitation to use the lamp, only while the live bench can feel
+   * it. It keeps its room while the bench may yet go live (so nothing
+   * below moves when it does), and gives it up when motion is off, which
+   * is known before the first paint: no live bench will come.
+   */
+  .bn-bench:not(:has([data-scene-live])) .bn-live-hint {
+    visibility: hidden;
+  }
+
+  :root:not([data-motion="on"]) .bn-live-hint {
+    display: none;
+  }
+
+  /*
+   * Pinned beside the signs (Projects, from lg): the whole figure, the
+   * bench and its caption, stays inside the viewport, so the sign pointed
+   * at is never below the fold. The stage narrows rather than changing
+   * its aspect.
+   */
+  @media (min-width: 64rem) {
+    .bn-pinned .bn-stage {
+      max-inline-size: calc((100svh - 22rem) * 4 / 3);
+    }
+  }
+
+  .panel {
+    background: var(--color-raise);
+    box-shadow: inset 0 0 0 1px var(--color-line);
+  }
+
+  .press {
+    transition: scale var(--duration-press) var(--ease-out);
+  }
+
+  .press:active {
+    scale: 0.97;
+  }
+
+  [data-motion="off"] .press:active {
+    scale: 0.99;
+  }
+}
+
+/* Motion off (OS or preference): no travel; colour and opacity still ease, shorter. */
+[data-motion="off"] *,
+[data-motion="off"] *::before,
+[data-motion="off"] *::after {
+  scroll-behavior: auto !important;
+  animation-duration: 1ms !important;
+  animation-iteration-count: 1 !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-motion]) *,
+  html:not([data-motion]) *::before,
+  html:not([data-motion]) *::after {
+    animation-duration: 1ms !important;
+    transition-duration: 120ms !important;
+  }
+}
+
+/*
+ * Page changes: the old page fades, the new one settles in from a few
+ * pixels below, like the next order taken off the spike. The header stays put.
+ */
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+
+::view-transition-group(bn-header),
+::view-transition-group(bn-canvas) {
+  animation: none;
+}
+
+::view-transition-group(bn-header) {
+  z-index: 100;
+}
+
+::view-transition-old(bn-header),
+::view-transition-old(bn-canvas) {
+  display: none;
+}
+
+::view-transition-new(bn-header),
+::view-transition-new(bn-canvas) {
+  animation: none;
+}
+
+::view-transition-old(.bn-page-out) {
+  animation: bn-out 140ms var(--ease-in) both;
+}
+
+::view-transition-new(.bn-page-in) {
+  animation: bn-in 420ms var(--ease-enter) 60ms both;
+}
+
+@keyframes bn-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes bn-in {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+  }
+}
+
+[data-motion="off"]::view-transition-new(.bn-page-in) {
+  animation: bn-fade 140ms linear both;
+}
+
+@keyframes bn-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@page {
+  margin: 14mm 16mm;
+}
+
+/*
+ * Print: black ink on white from either theme. The live bench's canvas
+ * never prints; every sign prints as a line drawing (the tube's two walls
+ * and its centre line), never lit. Nothing animates on the way to paper.
+ */
+@media print {
+  [data-print="hide"],
+  canvas,
+  [data-scene-root] {
+    display: none !important;
+  }
+
+  /* Every light-dark() token resolves to its daylight value on paper. */
+  :root,
+  :root[data-theme="dark"] {
+    color-scheme: light !important;
+    --bn-lit: 0 !important;
+  }
+
+  html,
+  body {
+    background: white !important;
+    color: black !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+
+  [data-scene-poster] {
+    opacity: 1 !important;
+    visibility: visible !important;
+  }
+
+  /* A sign as a line drawing: two walls in ink, white between, no glow. */
+  .bn-sign .bn-hot {
+    display: none;
+  }
+
+  .bn-sign .bn-cold {
+    opacity: 1 !important;
+    filter: none !important;
+  }
+
+  .bn-sign .bn-cold use:not(.bn-glass-wall) {
+    stroke: white !important;
+    stroke-opacity: 1 !important;
+  }
+
+  .bn-sign .bn-cold use[stroke-dasharray],
+  .bn-sign .bn-cold g > use:first-child:not(.bn-glass-wall) {
+    stroke: #bbb !important;
+  }
+
+  .bn-glass-wall {
+    stroke: black !important;
+  }
+
+  .bn-sign .bn-pattern use {
+    stroke: #666 !important;
+  }
+
+  .bn-sign .bn-guides,
+  .bn-gas-dot {
+    display: none;
+  }
+
+  .bn-stage,
+  .bn-sheet {
+    background: white !important;
+    box-shadow: none !important;
+  }
+
+  .bn-stage {
+    border: 0.5pt solid #999;
+  }
+
+  /* A card, the bench and its caption never split across sheets. */
+  .bn-bench,
+  .bn-cards > li,
+  .bn-plate,
+  .bn-section-sign {
+    break-inside: avoid;
+  }
+
+  /*
+   * A card's edge as a border, inside the box: a shadow paints outside it,
+   * and when a card moves to the next sheet whole, its shadow's top edge
+   * is left behind as a stray rule at the foot of the sheet before.
+   */
+  .bn-plate {
+    box-shadow: none !important;
+    border: 0.5pt solid #999;
+    background: white !important;
+    translate: none !important;
+  }
+
+  .bn-ticket,
+  .bn-plate-no {
+    box-shadow: none !important;
+    border: 0.5pt solid #777;
+    background: white !important;
+  }
+
+  /*
+   * Three cards to a row on paper. Chrome splits grid items across sheets
+   * whatever break-inside says; an inline block never splits, so a card
+   * that would not fit moves to the next sheet whole.
+   */
+  .bn-cards {
+    display: block !important;
+    orphans: 1;
+    widows: 1;
+  }
+
+  .bn-cards > li {
+    display: inline-block;
+    vertical-align: top;
+    width: calc((100% - 2.5rem) / 3);
+    margin: 0 1.25rem 1.75rem 0;
+  }
+
+  .bn-cards > li:nth-child(3n) {
+    margin-right: 0;
+  }
+
+  /* Pinned beside the signs on screen; on paper, a bench at card size. */
+  .bn-pinned .bn-stage {
+    max-inline-size: 15rem;
+  }
+
+  /* Every sign's drawing, ticket and line would print at once: only the page's own. */
+  .bn-bench .bn-mark:not([data-focus]) {
+    display: none;
+  }
+
+  .bn-bench .bn-mark[data-focus] {
+    visibility: visible !important;
+    opacity: 1 !important;
+  }
+
+  a {
+    color: black !important;
+    text-decoration: none;
+  }
+
+  /* A filled button would print as a black block: an outline on paper. */
+  .bn-button-ink {
+    background: none !important;
+    box-shadow: inset 0 0 0 1px black !important;
+  }
+
+  html:has(.bn-cv) {
+    font-size: 9.75px;
+  }
+
+  /* Tight enough that a full resume keeps to one sheet. */
+  .bn-cv {
+    gap: 1.25rem !important;
+    max-width: none !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+    background: none !important;
+  }
+
+  .bn-cv,
+  .bn-cv * {
+    color: #000 !important;
+    border-color: #000 !important;
+  }
+
+  .bn-cv h2 {
+    break-after: avoid;
+  }
+
+  .print-keep {
+    break-inside: avoid;
+  }
+
+  /* A section's heading stays with the first of what it heads. */
+  section > :first-child,
+  h2,
+  h3 {
+    break-after: avoid;
+  }
+}

@@ -111,6 +111,15 @@ const shapes: Partial<Record<EditionId, EditionShape>> = {
       phone: false,
     },
   },
+  benchlight: {
+    customize: { group: "Light", dark: "Night" },
+    theme: {
+      role: "button",
+      fromLight: "Night (dark theme)",
+      fromDark: "Day (light theme)",
+      phone: true,
+    },
+  },
 };
 
 function shapeFor(edition: EditionId): EditionShape {
@@ -348,5 +357,127 @@ test.describe("theme toggle", () => {
     await clickUntil(control(theme.fromDark), () =>
       expectTheme(page, "light", 5_000)
     );
+  });
+});
+
+/**
+ * Benchlight's cards mark their sign on the bench (its drawing, its job
+ * ticket and its line in the caption). That is the page's own state, not
+ * the scene's, so it must stay right across client-side navigation.
+ */
+test.describe("Benchlight signs and the bench", () => {
+  const marked = (page: Page) => page.locator(".bn-mark[data-hover]");
+  const cardName = async (card: Locator) =>
+    (await card.locator(".bn-card-name").innerText())
+      .replace(/^Sign \w+:\s*/, "")
+      .trim();
+  const focused = (page: Page) =>
+    visible(page.locator(".bn-on-bench[data-focus]"));
+
+  test("hover and focus stay right from home to a sign, the next, and home", async ({
+    page,
+    isMobile,
+  }, testInfo) => {
+    test.skip(
+      editionFromTestInfo(testInfo) !== "benchlight",
+      "Benchlight only"
+    );
+    await gotoSettled(page, "/");
+    const home = (await focused(page).innerText()).split("\n")[0]?.trim() ?? "";
+    expect(home.length).toBeGreaterThan(0);
+    await expect(marked(page)).toHaveCount(0);
+
+    await visible(page.locator('a[href="/projects"]')).click();
+    await page.waitForURL(/\/projects$/);
+    await expect(marked(page)).toHaveCount(0);
+
+    const cards = page.locator(".bn-cards .bn-card-link");
+    const second = cards.nth(1);
+    const id = await second.getAttribute("data-scene-item");
+    if (!id) throw new Error("a card without its sign");
+    const name = await cardName(second);
+    if (isMobile) {
+      await second.focus();
+    } else {
+      await second.hover();
+    }
+    const own = await page.locator(`.bn-mark[data-scene-item="${id}"]`).count();
+    expect(own).toBeGreaterThan(0);
+    await expect(
+      page.locator(`.bn-mark[data-hover][data-scene-item="${id}"]`)
+    ).toHaveCount(own);
+    await expect(marked(page)).toHaveCount(own);
+    await expect(
+      visible(page.locator(`.bn-on-bench[data-scene-item="${id}"]`))
+    ).toContainText(name);
+
+    await second.click();
+    await page.waitForURL(/\/projects\/[^/]+$/);
+    await expect(marked(page)).toHaveCount(0);
+    await expect(focused(page)).toContainText(name);
+
+    const next = page
+      .getByRole("navigation", { name: "Neighbouring signs" })
+      .getByRole("link", { name: /→/ });
+    const nextName = (await next.locator(".bn-card-name").innerText()).trim();
+    const before = page.url();
+    await next.click();
+    await page.waitForURL((url) => url.href !== before);
+    await expect(focused(page)).toContainText(nextName);
+    await page.mouse.move(2, 2);
+    await page.evaluate(() => {
+      const el = document.activeElement;
+      if (el instanceof HTMLElement) el.blur();
+    });
+    await expect(marked(page)).toHaveCount(0);
+
+    await visible(page.locator('header a[href="/"]')).click();
+    await page.waitForURL((url) => new URL(url).pathname === "/");
+    await expect(marked(page)).toHaveCount(0);
+    await expect(focused(page)).toContainText(home);
+    await expect(
+      page.locator(".bn-on-bench").filter({ visible: true })
+    ).toHaveCount(1);
+  });
+
+  test("the switch lights the drawn sign and goes back to auto on leaving", async ({
+    page,
+  }, testInfo) => {
+    test.skip(
+      editionFromTestInfo(testInfo) !== "benchlight",
+      "Benchlight only"
+    );
+    await gotoSettled(page, "/");
+    const stage = page.locator(".bn-stage").first();
+    const button = visible(
+      page.getByRole("button", { name: "Light the sign" })
+    );
+    // By day the page's sign is cold: the switch lights it.
+    await expect(button).toHaveAttribute("aria-pressed", "false");
+    await button.click();
+    await expect(button).toHaveAttribute("aria-pressed", "true");
+    await expect(stage).toHaveAttribute("data-power", "on");
+    await visible(page.locator('a[href="/projects"]')).click();
+    await page.waitForURL(/\/projects$/);
+    await expect(page.locator(".bn-stage").first()).toHaveAttribute(
+      "data-power",
+      "auto"
+    );
+  });
+
+  test("the bench hint hides when motion is off, and the drawn bench remains", async ({
+    page,
+  }, testInfo) => {
+    test.skip(
+      editionFromTestInfo(testInfo) !== "benchlight",
+      "Benchlight only"
+    );
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await gotoSettled(page, "/");
+    await expect(html(page)).toHaveAttribute("data-motion", "off");
+    await expect(page.locator(".bn-live-hint").first()).toBeHidden();
+    await expect(
+      visible(page.locator("[data-scene-poster] .bn-poster-sign[data-focus]"))
+    ).toBeAttached();
   });
 });

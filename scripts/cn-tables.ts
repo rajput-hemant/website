@@ -17,6 +17,7 @@ import { compileToSource } from "cn/compiler";
 import { defaultConfig, mergeConfigs } from "cn/config";
 import type { ConfigExtension } from "cn/config";
 
+import benchlight from "../flavors/benchlight/lib/cn-config";
 import calibre from "../flavors/calibre/lib/cn-config";
 import darkroom from "../flavors/darkroom/lib/cn-config";
 import drawingSet from "../flavors/drawing-set/lib/cn-config";
@@ -31,6 +32,7 @@ import timetable from "../flavors/timetable/lib/cn-config";
 
 /** Each edition's merge extension, keyed by flavor id. */
 export const editionConfigs: Record<string, ConfigExtension> = {
+  benchlight,
   calibre,
   darkroom,
   "drawing-set": drawingSet,

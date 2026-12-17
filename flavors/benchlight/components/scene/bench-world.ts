@@ -1,0 +1,873 @@
+import { decodeBoard, signItem } from "@/flavors/benchlight/lib/neon/board";
+import { onPageHover, pageHover } from "@/flavors/benchlight/lib/neon/hover";
+import {
+  COOL,
+  coolAt,
+  glowAt,
+  type Glow,
+} from "@/flavors/benchlight/lib/neon/ignite";
+import {
+  drawGlow,
+  drawPattern,
+  sheetOf,
+  type Sheet,
+} from "@/flavors/benchlight/lib/neon/pattern";
+import {
+  isLit,
+  isNight,
+  onPower,
+  power,
+  type Power,
+} from "@/flavors/benchlight/lib/neon/power";
+import { signFor, type Sign } from "@/flavors/benchlight/lib/neon/sign";
+import { FACE, tubeMesh } from "@/flavors/benchlight/lib/neon/tube";
+import {
+  AdditiveBlending,
+  BufferAttribute,
+  BufferGeometry,
+  CanvasTexture,
+  Color,
+  Group,
+  LinearFilter,
+  Mesh,
+  NoColorSpace,
+  PerspectiveCamera,
+  PlaneGeometry,
+  Scene,
+  ShaderMaterial,
+  SRGBColorSpace,
+  Vector2,
+  Vector3,
+  Vector4,
+  WebGLRenderTarget,
+  type Camera,
+  type IUniform,
+  type WebGLRenderer,
+} from "three";
+
+import { kick, motionOn, settle } from "@/lib/scene/clock";
+import { tokenColor, watchTheme } from "@/lib/scene/colors";
+import { sceneStore } from "@/lib/scene/store";
+
+import {
+  BENCH_FRAGMENT,
+  BENCH_VERTEX,
+  HALO_FRAGMENT,
+  TUBE_FRAGMENT,
+  TUBE_VERTEX,
+} from "./bench-shaders";
+import { lamp } from "./pointer";
+
+/** The camera's lean from straight down, radians: a bender's eye over the bench. */
+const TILT = 0.3;
+/** Radial segments of the tube per tier. */
+const RADIAL: Record<1 | 2, number> = { 1: 10, 2: 14 };
+/** The paper's widest, in canvas pixels, per tier. */
+const PAPER_MAX: Record<1 | 2, number> = { 1: 1280, 2: 2048 };
+const GLOW_WIDTH = 384;
+/** How quickly the hand lamp comes and goes, per second. */
+const LAMP_EASE = 7;
+/** Milliseconds between looks at a fence. */
+const POLL = 16;
+/** A swash's tube strikes this long after the legend's. */
+const SWASH_LAG = 0.14;
+
+/** What the world needs of the renderer (a WebGLRenderer). */
+export type Painter = Pick<
+  WebGLRenderer,
+  "getRenderTarget" | "render" | "setRenderTarget"
+> &
+  Partial<Pick<WebGLRenderer, "compileAsync" | "initTexture">> & {
+    /** Its context: only asked whether it was lost, and for fences. */
+    getContext?: () => Pick<WebGLRenderingContext, "isContextLost">;
+  };
+
+/** A fence after some GPU work; null where the GL has none (done at once). */
+type Fence = { gl: WebGL2RenderingContext; sync: WebGLSync } | null;
+
+function fenceOn(r: Painter): Fence {
+  const gl = r.getContext?.();
+  if (
+    typeof WebGL2RenderingContext === "undefined" ||
+    !(gl instanceof WebGL2RenderingContext) ||
+    gl.isContextLost()
+  )
+    return null;
+  const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+  gl.flush();
+  return sync ? { gl, sync } : null;
+}
+
+/** Whether the work before `f` is done (without waiting for it). */
+function passed(f: Fence) {
+  if (!f || f.gl.isContextLost()) return true;
+  if (f.gl.getSyncParameter(f.sync, f.gl.SYNC_STATUS) !== f.gl.SIGNALED)
+    return false;
+  f.gl.deleteSync(f.sync);
+  return true;
+}
+
+function dropFence(f: Fence) {
+  if (f && !f.gl.isContextLost()) f.gl.deleteSync(f.sync);
+}
+
+function lost(r: Painter) {
+  const gl = r.getContext?.();
+  return Boolean(gl?.isContextLost());
+}
+
+type Uniforms = Record<string, IUniform>;
+
+/** A 2D canvas, never attached to the page; null without a DOM. */
+function canvas2d(): {
+  canvas: HTMLCanvasElement;
+  ctx: CanvasRenderingContext2D;
+} | null {
+  if (typeof document === "undefined") return null;
+  const canvas = document.createElement("canvas");
+  const ctx = canvas.getContext("2d");
+  return ctx ? { canvas, ctx } : null;
+}
+
+/** Sets a texture's image to a canvas (typed for either kind). */
+function textureOf(source: HTMLCanvasElement | null, colour: boolean) {
+  const t = new CanvasTexture(source ?? undefined);
+  t.colorSpace = colour ? SRGBColorSpace : NoColorSpace;
+  t.generateMipmaps = false;
+  t.minFilter = LinearFilter;
+  t.magFilter = LinearFilter;
+  return t;
+}
+
+/** What the bench is doing with the light. */
+type Phase = "cold" | "striking" | "lit" | "cooling";
+
+/**
+ * The bending bench as plain three.js under the shared R3F root: the
+ * steel, the paper pattern on it, and the page's sign bent in glass and
+ * standing on its supports over the pattern. The sign is lit by night (or
+ * when the page points at it, or the switch is thrown) with the strike a
+ * real tube makes; its glow lights the paper, and a hand lamp follows the
+ * pointer. When nothing changes the world says so and the clock sleeps.
+ * `attach` subscribes; `detach` unsubscribes and frees every geometry,
+ * material and texture, so a later `attach` starts clean.
+ */
+export function createBenchWorld() {
+  const root = new Group();
+  root.visible = false;
+  const plane = new PlaneGeometry(1, 1);
+
+  let built: {
+    bench: ShaderMaterial;
+    tube: ShaderMaterial;
+    halo: ShaderMaterial;
+    benchMesh: Mesh;
+    tubeMesh: Mesh;
+    haloMesh: Mesh;
+    paper: ReturnType<typeof textureOf>;
+    glow: ReturnType<typeof textureOf>;
+    /** The same meshes once more, to compile and draw once before showing. */
+    warmScene: Scene;
+    warmTarget: WebGLRenderTarget;
+  } | null = null;
+
+  const paperCanvas = { current: canvas2d() };
+  const glowCanvas = { current: canvas2d() };
+
+  let attached = false;
+  let boardKey = "";
+  let board = decodeBoard(null);
+  let hovered = -1;
+  let switched: Power = "auto";
+  let night = false;
+  const signs = new Map<number, Sign>();
+  let offStore = () => {};
+  let offTheme = () => {};
+  let offHover = () => {};
+  let offPower = () => {};
+
+  /** The sign on the bench (its board index), its geometry and sheet. */
+  let shown = -1;
+  let geometry: BufferGeometry | null = null;
+  let sheet: Sheet = { x0: -1, y0: -1, x1: 1, y1: 1 };
+  /** The sign and frame the paper and camera were last fitted to. */
+  let fitted = "";
+  let phase: Phase = "cold";
+  let phaseT = 0;
+  let coolFromA = 0;
+  let coolFromB = 0;
+  let levelA = 0;
+  let levelB = 0;
+  let hueA = 0;
+  let hueB = 0;
+  const glowA: Glow = { level: 0, colour: 0, done: true };
+  const glowB: Glow = { level: 0, colour: 0, done: true };
+  let hurry = false;
+  let lampW = 0;
+  const lampAt = new Vector2();
+  const probe = new Vector3();
+
+  /**
+   * Before the bench first shows: 0, the meshes are built and the programs
+   * handed to the driver (in parallel where it can); 1, waiting for that;
+   * 2, the textures uploaded; 3, every mesh drawn once into one pixel (a
+   * software GL compiles at the first draw); then done. Each step runs
+   * between frames and the next waits on a fence, so the page never waits
+   * on a compile. The poster shows meanwhile (`data-bn-bench` on the root
+   * says the bench is drawn).
+   */
+  let warmStep = 0;
+  const WARM_DONE = 4;
+  let owner: Painter | null = null;
+  let eye: Camera | null = null;
+  let offGen = 0;
+  let offFence: Fence = null;
+
+  let frames = 0;
+  let swaps = 0;
+  let published: string | null = null;
+  let publishedIndex = -2;
+  let aspect = 1;
+  let tierNow: 1 | 2 = 2;
+
+  /* Colours, linear, set in place. */
+  const lit0 = new Color();
+  const lit1 = new Color();
+  const core0 = new Color();
+  const core1 = new Color();
+  const cold0 = new Color();
+  const cold1 = new Color();
+  const lilac = new Color("#b98cff");
+  const litA = new Color();
+  const litB = new Color();
+  const ambient = new Color();
+  const steel = new Color();
+  const roomC = new Color();
+  const batten = new Color();
+  const lampColour = new Color();
+  const scratch = new Color();
+  const paperTone = {
+    paper: "#ebe6da",
+    line: "#3b3a37",
+    guide: "#9fb2c4",
+    mono: "ui-monospace, Menlo, monospace",
+  };
+
+  function signOf(index: number): Sign | null {
+    const cached = signs.get(index);
+    if (cached) return cached;
+    const source = board.sources[index];
+    if (!source) return null;
+    const sign = signFor(source, index);
+    signs.set(index, sign);
+    return sign;
+  }
+
+  function wanted(): number {
+    if (hovered >= 0 && hovered < board.sources.length) return hovered;
+    if (board.focus >= 0) return board.focus;
+    return board.sources.length > 0 ? 0 : -1;
+  }
+
+  function build() {
+    const paper = textureOf(paperCanvas.current?.canvas ?? null, true);
+    const glow = textureOf(glowCanvas.current?.canvas ?? null, false);
+    const shared: Uniforms = {
+      uPaper: { value: paper },
+      uGlow: { value: glow },
+      uSheet: { value: new Vector4(-1, -1, 1, 1) },
+      uSteel: { value: steel },
+      uAmbient: { value: ambient },
+      uLitA: { value: litA },
+      uLitB: { value: litB },
+      uLamp: { value: new Vector4(0, 0, 2.5, 0) },
+      uLampColour: { value: lampColour },
+      uShadow: { value: 0.3 },
+      uShadowShift: { value: new Vector2() },
+    };
+    const bench = new ShaderMaterial({
+      uniforms: shared,
+      vertexShader: BENCH_VERTEX,
+      fragmentShader: BENCH_FRAGMENT,
+    });
+    const tube = new ShaderMaterial({
+      uniforms: {
+        ...shared,
+        uLit0: { value: lit0 },
+        uLit1: { value: lit1 },
+        uCore0: { value: core0 },
+        uCore1: { value: core1 },
+        uCold0: { value: cold0 },
+        uCold1: { value: cold1 },
+        uLilac: { value: lilac },
+        uLevel: { value: new Vector2() },
+        uHue: { value: new Vector2() },
+        uCoat: { value: new Vector2() },
+        uRoom: { value: roomC },
+        uBatten: { value: batten },
+      },
+      vertexShader: TUBE_VERTEX,
+      fragmentShader: TUBE_FRAGMENT,
+    });
+    const halo = new ShaderMaterial({
+      uniforms: {
+        uGlow: shared.uGlow ?? { value: glow },
+        uSheet: shared.uSheet ?? { value: new Vector4() },
+        uLitA: { value: litA },
+        uLitB: { value: litB },
+        uHalo: { value: 0 },
+      },
+      vertexShader: BENCH_VERTEX,
+      fragmentShader: HALO_FRAGMENT,
+      transparent: true,
+      depthWrite: false,
+      blending: AdditiveBlending,
+    });
+    const benchMesh = new Mesh(plane, bench);
+    const tubeMeshObj = new Mesh(new BufferGeometry(), tube);
+    const haloMesh = new Mesh(plane, halo);
+    for (const m of [benchMesh, tubeMeshObj, haloMesh]) {
+      m.frustumCulled = false;
+      root.add(m);
+    }
+    haloMesh.renderOrder = 2;
+    const warmScene = new Scene();
+    for (const [g, m] of [
+      [plane, bench],
+      [plane, halo],
+    ] satisfies [PlaneGeometry, ShaderMaterial][]) {
+      const mesh = new Mesh(g, m);
+      mesh.frustumCulled = false;
+      warmScene.add(mesh);
+    }
+    built = {
+      bench,
+      tube,
+      halo,
+      benchMesh,
+      tubeMesh: tubeMeshObj,
+      haloMesh,
+      paper,
+      glow,
+      warmScene,
+      warmTarget: new WebGLRenderTarget(1, 1, { depthBuffer: true }),
+    };
+  }
+
+  function free() {
+    cancelOff();
+    if (!built) return;
+    const b = built;
+    b.bench.dispose();
+    b.tube.dispose();
+    b.halo.dispose();
+    b.paper.dispose();
+    b.glow.dispose();
+    b.warmTarget.dispose();
+    for (const m of [b.benchMesh, b.tubeMesh, b.haloMesh]) m.removeFromParent();
+    b.warmScene.clear();
+    built = null;
+    geometry?.dispose();
+    geometry = null;
+  }
+
+  function setU(u: Uniforms, name: string, value: number) {
+    const slot = u[name];
+    if (slot) slot.value = value;
+  }
+
+  function v2(u: Uniforms, name: string, x: number, y: number) {
+    const slot: unknown = u[name]?.value;
+    if (slot instanceof Vector2) slot.set(x, y);
+  }
+
+  function v4(
+    u: Uniforms,
+    name: string,
+    x: number,
+    y: number,
+    z: number,
+    w: number
+  ) {
+    const slot: unknown = u[name]?.value;
+    if (slot instanceof Vector4) slot.set(x, y, z, w);
+  }
+
+  /** The light of the room, by day or by night, from the page's tokens. */
+  function colours() {
+    night = isNight();
+    paperTone.paper = tokenColor("--color-pattern", "#ebe6da");
+    paperTone.line = tokenColor("--color-pattern-line", "#3b3a37");
+    paperTone.guide = tokenColor("--color-pattern-guide", "#9fb2c4");
+    const mono = getComputedStyle(document.documentElement)
+      .getPropertyValue("--font-mono")
+      .trim();
+    if (mono) paperTone.mono = mono;
+    steel.setStyle(tokenColor("--color-steel", "#8c9196"));
+    if (night) {
+      ambient.setRGB(0.016, 0.019, 0.026);
+      roomC.setRGB(0.012, 0.014, 0.02);
+      batten.setRGB(0.05, 0.06, 0.08);
+      lampColour.setRGB(0.95, 0.7, 0.45);
+    } else {
+      ambient.setRGB(0.96, 0.95, 0.93);
+      roomC.setRGB(0.55, 0.58, 0.62);
+      batten.setRGB(2.4, 2.45, 2.5);
+      lampColour.setRGB(0.42, 0.32, 0.2);
+    }
+    fitted = "";
+    kick();
+  }
+
+  function readStore() {
+    const next = sceneStore.getState().board ?? "";
+    if (next === boardKey) return;
+    boardKey = next;
+    board = decodeBoard(next);
+    signs.clear();
+    // A new page: its sign is laid on the bench as the poster drew it.
+    shown = -1;
+    phase = "cold";
+    levelA = levelB = 0;
+    fitted = "";
+  }
+
+  function attach() {
+    if (attached) return;
+    attached = true;
+    offStore = sceneStore.subscribe((s, prev) => {
+      if (s.board !== prev.board) {
+        readStore();
+        kick();
+      }
+      // A step down finishes any strike at once: no wall clock is read.
+      if (s.tier > 0 && s.tier < prev.tier) {
+        hurry = true;
+        kick();
+      }
+    });
+    offHover = onPageHover(() => {
+      hovered = pageHover();
+      kick();
+    });
+    offPower = onPower(() => {
+      switched = power();
+      kick();
+    });
+    offTheme = watchTheme(colours);
+    readStore();
+    hovered = pageHover();
+    switched = power();
+    colours();
+  }
+
+  function detach() {
+    if (!attached) return;
+    attached = false;
+    offStore();
+    offTheme();
+    offHover();
+    offPower();
+    offStore = offTheme = offHover = offPower = () => {};
+    free();
+    signs.clear();
+    boardKey = "";
+    board = decodeBoard(null);
+    hovered = -1;
+    shown = -1;
+    phase = "cold";
+    levelA = levelB = 0;
+    fitted = "";
+    hurry = false;
+    published = null;
+    publishedIndex = -2;
+    frames = 0;
+    warmStep = 0;
+    owner = null;
+    eye = null;
+    root.visible = false;
+    delete document.documentElement.dataset.bnBench;
+    settle(false);
+  }
+
+  /* ---- the sign on the bench ---- */
+
+  function swapTo(index: number) {
+    const b = built;
+    if (!b) return;
+    shown = index;
+    swaps++;
+    geometry?.dispose();
+    geometry = null;
+    const sign = signOf(index);
+    const g = new BufferGeometry();
+    if (sign) {
+      const m = tubeMesh(sign, RADIAL[tierNow]);
+      g.setAttribute("position", new BufferAttribute(m.positions, 3));
+      g.setAttribute("normal", new BufferAttribute(m.normals, 3));
+      g.setAttribute("aKind", new BufferAttribute(m.kind, 1));
+      g.setAttribute("aFill", new BufferAttribute(m.fill, 1));
+      g.setIndex(new BufferAttribute(m.indices, 1));
+      const main = sign.fill;
+      const swash = sign.units.find((u) => u.role === "swash")?.fill ?? main;
+      lit0.setStyle(main.lit);
+      lit1.setStyle(swash.lit);
+      core0.setStyle(main.core);
+      core1.setStyle(swash.core);
+      cold0.setStyle(main.cold);
+      cold1.setStyle(swash.cold);
+      v2(b.tube.uniforms, "uCoat", main.coat ? 1 : 0, swash.coat ? 1 : 0);
+    }
+    geometry = g;
+    b.tubeMesh.geometry = g;
+    fitted = "";
+  }
+
+  /** The paper, the light map and the camera, for the sign and the frame. */
+  function fit(camera: Camera) {
+    const b = built;
+    const sign = signOf(shown);
+    const key = `${shown}:${aspect.toFixed(2)}:${tierNow}:${paperTone.paper}`;
+    if (!b || key === fitted) return;
+    fitted = key;
+    if (!sign) {
+      b.tubeMesh.visible = false;
+      return;
+    }
+    b.tubeMesh.visible = true;
+    // The camera frames the sheet; the paper runs on past it on every side,
+    // so the tilted view, wider near the eye than far, never shows its edge.
+    const frame = sheetOf(sign, aspect);
+    const fw = frame.x1 - frame.x0;
+    const fh = frame.y1 - frame.y0;
+    sheet = {
+      x0: frame.x0 - fw * 0.16,
+      x1: frame.x1 + fw * 0.16,
+      y0: frame.y0 - fh * 0.35,
+      y1: frame.y1 + fh * 0.45,
+    };
+    const sw = sheet.x1 - sheet.x0;
+    const sh = sheet.y1 - sheet.y0;
+    const cx = (frame.x0 + frame.x1) / 2;
+    const cy = (frame.y0 + frame.y1) / 2;
+    v4(b.bench.uniforms, "uSheet", sheet.x0, sheet.y0, sheet.x1, sheet.y1);
+    // A light from the far left of the room: the shadow falls down and right.
+    v2(b.bench.uniforms, "uShadowShift", -0.1 / sw, 0.14 / sh);
+    b.benchMesh.position.set(
+      (sheet.x0 + sheet.x1) / 2,
+      (sheet.y0 + sheet.y1) / 2,
+      0
+    );
+    b.benchMesh.scale.set(sw * 4, sh * 4, 1);
+    b.haloMesh.position.set(
+      (sheet.x0 + sheet.x1) / 2,
+      (sheet.y0 + sheet.y1) / 2,
+      FACE + 0.06
+    );
+    b.haloMesh.scale.set(sw, sh, 1);
+    const paper = paperCanvas.current;
+    if (paper) {
+      const w = Math.min(PAPER_MAX[tierNow], 2048 * Math.min(1, sw / sh));
+      const pw = Math.max(64, Math.round(w));
+      const ph = Math.max(64, Math.round((w * sh) / sw));
+      // A texture keeps the storage of its first upload: a new size is a
+      // new texture on the GPU.
+      if (paper.canvas.width !== pw || paper.canvas.height !== ph) {
+        b.paper.dispose();
+        paper.canvas.width = pw;
+        paper.canvas.height = ph;
+      }
+      drawPattern(
+        paper.ctx,
+        sign,
+        sheet,
+        paper.canvas.width,
+        paper.canvas.height,
+        paperTone
+      );
+      b.paper.needsUpdate = true;
+    }
+    const glow = glowCanvas.current;
+    if (glow) {
+      const gh = Math.max(16, Math.round((GLOW_WIDTH * sh) / sw));
+      if (glow.canvas.width !== GLOW_WIDTH || glow.canvas.height !== gh) {
+        b.glow.dispose();
+        glow.canvas.width = GLOW_WIDTH;
+        glow.canvas.height = gh;
+      }
+      drawGlow(glow.ctx, sign, sheet, glow.canvas.width, glow.canvas.height);
+      b.glow.needsUpdate = true;
+    }
+    if (camera instanceof PerspectiveCamera) {
+      const half = Math.tan((camera.fov * Math.PI) / 360);
+      const d = Math.max(
+        (fh * 0.5 * Math.cos(TILT)) / half,
+        (fw * 0.5) / (half * Math.max(0.1, aspect))
+      );
+      const cz = FACE * 0.4;
+      const aim = cy;
+      camera.position.set(
+        cx,
+        aim - d * Math.sin(TILT),
+        cz + d * Math.cos(TILT)
+      );
+      camera.up.set(0, 1, 0);
+      camera.lookAt(cx, aim, cz);
+      camera.near = Math.max(0.05, d * 0.2);
+      camera.far = d * 4 + 10;
+      camera.updateProjectionMatrix();
+    }
+  }
+
+  /* ---- work between frames ---- */
+
+  function runOff(task: () => boolean) {
+    cancelOff();
+    const gen = offGen;
+    const next = () => {
+      if (gen !== offGen) return;
+      if (!passed(offFence)) {
+        setTimeout(next, POLL);
+        return;
+      }
+      offFence = null;
+      const r = owner;
+      if (!r || !built || lost(r)) return;
+      const before = r.getRenderTarget();
+      const more = task();
+      r.setRenderTarget(before);
+      if (!more) return;
+      offFence = fenceOn(r);
+      setTimeout(next, offFence ? POLL : 0);
+    };
+    setTimeout(next, 0);
+  }
+
+  function cancelOff() {
+    offGen++;
+    dropFence(offFence);
+    offFence = null;
+  }
+
+  function warmUp(camera: Camera, renderer: Painter) {
+    const b = built;
+    if (!b) return;
+    if (warmStep === 0) {
+      warmStep = 1;
+      const index = wanted();
+      if (index !== shown) swapTo(index);
+      fit(camera);
+      const tubeWarm = new Mesh(b.tubeMesh.geometry, b.tube);
+      tubeWarm.frustumCulled = false;
+      b.warmScene.add(tubeWarm);
+      const go = () => {
+        if (built !== b || warmStep !== 1) return;
+        warmStep = 2;
+        runOff(() => warmStepOff(b));
+      };
+      const compiling = renderer.compileAsync?.(b.warmScene, camera);
+      if (compiling) compiling.then(go, go);
+      else go();
+    }
+    // The clock sleeps meanwhile; the last step kicks it.
+    settle(false);
+  }
+
+  function warmStepOff(b: NonNullable<typeof built>): boolean {
+    const r = owner;
+    if (built !== b || !r) return false;
+    if (warmStep === 2) {
+      r.initTexture?.(b.paper);
+      r.initTexture?.(b.glow);
+      warmStep = 3;
+      return true;
+    }
+    if (warmStep === 3) {
+      const camera = eye;
+      if (camera) {
+        r.setRenderTarget(b.warmTarget);
+        r.render(b.warmScene, camera);
+      }
+      warmStep = WARM_DONE;
+      return true;
+    }
+    root.visible = true;
+    b.warmScene.clear();
+    document.documentElement.dataset.bnBench = "";
+    kick();
+    return false;
+  }
+
+  /* ---- each frame ---- */
+
+  function strike(t: number, sign: Sign | null) {
+    const main = sign?.fill.warm ?? "neon";
+    const swash =
+      sign?.units.find((u) => u.role === "swash")?.fill.warm ?? main;
+    glowAt(t, main, shown, glowA);
+    glowAt(t - SWASH_LAG, swash, shown + 7, glowB);
+    levelA = glowA.level;
+    hueA = glowA.colour;
+    levelB = glowB.level;
+    hueB = glowB.colour;
+    return glowA.done && glowB.done;
+  }
+
+  function tick(
+    width: number,
+    height: number,
+    delta: number,
+    renderer?: Painter,
+    camera?: Camera
+  ) {
+    if (!attached || !width || !height || !renderer || !camera) return;
+    if (lost(renderer)) return;
+    frames++;
+    tierNow = sceneStore.getState().tier === 2 ? 2 : 1;
+    aspect = width / height;
+    owner = renderer;
+    eye = camera;
+    if (!built) build();
+    const b = built;
+    if (!b) return;
+    if (warmStep < WARM_DONE || !root.visible) {
+      warmUp(camera, renderer);
+      return;
+    }
+
+    const dt = Math.min(delta, 1 / 20);
+    const hurried = hurry || !motionOn();
+    hurry = false;
+
+    const want = wanted();
+    if (want !== publishedIndex) {
+      published = want >= 0 ? signItem(want) : null;
+      publishedIndex = want;
+      sceneStore.setState({ active: published });
+    } else if (sceneStore.getState().active !== published) {
+      sceneStore.setState({ active: published });
+    }
+    const pointed = hovered >= 0 && hovered === want;
+    const litWanted = want >= 0 && isLit(switched, pointed, night);
+
+    // Another sign: the one lit dies first, then the glass is changed.
+    if (want !== shown) {
+      if (phase === "lit" || phase === "striking") {
+        phase = "cooling";
+        phaseT = 0;
+        coolFromA = levelA;
+        coolFromB = levelB;
+      }
+      if (phase === "cold" || hurried) {
+        swapTo(want);
+        phase = "cold";
+        levelA = levelB = 0;
+      }
+    }
+    if (want === shown) {
+      if (litWanted && (phase === "cold" || phase === "cooling")) {
+        phase = "striking";
+        phaseT = 0;
+      } else if (!litWanted && (phase === "striking" || phase === "lit")) {
+        phase = "cooling";
+        phaseT = 0;
+        coolFromA = levelA;
+        coolFromB = levelB;
+      }
+    }
+    const sign = signOf(shown);
+    if (phase === "striking") {
+      phaseT = hurried ? Infinity : phaseT + dt;
+      if (strike(phaseT, sign)) phase = "lit";
+    } else if (phase === "cooling") {
+      phaseT = hurried ? Infinity : phaseT + dt;
+      levelA = coolAt(phaseT, coolFromA);
+      levelB = coolAt(phaseT, coolFromB);
+      if (phaseT >= COOL) {
+        phase = "cold";
+        levelA = levelB = 0;
+        if (want !== shown) {
+          swapTo(want);
+          if (litWanted) {
+            phase = "striking";
+            phaseT = 0;
+          }
+        }
+      }
+    } else if (phase === "lit") {
+      levelA = levelB = 1;
+      hueA = hueB = 1;
+    } else {
+      levelA = levelB = 0;
+      hueA = hueB = 0;
+    }
+
+    fit(camera);
+
+    // The hand lamp, eased in and out where the pointer is over the bench.
+    const lampTarget = lamp.inside && motionOn() ? 1 : 0;
+    const k = hurried ? 1 : 1 - Math.exp(-dt * LAMP_EASE);
+    lampW += (lampTarget - lampW) * k;
+    if (Math.abs(lampTarget - lampW) < 0.002) lampW = lampTarget;
+    if (lamp.inside) {
+      probe.set(lamp.x, lamp.y, 0.5).unproject(camera);
+      probe.sub(camera.position);
+      const t = probe.z < -1e-4 ? -camera.position.z / probe.z : 0;
+      lampAt.set(
+        camera.position.x + probe.x * t,
+        camera.position.y + probe.y * t
+      );
+    }
+
+    // The colours of the light now.
+    scratch.copy(lilac).lerp(lit0, hueA);
+    litA.copy(scratch).multiplyScalar(levelA);
+    scratch.copy(lilac).lerp(lit1, hueB);
+    litB.copy(scratch).multiplyScalar(levelB);
+    const u = b.tube.uniforms;
+    v2(u, "uLevel", levelA, levelB);
+    v2(u, "uHue", hueA, hueB);
+    v4(
+      b.bench.uniforms,
+      "uLamp",
+      lampAt.x,
+      lampAt.y,
+      night ? 2.2 : 3.2,
+      lampW * (night ? 0.75 : 0.35)
+    );
+    setU(b.bench.uniforms, "uShadow", night ? 0.1 : 0.24);
+    setU(b.halo.uniforms, "uHalo", night ? 0.6 : 0.35);
+    b.haloMesh.visible = levelA + levelB > 0.001;
+
+    const moving =
+      phase === "striking" ||
+      phase === "cooling" ||
+      want !== shown ||
+      lampW !== lampTarget;
+    settle(moving);
+  }
+
+  return {
+    root,
+    attach,
+    detach,
+    frame: tick,
+    inspect: () => ({
+      attached,
+      built: built !== null,
+      warm: warmStep >= WARM_DONE && root.visible,
+      phase,
+      shown,
+      levelA,
+      levelB,
+      lamp: lampW,
+      frames,
+      swaps,
+      cached: signs.size,
+      vertices: geometry?.getAttribute("position")?.count ?? 0,
+    }),
+    dispose: detach,
+  };
+}
+
+export type BenchWorld = ReturnType<typeof createBenchWorld>;

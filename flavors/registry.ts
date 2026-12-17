@@ -84,6 +84,12 @@ export const flavors = {
     status: "live",
     swatch: { ground: "#e9c2ae", ink: "#221c1a", accent: "#1c3491" },
   },
+  benchlight: {
+    name: "Benchlight",
+    tagline: "A neon bender's bench at night: every project a sign in glass.",
+    status: "live",
+    swatch: { ground: "#e6e3dc", ink: "#16181b", accent: "#ff5a2a" },
+  },
 } as const satisfies Record<string, FlavorMeta>;
 
 export type FlavorId = keyof typeof flavors;

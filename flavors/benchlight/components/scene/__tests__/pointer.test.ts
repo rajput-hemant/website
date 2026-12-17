@@ -1,0 +1,118 @@
+// @vitest-environment jsdom
+import { bindLamp, lamp } from "@/flavors/benchlight/components/scene/pointer";
+import { setPageHover } from "@/flavors/benchlight/lib/neon/hover";
+import { power, setPower } from "@/flavors/benchlight/lib/neon/power";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+
+let host: HTMLElement;
+let unbind = () => {};
+
+beforeEach(() => {
+  setPower("auto");
+  setPageHover(-1);
+  document.documentElement.dataset.theme = "light";
+  host = document.createElement("div");
+  host.getBoundingClientRect = () =>
+    DOMRect.fromRect({ x: 0, y: 0, width: 200, height: 100 });
+  document.body.append(host);
+  unbind = bindLamp(host);
+});
+
+afterEach(() => {
+  unbind();
+  host.remove();
+  setPower("auto");
+});
+
+function fire(
+  type: string,
+  x: number,
+  y: number,
+  pointerType = "mouse",
+  id = 1
+) {
+  host.dispatchEvent(
+    new PointerEvent(type, {
+      clientX: x,
+      clientY: y,
+      button: 0,
+      pointerId: id,
+      pointerType,
+    })
+  );
+}
+
+describe("the hand lamp", () => {
+  it("lets the page scroll vertically on touch", () => {
+    expect(host.style.touchAction).toBe("pan-y");
+  });
+
+  it("follows a mouse in the stage's own -1..1, y up", () => {
+    fire("pointermove", 150, 25);
+    expect(lamp.inside).toBe(true);
+    expect(lamp.x).toBeCloseTo(0.5);
+    expect(lamp.y).toBeCloseTo(0.5);
+    fire("pointerleave", 150, 25);
+    expect(lamp.inside).toBe(false);
+  });
+
+  it("is not carried by a finger", () => {
+    fire("pointermove", 10, 10, "touch");
+    expect(lamp.inside).toBe(false);
+  });
+
+  it("throws the switch on a click: by day, a cold sign lights", () => {
+    fire("pointerdown", 100, 50);
+    fire("pointerup", 101, 50);
+    expect(power()).toBe("on");
+    fire("pointerdown", 100, 50);
+    fire("pointerup", 100, 50);
+    expect(power()).toBe("off");
+  });
+
+  it("by night, the first throw puts the lit sign out", () => {
+    document.documentElement.dataset.theme = "dark";
+    fire("pointerdown", 100, 50);
+    fire("pointerup", 100, 50);
+    expect(power()).toBe("off");
+  });
+
+  it("throws the switch on a tap that never moved", () => {
+    fire("pointerdown", 100, 50, "touch");
+    fire("pointerup", 100, 50, "touch");
+    expect(power()).toBe("on");
+  });
+
+  it("never throws it on a swipe: the page scrolls instead", () => {
+    fire("pointerdown", 100, 20, "touch");
+    fire("pointermove", 101, 40, "touch");
+    fire("pointermove", 102, 80, "touch");
+    fire("pointerup", 102, 80, "touch");
+    expect(power()).toBe("auto");
+  });
+
+  it("never throws it on a drag that wandered and came back", () => {
+    fire("pointerdown", 100, 50);
+    fire("pointermove", 140, 50);
+    fire("pointerup", 100, 50);
+    expect(power()).toBe("auto");
+  });
+
+  it("ignores a press it lost to the browser", () => {
+    fire("pointerdown", 100, 50, "touch");
+    fire("pointercancel", 100, 50, "touch");
+    fire("pointerup", 100, 50, "touch");
+    expect(power()).toBe("auto");
+  });
+
+  it("lets go of the stage when unbound", () => {
+    fire("pointermove", 150, 25);
+    unbind();
+    unbind = () => {};
+    expect(lamp.inside).toBe(false);
+    expect(host.style.touchAction).toBe("");
+    fire("pointerdown", 100, 50);
+    fire("pointerup", 100, 50);
+    expect(power()).toBe("auto");
+  });
+});

@@ -85,6 +85,12 @@
       }
     },
     {
+      "files": ["flavors/benchlight/**", "app/f/benchlight/**"],
+      "options": {
+        "tailwindStylesheet": "./flavors/benchlight/styles.css"
+      }
+    },
+    {
       "files": ["flavors/picker/**", "app/flavors/**"],
       "options": {
         "tailwindStylesheet": "./flavors/picker/styles.css"

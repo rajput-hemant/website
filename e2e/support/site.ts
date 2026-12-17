@@ -41,6 +41,7 @@ const prefsKeys: Record<EditionId, string> = {
   maquette: "hr.mq.prefs",
   mission: "hr.fp.prefs",
   calibre: "hr.cb.prefs",
+  benchlight: "hr.bn.prefs",
 };
 
 /** The localStorage prefs key per edition: `hr.prefs` for Minimal, `hr.ds.prefs` for Drawing Set, and so on. */

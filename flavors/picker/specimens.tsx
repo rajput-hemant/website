@@ -1,3 +1,5 @@
+import { signFor } from "@/flavors/benchlight/lib/neon/sign";
+import { drawingOf } from "@/flavors/benchlight/lib/neon/svg";
 import type { FlavorMeta, LiveFlavorId } from "@/flavors/registry";
 
 import type { SiteIdentity } from "@/lib/data/identity";
@@ -1101,6 +1103,49 @@ function CalibreSpecimen({ ground, ink, accent }: Swatch) {
   );
 }
 
+/** The edition's own model: one sign bent and lit on its pattern, at night. */
+function BenchlightSpecimen({ accent }: Swatch) {
+  const sign = signFor(
+    { slug: "open", name: "open", status: "active", stack: 3, featured: true },
+    0
+  );
+  const d = drawingOf(sign, 0.4);
+  const [x = 0, y = 0, w = 1, h = 1] = d.viewBox.split(" ").map(Number);
+  const k = Math.min(300 / w, 150 / h);
+  return (
+    <svg viewBox="0 0 400 280" {...svgProps}>
+      <rect width="400" height="280" fill="#0e1012" />
+      <rect x="28" y="40" width="344" height="190" fill="#15161a" />
+      <g
+        transform={`translate(${200 - (x + w / 2) * k} ${135 - (y + h / 2) * k}) scale(${k})`}
+        fill="none"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        {d.units.map((u, i) => (
+          <g key={i}>
+            <path d={u.back} stroke="#000" strokeWidth={d.tube} />
+            <path d={u.lit} stroke={u.fill.lit} strokeOpacity={0.2} strokeWidth={d.tube * 3} />
+            <path d={u.lit} stroke={u.fill.lit} strokeWidth={d.tube} />
+            <path d={u.lit} stroke={u.fill.core} strokeWidth={d.tube * 0.4} />
+          </g>
+        ))}
+      </g>
+      <text
+        x="28"
+        y="258"
+        fontFamily={MONO}
+        fontSize="9"
+        letterSpacing="1.4"
+        fill="#ece7de"
+      >
+        A NEON BENDER&apos;S BENCH
+      </text>
+      <rect x="352" y="250" width="20" height="10" fill={accent} />
+    </svg>
+  );
+}
+
 export const liveSpecimens: Record<
   LiveFlavorId,
   (swatch: Swatch, who: SiteIdentity) => React.ReactNode
@@ -1116,6 +1161,7 @@ export const liveSpecimens: Record<
   mission: MissionSpecimen,
   maquette: MaquetteSpecimen,
   calibre: CalibreSpecimen,
+  benchlight: BenchlightSpecimen,
 };
 
 /** A generic page in an unbuilt edition's palette. */
