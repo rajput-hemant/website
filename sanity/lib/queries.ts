@@ -59,7 +59,16 @@ export const PROJECTS_QUERY =
   live,
   featured,
   status,
-  year
+  year,
+  sections[]{ _key, heading, body },
+  figures[]{
+    _key,
+    caption,
+    alt,
+    asset->{ _id, url, metadata { lqip, dimensions { width, height } } },
+    crop,
+    hotspot
+  }
 }`);
 
 export const NOW_QUERY = defineQuery(`*[_type == "now" && _id == "now"][0]{
