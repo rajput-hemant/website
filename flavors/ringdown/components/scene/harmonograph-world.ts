@@ -45,6 +45,7 @@ import {
   Vector2,
   Vector3,
   type PerspectiveCamera,
+  type Texture,
 } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
@@ -53,6 +54,7 @@ import { tokenColor, watchTheme } from "@/lib/scene/colors";
 import { sceneStore } from "@/lib/scene/store";
 
 import { probe } from "./pointer";
+import { grainTexture, roomTexture } from "./surfaces";
 
 /** Swings per second at the start, and once the drawing hurries. */
 const RATE_START = 1.6;
@@ -232,16 +234,26 @@ const pivotOf = (rig: Rig): readonly number[] =>
  */
 export function createHarmonographWorld() {
   const root = new Group();
-  const hemi = new HemisphereLight(0xffffff, 0x444444, 1.35);
-  const sun = new DirectionalLight(0xffffff, 1.9);
-  sun.position.set(-2.2, 4.5, 3.2);
+  // Lit as a catalogue's engraver lights a plate: one key from high on the
+  // left that models every turned part, a cooler fill from behind on the
+  // right for the rims, and a low sky so the shadow sides stay dark.
+  const hemi = new HemisphereLight(0xffffff, 0x444444, 0.7);
+  const sun = new DirectionalLight(0xffffff, 2.4);
+  sun.position.set(-2.6, 4.2, 2.6);
+  const fill = new DirectionalLight(0xdde4f0, 0.6);
+  fill.position.set(3.4, 1.6, -2.2);
   const standard: Record<Material, MeshStandardMaterial> = {
-    wood: new MeshStandardMaterial({ roughness: 0.62, metalness: 0 }),
-    endgrain: new MeshStandardMaterial({ roughness: 0.75, metalness: 0 }),
-    brass: new MeshStandardMaterial({ roughness: 0.34, metalness: 0.55 }),
-    steel: new MeshStandardMaterial({ roughness: 0.3, metalness: 0.6 }),
+    wood: new MeshStandardMaterial({ roughness: 0.58, metalness: 0 }),
+    endgrain: new MeshStandardMaterial({ roughness: 0.78, metalness: 0 }),
+    brass: new MeshStandardMaterial({ roughness: 0.3, metalness: 0.85 }),
+    steel: new MeshStandardMaterial({ roughness: 0.3, metalness: 0.75 }),
     paper: new MeshStandardMaterial({ roughness: 0.95, metalness: 0 }),
   };
+  /** Turned wood: the same grain, running along the turning. */
+  const turnedWood = new MeshStandardMaterial({ roughness: 0.5, metalness: 0 });
+  const allMaterials = [...MATERIALS.map((m) => standard[m]), turnedWood];
+  /** Made on attach (they need a document), freed on detach. */
+  let textures: Texture[] = [];
   const inkUniforms = () => ({
     uResolution: { value: new Vector2(1, 1) },
     uHalf: { value: INK_HALF },
@@ -331,11 +343,62 @@ export function createHarmonographWorld() {
     sun.color.setStyle(light);
     hemi.color.setStyle(light);
     hemi.groundColor.setStyle(tokenColor("--color-ground", "#f1ede4"));
+    turnedWood.color.copy(standard.wood.color);
     const night = document.documentElement.dataset.theme === "dark";
-    sun.intensity = night ? 1.25 : 1.9;
-    hemi.intensity = night ? 0.55 : 1.35;
+    sun.intensity = night ? 1.7 : 2.4;
+    fill.intensity = night ? 0.7 : 0.6;
+    hemi.intensity = night ? 0.5 : 0.7;
+    const room = night ? 0.55 : 1;
+    standard.brass.envMapIntensity = room;
+    standard.steel.envMapIntensity = room;
     kick();
   }
+
+  /** The grain on the wood and the room in the brass, once per attach. */
+  function surface() {
+    const grain = grainTexture();
+    const room = roomTexture();
+    if (grain) {
+      standard.wood.map = grain;
+      standard.wood.bumpMap = grain;
+      standard.wood.bumpScale = 0.6;
+      // The apron's faces are narrow: fewer, wider lines across them.
+      const end = grain.clone();
+      end.repeat.set(1.5, 0.2);
+      standard.endgrain.map = end;
+      // Round a turning the grain runs along its length.
+      const along = grain.clone();
+      along.center.set(0.5, 0.5);
+      along.rotation = Math.PI / 2;
+      along.repeat.set(1, 0.3);
+      turnedWood.map = along;
+      turnedWood.bumpMap = along;
+      turnedWood.bumpScale = 0.4;
+      textures.push(grain, end, along);
+    }
+    if (room) {
+      standard.brass.envMap = room;
+      standard.steel.envMap = room;
+      textures.push(room);
+    }
+    for (const m of allMaterials) m.needsUpdate = true;
+  }
+
+  function unsurface() {
+    for (const tex of textures) tex.dispose();
+    textures = [];
+    for (const m of allMaterials) {
+      m.map = null;
+      m.bumpMap = null;
+      m.envMap = null;
+    }
+  }
+
+  /** Box wood takes the flat grain; turned wood, the grain along its length. */
+  const materialOf = (s: (typeof SOLIDS)[number]) =>
+    s.kind === "turned" && s.material === "wood"
+      ? turnedWood
+      : standard[s.material];
 
   function build() {
     const meshes: Mesh[] = [];
@@ -343,15 +406,15 @@ export function createHarmonographWorld() {
       const group = groups[rig];
       const pivot = pivotOf(rig);
       group.position.set(pivot[0] ?? 0, pivot[1] ?? 0, pivot[2] ?? 0);
-      for (const material of MATERIALS) {
+      for (const material of allMaterials) {
         const parts = SOLIDS.filter(
-          (s) => s.rig === rig && s.material === material
+          (s) => s.rig === rig && materialOf(s) === material
         ).map((s) => solidGeometry(s, pivot));
         if (parts.length === 0) continue;
         const merged = mergeGeometries(parts);
         for (const p of parts) p.dispose();
         if (!merged) continue;
-        const mesh = new Mesh(merged, standard[material]);
+        const mesh = new Mesh(merged, material);
         group.add(mesh);
         meshes.push(mesh);
       }
@@ -379,7 +442,7 @@ export function createHarmonographWorld() {
     };
     arm(armA);
     arm(armB);
-    root.add(pen, armA, armB, hemi, sun);
+    root.add(pen, armA, armB, hemi, sun, fill);
 
     const ink = (material: ShaderMaterial): Ink => {
       const { g, position, normal } = inkGeometry();
@@ -406,7 +469,7 @@ export function createHarmonographWorld() {
       m.geometry.dispose();
     }
     for (const rig of RIGS) root.remove(groups[rig]);
-    root.remove(pen, armA, armB, hemi, sun);
+    root.remove(pen, armA, armB, hemi, sun, fill);
     built = null;
     figure = null;
     after = null;
@@ -474,6 +537,7 @@ export function createHarmonographWorld() {
   function attach() {
     if (attached) return;
     attached = true;
+    surface();
     build();
     offStore = sceneStore.subscribe((s, prev) => {
       if (s.board !== prev.board) {
@@ -504,7 +568,8 @@ export function createHarmonographWorld() {
     offHover = () => {};
     offNudge = () => {};
     free();
-    for (const m of MATERIALS) standard[m].dispose();
+    unsurface();
+    for (const m of allMaterials) m.dispose();
     mainMaterial.dispose();
     pushMaterial.dispose();
     boardKey = "";

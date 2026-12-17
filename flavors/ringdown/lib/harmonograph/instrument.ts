@@ -57,6 +57,12 @@ export const PEN_BLOCK_Y = 0.26;
 /** How far a pendulum's top moves per unit of the figure: drawn small. */
 export const TOP_TRAVEL = 0.16;
 
+/** The table pendulum's weight: the heaviest. */
+const C_WEIGHT_R = 0.17;
+
+/** The radius of a pen pendulum's gimbal plate on the table top. */
+const GIMBAL_R = 0.1;
+
 /** The table's top surface is y = 0; its slab and apron below. */
 const TOP_T = 0.09;
 const APRON_H = 0.16;
@@ -119,13 +125,13 @@ export const SOLIDS: readonly Solid[] = [
   ...leg(LEG_X, -LEG_Z),
   ...pendulum("a", 0.13),
   ...pendulum("b", 0.13),
-  ...pendulum("c", 0.17),
+  ...pendulum("c", C_WEIGHT_R),
   ...leg(-LEG_X, LEG_Z),
   ...leg(LEG_X, LEG_Z),
   box("table", "endgrain", [0, -TOP_T - APRON_H / 2, 0], [2.4, APRON_H, 1.38]),
   box("table", "wood", [0, -TOP_T / 2, 0], [2.66, TOP_T, 1.66]),
-  turned("table", "brass", [PIVOTS.a[0], 0, PIVOTS.a[2]], 0.03, 0.1, 0.09),
-  turned("table", "brass", [PIVOTS.b[0], 0, PIVOTS.b[2]], 0.03, 0.1, 0.09),
+  turned("table", "brass", [PIVOTS.a[0], 0, PIVOTS.a[2]], 0.03, GIMBAL_R, 0.09),
+  turned("table", "brass", [PIVOTS.b[0], 0, PIVOTS.b[2]], 0.03, GIMBAL_R, 0.09),
   turned("table", "brass", [PIVOTS.c[0], 0, PIVOTS.c[2]], 0.03, 0.12, 0.11),
   box(
     "card",
@@ -183,18 +189,18 @@ export const FRAMES: Record<Shape, Frame> = {
     shape: "wide",
     width: 1000,
     height: 500,
-    eye: [0.24, 2.3, 2.95],
-    target: [0.02, -0.52, 0.02],
-    fov: 36,
+    eye: [0.22, 2.45, 3.05],
+    target: [-0.04, -0.47, 0.04],
+    fov: 30.5,
     label: 26,
   },
   tall: {
     shape: "tall",
     width: 800,
     height: 1000,
-    eye: [0.12, 3.25, 1.9],
-    target: [0.0, -0.4, 0.08],
-    fov: 42,
+    eye: [0.25, 2.9, 4.6],
+    target: [0.0, -1.0, 0.0],
+    fov: 39,
     label: 46,
   },
 };
@@ -353,19 +359,22 @@ export const PARTS: readonly {
   {
     letter: "A",
     name: "Pendulum for the pen, across",
-    anchor: [PIVOTS.a[0], ARM_ROOT_Y, PIVOTS.a[2]],
+    // The gimbal's brass plate on the table: it never moves, so the letter
+    // stays on its part while the rod above it swings.
+    anchor: [PIVOTS.a[0] - GIMBAL_R, 0.015, PIVOTS.a[2]],
     prefer: Math.PI,
   },
   {
     letter: "B",
     name: "Pendulum for the pen, along",
-    anchor: [PIVOTS.b[0], ARM_ROOT_Y, PIVOTS.b[2]],
+    anchor: [PIVOTS.b[0] + GIMBAL_R, 0.015, PIVOTS.b[2]],
     prefer: 0,
   },
   {
     letter: "C",
     name: "Pendulum for the table, hung for featured work",
-    anchor: [PIVOTS.c[0], -1.64, PIVOTS.c[2]],
+    // The weight's flank, so the letter sits beside it, not over it.
+    anchor: [PIVOTS.c[0] + C_WEIGHT_R, -1.64, PIVOTS.c[2]],
     prefer: 0,
   },
   {
