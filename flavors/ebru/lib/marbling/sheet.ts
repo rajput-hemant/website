@@ -267,19 +267,46 @@ function stone(
   }
   // The newest sheet's stone is broad; each year back throws more, finer.
   const budget = Math.round(STONE_DROPS.plain * Math.min(1, (0.8 / fine) ** 2));
-  const veins = colours > 1 ? Math.round(budget * 0.22) : 0;
+  // The last three colours are stones, each sprinkled over the whole bath
+  // in turn, the later with more gall (larger stones, more of the sheet);
+  // each presses the ones before into smaller, angular stones, and those
+  // before them into veins. Any colour before them is thrown thin, a vein.
+  const stoneKs = Math.min(3, colours);
+  const first = inks - stoneKs;
+  const veins = first > 1 ? Math.round(budget * 0.12) : 0;
   const stones = budget - veins;
-  // Veins: the middle colours, thrown wide and thin before the stones.
-  for (let k = 1; k < inks - 1; k++) {
-    const n = Math.max(6, Math.round(veins / (colours - 1)));
-    const r = Math.sqrt((0.3 * w * h) / (Math.PI * n * (colours - 1)));
+  for (let k = 1; k < first; k++) {
+    const n = Math.max(6, Math.round(veins / (first - 1)));
+    const r = Math.sqrt((0.12 * w * h) / (Math.PI * n * (first - 1)));
     sprinkle(ops, rng, k, n, r, field, 0.7);
   }
-  // Stones about half their spacing in radius: close to touching once
-  // the later ones have pushed the earlier ones up against each other.
-  const spacing = Math.sqrt((w * h) / stones);
-  sprinkle(ops, rng, inks - 1, stones, spacing * 0.62, field, 0.4);
+  const shares = STONE_SHARES.slice(STONE_SHARES.length - stoneKs);
+  // A colour's area is its share of the bath; its stones' radius goes as
+  // its gall; the counts follow, and the base radius fits them to the budget.
+  let sum = 0;
+  for (const { area, gall } of shares) sum += area / (gall * gall);
+  const base = Math.sqrt((sum * w * h) / (Math.PI * stones));
+  shares.forEach(({ area, gall, jitter }, i) => {
+    const r = base * gall;
+    const n = Math.max(6, Math.round((area * w * h) / (Math.PI * r * r)));
+    sprinkle(ops, rng, first + i, n, r, field, jitter);
+  });
 }
+
+/**
+ * A plain stone's last three colours, in throwing order: the share of the
+ * bath each covers, its gall (its stones' radius, relative) and how far a
+ * stone strays from its place on the grid.
+ */
+const STONE_SHARES: readonly {
+  area: number;
+  gall: number;
+  jitter: number;
+}[] = [
+  { area: 0.65, gall: 0.8, jitter: 0.8 },
+  { area: 0.6, gall: 0.9, jitter: 0.6 },
+  { area: 0.55, gall: 1, jitter: 0.45 },
+];
 
 /** Floated rings: ink and clear size touched in turn at a few centres. */
 function rings(ops: Op[], inks: number, centres: number, rng: Rng) {
@@ -481,6 +508,24 @@ export function sheetFor(
         period,
       });
       passes++;
+      // A comb drawn by hand never runs quite true: its rows of fans drift
+      // a little up and down across the sheet, and each column wanders a
+      // little from side to side. Two slow waves, each a shear (one to
+      // one, undone exactly), so no fan sits quite level with the next.
+      ops.push({
+        kind: "wave",
+        axis: 1,
+        amp: period * (0.22 + rng() * 0.1),
+        period: wide * (4.6 + rng() * 1.4),
+        phase: rng() * 6.28,
+      });
+      ops.push({
+        kind: "wave",
+        axis: 0,
+        amp: wide * (0.1 + rng() * 0.05),
+        period: 0.55 + rng() * 0.25,
+        phase: rng() * 6.28,
+      });
     }
   }
 

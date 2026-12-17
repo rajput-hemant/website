@@ -184,6 +184,52 @@ describe("sheets from projects", () => {
     expect(old.drops).toBeGreaterThan(fresh.drops);
   });
 
+  it("presses a plain stone's last three colours into stones, none taking the sheet", () => {
+    for (const year of [2025, 2019]) {
+      const s = sheetFor(
+        source({ status: "archived", stack: 3, year }),
+        2,
+        2025
+      );
+      expect(s.family).toBe("battal");
+      const prog = compile(s.ops);
+      const p = { x: 0, y: 0 };
+      const share = new Array<number>(s.inks.length).fill(0);
+      const n = 40 * 20;
+      for (let i = 0; i < n; i++) {
+        const k = inkAt(
+          prog,
+          0.025 + (i % 40) * 0.05,
+          0.025 + Math.floor(i / 40) * 0.05,
+          p
+        );
+        if (k >= 0) share[k] = (share[k] ?? 0) + 1 / n;
+      }
+      const stones = share.slice(-3);
+      for (const f of stones) {
+        expect(f).toBeGreaterThan(0.1);
+        expect(f).toBeLessThan(0.55);
+      }
+      // The ground is pressed into veins.
+      expect(share[0] ?? 1).toBeLessThan(0.25);
+    }
+  });
+
+  it("lets the bouquet's rows of fans drift, by shears that undo exactly", () => {
+    const s = sheetFor(source({ status: "active", stack: 6 }), 0, 2025);
+    const at = s.ops.findIndex((op) => op.kind === "serpentine");
+    const drift = s.ops.slice(at + 1);
+    expect(drift.map((op) => (op.kind === "wave" ? op.axis : -1))).toEqual([
+      1, 0,
+    ]);
+    const prog = compile(drift);
+    const p = { x: 0.73, y: 0.41 };
+    for (const op of drift) apply(op, p);
+    for (let i = drift.length - 1; i >= 0; i--) undo(prog, i, 1, p);
+    expect(p.x).toBeCloseTo(0.73, 9);
+    expect(p.y).toBeCloseTo(0.41, 9);
+  });
+
   it("keeps the bouquet's swing under its tine's reach, so the walk back is exact", () => {
     const s = sheetFor(source({ status: "active", stack: 6 }), 0, 2025);
     expect(s.family).toBe("bouquet");
