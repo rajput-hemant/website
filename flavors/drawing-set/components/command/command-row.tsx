@@ -90,7 +90,7 @@ export function CommandRow({
       value={value}
       keywords={keywordsFor(item)}
       onSelect={onSelect}
-      className="group/row relative flex min-h-10 cursor-default items-center gap-3 rounded-sm px-2.5 py-2 pl-4 text-sm select-none before:absolute before:top-1.5 before:bottom-1.5 before:left-0 before:w-0.5 before:scale-y-0 before:bg-accent data-[selected=true]:bg-sheet data-[selected=true]:before:scale-y-100 motion:before:transition-transform motion:before:duration-(--duration-ui) motion:before:ease-enter"
+      className="group/row relative flex min-h-10 cursor-default items-center gap-3 px-2.5 py-2 pl-4 text-sm select-none before:absolute before:top-1.5 before:bottom-1.5 before:left-0 before:w-0.5 before:scale-y-0 before:bg-accent data-[selected=true]:bg-sheet data-[selected=true]:before:scale-y-100 motion:before:transition-transform motion:before:duration-(--duration-ui) motion:before:ease-enter"
     >
       {React.createElement(icon, {
         "aria-hidden": true,

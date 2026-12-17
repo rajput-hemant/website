@@ -46,10 +46,10 @@ function RoleMeta({ role }: { role: Experience }) {
 }
 
 /** Why the role mattered, as a short quoted margin note. */
-function RoleNote({ note }: { note: string }) {
+function RoleNote({ note, company }: { note: string; company: string }) {
   return (
     <aside
-      aria-label="Why it mattered"
+      aria-label={`Why it mattered: ${company}`}
       className="mt-4 max-w-[34rem] border-l border-accent/40 pl-3"
     >
       <p
@@ -133,9 +133,9 @@ function Highlights({ items }: { items: string[] }) {
   if (items.length === 0) return null;
   return (
     <div>
-      <h4 className="font-mono text-mono-xs tracking-[0.14em] text-ink-faint uppercase">
+      <h3 className="font-mono text-mono-xs tracking-[0.14em] text-ink-faint uppercase">
         Highlights
-      </h4>
+      </h3>
       <ul className="mt-3 grid gap-x-8 gap-y-1.5 text-sm text-ink-soft sm:grid-cols-2">
         {items.map((item) => (
           <li
@@ -165,21 +165,25 @@ export function ExperienceEntry({ role, index }: ExperienceEntryProps) {
   return (
     <>
       <CatalogueNumber n={index} prefix="Role" />
-      <h3
-        id={`${role.id}-heading`}
-        className="mt-1.5 font-display text-2xl font-normal text-ink"
-      >
+      <div className="mt-1.5 flex items-baseline gap-2">
+        {/* The heading is the company's name alone; the site link sits beside it. */}
+        <h2
+          id={`${role.id}-heading`}
+          className="font-display text-[clamp(1.75rem,1.2rem+1.4vw,2.375rem)] leading-[0.95] font-[540] text-ink uppercase [font-stretch:66%]"
+        >
+          {role.company}
+        </h2>
         {role.companyUrl ? (
           <ExternalLink
             href={role.companyUrl}
-            className="no-underline transition-colors duration-(--duration-ui) active:text-accent fine:hover:text-accent"
+            arrow={false}
+            className="inline-grid size-11 shrink-0 place-items-center self-center text-ink-faint no-underline transition-colors duration-(--duration-ui) active:text-accent fine:hover:text-accent"
           >
-            {role.company}
+            <span aria-hidden>↗</span>
+            <span className="sr-only">{role.company} website</span>
           </ExternalLink>
-        ) : (
-          role.company
-        )}
-      </h3>
+        ) : null}
+      </div>
       <p className="mt-1.5 flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
         <span className="font-medium text-ink">{role.title}</span>
         <DateRange
@@ -197,12 +201,12 @@ export function ExperienceEntry({ role, index }: ExperienceEntryProps) {
           {role.companyBlurb}
         </p>
       )}
-      {role.note && <RoleNote note={role.note} />}
+      {role.note && <RoleNote note={role.note} company={role.company} />}
       <Disclosure
         id={`${role.id}-details`}
         openOnHash={role.id}
         className="mt-3"
-        summaryClassName="-mx-1.5 w-fit items-center gap-1.5 rounded-sm px-1.5 py-1 font-mono text-mono-xs text-ink-soft select-none fine:hover:text-ink active:text-ink print:hidden"
+        summaryClassName="-mx-1.5 min-h-11 w-fit items-center gap-1.5 px-1.5 py-1 font-mono text-mono-xs text-ink-soft select-none fine:hover:text-ink active:text-ink print:hidden"
         contentClassName="grid gap-6 pt-4 pb-1"
         summary={
           <>

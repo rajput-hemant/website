@@ -1,12 +1,9 @@
 import type { Metadata } from "next";
 import { Log } from "@/flavors/drawing-set/components/now/log";
 import { NowSheet } from "@/flavors/drawing-set/components/now/now-sheet";
+import { SheetHead } from "@/flavors/drawing-set/components/sheet/sheet-head";
 import { Page, SceneSlot } from "@/flavors/drawing-set/components/site";
-import {
-  Container,
-  PageHeader,
-  SheetHeading,
-} from "@/flavors/drawing-set/components/ui";
+import { Container, SheetHeading } from "@/flavors/drawing-set/components/ui";
 import { pageLede, sheetFor } from "@/flavors/drawing-set/content";
 
 import { sitePage } from "@/content/site";
@@ -33,10 +30,11 @@ export default async function NowPage() {
   return (
     <Page>
       <Container>
-        <PageHeader
+        <SheetHead
+          kind="Revision sheet"
           sheet={sheet}
           title={page.title}
-          lede={pageLede(page.path, page.description)}
+          note={pageLede(page.path, page.description)}
         />
 
         <SceneSlot route="now" size="band" />

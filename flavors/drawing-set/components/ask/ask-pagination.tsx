@@ -5,7 +5,7 @@ import { ArrowLeft, ArrowRight } from "lucide-react";
 import { askPageHref } from "@/lib/ask/format";
 
 const tabClass =
-  "group/page inline-flex min-h-11 items-center gap-1.5 rounded-t-md border border-b-0 border-line-strong bg-sheet px-3 font-mono text-mono-xs tracking-[0.1em] text-ink-soft uppercase transition-colors hover:border-accent/40 hover:text-ink";
+  "group/page inline-flex min-h-11 items-center gap-1.5 border border-b-0 border-line-strong bg-sheet px-3 font-mono text-mono-xs tracking-[0.1em] text-ink-soft uppercase transition-colors hover:border-accent/40 hover:text-ink";
 
 /**
  * Newer/older tabs between the static `/ask` list pages, styled as drawer

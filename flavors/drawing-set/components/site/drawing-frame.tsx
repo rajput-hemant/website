@@ -29,6 +29,11 @@ export function DrawingFrame() {
       style={{ viewTransitionName: "drawing-frame" }}
       className="pointer-events-none fixed inset-(--frame-inset) z-30 shadow-[0_0_0_var(--frame-inset)_var(--color-ground)]"
     >
+      {/* The mat: a ground band outside each edge, so nothing that scrolls shows in the margin. */}
+      <span className="absolute -inset-x-(--frame-inset) -top-(--frame-inset) h-(--frame-inset) bg-ground" />
+      <span className="absolute -inset-x-(--frame-inset) -bottom-(--frame-inset) h-(--frame-inset) bg-ground" />
+      <span className="absolute inset-y-0 -left-(--frame-inset) w-(--frame-inset) bg-ground" />
+      <span className="absolute inset-y-0 -right-(--frame-inset) w-(--frame-inset) bg-ground" />
       <Edge className="plot-x inset-x-0 top-0 h-px origin-left" at={0} />
       <Edge className="plot-y inset-y-0 right-0 w-px origin-top" at={100} />
       <Edge className="plot-x inset-x-0 bottom-0 h-px origin-right" at={200} />

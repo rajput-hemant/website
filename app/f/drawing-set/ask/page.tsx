@@ -4,13 +4,10 @@ import { ChatComposer } from "@/flavors/drawing-set/components/ask/chat-composer
 import { ChatFeed } from "@/flavors/drawing-set/components/ask/chat-feed";
 import { ModerationStrip } from "@/flavors/drawing-set/components/ask/moderation-strip";
 import { PendingThreads } from "@/flavors/drawing-set/components/ask/pending-echo";
+import { SheetHead } from "@/flavors/drawing-set/components/sheet/sheet-head";
 import { Page, SceneSlot } from "@/flavors/drawing-set/components/site";
 import { SceneView } from "@/flavors/drawing-set/components/site/scene-view";
-import {
-  Container,
-  PageHeader,
-  Section,
-} from "@/flavors/drawing-set/components/ui";
+import { Container, Section } from "@/flavors/drawing-set/components/ui";
 
 import { loadAskList } from "@/lib/ask/pages/load";
 import { askMetadata } from "@/lib/ask/pages/metadata";
@@ -38,12 +35,12 @@ export default async function AskPage() {
     <Page>
       <OwnerProvider>
         <Container>
-          <PageHeader
+          <SheetHead
             sheet="06"
-            eyebrow="RFI log"
+            kind="RFI log"
             title="Questions (RFI)"
-            lede="Curious about something I built, how I work, or anything else? Submit an RFI or reply to one already filed. Every message is read by hand before it's filed here."
-            meta={[
+            note="Curious about something I built, how I work, or anything else? Submit an RFI or reply to one already filed. Every message is read by hand before it's filed here."
+            facts={[
               {
                 label: "Feed",
                 value: (

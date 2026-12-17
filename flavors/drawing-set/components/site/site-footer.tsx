@@ -12,7 +12,7 @@ import { FooterTitleBlock } from "./footer-title-block";
 const setLinks = [
   { href: "/now", label: "Now" },
   { href: "/ask", label: "Ask" },
-  { href: "/ask/feed.xml", label: "RSS" },
+  { href: "/ask/feed.xml", label: "Ask RSS" },
   { href: "/resume", label: "Resume" },
   // Another edition has its own root layout, so this is a full page load. A
   // pinned deploy has no picker.
@@ -41,7 +41,7 @@ export async function SiteFooter() {
   const rows = [
     {
       label: "Engineer",
-      value: <span className="normal-case">{site.handle}</span>,
+      value: site.name,
     },
     ...(profile.availability
       ? [
@@ -106,7 +106,7 @@ export async function SiteFooter() {
 
       <div className="mt-10 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 font-mono text-mono-xs tracking-[0.08em] text-ink-faint uppercase">
         <p>
-          © {new Date().getFullYear()} {site.handle}
+          © {new Date().getFullYear()} {site.name}
         </p>
         <VisitorCounter enabled={isSanityConfigured} />
       </div>

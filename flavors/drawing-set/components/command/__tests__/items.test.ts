@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { buildActions } from "../items";
+import type { SearchEntry } from "@/lib/command/types";
+
+import { buildActions, sheetEntry } from "../items";
 
 describe("buildActions", () => {
   const base: Parameters<typeof buildActions>[0] = {
@@ -47,5 +49,23 @@ describe("buildActions", () => {
     const [, light] = buildActions({ ...base, theme: "light" });
     expect(dark?.title).toBe("Switch to light theme");
     expect(light?.title).toBe("Switch to dark theme");
+  });
+});
+
+describe("sheetEntry", () => {
+  it("names the changelog page The log and links it on Now", () => {
+    const page: SearchEntry = {
+      id: "page:/changelog",
+      title: "Changelog",
+      group: "Pages",
+      href: "/changelog",
+      keywords: [],
+    };
+    expect(sheetEntry(page)).toMatchObject({
+      title: "The log",
+      href: "/now#log",
+    });
+    const other = { ...page, id: "page:/now", href: "/now", title: "Now" };
+    expect(sheetEntry(other)).toBe(other);
   });
 });

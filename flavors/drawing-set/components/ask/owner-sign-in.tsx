@@ -24,7 +24,7 @@ export function OwnerSignIn() {
 
   if (ready && owner) {
     return (
-      <div className="rounded-md border border-line-strong bg-sheet/60 px-5 py-6 sm:px-6">
+      <div className="border border-line-strong bg-sheet/60 px-5 py-6 sm:px-6">
         <p className="flex items-center gap-2.5 font-mono text-mono-xs tracking-[0.1em] text-ink uppercase">
           <span aria-hidden className="size-1.5 rounded-full bg-accent" />
           Signed in
@@ -80,7 +80,7 @@ export function OwnerSignIn() {
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `${id}-error` : undefined}
           onChange={clearError}
-          className="block h-11 w-full rounded-sm border border-line-strong bg-sheet-deep px-3 font-mono text-sm text-ink transition-colors hover:border-ink-soft/60 focus-visible:border-accent focus-visible:outline-offset-1 aria-invalid:border-danger"
+          className="block h-11 w-full border border-line-strong bg-sheet-deep px-3 font-mono text-sm text-ink transition-colors hover:border-ink-soft/60 focus-visible:border-accent focus-visible:outline-offset-1 aria-invalid:border-danger"
         />
         <div aria-live="polite">
           {error && (

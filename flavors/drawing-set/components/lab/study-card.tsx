@@ -28,7 +28,7 @@ export function StudyCard({
       data-scene-label={experiment.title}
       className="press group relative block"
     >
-      <div className="tilt relative overflow-hidden rounded-md border border-line bg-sheet transition-colors duration-(--duration-ui) ease-enter fine:hover:border-accent/40">
+      <div className="tilt relative overflow-hidden border border-line bg-sheet transition-colors duration-(--duration-ui) ease-enter fine:hover:border-accent/40">
         <span
           aria-hidden
           className="tilt-glare pointer-events-none absolute inset-0 z-10"

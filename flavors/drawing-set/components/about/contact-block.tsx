@@ -21,7 +21,7 @@ async function playStampLater() {
 }
 
 /** A 24px hit area with no visual change: the box grows, the text stays put. */
-const hitArea = "inline-flex min-h-6 items-center";
+const hitArea = "inline-flex min-h-11 items-center";
 
 /** The email as a `mailto:` link (works with no JS) plus a copy-to-clipboard button. */
 function CopyEmail({ email }: { email: string }) {
@@ -59,7 +59,7 @@ function CopyEmail({ email }: { email: string }) {
         type="button"
         onClick={() => void copy()}
         aria-label={`Copy ${email} to the clipboard`}
-        className="inline-flex size-8 items-center justify-center rounded-sm text-ink-faint transition-colors duration-(--duration-ui) fine:hover:bg-sheet fine:hover:text-ink"
+        className="inline-flex size-11 items-center justify-center text-ink-faint transition-colors duration-(--duration-ui) fine:hover:bg-sheet fine:hover:text-ink"
       >
         {copied ? (
           <Check aria-hidden strokeWidth={2} className="size-3.5 text-accent" />

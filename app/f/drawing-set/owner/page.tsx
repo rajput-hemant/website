@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { OwnerSignIn } from "@/flavors/drawing-set/components/ask/owner-sign-in";
+import { SheetHead } from "@/flavors/drawing-set/components/sheet/sheet-head";
 import { Page, SceneSlot } from "@/flavors/drawing-set/components/site";
-import { Container, PageHeader } from "@/flavors/drawing-set/components/ui";
+import { Container } from "@/flavors/drawing-set/components/ui";
 import { sheets } from "@/flavors/drawing-set/content";
 
 import { OwnerProvider } from "@/components/semantic/ask/owner-provider";
@@ -19,11 +20,11 @@ export default function OwnerPage() {
     <Page>
       <OwnerProvider>
         <Container>
-          <PageHeader
+          <SheetHead
             sheet={askSheet}
-            eyebrow="Owner sign-in"
+            kind="Owner sign-in"
             title="Owner"
-            lede="Sign in with your passphrase to reply on Ask and moderate new messages right on the site."
+            note="Sign in with your passphrase to reply on Ask and moderate new messages right on the site."
           />
           <SceneSlot route="ask" size="window" />
           <OwnerSignIn />

@@ -46,7 +46,7 @@ export function LinkPreviewCard({ href, preview }: LinkPreviewCardProps) {
   const source = sourceLine(href, preview);
 
   return (
-    <div className="w-80 max-w-[calc(100vw-2rem)] overflow-hidden rounded-md border border-line bg-sheet shadow-lift">
+    <div className="w-80 max-w-[calc(100vw-2rem)] overflow-hidden border border-line bg-sheet shadow-lift">
       <div className="flex items-center gap-2 border-b border-line-strong bg-sheet-deep px-3 py-1.5">
         <span aria-hidden className="size-1.5 shrink-0 bg-accent" />
         <span className="truncate font-mono text-mono-xs tracking-[0.14em] text-ink-faint uppercase">

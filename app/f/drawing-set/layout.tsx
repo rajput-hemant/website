@@ -72,7 +72,10 @@ export default async function DrawingSetLayout({
           <SkipLink />
           <PrefsSync />
           <DrawingFrame />
-          <div className="m-(--frame-inset) pb-[calc(3.5rem+env(safe-area-inset-bottom))] md:pt-3.5 md:pb-0 md:pl-3.5">
+          <div
+            data-site-shell
+            className="m-(--frame-inset) pb-[calc(3.5rem+env(safe-area-inset-bottom))] md:pt-3.5 md:pb-0 md:pl-3.5"
+          >
             <SiteHeader />
             {children}
             <SiteFooter />

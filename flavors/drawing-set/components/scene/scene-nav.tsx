@@ -54,7 +54,7 @@ export function SceneNav({
       aria-label="Drawers"
       className="absolute inset-x-0 top-full z-20 md:inset-y-0 md:right-0 md:left-auto md:w-[180px]"
     >
-      <ol className="flex gap-5 overflow-x-auto px-4 pb-3 md:h-full md:flex-col md:justify-center md:gap-2 md:overflow-visible md:p-0">
+      <ol className="flex [scrollbar-width:none] gap-5 overflow-x-auto [mask-image:linear-gradient(to_right,black_calc(100%-3rem),transparent)] pr-12 pb-3 pl-4 md:h-full md:flex-col md:justify-center md:gap-2 md:overflow-visible md:[mask-image:none] md:p-0">
         {drawers.map((d, i) => (
           <li key={d.id} className="shrink-0">
             <Link
@@ -74,7 +74,7 @@ export function SceneNav({
               onPointerEnter={() => setHovered(d.id)}
               onPointerLeave={() => clearHovered(d.id)}
               onKeyDown={(e) => onKeyDown(e, i)}
-              className="group grid grid-cols-[26px_1fr] items-center gap-x-3 py-1.5 md:grid-rows-[auto_auto]"
+              className="group grid min-h-11 grid-cols-[26px_1fr] items-center gap-x-3 py-1.5 md:min-h-0 md:grid-rows-[auto_auto]"
             >
               <span
                 aria-hidden

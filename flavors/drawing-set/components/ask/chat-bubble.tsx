@@ -91,7 +91,7 @@ export function ChatBubble({
 
       <div
         className={cn(
-          "max-w-full rounded-md rounded-tl-sm border px-4",
+          "max-w-full border px-4",
           size === "lead" ? "py-4 sm:px-5" : "py-3",
           pending
             ? "border-dashed border-ink-faint/40 bg-transparent text-ink-soft"

@@ -24,6 +24,19 @@ export type HeroProps = {
 const mono = "font-mono text-mono-xs tracking-[0.08em] uppercase tabular-nums";
 
 /** Sheet 00: the eyebrow row, the drawing with CTAs over it, the headline, then the dimension and title block. */
+/** Breaks the address after "@" if it must wrap, never mid-word. */
+function emailParts(email: string) {
+  const at = email.indexOf("@");
+  if (at < 0) return email;
+  return (
+    <>
+      {email.slice(0, at)}
+      <wbr />
+      {email.slice(at)}
+    </>
+  );
+}
+
 export function Hero({
   profile,
   firstYear,
@@ -39,7 +52,7 @@ export function Hero({
       ? `${span} ${span === 1 ? "year" : "years"} building for the web`
       : "Building for the web";
   const compactMeasure =
-    span > 0 ? `${span} ${span === 1 ? "year" : "years"} building` : "Building";
+    span > 0 ? `${span} ${span === 1 ? "yr" : "yrs"}` : "Now";
 
   return (
     <section
@@ -118,7 +131,14 @@ export function Hero({
             { label: "Location", value: profile.location },
             {
               label: "Contact",
-              value: <span className="break-all">{profile.email}</span>,
+              value: (
+                <a
+                  href={`mailto:${profile.email}`}
+                  className="[overflow-wrap:anywhere] underline decoration-line underline-offset-2 fine:hover:text-accent"
+                >
+                  {emailParts(profile.email)}
+                </a>
+              ),
             },
           ]}
           sheet={sheet}

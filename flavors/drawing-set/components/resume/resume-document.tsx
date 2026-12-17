@@ -66,7 +66,7 @@ export function ResumeDocument({
         data-scene-section
         className={cn(
           styles.sheet,
-          "space-y-8 pt-4 pb-4 sm:rounded-lg sm:border sm:border-line sm:bg-sheet sm:px-10 sm:py-11 sm:shadow-lift print:space-y-6"
+          "space-y-8 pt-4 pb-4 sm:border sm:border-line sm:bg-sheet sm:px-10 sm:py-11 sm:shadow-lift print:space-y-6"
         )}
       >
         <ResumeHeader profile={profile} />

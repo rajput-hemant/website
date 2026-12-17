@@ -3,12 +3,9 @@ import { GeneralNotes } from "@/flavors/drawing-set/components/about/bio";
 import { ContactTitleBlock } from "@/flavors/drawing-set/components/about/contact-block";
 import { EducationSchedule } from "@/flavors/drawing-set/components/about/education-volume";
 import { SkillsSchedule } from "@/flavors/drawing-set/components/about/skills-case";
+import { SheetHead } from "@/flavors/drawing-set/components/sheet/sheet-head";
 import { Page, SceneSlot } from "@/flavors/drawing-set/components/site";
-import {
-  Container,
-  PageHeader,
-  Section,
-} from "@/flavors/drawing-set/components/ui";
+import { Container, Section } from "@/flavors/drawing-set/components/ui";
 import { sheetFor, sheetTotal } from "@/flavors/drawing-set/content";
 
 import { sitePage } from "@/content/site";
@@ -35,7 +32,12 @@ export default async function AboutPage() {
   return (
     <Page>
       <Container>
-        <PageHeader sheet={sheet} title={page.title} lede={page.description} />
+        <SheetHead
+          sheet={sheet}
+          kind="General notes and schedules"
+          title={page.title}
+          note={page.description}
+        />
 
         <SceneSlot route="about" size="band" />
 

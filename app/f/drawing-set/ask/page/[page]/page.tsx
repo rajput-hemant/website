@@ -3,12 +3,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AskPagination } from "@/flavors/drawing-set/components/ask/ask-pagination";
 import { ChatFeed } from "@/flavors/drawing-set/components/ask/chat-feed";
+import { SheetHead } from "@/flavors/drawing-set/components/sheet/sheet-head";
 import { Page, SceneSlot } from "@/flavors/drawing-set/components/site";
-import {
-  Container,
-  PageHeader,
-  Section,
-} from "@/flavors/drawing-set/components/ui";
+import { Container, Section } from "@/flavors/drawing-set/components/ui";
 
 import {
   askListMetadata,
@@ -48,11 +45,11 @@ export default async function AskListPage({
     <Page>
       <OwnerProvider>
         <Container>
-          <PageHeader
+          <SheetHead
             sheet="06"
-            eyebrow="RFI log"
+            kind="RFI log"
             title="Earlier conversations"
-            lede={
+            note={
               <>
                 Older threads, latest activity first. Have something to say?{" "}
                 <Link
@@ -64,7 +61,7 @@ export default async function AskListPage({
                 .
               </>
             }
-            meta={[{ label: "Drawer", value: `${page} of ${pageCount}` }]}
+            facts={[{ label: "Drawer", value: `${page} of ${pageCount}` }]}
           />
 
           <SceneSlot route="ask" size="band" />

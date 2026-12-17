@@ -26,6 +26,7 @@ import {
   buildActions,
   filter,
   isAction,
+  sheetEntry,
   type ActionItem,
   type Item,
 } from "./items";
@@ -57,6 +58,20 @@ export function CommandDialog({ open, onOpenChange }: CommandDialogProps) {
   const router = useRouter();
   const prefs = usePrefs();
   const restoreFocus = React.useRef(true);
+  // Where focus was when the menu opened, so Escape returns there even when
+  // a shortcut (not the trigger) opened it, e.g. focus on main after the
+  // skip link.
+  const lastFocus = React.useRef<HTMLElement | null>(null);
+  React.useEffect(() => {
+    if (open) return;
+    const remember = (event: FocusEvent) => {
+      if (event.target instanceof HTMLElement) lastFocus.current = event.target;
+    };
+    if (document.activeElement instanceof HTMLElement)
+      lastFocus.current = document.activeElement;
+    document.addEventListener("focusin", remember);
+    return () => document.removeEventListener("focusin", remember);
+  }, [open]);
   const inputRef = React.useRef<HTMLInputElement>(null);
   const {
     close: closeThen,
@@ -176,16 +191,19 @@ export function CommandDialog({ open, onOpenChange }: CommandDialogProps) {
     });
   };
 
-  const renderItem = (item: Item, value = item.id) => (
-    <CommandRow
-      key={value}
-      value={value}
-      item={item}
-      search={search}
-      copied={copiedId === item.id}
-      onSelect={() => select(item)}
-    />
-  );
+  const renderItem = (entry: Item, value = entry.id) => {
+    const item = sheetEntry(entry);
+    return (
+      <CommandRow
+        key={value}
+        value={value}
+        item={item}
+        search={search}
+        copied={copiedId === item.id}
+        onSelect={() => select(item)}
+      />
+    );
+  };
 
   return (
     <>
@@ -199,6 +217,13 @@ export function CommandDialog({ open, onOpenChange }: CommandDialogProps) {
           if (!next) {
             setSearch("");
             setCopiedId(null);
+            const back = lastFocus.current;
+            if (
+              restoreFocus.current &&
+              back?.isConnected &&
+              back !== document.body
+            )
+              back.focus({ preventScroll: true });
           }
           onOpenChangeComplete(next);
         }}
@@ -312,8 +337,7 @@ export function CommandDialog({ open, onOpenChange }: CommandDialogProps) {
               open
             </span>
             <span className="ml-auto flex items-center gap-1.5">
-              <Kbd>g</Kbd>
-              then a key jumps to a page
+              <Kbd>g</Kbd>+ key: go to page
             </span>
           </div>
         </CommandRoot>

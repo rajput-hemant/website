@@ -34,10 +34,7 @@ function ModerationQueue({ className }: { className?: string | undefined }) {
     <section
       aria-labelledby={headingId}
       data-print="hide"
-      className={cn(
-        "rounded-md border border-line-strong bg-sheet/60",
-        className
-      )}
+      className={cn("border border-line-strong bg-sheet/60", className)}
     >
       <header className="flex items-center justify-between gap-4 border-b border-line-strong py-2 pr-2 pl-4">
         <h2

@@ -1,18 +1,15 @@
 import type { Metadata } from "next";
+import { SheetHead } from "@/flavors/drawing-set/components/sheet/sheet-head";
 import { Page, SceneSlot } from "@/flavors/drawing-set/components/site";
 import { SceneView } from "@/flavors/drawing-set/components/site/scene-view";
 import { YearScalePoster } from "@/flavors/drawing-set/components/site/view-posters";
-import {
-  ArrowLink,
-  Container,
-  PageHeader,
-} from "@/flavors/drawing-set/components/ui";
+import { ArrowLink, Container } from "@/flavors/drawing-set/components/ui";
 import { ExperienceTimeline } from "@/flavors/drawing-set/components/work/experience-timeline";
 import {
   YearRail,
   type YearMark,
 } from "@/flavors/drawing-set/components/work/year-rail";
-import { sheetFor } from "@/flavors/drawing-set/content";
+import { pageLede, sheetFor } from "@/flavors/drawing-set/content";
 import { workPageMeta } from "@/flavors/drawing-set/lib/work-page-meta";
 
 import { sitePage } from "@/content/site";
@@ -46,11 +43,12 @@ export default async function WorkPage() {
   return (
     <Page>
       <Container>
-        <PageHeader
+        <SheetHead
+          kind="Chain dimension"
           sheet={sheet}
           title={page.title}
-          lede={page.description}
-          meta={meta}
+          note={pageLede(page.path, page.description)}
+          facts={meta}
         />
 
         <SceneSlot route="work" size="band" />

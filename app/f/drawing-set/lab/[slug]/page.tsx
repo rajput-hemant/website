@@ -2,12 +2,9 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ExperimentStage } from "@/flavors/drawing-set/components/lab/experiment-stage";
 import { ExperimentPoster } from "@/flavors/drawing-set/components/lab/poster";
+import { SheetHead } from "@/flavors/drawing-set/components/sheet/sheet-head";
 import { Page } from "@/flavors/drawing-set/components/site";
-import {
-  Container,
-  PageHeader,
-  Tag,
-} from "@/flavors/drawing-set/components/ui";
+import { Container, Tag } from "@/flavors/drawing-set/components/ui";
 
 import { getLabExperiment, labExperiments } from "@/content/lab";
 import { sitePage } from "@/content/site";
@@ -51,12 +48,12 @@ export default async function LabExperimentPage({
 
   return (
     <Page>
-      <Container className="py-section">
-        <PageHeader
+      <Container className="pb-section">
+        <SheetHead
           sheet="03"
-          eyebrow={`Study ${pad2(n)} · ${listPage.title}`}
+          kind={`Study ${pad2(n)} · ${listPage.title}`}
           title={experiment.title}
-          lede={experiment.description}
+          note={experiment.description}
         />
 
         <div className="mt-4 flex flex-wrap gap-1.5">
@@ -71,7 +68,7 @@ export default async function LabExperimentPage({
             fallback={<ExperimentPoster slug={experiment.slug} />}
             label={personalize(experiment.label, site)}
             hint={experiment.hint}
-            className="aspect-[16/10] rounded-lg border border-line bg-sheet-deep sm:aspect-[21/9]"
+            className="aspect-[16/10] border border-line bg-sheet-deep sm:aspect-[21/9]"
           />
         </div>
       </Container>

@@ -13,7 +13,7 @@ import type { ModerateRequest } from "@/lib/ask/client";
 import { useMessageModeration } from "@/components/semantic/ask/use-message-moderation";
 
 const itemClass =
-  "flex cursor-default items-center gap-2.5 rounded-sm px-2.5 py-1.5 text-sm text-ink outline-none select-none data-highlighted:bg-sheet-deep [&_svg]:size-4 [&_svg]:text-ink-faint";
+  "flex cursor-default items-center gap-2.5 px-2.5 py-1.5 text-sm text-ink outline-none select-none data-highlighted:bg-sheet-deep [&_svg]:size-4 [&_svg]:text-ink-faint";
 
 /** Owner-only overflow menu on a published visitor slip: hide it or mark it as spam. */
 export function MessageMenuPopup({
@@ -51,7 +51,7 @@ export function MessageMenuPopup({
             collisionPadding={12}
             className="z-50"
           >
-            <Menu.Popup className="min-w-40 origin-(--transform-origin) rounded-md border border-line-strong bg-sheet p-1 font-sans shadow-lift transition-[opacity,scale] duration-(--duration-ui) ease-enter outline-none data-ending-style:scale-[0.98] data-ending-style:opacity-0 data-ending-style:ease-exit data-starting-style:scale-[0.98] data-starting-style:opacity-0">
+            <Menu.Popup className="min-w-40 origin-(--transform-origin) border border-line-strong bg-sheet p-1 font-sans shadow-lift transition-[opacity,scale] duration-(--duration-ui) ease-enter outline-none data-ending-style:scale-[0.98] data-ending-style:opacity-0 data-ending-style:ease-exit data-starting-style:scale-[0.98] data-starting-style:opacity-0">
               <Menu.Item className={itemClass} onClick={() => run("reject")}>
                 <EyeOff aria-hidden strokeWidth={1.75} />
                 Hide

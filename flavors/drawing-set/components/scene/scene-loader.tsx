@@ -57,9 +57,17 @@ export function SceneLoader({ route }: { route: SceneRoute }) {
         <button
           type="button"
           onClick={enableTilt}
-          className="absolute top-3 left-4 z-20 border border-line-strong bg-ground px-2 py-1 font-mono text-mono-xs tracking-[0.08em] text-ink-soft uppercase"
+          aria-label="Tilt to turn"
+          className="absolute top-2 right-2 z-20 grid size-11 place-items-center border border-line-strong bg-ground text-ink-soft"
         >
-          Tilt to turn
+          <svg
+            aria-hidden
+            viewBox="0 0 24 24"
+            className="size-5 fill-none stroke-current [stroke-width:1.5]"
+          >
+            <rect x="7" y="3" width="10" height="18" rx="1.5" />
+            <path d="M3 9a9 9 0 0 0 0 6M21 9a9 9 0 0 1 0 6" />
+          </svg>
         </button>
       )}
     </div>

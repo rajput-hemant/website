@@ -51,7 +51,7 @@ export function ChatFeed({
 
 function EmptyFeed() {
   return (
-    <div className="rounded-md border border-dashed border-line-strong px-6 py-12 text-center sm:py-14">
+    <div className="border border-dashed border-line-strong px-6 py-12 text-center sm:py-14">
       <p className="font-display text-2xl font-normal text-ink">
         It&rsquo;s quiet in the tray, for now.
       </p>

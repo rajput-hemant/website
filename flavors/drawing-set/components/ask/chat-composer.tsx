@@ -3,7 +3,7 @@
 import { Button, Kbd } from "@/flavors/drawing-set/components/ui";
 import { playStamp } from "@/flavors/drawing-set/lib/sound/voices";
 import { cn } from "@/flavors/drawing-set/lib/utils";
-import { ArrowUp, Check, CircleAlert, LoaderCircle } from "lucide-react";
+import { Check, CircleAlert, LoaderCircle } from "lucide-react";
 
 import type { PostStatus } from "@/lib/ask/client";
 import { askFieldLimits } from "@/lib/ask/fields";
@@ -122,7 +122,7 @@ export function ChatComposer({
             if (!expanded) textareaRef.current?.focus();
           }}
           className={cn(
-            "rounded-md border border-line-strong bg-sheet transition-all duration-(--duration-ui) ease-enter",
+            "border border-line-strong bg-sheet transition-all duration-(--duration-ui) ease-enter",
             !expanded && "cursor-text",
             "hover:border-ink-soft/50 has-[textarea:focus-visible]:border-accent has-[textarea:focus-visible]:ring-1 has-[textarea:focus-visible]:ring-accent",
             bodyError && "border-danger hover:border-danger",
@@ -202,7 +202,7 @@ export function ChatComposer({
                     ids.nameHint,
                     nameError && ids.nameError
                   )}
-                  className="h-8 w-full min-w-0 rounded-sm bg-transparent px-2 text-sm text-ink placeholder:text-ink-soft hover:bg-sheet-deep focus-visible:bg-sheet-deep focus-visible:outline-offset-0 aria-invalid:text-danger sm:-ml-2"
+                  className="h-8 w-full min-w-0 bg-transparent px-2 text-sm text-ink placeholder:text-ink-soft hover:bg-sheet-deep focus-visible:bg-sheet-deep focus-visible:outline-offset-0 aria-invalid:text-danger sm:-ml-2"
                 />
                 <p id={ids.nameHint} className="sr-only">
                   Shown with your message. Leave it empty to stay anonymous.
@@ -228,18 +228,17 @@ export function ChatComposer({
                 variant="primary"
                 size="sm"
                 magnetic
-                className="press min-w-28 gap-1.5"
+                className="press gap-1.5 whitespace-nowrap"
               >
                 {isSending ? (
                   <>
                     <LoaderCircle aria-hidden className="animate-spin" />
                     Sending
                   </>
+                ) : isReply ? (
+                  "Reply"
                 ) : (
-                  <>
-                    {isReply ? "Reply" : "Send question"}
-                    <ArrowUp aria-hidden strokeWidth={2} />
-                  </>
+                  "Send question"
                 )}
               </Button>
             </div>

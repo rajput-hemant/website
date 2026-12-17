@@ -1,4 +1,7 @@
-import { entriesFor } from "@/flavors/drawing-set/lib/scene/page-state";
+import {
+  entriesFor,
+  type PageEntry,
+} from "@/flavors/drawing-set/lib/scene/page-state";
 import { Group, Matrix4 } from "three";
 
 import { kick } from "@/lib/scene/clock";
@@ -47,14 +50,28 @@ export function createPiles(): ViewModel {
   const rows = measured(measureRows);
   let pointed: string | null = null;
 
+  // The log grouped by year, rebuilt only when the page's entries change.
+  let source: readonly PageEntry[] | null = null;
+  const byYear = new Map<string, PageEntry[]>();
+  const NONE: PageEntry[] = [];
+
   function frame(f: ViewFrame) {
-    const log = entriesFor("now") ?? [];
+    const log = entriesFor("now") ?? NONE;
+    if (log !== source) {
+      source = log;
+      byYear.clear();
+      for (const entry of log) {
+        const list = byYear.get(entry.kind ?? "") ?? [];
+        list.push(entry);
+        byYear.set(entry.kind ?? "", list);
+      }
+    }
     const filtered = log.some((e) => !e.match);
     const w = Math.min(f.width * 0.62, 44);
     const d = w * 0.62;
     let n = 0;
     for (const row of rows.read(f.el)) {
-      const mine = log.filter((e) => e.kind === row.year);
+      const mine = byYear.get(row.year) ?? NONE;
       const lift = f.approach(
         lifts.get(row.year) ?? 0,
         f.motion && pointed === row.year ? 1 : 0,

@@ -118,3 +118,13 @@ export function buildActions({
   }
   return actions;
 }
+
+/**
+ * This edition files the changelog under Now (`/changelog` redirects to
+ * `/now#log`), so ⌘K names the page the way the site does and links it
+ * directly instead of through a redirect.
+ */
+export function sheetEntry<T extends Item>(item: T): T {
+  if (!("href" in item) || item.href !== "/changelog") return item;
+  return { ...item, title: "The log", href: "/now#log" };
+}

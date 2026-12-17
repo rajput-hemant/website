@@ -34,28 +34,28 @@ const themeOptions: { value: Theme; label: React.ReactNode }[] = [
   {
     value: "system",
     label: (
-      <>
+      <span className="inline-flex items-center gap-1.5">
         <Monitor aria-hidden className="size-3.5" />
         Auto
-      </>
+      </span>
     ),
   },
   {
     value: "light",
     label: (
-      <>
+      <span className="inline-flex items-center gap-1.5">
         <Sun aria-hidden className="size-3.5" />
         Light
-      </>
+      </span>
     ),
   },
   {
     value: "dark",
     label: (
-      <>
+      <span className="inline-flex items-center gap-1.5">
         <Moon aria-hidden className="size-3.5" />
         Dark
-      </>
+      </span>
     ),
   },
 ];
@@ -93,6 +93,20 @@ export function CustomizeControls() {
   const id = React.useId();
   const labelId = (name: string) => `${id}-${name}`;
   const motionNoteId = labelId("motion-note");
+  const headingRef = React.useRef<HTMLParagraphElement>(null);
+  // The desktop popover's dialog has no name of its own (the shared Popover
+  // takes no label), so it borrows this heading's.
+  React.useEffect(() => {
+    const heading = headingRef.current;
+    const dialog = heading?.closest('[role="dialog"]');
+    if (
+      heading &&
+      dialog &&
+      !dialog.hasAttribute("aria-label") &&
+      !dialog.hasAttribute("aria-labelledby")
+    )
+      dialog.setAttribute("aria-labelledby", heading.id);
+  }, []);
 
   const setSwitch = (key: SwitchKey, checked: boolean) => {
     const patch: Partial<Prefs> = { [key]: checked };
@@ -103,7 +117,11 @@ export function CustomizeControls() {
 
   return (
     <div className="grid gap-4 p-4">
-      <p className="font-mono text-mono-xs tracking-[0.14em] text-ink uppercase">
+      <p
+        ref={headingRef}
+        id={labelId("title")}
+        className="font-mono text-mono-xs tracking-[0.14em] text-ink uppercase"
+      >
         Customize
       </p>
 
@@ -164,19 +182,21 @@ export function CustomizeControls() {
             (!fineOnly || fine) && (!coarseOnly || coarse)
         )
         .map(({ key, label }) => (
-          <div key={key} className="border-t border-line pt-4">
-            <Switch
-              label={label}
-              checked={prefs[key]}
-              onCheckedChange={(checked: boolean) => setSwitch(key, checked)}
-            />
-          </div>
+          <ControlRow key={key} label={label} labelId={labelId(key)}>
+            <div className="flex justify-end">
+              <Switch
+                aria-labelledby={labelId(key)}
+                checked={prefs[key]}
+                onCheckedChange={(checked: boolean) => setSwitch(key, checked)}
+              />
+            </div>
+          </ControlRow>
         ))}
 
       <RefreshSiteButton
         containerClassName="flex items-center justify-between gap-3 border-t border-line pt-3"
         statusClassName="font-mono text-mono-xs tracking-[0.14em] text-ink-faint uppercase"
-        className="flex items-center gap-1.5 rounded-sm font-mono text-mono-xs text-ink-soft transition-colors duration-(--duration-press) ease-enter hover:text-ink"
+        className="flex items-center gap-1.5 font-mono text-mono-xs text-ink-soft transition-colors duration-(--duration-press) ease-enter hover:text-ink"
       />
       <div className="-mx-4 -mb-4 flex items-center justify-between border-t border-line bg-sheet-deep px-4 py-2.5">
         <span className="font-mono text-mono-xs tracking-[0.14em] text-ink-faint uppercase">
@@ -185,7 +205,7 @@ export function CustomizeControls() {
         <button
           type="button"
           onClick={resetPrefs}
-          className="flex items-center gap-1.5 rounded-sm font-mono text-mono-xs text-ink-soft transition-colors duration-(--duration-press) ease-enter hover:text-ink"
+          className="flex items-center gap-1.5 font-mono text-mono-xs text-ink-soft transition-colors duration-(--duration-press) ease-enter hover:text-ink"
         >
           <RotateCcw aria-hidden strokeWidth={2} className="size-3" />
           Reset

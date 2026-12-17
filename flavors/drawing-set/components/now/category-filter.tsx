@@ -23,7 +23,7 @@ export function CategoryFilter({
         onClick={() => onChange(null)}
         aria-pressed={active === null}
         className={cn(
-          "rounded-sm border px-2 py-1 font-mono text-mono-xs tracking-[0.14em] uppercase transition-colors duration-(--duration-ui)",
+          "inline-flex h-11 items-center border px-3 font-mono text-mono-xs tracking-[0.14em] uppercase transition-colors duration-(--duration-ui) sm:h-8 sm:px-2",
           active === null
             ? "border-accent text-accent"
             : "border-line text-ink-soft fine:hover:text-ink"
@@ -38,7 +38,7 @@ export function CategoryFilter({
           onClick={() => onChange(active === category ? null : category)}
           aria-pressed={active === category}
           className={cn(
-            "rounded-sm border px-2 py-1 font-mono text-mono-xs tracking-[0.14em] uppercase transition-colors duration-(--duration-ui)",
+            "inline-flex h-11 items-center border px-3 font-mono text-mono-xs tracking-[0.14em] uppercase transition-colors duration-(--duration-ui) sm:h-8 sm:px-2",
             active === category
               ? "border-accent text-accent"
               : "border-line text-ink-soft fine:hover:text-ink"

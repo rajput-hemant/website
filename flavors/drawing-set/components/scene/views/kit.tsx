@@ -59,27 +59,35 @@ export function useViewFrame(
   view: { az: number; el: number }
 ) {
   const el = useViewElement(id);
+  // One mutable frame per view, reused every frame: no per-frame allocation.
+  const state = React.useRef<{ moving: boolean; dt: number } | null>(null);
+  const f = React.useRef<ViewFrame | null>(null);
   useFrame((_, delta) => {
     const cam = camera.current;
     if (!el || !cam) return;
-    const dt = Math.min(delta, 0.1);
-    const motion = motionOn();
-    let moving = false;
-    const approach = (cur: number, target: number, k: number) => {
-      if (Math.abs(target - cur) < 1e-3) return target;
-      moving = true;
-      return cur + (target - cur) * (1 - Math.exp(-k * dt));
-    };
-    aim(cam, view.az, view.el);
-    frame({
+    const s = (state.current ??= { moving: false, dt: 0 });
+    s.dt = Math.min(delta, 0.1);
+    s.moving = false;
+    const frameState = (f.current ??= {
       el,
-      width: el.clientWidth,
-      height: el.clientHeight,
-      dt,
-      motion,
-      approach,
+      width: 0,
+      height: 0,
+      dt: 0,
+      motion: false,
+      approach: (cur: number, target: number, k: number) => {
+        if (Math.abs(target - cur) < 1e-3) return target;
+        s.moving = true;
+        return cur + (target - cur) * (1 - Math.exp(-k * s.dt));
+      },
     });
-    if (moving) kick();
+    frameState.el = el;
+    frameState.width = el.clientWidth;
+    frameState.height = el.clientHeight;
+    frameState.dt = s.dt;
+    frameState.motion = motionOn();
+    aim(cam, view.az, view.el);
+    frame(frameState);
+    if (s.moving) kick();
   });
   return el;
 }

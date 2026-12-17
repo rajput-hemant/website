@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { StudyCard } from "@/flavors/drawing-set/components/lab/study-card";
+import { SheetHead } from "@/flavors/drawing-set/components/sheet/sheet-head";
 import { Page, SceneSlot } from "@/flavors/drawing-set/components/site";
-import { Container, PageHeader } from "@/flavors/drawing-set/components/ui";
+import { Container } from "@/flavors/drawing-set/components/ui";
 
 import { labExperiments } from "@/content/lab";
 import { sitePage } from "@/content/site";
@@ -28,12 +29,12 @@ export function generateMetadata(): Promise<Metadata> {
 export default function LabPage() {
   return (
     <Page>
-      <Container className="py-section">
-        <PageHeader
+      <Container className="pb-section">
+        <SheetHead
           sheet="03"
-          eyebrow="Studies"
+          kind="Studies"
           title={page.title}
-          lede={page.description}
+          note={page.description}
         />
 
         <SceneSlot route="lab" size="band" />
