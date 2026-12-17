@@ -167,6 +167,22 @@ export type Project = {
     alt?: string;
     _type: "image";
   };
+  sections?: Array<{
+    heading?: string;
+    body?: RichText;
+    _type: "projectSection";
+    _key: string;
+  }>;
+  figures?: Array<{
+    asset?: SanityImageAssetReference;
+    media?: unknown;
+    hotspot?: SanityImageHotspot;
+    crop?: SanityImageCrop;
+    alt?: string;
+    caption?: string;
+    _type: "figure";
+    _key: string;
+  }>;
   stack?: Array<string>;
   github?: string;
   live?: string;
@@ -449,7 +465,7 @@ export type EXPERIENCE_QUERY_RESULT = Array<{
 
 // Source: sanity/lib/queries.ts
 // Variable: PROJECTS_QUERY
-// Query: *[_type == "project"] | order(featured desc, coalesce(order, 1000) asc, year desc){  _id,  "slug": slug.current,  name,  tagline,  description,  image {  alt,  asset->{    _id,    url,    metadata { lqip, dimensions { width, height } }  },  crop,  hotspot},  stack,  github,  live,  featured,  status,  year}
+// Query: *[_type == "project"] | order(featured desc, coalesce(order, 1000) asc, year desc){  _id,  "slug": slug.current,  name,  tagline,  description,  image {  alt,  asset->{    _id,    url,    metadata { lqip, dimensions { width, height } }  },  crop,  hotspot},  stack,  github,  live,  featured,  status,  year,  sections[]{ _key, heading, body },  figures[]{    _key,    caption,    alt,    asset->{ _id, url, metadata { lqip, dimensions { width, height } } },    crop,    hotspot  }}
 export type PROJECTS_QUERY_RESULT = Array<{
   _id: string;
   slug: string | null;
@@ -478,6 +494,29 @@ export type PROJECTS_QUERY_RESULT = Array<{
   featured: boolean | null;
   status: "active" | "archived" | "maintained" | "wip" | null;
   year: number | null;
+  sections: Array<{
+    _key: string;
+    heading: string | null;
+    body: RichText | null;
+  }> | null;
+  figures: Array<{
+    _key: string;
+    caption: string | null;
+    alt: string | null;
+    asset: {
+      _id: string;
+      url: string | null;
+      metadata: {
+        lqip: string | null;
+        dimensions: {
+          width: number | null;
+          height: number | null;
+        } | null;
+      } | null;
+    } | null;
+    crop: SanityImageCrop | null;
+    hotspot: SanityImageHotspot | null;
+  }> | null;
 }>;
 
 // Source: sanity/lib/queries.ts
