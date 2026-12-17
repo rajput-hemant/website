@@ -30,6 +30,10 @@ import {
   PREFS_KEY as pressKey,
   defaultPrefs as pressPrefs,
 } from "@/flavors/press/lib/prefs";
+import {
+  PREFS_KEY as rakingKey,
+  defaultPrefs as rakingPrefs,
+} from "@/flavors/raking/lib/prefs";
 import type { LiveFlavorId } from "@/flavors/registry";
 import {
   PREFS_KEY as surfaceKey,
@@ -74,6 +78,7 @@ export const editionPrefs: Record<LiveFlavorId, EditionPrefs> = {
   mission: { storageKey: missionKey, defaults: missionPrefs },
   maquette: { storageKey: maquetteKey, defaults: maquettePrefs },
   calibre: { storageKey: calibreKey, defaults: calibrePrefs },
+  raking: { storageKey: rakingKey, defaults: rakingPrefs },
 };
 
 export function prefsForVariant(

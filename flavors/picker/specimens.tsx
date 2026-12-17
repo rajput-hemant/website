@@ -1,5 +1,9 @@
+import { collection } from "@/flavors/raking/lib/collection";
+import { drawGarden } from "@/flavors/raking/lib/garden/drawing";
+import { gardenModel } from "@/flavors/raking/lib/garden/model";
 import type { FlavorMeta, LiveFlavorId } from "@/flavors/registry";
 
+import { projects as fallbackProjects } from "@/content/fallback/projects";
 import type { SiteIdentity } from "@/lib/data/identity";
 
 type Swatch = FlavorMeta["swatch"];
@@ -1101,6 +1105,44 @@ function CalibreSpecimen({ ground, ink, accent }: Swatch) {
   );
 }
 
+/** The edition's own model: the sample projects set as stones, drawn as its poster is. */
+function RakingSpecimen({ ground, ink, accent }: Swatch) {
+  const plan = drawGarden(
+    gardenModel(collection(fallbackProjects).sources, "wide"),
+    0
+  );
+  const top = plan.horizon * plan.height;
+  return (
+    <svg viewBox="0 0 400 280" {...svgProps}>
+      <rect width="400" height="280" fill={ground} />
+      <svg
+        viewBox={`120 ${top - 40} 760 ${(760 * 280) / 400}`}
+        width="400"
+        height="280"
+        preserveAspectRatio="xMidYMid slice"
+      >
+        <g fill="none" stroke={ink} strokeWidth="0.9">
+          {plan.rows.map((row, i) => (
+            <path key={`r${i}`} d={row.d} strokeOpacity={row.opacity * 0.4} />
+          ))}
+          {plan.rings.map((ring, i) => (
+            <path key={`g${i}`} d={ring.d} strokeOpacity={ring.opacity * 0.5} />
+          ))}
+        </g>
+        {plan.focus ? (
+          <path d={plan.focus} fill="none" stroke={accent} strokeWidth="1.6" />
+        ) : null}
+        {plan.stones.map((stone) => (
+          <g key={stone.index}>
+            <path d={stone.foot} fill={ink} opacity="0.15" />
+            <path d={stone.outline} fill={ink} opacity="0.86" />
+          </g>
+        ))}
+      </svg>
+    </svg>
+  );
+}
+
 export const liveSpecimens: Record<
   LiveFlavorId,
   (swatch: Swatch, who: SiteIdentity) => React.ReactNode
@@ -1116,6 +1158,7 @@ export const liveSpecimens: Record<
   mission: MissionSpecimen,
   maquette: MaquetteSpecimen,
   calibre: CalibreSpecimen,
+  raking: RakingSpecimen,
 };
 
 /** A generic page in an unbuilt edition's palette. */

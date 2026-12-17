@@ -1,0 +1,534 @@
+/* Scan only this edition, so another flavor's classes never leak in. */
+@import "tailwindcss" source(none);
+@source "./";
+/* Generated merge tables: their packed strings would read as class names. */
+@source not "./lib/cn-tables.ts";
+@source "../../app/f/raking";
+@import "../../components/semantic/prefs/color-scheme.css";
+@import "../../components/semantic/command/shortcut-label.css";
+
+/* The pre-paint script resolves `theme: system`, so `dark:` follows data-theme. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+@custom-variant motion (&:where([data-motion="on"], [data-motion="on"] *));
+@custom-variant fine (@media (hover: hover) and (pointer: fine));
+
+/*
+ * The Raking Light palette (docs/flavors/raking.md). By day paper and sumi
+ * ink, the gravel a shade darker than the page; after dark the same garden
+ * under the moon, blue-grey and quiet. One accent only, a bengara red, kept
+ * for the stone a page is about, a link's hover and the focus ring. Each
+ * token is one light-dark() pair, resolved by color-scheme, which
+ * data-theme pins, so an explicit choice wins over the OS.
+ */
+@theme static {
+  --color-ground: light-dark(#efede7, #101214);
+  --color-raise: light-dark(#f6f4ef, #171a1d);
+  --color-sunk: light-dark(#e6e3db, #0b0c0e);
+  --color-ink: light-dark(#1c1c1a, #e4e2dc);
+  --color-soft: light-dark(#4a4843, #b4b2ab);
+  --color-faint: light-dark(#66635c, #8f8d87);
+  --color-line: light-dark(rgb(28 28 26 / 0.12), rgb(228 226 220 / 0.12));
+  --color-line-strong: light-dark(rgb(28 28 26 / 0.42), rgb(228 226 220 / 0.4));
+
+  --color-accent: light-dark(#a33a22, #e48a6c);
+  --color-danger: light-dark(#a3170f, #ff8f7a);
+  --color-focus: light-dark(#a33a22, #e48a6c);
+
+  /* The garden: read by the scene through tokenColor() and by the drawing. */
+  --color-gravel: light-dark(#dad6cb, #59626c);
+  --color-crest: light-dark(#34322d, #c9d2dc);
+  --color-stone: light-dark(#3d3b36, #24272a);
+  --color-stone-lit: light-dark(#6d6960, #555b62);
+  --color-veranda: light-dark(#2a2622, #070809);
+}
+
+@theme {
+  --font-display:
+    var(--font-letters), "Hedvig Letters Serif", ui-serif, Georgia, serif;
+  --font-sans:
+    var(--font-text), "Red Hat Text", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-display);
+
+  --text-label: 0.71875rem;
+  --text-label--line-height: 1.35;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.6;
+  --text-base: 1.0625rem;
+  --text-base--line-height: 1.8;
+  --text-lead: clamp(1.1875rem, 1.05rem + 0.4vw, 1.4375rem);
+  --text-lead--line-height: 1.65;
+  --text-h3: clamp(1.3125rem, 1.15rem + 0.5vw, 1.625rem);
+  --text-h3--line-height: 1.3;
+  --text-h2: clamp(1.875rem, 1.4rem + 1.6vw, 2.875rem);
+  --text-h2--line-height: 1.15;
+  --text-title: clamp(2.5rem, 1.6rem + 3.4vw, 4.75rem);
+  --text-title--line-height: 1.05;
+  --text-name: clamp(2.75rem, 1.5rem + 4.6vw, 6rem);
+  --text-name--line-height: 1.02;
+
+  --spacing-gutter: clamp(1.25rem, 0.4rem + 3.4vw, 5rem);
+  --spacing-section: clamp(6rem, 3.5rem + 8vw, 12rem);
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in: cubic-bezier(0.55, 0.05, 0.68, 0.19);
+  --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@layer base {
+  :root {
+    color-scheme: light dark;
+    --duration-press: 110ms;
+    --duration-ui: 220ms;
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+  }
+
+  html {
+    background: var(--color-ground);
+    scrollbar-gutter: stable;
+    scroll-padding-top: 1.5rem;
+  }
+
+  body {
+    min-height: 100svh;
+    overflow-x: clip;
+    color: var(--color-ink);
+    background: var(--color-ground);
+    font-family: var(--font-display);
+    font-size: var(--text-base);
+    line-height: var(--text-base--line-height);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    font-kerning: normal;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-weight: 400;
+    letter-spacing: -0.012em;
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+    hanging-punctuation: first;
+  }
+
+  ::selection {
+    background: var(--color-ink);
+    color: var(--color-ground);
+  }
+
+  :focus-visible {
+    outline: 1.5px solid var(--color-focus);
+    outline-offset: 4px;
+  }
+
+  a {
+    text-underline-offset: 0.24em;
+    text-decoration-thickness: 1px;
+  }
+
+  mark {
+    background: color-mix(in srgb, var(--color-accent) 16%, transparent);
+    color: inherit;
+    padding: 0 0.15em;
+  }
+}
+
+/* Scrollbars: a ground-coloured track and a hairline thumb, red under the hand. */
+@layer base {
+  html {
+    scrollbar-color: var(--color-line-strong) var(--color-ground);
+  }
+
+  * {
+    scrollbar-width: thin;
+  }
+
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: var(--color-ground);
+  }
+
+  ::-webkit-scrollbar-thumb {
+    border: 3px solid var(--color-ground);
+    background: var(--color-line-strong);
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--color-accent);
+  }
+}
+
+/* Small gothic labels: widely tracked capitals, tabular figures. */
+@utility label {
+  font-family: var(--font-sans);
+  font-size: var(--text-label);
+  line-height: var(--text-label--line-height);
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-faint);
+}
+
+/* A plate caption's voice: the serif, small and soft. */
+@utility caption {
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: 0.005em;
+}
+
+/* Running text set vertically in the margin, as a plate's spine. */
+@utility spine {
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+}
+
+@utility figures {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+@layer components {
+  /*
+   * The plate. Its poster and canvas fade out at both sides, so the gravel
+   * runs off into the page rather than stopping at a box.
+   */
+  .rl-plate {
+    container-type: size;
+    background: var(--color-ground);
+  }
+
+  .rl-plate-layer,
+  .rl-plate [data-scene-root] {
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      #000 9%,
+      #000 91%,
+      transparent
+    );
+  }
+
+  .rl-stop-ground {
+    stop-color: var(--color-ground);
+  }
+
+  .rl-stop-gravel {
+    stop-color: var(--color-gravel);
+  }
+
+  .rl-stop-stone {
+    stop-color: var(--color-stone);
+  }
+
+  .rl-stop-stone-lit {
+    stop-color: var(--color-stone-lit);
+  }
+
+  .rl-crest path {
+    fill: none;
+    stroke: var(--color-crest);
+    stroke-width: 0.9;
+    vector-effect: non-scaling-stroke;
+    opacity: 0.42;
+  }
+
+  .rl-foot {
+    fill: var(--color-stone);
+    opacity: 0.22;
+  }
+
+  .rl-focus-ring {
+    fill: none;
+    stroke: var(--color-accent);
+    stroke-width: 1.5;
+    vector-effect: non-scaling-stroke;
+  }
+
+  /* The edge of the veranda: one dark board, the frame of every view. */
+  .rl-veranda {
+    height: clamp(0.3125rem, 0.9cqh, 0.5rem);
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      #000 6%,
+      #000 94%,
+      transparent
+    );
+    background:
+      linear-gradient(
+        to bottom,
+        rgb(255 255 255 / 0.07),
+        transparent 30%,
+        rgb(0 0 0 / 0.25)
+      ),
+      var(--color-veranda);
+  }
+
+  /* Figures on the plate: set above each stone on a hairline. */
+  .rl-tag {
+    left: var(--tx);
+    top: var(--ty);
+    display: grid;
+    justify-items: center;
+    translate: -50% calc(-100% - 0.5rem);
+    font-family: var(--font-sans);
+    font-size: min(2.6cqw, 0.75rem);
+    letter-spacing: 0.08em;
+    line-height: 1.3;
+    white-space: nowrap;
+    color: var(--color-ink);
+  }
+
+  @media (min-width: 48rem) {
+    .rl-tag {
+      left: var(--wx);
+      top: var(--wy);
+      font-size: min(1.25cqw, 0.75rem);
+    }
+  }
+
+  .rl-tag::after {
+    content: "";
+    width: 1px;
+    height: 0.9rem;
+    margin-top: 0.3rem;
+    background: currentColor;
+    opacity: 0.45;
+  }
+
+  .rl-tag-name {
+    order: -1;
+    margin-bottom: 0.2rem;
+    font-family: var(--font-display);
+    font-size: 1.15em;
+    letter-spacing: 0;
+    opacity: 0;
+    transition: opacity var(--duration-ui) var(--ease-out);
+  }
+
+  .rl-tag[data-scene-active],
+  .rl-tag[data-focus] {
+    color: var(--color-accent);
+  }
+
+  .rl-tag[data-scene-active] .rl-tag-name,
+  .rl-plate:not(:has([data-scene-active])) .rl-tag[data-focus] .rl-tag-name {
+    opacity: 1;
+    color: var(--color-ink);
+  }
+
+  html:not(:has([data-scene-root][data-scene-live])) .rl-light-caption {
+    visibility: hidden;
+  }
+
+  /* Stone glyphs in the key: a footprint and its rings. */
+  .rl-glyph-ring {
+    fill: none;
+    stroke: var(--color-line-strong);
+    stroke-width: 0.6;
+  }
+
+  .rl-glyph-stone {
+    fill: var(--color-stone);
+  }
+
+  [data-scene-item][data-scene-active] .rl-glyph-ring,
+  [aria-current="page"] .rl-glyph-ring {
+    stroke: var(--color-accent);
+  }
+
+  .panel {
+    background: var(--color-raise);
+    box-shadow: inset 0 0 0 1px var(--color-line);
+  }
+
+  .press {
+    transition: scale var(--duration-press) var(--ease-out);
+  }
+
+  .press:active {
+    scale: 0.97;
+  }
+
+  [data-motion="off"] .press:active {
+    scale: 0.99;
+  }
+}
+
+/* Motion off (OS or preference): no travel; colour and opacity still ease, shorter. */
+[data-motion="off"] *,
+[data-motion="off"] *::before,
+[data-motion="off"] *::after {
+  scroll-behavior: auto !important;
+  animation-duration: 1ms !important;
+  animation-iteration-count: 1 !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-motion]) *,
+  html:not([data-motion]) *::before,
+  html:not([data-motion]) *::after {
+    animation-duration: 1ms !important;
+    transition-duration: 120ms !important;
+  }
+}
+
+/*
+ * Page changes: the old page fades, the new one settles in from a few
+ * pixels below, like gravel coming to rest. The header stays put.
+ */
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+
+::view-transition-group(rl-header),
+::view-transition-group(rl-canvas) {
+  animation: none;
+}
+
+::view-transition-group(rl-header) {
+  z-index: 100;
+}
+
+::view-transition-old(rl-header),
+::view-transition-old(rl-canvas) {
+  display: none;
+}
+
+::view-transition-new(rl-header),
+::view-transition-new(rl-canvas) {
+  animation: none;
+}
+
+::view-transition-old(.rl-page-out) {
+  animation: rl-out 140ms var(--ease-in) both;
+}
+
+::view-transition-new(.rl-page-in) {
+  animation: rl-in 420ms var(--ease-enter) 60ms both;
+}
+
+@keyframes rl-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes rl-in {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+  }
+}
+
+[data-motion="off"]::view-transition-new(.rl-page-in) {
+  animation: rl-fade 140ms linear both;
+}
+
+@keyframes rl-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@page {
+  size: A4;
+  margin: 14mm 16mm;
+}
+
+/*
+ * Print: black ink on white from either theme. The canvas never prints; the
+ * drawing of the mobile does, at full strength even if it had faded out for
+ * the live scene. Nothing animates on the way to paper.
+ */
+@media print {
+  [data-print="hide"],
+  canvas,
+  [data-scene-root] {
+    display: none !important;
+  }
+
+  /* Every light-dark() token resolves to its daylight value on paper. */
+  :root,
+  :root[data-theme="dark"] {
+    color-scheme: light !important;
+  }
+
+  html,
+  body {
+    background: white !important;
+    color: black !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+
+  [data-scene-poster] {
+    opacity: 1 !important;
+    visibility: visible !important;
+  }
+
+  .rl-plate {
+    break-inside: avoid;
+  }
+
+  .rl-plate-layer {
+    mask-image: none;
+  }
+
+  .rl-crest path {
+    stroke: black;
+  }
+
+  .rl-tag {
+    color: black !important;
+  }
+
+  a {
+    color: black !important;
+    text-decoration: none;
+  }
+
+  html:has(.rl-sheet) {
+    font-size: 11px;
+  }
+
+  .rl-sheet {
+    max-width: none !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+    background: none !important;
+  }
+
+  .rl-sheet,
+  .rl-sheet * {
+    color: #000 !important;
+    border-color: #000 !important;
+  }
+
+  .rl-sheet h2 {
+    break-after: avoid;
+  }
+
+  .print-keep {
+    break-inside: avoid;
+  }
+}

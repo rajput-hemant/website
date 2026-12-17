@@ -1,0 +1,312 @@
+import {
+  drawGarden,
+  hull,
+  simplify,
+} from "@/flavors/raking/lib/garden/drawing";
+import {
+  BAND,
+  ellipseDistance,
+  fieldDistance,
+  PITCH,
+  rakedHeight,
+  ringPhase,
+} from "@/flavors/raking/lib/garden/field";
+import {
+  frameFor,
+  FRAMES,
+  groundAt,
+  project,
+} from "@/flavors/raking/lib/garden/frame";
+import {
+  groupsInWords,
+  groupSizes,
+  placeStones,
+} from "@/flavors/raking/lib/garden/layout";
+import { dayFraction, lightAt } from "@/flavors/raking/lib/garden/light";
+import {
+  decodeBoard,
+  encodeBoard,
+  figureOf,
+  gardenModel,
+  itemStone,
+  stoneItem,
+} from "@/flavors/raking/lib/garden/model";
+import {
+  createRakeField,
+  REST,
+  SETTLE_SECONDS,
+} from "@/flavors/raking/lib/garden/rake";
+import {
+  formOf,
+  gardenStones,
+  type StoneSource,
+} from "@/flavors/raking/lib/garden/stones";
+import { describe, expect, it } from "vitest";
+
+import { projects } from "@/content/fallback/projects";
+
+const source = (
+  slug: string,
+  status: string,
+  stack = 3,
+  featured = false
+): StoneSource => ({
+  slug,
+  name: slug,
+  status,
+  year: 2023,
+  stack,
+  featured,
+});
+
+const sample = projects.map((p) => ({
+  slug: p.slug,
+  name: p.name,
+  status: p.status,
+  year: p.year,
+  stack: p.stack.length,
+  featured: p.featured,
+}));
+
+describe("garden stones", () => {
+  it("reads the form from status, and stands a featured project up", () => {
+    expect(formOf("active")).toBe("standing");
+    expect(formOf("wip")).toBe("arching");
+    expect(formOf("maintained")).toBe("flat");
+    expect(formOf("archived")).toBe("reclining");
+    expect(formOf("maintained", true)).toBe("standing");
+    expect(formOf("archived", true)).toBe("arching");
+    expect(formOf("unknown")).toBe("flat");
+  });
+
+  it("is deterministic and grows with the stack and with featuring", () => {
+    const a = gardenStones([source("alpha", "maintained", 1)]);
+    const b = gardenStones([source("alpha", "maintained", 1)]);
+    expect(a).toEqual(b);
+    const [small] = gardenStones([source("x", "maintained", 0)]);
+    const [large] = gardenStones([source("x", "maintained", 6)]);
+    const [featured] = gardenStones([source("x", "maintained", 6, true)]);
+    expect(small && large && small.rx < large.rx).toBe(true);
+    expect(large && featured && large.rx < featured.rx).toBe(true);
+  });
+
+  it("sets standing stones taller than their footprint, reclining ones long and low", () => {
+    const [standing, reclining] = gardenStones([
+      source("s", "active"),
+      source("r", "archived"),
+    ]);
+    if (!standing || !reclining) throw new Error("no stones");
+    expect(standing.height).toBeGreaterThan((standing.rx + standing.rz) / 2);
+    expect(reclining.height).toBeLessThan(reclining.rz);
+    expect(reclining.rx / reclining.rz).toBeGreaterThan(1.4);
+  });
+});
+
+describe("composition", () => {
+  it("groups stones in odd numbers, largest first", () => {
+    expect(groupSizes(0)).toEqual([]);
+    expect(groupSizes(1)).toEqual([1]);
+    expect(groupSizes(3)).toEqual([3]);
+    expect(groupSizes(9)).toEqual([5, 3, 1]);
+    expect(groupSizes(15)).toEqual([5, 3, 3, 3, 1]);
+    for (let n = 1; n <= 24; n++) {
+      const sizes = groupSizes(n);
+      expect(sizes.reduce((a, b) => a + b, 0)).toBe(n);
+      for (let i = 1; i < sizes.length; i++) {
+        expect(sizes[i] ?? 0).toBeLessThanOrEqual(sizes[i - 1] ?? 0);
+      }
+      // Every group but a remainder of two is odd.
+      expect(sizes.filter((s) => s % 2 === 0).length).toBeLessThanOrEqual(1);
+    }
+    expect(groupsInWords(9)).toBe("five, three and one");
+  });
+
+  it("places every stone on the plate, none touching, the same every time", () => {
+    for (const frame of Object.values(FRAMES)) {
+      const placed = placeStones(gardenStones(sample), frame);
+      expect(placed).toEqual(placeStones(gardenStones(sample), frame));
+      expect(placed.map((s) => s.index)).toEqual(sample.map((_, i) => i));
+      for (const s of placed) {
+        const at = project(frame, [s.x, 0, s.z]);
+        expect(at.x).toBeGreaterThan(0.05);
+        expect(at.x).toBeLessThan(0.95);
+        expect(at.y).toBeGreaterThan(0.15);
+        expect(at.y).toBeLessThan(0.95);
+      }
+      for (const a of placed) {
+        for (const b of placed) {
+          if (a.index >= b.index) continue;
+          const gap = Math.hypot(a.x - b.x, a.z - b.z);
+          expect(gap).toBeGreaterThan(
+            Math.min(a.rx, a.rz) + Math.min(b.rx, b.rz)
+          );
+        }
+      }
+    }
+  });
+
+  it("is asymmetric: the main group sits off centre", () => {
+    const { stones, frame } = gardenModel(sample, "wide");
+    const main = stones.filter((s) => s.group === 0);
+    const cx = main.reduce((sum, s) => sum + s.x, 0) / main.length;
+    expect(Math.abs(project(frame, [cx, 0, 0]).x - 0.5)).toBeGreaterThan(0.05);
+  });
+});
+
+describe("the view from the veranda", () => {
+  it("projects and casts back to the gravel consistently", () => {
+    for (const frame of Object.values(FRAMES)) {
+      const hit = groundAt(frame, 0.3, 0.7);
+      if (!hit) throw new Error("no ground");
+      const back = project(frame, [hit[0], 0, hit[1]]);
+      expect(back.x).toBeCloseTo(0.3, 6);
+      expect(back.y).toBeCloseTo(0.7, 6);
+    }
+    expect(groundAt(FRAMES.wide, 0.5, -1)).toBeNull();
+    expect(frameFor(2).shape).toBe("wide");
+    expect(frameFor(0.8).shape).toBe("tall");
+  });
+});
+
+describe("the raked field", () => {
+  const stone = { x: 0, z: 0, rx: 0.4, rz: 0.2, angle: 0.3 };
+
+  it("measures distance to an ellipse's edge", () => {
+    expect(ellipseDistance({ ...stone, angle: 0 }, 0.6, 0)).toBeCloseTo(0.2, 3);
+    expect(ellipseDistance({ ...stone, angle: 0 }, 0, 0.5)).toBeCloseTo(0.3, 2);
+    expect(ellipseDistance(stone, 0, 0)).toBeLessThan(0);
+  });
+
+  it("rings a stone and runs straight rows beyond the band", () => {
+    const stones = [stone];
+    expect(fieldDistance(stones, 3, 3)).toBeGreaterThan(BAND);
+    // Far out, crests fall on z = k * PITCH.
+    expect(rakedHeight(stones, 3, 5 * PITCH)).toBeCloseTo(1, 5);
+    expect(rakedHeight(stones, 3, 5.5 * PITCH)).toBeCloseTo(0, 5);
+    // Inside the band, crests sit half a pitch past each trough.
+    const crestD = 0.045 + 1.5 * PITCH;
+    expect(ringPhase(crestD)).toBeCloseTo(1.5, 6);
+  });
+});
+
+describe("light", () => {
+  it("rakes low in the morning and evening and stands high at noon", () => {
+    const morning = lightAt(7, false);
+    const noon = lightAt(12, false);
+    const evening = lightAt(18.5, false);
+    expect(morning.elevation).toBeLessThan(20);
+    expect(evening.elevation).toBeLessThan(20);
+    expect(noon.elevation).toBeGreaterThan(55);
+    // The sun crosses from left to right behind the garden.
+    expect(morning.dir[0]).toBeLessThan(0);
+    expect(evening.dir[0]).toBeGreaterThan(0);
+    expect(morning.dir[2]).toBeLessThan(0);
+    expect(Math.hypot(...noon.dir)).toBeCloseTo(1, 6);
+    expect(dayFraction(3)).toBeGreaterThan(0);
+  });
+
+  it("is moonlight in the dark theme, cool and dim", () => {
+    const moon = lightAt(12, true);
+    expect(moon.phase).toBe("moon");
+    expect(moon.color[2]).toBeGreaterThan(moon.color[0]);
+    expect(moon.ambient).toBeLessThan(lightAt(12, false).ambient);
+  });
+});
+
+describe("the board", () => {
+  it("round-trips and rejects anything malformed", () => {
+    const board = encodeBoard(sample, 2);
+    const back = decodeBoard(board);
+    expect(back.focus).toBe(2);
+    expect(back.sources.map((s) => s.slug)).toEqual(sample.map((s) => s.slug));
+    expect(back.sources[0]?.stack).toBe(sample[0]?.stack);
+    expect(decodeBoard("nope")).toEqual({ sources: [], focus: -1 });
+    expect(decodeBoard(null)).toEqual({ sources: [], focus: -1 });
+    expect(decodeBoard(encodeBoard(sample, 99)).focus).toBe(-1);
+    expect(itemStone(stoneItem(4))).toBe(4);
+    expect(itemStone("el:1")).toBe(-1);
+    expect(figureOf(0)).toBe("01");
+  });
+});
+
+describe("the poster", () => {
+  it("draws rows, rings, every stone and the focus from the model", () => {
+    const drawing = drawGarden(gardenModel(sample, "wide"), 1);
+    expect(drawing.width / drawing.height).toBeCloseTo(2, 2);
+    expect(drawing.rows.length).toBeGreaterThan(20);
+    expect(drawing.rings.length).toBeGreaterThan(sample.length > 0 ? 3 : 0);
+    expect(drawing.stones).toHaveLength(sample.length);
+    expect(drawing.focus).toMatch(/^M/);
+    expect(drawing.labels).toHaveLength(sample.length);
+    for (const l of drawing.labels) {
+      expect(l.u).toBeGreaterThan(0);
+      expect(l.u).toBeLessThan(1);
+    }
+    expect(drawGarden(gardenModel(sample, "wide")).focus).toBeNull();
+  });
+
+  it("draws an empty garden as rows alone", () => {
+    const drawing = drawGarden(gardenModel([], "tall"));
+    expect(drawing.stones).toHaveLength(0);
+    expect(drawing.rings).toHaveLength(0);
+    expect(drawing.rows.length).toBeGreaterThan(10);
+  });
+
+  it("simplifies a line and hulls a point cloud", () => {
+    const line: [number, number][] = [
+      [0, 0],
+      [1, 0.01],
+      [2, 0],
+      [3, 2],
+    ];
+    expect(simplify(line, 0.1)).toEqual([
+      [0, 0],
+      [2, 0],
+      [3, 2],
+    ]);
+    expect(
+      hull([
+        [0, 0],
+        [2, 0],
+        [1, 1],
+        [2, 2],
+        [0, 2],
+      ])
+    ).toHaveLength(4);
+  });
+});
+
+describe("the rake", () => {
+  const rect = { x0: -2, z0: -2, x1: 2, z1: 2 };
+
+  it("marks a stroke with its direction and offsets across it", () => {
+    const field = createRakeField(rect, 64, 64);
+    expect(field.stroke(-1, 0, 1, 0, 1)).toBe(true);
+    expect(field.peak()).toBeGreaterThan(0.5);
+    // A texel just left of the stroke (z above) has a signed offset.
+    const i = 32;
+    const j = 33;
+    const k = (j * 64 + i) * 4;
+    expect(field.data[k + 1]).toBeCloseTo(1, 5);
+    expect(Math.abs(field.data[k + 3] ?? 0)).toBeGreaterThan(0);
+  });
+
+  it("refuses to rake through a stone", () => {
+    const field = createRakeField(rect, 32, 32, () => true);
+    expect(field.stroke(-1, 0, 1, 0, 1)).toBe(false);
+    expect(field.peak()).toBe(0);
+  });
+
+  it("settles back to clear, and then stops asking for frames", () => {
+    const field = createRakeField(rect, 32, 32);
+    field.stroke(-1, 0, 1, 0, 1);
+    let frames = 0;
+    while (field.settle(1 / 60)) frames++;
+    const seconds = frames / 60;
+    expect(seconds).toBeGreaterThan(SETTLE_SECONDS);
+    expect(seconds).toBeLessThan(SETTLE_SECONDS * 6);
+    expect(field.peak()).toBeLessThan(REST);
+    expect(field.data.every((v) => v === 0)).toBe(true);
+    expect(field.settle(1 / 60)).toBe(false);
+  });
+});
