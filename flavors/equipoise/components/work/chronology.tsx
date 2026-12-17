@@ -74,7 +74,7 @@ export function Chronology({
             </span>
             <span
               aria-hidden
-              className="relative col-start-2 h-2.5 sm:col-start-auto"
+              className="relative col-start-2 row-start-2 h-2.5 self-center sm:col-start-auto sm:row-start-auto"
             >
               <span className="absolute inset-x-0 top-1/2 h-px bg-line" />
               <span
@@ -89,7 +89,7 @@ export function Chronology({
                 style={{ left: at(end) }}
               />
             </span>
-            <span className="col-start-2 text-sm figures sm:col-start-auto sm:text-right">
+            <span className="col-start-1 row-start-2 text-sm figures sm:col-start-auto sm:row-start-auto sm:text-right">
               {formatTenure(role.startDate, role.endDate ?? today)}
               {running ? <span className="sr-only">, current role</span> : null}
             </span>

@@ -36,7 +36,7 @@ export async function SiteFooter() {
           />
         </div>
         <nav aria-label="More pages">
-          <ul className="flex flex-wrap gap-x-7">
+          <ul className="flex flex-wrap gap-x-4.5 sm:gap-x-7">
             {more.map((item) => (
               <li key={item.href}>
                 <Link href={item.href} className={linkClass}>
