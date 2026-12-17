@@ -2,15 +2,11 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { pages } from "@/flavors/darkroom/content";
+import { frameNumber, pages } from "@/flavors/darkroom/content";
 import { STOCK } from "@/flavors/darkroom/lib/roll";
 import { cn } from "@/flavors/darkroom/lib/utils";
 
 import { isActivePath, usePublicPathname } from "@/lib/public-pathname";
-
-/** The frame number a page prints on the rebate: `▸00` for home, then `▸01` on. */
-export const frameNumber = (key: string) =>
-  `▸${key === "h" ? "00" : key.padStart(2, "0")}`;
 
 /**
  * The primary nav: the film rebate along the bottom edge of the window, every
@@ -48,7 +44,7 @@ export function RebateNav({ className }: { className?: string }) {
         </span>
         <ul
           ref={listRef}
-          className="flex min-w-0 flex-1 items-stretch justify-between gap-1 overflow-x-auto overscroll-x-contain [scrollbar-width:none]"
+          className="flex min-w-0 flex-1 [scrollbar-width:none] items-stretch justify-between gap-1 overflow-x-auto overscroll-x-contain"
         >
           {pages.map((item) => (
             <li key={item.href} className="shrink-0">

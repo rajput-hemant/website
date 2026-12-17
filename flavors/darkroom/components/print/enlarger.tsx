@@ -25,7 +25,7 @@ export function Enlarger({
   children: React.ReactNode;
 }) {
   const id = React.useId();
-  const drag = useDragValue({
+  const { value, fraction, dragging, surfaceRef, inputProps } = useDragValue({
     min: 0,
     max: 100,
     step: 1,
@@ -35,7 +35,7 @@ export function Enlarger({
     onChange: (value) => setEnlargerHeight(value / 100),
   });
   React.useEffect(() => () => setEnlargerHeight(0), []);
-  const scale = enlargement(drag.fraction);
+  const scale = enlargement(fraction);
 
   return (
     <div
@@ -51,11 +51,11 @@ export function Enlarger({
           Enlarger
         </label>
         <div
-          ref={drag.surfaceRef}
+          ref={surfaceRef}
           aria-hidden
-          data-dragging={drag.dragging ? "" : undefined}
+          data-dragging={dragging ? "" : undefined}
           className="enlarger-column relative w-full cursor-ns-resize"
-          style={cssVars({ "--head": String(drag.fraction) })}
+          style={cssVars({ "--head": String(fraction) })}
         >
           <span className="enlarger-post" />
           <span className="enlarger-head">
@@ -64,8 +64,9 @@ export function Enlarger({
         </div>
         <input
           id={id}
-          {...drag.inputProps}
-          aria-valuetext={`Head ${drag.value}% up, print ${scale.toFixed(1)} times`}
+          {...inputProps}
+          type="range"
+          aria-valuetext={`Head ${value}% up, print ${scale.toFixed(1)} times`}
           className="enlarger-input sr-only"
         />
         <output htmlFor={id} className="edge text-[0.6875rem] text-ink">

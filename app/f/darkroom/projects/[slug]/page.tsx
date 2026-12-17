@@ -140,11 +140,7 @@ export default async function ProjectPage({ params }: Props) {
                 </p>
                 <h2
                   id={`${section.id}-heading`}
-                  className={
-                    section.heading
-                      ? "mt-2 text-h3"
-                      : "sr-only"
-                  }
+                  className={section.heading ? "mt-2 text-h3" : "sr-only"}
                 >
                   {section.heading ?? `Exposure ${i + 1}`}
                 </h2>
@@ -262,7 +258,10 @@ export default async function ProjectPage({ params }: Props) {
               const here = item.n === n;
               const body = (
                 <>
-                  <span aria-hidden className="relative block aspect-[3/2] bg-img-lo">
+                  <span
+                    aria-hidden
+                    className="relative block aspect-[3/2] bg-img-lo"
+                  >
                     <Art archetype={item.archetype} seed={item.seed} />
                   </span>
                   <span className="flex justify-between gap-2 pt-2 edge text-[0.75rem] text-edge-ink">
@@ -282,7 +281,9 @@ export default async function ProjectPage({ params }: Props) {
                   ) : (
                     <Link
                       href={`/projects/${item.project.slug}`}
-                      transitionTypes={item.n > n ? forwardTypes() : backTypes()}
+                      transitionTypes={
+                        item.n > n ? forwardTypes() : backTypes()
+                      }
                       className="block opacity-75 transition-opacity duration-(--duration-ui) fine:hover:opacity-100"
                     >
                       {body}

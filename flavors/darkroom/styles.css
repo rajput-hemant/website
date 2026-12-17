@@ -584,20 +584,36 @@
   }
 
   /* Wax circles by status: radios and :has(), so it works without script. */
-  .light-table:has(input[value="active"]:checked) [data-project]:not([data-status="active"]),
-  .light-table:has(input[value="maintained"]:checked) [data-project]:not([data-status="maintained"]),
-  .light-table:has(input[value="wip"]:checked) [data-project]:not([data-status="wip"]),
-  .light-table:has(input[value="archived"]:checked) [data-project]:not([data-status="archived"]),
+  .light-table:has(input[value="active"]:checked)
+    [data-project]:not([data-status="active"]),
+  .light-table:has(input[value="maintained"]:checked)
+    [data-project]:not([data-status="maintained"]),
+  .light-table:has(input[value="wip"]:checked)
+    [data-project]:not([data-status="wip"]),
+  .light-table:has(input[value="archived"]:checked)
+    [data-project]:not([data-status="archived"]),
   .light-table:has(input[value="mine"]:checked)
     [data-project]:not([data-crossed]) {
     opacity: 0.32;
     filter: saturate(0.2);
   }
 
-  .light-table:has(input[value="active"]:checked) [data-project][data-status="active"] .grease-loop path,
-  .light-table:has(input[value="maintained"]:checked) [data-project][data-status="maintained"] .grease-loop path,
-  .light-table:has(input[value="wip"]:checked) [data-project][data-status="wip"] .grease-loop path,
-  .light-table:has(input[value="archived"]:checked) [data-project][data-status="archived"] .grease-loop path {
+  .light-table:has(input[value="active"]:checked)
+    [data-project][data-status="active"]
+    .grease-loop
+    path,
+  .light-table:has(input[value="maintained"]:checked)
+    [data-project][data-status="maintained"]
+    .grease-loop
+    path,
+  .light-table:has(input[value="wip"]:checked)
+    [data-project][data-status="wip"]
+    .grease-loop
+    path,
+  .light-table:has(input[value="archived"]:checked)
+    [data-project][data-status="archived"]
+    .grease-loop
+    path {
     stroke-dashoffset: 0;
   }
 
@@ -1105,8 +1121,8 @@
 
   .file-box > .filed-sleeve {
     background:
-      linear-gradient(var(--color-line), var(--color-line)) 0 2.25rem / 100%
-        1px no-repeat,
+      linear-gradient(var(--color-line), var(--color-line)) 0 2.25rem / 100% 1px
+        no-repeat,
       var(--color-raise);
   }
 

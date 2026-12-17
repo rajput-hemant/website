@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { frameNumber } from "@/flavors/darkroom/components/site/nav-links";
 import { Page } from "@/flavors/darkroom/components/site/page";
 import { Art } from "@/flavors/darkroom/components/ui/art";
 import { Container } from "@/flavors/darkroom/components/ui/container";
-import { pages } from "@/flavors/darkroom/content";
+import { frameNumber, pages } from "@/flavors/darkroom/content";
 import { ROLL, STOCK } from "@/flavors/darkroom/lib/roll";
 
 export const metadata: Metadata = {
@@ -35,7 +34,7 @@ export default function NotFound() {
           </p>
         </div>
 
-        <div aria-hidden className="fogged mt-12 perfs px-2 py-6.5">
+        <div aria-hidden className="fogged perfs mt-12 px-2 py-6.5">
           <div className="relative aspect-[3/1] overflow-hidden bg-img-lo sm:aspect-[5/1]">
             <Art archetype="hills" seed={3} />
           </div>
@@ -49,7 +48,10 @@ export default function NotFound() {
                   href={entry.href}
                   className="grid min-h-24 content-between bg-img-lo p-3 text-img-hi ring-grease transition-shadow duration-(--duration-ui) fine:hover:ring-2"
                 >
-                  <span aria-hidden className="edge text-[0.6875rem] text-img-hi opacity-80">
+                  <span
+                    aria-hidden
+                    className="edge text-[0.6875rem] text-img-hi opacity-80"
+                  >
                     {frameNumber(entry.key)} / {entry.job}
                   </span>
                   <span className="text-lg leading-none font-bold tracking-[-0.02em]">

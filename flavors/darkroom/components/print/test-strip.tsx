@@ -29,7 +29,9 @@ export function TestStrip({
             <a
               href={`#${step.id}`}
               aria-current={i === Math.max(0, index) ? "step" : undefined}
-              style={cssVars({ "--density": (0.08 + (i / last) * 0.62).toFixed(2) })}
+              style={cssVars({
+                "--density": (0.08 + (i / last) * 0.62).toFixed(2),
+              })}
               className="test-step group relative grid h-full min-h-16 content-end gap-0.5 px-2.5 pt-7 pb-2"
             >
               <span className="relative edge text-[0.6875rem] text-inherit">

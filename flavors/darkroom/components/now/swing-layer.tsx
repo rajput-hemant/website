@@ -51,7 +51,10 @@ export function SwingLayer() {
       const i = target ? prints.indexOf(target) : -1;
       const s = springs[i];
       if (!s) return;
-      s.v = Math.max(-MAX * 8, Math.min(MAX * 8, s.v + event.movementX * PUSH * 8));
+      s.v = Math.max(
+        -MAX * 8,
+        Math.min(MAX * 8, s.v + event.movementX * PUSH * 8)
+      );
       s.x = Math.max(-MAX, Math.min(MAX, s.x));
       wake();
     };

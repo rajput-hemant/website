@@ -4,9 +4,9 @@ import { notFound } from "next/navigation";
 import { sleeveLabel } from "@/flavors/darkroom/components/ask/labels";
 import { Thread } from "@/flavors/darkroom/components/ask/thread";
 import { Page } from "@/flavors/darkroom/components/site/page";
+import { TitleRow } from "@/flavors/darkroom/components/site/title-row";
 import { Container } from "@/flavors/darkroom/components/ui/container";
 import { actionLinkClass } from "@/flavors/darkroom/components/ui/link-class";
-import { TitleRow } from "@/flavors/darkroom/components/site/title-row";
 
 import { visitorName } from "@/lib/ask/format";
 import { questionMetadata, questionStaticParams } from "@/lib/ask/pages/load";

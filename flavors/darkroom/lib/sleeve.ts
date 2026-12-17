@@ -58,7 +58,8 @@ export function sleevePage(
     years.set(year, entry);
     return entry;
   };
-  for (const role of experience) at(parseIsoDate(role.startDate).year).roles.push(role);
+  for (const role of experience)
+    at(parseIsoDate(role.startDate).year).roles.push(role);
   for (const project of projects) {
     if (project.year !== null) at(project.year).shots.push(project);
   }
@@ -75,24 +76,20 @@ export function sleevePage(
       frames: [
         ...[...roles]
           .sort((a, b) => a.startDate.localeCompare(b.startDate))
-          .map(
-            (role): SleeveFrame => ({
-              key: `role-${role.id}`,
-              kind: "role",
-              title: role.company,
-              detail: role.title,
-              href: `/work#${role.id}`,
-            })
-          ),
-        ...shots.map(
-          (project): SleeveFrame => ({
-            key: `frame-${project.slug}`,
-            kind: "frame",
-            title: project.name,
-            detail: project.tagline,
-            href: `/projects/${project.slug}`,
-          })
-        ),
+          .map((role): SleeveFrame => ({
+            key: `role-${role.id}`,
+            kind: "role",
+            title: role.company,
+            detail: role.title,
+            href: `/work#${role.id}`,
+          })),
+        ...shots.map((project): SleeveFrame => ({
+          key: `frame-${project.slug}`,
+          kind: "frame",
+          title: project.name,
+          detail: project.tagline,
+          href: `/projects/${project.slug}`,
+        })),
       ],
     });
   }

@@ -38,9 +38,13 @@ const KIND: Record<SleeveFrame["kind"], string> = {
  * chemistry listed on the card, and the address is where to return the file.
  */
 export default async function AboutPage() {
-  const [profile, skills, education, experience, projects] = await Promise.all(
-    [getProfile(), getSkills(), getEducation(), getExperience(), getProjects()]
-  );
+  const [profile, skills, education, experience, projects] = await Promise.all([
+    getProfile(),
+    getSkills(),
+    getEducation(),
+    getExperience(),
+    getProjects(),
+  ]);
   const strips = sleevePage(
     education,
     experience,
@@ -92,9 +96,7 @@ export default async function AboutPage() {
             <h2 id="sleeve-heading" className="text-h2">
               The sleeve page
             </h2>
-            <p className="edge">
-              {strips.length} pockets, filed oldest first
-            </p>
+            <p className="edge">{strips.length} pockets, filed oldest first</p>
           </div>
           <ol className="sleeve-page grid gap-3 rounded-[2px] p-[clamp(0.75rem,0.4rem+1.4vw,1.75rem)]">
             {strips.map((strip) => (

@@ -35,7 +35,9 @@ export default function LabPage() {
         kicker="Test strips"
         title={page.title}
         lede={page.description}
-        facts={[{ label: "On the easel", value: String(labExperiments.length) }]}
+        facts={[
+          { label: "On the easel", value: String(labExperiments.length) },
+        ]}
       />
       <Container className="mt-12">
         <ul className="grid gap-16">
@@ -78,9 +80,7 @@ export default function LabPage() {
                       {experiment.title}
                     </h2>
                     <p className="mt-3 text-soft">{experiment.description}</p>
-                    <p className="mt-4 edge">
-                      {experiment.tags.join(" / ")}
-                    </p>
+                    <p className="mt-4 edge">{experiment.tags.join(" / ")}</p>
                   </div>
                 </Link>
               </li>

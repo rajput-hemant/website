@@ -71,11 +71,7 @@ export default async function WorkPage() {
         <RollGate ids={frames.map((frame) => frame.role.id)} />
       </div>
 
-      <Container
-        as="section"
-        aria-labelledby="notes-heading"
-        className="mt-4"
-      >
+      <Container as="section" aria-labelledby="notes-heading" className="mt-4">
         <h2 id="notes-heading" className="sr-only">
           Notes on every frame, newest first
         </h2>

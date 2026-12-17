@@ -27,3 +27,7 @@ export const nav = pages.slice(1, 5);
 
 /** The footer's other pages. */
 export const more = pages.slice(5);
+
+/** The frame number a page prints on the rebate: `▸00` for home, then `▸01` on. */
+export const frameNumber = (key: string) =>
+  `▸${key === "h" ? "00" : key.padStart(2, "0")}`;

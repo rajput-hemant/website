@@ -11,7 +11,7 @@ import {
   STOCK,
   type Frame,
 } from "@/flavors/darkroom/lib/roll";
-import { cn, cssVars } from "@/flavors/darkroom/lib/utils";
+import { cssVars } from "@/flavors/darkroom/lib/utils";
 
 import type { ProjectStatus } from "@/lib/data/types";
 import { forwardTypes, transitionName } from "@/lib/showcase/view-transition";
@@ -53,7 +53,7 @@ export function LightTable({ frames }: { frames: readonly Frame[] }) {
   return (
     <div className="light-table">
       <fieldset className="wax-filter flex flex-wrap items-center gap-x-1 gap-y-1">
-        <legend className="mr-3 float-left flex min-h-11 items-center edge">
+        <legend className="float-left mr-3 flex min-h-11 items-center edge">
           Circle in wax
         </legend>
         {[

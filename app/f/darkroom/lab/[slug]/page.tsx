@@ -4,9 +4,9 @@ import { notFound } from "next/navigation";
 import { ExperimentStage } from "@/flavors/darkroom/components/lab/experiment-stage";
 import { posters } from "@/flavors/darkroom/components/lab/experiments";
 import { Page } from "@/flavors/darkroom/components/site/page";
+import { TitleRow } from "@/flavors/darkroom/components/site/title-row";
 import { Container } from "@/flavors/darkroom/components/ui/container";
 import { actionLinkClass } from "@/flavors/darkroom/components/ui/link-class";
-import { TitleRow } from "@/flavors/darkroom/components/site/title-row";
 
 import { getLabExperiment, labExperiments } from "@/content/lab";
 import { sitePage } from "@/content/site";

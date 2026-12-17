@@ -130,7 +130,9 @@ export function Loupe({
       moveTo(event.clientX - box.left, event.clientY - box.top);
       show(true);
       const item = frameAt(
-        touch ? document.elementFromPoint(event.clientX, event.clientY) : event.target
+        touch
+          ? document.elementFromPoint(event.clientX, event.clientY)
+          : event.target
       );
       if (item?.dataset.slug) setSlug(item.dataset.slug);
     };
@@ -149,7 +151,10 @@ export function Loupe({
       if (item.dataset.slug) setSlug(item.dataset.slug);
     };
     const onBlur = (event: FocusEvent) => {
-      if (event.relatedTarget instanceof Node && wrap.contains(event.relatedTarget))
+      if (
+        event.relatedTarget instanceof Node &&
+        wrap.contains(event.relatedTarget)
+      )
         return;
       if (!wrap.matches(":hover") && wrap.dataset.touch !== "on") show(false);
     };
