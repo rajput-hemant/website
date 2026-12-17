@@ -1,7 +1,7 @@
 import { drawGlobe } from "@/flavors/mission/lib/scene/drawing";
 import {
   poses,
-  VIEW,
+  viewFor,
   type Board,
   type SceneRoute,
 } from "@/flavors/mission/lib/scene/poses";
@@ -21,7 +21,7 @@ export function ScenePoster({
   board: Board;
 }) {
   const drawing = drawGlobe(board, poses[route]);
-  const v = VIEW;
+  const v = viewFor(board);
   return (
     <svg
       viewBox={`${-v} ${-v} ${v * 2} ${v * 2}`}

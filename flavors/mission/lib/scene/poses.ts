@@ -122,8 +122,12 @@ export function litAt(pose: Pose, orbit: Orbit, t: number) {
 /** Radius of the n-th orbit, in globe radii. */
 export const orbitRadius = (i: number) => 1.2 + i * 0.1;
 
-/** Half the view, in globe radii: the frame fits the widest orbit. */
+/** Half the view, in globe radii, for up to seven orbits. */
 export const VIEW = 1.92;
+
+/** Half the view for a board: never tighter than {@link VIEW}, and wide enough for its widest orbit. */
+export const viewFor = (board: Board) =>
+  Math.max(VIEW, orbitRadius(board.orbits.length - 1) + 0.12);
 
 export type V3 = [number, number, number];
 

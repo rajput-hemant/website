@@ -7,7 +7,10 @@ import {
   decodeBoard,
   encodeBoard,
   litAt,
+  orbitRadius,
   poses,
+  VIEW,
+  viewFor,
 } from "@/flavors/mission/lib/scene/poses";
 import { describe, expect, it } from "vitest";
 
@@ -99,5 +102,22 @@ describe("advanceBoard", () => {
 
   it("returns the same board on the same day", () => {
     expect(advanceBoard(board, new Date(2026, 8, 27))).toBe(board);
+  });
+});
+
+describe("viewFor", () => {
+  it("keeps the usual frame for up to seven orbits", () => {
+    expect(viewFor(board)).toBe(VIEW);
+  });
+
+  it("widens to fit a longer career", () => {
+    const orbits = Array.from({ length: 10 }, (_, i) => ({
+      a: i,
+      b: i + 1,
+      inc: 0,
+      node: 0,
+    }));
+    const wide = viewFor({ ...board, orbits });
+    expect(wide).toBeGreaterThan(orbitRadius(9));
   });
 });

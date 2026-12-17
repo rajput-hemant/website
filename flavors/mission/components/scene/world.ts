@@ -8,7 +8,7 @@ import {
   poses,
   rigAngles,
   SITE,
-  VIEW,
+  viewFor,
   type Board,
   type Pose,
 } from "@/flavors/mission/lib/scene/poses";
@@ -93,7 +93,7 @@ export function createWorld(
   turn: ReturnType<typeof sceneInspect>
 ) {
   const scene = new Scene();
-  const camera = new OrthographicCamera(-VIEW, VIEW, VIEW, -VIEW, 0.1, 20);
+  const camera = new OrthographicCamera(-1, 1, 1, -1, 0.1, 20);
   camera.position.set(0, 0, 10);
 
   // The inspect turns and zooms this group; the route's pose turns the rig in it.
@@ -275,10 +275,11 @@ export function createWorld(
 
     const aspect = width / Math.max(1, height);
     const wide = aspect >= 1;
-    camera.left = wide ? -VIEW * aspect : -VIEW;
-    camera.right = wide ? VIEW * aspect : VIEW;
-    camera.top = wide ? VIEW : VIEW / aspect;
-    camera.bottom = wide ? -VIEW : -VIEW / aspect;
+    const view = viewFor(board);
+    camera.left = wide ? -view * aspect : -view;
+    camera.right = wide ? view * aspect : view;
+    camera.top = wide ? view : view / aspect;
+    camera.bottom = wide ? -view : -view / aspect;
     camera.updateProjectionMatrix();
 
     renderer.render(scene, camera);

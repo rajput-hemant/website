@@ -22,7 +22,7 @@ export function NavLinks({ className }: { className?: string }) {
             aria-current={
               isActivePath(pathname, item.href) ? "page" : undefined
             }
-            className="group relative flex min-h-11 items-center font-display text-[0.9375rem] leading-none font-bold text-ink-soft transition-colors duration-(--duration-ui) ease-out aria-[current=page]:text-ink fine:hover:text-ink"
+            className="group relative flex min-h-11 items-center font-display text-[0.9375rem] leading-none font-bold text-ink-soft transition-[color] duration-(--duration-ui) ease-out aria-[current=page]:text-ink fine:hover:text-ink"
           >
             <i
               aria-hidden
