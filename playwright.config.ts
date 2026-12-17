@@ -18,6 +18,8 @@ const EDITION_SPECS = [
   EDITIONS_SPEC,
   /a11y\.spec\.ts$/,
   /command-dialog\.spec\.ts$/,
+  // The showcase contract, one opt-in file per edition (e2e/support/edition-contract.ts).
+  /contract-[a-z-]+\.spec\.ts$/,
 ];
 
 // Every live edition without a bespoke suite.
