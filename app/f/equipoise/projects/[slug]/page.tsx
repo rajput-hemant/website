@@ -27,6 +27,12 @@ import { safeHref } from "@/lib/safe-href";
 
 type Props = { params: Promise<{ slug: string }> };
 
+/**
+ * Every project is prerendered; one published after the build renders on its
+ * first request once the `project` tag is expired, then stays cached.
+ */
+export const dynamicParams = true;
+
 export const generateStaticParams = projectStaticParams;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -81,7 +87,18 @@ export default async function ProjectPage({ params }: Props) {
               </span>
             ),
           },
-          { label: "Stack", value: project.stack.length },
+          ...(project.stack.length > 0
+            ? [
+                {
+                  label: "Stack",
+                  value:
+                    project.stack.slice(0, 3).join(", ") +
+                    (project.stack.length > 3
+                      ? ` and ${project.stack.length - 3} more`
+                      : ""),
+                },
+              ]
+            : []),
         ]}
         aside={
           <MobileFrame sources={c.sources} facing={index} route="project" />
@@ -150,16 +167,21 @@ export default async function ProjectPage({ params }: Props) {
                 ? `, grown over ${element.span} ${element.span === 1 ? "year" : "years"} in the collection.`
                 : ", as cut: the newest size."}
             </p>
-            <div>
-              <p className="label">Made with</p>
-              <ul className="mt-2 grid grid-cols-2 gap-x-5 border-t border-line">
-                {project.stack.map((item) => (
-                  <li key={item} className="border-b border-line py-2 text-sm">
-                    {item}
-                  </li>
-                ))}
-              </ul>
-            </div>
+            {project.stack.length > 0 ? (
+              <div>
+                <p className="label">Made with</p>
+                <ul className="mt-2 grid grid-cols-2 gap-x-5 border-t border-line">
+                  {project.stack.map((item) => (
+                    <li
+                      key={item}
+                      className="border-b border-line py-2 text-sm"
+                    >
+                      {item}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
           </div>
         </aside>
       </Container>
