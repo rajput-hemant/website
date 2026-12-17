@@ -94,7 +94,7 @@ export default async function ProjectPage({ params }: Props) {
         scene={{
           route: "project",
           weave: twillWeave(draft, pick),
-          caption: `The cloth, woven from ${project.name}'s pick alone.`,
+          caption: `The cloth, woven from ${project.name}'s pick alone, in the yarns of its materials.`,
         }}
       >
         {links.length > 0 ? (
@@ -156,16 +156,17 @@ export default async function ProjectPage({ params }: Props) {
                   "Not recorded"
                 ),
               },
-              {
-                label: "Ends",
-                value: `${pick?.ends.length ?? 0} of ${draft.ends.length}`,
-              },
             ]}
           />
         </section>
       </Container>
 
-      <Container as="nav" aria-label="Other swatches" className="mt-section">
+      <Container
+        as="nav"
+        aria-label="Other swatches"
+        data-print="hide"
+        className="mt-section"
+      >
         <div className="grid gap-4 border-t border-rule-strong pt-5 sm:grid-cols-3">
           {prev ? (
             <Link

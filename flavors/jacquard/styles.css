@@ -477,7 +477,19 @@
 }
 
 @media print {
-  [data-print="hide"] {
+  /* Paper is white whatever the screen's theme: every light-dark() token
+     takes its day value, and nothing paints a night ground into the margins. */
+  :root,
+  :root[data-theme] {
+    color-scheme: light;
+  }
+
+  html {
+    background: #fff;
+  }
+
+  [data-print="hide"],
+  figure:has(> [data-scene-slot]) {
     display: none !important;
   }
 

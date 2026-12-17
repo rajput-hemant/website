@@ -10,7 +10,7 @@ export const LIGHT = {
 /** Per-theme strength of the sky, floor and sun terms in the cloth shader. */
 export const STRENGTH = {
   light: { k: 1.08, sky: 0.72, floor: 0.55, sun: 0.42 },
-  dark: { k: 0.95, sky: 0.72, floor: 0.9, sun: 0.42 },
+  dark: { k: 1.05, sky: 0.74, floor: 0.9, sun: 0.46 },
 };
 
 /** The sun's direction, as the shader and the directional light use it. */

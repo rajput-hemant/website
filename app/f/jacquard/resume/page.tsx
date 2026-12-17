@@ -29,7 +29,8 @@ export default async function ResumePage() {
           scene={{
             route: "resume",
             weave: draftWeave(buildDraft(resume.projects)),
-            caption: "The cloth this card describes, hanging still.",
+            caption:
+              "The draft of the selected projects on this card, hanging still.",
           }}
         />
       </div>

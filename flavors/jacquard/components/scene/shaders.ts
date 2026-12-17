@@ -41,6 +41,9 @@ uniform sampler2D uHot;
 uniform vec2 uSize;
 uniform vec2 uRepeat;
 uniform float uWoven;
+uniform float uDyed;
+uniform float uAnyHot;
+uniform float uIds;
 uniform float uBroken;
 uniform vec3 uWeft;
 uniform vec3 uWarp;
@@ -86,13 +89,21 @@ void main() {
     // Below the fell: bare warp, not woven yet.
     if (f.x < 0.22 || f.x > 0.78) discard;
     color = uWarp * (0.75 + 0.25 * sin(3.14159 * f.x));
-  } else if (id >= 0.0) {
-    float hot = texture2D(uHot, vec2((id + 0.5) / 36.0, 0.5)).r;
-    vec3 base = hot > 0.5 ? yarn(kind) : uWarp;
+  } else if (id >= 0.0 && gl_FrontFacing) {
+    float hot = texture2D(uHot, vec2((id + 0.5) / uIds, 0.5)).r;
+    // Dyed cloth carries its yarns at rest and dims the rest under a pointer;
+    // loom-state cloth is charcoal until a yarn is pointed at.
+    vec3 dyed = uAnyHot > 0.5 ? mix(yarn(kind), uWarp, 0.7) : yarn(kind);
+    vec3 base = hot > 0.5 ? yarn(kind) : (uDyed > 0.5 ? dyed : uWarp);
     float shade = 0.7 + 0.3 * sin(3.14159 * clamp((f.x - 0.1) / 0.8, 0.0, 1.0));
     float twist = 0.94 + 0.06 * step(0.5, fract(f.y * 3.0 + f.x));
     color = base * shade * twist;
     if (f.x < 0.1 || f.x > 0.9) color = uWeft * 0.72;
+  } else if (id < 0.0 && !gl_FrontFacing) {
+    // The back of the cloth: where the face floats weft, the back floats the warp.
+    float shade = 0.7 + 0.3 * sin(3.14159 * clamp((f.x - 0.1) / 0.8, 0.0, 1.0));
+    color = uWarp * 1.15 * shade;
+    if (f.x < 0.1 || f.x > 0.9) color = uWeft * 0.6;
   } else {
     float shade = 0.78 + 0.22 * sin(3.14159 * f.y);
     color = uWeft * shade * (0.93 + 0.14 * hash(cell.y + 17.0 * floor(cell.y / uSize.y)));
