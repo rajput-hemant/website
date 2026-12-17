@@ -8,16 +8,17 @@ import {
   inks,
   pageProgress,
   PressView,
+  type Fit,
   type ViewWorld,
 } from "./kit";
 
-const FIT = {
+const FIT: Fit = {
   width: 2.3,
   height: 1.4,
   aim: [0, 0, 0],
   from: [0.2, 0.9, 1],
   fov: 22,
-} as const;
+};
 /** One panel of the tri-fold: a third of an A4 sheet on its side. */
 const PW = 0.7;
 const PH = 1;

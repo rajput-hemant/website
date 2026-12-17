@@ -14,6 +14,7 @@ import { useFrame } from "@react-three/fiber";
 import {
   BackSide,
   BoxGeometry,
+  BufferAttribute,
   CylinderGeometry,
   DirectionalLight,
   DoubleSide,
@@ -61,6 +62,10 @@ const SHEET_IN_DELAY = 0.06;
 const FLEX_SPEED = 900;
 /** How far a fully read page feeds its sheet out of the nip. */
 const READ_OUT = 0.5;
+
+/** The press's damped values, in the order they are stepped. */
+const KEYS = ["feed", "peel", "yaw", "pitch", "mis"] satisfies Key[];
+type Key = "feed" | "peel" | "yaw" | "pitch" | "mis";
 
 export function createWorld(initials: string) {
   const poses = posesFor(initials);
@@ -113,7 +118,11 @@ export function createWorld(initials: string) {
   const geo = new PlaneGeometry(W, D, SEG, SEG)
     .rotateX(-Math.PI / 2)
     .translate(0, 0, D / 2);
-  const flat = Float32Array.from(geo.attributes.position!.array);
+  // One position buffer, owned here, so the bend writes into it directly.
+  const pos = Float32Array.from(geo.getAttribute("position").array);
+  const flat = pos.slice();
+  const position = new BufferAttribute(pos, 3);
+  geo.setAttribute("position", position);
   const front = new Mesh(
     geo,
     new MeshStandardMaterial({
@@ -145,10 +154,9 @@ export function createWorld(initials: string) {
   function bend(p: number) {
     const reach = 0.06 + p * 1.15;
     const r = 0.16 + p * 0.14;
-    const pos = geo.attributes.position!.array as Float32Array;
     for (let i = 0; i < pos.length; i += 3) {
-      const x = flat[i]!;
-      const z = flat[i + 2]!;
+      const x = flat[i] ?? 0;
+      const z = flat[i + 2] ?? 0;
       const q = reach - ((x - cx) * nx + (z - cz) * nz);
       let k = 0;
       let h = 0;
@@ -162,7 +170,7 @@ export function createWorld(initials: string) {
       pos[i + 1] = h;
       pos[i + 2] = z + nz * k;
     }
-    geo.attributes.position!.needsUpdate = true;
+    position.needsUpdate = true;
     geo.computeVertexNormals();
   }
 
@@ -174,13 +182,15 @@ export function createWorld(initials: string) {
   let content = printOf();
   // The furthest the visitor has read this page's section, 0..1.
   let read = 0;
-  const S: Record<string, number> = {
+  const S: Record<Key, number> = {
     feed: motionOn() ? -FEED : 0,
     peel: pose.peel,
     yaw: pose.yaw,
     pitch: 0,
     mis: 1,
   };
+  // Each frame's targets, reused.
+  const T: Record<Key, number> = { feed: 0, peel: 0, yaw: 0, pitch: 0, mis: 1 };
   let drawnPeel = -1;
   let printed: PrintContent | null = null;
   // The peel's speed, per second: carried from the drag into the release.
@@ -323,46 +333,46 @@ export function createWorld(initials: string) {
     }
     lastPull = pull;
     const lean = live && input.inside && !input.dragging;
-    const targets = {
-      feed: pose.reads ? read * READ_OUT : 0,
-      peel: live ? peelTarget : pose.peel,
-      yaw: pose.yaw + (lean ? input.px * 0.14 : 0) + (live ? input.tiltX : 0),
-      pitch: (lean ? -input.py * 0.05 : 0) + (live ? input.tiltY * 0.2 : 0),
-      mis: hovered ? 0 : 1,
-    };
+    // Written in place: no object or array a frame.
+    T.feed = pose.reads ? read * READ_OUT : 0;
+    T.peel = live ? peelTarget : pose.peel;
+    T.yaw = pose.yaw + (lean ? input.px * 0.14 : 0) + (live ? input.tiltX : 0);
+    T.pitch = (lean ? -input.py * 0.05 : 0) + (live ? input.tiltY * 0.2 : 0);
+    T.mis = hovered ? 0 : 1;
 
     let busy = false;
-    for (const [k, target] of Object.entries(targets)) {
+    for (const k of KEYS) {
+      const target = T[k];
       if (!live) {
         S[k] = target;
       } else if (k === "peel" && !input.dragging) {
         // Let go, the corner springs back with the momentum of the release.
-        const next = springStep(S.peel!, peelV, target, dt);
+        const next = springStep(S.peel, peelV, target, dt);
         S.peel = next ? next[0] : target;
         peelV = next ? next[1] : 0;
         busy = next !== null || busy;
       } else {
-        const before = S[k]!;
+        const before = S[k];
         busy =
           dampKey(S, k, target, k === "feed" ? 0.07 : 0.14, dt, 5e-4) || busy;
-        if (k === "peel") peelV = (S.peel! - before) / Math.max(dt, 1e-3);
+        if (k === "peel") peelV = (S.peel - before) / Math.max(dt, 1e-3);
       }
     }
     if (!live) peelV = 0;
 
-    rig.rotation.set(S.pitch!, S.yaw!, 0);
-    sheet.position.z = S.feed!;
-    d1.rotation.x = -S.feed! / R;
-    d2.rotation.x = S.feed! / R;
+    rig.rotation.set(S.pitch, S.yaw, 0);
+    sheet.position.z = S.feed;
+    d1.rotation.x = -S.feed / R;
+    d2.rotation.x = S.feed / R;
     if (S.peel !== drawnPeel) {
-      bend(clamp(S.peel!, 0, 1));
-      drawnPeel = S.peel!;
+      bend(clamp(S.peel, 0, 1));
+      drawnPeel = S.peel;
     }
     if (!printed || !samePrint(printed, content)) {
       print.draw(content);
       printed = content;
     }
-    print.register(pose, S.mis!);
+    print.register(pose, S.mis);
     rig.updateMatrixWorld();
     clip.copy(clip0).applyMatrix4(rig.matrixWorld);
 

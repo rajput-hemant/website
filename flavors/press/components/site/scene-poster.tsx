@@ -98,7 +98,8 @@ export async function ScenePoster({ route }: { route: SceneRoute }) {
           d="M260 150Q221 141 181 161Q175 197 190 230Z"
         />
       </g>
-      <g className="fill-ink-soft slug [font-size:11px]">
+      {/* Callouts are 5px type on a phone: drawn from sm up only. */}
+      <g className="fill-ink-soft slug [font-size:11px] max-sm:hidden">
         <text x="444" y="146">
           <tspan className="fill-ink font-semibold">P1 drum</tspan>
           <tspan x="444" dy="14">
@@ -120,8 +121,10 @@ export async function ScenePoster({ route }: { route: SceneRoute }) {
           </tspan>
         </text>
       </g>
-      <circle className="fill-ink" cx="318" cy="300" r="2.2" />
-      <path className="fill-none stroke-ink-soft" d="M318 300H438" />
+      <g className="max-sm:hidden">
+        <circle className="fill-ink" cx="318" cy="300" r="2.2" />
+        <path className="fill-none stroke-ink-soft" d="M318 300H438" />
+      </g>
     </svg>
   );
 }

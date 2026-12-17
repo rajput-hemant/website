@@ -237,8 +237,16 @@
 
   .ovp > .p1 {
     color: var(--color-pink);
+    user-select: none;
+    -webkit-user-select: none;
+    pointer-events: none;
     translate: calc(var(--mis) * var(--k) * -0.034em)
       calc(var(--mis) * var(--k) * 0.022em);
+  }
+
+  /* A plain-string plate is drawn by CSS, so the words exist once in the DOM. */
+  .ovp > .p1[data-text]::before {
+    content: attr(data-text);
   }
 
   .ovp > .p2 {
@@ -630,5 +638,46 @@ html[data-plate-swap][data-motion="off"]::view-transition-new(root) {
   [data-scene-view],
   [data-scene-poster] {
     display: none !important;
+  }
+}
+
+/*
+ * Every other page prints as a plain proof: black text on white, the
+ * two-plate title the only colour, no captions for figures that do not
+ * print, no buttons, the neighbours' nav dropped, tickets kept whole.
+ */
+@media print {
+  main,
+  main * {
+    color: black !important;
+    text-shadow: none !important;
+    box-shadow: none !important;
+  }
+
+  main h1.ovp > .p1 {
+    color: var(--color-pink) !important;
+  }
+
+  main h1.ovp > .p2 {
+    color: var(--color-blue) !important;
+  }
+
+  main :not(h1).ovp > .p1,
+  main figcaption,
+  main [data-magnetic],
+  main nav,
+  main [data-print-skip] {
+    display: none !important;
+  }
+
+  main article,
+  main li,
+  main [data-ticket] {
+    break-inside: avoid;
+  }
+
+  main a[data-print-url]::after {
+    content: " " attr(href);
+    font-weight: 400;
   }
 }

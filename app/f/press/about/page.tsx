@@ -11,7 +11,7 @@ import { ExternalLink } from "@/flavors/press/components/ui/external-link";
 import { PageHeader } from "@/flavors/press/components/ui/page-header";
 import { RichText } from "@/flavors/press/components/ui/rich-text";
 import { SectionHead } from "@/flavors/press/components/ui/section-head";
-import { plateFor } from "@/flavors/press/lib/proof";
+import { dominantInk, inkFor, type Ink } from "@/flavors/press/lib/proof";
 import { ITEM, VIEW, viewData } from "@/flavors/press/lib/scene/views";
 import { cn } from "@/flavors/press/lib/utils";
 
@@ -24,6 +24,12 @@ const page = sitePage("/about");
 export function generateMetadata(): Promise<Metadata> {
   return pageMetadata(page);
 }
+
+const INK_SWATCH = {
+  p1: "bg-pink",
+  p2: "bg-blue",
+  both: "overprint",
+} satisfies Record<Ink, string>;
 
 const years = (start: number | undefined, end: number) =>
   start && start !== end ? `${start} to ${end}` : String(end);
@@ -38,11 +44,8 @@ export default async function AboutPage() {
   const total = skills.reduce((sum, group) => sum + group.items.length, 0);
   // Each tin is striped in the plate most of its group prints on.
   const tins = skills.map((group) => {
-    const p1 = group.items.filter((item) => plateFor(item) === "p1").length;
-    return {
-      id: group.id,
-      plate: p1 * 2 >= group.items.length ? ("p1" as const) : ("p2" as const),
-    };
+    const plate: "p1" | "p2" = dominantInk(group.items) === "p2" ? "p2" : "p1";
+    return { id: group.id, plate };
   });
 
   return (
@@ -103,6 +106,9 @@ export default async function AboutPage() {
                 <span className="flex items-center gap-1.5">
                   <i aria-hidden className="size-2.5 bg-blue" /> P2 systems
                 </span>
+                <span className="flex items-center gap-1.5">
+                  <i aria-hidden className="overprint size-2.5" /> Both
+                </span>
               </span>
             }
           />
@@ -126,10 +132,7 @@ export default async function AboutPage() {
                     >
                       <i
                         aria-hidden
-                        className={cn(
-                          "size-2",
-                          plateFor(item) === "p1" ? "bg-pink" : "bg-blue"
-                        )}
+                        className={cn("size-2", INK_SWATCH[inkFor(item)])}
                       />
                       {item}
                     </span>

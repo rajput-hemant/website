@@ -14,10 +14,11 @@ import {
   themed,
   visibleSize,
   whiteMaterial,
+  type Fit,
   type ViewWorld,
 } from "./kit";
 
-const FIT = { width: 0, height: 1.3, aim: [0, 0.45, 0], fov: 22 } as const;
+const FIT: Fit = { width: 0, height: 1.3, aim: [0, 0.45, 0], fov: 22 };
 /** A folded signature: thin, standing, the fold toward the viewer. */
 const SIG_W = 0.16;
 const SIG_H = 0.9;

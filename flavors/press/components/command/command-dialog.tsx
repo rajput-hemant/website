@@ -18,6 +18,7 @@ import { useCommandDialog } from "@/components/semantic/command/use-command-dial
 
 import { CommandRow } from "./command-row";
 import { actionCopy } from "./copy";
+import { inSheetOrder } from "./sheet-order";
 import { goSequence } from "./shortcuts";
 
 const hrefForUpdate = (year: string) => `/now#log-${year}`;
@@ -107,16 +108,18 @@ export function CommandDialog({
             )}
             {menu.groups.map(({ group, items }) => (
               <CommandGroup key={group} heading={group}>
-                {items.map((item) => (
-                  <CommandRow
-                    key={item.id}
-                    value={item.id}
-                    item={item}
-                    search={menu.search}
-                    copied={menu.copiedId === item.id}
-                    onSelect={() => menu.select(item)}
-                  />
-                ))}
+                {(group === "Pages" ? inSheetOrder(items) : items).map(
+                  (item) => (
+                    <CommandRow
+                      key={item.id}
+                      value={item.id}
+                      item={item}
+                      search={menu.search}
+                      copied={menu.copiedId === item.id}
+                      onSelect={() => menu.select(item)}
+                    />
+                  )
+                )}
               </CommandGroup>
             ))}
           </CommandList>

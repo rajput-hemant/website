@@ -9,16 +9,17 @@ import {
   PressView,
   readData,
   trackPointer,
+  type Fit,
   type ViewWorld,
 } from "./kit";
 
-const FIT = {
+const FIT: Fit = {
   width: 1.5,
   height: 1.3,
   aim: [0, 0, 0],
   from: [0.1, 0.15, 1],
   fov: 22,
-} as const;
+};
 
 /**
  * One sheet with a query marked on it: a pink caret in the margin and the

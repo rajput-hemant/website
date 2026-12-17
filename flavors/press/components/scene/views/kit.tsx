@@ -43,7 +43,19 @@ export function readData<K extends keyof ViewData>(
   }
 }
 
-const INKS = {
+export type Ink =
+  | "pink"
+  | "blue"
+  | "yellow"
+  | "ink"
+  | "inkSoft"
+  | "shade"
+  | "sheet"
+  | "paper"
+  | "danger";
+
+/** Each ink's token and its fallback before the stylesheet is read. */
+const INKS: Record<Ink, readonly [token: string, fallback: string]> = {
   pink: ["--color-pink", "#ff48b0"],
   blue: ["--color-blue", "#3255a4"],
   yellow: ["--color-yellow", "#ffe800"],
@@ -53,9 +65,7 @@ const INKS = {
   sheet: ["--color-sheet", "#f2f3f0"],
   paper: ["--color-paper", "#e7e8e4"],
   danger: ["--color-danger", "#b0183d"],
-} as const;
-
-export type Ink = keyof typeof INKS;
+};
 
 const byInk = <T,>(make: (name: Ink) => T): Record<Ink, T> => ({
   pink: make("pink"),

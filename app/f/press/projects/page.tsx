@@ -10,7 +10,7 @@ import { Page } from "@/flavors/press/components/site/page";
 import { Container } from "@/flavors/press/components/ui/container";
 import { PageHeader } from "@/flavors/press/components/ui/page-header";
 import { SectionHead } from "@/flavors/press/components/ui/section-head";
-import { printStatus } from "@/flavors/press/lib/proof";
+import { printStatus, signatureOf } from "@/flavors/press/lib/proof";
 import { padView, VIEW, viewData } from "@/flavors/press/lib/scene/views";
 
 import { sitePage } from "@/content/site";
@@ -92,7 +92,7 @@ export default async function ProjectsPage() {
                 <li key={project.id}>
                   <ProofCard
                     project={project}
-                    sig={projects.indexOf(project) + 1}
+                    sig={signatureOf(projects, project.slug)}
                     size="sm"
                     className="h-full"
                   />

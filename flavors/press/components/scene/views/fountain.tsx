@@ -11,16 +11,17 @@ import {
   PressView,
   readData,
   themed,
+  type Fit,
   type ViewWorld,
 } from "./kit";
 
-const FIT = {
+const FIT: Fit = {
   width: 2.2,
   height: 1.3,
   aim: [0, 0.35, 0],
   from: [0.35, 0.6, 1],
   fov: 24,
-} as const;
+};
 /** The duct's depth, and how many items fill it. */
 const DEPTH = 0.42;
 const FULL = 6;

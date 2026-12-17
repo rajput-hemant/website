@@ -18,16 +18,17 @@ import {
   PressView,
   trackPointer,
   visibleSize,
+  type Fit,
   type ViewWorld,
 } from "./kit";
 
-const FIT = {
+const FIT: Fit = {
   width: 0,
   height: 0.6,
   aim: [0, 0, 0],
   from: [0, 0.2, 1],
   fov: 20,
-} as const;
+};
 /** Lean under the pointer, radians (about 4 degrees), and the seat drop. */
 const LEAN = 0.07;
 const DROP = 0.08;

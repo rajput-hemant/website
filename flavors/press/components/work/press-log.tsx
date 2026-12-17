@@ -32,7 +32,7 @@ export function PressLog({
     <div className={cn("min-w-0", className)}>
       <div
         aria-hidden
-        className="hidden grid-cols-[3rem_15rem_minmax(0,1fr)_10rem] gap-x-5 pb-2 slug lg:grid"
+        className="hidden grid-cols-[3rem_minmax(15rem,22rem)_minmax(0,1fr)_10rem] gap-x-5 pb-2 slug lg:grid"
       >
         <span>Run</span>
         <span>Press</span>
@@ -50,7 +50,7 @@ export function PressLog({
         <span className="text-right">Dates</span>
       </div>
       {roller ? (
-        <div className="grid gap-x-5 lg:grid-cols-[3rem_15rem_minmax(0,1fr)_10rem]">
+        <div className="grid gap-x-5 lg:grid-cols-[3rem_minmax(15rem,22rem)_minmax(0,1fr)_10rem]">
           <ViewSlot
             id={VIEW.roller}
             data={viewData<typeof VIEW.roller>({
@@ -75,7 +75,7 @@ export function PressLog({
               data-scene-label={run.role.company}
               data-scene-weight={run.run}
               data-cursor={`Run ${pad2(run.run)}`}
-              className="registers group grid grid-cols-[2.5rem_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 py-3.5 lg:grid-cols-[3rem_15rem_minmax(0,1fr)_10rem] lg:gap-x-5"
+              className="registers group grid grid-cols-[2.5rem_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 py-3.5 lg:grid-cols-[3rem_minmax(15rem,22rem)_minmax(0,1fr)_10rem] lg:gap-x-5"
             >
               <span className="slug text-slug-lg text-ink!">
                 {pad2(run.run)}
@@ -84,7 +84,7 @@ export function PressLog({
                 <span className="block truncate text-lead leading-tight font-extrabold tracking-[-0.02em] underline decoration-transparent decoration-3 underline-offset-[0.2em] transition-[text-decoration-color] duration-(--duration-ui) fine:group-hover:decoration-pink">
                   {run.role.company}
                 </span>
-                <span className="block truncate text-sm text-ink-soft">
+                <span className="line-clamp-2 block text-sm leading-snug text-ink-soft">
                   {run.role.title}
                 </span>
               </span>
@@ -126,8 +126,8 @@ export function PressLog({
       </ol>
       <p className="mt-3 slug">
         {log.runs.length} runs &nbsp;/&nbsp; up to {log.peak} on press at once
-        &nbsp;/&nbsp; <span className="bg-yellow px-1 text-ink">yellow</span> is
-        still running
+        &nbsp;/&nbsp; the <span className="bg-yellow px-1 text-ink">P3</span>{" "}
+        bar is still running
       </p>
     </div>
   );

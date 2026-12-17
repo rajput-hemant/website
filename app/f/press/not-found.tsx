@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Overprint } from "@/flavors/press/components/print/overprint";
 import {
   BallPoster,
   TargetsPoster,
@@ -8,7 +9,6 @@ import { ViewSlot } from "@/flavors/press/components/scene/view-slot";
 import { Page } from "@/flavors/press/components/site/page";
 import { SceneSlot } from "@/flavors/press/components/site/scene-slot";
 import { Container } from "@/flavors/press/components/ui/container";
-import { Overprint } from "@/flavors/press/components/ui/overprint";
 import { sheets } from "@/flavors/press/content";
 import { ITEM, VIEW } from "@/flavors/press/lib/scene/views";
 

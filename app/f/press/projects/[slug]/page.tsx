@@ -13,11 +13,10 @@ import { buttonClass } from "@/flavors/press/components/ui/button";
 import { Container } from "@/flavors/press/components/ui/container";
 import { PageHeader } from "@/flavors/press/components/ui/page-header";
 import { RichText } from "@/flavors/press/components/ui/rich-text";
-import { separate } from "@/flavors/press/lib/proof";
+import { separate, type Ink } from "@/flavors/press/lib/proof";
 import { ITEM, VIEW } from "@/flavors/press/lib/scene/views";
 import { cn } from "@/flavors/press/lib/utils";
 
-import { orderProjectsForCatalog } from "@/lib/data/project-order";
 import {
   loadProjectPage,
   projectMetadata,
@@ -50,7 +49,7 @@ function Plate({
   swatch: string;
   items: string[];
   /** The plate the press view pulls forward while this list is pointed at. */
-  plate: "p1" | "p2";
+  plate: Ink;
 }) {
   return (
     <div
@@ -79,7 +78,8 @@ function Plate({
 /** One signature, proofed plate by plate: its story, then the stack split into separations. */
 export default async function ProjectPage({ params }: Props) {
   const { slug } = await params;
-  const result = await loadProjectPage(slug, orderProjectsForCatalog);
+  // The owner's order, the one the index and the home page number by.
+  const result = await loadProjectPage(slug);
   if (!result) notFound();
   const { project, index, previous: prev, next } = result;
 
@@ -182,6 +182,14 @@ export default async function ProjectPage({ params }: Props) {
             items={plates.p2}
             plate="p2"
           />
+          {plates.both.length > 0 ? (
+            <Plate
+              name="P1 + P2 Both sides"
+              swatch="overprint"
+              items={plates.both}
+              plate="both"
+            />
+          ) : null}
         </section>
       </Container>
 

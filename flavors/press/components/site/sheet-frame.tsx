@@ -5,6 +5,7 @@ import { cn } from "@/flavors/press/lib/utils";
 import { site } from "@/content/site";
 import { getProfile, getProjects } from "@/lib/data";
 
+import { ProofDate } from "./proof-date";
 import { SheetSlug } from "./sheet-slug";
 
 const CROP = "M4 40H31M40 4V31";
@@ -22,14 +23,6 @@ function Crop({ className }: { className: string }) {
     </svg>
   );
 }
-
-const proofDate = new Intl.DateTimeFormat("en-GB", {
-  day: "2-digit",
-  month: "2-digit",
-  year: "numeric",
-})
-  .format(new Date())
-  .replaceAll("/", ".");
 
 /**
  * The trimmed sheet's margin on wide screens: crop marks, registration
@@ -78,9 +71,11 @@ export async function SheetFrame() {
                     "block size-[13px]",
                     patch.solid
                       ? "overprint"
-                      : patch.plate === "p1"
+                      : patch.ink === "p1"
                         ? "bg-[color-mix(in_srgb,var(--color-pink)_30%,var(--color-paper))]"
-                        : "bg-[color-mix(in_srgb,var(--color-blue)_28%,var(--color-paper))]"
+                        : patch.ink === "p2"
+                          ? "bg-[color-mix(in_srgb,var(--color-blue)_28%,var(--color-paper))]"
+                          : "overprint opacity-40"
                   )}
                 />
               ))}
@@ -95,8 +90,9 @@ export async function SheetFrame() {
             <span className="hidden dark:inline">
               Plate view, shown as negative
             </span>
-            &nbsp;/&nbsp; {proofDate} &nbsp;/&nbsp;{" "}
-            {site.url.replace(/^https?:\/\//, "")}
+            &nbsp;/&nbsp;{" "}
+            <ProofDate printed={new Date().toISOString()} year="numeric" />{" "}
+            &nbsp;/&nbsp; {site.url.replace(/^https?:\/\//, "")}
           </span>
         </div>
 

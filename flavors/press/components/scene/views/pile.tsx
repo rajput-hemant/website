@@ -21,16 +21,17 @@ import {
   readData,
   themed,
   whiteMaterial,
+  type Fit,
   type ViewWorld,
 } from "./kit";
 
-const FIT = {
+const FIT: Fit = {
   width: 2.2,
   height: 1.9,
   aim: [0, 0.6, 0],
   from: [0.55, 0.5, 1],
   fov: 24,
-} as const;
+};
 /** The whole pile's height, split between runs by their length. */
 const PILE = 1.2;
 const MIN = 0.05;

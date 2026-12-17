@@ -11,16 +11,17 @@ import {
   inks,
   pageProgress,
   PressView,
+  type Fit,
   type ViewWorld,
 } from "./kit";
 
-const FIT = {
+const FIT: Fit = {
   width: 2.4,
   height: 1.7,
   aim: [0, 0, 0],
   from: [0.9, 0.45, 1],
   fov: 24,
-} as const;
+};
 /** How far apart the plates hang before the section is read. */
 const SPACE = 0.55;
 const PULL = 0.35;

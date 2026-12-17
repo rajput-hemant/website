@@ -4,7 +4,11 @@
  * each one reads from its `data-view` attribute. No three.js here, so pages
  * and posters import it without the scene chunk.
  */
-export const VIEW = {
+/** Keeps an id table's literal types without a cast. */
+const names = <const T extends Readonly<Record<string, string>>>(table: T) =>
+  table;
+
+export const VIEW = names({
   loupe: "press-loupe",
   stamp: "press-stamp",
   signatures: "press-signatures",
@@ -31,11 +35,11 @@ export const VIEW = {
   target: "press-target",
   ball: "press-ball",
   targets: "press-targets",
-} as const;
+});
 
 /** One stamp pad per status group on /projects; past the page's view cap they keep posters. */
 export const PAD_VIEWS = 4;
-export const padView = (i: number) => `${VIEW.pad}-${i}` as const;
+export const padView = (i: number): `press-pad-${number}` => `${VIEW.pad}-${i}`;
 
 export type ViewId =
   (typeof VIEW)[keyof typeof VIEW] | ReturnType<typeof padView>;
@@ -62,7 +66,7 @@ export const viewData = <K extends keyof ViewData>(data: ViewData[K]) =>
   JSON.stringify(data);
 
 /** Scene items the views answer to, beyond the press's own (`poses.ts`). */
-export const ITEM = {
+export const ITEM = names({
   /** A separations row on the home page: `plate:p1`, `p2`, `both`, `p3`. */
   plate: "plate",
   /** An education entry on /about, by index. */
@@ -75,12 +79,12 @@ export const ITEM = {
   test: "test",
   /** A sheet link on the 404, by index. */
   sheet: "sheet",
-} as const;
+});
 
 /** DOM events the page sends the views (names on `window`). */
-export const VIEW_EVENT = {
+export const VIEW_EVENT = names({
   /** The resume's print button was pressed; the print dialog follows. */
   print: "press:print",
   /** Something on the 404 went in the bin: the spoiled press prints again. */
   feed: "press:feed",
-} as const;
+});

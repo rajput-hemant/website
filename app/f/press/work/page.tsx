@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Overprint } from "@/flavors/press/components/print/overprint";
 import { PilePoster } from "@/flavors/press/components/scene/view-posters";
 import { ViewSlot } from "@/flavors/press/components/scene/view-slot";
 import { Page } from "@/flavors/press/components/site/page";
 import { Container } from "@/flavors/press/components/ui/container";
 import { ExternalLink } from "@/flavors/press/components/ui/external-link";
-import { Overprint } from "@/flavors/press/components/ui/overprint";
 import { PageHeader } from "@/flavors/press/components/ui/page-header";
 import { RichText } from "@/flavors/press/components/ui/rich-text";
 import { SectionHead } from "@/flavors/press/components/ui/section-head";
@@ -22,8 +22,9 @@ import { pad2 } from "@/lib/pad2";
 
 const page = sitePage("/work");
 
+/** Named as the header, the h1 and ⌘K name it. */
 export function generateMetadata(): Promise<Metadata> {
-  return pageMetadata(page);
+  return pageMetadata({ ...page, title: "Experience" });
 }
 
 /** The press log: every run on one axis, then each run's job ticket, newest first. */
