@@ -84,6 +84,12 @@ export const flavors = {
     status: "live",
     swatch: { ground: "#e9c2ae", ink: "#221c1a", accent: "#1c3491" },
   },
+  ringdown: {
+    name: "Ringdown",
+    tagline: "Every project a figure drawn by pendulums coming to rest.",
+    status: "live",
+    swatch: { ground: "#f1ede4", ink: "#1c1a17", accent: "#5a3d98" },
+  },
 } as const satisfies Record<string, FlavorMeta>;
 
 export type FlavorId = keyof typeof flavors;

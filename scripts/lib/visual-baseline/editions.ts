@@ -27,6 +27,10 @@ import {
   defaultPrefs as missionPrefs,
 } from "@/flavors/mission/lib/prefs";
 import {
+  PREFS_KEY as ringdownKey,
+  defaultPrefs as ringdownPrefs,
+} from "@/flavors/ringdown/lib/prefs";
+import {
   PREFS_KEY as pressKey,
   defaultPrefs as pressPrefs,
 } from "@/flavors/press/lib/prefs";
@@ -74,6 +78,7 @@ export const editionPrefs: Record<LiveFlavorId, EditionPrefs> = {
   mission: { storageKey: missionKey, defaults: missionPrefs },
   maquette: { storageKey: maquetteKey, defaults: maquettePrefs },
   calibre: { storageKey: calibreKey, defaults: calibrePrefs },
+  ringdown: { storageKey: ringdownKey, defaults: ringdownPrefs },
 };
 
 export function prefsForVariant(

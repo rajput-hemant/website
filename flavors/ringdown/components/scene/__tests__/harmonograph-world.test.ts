@@ -1,0 +1,219 @@
+// @vitest-environment jsdom
+import { createHarmonographWorld } from "@/flavors/ringdown/components/scene/harmonograph-world";
+import { probe } from "@/flavors/ringdown/components/scene/pointer";
+import {
+  encodeBoard,
+  figureItem,
+} from "@/flavors/ringdown/lib/harmonograph/board";
+import { setPageHover } from "@/flavors/ringdown/lib/harmonograph/hover";
+import {
+  requestNudge,
+  takeNudge,
+} from "@/flavors/ringdown/lib/harmonograph/nudge";
+import { BufferGeometry, Material, Object3D, PerspectiveCamera } from "three";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { sceneStore } from "@/lib/scene/store";
+
+const settled = vi.hoisted(() => ({ last: true }));
+
+vi.mock("@/lib/scene/clock", async (original) => ({
+  ...(await original<typeof import("@/lib/scene/clock")>()),
+  settle: (moving: boolean) => {
+    settled.last = moving;
+  },
+}));
+
+const sources = [
+  {
+    slug: "alpha",
+    name: "Alpha",
+    status: "active",
+    year: 2024,
+    stack: 4,
+    featured: true,
+  },
+  {
+    slug: "beta",
+    name: "Beta",
+    status: "archived",
+    year: 2019,
+    stack: 2,
+    featured: false,
+  },
+  {
+    slug: "gamma",
+    name: "Gamma",
+    status: "wip",
+    year: null,
+    stack: 0,
+    featured: false,
+  },
+];
+
+beforeEach(() => {
+  // jsdom has no 2D canvas; token colours fall back to their defaults.
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+  document.documentElement.dataset.motion = "on";
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  sceneStore.setState({ board: null, hovered: null, active: null });
+  setPageHover(-1);
+  probe.pending = null;
+  takeNudge();
+  delete document.documentElement.dataset.motion;
+});
+
+/** What each mesh under `root` holds on the GPU: its geometry and material. */
+const meshesIn = (root: Object3D) => {
+  const found: { geometry: unknown; material: unknown }[] = [];
+  root.traverse((o: Object3D) => {
+    if (
+      "isMesh" in o &&
+      "geometry" in o &&
+      "material" in o &&
+      o.geometry instanceof BufferGeometry
+    ) {
+      found.push({ geometry: o.geometry, material: o.material });
+    }
+  });
+  return found;
+};
+
+/** Runs frames until the world settles, or gives up after `seconds`. */
+function run(
+  world: ReturnType<typeof createHarmonographWorld>,
+  camera: PerspectiveCamera,
+  seconds: number
+) {
+  for (let i = 0; i < seconds * 20; i++) {
+    world.frame(camera, 1000, 500, 1 / 20);
+    if (!settled.last) return i;
+  }
+  return -1;
+}
+
+describe("the harmonograph world", () => {
+  it("attaches, detaches and attaches again, building from nothing each time", () => {
+    const subscribe = vi.spyOn(sceneStore, "subscribe");
+    const world = createHarmonographWorld();
+    const camera = new PerspectiveCamera();
+    sceneStore.setState({ board: encodeBoard(sources) });
+
+    // StrictMode: mount, clean up, mount again.
+    for (let pass = 1; pass <= 2; pass++) {
+      world.attach();
+      world.attach();
+      expect(subscribe).toHaveBeenCalledTimes(pass);
+      world.frame(camera, 1000, 500, 1 / 60);
+      expect(world.inspect()).toMatchObject({ built: true, attached: true });
+      expect(world.inspect().children).toBeGreaterThan(5);
+      // Looking down at the table from in front and above.
+      expect(camera.position.y).toBeGreaterThan(1);
+      expect(camera.position.z).toBeGreaterThan(1);
+      world.detach();
+      expect(world.inspect()).toMatchObject({
+        built: false,
+        attached: false,
+        children: 0,
+      });
+    }
+
+    // Detached, nothing reaches it: a frame builds nothing.
+    world.frame(camera, 1000, 500, 1 / 60);
+    expect(world.inspect().built).toBe(false);
+    world.dispose();
+  });
+
+  it("frees every geometry and program it made when it detaches", () => {
+    const world = createHarmonographWorld();
+    sceneStore.setState({ board: encodeBoard(sources) });
+    world.attach();
+    world.frame(new PerspectiveCamera(), 1000, 500, 1 / 60);
+    const made = meshesIn(world.root);
+    const materials = new Set(made.map((m) => m.material));
+    expect(made.length).toBeGreaterThan(8);
+    const geometry = vi.spyOn(BufferGeometry.prototype, "dispose");
+    const material = vi.spyOn(Material.prototype, "dispose");
+    world.detach();
+    expect(geometry).toHaveBeenCalledTimes(made.length);
+    expect(material).toHaveBeenCalledTimes(materials.size);
+    expect(meshesIn(world.root)).toHaveLength(0);
+  });
+
+  it("draws the figure as the pendulums swing down, then lets the clock sleep", () => {
+    const world = createHarmonographWorld();
+    const camera = new PerspectiveCamera();
+    sceneStore.setState({ board: encodeBoard(sources, 1) });
+    world.attach();
+    world.frame(camera, 1000, 500, 1 / 60);
+    expect(world.inspect().shown).toBe(1);
+    expect(world.inspect().drawing).toBe(true);
+    const ink = world.ink();
+    expect(ink?.length).toBeGreaterThan(1000);
+    for (let i = 0; i < 40; i++) world.frame(camera, 1000, 500, 1 / 20);
+    const head = world.inspect().head;
+    expect(head).toBeGreaterThan(0);
+    expect(settled.last).toBe(true);
+    expect(run(world, camera, 120)).toBeGreaterThan(0);
+    expect(world.inspect()).toMatchObject({ drawing: false, fade: 0 });
+    expect(world.inspect().head).toBeGreaterThan(head);
+    world.detach();
+  });
+
+  it("follows the page's own figure, and the page's hover over it", () => {
+    const world = createHarmonographWorld();
+    const camera = new PerspectiveCamera();
+    sceneStore.setState({ board: encodeBoard(sources, 1) });
+    world.attach();
+    world.frame(camera, 1000, 500, 1 / 60);
+    expect(sceneStore.getState().active).toBe(figureItem(1));
+    // The shared scene hover is not the page's: it is ignored.
+    sceneStore.setState({ hovered: figureItem(2) });
+    world.frame(camera, 1000, 500, 1 / 60);
+    expect(sceneStore.getState().active).toBe(figureItem(1));
+    setPageHover(2);
+    world.frame(camera, 1000, 500, 1 / 60);
+    expect(sceneStore.getState().active).toBe(figureItem(2));
+    expect(world.inspect().shown).toBe(2);
+    setPageHover(-1);
+    world.frame(camera, 1000, 500, 1 / 60);
+    expect(sceneStore.getState().active).toBe(figureItem(1));
+    world.detach();
+  });
+
+  it("takes a push from the page, draws its figure over, and settles again", () => {
+    const world = createHarmonographWorld();
+    const camera = new PerspectiveCamera();
+    sceneStore.setState({ board: encodeBoard(sources, 0) });
+    world.attach();
+    world.frame(camera, 1000, 500, 1 / 60);
+    expect(run(world, camera, 120)).toBeGreaterThan(0);
+    requestNudge([0.4, -0.2]);
+    world.frame(camera, 1000, 500, 1 / 60);
+    expect(world.inspect()).toMatchObject({ pushed: true, drawing: true });
+    expect(settled.last).toBe(true);
+    expect(run(world, camera, 120)).toBeGreaterThan(0);
+    expect(world.inspect().pushHead).toBeGreaterThan(0);
+    // A new figure on the table clears the push.
+    setPageHover(2);
+    world.frame(camera, 1000, 500, 1 / 60);
+    expect(world.inspect().pushed).toBe(false);
+    world.detach();
+  });
+
+  it("takes a push from the pointer", () => {
+    const world = createHarmonographWorld();
+    const camera = new PerspectiveCamera();
+    sceneStore.setState({ board: encodeBoard(sources, 0) });
+    world.attach();
+    world.frame(camera, 1000, 500, 1 / 60);
+    probe.pending = [0.3, 0.3];
+    world.frame(camera, 1000, 500, 1 / 60);
+    expect(world.inspect().pushed).toBe(true);
+    expect(probe.pending).toBeNull();
+    world.detach();
+  });
+});

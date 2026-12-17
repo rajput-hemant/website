@@ -1,5 +1,9 @@
 import type { FlavorMeta, LiveFlavorId } from "@/flavors/registry";
+import { collection } from "@/flavors/ringdown/lib/collection";
+import { trace } from "@/flavors/ringdown/lib/harmonograph/figure";
+import { figurePath } from "@/flavors/ringdown/lib/harmonograph/path";
 
+import { projects as fallbackProjects } from "@/content/fallback/projects";
 import type { SiteIdentity } from "@/lib/data/identity";
 
 type Swatch = FlavorMeta["swatch"];
@@ -1101,6 +1105,57 @@ function CalibreSpecimen({ ground, ink, accent }: Swatch) {
   );
 }
 
+/** The edition's own model: three sample projects as plates, drawn as their figures are. */
+function RingdownSpecimen({ ground, ink, accent }: Swatch) {
+  const figures = collection(fallbackProjects).figures.slice(0, 3);
+  return (
+    <svg viewBox="0 0 400 280" {...svgProps}>
+      <rect width="400" height="280" fill={ground} />
+      {figures.map((f, i) => (
+        <g key={f.index} transform={`translate(${24 + i * 124} 52)`}>
+          <rect width="104" height="104" fill="#fbf9f3" />
+          <rect
+            x="5"
+            y="5"
+            width="94"
+            height="94"
+            fill="none"
+            stroke={ink}
+            strokeOpacity="0.14"
+          />
+          <path
+            d={figurePath(trace(f), 100, 1.2)}
+            transform="translate(52 52) scale(0.4)"
+            fill="none"
+            stroke={i === 1 ? accent : ink}
+            strokeWidth="1.1"
+          />
+          <text
+            x="0"
+            y="124"
+            fontFamily={SERIF}
+            fontSize="10"
+            fontStyle="italic"
+            fill={ink}
+          >
+            Pl. {["I", "II", "III"][i]}
+          </text>
+        </g>
+      ))}
+      <text
+        x="24"
+        y="232"
+        fontFamily={MONO}
+        fontSize="9"
+        letterSpacing="1.4"
+        fill={ink}
+      >
+        FIGURES DRAWN AT REST
+      </text>
+    </svg>
+  );
+}
+
 export const liveSpecimens: Record<
   LiveFlavorId,
   (swatch: Swatch, who: SiteIdentity) => React.ReactNode
@@ -1116,6 +1171,7 @@ export const liveSpecimens: Record<
   mission: MissionSpecimen,
   maquette: MaquetteSpecimen,
   calibre: CalibreSpecimen,
+  ringdown: RingdownSpecimen,
 };
 
 /** A generic page in an unbuilt edition's palette. */

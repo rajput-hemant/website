@@ -1,0 +1,779 @@
+/* Scan only this edition, so another flavor's classes never leak in. */
+@import "tailwindcss" source(none);
+@source "./";
+/* Generated merge tables: their packed strings would read as class names. */
+@source not "./lib/cn-tables.ts";
+@source "../../app/f/ringdown";
+@import "../../components/semantic/prefs/color-scheme.css";
+@import "../../components/semantic/command/shortcut-label.css";
+
+/* The pre-paint script resolves `theme: system`, so `dark:` follows data-theme. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+@custom-variant motion (&:where([data-motion="on"], [data-motion="on"] *));
+@custom-variant fine (@media (hover: hover) and (pointer: fine));
+
+/*
+ * The Ringdown palette (docs/flavors/ringdown.md). By day, ink on good
+ * paper: a warm sheet, a near-black ink with a little brown in it, the
+ * instrument engraved in fine line. At night, the same instrument after
+ * dark: white ink on black card. One accent only, an aniline violet, the
+ * copying ink of the period: the visitor's own figure when they set the
+ * pendulums swinging, the plate a page is about, the current page, a
+ * link under the hand and the focus ring. Each token is one light-dark()
+ * pair, resolved by color-scheme, which data-theme pins.
+ */
+@theme static {
+  --color-ground: light-dark(#f1ede4, #101113);
+  --color-raise: light-dark(#f7f4ed, #16171a);
+  --color-sunk: light-dark(#e7e2d6, #0b0b0d);
+  --color-ink: light-dark(#1c1a17, #ece7dc);
+  --color-soft: light-dark(#49453e, #bab4a8);
+  --color-faint: light-dark(#665f55, #918a7f);
+  --color-line: light-dark(rgb(28 26 23 / 0.14), rgb(236 231 220 / 0.13));
+  --color-line-strong: light-dark(
+    rgb(28 26 23 / 0.46),
+    rgb(236 231 220 / 0.42)
+  );
+
+  --color-accent: light-dark(#5a3d98, #b9a3ef);
+  --color-danger: light-dark(#a3170f, #ff8f7a);
+  --color-focus: light-dark(#5a3d98, #b9a3ef);
+
+  /* The plates: the sheet a figure is drawn on, its platemark and its ink. */
+  --color-paper: light-dark(#fbf9f3, #070708);
+  --color-platemark: light-dark(rgb(60 48 30 / 0.16), rgb(236 231 220 / 0.1));
+  --color-figure: light-dark(#1f1c18, #efebe2);
+
+  /* The engraving of the instrument (the poster and the print). */
+  --color-eng-line: light-dark(#2a251f, #d9d2c4);
+  --color-eng-wood: light-dark(#e6dac4, #2a231c);
+  --color-eng-endgrain: light-dark(#d8c7a8, #211b15);
+  --color-eng-brass: light-dark(#ecdfb9, #3a3122);
+  --color-eng-steel: light-dark(#dcdcd6, #2b2c2e);
+  --color-eng-hatch: light-dark(rgb(42 37 31 / 0.5), rgb(217 210 196 / 0.38));
+
+  /* The live instrument: read by the scene through tokenColor(). */
+  --color-wood: light-dark(#a3815c, #4d3a28);
+  --color-brass: light-dark(#b38b3e, #8c6c32);
+  --color-steel: light-dark(#8e9396, #6b7073);
+  --color-card: light-dark(#fbf9f3, #08080a);
+  --color-light: light-dark(#fffdf7, #c9cfe0);
+}
+
+@theme {
+  --font-display: var(--font-book), "Old Standard TT", ui-serif, Georgia, serif;
+  --font-sans:
+    var(--font-plate), "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, Menlo, monospace;
+  --font-serif: var(--font-display);
+
+  --text-label: 0.71875rem;
+  --text-label--line-height: 1.35;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.6;
+  --text-base: 1.0625rem;
+  --text-base--line-height: 1.8;
+  --text-lead: clamp(1.1875rem, 1.05rem + 0.4vw, 1.4375rem);
+  --text-lead--line-height: 1.65;
+  --text-h3: clamp(1.3125rem, 1.15rem + 0.5vw, 1.625rem);
+  --text-h3--line-height: 1.3;
+  --text-h2: clamp(1.875rem, 1.4rem + 1.6vw, 2.875rem);
+  --text-h2--line-height: 1.15;
+  --text-title: clamp(2.5rem, 1.6rem + 3.4vw, 4.75rem);
+  --text-title--line-height: 1.05;
+  --text-name: clamp(2.75rem, 1.5rem + 4.6vw, 6rem);
+  --text-name--line-height: 1.02;
+
+  --spacing-gutter: clamp(1.25rem, 0.4rem + 3.4vw, 5rem);
+  --spacing-section: clamp(6rem, 3.5rem + 8vw, 12rem);
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in: cubic-bezier(0.55, 0.05, 0.68, 0.19);
+  --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@layer base {
+  :root {
+    color-scheme: light dark;
+    --duration-press: 110ms;
+    --duration-ui: 220ms;
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+  }
+
+  html {
+    background: var(--color-ground);
+    scrollbar-gutter: stable;
+    scroll-padding-top: 1.5rem;
+  }
+
+  body {
+    min-height: 100svh;
+    overflow-x: clip;
+    color: var(--color-ink);
+    background: var(--color-ground);
+    font-family: var(--font-display);
+    font-size: var(--text-base);
+    line-height: var(--text-base--line-height);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    font-kerning: normal;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-weight: 400;
+    letter-spacing: -0.012em;
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+    hanging-punctuation: first;
+  }
+
+  ::selection {
+    background: var(--color-ink);
+    color: var(--color-ground);
+  }
+
+  :focus-visible {
+    outline: 1.5px solid var(--color-focus);
+    outline-offset: 4px;
+  }
+
+  a {
+    text-underline-offset: 0.24em;
+    text-decoration-thickness: 1px;
+  }
+
+  mark {
+    background: color-mix(in srgb, var(--color-accent) 16%, transparent);
+    color: inherit;
+    padding: 0 0.15em;
+  }
+}
+
+/* Scrollbars: a ground-coloured track and a hairline thumb, violet under the hand. */
+@layer base {
+  html {
+    scrollbar-color: var(--color-line-strong) var(--color-ground);
+  }
+
+  * {
+    scrollbar-width: thin;
+  }
+
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: var(--color-ground);
+  }
+
+  ::-webkit-scrollbar-thumb {
+    border: 3px solid var(--color-ground);
+    background: var(--color-line-strong);
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--color-accent);
+  }
+}
+
+/* Labels: the catalogue's small capitals in the sans, tabular figures. */
+@utility label {
+  font-family: var(--font-sans);
+  font-size: var(--text-label);
+  line-height: var(--text-label--line-height);
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-faint);
+}
+
+/* A plate caption's voice: the serif, small and soft. */
+@utility caption {
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: 0.005em;
+}
+
+/* Running text set vertically in the margin, as a plate's spine. */
+@utility spine {
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+}
+
+@utility figures {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+@layer components {
+  /* An instrument or a plate set on the page, with its margins. */
+  .rd-figure {
+    margin-inline: auto;
+    max-width: 104rem;
+    padding-inline: var(--spacing-gutter);
+  }
+
+  /*
+   * The stage: the instrument on the page's own paper, no frame. The
+   * engraving and the live canvas share it, and the lettered parts sit
+   * over both at the same measures.
+   */
+  .rd-stage {
+    container-type: size;
+    background: var(--color-ground);
+  }
+
+  /* The engraving's lines and tones. */
+  .rd-solid {
+    stroke: none;
+  }
+
+  [data-material="wood"] > .rd-solid {
+    fill: var(--color-eng-wood);
+  }
+
+  [data-material="endgrain"] > .rd-solid {
+    fill: var(--color-eng-endgrain);
+  }
+
+  [data-material="brass"] > .rd-solid {
+    fill: var(--color-eng-brass);
+  }
+
+  [data-material="steel"] > .rd-solid {
+    fill: var(--color-eng-steel);
+  }
+
+  [data-material="paper"] > .rd-solid {
+    fill: var(--color-card);
+  }
+
+  .rd-hatch {
+    stroke: var(--color-eng-hatch);
+    stroke-width: 0.55;
+  }
+
+  .rd-grain {
+    stroke: none;
+  }
+
+  [data-material="endgrain"] > .rd-grain {
+    opacity: 1;
+  }
+
+  [data-material="wood"] > .rd-grain {
+    opacity: 0.55;
+  }
+
+  .rd-turn-edge {
+    stop-color: var(--color-eng-line);
+    stop-opacity: 0.18;
+  }
+
+  .rd-turn-lit {
+    stop-color: var(--color-eng-line);
+    stop-opacity: 0;
+  }
+
+  .rd-turn-shade {
+    stop-color: var(--color-eng-line);
+    stop-opacity: 0.42;
+  }
+
+  .rd-outline,
+  .rd-detail {
+    fill: none;
+    stroke: var(--color-eng-line);
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .rd-outline {
+    stroke-width: 0.9px;
+  }
+
+  .rd-detail {
+    stroke-width: 0.5px;
+    stroke-opacity: 0.7;
+  }
+
+  .rd-arm,
+  .rd-pen {
+    fill: none;
+    stroke: var(--color-eng-line);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .rd-arm {
+    stroke-width: 1.6px;
+  }
+
+  .rd-pen {
+    stroke-width: 2.4px;
+  }
+
+  /*
+   * The figures: fine ink on the sheet. Non-scaling, so a figure is the
+   * same hairline on a small plate and a large one; no dash or pathLength
+   * is ever set on these.
+   */
+  .rd-ink {
+    fill: none;
+    stroke: var(--color-figure);
+    stroke-width: 0.62px;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .rd-card-figure {
+    opacity: 0;
+    transition: opacity 260ms var(--ease-out);
+  }
+
+  .rd-card-figure .rd-ink {
+    stroke-width: 0.5px;
+  }
+
+  .rd-card-figure[data-hover],
+  .rd-instrument:not(:has(.rd-mark[data-hover])) .rd-card-figure[data-focus] {
+    opacity: 1;
+  }
+
+  /* The caption's line for the figure on the table: one shows at a time. */
+  .rd-on-table {
+    display: grid;
+    gap: 0.125rem;
+    visibility: hidden;
+  }
+
+  .rd-on-table[data-hover],
+  .rd-instrument:not(:has(.rd-mark[data-hover])) .rd-on-table[data-focus] {
+    visibility: visible;
+  }
+
+  .rd-instrument:has(.rd-mark[data-hover])
+    .rd-on-table[data-hover]
+    > :first-child {
+    color: var(--color-accent);
+  }
+
+  /* The lettered parts: an engraver's italic capital in a ring, and its leader. */
+  .rd-letter {
+    left: var(--tx);
+    top: var(--ty);
+    translate: -50% -50%;
+    display: grid;
+    place-items: center;
+    width: 5.75cqw;
+    height: 5.75cqw;
+    border: 1px solid color-mix(in srgb, var(--color-eng-line) 60%, transparent);
+    border-radius: 50%;
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: 3.1cqw;
+    line-height: 1;
+    color: var(--color-eng-line);
+    background: var(--color-ground);
+  }
+
+  @media (min-width: 48rem) {
+    .rd-letter[data-stage="auto"] {
+      left: var(--wx);
+      top: var(--wy);
+      width: 2.6cqw;
+      height: 2.6cqw;
+      font-size: 1.45cqw;
+    }
+  }
+
+  .rd-leader {
+    fill: none;
+    stroke: var(--color-eng-line);
+    stroke-width: 0.7px;
+    stroke-opacity: 0.7;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .rd-anchor {
+    fill: var(--color-eng-line);
+  }
+
+  /* The figure's numbers: the catalogue's small sans, lining figures. */
+  .rd-numbers {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1em;
+    font-family: var(--font-sans);
+    font-size: var(--text-label);
+    line-height: 1.5;
+    letter-spacing: 0.02em;
+    font-variant-numeric: tabular-nums lining-nums;
+    color: var(--color-soft);
+  }
+
+  .rd-numbers abbr {
+    color: var(--color-faint);
+  }
+
+  /* The key to the lettered parts. */
+  .rd-parts {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
+    gap: 0.25rem 1.5rem;
+    align-content: start;
+  }
+
+  .rd-parts > div {
+    display: grid;
+    grid-template-columns: 1.25rem minmax(0, 1fr);
+    align-items: baseline;
+  }
+
+  .rd-parts dt {
+    font-style: italic;
+    color: var(--color-ink);
+  }
+
+  /* The invitation to push, only while the live instrument can be pushed. */
+  .rd-instrument:not(:has([data-scene-live])) .rd-live-hint,
+  :root:not([data-motion="on"]) .rd-live-hint {
+    visibility: hidden;
+  }
+
+  .rd-nudge-mark {
+    width: 0.875rem;
+    height: 0.875rem;
+    border-radius: 50%;
+    border: 1px solid currentColor;
+    background: radial-gradient(
+      circle,
+      var(--color-accent) 0 32%,
+      transparent 34%
+    );
+  }
+
+  /*
+   * A plate: good paper inside a platemark, the ink figure alone on it. The
+   * platemark is the bevelled edge an intaglio plate leaves in the sheet.
+   */
+  .rd-sheet {
+    background: var(--color-paper);
+    box-shadow:
+      0 0 0 1px var(--color-line),
+      0 1px 0 0 var(--color-line);
+  }
+
+  .rd-sheet::before {
+    content: "";
+    position: absolute;
+    inset: 4.5%;
+    pointer-events: none;
+    box-shadow:
+      inset 0 0 0 1px var(--color-platemark),
+      inset 1px 1.5px 2px -1px var(--color-platemark);
+    transition: box-shadow var(--duration-ui) var(--ease-out);
+  }
+
+  .rd-plate-number {
+    position: absolute;
+    left: 6.5%;
+    top: 5.5%;
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: 0.8125rem;
+    line-height: 1;
+    color: var(--color-faint);
+    transition: color var(--duration-ui) var(--ease-out);
+  }
+
+  .rd-plate-name {
+    transition: color var(--duration-ui) var(--ease-out);
+  }
+
+  .rd-plate-link {
+    outline-offset: 6px;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .rd-plate-link:hover .rd-sheet::before {
+      box-shadow:
+        inset 0 0 0 1px var(--color-accent),
+        inset 1px 1.5px 2px -1px var(--color-platemark);
+    }
+
+    .rd-plate-link:hover .rd-plate-number,
+    .rd-plate-link:hover .rd-plate-name {
+      color: var(--color-accent);
+    }
+  }
+
+  .rd-plate-link:focus-visible .rd-sheet::before,
+  .rd-plate-link[aria-current="page"] .rd-sheet::before {
+    box-shadow:
+      inset 0 0 0 1px var(--color-accent),
+      inset 1px 1.5px 2px -1px var(--color-platemark);
+  }
+
+  .rd-plate-link:focus-visible .rd-plate-name,
+  .rd-plate-link[aria-current="page"] .rd-plate-number {
+    color: var(--color-accent);
+  }
+
+  /* A blank card, stamped in violet: the 404. */
+  .rd-blank {
+    position: absolute;
+    left: 50%;
+    top: 46%;
+    translate: -50% -50%;
+    rotate: -5deg;
+    display: grid;
+    justify-items: center;
+    gap: 0.1em;
+    padding: 0.35em 0.9em 0.45em;
+    border: 2px solid var(--color-accent);
+    border-radius: 3px;
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: clamp(1.5rem, 5cqw, 4rem);
+    line-height: 1;
+    color: var(--color-accent);
+    background: color-mix(in srgb, var(--color-ground) 80%, transparent);
+  }
+
+  .rd-blank > span:last-child {
+    font-family: var(--font-sans);
+    font-style: normal;
+    font-size: 0.32em;
+    letter-spacing: 0.2em;
+  }
+
+  .panel {
+    background: var(--color-raise);
+    box-shadow: inset 0 0 0 1px var(--color-line);
+  }
+
+  .press {
+    transition: scale var(--duration-press) var(--ease-out);
+  }
+
+  .press:active {
+    scale: 0.97;
+  }
+
+  [data-motion="off"] .press:active {
+    scale: 0.99;
+  }
+}
+
+/* Motion off (OS or preference): no travel; colour and opacity still ease, shorter. */
+[data-motion="off"] *,
+[data-motion="off"] *::before,
+[data-motion="off"] *::after {
+  scroll-behavior: auto !important;
+  animation-duration: 1ms !important;
+  animation-iteration-count: 1 !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-motion]) *,
+  html:not([data-motion]) *::before,
+  html:not([data-motion]) *::after {
+    animation-duration: 1ms !important;
+    transition-duration: 120ms !important;
+  }
+}
+
+/*
+ * Page changes: the old page fades, the new one settles in from a few
+ * pixels below, like a plate turned in the catalogue. The header stays put.
+ */
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+
+::view-transition-group(rd-header),
+::view-transition-group(rd-canvas) {
+  animation: none;
+}
+
+::view-transition-group(rd-header) {
+  z-index: 100;
+}
+
+::view-transition-old(rd-header),
+::view-transition-old(rd-canvas) {
+  display: none;
+}
+
+::view-transition-new(rd-header),
+::view-transition-new(rd-canvas) {
+  animation: none;
+}
+
+::view-transition-old(.rd-page-out) {
+  animation: rd-out 140ms var(--ease-in) both;
+}
+
+::view-transition-new(.rd-page-in) {
+  animation: rd-in 420ms var(--ease-enter) 60ms both;
+}
+
+@keyframes rd-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes rd-in {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+  }
+}
+
+[data-motion="off"]::view-transition-new(.rd-page-in) {
+  animation: rd-fade 140ms linear both;
+}
+
+@keyframes rd-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@page {
+  size: A4;
+  margin: 14mm 16mm;
+}
+
+/*
+ * Print: black ink on white from either theme. The canvas never prints; the
+ * drawing of the plate does, at full strength even if it had faded out for
+ * the live scene. Nothing animates on the way to paper.
+ */
+@media print {
+  [data-print="hide"],
+  canvas,
+  [data-scene-root] {
+    display: none !important;
+  }
+
+  /* Every light-dark() token resolves to its daylight value on paper. */
+  :root,
+  :root[data-theme="dark"] {
+    color-scheme: light !important;
+  }
+
+  html,
+  body {
+    background: white !important;
+    color: black !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+
+  [data-scene-poster] {
+    opacity: 1 !important;
+    visibility: visible !important;
+  }
+
+  /* A plate, the instrument and its caption never split across sheets. */
+  .rd-instrument,
+  .rd-plates > li,
+  .rd-sheet {
+    break-inside: avoid;
+  }
+
+  .rd-sheet {
+    box-shadow: 0 0 0 0.5pt #999;
+  }
+
+  .rd-sheet::before {
+    box-shadow: inset 0 0 0 0.5pt #bbb !important;
+  }
+
+  /* Every figure on the card would print at once: only the page's own. */
+  .rd-card-figure {
+    transition: none;
+  }
+
+  .rd-on-table:not([data-focus]),
+  .rd-card-figure:not([data-focus]) {
+    display: none;
+  }
+
+  .rd-on-table[data-focus] {
+    visibility: visible !important;
+  }
+
+  .rd-card-figure[data-focus] {
+    opacity: 1 !important;
+  }
+
+  a {
+    color: black !important;
+    text-decoration: none;
+  }
+
+  /* A filled button would print as a black block: an outline on paper. */
+  .rd-button-ink {
+    background: none !important;
+    box-shadow: inset 0 0 0 1px black !important;
+  }
+
+  html:has(.rd-cv) {
+    font-size: 9.75px;
+  }
+
+  /* Tight enough that a full resume keeps to one sheet. */
+  .rd-cv {
+    gap: 1.25rem !important;
+    max-width: none !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+    background: none !important;
+  }
+
+  .rd-cv,
+  .rd-cv * {
+    color: #000 !important;
+    border-color: #000 !important;
+  }
+
+  .rd-cv h2 {
+    break-after: avoid;
+  }
+
+  .print-keep {
+    break-inside: avoid;
+  }
+
+  /* A section's heading stays with the first of what it heads. */
+  section > :first-child,
+  h2,
+  h3 {
+    break-after: avoid;
+  }
+}

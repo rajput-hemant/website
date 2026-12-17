@@ -85,6 +85,12 @@
       }
     },
     {
+      "files": ["flavors/ringdown/**", "app/f/ringdown/**"],
+      "options": {
+        "tailwindStylesheet": "./flavors/ringdown/styles.css"
+      }
+    },
+    {
       "files": ["flavors/picker/**", "app/flavors/**"],
       "options": {
         "tailwindStylesheet": "./flavors/picker/styles.css"

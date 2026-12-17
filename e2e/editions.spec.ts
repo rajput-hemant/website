@@ -111,6 +111,15 @@ const shapes: Partial<Record<EditionId, EditionShape>> = {
       phone: false,
     },
   },
+  ringdown: {
+    customize: { group: "Light", dark: "Night" },
+    theme: {
+      role: "button",
+      fromLight: "Night (dark theme)",
+      fromDark: "Paper (light theme)",
+      phone: false,
+    },
+  },
 };
 
 function shapeFor(edition: EditionId): EditionShape {
@@ -348,5 +357,109 @@ test.describe("theme toggle", () => {
     await clickUntil(control(theme.fromDark), () =>
       expectTheme(page, "light", 5_000)
     );
+  });
+});
+
+/**
+ * Ringdown's plates light their figure on the instrument (its card and its
+ * line in the caption). That is the page's own state, not the scene's, so it
+ * must stay right across client-side navigation, where a page swap can leave
+ * a stale mark behind.
+ */
+test.describe("Ringdown plates and the instrument", () => {
+  const onTable = (page: Page) => page.locator(".rd-on-table");
+  const marked = (page: Page) => page.locator(".rd-mark[data-hover]");
+  /** A plate's name as it reads, without its screen-reader prefix. */
+  const plateName = async (plate: Locator) =>
+    (await plate.locator(".rd-plate-name").innerText())
+      .replace(/^Plate \w+:\s*/, "")
+      .trim();
+  const focused = (page: Page) =>
+    visible(page.locator(".rd-on-table[data-focus]"));
+
+  test("hover and focus stay right from home to a plate, the next, and home", async ({
+    page,
+    isMobile,
+  }, testInfo) => {
+    test.skip(editionFromTestInfo(testInfo) !== "ringdown", "Ringdown only");
+    await gotoSettled(page, "/");
+    // Home stands on Plate I, the first in the catalogue.
+    const first = await plateName(
+      page.locator(".rd-plates .rd-plate-link").first()
+    );
+    await expect(focused(page)).toContainText(first);
+    await expect(marked(page)).toHaveCount(0);
+
+    // Through the header, as a visitor would: a client-side navigation.
+    await visible(page.locator('a[href="/projects"]')).click();
+    await page.waitForURL(/\/projects$/);
+    await expect(marked(page)).toHaveCount(0);
+
+    const plates = page.locator(".rd-plates .rd-plate-link");
+    const second = plates.nth(1);
+    const id = await second.getAttribute("data-scene-item");
+    if (!id) throw new Error("a plate without its figure");
+    const name = await plateName(second);
+    if (isMobile) {
+      await second.focus();
+    } else {
+      await second.hover();
+    }
+    // Its figure on the card and its line under the instrument, nothing else.
+    const own = await page.locator(`.rd-mark[data-scene-item="${id}"]`).count();
+    expect(own).toBeGreaterThan(0);
+    await expect(
+      page.locator(`.rd-mark[data-hover][data-scene-item="${id}"]`)
+    ).toHaveCount(own);
+    await expect(marked(page)).toHaveCount(own);
+    await expect(
+      visible(page.locator(`.rd-on-table[data-scene-item="${id}"]`))
+    ).toContainText(name);
+
+    await second.click();
+    await page.waitForURL(/\/projects\/[^/]+$/);
+    await expect(marked(page)).toHaveCount(0);
+    await expect(focused(page)).toContainText(name);
+    await expect(
+      page.locator('.rd-plate-link[aria-current="page"]')
+    ).toHaveCount(0);
+
+    const next = page
+      .getByRole("navigation", { name: "Neighbouring plates" })
+      .getByRole("link", { name: /→/ });
+    const nextName = (await next.locator(".rd-plate-name").innerText()).trim();
+    const before = page.url();
+    await next.click();
+    await page.waitForURL((url) => url.href !== before);
+    await expect(focused(page)).toContainText(nextName);
+    // Off every link, nothing may stay marked from the last page.
+    await page.mouse.move(2, 2);
+    await page.evaluate(() => {
+      const el = document.activeElement;
+      if (el instanceof HTMLElement) el.blur();
+    });
+    await expect(marked(page)).toHaveCount(0);
+
+    await visible(page.locator('header a[href="/"]')).click();
+    await page.waitForURL((url) => new URL(url).pathname === "/");
+    await expect(marked(page)).toHaveCount(0);
+    await expect(focused(page)).toContainText(first);
+    await expect(onTable(page).filter({ visible: true })).toHaveCount(1);
+  });
+
+  test("the push hint hides when motion is off, and the drawings remain", async ({
+    page,
+  }, testInfo) => {
+    test.skip(editionFromTestInfo(testInfo) !== "ringdown", "Ringdown only");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await gotoSettled(page, "/");
+    await expect(html(page)).toHaveAttribute("data-motion", "off");
+    await expect(page.locator(".rd-live-hint").first()).toBeHidden();
+    await expect(page.locator("canvas")).toHaveCount(0);
+    await expect(
+      visible(
+        page.locator("[data-scene-poster] .rd-card-figure[data-focus] use")
+      )
+    ).toBeAttached();
   });
 });
