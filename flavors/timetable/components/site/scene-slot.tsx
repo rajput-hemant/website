@@ -1,4 +1,4 @@
-import { SceneLoader } from "@/flavors/timetable/components/scene/scene-loader";
+import { LazySceneLoader } from "@/flavors/timetable/components/scene/lazy-scene-loader";
 import type { SceneRoute } from "@/flavors/timetable/lib/scene/poses";
 import { cn } from "@/flavors/timetable/lib/utils";
 
@@ -47,7 +47,7 @@ export function SceneSlot({
       >
         <ScenePoster route={route} board={board} />
       </div>
-      {live ? <SceneLoader route={route} /> : null}
+      {live ? <LazySceneLoader route={route} /> : null}
     </>
   );
   return (

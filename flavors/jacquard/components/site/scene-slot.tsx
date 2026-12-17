@@ -1,4 +1,4 @@
-import { SceneLoader } from "@/flavors/jacquard/components/scene/scene-loader";
+import { LazySceneLoader } from "@/flavors/jacquard/components/scene/lazy-scene-loader";
 import {
   encodeWeave,
   type SceneRoute,
@@ -48,7 +48,7 @@ export function SceneSlot({
         >
           <ScenePoster route={route} weave={weave} />
         </div>
-        <SceneLoader route={route} />
+        <LazySceneLoader route={route} />
       </div>
       <figcaption className="mt-2 max-w-[30ch] text-sm leading-snug text-ink-soft">
         {caption}
