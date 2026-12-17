@@ -41,6 +41,15 @@ export function drapeAt(
   return [x * (1 - 0.035 * t * drape), y, z];
 }
 
+/** Just the depth of {@link drapeAt}, for per-frame use without an array. */
+export function drapeZ(x: number, y: number, drape: number): number {
+  const t = (CH * 0.5 - y) / CH;
+  return (
+    Math.sin(x * 2.6 + 0.8) * 0.09 * (0.3 + t) * drape +
+    Math.sin(x * 6.1 + 1.7) * 0.03 * t * drape
+  );
+}
+
 export type Point = readonly [number, number];
 
 /**

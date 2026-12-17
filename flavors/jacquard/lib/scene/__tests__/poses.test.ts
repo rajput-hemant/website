@@ -11,6 +11,7 @@ import {
   MAX_IDS,
   poses,
   questionWeave,
+  scrollWoven,
   skillsWeave,
   threadWeave,
   trialWeave,
@@ -199,5 +200,30 @@ describe("the id alphabet", () => {
     expect(cellAt(weave, 49, 0)).toBe(49);
     expect(MAX_IDS).toBe(ID_CHARS.length);
     expect(new Set(ID_CHARS).size).toBe(MAX_IDS);
+  });
+});
+
+describe("scrollWoven", () => {
+  it("weaves whole picks, a tenth before reading and all of it at the foot", () => {
+    expect(scrollWoven(0, 58)).toBeCloseTo(6 / 58, 6);
+    expect(scrollWoven(1, 58)).toBe(1);
+    const half = scrollWoven(0.5, 58) * 58;
+    expect(Number.isInteger(Math.round(half * 1e6) / 1e6)).toBe(true);
+    expect(scrollWoven(-1, 10)).toBe(scrollWoven(0, 10));
+    expect(scrollWoven(2, 10)).toBe(1);
+  });
+
+  it("never goes backwards as the reader goes down", () => {
+    let last = 0;
+    for (let p = 0; p <= 1; p += 0.01) {
+      const woven = scrollWoven(p, 40);
+      expect(woven).toBeGreaterThanOrEqual(last);
+      last = woven;
+    }
+  });
+
+  it("is only the project page's way of weaving", () => {
+    const scrolled = Object.entries(poses).filter(([, pose]) => pose.scrolled);
+    expect(scrolled.map(([route]) => route)).toEqual(["project"]);
   });
 });

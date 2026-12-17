@@ -37,12 +37,25 @@ export type Pose = {
   repeat: readonly [number, number];
   /** A broken end: this column of the weave hangs unwoven. */
   broken?: boolean;
+  /** The cloth is woven by reading: the fell follows the page's scroll. */
+  scrolled?: boolean;
 };
+
+/**
+ * How much of a scroll-woven cloth is woven at a scroll progress (0..1), in
+ * whole picks: the first tenth is on the loom before any reading, and the
+ * last pick goes in at the foot of the page.
+ */
+export function scrollWoven(progress: number, rows: number): number {
+  const n = Math.max(1, Math.round(rows));
+  const p = Math.min(1, Math.max(0, progress));
+  return Math.max(1, Math.ceil((0.1 + 0.9 * p) * n - 1e-6)) / n;
+}
 
 export const poses: Record<SceneRoute, Pose> = {
   home: { yaw: -0.38, drape: 1, repeat: [2, 8] },
   projects: { yaw: -0.24, drape: 0.9, repeat: [2, 8] },
-  project: { yaw: -0.3, drape: 0.8, repeat: [2, 2] },
+  project: { yaw: -0.3, drape: 0.8, repeat: [2, 2], scrolled: true },
   work: { yaw: 0.22, drape: 0.7, repeat: [1, 6] },
   lab: { yaw: 0.3, drape: 1.2, repeat: [2, 8] },
   about: { yaw: -0.16, drape: 0.8, repeat: [2, 8] },

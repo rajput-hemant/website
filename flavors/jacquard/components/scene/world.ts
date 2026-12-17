@@ -6,6 +6,7 @@ import {
   hotIds,
   MAX_IDS,
   poses,
+  scrollWoven,
   type Weave,
 } from "@/flavors/jacquard/lib/scene/poses";
 import {
@@ -13,6 +14,7 @@ import {
   CH,
   CW,
   drapeAt,
+  drapeZ,
   RIG_PITCH,
   RIG_Y,
   ROD_OVERHANG,
@@ -27,6 +29,7 @@ import {
   DoubleSide,
   Group,
   HemisphereLight,
+  LatheGeometry,
   Mesh,
   MeshLambertMaterial,
   NearestFilter,
@@ -210,6 +213,25 @@ export function createWorld(
     );
   };
 
+  // The shuttle: a wooden spindle that carries the weft. It rides the fell
+  // while a cloth is being woven, crossing the cloth once per pick, and is
+  // put away once the cloth is finished.
+  const spindle: Vector2[] = [];
+  for (let i = 0; i <= 12; i++) {
+    const a = i / 12;
+    spindle.push(
+      new Vector2(Math.sin(Math.PI * a) ** 0.7 * 0.042, (a - 0.5) * 0.46)
+    );
+  }
+  const shuttleMaterial = new MeshLambertMaterial({ color: "#8a5e3b" });
+  const shuttle = new Mesh(
+    new LatheGeometry(spindle, 10).rotateZ(Math.PI / 2),
+    shuttleMaterial
+  );
+  shuttle.scale.set(1, 1, 0.7);
+  shuttle.visible = false;
+  rig.add(shuttle);
+
   const hemi = new HemisphereLight("#ffffff", "#8a8a84", 1.3);
   const sun = new DirectionalLight("#fff8ee", 2);
   sun.position.set(...SUN_DIR);
@@ -241,7 +263,21 @@ export function createWorld(
   let hovered: string | null = null;
   let pose = poses[asSceneRoute(sceneStore.getState().route)];
 
-  const S = { yaw: pose.yaw, target: pose.yaw, drape: pose.drape, amp: 0 };
+  const S = {
+    yaw: pose.yaw,
+    target: pose.yaw,
+    drape: pose.drape,
+    amp: 0,
+    /** How far down the cloth is woven, 0..1, and where it is headed. */
+    woven: 1,
+    wovenTo: 1,
+  };
+  /** Picks down the whole cloth, every repeat counted. */
+  const rows = () => weave.h * pose.repeat[1];
+  const wovenTarget = () =>
+    pose.scrolled && motionOn()
+      ? scrollWoven(sceneStore.getState().progress, rows())
+      : 1;
   let last = 0;
   let lastMoved = 0;
   let lastPx = 0;
@@ -267,7 +303,7 @@ export function createWorld(
     uniforms.uPattern.value = patternTexture(weave);
     uniforms.uSize.value.set(weave.w, weave.h);
     uniforms.uDyed.value = weave.dyed ? 1 : 0;
-    if (animate && motionOn()) uniforms.uWoven.value = 0;
+    if (animate && motionOn()) S.woven = 0;
     paintHot();
   };
 
@@ -285,6 +321,7 @@ export function createWorld(
       pose = poses[asSceneRoute(state.route)];
       S.target = pose.yaw;
     }
+    S.wovenTo = wovenTarget();
     if (state.board !== prev.board) setBoard(state.board, prev.board !== null);
     applyPose();
     if (state.hovered !== hovered) {
@@ -315,6 +352,30 @@ export function createWorld(
     S.amp = Math.min(0.14, S.amp + speed * 0.18);
   }
 
+  /**
+   * The shuttle on the fell: a scroll-woven cloth throws it once per pick, so
+   * it crosses as each pick goes in; a re-weave throws it three times on the
+   * way down. Hidden once the cloth is finished.
+   */
+  function placeShuttle() {
+    const woven = uniforms.uWoven.value;
+    shuttle.visible = woven < 0.999;
+    if (!shuttle.visible) return;
+    const throws = pose.scrolled ? rows() : 3;
+    const at = woven * throws;
+    const k = Math.floor(at);
+    const f = at - k;
+    const ease = f * f * (3 - 2 * f);
+    const span = CW / 2 + 0.3;
+    const x = (k % 2 === 0 ? -1 : 1) * span * (1 - 2 * ease);
+    const y = CH / 2 - woven * CH;
+    shuttle.position.set(
+      x,
+      y,
+      drapeZ(Math.max(-CW / 2, Math.min(CW / 2, x)), y, S.drape) + 0.06
+    );
+  }
+
   function frame(width: number, height: number, time: number) {
     const dt = Math.min(Math.max(time - last, 0), 1 / 20);
     last = time;
@@ -334,19 +395,25 @@ export function createWorld(
         if (S.amp < 0.002) S.amp = 0;
         else busy = true;
       }
-      if (uniforms.uWoven.value < 1) {
-        uniforms.uWoven.value = Math.min(
-          1,
-          uniforms.uWoven.value + dt / WEAVE_SECONDS
-        );
+      // The fell moves toward its target a pick at a time, no faster than a
+      // whole re-weave, forward as the page is read and back up with it.
+      if (S.woven !== S.wovenTo) {
+        const step = dt / WEAVE_SECONDS;
+        S.woven =
+          S.woven < S.wovenTo
+            ? Math.min(S.wovenTo, S.woven + step)
+            : Math.max(S.wovenTo, S.woven - step);
         busy = true;
       }
     } else {
       S.yaw = S.target;
       S.drape = pose.drape;
       S.amp = 0;
-      uniforms.uWoven.value = 1;
+      S.woven = 1;
+      S.wovenTo = 1;
     }
+    uniforms.uWoven.value = S.woven;
+    placeShuttle();
 
     uniforms.uTime.value = time;
     uniforms.uAmp.value = S.amp;
@@ -372,6 +439,8 @@ export function createWorld(
       for (const mesh of [cloth, rod, snap, ...knobs]) mesh.geometry.dispose();
       cloth.material.dispose();
       rodMaterial.dispose();
+      shuttle.geometry.dispose();
+      shuttleMaterial.dispose();
       uniforms.uPattern.value.dispose();
       hot.dispose();
     },
