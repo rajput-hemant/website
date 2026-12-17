@@ -70,8 +70,29 @@ const PEEL = 0.5;
 const SPREAD = 0.45;
 /** A drop's radius, in stage heights. */
 const DROP_R = 0.055;
+const WARM_DONE = 6;
 /** Seconds for the keyboard's comb to cross the bath. */
 const COMB_TIME = 1.2;
+/**
+ * Milliseconds of GPU a band of the made sheet should take: a band that
+ * took longer (to when its fence was seen) halves the next, a quick one
+ * doubles it.
+ */
+const BAND_SLOW = 40;
+const BAND_FAST = 20;
+/** Milliseconds between looks at a fence. */
+const POLL = 16;
+
+/**
+ * Rows of the next band of a made sheet `h` rows high, from the last
+ * band's `rows` and how long it `took` (ms; negative before the first).
+ */
+export function nextBand(rows: number, took: number, h: number) {
+  if (took < 0) return rows;
+  if (took > BAND_SLOW) return Math.max(2, Math.floor(rows / 2));
+  if (took < BAND_FAST) return Math.min(h, rows * 2);
+  return rows;
+}
 
 /** What the bath needs of the renderer (a WebGLRenderer). */
 export type Painter = Pick<
@@ -84,7 +105,36 @@ export type Painter = Pick<
   | "render"
   | "setClearColor"
   | "setRenderTarget"
->;
+> &
+  Partial<Pick<WebGLRenderer, "compileAsync" | "getContext">>;
+
+/** A fence after some GPU work; null where the GL has none (done at once). */
+type Fence = { gl: WebGL2RenderingContext; sync: WebGLSync } | null;
+
+function fenceOn(r: Painter): Fence {
+  const gl = r.getContext?.();
+  if (
+    typeof WebGL2RenderingContext === "undefined" ||
+    !(gl instanceof WebGL2RenderingContext)
+  )
+    return null;
+  const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+  gl.flush();
+  return sync ? { gl, sync } : null;
+}
+
+/** Whether the work before `f` is done (without waiting for it). */
+function passed(f: Fence) {
+  if (!f || f.gl.isContextLost()) return true;
+  if (f.gl.getSyncParameter(f.sync, f.gl.SYNC_STATUS) !== f.gl.SIGNALED)
+    return false;
+  f.gl.deleteSync(f.sync);
+  return true;
+}
+
+function dropFence(f: Fence) {
+  if (f && !f.gl.isContextLost()) f.gl.deleteSync(f.sync);
+}
 
 type Uniforms = Record<string, IUniform>;
 
@@ -200,6 +250,8 @@ export function createBathWorld() {
     drop: ShaderMaterial;
     composite: ShaderMaterial;
     display: Mesh;
+    /** One mesh a pass, for compiling them all before the first frame. */
+    warmScene: Scene;
     dyeSize: Vector2;
     flowSize: Vector2;
   } | null = null;
@@ -228,6 +280,31 @@ export function createBathWorld() {
   let redraw = false;
   /** The composite shows the half-density making, not the dye. */
   let rough = false;
+  /**
+   * Before the bath first shows: 0, the programs are handed to the driver
+   * (in parallel where it can, without waiting on them); 1, waiting for
+   * them; 2, the walk drawn once, one pixel, on its own (a software GL
+   * compiles a shader at its first draw, and the walk's is the long one);
+   * 3, every other pass drawn once, one pixel; 4, the page's sheet drawn
+   * rough (`primed`), as it will lie on the bath at first sight; 5,
+   * waiting for that; then done. Each step runs between frames and the
+   * next waits on a fence, so the page never waits on the compile. The
+   * page's poster shows meanwhile (`data-eb-bath` on the root says the
+   * bath is drawn). A resize keeps the programs and shows at once; a
+   * detach starts over.
+   */
+  let warmStep = 0;
+  /** The sheet the warm-up drew rough into the making (-1: none). */
+  let primed = -1;
+  /** The made sheet being drawn at full density, in bands between frames. */
+  let finishing: Ready | null = null;
+  let finishRow = 0;
+  let bandRows = 0;
+  /** The renderer, kept for the GPU work done between frames. */
+  let owner: Painter | null = null;
+  /** The work between frames: its generation (a new one cancels), its fence. */
+  let offGen = 0;
+  let offFence: Fence = null;
   let clean = false;
   let energy = 0;
   let hurry = false;
@@ -279,23 +356,68 @@ export function createBathWorld() {
     return ready;
   }
 
-  function build(w: number, h: number, tier: 1 | 2) {
+  /** The targets for a stage of w by h at a tier, and their sizes. */
+  function targetsFor(w: number, h: number, tier: 1 | 2) {
     const dyeScale = Math.min(DYE_SCALE[tier], DYE_MAX / Math.max(1, w));
     const dw = Math.max(2, Math.round(w * dyeScale));
     const dh = Math.max(2, Math.round(h * dyeScale));
     const fh = FLOW_ROWS[tier];
     const fw = Math.max(8, Math.round(fh * (w / Math.max(1, h))));
-    const dyeSize = new Vector2(dw, dh);
-    const flowSize = new Vector2(fw, fh);
-    const dye = pair(dw, dh, UnsignedByteType);
-    const making = target(
-      Math.max(2, Math.round(dw / 2)),
-      Math.max(2, Math.round(dh / 2)),
-      UnsignedByteType
-    );
-    const velocity = pair(fw, fh, HalfFloatType);
-    const pressure = pair(fw, fh, HalfFloatType);
-    const divergence = target(fw, fh, HalfFloatType, NearestFilter);
+    return {
+      dyeSize: new Vector2(dw, dh),
+      flowSize: new Vector2(fw, fh),
+      dye: pair(dw, dh, UnsignedByteType),
+      making: target(
+        Math.max(2, Math.round(dw / 2)),
+        Math.max(2, Math.round(dh / 2)),
+        UnsignedByteType
+      ),
+      velocity: pair(fw, fh, HalfFloatType),
+      pressure: pair(fw, fh, HalfFloatType),
+      divergence: target(fw, fh, HalfFloatType, NearestFilter),
+    };
+  }
+
+  function freeTargets(b: NonNullable<typeof built>) {
+    for (const p of [b.dye, b.velocity, b.pressure]) {
+      p.read.dispose();
+      p.write.dispose();
+    }
+    b.divergence.dispose();
+    b.making.dispose();
+  }
+
+  /**
+   * A new size or tier: new targets, the same programs. The materials are
+   * kept, so nothing is compiled again (a software GL takes a good part of
+   * a second a program); the uniforms that follow the size are set anew.
+   */
+  function resize(w: number, h: number, tier: 1 | 2) {
+    const b = built;
+    if (!b) return;
+    stopFinish();
+    rough = false;
+    primed = -1;
+    freeTargets(b);
+    Object.assign(b, targetsFor(w, h, tier));
+    const { x: dw, y: dh } = b.dyeSize;
+    const { x: fw, y: fh } = b.flowSize;
+    for (const m of [b.divergenceM, b.jacobi, b.gradient]) {
+      v2(m.uniforms, "uTexel", 1 / fw, 1 / fh);
+      setU(m.uniforms, "uDx", 1 / fh);
+    }
+    setTex(b.jacobi.uniforms, "uDivergence", b.divergence);
+    v2(b.composite.uniforms, "uDyeTexel", 1 / dw, 1 / dh);
+    v2(b.composite.uniforms, "uPTexel", 1 / fw, 1 / fh);
+    setTex(b.composite.uniforms, "uDye", b.dye.read);
+    setTex(b.composite.uniforms, "uPressure", b.pressure.read);
+  }
+
+  function build(w: number, h: number, tier: 1 | 2) {
+    const { dyeSize, flowSize, dye, making, velocity, pressure, divergence } =
+      targetsFor(w, h, tier);
+    const { x: dw, y: dh } = dyeSize;
+    const { x: fw, y: fh } = flowSize;
     const opsTexture = new DataTexture(
       new Float32Array(MAX_OPS * OP_FLOATS),
       MAX_OPS * 2,
@@ -380,7 +502,25 @@ export function createBathWorld() {
     });
     const display = new Mesh(geometry, composite);
     display.frustumCulled = false;
+    // Hidden until every program is compiled and has drawn once (warm).
+    display.visible = warmStep >= WARM_DONE;
     root.add(display);
+    const passes = [
+      pattern,
+      composite,
+      splat,
+      advect,
+      divergenceM,
+      jacobi,
+      gradient,
+      drop,
+    ];
+    const warmScene = new Scene();
+    for (const m of passes) {
+      const mesh = new Mesh(geometry, m);
+      mesh.frustumCulled = false;
+      warmScene.add(mesh);
+    }
     built = {
       dye,
       making,
@@ -397,6 +537,7 @@ export function createBathWorld() {
       drop,
       composite,
       display,
+      warmScene,
       dyeSize,
       flowSize,
     };
@@ -405,12 +546,7 @@ export function createBathWorld() {
   function free() {
     if (!built) return;
     const b = built;
-    for (const p of [b.dye, b.velocity, b.pressure]) {
-      p.read.dispose();
-      p.write.dispose();
-    }
-    b.divergence.dispose();
-    b.making.dispose();
+    freeTargets(b);
     b.opsTexture.dispose();
     for (const m of [
       b.pattern,
@@ -428,6 +564,8 @@ export function createBathWorld() {
     built = null;
     uploaded = null;
     rough = false;
+    stopFinish();
+    cancelOff();
   }
 
   function colours() {
@@ -515,6 +653,11 @@ export function createBathWorld() {
     published = null;
     publishedIndex = -2;
     frames = 0;
+    // The programs went with the materials: a later attach warms again.
+    warmStep = 0;
+    primed = -1;
+    owner = null;
+    delete document.documentElement.dataset.ebBath;
     settle(false);
   }
 
@@ -539,19 +682,22 @@ export function createBathWorld() {
     gl.clear(true, false, false);
   }
 
-  /** The sheet's pattern (done ops, and the next at partial) into the dye. */
   /**
-   * The sheet's pattern (done ops, and the next at partial) into the dye,
-   * or, while it is being made (`rough`), into the half-density target the
-   * composite shows meanwhile, one sample a pixel: every frame of the
-   * making walks the whole sheet, so it walks an eighth as much, and the
-   * finished sheet is drawn at full density, edges smoothed, once.
+   * The sheet's pattern (done ops, and the next at partial). `rough`: into
+   * the half-density target the composite shows while a sheet is made, one
+   * sample a pixel (an eighth of the walk), whole, every frame of the
+   * making. `band`: the finished sheet at full density, edges smoothed,
+   * rows `from` to `from + rows` into the dye's write side (a band a frame,
+   * so no frame walks the whole sheet at full density). `whole`: the dye
+   * at once; only a clean bath (no walk) is drawn so.
    */
   function drawPattern(
     ready: Ready | null,
     done: number,
     partial: number,
-    rough = false
+    mode: "rough" | "band" | "whole",
+    from = 0,
+    rows = 0
   ) {
     if (!built) return;
     const u = built.pattern.uniforms;
@@ -581,19 +727,117 @@ export function createBathWorld() {
     if (px instanceof Vector2) {
       // A rough frame takes one sample a pixel (a zero px); the made
       // sheet smooths its edges.
-      if (rough) px.set(0, 0);
+      if (mode === "rough") px.set(0, 0);
       else
         px.set(
           (crop.x1 - crop.x0) / built.dyeSize.x,
           (crop.y1 - crop.y0) / built.dyeSize.y
         );
     }
-    if (rough) {
+    if (mode === "rough") {
       run(built.pattern, built.making);
       return;
     }
-    run(built.pattern, built.dye.write);
+    const to = built.dye.write;
+    if (mode === "band") {
+      to.scissor.set(0, from, built.dyeSize.x, rows);
+      to.scissorTest = true;
+      run(built.pattern, to);
+      to.scissorTest = false;
+      return;
+    }
+    run(built.pattern, to);
     swap(built.dye);
+  }
+
+  /**
+   * GPU work between frames: `task` is called once the work it issued last
+   * time is done (a fence, polled; never waited on), with how long that
+   * took, and returns whether it issued more. Drawing into targets between
+   * frames, not onto the canvas, lets the page go on while the GPU works
+   * (the canvas is read back at the frame's commit on a software GL, which
+   * would wait for everything queued).
+   */
+  function runOff(task: (took: number) => boolean) {
+    cancelOff();
+    const gen = offGen;
+    let issued = -1;
+    const next = () => {
+      if (gen !== offGen) return;
+      if (!passed(offFence)) {
+        setTimeout(next, POLL);
+        return;
+      }
+      offFence = null;
+      const r = owner;
+      if (!r || !built) return;
+      const took = issued < 0 ? -1 : performance.now() - issued;
+      const before = r.getRenderTarget();
+      const autoClear = r.autoClear;
+      r.autoClear = false;
+      gl = r;
+      const more = task(took);
+      gl = null;
+      r.setRenderTarget(before);
+      r.autoClear = autoClear;
+      if (!more) return;
+      issued = performance.now();
+      offFence = fenceOn(r);
+      setTimeout(next, offFence ? POLL : 0);
+    };
+    setTimeout(next, 0);
+  }
+
+  function cancelOff() {
+    offGen++;
+    dropFence(offFence);
+    offFence = null;
+  }
+
+  /**
+   * The made sheet drawn at full density into the dye, a band of rows at a
+   * time between frames, while the composite shows the rough one. A band
+   * is drawn once the last is done and sized from how long it took: a
+   * software GL (which can take seconds a sheet) gets thin bands, so the
+   * GPU is never held long for the page's other canvases; a real GPU
+   * doubles them each time and is done in a few. When the last is drawn
+   * the dye is shown.
+   */
+  function startFinish(ready: Ready) {
+    if (!built) return;
+    // The rough sheet, whole and at once, shows until the bands are done.
+    drawPattern(ready, ready.count, 0, "rough");
+    rough = true;
+    finishing = ready;
+    finishRow = 0;
+    bandRows = Math.max(4, Math.ceil(built.dyeSize.y / 32));
+    runOff(finishStep);
+  }
+
+  function stopFinish() {
+    if (finishing) cancelOff();
+    finishing = null;
+    finishRow = 0;
+  }
+
+  function finishStep(took: number): boolean {
+    const b = built;
+    const ready = finishing;
+    if (!b || !ready) return false;
+    const h = b.dyeSize.y;
+    bandRows = nextBand(bandRows, took, h);
+    if (finishRow >= h) {
+      swap(b.dye);
+      rough = false;
+      finishing = null;
+      finishRow = 0;
+      kick();
+      return false;
+    }
+    const rows = Math.min(bandRows, h - finishRow);
+    drawPattern(ready, ready.count, 0, "band", finishRow, rows);
+    finishRow += rows;
+    return true;
   }
 
   function setU(u: Uniforms, name: string, value: number) {
@@ -745,6 +989,63 @@ export function createBathWorld() {
   }
   const at = { done: 0, partial: 0 };
 
+  /** The warm-up (see `warmStep`): started from the first frame. */
+  function warmUp(b: NonNullable<typeof built>, renderer: Painter) {
+    if (warmStep === 0) {
+      warmStep = 1;
+      const go = () => {
+        if (built !== b || warmStep !== 1) return;
+        warmStep = 2;
+        runOff(() => warmStepOff(b));
+      };
+      const compiling = renderer.compileAsync?.(b.warmScene, eye);
+      if (compiling) compiling.then(go, go);
+      else go();
+    }
+    // The clock sleeps meanwhile; the last step kicks it.
+    settle(false);
+  }
+
+  function warmStepOff(b: NonNullable<typeof built>): boolean {
+    if (built !== b) return false;
+    if (warmStep === WARM_DONE - 1) {
+      warmStep = WARM_DONE;
+      b.display.visible = true;
+      document.documentElement.dataset.ebBath = "";
+      kick();
+      return false;
+    }
+    const to = b.making;
+    to.scissor.set(0, 0, 1, 1);
+    to.scissorTest = true;
+    if (warmStep === 4) {
+      to.scissorTest = false;
+      const index = wanted();
+      const ready = readyOf(index);
+      if (ready) {
+        drawPattern(ready, ready.count, 0, "rough");
+        primed = index;
+      }
+      warmStep++;
+      return true;
+    }
+    if (warmStep === 2) run(b.pattern, to);
+    else
+      for (const m of [
+        b.composite,
+        b.splat,
+        b.advect,
+        b.divergenceM,
+        b.jacobi,
+        b.gradient,
+        b.drop,
+      ])
+        run(m, to);
+    to.scissorTest = false;
+    warmStep++;
+    return true;
+  }
+
   function tick(
     width: number,
     height: number,
@@ -760,8 +1061,8 @@ export function createBathWorld() {
       sizeW = width;
       sizeH = height;
       sizeTier = tier;
-      free();
-      build(width, height, tier);
+      if (built) resize(width, height, tier);
+      else build(width, height, tier);
       redraw = true;
       if (built) {
         for (const m of [
@@ -778,6 +1079,11 @@ export function createBathWorld() {
     crop = wide ? WHOLE : TALL;
     const b = built;
     if (!b || !renderer) return;
+    owner = renderer;
+    if (warmStep < WARM_DONE) {
+      warmUp(b, renderer);
+      return;
+    }
     gl = renderer;
 
     const dt = Math.min(delta, 1 / 20);
@@ -801,8 +1107,13 @@ export function createBathWorld() {
         // First sight: the sheet lies on the bath as the poster drew it;
         // it is lifted, and made again in the clean size.
         inBath = chosen;
-        redraw = true;
+        // The warm-up drew it rough already, between frames.
+        if (primed === chosen) {
+          rough = true;
+          redraw = false;
+        } else redraw = true;
       }
+      primed = -1;
       phase = "lay";
       phaseT = 0;
       if (asked === "again") pace = 1;
@@ -840,7 +1151,8 @@ export function createBathWorld() {
         inBath = next;
         clean = true;
         rough = false;
-        drawPattern(null, 0, 0);
+        stopFinish();
+        drawPattern(null, 0, 0, "whole");
         zero(b.velocity);
         zero(b.pressure);
         clean = false;
@@ -872,32 +1184,43 @@ export function createBathWorld() {
         phase = "idle";
         rough = false;
         clean = true;
-        drawPattern(null, 0, 0);
+        drawPattern(null, 0, 0, "whole");
         clean = false;
       } else {
         progress(ready, phaseT, at);
-        rough = at.done < ready.count;
-        drawPattern(ready, at.done, at.partial, rough);
-        if (at.done >= ready.count) {
+        if (at.done < ready.count) {
+          rough = true;
+          drawPattern(ready, at.done, at.partial, "rough");
+        } else {
+          // Made: shown rough at once, then drawn full a band a frame.
           phase = "idle";
           pace = 1;
+          startFinish(ready);
         }
       }
       redraw = false;
-    } else if (redraw && phase === "idle") {
-      rough = false;
+    } else if (redraw && (phase === "idle" || phase === "lay")) {
       const ready = readyOf(inBath);
-      drawPattern(ready, ready?.count ?? 0, 0);
-      redraw = false;
-    } else if (redraw && phase === "lay") {
-      rough = false;
-      const ready = readyOf(inBath);
-      drawPattern(ready, ready?.count ?? 0, 0);
+      if (!ready) {
+        rough = false;
+        stopFinish();
+        clean = true;
+        drawPattern(null, 0, 0, "whole");
+        clean = false;
+      } else if (phase === "idle") startFinish(ready);
+      else {
+        // Under a sheet being laid, the rough one is enough: it is lifted.
+        stopFinish();
+        rough = true;
+        drawPattern(ready, ready.count, 0, "rough");
+      }
       redraw = false;
     }
+    // A new sheet is being laid: the rough one stays on view under it.
+    if (finishing && phase !== "idle") stopFinish();
 
     // The hand in the bath (only once the sheet is made and lying still).
-    const working = phase === "idle" && live;
+    const working = phase === "idle" && live && !finishing;
     if (stylus.stroke) {
       if (working)
         stroke(
@@ -944,7 +1267,7 @@ export function createBathWorld() {
 
     energy *= Math.exp(-dt * DAMP);
     const flowing = energy > STILL;
-    if (flowing) flow(dt, tier);
+    if (flowing && !finishing) flow(dt, tier);
     else if (energy > 0) {
       // Still: the flow is cleared, so the next wake starts at rest.
       energy = 0;
@@ -985,6 +1308,8 @@ export function createBathWorld() {
       passes,
       cached: cache.size,
       rough,
+      finishing: finishing !== null,
+      warm: warmStep >= WARM_DONE,
       dye: built ? [built.dyeSize.x, built.dyeSize.y] : null,
       flow: built ? [built.flowSize.x, built.flowSize.y] : null,
     }),

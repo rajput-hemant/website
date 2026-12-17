@@ -1,13 +1,20 @@
 // @vitest-environment jsdom
 import {
   createBathWorld,
+  nextBand,
   type Painter,
 } from "@/flavors/ebru/components/scene/bath-world";
 import { stylus } from "@/flavors/ebru/components/scene/pointer";
 import { encodeBoard, sheetItem } from "@/flavors/ebru/lib/marbling/board";
 import { setPageHover } from "@/flavors/ebru/lib/marbling/hover";
 import { request, takeRequest } from "@/flavors/ebru/lib/marbling/requests";
-import { Color, Material, Texture, WebGLRenderTarget } from "three";
+import {
+  Color,
+  Material,
+  Texture,
+  WebGLRenderTarget,
+  type Object3D,
+} from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { sceneStore } from "@/lib/scene/store";
@@ -95,15 +102,37 @@ function fakeRenderer() {
   return { gl, counts, clear, alpha: () => alpha, target: () => target };
 }
 
-/** Runs frames until the bath is idle, or gives up. */
-function runUntilIdle(
+/** One turn of the event loop: the GPU work between frames takes a turn. */
+const turn = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+
+/** Turns until `done`, or gives up. */
+async function until(done: () => boolean, max = 200) {
+  for (let i = 0; i < max && !done(); i++) await turn();
+}
+
+/** The warm-up: the bath shows only once it is done. */
+async function warm(world: ReturnType<typeof createBathWorld>, gl: Painter) {
+  world.frame(800, 400, 1 / 30, gl);
+  await until(() => world.inspect().warm);
+  expect(world.inspect().warm).toBe(true);
+}
+
+/**
+ * Runs frames until the bath is idle (and the made sheet is drawn in
+ * full, between frames), or gives up.
+ */
+async function runUntilIdle(
   world: ReturnType<typeof createBathWorld>,
   gl: Painter,
   max = 600
 ) {
+  if (!world.inspect().warm) await warm(world, gl);
   for (let i = 0; i < max; i++) {
     world.frame(800, 400, 1 / 30, gl);
-    if (world.inspect().phase === "idle" && !settled.last) return i;
+    if (world.inspect().phase === "idle" && !settled.last) {
+      await until(() => !world.inspect().finishing);
+      return i;
+    }
   }
   return -1;
 }
@@ -141,10 +170,67 @@ describe("the bath world", () => {
     world.dispose();
   });
 
-  it("restores the renderer's state after every frame", () => {
+  it("warms every program between frames before it shows, after the driver's parallel compile", async () => {
+    const world = createBathWorld();
+    const r = fakeRenderer();
+    let done = () => {};
+    const compiled = new Promise<void>((resolve) => {
+      done = resolve;
+    });
+    const compileAsync = vi.fn((scene: Object3D) => compiled.then(() => scene));
+    const gl: Painter = { ...r.gl, compileAsync };
+    world.attach();
+    world.frame(800, 400, 1 / 30, gl);
+    expect(compileAsync).toHaveBeenCalledTimes(1);
+    // Waiting: no passes, and the clock may sleep.
+    await turn();
+    world.frame(800, 400, 1 / 30, gl);
+    expect(r.counts.render).toBe(0);
+    expect(settled.last).toBe(false);
+    expect(document.documentElement.dataset.ebBath).toBeUndefined();
+    done();
+    // The walk alone, then every other pass, each once, one pixel, then
+    // the page's sheet rough, all between frames.
+    await until(() => world.inspect().warm);
+    expect(r.counts.render).toBe(9);
+    expect(world.inspect().warm).toBe(true);
+    expect(document.documentElement.dataset.ebBath).toBe("");
+    expect(r.target()).toBeNull();
+    expect(r.gl.autoClear).toBe(true);
+    // At first sight the sheet lies on the bath as drawn: nothing to draw.
+    world.frame(800, 400, 1 / 30, gl);
+    expect(world.inspect()).toMatchObject({ phase: "lay", rough: true });
+    expect(r.counts.render).toBe(9);
+    world.detach();
+    expect(document.documentElement.dataset.ebBath).toBeUndefined();
+    expect(world.inspect().warm).toBe(false);
+  });
+
+  it("keeps its programs over a resize or a tier step, and makes new targets", async () => {
+    const world = createBathWorld();
+    const { gl } = fakeRenderer();
+    world.attach();
+    await warm(world, gl);
+    const targets = vi.spyOn(WebGLRenderTarget.prototype, "dispose");
+    const materials = vi.spyOn(Material.prototype, "dispose");
+    world.frame(600, 300, 1 / 30, gl);
+    sceneStore.setState({ tier: 1 });
+    world.frame(600, 300, 1 / 30, gl);
+    expect(materials).not.toHaveBeenCalled();
+    expect(targets).toHaveBeenCalledTimes(16);
+    expect(world.inspect()).toMatchObject({
+      warm: true,
+      dye: [390, 195],
+      flow: [128, 64],
+    });
+    world.dispose();
+  });
+
+  it("restores the renderer's state after every frame", async () => {
     const world = createBathWorld();
     const r = fakeRenderer();
     world.attach();
+    await warm(world, r.gl);
     world.frame(800, 400, 1 / 60, r.gl);
     expect(r.counts.render).toBeGreaterThan(0);
     expect(r.gl.autoClear).toBe(true);
@@ -154,14 +240,15 @@ describe("the bath world", () => {
     world.dispose();
   });
 
-  it("lays, lifts and makes the page's sheet, then settles so the clock sleeps", () => {
+  it("lays, lifts and makes the page's sheet, then settles so the clock sleeps", async () => {
     const world = createBathWorld();
     const { gl } = fakeRenderer();
     world.attach();
+    await warm(world, gl);
     world.frame(800, 400, 1 / 30, gl);
     expect(world.inspect().phase).toBe("lay");
     expect(settled.last).toBe(true);
-    expect(runUntilIdle(world, gl)).toBeGreaterThan(10);
+    expect(await runUntilIdle(world, gl)).toBeGreaterThan(10);
     expect(world.inspect()).toMatchObject({ inBath: 0, phase: "idle" });
     // Still: no more passes are asked for.
     const calls = settled.calls;
@@ -171,27 +258,80 @@ describe("the bath world", () => {
     world.dispose();
   });
 
-  it("shows the making at half density, and the made sheet at full", () => {
+  it("shows the making at half density, then draws the made sheet in full in bands between frames", async () => {
     const world = createBathWorld();
-    const { gl } = fakeRenderer();
+    const r = fakeRenderer();
     world.attach();
+    await warm(world, r.gl);
     let sawRough = false;
     for (let i = 0; i < 600; i++) {
-      world.frame(800, 400, 1 / 30, gl);
-      const { phase, rough } = world.inspect();
+      world.frame(800, 400, 1 / 30, r.gl);
+      const { phase, rough, finishing } = world.inspect();
       if (phase === "make" && rough) sawRough = true;
-      if (phase !== "make" && phase !== "lay") expect(rough).toBe(false);
-      if (phase === "idle" && !settled.last) break;
+      // Once made, the rough sheet shows only while the full one is drawn.
+      if (phase === "idle") expect(rough).toBe(finishing);
+      if (phase === "idle") break;
     }
     expect(sawRough).toBe(true);
-    expect(world.inspect()).toMatchObject({ phase: "idle", rough: false });
+    expect(world.inspect()).toMatchObject({ rough: true, finishing: true });
+    // The bands are drawn between frames: no frame is asked for meanwhile.
+    expect(settled.last).toBe(false);
+    const before = world.inspect().passes;
+    await until(() => !world.inspect().finishing);
+    expect(world.inspect().passes - before).toBeGreaterThan(2);
+    expect(world.inspect()).toMatchObject({
+      phase: "idle",
+      rough: false,
+      finishing: false,
+    });
+    expect(r.target()).toBeNull();
+    expect(r.gl.autoClear).toBe(true);
     world.dispose();
   });
 
-  it("finishes the making at once when the tier steps down, not by the wall clock", () => {
+  it("sizes a band from how long the last took", () => {
+    expect(nextBand(16, 80, 400)).toBe(8);
+    expect(nextBand(16, 5, 400)).toBe(32);
+    expect(nextBand(16, 30, 400)).toBe(16);
+    expect(nextBand(300, 5, 400)).toBe(400);
+    expect(nextBand(2, 200, 400)).toBe(2);
+    // The first band has no time to go by.
+    expect(nextBand(16, -1, 400)).toBe(16);
+  });
+
+  it("holds the stylus off while the made sheet is drawn, and drops a new sheet's bands", async () => {
     const world = createBathWorld();
     const { gl } = fakeRenderer();
     world.attach();
+    await warm(world, gl);
+    for (let i = 0; i < 600 && world.inspect().phase !== "idle"; i++)
+      world.frame(800, 400, 1 / 30, gl);
+    while (world.inspect().phase !== "idle" || !world.inspect().finishing)
+      world.frame(800, 400, 1 / 30, gl);
+    stylus.stroke = true;
+    stylus.x0 = 0.2;
+    stylus.y0 = 0.5;
+    stylus.x1 = 0.4;
+    stylus.y1 = 0.5;
+    world.frame(800, 400, 1 / 30, gl);
+    expect(stylus.stroke).toBe(false);
+    expect(world.inspect().energy).toBe(0);
+    // Another sheet asked for: the bands stop, the rough one stays laid over.
+    setPageHover(1);
+    world.frame(800, 400, 1 / 30, gl);
+    expect(world.inspect()).toMatchObject({
+      phase: "lay",
+      finishing: false,
+      rough: true,
+    });
+    world.dispose();
+  });
+
+  it("finishes the making at once when the tier steps down, not by the wall clock", async () => {
+    const world = createBathWorld();
+    const { gl } = fakeRenderer();
+    world.attach();
+    await warm(world, gl);
     world.frame(800, 400, 1 / 30, gl);
     expect(world.inspect().phase).toBe("lay");
     sceneStore.setState({ tier: 1 });
@@ -201,11 +341,11 @@ describe("the bath world", () => {
     world.dispose();
   });
 
-  it("follows the page's hover, not the store's", () => {
+  it("follows the page's hover, not the store's", async () => {
     const world = createBathWorld();
     const { gl } = fakeRenderer();
     world.attach();
-    runUntilIdle(world, gl);
+    await runUntilIdle(world, gl);
     sceneStore.setState({ hovered: sheetItem(2) });
     world.frame(800, 400, 1 / 30, gl);
     expect(world.inspect().next).toBe(0);
@@ -214,7 +354,7 @@ describe("the bath world", () => {
     world.frame(800, 400, 1 / 30, gl);
     expect(world.inspect().next).toBe(1);
     expect(sceneStore.getState().active).toBe(sheetItem(1));
-    runUntilIdle(world, gl);
+    await runUntilIdle(world, gl);
     expect(world.inspect().inBath).toBe(1);
 
     setPageHover(-1);
@@ -223,11 +363,11 @@ describe("the bath world", () => {
     world.dispose();
   });
 
-  it("starts clean on a new page's board", () => {
+  it("starts clean on a new page's board", async () => {
     const world = createBathWorld();
     const { gl } = fakeRenderer();
     world.attach();
-    runUntilIdle(world, gl);
+    await runUntilIdle(world, gl);
     sceneStore.setState({ board: encodeBoard(sources, 2) });
     expect(world.inspect()).toMatchObject({ inBath: -1, cached: 0 });
     world.frame(800, 400, 1 / 30, gl);
@@ -235,10 +375,11 @@ describe("the bath world", () => {
     world.dispose();
   });
 
-  it("lets the stylus stir the size only once the sheet is made, and stills again", () => {
+  it("lets the stylus stir the size only once the sheet is made, and stills again", async () => {
     const world = createBathWorld();
     const { gl } = fakeRenderer();
     world.attach();
+    await warm(world, gl);
     world.frame(800, 400, 1 / 30, gl);
     stylus.stroke = true;
     stylus.x0 = 0.2;
@@ -250,21 +391,21 @@ describe("the bath world", () => {
     expect(stylus.stroke).toBe(false);
     expect(world.inspect().energy).toBe(0);
 
-    runUntilIdle(world, gl);
+    await runUntilIdle(world, gl);
     stylus.stroke = true;
     world.frame(800, 400, 1 / 30, gl);
     expect(world.inspect().energy).toBeGreaterThan(0);
     expect(settled.last).toBe(true);
-    expect(runUntilIdle(world, gl)).toBeGreaterThan(0);
+    expect(await runUntilIdle(world, gl)).toBeGreaterThan(0);
     expect(world.inspect().energy).toBe(0);
     world.dispose();
   });
 
-  it("pulls the sheet again on request, and with motion off shows it made at once", () => {
+  it("pulls the sheet again on request, and with motion off shows it made at once", async () => {
     const world = createBathWorld();
     const { gl } = fakeRenderer();
     world.attach();
-    runUntilIdle(world, gl);
+    await runUntilIdle(world, gl);
     request("again");
     world.frame(800, 400, 1 / 30, gl);
     expect(world.inspect().phase).not.toBe("idle");

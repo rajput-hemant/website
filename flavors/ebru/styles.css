@@ -232,6 +232,15 @@
     -webkit-print-color-adjust: exact;
   }
 
+  /*
+   * The live bath takes the stage at once but shows only once its programs
+   * are compiled and drawn (`data-eb-bath` on the root): until then the
+   * drawn sheet stays, and then fades as the shared handoff asks.
+   */
+  :root:not([data-eb-bath]) .eb-stage > [data-scene-poster] {
+    opacity: 1 !important;
+  }
+
   .eb-rim {
     box-shadow:
       inset 0 0 0 1px rgb(20 18 12 / 0.35),
