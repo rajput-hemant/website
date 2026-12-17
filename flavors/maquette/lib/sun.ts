@@ -11,10 +11,17 @@ import { pad2 } from "@/lib/pad2";
 const RAD = Math.PI / 180;
 
 /** Mathura, 27.49° N 77.67° E, on Indian Standard Time (UTC+05:30). */
-export const SITE = { lat: 27.49, lon: 77.67, utcOffset: 330 } as const;
+export const SITE: {
+  readonly lat: number;
+  readonly lon: number;
+  readonly utcOffset: number;
+} = { lat: 27.49, lon: 77.67, utcOffset: 330 };
 
 /** The study date: 26 September 2026, day 269 of the year. */
-export const STUDY = { label: "26 September 2026", dayOfYear: 269 } as const;
+export const STUDY: { readonly label: string; readonly dayOfYear: number } = {
+  label: "26 September 2026",
+  dayOfYear: 269,
+};
 
 /** The slider's range and step, minutes after midnight IST: 07:00 to 17:30. */
 export const DAY_START = 7 * 60;
@@ -75,7 +82,7 @@ export function lightAt(minutes: number, night: boolean): Sun {
   return night ? { elevation: LAMP_ELEVATION, azimuth: sun.azimuth } : sun;
 }
 
-const POINTS = [
+const POINTS: readonly string[] = [
   "N",
   "NNE",
   "NE",
@@ -92,7 +99,7 @@ const POINTS = [
   "WNW",
   "NW",
   "NNW",
-] as const;
+];
 
 /** The 16-point compass name for a bearing: 244 reads WSW. */
 export const compassPoint = (bearing: number) =>

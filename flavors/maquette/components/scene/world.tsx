@@ -7,13 +7,23 @@ import {
 } from "@/flavors/maquette/lib/model";
 import {
   blockCenter,
+  boundsOf,
   CARD,
+  LIFT,
   PLINTH,
   REVEAL,
   SITE,
   STOREY,
 } from "@/flavors/maquette/lib/scene/axo";
-import { stackLabels, terseLabels } from "@/flavors/maquette/lib/scene/labels";
+import {
+  eyeOf,
+  fitScratch,
+  fitView,
+  FOV,
+  type V3,
+  type View,
+} from "@/flavors/maquette/lib/scene/camera";
+import { placePins } from "@/flavors/maquette/lib/scene/labels";
 import { poseFor, type Pose } from "@/flavors/maquette/lib/scene/poses";
 import { lightAt, lightVector } from "@/flavors/maquette/lib/sun";
 import { sunStore } from "@/flavors/maquette/lib/sun-store";
@@ -27,6 +37,7 @@ import {
   DirectionalLight,
   Group,
   HemisphereLight,
+  IcosahedronGeometry,
   Matrix4,
   Mesh,
   MeshBasicMaterial,
@@ -36,7 +47,6 @@ import {
   PerspectiveCamera,
   PlaneGeometry,
   ShadowMaterial,
-  SphereGeometry,
   SpotLight,
   Vector3,
   type WebGLRenderer,
@@ -50,10 +60,20 @@ import { releaseGpu } from "@/lib/scene/release";
 import { sceneStore, type SceneState } from "@/lib/scene/store";
 import { SceneMonitor } from "@/components/semantic/scene/scene-monitor";
 
-const FOV = 26;
-/** How far a hovered piece lifts off the site, model units. */
-const LIFT = 0.16;
 const TREES = 6;
+const MATERIALS: readonly (Material | "plinth")[] = [
+  "card",
+  "foam",
+  "grey",
+  "wood",
+  "plinth",
+];
+
+/** A seeded jitter in -0.5..0.5, so trees stand where they stood last visit. */
+const jitter = (k: number) => {
+  const x = Math.sin(k * 12.9898 + 78.233) * 43758.5453;
+  return x - Math.floor(x) - 0.5;
+};
 
 const isNight = () => document.documentElement.dataset.theme === "dark";
 
@@ -115,10 +135,11 @@ export function createWorld(
   sun.shadow.radius = 5;
   sun.shadow.bias = -0.0005;
   sun.shadow.normalBias = 0.015;
-  const spot = new SpotLight(0xfff0da, 7, 0, 0.46, 0.8, 0);
+  // The night lamp: a wide, soft pool that takes in the whole plinth.
+  const spot = new SpotLight(0xfff0da, 7.5, 0, 0.56, 1, 0);
   spot.castShadow = true;
   spot.shadow.mapSize.set(1024, 1024);
-  spot.shadow.radius = 4;
+  spot.shadow.radius = 5;
   spot.shadow.bias = -0.0005;
   spot.visible = false;
   // The lights ride the plinth: the sun stands where it does over the site, whichever way the model turns.
@@ -133,6 +154,11 @@ export function createWorld(
     wood: M(0.8),
     plinth: M(0.75),
   };
+  const flock = new MeshStandardMaterial({
+    roughness: 1,
+    metalness: 0,
+    flatShading: true,
+  });
 
   const unit = new BoxGeometry(1, 1, 1);
   const box = (
@@ -151,7 +177,19 @@ export function createWorld(
   };
 
   // The plinth, its card, a floor that only takes shadow, and a contact pool.
-  box(rig, mats.plinth, [PLINTH.w, PLINTH.h, PLINTH.d], [0, -PLINTH.h / 2, 0]);
+  box(
+    rig,
+    mats.plinth,
+    [PLINTH.w, PLINTH.h - 0.012, PLINTH.d],
+    [0, -PLINTH.h / 2 - 0.006, 0]
+  );
+  // A hair-thin reveal at the rim, inset, that catches the light as a cut edge does.
+  box(
+    rig,
+    mats.plinth,
+    [PLINTH.w - 0.024, 0.012, PLINTH.d - 0.024],
+    [0, -0.006, 0]
+  );
   box(rig, mats.card, [SITE.w + 0.38, CARD, SITE.d + 0.08], [0, CARD / 2, 0]);
   const floorMat = new ShadowMaterial({ opacity: 0.16 });
   const floor = new Mesh(new PlaneGeometry(40, 40), floorMat);
@@ -174,7 +212,8 @@ export function createWorld(
 
   // Dowel trees and one scale figure, placed on free bays.
   const dowel = new CylinderGeometry(0.012, 0.012, 1, 6);
-  const crown = new SphereGeometry(0.12, 20, 14);
+  // Flocked lichen crowns: a squat, faceted ball in foam grey, as model shops make them.
+  const crown = new IcosahedronGeometry(0.12, 1);
   const person = new CapsuleGeometry(0.022, 0.12, 4, 8);
   const extras = new Group();
   rig.add(extras);
@@ -253,15 +292,18 @@ export function createWorld(
       .filter((_, k) => k % step === 0)
       .slice(0, TREES)
       .forEach(([i, j], k) => {
-        const x = (i + 0.5) * BAY - SITE.w / 2;
-        const z = (j + 0.5) * BAY - SITE.d / 2;
+        // Off the bay grid a little, so they read as planted, not parked.
+        const x = (i + 0.5 + jitter(i * 31 + j) * 0.7) * BAY - SITE.w / 2;
+        const z = (j + 0.5 + jitter(j * 17 + i * 3) * 0.7) * BAY - SITE.d / 2;
         const h = 0.3 + ((k * 37) % 10) / 100;
         const stem = new Mesh(dowel, mats.wood);
         stem.scale.y = h;
         stem.position.set(x, CARD + h / 2, z);
         stem.castShadow = true;
-        const ball = new Mesh(crown, mats.card);
-        ball.position.set(x, CARD + h + 0.07, z);
+        const ball = new Mesh(crown, flock);
+        ball.scale.set(1, 0.82, 1);
+        ball.rotation.y = jitter(k + 5) * Math.PI;
+        ball.position.set(x, CARD + h + 0.06, z);
         ball.castShadow = true;
         ball.receiveShadow = true;
         extras.add(stem, ball);
@@ -276,9 +318,10 @@ export function createWorld(
 
   const tones = { low: new Color(), high: new Color() };
   const colours = () => {
-    for (const key of ["card", "foam", "grey", "wood", "plinth"] as const) {
+    for (const key of MATERIALS) {
       mats[key].color.set(tokenColor(`--color-scene-${key}`, "#efefeb"));
     }
+    flock.color.set(tokenColor("--color-scene-flock", "#c9cbc4"));
     hemi.groundColor.set(tokenColor("--color-scene-ground", "#9a9994"));
     tones.low.set(tokenColor("--color-scene-low", "#ffc795"));
     tones.high.set(tokenColor("--color-scene-sun", "#fff8ee"));
@@ -310,6 +353,7 @@ export function createWorld(
     boardText = state.board;
     pose = poseFor(route);
     board = parseBoard(boardText);
+    bounds = boundsOf(board);
     build(board.blocks);
   };
 
@@ -368,11 +412,12 @@ export function createWorld(
     }
     sun.visible = !night;
     spot.visible = night;
-    floorMat.opacity = night ? 0.5 : 0.16;
+    floorMat.opacity = night ? 0.3 : 0.16;
     toward.copy(current).normalize();
     if (night) {
       spot.position.copy(toward).multiplyScalar(9);
-      hemi.intensity = 0.07;
+      // A warm fill off the room, so the foam and the plinth's edge never go black.
+      hemi.intensity = 0.3;
     } else {
       // A low sun is warm and weak; it whitens as it climbs.
       const e = Math.max(toward.y, 0.03);
@@ -384,22 +429,26 @@ export function createWorld(
     return moving;
   }
 
-  /** A pin's label width: the number, then the name 18px in. */
+  /** A pin's label width: the number, then the name 18px in, when it shows. */
   const pinWidth = (el: HTMLElement) => {
     const name = el.querySelector("i");
-    return Math.max(24, name ? 18 + name.offsetWidth : 0);
+    const shown = name && name.offsetWidth > 0;
+    return Math.max(24, shown ? 18 + name.offsetWidth : 0);
   };
 
   /**
-   * Moves the HTML pins over their pieces. A name that would run off the
-   * right edge is set to the pin's left, and where two labels would overlap
-   * the farther pin rises on a longer stem (`stackLabels`). Every width is
-   * read before any pin moves, so it costs one layout.
+   * Moves the HTML pins over their pieces (`placePins`): a name that would
+   * run off the right edge is set to the pin's left, and where two labels
+   * would overlap the farther pin rises on a longer stem. Stems sit in their
+   * own layer under every head, so none crosses a name. Which names show is
+   * written first, then every width is read before any pin moves: one layout.
    */
   const pinView = new Matrix4();
   const pinnedView = new Matrix4();
   const pinned = { width: 0, height: 0, lift: -1 };
   let pinsStale = true;
+  const anchors: { x: number; y: number; w: number; on: boolean }[] = [];
+  const pinEls: HTMLElement[] = [];
   function pins(camera: PerspectiveCamera, width: number, height: number) {
     // Laying the pins reads the DOM and costs a layout: only when the site
     // moved on screen (a turn, a lift) or the page or its fonts changed. The
@@ -425,67 +474,68 @@ export function createWorld(
     pinned.width = width;
     pinned.height = height;
     pinned.lift = lift;
-    const placed: {
-      el: HTMLElement;
-      x: number;
-      y: number;
-      w: number;
-      flip: boolean;
-      on: boolean;
-    }[] = [];
-    // Pins climb no higher than the stage's top, or below the drag hint
-    // where it shows (fine pointers), so a name never covers it.
-    const hint = document.querySelector<HTMLElement>("[data-mq-hint]");
-    const floor =
-      hint && hint.offsetHeight > 0
-        ? hint.offsetTop + hint.offsetHeight + 4
-        : 0;
-    for (const el of document.querySelectorAll<HTMLElement>("[data-mq-pin]")) {
+    anchors.length = 0;
+    pinEls.length = 0;
+    const all = document.querySelectorAll<HTMLElement>("[data-mq-pin]");
+    // Writes first: which pieces are on, so their names show before widths are read.
+    for (const el of all) {
       const piece = pieces.find((p) => p.block.id === el.dataset.mqPin);
+      el.toggleAttribute("data-on", !!piece && piece.lift.value > LIFT / 2);
+    }
+    for (const el of all) {
+      const piece = pieces.find((p) => p.block.id === el.dataset.mqPin);
+      const stem = el.parentElement?.querySelector<HTMLElement>(
+        `[data-mq-stem="${CSS.escape(el.dataset.mqPin ?? "")}"]`
+      );
       if (!piece) {
         el.style.opacity = "0";
+        if (stem) stem.style.opacity = "0";
         continue;
       }
       pinAt.set(0, CARD + piece.block.storeys * STOREY + 0.12, 0);
       piece.group.localToWorld(pinAt);
       pinAt.project(camera);
-      const x = ((pinAt.x + 1) / 2) * width - 12;
-      const y = ((1 - pinAt.y) / 2) * height - 38;
-      const w = pinWidth(el);
-      placed.push({
-        el,
-        x,
-        y,
-        w,
-        flip: x + w > width - 4,
+      anchors.push({
+        x: ((pinAt.x + 1) / 2) * width - 12,
+        y: ((1 - pinAt.y) / 2) * height - 38,
+        w: pinWidth(el),
         on: piece.lift.value > LIFT / 2,
       });
+      pinEls.push(el);
     }
-    const boxes = placed.map(({ x, y, w, flip }) => ({
-      x: flip ? x + 24 - w : x,
-      y,
-      w,
-      h: 24,
-    }));
-    const rise = stackLabels(boxes, 2, floor);
-    // Names the floor left covering others show their number alone; a
-    // lifted piece always keeps its name.
-    const terse = terseLabels(
-      boxes,
-      rise,
-      2,
-      placed.map((pin) => pin.flip)
-    );
-    placed.forEach(({ el, x, y, flip, on }, i) => {
-      const r = rise[i] ?? 0;
+    const placed = placePins(anchors, width, 0);
+    placed.forEach(({ x, y, rise, flip, terse }, i) => {
+      const el = pinEls[i];
+      if (!el) return;
+      const stem = el.parentElement?.querySelector<HTMLElement>(
+        `[data-mq-stem="${CSS.escape(el.dataset.mqPin ?? "")}"]`
+      );
+      const at = `translate(${x.toFixed(1)}px, ${(y - rise).toFixed(1)}px)`;
       el.toggleAttribute("data-flip", flip);
-      el.toggleAttribute("data-on", on);
-      el.toggleAttribute("data-terse", !on && (terse[i] ?? false));
+      el.toggleAttribute("data-terse", terse);
       el.style.opacity = "1";
-      el.style.transform = `translate(${x.toFixed(1)}px, ${(y - r).toFixed(1)}px)`;
-      el.style.setProperty("--rise", `${r.toFixed(1)}px`);
+      el.style.transform = at;
+      if (stem) {
+        stem.style.opacity = "1";
+        stem.style.transform = at;
+        stem.style.height = `${(14 + rise).toFixed(1)}px`;
+      }
     });
   }
+
+  /** The route's camera, fitted to the board and eased between pages. */
+  const scratch = fitScratch();
+  const fitted: View = {
+    yaw: 0,
+    pitch: 0,
+    aspect: 1,
+    distance: 20,
+    right: 0,
+    up: 0,
+  };
+  const eased = { distance: 0, right: 0, up: 0 };
+  let bounds: V3[] = boundsOf(board);
+  let fresh = true;
 
   function frame(
     camera: PerspectiveCamera,
@@ -515,16 +565,26 @@ export function createWorld(
 
     rig.rotation.y = yaw.value;
     const aspect = width / Math.max(1, height);
-    const distance =
-      Math.max(9.6 / aspect, 5.6) / (2 * Math.tan((FOV / 2) * (Math.PI / 180)));
+    fitView(bounds, yaw.value, pitch.value, aspect, undefined, fitted, scratch);
+    if (fresh || !live) {
+      eased.distance = fitted.distance;
+      eased.right = fitted.right;
+      eased.up = fitted.up;
+      fresh = false;
+    } else {
+      // A new board (another page) eases the eye in or out with the pose.
+      busy = dampKey(eased, "distance", fitted.distance, 0.11, dt) || busy;
+      busy = dampKey(eased, "right", fitted.right, 0.11, dt) || busy;
+      busy = dampKey(eased, "up", fitted.up, 0.11, dt) || busy;
+    }
+    fitted.distance = eased.distance;
+    fitted.right = eased.right;
+    fitted.up = eased.up;
+    const { eye, target: look } = eyeOf(fitted);
     camera.fov = FOV;
     camera.aspect = aspect;
-    camera.position.set(
-      0,
-      distance * Math.sin(pitch.value) + 0.3,
-      distance * Math.cos(pitch.value)
-    );
-    camera.lookAt(0, 0.3, 0);
+    camera.position.set(eye.x, eye.y, eye.z);
+    camera.lookAt(look.x, look.y, look.z);
     camera.updateProjectionMatrix();
     root.updateMatrixWorld();
     pins(camera, width, height);

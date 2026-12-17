@@ -225,12 +225,13 @@ const MONTHS = [
 ];
 
 /*
- * On a phone the axis is about 140px: "Jun 2024" takes its first 35
- * percent and "Now" its last 15, and a centred year mark is about 25px, so
- * marks closer than these to either end would print over the end labels.
+ * On a phone the axis takes the row's full width (about 350px): "Jun 2024"
+ * takes its first 15 percent and "Now" its last 7, and a centred year mark
+ * is about 28px (8 percent), so marks closer than these to either end would
+ * print over the end labels.
  */
-const PHONE_START = 0.45;
-const PHONE_END = 0.77;
+const PHONE_START = 0.2;
+const PHONE_END = 0.88;
 
 /**
  * The phasing plan: each role as a dated phase on one axis from the first
@@ -302,19 +303,24 @@ export const phaseDates = (role: Experience) => {
  */
 export function phaseBoard(plan: PhasingPlan): Board {
   const rows = [...plan.phases].sort((a, b) => a.n - b.n);
+  // One clear bay all round, so no slab sits on the site's edge.
+  const depth = SITE_D - 2;
+  const width = SITE_W - 2;
   const gap =
     rows.length > 1
-      ? Math.floor((SITE_D - rows.length) / (rows.length - 1))
+      ? Math.max(0, Math.floor((depth - rows.length) / (rows.length - 1)))
       : 0;
-  const top = Math.max(
-    0,
-    Math.floor((SITE_D - rows.length - gap * (rows.length - 1)) / 2)
-  );
+  const top =
+    1 +
+    Math.max(
+      0,
+      Math.floor((depth - rows.length - gap * (rows.length - 1)) / 2)
+    );
   const blocks = rows.map((phase, k): Block => {
-    const i = Math.min(SITE_W - 1, Math.round(phase.start * (SITE_W - 1)));
+    const i = 1 + Math.min(width - 1, Math.round(phase.start * (width - 1)));
     const cols = Math.max(
       1,
-      Math.min(SITE_W - i, Math.round(phase.span * SITE_W))
+      Math.min(SITE_W - 1 - i, Math.round(phase.span * width))
     );
     return {
       id: phase.role.id,
@@ -323,7 +329,7 @@ export function phaseBoard(plan: PhasingPlan): Board {
       storeys: 1,
       material: phase.current ? "wood" : "card",
       i,
-      j: Math.min(SITE_D - 1, top + k * (gap + 1)),
+      j: Math.min(SITE_D - 2, top + k * (gap + 1)),
     };
   });
   return { blocks, focus: null };

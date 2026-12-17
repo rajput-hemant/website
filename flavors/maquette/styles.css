@@ -52,7 +52,8 @@
   --color-scene-grey: light-dark(#a7aaa7, #7f8280);
   --color-scene-wood: light-dark(#d4b487, #c9a775);
   --color-scene-plinth: light-dark(#c6a477, #8a6f4c);
-  --color-scene-ground: light-dark(#9a9994, #1a1a1c);
+  --color-scene-ground: light-dark(#9a9994, #4a3d30);
+  --color-scene-flock: light-dark(#c9cbc4, #8b8d88);
   --color-scene-sun: light-dark(#fff8ee, #fff0da);
   --color-scene-low: light-dark(#ffc795, #ffc795);
 }
@@ -324,7 +325,47 @@
     fill: var(--color-cut);
   }
 
-  /* A comment card pinned to the model. */
+  /*
+   * A pin over the model: a numbered head, and the piece's name where the
+   * page names it or while the piece is lifted. Below sm only a lifted
+   * piece shows its name, so the pins never swamp a phone's model.
+   */
+  .mq-pin > i {
+    display: none;
+  }
+
+  .mq-pin[data-named] > i,
+  .mq-pin[data-on] > i {
+    display: block;
+  }
+
+  .mq-pin[data-terse] > i {
+    display: none;
+  }
+
+  @media (width < 40rem) {
+    .mq-pin[data-named]:not([data-on]) > i {
+      display: none;
+    }
+  }
+
+  .mq-pin[data-flip] > i {
+    translate: calc(-100% - 12px) 0;
+    border-radius: 999px 0 0 999px;
+    padding-right: 0.625rem;
+    padding-left: 0.5rem;
+  }
+
+  .mq-pin[data-on] > b {
+    border-color: var(--color-wood);
+    background: var(--color-wood);
+  }
+
+  .mq-pin[data-on] > i {
+    background: var(--color-wood);
+    color: #202326;
+  }
+
   /*
    * A comment card pinned to the model: white card once answered, a
    * basswood frame while it waits. The pin head turns basswood while the

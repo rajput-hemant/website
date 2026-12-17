@@ -29,12 +29,20 @@ export function Revisions({
       {items.map((item, i) => (
         <li
           key={item.text}
-          className="comment-card grid grid-cols-[2.5rem_minmax(0,1fr)] gap-x-3 rounded-[2px] p-5"
+          data-current={i === 0 ? "" : undefined}
+          className="comment-card grid grid-cols-[4.5ch_minmax(0,1fr)] gap-x-3 rounded-[2px] p-5 not-data-current:opacity-80 not-data-current:shadow-none data-current:sm:col-span-2 data-current:lg:col-span-3"
         >
-          <span className="num text-cut">
+          <span className="num whitespace-nowrap text-cut">
             Rev. {revision(items.length - 1 - i)}
           </span>
-          <p className="font-display text-lg leading-snug">
+          <p
+            className={cn(
+              "font-display leading-snug",
+              i === 0
+                ? "text-[clamp(1.375rem,1.1rem+0.9vw,1.875rem)] font-light"
+                : "text-lg text-soft"
+            )}
+          >
             {item.link ? (
               <a
                 {...hrefProps(item.link)}

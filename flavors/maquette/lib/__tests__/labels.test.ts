@@ -1,4 +1,8 @@
-import { stackLabels, terseLabels } from "@/flavors/maquette/lib/scene/labels";
+import {
+  placePins,
+  stackLabels,
+  terseLabels,
+} from "@/flavors/maquette/lib/scene/labels";
 import { describe, expect, it } from "vitest";
 
 describe("stackLabels", () => {
@@ -82,5 +86,38 @@ describe("terseLabels", () => {
     expect(
       terseLabels(boxes, stackLabels(boxes, 2, 12), 2, [false, true])
     ).toEqual([false, true]);
+  });
+});
+
+describe("placePins", () => {
+  it("flips a name that would run off the right edge and keeps a lifted piece's name", () => {
+    const placed = placePins(
+      [
+        { x: 10, y: 100, w: 120, on: false },
+        { x: 20, y: 100, w: 120, on: true },
+        { x: 380, y: 50, w: 120, on: false },
+      ],
+      400
+    );
+    expect(placed[2]?.flip).toBe(true);
+    expect(placed[0]?.flip).toBe(false);
+    // The lifted one never goes terse, whatever it overlaps.
+    expect(placed[1]?.terse).toBe(false);
+    // The two at the same height overlapped: one climbed.
+    expect((placed[0]?.rise ?? 0) + (placed[1]?.rise ?? 0)).toBeGreaterThan(0);
+  });
+
+  it("never climbs above the floor", () => {
+    const placed = placePins(
+      [
+        { x: 10, y: 10, w: 200, on: false },
+        { x: 10, y: 12, w: 200, on: false },
+        { x: 10, y: 14, w: 200, on: false },
+      ],
+      800,
+      0
+    );
+    for (const pin of placed)
+      expect(pin.y - pin.rise).toBeGreaterThanOrEqual(0);
   });
 });

@@ -24,6 +24,14 @@ import { pad2 } from "@/lib/pad2";
 
 const page = sitePage("/work");
 
+/** A note as its own sentence: capital first, one full stop at the end. */
+const sentence = (note: string) =>
+  `${note.charAt(0).toUpperCase()}${note.slice(1)}`.replace(/\.?$/, ".");
+
+/** The edition's own lede: skills and education live on the wall label here. */
+const LEDE =
+  "Every role as a phase of the model, set out by date, newest first, with notes on what was built in each.";
+
 export function generateMetadata(): Promise<Metadata> {
   return pageMetadata(page);
 }
@@ -44,8 +52,8 @@ export default async function WorkPage() {
       <PageHeader
         frame="02"
         kicker="Phasing plan"
-        title="Experience"
-        lede={page.description}
+        title="Work"
+        lede={LEDE}
         meta={[
           { label: "Phases", value: `${frames.length} roles` },
           ...(first
@@ -67,6 +75,12 @@ export default async function WorkPage() {
         ]}
         scene="work"
         board={encodeBoard(phaseBoard(plan))}
+        pins={plan.phases.map((phase) => ({
+          id: phase.role.id,
+          n: phase.n,
+          name: phase.role.company,
+          named: phase.current,
+        }))}
         sceneLabel="One slab per role, set out by start date"
       />
 
@@ -168,10 +182,10 @@ export default async function WorkPage() {
                         >
                           {role.continuedFrom.company}
                         </a>
-                        {role.continuedFrom.note
-                          ? `, ${role.continuedFrom.note}`
-                          : ""}
                         .{" "}
+                        {role.continuedFrom.note
+                          ? `${sentence(role.continuedFrom.note)} `
+                          : ""}
                       </>
                     ) : null}
                     {role.continuedInto ? (
@@ -183,10 +197,10 @@ export default async function WorkPage() {
                         >
                           {role.continuedInto.company}
                         </a>
-                        {role.continuedInto.note
-                          ? `, ${role.continuedInto.note}`
-                          : ""}
                         .
+                        {role.continuedInto.note
+                          ? ` ${sentence(role.continuedInto.note)}`
+                          : ""}
                       </>
                     ) : null}
                   </p>

@@ -22,13 +22,13 @@ const NOON_AT = `${(((12 * 60 - DAY_START) / (DAY_END - DAY_START)) * 100).toFix
  * The shadow study: the time of day over Mathura on the study date, the
  * sun's path, and a slider that moves the sun for the model and every
  * plan at once. By night the slider swings the one lamp instead. With a
- * mouse, moving across `scope` (the hero) sets the time too.
+ * mouse, sweeping across `scope` (the model's stage) sets the time too.
  */
 export function ShadowStudy({
   scope,
   className,
 }: {
-  /** The id of the element whose width the pointer sweeps as a day. */
+  /** The id of the stage whose width the pointer sweeps as a day (the model, not the page). */
   scope?: string;
   className?: string;
 }) {
@@ -42,17 +42,34 @@ export function ShadowStudy({
   React.useEffect(() => {
     const el = scope ? document.getElementById(scope) : null;
     if (!el || !motion) return;
+    let frame = 0;
+    let next = -1;
+    const flush = () => {
+      frame = 0;
+      if (next >= 0) setSunMinutes(next);
+    };
     const move = (e: PointerEvent) => {
       if (e.pointerType !== "mouse" || e.buttons) return;
-      if (e.target instanceof HTMLInputElement) return;
+      // Pointing at a pin, a plaque or a control is reading, not moving the sun.
+      if (
+        e.target instanceof Element &&
+        e.target.closest(
+          "a, button, input, [data-scene-item], [data-inspect-control]"
+        )
+      ) {
+        return;
+      }
       const r = el.getBoundingClientRect();
       const f = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
-      setSunMinutes(
-        DAY_START + Math.round((f * (DAY_END - DAY_START)) / STEP) * STEP
-      );
+      next = DAY_START + Math.round((f * (DAY_END - DAY_START)) / STEP) * STEP;
+      // One update a frame, however fast the mouse reports.
+      if (!frame) frame = requestAnimationFrame(flush);
     };
     el.addEventListener("pointermove", move);
-    return () => el.removeEventListener("pointermove", move);
+    return () => {
+      el.removeEventListener("pointermove", move);
+      cancelAnimationFrame(frame);
+    };
   }, [scope, motion]);
 
   return (

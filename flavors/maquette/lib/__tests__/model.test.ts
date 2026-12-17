@@ -104,11 +104,12 @@ describe("phasingPlan", () => {
   });
 
   it("keeps a phone's year marks clear of the end labels", () => {
-    // Jun 2024 to Dec 2026: 2025 sits a fifth of the way in, 2026 past half.
+    // Jun 2024 to Dec 2026: 2025 sits a fifth of the way in, 2026 past half;
+    // on the phone's full-width axis both clear the end labels.
     const marks = phasingPlan(experience, new Date("2026-12-16")).ticks;
     expect(marks.map((t) => [t.label, t.phone])).toEqual([
       ["Jun 2024", true],
-      ["2025", false],
+      ["2025", true],
       ["2026", true],
       ["Now", true],
     ]);
@@ -134,5 +135,21 @@ describe("phasingPlan", () => {
       expect(b.j).toBeLessThan(SITE_D);
     }
     expect(new Set(blocks.map((b) => b.j)).size).toBe(blocks.length);
+  });
+
+  it("keeps one clear bay between every slab and the site's edge", () => {
+    for (const roles of [
+      experience,
+      experience.slice(0, 1),
+      experience.slice(0, 3),
+    ]) {
+      const { blocks } = phaseBoard(phasingPlan(roles, today));
+      for (const b of blocks) {
+        expect(b.i).toBeGreaterThanOrEqual(1);
+        expect(b.j).toBeGreaterThanOrEqual(1);
+        expect(b.i + b.cols).toBeLessThanOrEqual(SITE_W - 1);
+        expect(b.j + b.rows).toBeLessThanOrEqual(SITE_D - 1);
+      }
+    }
   });
 });
