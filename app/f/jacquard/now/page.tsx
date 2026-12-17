@@ -112,7 +112,7 @@ export default async function NowPage() {
                     <li
                       key={entry.id}
                       className={cn(
-                        "grid gap-x-5 gap-y-1.5 border-b border-rule py-4 last:border-b-0 sm:grid-cols-[5.5rem_minmax(0,1fr)_8rem] sm:items-baseline",
+                        "grid gap-x-5 gap-y-1.5 border-b border-rule py-4 last:border-b-0 sm:grid-cols-[5.5rem_minmax(0,1fr)_9.5rem] sm:items-baseline",
                         yarnClass[categoryYarn[entry.category]]
                       )}
                     >
@@ -136,7 +136,7 @@ export default async function NowPage() {
                           aria-hidden
                           className="yarn h-[5px] w-6 rounded-[3px]"
                         />
-                        <span>
+                        <span className="whitespace-nowrap">
                           {updateCategoryLabels[entry.category]}
                           <span className="sr-only">,</span> · {pad2(n)}
                         </span>
