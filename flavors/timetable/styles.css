@@ -39,6 +39,19 @@
   --color-flap: #f4f6f7;
   --color-flap-soft: #aab3bb;
 
+  /* The hanging indicator (scene and poster share these). */
+  --color-housing: #1b2025;
+  --color-housing-side: #0f1316;
+  --color-housing-top: #2b3339;
+  --color-bezel: #2a3137;
+  --color-face-top: #1f252a;
+  --color-face-bottom: #15191d;
+  --color-tray: #0b0e10;
+  --color-rim: #3d474f;
+  --color-rail: #14191e;
+  --color-stripe: #39424a;
+  --color-plate-ink: #9aa4ad;
+
   --color-signal: #ffc20e;
   --color-signal-ink: #14191e;
   --color-focus: #0a5eb0;
@@ -134,6 +147,15 @@
   --color-line-5: #f59a3a;
   --color-line-6: #c8925e;
   --color-badge-ink: #0f1316;
+  --color-housing: #2a3138;
+  --color-housing-side: #1c2227;
+  --color-housing-top: #3d464f;
+  --color-bezel: #39424a;
+  --color-face-top: #232a30;
+  --color-face-bottom: #181d21;
+  --color-rim: #93a2ae;
+  --color-rail: #4a545d;
+  --color-stripe: #46505a;
   --shadow-board:
     0 1px 0 rgb(255 255 255 / 0.05) inset, 0 30px 60px -30px rgb(0 0 0 / 0.8);
   --shadow-lift:
@@ -162,6 +184,15 @@
     --color-line-5: #f59a3a;
     --color-line-6: #c8925e;
     --color-badge-ink: #0f1316;
+    --color-housing: #2a3138;
+    --color-housing-side: #1c2227;
+    --color-housing-top: #3d464f;
+    --color-bezel: #39424a;
+    --color-face-top: #232a30;
+    --color-face-bottom: #181d21;
+    --color-rim: #93a2ae;
+    --color-rail: #4a545d;
+    --color-stripe: #46505a;
     --shadow-board:
       0 1px 0 rgb(255 255 255 / 0.05) inset, 0 30px 60px -30px rgb(0 0 0 / 0.8);
     --shadow-lift:

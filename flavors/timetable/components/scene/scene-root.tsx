@@ -15,7 +15,12 @@ export const { mountScene, enableTilt } = createSessionScene({
   world: () => <World />,
   camera: { fov: 26, position: [0, 0, 12] },
   bindInput,
-  // Sharper on 2x and 3x phones; the monitor drops it first (docs/guides/scene-dpr.md).
-  narrowDpr: 1.5,
+  // The lettering is the point of the sign, and the scene is a dozen draw
+  // calls with no post: render at the screen's density (up to 2) and keep
+  // MSAA on phones too. The monitor's step-down drops both first
+  // (docs/guides/scene-dpr.md).
+  dpr: { 1: [1, 1.5], 2: [1, 2] },
+  narrowDpr: 2,
+  antialias: "always",
   viewport: { zIndex: 10, views },
 });

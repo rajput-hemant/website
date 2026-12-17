@@ -8,13 +8,7 @@ import { input } from "@/lib/scene/store";
  * that pitches the rod ring (on touch too, as a horizontal swing).
  */
 export function bindInput(host: HTMLElement) {
-  let start: {
-    x: number;
-    y: number;
-    dx: number;
-    dy: number;
-    id: number;
-  } | null = null;
+  let start: { x: number; y: number; id: number } | null = null;
   let dragging = false;
   // The last pointer sample, for the release speed that pitches the rod ring.
   let last = { x: 0, t: 0, speed: 0 };
@@ -37,23 +31,18 @@ export function bindInput(host: HTMLElement) {
       host.setPointerCapture(e.pointerId);
     }
     if (!dragging) return;
-    input.dragX = clamp(start.dx + dx, -220, 220);
-    // Touch keeps vertical movement for page scroll (touch-action: pan-y).
-    if (e.pointerType !== "touch") input.dragY = clamp(start.dy + dy, -60, 110);
+    // The sign swings sideways only; touch keeps vertical moves for scroll.
+    input.dragX = clamp(dx, -220, 220);
   };
   const down = (e: PointerEvent) => {
     if (e.button !== 0) return;
-    start = {
-      x: e.clientX,
-      y: e.clientY,
-      dx: 0,
-      dy: 0,
-      id: e.pointerId,
-    };
+    start = { x: e.clientX, y: e.clientY, id: e.pointerId };
     dragging = false;
     last = { x: e.clientX, t: e.timeStamp, speed: 0 };
   };
   const up = (e: PointerEvent) => {
+    // A second finger lifting doesn't end the first one's drag.
+    if (start && e.pointerId !== start.id) return;
     // A hand held still before letting go releases at rest.
     const speed = e.timeStamp - last.t > 100 ? 0 : last.speed;
     if (dragging && e.type === "pointerup") playRing(input.dragX, speed);
@@ -61,7 +50,6 @@ export function bindInput(host: HTMLElement) {
     dragging = false;
     input.dragging = false;
     input.dragX = 0;
-    input.dragY = 0;
     input.movedAt = performance.now();
   };
   const leave = () => {

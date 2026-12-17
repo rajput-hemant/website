@@ -4,6 +4,7 @@ import {
   HOUSING,
   type Extra,
 } from "@/flavors/timetable/lib/scene/poses";
+import { springStep, type Spring } from "@/flavors/timetable/lib/scene/spring";
 import {
   BoxGeometry,
   Color,
@@ -34,10 +35,8 @@ export type ExtraState = {
   progress: number;
 };
 
-type Spring = { x: number; v: number };
-const spring = (s: Spring, target: number) => {
-  s.v = (s.v + (target - s.x) * 0.08) * 0.8;
-  s.x += s.v;
+const spring = (s: Spring, target: number, delta: number) => {
+  springStep(s, target, 0.08, 0.8, delta);
   return Math.abs(s.v) > 1e-4 || Math.abs(target - s.x) > 1e-3;
 };
 
@@ -191,7 +190,7 @@ function createLeaflet(rodMaterial: Material, ceiling: number) {
     update(state: ExtraState) {
       target = clamp01(state.progress * 3);
     },
-    frame(live: boolean) {
+    frame(delta: number, live: boolean) {
       if (!live) {
         if (open.x === target) return false;
         open.x = target;
@@ -199,7 +198,7 @@ function createLeaflet(rodMaterial: Material, ceiling: number) {
         place();
         return false;
       }
-      const moving = spring(open, target);
+      const moving = spring(open, target, delta);
       place();
       return moving;
     },
@@ -298,7 +297,7 @@ export function createExtras(rodMaterial: Material, ceiling: number) {
     /** Steps the visible object; true while it is still moving. */
     frame(delta: number, live: boolean) {
       if (current === "beacon") return beacon.frame(delta, live);
-      if (current === "leaflet") return leaflet.frame(live);
+      if (current === "leaflet") return leaflet.frame(delta, live);
       return false;
     },
     /** Runs the /now clock's minute timer while mounted; returns the stop. */

@@ -8,10 +8,21 @@ import { ScenePoster } from "./scene-poster";
 export type { SceneRoute };
 export type SceneSize = "hero" | "header" | "mini" | "none";
 
+/**
+ * Each size holds its aspect: a short viewport narrows the slot instead of
+ * squashing it, so the poster (projected at this aspect) and the live frame
+ * always agree.
+ */
+export const SLOT_ASPECT: Record<Exclude<SceneSize, "none">, number> = {
+  hero: 16 / 11,
+  header: 16 / 10,
+  mini: 16 / 7,
+};
+
 const SIZE_CLASS: Record<Exclude<SceneSize, "none">, string> = {
-  hero: "aspect-[16/11] max-h-[62svh] w-full",
-  header: "aspect-[16/10] max-h-[40svh] w-full",
-  mini: "aspect-[16/7] max-h-[28svh] w-full",
+  hero: "aspect-[16/11] w-full max-w-[calc(62svh*16/11)]",
+  header: "aspect-[16/10] w-full max-w-[calc(40svh*16/10)]",
+  mini: "aspect-[16/7] w-full max-w-[calc(28svh*16/7)]",
 };
 
 /**
@@ -45,7 +56,7 @@ export function SceneSlot({
         aria-hidden
         className="absolute inset-0 transition-opacity duration-(--duration-ui)"
       >
-        <ScenePoster route={route} board={board} />
+        <ScenePoster route={route} board={board} aspect={SLOT_ASPECT[size]} />
       </div>
       {live ? <LazySceneLoader route={route} /> : null}
     </>

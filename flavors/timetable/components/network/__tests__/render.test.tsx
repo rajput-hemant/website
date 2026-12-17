@@ -35,7 +35,7 @@ describe("scene poster", () => {
     expect(route).toBe(key);
     const html = renderToStaticMarkup(
       <SiteIdentityProvider identity={ada}>
-        <ScenePoster route={route} />
+        <ScenePoster route={route} aspect={1.6} />
       </SiteIdentityProvider>
     );
     expect(html).not.toMatch(/NaN|Infinity/);
@@ -44,7 +44,7 @@ describe("scene poster", () => {
   it("plates the resolved handle, never the configured one", () => {
     const html = renderToStaticMarkup(
       <SiteIdentityProvider identity={ada}>
-        <ScenePoster route="home" />
+        <ScenePoster route="home" aspect={1.6} />
       </SiteIdentityProvider>
     );
     expect(html).toContain("ADA-LOVELACE");

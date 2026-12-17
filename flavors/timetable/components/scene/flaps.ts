@@ -19,8 +19,9 @@ import { clamp01 } from "@/lib/scene/math";
 const N = DRUM.length;
 export const COLS = 16;
 export const ROWS = Math.ceil((N * 2) / COLS);
-const GW = 96;
-const GH = 144;
+// Cells drawn large enough that the hero board, at DPR 2, minifies them.
+const GW = 144;
+const GH = 216;
 
 /** Every glyph on one canvas texture; `draw` again once the real font loads. */
 export function createAtlas() {
@@ -29,7 +30,8 @@ export function createAtlas() {
   canvas.height = ROWS * GH;
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;
-  texture.anisotropy = 4;
+  // three.js clamps to the renderer's maximum.
+  texture.anisotropy = 16;
   const draw = (font: string) => {
     const ctx = canvas.getContext("2d");
     if (!ctx) return;

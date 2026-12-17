@@ -9,13 +9,16 @@ const ring = vi.hoisted(() => vi.fn((_dragX: number, _speed: number) => true));
 vi.mock("@/flavors/timetable/lib/sound/voices", () => ({ playRing: ring }));
 
 /** jsdom has no PointerEvent: an Event carrying the fields bindInput reads. */
-function pointer(type: string, fields: { x: number; t: number; y?: number }) {
+function pointer(
+  type: string,
+  fields: { x: number; t: number; y?: number; id?: number }
+) {
   const e = new Event(type);
   Object.defineProperties(e, {
     clientX: { value: fields.x },
     clientY: { value: fields.y ?? 50 },
     timeStamp: { value: fields.t },
-    pointerId: { value: 1 },
+    pointerId: { value: fields.id ?? 1 },
     button: { value: 0 },
     pointerType: { value: "touch" },
   });
@@ -79,5 +82,14 @@ describe("the indicator's pointer input", () => {
     host.dispatchEvent(pointer("pointerdown", { x: 100, t: 0 }));
     host.dispatchEvent(pointer("pointerup", { x: 101, t: 20 }));
     expect(ring).not.toHaveBeenCalled();
+  });
+
+  it("keeps the drag when a second finger lifts", () => {
+    swing();
+    host.dispatchEvent(pointer("pointerup", { x: 160, t: 90, id: 2 }));
+    expect(input.dragging).toBe(true);
+    expect(ring).not.toHaveBeenCalled();
+    host.dispatchEvent(pointer("pointerup", { x: 160, t: 100 }));
+    expect(input.dragging).toBe(false);
   });
 });
