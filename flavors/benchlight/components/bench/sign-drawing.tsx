@@ -14,7 +14,7 @@ const PAINT = "#16171a";
  *   dashed where it runs behind (`.bn-pattern`);
  * - the tube cold (`.bn-cold`): clear, milky or tinted glass with its walls
  *   and a highlight, the back-bends painted out;
- * - the tube lit (`.bn-hot`): a soft halo, the gas's colour and its hot
+ * - the tube lit (`.bn-hot`): a blurred halo, the gas's colour and its hot
  *   core, the back-bends dark.
  *
  * Which of cold and lit shows is the CSS's (`--bn-lit`): the theme, the
@@ -53,6 +53,7 @@ export function SignDrawing({
       Math.round((s.y1 - s.y0) * UNIT),
     ].join(" ");
   }
+  const [vx = 0, vy = 0, vw = 0, vh = 0] = viewBox.split(" ").map(Number);
   const t = d.tube;
   const id = (i: number, part: string) => `${uid}-${i}-${part}`;
   const scale = sign.monogram ? 1.5 : 1;
@@ -72,6 +73,18 @@ export function SignDrawing({
       className={cn("bn-sign", className)}
     >
       <defs>
+        {/* In the drawing's own units: a thin swash's box would clip its glow. */}
+        <filter
+          id={id(0, "glow")}
+          filterUnits="userSpaceOnUse"
+          x={vx}
+          y={vy}
+          width={vw}
+          height={vh}
+          colorInterpolationFilters="sRGB"
+        >
+          <feGaussianBlur stdDeviation={t * 1.15} />
+        </filter>
         {d.units.map((u, i) => (
           <g key={i}>
             <path id={id(i, "l")} d={u.lit} />
@@ -97,7 +110,10 @@ export function SignDrawing({
           <g key={i}>
             <use href={`#${id(i, "l")}`} />
             {u.back ? (
-              <use href={`#${id(i, "b")}`} strokeDasharray={`${t * 0.5} ${t * 0.45}`} />
+              <use
+                href={`#${id(i, "b")}`}
+                strokeDasharray={`${t * 0.5} ${t * 0.45}`}
+              />
             ) : null}
           </g>
         ))}
@@ -111,10 +127,23 @@ export function SignDrawing({
         {d.units.map((u, i) => (
           <g key={i}>
             {u.back ? (
-              <use href={`#${id(i, "b")}`} stroke={PAINT} strokeWidth={t * 0.86} opacity={0.62} />
+              <use
+                href={`#${id(i, "b")}`}
+                stroke={PAINT}
+                strokeWidth={t * 0.86}
+                opacity={0.62}
+              />
             ) : null}
-            <use href={`#${id(i, "l")}`} className="bn-glass-wall" strokeWidth={t} />
-            <use href={`#${id(i, "l")}`} stroke={u.fill.cold} strokeWidth={t * 0.7} />
+            <use
+              href={`#${id(i, "l")}`}
+              className="bn-glass-wall"
+              strokeWidth={t}
+            />
+            <use
+              href={`#${id(i, "l")}`}
+              stroke={u.fill.cold}
+              strokeWidth={t * 0.7}
+            />
             <use
               href={`#${id(i, "l")}`}
               stroke="#ffffff"
@@ -134,12 +163,25 @@ export function SignDrawing({
         {d.units.map((u, i) => (
           <g key={i}>
             {u.back ? (
-              <use href={`#${id(i, "b")}`} stroke={PAINT} strokeWidth={t * 0.92} />
+              <use
+                href={`#${id(i, "b")}`}
+                stroke={PAINT}
+                strokeWidth={t * 0.92}
+              />
             ) : null}
-            <use href={`#${id(i, "l")}`} stroke={u.fill.lit} strokeOpacity={0.09} strokeWidth={t * 6} />
-            <use href={`#${id(i, "l")}`} stroke={u.fill.lit} strokeOpacity={0.2} strokeWidth={t * 2.8} />
+            <use
+              href={`#${id(i, "l")}`}
+              stroke={u.fill.lit}
+              strokeOpacity={0.75}
+              strokeWidth={t * 2.4}
+              filter={`url(#${id(0, "glow")})`}
+            />
             <use href={`#${id(i, "l")}`} stroke={u.fill.lit} strokeWidth={t} />
-            <use href={`#${id(i, "l")}`} stroke={u.fill.core} strokeWidth={t * 0.42} />
+            <use
+              href={`#${id(i, "l")}`}
+              stroke={u.fill.core}
+              strokeWidth={t * 0.42}
+            />
           </g>
         ))}
       </g>

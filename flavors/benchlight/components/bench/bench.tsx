@@ -27,7 +27,7 @@ const mark = (sign: Sign, focus: number) => ({
  * The bench: steel, the pattern's paper on it and the sign over the
  * paper, drawn still as its poster; the loader that lends the session's
  * canvas to it (the live bench lies exactly over the poster); and the job
- * ticket over both. Its aspect is fixed per breakpoint (square on
+ * ticket over both. Its aspect is fixed per breakpoint (3:2 on
  * phones, 2:1 wide, 4:3 when pinned), so poster, canvas and ticket share one layout and nothing
  * shifts. It is aria-hidden: the caption says what is on the bench.
  */
@@ -56,8 +56,8 @@ export function BenchStage({
       className={cn(
         "bn-stage relative w-full overflow-hidden",
         shape === "auto"
-          ? "aspect-square md:aspect-[2/1]"
-          : "aspect-square md:aspect-[4/3]",
+          ? "aspect-[3/2] md:aspect-[2/1]"
+          : "aspect-[3/2] md:aspect-[4/3]",
         className
       )}
     >

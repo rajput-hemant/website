@@ -167,7 +167,7 @@ function clean(text: string): string {
 /**
  * The words a sign carries: the name in one line, or two; a name too long
  * for two lines is bent as a monogram of its initials. A long word breaks
- * before a full stop ("rajputhemant" / ".me").
+ * before a full stop ("example" / ".com").
  */
 export function legendOf(
   name: string,
