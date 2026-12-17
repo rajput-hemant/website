@@ -287,8 +287,13 @@
     color: var(--color-ink);
   }
 
-  .eq-tag[data-scene-active] > :first-child {
+  .eq-tag[data-scene-active] > :first-child,
+  .eq-frame:not(:has([data-scene-active])) .eq-tag[data-facing] > :first-child {
     color: var(--color-red);
+  }
+
+  .eq-frame:not(:has([data-scene-active])) .eq-tag[data-facing] {
+    color: var(--color-ink);
   }
 
   .panel {

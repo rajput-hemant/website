@@ -346,3 +346,17 @@ describe("specimen", () => {
     expect(specimenPath([], 40)).toBe("");
   });
 });
+
+describe("the facing drawing", () => {
+  it("turns only the chosen sheet and keeps the rest of the drawing", () => {
+    const model = mobileModel(projects);
+    const rest = drawing(model);
+    const facing = drawing(model, 2);
+    expect(facing.rods).toEqual(rest.rods);
+    const changed = facing.sheets.filter(
+      (sheet, i) => sheet.d !== rest.sheets[i]?.d
+    );
+    expect(changed.map((sheet) => sheet.element)).toEqual([2]);
+    expect(drawing(model, 99)).toEqual(rest);
+  });
+});

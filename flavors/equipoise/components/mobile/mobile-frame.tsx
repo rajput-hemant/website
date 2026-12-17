@@ -46,7 +46,7 @@ export function MobileFrame({
         aria-hidden
         className="absolute inset-0 transition-opacity duration-(--duration-ui)"
       >
-        <ElevationDrawing drawing={drawing(model)} />
+        <ElevationDrawing drawing={drawing(model, facing)} />
       </div>
       <LazySceneLoader route={route} />
       <div aria-hidden className="pointer-events-none absolute inset-0 z-20">
@@ -55,6 +55,7 @@ export function MobileFrame({
             key={tag.element}
             data-eq-tag={tag.element}
             data-scene-item={elementItem(tag.element)}
+            data-facing={tag.element === facing ? "" : undefined}
             className="eq-tag absolute figures"
             style={{ left: `${tag.u * 100}%`, top: `${tag.v * 100}%` }}
           >

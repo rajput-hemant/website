@@ -140,6 +140,8 @@ type Built = {
   segments: Float64Array;
   segmentCount: number;
   meshes: Mesh[];
+  /** Each element's scene item id (`el:<n>`), made once. */
+  items: string[];
 };
 
 /**
@@ -391,6 +393,7 @@ export function createMobileWorld() {
       segments: new Float64Array(segmentCount * 7),
       segmentCount,
       meshes,
+      items: elements.map((el) => elementItem(el.index)),
     };
     paintColors();
     findTags(leaves);
@@ -747,7 +750,11 @@ export function createMobileWorld() {
     if (pick !== selected) {
       selected = pick;
       b.rig.facing = pick >= 0 ? (b.model.mobile.leafOf[pick] ?? -1) : -1;
-      sceneStore.setState({ active: pick >= 0 ? elementItem(pick) : null });
+    }
+    // The store can be cleared under us (a route change); keep it in step.
+    const want = pick >= 0 ? (b.items[pick] ?? null) : null;
+    if (sceneStore.getState().active !== want) {
+      sceneStore.setState({ active: want });
     }
 
     let moving = false;
