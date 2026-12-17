@@ -1,4 +1,3 @@
-import * as React from "react";
 import Image from "next/image";
 import { toPlainText } from "@portabletext/toolkit";
 
@@ -59,18 +58,28 @@ export function ResumeHeader({ profile }: { profile: Profile }) {
           />
         )}
       </div>
-      <ul className="mt-5 flex flex-wrap gap-x-2 gap-y-1 text-sm text-ink-soft">
-        {contacts.map(({ key, node }, index) => (
-          <React.Fragment key={key}>
-            {index > 0 && (
-              <li aria-hidden className="text-ink-faint">
+      {/*
+       * Every item carries its separator in a 1.25rem lead-in, and the list
+       * is pulled left by that much inside a clipping box: a separator that
+       * starts a line falls outside it, so none ever ends or starts a line.
+       * The box reaches 6px past the text on every side (padding offset by
+       * negative margins), so focus rings stay whole.
+       */}
+      <div className="-mx-1.5 mt-3.5 -mb-1.5 overflow-clip p-1.5">
+        <ul className="-ml-5 flex flex-wrap gap-y-1 text-sm text-ink-soft">
+          {contacts.map(({ key, node }) => (
+            <li key={key} className="relative pl-5">
+              <span
+                aria-hidden
+                className="absolute left-0 w-5 text-center text-ink-faint"
+              >
                 ·
-              </li>
-            )}
-            <li>{node}</li>
-          </React.Fragment>
-        ))}
-      </ul>
+              </span>
+              {node}
+            </li>
+          ))}
+        </ul>
+      </div>
       {summary && <p className="mt-6 max-w-[66ch] text-ink">{summary}</p>}
     </header>
   );
