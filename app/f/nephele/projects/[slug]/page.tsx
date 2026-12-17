@@ -141,7 +141,7 @@ export default async function ProjectPage({ params }: Props) {
             <p className="mt-3 max-w-[46ch] text-sm text-soft">
               {noteOf(cloud)}
             </p>
-            <dl className="mt-6 grid grid-cols-2 gap-x-6 border-t border-line sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4">
+            <dl className="mt-6 grid grid-cols-2 gap-x-6 border-t border-line sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4 print:grid-cols-2">
               {facts.map((fact) => (
                 <div key={fact.term} className="border-b border-line py-2.5">
                   <dt className="label">{fact.term}</dt>
@@ -153,7 +153,7 @@ export default async function ProjectPage({ params }: Props) {
         }
       >
         {links.length > 0 ? (
-          <div className="mt-9 flex flex-wrap gap-3">
+          <div data-print="hide" className="mt-9 flex flex-wrap gap-3">
             {links.map((link, i) => (
               <a
                 key={link.href}
@@ -172,7 +172,7 @@ export default async function ProjectPage({ params }: Props) {
         ) : null}
       </PageHeader>
 
-      <div className="nf-figure mt-[clamp(2.5rem,1rem+4vw,5rem)]">
+      <div className="nf-figure mt-[clamp(2.5rem,1rem+4vw,5rem)] print:mt-8">
         <Sky
           sources={c.sources}
           clouds={c.clouds}
@@ -183,7 +183,7 @@ export default async function ProjectPage({ params }: Props) {
         />
       </div>
 
-      <Container className="mt-section grid gap-x-12 gap-y-14 lg:grid-cols-12 print:grid-cols-2 print:gap-x-8">
+      <Container className="mt-section grid gap-x-12 gap-y-14 lg:grid-cols-12 print:mt-10 print:grid-cols-2 print:gap-x-8">
         <section aria-labelledby="story-heading" className="lg:col-span-6">
           <h2 id="story-heading" className="label">
             About the work

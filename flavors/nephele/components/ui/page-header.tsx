@@ -28,11 +28,14 @@ export function PageHeader({
   return (
     <Container
       className={cn(
-        "grid gap-x-12 gap-y-10 pt-[clamp(2.5rem,1rem+4vw,5rem)]",
-        aside && "lg:grid-cols-12 lg:items-start"
+        "grid gap-x-12 gap-y-10 pt-[clamp(2.5rem,1rem+4vw,5rem)] print:pt-0",
+        // On paper the aside stands beside the entry at any width, so the
+        // head and the page's first figure share the first sheet.
+        aside &&
+          "lg:grid-cols-12 lg:items-start print:grid-cols-12 print:items-start print:gap-x-8"
       )}
     >
-      <div className={cn("min-w-0", aside && "lg:col-span-6")}>
+      <div className={cn("min-w-0", aside && "lg:col-span-6 print:col-span-6")}>
         <p className="label">{part}</p>
         <h1 className="mt-5 -ml-[0.05em] text-title [overflow-wrap:anywhere]">
           {title}
@@ -53,7 +56,9 @@ export function PageHeader({
         {children}
       </div>
       {aside ? (
-        <div className="min-w-0 lg:col-span-6 lg:col-start-7">{aside}</div>
+        <div className="min-w-0 lg:col-span-6 lg:col-start-7 print:col-span-6 print:col-start-7">
+          {aside}
+        </div>
       ) : null}
     </Container>
   );
