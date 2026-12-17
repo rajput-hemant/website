@@ -73,12 +73,12 @@ export function pointedDrawer(
 }
 
 /** Plan chest, in scene units, centred on the origin. */
-export const CHEST = { W: 3.6, H: 2.8, D: 2.3, N: 8 } as const;
+export const CHEST = Object.freeze({ W: 3.6, H: 2.8, D: 2.3, N: 8 });
 export const DH = (CHEST.H - 0.3) / CHEST.N;
 export const drawerY = (k: number) => CHEST.H / 2 - 0.2 - DH * k - DH / 2;
 
 /** Drafting table board centre and its tilt about x (far edge up). */
-export const TABLE = { x: -4.8, y: 0.3, z: 0, tilt: 0.2 } as const;
+export const TABLE = Object.freeze({ x: -4.8, y: 0.3, z: 0, tilt: 0.2 });
 
 export type Vec3 = [number, number, number];
 
@@ -123,7 +123,7 @@ export type Pose = {
  * fit `fit` of the frame width and slide the picture by `shift` of the
  * half-width (a pose's `narrowShift` overrides it) to centre it.
  */
-export const NARROW = { fit: 0.85, shift: -0.1 } as const;
+export const NARROW = Object.freeze({ fit: 0.85, shift: -0.1 });
 
 /** Where the tray sits on the board, in the board's local frame. */
 export const TRAY: Vec3 = [0.55, 0.03, 0.25];
@@ -133,9 +133,9 @@ export const TRAY: Vec3 = [0.55, 0.03, 0.25];
  * props. Every route frames all of it: zooming into one piece would crop the
  * other at the slot edge, so routes differ by angle and by what moves.
  */
-const ENSEMBLE = {
-  target: [-2.3, -0.1, 0.5] as Vec3,
-  frame: [10, 5.4] as [number, number],
+const ENSEMBLE: { target: Vec3; frame: [number, number] } = {
+  target: [-2.3, -0.1, 0.5],
+  frame: [10, 5.4],
 };
 
 export const poses: Record<SceneRoute, Pose> = {

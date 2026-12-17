@@ -12,9 +12,10 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { runInlineScript } from "@/lib/testing/run-inline-script";
 
 beforeAll(() => {
-  window.matchMedia = ((query: string) => ({
-    matches: query.includes("dark"),
-  })) as unknown as typeof window.matchMedia;
+  Object.defineProperty(window, "matchMedia", {
+    configurable: true,
+    value: (query: string) => ({ matches: query.includes("dark") }),
+  });
 });
 
 describe("migratePrefs", () => {

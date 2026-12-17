@@ -14,7 +14,7 @@ import { prism, prismVertex, tick } from "./parts";
 
 const MAX_TICKS = 160;
 /** Graduations per year on each face; a year's own tick is always long. */
-const FACES = [4, 2, 1] as const;
+const FACES: readonly number[] = [4, 2, 1];
 const UP = new Vector3(0, 1, 0);
 
 /** Each year link's centre, from the top of the view. */

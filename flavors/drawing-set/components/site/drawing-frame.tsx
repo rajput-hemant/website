@@ -1,12 +1,11 @@
 import type * as React from "react";
-import { cn } from "@/flavors/drawing-set/lib/utils";
+import { cn, cssVars } from "@/flavors/drawing-set/lib/utils";
 
 /** Shared with the cursor readout, which reports the same grid reference. */
 export const GRID_COLUMNS = ["A", "B", "C", "D", "E", "F", "G", "H"];
 export const GRID_ROWS = ["1", "2", "3", "4", "5", "6", "7", "8"];
 
-const delay = (ms: number) =>
-  ({ "--plot-delay": `${ms}ms` }) as React.CSSProperties;
+const delay = (ms: number) => cssVars({ "--plot-delay": `${ms}ms` });
 
 function Edge({ className, at }: { className: string; at: number }) {
   return (

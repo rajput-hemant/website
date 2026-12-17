@@ -12,7 +12,7 @@ export function StudyCard({
   n,
   glyph,
 }: {
-  experiment: LabExperiment;
+  experiment: LabExperiment & { slug: LabSlug };
   /** Study number, e.g. "01". */
   n: string;
   /** Draws the study's solid in the card head (L2), in this glyph view slot. */
@@ -50,7 +50,7 @@ export function StudyCard({
           </span>
         </div>
         <div className="aspect-video overflow-hidden border-b border-line">
-          <ExperimentPoster slug={experiment.slug as LabSlug} />
+          <ExperimentPoster slug={experiment.slug} />
         </div>
         <div className="p-4">
           <span className="font-mono text-mono-xs text-ink-faint tabular-nums">

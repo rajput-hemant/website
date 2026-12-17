@@ -3,13 +3,15 @@
 import * as React from "react";
 import { Slider } from "@/flavors/drawing-set/components/ui/slider";
 import {
+  accentPresetNames,
   accentPresets,
-  type AccentPreset,
+  isAccentPreset,
 } from "@/flavors/drawing-set/lib/prefs";
+import { cssVars } from "@/flavors/drawing-set/lib/utils";
 import { Radio } from "@base-ui/react/radio";
 import { RadioGroup } from "@base-ui/react/radio-group";
 
-const presetNames = Object.keys(accentPresets) as AccentPreset[];
+const presetNames = accentPresetNames;
 
 /** The accent at `hue`, matching `--color-accent`'s construction in globals.css. */
 const accentAt = (hue: number) =>
@@ -39,8 +41,7 @@ export function AccentPicker({
         aria-labelledby={labelId}
         value={preset ?? ""}
         onValueChange={(name: string) => {
-          const next = accentPresets[name as AccentPreset];
-          if (next !== undefined) onHueChange(next);
+          if (isAccentPreset(name)) onHueChange(accentPresets[name]);
         }}
         // Three across: six named swatches in one row overflow the panel's
         // control column (the longest names need about 50px each).
@@ -54,11 +55,7 @@ export function AccentPicker({
             <Radio.Root
               value={name}
               aria-label={capitalize(name)}
-              style={
-                {
-                  "--swatch": accentAt(accentPresets[name]),
-                } as React.CSSProperties
-              }
+              style={cssVars({ "--swatch": accentAt(accentPresets[name]) })}
               className="size-5 rounded-sm bg-(--swatch) shadow-[inset_0_0_0_1px_oklch(0_0_0/0.14)] data-[checked]:scale-110 data-[checked]:shadow-[0_0_0_2px_var(--color-sheet),0_0_0_3.5px_var(--swatch)] motion:transition-[box-shadow,scale] motion:duration-(--duration-press) motion:ease-enter fine:hover:scale-110"
             />
             <span className="font-mono text-mono-xs text-ink-faint">

@@ -3,7 +3,7 @@ import type { NavItem } from "@/content/site";
 export type Sheet = NavItem & { sheet: string };
 
 /** The drawing set index: every page is a numbered sheet. Pages read their `sheet` from here. */
-export const sheets = [
+export const sheets: readonly Sheet[] = [
   { href: "/", label: "Home", sheet: "00" },
   { href: "/projects", label: "Projects", sheet: "01" },
   { href: "/work", label: "Experience", sheet: "02" },
@@ -12,9 +12,9 @@ export const sheets = [
   { href: "/now", label: "Now", sheet: "05" },
   { href: "/ask", label: "Ask", sheet: "06" },
   { href: "/resume", label: "Resume", sheet: "07" },
-] as const satisfies readonly Sheet[];
+];
 
-export const sheetTotal = sheets.at(-1)!.sheet;
+export const sheetTotal: string = sheets.at(-1)?.sheet ?? "";
 
 /** Sheet ledes that differ from the shared `content/site.ts` copy. */
 export const pageLedes: Partial<Record<string, string>> = {

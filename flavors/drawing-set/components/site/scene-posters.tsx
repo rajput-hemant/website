@@ -99,7 +99,8 @@ function Linework({ boxes }: { boxes: Box[] }) {
             box.at[1] + (corner[1] * box.size[1]) / 2,
             box.at[2] + (corner[2] * box.size[2]) / 2,
           ]);
-          return [x * 100, -y * 100] as const;
+          const point: [number, number] = [x * 100, -y * 100];
+          return point;
         })
       ),
     }));

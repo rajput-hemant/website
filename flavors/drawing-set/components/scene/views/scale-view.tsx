@@ -13,11 +13,11 @@ const PER_PX = (0.9 * Math.PI) / 180;
 const MAX_TICKS = 420;
 
 /** Per face: graduations per year (0: a plain 10px scale), and which are long. */
-const FACES = [
+const FACES: readonly { perYear: number; long: number }[] = [
   { perYear: 4, long: 4 },
   { perYear: 12, long: 6 },
   { perYear: 0, long: 5 },
-] as const;
+];
 
 type Drag = { id: number; x: number; y: number; from: number; moved: boolean };
 

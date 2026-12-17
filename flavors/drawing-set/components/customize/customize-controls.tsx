@@ -4,7 +4,13 @@ import * as React from "react";
 import { SegmentedControl } from "@/flavors/drawing-set/components/ui/segmented-control";
 import { Switch } from "@/flavors/drawing-set/components/ui/switch";
 import { revealTheme } from "@/flavors/drawing-set/lib/interaction/theme-reveal";
-import type { Prefs, SceneLevel, Theme } from "@/flavors/drawing-set/lib/prefs";
+import {
+  isSceneLevel,
+  isTheme,
+  type Prefs,
+  type SceneLevel,
+  type Theme,
+} from "@/flavors/drawing-set/lib/prefs";
 import {
   resetPrefs,
   setPrefs,
@@ -105,7 +111,9 @@ export function CustomizeControls() {
         <SegmentedControl
           aria-labelledby={labelId("theme")}
           value={prefs.theme}
-          onValueChange={(theme) => revealTheme(theme as Theme)}
+          onValueChange={(theme) => {
+            if (isTheme(theme)) revealTheme(theme);
+          }}
           options={themeOptions}
         />
       </ControlRow>
@@ -143,7 +151,9 @@ export function CustomizeControls() {
         <SegmentedControl
           aria-labelledby={labelId("scene")}
           value={prefs.scene}
-          onValueChange={(scene) => setPrefs({ scene: scene as SceneLevel })}
+          onValueChange={(scene) => {
+            if (isSceneLevel(scene)) setPrefs({ scene });
+          }}
           options={sceneOptions}
         />
       </ControlRow>

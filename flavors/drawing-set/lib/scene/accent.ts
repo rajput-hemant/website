@@ -1,11 +1,11 @@
 export type RGB = [number, number, number];
 export type Palette = { ground: RGB; ink: RGB; accent: RGB };
 
-const TOKENS = {
+const TOKENS = Object.freeze({
   ground: "--color-ground",
   ink: "--color-ink",
   accent: "--color-accent",
-} as const;
+});
 
 let probe: HTMLSpanElement | null = null;
 let ctx: CanvasRenderingContext2D | null = null;
@@ -32,18 +32,22 @@ export function cssToLinear(color: string): RGB {
   return [toLinear(r), toLinear(g), toLinear(b)];
 }
 
+function createProbe(): HTMLSpanElement {
+  const el = document.createElement("span");
+  el.setAttribute("aria-hidden", "true");
+  el.style.cssText =
+    "position:fixed;visibility:hidden;pointer-events:none;inset:0 auto auto 0";
+  document.body.append(el);
+  return el;
+}
+
 /** Resolves the theme tokens through a hidden probe, so light-dark() and --accent-hue apply. */
 export function readPalette(): Palette {
-  if (!probe) {
-    probe = document.createElement("span");
-    probe.setAttribute("aria-hidden", "true");
-    probe.style.cssText =
-      "position:fixed;visibility:hidden;pointer-events:none;inset:0 auto auto 0";
-    document.body.append(probe);
-  }
+  const el = probe ?? createProbe();
+  probe = el;
   const read = (token: string) => {
-    probe!.style.color = `var(${token})`;
-    return cssToLinear(getComputedStyle(probe!).color);
+    el.style.color = `var(${token})`;
+    return cssToLinear(getComputedStyle(el).color);
   };
   return {
     ground: read(TOKENS.ground),

@@ -2,7 +2,11 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { CatalogueNumber, Schedule } from "@/flavors/drawing-set/components/ui";
+import {
+  CatalogueNumber,
+  Schedule,
+  type ScheduleColumn,
+} from "@/flavors/drawing-set/components/ui";
 import { usePageEntries } from "@/flavors/drawing-set/lib/scene/page-state";
 import { cn } from "@/flavors/drawing-set/lib/utils";
 
@@ -15,7 +19,7 @@ import { StatusStamp } from "./status-stamp";
 
 type StackOption = { slug: string; name: string; count: number };
 
-const COLUMNS = [
+const COLUMNS: ScheduleColumn[] = [
   { key: "no", label: "Dwg no.", className: "w-28 max-md:w-20" },
   { key: "title", label: "Title" },
   { key: "discipline", label: "Discipline", className: "max-md:hidden" },
@@ -23,7 +27,7 @@ const COLUMNS = [
   {
     key: "status",
     label: "Status",
-    align: "right" as const,
+    align: "right",
     className: "w-36",
   },
 ];
@@ -165,7 +169,7 @@ export function ProjectRegister({ projects }: { projects: Project[] }) {
   );
   const { leaderRef, preview, setPreview, move } = useLeader();
   function rowProject(target: EventTarget) {
-    const row = (target as Element).closest?.("tbody tr");
+    const row = target instanceof Element ? target.closest("tbody tr") : null;
     return row instanceof HTMLTableRowElement
       ? visible[row.sectionRowIndex]
       : undefined;

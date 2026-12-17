@@ -3,12 +3,12 @@ import { describe, expect, it } from "vitest";
 import { buildActions } from "../items";
 
 describe("buildActions", () => {
-  const base = {
+  const base: Parameters<typeof buildActions>[0] = {
     theme: "dark",
     motion: true,
     sound: false,
     scene: "auto",
-  } as const;
+  };
 
   it("adds copy email only when the index carries an address", () => {
     expect(buildActions(base).map((a) => a.action)).toEqual([

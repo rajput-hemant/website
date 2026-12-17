@@ -53,10 +53,10 @@ function contrast(a: Rgb, b: Rgb) {
 }
 
 const surfaces = ["ground", "sheet", "sheet-deep"];
-const themes = [
+const themes: [string, 0 | 1][] = [
   ["light", 0],
   ["dark", 1],
-] as const;
+];
 
 describe("Drawing Set theme tokens", () => {
   for (const [theme, side] of themes) {

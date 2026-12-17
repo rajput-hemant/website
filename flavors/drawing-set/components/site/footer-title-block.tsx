@@ -7,6 +7,7 @@ import {
   type TitleBlockRow,
 } from "@/flavors/drawing-set/components/ui/title-block";
 import { sheetFor, sheetTotal } from "@/flavors/drawing-set/content";
+import { cssVars } from "@/flavors/drawing-set/lib/utils";
 
 import { usePublicPathname } from "@/lib/public-pathname";
 
@@ -37,7 +38,7 @@ export function FooterTitleBlock({
       <span
         aria-hidden
         className="plot-x absolute inset-x-0 -top-4 h-px origin-right bg-line-strong"
-        style={{ "--plot-delay": "500ms" } as React.CSSProperties}
+        style={cssVars({ "--plot-delay": "500ms" })}
       />
       <TitleBlock
         rows={rows}

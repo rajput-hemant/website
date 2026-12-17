@@ -10,6 +10,8 @@ import { pad2 } from "@/lib/pad2";
 
 const page = sitePage("/lab");
 
+const GLYPH_SLOTS: readonly ("a" | "b" | "c")[] = ["a", "b", "c"];
+
 export function generateMetadata(): Promise<Metadata> {
   return pageMetadata({
     title: page.title,
@@ -42,7 +44,7 @@ export default function LabPage() {
               <StudyCard
                 experiment={experiment}
                 n={pad2(i + 1)}
-                glyph={i < 3 ? (["a", "b", "c"] as const)[i] : undefined}
+                glyph={GLYPH_SLOTS[i]}
               />
             </li>
           ))}

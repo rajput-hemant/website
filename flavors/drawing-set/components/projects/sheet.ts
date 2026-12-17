@@ -6,4 +6,4 @@ export function sheetOf(href: string): string {
 }
 
 /** The last sheet number, for "00 / 07". */
-export const lastSheet: string = sheets.at(-1)?.sheet ?? "";
+export { sheetTotal as lastSheet } from "@/flavors/drawing-set/content";

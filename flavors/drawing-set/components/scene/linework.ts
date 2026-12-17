@@ -131,10 +131,11 @@ export class Linework {
       let segs = part.segments ?? [];
       if (part.geo) {
         const edges = new EdgesGeometry(part.geo, part.threshold ?? 1);
-        segs = segs.concat(Array.from(edges.attributes.position!.array));
+        const edgePos = edges.getAttribute("position");
+        segs = segs.concat(Array.from(edgePos.array));
         edges.dispose();
         const faces = part.geo.index ? part.geo.toNonIndexed() : part.geo;
-        fill.push(...(faces.attributes.position!.array as Float32Array));
+        fill.push(...Array.from(faces.getAttribute("position").array));
         faces.dispose();
         part.geo.dispose();
       }
@@ -166,18 +167,14 @@ export class Linework {
 
     if (fill.length) {
       this.fillGeo = new InstancedBufferGeometry();
-      this.fillGeo.setAttribute(
-        "position",
-        new BufferAttribute(new Float32Array(fill), 3)
-      );
+      const fillPosition = new BufferAttribute(new Float32Array(fill), 3);
+      this.fillGeo.setAttribute("position", fillPosition);
       this.fillGeo.setAttribute("aInstance", this.aInstance);
       this.fillGeo.instanceCount = max;
       this.group.add(new Mesh(this.fillGeo, fillMaterial));
 
       if (interactive) {
-        const box = new Box3().setFromBufferAttribute(
-          this.fillGeo.attributes.position as BufferAttribute
-        );
+        const box = new Box3().setFromBufferAttribute(fillPosition);
         const size = box.getSize(new Vector3());
         const centre = box.getCenter(new Vector3());
         const geo = new BoxGeometry(size.x, size.y, Math.max(size.z, 0.02));
@@ -245,9 +242,16 @@ export function polyline(
   const segments: number[] = [];
   const last = closed ? points.length : points.length - 1;
   for (let i = 0; i < last; i++) {
-    const a = points[i]!;
-    const b = points[(i + 1) % points.length]!;
-    segments.push(a[0]!, a[1]!, a[2] ?? 0, b[0]!, b[1]!, b[2] ?? 0);
+    const a = points[i] ?? [];
+    const b = points[(i + 1) % points.length] ?? [];
+    segments.push(
+      a[0] ?? 0,
+      a[1] ?? 0,
+      a[2] ?? 0,
+      b[0] ?? 0,
+      b[1] ?? 0,
+      b[2] ?? 0
+    );
   }
   return { segments, faint };
 }

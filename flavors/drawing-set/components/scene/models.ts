@@ -135,16 +135,16 @@ export function catalogueCard(): Part[] {
 
 /** A revision cloud: a scalloped rectangle in the xy plane, centred. */
 export function cloud(w: number, h: number, r = 0.12): Part[] {
-  const corners = [
+  const corners: [number, number][] = [
     [-w / 2, -h / 2],
     [w / 2, -h / 2],
     [w / 2, h / 2],
     [-w / 2, h / 2],
-  ] as const;
+  ];
   const points: number[][] = [];
   for (let s = 0; s < 4; s++) {
-    const [ax, ay] = corners[s]!;
-    const [bx, by] = corners[(s + 1) % 4]!;
+    const [ax, ay] = corners[s] ?? [0, 0];
+    const [bx, by] = corners[(s + 1) % 4] ?? [0, 0];
     const len = Math.hypot(bx - ax, by - ay);
     const k = Math.max(1, Math.round(len / (2 * r)));
     const ux = (bx - ax) / len;

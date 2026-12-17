@@ -6,7 +6,7 @@ import {
   tenure,
   tenureMonths,
 } from "@/flavors/drawing-set/lib/dates";
-import { cn } from "@/flavors/drawing-set/lib/utils";
+import { cn, cssVars } from "@/flavors/drawing-set/lib/utils";
 
 import { computeContinuityLanes } from "@/lib/data/continuity-lanes";
 import type { Experience } from "@/lib/data/types";
@@ -53,11 +53,7 @@ export function ExperienceTimeline({ id, roles }: ExperienceTimelineProps) {
           <li key={role.id} className={cn(styles.row, "group/row")}>
             <div
               className={styles.segment}
-              style={
-                {
-                  "--segment-h": `${segmentHeight(role)}px`,
-                } as React.CSSProperties
-              }
+              style={cssVars({ "--segment-h": `${segmentHeight(role)}px` })}
             >
               <span
                 aria-hidden

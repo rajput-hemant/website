@@ -84,7 +84,7 @@ export type PropFrame = {
 };
 
 /** The now drawer's revision cloud, as world.tsx builds and places it. */
-export const CLOUD = { w: CHEST.W + 0.35, h: DH + 0.35 } as const;
+export const CLOUD = Object.freeze({ w: CHEST.W + 0.35, h: DH + 0.35 });
 
 /** Home: the drafting machine's head, which links to the register. */
 const HEAD: Hit = { id: "arm:head", href: "/projects", label: "Register" };
@@ -278,7 +278,7 @@ export function createProps({ place, approach, presence, busy }: PropContext) {
     if (pNow > 0) {
       const { w, h } = CLOUD;
       const y = drawerY(4);
-      const z = CHEST.D / 2 + 0.2 + f.open[4]!;
+      const z = CHEST.D / 2 + 0.2 + (f.open[4] ?? 0);
       const [px, py] = plot < 1 ? penAt(plot, w, h) : [-w / 2, -h / 2];
       place(rods, 0, [-w / 2 - 0.14, y, z], [0, 0, 0], [0.03, h + 0.3, 0.03]);
       place(rods, 1, [w / 2 + 0.14, y, z], [0, 0, 0], [0.03, h + 0.3, 0.03]);
@@ -299,7 +299,7 @@ export function createProps({ place, approach, presence, busy }: PropContext) {
       for (let i = 0; i < n; i++) {
         const id = i ? thread[i - 1]?.id : null;
         const l = (lifted[i] = approach(
-          lifted[i]!,
+          lifted[i] ?? 0,
           id && f.hovered === id ? 1 : 0,
           9,
           f.dt
@@ -370,7 +370,12 @@ export function createProps({ place, approach, presence, busy }: PropContext) {
       blocks.setCount(n);
       for (let i = 0; i < n; i++) {
         const h = (usable * (list[i]?.weight ?? 1)) / total;
-        const k = (inked[i] = approach(inked[i]!, i === lit ? 1 : 0, 9, f.dt));
+        const k = (inked[i] = approach(
+          inked[i] ?? 0,
+          i === lit ? 1 : 0,
+          9,
+          f.dt
+        ));
         place(blocks, i, [-0.02, y, 0.006], [0, 0, 0], [1, h, 1], A4);
         blocks.setHot(i, k);
         y -= h + gap;
@@ -385,7 +390,7 @@ export function createProps({ place, approach, presence, busy }: PropContext) {
       const floor = -CHEST.H / 2 - 0.45 + 0.004;
       for (let i = 0; i < misfiled.max; i++) {
         const on = f.hovered === drawers[i]?.id;
-        const l = (picked[i] = approach(picked[i]!, on ? 1 : 0, 9, f.dt));
+        const l = (picked[i] = approach(picked[i] ?? 0, on ? 1 : 0, 9, f.dt));
         place(
           misfiled,
           i,
@@ -402,7 +407,7 @@ export function createProps({ place, approach, presence, busy }: PropContext) {
       place(glass, 0, [
         lens.x,
         drawerY(k) - DH * 0.15 + DH * 0.275 + 0.08,
-        lens.z + f.open[k]!,
+        lens.z + (f.open[k] ?? 0),
       ]);
       glass.setHot(0, 1);
     }

@@ -19,22 +19,39 @@ export const PREFS_KEY = "hr.ds.prefs";
 /** Bumped when stored preferences should be reset to new defaults. */
 export const PREFS_VERSION = 3;
 
-export const themes = ["system", "light", "dark"] as const;
-export const sceneLevels = ["auto", "low", "off"] as const;
+export type Theme = "system" | "light" | "dark";
+export type SceneLevel = "auto" | "low" | "off";
+export type AccentPreset =
+  "redline" | "amber" | "verdigris" | "cobalt" | "violet" | "magenta";
+
+export const themes: readonly Theme[] = ["system", "light", "dark"];
+export const sceneLevels: readonly SceneLevel[] = ["auto", "low", "off"];
 
 /** Accent presets as OKLCH hues. */
-export const accentPresets = {
+export const accentPresets: Readonly<Record<AccentPreset, number>> = {
   redline: 32,
   amber: 70,
   verdigris: 165,
   cobalt: 255,
   violet: 300,
   magenta: 350,
-} as const;
+};
 
-export type Theme = (typeof themes)[number];
-export type SceneLevel = (typeof sceneLevels)[number];
-export type AccentPreset = keyof typeof accentPresets;
+export const accentPresetNames: readonly AccentPreset[] = [
+  "redline",
+  "amber",
+  "verdigris",
+  "cobalt",
+  "violet",
+  "magenta",
+];
+
+export const isTheme = (value: unknown): value is Theme =>
+  themes.some((theme) => theme === value);
+export const isSceneLevel = (value: unknown): value is SceneLevel =>
+  sceneLevels.some((level) => level === value);
+export const isAccentPreset = (value: unknown): value is AccentPreset =>
+  accentPresetNames.some((name) => name === value);
 
 export type Prefs = {
   version: number;

@@ -40,9 +40,9 @@ import {
   Euler,
   Group,
   Matrix4,
+  PerspectiveCamera,
   Quaternion,
   Vector3,
-  type PerspectiveCamera,
 } from "three";
 
 import { kick, motionOn, settle, tween } from "@/lib/scene/clock";
@@ -163,7 +163,7 @@ export function createWorld(turn: ReturnType<typeof sceneInspect>) {
       "lab",
       "resume",
       "notfound",
-    ] as const
+    ] satisfies SceneRoute[]
   ).map((route) => ({ route, p: 0 }));
   const presence = (route: SceneRoute) =>
     groups.find((g) => g.route === route)?.p ?? 0;
@@ -698,7 +698,7 @@ export function createWorld(turn: ReturnType<typeof sceneInspect>) {
     }
 
     for (let k = 0; k < N; k++) {
-      const pointed = !!drawers[k] && pointedId === drawers[k]!.id;
+      const pointed = pointedId != null && drawers[k]?.id === pointedId;
       const own = k === pose.drawer;
       const target = own
         ? pose.open
@@ -707,15 +707,15 @@ export function createWorld(turn: ReturnType<typeof sceneInspect>) {
             ? 0.55
             : 0.2
           : 0;
-      open[k] = approach(open[k]!, target, 7, dt);
+      open[k] = approach(open[k] ?? 0, target, 7, dt);
       heat[k] = approach(
-        heat[k]!,
+        heat[k] ?? 0,
         pointed || (own && route !== "home") ? 1 : 0,
         10,
         dt
       );
-      place(chest, k, [0, drawerY(k), open[k]!]);
-      chest.setHot(k, heat[k]!);
+      place(chest, k, [0, drawerY(k), open[k] ?? 0]);
+      chest.setHot(k, heat[k] ?? 0);
     }
     chest.commit(1);
     propFrame.route = route;
@@ -735,10 +735,10 @@ export function createWorld(turn: ReturnType<typeof sceneInspect>) {
       sheets.setCount(n);
       for (let i = 0; i < n; i++) {
         const t = n === 1 ? 0 : i / (n - 1) - 0.5;
-        const l = (lift[i] = approach(lift[i]!, i === lit ? 1 : 0, 9, dt));
+        const l = (lift[i] = approach(lift[i] ?? 0, i === lit ? 1 : 0, 9, dt));
         // A drawing the register's filter hides sinks back into the drawer.
         const down = (sunk[i] = approach(
-          sunk[i]!,
+          sunk[i] ?? 0,
           list[i]?.match === false ? 1 : 0,
           7,
           dt
@@ -752,7 +752,7 @@ export function createWorld(turn: ReturnType<typeof sceneInspect>) {
             drawerY(0) - 0.1 + l * 0.4 - down * 0.32,
             D / 2 -
               0.3 +
-              open[0]! -
+              (open[0] ?? 0) -
               (n - 1 - i) * 0.06 +
               l * 0.15 -
               down * 0.25,
@@ -793,7 +793,12 @@ export function createWorld(turn: ReturnType<typeof sceneInspect>) {
       chain.setCount(n);
       for (let i = 0; i < n; i++) {
         const len = (usable * (weights[i] ?? 1)) / total;
-        const k = (pop[i] = approach(pop[i]!, i === current ? 1 : 0, 9, dt));
+        const k = (pop[i] = approach(
+          pop[i] ?? 0,
+          i === current ? 1 : 0,
+          9,
+          dt
+        ));
         place(
           chain,
           i,
@@ -815,19 +820,19 @@ export function createWorld(turn: ReturnType<typeof sceneInspect>) {
       cards.setCount(n);
       for (let i = 0; i < n; i++) {
         const f = (flip[i] = approach(
-          flip[i]!,
+          flip[i] ?? 0,
           clamp(prog * (n + 1) - i, 0, 1),
           8,
           dt
         ));
-        const l = (lift[i] = approach(lift[i]!, i === hi ? 1 : 0, 9, dt));
+        const l = (lift[i] = approach(lift[i] ?? 0, i === hi ? 1 : 0, 9, dt));
         place(
           cards,
           i,
           [
             0,
             drawerY(3) - DH * 0.4 + l * 0.35,
-            D / 2 - 0.3 + open[3]! - i * step,
+            D / 2 - 0.3 + (open[3] ?? 0) - i * step,
           ],
           [-0.1 + f * 0.85, 0, 0],
           [1, 1, 1],
@@ -846,27 +851,27 @@ export function createWorld(turn: ReturnType<typeof sceneInspect>) {
         // Each card stands for a log entry; the category filter sinks the rest.
         const entry = log?.length ? log[i % log.length] : undefined;
         const down = (sink[i] = approach(
-          sink[i]!,
+          sink[i] ?? 0,
           entry?.match === false ? 1 : 0,
           7,
           dt
         ));
         const w = Math.exp(-((i - c) ** 2) / 3) * (1 - down);
-        const l = (lean[i] = approach(lean[i]!, w, 10, dt));
+        const l = (lean[i] = approach(lean[i] ?? 0, w, 10, dt));
         place(
           catalogue,
           i,
           [
             0,
             drawerY(4) - DH * 0.4 - down * DH * 0.9,
-            D / 2 - 0.3 + open[4]! - i * 0.035,
+            D / 2 - 0.3 + (open[4] ?? 0) - i * 0.035,
           ],
           [-0.12 + l * 0.6, 0, 0],
           [1, 1, 1],
           staged.now
         );
       }
-      const front = D / 2 + 0.09 + open[4]!;
+      const front = D / 2 + 0.09 + (open[4] ?? 0);
       place(cloud, 0, [0, drawerY(4), front]);
       place(triangle, 0, [W / 2 + 0.35, drawerY(4) + DH / 2 + 0.45, front]);
       cloud.setHot(0, 1);
@@ -882,21 +887,21 @@ export function createWorld(turn: ReturnType<typeof sceneInspect>) {
       const n = Math.min(slips.max, (items.length || 5) + sent);
       slips.setCount(n);
       for (let i = 0; i < n; i++) {
-        drop[i] = approach(drop[i]!, 0, 5, dt);
-        glow[i] = approach(glow[i]!, 0, 1.2, dt);
+        drop[i] = approach(drop[i] ?? 0, 0, 5, dt);
+        glow[i] = approach(glow[i] ?? 0, 0, 1.2, dt);
         place(
           slips,
           i,
           [
             (((i * 37) % 7) - 3) * 0.012,
-            0.03 + 0.012 * (i + 1) + drop[i]!,
+            0.03 + 0.012 * (i + 1) + (drop[i] ?? 0),
             (((i * 53) % 5) - 2) * 0.01,
           ],
           [0, (((i * 29) % 9) - 4) * 0.02, 0],
           [1, 1, 1],
           trayMatrix
         );
-        slips.setHot(i, glow[i]!);
+        slips.setHot(i, glow[i] ?? 0);
       }
     }
     tray.commit(pAsk);
@@ -1082,8 +1087,9 @@ export function World({ turn }: { turn: ReturnType<typeof sceneInspect> }) {
     if (!host) return;
     // The host's own box, not the view's portal size, which catches up a
     // frame after a slot of another size is attached.
+    if (!(state.camera instanceof PerspectiveCamera)) return;
     w.frame(
-      state.camera as PerspectiveCamera,
+      state.camera,
       host.clientWidth || state.size.width,
       host.clientHeight || state.size.height,
       delta,
@@ -1098,17 +1104,19 @@ export function World({ turn }: { turn: ReturnType<typeof sceneInspect> }) {
   return (
     <>
       <primitive object={w.root} />
-      <primitive object={w.chest.proxy!} {...onDrawer} />
-      <primitive object={w.sheets.proxy!} {...onSheet} />
-      <primitive object={w.chain.proxy!} {...onItem} />
-      <primitive object={w.cards.proxy!} {...onItem} />
-      {w.studies.map((lw, i) => (
-        <primitive
-          key={i}
-          object={lw.proxy!}
-          {...handlers(() => itemHit(i), slot)}
-        />
-      ))}
+      {w.chest.proxy && <primitive object={w.chest.proxy} {...onDrawer} />}
+      {w.sheets.proxy && <primitive object={w.sheets.proxy} {...onSheet} />}
+      {w.chain.proxy && <primitive object={w.chain.proxy} {...onItem} />}
+      {w.cards.proxy && <primitive object={w.cards.proxy} {...onItem} />}
+      {w.studies.map((lw, i) =>
+        lw.proxy ? (
+          <primitive
+            key={i}
+            object={lw.proxy}
+            {...handlers(() => itemHit(i), slot)}
+          />
+        ) : null
+      )}
       {w.props.pickable.map(
         ({ lw, pick }, i) =>
           lw.proxy && (

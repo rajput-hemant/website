@@ -20,7 +20,8 @@ describe("fitDistance", () => {
   const t = Math.tan((22 * Math.PI) / 360);
   const visible = (d: number, aspect: number) => {
     const h = (2 * d * t) / 1.08;
-    return [h * aspect, h] as const;
+    const size: [number, number] = [h * aspect, h];
+    return size;
   };
 
   it("keeps the whole frame in view in wide and narrow slots", () => {

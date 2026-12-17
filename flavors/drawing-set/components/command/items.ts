@@ -1,4 +1,8 @@
-import type { SceneLevel, Theme } from "@/flavors/drawing-set/lib/prefs";
+import {
+  sceneLevels,
+  type SceneLevel,
+  type Theme,
+} from "@/flavors/drawing-set/lib/prefs";
 
 import {
   filter,
@@ -102,7 +106,7 @@ export function buildActions({
       keywords: ["audio", "mute"],
     }
   );
-  for (const level of ["auto", "low", "off"] as const satisfies SceneLevel[]) {
+  for (const level of sceneLevels) {
     actions.push({
       id: `action:scene-${level}`,
       title: `3D scene quality: ${sceneLabel[level]}`,

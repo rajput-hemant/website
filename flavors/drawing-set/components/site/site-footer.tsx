@@ -17,7 +17,7 @@ const setLinks = [
   // Another edition has its own root layout, so this is a full page load. A
   // pinned deploy has no picker.
   ...(isEditionPinned ? [] : [{ href: "/flavors", label: "Change edition" }]),
-] as const;
+];
 
 const SOCIAL = new Set(["GitHub", "LinkedIn"]);
 
