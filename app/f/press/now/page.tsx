@@ -5,10 +5,9 @@ import {
   YearsPoster,
 } from "@/flavors/press/components/scene/view-posters";
 import { ViewSlot } from "@/flavors/press/components/scene/view-slot";
+import { InnerSheet } from "@/flavors/press/components/sheet/inner-sheet";
+import { SheetHead } from "@/flavors/press/components/sheet/sheet-head";
 import { Page } from "@/flavors/press/components/site/page";
-import { Container } from "@/flavors/press/components/ui/container";
-import { PageHeader } from "@/flavors/press/components/ui/page-header";
-import { SectionHead } from "@/flavors/press/components/ui/section-head";
 import { VIEW, viewData } from "@/flavors/press/lib/scene/views";
 
 import { sitePage } from "@/content/site";
@@ -26,6 +25,9 @@ export function generateMetadata(): Promise<Metadata> {
   return pageMetadata(page);
 }
 
+/** Slips clipped on by hand: never quite square. */
+const SLANT = [-0.8, 0.6, -0.3, 0.9, -0.6];
+
 const linkClass =
   "underline decoration-pink decoration-2 underline-offset-[0.22em] fine:hover:decoration-blue";
 
@@ -36,133 +38,148 @@ export default async function NowPage() {
 
   return (
     <Page>
-      <PageHeader
+      <InnerSheet
+        route="now"
         sheet={6}
-        kicker="Latest proof"
-        title={page.title}
-        lede={page.description}
-        meta={[
-          { label: "Proofed", value: formatDate(now.updatedAt) },
-          { label: "Log entries", value: String(changelog.length) },
-        ]}
-        scene="now"
-      />
-
-      <Container
-        as="section"
-        aria-labelledby="current-heading"
-        className="mt-section"
+        caption="Fig. 2  The sheet feeds out of the press as the log is read."
+        head={
+          <SheetHead
+            sheet={6}
+            job="Latest proof"
+            title={page.title}
+            lede={page.description}
+            facts={[
+              { label: "Proofed", value: formatDate(now.updatedAt) },
+              { label: "Log entries", value: changelog.length },
+            ]}
+          />
+        }
       >
-        <SectionHead
-          id="current-heading"
-          kicker="P3 marks what is current"
-          title="On press now"
-          size="h2"
-          figure={
-            <ViewSlot
-              id={VIEW.fountain}
-              data={viewData<typeof VIEW.fountain>({
-                items: now.items.length,
-              })}
-              className="h-14 w-24"
-              poster={<FountainPoster items={now.items.length} />}
-            />
-          }
-        />
-        <ol className="mt-8 grid gap-x-6 gap-y-5 md:grid-cols-2">
-          {now.items.map((item, i) => (
-            <li
-              key={item.text}
-              data-scene-item={`now:${i}`}
-              className="grid grid-cols-[2.5rem_minmax(0,1fr)] items-baseline border-t-2 border-ink pt-4"
-            >
-              <span className="slug">{pad2(i + 1)}</span>
-              <p className="text-[clamp(1.1875rem,1rem+0.5vw,1.4375rem)] leading-snug">
-                <NowItem item={item} />
-              </p>
-            </li>
-          ))}
-        </ol>
-      </Container>
-
-      <Container
-        as="section"
-        id="log"
-        aria-labelledby="log-heading"
-        className="mt-section scroll-mt-8"
-      >
-        <SectionHead
-          id="log-heading"
-          kicker="Corrections to the job"
-          title="Log"
-          size="h2"
-          action={
-            <nav aria-label="Years" className="flex flex-wrap gap-x-4">
-              {years.map((year) => (
-                <a
-                  key={year.year}
-                  href={`#log-${year.year}`}
-                  className="inline-flex min-h-11 items-center font-bold underline decoration-pink decoration-2 underline-offset-[0.25em]"
-                >
-                  {year.year}
-                </a>
-              ))}
-            </nav>
-          }
-        />
-        <div
-          data-scene-section
-          className="mt-8 lg:grid lg:grid-cols-[minmax(0,1fr)_9rem] lg:gap-x-10"
-        >
-          <div>
-            {years.map((year) => (
-              <section
-                key={year.year}
-                aria-labelledby={`log-${year.year}`}
-                className="grid gap-x-6 border-t-2 border-ink md:grid-cols-[8rem_minmax(0,1fr)]"
+        <section aria-labelledby="current-heading" className="mt-12">
+          <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-2 border-b border-ink pb-2">
+            <h2 id="current-heading" className="text-h2">
+              On press now
+            </h2>
+            <p className="slug">
+              Make-ready slips &nbsp;/&nbsp; P3 marks what is current
+            </p>
+          </div>
+          <ol className="mt-8 grid gap-x-6 gap-y-8 sm:grid-cols-2 xl:grid-cols-3">
+            {now.items.map((item, i) => (
+              <li
+                key={item.text}
+                data-scene-item={`now:${i}`}
+                className="slip"
+                style={{ rotate: `${SLANT[i % SLANT.length]}deg` }}
               >
-                <h3
-                  id={`log-${year.year}`}
-                  className="scroll-mt-8 pt-4 text-h3 tracking-[-0.02em]"
-                >
-                  {year.year}
-                </h3>
-                <ol>
-                  {year.entries.map((entry) => (
-                    <li
-                      key={entry.id}
-                      className="grid gap-x-5 gap-y-1 border-b border-rule py-4 last:border-b-0 sm:grid-cols-[6rem_minmax(0,1fr)_7rem] sm:items-baseline"
-                    >
-                      <time dateTime={entry.date} className="slug text-ink!">
-                        {formatShortDate(entry.date)}
-                      </time>
-                      <p className="leading-snug">
-                        {entry.link ? (
-                          <a {...hrefProps(entry.link)} className={linkClass}>
-                            {entry.text}
-                          </a>
-                        ) : (
-                          entry.text
-                        )}
-                      </p>
-                      <span className="slug sm:text-right">
-                        {updateCategoryLabels[entry.category]}
-                      </span>
+                <span aria-hidden className="slip-clip" />
+                <span className="slug text-ink!">
+                  Slip {pad2(i + 1)} &nbsp;/&nbsp; before the run
+                </span>
+                <p className="mt-2 text-[clamp(1.125rem,1rem+0.4vw,1.375rem)] leading-snug">
+                  <NowItem item={item} />
+                </p>
+              </li>
+            ))}
+            <li aria-hidden className="grid content-end">
+              <figure>
+                <ViewSlot
+                  id={VIEW.fountain}
+                  data={viewData<typeof VIEW.fountain>({
+                    items: now.items.length,
+                  })}
+                  className="h-24 w-full max-w-56"
+                  poster={<FountainPoster items={now.items.length} />}
+                />
+                <figcaption className="mt-2 slug">
+                  Fig. 3 &nbsp;The P3 fountain: a step a slip
+                </figcaption>
+              </figure>
+            </li>
+          </ol>
+        </section>
+
+        <section
+          id="log"
+          aria-labelledby="log-heading"
+          className="mt-block scroll-mt-8"
+        >
+          <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-2 border-b border-ink pb-2">
+            <h2 id="log-heading" className="text-h2">
+              Log
+            </h2>
+            <p className="slug">Corrections to the job, a sheet a year</p>
+          </div>
+          <div className="mt-6 grid gap-x-10 gap-y-6 lg:grid-cols-[10rem_minmax(0,1fr)]">
+            <div className="lg:sticky lg:top-8 lg:self-start">
+              {/* The years are the way through the log. */}
+              <nav aria-label="Years">
+                <ul className="flex flex-wrap gap-x-5 lg:grid lg:gap-0">
+                  {years.map((year) => (
+                    <li key={year.year}>
+                      <a href={`#log-${year.year}`} className="year-tab">
+                        {year.year}
+                        <span className="slug">
+                          {year.entries.length}{" "}
+                          {year.entries.length === 1 ? "entry" : "entries"}
+                        </span>
+                      </a>
                     </li>
                   ))}
-                </ol>
-              </section>
-            ))}
+                </ul>
+              </nav>
+              {/* One sheet per year, fanning open as the log is read. */}
+              <ViewSlot
+                id={VIEW.years}
+                data={viewData<typeof VIEW.years>({ years: years.length })}
+                className="mt-4 h-28 w-full max-lg:hidden"
+                poster={<YearsPoster years={years.length} />}
+              />
+            </div>
+            <div data-scene-section className="grid gap-6">
+              {years.map((year) => (
+                <section
+                  key={year.year}
+                  aria-labelledby={`log-${year.year}`}
+                  className="log-sheet"
+                >
+                  <h3
+                    id={`log-${year.year}`}
+                    className="flex scroll-mt-8 items-baseline justify-between gap-4 text-h3 tracking-[-0.02em]"
+                  >
+                    {year.year}
+                    <span className="slug">Make-ready sheet</span>
+                  </h3>
+                  <ol className="mt-3">
+                    {year.entries.map((entry) => (
+                      <li
+                        key={entry.id}
+                        className="grid gap-x-5 gap-y-1 border-t border-rule py-3.5 sm:grid-cols-[6rem_minmax(0,1fr)_7rem] sm:items-baseline"
+                      >
+                        <time dateTime={entry.date} className="slug text-ink!">
+                          {formatShortDate(entry.date)}
+                        </time>
+                        <p className="leading-snug">
+                          {entry.link ? (
+                            <a {...hrefProps(entry.link)} className={linkClass}>
+                              {entry.text}
+                            </a>
+                          ) : (
+                            entry.text
+                          )}
+                        </p>
+                        <span className="slug sm:text-right">
+                          {updateCategoryLabels[entry.category]}
+                        </span>
+                      </li>
+                    ))}
+                  </ol>
+                </section>
+              ))}
+            </div>
           </div>
-          {/* One sheet per year, fanning open as the log is read. */}
-          <ViewSlot
-            id={VIEW.years}
-            data={viewData<typeof VIEW.years>({ years: years.length })}
-            className="top-24 h-36 self-start max-lg:hidden lg:sticky"
-            poster={<YearsPoster years={years.length} />}
-          />
-        </div>
-      </Container>
+        </section>
+      </InnerSheet>
     </Page>
   );
 }

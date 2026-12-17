@@ -3,9 +3,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Feed } from "@/flavors/press/components/ask/feed";
 import { Pagination } from "@/flavors/press/components/ask/pagination";
+import { Block as Container } from "@/flavors/press/components/sheet/block";
+import { InnerSheet } from "@/flavors/press/components/sheet/inner-sheet";
+import { SheetHead } from "@/flavors/press/components/sheet/sheet-head";
 import { Page } from "@/flavors/press/components/site/page";
-import { Container } from "@/flavors/press/components/ui/container";
-import { PageHeader } from "@/flavors/press/components/ui/page-header";
 
 import {
   askListMetadata,
@@ -40,32 +41,39 @@ export default async function AskListPage({
   return (
     <Page>
       <OwnerProvider>
-        <PageHeader
+        <InnerSheet
+          route="ask"
           sheet={7}
-          kicker="Corrections sheet"
-          title="Earlier queries"
-          lede={
-            <>
-              Older threads, latest activity first. Something to say?{" "}
-              <Link
-                href="/ask"
-                className="underline decoration-pink decoration-2 underline-offset-[0.2em]"
-              >
-                Send a query
-              </Link>
-              .
-            </>
+          caption="Fig. 2  The press prints the query you point at."
+          head={
+            <SheetHead
+              sheet={7}
+              job="Corrections sheet"
+              title="Earlier queries"
+              lede={
+                <>
+                  Older threads, latest activity first. Something to say?{" "}
+                  <Link
+                    href="/ask"
+                    className="underline decoration-pink decoration-2 underline-offset-[0.2em]"
+                  >
+                    Send a query
+                  </Link>
+                  .
+                </>
+              }
+              facts={[{ label: "Sheet", value: `${page} of ${pageCount}` }]}
+            />
           }
-          meta={[{ label: "Sheet", value: `${page} of ${pageCount}` }]}
-          scene={null}
-        />
-        <Container className="mt-12">
-          <Feed
-            threads={items}
-            startNumber={total - (page - 1) * ASK_PAGE_SIZE}
-          />
-          <Pagination page={page} pageCount={pageCount} className="mt-10" />
-        </Container>
+        >
+          <Container className="mt-12">
+            <Feed
+              threads={items}
+              startNumber={total - (page - 1) * ASK_PAGE_SIZE}
+            />
+            <Pagination page={page} pageCount={pageCount} className="mt-10" />
+          </Container>
+        </InnerSheet>
       </OwnerProvider>
     </Page>
   );

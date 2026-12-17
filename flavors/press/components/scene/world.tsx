@@ -10,23 +10,29 @@ import {
 import { springStep } from "@/flavors/press/lib/scene/spring";
 import { ITEM, VIEW_EVENT } from "@/flavors/press/lib/scene/views";
 import { paperFlex, pressVoices } from "@/flavors/press/lib/sound/voices";
-import { useFrame } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import {
   BackSide,
   BoxGeometry,
   BufferAttribute,
+  CanvasTexture,
   CylinderGeometry,
   DirectionalLight,
   DoubleSide,
   Group,
   HemisphereLight,
   Mesh,
+  MeshBasicMaterial,
+  MeshPhysicalMaterial,
   MeshStandardMaterial,
   PerspectiveCamera,
   Plane,
   PlaneGeometry,
+  PMREMGenerator,
   Vector3,
+  type Texture,
 } from "three";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 
 import { kick, motionOn, settle } from "@/lib/scene/clock";
 import { tokenColor, watchTheme } from "@/lib/scene/colors";
@@ -79,10 +85,23 @@ export function createWorld(initials: string) {
   root.add(rig);
 
   const mat = (roughness = 0.6) => new MeshStandardMaterial({ roughness });
-  const ink1 = mat();
-  const ink2 = mat();
+  // The drums carry a wet ink film: a clear coat over the ink, so the room's
+  // light lays a highlight band along each one.
+  const film = () =>
+    new MeshPhysicalMaterial({
+      roughness: 0.42,
+      clearcoat: 0.85,
+      clearcoatRoughness: 0.18,
+      envMapIntensity: 0.9,
+    });
+  const ink1 = film();
+  const ink2 = film();
   const shade = mat(0.95);
-  const key = mat(0.5);
+  const key = new MeshStandardMaterial({
+    roughness: 0.32,
+    metalness: 0.55,
+    envMapIntensity: 1,
+  });
 
   const drum = (ink: MeshStandardMaterial, y: number) => {
     const group = new Group();
@@ -94,15 +113,50 @@ export function createWorld(initials: string) {
     const seam = new Mesh(new BoxGeometry(3.41, 0.035, 0.07), key);
     seam.position.y = R;
     const axle = new Mesh(
-      new CylinderGeometry(0.07, 0.07, 3.7, 20).rotateZ(Math.PI / 2),
+      new CylinderGeometry(0.07, 0.07, 3.9, 20).rotateZ(Math.PI / 2),
       key
     );
     group.add(body, seam, axle);
+    // Bearer rings at both ends: the steel the drums ride on.
+    for (const x of [-1.66, 1.66]) {
+      const bearer = new Mesh(bearerGeo, key);
+      bearer.position.x = x;
+      group.add(bearer);
+    }
     rig.add(group);
     return group;
   };
+  const bearerGeo = new CylinderGeometry(
+    R + 0.025,
+    R + 0.025,
+    0.07,
+    48
+  ).rotateZ(Math.PI / 2);
   const d1 = drum(ink1, R + 0.005);
   const d2 = drum(ink2, -R - 0.005);
+
+  // The side frames that hold both drums, with a cap over the axles.
+  const frameGeo = new BoxGeometry(0.09, 4 * R + 0.42, 0.62);
+  for (const x of [-1.86, 1.86]) {
+    const side = new Mesh(frameGeo, shade);
+    side.position.set(x, 0, 0);
+    rig.add(side);
+  }
+
+  // A soft contact shade under the press, baked once: no shadow maps.
+  const ground = new Mesh(
+    new PlaneGeometry(5.2, 4.4).rotateX(-Math.PI / 2),
+    new MeshBasicMaterial({
+      map: contactShade(),
+      color: 0x0b1020,
+      transparent: true,
+      depthWrite: false,
+      opacity: 0.55,
+    })
+  );
+  ground.position.set(0, -2 * R - 0.24, 0.9);
+  ground.renderOrder = -1;
+  rig.add(ground);
 
   // The next sheet waits on the feed board behind the drums.
   const board = new Mesh(
@@ -110,6 +164,12 @@ export function createWorld(initials: string) {
     new MeshStandardMaterial({ roughness: 0.95, side: DoubleSide })
   );
   board.rotation.x = -0.95;
+  // The board's lip, which squares the waiting sheet.
+  const lip = new Mesh(
+    new BoxGeometry(W + 0.12, 0.05, 0.05).translate(0, 1.72, 0),
+    key
+  );
+  board.add(lip);
   rig.add(board);
 
   const print = createPrint();
@@ -387,14 +447,62 @@ export function createWorld(initials: string) {
     settle(busy);
   }
 
-  return { root, frame, attach };
+  /** The room's light on the drums and steel, from the renderer's PMREM. */
+  function lightWith(env: Texture | null) {
+    for (const m of [ink1, ink2, key]) {
+      m.envMap = env;
+      m.needsUpdate = true;
+    }
+    kick();
+  }
+
+  return { root, frame, attach, lightWith };
+}
+
+/** A radial shade, dark at the centre, for the contact shadow plane. */
+function contactShade() {
+  const size = 128;
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const g = canvas.getContext("2d");
+  if (g) {
+    const r = g.createRadialGradient(
+      size / 2,
+      size / 2,
+      0,
+      size / 2,
+      size / 2,
+      size / 2
+    );
+    r.addColorStop(0, "rgba(255,255,255,0.7)");
+    r.addColorStop(0.55, "rgba(255,255,255,0.28)");
+    r.addColorStop(1, "rgba(255,255,255,0)");
+    g.fillStyle = r;
+    g.fillRect(0, 0, size, size);
+  }
+  return new CanvasTexture(canvas);
 }
 
 /** The press: two ink drums, the sheet they print, and the next one waiting. */
 export function World() {
   const { initials } = useSiteIdentity();
   const [w] = React.useState(() => createWorld(initials));
+  const gl = useThree((state) => state.gl);
   React.useEffect(() => w.attach(), [w]);
+  // A small studio room, prefiltered once per renderer: the drums' highlight.
+  React.useEffect(() => {
+    const pmrem = new PMREMGenerator(gl);
+    const room = new RoomEnvironment();
+    const env = pmrem.fromScene(room, 0.04).texture;
+    w.lightWith(env);
+    return () => {
+      w.lightWith(null);
+      env.dispose();
+      pmrem.dispose();
+      room.dispose();
+    };
+  }, [gl, w]);
   useFrame((state, delta) => {
     if (state.camera instanceof PerspectiveCamera) {
       w.frame(state.camera, state.size.width, state.size.height, delta);

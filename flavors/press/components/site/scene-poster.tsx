@@ -11,7 +11,14 @@ const SHEET = "M0 0H260V150L190 230H0Z";
  * canvas is ready and the whole scene without WebGL, with motion reduced, or
  * on low power. The sheet's plates register with the rest of the page.
  */
-export async function ScenePoster({ route }: { route: SceneRoute }) {
+export async function ScenePoster({
+  route,
+  callouts = true,
+}: {
+  route: SceneRoute;
+  /** The drum callouts; a rail's small press goes without them. */
+  callouts?: boolean;
+}) {
   const pose = posesFor((await getSiteIdentity()).initials)[route];
   const glyph = pose.glyph;
   const size = glyph.length > 2 ? 78 : 104;
@@ -99,7 +106,9 @@ export async function ScenePoster({ route }: { route: SceneRoute }) {
         />
       </g>
       {/* Callouts are 5px type on a phone: drawn from sm up only. */}
-      <g className="fill-ink-soft slug [font-size:11px] max-sm:hidden">
+      <g
+        className={`fill-ink-soft slug [font-size:11px] max-sm:hidden ${callouts ? "" : "hidden"}`}
+      >
         <text x="444" y="146">
           <tspan className="fill-ink font-semibold">P1 drum</tspan>
           <tspan x="444" dy="14">
@@ -121,7 +130,7 @@ export async function ScenePoster({ route }: { route: SceneRoute }) {
           </tspan>
         </text>
       </g>
-      <g className="max-sm:hidden">
+      <g className={`max-sm:hidden ${callouts ? "" : "hidden"}`}>
         <circle className="fill-ink" cx="318" cy="300" r="2.2" />
         <path className="fill-none stroke-ink-soft" d="M318 300H438" />
       </g>

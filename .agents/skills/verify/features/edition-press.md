@@ -8,10 +8,11 @@ Press Proof (registry id `press`) is one of the eleven live editions: the same c
 
 - `press-entry` reaches the edition from the picker, the `hr_flavor` cookie and `?flavor=press`.
 - `press-routes` renders every public route with one visible h1, plus the edition's own 404.
-- `press-theme` flips light and dark through header button "Plate view", desktop only (phones keep the theme in Customize) and keeps the choice across a reload under `hr.pp.prefs`.
+- `press-theme` flips light and dark through header button "Plate view" (on phones the same button shows its icon only, with the name for screen readers) and keeps the choice across a reload under `hr.pp.prefs`.
 - `press-customize` opens the settings surface: Customize group "Proof", dark option "Plate".
 - `press-command` opens the command menu from the keyboard (desktop) and from its Search button, filters, and navigates.
 - `press-scene` shows the poster first, the live scene when the tier allows, and the poster again when the scene is off. Scene: R3F through the shared loader and session root with `SceneMonitor`; press, plates, tins, guillotine, tray, folded sheet.
+- `press-showcase` the projects index is the imposed sheet (`ol#imposed[data-project-list]`, button "Fold the sheet" with `aria-pressed`); a project page has plate radios P1, P2, P1 + P2, Stamp (keys 1 to 4) and a "Loupe" button whose lens moves by arrow keys and closes on Escape. Covered by `e2e/contract-press.spec.ts`.
 - `press-identity` names the profile everywhere it appears (see [identity-profile.md](identity-profile.md)).
 - `press-motion-a11y` honors reduced motion, keyboard operation and focus order (see [motion-and-a11y.md](motion-and-a11y.md)).
 

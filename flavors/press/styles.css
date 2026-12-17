@@ -67,6 +67,7 @@
 
   --spacing-gutter: clamp(1rem, 0.2rem + 2.6vw, 2.5rem);
   --spacing-section: clamp(5rem, 3rem + 6vw, 9.5rem);
+  --spacing-block: clamp(3.5rem, 2.5rem + 3vw, 6.5rem);
   --spacing-m: 2.5rem;
 
   --ease-snap: cubic-bezier(0.25, 1.7, 0.45, 1);
@@ -679,5 +680,781 @@ html[data-plate-swap][data-motion="off"]::view-transition-new(root) {
   main a[data-print-url]::after {
     content: " " attr(href);
     font-weight: 400;
+  }
+}
+
+/*
+ * The imposed sheet (projects/imposed-sheet.tsx): the shared project list
+ * placed page by page on a press sheet. Two layers share one grid: the
+ * drawn pages (folios, blanks, trim and fold marks) and the list's items on
+ * top. `lib/imposition.ts` writes each page's cell as custom properties, a
+ * two-up sheet below lg and a four-up sheet from lg.
+ */
+@layer components {
+  .imposition-sheet {
+    position: relative;
+    background: var(--color-sheet);
+    box-shadow: var(--shadow-sheet);
+    padding: clamp(0.75rem, 0.25rem + 1.6vw, 2rem)
+      clamp(0.75rem, 0.25rem + 1.6vw, 2rem) 3.5rem;
+  }
+
+  .imposition-slug {
+    margin-bottom: 0.875rem;
+  }
+
+  .folded-only,
+  [data-folded] .imposed-only {
+    display: none;
+  }
+
+  [data-folded] .folded-only {
+    display: inline;
+  }
+
+  .imposition-grid {
+    display: grid;
+    /* The fold that halves the sheet, dashed down the middle. */
+    background-image: repeating-linear-gradient(
+      to bottom,
+      var(--color-ink-soft) 0 5px,
+      transparent 5px 10px
+    );
+    background-size: 1px 100%;
+    background-position: 50% 0;
+    background-repeat: no-repeat;
+  }
+
+  .imposition-pages,
+  .imposition-list {
+    grid-area: 1 / 1;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .imposition-pages > *,
+  .imposition-list > li {
+    grid-row: var(--m-row);
+    grid-column: var(--m-col);
+    --inv: var(--m-inv);
+    aspect-ratio: 3 / 4;
+    min-width: 0;
+  }
+
+  @media (min-width: 64rem) {
+    .imposition-pages,
+    .imposition-list {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .imposition-pages > *,
+    .imposition-list > li {
+      grid-row: var(--d-row);
+      grid-column: var(--d-col);
+      --inv: var(--d-inv);
+    }
+  }
+
+  /* A drawn page: its trim, and the folio at the foot (at the head once turned). */
+  .imposition-page {
+    position: relative;
+    display: grid;
+    place-items: center;
+    outline: 1px dashed var(--color-rule);
+    outline-offset: -0.5px;
+  }
+
+  .imposition-folio {
+    position: absolute;
+    bottom: 0.4rem;
+    left: 50%;
+    translate: -50% 0;
+    rotate: calc(var(--inv) * 180deg);
+  }
+
+  .imposition-page[data-blank] {
+    background: repeating-linear-gradient(
+      -45deg,
+      transparent 0 9px,
+      var(--color-rule) 9px 10px
+    );
+  }
+
+  /* A signature: the page itself, turned when its row was printed upside down. */
+  .imposed {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    margin: clamp(0.375rem, 0.2rem + 0.5vw, 0.75rem);
+    padding: 0.75rem 0.75rem 1.75rem;
+    background: var(--color-sheet);
+    box-shadow:
+      0 0 0 1px var(--color-rule),
+      0 10px 22px -18px rgb(21 24 29 / 0.5);
+    rotate: calc(var(--inv) * 180deg);
+    transition:
+      rotate 480ms var(--ease-snap),
+      translate 320ms var(--ease-enter),
+      opacity 220ms linear;
+  }
+
+  .imposed:is(:hover, :focus-within) {
+    rotate: 0deg;
+    translate: 0 -4px;
+    z-index: 2;
+  }
+
+  [data-folded] .imposition-list > li {
+    grid-row: auto;
+    grid-column: auto;
+    --inv: 0;
+  }
+
+  [data-folded] .imposition-pages {
+    visibility: hidden;
+  }
+
+  .imposed-art {
+    position: absolute;
+    inset: 0.75rem 0.75rem auto;
+    display: grid;
+    gap: 0.5rem;
+    pointer-events: none;
+  }
+
+  .imposed-initial {
+    display: block;
+    width: fit-content;
+    font-size: clamp(3.5rem, 2rem + 4.2vw, 6.5rem);
+    font-weight: 900;
+    line-height: 0.8;
+    letter-spacing: -0.05em;
+  }
+
+  .imposed-rules {
+    display: block;
+    height: 1.75rem;
+    width: 72%;
+    background: repeating-linear-gradient(
+      to bottom,
+      var(--color-rule) 0 2px,
+      transparent 2px 7px
+    );
+  }
+
+  .imposed-stamp {
+    position: absolute;
+    top: 0;
+    right: 0;
+  }
+
+  .imposed-link {
+    display: block;
+    outline: none;
+  }
+
+  /* The whole page is the link. */
+  .imposed-link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+
+  .imposed-link:focus-visible::after {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 3px;
+  }
+
+  .imposed-name {
+    display: block;
+    font-size: clamp(1.125rem, 0.8rem + 0.9vw, 1.625rem);
+    font-weight: 900;
+    line-height: 0.95;
+    letter-spacing: -0.035em;
+    color: var(--color-blue);
+    overflow-wrap: anywhere;
+    text-shadow: calc(var(--mis) * -0.05em) calc(var(--mis) * 0.035em) 0
+      color-mix(in srgb, var(--color-pink) 85%, transparent);
+    transition: text-shadow 200ms var(--ease-exit);
+  }
+
+  .imposed:is(:hover, :focus-within) .imposed-name {
+    transition: text-shadow 320ms var(--ease-snap);
+  }
+
+  .imposed-tagline {
+    display: -webkit-box;
+    margin-top: 0.375rem;
+    font-size: 0.8125rem;
+    line-height: 1.3;
+    color: var(--color-ink-soft);
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .imposition-strip {
+    position: absolute;
+    right: clamp(0.75rem, 0.25rem + 1.6vw, 2rem);
+    bottom: 1.125rem;
+    left: clamp(0.75rem, 0.25rem + 1.6vw, 2rem);
+    display: flex;
+    align-items: center;
+    gap: 0;
+  }
+
+  .imposition-strip i {
+    display: block;
+    width: 13px;
+    height: 13px;
+  }
+
+  .imposition-strip .slug {
+    margin-left: 0.75rem;
+  }
+
+  .imposition-tint {
+    background: color-mix(in srgb, var(--color-blue) 28%, var(--color-paper));
+  }
+
+  .imposition-chip {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    padding: 0 0.875rem;
+    font-size: var(--text-sm);
+    font-weight: 700;
+    color: var(--color-ink-soft);
+    box-shadow: inset 0 0 0 1px var(--color-rule);
+    cursor: pointer;
+    transition: color var(--duration-ui) var(--ease-enter);
+  }
+
+  .imposition-chip:has(:checked) {
+    background: var(--color-blue);
+    color: var(--color-paper);
+    box-shadow: none;
+  }
+
+  .imposition-chip:has(:focus-visible) {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .imposition-chip:hover {
+      color: var(--color-ink);
+    }
+  }
+}
+
+/* Masking by stamp: the other pages go back like a masked plate. */
+.imposition:has(input[value="active"]:checked)
+  .imposed:not([data-status="active"]),
+.imposition:has(input[value="maintained"]:checked)
+  .imposed:not([data-status="maintained"]),
+.imposition:has(input[value="wip"]:checked) .imposed:not([data-status="wip"]),
+.imposition:has(input[value="archived"]:checked)
+  .imposed:not([data-status="archived"]) {
+  opacity: 0.22;
+}
+
+/* Folding: each page travels from its place on the sheet to the signature. */
+[data-vt-fold] .imposition-list > li {
+  view-transition-class: fold-page;
+}
+
+::view-transition-group(.fold-page) {
+  animation-duration: 620ms;
+  animation-timing-function: var(--ease-feed);
+}
+
+::view-transition-group(.sig-morph) {
+  animation-duration: 460ms;
+  animation-timing-function: var(--ease-feed);
+}
+
+/*
+ * The project proof (projects/separations.tsx): one sheet with the job on
+ * the left and its notes on the right. The plate radios set what it shows,
+ * by CSS alone: the chosen plate's notes get the plate's bar, the others
+ * fall back to the soft ink (still readable), and the art drops the other
+ * plate. The stamp lays the OK-to-print over it all.
+ */
+@layer components {
+  .plate-chip {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0 0.875rem;
+    font-size: var(--text-sm);
+    color: var(--color-ink-soft);
+    box-shadow: inset 0 0 0 1px var(--color-rule);
+    cursor: pointer;
+    transition: color var(--duration-ui) var(--ease-enter);
+  }
+
+  .plate-chip:has(:checked) {
+    color: var(--color-ink);
+    box-shadow: inset 0 0 0 2px var(--color-ink);
+    background: var(--color-sheet);
+  }
+
+  .plate-chip:has(:focus-visible) {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .plate-chip:hover {
+      color: var(--color-ink);
+    }
+  }
+
+  .proof-sheet {
+    position: relative;
+    background: var(--color-sheet);
+    box-shadow: var(--shadow-sheet);
+    padding: clamp(2rem, 1rem + 2.5vw, 3.5rem)
+      clamp(1.25rem, 0.5rem + 2.5vw, 3.5rem) 5rem;
+  }
+
+  .proof-reg {
+    position: absolute;
+    width: 18px;
+    height: 18px;
+  }
+
+  .proof-body {
+    display: grid;
+    gap: 2.5rem;
+  }
+
+  @media (min-width: 80rem) {
+    .proof-body {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      gap: clamp(2.5rem, 1rem + 3vw, 4.5rem);
+    }
+  }
+
+  .proof-art {
+    position: relative;
+    display: grid;
+    align-content: start;
+    gap: 1.25rem;
+  }
+
+  .proof-initial {
+    display: block;
+    width: fit-content;
+    font-size: clamp(8rem, 4rem + 10vw, 15rem);
+    font-weight: 900;
+    line-height: 0.76;
+    letter-spacing: -0.06em;
+  }
+
+  .proof-initial .ovp > * {
+    transition:
+      translate 600ms var(--ease-snap),
+      opacity var(--duration-ui) linear;
+  }
+
+  .proof-tint {
+    display: block;
+    height: 2.75rem;
+    width: 78%;
+    background: color-mix(in srgb, var(--color-blue) 24%, transparent);
+    mix-blend-mode: var(--blend);
+    transition: background-color var(--duration-ui) linear;
+  }
+
+  .proof-rules {
+    display: block;
+    height: 3.5rem;
+    width: 88%;
+    background: repeating-linear-gradient(
+      to bottom,
+      var(--color-rule) 0 2px,
+      transparent 2px 9px
+    );
+  }
+
+  .proof-ok {
+    position: absolute;
+    top: 2.5rem;
+    right: 0;
+    display: grid;
+    justify-items: start;
+    gap: 0.5rem;
+    padding: 0.875rem 1rem;
+    border: 3px solid var(--color-blue);
+    color: var(--color-blue);
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+    font-stretch: 75%;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    background: color-mix(in srgb, var(--color-sheet) 82%, transparent);
+    rotate: -7deg;
+    opacity: 0;
+    scale: 1.18;
+    transition:
+      opacity 160ms var(--ease-exit),
+      scale 160ms var(--ease-exit);
+  }
+
+  .proof-ok > span:first-child {
+    font-family: var(--font-sans);
+    font-size: 1.5rem;
+    font-weight: 900;
+    letter-spacing: 0;
+  }
+
+  .proof-notes {
+    display: grid;
+    align-content: start;
+    gap: 1.75rem;
+  }
+
+  .proof-note {
+    position: relative;
+    padding: 0.875rem 0 0 2.5rem;
+    border-top: 1px solid var(--color-rule);
+    transition:
+      color var(--duration-ui) linear,
+      box-shadow var(--duration-ui) linear;
+  }
+
+  .proof-mark {
+    position: absolute;
+    top: 0.75rem;
+    left: 0;
+    display: grid;
+    width: 1.625rem;
+    height: 1.625rem;
+    place-items: center;
+    border: 1.5px solid currentColor;
+    border-radius: 50%;
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 0.8125rem;
+    font-weight: 800;
+  }
+
+  .proof-ink {
+    transition: color var(--duration-ui) linear;
+  }
+
+  .proof-strip {
+    position: absolute;
+    right: clamp(1.25rem, 0.5rem + 2.5vw, 3.5rem);
+    bottom: 1.25rem;
+    left: clamp(1.25rem, 0.5rem + 2.5vw, 3.5rem);
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .proof-strip .slug:last-child {
+    margin-left: auto;
+  }
+
+  .proof-patch {
+    width: 1.75rem;
+    height: 1.75rem;
+  }
+
+  .proof-lens {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 5;
+    overflow: hidden;
+    border-radius: 50%;
+    background: var(--color-sheet);
+    box-shadow:
+      0 0 0 2px var(--color-ink),
+      0 0 0 6px var(--color-sheet),
+      0 0 0 7px var(--color-rule),
+      0 16px 32px -12px rgb(0 0 0 / 0.45);
+    cursor: grab;
+    touch-action: none;
+  }
+
+  .proof-lens:active {
+    cursor: grabbing;
+  }
+
+  .proof-lens:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 10px;
+  }
+
+  .proof-lens-view,
+  .proof-lens-copy {
+    position: absolute;
+    inset: 0 auto auto 0;
+  }
+
+  .proof-lens-view {
+    inset: 0;
+  }
+
+  /* The halftone screen: what the linen tester shows of every ink. */
+  .proof-lens-dots {
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(
+      circle,
+      transparent 0 1.3px,
+      var(--color-sheet) 1.9px
+    );
+    background-size: 5px 5px;
+    opacity: 0.6;
+  }
+
+  .proof-lens-cross {
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(var(--color-ink), var(--color-ink)) 50% 50% / 1px 26px
+        no-repeat,
+      linear-gradient(var(--color-ink), var(--color-ink)) 50% 50% / 26px 1px
+        no-repeat;
+    opacity: 0.7;
+  }
+
+  .neighbour {
+    display: grid;
+    min-height: 3.5rem;
+    align-content: center;
+    gap: 0.125rem;
+    padding: 0.75rem 1rem;
+    background: var(--color-paper);
+  }
+
+  .neighbour-name {
+    font-size: var(--text-lead);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    text-decoration: underline transparent 3px;
+    text-underline-offset: 0.2em;
+    transition: text-decoration-color var(--duration-ui) var(--ease-enter);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .neighbour:hover .neighbour-name {
+      text-decoration-color: var(--color-pink);
+    }
+  }
+}
+
+/* P1: the interface plate alone. */
+.separations:has(input[value="p1"]:checked) .proof-initial .p2,
+.separations:has(input[value="p2"]:checked) .proof-initial .p1 {
+  opacity: 0.08;
+}
+
+.separations:has(input[value="p1"]:checked) .proof-tint {
+  background-color: color-mix(in srgb, var(--color-pink) 30%, transparent);
+}
+
+.separations:has(input[value="p1"]:checked) .proof-note[data-ink="p2"],
+.separations:has(input[value="p2"]:checked) .proof-note[data-ink="p1"],
+.separations:has(input[value="p1"]:checked) .proof-ink[data-ink="p2"],
+.separations:has(input[value="p2"]:checked) .proof-ink[data-ink="p1"] {
+  color: var(--color-ink-soft);
+}
+
+.separations:has(input[value="p1"]:checked)
+  .proof-note:is([data-ink="p1"], [data-ink="both"]) {
+  box-shadow: inset 4px 0 0 var(--color-pink);
+}
+
+.separations:has(input[value="p2"]:checked)
+  .proof-note:is([data-ink="p2"], [data-ink="both"]) {
+  box-shadow: inset 4px 0 0 var(--color-blue);
+}
+
+.separations:has(input[value="p1"]:checked) .proof-ink[data-ink="p1"] i,
+.separations:has(input[value="p2"]:checked) .proof-ink[data-ink="p2"] i {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
+}
+
+/* Stamp: OK to print, over the whole job. */
+.separations:has(input[value="stamp"]:checked) .proof-ok {
+  opacity: 1;
+  scale: 1;
+  transition:
+    opacity 140ms var(--ease-enter),
+    scale 260ms var(--ease-snap);
+}
+
+@media print {
+  .proof-strip,
+  .proof-ok,
+  .proof-plates,
+  .proof-reg,
+  .plate-chip,
+  .imposition-mask,
+  .imposition-strip {
+    display: none !important;
+  }
+
+  .proof-sheet,
+  .imposition-sheet {
+    box-shadow: none !important;
+    padding: 0 !important;
+  }
+}
+
+/*
+ * The make-ready sheet on /about: one drawdown per skill group, the strip
+ * pulled in its plates' proportions, P1 to P2 with the overprint between.
+ * With motion on, the blade pulls each strip across as it scrolls in.
+ */
+@layer components {
+  .make-ready {
+    position: relative;
+    background: var(--color-sheet);
+    box-shadow: var(--shadow-sheet);
+    padding: clamp(1.25rem, 0.5rem + 2.5vw, 3rem);
+  }
+
+  .drawdown-strip {
+    display: flex;
+    height: 2.25rem;
+    overflow: hidden;
+    /* The film thins toward the end of the pull. */
+    mask-image: linear-gradient(to right, #000 55%, rgb(0 0 0 / 0.55));
+  }
+
+  .drawdown-strip > i {
+    display: block;
+    height: 100%;
+    mix-blend-mode: var(--blend);
+  }
+}
+
+@keyframes drawdown {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+@supports (animation-timeline: view()) {
+  [data-motion="on"] .drawdown-strip {
+    animation: drawdown linear both;
+    animation-duration: 1ms;
+    animation-timeline: view();
+    animation-range: entry 0% cover 30%;
+  }
+}
+
+/* A job ticket on /work: a stub of boxes, perforated off the run's notes. */
+@layer components {
+  .ticket {
+    background: var(--color-sheet);
+    box-shadow: var(--shadow-sheet);
+  }
+
+  .ticket-stub,
+  .ticket-body {
+    padding: clamp(1.25rem, 0.75rem + 1.5vw, 2rem);
+  }
+
+  .ticket-stub {
+    border-bottom: 2px dashed var(--color-rule);
+  }
+
+  @media (min-width: 64rem) {
+    .ticket-stub {
+      border-right: 2px dashed var(--color-rule);
+      border-bottom: 0;
+    }
+  }
+
+  .ticket-boxes {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border-top: 1px solid var(--color-ink);
+    border-left: 1px solid var(--color-ink);
+  }
+
+  .ticket-boxes > div {
+    padding: 0.375rem 0.5rem 0.5rem;
+    border-right: 1px solid var(--color-ink);
+    border-bottom: 1px solid var(--color-ink);
+  }
+
+  .ticket-boxes dt {
+    font-family: var(--font-mono);
+    font-size: 0.625rem;
+    font-stretch: 75%;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--color-ink-soft);
+  }
+
+  .ticket-boxes dd {
+    margin-top: 0.125rem;
+    font-size: var(--text-sm);
+    font-weight: 600;
+    line-height: 1.3;
+  }
+}
+
+/* /now: make-ready slips clipped on, and a sheet a year for the log. */
+@layer components {
+  .slip {
+    position: relative;
+    padding: 1.5rem 1.25rem 1.25rem;
+    background: var(--color-sheet);
+    box-shadow:
+      inset 0 0.5rem 0 var(--color-yellow),
+      var(--shadow-sheet);
+  }
+
+  .slip-clip {
+    position: absolute;
+    top: -0.625rem;
+    left: 1.25rem;
+    width: 0.875rem;
+    height: 2rem;
+    border: 2px solid var(--color-ink-soft);
+    border-radius: 0.5rem;
+  }
+
+  .log-sheet {
+    padding: clamp(1rem, 0.5rem + 1.5vw, 1.75rem);
+    background: var(--color-sheet);
+    box-shadow: var(--shadow-sheet);
+  }
+
+  .year-tab {
+    display: grid;
+    min-height: 2.75rem;
+    align-content: center;
+    padding: 0.25rem 0;
+    font-size: clamp(1.75rem, 1.2rem + 1.5vw, 2.75rem);
+    font-weight: 900;
+    line-height: 1;
+    letter-spacing: -0.04em;
+    text-decoration: underline transparent 3px;
+    text-underline-offset: 0.12em;
+    transition: text-decoration-color var(--duration-ui) var(--ease-enter);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .year-tab:hover {
+      text-decoration-color: var(--color-pink);
+    }
   }
 }

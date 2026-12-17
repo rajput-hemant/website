@@ -87,4 +87,8 @@ export const VIEW_EVENT = names({
   print: "press:print",
   /** Something on the 404 went in the bin: the spoiled press prints again. */
   feed: "press:feed",
+  /** The project proof's plate selector chose a plate (`detail`: p1, p2, both, stamp). */
+  plate: "press:plate",
+  /** The imposed sheet folded or opened (`detail.folded`). */
+  fold: "press:fold",
 });

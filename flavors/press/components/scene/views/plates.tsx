@@ -1,7 +1,7 @@
-import { ITEM, VIEW } from "@/flavors/press/lib/scene/views";
+import { ITEM, VIEW, VIEW_EVENT } from "@/flavors/press/lib/scene/views";
 import { BoxGeometry, Group, Mesh } from "three";
 
-import { motionOn } from "@/lib/scene/clock";
+import { kick, motionOn } from "@/lib/scene/clock";
 import { clamp01 } from "@/lib/scene/math";
 import { sceneStore } from "@/lib/scene/store";
 
@@ -27,10 +27,12 @@ const SPACE = 0.55;
 const PULL = 0.35;
 
 /**
- * An exploded progressive proof beside the separations: P1, P2 and the
+ * The exploded progressive proof on the project's proof: P1, P2 and the
  * composite as three thin plates, apart until the section is read (the
- * page's `[data-scene-section]`), then in register. Pointing at a plate's
- * list pulls that plate forward. With motion off they sit in register.
+ * page's `[data-scene-section]`), then in register. Choosing a plate in the
+ * selector, or pointing at its inks, pulls that plate forward out of the
+ * stack; P1 + P2 and the stamp seat them all. With motion off they sit in
+ * register.
  */
 function createPlates(): ViewWorld {
   const m = inks();
@@ -42,11 +44,24 @@ function createPlates(): ViewWorld {
   root.add(proof, p2, p1);
   const progress = pageProgress();
   const d = createDamp({ space: SPACE, p1: 0, p2: 0 });
+  let chosen = "both";
+  const choose = (e: Event) => {
+    if (e instanceof CustomEvent && typeof e.detail === "string") {
+      chosen = e.detail;
+      kick();
+    }
+  };
   return {
     root,
+    attach() {
+      addEventListener(VIEW_EVENT.plate, choose);
+      return () => removeEventListener(VIEW_EVENT.plate, choose);
+    },
     frame(delta) {
       const live = motionOn();
-      const key = hoveredKey(sceneStore.getState().hovered, ITEM.plate);
+      const key =
+        hoveredKey(sceneStore.getState().hovered, ITEM.plate) ??
+        (chosen === "p1" || chosen === "p2" ? chosen : null);
       // Read from a fifth of the way in, fully in register past two thirds.
       const read = clamp01((progress() - 0.2) / 0.45);
       d.to("space", live ? SPACE * (1 - read) : 0, 0.12, delta);
