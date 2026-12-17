@@ -4,12 +4,10 @@ import { posters } from "@/flavors/jacquard/components/lab/experiments";
 import { Page } from "@/flavors/jacquard/components/site/page";
 import { Container } from "@/flavors/jacquard/components/ui/container";
 import { PageHeader } from "@/flavors/jacquard/components/ui/page-header";
-import { draftWeave } from "@/flavors/jacquard/lib/scene/poses";
-import { buildDraft } from "@/flavors/jacquard/lib/weave";
+import { trialWeave } from "@/flavors/jacquard/lib/scene/poses";
 
 import { labExperiments } from "@/content/lab";
 import { sitePage } from "@/content/site";
-import { getProjects } from "@/lib/data";
 import { labStatusLabels } from "@/lib/data/labels";
 import { pageMetadata } from "@/lib/metadata";
 import { pad2 } from "@/lib/pad2";
@@ -21,8 +19,7 @@ export function generateMetadata(): Promise<Metadata> {
 }
 
 /** Trial pieces: each experiment runs on its own page; the index shows static posters only. */
-export default async function LabPage() {
-  const projects = await getProjects();
+export default function LabPage() {
   return (
     <Page>
       <PageHeader
@@ -31,12 +28,16 @@ export default async function LabPage() {
         title={page.title}
         lede={page.description}
         meta={[
-          { label: "On the loom", value: `${labExperiments.length} trials` },
+          {
+            label: "On the loom",
+            value: `${labExperiments.length} ${labExperiments.length === 1 ? "trial" : "trials"}`,
+          },
         ]}
         scene={{
           route: "lab",
-          weave: draftWeave(buildDraft(projects)),
-          caption: "The cloth hangs loose here: a trial, not a finished piece.",
+          weave: trialWeave(labExperiments),
+          caption:
+            "A loose trial weave, sparse and uneven: worked out on the loom, not finished.",
         }}
       />
       <Container className="mt-section">
@@ -44,7 +45,10 @@ export default async function LabPage() {
           {labExperiments.map((experiment, i) => {
             const Poster = posters[experiment.slug];
             return (
-              <li key={experiment.slug}>
+              <li
+                key={experiment.slug}
+                data-scene-item={`trial:${experiment.slug}`}
+              >
                 <Link href={`/lab/${experiment.slug}`} className="group block">
                   <div className="aspect-video overflow-hidden rounded-[3px] bg-panel shadow-card transition-transform duration-300 ease-out motion:fine:group-hover:-translate-y-1">
                     <Poster />

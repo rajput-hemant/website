@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CopyEmail } from "@/flavors/jacquard/components/site/copy-email";
 import { Page } from "@/flavors/jacquard/components/site/page";
 import { Container } from "@/flavors/jacquard/components/ui/container";
 import { ExternalLink } from "@/flavors/jacquard/components/ui/external-link";
@@ -8,13 +7,15 @@ import { MuseumLabel } from "@/flavors/jacquard/components/ui/museum-label";
 import { PageHeader } from "@/flavors/jacquard/components/ui/page-header";
 import { RichText } from "@/flavors/jacquard/components/ui/rich-text";
 import { SectionHead } from "@/flavors/jacquard/components/ui/section-head";
-import { draftWeave } from "@/flavors/jacquard/lib/scene/poses";
+import { skillsWeave } from "@/flavors/jacquard/lib/scene/poses";
+import { count } from "@/flavors/jacquard/lib/text";
 import { cn } from "@/flavors/jacquard/lib/utils";
 import {
   buildDraft,
   kindFor,
   kindNames,
   KINDS,
+  objectDate,
   yarnClass,
 } from "@/flavors/jacquard/lib/weave";
 
@@ -65,23 +66,27 @@ export default async function AboutPage() {
         meta={[
           { label: "Maker", value: profile.name },
           { label: "Place", value: `${profile.location}, working remotely` },
+          ...(draft.years
+            ? [{ label: "Date", value: objectDate(draft.years) }]
+            : []),
           ...(first
             ? [
                 {
-                  label: "Date",
-                  value: `${formatMonthYear(first.startDate)} to present`,
+                  label: "In practice",
+                  value: `Since ${formatMonthYear(first.startDate)}`,
                 },
               ]
             : []),
           {
             label: "Materials",
-            value: `${total} skills in ${skills.length} groups`,
+            value: `${count(total, "skill")} in ${count(skills.length, "group")}`,
           },
         ]}
         scene={{
           route: "about",
-          weave: draftWeave(draft),
-          caption: "The object itself: the cloth the whole draft weaves.",
+          weave: skillsWeave(skills),
+          caption:
+            "The materials as a straight draw: every skill an end, each group a pick, in its kind's yarn.",
         }}
       />
 
@@ -131,6 +136,7 @@ export default async function AboutPage() {
                   {group.items.map((item) => (
                     <span
                       key={item}
+                      data-scene-item={`skill:${item.toLowerCase()}`}
                       className={cn(
                         "inline-flex items-center gap-2",
                         yarnClass[kindFor(item)]
@@ -166,7 +172,7 @@ export default async function AboutPage() {
             {education.map((entry) => (
               <li
                 key={entry.id}
-                className="grid gap-x-6 gap-y-1 border-b border-rule py-5 sm:grid-cols-[9rem_minmax(0,1fr)_auto]"
+                className="grid gap-x-6 gap-y-1 border-b border-rule py-5 sm:grid-cols-[9rem_minmax(0,1fr)]"
               >
                 <span className="font-mono text-sm text-ink-soft">
                   {years(entry.startYear, entry.endYear)}
@@ -178,10 +184,12 @@ export default async function AboutPage() {
                   <span className="text-ink-soft">
                     {entry.institution}, {entry.location}
                   </span>
+                  {entry.score ? (
+                    <span className="mt-1 block font-mono text-sm text-ink-soft">
+                      {entry.score}
+                    </span>
+                  ) : null}
                 </span>
-                {entry.score ? (
-                  <span className="label sm:text-right">{entry.score}</span>
-                ) : null}
               </li>
             ))}
           </ol>
@@ -233,18 +241,6 @@ export default async function AboutPage() {
             Enquiries
           </h2>
           <ul aria-labelledby="enquiries-heading" className="mt-2">
-            <li className="flex flex-wrap items-center gap-x-5 border-b border-rule py-2">
-              <a
-                href={`mailto:${profile.email}`}
-                className="thread-link inline-flex min-h-11 items-center font-display text-xl break-all"
-              >
-                {profile.email}
-              </a>
-              <CopyEmail
-                email={profile.email}
-                className="inline-flex min-h-11 items-center text-sm text-ink-soft fine:hover:text-madder"
-              />
-            </li>
             {profile.links.map((link) => (
               <li key={link.url} className="border-b border-rule py-1">
                 <ExternalLink

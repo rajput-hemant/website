@@ -42,7 +42,7 @@ export async function SiteFooter() {
             {more.map((item) => (
               <li key={item.href}>
                 <Link href={item.href} className={linkClass}>
-                  {item.href === "/ask" ? "Ask, a public Q&A" : item.label}
+                  {item.label}
                 </Link>
               </li>
             ))}

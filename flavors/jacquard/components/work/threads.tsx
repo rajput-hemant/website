@@ -39,7 +39,7 @@ export function Threads({
                 <Link
                   href={hrefFor(row.role.id)}
                   className={cn(
-                    "group absolute top-0.5 flex max-w-full flex-col items-start gap-0 max-md:[text-shadow:0_0_4px_var(--color-ground),0_0_8px_var(--color-ground),0_0_12px_var(--color-ground)] md:flex-row md:items-baseline md:gap-3 md:whitespace-nowrap",
+                    "group absolute top-0.5 flex max-w-full flex-col items-start gap-0 [text-shadow:0_0_3px_var(--color-ground),0_0_6px_var(--color-ground),0_0_10px_var(--color-ground),0_0_14px_var(--color-ground)] md:flex-row md:items-baseline md:gap-3 md:whitespace-nowrap",
                     "max-md:right-auto! max-md:left-0!",
                     right && "md:text-right"
                   )}
@@ -109,7 +109,7 @@ export function Threads({
         {loom.years.map((tick) => (
           <span
             key={tick.year}
-            className="absolute top-2 -translate-x-1/2 max-sm:hidden"
+            className="absolute top-2 -translate-x-1/2 max-sm:text-[0.5625rem]"
             style={{ left: pct(tick.at) }}
           >
             {tick.year}

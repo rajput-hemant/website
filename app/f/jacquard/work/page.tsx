@@ -9,6 +9,7 @@ import { RichText } from "@/flavors/jacquard/components/ui/rich-text";
 import { SectionHead } from "@/flavors/jacquard/components/ui/section-head";
 import { Threads } from "@/flavors/jacquard/components/work/threads";
 import { threadWeave } from "@/flavors/jacquard/lib/scene/poses";
+import { count, sentence } from "@/flavors/jacquard/lib/text";
 import { cn } from "@/flavors/jacquard/lib/utils";
 import { loomThreads, yarnClass } from "@/flavors/jacquard/lib/weave";
 
@@ -37,18 +38,18 @@ export default async function WorkPage() {
         card={3}
         kicker="Threads"
         title="Experience"
-        lede={page.description}
+        lede={`${count(loom.rows.length, "role")} on ${count(loom.threads, "thread")}, newest first. Where a team moved, the thread carries on.`}
         meta={[
           {
             label: "Roles",
-            value: `${loom.rows.length} roles on ${loom.threads} threads`,
+            value: `${count(loom.rows.length, "role")} on ${count(loom.threads, "thread")}`,
           },
           ...(first
             ? [{ label: "First end", value: formatMonthYear(first.startDate) }]
             : []),
           {
             label: "Carried on",
-            value: `${loom.carries.length} times, when a team moved`,
+            value: `${count(loom.carries.length, "time")}, when a team moved`,
           },
         ]}
         scene={{
@@ -163,10 +164,7 @@ export default async function WorkPage() {
                         >
                           {role.continuedFrom.company}
                         </a>
-                        {role.continuedFrom.note
-                          ? `, ${role.continuedFrom.note}`
-                          : ""}
-                        .{" "}
+                        .{sentence(role.continuedFrom.note)}{" "}
                       </>
                     ) : null}
                     {role.continuedInto ? (
@@ -178,10 +176,7 @@ export default async function WorkPage() {
                         >
                           {role.continuedInto.company}
                         </a>
-                        {role.continuedInto.note
-                          ? `, ${role.continuedInto.note}`
-                          : ""}
-                        .
+                        .{sentence(role.continuedInto.note)}
                       </>
                     ) : null}
                   </p>

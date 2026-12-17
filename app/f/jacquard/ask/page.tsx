@@ -8,12 +8,11 @@ import { Page } from "@/flavors/jacquard/components/site/page";
 import { Container } from "@/flavors/jacquard/components/ui/container";
 import { PageHeader } from "@/flavors/jacquard/components/ui/page-header";
 import { SectionHead } from "@/flavors/jacquard/components/ui/section-head";
-import { draftWeave } from "@/flavors/jacquard/lib/scene/poses";
-import { buildDraft } from "@/flavors/jacquard/lib/weave";
+import { questionWeave } from "@/flavors/jacquard/lib/scene/poses";
+import { count } from "@/flavors/jacquard/lib/text";
 
 import { loadAskList } from "@/lib/ask/pages/load";
 import { askMetadata } from "@/lib/ask/pages/metadata";
-import { getProjects } from "@/lib/data";
 import { OwnerProvider } from "@/components/semantic/ask/owner-provider";
 
 export function generateMetadata(): Promise<Metadata> {
@@ -28,10 +27,7 @@ export function generateMetadata(): Promise<Metadata> {
 
 /** The sampler board: pin a question; the answers are stitched beside it. */
 export default async function AskPage() {
-  const [{ items, total, pageCount }, projects] = await Promise.all([
-    loadAskList(1),
-    getProjects(),
-  ]);
+  const { items, total, pageCount } = await loadAskList(1);
 
   return (
     <Page>
@@ -42,7 +38,7 @@ export default async function AskPage() {
           title="Ask"
           lede="Curious about something I built, how I work, or anything else? Pin a question to the board, or answer one already there."
           meta={[
-            { label: "Pinned", value: `${total} questions` },
+            { label: "Pinned", value: count(total, "question") },
             {
               label: "Feed",
               value: (
@@ -54,8 +50,14 @@ export default async function AskPage() {
           ]}
           scene={{
             route: "ask",
-            weave: draftWeave(buildDraft(projects)),
-            caption: "The sample book's cloth, hung by the board.",
+            weave: questionWeave(
+              items.map((q) => ({
+                id: q.id,
+                answered: q.replies.some((reply) => reply.by === "owner"),
+              }))
+            ),
+            caption:
+              "One pick per question on the board, answered ones stitched in woad. Point at a question to find its pick.",
           }}
         />
 

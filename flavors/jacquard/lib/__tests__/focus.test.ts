@@ -1,4 +1,5 @@
 import {
+  endText,
   raises,
   readout,
   sameFocus,
@@ -43,5 +44,14 @@ describe("focus helpers", () => {
     expect(raises(summary, { type: "pick", i: 0 }, 0)).toBe(true);
     expect(raises(summary, { type: "end", i: 5 }, 5)).toBe(true);
     expect(raises(summary, null, 5)).toBe(false);
+  });
+});
+
+describe("endText", () => {
+  it("names the end the warp slider is on", () => {
+    expect(endText(summary, 0)).toBe(
+      `End 01 of ${summary.ends.length}, Next.js, Interface`
+    );
+    expect(endText(summary, 999)).toBe("");
   });
 });

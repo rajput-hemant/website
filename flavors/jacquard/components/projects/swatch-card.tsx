@@ -68,7 +68,10 @@ export function SwatchCard({
   return (
     <article
       data-weave-pick={pick?.index}
-      className={cn("group/swatch min-w-0", className)}
+      className={cn(
+        "group/swatch row-span-5 grid min-w-0 grid-rows-subgrid gap-y-0",
+        className
+      )}
     >
       <SwatchCloth
         id={project.slug}
@@ -89,11 +92,11 @@ export function SwatchCard({
           {project.name}
         </Link>
       </Heading>
-      <p className="mt-2 min-h-[2.9em] text-[0.9375rem] leading-snug text-ink-soft">
+      <p className="mt-2 text-[0.9375rem] leading-snug text-ink-soft">
         {project.tagline}
       </p>
       <MuseumLabel
-        className="mt-4 text-[0.8125rem]"
+        className="mt-4 self-start text-[0.8125rem]"
         rows={[
           {
             label: "Date",

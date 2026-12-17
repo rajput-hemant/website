@@ -5,6 +5,7 @@ import { Container } from "@/flavors/jacquard/components/ui/container";
 import { PageHeader } from "@/flavors/jacquard/components/ui/page-header";
 import { SectionHead } from "@/flavors/jacquard/components/ui/section-head";
 import { logWeave } from "@/flavors/jacquard/lib/scene/poses";
+import { count } from "@/flavors/jacquard/lib/text";
 import { cn } from "@/flavors/jacquard/lib/utils";
 import { categoryYarn, yarnClass } from "@/flavors/jacquard/lib/weave";
 
@@ -37,13 +38,13 @@ export default async function NowPage() {
         lede={page.description}
         meta={[
           { label: "Updated", value: formatDate(now.updatedAt) },
-          { label: "Log", value: `${changelog.length} picks woven` },
+          { label: "Log", value: `${count(changelog.length, "pick")} woven` },
         ]}
         scene={{
           route: "now",
           weave: logWeave(changelog),
           caption:
-            "The log as cloth: one pick per entry, newest at the rod, in its category's yarn.",
+            "The log as cloth: one pick per entry, newest at the rod, each category in its own yarn and float.",
         }}
       />
 
@@ -131,7 +132,10 @@ export default async function NowPage() {
                           entry.text
                         )}
                       </p>
-                      <span className="flex items-center gap-2.5 label sm:justify-end">
+                      <span
+                        data-scene-item={`yarn:${categoryYarn[entry.category]}`}
+                        className="flex items-center gap-2.5 label sm:justify-end"
+                      >
                         <i
                           aria-hidden
                           className="yarn h-[5px] w-6 rounded-[3px]"
