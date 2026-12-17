@@ -13,14 +13,21 @@ import { sheetFor, type Sheet } from "@/flavors/ebru/lib/marbling/sheet";
  * Pulls the sample book's sheets into their canvases, in the browser, from
  * the same model the server and the live bath read. With WebGL2 the walk
  * runs in a small shader of its own, at the screen's density; without it,
- * in plain script at a lower density, in idle moments. A sheet is pulled
- * in bands of rows sized to the time a frame may spend (measured as it
- * goes), into a scratch canvas that is copied over whole at the end, so
- * no single task holds the main thread for a whole sheet however slow the
- * GPU (a software GL can take seconds a sheet). Jobs are queued as
- * canvases come near the view, and everything still queued is pulled
- * before the page prints. When the queue has been empty a while, the GL
- * side is freed (the context is released), and made again on the next job.
+ * in plain script at a lower density, in idle moments.
+ *
+ * The main thread never waits on the GPU. A sheet is drawn in bands of
+ * rows, each followed by a fence that is polled once a frame; the next
+ * band is drawn only once the last is done, and the sheet is copied out
+ * (the one read back) only once its last band is. So a software GL that
+ * takes seconds a sheet (and compiles the walk at its first draw) holds
+ * the GPU, not the page: a press or a key is never kept waiting. The
+ * program is linked in parallel where the driver can, and polled too.
+ * Bands are sized from how long the last took, to keep each short, so the
+ * live bath (which shares the GPU) is never held up for long either. Jobs
+ * are queued as canvases come near the view, and everything still queued
+ * is pulled at once before the page prints. When the queue has been empty
+ * a while, the GL side is freed (the context is released), and made again
+ * on the next job.
  */
 
 type Job = { canvas: HTMLCanvasElement; pull: string; crop: CropName };
@@ -29,16 +36,19 @@ type Job = { canvas: HTMLCanvasElement; pull: string; crop: CropName };
 type Pulling = {
   job: Job;
   sheet: Sheet;
-  /** Where the bands go: the job's canvas gets it whole at the end. */
-  scratch: HTMLCanvasElement;
-  ctx: CanvasRenderingContext2D;
   w: number;
   h: number;
-  /** Rows pulled so far, from the top. */
+  /** Rows pulled (and done) so far, from the top. */
   row: number;
   gpu: boolean;
   /** The GL side this pull's ops were uploaded to. */
   on: Gl | null;
+  /** The GPU's band in flight: its fence, rows, and when it was drawn. */
+  fence: WebGLSync | null;
+  rows: number;
+  drawnAt: number;
+  /** Script only: where the bands go; the job's canvas gets it whole. */
+  scratch: CanvasRenderingContext2D | null;
 };
 
 const queue: Job[] = [];
@@ -81,27 +91,29 @@ type Gl = {
   ops: WebGLTexture;
   buffer: WebGLBuffer;
   at: Record<string, WebGLUniformLocation | null>;
+  /** The driver is still linking the program (in parallel). */
+  linking: boolean;
 };
 
 let gpu: Gl | null = null;
 let noGpu = false;
 
-function compileShader(
-  gl: WebGL2RenderingContext,
-  type: number,
-  source: string
-) {
+/** KHR_parallel_shader_compile's COMPLETION_STATUS_KHR. */
+const COMPLETION_STATUS = 0x91b1;
+
+function shaderOf(gl: WebGL2RenderingContext, type: number, source: string) {
   const shader = gl.createShader(type);
   if (!shader) return null;
   gl.shaderSource(shader, source);
   gl.compileShader(shader);
-  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-    gl.deleteShader(shader);
-    return null;
-  }
   return shader;
 }
 
+/**
+ * Makes the GL side. The program is compiled and linked, but its status
+ * is read only once the driver says it is done where it can say so
+ * (`ready`), as reading it sooner waits for the compile.
+ */
 function makeGpu(): Gl | null {
   if (noGpu) return null;
   if (gpu) return gpu;
@@ -111,14 +123,16 @@ function makeGpu(): Gl | null {
     depth: false,
     stencil: false,
     alpha: false,
-    preserveDrawingBuffer: false,
+    // The bands of a sheet build up over several tasks before the copy.
+    preserveDrawingBuffer: true,
   });
   if (!gl) {
     noGpu = true;
     return null;
   }
-  const vs = compileShader(gl, gl.VERTEX_SHADER, VERTEX);
-  const fs = compileShader(gl, gl.FRAGMENT_SHADER, FRAGMENT);
+  const parallel = gl.getExtension("KHR_parallel_shader_compile") !== null;
+  const vs = shaderOf(gl, gl.VERTEX_SHADER, VERTEX);
+  const fs = shaderOf(gl, gl.FRAGMENT_SHADER, FRAGMENT);
   const program = gl.createProgram();
   const ops = gl.createTexture();
   const buffer = gl.createBuffer();
@@ -131,16 +145,38 @@ function makeGpu(): Gl | null {
   gl.linkProgram(program);
   gl.deleteShader(vs);
   gl.deleteShader(fs);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-    noGpu = true;
-    return null;
-  }
   gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
   gl.bufferData(
     gl.ARRAY_BUFFER,
     new Float32Array([-1, -1, 3, -1, -1, 3]),
     gl.STATIC_DRAW
   );
+  // A context lost on its own (or released) frees only itself: the loss
+  // event comes later, when a newer context may already be at work.
+  canvas.addEventListener("webglcontextlost", () => {
+    if (gpu?.canvas === canvas) gpu = null;
+  });
+  gpu = { gl, canvas, program, ops, buffer, at: {}, linking: parallel };
+  return gpu;
+}
+
+/**
+ * Whether the program can be used: false while the driver is still
+ * linking it; null (and the GPU given up) when it failed to link.
+ */
+function ready(g: Gl): boolean | null {
+  const { gl, program } = g;
+  if (g.linking) {
+    if (gl.getProgramParameter(program, COMPLETION_STATUS) === false)
+      return false;
+    g.linking = false;
+  }
+  if (Object.keys(g.at).length > 0) return true;
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+    noGpu = true;
+    releaseGpu();
+    return null;
+  }
   const names = [
     "uOps",
     "uCount",
@@ -151,21 +187,18 @@ function makeGpu(): Gl | null {
     "uCrop",
     "uSize",
   ];
-  const at: Gl["at"] = {};
-  for (const name of names) at[name] = gl.getUniformLocation(program, name);
-  // A context lost on its own (or released) frees only itself: the loss
-  // event comes later, when a newer context may already be at work.
-  canvas.addEventListener("webglcontextlost", () => {
-    if (gpu?.canvas === canvas) gpu = null;
-  });
-  gpu = { gl, canvas, program, ops, buffer, at };
-  return gpu;
+  for (const name of names) g.at[name] = gl.getUniformLocation(program, name);
+  return true;
 }
 
 /** Frees the GL side: the program, the buffers and the context itself. */
 export function releaseGpu() {
   if (!gpu) return;
   const { gl, program, ops, buffer } = gpu;
+  if (current?.fence) {
+    gl.deleteSync(current.fence);
+    current.fence = null;
+  }
   gl.deleteProgram(program);
   gl.deleteTexture(ops);
   gl.deleteBuffer(buffer);
@@ -223,13 +256,11 @@ function setUp(g: Gl, job: Job, sheet: Sheet, w: number, h: number) {
 }
 
 /**
- * Rows `from` to `to` (from the top) of the pull, on the GPU, copied into
- * the scratch canvas. The drawing buffer is not kept between tasks, so a
- * band is drawn and copied in one.
+ * Draws rows `from` to `to` (from the top) of the pull on the GPU, into
+ * the GL canvas (kept between tasks), and fences them.
  */
-function bandGpu(g: Gl, p: Pulling, from: number, to: number): boolean {
-  const { gl, canvas } = g;
-  if (gl.isContextLost()) return false;
+function drawBand(g: Gl, p: Pulling, from: number, to: number) {
+  const { gl } = g;
   if (p.on !== g || from === 0) {
     setUp(g, p.job, p.sheet, p.w, p.h);
     p.on = g;
@@ -240,23 +271,30 @@ function bandGpu(g: Gl, p: Pulling, from: number, to: number): boolean {
   gl.scissor(0, p.h - to, p.w, to - from);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
   gl.disable(gl.SCISSOR_TEST);
-  // The pull fills the drawing buffer's bottom-left w by h.
-  const top = canvas.height - p.h;
-  p.ctx.drawImage(
-    canvas,
-    0,
-    top + from,
-    p.w,
-    to - from,
-    0,
-    from,
-    p.w,
-    to - from
-  );
-  return true;
+  p.fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+  gl.flush();
+  p.rows = to - from;
+  p.drawnAt = performance.now();
 }
 
-function bandScript(p: Pulling, from: number, to: number) {
+/** Copies the finished pull out of the GL canvas into the job's canvas. */
+function copyOut(g: Gl, p: Pulling) {
+  const { canvas } = p.job;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  canvas.width = p.w;
+  canvas.height = p.h;
+  // The pull fills the drawing buffer's bottom-left w by h.
+  ctx.drawImage(g.canvas, 0, g.canvas.height - p.h, p.w, p.h, 0, 0, p.w, p.h);
+  canvas.dataset.pulled = "gpu";
+}
+
+function bandScript(
+  p: Pulling,
+  ctx: CanvasRenderingContext2D,
+  from: number,
+  to: number
+) {
   const crop = CROPS[p.job.crop];
   const sy = (crop.y1 - crop.y0) / p.h;
   const rows = to - from;
@@ -266,14 +304,14 @@ function bandScript(p: Pulling, from: number, to: number) {
     y0: crop.y0 + from * sy,
     y1: crop.y0 + to * sy,
   });
-  const image = p.ctx.createImageData(p.w, rows);
+  const image = ctx.createImageData(p.w, rows);
   for (let i = 0, j = 0; i < rgb.length; i += 3, j += 4) {
     image.data[j] = rgb[i] ?? 0;
     image.data[j + 1] = rgb[i + 1] ?? 0;
     image.data[j + 2] = rgb[i + 2] ?? 0;
     image.data[j + 3] = 255;
   }
-  p.ctx.putImageData(image, 0, from);
+  ctx.putImageData(image, 0, from);
 }
 
 /** Script pulls at most this many pixels a side; the GPU at most this. */
@@ -299,90 +337,152 @@ function begin(job: Job, script = false): Pulling | null {
   const { w, h } = g
     ? sizeFor(rect, Math.min(2, window.devicePixelRatio || 1), GPU_MAX)
     : sizeFor(rect, 1, SCRIPT_MAX);
-  const scratch = document.createElement("canvas");
-  scratch.width = w;
-  scratch.height = h;
-  const ctx = scratch.getContext("2d");
-  if (!ctx) return null;
-  return { job, sheet, scratch, ctx, w, h, row: 0, gpu: g !== null, on: null };
+  let scratch: CanvasRenderingContext2D | null = null;
+  if (!g) {
+    const c = document.createElement("canvas");
+    c.width = w;
+    c.height = h;
+    scratch = c.getContext("2d");
+    if (!scratch) return null;
+  }
+  return {
+    job,
+    sheet,
+    w,
+    h,
+    row: 0,
+    gpu: g !== null,
+    on: null,
+    fence: null,
+    rows: 0,
+    drawnAt: 0,
+    scratch,
+  };
 }
 
-/**
- * Seconds a pixel took, measured on the last band (GPU and script apart),
- * so the next band fits the frame's budget.
- */
-const perPixel = { gpu: 0, script: 0 };
-/** Milliseconds of pulling a frame (or an idle moment) may spend. */
+/** Milliseconds of script a frame (or an idle moment) may spend. */
 const FRAME_BUDGET = 8;
-/** A band of one row that took longer than this: wait for idle moments. */
-const HEAVY = 40;
 /**
- * Set once even a thin band took longer than a frame should (a software GL
- * or a slow device): from then on sheets are pulled only in idle moments,
- * so a press or a key is never kept waiting.
+ * Milliseconds of GPU a band should take: a band that took longer (to the
+ * frame it was seen done in) halves the next, one done by the next frame
+ * doubles it.
  */
-let heavy = false;
+const GPU_BAND = 40;
+const GPU_QUICK = 20;
+/** Rows of the next GPU band; the script's from its measured cost. */
+let gpuRows = 2;
+/** Seconds a pixel took in script, measured on the last band. */
+let scriptPerPixel = 0;
 let current: Pulling | null = null;
 
-function rowsFor(p: Pulling, ms: number) {
-  const cost = p.gpu ? perPixel.gpu : perPixel.script;
-  if (cost <= 0) return Math.min(p.h - p.row, 2);
-  return Math.max(1, Math.min(p.h - p.row, Math.floor(ms / (cost * p.w))));
+function scriptRows(p: Pulling, ms: number) {
+  if (scriptPerPixel <= 0) return Math.min(p.h - p.row, 2);
+  return Math.max(
+    1,
+    Math.min(p.h - p.row, Math.floor(ms / (scriptPerPixel * p.w)))
+  );
 }
 
-/** Pulls the next band of the current job; false when there is none. */
-function step(ms: number): boolean {
+/** What a step did: more to do now, wait for the GPU, or the queue is empty. */
+type Stepped = "more" | "wait" | "empty";
+
+/**
+ * The next step of the current job. A GPU job checks its band in flight:
+ * still drawing, it waits; done, the next band is drawn (or, the last,
+ * the sheet is copied out). `whole` (for print) draws the rest at once and
+ * copies it out now.
+ */
+function step(ms: number, whole = false): Stepped {
   if (!current) {
     const job = queue.shift();
-    if (!job) return false;
+    if (!job) return "empty";
     current = begin(job);
-    if (!current) return true;
+    if (!current) return "more";
   }
   const p = current;
   if (!p.job.canvas.isConnected) {
+    if (p.fence && p.on) p.on.gl.deleteSync(p.fence);
     current = null;
-    return true;
+    return "more";
   }
-  const from = p.row;
-  const to = from + rowsFor(p, ms);
-  const t = performance.now();
-  if (p.gpu) {
-    const g = makeGpu();
-    if (!g || !bandGpu(g, p, from, to)) {
-      // The context went mid-pull: start again in script, at its density.
-      current = begin(p.job, true);
-      return true;
+  if (!p.gpu) {
+    const ctx = p.scratch;
+    if (!ctx) {
+      current = null;
+      return "more";
     }
-  } else bandScript(p, from, to);
-  const took = performance.now() - t;
-  const pixels = p.w * (to - from);
-  if (p.gpu) perPixel.gpu = took / pixels;
-  else perPixel.script = took / pixels;
-  if (took > HEAVY && to - from <= 2) heavy = true;
-  p.row = to;
+    const from = p.row;
+    const to = whole ? p.h : from + scriptRows(p, ms);
+    const t = performance.now();
+    bandScript(p, ctx, from, to);
+    scriptPerPixel = (performance.now() - t) / (p.w * (to - from));
+    p.row = to;
+    if (p.row >= p.h) {
+      const { canvas } = p.job;
+      const out = canvas.getContext("2d");
+      if (out) {
+        canvas.width = p.w;
+        canvas.height = p.h;
+        out.drawImage(ctx.canvas, 0, 0);
+        canvas.dataset.pulled = "script";
+      }
+      current = null;
+    }
+    return "more";
+  }
+  const g = makeGpu();
+  if (!g || g.gl.isContextLost()) {
+    // The context went mid-pull: start again in script, at its density.
+    current = begin(p.job, true);
+    return "more";
+  }
+  const usable = ready(g);
+  if (usable === null) {
+    current = begin(p.job, true);
+    return "more";
+  }
+  if (!usable) {
+    if (!whole) return "wait";
+    g.linking = false;
+    return step(ms, whole);
+  }
+  const { gl } = g;
+  if (p.fence) {
+    const done =
+      whole || gl.getSyncParameter(p.fence, gl.SYNC_STATUS) === gl.SIGNALED;
+    if (!done) return "wait";
+    gl.deleteSync(p.fence);
+    p.fence = null;
+    if (!whole) {
+      const took = performance.now() - p.drawnAt;
+      if (took > GPU_BAND) gpuRows = Math.max(1, Math.floor(p.rows / 2));
+      else if (took < GPU_QUICK || p.rows >= gpuRows)
+        gpuRows = Math.min(GPU_MAX, p.rows * 2);
+    }
+    p.row += p.rows;
+    p.rows = 0;
+  }
   if (p.row >= p.h) {
-    const { canvas } = p.job;
-    const ctx = canvas.getContext("2d");
-    if (ctx) {
-      canvas.width = p.w;
-      canvas.height = p.h;
-      ctx.drawImage(p.scratch, 0, 0);
-      canvas.dataset.pulled = p.gpu ? "gpu" : "script";
-    }
+    copyOut(g, p);
     current = null;
+    return "more";
   }
-  return true;
+  const to = whole ? p.h : Math.min(p.h, p.row + gpuRows);
+  drawBand(g, p, p.row, to);
+  if (whole) return step(ms, whole);
+  return "wait";
 }
 
 function drain(deadline?: IdleDeadline) {
   scheduled = false;
   const start = performance.now();
-  // At least one band each time; more while the frame has room.
+  // At least one step each time; more while the frame has room.
   for (;;) {
     const left = deadline
       ? Math.max(2, deadline.timeRemaining() - 2)
       : FRAME_BUDGET - (performance.now() - start);
-    if (!step(Math.max(2, left))) break;
+    const did = step(Math.max(2, left));
+    if (did !== "more") break;
     if (performance.now() - start > FRAME_BUDGET) break;
     if (deadline && deadline.timeRemaining() < 4) break;
   }
@@ -396,7 +496,9 @@ function drain(deadline?: IdleDeadline) {
 function schedule() {
   if (scheduled) return;
   scheduled = true;
-  if (!noGpu && !heavy) requestAnimationFrame(() => drain());
+  // The GPU's bands are polled a frame apart; script runs in idle moments.
+  const scripted = noGpu || (current !== null && !current.gpu);
+  if (!scripted) requestAnimationFrame(() => drain());
   else if ("requestIdleCallback" in window)
     requestIdleCallback(drain, { timeout: 1000 });
   else setTimeout(() => drain(), 16);
@@ -413,23 +515,29 @@ export function enqueue(
     idleTimer = null;
   }
   // A canvas asked for again (it grew) starts over at its new size.
-  if (current?.job.canvas === canvas) current = null;
+  if (current?.job.canvas === canvas) drop();
   const at = queue.findIndex((job) => job.canvas === canvas);
   if (at >= 0) queue.splice(at, 1);
   queue.push({ canvas, pull: pullText, crop });
   schedule();
 }
 
+/** Forgets the current job, and its band in flight. */
+function drop() {
+  if (current?.fence && current.on) current.on.gl.deleteSync(current.fence);
+  current = null;
+}
+
 /** Drops a canvas from the queue (it left the page). */
 export function dequeue(canvas: HTMLCanvasElement) {
-  if (current?.job.canvas === canvas) current = null;
+  if (current?.job.canvas === canvas) drop();
   const at = queue.findIndex((job) => job.canvas === canvas);
   if (at >= 0) queue.splice(at, 1);
 }
 
 /** Pulls everything still queued now, whole: the page is about to print. */
 export function flush() {
-  while (step(Number.POSITIVE_INFINITY)) {
-    // Each step pulls the rest of the current sheet in one band.
+  while (step(Number.POSITIVE_INFINITY, true) !== "empty") {
+    // Each step pulls the rest of the current sheet at once.
   }
 }
