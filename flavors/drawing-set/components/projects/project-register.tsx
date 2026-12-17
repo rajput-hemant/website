@@ -14,6 +14,7 @@ import { stackSlug } from "@/lib/data/stack-slug";
 import type { Project } from "@/lib/data/types";
 
 import { DrawingFrame } from "./drawing-frame";
+import { drawingNumber } from "./sheet";
 import { parseStackHash, stackHash } from "./stack-filter-hash";
 import { StatusStamp } from "./status-stamp";
 
@@ -187,7 +188,7 @@ export function ProjectRegister({ projects }: { projects: Project[] }) {
   const rows = visible.map((project) => ({
     no: (
       <CatalogueNumber
-        n={projects.indexOf(project) + 1}
+        n={drawingNumber(projects, project.slug)}
         className="text-ink-faint"
       />
     ),
@@ -282,6 +283,7 @@ export function ProjectRegister({ projects }: { projects: Project[] }) {
               view="View A"
               caption={preview.name}
               image={preview.image}
+              project={preview}
               sizes="14rem"
             />
           </div>

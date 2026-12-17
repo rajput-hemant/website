@@ -1,11 +1,17 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { DrawingFrame } from "@/flavors/drawing-set/components/projects/drawing-frame";
-import { sheetOf } from "@/flavors/drawing-set/components/projects/sheet";
+import { elevationLabel } from "@/flavors/drawing-set/components/projects/elevation";
+import {
+  drawingNumber,
+  dwgLabel,
+  sheetOf,
+} from "@/flavors/drawing-set/components/projects/sheet";
 import {
   stampWord,
   StatusStamp,
 } from "@/flavors/drawing-set/components/projects/status-stamp";
+import { SheetHead } from "@/flavors/drawing-set/components/sheet/sheet-head";
 import { Page, SceneSlot } from "@/flavors/drawing-set/components/site";
 import { InspectView } from "@/flavors/drawing-set/components/site/inspect-view";
 import { StackPoster } from "@/flavors/drawing-set/components/site/scene-posters";
@@ -13,14 +19,12 @@ import {
   ArrowLink,
   Container,
   ExternalLink,
-  PageHeader,
   RichText,
   Schedule,
   SheetHeading,
   TitleBlock,
 } from "@/flavors/drawing-set/components/ui";
 
-import { orderProjectsForCatalog } from "@/lib/data/project-order";
 import {
   loadProjectPage,
   projectMetadata,
@@ -52,11 +56,12 @@ export async function generateMetadata({
 /** The case-study sheet: title block, views, notes and the stack as a schedule. */
 export default async function ProjectPage({ params }: ProjectPageProps) {
   const { slug } = await params;
-  const page = await loadProjectPage(slug, orderProjectsForCatalog);
+  // Register order (getProjects), so the drawing number matches /projects.
+  const page = await loadProjectPage(slug);
   if (!page) notFound();
-  const { project, projects, index } = page;
-
-  const dwg = `DWG ${pad(index + 1)}`;
+  const { project, projects } = page;
+  const number = drawingNumber(projects, project.slug);
+  const dwg = dwgLabel(number);
   const links = [
     { label: "Source", href: project.github },
     { label: "Live", href: project.live },
@@ -64,19 +69,21 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
 
   return (
     <Page>
-      <PageHeader
-        sheet={sheetOf("/projects")}
-        eyebrow={dwg}
-        title={project.name}
-        lede={project.tagline}
-        meta={[
-          {
-            label: "Year",
-            value: project.year != null ? String(project.year) : "-",
-          },
-          { label: "Status", value: <StatusStamp status={project.status} /> },
-        ]}
-      />
+      <Container>
+        <SheetHead
+          sheet={sheetOf("/projects")}
+          kind={dwg}
+          title={project.name}
+          note={project.tagline}
+          facts={[
+            {
+              label: "Year",
+              value: project.year != null ? String(project.year) : "-",
+            },
+            { label: "Status", value: <StatusStamp status={project.status} /> },
+          ]}
+        />
+      </Container>
       <SceneSlot route="project" size="band" />
 
       <Container className="py-section">
@@ -86,11 +93,10 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
           <DrawingFrame
             view="View A"
             caption={
-              project.image
-                ? project.image.alt
-                : "Interface, screenshot to follow"
+              project.image ? project.image.alt : elevationLabel(project)
             }
             image={project.image}
+            project={project}
           />
           {project.stack.length > 0 ? (
             <DrawingFrame view="View B" caption="Stack, exploded axonometric">
@@ -136,7 +142,7 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
                   value: project.year != null ? String(project.year) : "-",
                 },
               ]}
-              sheet={pad(index + 1)}
+              sheet={pad(number)}
               total={pad(projects.length)}
               rev={project.year != null ? String(project.year) : "-"}
             />

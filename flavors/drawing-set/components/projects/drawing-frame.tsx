@@ -1,7 +1,9 @@
 import type * as React from "react";
 import Image from "next/image";
 
-import type { Image as ImageData } from "@/lib/data/types";
+import type { Image as ImageData, Project } from "@/lib/data/types";
+
+import { Elevation } from "./elevation";
 
 export type DrawingFrameProps = {
   view: string;
@@ -11,11 +13,14 @@ export type DrawingFrameProps = {
   className?: string | undefined;
   /** Drawn in the frame in place of the empty view (a tracked scene view). */
   children?: React.ReactNode;
+  /** Without an image, draw this project's generated elevation instead of an empty view. */
+  project?: Pick<Project, "slug" | "stack" | "name" | "tagline"> | undefined;
 };
 
 /**
- * One view on a sheet: the image when there is one, otherwise an empty frame
- * with centre lines and the view letter, waiting for the real drawing.
+ * One view on a sheet: the image when there is one, otherwise the project's
+ * generated elevation, or (with neither) an empty frame with centre lines and
+ * the view letter.
  */
 export function DrawingFrame({
   view,
@@ -24,6 +29,7 @@ export function DrawingFrame({
   sizes = "(min-width: 64rem) 50vw, 100vw",
   className,
   children,
+  project,
 }: DrawingFrameProps) {
   return (
     <figure className={className}>
@@ -43,6 +49,8 @@ export function DrawingFrame({
           />
         ) : children ? (
           children
+        ) : project ? (
+          <Elevation project={project} className="absolute inset-0 p-[4%]" />
         ) : (
           <div aria-hidden className="absolute inset-0">
             <span className="absolute inset-x-6 top-1/2 border-t border-dashed border-line" />

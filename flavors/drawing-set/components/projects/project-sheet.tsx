@@ -6,6 +6,7 @@ import { cn } from "@/flavors/drawing-set/lib/utils";
 import type { Project } from "@/lib/data/types";
 
 import { DrawingFrame } from "./drawing-frame";
+import { elevationLabel } from "./elevation";
 import { StatusStamp } from "./status-stamp";
 
 export type ProjectSheetProps = {
@@ -43,8 +44,9 @@ export function ProjectSheet({
         ) : null}
         <DrawingFrame
           view="View A"
-          caption={project.image ? project.image.alt : "Drawing to follow"}
+          caption={project.image ? project.image.alt : elevationLabel(project)}
           image={project.image}
+          project={project}
           sizes="(min-width: 64rem) 33vw, (min-width: 40rem) 50vw, 100vw"
         />
         <div className="mt-3 grid grid-cols-[1fr_auto] items-end gap-x-4 gap-y-2 border-t border-line-strong pt-3">

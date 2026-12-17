@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import { ProjectRegister } from "@/flavors/drawing-set/components/projects/project-register";
 import { ProjectSheet } from "@/flavors/drawing-set/components/projects/project-sheet";
-import { sheetOf } from "@/flavors/drawing-set/components/projects/sheet";
-import { StampLegend } from "@/flavors/drawing-set/components/projects/status-stamp";
-import { Page, SceneSlot } from "@/flavors/drawing-set/components/site";
 import {
-  Container,
-  PageHeader,
-  SheetHeading,
-} from "@/flavors/drawing-set/components/ui";
+  drawingNumber,
+  sheetOf,
+} from "@/flavors/drawing-set/components/projects/sheet";
+import { StampLegend } from "@/flavors/drawing-set/components/projects/status-stamp";
+import { SheetHead } from "@/flavors/drawing-set/components/sheet/sheet-head";
+import { Page, SceneSlot } from "@/flavors/drawing-set/components/site";
+import { Container, SheetHeading } from "@/flavors/drawing-set/components/ui";
 
 import { sitePage } from "@/content/site";
 import { getProjects } from "@/lib/data";
@@ -26,16 +26,18 @@ export default async function ProjectsPage() {
 
   return (
     <Page>
-      <PageHeader
-        sheet={sheetOf("/projects")}
-        eyebrow="Drawing register"
-        title={page.title}
-        lede={page.description}
-        meta={[
-          { label: "Drawings", value: String(projects.length) },
-          { label: "Selected", value: String(featured.length) },
-        ]}
-      />
+      <Container>
+        <SheetHead
+          sheet={sheetOf("/projects")}
+          kind="Drawing register"
+          title={page.title}
+          note={page.description}
+          facts={[
+            { label: "Drawings", value: String(projects.length) },
+            { label: "Selected", value: String(featured.length) },
+          ]}
+        />
+      </Container>
       <SceneSlot route="projects" size="window" />
 
       <Container className="py-section">
@@ -52,7 +54,7 @@ export default async function ProjectsPage() {
                 <li key={project.id}>
                   <ProjectSheet
                     project={project}
-                    number={projects.indexOf(project) + 1}
+                    number={drawingNumber(projects, project.slug)}
                   />
                 </li>
               ))}

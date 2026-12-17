@@ -4,6 +4,7 @@ import { ExperienceSummary } from "@/flavors/drawing-set/components/home/experie
 import { Hero } from "@/flavors/drawing-set/components/home/hero";
 import { SelectedSheets } from "@/flavors/drawing-set/components/home/selected-sheets";
 import {
+  drawingNumber,
   lastSheet,
   sheetOf,
 } from "@/flavors/drawing-set/components/projects/sheet";
@@ -48,15 +49,24 @@ export default async function HomePage() {
     ]);
 
   const thisYear = new Date().getFullYear();
+  // The set's first drawing: the earliest role or project (the register
+  // lists drawings from before the first role). The log reaches further back,
+  // but a degree start is not building for the web.
   const firstYear = Math.min(
     thisYear,
-    ...experience.map((role) => Number(role.startDate.slice(0, 4)))
+    ...experience.map((role) => Number(role.startDate.slice(0, 4))),
+    ...projects.flatMap((project) =>
+      project.year != null ? [project.year] : []
+    )
   );
   const featured = projects
     .filter((project) => project.featured)
     .slice(0, FEATURED_COUNT);
   const numberBySlug = new Map(
-    projects.map((project, index) => [project.slug, index + 1])
+    projects.map((project) => [
+      project.slug,
+      drawingNumber(projects, project.slug),
+    ])
   );
   const callouts = {
     "/projects": count(projects.length, "sheet", "sheets"),
