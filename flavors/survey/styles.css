@@ -434,7 +434,10 @@
     display: none !important;
   }
 
+  /* A screen-high body is a page-high one on paper: with the sheet's top
+     margin collapsing through it, it spilled a blank second page. */
   body {
+    min-height: 0;
     background: white;
     color: black;
   }

@@ -28,7 +28,7 @@ export default async function NotFound() {
             surveyed page is listed below.
           </p>
           <nav aria-label="Surveyed pages" className="mt-10">
-            <ul className="grid border-t border-rule sm:grid-cols-2">
+            <ul className="grid border-t border-rule sm:grid-cols-2 sm:gap-x-8">
               {places.map((item) => (
                 <li key={item.href}>
                   <Link

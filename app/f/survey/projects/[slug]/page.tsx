@@ -127,14 +127,10 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
         </section>
         <section
           aria-labelledby="instruments-heading"
-          className="lg:col-span-5 lg:col-start-8"
+          className="lg:col-span-6 lg:col-start-7"
         >
-          <SectionHead
-            id="instruments-heading"
-            as="h2"
-            title="Surveyed with"
-            aside={`${project.stack.length} instruments`}
-          />
+          {/* The count is in the header's meta; the band keeps the title on one line. */}
+          <SectionHead id="instruments-heading" as="h2" title="Surveyed with" />
           <ul className="mt-6 flex flex-wrap gap-2">
             {project.stack.map((item) => (
               <li key={item}>
@@ -179,7 +175,7 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
               </span>
             </Link>
           ) : (
-            <span />
+            <span className="max-sm:hidden" />
           )}
           <Link
             href="/projects"
