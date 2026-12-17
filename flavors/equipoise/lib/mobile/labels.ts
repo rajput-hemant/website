@@ -58,6 +58,49 @@ export function sheetBoxes(
   });
 }
 
+/**
+ * The box each sheet actually covers: its outline at rest, together with
+ * the same outline turned square to the viewer (where a selected sheet
+ * ends up). Labels sit against these, so a name stays beside its sheet
+ * rather than beside the whole circle the sheet could sweep.
+ */
+export function faceBoxes(
+  elements: readonly MobileElement[],
+  mobile: Mobile,
+  rig: Rig,
+  frame: Frame
+): (Box | null)[] {
+  const p = { u: 0, v: 0 };
+  return elements.map((el) => {
+    const leaf = mobile.leafOf[el.index] ?? -1;
+    if (leaf < 0 || !mobile.nodes[leaf]) return null;
+    const hx = rig.hole[leaf * 3] ?? 0;
+    const hy = rig.hole[leaf * 3 + 1] ?? 0;
+    const hz = rig.hole[leaf * 3 + 2] ?? 0;
+    const m = (k: number, fallback: number) =>
+      rig.body[leaf * 9 + k] ?? fallback;
+    const box: Box = { left: 1, top: 1, right: 0, bottom: 0 };
+    const add = (x: number, y: number, z: number) => {
+      project(frame, x, y, z, p);
+      box.left = Math.min(box.left, p.u);
+      box.right = Math.max(box.right, p.u);
+      box.top = Math.min(box.top, p.v);
+      box.bottom = Math.max(box.bottom, p.v);
+    };
+    for (let k = 0; k * 2 < el.outline.length; k++) {
+      const lx = el.outline[k * 2] ?? 0;
+      const ly = el.outline[k * 2 + 1] ?? 0;
+      add(
+        hx + m(0, 1) * lx + m(3, 0) * ly,
+        hy + m(1, 0) * lx + m(4, 1) * ly,
+        hz + m(2, 0) * lx + m(5, 0) * ly
+      );
+      add(hx + lx, hy + ly, hz);
+    }
+    return box;
+  });
+}
+
 /** Thin boxes round every wire and arm, so no label sits across one. */
 export function rodBoxes(mobile: Mobile, rig: Rig, frame: Frame): Box[] {
   const a = { u: 0, v: 0 };
@@ -110,7 +153,7 @@ export function placeTags(
   rig: Rig,
   frame: Frame
 ): Tag[] {
-  const boxes = sheetBoxes(mobile, rig, frame);
+  const boxes = faceBoxes(elements, mobile, rig, frame);
   const sheets = [
     ...boxes.filter((box): box is Box => box !== null),
     ...rodBoxes(mobile, rig, frame),

@@ -10,7 +10,7 @@ import {
 } from "../mobile/elements";
 import { specimenPath } from "../mobile/elevation";
 import { FRAME_ASPECT, project } from "../mobile/frame";
-import { rodBoxes, sheetBoxes } from "../mobile/labels";
+import { faceBoxes, rodBoxes, sheetBoxes } from "../mobile/labels";
 import {
   decodeBoard,
   drawing,
@@ -238,7 +238,7 @@ describe("labels", () => {
       };
     });
     const obstacles = [
-      ...sheetBoxes(model.mobile, model.rig, model.frame).filter(
+      ...faceBoxes(model.elements, model.mobile, model.rig, model.frame).filter(
         (b) => b !== null
       ),
       ...rodBoxes(model.mobile, model.rig, model.frame),

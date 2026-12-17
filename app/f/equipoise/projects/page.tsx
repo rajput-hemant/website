@@ -7,6 +7,7 @@ import { Container } from "@/flavors/equipoise/components/ui/container";
 import { PageHeader } from "@/flavors/equipoise/components/ui/page-header";
 import { SectionHead } from "@/flavors/equipoise/components/ui/section-head";
 import {
+  capital,
   collection,
   plural,
   yearSpan,
@@ -43,9 +44,9 @@ export default async function ProjectsPage() {
         aside={<MobileFrame sources={c.sources} route="projects" />}
       >
         <p className="mt-10 max-w-[44ch] caption text-soft">
-          {plural(count, "sheet")}, one per project. The colour is its status,
-          the area grows with every year since it was made, and the silhouette
-          is cut from its name, so it always hangs the same.
+          {capital(plural(count, "sheet"))}, one per project. The colour is its
+          status, the area grows with every year since it was made, and the
+          silhouette is cut from its name, so it always hangs the same.
         </p>
       </PageHeader>
 

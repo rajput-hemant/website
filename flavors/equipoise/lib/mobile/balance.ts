@@ -172,7 +172,9 @@ export function buildMobile(
             weight,
             reach,
             depth,
-            restYaw: (turn - 0.5) * 1.5,
+            // Every sheet rests turned a little away (23 to 57 degrees),
+            // so the one turned square to you reads as chosen.
+            restYaw: (turn < 0.5 ? -1 : 1) * (0.4 + Math.abs(turn - 0.5) * 1.2),
             level,
           });
           leafOf[p.element] = index;

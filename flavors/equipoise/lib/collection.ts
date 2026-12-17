@@ -85,3 +85,6 @@ export const plural = (n: number, one: string, many = `${one}s`) =>
 
 /** Two-digit catalogue numbers: 1 → "01". */
 export const pad2 = (n: number) => String(n).padStart(2, "0");
+
+/** The first letter set as a capital, for a count that opens a sentence. */
+export const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
