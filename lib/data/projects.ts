@@ -3,12 +3,17 @@ import type { PROJECTS_QUERY_RESULT } from "@/sanity.types";
 import { safeHref } from "@/lib/safe-href";
 import { urlForImage } from "@/sanity/lib/image";
 
+import { withSectionIds, type SectionDraft } from "./sections";
 import { toDomainId, toRichText } from "./shared";
-import type { Image, Project } from "./types";
+import type { Figure, Image, Project, ProjectSection } from "./types";
 
-type ProjectImageResult = PROJECTS_QUERY_RESULT[number]["image"];
+type ProjectResult = PROJECTS_QUERY_RESULT[number];
+type ProjectImageResult = ProjectResult["image"];
+type FigureResult = NonNullable<ProjectResult["figures"]>[number];
 
-function mapProjectImage(image: ProjectImageResult): Image | undefined {
+function mapProjectImage(
+  image: ProjectImageResult | FigureResult
+): Image | undefined {
   const asset = image?.asset;
   const dimensions = asset?.metadata?.dimensions;
   if (!image || !asset || !dimensions?.width || !dimensions.height) {
@@ -33,7 +38,36 @@ function mapProjectImage(image: ProjectImageResult): Image | undefined {
   };
 }
 
+/** Authored sections with a heading; `undefined` when there are none, so the description split applies. */
+function mapSections(
+  sections: ProjectResult["sections"]
+): ProjectSection[] | undefined {
+  const drafts: SectionDraft[] = [];
+  for (const section of sections ?? []) {
+    const heading = section.heading?.trim();
+    if (!heading) continue;
+    drafts.push({ heading, key: section._key, body: toRichText(section.body) });
+  }
+  return drafts.length > 0 ? withSectionIds(drafts) : undefined;
+}
+
+/** Figures with a resolvable image; `undefined` when there are none. */
+function mapFigures(figures: ProjectResult["figures"]): Figure[] | undefined {
+  const mapped: Figure[] = [];
+  for (const figure of figures ?? []) {
+    const image = mapProjectImage(figure);
+    if (!image) continue;
+    const caption = figure.caption?.trim();
+    mapped.push(
+      caption ? { id: figure._key, image, caption } : { id: figure._key, image }
+    );
+  }
+  return mapped.length > 0 ? mapped : undefined;
+}
+
 export function mapProject(result: PROJECTS_QUERY_RESULT[number]): Project {
+  const sections = mapSections(result.sections);
+  const figures = mapFigures(result.figures);
   return {
     id: toDomainId(result._id, "project"),
     slug: result.slug ?? toDomainId(result._id, "project"),
@@ -47,6 +81,8 @@ export function mapProject(result: PROJECTS_QUERY_RESULT[number]): Project {
     featured: result.featured ?? false,
     status: result.status ?? "active",
     year: result.year ?? null,
+    ...(sections ? { sections } : {}),
+    ...(figures ? { figures } : {}),
   };
 }
 
