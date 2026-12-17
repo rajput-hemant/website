@@ -19,6 +19,7 @@ export const WISP = "nf-wisp";
 export const SOFT = "nf-soft";
 export const SKY = "nf-sky-grad";
 export const ROUND = "nf-round";
+export const FIBRE = "nf-fibre";
 
 const r1 = (n: number) => Math.round(n * 10) / 10;
 
@@ -36,6 +37,7 @@ type Mass = {
   rx: number;
   ry: number;
   deg: number;
+  fibrous: boolean;
 };
 
 function massesOf(cloud: Cloud, fit: Fit): Mass[] {
@@ -51,6 +53,7 @@ function massesOf(cloud: Cloud, fit: Fit): Mass[] {
         rx: r1(p.rx * fit.scale),
         ry: r1(p.ry * fit.scale),
         deg: r1((-p.a * 180) / Math.PI),
+        fibrous: p.fibrous === true,
       }))
   );
 }
@@ -130,8 +133,12 @@ export function CloudShape({
     ? []
     : masses.filter(
         (m, i) =>
+          !m.fibrous &&
           !hidden(masses, i, m.cx + u * 0.34 * m.rx, m.cy + v * 0.4 * m.ry)
       );
+  // An anvil's streaming edge is roughened along the wind, not into heaps.
+  const heaped = wisp ? masses : masses.filter((m) => !m.fibrous);
+  const fibres = wisp ? [] : masses.filter((m) => m.fibrous);
   return (
     <g className={cn("nf-cloud", className)} data-genus={cloud.genus}>
       <linearGradient
@@ -165,7 +172,7 @@ export function CloudShape({
       <g filter={`url(#${wisp ? WISP : BILLOW})`}>
         <g clipPath={flat ? `url(#${clip})` : undefined}>
           <g className="nf-c-shade" fill={`url(#${shade})`}>
-            {masses.map((m) => (
+            {heaped.map((m) => (
               <Ellipse key={m.key} m={m} dx={0} dy={0} sx={1} sy={1} />
             ))}
           </g>
@@ -174,7 +181,7 @@ export function CloudShape({
             fill={`url(#${lit})`}
             filter={`url(#${SOFT})`}
           >
-            {masses.map((m) => (
+            {heaped.map((m) => (
               <Ellipse
                 key={m.key}
                 m={m}
@@ -187,7 +194,7 @@ export function CloudShape({
           </g>
           {wisp ? null : (
             <g className="nf-c-round" fill={`url(#${ROUND})`}>
-              {masses.map((m) => (
+              {heaped.map((m) => (
                 <Ellipse key={m.key} m={m} dx={0} dy={0} sx={1} sy={1} />
               ))}
             </g>
@@ -206,6 +213,27 @@ export function CloudShape({
           </g>
         </g>
       </g>
+      {fibres.length > 0 ? (
+        <g filter={`url(#${FIBRE})`} className="nf-c-fibres">
+          <g className="nf-c-shade" fill={`url(#${shade})`}>
+            {fibres.map((m) => (
+              <Ellipse key={m.key} m={m} dx={0} dy={0} sx={1} sy={1} />
+            ))}
+          </g>
+          <g className="nf-c-lit" fill={`url(#${lit})`}>
+            {fibres.map((m) => (
+              <Ellipse
+                key={m.key}
+                m={m}
+                dx={u * 0.1}
+                dy={v * 0.3}
+                sx={0.92}
+                sy={0.62}
+              />
+            ))}
+          </g>
+        </g>
+      ) : null}
     </g>
   );
 }
@@ -298,6 +326,35 @@ export function AtlasDefs() {
             result="rough"
           />
           <feGaussianBlur in="rough" stdDeviation="5 1.6" />
+        </filter>
+        {/*
+         * An anvil's fibres: noise stretched far along the wind tears the
+         * downwind edge into streaks, softened more across than along.
+         */}
+        <filter
+          id={FIBRE}
+          x="-12%"
+          y="-80%"
+          width="124%"
+          height="260%"
+          colorInterpolationFilters="sRGB"
+        >
+          <feTurbulence
+            type="fractalNoise"
+            baseFrequency="0.003 0.07"
+            numOctaves="3"
+            seed="13"
+            result="noise"
+          />
+          <feDisplacementMap
+            in="SourceGraphic"
+            in2="noise"
+            scale="48"
+            xChannelSelector="R"
+            yChannelSelector="G"
+            result="rough"
+          />
+          <feGaussianBlur in="rough" stdDeviation="9 2.4" />
         </filter>
         <filter id={SOFT} x="-10%" y="-10%" width="120%" height="120%">
           <feGaussianBlur stdDeviation="9" />

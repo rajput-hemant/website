@@ -160,6 +160,49 @@ describe("clouds", () => {
     }
   });
 
+  it("give a storm a spreading anvil that overhangs its tower and frays downwind", () => {
+    for (const stack of [1, 7]) {
+      for (const slug of ["lipi", "storm", "a", "b", "c"]) {
+        const c = cloudFor(
+          source({ slug, status: "wip", featured: true, stack }),
+          0,
+          2025
+        );
+        expect(c.genus).toBe("cumulonimbus");
+        // The anvil: masses near the top, far wider than the column under it.
+        const high = c.puffs.filter((p) => p.y > c.top - 1.6);
+        const low = c.puffs.filter((p) => p.y + reachY(p) < c.top - 3);
+        const left = (ps: typeof c.puffs) =>
+          Math.min(...ps.map((p) => p.x - reachX(p)));
+        const right = (ps: typeof c.puffs) =>
+          Math.max(...ps.map((p) => p.x + reachX(p)));
+        const a0 = left(high);
+        const a1 = right(high);
+        const t0 = left(low);
+        const t1 = right(low);
+        expect(a1 - a0).toBeGreaterThan((t1 - t0) * 1.8);
+        // It overhangs the tower on both sides, furthest downwind.
+        expect(a0).toBeLessThan(t0 - 0.2);
+        expect(a1 - t1).toBeGreaterThan(t0 - a0);
+        // Thick over the tower, thinner downwind: not a flat plate.
+        const thick = (x: number) =>
+          Math.max(
+            0,
+            ...high
+              .filter((p) => Math.abs(p.x - x) < p.rx * 0.5)
+              .map((p) => reachY(p) * 2)
+          );
+        expect(thick((t0 + t1) / 2)).toBeGreaterThan(1.6);
+        expect(thick((t0 + t1) / 2)).toBeGreaterThan(thick(a1 - 0.5) * 1.5);
+        // Its downwind edge is fibrous; capillatus frays most.
+        const fibres = c.puffs.filter((p) => p.fibrous);
+        expect(fibres.length).toBeGreaterThanOrEqual(stack > 4 ? 5 : 3);
+        for (const f of fibres) expect(f.x).toBeGreaterThan(t1 - 0.5);
+        expect(c.puffs.length).toBeLessThanOrEqual(MAX_PUFFS);
+      }
+    }
+  });
+
   it("survive odd data", () => {
     const odd = [
       source({ slug: "", name: "" }),

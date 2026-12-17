@@ -290,6 +290,15 @@
     stop-opacity: 0;
   }
 
+  /* An anvil's fibres thin out downwind: the sky shows through them. */
+  .nf-c-fibres {
+    opacity: 0.88;
+  }
+
+  .nf-c-fibres .nf-c-lit {
+    opacity: 0.72;
+  }
+
   .nf-cloud[data-genus="cirrus"] .nf-c-shade {
     opacity: 0.55;
   }

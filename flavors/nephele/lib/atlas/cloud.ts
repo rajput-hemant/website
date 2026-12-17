@@ -36,6 +36,11 @@ export type Puff = {
   rz: number;
   a: number;
   d: number;
+  /**
+   * Drawn as fibres (an anvil's streaming edge): the plate roughens it
+   * along the wind, not into heaps, and the live sky streaks its billows.
+   */
+  fibrous?: boolean;
 };
 
 export type Box = {
@@ -368,42 +373,88 @@ function puffsFor(
       break;
     }
     case "cumulonimbus": {
-      // A column of heads from the base to the tropopause, and the anvil
-      // spread downwind under it; capillatus frays the anvil to fibres.
+      // A broad column of heads from the base to the tropopause, where the
+      // updraught can rise no further and spreads into the anvil: a
+      // flat-topped lens pressed against the top of the sky, thick over
+      // the tower and thinning downwind, its underside rising so it
+      // overhangs the clear air on both sides. Above the updraught a dome
+      // overshoots the anvil; downwind the anvil frays into fibres
+      // (capillatus most of all).
       const top = 9.4 + band * 0.6;
       // A storm is broad at its root: the tower narrows only a little as
       // it climbs, so it never reads as a stalk under a cap.
       const tower = width * 0.86;
-      const heads = heap(-width * 0.12, tower, top - base - 1.9, 5, 0.04);
+      const cx = -width * 0.12;
+      heap(cx, tower, top - base - 1.7, 4, 0.04);
       const fibrous = band === 2;
-      // Under the anvil the tower spreads, the head pressing against the
-      // top of the sky before it streams downwind.
+      // The overshooting top, over the strongest updraught.
+      add({
+        x: cx + tower * between(-0.04, 0.1, r),
+        y: top - 0.2,
+        z: 0,
+        rx: tower * 0.24,
+        ry: 0.62,
+        rz: tower * 0.28,
+      });
+      // The tower's shoulders spreading as they meet the tropopause.
       for (const side of [-1, 1]) {
         add({
-          x: -width * 0.12 + side * tower * 0.22,
-          y: top - 1.3,
-          z: between(-0.15, 0.15, r) * tower,
-          rx: tower * 0.42,
-          ry: 0.85,
-          rz: tower * 0.45,
+          x: cx + side * tower * 0.3,
+          y: top - 1.75,
+          z: between(-0.12, 0.12, r) * tower,
+          rx: tower * 0.46,
+          ry: 1,
+          rz: tower * 0.46,
         });
       }
-      const plates = fibrous ? 4 : 3;
-      for (let i = 0; i < plates; i++) {
-        const u = i / (plates - 1);
+      // The anvil's lens, from a little upwind of the tower to far
+      // downwind: its top level with the tropopause, thinning as it goes.
+      const from = cx - tower * 0.62;
+      const to = cx + width * 1.1;
+      const lens = 4;
+      for (let i = 0; i < lens; i++) {
+        const u = i / (lens - 1);
+        const ry = 1.3 * (1 - u * 0.62);
         add({
-          x: -width * 0.1 + (u - 0.28) * width * 1.15,
-          y: top - between(0.3, 0.6, r) - Math.abs(u - 0.3) * 0.45,
-          z: between(-0.2, 0.2, r) * tower,
-          rx: width * (fibrous ? 0.34 : 0.32),
-          ry: fibrous ? 0.42 : 0.55,
-          rz: tower * 0.75,
-          a: (u - 0.3) * -0.1,
-          d: fibrous ? 0.75 : 0.95,
+          x: from + (to - from) * u,
+          y: top - ry * 0.95 - u * 0.1,
+          z: between(-0.1, 0.1, r) * tower,
+          rx: ((to - from) / (lens - 1)) * 0.82,
+          ry,
+          rz: tower * (0.7 + 0.4 * u),
+          a: -0.015 * u,
+          d: 0.95 - u * 0.15,
+          fibrous: u > 0.7,
         });
       }
-      const tops = [...heads].sort((p, q) => q.y - p.y);
-      for (const p of tops.slice(0, 3)) crown(p, 2, 1.4);
+      // The overhang upwind: the anvil juts past the tower's flank, with
+      // clear sky under it.
+      add({
+        x: cx - tower * 0.86,
+        y: top - 0.55,
+        z: between(-0.1, 0.1, r) * tower,
+        rx: tower * 0.3,
+        ry: 0.42,
+        rz: tower * 0.46,
+        a: 0.05,
+        d: 0.9,
+      });
+      // The fibres streaming off the downwind edge, drooping a little.
+      const fibres = fibrous ? 4 : 2;
+      for (let i = 0; i < fibres; i++) {
+        const k = i / (fibres - 1);
+        add({
+          x: cx + width * (0.85 + 0.28 * k) + between(-0.05, 0.05, r) * width,
+          y: top - 0.35 - k * 0.4 - between(0, 0.12, r),
+          z: between(-0.3, 0.3, r) * tower,
+          rx: width * between(0.24, 0.32, r),
+          ry: fibrous ? 0.18 : 0.24,
+          rz: tower * 0.36,
+          a: -0.03 - k * 0.05,
+          d: fibrous ? 0.62 : 0.75,
+          fibrous: true,
+        });
+      }
       break;
     }
     case "altocumulus": {

@@ -118,6 +118,7 @@ uniform float uSigma;
 uniform float uOpacity;
 uniform float uFlat;
 uniform vec3 uAdvect;
+uniform vec2 uFibre;
 uniform vec3 uSun;
 uniform vec3 uSky;
 uniform vec3 uShade;
@@ -147,12 +148,16 @@ void main() {
     vec2 s = texture(uVolume, q).rg;
     if (s.r < 0.004) continue;
     vec3 p = uBoxMin + q * uBoxSize;
-    float n1 = texture(uNoise, p * 0.32 + uAdvect).r;
-    float n2 = texture(uNoise, p * 1.1 - uAdvect * 1.6).r;
+    // Past the tower, an anvil's edge is torn into fibres along the wind:
+    // its billows are stretched across and squeezed up and down.
+    float fib = smoothstep(uFibre.x, uFibre.x + 1.6, p.x) * smoothstep(uFibre.y - 0.2, uFibre.y + 0.4, p.y);
+    vec3 pn = p * vec3(1.0 - 0.55 * fib, 1.0 + 0.9 * fib, 1.0);
+    float n1 = texture(uNoise, pn * 0.32 + uAdvect).r;
+    float n2 = texture(uNoise, pn * 1.1 - uAdvect * 1.6).r;
     float billow = n1 * 0.7 + n2 * 0.3;
     // A heaped cloud keeps its flat base: little erosion where it forms.
     float floorline = mix(1.0, smoothstep(0.0, 0.1, h), uFlat);
-    float d = (s.r - threshold) - (1.0 - billow) * uErode * (1.0 - s.r * 0.4) * (0.3 + 0.7 * floorline);
+    float d = (s.r - threshold) - (1.0 - billow) * uErode * (1.0 + 0.35 * fib) * (1.0 - s.r * 0.4) * (0.3 + 0.7 * floorline);
     d = clamp(d * 2.6, 0.0, 1.0);
     if (d <= 0.0) continue;
     float a = 1.0 - exp(-d * uSigma * uBoxSize.z * dz);
@@ -266,6 +271,8 @@ function layerUniforms() {
     uOpacity: { value: 1 },
     uFlat: { value: 0 },
     uAdvect: { value: new Vector3() },
+    /** Where an anvil's fibres begin, km across and up; far away if none. */
+    uFibre: { value: new Vector2(1e4, 1e4) },
     uSun: { value: new Color(1, 1, 1) },
     uSky: { value: new Color(0.6, 0.7, 0.85) },
     uShade: { value: new Color(0.5, 0.55, 0.62) },
@@ -513,6 +520,14 @@ export function createCloudWorld() {
       cloud.box.z1 - cloud.box.z0
     );
     u.uTop.value = cloud.top;
+    let fx = 1e4;
+    let fy = 1e4;
+    for (const p of cloud.puffs) {
+      if (!p.fibrous) continue;
+      fx = Math.min(fx, p.x - p.rx * 0.4);
+      fy = Math.min(fy, p.y - p.ry);
+    }
+    u.uFibre.value.set(fx, fy);
     // Thin genera are fainter and more eroded; heaps are dense.
     const thin = cloud.genus === "cirrus" || cloud.genus === "stratus";
     u.uErode.value = thin ? 0.7 : 0.62;
