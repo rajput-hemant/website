@@ -5,7 +5,6 @@ import {
   TinsPoster,
 } from "@/flavors/press/components/scene/view-posters";
 import { ViewSlot } from "@/flavors/press/components/scene/view-slot";
-import { CopyEmail } from "@/flavors/press/components/site/copy-email";
 import { Page } from "@/flavors/press/components/site/page";
 import { Container } from "@/flavors/press/components/ui/container";
 import { ExternalLink } from "@/flavors/press/components/ui/external-link";
@@ -196,25 +195,12 @@ export default async function AboutPage() {
       >
         <SectionHead
           id="reach-heading"
-          kicker="Reach the press"
+          kicker="Elsewhere on the press"
           title="Contact"
           size="h2"
         />
+        {/* The address and its copy button are the site footer's, just below. */}
         <ul className="mt-8 grid gap-x-10 gap-y-2 border-t border-rule pt-5 sm:grid-cols-2 lg:grid-cols-4">
-          <li>
-            <a
-              href={`mailto:${profile.email}`}
-              className="inline-flex min-h-11 items-center text-lead font-extrabold break-all underline decoration-pink decoration-2 underline-offset-[0.2em]"
-            >
-              {profile.email}
-            </a>
-            <div>
-              <CopyEmail
-                email={profile.email}
-                className="inline-flex min-h-11 items-center slug fine:hover:text-ink"
-              />
-            </div>
-          </li>
           {profile.links.map((link) => (
             <li key={link.url}>
               <ExternalLink
