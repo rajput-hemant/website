@@ -252,11 +252,38 @@
     -webkit-print-color-adjust: exact;
   }
 
-  .bn-sheet {
+  /* The drawn bench: the pattern's paper, edge to edge, as the camera sees it. */
+  .bn-poster {
     background: var(--color-stage-paper);
-    box-shadow:
-      0 1px 0 rgb(0 0 0 / 0.18),
-      0 6px 16px -10px rgb(0 0 0 / 0.5);
+  }
+
+  /* The job, written on the pattern; too small to read on a narrow stage. */
+  .bn-job {
+    fill: var(--color-stage-line);
+    font-family: var(--font-mono);
+    font-weight: 500;
+  }
+
+  @container (max-width: 55.999rem) {
+    .bn-job {
+      display: none;
+    }
+  }
+
+  /* A short stage (a phone's, framed to its sign) has no corner to spare. */
+  @container (max-height: 11rem) {
+    .bn-stage .bn-bench-ticket {
+      display: none;
+    }
+  }
+
+  /* A back-bend in a small drawing: light and narrow, so the letters read. */
+  .bn-blockout {
+    stroke: light-dark(rgb(22 23 26 / 0.4), rgb(0 0 0 / 0.75));
+  }
+
+  .bn-electrode {
+    fill: light-dark(#4a4e54, #050607);
   }
 
   /*
@@ -743,7 +770,7 @@
   }
 
   .bn-stage,
-  .bn-sheet {
+  .bn-poster {
     background: white !important;
     box-shadow: none !important;
   }

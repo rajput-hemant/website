@@ -9,10 +9,11 @@ import {
   type Sign,
   type SignSource,
 } from "@/flavors/benchlight/lib/neon/sign";
-import { cn } from "@/flavors/benchlight/lib/utils";
+import { phoneAspect, viewOf } from "@/flavors/benchlight/lib/neon/view";
+import { cn, cssVars } from "@/flavors/benchlight/lib/utils";
 
+import { BenchDrawing } from "./bench-drawing";
 import { PowerState, PowerSwitch } from "./power-switch";
-import { SignDrawing } from "./sign-drawing";
 import { SignHover } from "./sign-hover";
 
 /** "auto": tall below 768px, wide from it. "tall": tall at every width. */
@@ -24,12 +25,14 @@ const mark = (sign: Sign, focus: number) => ({
 });
 
 /**
- * The bench: steel, the pattern's paper on it and the sign over the
- * paper, drawn still as its poster; the loader that lends the session's
- * canvas to it (the live bench lies exactly over the poster); and the job
- * ticket over both. Its aspect is fixed per breakpoint (3:2 on
- * phones, 2:1 wide, 4:3 when pinned), so poster, canvas and ticket share one layout and nothing
- * shifts. It is aria-hidden: the caption says what is on the bench.
+ * The bench: the pattern's paper and the sign over it, drawn still as its
+ * poster through the live camera's own eye; the loader that lends the
+ * session's canvas to it (the poster lies over the canvas and fades off
+ * it once the bench is drawn: a true cross-fade of two images that line
+ * up); and the job ticket over both. Its aspect is fixed per breakpoint
+ * (framed to the page's sign on phones, 2:1 wide, 4:3 when pinned), so
+ * poster, canvas and ticket share one layout and nothing shifts. It is
+ * aria-hidden: the caption says what is on the bench.
  */
 export function BenchStage({
   sources,
@@ -47,38 +50,40 @@ export function BenchStage({
   shape?: StageShape;
   className?: string;
 }) {
+  // On a phone the bench is framed to the page's own sign, so a long
+  // name fills it without bare paper above and below.
+  const own = signs[focus] ?? signs[0];
+  const phone = own ? phoneAspect(viewOf(own)) : 1.5;
   return (
     <div
       data-scene-slot
       data-scene-route={route}
       data-scene-board={encodeBoard(sources, focus)}
       data-stage={shape}
+      style={cssVars({ "--bn-aspect": phone.toFixed(3) })}
       className={cn(
         "bn-stage relative w-full overflow-hidden",
         shape === "auto"
-          ? "aspect-[3/2] md:aspect-[2/1]"
-          : "aspect-[3/2] md:aspect-[4/3]",
+          ? "aspect-(--bn-aspect) md:aspect-[2/1]"
+          : "aspect-(--bn-aspect) md:aspect-[4/3]",
         className
       )}
     >
       <div
         data-scene-poster
         aria-hidden
-        className="absolute inset-0 transition-opacity duration-(--duration-ui)"
+        className="bn-poster pointer-events-none absolute inset-0 z-[1]"
       >
-        <div className="bn-sheet absolute inset-[3%]">
-          {signs.map((sign) => (
-            <SignDrawing
-              key={sign.index}
-              sign={sign}
-              uid={`bench-${route}-${sign.index}`}
-              paper
-              item={signItem(sign.index)}
-              focused={sign.index === focus}
-              className="bn-mark bn-poster-sign absolute inset-0 size-full"
-            />
-          ))}
-        </div>
+        {signs.map((sign) => (
+          <BenchDrawing
+            key={sign.index}
+            sign={sign}
+            uid={`bench-${route}-${sign.index}`}
+            item={signItem(sign.index)}
+            focused={sign.index === focus}
+            className="bn-mark bn-poster-sign absolute inset-0 size-full"
+          />
+        ))}
       </div>
       <LazySceneLoader route={route} />
       <SignHover />

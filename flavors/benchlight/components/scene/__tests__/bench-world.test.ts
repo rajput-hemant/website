@@ -214,12 +214,28 @@ describe("the bench world", () => {
     world.detach();
   });
 
-  it("strikes by night with a flicker, then holds lit and stops drawing", async () => {
+  it("lays the page's sign lit by night, as its poster drew it", async () => {
     document.documentElement.dataset.theme = "dark";
     const world = createBenchWorld();
     const { gl } = fakeRenderer();
     world.attach();
     const eye = await warm(world, gl);
+    world.frame(800, 400, 1 / 60, gl, eye);
+    expect(world.inspect()).toMatchObject({ phase: "lit", levelA: 1 });
+    expect(runUntilStill(world, gl, eye)).toBeGreaterThanOrEqual(0);
+    world.detach();
+  });
+
+  it("strikes with a flicker when switched on, then holds lit and stops drawing", async () => {
+    document.documentElement.dataset.theme = "dark";
+    const world = createBenchWorld();
+    const { gl } = fakeRenderer();
+    world.attach();
+    const eye = await warm(world, gl);
+    setPower("off");
+    runUntilStill(world, gl, eye);
+    expect(world.inspect().phase).toBe("cold");
+    setPower("on");
     const levels: number[] = [];
     for (let i = 0; i < 40; i++) {
       world.frame(800, 400, 1 / 120, gl, eye);
@@ -280,6 +296,9 @@ describe("the bench world", () => {
     const { gl } = fakeRenderer();
     world.attach();
     const eye = await warm(world, gl);
+    setPower("off");
+    runUntilStill(world, gl, eye);
+    setPower("on");
     world.frame(800, 400, 1 / 60, gl, eye);
     expect(world.inspect().phase).toBe("striking");
     sceneStore.setState({ tier: 1 });

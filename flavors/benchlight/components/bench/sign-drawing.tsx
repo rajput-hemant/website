@@ -1,10 +1,6 @@
-import { sheetOf } from "@/flavors/benchlight/lib/neon/pattern";
 import type { Sign } from "@/flavors/benchlight/lib/neon/sign";
-import { drawingOf, UNIT } from "@/flavors/benchlight/lib/neon/svg";
+import { drawingOf } from "@/flavors/benchlight/lib/neon/svg";
 import { cn } from "@/flavors/benchlight/lib/utils";
-
-/** Paint (blockout) on glass, in either light: a satin black. */
-const PAINT = "#16171a";
 
 /**
  * A sign drawn: the same geometry the live bench bends. Three layers, all
@@ -13,9 +9,13 @@ const PAINT = "#16171a";
  * - the pattern beneath, the tube's centre line in charcoal, a back-bend
  *   dashed where it runs behind (`.bn-pattern`);
  * - the tube cold (`.bn-cold`): clear, milky or tinted glass with its walls
- *   and a highlight, the back-bends painted out;
+ *   and a highlight;
  * - the tube lit (`.bn-hot`): a blurred halo, the gas's colour and its hot
- *   core, the back-bends dark.
+ *   core.
+ *
+ * The painted back-bends are drawn as a draughtsman draws what lies behind:
+ * a light, narrow line (`.bn-blockout`), so a small drawing reads as its
+ * letters, not as its paint. The bench draws them at full weight.
  *
  * Which of cold and lit shows is the CSS's (`--bn-lit`): the theme, the
  * page's pointing and the switch. It is decorative: the caption beside it
@@ -24,7 +24,6 @@ const PAINT = "#16171a";
 export function SignDrawing({
   sign,
   uid,
-  paper = false,
   item,
   focused = false,
   className,
@@ -32,36 +31,16 @@ export function SignDrawing({
   sign: Sign;
   /** Unique on the page: the drawing's paths are named from it. */
   uid: string;
-  /**
-   * Lay the sign on its pattern's paper, framed as the live bench frames
-   * it (the same margins), with the guide lines across the sheet.
-   */
-  paper?: boolean;
   /** The scene item it answers to, when it is a mark on a stage. */
   item?: string;
   focused?: boolean;
   className?: string | undefined;
 }) {
   const d = drawingOf(sign, 0.55);
-  let viewBox = d.viewBox;
-  if (paper) {
-    const s = sheetOf(sign);
-    viewBox = [
-      Math.round(s.x0 * UNIT),
-      Math.round(-s.y1 * UNIT),
-      Math.round((s.x1 - s.x0) * UNIT),
-      Math.round((s.y1 - s.y0) * UNIT),
-    ].join(" ");
-  }
+  const viewBox = d.viewBox;
   const [vx = 0, vy = 0, vw = 0, vh = 0] = viewBox.split(" ").map(Number);
   const t = d.tube;
   const id = (i: number, part: string) => `${uid}-${i}-${part}`;
-  const scale = sign.monogram ? 1.5 : 1;
-  const guides = paper
-    ? sign.legend.flatMap((_, i) =>
-        [0, 1].map((y) => Math.round(-(-i * 2.5 + y) * scale * UNIT))
-      )
-    : [];
   return (
     <svg
       viewBox={viewBox}
@@ -92,13 +71,6 @@ export function SignDrawing({
           </g>
         ))}
       </defs>
-      {guides.length > 0 ? (
-        <g className="bn-guides" fill="none" strokeWidth={1.2}>
-          {guides.map((y, i) => (
-            <line key={i} x1="-100000" x2="100000" y1={y} y2={y} />
-          ))}
-        </g>
-      ) : null}
       <g
         className="bn-pattern"
         fill="none"
@@ -129,9 +101,8 @@ export function SignDrawing({
             {u.back ? (
               <use
                 href={`#${id(i, "b")}`}
-                stroke={PAINT}
-                strokeWidth={t * 0.86}
-                opacity={0.62}
+                className="bn-blockout"
+                strokeWidth={t * 0.34}
               />
             ) : null}
             <use
@@ -165,8 +136,8 @@ export function SignDrawing({
             {u.back ? (
               <use
                 href={`#${id(i, "b")}`}
-                stroke={PAINT}
-                strokeWidth={t * 0.92}
+                className="bn-blockout"
+                strokeWidth={t * 0.34}
               />
             ) : null}
             <use
@@ -189,7 +160,7 @@ export function SignDrawing({
         {d.units.flatMap((u, i) =>
           u.electrodes.map((e, k) => (
             <g key={`${i}-${k}`}>
-              <circle cx={e.x} cy={e.y} r={t * 0.95} fill={PAINT} />
+              <circle cx={e.x} cy={e.y} r={t * 0.8} className="bn-electrode" />
               <circle
                 cx={e.x}
                 cy={e.y}

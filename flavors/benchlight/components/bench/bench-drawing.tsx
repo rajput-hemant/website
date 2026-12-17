@@ -1,0 +1,177 @@
+import {
+  fillName,
+  signNo,
+  X_HEIGHT_MM,
+  type Sign,
+} from "@/flavors/benchlight/lib/neon/sign";
+import { benchDrawingOf } from "@/flavors/benchlight/lib/neon/svg";
+import { cn } from "@/flavors/benchlight/lib/utils";
+
+/** Paint (blockout) on glass, in either light: a satin black. */
+const PAINT = "#16171a";
+/** An electrode's sleeve and its copper lead. */
+const SLEEVE = "#9a9fa5";
+const COPPER = "#b87a4b";
+
+/** Runs of spaces kept as the pattern's canvas sets them (SVG collapses them). */
+const spaced = (text: string) =>
+  text.replace(/ {2,}/g, (m) => "\u00a0".repeat(m.length));
+
+/**
+ * A sign on its pattern as the live bench shows it: the same eye, the same
+ * 3D centre line (drops and electrodes included), projected, and framed as
+ * the camera frames it (`xMidYMid meet` is the camera's zoom), so the live
+ * bench lands on the drawing at the hand-off. The paper's pattern lies
+ * beneath: guides, the charcoal centre line with its back-bends dashed,
+ * the electrode rings, and the job written on it where the stage is wide
+ * enough to read it. Lit or cold is the CSS's (`--bn-lit`), as on a card.
+ */
+export function BenchDrawing({
+  sign,
+  uid,
+  item,
+  focused = false,
+  className,
+}: {
+  sign: Sign;
+  /** Unique on the page: the drawing's paths are named from it. */
+  uid: string;
+  item?: string;
+  focused?: boolean;
+  className?: string | undefined;
+}) {
+  const d = benchDrawingOf(sign);
+  const t = d.tube;
+  const id = (i: number, part: string) => `${uid}-${i}-${part}`;
+  return (
+    <svg
+      viewBox={d.viewBox}
+      preserveAspectRatio="xMidYMid meet"
+      aria-hidden
+      focusable="false"
+      data-scene-item={item}
+      data-focus={focused ? "" : undefined}
+      className={cn("bn-sign", className)}
+    >
+      <defs>
+        <filter
+          id={id(0, "glow")}
+          filterUnits="userSpaceOnUse"
+          {...d.bounds}
+          colorInterpolationFilters="sRGB"
+        >
+          <feGaussianBlur stdDeviation={t * 1.15} />
+        </filter>
+        {d.units.map((u, i) => (
+          <g key={i}>
+            <path id={id(i, "l")} d={u.lit} />
+            {u.back ? <path id={id(i, "b")} d={u.back} /> : null}
+          </g>
+        ))}
+      </defs>
+      <g className="bn-guides" fill="none" strokeWidth={d.pen * 0.55}>
+        {d.guides.map((g, i) => (
+          <line key={i} x1={g.x1} x2={g.x2} y1={g.y} y2={g.y} />
+        ))}
+      </g>
+      <g
+        className="bn-pattern"
+        fill="none"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={d.pen}
+      >
+        {d.units.map((u, i) => (
+          <g key={i}>
+            <path d={u.line} />
+            {u.dashed ? (
+              <path d={u.dashed} strokeDasharray={d.dash.join(" ")} />
+            ) : null}
+            {u.rings.map((r, k) => (
+              <ellipse key={k} cx={r.cx} cy={r.cy} rx={r.rx} ry={r.ry} />
+            ))}
+          </g>
+        ))}
+      </g>
+      <g className="bn-job" fontSize={d.job.size}>
+        <text x={d.job.x} y={d.job.y - d.job.lead}>
+          {spaced(
+            `X-HT ${X_HEIGHT_MM} MM   ${sign.stats.electrodes} ELECTRODES   SEEN FROM THE FACE`
+          )}
+        </text>
+        <text x={d.job.x} y={d.job.y}>
+          {spaced(
+            `No. ${signNo(sign.index)}   ${sign.diameter} MM   ${fillName(sign.fill).toUpperCase()}`
+          )}
+        </text>
+      </g>
+      <g fill="none" strokeLinecap="round" strokeLinejoin="round">
+        {d.units.map((u, i) => (
+          <g key={i}>
+            <path d={u.leads} stroke={COPPER} strokeWidth={t * 0.18} />
+            <path d={u.housings} stroke={SLEEVE} strokeWidth={d.housing} />
+          </g>
+        ))}
+      </g>
+      <g
+        className="bn-cold"
+        fill="none"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        {d.units.map((u, i) => (
+          <g key={i}>
+            {u.back ? (
+              <use href={`#${id(i, "b")}`} stroke={PAINT} strokeWidth={t} />
+            ) : null}
+            <use
+              href={`#${id(i, "l")}`}
+              className="bn-glass-wall"
+              strokeWidth={t}
+            />
+            <use
+              href={`#${id(i, "l")}`}
+              stroke={u.fill.cold}
+              strokeOpacity={0.7}
+              strokeWidth={t * 0.7}
+            />
+            <use
+              href={`#${id(i, "l")}`}
+              stroke="#ffffff"
+              strokeOpacity={0.85}
+              strokeWidth={t * 0.16}
+              transform={`translate(${-t * 0.14} ${-t * 0.16})`}
+            />
+          </g>
+        ))}
+      </g>
+      <g
+        className="bn-hot"
+        fill="none"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        {d.units.map((u, i) => (
+          <g key={i}>
+            {u.back ? (
+              <use href={`#${id(i, "b")}`} stroke={PAINT} strokeWidth={t} />
+            ) : null}
+            <use
+              href={`#${id(i, "l")}`}
+              stroke={u.fill.lit}
+              strokeOpacity={0.75}
+              strokeWidth={t * 2.4}
+              filter={`url(#${id(0, "glow")})`}
+            />
+            <use href={`#${id(i, "l")}`} stroke={u.fill.lit} strokeWidth={t} />
+            <use
+              href={`#${id(i, "l")}`}
+              stroke={u.fill.core}
+              strokeWidth={t * 0.42}
+            />
+          </g>
+        ))}
+      </g>
+    </svg>
+  );
+}

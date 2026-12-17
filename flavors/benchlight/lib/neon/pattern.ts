@@ -1,6 +1,9 @@
 import type { Pt } from "./path";
 import { endsOf, fillName, signNo, X_HEIGHT_MM, type Sign } from "./sign";
 
+/** The job's lettering on the pattern, in x-heights. */
+export const JOB_SIZE = 0.18;
+
 /** The paper under a sign, in x-heights: the sign's box and a margin. */
 export type Sheet = { x0: number; y0: number; x1: number; y1: number };
 
@@ -85,7 +88,9 @@ export function drawPattern(
   sheet: Sheet,
   w: number,
   h: number,
-  colours: { paper: string; line: string; guide: string; mono?: string }
+  colours: { paper: string; line: string; guide: string; mono?: string },
+  /** Write the job on it: only where the frame is large enough to read it. */
+  writeJob = true
 ) {
   const m = mapper(sheet, w, h);
   ctx.save();
@@ -135,9 +140,13 @@ export function drawPattern(
     }
   }
   // The job's ticket, as the bender writes it on the pattern.
+  if (!writeJob) {
+    ctx.restore();
+    return;
+  }
   ctx.fillStyle = colours.line;
   ctx.textBaseline = "alphabetic";
-  const size = Math.max(9, m.scale * 0.16);
+  const size = Math.max(9, m.scale * JOB_SIZE);
   ctx.font = `500 ${size}px ${colours.mono ?? "ui-monospace, Menlo, monospace"}`;
   // Anchored to the sign, not the paper's edge, so it stays by its job.
   const left = m.x({ x: sign.box.x0 - 0.9, y: 0, z: 0 });

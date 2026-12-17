@@ -21,7 +21,8 @@ export function World() {
       state.size.height * state.viewport.dpr,
       delta,
       state.gl,
-      state.camera
+      state.camera,
+      state.size.width
     );
   });
   return (

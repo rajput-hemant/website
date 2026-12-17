@@ -1,5 +1,14 @@
-import type { Pt } from "./path";
+import { pt, type Pt } from "./path";
+import { JOB_SIZE } from "./pattern";
 import { endsOf, type Fill, type Sign } from "./sign";
+import {
+  BEHIND,
+  ELECTRODE_GIRTH,
+  ELECTRODE_LENGTH,
+  FACE,
+  unitPath,
+} from "./tube";
+import { project, VIEW_UNIT, viewOf } from "./view";
 
 /** Drawing units to the x-height: a pattern drawn at 100 to the x-height. */
 export const UNIT = 100;
@@ -71,5 +80,195 @@ export function drawingOf(sign: Sign, margin = MARGIN): SignDrawing {
     height,
     tube: sign.radius * 2 * UNIT,
     units,
+  };
+}
+
+/* ---- the bench as the eye sees it ---- */
+
+export type BenchUnitDrawing = {
+  fill: Fill;
+  /** The glass at the face, and the painted runs behind it (drops included). */
+  lit: string;
+  back: string;
+  /** Each electrode's housing, as a short thick line, and its lead. */
+  housings: string;
+  leads: string;
+  /** The pattern on the paper beneath: centre line, back-bends dashed. */
+  line: string;
+  dashed: string;
+  /** The rings drawn on the pattern where the electrodes go. */
+  rings: { cx: number; cy: number; rx: number; ry: number }[];
+};
+
+export type BenchDrawing = {
+  /** The frame, centred on the eye's aim: fitted with `xMidYMid meet`. */
+  viewBox: string;
+  /** Room enough for everything drawn beyond the frame. */
+  bounds: { x: number; y: number; width: number; height: number };
+  /** The tube's width at the face, and an electrode housing's. */
+  tube: number;
+  housing: number;
+  /** The pattern's lines on the paper. */
+  pen: number;
+  dash: [number, number];
+  guides: { x1: number; x2: number; y: number }[];
+  units: BenchUnitDrawing[];
+  /** Where the job is written on the pattern, and how large. */
+  job: { x: number; y: number; size: number; lead: number };
+};
+
+/**
+ * The sign on its pattern as the live bench's camera sees it: every point
+ * of the same 3D centre line the mesh is built on, projected through the
+ * same eye, so the drawing and the live bench line up at the hand-off.
+ * Units are `VIEW_UNIT` to the tangent; y runs down.
+ */
+export function benchDrawingOf(sign: Sign): BenchDrawing {
+  const view = viewOf(sign);
+  const p = { x: 0, y: 0, depth: 1 };
+  const k = VIEW_UNIT;
+  const at = (x: number, y: number, z: number) => {
+    project(view, x, y, z, p);
+    const r = (v: number) => Math.round(v * k * 10) / 10;
+    return `${r(p.x)} ${r(-p.y)}`;
+  };
+  const trail = (points: readonly Pt[], z?: number) => {
+    let d = "";
+    points.forEach((q, i) => {
+      d += `${i === 0 ? "M" : "L"}${at(q.x, q.y, z ?? q.z)}`;
+    });
+    return d;
+  };
+  const scaleAt = (z: number) => {
+    project(view, view.target.x, view.target.y, z, p);
+    return k / p.depth;
+  };
+  const face = scaleAt(FACE);
+  const paper = scaleAt(0);
+  const bendRadius = Math.max(sign.radius * 2.2, 0.08);
+  const units = sign.units.map((unit): BenchUnitDrawing => {
+    const path = unitPath(unit, bendRadius);
+    let lit = "";
+    let back = "";
+    // Split the line where it passes the face, sharing the point it turns at.
+    let run: Pt[] = [];
+    let behind: boolean | null = null;
+    const flush = () => {
+      if (run.length > 1) {
+        if (behind) back += trail(run);
+        else lit += trail(run);
+      }
+    };
+    for (const q of path) {
+      const b = q.z < BEHIND;
+      if (behind !== null && b !== behind) {
+        const last = run[run.length - 1];
+        flush();
+        run = last ? [last] : [];
+      }
+      behind = b;
+      run.push(q);
+    }
+    flush();
+    let housings = "";
+    let leads = "";
+    const ends: [Pt | undefined, Pt | undefined][] = [
+      [path[0], path[1]],
+      [path[path.length - 1], path[path.length - 2]],
+    ];
+    for (const [end, inner] of ends) {
+      if (!end || !inner) continue;
+      const dir = end.x >= inner.x ? 1 : -1;
+      const foot = end.x + dir * ELECTRODE_LENGTH;
+      const R = sign.radius * ELECTRODE_GIRTH;
+      housings += trail([
+        pt(end.x + dir * 0.06, end.y, end.z),
+        pt(foot - dir * R * 0.6, end.y, end.z),
+      ]);
+      leads += trail([
+        pt(foot, end.y, end.z),
+        pt(foot + dir * 0.12, end.y, end.z),
+        pt(foot + dir * 0.2, end.y, 0.014),
+        pt(foot + dir * 0.55, end.y - 0.1, 0.014),
+      ]);
+    }
+    const rings: BenchUnitDrawing["rings"] = [];
+    const flat = endsOf(unit);
+    if (flat) {
+      for (const e of [flat.start, flat.end]) {
+        const r = sign.radius * 1.9;
+        project(view, e.x, e.y, 0, p);
+        const cx = p.x * k;
+        const cy = -p.y * k;
+        project(view, e.x, e.y + r, 0, p);
+        const ry = Math.abs(-p.y * k - cy);
+        rings.push({
+          cx: Math.round(cx * 10) / 10,
+          cy: Math.round(cy * 10) / 10,
+          rx: Math.round(r * paper * 10) / 10,
+          ry: Math.round(ry * 10) / 10,
+        });
+      }
+    }
+    return {
+      fill: unit.fill,
+      lit,
+      back,
+      housings,
+      leads,
+      line: unit.runs
+        .filter((r) => r.lit)
+        .map((r) => trail(r.points, 0))
+        .join(""),
+      dashed: unit.runs
+        .filter((r) => !r.lit)
+        .map((r) => trail(r.points, 0))
+        .join(""),
+      rings,
+    };
+  });
+  const scale = sign.monogram ? 1.5 : 1;
+  const guides = sign.legend.flatMap((_, i) =>
+    [0, 1].map((g) => {
+      const yy = (-i * 2.5 + g) * scale;
+      project(view, sign.box.x0 - 0.9, yy, 0, p);
+      const x1 = p.x * k;
+      const y = -p.y * k;
+      project(view, sign.box.x1 + 0.9, yy, 0, p);
+      return {
+        x1: Math.round(x1),
+        x2: Math.round(p.x * k),
+        y: Math.round(y * 10) / 10,
+      };
+    })
+  );
+  project(view, sign.box.x0 - 0.9, sign.box.y0 - 0.85, 0, p);
+  const job = {
+    x: Math.round(p.x * k),
+    y: Math.round(-p.y * k),
+    size: Math.round(JOB_SIZE * paper * 10) / 10,
+    lead: Math.round(JOB_SIZE * 1.5 * paper * 10) / 10,
+  };
+  const hw = view.hw * k;
+  const hh = view.hh * k;
+  const r = (v: number) => Math.round(v);
+  return {
+    viewBox: `${r(-hw)} ${r(-hh)} ${r(hw * 2)} ${r(hh * 2)}`,
+    bounds: {
+      x: r(-hw * 4),
+      y: r(-hh * 4),
+      width: r(hw * 8),
+      height: r(hh * 8),
+    },
+    tube: Math.round(sign.radius * 2 * face * 10) / 10,
+    housing: Math.round(sign.radius * ELECTRODE_GIRTH * 2 * face * 10) / 10,
+    pen: Math.round(0.022 * paper * 10) / 10,
+    dash: [
+      Math.round(0.08 * paper * 10) / 10,
+      Math.round(0.07 * paper * 10) / 10,
+    ],
+    guides,
+    units,
+    job,
   };
 }

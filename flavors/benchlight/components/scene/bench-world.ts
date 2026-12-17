@@ -9,7 +9,6 @@ import {
 import {
   drawGlow,
   drawPattern,
-  sheetOf,
   type Sheet,
 } from "@/flavors/benchlight/lib/neon/pattern";
 import {
@@ -21,6 +20,7 @@ import {
 } from "@/flavors/benchlight/lib/neon/power";
 import { signFor, type Sign } from "@/flavors/benchlight/lib/neon/sign";
 import { FACE, tubeMesh } from "@/flavors/benchlight/lib/neon/tube";
+import { fovOf, paperOf, viewOf } from "@/flavors/benchlight/lib/neon/view";
 import {
   AdditiveBlending,
   BufferAttribute,
@@ -58,13 +58,16 @@ import {
 } from "./bench-shaders";
 import { lamp } from "./pointer";
 
-/** The camera's lean from straight down, radians: a bender's eye over the bench. */
-const TILT = 0.3;
 /** Radial segments of the tube per tier. */
 const RADIAL: Record<1 | 2, number> = { 1: 10, 2: 14 };
 /** The paper's widest, in canvas pixels, per tier. */
 const PAPER_MAX: Record<1 | 2, number> = { 1: 1280, 2: 2048 };
 const GLOW_WIDTH = 384;
+/**
+ * The narrowest stage, CSS pixels, on which the job written on the pattern
+ * is large enough to read; the drawn bench hides it below the same width.
+ */
+export const JOB_MIN_WIDTH = 896;
 /** How quickly the hand lamp comes and goes, per second. */
 const LAMP_EASE = 7;
 /** Milliseconds between looks at a fence. */
@@ -203,6 +206,12 @@ export function createBenchWorld() {
   const glowA: Glow = { level: 0, colour: 0, done: true };
   const glowB: Glow = { level: 0, colour: 0, done: true };
   let hurry = false;
+  /**
+   * The next sign shown is laid on the bench as the poster drew it: lit
+   * already if it should be, not struck again (a new page, or the bench
+   * first shown).
+   */
+  let laid = true;
   let lampW = 0;
   const lampAt = new Vector2();
   const probe = new Vector3();
@@ -228,7 +237,10 @@ export function createBenchWorld() {
   let published: string | null = null;
   let publishedIndex = -2;
   let aspect = 1;
+  let writeJob = true;
   let tierNow: 1 | 2 = 2;
+  /** The tier the sign's mesh was built for. */
+  let meshTier: 1 | 2 = 2;
 
   /* Colours, linear, set in place. */
   const lit0 = new Color();
@@ -429,6 +441,7 @@ export function createBenchWorld() {
     shown = -1;
     phase = "cold";
     levelA = levelB = 0;
+    laid = true;
     fitted = "";
   }
 
@@ -479,6 +492,7 @@ export function createBenchWorld() {
     levelA = levelB = 0;
     fitted = "";
     hurry = false;
+    laid = true;
     published = null;
     publishedIndex = -2;
     frames = 0;
@@ -502,6 +516,7 @@ export function createBenchWorld() {
     const sign = signOf(index);
     const g = new BufferGeometry();
     if (sign) {
+      meshTier = tierNow;
       const m = tubeMesh(sign, RADIAL[tierNow]);
       g.setAttribute("position", new BufferAttribute(m.positions, 3));
       g.setAttribute("normal", new BufferAttribute(m.normals, 3));
@@ -527,7 +542,7 @@ export function createBenchWorld() {
   function fit(camera: Camera) {
     const b = built;
     const sign = signOf(shown);
-    const key = `${shown}:${aspect.toFixed(2)}:${tierNow}:${paperTone.paper}`;
+    const key = `${shown}:${aspect.toFixed(2)}:${tierNow}:${paperTone.paper}:${writeJob}`;
     if (!b || key === fitted) return;
     fitted = key;
     if (!sign) {
@@ -535,21 +550,13 @@ export function createBenchWorld() {
       return;
     }
     b.tubeMesh.visible = true;
-    // The camera frames the sheet; the paper runs on past it on every side,
-    // so the tilted view, wider near the eye than far, never shows its edge.
-    const frame = sheetOf(sign, aspect);
-    const fw = frame.x1 - frame.x0;
-    const fh = frame.y1 - frame.y0;
-    sheet = {
-      x0: frame.x0 - fw * 0.16,
-      x1: frame.x1 + fw * 0.16,
-      y0: frame.y0 - fh * 0.35,
-      y1: frame.y1 + fh * 0.45,
-    };
+    // The eye is the sign's own (the drawn bench is projected through the
+    // same one); the frame's shape changes only the lens. The paper covers
+    // all the frame sees, and runs on past it.
+    const view = viewOf(sign);
+    sheet = paperOf(view, sign, aspect);
     const sw = sheet.x1 - sheet.x0;
     const sh = sheet.y1 - sheet.y0;
-    const cx = (frame.x0 + frame.x1) / 2;
-    const cy = (frame.y0 + frame.y1) / 2;
     v4(b.bench.uniforms, "uSheet", sheet.x0, sheet.y0, sheet.x1, sheet.y1);
     // A light from the far left of the room: the shadow falls down and right.
     v2(b.bench.uniforms, "uShadowShift", -0.1 / sw, 0.14 / sh);
@@ -583,7 +590,8 @@ export function createBenchWorld() {
         sheet,
         paper.canvas.width,
         paper.canvas.height,
-        paperTone
+        paperTone,
+        writeJob
       );
       b.paper.needsUpdate = true;
     }
@@ -599,22 +607,12 @@ export function createBenchWorld() {
       b.glow.needsUpdate = true;
     }
     if (camera instanceof PerspectiveCamera) {
-      const half = Math.tan((camera.fov * Math.PI) / 360);
-      const d = Math.max(
-        (fh * 0.5 * Math.cos(TILT)) / half,
-        (fw * 0.5) / (half * Math.max(0.1, aspect))
-      );
-      const cz = FACE * 0.4;
-      const aim = cy;
-      camera.position.set(
-        cx,
-        aim - d * Math.sin(TILT),
-        cz + d * Math.cos(TILT)
-      );
+      camera.fov = fovOf(view, aspect);
+      camera.position.set(view.eye.x, view.eye.y, view.eye.z);
       camera.up.set(0, 1, 0);
-      camera.lookAt(cx, aim, cz);
-      camera.near = Math.max(0.05, d * 0.2);
-      camera.far = d * 4 + 10;
+      camera.lookAt(view.target.x, view.target.y, view.target.z);
+      camera.near = Math.max(0.05, view.distance * 0.2);
+      camera.far = view.distance * 4 + 10;
       camera.updateProjectionMatrix();
     }
   }
@@ -718,9 +716,12 @@ export function createBenchWorld() {
     height: number,
     delta: number,
     renderer?: Painter,
-    camera?: Camera
+    camera?: Camera,
+    /** The stage's width in CSS pixels, when known. */
+    cssWidth?: number
   ) {
     if (!attached || !width || !height || !renderer || !camera) return;
+    writeJob = cssWidth === undefined || cssWidth >= JOB_MIN_WIDTH;
     if (lost(renderer)) return;
     frames++;
     tierNow = sceneStore.getState().tier === 2 ? 2 : 1;
@@ -734,6 +735,9 @@ export function createBenchWorld() {
       warmUp(camera, renderer);
       return;
     }
+
+    // A step down (or back up) rebuilds the glass with the tier's sides.
+    if (shown >= 0 && meshTier !== tierNow) swapTo(shown);
 
     const dt = Math.min(delta, 1 / 20);
     const hurried = hurry || !motionOn();
@@ -763,6 +767,10 @@ export function createBenchWorld() {
         phase = "cold";
         levelA = levelB = 0;
       }
+    }
+    if (laid && want === shown) {
+      laid = false;
+      if (litWanted && phase === "cold") phase = "lit";
     }
     if (want === shown) {
       if (litWanted && (phase === "cold" || phase === "cooling")) {

@@ -12,8 +12,8 @@ import type { Sign, Unit } from "./sign";
 export const FACE = 0.44;
 export const DIP = 0.19;
 /** An electrode's housing: its length, and its girth against the tube. */
-const ELECTRODE_LENGTH = 0.5;
-const ELECTRODE_GIRTH = 1.75;
+export const ELECTRODE_LENGTH = 0.5;
+export const ELECTRODE_GIRTH = 1.75;
 const WIRE = 0.014;
 /** The run from the last drop to an electrode, along the bench. */
 const LEAD = 0.16;
@@ -36,8 +36,13 @@ export type TubeMesh = {
   indices: Uint32Array;
 };
 
-/** Height under which a point of the tube is behind the face: painted. */
-const BEHIND = FACE - 1e-3;
+/**
+ * Height under which a point of the tube is behind the face: painted. The
+ * paint starts halfway down a drop, as a bender blocks out from the turn:
+ * the end of a stroke stays clear and round, and a short stroke (the dot
+ * of an i) is not swallowed by the paint at its two turns.
+ */
+export const BEHIND = FACE - DIP * 0.5;
 
 /**
  * A unit as one 3D line: down from its first electrode to the face, every
