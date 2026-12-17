@@ -35,6 +35,7 @@ function Marks({
       preserveAspectRatio="xMidYMid slice"
       aria-hidden
       focusable="false"
+      data-shape={drawing.width > drawing.height ? "wide" : "tall"}
       className={cn("absolute inset-0 block size-full", className)}
     >
       {drawing.labels.map((l) => (
@@ -63,6 +64,71 @@ function DataBox({ value }: { value: number }) {
         <span key={i} data-on={(value >> (13 - i)) & 1 ? "" : undefined} />
       ))}
     </span>
+  );
+}
+
+/**
+ * Each event's circled number, placed by the model in each plate shape (the
+ * wide drawing from 768px, the tall one below), and its name beside it.
+ */
+function Tags({
+  sources,
+  wide,
+  tall,
+  focus,
+}: {
+  sources: readonly EventSource[];
+  wide: Drawing;
+  tall: Drawing;
+  focus: number;
+}) {
+  return sources.map((source, i) => {
+    const w = wide.labels[i];
+    const t = tall.labels[i];
+    if (!w || !t) return null;
+    return (
+      <span
+        key={`${i}-${source.slug}`}
+        data-scene-item={eventItem(i)}
+        data-focus={i === focus ? "" : undefined}
+        data-wside={w.side}
+        data-tside={t.side}
+        className="fd-mark fd-tag absolute"
+        style={cssVars({
+          "--wx": pct(w.u),
+          "--wy": pct(w.v),
+          "--tx": pct(t.u),
+          "--ty": pct(t.v),
+        })}
+      >
+        <span className="fd-tag-figure">{figureOf(i)}</span>
+        {source.name ? (
+          <span className="fd-tag-name">{source.name}</span>
+        ) : null}
+      </span>
+    );
+  });
+}
+
+/** The film's own numbers along the foot of the frame. */
+function Strip({
+  roll,
+  picture,
+  view,
+}: {
+  roll: number;
+  picture: number;
+  view: number;
+}) {
+  return (
+    <div className="fd-strip">
+      <span className="fd-strip-text">
+        <span>Roll {roll}</span>
+        <span>Frame {picture}</span>
+        <span>View {view}</span>
+      </span>
+      <DataBox value={picture} />
+    </div>
   );
 }
 
@@ -129,40 +195,52 @@ export function ChamberPlate({
       <div aria-hidden className="pointer-events-none absolute inset-0 z-20">
         <Marks drawing={wideDrawing} focus={focus} className="max-md:hidden" />
         <Marks drawing={tallDrawing} focus={focus} className="md:hidden" />
-        {sources.map((source, i) => {
-          const w = wideDrawing.labels[i];
-          const t = tallDrawing.labels[i];
-          if (!w || !t) return null;
-          return (
-            <span
-              key={`${i}-${source.slug}`}
-              data-scene-item={eventItem(i)}
-              data-focus={i === focus ? "" : undefined}
-              data-wside={w.side}
-              data-tside={t.side}
-              className="fd-mark fd-tag absolute"
-              style={cssVars({
-                "--wx": pct(w.u),
-                "--wy": pct(w.v),
-                "--tx": pct(t.u),
-                "--ty": pct(t.v),
-              })}
-            >
-              <span className="fd-tag-figure">{figureOf(i)}</span>
-              {source.name ? (
-                <span className="fd-tag-name">{source.name}</span>
-              ) : null}
-            </span>
-          );
-        })}
-        <div className="fd-strip">
-          <span className="fd-strip-text">
-            <span>Roll {wide.roll}</span>
-            <span>Frame {wide.picture}</span>
-            <span>View {view}</span>
-          </span>
-          <DataBox value={wide.picture} />
-        </div>
+        <Tags
+          sources={sources}
+          wide={wideDrawing}
+          tall={tallDrawing}
+          focus={focus}
+        />
+        <Strip roll={wide.roll} picture={wide.picture} view={view} />
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The scanning table's loupe: the same frame as the tall plate, small and
+ * still, held beside the scanning log on wide screens so a row's pencil
+ * loop is seen while the big plate has scrolled away. It is only a
+ * drawing: the live scene keeps to the plate, and the loupe takes its
+ * marks from the same page hover. Hidden below lg and on paper.
+ */
+export function PlateLoupe({
+  sources,
+  idPrefix,
+  view,
+  className,
+}: {
+  sources: readonly EventSource[];
+  idPrefix: string;
+  view: number;
+  className?: string;
+}) {
+  const tall = chamberModel(sources, "tall");
+  const drawing = drawChamber(tall);
+  return (
+    <div
+      aria-hidden
+      data-print="hide"
+      className={cn(
+        "fd-plate fd-loupe relative aspect-[4/5] w-full overflow-hidden max-lg:hidden",
+        className
+      )}
+    >
+      <PlateDrawing drawing={drawing} id={`${idPrefix}-loupe`} />
+      <div className="pointer-events-none absolute inset-0 z-20">
+        <Marks drawing={drawing} focus={-1} className="" />
+        <Tags sources={sources} wide={drawing} tall={drawing} focus={-1} />
+        <Strip roll={tall.roll} picture={tall.picture} view={view} />
       </div>
     </div>
   );

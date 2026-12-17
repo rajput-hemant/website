@@ -6,7 +6,7 @@ export type ButtonSize = "sm" | "md";
 
 const variants: Record<ButtonVariant, string> = {
   /* Sumi on paper, ground-coloured type; red under the hand. */
-  ink: " bg-ink px-4.5 text-ground fine:hover:bg-accent",
+  ink: "fd-button-ink bg-ink px-4.5 text-ground fine:hover:bg-accent",
   outline:
     " px-4.5 text-ink shadow-[inset_0_0_0_1px_var(--color-line-strong)] fine:hover:shadow-[inset_0_0_0_1px_var(--color-ink)] aria-expanded:shadow-[inset_0_0_0_1px_var(--color-ink)]",
   quiet: "px-1.5 text-soft fine:hover:text-ink aria-expanded:text-ink",

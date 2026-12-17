@@ -249,19 +249,27 @@
     vector-effect: non-scaling-stroke;
   }
 
+  /*
+   * In drawing units, not non-scaling: Chromium measures the dash of a
+   * non-scaling stroke on screen while pathLength scales it in the
+   * drawing, which cut the loop short. A pencil mark grows with the print.
+   */
   .fd-pencil {
     fill: none;
     stroke: var(--color-accent);
-    stroke-width: 1.7;
+    stroke-width: 1.6;
     stroke-linecap: round;
     stroke-linejoin: round;
-    vector-effect: non-scaling-stroke;
     stroke-dasharray: 1 1;
     stroke-dashoffset: 1;
     opacity: 0;
     transition:
       stroke-dashoffset 520ms var(--ease-out),
       opacity 160ms linear;
+  }
+
+  [data-shape="tall"] .fd-pencil {
+    stroke-width: 1.5;
   }
 
   .fd-mark[data-hover] .fd-pencil,
@@ -369,6 +377,16 @@
     opacity: 1;
   }
 
+  /* The plate's invitation to bend the field, only while it can be bent. */
+  :root:not([data-motion="on"]) .fd-live-hint {
+    visibility: hidden;
+  }
+
+  /* The loupe is the tall plate at any width: its own measures. */
+  .fd-loupe .fd-tag {
+    font-size: min(2.6cqw, 0.75rem);
+  }
+
   /* The film's own numbers, printed along the foot of the frame. */
   .fd-strip {
     position: absolute;
@@ -392,6 +410,11 @@
       height: 11.75%;
       font-size: min(1.1cqw, 0.75rem);
     }
+  }
+
+  .fd-loupe .fd-strip {
+    height: 11%;
+    font-size: min(2.6cqw, 0.6875rem);
   }
 
   .fd-strip-text {
@@ -613,6 +636,12 @@
   a {
     color: black !important;
     text-decoration: none;
+  }
+
+  /* A filled button would print as a black block: an outline on paper. */
+  .fd-button-ink {
+    background: none !important;
+    box-shadow: inset 0 0 0 1px black !important;
   }
 
   html:has(.fd-sheet) {

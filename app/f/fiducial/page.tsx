@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ChamberPlate } from "@/flavors/fiducial/components/chamber/chamber-plate";
+import {
+  ChamberPlate,
+  PlateLoupe,
+} from "@/flavors/fiducial/components/chamber/chamber-plate";
 import { EventKey } from "@/flavors/fiducial/components/chamber/event-key";
 import { Page } from "@/flavors/fiducial/components/site/page";
 import { Container } from "@/flavors/fiducial/components/ui/container";
@@ -79,7 +82,10 @@ export default async function HomePage() {
             project&rsquo;s tools set how many tracks leave its vertex; its
             status, how fast they run.
           </figcaption>
-          <p className="label lg:col-span-4 lg:col-start-9 lg:text-right">
+          <p
+            data-print="hide"
+            className="fd-live-hint label lg:col-span-4 lg:col-start-9 lg:text-right"
+          >
             <span className="fine:hidden">
               Drag across the plate to bend the field
             </span>
@@ -117,7 +123,7 @@ export default async function HomePage() {
         aria-labelledby="key-heading"
         className="mt-section grid gap-x-12 gap-y-10 lg:grid-cols-12"
       >
-        <div className="lg:col-span-4">
+        <div className="print-keep lg:col-span-4">
           <p className="label">Scanning log</p>
           <h2 id="key-heading" className="mt-5 text-h2">
             The events
@@ -133,6 +139,12 @@ export default async function HomePage() {
               <span className="mt-1.5 block">{profile.availability}</span>
             </p>
           ) : null}
+          <PlateLoupe
+            sources={c.sources}
+            idPrefix="home"
+            view={4}
+            className="sticky top-8 mt-10"
+          />
         </div>
         <EventKey entries={c.entries} className="lg:col-span-8" />
       </Container>

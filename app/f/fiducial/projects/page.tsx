@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
-import { ChamberPlate } from "@/flavors/fiducial/components/chamber/chamber-plate";
+import {
+  ChamberPlate,
+  PlateLoupe,
+} from "@/flavors/fiducial/components/chamber/chamber-plate";
 import { EventKey } from "@/flavors/fiducial/components/chamber/event-key";
 import { Page } from "@/flavors/fiducial/components/site/page";
 import { Container } from "@/flavors/fiducial/components/ui/container";
@@ -87,7 +90,7 @@ export default async function ProjectsPage() {
         aria-labelledby="key-heading"
         className="mt-section grid gap-x-12 gap-y-10 lg:grid-cols-12"
       >
-        <div className="lg:col-span-4">
+        <div className="lg:col-span-12">
           <SectionHead
             id="key-heading"
             kicker="Scanning log"
@@ -95,7 +98,7 @@ export default async function ProjectsPage() {
             size="h3"
             className="border-b-0 pb-0"
           />
-          <dl className="mt-8 grid gap-4 border-t border-line pt-5 text-sm">
+          <dl className="mt-8 grid gap-4 border-t border-line pt-5 text-sm sm:grid-cols-2 lg:grid-cols-3 lg:gap-x-8 xl:grid-cols-5">
             {READING.map((row) => (
               <div key={row.status}>
                 <dt className="label text-ink">
@@ -113,6 +116,14 @@ export default async function ProjectsPage() {
               </dd>
             </div>
           </dl>
+        </div>
+        <div className="max-lg:hidden lg:col-span-4">
+          <PlateLoupe
+            sources={c.sources}
+            idPrefix="index"
+            view={4}
+            className="sticky top-8"
+          />
         </div>
         <EventKey entries={c.entries} className="lg:col-span-8" />
       </Container>
