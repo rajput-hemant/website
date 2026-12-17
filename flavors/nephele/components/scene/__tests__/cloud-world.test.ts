@@ -159,15 +159,26 @@ describe("the cloud world", () => {
     world.detach();
   });
 
-  it("forms at once on a device that cannot keep up, and sleeps", () => {
+  it("forms at once when the monitor steps the scene down, and sleeps", () => {
     const world = createCloudWorld();
     sceneStore.setState({ board: encodeBoard(sources, 1) });
     world.attach();
-    world.frame(1000, 500, 1 / 60);
-    for (let i = 0; i < 3; i++) world.frame(1000, 500, 0.2);
+    // Slow frames alone change nothing: scene time is capped per frame and
+    // a brief stall (a tab switch, a GC pause) must not pop the cloud in.
+    for (let i = 0; i < 4; i++) world.frame(1000, 500, 1 / 30);
+    expect(world.inspect().cover).toBeLessThan(0.2);
+    expect(settled.last).toBe(true);
+    // The monitor's verdict is what hurries it.
+    sceneStore.setState({ tier: 1 });
+    world.frame(1000, 500, 1 / 30);
     expect(world.inspect().cover).toBe(1);
-    world.frame(1000, 500, 0.2);
+    world.frame(1000, 500, 1 / 30);
     expect(settled.last).toBe(false);
+    // A later change forms at its own pace again.
+    setPageHover(0);
+    world.frame(1000, 500, 1 / 30);
+    expect(world.inspect().shown).toBe(0);
+    expect(world.inspect().cover).toBeLessThan(0.1);
     world.detach();
   });
 

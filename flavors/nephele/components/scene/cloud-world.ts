@@ -61,9 +61,6 @@ const SHEAR_C = 4.2;
 /** How far the wind may carry or shear a cloud, in stage widths. */
 const MOST_DRIFT = 0.055;
 const MOST_SHEAR = 0.07;
-/** A frame slower than this, SLOW_FRAMES in a row, hurries the forming. */
-const SLOW_FRAME = 0.1;
-const SLOW_FRAMES = 3;
 /** Below this everything is still and the clock may sleep. */
 const STILL = 0.0004;
 /** Ray steps through a cloud at each tier. */
@@ -250,9 +247,12 @@ export function createCloudWorld() {
   let scratch: Float32Array | null = null;
   let first = true;
   let frames = 0;
-  /** Consecutive slow frames: a device that cannot keep up. */
-  let slow = 0;
-  let lastWall = 0;
+  /**
+   * The monitor stepped the scene down a tier: this device cannot keep up,
+   * so whatever is condensing or clearing finishes on the next frame and
+   * the page is freed, instead of crawling on at a few frames a second.
+   */
+  let hurry = false;
   let bakes = 0;
   let published: string | null = null;
   let publishedIndex = -2;
@@ -465,6 +465,10 @@ export function createCloudWorld() {
         readStore();
         kick();
       }
+      if (s.tier > 0 && s.tier < prev.tier) {
+        hurry = true;
+        kick();
+      }
     });
     offHover = onPageHover(() => {
       hovered = pageHover();
@@ -496,8 +500,7 @@ export function createCloudWorld() {
     light = null;
     first = true;
     frames = 0;
-    slow = 0;
-    lastWall = 0;
+    hurry = false;
     published = null;
     publishedIndex = -2;
     windX = windY = drift = driftV = shear = shearV = lift = liftV = 0;
@@ -563,16 +566,8 @@ export function createCloudWorld() {
 
     const step = Math.min(dt, 1 / 20);
     const live = motionOn();
-    // On a device drawing under ten frames a second the cloud forms at
-    // once, so the scene settles and frees the page instead of crawling.
-    // Scene time is capped per frame, so this reads the wall clock; a gap
-    // of a second or more is a wake from sleep, not a slow frame.
-    const now = performance.now();
-    const wall = lastWall > 0 ? (now - lastWall) / 1000 : 0;
-    lastWall = now;
-    const lagging = Math.max(wall < 1 ? wall : 0, dt) > SLOW_FRAME;
-    slow = lagging ? slow + 1 : 0;
-    const hurried = slow >= SLOW_FRAMES;
+    const hurried = hurry;
+    hurry = false;
     let raised = false;
     const pending = takeGustInto(gust) || pointerWind.take(gust);
     if (pending && live) {
