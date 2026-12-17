@@ -62,8 +62,7 @@ export function SignCard({
         </span>
         <span className="bn-numbers">{specLine(sign)}</span>
         <span className="label">
-          {STATUS_NAME[sign.status] ?? sign.status} ·{" "}
-          {card.year ?? "Undated"}
+          {STATUS_NAME[sign.status] ?? sign.status} · {card.year ?? "Undated"}
         </span>
       </span>
     </Link>

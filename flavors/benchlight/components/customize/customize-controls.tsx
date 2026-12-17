@@ -4,7 +4,11 @@ import * as React from "react";
 import { SegmentedControl } from "@/flavors/benchlight/components/ui/segmented-control";
 import { Switch } from "@/flavors/benchlight/components/ui/switch";
 import type { SceneLevel, Theme } from "@/flavors/benchlight/lib/prefs";
-import { resetPrefs, setPrefs, usePrefs } from "@/flavors/benchlight/lib/prefs-store";
+import {
+  resetPrefs,
+  setPrefs,
+  usePrefs,
+} from "@/flavors/benchlight/lib/prefs-store";
 import { voices } from "@/flavors/benchlight/lib/sound/voices";
 
 import { playVoice } from "@/lib/sound";

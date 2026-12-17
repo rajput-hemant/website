@@ -31,7 +31,10 @@
   --color-soft: light-dark(#43464b, #bdb7ad);
   --color-faint: light-dark(#585b61, #9b968d);
   --color-line: light-dark(rgb(22 24 27 / 0.14), rgb(236 231 222 / 0.13));
-  --color-line-strong: light-dark(rgb(22 24 27 / 0.48), rgb(236 231 222 / 0.42));
+  --color-line-strong: light-dark(
+    rgb(22 24 27 / 0.48),
+    rgb(236 231 222 / 0.42)
+  );
 
   --color-accent: light-dark(#a8330d, #ff8257);
   --color-danger: light-dark(#a3170f, #ff8f7a);
@@ -54,7 +57,10 @@
   --color-stage-paper: light-dark(#e9e4d8, #15161a);
   --color-stage-steel: light-dark(#9ca1a6, #08090a);
   --color-stage-line: light-dark(rgb(59 58 55 / 0.62), rgb(236 231 222 / 0.16));
-  --color-stage-guide: light-dark(rgb(120 150 178 / 0.55), rgb(120 150 178 / 0.12));
+  --color-stage-guide: light-dark(
+    rgb(120 150 178 / 0.55),
+    rgb(120 150 178 / 0.12)
+  );
   --color-glass-wall: light-dark(#6f7b7e, #3a4245);
 }
 
@@ -63,7 +69,8 @@
     var(--font-shop), "Archivo", ui-sans-serif, system-ui, sans-serif;
   --font-sans:
     var(--font-shop), "Archivo", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-order), "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  --font-mono:
+    var(--font-order), "IBM Plex Mono", ui-monospace, Menlo, monospace;
   --font-serif: var(--font-display);
 
   --text-label: 0.71875rem;
@@ -247,7 +254,9 @@
 
   .bn-sheet {
     background: var(--color-stage-paper);
-    box-shadow: 0 1px 0 rgb(0 0 0 / 0.18), 0 6px 16px -10px rgb(0 0 0 / 0.5);
+    box-shadow:
+      0 1px 0 rgb(0 0 0 / 0.18),
+      0 6px 16px -10px rgb(0 0 0 / 0.5);
   }
 
   /*
@@ -331,8 +340,14 @@
     }
   }
 
-  :root[data-motion="on"]:not([data-theme="dark"]) .bn-stage:not([data-power]) .bn-mark[data-hover] .bn-hot,
-  :root[data-motion="on"]:not([data-theme="dark"]) .bn-stage[data-power="auto"] .bn-mark[data-hover] .bn-hot {
+  :root[data-motion="on"]:not([data-theme="dark"])
+    .bn-stage:not([data-power])
+    .bn-mark[data-hover]
+    .bn-hot,
+  :root[data-motion="on"]:not([data-theme="dark"])
+    .bn-stage[data-power="auto"]
+    .bn-mark[data-hover]
+    .bn-hot {
     animation: bn-strike 700ms linear both;
   }
 
@@ -459,7 +474,9 @@
       color: var(--color-accent);
     }
 
-    :root[data-motion="on"]:not([data-theme="dark"]) .bn-card-link:hover .bn-hot {
+    :root[data-motion="on"]:not([data-theme="dark"])
+      .bn-card-link:hover
+      .bn-hot {
       animation: bn-strike 700ms linear both;
     }
   }

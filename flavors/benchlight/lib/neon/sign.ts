@@ -359,8 +359,7 @@ export function signFor(source: SignSource, index: number): Sign {
     curves += made.curves;
     units.push({
       role: "swash",
-      fill:
-        fill.warm === "neon" ? FILLS["mercury-clear"] : FILLS["neon-clear"],
+      fill: fill.warm === "neon" ? FILLS["mercury-clear"] : FILLS["neon-clear"],
       runs: made.runs,
     });
   }

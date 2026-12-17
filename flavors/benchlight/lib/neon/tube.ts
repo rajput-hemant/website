@@ -19,10 +19,12 @@ const WIRE = 0.014;
 const LEAD = 0.16;
 
 /** What each vertex is: glass, painted glass, an electrode, a lead. */
-export const KIND = { glass: 0, paint: 1, electrode: 2, wire: 3 } satisfies Record<
-  string,
-  number
->;
+export const KIND = {
+  glass: 0,
+  paint: 1,
+  electrode: 2,
+  wire: 3,
+} satisfies Record<string, number>;
 
 export type TubeMesh = {
   positions: Float32Array;
@@ -195,7 +197,16 @@ function tube(
       const ox = nx * c + px * s;
       const oy = ny * c + py * s;
       const oz = nz * c + pz * s;
-      b.vertex(p.x + ox * r, p.y + oy * r, p.z + oz * r, ox, oy, oz, kind, fill);
+      b.vertex(
+        p.x + ox * r,
+        p.y + oy * r,
+        p.z + oz * r,
+        ox,
+        oy,
+        oz,
+        kind,
+        fill
+      );
     }
   }
   b.stitch(base, n, radial);

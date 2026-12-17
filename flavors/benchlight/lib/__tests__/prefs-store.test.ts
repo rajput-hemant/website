@@ -1,6 +1,10 @@
 // @vitest-environment jsdom
 import * as React from "react";
-import { defaultPrefs, PREFS_KEY, type Prefs } from "@/flavors/benchlight/lib/prefs";
+import {
+  defaultPrefs,
+  PREFS_KEY,
+  type Prefs,
+} from "@/flavors/benchlight/lib/prefs";
 import type * as PrefsStoreModule from "@/flavors/benchlight/lib/prefs-store";
 import { act, renderHook } from "@testing-library/react";
 import { renderToString } from "react-dom/server";

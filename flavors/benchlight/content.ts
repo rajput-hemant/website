@@ -14,7 +14,13 @@ export type Page = NavItem & {
  * rest from the footer and ⌘K.
  */
 export const pages: readonly Page[] = [
-  { href: "/", label: "Home", key: "h", part: "The shop front", primary: false },
+  {
+    href: "/",
+    label: "Home",
+    key: "h",
+    part: "The shop front",
+    primary: false,
+  },
   {
     href: "/projects",
     label: "Projects",

@@ -309,7 +309,10 @@ export const GLYPHS: Readonly<Record<string, Glyph>> = {
   },
   ".": { w: 0.2, strokes: [line(0.1, 0, 0.1, 0.13)] },
   "-": { w: 0.6, strokes: [line(0.05, 0.5, 0.55, 0.5)] },
-  "+": { w: 0.8, strokes: [line(0.4, 0.15, 0.4, 0.85), line(0.05, 0.5, 0.75, 0.5)] },
+  "+": {
+    w: 0.8,
+    strokes: [line(0.4, 0.15, 0.4, 0.85), line(0.05, 0.5, 0.75, 0.5)],
+  },
   "?": {
     w: 0.8,
     strokes: [

@@ -68,8 +68,8 @@ export async function SiteFooter() {
           <p>
             © {new Date().getFullYear()} {site.name}.{" "}
             <span className="caption">
-              Benchlight: a neon bender&rsquo;s bench, every project a sign
-              bent in glass. Set in Archivo and IBM Plex Mono.
+              Benchlight: a neon bender&rsquo;s bench, every project a sign bent
+              in glass. Set in Archivo and IBM Plex Mono.
             </span>
           </p>
           <div className="flex flex-wrap items-center gap-x-8">

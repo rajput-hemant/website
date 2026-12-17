@@ -107,9 +107,9 @@ export default async function HomePage() {
         <p className="mt-6 max-w-[60ch] text-soft">
           {capital(plural(count, "sign"))}, one for every project, each bent
           from a single run of tube over its paper pattern. A project&rsquo;s
-          status chooses the gas and the glass, its tools the bore of the
-          tube, and a featured project carries a swash beneath its name in a
-          second gas. Point at a sign and it is fired up on the bench.
+          status chooses the gas and the glass, its tools the bore of the tube,
+          and a featured project carries a swash beneath its name in a second
+          gas. Point at a sign and it is fired up on the bench.
         </p>
         <SignCards
           cards={c.cards}

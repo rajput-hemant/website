@@ -265,11 +265,7 @@ export default async function ProjectPage({ params }: Props) {
             Every sign
           </Link>
           {next ? (
-            <Neighbour
-              card={next}
-              label={`No. ${signNo(index + 1)} →`}
-              end
-            />
+            <Neighbour card={next} label={`No. ${signNo(index + 1)} →`} end />
           ) : null}
         </div>
       </Container>
