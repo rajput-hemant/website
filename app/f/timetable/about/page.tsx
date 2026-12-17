@@ -51,15 +51,20 @@ export default async function AboutPage() {
         scene="about"
       />
 
+      {/* Below 640px the section head stacks its aside, which left the pylon
+          alone on a row between the heading and the bio. There it stands
+          smaller at the head's right instead, level with the kicker, and the
+          heading keeps clear of it. */}
       <Section
         id="guide"
         kicker="General information"
         title="About this station"
+        className="relative max-sm:[&_h2]:pr-14"
         aside={
           <SceneView
             id="pylon"
             poster={<PylonPoster />}
-            className="h-28 w-14 cursor-grab touch-pan-y active:cursor-grabbing"
+            className="h-28 w-14 cursor-grab touch-pan-y active:cursor-grabbing max-sm:absolute max-sm:top-[calc(3px+1rem)] max-sm:right-gutter max-sm:h-20 max-sm:w-10"
           />
         }
       >
