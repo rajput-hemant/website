@@ -54,6 +54,8 @@
   --color-scene-plinth: light-dark(#c6a477, #8a6f4c);
   --color-scene-ground: light-dark(#9a9994, #4a3d30);
   --color-scene-flock: light-dark(#c9cbc4, #8b8d88);
+  /* The section cut's poché: a warm grey a step off the card, under hatching. */
+  --color-scene-cut: light-dark(#d9d3c7, #a69c8c);
   --color-scene-sun: light-dark(#fff8ee, #fff0da);
   --color-scene-low: light-dark(#ffc795, #ffc795);
 }

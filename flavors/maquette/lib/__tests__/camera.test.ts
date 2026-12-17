@@ -11,6 +11,7 @@ import {
   FOV,
   MARGIN,
   projector,
+  unproject,
 } from "@/flavors/maquette/lib/scene/camera";
 import { poses } from "@/flavors/maquette/lib/scene/poses";
 import { solar } from "@/flavors/maquette/lib/sun";
@@ -121,5 +122,22 @@ describe("the shared camera fit", () => {
     );
     const y = (d: typeof rest) => d.blocks.find((b) => b.id === id)?.pin.y ?? 0;
     expect(y(up)).toBeLessThan(y(rest) - 5);
+  });
+
+  it("finds the point on the card under a stage pixel (unproject inverts the projector)", () => {
+    for (const pose of Object.values(poses)) {
+      const view = fitView(boundsOf(home), pose.yaw, pose.pitch, 1.6);
+      const project = projector(view, 800, 500);
+      for (const p of [
+        { x: 0, y: 0.03, z: 0 },
+        { x: 2.1, y: 0.03, z: -1.4 },
+        { x: -3, y: 0.03, z: 1.2 },
+      ]) {
+        const s = project(p);
+        const back = unproject(view, 800, 500, s.x, s.y, p.y);
+        expect(back?.x).toBeCloseTo(p.x, 4);
+        expect(back?.z).toBeCloseTo(p.z, 4);
+      }
+    }
   });
 });

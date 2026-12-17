@@ -1,18 +1,23 @@
 import * as React from "react";
+import { dropBlock, modelStore } from "@/flavors/maquette/lib/model-store";
 import {
   BAY,
+  boardShape,
   parseBoard,
+  siteOf,
   type Block,
+  type Board,
   type Material,
+  type Site,
 } from "@/flavors/maquette/lib/model";
 import {
   blockCenter,
   boundsOf,
   CARD,
   LIFT,
-  PLINTH,
+  plinthOf,
   REVEAL,
-  SITE,
+  siteSize,
   STOREY,
 } from "@/flavors/maquette/lib/scene/axo";
 import {
@@ -20,9 +25,11 @@ import {
   fitScratch,
   fitView,
   FOV,
+  type Eye,
   type V3,
   type View,
 } from "@/flavors/maquette/lib/scene/camera";
+import { dropClick } from "@/flavors/maquette/lib/scene/drop-input";
 import { placePins } from "@/flavors/maquette/lib/scene/labels";
 import { poseFor, type Pose } from "@/flavors/maquette/lib/scene/poses";
 import { lightAt, lightVector } from "@/flavors/maquette/lib/sun";
@@ -35,6 +42,7 @@ import {
   Color,
   CylinderGeometry,
   DirectionalLight,
+  DoubleSide,
   Group,
   HemisphereLight,
   IcosahedronGeometry,
@@ -45,9 +53,13 @@ import {
   NeutralToneMapping,
   PCFShadowMap,
   PerspectiveCamera,
+  Plane,
   PlaneGeometry,
+  Raycaster,
+  RepeatWrapping,
   ShadowMaterial,
   SpotLight,
+  Vector2,
   Vector3,
   type WebGLRenderer,
 } from "three";
@@ -60,6 +72,7 @@ import { releaseGpu } from "@/lib/scene/release";
 import { sceneStore, type SceneState } from "@/lib/scene/store";
 import { SceneMonitor } from "@/components/semantic/scene/scene-monitor";
 
+/** Trees on the full site; a smaller site gets fewer, the project page's turntable none. */
 const TREES = 6;
 const MATERIALS: readonly (Material | "plinth")[] = [
   "card",
@@ -68,6 +81,8 @@ const MATERIALS: readonly (Material | "plinth")[] = [
   "wood",
   "plinth",
 ];
+/** How far a storey not yet built hangs above its place on the work page, model units. */
+const DROP = 0.9;
 
 /** A seeded jitter in -0.5..0.5, so trees stand where they stood last visit. */
 const jitter = (k: number) => {
@@ -92,7 +107,40 @@ function contactTexture() {
   return new CanvasTexture(canvas);
 }
 
-type Piece = { block: Block; group: Group; lift: { value: number } };
+/** The section's poché: hatching at 45 degrees, as a drawing marks a cut, drawn once. */
+function hatchTexture() {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 64;
+  const g = canvas.getContext("2d");
+  if (g) {
+    g.fillStyle = "#ffffff";
+    g.fillRect(0, 0, 64, 64);
+    g.strokeStyle = "rgba(0,0,0,0.5)";
+    g.lineWidth = 3;
+    for (let k = -64; k <= 64; k += 16) {
+      g.beginPath();
+      g.moveTo(k, 64);
+      g.lineTo(k + 64, 0);
+      g.stroke();
+    }
+  }
+  const texture = new CanvasTexture(canvas);
+  texture.wrapS = texture.wrapT = RepeatWrapping;
+  return texture;
+}
+
+type Piece = {
+  block: Block;
+  group: Group;
+  /** Lifted off the site: pointed at, focused, or the page's own. */
+  lift: { value: number };
+  /** Set down: 1 in place, 0 hanging above it (a storey not yet built, a block still falling). */
+  set: { value: number };
+  /** Its own material, when the section plane clips it. */
+  own: MeshStandardMaterial | null;
+  /** The cut faces, one per storey band, moved with the plane. */
+  caps: Group | null;
+};
 
 /** Steps the inspect and poses its group; whether it still moves. */
 type InspectFrame = (object: Posable, dt: number) => boolean;
@@ -159,6 +207,12 @@ export function createWorld(
     metalness: 0,
     flatShading: true,
   });
+  const hatch = new MeshStandardMaterial({
+    roughness: 0.95,
+    metalness: 0,
+    map: hatchTexture(),
+    side: DoubleSide,
+  });
 
   const unit = new BoxGeometry(1, 1, 1);
   const box = (
@@ -176,29 +230,19 @@ export function createWorld(
     return mesh;
   };
 
-  // The plinth, its card, a floor that only takes shadow, and a contact pool.
-  box(
-    rig,
-    mats.plinth,
-    [PLINTH.w, PLINTH.h - 0.012, PLINTH.d],
-    [0, -PLINTH.h / 2 - 0.006, 0]
-  );
+  // The plinth, its card, a floor that only takes shadow, and a contact pool;
+  // sized to each board's site (`stage`).
+  const plinth = box(rig, mats.plinth, [1, 1, 1], [0, 0, 0]);
   // A hair-thin reveal at the rim, inset, that catches the light as a cut edge does.
-  box(
-    rig,
-    mats.plinth,
-    [PLINTH.w - 0.024, 0.012, PLINTH.d - 0.024],
-    [0, -0.006, 0]
-  );
-  box(rig, mats.card, [SITE.w + 0.38, CARD, SITE.d + 0.08], [0, CARD / 2, 0]);
+  const rim = box(rig, mats.plinth, [1, 0.012, 1], [0, -0.006, 0]);
+  const card = box(rig, mats.card, [1, CARD, 1], [0, CARD / 2, 0]);
   const floorMat = new ShadowMaterial({ opacity: 0.16 });
   const floor = new Mesh(new PlaneGeometry(40, 40), floorMat);
   floor.rotation.x = -Math.PI / 2;
-  floor.position.y = -PLINTH.h;
   floor.receiveShadow = true;
   rig.add(floor);
   const pool = new Mesh(
-    new PlaneGeometry(PLINTH.w * 1.3, PLINTH.d * 1.45),
+    new PlaneGeometry(1, 1),
     new MeshBasicMaterial({
       map: contactTexture(),
       transparent: true,
@@ -207,19 +251,35 @@ export function createWorld(
     })
   );
   pool.rotation.x = -Math.PI / 2;
-  pool.position.y = -PLINTH.h + 0.002;
   rig.add(pool);
 
-  // Dowel trees and one scale figure, placed on free bays.
+  let site: Site = { w: 16, d: 11 };
+  function stage(next: Site) {
+    site = next;
+    const p = plinthOf(next);
+    const c = siteSize(next);
+    plinth.scale.set(p.w, p.h - 0.012, p.d);
+    plinth.position.y = -p.h / 2 - 0.006;
+    rim.scale.set(p.w - 0.024, 0.012, p.d - 0.024);
+    card.scale.set(c.w + 0.38, CARD, c.d + 0.08);
+    floor.position.y = -p.h;
+    pool.scale.set(p.w * 1.3, p.d * 1.45, 1);
+    pool.position.y = -p.h + 0.002;
+  }
+
+  // Dowel trees and one scale figure.
   const dowel = new CylinderGeometry(0.012, 0.012, 1, 6);
   // Flocked lichen crowns: a squat, faceted ball in foam grey, as model shops make them.
   const crown = new IcosahedronGeometry(0.12, 1);
-  const person = new CapsuleGeometry(0.022, 0.12, 4, 8);
   const extras = new Group();
   rig.add(extras);
+  // The scale figure: 1.8 m at 1:100, a grey card person who stands beside the page's piece.
+  const figure = new Mesh(new CapsuleGeometry(0.022, 0.12, 4, 8), mats.grey);
+  figure.castShadow = true;
+  rig.add(figure);
 
-  const site = new Group();
-  rig.add(site);
+  const blocksGroup = new Group();
+  rig.add(blocksGroup);
   let pieces: Piece[] = [];
 
   /** Card slabs with a recessed reveal under each, so storeys can be counted. */
@@ -264,56 +324,158 @@ export function createWorld(
     return g;
   }
 
-  function build(blocks: readonly Block[]) {
-    site.clear();
-    extras.clear();
-    pieces = blocks.map((block) => {
-      const group =
-        block.material === "wood"
-          ? skeleton(block, mats.wood)
-          : massing(block, mats[block.material]);
-      const c = blockCenter(block);
-      group.position.set(c.x, 0, c.z);
-      site.add(group);
-      return { block, group, lift: { value: 0 } };
-    });
+  /** A quad facing east, its hatching at one size whatever the quad's size. */
+  function capQuad(parent: Group, d: number, h: number, y: number) {
+    const geometry = new PlaneGeometry(d, h);
+    const uv = geometry.getAttribute("uv");
+    for (let k = 0; k < uv.count; k++) {
+      uv.setXY(k, uv.getX(k) * (d / 0.09), uv.getY(k) * (h / 0.09));
+    }
+    const quad = new Mesh(geometry, hatch);
+    quad.rotation.y = Math.PI / 2;
+    quad.position.y = y;
+    quad.receiveShadow = true;
+    parent.add(quad);
+  }
 
-    // Trees on bays at least one clear of every block, spread by a fixed stride.
+  // The section plane, in the world; set from the piece's own frame each frame.
+  const cutPlane = new Plane(new Vector3(-1, 0, 0), 0);
+  const cutLocal = new Plane(new Vector3(-1, 0, 0), 0);
+  const cut = { value: modelStore.getState().cut };
+
+  let route = sceneStore.getState().route;
+  let boardText = sceneStore.getState().board;
+  let pose: Pose = poseFor(route);
+  let board: Board = parseBoard(boardText);
+  let drops = modelStore.getState().drops;
+  const yaw = { value: pose.yaw };
+  const pitch = { value: pose.pitch };
+
+  /** Whether this page's section plane cuts `b`: the project page's own piece. */
+  const cuts = (b: Block) => route === "project" && b.id === board.focus;
+
+  /** Where the figure stands with no piece to stand by: beside the first tree. */
+  const rest = { x: 0, z: 0 };
+
+  function build(blocks: readonly Block[]) {
+    const before = new Map(pieces.map((p) => [p.block.id, p.set.value]));
+    blocksGroup.clear();
+    extras.clear();
+    for (const p of pieces) p.own?.dispose();
+    pieces = blocks.map((block) => {
+      const clipped = cuts(block);
+      let own: MeshStandardMaterial | null = null;
+      if (clipped) {
+        own = mats[block.material].clone();
+        own.clippingPlanes = [cutPlane];
+        own.clipShadows = true;
+      }
+      const mat = own ?? mats[block.material];
+      const group =
+        block.material === "wood" ? skeleton(block, mat) : massing(block, mat);
+      let caps: Group | null = null;
+      if (clipped && block.material !== "wood") {
+        caps = new Group();
+        const d = block.rows * BAY;
+        for (let s = 0; s < block.storeys; s++) {
+          const y = CARD + s * STOREY;
+          capQuad(caps, d - 0.05, REVEAL, y + REVEAL / 2);
+          capQuad(
+            caps,
+            d,
+            STOREY - REVEAL,
+            y + REVEAL + (STOREY - REVEAL) / 2
+          );
+        }
+        group.add(caps);
+      }
+      const c = blockCenter(block, site);
+      group.position.set(c.x, (block.base ?? 0) * STOREY, c.z);
+      blocksGroup.add(group);
+      // A block already standing stays put; a new one on the 404 falls in.
+      const was = before.get(block.id);
+      const fresh = block.id.startsWith("drop:") && was === undefined;
+      return {
+        block,
+        group,
+        lift: { value: 0 },
+        set: { value: fresh ? 0 : (was ?? 1) },
+        own,
+        caps,
+      };
+    });
+    paint();
+
+    // Trees on bays at least one clear of every block, spread by a stride,
+    // as many as the site's area allows; none on the project page's turntable.
+    const count =
+      route === "project"
+        ? 0
+        : Math.round((TREES * site.w * site.d) / (16 * 11));
     const taken = (i: number, j: number) =>
       blocks.some(
         (b) =>
           i >= b.i - 1 && i <= b.i + b.cols && j >= b.j - 1 && j <= b.j + b.rows
       );
     const free: [number, number][] = [];
-    for (let j = 1; j < 10; j += 2)
-      for (let i = 1; i < 15; i += 3) if (!taken(i, j)) free.push([i, j]);
-    const step = Math.max(1, Math.floor(free.length / TREES));
-    free
-      .filter((_, k) => k % step === 0)
-      .slice(0, TREES)
-      .forEach(([i, j], k) => {
-        // Off the bay grid a little, so they read as planted, not parked.
-        const x = (i + 0.5 + jitter(i * 31 + j) * 0.7) * BAY - SITE.w / 2;
-        const z = (j + 0.5 + jitter(j * 17 + i * 3) * 0.7) * BAY - SITE.d / 2;
-        const h = 0.3 + ((k * 37) % 10) / 100;
-        const stem = new Mesh(dowel, mats.wood);
-        stem.scale.y = h;
-        stem.position.set(x, CARD + h / 2, z);
-        stem.castShadow = true;
-        const ball = new Mesh(crown, flock);
-        ball.scale.set(1, 0.82, 1);
-        ball.rotation.y = jitter(k + 5) * Math.PI;
-        ball.position.set(x, CARD + h + 0.06, z);
-        ball.castShadow = true;
-        ball.receiveShadow = true;
-        extras.add(stem, ball);
-        if (k === 0) {
-          const figure = new Mesh(person, mats.grey);
-          figure.position.set(x + BAY * 0.6, CARD + 0.082, z + 0.05);
-          figure.castShadow = true;
-          extras.add(figure);
-        }
+    for (let j = 1; j < site.d - 1; j += 2)
+      for (let i = 1; i < site.w - 1; i += 3)
+        if (!taken(i, j)) free.push([i, j]);
+    const step = Math.max(1, Math.floor(free.length / Math.max(1, count)));
+    const { w: sw, d: sd } = siteSize(site);
+    const trees = free.filter((_, k) => k % step === 0).slice(0, count);
+    trees.forEach(([i, j], k) => {
+      // Off the bay grid a little, so they read as planted, not parked.
+      const x = (i + 0.5 + jitter(i * 31 + j) * 0.7) * BAY - sw / 2;
+      const z = (j + 0.5 + jitter(j * 17 + i * 3) * 0.7) * BAY - sd / 2;
+      const h = 0.3 + ((k * 37) % 10) / 100;
+      const stem = new Mesh(dowel, mats.wood);
+      stem.scale.y = h;
+      stem.position.set(x, CARD + h / 2, z);
+      stem.castShadow = true;
+      const ball = new Mesh(crown, flock);
+      ball.scale.set(1, 0.82, 1);
+      ball.rotation.y = jitter(k + 5) * Math.PI;
+      ball.position.set(x, CARD + h + 0.06, z);
+      ball.castShadow = true;
+      ball.receiveShadow = true;
+      extras.add(stem, ball);
+    });
+    const [ti, tj] = trees[0] ?? [1, site.d - 2];
+    rest.x = (ti + 1.1) * BAY - sw / 2;
+    rest.z = (tj + 0.6) * BAY - sd / 2;
+    placeFigure();
+  }
+
+  /** Beside the page's piece (the focus) at its south-east corner, or at rest. */
+  function placeFigure() {
+    const near = board.focus
+      ? pieces.find((p) => p.block.id === board.focus)
+      : undefined;
+    if (near) {
+      const c = blockCenter(near.block, site);
+      figure.position.set(
+        c.x + (near.block.cols * BAY) / 2 + 0.14,
+        CARD + 0.082,
+        c.z + (near.block.rows * BAY) / 2 + 0.08
+      );
+    } else {
+      figure.position.set(rest.x, CARD + 0.082, rest.z);
+    }
+  }
+
+  /** The catalogue's material filter: other pieces fade to foam. */
+  function paint() {
+    const { only } = modelStore.getState();
+    for (const p of pieces) {
+      const mat =
+        only && p.block.material !== only
+          ? mats.foam
+          : (p.own ?? mats[p.block.material]);
+      p.group.traverse((o) => {
+        if (o instanceof Mesh && o.material !== hatch) o.material = mat;
       });
+    }
   }
 
   const tones = { low: new Color(), high: new Color() };
@@ -322,6 +484,8 @@ export function createWorld(
       mats[key].color.set(tokenColor(`--color-scene-${key}`, "#efefeb"));
     }
     flock.color.set(tokenColor("--color-scene-flock", "#c9cbc4"));
+    hatch.color.set(tokenColor("--color-scene-cut", "#e9e6df"));
+    for (const p of pieces) p.own?.color.copy(mats[p.block.material].color);
     hemi.groundColor.set(tokenColor("--color-scene-ground", "#9a9994"));
     tones.low.set(tokenColor("--color-scene-low", "#ffc795"));
     tones.high.set(tokenColor("--color-scene-sun", "#fff8ee"));
@@ -329,14 +493,30 @@ export function createWorld(
     kick();
   };
 
-  let route = sceneStore.getState().route;
-  let boardText = sceneStore.getState().board;
-  let pose: Pose = poseFor(route);
-  let board = parseBoard(boardText);
-  const yaw = { value: pose.yaw };
-  const pitch = { value: pose.pitch };
+  /** The page's blocks, and on the 404 the foam blocks a visitor set down. */
+  const standing = (): Block[] =>
+    route === "notfound"
+      ? [
+          ...board.blocks,
+          ...drops.map(
+            (d, k): Block => ({
+              id: `drop:${k}:${d.i}:${d.j}`,
+              cols: 2,
+              rows: 2,
+              storeys: 1 + ((d.i + d.j) % 2),
+              material: "foam",
+              i: d.i,
+              j: d.j,
+            })
+          ),
+        ]
+      : board.blocks;
 
-  build(board.blocks);
+  /** The index dollies to its chosen piece; every other page fits the whole plinth. */
+  const dollyTo = () => (route === "projects" ? board.focus : null);
+
+  stage(siteOf(board));
+  build(standing());
   colours();
 
   // A hovered plaque, or the page's own piece, lifts its piece off the site.
@@ -345,20 +525,45 @@ export function createWorld(
     hovered?.replace(/^(piece|role):/, "");
   let hoveredPiece = pieceOf(sceneStore.getState().hovered);
 
-  /** A new page, or a new board, builds its site. */
+  /** The route's camera, fitted to the board and eased between pages. */
+  const scratch = fitScratch();
+  const fitted: View = {
+    yaw: 0,
+    pitch: 0,
+    aspect: 1,
+    distance: 20,
+    right: 0,
+    up: 0,
+  };
+  const eye: Eye = { eye: { x: 0, y: 0, z: 0 }, target: { x: 0, y: 0, z: 0 } };
+  const eased = { distance: 0, right: 0, up: 0 };
+  let bounds: V3[] = boundsOf(board, dollyTo());
+  let fresh = true;
+
+  /** A new page, or a new board, builds its site; a new focus alone only moves the eye. */
   const sync = (state: SceneState) => {
     hoveredPiece = pieceOf(state.hovered);
     if (state.route === route && state.board === boardText) return;
+    const sameShape =
+      state.route === route &&
+      boardShape(state.board) === boardShape(boardText);
     route = state.route;
     boardText = state.board;
     pose = poseFor(route);
     board = parseBoard(boardText);
-    bounds = boundsOf(board);
-    build(board.blocks);
+    bounds = boundsOf(board, dollyTo());
+    if (sameShape) {
+      placeFigure();
+      return;
+    }
+    stage(siteOf(board));
+    build(standing());
   };
 
+  let pinsStale = true;
+
   /**
-   * Theme, store and the study's sun, bound while the world is mounted.
+   * Theme, stores and the study's sun, bound while the world is mounted.
    * Attaching again (a remount) first catches up with whatever changed
    * meanwhile; detaching also frees the GPU copies (shadow maps included),
    * which three.js makes again if the world is drawn after a later attach.
@@ -375,6 +580,15 @@ export function createWorld(
       kick();
     });
     const offSun = sunStore.subscribe(() => kick());
+    const offModel = modelStore.subscribe((state, prev) => {
+      if (state.only !== prev.only) paint();
+      if (state.drops !== prev.drops) {
+        drops = state.drops;
+        if (route === "notfound") build(standing());
+      }
+      pinsStale = true;
+      kick();
+    });
     const fonts = document.fonts;
     const restyle = () => {
       pinsStale = true;
@@ -385,6 +599,7 @@ export function createWorld(
       offStore();
       offTheme();
       offSun();
+      offModel();
       fonts?.removeEventListener("loadingdone", restyle);
       releaseGpu(root);
     };
@@ -436,29 +651,47 @@ export function createWorld(
     return Math.max(24, shown ? 18 + name.offsetWidth : 0);
   };
 
+  let stageCamera = new PerspectiveCamera();
+  /** A world point to stage pixels, in place. */
+  const toStage = (v: Vector3, width: number, height: number) => {
+    v.project(stageCamera);
+    v.x = ((v.x + 1) / 2) * width;
+    v.y = ((1 - v.y) / 2) * height;
+    return v;
+  };
+
+  /** Whether a piece shows as on: lifted, or the project page's own. */
+  const isOn = (p: Piece) =>
+    p.lift.value > LIFT / 2 ||
+    (route === "project" && p.block.id === board.focus);
+
   /**
    * Moves the HTML pins over their pieces (`placePins`): a name that would
    * run off the right edge is set to the pin's left, and where two labels
    * would overlap the farther pin rises on a longer stem. Stems sit in their
    * own layer under every head, so none crosses a name. Which names show is
    * written first, then every width is read before any pin moves: one layout.
+   * The section's labels (`data-mq-cut`) ride the cut face the same way.
    */
   const pinView = new Matrix4();
   const pinnedView = new Matrix4();
   const pinned = { width: 0, height: 0, lift: -1 };
-  let pinsStale = true;
   const anchors: { x: number; y: number; w: number; on: boolean }[] = [];
   const pinEls: HTMLElement[] = [];
-  function pins(camera: PerspectiveCamera, width: number, height: number) {
+  function pins(width: number, height: number) {
     // Laying the pins reads the DOM and costs a layout: only when the site
-    // moved on screen (a turn, a lift) or the page or its fonts changed. The
-    // sun easing alone moves none of them.
+    // moved on screen (a turn, a lift, the cut) or the page or its fonts
+    // changed. The sun easing alone moves none of them.
     pinView
-      .multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
-      .multiply(site.matrixWorld);
-    let lift = 0;
+      .multiplyMatrices(
+        stageCamera.projectionMatrix,
+        stageCamera.matrixWorldInverse
+      )
+      .multiply(blocksGroup.matrixWorld);
+    let lift = cut.value * 1e3;
     for (let i = 0; i < pieces.length; i++) {
-      lift += (pieces[i]?.lift.value ?? 0) * (i + 1);
+      const p = pieces[i];
+      lift += ((p?.lift.value ?? 0) + (p?.set.value ?? 0) * 7) * (i + 1);
     }
     if (
       !pinsStale &&
@@ -480,26 +713,26 @@ export function createWorld(
     // Writes first: which pieces are on, so their names show before widths are read.
     for (const el of all) {
       const piece = pieces.find((p) => p.block.id === el.dataset.mqPin);
-      el.toggleAttribute("data-on", !!piece && piece.lift.value > LIFT / 2);
+      el.toggleAttribute("data-on", !!piece && isOn(piece));
     }
     for (const el of all) {
       const piece = pieces.find((p) => p.block.id === el.dataset.mqPin);
       const stem = el.parentElement?.querySelector<HTMLElement>(
         `[data-mq-stem="${CSS.escape(el.dataset.mqPin ?? "")}"]`
       );
-      if (!piece) {
+      if (!piece || piece.set.value < 0.5) {
         el.style.opacity = "0";
         if (stem) stem.style.opacity = "0";
         continue;
       }
       pinAt.set(0, CARD + piece.block.storeys * STOREY + 0.12, 0);
       piece.group.localToWorld(pinAt);
-      pinAt.project(camera);
+      toStage(pinAt, width, height);
       anchors.push({
-        x: ((pinAt.x + 1) / 2) * width - 12,
-        y: ((1 - pinAt.y) / 2) * height - 38,
+        x: pinAt.x - 12,
+        y: pinAt.y - 38,
         w: pinWidth(el),
-        on: piece.lift.value > LIFT / 2,
+        on: isOn(piece),
       });
       pinEls.push(el);
     }
@@ -521,21 +754,62 @@ export function createWorld(
         stem.style.height = `${(14 + rise).toFixed(1)}px`;
       }
     });
+    cutLabels(width, height);
   }
 
-  /** The route's camera, fitted to the board and eased between pages. */
-  const scratch = fitScratch();
-  const fitted: View = {
-    yaw: 0,
-    pitch: 0,
-    aspect: 1,
-    distance: 20,
-    right: 0,
-    up: 0,
-  };
-  const eased = { distance: 0, right: 0, up: 0 };
-  let bounds: V3[] = boundsOf(board);
-  let fresh = true;
+  /**
+   * The section's labels on the cut face: a year beside each storey band
+   * (`storey:<n>`) and the cut bay's tool over each row (`row:<n>`), placed
+   * where the face is on screen. Hidden when no plane cuts this page.
+   */
+  function cutLabels(width: number, height: number) {
+    const els = document.querySelectorAll<HTMLElement>("[data-mq-cut]");
+    if (els.length === 0) return;
+    const piece = pieces.find((p) => cuts(p.block));
+    for (const el of els) {
+      const [kind, n] = (el.dataset.mqCut ?? "").split(":");
+      const k = Number(n);
+      if (!piece || !Number.isFinite(k)) {
+        el.style.opacity = "0";
+        continue;
+      }
+      const b = piece.block;
+      const w = b.cols * BAY;
+      const d = b.rows * BAY;
+      const x = -w / 2 + cut.value * w;
+      if (kind === "storey") {
+        pinAt.set(x, CARD + (k + 0.5) * STOREY, d / 2);
+      } else {
+        pinAt.set(
+          x,
+          CARD + b.storeys * STOREY + 0.06,
+          -d / 2 + (k + 0.5) * BAY
+        );
+      }
+      piece.group.localToWorld(pinAt);
+      toStage(pinAt, width, height);
+      el.style.opacity = "1";
+      el.style.transform = `translate(${pinAt.x.toFixed(1)}px, ${pinAt.y.toFixed(1)}px)`;
+    }
+  }
+
+  const ray = new Raycaster();
+  const pointer = new Vector2();
+  /** A click on the 404's empty site: a foam block on the bays under it. */
+  function dropAt() {
+    dropClick.pending = false;
+    if (route !== "notfound") return;
+    pointer.set(dropClick.x, dropClick.y);
+    ray.setFromCamera(pointer, stageCamera);
+    const hit = ray.intersectObject(card, false)[0];
+    if (!hit) return;
+    const p = rig.worldToLocal(hit.point);
+    const { w: sw, d: sd } = siteSize(site);
+    const i = Math.round((p.x + sw / 2) / BAY - 1);
+    const j = Math.round((p.z + sd / 2) / BAY - 1);
+    if (i < 0 || j < 0 || i + 2 > site.w || j + 2 > site.d) return;
+    dropBlock(i, j);
+  }
 
   function frame(
     camera: PerspectiveCamera,
@@ -543,6 +817,7 @@ export function createWorld(
     height: number,
     delta: number
   ) {
+    stageCamera = camera;
     const live = motionOn();
     const dt = Math.min(delta, 1 / 20);
     let busy = false;
@@ -552,13 +827,34 @@ export function createWorld(
     busy = dampKey(yaw, "value", pose.yaw, live ? 0.11 : 0.3, dt) || busy;
     busy = dampKey(pitch, "value", pose.pitch, live ? 0.11 : 0.3, dt) || busy;
 
+    const { built, cut: cutTo } = modelStore.getState();
+    // The section plane eases to where the reader (or the story) set it.
+    if (live) busy = dampKey(cut, "value", cutTo, 0.14, dt) || busy;
+    else cut.value = cutTo;
+
     for (const piece of pieces) {
       const up =
-        hoveredPiece === piece.block.id || board.focus === piece.block.id;
+        hoveredPiece === piece.block.id ||
+        (board.focus === piece.block.id && route !== "project");
       const to = up ? LIFT : 0;
       if (live) busy = dampKey(piece.lift, "value", to, 0.11, dt) || busy;
       else piece.lift.value = to;
-      piece.group.position.y = piece.lift.value;
+      // A storey not yet built on the work page hangs above its place, out of sight.
+      const placed =
+        route === "work" ? ((piece.block.base ?? 0) < built ? 1 : 0) : 1;
+      if (live)
+        busy = dampKey(piece.set, "value", placed, 0.12, dt, 1e-3) || busy;
+      else piece.set.value = placed;
+      piece.group.visible = piece.set.value > 0.002;
+      piece.group.position.y =
+        (piece.block.base ?? 0) * STOREY +
+        piece.lift.value +
+        (1 - piece.set.value) * DROP;
+      if (piece.caps) {
+        const w = piece.block.cols * BAY;
+        piece.caps.position.x = -w / 2 + cut.value * w;
+        piece.caps.visible = cut.value > 0.002 && cut.value < 0.998;
+      }
     }
 
     busy = light(dt, live) || busy;
@@ -572,22 +868,33 @@ export function createWorld(
       eased.up = fitted.up;
       fresh = false;
     } else {
-      // A new board (another page) eases the eye in or out with the pose.
-      busy = dampKey(eased, "distance", fitted.distance, 0.11, dt) || busy;
-      busy = dampKey(eased, "right", fitted.right, 0.11, dt) || busy;
-      busy = dampKey(eased, "up", fitted.up, 0.11, dt) || busy;
+      // A new board (another page) or a chosen piece dollies the eye in or out.
+      busy = dampKey(eased, "distance", fitted.distance, 0.1, dt) || busy;
+      busy = dampKey(eased, "right", fitted.right, 0.1, dt) || busy;
+      busy = dampKey(eased, "up", fitted.up, 0.1, dt) || busy;
     }
     fitted.distance = eased.distance;
     fitted.right = eased.right;
     fitted.up = eased.up;
-    const { eye, target: look } = eyeOf(fitted);
+    eyeOf(fitted, eye);
     camera.fov = FOV;
     camera.aspect = aspect;
-    camera.position.set(eye.x, eye.y, eye.z);
-    camera.lookAt(look.x, look.y, look.z);
+    camera.position.set(eye.eye.x, eye.eye.y, eye.eye.z);
+    camera.lookAt(eye.target.x, eye.target.y, eye.target.z);
     camera.updateProjectionMatrix();
     root.updateMatrixWorld();
-    pins(camera, width, height);
+    camera.updateMatrixWorld();
+
+    // The plane, from the cut piece's own frame into the world.
+    for (const p of pieces) {
+      if (!p.own) continue;
+      const w = p.block.cols * BAY;
+      cutLocal.constant = -w / 2 + cut.value * w;
+      cutPlane.copy(cutLocal).applyMatrix4(p.group.matrixWorld);
+    }
+
+    if (dropClick.pending) dropAt();
+    pins(width, height);
     settle(busy);
   }
 

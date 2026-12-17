@@ -138,19 +138,58 @@ export function fitView(
   return out;
 }
 
-/** The eye and the point it looks at, in the model's world (before the turn). */
-export function eyeOf(view: View) {
+export type Eye = { eye: V3; target: V3 };
+
+/** The eye and the point it looks at, in the model's world (before the turn); fills `out` when given. */
+export function eyeOf(
+  view: View,
+  out: Eye = { eye: { x: 0, y: 0, z: 0 }, target: { x: 0, y: 0, z: 0 } }
+): Eye {
   const cp = Math.cos(view.pitch);
   const sp = Math.sin(view.pitch);
-  const target = { x: view.right, y: view.up * cp, z: -view.up * sp };
-  return {
-    target,
-    eye: {
-      x: target.x,
-      y: target.y + view.distance * sp,
-      z: target.z + view.distance * cp,
-    },
-  };
+  out.target.x = view.right;
+  out.target.y = view.up * cp;
+  out.target.z = -view.up * sp;
+  out.eye.x = out.target.x;
+  out.eye.y = out.target.y + view.distance * sp;
+  out.eye.z = out.target.z + view.distance * cp;
+  return out;
+}
+
+/**
+ * The point on the site's card (y = `level`) under a stage pixel, through
+ * `view`: the inverse of {@link projector}, for setting a block down where
+ * the reader clicked on the poster. Null when the ray misses the level.
+ */
+export function unproject(
+  view: View,
+  width: number,
+  height: number,
+  sx: number,
+  sy: number,
+  level: number
+): { x: number; z: number } | null {
+  const tanV = TAN;
+  const tanH = TAN * view.aspect;
+  const nx = (sx / width) * 2 - 1;
+  const ny = 1 - (sy / height) * 2;
+  const cp = Math.cos(view.pitch);
+  const sp = Math.sin(view.pitch);
+  // The ray in the camera's frame: across, up, toward the eye.
+  const dx = nx * tanH;
+  const dy = ny * tanV;
+  // Camera axes in the turned world: right (1,0,0), up (0,cp,-sp), back (0,sp,cp).
+  const { eye } = eyeOf(view);
+  const dir = { x: dx, y: dy * cp - sp, z: -dy * sp - cp };
+  if (Math.abs(dir.y) < 1e-6) return null;
+  const t = (level - eye.y) / dir.y;
+  if (t <= 0) return null;
+  const wx = eye.x + dir.x * t;
+  const wz = eye.z + dir.z * t;
+  // Undo the plinth's turn.
+  const cy = Math.cos(view.yaw);
+  const sw = Math.sin(view.yaw);
+  return { x: wx * cy - wz * sw, z: wx * sw + wz * cy };
 }
 
 /**

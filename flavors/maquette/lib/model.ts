@@ -83,10 +83,23 @@ export type Block = {
   material: Material;
   i: number;
   j: number;
+  /** Storeys of other blocks under this one (a stacked tower), 0 on the site. */
+  base?: number;
 };
 
-/** What a page puts on the plinth, and the one piece lifted off it, if any. */
-export type Board = { blocks: Block[]; focus: string | null };
+/** The site card's size, in bays. */
+export type Site = { w: number; d: number };
+
+export const DEFAULT_SITE: Site = { w: SITE_W, d: SITE_D };
+
+/**
+ * What a page puts on the plinth, the one piece lifted off it, if any, and
+ * the site's size when it is not the full 16 by 11 (a piece on its own).
+ */
+export type Board = { blocks: Block[]; focus: string | null; site?: Site };
+
+export const siteOf = (board: Pick<Board, "site">): Site =>
+  board.site ?? DEFAULT_SITE;
 
 type Want = Omit<Block, "i" | "j"> & { tx: number; ty: number };
 
@@ -349,9 +362,12 @@ const CODE_MATERIAL: Record<string, Material> = {
   f: "foam",
 };
 
-/** The board as `data-scene-board`: `focus|id,cols,rows,storeys,m,i,j;…`. */
+/**
+ * The board as `data-scene-board`: `focus|id,cols,rows,storeys,m,i,j[,base];…`
+ * and, for a site other than the full one, `|WxD`.
+ */
 export function encodeBoard(board: Board): string {
-  return `${board.focus ?? ""}|${board.blocks
+  const blocks = board.blocks
     .map((b) =>
       [
         b.id.replace(/[,;|]/g, ""),
@@ -361,9 +377,12 @@ export function encodeBoard(board: Board): string {
         MATERIAL_CODE[b.material],
         b.i,
         b.j,
+        ...(b.base ? [b.base] : []),
       ].join(",")
     )
-    .join(";")}`;
+    .join(";");
+  const site = board.site ? `|${board.site.w}x${board.site.d}` : "";
+  return `${board.focus ?? ""}|${blocks}${site}`;
 }
 
 const int = (v: string | undefined, min: number, max: number) => {
@@ -374,21 +393,79 @@ const int = (v: string | undefined, min: number, max: number) => {
 /** Reads a board back; anything malformed is dropped rather than drawn. */
 export function parseBoard(value: string | null): Board {
   if (!value) return { blocks: [], focus: null };
-  const [focus = "", list = ""] = value.split("|");
+  const [focus = "", list = "", size = ""] = value.split("|");
+  const [sw, sd] = size.split("x");
+  const site =
+    sw && sd ? { w: int(sw, 2, SITE_W), d: int(sd, 2, SITE_D) } : null;
+  const { w, d } = site ?? DEFAULT_SITE;
   const blocks: Block[] = [];
   for (const entry of list.split(";")) {
-    const [id, c, r, n, m, i, j] = entry.split(",");
+    const [id, c, r, n, m, i, j, base] = entry.split(",");
     const material = CODE_MATERIAL[m ?? ""];
     if (!id || !material) continue;
     blocks.push({
       id,
-      cols: int(c, 1, SITE_W),
-      rows: int(r, 1, SITE_D),
+      cols: int(c, 1, w),
+      rows: int(r, 1, d),
       storeys: int(n, 1, 12),
       material,
-      i: int(i, 0, SITE_W - 1),
-      j: int(j, 0, SITE_D - 1),
+      i: int(i, 0, w - 1),
+      j: int(j, 0, d - 1),
+      ...(base ? { base: int(base, 0, 24) } : {}),
     });
   }
-  return { blocks, focus: focus || null };
+  return { blocks, focus: focus || null, ...(site ? { site } : {}) };
+}
+
+/** The same board without its focus: whether two boards stand the same blocks. */
+export const boardShape = (value: string | null) =>
+  value ? value.slice(value.indexOf("|")) : "";
+
+/**
+ * One piece alone on its own small site, two bays clear all round, lifted
+ * as the page's subject: the project page's turntable.
+ */
+export function soloBoard(piece: Piece): Board {
+  return {
+    focus: piece.project.slug,
+    site: { w: piece.cols + 4, d: piece.rows + 4 },
+    blocks: [
+      {
+        id: piece.project.slug,
+        cols: piece.cols,
+        rows: piece.rows,
+        storeys: piece.storeys,
+        material: piece.finish.material,
+        i: 2,
+        j: 2,
+      },
+    ],
+  };
+}
+
+/**
+ * The career as one building, built in sequence: each role a storey on the
+ * one below, oldest at the foot, its width the months it lasted (two bays
+ * at least, eight at most), each set a little off the storey under it so the
+ * stack reads as phases. The current role is the open basswood frame on top.
+ */
+export function towerBoard(plan: PhasingPlan): Board {
+  const rows = [...plan.phases].sort((a, b) => a.n - b.n);
+  const site = { w: 12, d: 7 };
+  const blocks = rows.map((phase, k): Block => {
+    const cols = Math.min(8, Math.max(2, Math.round(phase.months / 3)));
+    const shift = k % 2 === 0 ? 0 : 1;
+    const i = Math.max(1, Math.min(site.w - 1 - cols, Math.round((site.w - cols) / 2) - 1 + shift));
+    return {
+      id: phase.role.id,
+      cols,
+      rows: 3,
+      storeys: 1,
+      material: phase.current ? "wood" : "card",
+      i,
+      j: 2,
+      base: k,
+    };
+  });
+  return { blocks, focus: null, site };
 }
