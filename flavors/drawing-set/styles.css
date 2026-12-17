@@ -389,18 +389,60 @@
   }
 }
 
+/*
+ * Every page prints as a whiteprint sheet, whatever the screen theme: the
+ * light tokens on a white ground, no chrome, no scene, no frame. The title
+ * blocks and schedules stay; they are the part of a drawing that prints.
+ */
 @media print {
   [data-print="hide"],
   body::before {
     display: none !important;
   }
 
+  /* light-dark() follows color-scheme, so pinning it prints the whiteprint
+     palette from a dark screen too. */
+  :root,
+  :root[data-theme="dark"] {
+    color-scheme: light !important;
+    --frame-inset: 0px;
+    --header-height: 0px;
+  }
+
   /* The root paints the page canvas, so it goes white too or its ground
      prints around the sheet when background graphics are on. */
   html,
   body {
-    background: white;
+    background: white !important;
     color: black;
+  }
+
+  [data-site-shell] {
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .shadow-lift {
+    box-shadow: none !important;
+  }
+
+  h1,
+  h2,
+  h3 {
+    break-after: avoid;
+  }
+
+  figure,
+  tr,
+  article,
+  [data-print="keep"] {
+    break-inside: avoid;
+  }
+
+  [data-reveal],
+  .reveal {
+    opacity: 1 !important;
+    transform: none !important;
   }
 }
 
@@ -626,5 +668,34 @@
   [data-scene-view],
   [data-scene-poster] {
     display: none !important;
+  }
+}
+
+/*
+ * Scene posters drawn from the live pose (components/site/pose-projection.ts):
+ * the SVG is in target-plane units, centred on the orbit target and slid by
+ * the pose's shift, and scaled per container size the way fitDistance frames
+ * the live camera, so the cross-fade to the scene does not jump.
+ */
+.pose-poster {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  container-type: size;
+}
+.pose-poster > svg {
+  --k: var(--kw);
+  --s: var(--sw);
+  position: absolute;
+  left: calc(50% + var(--s) * 50% + var(--x0) * var(--k));
+  top: calc(50% - var(--y1) * var(--k));
+  width: calc(var(--vw) * var(--k));
+  height: calc(var(--vh) * var(--k));
+  overflow: visible;
+}
+@container (aspect-ratio <= 1.2) {
+  .pose-poster > svg {
+    --k: var(--kn);
+    --s: var(--sn);
   }
 }

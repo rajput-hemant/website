@@ -109,6 +109,12 @@ export type Pose = {
    * defaults to NARROW.shift.
    */
   narrowShift?: number;
+  /**
+   * Narrow slots only: the share of the frame width that must fit; defaults
+   * to NARROW.fit. Poses whose props reach past the chest (the work chain,
+   * the about cards, the resume sheet, the project board) need the full width.
+   */
+  narrowFit?: number;
   az: number;
   el: number;
   fov: number;
@@ -167,6 +173,7 @@ export const poses: Record<SceneRoute, Pose> = {
     },
   },
   project: {
+    narrowFit: 1.08,
     target: ENSEMBLE.target,
     frame: ENSEMBLE.frame,
     az: 0.15,
@@ -176,6 +183,7 @@ export const poses: Record<SceneRoute, Pose> = {
     open: 0.3,
   },
   work: {
+    narrowFit: 1.08,
     target: ENSEMBLE.target,
     // The low angle enlarges the near side, so it needs a wider frame.
     frame: [11.5, 5.8],
@@ -202,6 +210,7 @@ export const poses: Record<SceneRoute, Pose> = {
     prop: { at: [0, CHEST.H / 2 + 0.225, 0], scale: 1.4, lift: [0, 0.06, 0] },
   },
   about: {
+    narrowFit: 1.08,
     target: ENSEMBLE.target,
     frame: ENSEMBLE.frame,
     az: 0.3,
@@ -248,6 +257,7 @@ export const poses: Record<SceneRoute, Pose> = {
     prop: { at: onBoard(TRAY), scale: 1.5, lift: [-0.35, 0, 0] },
   },
   resume: {
+    narrowFit: 1.08,
     target: ENSEMBLE.target,
     frame: ENSEMBLE.frame,
     az: 0,

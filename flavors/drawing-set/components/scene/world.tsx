@@ -298,6 +298,7 @@ export function createWorld(turn: ReturnType<typeof sceneInspect>) {
     fh: first.frame[1],
     shift: first.shift ?? 0,
     nshift: first.narrowShift ?? NARROW.shift,
+    nfit: first.narrowFit ?? NARROW.fit,
     az: first.az,
     el: first.el,
     fov: first.fov,
@@ -349,6 +350,7 @@ export function createWorld(turn: ReturnType<typeof sceneInspect>) {
         fh: pose.frame[1],
         shift: pose.shift ?? 0,
         nshift: pose.narrowShift ?? NARROW.shift,
+        nfit: pose.narrowFit ?? NARROW.fit,
         az: pose.az,
         el: pose.el,
         fov: pose.fov,
@@ -482,12 +484,23 @@ export function createWorld(turn: ReturnType<typeof sceneInspect>) {
     const svg = leaderSvg;
     if (!svg) return;
     const layout = (leaderLayout ??= measureLeaders(root, host));
+    // Before the slot has a size the projection is not finite (NaN in x on
+    // a cold first frame); draw nothing and try again next frame.
+    if (layout.width === 0 || layout.height === 0) {
+      leaderLayout = null;
+      return;
+    }
+    let drawn = true;
     for (let k = 0; k < drawers.length; k++) {
       const anchor = layout.anchors[k];
       if (!anchor) continue;
       const l = leaderLine(svg, k);
       v.set(W / 2 - 0.08, drawerY(k) + 0.02, D / 2 + 0.03 + (open[k] ?? 0));
       v.project(camera);
+      if (!Number.isFinite(v.x) || !Number.isFinite(v.y)) {
+        drawn = false;
+        continue;
+      }
       const x = (((v.x + 1) / 2) * layout.width + layout.left).toFixed(1);
       const y = (((1 - v.y) / 2) * layout.height + layout.top).toFixed(1);
       const points = `${x},${y} ${(anchor.x - 28).toFixed(1)},${y} ${anchor.x.toFixed(1)},${anchor.y.toFixed(1)}`;
@@ -507,7 +520,7 @@ export function createWorld(turn: ReturnType<typeof sceneInspect>) {
         l.dot.style.fill = tone;
       }
     }
-    leaders = true;
+    leaders = drawn;
   }
 
   /*
@@ -565,7 +578,12 @@ export function createWorld(turn: ReturnType<typeof sceneInspect>) {
     tagPoint.set((tagBox.min.x + tagBox.max.x) / 2, tagBox.max.y, tagBox.max.z);
     tagMatrix.fromArray(found.t.lw.matrices, found.i * 16);
     tagPoint.applyMatrix4(tagMatrix).project(camera);
-    if (tagPoint.z > 1) {
+    if (
+      tagPoint.z > 1 ||
+      !Number.isFinite(tagPoint.x) ||
+      !Number.isFinite(tagPoint.y) ||
+      width === 0
+    ) {
       hideTag();
       return;
     }
@@ -611,7 +629,11 @@ export function createWorld(turn: ReturnType<typeof sceneInspect>) {
     tagPoint.set(0.675, 0.05, 0).applyMatrix4(trayMatrix).project(camera);
     const dx = ((tagPoint.x - lx) / 2) * width;
     const dy = ((ly - tagPoint.y) / 2) * height;
-    return { x, y, width: Math.hypot(dx, dy) };
+    const size = Math.hypot(dx, dy);
+    // A cold first frame can project NaN; the flight waits for a real tray.
+    if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(size))
+      return null;
+    return { x, y, width: size };
   }
 
   // A touch tap that lands on no scene part drops the armed one.
@@ -958,7 +980,7 @@ export function createWorld(turn: ReturnType<typeof sceneInspect>) {
     const shift = wideSlot ? cam.shift : cam.nshift;
     const d =
       fitDistance(
-        [wideSlot ? cam.fw : cam.fw * NARROW.fit, cam.fh],
+        [wideSlot ? cam.fw : cam.fw * cam.nfit, cam.fh],
         cam.fov,
         aspect,
         Math.max(0, shift)
