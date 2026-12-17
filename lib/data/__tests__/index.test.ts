@@ -225,6 +225,8 @@ describe("with a Sanity project", () => {
       live: null,
       status: null,
       year: null,
+      sections: null,
+      figures: null,
     };
     const results: PROJECTS_QUERY_RESULT = [
       { ...base, _id: "project-a", featured: true },

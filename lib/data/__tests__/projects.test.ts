@@ -20,6 +20,8 @@ function result(overrides: Partial<ProjectResult> = {}): ProjectResult {
     featured: null,
     status: null,
     year: null,
+    sections: null,
+    figures: null,
     ...overrides,
   };
 }
