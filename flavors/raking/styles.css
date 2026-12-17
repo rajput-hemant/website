@@ -598,10 +598,12 @@
   }
 
   html:has(.rl-sheet) {
-    font-size: 11px;
+    font-size: 10.5px;
   }
 
+  /* Tight enough that a full resume keeps to one sheet. */
   .rl-sheet {
+    gap: 1.25rem !important;
     max-width: none !important;
     padding: 0 !important;
     box-shadow: none !important;
@@ -620,5 +622,12 @@
 
   .print-keep {
     break-inside: avoid;
+  }
+
+  /* A section's heading stays with the first of what it heads. */
+  section > :first-child,
+  h2,
+  h3 {
+    break-after: avoid;
   }
 }

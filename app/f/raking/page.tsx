@@ -92,7 +92,7 @@ export default async function HomePage() {
       <Container
         as="section"
         aria-labelledby="chronology-heading"
-        className="mt-section"
+        className="print-keep mt-section"
       >
         <SectionHead
           id="chronology-heading"
@@ -127,7 +127,7 @@ export default async function HomePage() {
             name and its stone is ringed in red.
           </p>
           {profile.availability ? (
-            <p className="mt-10 border-t border-line pt-4 text-sm">
+            <p className="print-keep mt-10 border-t border-line pt-4 text-sm">
               <span className="block label">Now</span>
               <span className="mt-1.5 block">{profile.availability}</span>
             </p>
