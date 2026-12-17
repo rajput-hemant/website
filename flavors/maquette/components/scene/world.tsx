@@ -470,7 +470,12 @@ export function createWorld(
     const rise = stackLabels(boxes, 2, floor);
     // Names the floor left covering others show their number alone; a
     // lifted piece always keeps its name.
-    const terse = terseLabels(boxes, rise);
+    const terse = terseLabels(
+      boxes,
+      rise,
+      2,
+      placed.map((pin) => pin.flip)
+    );
     placed.forEach(({ el, x, y, flip, on }, i) => {
       const r = rise[i] ?? 0;
       el.toggleAttribute("data-flip", flip);

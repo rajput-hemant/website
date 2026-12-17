@@ -43,11 +43,18 @@ export function stackLabels(
  * stopped a climb, a crowded stage (a phone) would print names over names.
  * Working from the nearest piece up, a label that would cover a name
  * already shown is marked terse and shows its number alone.
+ *
+ * A terse label keeps its pin (the `pin`-wide disc at the box's left, or at
+ * its right when `flips[i]` is set), and that disc can still land on a name
+ * shown earlier: such a name goes terse too, so a number never sits on
+ * another pin's words.
  */
 export function terseLabels(
   boxes: readonly LabelBox[],
   rise: readonly number[],
-  gap = 2
+  gap = 2,
+  flips: readonly boolean[] = [],
+  pin = 24
 ): boolean[] {
   const order = boxes
     .map((box, i) => ({
@@ -69,5 +76,22 @@ export function terseLabels(
     if (covers) terse[i] = true;
     else shown.push(box);
   }
+  const risen = boxes.map((box, i) => ({ ...box, y: box.y - (rise[i] ?? 0) }));
+  const discs = risen.flatMap((box, j) =>
+    terse[j]
+      ? [{ ...box, x: flips[j] ? box.x + box.w - pin : box.x, w: pin, j }]
+      : []
+  );
+  risen.forEach((box, i) => {
+    if (terse[i]) return;
+    terse[i] = discs.some(
+      (d) =>
+        d.j !== i &&
+        box.x < d.x + d.w &&
+        d.x < box.x + box.w &&
+        box.y < d.y + d.h &&
+        d.y < box.y + box.h
+    );
+  });
   return terse;
 }

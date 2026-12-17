@@ -62,4 +62,25 @@ describe("terseLabels", () => {
     ];
     expect(terseLabels(boxes, stackLabels(boxes, 2, 0))).toEqual([false, true]);
   });
+
+  it("drops a shown name that a terse pin's disc lands on", () => {
+    // The floor holds the far label (1) where it is, so it goes terse, but
+    // its disc at x 100 to 124 still sits on the near label's words.
+    const boxes = [
+      { x: 60, y: 20, w: 100, h: 20 },
+      { x: 100, y: 12, w: 100, h: 20 },
+    ];
+    expect(terseLabels(boxes, stackLabels(boxes, 2, 12))).toEqual([true, true]);
+  });
+
+  it("places a flipped terse disc at the box's right end", () => {
+    // Flipped, the far pin's disc is at x 176 to 200: clear of the near name.
+    const boxes = [
+      { x: 60, y: 20, w: 100, h: 20 },
+      { x: 100, y: 12, w: 100, h: 20 },
+    ];
+    expect(
+      terseLabels(boxes, stackLabels(boxes, 2, 12), 2, [false, true])
+    ).toEqual([false, true]);
+  });
 });
