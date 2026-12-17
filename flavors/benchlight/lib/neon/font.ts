@@ -24,8 +24,11 @@ const line = (x0: number, y0: number, x1: number, y1: number): Stroke => [
   ["M", x0, y0],
   ["L", x1, y1],
 ];
-/** The dot of an i or a j: a short stub, as a tube dot is made. */
-const dot = (x: number): Stroke => line(x, 1.3, x, 1.44);
+/**
+ * The dot of an i or a j: a short stub, as a tube dot is made, long enough
+ * that its glass still shows between the turns down to the paint.
+ */
+const dot = (x: number): Stroke => line(x, 1.3, x, 1.5);
 
 export const GLYPHS: Readonly<Record<string, Glyph>> = {
   a: { w: 1, strokes: [ring(0.5, 0.5, 0.5, 0), line(1, 1, 1, 0)] },
@@ -73,7 +76,7 @@ export const GLYPHS: Readonly<Record<string, Glyph>> = {
       ],
     ],
   },
-  i: { w: 0.3, strokes: [line(0.15, 1, 0.15, 0), dot(0.15)] },
+  i: { w: 0.2, strokes: [line(0.1, 1, 0.1, 0), dot(0.1)] },
   j: {
     w: 0.55,
     strokes: [
@@ -97,7 +100,7 @@ export const GLYPHS: Readonly<Record<string, Glyph>> = {
     ],
   },
   l: {
-    w: 0.42,
+    w: 0.3,
     strokes: [
       [
         ["M", 0, ASC],
