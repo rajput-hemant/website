@@ -103,7 +103,7 @@ const shapes: Partial<Record<EditionId, EditionShape>> = {
     },
   },
   calibre: {
-    customize: { group: "Light", dark: "Caseback" },
+    customize: { group: "Side", dark: "Caseback" },
     theme: {
       role: "button",
       fromLight: "Show the caseback (dark theme)",

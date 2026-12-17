@@ -17,7 +17,7 @@ export type Page = NavItem & {
  * The movement, page by page. The header prints the four with an hour mark;
  * the rest are reached from the footer and ⌘K.
  */
-export const pages = [
+export const pages: readonly Page[] = [
   { href: "/", label: "Home", key: "h", job: "The movement", hour: null },
   {
     href: "/projects",
@@ -50,9 +50,9 @@ export const pages = [
     job: "Certificate",
     hour: null,
   },
-] as const satisfies readonly Page[];
+];
 
-type OnTheDial = (typeof pages)[number] & { hour: number };
+type OnTheDial = Page & { hour: number };
 
 /** Primary navigation, in display order: the pages with an hour mark. */
 export const nav = pages.filter(

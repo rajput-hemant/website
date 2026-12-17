@@ -3,6 +3,7 @@ import {
   assembly,
   bezelPrints,
   HZ,
+  inService,
   jewelling,
   jewels,
   legend,
@@ -90,6 +91,17 @@ describe("jewels", () => {
         project({ status: "maintained" }),
       ])
     ).toEqual(["maintained", "archived"]);
+  });
+
+  it("counts in service as running or maintained, never in assembly or retired", () => {
+    const all = [
+      project({ status: "active" }),
+      project({ status: "maintained" }),
+      project({ status: "maintained" }),
+      project({ status: "wip" }),
+      project({ status: "archived" }),
+    ];
+    expect(inService(all)).toBe(3);
   });
 });
 

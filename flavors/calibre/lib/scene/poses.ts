@@ -72,7 +72,17 @@ export type Setting = {
  * Where the parts sit on the plate, in plate units (radius 1, +y up), shared
  * by the poster's drawing and the 3D scene so both show the same movement.
  */
-export const LAYOUT = {
+type Part = { x: number; y: number; r: number };
+
+export const LAYOUT: {
+  centre: Part;
+  third: Part;
+  fourth: Part;
+  escape: Part;
+  balance: Part;
+  barrel: Part;
+  fork: { x: number; y: number };
+} = {
   centre: { x: 0, y: 0.06, r: 0.3 },
   third: { x: 0.4, y: 0.42, r: 0.22 },
   fourth: { x: 0.04, y: -0.4, r: 0.2 },
@@ -80,7 +90,7 @@ export const LAYOUT = {
   balance: { x: -0.46, y: -0.32, r: 0.3 },
   barrel: { x: -0.4, y: 0.44, r: 0.32 },
   fork: { x: 0.2, y: -0.2 },
-} as const;
+};
 
 /** Chaton seats on the train's pivots, then round the rim, clockwise from twelve. */
 function chatonSeats(count: number): { x: number; y: number }[] {

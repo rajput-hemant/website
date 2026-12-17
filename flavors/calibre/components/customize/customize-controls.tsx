@@ -61,7 +61,7 @@ export function CustomizeControls() {
       <p className="text-lead leading-none font-medium tracking-[-0.02em]">
         Customize
       </p>
-      <Row label="Light" id={`${id}-theme`}>
+      <Row label="Side" id={`${id}-theme`}>
         <SegmentedControl
           aria-labelledby={`${id}-theme`}
           value={prefs.theme}
@@ -90,11 +90,11 @@ export function CustomizeControls() {
         />
         <Switch
           label="Sound"
-          description="Timer, tongs and relay"
+          description="Ticks, the crown and a minute repeater"
           checked={prefs.sound}
           onCheckedChange={(sound) => {
             setPrefs({ sound });
-            // This click is the gesture that unlocks WebAudio: a preview of the relay.
+            // This click is the gesture that unlocks WebAudio: a preview of the setting lever's detent.
             if (sound) playVoice(voices.detent);
           }}
         />

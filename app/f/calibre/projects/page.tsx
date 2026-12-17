@@ -7,6 +7,7 @@ import { PageHeader } from "@/flavors/calibre/components/ui/page-header";
 import { SectionHead } from "@/flavors/calibre/components/ui/section-head";
 import {
   bezelPrints,
+  inService,
   jewels,
   jewelTags,
   legend,
@@ -50,9 +51,7 @@ export default async function ProjectsPage() {
           },
           {
             label: "In service",
-            value: String(
-              all.filter((jewel) => jewel.project.status !== "archived").length
-            ),
+            value: String(inService(projects)),
           },
         ]}
         scene="projects"
