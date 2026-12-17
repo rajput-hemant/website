@@ -20,7 +20,19 @@ beforeEach(() => {
 afterEach(() => {
   vi.restoreAllMocks();
   sceneStore.setState({ board: null, hovered: null, active: null });
+  document.body.replaceChildren();
 });
+
+/** A page's frame labels, as MobileFrame renders them. */
+function mountTags(count: number): HTMLElement[] {
+  const tags = Array.from({ length: count }, (_, n) => {
+    const tag = document.createElement("span");
+    tag.dataset.eqTag = String(n);
+    return tag;
+  });
+  document.body.replaceChildren(...tags);
+  return tags;
+}
 
 describe("the mobile world", () => {
   it("subscribes on attach and lets go of everything on detach, twice over", () => {
@@ -76,5 +88,24 @@ describe("the mobile world", () => {
       world.frame(new PerspectiveCamera(), 390, 468, 1 / 60)
     ).not.toThrow();
     world.detach();
+  });
+
+  it("moves the new page's labels after a page change on the same board", () => {
+    // Motion on: the mobile arrives with a turn, so its holes move.
+    document.documentElement.dataset.motion = "on";
+    const world = createMobileWorld();
+    const camera = new PerspectiveCamera();
+    mountTags(sources.length);
+    sceneStore.setState({ board: encodeBoard(sources), route: "home" });
+    world.attach();
+    world.frame(camera, 500, 600, 1 / 60);
+
+    // Home to the projects index: the same board, new label elements.
+    const fresh = mountTags(sources.length);
+    sceneStore.setState({ route: "projects" });
+    for (let i = 0; i < 30; i++) world.frame(camera, 500, 600, 1 / 60);
+    expect(fresh.some((tag) => tag.style.translate !== "")).toBe(true);
+    world.detach();
+    delete document.documentElement.dataset.motion;
   });
 });

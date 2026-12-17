@@ -223,6 +223,7 @@ export function createMobileWorld() {
   let attached = false;
   let board = decodeBoard(null);
   let boardKey = "";
+  let route: string | null = null;
   /** The projects on the board, without the selection: what geometry depends on. */
   let sourcesKey = "";
   let hoveredItem = -1;
@@ -428,6 +429,12 @@ export function createMobileWorld() {
       // Same projects, another page: keep the mobile, refind the labels.
       if (built) findTags(built.model.elements.length);
     }
+    // Home and the projects index hang the same board: the page changed
+    // under an identical key, so its labels are new elements too.
+    if (state.route !== route) {
+      route = state.route;
+      if (built) findTags(built.model.elements.length);
+    }
     hoveredItem = itemElement(state.hovered);
     const wantShadows = state.tier === 2;
     if (wantShadows !== shadows) {
@@ -447,6 +454,7 @@ export function createMobileWorld() {
     offStore = sceneStore.subscribe((s, prev) => {
       if (
         s.board !== prev.board ||
+        s.route !== prev.route ||
         s.hovered !== prev.hovered ||
         s.tier !== prev.tier
       ) {
@@ -475,6 +483,7 @@ export function createMobileWorld() {
     shadowMaterial.dispose();
     boardKey = "";
     sourcesKey = "";
+    route = null;
     selected = -1;
     arrived = false;
   }
@@ -655,6 +664,11 @@ export function createMobileWorld() {
       if (!el) continue;
       const tag = tags[el.index];
       if (!tag) continue;
+      if (!tag.isConnected) {
+        // The page was replaced under us: find its labels and move on.
+        findTags(model.elements.length);
+        return;
+      }
       const leaf = model.mobile.leafOf[el.index] ?? -1;
       project(
         b.view,
