@@ -340,6 +340,22 @@ export function labelsFor(cloud: Cloud, shape: Shape): Label[] {
   });
 }
 
+/**
+ * How far up through the cloud a label's anchor is, 0 at the base and 1 at
+ * the summit: the live sky leans each height by its own share of the wind
+ * (the shader's `h`), so a letter rides with the part it names.
+ */
+export function riseOf(
+  cloud: Pick<Cloud, "box" | "genus" | "base" | "top">,
+  shape: Shape,
+  label: Pick<Label, "ay">
+): number {
+  const fit = fitCloud(cloud, shape);
+  const y = (fit.oy - label.ay) / fit.scale;
+  const h = (y - cloud.base) / Math.max(cloud.top - cloud.base, 0.1);
+  return Math.min(1, Math.max(0, h));
+}
+
 /** One tick of a plate's altitude axis, in frame units. */
 export type Tick = { km: number; v: number; major: boolean };
 

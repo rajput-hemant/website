@@ -367,10 +367,20 @@
   }
 
   /* The lettered parts: an observer's italic letter in a ring, and its leader. */
+  /*
+   * While the wind carries the live cloud, each part rides with it: the
+   * stage holds the carry (--nf-drift, --nf-shear, --nf-lift, in stage
+   * widths, from CarriedParts) and each letter and leader its anchor's
+   * height through the cloud (--h, and --h2 its square), the shader's own
+   * terms. At rest the carry is unset and they sit on the model's places.
+   */
   .nf-letter {
     left: var(--tx);
     top: var(--ty);
-    translate: -50% -50%;
+    translate: calc(
+        -50% + (var(--nf-drift, 0) + var(--nf-shear, 0) * var(--h2, 0)) * 100cqw
+      )
+      calc(-50% - var(--nf-lift, 0) * var(--h, 0) * 100cqw);
     display: grid;
     place-items: center;
     width: 6cqw;
@@ -394,6 +404,14 @@
       height: 2.5cqw;
       font-size: 1.5cqw;
     }
+  }
+
+  .nf-carried {
+    translate: calc(
+        (var(--nf-drift, 0) + var(--nf-shear, 0) * var(--h2, 0)) * var(--fw) *
+          1px
+      )
+      calc(var(--nf-lift, 0) * var(--h, 0) * var(--fw) * -1px);
   }
 
   .nf-leader {

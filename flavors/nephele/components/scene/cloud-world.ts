@@ -12,6 +12,7 @@ import {
   toV,
   type Shape,
 } from "@/flavors/nephele/lib/atlas/frame";
+import { setCarry } from "@/flavors/nephele/lib/atlas/carry";
 import { onGust, takeGust } from "@/flavors/nephele/lib/atlas/gust";
 import { onPageHover, pageHover } from "@/flavors/nephele/lib/atlas/hover";
 import type { Light } from "@/flavors/nephele/lib/atlas/light";
@@ -509,6 +510,7 @@ export function createCloudWorld() {
     publishedIndex = -2;
     windX = windY = drift = driftV = shear = shearV = lift = liftV = 0;
     advect.set(0, 0, 0);
+    setCarry(0, 0, 0);
     settle(false);
   }
 
@@ -641,6 +643,8 @@ export function createCloudWorld() {
       // Still: snap the last fraction so the cloud rests exactly in place.
       windX = windY = drift = driftV = shear = shearV = lift = liftV = 0;
     }
+    // The lettered parts ride with the cloud (and rest with it).
+    setCarry(drift, shear, lift);
     settle(moving);
   }
 

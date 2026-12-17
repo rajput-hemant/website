@@ -12,11 +12,13 @@ import {
   frameWidth,
   labelsFor,
   partsOf,
+  riseOf,
   tickText,
   type Shape,
 } from "@/flavors/nephele/lib/atlas/frame";
 import { cn, cssVars } from "@/flavors/nephele/lib/utils";
 
+import { CarriedParts } from "./carried-parts";
 import { CloudShape } from "./cloud-drawing";
 import { CloudHover } from "./cloud-hover";
 import { GustButton } from "./gust-button";
@@ -70,6 +72,12 @@ function Poster({
     </svg>
   );
 }
+
+/** A part's share of the wind's carry, for the CSS that moves it with the cloud. */
+const rise = (h: number) => ({
+  "--h": h.toFixed(3),
+  "--h2": (h * h).toFixed(3),
+});
 
 const AXIS_TYPE: Record<Shape, number> = { wide: 17, tall: 27, plate: 22 };
 
@@ -154,13 +162,18 @@ function Leaders({
       viewBox={`0 0 ${frameWidth(shape)} 1000`}
       aria-hidden
       focusable="false"
+      style={cssVars({ "--fw": String(frameWidth(shape)) })}
       className={cn("absolute inset-0 block size-full", className)}
     >
       {clouds.map((c) => (
         <g key={c.index} {...mark(c, focus)} className="nf-mark nf-leaders">
           <AltitudeAxis cloud={c} shape={shape} />
           {labelsFor(c, shape).map((l) => (
-            <g key={l.letter}>
+            <g
+              key={l.letter}
+              className="nf-carried"
+              style={cssVars(rise(riseOf(c, shape, l)))}
+            >
               <path
                 d={`M${l.leader[0][0].toFixed(1)} ${l.leader[0][1].toFixed(1)}L${l.leader[1][0].toFixed(1)} ${l.leader[1][1].toFixed(1)}`}
                 className="nf-leader"
@@ -207,6 +220,7 @@ function Letters({
                 "--wy": pct(w.v),
                 "--tx": pct(t.u),
                 "--ty": pct(t.v),
+                ...rise(riseOf(c, "tall", t)),
               })}
             >
               {t.letter}
@@ -281,6 +295,7 @@ export function SkyStage({
       </div>
       <LazySceneLoader route={route} />
       <CloudHover />
+      <CarriedParts />
       <div aria-hidden className="pointer-events-none absolute inset-0 z-20">
         {shape === "auto" ? (
           <Leaders

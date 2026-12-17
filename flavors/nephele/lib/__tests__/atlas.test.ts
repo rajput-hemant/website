@@ -32,6 +32,7 @@ import {
   labelsFor,
   LETTER,
   placeLabels,
+  riseOf,
   SCALE_STRIP,
   toU,
   toV,
@@ -278,6 +279,24 @@ describe("labels", () => {
     for (const anchors of [crowded, collinear, ringed]) {
       const labels = placeLabels(anchors, 1000, 1000, d);
       check(labels, anchors, 1000, 1000, d);
+    }
+  });
+
+  it("take their anchor's share of the wind: none at the base, most at the summit", () => {
+    const shapes: Shape[] = ["wide", "tall"];
+    for (const c of cloudsFor(spread)) {
+      for (const shape of shapes) {
+        const rises = labelsFor(c, shape).map((l) => riseOf(c, shape, l));
+        for (const h of rises) {
+          expect(h).toBeGreaterThanOrEqual(0);
+          expect(h).toBeLessThanOrEqual(1);
+        }
+        const [a, b] = rises;
+        if (a === undefined || b === undefined) continue;
+        // a is the summit and b the base.
+        expect(a).toBeGreaterThan(0.75);
+        expect(b).toBeLessThan(0.15);
+      }
     }
   });
 

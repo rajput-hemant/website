@@ -2,6 +2,7 @@
 import { createCloudWorld } from "@/flavors/nephele/components/scene/cloud-world";
 import { wind } from "@/flavors/nephele/components/scene/pointer";
 import { cloudItem, encodeBoard } from "@/flavors/nephele/lib/atlas/board";
+import { carry } from "@/flavors/nephele/lib/atlas/carry";
 import { requestGust, takeGust } from "@/flavors/nephele/lib/atlas/gust";
 import { setPageHover } from "@/flavors/nephele/lib/atlas/hover";
 import { BufferGeometry, Material, Object3D, Texture } from "three";
@@ -219,9 +220,18 @@ describe("the cloud world", () => {
     expect(settled.last).toBe(true);
     expect(world.inspect().drift).toBeGreaterThan(0);
     expect(world.inspect().shear).toBeGreaterThan(0);
+    // The lettered parts are told how far the cloud is carried.
+    expect(carry.drift).toBe(world.inspect().drift);
+    expect(carry.shear).toBe(world.inspect().shear);
     expect(run(world, 30)).toBeGreaterThan(0);
     expect(world.inspect()).toMatchObject({ drift: 0, shear: 0, wind: 0 });
+    expect(carry).toEqual({ drift: 0, shear: 0, lift: 0 });
+    requestGust([0.9, 0.4]);
+    for (let i = 0; i < 6; i++) world.frame(1000, 500, 1 / 20);
+    expect(carry.lift).toBeGreaterThan(0);
+    // Gone mid-gust, the parts go back to rest.
     world.detach();
+    expect(carry).toEqual({ drift: 0, shear: 0, lift: 0 });
   });
 
   it("takes the pointer's wind", () => {
