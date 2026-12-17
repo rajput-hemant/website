@@ -7,6 +7,7 @@ export function SkipLink() {
   return (
     <a
       href="#main"
+      data-print="hide"
       className="fixed top-2 left-2 z-[200] -translate-y-[calc(100%+0.5rem)] rounded-sm bg-signal px-4 py-2 font-mono text-mono-xs tracking-[0.14em] text-signal-ink uppercase transition-transform duration-150 focus-visible:translate-y-0"
     >
       Skip to content

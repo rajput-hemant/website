@@ -100,7 +100,10 @@ const fragment = /* glsl */ `
 
   void main() {
     bool back = uPart > 1.5 && !gl_FrontFacing;
-    float glyph = back ? vGlyph.y : vGlyph.x;
+    // Rounded: the interpolated varying can land a hair under a whole number
+    // (63.99998 for 64), which put a row-start glyph at column 16 of the row
+    // above and smeared the atlas edge across the flap.
+    float glyph = floor((back ? vGlyph.y : vGlyph.x) + 0.5);
     float col = mod(glyph, uGrid.x);
     float row = floor(glyph / uGrid.x);
     float top = 1.0 - row / uGrid.y;
