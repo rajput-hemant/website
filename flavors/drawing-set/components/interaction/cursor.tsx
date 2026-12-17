@@ -91,7 +91,13 @@ export function Cursor({ ref }: { ref?: React.Ref<CursorApi> }) {
   if (!active) return null;
 
   return (
-    <div ref={rootRef} aria-hidden data-state="idle" className="cursor-root">
+    <div
+      ref={rootRef}
+      aria-hidden
+      data-state="idle"
+      data-print="hide"
+      className="cursor-root"
+    >
       <svg className="cursor-reticle" viewBox="-12 -12 24 24">
         <path d="M-11 0h7M4 0h7M0-11v7M0 4v7" />
         <circle r="1" />

@@ -48,7 +48,7 @@ export function ResumeDocument({
         className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 pt-10 pb-6 sm:pt-14"
       >
         <p className="font-mono text-mono-xs text-ink-faint">
-          Resume · A4, prints to two pages
+          Resume · A4 or Letter, prints to two pages
         </p>
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
           {profile.resumeUrl && (

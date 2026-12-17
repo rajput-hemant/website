@@ -1,6 +1,6 @@
 @page {
-  size: A4;
-  margin: 13mm 15mm 14mm;
+  /* No size: the reader's paper decides, and the sheet is laid out for A4 and Letter. */
+  margin: 12mm 14mm;
 }
 
 @media print {
@@ -16,7 +16,10 @@
     background: #fff;
   }
 
+  /* A role's summary that does cross a page keeps three lines on each side. */
   .sheet {
+    orphans: 3;
+    widows: 3;
     max-width: none;
     padding: 0;
     border: 0;
