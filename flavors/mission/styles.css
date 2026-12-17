@@ -439,8 +439,17 @@
     stroke-opacity: 1;
   }
 
+  /* The craft and the site dot are filled marks, a few hundredths of a
+     unit wide: any stroke would be one whole unit of a 3.84-unit view, a
+     red diamond the size of the globe. Only the ring strokes, and it does
+     not scale. */
   .globe .st {
     fill: var(--color-signal);
+    stroke: none;
+  }
+
+  .globe .st .rg {
+    fill: none;
     stroke: var(--color-signal);
   }
 }

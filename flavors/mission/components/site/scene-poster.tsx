@@ -63,10 +63,12 @@ export function ScenePoster({
         <g className="st">
           <circle cx={drawing.site[0]} cy={drawing.site[1]} r="0.024" />
           <circle
+            className="rg"
             cx={drawing.site[0]}
             cy={drawing.site[1]}
             r="0.065"
             fill="none"
+            strokeWidth="1"
             vectorEffect="non-scaling-stroke"
           />
         </g>
