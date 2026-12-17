@@ -2,7 +2,7 @@
 import { SheetHover } from "@/flavors/ebru/components/book/sheet-hover";
 import { pageHover, setPageHover } from "@/flavors/ebru/lib/marbling/hover";
 import { cleanup, fireEvent, render } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 afterEach(() => {
   cleanup();
@@ -57,6 +57,41 @@ describe("the page's hover", () => {
     fireEvent.pointerOver(alpha, { pointerType: "touch" });
     expect(marked()).toHaveLength(0);
     expect(pageHover()).toBe(-1);
+  });
+
+  it("on a touch first device hears hover only once a mouse has moved", () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addListener: () => {},
+      removeListener: () => {},
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      dispatchEvent: () => false,
+    }));
+    try {
+      const { container } = render(<Page id="tablet" />);
+      const [alpha, beta] = container.querySelectorAll("a");
+      if (!alpha || !beta) throw new Error("no samples");
+      fireEvent.pointerOver(alpha, { pointerType: "mouse" });
+      expect(pageHover()).toBe(-1);
+      fireEvent.pointerMove(alpha, {
+        pointerType: "mouse",
+        movementX: 3,
+        movementY: 1,
+      });
+      expect(pageHover()).toBe(0);
+      fireEvent.pointerOver(beta, { pointerType: "mouse" });
+      expect(pageHover()).toBe(1);
+      // A finger again: hover is not heard until the mouse moves.
+      fireEvent.pointerDown(beta, { pointerType: "touch" });
+      fireEvent.pointerOut(beta, { pointerType: "mouse" });
+      fireEvent.pointerOver(alpha, { pointerType: "mouse" });
+      expect(pageHover()).toBe(1);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("lets the arriving page keep its marks when the going page unmounts after it", () => {

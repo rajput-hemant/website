@@ -42,19 +42,30 @@ export function SheetHover() {
       for (const el of marked) el.setAttribute("data-hover", "");
       setPageHover(itemSheet(id));
     };
-    // A finger has no hover: on a touch-first device (or for a touch
-    // pointer anywhere) a tap's pointerover, or the one the browser sends
+    // A finger has no hover: a tap's pointerover, or one the browser sends
     // when the page scrolls under where the finger last was, would select
-    // whatever lies there. There a sample is selected by focus.
-    const canHover =
+    // whatever lies there, so a touch selects by focus. Hover is heard only
+    // while the last pointer that really moved was a mouse or a pen: from
+    // the start where the device's main pointer hovers, and on a touch
+    // first device (a tablet with a trackpad) once one moves.
+    let hovering =
       typeof window.matchMedia !== "function" ||
       window.matchMedia("(hover: hover)").matches;
     const ignored = (e: Event) =>
-      e instanceof PointerEvent && (!canHover || e.pointerType === "touch");
+      e instanceof PointerEvent && (!hovering || e.pointerType === "touch");
     const over = (e: Event) => {
       if (ignored(e)) return;
       const id = plateOf(e.target)?.dataset.sceneItem;
       if (id) mark(id);
+    };
+    const moved = (e: PointerEvent) => {
+      if (e.pointerType === "touch") {
+        hovering = false;
+        return;
+      }
+      if (hovering || (e.movementX === 0 && e.movementY === 0)) return;
+      hovering = true;
+      over(e);
     };
     const out = (e: PointerEvent | FocusEvent) => {
       if (ignored(e)) return;
@@ -65,6 +76,8 @@ export function SheetHover() {
       mark(null);
     };
     document.addEventListener("pointerover", over);
+    document.addEventListener("pointermove", moved, { passive: true });
+    document.addEventListener("pointerdown", moved, { passive: true });
     document.addEventListener("focusin", over);
     document.addEventListener("pointerout", out);
     document.addEventListener("focusout", out);
@@ -72,10 +85,12 @@ export function SheetHover() {
     // arrives (a client-side navigation lands mid-gesture).
     const already =
       plateOf(document.activeElement) ??
-      (canHover ? document.querySelector<HTMLElement>(`${PLATE}:hover`) : null);
+      (hovering ? document.querySelector<HTMLElement>(`${PLATE}:hover`) : null);
     if (already?.dataset.sceneItem) mark(already.dataset.sceneItem);
     return () => {
       document.removeEventListener("pointerover", over);
+      document.removeEventListener("pointermove", moved);
+      document.removeEventListener("pointerdown", moved);
       document.removeEventListener("focusin", over);
       document.removeEventListener("pointerout", out);
       document.removeEventListener("focusout", out);

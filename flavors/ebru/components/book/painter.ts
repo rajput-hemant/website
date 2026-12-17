@@ -134,8 +134,10 @@ function makeGpu(): Gl | null {
   ];
   const at: Gl["at"] = {};
   for (const name of names) at[name] = gl.getUniformLocation(program, name);
+  // A context lost on its own (or released) frees only itself: the loss
+  // event comes later, when a newer context may already be at work.
   canvas.addEventListener("webglcontextlost", () => {
-    gpu = null;
+    if (gpu?.canvas === canvas) gpu = null;
   });
   gpu = { gl, canvas, program, ops, buffer, at };
   return gpu;
@@ -236,21 +238,35 @@ function paintScript(job: Job, sheet: Sheet, w: number, h: number) {
 const SCRIPT_MAX = 420;
 const GPU_MAX = 1600;
 
+/** The pull's size in pixels for a canvas of `rect` at `most` a side. */
+function sizeFor(rect: DOMRect, dpr: number, most: number) {
+  const scale = Math.min(dpr, most / Math.max(rect.width, rect.height));
+  return {
+    w: Math.max(1, Math.round(rect.width * scale)),
+    h: Math.max(1, Math.round(rect.height * scale)),
+  };
+}
+
 function paint(job: Job) {
   const sheet = sheetOf(job.pull);
   if (!sheet || !job.canvas.isConnected) return;
   const rect = job.canvas.getBoundingClientRect();
   if (!rect.width || !rect.height) return;
   const g = makeGpu();
-  const dpr = g ? Math.min(2, window.devicePixelRatio || 1) : 1;
-  const most = g ? GPU_MAX : SCRIPT_MAX;
-  const scale = Math.min(dpr, most / Math.max(rect.width, rect.height));
-  const w = Math.max(1, Math.round(rect.width * scale));
-  const h = Math.max(1, Math.round(rect.height * scale));
-  if (g && paintGpu(g, job, sheet, w, h)) {
-    job.canvas.dataset.pulled = "gpu";
-    return;
+  if (g) {
+    const { w, h } = sizeFor(
+      rect,
+      Math.min(2, window.devicePixelRatio || 1),
+      GPU_MAX
+    );
+    if (paintGpu(g, job, sheet, w, h)) {
+      job.canvas.dataset.pulled = "gpu";
+      return;
+    }
   }
+  // No GPU, or its context was lost mid-pull: in script, at script density
+  // (a pull at the GPU's density would hold the main thread for seconds).
+  const { w, h } = sizeFor(rect, 1, SCRIPT_MAX);
   paintScript(job, sheet, w, h);
   job.canvas.dataset.pulled = "script";
 }

@@ -14,11 +14,14 @@ const CustomizePanel = dynamic(
 
 /**
  * Opens the preferences: a popover on desktop, a sheet on mobile. Loads on
- * first open. Pressing the button again closes it: the popover's own
- * outside press closes it on pointerdown and may re-render before the
- * button hears the press, so whether it was open is read in a window
- * capture listener, ahead of every other handler, and the click asks for
- * the opposite. A keyboard click has no press and toggles what it sees.
+ * first open. Pressing the button again closes it. The shared
+ * `useTriggerToggle` reads the state in React's capture phase, but Base
+ * UI's outside press listens on the document in the capture phase, which
+ * runs first, and closes on a touch's pointerdown: React may re-render in
+ * between and the button would then see "closed" and open it again. So
+ * whether it was open is read in a window capture listener, ahead of
+ * every other handler, and the click asks for the opposite. A keyboard
+ * click has no press and toggles what it sees.
  */
 export function CustomizeTrigger() {
   const [open, setOpen] = React.useState<boolean | null>(null);
@@ -35,9 +38,12 @@ export function CustomizeTrigger() {
   React.useEffect(() => {
     const press = (e: PointerEvent) => {
       const button = anchor.current;
-      if (button && e.target instanceof Node && button.contains(e.target)) {
-        openAtPress.current = shown.current;
-      }
+      // A press elsewhere forgets one on the button that never clicked (the
+      // pointer slid off it), so a later keyboard click reads the state.
+      openAtPress.current =
+        button && e.target instanceof Node && button.contains(e.target)
+          ? shown.current
+          : null;
     };
     window.addEventListener("pointerdown", press, true);
     return () => window.removeEventListener("pointerdown", press, true);
