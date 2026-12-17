@@ -4,7 +4,7 @@ import { CopyEmail } from "@/flavors/equipoise/components/site/copy-email";
 import { Page } from "@/flavors/equipoise/components/site/page";
 import { Container } from "@/flavors/equipoise/components/ui/container";
 import { ExternalLink } from "@/flavors/equipoise/components/ui/external-link";
-import { actionLinkClass } from "@/flavors/equipoise/components/ui/link-class";
+import { linkClass } from "@/flavors/equipoise/components/ui/link-class";
 import { PageHeader } from "@/flavors/equipoise/components/ui/page-header";
 import { RichText } from "@/flavors/equipoise/components/ui/rich-text";
 import { SectionHead } from "@/flavors/equipoise/components/ui/section-head";
@@ -145,7 +145,7 @@ export default async function AboutPage() {
           <li>
             <a
               href={`mailto:${profile.email}`}
-              className={`${actionLinkClass} text-lead break-all`}
+              className={`${linkClass} inline-flex min-h-11 items-center text-lead font-medium [overflow-wrap:anywhere]`}
             >
               {profile.email}
             </a>
@@ -160,20 +160,26 @@ export default async function AboutPage() {
             <li key={link.url}>
               <ExternalLink
                 href={link.url}
-                className="inline-flex min-h-11 items-center text-lead font-medium"
+                className={`${linkClass} inline-flex min-h-11 items-center text-lead font-medium`}
               >
                 {link.label}
               </ExternalLink>
             </li>
           ))}
           <li>
-            <Link href="/resume" className={`${actionLinkClass} text-lead`}>
-              Curriculum vitae (resume)
+            <Link
+              href="/resume"
+              className={`${linkClass} inline-flex min-h-11 items-center text-lead font-medium`}
+            >
+              Resume
             </Link>
           </li>
           <li>
-            <Link href="/ask" className={`${actionLinkClass} text-lead`}>
-              Ask a question in public
+            <Link
+              href="/ask"
+              className={`${linkClass} inline-flex min-h-11 items-center text-lead font-medium`}
+            >
+              Ask in public
             </Link>
           </li>
         </ul>

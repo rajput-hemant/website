@@ -5,8 +5,8 @@ import { formatTenure, monthIndex, parseIsoDate } from "@/lib/format";
 
 /**
  * Every role, newest first, as a chronology: the years, the role, and a
- * rod whose length is the time served, weighted at its end by a disc (red
- * for the role that is still running).
+ * rod drawn on one shared time scale, from the month it began to the month
+ * it ended, weighted at its end by a disc (red for the role still running).
  */
 export function Chronology({
   roles,
@@ -24,9 +24,12 @@ export function Chronology({
   const rows = roles.map((role) => {
     const start = monthIndex(role.startDate);
     const end = role.endDate ? monthIndex(role.endDate) : now;
-    return { role, months: Math.max(1, end - start + 1) };
+    return { role, start, end: Math.max(start, end) };
   });
-  const longest = Math.max(1, ...rows.map((r) => r.months));
+  const first = Math.min(now, ...rows.map((r) => r.start));
+  const span = Math.max(1, now - first);
+  const at = (month: number) =>
+    `${(Math.min(span, Math.max(0, month - first)) / span) * 100}%`;
   if (rows.length === 0) {
     return (
       <p className={cn("caption text-lead text-soft", className)}>
@@ -36,7 +39,7 @@ export function Chronology({
   }
   return (
     <ol className={cn("border-t border-line-strong", className)}>
-      {rows.map(({ role, months }) => {
+      {rows.map(({ role, start, end }) => {
         const running = !role.endDate;
         const from = parseIsoDate(role.startDate).year;
         const to = role.endDate ? parseIsoDate(role.endDate).year : null;
@@ -71,17 +74,19 @@ export function Chronology({
             </span>
             <span
               aria-hidden
-              className="col-start-2 flex items-center sm:col-start-auto"
+              className="relative col-start-2 h-2.5 sm:col-start-auto"
             >
+              <span className="absolute inset-x-0 top-1/2 h-px bg-line" />
               <span
-                className="h-px bg-ink"
-                style={{ width: `${(months / longest) * 100}%` }}
+                className="absolute top-1/2 h-px bg-ink"
+                style={{ left: at(start), right: `calc(100% - ${at(end)})` }}
               />
               <span
                 className={cn(
-                  "-ml-px size-2.5 shrink-0 rounded-full",
+                  "absolute top-0 size-2.5 -translate-x-1/2 rounded-full",
                   running ? "bg-paint-red" : "bg-ink"
                 )}
+                style={{ left: at(end) }}
               />
             </span>
             <span className="col-start-2 text-sm figures sm:col-start-auto sm:text-right">

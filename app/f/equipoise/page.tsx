@@ -77,7 +77,7 @@ export default async function HomePage() {
               Resume
             </Link>
           </div>
-          <dl className="mt-16 hidden grid-cols-[auto_1fr] gap-x-8 gap-y-1.5 border-t border-line pt-4 text-sm lg:mt-auto lg:grid">
+          <dl className="mt-16 hidden grid-cols-[auto_1fr] gap-x-8 gap-y-1.5 border-t border-line pt-4 text-sm lg:mt-20 lg:grid">
             <dt className="pt-0.5 label">Based in</dt>
             <dd>{profile.location}</dd>
             <dt className="pt-0.5 label">Elements</dt>

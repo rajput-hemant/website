@@ -152,9 +152,9 @@ export default async function ProjectPage({ params }: Props) {
             </p>
             <div>
               <p className="label">Made with</p>
-              <ul className="mt-2 grid border-t border-line">
+              <ul className="mt-2 grid grid-cols-2 gap-x-5 border-t border-line">
                 {project.stack.map((item) => (
-                  <li key={item} className="border-b border-line py-2.5">
+                  <li key={item} className="border-b border-line py-2 text-sm">
                     {item}
                   </li>
                 ))}

@@ -10,30 +10,36 @@ export const metadata: Metadata = {
 };
 
 /**
- * A 404 as an empty hook: one wire from the ceiling, the hook at its end,
- * and nothing hanging from it. Static, so it needs no scene and prints.
+ * A 404 as a mobile out of balance: one arm with its blue sheet still on,
+ * the other end tipped up with an empty hook, and the red sheet that hung
+ * there lying on the floor. Static, so it needs no scene and prints.
  */
 function EmptyHook() {
   return (
     <svg
       aria-hidden
       focusable="false"
-      viewBox="0 0 200 320"
-      className="mx-auto block h-auto w-full max-w-[14rem]"
+      viewBox="0 0 320 400"
+      className="mx-auto block h-auto w-full max-w-[20rem]"
     >
-      <g fill="none" strokeLinecap="round">
-        <path
-          className="stroke-scene-shadow opacity-20"
-          strokeWidth="1.1"
-          d="M131 18 V214 q0 14 -9 14 q-9 0 -9 -9"
-        />
-        <path
-          className="stroke-ink"
-          strokeWidth="1.1"
-          d="M100 0 V210 q0 14 -9 14 q-9 0 -9 -9"
-        />
+      <g
+        fill="none"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className="stroke-ink"
+      >
+        <path strokeWidth="1.2" d="M150 0 V96" />
+        <path strokeWidth="2.4" d="M46 150 Q150 104 282 58" />
+        <path strokeWidth="1.2" d="M46 150 V196" />
+        <path strokeWidth="1.2" d="M282 58 V92 q0 10 -7 10 q-7 0 -7 -7" />
       </g>
-      <ellipse className="fill-paint-red" cx="150" cy="306" rx="34" ry="5" />
+      <circle cx="150" cy="99" r="3" className="fill-ink" />
+      <path
+        className="fill-paint-blue"
+        d="M46 196 C86 192 104 230 92 262 C80 292 30 300 14 270 C-2 240 12 199 46 196 Z"
+      />
+      <path className="stroke-line-strong" strokeWidth="1" d="M0 380 H320" />
+      <ellipse className="fill-paint-red" cx="236" cy="376" rx="46" ry="5" />
     </svg>
   );
 }

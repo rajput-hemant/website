@@ -76,7 +76,7 @@ export default async function AskPage() {
               </h2>
               <ol className="mt-3 grid gap-2 text-sm leading-snug text-soft">
                 <li>1. Every note is read by hand before it appears.</li>
-                <li>2. I answer myself, under the same request.</li>
+                <li>2. I answer myself, under the same letter.</li>
                 <li>
                   3. Once approved, a question and its replies are public.
                 </li>

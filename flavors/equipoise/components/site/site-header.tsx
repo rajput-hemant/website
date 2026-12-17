@@ -23,13 +23,15 @@ export async function SiteHeader() {
       <div className="mx-auto grid max-w-[96rem] grid-cols-[1fr_auto] items-center gap-x-4 px-gutter lg:h-16 lg:grid-cols-[1fr_auto_1fr]">
         <Link
           href="/"
-          className="flex min-h-14 items-baseline gap-2.5 justify-self-start leading-none"
+          className="flex min-h-14 items-center justify-self-start leading-none"
         >
-          <span className="text-[1.0625rem] font-semibold tracking-[-0.02em]">
-            {site.name}
-          </span>
-          <span className="caption text-sm text-faint max-sm:hidden">
-            Equipoise
+          <span className="flex items-baseline gap-2.5">
+            <span className="text-[1.0625rem] font-semibold tracking-[-0.02em]">
+              {site.name}
+            </span>
+            <span className="caption text-sm text-faint max-sm:hidden">
+              Equipoise
+            </span>
           </span>
         </Link>
         <nav

@@ -58,7 +58,7 @@ export function MobileFrame({
             className="eq-tag absolute figures"
             style={{ left: `${tag.u * 100}%`, top: `${tag.v * 100}%` }}
           >
-            <span className="font-medium text-ink">{tag.figure}</span>
+            <span className="font-medium">{tag.figure}</span>
             {tag.name ? <span className="caption"> {tag.name}</span> : null}
           </span>
         ))}

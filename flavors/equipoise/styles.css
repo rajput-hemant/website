@@ -41,6 +41,7 @@
   --color-paint-yellow: #e8b417;
   --color-paint-black: light-dark(#151514, #0a0a09);
   --color-paint-white: light-dark(#fbfaf6, #efebe2);
+  --color-paint-black-edge: light-dark(transparent, rgb(236 232 222 / 0.5));
 
   /* The wall behind the mobile, and its pool of light after hours. */
   --color-wall: light-dark(#ece8de, #1b1a17);
@@ -252,6 +253,10 @@
 
   .paint-black {
     fill: var(--color-paint-black);
+    /* After hours a black sheet keeps a thin lit edge, or it would vanish. */
+    stroke: var(--color-paint-black-edge);
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
   }
 
   .paint-white {
@@ -273,9 +278,17 @@
       background-color var(--duration-ui) var(--ease-out);
   }
 
+  .eq-tag > :first-child {
+    color: var(--color-ink);
+  }
+
+  /* The element turned to face you: its name in ink, its figure in red. */
   .eq-tag[data-scene-active] {
-    color: var(--color-ground);
-    background: var(--color-ink);
+    color: var(--color-ink);
+  }
+
+  .eq-tag[data-scene-active] > :first-child {
+    color: var(--color-red);
   }
 
   .panel {

@@ -39,7 +39,7 @@ import { sceneStore } from "@/lib/scene/store";
 
 import { pointer } from "./pointer";
 
-/** Rod widths in CSS pixels: the steel arms, the wires, a white sheet's edge. */
+/** Rod widths in CSS pixels: the steel arms, the wires, a sheet's edge. */
 const ARM_PX = 2.2;
 const WIRE_PX = 1.1;
 const EDGE_PX = 1;
@@ -149,6 +149,12 @@ type Built = {
  * rewrites positions in place. `attach` subscribes, `detach` unsubscribes
  * and frees the GPU side, so a remount starts clean.
  */
+/**
+ * White sheets keep an ink edge against the warm wall; black ones keep the
+ * same edge, which after hours is the light catching them.
+ */
+const edgedPaint = (paint: string) => paint === "white" || paint === "black";
+
 /** Pointer speed, in frames per second, capped so a flick stays a breath. */
 const clampSpeed = (x: number) => Math.min(4, Math.max(-4, x));
 
@@ -257,8 +263,7 @@ export function createMobileWorld() {
     ink.copy(scratch);
     style("--color-scene-shadow", "#000000");
     tint.copy(scratch);
-    alpha.value =
-      document.documentElement.dataset.theme === "dark" ? 0.5 : 0.13;
+    alpha.value = document.documentElement.dataset.theme === "dark" ? 0.5 : 0.1;
     kick();
   }
 
@@ -308,9 +313,9 @@ export function createMobileWorld() {
     sheets.setIndex(indices);
 
     const arms = mobile.nodes.filter((n) => n.kind === "arm").length;
-    const whites = elements.filter((e) => e.paint === "white").length;
+    const edged = elements.filter((e) => edgedPaint(e.paint)).length;
     const segmentCount =
-      mobile.nodes.length + arms * ARM_SEGMENTS + whites * OUTLINE_POINTS;
+      mobile.nodes.length + arms * ARM_SEGMENTS + edged * OUTLINE_POINTS;
     const rodPositions = new Float32Array(segmentCount * 4 * 3);
     const rodIndex: number[] = [];
     for (let s = 0; s < segmentCount; s++) {
@@ -577,7 +582,7 @@ export function createMobileWorld() {
     for (let n = 0; n < model.elements.length; n++) {
       const el = model.elements[n];
       if (!el) continue;
-      if (el.paint !== "white") continue;
+      if (!edgedPaint(el.paint)) continue;
       const first = b.firstVertex[el.index] ?? 0;
       for (let k = 0; k < OUTLINE_POINTS; k++) {
         const a = (first + k) * 3;

@@ -42,7 +42,7 @@ export default async function NowPage() {
         aria-labelledby="line-heading"
         className="mt-section"
       >
-        <SectionHead id="line-heading" kicker="In hand" title="Now" />
+        <SectionHead id="line-heading" kicker="Currently" title="In hand" />
         <ol className="mt-8 grid gap-x-10 sm:grid-cols-2">
           {now.items.map((item, i) => (
             <li
