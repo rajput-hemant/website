@@ -1,11 +1,21 @@
 // @vitest-environment jsdom
-import { createCloudWorld } from "@/flavors/nephele/components/scene/cloud-world";
+import {
+  createCloudWorld,
+  type Marcher,
+} from "@/flavors/nephele/components/scene/cloud-world";
 import { wind } from "@/flavors/nephele/components/scene/pointer";
 import { cloudItem, encodeBoard } from "@/flavors/nephele/lib/atlas/board";
 import { carry } from "@/flavors/nephele/lib/atlas/carry";
 import { requestGust, takeGust } from "@/flavors/nephele/lib/atlas/gust";
 import { setPageHover } from "@/flavors/nephele/lib/atlas/hover";
-import { BufferGeometry, Material, Object3D, Texture } from "three";
+import {
+  BufferGeometry,
+  Color,
+  Material,
+  Object3D,
+  Texture,
+  WebGLRenderTarget,
+} from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { sceneStore } from "@/lib/scene/store";
@@ -80,6 +90,35 @@ const meshesIn = (root: Object3D) => {
 
 type World = ReturnType<typeof createCloudWorld>;
 
+/** A renderer that records the march: what it drew into, and what it restored. */
+function fakeRenderer() {
+  const calls: string[] = [];
+  /** Whether the march is drawing into its buffer (the canvas is null). */
+  let buffer = false;
+  const clear = new Color(0.2, 0.3, 0.4);
+  let alpha = 0.5;
+  const gl: Marcher = {
+    autoClear: true,
+    clear: () => {
+      calls.push(`clear:${buffer ? "buffer" : "canvas"}`);
+    },
+    getClearAlpha: () => alpha,
+    getClearColor: (out: Color) => out.copy(clear),
+    getRenderTarget: () => null,
+    render: () => {
+      calls.push(`render:${buffer ? "buffer" : "canvas"}`);
+    },
+    setClearColor: (color, a) => {
+      clear.set(color);
+      alpha = a ?? 1;
+    },
+    setRenderTarget: (next) => {
+      buffer = next instanceof WebGLRenderTarget;
+    },
+  };
+  return { gl, calls, clear, alpha: () => alpha, buffer: () => buffer };
+}
+
 /** Runs frames until the world settles; the frame it did, or -1. */
 function run(world: World, seconds: number) {
   for (let i = 0; i < seconds * 20; i++) {
@@ -104,7 +143,8 @@ describe("the cloud world", () => {
       expect(world.inspect()).toMatchObject({
         built: true,
         attached: true,
-        children: 2,
+        // The two clouds' layers and the buffer laid over the canvas.
+        children: 3,
         shown: 0,
         bakes: pass,
       });
@@ -128,19 +168,49 @@ describe("the cloud world", () => {
     sceneStore.setState({ board: encodeBoard(sources) });
     world.attach();
     world.frame(1000, 500, 1 / 60);
-    const made = meshesIn(world.root);
-    expect(made).toHaveLength(2);
+    const made = [...meshesIn(world.root), ...meshesIn(world.offscreen)];
+    expect(made).toHaveLength(3);
     const geometries = new Set(made.map((m) => m.geometry));
     const materials = new Set(made.map((m) => m.material));
     const geometry = vi.spyOn(BufferGeometry.prototype, "dispose");
     const material = vi.spyOn(Material.prototype, "dispose");
     const texture = vi.spyOn(Texture.prototype, "dispose");
+    const buffer = vi.spyOn(WebGLRenderTarget.prototype, "dispose");
     world.detach();
+    expect(buffer).toHaveBeenCalledTimes(1);
     expect(geometry).toHaveBeenCalledTimes(geometries.size);
     expect(material).toHaveBeenCalledTimes(materials.size);
     // Two baked volumes and the shared noise.
     expect(texture).toHaveBeenCalledTimes(3);
     expect(meshesIn(world.root)).toHaveLength(0);
+    expect(meshesIn(world.offscreen)).toHaveLength(0);
+  });
+
+  it("marches into its own buffer under the canvas, and leaves the renderer as it was", () => {
+    const world = createCloudWorld();
+    sceneStore.setState({ board: encodeBoard(sources, 0), tier: 1 });
+    world.attach();
+    const r = fakeRenderer();
+    world.frame(1000, 500, 1 / 20, r.gl);
+    expect(r.calls).toEqual(["clear:buffer", "render:buffer"]);
+    // Tier 1 marches at 0.6 of a CSS pixel.
+    expect(world.inspect()).toMatchObject({
+      marching: true,
+      buffer: [600, 300],
+    });
+    expect(r.buffer()).toBe(false);
+    expect(r.gl.autoClear).toBe(true);
+    expect(r.alpha()).toBe(0.5);
+    expect(r.clear.getHexString()).toBe(
+      new Color(0.2, 0.3, 0.4).getHexString()
+    );
+    // Nothing shown, nothing marched.
+    sceneStore.setState({ board: encodeBoard([], -1) });
+    r.calls.length = 0;
+    world.frame(1000, 500, 1 / 20, r.gl);
+    expect(r.calls).toEqual([]);
+    expect(world.inspect().marching).toBe(false);
+    world.detach();
   });
 
   it("condenses the page's cloud, then lets the clock sleep", () => {

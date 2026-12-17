@@ -1,4 +1,5 @@
 import { cloudItem, decodeBoard } from "@/flavors/nephele/lib/atlas/board";
+import { setCarry } from "@/flavors/nephele/lib/atlas/carry";
 import {
   cloudFor,
   flatBase,
@@ -12,7 +13,6 @@ import {
   toV,
   type Shape,
 } from "@/flavors/nephele/lib/atlas/frame";
-import { setCarry } from "@/flavors/nephele/lib/atlas/carry";
 import { onGust, takeGust } from "@/flavors/nephele/lib/atlas/gust";
 import { onPageHover, pageHover } from "@/flavors/nephele/lib/atlas/hover";
 import type { Light } from "@/flavors/nephele/lib/atlas/light";
@@ -31,15 +31,20 @@ import {
   Group,
   LinearFilter,
   Mesh,
+  OrthographicCamera,
   PlaneGeometry,
   RedFormat,
   RepeatWrapping,
   RGFormat,
+  Scene,
   ShaderMaterial,
+  SRGBColorSpace,
   UnsignedByteType,
   Vector2,
   Vector3,
   Vector4,
+  WebGLRenderTarget,
+  type WebGLRenderer,
 } from "three";
 
 import { kick, motionOn, settle } from "@/lib/scene/clock";
@@ -65,8 +70,15 @@ const MOST_SHEAR = 0.07;
 /** Below this everything is still and the clock may sleep. */
 const STILL = 0.0004;
 /** Ray steps through a cloud at each tier. */
-const STEPS: Record<1 | 2, number> = { 1: 18, 2: 36 };
+const STEPS: Record<1 | 2, number> = { 1: 24, 2: 36 };
 const MAX_STEPS = 48;
+/**
+ * The march runs into its own buffer at this many pixels per CSS pixel,
+ * under the canvas's own density, and is softened on the way up: the
+ * jitter between neighbouring rays averages out instead of reading as
+ * grain, and fewer rays pay for the extra steps.
+ */
+const MARCH_DPR: Record<1 | 2, number> = { 1: 0.6, 2: 0.85 };
 
 const VERTEX = /* glsl */ `
 uniform vec4 uRect;
@@ -112,12 +124,6 @@ uniform vec3 uShade;
 uniform vec3 uDeep;
 varying vec2 vFrame;
 
-float hash12(vec2 p) {
-  vec3 p3 = fract(vec3(p.xyx) * 0.1031);
-  p3 += dot(p3, p3.yzx + 33.33);
-  return fract((p3.x + p3.y) * p3.z);
-}
-
 void main() {
   float x = (vFrame.x - uFit.x) / uFit.z;
   float y = (uFit.y - vFrame.y) / uFit.z;
@@ -128,7 +134,9 @@ void main() {
   vec2 q2 = (vec2(x, y) - uBoxMin.xy) / uBoxSize.xy;
   if (q2.x < 0.0 || q2.y < 0.0 || q2.x > 1.0 || q2.y > 1.0) discard;
   float dz = 1.0 / uSteps;
-  float jitter = hash12(gl_FragCoord.xy);
+  // Interleaved gradient noise: neighbouring rays start at well-spread
+  // depths, so the soft upsample averages them into a smooth tone.
+  float jitter = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
   float T = 1.0;
   vec3 col = vec3(0.0);
   float threshold = 1.0 - uCover;
@@ -169,6 +177,56 @@ void main() {
   #include <colorspace_fragment>
 }
 `;
+
+/** Laid over the shown clouds' rects only (their union), not the whole canvas. */
+const COMPOSITE_VERTEX = /* glsl */ `
+uniform vec4 uRect;
+uniform vec2 uFrame;
+varying vec2 vUv;
+void main() {
+  vec2 uv = position.xy * 0.5 + 0.5;
+  vec2 f = vec2(mix(uRect.x, uRect.z, uv.x), mix(uRect.w, uRect.y, uv.y));
+  vec2 clip = vec2(f.x / uFrame.x * 2.0 - 1.0, 1.0 - f.y / uFrame.y * 2.0);
+  vUv = clip * 0.5 + 0.5;
+  gl_Position = vec4(clip, 0.0, 1.0);
+}
+`;
+
+/*
+ * The march's buffer laid over the canvas: four bilinear taps a little
+ * under a texel apart, a tent over the nine nearest rays, so the jittered
+ * starts average out. The buffer holds premultiplied light; it is
+ * unpremultiplied for the blend and the output encoding.
+ */
+const COMPOSITE_FRAGMENT = /* glsl */ `
+uniform sampler2D uImage;
+uniform vec2 uTexel;
+varying vec2 vUv;
+void main() {
+  vec2 o = uTexel * 0.75;
+  vec4 c = texture(uImage, vUv + vec2(-o.x, -o.y))
+    + texture(uImage, vUv + vec2(o.x, -o.y))
+    + texture(uImage, vUv + vec2(-o.x, o.y))
+    + texture(uImage, vUv + vec2(o.x, o.y));
+  c *= 0.25;
+  if (c.a < 0.003) discard;
+  gl_FragColor = vec4(c.rgb / c.a, c.a);
+  #include <colorspace_fragment>
+}
+`;
+
+/** What the march needs of the renderer (a WebGLRenderer). */
+export type Marcher = Pick<
+  WebGLRenderer,
+  | "autoClear"
+  | "clear"
+  | "getClearAlpha"
+  | "getClearColor"
+  | "getRenderTarget"
+  | "render"
+  | "setClearColor"
+  | "setRenderTarget"
+>;
 
 type Layer = {
   mesh: Mesh<PlaneGeometry, ShaderMaterial>;
@@ -227,11 +285,19 @@ function layerUniforms() {
  */
 export function createCloudWorld() {
   const root = new Group();
+  /** The clouds are marched into `target` from this scene; root shows it. */
+  const offscreen = new Scene();
+  const eye = new OrthographicCamera();
   let built: {
     geometry: PlaneGeometry;
     noise: Data3DTexture;
     front: Layer;
     back: Layer;
+    target: WebGLRenderTarget;
+    composite: Mesh<PlaneGeometry, ShaderMaterial>;
+    texel: Vector2;
+    /** The union of the shown layers' rects, in frame units, and the frame. */
+    cover: { rect: Vector4; frame: Vector2 };
   } | null = null;
   let attached = false;
   let boardKey = "";
@@ -307,7 +373,7 @@ export function createCloudWorld() {
     const mesh = new Mesh(geometry, material);
     mesh.frustumCulled = false;
     mesh.visible = false;
-    root.add(mesh);
+    offscreen.add(mesh);
     return {
       mesh,
       volume,
@@ -337,7 +403,35 @@ export function createCloudWorld() {
     const front = makeLayer(geometry, noise);
     back.mesh.renderOrder = 1;
     front.mesh.renderOrder = 2;
-    built = { geometry, noise, front, back };
+    // Stored as sRGB so the faint edges keep their steps; read back linear.
+    const target = new WebGLRenderTarget(1, 1, {
+      depthBuffer: false,
+      colorSpace: SRGBColorSpace,
+      minFilter: LinearFilter,
+      magFilter: LinearFilter,
+    });
+    const texel = new Vector2(1, 1);
+    const cover = { rect: new Vector4(), frame: new Vector2(2000, FRAME_H) };
+    const composite = new Mesh(
+      geometry,
+      new ShaderMaterial({
+        uniforms: {
+          uImage: { value: target.texture },
+          uTexel: { value: texel },
+          uRect: { value: cover.rect },
+          uFrame: { value: cover.frame },
+        },
+        vertexShader: COMPOSITE_VERTEX,
+        fragmentShader: COMPOSITE_FRAGMENT,
+        transparent: true,
+        depthTest: false,
+        depthWrite: false,
+      })
+    );
+    composite.frustumCulled = false;
+    composite.visible = false;
+    root.add(composite);
+    built = { geometry, noise, front, back, target, composite, texel, cover };
     scratch = new Float32Array(VOXELS);
   }
 
@@ -348,6 +442,9 @@ export function createCloudWorld() {
       layer.mesh.material.dispose();
       layer.volume.dispose();
     }
+    built.composite.removeFromParent();
+    built.composite.material.dispose();
+    built.target.dispose();
     built.geometry.dispose();
     built.noise.dispose();
     built = null;
@@ -553,7 +650,34 @@ export function createCloudWorld() {
     first = false;
   }
 
-  function tick(width: number, height: number, dt: number) {
+  /** The renderer's clear state, kept across the march into the buffer. */
+  const keepClear = new Color();
+
+  /** Marches the shown clouds into the buffer, at the tier's density. */
+  function march(gl: Marcher, width: number, height: number, tier: 1 | 2) {
+    if (!built) return;
+    const { target, texel } = built;
+    const w = Math.max(1, Math.round(width * MARCH_DPR[tier]));
+    const h = Math.max(1, Math.round(height * MARCH_DPR[tier]));
+    if (target.width !== w || target.height !== h) {
+      target.setSize(w, h);
+      texel.set(1 / w, 1 / h);
+    }
+    const before = gl.getRenderTarget();
+    const autoClear = gl.autoClear;
+    const alpha = gl.getClearAlpha();
+    gl.getClearColor(keepClear);
+    gl.autoClear = false;
+    gl.setRenderTarget(target);
+    gl.setClearColor(0x000000, 0);
+    gl.clear(true, false, false);
+    gl.render(offscreen, eye);
+    gl.setRenderTarget(before);
+    gl.setClearColor(keepClear, alpha);
+    gl.autoClear = autoClear;
+  }
+
+  function tick(width: number, height: number, dt: number, gl?: Marcher) {
     if (!attached || !built || !width || !height) return;
     frames++;
     const frame: Shape = width / height > 1.25 ? "wide" : "tall";
@@ -600,11 +724,14 @@ export function createCloudWorld() {
     advect.y -= windY * step * 0.03;
 
     let forming = false;
-    const steps = STEPS[sceneStore.getState().tier === 2 ? 2 : 1];
+    const tier = sceneStore.getState().tier === 2 ? 2 : 1;
+    const steps = STEPS[tier];
     // Back then front, without a new array each frame.
     order[0] = built.back;
     order[1] = built.front;
-    for (const layer of order) {
+    for (let i = 0; i < order.length; i++) {
+      const layer = order[i];
+      if (!layer) continue;
       if (layer.cover !== layer.target) {
         const rate = step / layer.pace;
         layer.cover =
@@ -645,6 +772,25 @@ export function createCloudWorld() {
     }
     // The lettered parts ride with the cloud (and rest with it).
     setCarry(drift, shear, lift);
+    const drawn = built.front.mesh.visible || built.back.mesh.visible;
+    if (drawn) {
+      const { rect, frame: size } = built.cover;
+      rect.set(Infinity, Infinity, -Infinity, -Infinity);
+      for (let i = 0; i < order.length; i++) {
+        const layer = order[i];
+        if (!layer || !layer.mesh.visible) continue;
+        const r = layer.uniforms.uRect.value;
+        rect.set(
+          Math.min(rect.x, r.x),
+          Math.min(rect.y, r.y),
+          Math.max(rect.z, r.z),
+          Math.max(rect.w, r.w)
+        );
+        size.copy(layer.uniforms.uFrame.value);
+      }
+    }
+    built.composite.visible = drawn;
+    if (drawn && gl) march(gl, width, height, tier);
     settle(moving);
   }
 
@@ -659,13 +805,17 @@ export function createCloudWorld() {
 
   return {
     root,
+    /** The scene the clouds are marched from, into the buffer root shows. */
+    offscreen,
     attach,
     detach,
     frame: tick,
     inspect: () => ({
       built: built !== null,
       attached,
-      children: root.children.length,
+      children: root.children.length + offscreen.children.length,
+      marching: built?.composite.visible ?? false,
+      buffer: built ? [built.target.width, built.target.height] : null,
       shown: built?.front.index ?? -1,
       clearing: built?.back.cover ?? 0,
       cover: built?.front.cover ?? 0,

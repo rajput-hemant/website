@@ -16,7 +16,7 @@ export function World() {
     return world.detach;
   }, [world]);
   useFrame((state, delta) => {
-    world.frame(state.size.width, state.size.height, delta);
+    world.frame(state.size.width, state.size.height, delta, state.gl);
   });
   return (
     <>
