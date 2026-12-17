@@ -68,6 +68,22 @@ export type Experience = {
   highlights: string[];
 };
 
+/** One part of a project's story: authored in Sanity, or split from its description. */
+export type ProjectSection = {
+  /** Stable within the project: the heading's slug, or derived from the first block. */
+  id: string;
+  /** Absent when the section came from a paragraph split with no heading to name it. */
+  heading?: string | undefined;
+  body: RichText;
+};
+
+/** An image with an optional caption, shown alongside a project's sections. */
+export type Figure = {
+  id: string;
+  image: Image;
+  caption?: string | undefined;
+};
+
 export type ProjectStatus = "active" | "maintained" | "archived" | "wip";
 
 export type Project = {
@@ -85,6 +101,10 @@ export type Project = {
   status: ProjectStatus;
   /** Unset in Sanity when the project has no surveyed year yet. */
   year: number | null;
+  /** Authored sections, only when the project has some; read through `projectSections()`. */
+  sections?: ProjectSection[] | undefined;
+  /** Authored figures, only when the project has some; read through `projectFigures()`. */
+  figures?: Figure[] | undefined;
 };
 
 export type Now = {
