@@ -1,8 +1,12 @@
 import * as React from "react";
 import { BEAT_MS, onBeat } from "@/flavors/calibre/lib/beat";
 import {
+  bridgeOpen,
+  BRIDGES,
   LAYOUT,
   litJewel,
+  LOUPE_PX,
+  LOUPE_ZOOM,
   parseBoard,
   poseFor,
   settings,
@@ -11,8 +15,10 @@ import {
 import { layTags } from "@/flavors/calibre/lib/tags";
 import { useFrame } from "@react-three/fiber";
 import {
+  BoxGeometry,
   BufferGeometry,
   CanvasTexture,
+  CircleGeometry,
   CubeTexture,
   CylinderGeometry,
   DirectionalLight,
@@ -23,6 +29,7 @@ import {
   LineBasicMaterial,
   Matrix4,
   Mesh,
+  MeshBasicMaterial,
   MeshPhysicalMaterial,
   MeshStandardMaterial,
   Path,
@@ -33,6 +40,9 @@ import {
   SRGBColorSpace,
   TorusGeometry,
   Vector3,
+  WebGLRenderTarget,
+  type Scene,
+  type WebGLRenderer,
 } from "three";
 
 import { kick, motionOn, settle } from "@/lib/scene/clock";
@@ -40,7 +50,7 @@ import { tokenColor, watchTheme } from "@/lib/scene/colors";
 import type { Posable } from "@/lib/scene/inspect";
 import { dampKey } from "@/lib/scene/math";
 import { releaseGpu } from "@/lib/scene/release";
-import { sceneStore, type SceneState } from "@/lib/scene/store";
+import { input, sceneStore, type SceneState } from "@/lib/scene/store";
 import { SceneMonitor } from "@/components/semantic/scene/scene-monitor";
 
 const FOV = 30;
@@ -55,6 +65,14 @@ const TOP_Z = 0.16;
 const ESCAPE_TEETH = 15;
 /** The balance's swing either side of rest, radians. */
 const AMPLITUDE = 1.1;
+/** How high a lifted bridge rises off the plate, and its screws above it. */
+const LIFT = 0.3;
+const SCREW_LIFT = 0.42;
+/** Turns a screw makes coming out, radians. */
+const SCREW_TURNS = Math.PI * 5;
+/** How far a focused jewel is drawn towards the centre, and the camera in. */
+const FOCUS_SHIFT = 0.55;
+const FOCUS_ZOOM = 0.3;
 
 /** A wheel: a toothed rim with its crossing cut into spokes, extruded. */
 function wheelGeometry(r: number, teeth: number, spokes: number) {
@@ -224,11 +242,15 @@ export function createWorld(
   root.add(hemi, key, rim);
   const studio = studioTexture();
 
-  // The inspect turns and zooms this group; the route's pose turns the rig in it.
+  // The inspect turns and zooms this group; the route's pose turns the rig
+  // in it. `shift` slides the whole movement so a focused jewel comes in
+  // towards the centre of the window.
+  const shift = new Group();
   const turntable = new Group();
   const rig = new Group();
   turntable.add(rig);
-  root.add(turntable);
+  shift.add(turntable);
+  root.add(shift);
 
   const plateMat = new MeshStandardMaterial({
     metalness: 0.7,
@@ -307,17 +329,27 @@ export function createWorld(
     [{ x: -0.86, y: -0.46 }, { x: -0.12, y: -0.06 }, 0.07],
   ];
   const screwGeo = new CylinderGeometry(0.035, 0.035, 0.02, 20);
-  for (const [a, b, w] of bridges) {
+  // The slot across each screw head, so a turning screw is seen to turn.
+  const slotGeo = new BoxGeometry(0.058, 0.006, 0.011);
+  const slotMat = new MeshStandardMaterial({ color: 0x0b0d12, roughness: 0.6 });
+  /** Each bridge and its screws, by bridge, for lifting off on a project page. */
+  const lifts = bridges.map(([a, b, w]) => {
     const mesh = new Mesh(bridgeGeometry(a, b, w), bridgeMat);
     mesh.position.z = BRIDGE_Z;
     rig.add(mesh);
-    for (const p of [a, b]) {
+    const screws = [a, b].map((p, k) => {
       const screw = new Mesh(screwGeo, screwMat);
+      const slot = new Mesh(slotGeo, slotMat);
+      slot.position.y = 0.008;
+      slot.rotation.y = k * 1.1;
+      screw.add(slot);
       screw.rotation.x = Math.PI / 2;
       screw.position.set(p.x, p.y, TOP_Z);
       rig.add(screw);
-    }
-  }
+      return screw;
+    });
+    return { mesh, screws, lift: { value: 0 } };
+  });
 
   // The balance: a gold rim on three arms, its blued hairspring under it.
   const balanceGroup = new Group();
@@ -398,6 +430,30 @@ export function createWorld(
       stones.set(seat.n, stone);
     }
   };
+
+  /*
+   * The loupe: a magnified view of the movement under the pointer on a
+   * project page. Each frame it is shown, the scene is drawn once more
+   * into a small target through a camera that sees only the square under
+   * the pointer (`setViewOffset`), and that picture sits on a disc just in
+   * front of the camera at the pointer. Frames only while the pointer
+   * moves over the case; nothing at all elsewhere.
+   */
+  const loupeCam = new PerspectiveCamera(FOV, 1, 0.1, 50);
+  let loupeTarget: WebGLRenderTarget | null = null;
+  const loupeMat = new MeshBasicMaterial({
+    depthTest: false,
+    depthWrite: false,
+  });
+  const loupe = new Mesh(new CircleGeometry(1, 48), loupeMat);
+  loupe.renderOrder = 10;
+  loupe.frustumCulled = false;
+  loupe.visible = false;
+  root.add(loupe);
+  const loupeAt = new Vector3();
+  let loupeShown = false;
+  const focusAt = new Vector3();
+  const focus = { value: 0, x: 0, y: 0 };
 
   let pose: Pose = poseFor(sceneStore.getState().route);
   let board = parseBoard(sceneStore.getState().board);
@@ -493,6 +549,9 @@ export function createWorld(
       offStore();
       offTheme();
       fonts?.removeEventListener("loadingdone", staleTags);
+      loupeTarget?.dispose();
+      loupeTarget = null;
+      loupeMat.map = null;
       releaseGpu(root);
     };
   }
@@ -542,6 +601,76 @@ export function createWorld(
     layTags(document, tagCentre, width, height);
   }
 
+  function drawLoupe(
+    gl: WebGLRenderer,
+    scene: Scene,
+    camera: PerspectiveCamera,
+    width: number,
+    height: number
+  ) {
+    const want =
+      pose.loupe &&
+      input.inside &&
+      !input.dragging &&
+      sceneStore.getState().visible;
+    if (!want) {
+      if (loupeShown) {
+        loupe.visible = false;
+        loupeShown = false;
+      }
+      return;
+    }
+    const px = gl.getPixelRatio();
+    if (!loupeTarget) {
+      const size = Math.round(LOUPE_PX * Math.min(2, px));
+      loupeTarget = new WebGLRenderTarget(size, size);
+      loupeMat.map = loupeTarget.texture;
+      loupeMat.needsUpdate = true;
+    }
+    // The square under the pointer, magnified, seen from the same camera.
+    const cx = ((input.px + 1) / 2) * width;
+    const cy = ((1 - input.py) / 2) * height;
+    const side = LOUPE_PX / LOUPE_ZOOM;
+    loupeCam.position.copy(camera.position);
+    loupeCam.quaternion.copy(camera.quaternion);
+    loupeCam.fov = camera.fov;
+    loupeCam.aspect = width / Math.max(1, height);
+    loupeCam.setViewOffset(
+      width,
+      height,
+      cx - side / 2,
+      cy - side / 2,
+      side,
+      side
+    );
+    loupeCam.updateMatrixWorld();
+    loupe.visible = false;
+    gl.setRenderTarget(loupeTarget);
+    gl.clear();
+    gl.render(scene, loupeCam);
+    gl.setRenderTarget(null);
+    // The disc: one unit in front of the camera, under the pointer, sized
+    // to LOUPE_PX on screen.
+    const d = 1;
+    const unit =
+      (2 * d * Math.tan(((camera.fov / 2) * Math.PI) / 180)) / height;
+    loupeAt
+      .set(input.px, input.py, 0.5)
+      .unproject(camera)
+      .sub(camera.position)
+      .normalize();
+    loupe.position
+      .copy(camera.position)
+      .addScaledVector(
+        loupeAt,
+        d / loupeAt.dot(camera.getWorldDirection(focusAt))
+      );
+    loupe.quaternion.copy(camera.quaternion);
+    loupe.scale.setScalar((LOUPE_PX / 2) * unit);
+    loupe.visible = true;
+    loupeShown = true;
+  }
+
   let driven = false;
   let lastDriven = 0;
   const turn = { value: pose.turn };
@@ -551,19 +680,58 @@ export function createWorld(
     camera: PerspectiveCamera,
     width: number,
     height: number,
-    delta: number
+    delta: number,
+    gl?: WebGLRenderer,
+    scene?: Scene
   ) {
     const dt = Math.min(delta, 1 / 20);
-    // The route's pose, damped; a drag, pinch or key turns the turntable round it.
+    const moving = motionOn();
+    // The route's pose, damped; a drag, pinch or key turns the turntable
+    // round it. The register's crown turns the movement one jewel's share
+    // of a turn per click (`dial`).
     let busy = inspect(turntable, delta);
-    if (motionOn()) {
-      busy = dampKey(turn, "value", pose.turn, 0.14, dt) || busy;
+    const turnTo =
+      pose.turn + (board.dial * Math.PI * 2) / Math.max(1, board.jewels);
+    const focusTo = board.focus && lit > 0 ? 1 : 0;
+    if (moving) {
+      busy = dampKey(turn, "value", turnTo, 0.14, dt) || busy;
       busy = dampKey(tilt, "value", pose.tilt, 0.14, dt) || busy;
+      busy = dampKey(focus, "value", focusTo, 0.22, dt) || busy;
     } else {
-      turn.value = pose.turn;
+      turn.value = turnTo;
       tilt.value = pose.tilt;
+      focus.value = focusTo;
     }
     rig.rotation.set(-tilt.value, 0, turn.value);
+
+    // Bridges lift off (and their screws turn out) as their sections open.
+    for (let i = 0; i < lifts.length; i++) {
+      const part = lifts[i];
+      if (!part) continue;
+      const to = i < BRIDGES && bridgeOpen(board.open, i) ? 1 : 0;
+      if (moving) busy = dampKey(part.lift, "value", to, 0.18, dt) || busy;
+      else part.lift.value = to;
+      const t = part.lift.value;
+      part.mesh.position.z = BRIDGE_Z + t * LIFT;
+      for (const screw of part.screws) {
+        screw.position.z = TOP_Z + t * SCREW_LIFT;
+        screw.rotation.y = -t * SCREW_TURNS;
+      }
+    }
+
+    // Focus: the lit jewel is drawn in towards the centre.
+    const stone = stones.get(lit);
+    if (stone && focus.value > 0) {
+      shift.position.set(0, 0, 0);
+      shift.updateMatrixWorld();
+      stone.getWorldPosition(focusAt);
+      focus.x = -focusAt.x * FOCUS_SHIFT * focus.value;
+      focus.y = -focusAt.y * FOCUS_SHIFT * focus.value;
+    } else {
+      focus.x = 0;
+      focus.y = 0;
+    }
+    shift.position.set(focus.x, focus.y, 0);
 
     // The train, stepped by the beat: the escape wheel half a tooth a beat.
     const escapeAngle = -(beats / 2) * ((Math.PI * 2) / ESCAPE_TEETH);
@@ -580,13 +748,15 @@ export function createWorld(
     const fit = 1.0 / Math.tan(((FOV / 2) * Math.PI) / 180);
     // A little closer than edge to edge, so the tilted plate fills the
     // window and leaves no crescent of well above it.
-    const distance = (fit * FRAME) / Math.min(1, aspect);
+    const distance =
+      (fit * FRAME * (1 - FOCUS_ZOOM * focus.value)) / Math.min(1, aspect);
     camera.fov = FOV;
     camera.aspect = aspect;
     camera.position.set(0, 0, distance);
     camera.lookAt(0, 0, 0);
     camera.updateProjectionMatrix();
     tags(camera, width, height);
+    if (gl && scene) drawLoupe(gl, scene, camera, width, height);
 
     // The beat alone makes ~12fps bursts, which the perf monitor would read
     // as a slow device; only continuous runs (arrival, a drag, a scroll) count.
@@ -611,7 +781,14 @@ export function World({ inspect }: { inspect: InspectFrame }) {
   React.useEffect(() => w.attach(), [w]);
   useFrame((state, delta) => {
     if (state.camera instanceof PerspectiveCamera) {
-      w.frame(state.camera, state.size.width, state.size.height, delta);
+      w.frame(
+        state.camera,
+        state.size.width,
+        state.size.height,
+        delta,
+        state.gl,
+        state.scene
+      );
     }
   });
   return (

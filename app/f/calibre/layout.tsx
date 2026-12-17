@@ -57,7 +57,7 @@ export default async function CalibreLayout({
       <head>
         <PrePaintScript html={prefsScript} />
       </head>
-      <body className="pb-[env(safe-area-inset-bottom)]">
+      <body className="pb-[calc(3.5rem+env(safe-area-inset-bottom))] md:px-7 md:pb-7">
         <SiteIdentityProvider identity={identity}>
           <SkipLink />
           <PrefsSync />
