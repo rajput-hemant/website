@@ -7,8 +7,9 @@ import {
   DepartureBoard,
   DepartureLegend,
 } from "@/flavors/timetable/components/projects/departure-board";
+import { Fascia } from "@/flavors/timetable/components/site/furniture";
 import { Page } from "@/flavors/timetable/components/site/page";
-import { Container, SectionHead } from "@/flavors/timetable/components/ui";
+import { Container } from "@/flavors/timetable/components/ui";
 import { buildNetwork } from "@/flavors/timetable/lib/network";
 
 import {
@@ -54,7 +55,7 @@ export default async function HomePage() {
         <NetworkSection network={network} overlay="totem" />
 
         <section aria-labelledby="departures-heading">
-          <SectionHead
+          <Fascia
             id="departures-heading"
             platform="1"
             kicker="Departures"

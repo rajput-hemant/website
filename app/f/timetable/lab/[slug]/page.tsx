@@ -3,8 +3,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ExperimentStage } from "@/flavors/timetable/components/lab/experiment-stage";
 import { ExperimentPoster } from "@/flavors/timetable/components/lab/poster";
+import { Canopy } from "@/flavors/timetable/components/site/furniture";
 import { Page } from "@/flavors/timetable/components/site/page";
-import { Container, PageHeader, Tag } from "@/flavors/timetable/components/ui";
+import { Container, Tag } from "@/flavors/timetable/components/ui";
 import { labDescription } from "@/flavors/timetable/content";
 
 import { getLabExperiment, labExperiments } from "@/content/lab";
@@ -50,7 +51,7 @@ export default async function LabExperimentPage({
   return (
     <Page>
       {/* The stage runs its own canvas, so the mini board stays a drawing. */}
-      <PageHeader
+      <Canopy
         platform="3"
         kicker={`Experiment ${pad2(n)}`}
         title={experiment.title}
@@ -64,7 +65,7 @@ export default async function LabExperimentPage({
             <Tag key={tag}>{tag}</Tag>
           ))}
         </div>
-      </PageHeader>
+      </Canopy>
       <Container className="mt-12">
         <ExperimentStage
           slug={experiment.slug}

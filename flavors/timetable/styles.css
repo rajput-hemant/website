@@ -374,6 +374,43 @@
   }
 }
 
+/*
+ * Along the line: from the network to a station, or on to the next one,
+ * the page pulls out to the left and the next arrives from the right; back
+ * runs the other way. DirectionalTransition sets these only when motion is
+ * allowed, so reduced motion and the motion switch swap pages instantly.
+ */
+::view-transition-old(.tt-forward) {
+  animation: tt-depart var(--duration-route-out) var(--ease-exit) both;
+}
+
+::view-transition-new(.tt-forward) {
+  animation: tt-arrive var(--duration-route-in) var(--ease-enter) 40ms both;
+}
+
+::view-transition-old(.tt-back) {
+  animation: tt-arrive var(--duration-route-out) var(--ease-exit) both reverse;
+}
+
+::view-transition-new(.tt-back) {
+  animation: tt-depart var(--duration-route-in) var(--ease-enter) 40ms both
+    reverse;
+}
+
+@keyframes tt-depart {
+  to {
+    opacity: 0;
+    translate: -3rem 0;
+  }
+}
+
+@keyframes tt-arrive {
+  from {
+    opacity: 0;
+    translate: 3rem 0;
+  }
+}
+
 @media print {
   [data-print="hide"] {
     display: none !important;

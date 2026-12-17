@@ -19,10 +19,7 @@ export { FlapText, type FlapTextProps } from "./flap-text";
 export { Kbd, type KbdProps } from "./kbd";
 export { LineBadge, type LineBadgeProps } from "./line-badge";
 export { MetaList, type MetaListItem, type MetaListProps } from "./meta-list";
-export { PageHeader, type PageHeaderProps } from "./page-header";
 export { RichText, type RichTextProps } from "./rich-text";
-export { Section, type SectionProps } from "./section";
-export { SectionHead, type SectionHeadProps } from "./section-head";
 export { Tag, type TagProps } from "./tag";
 export { VisuallyHidden, type VisuallyHiddenProps } from "./visually-hidden";
 

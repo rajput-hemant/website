@@ -4,7 +4,8 @@ import { notFound } from "next/navigation";
 import { ChatThread } from "@/flavors/timetable/components/ask/chat-thread";
 import { noticeLabel } from "@/flavors/timetable/components/ask/notice-number";
 import { Page } from "@/flavors/timetable/components/site";
-import { Container, PageHeader } from "@/flavors/timetable/components/ui";
+import { Canopy } from "@/flavors/timetable/components/site/furniture";
+import { Container } from "@/flavors/timetable/components/ui";
 import { orNotInService } from "@/flavors/timetable/lib/not-in-service";
 
 import { visitorName } from "@/lib/ask/format";
@@ -53,7 +54,7 @@ export default async function QuestionPage({
   return (
     <Page>
       <OwnerProvider>
-        <PageHeader
+        <Canopy
           platform="6"
           kicker={label}
           title={

@@ -1,9 +1,9 @@
 import Link from "next/link";
+import { Fascia } from "@/flavors/timetable/components/site/furniture";
 import {
   LineBadge,
   lineVar,
 } from "@/flavors/timetable/components/ui/line-badge";
-import { SectionHead } from "@/flavors/timetable/components/ui/section-head";
 import { roleBoard } from "@/flavors/timetable/lib/board";
 import { monthDate, type Network } from "@/flavors/timetable/lib/network";
 import { cn, cssVars } from "@/flavors/timetable/lib/utils";
@@ -108,7 +108,7 @@ export function NetworkSection({
   const since = Math.floor(network.from / 12);
   return (
     <section id={id} aria-labelledby={headingId} className={className}>
-      <SectionHead
+      <Fascia
         id={headingId}
         platform="2"
         kicker="Experience"

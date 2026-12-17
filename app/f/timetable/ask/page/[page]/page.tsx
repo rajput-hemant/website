@@ -4,7 +4,8 @@ import { notFound } from "next/navigation";
 import { AskPagination } from "@/flavors/timetable/components/ask/ask-pagination";
 import { ChatFeed } from "@/flavors/timetable/components/ask/chat-feed";
 import { Page } from "@/flavors/timetable/components/site";
-import { Container, PageHeader } from "@/flavors/timetable/components/ui";
+import { Canopy } from "@/flavors/timetable/components/site/furniture";
+import { Container } from "@/flavors/timetable/components/ui";
 import { orNotInService } from "@/flavors/timetable/lib/not-in-service";
 
 import {
@@ -44,7 +45,7 @@ export default async function AskListPage({
   return (
     <Page>
       <OwnerProvider>
-        <PageHeader
+        <Canopy
           platform="6"
           kicker="Information desk"
           title="Earlier notices"
