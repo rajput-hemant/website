@@ -250,14 +250,14 @@ export type Notebook = { count: number; entry?: number | undefined };
 /** Most stones a cairn holds: one per entry, the newest on top. */
 export const CAIRN_MAX = 24;
 
-const CAIRN = [
+const CAIRN: readonly { n: number; r: number; lift: number }[] = [
   { n: 7, r: 5.5, lift: 0 },
   { n: 6, r: 4, lift: 2.6 },
   { n: 5, r: 2.8, lift: 5 },
   { n: 3, r: 1.6, lift: 7.2 },
   { n: 2, r: 0.8, lift: 9 },
   { n: 1, r: 0, lift: 10.6 },
-] as const;
+];
 
 /** Stone `i` of a cairn: rings from the ground up, each ring turned a little. */
 export function cairnStone(i: number) {
@@ -479,17 +479,92 @@ export function encodeBoard(relief: Relief, pose: Pose): string {
   return JSON.stringify(board);
 }
 
+const isNum = (v: unknown): v is number =>
+  typeof v === "number" && Number.isFinite(v);
+const isObj = (v: unknown): v is Record<string, unknown> =>
+  typeof v === "object" && v !== null && !Array.isArray(v);
+const isPair = (v: unknown): v is [number, number] =>
+  Array.isArray(v) && v.length === 2 && v.every(isNum);
+const isHill = (v: unknown): v is Board["hills"][number] =>
+  Array.isArray(v) && v.length === 5 && v.every(isNum);
+const PROP_KINDS: readonly string[] = [
+  "pillar",
+  "antiquity",
+  "works",
+  "stone",
+  "stake",
+  "tent",
+  "buoy",
+  "light",
+  "theodolite",
+  "ray",
+  "aim",
+];
+const isKind = (v: unknown): v is Prop["kind"] =>
+  typeof v === "string" && PROP_KINDS.includes(v);
+
+function toProp(v: unknown): Prop | null {
+  if (!isObj(v) || !isKind(v.kind) || !isNum(v.x) || !isNum(v.p)) return null;
+  const prop: Prop = { kind: v.kind, x: v.x, p: v.p };
+  if (typeof v.id === "string") prop.id = v.id;
+  if (v.hot === true) prop.hot = true;
+  if (isNum(v.lift)) prop.lift = v.lift;
+  if (isNum(v.size)) prop.size = v.size;
+  if (isPair(v.to)) prop.to = v.to;
+  return prop;
+}
+
+/**
+ * Reads a board back from the slot's attribute. It is page data, but a DOM
+ * attribute all the same, so every field is checked; a malformed board is
+ * null and the scene keeps the last good one.
+ */
 export function decodeBoard(value: string | null): Board | null {
   if (!value) return null;
+  let raw: unknown;
   try {
-    const board = JSON.parse(value) as Board;
-    if (!Array.isArray(board.hills) || !board.window) return null;
-    return {
-      ...board,
-      ids: Array.isArray(board.ids) ? board.ids : [],
-      props: Array.isArray(board.props) ? board.props : [],
-    };
+    raw = JSON.parse(value);
   } catch {
     return null;
   }
+  if (!isObj(raw) || !Array.isArray(raw.hills) || !raw.hills.every(isHill)) {
+    return null;
+  }
+  const { window: win, focus } = raw;
+  if (
+    !isObj(win) ||
+    !isNum(win.cx) ||
+    !isNum(win.cy) ||
+    !isNum(win.w) ||
+    !isNum(win.h) ||
+    !isObj(focus) ||
+    !isNum(focus.x) ||
+    !isNum(focus.p) ||
+    !isNum(raw.from) ||
+    !isNum(raw.yearW) ||
+    !isNum(raw.coast)
+  ) {
+    return null;
+  }
+  const points: Board["points"] = {};
+  if (isObj(raw.points)) {
+    for (const [id, point] of Object.entries(raw.points)) {
+      if (isPair(point)) points[id] = point;
+    }
+  }
+  return {
+    from: raw.from,
+    yearW: raw.yearW,
+    coast: raw.coast,
+    hills: raw.hills,
+    ids: Array.isArray(raw.ids)
+      ? raw.ids.filter((id): id is string => typeof id === "string")
+      : [],
+    window: { cx: win.cx, cy: win.cy, w: win.w, h: win.h },
+    focus: { x: focus.x, p: focus.p },
+    points,
+    props: Array.isArray(raw.props)
+      ? raw.props.flatMap((prop) => toProp(prop) ?? [])
+      : [],
+  };
 }

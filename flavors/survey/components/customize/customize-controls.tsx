@@ -12,10 +12,12 @@ import {
 import { VOICES } from "@/flavors/survey/lib/sound/voices";
 import { RotateCcw } from "lucide-react";
 
+import { sceneLevels, themes } from "@/lib/prefs/standard";
 import { playVoice } from "@/lib/sound";
 import { RefreshSiteButton } from "@/components/semantic/owner/refresh-site-button";
 import {
   useCoarsePointer,
+  useFinePointer,
   usePrefersReducedMotion,
 } from "@/components/semantic/use-media-query";
 
@@ -35,10 +37,15 @@ const sceneOptions: { value: SceneLevel; label: string }[] = [
 
 type SwitchKey = "sound" | "haptics" | "linkPreviews";
 
-const allSwitches: { key: SwitchKey; label: string; coarseOnly?: boolean }[] = [
+const allSwitches: {
+  key: SwitchKey;
+  label: string;
+  /** Only where a finger is the pointer (haptics), or only where a mouse is (hover cards). */
+  only?: "coarse" | "fine";
+}[] = [
   { key: "sound", label: "Sound" },
-  { key: "haptics", label: "Haptics", coarseOnly: true },
-  { key: "linkPreviews", label: "Link previews" },
+  { key: "haptics", label: "Haptics", only: "coarse" },
+  { key: "linkPreviews", label: "Link previews", only: "fine" },
 ];
 
 /** Every visitor preference: theme, motion, 3D relief, sound and link previews, plus a reset. */
@@ -46,8 +53,10 @@ export function CustomizeControls() {
   const prefs = usePrefs();
   const reducedMotion = usePrefersReducedMotion();
   const coarse = useCoarsePointer();
+  const fine = useFinePointer();
   const switches = allSwitches.filter(
-    ({ coarseOnly }) => coarse || !coarseOnly
+    ({ only }) =>
+      !only || (only === "coarse" && coarse) || (only === "fine" && fine)
   );
   const id = React.useId();
   const labelId = (name: string) => `${id}-${name}`;
@@ -68,7 +77,10 @@ export function CustomizeControls() {
         <SegmentedControl
           aria-labelledby={labelId("theme")}
           value={prefs.theme}
-          onValueChange={(theme) => setPrefs({ theme: theme as Theme })}
+          onValueChange={(value) => {
+            const theme = themes.find((t) => t === value);
+            if (theme) setPrefs({ theme });
+          }}
           options={themeOptions}
         />
       </ControlRow>
@@ -101,7 +113,10 @@ export function CustomizeControls() {
         <SegmentedControl
           aria-labelledby={labelId("scene")}
           value={prefs.scene}
-          onValueChange={(scene) => setPrefs({ scene: scene as SceneLevel })}
+          onValueChange={(value) => {
+            const scene = sceneLevels.find((s) => s === value);
+            if (scene) setPrefs({ scene });
+          }}
           options={sceneOptions}
         />
       </ControlRow>

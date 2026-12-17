@@ -12,6 +12,7 @@ import { sitePage } from "@/content/site";
 import { getChangelog, getNow } from "@/lib/data";
 import { groupByYear } from "@/lib/data/group-by-year";
 import { updateCategoryLabels } from "@/lib/data/labels";
+import type { UpdateCategory } from "@/lib/data/types";
 import { formatDate, formatShortDate } from "@/lib/format";
 import { pageMetadata } from "@/lib/metadata";
 import { pad2 } from "@/lib/pad2";
@@ -35,13 +36,13 @@ export default async function NowPage() {
   ]);
   const years = groupByYear(changelog);
   const current = relief.summits.find((s) => s.current);
-  const counts = new Map<string, number>();
+  const counts = new Map<UpdateCategory, number>();
   for (const entry of changelog) {
     counts.set(entry.category, (counts.get(entry.category) ?? 0) + 1);
   }
   const options = [...counts].map(([slug, count]) => ({
     slug,
-    label: updateCategoryLabels[slug as keyof typeof updateCategoryLabels],
+    label: updateCategoryLabels[slug],
     count,
   }));
 

@@ -7,6 +7,9 @@ import { eastingOf, heightAt, SHEET, type Relief, type Summit } from "./relief";
  * on its skirts, as a geologist draws a ridge. The glyph (W2, L2) and its
  * SVG poster both build from this, so they agree. Pure; no three.js.
  */
+/** A face of the block, by the way it looks. */
+type Side = "n" | "s" | "w" | "e";
+
 export type BlockSpec = {
   /** Every hill on the sheet: x, p, east spread, height in months. */
   hills: [number, number, number, number][];
@@ -205,7 +208,7 @@ export function blockPoster(
       .join("") + "Z";
 
   // The four edges of the top, each as (x, z, ground) walking the edge.
-  const edge = (side: "n" | "s" | "w" | "e") => {
+  const edge = (side: Side) => {
     const pts: [number, number, number][] = [];
     if (side === "n" || side === "s") {
       const j = side === "n" ? 0 : spec.np;
@@ -229,11 +232,11 @@ export function blockPoster(
   };
   // A wall faces the camera when its outward normal, turned by the yaw, points toward +z.
   const facing = (nx: number, nz: number) => -sy * nx + cy * nz > 0;
-  const sides = [
-    { side: "n" as const, near: facing(0, -1) },
-    { side: "s" as const, near: facing(0, 1) },
-    { side: "w" as const, near: facing(-1, 0) },
-    { side: "e" as const, near: facing(1, 0) },
+  const sides: { side: Side; near: boolean }[] = [
+    { side: "n", near: facing(0, -1) },
+    { side: "s", near: facing(0, 1) },
+    { side: "w", near: facing(-1, 0) },
+    { side: "e", near: facing(1, 0) },
   ];
   const outline = [
     ...edge("n"),

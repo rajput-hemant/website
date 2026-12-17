@@ -26,7 +26,7 @@ vi.mock("@/lib/scene/colors", () => ({
   tokenColor: (_token: string, fallback = "#000000") => fallback,
 }));
 
-const base = { tier: 2 as const, onLost: () => {} };
+const base: { tier: 2; onLost: () => void } = { tier: 2, onLost: () => {} };
 const host = () => document.createElement("div");
 const last = () => {
   const glyph = attached.at(-1);

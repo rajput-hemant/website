@@ -48,7 +48,15 @@ const TOKENS: Record<Ink, [string, string]> = {
   revision: ["--color-revision", "#7a4aa5"],
   wood: ["--color-wood", "#36683a"],
 };
-const INKS = Object.keys(TOKENS) as Ink[];
+const INKS: readonly Ink[] = [
+  "ink",
+  "sheet",
+  "faint",
+  "contour",
+  "water",
+  "revision",
+  "wood",
+];
 
 /** The eight stepped layer tints, lowland to summit. */
 export const TINTS = 8;
@@ -63,13 +71,25 @@ function createInks() {
       polygonOffsetFactor: 1,
       polygonOffsetUnits: 1,
     });
-  const fills = Object.fromEntries(INKS.map((i) => [i, fill()])) as Record<
-    Ink,
-    MeshBasicMaterial
-  >;
-  const lines = Object.fromEntries(
-    INKS.map((i) => [i, new LineBasicMaterial()])
-  ) as Record<Ink, LineBasicMaterial>;
+  const fills: Record<Ink, MeshBasicMaterial> = {
+    ink: fill(),
+    sheet: fill(),
+    faint: fill(),
+    contour: fill(),
+    water: fill(),
+    revision: fill(),
+    wood: fill(),
+  };
+  const line = () => new LineBasicMaterial();
+  const lines: Record<Ink, LineBasicMaterial> = {
+    ink: line(),
+    sheet: line(),
+    faint: line(),
+    contour: line(),
+    water: line(),
+    revision: line(),
+    wood: line(),
+  };
   /** Stepped tints for vertex-coloured ground, read by `tint`. */
   const tints = Array.from({ length: TINTS }, () => new Color());
   /** Vertex-coloured faces (the ground), in the tints. */

@@ -18,7 +18,7 @@ const fail = () => sceneStore.setState({ tier: 0, maxTier: 0 });
 
 /** One canvas and one renderer for the session; slots borrow it. */
 function ensureRenderer(tier: LiveTier) {
-  if (renderer) return renderer;
+  if (renderer && canvas) return { renderer, canvas };
   canvas = document.createElement("canvas");
   canvas.setAttribute("aria-hidden", "true");
   canvas.style.display = "block";
@@ -32,7 +32,7 @@ function ensureRenderer(tier: LiveTier) {
   renderer.setClearColor(0x000000, 0);
   const world = createWorld(renderer);
   startClock((time) => world.frame(size.width, size.height, time));
-  return renderer;
+  return { renderer, canvas };
 }
 
 /** Pointer lean and drag on the inset slots; the loupe itself is driven by the DOM. */
@@ -90,14 +90,15 @@ export function mountScene(
   onReady: () => void
 ): () => void {
   let gl: WebGLRenderer;
+  let target: HTMLCanvasElement;
   try {
-    gl = ensureRenderer(tier);
+    ({ renderer: gl, canvas: target } = ensureRenderer(tier));
   } catch {
     fail();
     return () => {};
   }
   gl.setPixelRatio(Math.min(window.devicePixelRatio, DPR[tier]));
-  return attachScene(host, canvas!, {
+  return attachScene(host, target, {
     setSize: (width, height) => {
       size = { width, height };
       gl.setSize(width, height);
