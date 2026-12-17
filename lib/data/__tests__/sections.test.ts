@@ -1,4 +1,7 @@
-import type { PROJECTS_QUERY_RESULT } from "@/sanity.types";
+import type {
+  RichText as CmsRichText,
+  PROJECTS_QUERY_RESULT,
+} from "@/sanity.types";
 import type { PortableTextBlock } from "@portabletext/react";
 import { describe, expect, it } from "vitest";
 
@@ -173,7 +176,7 @@ function result(overrides: Partial<ProjectResult> = {}): ProjectResult {
     slug: "lipi",
     name: "Lipi",
     tagline: "",
-    description: richText("Only paragraph."),
+    description: cms("Only paragraph.", "d1"),
     image: null,
     stack: null,
     github: null,
@@ -185,6 +188,19 @@ function result(overrides: Partial<ProjectResult> = {}): ProjectResult {
     figures: null,
     ...overrides,
   };
+}
+
+/** A block as the generated Sanity types describe it. */
+function cms(text: string, key: string): CmsRichText {
+  return [
+    {
+      _type: "block",
+      _key: key,
+      style: "normal",
+      markDefs: [],
+      children: [{ _type: "span", _key: `${key}s`, text, marks: [] }],
+    },
+  ];
 }
 
 describe("authored sections and figures", () => {
@@ -202,14 +218,14 @@ describe("authored sections and figures", () => {
     const project: Project = mapProject(
       result({
         sections: [
-          { _key: "k1", heading: " Problem ", body: richText("Slow.") },
-          { _key: "k2", heading: null, body: richText("Orphan.") },
+          { _key: "k1", heading: " Problem ", body: cms("Slow.", "b1") },
+          { _key: "k2", heading: null, body: cms("Orphan.", "b2") },
           { _key: "k3", heading: "Result", body: null },
         ],
       })
     );
     expect(projectSections(project)).toEqual([
-      { id: "problem", heading: "Problem", body: richText("Slow.") },
+      { id: "problem", heading: "Problem", body: cms("Slow.", "b1") },
       { id: "result", heading: "Result", body: [] },
     ]);
   });
