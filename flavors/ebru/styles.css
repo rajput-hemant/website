@@ -634,13 +634,14 @@
 }
 
 /*
- * Print: black ink on white from either theme. The canvas never prints; the
- * drawing of the plate does, at full strength even if it had faded out for
- * the live scene. Nothing animates on the way to paper.
+ * Print: black ink on white from either theme. The live bath's canvas never
+ * prints; the pulled sheets (their own canvases, painted exact before
+ * printing) do, and the bath's poster at full strength even if it had faded
+ * out for the live scene. Nothing animates on the way to paper.
  */
 @media print {
   [data-print="hide"],
-  canvas,
+  canvas:not([data-pulled]),
   [data-scene-root] {
     display: none !important;
   }

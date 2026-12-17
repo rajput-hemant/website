@@ -9,12 +9,20 @@ type Painter = typeof import("./painter");
 let painter: Promise<Painter> | null = null;
 const loadPainter = () => (painter ??= import("./painter"));
 
+/** Sheets not yet pulled (never near the view): paper wants them all. */
+const unpulled = new Map<HTMLCanvasElement, { pull: string; crop: CropName }>();
+
 let printing = false;
 function watchPrint() {
   if (printing) return;
   printing = true;
   window.addEventListener("beforeprint", () => {
-    void loadPainter().then((p) => p.flush());
+    void loadPainter().then((p) => {
+      for (const [canvas, job] of unpulled)
+        p.enqueue(canvas, job.pull, job.crop);
+      unpulled.clear();
+      p.flush();
+    });
   });
 }
 
@@ -45,10 +53,12 @@ export function SheetCanvas({
     let painted = 0;
     let near = false;
     let gone = false;
+    unpulled.set(canvas, { pull, crop });
     const queue = () => {
       const width = canvas.getBoundingClientRect().width;
       if (!width || (painted && width < painted * 1.25)) return;
       painted = width;
+      unpulled.delete(canvas);
       void loadPainter().then((p) => {
         if (!gone) p.enqueue(canvas, pull, crop);
       });
@@ -67,6 +77,7 @@ export function SheetCanvas({
     sized.observe(canvas);
     return () => {
       gone = true;
+      unpulled.delete(canvas);
       seen.disconnect();
       sized.disconnect();
       void painter?.then((p) => p.dequeue(canvas));
