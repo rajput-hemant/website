@@ -1,3 +1,5 @@
+> Superseded as a starting point by [handoff-2026-12-17.md](handoff-2026-12-17.md); kept for history.
+
 # Open items carried from archived docs (2026-09-27)
 
 Base: `portfolio-3d` at `d1f38b1`; statuses refreshed at `b50faeb` (the docs refresh that also verified the live docs). This file lists every open item found in the docs archived on 2026-09-27, and what happened to it. Read it with `docs/handoff/cloud-handoff-2026-09-27.md`, which stays the main handoff. Where an item is already in the cloud handoff, this file points there instead of repeating it.

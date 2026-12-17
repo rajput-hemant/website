@@ -1,3 +1,5 @@
+> Superseded as a starting point by [handoff-2026-12-17.md](handoff-2026-12-17.md); kept for history.
+
 # Portfolio 3D: cloud handoff (2026-09-27, evening IST)
 
 Repo: https://github.com/rajput-hemant/website (public). Work branch: `portfolio-3d`, tip `f66f32a`. Base branch `master` (`d1c8975`) is an ancestor, and `portfolio-3d` is 119 commits ahead. The merge to `master` is a fast-forward, and only the owner decides it.
