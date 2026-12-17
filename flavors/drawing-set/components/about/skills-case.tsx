@@ -9,13 +9,13 @@ const mark = (index: number) => String.fromCharCode(65 + (index % 26));
  * Skills as drawing schedules: one table per group, an item mark and the
  * skill, the way a set schedules its door or finish types. Each group is a
  * card in the about drawer; the card names its schedule and scrolls to it.
+ * The schedules flow in balanced columns (a long group would otherwise hold
+ * its grid row open), each headed by its group's name, at a tighter row
+ * pitch than the project register so 38 skills read as one sheet.
  */
 export function SkillsSchedule({ groups }: { groups: SkillGroup[] }) {
   return (
-    <div
-      data-scene-section
-      className="grid gap-x-10 gap-y-8 sm:grid-cols-2 lg:grid-cols-3"
-    >
+    <div data-scene-section className="gap-x-10 sm:columns-2 lg:columns-3">
       {groups.map((group) => (
         <div
           key={group.id}
@@ -23,12 +23,13 @@ export function SkillsSchedule({ groups }: { groups: SkillGroup[] }) {
           data-scene-item={`schedule:${group.id}`}
           data-scene-href={`#skills-${group.id}`}
           data-scene-label={group.title}
+          className="mb-10 break-inside-avoid"
         >
           <Schedule
             caption={group.title}
             columns={[
-              { key: "mark", label: "Mark", className: "sm:w-14" },
-              { key: "item", label: "Item" },
+              { key: "mark", label: "Mark", className: "w-12 py-2.5 sm:w-14" },
+              { key: "item", label: group.title, className: "py-2.5" },
             ]}
             rows={group.items.map((item, index) => ({
               mark: mark(index),

@@ -23,6 +23,9 @@ export function EducationSchedule({ items }: { items: Education[] }) {
         programme: (
           <>
             {entry.degree}
+            <span className="mt-0.5 block font-mono text-mono-xs tracking-[0.06em] text-ink-faint sm:hidden">
+              {formatYearRange(entry.startYear, entry.endYear)}
+            </span>
             {entry.score && (
               <span className="mt-0.5 block text-ink-faint">
                 <span className="sr-only">Score: </span>
@@ -40,10 +43,17 @@ export function EducationSchedule({ items }: { items: Education[] }) {
     <Schedule
       caption="Education"
       columns={[
-        { key: "mark", label: "Mark", className: "sm:w-14" },
+        { key: "mark", label: "Mark", className: "w-12 sm:w-14" },
         { key: "institution", label: "Institution" },
         { key: "programme", label: "Programme" },
-        { key: "years", label: "Years", align: "right" },
+        // Below `sm` the years ride under the programme: four columns in
+        // 342px squeezed the table into a sideways scroll.
+        {
+          key: "years",
+          label: "Years",
+          align: "right",
+          className: "hidden sm:table-cell",
+        },
       ]}
       rows={rows}
     />

@@ -36,13 +36,19 @@ export function LogYear({
         caption={`Revisions, ${year}`}
         columns={[
           { key: "rev", label: "Rev", className: "w-14" },
-          { key: "date", label: "Date", className: "w-28" },
+          // Below `sm` the date and category sit under the description
+          // (log-entry.tsx): four columns left it a word or two per line.
+          {
+            key: "date",
+            label: "Date",
+            className: "hidden w-28 sm:table-cell",
+          },
           { key: "description", label: "Description" },
           {
             key: "category",
             label: "Category",
             align: "right",
-            className: "w-32",
+            className: "hidden w-32 sm:table-cell",
           },
         ]}
         rows={entries.map(revisionRow)}
