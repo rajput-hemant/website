@@ -143,3 +143,44 @@ export function filmRoll(
     };
   });
 }
+
+/** The fewest months a frame is drawn as, so a short role still reads. */
+const MIN_MONTHS = 6;
+
+/**
+ * The strip's columns on a wide screen, oldest first: each frame as wide as
+ * the role lasted, so the roll fits the page and encodes tenure.
+ */
+export const rollColumns = (frames: readonly RollFrame[]) =>
+  [...frames]
+    .sort((a, b) => a.n - b.n)
+    .map((frame) => `minmax(8.5rem,${Math.max(frame.months, MIN_MONTHS)}fr)`)
+    .join(" ");
+
+/** The longest strip a sheet is cut into on a wide screen. */
+const MAX_STRIP = 6;
+/** Frames to a strip on a phone. */
+export const PHONE_STRIP = 3;
+
+export type SheetLayout = {
+  /** Frames to a strip on a wide screen. */
+  strip: number;
+  /** Unexposed frames that close the last strip, on a phone and wide. */
+  blank: { phone: number; wide: number };
+};
+
+const blanks = (n: number, strip: number) => (strip - (n % strip)) % strip;
+
+/**
+ * How a roll of `n` frames is cut into strips, as a real sheet runs them
+ * edge to edge: the strips as even as they can be (nine frames cut five and
+ * four, not seven and two), and the last one closed with unexposed film.
+ */
+export function sheetLayout(n: number): SheetLayout {
+  const strip =
+    n <= MAX_STRIP ? Math.max(1, n) : Math.ceil(n / Math.ceil(n / MAX_STRIP));
+  return {
+    strip,
+    blank: { phone: blanks(n, PHONE_STRIP), wide: blanks(n, strip) },
+  };
+}

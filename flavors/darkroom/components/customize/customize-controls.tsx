@@ -83,7 +83,7 @@ export function CustomizeControls() {
           description={
             reducedMotion
               ? "Reduced motion is on in your system"
-              : "Prints developing, ripples, the pencil"
+              : "Prints developing, ripples, the grease ring"
           }
           checked={prefs.motion}
           onCheckedChange={(motion) => setPrefs({ motion })}

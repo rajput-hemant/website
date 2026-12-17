@@ -7,11 +7,12 @@ import {
   parseBoard,
   PRINT_H,
   PRINT_W,
+  type BoardFrame,
 } from "@/flavors/darkroom/lib/scene/prints";
 import { describe, expect, it } from "vitest";
 
-const frames = Array.from({ length: 20 }, (_, i) => ({
-  archetype: i % 2 ? ("hills" as const) : ("music" as const),
+const frames = Array.from({ length: 20 }, (_, i): BoardFrame => ({
+  archetype: i % 2 ? "hills" : "music",
   seed: i,
   select: i === 3,
 }));

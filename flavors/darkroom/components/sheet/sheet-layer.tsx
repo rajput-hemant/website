@@ -15,6 +15,15 @@ import { usePublicPathname } from "@/lib/public-pathname";
 export function SheetLayer() {
   const pathname = usePublicPathname();
 
+  // A strip that scrolls sideways opens on its newest frame, the one running now.
+  React.useEffect(() => {
+    for (const el of document.querySelectorAll<HTMLElement>(
+      "[data-scroll-end]"
+    )) {
+      if (el.scrollWidth > el.clientWidth) el.scrollLeft = el.scrollWidth;
+    }
+  }, [pathname]);
+
   React.useEffect(() => {
     const stops = Array.from(
       document.querySelectorAll<HTMLElement>("[data-develops]")

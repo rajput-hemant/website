@@ -21,7 +21,16 @@ export const frameId = (slug: string) => `frame-${slug}`;
  * marks and a grease tag. Every frame is a link to its work print, named by
  * the project title printed on its lower rebate like a frame caption.
  */
-export function Frame({ frame, last }: { frame: FrameModel; last: boolean }) {
+export function Frame({
+  frame,
+  last,
+  step = 0,
+}: {
+  frame: FrameModel;
+  last: boolean;
+  /** Its place along the strip, which staggers the develop. */
+  step?: number;
+}) {
   const { project, n, select } = frame;
   const codes = edgeCodes(n, last);
   const odd = n % 2 === 1;
@@ -30,7 +39,7 @@ export function Frame({ frame, last }: { frame: FrameModel; last: boolean }) {
     <li
       id={frameId(project.slug)}
       data-develops
-      style={cssVars({ "--dd": `${((n - 1) % 7) * 80}ms` })}
+      style={cssVars({ "--dd": `${step * 80}ms` })}
       className="frame"
     >
       <div aria-hidden className="frame-band top">

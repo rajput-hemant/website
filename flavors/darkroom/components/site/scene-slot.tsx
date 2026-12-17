@@ -25,7 +25,7 @@ export function SceneSlot({
   className?: string;
 }) {
   return (
-    <figure className={cn("group/fig relative m-0", className)}>
+    <figure data-print="hide" className={cn("relative m-0", className)}>
       <div
         data-scene-slot
         data-scene-route={route}
@@ -42,18 +42,14 @@ export function SceneSlot({
         </div>
         <LazySceneLoader route={route} />
       </div>
-      <figcaption className="pointer-events-none flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 pt-2">
+      {/* A fixed height, so the caption arriving never moves the slot; the
+          inspect hint sits at its right while the tray is untouched. */}
+      <figcaption className="pointer-events-none min-h-8 pt-2 pr-[min(22rem,45%)] max-sm:pr-[42%]">
         <span className="edge">
           In the tray{" "}
           <b className="font-sans text-sm font-semibold tracking-normal text-ink normal-case">
             {label ?? poses[route].caption}
           </b>
-        </span>
-        <span
-          aria-hidden
-          className="hidden edge fine:group-has-[[data-scene-live]]/fig:inline"
-        >
-          Move to ripple / drag to rock the tray
         </span>
       </figcaption>
     </figure>

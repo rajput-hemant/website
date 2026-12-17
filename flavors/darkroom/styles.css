@@ -38,7 +38,11 @@
   /* Contact sheet paper, the film base, its sprocket holes and edge print. */
   --color-paper: light-dark(#fbfdfe, #24100b);
   --color-strip: light-dark(#e7a267, #070303);
-  --color-hole: light-dark(#fbfdfe, #000000);
+  /* Light through the perforations: the table's glass by day, a warm glow
+     under the safelight, so the holes read in both. */
+  --color-hole: light-dark(#fbfdfe, #6a3a28);
+  /* A frame never exposed: clear orange base on the table, black on a print. */
+  --color-unexposed: light-dark(#f1bf92, #040101);
   --color-edge-ink: light-dark(#5a2a0e, #b98a74);
 
   /* The three densities of every frame: positives at night, negatives by day. */
@@ -162,10 +166,12 @@
     text-decoration-thickness: 1px;
   }
 
+  /* No padding: it would split a word where a match ends inside it. */
   mark {
     background: color-mix(in srgb, var(--color-grease) 22%, transparent);
     color: inherit;
-    padding: 0 0.15em;
+    padding: 0;
+    border-radius: 1px;
   }
 }
 
@@ -332,6 +338,7 @@
     /* Room under the letters so the clip keeps the underline. */
     padding-bottom: 4px;
     margin-bottom: -4px;
+    font-size: 12px;
     text-decoration: underline 1.5px transparent;
     text-underline-offset: 3px;
     transition: text-decoration-color 160ms var(--ease-in);
@@ -351,20 +358,33 @@
     }
   }
 
+  /*
+   * Narrow strips: smaller holes against the picture and the type at the
+   * outer edge, so the edge print never runs into a perforation.
+   */
   @media (width < 48rem) {
     .frame-band {
-      height: 24px;
+      height: 30px;
       padding: 0 3px;
       font-size: 10px;
     }
 
-    .frame-band .dx {
-      width: 28px;
+    .frame-band::before {
+      height: 7px;
+      -webkit-mask-size: 14px 7px;
+      mask-size: 14px 7px;
     }
 
-    /* The caption sits clear of the sprocket holes. */
+    .frame-band.top {
+      padding-top: 4px;
+    }
+
     .frame-band.bot {
-      height: 28px;
+      padding-bottom: 4px;
+    }
+
+    .frame-band .dx {
+      width: 28px;
     }
 
     /* Three to a strip: the half-frame code gives way to the caption. */
@@ -373,7 +393,7 @@
     }
 
     .frame-caption {
-      letter-spacing: 0.06em;
+      letter-spacing: 0.04em;
     }
   }
 
@@ -577,14 +597,36 @@
 }
 
 @media print {
+  /* Paper is white in both themes: every token resolves to the light table's ink. */
+  :root {
+    color-scheme: light !important;
+  }
+
   [data-print="hide"] {
     display: none !important;
   }
 
   html,
   body {
-    background: white;
+    background: white !important;
     color: black;
+  }
+
+  /* A frame that never scrolled into view prints developed, not blank. */
+  [data-latent] .art {
+    filter: none !important;
+    opacity: 1 !important;
+  }
+
+  [data-latent] :is(.crop, .tag) {
+    opacity: 1 !important;
+  }
+
+  /* Buttons and button links keep an outline on paper. */
+  a.press {
+    border: 1px solid #000 !important;
+    color: #000 !important;
+    background: none !important;
   }
 
   /* Type is set in rem; scaling the root sizes the print for paper. */
@@ -618,6 +660,20 @@
 
   .fibre-print a {
     text-decoration: none;
+  }
+
+  /* The condensed edge type stays above 7pt on paper: dates, terms, stacks. */
+  .fibre-print .font-edge {
+    font-size: 0.875rem !important;
+  }
+
+  .fibre-print header .font-edge {
+    font-size: 0.9375rem !important;
+  }
+
+  .fibre-print .font-edge.opacity-75,
+  .fibre-print .font-edge .opacity-75 {
+    opacity: 0.85;
   }
 
   .fibre-print h2 {

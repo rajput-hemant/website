@@ -42,9 +42,9 @@ export default async function ProjectsPage() {
           { label: "Frames", value: String(frames.length) },
           { label: "Marked", value: `${selects} selects` },
           {
-            label: "Still fixed",
+            label: development.maintained.word,
             value: String(
-              frames.filter((f) => f.project.status !== "archived").length
+              frames.filter((f) => f.project.status === "maintained").length
             ),
           },
         ]}

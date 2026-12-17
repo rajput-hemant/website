@@ -8,7 +8,7 @@ import { actionLinkClass } from "@/flavors/darkroom/components/ui/link-class";
 import { PageHeader } from "@/flavors/darkroom/components/ui/page-header";
 import { RichText } from "@/flavors/darkroom/components/ui/rich-text";
 import { SectionHead } from "@/flavors/darkroom/components/ui/section-head";
-import { STOCK } from "@/flavors/darkroom/lib/roll";
+import { ROLL, STOCK } from "@/flavors/darkroom/lib/roll";
 
 import { sitePage } from "@/content/site";
 import { getEducation, getProfile, getSkills } from "@/lib/data";
@@ -66,7 +66,7 @@ export default async function AboutPage() {
             className="mt-5 max-w-[46ch] text-[clamp(1.375rem,1rem+1.2vw,2.125rem)] leading-[1.22] font-medium tracking-[-0.02em]"
           />
           <p aria-hidden className="mt-8 -rotate-2 hand text-[1rem]">
-            {profile.name.split(" ")[0]}, roll 26
+            {profile.name.split(" ")[0]}, roll {ROLL}
           </p>
         </div>
       </Container>
@@ -168,7 +168,7 @@ export default async function AboutPage() {
             <li key={link.url}>
               <ExternalLink
                 href={link.url}
-                className="inline-flex min-h-11 items-center text-lead font-semibold"
+                className="inline-flex min-h-11 items-center gap-1 text-lead font-semibold"
               >
                 {link.label}
               </ExternalLink>

@@ -29,7 +29,7 @@ export function generateMetadata(): Promise<Metadata> {
 export default async function WorkPage() {
   const experience = await getExperience();
   const frames = filmRoll(experience, new Date());
-  const first = experience.at(-1);
+  const first = frames.find((frame) => frame.n === 1)?.role;
   const longest = frames.reduce<(typeof frames)[number] | undefined>(
     (best, frame) => (!best || frame.months > best.months ? frame : best),
     undefined
@@ -41,7 +41,7 @@ export default async function WorkPage() {
         frame="02"
         kicker="Film roll"
         title="Experience"
-        lede={page.description}
+        lede="Where I've worked and what I built there, one frame per role, newest first."
         meta={[
           { label: "Frames", value: `${frames.length} roles` },
           ...(first
@@ -130,7 +130,7 @@ export default async function WorkPage() {
                   <p className="mt-4">
                     <ExternalLink
                       href={role.companyUrl}
-                      className="inline-flex min-h-11 items-center text-sm font-semibold"
+                      className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold"
                     >
                       {role.company}
                     </ExternalLink>
