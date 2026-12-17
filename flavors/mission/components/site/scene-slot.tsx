@@ -1,4 +1,4 @@
-import { SceneLoader } from "@/flavors/mission/components/scene/scene-loader";
+import { LazySceneLoader } from "@/flavors/mission/components/scene/lazy-scene-loader";
 import {
   encodeBoard,
   SITE,
@@ -61,7 +61,7 @@ export function SceneSlot({
         >
           <ScenePoster route={route} board={board} />
         </div>
-        <SceneLoader route={route} />
+        <LazySceneLoader route={route} />
       </div>
       <figcaption className="flex flex-wrap justify-between gap-x-4 gap-y-1 label">
         <span>{caption}</span>

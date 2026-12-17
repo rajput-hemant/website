@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { knobStore, shownIndex } from "@/flavors/surface/lib/knob/store";
-import { knobSounds } from "@/flavors/surface/lib/sound/detents";
+import { soundsIfReady } from "@/flavors/surface/lib/sound/on-demand";
 import { cn } from "@/flavors/surface/lib/utils";
 
 import { useInstrument } from "./use-instrument";
@@ -128,7 +128,7 @@ export function TapeReels({
         const width = event.currentTarget.clientWidth || 1;
         const n = nearest(s.from + (event.clientX - s.x) / width);
         if (n === knobStore.getState().index) return;
-        knobSounds.detent(n, stops.length);
+        soundsIfReady((sounds) => sounds.knobSounds.detent(n, stops.length));
         knobStore.setState({ index: n, preview: null });
       }}
       onPointerUp={(event) => {

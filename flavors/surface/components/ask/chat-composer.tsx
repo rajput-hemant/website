@@ -4,7 +4,7 @@ import * as React from "react";
 import { ArcadeFace } from "@/flavors/surface/components/instruments/push-button";
 import { Led } from "@/flavors/surface/components/ui/primitives";
 import { Seg } from "@/flavors/surface/components/ui/seg";
-import { playAlarm, playConfirm } from "@/flavors/surface/lib/sound/voices";
+import { soundsSoon } from "@/flavors/surface/lib/sound/on-demand";
 import { cn } from "@/flavors/surface/lib/utils";
 
 import type { PostStatus } from "@/lib/ask/client";
@@ -87,7 +87,7 @@ export function ChatComposer({
     collapsible,
     autoFocus,
     onSent: (sent) => {
-      playConfirm();
+      soundsSoon((sounds) => sounds.playConfirm());
       onSent?.(sent);
     },
     onCancel,
@@ -96,7 +96,7 @@ export function ChatComposer({
   // A new error beeps once; editing a field keeps the same message quiet.
   const failed = status.kind === "error" ? status.message : null;
   React.useEffect(() => {
-    if (failed) playAlarm();
+    if (failed) soundsSoon((sounds) => sounds.playAlarm());
   }, [failed]);
 
   return (

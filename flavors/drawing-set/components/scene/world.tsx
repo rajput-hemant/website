@@ -389,12 +389,19 @@ export function createWorld(turn: ReturnType<typeof sceneInspect>) {
    * only changed attributes are written, so a settled chest costs no DOM
    * work. Host and callout boxes are kept relative to the scene root,
    * which scroll does not move, and re-read only after one of them resizes.
+   * The callouts (SceneNav) are the root's siblings in the slot, which the
+   * root fills, so they render before the loader chunk arrives.
    */
   let leaderRoot: Element | null = null;
   let leaderSvg: Element | null = null;
   let leaderLayout: LeaderLayout | null = null;
   let leaderResize: ResizeObserver | null = null;
   let leaderLines: (LeaderLine | undefined)[] = [];
+
+  /** Where a root's drawer callouts live: the slot it fills. */
+  function calloutScope(root: Element): Element {
+    return root.closest("[data-scene-slot]") ?? root;
+  }
 
   function bindLeaders(root: Element, svg: Element, host: HTMLElement) {
     leaderResize?.disconnect();
@@ -410,7 +417,9 @@ export function createWorld(turn: ReturnType<typeof sceneInspect>) {
     });
     leaderResize.observe(svg);
     leaderResize.observe(host);
-    for (const el of root.querySelectorAll("[data-scene-callout]")) {
+    for (const el of calloutScope(root).querySelectorAll(
+      "[data-scene-callout]"
+    )) {
       leaderResize.observe(el);
     }
   }
@@ -424,7 +433,9 @@ export function createWorld(turn: ReturnType<typeof sceneInspect>) {
       width: cr.width,
       height: cr.height,
       anchors: drawers.map((d) => {
-        const el = root.querySelector(`[data-scene-callout="${d.id}"]`);
+        const el = calloutScope(root).querySelector(
+          `[data-scene-callout="${d.id}"]`
+        );
         if (!el) return null;
         const r = el.getBoundingClientRect();
         return { x: r.left - rr.left - 8, y: r.top + r.height / 2 - rr.top };

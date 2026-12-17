@@ -1,5 +1,4 @@
-import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import { cn as calibre } from "@/flavors/calibre/lib/utils";
 import { cn as darkroom } from "@/flavors/darkroom/lib/utils";
 import { cn as drawingSet } from "@/flavors/drawing-set/lib/utils";
@@ -13,11 +12,15 @@ import { cn as surface } from "@/flavors/surface/lib/utils";
 import { cn as survey } from "@/flavors/survey/lib/utils";
 import { cn as timetable } from "@/flavors/timetable/lib/utils";
 import { clsx } from "cn";
-import { extractTokens } from "cn/build";
 import { extendTailwindMerge } from "cn/config";
 import { describe, expect, test } from "vitest";
 
-import { compileEditionTables, editionConfigs, tablesPath } from "../cn-tables";
+import {
+  compileEditionTables,
+  editionClassTokens,
+  editionConfigs,
+  tablesPath,
+} from "../cn-tables";
 
 const editionCn: Record<string, typeof minimal> = {
   calibre,
@@ -33,15 +36,12 @@ const editionCn: Record<string, typeof minimal> = {
   timetable,
 };
 
-/** Every class-name candidate in an edition's own sources. */
+/**
+ * Every class-name candidate the edition's tables were fitted to: its own
+ * folders plus the shared components, lib and content.
+ */
 function editionTokens(flavor: string): string[] {
-  const root = join(import.meta.dirname, "..", "..", "flavors", flavor);
-  const tokens = new Set<string>();
-  for (const file of readdirSync(root, { recursive: true }).map(String)) {
-    if (!/\.tsx?$/.test(file) || file.endsWith("cn-tables.ts")) continue;
-    extractTokens(readFileSync(join(root, file), "utf8"), tokens);
-  }
-  return [...tokens].sort();
+  return [...editionClassTokens(flavor)].sort();
 }
 
 test("every live edition has a merge config", () => {
@@ -54,7 +54,7 @@ test("every live edition has a merge config", () => {
 describe.each(Object.entries(editionConfigs))("%s", (flavor, extension) => {
   test("committed tables match the config (run `bun run cn:tables`)", () => {
     expect(readFileSync(tablesPath(flavor), "utf8")).toBe(
-      compileEditionTables(extension)
+      compileEditionTables(flavor, extension)
     );
   });
 

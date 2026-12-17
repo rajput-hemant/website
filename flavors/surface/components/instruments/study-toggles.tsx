@@ -1,7 +1,7 @@
 "use client";
 
 import { knobStore } from "@/flavors/surface/lib/knob/store";
-import { knobSounds } from "@/flavors/surface/lib/sound/detents";
+import { soundsIfReady } from "@/flavors/surface/lib/sound/on-demand";
 import { cn } from "@/flavors/surface/lib/utils";
 
 import { pad2 } from "@/lib/pad2";
@@ -45,7 +45,7 @@ export function StudyToggles({
             event.clientX - box.left - (box.width - count * PITCH) / 2;
           const i = Math.floor(offset / PITCH);
           if (i < 0 || i >= count || i === knobStore.getState().index) return;
-          knobSounds.detent(i, count);
+          soundsIfReady((sounds) => sounds.knobSounds.detent(i, count));
           knobStore.setState({ index: i, preview: null });
           document.querySelector(`[data-knob-item="${i}"]`)?.scrollIntoView({
             block: "center",

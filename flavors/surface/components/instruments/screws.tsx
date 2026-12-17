@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import type { Screws } from "@/flavors/surface/components/scene/instruments/screws";
-import { knobSounds } from "@/flavors/surface/lib/sound/detents";
+import { soundsIfReady } from "@/flavors/surface/lib/sound/on-demand";
 import { cn } from "@/flavors/surface/lib/utils";
 
 import { useTurn } from "./gesture";
@@ -39,7 +39,7 @@ function Screw({
       const n = Math.round(degrees / NOTCH);
       if (n === notch.current) return;
       notch.current = n;
-      knobSounds.detent(((n % 4) + 4) % 4, 4);
+      soundsIfReady((sounds) => sounds.knobSounds.detent(((n % 4) + 4) % 4, 4));
       s.turn(i, start.current + n * NOTCH);
     },
     onEnd() {},
@@ -52,7 +52,7 @@ function Screw({
       onPointerEnter={(event) => {
         const s = screws.current;
         if (!s || event.pointerType !== "mouse" || event.buttons) return;
-        knobSounds.detent(i, 4);
+        soundsIfReady((sounds) => sounds.knobSounds.detent(i, 4));
         s.turn(i, s.angle(i) + NUDGE);
       }}
       onPointerDown={(event) => {

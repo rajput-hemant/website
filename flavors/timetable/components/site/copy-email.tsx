@@ -1,9 +1,17 @@
 "use client";
 
 import { FlapText } from "@/flavors/timetable/components/ui/flap-text";
-import { playChime } from "@/flavors/timetable/lib/sound/voices";
 
 import { useCopyEmail } from "@/components/semantic/copy-email/use-copy-email";
+
+/**
+ * The voices load on first use; DeferredLayers has them in by idle, so this
+ * is not in every page's initial chunks.
+ */
+async function playChimeLater() {
+  const { playChime } = await import("@/flavors/timetable/lib/sound/voices");
+  playChime();
+}
 
 /** Copies the email; the address itself is the title, so it stays discoverable without a click. */
 export function CopyEmail({
@@ -19,7 +27,11 @@ export function CopyEmail({
     <>
       <button
         type="button"
-        onClick={() => void copy().then((ok) => ok && playChime())}
+        onClick={() =>
+          void copy().then(async (ok) => {
+            if (ok) await playChimeLater();
+          })
+        }
         title={email}
         data-cursor="Copy"
         className={className}

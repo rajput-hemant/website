@@ -18,10 +18,10 @@ import {
 } from "@/flavors/surface/lib/knob/store";
 import { usePrefs } from "@/flavors/surface/lib/prefs-store";
 import {
-  createStopLatch,
-  knobSounds,
-} from "@/flavors/surface/lib/sound/detents";
-import { playRelay } from "@/flavors/surface/lib/sound/voices";
+  soundsIfReady,
+  soundsSoon,
+} from "@/flavors/surface/lib/sound/on-demand";
+import { createStopLatch } from "@/flavors/surface/lib/sound/stop-latch";
 import { cn } from "@/flavors/surface/lib/utils";
 
 import { detectTier } from "@/lib/scene/tier";
@@ -128,9 +128,13 @@ export function Knob({
     (next: number, scroll = true, quiet = false) => {
       const clamped = Math.min(Math.max(next, 0), count - 1);
       const from = knobStore.getState().index;
-      if (!quiet && clamped !== from) knobSounds.detent(clamped, count);
+      if (!quiet && clamped !== from) {
+        soundsIfReady((sounds) => sounds.knobSounds.detent(clamped, count));
+      }
       // An arrow press against either end meets the stop.
-      else if (!quiet && next !== clamped) knobSounds.endStop();
+      else if (!quiet && next !== clamped) {
+        soundsIfReady((sounds) => sounds.knobSounds.endStop());
+      }
       knobStore.setState({ index: clamped, preview: null });
       if (mode === "item" && scroll) {
         scrollLockUntil.current = performance.now() + SCROLL_LOCK_MS;
@@ -148,7 +152,7 @@ export function Knob({
   const open = React.useCallback(() => {
     const href = items[knobStore.getState().index]?.href;
     if (!href) return;
-    playRelay();
+    soundsSoon((sounds) => sounds.playRelay());
     router.push(href);
   }, [items, router]);
 
@@ -317,10 +321,10 @@ export function Knob({
     const detent = nearestDetent(count, turned);
     if (detent !== g.detent) {
       g.detent = detent;
-      knobSounds.detent(detent, count);
+      soundsIfReady((sounds) => sounds.knobSounds.detent(detent, count));
     }
     if (count > 1 && g.stop(Math.abs(g.raw) > sweepOf(count) / 2)) {
-      knobSounds.endStop();
+      soundsIfReady((sounds) => sounds.knobSounds.endStop());
     }
     knobStore.setState({ drag: turned, pressed: false });
   };

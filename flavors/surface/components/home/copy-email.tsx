@@ -1,7 +1,7 @@
 "use client";
 
 import { JewelLamp } from "@/flavors/surface/components/instruments/lamp";
-import { playConfirm } from "@/flavors/surface/lib/sound/voices";
+import { soundsSoon } from "@/flavors/surface/lib/sound/on-demand";
 import { cn } from "@/flavors/surface/lib/utils";
 
 import { useCopyEmail } from "@/components/semantic/copy-email/use-copy-email";
@@ -37,7 +37,11 @@ export function CopyEmail({
       </a>
       <button
         type="button"
-        onClick={() => void clipboard.copy().then((ok) => ok && playConfirm())}
+        onClick={() =>
+          void clipboard.copy().then((ok) => {
+            if (ok) soundsSoon((sounds) => sounds.playConfirm());
+          })
+        }
         className="key key-sm min-w-[4.5rem]"
       >
         {clipboard.copied ? "Copied" : "Copy"}
@@ -69,7 +73,9 @@ export function StatusLine({
           name="status"
           tone="signal"
           onClick={() =>
-            void clipboard.copy().then((ok) => ok && playConfirm())
+            void clipboard.copy().then((ok) => {
+              if (ok) soundsSoon((sounds) => sounds.playConfirm());
+            })
           }
           className="size-4"
         />

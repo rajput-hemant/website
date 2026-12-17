@@ -1,4 +1,4 @@
-import { SceneLoader } from "@/flavors/press/components/scene/scene-loader";
+import { LazySceneLoader } from "@/flavors/press/components/scene/lazy-scene-loader";
 import type { SceneRoute } from "@/flavors/press/lib/scene/poses";
 import { cn } from "@/flavors/press/lib/utils";
 
@@ -34,7 +34,7 @@ export function SceneSlot({
         >
           <ScenePoster route={route} />
         </div>
-        <SceneLoader route={route} />
+        <LazySceneLoader route={route} />
       </div>
       <figcaption
         aria-hidden

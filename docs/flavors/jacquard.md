@@ -99,7 +99,7 @@ Touch taps buzz instead through the shared `TouchHaptics` (on by default; a Hapt
 
 ## Budgets
 
-- Text pages stay under the 180 KB gz cap (`/ask` 240 KB), checked by `bun run budget`; the draft script and the scene loader are the only client code the home page adds.
+- Text pages stay under the 180 KB gz cap (`/ask` 240 KB), checked by `bun run budget`; the draft script is the only client code the home page adds to its first chunks; the scene loader (with the inspect controls) loads lazily.
 - Scene chunk: three.js and the world, loaded after load and idle, only above tier 0.
 - Fonts: 3 preloads.
 

@@ -7,7 +7,7 @@ import {
 } from "@/flavors/survey/lib/scene/poses";
 import { cn } from "@/flavors/survey/lib/utils";
 
-import { SceneLoader } from "./scene-loader";
+import { LazySceneLoader } from "./lazy-scene-loader";
 import { SlotReadout } from "./slot-readout";
 
 /**
@@ -54,7 +54,11 @@ export function SceneSlot({
             <SheetGround relief={relief} id={`inset-${route}`} />
           </svg>
         </div>
-        <SceneLoader route={route} window={pose.window} focus={pose.focus} />
+        <LazySceneLoader
+          route={route}
+          window={pose.window}
+          focus={pose.focus}
+        />
       </div>
       <SlotReadout
         relief={relief}

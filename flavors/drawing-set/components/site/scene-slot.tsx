@@ -1,4 +1,5 @@
-import { SceneLoader } from "@/flavors/drawing-set/components/scene/scene-loader";
+import { LazySceneLoader } from "@/flavors/drawing-set/components/scene/lazy-scene-loader";
+import { SceneNav } from "@/flavors/drawing-set/components/scene/scene-nav";
 import type { SceneRoute } from "@/flavors/drawing-set/lib/scene/poses";
 import { cn } from "@/flavors/drawing-set/lib/utils";
 
@@ -19,6 +20,8 @@ const SIZE_CLASS: Record<Exclude<SceneSize, "none">, string> = {
  * Where the scene sits on this page: the route's linework poster plus the
  * loader, which lends the session's one canvas to this slot and fades the
  * poster once it renders. Without WebGL the poster stays as the fallback.
+ * The loader is lazy (it waits for load and idle anyway); on home the
+ * drawers nav is not, since it is the page's way into each section.
  *
  * The view-transition name makes the slot a stacking context, so it sits at
  * z-11, just over the session's fixed canvas (z-10) and under the header and
@@ -54,7 +57,9 @@ export function SceneSlot({
       >
         <ScenePoster route={route} />
       </div>
-      <SceneLoader route={route} callouts={callouts} />
+      <LazySceneLoader route={route} />
+      {/* Real links, so they render with the page, not with the loader. */}
+      {route === "home" && <SceneNav meta={callouts} />}
     </div>
   );
 }

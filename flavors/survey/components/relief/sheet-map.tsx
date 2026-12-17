@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { SceneLoader } from "@/flavors/survey/components/scene/scene-loader";
+import { LazySceneLoader } from "@/flavors/survey/components/scene/lazy-scene-loader";
 import {
   aimLoupe,
   loupe,
@@ -198,7 +198,7 @@ export function SheetMap({
           {children}
         </svg>
       </div>
-      <SceneLoader
+      <LazySceneLoader
         route="home"
         window={FULL_SHEET}
         focus={focus}

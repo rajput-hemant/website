@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import type { PatchLayout } from "@/flavors/surface/components/scene/instruments/patch";
-import { playLatch } from "@/flavors/surface/lib/sound/voices";
+import { soundsSoon } from "@/flavors/surface/lib/sound/on-demand";
 import { cn } from "@/flavors/surface/lib/utils";
 
 import { useInstrument } from "./use-instrument";
@@ -153,7 +153,7 @@ export function PatchBay({
           setSeated(socket);
           seatedIn.set(name, socket);
           if (socket === null) return;
-          playLatch();
+          soundsSoon((sounds) => sounds.playLatch());
           onPlug(socket);
         }}
         onPointerCancel={() => {
