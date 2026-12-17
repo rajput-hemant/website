@@ -5,6 +5,7 @@ import { Page } from "@/flavors/raking/components/site/page";
 import { Container } from "@/flavors/raking/components/ui/container";
 import { pages } from "@/flavors/raking/content";
 import { drawGarden } from "@/flavors/raking/lib/garden/drawing";
+import { groundAt, type Shape } from "@/flavors/raking/lib/garden/frame";
 import { gardenModel } from "@/flavors/raking/lib/garden/model";
 
 export const metadata: Metadata = {
@@ -12,21 +13,39 @@ export const metadata: Metadata = {
   robots: { index: false },
 };
 
-/** One stone that is no longer there: its rings are raked round nothing. */
-const missing = gardenModel(
-  [
-    {
-      slug: "not-found",
-      name: "",
-      status: "maintained",
-      year: null,
-      stack: 7,
-      featured: true,
-    },
-  ],
-  "wide"
-);
-const drawing = { ...drawGarden(missing), stones: [] };
+/**
+ * One stone that is no longer there, set by hand rather than by the
+ * layout: large, a little right of centre and well up from the veranda,
+ * where the eye rests on the plate, so its rings carry the page.
+ */
+function missingDrawing(shape: Shape, at: readonly [number, number]) {
+  const model = gardenModel(
+    [
+      {
+        slug: "not-found",
+        name: "",
+        status: "maintained",
+        year: null,
+        stack: 7,
+        featured: true,
+      },
+    ],
+    shape
+  );
+  const ground = groundAt(model.frame, at[0], at[1]) ?? [0, 0];
+  const stones = model.stones.map((stone) => ({
+    ...stone,
+    x: ground[0],
+    z: ground[1],
+    rx: 0.62,
+    rz: 0.4,
+    angle: -0.12,
+  }));
+  return { ...drawGarden({ ...model, stones }), stones: [] };
+}
+
+const wide = missingDrawing("wide", [0.6, 0.6]);
+const tall = missingDrawing("tall", [0.52, 0.56]);
 
 /**
  * A 404 as a garden with a stone lifted out: the rake still rings the
@@ -46,9 +65,18 @@ export default function NotFound() {
           is below.
         </p>
       </Container>
-      <div className="rl-plate relative mx-auto mt-12 aspect-[2/1] w-full max-w-[110rem]">
+      <div className="rl-plate relative mx-auto mt-12 aspect-[4/5] w-full max-w-[110rem] md:aspect-[2/1]">
         <div className="rl-plate-layer absolute inset-0">
-          <PlateDrawing drawing={drawing} id="missing" />
+          <PlateDrawing
+            drawing={wide}
+            id="missing-wide"
+            className="max-md:hidden"
+          />
+          <PlateDrawing
+            drawing={tall}
+            id="missing-tall"
+            className="md:hidden"
+          />
         </div>
         <div aria-hidden className="rl-veranda absolute inset-x-0 bottom-0" />
       </div>
