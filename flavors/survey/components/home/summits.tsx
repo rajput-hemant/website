@@ -51,7 +51,8 @@ export function Summits({
                 </span>
               </span>
               <span className="caps col-start-2 text-ink-faint sm:col-start-auto">
-                {monthLabel(s.start)} to {s.current ? "now" : monthLabel(s.end)}
+                {monthLabel(s.start)} to{" "}
+                {s.current ? "now" : monthLabel(s.end - 1)}
               </span>
               <span className="col-start-2 flex items-center gap-3 sm:col-start-auto">
                 <span

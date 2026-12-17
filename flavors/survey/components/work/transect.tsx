@@ -111,7 +111,7 @@ export function Transect({
           {monthLabel(summit.start)}
         </text>
         <text x={end} y={BASE + 20} textAnchor="middle">
-          {summit.current ? "NOW" : monthLabel(summit.end)}
+          {summit.current ? "NOW" : monthLabel(summit.end - 1)}
         </text>
       </g>
       <text

@@ -3,13 +3,13 @@ import { SheetGround } from "@/flavors/survey/components/relief/sheet-ground";
 import { SheetMap } from "@/flavors/survey/components/relief/sheet-map";
 import { Container } from "@/flavors/survey/components/ui/container";
 import { RichText } from "@/flavors/survey/components/ui/rich-text";
-import { isoMonth, type Relief } from "@/flavors/survey/lib/relief";
+import type { Relief } from "@/flavors/survey/lib/relief";
 import {
   encodeBoard,
   poseFor,
   withProps,
 } from "@/flavors/survey/lib/scene/poses";
-import { sheetNumber } from "@/flavors/survey/lib/sheet";
+import { getRevised, sheetNumber } from "@/flavors/survey/lib/sheet";
 
 import { getSiteIdentity } from "@/lib/data";
 import type { Profile } from "@/lib/data/types";
@@ -31,11 +31,14 @@ export async function Hero({
   relief: Relief;
   projectCount: number;
 }) {
-  const site = await getSiteIdentity();
+  const [site, revisedOn] = await Promise.all([
+    getSiteIdentity(),
+    getRevised(),
+  ]);
   const pose = poseFor(relief, "home");
   // The sheet with what stands on it: the theodolite at the coast.
   const sheet = withProps(relief, "home");
-  const revised = formatMonthYear(isoMonth(relief.today));
+  const revised = formatMonthYear(revisedOn);
 
   return (
     <Container
@@ -63,14 +66,21 @@ export async function Hero({
           </span>
           <span>{profile.location}</span>
           <span>
-            {sheetNumber()} ·{" "}
+            {sheetNumber(revisedOn)} ·{" "}
             <span className="text-revision">revised {revised}</span>
           </span>
         </div>
       </div>
 
-      <div className="-mx-gutter overflow-hidden pt-3 md:mx-0 lg:self-center">
-        <div className="w-[158%] -translate-x-[37%] md:w-full md:translate-x-0">
+      {/*
+        Phones get the sheet folded: a strip that pans sideways, opening on
+        the coast (an rtl scroller starts at its east end without script).
+      */}
+      <div
+        data-sheet-strip
+        className="-mx-gutter overflow-x-auto overscroll-x-contain pt-3 [direction:rtl] md:mx-0 md:overflow-visible md:[direction:ltr] lg:self-start lg:pt-8"
+      >
+        <div className="w-[158%] [direction:ltr] md:w-full">
           <SheetMap
             relief={sheet}
             board={encodeBoard(sheet, pose)}
@@ -81,9 +91,18 @@ export async function Hero({
         </div>
       </div>
 
+      <p
+        aria-hidden
+        className="caps mt-2 flex justify-between text-ink-faint md:hidden"
+      >
+        <span>← {relief.from}</span>
+        <span>Pan the sheet</span>
+        <span>{relief.to - 1} →</span>
+      </p>
+
       <aside
         aria-label="Sheet notes"
-        className="mt-8 grid gap-6 md:grid-cols-2 md:gap-x-10 lg:mt-0 lg:grid-cols-1 lg:self-center"
+        className="mt-8 grid gap-6 md:grid-cols-2 md:gap-x-10 lg:mt-0 lg:grid-cols-1 lg:self-start lg:pt-10"
       >
         <p className="font-serif text-statement">{profile.headline}.</p>
         <RichText

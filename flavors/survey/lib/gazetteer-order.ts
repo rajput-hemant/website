@@ -26,6 +26,7 @@ export function surveyNeighbourOrder(
   return [...dated, ...undated];
 }
 
+/** Dated sites in grid order (the printed six-figure ref), then undated ones by slug. */
 export function sortForGazetteer(
   projects: readonly Project[],
   sites: readonly Site[]
@@ -34,7 +35,7 @@ export function sortForGazetteer(
   return [...projects].sort((a, b) => {
     const as = refOf.get(a.slug);
     const bs = refOf.get(b.slug);
-    if (as && bs) return as.x - bs.x;
+    if (as && bs) return as.ref.localeCompare(bs.ref);
     if (as) return -1;
     if (bs) return 1;
     return a.slug.localeCompare(b.slug);

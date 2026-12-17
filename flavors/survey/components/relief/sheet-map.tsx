@@ -18,6 +18,7 @@ import {
   readoutPlacement,
   screenY,
   SHEET,
+  sheetBoxes,
   type Relief,
   type Site,
 } from "@/flavors/survey/lib/relief";
@@ -35,6 +36,8 @@ import { useMediaQuery } from "@/components/semantic/use-media-query";
 const { X0, X1, Y0, P, YS, ROW } = SHEET;
 const Y1 = Y0 + P * YS;
 const halo = "halo";
+/** Smallest hit area in sheet units: 24px on the phone strip, where a unit is about 0.6px. */
+const TARGET = 40;
 const label = cn(
   halo,
   "fill-ink font-display text-[11px] tracking-[0.22em] max-md:text-[16px] max-md:tracking-[0.1em]"
@@ -54,6 +57,34 @@ const statusNote: Partial<Record<Site["status"], string>> = {
   archived: "(site of)",
   wip: "under construction",
 };
+
+/** Where a site's name and status line are lettered, on the side `placeLabels` chose. */
+function lettering(
+  site: Site,
+  y: number,
+  tagged: boolean
+): {
+  x: number;
+  anchor: "start" | "middle" | "end";
+  name: number;
+  tag: number;
+} {
+  switch (site.side) {
+    case "l":
+      return { x: site.x - 11, anchor: "end", name: y + 4.5, tag: y + 19 };
+    case "a":
+      return {
+        x: site.x,
+        anchor: "middle",
+        name: y - 14 - (tagged ? 15 : 0),
+        tag: y - 14,
+      };
+    case "b":
+      return { x: site.x, anchor: "middle", name: y + 22, tag: y + 37 };
+    default:
+      return { x: site.x + 11, anchor: "start", name: y + 4.5, tag: y + 19 };
+  }
+}
 
 function SiteSymbol({ site }: { site: Site }) {
   const { x } = site;
@@ -126,29 +157,54 @@ export function SheetMap({
   const titleId = React.useId();
   const descId = React.useId();
   const rest = readout(relief, focus.x, focus.p);
+  const restPlace = readoutPlacement(
+    focus.x,
+    focus.p,
+    false,
+    sheetBoxes(relief)
+  );
   // Larger lettering on phones puts the readout under the lens; crossing the breakpoint re-places it.
   const narrow = useMediaQuery("(width < 48rem)");
 
   React.useEffect(() => {
+    // The readout keeps off every name on the sheet.
+    const avoid = sheetBoxes(relief);
+    // Only what changed is written: most steps of the lens move the ring alone.
+    const last = { where: "", what: "", place: "" };
+    const write = (
+      el: SVGTextElement | null,
+      value: string,
+      y: number,
+      x: number,
+      anchor: string
+    ) => {
+      if (!el) return;
+      if (el.textContent !== value) el.textContent = value;
+      el.setAttribute("x", String(x));
+      el.setAttribute("y", String(y));
+      el.setAttribute("text-anchor", anchor);
+    };
     const draw = (x: number, p: number) => {
       lens.current?.setAttribute(
         "transform",
         `translate(${x.toFixed(1)} ${screenY(p).toFixed(1)})`
       );
-      const text = readout(relief, x, p);
       tallyAt(relief, x);
-      const place = readoutPlacement(x, p, narrow);
-      const lines = [
-        [where.current, text.where, place.lines[0]],
-        [what.current, text.what, place.lines[1]],
-      ] as const;
-      for (const [el, value, y] of lines) {
-        if (!el) continue;
-        el.textContent = value;
-        el.setAttribute("x", String(place.x));
-        el.setAttribute("y", String(y));
-        el.setAttribute("text-anchor", place.anchor);
+      const text = readout(relief, x, p);
+      const place = readoutPlacement(x, p, narrow, avoid);
+      const key = `${place.x} ${place.anchor} ${place.lines.join(" ")}`;
+      if (
+        text.where === last.where &&
+        text.what === last.what &&
+        key === last.place
+      ) {
+        return;
       }
+      last.where = text.where;
+      last.what = text.what;
+      last.place = key;
+      write(where.current, text.where, place.lines[0], place.x, place.anchor);
+      write(what.current, text.what, place.lines[1], place.x, place.anchor);
     };
     // The loupe may already have been placed by the scene loader's own effect.
     draw(loupe.x, loupe.p);
@@ -156,7 +212,7 @@ export function SheetMap({
   }, [relief, narrow]);
 
   const aimAt = (event: React.PointerEvent<SVGSVGElement>) => {
-    if ((event.target as Element).closest("a")) return;
+    if (event.target instanceof Element && event.target.closest("a")) return;
     const ctm = svg.current?.getScreenCTM();
     if (!ctm) return;
     const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(
@@ -192,7 +248,7 @@ export function SheetMap({
       <div
         data-scene-poster
         aria-hidden
-        className="absolute inset-0 transition-opacity duration-(--duration-ui)"
+        className="absolute inset-0 transition-opacity duration-300"
       >
         <svg viewBox={`0 0 ${SHEET.W} ${SHEET.H}`} className="block size-full">
           {children}
@@ -294,8 +350,9 @@ export function SheetMap({
           />
           <text
             ref={where}
-            x="92"
-            y="-4"
+            x={restPlace.x}
+            y={restPlace.lines[0]}
+            textAnchor={restPlace.anchor}
             className={cn(
               halo,
               "fill-ink font-sans text-[10.5px] font-semibold tracking-[0.1em] tabular-nums max-md:text-[15px]"
@@ -305,8 +362,9 @@ export function SheetMap({
           </text>
           <text
             ref={what}
-            x="92"
-            y="14"
+            x={restPlace.x}
+            y={restPlace.lines[1]}
+            textAnchor={restPlace.anchor}
             className={cn(
               halo,
               "fill-ink font-serif text-[14px] italic max-md:text-[19px]"
@@ -325,7 +383,7 @@ export function SheetMap({
               href={`/work#${s.id}`}
               data-scene-item={`role:${s.id}`}
               // Starts with the lettering on the map (name, height, note), so the visible text is part of the name.
-              aria-label={`${s.company} ${s.h}${s.current ? " still rising" : ""}, ${s.title}, ${monthLabel(s.start)} to ${s.current ? "now" : monthLabel(s.end)}, ${s.h} months${s.current ? " and counting" : ""}`}
+              aria-label={`${s.company} ${s.h}${s.current ? " still rising" : ""}, ${s.title}, ${monthLabel(s.start)} to ${s.current ? "now" : monthLabel(s.end - 1)}, ${s.h} months${s.current ? " and counting" : ""}`}
               onPointerEnter={(event) => {
                 aimLoupe(s.x, s.p);
                 pingSummit(event, s);
@@ -370,9 +428,13 @@ export function SheetMap({
               ) : null}
               <rect
                 x={box.x0 - 4}
-                y={Math.min(box.y0, y - 4) - 4}
+                y={Math.min(box.y0, y - 4, y + 1 - TARGET / 2) - 4}
                 width={box.x1 - box.x0 + 8}
-                height={Math.max(box.y1, y + 6) - Math.min(box.y0, y - 4) + 8}
+                height={
+                  Math.max(box.y1, y + 6, y + 1 + TARGET / 2) -
+                  Math.min(box.y0, y - 4, y + 1 - TARGET / 2) +
+                  8
+                }
                 // Transparent fill: the name and the summit are one pointer target; the stroke is the focus ring.
                 className="fill-transparent stroke-water [stroke-opacity:0] group-focus-visible:[stroke-opacity:1]"
                 strokeWidth="1.5"
@@ -385,6 +447,7 @@ export function SheetMap({
           const y = screenY(site.p);
           const tag = statusNote[site.status];
           const gothic = site.status === "archived";
+          const at = lettering(site, y, Boolean(tag));
           return (
             <Link
               key={site.id}
@@ -400,13 +463,15 @@ export function SheetMap({
               className="group map-press outline-none"
             >
               <desc>{`${site.year}, ${site.status === "wip" ? "in progress" : site.status}`}</desc>
-              <circle cx={site.x} cy={y} r="14" className="fill-transparent" />
+              {/* 40 units: at least 24px under the finger on the folded phone strip. */}
+              <circle cx={site.x} cy={y} r="20" className="fill-transparent" />
               <SiteSymbol site={site} />
               {/* Every site is lettered, so each mark says what it opens; the unselected ones in a lighter hand. */}
               <g>
                 <text
-                  x={site.x + 11}
-                  y={y + 4.5}
+                  x={at.x}
+                  y={at.name}
+                  textAnchor={at.anchor}
                   className={cn(
                     halo,
                     "decoration-1 underline-offset-2 group-hover:fill-water group-hover:underline group-focus-visible:fill-water group-focus-visible:underline",
@@ -423,7 +488,12 @@ export function SheetMap({
                   {site.name}
                 </text>{" "}
                 {tag ? (
-                  <text x={site.x + 11} y={y + 19} className={note}>
+                  <text
+                    x={at.x}
+                    y={at.tag}
+                    textAnchor={at.anchor}
+                    className={note}
+                  >
                     {tag}
                   </text>
                 ) : null}
