@@ -111,10 +111,10 @@ export function SceneSwitch() {
   const on = useRootData("scene", "auto") !== "off";
   return (
     <PlateSwitch
-      legend="3D knob"
+      legend="3D parts"
       off="Off"
       on="On"
-      label="3D knob"
+      label="3D parts"
       checked={on}
       onChange={(next) => setPrefs({ scene: next ? "auto" : "off" })}
     />
@@ -137,6 +137,22 @@ export function SoundSwitch() {
         if (next) soundsSoon((sounds) => sounds.playVoice(sounds.VOICES.slide));
         setPrefs({ sound: next });
       }}
+    />
+  );
+}
+
+/** The 0 to 4 channel shortcuts (WCAG 2.1.4: a character shortcut can be turned off). */
+export function KeysSwitch() {
+  const on = useRootData("keys", "on") === "on";
+  return (
+    <PlateSwitch
+      legend="Keys 0-4"
+      off="Off"
+      on="On"
+      label="Number keys 0 to 4"
+      voice="latch"
+      checked={on}
+      onChange={(next) => setPrefs({ keys: next })}
     />
   );
 }

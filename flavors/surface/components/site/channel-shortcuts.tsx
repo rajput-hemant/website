@@ -8,7 +8,11 @@ import { soundsSoon } from "@/flavors/surface/lib/sound/on-demand";
 const TYPING_TARGET =
   'input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="slider"]';
 
-/** Press 0 to 4 anywhere to switch channel, as the selector's legend says. */
+/**
+ * Press 0 to 4 anywhere to switch channel, as the selector's legend says.
+ * The footer's Keys switch (or ⌘K) turns them off (`data-keys="off"`), so
+ * speech input and stray key presses never change page by accident.
+ */
 export function ChannelShortcuts() {
   const router = useRouter();
 
@@ -17,6 +21,7 @@ export function ChannelShortcuts() {
       if (event.metaKey || event.ctrlKey || event.altKey || event.repeat)
         return;
       if (event.isComposing || !/^[0-4]$/.test(event.key)) return;
+      if (document.documentElement.dataset.keys === "off") return;
       if (
         event.target instanceof Element &&
         (event.target.closest(TYPING_TARGET) ||

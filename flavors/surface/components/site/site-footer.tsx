@@ -11,7 +11,12 @@ import { getChangelog, getProfile, getSiteIdentity } from "@/lib/data";
 import { isSanityConfigured } from "@/lib/env";
 import { EditionChoice } from "@/components/semantic/edition-choice";
 
-import { HapticsSwitch, SceneSwitch, SoundSwitch } from "./switches";
+import {
+  HapticsSwitch,
+  KeysSwitch,
+  SceneSwitch,
+  SoundSwitch,
+} from "./switches";
 
 const aux = channels.slice(5);
 const SOCIAL = new Set(["GitHub", "LinkedIn"]);
@@ -74,6 +79,7 @@ export async function SiteFooter() {
           <div className="flex gap-6">
             <SceneSwitch />
             <SoundSwitch />
+            <KeysSwitch />
             <HapticsSwitch />
           </div>
         </section>

@@ -103,8 +103,9 @@ export function CommandDialog({
         motion: prefs.motion,
         sound: prefs.sound,
         scene: prefs.scene,
+        keys: prefs.keys,
       }),
-    [prefs.theme, prefs.motion, prefs.sound, prefs.scene]
+    [prefs.theme, prefs.motion, prefs.sound, prefs.scene, prefs.keys]
   );
 
   const { index, failed, hasQuery, recentEntries, groups, remember } =
@@ -152,6 +153,10 @@ export function CommandDialog({
         // Turning it on previews one voice; this keypress unlocks WebAudio.
         if (!prefs.sound) playVoice(VOICES.slide);
         setPrefs({ sound: !prefs.sound });
+        close();
+        break;
+      case "toggle-keys":
+        setPrefs({ keys: !prefs.keys });
         close();
         break;
       case "scene-auto":

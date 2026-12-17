@@ -8,6 +8,7 @@
  *   data-scene="auto|low|off" the 3D knob's quality ceiling
  *   data-sound="on|off"       sound
  *   data-haptics="on|off"     touch feedback (only coarse pointers feel it)
+ *   data-keys="on|off"        the 0 to 4 channel shortcuts (WCAG 2.1.4: they can be turned off)
  */
 // Own key: every edition stores its own shape.
 export const PREFS_KEY = "hr.cs.prefs";
@@ -15,11 +16,11 @@ export const PREFS_KEY = "hr.cs.prefs";
 /** Bumped when stored preferences should reset to new defaults. */
 export const PREFS_VERSION = 1;
 
-export const themes = ["system", "light", "dark"] as const;
-export const sceneLevels = ["auto", "low", "off"] as const;
+export type Theme = "system" | "light" | "dark";
+export type SceneLevel = "auto" | "low" | "off";
 
-export type Theme = (typeof themes)[number];
-export type SceneLevel = (typeof sceneLevels)[number];
+export const themes: readonly Theme[] = ["system", "light", "dark"];
+export const sceneLevels: readonly SceneLevel[] = ["auto", "low", "off"];
 
 export type Prefs = {
   version: number;
@@ -29,6 +30,8 @@ export type Prefs = {
   sound: boolean;
   /** Touch feedback; on by default since only touch devices feel it. */
   haptics: boolean;
+  /** Single number keys switch channel; off for speech input or by choice. */
+  keys: boolean;
 };
 
 export const defaultPrefs: Prefs = {
@@ -38,6 +41,7 @@ export const defaultPrefs: Prefs = {
   scene: "auto",
   sound: true,
   haptics: true,
+  keys: true,
 };
 
 /**
@@ -51,7 +55,9 @@ export function migrateStoredPrefs(stored: unknown, defaults: Prefs): Prefs {
   if (!stored || typeof stored !== "object" || Array.isArray(stored)) {
     return defaults;
   }
-  const source = stored as Record<string, unknown>;
+  const source: Record<string, unknown> = Object.fromEntries(
+    Object.entries(stored)
+  );
   const pick = (key: string, ok: (value: unknown) => boolean) =>
     Object.prototype.hasOwnProperty.call(source, key) && ok(source[key])
       ? { [key]: source[key] }
@@ -68,7 +74,11 @@ export function migrateStoredPrefs(stored: unknown, defaults: Prefs): Prefs {
     theme,
     pick("scene", oneOf(["auto", "low", "off"])),
     pick("motion", isBool),
-    Object.assign(pick("sound", isBool), pick("haptics", isBool))
+    Object.assign(
+      pick("sound", isBool),
+      pick("haptics", isBool),
+      pick("keys", isBool)
+    )
   );
   return Object.assign({}, defaults, known, { version: defaults.version });
 }
@@ -90,4 +100,5 @@ export function applyPrefs(prefs: Prefs, root: HTMLElement): void {
   root.dataset.scene = prefs.scene;
   root.dataset.sound = prefs.sound ? "on" : "off";
   root.dataset.haptics = prefs.haptics ? "on" : "off";
+  root.dataset.keys = prefs.keys ? "on" : "off";
 }
