@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
+import { queueMount } from "@/flavors/surface/components/instruments/mount-queue";
 import {
   detentAngle,
   nearestDetent,
@@ -182,7 +183,11 @@ export function Knob({
     };
     const leave = (event: Event) => {
       const from = detentOf(event.target);
-      const to = detentOf((event as FocusEvent).relatedTarget);
+      const to = detentOf(
+        event instanceof FocusEvent || event instanceof PointerEvent
+          ? event.relatedTarget
+          : null
+      );
       if (from !== null && from !== to) knobStore.setState({ preview: null });
     };
     document.addEventListener("pointerover", enter);
@@ -238,22 +243,30 @@ export function Knob({
     const host = hostRef.current;
     if (!root || !host) return;
     let cancelled = false;
+    let lost = false;
     let detach: (() => void) | null = null;
     // The printed knob shows while the 3D one is refused or its context is lost.
     const poster = () => {
+      lost = true;
       delete root.dataset.knobLive;
     };
     const live = () => {
+      lost = false;
       root.dataset.knobLive = "";
     };
     const start = () => {
       const tier = detectTier();
       if (tier === 0 || cancelled) return;
-      void import("../scene/instruments/knob").then(({ attachKnob }) => {
+      // First in the mount queue: the page's signature control.
+      queueMount(async () => {
         if (cancelled) return;
-        detach = attachKnob(host, tier, poster, live);
-        live();
-      });
+        const { attachKnob } = await import("../scene/instruments/knob");
+        if (cancelled) return;
+        const knob = attachKnob(host, tier, poster, live);
+        detach = knob.detach;
+        await knob.ready;
+        if (!cancelled && !lost) live();
+      }, 0);
     };
     // Safari has no requestIdleCallback.
     const hasIdle = "requestIdleCallback" in window;
@@ -287,7 +300,8 @@ export function Knob({
   } | null>(null);
 
   const centre = () => {
-    const box = rootRef.current!.getBoundingClientRect();
+    const box = rootRef.current?.getBoundingClientRect();
+    if (!box) return { x: 0, y: 0 };
     return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
   };
 
@@ -352,9 +366,10 @@ export function Knob({
       Home: 0,
       End: count - 1,
     };
-    if (event.key in moves) {
+    const move = moves[event.key];
+    if (move !== undefined) {
       event.preventDefault();
-      select(moves[event.key]!);
+      select(move);
     } else if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
       open();
@@ -363,7 +378,8 @@ export function Knob({
 
   const onLean = (event: React.PointerEvent<HTMLDivElement>) => {
     if (event.pointerType !== "mouse" || gesture.current) return;
-    const box = rootRef.current!.getBoundingClientRect();
+    const box = rootRef.current?.getBoundingClientRect();
+    if (!box) return;
     const k = (v: number) => Math.max(-1, Math.min(1, v / (box.width * 0.6)));
     knobStore.setState({
       tiltX: k(event.clientY - box.top - box.height / 2),
@@ -512,8 +528,8 @@ export function Knob({
           style={{
             transform: pressed ? "scale(0.985)" : undefined,
             transition: pressed
-              ? "transform 80ms var(--ease-out)"
-              : "transform 160ms var(--ease-spring)",
+              ? "transform 80ms var(--ease-out), visibility 0s linear var(--poster-out, 0s)"
+              : "transform 160ms var(--ease-spring), visibility 0s linear var(--poster-out, 0s)",
           }}
         >
           <circle
@@ -592,6 +608,7 @@ export function Knob({
       <div
         ref={hostRef}
         aria-hidden
+        data-knob-host
         className="pointer-events-none absolute top-[2.5%] left-[2.5%] size-[95%]"
       />
 

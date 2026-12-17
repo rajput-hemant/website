@@ -21,6 +21,20 @@ import type { Texture, WebGLRenderer } from "three";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 
 import { tokenColor } from "@/lib/scene/colors";
+import type { Tier } from "@/lib/scene/store";
+
+// The renderer the bench draws with, so a part can be compiled on it before
+// it mounts. `spare` is one made ahead of the bench's first mount; the bench
+// takes it then, and makes its own after a context restore.
+let current: WebGLRenderer | null = null;
+let spare: WebGLRenderer | null = null;
+
+function benchRenderer(tier: Tier): WebGLRenderer {
+  const renderer = spare ?? glRenderer(tier);
+  spare = null;
+  current = renderer;
+  return renderer;
+}
 
 /**
  * The workshop: what every instrument on the bench shares. One bench per
@@ -28,7 +42,97 @@ import { tokenColor } from "@/lib/scene/colors";
  * included), one room light per renderer, and a stage whose world units are
  * CSS pixels, so a part is modelled at the size it shows.
  */
-export const bench = createBench(glRenderer);
+export const bench = createBench(benchRenderer);
+
+/** The renderer a part will draw with, made now if the bench has none yet; null when there is no context. */
+function rendererFor(tier: Tier): WebGLRenderer | null {
+  try {
+    const renderer = current ?? (spare ??= glRenderer(tier));
+    return renderer.getContext().isContextLost() ? null : renderer;
+  } catch {
+    return null;
+  }
+}
+
+/** Resolves in the browser's next idle period (Safari: soon), so each step is its own task. */
+export function idle(): Promise<void> {
+  return new Promise((resolve) => {
+    if ("requestIdleCallback" in window) {
+      window.requestIdleCallback(() => resolve(), { timeout: 600 });
+    } else globalThis.setTimeout(resolve, 40);
+  });
+}
+
+/** Most a shader compile may take before the part mounts anyway (a lost context never answers). */
+const COMPILE_TIMEOUT_MS = 4000;
+const compiled = new WeakMap<Instrument<WebGLRenderer>, WebGLRenderer>();
+
+/**
+ * Prepare `glyph` off the critical path, in separate idle tasks: the room
+ * light first (a PMREM pass, once per renderer), then its shader programs,
+ * compiled in parallel where the driver can (`compileAsync`, through
+ * KHR_parallel_shader_compile). The first draw then only uploads buffers,
+ * so mounting a part is never one long main-thread task. Safe to skip: a
+ * part that was not warmed compiles on its first draw, as before.
+ */
+async function warm(glyph: Instrument<WebGLRenderer>, tier: Tier) {
+  if (tier === 0) return;
+  let renderer = rendererFor(tier);
+  if (!renderer || compiled.get(glyph) === renderer) return;
+  if (!rooms.has(renderer)) {
+    await idle();
+    renderer = rendererFor(tier);
+    if (!renderer) return;
+    room(renderer);
+  }
+  await idle();
+  renderer = rendererFor(tier);
+  if (!renderer) return;
+  glyph.setup?.(renderer);
+  glyph.paint?.();
+  let timer = 0;
+  await Promise.race([
+    renderer.compileAsync(glyph.scene, glyph.camera).catch(() => {}),
+    new Promise<void>((resolve) => {
+      timer = window.setTimeout(resolve, COMPILE_TIMEOUT_MS);
+    }),
+  ]);
+  window.clearTimeout(timer);
+  compiled.set(glyph, renderer);
+  await idle();
+}
+
+/**
+ * Attach `glyph` to `host` once it is warmed (see `warm`). Returns at once:
+ * `ready` settles when it is drawn (or refused, which runs `onLost`), and
+ * `detach` works before that too.
+ */
+export function attachWarm(
+  host: HTMLElement,
+  glyph: Instrument<WebGLRenderer>,
+  options: BenchOptions,
+  before?: () => void
+): { ready: Promise<void>; detach: () => void } {
+  let gone = false;
+  let detach: (() => void) | null = null;
+  const ready = warm(glyph, options.tier)
+    .catch(() => {})
+    .then(() => {
+      if (gone) return;
+      before?.();
+      detach = bench.attach(host, glyph, options);
+    })
+    // A refusal queues `onLost` as a microtask; let it run before `ready` settles.
+    .then(() => Promise.resolve());
+  return {
+    ready,
+    detach: () => {
+      gone = true;
+      detach?.();
+      detach = null;
+    },
+  };
+}
 
 export const still = () => document.documentElement.dataset.motion !== "on";
 export const black = () => document.documentElement.dataset.theme === "dark";
@@ -159,7 +263,12 @@ export type Part = {
   resize?: (w: number, h: number) => void;
 };
 
-export type Mounted = { kick: () => void; detach: () => void };
+export type Mounted = {
+  kick: () => void;
+  detach: () => void;
+  /** Settles once the part is drawn (or refused); the host hides its poster then. */
+  ready: Promise<void>;
+};
 
 const instruments = new WeakMap<Part, Instrument<WebGLRenderer>>();
 
@@ -217,12 +326,13 @@ export function mount(
     if (measure()) kick();
   });
   sizer.observe(host);
-  const detach = bench.attach(host, instrument, options);
+  const attached = attachWarm(host, instrument, options);
   return {
     kick,
+    ready: attached.ready,
     detach: () => {
       sizer.disconnect();
-      detach();
+      attached.detach();
     },
   };
 }

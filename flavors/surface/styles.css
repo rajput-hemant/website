@@ -647,11 +647,23 @@
 /* The live 3D knob hides the printed stand-in underneath it. */
 [data-knob-live] [data-knob-poster] {
   visibility: hidden;
+  /* Read by the poster's inline transition: it hides once the canvas has faded in. */
+  --poster-out: 160ms;
 }
 
 /* So does every live instrument on the bench. */
 [data-bench-live] [data-bench-poster] {
   visibility: hidden;
+  transition: visibility 0s linear 160ms;
+}
+
+/* A live part fades in over its printed poster instead of popping. */
+[data-motion="on"] [data-bench-host] > canvas,
+[data-motion="on"] [data-knob-host] > canvas {
+  transition: opacity 160ms var(--ease-out);
+  @starting-style {
+    opacity: 0;
+  }
 }
 
 @media print {

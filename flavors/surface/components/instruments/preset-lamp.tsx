@@ -46,7 +46,7 @@ export function PresetLamp() {
       );
     };
 
-    void import("@/flavors/surface/components/scene/instruments/lamp").then(
+    import("@/flavors/surface/components/scene/instruments/lamp").then(
       ({ attachLamp }) => {
         if (cancelled) return;
         const follow = (index: number) => {
@@ -59,26 +59,35 @@ export function PresetLamp() {
           if (!next || !host) return;
           const here = next;
           slot = here;
-          lamp = attachLamp(
+          let shown = true;
+          const moved = attachLamp(
             host,
             {
               tier,
               onLost: () => {
+                shown = false;
                 delete here.dataset.benchLive;
               },
               onRestored: () => {
+                shown = true;
                 here.dataset.benchLive = "";
               },
             },
             "preset",
             here.dataset.tone === "signal" ? "signal" : "off"
           );
-          here.dataset.benchLive = "";
+          lamp = moved;
+          // The printed lamp stays until the 3D one has drawn in this slot.
+          void moved.ready.then(() => {
+            if (lamp === moved && shown) here.dataset.benchLive = "";
+          });
         };
         follow(shownIndex(knobStore.getState()));
         unwatch = knobStore.subscribe((state) => follow(shownIndex(state)));
         document.addEventListener("pointermove", lean, { passive: true });
-      }
+      },
+      // A failed chunk leaves every printed lamp in place.
+      () => {}
     );
 
     return () => {
