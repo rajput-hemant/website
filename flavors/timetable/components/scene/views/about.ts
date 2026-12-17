@@ -25,7 +25,7 @@ import {
 } from "./kit";
 
 /** The station guide's four sections, one pylon face each, in page order. */
-const FACES = ["guide", "facilities", "history", "desk"] as const;
+const FACES: readonly string[] = ["guide", "facilities", "history", "desk"];
 const PYLON = { w: 1, h: 2.4 };
 
 /**

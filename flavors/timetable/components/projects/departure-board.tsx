@@ -12,7 +12,7 @@ const toneClass = {
   on: "text-flap",
   late: "text-signal",
   off: "text-flap-soft",
-} as const;
+};
 
 /**
  * The most modules a destination takes: "JioSaavn API (Rust)" at 390. A

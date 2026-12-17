@@ -2,12 +2,12 @@ import { describe, expect, it } from "vitest";
 
 import { buildActions } from "../items";
 
-const base = {
+const base: Parameters<typeof buildActions>[0] = {
   theme: "light",
   motion: true,
   sound: false,
   scene: "auto",
-} as const;
+};
 
 describe("buildActions", () => {
   it("offers copy email only when there is an address", () => {

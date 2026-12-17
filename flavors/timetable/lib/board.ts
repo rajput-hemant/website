@@ -114,7 +114,7 @@ export const departures: Record<ProjectStatus, Departure> = {
 };
 
 /** Module counts on the indicator's two rows. */
-export const BOARD_CELLS = [12, 16] as const;
+export const BOARD_CELLS: readonly [number, number] = [12, 16];
 
 export type BoardText = {
   rows: [string, string];

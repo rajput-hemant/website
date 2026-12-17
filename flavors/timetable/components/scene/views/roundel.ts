@@ -26,10 +26,10 @@ export function createRoundel(host: HTMLElement): ViewObject {
   const root = group();
   lights(root);
   const rim = standard({ color: "#14191e", metalness: 0.5 });
-  const faces = [
+  const faces: readonly [MeshStandardMaterial, MeshStandardMaterial] = [
     new MeshStandardMaterial({ roughness: 0.35, metalness: 0.1 }),
     new MeshStandardMaterial({ roughness: 0.35, metalness: 0.1 }),
-  ] as const;
+  ];
   const geometry = new CylinderGeometry(1, 1, 0.22, 48);
   // Caps face the camera: the front cap is +z, the back cap -z.
   geometry.rotateX(Math.PI / 2);

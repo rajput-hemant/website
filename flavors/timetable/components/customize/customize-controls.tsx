@@ -4,6 +4,7 @@ import * as React from "react";
 import { SegmentedControl } from "@/flavors/timetable/components/ui/segmented-control";
 import { Switch } from "@/flavors/timetable/components/ui/switch";
 import type { Prefs, SceneLevel, Theme } from "@/flavors/timetable/lib/prefs";
+import { isSceneLevel, isTheme } from "@/flavors/timetable/lib/prefs";
 import {
   resetPrefs,
   setPrefs,
@@ -96,7 +97,9 @@ export function CustomizeControls() {
         <SegmentedControl
           aria-labelledby={labelId("theme")}
           value={prefs.theme}
-          onValueChange={(theme) => setPrefs({ theme: theme as Theme })}
+          onValueChange={(theme) => {
+            if (isTheme(theme)) setPrefs({ theme });
+          }}
           options={themeOptions}
         />
       </ControlRow>
@@ -126,7 +129,9 @@ export function CustomizeControls() {
         <SegmentedControl
           aria-labelledby={labelId("scene")}
           value={prefs.scene}
-          onValueChange={(scene) => setPrefs({ scene: scene as SceneLevel })}
+          onValueChange={(scene) => {
+            if (isSceneLevel(scene)) setPrefs({ scene });
+          }}
           options={sceneOptions}
         />
       </ControlRow>

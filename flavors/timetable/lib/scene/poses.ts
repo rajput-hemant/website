@@ -20,14 +20,18 @@ export type SceneRoute =
   | "experiment"
   | "notfound";
 
+const tuple = (a: number, b: number): readonly [number, number] => [a, b];
+
 /** The hanging indicator, in scene units, centred on its face. */
-export const HOUSING = { W: 4.8, H: 2.1, D: 0.34, rodX: 1.7 } as const;
+export const HOUSING = { W: 4.8, H: 2.1, D: 0.34, rodX: 1.7 };
 
 /** Module rows: count, cell width and height, and the row's centre height. */
-export const MODULE_ROWS = [
+export type ModuleRowSpec = { n: number; w: number; h: number; y: number };
+
+export const MODULE_ROWS: readonly [ModuleRowSpec, ModuleRowSpec] = [
   { n: 12, w: 0.32, h: 0.56, y: 0.26 },
   { n: 16, w: 0.24, h: 0.36, y: -0.36 },
-] as const;
+];
 
 export const MODULE_GAP = 0.036;
 
@@ -42,9 +46,14 @@ export const MINI_H = 1.35;
 export const EXTRAS = {
   clock: { x: HOUSING.W / 2 + 0.95, reach: 0.72, r: 0.62 },
   beacon: { x: 0.9, reach: 0, h: 0.3 },
-  leaflet: { x: HOUSING.W / 2 + 1.15, reach: 0.95, panel: [0.3, 1.1], n: 6 },
+  leaflet: {
+    x: HOUSING.W / 2 + 1.15,
+    reach: 0.95,
+    panel: tuple(0.3, 1.1),
+    n: 6,
+  },
   padlock: { x: HOUSING.W / 2 + 0.55, reach: 0.4, w: 0.5, h: 0.42 },
-} as const;
+};
 
 export type Extra = keyof typeof EXTRAS;
 
@@ -184,8 +193,8 @@ export function poseFrame(pose: Pose) {
     extra ? extra.x + extra.reach + 0.15 : 0
   );
   return {
-    center: [(right - HOUSING.W / 2) / 2, (HOUSING.H - h) / 2] as const,
-    size: [right + HOUSING.W / 2, h] as const,
+    center: tuple((right - HOUSING.W / 2) / 2, (HOUSING.H - h) / 2),
+    size: tuple(right + HOUSING.W / 2, h),
   };
 }
 

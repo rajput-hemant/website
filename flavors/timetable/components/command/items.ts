@@ -1,4 +1,8 @@
-import type { SceneLevel, Theme } from "@/flavors/timetable/lib/prefs";
+import {
+  sceneLevels,
+  type SceneLevel,
+  type Theme,
+} from "@/flavors/timetable/lib/prefs";
 
 import {
   filter,
@@ -97,7 +101,7 @@ export function buildActions({
       keywords: ["audio", "mute"],
     }
   );
-  for (const level of ["auto", "low", "off"] as const satisfies SceneLevel[]) {
+  for (const level of sceneLevels) {
     actions.push({
       id: `action:scene-${level}`,
       title: `3D indicator: ${sceneLabel[level]}`,

@@ -20,7 +20,7 @@ const SIZE = {
   sm: "gap-[2px] text-[0.8125rem] [--cell-h:1.6em] [--cell-w:1.12em]",
   md: "gap-[3px] text-[1.125rem] max-sm:gap-[2px] max-sm:text-[0.9375rem] [--cell-h:1.5em] [--cell-w:1.1em]",
   lg: "gap-[3px] text-[1.375rem] max-sm:text-[1.0625rem] [--cell-h:1.5em] [--cell-w:1.1em]",
-} as const;
+};
 
 /**
  * Text set on split-flap modules: one dark card per character, printed from

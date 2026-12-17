@@ -1,6 +1,6 @@
 import { ScenePoster } from "@/flavors/timetable/components/site/scene-poster";
 import { buildNetwork } from "@/flavors/timetable/lib/network";
-import { poses, type SceneRoute } from "@/flavors/timetable/lib/scene/poses";
+import { asSceneRoute, poses } from "@/flavors/timetable/lib/scene/poses";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
@@ -30,7 +30,9 @@ const ada = deriveSiteIdentity({
 });
 
 describe("scene poster", () => {
-  it.each(Object.keys(poses) as SceneRoute[])("draws the %s board", (route) => {
+  it.each(Object.keys(poses))("draws the %s board", (key) => {
+    const route = asSceneRoute(key);
+    expect(route).toBe(key);
     const html = renderToStaticMarkup(
       <SiteIdentityProvider identity={ada}>
         <ScenePoster route={route} />

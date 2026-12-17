@@ -244,7 +244,12 @@ export function buildNetwork(
       ids: here.map((line) => line.id),
     });
   }
-  const rank = { start: 0, change: 1, end: 2, here: 3 } as const;
+  const rank: Record<NetworkEvent["kind"], number> = {
+    start: 0,
+    change: 1,
+    end: 2,
+    here: 3,
+  };
   events.sort((a, b) => a.at - b.at || rank[a.kind] - rank[b.kind]);
 
   return { from: first, to: last, rows, lines, interchanges, peak, events };

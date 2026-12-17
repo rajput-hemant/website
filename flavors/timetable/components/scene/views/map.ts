@@ -42,7 +42,8 @@ function readMap(host: HTMLElement) {
   } catch {
     lines = [];
   }
-  return { width, here: [hx, hy] as const, lines };
+  const here: Point = [hx, hy];
+  return { width, here, lines };
 }
 
 function isLine(value: unknown): value is MapLine {

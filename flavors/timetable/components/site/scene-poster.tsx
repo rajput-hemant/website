@@ -188,8 +188,10 @@ function PosterExtra({
   S: number;
   open: boolean;
 }) {
-  const at = (x: number, y: number) =>
-    [(x + HOUSING.W / 2) * S, (HOUSING.H / 2 - y) * S] as const;
+  const at = (x: number, y: number): readonly [number, number] => [
+    (x + HOUSING.W / 2) * S,
+    (HOUSING.H / 2 - y) * S,
+  ];
   if (extra === "clock") {
     const { r } = EXTRAS.clock;
     const [x, y] = at(EXTRAS.clock.x, HOUSING.H / 2 - r - 0.08);
