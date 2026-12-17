@@ -46,7 +46,7 @@ export function Enlarger({
       style={cssVars({ "--enlarge": scale.toFixed(3) })}
     >
       {children}
-      <div className="enlarger grid content-start justify-items-center gap-3 pb-8">
+      <div className="enlarger grid min-w-0 content-start justify-items-center gap-3 pb-8">
         <label htmlFor={id} className="text-center edge text-[0.6875rem]">
           Enlarger
         </label>
@@ -72,7 +72,7 @@ export function Enlarger({
         <output htmlFor={id} className="edge text-[0.6875rem] text-ink">
           ×{scale.toFixed(1)}
         </output>
-        <ThemeToggle className="mt-2" />
+        <ThemeToggle className="mt-2 max-sm:hidden" />
       </div>
     </div>
   );

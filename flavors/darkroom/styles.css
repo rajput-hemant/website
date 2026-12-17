@@ -1145,6 +1145,11 @@
     }
   }
 
+  /* The print tilts in from the tray; its near edge must not widen a phone. */
+  .wash-in {
+    overflow-x: clip;
+  }
+
   [data-motion="on"] .wash-in .fibre-print {
     transform-origin: 50% 0;
     animation: wash-in 1.2s var(--ease-chem) both;

@@ -34,25 +34,25 @@ export function TestStrip({
               })}
               className="test-step group relative grid h-full min-h-16 content-end gap-0.5 px-2.5 pt-7 pb-2"
             >
-              <span className="relative edge text-[0.6875rem] text-inherit">
+              <span className="relative w-fit edge text-[0.6875rem] text-inherit">
                 {i + 1}
                 <span aria-hidden> / {exposures.length}</span>
+                <svg
+                  aria-hidden
+                  viewBox="0 0 100 60"
+                  preserveAspectRatio="none"
+                  className="pointer-events-none absolute -inset-x-2.5 -inset-y-2 h-[calc(100%+1rem)] w-[calc(100%+1.25rem)] overflow-visible"
+                >
+                  <path
+                    pathLength={1}
+                    className="grease"
+                    d="M12 50C0 38 4 8 40 5c34-3 58 4 56 24-2 22-30 28-58 26C20 54 6 44 8 28"
+                  />
+                </svg>
               </span>
               <span className="relative truncate text-sm font-semibold max-sm:sr-only">
                 {step.label}
               </span>
-              <svg
-                aria-hidden
-                viewBox="0 0 100 60"
-                preserveAspectRatio="none"
-                className="pointer-events-none absolute -inset-1 size-[calc(100%+0.5rem)] overflow-visible"
-              >
-                <path
-                  pathLength={1}
-                  className="grease"
-                  d="M12 50C0 38 4 8 40 5c34-3 58 4 56 24-2 22-30 28-58 26C20 54 6 44 8 28"
-                />
-              </svg>
             </a>
           </li>
         ))}

@@ -98,11 +98,11 @@ export default async function AboutPage() {
             </h2>
             <p className="edge">{strips.length} pockets, filed oldest first</p>
           </div>
-          <ol className="sleeve-page grid gap-3 rounded-[2px] p-[clamp(0.75rem,0.4rem+1.4vw,1.75rem)]">
+          <ol className="sleeve-page grid grid-cols-[minmax(0,1fr)] gap-3 rounded-[2px] p-[clamp(0.75rem,0.4rem+1.4vw,1.75rem)]">
             {strips.map((strip) => (
               <li
                 key={strip.period}
-                className="sleeve-pocket grid gap-x-6 gap-y-2 md:grid-cols-[10rem_minmax(0,1fr)]"
+                className="sleeve-pocket grid grid-cols-[minmax(0,1fr)] gap-x-6 gap-y-2 md:grid-cols-[10rem_minmax(0,1fr)]"
               >
                 <div className="pocket-label">
                   <h3 className="text-[clamp(1.5rem,1.2rem+1vw,2rem)] leading-none tracking-[-0.03em]">
@@ -110,8 +110,8 @@ export default async function AboutPage() {
                   </h3>
                   <p className="mt-1.5 text-sm text-soft">{strip.note}</p>
                 </div>
-                <div className="pocket">
-                  <ol className="pocket-strip perfs grid auto-cols-[minmax(10.5rem,1fr)] grid-flow-col gap-x-1.5 overflow-x-auto px-2 py-6.5 md:auto-cols-[minmax(0,13rem)]">
+                <div className="pocket min-w-0">
+                  <ol className="pocket-strip perfs grid auto-cols-[minmax(10.5rem,13rem)] grid-flow-col gap-x-1.5 overflow-x-auto px-2 py-6.5 md:auto-cols-[minmax(0,13rem)]">
                     {strip.frames.map((frame) => {
                       const body = (
                         <>

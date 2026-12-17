@@ -60,6 +60,15 @@ const firstWords = (text: string, count = 4) => {
  * top, the one being read circled. The facts are written on the back of
  * the print, and the strip the frame was cut from is the way on.
  */
+/** Unexposed leader frames, so a strip near the roll's ends keeps five. */
+function leader(count: number, side: string) {
+  return Array.from({ length: count }, (_, i) => (
+    <li key={`${side}-${i}`} aria-hidden className="min-w-0">
+      <span className="block aspect-[3/2] bg-unexposed" />
+    </li>
+  ));
+}
+
 export default async function ProjectPage({ params }: Props) {
   const { slug } = await params;
   const result = await loadProjectShowcase(slug, orderProjectsForCatalog);
@@ -79,6 +88,9 @@ export default async function ProjectPage({ params }: Props) {
         `Exposure ${i + 1}`),
   }));
   const near = roll.slice(Math.max(0, index - 2), index + 3);
+  // Near either end of the roll the strip runs into leader: blank frames.
+  const leadBefore = Math.max(0, 2 - index);
+  const leadAfter = Math.max(0, 5 - near.length - leadBefore);
   const links = [
     { label: "See it live", href: project.live },
     { label: "Source on GitHub", href: project.github },
@@ -106,7 +118,7 @@ export default async function ProjectPage({ params }: Props) {
           </p>
         </div>
 
-        <Enlarger className="mx-auto mt-6 max-w-[62rem]">
+        <Enlarger className="mx-auto mt-6 max-w-[min(62rem,calc(52svh*1.39+6.25rem))]">
           <SceneSlot
             route="project"
             board={encodeBoard([frame])}
@@ -254,6 +266,7 @@ export default async function ProjectPage({ params }: Props) {
             </Link>
           </div>
           <ol className="perfs grid grid-cols-[repeat(5,minmax(8.5rem,1fr))] gap-x-1.5 overflow-x-auto px-2 py-6.5">
+            {leader(leadBefore, "before")}
             {near.map((item) => {
               const here = item.n === n;
               const body = (
@@ -292,6 +305,7 @@ export default async function ProjectPage({ params }: Props) {
                 </li>
               );
             })}
+            {leader(leadAfter, "after")}
           </ol>
         </nav>
       </Container>
