@@ -398,6 +398,17 @@
     }
   }
 
+  /*
+   * Pinned beside the plates (Projects, from lg): the whole figure, stage
+   * and caption, stays inside the viewport, so the push hint is never
+   * below the fold. The stage narrows rather than changing its aspect.
+   */
+  @media (min-width: 64rem) {
+    .rd-pinned .rd-stage {
+      max-inline-size: calc((100svh - 19rem) * 0.8);
+    }
+  }
+
   .rd-leader {
     fill: none;
     stroke: var(--color-eng-line);
@@ -712,6 +723,31 @@
 
   .rd-sheet::before {
     box-shadow: inset 0 0 0 0.5pt #bbb !important;
+  }
+
+  /*
+   * Three plates to a row on paper. Chrome splits grid items across sheets
+   * whatever break-inside says; an inline block never splits, so a plate
+   * that would not fit moves to the next sheet whole.
+   */
+  .rd-plates {
+    display: block !important;
+  }
+
+  .rd-plates > li {
+    display: inline-block;
+    vertical-align: top;
+    width: calc((100% - 2.5rem) / 3);
+    margin: 0 1.25rem 1.75rem 0;
+  }
+
+  .rd-plates > li:nth-child(3n) {
+    margin-right: 0;
+  }
+
+  /* Pinned beside the plates on screen; on paper, a figure at plate size. */
+  .rd-pinned .rd-stage {
+    max-inline-size: 15rem;
   }
 
   /* Every figure on the card would print at once: only the page's own. */

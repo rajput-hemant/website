@@ -90,7 +90,7 @@ export default async function ProjectsPage() {
       <Container
         as="section"
         aria-label="The plates"
-        className="mt-section grid gap-x-14 gap-y-12 lg:grid-cols-12"
+        className="mt-section grid gap-x-14 gap-y-12 lg:grid-cols-12 print:block"
       >
         <div className="lg:col-span-5">
           <Instrument
@@ -101,10 +101,10 @@ export default async function ProjectsPage() {
             idPrefix="index"
             number={2}
             shape="tall"
-            className="lg:sticky lg:top-6"
+            className="rd-pinned lg:sticky lg:top-6"
           />
         </div>
-        <div className="lg:col-span-7">
+        <div className="lg:col-span-7 print:mt-10">
           {count > 0 ? (
             <Plates
               plates={c.plates}

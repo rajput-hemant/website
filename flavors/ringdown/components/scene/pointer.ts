@@ -52,6 +52,9 @@ export function bindProbe(host: HTMLElement): () => void {
       probe.pending = [clamp((dx / scale) * 1.6), clamp((-dy / scale) * 1.6)];
       return;
     }
+    // A tap on touch is how a scroll is stopped or a page is read: only a
+    // drag pushes there, as the caption says.
+    if (e.pointerType === "touch") return;
     const u = (e.clientX - r.left) / r.width - 0.5;
     const v = (e.clientY - r.top) / r.height - 0.5;
     const len = Math.hypot(u, v) || 1;

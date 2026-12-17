@@ -159,7 +159,7 @@ export default async function ProjectPage({ params }: Props) {
         />
       </div>
 
-      <Container className="mt-section grid gap-x-12 gap-y-14 lg:grid-cols-12">
+      <Container className="mt-section grid gap-x-12 gap-y-14 lg:grid-cols-12 print:grid-cols-2 print:gap-x-8">
         <section aria-labelledby="story-heading" className="lg:col-span-6">
           <h2 id="story-heading" className="label">
             About the work
