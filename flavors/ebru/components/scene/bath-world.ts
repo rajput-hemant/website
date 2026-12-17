@@ -543,9 +543,9 @@ export function createBathWorld() {
   /**
    * The sheet's pattern (done ops, and the next at partial) into the dye,
    * or, while it is being made (`rough`), into the half-density target the
-   * composite shows meanwhile: every frame of the making walks the whole
-   * sheet, so it walks a quarter of the pixels, and the finished sheet is
-   * drawn at full density once.
+   * composite shows meanwhile, one sample a pixel: every frame of the
+   * making walks the whole sheet, so it walks an eighth as much, and the
+   * finished sheet is drawn at full density, edges smoothed, once.
    */
   function drawPattern(
     ready: Ready | null,
@@ -579,10 +579,14 @@ export function createBathWorld() {
     if (c instanceof Vector4) c.set(crop.x0, crop.y0, crop.x1, crop.y1);
     const px: unknown = u.uPx?.value;
     if (px instanceof Vector2) {
-      px.set(
-        ((crop.x1 - crop.x0) / built.dyeSize.x) * (rough ? 2 : 1),
-        ((crop.y1 - crop.y0) / built.dyeSize.y) * (rough ? 2 : 1)
-      );
+      // A rough frame takes one sample a pixel (a zero px); the made
+      // sheet smooths its edges.
+      if (rough) px.set(0, 0);
+      else
+        px.set(
+          (crop.x1 - crop.x0) / built.dyeSize.x,
+          (crop.y1 - crop.y0) / built.dyeSize.y
+        );
     }
     if (rough) {
       run(built.pattern, built.making);

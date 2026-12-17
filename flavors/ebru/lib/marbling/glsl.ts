@@ -89,11 +89,13 @@ vec3 inkColour(int ink) {
 }
 
 // Three samples (centre and the two diagonals) where an edge is near,
-// one elsewhere: px is one pixel in bath units.
+// one elsewhere: px is one pixel in bath units. A zero px asks for the
+// centre alone (a rough frame, redrawn the next).
 vec3 sheetColour(vec2 p, vec2 px) {
   int c = inkAt(p);
-  int e1 = inkAt(p + px * vec2(0.28, 0.28));
   vec3 col = inkColour(c);
+  if (px.x <= 0.0) return col;
+  int e1 = inkAt(p + px * vec2(0.28, 0.28));
   if (e1 == c) return col;
   int e2 = inkAt(p + px * vec2(0.28, -0.28));
   int e3 = inkAt(p - px * vec2(0.28, 0.28));
