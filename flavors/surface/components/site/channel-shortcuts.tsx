@@ -27,7 +27,7 @@ export function ChannelShortcuts() {
       const channel = selector[Number(event.key)];
       if (!channel) return;
       event.preventDefault();
-      soundsSoon((s) => s.playRelay());
+      soundsSoon((sounds) => sounds.playRelay());
       router.push(channel.href);
     };
     window.addEventListener("keydown", onKey);

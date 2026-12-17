@@ -1,7 +1,7 @@
 "use client";
 
 import { PatchBay } from "@/flavors/surface/components/instruments/patch";
-import { playConfirm } from "@/flavors/surface/lib/sound/voices";
+import { soundsSoon } from "@/flavors/surface/lib/sound/on-demand";
 
 import { useCopyEmail } from "@/components/semantic/copy-email/use-copy-email";
 
@@ -29,7 +29,9 @@ export function ContactPatch({
       onPlug={(socket) => {
         const link = sockets[socket - 1];
         if (socket === 0) {
-          void clipboard.copy().then((ok) => ok && playConfirm());
+          void clipboard.copy().then((ok) => {
+            if (ok) soundsSoon((sounds) => sounds.playConfirm());
+          });
         } else if (link) {
           window.open(link.url, "_blank", "noopener,noreferrer");
         }

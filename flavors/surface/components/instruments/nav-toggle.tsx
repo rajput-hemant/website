@@ -2,8 +2,10 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { knobSounds } from "@/flavors/surface/lib/sound/detents";
-import { playRelay, playSlide } from "@/flavors/surface/lib/sound/voices";
+import {
+  soundsIfReady,
+  soundsSoon,
+} from "@/flavors/surface/lib/sound/on-demand";
 import { cn } from "@/flavors/surface/lib/utils";
 
 import { Levers } from "./toggles";
@@ -37,15 +39,15 @@ export function NavToggle({
   const flick = (side: -1 | 1) => {
     const href = side < 0 ? prev : next;
     if (!href) {
-      knobSounds.endStop();
+      soundsIfReady((sounds) => sounds.knobSounds.endStop());
       setThrown(side * 0.3);
       window.setTimeout(() => setThrown(0), 120);
       return;
     }
     setThrown(side);
-    playSlide();
+    soundsSoon((sounds) => sounds.playSlide());
     const go = () => {
-      playRelay();
+      soundsSoon((sounds) => sounds.playRelay());
       router.push(href);
     };
     // Let the lever land before the page changes, unless nothing moves.

@@ -6,7 +6,7 @@ import {
   shownIndex,
   useKnob,
 } from "@/flavors/surface/lib/knob/store";
-import { knobSounds } from "@/flavors/surface/lib/sound/detents";
+import { soundsIfReady } from "@/flavors/surface/lib/sound/on-demand";
 import { cn } from "@/flavors/surface/lib/utils";
 
 import { useInstrument } from "./use-instrument";
@@ -67,7 +67,7 @@ export function LogSpindle({
           count - 1
         );
         if (n === knobStore.getState().index) return;
-        knobSounds.detent(n, count);
+        soundsIfReady((sounds) => sounds.knobSounds.detent(n, count));
         knobStore.setState({ index: n, preview: null });
       }}
       onPointerUp={() => {

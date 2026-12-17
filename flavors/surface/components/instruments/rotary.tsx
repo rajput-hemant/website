@@ -6,7 +6,7 @@ import {
   shownIndex,
   useKnob,
 } from "@/flavors/surface/lib/knob/store";
-import { knobSounds } from "@/flavors/surface/lib/sound/detents";
+import { soundsIfReady } from "@/flavors/surface/lib/sound/on-demand";
 import { cn } from "@/flavors/surface/lib/utils";
 
 import { useTurn } from "./gesture";
@@ -57,7 +57,7 @@ export function BankSwitch({
   const select = (bank: number) => {
     const target = banks[bank];
     if (!target || bank === bankOf(knobStore.getState().index)) return;
-    knobSounds.detent(bank, count);
+    soundsIfReady((sounds) => sounds.knobSounds.detent(bank, count));
     knobStore.setState({ index: target.first, preview: null });
     document
       .querySelector(`[data-knob-item="${target.first}"]`)

@@ -134,7 +134,7 @@ export function SoundSwitch() {
       onChange={(next) => {
         // This click is the user gesture that unlocks WebAudio; the preview
         // plays before sound is on, so it skips the preference check.
-        if (next) soundsSoon((s) => s.playVoice(s.VOICES.slide));
+        if (next) soundsSoon((sounds) => sounds.playVoice(sounds.VOICES.slide));
         setPrefs({ sound: next });
       }}
     />

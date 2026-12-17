@@ -5,7 +5,7 @@ import Link from "next/link";
 import { KeySwitch } from "@/flavors/surface/components/instruments/key-switch";
 import { JewelLamp } from "@/flavors/surface/components/instruments/lamp";
 import { Led } from "@/flavors/surface/components/ui/primitives";
-import { playAlarm, playConfirm } from "@/flavors/surface/lib/sound/voices";
+import { soundsSoon } from "@/flavors/surface/lib/sound/on-demand";
 
 import { useOwnerSignIn } from "@/components/semantic/ask/use-owner-sign-in";
 
@@ -27,11 +27,12 @@ export function OwnerSignIn() {
   const wasOwner = React.useRef<boolean | null>(null);
   React.useEffect(() => {
     if (!ready) return;
-    if (wasOwner.current === false && owner) playConfirm();
+    if (wasOwner.current === false && owner)
+      soundsSoon((sounds) => sounds.playConfirm());
     wasOwner.current = owner;
   }, [ready, owner]);
   React.useEffect(() => {
-    if (error) playAlarm();
+    if (error) soundsSoon((sounds) => sounds.playAlarm());
   }, [error]);
   // Each new error rattles the key once.
   const [seen, setSeen] = React.useState(error);

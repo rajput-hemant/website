@@ -129,11 +129,11 @@ export function Knob({
       const clamped = Math.min(Math.max(next, 0), count - 1);
       const from = knobStore.getState().index;
       if (!quiet && clamped !== from) {
-        soundsIfReady((s) => s.knobSounds.detent(clamped, count));
+        soundsIfReady((sounds) => sounds.knobSounds.detent(clamped, count));
       }
       // An arrow press against either end meets the stop.
       else if (!quiet && next !== clamped) {
-        soundsIfReady((s) => s.knobSounds.endStop());
+        soundsIfReady((sounds) => sounds.knobSounds.endStop());
       }
       knobStore.setState({ index: clamped, preview: null });
       if (mode === "item" && scroll) {
@@ -152,7 +152,7 @@ export function Knob({
   const open = React.useCallback(() => {
     const href = items[knobStore.getState().index]?.href;
     if (!href) return;
-    soundsSoon((s) => s.playRelay());
+    soundsSoon((sounds) => sounds.playRelay());
     router.push(href);
   }, [items, router]);
 
@@ -321,10 +321,10 @@ export function Knob({
     const detent = nearestDetent(count, turned);
     if (detent !== g.detent) {
       g.detent = detent;
-      soundsIfReady((s) => s.knobSounds.detent(detent, count));
+      soundsIfReady((sounds) => sounds.knobSounds.detent(detent, count));
     }
     if (count > 1 && g.stop(Math.abs(g.raw) > sweepOf(count) / 2)) {
-      soundsIfReady((s) => s.knobSounds.endStop());
+      soundsIfReady((sounds) => sounds.knobSounds.endStop());
     }
     knobStore.setState({ drag: turned, pressed: false });
   };
