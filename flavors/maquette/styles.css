@@ -529,8 +529,8 @@
  * prefetching /resume never preloads a stylesheet the page doesn't use.
  */
 @page {
-  size: A4;
-  margin: 13mm 15mm 14mm;
+  /* No size: the reader's paper decides, and the sheet is laid out for A4 and Letter. */
+  margin: 12mm 14mm;
 }
 
 @media print {
@@ -555,7 +555,11 @@
     padding: 0;
   }
 
+  /* A tighter spacing scale (Tailwind's --spacing drives every gap and
+     padding utility) fits the sheet on one A4 or Letter page; type keeps
+     its size. */
   .spec-sheet {
+    --spacing: 0.17rem;
     max-width: none;
     padding: 0;
     box-shadow: none;
@@ -575,6 +579,11 @@
 
   .spec-sheet h2 {
     break-after: avoid;
+  }
+
+  /* The name steps down a size so the title block stays on the sheet. */
+  .spec-sheet header h2 {
+    font-size: 2.75rem;
   }
 
   .print-keep {
