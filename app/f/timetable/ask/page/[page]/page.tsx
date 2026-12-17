@@ -5,6 +5,7 @@ import { AskPagination } from "@/flavors/timetable/components/ask/ask-pagination
 import { ChatFeed } from "@/flavors/timetable/components/ask/chat-feed";
 import { Page } from "@/flavors/timetable/components/site";
 import { Container, PageHeader } from "@/flavors/timetable/components/ui";
+import { orNotInService } from "@/flavors/timetable/lib/not-in-service";
 
 import {
   askListMetadata,
@@ -29,7 +30,7 @@ export function generateStaticParams() {
 export async function generateMetadata({
   params,
 }: PageProps<"/f/timetable/ask/page/[page]">): Promise<Metadata> {
-  return askListMetadata((await params).page);
+  return orNotInService(await askListMetadata((await params).page));
 }
 
 export default async function AskListPage({

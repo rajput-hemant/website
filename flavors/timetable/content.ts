@@ -63,3 +63,17 @@ export function platformFor(pathname: string): Platform | undefined {
       (entry.href !== "/" && pathname.startsWith(`${entry.href}/`))
   );
 }
+
+/**
+ * Lab copy in this edition's words, where the shared line doesn't hold
+ * here: Timetable has no accent picker, the signature field is signal yellow.
+ */
+const labDescriptions: Readonly<Record<string, string>> = {
+  "signature-field":
+    "My name as a few thousand particles that settle into the letters and ripple away from your pointer, printed in signal yellow.",
+};
+
+export const labDescription = (experiment: {
+  slug: string;
+  description: string;
+}) => labDescriptions[experiment.slug] ?? experiment.description;

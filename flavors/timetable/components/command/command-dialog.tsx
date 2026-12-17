@@ -25,6 +25,7 @@ import {
   buildActions,
   filter,
   isAction,
+  platformPages,
   type ActionItem,
   type Item,
 } from "./items";
@@ -279,7 +280,7 @@ export function CommandDialog({
 
           <CommandList
             label="Results"
-            className="max-h-[min(26rem,60dvh)] min-h-0 scroll-py-1.5 overflow-y-auto overscroll-contain p-1.5 [&_[cmdk-group-heading]]:px-2.5 [&_[cmdk-group-heading]]:pt-2.5 [&_[cmdk-group-heading]]:pb-1.5 [&_[cmdk-group-heading]]:font-mono [&_[cmdk-group-heading]]:text-mono-xs [&_[cmdk-group-heading]]:font-bold [&_[cmdk-group-heading]]:tracking-[0.1em] [&_[cmdk-group-heading]]:text-ink-soft [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group]+[cmdk-group]]:mt-1"
+            className="max-h-[min(34rem,60svh)] min-h-0 scroll-py-1.5 overflow-y-auto overscroll-contain p-1.5 [&_[cmdk-group-heading]]:px-2.5 [&_[cmdk-group-heading]]:pt-2.5 [&_[cmdk-group-heading]]:pb-1.5 [&_[cmdk-group-heading]]:font-mono [&_[cmdk-group-heading]]:text-mono-xs [&_[cmdk-group-heading]]:font-bold [&_[cmdk-group-heading]]:tracking-[0.1em] [&_[cmdk-group-heading]]:text-ink-soft [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group]+[cmdk-group]]:mt-1"
           >
             <CommandEmpty className="px-4 py-10 text-center text-sm">
               {index ? (
@@ -306,8 +307,13 @@ export function CommandDialog({
               </CommandGroup>
             )}
             {groups.map(({ group, items }) => (
-              <CommandGroup key={group} heading={group}>
-                {items.map((item) => renderItem(item))}
+              <CommandGroup
+                key={group}
+                heading={group === "Pages" ? "Platforms" : group}
+              >
+                {(group === "Pages" ? platformPages(items) : items).map(
+                  (item) => renderItem(item)
+                )}
               </CommandGroup>
             ))}
           </CommandList>
@@ -320,7 +326,7 @@ export function CommandDialog({
 
           <div
             aria-hidden
-            className="hidden items-center gap-4 border-t border-rule px-4 py-2 font-mono text-mono-xs text-ink-faint fine:sm:flex"
+            className="hidden items-center gap-4 border-t border-rule px-4 py-2 font-mono text-mono-xs whitespace-nowrap text-ink-faint fine:sm:flex"
           >
             <span className="flex items-center gap-1.5">
               <Kbd>↑</Kbd>
@@ -332,8 +338,7 @@ export function CommandDialog({
               open
             </span>
             <span className="ml-auto flex items-center gap-1.5">
-              <Kbd>g</Kbd>
-              then a platform number jumps to it
+              <Kbd>g</Kbd>+ number: platform
             </span>
           </div>
         </CommandRoot>

@@ -219,6 +219,16 @@
       /* Two rows: brand and tools, then the platform nav. */
       --header-height: 6.75rem;
     }
+    /* Reading down tucks the brand row away (band-tuck.tsx). */
+    :root[data-band="tucked"] {
+      --header-height: 3.25rem;
+    }
+    :root[data-band="tucked"] [data-site-header] {
+      translate: 0 -3.5rem;
+    }
+    [data-motion="on"] [data-site-header] {
+      transition: translate 220ms var(--ease-glide);
+    }
   }
 
   html {
@@ -280,6 +290,10 @@
   animation-duration: 0.01ms !important;
   animation-iteration-count: 1 !important;
   scroll-behavior: auto !important;
+  /* Colour and opacity may still ease; nothing scales, slides or turns. */
+  transition-property:
+    color, background-color, border-color, outline-color, opacity, box-shadow,
+    fill, stroke !important;
 }
 
 @media (prefers-reduced-motion: reduce) {

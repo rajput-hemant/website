@@ -8,6 +8,7 @@ import {
   Quaternion,
   Vector3,
 } from "three";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
 import { clamp } from "@/lib/scene/math";
 import { sceneStore, type SceneState } from "@/lib/scene/store";
@@ -156,6 +157,8 @@ export function createTotem(host: HTMLElement): ViewObject {
 
 const CARS = 3;
 const CAR = { w: 30, h: 11, d: 11, gap: 4 };
+/** From the line's centre to the cars' centre: half the stroke, 1px, half a car. */
+const TRAIN_DROP = 3.5 + 1 + CAR.h / 2;
 
 /**
  * /work: a three-car train on the active role's line. Reading a line guide
@@ -167,19 +170,31 @@ export function createTrain(host: HTMLElement): ViewObject {
   const view = viewBoxCamera(map.width);
   const root = group();
   lights(root);
-  const body = standard({ metalness: 0.3 });
-  const band = standard({ roughness: 0.4 });
+  // Each car is the line's colour under a dark roof, with a window band.
+  const body = standard({ metalness: 0.2, roughness: 0.45 });
+  const roof = standard({ metalness: 0.4, roughness: 0.5 });
   const cars = new InstancedMesh(
     new BoxGeometry(CAR.w, CAR.h, CAR.d),
     body,
     CARS
   );
+  const roofGeometry = new BoxGeometry(CAR.w - 1, 2.4, CAR.d + 0.3);
+  roofGeometry.translate(0, CAR.h / 2 + 0.6, 0);
+  const windows = new BoxGeometry(CAR.w - 6, 3, CAR.d + 0.4);
+  windows.translate(0, 1.2, 0);
   const stripe = new InstancedMesh(
-    new BoxGeometry(CAR.w + 0.4, 3, CAR.d + 0.4),
-    band,
+    mergeGeometries([roofGeometry, windows]) ?? roofGeometry,
+    roof,
     CARS
   );
   root.add(cars, stripe);
+  let lineColours: string[] = [];
+  let lineNumber: number | null = null;
+  const paint = () => {
+    body.color.set(
+      lineNumber ? (lineColours[lineNumber - 1] ?? "#39424a") : "#39424a"
+    );
+  };
 
   const pos = Array.from({ length: CARS }, () => ({
     x: spring0(map.here[0]),
@@ -191,6 +206,12 @@ export function createTrain(host: HTMLElement): ViewObject {
   const update = (state: SceneState) => {
     const hovered = map.lines.find((l) => l.id === state.hovered);
     const line = hovered ?? map.lines.find((l) => l.id === state.active);
+    const item = line && state.items.find((i) => i.id === line.id);
+    const nextNumber = item?.line ?? null;
+    if (nextNumber !== lineNumber) {
+      lineNumber = nextNumber;
+      paint();
+    }
     if (!line) {
       targets = pos.map((_, i) => ({
         x: map.here[0] - i * (CAR.w + CAR.gap),
@@ -222,10 +243,15 @@ export function createTrain(host: HTMLElement): ViewObject {
   const one = new Vector3(1, 1, 1);
   const place = () => {
     pos.forEach((p, i) => {
-      // Tipped back so the roof shows, then turned along the track.
+      // Tipped back so the roof shows, then turned along the track; it runs
+      // just under the line, clear of the line's label above it.
       e.set(0.6, 0, p.a.x, "ZYX");
       q.setFromEuler(e);
-      v.set(p.x.x, -p.y.x + 3, 6);
+      v.set(
+        p.x.x + Math.sin(p.a.x) * TRAIN_DROP,
+        -p.y.x - Math.cos(p.a.x) * TRAIN_DROP,
+        6
+      );
       m.compose(v, q, one);
       cars.setMatrixAt(i, m);
       stripe.setMatrixAt(i, m);
@@ -256,8 +282,11 @@ export function createTrain(host: HTMLElement): ViewObject {
       return all(
         sceneStore.subscribe(update),
         themed((token) => {
-          body.color.set(token("--color-ink"));
-          band.color.set(token("--color-signal"));
+          lineColours = Array.from({ length: 6 }, (_, i) =>
+            token(`--color-line-${i + 1}`)
+          );
+          roof.color.set(token("--color-ink"));
+          paint();
         })
       );
     },

@@ -9,9 +9,9 @@ import { stackSlug } from "@/lib/data/stack-slug";
 import type { Project } from "@/lib/data/types";
 
 const toneClass = {
-  on: "text-flap",
-  late: "text-signal",
-  off: "text-flap-soft",
+  on: "",
+  late: "",
+  off: "",
 };
 
 /**
@@ -115,7 +115,9 @@ export function DepartureBoard({
                 data-scene-label={`${project.name}|${project.year ?? ""}|${status.label}`}
                 data-status-tone={status.tone}
                 className={cn(
-                  "group border-t border-board-rule align-top max-md:grid max-md:grid-cols-[minmax(0,1fr)_auto] max-md:gap-x-3 max-md:gap-y-3 max-md:py-5 max-md:first:border-t-0",
+                  // The title link stretches over the row (its ::after), so
+                  // the whole row is the one target the cursor promises.
+                  "group relative border-t border-board-rule align-top has-[a:focus-visible]:outline-3 has-[a:focus-visible]:-outline-offset-3 has-[a:focus-visible]:outline-signal max-md:grid max-md:grid-cols-[minmax(0,1fr)_auto] max-md:gap-x-3 max-md:gap-y-3 max-md:py-5 max-md:first:border-t-0 fine:hover:bg-[rgb(255_255_255/0.035)]",
                   status.tone === "off" && "[&_[data-flap]]:opacity-55"
                 )}
               >
@@ -129,7 +131,7 @@ export function DepartureBoard({
                   <Link
                     href={href}
                     aria-label={cut ? project.name : undefined}
-                    className="inline-block rounded-[3px] fine:group-hover:[&_[data-flap]>span]:shadow-[inset_0_0_0_1px_var(--color-signal)]"
+                    className="inline-block rounded-[3px] outline-none after:absolute after:inset-0 after:content-[''] fine:group-hover:[&_[data-flap]>span]:shadow-[inset_0_0_0_1px_var(--color-signal)]"
                   >
                     <FlapText
                       text={
@@ -157,13 +159,13 @@ export function DepartureBoard({
                     {platform || "Web"}
                   </span>
                 </td>
-                <td
-                  className={cn(
-                    "py-5 pt-7 text-right font-mono text-[0.9375rem] leading-none font-bold tracking-[0.04em] whitespace-nowrap max-md:col-start-2 max-md:row-start-1 max-md:self-center max-md:p-0",
-                    toneClass[status.tone]
-                  )}
-                >
-                  {status.label}
+                <td className="py-5 pt-6 text-right whitespace-nowrap max-md:col-start-2 max-md:row-start-1 max-md:self-center max-md:p-0">
+                  <FlapText
+                    text={status.label}
+                    size="sm"
+                    signal={status.tone === "late"}
+                    className={toneClass[status.tone]}
+                  />
                   <span className="sr-only"> ({status.meaning})</span>
                 </td>
               </tr>

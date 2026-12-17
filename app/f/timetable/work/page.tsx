@@ -18,7 +18,13 @@ import { getExperience } from "@/lib/data";
 import { formatMonthYear } from "@/lib/format";
 import { pageMetadata } from "@/lib/metadata";
 
-const page = sitePage("/work");
+// One name everywhere: the platform is "Experience" on the sign band, in
+// the h1, the title and ⌘K. Skills and education live on /about here.
+const page = {
+  ...sitePage("/work"),
+  title: "Experience",
+  description: "Where I've worked and what I built there, newest first.",
+};
 
 export function generateMetadata(): Promise<Metadata> {
   return pageMetadata(page);

@@ -5,6 +5,7 @@ import { Page } from "@/flavors/timetable/components/site/page";
 import { SceneView } from "@/flavors/timetable/components/site/scene-view";
 import { TurntablePoster } from "@/flavors/timetable/components/site/view-posters";
 import { Container, PageHeader, Tag } from "@/flavors/timetable/components/ui";
+import { labDescription } from "@/flavors/timetable/content";
 
 import { labExperiments } from "@/content/lab";
 import { sitePage } from "@/content/site";
@@ -69,7 +70,7 @@ export default function LabPage() {
                     {experiment.title}
                   </h2>
                   <p className="px-1 pt-1.5 pb-2 text-sm text-ink-soft">
-                    {experiment.description}
+                    {labDescription(experiment)}
                   </p>
                 </div>
               </Link>

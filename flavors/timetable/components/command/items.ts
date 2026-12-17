@@ -1,3 +1,4 @@
+import { platforms } from "@/flavors/timetable/content";
 import {
   sceneLevels,
   type SceneLevel,
@@ -26,6 +27,37 @@ export type ActionItem = SharedActionItem<Action>;
 export type Item = SharedItem<Action>;
 
 export { filter, isAction, keywordsFor };
+
+/**
+ * The Pages group in platform order, named as the platforms are: Work is
+ * "Experience", Changelog folds into Now (it only redirects there), and Home
+ * is the concourse. Pages that aren't platforms (the owner's desk) follow.
+ */
+export function platformPages<T extends Item>(items: readonly T[]): T[] {
+  const order = new Map(platforms.map((p, i) => [p.href, i]));
+  const named = new Map(platforms.map((p) => [p.href, p.label]));
+  const subtitles: Readonly<Record<string, string>> = {
+    "/": "The concourse: every service",
+    "/now": "Current position and service updates",
+  };
+  return items
+    .filter((item) => isAction(item) || item.href !== "/changelog")
+    .map((item) => {
+      if (isAction(item)) return item;
+      const title = named.get(item.href) ?? item.title;
+      const subtitle = subtitles[item.href] ?? item.subtitle;
+      if (title === item.title && subtitle === item.subtitle) return item;
+      // The old name still finds it: "work" finds Experience.
+      const keywords = [...item.keywords, item.title];
+      if (item.href === "/now") keywords.push("changelog", "log");
+      return { ...item, title, subtitle, keywords };
+    })
+    .sort((a, b) => rank(a) - rank(b));
+
+  function rank(item: Item) {
+    return isAction(item) ? 99 : (order.get(item.href) ?? 50);
+  }
+}
 
 const sceneLabel: Record<SceneLevel, string> = {
   auto: "Auto",

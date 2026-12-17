@@ -5,6 +5,7 @@ import { ExperimentStage } from "@/flavors/timetable/components/lab/experiment-s
 import { ExperimentPoster } from "@/flavors/timetable/components/lab/poster";
 import { Page } from "@/flavors/timetable/components/site/page";
 import { Container, PageHeader, Tag } from "@/flavors/timetable/components/ui";
+import { labDescription } from "@/flavors/timetable/content";
 
 import { getLabExperiment, labExperiments } from "@/content/lab";
 import { sitePage } from "@/content/site";
@@ -29,7 +30,7 @@ export async function generateMetadata({
   if (!experiment) return {};
   return pageMetadata({
     title: `${experiment.title} · ${listPage.title}`,
-    description: experiment.description,
+    description: labDescription(experiment),
     path: `/lab/${experiment.slug}`,
   });
 }
@@ -53,7 +54,7 @@ export default async function LabExperimentPage({
         platform="3"
         kicker={`Experiment ${pad2(n)}`}
         title={experiment.title}
-        lede={experiment.description}
+        lede={labDescription(experiment)}
         scene="experiment"
         board={`Exp ${pad2(n)}|${experiment.status === "live" ? "Live" : ""}`}
         live={false}

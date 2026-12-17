@@ -19,6 +19,7 @@ import {
   getQuestions,
   getSiteIdentity,
 } from "@/lib/data";
+import { orderProjectsForCatalog } from "@/lib/data/project-order";
 import { pageMetadata } from "@/lib/metadata";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -40,7 +41,10 @@ export default async function HomePage() {
     getQuestions({ page: 1, pageSize: 1 }),
   ]);
   const network = buildNetwork(experience);
-  const selected = projects.filter((p) => p.featured).slice(0, SELECTED);
+  // The strip is headed "by year started", so it runs in the board's order.
+  const selected = orderProjectsForCatalog(
+    projects.filter((p) => p.featured).slice(0, SELECTED)
+  );
   const current = experience.find((role) => !role.endDate);
 
   return (

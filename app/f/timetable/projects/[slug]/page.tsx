@@ -14,6 +14,7 @@ import {
   SectionHead,
 } from "@/flavors/timetable/components/ui";
 import { departures } from "@/flavors/timetable/lib/board";
+import { orNotInService } from "@/flavors/timetable/lib/not-in-service";
 
 import { orderProjectsForCatalog } from "@/lib/data/project-order";
 import {
@@ -39,7 +40,7 @@ export async function generateMetadata({
   params,
 }: ProjectPageProps): Promise<Metadata> {
   const { slug } = await params;
-  return projectMetadata(slug);
+  return orNotInService(await projectMetadata(slug));
 }
 
 /** One departure's service details: where it goes, what it calls at, how to board. */

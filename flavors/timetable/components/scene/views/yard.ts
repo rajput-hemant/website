@@ -87,7 +87,14 @@ export function createTurntable(host: HTMLElement): ViewObject {
     root,
     camera: view.camera,
     frame(_delta, width, height) {
-      view.fit(width, height, [DECK.r * 2.6, 1.2], [0, 0, 0], [0, 1.1, 1]);
+      // Seen from 45 degrees up, the pit's depth shows: frame all of it.
+      view.fit(
+        width,
+        height,
+        [(DECK.r + 0.12) * 2.3, (DECK.r + 0.12) * 1.75],
+        [0, -0.05, 0],
+        [0, 1.1, 1]
+      );
       const moving = step(
         yaw,
         target + drag,
@@ -356,8 +363,10 @@ export function createBufferStop(host: HTMLElement): ViewObject {
       view.fit(
         width,
         height,
-        [TRACK.to - TRACK.from, 1.4],
-        [0, 0.45, 0],
+        // The track's sleepers and the stop's beam stand out of the box's
+        // plane in this view, so pad it to keep both ends in frame.
+        [(TRACK.to - TRACK.from) * 1.18, 1.9],
+        [0.08, 0.4, 0],
         [0.35, 0.35, 1]
       );
       const moving = step(x, target, 0.12, 0.8);
