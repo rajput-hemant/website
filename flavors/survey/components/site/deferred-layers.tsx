@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { InteractionLayer } from "@/flavors/survey/components/interaction/interaction-layer";
-import { LinkPreviewLayer } from "@/flavors/survey/components/link-preview";
+import { LazyLinkPreviewLayer } from "@/flavors/survey/components/link-preview/lazy-link-preview-layer";
 import { DrawReveal } from "@/flavors/survey/components/motion/draw-reveal";
 import { usePrefs } from "@/flavors/survey/lib/prefs-store";
 import { voiceFor } from "@/flavors/survey/lib/sound/voices";
@@ -25,7 +25,7 @@ export function DeferredLayers() {
       <InteractionLayer />
       <ClickSound enabled={sound} voiceFor={voiceFor} />
       <TouchHaptics enabled={haptics} />
-      <LinkPreviewLayer />
+      <LazyLinkPreviewLayer />
       <DrawReveal />
     </>
   );

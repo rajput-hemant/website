@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { LinkPreviewLayer } from "@/flavors/jacquard/components/link-preview/link-preview-layer";
+import { LazyLinkPreviewLayer } from "@/flavors/jacquard/components/link-preview/lazy-link-preview-layer";
 import { usePrefs } from "@/flavors/jacquard/lib/prefs-store";
 import { onToggle, voiceFor } from "@/flavors/jacquard/lib/sound/voices";
 
@@ -21,7 +21,7 @@ export function DeferredLayers() {
       <SmoothScroll />
       <ClickSound enabled={sound} voiceFor={voiceFor} onToggle={onToggle} />
       <TouchHaptics enabled={haptics} />
-      <LinkPreviewLayer />
+      <LazyLinkPreviewLayer />
     </>
   );
 }

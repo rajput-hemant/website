@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { InteractionLayer } from "@/flavors/press/components/interaction/interaction-layer";
-import { LinkPreviewLayer } from "@/flavors/press/components/link-preview/link-preview-layer";
+import { LazyLinkPreviewLayer } from "@/flavors/press/components/link-preview/lazy-link-preview-layer";
 import { usePrefs } from "@/flavors/press/lib/prefs-store";
 import { voiceFor } from "@/flavors/press/lib/sound/voices";
 
@@ -27,7 +27,7 @@ export function DeferredLayers() {
       <ClickSound enabled={sound} voiceFor={voiceFor} />
       <TouchHaptics enabled={haptics} />
       <RegisterPins enabled={sound} />
-      <LinkPreviewLayer />
+      <LazyLinkPreviewLayer />
       <SnapInFallback />
     </>
   );

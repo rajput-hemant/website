@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { InteractionLayer } from "@/flavors/timetable/components/interaction/interaction-layer";
-import { LinkPreviewLayer } from "@/flavors/timetable/components/link-preview/link-preview-layer";
+import { LazyLinkPreviewLayer } from "@/flavors/timetable/components/link-preview/lazy-link-preview-layer";
 import { FlapRiffle } from "@/flavors/timetable/components/motion/flap-riffle";
 import { usePrefs } from "@/flavors/timetable/lib/prefs-store";
 import { voiceFor } from "@/flavors/timetable/lib/sound/voices";
@@ -25,7 +25,7 @@ export function DeferredLayers() {
       <InteractionLayer />
       <ClickSound enabled={sound} voiceFor={voiceFor} />
       <TouchHaptics enabled={haptics} />
-      <LinkPreviewLayer />
+      <LazyLinkPreviewLayer />
       <FlapRiffle />
     </>
   );

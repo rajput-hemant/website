@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { LinkPreviewLayer } from "@/flavors/mission/components/link-preview/link-preview-layer";
+import { LazyLinkPreviewLayer } from "@/flavors/mission/components/link-preview/lazy-link-preview-layer";
 import { usePrefs } from "@/flavors/mission/lib/prefs-store";
 import { onToggle, voiceFor } from "@/flavors/mission/lib/sound/voices";
 
@@ -21,7 +21,7 @@ export function DeferredLayers() {
       <SmoothScroll />
       <ClickSound enabled={sound} voiceFor={voiceFor} onToggle={onToggle} />
       <TouchHaptics enabled={haptics} />
-      <LinkPreviewLayer />
+      <LazyLinkPreviewLayer />
     </>
   );
 }

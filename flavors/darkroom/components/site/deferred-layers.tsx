@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { LinkPreviewLayer } from "@/flavors/darkroom/components/link-preview/link-preview-layer";
+import { LazyLinkPreviewLayer } from "@/flavors/darkroom/components/link-preview/lazy-link-preview-layer";
 import { SheetLayer } from "@/flavors/darkroom/components/sheet/sheet-layer";
 import { usePrefs } from "@/flavors/darkroom/lib/prefs-store";
 import { onToggle, voiceFor } from "@/flavors/darkroom/lib/sound/voices";
@@ -21,7 +21,7 @@ export function DeferredLayers() {
       <SheetLayer />
       <ClickSound enabled={sound} voiceFor={voiceFor} onToggle={onToggle} />
       <TouchHaptics enabled={haptics} />
-      <LinkPreviewLayer />
+      <LazyLinkPreviewLayer />
     </>
   );
 }

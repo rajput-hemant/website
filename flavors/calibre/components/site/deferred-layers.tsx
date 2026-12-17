@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { LinkPreviewLayer } from "@/flavors/calibre/components/link-preview/link-preview-layer";
+import { LazyLinkPreviewLayer } from "@/flavors/calibre/components/link-preview/lazy-link-preview-layer";
 import { usePrefs } from "@/flavors/calibre/lib/prefs-store";
 import { onToggle, voiceFor } from "@/flavors/calibre/lib/sound/voices";
 
@@ -19,7 +19,7 @@ export function DeferredLayers() {
     <>
       <ClickSound enabled={sound} voiceFor={voiceFor} onToggle={onToggle} />
       <TouchHaptics enabled={haptics} />
-      <LinkPreviewLayer />
+      <LazyLinkPreviewLayer />
     </>
   );
 }
