@@ -21,8 +21,20 @@ const POSTED_KEY = "hr.visit-posted";
 /** The last count shown in this browser, so the next reveal rolls up from it. */
 const LAST_COUNT_KEY = "hr.visitors";
 
-/** Grouping matches the sr-only text and NumberFlow's `en-US` locale. */
-export const visitorNumberFormat = new Intl.NumberFormat("en-US");
+let numberFormat: Intl.NumberFormat | null = null;
+
+/**
+ * Grouping matches the sr-only text and NumberFlow's `en-US` locale. Built on
+ * first use, not at import: the page's first Intl object pays for ICU's
+ * locale data (60 to 110 ms on a 4x-throttled CPU), and at import that lands
+ * in the hydration task although a count only renders after idle.
+ */
+export const visitorNumberFormat = {
+  format(value: number): string {
+    numberFormat ??= new Intl.NumberFormat("en-US");
+    return numberFormat.format(value);
+  },
+};
 
 function hasPostedThisSession(): boolean {
   try {
