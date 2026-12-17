@@ -155,9 +155,47 @@ export type Sign = {
   stats: SignStats;
 };
 
-/** Lowercase, bendable characters and spaces only. */
-function clean(text: string): string {
-  return [...text.toLowerCase().replace(/[()_/,:;]+/g, " ")]
+/**
+ * Letters the single-line alphabet spells out rather than drops: a
+ * bender asked for an ampersand bends "and", and a ß is bent "ss".
+ */
+const SPELLED: Readonly<Record<string, string>> = {
+  "&": " and ",
+  "@": " at ",
+  ß: "ss",
+  æ: "ae",
+  œ: "oe",
+  ø: "o",
+  ł: "l",
+  đ: "d",
+  ð: "d",
+  þ: "th",
+  ı: "i",
+  "\u2010": "-",
+  "\u2011": "-",
+  "\u2012": "-",
+  "\u2013": "-",
+  "\u2014": "-",
+  "\u2212": "-",
+  "\u2026": ".",
+};
+
+/**
+ * What the alphabet can bend of a name: lowercased (the alphabet is a
+ * single-line lowercase), accents taken off their letters, a few signs
+ * spelled out, separators as spaces; anything else (an apostrophe, an
+ * emoji, a script the alphabet has no letters for) is left out.
+ */
+export function clean(text: string): string {
+  const plain = text
+    .normalize("NFKD")
+    .toLowerCase()
+    .replace(/\p{M}+/gu, "");
+  return [...plain]
+    .map((ch) => SPELLED[ch] ?? ch)
+    .join("")
+    .replace(/[()[\]{}<>_/\\|,:;"\u00b7\u2022]+/g, " ")
+    .split("")
     .filter((ch) => ch === " " || bendable(ch))
     .join("")
     .replace(/\s+/g, " ")
@@ -167,7 +205,7 @@ function clean(text: string): string {
 /**
  * The words a sign carries: the name in one line, or two; a name too long
  * for two lines is bent as a monogram of its initials. A long word breaks
- * before a full stop ("example" / ".com").
+ * before a full stop ("example" / ".com") or after a hyphen.
  */
 export function legendOf(
   name: string,
@@ -176,24 +214,24 @@ export function legendOf(
   const text = clean(name) || clean(slug.replace(/-/g, " ")) || "sign";
   const words: string[] = [];
   for (const word of text.split(" ")) {
-    if (word.length <= MAX_LINE || !word.includes(".")) {
+    if (word.length <= MAX_LINE || !/[.-]/.test(word)) {
       words.push(word);
       continue;
     }
-    const parts = word.split(/(?=\.)/);
+    const parts = word.split(/(?=\.)|(?<=-)/);
     words.push(...parts);
   }
   const lines: string[] = [];
   for (const word of words) {
     const last = lines[lines.length - 1];
-    if (last !== undefined && last.length + 1 + word.length <= MAX_LINE) {
-      lines[lines.length - 1] = `${last} ${word}`;
-    } else if (
-      last !== undefined &&
-      word.startsWith(".") &&
-      last.length + word.length <= MAX_LINE
-    ) {
+    // The pieces of a broken word join again without a space where they fit.
+    const glued =
+      last !== undefined && (word.startsWith(".") || last.endsWith("-"));
+    const room = last === undefined ? -1 : MAX_LINE - last.length;
+    if (glued && word.length <= room) {
       lines[lines.length - 1] = `${last}${word}`;
+    } else if (!glued && last !== undefined && word.length + 1 <= room) {
+      lines[lines.length - 1] = `${last} ${word}`;
     } else {
       lines.push(word);
     }
