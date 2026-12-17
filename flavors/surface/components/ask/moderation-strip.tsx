@@ -47,7 +47,7 @@ function ModerationQueue({ className }: { className?: string | undefined }) {
         <div className="flex items-center gap-3">
           {queue.state === "ready" && (
             <p className="glass flex h-9 items-center gap-2.5 px-2.5">
-              <span className="legend text-[0.59375rem]">Pending</span>
+              <span className="legend text-[0.6875rem]">Pending</span>
               <Seg value={pad2(pendingCount)} className="h-5" />
             </p>
           )}

@@ -33,7 +33,7 @@ export function PowerToggle({
         className
       )}
     >
-      <span aria-hidden className="legend text-[0.5625rem]">
+      <span aria-hidden className="legend text-[0.6875rem]">
         {on ? "On" : "Off"}
       </span>
       <Levers
@@ -43,7 +43,7 @@ export function PowerToggle({
         width={40}
         height={44}
       />
-      <span aria-hidden className="legend text-[0.5625rem]">
+      <span aria-hidden className="legend text-[0.6875rem]">
         Power
       </span>
     </button>

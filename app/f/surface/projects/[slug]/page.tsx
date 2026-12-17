@@ -127,17 +127,17 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
             Spec sheet
           </h2>
           <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
-            <dt className="legend text-[0.625rem] leading-[1.6]">Preset</dt>
+            <dt className="legend text-[0.6875rem] leading-[1.6]">Preset</dt>
             <dd className="font-medium">{pad2(index + 1)}</dd>
-            <dt className="legend text-[0.625rem] leading-[1.6]">Year</dt>
+            <dt className="legend text-[0.6875rem] leading-[1.6]">Year</dt>
             <dd className="font-medium">{project.year ?? "-"}</dd>
-            <dt className="legend text-[0.625rem] leading-[1.6]">Status</dt>
+            <dt className="legend text-[0.6875rem] leading-[1.6]">Status</dt>
             <dd className="font-medium">
               {projectStatusLabels[project.status]}
             </dd>
             {project.stack.length > 0 && (
               <>
-                <dt className="legend text-[0.625rem] leading-[1.6]">Stack</dt>
+                <dt className="legend text-[0.6875rem] leading-[1.6]">Stack</dt>
                 <dd>
                   <ul className="font-medium">
                     {project.stack.map((item) => (

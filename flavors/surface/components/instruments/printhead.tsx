@@ -77,7 +77,7 @@ export function LogPrinthead({
           <span
             key={label}
             className={cn(
-              "legend absolute -translate-x-1/2 text-[0.5625rem] whitespace-nowrap transition-colors duration-150",
+              "legend absolute -translate-x-1/2 text-[0.6875rem] whitespace-nowrap transition-colors duration-150",
               i === at ? "text-ink" : "text-ink-2"
             )}
             style={{ left: legend(i) }}

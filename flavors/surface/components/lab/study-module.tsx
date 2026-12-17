@@ -46,9 +46,9 @@ export function StudyModule({
         {experiment.description}
       </p>
       <dl className="seam-t mt-auto grid grid-cols-[auto_1fr] gap-x-3.5 gap-y-[7px] pt-3.5 text-sm font-medium">
-        <dt className="legend text-[0.625rem] leading-[1.5]">Year</dt>
+        <dt className="legend text-[0.6875rem] leading-[1.5]">Year</dt>
         <dd>{experiment.year}</dd>
-        <dt className="legend text-[0.625rem] leading-[1.5]">Spec</dt>
+        <dt className="legend text-[0.6875rem] leading-[1.5]">Spec</dt>
         <dd>{experiment.tags.join(", ")}</dd>
       </dl>
       <Link

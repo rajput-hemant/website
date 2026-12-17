@@ -67,11 +67,11 @@ export function RoleStrip({
         </div>
         <dl className="grid gap-2 text-sm">
           <div>
-            <dt className="legend text-[0.625rem]">Terms</dt>
+            <dt className="legend text-[0.6875rem]">Terms</dt>
             <dd>{employment}</dd>
           </div>
           <div>
-            <dt className="legend text-[0.625rem]">Based</dt>
+            <dt className="legend text-[0.6875rem]">Based</dt>
             <dd>
               {role.location}
               {role.remote ? ", remote" : ""}
@@ -79,7 +79,7 @@ export function RoleStrip({
           </div>
           {role.endNote && (
             <div>
-              <dt className="legend text-[0.625rem]">Ended</dt>
+              <dt className="legend text-[0.6875rem]">Ended</dt>
               <dd>{role.endNote}</dd>
             </div>
           )}

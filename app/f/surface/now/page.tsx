@@ -129,7 +129,7 @@ export default async function NowPage() {
                     >
                       {formatShortDate(entry.date)}
                     </time>
-                    <span className="legend self-center text-[0.625rem]">
+                    <span className="legend self-center text-[0.6875rem]">
                       {updateCategoryLabels[entry.category]}
                     </span>
                     <p className="leading-snug">

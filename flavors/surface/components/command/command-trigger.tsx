@@ -8,8 +8,9 @@ import { useCommandTrigger } from "@/components/semantic/command/use-command-tri
 const preloadDialog = () => void import("./command-dialog");
 
 /**
- * The ⌘K key. Hovering or focusing it warms the dialog's chunk. It keeps the
- * width of "Ctrl K" so the swap from the server's "⌘K" shifts nothing.
+ * The ⌘K key (a Search key on phones, which have no ⌘). Hovering or focusing it
+ * warms the dialog's chunk. It keeps the width of "Ctrl K" so the swap from
+ * the server's "⌘K" shifts nothing.
  */
 export function CommandTrigger({ className }: { className?: string }) {
   const commandTrigger = useCommandTrigger();
@@ -25,7 +26,10 @@ export function CommandTrigger({ className }: { className?: string }) {
       onFocus={preloadDialog}
       className={cn("key", className)}
     >
-      <span aria-hidden>
+      <span aria-hidden className="md:hidden">
+        Search
+      </span>
+      <span aria-hidden className="max-md:hidden">
         <ShortcutHint />
       </span>
     </button>

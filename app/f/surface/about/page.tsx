@@ -114,7 +114,7 @@ export default async function AboutPage() {
               <b className="font-display text-[1.0625rem] leading-none tracking-[0.06em]">
                 {model(site.initials)}
               </b>
-              <span className="font-display text-[0.625rem] leading-none tracking-[0.14em] uppercase">
+              <span className="font-display text-[0.6875rem] leading-none tracking-[0.14em] uppercase">
                 {site.handle}
               </span>
             </div>
@@ -129,7 +129,7 @@ export default async function AboutPage() {
                   : []),
               ].map(([term, value]) => (
                 <div key={term} className="contents">
-                  <dt className="legend text-[0.59375rem] leading-[1.5]">
+                  <dt className="legend text-[0.6875rem] leading-[1.5]">
                     {term}
                   </dt>
                   <dd className="font-medium">{value}</dd>
@@ -149,7 +149,7 @@ export default async function AboutPage() {
                 <b className="font-display text-[0.8125rem] leading-none tracking-[0.06em]">
                   {model(site.initials)}
                 </b>
-                <span className="mt-1 font-display text-[0.5625rem] leading-none tracking-[0.14em] uppercase">
+                <span className="mt-1 font-display text-[0.6875rem] leading-none tracking-[0.14em] uppercase">
                   {skills.length} groups
                 </span>
               </>

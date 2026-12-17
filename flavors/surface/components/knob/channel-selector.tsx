@@ -93,7 +93,7 @@ export function ChannelSelector({
         className="absolute inset-x-0 bottom-0 grid justify-items-center gap-1.5 text-center"
       >
         <span className="legend tracking-[0.22em]">Channel select</span>
-        <span className="legend text-[0.625rem] tracking-[0.14em] max-sm:hidden">
+        <span className="legend text-[0.6875rem] tracking-[0.14em] max-sm:hidden">
           Turn to select, push to open, or press 0 to 4
         </span>
       </div>

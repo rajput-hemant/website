@@ -47,7 +47,7 @@ export default async function AskPage() {
         meta={
           <div className="glass inline-flex items-end gap-4 px-4 pt-2.5 pb-3">
             <div>
-              <p className="legend mb-1.5 text-[0.59375rem]">Answered</p>
+              <p className="legend mb-1.5 text-[0.6875rem]">Answered</p>
               <Seg
                 value={pad2(total)}
                 label={`${total} conversations`}
@@ -55,7 +55,7 @@ export default async function AskPage() {
               />
             </div>
             <div>
-              <p className="legend mb-1.5 text-[0.59375rem]">Queue</p>
+              <p className="legend mb-1.5 text-[0.6875rem]">Queue</p>
               <QueueBargraph publishedSlugs={items.map((item) => item.slug)} />
             </div>
           </div>
