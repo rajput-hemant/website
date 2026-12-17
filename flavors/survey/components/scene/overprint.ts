@@ -59,6 +59,7 @@ void main() {
   float hatch = 1.0 - smoothstep(0.0, w * 1.2, abs(fract(v - 0.5) - 0.5));
   float edge = step(vUv.y, 0.02) + step(0.985, vUv.y);
   gl_FragColor = vec4(uColor, uAlpha * max(0.12 + hatch * 0.5, edge));
+  #include <colorspace_fragment>
 }
 `;
 

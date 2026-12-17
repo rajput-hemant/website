@@ -4,7 +4,7 @@ import {
   onLoupe,
   restLoupe,
 } from "@/flavors/survey/lib/loupe";
-import { P_MAX, P_MIN, SHEET } from "@/flavors/survey/lib/relief";
+import { heightAt, P_MAX, P_MIN, SHEET } from "@/flavors/survey/lib/relief";
 import {
   decodeBoard,
   fit,
@@ -33,7 +33,7 @@ import { clamp } from "@/lib/scene/math";
 import { input, sceneStore } from "@/lib/scene/store";
 
 import { createOverprint, type OverprintFrame } from "./overprint";
-import { createProps, LOUPE_RADIUS, TILT, type PropFrame } from "./props";
+import { createProps, lens, LOUPE_RADIUS, TILT, type PropFrame } from "./props";
 import { fragmentShader, MAX_HILLS, vertexShader } from "./shaders";
 
 /** World height per month in a role; with the camera's 64 degree tilt this is the SVG's 3.4 lift. */
@@ -78,10 +78,12 @@ export function createWorld(renderer: WebGLRenderer) {
     uCount: { value: 0 },
     uLoupe: { value: new Vector2() },
     uRadius: { value: LOUPE_RADIUS },
+    uMag: { value: 0 },
     uRing: { value: 0 },
-    uCoast: { value: SHEET.X1 as number },
+    uLens: { value: new Vector3() },
+    uCoast: { value: Number(SHEET.X1) },
     uHeight: { value: HEIGHT },
-    uX0: { value: SHEET.X0 as number },
+    uX0: { value: Number(SHEET.X0) },
     uYearW: { value: 190 },
     uPaper: { value: new Color() },
     uTints: { value: Array.from({ length: 8 }, () => new Color()) },
@@ -119,7 +121,7 @@ export function createWorld(renderer: WebGLRenderer) {
     inkFaint: ["--color-ink-faint", "#536361"],
     wood: ["--color-wood", "#36683a"],
     revision: ["--color-revision", "#7a4aa5"],
-  } as const;
+  } satisfies Record<string, readonly [string, string]>;
   type Name = keyof typeof TOKENS;
   const names = [
     "paper",
@@ -131,7 +133,7 @@ export function createWorld(renderer: WebGLRenderer) {
     "inkFaint",
     "wood",
     "revision",
-  ] as const satisfies readonly Name[];
+  ] satisfies readonly Name[];
   const TINTS = 8;
 
   // The colours every material reads by reference; a theme flip tweens them in place.
@@ -211,12 +213,16 @@ export function createWorld(renderer: WebGLRenderer) {
   let board: Board | null = null;
   let boardText: string | null = null;
   let hovered: string | null = null;
+  let home = true;
+  /** The hills as `heightAt` reads them, rebuilt only when the board changes. */
+  let hillList: { x: number; p: number; sx: number; h: number }[] = [];
 
   function applyBoard(next: Board) {
     uniforms.uCount.value = Math.min(MAX_HILLS, next.hills.length);
     next.hills.slice(0, MAX_HILLS).forEach(([x, p, sx, h], i) => {
-      uniforms.uHills.value[i]!.set(x, p, sx, h);
+      uniforms.uHills.value[i]?.set(x, p, sx, h);
     });
+    hillList = next.hills.map(([x, p, sx, h]) => ({ x, p, sx, h }));
     uniforms.uCoast.value = next.coast;
     uniforms.uYearW.value = next.yearW;
     props.setBoard(next);
@@ -241,7 +247,7 @@ export function createWorld(renderer: WebGLRenderer) {
       const next = decodeBoard(state.board);
       if (next) applyBoard(next);
     }
-    uniforms.uRing.value = state.route === "home" ? 0 : 1;
+    home = state.route === "home";
     overprint.update(state);
     if (state.hovered !== hovered) {
       const point = state.hovered ? board?.points[state.hovered] : undefined;
@@ -259,6 +265,7 @@ export function createWorld(renderer: WebGLRenderer) {
   const offLoupe = onLoupe(() => kick());
 
   const pivot = new Vector3();
+  const lensPoint = new Vector3();
   const q = new Quaternion();
   const q2 = new Quaternion();
   const forward = new Vector3();
@@ -317,6 +324,40 @@ export function createWorld(renderer: WebGLRenderer) {
     uniforms.uLoupe.value.set(loupe.x, loupe.p);
     const state = sceneStore.getState();
     const motion = motionOn();
+
+    // Home's lens magnifies only once it leaves its resting point, so the
+    // live relief opens exactly as the flat poster drew it.
+    const moved =
+      loupe.tx !== loupe.rest.x ||
+      loupe.tp !== loupe.rest.p ||
+      loupe.x !== loupe.rest.x ||
+      loupe.p !== loupe.rest.p;
+    const magTarget = !home || moved ? 1 : 0;
+    const mag = uniforms.uMag.value;
+    if (Math.abs(magTarget - mag) < 0.004 || !motion) {
+      uniforms.uMag.value = magTarget;
+    } else {
+      uniforms.uMag.value = mag + (magTarget - mag) * (1 - Math.exp(-9 * dt));
+      busy = true;
+    }
+    // On an inset the lens scales with the window; home keeps the sheet's own.
+    const radius = home ? LOUPE_RADIUS : clamp(win.w * 0.12, 12, LOUPE_RADIUS);
+    uniforms.uRadius.value = radius;
+    lens.radius = radius;
+    lens.mag = uniforms.uMag.value;
+    const dpr = renderer.getPixelRatio();
+    uniforms.uRing.value = home ? 0 : dpr;
+    if (!home) {
+      camera.updateMatrixWorld();
+      lensPoint
+        .set(loupe.x, heightAt(hillList, loupe.x, loupe.p) * HEIGHT, loupe.p)
+        .project(camera);
+      uniforms.uLens.value.set(
+        (lensPoint.x * 0.5 + 0.5) * width * dpr,
+        (lensPoint.y * 0.5 + 0.5) * height * dpr,
+        (radius * width * dpr) / win.w
+      );
+    }
     propFrame.dt = dt;
     propFrame.time = time;
     propFrame.now = performance.now();

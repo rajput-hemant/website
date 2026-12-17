@@ -11,6 +11,7 @@ uniform vec4 uHills[${MAX_HILLS}];
 uniform int uCount;
 uniform vec2 uLoupe;
 uniform float uRadius;
+uniform float uMag;
 uniform float uCoast;
 uniform float uHeight;
 uniform int uHot;
@@ -51,13 +52,15 @@ void main() {
   vec2 e = q - uLoupe;
   float r = length(e * vec2(1.0, 0.9));
   bool lensed = uRadius > 0.0 && r < uRadius;
-  float k = lensed ? 0.5 + 0.5 * (r * r) / (uRadius * uRadius) : 1.0;
+  // uMag eases the magnification in: none while the lens rests, so the
+  // live relief matches the flat poster it replaces.
+  float k = lensed ? 1.0 - uMag * 0.5 * (1.0 - (r * r) / (uRadius * uRadius)) : 1.0;
   vec2 s = uLoupe + e * k;
   vec3 hg = q.x > uCoast ? vec3(0.0) : hills(s);
   float h = hg.x;
   // The slope at q is the hill's gradient at s through the lens (chain rule).
   vec2 g = hg.yz;
-  if (lensed) g = k * g + e * vec2(1.0, 0.81) * dot(e, g) / (uRadius * uRadius);
+  if (lensed) g = k * g + uMag * e * vec2(1.0, 0.81) * dot(e, g) / (uRadius * uRadius);
   vN = normalize(vec3(-g.x * uHeight, 1.0, -g.y * uHeight));
   vHot = q.x > uCoast ? 0.0 : owns(uHot, s, h);
   vCur = q.x > uCoast ? 0.0 : owns(uCurrent, s, h);
@@ -82,7 +85,7 @@ uniform float uX0;
 uniform float uYearW;
 uniform vec2 uLoupe;
 uniform float uRing;
-uniform float uRadius;
+uniform vec3 uLens;
 uniform float uHotMix;
 uniform vec4 uCut;
 uniform float uRevision;
@@ -136,16 +139,21 @@ void main() {
   }
 
   if (uRing > 0.0) {
-    vec2 d = vP - uLoupe;
-    d.y *= 0.9;
+    // Drawn in screen space (uLens: centre and radius in device pixels), so
+    // the ring stays a circle however the ground under it leans.
+    vec2 d = gl_FragCoord.xy - uLens.xy;
     float r = length(d);
-    float ring = 1.0 - smoothstep(0.0, fwidth(r) * 1.4, abs(r - uRadius));
-    float halo = 1.0 - smoothstep(0.0, fwidth(r) * 1.0, abs(r - uRadius - 4.0));
-    float cross = (1.0 - smoothstep(0.0, fwidth(d.x) * 1.2, abs(d.x))) * step(abs(d.y), 5.0)
-      + (1.0 - smoothstep(0.0, fwidth(d.y) * 1.2, abs(d.y))) * step(abs(d.x), 5.0);
+    // uRing is the device pixel ratio here: one CSS pixel.
+    float px = uRing;
+    float ring = 1.0 - smoothstep(0.0, 1.2 * px, abs(r - uLens.z));
+    float halo = 1.0 - smoothstep(0.0, 0.8 * px, abs(r - uLens.z - 4.0 * px));
+    float tick = 5.0 * px;
+    float cross = (1.0 - smoothstep(0.0, 0.9 * px, abs(d.x))) * step(abs(d.y), tick)
+      + (1.0 - smoothstep(0.0, 0.9 * px, abs(d.y))) * step(abs(d.x), tick);
     c = mix(c, uInk, clamp(ring + halo * 0.45 + cross, 0.0, 1.0) * 0.9);
   }
 
   gl_FragColor = vec4(c, 1.0);
+  #include <colorspace_fragment>
 }
 `;

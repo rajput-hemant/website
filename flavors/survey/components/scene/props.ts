@@ -66,6 +66,13 @@ export const TILT = 0.436;
 /** The loupe's magnifying radius on the relief, sheet units. */
 export const LOUPE_RADIUS = 80;
 
+/**
+ * The lens as the relief draws it this frame: its radius in sheet units
+ * (smaller on a zoomed inset) and how far its magnification has eased in
+ * (none while home's lens rests). Set by the world before props step.
+ */
+export const lens = { radius: LOUPE_RADIUS, mag: 1 };
+
 /** World y per sheet unit of height on screen: the camera's 64 degree tilt. */
 const Y_SCALE = 1 / TILT;
 const HEIGHT = SHEET.LIFT * Y_SCALE;
@@ -112,6 +119,7 @@ void main() {
   a *= 1.0 - clamp(vAlong / 90.0, 0.0, 1.0);
 #endif
   gl_FragColor = vec4(mix(uColor, uHot, vTint), a);
+  #include <colorspace_fragment>
 }
 `;
 
@@ -137,6 +145,7 @@ varying float vHot;
 void main() {
   if (fract(vDist / 6.0) > 0.55) discard;
   gl_FragColor = vec4(mix(uColor, uHot, vHot), 0.55 + 0.45 * vHot);
+  #include <colorspace_fragment>
 }
 `;
 
@@ -163,6 +172,8 @@ type Live = {
   nudge: { x: number; v: number };
   sunk: boolean;
   wasHot: boolean;
+  /** Not stepped yet: the first step snaps every spring, so a page opens at rest instead of settling for a second. */
+  fresh: boolean;
 };
 
 /** `bearing` as the angle nearest `from`: the short way round. */
@@ -309,8 +320,8 @@ export function createProps(scene: Scene, palette: PropPalette) {
     const dp = p - loupe.p;
     const r = Math.hypot(dx, dp * 0.9);
     const k =
-      r < LOUPE_RADIUS
-        ? 0.5 + (0.5 * r * r) / (LOUPE_RADIUS * LOUPE_RADIUS)
+      r < lens.radius
+        ? 1 - lens.mag * 0.5 * (1 - (r * r) / (lens.radius * lens.radius))
         : 1;
     return heightAt(hillCache, loupe.x + dx * k, loupe.p + dp * k) * HEIGHT;
   };
@@ -342,6 +353,7 @@ export function createProps(scene: Scene, palette: PropPalette) {
         nudge: { x: 0, v: 0 },
         sunk: false,
         wasHot: false,
+        fresh: true,
       });
     };
     for (const prop of board.props) {
@@ -456,7 +468,7 @@ export function createProps(scene: Scene, palette: PropPalette) {
       } else if (batch.kind === "tape") {
         const target = hot ? 9 : 4.5;
         busy =
-          (f.motion
+          (f.motion && !item.fresh
             ? spring(item.lift, target, f.dt)
             : snap(item.lift, target)) || busy;
         lift = item.lift.x;
@@ -477,21 +489,19 @@ export function createProps(scene: Scene, palette: PropPalette) {
           ? Math.max(-12, Math.min(12, f.pointer.dragX * f.unitsPerPx))
           : 0;
         busy =
-          (f.motion && !f.pointer.dragging
+          (f.motion && !item.fresh && !f.pointer.dragging
             ? spring(item.nudge, pull, f.dt, 120, 16)
             : snap(item.nudge, pull)) || busy;
         dx = item.nudge.x;
       } else if (batch.kind === "scope") {
         // The telescope sights the loupe; with motion off it holds on `to`
         // (the peak), and pointed at itself it looks out to the unsurveyed sea.
-        const [tx, tp] = prop.to ?? [loupe.x, loupe.p];
-        const aim = f.motion ? { x: loupe.x, p: loupe.p } : { x: tx, p: tp };
-        const bearing = hover
-          ? 0
-          : Math.atan2(-(aim.p - prop.p), aim.x - prop.x);
+        const ax = f.motion || !prop.to ? loupe.x : prop.to[0];
+        const ap = f.motion || !prop.to ? loupe.p : prop.to[1];
+        const bearing = hover ? 0 : Math.atan2(-(ap - prop.p), ax - prop.x);
         const target = shortWay(item.yaw.x, bearing);
         busy =
-          (f.motion
+          (f.motion && !item.fresh
             ? spring(item.yaw, target, f.dt, 120, 22)
             : snap(item.yaw, target)) || busy;
         yaw = item.yaw.x;
@@ -508,7 +518,7 @@ export function createProps(scene: Scene, palette: PropPalette) {
             : Math.PI;
         const target = shortWay(item.yaw.x, bearing);
         busy =
-          (f.motion
+          (f.motion && !item.fresh
             ? spring(item.yaw, target, f.dt, 120, 22)
             : snap(item.yaw, target)) || busy;
         yaw = item.yaw.x;
@@ -522,12 +532,13 @@ export function createProps(scene: Scene, palette: PropPalette) {
             ? RISE
             : 0;
         busy =
-          (f.motion
+          (f.motion && !item.fresh
             ? spring(item.lift, target, f.dt)
             : snap(item.lift, target)) || busy;
         lift = f.motion ? item.lift.x : item.sunk ? -sink : 0;
       }
       item.wasHot = hover;
+      item.fresh = false;
 
       const tintTarget = hot && batch.kind !== "beam" ? 1 : 0;
       if (item.tint !== tintTarget) {
