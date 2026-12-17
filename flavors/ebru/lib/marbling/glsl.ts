@@ -90,15 +90,25 @@ vec3 inkColour(int ink) {
 
 // Three samples (centre and the two diagonals) where an edge is near,
 // one elsewhere: px is one pixel in bath units. A zero px asks for the
-// centre alone (a rough frame, redrawn the next).
+// centre alone (a rough frame, redrawn the next). The samples are taken
+// in one loop, so the walk is compiled once, not once a sample (a software
+// GL takes seconds to compile each copy).
 vec3 sheetColour(vec2 p, vec2 px) {
-  int c = inkAt(p);
-  vec3 col = inkColour(c);
-  if (px.x <= 0.0) return col;
-  int e1 = inkAt(p + px * vec2(0.28, 0.28));
-  if (e1 == c) return col;
-  int e2 = inkAt(p + px * vec2(0.28, -0.28));
-  int e3 = inkAt(p - px * vec2(0.28, 0.28));
-  return (col + inkColour(e1) + inkColour(e2) + inkColour(e3)) * 0.25;
+  vec2 offsets[4] = vec2[4](vec2(0.0), vec2(0.28, 0.28), vec2(0.28, -0.28), vec2(-0.28, -0.28));
+  int c = -3;
+  vec3 sum = vec3(0.0);
+  for (int k = 0; k < 4; k++) {
+    int ink = inkAt(p + px * offsets[k]);
+    if (k == 0) {
+      c = ink;
+      sum = inkColour(ink);
+      if (px.x <= 0.0) return sum;
+    } else if (k == 1 && ink == c) {
+      return sum;
+    } else {
+      sum += inkColour(ink);
+    }
+  }
+  return sum * 0.25;
 }
 `;
