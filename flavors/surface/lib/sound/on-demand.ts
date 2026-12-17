@@ -7,8 +7,8 @@ let loading: Promise<Sounds> | null = null;
 
 /**
  * Fetches the synth and the voices. They are not in any page's first chunks
- * (sound starts off); DeferredLayers calls this at idle, so by the time a
- * control is used they are in.
+ * (nothing plays before the first click anyway); DeferredLayers calls this
+ * at idle, so by the time a control is used they are in.
  */
 export function loadSounds(): Promise<Sounds> {
   loading ??= import("./sounds").then((mod) => (ready = mod));
