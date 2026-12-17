@@ -1,6 +1,6 @@
 # Almanac
 
-Last updated: 2026-12-16.
+Last updated: 2026-12-17.
 
 The Almanac edition (registry id `almanac`) presents the portfolio as a star atlas and its almanac. Every project is a named constellation on one night sky; the pages around the sky are set like the tables of a nautical almanac: catalogue designations, an ephemeris of roles, an epoch, fine double rules and tabular figures. In the light theme the sky is a printed atlas plate (ink on paper); in the dark theme it is the night sky itself. Nothing on a plate is drawn by hand: one pure generator (`lib/sky.ts`) makes the sky from the data, and both the live scene and the static plate draw from it.
 
@@ -47,13 +47,17 @@ A running head with the name and "Almanac for {year}" over a double rule; nav as
 
 `components/scene/sky-world.ts` is framework-free; `world.tsx` mounts it in the shared viewport session (view 0 of the session canvas).
 
-- One `Points` draw for every star: figure stars first, then the field (2,400 stars, brightest first), so a lower tier draws a prefix (`FIELD_PER_TIER`). A size-attenuation shader sizes each star from its magnitude and distance.
+- One `Points` draw for every star: figure stars first, then the field (3,600 stars, brightest first; T1 draws the brightest 1,600), so a lower tier draws a prefix (`FIELD_PER_TIER`). A size-attenuation shader sizes each star from its magnitude and distance.
 - One `LineSegments` for every figure; each vertex carries its figure and its order along the figure, so the chosen figure draws itself in from a uniform.
-- One `LineSegments` for the graticule: hour circles, parallels, the equator and the ecliptic.
-- Geometry is built once per catalogue; frames write a few uniforms and the camera, and allocate nothing. The slew is a hand-written spherical interpolation (the shared clock's tween is not used for it), then the clock sleeps.
+- One `LineSegments` for the graticule: hour circles, parallels, the equator and the ecliptic (dashed, as on the plate).
+- Geometry is built once per catalogue; frames write a few uniforms and the camera, and allocate nothing. The slew drives the two axes of an equatorial mount, right ascension the shorter way round (across 0h when nearer) and declination straight, so north stays up and no path crosses a pole, where a look-at camera would spin; the shared clock's tween is not used for it, and the clock sleeps on arrival.
 - Every shader ends with `colorspace_fragment` and premultiplied alpha.
 - Subscriptions (scene store, sky store, theme) attach on mount and detach on cleanup; `dispose` frees every geometry and material.
 - Constellation labels are HTML spans positioned on settle only, never per frame.
+
+## Figure names
+
+`placeLabels` (`lib/plate.ts`) sets every name the way an atlas does: under its figure, else over it, else beside it, always wholly inside the view, clear of the corner prints and of every other name, and off the figure lines where it can be. The chosen figure is named first and always; a name with no clear place is left off. The poster sets two sets of names (the 4:3 plate from `sm` up and its middle square on phones, at a larger size so they read at the live sky's size), and CSS shows the one that matches the slot. The live sky measures its spans and the corner prints on settle and runs the same function. Names carry a knock-out in the sky's ground colour.
 
 ## Sound
 
@@ -61,14 +65,14 @@ Six voices in `lib/sound/voices.ts`: quill (links), vernier (sliders), clamp (to
 
 ## Budgets
 
-Measured with `bun run build && bun run budget` (fallback content, no Sanity env) on `8a75859` plus this edition:
+Measured with `bun run build && bun run budget` (fallback content, no Sanity env) on `8a75859` plus this edition (re-measured after the review fixes):
 
 | Route                         | Initial JS (gz) | Ceiling |
 | ----------------------------- | --------------: | ------: |
 | Text pages (about, now, work) |        161.3 KB |  180 KB |
-| Home and `/projects`          |        166.1 KB |  180 KB |
-| `/projects/<slug>`            |        171.2 KB |  180 KB |
-| `/resume`                     |        161.8 KB |  180 KB |
+| Home and `/projects`          |        167.2 KB |  180 KB |
+| `/projects/<slug>`            |        172.3 KB |  180 KB |
+| `/resume`                     |        161.9 KB |  180 KB |
 | `/owner`                      |        165.6 KB |  180 KB |
 | `/ask`                        |        176.5 KB |  240 KB |
 | `/lab/signature-field`        |        164.1 KB |  170 KB |
