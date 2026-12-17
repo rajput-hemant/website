@@ -428,6 +428,19 @@
     dominant-baseline: central;
   }
 
+  /*
+   * The bracket is drawn over a paper casing, so the vermilion keeps its
+   * contrast over the clear zenith by day (2.4:1 on the bare sky).
+   */
+  .nf-bracket-casing {
+    fill: none;
+    stroke: var(--color-paper);
+    stroke-opacity: 0.85;
+    stroke-width: 4.5px;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+
   .nf-bracket {
     fill: none;
     stroke: var(--color-accent);
@@ -536,26 +549,33 @@
     transition: box-shadow var(--duration-ui) var(--ease-out);
   }
 
+  /*
+   * The plate's number and genus, set on a slip of the paper in the
+   * corners of the printed sky, as an atlas pastes its labels: the ink
+   * and the vermilion are read against paper, not against the zenith
+   * (vermilion on the bare zenith by day is 2.4:1; on the slip, 5.2:1).
+   */
   .nf-plate-number,
   .nf-plate-genus {
     position: absolute;
     z-index: 2;
-    top: 8.5%;
+    top: 6%;
+    padding: 0.45em 0.6em 0.5em;
     font-family: var(--font-display);
     font-style: italic;
     font-size: 0.8125rem;
     line-height: 1;
     color: var(--color-ink);
-    opacity: 0.9;
+    background: color-mix(in srgb, var(--color-paper) 90%, transparent);
     transition: color var(--duration-ui) var(--ease-out);
   }
 
   .nf-plate-number {
-    left: 9%;
+    left: 6%;
   }
 
   .nf-plate-genus {
-    right: 9%;
+    right: 6%;
   }
 
   .nf-plate-name {
@@ -576,7 +596,6 @@
     .nf-plate-link:hover .nf-plate-number,
     .nf-plate-link:hover .nf-plate-name {
       color: var(--color-accent);
-      opacity: 1;
     }
   }
 
@@ -587,6 +606,7 @@
       inset 1px 1.5px 2px -1px var(--color-platemark);
   }
 
+  .nf-plate-link:focus-visible .nf-plate-number,
   .nf-plate-link:focus-visible .nf-plate-name,
   .nf-plate-link[aria-current="page"] .nf-plate-number {
     color: var(--color-accent);
@@ -610,7 +630,7 @@
     font-size: clamp(1.5rem, 5cqw, 4rem);
     line-height: 1;
     color: var(--color-accent);
-    background: color-mix(in srgb, var(--color-paper) 72%, transparent);
+    background: color-mix(in srgb, var(--color-paper) 86%, transparent);
   }
 
   .nf-blank > span:last-child {

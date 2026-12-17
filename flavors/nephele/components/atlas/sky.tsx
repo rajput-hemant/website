@@ -127,6 +127,10 @@ function AltitudeAxis({ cloud, shape }: { cloud: Cloud; shape: Shape }) {
       </text>
       <path
         d={`M${(a.x + 5).toFixed(1)} ${a.top.toFixed(1)}h9V${a.base.toFixed(1)}h-9`}
+        className="nf-bracket-casing"
+      />
+      <path
+        d={`M${(a.x + 5).toFixed(1)} ${a.top.toFixed(1)}h9V${a.base.toFixed(1)}h-9`}
         className="nf-bracket"
       />
     </g>
