@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { Kbd } from "@/flavors/survey/components/ui/kbd";
+import { places } from "@/flavors/survey/content";
 import { cn } from "@/flavors/survey/lib/utils";
 import { CommandItem } from "cmdk";
 import {
@@ -61,8 +62,46 @@ function Title({ text, search }: { text: string; search: string }) {
   );
 }
 
+/** Words a page answers to beyond its name, so the menu and the header agree. */
+const PAGE_WORDS: Partial<Record<string, string[]>> = {
+  "/work": ["work", "jobs", "roles", "experience"],
+  "/now": ["changelog", "revisions", "log"],
+};
+
+/**
+ * A page as this edition names it: the header's label ("Experience", not
+ * "Work") with its place on the sheet ("Transects") beside it. The
+ * changelog is folded into Now, whose revision log it is.
+ */
+function asPlace(item: Item): Item | null {
+  if (isAction(item) || item.group !== "Pages") return item;
+  if (item.id === "page:/changelog") return null;
+  const place = places.find((p) => item.id === `page:${p.href}`);
+  if (!place) return item;
+  return {
+    ...item,
+    title: place.label,
+    subtitle: place.sheet,
+    keywords: [item.title, ...(PAGE_WORDS[place.href] ?? []), ...item.keywords],
+  };
+}
+
 /** One option: icon, title (query words marked in water blue), subtitle or date, and its `g` shortcut. */
 export function CommandRow({
+  item: entry,
+  ...props
+}: {
+  value: string;
+  item: Item;
+  search: string;
+  copied: boolean;
+  onSelect: () => void;
+}) {
+  const item = asPlace(entry);
+  return item ? <Row item={item} {...props} /> : null;
+}
+
+function Row({
   value,
   item,
   search,

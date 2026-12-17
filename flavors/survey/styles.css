@@ -448,12 +448,31 @@
     background: white;
   }
 
-  /* The 3D layer is screen only: canvases, their posters and the glyph hosts do not print. */
+  /* The live 3D layer is screen only. The flat sheet under it (the poster,
+     an SVG) prints in its day colours, so the map is on paper too. */
   canvas,
   [data-scene-root],
-  [data-scene-slot],
-  [data-scene-view],
-  [data-scene-poster] {
+  [data-scene-view] {
     display: none !important;
   }
+
+  [data-scene-slot],
+  [data-scene-poster] {
+    color-scheme: light;
+  }
+
+  [data-scene-poster] {
+    opacity: 1 !important;
+  }
+
+  /* A role, a station or a row never splits across pages. */
+  article,
+  [data-print="keep"] {
+    break-inside: avoid;
+  }
+}
+
+/* Filter counts at full strength: faded, they fell under 4.5:1 by day. */
+button[aria-pressed] > .tabular-nums {
+  opacity: 1;
 }

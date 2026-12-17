@@ -73,7 +73,7 @@ export function Gazetteer({
                   className="underline decoration-transparent underline-offset-[0.2em] transition-[text-decoration-color] duration-200 active:text-contour-ink fine:group-hover:decoration-contour"
                 >
                   {project.name}
-                </Link>
+                </Link>{" "}
                 {condition.note ? (
                   <small className="ml-2 font-serif text-base text-ink-soft italic">
                     {condition.note}
