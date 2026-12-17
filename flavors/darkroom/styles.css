@@ -517,7 +517,6 @@
     stroke-width: 1.6;
     stroke-dasharray: 1 1;
     stroke-dashoffset: 1;
-    vector-effect: non-scaling-stroke;
     transition: stroke-dashoffset 160ms var(--ease-in);
   }
 
@@ -550,6 +549,10 @@
 
   .frame-link {
     grid-area: bot;
+    color: var(--color-ink);
+    font: 600 12px/1 var(--font-edge);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
     z-index: 1;
     display: flex;
     min-width: 0;
@@ -574,7 +577,6 @@
     stroke-width: 2.6;
     stroke-dasharray: 1 1;
     stroke-dashoffset: 1;
-    vector-effect: non-scaling-stroke;
     transition: stroke-dashoffset 160ms var(--ease-in);
   }
 
@@ -648,7 +650,6 @@
     stroke-width: 1.6;
     stroke-dasharray: 1 1;
     stroke-dashoffset: 1;
-    vector-effect: non-scaling-stroke;
     transition: stroke-dashoffset 160ms var(--ease-in);
   }
 
@@ -884,7 +885,6 @@
     stroke-width: 1.8;
     stroke-dasharray: 1 1;
     stroke-dashoffset: 1;
-    vector-effect: non-scaling-stroke;
     transition: stroke-dashoffset 160ms var(--ease-in);
   }
 
@@ -896,11 +896,8 @@
   /* The back of a print: the paper's reverse, written on in pencil. */
   .back-of-print {
     background:
-      repeating-linear-gradient(
-        180deg,
-        transparent 0 1.9rem,
-        var(--color-line) 1.9rem calc(1.9rem + 1px)
-      ),
+      linear-gradient(var(--color-grease), var(--color-grease)) 0 0 / 100% 3px
+        no-repeat,
       var(--color-raise);
     box-shadow:
       inset 0 0 0 1px var(--color-line),
@@ -996,14 +993,15 @@
 
   .glassine {
     position: absolute;
-    inset: 46% -0.25rem -0.4rem;
+    inset: 58% -0.25rem -0.4rem;
     pointer-events: none;
-    border-top: 1px solid color-mix(in srgb, var(--color-ink) 22%, transparent);
+    border-radius: 2px 2px 0 0;
+    box-shadow: 0 -1px 0 color-mix(in srgb, var(--color-ink) 12%, transparent);
     background:
       linear-gradient(
         180deg,
-        color-mix(in srgb, var(--color-raise) 22%, transparent),
-        color-mix(in srgb, var(--color-raise) 34%, transparent)
+        color-mix(in srgb, var(--color-ink) 9%, transparent),
+        color-mix(in srgb, var(--color-ink) 4%, transparent)
       ),
       linear-gradient(
         100deg,

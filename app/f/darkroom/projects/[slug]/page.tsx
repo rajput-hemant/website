@@ -106,7 +106,7 @@ export default async function ProjectPage({ params }: Props) {
           </p>
         </div>
 
-        <Enlarger className="mx-auto mt-8 max-w-[78rem]">
+        <Enlarger className="mx-auto mt-6 max-w-[62rem]">
           <SceneSlot
             route="project"
             board={encodeBoard([frame])}
@@ -253,7 +253,7 @@ export default async function ProjectPage({ params }: Props) {
               Back to the light table
             </Link>
           </div>
-          <ol className="perfs grid auto-cols-[minmax(9rem,1fr)] grid-flow-col gap-x-1.5 overflow-x-auto px-2 py-6.5">
+          <ol className="perfs grid grid-cols-[repeat(5,minmax(8.5rem,1fr))] gap-x-1.5 overflow-x-auto px-2 py-6.5">
             {near.map((item) => {
               const here = item.n === n;
               const body = (

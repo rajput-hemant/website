@@ -105,7 +105,7 @@ void main() {
   float d = clamp(uT * 2.0 - l, 0.0, 1.0);
   vec3 c = mix(uPaper, t, d);
   float y = dot(c, vec3(0.299, 0.587, 0.114));
-  vec3 lit = mix(c, y * uLight * 1.25, uTint);
+  vec3 lit = mix(c, y * uLight, uTint) * 0.86;
   float r = distance(vUv * vec2(1.5625, 1.0), uLamp * vec2(1.5625, 1.0));
   float fall = mix(1.0, 0.6, smoothstep(0.12, 1.05, r));
   gl_FragColor = vec4(lit * fall, 1.0);
