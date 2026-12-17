@@ -124,8 +124,8 @@ describe("the bath world", () => {
     const materials = vi.spyOn(Material.prototype, "dispose");
     const textures = vi.spyOn(Texture.prototype, "dispose");
     world.detach();
-    // Three pairs, the divergence; eight passes; the ops texture.
-    expect(targets).toHaveBeenCalledTimes(7);
+    // Three pairs, the divergence and the making; eight passes; the ops texture.
+    expect(targets).toHaveBeenCalledTimes(8);
     expect(materials).toHaveBeenCalledTimes(8);
     expect(textures.mock.calls.length).toBeGreaterThanOrEqual(1);
     expect(world.inspect()).toMatchObject({
@@ -168,6 +168,23 @@ describe("the bath world", () => {
     world.frame(800, 400, 1 / 30, gl);
     expect(settled.last).toBe(false);
     expect(settled.calls).toBe(calls + 1);
+    world.dispose();
+  });
+
+  it("shows the making at half density, and the made sheet at full", () => {
+    const world = createBathWorld();
+    const { gl } = fakeRenderer();
+    world.attach();
+    let sawRough = false;
+    for (let i = 0; i < 600; i++) {
+      world.frame(800, 400, 1 / 30, gl);
+      const { phase, rough } = world.inspect();
+      if (phase === "make" && rough) sawRough = true;
+      if (phase !== "make" && phase !== "lay") expect(rough).toBe(false);
+      if (phase === "idle" && !settled.last) break;
+    }
+    expect(sawRough).toBe(true);
+    expect(world.inspect()).toMatchObject({ phase: "idle", rough: false });
     world.dispose();
   });
 

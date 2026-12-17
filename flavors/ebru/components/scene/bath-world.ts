@@ -185,6 +185,8 @@ export function createBathWorld() {
 
   let built: {
     dye: Pair;
+    /** Half the dye's density: the sheet while it is being made. */
+    making: WebGLRenderTarget;
     velocity: Pair;
     pressure: Pair;
     divergence: WebGLRenderTarget;
@@ -224,6 +226,8 @@ export function createBathWorld() {
   let pace = 1;
   /** The pattern must be drawn into the dye again (exactly) this frame. */
   let redraw = false;
+  /** The composite shows the half-density making, not the dye. */
+  let rough = false;
   let clean = false;
   let energy = 0;
   let hurry = false;
@@ -284,6 +288,11 @@ export function createBathWorld() {
     const dyeSize = new Vector2(dw, dh);
     const flowSize = new Vector2(fw, fh);
     const dye = pair(dw, dh, UnsignedByteType);
+    const making = target(
+      Math.max(2, Math.round(dw / 2)),
+      Math.max(2, Math.round(dh / 2)),
+      UnsignedByteType
+    );
     const velocity = pair(fw, fh, HalfFloatType);
     const pressure = pair(fw, fh, HalfFloatType);
     const divergence = target(fw, fh, HalfFloatType, NearestFilter);
@@ -374,6 +383,7 @@ export function createBathWorld() {
     root.add(display);
     built = {
       dye,
+      making,
       velocity,
       pressure,
       divergence,
@@ -400,6 +410,7 @@ export function createBathWorld() {
       p.write.dispose();
     }
     b.divergence.dispose();
+    b.making.dispose();
     b.opsTexture.dispose();
     for (const m of [
       b.pattern,
@@ -416,6 +427,7 @@ export function createBathWorld() {
     b.display.removeFromParent();
     built = null;
     uploaded = null;
+    rough = false;
   }
 
   function colours() {
@@ -528,7 +540,19 @@ export function createBathWorld() {
   }
 
   /** The sheet's pattern (done ops, and the next at partial) into the dye. */
-  function drawPattern(ready: Ready | null, done: number, partial: number) {
+  /**
+   * The sheet's pattern (done ops, and the next at partial) into the dye,
+   * or, while it is being made (`rough`), into the half-density target the
+   * composite shows meanwhile: every frame of the making walks the whole
+   * sheet, so it walks a quarter of the pixels, and the finished sheet is
+   * drawn at full density once.
+   */
+  function drawPattern(
+    ready: Ready | null,
+    done: number,
+    partial: number,
+    rough = false
+  ) {
     if (!built) return;
     const u = built.pattern.uniforms;
     setU(u, "uClean", clean || !ready ? 1 : 0);
@@ -556,9 +580,13 @@ export function createBathWorld() {
     const px: unknown = u.uPx?.value;
     if (px instanceof Vector2) {
       px.set(
-        (crop.x1 - crop.x0) / built.dyeSize.x,
-        (crop.y1 - crop.y0) / built.dyeSize.y
+        ((crop.x1 - crop.x0) / built.dyeSize.x) * (rough ? 2 : 1),
+        ((crop.y1 - crop.y0) / built.dyeSize.y) * (rough ? 2 : 1)
       );
+    }
+    if (rough) {
+      run(built.pattern, built.making);
+      return;
     }
     run(built.pattern, built.dye.write);
     swap(built.dye);
@@ -807,6 +835,7 @@ export function createBathWorld() {
         }
         inBath = next;
         clean = true;
+        rough = false;
         drawPattern(null, 0, 0);
         zero(b.velocity);
         zero(b.pressure);
@@ -837,12 +866,14 @@ export function createBathWorld() {
       const ready = readyOf(inBath);
       if (!ready) {
         phase = "idle";
+        rough = false;
         clean = true;
         drawPattern(null, 0, 0);
         clean = false;
       } else {
         progress(ready, phaseT, at);
-        drawPattern(ready, at.done, at.partial);
+        rough = at.done < ready.count;
+        drawPattern(ready, at.done, at.partial, rough);
         if (at.done >= ready.count) {
           phase = "idle";
           pace = 1;
@@ -850,10 +881,12 @@ export function createBathWorld() {
       }
       redraw = false;
     } else if (redraw && phase === "idle") {
+      rough = false;
       const ready = readyOf(inBath);
       drawPattern(ready, ready?.count ?? 0, 0);
       redraw = false;
     } else if (redraw && phase === "lay") {
+      rough = false;
       const ready = readyOf(inBath);
       drawPattern(ready, ready?.count ?? 0, 0);
       redraw = false;
@@ -920,7 +953,7 @@ export function createBathWorld() {
     const st: unknown = c.uStylus?.value;
     if (st instanceof Vector3)
       st.set(stylus.px, stylus.py, stylus.inside && working ? 1 : 0);
-    setTex(c, "uDye", b.dye.read);
+    setTex(c, "uDye", rough ? b.making : b.dye.read);
     setTex(c, "uPressure", b.pressure.read);
 
     renderer.setRenderTarget(before);
@@ -947,6 +980,7 @@ export function createBathWorld() {
       frames,
       passes,
       cached: cache.size,
+      rough,
       dye: built ? [built.dyeSize.x, built.dyeSize.y] : null,
       flow: built ? [built.flowSize.x, built.flowSize.y] : null,
     }),
