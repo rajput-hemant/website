@@ -13,6 +13,7 @@ import { useFrame } from "@react-three/fiber";
 import {
   BufferGeometry,
   CanvasTexture,
+  CubeTexture,
   CylinderGeometry,
   DirectionalLight,
   ExtrudeGeometry,
@@ -43,6 +44,8 @@ import { sceneStore, type SceneState } from "@/lib/scene/store";
 import { SceneMonitor } from "@/components/semantic/scene/scene-monitor";
 
 const FOV = 30;
+/** The camera's distance as a share of the plate's edge-to-edge fit. */
+const FRAME = 0.9;
 /** Heights above the plate: the train, the bridges over it, the jewels on top. */
 const PLATE_Z = 0;
 const TRAIN_Z = 0.05;
@@ -158,6 +161,47 @@ function finishTexture(kind: "perlage" | "geneva") {
   return texture;
 }
 
+/**
+ * A studio for the metal to reflect: six small canvases, a bright softbox
+ * overhead and a warm bounce below, fading through grey walls. three.js
+ * prefilters it once on first draw (no per-frame cost), and because the
+ * pixels live in canvases it uploads again after `releaseGpu`.
+ */
+function studioTexture() {
+  const SIZE = 32;
+  const face = (top: string, bottom: string, box: boolean) => {
+    const canvas = document.createElement("canvas");
+    canvas.width = SIZE;
+    canvas.height = SIZE;
+    const g = canvas.getContext("2d");
+    if (g) {
+      const grad = g.createLinearGradient(0, 0, 0, SIZE);
+      grad.addColorStop(0, top);
+      grad.addColorStop(1, bottom);
+      g.fillStyle = grad;
+      g.fillRect(0, 0, SIZE, SIZE);
+      if (box) {
+        g.fillStyle = "#ffffff";
+        g.fillRect(SIZE * 0.2, SIZE * 0.3, SIZE * 0.6, SIZE * 0.4);
+      }
+    }
+    return canvas;
+  };
+  const wall = (box: boolean) => face("#f4f1ee", "#3a3532", box);
+  // +x, -x, +y (overhead), -y (the bench), +z (towards the viewer), -z.
+  const texture = new CubeTexture([
+    wall(true),
+    wall(false),
+    face("#ffffff", "#f0ece8", true),
+    face("#4a3a30", "#1b1512", false),
+    wall(true),
+    wall(false),
+  ]);
+  texture.colorSpace = SRGBColorSpace;
+  texture.needsUpdate = true;
+  return texture;
+}
+
 /** Steps the inspect and poses its group; whether it still moves. */
 type InspectFrame = (object: Posable, dt: number) => boolean;
 
@@ -174,9 +218,11 @@ export function createWorld(
   const hemi = new HemisphereLight(0xffffff, 0x000000, 1.2);
   const key = new DirectionalLight(0xffffff, 2.6);
   key.position.set(-2, 3, 4);
+  // A warm rim from low right: at night it is what makes the gold train glow.
   const rim = new PointLight(0xffffff, 3, 0, 0);
   rim.position.set(2.2, -1.4, 1.6);
   root.add(hemi, key, rim);
+  const studio = studioTexture();
 
   // The inspect turns and zooms this group; the route's pose turns the rig in it.
   const turntable = new Group();
@@ -185,31 +231,43 @@ export function createWorld(
   root.add(turntable);
 
   const plateMat = new MeshStandardMaterial({
-    metalness: 0.75,
+    metalness: 0.7,
     roughness: 0.42,
     map: finishTexture("perlage"),
+    envMap: studio,
   });
   const bridgeMat = new MeshStandardMaterial({
     metalness: 0.85,
-    roughness: 0.28,
+    roughness: 0.26,
     map: finishTexture("geneva"),
+    envMap: studio,
   });
-  const goldMat = new MeshStandardMaterial({ metalness: 1, roughness: 0.32 });
+  const goldMat = new MeshStandardMaterial({
+    metalness: 0.9,
+    roughness: 0.28,
+    envMap: studio,
+  });
   const screwMat = new MeshStandardMaterial({
     metalness: 0.9,
-    roughness: 0.22,
+    roughness: 0.2,
+    envMap: studio,
   });
   const rubyMat = new MeshPhysicalMaterial({
     metalness: 0,
     roughness: 0.06,
     clearcoat: 1,
+    clearcoatRoughness: 0.04,
+    envMap: studio,
   });
   const litMat = new MeshPhysicalMaterial({
     metalness: 0,
     roughness: 0.04,
     clearcoat: 1,
+    clearcoatRoughness: 0.02,
     emissiveIntensity: 0.9,
+    envMap: studio,
   });
+  const metals = [plateMat, bridgeMat, goldMat, screwMat, rubyMat, litMat];
   const springMat = new LineBasicMaterial();
 
   // The plate: a disc facing the caseback (+z).
@@ -238,7 +296,7 @@ export function createWorld(
     escape: wheel(escape, ESCAPE_TEETH, 5),
   };
 
-  // Two bridges over the train, each held by blued screws.
+  // Three bridges over the train, each held by blued screws.
   const bridges: [
     { x: number; y: number },
     { x: number; y: number },
@@ -358,6 +416,12 @@ export function createWorld(
     litMat.emissive.set(ruby);
     hemi.color.set(tokenColor("--color-scene-sky", "#fff4ee"));
     hemi.groundColor.set(tokenColor("--color-scene-floor", "#6d5448"));
+    // The key's token carries the grade: white by day, dimmed at night, so
+    // the caseback side reads as a lit movement in a dark room.
+    key.color.set(tokenColor("--color-scene-key", "#ffffff"));
+    rim.color.set(tokenColor("--color-scene-rim", "#ffffff"));
+    const level = (key.color.r + key.color.g + key.color.b) / 3;
+    for (const m of metals) m.envMapIntensity = 0.35 + 0.65 * level;
     kick();
   };
   colours();
@@ -514,7 +578,9 @@ export function createWorld(
 
     const aspect = width / Math.max(1, height);
     const fit = 1.0 / Math.tan(((FOV / 2) * Math.PI) / 180);
-    const distance = fit / Math.min(1, aspect);
+    // A little closer than edge to edge, so the tilted plate fills the
+    // window and leaves no crescent of well above it.
+    const distance = (fit * FRAME) / Math.min(1, aspect);
     camera.fov = FOV;
     camera.aspect = aspect;
     camera.position.set(0, 0, distance);

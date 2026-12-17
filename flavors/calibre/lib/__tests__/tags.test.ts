@@ -1,4 +1,9 @@
-import { placeTags, type TagAnchor } from "@/flavors/calibre/lib/tags";
+import {
+  NEAR,
+  nearestTag,
+  placeTags,
+  type TagAnchor,
+} from "@/flavors/calibre/lib/tags";
 import { describe, expect, it } from "vitest";
 
 const tag = (patch: Partial<TagAnchor>): TagAnchor => ({
@@ -76,5 +81,26 @@ describe("placeTags", () => {
         expect(a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1).toBe(
           false
         );
+  });
+});
+
+describe("nearestTag", () => {
+  const centres = [
+    { x: 100, y: 100 },
+    { x: 140, y: 100 },
+    { x: Number.NaN, y: 0 },
+  ];
+
+  it("names the nearest jewel within reach", () => {
+    expect(nearestTag(centres, 125, 102)).toBe(1);
+    expect(nearestTag(centres, 104, 98)).toBe(0);
+  });
+
+  it("names none when the pointer is further than NEAR from every jewel", () => {
+    expect(nearestTag(centres, 100, 100 + NEAR + 1)).toBe(-1);
+  });
+
+  it("skips a tag that has not been laid yet", () => {
+    expect(nearestTag([{ x: Number.NaN, y: Number.NaN }], 0, 0)).toBe(-1);
   });
 });

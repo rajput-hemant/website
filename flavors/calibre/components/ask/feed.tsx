@@ -13,20 +13,14 @@ export function Feed({
 }) {
   if (threads.length === 0) {
     return (
-      <div className="rounded-[3px] bg-raise px-6 py-12 text-center shadow-case ring-1 ring-line">
-        <p className="text-[1.625rem] leading-tight font-medium tracking-[-0.03em]">
-          No requests in the book yet.
+      <div className="engraving rounded-[3px] px-6 py-12 text-center">
+        <p className="font-display text-[clamp(1.75rem,1.4rem+1vw,2.375rem)] leading-tight tracking-[-0.02em]">
+          The book is <em className="font-display-italic italic">open</em>
         </p>
         <p className="mx-auto mt-3 max-w-[42ch] text-soft">
-          Ask about something I built, how I work, or anything on your mind. The
-          first question could be yours.
+          No requests engraved yet. Ask about something I built, how I work, or
+          anything on your mind, in the order form above.
         </p>
-        <a
-          href="#start"
-          className="mt-6 inline-flex min-h-11 items-center font-medium underline decoration-steel decoration-2 underline-offset-[0.3em]"
-        >
-          Ask a question
-        </a>
       </div>
     );
   }

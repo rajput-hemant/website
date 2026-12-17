@@ -5,16 +5,10 @@ import { Page } from "@/flavors/calibre/components/site/page";
 import { SceneSlot } from "@/flavors/calibre/components/site/scene-slot";
 import { Container } from "@/flavors/calibre/components/ui/container";
 import { pages } from "@/flavors/calibre/content";
-import {
-  bezelPrints,
-  jewels,
-  jewelTags,
-  roman,
-} from "@/flavors/calibre/lib/movement";
+import { bezelPrints, roman } from "@/flavors/calibre/lib/movement";
 import { encodeBoard } from "@/flavors/calibre/lib/scene/poses";
 
 import { getProfile, getProjects, getSiteIdentity } from "@/lib/data";
-import { orderProjectsForCatalog } from "@/lib/data/project-order";
 
 export const metadata: Metadata = {
   title: "Stopped",
@@ -43,7 +37,7 @@ export default async function NotFound() {
                 <li key={entry.href}>
                   <Link
                     href={entry.href}
-                    className="flex min-h-12 items-center gap-3 border-b border-line text-lead font-medium transition-colors duration-(--duration-ui) fine:hover:text-steel"
+                    className="flex min-h-12 items-center gap-3 border-b border-line text-lead font-medium transition-[color,background-color,border-color,text-decoration-color] duration-(--duration-ui) fine:hover:text-steel"
                   >
                     <span aria-hidden className="w-10 numeral-italic text-soft">
                       {entry.hour !== null ? roman(entry.hour) : "·"}
@@ -68,7 +62,6 @@ export default async function NotFound() {
             <SceneSlot
               route="notfound"
               board={encodeBoard({ jewels: projects.length, lit: 0 })}
-              tags={jewelTags(jewels(orderProjectsForCatalog(projects)))}
             />
           </Bezel>
         </div>

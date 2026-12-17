@@ -7,7 +7,7 @@ import { useThreadReply } from "@/components/semantic/ask/use-thread-reply";
 import { Composer } from "./composer";
 
 const actionClass =
-  "inline-flex min-h-11 items-center px-1 text-sm font-medium text-soft underline decoration-transparent decoration-2 underline-offset-[0.3em] transition-colors fine:hover:text-ink fine:hover:decoration-steel";
+  "inline-flex min-h-11 items-center px-1 text-sm font-medium text-soft underline decoration-transparent decoration-2 underline-offset-[0.3em] transition-[color,background-color,border-color,text-decoration-color] fine:hover:text-ink fine:hover:decoration-steel";
 
 /** The last row of a thread: Reply opens an inline slip, plus the permalink. */
 export function ThreadReply({

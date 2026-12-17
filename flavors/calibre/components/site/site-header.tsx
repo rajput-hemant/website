@@ -6,6 +6,7 @@ import { calibre } from "@/flavors/calibre/lib/movement";
 import { getSiteIdentity } from "@/lib/data";
 
 import { NavLinks } from "./nav-links";
+import { ResumeLink } from "./resume-link";
 import { ThemeToggle } from "./theme-toggle";
 
 /**
@@ -42,12 +43,7 @@ export async function SiteHeader() {
           <NavLinks className="justify-between gap-2 sm:justify-start sm:gap-9" />
         </nav>
         <div className="-mr-2 flex items-center gap-1 justify-self-end lg:col-start-3 lg:row-start-1">
-          <Link
-            href="/resume"
-            className="hidden min-h-11 items-center px-2 spec text-spec-lg text-ink sm:flex fine:hover:text-steel"
-          >
-            Resume
-          </Link>
+          <ResumeLink className="hidden sm:flex" />
           <CommandTrigger />
           <ThemeToggle className="max-sm:hidden" />
           <CustomizeTrigger />

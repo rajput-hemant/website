@@ -29,7 +29,7 @@ export function NavLinks({ className }: { className?: string }) {
             onPointerLeave={() => askHour(null)}
             onFocus={() => askHour(item.hour)}
             onBlur={() => askHour(null)}
-            className="group flex min-h-11 items-center gap-1.5 whitespace-nowrap text-soft transition-colors duration-(--duration-ui) aria-[current=page]:text-ink fine:hover:text-ink max-sm:[&_.spec]:tracking-[0.06em]"
+            className="group flex min-h-11 items-center gap-1.5 whitespace-nowrap text-soft transition-[color,background-color,border-color,text-decoration-color] duration-(--duration-ui) aria-[current=page]:text-ink fine:hover:text-ink max-sm:[&_.spec]:tracking-[0.06em]"
           >
             <span aria-hidden className="numeral-italic text-[1.0625rem]">
               {roman(item.hour)}

@@ -8,12 +8,7 @@ import { actionLinkClass } from "@/flavors/calibre/components/ui/link-class";
 import { PageHeader } from "@/flavors/calibre/components/ui/page-header";
 import { RichText } from "@/flavors/calibre/components/ui/rich-text";
 import { SectionHead } from "@/flavors/calibre/components/ui/section-head";
-import {
-  bezelPrints,
-  calibre,
-  jewels,
-  jewelTags,
-} from "@/flavors/calibre/lib/movement";
+import { bezelPrints, calibre } from "@/flavors/calibre/lib/movement";
 import { encodeBoard } from "@/flavors/calibre/lib/scene/poses";
 
 import { sitePage } from "@/content/site";
@@ -24,7 +19,6 @@ import {
   getSiteIdentity,
   getSkills,
 } from "@/lib/data";
-import { orderProjectsForCatalog } from "@/lib/data/project-order";
 import { pageMetadata } from "@/lib/metadata";
 
 const page = sitePage("/about");
@@ -61,7 +55,6 @@ export default async function AboutPage() {
         ]}
         scene="about"
         board={encodeBoard({ jewels: projects.length, lit: 0 })}
-        tags={jewelTags(jewels(orderProjectsForCatalog(projects)))}
         prints={bezelPrints(projects.length, profile.location, site.initials)}
       />
 

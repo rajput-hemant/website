@@ -2,7 +2,11 @@
 
 import { createAccentHook } from "@/lib/lab/accent";
 
-/** The steel pencil and the page's ink, live, for this edition's WebGL experiments. */
+/**
+ * The bezel's rhodium and the page's ink, live, for this edition's WebGL
+ * experiments. The stage is the dark well in both themes, so the accent is
+ * the light rhodium band, never the blued steel that vanishes on it.
+ */
 export const useAccent = createAccentHook({
   server: {
     hue: 32,
@@ -10,7 +14,7 @@ export const useAccent = createAccentHook({
     foreground: "rgb(243, 214, 194)",
     theme: "dark",
   },
-  accent: () => "var(--color-steel)",
+  accent: () => "var(--color-lab-accent)",
   foreground: "var(--color-ink, CanvasText)",
   defaultHue: 32,
 });
