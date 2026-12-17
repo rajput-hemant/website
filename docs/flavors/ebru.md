@@ -80,14 +80,14 @@ First-load JS from `bun run budget` (production build, this branch):
 
 | Route                         | Measured | Ceiling |
 | ----------------------------- | -------- | ------- |
-| `/f/ebru`                     | 163.4 KB | 180 KB  |
-| `/f/ebru/projects`            | 163.4 KB | 180 KB  |
-| `/f/ebru/projects/[slug]`     | 168.6 KB | 180 KB  |
-| `/f/ebru/about`               | 158.6 KB | 180 KB  |
-| `/f/ebru/owner`               | 162.9 KB | 180 KB  |
-| `/f/ebru/ask`                 | 173.9 KB | 240 KB  |
-| `/f/ebru/lab/signature-field` | 161.4 KB | 170 KB  |
-| `/f/ebru/resume`              | 159.2 KB | 180 KB  |
+| `/f/ebru`                     | 163.8 KB | 180 KB  |
+| `/f/ebru/projects`            | 163.8 KB | 180 KB  |
+| `/f/ebru/projects/[slug]`     | 169.0 KB | 180 KB  |
+| `/f/ebru/about`               | 159.7 KB | 180 KB  |
+| `/f/ebru/owner`               | 163.1 KB | 180 KB  |
+| `/f/ebru/ask`                 | 174.8 KB | 240 KB  |
+| `/f/ebru/lab/signature-field` | 161.5 KB | 170 KB  |
+| `/f/ebru/resume`              | 159.3 KB | 180 KB  |
 
 Three.js loads only when the bath nears the viewport, through the shared loader. Three font preloads.
 
