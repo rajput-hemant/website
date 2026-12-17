@@ -453,10 +453,19 @@
     margin: 0;
   }
 
-  /* The invitation to work the size, only while the live bath can feel it. */
-  .eb-bath:not(:has([data-scene-live])) .eb-live-hint,
-  :root:not([data-motion="on"]) .eb-live-hint {
+  /*
+   * The invitation to work the size, only while the live bath can feel it.
+   * It keeps its room while the bath may yet go live (so nothing below
+   * moves when it does), and gives it up when motion is off, which is
+   * known before the first paint: no live bath will come, and stacked
+   * under the caption on a phone the room was a blank band.
+   */
+  .eb-bath:not(:has([data-scene-live])) .eb-live-hint {
     visibility: hidden;
+  }
+
+  :root:not([data-motion="on"]) .eb-live-hint {
+    display: none;
   }
 
   .eb-tool-mark {
