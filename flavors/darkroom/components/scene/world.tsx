@@ -1,4 +1,9 @@
 import * as React from "react";
+import {
+  enlargement,
+  enlargerHeight,
+  subscribeEnlarger,
+} from "@/flavors/darkroom/lib/scene/enlarger";
 import { poseFor, type Pose } from "@/flavors/darkroom/lib/scene/poses";
 import {
   composePrint,
@@ -83,6 +88,7 @@ uniform vec3 uPaper;
 uniform vec3 uLight;
 uniform float uTint;
 uniform vec2 uLamp;
+uniform float uZoom;
 uniform vec2 uS;
 varying vec2 vUv;
 void main() {
@@ -92,7 +98,9 @@ void main() {
     texture2D(uH, lv + vec2(e, 0.0)).r - texture2D(uH, lv - vec2(e, 0.0)).r,
     texture2D(uH, lv + vec2(0.0, e)).r - texture2D(uH, lv - vec2(0.0, e)).r
   );
-  vec3 t = texture2D(uTex, vUv + g * 0.05).rgb;
+  // The enlarger head raised crops into the middle of the frame.
+  vec2 pv = (vUv - 0.5) / uZoom + 0.5;
+  vec3 t = texture2D(uTex, pv + g * 0.05).rgb;
   float l = dot(t, vec3(0.299, 0.587, 0.114));
   float d = clamp(uT * 2.0 - l, 0.0, 1.0);
   vec3 c = mix(uPaper, t, d);
@@ -245,6 +253,9 @@ export function createWorld(inspect: InspectFrame) {
 
   const print = createPrint();
   const uT = { value: 0 };
+  // The enlarger head (project pages only): eased to the control's value.
+  const uZoom = { value: 1 };
+  const zoom = { value: 1 };
   const uPaper = new Color();
   const uLight = new Color();
   const paperMat = new ShaderMaterial({
@@ -255,6 +266,7 @@ export function createWorld(inspect: InspectFrame) {
       uPaper: { value: uPaper },
       uLight: { value: uLight },
       uTint: { value: 0.6 },
+      uZoom,
       // The lamp stands over the tray's far left corner.
       uLamp: { value: new Vector2(0.3, 0.28) },
       uS: { value: new Vector2(PW / LW, PH / LD) },
@@ -286,6 +298,8 @@ export function createWorld(inspect: InspectFrame) {
   const colours = () => {
     tones = readTones();
     trayMat.color.set(tokenColor("--color-scene-tray", "#4a1a12"));
+    trayMat.emissive.set(tokenColor("--color-scene-glow", "#000000"));
+    trayMat.emissiveIntensity = 0.32;
     uPaper.set(tones.paper);
     uLight.set(tokenColor("--color-scene-light", "#ff5a3c"));
     hemi.color.set(tokenColor("--color-scene-sky", "#ff3b1f"));
@@ -324,7 +338,9 @@ export function createWorld(inspect: InspectFrame) {
       sync(state);
       kick();
     });
+    const offEnlarger = subscribeEnlarger(() => kick());
     return () => {
+      offEnlarger();
       offStore();
       offTheme();
       releaseGpu(root);
@@ -455,7 +471,14 @@ export function createWorld(inspect: InspectFrame) {
       }
     }
     if (ripples.length || !flat) waves(now);
-    const moving = busy || turning || ripples.length > 0;
+    // Only an enlargement sits under the enlarger; every other print lies flat.
+    const zoomTo =
+      pose.print === "enlargement" ? enlargement(enlargerHeight()) : 1;
+    let zooming = false;
+    if (live) zooming = dampKey(zoom, "value", zoomTo, 0.16, delta);
+    else zoom.value = zoomTo;
+    uZoom.value = zoom.value;
+    const moving = busy || turning || zooming || ripples.length > 0;
 
     uT.value = develop.value;
     settle(moving);

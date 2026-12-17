@@ -2,6 +2,8 @@ import { LazySceneLoader } from "@/flavors/darkroom/components/scene/lazy-scene-
 import { poses, type SceneRoute } from "@/flavors/darkroom/lib/scene/poses";
 import { cn } from "@/flavors/darkroom/lib/utils";
 
+import { SharedTransition } from "@/components/semantic/showcase/view-transition";
+
 import { ScenePoster } from "./scene-poster";
 
 export type { SceneRoute };
@@ -16,32 +18,46 @@ export function SceneSlot({
   route,
   board = null,
   label,
+  shared,
   className,
 }: {
   route: SceneRoute;
   board?: string | null;
   /** What lies in the tray, pinned at its top left. */
   label?: string;
+  /**
+   * A view-transition name the tray shares with the frame it came from on
+   * the contact sheet, so the frame grows into the print in the tray. The
+   * tray then is not held in place across pages.
+   */
+  shared?: string;
   className?: string;
 }) {
+  const tray = (
+    <div
+      data-scene-slot
+      data-scene-route={route}
+      data-scene-board={board ?? undefined}
+      style={shared ? undefined : { viewTransitionName: "scene" }}
+      className="relative aspect-[640/460] w-full"
+    >
+      <div
+        data-scene-poster
+        aria-hidden
+        className="absolute inset-0 transition-opacity duration-(--duration-ui)"
+      >
+        <ScenePoster route={route} board={board} />
+      </div>
+      <LazySceneLoader route={route} />
+    </div>
+  );
   return (
     <figure data-print="hide" className={cn("relative m-0", className)}>
-      <div
-        data-scene-slot
-        data-scene-route={route}
-        data-scene-board={board ?? undefined}
-        style={{ viewTransitionName: "scene" }}
-        className="relative aspect-[640/460] w-full"
-      >
-        <div
-          data-scene-poster
-          aria-hidden
-          className="absolute inset-0 transition-opacity duration-(--duration-ui)"
-        >
-          <ScenePoster route={route} board={board} />
-        </div>
-        <LazySceneLoader route={route} />
-      </div>
+      {shared ? (
+        <SharedTransition name={shared}>{tray}</SharedTransition>
+      ) : (
+        tray
+      )}
       {/* A fixed height, so the caption arriving never moves the slot; the
           inspect hint sits at its right while the tray is untouched. */}
       <figcaption className="pointer-events-none min-h-8 pt-2 pr-[min(22rem,45%)] max-sm:pr-[42%]">

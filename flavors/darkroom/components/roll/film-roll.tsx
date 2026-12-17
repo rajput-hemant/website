@@ -19,10 +19,13 @@ import { pad2 } from "@/lib/pad2";
 export function FilmRoll({
   frames,
   hrefFor,
+  compact = false,
   className,
 }: {
   frames: readonly RollFrame[];
   hrefFor: (id: string) => string;
+  /** Shorter frames on a wide screen, for the roll held in the gate on /work. */
+  compact?: boolean;
   className?: string;
 }) {
   const ordered = [...frames].sort((a, b) => a.n - b.n);
@@ -43,6 +46,7 @@ export function FilmRoll({
           <li
             key={role.id}
             data-scene-item={`role:${role.id}`}
+            data-roll-item={role.id}
             data-current={current ? "" : undefined}
             className="relative min-w-0"
           >
@@ -55,7 +59,10 @@ export function FilmRoll({
             </p>
             <Link
               href={hrefFor(role.id)}
-              className="group/frame grid aspect-[3/2] min-h-40 content-between gap-3 bg-img-lo p-4 text-img-hi ring-grease transition-shadow duration-(--duration-ui) lg:aspect-auto lg:min-h-44 lg:p-3.5 xl:p-4 fine:hover:ring-2"
+              className={cn(
+                "group/frame grid aspect-[3/2] min-h-40 content-between gap-3 bg-img-lo p-4 text-img-hi ring-grease transition-shadow duration-(--duration-ui) lg:aspect-auto lg:p-3.5 xl:p-4 fine:hover:ring-2",
+                compact ? "lg:min-h-32" : "lg:min-h-44"
+              )}
             >
               <span className="edge text-[0.75rem] text-img-hi opacity-80">
                 Frame {pad2(n)}
@@ -65,7 +72,12 @@ export function FilmRoll({
                 <span className="text-[clamp(1.5rem,1.2rem+1vw,2rem)] leading-none font-bold tracking-[-0.04em] [overflow-wrap:anywhere] lg:text-[clamp(1.25rem,0.6rem+1vw,1.75rem)]">
                   {role.company}
                 </span>
-                <span className="text-sm leading-snug font-medium">
+                <span
+                  className={cn(
+                    "text-sm leading-snug font-medium",
+                    compact && "lg:sr-only"
+                  )}
+                >
                   {role.title}
                 </span>
                 <span className="edge text-[0.75rem] text-img-hi opacity-80">

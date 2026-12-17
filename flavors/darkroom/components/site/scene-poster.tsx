@@ -45,9 +45,20 @@ export function ScenePoster({
           height={6}
         />
       ))}
+      <defs>
+        <clipPath id={`print-clip-${route}`}>
+          <rect width={PRINT_W} height={PRINT_H} />
+        </clipPath>
+      </defs>
       <g transform={`translate(${PRINT_X} ${PRINT_Y}) scale(${PRINT_SCALE})`}>
         <rect className="fill-scene-paper" width={PRINT_W} height={PRINT_H} />
-        <PrintSvg shapes={shapes} />
+        <g clipPath={`url(#print-clip-${route})`}>
+          {/* Raising the enlarger (`--enlarge`, project pages) crops into the frame. */}
+          <g className="poster-print">
+            <rect width={PRINT_W} height={PRINT_H} fill="none" />
+            <PrintSvg shapes={shapes} />
+          </g>
+        </g>
       </g>
     </svg>
   );

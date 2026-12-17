@@ -5,10 +5,8 @@ import { ModerationStrip } from "@/flavors/darkroom/components/ask/moderation-st
 import { Pagination } from "@/flavors/darkroom/components/ask/pagination";
 import { PendingThreads } from "@/flavors/darkroom/components/ask/pending";
 import { Page } from "@/flavors/darkroom/components/site/page";
+import { TitleRow } from "@/flavors/darkroom/components/site/title-row";
 import { Container } from "@/flavors/darkroom/components/ui/container";
-import { PageHeader } from "@/flavors/darkroom/components/ui/page-header";
-import { SectionHead } from "@/flavors/darkroom/components/ui/section-head";
-import { encodeBoard } from "@/flavors/darkroom/lib/scene/prints";
 
 import { loadAskList } from "@/lib/ask/pages/load";
 import { askMetadata } from "@/lib/ask/pages/metadata";
@@ -29,23 +27,16 @@ export function generateMetadata(): Promise<Metadata> {
 export default async function AskPage() {
   const site = await getSiteIdentity();
   const { items, total, pageCount } = await loadAskList(1);
-  const board = encodeBoard(
-    items.map((item, i) => ({
-      archetype: i % 2 ? "hills" : "sun",
-      seed: i,
-      select: item.replies.some((reply) => reply.by === "owner"),
-    }))
-  );
 
   return (
     <Page>
       <OwnerProvider>
-        <PageHeader
-          frame="06"
-          kicker="Sleeves"
+        <TitleRow
+          frame="▸06"
+          kicker="The file box"
           title="Ask"
-          lede="Curious about something I built, how I work, or anything else? Leave a note on a sleeve, or answer one already there."
-          meta={[
+          lede="Curious about something I built, how I work, or anything else? Write on a blank sleeve, or answer one already filed."
+          facts={[
             { label: "Sleeves", value: String(total) },
             {
               label: "Feed",
@@ -59,17 +50,15 @@ export default async function AskPage() {
               ),
             },
           ]}
-          scene="ask"
-          board={board}
         />
 
         <Container
           as="section"
           id="start"
           aria-label="Ask a question"
-          className="mt-section scroll-mt-8"
+          className="mt-10 scroll-mt-8"
         >
-          <div className="grid gap-8 lg:grid-cols-12 lg:items-start">
+          <div className="blank-label grid gap-8 rounded-[3px] p-[clamp(1rem,0.6rem+1.5vw,2rem)] lg:grid-cols-12 lg:items-start">
             <Composer
               handle={site.handle}
               label="Ask a question"
@@ -102,13 +91,13 @@ export default async function AskPage() {
           aria-labelledby="sleeves-heading"
           className="mt-section"
         >
-          <SectionHead
-            id="sleeves-heading"
-            kicker="In the file"
-            title="Latest questions"
-            aside={total > 0 ? `${total} sleeves` : undefined}
-          />
-          <div className="mt-8">
+          <div className="flex flex-wrap items-baseline justify-between gap-4 pb-5">
+            <h2 id="sleeves-heading" className="text-h2">
+              In the file
+            </h2>
+            {total > 0 ? <p className="edge">{total} sleeves</p> : null}
+          </div>
+          <div>
             <PendingThreads publishedSlugs={items.map((item) => item.slug)} />
             <Feed threads={items} startNumber={total} />
             <Pagination page={1} pageCount={pageCount} className="mt-10" />

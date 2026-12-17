@@ -67,12 +67,13 @@ export default async function HomePage() {
       <Container
         as="section"
         aria-labelledby="roll-heading"
-        className="mt-[clamp(4rem,3rem+4vw,7rem)]"
+        className="mt-[clamp(3rem,2rem+3vw,5rem)]"
       >
         <SectionHead
           id="roll-heading"
           kicker={`Roll ${ROLL} / ${experience.length} roles`}
           title="Experience"
+          size="title"
           action={
             <Link href="/work" className={actionLinkClass}>
               The whole roll

@@ -5,7 +5,7 @@ import { Feed } from "@/flavors/darkroom/components/ask/feed";
 import { Pagination } from "@/flavors/darkroom/components/ask/pagination";
 import { Page } from "@/flavors/darkroom/components/site/page";
 import { Container } from "@/flavors/darkroom/components/ui/container";
-import { PageHeader } from "@/flavors/darkroom/components/ui/page-header";
+import { TitleRow } from "@/flavors/darkroom/components/site/title-row";
 
 import {
   askListMetadata,
@@ -40,8 +40,8 @@ export default async function AskListPage({
   return (
     <Page>
       <OwnerProvider>
-        <PageHeader
-          frame="06"
+        <TitleRow
+          frame="▸06"
           kicker="Sleeves"
           title="Earlier questions"
           lede={
@@ -56,8 +56,7 @@ export default async function AskListPage({
               .
             </>
           }
-          meta={[{ label: "Box", value: `${page} of ${pageCount}` }]}
-          scene={null}
+          facts={[{ label: "Box", value: `${page} of ${pageCount}` }]}
         />
         <Container className="mt-12">
           <Feed
