@@ -202,12 +202,13 @@ export default async function AboutPage() {
           />
         </div>
         <div className="lg:col-span-5 lg:col-start-8">
-          <h2
+          {/* Numbered like the checklist beside it, so the pair reads as one band. */}
+          <SectionHead
             id="downlink-heading"
-            className="border-t-2 border-ink pt-3.5 text-h3"
-          >
-            Downlink
-          </h2>
+            number="5.5"
+            title="Downlink"
+            size="h2"
+          />
           <ul aria-labelledby="downlink-heading" className="mt-2">
             <li className="flex flex-wrap items-center gap-x-5 border-b border-rule py-2">
               <a

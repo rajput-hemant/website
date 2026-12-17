@@ -130,7 +130,7 @@ export default async function NowPage() {
                   return (
                     <li
                       key={entry.id}
-                      className="grid gap-x-5 gap-y-1.5 border-b border-rule py-4 last:border-b-0 sm:grid-cols-[5.5rem_6.5rem_minmax(0,1fr)_7.5rem] sm:items-baseline"
+                      className="grid gap-x-5 gap-y-1.5 border-b border-rule py-4 last:border-b-0 sm:grid-cols-[5.5rem_6.5rem_minmax(0,1fr)_9rem] sm:items-baseline"
                     >
                       <time
                         dateTime={entry.date}
@@ -148,7 +148,7 @@ export default async function NowPage() {
                           entry.text
                         )}
                       </p>
-                      <span className="label sm:text-right">
+                      <span className="label whitespace-nowrap sm:text-right">
                         {updateCategoryLabels[entry.category]}
                         <span className="sr-only">,</span> · LOG-{pad2(n)}
                       </span>
