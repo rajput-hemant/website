@@ -198,7 +198,7 @@ export default async function ProjectPage({ params }: Props) {
               </span>
             </Link>
           ) : (
-            <span />
+            <span className="max-sm:hidden" />
           )}
           <Link
             href="/projects"
