@@ -286,6 +286,15 @@
     fill: light-dark(#4a4e54, #050607);
   }
 
+  /* An electrode's sleeve and its copper lead on the drawn bench, lit by the room. */
+  .bn-sleeve {
+    stroke: light-dark(#9a9fa5, #2e3236);
+  }
+
+  .bn-lead {
+    stroke: light-dark(#b87a4b, #4a3324);
+  }
+
   /*
    * The live bench takes the stage at once but shows only once its programs
    * are compiled and drawn (`data-bn-bench` on the root): until then the

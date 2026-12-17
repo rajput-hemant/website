@@ -9,9 +9,6 @@ import { cn } from "@/flavors/benchlight/lib/utils";
 
 /** Paint (blockout) on glass, in either light: a satin black. */
 const PAINT = "#16171a";
-/** An electrode's sleeve and its copper lead. */
-const SLEEVE = "#9a9fa5";
-const COPPER = "#b87a4b";
 
 /** Runs of spaces kept as the pattern's canvas sets them (SVG collapses them). */
 const spaced = (text: string) =>
@@ -108,8 +105,12 @@ export function BenchDrawing({
       <g fill="none" strokeLinecap="round" strokeLinejoin="round">
         {d.units.map((u, i) => (
           <g key={i}>
-            <path d={u.leads} stroke={COPPER} strokeWidth={t * 0.18} />
-            <path d={u.housings} stroke={SLEEVE} strokeWidth={d.housing} />
+            <path d={u.leads} className="bn-lead" strokeWidth={t * 0.18} />
+            <path
+              d={u.housings}
+              className="bn-sleeve"
+              strokeWidth={d.housing}
+            />
           </g>
         ))}
       </g>

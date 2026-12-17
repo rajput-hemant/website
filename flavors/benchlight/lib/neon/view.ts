@@ -9,8 +9,8 @@ export const TILT = 0.3;
 const FOV = 28;
 /** The narrowest frame the eye is placed for; a narrower one widens the lens. */
 const REF_ASPECT = 1.5;
-/** Projected units to drawing units in the poster. */
-export const VIEW_UNIT = 1000;
+/** Projected units to drawing units in the poster (whole units are fine enough). */
+export const VIEW_UNIT = 2000;
 /** The narrowest and widest a phone's bench is framed to its sign. */
 export const PHONE_ASPECT: readonly [number, number] = [1.5, 3.2];
 

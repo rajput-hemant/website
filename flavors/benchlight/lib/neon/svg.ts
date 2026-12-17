@@ -85,6 +85,55 @@ export function drawingOf(sign: Sign, margin = MARGIN): SignDrawing {
 
 /* ---- the bench as the eye sees it ---- */
 
+/** Drawing units a simplified line may stray: under half a CSS pixel. */
+const TOLERANCE = 0.6;
+
+const whole = (v: number) => {
+  const n = Math.round(v);
+  return Object.is(n, -0) ? 0 : n;
+};
+
+/**
+ * The points of a line worth keeping (Ramer-Douglas-Peucker): every
+ * point left out lies within `tolerance` of the line kept.
+ */
+function simplify(xs: number[], ys: number[], tolerance: number): number[] {
+  const n = xs.length;
+  if (n < 3) return xs.map((_, i) => i);
+  const kept = new Array<boolean>(n).fill(false);
+  kept[0] = kept[n - 1] = true;
+  const stack: [number, number][] = [[0, n - 1]];
+  for (let span = stack.pop(); span; span = stack.pop()) {
+    const [a, b] = span;
+    const ax = xs[a] ?? 0;
+    const ay = ys[a] ?? 0;
+    const dx = (xs[b] ?? 0) - ax;
+    const dy = (ys[b] ?? 0) - ay;
+    const len = Math.hypot(dx, dy);
+    let far = -1;
+    let most = tolerance;
+    for (let i = a + 1; i < b; i++) {
+      const px = (xs[i] ?? 0) - ax;
+      const py = (ys[i] ?? 0) - ay;
+      const off =
+        len > 1e-9 ? Math.abs(px * dy - py * dx) / len : Math.hypot(px, py);
+      if (off > most) {
+        most = off;
+        far = i;
+      }
+    }
+    if (far >= 0) {
+      kept[far] = true;
+      stack.push([a, far], [far, b]);
+    }
+  }
+  const out: number[] = [];
+  kept.forEach((k, i) => {
+    if (k) out.push(i);
+  });
+  return out;
+}
+
 export type BenchUnitDrawing = {
   fill: Fill;
   /** The glass at the face, and the painted runs behind it (drops included). */
@@ -127,17 +176,28 @@ export function benchDrawingOf(sign: Sign): BenchDrawing {
   const view = viewOf(sign);
   const p = { x: 0, y: 0, depth: 1 };
   const k = VIEW_UNIT;
-  const at = (x: number, y: number, z: number) => {
-    project(view, x, y, z, p);
-    const r = (v: number) => Math.round(v * k * 10) / 10;
-    return `${r(p.x)} ${r(-p.y)}`;
-  };
+  /** A 3D line projected, simplified to within `TOLERANCE`, as path data. */
   const trail = (points: readonly Pt[], z?: number) => {
+    const xs: number[] = [];
+    const ys: number[] = [];
+    for (const q of points) {
+      project(view, q.x, q.y, z ?? q.z, p);
+      xs.push(p.x * k);
+      ys.push(-p.y * k);
+    }
+    const keep = simplify(xs, ys, TOLERANCE);
     let d = "";
-    points.forEach((q, i) => {
-      d += `${i === 0 ? "M" : "L"}${at(q.x, q.y, z ?? q.z)}`;
-    });
-    return d;
+    let last = "";
+    let n = 0;
+    // After the first lineto, the pairs that follow are linetos too.
+    for (const i of keep) {
+      const pair = `${whole(xs[i] ?? 0)} ${whole(ys[i] ?? 0)}`;
+      if (pair === last) continue;
+      d += `${n === 0 ? "M" : n === 1 ? "L" : " "}${pair}`;
+      last = pair;
+      n++;
+    }
+    return n > 1 ? d : "";
   };
   const scaleAt = (z: number) => {
     project(view, view.target.x, view.target.y, z, p);
@@ -243,11 +303,13 @@ export function benchDrawingOf(sign: Sign): BenchDrawing {
     })
   );
   project(view, sign.box.x0 - 0.9, sign.box.y0 - 0.85, 0, p);
+  // Lettered on the paper nearer the eye than the sign's middle: its scale.
+  const near = k / p.depth;
   const job = {
     x: Math.round(p.x * k),
     y: Math.round(-p.y * k),
-    size: Math.round(JOB_SIZE * paper * 10) / 10,
-    lead: Math.round(JOB_SIZE * 1.5 * paper * 10) / 10,
+    size: Math.round(JOB_SIZE * near * 10) / 10,
+    lead: Math.round(JOB_SIZE * 1.5 * near * 10) / 10,
   };
   const hw = view.hw * k;
   const hh = view.hh * k;
