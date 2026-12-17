@@ -1,3 +1,4 @@
+import { firstBand, nextBand } from "@/flavors/ebru/lib/bands";
 import { decodePull } from "@/flavors/ebru/lib/marbling/board";
 import {
   MARBLE_GLSL,
@@ -43,10 +44,14 @@ type Pulling = {
   gpu: boolean;
   /** The GL side this pull's ops were uploaded to. */
   on: Gl | null;
-  /** The GPU's band in flight: its fence, rows, and when it was drawn. */
+  /**
+   * The GPU's band in flight: its fence, rows, when it was drawn, and how
+   * many times its fence has been looked at.
+   */
   fence: WebGLSync | null;
   rows: number;
   drawnAt: number;
+  looks: number;
   /** Script only: where the bands go; the job's canvas gets it whole. */
   scratch: CanvasRenderingContext2D | null;
 };
@@ -275,6 +280,7 @@ function drawBand(g: Gl, p: Pulling, from: number, to: number) {
   gl.flush();
   p.rows = to - from;
   p.drawnAt = performance.now();
+  p.looks = 0;
 }
 
 /** Copies the finished pull out of the GL canvas into the job's canvas. */
@@ -356,6 +362,7 @@ function begin(job: Job, script = false): Pulling | null {
     fence: null,
     rows: 0,
     drawnAt: 0,
+    looks: 0,
     scratch,
   };
 }
@@ -363,14 +370,10 @@ function begin(job: Job, script = false): Pulling | null {
 /** Milliseconds of script a frame (or an idle moment) may spend. */
 const FRAME_BUDGET = 8;
 /**
- * Milliseconds of GPU a band should take: a band that took longer (to the
- * frame it was seen done in) halves the next, one done by the next frame
- * doubles it.
+ * Rows of the next GPU band (0: none drawn yet, so the first is sized from
+ * the sheet's width; see `nextBand`); the script's from its measured cost.
  */
-const GPU_BAND = 40;
-const GPU_QUICK = 20;
-/** Rows of the next GPU band; the script's from its measured cost. */
-let gpuRows = 2;
+let gpuRows = 0;
 /** Seconds a pixel took in script, measured on the last band. */
 let scriptPerPixel = 0;
 let current: Pulling | null = null;
@@ -448,6 +451,7 @@ function step(ms: number, whole = false): Stepped {
   }
   const { gl } = g;
   if (p.fence) {
+    p.looks++;
     const done =
       whole || gl.getSyncParameter(p.fence, gl.SYNC_STATUS) === gl.SIGNALED;
     if (!done) return "wait";
@@ -455,9 +459,7 @@ function step(ms: number, whole = false): Stepped {
     p.fence = null;
     if (!whole) {
       const took = performance.now() - p.drawnAt;
-      if (took > GPU_BAND) gpuRows = Math.max(1, Math.floor(p.rows / 2));
-      else if (took < GPU_QUICK || p.rows >= gpuRows)
-        gpuRows = Math.min(GPU_MAX, p.rows * 2);
+      gpuRows = nextBand(p.rows, took, p.looks === 1, GPU_MAX);
     }
     p.row += p.rows;
     p.rows = 0;
@@ -467,6 +469,7 @@ function step(ms: number, whole = false): Stepped {
     current = null;
     return "more";
   }
+  if (gpuRows <= 0) gpuRows = firstBand(p.w);
   const to = whole ? p.h : Math.min(p.h, p.row + gpuRows);
   drawBand(g, p, p.row, to);
   if (whole) return step(ms, whole);

@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 import {
   createBathWorld,
-  nextBand,
   type Painter,
 } from "@/flavors/ebru/components/scene/bath-world";
 import { stylus } from "@/flavors/ebru/components/scene/pointer";
+import { firstBand, nextBand } from "@/flavors/ebru/lib/bands";
 import { encodeBoard, sheetItem } from "@/flavors/ebru/lib/marbling/board";
 import { setPageHover } from "@/flavors/ebru/lib/marbling/hover";
 import { request, takeRequest } from "@/flavors/ebru/lib/marbling/requests";
@@ -290,13 +290,22 @@ describe("the bath world", () => {
   });
 
   it("sizes a band from how long the last took", () => {
-    expect(nextBand(16, 80, 400)).toBe(8);
-    expect(nextBand(16, 5, 400)).toBe(32);
-    expect(nextBand(16, 30, 400)).toBe(16);
-    expect(nextBand(300, 5, 400)).toBe(400);
-    expect(nextBand(2, 200, 400)).toBe(2);
+    // Done at the first look, and quickly: doubles, up to the most.
+    expect(nextBand(16, 5, true, 400)).toBe(32);
+    expect(nextBand(300, 5, true, 400)).toBe(400);
+    // Done at the first look but slowly (every frame waits on the GPU):
+    // keeps its size, neither growing nor collapsing.
+    expect(nextBand(16, 90, true, 400)).toBe(16);
+    // Still drawing at the first look, and long: halves, never below 1.
+    expect(nextBand(16, 80, false, 400)).toBe(8);
+    expect(nextBand(1, 200, false, 400)).toBe(1);
+    // Neither quick nor slow keeps it.
+    expect(nextBand(16, 30, false, 400)).toBe(16);
     // The first band has no time to go by.
-    expect(nextBand(16, -1, 400)).toBe(16);
+    expect(nextBand(16, -1, true, 400)).toBe(16);
+    // A first band is about 16 thousand pixels.
+    expect(firstBand(1024)).toBe(16);
+    expect(firstBand(0)).toBe(16384);
   });
 
   it("holds the stylus off while the made sheet is drawn, and drops a new sheet's bands", async () => {

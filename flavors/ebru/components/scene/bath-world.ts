@@ -1,3 +1,4 @@
+import { firstBand, nextBand } from "@/flavors/ebru/lib/bands";
 import { decodeBoard, sheetItem } from "@/flavors/ebru/lib/marbling/board";
 import { MAX_INKS, MAX_OPS } from "@/flavors/ebru/lib/marbling/glsl";
 import { onPageHover, pageHover } from "@/flavors/ebru/lib/marbling/hover";
@@ -73,26 +74,8 @@ const DROP_R = 0.055;
 const WARM_DONE = 6;
 /** Seconds for the keyboard's comb to cross the bath. */
 const COMB_TIME = 1.2;
-/**
- * Milliseconds of GPU a band of the made sheet should take: a band that
- * took longer (to when its fence was seen) halves the next, a quick one
- * doubles it.
- */
-const BAND_SLOW = 40;
-const BAND_FAST = 20;
 /** Milliseconds between looks at a fence. */
 const POLL = 16;
-
-/**
- * Rows of the next band of a made sheet `h` rows high, from the last
- * band's `rows` and how long it `took` (ms; negative before the first).
- */
-export function nextBand(rows: number, took: number, h: number) {
-  if (took < 0) return rows;
-  if (took > BAND_SLOW) return Math.max(2, Math.floor(rows / 2));
-  if (took < BAND_FAST) return Math.min(h, rows * 2);
-  return rows;
-}
 
 /** What the bath needs of the renderer (a WebGLRenderer). */
 export type Painter = Pick<
@@ -758,12 +741,14 @@ export function createBathWorld() {
    * (the canvas is read back at the frame's commit on a software GL, which
    * would wait for everything queued).
    */
-  function runOff(task: (took: number) => boolean) {
+  function runOff(task: (took: number, first: boolean) => boolean) {
     cancelOff();
     const gen = offGen;
     let issued = -1;
+    let looks = 0;
     const next = () => {
       if (gen !== offGen) return;
+      looks++;
       if (!passed(offFence)) {
         setTimeout(next, POLL);
         return;
@@ -776,13 +761,14 @@ export function createBathWorld() {
       const autoClear = r.autoClear;
       r.autoClear = false;
       gl = r;
-      const more = task(took);
+      const more = task(took, looks === 1);
       gl = null;
       r.setRenderTarget(before);
       r.autoClear = autoClear;
       if (!more) return;
       issued = performance.now();
       offFence = fenceOn(r);
+      looks = 0;
       setTimeout(next, offFence ? POLL : 0);
     };
     setTimeout(next, 0);
@@ -810,7 +796,7 @@ export function createBathWorld() {
     rough = true;
     finishing = ready;
     finishRow = 0;
-    bandRows = Math.max(4, Math.ceil(built.dyeSize.y / 32));
+    bandRows = firstBand(built.dyeSize.x);
     runOff(finishStep);
   }
 
@@ -820,12 +806,12 @@ export function createBathWorld() {
     finishRow = 0;
   }
 
-  function finishStep(took: number): boolean {
+  function finishStep(took: number, first: boolean): boolean {
     const b = built;
     const ready = finishing;
     if (!b || !ready) return false;
     const h = b.dyeSize.y;
-    bandRows = nextBand(bandRows, took, h);
+    bandRows = nextBand(bandRows, took, first, h);
     if (finishRow >= h) {
       swap(b.dye);
       rough = false;
