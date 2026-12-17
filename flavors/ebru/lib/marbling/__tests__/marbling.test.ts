@@ -154,23 +154,51 @@ describe("sheets from projects", () => {
     }
   });
 
-  it("inks most of a combed sheet: paper shows only in its veins", () => {
-    const s = sheetFor(source({ status: "active", stack: 3 }), 1, 2025);
-    const rgb = pull(s.ops, s.inks, s.paper, 40, 20, CROPS.wide);
-    const prog = compile(s.ops);
-    let bare = 0;
-    for (let i = 0; i < 400; i++) {
-      if (
-        inkAt(prog, 0.05 + (i % 20) * 0.1, 0.025 + Math.floor(i / 20) * 0.05, {
-          x: 0,
-          y: 0,
-        }) === BARE
-      )
-        bare++;
+  it("leaves no paper bare on a stone or a combed sheet: the ground fills the veins", () => {
+    const cases: Partial<SheetSource>[] = [
+      { status: "archived", stack: 1, year: 2025 },
+      { status: "archived", stack: 4, year: 2018 },
+      { status: "maintained", stack: 4, year: 2023 },
+      { status: "active", stack: 3, year: 2024 },
+      { status: "active", stack: 6, featured: true, year: 2025 },
+    ];
+    for (const patch of cases) {
+      const s = sheetFor(source(patch), 1, 2025);
+      const prog = compile(s.ops);
+      const p = { x: 0, y: 0 };
+      let bare = 0;
+      for (let i = 0; i < 400; i++) {
+        const x = 0.05 + (i % 20) * 0.1;
+        const y = 0.025 + Math.floor(i / 20) * 0.05;
+        if (inkAt(prog, x, y, p) === BARE) bare++;
+      }
+      expect(bare).toBe(0);
+      // The first pot is the ground: the most ink a sheet takes is the set.
+      expect(s.inks.length).toBeLessThanOrEqual(5);
     }
-    expect(rgb.length).toBe(40 * 20 * 3);
-    // Paper shows only in the fine veins between stones.
-    expect(bare / 400).toBeLessThan(0.25);
+  });
+
+  it("throws an old stone finer than a new one", () => {
+    const fresh = sheetFor(source({ status: "archived", year: 2025 }), 0, 2025);
+    const old = sheetFor(source({ status: "archived", year: 2019 }), 0, 2025);
+    expect(old.drops).toBeGreaterThan(fresh.drops);
+  });
+
+  it("keeps the bouquet's swing under its tine's reach, so the walk back is exact", () => {
+    const s = sheetFor(source({ status: "active", stack: 6 }), 0, 2025);
+    expect(s.family).toBe("bouquet");
+    const swing = s.ops.find((op) => op.kind === "serpentine");
+    if (swing?.kind !== "serpentine") throw new Error("no bouquet comb");
+    const reach =
+      (swing.z / swing.lambda) * swing.amp * ((2 * Math.PI) / swing.period);
+    expect(reach).toBeLessThan(1);
+    // Forward then back lands where it started.
+    const prog = compile([swing]);
+    const p = { x: 0.73, y: 0.41 };
+    apply(swing, p);
+    undo(prog, 0, 1, p);
+    expect(p.x).toBeCloseTo(0.73, 4);
+    expect(p.y).toBeCloseTo(0.41, 4);
   });
 });
 

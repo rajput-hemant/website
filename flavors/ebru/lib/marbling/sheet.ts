@@ -174,18 +174,67 @@ const clampStack = (n: number) =>
 
 type Rng = () => number;
 
-/** How much more ink than the bath's area is thrown, to cover it. */
+/** How much more ink than the bath's area a combed ground throws. */
 const COVER = 1.7;
 
-/** The most drops a stone ground takes, leaving room in the shader's walk. */
-const STONE_DROPS = 440;
+/**
+ * The most drops a stone ground takes, leaving room in the shader's walk
+ * (512) for the ground's flood and the rakes. A plain stone has no rakes.
+ */
+const STONE_DROPS = { combed: 440, plain: 496 };
+
+/** Scatters `n` drops of ink `k`, radius about `r`, over a w by h field. */
+function sprinkle(
+  ops: Op[],
+  rng: Rng,
+  k: number,
+  n: number,
+  r: number,
+  field: { margin: number; w: number; h: number },
+  jitter: number
+) {
+  const { margin, w, h } = field;
+  // A jittered grid of about n cells over the bath and its margin.
+  const cols = Math.max(2, Math.round(Math.sqrt((n * w) / h)));
+  const rows = Math.max(2, Math.round(n / cols));
+  const cw = w / cols;
+  const ch = h / rows;
+  const cells: number[] = [];
+  for (let i = 0; i < cols * rows; i++) cells.push(i);
+  // Thrown in a shuffled order, as a brush is shaken over the bath.
+  for (let i = cells.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    const t = cells[i] ?? 0;
+    cells[i] = cells[j] ?? 0;
+    cells[j] = t;
+  }
+  const lo = 0.5 - jitter / 2;
+  // Rounding the grid may give a few cells more than n: the shuffle
+  // leaves the spare ones out at random.
+  for (const cell of cells.slice(0, n)) {
+    const cx = cell % cols;
+    const cy = Math.floor(cell / cols);
+    ops.push({
+      kind: "drop",
+      x: -margin + (cx + lo + rng() * jitter) * cw,
+      y: -margin + (cy + lo + rng() * jitter) * ch,
+      r: r * (0.86 + rng() * 0.28),
+      ink: k,
+    });
+  }
+}
 
 /**
- * A stone ground: each colour sprinkled over the whole bath (and a margin,
- * so the edges are inked too) on a jittered grid, each later colour in
- * larger drops, the last largest, so the earlier ones are pushed into veins.
- * `fine` makes the drops smaller (an old sheet's finer stone, or a ground
- * meant for combing).
+ * A stone ground. The first pot (the set's ground) is floated over the
+ * whole bath and a margin, as the first colour on a fresh size always
+ * spreads furthest; every later colour is sprinkled over it, so the
+ * earlier ones are pushed into veins and no paper is left bare.
+ *
+ * A plain stone (battal) throws its last colour as stones packed edge to
+ * edge on an even grid, so each presses its neighbours into a polygon and
+ * the colours before it close to thin veins between them; `fine` throws
+ * more of them, smaller (an old sheet's finer stone). A ground for combing
+ * is even, every colour in drops of one size, so each makes stripes.
  */
 function stone(
   ops: Op[],
@@ -194,67 +243,42 @@ function stone(
   fine: number,
   combed: boolean
 ) {
-  // The share of the bath each colour ends with, earliest first. A plain
-  // stone leaves the last colour most of the sheet and the rest as veins;
-  // a ground for combing is more even, so every colour makes stripes.
-  const shares = combed
-    ? [0.2, 0.24, 0.26, 0.3, 0.3]
-    : inks <= 2
-      ? [0.24, 0.76]
-      : inks === 3
-        ? [0.13, 0.17, 0.7]
-        : [0.09, 0.11, 0.14, 0.66];
   // Rakes draw ink in from past the edges: the ground reaches further.
-  const margin = combed ? 0.32 : 0.1;
+  const margin = combed ? 0.32 : 0.06;
   const w = 2 + margin * 2;
   const h = 1 + margin * 2;
-  const total = shares.slice(0, inks).reduce((n, v) => n + v, 0);
-  // A stone is small: a thumbnail's width on a full sheet.
-  const radius = (k: number) =>
-    (combed ? 0.15 : k === inks - 1 ? 0.07 : 0.05) * fine;
-  // Each drop pushes everything before it outward, some of it past the
-  // edges, so a marbler throws well over the bath's area to cover it.
-  const countOf = (k: number, r: number) =>
-    Math.max(
+  const field = { margin, w, h };
+  ops.push({ kind: "drop", x: 1, y: 0.5, r: Math.hypot(w, h), ink: 0 });
+  const colours = inks - 1;
+  if (colours < 1) return;
+  if (combed) {
+    // Each drop pushes everything before it outward, some of it past the
+    // edges, so a marbler throws well over the bath's area to cover it.
+    const r0 = 0.15 * fine;
+    const each = Math.round((COVER * w * h) / (inks * Math.PI * r0 * r0));
+    const n = Math.max(
       6,
-      Math.round(
-        (COVER * w * h * ((shares[k] ?? 0.3) / total)) / (Math.PI * r * r)
-      )
+      Math.min(each, Math.floor(STONE_DROPS.combed / colours))
     );
-  let thrown = 0;
-  for (let k = 0; k < inks; k++) thrown += countOf(k, radius(k));
-  // The live bath walks at most STONE_DROPS drops of stone: past that the
-  // stones grow, keeping the same cover.
-  const grow = Math.max(1, Math.sqrt(thrown / STONE_DROPS));
-  for (let k = 0; k < inks; k++) {
-    const r = radius(k) * grow;
-    const n = countOf(k, r);
-    // A jittered grid of about n cells over the bath and its margin.
-    const cols = Math.max(2, Math.round(Math.sqrt((n * w) / h)));
-    const rows = Math.max(2, Math.round(n / cols));
-    const cw = w / cols;
-    const ch = h / rows;
-    const cells: number[] = [];
-    for (let i = 0; i < cols * rows; i++) cells.push(i);
-    // Thrown in a shuffled order, as a brush is shaken over the bath.
-    for (let i = cells.length - 1; i > 0; i--) {
-      const j = Math.floor(rng() * (i + 1));
-      const t = cells[i] ?? 0;
-      cells[i] = cells[j] ?? 0;
-      cells[j] = t;
-    }
-    for (const cell of cells) {
-      const cx = cell % cols;
-      const cy = Math.floor(cell / cols);
-      ops.push({
-        kind: "drop",
-        x: -margin + (cx + 0.15 + rng() * 0.7) * cw,
-        y: -margin + (cy + 0.15 + rng() * 0.7) * ch,
-        r: r * (0.72 + rng() * 0.56),
-        ink: k,
-      });
-    }
+    // Past the cap the stones grow, keeping the same cover.
+    const r = r0 * Math.sqrt(each / n);
+    for (let k = 1; k < inks; k++) sprinkle(ops, rng, k, n, r, field, 0.7);
+    return;
   }
+  // The newest sheet's stone is broad; each year back throws more, finer.
+  const budget = Math.round(STONE_DROPS.plain * Math.min(1, (0.8 / fine) ** 2));
+  const veins = colours > 1 ? Math.round(budget * 0.22) : 0;
+  const stones = budget - veins;
+  // Veins: the middle colours, thrown wide and thin before the stones.
+  for (let k = 1; k < inks - 1; k++) {
+    const n = Math.max(6, Math.round(veins / (colours - 1)));
+    const r = Math.sqrt((0.3 * w * h) / (Math.PI * n * (colours - 1)));
+    sprinkle(ops, rng, k, n, r, field, 0.7);
+  }
+  // Stones about half their spacing in radius: close to touching once
+  // the later ones have pushed the earlier ones up against each other.
+  const spacing = Math.sqrt((w * h) / stones);
+  sprinkle(ops, rng, inks - 1, stones, spacing * 0.62, field, 0.4);
 }
 
 /** Floated rings: ink and clear size touched in turn at a few centres. */
@@ -316,7 +340,14 @@ export function sheetFor(
   const count = floating
     ? Math.min(set.length, stack >= 4 ? 3 : 2)
     : Math.min(set.length, 3 + (stack >= 4 ? 1 : 0) + (featured ? 1 : 0));
-  const inkIds = set.slice(set.length - count);
+  // A stone is floated on the set's ground (its first pot), which ends in
+  // the veins; floated rings take theirs straight from the set.
+  const thrown = set.slice(set.length - count);
+  const ground = set[0];
+  const inkIds =
+    floating || ground === undefined || thrown.includes(ground)
+      ? thrown
+      : [ground, ...thrown];
   const inks = inkIds.map((id) => PIGMENTS[id]);
   const paperIds: PaperId[] = floating
     ? ["kozo", "wove"]
@@ -363,7 +394,16 @@ export function sheetFor(
   } else {
     // Older sheets break into a finer stone; combed grounds are finer still.
     const fine = Math.max(0.64, 1 - age * 0.06);
-    stone(ops, inks.length, rng, fine, family !== "battal");
+    // A bouquet's fans want several colours in every arch: a finer ground,
+    // drawn into narrower stripes.
+    const bouquet = family === "bouquet";
+    stone(
+      ops,
+      inks.length,
+      rng,
+      bouquet ? fine * 0.6 : fine,
+      family !== "battal"
+    );
     if (family !== "battal") {
       // Gel-git: a stylus drawn across and back on lines 3 cm apart, then
       // up and down on lines 2 to 3 cm apart, drawing the stone into
@@ -420,19 +460,25 @@ export function sheetFor(
       passes++;
       pitch = fineComb;
     }
-    if (family === "bouquet") {
-      // A wide comb drawn down with a swing from side to side, gently, so
-      // every arch is carried into a fan and none folds over.
-      const wide = 0.09 + rng() * 0.03;
+    if (bouquet) {
+      // The bouquet comb: tines three nonpareil rows apart, drawn along
+      // the stripes with a quick swing from side to side, so each run of
+      // arches is caught on a tine and opened into a fan. The swing is
+      // kept under the tine's reach (z / lambda * amp * 2pi / period < 1),
+      // so no fan folds over itself and the walk back stays exact.
+      const wide = fineComb * 3;
+      const lambda = fineComb * 0.5;
+      const period = fineComb * 4;
+      const z = 0.12;
       ops.push({
         kind: "serpentine",
         axis: 1,
-        z: 0.07,
-        lambda: 0.05,
+        z,
+        lambda,
         pitch: wide,
         offset: rng() * wide,
-        amp: 0.03,
-        period: 0.28 + rng() * 0.06,
+        amp: (0.85 * lambda * period) / (z * 2 * Math.PI),
+        period,
       });
       passes++;
     }
