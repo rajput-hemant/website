@@ -9,7 +9,21 @@ import {
   observeOnce,
 } from "@/lib/motion/entrance";
 
-const loadGsap = () => import("@/lib/motion/gsap");
+const loadGsap = () => import("@/lib/motion/split-text");
+
+/**
+ * Runs `task` once the browser is idle. The preload waits for it: SplitText
+ * builds the page's first Intl object at import, whose ICU setup would
+ * otherwise land among the hydration tasks.
+ */
+function whenIdle(task: () => void): () => void {
+  if (typeof window.requestIdleCallback === "function") {
+    const id = window.requestIdleCallback(task, { timeout: 2000 });
+    return () => window.cancelIdleCallback(id);
+  }
+  const id = window.setTimeout(task, 300);
+  return () => window.clearTimeout(id);
+}
 
 /**
  * SplitText's options as autoSplit actually uses them. GSAP declares
@@ -81,15 +95,19 @@ export function useSplitReveal<T extends HTMLElement>() {
       };
     }
 
+    let cancelPreload: (() => void) | undefined;
     const stopPreload = observeOnce(
       el,
-      () => void loadGsap(),
+      () => {
+        cancelPreload = whenIdle(() => void loadGsap());
+      },
       "0px 0px 100% 0px"
     );
     const stopReveal = observeOnce(el, () => void split(false));
     return () => {
       cancelled = true;
       stopPreload();
+      cancelPreload?.();
       stopReveal();
       revert?.();
     };
