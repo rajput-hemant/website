@@ -6,6 +6,7 @@ import { ExternalLink as Jacquard } from "@/flavors/jacquard/components/ui/exter
 import { ExternalLink as Maquette } from "@/flavors/maquette/components/ui/external-link";
 import { ExternalLink as Minimal } from "@/flavors/minimal/components/ui/external-link";
 import { ExternalLink as Mission } from "@/flavors/mission/components/ui/external-link";
+import { ExternalLink as Nephele } from "@/flavors/nephele/components/ui/external-link";
 import { ExternalLink as Press } from "@/flavors/press/components/ui/external-link";
 import { ExternalLink as Surface } from "@/flavors/surface/components/ui/primitives";
 import { ExternalLink as Survey } from "@/flavors/survey/components/ui/external-link";
@@ -27,6 +28,7 @@ const LINKS: [string, Anchor][] = [
   ["maquette", Maquette],
   ["minimal", Minimal],
   ["mission", Mission],
+  ["nephele", Nephele],
   ["press", Press],
   ["survey", Survey],
   ["timetable", Timetable],

@@ -1,0 +1,677 @@
+import { cloudItem, decodeBoard } from "@/flavors/nephele/lib/atlas/board";
+import {
+  cloudFor,
+  flatBase,
+  latestYear,
+  type Cloud,
+} from "@/flavors/nephele/lib/atlas/cloud";
+import {
+  fitCloud,
+  FRAME_H,
+  toU,
+  toV,
+  type Shape,
+} from "@/flavors/nephele/lib/atlas/frame";
+import { onGust, takeGust } from "@/flavors/nephele/lib/atlas/gust";
+import { onPageHover, pageHover } from "@/flavors/nephele/lib/atlas/hover";
+import type { Light } from "@/flavors/nephele/lib/atlas/light";
+import { lightNow } from "@/flavors/nephele/lib/atlas/observer";
+import {
+  bakeVolume,
+  GRID,
+  NOISE,
+  noiseVolume,
+  SIGMA,
+  VOXELS,
+} from "@/flavors/nephele/lib/atlas/volume";
+import {
+  Color,
+  Data3DTexture,
+  Group,
+  LinearFilter,
+  Mesh,
+  PlaneGeometry,
+  RedFormat,
+  RepeatWrapping,
+  RGFormat,
+  ShaderMaterial,
+  UnsignedByteType,
+  Vector2,
+  Vector3,
+  Vector4,
+} from "three";
+
+import { kick, motionOn, settle } from "@/lib/scene/clock";
+import { tokenColor, watchTheme } from "@/lib/scene/colors";
+import { sceneStore } from "@/lib/scene/store";
+
+import { wind as pointerWind } from "./pointer";
+
+/** Seconds for a cloud to condense on arrival, and to clear when it goes. */
+const FORM_FIRST = 2.6;
+const FORM = 1.5;
+const CLEAR = 0.8;
+/** How fast the wind dies, per second. */
+const CALM = 2.4;
+/** The wind's springs: the drift and the shear and how they are damped. */
+const DRIFT_K = 9;
+const DRIFT_C = 5.2;
+const SHEAR_K = 7;
+const SHEAR_C = 4.2;
+/** How far the wind may carry or shear a cloud, in stage widths. */
+const MOST_DRIFT = 0.055;
+const MOST_SHEAR = 0.07;
+/** A frame slower than this, SLOW_FRAMES in a row, hurries the forming. */
+const SLOW_FRAME = 0.1;
+const SLOW_FRAMES = 3;
+/** Below this everything is still and the clock may sleep. */
+const STILL = 0.0004;
+/** Ray steps through a cloud at each tier. */
+const STEPS: Record<1 | 2, number> = { 1: 18, 2: 36 };
+const MAX_STEPS = 48;
+
+const VERTEX = /* glsl */ `
+uniform vec4 uRect;
+uniform vec2 uFrame;
+varying vec2 vFrame;
+void main() {
+  vec2 uv = position.xy * 0.5 + 0.5;
+  vec2 f = vec2(mix(uRect.x, uRect.z, uv.x), mix(uRect.w, uRect.y, uv.y));
+  vFrame = f;
+  gl_Position = vec4(f.x / uFrame.x * 2.0 - 1.0, 1.0 - f.y / uFrame.y * 2.0, 0.0, 1.0);
+}
+`;
+
+/*
+ * A short march front to back through the baked volume: density and the
+ * sunlight reaching each cell come from one texture read, the billows
+ * from two reads of a tiling noise that the wind carries along. Lit by
+ * the baked sun (with a powder term, so the edges facing the light are
+ * darker and the masses read as heaps) and an ambient from the sky above
+ * to the shadowed base.
+ */
+const FRAGMENT = /* glsl */ `
+precision highp sampler3D;
+uniform sampler3D uVolume;
+uniform sampler3D uNoise;
+uniform vec4 uFit;
+uniform vec3 uBoxMin;
+uniform vec3 uBoxSize;
+uniform float uSteps;
+uniform float uCover;
+uniform float uDrift;
+uniform float uShear;
+uniform float uLift;
+uniform float uTop;
+uniform float uErode;
+uniform float uSigma;
+uniform float uOpacity;
+uniform float uFlat;
+uniform vec3 uAdvect;
+uniform vec3 uSun;
+uniform vec3 uSky;
+uniform vec3 uShade;
+uniform vec3 uDeep;
+varying vec2 vFrame;
+
+float hash12(vec2 p) {
+  vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+  p3 += dot(p3, p3.yzx + 33.33);
+  return fract((p3.x + p3.y) * p3.z);
+}
+
+void main() {
+  float x = (vFrame.x - uFit.x) / uFit.z;
+  float y = (uFit.y - vFrame.y) / uFit.z;
+  float h = clamp((y - uFit.w) / max(uTop - uFit.w, 0.1), 0.0, 1.0);
+  // The wind carries the whole cloud and leans its upper parts further.
+  x -= uDrift + uShear * h * h;
+  y -= uLift * h;
+  vec2 q2 = (vec2(x, y) - uBoxMin.xy) / uBoxSize.xy;
+  if (q2.x < 0.0 || q2.y < 0.0 || q2.x > 1.0 || q2.y > 1.0) discard;
+  float dz = 1.0 / uSteps;
+  float jitter = hash12(gl_FragCoord.xy);
+  float T = 1.0;
+  vec3 col = vec3(0.0);
+  float threshold = 1.0 - uCover;
+  for (int i = 0; i < ${MAX_STEPS}; i++) {
+    if (float(i) >= uSteps) break;
+    float qz = 1.0 - (float(i) + jitter) * dz;
+    vec3 q = vec3(q2, qz);
+    vec2 s = texture(uVolume, q).rg;
+    if (s.r < 0.004) continue;
+    vec3 p = uBoxMin + q * uBoxSize;
+    float n1 = texture(uNoise, p * 0.32 + uAdvect).r;
+    float n2 = texture(uNoise, p * 1.1 - uAdvect * 1.6).r;
+    float billow = n1 * 0.7 + n2 * 0.3;
+    // A heaped cloud keeps its flat base: little erosion where it forms.
+    float floorline = mix(1.0, smoothstep(0.0, 0.1, h), uFlat);
+    float d = (s.r - threshold) - (1.0 - billow) * uErode * (1.0 - s.r * 0.4) * (0.3 + 0.7 * floorline);
+    d = clamp(d * 2.6, 0.0, 1.0);
+    if (d <= 0.0) continue;
+    float a = 1.0 - exp(-d * uSigma * uBoxSize.z * dz);
+    float sun = pow(s.g, 0.75) * (0.5 + 0.5 * billow);
+    float powder = 1.0 - exp(-d * 5.0);
+    float up = smoothstep(0.05, 0.95, q.y);
+    vec3 ambient = mix(uDeep, mix(uShade, uSky, up), 0.35 + 0.65 * up);
+    // Deep inside a mass the sky's light is hidden: the crevices darken.
+    float open = 1.0 - s.r * 0.55;
+    vec3 c = uSun * sun * (0.95 + 1.1 * powder) + ambient * 0.7 * open * open;
+    // The base sits in its own shadow: cooler and darker toward where it forms.
+    c = mix(uDeep * 0.9 + c * 0.35, c, 0.45 + 0.55 * smoothstep(0.0, 0.4, h));
+    col += T * a * c;
+    T *= 1.0 - a;
+    if (T < 0.012) break;
+  }
+  float alpha = (1.0 - T) * uOpacity;
+  if (alpha < 0.003) discard;
+  gl_FragColor = vec4(col / max(1.0 - T, 1e-4), alpha);
+  #include <colorspace_fragment>
+}
+`;
+
+type Layer = {
+  mesh: Mesh<PlaneGeometry, ShaderMaterial>;
+  volume: Data3DTexture;
+  uniforms: ReturnType<typeof layerUniforms>;
+  /** The cloud on this layer, its index on the board, or -1. */
+  cloud: Cloud | null;
+  index: number;
+  /** How condensed it is, 0..1, and where it is going. */
+  cover: number;
+  target: number;
+  /** Seconds a full condensation (or clearing) takes. */
+  pace: number;
+  /** The frame its placement was fitted for. */
+  fitted: Shape | null;
+};
+
+function layerUniforms() {
+  const uVolume: { value: Data3DTexture | null } = { value: null };
+  const uNoise: { value: Data3DTexture | null } = { value: null };
+  return {
+    uVolume,
+    uNoise,
+    uRect: { value: new Vector4() },
+    uFrame: { value: new Vector2(2000, FRAME_H) },
+    uFit: { value: new Vector4() },
+    uBoxMin: { value: new Vector3() },
+    uBoxSize: { value: new Vector3(1, 1, 1) },
+    uSteps: { value: STEPS[2] },
+    uCover: { value: 0 },
+    uDrift: { value: 0 },
+    uShear: { value: 0 },
+    uLift: { value: 0 },
+    uTop: { value: 1 },
+    uErode: { value: 0.42 },
+    uSigma: { value: SIGMA * 1.6 },
+    uOpacity: { value: 1 },
+    uFlat: { value: 0 },
+    uAdvect: { value: new Vector3() },
+    uSun: { value: new Color(1, 1, 1) },
+    uSky: { value: new Color(0.6, 0.7, 0.85) },
+    uShade: { value: new Color(0.5, 0.55, 0.62) },
+    uDeep: { value: new Color(0.3, 0.34, 0.4) },
+  };
+}
+
+/**
+ * The sky as plain three.js under the shared R3F root: the page's cloud,
+ * raymarched through a small baked volume and laid exactly where the plate
+ * draws it, and the one it replaces clearing behind it. The page's hover
+ * chooses the cloud; the pointer (or the page's gust) is a wind that
+ * carries and shears it, then lets it settle. When it is still the world
+ * says so and the clock sleeps. `attach` builds and subscribes; `detach`
+ * unsubscribes and frees every geometry, program and texture, so a later
+ * `attach` starts clean.
+ */
+export function createCloudWorld() {
+  const root = new Group();
+  let built: {
+    geometry: PlaneGeometry;
+    noise: Data3DTexture;
+    front: Layer;
+    back: Layer;
+  } | null = null;
+  let attached = false;
+  let boardKey = "";
+  let board = decodeBoard(null);
+  let latest: number | null = null;
+  let hovered = -1;
+  let shape: Shape | null = null;
+  let light: Light | null = null;
+  let offStore = () => {};
+  let offTheme = () => {};
+  let offHover = () => {};
+  let offGust = () => {};
+
+  /** Baked volumes by board index, for the current light. */
+  const cache = new Map<number, Uint8Array>();
+  let scratch: Float32Array | null = null;
+  let first = true;
+  let frames = 0;
+  /** Consecutive slow frames: a device that cannot keep up. */
+  let slow = 0;
+  let lastWall = 0;
+  let bakes = 0;
+  let published: string | null = null;
+  let publishedIndex = -2;
+
+  /* The wind: velocity, and the drift and shear it drives (stage widths). */
+  let windX = 0;
+  let windY = 0;
+  let drift = 0;
+  let driftV = 0;
+  let shear = 0;
+  let shearV = 0;
+  let lift = 0;
+  let liftV = 0;
+  const advect = new Vector3();
+  const gust: [number, number] = [0, 0];
+
+  const sun = new Color();
+  const sky = new Color();
+  const shade = new Color();
+  const deep = new Color();
+  /** A low sun is a warm one: mixed into the sunlight by its elevation. */
+  const low = new Color("#ffcf9a");
+
+  function makeLayer(geometry: PlaneGeometry, noise: Data3DTexture): Layer {
+    const uniforms = layerUniforms();
+    const volume = new Data3DTexture(
+      new Uint8Array(VOXELS * 2),
+      GRID.x,
+      GRID.y,
+      GRID.z
+    );
+    volume.format = RGFormat;
+    volume.type = UnsignedByteType;
+    volume.minFilter = LinearFilter;
+    volume.magFilter = LinearFilter;
+    volume.unpackAlignment = 1;
+    uniforms.uVolume.value = volume;
+    uniforms.uNoise.value = noise;
+    const material = new ShaderMaterial({
+      uniforms,
+      vertexShader: VERTEX,
+      fragmentShader: FRAGMENT,
+      transparent: true,
+      depthTest: false,
+      depthWrite: false,
+    });
+    const mesh = new Mesh(geometry, material);
+    mesh.frustumCulled = false;
+    mesh.visible = false;
+    root.add(mesh);
+    return {
+      mesh,
+      volume,
+      uniforms,
+      cloud: null,
+      index: -1,
+      cover: 0,
+      target: 0,
+      pace: FORM,
+      fitted: null,
+    };
+  }
+
+  function build() {
+    const geometry = new PlaneGeometry(2, 2);
+    const noise = new Data3DTexture(noiseVolume(), NOISE, NOISE, NOISE);
+    noise.format = RedFormat;
+    noise.type = UnsignedByteType;
+    noise.minFilter = LinearFilter;
+    noise.magFilter = LinearFilter;
+    noise.wrapS = RepeatWrapping;
+    noise.wrapT = RepeatWrapping;
+    noise.wrapR = RepeatWrapping;
+    noise.unpackAlignment = 1;
+    noise.needsUpdate = true;
+    const back = makeLayer(geometry, noise);
+    const front = makeLayer(geometry, noise);
+    back.mesh.renderOrder = 1;
+    front.mesh.renderOrder = 2;
+    built = { geometry, noise, front, back };
+    scratch = new Float32Array(VOXELS);
+  }
+
+  function free() {
+    if (!built) return;
+    for (const layer of [built.front, built.back]) {
+      layer.mesh.removeFromParent();
+      layer.mesh.material.dispose();
+      layer.volume.dispose();
+    }
+    built.geometry.dispose();
+    built.noise.dispose();
+    built = null;
+    scratch = null;
+    cache.clear();
+  }
+
+  function colors() {
+    sun.setStyle(tokenColor("--color-sun", "#fff6e6"));
+    sky.setStyle(tokenColor("--color-cloud-sky", "#a9bdd4"));
+    shade.setStyle(tokenColor("--color-cloud-shade", "#8f99a8"));
+    deep.setStyle(tokenColor("--color-cloud-deep", "#5e6878"));
+    const next = lightNow();
+    if (
+      !light ||
+      next.x !== light.x ||
+      next.y !== light.y ||
+      next.z !== light.z
+    ) {
+      light = next;
+      // A new light: every cloud is baked again as it is shown.
+      cache.clear();
+      if (built) {
+        for (const layer of [built.front, built.back]) {
+          if (layer.cloud) load(layer, layer.cloud, layer.index);
+        }
+      }
+    }
+    if (light && document.documentElement.dataset.theme !== "dark") {
+      sun.lerp(
+        low,
+        Math.min(1, Math.max(0, (32 - light.elevation) / 22)) * 0.55
+      );
+    }
+    if (built) {
+      for (const layer of [built.front, built.back]) {
+        layer.uniforms.uSun.value.copy(sun);
+        layer.uniforms.uSky.value.copy(sky);
+        layer.uniforms.uShade.value.copy(shade);
+        layer.uniforms.uDeep.value.copy(deep);
+      }
+    }
+    kick();
+  }
+
+  /** Puts a cloud's baked volume on a layer (baking it on first sight). */
+  function load(layer: Layer, cloud: Cloud, index: number) {
+    if (!light || !scratch) return;
+    let data = cache.get(index);
+    if (!data) {
+      data = new Uint8Array(VOXELS * 2);
+      bakeVolume(cloud, light, data, scratch);
+      bakes++;
+      cache.set(index, data);
+    }
+    layer.volume.image.data = data;
+    layer.volume.needsUpdate = true;
+    layer.cloud = cloud;
+    layer.index = index;
+    layer.fitted = null;
+    const u = layer.uniforms;
+    u.uBoxMin.value.set(cloud.box.x0, cloud.box.y0, cloud.box.z0);
+    u.uBoxSize.value.set(
+      cloud.box.x1 - cloud.box.x0,
+      cloud.box.y1 - cloud.box.y0,
+      cloud.box.z1 - cloud.box.z0
+    );
+    u.uTop.value = cloud.top;
+    // Thin genera are fainter and more eroded; heaps are dense.
+    const thin = cloud.genus === "cirrus" || cloud.genus === "stratus";
+    u.uErode.value = thin ? 0.7 : 0.62;
+    u.uFlat.value = flatBase(cloud.genus) ? 1 : 0;
+    u.uSigma.value = SIGMA * (thin ? 1.2 : 2.6);
+  }
+
+  /** Lays a layer's quad over its cloud in the current frame. */
+  function place(layer: Layer, frame: Shape) {
+    if (!layer.cloud || layer.fitted === frame) return;
+    layer.fitted = frame;
+    const fit = fitCloud(layer.cloud, frame);
+    const u = layer.uniforms;
+    const box = layer.cloud.box;
+    // Room for the wind on either side, and for the lean aloft.
+    const pad = fit.w * (MOST_DRIFT + MOST_SHEAR) * 1.1;
+    u.uRect.value.set(
+      toU(fit, box.x0) - pad,
+      toV(fit, box.y1) - fit.h * 0.03,
+      toU(fit, box.x1) + pad,
+      toV(fit, box.y0) + fit.h * 0.01
+    );
+    u.uFrame.value.set(fit.w, fit.h);
+    u.uFit.value.set(fit.ox, fit.oy, fit.scale, layer.cloud.base);
+  }
+
+  function readStore() {
+    const next = sceneStore.getState().board ?? "";
+    if (next !== boardKey) {
+      boardKey = next;
+      board = decodeBoard(sceneStore.getState().board);
+      latest = latestYear(board.sources);
+      cache.clear();
+      if (built) {
+        for (const layer of [built.front, built.back]) {
+          layer.cloud = null;
+          layer.index = -1;
+          layer.cover = 0;
+          layer.target = 0;
+          layer.mesh.visible = false;
+        }
+      }
+    }
+  }
+
+  function attach() {
+    if (attached) return;
+    attached = true;
+    build();
+    offStore = sceneStore.subscribe((s, prev) => {
+      if (s.board !== prev.board) {
+        readStore();
+        kick();
+      }
+    });
+    offHover = onPageHover(() => {
+      hovered = pageHover();
+      kick();
+    });
+    offGust = onGust(() => kick());
+    offTheme = watchTheme(colors);
+    readStore();
+    hovered = pageHover();
+    colors();
+  }
+
+  function detach() {
+    if (!attached) return;
+    attached = false;
+    offStore();
+    offTheme();
+    offHover();
+    offGust();
+    offStore = () => {};
+    offTheme = () => {};
+    offHover = () => {};
+    offGust = () => {};
+    free();
+    boardKey = "";
+    board = decodeBoard(null);
+    hovered = -1;
+    shape = null;
+    light = null;
+    first = true;
+    frames = 0;
+    slow = 0;
+    lastWall = 0;
+    published = null;
+    publishedIndex = -2;
+    windX = windY = drift = driftV = shear = shearV = lift = liftV = 0;
+    advect.set(0, 0, 0);
+    settle(false);
+  }
+
+  /** The cloud the page asks for: a pointed-at plate wins over the page's own. */
+  function wanted(): number {
+    if (hovered >= 0 && hovered < board.sources.length) return hovered;
+    if (board.focus >= 0) return board.focus;
+    return board.sources.length > 0 ? 0 : -1;
+  }
+
+  /** Brings cloud `index` forward, clearing the one before behind it. */
+  function choose(index: number) {
+    if (!built) return;
+    const { front, back } = built;
+    if (front.index === index) return;
+    if (back.index === index && back.cloud) {
+      // Coming back to the one still clearing: it condenses again from there.
+      built.front = back;
+      built.back = front;
+    } else {
+      // The front clears behind; the back takes the new cloud.
+      built.front = back;
+      built.back = front;
+      const source = board.sources[index];
+      const incoming = built.front;
+      incoming.cover = 0;
+      if (source) {
+        load(incoming, cloudFor(source, index, latest), index);
+      } else {
+        incoming.cloud = null;
+        incoming.index = -1;
+      }
+    }
+    built.front.target = built.front.cloud ? 1 : 0;
+    built.front.pace = first ? FORM_FIRST : FORM;
+    built.back.target = 0;
+    built.back.pace = CLEAR;
+    built.front.mesh.renderOrder = 2;
+    built.back.mesh.renderOrder = 1;
+    first = false;
+  }
+
+  function tick(width: number, height: number, dt: number) {
+    if (!attached || !built || !width || !height) return;
+    frames++;
+    const frame: Shape = width / height > 1.25 ? "wide" : "tall";
+    if (frame !== shape) shape = frame;
+
+    const chosen = wanted();
+    if (chosen !== built.front.index) choose(chosen);
+    if (chosen !== publishedIndex) {
+      // Made only when the cloud changes: no string per frame.
+      published = chosen >= 0 ? cloudItem(chosen) : null;
+      publishedIndex = chosen;
+      sceneStore.setState({ active: published });
+    } else if (sceneStore.getState().active !== published) {
+      sceneStore.setState({ active: published });
+    }
+
+    const step = Math.min(dt, 1 / 20);
+    const live = motionOn();
+    // On a device drawing under ten frames a second the cloud forms at
+    // once, so the scene settles and frees the page instead of crawling.
+    // Scene time is capped per frame, so this reads the wall clock; a gap
+    // of a second or more is a wake from sleep, not a slow frame.
+    const now = performance.now();
+    const wall = lastWall > 0 ? (now - lastWall) / 1000 : 0;
+    lastWall = now;
+    const lagging = Math.max(wall < 1 ? wall : 0, dt) > SLOW_FRAME;
+    slow = lagging ? slow + 1 : 0;
+    const hurried = slow >= SLOW_FRAMES;
+    let raised = false;
+    const pending = takeGustInto(gust) || pointerWind.take(gust);
+    if (pending && live) {
+      windX = Math.max(-2, Math.min(2, windX + gust[0]));
+      windY = Math.max(-1, Math.min(1, windY + gust[1]));
+      raised = true;
+    }
+
+    // The wind dies away; the cloud is carried, leans, and springs back.
+    const calm = Math.exp(-step * CALM);
+    windX *= calm;
+    windY *= calm;
+    driftV += (windX * 0.5 - DRIFT_K * drift - DRIFT_C * driftV) * step;
+    drift += driftV * step;
+    shearV += (windX * 0.6 - SHEAR_K * shear - SHEAR_C * shearV) * step;
+    shear += shearV * step;
+    liftV += (windY * 0.3 - DRIFT_K * lift - DRIFT_C * liftV) * step;
+    lift += liftV * step;
+    drift = Math.max(-MOST_DRIFT, Math.min(MOST_DRIFT, drift));
+    shear = Math.max(-MOST_SHEAR, Math.min(MOST_SHEAR, shear));
+    lift = Math.max(-MOST_DRIFT, Math.min(MOST_DRIFT, lift));
+    const gusting = Math.abs(windX) + Math.abs(windY);
+    advect.x -= windX * step * 0.06;
+    advect.y -= windY * step * 0.03;
+
+    let forming = false;
+    const steps = STEPS[sceneStore.getState().tier === 2 ? 2 : 1];
+    for (const layer of [built.back, built.front]) {
+      if (layer.cover !== layer.target) {
+        const rate = step / layer.pace;
+        layer.cover =
+          layer.target > layer.cover
+            ? Math.min(layer.target, layer.cover + rate)
+            : Math.max(layer.target, layer.cover - rate);
+        if (!live || hurried) layer.cover = layer.target;
+        forming = forming || layer.cover !== layer.target;
+      }
+      const shown = layer.cloud !== null && layer.cover > 0.001;
+      layer.mesh.visible = shown;
+      if (!shown) continue;
+      place(layer, frame);
+      const u = layer.uniforms;
+      const eased = layer.cover * layer.cover * (3 - 2 * layer.cover);
+      u.uCover.value = eased;
+      u.uOpacity.value = Math.min(1, layer.cover * 1.6);
+      u.uSteps.value = steps;
+      const fit = u.uFit.value;
+      const kmPerWidth = u.uFrame.value.x / Math.max(fit.z, 1e-6);
+      u.uDrift.value = drift * kmPerWidth;
+      u.uShear.value = shear * kmPerWidth;
+      u.uLift.value = lift * kmPerWidth;
+      u.uAdvect.value.copy(advect);
+      if (forming) u.uAdvect.value.y += (1 - layer.cover) * 0.08;
+    }
+
+    const moving =
+      raised ||
+      forming ||
+      gusting > STILL ||
+      Math.abs(drift) + Math.abs(driftV) > STILL ||
+      Math.abs(shear) + Math.abs(shearV) > STILL ||
+      Math.abs(lift) + Math.abs(liftV) > STILL;
+    if (!moving) {
+      // Still: snap the last fraction so the cloud rests exactly in place.
+      windX = windY = drift = driftV = shear = shearV = lift = liftV = 0;
+    }
+    settle(moving);
+  }
+
+  /** The page's gust, if any, into `out`. */
+  function takeGustInto(out: [number, number]): boolean {
+    const g = takeGust();
+    if (!g) return false;
+    out[0] = g[0];
+    out[1] = g[1];
+    return true;
+  }
+
+  return {
+    root,
+    attach,
+    detach,
+    frame: tick,
+    inspect: () => ({
+      built: built !== null,
+      attached,
+      children: root.children.length,
+      shown: built?.front.index ?? -1,
+      clearing: built?.back.cover ?? 0,
+      cover: built?.front.cover ?? 0,
+      wind: windX,
+      drift,
+      shear,
+      frames,
+      bakes,
+      cached: cache.size,
+    }),
+    dispose: detach,
+  };
+}
+
+export type CloudWorld = ReturnType<typeof createCloudWorld>;

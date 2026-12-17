@@ -27,6 +27,10 @@ import {
   defaultPrefs as missionPrefs,
 } from "@/flavors/mission/lib/prefs";
 import {
+  PREFS_KEY as nepheleKey,
+  defaultPrefs as nephelePrefs,
+} from "@/flavors/nephele/lib/prefs";
+import {
   PREFS_KEY as pressKey,
   defaultPrefs as pressPrefs,
 } from "@/flavors/press/lib/prefs";
@@ -74,6 +78,7 @@ export const editionPrefs: Record<LiveFlavorId, EditionPrefs> = {
   mission: { storageKey: missionKey, defaults: missionPrefs },
   maquette: { storageKey: maquetteKey, defaults: maquettePrefs },
   calibre: { storageKey: calibreKey, defaults: calibrePrefs },
+  nephele: { storageKey: nepheleKey, defaults: nephelePrefs },
 };
 
 export function prefsForVariant(

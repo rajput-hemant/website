@@ -1,0 +1,828 @@
+/* Scan only this edition, so another flavor's classes never leak in. */
+@import "tailwindcss" source(none);
+@source "./";
+/* Generated merge tables: their packed strings would read as class names. */
+@source not "./lib/cn-tables.ts";
+@source "../../app/f/nephele";
+@import "../../components/semantic/prefs/color-scheme.css";
+@import "../../components/semantic/command/shortcut-label.css";
+
+/* The pre-paint script resolves `theme: system`, so `dark:` follows data-theme. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+@custom-variant motion (&:where([data-motion="on"], [data-motion="on"] *));
+@custom-variant fine (@media (hover: hover) and (pointer: fine));
+
+/*
+ * The Nephele palette (docs/flavors/nephele.md). By day, a printed plate:
+ * warm plate paper, a blue-black ink, and the sky printed as a wash from a
+ * clear zenith to a paler horizon, the clouds in white with grey-blue
+ * shadow. By night, the same register by moonlight: a deep blue sky with
+ * a last band of twilight at the horizon, the clouds silvered. One accent
+ * only, the observer's vermilion pencil: the cloud's bracket on the
+ * altitude scale, the plate a page is about, the current page, a link
+ * under the hand and the focus ring. Each token is one light-dark() pair,
+ * resolved by color-scheme, which data-theme pins.
+ */
+@theme static {
+  --color-ground: light-dark(#f1efe8, #0d1014);
+  --color-raise: light-dark(#f7f6f1, #13171c);
+  --color-sunk: light-dark(#e6e3da, #090b0e);
+  --color-ink: light-dark(#1b2026, #e7e4dc);
+  --color-soft: light-dark(#434a53, #b8b5ad);
+  --color-faint: light-dark(#5f6770, #8f8d87);
+  --color-line: light-dark(rgb(27 32 38 / 0.14), rgb(231 228 220 / 0.13));
+  --color-line-strong: light-dark(
+    rgb(27 32 38 / 0.46),
+    rgb(231 228 220 / 0.42)
+  );
+
+  --color-accent: light-dark(#ad4126, #f0946f);
+  --color-danger: light-dark(#a3170f, #ff8f7a);
+  --color-focus: light-dark(#ad4126, #f0946f);
+
+  /* The plates: the sheet a plate is printed on and its platemark. */
+  --color-paper: light-dark(#faf9f5, #0a0d11);
+  --color-platemark: light-dark(rgb(40 48 60 / 0.16), rgb(231 228 220 / 0.1));
+
+  /* The printed sky: its zenith, its horizon and the glow of the light. */
+  --color-zenith: light-dark(#86a9ca, #060b15);
+  --color-horizon: light-dark(#e2e7e6, #223046);
+  --color-glow: light-dark(rgb(255 249 232 / 0.85), rgb(196 212 238 / 0.2));
+  --color-earth: light-dark(#d9d6cb, #0b0e12);
+
+  /* The drawn clouds (the poster, the plates and the print). */
+  --color-cloud-lit: light-dark(#ffffff, #c9d1dd);
+  --color-cloud-litlow: light-dark(#dfe4ea, #7e899a);
+  --color-cloud-high: light-dark(#ffffff, #e4e9f1);
+  --color-cloud-shade-draw: light-dark(#bcc5d0, #404a5b);
+  --color-cloud-deep-draw: light-dark(#8994a5, #252c38);
+
+  /* The live sky: read by the scene through tokenColor(). */
+  --color-sun: light-dark(#fff3df, #b9c6dc);
+  --color-cloud-sky: light-dark(#8ea8c6, #1a2436);
+  --color-cloud-shade: light-dark(#7d899a, #161c28);
+  --color-cloud-deep: light-dark(#4f5a6b, #0c1018);
+}
+
+@theme {
+  --font-display: var(--font-book), "EB Garamond", ui-serif, Georgia, serif;
+  --font-sans:
+    var(--font-plate), "IBM Plex Sans Condensed", ui-sans-serif, system-ui,
+    sans-serif;
+  --font-mono: ui-monospace, Menlo, monospace;
+  --font-serif: var(--font-display);
+
+  --text-label: 0.71875rem;
+  --text-label--line-height: 1.35;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.6;
+  --text-base: 1.0625rem;
+  --text-base--line-height: 1.8;
+  --text-lead: clamp(1.1875rem, 1.05rem + 0.4vw, 1.4375rem);
+  --text-lead--line-height: 1.65;
+  --text-h3: clamp(1.3125rem, 1.15rem + 0.5vw, 1.625rem);
+  --text-h3--line-height: 1.3;
+  --text-h2: clamp(1.875rem, 1.4rem + 1.6vw, 2.875rem);
+  --text-h2--line-height: 1.15;
+  --text-title: clamp(2.5rem, 1.6rem + 3.4vw, 4.75rem);
+  --text-title--line-height: 1.05;
+  --text-name: clamp(2.75rem, 1.5rem + 4.6vw, 6rem);
+  --text-name--line-height: 1.02;
+
+  --spacing-gutter: clamp(1.25rem, 0.4rem + 3.4vw, 5rem);
+  --spacing-section: clamp(6rem, 3.5rem + 8vw, 12rem);
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in: cubic-bezier(0.55, 0.05, 0.68, 0.19);
+  --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@layer base {
+  :root {
+    color-scheme: light dark;
+    --duration-press: 110ms;
+    --duration-ui: 220ms;
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+  }
+
+  html {
+    background: var(--color-ground);
+    scrollbar-gutter: stable;
+    scroll-padding-top: 1.5rem;
+  }
+
+  body {
+    min-height: 100svh;
+    overflow-x: clip;
+    color: var(--color-ink);
+    background: var(--color-ground);
+    font-family: var(--font-display);
+    font-size: var(--text-base);
+    line-height: var(--text-base--line-height);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    font-kerning: normal;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-weight: 400;
+    letter-spacing: -0.012em;
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+    hanging-punctuation: first;
+  }
+
+  ::selection {
+    background: var(--color-ink);
+    color: var(--color-ground);
+  }
+
+  :focus-visible {
+    outline: 1.5px solid var(--color-focus);
+    outline-offset: 4px;
+  }
+
+  a {
+    text-underline-offset: 0.24em;
+    text-decoration-thickness: 1px;
+  }
+
+  mark {
+    background: color-mix(in srgb, var(--color-accent) 16%, transparent);
+    color: inherit;
+    padding: 0 0.15em;
+  }
+}
+
+/* Scrollbars: a ground-coloured track and a hairline thumb, violet under the hand. */
+@layer base {
+  html {
+    scrollbar-color: var(--color-line-strong) var(--color-ground);
+  }
+
+  * {
+    scrollbar-width: thin;
+  }
+
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: var(--color-ground);
+  }
+
+  ::-webkit-scrollbar-thumb {
+    border: 3px solid var(--color-ground);
+    background: var(--color-line-strong);
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--color-accent);
+  }
+}
+
+/* Labels: the catalogue's small capitals in the sans, tabular figures. */
+@utility label {
+  font-family: var(--font-sans);
+  font-size: var(--text-label);
+  line-height: var(--text-label--line-height);
+  font-weight: 400;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-faint);
+}
+
+/* A plate caption's voice: the serif, small and soft. */
+@utility caption {
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: 0.005em;
+}
+
+/* Running text set vertically in the margin, as a plate's spine. */
+@utility spine {
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+}
+
+@utility figures {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+@layer components {
+  /* A plate set on the page, with its margins. */
+  .nf-figure {
+    margin-inline: auto;
+    max-width: 104rem;
+    padding-inline: var(--spacing-gutter);
+  }
+
+  /*
+   * The stage: the sky printed as a wash, the glow of the sun (or the moon)
+   * where the visitor's clock puts it, a hairline plate frame. The drawn
+   * clouds and the live canvas share it, and the scale and the letters sit
+   * over both at the same measures.
+   */
+  .nf-stage {
+    container-type: size;
+    background:
+      radial-gradient(
+        circle at var(--nf-glow-u, 28%) var(--nf-glow-v, 22%),
+        var(--color-glow) 0,
+        transparent 46%
+      ),
+      linear-gradient(
+        to bottom,
+        var(--color-zenith) 0%,
+        color-mix(in oklab, var(--color-zenith), var(--color-horizon) 55%) 62%,
+        var(--color-horizon) 100%
+      );
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .nf-stage::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    box-shadow: inset 0 0 0 1px var(--color-line);
+  }
+
+  /* The drawn clouds: shadow tone, lit face and crown, from the tokens. */
+  .nf-c-high {
+    fill: var(--color-cloud-high);
+    opacity: 0.7;
+  }
+
+  .nf-cloud[data-genus="cirrus"] .nf-c-shade {
+    opacity: 0.55;
+  }
+
+  .nf-cloud[data-genus="cirrus"] .nf-c-lit {
+    opacity: 0.85;
+  }
+
+  .nf-cloud[data-genus="stratus"] {
+    opacity: 0.9;
+  }
+
+  .nf-stop-shade {
+    stop-color: var(--color-cloud-shade-draw);
+  }
+
+  .nf-stop-deep {
+    stop-color: var(--color-cloud-deep-draw);
+  }
+
+  .nf-stop-lit {
+    stop-color: var(--color-cloud-lit);
+  }
+
+  .nf-stop-litlow {
+    stop-color: var(--color-cloud-litlow);
+  }
+
+  .nf-stop-zenith {
+    stop-color: var(--color-zenith);
+  }
+
+  .nf-stop-horizon {
+    stop-color: var(--color-horizon);
+  }
+
+  /*
+   * The page's marks: one cloud's drawing, letters, bracket and caption
+   * lines show at a time, the pointed-at one or else the page's own.
+   */
+  .nf-sky .nf-mark {
+    visibility: hidden;
+  }
+
+  .nf-sky .nf-mark[data-hover],
+  .nf-sky:not(:has(.nf-mark[data-hover])) .nf-mark[data-focus] {
+    visibility: visible;
+  }
+
+  .nf-sky .nf-poster-cloud {
+    opacity: 0;
+    transition:
+      opacity 420ms var(--ease-out),
+      visibility 0s 420ms;
+  }
+
+  .nf-sky .nf-poster-cloud[data-hover],
+  .nf-sky:not(:has(.nf-mark[data-hover])) .nf-poster-cloud[data-focus] {
+    opacity: 1;
+    transition: opacity 420ms var(--ease-out);
+  }
+
+  .nf-on-plate {
+    display: grid;
+    gap: 0.125rem;
+  }
+
+  .nf-sky:has(.nf-mark[data-hover]) .nf-on-plate[data-hover] > :first-child {
+    color: var(--color-accent);
+  }
+
+  /* The lettered parts: an observer's italic letter in a ring, and its leader. */
+  .nf-letter {
+    left: var(--tx);
+    top: var(--ty);
+    translate: -50% -50%;
+    display: grid;
+    place-items: center;
+    width: 6cqw;
+    height: 6cqw;
+    border: 1px solid color-mix(in srgb, var(--color-ink) 55%, transparent);
+    border-radius: 50%;
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: 3.6cqw;
+    line-height: 1;
+    padding-bottom: 0.12em;
+    color: var(--color-ink);
+    background: color-mix(in srgb, var(--color-paper) 78%, transparent);
+  }
+
+  @media (min-width: 48rem) {
+    .nf-letter[data-stage="auto"] {
+      left: var(--wx);
+      top: var(--wy);
+      width: 2.5cqw;
+      height: 2.5cqw;
+      font-size: 1.5cqw;
+    }
+  }
+
+  .nf-leader {
+    fill: none;
+    stroke: var(--color-ink);
+    stroke-width: 0.75px;
+    stroke-opacity: 0.6;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .nf-anchor {
+    fill: var(--color-ink);
+    fill-opacity: 0.8;
+  }
+
+  /* The altitude axis: hairlines and small figures in the margin of the sky. */
+  .nf-axis-line {
+    fill: none;
+    stroke: var(--color-ink);
+    stroke-width: 0.75px;
+    stroke-opacity: 0.55;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .nf-axis-label {
+    fill: var(--color-ink);
+    fill-opacity: 0.72;
+    font-family: var(--font-sans);
+    font-variant-numeric: tabular-nums lining-nums;
+    letter-spacing: 0.04em;
+    text-anchor: end;
+    dominant-baseline: central;
+  }
+
+  .nf-bracket {
+    fill: none;
+    stroke: var(--color-accent);
+    stroke-width: 1.5px;
+    vector-effect: non-scaling-stroke;
+  }
+
+  /* The ground, when the plate reaches down to it: the observer's horizon. */
+  .nf-ground > rect {
+    fill: var(--color-earth);
+  }
+
+  .nf-ground > path {
+    fill: none;
+    stroke: var(--color-ink);
+    stroke-opacity: 0.45;
+    stroke-width: 0.75px;
+    vector-effect: non-scaling-stroke;
+  }
+
+  /*
+   * Pinned beside the plates (Projects, from lg): the whole plate, stage
+   * and caption, stays inside the viewport, so the selection is never
+   * below the fold. The stage narrows rather than changing its aspect.
+   */
+  @media (min-width: 64rem) {
+    .nf-pinned .nf-stage {
+      max-inline-size: calc((100svh - 21rem) * 0.8);
+    }
+  }
+
+  /* The cloud's numbers: the observer's small sans, lining figures. */
+  .nf-numbers {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1em;
+    font-family: var(--font-sans);
+    font-size: var(--text-label);
+    line-height: 1.5;
+    letter-spacing: 0.02em;
+    font-variant-numeric: tabular-nums lining-nums;
+    color: var(--color-soft);
+  }
+
+  .nf-numbers abbr {
+    color: var(--color-faint);
+  }
+
+  /* The key to the lettered parts. */
+  .nf-parts {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 11rem), 1fr));
+    gap: 0.25rem 1.5rem;
+    align-content: start;
+  }
+
+  .nf-parts > div {
+    display: grid;
+    grid-template-columns: 1.25rem minmax(0, 1fr);
+    align-items: baseline;
+  }
+
+  .nf-parts dt {
+    font-style: italic;
+    color: var(--color-ink);
+  }
+
+  /* The invitation to raise a wind, only while the live sky can feel it. */
+  .nf-sky:not(:has([data-scene-live])) .nf-live-hint,
+  :root:not([data-motion="on"]) .nf-live-hint {
+    visibility: hidden;
+  }
+
+  .nf-gust-mark {
+    width: 1rem;
+    height: 0.625rem;
+    background:
+      linear-gradient(currentColor, currentColor) 0 15% / 70% 1px no-repeat,
+      linear-gradient(var(--color-accent), var(--color-accent)) 100% 55% / 100%
+        1px no-repeat,
+      linear-gradient(currentColor, currentColor) 20% 95% / 60% 1px no-repeat;
+  }
+
+  /*
+   * A plate: good paper inside a platemark, the cloud in its small printed
+   * sky. The platemark is the bevelled edge an intaglio plate leaves.
+   */
+  .nf-sheet {
+    background: var(--color-paper);
+    box-shadow:
+      0 0 0 1px var(--color-line),
+      0 1px 0 0 var(--color-line);
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .nf-sheet::before {
+    content: "";
+    position: absolute;
+    inset: 4%;
+    z-index: 1;
+    pointer-events: none;
+    box-shadow:
+      inset 0 0 0 1px var(--color-platemark),
+      inset 1px 1.5px 2px -1px var(--color-platemark);
+    transition: box-shadow var(--duration-ui) var(--ease-out);
+  }
+
+  .nf-plate-number,
+  .nf-plate-genus {
+    position: absolute;
+    z-index: 2;
+    top: 8.5%;
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: 0.8125rem;
+    line-height: 1;
+    color: var(--color-ink);
+    opacity: 0.75;
+    transition: color var(--duration-ui) var(--ease-out);
+  }
+
+  .nf-plate-number {
+    left: 9%;
+  }
+
+  .nf-plate-genus {
+    right: 9%;
+  }
+
+  .nf-plate-name {
+    transition: color var(--duration-ui) var(--ease-out);
+  }
+
+  .nf-plate-link {
+    outline-offset: 6px;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .nf-plate-link:hover .nf-sheet::before {
+      box-shadow:
+        inset 0 0 0 1px var(--color-accent),
+        inset 1px 1.5px 2px -1px var(--color-platemark);
+    }
+
+    .nf-plate-link:hover .nf-plate-number,
+    .nf-plate-link:hover .nf-plate-name {
+      color: var(--color-accent);
+      opacity: 1;
+    }
+  }
+
+  .nf-plate-link:focus-visible .nf-sheet::before,
+  .nf-plate-link[aria-current="page"] .nf-sheet::before {
+    box-shadow:
+      inset 0 0 0 1px var(--color-accent),
+      inset 1px 1.5px 2px -1px var(--color-platemark);
+  }
+
+  .nf-plate-link:focus-visible .nf-plate-name,
+  .nf-plate-link[aria-current="page"] .nf-plate-number {
+    color: var(--color-accent);
+  }
+
+  /* A clear sky, entered in the register: the 404. */
+  .nf-blank {
+    position: absolute;
+    left: 50%;
+    top: 46%;
+    translate: -50% -50%;
+    rotate: -4deg;
+    display: grid;
+    justify-items: center;
+    gap: 0.2em;
+    padding: 0.35em 0.9em 0.45em;
+    border: 2px solid var(--color-accent);
+    border-radius: 3px;
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: clamp(1.5rem, 5cqw, 4rem);
+    line-height: 1;
+    color: var(--color-accent);
+    background: color-mix(in srgb, var(--color-paper) 72%, transparent);
+  }
+
+  .nf-blank > span:last-child {
+    font-family: var(--font-sans);
+    font-style: normal;
+    font-size: 0.3em;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+  }
+
+  .panel {
+    background: var(--color-raise);
+    box-shadow: inset 0 0 0 1px var(--color-line);
+  }
+
+  .press {
+    transition: scale var(--duration-press) var(--ease-out);
+  }
+
+  .press:active {
+    scale: 0.97;
+  }
+
+  [data-motion="off"] .press:active {
+    scale: 0.99;
+  }
+}
+
+/* Motion off (OS or preference): no travel; colour and opacity still ease, shorter. */
+[data-motion="off"] *,
+[data-motion="off"] *::before,
+[data-motion="off"] *::after {
+  scroll-behavior: auto !important;
+  animation-duration: 1ms !important;
+  animation-iteration-count: 1 !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-motion]) *,
+  html:not([data-motion]) *::before,
+  html:not([data-motion]) *::after {
+    animation-duration: 1ms !important;
+    transition-duration: 120ms !important;
+  }
+}
+
+/*
+ * Page changes: the old page fades, the new one settles in from a few
+ * pixels below, like a plate turned in the catalogue. The header stays put.
+ */
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+
+::view-transition-group(nf-header),
+::view-transition-group(nf-canvas) {
+  animation: none;
+}
+
+::view-transition-group(nf-header) {
+  z-index: 100;
+}
+
+::view-transition-old(nf-header),
+::view-transition-old(nf-canvas) {
+  display: none;
+}
+
+::view-transition-new(nf-header),
+::view-transition-new(nf-canvas) {
+  animation: none;
+}
+
+::view-transition-old(.nf-page-out) {
+  animation: nf-out 140ms var(--ease-in) both;
+}
+
+::view-transition-new(.nf-page-in) {
+  animation: nf-in 420ms var(--ease-enter) 60ms both;
+}
+
+@keyframes nf-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes nf-in {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+  }
+}
+
+[data-motion="off"]::view-transition-new(.nf-page-in) {
+  animation: nf-fade 140ms linear both;
+}
+
+@keyframes nf-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@page {
+  size: A4;
+  margin: 14mm 16mm;
+}
+
+/*
+ * Print: black ink on white from either theme. The canvas never prints; the
+ * drawing of the plate does, at full strength even if it had faded out for
+ * the live scene. Nothing animates on the way to paper.
+ */
+@media print {
+  [data-print="hide"],
+  canvas,
+  [data-scene-root] {
+    display: none !important;
+  }
+
+  /* Every light-dark() token resolves to its daylight value on paper. */
+  :root,
+  :root[data-theme="dark"] {
+    color-scheme: light !important;
+  }
+
+  html,
+  body {
+    background: white !important;
+    color: black !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+
+  [data-scene-poster] {
+    opacity: 1 !important;
+    visibility: visible !important;
+  }
+
+  /* A plate, the sky and its caption never split across sheets. */
+  .nf-sky,
+  .nf-plates > li,
+  .nf-sheet {
+    break-inside: avoid;
+  }
+
+  .nf-sheet {
+    box-shadow: 0 0 0 0.5pt #999;
+  }
+
+  .nf-sheet::before {
+    box-shadow: inset 0 0 0 0.5pt #bbb !important;
+  }
+
+  /*
+   * Three plates to a row on paper. Chrome splits grid items across sheets
+   * whatever break-inside says; an inline block never splits, so a plate
+   * that would not fit moves to the next sheet whole.
+   */
+  .nf-plates {
+    display: block !important;
+  }
+
+  .nf-plates > li {
+    display: inline-block;
+    vertical-align: top;
+    width: calc((100% - 2.5rem) / 3);
+    margin: 0 1.25rem 1.75rem 0;
+  }
+
+  .nf-plates > li:nth-child(3n) {
+    margin-right: 0;
+  }
+
+  /* Pinned beside the plates on screen; on paper, a sky at plate size. */
+  .nf-pinned .nf-stage {
+    max-inline-size: 15rem;
+  }
+
+  /* Every cloud on the page would print at once: only the page's own. */
+  .nf-sky .nf-mark:not([data-focus]) {
+    display: none;
+  }
+
+  .nf-sky .nf-mark[data-focus] {
+    visibility: visible !important;
+    opacity: 1 !important;
+  }
+
+  a {
+    color: black !important;
+    text-decoration: none;
+  }
+
+  /* A filled button would print as a black block: an outline on paper. */
+  .nf-button-ink {
+    background: none !important;
+    box-shadow: inset 0 0 0 1px black !important;
+  }
+
+  html:has(.nf-cv) {
+    font-size: 9.75px;
+  }
+
+  /* Tight enough that a full resume keeps to one sheet. */
+  .nf-cv {
+    gap: 1.25rem !important;
+    max-width: none !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+    background: none !important;
+  }
+
+  .nf-cv,
+  .nf-cv * {
+    color: #000 !important;
+    border-color: #000 !important;
+  }
+
+  .nf-cv h2 {
+    break-after: avoid;
+  }
+
+  .print-keep {
+    break-inside: avoid;
+  }
+
+  /* A section's heading stays with the first of what it heads. */
+  section > :first-child,
+  h2,
+  h3 {
+    break-after: avoid;
+  }
+}

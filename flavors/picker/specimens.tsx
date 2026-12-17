@@ -1,5 +1,9 @@
+import { abbreviation } from "@/flavors/nephele/lib/atlas/cloud";
+import { fitCloud, toU, toV } from "@/flavors/nephele/lib/atlas/frame";
+import { collection } from "@/flavors/nephele/lib/collection";
 import type { FlavorMeta, LiveFlavorId } from "@/flavors/registry";
 
+import { projects as fallbackProjects } from "@/content/fallback/projects";
 import type { SiteIdentity } from "@/lib/data/identity";
 
 type Swatch = FlavorMeta["swatch"];
@@ -1101,6 +1105,94 @@ function CalibreSpecimen({ ground, ink, accent }: Swatch) {
   );
 }
 
+/** The edition's own model: three sample projects as plates, each cloud in its printed sky. */
+function NepheleSpecimen({ ground, ink, accent }: Swatch) {
+  const clouds = collection(fallbackProjects).clouds.slice(0, 3);
+  return (
+    <svg viewBox="0 0 400 280" {...svgProps}>
+      <defs>
+        <linearGradient id="nf-spec-sky" x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0" stopColor="#86a9ca" />
+          <stop offset="1" stopColor="#e2e7e6" />
+        </linearGradient>
+        <filter
+          id="nf-spec-billow"
+          x="-15%"
+          y="-25%"
+          width="130%"
+          height="150%"
+        >
+          <feTurbulence
+            type="fractalNoise"
+            baseFrequency="0.016"
+            numOctaves="2"
+            seed="4"
+          />
+          <feDisplacementMap
+            in="SourceGraphic"
+            scale="34"
+            xChannelSelector="R"
+            yChannelSelector="G"
+          />
+          <feGaussianBlur stdDeviation="2" />
+        </filter>
+      </defs>
+      <rect width="400" height="280" fill={ground} />
+      {clouds.map((c, i) => {
+        const fit = fitCloud(c, "plate");
+        return (
+          <g key={c.index} transform={`translate(${24 + i * 124} 52)`}>
+            <rect width="104" height="104" fill="#faf9f5" />
+            <g transform="translate(6 6) scale(0.092)">
+              <rect width="1000" height="1000" fill="url(#nf-spec-sky)" />
+              <g filter="url(#nf-spec-billow)">
+                {c.puffs.map((p, k) => (
+                  <g key={k}>
+                    <ellipse
+                      cx={toU(fit, p.x)}
+                      cy={toV(fit, p.y)}
+                      rx={p.rx * fit.scale}
+                      ry={p.ry * fit.scale}
+                      fill="#a9b3c1"
+                    />
+                    <ellipse
+                      cx={toU(fit, p.x) - p.rx * fit.scale * 0.12}
+                      cy={toV(fit, p.y) - p.ry * fit.scale * 0.18}
+                      rx={p.rx * fit.scale * 0.84}
+                      ry={p.ry * fit.scale * 0.8}
+                      fill="#ffffff"
+                    />
+                  </g>
+                ))}
+              </g>
+            </g>
+            <text
+              x="0"
+              y="124"
+              fontFamily={SERIF}
+              fontSize="10"
+              fontStyle="italic"
+              fill={i === 1 ? accent : ink}
+            >
+              Pl. {["I", "II", "III"][i]} · {abbreviation(c)}
+            </text>
+          </g>
+        );
+      })}
+      <text
+        x="24"
+        y="232"
+        fontFamily={MONO}
+        fontSize="9"
+        letterSpacing="1.4"
+        fill={ink}
+      >
+        A REGISTER OF CLOUDS
+      </text>
+    </svg>
+  );
+}
+
 export const liveSpecimens: Record<
   LiveFlavorId,
   (swatch: Swatch, who: SiteIdentity) => React.ReactNode
@@ -1116,6 +1208,7 @@ export const liveSpecimens: Record<
   mission: MissionSpecimen,
   maquette: MaquetteSpecimen,
   calibre: CalibreSpecimen,
+  nephele: NepheleSpecimen,
 };
 
 /** A generic page in an unbuilt edition's palette. */

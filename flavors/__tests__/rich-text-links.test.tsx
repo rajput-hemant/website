@@ -6,6 +6,7 @@ import { RichText as Jacquard } from "@/flavors/jacquard/components/ui/rich-text
 import { RichText as Maquette } from "@/flavors/maquette/components/ui/rich-text";
 import { RichText as Minimal } from "@/flavors/minimal/components/ui/portable-text";
 import { RichText as Mission } from "@/flavors/mission/components/ui/rich-text";
+import { RichText as Nephele } from "@/flavors/nephele/components/ui/rich-text";
 import { RichText as Press } from "@/flavors/press/components/ui/rich-text";
 import { RichText as Surface } from "@/flavors/surface/components/ui/rich-text";
 import { RichText as Survey } from "@/flavors/survey/components/ui/rich-text";
@@ -26,6 +27,7 @@ const RENDERERS: [string, Renderer][] = [
   ["maquette", Maquette],
   ["minimal", Minimal],
   ["mission", Mission],
+  ["nephele", Nephele],
   ["press", Press],
   ["surface", Surface],
   ["survey", Survey],

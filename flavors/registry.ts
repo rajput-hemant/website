@@ -84,6 +84,12 @@ export const flavors = {
     status: "live",
     swatch: { ground: "#e9c2ae", ink: "#221c1a", accent: "#1c3491" },
   },
+  nephele: {
+    name: "Nephele",
+    tagline: "A cloud register: every project a sky, classified on its plate.",
+    status: "live",
+    swatch: { ground: "#eef0ec", ink: "#1d2328", accent: "#c2562e" },
+  },
 } as const satisfies Record<string, FlavorMeta>;
 
 export type FlavorId = keyof typeof flavors;

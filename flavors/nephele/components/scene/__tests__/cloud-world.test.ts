@@ -1,0 +1,228 @@
+// @vitest-environment jsdom
+import { createCloudWorld } from "@/flavors/nephele/components/scene/cloud-world";
+import { wind } from "@/flavors/nephele/components/scene/pointer";
+import { cloudItem, encodeBoard } from "@/flavors/nephele/lib/atlas/board";
+import { requestGust, takeGust } from "@/flavors/nephele/lib/atlas/gust";
+import { setPageHover } from "@/flavors/nephele/lib/atlas/hover";
+import { BufferGeometry, Material, Object3D, Texture } from "three";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { sceneStore } from "@/lib/scene/store";
+
+const settled = vi.hoisted(() => ({ last: true }));
+
+vi.mock("@/lib/scene/clock", async (original) => ({
+  ...(await original<typeof import("@/lib/scene/clock")>()),
+  settle: (moving: boolean) => {
+    settled.last = moving;
+  },
+}));
+
+const sources = [
+  {
+    slug: "alpha",
+    name: "Alpha",
+    status: "active",
+    year: 2024,
+    stack: 4,
+    featured: true,
+  },
+  {
+    slug: "beta",
+    name: "Beta",
+    status: "archived",
+    year: 2019,
+    stack: 2,
+    featured: false,
+  },
+  {
+    slug: "gamma",
+    name: "Gamma",
+    status: "wip",
+    year: null,
+    stack: 0,
+    featured: false,
+  },
+];
+
+beforeEach(() => {
+  // jsdom has no 2D canvas; token colours fall back to their defaults.
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+  document.documentElement.dataset.motion = "on";
+  sceneStore.setState({ tier: 2 });
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  sceneStore.setState({ board: null, hovered: null, active: null, tier: 0 });
+  setPageHover(-1);
+  wind.x = 0;
+  wind.y = 0;
+  takeGust();
+  delete document.documentElement.dataset.motion;
+});
+
+const meshesIn = (root: Object3D) => {
+  const found: { geometry: unknown; material: unknown }[] = [];
+  root.traverse((o: Object3D) => {
+    if (
+      "isMesh" in o &&
+      "geometry" in o &&
+      "material" in o &&
+      o.geometry instanceof BufferGeometry
+    ) {
+      found.push({ geometry: o.geometry, material: o.material });
+    }
+  });
+  return found;
+};
+
+type World = ReturnType<typeof createCloudWorld>;
+
+/** Runs frames until the world settles; the frame it did, or -1. */
+function run(world: World, seconds: number) {
+  for (let i = 0; i < seconds * 20; i++) {
+    world.frame(1000, 500, 1 / 20);
+    if (!settled.last) return i;
+  }
+  return -1;
+}
+
+describe("the cloud world", () => {
+  it("attaches, detaches and attaches again, building from nothing each time", () => {
+    const subscribe = vi.spyOn(sceneStore, "subscribe");
+    const world = createCloudWorld();
+    sceneStore.setState({ board: encodeBoard(sources) });
+
+    // StrictMode: mount, clean up, mount again.
+    for (let pass = 1; pass <= 2; pass++) {
+      world.attach();
+      world.attach();
+      expect(subscribe).toHaveBeenCalledTimes(pass);
+      world.frame(1000, 500, 1 / 60);
+      expect(world.inspect()).toMatchObject({
+        built: true,
+        attached: true,
+        children: 2,
+        shown: 0,
+        bakes: pass,
+      });
+      world.detach();
+      expect(world.inspect()).toMatchObject({
+        built: false,
+        attached: false,
+        children: 0,
+        cached: 0,
+      });
+    }
+
+    // Detached, nothing reaches it: a frame builds nothing.
+    world.frame(1000, 500, 1 / 60);
+    expect(world.inspect().built).toBe(false);
+    world.dispose();
+  });
+
+  it("frees every geometry, program and texture it made when it detaches", () => {
+    const world = createCloudWorld();
+    sceneStore.setState({ board: encodeBoard(sources) });
+    world.attach();
+    world.frame(1000, 500, 1 / 60);
+    const made = meshesIn(world.root);
+    expect(made).toHaveLength(2);
+    const geometries = new Set(made.map((m) => m.geometry));
+    const materials = new Set(made.map((m) => m.material));
+    const geometry = vi.spyOn(BufferGeometry.prototype, "dispose");
+    const material = vi.spyOn(Material.prototype, "dispose");
+    const texture = vi.spyOn(Texture.prototype, "dispose");
+    world.detach();
+    expect(geometry).toHaveBeenCalledTimes(geometries.size);
+    expect(material).toHaveBeenCalledTimes(materials.size);
+    // Two baked volumes and the shared noise.
+    expect(texture).toHaveBeenCalledTimes(3);
+    expect(meshesIn(world.root)).toHaveLength(0);
+  });
+
+  it("condenses the page's cloud, then lets the clock sleep", () => {
+    const world = createCloudWorld();
+    sceneStore.setState({ board: encodeBoard(sources, 1) });
+    world.attach();
+    world.frame(1000, 500, 1 / 60);
+    expect(world.inspect().shown).toBe(1);
+    expect(settled.last).toBe(true);
+    expect(world.inspect().cover).toBeLessThan(0.1);
+    const frames = run(world, 20);
+    expect(frames).toBeGreaterThan(10);
+    expect(world.inspect().cover).toBe(1);
+    // Asleep it stays asleep: more frames change nothing.
+    world.frame(1000, 500, 1 / 20);
+    expect(settled.last).toBe(false);
+    world.detach();
+  });
+
+  it("forms at once on a device that cannot keep up, and sleeps", () => {
+    const world = createCloudWorld();
+    sceneStore.setState({ board: encodeBoard(sources, 1) });
+    world.attach();
+    world.frame(1000, 500, 1 / 60);
+    for (let i = 0; i < 3; i++) world.frame(1000, 500, 0.2);
+    expect(world.inspect().cover).toBe(1);
+    world.frame(1000, 500, 0.2);
+    expect(settled.last).toBe(false);
+    world.detach();
+  });
+
+  it("follows the page's own cloud and the page's hover, never the scene's", () => {
+    const world = createCloudWorld();
+    sceneStore.setState({ board: encodeBoard(sources, 1) });
+    world.attach();
+    world.frame(1000, 500, 1 / 60);
+    expect(sceneStore.getState().active).toBe(cloudItem(1));
+    run(world, 20);
+    sceneStore.setState({ hovered: cloudItem(2) });
+    world.frame(1000, 500, 1 / 60);
+    expect(sceneStore.getState().active).toBe(cloudItem(1));
+    setPageHover(2);
+    world.frame(1000, 500, 1 / 60);
+    expect(sceneStore.getState().active).toBe(cloudItem(2));
+    expect(world.inspect().shown).toBe(2);
+    // The one before clears behind the new one.
+    expect(world.inspect().clearing).toBeGreaterThan(0);
+    expect(run(world, 20)).toBeGreaterThan(0);
+    expect(world.inspect().clearing).toBe(0);
+    setPageHover(-1);
+    world.frame(1000, 500, 1 / 60);
+    expect(sceneStore.getState().active).toBe(cloudItem(1));
+    // Each cloud is baked once and kept.
+    expect(world.inspect().bakes).toBe(2);
+    world.detach();
+  });
+
+  it("takes a gust from the page, drifts and shears, and settles still", () => {
+    const world = createCloudWorld();
+    sceneStore.setState({ board: encodeBoard(sources, 0) });
+    world.attach();
+    run(world, 20);
+    expect(settled.last).toBe(false);
+    requestGust([0.9, 0.1]);
+    for (let i = 0; i < 6; i++) world.frame(1000, 500, 1 / 20);
+    expect(settled.last).toBe(true);
+    expect(world.inspect().drift).toBeGreaterThan(0);
+    expect(world.inspect().shear).toBeGreaterThan(0);
+    expect(run(world, 30)).toBeGreaterThan(0);
+    expect(world.inspect()).toMatchObject({ drift: 0, shear: 0, wind: 0 });
+    world.detach();
+  });
+
+  it("takes the pointer's wind", () => {
+    const world = createCloudWorld();
+    sceneStore.setState({ board: encodeBoard(sources, 0) });
+    world.attach();
+    run(world, 20);
+    wind.x = -0.8;
+    world.frame(1000, 500, 1 / 60);
+    expect(world.inspect().wind).toBeLessThan(0);
+    expect(wind.x).toBe(0);
+    expect(settled.last).toBe(true);
+    world.detach();
+  });
+});

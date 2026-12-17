@@ -24,6 +24,7 @@ import jacquard from "../flavors/jacquard/lib/cn-config";
 import maquette from "../flavors/maquette/lib/cn-config";
 import minimal from "../flavors/minimal/lib/cn-config";
 import mission from "../flavors/mission/lib/cn-config";
+import nephele from "../flavors/nephele/lib/cn-config";
 import press from "../flavors/press/lib/cn-config";
 import surface from "../flavors/surface/lib/cn-config";
 import survey from "../flavors/survey/lib/cn-config";
@@ -38,6 +39,7 @@ export const editionConfigs: Record<string, ConfigExtension> = {
   maquette,
   minimal,
   mission,
+  nephele,
   press,
   surface,
   survey,
