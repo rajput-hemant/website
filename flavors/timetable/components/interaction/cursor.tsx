@@ -86,6 +86,7 @@ export const Cursor = React.forwardRef<CursorApi>(function Cursor(_, ref) {
     <div
       ref={dot}
       aria-hidden
+      data-print="hide"
       className="group/cursor pointer-events-none fixed top-0 left-0 z-[300] hidden opacity-0 transition-opacity duration-150 data-shown:opacity-100 fine:block"
     >
       <span className="absolute -top-[5px] -left-[5px] size-2.5 rounded-full bg-signal shadow-[0_0_0_1.5px_var(--color-signal-ink)] transition-transform duration-200 ease-enter group-data-over/cursor:scale-[0.6]" />
