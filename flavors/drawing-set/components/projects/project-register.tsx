@@ -82,6 +82,12 @@ function StackFilter({
   stacks: StackOption[];
   active: string | null;
 }) {
+  // Stacks on one drawing only wait behind "More", so the common ones read first.
+  const [all, setAll] = React.useState(false);
+  const shown = all
+    ? stacks
+    : stacks.filter((option) => option.count > 1 || option.slug === active);
+  const hidden = stacks.length - shown.length;
   return (
     <div
       role="group"
@@ -96,7 +102,7 @@ function StackFilter({
       >
         All
       </button>
-      {stacks.map((option) => (
+      {shown.map((option) => (
         <button
           key={option.slug}
           type="button"
@@ -110,6 +116,16 @@ function StackFilter({
           <span className="text-ink-faint tabular-nums">{option.count}</span>
         </button>
       ))}
+      {hidden > 0 || all ? (
+        <button
+          type="button"
+          aria-expanded={all}
+          onClick={() => setAll(!all)}
+          className={cn(chipClass(false), "border-dashed")}
+        >
+          {all ? "Fewer stacks" : `${hidden} more stacks`}
+        </button>
+      ) : null}
     </div>
   );
 }
@@ -134,6 +150,16 @@ function useLeader() {
       duration: 200,
       easing: "cubic-bezier(0.16, 1, 0.3, 1)",
     });
+  }, [project]);
+
+  // The pointed row's sheet lifts out of its drawer in the chest above.
+  React.useEffect(() => {
+    if (!project) return;
+    const sheet = document.querySelector<HTMLElement>(
+      `.chest-sheet[data-sheet="${CSS.escape(project.slug)}"]`
+    );
+    sheet?.setAttribute("data-lift", "");
+    return () => sheet?.removeAttribute("data-lift");
   }, [project]);
 
   return { leaderRef: ref, preview: project, setPreview: setProject, move };
@@ -230,7 +256,7 @@ export function ProjectRegister({ projects }: { projects: Project[] }) {
       <StackFilter stacks={stacks} active={activeStack} />
       <p
         aria-live="polite"
-        className="mt-3 font-mono text-mono-xs tracking-[0.08em] text-ink-faint uppercase tabular-nums"
+        className="mt-3 mb-6 font-mono text-mono-xs tracking-[0.08em] text-ink-faint uppercase tabular-nums"
       >
         {activeStack
           ? `${visible.length} of ${projects.length} drawings`

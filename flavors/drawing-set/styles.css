@@ -705,3 +705,442 @@
     --s: var(--sn);
   }
 }
+
+/*
+ * The plan chest (components/projects/plan-chest.tsx): the projects index as
+ * the front of a flat-file chest. Drawers are <details>; the open one slides
+ * out towards the viewer in perspective and its sheets stand fanned in the
+ * tray. `--pull` (0 to about 1.2) is a live drag on the handle (DrawerPull).
+ */
+.chest-carcass {
+  position: relative;
+  border: 1px solid var(--color-line-strong);
+  background: var(--color-sheet);
+  perspective: 1600px;
+  perspective-origin: 50% -40%;
+}
+.chest-top {
+  position: absolute;
+  inset-inline: -1px;
+  bottom: 100%;
+  height: 4.5rem;
+  border: 1px solid var(--color-line-strong);
+  background:
+    repeating-linear-gradient(
+      90deg,
+      transparent 0 calc(12.5% - 1px),
+      var(--color-line) calc(12.5% - 1px) 12.5%
+    ),
+    var(--color-sheet-deep);
+  transform-origin: bottom;
+  transform: rotateX(78deg);
+  pointer-events: none;
+}
+.chest-side {
+  display: none;
+}
+.chest-drawers {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.chest-drawers > li + li {
+  border-top: 1px solid var(--color-line-strong);
+}
+.chest-drawer {
+  --pull: 0;
+  position: relative;
+  min-width: 0;
+  transform-style: preserve-3d;
+}
+.chest-front {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: 2.75rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1rem 1.5rem;
+  min-height: 5.5rem;
+  padding: 0.875rem clamp(1rem, 0.5rem + 1.5vw, 1.75rem);
+  list-style: none;
+  cursor: pointer;
+  background: var(--color-sheet);
+  transform: translate3d(
+    0,
+    calc(var(--pull) * 0.75rem),
+    calc(var(--pull) * 4rem)
+  );
+  box-shadow: 0 calc(var(--pull) * 1.25rem) calc(var(--pull) * 2rem)
+    calc(var(--pull) * -1rem) rgb(0 0 0 / 0.45);
+}
+.chest-front::-webkit-details-marker {
+  display: none;
+}
+.chest-drawer[open] > .chest-front {
+  transform: translate3d(
+    0,
+    calc(0.5rem + var(--pull) * 0.75rem),
+    calc(3.5rem + var(--pull) * 4rem)
+  );
+  box-shadow: 0 1.25rem 2rem -1.25rem rgb(0 0 0 / 0.5);
+  border-bottom: 1px solid var(--color-accent);
+}
+[data-motion="on"] .chest-front {
+  transition:
+    transform 420ms var(--ease-glide),
+    box-shadow 420ms var(--ease-glide),
+    border-color var(--duration-ui) var(--ease-enter);
+}
+.chest-letter {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 1px solid var(--color-ink-soft);
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: var(--text-mono-sm);
+  font-weight: 600;
+  transition:
+    color var(--duration-ui),
+    border-color var(--duration-ui);
+}
+.chest-drawer[open] .chest-letter,
+.chest-front:focus-visible .chest-letter {
+  color: var(--color-accent);
+  border-color: var(--color-accent);
+}
+/* The brass label holder: a framed card with two pins. */
+.chest-label {
+  position: relative;
+  justify-self: start;
+  display: grid;
+  gap: 0.25rem;
+  min-width: min(100%, 17rem);
+  padding: 0.5rem 1.25rem;
+  border: 1px solid var(--color-line-strong);
+  background: var(--color-sheet-deep);
+}
+.chest-label::before,
+.chest-label::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  width: 4px;
+  height: 4px;
+  margin-top: -2px;
+  border-radius: 999px;
+  background: var(--color-ink-faint);
+}
+.chest-label::before {
+  left: 0.4rem;
+}
+.chest-label::after {
+  right: 0.4rem;
+}
+.chest-label-title {
+  font-family: var(--font-display);
+  font-size: clamp(1.375rem, 1rem + 1vw, 1.875rem);
+  font-weight: 540;
+  font-stretch: 66%;
+  line-height: 0.95;
+  text-transform: uppercase;
+}
+.chest-label-meta {
+  font-family: var(--font-mono);
+  font-size: var(--text-mono-xs);
+  letter-spacing: 0.08em;
+  color: var(--color-ink-faint);
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+}
+.chest-front:hover .chest-label-title,
+.chest-front:focus-visible .chest-label-title {
+  color: var(--color-accent);
+}
+.chest-handle {
+  display: grid;
+  place-items: center;
+  width: clamp(5rem, 3rem + 6vw, 9rem);
+  height: 2.75rem;
+  touch-action: none;
+  cursor: grab;
+}
+.chest-handle:active {
+  cursor: grabbing;
+}
+.chest-handle-bar {
+  width: 100%;
+  height: 0.6rem;
+  border: 1px solid var(--color-ink-soft);
+  border-top-width: 2px;
+  transition: border-color var(--duration-ui);
+}
+.chest-front:hover .chest-handle-bar,
+.chest-drawer[open] .chest-handle-bar {
+  border-color: var(--color-accent);
+}
+
+/* The tray: its height opens with the drawer (Chrome animates ::details-content). */
+.chest-drawer::details-content {
+  block-size: 0;
+  overflow: clip;
+}
+.chest-drawer[open]::details-content {
+  block-size: auto;
+}
+@supports (interpolate-size: allow-keywords) {
+  [data-motion="on"] .chest-drawer {
+    interpolate-size: allow-keywords;
+  }
+  [data-motion="on"] .chest-drawer::details-content {
+    transition:
+      block-size 480ms var(--ease-glide),
+      content-visibility 480ms allow-discrete;
+  }
+}
+.chest-tray {
+  position: relative;
+  transform-style: preserve-3d;
+}
+/* The tray's floor, seen from above as it comes out. */
+.chest-tray-floor {
+  position: absolute;
+  inset: 0;
+  border-inline: 1px solid var(--color-line-strong);
+  background:
+    linear-gradient(to bottom, rgb(0 0 0 / 0.28), transparent 3rem),
+    var(--color-sheet-deep);
+}
+.chest-fan {
+  position: relative;
+  display: flex;
+  overflow-x: auto;
+  padding: 2.25rem clamp(1rem, 0.5rem + 1.5vw, 1.75rem) 2rem;
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: 1.5rem;
+  scrollbar-width: thin;
+  perspective: 1400px;
+  perspective-origin: 50% 0%;
+}
+.chest-sheet-slot {
+  position: relative;
+  flex: 0 0 min(19.5rem, 80vw);
+  margin-right: -2rem;
+  scroll-snap-align: start;
+  transform: rotate(calc((var(--i) - 1) * 0.9deg));
+  transform-origin: 50% 100%;
+}
+.chest-sheet-slot:last-child {
+  margin-right: 0;
+}
+.chest-sheet-slot:has(.chest-sheet:hover),
+.chest-sheet-slot:has(.chest-sheet:focus-visible) {
+  z-index: 3;
+}
+.chest-sheet {
+  display: block;
+  outline-offset: 4px;
+}
+/* Each sheet leans back in the tray; pointed at, it lifts out and flattens towards you, its top edge bending. */
+.chest-sheet-paper {
+  position: relative;
+  display: block;
+  padding: 0.625rem;
+  border: 1px solid var(--color-line-strong);
+  background: var(--color-sheet);
+  box-shadow: -0.875rem 0 1.5rem -1.25rem rgb(0 0 0 / 0.55);
+  transform: rotateX(14deg);
+  transform-origin: 50% 100%;
+}
+.chest-sheet-paper::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 2.5rem;
+  background: linear-gradient(to bottom, rgb(255 255 255 / 0.07), transparent);
+  pointer-events: none;
+  opacity: 0;
+}
+.chest-sheet:hover .chest-sheet-paper,
+.chest-sheet:focus-visible .chest-sheet-paper,
+.chest-sheet[data-lift] .chest-sheet-paper {
+  transform: translateY(-1.25rem) rotateX(-4deg)
+    rotate(calc((var(--i) - 1) * -0.9deg));
+  border-color: var(--color-accent);
+  box-shadow: 0 1.5rem 2.25rem -1.25rem rgb(0 0 0 / 0.6);
+}
+.chest-sheet:hover .chest-sheet-paper::after,
+.chest-sheet:focus-visible .chest-sheet-paper::after {
+  opacity: 1;
+}
+[data-motion="on"] .chest-sheet-paper {
+  transition:
+    transform 360ms var(--ease-glide),
+    box-shadow 360ms var(--ease-glide),
+    border-color var(--duration-ui);
+}
+[data-motion="on"] .chest-sheet-paper::after {
+  transition: opacity 360ms var(--ease-glide);
+}
+/* Opening a drawer fans its sheets up out of the stack, one after another. */
+[data-motion="on"] .chest-drawer[open] .chest-sheet-slot {
+  transition:
+    transform 520ms var(--ease-glide) calc(var(--i) * 45ms + 120ms),
+    opacity 300ms linear calc(var(--i) * 45ms + 120ms);
+  @starting-style {
+    transform: translateY(2.5rem) rotate(0deg);
+    opacity: 0;
+  }
+}
+[data-motion="off"] .chest-sheet-paper,
+[data-motion="off"] .chest-sheet:hover .chest-sheet-paper {
+  transform: none;
+}
+@media print {
+  .chest-drawer::details-content {
+    block-size: auto !important;
+    content-visibility: visible !important;
+  }
+  .chest-front,
+  .chest-sheet-paper,
+  .chest-sheet-slot {
+    transform: none !important;
+    box-shadow: none !important;
+  }
+  .chest-top,
+  .chest-handle {
+    display: none;
+  }
+}
+
+/*
+ * The project sheet set (components/sheet-set): `:target` shows a sheet, the
+ * first one when the fragment names none; its tab carries the redline tick.
+ */
+.sheet-tab {
+  position: relative;
+  display: grid;
+  gap: 0.35rem;
+  min-width: 7.5rem;
+  min-height: 3.5rem;
+  padding: 0.6rem 1.25rem 0.75rem 0.9rem;
+  border: 1px solid transparent;
+  border-bottom: 0;
+  color: var(--color-ink-soft);
+  white-space: nowrap;
+  transition: color var(--duration-ui) var(--ease-enter);
+}
+.sheet-tab:hover {
+  color: var(--color-ink);
+}
+.sheet-panel {
+  display: none;
+  padding-top: 2rem;
+  scroll-margin-top: calc(var(--header-height) + 1rem);
+}
+.sheet-panel:target,
+.sheet-panels:not(:has(.sheet-panel:target)) .sheet-panel[data-first] {
+  display: block;
+}
+[data-motion="on"] .sheet-panel:target,
+[data-motion="on"]
+  .sheet-panels:not(:has(.sheet-panel:target))
+  .sheet-panel[data-first] {
+  animation: sheet-in 360ms var(--ease-glide) both;
+}
+@keyframes sheet-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 0.75rem, 0);
+  }
+}
+/* The current tab: the panel's own id, or the first with no target. */
+.sheet-set:has(#a-101:target) [data-sheet-tab="a-101"],
+.sheet-set:has(#a-201:target) [data-sheet-tab="a-201"],
+.sheet-set:has(#a-301:target) [data-sheet-tab="a-301"],
+.sheet-set:has(#a-401:target) [data-sheet-tab="a-401"],
+.sheet-set:not(:has(.sheet-panel:target)) .sheet-tab[data-first] {
+  color: var(--color-ink);
+  border-color: var(--color-line-strong);
+  background: var(--color-ground);
+}
+.sheet-set:has(#a-101:target) [data-sheet-tab="a-101"]::before,
+.sheet-set:has(#a-201:target) [data-sheet-tab="a-201"]::before,
+.sheet-set:has(#a-301:target) [data-sheet-tab="a-301"]::before,
+.sheet-set:has(#a-401:target) [data-sheet-tab="a-401"]::before,
+.sheet-set:not(:has(.sheet-panel:target)) .sheet-tab[data-first]::before {
+  content: "";
+  position: absolute;
+  inset: -1px -1px auto;
+  height: 2px;
+  background: var(--color-accent);
+}
+
+/* Redline remarks: in the reading order always, drawn over the views only when the layer is on. */
+.redline-note {
+  display: grid;
+  grid-template-columns: 1.5rem minmax(0, 1fr);
+  gap: 0.6rem;
+  align-items: start;
+  max-width: 22rem;
+  color: var(--color-accent);
+  font-family: var(--font-text);
+  font-style: italic;
+  font-size: 0.9375rem;
+  line-height: 1.35;
+  transform: rotate(-0.6deg);
+}
+/* Off: kept for screen readers, out of the picture and the layout. */
+.sheet-set:not([data-redline-on]) .redline-note {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.redline-bubble {
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 1.5px solid currentColor;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-style: normal;
+  font-size: 0.6875rem;
+  font-weight: 600;
+}
+.sheet-set[data-redline-on] [data-redline-target] {
+  outline: 1.5px dashed var(--color-accent);
+  outline-offset: 6px;
+}
+[data-motion="on"] .sheet-set[data-redline-on] .redline-note {
+  animation: redline-in 420ms var(--ease-glide) both;
+}
+@keyframes redline-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 0.4rem, 0) rotate(-2deg);
+  }
+}
+@media print {
+  .sheet-panel {
+    display: block !important;
+    break-before: page;
+  }
+  .sheet-panel[data-first] {
+    break-before: auto;
+  }
+  .sheet-set nav,
+  .sheet-set button {
+    display: none !important;
+  }
+  .redline-note {
+    position: static !important;
+    width: auto !important;
+    height: auto !important;
+    clip-path: none !important;
+    white-space: normal !important;
+  }
+}

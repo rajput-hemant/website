@@ -1,13 +1,10 @@
 import type { Metadata } from "next";
+import { PlanChest } from "@/flavors/drawing-set/components/projects/plan-chest";
 import { ProjectRegister } from "@/flavors/drawing-set/components/projects/project-register";
-import { ProjectSheet } from "@/flavors/drawing-set/components/projects/project-sheet";
-import {
-  drawingNumber,
-  sheetOf,
-} from "@/flavors/drawing-set/components/projects/sheet";
+import { sheetOf } from "@/flavors/drawing-set/components/projects/sheet";
 import { StampLegend } from "@/flavors/drawing-set/components/projects/status-stamp";
 import { SheetHead } from "@/flavors/drawing-set/components/sheet/sheet-head";
-import { Page, SceneSlot } from "@/flavors/drawing-set/components/site";
+import { Page } from "@/flavors/drawing-set/components/site";
 import { Container, SheetHeading } from "@/flavors/drawing-set/components/ui";
 
 import { sitePage } from "@/content/site";
@@ -29,7 +26,7 @@ export default async function ProjectsPage() {
       <Container>
         <SheetHead
           sheet={sheetOf("/projects")}
-          kind="Drawing register"
+          kind="Plan chest and register"
           title={page.title}
           note={page.description}
           facts={[
@@ -37,32 +34,11 @@ export default async function ProjectsPage() {
             { label: "Selected", value: String(featured.length) },
           ]}
         />
-      </Container>
-      <SceneSlot route="projects" size="window" />
-
-      <Container className="py-section">
-        {featured.length > 0 && (
-          <section aria-labelledby="selected">
-            <SheetHeading
-              id="selected"
-              n="Selected"
-              title="Selected sheets"
-              aside={`${featured.length} of ${projects.length}`}
-            />
-            <ul className="mt-10 grid gap-8 sm:grid-cols-2">
-              {featured.map((project) => (
-                <li key={project.id}>
-                  <ProjectSheet
-                    project={project}
-                    number={drawingNumber(projects, project.slug)}
-                  />
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-
-        <section aria-labelledby="register" className="mt-24 sm:mt-32">
+        <PlanChest projects={projects} className="mt-16 md:mt-24" />
+        <section
+          aria-labelledby="register"
+          className="mt-24 pb-section sm:mt-32"
+        >
           <SheetHeading
             id="register"
             n={`Sheet ${sheetOf("/projects")}`}

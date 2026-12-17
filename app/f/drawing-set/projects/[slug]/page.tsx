@@ -1,7 +1,11 @@
 import type { Metadata } from "next";
+import Image from "next/image";
+import Link from "next/link";
 import { notFound } from "next/navigation";
-import { DrawingFrame } from "@/flavors/drawing-set/components/projects/drawing-frame";
-import { elevationLabel } from "@/flavors/drawing-set/components/projects/elevation";
+import {
+  Elevation,
+  elevationLabel,
+} from "@/flavors/drawing-set/components/projects/elevation";
 import {
   drawingNumber,
   dwgLabel,
@@ -11,18 +15,21 @@ import {
   stampWord,
   StatusStamp,
 } from "@/flavors/drawing-set/components/projects/status-stamp";
+import {
+  Redline,
+  SheetSet,
+  Viewport,
+  type SetSheet,
+} from "@/flavors/drawing-set/components/sheet-set/sheet-set";
 import { SheetHead } from "@/flavors/drawing-set/components/sheet/sheet-head";
-import { Page, SceneSlot } from "@/flavors/drawing-set/components/site";
+import { Page } from "@/flavors/drawing-set/components/site";
 import { InspectView } from "@/flavors/drawing-set/components/site/inspect-view";
 import { StackPoster } from "@/flavors/drawing-set/components/site/scene-posters";
 import {
-  ArrowLink,
   Container,
   ExternalLink,
   RichText,
   Schedule,
-  SheetHeading,
-  TitleBlock,
 } from "@/flavors/drawing-set/components/ui";
 
 import {
@@ -30,6 +37,7 @@ import {
   projectMetadata,
   projectStaticParams,
 } from "@/lib/data/project-page";
+import type { Project } from "@/lib/data/types";
 import { pad2 } from "@/lib/pad2";
 
 type ProjectPageProps = { params: Promise<{ slug: string }> };
@@ -53,13 +61,168 @@ export async function generateMetadata({
   return projectMetadata(slug);
 }
 
-/** The case-study sheet: title block, views, notes and the stack as a schedule. */
+const noteLabel =
+  "font-mono text-mono-xs tracking-[0.08em] text-ink-faint uppercase";
+
+/** The number of S-bands the elevation draws for this stack (see elevation-model). */
+const bandCount = (project: Project) =>
+  Math.min(6, Math.max(2, project.stack.length));
+
+/** A-101: the general arrangement, one viewport on the elevation and the general notes. */
+function GeneralArrangement({ project }: { project: Project }) {
+  return (
+    <div className="grid gap-x-10 gap-y-10 lg:grid-cols-12">
+      <div className="lg:col-span-8">
+        <Viewport
+          n={1}
+          scale={project.image ? "1:1" : "NTS"}
+          caption={project.image ? project.image.alt : elevationLabel(project)}
+        >
+          <div data-redline-target className="relative aspect-[16/10]">
+            {project.image ? (
+              <Image
+                src={project.image.url}
+                alt={project.image.alt}
+                width={project.image.width}
+                height={project.image.height}
+                sizes="(min-width: 64rem) 60vw, 100vw"
+                className="size-full object-cover"
+              />
+            ) : (
+              <Elevation project={project} className="size-full p-[4%]" />
+            )}
+          </div>
+        </Viewport>
+      </div>
+      <div className="grid content-start gap-6 lg:col-span-4">
+        <p className={noteLabel}>General notes</p>
+        <p className="grid grid-cols-[2.25rem_minmax(0,1fr)] gap-x-3">
+          <span className="pt-1.5 font-mono text-mono-xs text-accent">N.1</span>
+          <span className="text-[1.25rem] leading-snug font-[340] text-ink">
+            {project.tagline}
+          </span>
+        </p>
+        <div className="grid gap-3">
+          {project.stack.length > 0 ? (
+            <Redline n={1}>
+              Bands S-01 to S-{pad2(bandCount(project))} are the stack,
+              scheduled on A-301.
+            </Redline>
+          ) : null}
+          <Redline n={project.stack.length > 0 ? 2 : 1}>
+            Stamped {stampWord(project.status).toLowerCase()}
+            {project.year != null ? `, dated ${project.year}` : ""}.
+          </Redline>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** A-301: the stack as an exploded axonometric beside its schedule. */
+function StackSheet({ project }: { project: Project }) {
+  return (
+    <div data-scene-section className="grid gap-x-10 gap-y-10 lg:grid-cols-12">
+      <Viewport
+        n={2}
+        scale="NTS"
+        caption="Stack, exploded axonometric"
+        className="lg:col-span-7"
+      >
+        <div className="relative aspect-[4/3]">
+          <InspectView
+            id="stack"
+            className="absolute inset-0 bg-sheet-deep"
+            data={{ "data-count": project.stack.length }}
+            poster={<StackPoster count={project.stack.length} />}
+          />
+        </div>
+      </Viewport>
+      <div className="lg:col-span-5">
+        <Schedule
+          caption="Stack"
+          columns={[
+            { key: "mark", label: "Mark", className: "w-20" },
+            { key: "item", label: "Stack" },
+          ]}
+          rows={project.stack.map((name, i) => ({
+            mark: `S-${pad2(i + 1)}`,
+            item: name,
+          }))}
+          rowItem={(_, i) => `stack:${i}`}
+        />
+        <div className="mt-6">
+          <Redline n={3}>
+            Slab S-01 sits at the bottom of the view; point at a row to lift its
+            slab.
+          </Redline>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** A-401: the issue sheet, where the drawing was issued to and its status. */
+function IssueSheet({
+  project,
+  dwg,
+  links,
+}: {
+  project: Project;
+  dwg: string;
+  links: { label: string; href: string }[];
+}) {
+  return (
+    <div className="grid gap-x-10 gap-y-10 lg:grid-cols-12">
+      <div className="lg:col-span-7">
+        <Schedule
+          caption="Issue"
+          columns={[
+            { key: "item", label: "Item", className: "w-40" },
+            { key: "value", label: "Entry" },
+          ]}
+          rows={[
+            { item: "Drawing", value: dwg },
+            { item: "Title", value: project.name },
+            { item: "Status", value: stampWord(project.status) },
+            {
+              item: "Dated",
+              value: project.year != null ? String(project.year) : "-",
+            },
+            { item: "Stack", value: `${project.stack.length} items` },
+          ]}
+        />
+      </div>
+      <div className="grid content-start gap-4 lg:col-span-5">
+        <p className={noteLabel}>Issued to</p>
+        {links.length > 0 ? (
+          <ul className="grid gap-1">
+            {links.map((link) => (
+              <li key={link.href}>
+                <ExternalLink
+                  href={link.href}
+                  className="inline-flex min-h-11 items-center font-display text-[1.75rem] leading-none font-[540] tracking-[0.02em] uppercase [font-stretch:66%]"
+                >
+                  {link.label}
+                </ExternalLink>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-ink-soft">Not issued anywhere public.</p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** A project as a set of drawing sheets (SHOWCASE 6.1), with its title block last. */
 export default async function ProjectPage({ params }: ProjectPageProps) {
   const { slug } = await params;
   // Register order (getProjects), so the drawing number matches /projects.
   const page = await loadProjectPage(slug);
   if (!page) notFound();
-  const { project, projects } = page;
+  const { project, projects, previous, next } = page;
   const number = drawingNumber(projects, project.slug);
   const dwg = dwgLabel(number);
   const links = [
@@ -67,12 +230,40 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
     { label: "Live", href: project.live },
   ].filter((link): link is { label: string; href: string } => !!link.href);
 
+  const sheets: SetSheet[] = [
+    {
+      code: "A-101",
+      title: "Arrangement",
+      body: <GeneralArrangement project={project} />,
+    },
+    {
+      code: "A-201",
+      title: "Notes",
+      body: <RichText value={project.description} className="max-w-[66ch]" />,
+    },
+  ];
+  if (project.stack.length > 0) {
+    sheets.push({
+      code: "A-301",
+      title: "Stack",
+      body: <StackSheet project={project} />,
+    });
+  }
+  sheets.push({
+    code: "A-401",
+    title: "Issue",
+    body: <IssueSheet project={project} dwg={dwg} links={links} />,
+  });
+
+  const cell =
+    "flex min-h-11 items-center gap-2 border-line-strong px-3 text-ink-soft fine:hover:text-accent";
+
   return (
     <Page>
-      <Container>
+      <Container className="pb-section">
         <SheetHead
           sheet={sheetOf("/projects")}
-          kind={dwg}
+          kind={`${dwg} · ${sheets.length} sheets`}
           title={project.name}
           note={project.tagline}
           facts={[
@@ -83,95 +274,44 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
             { label: "Status", value: <StatusStamp status={project.status} /> },
           ]}
         />
-      </Container>
-      <SceneSlot route="project" size="band" />
 
-      <Container className="py-section">
-        <ArrowLink href="/projects">Back to the register</ArrowLink>
+        <SheetSet sheets={sheets} label={project.name} className="mt-14" />
 
-        <div className="mt-10 grid gap-8 md:grid-cols-2">
-          <DrawingFrame
-            view="View A"
-            caption={
-              project.image ? project.image.alt : elevationLabel(project)
-            }
-            image={project.image}
-            project={project}
-          />
-          {project.stack.length > 0 ? (
-            <DrawingFrame view="View B" caption="Stack, exploded axonometric">
-              <InspectView
-                id="stack"
-                className="absolute inset-0 bg-ground"
-                data={{ "data-count": project.stack.length }}
-                poster={<StackPoster count={project.stack.length} />}
-              />
-            </DrawingFrame>
-          ) : (
-            <DrawingFrame
-              view="View B"
-              caption="Architecture, diagram to follow"
-            />
-          )}
-        </div>
-
-        <div
-          data-scene-section
-          className="mt-20 grid gap-x-12 gap-y-16 lg:grid-cols-12"
+        <nav
+          aria-label="Drawings either side"
+          className="mt-16 grid border border-line-strong font-mono text-mono-xs tracking-[0.07em] uppercase sm:ml-auto sm:w-fit sm:grid-cols-[auto_auto_auto_auto]"
         >
-          <section aria-labelledby="notes" className="lg:col-span-7">
-            <SheetHeading id="notes" n="01" title="Notes" />
-            <RichText
-              value={project.description}
-              className="mt-8 max-w-[64ch]"
-            />
-          </section>
-
-          <aside
-            aria-label="Drawing details"
-            className="flex flex-col gap-12 lg:col-span-5"
+          <p className="grid content-center gap-0.5 border-b border-line-strong px-3 py-2 sm:border-r sm:border-b-0">
+            <span className="text-ink-faint">Drawing</span>
+            <span className="text-ink tabular-nums">
+              {pad(number)} / {pad(projects.length)}
+            </span>
+          </p>
+          <Link
+            href="/projects"
+            className={`${cell} border-b sm:border-r sm:border-b-0`}
           >
-            <TitleBlock
-              className="w-full"
-              rows={[
-                { label: "Drawing", value: dwg },
-                { label: "Title", value: project.name },
-                { label: "Status", value: stampWord(project.status) },
-                {
-                  label: "Year",
-                  value: project.year != null ? String(project.year) : "-",
-                },
-              ]}
-              sheet={pad(number)}
-              total={pad(projects.length)}
-              rev={project.year != null ? String(project.year) : "-"}
-            />
-            {project.stack.length > 0 && (
-              <Schedule
-                caption="Stack"
-                columns={[
-                  { key: "mark", label: "Mark", className: "w-20" },
-                  { key: "item", label: "Stack" },
-                ]}
-                rows={project.stack.map((name, i) => ({
-                  mark: `S-${pad2(i + 1)}`,
-                  item: name,
-                }))}
-                rowItem={(_, i) => `stack:${i}`}
-              />
-            )}
-
-            {links.length > 0 && (
-              <ul className="flex flex-wrap gap-x-8 gap-y-3 font-mono text-mono-sm tracking-[0.08em] uppercase">
-                {links.map((link) => (
-                  <li key={link.href}>
-                    <ExternalLink href={link.href}>{link.label}</ExternalLink>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </aside>
-        </div>
+            Register
+          </Link>
+          {previous ? (
+            <Link
+              href={`/projects/${previous.slug}`}
+              rel="prev"
+              className={`${cell} border-b sm:border-r sm:border-b-0`}
+            >
+              <span aria-hidden>←</span>
+              {dwgLabel(number - 1)}
+              <span className="sr-only">, {previous.name}</span>
+            </Link>
+          ) : null}
+          {next ? (
+            <Link href={`/projects/${next.slug}`} rel="next" className={cell}>
+              {dwgLabel(number + 1)}
+              <span className="sr-only">, {next.name}</span>
+              <span aria-hidden>→</span>
+            </Link>
+          ) : null}
+        </nav>
       </Container>
     </Page>
   );
