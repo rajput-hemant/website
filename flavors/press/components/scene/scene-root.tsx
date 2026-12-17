@@ -14,5 +14,7 @@ export const { mountScene, enableTilt } = createSessionScene({
   camera: { fov: 30, position: [2.4, 3.1, 6.2] },
   drag: { x: [-260, 260], y: [-160, 160] },
   clipping: true,
+  // Sharper on 2x and 3x phones; the monitor drops it first (docs/guides/scene-dpr.md).
+  narrowDpr: 1.5,
   viewport: { zIndex: 10, views: pressViews },
 });

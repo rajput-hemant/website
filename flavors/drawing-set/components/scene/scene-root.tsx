@@ -40,5 +40,8 @@ export const { mountScene, enableTilt } = createSessionScene({
   dpr: { 1: 1, 2: [1, 2] },
   // Linework is all 1px edges; without MSAA it breaks up. Phones keep the cap.
   antialias: "wide",
+  // Phones get no MSAA, so a finer grid is what keeps the 1px edges whole
+  // there; the monitor drops it first (docs/guides/scene-dpr.md).
+  narrowDpr: 1.5,
   viewport: { zIndex: 10, transitionName: "scene-canvas", views },
 });
