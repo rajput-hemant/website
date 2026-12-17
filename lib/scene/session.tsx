@@ -33,8 +33,9 @@ const DEFAULT_DPR: Record<LiveTier, Dpr> = { 1: 1, 2: [1, 1.5] };
 
 /**
  * A viewport canvas covers the whole screen, not a slot, so it fills every
- * pixel on every frame. Below this width (phones) it renders at DPR 1 and
- * without MSAA unless the edition asks for `antialias: "always"`.
+ * pixel on every frame. Below this width (phones) it renders without MSAA
+ * unless the edition asks for `antialias: "always"`, and at DPR 1 unless it
+ * sets `narrowDpr` (see docs/guides/scene-dpr.md).
  */
 const NARROW_VIEWPORT = 768;
 const VIEWPORT_DPR: Record<LiveTier, Dpr> = { 1: 1, 2: [1, 1.25] };
@@ -141,6 +142,13 @@ export type SessionSceneOptions = {
   clipping?: boolean;
   /** DPR per live tier; T1 1 and T2 [1, 1.5] by default. */
   dpr?: Readonly<Record<LiveTier, Dpr>>;
+  /**
+   * Viewport mode below 768px: the highest DPR, as min(devicePixelRatio,
+   * narrowDpr), at any tier. 1 (the default) keeps phones at DPR 1. The
+   * SceneMonitor's first step down drops it to 1 for good, before it takes
+   * the scene off to its poster.
+   */
+  narrowDpr?: number;
   /**
    * MSAA at T2 only (the default); at every tier on viewports 768px and wider
    * (`"wide"`, 1px linework that keeps the phone cap); or at every tier and
@@ -301,7 +309,11 @@ export function createSessionScene(options: SessionSceneOptions) {
   const baseDpr = options.dpr ?? (viewport ? VIEWPORT_DPR : DEFAULT_DPR);
   const narrow = () =>
     Boolean(viewport) && document.documentElement.clientWidth < NARROW_VIEWPORT;
-  const dprFor = (tier: LiveTier): Dpr => (narrow() ? 1 : baseDpr[tier]);
+  const narrowCap = options.narrowDpr ?? 1;
+  const dprFor = (tier: LiveTier): Dpr => {
+    if (!narrow()) return baseDpr[tier];
+    return narrowCap > 1 && sceneStore.getState().sharp ? [1, narrowCap] : 1;
+  };
   const bindInput =
     "bindInput" in options
       ? options.bindInput

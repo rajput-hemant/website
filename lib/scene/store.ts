@@ -28,6 +28,11 @@ export type SceneState = {
   tier: Tier;
   /** Highest tier left after PerformanceMonitor stepped down; never rises. */
   maxTier: Tier;
+  /**
+   * A session's narrow-viewport DPR above 1 (`narrowDpr`) is still allowed.
+   * The monitor's first step down clears it for good, before any tier drop.
+   */
+  sharp: boolean;
   /** The canvas is attached to a slot and has rendered. */
   live: boolean;
   /** The slot (in viewport mode, any tracked view) intersects the viewport. */
@@ -57,6 +62,7 @@ export const sceneStore = createStore<SceneState>()(() => ({
   route: "home",
   tier: 0,
   maxTier: 2,
+  sharp: true,
   live: false,
   visible: true,
   hovered: null,

@@ -99,6 +99,7 @@ async function scene(
     world?: () => React.ReactNode;
     antialias?: "t2" | "wide" | "always";
     transitionName?: string;
+    narrowDpr?: number;
   } = {}
 ) {
   const { createSessionScene } = await import("../session");
@@ -107,6 +108,7 @@ async function scene(
     camera: { fov: 30 },
     drag: { x: [-1, 1], y: [-1, 1] },
     ...(options.antialias ? { antialias: options.antialias } : {}),
+    ...(options.narrowDpr ? { narrowDpr: options.narrowDpr } : {}),
     viewport: {
       zIndex: 10,
       views: {},
@@ -192,6 +194,37 @@ describe("createSessionScene viewport resolution", () => {
     expect(r3f.config?.dpr).toEqual([1, 1.25]);
     expect(r3f.config?.gl?.antialias).toBe(true);
     detach();
+    setViewportWidth(0);
+  });
+});
+
+describe("createSessionScene narrowDpr", () => {
+  it("lets a phone render up to the cap until the monitor steps it down", async () => {
+    setViewportWidth(390);
+    const host = document.createElement("div");
+    document.body.append(host);
+
+    const sharp = await scene({ narrowDpr: 1.5 });
+    sharp.mountScene(host, 1, () => {})();
+    expect(r3f.config?.dpr).toEqual([1, 1.5]);
+    expect(r3f.config?.gl?.antialias).toBe(false);
+
+    // After the monitor's first decline a new root starts at DPR 1.
+    sceneStore.setState({ sharp: false });
+    const stepped = await scene({ narrowDpr: 1.5 });
+    stepped.mountScene(host, 1, () => {})();
+    expect(r3f.config?.dpr).toBe(1);
+    sceneStore.setState({ sharp: true });
+    setViewportWidth(0);
+  });
+
+  it("leaves wide viewports on the tier DPR", async () => {
+    setViewportWidth(1440);
+    const host = document.createElement("div");
+    document.body.append(host);
+    const wide = await scene({ narrowDpr: 1.5 });
+    wide.mountScene(host, 1, () => {})();
+    expect(r3f.config?.dpr).toBe(1);
     setViewportWidth(0);
   });
 });
