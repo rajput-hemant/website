@@ -16,6 +16,8 @@ const LINE = 1.45;
 /** Keep labels this far inside the frame's edge. */
 const INSET = 0.025;
 const GAP = 0.012;
+/** Another sheet this much nearer a label's middle than its own claims it. */
+const MISREAD = 0.5;
 
 export type Box = { left: number; top: number; right: number; bottom: number };
 
@@ -33,6 +35,16 @@ export type Tag = {
 };
 
 export const figureOf = (index: number) => String(index + 1).padStart(2, "0");
+
+/**
+ * The clear distance between two boxes, in frame widths (v is a share of
+ * the height, so it is scaled by 1/aspect). 0 when they touch or overlap.
+ */
+function gap(a: Box, b: Box, aspect: number): number {
+  const du = Math.max(0, a.left - b.right, b.left - a.right);
+  const dv = Math.max(0, a.top - b.bottom, b.top - a.bottom) / aspect;
+  return Math.hypot(du, dv);
+}
 
 const overlaps = (a: Box, b: Box) =>
   a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
@@ -142,9 +154,9 @@ export function rodBoxes(mobile: Mobile, rig: Rig, frame: Frame): Box[] {
 
 /**
  * Places one label per sheet inside the frame, clear of every sheet, wire
- * and arm and of each other: tried beside, below and above its own sheet, first with the
- * project's name, then with the figure alone, and left out when neither
- * fits. Greedy in catalogue order, so the same data always lays out the
+ * and arm and of each other, and nearer its own sheet than any other: tried
+ * beside, below and above its own sheet, first with the project's name, then
+ * with the figure alone, and left out when neither fits. Greedy in catalogue order, so the same data always lays out the
  * same way.
  */
 export function placeTags(
@@ -209,6 +221,20 @@ export function placeTags(
           rect.top >= INSET &&
           rect.bottom <= 1 - INSET;
         if (!inside) continue;
+        // A label reads as belonging to the sheet nearest its middle, so a
+        // spot whose middle sits clearly nearer another sheet (half the
+        // distance or less) would name the wrong one.
+        const cu = (rect.left + rect.right) / 2;
+        const cv = (rect.top + rect.bottom) / 2;
+        const mid = { left: cu, top: cv, right: cu, bottom: cv };
+        const own = gap(mid, box, frame.aspect);
+        const misread = boxes.some(
+          (other, k) =>
+            other !== null &&
+            k !== el.index &&
+            gap(mid, other, frame.aspect) < own * MISREAD
+        );
+        if (misread) continue;
         let cost = 0;
         for (const other of sheets) if (overlaps(rect, other)) cost++;
         for (const other of placed) if (overlaps(rect, other)) cost += 4;

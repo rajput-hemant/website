@@ -254,6 +254,43 @@ describe("labels", () => {
       });
     });
   });
+
+  it.each([
+    ["fallback", projects],
+    ["forty", many(40)],
+    ["odd", odd],
+  ])("sit nearer their own sheet than any other (%s)", (_, sources) => {
+    const model = mobileModel(sources);
+    const boxes = faceBoxes(
+      model.elements,
+      model.mobile,
+      model.rig,
+      model.frame
+    );
+    const em = 0.026;
+    const distance = (
+      u: number,
+      v: number,
+      b: { left: number; top: number; right: number; bottom: number }
+    ) =>
+      Math.hypot(
+        Math.max(0, b.left - u, u - b.right),
+        Math.max(0, b.top - v, v - b.bottom) / model.frame.aspect
+      );
+    for (const t of tags(model)) {
+      const chars = t.figure.length + (t.name ? t.name.length + 1 : 0);
+      const u = t.u + ((chars * 0.58 + 0.9) * em) / 2;
+      const v = t.v + (1.45 * em * model.frame.aspect) / 2;
+      const own = boxes[t.element];
+      if (!own) throw new Error(`no box for element ${t.element}`);
+      const mine = distance(u, v, own);
+      boxes.forEach((other, k) => {
+        if (other && k !== t.element) {
+          expect(distance(u, v, other)).toBeGreaterThanOrEqual(mine * 0.5);
+        }
+      });
+    }
+  });
 });
 
 describe("rig", () => {
