@@ -277,7 +277,8 @@ void main() {
 `;
 
 type Built = {
-  key: string;
+  /** The board and plate shape it was built for. */
+  board: string;
   frame: Frame;
   stones: Placed[];
   gravel: Mesh<PlaneGeometry, ShaderMaterial>;
@@ -390,6 +391,8 @@ export function createGardenWorld() {
   let attached = false;
   let boardKey = "";
   let board = decodeBoard(null);
+  /** The stone a hovered key row names, read when the store changes. */
+  let hoveredStone = -1;
   let offStore = () => {};
   let offTheme = () => {};
   let lastU = 0;
@@ -433,9 +436,8 @@ export function createGardenWorld() {
     uniforms.uActive.value = -1;
   }
 
-  function build(key: string, aspect: number) {
+  function build(frame: Frame) {
     free();
-    const frame = frameFor(aspect);
     const { stones } = gardenModel(board.sources, frame.shape);
     const area = visibleGround(frame);
     const plane = new PlaneGeometry(
@@ -504,11 +506,12 @@ export function createGardenWorld() {
       }
     }
     uniforms.uFog.value.set(frame.fogNear, frame.fogFar);
-    built = { key, frame, stones, gravel, rocks, field, texture };
+    built = { board: boardKey, frame, stones, gravel, rocks, field, texture };
   }
 
   function readStore() {
     const state = sceneStore.getState();
+    hoveredStone = itemStone(state.hovered);
     const next = state.board ?? "";
     if (next !== boardKey) {
       boardKey = next;
@@ -542,14 +545,14 @@ export function createGardenWorld() {
     gravelMaterial.dispose();
     stoneMaterial.dispose();
     boardKey = "";
+    hoveredStone = -1;
     hasLast = false;
     settle(false);
   }
 
   /** The stone the page or the pointer asks for: a hovered key row wins. */
   function wanted(): number {
-    const hovered = itemStone(sceneStore.getState().hovered);
-    if (hovered >= 0) return hovered;
+    if (hoveredStone >= 0) return hoveredStone;
     return board.focus;
   }
 
@@ -592,9 +595,9 @@ export function createGardenWorld() {
     dt: number
   ) {
     if (!attached || !width || !height) return;
-    const aspect = width / height;
-    const key = `${boardKey}|${frameFor(aspect).shape}`;
-    if (!built || built.key !== key) build(key, aspect);
+    // Compared by reference: no string is made per frame.
+    const want = frameFor(width / height);
+    if (!built || built.board !== boardKey || built.frame !== want) build(want);
     const b = built;
     if (!b) return;
 
@@ -604,8 +607,8 @@ export function createGardenWorld() {
     camera.lookAt(f.target[0], f.target[1], f.target[2]);
     camera.updateProjectionMatrix();
 
-    const want = wanted();
-    const shown = want < b.stones.length ? want : -1;
+    const chosen = wanted();
+    const shown = chosen < b.stones.length ? chosen : -1;
     if (shown !== uniforms.uActive.value) {
       uniforms.uActive.value = shown;
       sceneStore.setState({ active: shown >= 0 ? stoneItem(shown) : null });
