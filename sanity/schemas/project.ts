@@ -59,6 +59,50 @@ export const project = defineType({
       ],
     }),
     defineField({
+      name: "sections",
+      type: "array",
+      description:
+        "Optional. The story in parts (for example problem, approach, result). When empty, the description is split at its paragraphs.",
+      of: [
+        defineArrayMember({
+          name: "projectSection",
+          title: "Section",
+          type: "object",
+          fields: [
+            defineField({
+              name: "heading",
+              type: "string",
+              validation: (rule) => rule.required().max(80),
+            }),
+            defineField({ name: "body", type: "richText" }),
+          ],
+          preview: { select: { title: "heading" } },
+        }),
+      ],
+    }),
+    defineField({
+      name: "figures",
+      type: "array",
+      description: "Optional. Images with captions, shown with the sections.",
+      of: [
+        defineArrayMember({
+          name: "figure",
+          title: "Figure",
+          type: "image",
+          options: { hotspot: true },
+          fields: [
+            defineField({
+              name: "alt",
+              title: "Alternative text",
+              type: "string",
+              validation: (rule) => rule.required(),
+            }),
+            defineField({ name: "caption", type: "string" }),
+          ],
+        }),
+      ],
+    }),
+    defineField({
       name: "stack",
       type: "array",
       of: [defineArrayMember({ type: "string" })],
