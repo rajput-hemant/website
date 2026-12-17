@@ -4,6 +4,8 @@ import { getProjects } from "@/lib/data";
 import type { Project } from "@/lib/data/types";
 import { pageMetadata } from "@/lib/metadata";
 
+import { projectFigures, projectSections } from "./sections";
+
 export async function projectStaticParams(): Promise<{ slug: string }[]> {
   const projects = await getProjects();
   return projects.map(({ slug }) => ({ slug }));
@@ -40,5 +42,23 @@ export async function loadProjectPage(
     index,
     previous: projects[index - 1],
     next: projects[index + 1],
+  };
+}
+
+/**
+ * {@link loadProjectPage} plus the project's story in parts: its authored
+ * `sections` when present, else its description split at headings or
+ * paragraphs, and its authored figures (or none).
+ */
+export async function loadProjectShowcase(
+  slug: string,
+  order?: (projects: Project[]) => Project[]
+) {
+  const page = await loadProjectPage(slug, order);
+  if (!page) return null;
+  return {
+    ...page,
+    sections: projectSections(page.project),
+    figures: projectFigures(page.project),
   };
 }
