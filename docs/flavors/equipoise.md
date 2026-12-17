@@ -25,7 +25,7 @@ Pure, deterministic and tested (`lib/__tests__/mobile.test.ts`); the poster, the
 - `balance.ts`: a cascade. Each arm carries a head (a sheet or a small sub-mobile) and the rest of the tail; the arm is long enough that the two never touch, side by side or stacked, and the pivot sits where the torques cancel (`pivot`). A frontier of up to 8 layouts per subtree is kept and the root picks the one closest to the frame's 5:6 aspect. Arms bend slightly, as rolled steel does.
 - `rig.ts`: the motion. Per node yaw, two swings and the arm's pitch in `Float64Array`s, a fixed 1/120 s step (at most 8 a frame), semi-implicit Euler, damping floored so every mode dies in a few seconds, and a snap to rest below 1e-3. A facing target turns the chosen sheet's world yaw to 0 (mod half a turn) while the others get extra damping.
 - `frame.ts`: the camera (FOV 18), a fit of the rest pose into the frame with a 7% margin, and the light that throws the shadows on the wall.
-- `labels.ts`: the labels, placed greedily in frame units beside each sheet's actual outline (at rest and turned square), clear of every sheet, wire and arm and of each other; a name that does not fit is dropped to its figure, a figure that does not fit is left out (the key below carries every name).
+- `labels.ts`: the labels, placed greedily in frame units beside each sheet's actual outline (at rest and turned square), clear of every sheet, wire and arm and of each other, and never with its middle clearly nearer another sheet than its own (half the distance or less), so a label cannot name the wrong sheet; a name that does not fit is dropped to its figure, a figure that does not fit is left out (the key below carries every name).
 - `elevation.ts`: the static drawing: wires, bent arms, sheets and their shadow, as SVG paths.
 
 Odd data is covered: no projects (an empty hook), one, two, forty, zero durations, unknown statuses, non-numeric years, unicode and empty slugs. Each case balances, fits the frame and places its labels without collisions.
@@ -52,7 +52,7 @@ Odd data is covered: no projects (an empty hook), one, two, forty, zero duration
 
 - **Home:** the name and line, availability, then the mobile in its frame with the wall label; Chronology (every role on one time scale, a rod from start to end weighted by a disc, red while running); the key (every element with its specimen, number, name, line, status and year).
 - **Projects:** the mobile, the counts (elements, still moving, years) and a short note on how it is made; the full key with a paint legend.
-- **Project:** the same mobile with this element turned to face you, the story, the wall label (the specimen, the family and size in words, the stack), and the elements either side.
+- **Project:** the facts (made, status, the first three of the stack), the same mobile with this element turned to face you, the story, the wall label (the specimen, the family and size in words, the stack), and the elements either side.
 - **Experience:** the chronology, then every role in full.
 - **About:** the biography, materials (skills), training, contact.
 - **Now:** what is in hand, then the log by year. `/changelog` redirects to `/now#log`.
