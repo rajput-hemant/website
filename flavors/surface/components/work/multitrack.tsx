@@ -69,7 +69,8 @@ export function Multitrack({
 
         <ol className="relative pt-5">
           {roles.map((role, i) => {
-            const clip = tape.clips[i]!;
+            const clip = tape.clips[i];
+            if (!clip) return null;
             return (
               <li key={role.id}>
                 <Link

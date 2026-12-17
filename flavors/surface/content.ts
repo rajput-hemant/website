@@ -11,7 +11,7 @@ export function model(initials: string): string {
  * Every page is a channel. 00 to 04 sit on the selector knob's five detents;
  * 05 to 07 are auxiliary channels reached from the footer and ⌘K.
  */
-export const channels = [
+export const channels: readonly Channel[] = [
   { href: "/", label: "Home", ch: "00" },
   { href: "/projects", label: "Projects", ch: "01" },
   { href: "/work", label: "Experience", ch: "02" },
@@ -20,7 +20,7 @@ export const channels = [
   { href: "/now", label: "Now", ch: "05" },
   { href: "/ask", label: "Ask", ch: "06" },
   { href: "/resume", label: "Resume", ch: "07" },
-] as const satisfies readonly Channel[];
+];
 
 /** The selector's detents, in order: Home then the four primary channels. */
 export const selector = channels.slice(0, 5);

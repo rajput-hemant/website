@@ -87,7 +87,7 @@ export function RoleStrip({
       </div>
 
       <div className="min-w-0">
-        <h3 id={`${role.id}-title`} className="text-h3 tracking-[-0.012em]">
+        <h2 id={`${role.id}-title`} className="text-h3 tracking-[-0.012em]">
           {role.companyUrl ? (
             <ExternalLink
               href={role.companyUrl}
@@ -98,7 +98,7 @@ export function RoleStrip({
           ) : (
             role.company
           )}
-        </h3>
+        </h2>
         <p className="mt-2 font-medium">{role.title}</p>
         {role.companyBlurb && (
           <p className="mt-1 text-sm text-ink-2">{role.companyBlurb}</p>
@@ -124,12 +124,12 @@ export function RoleStrip({
         )}
 
         {role.note && (
-          <aside aria-label="Why it mattered" className="seam-t mt-6 pt-4">
-            <Legend aria-hidden>Why it mattered</Legend>
+          <div className="seam-t mt-6 pt-4">
+            <Legend>Why it mattered</Legend>
             <p className="mt-1.5 max-w-[56ch] text-sm text-ink-2">
               {role.note}
             </p>
-          </aside>
+          </div>
         )}
 
         {(role.continuedFrom || role.continuedInto) && (

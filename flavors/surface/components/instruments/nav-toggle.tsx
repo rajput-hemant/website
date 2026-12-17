@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
+import type { ToggleLayout } from "@/flavors/surface/components/scene/instruments/toggle";
 import {
   soundsIfReady,
   soundsSoon,
@@ -12,7 +13,7 @@ import { Levers } from "./toggles";
 
 /** Pixels of sideways drag that throw the lever. */
 const FLICK = 12;
-const LAYOUT = { count: 1, axis: "x", pitch: 40 } as const;
+const LAYOUT: ToggleLayout = { count: 1, axis: "x", pitch: 40 };
 
 /**
  * A centre-off bat-handle toggle between the previous and next presets:
@@ -35,13 +36,25 @@ export function NavToggle({
   const press = React.useRef<{ id: number; x: number; done: boolean } | null>(
     null
   );
+  // Pending spring-back and navigation; a page left in between cancels them.
+  const timers = React.useRef<number[]>([]);
+  React.useEffect(
+    () => () => {
+      for (const id of timers.current) window.clearTimeout(id);
+      timers.current = [];
+    },
+    []
+  );
+  const later = (run: () => void, ms: number) => {
+    timers.current.push(window.setTimeout(run, ms));
+  };
 
   const flick = (side: -1 | 1) => {
     const href = side < 0 ? prev : next;
     if (!href) {
       soundsIfReady((sounds) => sounds.knobSounds.endStop());
       setThrown(side * 0.3);
-      window.setTimeout(() => setThrown(0), 120);
+      later(() => setThrown(0), 120);
       return;
     }
     setThrown(side);
@@ -52,7 +65,7 @@ export function NavToggle({
     };
     // Let the lever land before the page changes, unless nothing moves.
     if (document.documentElement.dataset.motion === "on") {
-      window.setTimeout(go, 160);
+      later(go, 160);
     } else go();
   };
 

@@ -1,10 +1,11 @@
 "use client";
 
+import type { ToggleLayout } from "@/flavors/surface/components/scene/instruments/toggle";
 import { cn } from "@/flavors/surface/lib/utils";
 
 import { Levers } from "./toggles";
 
-const LAYOUT = { count: 1, axis: "y", pitch: 40 } as const;
+const LAYOUT: ToggleLayout = { count: 1, axis: "y", pitch: 40 };
 
 /**
  * The stage's power toggle: a real switch (the lever is its aria-hidden

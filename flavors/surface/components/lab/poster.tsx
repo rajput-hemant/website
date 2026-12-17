@@ -18,13 +18,16 @@ const posters = {
   React.ComponentType<{ className?: string | undefined }>
 >;
 
+const isLabSlug = (slug: string): slug is LabSlug => slug in posters;
+
 export function ExperimentPoster({
   slug,
   className,
 }: {
-  slug: LabSlug;
+  slug: string;
   className?: string;
 }) {
+  if (!isLabSlug(slug)) return null;
   const Poster = posters[slug];
   return <Poster className={className} />;
 }

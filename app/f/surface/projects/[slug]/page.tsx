@@ -14,7 +14,6 @@ import { RichText } from "@/flavors/surface/components/ui/rich-text";
 import { pad2 } from "@/flavors/surface/components/ui/seg";
 
 import { projectStatusLabels } from "@/lib/data/labels";
-import { orderProjectsForCatalog } from "@/lib/data/project-order";
 import {
   loadProjectPage,
   projectMetadata,
@@ -45,7 +44,7 @@ export async function generateMetadata({
  */
 export default async function ProjectPage({ params }: ProjectPageProps) {
   const { slug } = await params;
-  const data = await loadProjectPage(slug, orderProjectsForCatalog);
+  const data = await loadProjectPage(slug);
   if (!data) notFound();
   const { project, projects, index, previous: prev, next } = data;
 
