@@ -111,6 +111,15 @@ const shapes: Partial<Record<EditionId, EditionShape>> = {
       phone: false,
     },
   },
+  fiducial: {
+    customize: { group: "Light", dark: "Negative" },
+    theme: {
+      role: "button",
+      fromLight: "Negative (dark theme)",
+      fromDark: "Print (light theme)",
+      phone: false,
+    },
+  },
 };
 
 function shapeFor(edition: EditionId): EditionShape {

@@ -1,0 +1,89 @@
+import { input } from "@/lib/scene/store";
+
+type ProbeState = {
+  /** Plate position, 0..1 across and down. */
+  u: number;
+  v: number;
+  /** A pointer is over the plate. */
+  inside: boolean;
+  /** Plate distance travelled since the frame last read it. */
+  travel: number;
+  /** A mouse button is held: the field loosens instead of tightening. */
+  pressed: boolean;
+};
+
+/**
+ * The pointer over the plate, written by its listeners and read by the
+ * world each frame. Moving a mouse across the chamber bends the field
+ * under it, and the spirals there tighten; holding a button loosens them.
+ * On touch, a drag bends it, and a vertical swipe still scrolls the page
+ * (touch-action: pan-y on the plate).
+ */
+export const probe: ProbeState = {
+  u: 0.5,
+  v: 0.5,
+  inside: false,
+  travel: 0,
+  pressed: false,
+};
+
+export function bindProbe(host: HTMLElement): () => void {
+  let touchDown = false;
+  const place = (e: PointerEvent) => {
+    const r = host.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    const u = (e.clientX - r.left) / r.width;
+    const v = (e.clientY - r.top) / r.height;
+    if (probe.inside)
+      probe.travel += Math.hypot(
+        u - probe.u,
+        (v - probe.v) / (r.width / r.height)
+      );
+    probe.u = u;
+    probe.v = v;
+    probe.inside = true;
+    input.movedAt = performance.now();
+  };
+  const move = (e: PointerEvent) => {
+    if (e.pointerType === "touch" && !touchDown) return;
+    place(e);
+  };
+  const down = (e: PointerEvent) => {
+    if (e.button !== 0) return;
+    if (e.pointerType === "touch") {
+      touchDown = true;
+      probe.inside = false;
+    } else probe.pressed = true;
+    place(e);
+  };
+  const up = (e: PointerEvent) => {
+    probe.pressed = false;
+    if (e.pointerType === "touch") {
+      touchDown = false;
+      probe.inside = false;
+    }
+    input.movedAt = performance.now();
+  };
+  const leave = () => {
+    probe.pressed = false;
+    probe.inside = false;
+    touchDown = false;
+    input.movedAt = performance.now();
+  };
+  host.style.touchAction = "pan-y";
+  host.addEventListener("pointermove", move, { passive: true });
+  host.addEventListener("pointerdown", down, { passive: true });
+  host.addEventListener("pointerup", up, { passive: true });
+  host.addEventListener("pointercancel", up, { passive: true });
+  host.addEventListener("pointerleave", leave, { passive: true });
+  return () => {
+    host.removeEventListener("pointermove", move);
+    host.removeEventListener("pointerdown", down);
+    host.removeEventListener("pointerup", up);
+    host.removeEventListener("pointercancel", up);
+    host.removeEventListener("pointerleave", leave);
+    host.style.touchAction = "";
+    leave();
+    probe.travel = 0;
+  };
+}

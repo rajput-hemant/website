@@ -1,0 +1,687 @@
+/* Scan only this edition, so another flavor's classes never leak in. */
+@import "tailwindcss" source(none);
+@source "./";
+/* Generated merge tables: their packed strings would read as class names. */
+@source not "./lib/cn-tables.ts";
+@source "../../app/f/fiducial";
+@import "../../components/semantic/prefs/color-scheme.css";
+@import "../../components/semantic/command/shortcut-label.css";
+
+/* The pre-paint script resolves `theme: system`, so `dark:` follows data-theme. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+@custom-variant motion (&:where([data-motion="on"], [data-motion="on"] *));
+@custom-variant fine (@media (hover: hover) and (pointer: fine));
+
+/*
+ * The Fiducial palette (docs/flavors/fiducial.md). By day the archive: a
+ * photographic print on cool paper, black tracks on the lit liquid, the
+ * chamber body in deep film black. After dark the negative on a lightbox:
+ * pale tracks on black liquid. One accent only, the red of the scanners'
+ * grease pencil, kept for the event a page is about, a link's hover and
+ * the focus ring. Each token is one light-dark() pair, resolved by
+ * color-scheme, which data-theme pins, so an explicit choice wins.
+ */
+@theme static {
+  --color-ground: light-dark(#ecebe6, #0f1010);
+  --color-raise: light-dark(#f4f3ef, #171818);
+  --color-sunk: light-dark(#e2e1db, #0a0b0b);
+  --color-ink: light-dark(#151514, #e7e6e0);
+  --color-soft: light-dark(#45443f, #b3b2ab);
+  --color-faint: light-dark(#64635c, #8e8d86);
+  --color-line: light-dark(rgb(21 21 20 / 0.13), rgb(231 230 224 / 0.12));
+  --color-line-strong: light-dark(rgb(21 21 20 / 0.44), rgb(231 230 224 / 0.4));
+
+  --color-accent: light-dark(#b02c1a, #ff7d62);
+  --color-danger: light-dark(#a3170f, #ff8f7a);
+  --color-focus: light-dark(#b02c1a, #ff7d62);
+
+  /* The photograph: read by the scene through tokenColor() and by the drawing. */
+  --color-liquid-lit: light-dark(#f5f6f1, #101212);
+  --color-liquid: light-dark(#e1e3dc, #070808);
+  --color-liquid-edge: light-dark(#c2c5bb, #020303);
+  --color-track: light-dark(#141513, #eef0e8);
+  --color-film: light-dark(#181817, #1f2020);
+  --color-rim: light-dark(#6d6f67, #3a3c3a);
+  --color-film-ink: light-dark(#b9b8b0, #a9a8a1);
+}
+
+@theme {
+  --font-display: var(--font-book), "Source Serif 4", ui-serif, Georgia, serif;
+  --font-sans: var(--font-log), "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  --font-mono: var(--font-sans);
+  --font-serif: var(--font-display);
+
+  --text-label: 0.71875rem;
+  --text-label--line-height: 1.35;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.6;
+  --text-base: 1.0625rem;
+  --text-base--line-height: 1.8;
+  --text-lead: clamp(1.1875rem, 1.05rem + 0.4vw, 1.4375rem);
+  --text-lead--line-height: 1.65;
+  --text-h3: clamp(1.3125rem, 1.15rem + 0.5vw, 1.625rem);
+  --text-h3--line-height: 1.3;
+  --text-h2: clamp(1.875rem, 1.4rem + 1.6vw, 2.875rem);
+  --text-h2--line-height: 1.15;
+  --text-title: clamp(2.5rem, 1.6rem + 3.4vw, 4.75rem);
+  --text-title--line-height: 1.05;
+  --text-name: clamp(2.75rem, 1.5rem + 4.6vw, 6rem);
+  --text-name--line-height: 1.02;
+
+  --spacing-gutter: clamp(1.25rem, 0.4rem + 3.4vw, 5rem);
+  --spacing-section: clamp(6rem, 3.5rem + 8vw, 12rem);
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in: cubic-bezier(0.55, 0.05, 0.68, 0.19);
+  --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@layer base {
+  :root {
+    color-scheme: light dark;
+    --duration-press: 110ms;
+    --duration-ui: 220ms;
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+  }
+
+  html {
+    background: var(--color-ground);
+    scrollbar-gutter: stable;
+    scroll-padding-top: 1.5rem;
+  }
+
+  body {
+    min-height: 100svh;
+    overflow-x: clip;
+    color: var(--color-ink);
+    background: var(--color-ground);
+    font-family: var(--font-display);
+    font-size: var(--text-base);
+    line-height: var(--text-base--line-height);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    font-kerning: normal;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-weight: 400;
+    letter-spacing: -0.012em;
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+    hanging-punctuation: first;
+  }
+
+  ::selection {
+    background: var(--color-ink);
+    color: var(--color-ground);
+  }
+
+  :focus-visible {
+    outline: 1.5px solid var(--color-focus);
+    outline-offset: 4px;
+  }
+
+  a {
+    text-underline-offset: 0.24em;
+    text-decoration-thickness: 1px;
+  }
+
+  mark {
+    background: color-mix(in srgb, var(--color-accent) 16%, transparent);
+    color: inherit;
+    padding: 0 0.15em;
+  }
+}
+
+/* Scrollbars: a ground-coloured track and a hairline thumb, red under the hand. */
+@layer base {
+  html {
+    scrollbar-color: var(--color-line-strong) var(--color-ground);
+  }
+
+  * {
+    scrollbar-width: thin;
+  }
+
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: var(--color-ground);
+  }
+
+  ::-webkit-scrollbar-thumb {
+    border: 3px solid var(--color-ground);
+    background: var(--color-line-strong);
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--color-accent);
+  }
+}
+
+/* Typed labels: the scanning log's capitals, tabular figures. */
+@utility label {
+  font-family: var(--font-sans);
+  font-size: var(--text-label);
+  line-height: var(--text-label--line-height);
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-faint);
+}
+
+/* A plate caption's voice: the serif, small and soft. */
+@utility caption {
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: 0.005em;
+}
+
+/* Running text set vertically in the margin, as a plate's spine. */
+@utility spine {
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+}
+
+@utility figures {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+@layer components {
+  /*
+   * The plate: a print of one frame of film. The chamber body is the
+   * print's dark surround, the window in it the lit liquid.
+   */
+  .fd-plate {
+    container-type: size;
+    background: var(--color-film);
+    box-shadow:
+      0 0 0 1px var(--color-line),
+      0 1.5rem 3rem -2rem rgb(0 0 0 / 0.35);
+  }
+
+  .fd-film {
+    fill: var(--color-film);
+  }
+
+  .fd-stop-lit {
+    stop-color: var(--color-liquid-lit);
+  }
+
+  .fd-stop-liquid {
+    stop-color: var(--color-liquid);
+  }
+
+  .fd-stop-edge {
+    stop-color: var(--color-liquid-edge);
+  }
+
+  .fd-tracks path {
+    fill: none;
+    stroke: var(--color-track);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .fd-rim {
+    fill: none;
+    stroke: var(--color-rim);
+    stroke-width: 1;
+  }
+
+  /* The scanner's marks: a hairline leader and, on choosing, a pencil loop. */
+  .fd-leader {
+    fill: none;
+    stroke: var(--color-track);
+    stroke-width: 0.8;
+    stroke-opacity: 0.55;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .fd-pencil {
+    fill: none;
+    stroke: var(--color-accent);
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+    stroke-dasharray: 1 1;
+    stroke-dashoffset: 1;
+    opacity: 0;
+    transition:
+      stroke-dashoffset 520ms var(--ease-out),
+      opacity 160ms linear;
+  }
+
+  .fd-mark[data-hover] .fd-pencil,
+  .fd-plate:not(:has(.fd-mark[data-hover])) .fd-mark[data-focus] .fd-pencil {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+
+  .fd-mark[data-hover] .fd-leader,
+  .fd-plate:not(:has(.fd-mark[data-hover])) .fd-mark[data-focus] .fd-leader {
+    stroke: var(--color-accent);
+    stroke-opacity: 1;
+  }
+
+  /*
+   * Each event's number, circled beside its own vertex: placed by the
+   * model (drawing.ts, placeLabels) in these same measures, a 1.9em circle
+   * 0.95em clear of the vertex, behind it, where only the beam comes in.
+   */
+  .fd-tag {
+    left: var(--tx);
+    top: var(--ty);
+    translate: -50% -50%;
+    display: grid;
+    place-items: center;
+    width: 1.9em;
+    height: 1.9em;
+    font-family: var(--font-sans);
+    font-size: min(2.6cqw, 0.75rem);
+    line-height: 1;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    color: var(--color-track);
+  }
+
+  .fd-tag-figure {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    border: 1px solid color-mix(in srgb, currentColor 55%, transparent);
+    border-radius: 50%;
+    font-variant-numeric: tabular-nums;
+    background: color-mix(in srgb, var(--color-liquid) 70%, transparent);
+    transition:
+      color var(--duration-ui) var(--ease-out),
+      border-color var(--duration-ui) var(--ease-out);
+  }
+
+  @media (min-width: 48rem) {
+    .fd-tag {
+      left: var(--wx);
+      top: var(--wy);
+      font-size: min(1.25cqw, 0.75rem);
+    }
+  }
+
+  /* The project's name, written out beside its number while it is chosen. */
+  .fd-tag-name {
+    position: absolute;
+    top: 50%;
+    right: calc(100% + 0.5em);
+    translate: 0 -50%;
+    padding: 0.3em 0.5em 0.35em;
+    font-family: var(--font-display);
+    font-size: 1.2em;
+    font-style: italic;
+    letter-spacing: 0;
+    color: var(--color-accent);
+    background: color-mix(in srgb, var(--color-liquid-lit) 88%, transparent);
+    opacity: 0;
+    transition: opacity var(--duration-ui) var(--ease-out);
+  }
+
+  .fd-tag[data-tside="r"] .fd-tag-name {
+    right: auto;
+    left: calc(100% + 0.5em);
+  }
+
+  @media (min-width: 48rem) {
+    .fd-tag[data-tside="r"] .fd-tag-name {
+      right: calc(100% + 0.5em);
+      left: auto;
+    }
+
+    .fd-tag[data-wside="r"] .fd-tag-name {
+      right: auto;
+      left: calc(100% + 0.5em);
+    }
+  }
+
+  .fd-tag[data-hover],
+  .fd-plate:not(:has(.fd-mark[data-hover])) .fd-tag[data-focus] {
+    color: var(--color-accent);
+    z-index: 1;
+  }
+
+  .fd-tag[data-hover] .fd-tag-figure,
+  .fd-plate:not(:has(.fd-mark[data-hover])) .fd-tag[data-focus] .fd-tag-figure {
+    border-color: currentColor;
+  }
+
+  .fd-tag[data-hover] .fd-tag-name,
+  .fd-plate:not(:has(.fd-mark[data-hover])) .fd-tag[data-focus] .fd-tag-name {
+    opacity: 1;
+  }
+
+  /* The film's own numbers, printed along the foot of the frame. */
+  .fd-strip {
+    position: absolute;
+    inset: auto 0 0;
+    height: 11%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1em;
+    padding: 0 3.75cqw 0.4cqh;
+    font-family: var(--font-sans);
+    font-size: min(2.6cqw, 0.6875rem);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--color-film-ink);
+    font-variant-numeric: tabular-nums;
+  }
+
+  @media (min-width: 48rem) {
+    .fd-strip {
+      height: 11.75%;
+      font-size: min(1.1cqw, 0.75rem);
+    }
+  }
+
+  .fd-strip-text {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 2.2em;
+  }
+
+  .fd-databox {
+    display: grid;
+    grid-template-columns: repeat(7, 0.55em);
+    gap: 0.3em;
+    flex: none;
+  }
+
+  .fd-databox > span {
+    width: 0.55em;
+    height: 0.55em;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 1px
+      color-mix(in srgb, var(--color-film-ink) 45%, transparent);
+  }
+
+  .fd-databox > span[data-on] {
+    background: var(--color-film-ink);
+    box-shadow: none;
+  }
+
+  /* Event glyphs in the key: the event alone, its vertex and a pencil loop. */
+  .fd-glyph path {
+    fill: none;
+    stroke: var(--color-ink);
+    stroke-width: 0.9;
+    stroke-linecap: round;
+    opacity: 0.85;
+  }
+
+  .fd-glyph .fd-glyph-beam {
+    stroke-dasharray: 0.6 1.4;
+    opacity: 0.6;
+  }
+
+  .fd-glyph-vertex {
+    fill: var(--color-ink);
+  }
+
+  .fd-glyph-ring {
+    fill: none;
+    stroke: var(--color-accent);
+    stroke-width: 1.2;
+    stroke-dasharray: 1 1;
+    stroke-dashoffset: 1;
+    transition: stroke-dashoffset 420ms var(--ease-out);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .fd-key-row:hover .fd-glyph-ring {
+      stroke-dashoffset: 0;
+    }
+  }
+
+  .fd-key-row:has(:focus-visible) .fd-glyph-ring,
+  [aria-current="page"] .fd-glyph-ring {
+    stroke-dashoffset: 0;
+  }
+
+  .panel {
+    background: var(--color-raise);
+    box-shadow: inset 0 0 0 1px var(--color-line);
+  }
+
+  .press {
+    transition: scale var(--duration-press) var(--ease-out);
+  }
+
+  .press:active {
+    scale: 0.97;
+  }
+
+  [data-motion="off"] .press:active {
+    scale: 0.99;
+  }
+}
+
+/* Motion off (OS or preference): no travel; colour and opacity still ease, shorter. */
+[data-motion="off"] *,
+[data-motion="off"] *::before,
+[data-motion="off"] *::after {
+  scroll-behavior: auto !important;
+  animation-duration: 1ms !important;
+  animation-iteration-count: 1 !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-motion]) *,
+  html:not([data-motion]) *::before,
+  html:not([data-motion]) *::after {
+    animation-duration: 1ms !important;
+    transition-duration: 120ms !important;
+  }
+}
+
+/*
+ * Page changes: the old page fades, the new one settles in from a few
+ * pixels below, like a frame advancing on the table. The header stays put.
+ */
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+
+::view-transition-group(fd-header),
+::view-transition-group(fd-canvas) {
+  animation: none;
+}
+
+::view-transition-group(fd-header) {
+  z-index: 100;
+}
+
+::view-transition-old(fd-header),
+::view-transition-old(fd-canvas) {
+  display: none;
+}
+
+::view-transition-new(fd-header),
+::view-transition-new(fd-canvas) {
+  animation: none;
+}
+
+::view-transition-old(.fd-page-out) {
+  animation: fd-out 140ms var(--ease-in) both;
+}
+
+::view-transition-new(.fd-page-in) {
+  animation: fd-in 420ms var(--ease-enter) 60ms both;
+}
+
+@keyframes fd-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes fd-in {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+  }
+}
+
+[data-motion="off"]::view-transition-new(.fd-page-in) {
+  animation: fd-fade 140ms linear both;
+}
+
+@keyframes fd-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@page {
+  size: A4;
+  margin: 14mm 16mm;
+}
+
+/*
+ * Print: black ink on white from either theme. The canvas never prints; the
+ * drawing of the plate does, at full strength even if it had faded out for
+ * the live scene. Nothing animates on the way to paper.
+ */
+@media print {
+  [data-print="hide"],
+  canvas,
+  [data-scene-root] {
+    display: none !important;
+  }
+
+  /* Every light-dark() token resolves to its daylight value on paper. */
+  :root,
+  :root[data-theme="dark"] {
+    color-scheme: light !important;
+  }
+
+  html,
+  body {
+    background: white !important;
+    color: black !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+
+  [data-scene-poster] {
+    opacity: 1 !important;
+    visibility: visible !important;
+  }
+
+  .fd-plate {
+    break-inside: avoid;
+  }
+
+  .fd-plate {
+    box-shadow: none;
+  }
+
+  .fd-tag-name {
+    display: none;
+  }
+
+  a {
+    color: black !important;
+    text-decoration: none;
+  }
+
+  html:has(.fd-sheet) {
+    font-size: 9.75px;
+  }
+
+  /* Tight enough that a full resume keeps to one sheet. */
+  .fd-sheet {
+    gap: 1.25rem !important;
+    max-width: none !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+    background: none !important;
+  }
+
+  .fd-sheet,
+  .fd-sheet * {
+    color: #000 !important;
+    border-color: #000 !important;
+  }
+
+  .fd-sheet h2 {
+    break-after: avoid;
+  }
+
+  .print-keep {
+    break-inside: avoid;
+  }
+
+  /* A section's heading stays with the first of what it heads. */
+  section > :first-child,
+  h2,
+  h3 {
+    break-after: avoid;
+  }
+}
+
+@layer components {
+  /* A plate on the page: a print with its margins, the caption under it. */
+  .fd-figure {
+    margin-inline: auto;
+    max-width: 104rem;
+    padding-inline: var(--spacing-gutter);
+  }
+
+  /* The scanner's verdict on an empty frame, in grease pencil. */
+  .fd-blank {
+    position: absolute;
+    left: 50%;
+    top: 44%;
+    translate: -50% -50%;
+    rotate: -6deg;
+    display: grid;
+    justify-items: center;
+    gap: 0.1em;
+    padding: 0.35em 0.9em 0.45em;
+    border: 2px solid var(--color-accent);
+    border-radius: 46% 54% 50% 48% / 52% 46% 54% 48%;
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: clamp(1.5rem, 6cqw, 4.5rem);
+    line-height: 1;
+    color: var(--color-accent);
+  }
+
+  .fd-blank > span:last-child {
+    font-family: var(--font-sans);
+    font-style: normal;
+    font-size: 0.32em;
+    letter-spacing: 0.2em;
+  }
+}

@@ -1,5 +1,9 @@
+import { drawChamber } from "@/flavors/fiducial/lib/chamber/drawing";
+import { chamberModel } from "@/flavors/fiducial/lib/chamber/model";
+import { collection } from "@/flavors/fiducial/lib/collection";
 import type { FlavorMeta, LiveFlavorId } from "@/flavors/registry";
 
+import { projects as fallbackProjects } from "@/content/fallback/projects";
 import type { SiteIdentity } from "@/lib/data/identity";
 
 type Swatch = FlavorMeta["swatch"];
@@ -1101,6 +1105,48 @@ function CalibreSpecimen({ ground, ink, accent }: Swatch) {
   );
 }
 
+/** The edition's own model: the sample projects as events on one plate, as its poster draws them. */
+function FiducialSpecimen({ ground, ink, accent }: Swatch) {
+  const plate = drawChamber(
+    chamberModel(collection(fallbackProjects).sources, "wide")
+  );
+  const first = plate.labels[0];
+  return (
+    <svg viewBox="0 0 400 280" {...svgProps}>
+      <rect width="400" height="280" fill={ground} />
+      <svg x="16" y="40" width="368" height="184" viewBox="0 0 1000 500">
+        <rect width="1000" height="500" fill={ink} />
+        <path d={plate.window} fill={ground} />
+        <g fill="none" stroke={ink} strokeLinecap="round">
+          {plate.tracks.map((t, i) => (
+            <path key={i} d={t.d} strokeWidth={t.kind === "beam" ? 1.4 : 2} />
+          ))}
+        </g>
+        {first ? (
+          <circle
+            cx={first.vx}
+            cy={first.vy}
+            r="16"
+            fill="none"
+            stroke={accent}
+            strokeWidth="3"
+          />
+        ) : null}
+      </svg>
+      <text
+        x="16"
+        y="252"
+        fontFamily={MONO}
+        fontSize="9"
+        letterSpacing="1.4"
+        fill={ink}
+      >
+        EVENTS ON ONE PLATE · VIEW 1
+      </text>
+    </svg>
+  );
+}
+
 export const liveSpecimens: Record<
   LiveFlavorId,
   (swatch: Swatch, who: SiteIdentity) => React.ReactNode
@@ -1116,6 +1162,7 @@ export const liveSpecimens: Record<
   mission: MissionSpecimen,
   maquette: MaquetteSpecimen,
   calibre: CalibreSpecimen,
+  fiducial: FiducialSpecimen,
 };
 
 /** A generic page in an unbuilt edition's palette. */

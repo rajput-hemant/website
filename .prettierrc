@@ -85,6 +85,12 @@
       }
     },
     {
+      "files": ["flavors/fiducial/**", "app/f/fiducial/**"],
+      "options": {
+        "tailwindStylesheet": "./flavors/fiducial/styles.css"
+      }
+    },
+    {
       "files": ["flavors/picker/**", "app/flavors/**"],
       "options": {
         "tailwindStylesheet": "./flavors/picker/styles.css"
