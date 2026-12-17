@@ -21,7 +21,8 @@ Notes from how signs are made, which the edition keeps to:
 | `path.ts`    | Samples strokes, rounds corners to the tube's bend radius (quadratic fillets) and counts the sharp bends left for the crossfire.                                             |
 | `sign.ts`    | `signFor(project, index)`: legend, gas and glass, bore, units, runs (lit or painted), box and stats. Pure and deterministic.                                                 |
 | `tube.ts`    | The mesh: a parallel-transport tube along each unit (glass and painted runs), lathed electrodes lying along the bench, copper leads down to the paper. One `BufferGeometry`. |
-| `svg.ts`     | The same runs as SVG paths for the drawn signs.                                                                                                                              |
+| `svg.ts`     | The same runs as SVG paths for the drawn signs; `benchDrawingOf` projects the mesh's own 3D centre line through the bench's eye for the poster.                              |
+| `view.ts`    | The bench's eye per sign (shared by the live camera and the poster), the lens for a frame's aspect, a phone's aspect and the paper the frame sees.                           |
 | `pattern.ts` | The paper pattern (guides, the charcoal centre line, back-bends dashed, electrode rings, the job written on it) and the light map the bench and halo read.                   |
 | `ignite.ts`  | `glowAt(t, gas, seed)`: the strike as a pure function of time since the switch, seeded per sign; `coolAt` for the switch-off.                                                |
 | `power.ts`   | The transformer switch (`auto`, `on`, `off`) and `isLit(power, pointed, night)`; it goes back to `auto` when the page goes.                                                  |
@@ -42,7 +43,7 @@ The project picks its sign deterministically:
 | Featured            | The most elaborate sign: a swash under the name in the second gas, a second unit and pair of electrodes |
 | Name                | One line, or two of up to 12 letters; longer than that, a larger monogram of its initials               |
 
-Unit tests cover determinism, that every unit is one continuous tube (each run starts where the last ended, lit and painted runs alternate, both ends lit), legends and monograms, gas and bore, the mesh (all kinds present, indices in range, finite, repeatable), the strike (stutters before it holds, settles, same for the same sign) and the board.
+Unit tests cover the poster's projection against a three.js camera at every aspect (so poster and live bench line up), the paper covering the frame, name cleaning (accents, `&`, hyphen breaks), determinism, that every unit is one continuous tube (each run starts where the last ended, lit and painted runs alternate, both ends lit), legends and monograms, gas and bore, the mesh (all kinds present, indices in range, finite, repeatable), the strike (stutters before it holds, settles, same for the same sign) and the board.
 
 ## Tokens (`flavors/benchlight/styles.css`)
 
@@ -77,7 +78,7 @@ Archivo (variable, with its width axis) for everything set: headings slightly ex
 
 ## Layout and chrome
 
-- Home: the name, the bench (2:1 from `md`, 3:2 on phones) with its ticket and caption, then every sign as a card.
+- Home: the name, the bench (2:1 from `md`; on phones framed to the page's sign, an aspect from 1.5 to 3.2, so a long name fills it with no bare paper above and below) with its ticket and caption, then every sign as a card. The ticket steps aside on a stage under 11rem tall; the caption below says the same.
 - Projects: the work order (how a sign is specified, read from the data) and the bench pinned beside the cards from `lg`, kept inside the viewport height.
 - A project: its sign on the bench, its story, its work order (gas, glass, bore, tube, bends, electrodes) and its pattern drawn full width, with its neighbours as small signs.
 - About, Ask, Lab, Now, Experience and the 404 each carry a small sign of their own word (`404` is a dead tube).
@@ -95,11 +96,15 @@ Archivo (variable, with its width axis) for everything set: headings slightly ex
 - One mesh for the sign (glass, paint, electrodes and leads, told apart by a vertex attribute), one plane for the bench and paper, one additive plane for the halo: three draw calls.
 - The glass is thin-walled: Fresnel, the paper seen through it refracted and tinted, the walls darker at the silhouette, the room's light battens and a window glint in it, and the gas column inside lit by the strike. Phosphor tubes are milky; canary glass is tinted. Paint is a satin black; electrodes are sleeved metal caps.
 - The glow reaches the paper and the bench through a light map painted once per sign (soft legend glow, soft swash glow, a tight halo mask), blurred with the 2D canvas's own filter: the cheap bloom.
-- The paper runs past the frame on every side, so the tilted camera never shows its edge; a tall frame fits the sign's width and never crops it.
+- One eye per sign (`view.ts`): the camera stays where the sign puts it and a frame of another shape only changes the lens, a uniform zoom about the centre. That is what `xMidYMid meet` does to an SVG, so one projected poster fits every breakpoint, and the paper is laid under all the frame sees (it never shows an edge).
+- The poster (`BenchDrawing`) is the same 3D centre line as the mesh (drops, electrode housings and leads included) projected through that eye, over the pattern projected the same way. It lies over the canvas with `pointer-events: none` and fades off it, so the hand-off is a cross-fade of two images that line up (checked by overlaying screenshots of both at 1440 and 390). The first sign the live bench shows is laid as the poster drew it: lit by night, not struck again.
 - Warm-up, after Ebru: the bench stays hidden (the poster stays opaque by CSS) until `compileAsync` (parallel compile where the GL has it) has finished, both textures are uploaded and one draw into a 1x1 target has run, each step a frame apart behind a WebGL2 fence. Only then does the root get `data-bn-bench` and the poster fade.
 - Idle: the world calls `settle(false)` whenever nothing moves; zero WebGL draws were counted over 3 s idle after load and after the lamp settled, by day and by night.
 - The monitor's tier step-down finishes any strike at once (`hurry`); no wall clock is read. Tier 1 uses fewer sides on the tube and a smaller paper texture.
 - WebGL context loss: the session falls back to the poster (tier 0); the world does nothing while the context is lost and frees everything on detach.
+- Paint (blockout) starts halfway down a drop, so stroke ends stay clear glass and a short stroke such as the dot of an i is not swallowed. The job is written on the pattern (live and drawn) only on a stage at least 896 px wide, where it is large enough to read.
+- Card drawings draw a back-bend as a draughtsman draws what lies behind, a light narrow line, and smaller electrodes, so a small sign reads as its letters; the bench draws the paint at full weight.
+- The mesh is rebuilt with the tier's sides when the monitor changes the tier.
 - Without WebGL, or with motion reduced, the drawn bench is the same geometry as SVG, lit or cold as the live one would be (night lit, the pointed sign lit, the switch obeyed). A day hover strikes the drawn sign with a CSS flicker when motion is on.
 - Print: signs as line drawings (no glow, no canvas), buttons as outlines, hints hidden, cards never split; the resume prints on one page.
 
@@ -131,23 +136,26 @@ Three.js loads only when the bench nears the viewport, through the shared loader
 | Textures     | Paper up to 2048 px wide (1280 at tier 1), light map 384 px wide    |
 | Idle frames  | Zero (measured: no draws over 3 s idle)                             |
 | Per frame    | No allocation: uniforms and colours are set in place                |
-| Main thread  | No task over about 0.31 s on SwiftShader (below)                    |
+| Main thread  | No task over about 0.28 s on SwiftShader (below)                    |
 
-Long tasks, headless Chromium on SwiftShader, production build, three runs each, home load then a client-side visit to Projects with six cards hovered:
+Long tasks, headless Chromium on SwiftShader, production build, three runs each: home load until the bench is shown, then "Light the sign" thrown (by night that puts it out), then a client-side visit to Projects with six cards hovered (desktop):
 
-| Theme, width | Longest task  | Next longest |
-| ------------ | ------------- | ------------ |
-| Day, 1440    | 242 to 263 ms | 226, 206 ms  |
-| Day, 390     | 259 to 311 ms | 209, 187 ms  |
-| Night, 1440  | 257 to 278 ms | 209, 182 ms  |
-| Night, 390   | 248 to 302 ms | 209, 206 ms  |
+| Theme, width | Load, longest | Load, next | Switch frames (median, worst) | Projects visit, longest |
+| ------------ | ------------- | ---------- | ----------------------------- | ----------------------- |
+| Day, 1440    | 216 to 219 ms | 168, 170   | 83 to 100 ms, 183 ms          | 117 to 123 ms           |
+| Night, 1440  | 238 to 271 ms | 168, 175   | 17 ms, 167 ms                 | 112 to 117 ms           |
+| Day, 390     | 186 to 200 ms | 162, 175   | 17 ms, 83 ms                  | 63 ms                   |
+| Night, 390   | 193 to 199 ms | 158, 160   | 17 ms, 50 ms                  | none over 50 ms         |
 
-The longest tasks fall before the bench is shown: evaluating the scene's chunk (about 135 ms, attributed by Long Animation Frames) and the software GL compiling and uploading at warm-up. While a sign strikes, each frame on SwiftShader is a task of about 80 to 120 ms; on a GPU these are a few milliseconds.
+The longest tasks fall before the bench is shown: evaluating the scene's chunk and the software GL compiling and uploading at warm-up. While a sign strikes on a wide stage, each frame on SwiftShader is a task of about 80 to 120 ms; on a GPU these are a few milliseconds. A strike's clock advances at most 1/20 s a frame, so on so slow a GL a mercury strike takes longer than its 2.4 s. Zero WebGL draws were counted over 3 s once the bench had settled, by day and by night, at both widths.
+
+The drawn bench is server-rendered SVG: the home page's nine posters, simplified to under half a pixel, carry about as much path data as the flat drawings they replace (45 k characters).
 
 ## Known limits
 
-- The single-line alphabet is lowercase only; capitals in a name are bent as lowercase, and characters outside the alphabet are dropped (a name with none left falls back to its slug, then to "sign").
-- The drawn bench is seen from straight above and the live bench from a slight tilt, so at the hand-off the sign settles a few pixels; both share the same geometry and margins.
-- On phones the bench is 3:2 and a long single-line sign fills its width, so paper shows above and below it; that space carries the pattern's guides and the written job.
+- The single-line alphabet is lowercase only: a name is lowercased, its accents taken off (cafe for Café), `&` and `@` spelled out (and, at), ß as ss, dashes as the hyphen and separators as spaces; anything else (an apostrophe, an emoji, another script) is left out, and a name with nothing left falls back to its slug, then to "sign". A long word breaks before a full stop or after a hyphen.
+- The poster draws the tube with a constant stroke width; the live tube is foreshortened a few per cent toward the back of the bench, and its glass is shaded where the drawing is flat. The cross-fade covers both.
+- Pinned beside the cards on Projects the stage stays 4:3 whatever sign is pointed at, so a long one-line sign has paper above and below it there.
+- On phones the hero bench framed to a long name is short (about 110 px at 390 wide): the sign fills it, at the cost of size.
 - Checked in headless Chromium on SwiftShader only, not on real phone GPUs; the parallel-compile path is untested, as SwiftShader has no `KHR_parallel_shader_compile`.
 - `lib/cn-tables.ts` is generated by the shared `bun run cn:tables` script and, like every edition's copy, uses non-null assertions; it is not edited by hand.
