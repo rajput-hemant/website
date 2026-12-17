@@ -1,0 +1,100 @@
+# Nephele
+
+Last updated: 2026-12-17.
+
+The Nephele edition (registry id `nephele`) presents the portfolio as a register of clouds, in the manner of the meteorological atlases of the late nineteenth and early twentieth centuries: Howard's classification and the international plates, each cloud drawn alone in its sky with its genus, species and heights. Every project is one cloud, classified from the project's own data and catalogued as a plate. At the head of the page is the sky itself, rendered live: a soft volumetric cloud lit by the sun (or by night, the moon) at the visitor's local hour, with a small altitude scale true to the plate and an observer's lettered parts. The pointer is a gentle wind. The cloud drifts and leans with it, then settles back to stillness, and the clock goes fully idle.
+
+| Nephele convention | Carries                                                                                                                       |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| Plate              | One per project, in register order, numbered in Roman (`Pl. IV`), abbreviated as the atlases do (`Cu con.`)                   |
+| Genus              | From the status: active is cumulus, in progress altocumulus, maintained stratocumulus, archived cirrus, anything else stratus |
+| Species            | From the stack: few tools give the plainest species (humilis, stratiformis, fibratus), more the heaped, the most the towering |
+| Extent             | From the years the project has run: a cloud spreads further across the sky for each                                           |
+| Form               | From the slug hash: where each mass sits, so a plate is always drawn the same                                                 |
+| Featured           | Grows a size: stratocumulus heaps into cumulus congestus, others tower into cumulonimbus with an anvil; cirrus stays          |
+| Selection          | Pointing at or focusing a plate forms its cloud in the sky and names it under the stage                                       |
+| Parts              | The register, The plates, The observer, Field notes, Ask, Lab, Curriculum vitae                                               |
+
+## The model (`flavors/nephele/lib/atlas`)
+
+The model is pure, deterministic and tested (`lib/__tests__/atlas.test.ts`). The live sky, the posters, the plates, the labels and the picker tile all read it.
+
+- `cloud.ts`: turns a project into a `Cloud`: genus, species, étage, base and summit in km, extent, and up to 24 masses (ellipsoids in km). Cumulus is a heap from a flat base, rows of heads narrowing as they rise, with smaller heads boiling on the crowns. Cumulonimbus is a column of heads up to the tropopause, spreading under an anvil streamed downwind. Altocumulus is a field of cells or stacked lenses, stratocumulus a broken layer with turrets for castellanus, cirrus long streaks with hooks, stratus a veil. `noteOf` writes the observer's note that explains a plate from its project.
+- `frame.ts`: fits a cloud into a frame (wide 2:1, tall 4:5, plate 1:1; always 1000 units tall) with margins per shape and a height per étage. A low, wide cloud is lowered toward the foot of the frame so the ground stays a strip. `placeLabels` sets the lettered parts (a summit, b base, c the cloud's feature). It tries sixteen directions around each anchor at growing gaps. A letter must stay in the frame, clear of the altitude scale, of other letters and of every anchor, and sit nearer its own anchor than any other by a clear margin. Tests cover every sample plate in every frame and crowded, collinear and ringed anchors. `axisFor` rules the altitude scale true to the fit (ticks, the cloud's base and summit, the ground when in frame).
+- `light.ts`: the light at a local hour, by day or at night: its side, elevation and the glow's place in the sky. Before the visitor's clock is known (the server's poster) the hour is 10:30.
+- `volume.ts`: bakes a cloud into a 64 x 40 x 24 two-channel volume (density, and the light reaching each cell through the cloud with a multiple-scattering approximation), and a 32-cube tiling Worley and value noise for the billows. Both run on the CPU, once per cloud, into preallocated arrays.
+- `board.ts`, `hover.ts`, `gust.ts`, `observer.ts`: the scene store's board (malformed reads as an empty sky), the page's hover, the "Let the wind blow" request, and the visitor's clock as an external store.
+
+Odd data is covered: no projects, one project, unknown statuses, implausible or missing years, unicode, and empty and duplicate slugs.
+
+## Tokens (`flavors/nephele/styles.css`)
+
+- **Day** (light): a printed plate in daylight. Page `#f1efe8`, ink `#1b2026`, plates on paper `#faf9f5` inside a platemark, a sky from a clear zenith `#86a9ca` to a paler horizon.
+- **Night** (dark): the same sky by moonlight. Page `#0d1014`, ink `#e7e4dc`, a sky from `#060b15` to a dim horizon.
+- One accent, vermilion: `#ad4126` by day, `#f0946f` at night. It marks the current nav item, the bracket of the cloud's heights on the scale, the current plate, and focus. Nothing else is coloured.
+- The drawn clouds have their own tokens (`--color-cloud-lit`, `-litlow`, `-high`, `-shade-draw`, `-deep-draw`), and so does the live sky (`--color-sun`, `--color-cloud-sky`, `-shade`, `-deep`). All are `light-dark()` pairs pinned by `data-theme`; print resolves to the light values.
+
+## Type
+
+- **EB Garamond** 400, roman and italic, for names, titles, reading and the Latin of the classifications.
+- **IBM Plex Sans Condensed** 400 for the interface, labels, plate numbers and the scale.
+- Three preloads, within the limit.
+
+## Layout and chrome
+
+- **Header.** The name and "Nephele" in small capitals, the four primary pages, Resume, Ctrl K, "Night" or "Day", and Customize. At 390 px the nav takes its own row and the theme lives in Customize.
+- **The sky** (`Sky`): a stage at 2:1 (wide) or 4:5 (tall) holding the poster (the same clouds drawn in SVG), the altitude scale, the lettered overlay (positioned by CSS custom properties from the model, so nothing shifts when the scene arrives) and the live scene's slot. The caption gives the figure number, the plate on view, its classification and heights, the key to the parts, the hour observed and the sun's or moon's height, and the wind hint. The hint shows only while the scene is live and motion is on.
+- **Plates** (`Plates`): a square of paper with a platemark, the cloud drawn in three washes (shade darkening to the base, the lit face set toward the sun and softened, highlights on the crowns the nearer masses leave open), `Pl. N` and the abbreviation, then the name, the line, the classification, base, top and extent, and the status and year.
+- **Footer.** Email and Copy email, the other pages and socials, then the colophon.
+
+## Pages
+
+- **Home:** the title block, Figure 1 (the sky on the first featured plate), the register of plates (three columns from md), then the observer (experience).
+- **Projects:** the counts (plates, genera, years) beside "How a cloud is classified", then the tall sky, sticky beside the plates from lg, so the selection is always on screen while the visitor points at a plate far down the list. Pinned, the stage narrows (`.nf-pinned`) so the whole sky with its caption and the wind button fits the viewport. On paper the sky prints at plate size and the plates three to a row as inline blocks, so no plate splits across sheets.
+- **Project:** Plate X of Y, the facts (made, status, cloud) and the observer's note with the classification beside them, the sky on this plate, the story, "Made with", the plate at full size, and the neighbouring plates. `dynamicParams = true`.
+- **Experience, About, Now, Ask, Lab, Resume, Owner:** the shared contracts in this type and palette. The resume prints black on white on one A4 sheet (`.nf-cv`). The owner passphrase input has no `name` and is read through a ref.
+- **404:** "A clear sky": the stage with no cloud, "Sky clear, 0 oktas".
+
+## Motion and interaction
+
+- **Forming (the signature).** When the scene mounts, the page's cloud condenses out of clear air over about 2.6 s (later changes 1.5 s, the previous cloud clearing in 0.8 s), its billows rising as it forms. Then the world calls `settle(false)` and the clock is idle. On a device that draws under ten frames a second for three frames running, the cloud forms at once so the page is freed.
+- **Wind.** On a fine pointer, moving across the sky is a breeze along the movement: the cloud is carried, its upper parts lean further (shear), the billows are advected, and springs bring it back to rest; the wind dies away (about 2.4 per second) and the scene sleeps. On touch only a sideways drag blows (`touch-action: pan-y`, so a vertical swipe scrolls, and a tap does nothing). "Let the wind blow" sends a gust from the keyboard.
+- **Selection.** Hovering or focusing a plate (`data-scene-item="cloud:<n>"`) marks its cloud on the poster and its line under the stage, and the scene forms that cloud. The marks follow the page (`CloudHover`, `data-hover`), not the scene, so they hold with motion off, without WebGL and while the scene sleeps. The scene follows the page's hover through `hover.ts`, never the shared store's `hovered`. Tested in the browser: home, projects, a plate, the next plate, home.
+- **Motion off or reduced, or no WebGL:** the scene never mounts. The poster is the same sky drawn in SVG from the same model, with the sky's glow placed by the visitor's hour.
+
+## 3D
+
+R3F runs in the shared session root in slot mode (`createSessionScene`), mounted lazily into the stage's slot.
+
+- The world (`components/scene/cloud-world.ts`) is plain three.js: two screen-space quads (front and back, for the crossfade), each placed by the vertex shader over its cloud's fit rect, so the live cloud lands exactly where the poster drew it.
+- The fragment shader marches front to back through the baked volume: 36 steps at tier 2, 18 at tier 1, with a jittered start. Density and the sun reaching each cell come from one texture read; billows and erosion from two reads of the tiling noise, carried by the wind. Lighting is the baked sun with a powder term (so sunlit edges read as heaps), an ambient from the sky above to the shadowed base, crevice darkening and a cool shadow at the base. The shader ends with `colorspace_fragment`. Colours come from CSS tokens and follow the theme; a low sun warms them.
+- `frame()` writes uniforms in place, with no allocations per frame; the active item's string is made only when the cloud changes. Volumes are baked once per cloud and cached while attached.
+- `attach` builds the quads and the noise and subscribes to the store, the page hover, the gusts and the theme. `detach` unsubscribes and frees every geometry, material and texture. `components/scene/__tests__/cloud-world.test.ts` attaches, detaches and attaches again, counts the disposals, checks that the cloud condenses and the clock sleeps, that a slow device forms at once, that page hover is followed while the store's `hovered` is ignored, and that a gust and the pointer's wind drift, shear and settle.
+- `SceneMonitor` steps down tiers. Context loss or tier 0 brings the poster back.
+
+## Sound
+
+The shared engine (`lib/sound/voices.ts` in this edition) provides `tap`, `pluck`, `lamp`, `draught`, `chime` and `hang`, described as a pencil on the register, a breath of wind and a vane.
+
+## Shared code this edition uses
+
+`lib/prefs/standard.ts` (own key `hr.nf.prefs`), `lib/scene/*` and `components/semantic/scene/*`, the shared command, ask, resume, lab and link-preview hooks, `ClickSound`, `TouchHaptics` and `use-copy-email`. It adds nothing to shared code. The picker tile draws three plates from the sample projects.
+
+## Budgets
+
+Measured with `bun run budget` after a production build (first-load JS, gzip):
+
+| Route                            | Measured | Ceiling |
+| -------------------------------- | -------- | ------- |
+| `/f/nephele`                     | 161.2 KB | 180 KB  |
+| `/f/nephele/projects/[slug]`     | 166.4 KB | 180 KB  |
+| `/f/nephele/owner`               | 162.9 KB | 180 KB  |
+| `/f/nephele/ask`                 | 173.9 KB | 240 KB  |
+| `/f/nephele/lab/signature-field` | 161.4 KB | 170 KB  |
+
+Three font preloads (EB Garamond roman and italic, IBM Plex Sans Condensed), within the limit of three.
+
+## Known limits
+
+- In software WebGL (SwiftShader), the performance monitor drops the scene to the poster a few seconds in. The forming, the wind and the idle clock were verified with the monitor held.
+- The volume bake runs on the main thread, about 45 ms for the largest cloud, once per cloud shown.
