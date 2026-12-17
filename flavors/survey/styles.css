@@ -442,6 +442,12 @@
     color: black;
   }
 
+  /* The root paints the page canvas, so it goes white too or its ground
+     prints around the sheet when background graphics are on. */
+  html {
+    background: white;
+  }
+
   /* The 3D layer is screen only: canvases, their posters and the glyph hosts do not print. */
   canvas,
   [data-scene-root],

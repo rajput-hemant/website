@@ -1,6 +1,6 @@
 @page {
-  size: A4;
-  margin: 13mm 15mm 14mm;
+  /* No size: the reader's paper decides, and the sheet is laid out for A4 and Letter. */
+  margin: 12mm 14mm;
 }
 
 @media print {
@@ -10,7 +10,11 @@
     color-scheme: light;
   }
 
+  /* A tighter spacing scale (Tailwind's --spacing drives every gap and
+     padding utility) fits the sheet on one A4 or Letter page; type keeps
+     its size. */
   .sheet {
+    --spacing: 0.2rem;
     max-width: none;
     padding: 0;
     border: 0;
