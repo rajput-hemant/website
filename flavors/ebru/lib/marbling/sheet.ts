@@ -401,7 +401,7 @@ export function sheetFor(
       ops,
       inks.length,
       rng,
-      bouquet ? fine * 0.6 : fine,
+      bouquet ? fine * 0.75 : fine,
       family !== "battal"
     );
     if (family !== "battal") {
