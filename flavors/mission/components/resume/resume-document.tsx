@@ -53,12 +53,12 @@ export function ResumeDocument({
       .map((link) => link.url.replace(/^https?:\/\/(www\.)?/, "")),
   ];
   return (
-    <Container className="mt-12">
+    <Container className="mt-12 print:mt-0 print:px-0">
       <div
         data-print="hide"
         className="flex flex-wrap items-center justify-between gap-4 pb-6"
       >
-        <p className="label">A4, one ink, prints to two pages</p>
+        <p className="label">One ink, prints to one A4 or Letter page</p>
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
           {profile.resumeUrl ? (
             <a
