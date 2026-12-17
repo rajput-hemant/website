@@ -3,6 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import type { CssVars } from "@/flavors/calibre/lib/css-vars";
+import { detent } from "@/flavors/calibre/lib/detent";
 import { encodeBoard, jewelItem } from "@/flavors/calibre/lib/scene/poses";
 import { cn } from "@/flavors/calibre/lib/utils";
 
@@ -25,17 +26,6 @@ export type RegisterJewel = {
 
 /** Pixels of drag on the crown per jewel. */
 const PER_JEWEL = 34;
-
-/** Plays the crown's detent tick and a touch buzz, loaded on first turn. */
-async function detent() {
-  const [{ playVoice }, { voices }, { haptic }] = await Promise.all([
-    import("@/lib/sound"),
-    import("@/flavors/calibre/lib/sound/voices"),
-    import("@/lib/haptics"),
-  ]);
-  playVoice(voices.tick);
-  haptic("select");
-}
 
 /**
  * The jewel register: every project set as a stone in the case's bezel,

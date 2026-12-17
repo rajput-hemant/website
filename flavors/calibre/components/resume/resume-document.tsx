@@ -34,9 +34,78 @@ function Part({
   );
 }
 
+/** The seal: the bezel drawn small, sixty marks round a ring. Decorative. */
+function Seal() {
+  return (
+    <svg
+      viewBox="0 0 100 100"
+      aria-hidden
+      focusable="false"
+      className="size-20 shrink-0 sm:size-24"
+    >
+      <circle
+        cx="50"
+        cy="50"
+        r="48"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.4"
+      />
+      <circle
+        cx="50"
+        cy="50"
+        r="33"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="0.8"
+      />
+      {Array.from({ length: 60 }, (_, i) => {
+        const a = (i / 60) * Math.PI * 2;
+        const r0 = i % 5 === 0 ? 37 : 41;
+        return (
+          <line
+            key={i}
+            x1={50 + Math.sin(a) * r0}
+            y1={50 - Math.cos(a) * r0}
+            x2={50 + Math.sin(a) * 45}
+            y2={50 - Math.cos(a) * 45}
+            stroke="currentColor"
+            strokeWidth={i % 5 === 0 ? 1.6 : 0.6}
+          />
+        );
+      })}
+      <text
+        x="50"
+        y="47"
+        textAnchor="middle"
+        fontSize="9"
+        fontStyle="italic"
+        className="font-display-italic"
+        fill="currentColor"
+      >
+        Certified
+      </text>
+      <text
+        x="50"
+        y="60"
+        textAnchor="middle"
+        fontSize="6"
+        letterSpacing="1"
+        className="font-spec"
+        fill="currentColor"
+      >
+        CHRONOMETER
+      </text>
+    </svg>
+  );
+}
+
 /**
- * The certificate: the resume on one clean sheet of warm-white paper in both
- * themes, black on white on paper. The real name heads it, as a resume must.
+ * The chronometer certificate: the resume on one clean sheet of warm-white
+ * paper in both themes, black on white on paper. The real name heads it, as
+ * a resume must, beside the certificate's serial, its seal (the bezel drawn
+ * small) and the rate figures, every one counted from the data. Roles read
+ * as service entries. It prints on one A4 or Letter page.
  */
 export function ResumeDocument({
   profile,
@@ -44,7 +113,24 @@ export function ResumeDocument({
   projects,
   skills,
   education,
-}: ResumeData) {
+  serial,
+}: ResumeData & {
+  /** The certificate's number, from the calibre and the jewel count. */
+  serial: string;
+}) {
+  const first = experience.reduce<string | undefined>(
+    (min, role) => (!min || role.startDate < min ? role.startDate : min),
+    undefined
+  );
+  const rates = [
+    { label: "Service entries", value: String(experience.length) },
+    { label: "Jewels in view", value: String(projects.length) },
+    {
+      label: "Tools",
+      value: String(skills.reduce((n, group) => n + group.items.length, 0)),
+    },
+    ...(first ? [{ label: "In service since", value: first.slice(0, 4) }] : []),
+  ];
   const contact = [
     profile.location,
     profile.email,
@@ -83,11 +169,14 @@ export function ResumeDocument({
           "grid gap-8 rounded-[2px] bg-[#fbf8f4] px-5 py-8 text-[#1c1715] shadow-case sm:px-12 sm:py-12"
         )}
       >
-        <header className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end">
+        <header className="grid gap-4 sm:grid-cols-[1fr_auto_auto] sm:items-end sm:gap-x-8">
           <div>
-            <h2 className="text-[2.75rem] leading-none tracking-[-0.04em] sm:text-[3.5rem]">
+            <p className="font-spec text-[0.75rem] tracking-[0.14em] uppercase">
+              Chronometer certificate · No. {serial}
+            </p>
+            <h1 className="mt-3 font-display text-[2.75rem] leading-none sm:text-[3.5rem]">
               {profile.name}
-            </h2>
+            </h1>
             <p className="mt-3 text-lead font-medium">{profile.headline}</p>
           </div>
           <ul className="grid gap-0.5 font-spec text-[0.8125rem] tracking-[0.06em] sm:text-right">
@@ -95,13 +184,29 @@ export function ResumeDocument({
               <li key={line}>{line}</li>
             ))}
           </ul>
-          <p className="max-w-[70ch] text-sm leading-relaxed sm:col-span-2">
+          <Seal />
+          <p className="max-w-[70ch] text-sm leading-relaxed sm:col-span-3">
             {toPlainText(profile.bio)}
           </p>
+          <dl className="grid grid-cols-2 border-y border-current/30 sm:col-span-3 sm:grid-cols-4">
+            {rates.map((rate) => (
+              <div
+                key={rate.label}
+                className="flex items-baseline justify-between gap-3 py-2 pr-4 sm:block"
+              >
+                <dt className="font-spec text-[0.6875rem] tracking-[0.12em] uppercase">
+                  {rate.label}
+                </dt>
+                <dd className="font-display text-[1.75rem] leading-none tabular-nums">
+                  {rate.value}
+                </dd>
+              </div>
+            ))}
+          </dl>
         </header>
 
         {experience.length > 0 ? (
-          <Part title="Experience">
+          <Part title="Service entries">
             <ol className="grid gap-5">
               {experience.map((role) => (
                 <li

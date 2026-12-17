@@ -208,7 +208,8 @@ export function Composer({
                     body.length >= bodyMax * 0.9 && "text-danger!"
                   )}
                 >
-                  {body.length}/{bodyMax}
+                  {body.length} of {bodyMax} letters
+                  <span className="hidden sm:inline"> to engrave</span>
                 </span>
               ) : null}
               <span className="hidden items-center gap-1 fine:flex" aria-hidden>

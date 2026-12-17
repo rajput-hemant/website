@@ -114,9 +114,10 @@ export default async function ProjectPage({ params }: Props) {
               </dd>
             </div>
             <div>
-              <dt className="spec">Bridges</dt>
+              <dt className="spec">Sections</dt>
               <dd className="mt-1 font-medium">
-                {Math.min(BRIDGES, parts.length)} of {BRIDGES}
+                {parts.length} under {Math.min(BRIDGES, parts.length)}{" "}
+                {Math.min(BRIDGES, parts.length) === 1 ? "bridge" : "bridges"}
               </dd>
             </div>
           </dl>

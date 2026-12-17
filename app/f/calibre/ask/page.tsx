@@ -1,19 +1,17 @@
 import type { Metadata } from "next";
+import { Caseback } from "@/flavors/calibre/components/ask/caseback";
 import { Composer } from "@/flavors/calibre/components/ask/composer";
 import { Feed } from "@/flavors/calibre/components/ask/feed";
 import { ModerationStrip } from "@/flavors/calibre/components/ask/moderation-strip";
 import { Pagination } from "@/flavors/calibre/components/ask/pagination";
 import { PendingThreads } from "@/flavors/calibre/components/ask/pending";
-import { Face } from "@/flavors/calibre/components/dial/face";
 import { Page } from "@/flavors/calibre/components/site/page";
+import { PageHead } from "@/flavors/calibre/components/site/page-head";
 import { Container } from "@/flavors/calibre/components/ui/container";
-import { PageHeader } from "@/flavors/calibre/components/ui/page-header";
-import { SectionHead } from "@/flavors/calibre/components/ui/section-head";
-import { bezelPrints } from "@/flavors/calibre/lib/movement";
 
 import { loadAskList } from "@/lib/ask/pages/load";
 import { askMetadata } from "@/lib/ask/pages/metadata";
-import { getProfile, getProjects, getSiteIdentity } from "@/lib/data";
+import { getSiteIdentity } from "@/lib/data";
 import { OwnerProvider } from "@/components/semantic/ask/owner-provider";
 
 export function generateMetadata(): Promise<Metadata> {
@@ -30,39 +28,37 @@ export function generateMetadata(): Promise<Metadata> {
 export default async function AskPage() {
   const site = await getSiteIdentity();
   const { items, total, pageCount } = await loadAskList(1);
-  const [profile, projects] = await Promise.all([getProfile(), getProjects()]);
 
   return (
     <Page>
       <OwnerProvider>
-        <PageHeader
-          hour={null}
-          kicker="Engraving requests"
-          title="Ask"
-          lede="Curious about something I built, how I work, or anything else? Write a request in the book, or answer one already there."
-          meta={[
-            { label: "Requests", value: String(total) },
-            {
-              label: "Feed",
-              value: (
-                <a
-                  href="/ask/feed.xml"
-                  className="underline decoration-steel underline-offset-[0.2em]"
-                >
-                  RSS
-                </a>
-              ),
-            },
-          ]}
-          prints={bezelPrints(projects.length, profile.location, site.initials)}
-          dial={<Face figure={total} unit="Requests" />}
-        />
+        <Container className="pt-10 md:pt-16">
+          <PageHead
+            kicker="Engraving requests"
+            title="Ask"
+            lede="Curious about something I built, how I work, or anything else? Write a request in the book, or answer one already there."
+            meta={[
+              { label: "Requests", value: String(total) },
+              {
+                label: "Feed",
+                value: (
+                  <a
+                    href="/ask/feed.xml"
+                    className="underline decoration-steel underline-offset-[0.2em]"
+                  >
+                    RSS
+                  </a>
+                ),
+              },
+            ]}
+          />
+        </Container>
 
         <Container
           as="section"
           id="start"
           aria-label="Ask a question"
-          className="mt-section scroll-mt-8"
+          className="mt-12 scroll-mt-20"
         >
           <div className="grid gap-8 lg:grid-cols-12 lg:items-start">
             <Composer
@@ -97,13 +93,25 @@ export default async function AskPage() {
           aria-labelledby="requests-heading"
           className="mt-section"
         >
-          <SectionHead
-            id="requests-heading"
-            kicker="In the book"
-            title="Latest questions"
-            aside={total > 0 ? `${total} requests` : undefined}
-          />
-          <div className="mt-8">
+          <div className="grid items-center gap-x-14 gap-y-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)]">
+            <div>
+              <p className="spec">In the book</p>
+              <h2
+                id="requests-heading"
+                className="mt-3 font-display text-[clamp(2rem,1.4rem+2vw,3rem)] leading-none"
+              >
+                Engraved on the{" "}
+                <em className="font-display-italic">caseback</em>
+              </h2>
+              <p className="mt-5 max-w-[44ch] text-lead text-soft">
+                The newest questions are cut round the back of the case, newest
+                outermost. Each line opens its thread; every one is in full
+                below.
+              </p>
+            </div>
+            <Caseback threads={items} total={total} />
+          </div>
+          <div className="mt-12">
             <PendingThreads publishedSlugs={items.map((item) => item.slug)} />
             <Feed threads={items} startNumber={total} />
             <Pagination page={1} pageCount={pageCount} className="mt-10" />

@@ -1,48 +1,42 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
-  ServiceDial,
-  ServiceRecord,
-} from "@/flavors/calibre/components/dial/service-record";
+  WindRecord,
+  type WindArc,
+} from "@/flavors/calibre/components/dial/wind-record";
 import { Page } from "@/flavors/calibre/components/site/page";
 import { Container } from "@/flavors/calibre/components/ui/container";
 import { ExternalLink } from "@/flavors/calibre/components/ui/external-link";
 import { linkClass } from "@/flavors/calibre/components/ui/link-class";
-import { PageHeader } from "@/flavors/calibre/components/ui/page-header";
 import { RichText } from "@/flavors/calibre/components/ui/rich-text";
-import { SectionHead } from "@/flavors/calibre/components/ui/section-head";
-import {
-  bezelPrints,
-  serviceRecord,
-  span,
-} from "@/flavors/calibre/lib/movement";
+import { serviceRecord, span } from "@/flavors/calibre/lib/movement";
 
 import { sitePage } from "@/content/site";
-import {
-  getExperience,
-  getProfile,
-  getProjects,
-  getSiteIdentity,
-} from "@/lib/data";
+import { getExperience } from "@/lib/data";
 import { employmentLabels } from "@/lib/data/labels";
 import { formatMonthYear, formatTenure } from "@/lib/format";
 import { pageMetadata } from "@/lib/metadata";
 import { pad2 } from "@/lib/pad2";
 
-const page = sitePage("/work");
+/** This edition names the page for what it holds, and says so truly. */
+const page = {
+  ...sitePage("/work"),
+  title: "Experience",
+  description:
+    "Every role, newest first, as arcs on a service record you can wind back through the months.",
+};
 
 export function generateMetadata(): Promise<Metadata> {
   return pageMetadata(page);
 }
 
-/** The service record, enlarged: the subdial, then each role's entry, newest first. */
+/**
+ * The service record you can wind: one large subdial whose hand steps
+ * back through the months, lighting the role under it, then every entry
+ * in full, newest first, for reading and print.
+ */
 export default async function WorkPage() {
-  const site = await getSiteIdentity();
-  const [experience, profile, projects] = await Promise.all([
-    getExperience(),
-    getProfile(),
-    getProjects(),
-  ]);
+  const experience = await getExperience();
   const today = new Date();
   const record = serviceRecord(experience, today);
   const entries = record.arcs.map((arc, i) => ({
@@ -50,35 +44,79 @@ export default async function WorkPage() {
     n: record.arcs.length - i,
     tenure: formatTenure(arc.role.startDate, arc.role.endDate ?? today),
   }));
+  const winding: WindArc[] = entries.map(
+    ({ role, n, ring, from, to, current }) => ({
+      id: role.id,
+      n,
+      company: role.company,
+      title: role.title,
+      span: span(role),
+      note: role.note ?? null,
+      ring,
+      from,
+      to,
+      current,
+    })
+  );
   const first = experience.at(-1);
 
   return (
     <Page>
-      <PageHeader
-        hour={3}
-        kicker="Service record"
-        title="Experience"
-        lede={page.description}
-        meta={[
-          { label: "Arcs", value: `${record.arcs.length} roles` },
-          { label: "Span", value: `${record.months} months` },
-          ...(first
-            ? [
-                {
-                  label: "First entry",
-                  value: formatMonthYear(first.startDate),
-                },
-              ]
-            : []),
-        ]}
-        prints={bezelPrints(projects.length, profile.location, site.initials)}
-        dial={
-          <ServiceDial record={record} className="h-full bg-raise p-[8%]" />
-        }
-      />
+      <Container className="pt-10 md:pt-16">
+        <div className="grid items-end gap-x-14 gap-y-6 border-b border-line pb-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,28rem)]">
+          <div>
+            <p className="spec">
+              <span className="font-display-italic text-base tracking-normal normal-case">
+                III
+              </span>{" "}
+              · Service record
+            </p>
+            <h1 className="mt-4 font-display text-[clamp(3.25rem,2rem+5vw,7rem)] leading-[0.9]">
+              Experience
+            </h1>
+          </div>
+          <div>
+            <p className="text-lead text-soft">{page.description}</p>
+            <dl className="mt-6 grid grid-cols-3 gap-4 border-t border-line pt-4">
+              <div>
+                <dt className="spec">Arcs</dt>
+                <dd className="mt-1 font-medium tabular-nums">
+                  {record.arcs.length} roles
+                </dd>
+              </div>
+              <div>
+                <dt className="spec">Span</dt>
+                <dd className="mt-1 font-medium tabular-nums">
+                  {record.months} months
+                </dd>
+              </div>
+              {first ? (
+                <div>
+                  <dt className="spec">First entry</dt>
+                  <dd className="mt-1 font-medium tabular-nums">
+                    {formatMonthYear(first.startDate)}
+                  </dd>
+                </div>
+              ) : null}
+            </dl>
+          </div>
+        </div>
+      </Container>
 
-      <Container className="mt-section">
-        <ServiceRecord record={record} size="lg" hrefFor={(id) => `#${id}`} />
+      <Container
+        as="section"
+        aria-labelledby="wind-heading"
+        className="mt-10 md:mt-14"
+      >
+        <h2 id="wind-heading" className="sr-only">
+          Wind the record
+        </h2>
+        <WindRecord
+          months={record.months}
+          start={record.start}
+          years={record.years}
+          arcs={winding}
+        />
       </Container>
 
       <Container
@@ -86,11 +124,15 @@ export default async function WorkPage() {
         aria-labelledby="notes-heading"
         className="mt-section"
       >
-        <SectionHead
-          id="notes-heading"
-          kicker="Entries in the service record"
-          title="Every role, newest first"
-        />
+        <div className="flex flex-wrap items-baseline justify-between gap-4 border-b border-line-strong pb-4">
+          <h2
+            id="notes-heading"
+            className="font-display text-[clamp(2rem,1.4rem+2vw,3rem)] leading-none"
+          >
+            Entries in the <em className="font-display-italic">record</em>
+          </h2>
+          <p className="spec">Newest first · {entries.length} entries</p>
+        </div>
         <ol>
           {entries.map(({ role, n, tenure, current }) => (
             <li

@@ -5,7 +5,7 @@ import type {
   ProjectStatus,
   SkillGroup,
 } from "@/lib/data/types";
-import { monthIndex } from "@/lib/format";
+import { formatMonthYear, monthIndex } from "@/lib/format";
 
 /**
  * The movement's figures, all read from the data (docs/flavors/calibre.md): one jewel
@@ -323,6 +323,26 @@ export function serviceRecord(
       current: !role.endDate,
     })),
   };
+}
+
+/**
+ * The arcs under the winding hand at month `m` of the record (0 is its
+ * first month), newest first: the roles that were running that month.
+ */
+export function arcsAt<A extends { from: number; to: number }>(
+  record: { months: number; arcs: readonly A[] },
+  m: number
+): A[] {
+  const at = (m + 0.5) / record.months;
+  return record.arcs.filter((arc) => arc.from <= at && at <= arc.to);
+}
+
+/** Month `m` of the record as words, `Mar 2024`. */
+export function recordMonth(record: { start: number }, m: number): string {
+  const index = record.start + m;
+  return formatMonthYear(
+    new Date(Date.UTC(Math.floor(index / 12), index % 12, 15))
+  );
 }
 
 /** A role's span as the dial prints it: `2024 to 26`, or `2026 to now`. */

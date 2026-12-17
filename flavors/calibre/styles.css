@@ -487,6 +487,20 @@
       );
   }
 
+  /* An empty setting: the chaton's gold ring with nothing in it. */
+  .register-empty {
+    cursor: default;
+    scale: 1.28;
+    background: radial-gradient(
+      circle,
+      var(--color-well) 0 52%,
+      transparent 54%
+    );
+    box-shadow:
+      inset 0 0 0 2px var(--color-gold-ink),
+      0 0 0 2px var(--color-steel);
+  }
+
   .register-stone[data-current] .register-gem {
     scale: 1.28;
     box-shadow:
@@ -857,6 +871,203 @@
     box-shadow:
       inset 0 0 0 1px var(--color-ink),
       0 0 8px 1px color-mix(in srgb, var(--color-lume) 55%, transparent);
+  }
+
+  /* The winding hand on the service record: turned by --hand, stepped a month at a time. */
+  .wind-hand {
+    transform-box: view-box;
+    transform-origin: 50% 50%;
+    rotate: var(--hand, 0deg);
+    transition: rotate var(--duration-ui) var(--ease-out);
+  }
+
+  .wind-lume {
+    fill: var(--color-lume);
+    stroke: var(--color-ink);
+    stroke-width: 0.3;
+  }
+
+  /* A role slides into the reading panel as the hand reaches it. */
+  [data-motion="on"] .wind-entry {
+    animation: wind-in 320ms var(--ease-out) both;
+  }
+
+  @keyframes wind-in {
+    from {
+      opacity: 0;
+      translate: 0 0.5rem;
+    }
+  }
+
+  /* The bench tray: a brushed metal tray with a fitted, recessed well per group. */
+  .bench-tray {
+    background:
+      repeating-linear-gradient(
+        90deg,
+        rgb(255 255 255 / 0.05) 0 1px,
+        transparent 1px 3px
+      ),
+      var(--color-bezel);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.35),
+      inset 0 0 0 1px var(--color-line-strong),
+      0 22px 40px -30px rgb(0 0 0 / 0.55);
+  }
+
+  .bench-well {
+    background: color-mix(in srgb, var(--color-ground) 80%, var(--color-bezel));
+    box-shadow:
+      inset 0 2px 6px rgb(0 0 0 / 0.22),
+      inset 0 0 0 1px var(--color-line);
+    color: var(--color-ink);
+  }
+
+  /* A tool laid in its cut-out: lighter when no jewel uses it yet. */
+  .bench-tool {
+    color: var(--color-soft);
+    background: transparent;
+    box-shadow: inset 0 0 0 1px var(--color-line-strong);
+    transition:
+      color var(--duration-ui) var(--ease-out),
+      background-color var(--duration-ui) var(--ease-out),
+      box-shadow var(--duration-ui) var(--ease-out),
+      translate var(--duration-ui) var(--ease-out);
+  }
+
+  .bench-tool[data-set] {
+    color: var(--color-ink);
+    background: var(--color-raise);
+    box-shadow:
+      inset 0 0 0 1px var(--color-line-strong),
+      0 1px 0 rgb(255 255 255 / 0.25),
+      0 2px 3px -1px rgb(0 0 0 / 0.25);
+  }
+
+  /* Picked up off the tray. */
+  .bench-tool:is(.is-shown, [aria-pressed="true"]) {
+    color: var(--color-ground);
+    background: var(--color-steel);
+    box-shadow: 0 6px 12px -6px rgb(0 0 0 / 0.5);
+    translate: 0 -2px;
+  }
+
+  /* A hallmark struck into the caseback: a cartouche with clipped corners. */
+  .hallmark {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 1.6;
+    clip-path: polygon(
+      14% 0,
+      86% 0,
+      100% 22%,
+      100% 78%,
+      86% 100%,
+      14% 100%,
+      0 78%,
+      0 22%
+    );
+    background: var(--color-bezel);
+    color: var(--color-bezel-ink);
+    box-shadow:
+      inset 0 2px 3px rgb(0 0 0 / 0.35),
+      inset 0 -1px 0 rgb(255 255 255 / 0.35);
+  }
+
+  /* A beat mark on the timegrapher: a short upright stroke that lights on hover. */
+  .trace-mark {
+    width: 0.75rem;
+    height: 1.5rem;
+    display: grid;
+    place-items: center;
+  }
+
+  .trace-mark::before {
+    content: "";
+    width: 2px;
+    height: 0.875rem;
+    border-radius: 1px;
+    background: var(--color-ink);
+    transition:
+      height var(--duration-ui) var(--ease-out),
+      background-color var(--duration-ui) var(--ease-out);
+  }
+
+  .trace-mark:hover::before {
+    height: 1.375rem;
+    background: var(--color-steel);
+  }
+
+  /* A log entry reached from its beat mark. */
+  [data-log-entry]:target {
+    background: color-mix(in srgb, var(--color-steel) 10%, transparent);
+  }
+
+  /* The flat balance: stepped beats, three a second, for a few seconds after
+     arrival and while pointed at; still otherwise. */
+  .balance-2d-rim,
+  .balance-2d-spring {
+    transform-box: view-box;
+    transform-origin: 50% 50%;
+  }
+
+  [data-motion="on"] .balance-2d .balance-2d-rim {
+    animation: balance-beat 667ms steps(2, jump-none) 6;
+  }
+
+  [data-motion="on"] .balance-2d .balance-2d-spring {
+    animation: balance-breathe 667ms steps(2, jump-none) 6;
+  }
+
+  [data-motion="on"]
+    .balance-2d:hover
+    :is(.balance-2d-rim, .balance-2d-spring) {
+    animation-iteration-count: infinite;
+  }
+
+  @keyframes balance-beat {
+    from {
+      rotate: -110deg;
+    }
+    to {
+      rotate: 110deg;
+    }
+  }
+
+  @keyframes balance-breathe {
+    from {
+      rotate: -30deg;
+    }
+    to {
+      rotate: 30deg;
+    }
+  }
+
+  /* The caseback: brushed steel, its engraved lines cut darker, lit on hover or focus. */
+  .caseback-rim {
+    fill: var(--color-bezel);
+    stroke: var(--color-line-strong);
+    stroke-width: 0.3;
+  }
+
+  .caseback-plate {
+    fill: color-mix(in srgb, var(--color-bezel) 70%, var(--color-ground));
+  }
+
+  .caseback-line {
+    fill: var(--color-bezel-ink);
+    transition: fill var(--duration-ui) var(--ease-out);
+  }
+
+  .caseback-line:is(:hover, :focus-visible) {
+    fill: var(--color-steel);
+  }
+
+  .caseback-line:focus-visible {
+    outline: none;
+  }
+
+  .caseback-line:focus-visible text {
+    text-decoration: underline;
   }
 
   /* A state pip: full in service, half in assembly, empty when retired. */
