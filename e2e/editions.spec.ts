@@ -53,7 +53,7 @@ const shapes: Partial<Record<EditionId, EditionShape>> = {
     theme: {
       role: "button",
       fromLight: "Night chart",
-      fromDark: "Day sheet",
+      fromDark: "Night chart",
       phone: true,
     },
   },

@@ -30,7 +30,7 @@ import {
 import { kick, motionOn, settle, tween } from "@/lib/scene/clock";
 import { tokenColor, watchTheme } from "@/lib/scene/colors";
 import { clamp } from "@/lib/scene/math";
-import { input, sceneStore } from "@/lib/scene/store";
+import { input, sceneStore, setHovered } from "@/lib/scene/store";
 
 import { createOverprint, type OverprintFrame } from "./overprint";
 import { createProps, lens, LOUPE_RADIUS, TILT, type PropFrame } from "./props";
@@ -241,11 +241,27 @@ export function createWorld(renderer: WebGLRenderer) {
     }
   }
 
+  /**
+   * A pointer resting on a link that a navigation just put under it gets no
+   * pointerover, so the new page reads what is hovered once it is drawn.
+   */
+  function pickUpHover() {
+    const under = document.querySelectorAll(":hover");
+    const item = under[under.length - 1]?.closest<HTMLElement>(
+      "[data-scene-item]"
+    );
+    const id = item?.dataset.sceneItem;
+    if (id && sceneStore.getState().hovered !== id) setHovered(id);
+  }
+
   function update(state: ReturnType<typeof sceneStore.getState>) {
     if (state.board !== boardText) {
       boardText = state.board;
       const next = decodeBoard(state.board);
-      if (next) applyBoard(next);
+      if (next) {
+        applyBoard(next);
+        requestAnimationFrame(pickUpHover);
+      }
     }
     home = state.route === "home";
     overprint.update(state);
