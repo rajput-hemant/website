@@ -677,8 +677,14 @@
     break-inside: avoid;
   }
 
+  /*
+   * The leaf's edge as a border, inside the box: a shadow paints outside
+   * it, and when a sample moves to the next sheet whole, its shadow's top
+   * edge is left behind as a stray rule at the foot of the sheet before.
+   */
   .eb-mount {
-    box-shadow: 0 0 0 0.5pt #999 !important;
+    box-shadow: none !important;
+    border: 0.5pt solid #999;
     background: white !important;
   }
 
@@ -693,6 +699,9 @@
    */
   .eb-plates {
     display: block !important;
+    /* Each row of samples is a line box: let one row stand on a sheet. */
+    orphans: 1;
+    widows: 1;
   }
 
   .eb-plates > li {

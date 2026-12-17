@@ -222,11 +222,14 @@ float height(vec2 uv) {
 }
 
 float pane(vec2 p) {
-  // A tall window of four panes, soft at its edges, off to the upper left.
+  // A tall window of four panes off to the upper left, seen out of focus
+  // in the size: its edges melt, it brightens toward its head (the sky)
+  // and its bars are only a shade, so at rest it is a sheen, not a shape.
   vec2 q = (p - vec2(0.2, 0.78)) / vec2(0.34, 0.5);
-  float box = smoothstep(0.5, 0.42, abs(q.x)) * smoothstep(0.5, 0.4, abs(q.y));
-  float bars = smoothstep(0.012, 0.022, abs(q.x)) * smoothstep(0.012, 0.022, abs(q.y));
-  return box * (0.35 + 0.65 * bars);
+  float box = smoothstep(0.5, 0.16, abs(q.x)) * smoothstep(0.5, 0.08, abs(q.y));
+  float sky = 0.35 + 0.65 * smoothstep(-0.5, 0.45, q.y);
+  float bars = smoothstep(0.01, 0.05, abs(q.x)) * smoothstep(0.01, 0.05, abs(q.y));
+  return box * sky * (0.7 + 0.3 * bars);
 }
 
 void main() {
@@ -252,7 +255,8 @@ void main() {
   float cosT = clamp(n.z, 0.0, 1.0);
   float fresnel = 0.02 + 0.98 * pow(1.0 - cosT, 5.0);
   float glint = pane(vUv + r.xy * 2.4);
-  col += uWindow * glint * (0.045 + fresnel * 3.0);
+  // Faint where the size lies flat; the ripples catch it.
+  col += uWindow * glint * (0.02 + fresnel * 3.0);
   // A bright thread where the meniscus meets the wall.
   col += uWindow * 0.18 * exp(-wall / 0.0025);
   // A sheet laid (from the left) and lifted (from the left again).
