@@ -29,6 +29,7 @@ A flavor (edition) is a complete visual version of the portfolio: tokens, fonts,
 | `maquette`    | Maquette        | future | `docs/mocks/maquette.md`                              | Not scheduled                                      |
 | `mission`     | Flight Plan     | live   | `docs/flavors/mission.md`                                     | Plain three.js orthographic globe                  |
 | `calibre`     | Calibre         | live   | `docs/flavors/calibre.md`                                     | R3F watch movement                                 |
+| `ebru`        | Ebru            | live   | `docs/flavors/ebru.md`                                        | R3F size bath: ink advection and exact marbling    |
 
 ## Routing (as built)
 
