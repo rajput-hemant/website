@@ -1,6 +1,7 @@
 import * as React from "react";
 import { ExternalLink as Calibre } from "@/flavors/calibre/components/ui/external-link";
 import { ExternalLink as Darkroom } from "@/flavors/darkroom/components/ui/external-link";
+import { ExternalLink as Ebru } from "@/flavors/ebru/components/ui/external-link";
 import { ExternalLink as DrawingSet } from "@/flavors/drawing-set/components/ui/external-link";
 import { ExternalLink as Jacquard } from "@/flavors/jacquard/components/ui/external-link";
 import { ExternalLink as Maquette } from "@/flavors/maquette/components/ui/external-link";
@@ -23,6 +24,7 @@ const LINKS: [string, Anchor][] = [
   ["calibre", Calibre],
   ["darkroom", Darkroom],
   ["drawing-set", DrawingSet],
+  ["ebru", Ebru],
   ["jacquard", Jacquard],
   ["maquette", Maquette],
   ["minimal", Minimal],

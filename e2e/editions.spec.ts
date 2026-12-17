@@ -111,6 +111,15 @@ const shapes: Partial<Record<EditionId, EditionShape>> = {
       phone: false,
     },
   },
+  ebru: {
+    customize: { group: "Light", dark: "Lamp" },
+    theme: {
+      role: "button",
+      fromLight: "Lamplight (dark theme)",
+      fromDark: "Daylight (light theme)",
+      phone: true,
+    },
+  },
 };
 
 function shapeFor(edition: EditionId): EditionShape {
@@ -348,5 +357,97 @@ test.describe("theme toggle", () => {
     await clickUntil(control(theme.fromDark), () =>
       expectTheme(page, "light", 5_000)
     );
+  });
+});
+
+/**
+ * Ebru's samples mark their sheet in the bath (its ticket on the tray and
+ * its line in the caption). That is the page's own state, not the scene's,
+ * so it must stay right across client-side navigation.
+ */
+test.describe("Ebru samples and the bath", () => {
+  const marked = (page: Page) => page.locator(".eb-mark[data-hover]");
+  const plateName = async (plate: Locator) =>
+    (await plate.locator(".eb-plate-name").innerText())
+      .replace(/^Sample \w+:\s*/, "")
+      .trim();
+  const focused = (page: Page) =>
+    visible(page.locator(".eb-in-bath[data-focus]"));
+
+  test("hover and focus stay right from home to a sample, the next, and home", async ({
+    page,
+    isMobile,
+  }, testInfo) => {
+    test.skip(editionFromTestInfo(testInfo) !== "ebru", "Ebru only");
+    await gotoSettled(page, "/");
+    const home = (await focused(page).innerText()).split("\n")[0]?.trim() ?? "";
+    expect(home.length).toBeGreaterThan(0);
+    await expect(marked(page)).toHaveCount(0);
+
+    await visible(page.locator('a[href="/projects"]')).click();
+    await page.waitForURL(/\/projects$/);
+    await expect(marked(page)).toHaveCount(0);
+
+    const plates = page.locator(".eb-plates .eb-plate-link");
+    const second = plates.nth(1);
+    const id = await second.getAttribute("data-scene-item");
+    if (!id) throw new Error("a sample without its sheet");
+    const name = await plateName(second);
+    if (isMobile) {
+      await second.focus();
+    } else {
+      await second.hover();
+    }
+    const own = await page.locator(`.eb-mark[data-scene-item="${id}"]`).count();
+    expect(own).toBeGreaterThan(0);
+    await expect(
+      page.locator(`.eb-mark[data-hover][data-scene-item="${id}"]`)
+    ).toHaveCount(own);
+    await expect(marked(page)).toHaveCount(own);
+    await expect(
+      visible(page.locator(`.eb-in-bath[data-scene-item="${id}"]`))
+    ).toContainText(name);
+
+    await second.click();
+    await page.waitForURL(/\/projects\/[^/]+$/);
+    await expect(marked(page)).toHaveCount(0);
+    await expect(focused(page)).toContainText(name);
+
+    const next = page
+      .getByRole("navigation", { name: "Neighbouring samples" })
+      .getByRole("link", { name: /→/ });
+    const nextName = (await next.locator(".eb-plate-name").innerText()).trim();
+    const before = page.url();
+    await next.click();
+    await page.waitForURL((url) => url.href !== before);
+    await expect(focused(page)).toContainText(nextName);
+    await page.mouse.move(2, 2);
+    await page.evaluate(() => {
+      const el = document.activeElement;
+      if (el instanceof HTMLElement) el.blur();
+    });
+    await expect(marked(page)).toHaveCount(0);
+
+    await visible(page.locator('header a[href="/"]')).click();
+    await page.waitForURL((url) => new URL(url).pathname === "/");
+    await expect(marked(page)).toHaveCount(0);
+    await expect(focused(page)).toContainText(home);
+    await expect(
+      page.locator(".eb-in-bath").filter({ visible: true })
+    ).toHaveCount(1);
+  });
+
+  test("the bath hint hides when motion is off, and the pulled sheet remains", async ({
+    page,
+  }, testInfo) => {
+    test.skip(editionFromTestInfo(testInfo) !== "ebru", "Ebru only");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await gotoSettled(page, "/");
+    await expect(html(page)).toHaveAttribute("data-motion", "off");
+    await expect(page.locator(".eb-live-hint").first()).toBeHidden();
+    await expect(page.locator("canvas:not([data-pulled])")).toHaveCount(0);
+    await expect(
+      visible(page.locator("[data-scene-poster] .eb-pulled"))
+    ).toBeAttached();
   });
 });
