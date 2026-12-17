@@ -67,4 +67,19 @@ describe("the almanac's tables", () => {
     }
     expect(visibility([], today)).toBeNull();
   });
+
+  test("several undated roles sort last, in a stable order", () => {
+    if (!base) throw new Error("fallback experience is empty");
+    const today = new Date(Date.UTC(2026, 5, 15));
+    const rows = ephemeris(
+      [
+        { ...base, id: "u1", startDate: "someday" },
+        { ...base, id: "old", startDate: "2020-01", endDate: "2021-01" },
+        { ...base, id: "u2", startDate: "" },
+        { ...base, id: "new", startDate: "2025-01", endDate: undefined },
+      ],
+      today
+    );
+    expect(rows.map((r) => r.role.id)).toEqual(["new", "old", "u1", "u2"]);
+  });
 });

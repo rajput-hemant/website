@@ -112,7 +112,7 @@ export default async function ProjectsPage() {
                       {taglines.get(c.slug) ?? ""}
                     </span>
                   </span>
-                  <span className="col-start-2 grid grid-cols-3 gap-3 mono text-faint sm:col-start-3 lg:col-start-auto">
+                  <span className="col-start-2 flex flex-wrap gap-x-5 gap-y-0.5 mono text-faint *:whitespace-nowrap sm:col-start-3 lg:col-start-4 lg:row-start-1">
                     <span>α {formatRa(c.ra)}</span>
                     <span>δ {formatDec(c.dec)}</span>
                     <span>
@@ -122,7 +122,7 @@ export default async function ProjectsPage() {
                   </span>
                   <StateMark
                     status={c.status}
-                    className="col-start-2 caps text-ink sm:col-start-4 sm:row-start-1 sm:justify-self-end lg:col-start-auto"
+                    className="col-start-2 caps text-ink sm:col-start-4 sm:row-start-1 sm:justify-self-end lg:col-start-5"
                   />
                 </Link>
               </li>

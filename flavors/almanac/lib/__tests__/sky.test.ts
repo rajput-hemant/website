@@ -155,11 +155,14 @@ describe("helpers", () => {
   });
 
   test("coordinates format with a true minus and wrap", () => {
-    expect(formatRa(24)).toBe("00h 00m");
-    expect(formatRa(-1)).toBe("23h 00m");
-    expect(formatDec(-12.5)).toBe("\u221212° 30′");
-    expect(formatDec(0)).toBe("+00° 00′");
+    expect(formatRa(24)).toBe("00h\u00a000m");
+    expect(formatRa(-1)).toBe("23h\u00a000m");
+    expect(formatDec(-12.5)).toBe("\u221212°\u00a030′");
+    expect(formatDec(0)).toBe("+00°\u00a000′");
+    // Rounds to zero: no minus zero, in print or in speech.
+    expect(formatDec(-0.001)).toBe("+00°\u00a000′");
     expect(speakCoordinates(4.2, -32)).toContain("minus 32 degrees");
+    expect(speakCoordinates(4.2, -0.2)).toContain("declination 0 degrees");
   });
 
   test("epoch is a decimal Julian year", () => {

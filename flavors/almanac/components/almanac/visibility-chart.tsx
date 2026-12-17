@@ -78,6 +78,12 @@ export function VisibilityChart({
         const y = top + i * rowH;
         const x1 = row.start * W;
         const x2 = row.end * W;
+        const name = names.get(row.id) ?? "";
+        // After the band when the name fits there, else before it, else
+        // inside it on the ground colour: never past the chart's edge.
+        const room = name.length * 7.6 + 8;
+        const side =
+          x2 + room <= W ? "after" : x1 - room >= 0 ? "before" : "inside";
         return (
           <g key={row.id}>
             <line
@@ -98,13 +104,20 @@ export function VisibilityChart({
               strokeWidth={1}
             />
             <text
-              x={x1 > W * 0.62 ? x1 - 8 : x2 + 8}
+              x={
+                side === "after" ? x2 + 8 : side === "before" ? x1 - 8 : x1 + 8
+              }
               y={y + rowH / 2 + 3}
-              textAnchor={x1 > W * 0.62 ? "end" : "start"}
-              className="fill-soft text-[15px] italic"
+              textAnchor={side === "before" ? "end" : "start"}
+              className={cn(
+                "text-[15px] italic",
+                side === "inside"
+                  ? "fill-ground stroke-ink [stroke-width:3px] [paint-order:stroke]"
+                  : "fill-soft"
+              )}
               style={{ fontFamily: "var(--font-italic)" }}
             >
-              {names.get(row.id) ?? ""}
+              {name}
             </text>
           </g>
         );

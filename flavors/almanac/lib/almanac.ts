@@ -101,15 +101,26 @@ export function ephemeris(
   today: Date
 ): EphemerisRow[] {
   const now = today.getFullYear() * 12 + today.getMonth();
-  return [...roles]
-    .map((role) => {
-      const rising = safeMonth(role.startDate);
-      const setting = role.endDate ? safeMonth(role.endDate) : null;
-      const end = setting ?? now;
-      const months = rising === null ? 0 : Math.max(0, end - rising + 1);
-      return { role, rising, setting, months, current: !role.endDate };
-    })
-    .sort((a, b) => (b.rising ?? -Infinity) - (a.rising ?? -Infinity));
+  return (
+    [...roles]
+      .map((role) => {
+        const rising = safeMonth(role.startDate);
+        const setting = role.endDate ? safeMonth(role.endDate) : null;
+        const end = setting ?? now;
+        const months = rising === null ? 0 : Math.max(0, end - rising + 1);
+        return { role, rising, setting, months, current: !role.endDate };
+      })
+      // Undated roles last; a comparator never returns NaN (-Infinity minus itself).
+      .sort((a, b) =>
+        a.rising === b.rising
+          ? 0
+          : a.rising === null
+            ? 1
+            : b.rising === null
+              ? -1
+              : b.rising - a.rising
+      )
+  );
 }
 
 /** "3 yr 4 mo", "7 mo", or "under a month". */

@@ -80,7 +80,7 @@ export type SkyStatus =
 /** Radius of the celestial sphere the live scene draws on. */
 export const SPHERE = 50;
 /** How many field stars the full sky holds; tiers draw a prefix of them. */
-export const FIELD_STARS = 2400;
+export const FIELD_STARS = 3600;
 /** The faintest magnitude drawn. */
 export const MAG_LIMIT = 6.5;
 
@@ -398,24 +398,28 @@ export function starSize(mag: number): number {
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
-/** `04h 12m`, rounded to the minute. */
+/** `04h 12m`, rounded to the minute, never broken across lines. */
 export function formatRa(ra: number): string {
   const total = Math.round((((ra % 24) + 24) % 24) * 60) % (24 * 60);
-  return `${pad(Math.floor(total / 60))}h ${pad(total % 60)}m`;
+  return `${pad(Math.floor(total / 60))}h\u00a0${pad(total % 60)}m`;
 }
 
-/** `+32° 10′` with a true minus sign. */
+/**
+ * `+32° 10′` with a true minus sign, never broken across lines; a value
+ * that rounds to zero is `+00° 00′`, never a minus zero.
+ */
 export function formatDec(dec: number): string {
-  const sign = dec < 0 ? "\u2212" : "+";
   const total = Math.round(Math.abs(dec) * 60);
-  return `${sign}${pad(Math.floor(total / 60))}° ${pad(total % 60)}′`;
+  const sign = dec < 0 && total > 0 ? "\u2212" : "+";
+  return `${sign}${pad(Math.floor(total / 60))}°\u00a0${pad(total % 60)}′`;
 }
 
 /** Spoken coordinates for a live region: `4 hours 12 minutes, plus 32 degrees`. */
 export function speakCoordinates(ra: number, dec: number): string {
   const total = Math.round((((ra % 24) + 24) % 24) * 60) % (24 * 60);
   const degrees = Math.round(Math.abs(dec));
-  return `right ascension ${Math.floor(total / 60)} hours ${total % 60} minutes, declination ${dec < 0 ? "minus" : "plus"} ${degrees} degrees`;
+  const sign = degrees === 0 ? "" : dec < 0 ? "minus " : "plus ";
+  return `right ascension ${Math.floor(total / 60)} hours ${total % 60} minutes, declination ${sign}${degrees} degrees`;
 }
 
 /** Magnitude to one decimal with a true minus sign. */
