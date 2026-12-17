@@ -693,6 +693,12 @@
   height: calc(var(--vh) * var(--k));
   overflow: visible;
 }
+/* Home's scene host stops short of the drawers nav (scene-loader.tsx). */
+@media (width >= 48rem) {
+  [data-scene-route="home"] .pose-poster {
+    right: 190px;
+  }
+}
 @container (aspect-ratio <= 1.2) {
   .pose-poster > svg {
     --k: var(--kn);

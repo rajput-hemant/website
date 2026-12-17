@@ -33,7 +33,7 @@ export default function InspectDom({
       {/* A drawing note in the slot's corner, off the drawing itself; it goes once the view has been turned. */}
       <InspectHint
         target={target}
-        className="pointer-events-none absolute bottom-3 left-3 z-20 m-0 max-w-[calc(100%-1.5rem)] font-mono text-mono-xs tracking-[0.08em] text-ink-soft uppercase before:mr-2 before:text-accent before:content-['Note_1'] md:bottom-6 md:left-6"
+        className="pointer-events-none absolute top-3 left-3 z-20 m-0 max-w-[calc(100%-1.5rem)] font-mono text-mono-xs tracking-[0.08em] text-ink-soft uppercase before:mr-2 before:text-accent before:content-['Note_1'] md:top-5 md:left-6"
       />
     </>
   );
