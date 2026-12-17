@@ -1,5 +1,6 @@
 import type { Instrument } from "@/flavors/surface/components/scene/bench";
 import {
+  attachWarm,
   bench,
   room,
   still,
@@ -35,6 +36,17 @@ const HEIGHT = 0.56;
 const RIBS = 150;
 const DEG = Math.PI / 180;
 
+/**
+ * The two soft contact shadows, in world units: a wide, offset one and a
+ * tight one. Each is a square plane whose radial falloff reaches zero at its
+ * edge, so `|offset| + size / 2` must stay inside `EXTENT` on both axes or the
+ * canvas edge cuts the shadow off in a straight line.
+ */
+export const SHADOWS = [
+  { size: 3.4, x: 0.1, y: -0.15 },
+  { size: 3.16, x: 0.03, y: -0.05 },
+] satisfies { size: number; x: number; y: number }[];
+
 type World = {
   scene: Scene;
   camera: OrthographicCamera;
@@ -43,6 +55,7 @@ type World = {
   grain: MeshStandardMaterial;
   index: MeshBasicMaterial;
   shadows: [MeshBasicMaterial, MeshBasicMaterial];
+  rim: DirectionalLight;
 };
 
 // The knob is the bench's first instrument (the workshop holds the bench).
@@ -57,7 +70,8 @@ function turningMarks() {
   const canvas = document.createElement("canvas");
   canvas.width = 4;
   canvas.height = 512;
-  const ctx = canvas.getContext("2d")!;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return null;
   for (let y = 0; y < 512; y++) {
     // Deterministic noise, so every visit gets the same knob.
     const g =
@@ -72,10 +86,13 @@ function turningMarks() {
 function softShadow() {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 128;
-  const ctx = canvas.getContext("2d")!;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return null;
+  // Ends at the texture's inscribed circle, so the plane's corners are clear.
   const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
   g.addColorStop(0, "rgba(0,0,0,1)");
-  g.addColorStop(0.62, "rgba(0,0,0,.8)");
+  g.addColorStop(0.55, "rgba(0,0,0,.78)");
+  g.addColorStop(0.8, "rgba(0,0,0,.3)");
   g.addColorStop(1, "rgba(0,0,0,0)");
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 128, 128);
@@ -97,6 +114,11 @@ function build(): World {
   const sun = new DirectionalLight(0xffffff, 1.4);
   sun.position.set(-3, 4, 6);
   scene.add(sun);
+  // A grazing light from the upper left: on the black plate it is what draws
+  // the chamfer and the knurling, which the room light alone loses.
+  const rim = new DirectionalLight(0xffffff, 0);
+  rim.position.set(-5, 6, 1.4);
+  scene.add(rim);
 
   const metal = new MeshStandardMaterial({
     metalness: 1,
@@ -160,11 +182,14 @@ function build(): World {
     transparent: true,
     depthWrite: false,
   });
-  const s1 = new Mesh(new PlaneGeometry(4, 4), far);
-  s1.position.set(0.16, -0.28, -0.01);
-  const s2 = new Mesh(new PlaneGeometry(3.2, 3.2), near);
-  s2.position.set(0.03, -0.05, -0.005);
-  scene.add(s1, s2);
+  // Without a 2D canvas there is no falloff, and a flat plane would print a square.
+  if (blob)
+    [far, near].forEach((material, i) => {
+      const { size, x, y } = SHADOWS[i] ?? { size: 0, x: 0, y: 0 };
+      const plane = new Mesh(new PlaneGeometry(size, size), material);
+      plane.position.set(x, y, -0.01 + i * 0.005);
+      scene.add(plane);
+    });
 
   return {
     scene,
@@ -174,6 +199,7 @@ function build(): World {
     grain,
     index,
     shadows: [far, near],
+    rim,
   };
 }
 
@@ -182,7 +208,8 @@ function paint(w: World) {
   w.metal.color.set(black ? 0x1c1c1b : 0x8e8b85);
   w.grain.color.set(black ? 0x141413 : 0x74716c);
   w.metal.metalness = w.grain.metalness = black ? 0.55 : 0.9;
-  w.scene.environmentIntensity = black ? 0.7 : 0.55;
+  w.scene.environmentIntensity = black ? 0.85 : 0.55;
+  w.rim.intensity = black ? 2.4 : 0.35;
   w.index.color.set(tokenColor("--color-signal"));
   w.shadows[0].opacity = black ? 0.7 : 0.28;
   w.shadows[1].opacity = black ? 0.8 : 0.35;
@@ -247,7 +274,8 @@ function knobInstrument(): Instrument<WebGLRenderer> {
  * Show the knob in `slot`. The knob is built once per session and moves
  * between slots on navigation, so it keeps its angle and turns to the new
  * page's detent. `onLost` brings the printed knob back, `onRestored` (after a
- * GL context restore) hides it again. Returns the cleanup, which detaches
+ * GL context restore) hides it again. Its shaders compile in idle tasks
+ * first (`attachWarm`); `ready` settles once it is drawn. `detach` detaches
  * without disposing.
  */
 export function attachKnob(
@@ -255,12 +283,18 @@ export function attachKnob(
   tier: Tier,
   onLost: () => void,
   onRestored: () => void
-): () => void {
+): { ready: Promise<void>; detach: () => void } {
   const knob = (instrument ??= knobInstrument());
-  const detach = bench.attach(slot, knob, { tier, onLost, onRestored });
-  const unwatch = knobStore.subscribe(() => bench.kick(knob));
-  return () => {
-    unwatch();
-    detach();
+  let unwatch = () => {};
+  const attached = attachWarm(slot, knob, { tier, onLost, onRestored }, () => {
+    // Turn from wherever it was to this page's detent.
+    unwatch = knobStore.subscribe(() => bench.kick(knob));
+  });
+  return {
+    ready: attached.ready,
+    detach: () => {
+      unwatch();
+      attached.detach();
+    },
   };
 }

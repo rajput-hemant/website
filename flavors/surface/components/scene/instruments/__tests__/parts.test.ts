@@ -1,9 +1,12 @@
 // @vitest-environment jsdom
+import { MeshBasicMaterial } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Part } from "../../workshop";
 import { attachBargraph } from "../bargraph";
+import { createCable } from "../cable";
 import { attachKeySwitch, SHAKE, shakeAt } from "../keyswitch";
+import { EXTENT, SHADOWS } from "../knob";
 import { attachLamp } from "../lamp";
 import { attachMeter, needleAngle, SWEEP } from "../meter";
 import { attachPatch, SEAT } from "../patch";
@@ -32,12 +35,15 @@ vi.mock("../../workshop", async (original) => {
       part.resize?.(SIZE.w, SIZE.h);
       part.paint();
       mounted.push(part);
-      return { kick: kicks, detach: () => {} };
+      return { kick: kicks, detach: () => {}, ready: Promise.resolve() };
     },
   };
 });
 
-const options = { tier: 2 as const, onLost: () => {} };
+const options: { tier: 2; onLost: () => void } = {
+  tier: 2,
+  onLost: () => {},
+};
 const host = () => document.createElement("div");
 const last = () => {
   const part = mounted.at(-1);
@@ -115,6 +121,35 @@ describe("every part", () => {
       expect(part.step(1 / 60)).toBe(false);
     }
   );
+});
+
+describe("knob", () => {
+  it.each(SHADOWS.map((shadow, i) => [i, shadow]))(
+    "shadow %i fades out inside the canvas, so its edge never shows",
+    (_, { size, x, y }) => {
+      expect(Math.abs(x) + size / 2).toBeLessThanOrEqual(EXTENT);
+      expect(Math.abs(y) + size / 2).toBeLessThanOrEqual(EXTENT);
+    }
+  );
+});
+
+describe("cable", () => {
+  it("rewrites one geometry in place as its ends move", () => {
+    const cable = createCable(new MeshBasicMaterial());
+    cable.points.forEach((point, i) => point.set(i * 10, -i * 4, 2));
+    cable.update();
+    const geometry = cable.mesh.geometry;
+    const position = geometry.getAttribute("position");
+    const first = position.getX(0);
+    cable.points[0]?.set(-40, 0, 2);
+    cable.update();
+    expect(cable.mesh.geometry).toBe(geometry);
+    expect(geometry.getAttribute("position")).toBe(position);
+    expect(position.getX(0)).not.toBe(first);
+    for (let i = 0; i < position.count; i++) {
+      expect(Number.isFinite(position.getY(i))).toBe(true);
+    }
+  });
 });
 
 describe("lamp", () => {
