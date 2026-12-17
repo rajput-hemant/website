@@ -3,8 +3,8 @@
 import * as React from "react";
 import { applyPrefs } from "@/flavors/surface/lib/prefs";
 import { subscribePrefs, usePrefs } from "@/flavors/surface/lib/prefs-store";
+import { suspendSounds } from "@/flavors/surface/lib/sound/on-demand";
 
-import { suspendSound } from "@/lib/sound";
 import { usePrefsSync } from "@/components/semantic/prefs/use-prefs-sync";
 
 /**
@@ -17,12 +17,12 @@ export function PrefsSync() {
 
   usePrefsSync(prefs, subscribePrefs, (next) => {
     applyPrefs(next, document.documentElement);
-    if (!next.sound) suspendSound();
+    if (!next.sound) suspendSounds();
   });
 
   React.useEffect(() => {
     const onVisibility = () => {
-      if (document.hidden) suspendSound();
+      if (document.hidden) suspendSounds();
     };
     document.addEventListener("visibilitychange", onVisibility);
     return () => document.removeEventListener("visibilitychange", onVisibility);

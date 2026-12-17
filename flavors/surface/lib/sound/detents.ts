@@ -14,18 +14,7 @@ export function detentDetune(index: number, count: number): number {
   return 1 - DETENT_SPREAD + 2 * DETENT_SPREAD * t;
 }
 
-/**
- * An end-stop latch: true on the first move that meets a stop, then false
- * until the knob has left it (so pressing against it clunks once).
- */
-export function createStopLatch(): (contact: boolean) => boolean {
-  let touching = false;
-  return (contact) => {
-    const hit = contact && !touching;
-    touching = contact;
-    return hit;
-  };
-}
+export { createStopLatch } from "./stop-latch";
 
 export type Detents = {
   /** The knob crossed into detent `index` of `count`. */

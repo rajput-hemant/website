@@ -2,10 +2,10 @@
 
 import * as React from "react";
 import { setPrefs } from "@/flavors/surface/lib/prefs-store";
-import { VOICES, type VoiceName } from "@/flavors/surface/lib/sound/voices";
+import { soundsSoon } from "@/flavors/surface/lib/sound/on-demand";
+import type { VoiceName } from "@/flavors/surface/lib/sound/voices";
 import { cn } from "@/flavors/surface/lib/utils";
 
-import { playVoice } from "@/lib/sound";
 import { useCoarsePointer } from "@/components/semantic/use-media-query";
 import { useRootData } from "@/components/semantic/use-root-data";
 
@@ -134,7 +134,7 @@ export function SoundSwitch() {
       onChange={(next) => {
         // This click is the user gesture that unlocks WebAudio; the preview
         // plays before sound is on, so it skips the preference check.
-        if (next) playVoice(VOICES.slide);
+        if (next) soundsSoon((s) => s.playVoice(s.VOICES.slide));
         setPrefs({ sound: next });
       }}
     />
