@@ -56,9 +56,10 @@
   --color-cloud-high: light-dark(#ffffff, #e4e9f1);
   --color-cloud-shade-draw: light-dark(#bcc5d0, #404a5b);
   --color-cloud-deep-draw: light-dark(#8994a5, #252c38);
+  --color-cloud-rim: light-dark(rgb(188 197 208 / 0.3), rgb(64 74 91 / 0.14));
 
   /* The live sky: read by the scene through tokenColor(). */
-  --color-sun: light-dark(#fff3df, #b9c6dc);
+  --color-sun: light-dark(#fff3df, #8f9db6);
   --color-cloud-sky: light-dark(#8ea8c6, #1a2436);
   --color-cloud-shade: light-dark(#7d899a, #161c28);
   --color-cloud-deep: light-dark(#4f5a6b, #0c1018);
@@ -262,7 +263,31 @@
   /* The drawn clouds: shadow tone, lit face and crown, from the tokens. */
   .nf-c-high {
     fill: var(--color-cloud-high);
-    opacity: 0.7;
+    opacity: 0.45;
+  }
+
+  /*
+   * Each mass rounded toward the light over the washes: lit on its sun
+   * side, a cool shadow at its far rim where it lies over the masses
+   * behind it, so a heap reads as heads and not as one flat shape.
+   */
+  .nf-stop-round-lit {
+    stop-color: var(--color-cloud-high);
+    stop-opacity: 0.5;
+  }
+
+  .nf-stop-round-mid {
+    stop-color: var(--color-cloud-lit);
+    stop-opacity: 0.12;
+  }
+
+  .nf-stop-round-edge {
+    stop-color: var(--color-cloud-rim);
+  }
+
+  .nf-stop-round-out {
+    stop-color: var(--color-cloud-deep-draw);
+    stop-opacity: 0;
   }
 
   .nf-cloud[data-genus="cirrus"] .nf-c-shade {
@@ -291,6 +316,11 @@
 
   .nf-stop-litlow {
     stop-color: var(--color-cloud-litlow);
+  }
+
+  /* Toward the base the lit face gives way to the cloud's own shadow. */
+  .nf-stop-fade {
+    stop-opacity: 0.2;
   }
 
   .nf-stop-zenith {
@@ -390,7 +420,7 @@
 
   .nf-axis-label {
     fill: var(--color-ink);
-    fill-opacity: 0.72;
+    fill-opacity: 0.88;
     font-family: var(--font-sans);
     font-variant-numeric: tabular-nums lining-nums;
     letter-spacing: 0.04em;
@@ -516,7 +546,7 @@
     font-size: 0.8125rem;
     line-height: 1;
     color: var(--color-ink);
-    opacity: 0.75;
+    opacity: 0.9;
     transition: color var(--duration-ui) var(--ease-out);
   }
 

@@ -18,6 +18,7 @@ export const BILLOW = "nf-billow";
 export const WISP = "nf-wisp";
 export const SOFT = "nf-soft";
 export const SKY = "nf-sky-grad";
+export const ROUND = "nf-round";
 
 const r1 = (n: number) => Math.round(n * 10) / 10;
 
@@ -153,7 +154,8 @@ export function CloudShape({
         y2={baseV}
       >
         <stop offset="0" className="nf-stop-lit" />
-        <stop offset="1" className="nf-stop-litlow" />
+        <stop offset="0.62" className="nf-stop-litlow" />
+        <stop offset="1" className="nf-stop-litlow nf-stop-fade" />
       </linearGradient>
       {flat ? (
         <clipPath id={clip}>
@@ -183,15 +185,22 @@ export function CloudShape({
               />
             ))}
           </g>
+          {wisp ? null : (
+            <g className="nf-c-round" fill={`url(#${ROUND})`}>
+              {masses.map((m) => (
+                <Ellipse key={m.key} m={m} dx={0} dy={0} sx={1} sy={1} />
+              ))}
+            </g>
+          )}
           <g className="nf-c-high" filter={`url(#${SOFT})`}>
             {crowns.map((m) => (
               <Ellipse
                 key={m.key}
                 m={m}
-                dx={u * 0.34}
-                dy={v * 0.4}
-                sx={0.48}
-                sy={0.42}
+                dx={u * 0.42}
+                dy={v * 0.5}
+                sx={0.4}
+                sy={0.32}
               />
             ))}
           </g>
@@ -293,6 +302,24 @@ export function AtlasDefs() {
         <filter id={SOFT} x="-10%" y="-10%" width="120%" height="120%">
           <feGaussianBlur stdDeviation="9" />
         </filter>
+        {/*
+         * Every mass is rounded the same way: lit where it faces the sun
+         * (the poster's morning light), shading off toward its far side, so
+         * the near heads stand out from the ones behind them.
+         */}
+        <radialGradient
+          id={ROUND}
+          cx="0.5"
+          cy="0.5"
+          r="0.5"
+          fx={(0.5 + LIGHT_U.u * 0.26).toFixed(3)}
+          fy={(0.5 + LIGHT_U.v * 0.3).toFixed(3)}
+        >
+          <stop offset="0" className="nf-stop-round-lit" />
+          <stop offset="0.5" className="nf-stop-round-mid" />
+          <stop offset="0.86" className="nf-stop-round-edge" />
+          <stop offset="1" className="nf-stop-round-out" />
+        </radialGradient>
         <linearGradient id={SKY} x1="0" x2="0" y1="0" y2="1">
           <stop offset="0" className="nf-stop-zenith" />
           <stop offset="1" className="nf-stop-horizon" />

@@ -303,7 +303,12 @@ function puffsFor(
       });
     }
   };
-  /** A heap from a flat base: rows of heads narrowing as they rise. */
+  /**
+   * A heap from a flat base: rows of heads narrowing as they rise. Each
+   * cloud draws its own habit from its seed: which way and how far the
+   * tower leans, where the main updraught stands off the middle, and how
+   * unevenly its heads sit, so two plates of one species never match.
+   */
   const heap = (
     cx: number,
     w: number,
@@ -316,24 +321,34 @@ function puffsFor(
     const rise = Math.max(0, depth - rad0 * 1.3);
     // Tall heaps stretch their heads upward so the levels never part.
     const step = levels > 1 ? rise / (levels - 1) : 0;
+    const leanBy = between(-0.06, 0.16, r);
+    const updraught = between(-0.14, 0.14, r);
+    const uneven = between(0.08, 0.24, r);
     for (let level = 0; level < levels; level++) {
       const k = levels === 1 ? 0 : level / (levels - 1);
       // Always a head on the axis, so the heap never parts in two.
-      // A column (little taper) keeps two heads abreast to its top.
-      const n = k < 0.72 ? 3 : taper < 0.2 ? 2 : 1;
-      const rad = rad0 * (1 - taper * k) * between(0.92, 1.06, r);
-      const spread = w * (0.66 - 0.36 * k) * (n === 2 ? 0.6 : 1);
-      // Each level leans a little downwind, as a growing tower does.
-      const lean = k * k * w * 0.1;
+      // A column (little taper) keeps three heads abreast to its top.
+      const n = k < 0.72 || taper < 0.2 ? 3 : 1;
+      const rad = rad0 * (1 - taper * k) * between(0.88, 1.1, r);
+      // A column (little taper) holds its breadth; a dome draws in.
+      const spread = w * (0.66 - 0.36 * k * Math.min(1, taper * 4));
+      // Each level leans downwind, as a growing tower does, and the upper
+      // levels gather over the strongest updraught.
+      const lean = k * k * w * leanBy + k * w * updraught;
       for (let i = 0; i < n; i++) {
         const u = n === 1 ? 0 : i / (n - 1) - 0.5;
+        const own = between(0.8, 1.15, r);
         const p = add({
-          x: cx + lean + u * spread + between(-0.1, 0.1, r) * rad,
-          y: base + rad * 0.62 + k * rise + between(-0.06, 0.06, r) * rad,
+          x: cx + lean + u * spread + between(-1, 1, r) * uneven * rad,
+          y:
+            base +
+            rad * 0.62 * own +
+            k * rise +
+            between(-0.06, 0.1, r) * rad * (k > 0 ? 1 : 0),
           z: between(-0.18, 0.18, r) * rad,
-          rx: rad * between(1, 1.12, r),
-          ry: Math.max(rad, step * 0.82),
-          rz: rad * 1.05,
+          rx: rad * own * between(1, 1.12, r),
+          ry: Math.max(rad * own, step * 0.82),
+          rz: rad * own * 1.05,
         });
         if (p) heads.push(p);
       }
@@ -356,8 +371,10 @@ function puffsFor(
       // A column of heads from the base to the tropopause, and the anvil
       // spread downwind under it; capillatus frays the anvil to fibres.
       const top = 9.4 + band * 0.6;
-      const tower = width * 0.68;
-      const heads = heap(-width * 0.12, tower, top - base - 1.9, 5, 0.1);
+      // A storm is broad at its root: the tower narrows only a little as
+      // it climbs, so it never reads as a stalk under a cap.
+      const tower = width * 0.86;
+      const heads = heap(-width * 0.12, tower, top - base - 1.9, 5, 0.04);
       const fibrous = band === 2;
       // Under the anvil the tower spreads, the head pressing against the
       // top of the sky before it streams downwind.

@@ -147,15 +147,17 @@ void main() {
     d = clamp(d * 2.6, 0.0, 1.0);
     if (d <= 0.0) continue;
     float a = 1.0 - exp(-d * uSigma * uBoxSize.z * dz);
-    float sun = pow(s.g, 0.75) * (0.5 + 0.5 * billow);
+    // The sun's share falls off steeply into the cloud: brilliant on the
+    // faces turned to it, grey in the folds and on the far side.
+    float sun = pow(s.g, 1.6) * (0.45 + 0.55 * billow);
     float powder = 1.0 - exp(-d * 5.0);
     float up = smoothstep(0.05, 0.95, q.y);
     vec3 ambient = mix(uDeep, mix(uShade, uSky, up), 0.35 + 0.65 * up);
     // Deep inside a mass the sky's light is hidden: the crevices darken.
     float open = 1.0 - s.r * 0.55;
-    vec3 c = uSun * sun * (0.95 + 1.1 * powder) + ambient * 0.7 * open * open;
+    vec3 c = uSun * sun * (1.1 + 0.9 * powder) + ambient * 0.64 * open * open;
     // The base sits in its own shadow: cooler and darker toward where it forms.
-    c = mix(uDeep * 0.9 + c * 0.35, c, 0.45 + 0.55 * smoothstep(0.0, 0.4, h));
+    c = mix(uDeep * 0.9 + c * 0.3, c, 0.3 + 0.7 * smoothstep(0.0, 0.45, h));
     col += T * a * c;
     T *= 1.0 - a;
     if (T < 0.012) break;
@@ -267,6 +269,8 @@ export function createCloudWorld() {
   let lift = 0;
   let liftV = 0;
   const advect = new Vector3();
+  /** The two layers in drawing order, refilled in place each frame. */
+  const order: Layer[] = [];
   const gust: [number, number] = [0, 0];
 
   const sun = new Color();
@@ -595,7 +599,10 @@ export function createCloudWorld() {
 
     let forming = false;
     const steps = STEPS[sceneStore.getState().tier === 2 ? 2 : 1];
-    for (const layer of [built.back, built.front]) {
+    // Back then front, without a new array each frame.
+    order[0] = built.back;
+    order[1] = built.front;
+    for (const layer of order) {
       if (layer.cover !== layer.target) {
         const rate = step / layer.pace;
         layer.cover =
