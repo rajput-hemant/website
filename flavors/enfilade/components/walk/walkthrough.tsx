@@ -176,7 +176,7 @@ export function Walkthrough({
                   onClick={() => goTo(i)}
                   aria-label={`Walk to ${name}`}
                   aria-current={i === index ? "location" : undefined}
-                  className="group grid h-11 w-5 place-items-center"
+                  className="group grid h-11 w-6 place-items-center"
                 >
                   <span
                     aria-hidden

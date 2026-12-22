@@ -32,10 +32,13 @@ export function GuideDriver({
   stops,
   angles,
   side,
+  compact = false,
 }: {
   stops: readonly GuideStop[];
   angles: readonly number[];
   side: Side;
+  /** The phone's plan: the range keeps its label for assistive tech only. */
+  compact?: boolean;
 }) {
   const ids = React.useMemo(() => stops.map((stop) => stop.id), [stops]);
   const { index } = useSectionProgress(ids, { line: 0.4 });
@@ -136,7 +139,9 @@ export function GuideDriver({
           {...walk.inputProps}
           type="range"
           aria-valuetext={`Near stop ${near + 1}: ${stops[near]?.title ?? ""}`}
-          className="h-11 w-full accent-patina"
+          className={
+            compact ? "h-6 w-full accent-patina" : "h-11 w-full accent-patina"
+          }
         />
       </label>
     </span>

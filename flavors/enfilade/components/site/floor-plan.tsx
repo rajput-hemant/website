@@ -35,7 +35,7 @@ export function FloorPlanGrid({
             <Link
               href={room.href}
               aria-current={here ? "page" : undefined}
-              className="group flex size-full flex-col justify-between p-2 text-[0.8125rem] leading-tight text-ink transition-colors duration-(--duration-ui) aria-[current=page]:bg-patina/10 fine:hover:bg-ink/5"
+              className="group flex size-full flex-col justify-between p-1.5 text-[0.6875rem] leading-tight [overflow-wrap:anywhere] text-ink transition-colors duration-(--duration-ui) aria-[current=page]:bg-patina/10 sm:p-2 sm:text-[0.8125rem] fine:hover:bg-ink/5"
             >
               <span>
                 {room.numeral ? (

@@ -1,5 +1,6 @@
 import type { Side } from "@/flavors/enfilade/lib/gallery";
 import { arcPath, MAP, mapPoint } from "@/flavors/enfilade/lib/room";
+import { cn } from "@/flavors/enfilade/lib/utils";
 
 export type GuideStop = { id: string; title: string };
 
@@ -15,11 +16,14 @@ export function GuideMap({
   stops,
   angles,
   side,
+  compact = false,
   children,
 }: {
   stops: readonly GuideStop[];
   angles: readonly number[];
   side: Side;
+  /** The phone's smaller plan: smaller stops, still 32 px to tap. */
+  compact?: boolean;
   /** The walk-around control, once the driver loads. */
   children?: React.ReactNode;
 }) {
@@ -75,7 +79,11 @@ export function GuideMap({
             left: `${(here.x / MAP.width) * 100}%`,
             top: `${(here.y / MAP.height) * 100}%`,
           }}
-          className="pointer-events-none absolute z-10 size-9 -translate-1/2 rounded-full border-2 border-ink transition-[left,top] duration-(--duration-ui)"
+          className={cn(
+            "pointer-events-none absolute z-10 -translate-1/2",
+            compact ? "size-7" : "size-9",
+            "rounded-full border-2 border-ink transition-[left,top] duration-(--duration-ui)"
+          )}
         />
         <ol aria-label="Guide stops" className="absolute inset-0">
           {stops.map((stop, i) => {
@@ -93,9 +101,20 @@ export function GuideMap({
                   href={`#${stop.id}`}
                   data-guide-stop={i}
                   data-current={i === 0 ? "" : undefined}
-                  className="group grid size-11 place-items-center"
+                  className={cn(
+                    "group grid place-items-center",
+                    compact ? "size-8" : "size-11"
+                  )}
                 >
-                  <span className="grid size-7 place-items-center rounded-full border border-ink bg-ground numeral text-[0.9375rem] leading-none text-ink transition-colors duration-(--duration-ui) group-data-current:border-patina group-data-current:bg-patina group-data-current:text-ground fine:group-hover:border-patina">
+                  <span
+                    className={cn(
+                      "grid place-items-center",
+                      compact
+                        ? "size-6 text-[0.8125rem]"
+                        : "size-7 text-[0.9375rem]",
+                      "rounded-full border border-ink bg-ground numeral leading-none text-ink transition-colors duration-(--duration-ui) group-data-current:border-patina group-data-current:bg-patina group-data-current:text-ground fine:group-hover:border-patina"
+                    )}
+                  >
                     {i + 1}
                   </span>
                   <span className="sr-only">

@@ -106,26 +106,40 @@ export default async function ProjectPage({ params }: Props) {
             className="pointer-events-none absolute inset-0 bg-[linear-gradient(90deg,var(--color-ground)_0%,color-mix(in_srgb,var(--color-ground)_86%,transparent)_34%,transparent_56%)]"
           />
         </div>
-        {/* On a phone the room is a band at the top. */}
+        {/* On a phone the room is a band at the top, its plan in the corner. */}
         <div
           data-print="hide"
-          aria-hidden
-          className="sticky top-0 z-[5] h-[40svh] overflow-hidden border-b border-line bg-sunk lg:hidden"
+          className="sticky top-0 z-[5] h-[40svh] border-b border-line bg-sunk lg:hidden"
         >
-          <OrbitPlates
-            n={n}
-            side={side}
-            angles={angles}
-            works={works}
-            prefix="band"
-            lean={0}
-            tight
-            width={900}
-            height={800}
-          />
+          <div aria-hidden className="absolute inset-0 overflow-hidden">
+            <OrbitPlates
+              n={n}
+              side={side}
+              angles={angles}
+              works={works}
+              prefix="band"
+              lean={0}
+              tight
+              width={900}
+              height={800}
+            />
+          </div>
+          <nav
+            aria-label="Guide stops in this room"
+            className="absolute right-2 bottom-2 w-[13rem] bg-raise/90 p-2 shadow-lift ring-1 ring-line backdrop-blur-sm"
+          >
+            <GuideMap stops={stops} angles={angles} side={side} compact>
+              <LazyGuideDriver
+                stops={stops}
+                angles={angles}
+                side={side}
+                compact
+              />
+            </GuideMap>
+          </nav>
         </div>
 
-        <div className="mx-auto w-full max-w-[100rem] px-gutter max-lg:pb-48">
+        <div className="mx-auto w-full max-w-[100rem] px-gutter max-lg:pb-16">
           <div className="max-w-[34rem]">
             <section
               id="the-work"
@@ -283,11 +297,11 @@ export default async function ProjectPage({ params }: Props) {
         {/* The plan of this room, carried in the corner. */}
         <div
           data-print="hide"
-          className="pointer-events-none sticky bottom-3 z-10 mx-auto flex w-full max-w-[100rem] justify-end px-3 sm:bottom-5 sm:px-gutter"
+          className="pointer-events-none sticky bottom-5 z-10 mx-auto flex w-full max-w-[100rem] justify-end px-gutter max-lg:hidden"
         >
           <nav
             aria-label="Guide stops in this room"
-            className="panel pointer-events-auto w-[11.5rem] p-3 sm:w-[16rem] sm:p-4"
+            className="panel pointer-events-auto w-[16rem] p-4"
           >
             <p className="flex justify-between gap-2 smallcaps">
               <span>Bay {roman(n)}</span>
