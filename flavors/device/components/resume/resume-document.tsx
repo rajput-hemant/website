@@ -1,5 +1,6 @@
 import * as React from "react";
 import { Container } from "@/flavors/device/components/ui/container";
+import { publicHost } from "@/flavors/device/lib/public-host";
 import { cn } from "@/flavors/device/lib/utils";
 import { toPlainText } from "@portabletext/toolkit";
 
@@ -47,6 +48,7 @@ export function ResumeDocument({
   education,
   model,
 }: ResumeData & { model: string }) {
+  const host = publicHost(site.url);
   const contact = [
     profile.location,
     profile.email,
@@ -214,12 +216,14 @@ export function ResumeDocument({
             {profile.resumeNote}
           </p>
         ) : null}
-        <p
-          data-print="hide"
-          className="font-mono text-[0.75rem] tracking-[0.06em] opacity-70"
-        >
-          {site.url.replace(/^https?:\/\//, "")}
-        </p>
+        {host ? (
+          <p
+            data-print="hide"
+            className="font-mono text-[0.75rem] tracking-[0.06em] opacity-70"
+          >
+            {host}
+          </p>
+        ) : null}
       </article>
     </Container>
   );
