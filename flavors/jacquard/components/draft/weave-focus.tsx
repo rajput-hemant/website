@@ -69,15 +69,17 @@ export function WeaveFocus({ summary }: { summary: DraftSummary }) {
         for (const button of draft.querySelectorAll<HTMLElement>(
           "[data-weave-pick]"
         )) {
+          const isButton = button instanceof HTMLButtonElement;
           const j = num(button.dataset.weavePick);
           const on =
             j === pick ||
             (end >= 0 && (summary.picks[j]?.ends.includes(end) ?? false));
           button.toggleAttribute("data-on", on);
-          button.setAttribute(
-            "aria-pressed",
-            String(pinned?.type === "pick" && pinned.i === j)
-          );
+          if (isButton)
+            button.setAttribute(
+              "aria-pressed",
+              String(pinned?.type === "pick" && pinned.i === j)
+            );
         }
         const line = draft.querySelector<HTMLElement>("[data-draft-readout]");
         if (line)

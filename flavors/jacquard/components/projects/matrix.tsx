@@ -1,0 +1,227 @@
+import Link from "next/link";
+import { encodeWeave, twillWeave } from "@/flavors/jacquard/lib/scene/poses";
+import { cn } from "@/flavors/jacquard/lib/utils";
+import {
+  kindNames,
+  pickFor,
+  yarnClass,
+  type Draft,
+} from "@/flavors/jacquard/lib/weave";
+
+import { projectStatusLabels } from "@/lib/data/labels";
+import type { Project } from "@/lib/data/types";
+import { pad2 } from "@/lib/pad2";
+import { forwardTypes } from "@/lib/showcase/view-transition";
+
+import { LazyMatrixControls } from "./lazy-matrix-controls";
+
+const ORDERS = [
+  { by: "accession", label: "Accession" },
+  { by: "ends", label: "Fullest stack" },
+  { by: "name", label: "Name" },
+];
+
+/**
+ * The projects index as the draft's drawdown (docs/flavors/jacquard.md): a
+ * real table, rows are projects in accession order, columns are the warp
+ * ends (every technology), and a filled square where a project uses one.
+ * It answers "what has been built with X" at a glance. Server-rendered and
+ * complete without script: the row headers are the links, the column
+ * headers are sort buttons that `MatrixControls` wires up after idle.
+ * `WeaveFocus` lights a row's ends or a column's picks, and the cloth with
+ * them; dwelling on a row re-weaves the cloth from that project alone.
+ */
+export function Matrix({
+  projects,
+  draft,
+  numbers,
+}: {
+  /** In accession order. */
+  projects: readonly Project[];
+  draft: Draft;
+  numbers: Map<string, string>;
+}) {
+  const totals = draft.ends.map(
+    (end) => draft.raised.filter((row) => row[end.index]).length
+  );
+  return (
+    <div className="matrix-wrap draft min-w-0">
+      <LazyMatrixControls />
+      <div
+        role="group"
+        aria-label="Order the rows"
+        className="mb-5 flex flex-wrap items-center gap-x-1 gap-y-2"
+      >
+        <span className="mr-3 label">Order</span>
+        {ORDERS.map((order) => (
+          <button
+            key={order.by}
+            type="button"
+            data-sort={order.by}
+            aria-pressed={order.by === "accession"}
+            className="press inline-flex min-h-9 items-center rounded-[2px] border border-rule-strong px-3 text-sm text-ink-soft transition-colors duration-(--duration-ui) ease-out aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-ground fine:hover:text-ink fine:aria-pressed:hover:text-ground"
+          >
+            {order.label}
+          </button>
+        ))}
+        <span
+          data-sort-status
+          aria-live="polite"
+          className="ml-3 font-mono text-[0.6875rem] tracking-[0.06em] text-ink-soft uppercase"
+        />
+      </div>
+      <div className="matrix-scroll relative -mx-gutter overflow-x-auto px-gutter pb-2 lg:mx-0 lg:px-0">
+        <table
+          data-matrix
+          aria-describedby="matrix-readout"
+          className="matrix w-max border-separate border-spacing-0 text-left"
+        >
+          <caption className="sr-only">
+            Projects by technology: a filled square where a project uses a
+            technology. Column buttons bring the projects using it to the top.
+          </caption>
+          <thead>
+            <tr>
+              <th
+                scope="col"
+                data-sort-col="accession"
+                className="sticky left-0 z-10 bg-ground pr-4 align-bottom"
+              >
+                <span className="block pb-2 label">
+                  Pick · accession · project
+                </span>
+              </th>
+              {draft.ends.map((end) => (
+                <th
+                  key={end.index}
+                  scope="col"
+                  data-weave-end={end.index}
+                  data-sort-col={end.index}
+                  className={cn("p-0 align-bottom", yarnClass[end.kind])}
+                >
+                  <button
+                    type="button"
+                    data-sort-end={end.index}
+                    aria-pressed="false"
+                    className="end-head group flex h-[8.5rem] w-6 flex-col items-center justify-end gap-1.5 pb-2 outline-offset-0"
+                  >
+                    <span className="sr-only">
+                      Sort by {end.tech}, {kindNames[end.kind]},
+                    </span>
+                    <span
+                      aria-hidden
+                      className="rotate-180 font-mono text-[0.6875rem] leading-none tracking-[0.04em] whitespace-nowrap text-ink-soft transition-colors duration-(--duration-ui) ease-out [writing-mode:vertical-rl] group-aria-pressed:text-ink fine:group-hover:text-ink"
+                    >
+                      {end.tech}
+                    </span>
+                    <i
+                      aria-hidden
+                      className="yarn block h-1.5 w-3 rounded-[2px]"
+                    />
+                  </button>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {projects.map((project) => {
+              const pick = pickFor(draft, project.slug);
+              const status = projectStatusLabels[project.status];
+              return (
+                <tr
+                  key={project.id}
+                  data-row={project.slug}
+                  data-ends={pick?.ends.length ?? 0}
+                  data-name={project.name}
+                  data-weave-pick={pick?.index}
+                  data-board={
+                    pick ? encodeWeave(twillWeave(draft, pick)) : undefined
+                  }
+                  className="matrix-row"
+                >
+                  <th
+                    scope="row"
+                    className="sticky left-0 z-10 max-w-[19rem] min-w-[12.5rem] border-t border-rule bg-ground py-2.5 pr-4 font-normal"
+                  >
+                    <span className="block font-mono text-[0.625rem] tracking-[0.08em] text-ink-faint uppercase">
+                      {pick ? `Pick ${pad2(pick.index + 1)}` : "Not woven"} ·{" "}
+                      {numbers.get(project.slug)}
+                    </span>
+                    <Link
+                      href={`/projects/${project.slug}`}
+                      transitionTypes={forwardTypes()}
+                      className="mt-0.5 inline-flex min-h-6 items-center font-display text-[1.25rem] leading-tight transition-colors duration-(--duration-ui) ease-out fine:hover:text-madder"
+                    >
+                      {project.name}
+                    </Link>
+                    <span className="block truncate text-[0.8125rem] leading-snug text-ink-soft">
+                      {project.tagline}
+                    </span>
+                    <span className="block font-mono text-[0.625rem] tracking-[0.06em] text-ink-faint uppercase">
+                      {project.year ?? "Undated"} · {status}
+                    </span>
+                  </th>
+                  {draft.ends.map((end) => {
+                    const on = pick?.ends.includes(end.index) ?? false;
+                    return (
+                      <td
+                        key={end.index}
+                        className={cn(
+                          "border-t border-rule p-0 text-center align-middle",
+                          yarnClass[end.kind]
+                        )}
+                      >
+                        {on ? (
+                          <span
+                            data-e={end.index}
+                            data-p={pick?.index}
+                            className="cell mx-auto block size-4 rounded-[1px]"
+                          >
+                            <span className="sr-only">Uses {end.tech}</span>
+                          </span>
+                        ) : (
+                          <span
+                            aria-hidden
+                            className="mx-auto block size-1 rounded-full bg-rule-strong"
+                          />
+                        )}
+                      </td>
+                    );
+                  })}
+                </tr>
+              );
+            })}
+          </tbody>
+          <tfoot>
+            <tr>
+              <th
+                scope="row"
+                className="sticky left-0 z-10 border-t border-rule-strong bg-ground pt-2 pr-4 text-left font-normal"
+              >
+                <span className="label">Projects using it</span>
+              </th>
+              {totals.map((total, i) => (
+                <td
+                  key={i}
+                  className="border-t border-rule-strong pt-2 text-center font-mono text-[0.6875rem] text-ink-soft"
+                >
+                  {total}
+                </td>
+              ))}
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+      <p
+        id="matrix-readout"
+        data-draft-readout
+        data-rest="Point at a row to re-weave the cloth from that project alone, or at a column to light every project using it."
+        aria-live="polite"
+        className="mt-4 min-h-[2.9em] max-w-[70ch] text-sm leading-snug text-ink-soft"
+      >
+        Point at a row to re-weave the cloth from that project alone, or at a
+        column to light every project using it.
+      </p>
+    </div>
+  );
+}
