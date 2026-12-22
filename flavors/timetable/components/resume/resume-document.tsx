@@ -26,9 +26,6 @@ export type ResumeDocumentProps = {
   education: Education[];
 };
 
-const dates = (start: string, end?: string) =>
-  `${formatMonthYear(start)} to ${end ? formatMonthYear(end) : "now"}`;
-
 const plain = (value: Profile["bio"]) =>
   value
     .flatMap((block) =>
@@ -64,8 +61,11 @@ function Part({
 }
 
 /**
- * The printed guide: the resume on one enamel-white sheet in both themes,
- * black on white on paper. The real name heads it, as a resume must.
+ * The pocket timetable: the resume as a folded timetable, its cover in the
+ * sign band's colours, roles and projects set as timetable tables (departs,
+ * arrives, the service and its calling points). Enamel white in both
+ * themes, black on white on one page of paper. The real name heads it, as a
+ * resume must.
  */
 export function ResumeDocument({
   profile,
@@ -74,6 +74,11 @@ export function ResumeDocument({
   skills,
   education,
 }: ResumeDocumentProps) {
+  const firstStart = experience
+    .map((role) => role.startDate)
+    .sort()
+    .at(0);
+  const validFrom = firstStart ? firstStart.slice(0, 4) : "now";
   const contact = [
     profile.location,
     profile.email,
@@ -112,9 +117,18 @@ export function ResumeDocument({
           "grid gap-8 rounded-lg bg-[#fff] px-5 py-8 text-[#14191e] shadow-lift sm:px-12 sm:py-12"
         )}
       >
-        <header className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end">
+        <header className="-mx-5 -mt-8 grid gap-4 rounded-t-lg bg-[#14191e] px-5 py-7 text-[#f3f5f6] sm:-mx-12 sm:-mt-12 sm:grid-cols-[1fr_auto] sm:items-end sm:px-12 sm:py-9 print:mx-0 print:mt-0 print:bg-transparent print:px-0 print:py-0">
           <div>
-            <h2 className="text-[2.75rem] leading-none font-extrabold tracking-[-0.035em] sm:text-[3.5rem]">
+            <p className="flex items-center gap-3 font-mono text-mono-xs font-bold tracking-[0.12em] uppercase">
+              <span
+                aria-hidden
+                className="grid size-7 place-items-center rounded-[3px] bg-[#ffc20e] pt-px text-sm text-[#14191e]"
+              >
+                7
+              </span>
+              Pocket timetable · valid from {validFrom}
+            </p>
+            <h2 className="mt-4 text-[2.75rem] leading-none font-extrabold tracking-[-0.035em] sm:text-[3.5rem]">
               {profile.name}
             </h2>
             <p className="mt-3 text-lead font-semibold">{profile.headline}</p>
@@ -124,77 +138,128 @@ export function ResumeDocument({
               <li key={line}>{line}</li>
             ))}
           </ul>
-          <p className="max-w-[70ch] text-[0.9375rem] leading-relaxed sm:col-span-2">
-            {plain(profile.bio)}
-          </p>
         </header>
+        <p className="max-w-[70ch] text-[0.9375rem] leading-relaxed">
+          {plain(profile.bio)}
+        </p>
 
         {experience.length > 0 ? (
-          <Part title="Experience">
-            <ol className="grid gap-5">
-              {experience.map((role) => (
-                <li
-                  key={role.id}
-                  className={cn(
-                    styles.keep,
-                    "grid gap-1 sm:grid-cols-[11rem_minmax(0,1fr)] sm:gap-6"
-                  )}
-                >
-                  <p className="font-mono text-mono-sm leading-snug">
-                    {dates(role.startDate, role.endDate)}
-                    <br />
-                    <span className="opacity-70">
-                      {formatTenure(role.startDate, role.endDate ?? new Date())}
-                    </span>
-                  </p>
-                  <div>
-                    <h3 className="text-base font-extrabold tracking-[-0.01em]">
-                      {role.title}, {role.company}
-                    </h3>
-                    <p className="font-mono text-mono-xs opacity-70">
-                      {role.employmentNote ??
-                        employmentLabels[role.employmentType]}
-                      {role.remote ? " · Remote" : ` · ${role.location}`}
-                    </p>
-                    {role.highlights.length > 0 ? (
-                      <ul className="mt-2 grid list-disc gap-1 pl-4 text-[0.9375rem] leading-snug">
-                        {role.highlights.map((h) => (
-                          <li key={h}>{h}</li>
-                        ))}
-                      </ul>
-                    ) : role.note ? (
-                      // No highlights: the role's note, so no line is bare.
-                      <p className="mt-2 text-[0.9375rem] leading-snug">
-                        {role.note}
+          <Part title="Experience: services run">
+            <table className="w-full border-collapse text-left">
+              <caption className="sr-only">
+                Experience: when each service departed and arrived, the service,
+                and the stops it called at.
+              </caption>
+              <thead>
+                <tr className="font-mono text-mono-xs tracking-[0.1em] uppercase opacity-70">
+                  <th
+                    scope="col"
+                    className="w-[7.5rem] pr-4 pb-2 font-semibold"
+                  >
+                    Dep. · Arr.
+                  </th>
+                  <th scope="col" className="pb-2 font-semibold">
+                    Service and calling points
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {experience.map((role, i) => (
+                  <tr
+                    key={role.id}
+                    className={cn(
+                      styles.keep,
+                      "border-t border-[#14191e]/20 align-top",
+                      i % 2 === 1 && "bg-[#14191e]/[0.035] print:bg-transparent"
+                    )}
+                  >
+                    <td className="py-3 pr-4 font-mono text-mono-sm leading-snug tabular-nums">
+                      {formatMonthYear(role.startDate)}
+                      <br />
+                      {role.endDate ? formatMonthYear(role.endDate) : "now"}
+                      <br />
+                      <span className="opacity-70">
+                        {formatTenure(
+                          role.startDate,
+                          role.endDate ?? new Date()
+                        )}
+                      </span>
+                    </td>
+                    <td className="py-3">
+                      <h3 className="text-base font-extrabold tracking-[-0.01em]">
+                        {role.title}, {role.company}
+                      </h3>
+                      <p className="font-mono text-mono-xs opacity-70">
+                        {role.employmentNote ??
+                          employmentLabels[role.employmentType]}
+                        {role.remote ? " · Remote" : ` · ${role.location}`}
                       </p>
-                    ) : null}
-                  </div>
-                </li>
-              ))}
-            </ol>
+                      {role.highlights.length > 0 ? (
+                        <ul className="mt-2 grid list-['○_'] gap-1 pl-4 text-[0.9375rem] leading-snug">
+                          {role.highlights.map((h) => (
+                            <li key={h}>{h}</li>
+                          ))}
+                        </ul>
+                      ) : role.note ? (
+                        // No highlights: the role's note, so no line is bare.
+                        <p className="mt-2 text-[0.9375rem] leading-snug">
+                          {role.note}
+                        </p>
+                      ) : null}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </Part>
         ) : null}
 
         {projects.length > 0 ? (
-          <Part title="Selected projects" className={styles.keep}>
-            <ul className="grid gap-3 sm:grid-cols-2">
-              {projects.map((project) => (
-                <li key={project.id}>
-                  <h3 className="font-extrabold">
-                    {project.name}{" "}
-                    <span className="font-mono text-mono-xs font-medium opacity-70">
-                      {project.year ?? null}
-                    </span>
-                  </h3>
-                  <p className="text-[0.9375rem] leading-snug">
-                    {project.tagline}
-                  </p>
-                  <p className="font-mono text-mono-xs opacity-70">
-                    {project.stack.slice(0, 5).join(", ")}
-                  </p>
-                </li>
-              ))}
-            </ul>
+          <Part title="Selected departures" className={styles.keep}>
+            <table className="w-full border-collapse text-left text-[0.9375rem] leading-snug">
+              <caption className="sr-only">
+                Selected projects: the year each departed, the service and its
+                main stops.
+              </caption>
+              <thead>
+                <tr className="font-mono text-mono-xs tracking-[0.1em] uppercase opacity-70">
+                  <th
+                    scope="col"
+                    className="w-[7.5rem] pr-4 pb-2 font-semibold"
+                  >
+                    Dep.
+                  </th>
+                  <th scope="col" className="pr-4 pb-2 font-semibold">
+                    Service
+                  </th>
+                  <th scope="col" className="pb-2 font-semibold max-sm:hidden">
+                    Calling at
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {projects.map((project) => (
+                  <tr
+                    key={project.id}
+                    className="border-t border-[#14191e]/20 align-top"
+                  >
+                    <td className="py-2 pr-4 font-mono text-mono-sm tabular-nums">
+                      {project.year ?? "-"}
+                    </td>
+                    <td className="py-2 pr-4">
+                      <b className="font-extrabold">{project.name}</b>
+                      <span className="block">{project.tagline}</span>
+                      <span className="block font-mono text-mono-xs opacity-70 sm:hidden">
+                        {project.stack.slice(0, 5).join(", ")}
+                      </span>
+                    </td>
+                    <td className="py-2 font-mono text-mono-xs opacity-70 max-sm:hidden">
+                      {project.stack.slice(0, 5).join(", ")}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </Part>
         ) : null}
 

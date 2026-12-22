@@ -7,6 +7,7 @@ import { SceneDockTarget } from "@/flavors/timetable/components/site/scene-dock"
 import { SceneView } from "@/flavors/timetable/components/site/scene-view";
 import { RoundelPoster } from "@/flavors/timetable/components/site/view-posters";
 import { Container } from "@/flavors/timetable/components/ui";
+import { LineDiagram } from "@/flavors/timetable/components/work/line-diagram";
 import { LineGuide } from "@/flavors/timetable/components/work/line-guide";
 import { buildNetwork } from "@/flavors/timetable/lib/network";
 
@@ -71,7 +72,25 @@ export default async function WorkPage() {
           />
           {/* The indicator docks beside the guides, so the scrub stays in view. */}
           <div className="mt-6 lg:grid lg:grid-cols-12 lg:gap-x-6">
-            <div className="@container lg:col-span-8">
+            <div className="max-lg:hidden lg:col-span-3 lg:pt-12">
+              <LineDiagram
+                className="sticky top-[calc(var(--header-height)+1.5rem)]"
+                stops={experience.flatMap((role) => {
+                  const line = lineOf.get(role.id);
+                  return line
+                    ? [
+                        {
+                          id: role.id,
+                          name: role.company,
+                          note: `${role.startDate.slice(0, 4)} to ${role.endDate?.slice(0, 4) ?? "now"}`,
+                          colour: line.colour,
+                        },
+                      ]
+                    : [];
+                })}
+              />
+            </div>
+            <div className="@container lg:col-span-6">
               {experience.map((role) => {
                 const line = lineOf.get(role.id);
                 return line ? (
@@ -79,7 +98,7 @@ export default async function WorkPage() {
                 ) : null;
               })}
             </div>
-            <div className="max-lg:hidden lg:col-span-4 lg:pt-12">
+            <div className="max-lg:hidden lg:col-span-3 lg:pt-12">
               <div className="sticky top-[calc(var(--header-height)+1.5rem)]">
                 <SceneDockTarget className="static" />
                 {/* The active line's roundel hangs under the indicator. */}

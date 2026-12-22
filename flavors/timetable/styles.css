@@ -397,6 +397,14 @@
     reverse;
 }
 
+/* The directory sign swings down from its rods. */
+@keyframes sign-drop {
+  from {
+    opacity: 0;
+    transform: perspective(40rem) rotateX(-28deg) translateY(-0.5rem);
+  }
+}
+
 @keyframes tt-depart {
   to {
     opacity: 0;

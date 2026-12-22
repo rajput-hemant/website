@@ -17,6 +17,8 @@ export type NetworkExplorerProps = {
   idle: React.ReactNode;
   /** Beside the card under the map: the key to the lines. */
   legend?: React.ReactNode;
+  /** Where a frame too narrow for the whole map opens, in map px: the heart of the network. */
+  focusX?: number;
   /** The departure board: the list view. */
   board: React.ReactNode;
   /** The map: the SVG and the station links. */
@@ -24,7 +26,8 @@ export type NetworkExplorerProps = {
   className?: string;
 };
 
-const MIN_FIT = 0.6;
+/** The smallest scale the map opens at: below it the station names get hard to read. */
+const MIN_FIT = 0.8;
 const EDGE = 24;
 
 const fitFor = (viewport: number, width: number) =>
@@ -43,6 +46,7 @@ export function NetworkExplorer({
   idle,
   board,
   legend,
+  focusX,
   children,
   className,
 }: NetworkExplorerProps) {
@@ -54,6 +58,9 @@ export function NetworkExplorer({
   );
   const view: View = picked ?? (linked ? "departures" : "map");
   const [chosen, setChosen] = React.useState<string | null>(null);
+  // A station holds keyboard focus: on a narrow screen its card docks to
+  // the bottom of the viewport so it stays on screen beside the map.
+  const [docked, setDocked] = React.useState(false);
   const [fit, setFit] = React.useState<{
     scale: number;
     x: number;
@@ -92,9 +99,9 @@ export function NetworkExplorer({
     const el = frame.current;
     if (!el) return;
     const measure = () => {
-      const scale = fitFor(el.clientWidth, width);
-      const x = Math.max(EDGE, (el.clientWidth - width * scale) / 2);
       const w = el.clientWidth;
+      const scale = fitFor(w, width);
+      const x = openAt(w, width, scale, focusX ?? width / 2);
       setFit((prev) =>
         prev && prev.scale === scale && prev.x === x && prev.w === w
           ? prev
@@ -106,7 +113,7 @@ export function NetworkExplorer({
     const ro = new ResizeObserver(measure);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [width, view]);
+  }, [width, view, focusX]);
 
   const stationOf = (target: EventTarget | null) =>
     target instanceof Element
@@ -117,6 +124,7 @@ export function NetworkExplorer({
     const station = stationOf(event.target);
     if (!station) return;
     setChosen(station.dataset.station ?? null);
+    setDocked(true);
     // Bring a station focused off screen into the frame.
     const box = frame.current?.getBoundingClientRect();
     const rect = station.getBoundingClientRect();
@@ -129,6 +137,11 @@ export function NetworkExplorer({
     if (rect.top < box.top) dy = box.top - rect.top;
     else if (rect.bottom > box.bottom) dy = box.bottom - rect.bottom;
     if (dx || dy) set({ x: t.x + dx, y: t.y + dy });
+  };
+  const onBlur = (event: React.FocusEvent) => {
+    const next = event.relatedTarget;
+    if (!(next instanceof Node) || !event.currentTarget.contains(next))
+      setDocked(false);
   };
   const onPointerOver = (event: React.PointerEvent) => {
     if (event.pointerType === "touch") return;
@@ -161,7 +174,7 @@ export function NetworkExplorer({
               className={cn(
                 "min-h-11 rounded-sm px-4 font-mono text-mono-sm font-bold tracking-[0.06em] uppercase transition-colors",
                 view === value
-                  ? "bg-sign text-on-sign"
+                  ? "bg-signal text-signal-ink"
                   : "text-ink-soft fine:hover:text-ink"
               )}
             >
@@ -198,6 +211,7 @@ export function NetworkExplorer({
           aria-describedby="network-help"
           data-live={fit ? "" : undefined}
           onFocus={onFocus}
+          onBlur={onBlur}
           onPointerOver={onPointerOver}
           style={viewHeight ? { height: viewHeight } : undefined}
           className="relative cursor-grab overflow-x-auto overflow-y-hidden rounded-lg bg-surface shadow-[inset_0_0_0_1.5px_var(--color-rule)] outline-offset-2 active:cursor-grabbing data-live:overflow-hidden"
@@ -214,7 +228,11 @@ export function NetworkExplorer({
           interchange. Point at or tab to a station for its card.
         </p>
         <div className="mt-6 grid gap-x-10 gap-y-8 lg:grid-cols-[24rem_minmax(0,1fr)]">
-          <div aria-live="polite" className="min-w-0">
+          <div
+            aria-live="polite"
+            data-docked={docked && chosen ? "" : undefined}
+            className="min-w-0 max-lg:data-docked:fixed max-lg:data-docked:inset-x-3 max-lg:data-docked:bottom-3 max-lg:data-docked:z-40 max-lg:data-docked:shadow-board"
+          >
             {card}
           </div>
           {legend}
@@ -226,6 +244,22 @@ export function NetworkExplorer({
       </div>
     </div>
   );
+}
+
+/**
+ * Where the map opens: centred in a frame wide enough for all of it,
+ * otherwise centred on `focus`, kept inside the map's own edges.
+ */
+export function openAt(
+  frame: number,
+  width: number,
+  scale: number,
+  focus: number
+) {
+  const span = width * scale;
+  if (span + EDGE * 2 <= frame) return (frame - span) / 2;
+  const x = frame / 2 - focus * scale;
+  return Math.min(EDGE, Math.max(frame - span - EDGE, x));
 }
 
 /** A #platform= filter or #departures opens the board. */

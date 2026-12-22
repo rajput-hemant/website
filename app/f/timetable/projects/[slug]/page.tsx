@@ -257,6 +257,7 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
               <Link
                 href={`/projects/${next.slug}`}
                 transitionTypes={forwardTypes()}
+                data-transition="forward"
                 className="group mt-4 grid min-h-11 grid-cols-[auto_minmax(0,1fr)] items-center gap-4"
               >
                 <span
@@ -282,6 +283,7 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
                 <Link
                   href={`/projects/${prev.slug}`}
                   transitionTypes={backTypes()}
+                  data-transition="back"
                   className="group inline-flex min-h-11 items-center gap-3"
                 >
                   <span
@@ -305,6 +307,7 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
               <Link
                 href="/projects"
                 transitionTypes={backTypes()}
+                data-transition="back"
                 className="inline-flex min-h-11 items-center gap-2 border-b-2 border-current leading-none font-bold"
               >
                 The whole network
