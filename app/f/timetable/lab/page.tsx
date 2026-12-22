@@ -63,7 +63,7 @@ export default function LabPage() {
             >
               <span
                 aria-hidden
-                className="absolute top-0 left-[1.125rem] w-1.5 bg-rule-strong [li:last-child>&]:h-1/2 [li:not(:last-child)>&]:bottom-0"
+                className="absolute top-0 left-[1.125rem] w-1.5 bg-rule-strong [li:first-child>&]:-top-8 [li:last-child>&]:bottom-1/2 [li:not(:last-child)>&]:bottom-0"
               />
               <svg
                 aria-hidden
