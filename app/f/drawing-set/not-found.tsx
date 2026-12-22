@@ -46,7 +46,7 @@ export default function NotFound() {
             <div className="chest-tray">
               <span aria-hidden className="chest-tray-floor" />
               <nav
-                aria-label="Sheets"
+                aria-label="Sheet index"
                 className="relative grid gap-6 px-5 py-10 sm:px-8 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] md:py-14"
               >
                 <p className="font-mono text-mono-xs tracking-[0.08em] text-ink-faint uppercase">

@@ -265,7 +265,7 @@ test.describe("index filter and 404", () => {
     );
     await expect(page.locator(".chest-drawer[data-open]")).toHaveCount(1);
     await expect(
-      page.getByRole("navigation", { name: "Sheets" }).getByRole("link")
+      page.getByRole("navigation", { name: "Sheet index" }).getByRole("link")
     ).toHaveCount(8);
   });
 

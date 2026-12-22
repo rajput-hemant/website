@@ -44,7 +44,7 @@ export function StackFilter({
     : Object.keys(stackBySlug).length;
 
   return (
-    <fieldset className="mt-5">
+    <fieldset className="mt-5 min-w-0">
       <legend className="font-mono text-[0.625rem] tracking-[0.1em] text-ink-faint uppercase">
         Filter by stack
       </legend>

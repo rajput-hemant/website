@@ -43,7 +43,7 @@ export default async function ProjectsPage() {
             { label: "Selected", value: String(featured.length) },
           ]}
         />
-        <div className="mt-16 grid gap-x-10 gap-y-14 md:mt-24 lg:grid-cols-12">
+        <div className="mt-16 grid grid-cols-1 gap-x-10 gap-y-14 md:mt-24 lg:grid-cols-12">
           <section aria-labelledby="drawing-list" className="lg:col-span-3">
             <h2
               id="drawing-list"
