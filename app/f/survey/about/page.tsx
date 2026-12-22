@@ -73,6 +73,20 @@ export default async function AboutPage() {
     (_, i) => first + i
   );
   const roles = [...relief.summits].sort((a, b) => a.start - b.start);
+  // Each bar is lettered at its end with what it is: after it, or before
+  // it when it runs on to the east edge.
+  const barLabel = (from: number, to: number, text: string) => (
+    <span
+      className="caps absolute inset-y-0 flex items-center text-[0.6875rem] whitespace-nowrap text-ink-soft"
+      style={
+        (to - start) / span > 0.72
+          ? { right: `calc(100% - ${pct(from)} + 0.5rem)` }
+          : { left: `calc(${pct(to)} + 0.5rem)` }
+      }
+    >
+      {text}
+    </span>
+  );
 
   return (
     <Page>
@@ -96,18 +110,19 @@ export default async function AboutPage() {
               aria-labelledby="signs-heading"
               className="border-rule-strong p-5 sm:p-8 lg:row-span-2 lg:border-r-[1.5px]"
             >
-              <div className="flex items-end justify-between gap-6">
-                <div>
+              {/* The instrument stands beside the heading, so the panel opens on both. */}
+              <div className="flex items-center gap-5 sm:gap-8">
+                <InstrumentGlyph
+                  kits={skills.length}
+                  className="w-20 shrink-0 sm:w-28"
+                />
+                <div className="min-w-0">
                   <PanelHead id="signs-heading">Conventional signs</PanelHead>
                   <p className="mt-3 font-serif text-ink-soft italic">
                     The instruments the survey used: {skills.length} kits,{" "}
                     {total} instruments.
                   </p>
                 </div>
-                <InstrumentGlyph
-                  kits={skills.length}
-                  className="w-36 max-sm:hidden lg:w-44"
-                />
               </div>
               <dl data-kits className="mt-6 grid gap-y-0">
                 {skills.map((group, i) => (
@@ -137,7 +152,7 @@ export default async function AboutPage() {
             className="border-t-[1.5px] border-rule-strong p-5 sm:p-8 lg:border-t-0"
           >
             <PanelHead id="compiled-heading">Compiled and drawn by</PanelHead>
-            <p className="mt-4 font-display text-lead">{site.handle}</p>
+            <p className="mt-4 font-display text-lead">{site.name}</p>
             <RichText
               value={profile.bio}
               className="mt-3 font-serif text-[1.125rem] leading-relaxed"
@@ -229,6 +244,11 @@ export default async function AboutPage() {
                         width: `calc(${pct(entry.endYear * 12 + 12)} - ${pct((entry.startYear ?? entry.endYear) * 12)})`,
                       }}
                     />
+                    {barLabel(
+                      (entry.startYear ?? entry.endYear) * 12,
+                      entry.endYear * 12 + 12,
+                      entry.degree.split(",")[0] ?? entry.degree
+                    )}
                   </div>
                 ))}
                 {roles.map((role) => (
@@ -246,6 +266,7 @@ export default async function AboutPage() {
                         width: `calc(${pct(role.end)} - ${pct(role.start)})`,
                       }}
                     />
+                    {barLabel(role.start, role.end, role.company)}
                   </div>
                 ))}
                 {years.map((year) => (
