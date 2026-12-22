@@ -105,16 +105,19 @@ Touch taps buzz instead through the shared `TouchHaptics` in `site/deferred-laye
 
 ## Budgets
 
-Measured with `bun run build && bun run budget` (fallback content, no Sanity env) on `portfolio-3d` at `0f3c391` plus this edition:
+Measured with `bun run build && bun run budget` (fallback content, no Sanity env) on `lane/fix-calibre`:
 
 | Route                  | Initial JS (gz) | Ceiling |
 | ---------------------- | --------------: | ------: |
-| Home and text pages    |        158.6 KB |  180 KB |
-| `/projects/<slug>`     |        163.9 KB |  180 KB |
-| `/resume`              |        159.8 KB |  180 KB |
-| `/owner`               |        163.5 KB |  180 KB |
-| `/ask`                 |        173.3 KB |  240 KB |
-| `/lab/signature-field` |        160.1 KB |  170 KB |
+| Home                   |        162.5 KB |  180 KB |
+| `/projects`            |        166.5 KB |  180 KB |
+| `/projects/<slug>`     |        169.4 KB |  180 KB |
+| `/work`                |        166.6 KB |  180 KB |
+| `/about`               |        163.5 KB |  180 KB |
+| `/resume`              |        162.6 KB |  180 KB |
+| `/owner`               |        166.4 KB |  180 KB |
+| `/ask`                 |        176.9 KB |  240 KB |
+| `/lab/signature-field` |        163.5 KB |  170 KB |
 | Fonts                  |      3 preloads |       3 |
 
 - The scene loader, the author's moderation queue and message menu, and the ⌘K dialog are all lazy, so none of them is in the initial chunks.
