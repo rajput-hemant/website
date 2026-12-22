@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
+import { queueMount } from "@/flavors/surface/components/instruments/mount-queue";
 import {
   detentAngle,
   nearestDetent,
@@ -45,6 +46,19 @@ export type KnobProps = {
   mode: "channel" | "item";
   /** Draw a LED beside every detent (the selector); otherwise ticks only. */
   lamps?: boolean;
+  /**
+   * Item mode: the attribute that numbers the page's items, for a layout that
+   * numbers them already (the console's strips carry `data-index`), and the
+   * container they are in, so no other element with that attribute answers.
+   */
+  layout?: { attr: string; within: string } | undefined;
+  /**
+   * Item mode: how a turn brings the item into view. `vertical` (the default)
+   * centres it in the page and scrolling the page turns the knob; `inline`
+   * centres it sideways in its own scroller (a row of strips) and leaves the
+   * page where it is.
+   */
+  axis?: "vertical" | "inline";
   className?: string;
 };
 
@@ -91,6 +105,8 @@ export function Knob({
   label,
   mode,
   lamps = false,
+  layout,
+  axis = "vertical",
   className,
 }: KnobProps) {
   const router = useRouter();
@@ -100,6 +116,14 @@ export function Knob({
   const hostRef = React.useRef<HTMLDivElement>(null);
   const scene = usePrefs().scene;
   const scrollLockUntil = React.useRef(0);
+  const attr = layout?.attr ?? "data-knob-item";
+  const within = layout?.within ?? "";
+  /** Every element numbered `n` (or every numbered one), within the layout's container. */
+  const query = React.useCallback(
+    (n?: number) =>
+      `${within ? `${within} ` : ""}[${attr}${n === undefined ? "" : `="${n}"`}]`,
+    [attr, within]
+  );
 
   const mounted = useKnob((s) => s.owner === id);
   const storeIndex = useKnob((s) => s.index);
@@ -138,15 +162,18 @@ export function Knob({
       knobStore.setState({ index: clamped, preview: null });
       if (mode === "item" && scroll) {
         scrollLockUntil.current = performance.now() + SCROLL_LOCK_MS;
-        document
-          .querySelector(`[data-knob-item="${clamped}"]`)
-          ?.scrollIntoView({
-            block: "center",
-            behavior: moving() ? "smooth" : "auto",
-          });
+        document.querySelector(query(clamped))?.scrollIntoView(
+          axis === "inline"
+            ? {
+                block: "nearest",
+                inline: "center",
+                behavior: moving() ? "smooth" : "auto",
+              }
+            : { block: "center", behavior: moving() ? "smooth" : "auto" }
+        );
       }
     },
-    [count, mode]
+    [count, mode, axis, query]
   );
 
   const open = React.useCallback(() => {
@@ -159,13 +186,11 @@ export function Knob({
   // Hovering or focusing a linked element leans the knob to its detent.
   React.useEffect(() => {
     const attrs =
-      mode === "channel"
-        ? ["data-channel"]
-        : ["data-knob-item", "data-knob-mirror"];
+      mode === "channel" ? ["data-channel"] : [attr, "data-knob-mirror"];
     const detentOf = (target: EventTarget | null) => {
       if (!(target instanceof Element)) return null;
       const el = target.closest(attrs.map((a) => `[${a}]`).join(","));
-      if (!el) return null;
+      if (!el || (within && !el.closest(within))) return null;
       const n = Number(
         attrs.map((a) => el.getAttribute(a)).find((v) => v !== null)
       );
@@ -182,7 +207,11 @@ export function Knob({
     };
     const leave = (event: Event) => {
       const from = detentOf(event.target);
-      const to = detentOf((event as FocusEvent).relatedTarget);
+      const to = detentOf(
+        event instanceof FocusEvent || event instanceof PointerEvent
+          ? event.relatedTarget
+          : null
+      );
       if (from !== null && from !== to) knobStore.setState({ preview: null });
     };
     document.addEventListener("pointerover", enter);
@@ -196,41 +225,40 @@ export function Knob({
       document.removeEventListener("focusout", leave);
       knobStore.setState({ preview: null });
     };
-  }, [count, mode]);
+  }, [count, mode, attr, within]);
 
   // Item mode: the lit item follows the knob, and the knob follows the scroll.
   React.useEffect(() => {
     if (mode !== "item") return;
     for (const el of document.querySelectorAll(
-      "[data-knob-item],[data-knob-mirror]"
+      `${query()},[data-knob-mirror]`
     )) {
-      const n =
-        el.getAttribute("data-knob-item") ??
-        el.getAttribute("data-knob-mirror");
+      const n = el.getAttribute(attr) ?? el.getAttribute("data-knob-mirror");
       el.toggleAttribute("data-knob-active", n === String(index));
     }
-  }, [index, mode]);
+  }, [index, mode, attr, query]);
 
   React.useEffect(() => {
-    if (mode !== "item") return;
+    // A row of strips scrolls sideways; the page's scroll is not the knob's.
+    if (mode !== "item" || axis === "inline") return;
     const observer = new IntersectionObserver(
       (entries) => {
         const state = knobStore.getState();
         if (state.drag !== null || state.preview !== null) return;
         if (performance.now() < scrollLockUntil.current) return;
         const hit = entries.find((entry) => entry.isIntersecting);
-        const n = Number(hit?.target.getAttribute("data-knob-item"));
+        const n = Number(hit?.target.getAttribute(attr));
         if (hit && Number.isInteger(n) && n !== state.index) {
           knobStore.setState({ index: Math.min(n, count - 1) });
         }
       },
       { rootMargin: "-48% 0px -48% 0px" }
     );
-    for (const el of document.querySelectorAll("[data-knob-item]")) {
+    for (const el of document.querySelectorAll(query())) {
       observer.observe(el);
     }
     return () => observer.disconnect();
-  }, [count, mode]);
+  }, [count, mode, axis, attr, query]);
 
   // The 3D knob: after load and idle, on capable devices only.
   React.useEffect(() => {
@@ -238,22 +266,30 @@ export function Knob({
     const host = hostRef.current;
     if (!root || !host) return;
     let cancelled = false;
+    let lost = false;
     let detach: (() => void) | null = null;
     // The printed knob shows while the 3D one is refused or its context is lost.
     const poster = () => {
+      lost = true;
       delete root.dataset.knobLive;
     };
     const live = () => {
+      lost = false;
       root.dataset.knobLive = "";
     };
     const start = () => {
       const tier = detectTier();
       if (tier === 0 || cancelled) return;
-      void import("../scene/instruments/knob").then(({ attachKnob }) => {
+      // First in the mount queue: the page's signature control.
+      queueMount(async () => {
         if (cancelled) return;
-        detach = attachKnob(host, tier, poster, live);
-        live();
-      });
+        const { attachKnob } = await import("../scene/instruments/knob");
+        if (cancelled) return;
+        const knob = attachKnob(host, tier, poster, live);
+        detach = knob.detach;
+        await knob.ready;
+        if (!cancelled && !lost) live();
+      }, 0);
     };
     // Safari has no requestIdleCallback.
     const hasIdle = "requestIdleCallback" in window;
@@ -287,7 +323,8 @@ export function Knob({
   } | null>(null);
 
   const centre = () => {
-    const box = rootRef.current!.getBoundingClientRect();
+    const box = rootRef.current?.getBoundingClientRect();
+    if (!box) return { x: 0, y: 0 };
     return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
   };
 
@@ -352,9 +389,10 @@ export function Knob({
       Home: 0,
       End: count - 1,
     };
-    if (event.key in moves) {
+    const move = moves[event.key];
+    if (move !== undefined) {
       event.preventDefault();
-      select(moves[event.key]!);
+      select(move);
     } else if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
       open();
@@ -363,7 +401,8 @@ export function Knob({
 
   const onLean = (event: React.PointerEvent<HTMLDivElement>) => {
     if (event.pointerType !== "mouse" || gesture.current) return;
-    const box = rootRef.current!.getBoundingClientRect();
+    const box = rootRef.current?.getBoundingClientRect();
+    if (!box) return;
     const k = (v: number) => Math.max(-1, Math.min(1, v / (box.width * 0.6)));
     knobStore.setState({
       tiltX: k(event.clientY - box.top - box.height / 2),
@@ -512,8 +551,8 @@ export function Knob({
           style={{
             transform: pressed ? "scale(0.985)" : undefined,
             transition: pressed
-              ? "transform 80ms var(--ease-out)"
-              : "transform 160ms var(--ease-spring)",
+              ? "transform 80ms var(--ease-out), visibility 0s linear var(--poster-out, 0s)"
+              : "transform 160ms var(--ease-spring), visibility 0s linear var(--poster-out, 0s)",
           }}
         >
           <circle
@@ -592,6 +631,7 @@ export function Knob({
       <div
         ref={hostRef}
         aria-hidden
+        data-knob-host
         className="pointer-events-none absolute top-[2.5%] left-[2.5%] size-[95%]"
       />
 

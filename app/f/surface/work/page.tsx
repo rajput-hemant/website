@@ -36,7 +36,7 @@ export default async function WorkPage() {
       name="Experience"
       aside="Newest first"
       title="Experience"
-      lede={page.description}
+      lede={`${experience.length} ${experience.length === 1 ? "role" : "roles"} on one tape, newest first.`}
       meta={
         <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
           <Readout

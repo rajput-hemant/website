@@ -40,12 +40,12 @@ export function resumeSections({
   skills,
   education,
 }: Omit<ResumeDocumentProps, "profile">): { id: SectionId; title: string }[] {
-  const all = [
+  const all: { id: SectionId; title: string; count: number }[] = [
     { id: "experience", title: "Experience", count: experience.length },
     { id: "projects", title: "Projects", count: projects.length },
     { id: "skills", title: "Skills", count: skills.length },
     { id: "education", title: "Education", count: education.length },
-  ] as const;
+  ];
   return all
     .filter((section) => section.count > 0)
     .map(({ id, title }) => ({ id, title }));

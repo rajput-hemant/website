@@ -1,10 +1,11 @@
 "use client";
 
+import type { ToggleLayout } from "@/flavors/surface/components/scene/instruments/toggle";
 import { cn } from "@/flavors/surface/lib/utils";
 
 import { Levers } from "./toggles";
 
-const LAYOUT = { count: 1, axis: "y", pitch: 40 } as const;
+const LAYOUT: ToggleLayout = { count: 1, axis: "y", pitch: 40 };
 
 /**
  * The stage's power toggle: a real switch (the lever is its aria-hidden
@@ -32,7 +33,7 @@ export function PowerToggle({
         className
       )}
     >
-      <span aria-hidden className="legend text-[0.5625rem]">
+      <span aria-hidden className="legend text-[0.6875rem]">
         {on ? "On" : "Off"}
       </span>
       <Levers
@@ -42,7 +43,7 @@ export function PowerToggle({
         width={40}
         height={44}
       />
-      <span aria-hidden className="legend text-[0.5625rem]">
+      <span aria-hidden className="legend text-[0.6875rem]">
         Power
       </span>
     </button>

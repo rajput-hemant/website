@@ -12,12 +12,12 @@ import { useInstrument } from "./use-instrument";
 const NUDGE = 12;
 const NOTCH = 30;
 
-const CORNERS = [
+const CORNERS: readonly string[] = [
   "top-0 left-0",
   "top-0 right-0",
   "bottom-0 left-0",
   "bottom-0 right-0",
-] as const;
+];
 
 function Screw({
   i,

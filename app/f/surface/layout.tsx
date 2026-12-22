@@ -7,6 +7,7 @@ import { PrefsSync } from "@/flavors/surface/components/prefs/prefs-sync";
 import { ChannelShortcuts } from "@/flavors/surface/components/site/channel-shortcuts";
 import { DeferredShell } from "@/flavors/surface/components/site/deferred-shell";
 import { SkipLink } from "@/flavors/surface/components/site/page";
+import { SelectBank } from "@/flavors/surface/components/site/select-bank";
 import { SiteFooter } from "@/flavors/surface/components/site/site-footer";
 import { SiteHeader } from "@/flavors/surface/components/site/site-header";
 import { fontVariables } from "@/flavors/surface/lib/fonts";
@@ -65,6 +66,7 @@ export default async function SurfaceLayout({
           <SiteHeader />
           {children}
           <SiteFooter />
+          <SelectBank />
           <CommandMenu />
           <ChannelShortcuts />
           <DeferredShell />

@@ -14,7 +14,8 @@ const CARET =
   "input:not([type=checkbox]):not([type=radio]):not([type=range]), textarea, select, [contenteditable='true']";
 
 /**
- * A probe that follows a fine pointer beside the native cursor: a scale ring
+ * A probe that follows a fine pointer beside the native cursor (below and to
+ * the right of the tip, so it never sits on the label it points at): a scale ring
  * with four index ticks and a signal-yellow pip. Over a control the ring
  * turns a detent and closes in, and an engraved legend names what a click
  * does. It steps aside over text fields and jumps with motion off.
@@ -56,7 +57,7 @@ function Probe() {
     >
       <svg
         viewBox="0 0 28 28"
-        className="absolute -top-3.5 -left-3.5 size-7 text-ink transition-transform duration-200 ease-(--ease-detent) group-data-over/cursor:scale-75 group-data-over/cursor:rotate-45"
+        className="absolute top-1 left-1 size-7 text-ink transition-transform duration-200 ease-(--ease-detent) group-data-over/cursor:scale-75 group-data-over/cursor:rotate-45"
       >
         <circle
           cx="14"
@@ -75,7 +76,7 @@ function Probe() {
       </svg>
       <span
         ref={tag}
-        className="legend absolute top-4 left-4 origin-top-left scale-95 rounded-[3px] bg-plate-2 px-1.5 py-1 whitespace-nowrap text-ink opacity-0 shadow-[0_0_0_1px_var(--color-seam)] transition-[opacity,scale] duration-150 ease-(--ease-out) group-data-label/cursor:scale-100 group-data-label/cursor:opacity-100"
+        className="legend absolute top-8 left-6 origin-top-left scale-95 rounded-[3px] bg-plate-2 px-1.5 py-1 whitespace-nowrap text-ink opacity-0 shadow-[0_0_0_1px_var(--color-seam)] transition-[opacity,scale] duration-150 ease-(--ease-out) group-data-label/cursor:scale-100 group-data-label/cursor:opacity-100"
       />
     </div>
   );

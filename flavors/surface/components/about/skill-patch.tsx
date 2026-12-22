@@ -1,0 +1,247 @@
+"use client";
+
+import * as React from "react";
+import Link from "next/link";
+import type { PatchField } from "@/flavors/surface/components/scene/instruments/patchfield";
+import { soundsIfReady } from "@/flavors/surface/lib/sound/on-demand";
+import { cn } from "@/flavors/surface/lib/utils";
+
+import { useInstrument } from "../instruments/use-instrument";
+import type { PatchMap } from "./patch-map";
+
+type Point = { x: number; y: number };
+type Layout = { jacks: Point[]; bus: Point };
+
+const EMPTY: Layout = { jacks: [], bus: { x: 0, y: 0 } };
+
+/** Jack and Bus centres, in px from the overlay's top-left. */
+function measure(overlay: HTMLElement, field: HTMLElement): Layout {
+  const box = overlay.getBoundingClientRect();
+  const centre = (el: Element): Point => {
+    const r = el.getBoundingClientRect();
+    return {
+      x: r.left + r.width / 2 - box.left,
+      y: r.top + r.height / 2 - box.top,
+    };
+  };
+  const bus = field.querySelector("[data-bus]");
+  return {
+    jacks: Array.from(field.querySelectorAll("[data-jack-socket]"), centre),
+    bus: bus ? centre(bus) : { x: 0, y: 0 },
+  };
+}
+
+/** The printed cable: from the Bus, sagging, into the patched jack (or hanging). */
+function cablePath(layout: Layout, patched: number | null) {
+  const { bus } = layout;
+  const to = patched === null ? null : layout.jacks[patched];
+  if (!to) {
+    return `M${bus.x} ${bus.y} C${bus.x} ${bus.y + 24}, ${bus.x + 18} ${bus.y + 30}, ${bus.x + 18} ${bus.y + 46}`;
+  }
+  const span = Math.hypot(to.x - bus.x, to.y - bus.y);
+  const low = Math.max(bus.y, to.y) + 16 + span * 0.16;
+  return `M${bus.x} ${bus.y} Q${(bus.x + to.x) / 2} ${low}, ${to.x} ${to.y}`;
+}
+
+const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
+
+/**
+ * The back panel's patch bay. Every skill is a jack, grouped by kind; plug
+ * one (press it) and the cable runs from the Bus into it, and every project
+ * that lists the skill in its stack and every role whose own words name it
+ * lights on the output side. The jacks are toggle buttons and the outputs
+ * real links; the 3D field (jacks, plug and a catenary cable) is their face.
+ */
+export function SkillPatch({
+  map,
+  className,
+}: {
+  map: PatchMap;
+  className?: string;
+}) {
+  const [patched, setPatched] = React.useState<number | null>(null);
+  const [layout, setLayout] = React.useState<Layout>(EMPTY);
+  const fieldRef = React.useRef<HTMLDivElement>(null);
+  const read = React.useEffectEvent((overlay: HTMLElement) => {
+    const field = fieldRef.current;
+    return field ? measure(overlay, field) : EMPTY;
+  });
+  const first = React.useEffectEvent(() => patched);
+  const { rootRef, hostRef, handle } = useInstrument<PatchField>(
+    (host, options) =>
+      import("@/flavors/surface/components/scene/instruments/patchfield").then(
+        (m) => {
+          const part = m.attachPatchField(host, options);
+          const at = read(host);
+          part.place(at.jacks, at.bus);
+          part.patch(first());
+          return part;
+        }
+      )
+  );
+
+  // Measure the jacks now and whenever the bay reflows.
+  React.useEffect(() => {
+    const overlay = rootRef.current;
+    const field = fieldRef.current;
+    if (!overlay || !field) return;
+    const update = () => {
+      const next = measure(overlay, field);
+      setLayout(next);
+      handle.current?.place(next.jacks, next.bus);
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(field);
+    return () => observer.disconnect();
+  }, [rootRef, handle]);
+
+  React.useEffect(() => {
+    handle.current?.patch(patched);
+  }, [handle, patched]);
+
+  const lit = new Set(patched === null ? [] : (map.lights[patched] ?? []));
+  const names = map.groups.flatMap((group) => group.jacks);
+  const projects = map.outputs.filter((o) => o.kind === "project");
+  const roles = map.outputs.filter((o) => o.kind === "role");
+  const litProjects = projects.filter((o) => lit.has(map.outputs.indexOf(o)));
+  const litRoles = roles.filter((o) => lit.has(map.outputs.indexOf(o)));
+  const status =
+    patched === null
+      ? "Nothing patched. Plug in a skill to light the work that used it."
+      : `${names[patched] ?? ""} patched: ${plural(litProjects.length, "project")} and ${plural(litRoles.length, "role")} lit.`;
+
+  const toggle = (n: number) => {
+    setPatched((on) => (on === n ? null : n));
+    soundsIfReady((sounds) => sounds.playVoice(sounds.VOICES.latch));
+  };
+
+  const starts = map.groups.map((_, g) =>
+    map.groups.slice(0, g).reduce((sum, group) => sum + group.jacks.length, 0)
+  );
+
+  return (
+    <div
+      data-patch={patched === null ? undefined : "on"}
+      className={cn(
+        "grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,16rem)]",
+        className
+      )}
+    >
+      <div ref={fieldRef} className="patch-field mod relative p-4 sm:p-5">
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <p className="legend text-[0.6875rem]">Inputs</p>
+          <span className="flex items-center gap-2">
+            <span className="legend text-[0.6875rem]">Bus</span>
+            <span data-bus className="jack-socket" />
+          </span>
+        </div>
+        <div className="grid gap-5 sm:grid-cols-2">
+          {map.groups.map((group, g) => (
+            <div
+              key={group.id}
+              role="group"
+              aria-labelledby={`jacks-${group.id}`}
+            >
+              <h3
+                id={`jacks-${group.id}`}
+                className="legend mb-2.5 border-b border-seam pb-1.5 text-[0.6875rem]"
+              >
+                {group.title}
+              </h3>
+              <ul className="flex flex-wrap gap-x-1.5 gap-y-2">
+                {group.jacks.map((skill, k) => {
+                  const i = (starts[g] ?? 0) + k;
+                  return (
+                    <li key={skill}>
+                      <button
+                        type="button"
+                        aria-pressed={patched === i}
+                        onClick={() => toggle(i)}
+                        className="jack"
+                      >
+                        <span data-jack-socket className="jack-socket" />
+                        <span className="jack-label">{skill}</span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))}
+        </div>
+        <span
+          ref={rootRef}
+          aria-hidden
+          className="pointer-events-none absolute inset-0 z-10 block"
+        >
+          <svg
+            data-bench-poster
+            className="absolute inset-0 size-full overflow-visible"
+          >
+            {layout.jacks.length > 0 && (
+              <path
+                d={cablePath(layout, patched)}
+                fill="none"
+                strokeWidth="4"
+                strokeLinecap="round"
+                className="patch-cable"
+              />
+            )}
+          </svg>
+          <span
+            ref={hostRef}
+            data-bench-host
+            className="absolute inset-0 block"
+          />
+        </span>
+      </div>
+
+      <div className="patch-outputs mod grid content-start gap-4 p-4 sm:p-5">
+        <p className="legend text-[0.6875rem]">Outputs</p>
+        <p role="status" className="text-sm text-ink-2">
+          {status}
+        </p>
+        {[
+          { title: "Projects", items: projects },
+          { title: "Roles", items: roles },
+        ].map(
+          (column) =>
+            column.items.length > 0 && (
+              <div key={column.title}>
+                <h3 className="legend mb-2 border-b border-seam pb-1.5 text-[0.6875rem]">
+                  {column.title}
+                </h3>
+                <ul className="grid gap-1.5">
+                  {column.items.map((output) => {
+                    const on = lit.has(map.outputs.indexOf(output));
+                    return (
+                      <li
+                        key={output.id}
+                        data-lit={on ? "" : undefined}
+                        className="patch-output"
+                      >
+                        <span
+                          aria-hidden
+                          className="led"
+                          data-on={on ? "" : undefined}
+                        />
+                        <Link href={output.href} className="min-w-0">
+                          <span className="block truncate font-medium">
+                            {output.label}
+                          </span>
+                          <span className="block truncate text-[0.8125rem] text-ink-2">
+                            {output.detail}
+                          </span>
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            )
+        )}
+      </div>
+    </div>
+  );
+}

@@ -61,7 +61,7 @@ export function StudyToggles({
         {studies.map((_, i) => (
           <span
             key={i}
-            className="legend text-center text-[0.5625rem]"
+            className="legend text-center text-[0.6875rem]"
             style={{ width: PITCH }}
           >
             {pad2(i + 1)}

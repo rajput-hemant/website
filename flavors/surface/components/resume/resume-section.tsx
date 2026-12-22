@@ -41,7 +41,7 @@ export function ResumeSection({
       >
         <span aria-hidden className="mr-2 font-sans font-medium">
           {n}.
-        </span>
+        </span>{" "}
         {title}
       </h2>
       <div className="min-w-0 sm:ml-34 print:ml-34">{children}</div>

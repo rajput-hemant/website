@@ -1,13 +1,18 @@
 // @vitest-environment jsdom
+import { MeshBasicMaterial } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Part } from "../../workshop";
 import { attachBargraph } from "../bargraph";
+import { createCable } from "../cable";
+import { attachFader, capY, END } from "../fader";
+import { attachJog } from "../jog";
 import { attachKeySwitch, SHAKE, shakeAt } from "../keyswitch";
+import { EXTENT, SHADOWS } from "../knob";
 import { attachLamp } from "../lamp";
 import { attachMeter, needleAngle, SWEEP } from "../meter";
 import { attachPatch, SEAT } from "../patch";
-import { attachPlate } from "../plate";
+import { attachPatchField } from "../patchfield";
 import { attachPrinthead, carriageX } from "../printhead";
 import { attachPushButton } from "../pushbutton";
 import { attachReels, packs } from "../reels";
@@ -32,12 +37,15 @@ vi.mock("../../workshop", async (original) => {
       part.resize?.(SIZE.w, SIZE.h);
       part.paint();
       mounted.push(part);
-      return { kick: kicks, detach: () => {} };
+      return { kick: kicks, detach: () => {}, ready: Promise.resolve() };
     },
   };
 });
 
-const options = { tier: 2 as const, onLost: () => {} };
+const options: { tier: 2; onLost: () => void } = {
+  tier: 2,
+  onLost: () => {},
+};
 const host = () => document.createElement("div");
 const last = () => {
   const part = mounted.at(-1);
@@ -99,8 +107,10 @@ describe("every part", () => {
           row: 30,
         }),
     ],
-    ["plate", () => attachPlate(host(), options)],
     ["roll", () => attachRoll(host(), options)],
+    ["fader", () => attachFader(host(), options, "t", 0.5)],
+    ["jog", () => attachJog(host(), options, 90)],
+    ["patch field", () => attachPatchField(host(), options)],
     ["push button", () => attachPushButton(host(), options, "t")],
     ["key switch", () => attachKeySwitch(host(), options, false)],
   ];
@@ -115,6 +125,84 @@ describe("every part", () => {
       expect(part.step(1 / 60)).toBe(false);
     }
   );
+});
+
+describe("knob", () => {
+  it.each(SHADOWS.map((shadow, i) => [i, shadow]))(
+    "shadow %i fades out inside the canvas, so its edge never shows",
+    (_, { size, x, y }) => {
+      expect(Math.abs(x) + size / 2).toBeLessThanOrEqual(EXTENT);
+      expect(Math.abs(y) + size / 2).toBeLessThanOrEqual(EXTENT);
+    }
+  );
+});
+
+describe("cable", () => {
+  it("rewrites one geometry in place as its ends move", () => {
+    const cable = createCable(new MeshBasicMaterial());
+    cable.points.forEach((point, i) => point.set(i * 10, -i * 4, 2));
+    cable.update();
+    const geometry = cable.mesh.geometry;
+    const position = geometry.getAttribute("position");
+    const first = position.getX(0);
+    cable.points[0]?.set(-40, 0, 2);
+    cable.update();
+    expect(cable.mesh.geometry).toBe(geometry);
+    expect(geometry.getAttribute("position")).toBe(position);
+    expect(position.getX(0)).not.toBe(first);
+    for (let i = 0; i < position.count; i++) {
+      expect(Number.isFinite(position.getY(i))).toBe(true);
+    }
+  });
+});
+
+describe("fader", () => {
+  it("runs the cap from one end stop to the other", () => {
+    expect(capY(0, 200)).toBeCloseTo(-100 + END, 6);
+    expect(capY(1, 200)).toBeCloseTo(100 - END, 6);
+    expect(capY(0.5, 200)).toBeCloseTo(0, 6);
+  });
+
+  it("glides to a new value, then rests", () => {
+    const fader = attachFader(host(), options, "t-glide", 0);
+    const part = last();
+    settle(part);
+    fader.to(1);
+    expect(part.step(1 / 60)).toBe(true);
+    expect(settle(part)).toBeLessThan(120);
+  });
+});
+
+describe("jog", () => {
+  it("follows the wheel's angle, then rests", () => {
+    const jog = attachJog(host(), options, 0);
+    const part = last();
+    settle(part);
+    jog.turn(360);
+    expect(part.step(1 / 60)).toBe(true);
+    expect(settle(part)).toBeLessThan(120);
+  });
+});
+
+describe("patch field", () => {
+  it("swings the plug into a jack and back, then rests", () => {
+    const field = attachPatchField(host(), options);
+    const part = last();
+    field.place(
+      [
+        { x: 20, y: 20 },
+        { x: 100, y: 60 },
+      ],
+      { x: 110, y: 10 }
+    );
+    settle(part);
+    field.patch(1);
+    expect(part.step(1 / 60)).toBe(true);
+    expect(settle(part)).toBeLessThan(240);
+    field.patch(null);
+    expect(part.step(1 / 60)).toBe(true);
+    expect(settle(part)).toBeLessThan(240);
+  });
 });
 
 describe("lamp", () => {

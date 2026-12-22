@@ -13,14 +13,14 @@ import type {
   Sprung,
 } from "@/flavors/surface/components/scene/workshop";
 import {
-  CatmullRomCurve3,
   InstancedMesh,
   Mesh,
   MeshStandardMaterial,
   Object3D,
-  TubeGeometry,
   Vector3,
 } from "three";
+
+import { createCable } from "./cable";
 
 /**
  * A patch bay: an Out jack, a row of sockets and one plug on a sagging
@@ -107,14 +107,19 @@ function createPatch(layout: PatchLayout): PatchPart {
   const rubber = new MeshStandardMaterial({ metalness: 0, roughness: 0.55 });
   const jacks = new InstancedMesh(jack, chrome, layout.sockets.length + 1);
   const plugMesh = new Mesh(plug, rubber);
-  const cable = new Mesh(undefined, rubber);
-  stage.root.add(jacks, cable, plugMesh);
+  const cable = createCable(rubber, { radius: 2.2 });
+  stage.root.add(jacks, cable.mesh, plugMesh);
   plugMesh.scale.setScalar(UNIT);
   const lift = { x: 8 };
   const hang = { x: -70 };
   const o = new Object3D();
   const back = new Vector3();
-  let drawn = "";
+  const dir = new Vector3();
+  // What the cable was last drawn for: plug x, y, lift and hang.
+  const drawn = [NaN, NaN, NaN, NaN];
+  /** Under a hundredth of a pixel is no move (NaN, never drawn, always is). */
+  const moved = (i: number, v: number) =>
+    !(Math.abs(v - (drawn[i] ?? NaN)) < 0.01);
 
   const at = (fraction: number) => (fraction - 0.5) * stage.size.w;
   const rowY = () => stage.size.h / 2 - part.layout.row;
@@ -149,7 +154,7 @@ function createPatch(layout: PatchLayout): PatchPart {
       part.x.x = goal.x;
       part.y.x = goal.y;
       part.x.v = part.y.v = 0;
-      drawn = "";
+      drawn[0] = NaN;
     },
     step(dt) {
       let moving = false;
@@ -168,9 +173,16 @@ function createPatch(layout: PatchLayout): PatchPart {
       plugMesh.position.set(part.x.x, part.y.x, lift.x);
       plugMesh.rotation.set(hang.x * DEG, 0, 0);
 
-      const key = `${part.x.x.toFixed(2)},${part.y.x.toFixed(2)},${lift.x.toFixed(2)},${hang.x.toFixed(2)}`;
-      if (key !== drawn) {
-        drawn = key;
+      if (
+        moved(0, part.x.x) ||
+        moved(1, part.y.x) ||
+        moved(2, lift.x) ||
+        moved(3, hang.x)
+      ) {
+        drawn[0] = part.x.x;
+        drawn[1] = part.y.x;
+        drawn[2] = lift.x;
+        drawn[3] = hang.x;
         rebuild();
       }
       return moving;
@@ -182,19 +194,17 @@ function createPatch(layout: PatchLayout): PatchPart {
     back
       .set(0, -BACK * UNIT * Math.sin(a), BACK * UNIT * Math.cos(a))
       .add(plugMesh.position);
-    const out = new Vector3(at(part.layout.out), rowY(), 2);
-    const dir = new Vector3(0, -Math.sin(a), Math.cos(a));
+    const [out, lead, low, tail, end] = cable.points;
+    if (!out || !lead || !low || !tail || !end) return;
+    out.set(at(part.layout.out), rowY(), 2);
+    dir.set(0, -Math.sin(a), Math.cos(a));
     const span = Math.hypot(back.x - out.x, back.y - out.y);
     const sag = 14 + span * 0.18;
-    const curve = new CatmullRomCurve3([
-      out,
-      new Vector3(out.x, out.y - 3, 12),
-      new Vector3((out.x + back.x) / 2, Math.min(out.y, back.y) - sag, 16),
-      back.clone().addScaledVector(dir, 7),
-      back.clone(),
-    ]);
-    cable.geometry.dispose();
-    cable.geometry = new TubeGeometry(curve, 40, 2.2, 6);
+    lead.set(out.x, out.y - 3, 12);
+    low.set((out.x + back.x) / 2, Math.min(out.y, back.y) - sag, 16);
+    tail.copy(back).addScaledVector(dir, 7);
+    end.copy(back);
+    cable.update();
   }
 
   return part;

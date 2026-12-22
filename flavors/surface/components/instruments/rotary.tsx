@@ -94,7 +94,7 @@ export function BankSwitch({
           <span
             key={bank.letter}
             className={cn(
-              "legend absolute -translate-1/2 text-[0.625rem] transition-colors duration-150",
+              "legend absolute -translate-1/2 text-[0.6875rem] transition-colors duration-150",
               i === shown ? "text-ink" : "text-ink-3"
             )}
             style={{

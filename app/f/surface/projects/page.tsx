@@ -1,16 +1,20 @@
 import type { Metadata } from "next";
 import { PresetLamp } from "@/flavors/surface/components/instruments/preset-lamp";
-import { BankSwitch } from "@/flavors/surface/components/instruments/rotary";
+import { Knob } from "@/flavors/surface/components/knob/knob";
+import { KnobReadout } from "@/flavors/surface/components/knob/knob-readout";
+import {
+  Console,
+  yearSpan,
+} from "@/flavors/surface/components/projects/console";
+import { ConsoleMaster } from "@/flavors/surface/components/projects/console-master";
 import { LampKey } from "@/flavors/surface/components/projects/lamp-key";
-import { PresetModule } from "@/flavors/surface/components/projects/preset-module";
-import { Panel } from "@/flavors/surface/components/site/panel";
-import { LegendRow } from "@/flavors/surface/components/ui/primitives";
-import { Readout } from "@/flavors/surface/components/ui/readout";
+import { Page } from "@/flavors/surface/components/site/page";
+import { Legend, LegendRow } from "@/flavors/surface/components/ui/primitives";
 import { pad2 } from "@/flavors/surface/components/ui/seg";
 
 import { sitePage } from "@/content/site";
 import { getProjects } from "@/lib/data";
-import type { Project } from "@/lib/data/types";
+import { projectStatusLabels } from "@/lib/data/labels";
 import { pageMetadata } from "@/lib/metadata";
 
 const page = sitePage("/projects");
@@ -19,86 +23,88 @@ export function generateMetadata(): Promise<Metadata> {
   return pageMetadata(page);
 }
 
-const BANK_SIZE = 4;
+/** The strips are the shared ProjectList; the knob and the lamp find them by `data-index`. */
+const STRIPS = { attr: "data-index", within: "[data-project-list]" };
 
-function banks(projects: Project[]) {
-  const out: { letter: string; first: number; items: Project[] }[] = [];
-  for (let i = 0; i < projects.length; i += BANK_SIZE) {
-    out.push({
-      letter: String.fromCharCode(65 + i / BANK_SIZE),
-      first: i,
-      items: projects.slice(i, i + BANK_SIZE),
-    });
-  }
-  return out;
-}
-
-/** Every project as a preset, four to a bank. The knob steps through all of them. */
+/**
+ * The console: every project as a channel strip, side by side, with the
+ * master section beside them (the preset display, the selector knob, the
+ * group mutes and the Since fader). Hover, focus or turn the knob to audition
+ * a strip on the display; click it (Solo) to open the project.
+ */
 export default async function ProjectsPage() {
   const projects = await getProjects();
-  const featured = projects.filter((project) => project.featured).length;
-  const bankList = banks(projects);
+  const span = yearSpan(projects);
+  const items = projects.map((project) => ({
+    label: project.name,
+    href: `/projects/${project.slug}`,
+  }));
 
   return (
-    <Panel
-      ch="01"
-      name="Projects"
-      aside={`${bankList.length} banks of ${BANK_SIZE}`}
-      title={page.title}
-      lede={page.description}
-      meta={
-        <Readout
-          fields={[
-            { label: "Presets", value: pad2(projects.length) },
-            { label: "Banks", value: pad2(bankList.length) },
-            { label: "Selected", value: pad2(featured) },
-          ]}
-        />
-      }
-      knob={{
-        items: projects.map((project) => ({
-          label: project.name,
-          href: `/projects/${project.slug}`,
-        })),
-        unit: "Preset",
-        label: "Preset selector",
-      }}
-    >
-      <div className="seam-b flex flex-wrap items-center justify-between gap-x-8 gap-y-4 pb-5">
-        <LampKey />
-        {bankList.length > 1 && (
-          <BankSwitch
-            banks={bankList.map(({ letter, first }) => ({ letter, first }))}
-            size={BANK_SIZE}
-          />
-        )}
-      </div>
-      <PresetLamp />
-      <div className="mt-10 grid gap-16">
-        {bankList.map((bank) => (
-          <section key={bank.letter} aria-labelledby={`bank-${bank.letter}`}>
-            <h2 id={`bank-${bank.letter}`} className="legend mb-4">
-              <LegendRow
-                parts={[
-                  `Bank ${bank.letter}`,
-                  `Presets ${pad2(bank.first + 1)} to ${pad2(bank.first + bank.items.length)}`,
-                ]}
+    <Page className="px-4 md:px-6 lg:px-12">
+      <header className="grid gap-x-10 gap-y-4 pt-6 pb-6 md:pt-8 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
+        <div className="seam-b flex flex-wrap justify-between gap-x-4 gap-y-1.5 pb-3 lg:col-span-2">
+          <Legend>
+            <LegendRow parts={["Channel 01", "Console"]} />
+          </Legend>
+          <Legend>
+            {pad2(projects.length)} channels &nbsp;·&nbsp; {span.from} to{" "}
+            {span.to}
+          </Legend>
+        </div>
+        <div>
+          <h1 className="-ml-[0.03em] text-h2 tracking-[-0.018em]">
+            {page.title}
+          </h1>
+          <p className="mt-3 max-w-[58ch] text-ink-2">{page.description}</p>
+        </div>
+        <LampKey className="lg:justify-end" />
+      </header>
+
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_19.5rem]">
+        <section aria-labelledby="strips-title" className="min-w-0">
+          <h2 id="strips-title" className="sr-only">
+            Channel strips
+          </h2>
+          <Console projects={projects} />
+          <p className="legend mt-3 text-ink-2">
+            Hover or turn the knob to audition a strip. Click it to solo.
+          </p>
+        </section>
+
+        <ConsoleMaster
+          presets={projects.map((project) => ({
+            slug: project.slug,
+            name: project.name,
+            tagline: project.tagline,
+            year: project.year ?? null,
+            status: project.status,
+            statusLabel: projectStatusLabels[project.status],
+            stack: project.stack,
+          }))}
+          from={span.from}
+          to={span.to}
+          className="lg:sticky lg:top-[calc(var(--header-height)+1rem)]"
+          knob={
+            <aside
+              aria-label="Preset selector"
+              data-print="hide"
+              className="mod grid grid-cols-[7.5rem_minmax(0,1fr)] items-center gap-4 p-4"
+            >
+              <Knob
+                items={items}
+                label="Preset selector"
+                mode="item"
+                layout={STRIPS}
+                axis="inline"
+                className="w-full"
               />
-            </h2>
-            <ol className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-              {bank.items.map((project, j) => (
-                <li key={project.id}>
-                  <PresetModule
-                    project={project}
-                    number={bank.first + j + 1}
-                    detent={bank.first + j}
-                  />
-                </li>
-              ))}
-            </ol>
-          </section>
-        ))}
+              <KnobReadout items={items} unit="Preset" className="min-w-0" />
+            </aside>
+          }
+        />
       </div>
-    </Panel>
+      <PresetLamp attr={STRIPS.attr} within={STRIPS.within} />
+    </Page>
   );
 }

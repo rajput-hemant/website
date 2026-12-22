@@ -1,17 +1,16 @@
 import Link from "next/link";
 import { CommandTrigger } from "@/flavors/surface/components/command/command-trigger";
-import { KeyLink } from "@/flavors/surface/components/ui/primitives";
 import { model } from "@/flavors/surface/content";
 
 import { getSiteIdentity } from "@/lib/data";
 
-import { ChannelKeys } from "./channel-keys";
+import { ChannelDisplay } from "./select-bank";
 import { EditionSwitch, MotionSwitch } from "./switches";
 
 /**
- * The top rail of the faceplate: the model badge, channel keys 01 to 04, then
- * Resume, ⌘K and the edition and motion switches. On phones the keys drop to
- * a second row of four.
+ * The top rail of the faceplate: the model badge, the channel display, then
+ * ⌘K and the edition and motion switches. Channels are selected on the bank
+ * along the bottom edge (`SelectBank`).
  */
 export async function SiteHeader() {
   const site = await getSiteIdentity();
@@ -19,7 +18,7 @@ export async function SiteHeader() {
     <header
       data-print="hide"
       style={{ viewTransitionName: "site-header" }}
-      className="seam-b relative z-40 grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-3.5 bg-plate px-4 pt-3 pb-3.5 md:sticky md:top-0 md:h-(--header-height) md:grid-cols-[1fr_auto_1fr] md:px-6 md:py-0 lg:px-12"
+      className="seam-b sticky top-0 z-40 grid h-(--header-height) grid-cols-[1fr_auto] items-center gap-x-4 bg-plate px-4 md:grid-cols-[1fr_auto_1fr] md:px-6 md:py-0 lg:px-12"
     >
       <Link
         href="/"
@@ -29,24 +28,16 @@ export async function SiteHeader() {
         {site.name}
         <span
           aria-hidden
-          className="hidden rounded-[3px] border border-ink-2 px-1.5 pt-[5px] pb-1 text-[0.625rem] leading-none tracking-[0.16em] text-ink-2 sm:inline"
+          className="hidden rounded-[3px] border border-ink-2 px-1.5 pt-[5px] pb-1 text-[0.6875rem] leading-none tracking-[0.16em] text-ink-2 sm:inline"
         >
           {model(site.initials)}
         </span>
       </Link>
 
-      <nav
-        aria-label="Primary"
-        className="col-span-2 row-start-2 md:col-span-1 md:col-start-2 md:row-start-1"
-      >
-        <ChannelKeys />
-      </nav>
+      <ChannelDisplay className="hidden justify-self-center md:flex" />
 
-      <div className="flex items-center gap-3 justify-self-end lg:gap-[18px]">
-        <KeyLink href="/resume" className="hidden lg:inline-flex">
-          Resume
-        </KeyLink>
-        <CommandTrigger className="hidden md:inline-flex" />
+      <div className="flex items-center gap-2.5 justify-self-end sm:gap-3 lg:gap-[18px]">
+        <CommandTrigger className="max-md:size-10 max-md:px-0" />
         <EditionSwitch compact />
         <MotionSwitch compact />
       </div>

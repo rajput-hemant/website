@@ -109,3 +109,25 @@ describe("haptics preference", () => {
     expect(root.dataset.haptics).toBe("on");
   });
 });
+
+describe("number keys preference", () => {
+  it("defaults on, keeps a stored choice and drops junk", () => {
+    expect(defaultPrefs.keys).toBe(true);
+    const { keys: _added, ...older } = defaultPrefs;
+    expect(migratePrefs(older)).toEqual(defaultPrefs);
+    expect(migratePrefs({ ...defaultPrefs, keys: false }).keys).toBe(false);
+    expect(migratePrefs({ ...defaultPrefs, keys: 0 }).keys).toBe(true);
+  });
+
+  it("mirrors onto data-keys before paint", () => {
+    stubMedia([]);
+    localStorage.setItem(
+      "hr.cs.prefs",
+      JSON.stringify({ ...defaultPrefs, keys: false })
+    );
+    runInlineScript(prefsScript);
+    expect(document.documentElement.dataset.keys).toBe("off");
+    applyPrefs(defaultPrefs, document.documentElement);
+    expect(document.documentElement.dataset.keys).toBe("on");
+  });
+});

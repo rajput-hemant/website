@@ -11,7 +11,12 @@ import { getChangelog, getProfile, getSiteIdentity } from "@/lib/data";
 import { isSanityConfigured } from "@/lib/env";
 import { EditionChoice } from "@/components/semantic/edition-choice";
 
-import { HapticsSwitch, SceneSwitch, SoundSwitch } from "./switches";
+import {
+  HapticsSwitch,
+  KeysSwitch,
+  SceneSwitch,
+  SoundSwitch,
+} from "./switches";
 
 const aux = channels.slice(5);
 const SOCIAL = new Set(["GitHub", "LinkedIn"]);
@@ -71,9 +76,10 @@ export async function SiteFooter() {
           className="mod flex flex-wrap items-center justify-between gap-x-4 gap-y-3 p-4 md:col-span-6 xl:col-span-4"
         >
           <Legend id="service-legend">Service</Legend>
-          <div className="flex gap-6">
+          <div className="flex flex-wrap gap-x-6 gap-y-3">
             <SceneSwitch />
             <SoundSwitch />
+            <KeysSwitch />
             <HapticsSwitch />
           </div>
         </section>

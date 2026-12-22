@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Led } from "@/flavors/surface/components/ui/primitives";
 import { pad2, Seg } from "@/flavors/surface/components/ui/seg";
 
-import type { LabExperiment, LabSlug } from "@/content/lab";
+import type { LabExperiment } from "@/content/lab";
 import { labStatusLabels } from "@/lib/data/labels";
 
 import { ExperimentPoster } from "./poster";
@@ -39,19 +39,16 @@ export function StudyModule({
         </p>
       </div>
       <div className="glass aspect-video overflow-hidden p-1.5">
-        <ExperimentPoster
-          slug={experiment.slug as LabSlug}
-          className="rounded-[3px]"
-        />
+        <ExperimentPoster slug={experiment.slug} className="rounded-[3px]" />
       </div>
       <h2 className="text-h3 tracking-[-0.012em]">{experiment.title}</h2>
       <p className="text-base leading-[1.45] text-ink-2">
         {experiment.description}
       </p>
       <dl className="seam-t mt-auto grid grid-cols-[auto_1fr] gap-x-3.5 gap-y-[7px] pt-3.5 text-sm font-medium">
-        <dt className="legend text-[0.625rem] leading-[1.5]">Year</dt>
+        <dt className="legend text-[0.6875rem] leading-[1.5]">Year</dt>
         <dd>{experiment.year}</dd>
-        <dt className="legend text-[0.625rem] leading-[1.5]">Spec</dt>
+        <dt className="legend text-[0.6875rem] leading-[1.5]">Spec</dt>
         <dd>{experiment.tags.join(", ")}</dd>
       </dl>
       <Link

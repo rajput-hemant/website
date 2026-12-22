@@ -50,11 +50,11 @@ export function KnobReadout({
     <div ref={lcdRef} className={cn("glass px-4 pt-2.5 pb-3", className)}>
       <div data-lcd className="flex items-end gap-5">
         <div>
-          <p className="legend mb-1.5 text-[0.59375rem]">{unit}</p>
+          <p className="legend mb-1.5 text-[0.6875rem]">{unit}</p>
           <Seg value={empty ? "00" : pad2(i + 1)} className="h-9" />
         </div>
         <div>
-          <p className="legend mb-1.5 text-[0.59375rem]">Of</p>
+          <p className="legend mb-1.5 text-[0.6875rem]">Of</p>
           <Seg value={empty ? "00" : pad2(items.length)} className="h-9" />
         </div>
       </div>

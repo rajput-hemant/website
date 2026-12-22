@@ -101,7 +101,7 @@ export function Panel({
                 className="min-w-0"
               />
               {instrument}
-              <Legend className="text-[0.625rem] tracking-[0.14em] max-sm:hidden">
+              <Legend className="text-[0.6875rem] tracking-[0.14em] max-sm:hidden">
                 Turn to select, push to open
               </Legend>
             </div>
