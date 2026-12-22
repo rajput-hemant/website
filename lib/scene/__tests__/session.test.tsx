@@ -100,6 +100,9 @@ async function scene(
     antialias?: "t2" | "wide" | "always";
     transitionName?: string;
     narrowDpr?: number;
+    /** Slot mode: no viewport. */
+    slot?: boolean;
+    narrowSlot?: boolean;
   } = {}
 ) {
   const { createSessionScene } = await import("../session");
@@ -109,13 +112,18 @@ async function scene(
     drag: { x: [-1, 1], y: [-1, 1] },
     ...(options.antialias ? { antialias: options.antialias } : {}),
     ...(options.narrowDpr ? { narrowDpr: options.narrowDpr } : {}),
-    viewport: {
-      zIndex: 10,
-      views: {},
-      ...(options.transitionName
-        ? { transitionName: options.transitionName }
-        : {}),
-    },
+    ...(options.narrowSlot ? { narrowSlot: true } : {}),
+    ...(options.slot
+      ? {}
+      : {
+          viewport: {
+            zIndex: 10,
+            views: {},
+            ...(options.transitionName
+              ? { transitionName: options.transitionName }
+              : {}),
+          },
+        }),
   });
 }
 
@@ -223,6 +231,39 @@ describe("createSessionScene narrowDpr", () => {
     const host = document.createElement("div");
     document.body.append(host);
     const wide = await scene({ narrowDpr: 1.5 });
+    wide.mountScene(host, 1, () => {})();
+    expect(r3f.config?.dpr).toBe(1);
+    setViewportWidth(0);
+  });
+});
+
+describe("createSessionScene narrowSlot", () => {
+  it("leaves a slot canvas on its tier DPR at every width by default", async () => {
+    setViewportWidth(390);
+    const host = document.createElement("div");
+    document.body.append(host);
+    const slot = await scene({ slot: true, narrowDpr: 1.5 });
+    slot.mountScene(host, 2, () => {})();
+    expect(r3f.config?.dpr).toEqual([1, 1.5]);
+    expect(r3f.config?.gl?.antialias).toBe(true);
+    setViewportWidth(0);
+  });
+
+  it("puts an opted-in slot on the narrow cap below 768px, keeping MSAA", async () => {
+    setViewportWidth(390);
+    const host = document.createElement("div");
+    document.body.append(host);
+    const phone = await scene({ slot: true, narrowSlot: true, narrowDpr: 1.5 });
+    phone.mountScene(host, 1, () => {})();
+    expect(r3f.config?.dpr).toEqual([1, 1.5]);
+
+    const capped = await scene({ slot: true, narrowSlot: true });
+    capped.mountScene(host, 2, () => {})();
+    expect(r3f.config?.dpr).toBe(1);
+    expect(r3f.config?.gl?.antialias).toBe(true);
+
+    setViewportWidth(1440);
+    const wide = await scene({ slot: true, narrowSlot: true, narrowDpr: 1.5 });
     wide.mountScene(host, 1, () => {})();
     expect(r3f.config?.dpr).toBe(1);
     setViewportWidth(0);

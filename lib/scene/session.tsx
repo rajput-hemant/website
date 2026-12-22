@@ -155,6 +155,13 @@ export type SessionSceneOptions = {
    */
   narrowDpr?: number;
   /**
+   * Slot mode: apply the same narrow rule to the slot canvas, so below
+   * 768px it renders at min(devicePixelRatio, narrowDpr) at any tier, in
+   * place of its tier's DPR. Off by default (a slot keeps its tier's DPR at
+   * every width). MSAA is unchanged. Viewport mode always applies it.
+   */
+  narrowSlot?: boolean;
+  /**
    * MSAA at T2 only (the default); at every tier on viewports 768px and wider
    * (`"wide"`, 1px linework that keeps the phone cap); or at every tier and
    * width. Decided once, when the GL context is created: a later resize
@@ -313,11 +320,14 @@ export function createSessionScene(options: SessionSceneOptions) {
   const { world, camera, clipping = false, viewport } = options;
   const clock = { sleep: options.sleepWhenIdle === true };
   const baseDpr = options.dpr ?? (viewport ? VIEWPORT_DPR : DEFAULT_DPR);
-  const narrow = () =>
-    Boolean(viewport) && document.documentElement.clientWidth < NARROW_VIEWPORT;
+  const narrowWidth = () =>
+    document.documentElement.clientWidth < NARROW_VIEWPORT;
+  const narrow = () => Boolean(viewport) && narrowWidth();
   const narrowCap = options.narrowDpr ?? 1;
+  const narrowDprApplies = () =>
+    (Boolean(viewport) || options.narrowSlot === true) && narrowWidth();
   const dprFor = (tier: LiveTier): Dpr => {
-    if (!narrow()) return baseDpr[tier];
+    if (!narrowDprApplies()) return baseDpr[tier];
     return narrowCap > 1 && sceneStore.getState().sharp ? [1, narrowCap] : 1;
   };
   const bindInput =
