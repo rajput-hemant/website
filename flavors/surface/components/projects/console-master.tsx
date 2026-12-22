@@ -43,14 +43,15 @@ export function ConsoleMaster({
   from,
   to,
   knob,
-  className,
+  children,
 }: {
   presets: readonly Preset[];
   from: number;
   to: number;
   /** The knob module, rendered by the server page. */
   knob: React.ReactNode;
-  className?: string;
+  /** The channel strips, rendered by the server page. */
+  children: React.ReactNode;
 }) {
   const shown = useKnob((s) =>
     s.count === presets.length ? shownIndex(s) : 0
@@ -87,76 +88,57 @@ export function ConsoleMaster({
   };
 
   return (
-    <div className={cn("grid gap-4", className)}>
-      <div aria-hidden className="mod p-2.5">
-        <div className="glass grid gap-3 px-4 pt-3 pb-4">
-          <div className="flex items-end justify-between gap-4">
-            <div>
-              <p className="legend mb-1.5 text-[0.6875rem]">Preset</p>
-              <Seg value={pad2(shown + 1)} className="h-11" />
+    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_19.5rem]">
+      <div className="grid min-w-0 gap-3">
+        {children}
+
+        <section
+          aria-labelledby="mutes"
+          className="mod grid items-center gap-x-6 gap-y-3 px-4 py-3 sm:grid-cols-[minmax(0,1fr)_auto]"
+        >
+          <div className="grid gap-2.5">
+            <div className="flex flex-wrap items-baseline justify-between gap-3">
+              <h2 id="mutes" className="legend">
+                Mute groups
+              </h2>
+              <p role="status" className="legend text-ink">
+                {live} of {presets.length} live
+              </p>
             </div>
-            <div className="text-right">
-              <p className="legend mb-1.5 text-[0.6875rem]">Year</p>
-              <Seg
-                value={preset?.year != null ? String(preset.year) : "----"}
-                className="h-7"
-              />
-            </div>
+            <ul className="flex flex-wrap gap-2">
+              {GROUPS.map((group) => {
+                const on = muted.has(group.id);
+                return (
+                  <li key={group.id}>
+                    <button
+                      type="button"
+                      aria-pressed={on}
+                      data-voice="none"
+                      onClick={() => toggle(group.id)}
+                      className="key key-sm justify-start"
+                    >
+                      <span
+                        aria-hidden
+                        className={cn("led", on && "led-mute")}
+                        data-on={on ? "" : undefined}
+                      />
+                      Mute {group.label}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+            <p className="legend text-ink-2">
+              <span className="hidden fine:inline">
+                Hover or turn the knob to audition a strip. Click it to solo.
+              </span>
+              <span className="fine:hidden">
+                Swipe the strips or turn the knob to audition one. Tap it to
+                solo.
+              </span>
+            </p>
           </div>
-          <p className="matrix border-t border-lcd-ink-2/35 pt-2.5 text-[1.375rem] leading-[1.05]">
-            {preset?.name}
-          </p>
-          <p className="min-h-[2.6em] text-[0.875rem] leading-snug text-lcd-ink">
-            {preset?.tagline}
-          </p>
-          <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 border-t border-lcd-ink-2/35 pt-2.5 text-[0.8125rem] leading-snug text-lcd-ink">
-            <dt className="legend text-[0.6875rem]">Status</dt>
-            <dd>{preset?.statusLabel}</dd>
-            <dt className="legend text-[0.6875rem]">Stack</dt>
-            <dd>{preset?.stack.join(", ") || "-"}</dd>
-          </dl>
-        </div>
-      </div>
-
-      {knob}
-
-      <section aria-labelledby="mutes" className="mod grid gap-4 p-4">
-        <div className="flex items-baseline justify-between gap-3">
-          <h2 id="mutes" className="legend">
-            Mute groups
-          </h2>
-          <p role="status" className="legend text-ink">
-            {live} of {presets.length} live
-          </p>
-        </div>
-        <div className="flex gap-4">
-          <ul className="grid flex-1 content-start gap-2">
-            {GROUPS.map((group) => {
-              const on = muted.has(group.id);
-              return (
-                <li key={group.id}>
-                  <button
-                    type="button"
-                    aria-pressed={on}
-                    data-voice="none"
-                    onClick={() => toggle(group.id)}
-                    className="key key-sm w-full justify-start"
-                  >
-                    <span
-                      aria-hidden
-                      className={cn("led", on && "led-mute")}
-                      data-on={on ? "" : undefined}
-                    />
-                    Mute {group.label}
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-          <div className="grid justify-items-center gap-1.5">
-            <span aria-hidden className="legend text-[0.6875rem]">
-              Since
-            </span>
+          <div className="grid grid-cols-[auto_auto] items-center gap-x-3 justify-self-start sm:justify-self-end">
             <Fader
               name="console-since"
               label="Show presets from year"
@@ -165,14 +147,51 @@ export function ConsoleMaster({
               value={since}
               valueText={`From ${since}`}
               onChange={setSince}
-              className="h-40"
+              className="row-span-2 h-[5.5rem]"
             />
-            <span aria-hidden className="matrix text-[0.8125rem]">
+            <span aria-hidden className="legend self-end text-[0.6875rem]">
+              Since
+            </span>
+            <span aria-hidden className="matrix self-start text-[0.8125rem]">
               {since}
             </span>
           </div>
+        </section>
+      </div>
+
+      <div className="grid gap-4 lg:sticky lg:top-[calc(var(--header-height)+1rem)]">
+        <div aria-hidden className="mod p-2.5">
+          <div className="glass grid gap-3 px-4 pt-3 pb-4">
+            <div className="flex items-end justify-between gap-4">
+              <div>
+                <p className="legend mb-1.5 text-[0.6875rem]">Preset</p>
+                <Seg value={pad2(shown + 1)} className="h-11" />
+              </div>
+              <div className="text-right">
+                <p className="legend mb-1.5 text-[0.6875rem]">Year</p>
+                <Seg
+                  value={preset?.year != null ? String(preset.year) : "----"}
+                  className="h-7"
+                />
+              </div>
+            </div>
+            <p className="matrix border-t border-lcd-ink-2/35 pt-2.5 text-[1.375rem] leading-[1.05]">
+              {preset?.name}
+            </p>
+            <p className="min-h-[2.6em] text-[0.875rem] leading-snug text-lcd-ink">
+              {preset?.tagline}
+            </p>
+            <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 border-t border-lcd-ink-2/35 pt-2.5 text-[0.8125rem] leading-snug text-lcd-ink">
+              <dt className="legend text-[0.6875rem]">Status</dt>
+              <dd>{preset?.statusLabel}</dd>
+              <dt className="legend text-[0.6875rem]">Stack</dt>
+              <dd>{preset?.stack.join(", ") || "-"}</dd>
+            </dl>
+          </div>
         </div>
-      </section>
+
+        {knob}
+      </div>
     </div>
   );
 }
