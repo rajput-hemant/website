@@ -843,10 +843,16 @@ html[data-plate-swap][data-motion="off"]::view-transition-new(root) {
     );
   }
 
+  .imposed-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.375rem 0.75rem;
+  }
+
   .imposed-stamp {
-    position: absolute;
-    top: 0;
-    right: 0;
+    margin-inline-start: auto;
   }
 
   .imposed-link {
@@ -1456,5 +1462,49 @@ html[data-plate-swap][data-motion="off"]::view-transition-new(root) {
     .year-tab:hover {
       text-decoration-color: var(--color-pink);
     }
+  }
+}
+
+/*
+ * The live press's callouts (site/scene-callouts.tsx): placed by the scene
+ * at a point on the press, a hairline leader of --reach px out to the label
+ * column, the label after it.
+ */
+@layer components {
+  .press-callout {
+    position: absolute;
+    top: 0;
+    left: 0;
+    --reach: 0px;
+  }
+
+  .press-callout::before {
+    content: "";
+    position: absolute;
+    left: -2.5px;
+    top: -2.5px;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--color-ink);
+  }
+
+  .press-callout-line {
+    position: absolute;
+    top: -0.5px;
+    left: 0;
+    width: var(--reach);
+    height: 1px;
+    background: var(--color-ink-soft);
+  }
+
+  .press-callout-text {
+    position: absolute;
+    left: calc(var(--reach) + 6px);
+    top: -0.6em;
+    font-size: 11px;
+    line-height: 14px;
+    white-space: nowrap;
+    color: var(--color-ink-soft);
   }
 }

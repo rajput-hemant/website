@@ -73,9 +73,10 @@ export function CommandDialog({
             <Kbd className="hidden fine:inline-flex">esc</Kbd>
           </div>
 
+          {/* The last rows fade under the hints instead of being cut mid-row; the padding lets the last one scroll clear. */}
           <CommandList
             label="Results"
-            className="min-h-0 scroll-py-1.5 overflow-y-auto overscroll-contain p-1.5 sm:max-h-[min(26rem,60dvh)] [&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:pt-3 [&_[cmdk-group-heading]]:pb-1.5 [&_[cmdk-group-heading]]:slug"
+            className="min-h-0 scroll-pt-1.5 scroll-pb-8 overflow-y-auto overscroll-contain [mask-image:linear-gradient(to_bottom,black_calc(100%-2rem),transparent)] p-1.5 pb-8 sm:max-h-[min(26rem,60dvh)] [&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:pt-3 [&_[cmdk-group-heading]]:pb-1.5 [&_[cmdk-group-heading]]:slug"
           >
             <CommandEmpty className="px-4 py-10 text-center text-sm">
               {menu.index ? (
