@@ -1,17 +1,18 @@
 import type { Metadata } from "next";
 import { RevisionLayers } from "@/flavors/survey/components/now/revision-layers";
+import { GroundBand } from "@/flavors/survey/components/sheet/ground-band";
+import { SheetHead } from "@/flavors/survey/components/sheet/sheet-head";
 import { Page } from "@/flavors/survey/components/site/page";
 import { Container } from "@/flavors/survey/components/ui/container";
-import { PageHeader } from "@/flavors/survey/components/ui/page-header";
 import { RowFilter } from "@/flavors/survey/components/ui/row-filter";
-import { Section } from "@/flavors/survey/components/ui/section";
-import { SectionHead } from "@/flavors/survey/components/ui/section-head";
+import { SHEET } from "@/flavors/survey/lib/relief";
 import { getRelief } from "@/flavors/survey/lib/sheet";
 
 import { sitePage } from "@/content/site";
 import { getChangelog, getNow } from "@/lib/data";
 import { groupByYear } from "@/lib/data/group-by-year";
 import { updateCategoryLabels } from "@/lib/data/labels";
+import type { UpdateCategory } from "@/lib/data/types";
 import { formatDate, formatShortDate } from "@/lib/format";
 import { pageMetadata } from "@/lib/metadata";
 import { pad2 } from "@/lib/pad2";
@@ -35,40 +36,53 @@ export default async function NowPage() {
   ]);
   const years = groupByYear(changelog);
   const current = relief.summits.find((s) => s.current);
-  const counts = new Map<string, number>();
+  const counts = new Map<UpdateCategory, number>();
   for (const entry of changelog) {
     counts.set(entry.category, (counts.get(entry.category) ?? 0) + 1);
   }
   const options = [...counts].map(([slug, count]) => ({
     slug,
-    label: updateCategoryLabels[slug as keyof typeof updateCategoryLabels],
+    label: updateCategoryLabels[slug],
     count,
   }));
 
   return (
     <Page>
-      <PageHeader
-        kicker="Revision notes"
+      <SheetHead
+        current="/now"
+        place="Revision notes"
         title={page.title}
         lede={page.description}
-        meta={[
+        facts={[
           {
             label: "Revised",
             value: (
               <span className="text-revision">{formatDate(now.updatedAt)}</span>
             ),
           },
-          { label: "Earlier revisions", value: String(changelog.length) },
+          { label: "Earlier revisions", value: changelog.length },
         ]}
-        scene={{ relief, route: "now" }}
       />
 
-      <Section
+      <Container
+        as="section"
         id="position"
-        kicker="Revised this edition"
-        title="Current position"
+        aria-labelledby="position-heading"
+        className="mt-10 grid gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]"
       >
-        <ol className="grid gap-x-10 gap-y-6 md:grid-cols-2">
+        <div>
+          <h2
+            id="position-heading"
+            className="spaced text-h3 tracking-[0.2em] text-revision"
+          >
+            Revised this edition
+          </h2>
+          <p className="mt-3 max-w-[40ch] font-serif text-ink-soft italic">
+            Overprinted in purple, as a sheet marks what changed since its last
+            edition.
+          </p>
+        </div>
+        <ol className="grid gap-y-6">
           {now.items.map((item, i) => (
             <li
               key={item.text}
@@ -91,7 +105,51 @@ export default async function NowPage() {
             </li>
           ))}
         </ol>
-      </Section>
+      </Container>
+
+      <Container className="mt-section">
+        <GroundBand
+          relief={relief}
+          route="now"
+          whole
+          caption="The whole sheet, revised to the coast"
+          overlay={
+            <g data-revision-veil transform={`translate(${relief.coast} 0)`}>
+              <rect
+                x={0}
+                y={0}
+                width={SHEET.W}
+                height={SHEET.H}
+                className="fill-ground"
+                opacity={0.72}
+              />
+              <path
+                d={`M0 0V${SHEET.H}`}
+                className="stroke-revision"
+                strokeWidth="2"
+                strokeDasharray="8 5"
+                vectorEffect="non-scaling-stroke"
+              />
+            </g>
+          }
+          instrument={
+            <div
+              data-instrument="revision"
+              data-print="hide"
+              data-roles={JSON.stringify(
+                relief.summits.map(({ company, start, end }) => ({
+                  company,
+                  start,
+                  end,
+                }))
+              )}
+              data-from={relief.from}
+              data-today={relief.today}
+              data-yearw={relief.yearW}
+            />
+          }
+        />
+      </Container>
 
       <Container
         as="section"
@@ -99,34 +157,38 @@ export default async function NowPage() {
         aria-labelledby="log-heading"
         className="mt-section"
       >
-        <SectionHead
-          id="log-heading"
-          kicker="Earlier revisions"
-          title="What changed"
-          aside={
-            <div className="flex items-end gap-5">
-              <RevisionLayers
-                years={years.map((y) => ({
-                  year: y.year,
-                  count: y.entries.length,
-                }))}
-                className="max-sm:hidden"
-              />
-              <nav aria-label="Years" className="flex flex-wrap gap-x-5">
-                {years.map((year) => (
-                  <a
-                    key={year.year}
-                    href={`#log-${year.year}`}
-                    data-year={year.year}
-                    className="inline-flex min-h-11 items-center font-sans font-semibold tracking-[0.08em] tabular-nums underline decoration-contour underline-offset-[0.35em] fine:hover:text-water"
-                  >
-                    {year.year}
-                  </a>
-                ))}
-              </nav>
-            </div>
-          }
-        />
+        <div className="flex flex-wrap items-end justify-between gap-6 border-b-[1.5px] border-rule-strong pb-3">
+          <div>
+            <p className="caps text-ink-faint">Earlier revisions</p>
+            <h2
+              id="log-heading"
+              className="spaced mt-2 text-h3 tracking-[0.2em]"
+            >
+              What changed
+            </h2>
+          </div>
+          <div className="flex items-end gap-5">
+            <RevisionLayers
+              years={years.map((y) => ({
+                year: y.year,
+                count: y.entries.length,
+              }))}
+              className="max-sm:hidden"
+            />
+            <nav aria-label="Years" className="flex flex-wrap gap-x-5">
+              {years.map((year) => (
+                <a
+                  key={year.year}
+                  href={`#log-${year.year}`}
+                  data-year={year.year}
+                  className="inline-flex min-h-11 items-center font-sans font-semibold tracking-[0.08em] tabular-nums underline decoration-contour underline-offset-[0.35em] fine:hover:text-water"
+                >
+                  {year.year}
+                </a>
+              ))}
+            </nav>
+          </div>
+        </div>
         <RowFilter
           boardId="revisions"
           filterKey="category"

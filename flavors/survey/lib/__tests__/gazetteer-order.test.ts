@@ -10,8 +10,10 @@ import { projects } from "@/content/fallback/projects";
 import type { Project } from "@/lib/data/types";
 
 const relief = buildRelief(experience, projects, new Date(2026, 8, 20));
+const base = projects[0];
+if (!base) throw new Error("fallback projects are empty");
 const undated: Project = {
-  ...projects[0]!,
+  ...base,
   id: "undated",
   slug: "undated",
   name: "Undated",
@@ -34,5 +36,15 @@ describe("sortForGazetteer", () => {
     const firstUndated = rows.findIndex((p) => p.year == null);
     const lastDated = rows.findLastIndex((p) => p.year != null);
     expect(firstUndated).toBeGreaterThan(lastDated);
+  });
+});
+
+describe("sortForGazetteer", () => {
+  it("lists sites in the order of their printed grid refs", () => {
+    const refOf = new Map(relief.sites.map((s) => [s.slug, s.ref]));
+    const refs = sortForGazetteer(projects, relief.sites).map(
+      (p) => refOf.get(p.slug) ?? ""
+    );
+    expect(refs).toEqual([...refs].sort());
   });
 });

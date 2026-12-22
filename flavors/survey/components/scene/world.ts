@@ -4,7 +4,8 @@ import {
   onLoupe,
   restLoupe,
 } from "@/flavors/survey/lib/loupe";
-import { P_MAX, P_MIN, SHEET } from "@/flavors/survey/lib/relief";
+import { heightAt, P_MAX, P_MIN, SHEET } from "@/flavors/survey/lib/relief";
+import { instruments, sunVector } from "@/flavors/survey/lib/scene/instruments";
 import {
   decodeBoard,
   fit,
@@ -30,10 +31,10 @@ import {
 import { kick, motionOn, settle, tween } from "@/lib/scene/clock";
 import { tokenColor, watchTheme } from "@/lib/scene/colors";
 import { clamp } from "@/lib/scene/math";
-import { input, sceneStore } from "@/lib/scene/store";
+import { input, sceneStore, setHovered } from "@/lib/scene/store";
 
 import { createOverprint, type OverprintFrame } from "./overprint";
-import { createProps, LOUPE_RADIUS, TILT, type PropFrame } from "./props";
+import { createProps, lens, LOUPE_RADIUS, TILT, type PropFrame } from "./props";
 import { fragmentShader, MAX_HILLS, vertexShader } from "./shaders";
 
 /** World height per month in a role; with the camera's 64 degree tilt this is the SVG's 3.4 lift. */
@@ -78,10 +79,14 @@ export function createWorld(renderer: WebGLRenderer) {
     uCount: { value: 0 },
     uLoupe: { value: new Vector2() },
     uRadius: { value: LOUPE_RADIUS },
+    uSun: { value: new Vector3() },
+    uInterval: { value: 2 },
+    uMag: { value: 0 },
     uRing: { value: 0 },
-    uCoast: { value: SHEET.X1 as number },
+    uLens: { value: new Vector3() },
+    uCoast: { value: Number(SHEET.X1) },
     uHeight: { value: HEIGHT },
-    uX0: { value: SHEET.X0 as number },
+    uX0: { value: Number(SHEET.X0) },
     uYearW: { value: 190 },
     uPaper: { value: new Color() },
     uTints: { value: Array.from({ length: 8 }, () => new Color()) },
@@ -119,7 +124,7 @@ export function createWorld(renderer: WebGLRenderer) {
     inkFaint: ["--color-ink-faint", "#536361"],
     wood: ["--color-wood", "#36683a"],
     revision: ["--color-revision", "#7a4aa5"],
-  } as const;
+  } satisfies Record<string, readonly [string, string]>;
   type Name = keyof typeof TOKENS;
   const names = [
     "paper",
@@ -131,7 +136,7 @@ export function createWorld(renderer: WebGLRenderer) {
     "inkFaint",
     "wood",
     "revision",
-  ] as const satisfies readonly Name[];
+  ] satisfies readonly Name[];
   const TINTS = 8;
 
   // The colours every material reads by reference; a theme flip tweens them in place.
@@ -211,12 +216,17 @@ export function createWorld(renderer: WebGLRenderer) {
   let board: Board | null = null;
   let boardText: string | null = null;
   let hovered: string | null = null;
+  let home = true;
+  let lastRoute = "";
+  /** The hills as `heightAt` reads them, rebuilt only when the board changes. */
+  let hillList: { x: number; p: number; sx: number; h: number }[] = [];
 
   function applyBoard(next: Board) {
     uniforms.uCount.value = Math.min(MAX_HILLS, next.hills.length);
     next.hills.slice(0, MAX_HILLS).forEach(([x, p, sx, h], i) => {
-      uniforms.uHills.value[i]!.set(x, p, sx, h);
+      uniforms.uHills.value[i]?.set(x, p, sx, h);
     });
+    hillList = next.hills.map(([x, p, sx, h]) => ({ x, p, sx, h }));
     uniforms.uCoast.value = next.coast;
     uniforms.uYearW.value = next.yearW;
     props.setBoard(next);
@@ -235,13 +245,35 @@ export function createWorld(renderer: WebGLRenderer) {
     }
   }
 
+  /**
+   * A pointer resting on a link that a navigation just put under it gets no
+   * pointerover, so the new page reads what is hovered once it is drawn.
+   */
+  function pickUpHover() {
+    const under = document.querySelectorAll(":hover");
+    const item =
+      under[under.length - 1]?.closest<HTMLElement>("[data-scene-item]");
+    const id = item?.dataset.sceneItem;
+    if (id && sceneStore.getState().hovered !== id) setHovered(id);
+  }
+
   function update(state: ReturnType<typeof sceneStore.getState>) {
     if (state.board !== boardText) {
       boardText = state.board;
       const next = decodeBoard(state.board);
-      if (next) applyBoard(next);
+      if (next) {
+        applyBoard(next);
+        requestAnimationFrame(pickUpHover);
+      }
     }
-    uniforms.uRing.value = state.route === "home" ? 0 : 1;
+    // The atlas (/projects) is the whole sheet on the home oblique: no lean,
+    // no inset ring, its lettering on the relief.
+    home = state.route === "home" || state.route === "projects";
+    // A window panned on one page never carries to the next.
+    if (state.route !== lastRoute) {
+      lastRoute = state.route;
+      instruments.view = null;
+    }
     overprint.update(state);
     if (state.hovered !== hovered) {
       const point = state.hovered ? board?.points[state.hovered] : undefined;
@@ -259,6 +291,8 @@ export function createWorld(renderer: WebGLRenderer) {
   const offLoupe = onLoupe(() => kick());
 
   const pivot = new Vector3();
+  const lensPoint = new Vector3();
+  const sunAt = { b: Number.NaN, e: Number.NaN };
   const q = new Quaternion();
   const q2 = new Quaternion();
   const forward = new Vector3();
@@ -291,8 +325,10 @@ export function createWorld(renderer: WebGLRenderer) {
         : 1 / 60;
     lastTime = time;
     const aspect = width / Math.max(1, height);
-    const win = fit(view, aspect);
-    const leaning = sceneStore.getState().route !== "home" && motionOn();
+    const win = fit(instruments.view ?? view, aspect);
+    // Plates and the /work band carry lettering over the ground: no lean there.
+    const leaning =
+      !home && lastRoute !== "project" && lastRoute !== "work" && motionOn();
     const lx = leaning && input.inside ? input.px : 0;
     const ly = leaning && input.inside ? input.py : 0;
     let busy = spring(yaw, lx * 0.12, dt);
@@ -317,6 +353,57 @@ export function createWorld(renderer: WebGLRenderer) {
     uniforms.uLoupe.value.set(loupe.x, loupe.p);
     const state = sceneStore.getState();
     const motion = motionOn();
+
+    // Home's lens magnifies only once it leaves its resting point, so the
+    // live relief opens exactly as the flat poster drew it.
+    const moved =
+      loupe.tx !== loupe.rest.x ||
+      loupe.tp !== loupe.rest.p ||
+      loupe.x !== loupe.rest.x ||
+      loupe.p !== loupe.rest.p;
+    const magTarget = !home || moved ? 1 : 0;
+    // The reader's sun, and the contour interval easing to their choice.
+    if (
+      instruments.sunBearing !== sunAt.b ||
+      instruments.sunElevation !== sunAt.e
+    ) {
+      sunAt.b = instruments.sunBearing;
+      sunAt.e = instruments.sunElevation;
+      const v = sunVector(sunAt.b, sunAt.e);
+      uniforms.uSun.value.set(v.x, v.y, v.z).normalize();
+    }
+    const gap = instruments.interval - uniforms.uInterval.value;
+    if (Math.abs(gap) < 0.01 || !motion) {
+      uniforms.uInterval.value = instruments.interval;
+    } else {
+      uniforms.uInterval.value += gap * (1 - Math.exp(-8 * dt));
+      busy = true;
+    }
+    const mag = uniforms.uMag.value;
+    if (Math.abs(magTarget - mag) < 0.004 || !motion) {
+      uniforms.uMag.value = magTarget;
+    } else {
+      uniforms.uMag.value = mag + (magTarget - mag) * (1 - Math.exp(-9 * dt));
+      busy = true;
+    }
+    // On an inset the lens scales with the window; home keeps the sheet's own.
+    const radius = home ? LOUPE_RADIUS : clamp(win.w * 0.12, 12, LOUPE_RADIUS);
+    uniforms.uRadius.value = radius;
+    lens.radius = radius;
+    lens.mag = uniforms.uMag.value;
+    const dpr = renderer.getPixelRatio();
+    uniforms.uRing.value = home ? 0 : dpr;
+    if (!home) {
+      camera.updateMatrixWorld();
+      lensPoint
+        .set(loupe.x, heightAt(hillList, loupe.x, loupe.p) * HEIGHT, loupe.p)
+        .project(camera);
+      uniforms.uLens.value.set(
+        (lensPoint.x * 0.5 + 0.5) * width * dpr,
+        (lensPoint.y * 0.5 + 0.5) * height * dpr,
+        (radius * width * dpr) / win.w
+      );
+    }
     propFrame.dt = dt;
     propFrame.time = time;
     propFrame.now = performance.now();

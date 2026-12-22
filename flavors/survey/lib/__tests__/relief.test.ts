@@ -8,13 +8,20 @@ import {
   markBox,
   readout,
   readoutPlacement,
+  ringPath,
   screenY,
   SHEET,
+  sheetBoxes,
+  siteLabelBox,
 } from "@/flavors/survey/lib/relief";
 import { describe, expect, it } from "vitest";
 
 import { experience } from "@/content/fallback/experience";
 import { projects } from "@/content/fallback/projects";
+import { formatTenure } from "@/lib/format";
+
+const first = projects[0];
+if (!first) throw new Error("fallback projects are empty");
 
 const today = new Date(2026, 8, 20);
 const relief = buildRelief(experience, projects, today);
@@ -31,7 +38,7 @@ describe("buildRelief", () => {
     const withUnsetYear = [
       ...projects,
       {
-        ...projects[0]!,
+        ...first,
         id: "draft-site",
         slug: "draft-site",
         name: "Draft site",
@@ -61,8 +68,58 @@ describe("buildRelief", () => {
 
   it("makes each hill as high as its months in the role", () => {
     const h = Object.fromEntries(relief.summits.map((s) => [s.id, s.h]));
-    expect(h).toMatchObject({ proghit: 16, fastlane: 15, zunta: 8, mixr: 7 });
+    expect(h).toMatchObject({ proghit: 17, fastlane: 16, zunta: 9, mixr: 8 });
     expect(relief.summits.find((s) => s.id === "zunta")?.current).toBe(true);
+  });
+
+  it("counts every height as the resume counts the role", () => {
+    const tenure = (months: number) =>
+      [
+        months >= 12
+          ? `${Math.floor(months / 12)} yr${months >= 24 ? "s" : ""}`
+          : "",
+        months % 12 ? `${months % 12} mo${months % 12 > 1 ? "s" : ""}` : "",
+      ]
+        .filter(Boolean)
+        .join(" ");
+    for (const role of experience) {
+      const s = relief.summits.find((summit) => summit.id === role.id);
+      expect(tenure(s?.h ?? 0)).toBe(
+        formatTenure(role.startDate, role.endDate ?? today)
+      );
+    }
+  });
+
+  it("gives every site and summit its own grid ref", () => {
+    const siteRefs = relief.sites.map((s) => s.ref);
+    expect(new Set(siteRefs).size).toBe(siteRefs.length);
+    const summitRefs = relief.summits.map((s) => gridRef(relief, s.x, s.p));
+    expect(new Set(summitRefs).size).toBe(summitRefs.length);
+    expect(siteRefs.every((ref) => /^\d{3} \d{3}$/.test(ref))).toBe(true);
+  });
+
+  it("lists sites in grid order: easting, then northing", () => {
+    const refs = relief.sites.map((s) => s.ref);
+    expect(refs).toEqual([...refs].sort());
+  });
+
+  it("letters every site clear of every other name and mark", () => {
+    const touch = (
+      a: ReturnType<typeof labelBox>,
+      b: ReturnType<typeof labelBox>
+    ) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+    const others = sheetBoxes(relief);
+    for (const site of relief.sites) {
+      const own = siteLabelBox(site, site.side);
+      const clashes = others.filter(
+        (box) =>
+          box.x0 !== own.x0 &&
+          !(box.x0 === site.x - 8 && box.y0 === screenY(site.p) - 8) &&
+          touch(own, box)
+      );
+      expect(clashes, site.name).toHaveLength(0);
+      expect(own.x1).toBeLessThanOrEqual(SHEET.X1 + 40);
+    }
   });
 
   it("keeps every summit north of the boundary and every site south of it", () => {
@@ -109,11 +166,19 @@ describe("the ground", () => {
 describe("readout", () => {
   it("names the month, the grid square and the roles running", () => {
     const x = SHEET.X0 + (2024 + 10 / 12 - 2022) * relief.yearW;
-    expect(gridRef(relief, x, 100)).toBe("24 07");
+    expect(gridRef(relief, x, 100)).toBe("248 078");
     expect(readout(relief, x, 100)).toEqual({
-      where: "NOV 2024 · GRID 24 07",
+      where: "NOV 2024 · GRID 248 078",
       what: "4 roles running",
     });
+  });
+
+  it("names a summit under the lens, with its height", () => {
+    const zunta = relief.summits.find((s) => s.id === "zunta");
+    if (!zunta) throw new Error("no Zunta");
+    expect(readout(relief, zunta.x, zunta.p).what).toBe(
+      "Zunta, 9 months and rising"
+    );
   });
 
   it("says the sea is unsurveyed", () => {
@@ -121,7 +186,21 @@ describe("readout", () => {
   });
 });
 
+describe("ringPath", () => {
+  it("draws contours as smooth curves, not the marching-squares polygon", () => {
+    const d = ringPath(contour(relief.summits, 4));
+    expect(d).toMatch(/C/);
+    expect(d).not.toMatch(/L/);
+  });
+});
+
 describe("readoutPlacement", () => {
+  it("moves to the side with no names under it", () => {
+    const blocker = { x0: 600, x1: 760, y0: 0, y1: 560 };
+    expect(readoutPlacement(500, 100, false, [blocker]).anchor).toBe("end");
+    expect(readoutPlacement(500, 100, false).anchor).toBe("start");
+  });
+
   it("sits beside the lens on wide screens, on the side with room", () => {
     expect(readoutPlacement(200, 100, false)).toMatchObject({
       anchor: "start",

@@ -144,7 +144,7 @@ export function RoleTransect({
                 Continued from{" "}
                 <a
                   href={`#${role.continuedFrom.id}`}
-                  className="text-ink underline decoration-contour underline-offset-[0.35em]"
+                  className="-my-3 inline-flex min-h-11 items-center text-ink underline decoration-contour underline-offset-[0.35em]"
                 >
                   {role.continuedFrom.company}
                 </a>
@@ -159,7 +159,7 @@ export function RoleTransect({
                 Continued into{" "}
                 <a
                   href={`#${role.continuedInto.id}`}
-                  className="text-ink underline decoration-contour underline-offset-[0.35em]"
+                  className="-my-3 inline-flex min-h-11 items-center text-ink underline decoration-contour underline-offset-[0.35em]"
                 >
                   {role.continuedInto.company}
                 </a>

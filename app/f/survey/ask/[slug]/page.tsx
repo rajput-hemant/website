@@ -4,9 +4,10 @@ import { notFound } from "next/navigation";
 import { EntryMark } from "@/flavors/survey/components/ask/benchmark-disc";
 import { ChatThread } from "@/flavors/survey/components/ask/chat-thread";
 import { entryLabel } from "@/flavors/survey/components/ask/entry-number";
+import { GroundBand } from "@/flavors/survey/components/sheet/ground-band";
+import { SheetHead } from "@/flavors/survey/components/sheet/sheet-head";
 import { Page } from "@/flavors/survey/components/site/page";
 import { Container } from "@/flavors/survey/components/ui/container";
-import { PageHeader } from "@/flavors/survey/components/ui/page-header";
 import { getRelief } from "@/flavors/survey/lib/sheet";
 
 import { visitorName } from "@/lib/ask/format";
@@ -54,15 +55,16 @@ export default async function QuestionPage({
   return (
     <Page>
       <OwnerProvider>
-        <PageHeader
-          kicker={label}
+        <SheetHead
+          current="/ask"
+          place={label}
           mark={<EntryMark />}
           title={
             question.by === "owner"
               ? `A note from ${site.handle}`
               : `A conversation with ${visitorName(question.authorName)}`
           }
-          meta={[
+          facts={[
             {
               label: "Written",
               value: (
@@ -73,13 +75,16 @@ export default async function QuestionPage({
             },
             { label: "Replies", value: repliesLabel(question.replies.length) },
           ]}
-          scene={{
-            relief,
-            route: "entry",
-            target: String(number),
-            notebook: { count: questions.length, entry: number },
-          }}
         />
+        <Container className="mt-8">
+          <GroundBand
+            relief={relief}
+            route="entry"
+            target={String(number)}
+            notebook={{ count: questions.length, entry: number }}
+            caption="The notebook's cairn, on the current summit"
+          />
+        </Container>
         <Container className="mt-12 max-w-[64rem]">
           <ChatThread thread={question} label={label} standalone />
           <footer className="mt-16 flex flex-wrap items-center justify-between gap-4 border-t-[1.5px] border-rule-strong pt-6">

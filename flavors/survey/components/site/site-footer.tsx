@@ -2,6 +2,7 @@ import Link from "next/link";
 import { CopyEmail } from "@/flavors/survey/components/site/copy-email";
 import { VisitorCounter } from "@/flavors/survey/components/visitor-counter";
 import { places } from "@/flavors/survey/content";
+import { getRevised } from "@/flavors/survey/lib/sheet";
 
 import { getProfile, getSiteIdentity } from "@/lib/data";
 import { isSanityConfigured } from "@/lib/env";
@@ -23,7 +24,7 @@ export async function SiteFooter() {
   const site = await getSiteIdentity();
   const profile = await getProfile();
   const social = profile.links.filter((link) => SOCIAL.has(link.label));
-  const edition = formatMonthYear(new Date());
+  const edition = formatMonthYear(await getRevised());
 
   return (
     <footer data-print="hide" className="mt-section">

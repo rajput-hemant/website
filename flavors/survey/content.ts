@@ -11,7 +11,7 @@ export type Place = NavItem & {
  * Every page as a part of the survey: the header nav is Projects to About;
  * the rest are reached from the footer and ⌘K.
  */
-export const places = [
+export const places: readonly Place[] = [
   { href: "/", label: "Home", key: "h", sheet: "The sheet" },
   { href: "/projects", label: "Projects", key: "p", sheet: "Gazetteer" },
   { href: "/work", label: "Experience", key: "e", sheet: "Transects" },
@@ -20,7 +20,7 @@ export const places = [
   { href: "/now", label: "Now", key: "n", sheet: "Revision notes" },
   { href: "/ask", label: "Ask", key: "k", sheet: "Field notebook" },
   { href: "/resume", label: "Resume", key: "r", sheet: "Printed sheet" },
-] as const satisfies readonly Place[];
+];
 
 /** Primary navigation, in display order. */
 export const nav = places.slice(1, 5);

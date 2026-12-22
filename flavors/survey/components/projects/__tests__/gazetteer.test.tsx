@@ -9,8 +9,10 @@ import type { Project } from "@/lib/data/types";
 
 const relief = buildRelief(experience, projects, new Date(2026, 8, 20));
 
+const base = projects[0];
+if (!base) throw new Error("fallback projects are empty");
 const undated: Project = {
-  ...projects[0]!,
+  ...base,
   id: "undated",
   slug: "undated",
   name: "Undated site",

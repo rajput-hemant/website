@@ -1,10 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { GroundBand } from "@/flavors/survey/components/sheet/ground-band";
+import { SheetHead } from "@/flavors/survey/components/sheet/sheet-head";
 import { Page } from "@/flavors/survey/components/site/page";
 import { Container } from "@/flavors/survey/components/ui/container";
-import { PageHeader } from "@/flavors/survey/components/ui/page-header";
-import { SectionHead } from "@/flavors/survey/components/ui/section-head";
 import { RoleTransect } from "@/flavors/survey/components/work/role-transect";
+import {
+  CutMark,
+  SectionCut,
+} from "@/flavors/survey/components/work/section-cut";
 import { isoMonth } from "@/flavors/survey/lib/relief";
 import { getRelief } from "@/flavors/survey/lib/sheet";
 
@@ -32,12 +36,13 @@ export default async function WorkPage() {
 
   return (
     <Page>
-      <PageHeader
-        kicker="Transects"
+      <SheetHead
+        current="/work"
+        place="Transects"
         title="Experience"
-        lede={page.description}
-        meta={[
-          { label: "Summits", value: String(relief.summits.length) },
+        lede="Where I've worked and what I built there, newest first: each role a hill as high as its months."
+        facts={[
+          { label: "Summits", value: relief.summits.length },
           {
             label: "Most at once",
             value: `${relief.peak.count}, from ${formatMonthYear(isoMonth(relief.peak.month))}`,
@@ -51,19 +56,33 @@ export default async function WorkPage() {
               ]
             : []),
         ]}
-        scene={{ relief, route: "work" }}
       />
+      <Container className="mt-8">
+        <GroundBand
+          relief={relief}
+          route="work"
+          caption="The employment massif, rows 05 to 09"
+          overlay={<CutMark relief={relief} />}
+        />
+        <SectionCut relief={relief} />
+      </Container>
       <Container
         as="section"
         aria-labelledby="transects-heading"
         className="mt-section"
       >
-        <SectionHead
-          id="transects-heading"
-          kicker="Employment · rows 05 to 09"
-          title="Every ridge, newest first"
-          aside="Shading beyond a role's outline is another role running alongside"
-        />
+        <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-2 border-b-[1.5px] border-rule-strong pb-3">
+          <h2
+            id="transects-heading"
+            className="spaced text-h3 tracking-[0.2em]"
+          >
+            Every ridge, newest first
+          </h2>
+          <p className="max-w-[44ch] font-serif text-sm text-ink-soft italic">
+            Shading beyond a role&apos;s outline is another role running
+            alongside
+          </p>
+        </div>
         <div>
           {experience.map((role) => {
             const summit = byId.get(role.id);
@@ -81,7 +100,7 @@ export default async function WorkPage() {
           Skills and education are in the{" "}
           <Link
             href="/about"
-            className="text-ink underline decoration-contour underline-offset-[0.35em] fine:hover:text-water"
+            className="-my-3 inline-flex min-h-11 items-center text-ink underline decoration-contour underline-offset-[0.35em] fine:hover:text-water"
           >
             survey history
           </Link>

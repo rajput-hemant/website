@@ -193,13 +193,6 @@ export function SheetGround({
         height={Y1 - Y0}
         className="fill-sheet"
       />
-      <rect
-        x={X0}
-        y={Y1}
-        width={X1 - X0}
-        height="12"
-        className="fill-wall opacity-50"
-      />
       <g className="fill-none stroke-grid" strokeWidth="0.7">
         <path
           d={`${years.map((x) => `M${x.toFixed(1)} ${Y0}V${Y1}`).join("")}${rows

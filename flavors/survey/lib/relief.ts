@@ -30,16 +30,16 @@ export const SHEET = {
   /** Ten northing rows of 46 units; rows 05 to 09 are employment. */
   ROW: 46,
   BOUNDARY: 230,
-} as const;
+};
 
 /** Relative spread of a hill east to west, as a share of its time span. */
 const EAST_SPREAD = 0.375;
-const LANE_TOP = 36;
-const LANE_BOTTOM = 212;
+export const LANE_TOP = 36;
+export const LANE_BOTTOM = 212;
 const SITE_TOP = 262;
 const SITE_BOTTOM = 436;
 
-const MONTHS = [
+const MONTHS: readonly string[] = [
   "JAN",
   "FEB",
   "MAR",
@@ -52,7 +52,7 @@ const MONTHS = [
   "OCT",
   "NOV",
   "DEC",
-] as const;
+];
 
 export type Summit = {
   id: string;
@@ -60,10 +60,10 @@ export type Summit = {
   title: string;
   /** Months since year 0, the first month of the role. */
   start: number;
-  /** First month after the role, or today's month for the current role. */
+  /** First month after the role (the month after today for the current role); `end - 1` is its last month. */
   end: number;
   current: boolean;
-  /** Months in the role: the height of the hill. */
+  /** Months in the role, counted as the resume counts them (Jan to Mar is 3): the height of the hill. */
   h: number;
   x: number;
   p: number;
@@ -82,8 +82,10 @@ export type Site = {
   featured: boolean;
   x: number;
   p: number;
-  /** "22 02": year, then northing row. */
+  /** "225 021": a six-figure grid ref, unique on the sheet. */
   ref: string;
+  /** Which side of its symbol the name is lettered, clear of every other name. */
+  side: LabelSide;
 };
 
 /**
@@ -158,17 +160,19 @@ export const eastingOf = (relief: Pick<Relief, "from" | "yearW">, m: number) =>
 export const monthAt = (relief: Pick<Relief, "from" | "yearW">, x: number) =>
   ((x - SHEET.X0) / relief.yearW + relief.from) * 12;
 
-/** Northing row 0 (south) to 9 (north). */
-export const rowOf = (p: number) => clamp(9 - Math.floor(p / SHEET.ROW), 0, 9);
-
-/** "24 03": the grid square a point falls in. */
+/**
+ * "247 064": a six-figure grid ref, as surveyors give one. Easting is the
+ * year and its tenth, northing the row and its tenth; two points share a
+ * ref only when they stand within a tenth of a square of each other.
+ */
 export function gridRef(
   relief: Pick<Relief, "from" | "yearW">,
   x: number,
   p: number
 ): string {
-  const year = Math.floor(monthAt(relief, x) / 12);
-  return `${String(year % 100).padStart(2, "0")} ${String(rowOf(p)).padStart(2, "0")}`;
+  const e = Math.floor((monthAt(relief, x) / 12) * 10);
+  const n = Math.floor(clamp(100 - (p / SHEET.ROW) * 10, 0, 99.9));
+  return `${String(e % 1000).padStart(3, "0")} ${String(n).padStart(3, "0")}`;
 }
 
 /** Screen y on the sheet for a ground point at height `h`. */
@@ -243,10 +247,11 @@ export function buildRelief(
   const starts = surveyedYears(experience, projects);
   const from = starts.length ? Math.min(...starts) : today.getFullYear();
 
+  // A role's last month counts, as the resume counts it: Jan to Mar is 3 months.
   const spans = experience.map((role) => {
     const start = monthIndex(role.startDate);
-    const end = role.endDate ? monthIndex(role.endDate) : now;
-    return { start, end: Math.max(end, start + 1) };
+    const last = role.endDate ? monthIndex(role.endDate) : now;
+    return { start, end: Math.max(last, start) + 1 };
   });
   const to = Math.max(
     Math.floor(now / 12) + 1,
@@ -257,7 +262,7 @@ export function buildRelief(
   const frame = { from, yearW };
   const lanes = assignLanes(spans);
   const summits: Summit[] = experience.map((role, i) => {
-    const { start, end } = spans[i]!;
+    const { start, end } = spans[i] ?? { start: now, end: now + 1 };
     return {
       id: role.id,
       company: role.company,
@@ -267,12 +272,11 @@ export function buildRelief(
       current: !role.endDate,
       h: end - start,
       x: eastingOf(frame, (start + end) / 2),
-      p: lanes[i]!,
+      p: lanes[i] ?? 0,
       sx: ((end - start) / 12) * yearW * EAST_SPREAD,
-      label: "above" as const,
+      label: "above",
     };
   });
-  placeLabels(summits);
 
   const byYear = new Map<number, Project[]>();
   for (const project of [...surveyed].sort((a, b) =>
@@ -298,10 +302,13 @@ export function buildRelief(
         x,
         p,
         ref: gridRef(frame, x, p),
+        side: "r",
       });
     });
   }
-  sites.sort((a, b) => a.x - b.x);
+  // Grid order: the printed ref, easting then northing.
+  sites.sort((a, b) => a.ref.localeCompare(b.ref));
+  placeLabels(summits, sites);
 
   let peak = { count: 0, month: now };
   for (let m = from * 12; m <= now; m++) {
@@ -334,16 +341,67 @@ export function markBox(s: Summit) {
   return { x0: s.x - 4, x1: s.x + 22, y0: y - 7, y1: y + 7 };
 }
 
-/** Letters the tallest summits first; a name that would touch one already placed goes below its summit. */
-function placeLabels(summits: Summit[]) {
-  const placed: ReturnType<typeof labelBox>[] = summits.map(markBox);
-  const hits = (b: ReturnType<typeof labelBox>) =>
-    placed.some(
-      (o) => b.x0 < o.x1 && o.x0 < b.x1 && b.y0 < o.y1 && o.y0 < b.y1
-    );
+export type Box = { x0: number; x1: number; y0: number; y1: number };
+export type LabelSide = "r" | "l" | "a" | "b";
+
+const overlaps = (a: Box, b: Box) =>
+  a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+
+/** Screen box of a site's name (and its status line), lettered on `side` of its symbol. */
+export function siteLabelBox(
+  site: Pick<Site, "x" | "p" | "name" | "status">,
+  side: LabelSide
+): Box {
+  const w = site.name.length * (site.status === "archived" ? 7.4 : 6.6) + 4;
+  const tall = site.status === "archived" || site.status === "wip" ? 32 : 18;
+  const y = screenY(site.p);
+  if (side === "a" || side === "b") {
+    const y0 = side === "a" ? y - 12 - tall : y + 10;
+    return { x0: site.x - w / 2, x1: site.x + w / 2, y0, y1: y0 + tall };
+  }
+  const x0 = side === "r" ? site.x + 9 : site.x - 9 - w;
+  return { x0, x1: x0 + w, y0: y - 10, y1: y - 10 + tall };
+}
+
+/** Every box on the sheet that a loose label must stay off. */
+export function sheetBoxes(relief: Pick<Relief, "summits" | "sites">): Box[] {
+  return [
+    ...relief.summits.flatMap((s) => [markBox(s), labelBox(s)]),
+    ...relief.sites.flatMap((s) => [
+      { x0: s.x - 8, x1: s.x + 8, y0: screenY(s.p) - 8, y1: screenY(s.p) + 8 },
+      siteLabelBox(s, s.side),
+    ]),
+  ];
+}
+
+/**
+ * Letters the tallest summits first; a name that would touch one already
+ * placed goes below its summit. Then each site's name tries the right of
+ * its symbol, then the left, above and below, and keeps the first side that
+ * touches nothing (or the least crowded one).
+ */
+function placeLabels(summits: Summit[], sites: Site[]) {
+  const placed: Box[] = summits.map(markBox);
+  const count = (b: Box) => placed.filter((o) => overlaps(b, o)).length;
   for (const s of [...summits].sort((a, b) => b.h - a.h)) {
-    if (hits(labelBox(s))) s.label = "below";
+    if (count(labelBox(s))) s.label = "below";
     placed.push(labelBox(s));
+  }
+  for (const site of sites) {
+    const y = screenY(site.p);
+    placed.push({ x0: site.x - 8, x1: site.x + 8, y0: y - 8, y1: y + 8 });
+  }
+  for (const site of sites) {
+    const sides: LabelSide[] = ["r", "l", "a", "b"];
+    let best = sides.map((side) => ({
+      side,
+      n:
+        count(siteLabelBox(site, side)) +
+        (siteLabelBox(site, side).x1 > SHEET.X1 ? 9 : 0),
+    }));
+    best = best.filter((c) => c.n === Math.min(...best.map((o) => o.n)));
+    site.side = best[0]?.side ?? "r";
+    placed.push(siteLabelBox(site, site.side));
   }
 }
 
@@ -386,10 +444,17 @@ export function readout(relief: Relief, x: number, p: number) {
     };
   }
   const where = `${monthLabel(m)} · GRID ${gridRef(relief, x, p)}`;
-  const site = relief.sites.find(
-    (s) => Math.hypot(s.x - x, (s.p - p) * SHEET.YS) < 14
-  );
+  const near = (s: { x: number; p: number }) =>
+    Math.hypot(s.x - x, (s.p - p) * SHEET.YS) < 14;
+  const site = relief.sites.find(near);
   if (site) return { where, what: site.name };
+  const summit = relief.summits.find(near);
+  if (summit) {
+    return {
+      where,
+      what: `${summit.company}, ${summit.h} months${summit.current ? " and rising" : ""}`,
+    };
+  }
   const n = rolesRunning(relief, m).length;
   return {
     where,
@@ -398,7 +463,13 @@ export function readout(relief: Relief, x: number, p: number) {
 }
 
 /** Loupe ring radii, in sheet units. */
-export const LOUPE = { RX: 84, RY: 76 } as const;
+export const LOUPE = { RX: 84, RY: 76 };
+
+export type ReadoutPlace = {
+  x: number;
+  anchor: "start" | "middle" | "end";
+  lines: [number, number];
+};
 
 /**
  * Where the loupe's two readout lines go, relative to the lens centre. On
@@ -406,21 +477,37 @@ export const LOUPE = { RX: 84, RY: 76 } as const;
  * screens they sit under it, or over it when under would run off the foot
  * of the sheet.
  */
-export function readoutPlacement(x: number, p: number, narrow: boolean) {
+export function readoutPlacement(
+  x: number,
+  p: number,
+  narrow: boolean,
+  avoid: readonly Box[] = []
+): ReadoutPlace {
   if (!narrow) {
-    const right = x < SHEET.W * 0.72;
+    // Beside the lens, on the side with room and the fewest names under it.
+    const y = screenY(p);
+    const box = (right: boolean): Box => ({
+      x0: right ? x + LOUPE.RX + 8 : x - LOUPE.RX - 168,
+      x1: right ? x + LOUPE.RX + 168 : x - LOUPE.RX - 8,
+      y0: y - 16,
+      y1: y + 20,
+    });
+    const crowd = (right: boolean) =>
+      avoid.filter((o) => overlaps(box(right), o)).length +
+      (box(right).x1 > SHEET.W || box(right).x0 < 0 ? 9 : 0);
+    const right = crowd(true) <= crowd(false);
     return {
       x: right ? LOUPE.RX + 8 : -(LOUPE.RX + 8),
-      anchor: right ? ("start" as const) : ("end" as const),
-      lines: [-4, 14] as const,
+      anchor: right ? "start" : "end",
+      lines: [-4, 14],
     };
   }
-  const below = [LOUPE.RY + 24, LOUPE.RY + 42] as const;
+  const below: [number, number] = [LOUPE.RY + 24, LOUPE.RY + 42];
   const fits = screenY(p) + below[1] + 6 <= SHEET.H;
   return {
     x: 0,
-    anchor: "middle" as const,
-    lines: fits ? below : ([-(LOUPE.RY + 30), -(LOUPE.RY + 12)] as const),
+    anchor: "middle",
+    lines: fits ? below : [-(LOUPE.RY + 30), -(LOUPE.RY + 12)],
   };
 }
 
@@ -447,13 +534,14 @@ export function contour(hills: readonly Hill[], level: number): Ring[] {
     v.push(row);
   }
 
+  const g = (i: number, j: number) => v[j]?.[i] ?? 0;
   // Edge ids: horizontal edge (i, j) to (i+1, j) is "h i j"; vertical is "v i j".
   const at = (key: string): [number, number] => {
     const [kind, si, sj] = key.split(" ");
     const i = Number(si);
     const j = Number(sj);
-    const a = v[j]![i]!;
-    const b = kind === "h" ? v[j]![i + 1]! : v[j + 1]![i]!;
+    const a = g(i, j);
+    const b = kind === "h" ? g(i + 1, j) : g(i, j + 1);
     const t = (level - a) / (b - a);
     return kind === "h" ? [xs(i) + STEP * t, ps(j)] : [xs(i), ps(j) + STEP * t];
   };
@@ -466,18 +554,17 @@ export function contour(hills: readonly Hill[], level: number): Ring[] {
 
   for (let j = 0; j < rows; j++) {
     for (let i = 0; i < cols; i++) {
-      const tl = v[j]![i]! >= level;
-      const tr = v[j]![i + 1]! >= level;
-      const br = v[j + 1]![i + 1]! >= level;
-      const bl = v[j + 1]![i]! >= level;
+      const tl = g(i, j) >= level;
+      const tr = g(i + 1, j) >= level;
+      const br = g(i + 1, j + 1) >= level;
+      const bl = g(i, j + 1) >= level;
       const top = `h ${i} ${j}`;
       const bottom = `h ${i} ${j + 1}`;
       const left = `v ${i} ${j}`;
       const right = `v ${i + 1} ${j}`;
       const code = (tl ? 8 : 0) | (tr ? 4 : 0) | (br ? 2 : 0) | (bl ? 1 : 0);
       const mid =
-        (v[j]![i]! + v[j]![i + 1]! + v[j + 1]![i + 1]! + v[j + 1]![i]!) / 4 >=
-        level;
+        (g(i, j) + g(i + 1, j) + g(i + 1, j + 1) + g(i, j + 1)) / 4 >= level;
       switch (code) {
         case 1:
         case 14:
@@ -556,13 +643,35 @@ export function contour(hills: readonly Hill[], level: number): Ring[] {
 
 const r1 = (n: number) => Math.round(n * 10) / 10;
 
-/** A ring as SVG path data on the sheet, at ground level (lift it with a transform). */
+/**
+ * A ring as SVG path data on the sheet, at ground level (lift it with a
+ * transform). Marching squares gives a polygon on a 10-unit grid; it is
+ * drawn through those points as a Catmull-Rom curve, so the flat poster's
+ * contours are as smooth as the relief's.
+ */
 export function ringPath(rings: Ring[]): string {
   return rings
-    .map(
-      (ring) =>
-        `M${ring.points.map(([x, p]) => `${r1(x)} ${r1(screenY(p))}`).join("L")}${ring.closed ? "Z" : ""}`
-    )
+    .map(({ points, closed }) => {
+      const n = points.length;
+      const pt = (i: number): [number, number] => {
+        const k = closed ? ((i % n) + n) % n : clamp(i, 0, n - 1);
+        const q = points[k] ?? [0, 0];
+        return [q[0], screenY(q[1])];
+      };
+      if (n < 3) {
+        return `M${points.map(([x, p]) => `${r1(x)} ${r1(screenY(p))}`).join("L")}`;
+      }
+      const [sx, sy] = pt(0);
+      let d = `M${r1(sx)} ${r1(sy)}`;
+      for (let i = 0; i < (closed ? n : n - 1); i++) {
+        const [ax, ay] = pt(i - 1);
+        const [bx, by] = pt(i);
+        const [cx, cy] = pt(i + 1);
+        const [ex, ey] = pt(i + 2);
+        d += `C${r1(bx + (cx - ax) / 6)} ${r1(by + (cy - ay) / 6)} ${r1(cx - (ex - bx) / 6)} ${r1(cy - (ey - by) / 6)} ${r1(cx)} ${r1(cy)}`;
+      }
+      return closed ? `${d}Z` : d;
+    })
     .join("");
 }
 

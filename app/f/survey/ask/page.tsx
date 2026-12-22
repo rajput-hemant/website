@@ -4,10 +4,10 @@ import { ChatComposer } from "@/flavors/survey/components/ask/chat-composer";
 import { ChatFeed } from "@/flavors/survey/components/ask/chat-feed";
 import { ModerationStrip } from "@/flavors/survey/components/ask/moderation-strip";
 import { PendingThreads } from "@/flavors/survey/components/ask/pending-echo";
+import { GroundBand } from "@/flavors/survey/components/sheet/ground-band";
+import { SheetHead } from "@/flavors/survey/components/sheet/sheet-head";
 import { Page } from "@/flavors/survey/components/site/page";
 import { Container } from "@/flavors/survey/components/ui/container";
-import { PageHeader } from "@/flavors/survey/components/ui/page-header";
-import { SectionHead } from "@/flavors/survey/components/ui/section-head";
 import { getRelief } from "@/flavors/survey/lib/sheet";
 
 import { loadAskList } from "@/lib/ask/pages/load";
@@ -36,11 +36,12 @@ export default async function AskPage() {
   return (
     <Page>
       <OwnerProvider>
-        <PageHeader
-          kicker="Field notebook"
+        <SheetHead
+          current="/ask"
+          place="Field notebook"
           title="Ask"
           lede="Curious about something I built, how I work, or anything else? Write it in the notebook, or reply to an entry already there."
-          meta={[
+          facts={[
             { label: "Entries", value: String(total) },
             {
               label: "Feed",
@@ -54,8 +55,15 @@ export default async function AskPage() {
               ),
             },
           ]}
-          scene={{ relief, route: "ask", notebook: { count: total } }}
         />
+        <Container className="mt-8">
+          <GroundBand
+            relief={relief}
+            route="ask"
+            notebook={{ count: total }}
+            caption="The notebook's cairn, on the current summit"
+          />
+        </Container>
 
         <Container
           as="section"
@@ -94,12 +102,19 @@ export default async function AskPage() {
           aria-labelledby="entries-heading"
           className="mt-section"
         >
-          <SectionHead
-            id="entries-heading"
-            kicker="Entries"
-            title="Latest conversations"
-            aside={total > 0 ? `${total} written` : undefined}
-          />
+          <div className="flex flex-wrap items-end justify-between gap-4 border-b-[1.5px] border-rule-strong pb-3">
+            <h2
+              id="entries-heading"
+              className="spaced text-h3 tracking-[0.2em]"
+            >
+              Latest conversations
+            </h2>
+            {total > 0 ? (
+              <p className="caps text-ink-faint tabular-nums">
+                {total} written
+              </p>
+            ) : null}
+          </div>
           <div className="mt-8">
             <PendingThreads publishedSlugs={items.map((item) => item.slug)} />
             <ChatFeed threads={items} startNumber={total} />

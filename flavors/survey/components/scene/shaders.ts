@@ -11,6 +11,7 @@ uniform vec4 uHills[${MAX_HILLS}];
 uniform int uCount;
 uniform vec2 uLoupe;
 uniform float uRadius;
+uniform float uMag;
 uniform float uCoast;
 uniform float uHeight;
 uniform int uHot;
@@ -51,13 +52,15 @@ void main() {
   vec2 e = q - uLoupe;
   float r = length(e * vec2(1.0, 0.9));
   bool lensed = uRadius > 0.0 && r < uRadius;
-  float k = lensed ? 0.5 + 0.5 * (r * r) / (uRadius * uRadius) : 1.0;
+  // uMag eases the magnification in: none while the lens rests, so the
+  // live relief matches the flat poster it replaces.
+  float k = lensed ? 1.0 - uMag * 0.5 * (1.0 - (r * r) / (uRadius * uRadius)) : 1.0;
   vec2 s = uLoupe + e * k;
   vec3 hg = q.x > uCoast ? vec3(0.0) : hills(s);
   float h = hg.x;
   // The slope at q is the hill's gradient at s through the lens (chain rule).
   vec2 g = hg.yz;
-  if (lensed) g = k * g + e * vec2(1.0, 0.81) * dot(e, g) / (uRadius * uRadius);
+  if (lensed) g = k * g + uMag * e * vec2(1.0, 0.81) * dot(e, g) / (uRadius * uRadius);
   vN = normalize(vec3(-g.x * uHeight, 1.0, -g.y * uHeight));
   vHot = q.x > uCoast ? 0.0 : owns(uHot, s, h);
   vCur = q.x > uCoast ? 0.0 : owns(uCurrent, s, h);
@@ -82,7 +85,9 @@ uniform float uX0;
 uniform float uYearW;
 uniform vec2 uLoupe;
 uniform float uRing;
-uniform float uRadius;
+uniform vec3 uLens;
+uniform vec3 uSun;
+uniform float uInterval;
 uniform float uHotMix;
 uniform vec4 uCut;
 uniform float uRevision;
@@ -114,7 +119,10 @@ void main() {
     float lv = floor(f);
     c = lv < 1.0 ? uPaper : uTints[int(clamp(lv - 1.0, 0.0, 7.0))];
     // Shade only darkens, so lit slopes never glare brighter than the paper.
-    c *= 0.9 + 0.12 * clamp(dot(normalize(vN), normalize(vec3(-0.55, 0.75, -0.45))), -1.0, 0.6);
+    // The light is uSun (the sun the reader drags); squared, because the
+    // shade is applied in linear light and should read as it did in sRGB.
+    float shade = 0.9 + 0.12 * clamp(dot(normalize(vN), uSun), -1.0, 0.6);
+    c *= shade * shade * shade;
     vec2 g = vec2((vP.x - uX0) / uYearW, vP.y / 46.0);
     c = mix(c, uGrid, max(line(g.x, 1.0), line(g.y, 1.0)) * 0.35);
     float dash = step(fract(vP.x / 15.5), 0.55);
@@ -125,8 +133,12 @@ void main() {
     float strip = step(uCoast - 10.0, vP.x) * 0.4;
     c = mix(c, uRevColor, max(hatch, strip) * uRevision);
     float hot = vHot * uHotMix;
-    float index = (mod(floor(f + 0.5), 4.0) == 0.0 ? 2.4 : 1.2) * (1.0 + 0.6 * hot);
-    c = mix(c, mix(uContour, uGrid, hot), line(f, index) * step(0.5, f) * 0.95);
+    // Contours every uInterval months (the reader can ease it from 1 to 4);
+    // index contours stay every 8 months, heavier.
+    float weight = 1.0 + 0.6 * hot;
+    float minor = line(vH / uInterval, 1.2 * weight) * step(0.5 * uInterval, vH);
+    float major = line(vH / 8.0, 2.4 * weight) * step(4.0, vH);
+    c = mix(c, mix(uContour, uGrid, hot), max(minor, major) * 0.95);
     // The section line a work transect cuts, under the cutting plane.
     float cut = 1.0 - smoothstep(1.5, 1.5 + fwidth(vP.y) * 1.5, abs(vP.y - uCut.x));
     cut *= step(uCut.y, vP.x) * step(vP.x, uCut.z);
@@ -136,16 +148,21 @@ void main() {
   }
 
   if (uRing > 0.0) {
-    vec2 d = vP - uLoupe;
-    d.y *= 0.9;
+    // Drawn in screen space (uLens: centre and radius in device pixels), so
+    // the ring stays a circle however the ground under it leans.
+    vec2 d = gl_FragCoord.xy - uLens.xy;
     float r = length(d);
-    float ring = 1.0 - smoothstep(0.0, fwidth(r) * 1.4, abs(r - uRadius));
-    float halo = 1.0 - smoothstep(0.0, fwidth(r) * 1.0, abs(r - uRadius - 4.0));
-    float cross = (1.0 - smoothstep(0.0, fwidth(d.x) * 1.2, abs(d.x))) * step(abs(d.y), 5.0)
-      + (1.0 - smoothstep(0.0, fwidth(d.y) * 1.2, abs(d.y))) * step(abs(d.x), 5.0);
+    // uRing is the device pixel ratio here: one CSS pixel.
+    float px = uRing;
+    float ring = 1.0 - smoothstep(0.0, 1.2 * px, abs(r - uLens.z));
+    float halo = 1.0 - smoothstep(0.0, 0.8 * px, abs(r - uLens.z - 4.0 * px));
+    float tick = 5.0 * px;
+    float cross = (1.0 - smoothstep(0.0, 0.9 * px, abs(d.x))) * step(abs(d.y), tick)
+      + (1.0 - smoothstep(0.0, 0.9 * px, abs(d.y))) * step(abs(d.x), tick);
     c = mix(c, uInk, clamp(ring + halo * 0.45 + cross, 0.0, 1.0) * 0.9);
   }
 
   gl_FragColor = vec4(c, 1.0);
+  #include <colorspace_fragment>
 }
 `;

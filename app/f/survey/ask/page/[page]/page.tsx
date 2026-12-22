@@ -3,10 +3,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AskPagination } from "@/flavors/survey/components/ask/ask-pagination";
 import { ChatFeed } from "@/flavors/survey/components/ask/chat-feed";
+import { SheetHead } from "@/flavors/survey/components/sheet/sheet-head";
 import { Page } from "@/flavors/survey/components/site/page";
 import { Container } from "@/flavors/survey/components/ui/container";
-import { PageHeader } from "@/flavors/survey/components/ui/page-header";
-import { getRelief } from "@/flavors/survey/lib/sheet";
 
 import {
   askListMetadata,
@@ -36,16 +35,14 @@ export default async function AskListPage({
   const resolved = await resolveAskPage((await params).page);
   if (!resolved) notFound();
   const { page, pageCount } = resolved;
-  const [{ items, total }, relief] = await Promise.all([
-    loadAskList(page),
-    getRelief(),
-  ]);
+  const { items, total } = await loadAskList(page);
 
   return (
     <Page>
       <OwnerProvider>
-        <PageHeader
-          kicker="Field notebook"
+        <SheetHead
+          current="/ask"
+          place="Field notebook"
           title="Earlier entries"
           lede={
             <>
@@ -59,8 +56,7 @@ export default async function AskListPage({
               .
             </>
           }
-          meta={[{ label: "Leaf", value: `${page} of ${pageCount}` }]}
-          scene={{ relief, route: "ask", notebook: { count: total } }}
+          facts={[{ label: "Leaf", value: `${page} of ${pageCount}` }]}
         />
         <Container className="mt-12">
           <ChatFeed
