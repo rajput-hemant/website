@@ -37,15 +37,11 @@ function currentHash(): string | null {
   }
 }
 
-/** The Navigation API's target, where the browser has one. */
-function navigationTarget(): EventTarget | undefined {
-  const navigation: unknown = Reflect.get(window, "navigation");
-  return navigation instanceof EventTarget ? navigation : undefined;
-}
+type NavigationTarget = Window & { navigation?: EventTarget };
 
 /** Calls `onChange` on every hash change, including Next's same-page pushState ones. */
 function subscribeToHash(onChange: () => void) {
-  const navigation = navigationTarget();
+  const navigation = (window as NavigationTarget).navigation;
   window.addEventListener("hashchange", onChange);
   window.addEventListener("popstate", onChange);
   navigation?.addEventListener("navigatesuccess", onChange);
