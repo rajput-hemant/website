@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import { NowItem } from "@/flavors/jacquard/components/now/now-item";
+import { CardHead } from "@/flavors/jacquard/components/site/card-head";
 import { Page } from "@/flavors/jacquard/components/site/page";
-import { Container } from "@/flavors/jacquard/components/ui/container";
-import { PageHeader } from "@/flavors/jacquard/components/ui/page-header";
-import { SectionHead } from "@/flavors/jacquard/components/ui/section-head";
-import { logWeave } from "@/flavors/jacquard/lib/scene/poses";
+import { SceneSlot } from "@/flavors/jacquard/components/site/scene-slot";
+import { cssVars } from "@/flavors/jacquard/lib/css-vars";
+import { logFloats, logWeave } from "@/flavors/jacquard/lib/scene/poses";
+import { count } from "@/flavors/jacquard/lib/text";
 import { cn } from "@/flavors/jacquard/lib/utils";
 import { categoryYarn, yarnClass } from "@/flavors/jacquard/lib/weave";
 
@@ -23,62 +24,130 @@ export function generateMetadata(): Promise<Metadata> {
   return pageMetadata(page);
 }
 
-/** What is on the loom now, then the loom log: one pick added per entry, by year. */
+/** A shuttle, parked at the fell. */
+function Shuttle({ className }: { className?: string }) {
+  return (
+    <svg
+      aria-hidden
+      viewBox="0 0 64 14"
+      className={cn("h-3.5 w-16 overflow-visible", className)}
+    >
+      <path
+        d="M2 7Q14 1 32 1Q50 1 62 7Q50 13 32 13Q14 13 2 7Z"
+        className="fill-walnut"
+      />
+      <rect
+        x="22"
+        y="4.5"
+        width="20"
+        height="5"
+        rx="2.5"
+        className="fill-(--y)"
+      />
+    </svg>
+  );
+}
+
+/**
+ * Now as the fell of the cloth: what is on the loom are the shuttles parked
+ * at the fell line, at the top; below it the log runs down as woven cloth,
+ * one band per entry in its category's yarn and float, with a heading cord
+ * at each year. The cloth itself hangs beside it, woven from the same log.
+ */
 export default async function NowPage() {
   const [now, changelog] = await Promise.all([getNow(), getChangelog()]);
   const years = groupByYear(changelog);
+  const kinds = [...new Set(changelog.map((entry) => entry.category))];
 
   return (
     <Page>
-      <PageHeader
+      <CardHead
         card={6}
         kicker="Loom log"
         title={page.title}
         lede={page.description}
-        meta={[
-          { label: "Updated", value: formatDate(now.updatedAt) },
-          { label: "Log", value: `${changelog.length} picks woven` },
+        facts={[
+          `Updated ${formatDate(now.updatedAt)}`,
+          `${count(changelog.length, "pick")} woven`,
         ]}
-        scene={{
-          route: "now",
-          weave: logWeave(changelog),
-          caption:
-            "The log as cloth: one pick per entry, newest at the rod, in its category's yarn.",
-        }}
       />
 
-      <Container
-        as="section"
-        aria-labelledby="current-heading"
-        className="mt-section"
+      <section
+        aria-labelledby="fell-heading"
+        className="mx-auto mt-12 w-full max-w-[90rem] px-gutter"
       >
-        <SectionHead id="current-heading" title="On the loom" size="h2" />
-        <ol className="mt-2 grid gap-x-10 md:grid-cols-2">
+        <h2 id="fell-heading" className="flex items-center gap-4 label">
+          The fell, where the weaving is now
+          <span
+            aria-hidden
+            className="yarn h-1 flex-1 rounded-full [--y:var(--color-ink-soft)]"
+          />
+        </h2>
+        <ol className="mt-6 grid gap-x-8 gap-y-6 md:grid-cols-2 xl:grid-cols-3">
           {now.items.map((item, i) => (
             <li
               key={item.text}
-              className="grid grid-cols-[4.5rem_minmax(0,1fr)] items-baseline border-b border-rule py-5"
+              className={cn(
+                "grid content-start gap-2 border-l-2 border-(--y) pl-4",
+                yarnClass[i % 2 === 0 ? "ui" : "lang"]
+              )}
             >
-              <span className="label">Pick {pad2(i + 1)}</span>
+              <span className="flex items-center gap-3 label">
+                <Shuttle />
+                Pick {pad2(i + 1)}
+              </span>
               <p className="text-[1.1875rem] leading-snug">
                 <NowItem item={item} />
               </p>
             </li>
           ))}
         </ol>
-      </Container>
+      </section>
 
-      <Container
-        as="section"
-        id="log"
-        aria-labelledby="log-heading"
-        className="mt-section scroll-mt-8"
-      >
-        <SectionHead
-          id="log-heading"
-          title="The log"
-          size="h2"
-          action={
+      <div className="mx-auto mt-section grid w-full max-w-[90rem] gap-x-14 gap-y-10 px-gutter lg:grid-cols-[minmax(14rem,18rem)_minmax(0,1fr)]">
+        <aside
+          aria-label="The cloth on the loom"
+          className="lg:sticky lg:top-6 lg:self-start"
+        >
+          <SceneSlot
+            route="now"
+            weave={logWeave(changelog)}
+            caption="The log as cloth: one pick per entry, newest at the rod, each category in its own yarn and float."
+            className="w-full max-w-[16rem] lg:max-w-none"
+          />
+          <ul className="mt-6 grid gap-2 border-t border-rule pt-4">
+            {kinds.map((category) => {
+              const [up, down] = logFloats[category];
+              return (
+                <li
+                  key={category}
+                  data-scene-item={`yarn:${categoryYarn[category]}`}
+                  className={cn(
+                    "grid grid-cols-[4rem_minmax(0,1fr)] items-center gap-3 font-mono text-[0.6875rem] tracking-[0.04em] text-ink-soft",
+                    yarnClass[categoryYarn[category]]
+                  )}
+                >
+                  <i
+                    aria-hidden
+                    className="float h-2"
+                    style={cssVars({ "--up": up, "--down": down })}
+                  />
+                  {updateCategoryLabels[category]}, {up} over {down}
+                </li>
+              );
+            })}
+          </ul>
+        </aside>
+
+        <section
+          id="log"
+          aria-labelledby="log-heading"
+          className="min-w-0 scroll-mt-8"
+        >
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <h2 id="log-heading" className="text-h2">
+              The log
+            </h2>
             <nav aria-label="Years" className="flex flex-wrap gap-x-5">
               {years.map((year) => (
                 <a
@@ -90,30 +159,34 @@ export default async function NowPage() {
                 </a>
               ))}
             </nav>
-          }
-        />
-        <div>
+          </div>
           {years.map((year) => (
             <section
               key={year.year}
               aria-labelledby={`log-${year.year}`}
-              className="grid gap-x-10 border-b border-rule-strong md:grid-cols-[8rem_minmax(0,1fr)]"
+              className="mt-8"
             >
               <h3
                 id={`log-${year.year}`}
-                className="scroll-mt-8 pt-5 pb-2 text-h3"
+                className="flex scroll-mt-8 items-center gap-4 text-h3"
               >
                 {year.year}
+                <span
+                  aria-hidden
+                  className="yarn h-1.5 flex-1 rounded-full [--y:var(--color-walnut)]"
+                />
               </h3>
-              <ol>
+              <ol className="mt-2">
                 {year.entries.map((entry) => {
                   const n = changelog.length - changelog.indexOf(entry);
+                  const [up, down] = logFloats[entry.category];
+                  const yarn = categoryYarn[entry.category];
                   return (
                     <li
                       key={entry.id}
                       className={cn(
-                        "grid gap-x-5 gap-y-1.5 border-b border-rule py-4 last:border-b-0 sm:grid-cols-[5.5rem_minmax(0,1fr)_9.5rem] sm:items-baseline",
-                        yarnClass[categoryYarn[entry.category]]
+                        "grid gap-x-5 gap-y-1.5 border-b border-rule py-4 sm:grid-cols-[5.5rem_minmax(0,1fr)_minmax(8rem,10rem)] sm:items-baseline",
+                        yarnClass[yarn]
                       )}
                     >
                       <time
@@ -131,14 +204,18 @@ export default async function NowPage() {
                           entry.text
                         )}
                       </p>
-                      <span className="flex items-center gap-2.5 label sm:justify-end">
+                      <span
+                        data-scene-item={`yarn:${yarn}`}
+                        className="grid gap-1.5 label sm:justify-items-end"
+                      >
                         <i
                           aria-hidden
-                          className="yarn h-[5px] w-6 rounded-[3px]"
+                          className="float h-1.5 w-full max-w-[8rem]"
+                          style={cssVars({ "--up": up, "--down": down })}
                         />
                         <span className="whitespace-nowrap">
                           {updateCategoryLabels[entry.category]}
-                          <span className="sr-only">,</span> · {pad2(n)}
+                          <span className="sr-only">,</span> · Pick {pad2(n)}
                         </span>
                       </span>
                     </li>
@@ -147,8 +224,8 @@ export default async function NowPage() {
               </ol>
             </section>
           ))}
-        </div>
-      </Container>
+        </section>
+      </div>
     </Page>
   );
 }

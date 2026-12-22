@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import {
+  endText,
   raises,
   readout,
   sameFocus,
@@ -68,15 +69,17 @@ export function WeaveFocus({ summary }: { summary: DraftSummary }) {
         for (const button of draft.querySelectorAll<HTMLElement>(
           "[data-weave-pick]"
         )) {
+          const isButton = button instanceof HTMLButtonElement;
           const j = num(button.dataset.weavePick);
           const on =
             j === pick ||
             (end >= 0 && (summary.picks[j]?.ends.includes(end) ?? false));
           button.toggleAttribute("data-on", on);
-          button.setAttribute(
-            "aria-pressed",
-            String(pinned?.type === "pick" && pinned.i === j)
-          );
+          if (isButton)
+            button.setAttribute(
+              "aria-pressed",
+              String(pinned?.type === "pick" && pinned.i === j)
+            );
         }
         const line = draft.querySelector<HTMLElement>("[data-draft-readout]");
         if (line)
@@ -173,7 +176,8 @@ export function WeaveFocus({ summary }: { summary: DraftSummary }) {
       );
       const y = ((event.clientY - r.top) / r.height) * rows;
       const pick = Math.floor((y - top) / tall);
-      if (y >= 1 && y < 6) apply({ type: "end", i: x }, true);
+      const shafts = num(grid.dataset.shafts);
+      if (y >= 1 && y < 1 + shafts) apply({ type: "end", i: x }, true);
       else if (pick >= 0 && pick < summary.picks.length)
         apply({ type: "pick", i: pick }, true);
     };
@@ -186,6 +190,45 @@ export function WeaveFocus({ summary }: { summary: DraftSummary }) {
       }
     };
 
+    // The warp-end slider: the keyboard's way to point at a thread. Arrows
+    // move along the ends; Escape lets go of a kept pick and the focus.
+    const key = (event: KeyboardEvent) => {
+      const target = event.target instanceof HTMLElement ? event.target : null;
+      if (event.key === "Escape") {
+        if (pinned && target?.closest(".draft")) {
+          pinned = null;
+          current = null;
+          apply(focusOf(target), false);
+          event.preventDefault();
+        }
+        return;
+      }
+      const slider = target?.closest<HTMLElement>("[data-end-slider]");
+      if (!slider) return;
+      const n = summary.ends.length;
+      const at = num(slider.dataset.weaveEnd);
+      const step: Record<string, number> = {
+        ArrowRight: 1,
+        ArrowUp: 1,
+        ArrowLeft: -1,
+        ArrowDown: -1,
+        PageUp: 5,
+        PageDown: -5,
+      };
+      let next = at;
+      if (event.key === "Home") next = 0;
+      else if (event.key === "End") next = n - 1;
+      else if (event.key in step) next = at + (step[event.key] ?? 0);
+      else return;
+      event.preventDefault();
+      next = Math.min(n - 1, Math.max(0, next));
+      slider.dataset.weaveEnd = String(next);
+      slider.setAttribute("aria-valuenow", String(next + 1));
+      slider.setAttribute("aria-valuetext", endText(summary, next));
+      apply({ type: "end", i: next }, false);
+    };
+
+    document.addEventListener("keydown", key);
     document.addEventListener("pointerover", over);
     document.addEventListener("focusin", over);
     document.addEventListener("pointerout", out);
@@ -195,6 +238,7 @@ export function WeaveFocus({ summary }: { summary: DraftSummary }) {
     document.addEventListener("pointerdown", move);
     document.addEventListener("pointerleave", leave, true);
     return () => {
+      document.removeEventListener("keydown", key);
       document.removeEventListener("pointerover", over);
       document.removeEventListener("focusin", over);
       document.removeEventListener("pointerout", out);

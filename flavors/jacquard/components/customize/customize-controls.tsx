@@ -65,6 +65,7 @@ export function CustomizeControls() {
           value={prefs.theme}
           onValueChange={(theme) => setPrefs({ theme })}
           options={themeOptions}
+          className="flex [&>label]:flex-1"
         />
       </Row>
       <Row label="3D cloth" id={`${id}-scene`}>
@@ -73,9 +74,10 @@ export function CustomizeControls() {
           value={prefs.scene}
           onValueChange={(scene) => setPrefs({ scene })}
           options={sceneOptions}
+          className="flex [&>label]:flex-1"
         />
       </Row>
-      <div className="border-t border-rule pt-3">
+      <div className="grid border-t border-rule [&>label]:py-2.5 [&>label+label]:border-t [&>label+label]:border-rule">
         <Switch
           label="Motion"
           description={
@@ -105,6 +107,7 @@ export function CustomizeControls() {
         )}
         <Switch
           label="Link previews"
+          description="Hover cards on links"
           checked={prefs.linkPreviews}
           onCheckedChange={(linkPreviews) => setPrefs({ linkPreviews })}
         />

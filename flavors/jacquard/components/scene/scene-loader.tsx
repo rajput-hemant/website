@@ -31,12 +31,12 @@ export function SceneLoader({ route }: { route: SceneRoute }) {
       />
       <InspectControl
         target={hostRef}
-        className="pointer-events-none absolute bottom-[6%] left-1/2 z-10 flex -translate-x-1/2 gap-1 rounded-full opacity-0 focus-within:bg-ground/80 focus-within:opacity-100"
+        className="pointer-events-none absolute bottom-0 left-1/2 z-10 flex -translate-x-1/2 gap-1 rounded-full opacity-0 focus-within:bg-ground/80 focus-within:opacity-100"
         buttonClassName="size-11 rounded-full text-lg text-ink outline-offset-2 focus-visible:outline-2 focus-visible:outline-focus"
       />
       <InspectHint
         target={hostRef}
-        className="pointer-events-none absolute bottom-[14%] left-1/2 z-10 m-0 -translate-x-1/2 rounded-full bg-ground/85 px-3 py-1 label whitespace-nowrap"
+        className="pointer-events-none absolute top-0 left-1/2 z-10 m-0 w-max max-w-full -translate-x-1/2 rounded-[2px] bg-ground/85 px-3 py-1 text-center label"
       />
     </div>
   );

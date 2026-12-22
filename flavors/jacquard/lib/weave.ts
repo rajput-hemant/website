@@ -13,7 +13,7 @@ export { pad2 } from "@/lib/pad2";
 export type Kind = "lang" | "ui" | "data" | "run" | "three";
 
 /** Shaft order, bottom to top: shaft 1 is Language. */
-export const KINDS = ["lang", "ui", "data", "run", "three"] as const;
+export const KINDS: readonly Kind[] = ["lang", "ui", "data", "run", "three"];
 
 export const kindNames: Record<Kind, string> = {
   lang: "Language",
@@ -249,7 +249,7 @@ export const categoryYarn: Record<UpdateCategory, Kind> = {
 };
 
 /** Thread colours in the order threads start: the oldest thread is woad. */
-const THREAD_YARNS = ["lang", "run", "data", "ui", "three"] as const;
+const THREAD_YARNS: readonly Kind[] = ["lang", "run", "data", "ui", "three"];
 
 export type ThreadRow = {
   role: Experience;
@@ -378,4 +378,12 @@ export function topEnds(draft: Draft, n: number): End[] {
   return [...draft.ends]
     .sort((a, b) => uses(b) - uses(a) || a.index - b.index)
     .slice(0, n);
+}
+
+/**
+ * The object label's date, the same on every page: the first project in the
+ * draft to the present.
+ */
+export function objectDate(years: { from: number; to: number }): string {
+  return `${years.from} to present`;
 }

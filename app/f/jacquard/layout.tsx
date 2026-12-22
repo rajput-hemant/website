@@ -4,6 +4,7 @@ import "@/flavors/jacquard/styles.css";
 
 import { CommandMenu } from "@/flavors/jacquard/components/command";
 import { PrefsSync } from "@/flavors/jacquard/components/prefs/prefs-sync";
+import { CardChain } from "@/flavors/jacquard/components/site/card-chain";
 import { DeferredShell } from "@/flavors/jacquard/components/site/deferred-shell";
 import { SiteFooter } from "@/flavors/jacquard/components/site/site-footer";
 import { SiteHeader } from "@/flavors/jacquard/components/site/site-header";
@@ -62,8 +63,11 @@ export default async function JacquardLayout({
           <SkipLink />
           <PrefsSync />
           <SiteHeader />
-          {children}
-          <SiteFooter />
+          <CardChain />
+          <div className="lg:pl-rail">
+            {children}
+            <SiteFooter />
+          </div>
           <CommandMenu />
           <DeferredShell />
         </SiteIdentityProvider>

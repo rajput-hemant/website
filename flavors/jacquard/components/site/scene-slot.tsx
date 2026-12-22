@@ -46,7 +46,8 @@ export function SceneSlot({
           aria-hidden
           className="absolute inset-0 transition-opacity duration-(--duration-ui)"
         >
-          <ScenePoster route={route} weave={weave} />
+          {/* A filled slot is wider than 5:6 on the pages that use it, so its height binds. */}
+          <ScenePoster route={route} weave={weave} aspect={fill ? 1 : 5 / 6} />
         </div>
         <LazySceneLoader route={route} />
       </div>

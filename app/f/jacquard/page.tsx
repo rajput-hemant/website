@@ -4,11 +4,12 @@ import { WeaveFocus } from "@/flavors/jacquard/components/draft/weave-focus";
 import { Hero } from "@/flavors/jacquard/components/home/hero";
 import { OnTheLoom } from "@/flavors/jacquard/components/home/on-the-loom";
 import { SwatchCard } from "@/flavors/jacquard/components/projects/swatch-card";
+import { BandHead } from "@/flavors/jacquard/components/site/band-head";
 import { Page } from "@/flavors/jacquard/components/site/page";
 import { Container } from "@/flavors/jacquard/components/ui/container";
-import { SectionHead } from "@/flavors/jacquard/components/ui/section-head";
 import { Threads } from "@/flavors/jacquard/components/work/threads";
 import { summarize } from "@/flavors/jacquard/lib/focus";
+import { count } from "@/flavors/jacquard/lib/text";
 import {
   accessions,
   buildDraft,
@@ -67,10 +68,11 @@ export default async function HomePage() {
         aria-labelledby="threads-heading"
         className="mt-section"
       >
-        <SectionHead
+        <BandHead
+          band={1}
           id="threads-heading"
           title="Experience"
-          aside={`${loom.rows.length} roles · ${loom.threads} threads · ${loom.from} to now`}
+          aside={`${count(loom.rows.length, "role")} · ${count(loom.threads, "thread")} · ${loom.from} to now`}
         />
         <p className="mt-5 mb-10 max-w-[62ch] text-[1.0625rem] text-ink-soft">
           Each colour is one thread of work. When a team moved, I moved with it,
@@ -92,7 +94,8 @@ export default async function HomePage() {
         aria-labelledby="projects-heading"
         className="mt-section"
       >
-        <SectionHead
+        <BandHead
+          band={2}
           id="projects-heading"
           title="Selected projects"
           aside={`Swatch book · ${selected.length} of ${projects.length}`}
@@ -105,7 +108,10 @@ export default async function HomePage() {
         </p>
         <ol className="grid gap-x-7 gap-y-14 sm:grid-cols-2 xl:grid-cols-4">
           {selected.map((project) => (
-            <li key={project.id}>
+            <li
+              key={project.id}
+              className="row-span-5 grid grid-rows-subgrid gap-y-0"
+            >
               <SwatchCard
                 project={project}
                 draft={draft}

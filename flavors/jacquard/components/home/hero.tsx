@@ -5,7 +5,8 @@ import { ExternalLink } from "@/flavors/jacquard/components/ui/external-link";
 import { MuseumLabel } from "@/flavors/jacquard/components/ui/museum-label";
 import { RichText } from "@/flavors/jacquard/components/ui/rich-text";
 import { draftWeave } from "@/flavors/jacquard/lib/scene/poses";
-import { topEnds, type Draft } from "@/flavors/jacquard/lib/weave";
+import { count } from "@/flavors/jacquard/lib/text";
+import { objectDate, topEnds, type Draft } from "@/flavors/jacquard/lib/weave";
 
 import type { Experience, Profile } from "@/lib/data/types";
 
@@ -91,9 +92,7 @@ export function Hero({
           rows={[
             { label: "Maker", value: `${profile.name}, fullstack engineer` },
             { label: "Place", value: `${profile.location}, working remotely` },
-            ...(years
-              ? [{ label: "Date", value: `${years.from} to present` }]
-              : []),
+            ...(years ? [{ label: "Date", value: objectDate(years) }] : []),
             {
               label: "Materials",
               value: topEnds(draft, 5)
@@ -136,7 +135,8 @@ export function Hero({
             <dd>{draft.picks.length} projects</dd>
             <dt className="text-ink-faint">Repeat</dt>
             <dd>
-              {draft.ends.length} ends × {draft.picks.length} picks
+              {count(draft.ends.length, "end")} ×{" "}
+              {count(draft.picks.length, "pick")}
             </dd>
           </dl>
         </div>

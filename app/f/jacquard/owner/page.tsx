@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { OwnerSignIn } from "@/flavors/jacquard/components/ask/owner-sign-in";
+import { CardHead } from "@/flavors/jacquard/components/site/card-head";
 import { Page } from "@/flavors/jacquard/components/site/page";
 import { Container } from "@/flavors/jacquard/components/ui/container";
-import { PageHeader } from "@/flavors/jacquard/components/ui/page-header";
 
 import { OwnerProvider } from "@/components/semantic/ask/owner-provider";
 
@@ -16,12 +16,11 @@ export default function OwnerPage() {
   return (
     <Page>
       <OwnerProvider>
-        <PageHeader
+        <CardHead
           card={null}
           kicker="Maker only"
           title="Owner"
           lede="Sign in with your passphrase to answer on the sampler board and moderate new questions in place."
-          scene={null}
         />
         <Container className="mt-12">
           <OwnerSignIn />

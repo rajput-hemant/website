@@ -1,4 +1,5 @@
 import * as React from "react";
+import { endText } from "@/flavors/jacquard/lib/focus";
 import { cn } from "@/flavors/jacquard/lib/utils";
 import {
   kindNames,
@@ -38,6 +39,7 @@ export function DraftFigure({
   className?: string;
 }) {
   const cols = Math.max(1, draft.ends.length);
+  const first = draft.ends[0];
   const rows = PICKS_AT + draft.picks.length * PICK;
   const rest =
     draft.omitted > 0
@@ -62,93 +64,118 @@ export function DraftFigure({
         className="md:grid md:gap-x-5"
         style={{ gridTemplateColumns: `${cols * 16}px minmax(0, 1fr)` }}
       >
-        <svg
-          data-draft-grid
-          data-cols={cols}
-          data-rows={rows}
-          data-picks-at={PICKS_AT}
-          data-pick={PICK}
-          viewBox={`0 0 ${cols} ${rows}`}
-          role="img"
-          aria-label={`Weaving draft: ${cols} technologies as warp ends, ${draft.picks.length} projects as weft picks. A square is filled where a project uses a technology.`}
-          className="block w-full touch-pan-y overflow-visible md:row-span-4"
-          style={{ aspectRatio: `${cols} / ${rows}` }}
-        >
-          {draft.ends.map((end) => (
-            <rect
-              key={`col-${end.index}`}
-              className={cn("col", yarnClass[end.kind])}
-              data-e={end.index}
-              x={end.index}
-              y={PICKS_AT}
-              width="1"
-              height={draft.picks.length * PICK}
-            />
-          ))}
-          {draft.picks.map((pick) => (
-            <rect
-              key={`row-${pick.index}`}
-              className="row"
-              data-p={pick.index}
-              x="0"
-              y={PICKS_AT + pick.index * PICK}
-              width={cols}
-              height={PICK}
-            />
-          ))}
-          <path
-            d={grid}
-            className="fill-none stroke-rule [stroke-width:1] [vector-effect:non-scaling-stroke]"
-          />
-          <g className="fill-ink-faint font-mono text-[0.56px] max-md:hidden">
-            {ticks.map((n) => (
-              <text key={n} x={n - 0.5} y="0.72" textAnchor="middle">
-                {n}
-              </text>
-            ))}
-          </g>
-          {draft.ends.map((end) => (
-            <rect
-              key={`th-${end.index}`}
-              className={cn("th", yarnClass[end.kind])}
-              data-e={end.index}
-              x={end.index + 0.14}
-              y={1 + (SHAFTS - 1 - KINDS.indexOf(end.kind)) + 0.14}
-              width=".72"
-              height=".72"
-            />
-          ))}
-          <g className="cells">
-            {draft.picks.flatMap((pick) =>
-              pick.ends.map((e) => {
-                const end = draft.ends[e];
-                return end ? (
-                  <rect
-                    key={`c-${pick.index}-${e}`}
-                    className={cn("cell", yarnClass[end.kind])}
-                    data-e={e}
-                    data-p={pick.index}
-                    x={e + 0.1}
-                    y={PICKS_AT + pick.index * PICK + INSET}
-                    width=".8"
-                    height=".8"
-                    style={{ animationDelay: `${e * 14 + pick.index * 24}ms` }}
-                  />
-                ) : null;
-              })
-            )}
-          </g>
-          <rect
-            className="shuttle fill-madder opacity-0"
-            data-top={PICKS_AT}
+        <div className="relative md:row-span-4">
+          <svg
+            data-draft-grid
+            data-cols={cols}
+            data-rows={rows}
+            data-shafts={SHAFTS}
+            data-picks-at={PICKS_AT}
             data-pick={PICK}
-            x="-1.4"
-            y="0"
-            width="1.2"
-            height=".3"
-            rx=".15"
-          />
-        </svg>
+            viewBox={`0 0 ${cols} ${rows}`}
+            role="img"
+            aria-label={`Weaving draft: ${cols} technologies as warp ends, ${draft.picks.length} projects as weft picks. A square is filled where a project uses a technology.`}
+            className="block w-full touch-pan-y overflow-visible"
+            style={{ aspectRatio: `${cols} / ${rows}` }}
+          >
+            {draft.ends.map((end) => (
+              <rect
+                key={`col-${end.index}`}
+                className={cn("col", yarnClass[end.kind])}
+                data-e={end.index}
+                x={end.index}
+                y={PICKS_AT}
+                width="1"
+                height={draft.picks.length * PICK}
+              />
+            ))}
+            {draft.picks.map((pick) => (
+              <rect
+                key={`row-${pick.index}`}
+                className="row"
+                data-p={pick.index}
+                x="0"
+                y={PICKS_AT + pick.index * PICK}
+                width={cols}
+                height={PICK}
+              />
+            ))}
+            <path
+              d={grid}
+              className="fill-none stroke-rule [stroke-width:1] [vector-effect:non-scaling-stroke]"
+            />
+            <g className="fill-ink-faint font-mono text-[0.56px] max-md:hidden">
+              {ticks.map((n) => (
+                <text key={n} x={n - 0.5} y="0.72" textAnchor="middle">
+                  {n}
+                </text>
+              ))}
+            </g>
+            {draft.ends.map((end) => (
+              <rect
+                key={`th-${end.index}`}
+                className={cn("th", yarnClass[end.kind])}
+                data-e={end.index}
+                x={end.index + 0.14}
+                y={1 + (SHAFTS - 1 - KINDS.indexOf(end.kind)) + 0.14}
+                width=".72"
+                height=".72"
+              />
+            ))}
+            <g className="cells">
+              {draft.picks.flatMap((pick) =>
+                pick.ends.map((e) => {
+                  const end = draft.ends[e];
+                  return end ? (
+                    <rect
+                      key={`c-${pick.index}-${e}`}
+                      className={cn("cell", yarnClass[end.kind])}
+                      data-e={e}
+                      data-p={pick.index}
+                      x={e + 0.1}
+                      y={PICKS_AT + pick.index * PICK + INSET}
+                      width=".8"
+                      height=".8"
+                      style={{
+                        animationDelay: `${e * 14 + pick.index * 24}ms`,
+                      }}
+                    />
+                  ) : null;
+                })
+              )}
+            </g>
+            <rect
+              className="shuttle fill-madder opacity-0"
+              data-top={PICKS_AT}
+              data-pick={PICK}
+              x="-1.4"
+              y="0"
+              width="1.2"
+              height=".3"
+              rx=".15"
+            />
+          </svg>
+          {first ? (
+            <div
+              role="slider"
+              tabIndex={0}
+              data-weave-end={0}
+              data-end-slider
+              aria-label="Warp end"
+              aria-orientation="horizontal"
+              aria-valuemin={1}
+              aria-valuemax={cols}
+              aria-valuenow={1}
+              aria-valuetext={endText(draft, 0)}
+              aria-describedby="draft-readout"
+              className="pointer-events-none absolute inset-x-0 rounded-[2px]"
+              style={{
+                top: `${(1 / rows) * 100}%`,
+                height: `${(SHAFTS / rows) * 100}%`,
+              }}
+            />
+          ) : null}
+        </div>
 
         <p className="mt-5 mb-2 label md:m-0 md:self-center md:leading-(--c)">
           Threading, by kind
@@ -167,7 +194,7 @@ export function DraftFigure({
             </li>
           ))}
         </ol>
-        <p className="mt-5 mb-2 label md:m-0 md:self-center md:leading-(--c)">
+        <p className="mt-5 mb-2 label md:m-0 md:mt-3 md:self-center md:leading-(--c)">
           Card chain, one card per pick
         </p>
         <ol

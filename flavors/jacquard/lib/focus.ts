@@ -1,5 +1,6 @@
 import { pad2 } from "@/lib/pad2";
 
+import { count } from "./text";
 import { kindNames, type Draft, type Kind } from "./weave";
 
 /** What the draft is pointing at: one pick (a project) or one end (a technology). */
@@ -43,7 +44,7 @@ export function readout(summary: DraftSummary, focus: Focus): string | null {
   const end = summary.ends[focus.i];
   if (!end) return null;
   const on = summary.picks.filter((pick) => pick.ends.includes(focus.i));
-  return `End ${pad2(focus.i + 1)} · ${end.tech} · ${kindNames[end.kind]} · raised in ${on.length} of ${summary.picks.length} picks: ${on.map((p) => p.name).join(", ")}.`;
+  return `End ${pad2(focus.i + 1)} · ${end.tech} · ${kindNames[end.kind]} · raised in ${on.length} of ${count(summary.picks.length, "pick")}: ${on.map((p) => p.name).join(", ")}.`;
 }
 
 /** Whether an end is raised by the focus: the pick's own ends, or the end itself. */
@@ -52,4 +53,15 @@ export function raises(summary: DraftSummary, focus: Focus, end: number) {
   return focus.type === "pick"
     ? (summary.picks[focus.i]?.ends.includes(end) ?? false)
     : focus.i === end;
+}
+
+/** What the warp-end slider says for an end: its number, technology and shaft. */
+export function endText(
+  summary: { ends: readonly { tech: string; kind: Kind }[] },
+  i: number
+): string {
+  const end = summary.ends[i];
+  return end
+    ? `End ${pad2(i + 1)} of ${summary.ends.length}, ${end.tech}, ${kindNames[end.kind]}`
+    : "";
 }
