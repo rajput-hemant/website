@@ -119,10 +119,11 @@ void main() {
     float lv = floor(f);
     c = lv < 1.0 ? uPaper : uTints[int(clamp(lv - 1.0, 0.0, 7.0))];
     // Shade only darkens, so lit slopes never glare brighter than the paper.
-    // The light is uSun (the sun the reader drags); squared, because the
-    // shade is applied in linear light and should read as it did in sRGB.
+    // The light is uSun (the sun the reader drags). Raised to 2.2, because
+    // the shade is applied in linear light and should read as it does on
+    // the sRGB poster.
     float shade = 0.9 + 0.12 * clamp(dot(normalize(vN), uSun), -1.0, 0.6);
-    c *= shade * shade * shade;
+    c *= pow(shade, 2.2);
     vec2 g = vec2((vP.x - uX0) / uYearW, vP.y / 46.0);
     c = mix(c, uGrid, max(line(g.x, 1.0), line(g.y, 1.0)) * 0.35);
     float dash = step(fract(vP.x / 15.5), 0.55);

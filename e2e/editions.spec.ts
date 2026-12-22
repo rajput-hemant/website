@@ -63,7 +63,7 @@ const shapes: Partial<Record<EditionId, EditionShape>> = {
       role: "button",
       fromLight: "Plate view",
       fromDark: "Plate view",
-      phone: false,
+      phone: true,
     },
   },
   darkroom: {

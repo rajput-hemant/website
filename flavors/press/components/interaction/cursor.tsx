@@ -11,7 +11,11 @@ export type CursorApi = {
 };
 
 /** How fast each plate catches up: blue leads, pink and yellow trail. */
-const PLATES = [0.34, 0.2, 0.13] as const;
+const PLATES: readonly { rate: number; color: string }[] = [
+  { rate: 0.34, color: "text-blue" },
+  { rate: 0.2, color: "text-pink" },
+  { rate: 0.13, color: "text-yellow" },
+];
 
 /**
  * A registration target that follows a fine pointer beside the native
@@ -27,7 +31,8 @@ export const Cursor = React.forwardRef<CursorApi>(function Cursor(_, ref) {
 
   React.useImperativeHandle(ref, () => {
     const target = { x: -100, y: -100 };
-    const at = PLATES.map(() => ({ x: -100, y: -100 }));
+    const at = PLATES.map((plate) => ({ x: -100, y: -100, rate: plate.rate }));
+    const lead = { x: -100, y: -100 };
     let frame = 0;
     let locked = false;
 
@@ -35,7 +40,7 @@ export const Cursor = React.forwardRef<CursorApi>(function Cursor(_, ref) {
       const snap = document.documentElement.dataset.motion !== "on";
       let moving = false;
       at.forEach((p, i) => {
-        const k = snap ? 1 : locked ? 0.4 : PLATES[i]!;
+        const k = snap ? 1 : locked ? 0.4 : p.rate;
         p.x += (target.x - p.x) * k;
         p.y += (target.y - p.y) * k;
         if (
@@ -45,10 +50,16 @@ export const Cursor = React.forwardRef<CursorApi>(function Cursor(_, ref) {
           moving = true;
         }
         const el = plates.current[i];
-        if (el) el.style.transform = `translate3d(${p.x}px, ${p.y}px, 0)`;
+        // `translate`, not `transform`: the lock's `scale` then shrinks the
+        // mark in place instead of scaling its offset from the viewport.
+        if (el) el.style.translate = `${p.x}px ${p.y}px`;
+        if (i === 0) {
+          lead.x = p.x;
+          lead.y = p.y;
+        }
       });
       if (labelAt.current) {
-        labelAt.current.style.transform = `translate3d(${at[0]!.x}px, ${at[0]!.y}px, 0)`;
+        labelAt.current.style.translate = `${lead.x}px ${lead.y}px`;
       }
       frame = moving ? requestAnimationFrame(draw) : 0;
     };
@@ -93,7 +104,7 @@ export const Cursor = React.forwardRef<CursorApi>(function Cursor(_, ref) {
       data-print="hide"
       className="group/cursor pointer-events-none fixed top-0 left-0 z-[300] hidden opacity-0 transition-opacity duration-150 data-shown:opacity-100 fine:block"
     >
-      {(["text-blue", "text-pink", "text-yellow"] as const).map((color, i) => (
+      {PLATES.map(({ color }, i) => (
         <span
           key={color}
           ref={(el) => {
@@ -105,7 +116,7 @@ export const Cursor = React.forwardRef<CursorApi>(function Cursor(_, ref) {
       <span ref={labelAt} className="absolute top-0 left-0">
         <span
           ref={label}
-          className="absolute top-4 left-4 block origin-top-left scale-90 bg-ink px-1.5 py-1 slug leading-none whitespace-nowrap text-paper opacity-0 transition-[opacity,scale] duration-150 ease-enter group-data-label/cursor:scale-100 group-data-label/cursor:opacity-100"
+          className="absolute bottom-3 left-4 block origin-bottom-left scale-90 bg-ink px-1.5 py-1 slug leading-none whitespace-nowrap text-paper opacity-0 transition-[opacity,scale] duration-150 ease-enter group-data-label/cursor:scale-100 group-data-label/cursor:opacity-100"
         />
       </span>
     </div>

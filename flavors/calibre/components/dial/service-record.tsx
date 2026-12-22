@@ -1,6 +1,7 @@
 import {
   arcPath,
   span,
+  trimArc,
   type ServiceRecord as Record,
 } from "@/flavors/calibre/lib/movement";
 import { cn } from "@/flavors/calibre/lib/utils";
@@ -84,9 +85,9 @@ export function ServiceDial({
   years?: boolean;
   className?: string;
 }) {
-  const rings = record.arcs.length;
+  const rings = record.rings;
   const outer = 40;
-  const gap = Math.min(5, 26 / Math.max(1, rings));
+  const gap = Math.min(6, 26 / Math.max(1, rings));
   return (
     <svg
       viewBox="0 0 100 100"
@@ -138,7 +139,12 @@ export function ServiceDial({
       {record.arcs.map((arc) => (
         <path
           key={arc.role.id}
-          d={arcPath(50, 50, outer - 10 - arc.ring * gap, arc.from, arc.to)}
+          d={arcPath(
+            50,
+            50,
+            outer - 10 - arc.ring * gap,
+            ...trimArc(arc.from, arc.to)
+          )}
           fill="none"
           className={arc.current ? "stroke-steel" : "stroke-ink"}
           strokeWidth={Math.max(1.2, gap * 0.55)}

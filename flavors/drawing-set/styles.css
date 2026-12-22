@@ -286,6 +286,7 @@
 ::view-transition-group(scene-canvas),
 ::view-transition-group(site-header),
 ::view-transition-group(site-dock),
+::view-transition-group(sheet-index),
 ::view-transition-group(drawing-frame) {
   animation: none;
 }
@@ -327,7 +328,8 @@
 }
 
 ::view-transition-group(site-header),
-::view-transition-group(site-dock) {
+::view-transition-group(site-dock),
+::view-transition-group(sheet-index) {
   z-index: 100;
 }
 
@@ -339,6 +341,7 @@
 ::view-transition-old(scene-canvas),
 ::view-transition-old(site-header),
 ::view-transition-old(site-dock),
+::view-transition-old(sheet-index),
 ::view-transition-old(drawing-frame) {
   display: none;
 }
@@ -775,7 +778,8 @@
 .chest-front::-webkit-details-marker {
   display: none;
 }
-.chest-drawer[open] > .chest-front {
+.chest-drawer[open] > .chest-front,
+.chest-drawer[data-open] > .chest-front {
   transform: translate3d(
     0,
     calc(0.5rem + var(--pull) * 0.75rem),
@@ -805,6 +809,7 @@
     border-color var(--duration-ui);
 }
 .chest-drawer[open] .chest-letter,
+.chest-drawer[data-open] .chest-letter,
 .chest-front:focus-visible .chest-letter {
   color: var(--color-accent);
   border-color: var(--color-accent);
@@ -876,7 +881,8 @@
   transition: border-color var(--duration-ui);
 }
 .chest-front:hover .chest-handle-bar,
-.chest-drawer[open] .chest-handle-bar {
+.chest-drawer[open] .chest-handle-bar,
+.chest-drawer[data-open] .chest-handle-bar {
   border-color: var(--color-accent);
 }
 
@@ -1167,6 +1173,7 @@
   border-bottom: 1px solid var(--color-line);
 }
 .drawing-list-link {
+  position: relative;
   display: grid;
   grid-template-columns: 4.25rem minmax(0, 1fr) auto;
   grid-template-areas: "no name year" "no status status";
@@ -1235,5 +1242,173 @@
 @media print {
   .drawing-list-link {
     min-height: 0;
+  }
+}
+
+/*
+ * A revision cloud (Now): a scalloped outline of arcs along each edge, drawn
+ * with four repeating radial gradients so it takes the accent in any theme,
+ * and a delta tag at its top left carrying the item number.
+ */
+.rev-cloud {
+  --scallop: 1.125rem;
+  --cloud-ink: color-mix(in oklab, var(--color-accent) 70%, transparent);
+  position: relative;
+  padding: 1.75rem 1.75rem 1.25rem;
+}
+.rev-cloud::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(
+        circle at 50% 100%,
+        transparent calc(var(--scallop) / 2 - 1.5px),
+        var(--cloud-ink) calc(var(--scallop) / 2 - 1.5px)
+          calc(var(--scallop) / 2),
+        transparent calc(var(--scallop) / 2)
+      )
+      top left / var(--scallop) calc(var(--scallop) / 2) repeat-x,
+    radial-gradient(
+        circle at 50% 0%,
+        transparent calc(var(--scallop) / 2 - 1.5px),
+        var(--cloud-ink) calc(var(--scallop) / 2 - 1.5px)
+          calc(var(--scallop) / 2),
+        transparent calc(var(--scallop) / 2)
+      )
+      bottom left / var(--scallop) calc(var(--scallop) / 2) repeat-x,
+    radial-gradient(
+        circle at 100% 50%,
+        transparent calc(var(--scallop) / 2 - 1.5px),
+        var(--cloud-ink) calc(var(--scallop) / 2 - 1.5px)
+          calc(var(--scallop) / 2),
+        transparent calc(var(--scallop) / 2)
+      )
+      top left / calc(var(--scallop) / 2) var(--scallop) repeat-y,
+    radial-gradient(
+        circle at 0% 50%,
+        transparent calc(var(--scallop) / 2 - 1.5px),
+        var(--cloud-ink) calc(var(--scallop) / 2 - 1.5px)
+          calc(var(--scallop) / 2),
+        transparent calc(var(--scallop) / 2)
+      )
+      top right / calc(var(--scallop) / 2) var(--scallop) repeat-y;
+}
+.rev-delta {
+  position: absolute;
+  top: -1.1rem;
+  left: -0.5rem;
+  display: grid;
+  place-items: end center;
+  width: 2.6rem;
+  height: 2.3rem;
+  padding-bottom: 0.3rem;
+  background: var(--color-accent);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
+  font-weight: 600;
+  color: var(--color-ground);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The chest sheet's elevation becomes the project's VP-1 viewport (index to detail). */
+::view-transition-group(.sheet-morph) {
+  z-index: 60;
+  animation-duration: 460ms;
+  animation-timing-function: var(--ease-glide);
+}
+::view-transition-old(.sheet-morph),
+::view-transition-new(.sheet-morph) {
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Phones: the drawing list folds to two compact columns of numbers and names, so the chest is in the first screens. */
+@media (width < 40rem) {
+  .drawing-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 1rem;
+  }
+  .drawing-list-link {
+    grid-template-columns: 2rem minmax(0, 1fr);
+    grid-template-areas: "no name";
+    padding-block: 0.375rem;
+  }
+  .drawing-list-link::before {
+    content: counter(dwg, dwg);
+  }
+  .drawing-list-name {
+    font-size: 1rem;
+  }
+  .drawing-list-year,
+  .drawing-list-status {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* Stack filter chips: native radios; the checked one is redlined. */
+.stack-chip {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  white-space: nowrap;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.75rem;
+  padding-inline: 0.625rem;
+  border: 1px solid var(--color-line);
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.06em;
+  color: var(--color-ink-soft);
+  cursor: pointer;
+}
+@media (pointer: fine) {
+  .stack-chip {
+    min-height: 2rem;
+  }
+  .stack-chip:hover {
+    color: var(--color-ink);
+    border-color: var(--color-line-strong);
+  }
+}
+.stack-chip:has(:checked) {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+.stack-chip:has(:focus-visible) {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+[data-project][data-dim],
+.chest-sheet[data-dim] {
+  opacity: 0.32;
+}
+[data-motion="on"] [data-project],
+[data-motion="on"] .chest-sheet {
+  transition: opacity var(--duration-ui) ease;
+}
+
+/* Phones: a narrower letter and handle give the brass label the width of the drawer. */
+@media (width < 40rem) {
+  .chest-front {
+    grid-template-columns: 2.25rem minmax(0, 1fr) 3rem;
+    column-gap: 0.75rem;
+  }
+  .chest-handle {
+    width: 3rem;
+  }
+  .chest-label {
+    min-width: 0;
+    justify-self: stretch;
+    padding-inline: 0.875rem;
   }
 }

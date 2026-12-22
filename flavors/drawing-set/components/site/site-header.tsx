@@ -4,12 +4,10 @@ import { CustomizeTrigger } from "@/flavors/drawing-set/components/customize";
 
 import { getSiteIdentity } from "@/lib/data";
 
-import { NavLinks } from "./nav-links";
-
 /**
- * The sheet header: wordmark, the sheet index (desktop; the dock takes over
- * below 768px), then Resume, ⌘K and customize. Sticky under the frame's top
- * band, pure CSS.
+ * The sheet header: wordmark, then Resume, ⌘K and customize. The sheets are
+ * listed by the title block in the bottom right (SheetIndex; the dock below
+ * 768px). Sticky under the frame's top band, pure CSS.
  */
 export async function SiteHeader() {
   const site = await getSiteIdentity();
@@ -18,7 +16,7 @@ export async function SiteHeader() {
       data-site-header
       data-print="hide"
       style={{ viewTransitionName: "site-header" }}
-      className="sticky top-(--frame-inset) z-20 flex h-13 items-center justify-between gap-2 border-b border-line bg-ground px-4 md:top-[calc(var(--frame-inset)+0.875rem)] md:grid md:h-15 md:grid-cols-[auto_1fr_auto] md:gap-4 md:px-12 lg:grid-cols-[1fr_auto_1fr]"
+      className="sticky top-(--frame-inset) z-20 flex h-13 items-center justify-between gap-2 border-b border-line bg-ground px-4 md:top-[calc(var(--frame-inset)+0.875rem)] md:h-15 md:gap-4 md:px-12"
     >
       <Link
         href="/"
@@ -28,13 +26,6 @@ export async function SiteHeader() {
       >
         {site.name}
       </Link>
-
-      <nav
-        aria-label="Primary"
-        className="hidden md:block md:justify-self-center"
-      >
-        <NavLinks />
-      </nav>
 
       <div className="-mr-2 flex items-center gap-1 md:justify-self-end">
         <Link

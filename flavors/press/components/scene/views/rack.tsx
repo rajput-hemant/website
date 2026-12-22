@@ -17,16 +17,17 @@ import {
   PressView,
   readData,
   visibleSize,
+  type Fit,
   type ViewWorld,
 } from "./kit";
 
-const FIT = {
+const FIT: Fit = {
   width: 0,
   height: 1.1,
   aim: [0, -0.2, 0],
   from: [0, 0.1, 1],
   fov: 20,
-} as const;
+};
 /** The pendulum: stiffness, damping, and the push a pointed-at sheet gets. */
 const K = 60;
 const C = 4;

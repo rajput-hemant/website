@@ -12,6 +12,7 @@ import {
   settings,
   type Pose,
 } from "@/flavors/calibre/lib/scene/poses";
+import { touchLoupe } from "@/flavors/calibre/lib/scene/touch-loupe";
 import { layTags } from "@/flavors/calibre/lib/tags";
 import { useFrame } from "@react-three/fiber";
 import {
@@ -608,9 +609,10 @@ export function createWorld(
     width: number,
     height: number
   ) {
+    const held = touchLoupe.on;
     const want =
       pose.loupe &&
-      input.inside &&
+      (held || input.inside) &&
       !input.dragging &&
       sceneStore.getState().visible;
     if (!want) {
@@ -620,16 +622,18 @@ export function createWorld(
       }
       return;
     }
-    const px = gl.getPixelRatio();
+    const dpr = gl.getPixelRatio();
     if (!loupeTarget) {
-      const size = Math.round(LOUPE_PX * Math.min(2, px));
+      const size = Math.round(LOUPE_PX * Math.min(2, dpr));
       loupeTarget = new WebGLRenderTarget(size, size);
       loupeMat.map = loupeTarget.texture;
       loupeMat.needsUpdate = true;
     }
     // The square under the pointer, magnified, seen from the same camera.
-    const cx = ((input.px + 1) / 2) * width;
-    const cy = ((1 - input.py) / 2) * height;
+    const px = held ? touchLoupe.px : input.px;
+    const py = held ? touchLoupe.py : input.py;
+    const cx = ((px + 1) / 2) * width;
+    const cy = ((1 - py) / 2) * height;
     const side = LOUPE_PX / LOUPE_ZOOM;
     loupeCam.position.copy(camera.position);
     loupeCam.quaternion.copy(camera.quaternion);
@@ -654,11 +658,7 @@ export function createWorld(
     const d = 1;
     const unit =
       (2 * d * Math.tan(((camera.fov / 2) * Math.PI) / 180)) / height;
-    loupeAt
-      .set(input.px, input.py, 0.5)
-      .unproject(camera)
-      .sub(camera.position)
-      .normalize();
+    loupeAt.set(px, py, 0.5).unproject(camera).sub(camera.position).normalize();
     loupe.position
       .copy(camera.position)
       .addScaledVector(

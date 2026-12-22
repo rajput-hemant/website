@@ -3,6 +3,8 @@
 import * as React from "react";
 import {
   endText,
+  pinFrom,
+  pinKey,
   raises,
   readout,
   sameFocus,
@@ -14,6 +16,34 @@ import {
 import { clearHovered, setHovered } from "@/lib/scene/store";
 
 const SOURCE = "[data-weave-pick], [data-weave-end]";
+
+/**
+ * The kept pick, by project name, for the whole visit: client navigation
+ * unmounts the page script, and coming back (or to another page with a
+ * pick button for the same project) finds it kept. Session storage carries
+ * it over a reload; without storage it lasts the page's life.
+ */
+const PIN_KEY = "hr.jq.pin";
+let keptPin: string | null = null;
+
+function readPin(): string | null {
+  if (keptPin) return keptPin;
+  try {
+    return window.sessionStorage.getItem(PIN_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function writePin(key: string | null) {
+  keptPin = key;
+  try {
+    if (key) window.sessionStorage.setItem(PIN_KEY, key);
+    else window.sessionStorage.removeItem(PIN_KEY);
+  } catch {
+    // Storage blocked: the module copy still carries it between pages.
+  }
+}
 const SHUTTLE_MS = 280;
 
 const num = (value: string | undefined) => {
@@ -156,6 +186,7 @@ export function WeaveFocus({ summary }: { summary: DraftSummary }) {
       if (!button) return;
       const next = focusOf(button);
       pinned = sameFocus(pinned, next) ? null : next;
+      writePin(pinKey(summary, pinned));
       current = null;
       apply(pinned ?? next, false);
     };
@@ -197,6 +228,7 @@ export function WeaveFocus({ summary }: { summary: DraftSummary }) {
       if (event.key === "Escape") {
         if (pinned && target?.closest(".draft")) {
           pinned = null;
+          writePin(null);
           current = null;
           apply(focusOf(target), false);
           event.preventDefault();
@@ -227,6 +259,12 @@ export function WeaveFocus({ summary }: { summary: DraftSummary }) {
       slider.setAttribute("aria-valuetext", endText(summary, next));
       apply({ type: "end", i: next }, false);
     };
+
+    // A pick kept on an earlier page, if this page can show it kept.
+    if (document.querySelector("button[data-weave-pick]")) {
+      pinned = pinFrom(summary, readPin());
+      if (pinned) apply(pinned, false);
+    }
 
     document.addEventListener("keydown", key);
     document.addEventListener("pointerover", over);

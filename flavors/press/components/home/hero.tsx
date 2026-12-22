@@ -1,15 +1,16 @@
 import Link from "next/link";
 import { StampIn } from "@/flavors/press/components/home/stamp-in";
+import { Overprint } from "@/flavors/press/components/print/overprint";
+import { ProofStamp } from "@/flavors/press/components/print/proof-stamp";
 import {
   LoupePoster,
   StampPoster,
 } from "@/flavors/press/components/scene/view-posters";
 import { ViewSlot } from "@/flavors/press/components/scene/view-slot";
+import { ProofDate } from "@/flavors/press/components/site/proof-date";
 import { SceneSlot } from "@/flavors/press/components/site/scene-slot";
 import { Container } from "@/flavors/press/components/ui/container";
 import { ExternalLink } from "@/flavors/press/components/ui/external-link";
-import { Overprint } from "@/flavors/press/components/ui/overprint";
-import { ProofStamp } from "@/flavors/press/components/ui/proof-stamp";
 import { RichText } from "@/flavors/press/components/ui/rich-text";
 import { separate } from "@/flavors/press/lib/proof";
 import { ITEM, VIEW } from "@/flavors/press/lib/scene/views";
@@ -18,14 +19,6 @@ import { getSiteIdentity } from "@/lib/data";
 import type { Experience, Profile, SkillGroup } from "@/lib/data/types";
 
 const SOCIAL = new Set(["GitHub", "LinkedIn"]);
-
-const proofDate = new Intl.DateTimeFormat("en-GB", {
-  day: "2-digit",
-  month: "2-digit",
-  year: "2-digit",
-})
-  .format(new Date())
-  .replaceAll("/", ".");
 
 /**
  * The title sheet: the headline in two plates, 6px out of register until the
@@ -141,12 +134,12 @@ export async function Hero({
                 key: "both",
                 swatch: "overprint",
                 name: "P1 + P2 in register",
-                list: "Fullstack",
+                list: plates.both.slice(0, 4).join(", ") || "Fullstack",
               },
               {
                 key: "p3",
                 swatch: "bg-yellow",
-                name: "P3 Yellow",
+                name: "P3 Current",
                 list: "Marks what is current",
               },
             ].map((plate) => (
@@ -184,7 +177,7 @@ export async function Hero({
           <StampIn>
             <ProofStamp
               title="Press proof"
-              date={proofDate}
+              date={<ProofDate printed={new Date().toISOString()} />}
               ticked={0}
               signed
               options={[

@@ -4,6 +4,7 @@ import { Feed } from "@/flavors/maquette/components/ask/feed";
 import { ModerationStrip } from "@/flavors/maquette/components/ask/moderation-strip";
 import { Pagination } from "@/flavors/maquette/components/ask/pagination";
 import { PendingThreads } from "@/flavors/maquette/components/ask/pending";
+import { AskTable } from "@/flavors/maquette/components/ask/table";
 import { Page } from "@/flavors/maquette/components/site/page";
 import { Container } from "@/flavors/maquette/components/ui/container";
 
@@ -103,10 +104,17 @@ export default async function AskPage() {
             </div>
             {total > 0 ? <p className="num">{total} cards</p> : null}
           </div>
-          <div className="mt-8">
-            <PendingThreads publishedSlugs={items.map((item) => item.slug)} />
-            <Feed threads={items} startNumber={total} />
-            <Pagination page={1} pageCount={pageCount} className="mt-10" />
+          <div className="mt-8 grid gap-x-12 gap-y-10 lg:grid-cols-12">
+            <AskTable
+              threads={items}
+              startNumber={total}
+              className="self-start lg:sticky lg:top-6 lg:order-last lg:col-span-5"
+            />
+            <div className="min-w-0 lg:col-span-7">
+              <PendingThreads publishedSlugs={items.map((item) => item.slug)} />
+              <Feed threads={items} startNumber={total} />
+              <Pagination page={1} pageCount={pageCount} className="mt-10" />
+            </div>
           </div>
         </Container>
       </OwnerProvider>

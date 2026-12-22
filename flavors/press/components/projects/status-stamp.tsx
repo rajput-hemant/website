@@ -16,7 +16,7 @@ export function StatusStamp({
     <span
       title={stamp.meaning}
       className={cn(
-        "stamp-ink inline-block -rotate-2 border-[1.5px] px-2 pt-1.5 pb-1 font-mono text-[0.625rem] leading-none font-semibold tracking-[0.1em] whitespace-nowrap uppercase [font-stretch:75%]",
+        "stamp-ink inline-block w-max shrink-0 -rotate-2 border-[1.5px] px-2 pt-1.5 pb-1 font-mono text-[0.625rem] leading-none font-semibold tracking-[0.1em] whitespace-nowrap uppercase [font-stretch:75%]",
         stamp.stamp === "struck"
           ? "border-ink-soft text-ink-soft line-through"
           : "border-blue text-blue",

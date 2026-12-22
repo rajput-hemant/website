@@ -15,14 +15,17 @@ import { Page } from "@/flavors/calibre/components/site/page";
 import { SceneSlot } from "@/flavors/calibre/components/site/scene-slot";
 import { buttonClass } from "@/flavors/calibre/components/ui/button";
 import { RichText } from "@/flavors/calibre/components/ui/rich-text";
+import { bridgeOf, sectionTitle } from "@/flavors/calibre/lib/bridges";
 import {
   bezelPrints,
   calibre,
   jewels,
   jewelTags,
   roman,
+  spell,
 } from "@/flavors/calibre/lib/movement";
 import { BRIDGES, encodeBoard } from "@/flavors/calibre/lib/scene/poses";
+import { toPlainText } from "@portabletext/toolkit";
 
 import { getProfile, getProjects, getSiteIdentity } from "@/lib/data";
 import { orderProjectsForCatalog } from "@/lib/data/project-order";
@@ -67,13 +70,20 @@ export default async function ProjectPage({ params }: Props) {
   const n = index + 1;
   const of = projects.length;
 
-  // One bridge per section; past the movement's three, the rest share the last.
-  const parts: BridgePart[] = sections.map((section, i) => ({
-    id: section.id,
-    label: `Bridge ${roman(Math.min(i, BRIDGES - 1) + 1)}`,
-    heading: section.heading,
-    body: <RichText value={section.body} className="text-lead" />,
-  }));
+  // One bridge per section; past the movement's three, sections share them
+  // out in order. A section without a heading is titled by its first words.
+  const parts: BridgePart[] = sections.map((section, i) => {
+    const bridge = bridgeOf(i, sections.length);
+    const sharing = sections.filter(
+      (_, j) => bridgeOf(j, sections.length) === bridge
+    ).length;
+    return {
+      id: section.id,
+      label: `Bridge ${roman(bridge + 1)}${sharing > 1 ? ` · one of ${spell(sharing).toLowerCase()} under it` : ""}`,
+      title: sectionTitle(section.heading, toPlainText(section.body)),
+      body: <RichText value={section.body} className="text-lead" />,
+    };
+  });
 
   const links = [
     { label: "See it live", href: project.live },
@@ -154,6 +164,7 @@ export default async function ProjectPage({ params }: Props) {
           </Bezel>
           <TurnCaption
             lead={`Jewel ${pad2(n)} under the loupe`}
+            loupe
             className="mt-4"
           />
         </figure>

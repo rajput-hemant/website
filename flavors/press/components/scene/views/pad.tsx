@@ -10,10 +10,11 @@ import {
   readData,
   scrolledIn,
   trackPointer,
+  type Fit,
   type ViewWorld,
 } from "./kit";
 
-const FIT = { width: 1.9, height: 1.5, aim: [0, 0.4, 0], fov: 24 } as const;
+const FIT: Fit = { width: 1.9, height: 1.5, aim: [0, 0.4, 0], fov: 24 };
 /** The rock as its group scrolls in: seconds, and swing in radians. */
 const ROCK_S = 0.9;
 const ROCK = 0.22;

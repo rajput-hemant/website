@@ -106,7 +106,8 @@ export function PieceDrawing({
           <PlanShadow
             rect={{ x: px, y: py, w: pw, h: ph }}
             height={storeys * floor * (unit / 20)}
-            className={cn("m-shade", m === "wood" && "opacity-45")}
+            {...(m === "wood" && { frame: { cols, rows, storeys } })}
+            className={m === "wood" ? "m-shade-line" : "m-shade"}
           />
         </g>
         {m === "wood" ? (

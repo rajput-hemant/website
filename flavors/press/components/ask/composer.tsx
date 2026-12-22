@@ -184,7 +184,7 @@ export function Composer({
                     ids.nameHint,
                     nameError && ids.nameError
                   )}
-                  className="h-11 w-full min-w-0 bg-transparent px-2 text-sm text-ink placeholder:text-ink-soft focus-visible:outline-offset-0 sm:-ml-2"
+                  className="h-11 w-full min-w-0 bg-transparent px-2 text-base text-ink placeholder:text-ink-soft focus-visible:outline-offset-0 sm:-ml-2 sm:text-sm"
                 />
                 <p id={ids.nameHint} className="sr-only">
                   Shown with your message. Leave it empty to stay anonymous.

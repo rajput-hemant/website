@@ -11,14 +11,14 @@ import {
 import { kick, motionOn } from "@/lib/scene/clock";
 import { isSoundOn, playVoice } from "@/lib/sound";
 
-import { createDamp, inks, PressView, type ViewWorld } from "./kit";
+import { createDamp, inks, PressView, type Fit, type ViewWorld } from "./kit";
 
-const FIT = {
+const FIT: Fit = {
   width: 1.6,
   height: 2.2,
   aim: [0, 0.7, 0],
   from: [0.5, 0.35, 1],
-} as const;
+};
 /** Once a session, the stamp comes down by itself, like the proof stamp. */
 let stampedThisSession = false;
 /** How long the foot stays down, seconds, and the wait before it drops. */

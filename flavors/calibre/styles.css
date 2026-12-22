@@ -1074,6 +1074,52 @@
     text-decoration: underline;
   }
 
+  /* The lab poster: a guilloché caseback, the name grained with perlage,
+     and the loupe resting on it. */
+  .lab-caseback {
+    background:
+      repeating-radial-gradient(
+        circle at 30% 120%,
+        rgb(255 255 255 / 0.05) 0 1px,
+        transparent 1px 7px
+      ),
+      repeating-conic-gradient(
+        from 0deg at 50% 50%,
+        rgb(255 255 255 / 0.035) 0 1deg,
+        transparent 1deg 4deg
+      ),
+      var(--color-well);
+  }
+
+  .lab-perlage {
+    color: transparent;
+    background:
+      radial-gradient(circle, var(--color-plate) 0 38%, transparent 42%) 0 0 /
+        0.6cqw 0.6cqw,
+      var(--color-scene-wheel);
+    background-clip: text;
+    -webkit-background-clip: text;
+    filter: drop-shadow(0 1px 0 rgb(0 0 0 / 0.5));
+  }
+
+  .lab-loupe {
+    position: absolute;
+    left: 22%;
+    top: 26%;
+    width: 30cqw;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    border: 0.9cqw solid var(--color-gold);
+    background: radial-gradient(
+      circle at 35% 30%,
+      rgb(255 255 255 / 0.18),
+      transparent 60%
+    );
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--color-gold) 40%, black),
+      0 2cqw 4cqw -1cqw rgb(0 0 0 / 0.6);
+  }
+
   /* A state pip: full in service, half in assembly, empty when retired. */
   .pip {
     display: inline-block;
@@ -1233,7 +1279,8 @@
 
   /* Type is set in rem; scaling the root sizes the print for paper. */
   html:has(.certificate) {
-    font-size: 11px;
+    /* --cert-fit is set by PrintFit when a long resume needs it. */
+    font-size: calc(11px * var(--cert-fit, 1));
     color-scheme: light;
     background: none;
   }

@@ -40,8 +40,16 @@ export const dynamicParams = true;
 
 export const generateStaticParams = projectStaticParams;
 
+/**
+ * The shared project metadata, minus the site-wide card: this edition draws
+ * each project's own card, with its patch (`opengraph-image.tsx` beside
+ * this page), and an explicit `openGraph.images` would win over it.
+ */
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  return projectMetadata((await params).slug);
+  const { openGraph, ...rest } = await projectMetadata((await params).slug);
+  if (!openGraph) return rest;
+  const { images: _siteCard, ...card } = openGraph;
+  return { ...rest, openGraph: card };
 }
 
 /** What each state means for the mission, read at the end of the sequence. */

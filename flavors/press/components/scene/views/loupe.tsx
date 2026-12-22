@@ -21,6 +21,7 @@ import {
   themed,
   trackPointer,
   visibleSize,
+  type Fit,
   type ViewWorld,
 } from "./kit";
 
@@ -71,7 +72,7 @@ const SCREENS: Record<string, readonly [number, number, number]> = {
   both: [1, 1, 0],
   p3: [0, 0, 1],
 };
-const FIT = { width: 1.55, height: 0, from: [0, 0.12, 1], fov: 20 } as const;
+const FIT: Fit = { width: 1.55, height: 0, from: [0, 0.12, 1], fov: 20 };
 /** Where the loupe rests: over the "in register" row. */
 const REST = "both";
 

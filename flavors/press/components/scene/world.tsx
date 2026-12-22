@@ -14,12 +14,15 @@ import { useFrame } from "@react-three/fiber";
 import {
   BackSide,
   BoxGeometry,
+  BufferAttribute,
+  CanvasTexture,
   CylinderGeometry,
   DirectionalLight,
   DoubleSide,
   Group,
   HemisphereLight,
   Mesh,
+  MeshBasicMaterial,
   MeshStandardMaterial,
   PerspectiveCamera,
   Plane,
@@ -62,6 +65,10 @@ const FLEX_SPEED = 900;
 /** How far a fully read page feeds its sheet out of the nip. */
 const READ_OUT = 0.5;
 
+/** The press's damped values, in the order they are stepped. */
+const KEYS = ["feed", "peel", "yaw", "pitch", "mis"] satisfies Key[];
+type Key = "feed" | "peel" | "yaw" | "pitch" | "mis";
+
 export function createWorld(initials: string) {
   const poses = posesFor(initials);
   const root = new Group();
@@ -74,10 +81,20 @@ export function createWorld(initials: string) {
   root.add(rig);
 
   const mat = (roughness = 0.6) => new MeshStandardMaterial({ roughness });
-  const ink1 = mat();
-  const ink2 = mat();
+  // The drums carry a wet ink film: smoother than the paper, so the key
+  // light lays a highlight band along each one. No environment map: its
+  // prefilter cost a long task on software GL for a highlight the key gives.
+  const film = () =>
+    new MeshStandardMaterial({
+      roughness: 0.3,
+    });
+  const ink1 = film();
+  const ink2 = film();
   const shade = mat(0.95);
-  const key = mat(0.5);
+  const key = new MeshStandardMaterial({
+    roughness: 0.32,
+    metalness: 0.25,
+  });
 
   const drum = (ink: MeshStandardMaterial, y: number) => {
     const group = new Group();
@@ -89,15 +106,50 @@ export function createWorld(initials: string) {
     const seam = new Mesh(new BoxGeometry(3.41, 0.035, 0.07), key);
     seam.position.y = R;
     const axle = new Mesh(
-      new CylinderGeometry(0.07, 0.07, 3.7, 20).rotateZ(Math.PI / 2),
+      new CylinderGeometry(0.07, 0.07, 3.9, 20).rotateZ(Math.PI / 2),
       key
     );
     group.add(body, seam, axle);
+    // Bearer rings at both ends: the steel the drums ride on.
+    for (const x of [-1.66, 1.66]) {
+      const bearer = new Mesh(bearerGeo, key);
+      bearer.position.x = x;
+      group.add(bearer);
+    }
     rig.add(group);
     return group;
   };
+  const bearerGeo = new CylinderGeometry(
+    R + 0.025,
+    R + 0.025,
+    0.07,
+    48
+  ).rotateZ(Math.PI / 2);
   const d1 = drum(ink1, R + 0.005);
   const d2 = drum(ink2, -R - 0.005);
+
+  // The side frames that hold both drums, with a cap over the axles.
+  const frameGeo = new BoxGeometry(0.09, 4 * R + 0.42, 0.62);
+  for (const x of [-1.86, 1.86]) {
+    const side = new Mesh(frameGeo, shade);
+    side.position.set(x, 0, 0);
+    rig.add(side);
+  }
+
+  // A soft contact shade under the press, baked once: no shadow maps.
+  const ground = new Mesh(
+    new PlaneGeometry(5.2, 4.4).rotateX(-Math.PI / 2),
+    new MeshBasicMaterial({
+      map: contactShade(),
+      color: 0x0b1020,
+      transparent: true,
+      depthWrite: false,
+      opacity: 0.55,
+    })
+  );
+  ground.position.set(0, -2 * R - 0.24, 0.9);
+  ground.renderOrder = -1;
+  rig.add(ground);
 
   // The next sheet waits on the feed board behind the drums.
   const board = new Mesh(
@@ -105,6 +157,12 @@ export function createWorld(initials: string) {
     new MeshStandardMaterial({ roughness: 0.95, side: DoubleSide })
   );
   board.rotation.x = -0.95;
+  // The board's lip, which squares the waiting sheet.
+  const lip = new Mesh(
+    new BoxGeometry(W + 0.12, 0.05, 0.05).translate(0, 1.72, 0),
+    key
+  );
+  board.add(lip);
   rig.add(board);
 
   const print = createPrint();
@@ -113,7 +171,11 @@ export function createWorld(initials: string) {
   const geo = new PlaneGeometry(W, D, SEG, SEG)
     .rotateX(-Math.PI / 2)
     .translate(0, 0, D / 2);
-  const flat = Float32Array.from(geo.attributes.position!.array);
+  // One position buffer, owned here, so the bend writes into it directly.
+  const pos = Float32Array.from(geo.getAttribute("position").array);
+  const flat = pos.slice();
+  const position = new BufferAttribute(pos, 3);
+  geo.setAttribute("position", position);
   const front = new Mesh(
     geo,
     new MeshStandardMaterial({
@@ -145,10 +207,9 @@ export function createWorld(initials: string) {
   function bend(p: number) {
     const reach = 0.06 + p * 1.15;
     const r = 0.16 + p * 0.14;
-    const pos = geo.attributes.position!.array as Float32Array;
     for (let i = 0; i < pos.length; i += 3) {
-      const x = flat[i]!;
-      const z = flat[i + 2]!;
+      const x = flat[i] ?? 0;
+      const z = flat[i + 2] ?? 0;
       const q = reach - ((x - cx) * nx + (z - cz) * nz);
       let k = 0;
       let h = 0;
@@ -162,7 +223,7 @@ export function createWorld(initials: string) {
       pos[i + 1] = h;
       pos[i + 2] = z + nz * k;
     }
-    geo.attributes.position!.needsUpdate = true;
+    position.needsUpdate = true;
     geo.computeVertexNormals();
   }
 
@@ -174,13 +235,15 @@ export function createWorld(initials: string) {
   let content = printOf();
   // The furthest the visitor has read this page's section, 0..1.
   let read = 0;
-  const S: Record<string, number> = {
+  const S: Record<Key, number> = {
     feed: motionOn() ? -FEED : 0,
     peel: pose.peel,
     yaw: pose.yaw,
     pitch: 0,
     mis: 1,
   };
+  // Each frame's targets, reused.
+  const T: Record<Key, number> = { feed: 0, peel: 0, yaw: 0, pitch: 0, mis: 1 };
   let drawnPeel = -1;
   let printed: PrintContent | null = null;
   // The peel's speed, per second: carried from the drag into the release.
@@ -323,46 +386,46 @@ export function createWorld(initials: string) {
     }
     lastPull = pull;
     const lean = live && input.inside && !input.dragging;
-    const targets = {
-      feed: pose.reads ? read * READ_OUT : 0,
-      peel: live ? peelTarget : pose.peel,
-      yaw: pose.yaw + (lean ? input.px * 0.14 : 0) + (live ? input.tiltX : 0),
-      pitch: (lean ? -input.py * 0.05 : 0) + (live ? input.tiltY * 0.2 : 0),
-      mis: hovered ? 0 : 1,
-    };
+    // Written in place: no object or array a frame.
+    T.feed = pose.reads ? read * READ_OUT : 0;
+    T.peel = live ? peelTarget : pose.peel;
+    T.yaw = pose.yaw + (lean ? input.px * 0.14 : 0) + (live ? input.tiltX : 0);
+    T.pitch = (lean ? -input.py * 0.05 : 0) + (live ? input.tiltY * 0.2 : 0);
+    T.mis = hovered ? 0 : 1;
 
     let busy = false;
-    for (const [k, target] of Object.entries(targets)) {
+    for (const k of KEYS) {
+      const target = T[k];
       if (!live) {
         S[k] = target;
       } else if (k === "peel" && !input.dragging) {
         // Let go, the corner springs back with the momentum of the release.
-        const next = springStep(S.peel!, peelV, target, dt);
+        const next = springStep(S.peel, peelV, target, dt);
         S.peel = next ? next[0] : target;
         peelV = next ? next[1] : 0;
         busy = next !== null || busy;
       } else {
-        const before = S[k]!;
+        const before = S[k];
         busy =
           dampKey(S, k, target, k === "feed" ? 0.07 : 0.14, dt, 5e-4) || busy;
-        if (k === "peel") peelV = (S.peel! - before) / Math.max(dt, 1e-3);
+        if (k === "peel") peelV = (S.peel - before) / Math.max(dt, 1e-3);
       }
     }
     if (!live) peelV = 0;
 
-    rig.rotation.set(S.pitch!, S.yaw!, 0);
-    sheet.position.z = S.feed!;
-    d1.rotation.x = -S.feed! / R;
-    d2.rotation.x = S.feed! / R;
+    rig.rotation.set(S.pitch, S.yaw, 0);
+    sheet.position.z = S.feed;
+    d1.rotation.x = -S.feed / R;
+    d2.rotation.x = S.feed / R;
     if (S.peel !== drawnPeel) {
-      bend(clamp(S.peel!, 0, 1));
-      drawnPeel = S.peel!;
+      bend(clamp(S.peel, 0, 1));
+      drawnPeel = S.peel;
     }
     if (!printed || !samePrint(printed, content)) {
       print.draw(content);
       printed = content;
     }
-    print.register(pose, S.mis!);
+    print.register(pose, S.mis);
     rig.updateMatrixWorld();
     clip.copy(clip0).applyMatrix4(rig.matrixWorld);
 
@@ -380,11 +443,37 @@ export function createWorld(initials: string) {
   return { root, frame, attach };
 }
 
+/** A radial shade, dark at the centre, for the contact shadow plane. */
+function contactShade() {
+  const size = 128;
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const g = canvas.getContext("2d");
+  if (g) {
+    const r = g.createRadialGradient(
+      size / 2,
+      size / 2,
+      0,
+      size / 2,
+      size / 2,
+      size / 2
+    );
+    r.addColorStop(0, "rgba(255,255,255,0.7)");
+    r.addColorStop(0.55, "rgba(255,255,255,0.28)");
+    r.addColorStop(1, "rgba(255,255,255,0)");
+    g.fillStyle = r;
+    g.fillRect(0, 0, size, size);
+  }
+  return new CanvasTexture(canvas);
+}
+
 /** The press: two ink drums, the sheet they print, and the next one waiting. */
 export function World() {
   const { initials } = useSiteIdentity();
   const [w] = React.useState(() => createWorld(initials));
   React.useEffect(() => w.attach(), [w]);
+
   useFrame((state, delta) => {
     if (state.camera instanceof PerspectiveCamera) {
       w.frame(state.camera, state.size.width, state.size.height, delta);

@@ -1,5 +1,4 @@
 import * as React from "react";
-import { dropBlock, modelStore } from "@/flavors/maquette/lib/model-store";
 import {
   BAY,
   boardShape,
@@ -10,6 +9,11 @@ import {
   type Material,
   type Site,
 } from "@/flavors/maquette/lib/model";
+import {
+  dropBlock,
+  modelStore,
+  pickItem,
+} from "@/flavors/maquette/lib/model-store";
 import {
   bayAt,
   blockCenter,
@@ -62,6 +66,7 @@ import {
   SpotLight,
   Vector2,
   Vector3,
+  type Object3D,
   type WebGLRenderer,
 } from "three";
 
@@ -116,7 +121,7 @@ function hatchTexture() {
   if (g) {
     g.fillStyle = "#ffffff";
     g.fillRect(0, 0, 64, 64);
-    g.strokeStyle = "rgba(0,0,0,0.62)";
+    g.strokeStyle = "rgba(0,0,0,0.72)";
     g.lineWidth = 5;
     for (let k = -64; k <= 64; k += 32) {
       g.beginPath();
@@ -385,12 +390,7 @@ export function createWorld(
         for (let s = 0; s < block.storeys; s++) {
           const y = CARD + s * STOREY;
           capQuad(caps, d - 0.05, REVEAL, y + REVEAL / 2);
-          capQuad(
-            caps,
-            d,
-            STOREY - REVEAL,
-            y + REVEAL + (STOREY - REVEAL) / 2
-          );
+          capQuad(caps, d, STOREY - REVEAL, y + REVEAL + (STOREY - REVEAL) / 2);
         }
         group.add(caps);
       }
@@ -491,6 +491,9 @@ export function createWorld(
     flock.color.set(tokenColor("--color-scene-flock", "#c9cbc4"));
     hatch.color.set(tokenColor("--color-scene-cut", "#e9e6df"));
     hatch.emissive.copy(hatch.color);
+    // The lamp leaves the east face in shade: at night the poché carries its
+    // own light, as an inked cut stays legible on a dark sheet.
+    hatch.emissiveIntensity = isNight() ? 0.82 : 0.3;
     for (const p of pieces) p.own?.color.copy(mats[p.block.material].color);
     hemi.groundColor.set(tokenColor("--color-scene-ground", "#9a9994"));
     tones.low.set(tokenColor("--color-scene-low", "#ffc795"));
@@ -778,9 +781,24 @@ export function createWorld(
   /** A click on the 404's empty site: a foam block on the bays under it. */
   function dropAt() {
     dropClick.pending = false;
-    if (route !== "notfound") return;
     pointer.set(dropClick.x, dropClick.y);
     ray.setFromCamera(pointer, stageCamera);
+    if (route === "ask" || route === "lab") {
+      // A review table: a click on a card or a test block picks it.
+      const hit = ray.intersectObject(blocksGroup, true)[0];
+      let o: Object3D | null = hit?.object ?? null;
+      while (o) {
+        const on = o;
+        const piece = pieces.find((p) => p.group === on);
+        if (piece) {
+          pickItem(piece.block.id);
+          return;
+        }
+        o = o.parent;
+      }
+      return;
+    }
+    if (route !== "notfound") return;
     const hit = ray.intersectObject(card, false)[0];
     if (!hit) return;
     const p = rig.worldToLocal(hit.point);

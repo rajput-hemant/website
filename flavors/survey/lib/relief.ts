@@ -253,8 +253,10 @@ export function buildRelief(
     const last = role.endDate ? monthIndex(role.endDate) : now;
     return { start, end: Math.max(last, start) + 1 };
   });
+  // The east neat line is the end of this year, or of next year in its last
+  // two months, so at least two months of sea always lie past the coast.
   const to = Math.max(
-    Math.floor(now / 12) + 1,
+    Math.floor((now + 2) / 12) + 1,
     ...spans.map((span) => Math.floor((span.end - 1) / 12) + 1),
     ...surveyed.map((project) => project.year + 1)
   );

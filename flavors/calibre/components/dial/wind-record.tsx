@@ -3,7 +3,12 @@
 import * as React from "react";
 import { cssVars } from "@/flavors/calibre/lib/css-vars";
 import { detent } from "@/flavors/calibre/lib/detent";
-import { arcPath, arcsAt, recordMonth } from "@/flavors/calibre/lib/movement";
+import {
+  arcPath,
+  arcsAt,
+  recordMonth,
+  trimArc,
+} from "@/flavors/calibre/lib/movement";
 import { cn } from "@/flavors/calibre/lib/utils";
 
 import { pad2 } from "@/lib/pad2";
@@ -27,6 +32,8 @@ export type WindArc = {
 type Props = {
   months: number;
   start: number;
+  /** Rings in use on the dial. */
+  rings: number;
   years: readonly { year: number; at: number }[];
   arcs: readonly WindArc[];
 };
@@ -42,7 +49,7 @@ const OUTER = 40;
  * crown clicks once a year. The full entries follow below as plain text, so
  * nothing here is the only way to read a role.
  */
-export function WindRecord({ months, start, years, arcs }: Props) {
+export function WindRecord({ months, start, rings, years, arcs }: Props) {
   const last = months - 1;
   const [month, setMonth] = React.useState(last);
   const [wound, setWound] = React.useState(false);
@@ -70,7 +77,7 @@ export function WindRecord({ months, start, years, arcs }: Props) {
       ? lit.map((arc) => `${arc.company}, ${arc.title}`).join("; ")
       : "between entries";
   const valueText = `${when}: ${reading}`;
-  const gap = Math.min(5, 26 / Math.max(1, arcs.length));
+  const gap = Math.min(6, 26 / Math.max(1, rings));
   const turn = ((month + 0.5) / months) * 360;
 
   return (
@@ -115,7 +122,7 @@ export function WindRecord({ months, start, years, arcs }: Props) {
                   y={50 + Math.sin(a) * 38}
                   textAnchor="middle"
                   dominantBaseline="central"
-                  fontSize="3.2"
+                  fontSize="3.6"
                   className="fill-soft font-spec"
                 >
                   {year}
@@ -131,8 +138,7 @@ export function WindRecord({ months, start, years, arcs }: Props) {
                     50,
                     50,
                     OUTER - 10 - arc.ring * gap,
-                    arc.from,
-                    arc.to
+                    ...trimArc(arc.from, arc.to)
                   )}
                   fill="none"
                   className={cn(

@@ -118,3 +118,62 @@ test("paper leaves the case and its frame off", async ({ page, isMobile }) => {
   await expect(page.locator("[data-bezel]").first()).toBeHidden();
   await expect(page.locator(".case-window")).toBeHidden();
 });
+
+test("a finger held on the movement brings up the loupe; a swipe does not", async ({
+  page,
+}) => {
+  await gotoSettled(page, "/projects/infinitunes");
+  const live = await page
+    .locator("[data-bezel] [data-scene-live]")
+    .first()
+    .waitFor({ timeout: 15_000 })
+    .then(() => true)
+    .catch(() => false);
+  test.skip(!live, "the loupe needs the live scene (WebGL)");
+  const ring = page.locator(".loupe-ring");
+  const touch = (type: string, x: number, y: number) =>
+    page.evaluate(
+      ({ type, x, y }) => {
+        const pane = document.querySelector(".loupe-ring")?.parentElement;
+        const target =
+          pane?.querySelector("[data-scene-slot]") ?? pane ?? document.body;
+        target.dispatchEvent(
+          new PointerEvent(type, {
+            pointerType: "touch",
+            pointerId: 7,
+            isPrimary: true,
+            clientX: x,
+            clientY: y,
+            bubbles: true,
+          })
+        );
+      },
+      { type, x, y }
+    );
+  const box = await page.locator(".loupe-ring").evaluate((el) => {
+    const r = el.parentElement?.getBoundingClientRect();
+    return r ? { x: r.x + r.width / 2, y: r.y + r.height / 2 } : null;
+  });
+  expect(box).not.toBeNull();
+  const { x, y } = box ?? { x: 0, y: 0 };
+
+  // A swipe moves past the slop before the hold completes: no loupe.
+  await touch("pointerdown", x, y);
+  await touch("pointermove", x, y + 30);
+  await page.waitForTimeout(600);
+  await expect(ring).not.toHaveAttribute("data-on", "");
+  await touch("pointerup", x, y + 30);
+
+  // A hold brings it up, it follows the finger, and lifting puts it away.
+  // A slow device may have stepped the scene down to its poster by now,
+  // and the poster has no loupe.
+  const stillLive = await page
+    .locator("[data-bezel] [data-scene-live]")
+    .count();
+  test.skip(stillLive === 0, "the scene stepped down to its poster");
+  await touch("pointerdown", x, y);
+  await expect(ring).toHaveAttribute("data-on", "");
+  await touch("pointermove", x + 20, y + 10);
+  await touch("pointerup", x + 20, y + 10);
+  await expect(ring).not.toHaveAttribute("data-on", "");
+});

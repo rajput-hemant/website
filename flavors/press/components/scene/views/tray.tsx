@@ -4,15 +4,15 @@ import { BoxGeometry, Group, InstancedMesh, Mesh, Object3D } from "three";
 import { motionOn } from "@/lib/scene/clock";
 import { sceneStore } from "@/lib/scene/store";
 
-import { createDamp, inks, PressView, type ViewWorld } from "./kit";
+import { createDamp, inks, PressView, type Fit, type ViewWorld } from "./kit";
 
-const FIT = {
+const FIT: Fit = {
   width: 2,
   height: 1,
   aim: [0, 0.2, 0],
   from: [0.3, 0.8, 1],
   fov: 22,
-} as const;
+};
 /** Sheets the tray shows at most, and one sheet's thickness. */
 const MAX = 8;
 const SHEET = 0.035;

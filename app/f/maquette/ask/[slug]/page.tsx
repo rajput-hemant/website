@@ -8,9 +8,9 @@ import {
 import { sleeveLabel } from "@/flavors/maquette/components/ask/labels";
 import { Thread } from "@/flavors/maquette/components/ask/thread";
 import { Page } from "@/flavors/maquette/components/site/page";
+import { TitleBlock } from "@/flavors/maquette/components/site/title-block";
 import { Container } from "@/flavors/maquette/components/ui/container";
 import { actionLinkClass } from "@/flavors/maquette/components/ui/link-class";
-import { PageHeader } from "@/flavors/maquette/components/ui/page-header";
 
 import { visitorName } from "@/lib/ask/format";
 import { questionMetadata, questionStaticParams } from "@/lib/ask/pages/load";
@@ -53,15 +53,15 @@ export default async function QuestionPage({
   return (
     <Page>
       <OwnerProvider>
-        <PageHeader
-          frame="06"
-          kicker={label}
+        <TitleBlock
+          room="06 · Comment cards"
+          sheet={label}
           title={
             question.by === "owner"
               ? `A note from ${site.handle}`
               : `A question from ${visitorName(question.authorName)}`
           }
-          meta={[
+          fields={[
             {
               label: "Asked",
               value: (
@@ -71,8 +71,13 @@ export default async function QuestionPage({
               ),
             },
             { label: "Replies", value: repliesLabel(question.replies.length) },
+            {
+              label: "Card",
+              value: isAnswered(question)
+                ? "White card, answered"
+                : "Basswood frame, waiting",
+            },
           ]}
-          scene={null}
         />
         <Container className="mt-12 max-w-[64rem]">
           <CommentCard answered={isAnswered(question)}>

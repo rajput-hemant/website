@@ -270,7 +270,7 @@ export function technicalSheet(
 
 export type Arc = {
   role: Experience;
-  /** Ring from the outside, 0 is the newest role. */
+  /** Ring from the outside, 0 outermost: roles that never overlap share one. */
   ring: number;
   /** Start and end as fractions of the subdial's span. */
   from: number;
@@ -286,7 +286,31 @@ export type ServiceRecord = {
   /** Year marks round the rim, oldest first. */
   years: { year: number; at: number }[];
   arcs: Arc[];
+  /** Rings in use: the most roles running at once, not the role count. */
+  rings: number;
 };
+
+/**
+ * Rings for spans listed newest first: each takes the outermost ring whose
+ * spans so far all start at or after it ends, so roles that never ran at
+ * the same time share a ring and the dial needs only as many rings as the
+ * most roles running at once.
+ */
+export function lanes(
+  spans: readonly { from: number; to: number }[]
+): number[] {
+  const earliest: number[] = [];
+  return spans.map((span) => {
+    let lane = earliest.findIndex((from) => span.to <= from + 1e-9);
+    if (lane === -1) {
+      lane = earliest.length;
+      earliest.push(span.from);
+    } else {
+      earliest[lane] = span.from;
+    }
+    return lane;
+  });
+}
 
 /**
  * The service record: a subdial that spans whole years back from this month,
@@ -311,17 +335,23 @@ export function serviceRecord(
   for (let m = Math.ceil(start / 12) * 12; m < now; m += 12) {
     years.push({ year: m / 12, at: frac(m) });
   }
+  const spans = newestFirst.map((role) => ({
+    from: frac(monthIndex(role.startDate)),
+    to: role.endDate ? frac(monthIndex(role.endDate) + 1) : 1,
+  }));
+  const ring = lanes(spans);
   return {
     months,
     start,
     years,
     arcs: newestFirst.map((role, i) => ({
       role,
-      ring: i,
-      from: frac(monthIndex(role.startDate)),
-      to: role.endDate ? frac(monthIndex(role.endDate) + 1) : 1,
+      ring: ring[i] ?? i,
+      from: spans[i]?.from ?? 0,
+      to: spans[i]?.to ?? 0,
       current: !role.endDate,
     })),
+    rings: ring.reduce((n, r) => Math.max(n, r + 1), 0),
   };
 }
 
@@ -351,6 +381,15 @@ export function span(role: Experience): string {
   if (!role.endDate) return `${from} to now`;
   const to = role.endDate.slice(0, 4);
   return to === from ? from : `${from} to ${to.slice(2)}`;
+}
+
+/** Turn kept clear at each end of an arc, so roles sharing a ring read apart. */
+const ARC_TRIM = 0.005;
+
+/** An arc's ends pulled in by ARC_TRIM, never past each other. */
+export function trimArc(from: number, to: number): [number, number] {
+  const mid = (from + to) / 2;
+  return [Math.min(mid, from + ARC_TRIM), Math.max(mid, to - ARC_TRIM)];
 }
 
 /** An SVG arc path on a circle of radius `r` about (cx, cy), fractions of a turn from twelve. */

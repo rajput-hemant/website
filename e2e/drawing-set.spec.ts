@@ -214,3 +214,75 @@ test.describe("command menu focus", () => {
     await expect(link).toBeFocused();
   });
 });
+
+test.describe("sheet index title block", () => {
+  test("lists the primary sheets, opens the rest and closes on Escape", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "the dock is the index below 768px");
+    await gotoSettled(page, "/work");
+    const index = page.locator("[data-sheet-index]");
+    await expect(index).toBeVisible();
+    await expect(
+      index.getByRole("link", { name: /Experience/ })
+    ).toHaveAttribute("aria-current", "page");
+    const toggle = index.getByRole("button", { name: "Drawing list" });
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await expect(index.getByRole("link", { name: /Now/ })).toBeHidden();
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    const now = index.getByRole("link", { name: /Now/ });
+    await expect(now).toBeVisible();
+    await now.focus();
+    await page.keyboard.press("Escape");
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await expect(toggle).toBeFocused();
+  });
+});
+
+test.describe("index filter and 404", () => {
+  test("a stack chip dims the drawings that do not use it", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/projects");
+    const chips = page.getByRole("group", { name: "Filter by stack" });
+    const first = chips.getByRole("radio").nth(1);
+    const stack = await first.getAttribute("value");
+    await first.check({ force: true });
+    await expect(page.getByText(new RegExp(`use[s]? ${stack}`))).toBeVisible();
+    const dimmed = page.locator("[data-project-list] [data-project][data-dim]");
+    expect(await dimmed.count()).toBeGreaterThan(0);
+    await chips.getByRole("radio", { name: "All" }).check({ force: true });
+    await expect(dimmed).toHaveCount(0);
+  });
+
+  test("the 404 is an empty drawer with the sheet index", async ({ page }) => {
+    const response = await page.goto("/no-such-sheet");
+    expect(response?.status()).toBe(404);
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(
+      "Sheet not found"
+    );
+    await expect(page.locator(".chest-drawer[data-open]")).toHaveCount(1);
+    await expect(
+      page.getByRole("navigation", { name: "Sheet index" }).getByRole("link")
+    ).toHaveCount(8);
+  });
+
+  test("the A-101 viewport zooms and resets", async ({ page }) => {
+    await gotoSettled(page, "/projects");
+    const href = await page
+      .locator("[data-project-list] a[data-project-link]")
+      .first()
+      .getAttribute("href");
+    await gotoSettled(page, href ?? "/projects");
+    const view = page.locator("#a-101");
+    await view.getByRole("button", { name: "Zoom in" }).click();
+    const content = view
+      .getByRole("group", { name: /View A/ })
+      .locator("> div");
+    await expect(content).toHaveAttribute("style", /scale\(1\.25\)/);
+    await view.getByRole("button", { name: "Reset view" }).click();
+    await expect(content).toHaveAttribute("style", /scale\(1\)/);
+  });
+});

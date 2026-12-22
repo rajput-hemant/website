@@ -4,6 +4,8 @@ import { LazySceneLoader } from "@/flavors/survey/components/scene/lazy-scene-lo
 import { SlotReadout } from "@/flavors/survey/components/scene/slot-readout";
 import { readout, type Relief } from "@/flavors/survey/lib/relief";
 import {
+  cropStyle,
+  cropTo,
   encodeBoard,
   fit,
   FULL_SHEET,
@@ -12,13 +14,18 @@ import {
   type Notebook,
   type SceneRoute,
 } from "@/flavors/survey/lib/scene/poses";
-import { cn } from "@/flavors/survey/lib/utils";
+import { cn, type CssVars } from "@/flavors/survey/lib/utils";
 
-/** The band is 21:9 at every width, so the poster, the lettering and the live relief share one window. */
+/** The band is 21:9 from `sm` up; on a phone it is cut to 4:3 round the page's focus. */
 export const BAND_ASPECT = 21 / 9;
+export const PHONE_ASPECT = 4 / 3;
+
+/** The drawing at band shape inside the phone's 4:3 slot, offset to its crop. */
+const cropped = "max-sm:right-auto max-sm:left-(--crop-l) max-sm:w-(--crop-w)";
 
 /**
- * A page's ground, laid full width under its title band: this page's part of
+ * A page's ground, laid full width under its title band (cut to 4:3
+ * round the page's focus on a phone, the live relief with it): this page's part of
  * the sheet as a strip of relief, the way a sheet's margin carries an
  * extract. The flat drawing is the poster and the fallback; the session's
  * relief flies in over it. `overlay` is lettering drawn in the same sheet
@@ -50,6 +57,9 @@ export function GroundBand({
   const sheet = withProps(relief, route, target, notebook);
   const pose = poseFor(relief, route, target);
   const win = fit(whole ? FULL_SHEET : pose.window, BAND_ASPECT);
+  const narrow = cropTo(win, PHONE_ASPECT, pose.focus.x);
+  const crop = cropStyle(win, narrow);
+  const vars: CssVars = { "--crop-w": crop.width, "--crop-l": crop.left };
   const { cx, cy, w, h } = win;
   const box = `${cx - w / 2} ${cy - h / 2} ${w} ${h}`;
   return (
@@ -57,13 +67,17 @@ export function GroundBand({
       <div
         data-scene-slot
         data-scene-route={route}
-        data-scene-board={encodeBoard(sheet, { ...pose, window: win })}
-        className="relative aspect-[21/9] w-full overflow-hidden border-[1.5px] border-rule-strong bg-ground"
+        data-scene-board={encodeBoard(sheet, { ...pose, window: win }, narrow)}
+        style={vars}
+        className="relative aspect-[4/3] w-full overflow-hidden border-[1.5px] border-rule-strong bg-ground sm:aspect-[21/9]"
       >
         <div
           data-scene-poster
           aria-hidden
-          className="absolute inset-0 transition-opacity duration-300"
+          className={cn(
+            "absolute inset-0 transition-opacity duration-300",
+            cropped
+          )}
         >
           <svg
             viewBox={box}
@@ -80,7 +94,10 @@ export function GroundBand({
             data-band-overlay
             viewBox={box}
             preserveAspectRatio="xMidYMid slice"
-            className="pointer-events-none absolute inset-0 size-full"
+            className={cn(
+              "pointer-events-none absolute inset-0 size-full",
+              cropped
+            )}
           >
             {overlay}
           </svg>

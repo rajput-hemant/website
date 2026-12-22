@@ -25,8 +25,9 @@ export default function InspectDom({
       <InspectControl
         target={target}
         className={cn(
-          "pointer-events-none absolute right-3 bottom-3 z-20 flex gap-1 opacity-0 focus-within:bg-ground/90 focus-within:opacity-100 md:right-6 md:bottom-6",
-          home && "md:right-[214px]"
+          // Top right from 768px: the sheet index holds the bottom right.
+          "pointer-events-none absolute right-3 bottom-3 z-20 flex gap-1 opacity-0 focus-within:bg-ground/90 focus-within:opacity-100 md:top-5 md:right-6 md:bottom-auto",
+          home && "md:top-auto md:right-auto md:bottom-6 md:left-6"
         )}
         buttonClassName="size-11 border border-line-strong text-lg text-ink outline-offset-2 focus-visible:outline-2 focus-visible:outline-accent"
       />

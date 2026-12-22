@@ -23,9 +23,15 @@ export function SceneSlot({
   title = "Launch site and phase orbits",
   fill = false,
   missions,
+  mini = false,
   className,
   stageClassName,
 }: {
+  /**
+   * Below lg, a thumbnail beside Fig. 2: the title and caption stay for
+   * screen readers only and the one-time hint is not shown.
+   */
+  mini?: boolean;
   /** The missions on the page, in its order, for the poster's satellites. */
   missions?: readonly PosterMission[] | undefined;
   route: SceneRoute;
@@ -41,9 +47,19 @@ export function SceneSlot({
   return (
     <figure
       data-print="hide"
-      className={cn("m-0 flex flex-col gap-3", fill && "h-full", className)}
+      className={cn(
+        "m-0 flex flex-col gap-3",
+        fill && "h-full",
+        mini && "scene-mini",
+        className
+      )}
     >
-      <p className="flex flex-wrap justify-between gap-x-4 gap-y-1 label text-ink-soft">
+      <p
+        className={cn(
+          "flex flex-wrap justify-between gap-x-4 gap-y-1 label text-ink-soft",
+          mini && "max-lg:sr-only"
+        )}
+      >
         <span>
           <b className="font-semibold text-ink">Fig. 1</b>&nbsp; {title}
         </span>
@@ -59,7 +75,9 @@ export function SceneSlot({
           stageClassName ?? (fill ? "min-h-[18rem] flex-1" : "aspect-square")
         }
       />
-      <figcaption className="label">{caption}</figcaption>
+      <figcaption className={cn("label", mini && "max-lg:sr-only")}>
+        {caption}
+      </figcaption>
     </figure>
   );
 }

@@ -197,6 +197,43 @@ export function planShadow(rect: PlanRect, height: number, light: Sun) {
     .join(" ");
 }
 
+/**
+ * The shadow an open basswood frame casts in plan: not a solid block but
+ * its members. Each column on the `cols` by `rows` bay grid throws a line
+ * the full height's length away from the light; each slab above the ground
+ * (one at every storey but the first, the top left open) throws its edge,
+ * pushed as far as its own height. Returns an SVG path `d`, to be stroked.
+ */
+export function frameShadow(
+  rect: PlanRect,
+  height: number,
+  grid: { cols: number; rows: number; storeys: number },
+  light: Sun
+) {
+  const e = Math.max(light.elevation, 4) * RAD;
+  const a = light.azimuth * RAD;
+  const length = Math.min(height / Math.tan(e), height * MAX_SHADOW);
+  const dx = -Math.sin(a) * length;
+  const dy = Math.cos(a) * length;
+  const { x, y, w, h } = rect;
+  const cols = Math.max(1, grid.cols);
+  const rows = Math.max(1, grid.rows);
+  const storeys = Math.max(1, grid.storeys);
+  const n = (v: number) => v.toFixed(1);
+  let d = "";
+  for (let i = 0; i <= cols; i++)
+    for (let j = 0; j <= rows; j++) {
+      const px = x + (i * w) / cols;
+      const py = y + (j * h) / rows;
+      d += `M${n(px)} ${n(py)}l${n(dx)} ${n(dy)}`;
+    }
+  for (let s = 1; s < storeys; s++) {
+    const k = s / storeys;
+    d += `M${n(x + dx * k)} ${n(y + dy * k)}h${n(w)}v${n(h)}h${n(-w)}z`;
+  }
+  return d;
+}
+
 /** The sun-path arc for the study's little chart, in a 300 by 44 box. */
 export function sunPath(width = 300, horizon = 40, scale = 0.58) {
   const px = (m: number) => ((m - DAY_START) / (DAY_END - DAY_START)) * width;

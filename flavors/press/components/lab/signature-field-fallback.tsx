@@ -1,4 +1,4 @@
-import { Overprint } from "@/flavors/press/components/ui/overprint";
+import { Overprint } from "@/flavors/press/components/print/overprint";
 import { cn } from "@/flavors/press/lib/utils";
 
 import { SiteIdentityText } from "@/components/semantic/identity/site-identity";

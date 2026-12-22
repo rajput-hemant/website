@@ -3,12 +3,15 @@ import {
   heightAt,
   LANE_BOTTOM,
   LANE_TOP,
+  SHEET,
 } from "@/flavors/survey/lib/relief";
 import { cut, yearTicks } from "@/flavors/survey/lib/section";
 import {
   bearing,
   rolesCrossed,
+  traverseLandmarks,
   traverseProfile,
+  traverseSkyline,
   yearsApart,
 } from "@/flavors/survey/lib/traverse";
 import { describe, expect, it } from "vitest";
@@ -82,6 +85,32 @@ describe("section", () => {
     for (const tick of ticks) {
       expect(tick.at).toBeGreaterThanOrEqual(0);
       expect(tick.at).toBeLessThanOrEqual(1);
+    }
+  });
+});
+
+describe("traverse landmarks", () => {
+  it("never puts the skyline below the walk itself", () => {
+    const walk = traverseProfile(relief, a, 16);
+    traverseSkyline(relief, a, 16).forEach((g, i) => {
+      expect(g.h).toBeGreaterThanOrEqual((walk[i]?.h ?? 0) - 1e-9);
+    });
+  });
+
+  it("passes the boundary, and the year's other sites north of this one", () => {
+    for (const site of relief.sites) {
+      const marks = traverseLandmarks(relief, site);
+      const boundary = marks.find((m) => m.kind === "boundary");
+      expect(boundary?.t).toBeCloseTo(1 - SHEET.BOUNDARY / site.p, 9);
+      const passed = marks.filter((m) => m.kind === "site").map((m) => m.label);
+      const expected = relief.sites
+        .filter((s) => s.year === site.year && s.p < site.p)
+        .map((s) => s.name);
+      expect(passed.sort()).toEqual(expected.sort());
+      for (const m of marks) {
+        expect(m.t).toBeGreaterThan(0);
+        expect(m.t).toBeLessThanOrEqual(1);
+      }
     }
   });
 });

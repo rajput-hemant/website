@@ -26,16 +26,18 @@ import {
   themed,
   visibleSize,
   whiteMaterial,
+  type Fit,
+  type Ink,
   type ViewWorld,
 } from "./kit";
 
-const BALL_FIT = {
+const BALL_FIT: Fit = {
   width: 0,
   height: 1.6,
   aim: [0, 0.6, 0],
   from: [0, 0.3, 1],
   fov: 22,
-} as const;
+};
 const G = -9;
 const BALL_R = 0.2;
 
@@ -183,13 +185,13 @@ function createBall(el: HTMLElement | null): ViewWorld {
 }
 
 const TARGETS = 5;
-const TARGET_FIT = {
+const TARGET_FIT: Fit = {
   width: 0,
   height: 0.8,
   aim: [0, 0, 0],
   from: [0, 0, 1],
   fov: 20,
-} as const;
+};
 const dummy = new Object3D();
 
 /**
@@ -208,7 +210,7 @@ function createTargets(el: HTMLElement | null): ViewWorld {
     inks().ink,
     TARGETS * 2
   );
-  const INKS = ["yellow", "pink", "blue"] as const;
+  const INKS: readonly Ink[] = ["yellow", "pink", "blue"];
   const colours = () => {
     for (let i = 0; i < TARGETS * 3; i++)
       rings.setColorAt(i, inkColour(INKS[i % 3] ?? "ink"));

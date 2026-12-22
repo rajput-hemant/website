@@ -60,7 +60,7 @@ export async function SiteFooter() {
     <footer
       data-site-footer
       data-print="hide"
-      className="relative mt-section border-t border-line px-4 pt-10 pb-8 md:px-12"
+      className="relative mt-section border-t border-line px-4 pt-10 pb-8 md:px-12 md:pb-40"
     >
       <div className="flex flex-col gap-12 md:flex-row md:items-end md:justify-between">
         <div className="grid grid-cols-2 gap-8 sm:gap-16">

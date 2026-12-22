@@ -18,16 +18,18 @@ import {
   themed,
   watchAttribute,
   whiteMaterial,
+  type Fit,
+  type Ink,
   type ViewWorld,
 } from "./kit";
 
-const FIT = {
+const FIT: Fit = {
   width: 1.6,
   height: 1.4,
   aim: [0, 0, 0],
   from: [0.25, 0.6, 1],
   fov: 22,
-} as const;
+};
 /** The sign-in says where it is with `data-owner-state`: out, busy, error or in. */
 const SIGN_IN = "[data-owner-state]";
 /** The quoins' slide from loose to locked, and the error shake: cycles, px-ish units. */
@@ -104,7 +106,7 @@ function createTarget(): ViewWorld {
     whiteMaterial(0.5),
     3
   );
-  const INKS = ["yellow", "pink", "blue"] as const;
+  const INKS: readonly Ink[] = ["yellow", "pink", "blue"];
   const colours = () => {
     INKS.forEach((ink, i) => rings.setColorAt(i, inkColour(ink)));
     if (rings.instanceColor) rings.instanceColor.needsUpdate = true;

@@ -24,7 +24,12 @@ export default function OwnerPage() {
           />
         </Container>
         <Container className="mt-12">
-          <OwnerSignIn />
+          <p className="spec">
+            The caseback opens with the watchmaker&apos;s key
+          </p>
+          <div className="mt-5">
+            <OwnerSignIn />
+          </div>
         </Container>
       </OwnerProvider>
     </Page>

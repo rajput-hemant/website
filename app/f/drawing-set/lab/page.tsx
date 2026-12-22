@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { StudyCard } from "@/flavors/drawing-set/components/lab/study-card";
 import { SheetHead } from "@/flavors/drawing-set/components/sheet/sheet-head";
-import { Page, SceneSlot } from "@/flavors/drawing-set/components/site";
+import { Page } from "@/flavors/drawing-set/components/site";
 import { Container } from "@/flavors/drawing-set/components/ui";
+import { cn } from "@/flavors/drawing-set/lib/utils";
 
 import { labExperiments } from "@/content/lab";
 import { sitePage } from "@/content/site";
@@ -32,20 +33,28 @@ export default function LabPage() {
       <Container className="pb-section">
         <SheetHead
           sheet="03"
-          kind="Studies"
+          kind="Detail sheet"
           title={page.title}
           note={page.description}
         />
 
-        <SceneSlot route="lab" size="band" />
-
-        <ul className="mt-12 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        {/* One detail sheet: the studies as numbered details in a grid of viewports sharing their rules. */}
+        <ul
+          className={cn(
+            "mt-14 grid grid-cols-1 border-t border-l border-line-strong md:mt-20",
+            labExperiments.length > 1 && "sm:grid-cols-2 lg:grid-cols-3"
+          )}
+        >
           {labExperiments.map((experiment, i) => (
-            <li key={experiment.slug}>
+            <li
+              key={experiment.slug}
+              className="border-r border-b border-line-strong"
+            >
               <StudyCard
                 experiment={experiment}
                 n={pad2(i + 1)}
                 glyph={GLYPH_SLOTS[i]}
+                wide={labExperiments.length === 1}
               />
             </li>
           ))}

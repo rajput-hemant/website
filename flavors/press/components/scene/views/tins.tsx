@@ -13,16 +13,17 @@ import {
   readData,
   themed,
   whiteMaterial,
+  type Fit,
   type ViewWorld,
 } from "./kit";
 
-const FIT = {
+const FIT: Fit = {
   width: 3.2,
   height: 1,
   aim: [0, 0.3, 0],
   from: [0.1, 0.8, 1],
   fov: 22,
-} as const;
+};
 const R = 0.24;
 const H = 0.32;
 

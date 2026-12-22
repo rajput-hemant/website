@@ -1,20 +1,18 @@
 "use client";
 
 import * as React from "react";
-import {
-  BRIDGES,
-  encodeBoard,
-  withBridge,
-} from "@/flavors/calibre/lib/scene/poses";
+import { openMask } from "@/flavors/calibre/lib/bridges";
+import { encodeBoard } from "@/flavors/calibre/lib/scene/poses";
 
 import { useDisclosureGroup } from "@/components/semantic/showcase/use-disclosure-group";
 
 /** One bridge of the service sheet: its label and the section under it. */
 export type BridgePart = {
   id: string;
-  /** "Bridge I", and the section's own heading when it has one. */
+  /** "Bridge I", and whether the bridge is shared. */
   label: string;
-  heading?: string | undefined;
+  /** The section's heading, or its opening words. */
+  title: string;
   body: React.ReactNode;
 };
 
@@ -46,14 +44,13 @@ export function Bridges({
     closedAs: "inert",
   });
 
-  // The bridges the 3D lifts: the first BRIDGES sections, one each.
+  // The bridges the 3D lifts: a bridge is off when any section under it is open.
   React.useEffect(() => {
     const slot = document.querySelector<HTMLElement>("[data-scene-slot]");
     if (!slot) return;
-    let mask = 0;
-    parts.forEach((part, i) => {
-      if (i < BRIDGES) mask = withBridge(mask, i, open.includes(part.id));
-    });
+    const mask = openMask(
+      parts.map((part) => ({ open: open.includes(part.id) }))
+    );
     slot.dataset.sceneBoard = encodeBoard({
       jewels,
       lit,
@@ -68,7 +65,7 @@ export function Bridges({
   return (
     <div>
       <ol className="border-t border-line-strong">
-        {parts.map((part, i) => {
+        {parts.map((part) => {
           const isOpen = group.isOpen(part.id);
           return (
             <li
@@ -88,12 +85,9 @@ export function Bridges({
                     data-open={isOpen ? "" : undefined}
                   />
                   <span className="grid min-w-0 flex-1">
-                    <span className="spec">
-                      {part.label}
-                      {i < BRIDGES ? null : " · under the last bridge"}
-                    </span>
+                    <span className="spec">{part.label}</span>
                     <span className="truncate font-display text-lead">
-                      {part.heading ?? `Section ${i + 1} of ${parts.length}`}
+                      {part.title}
                     </span>
                   </span>
                   <span className="spec text-steel transition-[color] duration-(--duration-ui) fine:group-hover/bridge:text-ink">

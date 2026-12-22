@@ -1,16 +1,16 @@
 # Press Proof
 
-Last verified: 2026-09-27 at `b50faeb`.
+Last verified: 2026-12-17 on `lane/fix-press` (audit fixes and the imposition showcase).
 
 The Press Proof edition (registry id `press`) presents the portfolio as the proof you check before the run. Hemant sells "pixel-perfect", and checking registration is how a printer proves exactly that. Fullstack is two plates in register: P1 pink is interface, P2 blue is systems. Every device on the page carries a real fact from the data.
 
 | Print convention  | Carries                                                         |
 | ----------------- | --------------------------------------------------------------- |
-| Two plates        | P1 interface and P2 systems (`plateFor` in `lib/proof.ts`)      |
+| Two plates        | P1 interface and P2 systems (`inkFor` in `lib/proof.ts`)        |
 | Registration      | Headlines print 6px out; pointing at one pulls the sheet in     |
 | P3 yellow         | Only what is current: the running role, the now items           |
 | Sheet N of 8      | Page order: 1 home, 2 projects ... 8 resume; `g` + number jumps |
-| Control strip     | One patch per project; solid patches are the featured ones      |
+| Control strip     | One patch per sheet in the margin nav, the current one solid    |
 | Signature stamp   | Project status: On press, In print, Proofing, Out of print      |
 | Press log         | Every role as a run on one month axis                           |
 | Proof stamp       | Availability, or the role on press when there is none           |
@@ -34,21 +34,22 @@ The Press Proof edition (registry id `press`) presents the portfolio as the proo
 
 - **The trimmed sheet.** On wide screens a fixed margin holds crop marks, registration targets on all four sides, the control strip, the proof date, the gripper edge and the slug line ("Sheet 2 of 8 / Projects"). It is decorative and `aria-hidden`; every fact in it is also on a page.
 - **Header.** The registration mark and the name, sheets 2 to 5 (the current one underlined in pink), then Resume, ⌘K, the Plate view toggle and Customize. Below `lg` the nav drops to a second row.
-- **Page header.** Sheet number and job, the title in two plates, lede and key facts; the press on the right.
-- **Section titles** arrive far out of register and snap in as they scroll into view (a scroll-driven animation of `--k`, behind `@supports`, motion on only).
+- **Sheet strip.** On wide screens the top margin's colour bar is a nav (`site/sheet-strip.tsx`, "Sheets"): one patch per sheet, the current one solid; hover or focus names the sheet. The header nav, the footer, ⌘K and the skip link stay.
+- **Inner sheets** (`components/sheet/`). Every page but home is an `InnerSheet`: the press in a gripper rail on the left (sticky, captioned, with the previous and next sheet under it; below `lg` it follows the page's own content), and the sheet to its right. Its head (`SheetHead`) is a printer's slug rule (sheet number, the job in print terms, the page's facts as a `dl`), the title in two plates across the full measure, and the lede hung from the right third. Parts of a sheet are titled on a rule (`SheetRule`). No page uses the shared `PageHeader` any more; home keeps its own title sheet.
+- **Section titles** on home arrive far out of register and snap in as they scroll into view (a scroll-driven animation of `--k`, behind `@supports`, motion on only).
 - **Footer.** The address large, the other sheets, RSS and socials, then the imprint: handle, printed in, typefaces, impressions (visitor count) and "Change edition".
 
 ## Pages
 
 - **Home:** the title sheet (the headline is the h1, in two plates), the press, the separations (skills split by plate), the proof stamp; the press log directly below; four signatures; the latest proof with the newest query.
-- **Projects:** every signature, gathered by stamp.
-- **Project:** a progressive proof: the job (image and description), then the stack as its two separations, then the previous and next signatures.
-- **Experience (/work):** the press log, then a job ticket per run.
-- **About:** the colophon: bio, inks on hand (skills, each marked with its plate), imprint history (education), reach the press.
-- **Now:** the latest proof in yellow, then the log by year. `/changelog` redirects to `/now#log`.
+- **Projects: the imposed sheet** (`projects/imposed-sheet.tsx`, `lib/imposition.ts`). The shared `ProjectList` (`ol#imposed[data-project-list]`) placed page by page on one press sheet, two up below `lg` and four up from it, every other row printed head to head (upside down) as a real imposition is, with folios, blank pages, trim and fold marks and a control strip. Pages are in the owner's order, which is the signature number every page uses. Hover or focus pulls a page into register. **Fold the sheet** (`aria-pressed`, remembered for the session) folds it into its signature, pages upright in reading order, each page travelling there through a view transition with motion on. A radio set masks the sheet by stamp. The signatures view beside the title lies spread while the sheet is imposed and gathers when it folds.
+- **Project: separations** (`projects/separations.tsx`, `lib/separations.ts`). The project's text (`loadProjectShowcase`, never invented) as numbered notes, each marked with the plate its named tools print on (both when it names none or both). Radios P1, P2, P1 + P2 and Stamp (keys 1 to 4) show one plate, both, or the OK-to-print stamp, and move the exploded plates view. **Loupe** puts a linen tester over the proof: drag it, or use the arrow keys (Shift for bigger steps); it magnifies the proof with its dot screen and reads out the patch under it in a live region; Escape returns focus to the button. A control strip of five patches carries real facts (P1 inks, P2 inks, both, the stamp, the year). Then the other signatures, with directional view transitions.
+- **Experience (/work):** the press log, then a job ticket per run: a stub with boxed facts (run dates, run length, stock, press room) and the ticket body, by the delivery pile.
+- **About: colophon and make-ready.** The bio set centred as a colophon, then the make-ready sheet: a drawdown per skill group whose P1, both and P2 bars are the group's real split, its inks listed under it; imprint history (education, first impression and reprints); elsewhere on the press (the resume is the job ticket).
+- **Now:** make-ready slips clipped to the sheet, P3 marking what is current, by the ink fountain; then the log, one sheet per year with sticky year tabs. `/changelog` redirects to `/now#log`.
 - **Ask:** the corrections sheet, with queries numbered `Query 014`.
 - **Lab:** test sheets; each experiment runs on its own page.
-- **Resume:** the final print, one ink on a clean sheet in both themes, black on white in print.
+- **Resume: the job ticket.** A ticket head (stock, inks, run) and the folded final print over the final print itself, one ink on a clean sheet in both themes, black on white in print (the head and the rail do not print).
 - **404:** a spoiled sheet, printed far out of register, with every sheet listed.
 
 ## Motion and interaction
@@ -63,6 +64,8 @@ The Press Proof edition (registry id `press`) presents the portfolio as the proo
 - **Peel release** springs back with the momentum of the let-go (`lib/scene/spring.ts`, slightly underdamped) instead of easing to rest.
 - **Print button.** Hovering the resume's Print button lays the press corner flat, the final print, eased by the same spring as the peel release; it springs back when the pointer leaves. Reduced or off: the pose does not change.
 - **Layout.** The press caption and the header's command hint (`Ctrl K` is wider than `⌘K`) keep their room before they appear, so neither shifts the page.
+- **Proof dates** (`site/proof-date.tsx`) render on the client from the reader's clock, so a cached page never shows a stale day.
+- **Print.** Every page prints as a plain proof: black text, the two-plate title the only colour, no figures, buttons or neighbour nav, links followed by their address.
 - **Sound:** see below.
 - **Motion off or reduced:** nothing moves or snaps; colour still changes.
 
@@ -91,7 +94,7 @@ On by default; nothing plays before the first click, which starts audio. Turning
 
 One persistent R3F scene through the shared session root (`lib/scene/session.tsx`), loader, store, clock and tiers.
 
-- Two ink drums (pink over blue) print a sheet that leaves the nip; the next sheet waits on the feed board.
+- Two ink drums (pink over blue, a smooth ink film catching the key light) between bearer rings and side frames, grounded by a soft contact shadow, print a sheet that leaves the nip; the next sheet waits on the feed board.
 - The sheet's texture is drawn on a canvas in the same overprint as the page, with the route's glyph and slug. Pointing at a headline or any `[data-scene-item]` pulls it into register.
 - **The sheet prints what you point at** (`printFor` in `lib/scene/poses.ts`, from `data-scene-label` and `data-scene-weight`): a signature prints its initial, a run its number and the number again as a tally of bars, a group of inks its initial and a bar per ink, an item on press now and a query their numbers. The canvas redraws only when that content changes; registering is the shader's job.
 - **On /now the sheet comes off the press as the log is read:** the furthest scroll through `[data-scene-section]` feeds the sheet further out of the nip, turning the drums, and it stays out when you scroll back up. A new page starts it at the drums again.
@@ -112,14 +115,12 @@ The press is view 0 of one fixed viewport canvas (`createSessionScene` in viewpo
 | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Home     | A linen tester over the separations' swatches: it slides to the row you point at and shows that plate's dot screen (the rosette for P1 + P2)                                                                                                                              |
 | Home     | A rubber stamp beside the proof stamp: it comes down once a session and again, with the stamp voice, when clicked                                                                                                                                                         |
-| Projects | The signatures gathered in the header, solid for featured and tint for the rest; pointing at a card lifts its own                                                                                                                                                         |
-| Projects | An ink pad and stamp by each status group's heading (the first two groups; the rest keep the drawn pad): it rocks once as the group scrolls in, leans to the pointer                                                                                                      |
+| Projects | The signatures by the title, solid for featured and tint for the rest: spread while the sheet is imposed, gathered into a book block when it is folded (`press:fold`); pointing at a page lifts its own                                                                   |
 | Work     | A brayer on the press log's month axis: pointing at a run rolls it over the run and leaves a stripe (yellow for the run on press)                                                                                                                                         |
 | Work     | The delivery pile by the job tickets: a sheet per run as thick as the run was long; a pointer follows the reading down; the pointed-at ticket's sheet fans out                                                                                                            |
 | Now      | The P3 ink fountain: a duct of yellow, one step per current item; pointing at an item dips the knife                                                                                                                                                                      |
 | Now      | One sheet per year beside the log (wide screens), fanning open as the log is read; it never closes on the way back up                                                                                                                                                     |
-| Project  | The progressive proof exploded beside the separations: P1, P2 and the composite apart until the section is read, then in register; pointing at a plate's list pulls it forward                                                                                            |
-| Project  | Two register pins hanging the job image; they lean with the pointer and seat (60ms, the pins voice) when the image is clicked                                                                                                                                             |
+| Project  | The plates exploded in the proof: P1, P2 and the composite apart until the section is read, then in register; choosing P1 or P2 (radio or key, `press:plate`) or pointing at a plate chip pulls it forward                                                                |
 | About    | Ink tins by "Inks on hand", one per skill group, its lid striped in the plate most of the group prints on; pointing at a group lifts and tips its lid                                                                                                                     |
 | About    | Bound volumes by Education, one spine per entry; pointing at an entry pulls its book out                                                                                                                                                                                  |
 | Resume   | The final print folded in three in the header, unfolding as the sheet is read and staying flat                                                                                                                                                                            |

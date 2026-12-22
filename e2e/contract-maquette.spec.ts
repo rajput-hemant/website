@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 import { projects } from "@/content/fallback";
 import { orderProjectsForCatalog } from "@/lib/data/project-order";
@@ -12,12 +12,61 @@ editionContract("maquette", { listSelector: "[data-project-list]" });
 
 const first = orderProjectsForCatalog([...projects])[0];
 
+/** Counts every WebGL draw call the page makes, from before its first script. */
+async function countDraws(page: Page) {
+  await page.addInitScript(() => {
+    let draws = 0;
+    Object.defineProperty(window, "mqDraws", {
+      get: () => draws,
+      configurable: true,
+    });
+    const names = [
+      "drawArrays",
+      "drawElements",
+      "drawArraysInstanced",
+      "drawElementsInstanced",
+      "drawRangeElements",
+    ];
+    for (const ctor of [WebGLRenderingContext, WebGL2RenderingContext]) {
+      for (const name of names) {
+        const draw: unknown = Reflect.get(ctor.prototype, name);
+        if (typeof draw !== "function") continue;
+        Reflect.set(
+          ctor.prototype,
+          name,
+          function (this: unknown, ...args: unknown[]) {
+            draws += 1;
+            const out: unknown = Reflect.apply(draw, this, args);
+            return out;
+          }
+        );
+      }
+    }
+  });
+  return async () =>
+    Number(await page.evaluate((): unknown => Reflect.get(window, "mqDraws")));
+}
+
+/** No WebGL at all: the model is its drawing, as on a machine without it. */
+async function withoutWebGl(page: Page) {
+  await page.addInitScript(() => {
+    const get: unknown = Reflect.get(HTMLCanvasElement.prototype, "getContext");
+    if (typeof get !== "function") return;
+    Reflect.set(
+      HTMLCanvasElement.prototype,
+      "getContext",
+      function (this: unknown, ...args: unknown[]) {
+        if (String(args[0]).startsWith("webgl")) return null;
+        const out: unknown = Reflect.apply(get, this, args);
+        return out;
+      }
+    );
+  });
+}
+
 test.describe("the maquette's own showcase", () => {
   test.beforeEach(({}, testInfo) => {
-    test.skip(
-      editionFromTestInfo(testInfo) !== "maquette",
-      "Maquette-only UI"
-    );
+    test.skip(editionFromTestInfo(testInfo) !== "maquette", "Maquette-only UI");
   });
 
   test("stepping through the site opens the piece's vitrine and focuses the model on it", async ({
@@ -92,7 +141,9 @@ test.describe("the maquette's own showcase", () => {
 
   test("the work page's sun dial moves the study's time", async ({ page }) => {
     await gotoSettled(page, "/work");
-    const dial = page.getByRole("slider", { name: /Time of day|Swing the lamp/ });
+    const dial = page.getByRole("slider", {
+      name: /Time of day|Swing the lamp/,
+    });
     const before = await dial.getAttribute("aria-valuetext");
     await dial.focus();
     await page.keyboard.press("Home");
@@ -106,10 +157,7 @@ test.describe("the maquette's own showcase", () => {
     await gotoSettled(page, "/work");
     await expect(page.locator(".mq-lift")).toHaveAttribute("data-floor", "1");
     await gotoSettled(page, "/resume");
-    await expect(page.locator(".mq-lift")).toHaveAttribute(
-      "data-floor",
-      "-1"
-    );
+    await expect(page.locator(".mq-lift")).toHaveAttribute("data-floor", "-1");
   });
 
   test("the resume has no model and its sheet starts in the first screen", async ({
@@ -136,4 +184,129 @@ test.describe("the maquette's own showcase", () => {
     await page.getByRole("button", { name: "Clear the site" }).click();
     await expect(page.getByText("0 of 5 blocks")).toBeVisible();
   });
+
+  test("the work page's drawing stands only up to the storey being read", async ({
+    page,
+  }) => {
+    await withoutWebGl(page);
+    await gotoSettled(page, "/work");
+    const poster = page.locator("[data-scene-poster]");
+    await expect(poster.locator("[data-mq-block]").first()).toBeAttached();
+    await expect(poster.locator("[data-mq-planned]")).toHaveCount(0);
+    // The oldest role is the foot of the building: everything above it is planned.
+    const ids = await page
+      .locator("#notes-heading ~ * [id]")
+      .evaluateAll((els) => els.map((el) => el.id));
+    const oldest = ids.at(-1) ?? "";
+    await page.locator(`[id="${oldest}"]`).scrollIntoViewIfNeeded();
+    await page.evaluate((id) => {
+      document.getElementById(id)?.scrollIntoView({ block: "start" });
+    }, oldest);
+    await expect
+      .poll(() => poster.locator("[data-mq-planned]").count())
+      .toBeGreaterThan(0);
+  });
+
+  test("the lab's test blocks open their test when clicked on the model", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/lab");
+    const slot = page.locator("[data-scene-slot]");
+    await expect(slot).toHaveAttribute("data-scene-route", "lab");
+    const block = page.locator('[data-mq-block^="test:"]').first();
+    const id = (await block.getAttribute("data-mq-block")) ?? "";
+    const box = await block.boundingBox();
+    expect(box).not.toBeNull();
+    await page.mouse.click(
+      (box?.x ?? 0) + (box?.width ?? 0) / 2,
+      (box?.y ?? 0) + (box?.height ?? 0) * 0.6
+    );
+    await page.waitForURL(`**/lab/${id.replace(/^test:/, "")}`);
+  });
+
+  test("the ask page sets its cards out on a review table", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/ask");
+    const slot = page.locator("[data-scene-slot]");
+    await expect(slot).toHaveAttribute("data-scene-route", "ask");
+    await expect(page.getByText(/White card, answered: \d+/)).toBeVisible();
+  });
+
+  test("the utility sheets carry the edition's title block", async ({
+    page,
+  }) => {
+    for (const path of ["/owner", "/lab/signature-field"]) {
+      await gotoSettled(page, path);
+      await expect(page.locator(".mq-title-block")).toBeVisible();
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    }
+  });
+
+  test("on a phone the cut follows the reader in a strip over the story", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await gotoSettled(page, `/projects/${first?.slug ?? ""}`);
+    const story = page.getByRole("heading", { name: "The story, cut by cut" });
+    await story.scrollIntoViewIfNeeded();
+    await page.mouse.wheel(0, 900);
+    const strip = page.getByText(/^Cut A · bay \d+ of \d+$/);
+    await expect(strip).toBeVisible();
+    const top = await strip.boundingBox();
+    expect(top?.y ?? Infinity).toBeLessThan(80);
+  });
+});
+
+/**
+ * L13: every redesigned room's model draws nothing once it has settled.
+ * Draw calls are counted at the WebGL context; a room on its drawing (no
+ * WebGL, or demoted) draws none by construction, and says so.
+ */
+test.describe("the maquette's model idles", () => {
+  test.beforeEach(({ isMobile }, testInfo) => {
+    test.skip(
+      editionFromTestInfo(testInfo) !== "maquette" || isMobile,
+      "Maquette desktop only"
+    );
+  });
+
+  for (const path of [
+    "/",
+    "/projects",
+    `/projects/${first?.slug ?? ""}`,
+    "/work",
+    "/lab",
+    "/ask",
+    "/no-such-page",
+  ]) {
+    test(`no frames at rest on ${path}`, async ({ page }, testInfo) => {
+      test.setTimeout(60_000);
+      const draws = await countDraws(page);
+      await page.goto(path);
+      await page.mouse.move(2, 2);
+      // Wait for the scene to take over, if it will.
+      const live = await page
+        .locator("[data-scene-live]")
+        .first()
+        .waitFor({ state: "attached", timeout: 12_000 })
+        .then(() => true)
+        .catch(() => false);
+      // Settled: a whole second with no draw.
+      await expect(async () => {
+        const before = await draws();
+        await page.waitForTimeout(1_000);
+        expect(await draws()).toBe(before);
+      }).toPass({ timeout: 20_000 });
+      const settled = await draws();
+      if (live) expect(settled).toBeGreaterThan(0);
+      // And it stays that way.
+      await page.waitForTimeout(3_000);
+      expect(await draws()).toBe(settled);
+      testInfo.annotations.push({
+        type: "idle",
+        description: `${path}: ${live ? "live scene" : "drawing"}, ${settled} draws to settle, 0 in 3 s at rest`,
+      });
+    });
+  }
 });

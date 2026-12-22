@@ -416,7 +416,10 @@ export function towerBoard(plan: PhasingPlan): Board {
   const blocks = rows.map((phase, k): Block => {
     const cols = Math.min(8, Math.max(2, Math.round(phase.months / 3)));
     const shift = k % 2 === 0 ? 0 : 1;
-    const i = Math.max(1, Math.min(site.w - 1 - cols, Math.round((site.w - cols) / 2) - 1 + shift));
+    const i = Math.max(
+      1,
+      Math.min(site.w - 1 - cols, Math.round((site.w - cols) / 2) - 1 + shift)
+    );
     return {
       id: phase.role.id,
       cols,
@@ -441,16 +444,67 @@ export type Drop = { i: number; j: number; n: number };
 export function dropBoard(drops: readonly Drop[]): Board {
   return {
     focus: null,
-    blocks: drops.map(
-      (d): Block => ({
-        id: `drop:${d.n}`,
-        cols: 2,
-        rows: 2,
-        storeys: 1 + ((d.i + d.j) % 2),
-        material: "foam",
-        i: d.i,
-        j: d.j,
-      })
-    ),
+    blocks: drops.map((d): Block => ({
+      id: `drop:${d.n}`,
+      cols: 2,
+      rows: 2,
+      storeys: 1 + ((d.i + d.j) % 2),
+      material: "foam",
+      i: d.i,
+      j: d.j,
+    })),
   };
 }
+
+/** One thing set out on a review table: a comment card, a test block. */
+export type TableItem = {
+  id: string;
+  storeys: number;
+  material: Material;
+};
+
+/** The most a review table holds: five across, five deep for a card. */
+const TABLE_ACROSS = 5;
+
+/**
+ * A review table: things of one size set out in rows on a site cut to fit
+ * them, a bay of card between each, first at the north-west corner, as
+ * cards are pinned to a model at a crit. An empty table is a small bare
+ * site. Items past what the full 16 by 11 site takes are left off.
+ */
+export function tableBoard(
+  items: readonly TableItem[],
+  size: { cols: number; rows: number }
+): Board {
+  const { cols, rows } = size;
+  const across = Math.max(
+    1,
+    Math.min(TABLE_ACROSS, Math.floor((SITE_W - 1) / (cols + 1)))
+  );
+  const deep = Math.max(1, Math.floor((SITE_D - 1) / (rows + 1)));
+  const shown = items.slice(0, across * deep);
+  const perRow = Math.max(1, Math.min(across, shown.length));
+  const lines = Math.max(1, Math.ceil(shown.length / perRow));
+  const site = {
+    w: Math.max(6, perRow * (cols + 1) + 1),
+    d: Math.max(4, lines * (rows + 1) + 1),
+  };
+  // Centred across a site wider than the row (an empty or near-empty table).
+  const left = Math.floor((site.w - (perRow * (cols + 1) + 1)) / 2);
+  const blocks = shown.map((item, k): Block => ({
+    id: item.id,
+    cols,
+    rows,
+    storeys: Math.max(1, item.storeys),
+    material: item.material,
+    i: left + 1 + (k % perRow) * (cols + 1),
+    j: 1 + Math.floor(k / perRow) * (rows + 1),
+  }));
+  return { blocks, focus: null, site };
+}
+
+/** The block standing on bay (`i`, `j`), if any. */
+export const blockAt = (board: Pick<Board, "blocks">, i: number, j: number) =>
+  board.blocks.find(
+    (b) => i >= b.i && i < b.i + b.cols && j >= b.j && j < b.j + b.rows
+  ) ?? null;
