@@ -104,33 +104,6 @@ export function PylonPoster() {
   );
 }
 
-/** Milestone posts at rest, one per entry. */
-export function PostsPoster({ count }: { count: number }) {
-  const n = Math.max(1, count);
-  return (
-    <svg viewBox={`0 0 ${n * 24 + 8} 60`} className="size-full">
-      {Array.from({ length: n }, (_, i) => (
-        <g key={i}>
-          <rect
-            x={i * 24 + 12}
-            y="12"
-            width="8"
-            height="44"
-            className="fill-ink"
-          />
-          <rect
-            x={i * 24 + 11}
-            y="16"
-            width="10"
-            height="5"
-            className="fill-ink-faint"
-          />
-        </g>
-      ))}
-    </svg>
-  );
-}
-
 /** The year drum, current year to the front. */
 export function DrumPoster() {
   return (
@@ -182,17 +155,6 @@ export function InfoPoster() {
   );
 }
 
-/** The turntable deck, pointing straight. */
-export function ValidatorPoster() {
-  return (
-    <svg viewBox="0 0 48 44" className="size-full">
-      <rect x="10" y="6" width="26" height="30" rx="3" className="fill-sign" />
-      <rect x="15" y="12" width="16" height="3" className="fill-signal" />
-      <rect x="8" y="35" width="34" height="4" rx="1.5" className="fill-sign" />
-    </svg>
-  );
-}
-
 export function TurntablePoster() {
   return (
     <svg viewBox="0 0 200 80" className="size-full">
@@ -200,16 +162,6 @@ export function TurntablePoster() {
       <ellipse cx="100" cy="40" rx="84" ry="26" className="fill-[#3a4148]" />
       <rect x="18" y="35" width="164" height="3" className="fill-[#c9ced3]" />
       <rect x="18" y="43" width="164" height="3" className="fill-[#c9ced3]" />
-    </svg>
-  );
-}
-
-/** The ticket printer, idle. */
-export function PrinterPoster() {
-  return (
-    <svg viewBox="0 0 80 60" className="size-full">
-      <rect x="18" y="26" width="44" height="26" rx="3" className="fill-ink" />
-      <rect x="26" y="24" width="28" height="3" className="fill-ink-faint" />
     </svg>
   );
 }

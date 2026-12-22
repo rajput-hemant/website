@@ -6,8 +6,6 @@ import { CallingPattern } from "@/flavors/timetable/components/projects/calling-
 import { StripMap } from "@/flavors/timetable/components/projects/strip-map";
 import { Canopy, Fascia } from "@/flavors/timetable/components/site/furniture";
 import { Page } from "@/flavors/timetable/components/site/page";
-import { SceneView } from "@/flavors/timetable/components/site/scene-view";
-import { TicketPoster } from "@/flavors/timetable/components/site/view-posters";
 import { Button, Container, RichText } from "@/flavors/timetable/components/ui";
 import { lineVar } from "@/flavors/timetable/components/ui/line-badge";
 import { departures } from "@/flavors/timetable/lib/board";
@@ -16,6 +14,7 @@ import {
   buildProjectNetwork,
   sharedStack,
 } from "@/flavors/timetable/lib/project-network";
+import { stopName } from "@/flavors/timetable/lib/stop-names";
 import { cssVars } from "@/flavors/timetable/lib/utils";
 
 import { getProjects } from "@/lib/data";
@@ -48,10 +47,6 @@ export async function generateMetadata({
   return orNotInService(await projectMetadata(slug));
 }
 
-/** A section's stop name: its heading, else where it falls on the run. */
-const stopName = (heading: string | undefined, i: number) =>
-  heading ?? (i === 0 ? "Boarding" : `Stop ${i + 1}`);
-
 /**
  * One service, ridden end to end: the in-car strip map stays under the sign
  * band with a stop per section, the stack is the calling pattern, and the
@@ -80,7 +75,7 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
   const stops = [
     ...sections.map((section, i) => ({
       id: section.id,
-      name: stopName(section.heading, i),
+      name: stopName(section, i),
     })),
     { id: "terminus", name: next ? `Change: ${next.name}` : "Terminus" },
   ];
@@ -128,9 +123,6 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
                     href={safeHref(link.href)}
                     target="_blank"
                     rel={EXTERNAL_REL}
-                    data-ticket-punch={
-                      link.href === project.live ? "" : undefined
-                    }
                   >
                     {link.label}
                     <span aria-hidden>↗</span>
@@ -138,19 +130,12 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
                   </a>
                 </Button>
               ))}
-              {project.live ? (
-                <SceneView
-                  id="ticket"
-                  poster={<TicketPoster />}
-                  className="h-16 w-24 max-sm:hidden"
-                />
-              ) : null}
             </div>
           ) : null}
         </Canopy>
 
         <StripMap
-          className="mt-section"
+          className="mt-10"
           stops={stops}
           colour={colour}
           terminus={next?.name ?? "All departures"}
@@ -198,7 +183,7 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
                     <span className="text-ink">
                       {String(i + 1).padStart(2, "0")}
                     </span>{" "}
-                    {stopName(section.heading, i)}
+                    {stopName(section, i)}
                   </h3>
                   <RichText value={section.body} className="mt-3 text-lead" />
                 </li>

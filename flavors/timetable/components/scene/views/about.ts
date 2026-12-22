@@ -1,14 +1,6 @@
-import {
-  BoxGeometry,
-  Color,
-  CylinderGeometry,
-  InstancedMesh,
-  Matrix4,
-  Mesh,
-} from "three";
+import { BoxGeometry, Matrix4, Mesh } from "three";
 
 import { kick } from "@/lib/scene/clock";
-import { sceneStore, type SceneState } from "@/lib/scene/store";
 
 import { glyphGeometry, glyphMaterial } from "./glyphs";
 import {
@@ -98,94 +90,9 @@ export function createPylon(host: HTMLElement): ViewObject {
         }),
         themed((token) => {
           bandMaterial.color.set(token("--color-signal"));
+          // Housing enamel: a shade lighter at night, off the dark ground.
+          enamel.color.set(token("--color-housing"));
           kick();
-        })
-      );
-    },
-  };
-}
-
-const POST = { r: 0.09, h: 1.1, gap: 0.62 };
-const RAISE = 0.1;
-
-/**
- * /about: one milestone post per education entry beside "Education".
- * Pointing at an entry raises its post and lights its yellow band.
- */
-export function createPosts(): ViewObject {
-  const ids = [
-    ...document.querySelectorAll<HTMLElement>('[data-scene-item^="history:"]'),
-  ].map((el) => el.dataset.sceneItem ?? "");
-  const n = Math.max(1, ids.length);
-  const root = group();
-  lights(root);
-  const postMaterial = standard({ color: "#14191e", metalness: 0.3 });
-  const posts = new InstancedMesh(
-    new CylinderGeometry(POST.r, POST.r * 1.15, POST.h, 14),
-    postMaterial,
-    n
-  );
-  const bands = new InstancedMesh(
-    new CylinderGeometry(POST.r * 1.25, POST.r * 1.25, 0.12, 14),
-    standard({ roughness: 0.4 }),
-    n
-  );
-  root.add(posts, bands);
-  const view = fitCamera(24);
-  const rise = ids.map(() => spring0());
-  const dim = new Color("#6b7580");
-  const lit = new Color("#ffc20e");
-  const shown = ids.map(() => new Color(dim));
-  let hovered: string | null = null;
-  const m = new Matrix4();
-  const x0 = (-(n - 1) * POST.gap) / 2;
-
-  const place = () => {
-    rise.forEach((s, i) => {
-      const x = x0 + i * POST.gap;
-      posts.setMatrixAt(i, m.makeTranslation(x, s.x, 0));
-      bands.setMatrixAt(i, m.makeTranslation(x, s.x + POST.h / 2 - 0.16, 0));
-      const colour = shown[i];
-      if (colour) bands.setColorAt(i, colour.copy(dim).lerp(lit, s.x / RAISE));
-    });
-    posts.instanceMatrix.needsUpdate = true;
-    bands.instanceMatrix.needsUpdate = true;
-    if (bands.instanceColor) bands.instanceColor.needsUpdate = true;
-  };
-  place();
-
-  return {
-    root,
-    camera: view.camera,
-    frame(_delta, width, height) {
-      view.fit(
-        width,
-        height,
-        [n * POST.gap + 0.3, POST.h + 0.5],
-        [0, 0.05, 0],
-        [0.3, 0.25, 1]
-      );
-      let moving = false;
-      rise.forEach((s, i) => {
-        moving = step(s, ids[i] === hovered ? RAISE : 0, 0.12, 0.72) || moving;
-      });
-      place();
-      return moving;
-    },
-    bind() {
-      const update = (state: SceneState) => {
-        if (state.hovered === hovered) return;
-        hovered = state.hovered;
-        kick();
-      };
-      update(sceneStore.getState());
-      return all(
-        sceneStore.subscribe(update),
-        themed((token) => {
-          postMaterial.color.set(token("--color-ink"));
-          dim.set(token("--color-ink-faint"));
-          lit.set(token("--color-signal"));
-          place();
         })
       );
     },

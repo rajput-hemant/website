@@ -81,10 +81,16 @@ export function StripMap({
           <span ref={flap} className="inline-flex">
             <FlapText text={text} cells={CELLS} size="sm" signal />
           </span>
-          <span className="sr-only" aria-live="polite">
-            {label === "Next" ? "Next stop: " : "Change for "}
-            {next}
+        </p>
+        <p
+          aria-live="polite"
+          data-strip-next
+          className="flex min-w-0 items-baseline gap-2 font-mono text-mono-xs font-semibold md:sr-only"
+        >
+          <span className="shrink-0 rounded-sm bg-board px-1.5 py-0.5 tracking-[0.1em] text-flap uppercase">
+            {label === "Next" ? "Next stop" : "Change for"}
           </span>
+          <span className="min-w-0 truncate text-ink">{next}</span>
         </p>
         <div className="relative min-w-0">
           <span
@@ -106,7 +112,11 @@ export function StripMap({
                   <a
                     href={`#${stop.id}`}
                     aria-current={i === index ? "location" : undefined}
-                    className="group grid min-h-11 min-w-11 justify-items-center gap-1 px-1 text-center"
+                    className={cn(
+                      "group grid min-h-11 min-w-11 justify-items-center gap-1 px-1 text-center",
+                      i === 0 && "justify-items-start",
+                      i === stops.length - 1 && "justify-items-end"
+                    )}
                   >
                     <span
                       aria-hidden
@@ -118,7 +128,13 @@ export function StripMap({
                         "group-aria-[current=location]:bg-signal"
                       )}
                     />
-                    <span className="max-w-[12ch] truncate font-mono text-mono-xs font-semibold text-ink-soft group-aria-[current=location]:text-ink max-sm:sr-only fine:group-hover:text-ink">
+                    <span
+                      className={cn(
+                        "line-clamp-2 max-w-[16ch] font-mono text-mono-xs leading-tight font-semibold text-balance text-ink-soft group-aria-[current=location]:text-ink max-sm:sr-only fine:group-hover:text-ink",
+                        i === 0 && "text-left",
+                        i === stops.length - 1 && "text-right"
+                      )}
+                    >
                       {stop.name}
                     </span>
                   </a>

@@ -29,6 +29,10 @@ export type NetworkExplorerProps = {
 /** The smallest scale the map opens at: below it the station names get hard to read. */
 const MIN_FIT = 0.8;
 const EDGE = 24;
+/** The map frame is never shorter than this, so a phone shows a map, not a strip. */
+const MIN_FRAME = 320;
+const MIN_SCALE = MIN_FIT * 0.8;
+const MAX_SCALE = 2.2;
 
 const fitFor = (viewport: number, width: number) =>
   Math.min(1, Math.max(MIN_FIT, (viewport - EDGE * 2) / width));
@@ -67,21 +71,31 @@ export function NetworkExplorer({
     w: number;
   } | null>(null);
   const frame = React.useRef<HTMLElement | null>(null);
-  const initial = fit ? { x: fit.x, y: 0, scale: fit.scale } : undefined;
+  const viewHeight = fit
+    ? Math.max(MIN_FRAME, Math.ceil(height * fit.scale))
+    : undefined;
+  const initial = fit
+    ? {
+        x: fit.x,
+        y: Math.max(0, ((viewHeight ?? 0) - height * fit.scale) / 2),
+        scale: fit.scale,
+      }
+    : undefined;
   const { viewportRef, contentRef, viewportProps, get, set, reset, zoomBy } =
     usePanZoom({
       initial,
-      minScale: MIN_FIT * 0.8,
-      maxScale: 2.2,
+      minScale: MIN_SCALE,
+      maxScale: MAX_SCALE,
       bounds: (scale) => {
         const w = fit?.w ?? width;
-        const h = height * (fit?.scale ?? 1);
-        const slack = Math.max(0, w - width * scale);
+        const h = viewHeight ?? height;
+        const slackX = Math.max(0, w - width * scale);
+        const slackY = Math.max(0, h - height * scale);
         return {
-          minX: Math.min(slack / 2, w - width * scale - EDGE),
-          maxX: Math.max(slack / 2, EDGE),
-          minY: Math.min(0, h - height * scale),
-          maxY: 0,
+          minX: Math.min(slackX / 2, w - width * scale - EDGE),
+          maxX: Math.max(slackX / 2, EDGE),
+          minY: Math.min(slackY / 2, h - height * scale),
+          maxY: Math.max(slackY / 2, 0),
         };
       },
     });
@@ -107,28 +121,25 @@ export function NetworkExplorer({
           ? prev
           : { scale, x, w }
       );
-      setTransform({ x, y: 0, scale });
+      const frameH = Math.max(MIN_FRAME, Math.ceil(height * scale));
+      setTransform({ x, y: Math.max(0, (frameH - height * scale) / 2), scale });
     };
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [width, view, focusX]);
+  }, [width, height, view, focusX]);
 
   const stationOf = (target: EventTarget | null) =>
     target instanceof Element
       ? target.closest<HTMLElement>("[data-station]")
       : null;
 
-  const onFocus = (event: React.FocusEvent) => {
-    const station = stationOf(event.target);
-    if (!station) return;
-    setChosen(station.dataset.station ?? null);
-    setDocked(true);
-    // Bring a station focused off screen into the frame.
+  /** Pans a station that sits off screen back into the frame. */
+  const keepInFrame = (station: HTMLElement) => {
     const box = frame.current?.getBoundingClientRect();
-    const rect = station.getBoundingClientRect();
     if (!box) return;
+    const rect = station.getBoundingClientRect();
     const t = get();
     let dx = 0;
     let dy = 0;
@@ -137,6 +148,62 @@ export function NetworkExplorer({
     if (rect.top < box.top) dy = box.top - rect.top;
     else if (rect.bottom > box.bottom) dy = box.bottom - rect.bottom;
     if (dx || dy) set({ x: t.x + dx, y: t.y + dy });
+  };
+
+  const onFocus = (event: React.FocusEvent) => {
+    const station = stationOf(event.target);
+    if (!station) return;
+    setChosen(station.dataset.station ?? null);
+    setDocked(true);
+    keepInFrame(station);
+  };
+
+  /**
+   * The zoom buttons zoom about the chosen station, so it stays where the
+   * reader is looking; with none chosen, about the frame's centre.
+   */
+  const zoom = (factor: number) => {
+    const el = frame.current;
+    const station = chosen
+      ? el?.querySelector<HTMLElement>(`[data-station="${CSS.escape(chosen)}"]`)
+      : null;
+    if (!el || !station) {
+      zoomBy(factor);
+      return;
+    }
+    const box = el.getBoundingClientRect();
+    const rect = station.getBoundingClientRect();
+    set(
+      zoomAround(
+        get(),
+        factor,
+        rect.left + rect.width / 2 - box.left,
+        rect.top + rect.height / 2 - box.top
+      )
+    );
+    keepInFrame(station);
+  };
+
+  const pick = (next: View) => {
+    setView(next);
+    // The view is linkable: #departures opens the board, no hash the map.
+    const { pathname, search, hash } = window.location;
+    const keep = next === "departures" && hash.startsWith("#platform=");
+    const url = `${pathname}${search}${
+      next === "departures" ? (keep ? hash : "#departures") : ""
+    }`;
+    window.history.replaceState(window.history.state, "", url);
+  };
+
+  const onToggleKey = (event: React.KeyboardEvent) => {
+    const keys = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"];
+    if (!keys.includes(event.key)) return;
+    event.preventDefault();
+    const next: View = view === "map" ? "departures" : "map";
+    pick(next);
+    event.currentTarget
+      .querySelector<HTMLElement>(`[data-view-option="${next}"]`)
+      ?.focus();
   };
   const onBlur = (event: React.FocusEvent) => {
     const next = event.relatedTarget;
@@ -150,14 +217,15 @@ export function NetworkExplorer({
   };
 
   const card = cards.find((c) => c.slug === chosen)?.card ?? idle;
-  const viewHeight = fit ? Math.ceil(height * fit.scale) : undefined;
+  const overflows = fit ? width * fit.scale + EDGE * 2 > fit.w : false;
 
   return (
     <div className={className} data-network-explorer data-view={view}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div
-          role="group"
+          role="radiogroup"
           aria-label="Show the projects as"
+          onKeyDown={onToggleKey}
           className="inline-flex gap-1 rounded-md bg-ground p-1 shadow-[inset_0_0_0_1.5px_var(--color-rule)]"
         >
           {(
@@ -169,8 +237,11 @@ export function NetworkExplorer({
             <button
               key={value}
               type="button"
-              aria-pressed={view === value}
-              onClick={() => setView(value)}
+              role="radio"
+              aria-checked={view === value}
+              tabIndex={view === value ? 0 : -1}
+              data-view-option={value}
+              onClick={() => pick(value)}
               className={cn(
                 "min-h-11 rounded-sm px-4 font-mono text-mono-sm font-bold tracking-[0.06em] uppercase transition-colors",
                 view === value
@@ -188,10 +259,10 @@ export function NetworkExplorer({
             aria-label="Map view"
             className="flex items-center gap-1"
           >
-            <MapButton label="Zoom in" onClick={() => zoomBy(1.25)}>
+            <MapButton label="Zoom in" onClick={() => zoom(1.25)}>
               +
             </MapButton>
-            <MapButton label="Zoom out" onClick={() => zoomBy(0.8)}>
+            <MapButton label="Zoom out" onClick={() => zoom(0.8)}>
               −
             </MapButton>
             <MapButton label="Fit the map" onClick={() => reset()}>
@@ -210,6 +281,7 @@ export function NetworkExplorer({
           aria-label="Project network map. Drag to pan; with the map focused, arrow keys pan, plus and minus zoom, 0 fits."
           aria-describedby="network-help"
           data-live={fit ? "" : undefined}
+          data-overflows={overflows ? "" : undefined}
           onFocus={onFocus}
           onBlur={onBlur}
           onPointerOver={onPointerOver}
@@ -219,6 +291,20 @@ export function NetworkExplorer({
           <div ref={contentRef} style={{ width, height }}>
             {children}
           </div>
+          {overflows ? (
+            <>
+              <span
+                aria-hidden
+                className="pointer-events-none absolute inset-y-0 left-0 w-6 bg-linear-to-r from-surface to-transparent"
+              />
+              <span
+                aria-hidden
+                className="pointer-events-none absolute inset-y-0 right-0 flex w-16 items-end justify-end bg-linear-to-l from-surface to-transparent p-2 font-mono text-mono-xs font-semibold text-ink-soft"
+              >
+                Drag ↔
+              </span>
+            </>
+          ) : null}
         </section>
         <p
           id="network-help"
@@ -247,8 +333,10 @@ export function NetworkExplorer({
 }
 
 /**
- * Where the map opens: centred in a frame wide enough for all of it,
- * otherwise centred on `focus`, kept inside the map's own edges.
+ * Where the map opens: centred in a frame wide enough for all of it. In a
+ * narrower frame it opens at its left edge, where the lines' roundels are,
+ * when `focus` is on screen from there; otherwise centred on `focus`, kept
+ * inside the map's own edges.
  */
 export function openAt(
   frame: number,
@@ -258,8 +346,28 @@ export function openAt(
 ) {
   const span = width * scale;
   if (span + EDGE * 2 <= frame) return (frame - span) / 2;
+  if (focus * scale + EDGE * 2 <= frame) return EDGE;
   const x = frame / 2 - focus * scale;
   return Math.min(EDGE, Math.max(frame - span - EDGE, x));
+}
+
+/**
+ * The transform that scales by `factor` about the point (px, py) in the
+ * frame, so whatever is under that point stays under it.
+ */
+export function zoomAround(
+  t: { x: number; y: number; scale: number },
+  factor: number,
+  px: number,
+  py: number
+) {
+  const scale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, t.scale * factor));
+  const ratio = scale / t.scale;
+  return {
+    scale,
+    x: px - (px - t.x) * ratio,
+    y: py - (py - t.y) * ratio,
+  };
 }
 
 /** A #platform= filter or #departures opens the board. */

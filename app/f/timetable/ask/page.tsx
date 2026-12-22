@@ -99,7 +99,6 @@ export default async function AskPage() {
                   placeholder="Ask a question…"
                   expandedPlaceholder="A question, a thought, or just hello."
                   collapsible
-                  validator
                 />
               </div>
               <div

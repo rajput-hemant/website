@@ -112,12 +112,19 @@ export function step(s: Spring, target: number, k = 0.05, damp = 0.88) {
   return moving;
 }
 
-/** The indicator's light: a sky and one key from the upper right. */
+/**
+ * The indicator's light: a sky, one key from the upper right, and a rim
+ * from above and behind that catches top edges, so a dark object keeps its
+ * outline on the night ground.
+ */
 export function lights(root: Object3D) {
   root.add(new HemisphereLight(0xffffff, 0x3a4450, 1.1));
   const sun = new DirectionalLight(0xffffff, 1.6);
   sun.position.set(3, 5, 6);
   root.add(sun);
+  const rim = new DirectionalLight(0xdfe8f0, 1.1);
+  rim.position.set(-2, 6, -5);
+  root.add(rim);
 }
 
 export const standard = (params: MeshStandardMaterialParameters = {}) =>

@@ -15,7 +15,6 @@ import { onSceneEvent } from "@/lib/scene/store";
 
 import {
   all,
-  bindHover,
   fitCamera,
   group,
   lights,
@@ -124,87 +123,6 @@ export function createInfoSign(host: HTMLElement): ViewObject {
           enamel.color.set(token("--color-line-3"));
           rodMaterial.color.set(token("--color-ink"));
         })
-      );
-    },
-  };
-}
-
-const SLIPS = 5;
-const SLIP = { w: 0.5, h: 0.03, d: 0.3 };
-
-/**
- * /ask: a ticket validator by the send button. A sent notice drops a slip
- * into its tray (at most five, oldest first out); pointing at the tray
- * lifts the last one.
- */
-export function createValidator(host: HTMLElement): ViewObject {
-  const root = group();
-  lights(root);
-  const casing = standard({ color: "#14191e", metalness: 0.45 });
-  const housing = new BoxGeometry(0.8, 0.9, 0.5);
-  housing.translate(0, 0.45, -0.1);
-  const tray = new BoxGeometry(0.9, 0.08, 0.5);
-  tray.translate(0, 0.04, 0.35);
-  const lip = new BoxGeometry(0.9, 0.12, 0.04);
-  lip.translate(0, 0.1, 0.58);
-  const body = new Mesh(
-    mergeGeometries([housing, tray, lip]) ?? housing,
-    casing
-  );
-  const slotMaterial = new MeshBasicMaterial({ color: "#ffc20e" });
-  const slot = new Mesh(new BoxGeometry(0.56, 0.05, 0.01), slotMaterial);
-  slot.position.set(0, 0.72, 0.151);
-  const slips = new InstancedMesh(
-    new BoxGeometry(SLIP.w, SLIP.h, SLIP.d),
-    standard({ color: "#efe4c8", roughness: 0.8, metalness: 0 }),
-    SLIPS
-  );
-  slips.count = 0;
-  const machine = group(body, slot, slips);
-  machine.rotation.set(0.35, -0.5, 0);
-  root.add(machine);
-  const view = fitCamera(24);
-
-  let count = 0;
-  /** The newest slip's drop, from the slot (1) into the tray (0). */
-  const fall = spring0();
-  const lift = spring0();
-  let over = false;
-  const m = new Matrix4();
-  const place = () => {
-    slips.count = count;
-    for (let i = 0; i < count; i++) {
-      const newest = i === count - 1;
-      const y = 0.1 + i * SLIP.h + (newest ? fall.x * 0.62 + lift.x : 0);
-      const z = 0.35 + (newest ? fall.x * -0.3 : 0);
-      m.makeRotationY((i % 2 ? 1 : -1) * 0.08 * i).setPosition(0, y, z);
-      slips.setMatrixAt(i, m);
-    }
-    slips.instanceMatrix.needsUpdate = true;
-  };
-
-  return {
-    root,
-    camera: view.camera,
-    frame(_delta, width, height) {
-      view.fit(width, height, [1.3, 1.25], [0, 0.45, 0.1], [0, 0.15, 1]);
-      let moving = step(fall, 0, 0.09, 0.72);
-      moving = step(lift, over && count ? 0.18 : 0, 0.1, 0.75) || moving;
-      place();
-      return moving;
-    },
-    bind() {
-      return all(
-        onSceneEvent((event) => {
-          if (event.type !== "ask:sent") return;
-          count = Math.min(SLIPS, count + 1);
-          fall.x = motionOn() ? 1 : 0;
-          fall.v = 0;
-          place();
-          kick();
-        }),
-        bindHover(host, (inside) => (over = inside)),
-        themed((token) => slotMaterial.color.set(token("--color-signal")))
       );
     },
   };

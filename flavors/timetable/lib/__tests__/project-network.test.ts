@@ -1,5 +1,7 @@
 import {
   buildProjectNetwork,
+  lineCodes,
+  MAP_COLOURS,
   sharedStack,
   type NetworkProject,
 } from "@/flavors/timetable/lib/project-network";
@@ -91,6 +93,31 @@ describe("buildProjectNetwork", () => {
       lines: [],
       stations: [],
     });
+  });
+});
+
+describe("line identity", () => {
+  it("gives every bundled line its own colour and its own roundel", () => {
+    const net = buildProjectNetwork(projects);
+    expect(net.lines.length).toBeLessThanOrEqual(MAP_COLOURS);
+    const colours = net.lines.map((l) => l.colour);
+    expect(new Set(colours).size).toBe(colours.length);
+    const codes = net.lines.map((l) => l.code);
+    expect(new Set(codes).size).toBe(codes.length);
+  });
+
+  it("uses one letter, or two where initials clash", () => {
+    expect(lineCodes(["TypeScript", "Next.js", "Three.js"])).toEqual([
+      "TS",
+      "N",
+      "TJ",
+    ]);
+    expect(lineCodes(["Rust", "Go"])).toEqual(["R", "G"]);
+  });
+
+  it("numbers two-letter codes that still clash", () => {
+    const codes = lineCodes(["Tailwind", "Tauri"]);
+    expect(new Set(codes).size).toBe(2);
   });
 });
 

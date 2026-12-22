@@ -75,8 +75,9 @@ export function Ticket({
         </p>
         <SceneView
           id="ticket"
+          data={{ "data-ticket-no": number }}
           poster={<TicketPoster />}
-          className="h-24 w-full max-w-40"
+          className="h-28 w-full max-w-48"
         />
         <button
           type="button"

@@ -1,4 +1,3 @@
-import { glyphOf, toDrum } from "@/flavors/timetable/lib/board";
 import {
   BoxGeometry,
   Color,
@@ -7,13 +6,11 @@ import {
   Matrix4,
   Mesh,
   MeshBasicMaterial,
-  OrthographicCamera,
 } from "three";
 
 import { kick, motionOn } from "@/lib/scene/clock";
 import { sceneStore, type SceneState } from "@/lib/scene/store";
 
-import { createModules, sharedAtlas, turnModules } from "../flaps";
 import {
   all,
   fitCamera,
@@ -23,80 +20,6 @@ import {
   themed,
   type ViewObject,
 } from "./kit";
-
-/** The 3D modules turn at the indicator's pace. */
-const FLIP = 0.055;
-const CELL = { w: 1.12, h: 1.6, gap: 0.15 };
-
-/**
- * /projects: the board's count on real flap modules, laid over the DOM
- * count (which stays for screen readers and keeps turning underneath, so
- * its riffle sound is the one you hear). A filter turns the modules to the
- * new count in drum order, column by column.
- */
-export function createCounter(host: HTMLElement): ViewObject {
-  const count = host.closest("[data-board-count]") ?? host;
-  const cells = Math.max(
-    1,
-    count.querySelector("[data-flap]")?.children.length ?? 2
-  );
-  const flaps = createModules(
-    sharedAtlas().texture,
-    [{ n: cells, w: CELL.w, h: CELL.h, y: 0 }],
-    CELL.gap
-  );
-  const root = group(...flaps.meshes);
-  const camera = new OrthographicCamera(-1, 1, 1, -1, -10, 10);
-
-  let time = 0;
-  let value = "";
-  const read = () =>
-    count.querySelector(".sr-only")?.textContent?.trim() ?? count.textContent;
-  const show = (next: string) => {
-    const text = toDrum(next).padStart(cells).slice(-cells);
-    if (text === value) return;
-    const first = value === "";
-    value = text;
-    flaps.modules.forEach((m, c) => {
-      m.target = glyphOf(text[c] ?? " ", true);
-      if (first || !motionOn()) {
-        m.cur = m.target;
-        m.next = null;
-      } else if (m.next === null) {
-        m.t0 = time + c * 0.022;
-      }
-    });
-    kick();
-  };
-
-  return {
-    root,
-    camera,
-    frame(delta, width, height) {
-      time += delta;
-      // The box is the DOM count's: the height fits a cell, width follows.
-      const half = (CELL.h / 2) * (width / Math.max(1, height));
-      camera.left = -half;
-      camera.right = half;
-      camera.top = CELL.h / 2;
-      camera.bottom = -CELL.h / 2;
-      camera.updateProjectionMatrix();
-      const { busy } = turnModules(flaps.modules, time, FLIP);
-      flaps.sync(time, FLIP);
-      return busy;
-    },
-    bind() {
-      show(read() ?? "");
-      const observer = new MutationObserver(() => show(read() ?? ""));
-      observer.observe(count, {
-        childList: true,
-        characterData: true,
-        subtree: true,
-      });
-      return () => observer.disconnect();
-    },
-  };
-}
 
 type Tone = "on" | "late" | "off";
 const ASPECTS: readonly Tone[] = ["on", "late", "off"];

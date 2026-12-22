@@ -11,7 +11,11 @@
  * the sets allow it (nested sets always do), and lines share a row when their
  * runs leave at least one empty column between them.
  */
-import { LINE_COLOURS } from "@/flavors/timetable/lib/network";
+/**
+ * The project map's colour slots: the six line colours plus two more, so a
+ * network of up to eight lines never repeats a colour.
+ */
+export const MAP_COLOURS = 8;
 
 export type NetworkProject = {
   slug: string;
@@ -25,8 +29,10 @@ export type ProjectLine = {
   name: string;
   /** Every technology this line stands for, name first. */
   techs: string[];
-  /** Line colour slot, 1 to LINE_COLOURS. */
+  /** Line colour slot, 1 to MAP_COLOURS. */
   colour: number;
+  /** The roundel's letters: the initial, or two when initials clash. */
+  code: string;
   row: number;
   /** First and last column it runs through, inclusive. */
   from: number;
@@ -135,13 +141,14 @@ export function buildProjectNetwork(
       row = rowRuns.length;
       rowRuns.push([]);
     }
-    // The next colour in turn, skipping any already on this row, so two
-    // lines on one row never read as one.
+    // Every line its own colour while there are colours left; past that,
+    // the next in turn that is not already on this row, so two lines on one
+    // row never read as one.
     const taken = new Set((rowRuns[row] ?? []).map((run) => run.colour));
-    let colour = (cycle % LINE_COLOURS) + 1;
-    for (let n = 0; n < LINE_COLOURS && taken.has(colour); n++) {
+    let colour = (cycle % MAP_COLOURS) + 1;
+    for (let n = 0; n < MAP_COLOURS && taken.has(colour); n++) {
       cycle++;
-      colour = (cycle % LINE_COLOURS) + 1;
+      colour = (cycle % MAP_COLOURS) + 1;
     }
     cycle++;
     rowRuns[row]?.push({ from, to, colour });
@@ -154,6 +161,7 @@ export function buildProjectNetwork(
       name,
       techs: group.techs,
       colour,
+      code: "",
       row,
       from,
       to,
@@ -161,6 +169,11 @@ export function buildProjectNetwork(
         (a, b) => (colOf.get(a) ?? 0) - (colOf.get(b) ?? 0)
       ),
     };
+  });
+
+  const codes = lineCodes(lines.map((line) => line.name));
+  lines.forEach((line, i) => {
+    line.code = codes[i] ?? "";
   });
 
   const stations: ProjectStation[] = columns.flatMap((slug, col) => {
@@ -182,6 +195,41 @@ export function buildProjectNetwork(
   });
 
   return { cols: columns.length, rows: rowRuns.length, lines, stations };
+}
+
+/** A name's word initials: "TypeScript" is "TS", "Three.js" is "TJ". */
+function initials(name: string): string {
+  const words = name
+    .replace(/([a-z])([A-Z])/gu, "$1 $2")
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(Boolean);
+  const first = words[0] ?? "";
+  const letters =
+    words.length > 1
+      ? `${first.charAt(0)}${words[1]?.charAt(0) ?? ""}`
+      : first.slice(0, 2);
+  return letters.toUpperCase();
+}
+
+/**
+ * Each line's roundel letters: its initial, or, where two lines would share
+ * an initial, two letters from their words, so no two roundels read alike.
+ */
+export function lineCodes(names: readonly string[]): string[] {
+  const first = names.map((name) => name.trim().charAt(0).toUpperCase());
+  const count = new Map<string, number>();
+  for (const letter of first) count.set(letter, (count.get(letter) ?? 0) + 1);
+  const codes = names.map((name, i) => {
+    const letter = first[i] ?? "";
+    return (count.get(letter) ?? 0) > 1 ? initials(name.trim()) : letter;
+  });
+  // Two-letter codes can still clash ("Tauri", "Tailwind"): number the rest.
+  const used = new Map<string, number>();
+  return codes.map((code) => {
+    const n = (used.get(code) ?? 0) + 1;
+    used.set(code, n);
+    return n > 1 ? `${code.charAt(0)}${n}` : code;
+  });
 }
 
 /** The technologies two projects share, in `a`'s order. */
