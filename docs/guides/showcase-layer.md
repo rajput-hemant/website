@@ -142,12 +142,12 @@ editionContract("press", {
 });
 ```
 
-The file name matters: `playwright.config.ts` runs `contract-*.spec.ts` in every edition's projects, and the helper skips all but its own edition's desktop project (it sets the 390 and 1440 viewports itself). It checks:
+The file name matters: `playwright.config.ts` runs `contract-*.spec.ts` in every edition's projects, and the helper skips all but its own edition's desktop project, except the sideways-scroll check, which also runs on its mobile project (it sets the viewports itself). It checks:
 
 1. **List at T0.** With JavaScript off, each project's link (`/projects/<slug>`, with its name) is inside a list, table or grid in the server HTML (`listSelector`; an edition on `ProjectList` can pass `"[data-project-list]"`).
 2. **Two actions.** On the index, after `revealList` if given (one action), each project has a link in the tab order (not inert, `aria-hidden` or `hidden`, tabindex not negative) that is visible when focused, and Enter on it (the second action) reaches the project.
 3. **Landmark nav.** Links inside `nav` or `role="navigation"` cover every page the edition has (`editionPages(id)`: every `content/site.ts` page without `only`, plus its own); home may instead be the site name link in the banner.
-4. **No sideways scroll** at 390 and 1440 px on every edition page and the first project.
+4. **No sideways scroll** at 390 and 1440 px (desktop project) and at 390 px (mobile project, touch and device scale) on every edition page and the first project, and `window.innerWidth` equals the viewport width there (a layout wider than the viewport makes a mobile browser zoom out instead of scrolling).
 5. **Axe** finds nothing serious or critical on home, the index and the first project, with reduced motion.
 
 Options: `indexPath`, `projects` (the fallback content by default, which e2e builds use), `detailHref`, `revealList`, `listSelector`, `scrollPaths` and `axePaths`. `e2e/contract-drawing-set.spec.ts` is the example, passing on the Drawing Set as it stands.
