@@ -1,6 +1,5 @@
 import {
   categoryYarn,
-  kindFor,
   KINDS,
   twill,
   type Draft,
@@ -9,8 +8,10 @@ import {
   type Pick,
 } from "@/flavors/jacquard/lib/weave";
 
-import type { SkillGroup, Update } from "@/lib/data/types";
+import type { Update } from "@/lib/data/types";
 import { isRouteIn } from "@/lib/scene/routes";
+
+import type { LoomDraft } from "../tie-up";
 
 /**
  * The cloth's route states and the weave it hangs with. No three.js here, so
@@ -206,30 +207,22 @@ export function logWeave(entries: readonly Update[], ends = 24): Weave {
 }
 
 /**
- * The skills as a threading draft: every skill an end, every group a pick
- * that raises its own skills, so the groups step across the cloth like the
- * shafts of a straight draw. Each end in its kind's yarn.
+ * About's cloth: the drawdown of the threading draft (`lib/tie-up.ts`).
+ * Every skill an end, one pick per role in treadling order (oldest at the
+ * rod), raised where the role's treadle lifts the skill's shaft, each end in
+ * its kind's yarn. Pointing at a role lights its pick; at a skill, its end.
  */
-export function skillsWeave(groups: readonly SkillGroup[]): Weave {
-  const skills = groups.flatMap((group) => group.items);
-  const w = Math.max(1, skills.length);
-  let at = 0;
-  const spans = groups.map((group) => {
-    const span = { from: at, to: at + group.items.length };
-    at = span.to;
-    return span;
-  });
+export function drawdownWeave(draft: LoomDraft): Weave {
+  const w = Math.max(1, draft.ends.length);
   return {
     w,
-    h: Math.max(1, groups.length),
-    ids: skills.map((skill) => `skill:${skill.toLowerCase()}`),
-    kinds: skills.map((skill) => kindIndex(kindFor(skill))),
-    rows: groups.map((group) => `group:${group.id}`),
+    h: Math.max(1, draft.treadles.length),
+    ids: draft.ends.map((end) => `skill:${end.skill.toLowerCase()}`),
+    kinds: draft.ends.map((end) => kindIndex(end.kind)),
+    rows: draft.treadles.map((treadle) => `role:${treadle.role.id}`),
     cells: join(
-      spans.map((span) =>
-        Array.from({ length: w }, (_, x) =>
-          cell(x >= span.from && x < span.to ? x : -1)
-        ).join("")
+      draft.drawdown.map((row) =>
+        row.map((up, x) => cell(up ? x : -1)).join("")
       ),
       w
     ),

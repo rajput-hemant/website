@@ -3,6 +3,7 @@ import {
   cellAt,
   decodeWeave,
   draftWeave,
+  drawdownWeave,
   encodeWeave,
   hotIds,
   ID_CHARS,
@@ -12,11 +13,11 @@ import {
   poses,
   questionWeave,
   scrollWoven,
-  skillsWeave,
   threadWeave,
   trialWeave,
   twillWeave,
 } from "@/flavors/jacquard/lib/scene/poses";
+import { loomDraft } from "@/flavors/jacquard/lib/tie-up";
 import { buildDraft, loomThreads, pickFor } from "@/flavors/jacquard/lib/weave";
 import { describe, expect, it } from "vitest";
 
@@ -105,7 +106,7 @@ describe("dyed weaves", () => {
     expect(draftWeave(draft, true).dyed).toBe(true);
     expect(twillWeave(draft, pickFor(draft, "shellai")).dyed).toBe(true);
     expect(logWeave(changelog).dyed).toBe(true);
-    expect(skillsWeave(skills).dyed).toBe(true);
+    expect(drawdownWeave(loomDraft(skills, experience)).dyed).toBe(true);
   });
 
   it("keeps `dyed` through the board attribute, defaulting to loom state", () => {
@@ -145,24 +146,28 @@ describe("logWeave", () => {
   });
 });
 
-describe("skillsWeave", () => {
-  const weave = skillsWeave(skills);
+describe("drawdownWeave", () => {
+  const loom = loomDraft(skills, experience);
+  const weave = drawdownWeave(loom);
   const total = skills.reduce((n, group) => n + group.items.length, 0);
 
   it("threads every skill, beyond the old 36-id cap", () => {
     expect(total).toBeGreaterThan(36);
     expect(weave.w).toBe(total);
-    expect(weave.h).toBe(skills.length);
-    // The last skill is raised in the last group's pick.
-    expect(cellAt(weave, total - 1, skills.length - 1)).toBe(total - 1);
+    expect(weave.h).toBe(experience.length);
   });
 
-  it("lights a skill from its chip and a group from its row", () => {
-    expect(hotIds(weave, "skill:typescript").size).toBe(1);
-    const first = skills[0];
-    expect(hotIds(weave, `group:${first?.id ?? ""}`).size).toBe(
-      first?.items.length
+  it("is the drawdown, cell for cell", () => {
+    loom.drawdown.forEach((row, y) =>
+      row.forEach((up, x) => expect(cellAt(weave, x, y) >= 0).toBe(up))
     );
+  });
+
+  it("lights a skill from its name and a role's pick from its entry", () => {
+    expect(hotIds(weave, "skill:typescript").size).toBe(1);
+    const proghit = loom.treadles.findIndex((t) => t.role.id === "proghit");
+    const raised = loom.drawdown[proghit]?.filter(Boolean).length;
+    expect(hotIds(weave, "role:proghit").size).toBe(raised);
   });
 });
 

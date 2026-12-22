@@ -1,23 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { LazyDraftLift } from "@/flavors/jacquard/components/about/lazy-draft-lift";
+import { LoomDraftFigure } from "@/flavors/jacquard/components/about/loom-draft-figure";
+import { CardHead } from "@/flavors/jacquard/components/site/card-head";
 import { Page } from "@/flavors/jacquard/components/site/page";
-import { Container } from "@/flavors/jacquard/components/ui/container";
+import { SceneSlot } from "@/flavors/jacquard/components/site/scene-slot";
 import { ExternalLink } from "@/flavors/jacquard/components/ui/external-link";
 import { MuseumLabel } from "@/flavors/jacquard/components/ui/museum-label";
-import { PageHeader } from "@/flavors/jacquard/components/ui/page-header";
 import { RichText } from "@/flavors/jacquard/components/ui/rich-text";
-import { SectionHead } from "@/flavors/jacquard/components/ui/section-head";
-import { skillsWeave } from "@/flavors/jacquard/lib/scene/poses";
+import { drawdownWeave } from "@/flavors/jacquard/lib/scene/poses";
 import { count } from "@/flavors/jacquard/lib/text";
-import { cn } from "@/flavors/jacquard/lib/utils";
-import {
-  buildDraft,
-  kindFor,
-  kindNames,
-  KINDS,
-  objectDate,
-  yarnClass,
-} from "@/flavors/jacquard/lib/weave";
+import { loomDraft } from "@/flavors/jacquard/lib/tie-up";
+import { buildDraft, objectDate } from "@/flavors/jacquard/lib/weave";
 
 import { sitePage } from "@/content/site";
 import {
@@ -30,6 +24,7 @@ import {
 } from "@/lib/data";
 import { formatDate, formatMonthYear } from "@/lib/format";
 import { pageMetadata } from "@/lib/metadata";
+import { pad2 } from "@/lib/pad2";
 
 const page = sitePage("/about");
 
@@ -40,7 +35,11 @@ export function generateMetadata(): Promise<Metadata> {
 const years = (start: number | undefined, end: number) =>
   start && start !== end ? `${start} to ${end}` : String(end);
 
-/** The full object label, the materials on hand, the provenance, and a condition report. */
+/**
+ * About as the loom's own paperwork: the curator's note and object label
+ * beside the threading draft (skills as shafts, roles as treadles), then
+ * the cloth that draft weaves, its provenance and its condition report.
+ */
 export default async function AboutPage() {
   const [profile, skills, education, experience, projects, now] =
     await Promise.all([
@@ -52,224 +51,206 @@ export default async function AboutPage() {
       getNow(),
     ]);
   const draft = buildDraft(projects);
+  const loom = loomDraft(skills, experience);
   const total = skills.reduce((sum, group) => sum + group.items.length, 0);
   const current = experience.find((role) => !role.endDate);
-  const first = experience.at(-1);
+  const first = loom.treadles[0]?.role;
 
   return (
     <Page>
-      <PageHeader
+      <LazyDraftLift />
+      <CardHead
         card={5}
-        kicker="Object label"
+        kicker="Threading draft"
         title={page.title}
-        lede={page.description}
-        meta={[
-          { label: "Maker", value: profile.name },
-          { label: "Place", value: `${profile.location}, working remotely` },
-          ...(draft.years
-            ? [{ label: "Date", value: objectDate(draft.years) }]
-            : []),
+        lede={`${profile.headline}. The skills below are the warp; every role pressed its own treadle.`}
+        facts={[
+          `${count(total, "skill")} on ${count(loom.shafts.length, "shaft")}`,
+          `${count(loom.treadles.length, "treadle")}`,
           ...(first
-            ? [
-                {
-                  label: "In practice",
-                  value: `Since ${formatMonthYear(first.startDate)}`,
-                },
-              ]
+            ? [`In practice since ${formatMonthYear(first.startDate)}`]
             : []),
-          {
-            label: "Materials",
-            value: `${count(total, "skill")} in ${count(skills.length, "group")}`,
-          },
         ]}
-        scene={{
-          route: "about",
-          weave: skillsWeave(skills),
-          caption:
-            "The materials as a straight draw: every skill an end, each group a pick, in its kind's yarn.",
-        }}
       />
 
-      <Container
-        as="section"
-        aria-labelledby="bio-heading"
-        className="mt-section"
+      <section
+        aria-labelledby="draft-heading"
+        className="mx-auto mt-12 grid w-full max-w-[90rem] gap-x-14 gap-y-10 px-gutter lg:grid-cols-[minmax(15rem,20rem)_minmax(0,1fr)]"
       >
-        <SectionHead id="bio-heading" title="Description" size="h2" />
-        <RichText
-          value={profile.bio}
-          className="mt-8 max-w-[48ch] font-display text-[clamp(1.375rem,1.1rem+1vw,2rem)] leading-[1.2]"
-        />
-      </Container>
-
-      {skills.length > 0 ? (
-        <Container
-          as="section"
-          aria-labelledby="materials-heading"
-          className="mt-section"
-        >
-          <SectionHead
-            id="materials-heading"
-            title="Materials"
-            size="h2"
-            aside={
-              <span className="flex flex-wrap gap-x-4 gap-y-1">
-                {KINDS.map((kind) => (
-                  <span
-                    key={kind}
-                    className={cn("flex items-center gap-1.5", yarnClass[kind])}
-                  >
-                    <i aria-hidden className="size-2 bg-(--y)" />
-                    {kindNames[kind]}
-                  </span>
-                ))}
-              </span>
-            }
-          />
-          <dl className="mt-2 grid md:grid-cols-[12rem_minmax(0,1fr)]">
-            {skills.map((group) => (
-              <div key={group.id} className="contents">
-                <dt className="pt-5 pb-1 font-display text-xl md:border-b md:border-rule md:py-5">
-                  {group.title}
-                </dt>
-                <dd className="flex flex-wrap gap-x-5 gap-y-2 border-b border-rule pt-1 pb-5 md:py-5">
-                  {group.items.map((item) => (
-                    <span
-                      key={item}
-                      data-scene-item={`skill:${item.toLowerCase()}`}
-                      className={cn(
-                        "inline-flex items-center gap-2",
-                        yarnClass[kindFor(item)]
-                      )}
-                    >
-                      <i
-                        aria-hidden
-                        className="yarn h-[3px] w-3 rounded-[2px]"
-                      />
-                      {item}
-                    </span>
-                  ))}
-                </dd>
-              </div>
-            ))}
-          </dl>
-        </Container>
-      ) : null}
-
-      {education.length > 0 ? (
-        <Container
-          as="section"
-          aria-labelledby="provenance-heading"
-          className="mt-section"
-        >
-          <SectionHead
-            id="provenance-heading"
-            title="Provenance"
-            size="h2"
-            aside="Education"
-          />
-          <ol>
-            {education.map((entry) => (
-              <li
-                key={entry.id}
-                className="grid gap-x-6 gap-y-1 border-b border-rule py-5 sm:grid-cols-[9rem_minmax(0,1fr)]"
-              >
-                <span className="font-mono text-sm text-ink-soft">
-                  {years(entry.startYear, entry.endYear)}
-                </span>
-                <span>
-                  <b className="block font-display text-xl font-normal">
-                    {entry.degree}
-                  </b>
-                  <span className="text-ink-soft">
-                    {entry.institution}, {entry.location}
-                  </span>
-                  {entry.score ? (
-                    <span className="mt-1 block font-mono text-sm text-ink-soft">
-                      {entry.score}
-                    </span>
-                  ) : null}
-                </span>
-              </li>
-            ))}
-          </ol>
-        </Container>
-      ) : null}
-
-      <Container
-        as="section"
-        aria-labelledby="condition-heading"
-        className="mt-section grid gap-x-14 gap-y-12 lg:grid-cols-2"
-      >
-        <div>
-          <SectionHead
-            id="condition-heading"
-            title="Condition report"
-            size="h2"
+        <div className="min-w-0">
+          <h2 id="draft-heading" className="label">
+            Curator&rsquo;s note
+          </h2>
+          <RichText
+            value={profile.bio}
+            className="mt-4 text-[1.0625rem] leading-relaxed"
           />
           <MuseumLabel
-            wide
-            className="mt-6 border-t-0"
+            className="mt-8"
             rows={[
+              { label: "Maker", value: profile.name },
               {
-                label: "Condition",
-                value: current
-                  ? `In daily use: ${current.title} at ${current.company}`
-                  : "Resting between projects",
+                label: "Place",
+                value: `${profile.location}, working remotely`,
               },
-              ...(profile.availability
-                ? [{ label: "Availability", value: profile.availability }]
+              ...(draft.years
+                ? [{ label: "Date", value: objectDate(draft.years) }]
                 : []),
               {
-                label: "Warp",
-                value: `${draft.ends.length} technologies across ${draft.picks.length} woven projects`,
-              },
-              { label: "Last examined", value: formatDate(now.updatedAt) },
-              {
-                label: "Handling",
-                value:
-                  "Questions welcome, in public on the sampler board or by email",
+                label: "Status",
+                value: current
+                  ? `On the loom: ${current.title} at ${current.company}`
+                  : "Resting between projects",
               },
             ]}
           />
         </div>
-        <div>
-          <h2
-            id="enquiries-heading"
-            className="border-b border-rule-strong pb-4 text-h3"
+        <div className="min-w-0">
+          <LoomDraftFigure draft={loom} />
+          <ol
+            aria-label="Treadling order, oldest role first"
+            className="mt-8 grid gap-x-8 sm:grid-cols-2"
           >
-            Enquiries
-          </h2>
-          <ul aria-labelledby="enquiries-heading" className="mt-2">
-            {profile.links.map((link) => (
-              <li key={link.url} className="border-b border-rule py-1">
-                <ExternalLink
-                  href={link.url}
-                  className="inline-flex min-h-11 items-center"
-                >
-                  {link.label}
-                </ExternalLink>
+            {loom.treadles.map((treadle, r) => (
+              <li
+                key={treadle.role.id}
+                data-lift-row={r}
+                data-scene-item={`role:${treadle.role.id}`}
+                className="grid grid-cols-[2.25rem_minmax(0,1fr)] items-baseline border-b border-rule py-2.5"
+              >
+                <span className="label">{pad2(r + 1)}</span>
+                <span className="min-w-0 text-sm leading-snug">
+                  <Link
+                    href={`/work#${treadle.role.id}`}
+                    className="thread-link font-medium"
+                  >
+                    {treadle.role.company}
+                  </Link>
+                  <span className="block text-ink-soft">
+                    {treadle.lifts.length
+                      ? `Lifts ${treadle.lifts
+                          .map((shaft) => loom.shafts[shaft]?.title ?? "")
+                          .join(", ")}`
+                      : "Tied to no shaft by its own words"}
+                  </span>
+                </span>
               </li>
             ))}
-            <li className="border-b border-rule py-1">
-              <Link
-                href="/resume"
-                className="thread-link inline-flex min-h-11 items-center"
-              >
-                The pattern card (resume)
-              </Link>
-            </li>
-            <li className="border-b border-rule py-1">
-              <Link
-                href="/ask"
-                className="thread-link inline-flex min-h-11 items-center"
-              >
-                Pin a question to the sampler board
-              </Link>
-            </li>
-          </ul>
+          </ol>
         </div>
-      </Container>
+      </section>
+
+      <section
+        aria-labelledby="object-heading"
+        className="mx-auto mt-section grid w-full max-w-[90rem] gap-x-14 gap-y-12 px-gutter lg:grid-cols-[minmax(15rem,20rem)_minmax(0,1fr)]"
+      >
+        <div>
+          <h2 id="object-heading" className="label">
+            The object
+          </h2>
+          <SceneSlot
+            route="about"
+            weave={drawdownWeave(loom)}
+            caption="The drawdown as cloth, frontal: one pick per role, oldest at the rod, every skill in its kind's yarn. Point at a role or a skill to find it."
+            className="mt-4 w-full max-w-[18rem] lg:max-w-none"
+          />
+        </div>
+        <div className="grid content-start gap-12 md:grid-cols-2">
+          {education.length > 0 ? (
+            <div>
+              <h2 id="provenance-heading" className="text-h3">
+                Provenance
+              </h2>
+              <ol
+                aria-labelledby="provenance-heading"
+                className="mt-4 border-t border-rule-strong"
+              >
+                {education.map((entry) => (
+                  <li
+                    key={entry.id}
+                    className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-x-4 border-b border-rule py-4"
+                  >
+                    <span className="font-mono text-sm text-ink-soft">
+                      {years(entry.startYear, entry.endYear)}
+                    </span>
+                    <span>
+                      <b className="block font-display text-xl leading-tight font-normal">
+                        {entry.degree}
+                      </b>
+                      <span className="text-sm text-ink-soft">
+                        {entry.institution}, {entry.location}
+                      </span>
+                      {entry.score ? (
+                        <span className="mt-1 block font-mono text-sm text-ink-soft">
+                          {entry.score}
+                        </span>
+                      ) : null}
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          ) : null}
+          <div>
+            <h2 id="condition-heading" className="text-h3">
+              Condition report
+            </h2>
+            <MuseumLabel
+              wide
+              className="mt-4"
+              rows={[
+                ...(profile.availability
+                  ? [{ label: "Availability", value: profile.availability }]
+                  : []),
+                {
+                  label: "Warp",
+                  value: `${count(draft.ends.length, "technology", "technologies")} across ${count(draft.picks.length, "woven project")}`,
+                },
+                { label: "Last examined", value: formatDate(now.updatedAt) },
+                {
+                  label: "Handling",
+                  value:
+                    "Questions welcome, in public on the sampler board or by email",
+                },
+              ]}
+            />
+            <h2 id="enquiries-heading" className="mt-10 text-h3">
+              Enquiries
+            </h2>
+            <ul
+              aria-labelledby="enquiries-heading"
+              className="mt-4 border-t border-rule-strong"
+            >
+              {profile.links.map((link) => (
+                <li key={link.url} className="border-b border-rule py-1">
+                  <ExternalLink
+                    href={link.url}
+                    className="inline-flex min-h-11 items-center"
+                  >
+                    {link.label}
+                  </ExternalLink>
+                </li>
+              ))}
+              <li className="border-b border-rule py-1">
+                <Link
+                  href="/resume"
+                  className="thread-link inline-flex min-h-11 items-center"
+                >
+                  The pattern card (resume)
+                </Link>
+              </li>
+              <li className="border-b border-rule py-1">
+                <Link
+                  href="/ask"
+                  className="thread-link inline-flex min-h-11 items-center"
+                >
+                  Pin a question to the sampler board
+                </Link>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </section>
     </Page>
   );
 }
