@@ -3,9 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { sampleLabel } from "@/flavors/jacquard/components/ask/labels";
 import { Thread } from "@/flavors/jacquard/components/ask/thread";
+import { CardHead } from "@/flavors/jacquard/components/site/card-head";
 import { Page } from "@/flavors/jacquard/components/site/page";
-import { Container } from "@/flavors/jacquard/components/ui/container";
-import { PageHeader } from "@/flavors/jacquard/components/ui/page-header";
 
 import { visitorName } from "@/lib/ask/format";
 import { questionMetadata, questionStaticParams } from "@/lib/ask/pages/load";
@@ -48,7 +47,7 @@ export default async function QuestionPage({
   return (
     <Page>
       <OwnerProvider>
-        <PageHeader
+        <CardHead
           card={7}
           kicker={label}
           title={
@@ -56,21 +55,24 @@ export default async function QuestionPage({
               ? `A note from ${site.handle}`
               : `A question from ${visitorName(question.authorName)}`
           }
-          meta={[
-            {
-              label: "Pinned",
-              value: (
-                <time dateTime={question.submittedAt}>
-                  {formatTimestamp(question.submittedAt)}
-                </time>
-              ),
-            },
-            { label: "Replies", value: repliesLabel(question.replies.length) },
+          facts={[
+            <>
+              Pinned{" "}
+              <time dateTime={question.submittedAt}>
+                {formatTimestamp(question.submittedAt)}
+              </time>
+            </>,
+            repliesLabel(question.replies.length),
           ]}
-          scene={null}
         />
-        <Container className="mt-12 max-w-[64rem]">
-          <Thread thread={question} label={label} standalone />
+        <div className="mx-auto mt-12 w-full max-w-[64rem] px-gutter">
+          <div className="relative rounded-[3px] bg-panel px-5 pt-7 pb-5 shadow-card sm:px-8">
+            <i
+              aria-hidden
+              className="absolute -top-1.5 left-8 size-3 rounded-full bg-madder shadow-[0_2px_0_rgb(0_0_0/0.25)]"
+            />
+            <Thread thread={question} label={label} standalone />
+          </div>
           <footer className="mt-16 flex flex-wrap items-center justify-between gap-4 border-t border-rule-strong pt-5">
             <Link
               href="/ask"
@@ -85,7 +87,7 @@ export default async function QuestionPage({
               Ask another question
             </Link>
           </footer>
-        </Container>
+        </div>
       </OwnerProvider>
     </Page>
   );

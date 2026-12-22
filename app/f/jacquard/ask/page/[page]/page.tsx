@@ -3,9 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Feed } from "@/flavors/jacquard/components/ask/feed";
 import { Pagination } from "@/flavors/jacquard/components/ask/pagination";
+import { CardHead } from "@/flavors/jacquard/components/site/card-head";
 import { Page } from "@/flavors/jacquard/components/site/page";
-import { Container } from "@/flavors/jacquard/components/ui/container";
-import { PageHeader } from "@/flavors/jacquard/components/ui/page-header";
 
 import {
   askListMetadata,
@@ -40,7 +39,7 @@ export default async function AskListPage({
   return (
     <Page>
       <OwnerProvider>
-        <PageHeader
+        <CardHead
           card={7}
           kicker="Sampler board"
           title="Earlier questions"
@@ -53,16 +52,15 @@ export default async function AskListPage({
               .
             </>
           }
-          meta={[{ label: "Page", value: `${page} of ${pageCount}` }]}
-          scene={null}
+          facts={[`Page ${page} of ${pageCount}`]}
         />
-        <Container className="mt-12">
+        <div className="mx-auto mt-12 w-full max-w-[90rem] px-gutter">
           <Feed
             threads={items}
             startNumber={total - (page - 1) * ASK_PAGE_SIZE}
           />
           <Pagination page={page} pageCount={pageCount} className="mt-10" />
-        </Container>
+        </div>
       </OwnerProvider>
     </Page>
   );

@@ -3,14 +3,15 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ExperimentStage } from "@/flavors/jacquard/components/lab/experiment-stage";
 import { posters } from "@/flavors/jacquard/components/lab/experiments";
+import { TrialLoom } from "@/flavors/jacquard/components/lab/trial-loom";
+import { CardHead } from "@/flavors/jacquard/components/site/card-head";
 import { Page } from "@/flavors/jacquard/components/site/page";
-import { Container } from "@/flavors/jacquard/components/ui/container";
-import { PageHeader } from "@/flavors/jacquard/components/ui/page-header";
 
 import { getLabExperiment, labExperiments } from "@/content/lab";
 import { sitePage } from "@/content/site";
 import { getSiteIdentity } from "@/lib/data";
 import { personalize } from "@/lib/data/identity";
+import { labStatusLabels } from "@/lib/data/labels";
 import { pageMetadata } from "@/lib/metadata";
 import { pad2 } from "@/lib/pad2";
 
@@ -43,23 +44,27 @@ export default async function LabExperimentPage({ params }: Props) {
 
   return (
     <Page>
-      <PageHeader
+      <CardHead
         card={4}
         kicker={`Trial ${pad2(n)}`}
         title={experiment.title}
         lede={experiment.description}
-        scene={null}
-      >
-        <p className="mt-6 label">{experiment.tags.join(" / ")}</p>
-      </PageHeader>
-      <Container className="mt-12">
-        <ExperimentStage
-          slug={experiment.slug}
-          fallback={<Poster />}
-          label={personalize(experiment.label, site)}
-          hint={experiment.hint}
-          className="aspect-[16/10] sm:aspect-[21/9]"
-        />
+        facts={[
+          labStatusLabels[experiment.status],
+          String(experiment.year),
+          experiment.tags.join(" / "),
+        ]}
+      />
+      <div className="mx-auto mt-12 w-full max-w-[90rem] px-gutter">
+        <TrialLoom status={experiment.status}>
+          <ExperimentStage
+            slug={experiment.slug}
+            fallback={<Poster />}
+            label={personalize(experiment.label, site)}
+            hint={experiment.hint}
+            className="aspect-[16/10] sm:aspect-[21/9]"
+          />
+        </TrialLoom>
         <p className="mt-10">
           <Link
             href="/lab"
@@ -68,7 +73,7 @@ export default async function LabExperimentPage({ params }: Props) {
             ← All trial pieces
           </Link>
         </p>
-      </Container>
+      </div>
     </Page>
   );
 }
