@@ -99,6 +99,26 @@ export function StudyCard({
       >
         {experiment.description}
       </p>
+      {wide ? (
+        <dl className="mt-8 hidden border-t border-line font-mono text-mono-xs tracking-[0.06em] lg:col-start-2 lg:grid">
+          <div className="grid grid-cols-[7rem_minmax(0,1fr)] gap-x-4 border-b border-line py-3">
+            <dt className="text-ink-faint uppercase">Materials</dt>
+            <dd className="text-ink">{experiment.tags.join(" · ")}</dd>
+          </div>
+          <div className="grid grid-cols-[7rem_minmax(0,1fr)] gap-x-4 border-b border-line py-3">
+            <dt className="text-ink-faint uppercase">Operation</dt>
+            <dd className="font-sans text-sm tracking-normal text-ink-soft">
+              {experiment.hint}
+            </dd>
+          </div>
+          <div className="grid grid-cols-[7rem_minmax(0,1fr)] gap-x-4 py-3">
+            <dt className="text-ink-faint uppercase">Open</dt>
+            <dd className="text-accent">
+              Detail {n} at full size <span aria-hidden>→</span>
+            </dd>
+          </div>
+        </dl>
+      ) : null}
     </Link>
   );
 }
