@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ExperimentStage } from "@/flavors/press/components/lab/experiment-stage";
 import { posters } from "@/flavors/press/components/lab/experiments";
+import { PlateFig } from "@/flavors/press/components/print/plate-fig";
 import {
   AccentRollerPoster,
   LeverPoster,
@@ -60,10 +61,26 @@ export default async function LabExperimentPage({ params }: Props) {
             job={`Test ${pad2(n)}`}
             title={experiment.title}
             lede={experiment.description}
+            facts={[{ label: "Tags", value: experiment.tags.join(" / ") }]}
+          />
+        }
+      >
+        <Container className="mt-8 px-[calc(var(--spacing-gutter)+0.875rem)]">
+          <ExperimentStage
+            slug={experiment.slug}
+            fallback={<Poster />}
+            label={personalize(experiment.label, site)}
+            hint={experiment.hint}
+            className="aspect-[16/10] sm:aspect-[21/9] lg:aspect-[5/2]"
+          />
+          {/* The test's press: a start lever that throws with the run, a roller inked in the accent. */}
+          <PlateFig
+            className="mt-8 max-w-xl"
+            caption={
+              <>Fig. 1 &nbsp;The start lever throws while the test runs</>
+            }
           >
-            <p className="mt-6 slug">{experiment.tags.join(" / ")}</p>
-            <div className="mt-6 flex items-end gap-6">
-              {/* A start lever that throws with the run, and a roller inked in the accent. */}
+            <div className="flex h-20 items-end gap-6">
               <ViewSlot
                 id={VIEW.lever}
                 className="h-20 w-24"
@@ -75,17 +92,7 @@ export default async function LabExperimentPage({ params }: Props) {
                 poster={<AccentRollerPoster />}
               />
             </div>
-          </SheetHead>
-        }
-      >
-        <Container className="mt-12 px-[calc(var(--spacing-gutter)+0.875rem)]">
-          <ExperimentStage
-            slug={experiment.slug}
-            fallback={<Poster />}
-            label={personalize(experiment.label, site)}
-            hint={experiment.hint}
-            className="aspect-[16/10] sm:aspect-[21/9]"
-          />
+          </PlateFig>
           <p className="mt-10">
             <Link
               href="/lab"

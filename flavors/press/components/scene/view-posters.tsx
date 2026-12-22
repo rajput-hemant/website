@@ -210,26 +210,6 @@ export function GuillotinePoster() {
   );
 }
 
-export function FoldPoster() {
-  return svg(
-    "0 0 160 96",
-    <g className={LINE}>
-      <path className="fill-sheet" d="M30 70l40-16 40 16-40 16Z" />
-      <path className="fill-shade" d="M70 54l40 16 20-40-40-12Z" />
-    </g>
-  );
-}
-
-export function TrayPoster() {
-  return svg(
-    "0 0 160 72",
-    <g className={LINE}>
-      <path className="fill-none" d="M24 30v24h112V30" />
-      <path className="fill-ink-soft" d="M24 54h112v3H24Z" />
-    </g>
-  );
-}
-
 export function FlagsPoster({ answered }: { answered: readonly boolean[] }) {
   const n = Math.max(1, answered.length);
   const step = Math.min(24, 140 / n);
@@ -279,41 +259,6 @@ export function CorrectionPoster({ answered }: { answered: boolean }) {
           d="M34 42h38"
         />
       ) : null}
-    </g>
-  );
-}
-
-export function RackPoster({ tests }: { tests: number }) {
-  return svg(
-    "0 0 400 64",
-    <g className={LINE}>
-      <path className="fill-none" d="M0 8h400" />
-      {Array.from({ length: Math.max(1, tests) }, (_, i) => {
-        const x = ((i + 0.5) / Math.max(1, tests)) * 400;
-        return (
-          <rect
-            key={i}
-            className="fill-sheet"
-            x={x - 16}
-            y="10"
-            width="32"
-            height="44"
-          />
-        );
-      })}
-    </g>,
-    "none"
-  );
-}
-
-export function ColourBarPoster() {
-  return svg(
-    "0 0 120 24",
-    <g className={LINE}>
-      <rect className="fill-yellow" x="12" y="14" width="22" height="6" />
-      <rect className="fill-pink" x="37" y="14" width="22" height="6" />
-      <rect className="fill-blue" x="62" y="14" width="22" height="6" />
-      <rect className="fill-ink" x="87" y="14" width="22" height="6" />
     </g>
   );
 }

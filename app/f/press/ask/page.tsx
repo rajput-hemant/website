@@ -4,10 +4,7 @@ import { Feed } from "@/flavors/press/components/ask/feed";
 import { ModerationStrip } from "@/flavors/press/components/ask/moderation-strip";
 import { Pagination } from "@/flavors/press/components/ask/pagination";
 import { PendingThreads } from "@/flavors/press/components/ask/pending";
-import {
-  FlagsPoster,
-  TrayPoster,
-} from "@/flavors/press/components/scene/view-posters";
+import { FlagsPoster } from "@/flavors/press/components/scene/view-posters";
 import { ViewSlot } from "@/flavors/press/components/scene/view-slot";
 import { Block as Container } from "@/flavors/press/components/sheet/block";
 import { InnerSheet } from "@/flavors/press/components/sheet/inner-sheet";
@@ -55,7 +52,7 @@ export default async function AskPage() {
                   value: (
                     <a
                       href="/ask/feed.xml"
-                      className="underline decoration-pink decoration-2 underline-offset-[0.2em]"
+                      className="inline-flex min-h-6 min-w-6 items-center underline decoration-pink decoration-2 underline-offset-[0.2em]"
                     >
                       RSS
                     </a>
@@ -91,12 +88,6 @@ export default async function AskPage() {
                   <li>2. I answer myself, in the same thread.</li>
                   <li>3. Once approved, a query and its replies are public.</li>
                 </ol>
-                {/* An in-tray holding a sheet for each query of yours awaiting approval. */}
-                <ViewSlot
-                  id={VIEW.tray}
-                  className="mt-5 h-24 w-48"
-                  poster={<TrayPoster />}
-                />
               </aside>
             </div>
             <ModerationStrip className="mt-8" />
