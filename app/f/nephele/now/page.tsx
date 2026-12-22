@@ -1,15 +1,14 @@
 import type { Metadata } from "next";
+import { NoteSymbol } from "@/flavors/nephele/components/notes/symbol";
 import { Page } from "@/flavors/nephele/components/site/page";
-import { Container } from "@/flavors/nephele/components/ui/container";
 import { linkClass } from "@/flavors/nephele/components/ui/link-class";
-import { PageHeader } from "@/flavors/nephele/components/ui/page-header";
-import { SectionHead } from "@/flavors/nephele/components/ui/section-head";
 import { pad2 } from "@/flavors/nephele/lib/collection";
 
 import { sitePage } from "@/content/site";
 import { getChangelog, getNow } from "@/lib/data";
 import { groupByYear } from "@/lib/data/group-by-year";
 import { updateCategoryLabels } from "@/lib/data/labels";
+import type { UpdateCategory } from "@/lib/data/types";
 import { formatDate, formatShortDate } from "@/lib/format";
 import { pageMetadata } from "@/lib/metadata";
 import { hrefProps } from "@/lib/safe-href";
@@ -20,102 +19,135 @@ export function generateMetadata(): Promise<Metadata> {
   return pageMetadata(page);
 }
 
-/** In the studio: what is in hand now, then every dated entry in the log, by year. */
+const KINDS: readonly UpdateCategory[] = [
+  "project",
+  "work",
+  "site",
+  "learning",
+  "life",
+];
+
+/**
+ * Field notes: the present weather (what is in hand now) as the day's
+ * report, then the diary, every dated entry by year, each marked with
+ * its sign. The key above the diary is a set of toggles that keep one
+ * kind of entry or several.
+ */
 export default async function NowPage() {
   const [now, changelog] = await Promise.all([getNow(), getChangelog()]);
   const years = groupByYear(changelog);
+  const used = KINDS.filter((kind) =>
+    changelog.some((entry) => entry.category === kind)
+  );
 
   return (
     <Page>
-      <PageHeader
-        part="Field notes"
-        title={page.title}
-        lede={page.description}
-        meta={[
-          { label: "Updated", value: formatDate(now.updatedAt) },
-          { label: "Log entries", value: changelog.length },
-        ]}
-      />
+      <div className="nf-notes">
+        <header className="nf-notes-head">
+          <p className="label">Field notes</p>
+          <h1 className="mt-5 text-title">{page.title}</h1>
+          <p className="mt-5 max-w-[36ch] text-lead text-soft">
+            {page.description}
+          </p>
+        </header>
 
-      <Container
-        as="section"
-        aria-labelledby="line-heading"
-        className="mt-section"
-      >
-        <SectionHead id="line-heading" kicker="Currently" title="In hand" />
-        <ol className="mt-8 grid gap-x-10 sm:grid-cols-2">
-          {now.items.map((item, i) => (
-            <li
-              key={item.text}
-              className="grid grid-cols-[3rem_minmax(0,1fr)] items-baseline gap-3 border-b border-line py-5"
-            >
-              <span aria-hidden className="text-sm text-soft figures">
-                {pad2(i + 1)}
-              </span>
-              <p className="text-lead">
-                {item.link ? (
-                  <a {...hrefProps(item.link)} className={linkClass}>
-                    {item.text}
-                  </a>
-                ) : (
-                  item.text
-                )}
+        <section aria-labelledby="present-heading" className="nf-present">
+          <div className="nf-present-stamp">
+            <h2 id="present-heading" className="label">
+              Present weather
+            </h2>
+            <p className="mt-3 text-h3">
+              <time dateTime={now.updatedAt}>{formatDate(now.updatedAt)}</time>
+            </p>
+            <p className="mt-1 text-sm text-soft">Last entered</p>
+          </div>
+          <ol className="nf-present-items">
+            {now.items.map((item, i) => (
+              <li key={item.text}>
+                <span aria-hidden className="nf-present-no figures">
+                  {pad2(i + 1)}
+                </span>
+                <p>
+                  {item.link ? (
+                    <a {...hrefProps(item.link)} className={linkClass}>
+                      {item.text}
+                    </a>
+                  ) : (
+                    item.text
+                  )}
+                </p>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        <section
+          id="log"
+          aria-labelledby="log-heading"
+          className="nf-diary scroll-mt-8"
+          data-notes
+        >
+          <div className="nf-diary-head">
+            <div>
+              <h2 id="log-heading" className="text-h2">
+                The diary
+              </h2>
+              <p className="mt-2 text-sm text-soft" data-notes-count>
+                All {changelog.length} entries
               </p>
-            </li>
-          ))}
-        </ol>
-      </Container>
-
-      <Container
-        as="section"
-        id="log"
-        aria-labelledby="log-heading"
-        className="mt-section scroll-mt-8"
-      >
-        <SectionHead
-          id="log-heading"
-          kicker="Dated entries, by year"
-          title="Log"
-          action={
-            <nav aria-label="Years" className="flex flex-wrap gap-x-4">
-              {years.map((year) => (
-                <a
-                  key={year.year}
-                  href={`#log-${year.year}`}
-                  className={`inline-flex min-h-11 items-center font-medium ${linkClass}`}
+            </div>
+            <div
+              role="group"
+              aria-label="Keep entries of a kind"
+              className="nf-diary-key"
+            >
+              {used.map((kind) => (
+                <button
+                  key={kind}
+                  type="button"
+                  aria-pressed="false"
+                  data-kind={kind}
+                  className="nf-key-toggle"
                 >
-                  {year.year}
-                </a>
+                  <NoteSymbol category={kind} />
+                  {updateCategoryLabels[kind]}
+                </button>
               ))}
-            </nav>
-          }
-        />
-        <div data-scene-section>
+            </div>
+          </div>
+          <nav aria-label="Years" className="nf-diary-years">
+            {years.map((year) => (
+              <a key={year.year} href={`#log-${year.year}`} className="figures">
+                {year.year}
+              </a>
+            ))}
+          </nav>
           {years.map((year) => (
             <section
               key={year.year}
               aria-labelledby={`log-${year.year}`}
-              className="grid gap-x-6 border-b border-line-strong md:grid-cols-[8rem_minmax(0,1fr)]"
+              data-year={year.year}
+              className="nf-diary-year"
             >
               <h3
                 id={`log-${year.year}`}
-                className="scroll-mt-8 pt-4 text-h3 figures"
+                className="nf-diary-year-title figures"
               >
                 {year.year}
               </h3>
               <ol>
                 {year.entries.map((entry) => (
-                  <li
-                    key={entry.id}
-                    className="grid gap-x-5 gap-y-1 border-b border-line py-4 last:border-b-0 sm:grid-cols-[6rem_minmax(0,1fr)_7rem] sm:items-baseline"
-                  >
-                    <time
-                      dateTime={entry.date}
-                      className="text-sm text-soft figures"
-                    >
+                  <li key={entry.id} data-category={entry.category}>
+                    <time dateTime={entry.date} className="figures">
                       {formatShortDate(entry.date)}
                     </time>
-                    <p className="leading-snug">
+                    <span className="nf-diary-sign">
+                      <NoteSymbol category={entry.category} />
+                      <span className="sr-only">
+                        {updateCategoryLabels[entry.category]}:
+                      </span>
+                    </span>
+                    <p>
                       {entry.link ? (
                         <a {...hrefProps(entry.link)} className={linkClass}>
                           {entry.text}
@@ -124,16 +156,13 @@ export default async function NowPage() {
                         entry.text
                       )}
                     </p>
-                    <span className="label sm:text-right">
-                      {updateCategoryLabels[entry.category]}
-                    </span>
                   </li>
                 ))}
               </ol>
             </section>
           ))}
-        </div>
-      </Container>
+        </section>
+      </div>
     </Page>
   );
 }

@@ -3,13 +3,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ExperimentStage } from "@/flavors/nephele/components/lab/experiment-stage";
 import { Page } from "@/flavors/nephele/components/site/page";
-import { Container } from "@/flavors/nephele/components/ui/container";
-import { actionLinkClass } from "@/flavors/nephele/components/ui/link-class";
-import { PageHeader } from "@/flavors/nephele/components/ui/page-header";
 import { pad2 } from "@/flavors/nephele/lib/collection";
 
 import { getLabExperiment, labExperiments } from "@/content/lab";
 import { sitePage } from "@/content/site";
+import { labStatusLabels } from "@/lib/data/labels";
 import { pageMetadata } from "@/lib/metadata";
 
 const listPage = sitePage("/lab");
@@ -30,7 +28,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   });
 }
 
-/** One study: the stage, its tags and how to use it. */
+/**
+ * One instrument on the bench, out of its case: the study running in a
+ * bezel, with its card beside it (what it measures and how to read it).
+ */
 export default async function LabExperimentPage({ params }: Props) {
   const { slug } = await params;
   const experiment = getLabExperiment(slug);
@@ -39,26 +40,56 @@ export default async function LabExperimentPage({ params }: Props) {
 
   return (
     <Page>
-      <PageHeader
-        part={`Experiment ${pad2(n)}`}
-        title={experiment.title}
-        lede={experiment.description}
-      >
-        <p className="mt-6 label">{experiment.tags.join(" / ")}</p>
-      </PageHeader>
-      <Container className="mt-12">
-        <ExperimentStage
-          slug={experiment.slug}
-          label={experiment.label}
-          hint={experiment.hint}
-          className="aspect-[16/10] sm:aspect-[21/9]"
-        />
-        <p className="mt-10">
-          <Link href="/lab" className={actionLinkClass}>
-            ← All studies
-          </Link>
-        </p>
-      </Container>
+      <div className="nf-bench">
+        <header className="nf-bench-head">
+          <p className="label">
+            <Link
+              href="/lab"
+              className="inline-flex min-h-11 items-center fine:hover:text-accent"
+            >
+              The instrument room
+            </Link>{" "}
+            <span aria-hidden>/</span> Instrument No. {pad2(n)}
+          </p>
+          <h1 className="text-title">{experiment.title}</h1>
+        </header>
+        <div className="nf-bench-grid">
+          <div className="nf-bezel">
+            <ExperimentStage
+              slug={experiment.slug}
+              label={experiment.label}
+              hint={experiment.hint}
+              className="aspect-[16/10] sm:aspect-[3/2]"
+            />
+          </div>
+          <aside aria-label="The instrument's card" className="nf-bench-card">
+            <p className="text-lead">{experiment.description}</p>
+            <dl className="nf-bench-rows">
+              <div>
+                <dt className="label">Measures</dt>
+                <dd>{experiment.tags.join(", ")}</dd>
+              </div>
+              <div>
+                <dt className="label">Made</dt>
+                <dd className="figures">{experiment.year}</dd>
+              </div>
+              <div>
+                <dt className="label">State</dt>
+                <dd>{labStatusLabels[experiment.status]}</dd>
+              </div>
+              <div>
+                <dt className="label">To read it</dt>
+                <dd>{experiment.hint}</dd>
+              </div>
+            </dl>
+            <p className="mt-8">
+              <Link href="/lab" className="nf-atlas-back label">
+                Back to the instrument room
+              </Link>
+            </p>
+          </aside>
+        </div>
+      </div>
     </Page>
   );
 }

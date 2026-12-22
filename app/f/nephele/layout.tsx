@@ -5,6 +5,7 @@ import "@/flavors/nephele/styles.css";
 import { CommandMenu } from "@/flavors/nephele/components/command";
 import { PrefsSync } from "@/flavors/nephele/components/prefs/prefs-sync";
 import { DeferredShell } from "@/flavors/nephele/components/site/deferred-shell";
+import { Ladder } from "@/flavors/nephele/components/site/nav-links";
 import { SiteFooter } from "@/flavors/nephele/components/site/site-footer";
 import { SiteHeader } from "@/flavors/nephele/components/site/site-header";
 import { SkipLink } from "@/flavors/nephele/components/site/skip-link";
@@ -62,6 +63,7 @@ export default async function NepheleLayout({
           <SkipLink />
           <PrefsSync />
           <SiteHeader />
+          <Ladder />
           {children}
           <SiteFooter />
           <CommandMenu />

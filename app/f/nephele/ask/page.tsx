@@ -5,9 +5,6 @@ import { ModerationStrip } from "@/flavors/nephele/components/ask/moderation-str
 import { Pagination } from "@/flavors/nephele/components/ask/pagination";
 import { PendingThreads } from "@/flavors/nephele/components/ask/pending";
 import { Page } from "@/flavors/nephele/components/site/page";
-import { Container } from "@/flavors/nephele/components/ui/container";
-import { PageHeader } from "@/flavors/nephele/components/ui/page-header";
-import { SectionHead } from "@/flavors/nephele/components/ui/section-head";
 
 import { loadAskList } from "@/lib/ask/pages/load";
 import { askMetadata } from "@/lib/ask/pages/metadata";
@@ -32,77 +29,86 @@ export default async function AskPage() {
   return (
     <Page>
       <OwnerProvider>
-        <PageHeader
-          part="Correspondence"
-          title="Ask"
-          lede="Curious about something I built, how I work, or anything else? Write a letter, or answer one already here."
-          meta={[
-            { label: "Letters", value: total },
-            {
-              label: "Feed",
-              value: (
-                <a
-                  href="/ask/feed.xml"
-                  className="underline decoration-accent underline-offset-[0.2em]"
-                >
-                  RSS
-                </a>
-              ),
-            },
-          ]}
-        />
+        <div className="nf-post">
+          <header className="nf-post-head">
+            <div>
+              <p className="label">Correspondence</p>
+              <h1 className="mt-5 text-title">Ask</h1>
+              <p className="mt-5 max-w-[40ch] text-lead text-soft">
+                Curious about something I built, how I work, or anything else?
+                Send in an observation, or answer one already here.
+              </p>
+            </div>
+            <dl className="nf-log-particulars">
+              <div>
+                <dt className="label">Letters kept</dt>
+                <dd className="figures">{total}</dd>
+              </div>
+              <div>
+                <dt className="label">By feed</dt>
+                <dd>
+                  <a
+                    href="/ask/feed.xml"
+                    className="underline decoration-accent underline-offset-[0.2em]"
+                  >
+                    RSS
+                  </a>
+                </dd>
+              </div>
+            </dl>
+          </header>
 
-        <Container
-          as="section"
-          id="start"
-          aria-label="Ask a question"
-          className="mt-section scroll-mt-8"
-        >
-          <div className="grid gap-8 lg:grid-cols-12 lg:items-start">
-            <Composer
-              handle={site.handle}
-              label="Ask a question"
-              placeholder="Write your letter…"
-              expandedPlaceholder="A question, a thought, or just hello."
-              collapsible
-              className="lg:col-span-8"
-            />
-            <aside
-              aria-labelledby="how-heading"
-              className="border-t border-line-strong pt-4 lg:col-span-4"
-            >
+          <section
+            id="start"
+            aria-label="Ask a question"
+            className="nf-post-form scroll-mt-8"
+          >
+            <div className="nf-post-card">
+              <p className="nf-post-to label">
+                To the observer, at the station
+              </p>
+              <Composer
+                handle={site.handle}
+                label="Ask a question"
+                placeholder="Write your letter…"
+                expandedPlaceholder="A question, a thought, or just hello."
+                collapsible
+              />
+              <ModerationStrip className="mt-6" />
+            </div>
+            <aside aria-labelledby="how-heading" className="nf-post-how">
               <h2 id="how-heading" className="label">
-                How it works
+                How letters are kept
               </h2>
-              <ol className="mt-3 grid gap-2 text-sm leading-snug text-soft">
-                <li>1. Every note is read by hand before it appears.</li>
-                <li>2. I answer myself, under the same letter.</li>
-                <li>
-                  3. Once approved, a question and its replies are public.
-                </li>
+              <ol>
+                <li>Every note is read by hand before it appears.</li>
+                <li>I answer myself, under the same letter.</li>
+                <li>Once approved, a question and its replies are public.</li>
               </ol>
             </aside>
-          </div>
-          <ModerationStrip className="mt-8" />
-        </Container>
+          </section>
 
-        <Container
-          as="section"
-          aria-labelledby="requests-heading"
-          className="mt-section"
-        >
-          <SectionHead
-            id="requests-heading"
-            kicker="Received"
-            title="Latest questions"
-            aside={total > 0 ? `${total} letters` : undefined}
-          />
-          <div className="mt-8">
-            <PendingThreads publishedSlugs={items.map((item) => item.slug)} />
-            <Feed threads={items} startNumber={total} />
-            <Pagination page={1} pageCount={pageCount} className="mt-10" />
-          </div>
-        </Container>
+          <section
+            aria-labelledby="requests-heading"
+            className="nf-log-section"
+          >
+            <div className="nf-log-section-head">
+              <h2 id="requests-heading" className="text-h2">
+                Letters received
+              </h2>
+              {total > 0 ? (
+                <p className="text-sm text-soft">
+                  {total} {total === 1 ? "letter" : "letters"}, newest first
+                </p>
+              ) : null}
+            </div>
+            <div className="mt-8">
+              <PendingThreads publishedSlugs={items.map((item) => item.slug)} />
+              <Feed threads={items} startNumber={total} />
+              <Pagination page={1} pageCount={pageCount} className="mt-10" />
+            </div>
+          </section>
+        </div>
       </OwnerProvider>
     </Page>
   );

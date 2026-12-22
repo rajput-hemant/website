@@ -1,0 +1,1990 @@
+/*
+ * The pages' own layouts (docs/flavors/nephele.md): each page presents the
+ * register its own way. Imported by styles.css, so it shares its tokens.
+ */
+
+/* ------------------------------------------------------------------ */
+/* The ascent (Projects): a column of air climbed from the ground.     */
+/* ------------------------------------------------------------------ */
+@layer components {
+  .nf-ascent {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 104rem;
+    margin-inline: auto;
+    padding-inline: var(--spacing-gutter);
+    column-gap: clamp(2.5rem, 1rem + 4vw, 6rem);
+  }
+
+  .nf-ascent-intro {
+    padding-block: clamp(2.5rem, 1rem + 4vw, 5rem) 2.5rem;
+  }
+
+  .nf-ascent-facts {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, auto));
+    justify-content: start;
+    gap: 0.25rem 2rem;
+    margin-top: 2rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--color-line);
+  }
+
+  .nf-ascent-facts dd {
+    margin-top: 0.25rem;
+    font-size: var(--text-sm);
+  }
+
+  /*
+   * The window. Sticky under the intro on a phone (a band of the sky over
+   * the list), sticky for the whole climb beside it from lg.
+   */
+  .nf-column.nf-ascent-column {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    height: 46svh;
+    margin-inline: calc(var(--spacing-gutter) * -1);
+  }
+
+  @media (min-width: 64rem) {
+    .nf-ascent {
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    }
+
+    .nf-column.nf-ascent-column {
+      grid-column: 1;
+      grid-row: 1 / span 3;
+      align-self: start;
+      height: 100svh;
+      margin-inline: calc(var(--spacing-gutter) * -1) 0;
+    }
+
+    .nf-ascent-intro,
+    .nf-bands,
+    .nf-ascent-key {
+      grid-column: 2;
+    }
+  }
+
+  /*
+   * The column of air: two skies, the low and the upper, the upper faded in
+   * by the altitude (`--alt`, 0 at the ground and 1 at the tropopause) on
+   * its own layer, so the climb repaints nothing.
+   */
+  .nf-column {
+    position: relative;
+    overflow: hidden;
+    container-type: size;
+    /* Kilometres in the window: about six and a half between top and foot. */
+    --km: 15cqh;
+    background:
+      radial-gradient(
+        circle at var(--nf-glow-u, 28%) var(--nf-glow-v, 22%),
+        var(--color-glow) 0,
+        transparent 50%
+      ),
+      linear-gradient(
+        to bottom,
+        var(--color-zenith) 0%,
+        color-mix(in oklab, var(--color-zenith), var(--color-horizon) 60%) 70%,
+        var(--color-horizon) 100%
+      );
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .nf-column::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    opacity: var(--alt, 0);
+    background: linear-gradient(
+      to bottom,
+      var(--color-upper) 0%,
+      color-mix(in oklab, var(--color-upper), var(--color-zenith) 55%) 100%
+    );
+    will-change: opacity;
+  }
+
+  /* The reading line, across the window at the altimeter's needle. */
+  .nf-column::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    top: 50%;
+    z-index: 2;
+    border-top: 1px solid
+      color-mix(in srgb, var(--color-accent) 45%, transparent);
+    pointer-events: none;
+  }
+
+  /* The air: drawn once from the ground up, slid down by the altitude. */
+  .nf-air {
+    position: absolute;
+    inset-inline: 0;
+    bottom: 50%;
+    height: calc(13 * var(--km));
+    translate: 0 calc(var(--alt-km, 0) * var(--km));
+    will-change: translate;
+    pointer-events: none;
+  }
+
+  .nf-air > * {
+    position: absolute;
+    bottom: calc(var(--at, 0) * var(--km));
+  }
+
+  .nf-earth {
+    inset-inline: 0;
+    top: 100%;
+    height: 60cqh;
+    background: linear-gradient(
+      to bottom,
+      color-mix(in oklab, var(--color-earth), var(--color-horizon) 35%),
+      var(--color-earth) 18%
+    );
+    border-top: 1px solid color-mix(in srgb, var(--color-ink) 45%, transparent);
+  }
+
+  .nf-etage-line {
+    left: 5.4rem;
+    right: 0;
+    display: flex;
+    gap: 0.75rem;
+    padding: 0 1rem 0.35rem 0.25rem;
+    border-bottom: 1px dashed
+      color-mix(in srgb, var(--color-ink) 38%, transparent);
+    font-family: var(--font-sans);
+    font-size: var(--text-label);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--color-ink);
+  }
+
+  .nf-tropopause {
+    border-bottom-style: solid;
+  }
+
+  /* The tape: a tick each quarter kilometre, a longer one each kilometre. */
+  .nf-tape {
+    left: 2.25rem;
+    top: 0;
+    width: 0.75rem;
+    background:
+      repeating-linear-gradient(
+          to top,
+          color-mix(in srgb, var(--color-ink) 70%, transparent) 0 1px,
+          transparent 1px var(--km)
+        )
+        right / 100% 100% no-repeat,
+      repeating-linear-gradient(
+          to top,
+          color-mix(in srgb, var(--color-ink) 45%, transparent) 0 1px,
+          transparent 1px calc(var(--km) / 4)
+        )
+        right / 45% 100% no-repeat;
+    border-right: 1px solid
+      color-mix(in srgb, var(--color-ink) 55%, transparent);
+  }
+
+  .nf-tape-km {
+    left: 0.75rem;
+    translate: 0 50%;
+    font-family: var(--font-sans);
+    font-size: var(--text-label);
+    line-height: 1;
+    color: var(--color-ink);
+  }
+
+  /* A plate's ring on the tape, at the height it is met. */
+  .nf-tape-plate {
+    left: 3.5rem;
+    translate: 0 50%;
+    display: grid;
+    place-items: center;
+    min-width: 1.6rem;
+    height: 1.6rem;
+    padding-inline: 0.3rem;
+    border: 1px solid color-mix(in srgb, var(--color-ink) 55%, transparent);
+    border-radius: 999px;
+    font-style: italic;
+    font-size: 0.75rem;
+    line-height: 1;
+    color: var(--color-ink);
+    background: color-mix(in srgb, var(--color-paper) 70%, transparent);
+    transition:
+      color var(--duration-ui) var(--ease-out),
+      border-color var(--duration-ui) var(--ease-out);
+  }
+
+  .nf-tape-plate[data-current] {
+    border-color: var(--color-accent);
+    color: var(--color-accent);
+    background: color-mix(in srgb, var(--color-paper) 92%, transparent);
+  }
+
+  /* The stage, unframed: its sky is the column's. */
+  .nf-column-stage {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    pointer-events: none;
+  }
+
+  .nf-column-stage > .nf-ascent-stage {
+    width: min(100%, 80cqh);
+    pointer-events: auto;
+    background: none;
+  }
+
+  .nf-ascent-stage::after,
+  .nf-ascent-stage .nf-axis {
+    display: none;
+  }
+
+  /* The cloud of the band in hand sinks as the reader climbs past it. */
+  .nf-ascent-stage .nf-poster-cloud,
+  .nf-ascent-stage .nf-leaders {
+    translate: 0 calc(var(--nf-sink, 0) * 1000px);
+  }
+
+  .nf-altimeter {
+    position: absolute;
+    left: 5.4rem;
+    top: 50%;
+    z-index: 3;
+    translate: 0 -50%;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    pointer-events: none;
+  }
+
+  .nf-altimeter-needle {
+    width: 0;
+    height: 0;
+    border-block: 0.4rem solid transparent;
+    border-right: 0.6rem solid var(--color-accent);
+  }
+
+  .nf-altimeter-value,
+  .nf-altimeter-etage {
+    padding: 0.3em 0.55em 0.35em;
+    background: color-mix(in srgb, var(--color-paper) 92%, transparent);
+    color: var(--color-ink);
+  }
+
+  .nf-altimeter-value {
+    min-width: 5.2em;
+    font-family: var(--font-sans);
+    font-size: 0.875rem;
+    line-height: 1;
+  }
+
+  .nf-altimeter-etage {
+    font-family: var(--font-sans);
+    font-size: var(--text-label);
+    line-height: 1.2;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .nf-column-caption {
+    position: absolute;
+    right: 1rem;
+    bottom: 1rem;
+    z-index: 3;
+    max-width: min(20rem, 60cqw);
+    padding: 0.6rem 0.8rem 0.7rem;
+    font-size: var(--text-sm);
+    line-height: 1.4;
+    color: var(--color-soft);
+    background: color-mix(in srgb, var(--color-paper) 92%, transparent);
+  }
+
+  @container (max-height: 26rem) {
+    .nf-column-caption {
+      display: none;
+    }
+  }
+
+  /* The bands: each as deep as the air below it, the text at its level. */
+  .nf-bands {
+    list-style: none;
+    padding: 0;
+  }
+
+  .nf-band {
+    display: flex;
+    flex-direction: column;
+    scroll-margin-top: 30svh;
+  }
+
+  .nf-band-air {
+    order: -3;
+    position: relative;
+    flex: none;
+    height: var(--air, 0);
+  }
+
+  .nf-band-boundary {
+    position: absolute;
+    inset-inline: 0;
+    top: 50%;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  .nf-band-boundary::after {
+    content: "";
+    flex: 1;
+    border-top: 1px dashed var(--color-line-strong);
+  }
+
+  .nf-band-plate {
+    order: -2;
+    padding-top: 18svh;
+    transition: color var(--duration-ui) var(--ease-out);
+  }
+
+  .nf-band-link {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.4rem 1rem;
+    margin-top: 0.9rem;
+    outline-offset: 8px;
+  }
+
+  .nf-band-name,
+  .nf-band-tagline {
+    flex-basis: 100%;
+  }
+
+  .nf-band-name {
+    font-size: clamp(2.125rem, 1.4rem + 2.6vw, 3.75rem);
+    line-height: 1.02;
+    letter-spacing: -0.018em;
+    text-wrap: balance;
+    transition: color var(--duration-ui) var(--ease-out);
+  }
+
+  .nf-band-tagline {
+    max-width: 36ch;
+    font-size: var(--text-lead);
+    line-height: 1.45;
+    color: var(--color-soft);
+  }
+
+  .nf-band-year,
+  .nf-band-status {
+    display: inline;
+    font-family: var(--font-sans);
+    font-size: var(--text-label);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--color-faint);
+  }
+
+  .nf-band-class {
+    order: 1;
+    margin-top: 1rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--color-line);
+    max-width: 28rem;
+  }
+
+  .nf-band-numbers {
+    order: 2;
+    margin-top: 0.4rem;
+    padding-bottom: 18svh;
+  }
+
+  /* While climbing, the band in hand is in ink; the others wait in grey. */
+  .nf-ascent[data-climbing] .nf-band:not([data-current]) .nf-band-name {
+    color: var(--color-faint);
+  }
+
+  .nf-ascent[data-climbing] .nf-band[data-current] .nf-band-plate {
+    color: var(--color-accent);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .nf-band-link:hover .nf-band-name {
+      color: var(--color-accent);
+    }
+  }
+
+  .nf-band-link:focus-visible .nf-band-name {
+    color: var(--color-accent);
+  }
+
+  .nf-ascent-key {
+    padding-block: 6rem clamp(4rem, 2rem + 6vw, 9rem);
+  }
+}
+
+@media print {
+  .nf-ascent {
+    display: block;
+  }
+
+  .nf-ascent-column,
+  .nf-band-air {
+    display: none !important;
+  }
+
+  .nf-band {
+    break-inside: avoid;
+    padding-block: 0.75rem;
+    border-bottom: 0.5pt solid #bbb;
+  }
+
+  .nf-band-plate,
+  .nf-band-numbers {
+    padding: 0;
+  }
+
+  .nf-band-name,
+  .nf-band-tagline {
+    flex-basis: 100%;
+  }
+
+  .nf-band-name {
+    font-size: 1.5rem;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* The atlas spread (a project): the plate under its tissue, the text. */
+/* ------------------------------------------------------------------ */
+@layer components {
+  .nf-atlas {
+    max-width: 104rem;
+    margin-inline: auto;
+    padding: clamp(2rem, 1rem + 3vw, 4rem) var(--spacing-gutter) 0;
+  }
+
+  .nf-atlas-head {
+    display: grid;
+    gap: 0.75rem;
+    max-width: 64rem;
+    padding-bottom: clamp(2rem, 1rem + 2vw, 3rem);
+  }
+
+  .nf-atlas-line {
+    max-width: 44ch;
+  }
+
+  .nf-atlas-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 2rem;
+  }
+
+  .nf-atlas-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+    min-height: 2.75rem;
+    font-family: var(--font-sans);
+    font-size: var(--text-sm);
+    font-weight: 500;
+    text-decoration: underline;
+    text-decoration-color: var(--color-line-strong);
+    text-underline-offset: 0.3em;
+    transition: color var(--duration-ui) var(--ease-out);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .nf-atlas-link:hover {
+      color: var(--color-accent);
+      text-decoration-color: var(--color-accent);
+    }
+  }
+
+  /* The open book: two pages of good paper and the shadow of the spine. */
+  .nf-spread {
+    position: relative;
+    display: grid;
+    background: var(--color-paper);
+    box-shadow:
+      0 0 0 1px var(--color-line),
+      0 2.5rem 4rem -3rem rgb(0 0 0 / 0.35);
+  }
+
+  @media (min-width: 64rem) {
+    .nf-spread {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+
+    .nf-spread::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      width: 6rem;
+      translate: -50% 0;
+      pointer-events: none;
+      background: linear-gradient(
+        to right,
+        transparent,
+        rgb(0 0 0 / 0.05) 40%,
+        rgb(0 0 0 / 0.13) 50%,
+        rgb(0 0 0 / 0.04) 58%,
+        transparent
+      );
+    }
+  }
+
+  .nf-verso,
+  .nf-recto {
+    min-width: 0;
+    padding: clamp(1rem, 0.5rem + 2.5vw, 3.5rem);
+  }
+
+  .nf-verso {
+    display: grid;
+    align-content: start;
+    gap: 1rem;
+  }
+
+  .nf-verso-plate {
+    display: grid;
+    gap: 1.25rem;
+  }
+
+  .nf-verso-frame {
+    position: relative;
+    width: 100%;
+    max-width: min(100%, calc((100svh - 5rem) * 0.8));
+    margin-inline: auto;
+    perspective: 1700px;
+    perspective-origin: 70% 40%;
+  }
+
+  /* The plate is clean: its key is printed on the tissue. */
+  .nf-verso-stage .nf-letters,
+  .nf-verso-stage .nf-leaders .nf-carried {
+    display: none;
+  }
+
+  .nf-verso-caption {
+    display: grid;
+    gap: 0.3rem;
+    font-size: var(--text-sm);
+    color: var(--color-soft);
+  }
+
+  .nf-verso-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 2rem;
+    border-top: 1px solid var(--color-line);
+  }
+
+  .nf-tissue-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-height: 2.75rem;
+    font-family: var(--font-sans);
+    font-size: var(--text-sm);
+    font-weight: 500;
+    color: var(--color-ink);
+    cursor: pointer;
+    transition: color var(--duration-ui) var(--ease-out);
+  }
+
+  .nf-tissue-glyph {
+    width: 1.1rem;
+    height: 0.8rem;
+    border: 1px solid currentColor;
+    border-radius: 1px 1px 1px 0.45rem;
+    background: color-mix(in srgb, var(--color-paper) 60%, transparent);
+    transform-origin: right;
+    transition: rotate var(--duration-ui) var(--ease-out);
+  }
+
+  .nf-tissue-button[aria-pressed="true"] {
+    color: var(--color-accent);
+  }
+
+  .nf-tissue-button[aria-pressed="true"] .nf-tissue-glyph {
+    rotate: y 60deg;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .nf-tissue-button:hover {
+      color: var(--color-accent);
+    }
+  }
+
+  /*
+   * The tissue: strips hinged one on the next, spine first (on the right),
+   * each turned by its bend (--b, from lib/tissue.ts), so the sheet curls.
+   */
+  .nf-tissue {
+    position: absolute;
+    inset: 0;
+    z-index: 25;
+    transform-style: preserve-3d;
+    cursor: grab;
+  }
+
+  .nf-tissue[data-lifted] {
+    pointer-events: none;
+  }
+
+  .nf-strip {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 10%;
+    transform-origin: right center;
+    transform: rotateY(var(--b, 0deg));
+    transform-style: preserve-3d;
+  }
+
+  .nf-tissue > .nf-strip {
+    right: 0;
+  }
+
+  .nf-strip .nf-strip {
+    right: 100%;
+    width: 100%;
+  }
+
+  .nf-strip-face {
+    position: absolute;
+    inset: 0 -0.5px;
+    overflow: hidden;
+    background:
+      repeating-linear-gradient(
+        93deg,
+        transparent 0 23px,
+        color-mix(in srgb, var(--color-ink) 1.2%, transparent) 23px 24px
+      ),
+      repeating-linear-gradient(
+        4deg,
+        transparent 0 31px,
+        color-mix(in srgb, var(--color-ink) 1%, transparent) 31px 32px
+      ),
+      color-mix(in srgb, var(--color-paper) 76%, transparent);
+  }
+
+  .nf-strip[data-strip="9"] > .nf-strip-face {
+    box-shadow: inset 1px 0 0 var(--color-line-strong);
+  }
+
+  .nf-strip-print {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 1000%;
+    right: calc(var(--k, 0) * -100%);
+  }
+
+  .nf-tissue-ink {
+    fill: var(--color-ink);
+  }
+
+  /* Strokes in the key's own units: a non-scaling stroke breaks under 3D. */
+  .nf-tissue-line,
+  .nf-tissue-ring {
+    fill: none;
+    stroke: var(--color-ink);
+    stroke-opacity: 0.7;
+    stroke-width: 2.2px;
+  }
+
+  .nf-tissue-letter {
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: 28px;
+    text-anchor: middle;
+    dominant-baseline: central;
+  }
+
+  .nf-tissue-legend {
+    font-family: var(--font-display);
+    font-size: 21px;
+    fill: var(--color-ink);
+  }
+
+  .nf-tissue-title {
+    font-size: 25px;
+    font-style: italic;
+  }
+
+  .nf-tissue-italic {
+    font-style: italic;
+  }
+
+  /* The recto: a row of leaves that snap, turned by the reader. */
+  .nf-recto {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .nf-leaves {
+    display: flex;
+    flex: 1;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    outline-offset: 6px;
+  }
+
+  .nf-leaves::-webkit-scrollbar {
+    display: none;
+  }
+
+  .nf-leaf {
+    position: relative;
+    flex: 0 0 100%;
+    min-width: 0;
+    padding: 0 0.25rem 3.5rem;
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+    transform-origin: left center;
+  }
+
+  .nf-folio {
+    position: absolute;
+    right: 0.25rem;
+    bottom: 0.75rem;
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: var(--text-sm);
+    color: var(--color-faint);
+  }
+
+  .nf-leaf-facts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 1.5rem;
+    margin-top: 2rem;
+    border-top: 1px solid var(--color-line);
+  }
+
+  .nf-leaf-facts > div {
+    padding-block: 0.6rem;
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  .nf-leaf-facts dd {
+    margin-top: 0.15rem;
+    font-size: var(--text-sm);
+  }
+
+  .nf-leaf-stack {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 1.5rem;
+    border-top: 1px solid var(--color-line);
+  }
+
+  .nf-leaf-stack > li {
+    padding-block: 0.6rem;
+    border-bottom: 1px solid var(--color-line);
+    font-size: var(--text-lead);
+  }
+
+  .nf-turns {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-top: 0.5rem;
+    border-top: 1px solid var(--color-line);
+  }
+
+  .nf-turn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    font-family: var(--font-sans);
+    font-size: var(--text-sm);
+    font-weight: 500;
+    cursor: pointer;
+    transition: color var(--duration-ui) var(--ease-out);
+  }
+
+  .nf-turn:disabled {
+    color: var(--color-faint);
+    cursor: default;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .nf-turn:not(:disabled):hover {
+      color: var(--color-accent);
+    }
+  }
+
+  .nf-atlas-neighbours {
+    display: grid;
+    align-items: center;
+    gap: 1.5rem;
+    margin-block: clamp(3rem, 2rem + 3vw, 5rem) clamp(4rem, 2rem + 5vw, 8rem);
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--color-line-strong);
+  }
+
+  @media (min-width: 40rem) {
+    .nf-atlas-neighbours {
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    }
+  }
+
+  .nf-atlas-back {
+    display: inline-flex;
+    align-items: center;
+    justify-self: center;
+    min-height: 2.75rem;
+    color: var(--color-accent);
+    border-bottom: 1px solid currentColor;
+  }
+}
+
+/* The leaf in hand lies flat; the one going over lifts from the spine. */
+@supports (animation-timeline: view(inline)) {
+  [data-motion="on"] .nf-leaf {
+    animation: nf-leaf-turn linear both;
+    animation-timeline: view(inline);
+  }
+
+  @keyframes nf-leaf-turn {
+    entry 0% {
+      opacity: 0.25;
+      transform: perspective(1600px) rotateY(9deg);
+    }
+    entry 100% {
+      opacity: 1;
+      transform: none;
+    }
+    exit 0% {
+      opacity: 1;
+      transform: none;
+    }
+    exit 100% {
+      opacity: 0;
+      transform: perspective(1600px) rotateY(-40deg);
+    }
+  }
+}
+
+@media print {
+  .nf-spread {
+    display: block;
+    box-shadow: none;
+  }
+
+  .nf-spread::after,
+  .nf-tissue {
+    display: none !important;
+  }
+
+  .nf-verso-frame {
+    max-width: 22rem;
+    margin-inline: 0;
+  }
+
+  .nf-verso-stage .nf-letters,
+  .nf-verso-stage .nf-leaders .nf-carried {
+    display: revert;
+  }
+
+  .nf-leaves {
+    display: block;
+    overflow: visible;
+  }
+
+  .nf-leaf {
+    padding: 1rem 0 0;
+    break-inside: avoid;
+  }
+
+  .nf-folio {
+    display: none;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* The altitude ladder: every page a rung up the right edge (from lg). */
+/* ------------------------------------------------------------------ */
+@layer components {
+  .nf-ladder {
+    display: none;
+    view-transition-name: nf-ladder;
+  }
+
+  @media (min-width: 64rem) {
+    body {
+      padding-right: 7.5rem;
+    }
+
+    .nf-ladder {
+      display: block;
+      position: fixed;
+      z-index: 40;
+      top: 6.5rem;
+      bottom: 2.75rem;
+      right: 0;
+      width: 9rem;
+    }
+  }
+
+  .nf-ladder-rail {
+    position: absolute;
+    top: -1rem;
+    bottom: -0.5rem;
+    right: 2.5rem;
+    border-right: 1px solid var(--color-line-strong);
+  }
+
+  .nf-ladder-rule,
+  .nf-rung {
+    position: absolute;
+    bottom: calc(var(--at, 0) * 100%);
+    translate: 0 50%;
+  }
+
+  .nf-ladder-rule {
+    right: 0.35rem;
+    width: 2.6rem;
+    padding-left: 0.5rem;
+    border-top: 1px dashed var(--color-line-strong);
+    font-family: var(--font-sans);
+    font-size: 0.625rem;
+    line-height: 1.4;
+    letter-spacing: 0.06em;
+    color: var(--color-faint);
+    translate: 0 0;
+  }
+
+  .nf-rung {
+    right: 1.75rem;
+  }
+
+  .nf-rung-link {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-height: 2.75rem;
+    font-size: 0.9375rem;
+    line-height: 1;
+    white-space: nowrap;
+    color: var(--color-soft);
+    transition: color var(--duration-ui) var(--ease-out);
+  }
+
+  .nf-rung-bar {
+    position: relative;
+    width: 1.5rem;
+    border-top: 1px solid var(--color-line-strong);
+    transition: border-color var(--duration-ui) var(--ease-out);
+  }
+
+  .nf-rung-link[aria-current="page"] {
+    color: var(--color-ink);
+  }
+
+  .nf-rung-link[aria-current="page"] .nf-rung-bar {
+    border-top: 2px solid var(--color-accent);
+  }
+
+  /* A small cloud sits on the current rung, at the rail. */
+  .nf-rung-link[aria-current="page"] .nf-rung-bar::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: -0.55rem;
+    width: 1.05rem;
+    height: 0.5rem;
+    translate: -50% 0;
+    border-radius: 0.5rem 0.5rem 0.15rem 0.15rem;
+    background:
+      radial-gradient(
+        circle at 30% 70%,
+        var(--color-accent) 0 38%,
+        transparent 40%
+      ),
+      radial-gradient(
+        circle at 62% 50%,
+        var(--color-accent) 0 48%,
+        transparent 50%
+      );
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .nf-rung-link:hover {
+      color: var(--color-accent);
+    }
+
+    .nf-rung-link:hover .nf-rung-bar {
+      border-color: var(--color-accent);
+    }
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* The station log (About) and the record (Experience).               */
+/* ------------------------------------------------------------------ */
+@layer components {
+  .nf-log,
+  .nf-record {
+    max-width: 96rem;
+    margin-inline: auto;
+    padding: clamp(2.5rem, 1rem + 4vw, 5rem) var(--spacing-gutter) 0;
+  }
+
+  .nf-log-head,
+  .nf-record-head {
+    display: grid;
+    gap: 2.5rem 4rem;
+    align-items: end;
+    padding-bottom: 2.5rem;
+    border-bottom: 2px solid var(--color-ink);
+  }
+
+  @media (min-width: 64rem) {
+    .nf-log-head,
+    .nf-record-head {
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    }
+  }
+
+  /* The station's particulars, as the head of a printed register form. */
+  .nf-log-particulars {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border-top: 1px solid var(--color-line-strong);
+    border-left: 1px solid var(--color-line-strong);
+  }
+
+  .nf-log-particulars > div {
+    padding: 0.6rem 0.8rem 0.7rem;
+    border-right: 1px solid var(--color-line-strong);
+    border-bottom: 1px solid var(--color-line-strong);
+  }
+
+  .nf-log-particulars dd {
+    margin-top: 0.3rem;
+    font-size: var(--text-lead);
+    line-height: 1.3;
+  }
+
+  .nf-log-remarks {
+    display: grid;
+    gap: 1rem 4rem;
+    padding-block: clamp(3rem, 2rem + 3vw, 5rem);
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  @media (min-width: 64rem) {
+    .nf-log-remarks {
+      grid-template-columns: minmax(0, 3fr) minmax(0, 9fr);
+    }
+  }
+
+  /* The remarks column: the observer's hand, ruled like the register. */
+  .nf-log-bio {
+    max-width: 38ch;
+    font-size: clamp(1.375rem, 1rem + 1.2vw, 2.125rem);
+    line-height: 1.5;
+    background: repeating-linear-gradient(
+      to bottom,
+      transparent 0 calc(1.5em - 1px),
+      var(--color-line) calc(1.5em - 1px) 1.5em
+    );
+  }
+
+  .nf-log-section {
+    padding-top: clamp(4rem, 2rem + 5vw, 7rem);
+  }
+
+  .nf-log-section-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem 3rem;
+    padding-bottom: 1.25rem;
+    border-bottom: 2px solid var(--color-ink);
+  }
+
+  .nf-register-wrap {
+    overflow-x: auto;
+  }
+
+  .nf-register {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+  }
+
+  .nf-register thead th {
+    padding: 0.7rem 1rem 0.6rem 0;
+    font-family: var(--font-sans);
+    font-size: var(--text-label);
+    font-weight: 400;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--color-faint);
+    border-bottom: 1px solid var(--color-line-strong);
+  }
+
+  .nf-register tbody th,
+  .nf-register td {
+    padding: 0.9rem 1rem 0.9rem 0;
+    vertical-align: top;
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  .nf-register tbody th {
+    font-size: var(--text-lead);
+    font-weight: 400;
+    white-space: nowrap;
+  }
+
+  .nf-register-no {
+    width: 3.5rem;
+    color: var(--color-faint);
+    font-size: var(--text-sm);
+  }
+
+  .nf-register-cover {
+    width: 6rem;
+    white-space: nowrap;
+  }
+
+  .nf-register-cover > span {
+    margin-left: 0.5rem;
+    font-size: var(--text-sm);
+    vertical-align: middle;
+  }
+
+  .nf-okta {
+    display: inline-block;
+    width: 1.4rem;
+    height: 1.4rem;
+    vertical-align: middle;
+  }
+
+  .nf-okta-ring {
+    fill: none;
+    stroke: var(--color-ink);
+    stroke-width: 1.4;
+  }
+
+  .nf-okta-fill {
+    fill: var(--color-ink);
+  }
+
+  .nf-register-entries {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 0.25rem;
+  }
+
+  .nf-entry {
+    display: inline-flex;
+    align-items: baseline;
+    min-height: 2.75rem;
+    padding-inline: 0.45rem;
+    font-size: var(--text-lead);
+    color: var(--color-soft);
+    border-radius: 2px;
+    cursor: pointer;
+    transition:
+      color var(--duration-ui) var(--ease-out),
+      background-color var(--duration-ui) var(--ease-out);
+  }
+
+  .nf-entry-seen {
+    margin-left: 0.15em;
+    font-family: var(--font-sans);
+    font-size: 0.625rem;
+    color: var(--color-faint);
+  }
+
+  .nf-entry[aria-pressed="true"] {
+    color: var(--color-ground);
+    background: var(--color-ink);
+  }
+
+  .nf-entry[aria-pressed="true"] .nf-entry-seen {
+    color: inherit;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .nf-entry:hover {
+      color: var(--color-accent);
+    }
+
+    .nf-entry[aria-pressed="true"]:hover {
+      color: var(--color-ground);
+    }
+  }
+
+  .nf-register-remarks {
+    min-height: 8.5rem;
+    padding: 1.25rem 0;
+    font-size: var(--text-lead);
+  }
+
+  .nf-register-remarks .label {
+    margin-right: 0.75rem;
+  }
+
+  .nf-remark-plates {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1.75rem;
+    margin-top: 0.5rem;
+  }
+
+  .nf-remark-plates a {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    text-decoration: underline;
+    text-decoration-color: var(--color-line-strong);
+    text-underline-offset: 0.3em;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .nf-remark-plates a:hover {
+      color: var(--color-accent);
+    }
+  }
+
+  /* On a phone the register reads row by row. */
+  @media (max-width: 47.99rem) {
+    .nf-register thead {
+      display: none;
+    }
+
+    .nf-register tr {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      align-items: baseline;
+      column-gap: 0.75rem;
+      padding-block: 0.75rem;
+      border-bottom: 1px solid var(--color-line);
+    }
+
+    .nf-register tbody th,
+    .nf-register td {
+      padding: 0;
+      border: 0;
+    }
+
+    .nf-register-no,
+    .nf-register-cover {
+      width: auto;
+    }
+
+    .nf-register td:last-child {
+      grid-column: 1 / -1;
+      margin-top: 0.25rem;
+      margin-inline: -0.45rem;
+    }
+  }
+
+  .nf-training > li {
+    display: grid;
+    gap: 0.25rem 2rem;
+    padding-block: 1.25rem;
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  @media (min-width: 40rem) {
+    .nf-training > li {
+      grid-template-columns: 9rem minmax(0, 1fr) auto;
+      align-items: baseline;
+    }
+  }
+
+  .nf-address {
+    display: grid;
+    gap: 0.25rem 3rem;
+    padding-top: 1.25rem;
+  }
+
+  @media (min-width: 40rem) {
+    .nf-address {
+      grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+    }
+
+    .nf-address > :first-child {
+      grid-column: 1 / -1;
+    }
+  }
+
+  .nf-address-main {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    margin-right: 1.25rem;
+    font-size: clamp(1.5rem, 1.1rem + 1.4vw, 2.5rem);
+    letter-spacing: -0.02em;
+    text-decoration: underline;
+    text-decoration-color: var(--color-line-strong);
+    text-underline-offset: 0.22em;
+  }
+
+  .nf-address-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    font-size: var(--text-lead);
+    text-decoration: underline;
+    text-decoration-color: var(--color-line-strong);
+    text-underline-offset: 0.3em;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .nf-address-main:hover,
+    .nf-address-link:hover {
+      color: var(--color-accent);
+      text-decoration-color: var(--color-accent);
+    }
+  }
+
+  /* The barograph: a drum of paper facets in CSS 3D, the pen at the front. */
+  .nf-record-drum {
+    padding-top: clamp(3rem, 2rem + 3vw, 5rem);
+  }
+
+  .nf-baro {
+    container-type: inline-size;
+    margin-top: 2rem;
+  }
+
+  .nf-drum-window {
+    --r: 42cqw;
+    --fw: calc(var(--r) * 0.2633 + 1px);
+    position: relative;
+    height: calc(var(--fw) * 2 + 3rem);
+    overflow: hidden;
+    perspective: 2200px;
+    background:
+      linear-gradient(
+        to right,
+        var(--color-ground),
+        transparent 12%,
+        transparent 88%,
+        var(--color-ground)
+      ),
+      linear-gradient(var(--color-sunk), var(--color-sunk)) center / 86%
+        calc(100% - 1.5rem) no-repeat;
+    cursor: ew-resize;
+    user-select: none;
+  }
+
+  .nf-drum {
+    position: absolute;
+    inset: 0;
+    transform-style: preserve-3d;
+    transform: translateZ(calc(var(--r) * -1)) rotateY(var(--turn, 0deg));
+    transition: transform 380ms var(--ease-out);
+  }
+
+  .nf-baro[data-winding] .nf-drum,
+  [data-motion="off"] .nf-drum {
+    transition: none;
+  }
+
+  .nf-facet {
+    position: absolute;
+    top: 1.5rem;
+    left: 50%;
+    width: var(--fw);
+    height: calc(var(--fw) * 2);
+    margin-left: calc(var(--fw) / -2);
+    background: var(--color-paper);
+    backface-visibility: hidden;
+    transform: rotateY(calc(var(--k) * 15deg + 7.5deg)) translateZ(var(--r));
+  }
+
+  /* The drum's roundness: the paper darkens as it turns away. */
+  .nf-drum-window::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(
+      to right,
+      rgb(0 0 0 / 0.32),
+      rgb(0 0 0 / 0.06) 28%,
+      transparent 45%,
+      transparent 55%,
+      rgb(0 0 0 / 0.06) 72%,
+      rgb(0 0 0 / 0.32)
+    );
+  }
+
+  .nf-pen {
+    position: absolute;
+    z-index: 2;
+    left: 50%;
+    top: 0;
+    bottom: 0;
+    border-left: 1px solid
+      color-mix(in srgb, var(--color-accent) 70%, transparent);
+  }
+
+  .nf-pen-nib {
+    position: absolute;
+    left: -0.35rem;
+    top: calc(1.5rem + var(--pen, 0.84) * (100% - 3rem));
+    width: 0.7rem;
+    height: 0.7rem;
+    translate: 0 -50%;
+    border-radius: 50%;
+    background: var(--color-accent);
+    box-shadow: 0 0 0 3px var(--color-paper);
+    transition: top 380ms var(--ease-out);
+  }
+
+  .nf-baro-grid {
+    stroke: var(--color-line);
+    stroke-width: 0.6;
+  }
+
+  .nf-baro-month {
+    stroke: var(--color-line);
+    stroke-width: 0.4;
+  }
+
+  .nf-baro-year {
+    stroke: var(--color-line-strong);
+    stroke-width: 0.7;
+  }
+
+  .nf-baro-label {
+    font-family: var(--font-sans);
+    font-size: 9px;
+    letter-spacing: 0.08em;
+    fill: var(--color-soft);
+  }
+
+  .nf-baro-role {
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: 10px;
+    fill: var(--color-ink);
+  }
+
+  .nf-baro-trace {
+    fill: none;
+    stroke: var(--color-accent);
+    stroke-width: 1.4;
+    stroke-linejoin: round;
+  }
+
+  .nf-baro-controls {
+    display: grid;
+    gap: 1.5rem 4rem;
+    padding-top: 1.5rem;
+  }
+
+  @media (min-width: 48rem) {
+    .nf-baro-controls {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      align-items: start;
+    }
+  }
+
+  .nf-baro-range {
+    display: grid;
+    gap: 0.5rem;
+  }
+
+  .nf-baro-range input {
+    width: 100%;
+    min-height: 2.75rem;
+    accent-color: var(--color-accent);
+    cursor: pointer;
+  }
+
+  .nf-baro-panel {
+    min-height: 7rem;
+  }
+
+  .nf-baro-when {
+    font-size: var(--text-h3);
+    line-height: 1.2;
+  }
+
+  .nf-baro-held {
+    margin-top: 0.5rem;
+  }
+
+  .nf-baro-held a {
+    display: grid;
+    padding-block: 0.4rem;
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  .nf-baro-company {
+    font-size: var(--text-lead);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .nf-baro-held a:hover .nf-baro-company {
+      color: var(--color-accent);
+    }
+  }
+}
+
+@media print {
+  .nf-baro {
+    display: none;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Field notes (Now), the instrument room (Lab), correspondence (Ask), */
+/* the form (Resume) and the clear sky (404).                         */
+/* ------------------------------------------------------------------ */
+@layer components {
+  .nf-notes,
+  .nf-room,
+  .nf-bench,
+  .nf-post,
+  .nf-void,
+  .nf-form-head {
+    max-width: 96rem;
+    margin-inline: auto;
+    padding: clamp(2.5rem, 1rem + 4vw, 5rem) var(--spacing-gutter) 0;
+  }
+
+  .nf-notes-head,
+  .nf-room-head,
+  .nf-form-head {
+    padding-bottom: 2.5rem;
+  }
+
+  .nf-form-head {
+    border-bottom: 2px solid var(--color-ink);
+  }
+
+  /* The present weather: the day's report, stamped with its date. */
+  .nf-present {
+    display: grid;
+    gap: 2rem 4rem;
+    padding-block: 2rem 0;
+    border-top: 2px solid var(--color-ink);
+  }
+
+  @media (min-width: 48rem) {
+    .nf-present {
+      grid-template-columns: 14rem minmax(0, 1fr);
+    }
+  }
+
+  .nf-present-stamp {
+    align-self: start;
+    padding: 1rem 1.1rem 1.2rem;
+    border: 1px solid var(--color-line-strong);
+    background: var(--color-paper);
+    rotate: -1.5deg;
+  }
+
+  .nf-present-items > li {
+    display: grid;
+    grid-template-columns: 3rem minmax(0, 1fr);
+    align-items: baseline;
+    padding-block: 1rem;
+    border-bottom: 1px solid var(--color-line);
+    font-size: clamp(1.25rem, 1rem + 0.8vw, 1.75rem);
+    line-height: 1.4;
+  }
+
+  .nf-present-no {
+    font-size: var(--text-sm);
+    color: var(--color-faint);
+  }
+
+  .nf-diary {
+    padding-top: clamp(4rem, 2rem + 5vw, 7rem);
+  }
+
+  .nf-diary-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    justify-content: space-between;
+    gap: 1.5rem 3rem;
+    padding-bottom: 1.25rem;
+    border-bottom: 2px solid var(--color-ink);
+  }
+
+  .nf-diary-key {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.5rem;
+  }
+
+  .nf-key-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding: 0 0.85rem 0 0.6rem;
+    border: 1px solid var(--color-line-strong);
+    border-radius: 999px;
+    font-family: var(--font-sans);
+    font-size: var(--text-sm);
+    cursor: pointer;
+    transition:
+      color var(--duration-ui) var(--ease-out),
+      background-color var(--duration-ui) var(--ease-out);
+  }
+
+  .nf-key-toggle[aria-pressed="true"] {
+    color: var(--color-ground);
+    background: var(--color-ink);
+    border-color: var(--color-ink);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .nf-key-toggle:not([aria-pressed="true"]):hover {
+      color: var(--color-accent);
+      border-color: var(--color-accent);
+    }
+  }
+
+  .nf-note-symbol {
+    width: 1.35rem;
+    height: 1.35rem;
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+  }
+
+  .nf-diary-years {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1.5rem;
+    padding-block: 0.5rem;
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  .nf-diary-years a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    font-family: var(--font-sans);
+    font-size: var(--text-sm);
+    text-decoration: underline;
+    text-decoration-color: var(--color-line-strong);
+    text-underline-offset: 0.3em;
+  }
+
+  .nf-diary-year {
+    display: grid;
+    gap: 0 2rem;
+    border-bottom: 1px solid var(--color-line-strong);
+  }
+
+  @media (min-width: 48rem) {
+    .nf-diary-year {
+      grid-template-columns: 8rem minmax(0, 1fr);
+    }
+  }
+
+  .nf-diary-year-title {
+    padding-top: 1rem;
+    font-size: var(--text-h2);
+    line-height: 1;
+    scroll-margin-top: 2rem;
+  }
+
+  .nf-diary-year li {
+    display: grid;
+    grid-template-columns: 5.5rem 2rem minmax(0, 1fr);
+    align-items: baseline;
+    gap: 0 0.75rem;
+    padding-block: 0.9rem;
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  .nf-diary-year li:last-child {
+    border-bottom: 0;
+  }
+
+  .nf-diary-year time {
+    font-family: var(--font-sans);
+    font-size: var(--text-sm);
+    color: var(--color-soft);
+  }
+
+  .nf-diary-sign {
+    align-self: center;
+    color: var(--color-ink);
+  }
+
+  /* The instrument room: each study in its glass case with its card. */
+  .nf-cases {
+    border-top: 2px solid var(--color-ink);
+  }
+
+  .nf-case-link {
+    display: grid;
+    gap: 1.75rem 4rem;
+    padding-block: 2.5rem;
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  @media (min-width: 64rem) {
+    .nf-case-link {
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      align-items: center;
+    }
+  }
+
+  .nf-case-glass {
+    display: block;
+    padding: clamp(0.75rem, 2vw, 1.5rem);
+    background: var(--color-paper);
+    box-shadow:
+      0 0 0 1px var(--color-line-strong),
+      inset 0 0 0 0.4rem var(--color-sunk),
+      0 1.5rem 3rem -2.5rem rgb(0 0 0 / 0.5);
+  }
+
+  .nf-case-still {
+    position: relative;
+    display: block;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    box-shadow: 0 0 0 1px var(--color-line);
+  }
+
+  .nf-case-card {
+    display: grid;
+    gap: 0.9rem;
+    align-content: start;
+  }
+
+  .nf-case-title {
+    transition: color var(--duration-ui) var(--ease-out);
+  }
+
+  .nf-case-rows {
+    display: grid;
+    gap: 0.35rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--color-line);
+    font-size: var(--text-sm);
+  }
+
+  .nf-case-rows .label {
+    display: inline-block;
+    min-width: 6rem;
+  }
+
+  .nf-case-open {
+    justify-self: start;
+    margin-top: 0.5rem;
+    color: var(--color-accent);
+    border-bottom: 1px solid currentColor;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .nf-case-link:hover .nf-case-title {
+      color: var(--color-accent);
+    }
+  }
+
+  .nf-case-link:focus-visible .nf-case-title {
+    color: var(--color-accent);
+  }
+
+  /* The bench: the instrument out of its case, in a bezel, with its card. */
+  .nf-bench-head {
+    display: grid;
+    gap: 0.5rem;
+    padding-bottom: 2rem;
+  }
+
+  .nf-bench-grid {
+    display: grid;
+    gap: 2rem 4rem;
+  }
+
+  @media (min-width: 64rem) {
+    .nf-bench-grid {
+      grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
+      align-items: start;
+    }
+  }
+
+  .nf-bezel {
+    padding: clamp(0.6rem, 1.5vw, 1.25rem);
+    background: var(--color-paper);
+    box-shadow:
+      0 0 0 1px var(--color-line-strong),
+      inset 0 0 0 0.35rem var(--color-sunk);
+  }
+
+  .nf-bench-rows {
+    margin-top: 1.5rem;
+    border-top: 1px solid var(--color-line-strong);
+  }
+
+  .nf-bench-rows > div {
+    display: grid;
+    gap: 0.2rem;
+    padding-block: 0.7rem;
+    border-bottom: 1px solid var(--color-line);
+    font-size: var(--text-sm);
+  }
+
+  /* Correspondence: the letter form and how letters are kept. */
+  .nf-post-head {
+    display: grid;
+    gap: 2.5rem 4rem;
+    align-items: end;
+    padding-bottom: 2.5rem;
+    border-bottom: 2px solid var(--color-ink);
+  }
+
+  @media (min-width: 64rem) {
+    .nf-post-head {
+      grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
+    }
+  }
+
+  .nf-post-form {
+    display: grid;
+    gap: 2rem 4rem;
+    padding-top: 2.5rem;
+  }
+
+  @media (min-width: 64rem) {
+    .nf-post-form {
+      grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
+      align-items: start;
+    }
+  }
+
+  .nf-post-card {
+    padding: clamp(1rem, 0.5rem + 2vw, 2rem);
+    background: var(--color-paper);
+    box-shadow:
+      0 0 0 1px var(--color-line-strong),
+      0 1.5rem 3rem -2.5rem rgb(0 0 0 / 0.4);
+  }
+
+  .nf-post-to {
+    margin-bottom: 1rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px dashed var(--color-line-strong);
+  }
+
+  .nf-post-how ol {
+    counter-reset: step;
+    margin-top: 0.75rem;
+  }
+
+  .nf-post-how li {
+    counter-increment: step;
+    display: grid;
+    grid-template-columns: 2rem minmax(0, 1fr);
+    padding-block: 0.6rem;
+    border-bottom: 1px solid var(--color-line);
+    font-size: var(--text-sm);
+    color: var(--color-soft);
+  }
+
+  .nf-post-how li::before {
+    content: counter(step, lower-roman) ".";
+    font-style: italic;
+    color: var(--color-ink);
+  }
+
+  /* The clear sky: the ascent's window, empty, at 404 metres. */
+  .nf-void {
+    display: grid;
+    gap: 2.5rem 4rem;
+  }
+
+  @media (min-width: 64rem) {
+    .nf-void {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      align-items: start;
+    }
+  }
+
+  .nf-void-column {
+    position: relative;
+    height: min(78svh, 46rem);
+    min-height: 26rem;
+  }
+
+  .nf-void-column .nf-blank {
+    z-index: 4;
+  }
+
+  .nf-blank-okta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+  }
+
+  .nf-blank-okta .nf-okta {
+    width: 1.1em;
+    height: 1.1em;
+  }
+
+  .nf-blank-okta .nf-okta-ring {
+    stroke: currentColor;
+  }
+
+  .nf-void-pages {
+    margin-top: 2.5rem;
+    border-top: 2px solid var(--color-ink);
+  }
+
+  .nf-void-pages a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    min-height: 3rem;
+    border-bottom: 1px solid var(--color-line);
+    font-size: var(--text-lead);
+    transition: color var(--duration-ui) var(--ease-out);
+  }
+
+  .nf-void-km {
+    font-family: var(--font-sans);
+    font-size: var(--text-label);
+    letter-spacing: 0.1em;
+    color: var(--color-faint);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .nf-void-pages a:hover {
+      color: var(--color-accent);
+    }
+  }
+}

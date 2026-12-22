@@ -1,5 +1,7 @@
+import { sinkOf } from "@/flavors/nephele/lib/ascent";
 import { cloudItem, decodeBoard } from "@/flavors/nephele/lib/atlas/board";
 import { setCarry } from "@/flavors/nephele/lib/atlas/carry";
+import { bandOfCloud, climb, onClimb } from "@/flavors/nephele/lib/atlas/climb";
 import {
   cloudFor,
   flatBase,
@@ -80,15 +82,22 @@ const MAX_STEPS = 48;
  */
 const MARCH_DPR: Record<1 | 2, number> = { 1: 0.6, 2: 0.85 };
 
+/*
+ * The quad over the cloud's fit rect. On the ascent the whole cloud sinks
+ * down the window by `uSink` (frame units) as the reader climbs past it:
+ * the quad moves, the frame coordinates it marches in do not.
+ */
 const VERTEX = /* glsl */ `
 uniform vec4 uRect;
 uniform vec2 uFrame;
+uniform float uSink;
 varying vec2 vFrame;
 void main() {
   vec2 uv = position.xy * 0.5 + 0.5;
   vec2 f = vec2(mix(uRect.x, uRect.z, uv.x), mix(uRect.w, uRect.y, uv.y));
   vFrame = f;
-  gl_Position = vec4(f.x / uFrame.x * 2.0 - 1.0, 1.0 - f.y / uFrame.y * 2.0, 0.0, 1.0);
+  float y = f.y + uSink;
+  gl_Position = vec4(f.x / uFrame.x * 2.0 - 1.0, 1.0 - y / uFrame.y * 2.0, 0.0, 1.0);
 }
 `;
 
@@ -257,6 +266,8 @@ function layerUniforms() {
     uNoise,
     uRect: { value: new Vector4() },
     uFrame: { value: new Vector2(2000, FRAME_H) },
+    /** How far the ascent has sunk the cloud down the window, frame units. */
+    uSink: { value: 0 },
     uFit: { value: new Vector4() },
     uBoxMin: { value: new Vector3() },
     uBoxSize: { value: new Vector3(1, 1, 1) },
@@ -317,6 +328,7 @@ export function createCloudWorld() {
   let offTheme = () => {};
   let offHover = () => {};
   let offGust = () => {};
+  let offClimb = () => {};
 
   /** Baked volumes by board index, for the current light. */
   const cache = new Map<number, Uint8Array>();
@@ -592,6 +604,7 @@ export function createCloudWorld() {
       kick();
     });
     offGust = onGust(() => kick());
+    offClimb = onClimb(() => kick());
     offTheme = watchTheme(colors);
     readStore();
     hovered = pageHover();
@@ -605,10 +618,12 @@ export function createCloudWorld() {
     offTheme();
     offHover();
     offGust();
+    offClimb();
     offStore = () => {};
     offTheme = () => {};
     offHover = () => {};
     offGust = () => {};
+    offClimb = () => {};
     free();
     boardKey = "";
     board = decodeBoard(null);
@@ -771,6 +786,8 @@ export function createCloudWorld() {
       u.uShear.value = shear * kmPerWidth;
       u.uLift.value = lift * kmPerWidth;
       u.uAdvect.value.copy(advect);
+      const band = bandOfCloud(layer.index);
+      u.uSink.value = band >= 0 ? sinkOf(climb.pos, band) * FRAME_H : 0;
       if (forming) u.uAdvect.value.y += (1 - layer.cover) * 0.08;
     }
 
@@ -795,17 +812,20 @@ export function createCloudWorld() {
         const layer = order[i];
         if (!layer || !layer.mesh.visible) continue;
         const r = layer.uniforms.uRect.value;
+        const sink = layer.uniforms.uSink.value;
         rect.set(
           Math.min(rect.x, r.x),
-          Math.min(rect.y, r.y),
+          Math.min(rect.y, r.y + sink),
           Math.max(rect.z, r.z),
-          Math.max(rect.w, r.w)
+          Math.max(rect.w, r.w + sink)
         );
         size.copy(layer.uniforms.uFrame.value);
       }
     }
     built.composite.visible = drawn;
     if (drawn && gl) march(gl, width, height, tier);
+    // A climb step is the one frame its kick asked for, not motion: the
+    // clock sleeps after it.
     settle(moving);
   }
 

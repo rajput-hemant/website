@@ -6,6 +6,8 @@
 @source "../../app/f/nephele";
 @import "../../components/semantic/prefs/color-scheme.css";
 @import "../../components/semantic/command/shortcut-label.css";
+/* The pages' own layouts: the ascent, the atlas spread, the station log and the rest. */
+@import "./showcase.css";
 
 /* The pre-paint script resolves `theme: system`, so `dark:` follows data-theme. */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
@@ -49,6 +51,8 @@
   --color-horizon: light-dark(#e2e7e6, #223046);
   --color-glow: light-dark(rgb(255 249 232 / 0.85), rgb(196 212 238 / 0.2));
   --color-earth: light-dark(#d9d6cb, #0b0e12);
+  /* The upper air, above the middle étage: the column deepens into it as the reader climbs. */
+  --color-upper: light-dark(#7097bf, #02050c);
 
   /* The drawn clouds (the poster, the plates and the print). */
   --color-cloud-lit: light-dark(#ffffff, #c9d1dd);
@@ -389,7 +393,10 @@
     translate: calc(
         -50% + (var(--nf-drift, 0) + var(--nf-shear, 0) * var(--h2, 0)) * 100cqw
       )
-      calc(-50% - var(--nf-lift, 0) * var(--h, 0) * 100cqw);
+      calc(
+        -50% - var(--nf-lift, 0) * var(--h, 0) * 100cqw + var(--nf-sink, 0) *
+          100cqh
+      );
     display: grid;
     place-items: center;
     width: 6cqw;
@@ -718,6 +725,7 @@
 }
 
 ::view-transition-group(nf-header),
+::view-transition-group(nf-ladder),
 ::view-transition-group(nf-canvas) {
   animation: none;
 }
@@ -727,11 +735,13 @@
 }
 
 ::view-transition-old(nf-header),
+::view-transition-old(nf-ladder),
 ::view-transition-old(nf-canvas) {
   display: none;
 }
 
 ::view-transition-new(nf-header),
+::view-transition-new(nf-ladder),
 ::view-transition-new(nf-canvas) {
   animation: none;
 }

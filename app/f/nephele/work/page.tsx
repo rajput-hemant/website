@@ -1,13 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Drum } from "@/flavors/nephele/components/barograph/drum";
 import { Page } from "@/flavors/nephele/components/site/page";
 import { Container } from "@/flavors/nephele/components/ui/container";
 import { ExternalLink } from "@/flavors/nephele/components/ui/external-link";
 import { linkClass } from "@/flavors/nephele/components/ui/link-class";
-import { PageHeader } from "@/flavors/nephele/components/ui/page-header";
 import { RichText } from "@/flavors/nephele/components/ui/rich-text";
-import { SectionHead } from "@/flavors/nephele/components/ui/section-head";
-import { Chronology } from "@/flavors/nephele/components/work/chronology";
+import { recordOf } from "@/flavors/nephele/lib/barograph";
 
 import { sitePage } from "@/content/site";
 import { getExperience } from "@/lib/data";
@@ -21,52 +20,80 @@ export function generateMetadata(): Promise<Metadata> {
   return pageMetadata(page);
 }
 
-/** The chronology, then each role in full, newest first. */
+/**
+ * The observer's record: the roles wound on a barograph drum, the trace
+ * rising where they overlapped, turned to any month by its range or by
+ * drawing the paper; then every role in full, newest first.
+ */
 export default async function WorkPage() {
   const experience = await getExperience();
   const today = new Date();
   const first = experience.at(-1);
   const current = experience.filter((role) => !role.endDate).length;
+  const oldest = [...experience].reverse();
+  const record = recordOf(oldest, today);
 
   return (
     <Page>
-      <PageHeader
-        part="The observer"
-        title="Experience"
-        lede={page.description}
-        meta={[
-          { label: "Roles", value: experience.length },
-          { label: "Current", value: current },
-          ...(first
-            ? [{ label: "Since", value: formatMonthYear(first.startDate) }]
-            : []),
-        ]}
-      />
+      <div className="nf-record">
+        <header className="nf-record-head">
+          <div>
+            <p className="label">The observer&rsquo;s record</p>
+            <h1 className="mt-5 text-title">Experience</h1>
+            <p className="mt-5 max-w-[38ch] text-lead text-soft">
+              {page.description}
+            </p>
+          </div>
+          <dl className="nf-log-particulars">
+            <div>
+              <dt className="label">Roles</dt>
+              <dd className="figures">{experience.length}</dd>
+            </div>
+            <div>
+              <dt className="label">Held now</dt>
+              <dd className="figures">{current}</dd>
+            </div>
+            {first ? (
+              <div>
+                <dt className="label">On the drum since</dt>
+                <dd className="figures">{formatMonthYear(first.startDate)}</dd>
+              </div>
+            ) : null}
+          </dl>
+        </header>
 
-      <Container className="mt-section">
-        <Chronology
-          roles={experience}
-          today={today}
-          hrefFor={(role) => `#${role.id}`}
-        />
-      </Container>
+        <section aria-labelledby="drum-heading" className="nf-record-drum">
+          <div className="nf-log-section-head">
+            <h2 id="drum-heading" className="text-h2">
+              The barograph
+            </h2>
+            <p className="max-w-[48ch] text-sm text-soft">
+              The record wound on a drum. The pen rises where roles overlapped
+              and falls between them; wind the drum to any month to read what
+              was held.
+            </p>
+          </div>
+          <Drum record={record} roles={oldest} />
+        </section>
+      </div>
 
       <Container
         as="section"
         aria-labelledby="notes-heading"
         className="mt-section"
       >
-        <SectionHead
-          id="notes-heading"
-          kicker="In full"
-          title="Every role, newest first"
-        />
+        <div className="nf-log-section-head">
+          <h2 id="notes-heading" className="text-h2">
+            The record in full
+          </h2>
+          <p className="text-sm text-soft">Every role, newest first.</p>
+        </div>
         <ol>
           {experience.map((role) => (
             <li
               key={role.id}
               id={role.id}
-              className="grid scroll-mt-8 gap-x-10 gap-y-5 border-b border-line py-10 lg:grid-cols-12"
+              className="nf-entry-role grid scroll-mt-8 gap-x-10 gap-y-5 border-b border-line py-10 lg:grid-cols-12"
             >
               <div className="lg:col-span-4">
                 <p className="label">

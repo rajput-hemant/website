@@ -2,8 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { posters } from "@/flavors/nephele/components/lab/experiments";
 import { Page } from "@/flavors/nephele/components/site/page";
-import { Container } from "@/flavors/nephele/components/ui/container";
-import { PageHeader } from "@/flavors/nephele/components/ui/page-header";
 import { pad2 } from "@/flavors/nephele/lib/collection";
 
 import { labExperiments } from "@/content/lab";
@@ -17,48 +15,65 @@ export function generateMetadata(): Promise<Metadata> {
   return pageMetadata(page);
 }
 
-/** Studies: each experiment runs on its own page; the index shows static posters only. */
+/**
+ * The instrument room: each study is an instrument kept in its case, a
+ * still of it behind the glass and its card beside it (what it measures,
+ * when it was made, whether it runs). Each runs on its own page.
+ */
 export default function LabPage() {
   return (
     <Page>
-      <PageHeader
-        part="Experiments"
-        title={page.title}
-        lede={page.description}
-        meta={[{ label: "Studies", value: labExperiments.length }]}
-      />
-      <Container className="mt-section">
-        <ul className="grid gap-10 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="nf-room">
+        <header className="nf-room-head">
+          <p className="label">The instrument room</p>
+          <h1 className="mt-5 text-title">{page.title}</h1>
+          <p className="mt-5 max-w-[38ch] text-lead text-soft">
+            {page.description}
+          </p>
+          <p className="mt-6 label">
+            {pad2(labExperiments.length)} in the cabinet
+          </p>
+        </header>
+        <ol className="nf-cases">
           {labExperiments.map((experiment, i) => {
             const Poster = posters[experiment.slug];
             return (
-              <li key={experiment.slug}>
-                <Link href={`/lab/${experiment.slug}`} className="group block">
-                  <div className="border border-line p-2">
-                    <div className="aspect-video overflow-hidden ring-accent transition-shadow duration-(--duration-ui) fine:group-hover:ring-2">
+              <li key={experiment.slug} className="nf-case">
+                <Link href={`/lab/${experiment.slug}`} className="nf-case-link">
+                  <span className="nf-case-glass">
+                    <span className="nf-case-still">
                       <Poster />
-                    </div>
-                  </div>
-                  <div className="flex items-center justify-between gap-3 pt-3">
-                    <span className="label">
-                      Study {pad2(i + 1)} · {experiment.year}
                     </span>
+                  </span>
+                  <span className="nf-case-card">
                     <span className="label">
+                      Instrument No. {pad2(i + 1)} ·{" "}
                       {labStatusLabels[experiment.status]}
                     </span>
-                  </div>
-                  <h2 className="pt-2 text-h3 underline decoration-transparent underline-offset-[0.2em] fine:group-hover:decoration-accent">
-                    {experiment.title}
-                  </h2>
-                  <p className="pt-1.5 text-sm text-soft">
-                    {experiment.description}
-                  </p>
+                    <span className="nf-case-title text-h2">
+                      {experiment.title}
+                    </span>
+                    <span className="text-soft">{experiment.description}</span>
+                    <span className="nf-case-rows">
+                      <span>
+                        <span className="label">Measures</span>{" "}
+                        {experiment.tags.join(", ")}
+                      </span>
+                      <span>
+                        <span className="label">Made</span>{" "}
+                        <span className="figures">{experiment.year}</span>
+                      </span>
+                    </span>
+                    <span className="nf-case-open label">
+                      Take it out of its case
+                    </span>
+                  </span>
                 </Link>
               </li>
             );
           })}
-        </ul>
-      </Container>
+        </ol>
+      </div>
     </Page>
   );
 }

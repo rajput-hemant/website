@@ -7,6 +7,8 @@ export type Page = NavItem & {
   part: string;
   /** In the header's primary nav. */
   primary: boolean;
+  /** Where the page sits on the altitude ladder, km above the station. */
+  km: number;
 };
 
 /**
@@ -14,13 +16,21 @@ export type Page = NavItem & {
  * rest from the footer and ⌘K.
  */
 export const pages: readonly Page[] = [
-  { href: "/", label: "Home", key: "h", part: "Title page", primary: false },
+  {
+    href: "/",
+    label: "Home",
+    key: "h",
+    part: "Title page",
+    primary: false,
+    km: 0,
+  },
   {
     href: "/projects",
     label: "Projects",
     key: "1",
     part: "The plates",
     primary: true,
+    km: 1,
   },
   {
     href: "/work",
@@ -28,14 +38,23 @@ export const pages: readonly Page[] = [
     key: "2",
     part: "The observer",
     primary: true,
+    km: 2.5,
   },
-  { href: "/lab", label: "Lab", key: "3", part: "Experiments", primary: true },
+  {
+    href: "/lab",
+    label: "Lab",
+    key: "3",
+    part: "Experiments",
+    primary: true,
+    km: 9.5,
+  },
   {
     href: "/about",
     label: "About",
     key: "4",
     part: "Biography",
     primary: true,
+    km: 4,
   },
   {
     href: "/now",
@@ -43,6 +62,7 @@ export const pages: readonly Page[] = [
     key: "5",
     part: "Field notes",
     primary: false,
+    km: 5.5,
   },
   {
     href: "/ask",
@@ -50,6 +70,7 @@ export const pages: readonly Page[] = [
     key: "6",
     part: "Correspondence",
     primary: false,
+    km: 7,
   },
   {
     href: "/resume",
@@ -57,6 +78,7 @@ export const pages: readonly Page[] = [
     key: "7",
     part: "Curriculum vitae",
     primary: false,
+    km: 11.5,
   },
 ];
 

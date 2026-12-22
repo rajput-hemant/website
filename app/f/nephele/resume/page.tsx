@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { ResumeDocument } from "@/flavors/nephele/components/resume/resume-document";
 import { Page } from "@/flavors/nephele/components/site/page";
-import { PageHeader } from "@/flavors/nephele/components/ui/page-header";
 
 import { sitePage } from "@/content/site";
 import { pageMetadata } from "@/lib/metadata";
@@ -18,13 +17,13 @@ export default async function ResumePage() {
   const resume = await loadResumeData();
   return (
     <Page>
-      <div data-print="hide">
-        <PageHeader
-          part="Curriculum vitae"
-          title={page.title}
-          lede={page.description}
-        />
-      </div>
+      <header data-print="hide" className="nf-form-head">
+        <p className="label">Form CV · The observer&rsquo;s particulars</p>
+        <h1 className="mt-5 text-title">{page.title}</h1>
+        <p className="mt-5 max-w-[40ch] text-lead text-soft">
+          {page.description} One sheet, set to print in black on white.
+        </p>
+      </header>
       <ResumeDocument {...resume} />
     </Page>
   );

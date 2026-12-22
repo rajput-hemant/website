@@ -2,15 +2,15 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { CopyEmail } from "@/flavors/nephele/components/site/copy-email";
 import { Page } from "@/flavors/nephele/components/site/page";
-import { Container } from "@/flavors/nephele/components/ui/container";
+import { Okta } from "@/flavors/nephele/components/station/okta";
 import { ExternalLink } from "@/flavors/nephele/components/ui/external-link";
-import { linkClass } from "@/flavors/nephele/components/ui/link-class";
-import { PageHeader } from "@/flavors/nephele/components/ui/page-header";
 import { RichText } from "@/flavors/nephele/components/ui/rich-text";
-import { SectionHead } from "@/flavors/nephele/components/ui/section-head";
+import { plateOf } from "@/flavors/nephele/lib/atlas/cloud";
+import { collection, pad2 } from "@/flavors/nephele/lib/collection";
+import { oktasOf, platesFor } from "@/flavors/nephele/lib/station";
 
 import { sitePage } from "@/content/site";
-import { getEducation, getProfile, getSkills } from "@/lib/data";
+import { getEducation, getProfile, getProjects, getSkills } from "@/lib/data";
 import { pageMetadata } from "@/lib/metadata";
 
 const page = sitePage("/about");
@@ -22,168 +22,279 @@ export function generateMetadata(): Promise<Metadata> {
 const years = (start: number | undefined, end: number) =>
   start && start !== end ? `${start} to ${end}` : String(end);
 
-/** The biography: who, the materials worked in (skills), the training, the address. */
+/**
+ * The biography as the observer's station log: the station's particulars,
+ * the remarks (the bio), then the register itself, a ruled table with one
+ * row per group of skills, the group's cover in oktas and each entry a
+ * button that finds the plates it was observed on; then the training, and
+ * the address for correspondence.
+ */
 export default async function AboutPage() {
-  const [profile, skills, education] = await Promise.all([
+  const [profile, skills, education, projects] = await Promise.all([
     getProfile(),
     getSkills(),
     getEducation(),
+    getProjects(),
   ]);
+  const c = collection(projects);
   const total = skills.reduce((sum, group) => sum + group.items.length, 0);
+  const entries = skills.flatMap((group) =>
+    group.items.map((item) => ({ group: group.id, item }))
+  );
+  const firstYear = Math.min(
+    ...education.map((e) => e.startYear ?? e.endYear),
+    ...(c.first !== null ? [c.first] : [])
+  );
 
   return (
     <Page>
-      <PageHeader
-        part="Biography"
-        title={page.title}
-        lede={page.description}
-        meta={[
-          { label: "Based in", value: profile.location },
-          { label: "Skills", value: total },
-          { label: "Groups", value: skills.length },
-        ]}
-      />
-
-      <Container
-        as="section"
-        aria-labelledby="back-heading"
-        className="mt-section"
-      >
-        <div className="grid gap-x-12 gap-y-6 border-t border-line-strong pt-6 lg:grid-cols-12">
-          <h2 id="back-heading" className="label lg:col-span-3">
-            In brief
-          </h2>
-          <div className="lg:col-span-8 lg:col-start-5">
-            <RichText
-              value={profile.bio}
-              className="max-w-[40ch] text-[clamp(1.375rem,1rem+1.2vw,2.125rem)] leading-[1.25] font-medium tracking-[-0.02em]"
-            />
-            <p className="mt-8 caption text-lead text-soft">
-              {profile.name}, {profile.location}
+      <div className="nf-log">
+        <header className="nf-log-head">
+          <div>
+            <p className="label">The observer&rsquo;s station log</p>
+            <h1 className="mt-5 text-title">{page.title}</h1>
+            <p className="mt-5 max-w-[36ch] text-lead text-soft">
+              {page.description}
             </p>
           </div>
-        </div>
-      </Container>
-
-      {skills.length > 0 ? (
-        <Container
-          as="section"
-          aria-labelledby="shelf-heading"
-          className="mt-section"
-        >
-          <SectionHead
-            id="shelf-heading"
-            kicker="Materials"
-            title="Skills"
-            aside={`${total} skills in ${skills.length} groups`}
-          />
-          <dl className="grid md:grid-cols-[14rem_minmax(0,1fr)] md:gap-x-6">
-            {skills.map((group) => (
-              <div key={group.id} className="contents">
-                <dt className="pt-5 pb-1 text-lead font-medium md:border-b md:border-line md:py-5">
-                  {group.title}
-                </dt>
-                <dd className="flex flex-wrap gap-x-5 gap-y-2 border-b border-line pt-1 pb-5 md:py-5">
-                  {group.items.map((item) => (
-                    <span key={item} className="text-lead text-soft">
-                      {item}
-                    </span>
-                  ))}
-                </dd>
-              </div>
-            ))}
-          </dl>
-        </Container>
-      ) : null}
-
-      {education.length > 0 ? (
-        <Container
-          as="section"
-          aria-labelledby="school-heading"
-          className="mt-section"
-        >
-          <SectionHead
-            id="school-heading"
-            kicker="Training"
-            title="Education"
-          />
-          <ol>
-            {education.map((entry) => (
-              <li
-                key={entry.id}
-                className="grid gap-x-6 gap-y-1 border-b border-line py-5 sm:grid-cols-[9rem_minmax(0,1fr)_auto]"
-              >
-                <span className="text-sm text-soft figures">
-                  {years(entry.startYear, entry.endYear)}
-                </span>
-                <span>
-                  <b className="block text-lead font-medium">{entry.degree}</b>
-                  <span className="text-soft">
-                    {entry.institution}, {entry.location}
-                  </span>
-                </span>
-                {entry.score ? (
-                  <span className="label sm:text-right">{entry.score}</span>
-                ) : null}
-              </li>
-            ))}
-          </ol>
-        </Container>
-      ) : null}
-
-      <Container
-        as="section"
-        aria-labelledby="reach-heading"
-        className="mt-section"
-      >
-        <SectionHead
-          id="reach-heading"
-          kicker="Correspondence"
-          title="Contact"
-        />
-        <ul className="grid gap-x-10 gap-y-2 pt-5 sm:grid-cols-2 lg:grid-cols-4">
-          <li>
-            <a
-              href={`mailto:${profile.email}`}
-              className={`${linkClass} inline-flex min-h-11 items-center text-lead font-medium [overflow-wrap:anywhere]`}
-            >
-              {profile.email}
-            </a>
+          <dl className="nf-log-particulars">
             <div>
+              <dt className="label">Observer</dt>
+              <dd>{profile.name}</dd>
+            </div>
+            <div>
+              <dt className="label">Station</dt>
+              <dd>{profile.location}</dd>
+            </div>
+            <div>
+              <dt className="label">Register opened</dt>
+              <dd className="figures">
+                {Number.isFinite(firstYear) ? firstYear : "Undated"}
+              </dd>
+            </div>
+            <div>
+              <dt className="label">Entries</dt>
+              <dd className="figures">
+                {total} in {skills.length} groups
+              </dd>
+            </div>
+          </dl>
+        </header>
+
+        <section aria-labelledby="remarks-heading" className="nf-log-remarks">
+          <h2 id="remarks-heading" className="label">
+            Remarks
+          </h2>
+          <div>
+            <RichText value={profile.bio} className="nf-log-bio" />
+            <p className="mt-6 caption text-soft italic">
+              Entered by {profile.name}, {profile.location}
+            </p>
+          </div>
+        </section>
+
+        {skills.length > 0 ? (
+          <section
+            aria-labelledby="register-heading"
+            className="nf-log-section"
+            data-register
+          >
+            <div className="nf-log-section-head">
+              <h2 id="register-heading" className="text-h2">
+                The register
+              </h2>
+              <p className="max-w-[46ch] text-sm text-soft">
+                What the observer works in, a row to each group, its cover in
+                oktas. Choose an entry to find the plates it was observed on.
+              </p>
+            </div>
+            <div className="nf-register-wrap">
+              <table className="nf-register">
+                <caption className="sr-only">
+                  Skills by group, with how many in each
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">No.</th>
+                    <th scope="col">Group</th>
+                    <th scope="col">Cover</th>
+                    <th scope="col">Entries observed</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {skills.map((group, row) => (
+                    <tr key={group.id}>
+                      <td className="nf-register-no figures">
+                        {pad2(row + 1)}
+                      </td>
+                      <th scope="row">{group.title}</th>
+                      <td className="nf-register-cover">
+                        <Okta oktas={oktasOf(group.items.length)} />
+                        <span className="figures">
+                          {group.items.length}
+                          <span className="sr-only"> entries</span>
+                        </span>
+                      </td>
+                      <td>
+                        <ul className="nf-register-entries">
+                          {group.items.map((item) => {
+                            const k = entries.findIndex(
+                              (e) => e.group === group.id && e.item === item
+                            );
+                            const seen = platesFor(item, c.projects).length;
+                            return (
+                              <li key={item}>
+                                <button
+                                  type="button"
+                                  aria-pressed="false"
+                                  data-entry={k}
+                                  aria-controls="register-remarks"
+                                  className="nf-entry"
+                                >
+                                  {item}
+                                  {seen > 0 ? (
+                                    <sup className="nf-entry-seen figures">
+                                      {seen}
+                                      <span className="sr-only">
+                                        {seen === 1 ? " plate" : " plates"}
+                                      </span>
+                                    </sup>
+                                  ) : null}
+                                </button>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <div
+              id="register-remarks"
+              aria-live="polite"
+              className="nf-register-remarks"
+            >
+              <p data-remark="none" className="text-soft">
+                <span className="label">Remark</span> Choose an entry above; the
+                figure beside it counts the plates it was seen on.
+              </p>
+              {entries.map((entry, k) => {
+                const plates = platesFor(entry.item, c.projects);
+                return (
+                  <div
+                    key={`${entry.group}-${entry.item}`}
+                    data-remark={k}
+                    hidden
+                  >
+                    <p>
+                      <span className="label">Remark</span>{" "}
+                      <span className="italic">{entry.item}</span>
+                      {plates.length > 0
+                        ? `, observed on ${plates.length === 1 ? "one plate" : `${plates.length} plates`}:`
+                        : ", not named on any plate in the register."}
+                    </p>
+                    {plates.length > 0 ? (
+                      <ul className="nf-remark-plates">
+                        {plates.map((p) => {
+                          const at = c.projects.indexOf(p);
+                          return (
+                            <li key={p.slug}>
+                              <Link href={`/projects/${p.slug}`}>
+                                <span className="label">Pl. {plateOf(at)}</span>{" "}
+                                {p.name}
+                              </Link>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    ) : null}
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        ) : null}
+
+        {education.length > 0 ? (
+          <section
+            aria-labelledby="training-heading"
+            className="nf-log-section"
+          >
+            <div className="nf-log-section-head">
+              <h2 id="training-heading" className="text-h2">
+                Training
+              </h2>
+            </div>
+            <ol className="nf-training">
+              {education.map((entry) => (
+                <li key={entry.id}>
+                  <span className="text-soft figures">
+                    {years(entry.startYear, entry.endYear)}
+                  </span>
+                  <span>
+                    <b className="block text-lead font-normal">
+                      {entry.degree}
+                    </b>
+                    <span className="text-sm text-soft">
+                      {entry.institution}, {entry.location}
+                    </span>
+                  </span>
+                  {entry.score ? (
+                    <span className="label">{entry.score}</span>
+                  ) : (
+                    <span />
+                  )}
+                </li>
+              ))}
+            </ol>
+          </section>
+        ) : null}
+
+        <section aria-labelledby="address-heading" className="nf-log-section">
+          <div className="nf-log-section-head">
+            <h2 id="address-heading" className="text-h2">
+              Correspondence
+            </h2>
+            <p className="max-w-[40ch] text-sm text-soft">
+              Observations, questions and offers of work are welcome at the
+              station.
+            </p>
+          </div>
+          <ul className="nf-address">
+            <li>
+              <a
+                href={`mailto:${profile.email}`}
+                className="nf-address-main [overflow-wrap:anywhere]"
+              >
+                {profile.email}
+              </a>
               <CopyEmail
                 email={profile.email}
                 className="inline-flex min-h-11 items-center label fine:hover:text-ink"
               />
-            </div>
-          </li>
-          {profile.links.map((link) => (
-            <li key={link.url}>
-              <ExternalLink
-                href={link.url}
-                className={`${linkClass} inline-flex min-h-11 items-center text-lead font-medium`}
-              >
-                {link.label}
-              </ExternalLink>
             </li>
-          ))}
-          <li>
-            <Link
-              href="/resume"
-              className={`${linkClass} inline-flex min-h-11 items-center text-lead font-medium`}
-            >
-              Resume
-            </Link>
-          </li>
-          <li>
-            <Link
-              href="/ask"
-              className={`${linkClass} inline-flex min-h-11 items-center text-lead font-medium`}
-            >
-              Ask in public
-            </Link>
-          </li>
-        </ul>
-      </Container>
+            {profile.links.map((link) => (
+              <li key={link.url}>
+                <ExternalLink href={link.url} className="nf-address-link">
+                  {link.label}
+                </ExternalLink>
+              </li>
+            ))}
+            <li>
+              <Link href="/resume" className="nf-address-link">
+                Resume
+              </Link>
+            </li>
+            <li>
+              <Link href="/ask" className="nf-address-link">
+                Ask in public
+              </Link>
+            </li>
+          </ul>
+        </section>
+      </div>
     </Page>
   );
 }

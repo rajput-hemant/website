@@ -6,13 +6,17 @@ import {
   AtlasDefs,
   PlateDrawing,
 } from "@/flavors/nephele/components/atlas/cloud-drawing";
-import { CloudNumbers, Sky } from "@/flavors/nephele/components/atlas/sky";
+import { GustButton } from "@/flavors/nephele/components/atlas/gust-button";
+import { ObservedAt } from "@/flavors/nephele/components/atlas/observed-at";
+import {
+  CloudNumbers,
+  PartsKey,
+  SkyStage,
+} from "@/flavors/nephele/components/atlas/sky";
 import { Page } from "@/flavors/nephele/components/site/page";
-import { buttonClass } from "@/flavors/nephele/components/ui/button";
-import { Container } from "@/flavors/nephele/components/ui/container";
-import { actionLinkClass } from "@/flavors/nephele/components/ui/link-class";
-import { PageHeader } from "@/flavors/nephele/components/ui/page-header";
+import { Tissue } from "@/flavors/nephele/components/spread/tissue";
 import { RichText } from "@/flavors/nephele/components/ui/rich-text";
+import { levelOf, reading } from "@/flavors/nephele/lib/ascent";
 import { cloudItem } from "@/flavors/nephele/lib/atlas/board";
 import {
   abbreviation,
@@ -22,6 +26,7 @@ import {
   km,
   noteOf,
   plateOf,
+  roman,
   STATUS_NAME,
   type Cloud,
 } from "@/flavors/nephele/lib/atlas/cloud";
@@ -30,7 +35,7 @@ import { collection, projectHref } from "@/flavors/nephele/lib/collection";
 
 import { orderProjectsForCatalog } from "@/lib/data/project-order";
 import {
-  loadProjectPage,
+  loadProjectShowcase,
   projectMetadata,
   projectStaticParams,
 } from "@/lib/data/project-page";
@@ -85,12 +90,54 @@ function Neighbour({
   );
 }
 
-/** One plate: its cloud in the sky, its story, its observation and its neighbours. */
+/** A leaf of the recto: one part of the plate's text, with its folio. */
+function Leaf({
+  id,
+  folio,
+  of,
+  kicker,
+  title,
+  children,
+}: {
+  id: string;
+  folio: number;
+  of: number;
+  kicker: string;
+  title: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <section
+      id={id}
+      aria-labelledby={`${id}-title`}
+      data-leaf={folio}
+      className="nf-leaf"
+    >
+      <p className="label">{kicker}</p>
+      <h2 id={`${id}-title`} className="mt-3 text-h2">
+        {title}
+      </h2>
+      <div className="mt-6">{children}</div>
+      <p aria-hidden className="nf-folio figures">
+        {roman(folio).toLowerCase()} / {roman(of).toLowerCase()}
+      </p>
+    </section>
+  );
+}
+
+/**
+ * One plate, as an atlas spreads it: on the verso the sky with the cloud
+ * (live when the scene is up) under a tissue guard that carries the key,
+ * lifted by drag or by its button; on the recto the text, a leaf at a
+ * time: the observation, the story in its parts, and what it was made
+ * with. On a phone the pages come one after the other and the leaves
+ * swipe sideways; the page itself always scrolls.
+ */
 export default async function ProjectPage({ params }: Props) {
   const { slug } = await params;
-  const result = await loadProjectPage(slug, orderProjectsForCatalog);
+  const result = await loadProjectShowcase(slug, orderProjectsForCatalog);
   if (!result) notFound();
-  const { project, projects, index } = result;
+  const { project, projects, index, sections } = result;
   const c = collection(projects);
   const cloud = c.clouds[index];
   if (!cloud) notFound();
@@ -108,168 +155,218 @@ export default async function ProjectPage({ params }: Props) {
     { term: "Genus", value: `${genus.name} (${genus.abbr})` },
     { term: "Species", value: cloud.species },
     { term: "Étage", value: ETAGE_NAME[genus.etage] },
+    { term: "Met at", value: reading(levelOf(cloud)) },
     { term: "Base", value: km(cloud.base) },
     { term: "Summit", value: km(cloud.top) },
     { term: "Across", value: km(cloud.extent) },
     { term: "Feature", value: featureOf(cloud) },
-    { term: "Masses", value: String(cloud.puffs.length) },
+    { term: "Made", value: cloud.year ? String(cloud.year) : "Undated" },
+    { term: "Status", value: STATUS_NAME[cloud.status] ?? cloud.status },
   ];
+
+  const story = sections.filter((section) => section.body.length > 0);
+  const leaves = 2 + story.length;
 
   return (
     <Page>
       <AtlasDefs />
-      <PageHeader
-        part={`Plate ${plateOf(index)} of ${plateOf(count - 1)}`}
-        title={project.name}
-        lede={project.tagline}
-        meta={[
-          { label: "Made", value: cloud.year ?? "Undated" },
-          {
-            label: "Status",
-            value: STATUS_NAME[cloud.status] ?? cloud.status,
-          },
-          { label: "Cloud", value: abbreviation(cloud) },
-        ]}
-        aside={
-          <section aria-labelledby="note-heading" className="lg:pt-1">
-            <h2 id="note-heading" className="label">
-              Observer&apos;s note
-            </h2>
-            <p className="mt-3 text-h3">
-              <span className="italic">{classification(cloud)}</span>
-            </p>
-            <p className="mt-3 max-w-[46ch] text-sm text-soft">
-              {noteOf(cloud)}
-            </p>
-            <dl className="mt-6 grid grid-cols-2 gap-x-6 border-t border-line sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4 print:grid-cols-2">
-              {facts.map((fact) => (
-                <div key={fact.term} className="border-b border-line py-2.5">
-                  <dt className="label">{fact.term}</dt>
-                  <dd className="mt-1 text-sm figures">{fact.value}</dd>
-                </div>
-              ))}
-            </dl>
-          </section>
-        }
-      >
-        {links.length > 0 ? (
-          <div data-print="hide" className="mt-9 flex flex-wrap gap-3">
-            {links.map((link, i) => (
-              <a
-                key={link.href}
-                href={safeHref(link.href)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={buttonClass({
-                  variant: i === 0 ? "ink" : "outline",
-                })}
-              >
-                {link.label} <span aria-hidden>↗</span>
-                <span className="sr-only"> (opens in a new tab)</span>
-              </a>
-            ))}
-          </div>
-        ) : null}
-      </PageHeader>
-
-      <div className="nf-figure mt-[clamp(2.5rem,1rem+4vw,5rem)] print:mt-8">
-        <Sky
-          sources={c.sources}
-          clouds={c.clouds}
-          focus={index}
-          route="project"
-          idPrefix="project"
-          number={1}
-        />
-      </div>
-
-      <Container className="mt-section grid gap-x-12 gap-y-14 lg:grid-cols-12 print:mt-10 print:grid-cols-2 print:gap-x-8">
-        <section aria-labelledby="story-heading" className="lg:col-span-6">
-          <h2 id="story-heading" className="label">
-            About the work
-          </h2>
-          {project.image ? (
-            <div className="mt-6">
-              <Image
-                src={project.image.url}
-                alt={project.image.alt}
-                width={project.image.width}
-                height={project.image.height}
-                placeholder={project.image.blurDataUrl ? "blur" : "empty"}
-                {...(project.image.blurDataUrl !== undefined && {
-                  blurDataURL: project.image.blurDataUrl,
-                })}
-                sizes="(min-width: 64rem) 50vw, 100vw"
-                className="h-auto w-full"
-              />
-            </div>
-          ) : null}
-          <RichText value={project.description} className="mt-6 text-lead" />
-          {project.stack.length > 0 ? (
-            <div className="mt-12">
-              <h2 className="label">Made with</h2>
-              <ul className="mt-2 grid grid-cols-2 gap-x-5 border-t border-line">
-                {project.stack.map((item) => (
-                  <li
-                    key={item}
-                    className="border-b border-line py-2.5 text-sm"
+      <article aria-labelledby="plate-title" className="nf-atlas">
+        <header className="nf-atlas-head">
+          <p className="label">
+            <Link
+              href="/projects"
+              className="inline-flex min-h-11 items-center fine:hover:text-accent"
+            >
+              The ascent
+            </Link>{" "}
+            <span aria-hidden>/</span> Plate {plateOf(index)} of{" "}
+            {plateOf(count - 1)}
+          </p>
+          <h1 id="plate-title" className="text-title">
+            {project.name}
+          </h1>
+          <p className="nf-atlas-line text-lead text-soft">{project.tagline}</p>
+          {links.length > 0 ? (
+            <ul data-print="hide" className="nf-atlas-links">
+              {links.map((link) => (
+                <li key={link.href}>
+                  <a
+                    href={safeHref(link.href)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="nf-atlas-link"
                   >
-                    {item}
-                  </li>
-                ))}
-              </ul>
-            </div>
+                    {link.label} <span aria-hidden>↗</span>
+                    <span className="sr-only"> (opens in a new tab)</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
           ) : null}
-        </section>
-        <aside
-          aria-labelledby="plate-heading"
-          className="print-keep lg:col-span-5 lg:col-start-8"
-        >
-          <h2 id="plate-heading" className="label">
-            Plate {plateOf(index)}
-          </h2>
-          <figure className="mt-4">
-            <div className="nf-sheet relative aspect-square">
-              <PlateDrawing
-                cloud={cloud}
-                id={`aside-${index}`}
-                className="absolute inset-[6%] block size-[88%]"
-              />
-              <span aria-hidden className="nf-plate-number">
-                Pl. {plateOf(index)}
-              </span>
-              <span aria-hidden className="nf-plate-genus">
-                {abbreviation(cloud)}
+        </header>
+
+        <div className="nf-spread">
+          <div className="nf-verso">
+            <figure className="nf-sky nf-verso-plate">
+              <div className="nf-verso-frame" data-tissue-frame>
+                <SkyStage
+                  sources={c.sources}
+                  clouds={c.clouds}
+                  focus={index}
+                  route="project"
+                  idPrefix="project"
+                  shape="tall"
+                  className="nf-verso-stage"
+                />
+                <Tissue cloud={cloud} />
+              </div>
+              <figcaption className="nf-verso-caption">
+                <span className="label">
+                  Pl. {plateOf(index)}, under its tissue
+                </span>
+                <span className="caption text-ink italic">
+                  {classification(cloud)} ({abbreviation(cloud)})
+                </span>
+                <PartsKey clouds={c.clouds} focus={index} />
+                <span className="text-faint">
+                  <ObservedAt />
+                </span>
+              </figcaption>
+            </figure>
+            <div data-print="hide" className="nf-verso-tools">
+              <button
+                type="button"
+                data-tissue-toggle
+                aria-pressed="false"
+                data-voice="hang"
+                className="nf-tissue-button press"
+              >
+                <span aria-hidden className="nf-tissue-glyph" />
+                Lift the tissue
+              </button>
+              <span className="nf-live-hint">
+                <GustButton />
               </span>
             </div>
-            <figcaption className="mt-4 text-sm text-soft">
-              <span className="caption text-ink italic">
-                {classification(cloud)}
-              </span>
-              , {ETAGE_NAME[genus.etage].toLowerCase()}.{" "}
-              <CloudNumbers cloud={cloud} className="mt-1" />
-            </figcaption>
-          </figure>
-        </aside>
-      </Container>
+          </div>
 
-      <Container
-        as="nav"
-        aria-label="Neighbouring plates"
-        data-print="hide"
-        className="mt-section"
-      >
-        <div className="grid items-center gap-6 border-t border-line-strong pt-6 sm:grid-cols-3">
+          <div className="nf-recto">
+            <div
+              className="nf-leaves"
+              data-leaves
+              role="region"
+              aria-label={`${project.name}, the text in ${leaves} leaves`}
+              tabIndex={0}
+            >
+              <Leaf
+                id="observation"
+                folio={1}
+                of={leaves}
+                kicker="The observation"
+                title={<span className="italic">{classification(cloud)}</span>}
+              >
+                <p className="text-lead">{noteOf(cloud)}</p>
+                <dl className="nf-leaf-facts">
+                  {facts.map((fact) => (
+                    <div key={fact.term}>
+                      <dt className="label">{fact.term}</dt>
+                      <dd className="figures">{fact.value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </Leaf>
+              {story.map((section, i) => (
+                <Leaf
+                  key={section.id}
+                  id={section.id}
+                  folio={i + 2}
+                  of={leaves}
+                  kicker={`The work, ${roman(i + 1).toLowerCase()}`}
+                  title={
+                    section.heading ??
+                    (i === 0 ? "What it is" : "Further notes")
+                  }
+                >
+                  {i === 0 && project.image ? (
+                    <Image
+                      src={project.image.url}
+                      alt={project.image.alt}
+                      width={project.image.width}
+                      height={project.image.height}
+                      placeholder={project.image.blurDataUrl ? "blur" : "empty"}
+                      {...(project.image.blurDataUrl !== undefined && {
+                        blurDataURL: project.image.blurDataUrl,
+                      })}
+                      sizes="(min-width: 64rem) 45vw, 100vw"
+                      className="mb-6 h-auto w-full"
+                    />
+                  ) : null}
+                  <RichText value={section.body} className="text-lead" />
+                </Leaf>
+              ))}
+              <Leaf
+                id="made-with"
+                folio={leaves}
+                of={leaves}
+                kicker="The instruments"
+                title="Made with"
+              >
+                {project.stack.length > 0 ? (
+                  <ul className="nf-leaf-stack">
+                    {project.stack.map((item) => (
+                      <li key={item}>{item}</li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="text-soft">No tools named.</p>
+                )}
+                <div className="mt-6 text-sm text-soft">
+                  <p>
+                    {project.stack.length === 1
+                      ? "One tool sets"
+                      : `${project.stack.length} tools set`}{" "}
+                    its species, <span className="italic">{cloud.species}</span>
+                    .
+                  </p>
+                  <CloudNumbers cloud={cloud} className="mt-2" />
+                </div>
+              </Leaf>
+            </div>
+            <div data-print="hide" className="nf-turns">
+              <button
+                type="button"
+                data-leaf-turn="-1"
+                className="nf-turn press"
+                disabled
+              >
+                <span aria-hidden>←</span> Turn back
+              </button>
+              <span className="nf-turn-count label figures" data-leaf-count>
+                Leaf 1 of {leaves}
+              </span>
+              <button
+                type="button"
+                data-leaf-turn="1"
+                className="nf-turn press"
+              >
+                Turn the leaf <span aria-hidden>→</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <nav
+          aria-label="Neighbouring plates"
+          data-print="hide"
+          className="nf-atlas-neighbours"
+        >
           {prev ? (
             <Neighbour cloud={prev} label={`← Plate ${plateOf(index - 1)}`} />
           ) : (
             <span />
           )}
-          <Link
-            href="/projects"
-            className={`${actionLinkClass} self-center sm:justify-self-center`}
-          >
-            Every plate
+          <Link href="/projects" className="nf-atlas-back label">
+            Back to the ascent
           </Link>
           {next ? (
             <Neighbour
@@ -277,9 +374,11 @@ export default async function ProjectPage({ params }: Props) {
               label={`Plate ${plateOf(index + 1)} →`}
               end
             />
-          ) : null}
-        </div>
-      </Container>
+          ) : (
+            <span />
+          )}
+        </nav>
+      </article>
     </Page>
   );
 }

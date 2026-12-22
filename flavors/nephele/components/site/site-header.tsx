@@ -20,7 +20,7 @@ export async function SiteHeader() {
       style={{ viewTransitionName: "nf-header" }}
       className="relative z-30 bg-ground font-sans"
     >
-      <div className="mx-auto grid max-w-[96rem] grid-cols-[1fr_auto] items-center gap-x-4 px-gutter lg:h-20 lg:grid-cols-[1fr_auto_1fr]">
+      <div className="mx-auto grid max-w-[96rem] grid-cols-[1fr_auto] items-center gap-x-4 px-gutter lg:h-20">
         <Link
           href="/"
           className="flex min-h-14 items-center justify-self-start leading-none"
@@ -34,11 +34,11 @@ export async function SiteHeader() {
         </Link>
         <nav
           aria-label="Primary"
-          className="col-span-2 row-start-2 -mx-gutter overflow-x-auto border-t border-line px-gutter lg:col-span-1 lg:col-start-2 lg:row-start-1 lg:mx-0 lg:overflow-visible lg:border-0 lg:px-0"
+          className="col-span-2 row-start-2 -mx-gutter overflow-x-auto border-t border-line px-gutter lg:hidden"
         >
           <NavLinks className="justify-between gap-2 sm:justify-start sm:gap-8" />
         </nav>
-        <div className="-mr-2 flex items-center gap-0.5 justify-self-end lg:col-start-3 lg:row-start-1">
+        <div className="-mr-2 flex items-center gap-0.5 justify-self-end">
           <Link
             href="/resume"
             className="hidden min-h-11 items-center px-2 text-sm font-medium sm:flex fine:hover:text-accent"

@@ -8,7 +8,9 @@ import { onToggle, voiceFor } from "@/flavors/nephele/lib/sound/voices";
 import { ClickSound } from "@/components/semantic/click-sound";
 import { TouchHaptics } from "@/components/semantic/touch-haptics";
 
-/** Everything the page can live without on first paint: sound, haptics and link previews. */
+import { ShowcaseBinders } from "./showcase-binders";
+
+/** Everything the page can live without on first paint: sound, haptics, link previews and the pages' behaviours. */
 export function DeferredLayers() {
   const { sound, haptics } = usePrefs();
   React.useEffect(() => {
@@ -20,6 +22,7 @@ export function DeferredLayers() {
       <ClickSound enabled={sound} voiceFor={voiceFor} onToggle={onToggle} />
       <TouchHaptics enabled={haptics} />
       <LinkPreviewLayer />
+      <ShowcaseBinders />
     </>
   );
 }
