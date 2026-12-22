@@ -12,6 +12,7 @@ import { Container } from "@/flavors/drawing-set/components/ui";
 import { sitePage } from "@/content/site";
 import { getProjects } from "@/lib/data";
 import { pageMetadata } from "@/lib/metadata";
+import { forwardTypes } from "@/lib/showcase/view-transition";
 import { ProjectList } from "@/components/semantic/showcase/project-list";
 
 const page = sitePage("/projects");
@@ -73,6 +74,7 @@ export default async function ProjectsPage() {
                 status: "drawing-list-status",
               }}
               statusLabel={stampWord}
+              transitionTypes={forwardTypes()}
             />
             <ChestSync />
           </section>

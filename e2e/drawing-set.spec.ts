@@ -215,29 +215,28 @@ test.describe("command menu focus", () => {
   });
 });
 
-test.describe("sheet index title block", () => {
-  test("lists the primary sheets, opens the rest and closes on Escape", async ({
+test.describe("sheet index title strip", () => {
+  test("lists every sheet and never covers the page", async ({
     page,
     isMobile,
   }) => {
     test.skip(isMobile, "the dock is the index below 768px");
-    await gotoSettled(page, "/work");
-    const index = page.locator("[data-sheet-index]");
-    await expect(index).toBeVisible();
+    for (const path of ["/work", "/ask", "/now"]) {
+      await gotoSettled(page, path);
+      const index = page.locator("[data-sheet-index]");
+      await expect(index).toBeVisible();
+      await expect(index.getByRole("link")).toHaveCount(sheets.length);
+      const strip = await index.boundingBox();
+      const shell = await page.locator("main").boundingBox();
+      expect(strip).not.toBeNull();
+      expect(shell).not.toBeNull();
+      if (strip && shell) {
+        expect(shell.x + shell.width).toBeLessThanOrEqual(strip.x + 1);
+      }
+    }
     await expect(
-      index.getByRole("link", { name: /Experience/ })
+      page.locator("[data-sheet-index]").getByRole("link", { name: /Now/ })
     ).toHaveAttribute("aria-current", "page");
-    const toggle = index.getByRole("button", { name: "Drawing list" });
-    await expect(toggle).toHaveAttribute("aria-expanded", "false");
-    await expect(index.getByRole("link", { name: /Now/ })).toBeHidden();
-    await toggle.click();
-    await expect(toggle).toHaveAttribute("aria-expanded", "true");
-    const now = index.getByRole("link", { name: /Now/ });
-    await expect(now).toBeVisible();
-    await now.focus();
-    await page.keyboard.press("Escape");
-    await expect(toggle).toHaveAttribute("aria-expanded", "false");
-    await expect(toggle).toBeFocused();
   });
 });
 
@@ -264,6 +263,20 @@ test.describe("index filter and 404", () => {
       "Sheet not found"
     );
     await expect(page.locator(".chest-drawer[data-open]")).toHaveCount(1);
+    // The pulled front comes forward in perspective but stays the chest's width.
+    const widths = await page.evaluate(() => {
+      const carcass = document.querySelector(".chest-carcass");
+      const front = document.querySelector(
+        ".chest-drawer[data-open] > .chest-front"
+      );
+      return carcass && front
+        ? [
+            carcass.getBoundingClientRect().width,
+            front.getBoundingClientRect().width,
+          ]
+        : [0, 1];
+    });
+    expect(widths[1]).toBeLessThanOrEqual((widths[0] ?? 0) + 1);
     await expect(
       page.getByRole("navigation", { name: "Sheet index" }).getByRole("link")
     ).toHaveCount(8);
@@ -284,5 +297,53 @@ test.describe("index filter and 404", () => {
     await expect(content).toHaveAttribute("style", /scale\(1\.25\)/);
     await view.getByRole("button", { name: "Reset view" }).click();
     await expect(content).toHaveAttribute("style", /scale\(1\)/);
+    const ruleButton = view.getByRole("button", { name: "Rule" });
+    await ruleButton.click();
+    await expect(ruleButton).toHaveAttribute("aria-pressed", "true");
+    const rule = view.locator("[data-scale-rule]");
+    await expect(rule).toContainText(/1 div = \d+ (px|units)/);
+    const before = await rule.getAttribute("style");
+    await rule.focus();
+    await page.keyboard.press("ArrowDown");
+    await expect(rule).not.toHaveAttribute("style", before ?? "");
+  });
+});
+
+test.describe("sheet morph", () => {
+  test("following a drawing from the list morphs its sheet into VP-1", async ({
+    page,
+    isMobile,
+  }) => {
+    // React pairs shared elements only inside the viewport; on a phone the
+    // chest is below the list, so the page crossfades instead.
+    test.skip(isMobile, "the chest is off screen beside a phone's list");
+    await gotoSettled(page, "/projects");
+    const link = page
+      .locator("[data-project-list] a[data-project-link]")
+      .first();
+    const href = (await link.getAttribute("href")) ?? "";
+    const slug = href.split("/").pop() ?? "";
+    await page.evaluate(() => {
+      const start = document.startViewTransition?.bind(document);
+      if (!start) return;
+      document.startViewTransition = (update) => {
+        const vt = start(update);
+        void vt.ready.then(() => {
+          document.documentElement.dataset.vtGroups = document
+            .getAnimations()
+            .map((a) =>
+              a.effect instanceof KeyframeEffect ? a.effect.pseudoElement : ""
+            )
+            .join(" ");
+        });
+        return vt;
+      };
+    });
+    await link.click();
+    await page.waitForURL(`**${href}`);
+    await expect(page.locator("html")).toHaveAttribute(
+      "data-vt-groups",
+      new RegExp(`view-transition-group\\(sheet-${slug}\\)`)
+    );
   });
 });
