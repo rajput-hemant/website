@@ -40,44 +40,87 @@ export default function LabPage() {
         scene="lab"
       />
       <Container className="mt-section">
-        <SceneView
-          id="turntable"
-          poster={<TurntablePoster />}
-          className="mx-auto mb-8 h-28 w-full max-w-sm cursor-grab touch-pan-y active:cursor-grabbing"
-        />
-        <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="flex items-end gap-4">
+          <SceneView
+            id="turntable"
+            poster={<TurntablePoster />}
+            className="h-28 w-44 flex-none cursor-grab touch-pan-y active:cursor-grabbing"
+          />
+          <p className="pb-3 font-mono text-mono-xs font-semibold tracking-[0.1em] text-ink-soft uppercase">
+            The yard · {labExperiments.length}{" "}
+            {labExperiments.length === 1 ? "siding" : "sidings"} · drag the
+            turntable
+          </p>
+        </div>
+        {/* The sidings: the yard's main line runs down the left, and each
+            experiment stands on a siding that turns off it and ends at a
+            buffer stop. */}
+        <ol className="relative mt-2">
           {labExperiments.map((experiment, i) => (
-            <li key={experiment.slug}>
+            <li
+              key={experiment.slug}
+              className="relative grid grid-cols-[3rem_minmax(0,1fr)] py-4 sm:grid-cols-[5rem_minmax(0,1fr)_1.5rem]"
+            >
+              <span
+                aria-hidden
+                className="absolute top-0 left-[1.125rem] w-1.5 bg-rule-strong [li:last-child>&]:h-1/2 [li:not(:last-child)>&]:bottom-0"
+              />
+              <svg
+                aria-hidden
+                viewBox="0 0 80 100"
+                preserveAspectRatio="none"
+                className="absolute top-0 left-[1.3125rem] h-1/2 w-[calc(3rem-1.3125rem)] overflow-visible sm:w-[calc(5rem-1.3125rem)]"
+              >
+                <path
+                  d="M0 0 C 0 70, 30 100, 80 100"
+                  className="fill-none stroke-rule-strong"
+                  strokeWidth="6"
+                  vectorEffect="non-scaling-stroke"
+                />
+              </svg>
               <Link
                 href={`/lab/${experiment.slug}`}
                 data-tilt
                 data-scene-item={`study:${experiment.slug}`}
-                data-scene-label={`${experiment.title}|Experiment ${i + 1}|${experiment.year}`}
-                className="group block"
+                data-scene-label={`${experiment.title}|Siding ${String.fromCharCode(65 + (i % 26))}|${experiment.year}`}
+                className="group relative col-start-2 block"
               >
-                <div className="tilt rounded-lg bg-surface p-3 shadow-[inset_0_0_0_1.5px_var(--color-rule)] transition-shadow duration-(--duration-ui) fine:hover:shadow-[inset_0_0_0_2px_var(--color-ink)]">
+                {/* Sleepers under the wagon. */}
+                <span
+                  aria-hidden
+                  className="absolute inset-x-0 top-1/2 -z-10 h-5 -translate-y-1/2 bg-[repeating-linear-gradient(90deg,var(--color-rule)_0_6px,transparent_6px_22px)]"
+                />
+                <div className="tilt grid gap-4 rounded-lg bg-surface p-3 shadow-[inset_0_0_0_1.5px_var(--color-rule)] transition-shadow duration-(--duration-ui) sm:grid-cols-[14rem_minmax(0,1fr)] fine:hover:shadow-[inset_0_0_0_2px_var(--color-ink)]">
                   <div className="aspect-video overflow-hidden rounded-md">
                     <ExperimentPoster slug={experiment.slug} />
                   </div>
-                  <div className="flex items-center justify-between gap-3 px-1 pt-4">
-                    <span className="font-mono text-mono-xs font-bold tracking-[0.08em] text-ink-soft uppercase">
-                      Experiment {pad2(i + 1)} · {experiment.year}
-                    </span>
-                    <Tag className="text-xs">
-                      {labStatusLabels[experiment.status]}
-                    </Tag>
+                  <div className="min-w-0 self-center">
+                    <div className="flex flex-wrap items-center justify-between gap-3 px-1">
+                      <span className="font-mono text-mono-xs font-bold tracking-[0.08em] text-ink-soft uppercase">
+                        Siding {String.fromCharCode(65 + (i % 26))} · Experiment{" "}
+                        {pad2(i + 1)} · {experiment.year}
+                      </span>
+                      <Tag className="text-xs">
+                        {labStatusLabels[experiment.status]}
+                      </Tag>
+                    </div>
+                    <h2 className="px-1 pt-2 text-h3 font-extrabold tracking-[-0.015em] fine:group-hover:underline">
+                      {experiment.title}
+                    </h2>
+                    <p className="px-1 pt-1.5 pb-2 text-sm text-ink-soft">
+                      {labDescription(experiment)}
+                    </p>
                   </div>
-                  <h2 className="px-1 pt-2 text-h3 font-extrabold tracking-[-0.015em]">
-                    {experiment.title}
-                  </h2>
-                  <p className="px-1 pt-1.5 pb-2 text-sm text-ink-soft">
-                    {labDescription(experiment)}
-                  </p>
                 </div>
               </Link>
+              {/* The buffer stop at the siding's end. */}
+              <span
+                aria-hidden
+                className="col-start-3 my-auto ml-2 h-12 w-2.5 rounded-[2px] bg-signal shadow-[inset_0_0_0_2px_var(--color-ink)] max-sm:hidden"
+              />
             </li>
           ))}
-        </ul>
+        </ol>
       </Container>
     </Page>
   );
