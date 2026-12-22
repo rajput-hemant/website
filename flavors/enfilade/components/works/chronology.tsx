@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { Container } from "@/flavors/enfilade/components/primitives/container";
 import { linkClass } from "@/flavors/enfilade/components/primitives/link-class";
 import { hangPlan } from "@/flavors/enfilade/lib/gallery";
 
@@ -10,8 +9,7 @@ const pct = (n: number) => `${(n * 100).toFixed(2)}%`;
 
 /**
  * The chronology wall a retrospective opens with: each role on one line,
- * its years drawn to scale on a shared axis, newest first. Home shows it
- * straight after the entrance; it covers the rooms behind it.
+ * its years drawn to scale on a shared axis, newest first.  * straight after the entrance; it covers the rooms behind it.
  */
 export function Chronology({
   experience,
@@ -28,7 +26,7 @@ export function Chronology({
       aria-labelledby="chronology-heading"
       className="relative bg-ground py-section"
     >
-      <Container>
+      <div className="mx-auto w-full max-w-[100rem] px-gutter">
         <div className="grid items-end gap-6 border-b border-line-strong pb-5 sm:grid-cols-[minmax(0,1fr)_auto]">
           <div>
             <p className="smallcaps">The chronology wall</p>
@@ -105,7 +103,7 @@ export function Chronology({
             </li>
           ))}
         </ol>
-      </Container>
+      </div>
     </section>
   );
 }

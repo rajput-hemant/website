@@ -3,10 +3,10 @@ import { cn } from "@/flavors/enfilade/lib/utils";
 
 import { askPageHref } from "@/lib/ask/format";
 
-const tabClass =
-  "inline-flex min-h-11 items-center gap-2 rounded-[2px] px-4 text-sm leading-none font-medium shadow-[inset_0_0_0_1px_var(--color-line-strong)] transition-colors fine:hover:bg-ink fine:hover:text-ground";
+const cornerClass =
+  "page-corner group relative inline-flex min-h-14 items-center gap-2 px-4 text-sm leading-none font-medium transition-colors fine:hover:text-patina";
 
-/** Newer and older pages of the book. Nothing for a single page. */
+/** Turning the book: back to newer pages, over to older ones, by the page corners. Nothing for a single page. */
 export function Pagination({
   page,
   pageCount,
@@ -24,18 +24,28 @@ export function Pagination({
     >
       <div>
         {page > 1 ? (
-          <Link href={askPageHref(page - 1)} rel="prev" className={tabClass}>
-            ← Newer
+          <Link
+            href={askPageHref(page - 1)}
+            rel="prev"
+            data-corner="back"
+            className={cornerClass}
+          >
+            <span aria-hidden>←</span> Turn back, newer
           </Link>
         ) : null}
       </div>
       <p className="smallcaps">
-        Page {page} of {pageCount}
+        Opening {page} of {pageCount}
       </p>
       <div>
         {page < pageCount ? (
-          <Link href={askPageHref(page + 1)} rel="next" className={tabClass}>
-            Older →
+          <Link
+            href={askPageHref(page + 1)}
+            rel="next"
+            data-corner="over"
+            className={cornerClass}
+          >
+            Turn over, older <span aria-hidden>→</span>
           </Link>
         ) : null}
       </div>

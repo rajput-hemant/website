@@ -1,11 +1,12 @@
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
-import { planRooms, roomOf } from "@/flavors/enfilade/lib/floor-plan";
+import { roomOf } from "@/flavors/enfilade/lib/floor-plan";
 import { cn } from "@/flavors/enfilade/lib/utils";
 
 import { usePublicPathname } from "@/lib/public-pathname";
+
+import { FloorPlanGrid } from "./floor-plan";
 
 /**
  * The visitor's leaflet: a folded floor plan in the bottom-left corner.
@@ -80,45 +81,7 @@ export function PlanLeaflet() {
               )}
             </span>
           </p>
-          <ul className="leaflet-plan mt-3 grid aspect-[12/7] grid-cols-12 grid-rows-7">
-            {planRooms.map((room) => {
-              const current = here?.href === room.href;
-              return (
-                <li
-                  key={room.href}
-                  className="leaflet-room relative"
-                  style={{
-                    gridColumn: `${room.col} / span ${room.cols}`,
-                    gridRow: `${room.row} / span ${room.rows}`,
-                  }}
-                >
-                  <Link
-                    href={room.href}
-                    aria-current={current ? "page" : undefined}
-                    className="group flex size-full flex-col justify-between p-2 text-[0.8125rem] leading-tight text-ink transition-colors duration-(--duration-ui) aria-[current=page]:bg-patina/10 fine:hover:bg-ink/5"
-                  >
-                    <span>
-                      {room.numeral ? (
-                        <span className="numeral-italic text-patina">
-                          {room.numeral}{" "}
-                        </span>
-                      ) : null}
-                      {room.name}
-                    </span>
-                    {current ? (
-                      <span className="flex items-center gap-1.5 smallcaps text-patina!">
-                        <span
-                          aria-hidden
-                          className="leaflet-dot size-2.5 rounded-full bg-patina"
-                        />
-                        Here
-                      </span>
-                    ) : null}
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
+          <FloorPlanGrid current={here?.href ?? null} className="mt-3" />
           <p className="mt-3 text-[0.8125rem] text-soft">
             The galleries open one into the next along the axis; the rooms below
             open off the foyer and the corridor.

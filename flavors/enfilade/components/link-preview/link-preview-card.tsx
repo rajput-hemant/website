@@ -26,7 +26,7 @@ export function LinkPreviewCard({
   return (
     <div className="w-80 max-w-[calc(100vw-2rem)] rounded-[2px] bg-raise p-3 shadow-lift ring-1 ring-line">
       {preview.image && (
-        <div className="bg-well relative mb-3 aspect-video overflow-hidden">
+        <div className="relative mb-3 aspect-video overflow-hidden bg-sunk">
           {status === "failed" ? (
             <span className="absolute inset-0 grid place-items-center smallcaps">
               {domain}

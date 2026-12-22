@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { posters } from "@/flavors/enfilade/components/lab/experiments";
-import { Container } from "@/flavors/enfilade/components/primitives/container";
-import { PageHeader } from "@/flavors/enfilade/components/primitives/page-header";
 import { Page } from "@/flavors/enfilade/components/site/page";
-import { pad2 } from "@/flavors/enfilade/lib/gallery";
+import { capital, pad2, spell } from "@/flavors/enfilade/lib/gallery";
+import { cn } from "@/flavors/enfilade/lib/utils";
 
 import { labExperiments } from "@/content/lab";
 import { sitePage } from "@/content/site";
@@ -17,49 +16,103 @@ export function generateMetadata(): Promise<Metadata> {
   return pageMetadata(page);
 }
 
-/** The project space: each study runs on its own page; the index shows static posters only. */
+/** Where the salon hang puts each study, largest first; the wall keeps its hooks for the rest. */
+const HANG = [
+  "lg:col-span-7 lg:row-span-2",
+  "lg:col-span-5",
+  "lg:col-span-5",
+  "lg:col-span-4",
+  "lg:col-span-4",
+  "lg:col-span-4",
+];
+
+/**
+ * Gallery III, the project space: studies hung salon style, frame to
+ * frame on one wall, each with its label under it. Each study runs on its
+ * own page; this wall shows posters only, so nothing here draws a frame.
+ * Where the wall has no study yet, the hooks wait in pencil.
+ */
 export default function LabPage() {
+  const empty = Math.max(0, 3 - labExperiments.length);
   return (
     <Page>
-      <PageHeader
-        gallery="III"
-        room="Project space"
-        title={page.title}
-        lede={page.description}
-        meta={[{ label: "Studies", value: String(labExperiments.length) }]}
-      />
-      <Container className="mt-section">
-        <ul className="grid gap-10 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="mx-auto w-full max-w-[100rem] px-gutter pt-[clamp(2.5rem,1.5rem+4vw,6rem)]">
+        <div className="grid gap-6 lg:grid-cols-12 lg:items-end">
+          <div className="lg:col-span-7">
+            <p className="smallcaps">
+              Gallery{" "}
+              <span className="numeral-italic text-[1.0625rem] tracking-normal normal-case">
+                III
+              </span>{" "}
+              <span aria-hidden>·</span> The project space
+            </p>
+            <h1 className="mt-6 -ml-[0.04em] text-display">{page.title}</h1>
+          </div>
+          <div className="lg:col-span-5">
+            <p className="max-w-[38ch] text-lead text-soft">
+              {page.description}
+            </p>
+            <p className="mt-4 smallcaps">
+              {capital(spell(labExperiments.length))}{" "}
+              {labExperiments.length === 1 ? "study" : "studies"} on the wall
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <section
+        aria-label="The salon wall"
+        className="salon-wall mt-12 py-[clamp(2.5rem,1.5rem+4vw,6rem)]"
+      >
+        <ul className="mx-auto grid w-full max-w-[100rem] gap-x-8 gap-y-12 px-gutter lg:grid-cols-12">
           {labExperiments.map((experiment, i) => {
             const Poster = posters[experiment.slug];
             return (
-              <li key={experiment.slug}>
-                <Link href={`/lab/${experiment.slug}`} className="group block">
-                  <div className="panel p-2">
-                    <div className="aspect-video overflow-hidden rounded-[2px] ring-patina transition-shadow duration-(--duration-ui) fine:group-hover:ring-2">
+              <li
+                key={experiment.slug}
+                className={cn(HANG[i] ?? "lg:col-span-4")}
+              >
+                <Link
+                  href={`/lab/${experiment.slug}`}
+                  className="group grid gap-4 outline-offset-8"
+                >
+                  <span className="salon-frame block">
+                    <span className="block aspect-video overflow-hidden">
                       <Poster />
-                    </div>
-                  </div>
-                  <div className="flex items-center justify-between gap-3 pt-3">
-                    <span className="smallcaps">
-                      Study {pad2(i + 1)} · {experiment.year}
                     </span>
-                    <span className="smallcaps">
-                      {labStatusLabels[experiment.status]}
+                  </span>
+                  <span className="grid max-w-md gap-1.5">
+                    <span className="flex items-center justify-between gap-3 smallcaps">
+                      <span>
+                        Study {pad2(i + 1)} <span aria-hidden>·</span>{" "}
+                        {experiment.year}
+                      </span>
+                      <span>{labStatusLabels[experiment.status]}</span>
                     </span>
-                  </div>
-                  <h2 className="pt-2 work-title text-[2rem] leading-tight underline decoration-transparent underline-offset-[0.2em] fine:group-hover:decoration-patina">
-                    {experiment.title}
-                  </h2>
-                  <p className="pt-1.5 text-sm text-soft">
-                    {experiment.description}
-                  </p>
+                    <span className="work-title text-[clamp(1.75rem,1.4rem+1.2vw,2.5rem)] leading-tight underline decoration-transparent underline-offset-[0.2em] transition-colors duration-(--duration-ui) fine:group-hover:decoration-patina">
+                      {experiment.title}
+                    </span>
+                    <span className="text-sm text-soft">
+                      {experiment.tags.join(", ")}
+                    </span>
+                    <span className="text-soft">{experiment.description}</span>
+                  </span>
                 </Link>
               </li>
             );
           })}
+          {Array.from({ length: empty }, (_, i) => (
+            <li
+              key={`hook-${i}`}
+              aria-hidden
+              className={cn(
+                "salon-hook max-lg:hidden",
+                HANG[labExperiments.length + i] ?? "lg:col-span-4"
+              )}
+            />
+          ))}
         </ul>
-      </Container>
+      </section>
     </Page>
   );
 }

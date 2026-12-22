@@ -3,7 +3,7 @@ import type { Question } from "@/lib/data/types";
 import { entryLabel } from "./labels";
 import { Thread } from "./thread";
 
-/** Published threads, latest activity first. Numbers count down from `startNumber`, so they never shift. */
+/** Published threads as entries ruled one under the next on a page of the book, latest activity first. Numbers count down from `startNumber`, so they never shift. */
 export function Feed({
   threads,
   startNumber,
@@ -13,8 +13,8 @@ export function Feed({
 }) {
   if (threads.length === 0) {
     return (
-      <div className="rounded-[2px] bg-raise px-6 py-12 text-center shadow-lift ring-1 ring-line">
-        <p className="text-[1.625rem] leading-tight font-medium tracking-[-0.03em]">
+      <div className="border-y border-line px-2 py-12 text-center">
+        <p className="font-display text-[1.875rem] leading-tight">
           No entries in the book yet.
         </p>
         <p className="mx-auto mt-3 max-w-[42ch] text-soft">
@@ -25,18 +25,18 @@ export function Feed({
           href="#start"
           className="mt-6 inline-flex min-h-11 items-center font-medium underline decoration-patina decoration-2 underline-offset-[0.3em]"
         >
-          Ask a question
+          Sign the book
         </a>
       </div>
     );
   }
   return (
-    <ol className="grid gap-5">
+    <ol className="grid">
       {threads.map((thread, i) => (
         <li
           key={thread.id}
           data-scene-item={`entry:${thread.id}`}
-          className="panel rounded-[2px] px-4 py-6 sm:px-7 sm:py-8"
+          className="border-b border-line py-8 first:pt-2 last:border-b-0"
         >
           <Thread thread={thread} label={entryLabel(startNumber - i)} />
         </li>

@@ -467,6 +467,354 @@
       color-mix(in srgb, var(--color-patina) 22%, transparent);
   }
 
+  /*
+   * The biography wall: limewash between a cornice and a dado rail, lit by
+   * one spot that follows the reader. By day the light is a warm glaze;
+   * after hours it is the only light on the wall.
+   */
+  .bio-wall {
+    position: relative;
+    isolation: isolate;
+    background:
+      linear-gradient(var(--color-line-strong), var(--color-line-strong)) top /
+        100% 1px no-repeat,
+      linear-gradient(var(--color-line), var(--color-line)) 0 0.5rem / 100% 1px
+        no-repeat,
+      var(--color-scene-wall);
+  }
+
+  .wall-light {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: radial-gradient(
+      34rem 26rem at var(--light-x, 28%) var(--light-y, 34%),
+      light-dark(
+        rgb(255 247 232 / 0.95),
+        color-mix(in srgb, var(--color-scene-spot) 16%, transparent)
+      ),
+      transparent 72%
+    );
+    transition: background-position var(--duration-ui);
+  }
+
+  /* The rail at dado height: a moulding of two rules and a shadow line. */
+  .dado-rail {
+    height: 0.875rem;
+    background:
+      linear-gradient(var(--color-line-strong), var(--color-line-strong)) top /
+        100% 1px no-repeat,
+      linear-gradient(var(--color-line-strong), var(--color-line-strong))
+        bottom / 100% 1px no-repeat,
+      linear-gradient(var(--color-scene-wall-shade), var(--color-raise));
+  }
+
+  /*
+   * A vitrine in Gallery II: a felt bed under glass. The bed lies tilted
+   * toward the floor as a case comes up the screen and rises to face the
+   * visitor by the time it reaches the middle, on the scroll's own
+   * timeline (no script, no frames when the page is still). Without
+   * scroll timelines, or with motion off, the bed simply faces you.
+   */
+  .vitrine-case {
+    perspective: 1200px;
+    perspective-origin: 50% 0%;
+  }
+
+  .vitrine-bed {
+    position: relative;
+    transform-origin: 50% 100%;
+    background:
+      linear-gradient(
+        170deg,
+        color-mix(in srgb, white 22%, transparent),
+        transparent 32%
+      ),
+      var(--color-raise);
+    box-shadow:
+      inset 0 0 0 1px var(--color-line-strong),
+      inset 0 0 0 10px var(--color-scene-wall-shade),
+      inset 0 0 0 11px var(--color-line),
+      0 40px 60px -48px rgb(20 16 10 / 0.6);
+    padding-inline: clamp(1.75rem, 1.2rem + 2vw, 3.25rem);
+  }
+
+  .vitrine-object {
+    background: var(--color-ground);
+    box-shadow:
+      0 1px 0 var(--color-line),
+      0 10px 18px -14px rgb(20 16 10 / 0.45);
+  }
+
+  @supports (animation-timeline: view()) {
+    [data-motion="on"] .vitrine-bed {
+      animation: vitrine-rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 42%;
+    }
+  }
+
+  /*
+   * The atrium banners: cloth hung by two loops from a bronze rod, cut
+   * swallowtail at the foot. One settles as it comes into view (on the
+   * scroll timeline) and turns a little on its rod when pointed at.
+   */
+  .banner-rod {
+    height: 6px;
+    border-radius: 3px;
+    background: linear-gradient(
+      var(--color-scene-bronze),
+      color-mix(in srgb, var(--color-scene-bronze) 60%, var(--color-ink))
+    );
+    box-shadow: 0 6px 10px -6px rgb(20 16 10 / 0.5);
+  }
+
+  .banner {
+    perspective: 900px;
+  }
+
+  .banner-cloth {
+    position: relative;
+    transform-origin: 50% 0;
+    background:
+      linear-gradient(
+        90deg,
+        rgb(0 0 0 / 0.04),
+        transparent 12%,
+        transparent 88%,
+        rgb(0 0 0 / 0.05)
+      ),
+      var(--color-raise);
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 1.5rem), 0 100%);
+    padding-bottom: 3rem;
+    transition: rotate var(--duration-walk) var(--ease-walk);
+  }
+
+  .banner-cloth::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: 0.5rem;
+    background: var(--color-patina);
+  }
+
+  [data-motion="on"] .banner:hover .banner-cloth,
+  [data-motion="on"] .banner:focus-within .banner-cloth {
+    rotate: y -9deg;
+  }
+
+  @supports (animation-timeline: view()) {
+    [data-motion="on"] .banner-cloth {
+      animation: banner-settle linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 30%;
+    }
+  }
+
+  /*
+   * The visitor book, open on its lectern: two leaves of laid paper with
+   * a shadowed gutter where they meet, a folio at each foot, and a page
+   * corner to turn by.
+   */
+  .book {
+    position: relative;
+    background: var(--color-raise);
+    box-shadow:
+      0 1px 0 var(--color-line),
+      0 2px 0 -1px var(--color-raise),
+      0 3px 0 var(--color-line),
+      0 4px 0 -1px var(--color-raise),
+      0 5px 0 var(--color-line-strong),
+      0 50px 70px -50px rgb(20 16 10 / 0.55);
+  }
+
+  .book-page {
+    position: relative;
+    min-width: 0;
+    padding-bottom: clamp(3.5rem, 2.5rem + 3vw, 5.5rem) !important;
+  }
+
+  .book-page + .book-page {
+    border-top: 1px solid var(--color-line);
+  }
+
+  @media (width >= 64rem) {
+    .book-page + .book-page {
+      border-top: 0;
+    }
+
+    .book::after {
+      content: "";
+      position: absolute;
+      inset: 0 auto 0 50%;
+      width: 4rem;
+      translate: -50% 0;
+      pointer-events: none;
+      background: linear-gradient(
+        90deg,
+        transparent,
+        rgb(20 16 10 / 0.07) 42%,
+        rgb(20 16 10 / 0.16) 50%,
+        rgb(20 16 10 / 0.07) 58%,
+        transparent
+      );
+    }
+  }
+
+  .book-folio {
+    position: absolute;
+    bottom: 1.25rem;
+    left: 0;
+    right: 0;
+    text-align: center;
+    font-family: var(--font-display-italic);
+    font-style: italic;
+    color: var(--color-faint);
+  }
+
+  .page-corner::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    width: 1.25rem;
+    height: 1.25rem;
+    background: linear-gradient(
+      var(--corner, 225deg),
+      var(--color-ground) 50%,
+      var(--color-line-strong) 50%,
+      var(--color-raise) 60%
+    );
+    transition: scale var(--duration-ui) var(--ease-out);
+  }
+
+  .page-corner[data-corner="back"]::before {
+    left: -0.25rem;
+    --corner: 135deg;
+    transform-origin: top left;
+  }
+
+  .page-corner[data-corner="over"]::before {
+    right: -0.25rem;
+    transform-origin: top right;
+  }
+
+  .page-corner:hover::before {
+    scale: 1.5;
+  }
+
+  /* A comment card taken out of the book and pinned up. */
+  .comment-card {
+    position: relative;
+    padding: clamp(1.5rem, 1rem + 2.5vw, 3.5rem);
+    background:
+      linear-gradient(var(--color-patina), var(--color-patina)) 0 0 / 100% 6px
+        no-repeat,
+      var(--color-raise);
+    box-shadow:
+      0 1px 0 var(--color-line),
+      0 40px 60px -44px rgb(20 16 10 / 0.6);
+    rotate: -0.6deg;
+  }
+
+  .comment-card::before {
+    content: "";
+    position: absolute;
+    top: 0.9rem;
+    left: 50%;
+    width: 0.875rem;
+    height: 0.875rem;
+    translate: -50% 0;
+    border-radius: 50%;
+    background: var(--color-scene-bronze);
+    box-shadow: 2px 3px 4px rgb(0 0 0 / 0.3);
+  }
+
+  [data-motion="off"] .comment-card {
+    rotate: none;
+  }
+
+  /* Gallery III: a wall hung salon style, a picture rail along its top. */
+  .salon-wall {
+    background:
+      linear-gradient(var(--color-line-strong), var(--color-line-strong)) 0
+        1.25rem / 100% 2px no-repeat,
+      var(--color-scene-wall);
+  }
+
+  /* A moulded frame: the moulding, a fillet, then a mat around the study. */
+  .salon-frame {
+    padding: clamp(0.75rem, 0.5rem + 1vw, 1.375rem);
+    background: var(--color-raise);
+    box-shadow:
+      0 0 0 1px var(--color-line-strong),
+      0 0 0 7px var(--color-scene-frame),
+      0 0 0 8px
+        color-mix(in srgb, var(--color-scene-frame) 60%, var(--color-ink)),
+      0 34px 40px -26px rgb(20 16 10 / 0.55);
+    margin: 8px;
+    transition: translate var(--duration-ui) var(--ease-out);
+  }
+
+  .group:hover .salon-frame {
+    translate: 0 -3px;
+  }
+
+  /* An empty place on the wall: the hook and the pencilled outline. */
+  .salon-hook {
+    min-height: 14rem;
+    border: 1px dashed var(--color-line-strong);
+    background: radial-gradient(
+        circle at 50% 0.75rem,
+        var(--color-faint) 0 3px,
+        transparent 3.5px
+      )
+      no-repeat;
+  }
+
+  /* An interactive set into the wall: a deep box, lit from above. */
+  .wall-box {
+    padding: clamp(0.75rem, 0.4rem + 1.4vw, 1.75rem);
+    background: var(--color-scene-wall-shade);
+    box-shadow:
+      inset 0 18px 24px -14px rgb(20 16 10 / 0.45),
+      inset 0 0 0 1px var(--color-line-strong);
+  }
+
+  .please-touch {
+    border-left: 4px solid var(--color-patina);
+    background: color-mix(in srgb, var(--color-patina) 9%, var(--color-raise));
+  }
+
+  /* The CV in its acrylic holder: a clear sheet standing proud of the wall. */
+  .cv-holder {
+    padding: clamp(0.5rem, 0.3rem + 1vw, 1.25rem);
+    border-radius: 6px;
+    background: linear-gradient(
+      160deg,
+      color-mix(in srgb, white 45%, transparent),
+      color-mix(in srgb, white 8%, transparent) 40%,
+      color-mix(in srgb, white 20%, transparent)
+    );
+    box-shadow:
+      inset 0 0 0 1px color-mix(in srgb, white 60%, transparent),
+      0 0 0 1px var(--color-line),
+      0 30px 50px -36px rgb(20 16 10 / 0.6);
+  }
+
+  /* A door marked staff only: a painted panel and a brass kick plate. */
+  .staff-door {
+    background:
+      linear-gradient(var(--color-scene-bronze), var(--color-scene-bronze))
+        bottom / 100% 0.75rem no-repeat,
+      var(--color-raise);
+    box-shadow:
+      inset 0 0 0 1px var(--color-line-strong),
+      inset 0 0 0 0.75rem var(--color-raise),
+      inset 0 0 0 calc(0.75rem + 1px) var(--color-line);
+    min-height: 22rem;
+  }
+
   /* A work's beam in the flat figures: a haze by day, a shaft after hours. */
   .work-beam {
     opacity: 0.32;
@@ -534,6 +882,24 @@
 
 ::view-transition-new(.page-in) {
   animation: lights-up 520ms var(--ease-enter) 60ms both;
+}
+
+@keyframes banner-settle {
+  from {
+    transform: rotateX(-28deg) rotateZ(-1.5deg);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@keyframes vitrine-rise {
+  from {
+    transform: rotateX(34deg) translateY(1.5rem);
+  }
+  to {
+    transform: none;
+  }
 }
 
 @keyframes leaflet-open {
@@ -641,6 +1007,12 @@
 
   body:has(.cv-sheet) {
     padding: 0;
+  }
+
+  .cv-holder {
+    padding: 0;
+    background: none;
+    box-shadow: none;
   }
 
   .cv-sheet {

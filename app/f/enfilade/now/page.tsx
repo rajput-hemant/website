@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
-import { Container } from "@/flavors/enfilade/components/primitives/container";
 import { linkClass } from "@/flavors/enfilade/components/primitives/link-class";
-import { PageHeader } from "@/flavors/enfilade/components/primitives/page-header";
-import { SectionHead } from "@/flavors/enfilade/components/primitives/section-head";
 import { Page } from "@/flavors/enfilade/components/site/page";
+import { capital, spell } from "@/flavors/enfilade/lib/gallery";
+import { cn } from "@/flavors/enfilade/lib/utils";
 
 import { sitePage } from "@/content/site";
 import { getChangelog, getNow } from "@/lib/data";
@@ -19,107 +18,145 @@ export function generateMetadata(): Promise<Metadata> {
   return pageMetadata(page);
 }
 
-/** Currently on view: what is up now, then the exhibition log, by year. */
+/**
+ * Off the plan, in the atrium: what is on now hangs as banners from one
+ * rod, each a single item, swinging a little as it comes into view and
+ * when pointed at. Under them, the exhibition register: every change to
+ * the show, ruled by year as a registrar keeps it.
+ */
 export default async function NowPage() {
   const [now, changelog] = await Promise.all([getNow(), getChangelog()]);
   const years = groupByYear(changelog);
 
   return (
     <Page>
-      <PageHeader
-        gallery={null}
-        room="Currently on view"
-        title={page.title}
-        lede={page.description}
-        meta={[
-          { label: "Rehung", value: formatDate(now.updatedAt) },
-          { label: "Log entries", value: String(changelog.length) },
-        ]}
-      />
-
-      <Container
-        as="section"
-        aria-labelledby="line-heading"
-        className="mt-section"
+      <section
+        aria-labelledby="now-heading"
+        className="mx-auto w-full max-w-[100rem] px-gutter pt-[clamp(2.5rem,1.5rem+4vw,6rem)]"
       >
-        <SectionHead
-          id="line-heading"
-          kicker="On the wall today"
-          title="In the studio"
-        />
-        <ol className="mt-8 grid gap-x-10 sm:grid-cols-2">
+        <div className="grid gap-6 lg:grid-cols-12 lg:items-end">
+          <div className="lg:col-span-7">
+            <p className="smallcaps">
+              The atrium <span aria-hidden>·</span> currently on view
+            </p>
+            <h1 id="now-heading" className="mt-6 -ml-[0.04em] text-display">
+              {page.title}
+            </h1>
+          </div>
+          <div className="lg:col-span-5">
+            <p className="max-w-[38ch] text-lead text-soft">
+              {page.description}
+            </p>
+            <p className="mt-4 smallcaps">
+              Rehung{" "}
+              <time dateTime={now.updatedAt} className="text-ink">
+                {formatDate(now.updatedAt)}
+              </time>
+            </p>
+          </div>
+        </div>
+
+        {/* The rod the banners hang from. */}
+        <div aria-hidden className="banner-rod mt-14" />
+        <ol
+          aria-label={`${capital(spell(now.items.length))} on view`}
+          className={cn(
+            "grid grid-cols-1 gap-x-5 gap-y-8 sm:grid-cols-2",
+            now.items.length >= 4 ? "lg:grid-cols-4" : "lg:grid-cols-3"
+          )}
+        >
           {now.items.map((item, i) => (
-            <li
-              key={item.text}
-              className="grid grid-cols-[3rem_minmax(0,1fr)] items-baseline gap-3 border-b border-line py-5"
-            >
-              <span
-                aria-hidden
-                className="numeral-italic text-[1.5rem] text-faint"
-              >
-                {i + 1}.
-              </span>
-              <p className="text-lead">
-                {item.link ? (
-                  <a {...hrefProps(item.link)} className={linkClass}>
-                    {item.text}
-                  </a>
-                ) : (
-                  item.text
-                )}
-              </p>
+            <li key={item.text} className="banner">
+              <div className="banner-cloth grid min-h-[22rem] content-between gap-8 p-6 pt-9">
+                <span
+                  aria-hidden
+                  className="numeral-italic text-[clamp(4rem,3rem+3vw,6rem)] leading-[0.8] text-patina"
+                >
+                  {i + 1}
+                </span>
+                <p className="font-display text-[clamp(1.375rem,1.1rem+0.6vw,1.75rem)] leading-[1.2]">
+                  {item.link ? (
+                    <a {...hrefProps(item.link)} className={linkClass}>
+                      {item.text}
+                    </a>
+                  ) : (
+                    item.text
+                  )}
+                </p>
+              </div>
             </li>
           ))}
         </ol>
-      </Container>
+      </section>
 
-      <Container
-        as="section"
+      <section
         id="log"
         aria-labelledby="log-heading"
-        className="mt-section scroll-mt-8"
+        className="mx-auto mt-section w-full max-w-[100rem] scroll-mt-8 px-gutter"
       >
-        <SectionHead
-          id="log-heading"
-          kicker="The exhibition log, by year"
-          title="Log"
-          action={
-            <nav aria-label="Years" className="flex flex-wrap gap-x-4">
-              {years.map((year) => (
-                <a
-                  key={year.year}
-                  href={`#log-${year.year}`}
-                  className={`inline-flex min-h-11 items-center font-medium ${linkClass}`}
-                >
-                  {year.year}
-                </a>
-              ))}
-            </nav>
-          }
-        />
-        <div data-scene-section>
-          {years.map((year) => (
-            <section
-              key={year.year}
-              aria-labelledby={`log-${year.year}`}
-              className="grid gap-x-6 border-b border-line-strong md:grid-cols-[8rem_minmax(0,1fr)]"
-            >
-              <h3
-                id={`log-${year.year}`}
-                className="scroll-mt-8 pt-4 numeral-italic text-[1.75rem]"
+        <div className="grid gap-4 border-b-[3px] border-double border-line-strong pb-5 md:grid-cols-[minmax(0,1fr)_auto] md:items-end">
+          <div>
+            <p className="smallcaps">Kept by the registrar</p>
+            <h2 id="log-heading" className="mt-3 text-h2">
+              The exhibition register
+            </h2>
+          </div>
+          <nav
+            aria-label="Years in the register"
+            className="flex flex-wrap gap-x-4"
+          >
+            {years.map((year) => (
+              <a
+                key={year.year}
+                href={`#log-${year.year}`}
+                className={`inline-flex min-h-11 items-center numeral-italic text-[1.25rem] ${linkClass}`}
               >
                 {year.year}
-              </h3>
-              <ol>
+              </a>
+            ))}
+          </nav>
+        </div>
+        {years.length === 0 ? (
+          <p className="py-8 text-soft">Nothing is in the register yet.</p>
+        ) : null}
+        {years.map((year) => (
+          <section
+            key={year.year}
+            aria-labelledby={`log-${year.year}`}
+            className="grid gap-x-8 border-b border-line-strong md:grid-cols-[10rem_minmax(0,1fr)]"
+          >
+            <h3
+              id={`log-${year.year}`}
+              className="scroll-mt-8 pt-5 numeral-italic text-[clamp(2.5rem,2rem+2vw,4rem)] leading-none text-faint md:sticky md:top-6 md:self-start md:pb-5"
+            >
+              {year.year}
+            </h3>
+            <table className="w-full border-collapse text-left">
+              <caption className="sr-only">
+                Register entries for {year.year}
+              </caption>
+              <thead className="sr-only">
+                <tr>
+                  <th scope="col">Date</th>
+                  <th scope="col">Entry</th>
+                  <th scope="col">Kind</th>
+                </tr>
+              </thead>
+              <tbody>
                 {year.entries.map((entry) => (
-                  <li
+                  <tr
                     key={entry.id}
-                    className="grid gap-x-5 gap-y-1 border-b border-line py-4 last:border-b-0 sm:grid-cols-[6rem_minmax(0,1fr)_7rem] sm:items-baseline"
+                    className="border-b border-line last:border-b-0 max-sm:grid max-sm:py-3"
                   >
-                    <time dateTime={entry.date} className="smallcaps text-ink!">
-                      {formatShortDate(entry.date)}
-                    </time>
-                    <p className="leading-snug">
+                    <td className="py-4 pr-5 align-baseline whitespace-nowrap max-sm:py-0 sm:w-28">
+                      <time
+                        dateTime={entry.date}
+                        className="smallcaps text-ink!"
+                      >
+                        {formatShortDate(entry.date)}
+                      </time>
+                    </td>
+                    <td className="py-4 pr-5 align-baseline leading-snug max-sm:py-1">
                       {entry.link ? (
                         <a {...hrefProps(entry.link)} className={linkClass}>
                           {entry.text}
@@ -127,17 +164,19 @@ export default async function NowPage() {
                       ) : (
                         entry.text
                       )}
-                    </p>
-                    <span className="smallcaps sm:text-right">
-                      {updateCategoryLabels[entry.category]}
-                    </span>
-                  </li>
+                    </td>
+                    <td className="py-4 align-baseline max-sm:py-0 sm:w-32 sm:text-right">
+                      <span className="smallcaps">
+                        {updateCategoryLabels[entry.category]}
+                      </span>
+                    </td>
+                  </tr>
                 ))}
-              </ol>
-            </section>
-          ))}
-        </div>
-      </Container>
+              </tbody>
+            </table>
+          </section>
+        ))}
+      </section>
     </Page>
   );
 }

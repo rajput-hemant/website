@@ -59,7 +59,7 @@ export function ExperimentStage({
 
   return (
     <figure className="m-0">
-      <div className={cn("bg-well relative p-1.5 shadow-lift", className)}>
+      <div className={cn("relative bg-sunk p-1.5 shadow-lift", className)}>
         <div
           role="img"
           aria-label={personalize(label, site)}

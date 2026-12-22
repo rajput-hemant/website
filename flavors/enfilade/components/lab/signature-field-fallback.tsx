@@ -10,7 +10,7 @@ export function SignatureFieldFallback({ className }: { className?: string }) {
   return (
     <div
       className={cn(
-        "bg-well @container relative grid size-full place-items-center overflow-hidden",
+        "@container relative grid size-full place-items-center overflow-hidden bg-sunk",
         className
       )}
     >
