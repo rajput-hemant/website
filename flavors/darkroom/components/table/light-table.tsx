@@ -39,7 +39,7 @@ export function LightTable({ frames }: { frames: readonly Frame[] }) {
   const stages = STAGES.filter((status) =>
     frames.some((frame) => frame.project.status === status)
   );
-  const notes: LoupeFrame[] = frames.map(({ project, n }) => ({
+  const notes: LoupeFrame[] = frames.map(({ project, n, select }) => ({
     slug: project.slug,
     n,
     name: project.name,
@@ -48,6 +48,7 @@ export function LightTable({ frames }: { frames: readonly Frame[] }) {
     word: development[project.status].word,
     meaning: development[project.status].meaning,
     stack: project.stack.slice(0, 5),
+    select,
   }));
 
   return (
@@ -95,7 +96,7 @@ export function LightTable({ frames }: { frames: readonly Frame[] }) {
 
       <Loupe frames={notes} className="mt-6">
         <div
-          className="sheet-paper rounded-[2px] bg-paper px-3 pt-7 pb-8 shadow-sheet sm:px-8 sm:pt-10 sm:pb-11"
+          className="sheet-paper rounded-[2px] bg-paper px-3 pt-7 pb-8 shadow-sheet sm:px-8 sm:pt-10 sm:pb-11 xl:px-6 xl:pt-8 xl:pb-9"
           data-blank-phone={layout.blank.phone || undefined}
           data-blank-wide={layout.blank.wide || undefined}
           style={cssVars({
