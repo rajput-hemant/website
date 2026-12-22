@@ -1173,6 +1173,7 @@
   border-bottom: 1px solid var(--color-line);
 }
 .drawing-list-link {
+  position: relative;
   display: grid;
   grid-template-columns: 4.25rem minmax(0, 1fr) auto;
   grid-template-areas: "no name year" "no status status";
@@ -1355,6 +1356,7 @@
 
 /* Stack filter chips: native radios; the checked one is redlined. */
 .stack-chip {
+  position: relative;
   display: inline-flex;
   flex: none;
   white-space: nowrap;
