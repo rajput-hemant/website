@@ -2,7 +2,7 @@
 
 import * as React from "react";
 
-const ROW = ".rl-key-row[data-scene-item]";
+const ROW = "[data-scene-item]:not(.rl-tag)";
 
 const rowOf = (target: EventTarget | null) =>
   target instanceof Element ? target.closest<HTMLElement>(ROW) : null;

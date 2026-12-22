@@ -62,8 +62,10 @@ export default async function RakingLayout({
           <SkipLink />
           <PrefsSync />
           <SiteHeader />
-          {children}
-          <SiteFooter />
+          <div className="rl-body">
+            {children}
+            <SiteFooter />
+          </div>
           <CommandMenu />
           <DeferredShell />
         </SiteIdentityProvider>

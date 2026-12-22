@@ -40,6 +40,11 @@
   --color-stone: light-dark(#3d3b36, #24272a);
   --color-stone-lit: light-dark(#6d6960, #555b62);
   --color-veranda: light-dark(#2a2622, #070809);
+  /* Cedar for posts, rails and lattice; washi for the screens. */
+  --color-wood: light-dark(#6f5843, #3d332b);
+  --color-wood-dark: light-dark(#3b2e24, #231d19);
+  --color-paper: light-dark(#f8f5ee, #2b3036);
+  --color-seal: light-dark(#b3361f, #c9543a);
 }
 
 @theme {
@@ -630,4 +635,1720 @@
   h3 {
     break-after: avoid;
   }
+}
+
+/*
+ * The path: stepping stones, one per page. Below 1024px a row under the
+ * header that scrolls sideways if it must; from 1024px a column down the
+ * left edge, fixed under the header, each stone set to one side and the
+ * gaps uneven. The page you are on is raked round in the accent.
+ */
+@layer components {
+  :root {
+    --rail: 9.5rem;
+  }
+
+  .rl-path {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .rl-path-list {
+    display: flex;
+    gap: 0.25rem;
+    padding-block: 0.25rem;
+  }
+
+  .rl-step {
+    flex: none;
+    translate: 0 calc(var(--shift) * 0.18);
+  }
+
+  .rl-step-link {
+    display: flex;
+    min-height: 2.75rem;
+    align-items: center;
+    gap: 0.35rem;
+    padding-inline-end: 0.4rem;
+    font-family: var(--font-sans);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--color-soft);
+    white-space: nowrap;
+    transition: color var(--duration-ui) var(--ease-out);
+  }
+
+  .rl-step-link[aria-current="page"] {
+    color: var(--color-ink);
+  }
+
+  .rl-step-stone {
+    width: 2rem;
+    height: auto;
+    flex: none;
+    overflow: visible;
+  }
+
+  .rl-step-turn {
+    transform: rotate(var(--turn));
+    transform-box: view-box;
+    transform-origin: 24px 16px;
+  }
+
+  .rl-step-body {
+    fill: var(--color-stone);
+    opacity: 0.72;
+    transition:
+      opacity var(--duration-ui) var(--ease-out),
+      fill var(--duration-ui) var(--ease-out);
+  }
+
+  .rl-step-ring {
+    fill: none;
+    stroke: var(--color-line-strong);
+    stroke-width: 0.9;
+    vector-effect: non-scaling-stroke;
+    transform-box: fill-box;
+    transform-origin: center;
+    opacity: 0;
+    transition:
+      opacity var(--duration-ui) var(--ease-out),
+      scale 420ms var(--ease-out);
+  }
+
+  .rl-step-ring-1 {
+    scale: 1.28;
+  }
+
+  .rl-step-ring-2 {
+    scale: 1.56;
+  }
+
+  .rl-step-link[aria-current="page"] .rl-step-body {
+    opacity: 1;
+  }
+
+  .rl-step-link[aria-current="page"] .rl-step-ring {
+    stroke: var(--color-accent);
+    opacity: 1;
+  }
+
+  .rl-step-link:focus-visible .rl-step-ring-1 {
+    opacity: 1;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .rl-step-link:hover {
+      color: var(--color-ink);
+    }
+
+    .rl-step-link:hover .rl-step-body {
+      opacity: 1;
+    }
+
+    .rl-step-link:hover .rl-step-ring-1 {
+      opacity: 1;
+    }
+  }
+
+  @media (min-width: 64rem) {
+    .rl-body {
+      padding-left: var(--rail);
+    }
+
+    .rl-path {
+      position: fixed;
+      top: 5rem;
+      bottom: 0;
+      left: 0;
+      z-index: 20;
+      width: var(--rail);
+      margin: 0;
+      padding: 1.5rem 0 2rem;
+      overflow: visible;
+      border: 0;
+      view-transition-name: rl-path;
+    }
+
+    /* A faint raked strip the stones are set in. */
+    .rl-path::before {
+      content: "";
+      position: absolute;
+      inset: 0 1.5rem 0 1.25rem;
+      z-index: -1;
+      background: repeating-linear-gradient(
+        to bottom,
+        transparent 0 6px,
+        var(--color-line) 6px 7px
+      );
+      mask-image: linear-gradient(
+        to bottom,
+        transparent,
+        #000 12%,
+        #000 70%,
+        transparent
+      );
+    }
+
+    .rl-path-list {
+      flex-direction: column;
+      gap: 0;
+      padding: 0;
+    }
+
+    .rl-step {
+      margin-top: var(--gap);
+      translate: calc(1.75rem + var(--shift)) 0;
+    }
+
+    .rl-step-link {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.1rem;
+      min-height: 0;
+      padding: 0.35rem 0;
+      font-size: 0.75rem;
+      letter-spacing: 0.04em;
+    }
+
+    .rl-step-stone {
+      width: 2.75rem;
+    }
+
+    .rl-step-label {
+      padding-left: 0.15rem;
+    }
+  }
+
+  @media (min-width: 64rem) and (max-height: 46rem) {
+    .rl-step-stone {
+      width: 2.1rem;
+    }
+
+    .rl-step {
+      margin-top: calc(var(--gap) * 0.4);
+    }
+  }
+}
+
+::view-transition-group(rl-path) {
+  animation: none;
+  z-index: 99;
+}
+
+::view-transition-old(rl-path) {
+  display: none;
+}
+
+::view-transition-new(rl-path) {
+  animation: none;
+}
+
+/*
+ * The light: written by SunSync from the hour (the visitor's own, or the
+ * one the dial holds). Until it lands the morning stands in.
+ */
+:root {
+  --rl-cast-x: 1.2;
+  --rl-cast-y: 0.9;
+  --rl-cast-o: 0.9;
+  --rl-day: 0.3;
+  /* The kumiko lattice of every screen: three bays across, seven down. */
+  --kumiko: color-mix(in srgb, var(--color-wood) 62%, transparent);
+  --lattice-x: linear-gradient(
+    to right,
+    transparent calc(33.333% - 0.75px),
+    var(--kumiko) calc(33.333% - 0.75px) calc(33.333% + 0.75px),
+    transparent calc(33.333% + 0.75px) calc(66.666% - 0.75px),
+    var(--kumiko) calc(66.666% - 0.75px) calc(66.666% + 0.75px),
+    transparent calc(66.666% + 0.75px)
+  );
+  --lattice-y: repeating-linear-gradient(
+    to bottom,
+    transparent 0 calc(100% / 7 - 1.5px),
+    var(--kumiko) calc(100% / 7 - 1.5px) calc(100% / 7)
+  );
+}
+
+@layer components {
+  /* A page's opening: title to the left, its word and its controls to the right. */
+  .rl-room-head {
+    display: grid;
+    gap: 2rem 3rem;
+    padding: clamp(2.5rem, 1rem + 4vw, 5.5rem) var(--spacing-gutter) 0;
+    max-width: 96rem;
+  }
+
+  @media (min-width: 64rem) {
+    .rl-room-head {
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      align-items: end;
+    }
+  }
+
+  /* The light dial: a sun on its arc over a ground line. */
+  .rl-dial {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.25rem 1rem;
+    font-family: var(--font-sans);
+  }
+
+  .rl-dial-input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .rl-dial-face {
+    grid-column: 1 / -1;
+    cursor: grab;
+    padding-bottom: 0.75rem;
+    border-radius: 2px;
+  }
+
+  .rl-dial-face:active {
+    cursor: grabbing;
+  }
+
+  .rl-dial:has(.rl-dial-input:focus-visible) .rl-dial-face {
+    outline: 1.5px solid var(--color-focus);
+    outline-offset: 4px;
+  }
+
+  .rl-dial-ground {
+    stroke: var(--color-line-strong);
+    stroke-width: 1;
+  }
+
+  .rl-dial-arc {
+    fill: none;
+    stroke: var(--color-line-strong);
+    stroke-width: 1;
+    stroke-dasharray: 2 4;
+  }
+
+  .rl-dial-tick {
+    stroke: var(--color-line-strong);
+  }
+
+  .rl-dial-hour {
+    font-size: 9px;
+    text-anchor: middle;
+    fill: var(--color-faint);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .rl-dial-sun {
+    transition: transform 160ms var(--ease-out);
+  }
+
+  .rl-dial-halo {
+    fill: var(--color-accent);
+    opacity: 0.12;
+  }
+
+  .rl-dial-disc {
+    fill: var(--color-accent);
+  }
+
+  [data-theme="dark"] .rl-dial-disc {
+    fill: var(--color-ink);
+  }
+
+  [data-theme="dark"] .rl-dial-halo {
+    fill: var(--color-ink);
+  }
+
+  .rl-dial-read {
+    min-height: 1.6em;
+    font-size: var(--text-sm);
+  }
+
+  .rl-dial-reset {
+    min-height: 2.75rem;
+    font-size: var(--text-sm);
+    font-weight: 500;
+    text-decoration: underline;
+    text-decoration-color: var(--color-line-strong);
+    text-underline-offset: 0.3em;
+  }
+
+  .rl-dial-reset[hidden] {
+    display: none;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .rl-dial-reset:hover {
+      color: var(--color-accent);
+    }
+  }
+
+  .rl-tool {
+    min-height: 2.75rem;
+    font-family: var(--font-sans);
+    font-size: var(--text-sm);
+    font-weight: 500;
+    border-bottom: 1px solid var(--color-line-strong);
+    transition:
+      color var(--duration-ui) var(--ease-out),
+      border-color var(--duration-ui) var(--ease-out),
+      opacity var(--duration-ui) var(--ease-out);
+  }
+
+  .rl-tool:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .rl-tool:not(:disabled):hover {
+      color: var(--color-accent);
+      border-color: var(--color-accent);
+    }
+  }
+
+  /*
+   * The veranda. One run of bays that wraps as the page narrows: two
+   * across on a phone, five on a laptop. Each bay is a frame of cedar
+   * (half a post each side, so neighbours share one), a lintel and a sill,
+   * the stone's view behind and the paper screen in front. Under the sill,
+   * the project's own link: name, line, year and status.
+   */
+  .rl-veranda-house {
+    padding-inline: var(--spacing-gutter);
+  }
+
+  .rl-veranda-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1.75rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .rl-veranda-count {
+    margin-left: auto;
+  }
+
+  .rl-veranda-dial {
+    width: 15rem;
+  }
+
+  .rl-veranda-run {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(10rem, 45%), 1fr));
+    row-gap: clamp(2rem, 1rem + 2vw, 3.5rem);
+    counter-reset: bay;
+  }
+
+  @media (min-width: 64rem) {
+    .rl-veranda-run {
+      grid-template-columns: repeat(auto-fill, minmax(13.5rem, 1fr));
+    }
+  }
+
+  .rl-bay {
+    position: relative;
+    display: grid;
+    grid-template-rows: auto auto;
+    align-content: start;
+  }
+
+  .rl-bay-frame {
+    grid-row: 1;
+    position: relative;
+    aspect-ratio: 3 / 5;
+    overflow: hidden;
+    border-inline: 0.3rem solid var(--color-wood);
+    border-block: 0.7rem solid var(--color-wood);
+    border-bottom-width: 0.9rem;
+    background: var(--color-gravel);
+    box-shadow:
+      inset 0 0.55rem 0.6rem -0.4rem rgb(0 0 0 / 0.3),
+      0 1px 0 var(--color-line);
+  }
+
+  /* The lintel's shadow and the sill's groove, drawn in the frame's wood. */
+  .rl-bay-frame::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    z-index: 3;
+    height: 2px;
+    background: var(--color-wood-dark);
+    pointer-events: none;
+  }
+
+  .rl-bay-view {
+    position: absolute;
+    inset: 0;
+  }
+
+  .rl-bay-drawing {
+    position: absolute;
+    inset: 0;
+  }
+
+  .rl-bay-form {
+    position: absolute;
+    left: 0.75rem;
+    bottom: 0.6rem;
+    color: var(--color-soft);
+    opacity: 0;
+    transition: opacity var(--duration-ui) var(--ease-out);
+  }
+
+  .rl-bay[data-open] .rl-bay-form {
+    opacity: 1;
+    transition-delay: 260ms;
+  }
+
+  /* The figure on the post: the stone's number, cut in the wood. */
+  .rl-bay-post {
+    position: absolute;
+    top: 0.5rem;
+    left: 0.4rem;
+    z-index: 4;
+    font-family: var(--font-sans);
+    font-size: 0.6875rem;
+    letter-spacing: 0.12em;
+    color: var(--color-soft);
+    pointer-events: none;
+    transition: color var(--duration-ui) var(--ease-out);
+  }
+
+  /* The screen: washi on a kumiko lattice, sliding in its track. */
+  .rl-screen {
+    --open: 0;
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    cursor: pointer;
+    translate: calc(var(--slide, var(--open)) * (100% - 0.7rem)) 0;
+    touch-action: pan-y;
+    outline-offset: -6px;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .rl-veranda-house[data-ready] .rl-screen {
+    transition: translate 620ms var(--ease-out);
+  }
+
+  .rl-veranda-house[data-dragging] .rl-screen {
+    transition: none;
+    cursor: grabbing;
+  }
+
+  .rl-bay[data-open] .rl-screen {
+    --open: 1;
+  }
+
+  /* The keyboard on a project's link draws its screen most of the way. */
+  .rl-bay:has(.rl-bay-link:focus-visible):not([data-open]) .rl-screen {
+    --open: 0.82;
+  }
+
+  .rl-screen-paper {
+    position: absolute;
+    inset: 0;
+    border: 0.3rem solid var(--color-wood);
+    border-block-width: 0.4rem;
+    background:
+      var(--lattice-x), var(--lattice-y),
+      radial-gradient(
+        120% 70% at calc(var(--rl-day) * 100%) 18%,
+        color-mix(in srgb, #fff4dc 40%, transparent),
+        transparent 70%
+      ),
+      color-mix(in srgb, var(--color-paper) 74%, transparent);
+    backdrop-filter: blur(7px) saturate(0.6);
+    -webkit-backdrop-filter: blur(7px) saturate(0.6);
+    box-shadow: -0.35rem 0 0.6rem -0.3rem rgb(0 0 0 / 0.25);
+  }
+
+  [data-theme="dark"] .rl-screen-paper {
+    background:
+      var(--lattice-x), var(--lattice-y),
+      radial-gradient(
+        90% 60% at 70% 20%,
+        rgb(170 190 220 / 0.16),
+        transparent 70%
+      ),
+      color-mix(in srgb, var(--color-paper) 72%, transparent);
+  }
+
+  /* The pull: a small oval recess at hand height. */
+  .rl-screen-pull {
+    position: absolute;
+    top: 52%;
+    right: 0.7rem;
+    width: 0.42rem;
+    height: 1.05rem;
+    border-radius: 50%;
+    background: var(--color-wood-dark);
+    box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.5);
+    translate: 0 -50%;
+    opacity: 0.6;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .rl-bay:not([data-open]) .rl-screen:hover {
+      --open: 0.12;
+    }
+
+    .rl-bay[data-open] .rl-screen:hover {
+      --open: 0.96;
+    }
+  }
+
+  .rl-screen:focus-visible {
+    outline: 2px solid var(--color-focus);
+  }
+
+  /* Under the sill: the link to the work, and the whole bay once it is open. */
+  .rl-bay-link {
+    grid-row: 2;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.15rem 0.75rem;
+    padding: 1rem 0.35rem 0;
+    outline-offset: 2px;
+  }
+
+  .rl-bay[data-open] .rl-bay-link::after {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    aspect-ratio: 3 / 5;
+    z-index: 1;
+    cursor: pointer;
+  }
+
+  .rl-bay-name {
+    grid-column: 1 / -1;
+    font-family: var(--font-display);
+    font-size: var(--text-h3);
+    line-height: 1.2;
+    text-decoration: underline;
+    text-decoration-color: transparent;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+    transition: text-decoration-color var(--duration-ui) var(--ease-out);
+    overflow-wrap: anywhere;
+  }
+
+  .rl-bay-tagline {
+    grid-column: 1 / -1;
+    order: 3;
+    margin-top: 0.35rem;
+    font-size: var(--text-sm);
+    line-height: 1.45;
+    color: var(--color-soft);
+  }
+
+  .rl-bay-year,
+  .rl-bay-status {
+    order: 2;
+    font-family: var(--font-sans);
+    font-size: var(--text-label);
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--color-faint);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .rl-bay-status {
+    text-align: right;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .rl-bay:hover .rl-bay-name {
+      text-decoration-color: var(--color-accent);
+    }
+
+    .rl-bay:hover .rl-bay-post {
+      color: var(--color-accent);
+    }
+  }
+
+  .rl-bay[data-open] .rl-bay-post {
+    color: var(--color-accent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-motion]) .rl-screen {
+    transition-duration: 1ms !important;
+  }
+}
+
+[data-motion="off"] .rl-veranda-house[data-ready] .rl-screen {
+  transition: none;
+}
+
+/*
+ * The handscroll. By default (phones, and motion off) the panels stack
+ * down one measure under a short band with this stone. From 1024px with
+ * motion on it unrolls sideways: one native scroller, snap by panel, the
+ * long band across the top of the whole track, a rod below that shows how
+ * far it is unrolled (a CSS scroll timeline).
+ */
+@layer components {
+  .rl-hs {
+    position: relative;
+    timeline-scope: --rl-hs;
+  }
+
+  .rl-hs-scroller {
+    outline-offset: -2px;
+  }
+
+  .rl-hs-track {
+    position: relative;
+    display: grid;
+    gap: 3.5rem;
+    max-width: 46rem;
+    margin-inline: auto;
+    padding: 0 var(--spacing-gutter);
+  }
+
+  .rl-hs-band {
+    position: relative;
+    height: 9rem;
+    margin-inline: calc(var(--spacing-gutter) * -1);
+    overflow: hidden;
+    border-block: 1px solid var(--color-line);
+  }
+
+  .rl-hs-band-long {
+    display: none;
+  }
+
+  .rl-hs-band-short,
+  .rl-hs-band-long {
+    width: 100%;
+    height: 100%;
+  }
+
+  .rl-hs-panel {
+    min-width: 0;
+  }
+
+  .rl-hs-numeral {
+    font-family: var(--font-display);
+    font-size: 2.75rem;
+    line-height: 1;
+    color: var(--color-accent);
+  }
+
+  .rl-hs-controls {
+    display: none;
+  }
+
+  .rl-hs-rake {
+    position: absolute;
+    top: 0;
+    left: 0;
+    pointer-events: none;
+  }
+
+  /* The band: gravel, rows, rings, and the stones in the hour's light. */
+  .rl-band-ground {
+    fill: var(--color-gravel);
+  }
+
+  .rl-band-rows path,
+  .rl-band-rings path {
+    fill: none;
+    stroke: var(--color-crest);
+    stroke-width: 1;
+    opacity: 0.38;
+  }
+
+  .rl-band-rings path {
+    opacity: 0.5;
+  }
+
+  .rl-band-cast {
+    fill: var(--color-veranda);
+    opacity: calc(var(--rl-cast-o) * 0.2);
+  }
+
+  .rl-band-cast path {
+    transform: translate(
+      calc(var(--rl-cast-x) * var(--rise) * var(--k) * 1px),
+      calc(var(--rl-cast-y) * var(--rise) * var(--k) * 1px)
+    );
+    transition: transform 1.2s var(--ease-out);
+  }
+
+  .rl-band-body {
+    fill: var(--color-stone);
+  }
+
+  .rl-band-top {
+    fill: var(--color-stone-lit);
+    opacity: 0.55;
+    transform: translate(
+      calc(var(--rl-cast-x) * -2px),
+      calc(var(--rl-cast-y) * -2px)
+    );
+    transition: transform 1.2s var(--ease-out);
+  }
+
+  .rl-band-figure {
+    font-family: var(--font-sans);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    fill: var(--color-ink);
+  }
+
+  .rl-band-stone[data-focus] .rl-band-figure {
+    fill: var(--color-accent);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .rl-hs-band {
+      cursor:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Cg fill='none' stroke='%231c1c1a' stroke-width='1.5' stroke-linecap='round'%3E%3Cpath d='M4 10h20M6 10v6M11 10v6M17 10v6M22 10v6M14 10V2'/%3E%3C/g%3E%3C/svg%3E")
+          14 16,
+        crosshair;
+    }
+  }
+
+  @media (min-width: 64rem) {
+    :root[data-motion="on"] .rl-hs-scroller {
+      overflow-x: auto;
+      overflow-y: hidden;
+      overscroll-behavior-x: contain;
+      scroll-snap-type: x proximity;
+      scroll-padding-inline: 3rem;
+      scroll-timeline: --rl-hs x;
+      scrollbar-width: none;
+    }
+
+    :root[data-motion="on"] .rl-hs-scroller::-webkit-scrollbar {
+      display: none;
+    }
+
+    :root[data-motion="on"] .rl-hs-scroller[data-rolling] {
+      scroll-snap-type: none;
+      user-select: none;
+    }
+
+    :root[data-motion="on"] .rl-hs-track {
+      display: flex;
+      align-items: flex-start;
+      gap: 4.5rem;
+      width: var(--track);
+      max-width: none;
+      margin: 0;
+      padding: calc(9rem + 3rem) 6rem 2rem 3rem;
+    }
+
+    :root[data-motion="on"] .rl-hs-band {
+      position: absolute;
+      inset: 0 0 auto;
+      margin: 0;
+      border-inline: 0;
+    }
+
+    :root[data-motion="on"] .rl-hs-band-long {
+      display: block;
+    }
+
+    :root[data-motion="on"] .rl-hs-band-short {
+      display: none;
+    }
+
+    :root[data-motion="on"] .rl-hs-panel {
+      flex: none;
+      width: var(--w);
+      scroll-snap-align: start;
+    }
+
+    :root[data-motion="on"] .rl-hs-part,
+    :root[data-motion="on"] .rl-hs-end {
+      border-left: 1px solid var(--color-line);
+      padding-left: 2rem;
+      margin-left: -2rem;
+    }
+
+    :root[data-motion="on"] .rl-hs-controls:not([hidden]) {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto auto;
+      align-items: center;
+      gap: 1.5rem;
+      padding: 0.5rem 3rem 0;
+    }
+
+    .rl-hs-hint {
+      grid-column: 1 / -1;
+      justify-self: end;
+    }
+
+    .rl-hs-rod {
+      position: relative;
+      height: 1px;
+      background: var(--color-line-strong);
+    }
+
+    .rl-hs-rod-mark {
+      position: absolute;
+      top: -3px;
+      left: 0;
+      width: 3rem;
+      height: 7px;
+      border-radius: 4px;
+      background: var(--color-wood);
+      animation: rl-rod linear both;
+      animation-timeline: --rl-hs;
+    }
+  }
+}
+
+@keyframes rl-rod {
+  to {
+    left: calc(100% - 3rem);
+  }
+}
+
+/*
+ * The hanging scroll: hook and cord, a slim top rod, a silk mount with an
+ * ichimonji strip above and below the paper, and a weighted roller with
+ * knobs at its ends. It hangs from its hook (--sway, from Sway, turns it
+ * about the hook in 3D) and unrolls once, top to foot, when the page opens.
+ */
+@layer components {
+  .rl-alcove {
+    display: grid;
+    gap: 3rem;
+    padding: clamp(2rem, 1rem + 3vw, 4rem) var(--spacing-gutter) 0;
+    perspective: 1400px;
+  }
+
+  @media (min-width: 64rem) {
+    .rl-alcove {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 36rem) minmax(0, 1fr);
+      align-items: end;
+      /* The alcove: a recess in the wall with a floor board at its foot. */
+      background:
+        linear-gradient(
+            to bottom,
+            transparent calc(100% - 0.6rem),
+            var(--color-wood) calc(100% - 0.6rem)
+          )
+          center / calc(100% - 2 * var(--spacing-gutter)) 100% no-repeat,
+        linear-gradient(var(--color-sunk), var(--color-sunk)) center /
+          calc(100% - 2 * var(--spacing-gutter)) 100% no-repeat;
+      padding-bottom: 2.25rem;
+    }
+
+    .rl-alcove-scroll {
+      grid-column: 2;
+    }
+
+    .rl-alcove-side {
+      grid-column: 3;
+      align-self: end;
+      padding-left: 1rem;
+      padding-right: 2rem;
+    }
+  }
+
+  .rl-kj {
+    --mount: light-dark(#cfc7b4, #2d2a25);
+    --strip: light-dark(#8e7a55, #5e5040);
+    position: relative;
+    display: block;
+    width: 100%;
+    max-width: 36rem;
+    margin-inline: auto;
+    padding-top: 2.75rem;
+    padding-bottom: 1.1rem;
+    transform-origin: 50% 0;
+    rotate: y calc(var(--sway, 0deg) * 4);
+    transform: rotate(var(--sway, 0deg));
+  }
+
+  .rl-kj-wide {
+    max-width: 62rem;
+  }
+
+  .rl-kj-cord {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 38%;
+    height: 2.9rem;
+    translate: -50% 0;
+    background:
+      linear-gradient(
+          to bottom right,
+          transparent calc(50% - 0.75px),
+          var(--strip) calc(50% - 0.75px) calc(50% + 0.75px),
+          transparent calc(50% + 0.75px)
+        )
+        left / 50% 100% no-repeat,
+      linear-gradient(
+          to bottom left,
+          transparent calc(50% - 0.75px),
+          var(--strip) calc(50% - 0.75px) calc(50% + 0.75px),
+          transparent calc(50% + 0.75px)
+        )
+        right / 50% 100% no-repeat;
+  }
+
+  .rl-kj-cord::before {
+    content: "";
+    position: absolute;
+    top: -0.3rem;
+    left: 50%;
+    width: 0.55rem;
+    height: 0.55rem;
+    translate: -50% 0;
+    border-radius: 50%;
+    background: var(--color-wood-dark);
+  }
+
+  .rl-kj-rod {
+    position: absolute;
+    top: 2.6rem;
+    left: 0;
+    right: 0;
+    height: 0.45rem;
+    border-radius: 2px;
+    background: linear-gradient(var(--color-wood), var(--color-wood-dark));
+  }
+
+  .rl-kj-mount {
+    padding: 4.5rem clamp(0.9rem, 3vw, 2.25rem) 6rem;
+    background:
+      repeating-linear-gradient(
+        115deg,
+        transparent 0 3px,
+        rgb(255 255 255 / 0.05) 3px 4px
+      ),
+      var(--mount);
+    box-shadow:
+      0 1.5rem 2.5rem -1.5rem rgb(0 0 0 / 0.35),
+      0 0 0 1px rgb(0 0 0 / 0.06);
+  }
+
+  .rl-kj-strip {
+    display: block;
+    height: 0.7rem;
+    margin-inline: -0.35rem;
+    background: var(--strip);
+  }
+
+  .rl-kj-paper {
+    padding: clamp(1.75rem, 1rem + 3vw, 3.25rem)
+      clamp(1.25rem, 0.5rem + 3vw, 3rem) clamp(2.25rem, 1rem + 3vw, 3.5rem);
+    background: var(--color-raise);
+    color: var(--color-ink);
+  }
+
+  .rl-kj-sheet {
+    padding: 0;
+    background: none;
+  }
+
+  .rl-kj-head {
+    font-family: var(--font-sans);
+    font-size: var(--text-label);
+    font-weight: 500;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--color-faint);
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+  }
+
+  .rl-kj-head::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--color-line-strong);
+  }
+
+  .rl-kj-roller {
+    position: absolute;
+    top: calc(100% - 1.1rem);
+    left: -0.9rem;
+    right: -0.9rem;
+    display: block;
+    height: 1.1rem;
+    border-radius: 0.55rem;
+    background: linear-gradient(var(--color-wood), var(--color-wood-dark) 70%);
+    box-shadow: 0 0.5rem 0.9rem -0.4rem rgb(0 0 0 / 0.4);
+  }
+
+  .rl-kj-roller::before,
+  .rl-kj-roller::after {
+    content: "";
+    position: absolute;
+    top: -0.15rem;
+    width: 1.1rem;
+    height: 1.4rem;
+    border-radius: 0.3rem;
+    background: var(--color-wood-dark);
+  }
+
+  .rl-kj-roller::before {
+    left: -0.5rem;
+  }
+
+  .rl-kj-roller::after {
+    right: -0.5rem;
+  }
+
+  .rl-seal-body {
+    fill: var(--color-seal);
+  }
+
+  .rl-seal-edge {
+    fill: none;
+    stroke: var(--color-raise);
+    stroke-width: 1.6;
+    opacity: 0.85;
+  }
+
+  .rl-seal-letter {
+    font-family: var(--font-display);
+    font-size: 20px;
+    text-anchor: middle;
+    fill: var(--color-raise);
+  }
+
+  .rl-seal-one {
+    font-size: 30px;
+  }
+
+  /* It unrolls from the rod once, top to foot, as the page opens. */
+  :root[data-motion="on"] .rl-kj-mount {
+    animation: rl-unroll 1.3s var(--ease-out) 120ms both;
+  }
+
+  :root[data-motion="on"] .rl-kj-roller {
+    animation: rl-roller 1.3s var(--ease-out) 120ms both;
+  }
+}
+
+@keyframes rl-unroll {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes rl-roller {
+  from {
+    top: 2.6rem;
+  }
+}
+
+@media print {
+  .rl-kj,
+  .rl-kj-mount,
+  .rl-kj-paper {
+    padding: 0 !important;
+    margin: 0 !important;
+    max-width: none !important;
+    background: none !important;
+    box-shadow: none !important;
+    transform: none !important;
+    rotate: none !important;
+    animation: none !important;
+    clip-path: none !important;
+  }
+
+  .rl-alcove {
+    display: block !important;
+    background: none !important;
+    padding: 0 !important;
+  }
+}
+
+/*
+ * The raked bed (Experience): a strip of gravel, time left to right, one
+ * groove of three tines per role and a stone where it ends. Then the
+ * ledger: each role with its years written down the margin.
+ */
+@layer components {
+  .rl-bed {
+    position: relative;
+    overflow: hidden;
+    padding: 2.25rem clamp(0.75rem, 2vw, 1.75rem) 1.25rem;
+    background:
+      repeating-linear-gradient(
+        to bottom,
+        transparent 0 7px,
+        color-mix(in srgb, var(--color-crest) 14%, transparent) 7px 8px
+      ),
+      var(--color-gravel);
+    border-bottom: 0.5rem solid var(--color-veranda);
+  }
+
+  .rl-bed-years {
+    position: absolute;
+    inset: 0.6rem clamp(0.75rem, 2vw, 1.75rem) auto;
+    height: 1.2rem;
+  }
+
+  .rl-bed-year {
+    position: absolute;
+    left: var(--x);
+    translate: -50% 0;
+    font-family: var(--font-sans);
+    font-size: var(--text-label);
+    letter-spacing: 0.1em;
+    color: var(--color-soft);
+  }
+
+  .rl-bed-year::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 1.3rem;
+    width: 1px;
+    height: 100vh;
+    max-height: var(--bed-h, 40rem);
+    background: color-mix(in srgb, var(--color-crest) 18%, transparent);
+  }
+
+  .rl-bed-rows {
+    position: relative;
+    display: grid;
+  }
+
+  .rl-bed-row {
+    position: relative;
+  }
+
+  .rl-bed-link {
+    position: relative;
+    display: block;
+    min-height: 3.6rem;
+    padding-top: 0.35rem;
+  }
+
+  .rl-bed-label {
+    position: relative;
+    display: block;
+    margin-left: min(var(--from), calc(100% - 14rem));
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding-right: 0.5rem;
+  }
+
+  .rl-bed-groove {
+    position: absolute;
+    left: var(--from);
+    right: calc(100% - var(--to));
+    bottom: 0.6rem;
+    height: 9px;
+    background: linear-gradient(var(--color-crest) 0 1px, transparent 1px) 0 0 /
+      100% 4px repeat-y;
+    opacity: 0.75;
+    border-radius: 4px;
+    transition: opacity var(--duration-ui) var(--ease-out);
+  }
+
+  .rl-bed-stone {
+    position: absolute;
+    left: var(--to);
+    bottom: 0.35rem;
+    width: 1.15rem;
+    height: 0.8rem;
+    translate: -50% 0;
+    border-radius: 50% 46% 52% 48%;
+    background: var(--color-stone);
+    box-shadow: 0.25rem 0.2rem 0 -0.05rem rgb(0 0 0 / 0.18);
+  }
+
+  .rl-bed-stone[data-running] {
+    background: var(--color-accent);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .rl-bed-link:hover .rl-bed-groove {
+      opacity: 1;
+      background-image: linear-gradient(
+        var(--color-accent) 0 1px,
+        transparent 1px
+      );
+    }
+
+    .rl-bed-link:hover .rl-bed-label {
+      color: var(--color-accent);
+    }
+  }
+
+  .rl-ledger {
+    display: grid;
+    border-top: 1px solid var(--color-line-strong);
+  }
+
+  .rl-ledger-entry {
+    display: grid;
+    grid-template-columns: 2.5rem minmax(0, 1fr);
+    gap: 1.5rem 1.5rem;
+    padding-block: clamp(2.5rem, 1.5rem + 2vw, 4rem);
+    border-bottom: 1px solid var(--color-line);
+    scroll-margin-top: 2rem;
+  }
+
+  .rl-ledger-years {
+    font-family: var(--font-display);
+    font-size: clamp(1.5rem, 1.1rem + 1.2vw, 2.25rem);
+    line-height: 1;
+    color: var(--color-faint);
+    letter-spacing: 0.04em;
+  }
+
+  .rl-ledger-facts {
+    grid-column: 2;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+    gap: 1rem 1.5rem;
+    align-content: start;
+    font-size: var(--text-sm);
+  }
+
+  .rl-ledger-facts dd {
+    margin-top: 0.25rem;
+  }
+
+  .rl-ledger-entry:target .rl-ledger-years {
+    color: var(--color-accent);
+  }
+
+  @media (min-width: 64rem) {
+    .rl-ledger-entry {
+      grid-template-columns: 4.5rem minmax(0, 1fr) 15rem;
+      column-gap: 3rem;
+    }
+
+    .rl-ledger-facts {
+      grid-column: 3;
+      grid-template-columns: 1fr;
+      padding-top: 2rem;
+      border-left: 1px solid var(--color-line);
+      padding-left: 1.5rem;
+    }
+  }
+}
+
+/*
+ * Now: what is in hand, hung as ema (wooden plaques with a peaked top) from
+ * one rail, each on its cord and a little askew; under the pointer a plaque
+ * swings and settles. Then the diary: the year large, the days beside it.
+ */
+@layer components {
+  .rl-ema-rail {
+    height: 0.5rem;
+    margin-top: 1.5rem;
+    border-radius: 0.25rem;
+    background: linear-gradient(var(--color-wood), var(--color-wood-dark));
+  }
+
+  .rl-ema-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+    gap: 0 clamp(1rem, 2vw, 2rem);
+  }
+
+  .rl-ema {
+    --wood-face: light-dark(#d9c4a3, #5a4a3a);
+    position: relative;
+    padding-top: 2.25rem;
+    transform-origin: 50% 0;
+    rotate: var(--tilt);
+  }
+
+  .rl-ema-cord {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 1.5rem;
+    height: 2.6rem;
+    translate: -50% 0;
+    border: 1.5px solid var(--color-seal);
+    border-top: 0;
+    border-radius: 0 0 50% 50%;
+  }
+
+  .rl-ema-board {
+    position: relative;
+    min-height: 11rem;
+    padding: 2.5rem 1.4rem 1.5rem;
+    clip-path: polygon(0 22%, 18% 0, 82% 0, 100% 22%, 100% 100%, 0 100%);
+    background:
+      repeating-linear-gradient(
+        92deg,
+        transparent 0 9px,
+        rgb(0 0 0 / 0.035) 9px 10px,
+        transparent 10px 23px
+      ),
+      var(--wood-face);
+    color: light-dark(#2a2018, #f1e9dc);
+  }
+
+  .rl-ema-number {
+    position: absolute;
+    top: 1.1rem;
+    left: 50%;
+    translate: -50% 0;
+    font-family: var(--font-sans);
+    font-size: var(--text-label);
+    letter-spacing: 0.16em;
+    color: light-dark(#86270f, #ffc2ad);
+  }
+
+  .rl-ema-text {
+    font-size: var(--text-lead);
+    line-height: 1.4;
+  }
+
+  .rl-ema-text a {
+    color: inherit;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    :root[data-motion="on"] .rl-ema:hover {
+      animation: rl-swing 1.6s var(--ease-out);
+    }
+  }
+
+  .rl-diary {
+    display: grid;
+  }
+
+  .rl-diary-year {
+    display: grid;
+    gap: 0.5rem 2rem;
+    padding-block: 2rem;
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  .rl-diary-numeral {
+    font-family: var(--font-display);
+    font-size: clamp(2.75rem, 2rem + 3vw, 5rem);
+    line-height: 0.9;
+    color: var(--color-faint);
+  }
+
+  .rl-diary-entries {
+    display: grid;
+  }
+
+  .rl-diary-entry {
+    display: grid;
+    gap: 0.25rem 1.5rem;
+    padding-block: 0.9rem;
+    border-top: 1px solid var(--color-line);
+  }
+
+  .rl-diary-entry:first-child {
+    border-top: 0;
+  }
+
+  @media (min-width: 48rem) {
+    .rl-diary-year {
+      grid-template-columns: 12rem minmax(0, 1fr);
+    }
+
+    .rl-diary-numeral {
+      position: sticky;
+      top: 2rem;
+      align-self: start;
+    }
+
+    .rl-diary-entry {
+      grid-template-columns: 7rem minmax(0, 1fr) 8rem;
+      align-items: baseline;
+    }
+
+    .rl-diary-entry > :last-child {
+      text-align: right;
+    }
+  }
+}
+
+@keyframes rl-swing {
+  0% {
+    rotate: var(--tilt);
+  }
+  20% {
+    rotate: calc(var(--tilt) + 3deg);
+  }
+  45% {
+    rotate: calc(var(--tilt) - 2deg);
+  }
+  70% {
+    rotate: calc(var(--tilt) + 0.8deg);
+  }
+  100% {
+    rotate: var(--tilt);
+  }
+}
+
+/*
+ * Lab: staggered shelves (chigaidana). Each study is a pair of boards at
+ * two heights: its still on the upper, its name and note on the lower,
+ * the next study mirrored. A study's own page frames the stage as a
+ * window under a name plaque, with its note on the sill.
+ */
+@layer components {
+  .rl-shelves {
+    display: grid;
+    gap: clamp(3rem, 2rem + 3vw, 6rem);
+  }
+
+  .rl-shelf-link {
+    display: grid;
+    gap: 2rem;
+    outline-offset: 6px;
+  }
+
+  .rl-shelf-upper,
+  .rl-shelf-lower {
+    position: relative;
+    display: block;
+    padding-bottom: 1.25rem;
+  }
+
+  .rl-shelf-still {
+    display: block;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    box-shadow:
+      0 0 0 0.45rem var(--color-wood),
+      0 0.9rem 1.2rem -0.6rem rgb(0 0 0 / 0.4);
+    transition: box-shadow var(--duration-ui) var(--ease-out);
+  }
+
+  .rl-shelf-board {
+    position: absolute;
+    left: -1.25rem;
+    right: -1.25rem;
+    bottom: 0;
+    height: 0.6rem;
+    background: linear-gradient(var(--color-wood), var(--color-wood-dark));
+    box-shadow: 0 0.6rem 0.8rem -0.5rem rgb(0 0 0 / 0.35);
+  }
+
+  .rl-shelf-lower {
+    padding-top: 1rem;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .rl-shelf-link:hover .rl-shelf-still {
+      box-shadow:
+        0 0 0 0.45rem var(--color-accent),
+        0 0.9rem 1.2rem -0.6rem rgb(0 0 0 / 0.4);
+    }
+  }
+
+  @media (min-width: 64rem) {
+    .rl-shelf-link {
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      align-items: end;
+      column-gap: 4rem;
+    }
+
+    .rl-shelf-upper {
+      padding-bottom: 1.75rem;
+    }
+
+    /* The lower board sits a hand's width below the upper one. */
+    .rl-shelf-lower {
+      margin-bottom: -5rem;
+    }
+
+    .rl-shelf:nth-child(even) .rl-shelf-upper {
+      order: 2;
+    }
+  }
+
+  .rl-window-room {
+    display: grid;
+    justify-items: center;
+    padding: clamp(2rem, 1rem + 3vw, 4rem) var(--spacing-gutter) 0;
+  }
+
+  .rl-plaque {
+    padding: 0.9rem 2.25rem 1rem;
+    text-align: center;
+    background: var(--color-wood-dark);
+    color: light-dark(#f1e7d6, #e9dfcf);
+    box-shadow: 0 0.6rem 1rem -0.6rem rgb(0 0 0 / 0.45);
+  }
+
+  .rl-window {
+    width: 100%;
+    max-width: 82rem;
+    margin-top: 2.25rem;
+    padding: clamp(0.5rem, 1vw, 0.9rem);
+    background: var(--color-wood);
+    box-shadow:
+      inset 0 0 0 2px var(--color-wood-dark),
+      0 1.5rem 2.5rem -1.75rem rgb(0 0 0 / 0.5);
+  }
+
+  .rl-window-sill {
+    display: grid;
+    gap: 1.5rem 4rem;
+    width: 100%;
+    max-width: 82rem;
+    padding-top: 2rem;
+    border-top: 0.9rem solid var(--color-wood-dark);
+  }
+
+  @media (min-width: 48rem) {
+    .rl-window-sill {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+  }
+}
+
+/*
+ * Ask: a letter on a low desk. The composer sits on manuscript paper
+ * (genko yoshi, a faint grid of squares in two blocks), the house rules on
+ * a slip beside it, the desk's edge in cedar beneath.
+ */
+@layer components {
+  .rl-desk {
+    display: grid;
+    gap: 1.5rem 3rem;
+    margin-inline: var(--spacing-gutter);
+    padding: clamp(1rem, 0.5rem + 2vw, 2.5rem);
+    background: var(--color-sunk);
+    border-bottom: 0.75rem solid var(--color-wood);
+  }
+
+  .rl-letter {
+    --cell: 1.75rem;
+    padding: clamp(1rem, 0.5rem + 2vw, 2rem);
+    background:
+      linear-gradient(
+        to right,
+        transparent calc(50% - 0.75rem),
+        var(--color-raise) calc(50% - 0.75rem) calc(50% + 0.75rem),
+        transparent calc(50% + 0.75rem)
+      ),
+      linear-gradient(
+          to right,
+          color-mix(in srgb, var(--color-accent) 8%, transparent) 1px,
+          transparent 1px
+        )
+        0 0 / var(--cell) var(--cell),
+      linear-gradient(
+          to bottom,
+          color-mix(in srgb, var(--color-accent) 8%, transparent) 1px,
+          transparent 1px
+        )
+        0 0 / var(--cell) var(--cell),
+      var(--color-raise);
+    box-shadow: 0 0.75rem 1.5rem -1rem rgb(0 0 0 / 0.35);
+  }
+
+  .rl-desk-note {
+    align-self: start;
+    padding: 1.25rem 1.25rem 1.5rem;
+    border-top: 3px solid var(--color-seal);
+    background: var(--color-raise);
+    rotate: 0.6deg;
+  }
+
+  .rl-desk-wide {
+    grid-column: 1 / -1;
+  }
+
+  @media (min-width: 64rem) {
+    .rl-desk {
+      grid-template-columns: minmax(0, 1fr) 17rem;
+    }
+  }
+}
+
+/* The 404: three bays, the middle one drawn back on an empty ring of gravel. */
+@layer components {
+  .rl-lost {
+    display: grid;
+    gap: 3rem;
+    padding: clamp(2.5rem, 1rem + 4vw, 5rem) var(--spacing-gutter) 0;
+    align-items: end;
+  }
+
+  .rl-lost-bays {
+    display: grid;
+    grid-template-columns: 1fr 1.25fr 1fr;
+    max-width: 34rem;
+    border-block: 0.7rem solid var(--color-wood);
+    border-bottom-width: 0.9rem;
+    border-inline: 0.3rem solid var(--color-wood);
+  }
+
+  .rl-lost-bay {
+    position: relative;
+    aspect-ratio: 3 / 5;
+    overflow: hidden;
+    background: var(--color-gravel);
+    border-inline: 0.3rem solid var(--color-wood);
+  }
+
+  .rl-lost-bays > :first-child {
+    border-left: 0;
+  }
+
+  .rl-lost-bays > :last-child {
+    border-right: 0;
+  }
+
+  .rl-lost-shut,
+  .rl-lost-screen {
+    background: var(--lattice-x), var(--lattice-y), var(--color-paper);
+  }
+
+  .rl-lost-screen {
+    position: absolute;
+    inset: 0;
+    translate: calc(100% - 0.7rem) 0;
+    border: 0.3rem solid var(--color-wood);
+  }
+
+  .rl-lost-bay :where(svg) {
+    position: absolute;
+    inset: 0;
+  }
+
+  @media (min-width: 64rem) {
+    .rl-lost {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 30rem);
+      gap: 4rem;
+    }
+  }
+}
+
+/* Light text on the cedar plaque and window frame (unlayered, so it wins over `label`). */
+.rl-plaque .label,
+.rl-window figcaption {
+  color: light-dark(#efe3cf, #d9ccb7);
+}
+
+.rl-window figcaption {
+  margin-top: 0.6rem;
+  padding-inline: 0.25rem;
 }

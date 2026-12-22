@@ -8,6 +8,7 @@ import {
   groundAt,
   type Frame,
 } from "@/flavors/raking/lib/garden/frame";
+import { currentHour, subscribeHour } from "@/flavors/raking/lib/garden/hour";
 import type { Placed } from "@/flavors/raking/lib/garden/layout";
 import { lightAt } from "@/flavors/raking/lib/garden/light";
 import {
@@ -395,6 +396,7 @@ export function createGardenWorld() {
   let hoveredStone = -1;
   let offStore = () => {};
   let offTheme = () => {};
+  let offHour = () => {};
   let lastU = 0;
   let lastV = 0;
   let hasLast = false;
@@ -413,10 +415,12 @@ export function createGardenWorld() {
     kick();
   }
 
-  /** The visitor's own hour sets the sun; the dark theme brings the moon. */
+  /**
+   * The visitor's own hour sets the sun, unless the light dial holds
+   * another; the dark theme brings the moon.
+   */
   function relight() {
-    const now = new Date();
-    const light = lightAt(now.getHours() + now.getMinutes() / 60, dark);
+    const light = lightAt(currentHour(), dark);
     uniforms.uLightDir.value.set(...light.dir);
     uniforms.uLightColor.value.setRGB(...light.color);
     uniforms.uAmbient.value = light.ambient;
@@ -529,6 +533,10 @@ export function createGardenWorld() {
       }
     });
     offTheme = watchTheme(colors);
+    offHour = subscribeHour(() => {
+      relight();
+      kick();
+    });
     readStore();
     colors();
   }
@@ -538,8 +546,10 @@ export function createGardenWorld() {
     attached = false;
     offStore();
     offTheme();
+    offHour();
     offStore = () => {};
     offTheme = () => {};
+    offHour = () => {};
     free();
     // Programs too: three compiles them again if this world is attached again.
     gravelMaterial.dispose();
