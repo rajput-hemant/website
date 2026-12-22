@@ -4,13 +4,14 @@ import { CustomizeTrigger } from "@/flavors/broadside/components/customize";
 
 import { getSiteIdentity } from "@/lib/data";
 
-import { NavLinks } from "./nav-links";
+import { NavLinks, RunningHead } from "./nav-links";
 import { ThemeToggle } from "./theme-toggle";
 
 /**
- * The running head: the name set like a masthead, the four sheets, then
- * Resume, ⌘K, the stock and Customize. Sticky from lg up; below that the nav
- * drops to its own row and scrolls away with the page.
+ * The masthead: the name, the running head (the sheet being read), then
+ * Resume, ⌘K, the stock and Customize. Sticky from lg up. The four numbered
+ * sheets are a row under it on smaller screens and sit in the viewport's
+ * corners from lg up.
  */
 export async function SiteHeader() {
   const site = await getSiteIdentity();
@@ -34,12 +35,9 @@ export async function SiteHeader() {
             {site.name}
           </span>
         </Link>
-        <nav
-          aria-label="Primary"
-          className="col-span-2 row-start-2 -mx-gutter overflow-x-auto border-t border-line px-gutter pb-1 lg:col-span-1 lg:col-start-2 lg:row-start-1 lg:mx-0 lg:overflow-visible lg:border-0 lg:px-0 lg:pb-0"
-        >
-          <NavLinks className="-ml-2 justify-between sm:-ml-3 sm:justify-start lg:ml-0" />
-        </nav>
+        <div className="hidden justify-self-center lg:block">
+          <RunningHead />
+        </div>
         <div className="-mr-2 flex items-center gap-1 justify-self-end lg:col-start-3 lg:row-start-1">
           <Link
             href="/resume"
@@ -53,5 +51,22 @@ export async function SiteHeader() {
         </div>
       </div>
     </header>
+  );
+}
+
+/**
+ * The four numbered sheets, outside the masthead: the masthead's blur would
+ * otherwise become the containing block of the corner links, which are
+ * fixed from lg up. Below lg it is a plain row under the masthead.
+ */
+export function SheetNav() {
+  return (
+    <nav
+      aria-label="Primary"
+      data-print="hide"
+      className="relative z-30 overflow-x-auto border-b border-line px-gutter lg:h-0 lg:overflow-visible lg:border-0 lg:p-0"
+    >
+      <NavLinks />
+    </nav>
   );
 }

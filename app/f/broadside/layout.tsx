@@ -7,7 +7,10 @@ import { PrefsSync } from "@/flavors/broadside/components/prefs/prefs-sync";
 import { DeferredShell } from "@/flavors/broadside/components/site/deferred-shell";
 import { Frame } from "@/flavors/broadside/components/site/frame";
 import { SiteFooter } from "@/flavors/broadside/components/site/site-footer";
-import { SiteHeader } from "@/flavors/broadside/components/site/site-header";
+import {
+  SheetNav,
+  SiteHeader,
+} from "@/flavors/broadside/components/site/site-header";
 import { SkipLink } from "@/flavors/broadside/components/site/skip-link";
 import { fontVariables } from "@/flavors/broadside/lib/fonts";
 import { prefsScript } from "@/flavors/broadside/lib/prefs";
@@ -65,6 +68,7 @@ export default async function BroadsideLayout({
           <Frame />
           <PrefsSync />
           <SiteHeader />
+          <SheetNav />
           {children}
           <SiteFooter />
           <CommandMenu />
