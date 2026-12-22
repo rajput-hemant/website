@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { GardenPlate } from "@/flavors/raking/components/garden/garden-plate";
 import { LightCaption } from "@/flavors/raking/components/garden/light-caption";
+import { LightDial } from "@/flavors/raking/components/garden/light-dial";
 import { StoneKey } from "@/flavors/raking/components/garden/stone-key";
 import { Page } from "@/flavors/raking/components/site/page";
 import { Container } from "@/flavors/raking/components/ui/container";
@@ -9,7 +10,6 @@ import {
   actionLinkClass,
   quietLinkClass,
 } from "@/flavors/raking/components/ui/link-class";
-import { SectionHead } from "@/flavors/raking/components/ui/section-head";
 import { Chronology } from "@/flavors/raking/components/work/chronology";
 import { capital, collection, plural } from "@/flavors/raking/lib/collection";
 import { groupsInWords } from "@/flavors/raking/lib/garden/layout";
@@ -78,14 +78,17 @@ export default async function HomePage() {
             {count > 3 ? `, set in groups of ${groupsInWords(count)}` : ""}, one
             for each project, ringed by the rake. <LightCaption />
           </figcaption>
-          <p className="label lg:col-span-4 lg:col-start-9 lg:text-right">
-            <span className="fine:hidden">
-              Drag across the gravel to rake it
-            </span>
-            <span className="hidden fine:inline">
-              Draw the pointer through the gravel to rake it
-            </span>
-          </p>
+          <div className="grid gap-3 lg:col-span-4 lg:col-start-9">
+            <p className="label">
+              <span className="fine:hidden">
+                Drag across the gravel to rake it
+              </span>
+              <span className="hidden fine:inline">
+                Draw the pointer through the gravel to rake it
+              </span>
+            </p>
+            <LightDial id="home-light" className="max-w-[20rem]" />
+          </div>
         </Container>
       </figure>
 
@@ -94,16 +97,17 @@ export default async function HomePage() {
         aria-labelledby="chronology-heading"
         className="print-keep mt-section"
       >
-        <SectionHead
-          id="chronology-heading"
-          kicker="Chronology"
-          title="Experience"
-          action={
-            <Link href="/work" className={actionLinkClass}>
-              Every role in full
-            </Link>
-          }
-        />
+        <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-4 pb-6">
+          <div>
+            <p className="label">Chronology</p>
+            <h2 id="chronology-heading" className="mt-4 text-h2">
+              Experience
+            </h2>
+          </div>
+          <Link href="/work" className={actionLinkClass}>
+            The raked bed, every role in full
+          </Link>
+        </div>
         <Chronology
           roles={experience}
           today={new Date()}

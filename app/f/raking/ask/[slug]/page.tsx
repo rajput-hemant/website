@@ -4,9 +4,7 @@ import { notFound } from "next/navigation";
 import { requestLabel } from "@/flavors/raking/components/ask/labels";
 import { Thread } from "@/flavors/raking/components/ask/thread";
 import { Page } from "@/flavors/raking/components/site/page";
-import { Container } from "@/flavors/raking/components/ui/container";
 import { actionLinkClass } from "@/flavors/raking/components/ui/link-class";
-import { PageHeader } from "@/flavors/raking/components/ui/page-header";
 
 import { visitorName } from "@/lib/ask/format";
 import { questionMetadata, questionStaticParams } from "@/lib/ask/pages/load";
@@ -49,26 +47,31 @@ export default async function QuestionPage({
   return (
     <Page>
       <OwnerProvider>
-        <PageHeader
-          part={label}
-          title={
-            question.by === "owner"
-              ? `A note from ${site.handle}`
-              : `A question from ${visitorName(question.authorName)}`
-          }
-          meta={[
-            {
-              label: "Asked",
-              value: (
+        <header className="rl-room-head">
+          <div className="min-w-0">
+            <p className="label">{label}</p>
+            <h1 className="mt-6 text-h2">
+              {question.by === "owner"
+                ? `A note from ${site.name}`
+                : `A question from ${visitorName(question.authorName)}`}
+            </h1>
+          </div>
+          <dl className="grid grid-cols-2 gap-4 text-sm">
+            <div>
+              <dt className="label">Asked</dt>
+              <dd className="mt-1">
                 <time dateTime={question.submittedAt}>
                   {formatTimestamp(question.submittedAt)}
                 </time>
-              ),
-            },
-            { label: "Replies", value: repliesLabel(question.replies.length) },
-          ]}
-        />
-        <Container className="mt-12 max-w-[64rem]">
+              </dd>
+            </div>
+            <div>
+              <dt className="label">Replies</dt>
+              <dd className="mt-1">{repliesLabel(question.replies.length)}</dd>
+            </div>
+          </dl>
+        </header>
+        <div className="mt-12 max-w-[68rem] px-gutter">
           <div className="border-t border-line-strong pt-8">
             <Thread thread={question} label={label} standalone />
           </div>
@@ -80,7 +83,7 @@ export default async function QuestionPage({
               Ask another question
             </Link>
           </footer>
-        </Container>
+        </div>
       </OwnerProvider>
     </Page>
   );

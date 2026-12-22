@@ -5,9 +5,6 @@ import { ModerationStrip } from "@/flavors/raking/components/ask/moderation-stri
 import { Pagination } from "@/flavors/raking/components/ask/pagination";
 import { PendingThreads } from "@/flavors/raking/components/ask/pending";
 import { Page } from "@/flavors/raking/components/site/page";
-import { Container } from "@/flavors/raking/components/ui/container";
-import { PageHeader } from "@/flavors/raking/components/ui/page-header";
-import { SectionHead } from "@/flavors/raking/components/ui/section-head";
 
 import { loadAskList } from "@/lib/ask/pages/load";
 import { askMetadata } from "@/lib/ask/pages/metadata";
@@ -32,77 +29,70 @@ export default async function AskPage() {
   return (
     <Page>
       <OwnerProvider>
-        <PageHeader
-          part="Correspondence"
-          title="Ask"
-          lede="Curious about something I built, how I work, or anything else? Write a letter, or answer one already here."
-          meta={[
-            { label: "Letters", value: total },
-            {
-              label: "Feed",
-              value: (
-                <a
-                  href="/ask/feed.xml"
-                  className="underline decoration-accent underline-offset-[0.2em]"
-                >
-                  RSS
-                </a>
-              ),
-            },
-          ]}
-        />
+        <header className="rl-room-head">
+          <div className="min-w-0">
+            <p className="label">
+              Correspondence ·{" "}
+              <a
+                href="/ask/feed.xml"
+                className="underline decoration-accent underline-offset-[0.2em]"
+              >
+                RSS
+              </a>
+            </p>
+            <h1 className="mt-6 text-title">Ask</h1>
+          </div>
+          <p className="max-w-[38ch] text-lead text-soft">
+            Curious about something I built, how I work, or anything else? Write
+            a letter, or answer one already here.
+          </p>
+        </header>
 
-        <Container
-          as="section"
+        <section
           id="start"
           aria-label="Ask a question"
-          className="mt-section scroll-mt-8"
+          className="rl-desk mt-12 scroll-mt-8"
         >
-          <div className="grid gap-8 lg:grid-cols-12 lg:items-start">
+          <div className="rl-letter">
             <Composer
-              handle={site.handle}
+              handle={site.name}
               label="Ask a question"
               placeholder="Write your letter…"
               expandedPlaceholder="A question, a thought, or just hello."
               collapsible
-              className="lg:col-span-8"
             />
-            <aside
-              aria-labelledby="how-heading"
-              className="border-t border-line-strong pt-4 lg:col-span-4"
-            >
-              <h2 id="how-heading" className="label">
-                How it works
-              </h2>
-              <ol className="mt-3 grid gap-2 text-sm leading-snug text-soft">
-                <li>1. Every note is read by hand before it appears.</li>
-                <li>2. I answer myself, under the same letter.</li>
-                <li>
-                  3. Once approved, a question and its replies are public.
-                </li>
-              </ol>
-            </aside>
           </div>
-          <ModerationStrip className="mt-8" />
-        </Container>
+          <aside aria-labelledby="how-heading" className="rl-desk-note">
+            <h2 id="how-heading" className="label">
+              How it works
+            </h2>
+            <ol className="mt-3 grid gap-2 text-sm leading-snug text-soft">
+              <li>1. Every note is read by hand before it appears.</li>
+              <li>2. I answer myself, under the same letter.</li>
+              <li>3. Once approved, a question and its replies are public.</li>
+            </ol>
+          </aside>
+          <ModerationStrip className="rl-desk-wide" />
+        </section>
 
-        <Container
-          as="section"
+        <section
           aria-labelledby="requests-heading"
-          className="mt-section"
+          className="mt-section px-gutter"
         >
-          <SectionHead
-            id="requests-heading"
-            kicker="Received"
-            title="Latest questions"
-            aside={total > 0 ? `${total} letters` : undefined}
-          />
+          <div className="flex flex-wrap items-end justify-between gap-4 border-b border-line-strong pb-4">
+            <h2 id="requests-heading" className="text-h2">
+              Letters received
+            </h2>
+            {total > 0 ? (
+              <p className="label figures">{total} letters</p>
+            ) : null}
+          </div>
           <div className="mt-8">
             <PendingThreads publishedSlugs={items.map((item) => item.slug)} />
             <Feed threads={items} startNumber={total} />
             <Pagination page={1} pageCount={pageCount} className="mt-10" />
           </div>
-        </Container>
+        </section>
       </OwnerProvider>
     </Page>
   );

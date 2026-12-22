@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
 import { OwnerSignIn } from "@/flavors/raking/components/ask/owner-sign-in";
 import { Page } from "@/flavors/raking/components/site/page";
-import { Container } from "@/flavors/raking/components/ui/container";
-import { PageHeader } from "@/flavors/raking/components/ui/page-header";
 
 import { OwnerProvider } from "@/components/semantic/ask/owner-provider";
 
@@ -16,14 +14,19 @@ export default function OwnerPage() {
   return (
     <Page>
       <OwnerProvider>
-        <PageHeader
-          part="Author only"
-          title="Owner"
-          lede="Sign in with your passphrase to answer correspondence and moderate new questions in place."
-        />
-        <Container className="mt-12">
+        <header className="rl-room-head">
+          <div className="min-w-0">
+            <p className="label">Author only</p>
+            <h1 className="mt-6 text-title">Owner</h1>
+          </div>
+          <p className="max-w-[38ch] text-lead text-soft">
+            Sign in with your passphrase to answer correspondence and moderate
+            new questions in place.
+          </p>
+        </header>
+        <div className="mt-12 px-gutter">
           <OwnerSignIn />
-        </Container>
+        </div>
       </OwnerProvider>
     </Page>
   );

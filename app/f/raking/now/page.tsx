@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
 import { Page } from "@/flavors/raking/components/site/page";
-import { Container } from "@/flavors/raking/components/ui/container";
 import { linkClass } from "@/flavors/raking/components/ui/link-class";
-import { PageHeader } from "@/flavors/raking/components/ui/page-header";
-import { SectionHead } from "@/flavors/raking/components/ui/section-head";
-import { pad2 } from "@/flavors/raking/lib/collection";
+import { capital, pad2, spell } from "@/flavors/raking/lib/collection";
+import { hashString } from "@/flavors/raking/lib/garden/hash";
+import { cssVars } from "@/flavors/raking/lib/utils";
 
 import { sitePage } from "@/content/site";
 import { getChangelog, getNow } from "@/lib/data";
@@ -20,99 +19,101 @@ export function generateMetadata(): Promise<Metadata> {
   return pageMetadata(page);
 }
 
-/** In the studio: what is in hand now, then every dated entry in the log, by year. */
+/** Each plaque hangs a little askew, the same way every visit. */
+const tilt = (text: string) => ((Math.abs(hashString(text)) % 7) - 3) * 0.6;
+
+/**
+ * In the studio: what is in hand now, hung as wooden plaques (ema) on a
+ * rail, each with its own small tilt; then the garden diary, every dated
+ * entry by year.
+ */
 export default async function NowPage() {
   const [now, changelog] = await Promise.all([getNow(), getChangelog()]);
   const years = groupByYear(changelog);
 
   return (
     <Page>
-      <PageHeader
-        part="In the studio"
-        title={page.title}
-        lede={page.description}
-        meta={[
-          { label: "Updated", value: formatDate(now.updatedAt) },
-          { label: "Log entries", value: changelog.length },
-        ]}
-      />
+      <header className="rl-room-head">
+        <div className="min-w-0">
+          <p className="label">In the studio · {formatDate(now.updatedAt)}</p>
+          <h1 className="mt-6 text-title">{page.title}</h1>
+        </div>
+        <p className="max-w-[38ch] text-lead text-soft">{page.description}</p>
+      </header>
 
-      <Container
-        as="section"
-        aria-labelledby="line-heading"
-        className="mt-section"
-      >
-        <SectionHead id="line-heading" kicker="Currently" title="In hand" />
-        <ol className="mt-8 grid gap-x-10 sm:grid-cols-2">
+      <section aria-labelledby="hand-heading" className="mt-14 px-gutter">
+        <h2 id="hand-heading" className="label">
+          In hand · {capital(spell(now.items.length))}
+        </h2>
+        <div aria-hidden className="rl-ema-rail" />
+        <ol className="rl-ema-row">
           {now.items.map((item, i) => (
             <li
               key={item.text}
-              className="grid grid-cols-[3rem_minmax(0,1fr)] items-baseline gap-3 border-b border-line py-5"
+              className="rl-ema"
+              style={cssVars({ "--tilt": `${tilt(item.text)}deg` })}
             >
-              <span aria-hidden className="text-sm text-soft figures">
-                {pad2(i + 1)}
-              </span>
-              <p className="text-lead">
-                {item.link ? (
-                  <a {...hrefProps(item.link)} className={linkClass}>
-                    {item.text}
-                  </a>
-                ) : (
-                  item.text
-                )}
-              </p>
+              <span aria-hidden className="rl-ema-cord" />
+              <div className="rl-ema-board">
+                <span aria-hidden className="rl-ema-number figures">
+                  {pad2(i + 1)}
+                </span>
+                <p className="rl-ema-text">
+                  {item.link ? (
+                    <a {...hrefProps(item.link)} className={linkClass}>
+                      {item.text}
+                    </a>
+                  ) : (
+                    item.text
+                  )}
+                </p>
+              </div>
             </li>
           ))}
         </ol>
-      </Container>
+      </section>
 
-      <Container
-        as="section"
+      <section
         id="log"
         aria-labelledby="log-heading"
-        className="mt-section scroll-mt-8"
+        className="mt-section scroll-mt-8 px-gutter"
       >
-        <SectionHead
-          id="log-heading"
-          kicker="Dated entries, by year"
-          title="Log"
-          action={
-            <nav aria-label="Years" className="flex flex-wrap gap-x-4">
-              {years.map((year) => (
-                <a
-                  key={year.year}
-                  href={`#log-${year.year}`}
-                  className={`inline-flex min-h-11 items-center font-medium ${linkClass}`}
-                >
-                  {year.year}
-                </a>
-              ))}
-            </nav>
-          }
-        />
-        <div data-scene-section>
+        <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-4 border-b border-line-strong pb-4">
+          <div>
+            <p className="label">The garden diary</p>
+            <h2 id="log-heading" className="mt-3 text-h2">
+              Log
+            </h2>
+          </div>
+          <nav aria-label="Years" className="flex flex-wrap gap-x-5">
+            {years.map((year) => (
+              <a
+                key={year.year}
+                href={`#log-${year.year}`}
+                className={`inline-flex min-h-11 items-center figures ${linkClass}`}
+              >
+                {year.year}
+              </a>
+            ))}
+          </nav>
+        </div>
+        <div className="rl-diary">
           {years.map((year) => (
             <section
               key={year.year}
               aria-labelledby={`log-${year.year}`}
-              className="grid gap-x-6 border-b border-line-strong md:grid-cols-[8rem_minmax(0,1fr)]"
+              className="rl-diary-year"
             >
               <h3
                 id={`log-${year.year}`}
-                className="scroll-mt-8 pt-4 text-h3 figures"
+                className="rl-diary-numeral scroll-mt-8 figures"
               >
                 {year.year}
               </h3>
-              <ol>
+              <ol className="rl-diary-entries">
                 {year.entries.map((entry) => (
-                  <li
-                    key={entry.id}
-                    className="grid gap-x-5 gap-y-1 border-b border-line py-4 last:border-b-0 sm:grid-cols-[6rem_minmax(0,1fr)_7rem] sm:items-baseline"
-                  >
-                    <time
-                      dateTime={entry.date}
-                      className="text-sm text-soft figures"
-                    >
+                  <li key={entry.id} className="rl-diary-entry">
+                    <time dateTime={entry.date} className="label figures">
                       {formatShortDate(entry.date)}
                     </time>
                     <p className="leading-snug">
@@ -124,7 +125,7 @@ export default async function NowPage() {
                         entry.text
                       )}
                     </p>
-                    <span className="label sm:text-right">
+                    <span className="text-sm text-faint">
                       {updateCategoryLabels[entry.category]}
                     </span>
                   </li>
@@ -133,7 +134,7 @@ export default async function NowPage() {
             </section>
           ))}
         </div>
-      </Container>
+      </section>
     </Page>
   );
 }

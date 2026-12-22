@@ -4,8 +4,6 @@ import { notFound } from "next/navigation";
 import { Feed } from "@/flavors/raking/components/ask/feed";
 import { Pagination } from "@/flavors/raking/components/ask/pagination";
 import { Page } from "@/flavors/raking/components/site/page";
-import { Container } from "@/flavors/raking/components/ui/container";
-import { PageHeader } from "@/flavors/raking/components/ui/page-header";
 
 import {
   askListMetadata,
@@ -40,30 +38,31 @@ export default async function AskListPage({
   return (
     <Page>
       <OwnerProvider>
-        <PageHeader
-          part="Correspondence"
-          title="Earlier questions"
-          lede={
-            <>
-              Older threads, latest activity first. Something to say?{" "}
-              <Link
-                href="/ask"
-                className="underline decoration-accent underline-offset-[0.2em]"
-              >
-                Ask a question
-              </Link>
-              .
-            </>
-          }
-          meta={[{ label: "Page", value: `${page} of ${pageCount}` }]}
-        />
-        <Container className="mt-12">
+        <header className="rl-room-head">
+          <div className="min-w-0">
+            <p className="label figures">
+              Correspondence · page {page} of {pageCount}
+            </p>
+            <h1 className="mt-6 text-title">Earlier questions</h1>
+          </div>
+          <p className="max-w-[38ch] text-lead text-soft">
+            Older threads, latest activity first. Something to say?{" "}
+            <Link
+              href="/ask"
+              className="underline decoration-accent underline-offset-[0.2em]"
+            >
+              Ask a question
+            </Link>
+            .
+          </p>
+        </header>
+        <div className="mt-12 px-gutter">
           <Feed
             threads={items}
             startNumber={total - (page - 1) * ASK_PAGE_SIZE}
           />
           <Pagination page={page} pageCount={pageCount} className="mt-10" />
-        </Container>
+        </div>
       </OwnerProvider>
     </Page>
   );

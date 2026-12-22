@@ -2,9 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { posters } from "@/flavors/raking/components/lab/experiments";
 import { Page } from "@/flavors/raking/components/site/page";
-import { Container } from "@/flavors/raking/components/ui/container";
-import { PageHeader } from "@/flavors/raking/components/ui/page-header";
-import { pad2 } from "@/flavors/raking/lib/collection";
+import { capital, pad2, spell } from "@/flavors/raking/lib/collection";
 
 import { labExperiments } from "@/content/lab";
 import { sitePage } from "@/content/site";
@@ -17,48 +15,60 @@ export function generateMetadata(): Promise<Metadata> {
   return pageMetadata(page);
 }
 
-/** Studies: each experiment runs on its own page; the index shows static posters only. */
+/**
+ * Studies on staggered shelves (chigaidana), as an alcove keeps its small
+ * things: each study's still on the upper board, its name and note on the
+ * lower one beside it. Each runs on its own page; here only the stills.
+ */
 export default function LabPage() {
   return (
     <Page>
-      <PageHeader
-        part="Studies"
-        title={page.title}
-        lede={page.description}
-        meta={[{ label: "Studies", value: labExperiments.length }]}
-      />
-      <Container className="mt-section">
-        <ul className="grid gap-10 sm:grid-cols-2 lg:grid-cols-3">
-          {labExperiments.map((experiment, i) => {
-            const Poster = posters[experiment.slug];
-            return (
-              <li key={experiment.slug}>
-                <Link href={`/lab/${experiment.slug}`} className="group block">
-                  <div className="border border-line p-2">
-                    <div className="aspect-video overflow-hidden ring-accent transition-shadow duration-(--duration-ui) fine:group-hover:ring-2">
-                      <Poster />
-                    </div>
-                  </div>
-                  <div className="flex items-center justify-between gap-3 pt-3">
-                    <span className="label">
-                      Study {pad2(i + 1)} · {experiment.year}
-                    </span>
-                    <span className="label">
-                      {labStatusLabels[experiment.status]}
-                    </span>
-                  </div>
-                  <h2 className="pt-2 text-h3 underline decoration-transparent underline-offset-[0.2em] fine:group-hover:decoration-accent">
+      <header className="rl-room-head">
+        <div className="min-w-0">
+          <p className="label">
+            Studies · {capital(spell(labExperiments.length))} on the shelves
+          </p>
+          <h1 className="mt-6 text-title">{page.title}</h1>
+        </div>
+        <p className="max-w-[38ch] text-lead text-soft">{page.description}</p>
+      </header>
+
+      <ul className="rl-shelves mt-14 px-gutter">
+        {labExperiments.map((experiment, i) => {
+          const Poster = posters[experiment.slug];
+          return (
+            <li key={experiment.slug} className="rl-shelf">
+              <Link
+                href={`/lab/${experiment.slug}`}
+                className="rl-shelf-link group"
+              >
+                <span className="rl-shelf-upper">
+                  <span className="rl-shelf-still">
+                    <Poster />
+                  </span>
+                  <span aria-hidden className="rl-shelf-board" />
+                </span>
+                <span className="rl-shelf-lower">
+                  <span className="label">
+                    Study {pad2(i + 1)} · {experiment.year} ·{" "}
+                    {labStatusLabels[experiment.status]}
+                  </span>
+                  <span className="mt-3 block font-display text-h2 underline decoration-transparent decoration-1 underline-offset-[0.18em] transition-[text-decoration-color] duration-(--duration-ui) fine:group-hover:decoration-accent">
                     {experiment.title}
-                  </h2>
-                  <p className="pt-1.5 text-sm text-soft">
+                  </span>
+                  <span className="mt-3 block max-w-[40ch] text-soft">
                     {experiment.description}
-                  </p>
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      </Container>
+                  </span>
+                  <span className="mt-4 block label">
+                    {experiment.tags.join(" / ")}
+                  </span>
+                  <span aria-hidden className="rl-shelf-board" />
+                </span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
     </Page>
   );
 }

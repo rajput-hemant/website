@@ -3,9 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ExperimentStage } from "@/flavors/raking/components/lab/experiment-stage";
 import { Page } from "@/flavors/raking/components/site/page";
-import { Container } from "@/flavors/raking/components/ui/container";
 import { actionLinkClass } from "@/flavors/raking/components/ui/link-class";
-import { PageHeader } from "@/flavors/raking/components/ui/page-header";
 import { pad2 } from "@/flavors/raking/lib/collection";
 
 import { getLabExperiment, labExperiments } from "@/content/lab";
@@ -39,26 +37,33 @@ export default async function LabExperimentPage({ params }: Props) {
 
   return (
     <Page>
-      <PageHeader
-        part={`Study ${pad2(n)}`}
-        title={experiment.title}
-        lede={experiment.description}
-      >
-        <p className="mt-6 label">{experiment.tags.join(" / ")}</p>
-      </PageHeader>
-      <Container className="mt-12">
-        <ExperimentStage
-          slug={experiment.slug}
-          label={experiment.label}
-          hint={experiment.hint}
-          className="aspect-[16/10] sm:aspect-[21/9]"
-        />
-        <p className="mt-10">
-          <Link href="/lab" className={actionLinkClass}>
-            ← All studies
-          </Link>
-        </p>
-      </Container>
+      <div className="rl-window-room">
+        <header className="rl-plaque">
+          <p className="label">
+            Study {pad2(n)} · {experiment.year}
+          </p>
+          <h1 className="mt-2 text-h2">{experiment.title}</h1>
+        </header>
+        <div className="rl-window">
+          <ExperimentStage
+            slug={experiment.slug}
+            label={experiment.label}
+            hint={experiment.hint}
+            className="aspect-[16/10] sm:aspect-[21/9]"
+          />
+        </div>
+        <div className="rl-window-sill">
+          <p className="max-w-[46ch] text-lead text-soft">
+            {experiment.description}
+          </p>
+          <div className="grid content-start gap-3">
+            <p className="label">{experiment.tags.join(" / ")}</p>
+            <Link href="/lab" className={actionLinkClass}>
+              Back to the shelves
+            </Link>
+          </div>
+        </div>
+      </div>
     </Page>
   );
 }

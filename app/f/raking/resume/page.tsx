@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { ResumeDocument } from "@/flavors/raking/components/resume/resume-document";
 import { Page } from "@/flavors/raking/components/site/page";
-import { PageHeader } from "@/flavors/raking/components/ui/page-header";
 
 import { sitePage } from "@/content/site";
 import { pageMetadata } from "@/lib/metadata";
@@ -13,18 +12,21 @@ export function generateMetadata(): Promise<Metadata> {
   return pageMetadata(page);
 }
 
-/** The curriculum vitae: the resume as one sheet, printed to keep. */
+/** The curriculum vitae: the resume mounted as a hanging scroll, printed as one sheet. */
 export default async function ResumePage() {
   const resume = await loadResumeData();
   return (
     <Page>
-      <div data-print="hide">
-        <PageHeader
-          part="Curriculum vitae"
-          title={page.title}
-          lede={page.description}
-        />
-      </div>
+      <header data-print="hide" className="rl-room-head">
+        <div className="min-w-0">
+          <p className="label">Curriculum vitae</p>
+          <h1 className="mt-6 text-title">{page.title}</h1>
+        </div>
+        <p className="max-w-[38ch] text-lead text-soft">
+          {page.description} Mounted here as a scroll; it prints as one plain A4
+          sheet.
+        </p>
+      </header>
       <ResumeDocument {...resume} />
     </Page>
   );

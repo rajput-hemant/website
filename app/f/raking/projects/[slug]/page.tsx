@@ -3,31 +3,43 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { GardenPlate } from "@/flavors/raking/components/garden/garden-plate";
+import { LightDial } from "@/flavors/raking/components/garden/light-dial";
 import { StoneGlyph } from "@/flavors/raking/components/garden/stone-glyph";
+import { Handscroll } from "@/flavors/raking/components/handscroll/handscroll";
+import { PlanBand } from "@/flavors/raking/components/handscroll/plan-band";
+import { Seal } from "@/flavors/raking/components/kakejiku/seal";
 import { Page } from "@/flavors/raking/components/site/page";
 import { buttonClass } from "@/flavors/raking/components/ui/button";
-import { Container } from "@/flavors/raking/components/ui/container";
-import { actionLinkClass } from "@/flavors/raking/components/ui/link-class";
-import { PageHeader } from "@/flavors/raking/components/ui/page-header";
 import { RichText } from "@/flavors/raking/components/ui/rich-text";
 import {
   capital,
   collection,
   projectHref,
 } from "@/flavors/raking/lib/collection";
+import { drawBand, type BandPlacement } from "@/flavors/raking/lib/garden/band";
 import { figureOf } from "@/flavors/raking/lib/garden/model";
 import {
   FORM_NAME,
   STATUS_NAME,
   withArticle,
 } from "@/flavors/raking/lib/garden/stones";
+import {
+  alongPanel,
+  BAND_REM,
+  roman,
+  scrollLayout,
+  type PanelKind,
+} from "@/flavors/raking/lib/handscroll";
+import { cssVars } from "@/flavors/raking/lib/utils";
 
+import { getSiteIdentity } from "@/lib/data";
 import { orderProjectsForCatalog } from "@/lib/data/project-order";
 import {
-  loadProjectPage,
+  loadProjectShowcase,
   projectMetadata,
   projectStaticParams,
 } from "@/lib/data/project-page";
+import type { Image as SiteImage } from "@/lib/data/types";
 import { safeHref } from "@/lib/safe-href";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -44,167 +56,290 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return projectMetadata((await params).slug);
 }
 
-/** One stone, ringed in the garden: its story, its tools and its neighbours. */
+const REM = 16;
+
+type Plate = { id: string; image: SiteImage; caption?: string | undefined };
+
+/**
+ * One project as a handscroll: read sideways, the garden running along its
+ * top edge with this stone at the opening and the next one at the end, the
+ * story in panels below (its own parts, split at headings or paragraphs,
+ * never written for it), then its materials and a colophon with a seal.
+ */
 export default async function ProjectPage({ params }: Props) {
   const { slug } = await params;
-  const result = await loadProjectPage(slug, orderProjectsForCatalog);
+  const [result, site] = await Promise.all([
+    loadProjectShowcase(slug, orderProjectsForCatalog),
+    getSiteIdentity(),
+  ]);
   if (!result) notFound();
-  const { project, projects, index, previous: prev, next } = result;
+  const { project, projects, index, previous: prev, next, sections } = result;
   const c = collection(projects);
   const stone = c.stones[index];
   if (!stone) notFound();
+  const nextStone = next ? c.stones[index + 1] : undefined;
+
+  const plates: Plate[] = [
+    ...(project.image
+      ? [{ id: "image", image: project.image, caption: undefined }]
+      : []),
+    ...result.figures,
+  ];
+
+  const kinds: PanelKind[] = [
+    "opening",
+    "plate",
+    ...sections.map((): PanelKind => "part"),
+    ...plates.map((): PanelKind => "figure"),
+    "materials",
+    "end",
+  ];
+  const layout = scrollLayout(kinds);
+  const placements: BandPlacement[] = [
+    { stone, along: alongPanel(layout, 0, 0.62), across: 0.52 },
+    ...(nextStone
+      ? [
+          {
+            stone: nextStone,
+            along: alongPanel(layout, kinds.length - 1, 0.7),
+            across: 0.46,
+          },
+        ]
+      : []),
+  ];
+  const band = drawBand(layout.total * REM, BAND_REM * REM, placements);
+  // The short band the stacked scroll opens with: this stone only.
+  const short = drawBand(48 * REM, BAND_REM * REM, [
+    { stone, along: 0.6, across: 0.52 },
+  ]);
 
   const links = [
     { label: "See it live", href: project.live },
     { label: "Source on GitHub", href: project.github },
   ].filter((link): link is { label: string; href: string } => !!link.href);
 
+  const width = (i: number) =>
+    cssVars({ "--w": `${layout.widths[i] ?? 28}rem` });
+  let panel = 0;
+
   return (
     <Page>
-      <PageHeader
-        part={`Stone ${figureOf(index)} of ${figureOf(c.stones.length - 1)}`}
-        title={project.name}
-        lede={project.tagline}
-        meta={[
-          { label: "Made", value: stone.year ?? "Undated" },
-          {
-            label: "Status",
-            value: STATUS_NAME[stone.status] ?? stone.status,
-          },
-          { label: "Set as", value: capital(FORM_NAME[stone.form]) },
-        ]}
+      <Handscroll
+        label={`${project.name}, a handscroll`}
+        count={kinds.length}
+        className="mt-[clamp(1.5rem,0.5rem+2vw,3rem)]"
       >
-        {links.length > 0 ? (
-          <div className="mt-9 flex flex-wrap gap-3">
-            {links.map((link, i) => (
-              <a
-                key={link.href}
-                href={safeHref(link.href)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={buttonClass({
-                  variant: i === 0 ? "ink" : "outline",
-                })}
-              >
-                {link.label} <span aria-hidden>↗</span>
-                <span className="sr-only"> (opens in a new tab)</span>
-              </a>
-            ))}
+        <div
+          className="rl-hs-track"
+          style={cssVars({ "--track": `${layout.total}rem` })}
+        >
+          <div data-hs-band className="rl-hs-band">
+            <PlanBand band={band} focus={index} className="rl-hs-band-long" />
+            <PlanBand band={short} focus={index} className="rl-hs-band-short" />
           </div>
-        ) : null}
-      </PageHeader>
 
-      <figure className="mx-auto mt-[clamp(2.5rem,1rem+4vw,5rem)] max-w-[110rem]">
-        <GardenPlate
-          sources={c.sources}
-          focus={index}
-          route="project"
-          idPrefix="project"
-        />
-        <Container as="div" className="mt-5 text-sm text-soft">
-          <figcaption className="max-w-[60ch]">
-            <span className="text-ink">Stone {figureOf(index)}</span>, ringed in
-            red where it lies among the others.
-          </figcaption>
-        </Container>
-      </figure>
+          <header data-hs-panel className="rl-hs-panel" style={width(panel++)}>
+            <p className="label">
+              Stone {figureOf(index)} of {figureOf(c.stones.length - 1)}
+            </p>
+            <h1 className="mt-5 text-title [overflow-wrap:anywhere]">
+              {project.name}
+            </h1>
+            <p className="mt-6 max-w-[30ch] text-lead text-soft">
+              {project.tagline}
+            </p>
+            <dl className="mt-8 grid grid-cols-3 gap-4 border-t border-line pt-4 text-sm">
+              <div>
+                <dt className="label">Made</dt>
+                <dd className="mt-1 figures">{stone.year ?? "Undated"}</dd>
+              </div>
+              <div>
+                <dt className="label">Status</dt>
+                <dd className="mt-1">
+                  {STATUS_NAME[stone.status] ?? stone.status}
+                </dd>
+              </div>
+              <div>
+                <dt className="label">Set as</dt>
+                <dd className="mt-1">{capital(FORM_NAME[stone.form])}</dd>
+              </div>
+            </dl>
+            {links.length > 0 ? (
+              <div className="mt-8 flex flex-wrap gap-3">
+                {links.map((link, i) => (
+                  <a
+                    key={link.href}
+                    href={safeHref(link.href)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={buttonClass({
+                      variant: i === 0 ? "ink" : "outline",
+                    })}
+                  >
+                    {link.label} <span aria-hidden>↗</span>
+                    <span className="sr-only"> (opens in a new tab)</span>
+                  </a>
+                ))}
+              </div>
+            ) : null}
+          </header>
 
-      <Container className="mt-section grid gap-x-12 gap-y-14 lg:grid-cols-12">
-        <section aria-labelledby="story-heading" className="lg:col-span-7">
-          <h2 id="story-heading" className="label">
-            About the work
-          </h2>
-          {project.image ? (
-            <div className="mt-6">
+          <figure data-hs-panel className="rl-hs-panel" style={width(panel++)}>
+            <GardenPlate
+              sources={c.sources}
+              focus={index}
+              route="project"
+              idPrefix="project"
+            />
+            <figcaption className="mt-4 grid gap-4 text-sm text-soft sm:grid-cols-[minmax(0,1fr)_16rem] sm:items-start">
+              <span>
+                <span className="text-ink">Stone {figureOf(index)}</span>,
+                ringed in red where it lies among the others. Draw across the
+                gravel to rake it.
+              </span>
+              <LightDial id="project-light" />
+            </figcaption>
+          </figure>
+
+          {sections.map((section, i) => (
+            <section
+              key={section.id}
+              id={section.id}
+              data-hs-panel
+              aria-labelledby={`${section.id}-heading`}
+              className="rl-hs-panel rl-hs-part"
+              style={width(panel++)}
+            >
+              <p aria-hidden className="rl-hs-numeral">
+                {roman(i + 1)}
+              </p>
+              <h2 id={`${section.id}-heading`} className="mt-3 text-h3">
+                {section.heading ??
+                  (i === 0 ? "The work" : `Part ${roman(i + 1)}`)}
+              </h2>
+              <RichText value={section.body} className="mt-5 text-lead" />
+            </section>
+          ))}
+
+          {plates.map((plate) => (
+            <figure
+              key={plate.id}
+              data-hs-panel
+              className="rl-hs-panel"
+              style={width(panel++)}
+            >
               <Image
-                src={project.image.url}
-                alt={project.image.alt}
-                width={project.image.width}
-                height={project.image.height}
-                placeholder={project.image.blurDataUrl ? "blur" : "empty"}
-                {...(project.image.blurDataUrl !== undefined && {
-                  blurDataURL: project.image.blurDataUrl,
+                src={plate.image.url}
+                alt={plate.image.alt}
+                width={plate.image.width}
+                height={plate.image.height}
+                placeholder={plate.image.blurDataUrl ? "blur" : "empty"}
+                {...(plate.image.blurDataUrl !== undefined && {
+                  blurDataURL: plate.image.blurDataUrl,
                 })}
-                sizes="(min-width: 64rem) 55vw, 100vw"
+                sizes="(min-width: 64rem) 36rem, 100vw"
                 className="h-auto w-full"
               />
+              {plate.caption ? (
+                <figcaption className="mt-3 text-sm text-soft">
+                  {plate.caption}
+                </figcaption>
+              ) : null}
+            </figure>
+          ))}
+
+          <section
+            data-hs-panel
+            aria-labelledby="materials-heading"
+            className="rl-hs-panel"
+            style={width(panel++)}
+          >
+            <h2 id="materials-heading" className="label">
+              Materials
+            </h2>
+            <div className="mt-5 grid grid-cols-[4rem_minmax(0,1fr)] items-center gap-5">
+              <StoneGlyph stone={stone} className="size-16" />
+              <p className="text-sm text-soft">
+                {capital(withArticle(FORM_NAME[stone.form]))},{" "}
+                {stone.year ?? "undated"}.{" "}
+                {project.stack.length > 0
+                  ? `Its size is read from the ${project.stack.length} ${project.stack.length === 1 ? "tool" : "tools"} it was made with.`
+                  : "Set at the smallest size: no tools are named."}
+              </p>
             </div>
-          ) : null}
-          <RichText value={project.description} className="mt-6 text-lead" />
-        </section>
-        <aside
-          aria-labelledby="stone-heading"
-          className="grid content-start gap-6 lg:col-span-4 lg:col-start-9"
-        >
-          <h2 id="stone-heading" className="label">
-            The stone
-          </h2>
-          <div className="grid grid-cols-[4rem_minmax(0,1fr)] items-center gap-5 border-t border-line pt-5">
-            <StoneGlyph stone={stone} className="size-16" />
-            <p className="text-sm text-soft">
-              {capital(withArticle(FORM_NAME[stone.form]))},{" "}
-              {stone.year ?? "undated"}.{" "}
-              {project.stack.length > 0
-                ? `Its size is read from the ${project.stack.length} ${project.stack.length === 1 ? "tool" : "tools"} below.`
-                : "Set at the smallest size: no tools are named."}
-            </p>
-          </div>
-          {project.stack.length > 0 ? (
-            <div>
-              <p className="label">Made with</p>
-              <ul className="mt-2 grid grid-cols-2 gap-x-5 border-t border-line">
+            {project.stack.length > 0 ? (
+              <ul className="mt-6 border-t border-line">
                 {project.stack.map((item) => (
                   <li
                     key={item}
-                    className="border-b border-line py-2.5 text-sm"
+                    className="border-b border-line py-2.5 text-lead"
                   >
                     {item}
                   </li>
                 ))}
               </ul>
-            </div>
-          ) : null}
-        </aside>
-      </Container>
+            ) : null}
+          </section>
 
-      <Container
-        as="nav"
-        aria-label="Neighbouring stones"
-        className="mt-section"
-      >
-        <div className="grid gap-4 border-t border-line-strong pt-6 sm:grid-cols-3">
-          {prev ? (
-            <Link
-              href={projectHref(prev.slug)}
-              className="group grid min-h-11 content-start gap-1"
-            >
-              <span className="label">← Stone {figureOf(index - 1)}</span>
-              <span className="text-h3 transition-colors duration-(--duration-ui) fine:group-hover:text-accent">
-                {prev.name}
-              </span>
-            </Link>
-          ) : (
-            <span />
-          )}
-          <Link
-            href="/projects"
-            className={`${actionLinkClass} self-center sm:justify-self-center`}
+          <nav
+            data-hs-panel
+            aria-label="Neighbouring stones"
+            className="rl-hs-panel rl-hs-end"
+            style={width(panel++)}
           >
-            The whole garden
-          </Link>
-          {next ? (
-            <Link
-              href={projectHref(next.slug)}
-              className="group grid min-h-11 content-start gap-1 sm:text-right"
-            >
-              <span className="label">Stone {figureOf(index + 1)} →</span>
-              <span className="text-h3 transition-colors duration-(--duration-ui) fine:group-hover:text-accent">
-                {next.name}
-              </span>
-            </Link>
-          ) : null}
+            <div className="flex items-start gap-5">
+              <Seal name={site.name} className="size-14 flex-none" />
+              <p className="text-sm text-soft">
+                {project.name}, stone {figureOf(index)} in the garden of{" "}
+                {site.name}.
+              </p>
+            </div>
+            <ul className="mt-8 grid gap-1 border-t border-line-strong">
+              {next ? (
+                <li>
+                  <Link
+                    href={projectHref(next.slug)}
+                    className="group grid min-h-11 gap-1 border-b border-line py-4"
+                  >
+                    <span className="label">
+                      Next, stone {figureOf(index + 1)} →
+                    </span>
+                    <span className="text-h3 transition-colors duration-(--duration-ui) fine:group-hover:text-accent">
+                      {next.name}
+                    </span>
+                  </Link>
+                </li>
+              ) : null}
+              {prev ? (
+                <li>
+                  <Link
+                    href={projectHref(prev.slug)}
+                    className="group grid min-h-11 gap-1 border-b border-line py-4"
+                  >
+                    <span className="label">
+                      ← Before, stone {figureOf(index - 1)}
+                    </span>
+                    <span className="text-h3 transition-colors duration-(--duration-ui) fine:group-hover:text-accent">
+                      {prev.name}
+                    </span>
+                  </Link>
+                </li>
+              ) : null}
+              <li>
+                <Link
+                  href="/projects"
+                  className="flex min-h-14 items-center justify-between border-b border-line text-lead transition-colors duration-(--duration-ui) fine:hover:text-accent"
+                >
+                  Back to the veranda{" "}
+                  <span aria-hidden className="label">
+                    All
+                  </span>
+                </Link>
+              </li>
+            </ul>
+          </nav>
         </div>
-      </Container>
+      </Handscroll>
     </Page>
   );
 }
