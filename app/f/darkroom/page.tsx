@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Hero } from "@/flavors/darkroom/components/home/hero";
+import { Sink } from "@/flavors/darkroom/components/home/sink";
 import { FilmRoll } from "@/flavors/darkroom/components/roll/film-roll";
 import { ContactSheet } from "@/flavors/darkroom/components/sheet/contact-sheet";
 import { FrameList } from "@/flavors/darkroom/components/sheet/selects";
 import { Page } from "@/flavors/darkroom/components/site/page";
+import { StripHead } from "@/flavors/darkroom/components/site/strip-head";
 import { Container } from "@/flavors/darkroom/components/ui/container";
 import { actionLinkClass } from "@/flavors/darkroom/components/ui/link-class";
-import { SectionHead } from "@/flavors/darkroom/components/ui/section-head";
 import {
   contactSheet,
   development,
@@ -15,7 +16,6 @@ import {
   ROLL,
   rollStrip,
 } from "@/flavors/darkroom/lib/roll";
-import { encodeBoard } from "@/flavors/darkroom/lib/scene/prints";
 
 import {
   getExperience,
@@ -39,7 +39,7 @@ export async function generateMetadata(): Promise<Metadata> {
   });
 }
 
-/** The contact print in the tray, the roll of roles right under it, then the whole sheet with its selects. */
+/** The bench label, the sink of three baths, the roll in the gate, then the whole sheet with its selects. */
 export default async function HomePage() {
   const [profile, experience, projects, skills] = await Promise.all([
     getProfile(),
@@ -53,6 +53,8 @@ export default async function HomePage() {
   const strip = rollStrip(projects, experience, today);
   const current = experience.find((role) => !role.endDate);
 
+  const roles = filmRoll(experience, today);
+
   return (
     <Page>
       <Hero
@@ -60,20 +62,20 @@ export default async function HomePage() {
         current={current}
         stack={skills[0]?.items.slice(0, 5) ?? []}
         strip={strip}
-        board={encodeBoard(frames)}
-        selects={selects.length}
       />
+
+      <Sink frames={frames} roles={roles} />
 
       <Container
         as="section"
         aria-labelledby="roll-heading"
-        className="mt-[clamp(3rem,2rem+3vw,5rem)]"
+        className="mt-section"
       >
-        <SectionHead
+        <StripHead
           id="roll-heading"
-          kicker={`Roll ${ROLL} / ${experience.length} roles`}
+          step={`Roll ${ROLL} / In the gate`}
           title="Experience"
-          size="title"
+          note={`${experience.length} roles, oldest first`}
           action={
             <Link href="/work" className={actionLinkClass}>
               The whole roll
@@ -81,7 +83,7 @@ export default async function HomePage() {
           }
         />
         <FilmRoll
-          frames={filmRoll(experience, today)}
+          frames={roles}
           hrefFor={(id) => `/work#${id}`}
           className="mt-6"
         />
@@ -93,18 +95,14 @@ export default async function HomePage() {
         aria-labelledby="sheet-heading"
         className="mt-section scroll-mt-6"
       >
-        <SectionHead
+        <StripHead
           id="sheet-heading"
+          step={`Roll ${ROLL} / Contact, grade 2`}
           title="Contact sheet"
-          size="title"
-          aside={
-            <span>
-              Roll {ROLL} · {frames.length} frames · {selects.length} marked
-            </span>
-          }
+          note={`${frames.length} frames, ${selects.length} marked`}
           action={
             <Link href="/projects" className={actionLinkClass}>
-              All {frames.length} frames
+              Under the loupe
             </Link>
           }
         />
