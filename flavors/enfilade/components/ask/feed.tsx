@@ -1,6 +1,6 @@
 import type { Question } from "@/lib/data/types";
 
-import { requestLabel } from "./labels";
+import { entryLabel } from "./labels";
 import { Thread } from "./thread";
 
 /** Published threads, latest activity first. Numbers count down from `startNumber`, so they never shift. */
@@ -15,7 +15,7 @@ export function Feed({
     return (
       <div className="rounded-[2px] bg-raise px-6 py-12 text-center shadow-lift ring-1 ring-line">
         <p className="text-[1.625rem] leading-tight font-medium tracking-[-0.03em]">
-          No requests in the book yet.
+          No entries in the book yet.
         </p>
         <p className="mx-auto mt-3 max-w-[42ch] text-soft">
           Ask about something I built, how I work, or anything on your mind. The
@@ -35,10 +35,10 @@ export function Feed({
       {threads.map((thread, i) => (
         <li
           key={thread.id}
-          data-scene-item={`request:${thread.id}`}
+          data-scene-item={`entry:${thread.id}`}
           className="panel rounded-[2px] px-4 py-6 sm:px-7 sm:py-8"
         >
-          <Thread thread={thread} label={requestLabel(startNumber - i)} />
+          <Thread thread={thread} label={entryLabel(startNumber - i)} />
         </li>
       ))}
     </ol>

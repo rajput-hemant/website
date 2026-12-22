@@ -30,7 +30,7 @@ export function Pagination({
         ) : null}
       </div>
       <p className="smallcaps">
-        Box {page} of {pageCount}
+        Page {page} of {pageCount}
       </p>
       <div>
         {page < pageCount ? (

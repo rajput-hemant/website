@@ -39,7 +39,7 @@ function FieldError({
  * approval and echo for the sender; the author's publish at once.
  */
 export function Composer({
-  handle,
+  ownerName,
   slug,
   label,
   hideLabel = false,
@@ -51,8 +51,8 @@ export function Composer({
   onCancel,
   className,
 }: {
-  /** The author's handle, passed in so this client file never imports site config. */
-  handle: string;
+  /** The author's name, passed in so this client file never imports site config. */
+  ownerName: string;
   slug?: string;
   label: string;
   hideLabel?: boolean;
@@ -170,7 +170,7 @@ export function Composer({
           >
             {owner ? (
               <p className="min-w-0 flex-1 pl-2 text-sm text-soft sm:pl-0">
-                Replying as <b className="font-medium text-ink">{handle}</b>,
+                Replying as <b className="font-medium text-ink">{ownerName}</b>,
                 published at once
               </p>
             ) : (

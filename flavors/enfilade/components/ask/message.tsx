@@ -22,7 +22,7 @@ export function Message({
   actions,
 }: {
   by: MessageAuthor;
-  /** Who wrote it, as shown: the author's handle or the visitor's name. */
+  /** Who wrote it, as shown: the author's name or the visitor's name. */
   name: string;
   body: string;
   createdAt: string;
@@ -37,10 +37,7 @@ export function Message({
     <div className="grid min-w-0 gap-2">
       <div className="flex min-h-11 flex-wrap items-center gap-x-2.5 gap-y-1">
         {owner ? (
-          <span
-            aria-hidden
-            className="hand -rotate-3 text-[0.75rem] leading-none"
-          >
+          <span aria-hidden className="smallcaps text-patina!">
             reply
           </span>
         ) : null}

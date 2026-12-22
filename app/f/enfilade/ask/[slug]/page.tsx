@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
-  requestLabel,
+  entryLabel,
   visitorName,
 } from "@/flavors/enfilade/components/ask/labels";
 import { Thread } from "@/flavors/enfilade/components/ask/thread";
@@ -46,7 +46,7 @@ export default async function QuestionPage({
 
   const questions = await getAllPublishedQuestions();
   const index = questions.findIndex((entry) => entry.slug === question.slug);
-  const label = requestLabel(questions.length - (index === -1 ? 0 : index));
+  const label = entryLabel(questions.length - (index === -1 ? 0 : index));
 
   return (
     <Page>
@@ -56,7 +56,7 @@ export default async function QuestionPage({
           room={label}
           title={
             question.by === "owner"
-              ? `A note from ${site.handle}`
+              ? `A note from ${site.name}`
               : `A question from ${visitorName(question.authorName)}`
           }
           meta={[
@@ -77,7 +77,7 @@ export default async function QuestionPage({
           </div>
           <footer className="mt-16 flex flex-wrap items-center justify-between gap-4 border-t border-line-strong pt-5">
             <Link href="/ask" className={actionLinkClass}>
-              ← Every panel
+              ← The whole visitor book
             </Link>
             <Link href="/ask#start" className={actionLinkClass}>
               Ask another question
