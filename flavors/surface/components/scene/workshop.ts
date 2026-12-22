@@ -63,6 +63,9 @@ export function idle(): Promise<void> {
   });
 }
 
+/** The rehearsal draw's size, in CSS px. */
+const REHEARSAL = 96;
+
 /** Most a shader compile may take before the part mounts anyway (a lost context never answers). */
 const COMPILE_TIMEOUT_MS = 4000;
 const compiled = new WeakMap<Instrument<WebGLRenderer>, WebGLRenderer>();
@@ -122,8 +125,20 @@ async function rehearse(
   ) {
     return;
   }
+  // A fresh bench canvas can be 1px square, and a draw into 1px leaves the
+  // driver's real work for later; rehearse on at least the rehearsal size.
+  const canvas = renderer.domElement;
+  const dpr = renderer.getPixelRatio();
+  const need = REHEARSAL * dpr;
+  if (canvas.width < need || canvas.height < need) {
+    renderer.setSize(
+      Math.max(canvas.width, need) / dpr,
+      Math.max(canvas.height, need) / dpr,
+      false
+    );
+  }
   renderer.setScissorTest(false);
-  renderer.setViewport(0, 0, 96, 96);
+  renderer.setViewport(0, 0, REHEARSAL, REHEARSAL);
   renderer.render(glyph.scene, glyph.camera);
   const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
   if (!sync) return;
@@ -181,7 +196,11 @@ export function room(renderer: WebGLRenderer): Texture {
   let texture = rooms.get(renderer);
   if (!texture) {
     const pmrem = new PMREMGenerator(renderer);
-    texture = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    // 128px faces: the parts are small, and a quarter of the default's
+    // pixels keeps the one-off PMREM pass short on slow GPUs.
+    texture = pmrem.fromScene(new RoomEnvironment(), 0.04, 0.1, 100, {
+      size: 128,
+    }).texture;
     pmrem.dispose();
     rooms.set(renderer, texture);
   }
