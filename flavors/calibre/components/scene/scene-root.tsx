@@ -1,4 +1,5 @@
 import { poseFor } from "@/flavors/calibre/lib/scene/poses";
+import { onLoupeMoved } from "@/flavors/calibre/lib/scene/touch-loupe";
 
 import { kick, motionOn } from "@/lib/scene/clock";
 import { sceneInspect } from "@/lib/scene/inspect";
@@ -39,7 +40,11 @@ export const { mountScene, enableTilt } = createSessionScene({
     };
     host.addEventListener("pointermove", loupe, { passive: true });
     host.addEventListener("pointerleave", loupe);
+    // A finger's loupe is moved by the ring, which asks for a frame here,
+    // so the clock stays in this lazy chunk.
+    const offHeld = onLoupeMoved(kick);
     return () => {
+      offHeld();
       host.removeEventListener("pointermove", loupe);
       host.removeEventListener("pointerleave", loupe);
       offTurn();

@@ -1,12 +1,13 @@
+import { CasebackFit } from "@/flavors/calibre/components/ask/caseback-fit";
 import { cn } from "@/flavors/calibre/lib/utils";
 
 import { askEntryHref, excerpt } from "@/lib/ask/format";
 import type { Question } from "@/lib/data/types";
 
 /** Rings engraved round the caseback, newest outermost. */
-const RINGS = 7;
+const RINGS = 6;
 const OUTER = 45;
-const STEP = 5.4;
+const STEP = 4.6;
 const FONT = 3;
 
 /** A whole circle from nine o'clock, clockwise over the top: the line's path. */
@@ -22,10 +23,13 @@ const ringPath = (r: number) =>
 export function Caseback({
   threads,
   total,
+  centre,
   className,
 }: {
   threads: readonly Question[];
   total: number;
+  /** What the centre reads instead of the book's count, e.g. on a thread. */
+  centre?: { figure: string; caption: string } | undefined;
   className?: string;
 }) {
   const lines = threads.slice(0, RINGS);
@@ -34,7 +38,11 @@ export function Caseback({
       <svg
         viewBox="0 0 100 100"
         role="group"
-        aria-label="Questions engraved on the caseback, newest outermost"
+        aria-label={
+          centre
+            ? "This question, engraved on the caseback"
+            : "Questions engraved on the caseback, newest outermost"
+        }
         className="caseback block w-full"
       >
         <defs>
@@ -74,7 +82,11 @@ export function Caseback({
                 strokeWidth="0.2"
               />
               <a href={askEntryHref(thread.slug)} className="caseback-line">
-                <text fontSize={FONT} className="font-spec">
+                <text
+                  fontSize={FONT}
+                  className="font-spec"
+                  data-fit={excerpt(thread.body, 400)}
+                >
                   <textPath href={`#ring-${thread.slug}`}>
                     {excerpt(thread.body, room)}
                   </textPath>
@@ -90,7 +102,7 @@ export function Caseback({
           fontSize="9"
           className="fill-ink font-display-italic"
         >
-          {total > 0 ? total : "Open"}
+          {centre ? centre.figure : total > 0 ? total : "Open"}
         </text>
         <text
           x="50"
@@ -100,11 +112,14 @@ export function Caseback({
           letterSpacing="0.6"
           className="fill-soft font-spec"
         >
-          {total === 0
-            ? "NOTHING ENGRAVED YET"
-            : `${total === 1 ? "REQUEST" : "REQUESTS"} ENGRAVED`}
+          {centre
+            ? centre.caption.toUpperCase()
+            : total === 0
+              ? "NOTHING ENGRAVED YET"
+              : `${total === 1 ? "REQUEST" : "REQUESTS"} ENGRAVED`}
         </text>
       </svg>
+      <CasebackFit />
     </figure>
   );
 }

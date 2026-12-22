@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Caseback } from "@/flavors/calibre/components/ask/caseback";
 import { requestLabel } from "@/flavors/calibre/components/ask/labels";
 import { Thread } from "@/flavors/calibre/components/ask/thread";
 import { Page } from "@/flavors/calibre/components/site/page";
@@ -73,11 +74,20 @@ export default async function QuestionPage({
             ]}
           />
         </Container>
-        <Container className="mt-12 max-w-[64rem]">
-          <div className="engraving rounded-[3px] px-4 py-6 sm:px-7 sm:py-8">
+        <Container className="mt-12 grid items-start gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,1fr)_18rem]">
+          <div className="engraving min-w-0 rounded-[3px] px-4 py-6 sm:px-7 sm:py-8">
             <Thread thread={question} label={label} standalone />
           </div>
-          <footer className="mt-16 flex flex-wrap items-center justify-between gap-4 border-t border-line-strong pt-5">
+          <Caseback
+            threads={[question]}
+            total={1}
+            centre={{
+              figure: String(question.replies.length),
+              caption: question.replies.length === 1 ? "reply" : "replies",
+            }}
+            className="max-w-[18rem] lg:sticky lg:top-24 lg:col-start-2 lg:row-start-1"
+          />
+          <footer className="flex flex-wrap items-center justify-between gap-4 border-t border-line-strong pt-5 lg:col-span-2">
             <Link href="/ask" className={actionLinkClass}>
               ← Every engraving
             </Link>

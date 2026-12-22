@@ -11,6 +11,7 @@ import type { ResumeData } from "@/lib/resume/load";
 import { EXTERNAL_REL, safeHref } from "@/lib/safe-href";
 
 import { PrintButton } from "./print-button";
+import { PrintFit } from "./print-fit";
 
 const dates = (start: string, end?: string) =>
   `${formatMonthYear(start)} to ${end ? formatMonthYear(end) : "now"}`;
@@ -316,6 +317,7 @@ export function ResumeDocument({
           {site.url.replace(/^https?:\/\//, "")}
         </p>
       </article>
+      <PrintFit />
     </Container>
   );
 }

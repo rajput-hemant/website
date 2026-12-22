@@ -12,10 +12,13 @@ export const jewelCount = (n: number) =>
  */
 export function TurnCaption({
   lead,
+  loupe = false,
   className,
 }: {
   /** What comes before the instruction, e.g. "The movement, 9 jewels". */
   lead?: string;
+  /** The case carries a loupe: say how to hold it on touch. */
+  loupe?: boolean;
   className?: string;
 }) {
   return (
@@ -24,7 +27,9 @@ export function TurnCaption({
       <span aria-hidden>
         {lead ? " · " : null}
         <span className="hidden fine:inline">drag to turn it</span>
-        <span className="fine:hidden">swipe sideways to turn it</span>
+        <span className="fine:hidden">
+          swipe sideways to turn it{loupe ? ", hold to look closer" : ""}
+        </span>
       </span>
     </figcaption>
   );
