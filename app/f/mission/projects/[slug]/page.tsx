@@ -266,8 +266,15 @@ export default async function ProjectPage({ params }: Props) {
                   <li key={tech} data-orbit={i < orbits ? "" : undefined}>
                     <span className="label">Stage {i + 1}</span>
                     <b>{tech}</b>
-                    <span className="label">
-                      {i < orbits ? `Orbit ${i + 1} on the patch` : "Aboard"}
+                    <span className="label whitespace-nowrap">
+                      {i < orbits ? (
+                        <>
+                          Orbit {i + 1}
+                          <span className="max-sm:hidden"> on the patch</span>
+                        </>
+                      ) : (
+                        "Aboard"
+                      )}
                     </span>
                   </li>
                 ))}
@@ -327,11 +334,11 @@ export default async function ProjectPage({ params }: Props) {
             className="seq-stage"
           >
             {head(stages.length - 1, stateLabels[state])}
-            <p className="flex items-center gap-3 text-lg">
+            <p className="flex items-start gap-3 text-lg">
               <i
                 aria-hidden
                 className={cn(
-                  "inline-block size-2.5 shrink-0 rounded-full",
+                  "mt-[0.55em] inline-block size-2.5 shrink-0 rounded-full",
                   state === "inflight"
                     ? "bg-signal"
                     : state === "deorbited"
@@ -339,9 +346,11 @@ export default async function ProjectPage({ params }: Props) {
                       : "bg-ink"
                 )}
               />
-              {STATUS_NOTES[state]}{" "}
-              <span className="text-ink-soft">
-                ({projectStatusLabels[project.status]})
+              <span>
+                {STATUS_NOTES[state]}{" "}
+                <span className="text-ink-soft max-sm:block">
+                  ({projectStatusLabels[project.status]})
+                </span>
               </span>
             </p>
             {links.length > 0 ? (

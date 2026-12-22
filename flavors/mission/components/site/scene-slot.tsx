@@ -7,6 +7,7 @@ import {
 import { cn } from "@/flavors/mission/lib/utils";
 
 import { LiveStage } from "./live-stage";
+import { SlotHint } from "./slot-hint";
 
 export type { SceneRoute };
 
@@ -77,6 +78,8 @@ export function SceneSlot({
       />
       <figcaption className={cn("label", mini && "max-lg:sr-only")}>
         {caption}
+        {/* A thumbnail has no room for the hint; a full figure keeps a line for it. */}
+        {mini ? null : <SlotHint />}
       </figcaption>
     </figure>
   );

@@ -24,6 +24,3 @@ export const sections: readonly Section[] = [
   { href: "/ask", label: "Ask", n: 7, job: "Capcom", key: "q" },
   { href: "/resume", label: "Resume", n: 8, job: "Crew record", key: "r" },
 ];
-
-/** Primary navigation, in display order. */
-export const nav = sections.slice(1, 5);

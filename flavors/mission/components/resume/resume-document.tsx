@@ -37,15 +37,42 @@ function Part({
 
 /**
  * The crew record: the resume on one clean sheet in one ink, in both themes,
- * black on white on paper. The real name heads it, as a resume must.
+ * black on white on paper. The real name heads it, as a resume must. On
+ * screen the plan's furniture rides along (the crew patch as letterhead,
+ * phase codes and mission designations against their entries, a title
+ * block at the foot); print drops it.
  */
+export type SheetMarks = {
+  /** Phase code by role id, `PH-3`. */
+  phases: ReadonlyMap<string, string>;
+  /** Mission designation by project id, `LP-23`. */
+  missions: ReadonlyMap<string, string>;
+  /** The crew patch, as the letterhead mark. */
+  patch: React.ReactNode;
+  /** The title block's cells, label then value. */
+  block: readonly { label: string; value: string }[];
+};
+
+/** A plan code set in the sheet's margin on screen; print keeps one ink and drops it. */
+function Mark({ children }: { children: React.ReactNode }) {
+  return (
+    <span
+      data-print="hide"
+      className="mr-2 font-mono text-[0.6875rem] font-semibold tracking-[0.04em] text-[#b3241a]"
+    >
+      {children}
+    </span>
+  );
+}
+
 export function ResumeDocument({
   profile,
   experience,
   projects,
   skills,
   education,
-}: ResumeData) {
+  marks,
+}: ResumeData & { marks?: SheetMarks | undefined }) {
   const contact = [
     profile.location,
     profile.email,
@@ -82,18 +109,29 @@ export function ResumeDocument({
           "grid gap-8 rounded-none bg-[#fbfbf9] px-5 py-8 text-[#121417] shadow-card [--color-ink-soft:#474c54] sm:px-12 sm:py-12"
         )}
       >
-        <header className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end">
+        <header className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-start">
           <div>
             <h2 className="text-[2.75rem] leading-none tracking-[-0.01em] sm:text-[3.5rem]">
               {profile.name}
             </h2>
             <p className="mt-3 text-lg font-medium">{profile.headline}</p>
           </div>
-          <ul className="grid gap-0.5 font-mono text-[0.75rem] sm:text-right">
-            {contact.map((line) => (
-              <li key={line}>{line}</li>
-            ))}
-          </ul>
+          <div className="grid gap-3 sm:justify-items-end">
+            {marks ? (
+              <div
+                data-print="hide"
+                aria-hidden
+                className="size-16 [--color-ground:#fbfbf9] [--color-ink-faint:#5c626b] [--color-ink-soft:#474c54] [--color-ink:#121417] [--color-signal:#b3241a] max-sm:hidden"
+              >
+                {marks.patch}
+              </div>
+            ) : null}
+            <ul className="grid gap-0.5 font-mono text-[0.75rem] sm:text-right">
+              {contact.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+          </div>
           <p className="max-w-[70ch] text-sm leading-relaxed sm:col-span-2">
             {toPlainText(profile.bio)}
           </p>
@@ -111,6 +149,12 @@ export function ResumeDocument({
                   )}
                 >
                   <p className="font-mono text-[0.75rem] leading-snug">
+                    {marks?.phases.get(role.id) ? (
+                      <>
+                        <Mark>{marks.phases.get(role.id)}</Mark>
+                        <br data-print="hide" />
+                      </>
+                    ) : null}
                     {dates(role.startDate, role.endDate)}
                     <br />
                     <span className="opacity-75">
@@ -153,6 +197,9 @@ export function ResumeDocument({
               {projects.map((project) => (
                 <li key={project.id}>
                   <h3 className="text-base font-semibold tracking-[-0.01em]">
+                    {marks?.missions.get(project.id) ? (
+                      <Mark>{marks.missions.get(project.id)}</Mark>
+                    ) : null}
                     {project.name}{" "}
                     <span className="font-mono text-[0.6875rem] font-medium opacity-75">
                       {project.year ?? null}
@@ -210,9 +257,32 @@ export function ResumeDocument({
             {profile.resumeNote}
           </p>
         ) : null}
-        <p data-print="hide" className="font-mono text-[0.6875rem] opacity-70">
-          {site.url.replace(/^https?:\/\//, "")}
-        </p>
+        {marks ? (
+          <dl
+            data-print="hide"
+            className="grid grid-cols-2 border border-current/40 font-mono text-[0.625rem] tracking-[0.06em] uppercase sm:grid-cols-4"
+          >
+            {[
+              ...marks.block,
+              { label: "Copy", value: site.url.replace(/^https?:\/\//, "") },
+            ].map((cell) => (
+              <div
+                key={cell.label}
+                className="border-current/40 px-2.5 py-1.5 not-last:border-r max-sm:nth-2:border-r-0 max-sm:nth-[n+3]:border-t"
+              >
+                <dt className="opacity-70">{cell.label}</dt>
+                <dd className="font-semibold">{cell.value}</dd>
+              </div>
+            ))}
+          </dl>
+        ) : (
+          <p
+            data-print="hide"
+            className="font-mono text-[0.6875rem] opacity-70"
+          >
+            {site.url.replace(/^https?:\/\//, "")}
+          </p>
+        )}
       </article>
     </Container>
   );

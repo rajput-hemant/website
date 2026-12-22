@@ -86,7 +86,7 @@ export default async function WorkPage() {
       {/* Fig. 2 is the page's spine: pinned while the briefings scroll under it, and flown by them. */}
       <div
         data-print="hide"
-        className="sticky top-0 z-10 mt-8 border-b border-rule bg-ground pb-3"
+        className="sticky top-(--phone-nav-h) z-10 mt-8 border-b border-rule bg-ground pb-3"
       >
         <Container>
           <Trajectory
