@@ -28,8 +28,8 @@ export async function generateMetadata(): Promise<Metadata> {
 export const viewport: Viewport = {
   // The ground in each theme; a <meta> tag can't read a CSS variable.
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f1efe8" },
-    { media: "(prefers-color-scheme: dark)", color: "#0d1014" },
+    { media: "(prefers-color-scheme: light)", color: "#e8e5df" },
+    { media: "(prefers-color-scheme: dark)", color: "#0e1012" },
   ],
   colorScheme: "light dark",
   viewportFit: "cover",
