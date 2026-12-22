@@ -13,8 +13,16 @@ export type Page = NavItem & {
  * The catalogue, page by page: the four primary pages in the header, the
  * rest from the footer and ⌘K.
  */
+const HOME: Page = {
+  href: "/",
+  label: "Home",
+  key: "h",
+  part: "The plate",
+  primary: false,
+};
+
 export const pages: readonly Page[] = [
-  { href: "/", label: "Home", key: "h", part: "The plate", primary: false },
+  HOME,
   {
     href: "/projects",
     label: "Projects",
@@ -69,4 +77,32 @@ export const more = pages.filter((page) => !page.primary && page.href !== "/");
 /** The page a path belongs to. */
 export function pageFor(href: string): Page | undefined {
   return pages.find((page) => page.href === href);
+}
+
+/** The page a path is on: itself, or the page it sits under. */
+export function pageOf(pathname: string): Page | undefined {
+  return (
+    pageFor(pathname) ??
+    pages.find(
+      (page) => page.href !== "/" && pathname.startsWith(`${page.href}/`)
+    )
+  );
+}
+
+/**
+ * The film's frame for a path, counted from 1 in catalogue order, and the
+ * page the lever advances to: the next in the catalogue, round to Home.
+ */
+export function frameOf(pathname: string): {
+  frame: number;
+  page: Page | undefined;
+  next: Page;
+} {
+  const page = pageOf(pathname);
+  const index = page ? pages.indexOf(page) : -1;
+  return {
+    frame: index + 1,
+    page,
+    next: pages[(index + 1) % pages.length] ?? HOME,
+  };
 }

@@ -376,3 +376,30 @@ export function eventGlyph(event: ChamberEvent): string[] {
     return pathOf(simplify(pts, 0.15));
   });
 }
+
+export type DepthBand = "back" | "far" | "mid" | "near" | "front";
+
+/** The depth layers of the scanning table, back to front. */
+export const DEPTH_BANDS: readonly DepthBand[] = [
+  "back",
+  "far",
+  "mid",
+  "near",
+  "front",
+];
+
+/**
+ * Which layer a drawn track lies in: the crosses on either glass, and the
+ * passing beams in three bands of the liquid by their mean depth, so
+ * tilting the table separates what is near from what is far. An event's
+ * tracks stay in the middle with its vertex, so none comes away from it.
+ */
+export function depthBand(
+  track: Pick<DrawnTrack, "kind" | "depth" | "event">
+): DepthBand {
+  if (track.kind === "fiducial") return track.depth < 0 ? "back" : "front";
+  if (track.event >= 0) return "mid";
+  if (track.depth < -0.18) return "far";
+  if (track.depth > 0.18) return "near";
+  return "mid";
+}

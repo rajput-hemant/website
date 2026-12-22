@@ -286,6 +286,18 @@ function crossTracks(frame: Frame, tracks: TrackSpec[]) {
   }
 }
 
+/**
+ * The film's numbers for a collection: the same projects always come back
+ * on the same roll and frame, wherever the numbers are printed.
+ */
+export function filmNumbers(sources: readonly Pick<EventSource, "slug">[]): {
+  roll: number;
+  picture: number;
+} {
+  const seed = hashString(sources.map((s) => s.slug).join("|"));
+  return { roll: 20 + (seed % 60), picture: 1000 + ((seed >>> 8) % 8000) };
+}
+
 /** Everything the poster, the labels and the scene share, from the data. */
 export function chamberModel(
   sources: readonly EventSource[],
@@ -308,8 +320,7 @@ export function chamberModel(
     vertices,
     tracks,
     bounds: { hx: frame.halfW * 1.2, hy: frame.halfH * 1.2, hz: 0.56 },
-    roll: 20 + (seed % 60),
-    picture: 1000 + ((seed >>> 8) % 8000),
+    ...filmNumbers(sources),
   };
 }
 

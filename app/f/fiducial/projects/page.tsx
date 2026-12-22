@@ -1,24 +1,15 @@
 import type { Metadata } from "next";
-import {
-  ChamberPlate,
-  PlateLoupe,
-} from "@/flavors/fiducial/components/chamber/chamber-plate";
-import { EventKey } from "@/flavors/fiducial/components/chamber/event-key";
+import { EventGlyph } from "@/flavors/fiducial/components/chamber/event-glyph";
 import { Page } from "@/flavors/fiducial/components/site/page";
-import { Container } from "@/flavors/fiducial/components/ui/container";
-import { PageHeader } from "@/flavors/fiducial/components/ui/page-header";
-import { SectionHead } from "@/flavors/fiducial/components/ui/section-head";
+import { ScanLog } from "@/flavors/fiducial/components/table/scan-log";
+import { ScanTable } from "@/flavors/fiducial/components/table/scan-table";
 import {
+  chamberEvents,
   REGIME_NAME,
   STATUS_NAME,
   type Regime,
 } from "@/flavors/fiducial/lib/chamber/events";
-import {
-  capital,
-  collection,
-  plural,
-  yearSpan,
-} from "@/flavors/fiducial/lib/collection";
+import { collection, yearSpan } from "@/flavors/fiducial/lib/collection";
 
 import { sitePage } from "@/content/site";
 import { getProjects } from "@/lib/data";
@@ -53,80 +44,128 @@ const READING: { status: string; regime: Regime; reading: string }[] = [
   },
 ];
 
-/** Every event on the plate, with the scanning log that names it. */
+/** A sample event for each reading, drawn by the same model as the plate. */
+const SAMPLES = chamberEvents([
+  ...READING.map((row) => ({
+    slug: `sample-${row.status}`,
+    name: "",
+    status: row.status,
+    year: null,
+    stack: 7,
+    featured: false,
+  })),
+  {
+    slug: "sample-vee",
+    name: "",
+    status: "maintained",
+    year: null,
+    stack: 4,
+    featured: true,
+  },
+]);
+
+/**
+ * The projects index is the scanning table: the whole frame laid on the
+ * table to be moved, magnified and read under the reticle, with the
+ * scanning log of every event beside it.
+ */
 export default async function ProjectsPage() {
   const c = collection(await getProjects());
   const count = c.events.length;
   const tracks = c.events.reduce((n, e) => n + e.prongs + (e.vee ? 2 : 0), 0);
+  const vee = SAMPLES[4];
   return (
     <Page>
-      <PageHeader
-        part="The events"
-        title="Projects"
-        lede={page.description}
-        meta={[
-          { label: "Events", value: count },
-          { label: "Tracks", value: tracks },
-          { label: "Exposed", value: yearSpan(c) },
-        ]}
-      />
+      <section aria-labelledby="table-title" className="fd-table">
+        <div className="fd-table-inner">
+          <div className="fd-table-head">
+            <h1 id="table-title" className="fd-table-title">
+              Projects
+            </h1>
+            <p className="fd-table-lede">{page.description}</p>
+            <dl className="fd-table-counts">
+              <div>
+                <dt>Events</dt>
+                <dd>{count}</dd>
+              </div>
+              <div>
+                <dt>Tracks</dt>
+                <dd>{tracks}</dd>
+              </div>
+              <div>
+                <dt>Exposed</dt>
+                <dd>{yearSpan(c)}</dd>
+              </div>
+            </dl>
+          </div>
+          <div className="fd-table-work">
+            <ScanTable
+              sources={c.sources}
+              events={c.events}
+              label="Scanning table: the plate of every project"
+              idPrefix="table"
+            />
+            <aside
+              aria-labelledby="log-heading"
+              data-fd-log=""
+              className="fd-log"
+            >
+              <h2 id="log-heading" className="fd-log-heading">
+                <span>Scanning log</span>
+                <span aria-hidden className="figures">
+                  {count} {count === 1 ? "event" : "events"}
+                </span>
+              </h2>
+              {count > 0 ? (
+                <ScanLog projects={c.projects} events={c.events} />
+              ) : (
+                <p className="fd-log-empty">
+                  The chamber was pulsed and the frame is clear. No event has
+                  been logged yet.
+                </p>
+              )}
+            </aside>
+          </div>
+        </div>
+      </section>
 
-      <figure className="fd-figure mt-[clamp(2.5rem,1rem+4vw,5rem)]">
-        <ChamberPlate
-          sources={c.sources}
-          route="projects"
-          idPrefix="index"
-          view={2}
-        />
-        <figcaption className="mt-5 max-w-[60ch] text-sm text-soft">
-          <span className="text-ink">Plate II.</span>{" "}
-          {capital(plural(count, "event"))}, one per project, numbered as the
-          log below lists them, with {tracks} tracks between them.
-        </figcaption>
-      </figure>
-
-      <Container
-        as="section"
-        aria-labelledby="key-heading"
-        className="mt-section grid gap-x-12 gap-y-10 lg:grid-cols-12"
+      <section
+        aria-labelledby="reading-heading"
+        className="fd-reading mx-auto max-w-[96rem] px-gutter"
       >
-        <div className="lg:col-span-12">
-          <SectionHead
-            id="key-heading"
-            kicker="Scanning log"
-            title="How an event is read"
-            size="h3"
-            className="border-b-0 pb-0"
-          />
-          <dl className="mt-8 grid gap-4 border-t border-line pt-5 text-sm sm:grid-cols-2 lg:grid-cols-3 lg:gap-x-8 xl:grid-cols-5">
-            {READING.map((row) => (
+        <h2 id="reading-heading" className="label text-ink">
+          How an event is read
+        </h2>
+        <dl className="fd-reading-card">
+          {READING.map((row, i) => {
+            const sample = SAMPLES[i];
+            return (
               <div key={row.status}>
                 <dt className="label text-ink">
+                  {sample ? (
+                    <EventGlyph event={sample} className="fd-reading-glyph" />
+                  ) : null}
                   {STATUS_NAME[row.status]}: {REGIME_NAME[row.regime]}
                 </dt>
-                <dd className="mt-1 text-soft">{row.reading}</dd>
+                <dd className="mt-1 text-sm text-soft">{row.reading}</dd>
               </div>
-            ))}
-            <div>
-              <dt className="label text-ink">Prongs and a V</dt>
-              <dd className="mt-1 text-soft">
-                A pair of tracks for every three tools the project names, always
-                an even number, as charge is kept. A featured project also
-                throws a neutral particle that decays in flight into a V.
-              </dd>
-            </div>
-          </dl>
-        </div>
-        <div className="max-lg:hidden lg:col-span-4">
-          <PlateLoupe
-            sources={c.sources}
-            idPrefix="index"
-            view={4}
-            className="sticky top-8"
-          />
-        </div>
-        <EventKey entries={c.entries} className="lg:col-span-8" />
-      </Container>
+            );
+          })}
+          <div>
+            <dt className="label text-ink">
+              {vee ? (
+                <EventGlyph event={vee} className="fd-reading-glyph" />
+              ) : null}
+              Prongs and a V
+            </dt>
+            <dd className="mt-1 text-sm text-soft">
+              A pair of tracks for every three tools the project names, always
+              an even number, as charge is kept. A featured project also throws
+              a neutral particle that decays in flight into a V.
+            </dd>
+          </div>
+        </dl>
+      </section>
     </Page>
   );
 }

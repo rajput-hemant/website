@@ -43,6 +43,9 @@
   --color-film: light-dark(#181817, #1f2020);
   --color-rim: light-dark(#6d6f67, #3a3c3a);
   --color-film-ink: light-dark(#b9b8b0, #a9a8a1);
+  --color-on-film: light-dark(#f1f0ea, #ecebe5);
+  /* The scanning table's own surface round the projected plate. */
+  --color-table: light-dark(#0e0e0d, #070707);
 }
 
 @theme {
@@ -570,8 +573,60 @@
   }
 }
 
-[data-motion="off"]::view-transition-new(.fd-page-in) {
+/* The lever pulls the film on: the frame runs up and out, the next runs in. */
+::view-transition-old(.fd-advance-out) {
+  animation: fd-run-out 300ms var(--ease-in) both;
+}
+
+::view-transition-new(.fd-advance-in) {
+  animation: fd-run-in 520ms var(--ease-enter) 80ms both;
+}
+
+::view-transition-old(.fd-rewind-out) {
+  animation: fd-run-back-out 300ms var(--ease-in) both;
+}
+
+::view-transition-new(.fd-rewind-in) {
+  animation: fd-run-back-in 520ms var(--ease-enter) 80ms both;
+}
+
+@keyframes fd-run-out {
+  to {
+    opacity: 0;
+    translate: 0 -6vh;
+  }
+}
+
+@keyframes fd-run-in {
+  from {
+    opacity: 0;
+    translate: 0 9vh;
+  }
+}
+
+@keyframes fd-run-back-out {
+  to {
+    opacity: 0;
+    translate: 0 6vh;
+  }
+}
+
+@keyframes fd-run-back-in {
+  from {
+    opacity: 0;
+    translate: 0 -9vh;
+  }
+}
+
+[data-motion="off"]::view-transition-new(.fd-page-in),
+[data-motion="off"]::view-transition-new(.fd-advance-in),
+[data-motion="off"]::view-transition-new(.fd-rewind-in) {
   animation: fd-fade 140ms linear both;
+}
+
+[data-motion="off"]::view-transition-old(.fd-advance-out),
+[data-motion="off"]::view-transition-old(.fd-rewind-out) {
+  animation: fd-out 100ms linear both;
 }
 
 @keyframes fd-fade {
@@ -712,5 +767,1648 @@
     font-style: normal;
     font-size: 0.32em;
     letter-spacing: 0.2em;
+  }
+}
+
+/*
+ * The film gate: the header's middle. The four primary pages sit at the
+ * gate's four fiducial crosses; the frame counter and the advance lever
+ * ride between them.
+ */
+@layer components {
+  .fd-gate {
+    position: relative;
+    min-height: 5.5rem;
+  }
+
+  .fd-gate::before {
+    content: "";
+    position: absolute;
+    inset: 1.375rem 0.6875rem;
+    border-block: 1px solid var(--color-line);
+    pointer-events: none;
+  }
+
+  .fd-gate-nav,
+  .fd-gate-nav > ul {
+    position: absolute;
+    inset: 0;
+  }
+
+  .fd-gate-nav > ul {
+    display: grid;
+    grid-template: 1fr 1fr / 1fr 1fr;
+    pointer-events: none;
+  }
+
+  .fd-gate-nav li {
+    display: flex;
+    align-items: center;
+  }
+
+  .fd-gate-nav li[data-corner="tr"],
+  .fd-gate-nav li[data-corner="br"] {
+    justify-content: flex-end;
+  }
+
+  .fd-gate-link {
+    pointer-events: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    min-height: 2.75rem;
+    font-size: var(--text-sm);
+    font-weight: 500;
+    white-space: nowrap;
+    color: var(--color-soft);
+    transition: color var(--duration-ui) var(--ease-out);
+  }
+
+  [data-corner="tr"] > .fd-gate-link,
+  [data-corner="br"] > .fd-gate-link {
+    flex-direction: row-reverse;
+  }
+
+  .fd-gate-link[aria-current="page"] {
+    color: var(--color-ink);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .fd-gate-link:hover {
+      color: var(--color-ink);
+    }
+  }
+
+  .fd-cross {
+    flex: none;
+    width: 1.375rem;
+    height: 1.375rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.1;
+    overflow: visible;
+  }
+
+  .fd-cross circle {
+    stroke: var(--color-accent);
+    stroke-width: 1.4;
+    stroke-dasharray: 1 1;
+    stroke-dashoffset: 1;
+    transition: stroke-dashoffset 420ms var(--ease-out);
+  }
+
+  .fd-gate-link[aria-current="page"] .fd-cross path {
+    stroke: var(--color-accent);
+  }
+
+  .fd-gate-link[aria-current="page"] .fd-cross circle,
+  .fd-gate-link:focus-visible .fd-cross circle {
+    stroke-dashoffset: 0;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .fd-gate-link:hover .fd-cross circle {
+      stroke-dashoffset: 0;
+    }
+  }
+
+  .fd-gate-middle {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem;
+    pointer-events: none;
+  }
+
+  .fd-gate-middle > * {
+    pointer-events: auto;
+  }
+
+  .fd-gate-count {
+    display: flex;
+    align-items: baseline;
+    gap: 0.7em;
+    font-family: var(--font-sans);
+    font-size: var(--text-label);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--color-faint);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .fd-gate-frame {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.4em;
+    color: var(--color-ink);
+  }
+
+  /* The frame counter: each figure on a wheel that turns to the page. */
+  .fd-counter {
+    display: inline-flex;
+    padding: 0.15em 0.3em;
+    border-radius: 2px;
+    background: var(--color-film);
+    color: var(--color-film-ink);
+  }
+
+  .fd-counter-wheel {
+    display: inline-block;
+    width: 1ch;
+    height: 1.25em;
+    overflow: hidden;
+    line-height: 1.25em;
+  }
+
+  .fd-counter-strip {
+    display: flex;
+    flex-direction: column;
+    translate: 0 calc(var(--digit) * -1.25em);
+    transition: translate 520ms var(--ease-out);
+  }
+
+  /* The advance lever: pulled, it turns on its hub and the film moves on. */
+  .fd-lever {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    padding-inline: 0.4rem;
+    font-family: var(--font-sans);
+    font-size: var(--text-label);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--color-faint);
+    transition: color var(--duration-ui) var(--ease-out);
+  }
+
+  .fd-lever svg {
+    width: 1.75rem;
+    height: 1.75rem;
+    overflow: visible;
+  }
+
+  .fd-lever-hub {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.2;
+  }
+
+  .fd-lever-arm {
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+  }
+
+  .fd-lever-knob {
+    fill: var(--color-ink);
+  }
+
+  .fd-lever-arm,
+  .fd-lever-knob {
+    transform-box: view-box;
+    transform-origin: 6px 20px;
+    transition: rotate 420ms var(--ease-out);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .fd-lever:hover {
+      color: var(--color-ink);
+    }
+
+    .fd-lever:hover .fd-lever-arm,
+    .fd-lever:hover .fd-lever-knob {
+      rotate: 22deg;
+    }
+  }
+
+  .fd-lever:focus-visible .fd-lever-arm,
+  .fd-lever:focus-visible .fd-lever-knob {
+    rotate: 22deg;
+  }
+
+  .fd-lever:active .fd-lever-arm,
+  .fd-lever:active .fd-lever-knob {
+    rotate: 52deg;
+    transition-duration: 120ms;
+  }
+
+  .fd-lever:active .fd-lever-knob {
+    fill: var(--color-accent);
+  }
+
+  @media (max-width: 63.99rem) {
+    .fd-gate {
+      min-height: 5.5rem;
+      border-top: 1px solid var(--color-line);
+    }
+
+    .fd-gate::before {
+      inset-inline: 0.6875rem;
+    }
+  }
+
+  @media (max-width: 30rem) {
+    .fd-gate-count > :not(.fd-gate-frame):not(.sr-only),
+    .fd-lever-next {
+      display: none;
+    }
+  }
+
+  /*
+   * A page's frame on the roll: a band of film with its sprocket holes and
+   * edge printing, the title in a window cut in it and lit from behind.
+   */
+  .fd-band {
+    --hole: 0.5rem;
+    position: relative;
+    background-color: var(--color-film);
+    background-image:
+      radial-gradient(
+        circle at 50% 50%,
+        var(--color-ground) 0 calc(var(--hole) * 0.62),
+        transparent calc(var(--hole) * 0.62 + 0.5px)
+      ),
+      radial-gradient(
+        circle at 50% 50%,
+        var(--color-ground) 0 calc(var(--hole) * 0.62),
+        transparent calc(var(--hole) * 0.62 + 0.5px)
+      );
+    background-size:
+      1.5rem 1.4rem,
+      1.5rem 1.4rem;
+    background-position:
+      0 0,
+      0 100%;
+    background-repeat: repeat-x;
+  }
+
+  .fd-band-inner {
+    margin-inline: auto;
+    max-width: 96rem;
+    padding: 1.4rem var(--spacing-gutter) 1.4rem;
+  }
+
+  .fd-edge {
+    display: flex;
+    justify-content: space-between;
+    gap: 1.5rem;
+    padding-block: 0.35rem;
+    font-family: var(--font-sans);
+    font-size: 0.65625rem;
+    line-height: 1.2;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--color-film-ink);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .fd-edge-arrow::before {
+    content: "\25B8\00a0";
+  }
+
+  .fd-window {
+    position: relative;
+    display: grid;
+    gap: 1.25rem 3rem;
+    align-items: end;
+    padding: clamp(1.5rem, 1rem + 2vw, 3rem) clamp(1.25rem, 0.8rem + 2.2vw, 3.25rem)
+      clamp(1.25rem, 0.9rem + 1.5vw, 2.5rem);
+    border-radius: clamp(1rem, 0.5rem + 2vw, 2.25rem);
+    color: var(--color-track);
+    background: radial-gradient(
+      120% 160% at 45% 40%,
+      var(--color-liquid-lit),
+      var(--color-liquid) 62%,
+      var(--color-liquid-edge)
+    );
+    box-shadow: inset 0 0 0 1px var(--color-rim);
+  }
+
+  @media (min-width: 48rem) {
+    .fd-window:has(.fd-window-aside) {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+  }
+
+  .fd-window-title {
+    margin-left: -0.04em;
+    font-size: var(--text-title);
+    line-height: var(--text-title--line-height);
+    overflow-wrap: anywhere;
+  }
+
+  .fd-window-aside {
+    font-family: var(--font-sans);
+    font-size: var(--text-label);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .fd-band-lede {
+    margin-inline: auto;
+    max-width: 96rem;
+    padding: 1.25rem var(--spacing-gutter) 0;
+  }
+
+  .fd-band-lede > * {
+    max-width: 46ch;
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: var(--text-lead);
+    line-height: var(--text-lead--line-height);
+    color: var(--color-soft);
+  }
+}
+
+@media print {
+  .fd-band {
+    background: none !important;
+  }
+
+  .fd-edge {
+    display: none;
+  }
+
+  .fd-band-inner {
+    padding: 0 !important;
+  }
+
+  .fd-window {
+    padding: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+    color: black !important;
+  }
+}
+
+/*
+ * The scanning table (the projects index and the 404): the plate projected
+ * on the table's surface, moved under a fixed reticle, with the scanning
+ * log lying beside it.
+ */
+@layer components {
+  .fd-table {
+    background: var(--color-film);
+    color: var(--color-film-ink);
+    padding-block: clamp(1.75rem, 1rem + 2.5vw, 3.5rem)
+      clamp(2rem, 1rem + 3vw, 4rem);
+  }
+
+  .fd-table-inner {
+    margin-inline: auto;
+    max-width: 104rem;
+    padding-inline: var(--spacing-gutter);
+  }
+
+  .fd-table-head {
+    display: grid;
+    gap: 0.75rem 3rem;
+    align-items: end;
+    padding-bottom: clamp(1.25rem, 1rem + 1vw, 2rem);
+  }
+
+  @media (min-width: 64rem) {
+    .fd-table-head {
+      grid-template-columns: auto minmax(0, 1fr) auto;
+    }
+  }
+
+  .fd-table-title {
+    margin-left: -0.04em;
+    font-size: var(--text-title);
+    line-height: var(--text-title--line-height);
+    color: var(--color-on-film);
+  }
+
+  .fd-table-lede {
+    max-width: 38ch;
+    font-style: italic;
+    color: var(--color-film-ink);
+  }
+
+  .fd-table-counts {
+    display: flex;
+    gap: 2rem;
+  }
+
+  .fd-table-counts dt,
+  .fd-table-readout,
+  .fd-views,
+  .fd-zoom-all,
+  .fd-table-found .label {
+    font-family: var(--font-sans);
+    font-size: var(--text-label);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .fd-table-counts dt {
+    color: var(--color-film-ink);
+  }
+
+  .fd-table-counts dd {
+    margin-top: 0.2rem;
+    font-family: var(--font-sans);
+    font-variant-numeric: tabular-nums;
+    color: var(--color-on-film);
+  }
+
+  .fd-table-work {
+    display: grid;
+    gap: 1.5rem;
+  }
+
+  @media (min-width: 64rem) {
+    .fd-table-work {
+      grid-template-columns: minmax(0, 1fr) minmax(18rem, 22rem);
+      align-items: start;
+      gap: 2rem;
+    }
+  }
+
+  .fd-table-stage {
+    min-width: 0;
+  }
+
+  .fd-table-viewport {
+    position: relative;
+    overflow: hidden;
+    container-type: size;
+    height: clamp(21rem, 60svh, 34rem);
+    border-radius: 3px;
+    background: radial-gradient(
+      90% 120% at 50% 50%,
+      color-mix(in srgb, var(--color-table) 80%, var(--color-film)),
+      var(--color-table)
+    );
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.06);
+    cursor: grab;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  @media (min-width: 64rem) {
+    .fd-table-viewport {
+      height: auto;
+      aspect-ratio: 2 / 1;
+    }
+  }
+
+  .fd-table-viewport:active {
+    cursor: grabbing;
+  }
+
+  .fd-table-viewport:focus-visible {
+    outline-offset: 3px;
+  }
+
+  /* The plate fits the table's width, or its height on a narrow table. */
+  .fd-table-plate {
+    position: absolute;
+    left: 0;
+    top: calc(50cqh - 25cqw);
+    width: 100cqw;
+    height: 50cqw;
+    container-type: size;
+  }
+
+  @container (max-aspect-ratio: 2 / 1) {
+    .fd-table-plate {
+      top: 0;
+      left: calc(50cqw - 100cqh);
+      width: 200cqh;
+      height: 100cqh;
+    }
+  }
+
+  .fd-depth {
+    position: absolute;
+    inset: 0;
+    perspective: 1600px;
+  }
+
+  .fd-depth-stage {
+    position: absolute;
+    inset: 0;
+    transform-style: preserve-3d;
+    transition: transform 900ms var(--ease-out);
+  }
+
+  [data-view="1"] .fd-depth-stage {
+    transform: rotateY(17deg) rotateX(4deg);
+  }
+
+  [data-view="3"] .fd-depth-stage {
+    transform: rotateY(-17deg) rotateX(4deg);
+  }
+
+  .fd-layer {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  .fd-layer[data-band="glass"] {
+    transform: translateZ(-6cqw);
+    scale: 1.04;
+  }
+
+  .fd-layer[data-band="back"] {
+    transform: translateZ(-4cqw);
+  }
+
+  .fd-layer[data-band="far"] {
+    transform: translateZ(-2.2cqw);
+  }
+
+  .fd-layer[data-band="near"] {
+    transform: translateZ(2.2cqw);
+  }
+
+  .fd-layer[data-band="front"] {
+    transform: translateZ(4cqw);
+  }
+
+  .fd-layer[data-band="body"] {
+    transform: translateZ(5.5cqw);
+  }
+
+  .fd-layer[data-band="far"] .fd-tracks path,
+  .fd-layer[data-band="back"] .fd-tracks path {
+    stroke-opacity: 0.55;
+  }
+
+  .fd-layer[data-band="front"] .fd-tracks path {
+    stroke-opacity: 0.85;
+  }
+
+  .fd-layer[data-band="marks"] {
+    pointer-events: none;
+  }
+
+  /* Each event's figure, circled by its vertex: it keeps its size at any zoom. */
+  .fd-table-mark {
+    position: absolute;
+    left: var(--u);
+    top: var(--v);
+    display: grid;
+    place-items: center;
+    width: 1.9rem;
+    height: 1.9rem;
+    translate: -50% -50%;
+    scale: var(--inv, 1);
+    border: 1px solid color-mix(in srgb, var(--color-track) 55%, transparent);
+    border-radius: 50%;
+    font-family: var(--font-sans);
+    font-size: 0.6875rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-track);
+    background: color-mix(in srgb, var(--color-liquid) 72%, transparent);
+    pointer-events: auto;
+    cursor: pointer;
+    transition:
+      color var(--duration-ui) var(--ease-out),
+      border-color var(--duration-ui) var(--ease-out),
+      background-color var(--duration-ui) var(--ease-out);
+  }
+
+  .fd-table-mark[data-chosen],
+  .fd-table-mark[data-reticle] {
+    border-color: var(--color-accent);
+    color: var(--color-accent);
+    background: color-mix(in srgb, var(--color-liquid-lit) 90%, transparent);
+  }
+
+  .fd-table-vertex {
+    position: absolute;
+    left: var(--u);
+    top: var(--v);
+    width: 2.6rem;
+    height: 2.3rem;
+    translate: -50% -50%;
+    scale: var(--inv, 1);
+    border: 1.6px solid var(--color-accent);
+    border-radius: 48% 52% 46% 54% / 55% 45% 55% 45%;
+    opacity: 0;
+    rotate: -8deg;
+    transition: opacity var(--duration-ui) var(--ease-out);
+  }
+
+  .fd-table-vertex[data-chosen],
+  .fd-table-vertex[data-reticle] {
+    opacity: 1;
+  }
+
+  .fd-table-empty {
+    position: absolute;
+    inset: 0;
+  }
+
+  .fd-reticle {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 5.5rem;
+    height: 5.5rem;
+    translate: -50% -50%;
+    fill: none;
+    stroke: var(--color-accent);
+    stroke-width: 1.3;
+    pointer-events: none;
+    filter: drop-shadow(0 0 1px var(--color-liquid-lit));
+  }
+
+  .fd-table-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1.5rem;
+    padding-top: 0.75rem;
+  }
+
+  .fd-table-readout {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.5rem;
+    color: var(--color-on-film);
+  }
+
+  .fd-table-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+  }
+
+  .fd-views {
+    display: flex;
+    border: 1px solid color-mix(in srgb, var(--color-film-ink) 35%, transparent);
+    border-radius: 2px;
+  }
+
+  .fd-view {
+    display: grid;
+    cursor: pointer;
+  }
+
+  .fd-view > span {
+    display: flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding-inline: 0.75rem;
+    color: var(--color-film-ink);
+    transition: color var(--duration-ui) var(--ease-out);
+  }
+
+  .fd-view:has(:checked) > span {
+    color: var(--color-on-film);
+    box-shadow: inset 0 -2px 0 var(--color-accent);
+  }
+
+  .fd-view:has(:focus-visible) {
+    outline: 1.5px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  .fd-zoom {
+    display: flex;
+    gap: 0.25rem;
+  }
+
+  .fd-zoom > button {
+    display: grid;
+    place-items: center;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    padding-inline: 0.6rem;
+    border: 1px solid color-mix(in srgb, var(--color-film-ink) 35%, transparent);
+    border-radius: 2px;
+    color: var(--color-on-film);
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    transition: border-color var(--duration-ui) var(--ease-out);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .fd-zoom > button:hover,
+    .fd-view:hover > span {
+      color: var(--color-on-film);
+      border-color: var(--color-on-film);
+    }
+  }
+
+  .fd-zoom > .fd-zoom-all {
+    font-size: var(--text-label);
+  }
+
+  .fd-table-found {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 1rem;
+    min-height: 2.75rem;
+    padding-top: 0.5rem;
+  }
+
+  .fd-table-found .label {
+    color: var(--color-film-ink);
+  }
+
+  .fd-table-found.is-on .label {
+    color: var(--color-on-film);
+  }
+
+  .fd-found-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    font-size: var(--text-h3);
+    font-style: italic;
+    color: var(--color-on-film);
+    text-decoration: underline;
+    text-decoration-color: var(--color-accent);
+  }
+
+  .fd-found-link::after {
+    content: "\00a0\2192";
+    font-style: normal;
+  }
+
+  /* The scanning log: a typed sheet lying on the table beside the plate. */
+  .fd-log {
+    padding: 0.9rem 1.1rem 0.4rem;
+    border-radius: 2px;
+    color: var(--color-ink);
+    background: var(--color-raise);
+    box-shadow: 0 1.25rem 2.5rem -1.5rem rgb(0 0 0 / 0.8);
+  }
+
+  .fd-log-heading {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-bottom: 0.6rem;
+    border-bottom: 1px solid var(--color-line-strong);
+    font-family: var(--font-sans);
+    font-size: var(--text-label);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--color-faint);
+  }
+
+  .fd-log-heading > :first-child {
+    color: var(--color-ink);
+  }
+
+  .fd-log-empty {
+    padding-block: 1rem;
+    color: var(--color-soft);
+  }
+
+  .fd-log-row {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1.6rem 2.4rem minmax(0, 1fr);
+    gap: 0 0.7rem;
+    align-items: start;
+    padding-block: 0.65rem;
+    border-bottom: 1px solid var(--color-line);
+    transition: background-color var(--duration-ui) var(--ease-out);
+  }
+
+  .fd-log-row:last-child {
+    border-bottom: 0;
+  }
+
+  .fd-log-row[data-reticle] {
+    background: color-mix(in srgb, var(--color-accent) 7%, transparent);
+  }
+
+  .fd-log-row:has(:focus-visible) {
+    outline: 1.5px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  .fd-log-figure {
+    grid-column: 1;
+    grid-row: 1;
+    padding-top: 0.3rem;
+    font-family: var(--font-sans);
+    font-size: var(--text-label);
+    color: var(--color-faint);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .fd-log-row[data-reticle] .fd-log-figure {
+    color: var(--color-accent);
+  }
+
+  .fd-log-glyph {
+    grid-column: 2;
+    grid-row: 1;
+    width: 2.4rem;
+    height: 2.4rem;
+  }
+
+  .fd-log-row .fd-glyph-ring {
+    stroke-dashoffset: 1;
+  }
+
+  .fd-log-row[data-reticle] .fd-glyph-ring,
+  .fd-log-row:has(:focus-visible) .fd-glyph-ring {
+    stroke-dashoffset: 0;
+  }
+
+  .fd-log-link {
+    grid-column: 3;
+    grid-row: 1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 0.6rem;
+    min-width: 0;
+    outline: none;
+  }
+
+  .fd-log-link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+
+  .fd-log-name {
+    flex-basis: 100%;
+    padding-right: 4.75rem;
+    font-family: var(--font-display);
+    font-size: 1.125rem;
+    line-height: 1.3;
+    text-decoration: underline;
+    text-decoration-color: transparent;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+    transition: text-decoration-color var(--duration-ui) var(--ease-out);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .fd-log-row:hover .fd-log-name {
+      text-decoration-color: var(--color-accent);
+    }
+
+    .fd-log-row:hover .fd-glyph-ring {
+      stroke-dashoffset: 0;
+    }
+  }
+
+  .fd-log-tagline {
+    flex-basis: 100%;
+    margin-top: 0.15rem;
+    font-size: 0.875rem;
+    line-height: 1.45;
+    color: var(--color-soft);
+  }
+
+  @media (min-width: 64rem) {
+    .fd-log-tagline {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 1;
+      overflow: hidden;
+    }
+  }
+
+  .fd-log-year,
+  .fd-log-status {
+    margin-top: 0.3rem;
+    font-family: var(--font-sans);
+    font-size: var(--text-label);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-faint);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .fd-log-topology {
+    position: absolute;
+    top: 0.95rem;
+    right: 0;
+    font-family: var(--font-sans);
+    font-size: var(--text-label);
+    letter-spacing: 0.06em;
+    color: var(--color-ink);
+    pointer-events: none;
+  }
+
+  .fd-reading {
+    padding-top: clamp(2.5rem, 1.5rem + 3vw, 4.5rem);
+  }
+
+  .fd-reading-card {
+    display: grid;
+    gap: 1.5rem 2rem;
+    margin-top: 1.25rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--color-line-strong);
+  }
+
+  @media (min-width: 40rem) {
+    .fd-reading-card {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (min-width: 80rem) {
+    .fd-reading-card {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+  }
+
+  .fd-reading-glyph {
+    display: block;
+    width: 3.25rem;
+    height: 3.25rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .fd-reading-glyph .fd-glyph-ring {
+    stroke-dashoffset: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fd-depth-stage,
+  .fd-counter-strip {
+    transition: none;
+  }
+}
+
+[data-motion="off"] .fd-depth-stage,
+[data-motion="off"] .fd-counter-strip {
+  transition: none;
+}
+
+@media print {
+  .fd-table {
+    background: none !important;
+    color: black !important;
+    padding: 0 !important;
+  }
+
+  .fd-table-title,
+  .fd-table-counts dd {
+    color: black !important;
+  }
+
+  .fd-table-viewport {
+    height: auto !important;
+    aspect-ratio: 2 / 1;
+    box-shadow: none !important;
+  }
+
+  .fd-table-bar,
+  .fd-table-found,
+  .fd-reticle {
+    display: none !important;
+  }
+
+  .fd-log {
+    box-shadow: none !important;
+    padding: 0 !important;
+  }
+}
+
+/*
+ * A project: the scanning sheet at its head, then the event reconstructed
+ * on the measuring table, pinned while the sheet is read track by track.
+ */
+@layer components {
+  .fd-sheet-head {
+    margin-inline: auto;
+    max-width: 96rem;
+    padding: clamp(1.5rem, 1rem + 2vw, 3rem) var(--spacing-gutter) 0;
+  }
+
+  .fd-sheet-form {
+    border: 1px solid var(--color-line-strong);
+    background: var(--color-raise);
+  }
+
+  .fd-sheet-caption {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.55rem 0.9rem;
+    border-bottom: 1px solid var(--color-line-strong);
+    font-family: var(--font-sans);
+    font-size: var(--text-label);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--color-faint);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .fd-sheet-caption > :first-child {
+    color: var(--color-ink);
+  }
+
+  .fd-sheet-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border-bottom: 1px solid var(--color-line-strong);
+  }
+
+  @media (min-width: 48rem) {
+    .fd-sheet-fields {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+
+  .fd-sheet-fields > div {
+    padding: 0.55rem 0.9rem 0.7rem;
+    border-right: 1px solid var(--color-line);
+    border-bottom: 1px solid var(--color-line);
+    margin-bottom: -1px;
+  }
+
+  .fd-sheet-fields dt,
+  .fd-measures dt {
+    font-family: var(--font-sans);
+    font-size: 0.65625rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--color-faint);
+  }
+
+  .fd-sheet-fields dd {
+    margin-top: 0.2rem;
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .fd-sheet-title {
+    display: flex;
+    align-items: center;
+    gap: clamp(0.75rem, 0.5rem + 1vw, 1.5rem);
+    padding: clamp(1.25rem, 1rem + 1.5vw, 2.5rem) 0.9rem 0.5rem;
+  }
+
+  .fd-sheet-glyph {
+    flex: none;
+    width: clamp(3rem, 2rem + 3vw, 5.5rem);
+    height: clamp(3rem, 2rem + 3vw, 5.5rem);
+  }
+
+  .fd-sheet-glyph .fd-glyph-ring {
+    stroke-dashoffset: 0;
+  }
+
+  .fd-sheet-name {
+    min-width: 0;
+    margin-left: -0.04em;
+    font-size: var(--text-title);
+    line-height: var(--text-title--line-height);
+    overflow-wrap: anywhere;
+  }
+
+  .fd-sheet-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem 2rem;
+    padding: 0.5rem 0.9rem 1.1rem;
+  }
+
+  .fd-sheet-tagline {
+    max-width: 40ch;
+    font-style: italic;
+    font-size: var(--text-lead);
+    line-height: var(--text-lead--line-height);
+    color: var(--color-soft);
+  }
+
+  .fd-sheet-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+  }
+
+  .fd-recon {
+    display: grid;
+    gap: 0 clamp(2rem, 1rem + 3vw, 5rem);
+    margin-inline: auto;
+    max-width: 96rem;
+    padding: clamp(1.25rem, 1rem + 1.5vw, 2.5rem) var(--spacing-gutter) 0;
+  }
+
+  @media (min-width: 64rem) {
+    .fd-recon {
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      align-items: start;
+    }
+  }
+
+  .fd-recon-figure {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    padding-block: 0.5rem 0.75rem;
+    background: var(--color-ground);
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  @media (min-width: 64rem) {
+    .fd-recon-figure {
+      top: 1rem;
+      padding-block: 0;
+      border-bottom: 0;
+    }
+  }
+
+  .fd-recon-stage {
+    position: relative;
+  }
+
+  .fd-recon-surface {
+    cursor: ew-resize;
+  }
+
+  .fd-recon-stage.is-pair .fd-recon-surface {
+    display: none;
+  }
+
+  .fd-recon-pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.4rem;
+  }
+
+  .fd-recon-eye {
+    display: grid;
+    justify-items: center;
+    gap: 0.35rem;
+  }
+
+  .fd-recon-svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .fd-recon-liquid {
+    stroke: var(--color-rim);
+    stroke-width: 1;
+  }
+
+  .fd-recon-scale path {
+    fill: none;
+    stroke: var(--color-track);
+    stroke-width: 1.4;
+    opacity: 0.55;
+  }
+
+  .fd-recon-beam,
+  .fd-recon-delta,
+  .fd-recon-bubbles,
+  .fd-recon-formed,
+  .fd-recon-hit {
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .fd-recon-beam {
+    stroke: var(--color-track);
+    stroke-width: 2.2;
+    stroke-dasharray: 1.6 3.6;
+    opacity: 0.7;
+  }
+
+  .fd-recon-delta {
+    stroke: var(--color-track);
+    stroke-width: 2;
+    stroke-dasharray: 1.8 2.2;
+    opacity: 0.55;
+  }
+
+  .fd-recon-bubbles {
+    stroke: var(--color-track);
+    stroke-width: 3.4;
+    opacity: 0.8;
+    transition: opacity var(--duration-ui) var(--ease-out);
+  }
+
+  .fd-recon-track[data-on] .fd-recon-bubbles {
+    opacity: 0.18;
+  }
+
+  .fd-recon-formed {
+    stroke: var(--color-accent);
+    stroke-width: 4.6;
+    stroke-dasharray: 2.4 2.8;
+    opacity: 0;
+  }
+
+  .fd-recon-track[data-on] .fd-recon-formed {
+    opacity: 1;
+  }
+
+  /* The bubbles form along the chosen track, from the vertex out. */
+  .fd-reveal {
+    fill: none;
+    stroke: white;
+    stroke-width: 22;
+    stroke-linecap: round;
+    stroke-dasharray: 1 1;
+    stroke-dashoffset: 0;
+  }
+
+  .fd-recon-track[data-on] .fd-reveal {
+    animation: fd-form 1400ms var(--ease-out) both;
+  }
+
+  @keyframes fd-form {
+    from {
+      stroke-dashoffset: 1;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .fd-recon-track[data-on] .fd-reveal {
+      animation: none;
+    }
+  }
+
+  [data-motion="off"] .fd-recon-track[data-on] .fd-reveal {
+    animation: none;
+  }
+
+  .fd-recon-hit {
+    stroke: transparent;
+    stroke-width: 26;
+    pointer-events: stroke;
+    cursor: pointer;
+  }
+
+  .fd-recon-label {
+    font-family: var(--font-sans);
+    font-size: 21px;
+    font-weight: 500;
+    fill: var(--color-track);
+    text-anchor: middle;
+    dominant-baseline: central;
+    paint-order: stroke;
+    stroke: var(--color-liquid-lit);
+    stroke-width: 7;
+    stroke-linejoin: round;
+    pointer-events: none;
+  }
+
+  .fd-recon-track[data-on] .fd-recon-label {
+    fill: var(--color-accent);
+  }
+
+  .fd-recon-vertex {
+    fill: var(--color-track);
+  }
+
+  .fd-recon-decay {
+    fill: none;
+    stroke: var(--color-track);
+    stroke-width: 1.6;
+  }
+
+  .fd-recon-reading {
+    position: absolute;
+    left: 1.25rem;
+    top: 0.9rem;
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: var(--text-sm);
+    color: var(--color-accent);
+    pointer-events: none;
+  }
+
+  .fd-recon-reading span::before {
+    content: "Reading ";
+    color: var(--color-soft);
+  }
+
+  .is-pair .fd-recon-reading {
+    display: none;
+  }
+
+  .fd-recon-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1.25rem;
+    padding-top: 0.6rem;
+  }
+
+  .fd-recon-picks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+  }
+
+  .fd-recon-pick,
+  .fd-recon-toggle {
+    display: grid;
+    place-items: center;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    padding-inline: 0.5rem;
+    border: 1px solid var(--color-line-strong);
+    border-radius: 999px;
+    font-family: var(--font-sans);
+    font-size: 0.8125rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-ink);
+    transition:
+      background-color var(--duration-ui) var(--ease-out),
+      color var(--duration-ui) var(--ease-out),
+      border-color var(--duration-ui) var(--ease-out);
+  }
+
+  .fd-recon-toggle {
+    border-radius: 2px;
+    padding-inline: 0.9rem;
+    font-size: var(--text-label);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .fd-recon-pick[aria-pressed="true"],
+  .fd-recon-toggle[aria-pressed="true"] {
+    border-color: var(--color-accent);
+    background: var(--color-accent);
+    color: var(--color-ground);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .fd-recon-pick:hover,
+    .fd-recon-toggle:hover {
+      border-color: var(--color-ink);
+    }
+  }
+
+  .fd-recon-camera {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-height: 2.75rem;
+  }
+
+  .fd-recon-camera.is-off {
+    opacity: 0.45;
+  }
+
+  .fd-recon-range {
+    width: clamp(6rem, 4rem + 6vw, 10rem);
+    accent-color: var(--color-accent);
+  }
+
+  .fd-recon-caption {
+    margin-top: 0.75rem;
+    max-width: 60ch;
+    font-size: var(--text-sm);
+    color: var(--color-soft);
+  }
+
+  @media (max-width: 63.99rem) {
+    .fd-recon-caption {
+      display: none;
+    }
+  }
+
+  .fd-readouts {
+    min-width: 0;
+    padding-top: 1rem;
+  }
+
+  @media (min-width: 64rem) {
+    .fd-readouts {
+      padding-top: 0;
+    }
+  }
+
+  .fd-readout {
+    padding-block: 1.5rem 2rem;
+    border-top: 1px solid var(--color-line-strong);
+    scroll-margin-top: calc(64vw + 8.5rem);
+  }
+
+  @media (min-width: 64rem) {
+    .fd-readout {
+      scroll-margin-top: 1.5rem;
+    }
+
+    .fd-readout:first-of-type {
+      border-top: 0;
+      padding-top: 0.25rem;
+    }
+  }
+
+  .fd-readout-head {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+  }
+
+  .fd-readout-badge {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    min-width: 2.1rem;
+    height: 2.1rem;
+    padding-inline: 0.35rem;
+    border: 1px solid currentColor;
+    border-radius: 999px;
+    font-family: var(--font-sans);
+    font-size: 0.8125rem;
+    font-variant-numeric: tabular-nums;
+    transition:
+      background-color var(--duration-ui) var(--ease-out),
+      color var(--duration-ui) var(--ease-out);
+  }
+
+  [data-reading] > .fd-readout-head .fd-readout-badge {
+    border-color: var(--color-accent);
+    background: var(--color-accent);
+    color: var(--color-ground);
+  }
+
+  .fd-readout-title {
+    font-size: var(--text-h3);
+    line-height: var(--text-h3--line-height);
+  }
+
+  .fd-measures {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.6rem 1rem;
+    margin-top: 1rem;
+    padding: 0.7rem 0;
+    border-block: 1px dashed var(--color-line);
+  }
+
+  @media (min-width: 40rem) {
+    .fd-measures {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+  }
+
+  .fd-measures dd {
+    margin-top: 0.15rem;
+    font-family: var(--font-sans);
+    font-size: 0.875rem;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .fd-readout-text {
+    margin-top: 1.25rem;
+  }
+
+  .fd-readout-sub {
+    margin-bottom: 0.5rem;
+    font-size: var(--text-h3);
+  }
+
+  .fd-readout-tools {
+    margin-top: 1rem;
+    font-size: var(--text-sm);
+    color: var(--color-soft);
+  }
+
+  .fd-readout-tools .label {
+    margin-right: 0.5rem;
+  }
+
+  .fd-readout-note {
+    margin-top: 1rem;
+    max-width: 52ch;
+    color: var(--color-soft);
+  }
+
+  .fd-vee-legs {
+    display: grid;
+    gap: 1.25rem;
+    margin-top: 1.25rem;
+  }
+
+  .fd-vee-leg {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    font-size: var(--text-lead);
+  }
+
+  .fd-vee-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    text-decoration: underline;
+    text-decoration-color: var(--color-accent);
+  }
+
+  .fd-readout-print {
+    display: block;
+    width: 100%;
+    height: auto;
+    margin-bottom: 1.5rem;
+  }
+
+  .fd-advance {
+    display: grid;
+    gap: 1rem;
+    margin: clamp(3rem, 2rem + 4vw, 6rem) auto 0;
+    max-width: 96rem;
+    padding: 1.5rem var(--spacing-gutter) 0;
+    border-top: 1px solid var(--color-line-strong);
+  }
+
+  @media (min-width: 40rem) {
+    .fd-advance {
+      grid-template-columns: 1fr auto 1fr;
+      align-items: start;
+    }
+  }
+
+  .fd-advance-link {
+    display: grid;
+    gap: 0.25rem;
+    min-height: 2.75rem;
+  }
+
+  .fd-advance-next {
+    text-align: right;
+  }
+
+  .fd-advance-name {
+    font-size: var(--text-h3);
+    text-decoration: underline;
+    text-decoration-color: transparent;
+    text-underline-offset: 0.2em;
+    transition: text-decoration-color var(--duration-ui) var(--ease-out);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .fd-advance-link:hover .fd-advance-name {
+      text-decoration-color: var(--color-accent);
+    }
+  }
+
+  .fd-advance-table {
+    display: inline-flex;
+    align-items: center;
+    justify-self: center;
+    min-height: 2.75rem;
+    font-family: var(--font-sans);
+    font-size: var(--text-label);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--color-accent);
+    text-decoration: underline;
+    text-underline-offset: 0.35em;
+  }
+}
+
+@media print {
+  .fd-recon-figure {
+    position: static !important;
+    break-inside: avoid;
+  }
+
+  .fd-recon-controls,
+  .fd-recon-reading,
+  .fd-advance {
+    display: none !important;
+  }
+
+  .fd-recon {
+    display: block !important;
+  }
+
+  .fd-sheet-form {
+    background: none !important;
+  }
+
+  .fd-readout {
+    break-inside: avoid;
   }
 }

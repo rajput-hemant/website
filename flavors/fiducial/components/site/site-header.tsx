@@ -1,26 +1,33 @@
 import Link from "next/link";
 import { CommandTrigger } from "@/flavors/fiducial/components/command";
 import { CustomizeTrigger } from "@/flavors/fiducial/components/customize";
+import { filmNumbers } from "@/flavors/fiducial/lib/chamber/model";
+import { collection } from "@/flavors/fiducial/lib/collection";
 
-import { getSiteIdentity } from "@/lib/data";
+import { getProjects, getSiteIdentity } from "@/lib/data";
 
-import { NavLinks } from "./nav-links";
+import { NavGate } from "./nav-gate";
 import { ThemeToggle } from "./theme-toggle";
 
 /**
- * A quiet band across the top: the name, the four primary pages, then
- * Resume, search, the light and Customize. Below lg the nav takes its own
- * row.
+ * The film gate across the top: the name, the gate with the four primary
+ * pages at its fiducial crosses and the frame counter and advance lever
+ * between them, then Resume, search, the light and Customize. Below lg the
+ * gate takes its own row, full width.
  */
 export async function SiteHeader() {
-  const site = await getSiteIdentity();
+  const [site, projects] = await Promise.all([
+    getSiteIdentity(),
+    getProjects(),
+  ]);
+  const { roll } = filmNumbers(collection(projects).sources);
   return (
     <header
       data-print="hide"
       style={{ viewTransitionName: "fd-header" }}
       className="relative z-30 bg-ground font-sans"
     >
-      <div className="mx-auto grid max-w-[96rem] grid-cols-[1fr_auto] items-center gap-x-4 px-gutter lg:h-20 lg:grid-cols-[1fr_auto_1fr]">
+      <div className="mx-auto grid max-w-[96rem] grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 px-gutter lg:min-h-24 lg:grid-cols-[minmax(0,1fr)_minmax(0,36rem)_minmax(0,1fr)]">
         <Link
           href="/"
           className="flex min-h-14 items-center justify-self-start leading-none"
@@ -32,12 +39,10 @@ export async function SiteHeader() {
             <span className="label max-sm:hidden">Fiducial</span>
           </span>
         </Link>
-        <nav
-          aria-label="Primary"
-          className="col-span-2 row-start-2 -mx-gutter overflow-x-auto border-t border-line px-gutter lg:col-span-1 lg:col-start-2 lg:row-start-1 lg:mx-0 lg:overflow-visible lg:border-0 lg:px-0"
-        >
-          <NavLinks className="justify-between gap-2 sm:justify-start sm:gap-8" />
-        </nav>
+        <NavGate
+          roll={roll}
+          className="col-span-2 row-start-2 mb-3 lg:col-span-1 lg:col-start-2 lg:row-start-1 lg:mb-0"
+        />
         <div className="-mr-2 flex items-center gap-0.5 justify-self-end lg:col-start-3 lg:row-start-1">
           <Link
             href="/resume"

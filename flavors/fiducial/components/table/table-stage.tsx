@@ -1,0 +1,431 @@
+"use client";
+
+import * as React from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { projectHref } from "@/flavors/fiducial/lib/collection";
+import { cn } from "@/flavors/fiducial/lib/utils";
+
+import { forwardTypes } from "@/lib/showcase/view-transition";
+import { usePanZoom } from "@/components/semantic/showcase/use-pan-zoom";
+import { usePrefersReducedMotion } from "@/components/semantic/use-media-query";
+import { useMotionOn } from "@/components/semantic/use-root-data";
+
+import { nearestEvent, plateFigures, type TableBox } from "./table-math";
+
+export type TableEvent = {
+  index: number;
+  figure: string;
+  name: string;
+  slug: string;
+  /** The vertex, as fractions of the plate across and down. */
+  vu: number;
+  vv: number;
+};
+
+type View = "1" | "2" | "3";
+
+const VIEWS: { id: View; label: string }[] = [
+  { id: "1", label: "View 1" },
+  { id: "2", label: "View 2" },
+  { id: "3", label: "View 3" },
+];
+
+/** The projector's reach, past the whole plate. */
+const MAX_ZOOM = 6;
+/** How close the stage flies in on an event chosen in the log. */
+const FLY_ZOOM = 2.4;
+const FLIGHT_MS = 700;
+/** How near the reticle's centre a vertex must be to be read, in CSS px. */
+const RETICLE_PX = 42;
+
+const ROW = "[data-fd-log] [data-project]";
+
+/**
+ * The scanning table at work: the plate pans under a fixed reticle and the
+ * projector zooms (drag, pinch, Ctrl or Cmd with the wheel, the arrow keys
+ * and `+` `-` `0` on the focused table, or the buttons). The reticle reads
+ * the table coordinates under it and names the event it sits on; Enter
+ * opens that event. Pointing at a row of the scanning log rings its event,
+ * and choosing one (focus, or a tap on a circled figure) flies the stage
+ * to it. Three camera views tilt the chamber so near and far tracks part.
+ * A plain wheel and a vertical swipe scroll the page; nothing animates with
+ * motion off, and every frame stops when the stage does.
+ */
+export function TableStage({
+  events,
+  label,
+  plate,
+  children,
+}: {
+  events: readonly TableEvent[];
+  label: string;
+  plate: { width: number; height: number; roll: number; picture: number };
+  children: React.ReactNode;
+}) {
+  const router = useRouter();
+  const motionOn = useMotionOn();
+  const reduced = usePrefersReducedMotion();
+  const motion = motionOn && !reduced;
+  const helpId = React.useId();
+  const viewport = React.useRef<HTMLDivElement | null>(null);
+  const content = React.useRef<HTMLDivElement | null>(null);
+  const coordsRef = React.useRef<HTMLSpanElement>(null);
+  const zoomRef = React.useRef<HTMLSpanElement>(null);
+  const box = React.useRef<TableBox>({ vw: 0, vh: 0, l: 0, t: 0, w: 1, h: 1 });
+  const flight = React.useRef(0);
+  const [minScale, setMinScale] = React.useState(0.25);
+  const [view, setView] = React.useState<View>("2");
+  const [reticle, setReticle] = React.useState(-1);
+  const [chosen, setChosen] = React.useState(-1);
+  const reticleRef = React.useRef(-1);
+
+  const onChange = React.useEffectEvent(
+    (t: { x: number; y: number; scale: number }) => {
+      const b = box.current;
+      const el = content.current;
+      if (el) el.style.setProperty("--inv", String(1 / t.scale));
+      const fig = plateFigures(b, t, plate.width, plate.height);
+      if (coordsRef.current) coordsRef.current.textContent = fig.coords;
+      if (zoomRef.current)
+        zoomRef.current.textContent = (t.scale / minScale).toFixed(1);
+      const near = nearestEvent(events, b, t, RETICLE_PX);
+      if (near !== reticleRef.current) {
+        reticleRef.current = near;
+        setReticle(near);
+      }
+    }
+  );
+
+  const pz = usePanZoom({
+    minScale,
+    maxScale: minScale * MAX_ZOOM,
+    keyStep: 56,
+    bounds: (scale) => {
+      const b = box.current;
+      const fit = (
+        view: number,
+        start: number,
+        size: number
+      ): [number, number] => {
+        const span = size * scale;
+        if (span <= view) {
+          const at = (view - span) / 2 - start;
+          return [at, at];
+        }
+        return [view - span - start, -start];
+      };
+      const [minX, maxX] = fit(b.vw, b.l, b.w);
+      const [minY, maxY] = fit(b.vh, b.t, b.h);
+      return { minX, maxX, minY, maxY };
+    },
+    onChange: (t) => onChange(t),
+  });
+
+  const { viewportRef, contentRef } = pz;
+  const setViewport = React.useCallback(
+    (el: HTMLDivElement | null) => {
+      viewport.current = el;
+      viewportRef(el);
+    },
+    [viewportRef]
+  );
+  const setContent = React.useCallback(
+    (el: HTMLDivElement | null) => {
+      content.current = el;
+      contentRef(el);
+    },
+    [contentRef]
+  );
+
+  // Measures the table and the plate's place on it; the plate is laid out
+  // by CSS (fit to width on a wide table, to height on a narrow one).
+  const measure = React.useEffectEvent(() => {
+    const v = viewport.current;
+    const c = content.current;
+    if (!v || !c) return;
+    box.current = {
+      vw: v.clientWidth,
+      vh: v.clientHeight,
+      l: c.offsetLeft,
+      t: c.offsetTop,
+      w: c.offsetWidth || 1,
+      h: c.offsetHeight || 1,
+    };
+    const b = box.current;
+    const next = Math.min(1, b.vw / b.w, b.vh / b.h);
+    setMinScale((prev) => (Math.abs(prev - next) > 1e-3 ? next : prev));
+    pz.set({});
+  });
+
+  React.useEffect(() => {
+    const v = viewport.current;
+    if (!v) return;
+    measure();
+    const observer = new ResizeObserver(() => measure());
+    observer.observe(v);
+    return () => observer.disconnect();
+  }, []);
+
+  const reclamp = React.useEffectEvent(() => pz.set({}));
+  React.useEffect(() => {
+    reclamp();
+  }, [minScale]);
+
+  const stop = () => cancelAnimationFrame(flight.current);
+
+  /** Brings a vertex under the reticle at `zoom` times the whole plate. */
+  const zoomedIn = React.useEffectEvent(
+    () => pz.get().scale > minScale * 1.05
+  );
+
+  const flyTo = (index: number, zoom: number) => {
+    const e = events[index];
+    if (!e) return;
+    stop();
+    const b = box.current;
+    const from = { ...pz.get() };
+    const scale = Math.min(
+      minScale * MAX_ZOOM,
+      Math.max(from.scale, minScale * zoom)
+    );
+    const x = b.vw / 2 - b.l - e.vu * b.w * scale;
+    const y = b.vh / 2 - b.t - e.vv * b.h * scale;
+    if (!motion) {
+      pz.set({ x, y, scale });
+      return;
+    }
+    const start = performance.now();
+    const step = (now: number) => {
+      const k = Math.min(1, (now - start) / FLIGHT_MS);
+      const ease = 1 - (1 - k) ** 3;
+      pz.set({
+        x: from.x + (x - from.x) * ease,
+        y: from.y + (y - from.y) * ease,
+        scale: from.scale + (scale - from.scale) * ease,
+      });
+      if (k < 1) flight.current = requestAnimationFrame(step);
+    };
+    flight.current = requestAnimationFrame(step);
+  };
+  /** The same flight, for the log's listeners. */
+  const flyFromLog = React.useEffectEvent((index: number, zoom: number) =>
+    flyTo(index, zoom)
+  );
+
+  // The scanning log drives the table: a row under the pointer rings its
+  // event; a row taking focus flies the stage to it.
+  React.useEffect(() => {
+    let pending = 0;
+    const indexOf = (target: EventTarget | null) => {
+      const row =
+        target instanceof Element ? target.closest<HTMLElement>(ROW) : null;
+      const n = Number(row?.dataset.index ?? -1);
+      return Number.isInteger(n) ? n : -1;
+    };
+    const over = (e: PointerEvent) => {
+      const i = indexOf(e.target);
+      if (i < 0) return;
+      setChosen(i);
+      window.clearTimeout(pending);
+      // Only a zoomed table travels on a hover; the whole plate shows it.
+      if (zoomedIn())
+        pending = window.setTimeout(() => flyFromLog(i, 1), 220);
+    };
+    const out = (e: PointerEvent) => {
+      const row =
+        e.target instanceof Element ? e.target.closest(ROW) : null;
+      if (!row) return;
+      if (e.relatedTarget instanceof Node && row.contains(e.relatedTarget))
+        return;
+      window.clearTimeout(pending);
+      setChosen(-1);
+    };
+    const focus = (e: FocusEvent) => {
+      const i = indexOf(e.target);
+      if (i < 0) return;
+      setChosen(i);
+      flyFromLog(i, FLY_ZOOM);
+    };
+    const blur = (e: FocusEvent) => {
+      if (indexOf(e.target) >= 0 && indexOf(e.relatedTarget) < 0)
+        setChosen(-1);
+    };
+    document.addEventListener("pointerover", over);
+    document.addEventListener("pointerout", out);
+    document.addEventListener("focusin", focus);
+    document.addEventListener("focusout", blur);
+    return () => {
+      window.clearTimeout(pending);
+      document.removeEventListener("pointerover", over);
+      document.removeEventListener("pointerout", out);
+      document.removeEventListener("focusin", focus);
+      document.removeEventListener("focusout", blur);
+    };
+  }, []);
+
+  // Rings on the plate and in the log follow the choice and the reticle.
+  React.useEffect(() => {
+    const c = content.current;
+    if (!c) return;
+    for (const el of c.querySelectorAll("[data-event],[data-vertex]")) {
+      const n = Number(
+        el.getAttribute("data-event") ?? el.getAttribute("data-vertex")
+      );
+      el.toggleAttribute("data-chosen", n === chosen);
+      el.toggleAttribute("data-reticle", n === reticle);
+    }
+    for (const row of document.querySelectorAll<HTMLElement>(ROW)) {
+      row.toggleAttribute(
+        "data-reticle",
+        Number(row.dataset.index) === reticle
+      );
+    }
+  }, [chosen, reticle]);
+
+  React.useEffect(() => stop, []);
+
+  const current = reticle >= 0 ? events[reticle] : undefined;
+
+  return (
+    <div className="fd-table-stage">
+      <div
+        ref={setViewport}
+        {...pz.viewportProps}
+        role="group"
+        aria-label={label}
+        aria-describedby={helpId}
+        data-view={view}
+        className="fd-table-viewport"
+        onPointerDown={stop}
+        onWheel={stop}
+        onKeyDown={(event) => {
+          if (event.key === "Enter" && event.target === event.currentTarget) {
+            if (current) {
+              event.preventDefault();
+              router.push(projectHref(current.slug));
+            }
+            return;
+          }
+          if (event.target === event.currentTarget) stop();
+          pz.viewportProps.onKeyDown(event);
+        }}
+        onClick={(event) => {
+          const mark =
+            event.target instanceof Element
+              ? event.target.closest<HTMLElement>("[data-event]")
+              : null;
+          const i = Number(mark?.dataset.event ?? -1);
+          if (mark && Number.isInteger(i) && i >= 0) {
+            setChosen(i);
+            flyTo(i, FLY_ZOOM);
+          }
+        }}
+      >
+        <div ref={setContent} className="fd-table-plate">
+          <div className="fd-depth">
+            <div className="fd-depth-stage">{children}</div>
+          </div>
+        </div>
+        <svg
+          aria-hidden
+          focusable="false"
+          viewBox="-40 -40 80 80"
+          className="fd-reticle"
+        >
+          <circle r="17" />
+          <path d="M-38 0H-22M22 0H38M0 -38V-22M0 22V38M-4 0H4M0 -4V4" />
+        </svg>
+        <p id={helpId} className="sr-only">
+          Drag, or use the arrow keys, to move the plate under the reticle;
+          plus and minus zoom the projector and 0 shows the whole plate. Enter
+          opens the event in the reticle.
+        </p>
+      </div>
+
+      <div className="fd-table-bar">
+        <p className="fd-table-readout" aria-hidden>
+          <span>
+            X <span ref={coordsRef}>0500.0 Y 0250.0</span> mm
+          </span>
+          <span>
+            Proj. ×<span ref={zoomRef}>1.0</span>
+          </span>
+          <span className="max-md:hidden">
+            Roll {plate.roll} · Fr {plate.picture}
+          </span>
+        </p>
+        <div className="fd-table-tools">
+          <fieldset className="fd-views">
+            <legend className="sr-only">Camera</legend>
+            {VIEWS.map((v) => (
+              <label key={v.id} className="fd-view">
+                <input
+                  type="radio"
+                  name="fd-view"
+                  value={v.id}
+                  checked={view === v.id}
+                  onChange={() => setView(v.id)}
+                  data-voice="tap"
+                  className="sr-only"
+                />
+                <span>{v.label}</span>
+              </label>
+            ))}
+          </fieldset>
+          <span className="fd-zoom">
+            <button
+              type="button"
+              aria-label="Zoom out"
+              onClick={() => {
+                stop();
+                pz.zoomBy(1 / 1.4);
+              }}
+            >
+              −
+            </button>
+            <button
+              type="button"
+              aria-label="Zoom in"
+              onClick={() => {
+                stop();
+                pz.zoomBy(1.4);
+              }}
+            >
+              +
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                stop();
+                pz.set({ scale: minScale });
+              }}
+              className="fd-zoom-all"
+            >
+              Whole plate
+            </button>
+          </span>
+        </div>
+      </div>
+
+      <p aria-live="polite" className={cn("fd-table-found", current && "is-on")}>
+        {current ? (
+          <>
+            <span className="label">In the reticle · {current.figure}</span>{" "}
+            <Link
+              href={projectHref(current.slug)}
+              transitionTypes={forwardTypes()}
+              className="fd-found-link"
+            >
+              {current.name}
+            </Link>
+          </>
+        ) : (
+          <span className="label">
+            Bring a vertex under the reticle to read it
+          </span>
+        )}
+      </p>
+    </div>
+  );
+}

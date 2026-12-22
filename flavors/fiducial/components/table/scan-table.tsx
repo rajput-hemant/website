@@ -1,0 +1,177 @@
+import type * as React from "react";
+import {
+  DEPTH_BANDS,
+  depthBand,
+  drawChamber,
+  type DepthBand,
+  type Drawing,
+  type DrawnTrack,
+} from "@/flavors/fiducial/lib/chamber/drawing";
+import type {
+  ChamberEvent,
+  EventSource,
+} from "@/flavors/fiducial/lib/chamber/events";
+import { chamberModel, figureOf } from "@/flavors/fiducial/lib/chamber/model";
+import { cssVars } from "@/flavors/fiducial/lib/utils";
+
+import { TableStage, type TableEvent } from "./table-stage";
+
+const pct = (n: number) => `${(n * 100).toFixed(3)}%`;
+
+/** Bubble spacing and size by how hard the particle ionises the liquid. */
+function bubbles(t: DrawnTrack): { width: number; dash: string } {
+  if (t.kind === "fiducial") return { width: 1.1, dash: "none" };
+  if (t.kind === "beam") return { width: 1, dash: "0.9 1.5" };
+  if (t.ion > 0.12) return { width: 1.55, dash: "1.1 0.9" };
+  if (t.ion > 0.05) return { width: 1.3, dash: "0.9 1.2" };
+  return { width: 1.15, dash: "0.8 1.5" };
+}
+
+/** One depth layer of the plate: the tracks that lie at that depth. */
+function Layer({
+  drawing,
+  band,
+  id,
+}: {
+  drawing: Drawing;
+  band: DepthBand;
+  id: string;
+}) {
+  const tracks = drawing.tracks.filter((t) => depthBand(t) === band);
+  return (
+    <svg
+      viewBox={`0 0 ${drawing.width} ${drawing.height}`}
+      aria-hidden
+      focusable="false"
+      data-band={band}
+      className="fd-layer"
+    >
+      <g clipPath={`url(#${id}-window)`} className="fd-tracks">
+        {tracks.map((t, i) => {
+          const b = bubbles(t);
+          return (
+            <path
+              key={i}
+              d={t.d}
+              strokeWidth={b.width}
+              strokeDasharray={b.dash}
+              data-event={t.event >= 0 ? t.event : undefined}
+            />
+          );
+        })}
+      </g>
+    </svg>
+  );
+}
+
+/**
+ * The projects index as the scanning table: the whole frame projected on
+ * the table at full size, its tracks in layers through the depth of the
+ * chamber, every event circled at its vertex. The plate is a drawing
+ * (server SVG, so it is the first paint, the print and the no-script
+ * table); `TableStage` adds the pan, the projector's zoom, the reticle and
+ * the three camera views. Everything here is aria-hidden: the scanning log
+ * beside it is the list.
+ */
+export function ScanTable({
+  sources,
+  events,
+  label,
+  idPrefix,
+  empty,
+}: {
+  sources: readonly EventSource[];
+  events: readonly ChamberEvent[];
+  /** What the viewport is called to assistive tech. */
+  label: string;
+  idPrefix: string;
+  /** Shown stamped on the plate when there are no events. */
+  empty?: React.ReactNode;
+}) {
+  const model = chamberModel(sources, "wide");
+  const drawing = drawChamber(model);
+  const { width, height, glow } = drawing;
+  const table: TableEvent[] = drawing.labels.map((l) => ({
+    index: l.index,
+    figure: figureOf(l.index),
+    name: events[l.index]?.name || events[l.index]?.slug || "Untitled",
+    slug: events[l.index]?.slug ?? "",
+    vu: l.vx / width,
+    vv: l.vy / height,
+  }));
+  return (
+    <TableStage
+      events={table}
+      label={label}
+      plate={{ width, height, roll: model.roll, picture: model.picture }}
+    >
+      <svg
+        viewBox={`0 0 ${width} ${height}`}
+        aria-hidden
+        focusable="false"
+        data-band="glass"
+        className="fd-layer"
+      >
+        <defs>
+          <radialGradient
+            id={`${idPrefix}-glow`}
+            gradientUnits="userSpaceOnUse"
+            cx={glow.cx}
+            cy={glow.cy}
+            r={Math.max(glow.rx, glow.ry)}
+            gradientTransform={`translate(${glow.cx} ${glow.cy}) scale(1 ${(glow.ry / Math.max(glow.rx, glow.ry)).toFixed(3)}) translate(${-glow.cx} ${-glow.cy})`}
+          >
+            <stop offset="0" className="fd-stop-lit" />
+            <stop offset="0.7" className="fd-stop-liquid" />
+            <stop offset="1" className="fd-stop-edge" />
+          </radialGradient>
+          <clipPath id={`${idPrefix}-window`}>
+            <path d={drawing.window} />
+          </clipPath>
+        </defs>
+        <path d={drawing.window} fill={`url(#${idPrefix}-glow)`} />
+      </svg>
+      {DEPTH_BANDS.map((band) => (
+        <Layer key={band} drawing={drawing} band={band} id={idPrefix} />
+      ))}
+      <svg
+        viewBox={`0 0 ${width} ${height}`}
+        aria-hidden
+        focusable="false"
+        data-band="body"
+        className="fd-layer"
+      >
+        <path
+          d={`M0 0H${width}V${height}H0Z${drawing.window}`}
+          fillRule="evenodd"
+          className="fd-film"
+        />
+        <path d={drawing.window} className="fd-rim" />
+      </svg>
+      <div aria-hidden data-band="marks" className="fd-layer">
+        {drawing.labels.map((l) => (
+          <span
+            key={l.index}
+            data-event={l.index}
+            className="fd-table-mark"
+            style={cssVars({ "--u": pct(l.u), "--v": pct(l.v) })}
+          >
+            {figureOf(l.index)}
+          </span>
+        ))}
+        {drawing.labels.map((l) => (
+          <span
+            key={`v${l.index}`}
+            data-vertex={l.index}
+            className="fd-table-vertex"
+            style={cssVars({
+              "--u": pct(l.vx / width),
+              "--v": pct(l.vy / height),
+            })}
+          />
+        ))}
+      </div>
+      {empty ? <div className="fd-table-empty">{empty}</div> : null}
+    </TableStage>
+  );
+}
