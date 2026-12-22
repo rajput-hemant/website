@@ -786,6 +786,24 @@
   html:not([data-motion]) *::before,
   html:not([data-motion]) *::after {
     animation-duration: 1ms !important;
+  }
+
+  /*
+   * Only what already transitions gets shorter: a duration on everything
+   * would ease every property (the 404's body margin as its error shell
+   * swaps for the page, a layout shift) whose transition-property is "all".
+   */
+  html:not([data-motion])
+    :is(
+      [class*="transition"],
+      .hw-key,
+      .press,
+      .memory-link,
+      .rev-row,
+      .ecn,
+      .product-leader,
+      .product-part-tick
+    ) {
     transition-duration: 120ms !important;
   }
 }
