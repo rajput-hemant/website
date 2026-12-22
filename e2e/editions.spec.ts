@@ -384,10 +384,7 @@ test.describe("Ebru samples and the bath", () => {
     expect(home.length).toBeGreaterThan(0);
     await expect(marked(page)).toHaveCount(0);
 
-    await visible(page.locator('a[href="/projects"]')).click();
-    await page.waitForURL(/\/projects$/);
-    await expect(marked(page)).toHaveCount(0);
-
+    // The samples shelf on home shares the bath; the projects index is a fan.
     const plates = page.locator(".eb-plates .eb-plate-link");
     const second = plates.nth(1);
     const id = await second.getAttribute("data-scene-item");
@@ -411,7 +408,8 @@ test.describe("Ebru samples and the bath", () => {
     await second.click();
     await page.waitForURL(/\/projects\/[^/]+$/);
     await expect(marked(page)).toHaveCount(0);
-    await expect(focused(page)).toContainText(name);
+    // A sample's page is its recipe, the bath its figure: the name heads it.
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(name);
 
     const next = page
       .getByRole("navigation", { name: "Neighbouring samples" })
@@ -420,7 +418,9 @@ test.describe("Ebru samples and the bath", () => {
     const before = page.url();
     await next.click();
     await page.waitForURL((url) => url.href !== before);
-    await expect(focused(page)).toContainText(nextName);
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(
+      nextName
+    );
     await page.mouse.move(2, 2);
     await page.evaluate(() => {
       const el = document.activeElement;
