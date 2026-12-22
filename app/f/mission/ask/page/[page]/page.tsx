@@ -3,9 +3,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Feed } from "@/flavors/mission/components/ask/feed";
 import { Pagination } from "@/flavors/mission/components/ask/pagination";
+import { ManualHead } from "@/flavors/mission/components/site/manual-head";
 import { Page } from "@/flavors/mission/components/site/page";
 import { Container } from "@/flavors/mission/components/ui/container";
-import { PageHeader } from "@/flavors/mission/components/ui/page-header";
 
 import {
   askListMetadata,
@@ -40,9 +40,9 @@ export default async function AskListPage({
   return (
     <Page>
       <OwnerProvider>
-        <PageHeader
-          section={7}
-          kicker="Capcom"
+        <ManualHead
+          section="7.1"
+          job="Capcom · earlier transcripts"
           title="Earlier transcripts"
           lede={
             <>
@@ -53,8 +53,7 @@ export default async function AskListPage({
               .
             </>
           }
-          meta={[{ label: "Page", value: `${page} of ${pageCount}` }]}
-          scene={null}
+          facts={[{ label: "Page", value: `${page} of ${pageCount}` }]}
         />
         <Container className="mt-12">
           <Feed

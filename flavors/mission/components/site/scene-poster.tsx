@@ -1,10 +1,14 @@
-import { drawGlobe } from "@/flavors/mission/lib/scene/drawing";
+import {
+  drawGlobe,
+  type PosterMission,
+} from "@/flavors/mission/lib/scene/drawing";
 import {
   poses,
   viewFor,
   type Board,
   type SceneRoute,
 } from "@/flavors/mission/lib/scene/poses";
+import { STATE_LINE } from "@/flavors/mission/lib/scene/satellites";
 
 /**
  * The globe drawn flat, with the scene's own projection: the hidden-line
@@ -16,11 +20,14 @@ import {
 export function ScenePoster({
   route,
   board,
+  missions = [],
 }: {
   route: SceneRoute;
   board: Board;
+  /** The missions, on the pages that fly them. */
+  missions?: readonly PosterMission[] | undefined;
 }) {
-  const drawing = drawGlobe(board, poses[route]);
+  const drawing = drawGlobe(board, poses[route], board.now, missions);
   const v = viewFor(board);
   return (
     <svg
@@ -59,6 +66,23 @@ export function ScenePoster({
           />
         ) : null
       )}
+      {drawing.sats.map((sat, i) => (
+        <rect
+          key={i}
+          className={
+            sat.line === STATE_LINE.inflight
+              ? "st"
+              : sat.line === STATE_LINE.deorbited
+                ? "sm faint"
+                : "sm"
+          }
+          x={sat.at[0] - 0.024}
+          y={sat.at[1] - 0.024}
+          width="0.048"
+          height="0.048"
+          transform={`rotate(45 ${sat.at[0]} ${sat.at[1]})`}
+        />
+      ))}
       {drawing.site ? (
         <g className="st">
           <circle cx={drawing.site[0]} cy={drawing.site[1]} r="0.024" />

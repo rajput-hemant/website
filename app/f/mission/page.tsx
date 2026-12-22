@@ -6,7 +6,8 @@ import { Manifest } from "@/flavors/mission/components/projects/manifest";
 import { Page } from "@/flavors/mission/components/site/page";
 import { Container } from "@/flavors/mission/components/ui/container";
 import { SectionHead } from "@/flavors/mission/components/ui/section-head";
-import { flightPlan } from "@/flavors/mission/lib/flight";
+import { flightPlan, missionState } from "@/flavors/mission/lib/flight";
+import { STATE_LINE } from "@/flavors/mission/lib/scene/satellites";
 
 import {
   getExperience,
@@ -42,7 +43,15 @@ export default async function HomePage() {
 
   return (
     <Page>
-      <Hero profile={profile} flight={flight} />
+      <Hero
+        profile={profile}
+        flight={flight}
+        missions={selected.flatMap((p) =>
+          p.year === null
+            ? []
+            : [{ year: p.year, line: STATE_LINE[missionState[p.status]] }]
+        )}
+      />
 
       <Container
         as="section"

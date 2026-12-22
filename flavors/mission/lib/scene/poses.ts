@@ -25,11 +25,13 @@ export type Pose = {
   pitch: number;
   /** Which orbits burn red: those active today, all of them, or none. */
   lit: "now" | "all" | "none";
+  /** The missions fly as satellites (the pages that list them). */
+  sats?: boolean;
 };
 
 export const poses: Record<SceneRoute, Pose> = {
-  home: { yaw: 0, pitch: 0.3, lit: "now" },
-  projects: { yaw: -0.5, pitch: 0.22, lit: "now" },
+  home: { yaw: 0, pitch: 0.3, lit: "now", sats: true },
+  projects: { yaw: -0.25, pitch: 0.34, lit: "now", sats: true },
   work: { yaw: 0.4, pitch: 0.42, lit: "now" },
   lab: { yaw: -1.1, pitch: -0.2, lit: "none" },
   about: { yaw: 0, pitch: 0.12, lit: "now" },

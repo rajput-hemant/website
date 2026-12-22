@@ -21,7 +21,8 @@ import { ThemeToggle } from "./theme-toggle";
 
 /**
  * The head of the flight plan: the red plate and the name, sections 2.0 to
- * 5.0, then Resume, ⌘K, the Paper or Orbit switch and Customize. Under it
+ * 5.0 below lg (the thumb index takes over from there), then Resume, ⌘K,
+ * the Paper or Orbit switch and Customize. Under it
  * the telemetry strip: the plan's designation, the phase in flight, and the
  * MET clock from T-0. Below md the nav drops to a second row.
  */
@@ -62,9 +63,10 @@ export async function SiteHeader() {
             {site.name}
           </span>
         </Link>
+        {/* From lg the thumb index on the right edge is the primary nav. */}
         <nav
           aria-label="Primary"
-          className="col-span-2 row-start-2 -mx-gutter border-t border-rule px-gutter md:col-span-1 md:col-start-2 md:row-start-1 md:mx-0 md:border-0 md:px-0"
+          className="col-span-2 row-start-2 -mx-gutter border-t border-rule px-gutter md:col-span-1 md:col-start-2 md:row-start-1 md:mx-0 md:border-0 md:px-0 lg:hidden"
         >
           <NavLinks className="justify-between gap-2 pl-3 md:justify-start md:pl-0" />
         </nav>

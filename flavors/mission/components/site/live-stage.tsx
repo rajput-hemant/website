@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { LazySceneLoader } from "@/flavors/mission/components/scene/lazy-scene-loader";
+import type { PosterMission } from "@/flavors/mission/lib/scene/drawing";
 import {
   advanceBoard,
   encodeBoard,
@@ -21,10 +22,12 @@ import { ScenePoster } from "./scene-poster";
 export function LiveStage({
   route,
   board,
+  missions,
   className,
 }: {
   route: SceneRoute;
   board: Board;
+  missions?: readonly PosterMission[] | undefined;
   className?: string;
 }) {
   const today = useToday();
@@ -45,7 +48,7 @@ export function LiveStage({
         aria-hidden
         className="absolute inset-0 transition-opacity duration-(--duration-ui)"
       >
-        <ScenePoster route={route} board={live} />
+        <ScenePoster route={route} board={live} missions={missions} />
       </div>
       <LazySceneLoader route={route} />
     </div>

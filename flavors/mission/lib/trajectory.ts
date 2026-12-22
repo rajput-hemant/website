@@ -23,6 +23,13 @@ export const WIDE: PlotSize = {
   gutter: 70,
   compact: false,
 };
+/** The narrow plot pinned as a strip: the same axis, flatter arcs. */
+export const STRIP: PlotSize = {
+  width: 358,
+  height: 140,
+  gutter: 30,
+  compact: true,
+};
 export const NARROW: PlotSize = {
   width: 358,
   height: 212,

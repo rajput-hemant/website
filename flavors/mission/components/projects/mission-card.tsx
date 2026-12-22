@@ -1,6 +1,10 @@
 import Link from "next/link";
 import { MissionPatch } from "@/flavors/mission/components/flight/patch";
 import { missionState, stateLabels } from "@/flavors/mission/lib/flight";
+import {
+  missionItem,
+  STATE_LINE,
+} from "@/flavors/mission/lib/scene/satellites";
 import { cn } from "@/flavors/mission/lib/utils";
 
 import { projectStatusLabels } from "@/lib/data/labels";
@@ -89,6 +93,12 @@ export function MissionCard({
         <StateLamp state={state} />
         {stateLabels[state]}
       </p>
+      {project.year !== null ? (
+        <span
+          hidden
+          {...missionItem(project.slug, project.year, STATE_LINE[state], code)}
+        />
+      ) : null}
       <p className="mt-3.5 max-w-[30ch] text-[0.96875rem] text-ink-soft max-sm:col-span-2">
         {project.tagline}
       </p>

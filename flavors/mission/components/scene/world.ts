@@ -12,6 +12,13 @@ import {
   type Board,
   type Pose,
 } from "@/flavors/mission/lib/scene/poses";
+import {
+  isDeorbited,
+  isInflight,
+  launchPoint,
+  satSlot,
+  yearOf,
+} from "@/flavors/mission/lib/scene/satellites";
 import { onScrub, scrubTime } from "@/flavors/mission/lib/scrub";
 import {
   BufferGeometry,
@@ -34,14 +41,22 @@ import {
 import { kick, motionOn, settle } from "@/lib/scene/clock";
 import { tokenColor, watchTheme } from "@/lib/scene/colors";
 import type { sceneInspect } from "@/lib/scene/inspect";
-import { dampKey, DEG } from "@/lib/scene/math";
-import { sceneStore } from "@/lib/scene/store";
+import { approach, dampKey, DEG } from "@/lib/scene/math";
+import {
+  input,
+  onSceneEvent,
+  sceneStore,
+  type SceneItem,
+} from "@/lib/scene/store";
 
 const N = 120;
 /** How far round the globe starts before it settles on the launch site. */
 const SETTLE_TURN = 1.3;
 
 const EMPTY: Board = { t0: 0, now: 0, orbits: [] };
+
+/** Ease out of the pad, into orbit. */
+const ease = (p: number) => 1 - Math.pow(1 - p, 3);
 
 const sph = (lat: number, lon: number, r = 1) =>
   new Vector3(
@@ -72,6 +87,29 @@ function ring(r: number, n: number) {
   }
   return p;
 }
+
+/** Points along a launch arc, and along the capcom signal. */
+const ARC = 28;
+/** How long a launch takes, and the signal's whole flight, in seconds. */
+const LAUNCH_S = 1.1;
+const SIGNAL_S = 1.6;
+/** Pointer reach for picking a satellite, in CSS px. */
+const PICK_PX = 16;
+
+type Sat = {
+  id: string;
+  href: string | null;
+  year: number;
+  line: number | null;
+  slot: [number, number, number];
+  mesh: Mesh;
+  arc: Line<BufferGeometry, LineBasicMaterial>;
+  positions: Float32Array;
+  /** Launch progress, 0 on the pad to 1 in orbit. */
+  p: number;
+  /** The arc as drawn, so it is rewritten only when it moves. */
+  drawn: number;
+};
 
 type OrbitMesh = {
   line: Line<BufferGeometry, LineBasicMaterial>;
@@ -146,6 +184,17 @@ export function createWorld(
   rig.add(site);
 
   const craftGeometry = new OctahedronGeometry(0.05);
+  const satGeometry = new OctahedronGeometry(0.034);
+  const satInk = new MeshBasicMaterial();
+  const satFaint = new MeshBasicMaterial({ transparent: true, opacity: 0.45 });
+  const arcMat = new LineBasicMaterial({ transparent: true, opacity: 0.85 });
+  const arcHot = new LineBasicMaterial();
+  let sats: Sat[] = [];
+  let satKey = "";
+  let active: string | null = null;
+  let picked: string | null = null;
+  const point: [number, number, number] = [0, 0, 0];
+  const world = new Vector3();
   let orbits: OrbitMesh[] = [];
   let board: Board = EMPTY;
   let boardKey: string | null = null;
@@ -200,6 +249,187 @@ export function createWorld(
     light();
   };
 
+  const buildSats = (items: SceneItem[]) => {
+    const missions = items.filter((item) => item.id.startsWith("mission:"));
+    const key = missions
+      .map((m) => `${m.id}:${m.weight}:${m.line ?? ""}`)
+      .join("|");
+    if (key === satKey) return;
+    satKey = key;
+    for (const sat of sats) {
+      sat.mesh.removeFromParent();
+      sat.arc.removeFromParent();
+      sat.arc.geometry.dispose();
+    }
+    const first = Math.min(...missions.map((m) => m.weight));
+    sats = missions.map((m, i) => {
+      const slot = satSlot(i, missions.length, m.weight, first);
+      const mesh = new Mesh(
+        satGeometry,
+        isDeorbited(m.line) ? satFaint : isInflight(m.line) ? redFill : satInk
+      );
+      mesh.position.set(slot[0], slot[1], slot[2]);
+      mesh.visible = false;
+      rig.add(mesh);
+      const positions = new Float32Array((ARC + 1) * 3);
+      const geometry = new BufferGeometry();
+      geometry.setAttribute(
+        "position",
+        new Float32BufferAttribute(positions, 3)
+      );
+      geometry.setDrawRange(0, 0);
+      const arc = new Line(geometry, arcMat);
+      arc.visible = false;
+      rig.add(arc);
+      return {
+        id: m.id,
+        href: m.href,
+        year: m.weight,
+        line: m.line,
+        slot,
+        mesh,
+        arc,
+        positions,
+        p: 0,
+        drawn: -1,
+      };
+    });
+  };
+
+  /** Rewrites a launch arc from the pad to `p` of the way, in place. */
+  const drawArc = (sat: Sat) => {
+    const attr = sat.arc.geometry.getAttribute("position");
+    const count = Math.max(2, Math.round(sat.p * ARC) + 1);
+    for (let k = 0; k < count; k++) {
+      launchPoint(sat.slot, (k / (count - 1)) * ease(sat.p), point);
+      sat.positions[k * 3] = point[0];
+      sat.positions[k * 3 + 1] = point[1];
+      sat.positions[k * 3 + 2] = point[2];
+    }
+    attr.array.set(sat.positions);
+    attr.needsUpdate = true;
+    sat.arc.geometry.setDrawRange(0, count);
+    sat.drawn = sat.p;
+  };
+
+  /** Launches, the lit arc of the active mission, and picking; returns whether anything moves. */
+  const flySats = (dt: number, width: number, height: number) => {
+    const on = pose.sats === true;
+    const now = yearOf(board.t0, T);
+    const step = motionOn() ? dt / LAUNCH_S : 1;
+    let busy = false;
+    let near: string | null = null;
+    let best = PICK_PX * PICK_PX;
+    for (const sat of sats) {
+      const target = on && sat.year <= now ? 1 : 0;
+      const before = sat.p;
+      sat.p = approach(sat.p, target, step);
+      if (sat.p !== before) busy = true;
+      const flying = sat.p > 0 && sat.p < 1;
+      const lit = sat.id === active;
+      sat.mesh.visible = sat.p > 0;
+      if (sat.p > 0) {
+        launchPoint(sat.slot, ease(sat.p), point);
+        sat.mesh.position.set(point[0], point[1], point[2]);
+        const scale = lit ? 1.9 : 1;
+        sat.mesh.scale.set(scale, scale, scale);
+        sat.mesh.material = lit
+          ? redFill
+          : isDeorbited(sat.line)
+            ? satFaint
+            : isInflight(sat.line)
+              ? redFill
+              : satInk;
+      }
+      sat.arc.visible = sat.p > 0 && (flying || lit);
+      sat.arc.material = lit ? arcHot : arcMat;
+      if (sat.arc.visible && sat.drawn !== sat.p) drawArc(sat);
+
+      // The pointer picks the nearest satellite on screen.
+      if (input.inside && sat.p === 1) {
+        sat.mesh.getWorldPosition(world).project(camera);
+        if (world.z < 1) {
+          const dx = (world.x - input.px) * width * 0.5;
+          const dy = (world.y - input.py) * height * 0.5;
+          const d = dx * dx + dy * dy;
+          if (d < best) {
+            best = d;
+            near = sat.id;
+          }
+        }
+      }
+    }
+    if (near !== picked) {
+      picked = near;
+      if (host) host.style.cursor = near ? "pointer" : "";
+      syncActive();
+    }
+    return busy;
+  };
+
+  /** The row under the pointer or focus wins; else the satellite under the pointer. */
+  const syncActive = () => {
+    const hovered = sceneStore.getState().hovered;
+    const next =
+      pose.sats && hovered?.startsWith("mission:") ? hovered : picked;
+    if (next === active) return;
+    active = next;
+    sceneStore.setState({ active });
+    kick();
+  };
+
+  /*
+   * Capcom: a transmission goes up from the launch site as one signal arc
+   * to the farthest orbit, then fades. One tween, then the clock sleeps.
+   */
+  const signalPositions = new Float32Array((ARC + 1) * 3);
+  const signalGeometry = new BufferGeometry();
+  signalGeometry.setAttribute(
+    "position",
+    new Float32BufferAttribute(signalPositions, 3)
+  );
+  signalGeometry.setDrawRange(0, 0);
+  const signalMat = new LineBasicMaterial({ transparent: true, opacity: 0 });
+  const signal = new Line(signalGeometry, signalMat);
+  signal.visible = false;
+  rig.add(signal);
+  const signalSlot: [number, number, number] = [0, 0, 0];
+  let signalT = 1;
+  const offEvent = onSceneEvent((event) => {
+    if (event.type !== "ask:sent") return;
+    const top = satSlot(0, 1, 0, 0);
+    const lift = 1.9 / Math.hypot(top[0], top[1], top[2]);
+    signalSlot[0] = top[0] * lift;
+    signalSlot[1] = top[1] * lift + 0.35;
+    signalSlot[2] = top[2] * lift;
+    signalT = motionOn() ? 0 : 1;
+    kick();
+  });
+  const flySignal = (dt: number) => {
+    if (signalT >= 1) {
+      signal.visible = false;
+      return false;
+    }
+    signalT = Math.min(1, signalT + dt / SIGNAL_S);
+    const draw = Math.min(1, signalT / 0.5);
+    const count = Math.max(2, Math.round(draw * ARC) + 1);
+    for (let k = 0; k < count; k++) {
+      launchPoint(signalSlot, (k / (count - 1)) * draw, point);
+      signalPositions[k * 3] = point[0];
+      signalPositions[k * 3 + 1] = point[1];
+      signalPositions[k * 3 + 2] = point[2];
+    }
+    const attr = signalGeometry.getAttribute("position");
+    attr.array.set(signalPositions);
+    attr.needsUpdate = true;
+    signalGeometry.setDrawRange(0, count);
+    signalMat.opacity = signalT < 0.5 ? 1 : 1 - (signalT - 0.5) / 0.5;
+    signal.visible = true;
+    return signalT < 1;
+  };
+
+  let host: HTMLElement | null = null;
+
   const setBoard = (value: string | null) => {
     if (value === boardKey) return;
     boardKey = value;
@@ -220,11 +450,17 @@ export function createWorld(
     limbMat.color.set(colors.ink);
     redLine.color.set(colors.red);
     redFill.color.set(colors.red);
+    satInk.color.set(colors.ink);
+    satFaint.color.set(colors.ink);
+    arcMat.color.set(colors.ink);
+    arcHot.color.set(colors.red);
+    signalMat.color.set(colors.red);
     light();
     kick();
   };
 
   setBoard(sceneStore.getState().board);
+  buildSats(sceneStore.getState().items);
   paint();
   const offTheme = watchTheme(paint);
 
@@ -246,6 +482,9 @@ export function createWorld(
       light();
     }
     if (state.board !== prev.board) setBoard(state.board);
+    if (state.items !== prev.items) buildSats(state.items);
+    if (state.hovered !== prev.hovered || state.route !== prev.route)
+      syncActive();
     kick();
   });
 
@@ -282,16 +521,27 @@ export function createWorld(
     camera.bottom = wide ? -view : -view / aspect;
     camera.updateProjectionMatrix();
 
+    busy = flySats(dt, width, height) || busy;
+    busy = flySignal(dt) || busy;
+
     renderer.render(scene, camera);
     settle(busy);
   }
 
   return {
     frame,
+    /** The canvas's current host, for the pointer cursor over a satellite. */
+    setHost(next: HTMLElement | null) {
+      host = next;
+      picked = null;
+    },
+    /** The satellite under the pointer, with its page, if any. */
+    picked: () => sats.find((sat) => sat.id === picked) ?? null,
     dispose() {
       offStore();
       offTheme();
       offScrub();
+      offEvent();
     },
   };
 }

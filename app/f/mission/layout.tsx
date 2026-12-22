@@ -8,6 +8,7 @@ import { DeferredShell } from "@/flavors/mission/components/site/deferred-shell"
 import { SiteFooter } from "@/flavors/mission/components/site/site-footer";
 import { SiteHeader } from "@/flavors/mission/components/site/site-header";
 import { SkipLink } from "@/flavors/mission/components/site/skip-link";
+import { ThumbTabs } from "@/flavors/mission/components/site/thumb-tabs";
 import { fontVariables } from "@/flavors/mission/lib/fonts";
 import { prefsScript } from "@/flavors/mission/lib/prefs-script";
 
@@ -62,6 +63,7 @@ export default async function MissionLayout({
           <SkipLink />
           <PrefsSync />
           <SiteHeader />
+          <ThumbTabs />
           {children}
           <SiteFooter />
           <CommandMenu />

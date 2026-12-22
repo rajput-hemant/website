@@ -1,15 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { posters } from "@/flavors/mission/components/lab/experiments";
+import { ManualHead } from "@/flavors/mission/components/site/manual-head";
 import { Page } from "@/flavors/mission/components/site/page";
 import { Container } from "@/flavors/mission/components/ui/container";
-import { PageHeader } from "@/flavors/mission/components/ui/page-header";
-import { flightPlan } from "@/flavors/mission/lib/flight";
-import { boardFor } from "@/flavors/mission/lib/scene/poses";
 
 import { labExperiments } from "@/content/lab";
 import { sitePage } from "@/content/site";
-import { getExperience, getProjects } from "@/lib/data";
 import { labStatusLabels } from "@/lib/data/labels";
 import { pageMetadata } from "@/lib/metadata";
 import { pad2 } from "@/lib/pad2";
@@ -21,57 +18,64 @@ export function generateMetadata(): Promise<Metadata> {
 }
 
 /** Ground tests: each experiment runs on its own stand; the index shows static posters only. */
-export default async function LabPage() {
-  const [projects, experience] = await Promise.all([
-    getProjects(),
-    getExperience(),
-  ]);
+export default function LabPage() {
   return (
     <Page>
-      <PageHeader
-        section={4}
-        kicker="Ground tests"
+      <ManualHead
+        section="4.0"
+        job="Ground tests · stand log"
         title={page.title}
         lede={page.description}
-        meta={[
+        facts={[
           {
             label: "On the stand",
             value: `${labExperiments.length} ${labExperiments.length === 1 ? "test" : "tests"}`,
           },
+          { label: "Flown", value: "None" },
         ]}
-        scene={{
-          route: "lab",
-          board: boardFor(flightPlan(experience, projects, new Date())),
-          caption: "Turned away from the launch site: these never flew.",
-        }}
       />
       <Container className="mt-section">
-        <ul className="grid gap-x-7 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
+        <div
+          aria-hidden
+          className="hidden grid-cols-[5rem_minmax(0,16rem)_minmax(0,1fr)_9rem] gap-x-7 border-b-2 border-ink pb-2 label text-ink-faint md:grid"
+        >
+          <span>Stand</span>
+          <span>Article</span>
+          <span>Test</span>
+          <span className="text-right">Result</span>
+        </div>
+        <ol className="stand-log">
           {labExperiments.map((experiment, i) => {
             const Poster = posters[experiment.slug];
             return (
-              <li key={experiment.slug}>
-                <Link href={`/lab/${experiment.slug}`} className="group block">
-                  <div className="aspect-video overflow-hidden border border-rule-strong bg-panel transition-transform duration-300 ease-out motion:fine:group-hover:-translate-y-1">
-                    <Poster />
-                  </div>
-                  <p className="mt-6 flex items-center justify-between gap-3 label">
-                    <span>
-                      GT-{pad2(i + 1)} · {experiment.year}
-                    </span>
-                    <span>{labStatusLabels[experiment.status]}</span>
-                  </p>
-                  <h2 className="mt-2 text-h3 transition-colors duration-(--duration-ui) ease-out fine:group-hover:text-signal">
-                    {experiment.title}
+              <li key={experiment.slug} className="stand-row group">
+                <p className="stand-no">
+                  <span className="sr-only">Stand </span>GT-{pad2(i + 1)}
+                </p>
+                <div className="stand-article">
+                  <Poster />
+                </div>
+                <div className="min-w-0">
+                  <h2 className="text-h3">
+                    <Link
+                      href={`/lab/${experiment.slug}`}
+                      className="stand-link transition-colors duration-(--duration-ui) ease-out fine:group-hover:text-signal"
+                    >
+                      {experiment.title}
+                    </Link>
                   </h2>
-                  <p className="mt-2 text-[0.9375rem] leading-snug text-ink-soft">
+                  <p className="mt-2 max-w-[56ch] text-[0.9375rem] leading-snug text-ink-soft">
                     {experiment.description}
                   </p>
-                </Link>
+                </div>
+                <p className="stand-result">
+                  <span>{labStatusLabels[experiment.status]}</span>
+                  <span className="text-ink-faint">{experiment.year}</span>
+                </p>
               </li>
             );
           })}
-        </ul>
+        </ol>
       </Container>
     </Page>
   );

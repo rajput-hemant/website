@@ -8,11 +8,12 @@ import {
   readout,
   type Flight,
 } from "@/flavors/mission/lib/flight";
-import { setScrub } from "@/flavors/mission/lib/scrub";
+import { onScrub as onScrubStore, setScrub } from "@/flavors/mission/lib/scrub";
 import { useToday } from "@/flavors/mission/lib/today";
 import {
   NARROW,
   plotFor,
+  STRIP,
   timeAt,
   WIDE,
   xAt,
@@ -234,11 +235,20 @@ export function Trajectory({
   flight: planned,
   figure = 2,
   headingLevel = "h2",
+  band = false,
+  linkPhases = false,
+  aside,
   className,
 }: {
   flight: Flight;
   figure?: number;
   headingLevel?: "h2" | "h3";
+  /** Pinned as the page's spine: the flat strip on a phone, the list from lg. */
+  band?: boolean;
+  /** Each phase in the list links to its briefing (`#id`). */
+  linkPhases?: boolean;
+  /** A figure between the plot and the list, from xl. */
+  aside?: React.ReactNode;
   className?: string;
 }) {
   const today = useToday();
@@ -249,7 +259,10 @@ export function Trajectory({
   const [scrub, setLocal] = React.useState<number | null>(null);
   const t = scrub ?? flight.now;
   const wide = React.useMemo(() => plotFor(flight, WIDE), [flight]);
-  const narrow = React.useMemo(() => plotFor(flight, NARROW), [flight]);
+  const narrow = React.useMemo(
+    () => plotFor(flight, band ? STRIP : NARROW),
+    [flight, band]
+  );
   const id = React.useId().replace(/[^a-zA-Z0-9-]/g, "");
   const r = readout(flight, t);
   const valueText = [r.head, r.active, r.text].filter(Boolean).join(" · ");
@@ -259,7 +272,14 @@ export function Trajectory({
     setLocal(next);
     setScrub(next);
   };
-  React.useEffect(() => () => setScrub(null), []);
+  // Others scrub too (the briefings on /work as they are read): follow them.
+  React.useEffect(() => {
+    const off = onScrubStore((next) => setLocal(next));
+    return () => {
+      off();
+      setScrub(null);
+    };
+  }, []);
 
   const label = "Scrub mission elapsed time, in months from launch";
   return (
@@ -272,7 +292,9 @@ export function Trajectory({
       <Heading className="flex flex-wrap justify-between gap-x-6 gap-y-1 label font-medium tracking-[0.06em] text-ink-soft lg:col-span-12">
         <span>
           <b className="font-semibold text-ink">Fig. {figure}</b>&nbsp;
-          Trajectory. One arc per phase, height = months served
+          <span className={band ? "max-md:hidden" : undefined}>
+            Trajectory. One arc per phase, height = months served
+          </span>
         </span>
         <span aria-hidden className="text-ink tabular-nums">
           {r.head}
@@ -285,7 +307,12 @@ export function Trajectory({
           · {r.text}
         </span>
       </Heading>
-      <div className="mt-2 min-w-0 lg:col-span-9">
+      <div
+        className={cn(
+          "mt-2 min-w-0 lg:col-span-9",
+          aside ? "xl:col-span-7" : null
+        )}
+      >
         <PlotSvg
           plot={wide}
           flight={flight}
@@ -307,9 +334,17 @@ export function Trajectory({
           className="md:hidden"
         />
       </div>
+      {aside ? (
+        <div className="hidden min-w-0 self-end xl:col-span-2 xl:block">
+          {aside}
+        </div>
+      ) : null}
       <ol
         aria-label="Mission phases"
-        className="mt-5 self-end lg:col-span-3 lg:mt-0"
+        className={cn(
+          "mt-5 self-end lg:col-span-3 lg:mt-0",
+          band && "max-lg:hidden"
+        )}
       >
         {flight.phases.map((phase) => {
           const on = isActive(phase, t);
@@ -322,9 +357,18 @@ export function Trajectory({
               <b className="font-mono text-[0.6875rem] leading-[1.3] font-semibold text-ink-faint group-data-on:text-signal">
                 {phase.code}
               </b>
-              <span className="font-display text-[0.84375rem] leading-[1.15] font-bold group-data-on:text-signal">
-                {phase.company}
-              </span>
+              {linkPhases ? (
+                <a
+                  href={`#${phase.id}`}
+                  className="-my-1 inline-block py-1 font-display text-[0.84375rem] leading-[1.15] font-bold group-data-on:text-signal fine:hover:underline"
+                >
+                  {phase.company}
+                </a>
+              ) : (
+                <span className="font-display text-[0.84375rem] leading-[1.15] font-bold group-data-on:text-signal">
+                  {phase.company}
+                </span>
+              )}
               <i className="font-mono text-[0.625rem] leading-[1.3] tracking-[0.04em] text-ink-faint not-italic">
                 {phaseSpan(flight, phase)}
               </i>

@@ -19,7 +19,11 @@ const turn = sceneInspect({
   onWake: () => kick(),
 });
 
-type Session = { canvas: HTMLCanvasElement; renderer: WebGLRenderer };
+type Session = {
+  canvas: HTMLCanvasElement;
+  renderer: WebGLRenderer;
+  world: ReturnType<typeof createWorld>;
+};
 
 let session: Session | null = null;
 let size = { width: 1, height: 1 };
@@ -42,7 +46,7 @@ function ensureSession(tier: LiveTier): Session {
   renderer.setClearColor(0x000000, 0);
   const world = createWorld(renderer, turn);
   startClock((time) => world.frame(size.width, size.height, time));
-  session = { canvas, renderer };
+  session = { canvas, renderer, world };
   return session;
 }
 
@@ -51,23 +55,54 @@ function ensureSession(tier: LiveTier): Session {
  * the inspect, which also keeps the page's vertical touch scroll.
  */
 function bindInput(host: HTMLElement) {
-  const move = (e: PointerEvent) => {
+  session?.world.setHost(host);
+  let downX = 0;
+  let downY = 0;
+  const at = (e: PointerEvent) => {
     const r = host.getBoundingClientRect();
     input.px = ((e.clientX - r.left) / r.width) * 2 - 1;
     input.py = -(((e.clientY - r.top) / r.height) * 2 - 1);
+  };
+  const move = (e: PointerEvent) => {
+    at(e);
     input.inside = e.pointerType !== "touch";
+    // Picking a satellite needs a frame; the clock sleeps again once still.
+    if (input.inside) kick();
   };
   const leave = () => {
     input.inside = false;
+    kick();
+  };
+  const down = (e: PointerEvent) => {
+    downX = e.clientX;
+    downY = e.clientY;
+    // A tap picks too: a finger has no hover.
+    if (e.pointerType === "touch") {
+      at(e);
+      input.inside = true;
+      kick();
+    }
+  };
+  // A click (never the end of a drag) on a satellite opens its mission.
+  const click = (e: MouseEvent) => {
+    if (Math.hypot(e.clientX - downX, e.clientY - downY) > 6) return;
+    const sat = session?.world.picked();
+    const go = sceneStore.getState().navigate;
+    if (sat?.href && go) go(sat.href);
   };
   host.addEventListener("pointermove", move);
   host.addEventListener("pointerleave", leave);
+  host.addEventListener("pointerdown", down);
+  host.addEventListener("click", click);
   const offTurn = turn.bindInput(host);
   return () => {
     offTurn();
     host.removeEventListener("pointermove", move);
     host.removeEventListener("pointerleave", leave);
+    host.removeEventListener("pointerdown", down);
+    host.removeEventListener("click", click);
     leave();
+    session?.world.setHost(null);
   };
 }
 

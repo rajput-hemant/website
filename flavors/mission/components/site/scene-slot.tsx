@@ -1,3 +1,4 @@
+import type { PosterMission } from "@/flavors/mission/lib/scene/drawing";
 import {
   SITE,
   type Board,
@@ -21,9 +22,12 @@ export function SceneSlot({
   caption,
   title = "Launch site and phase orbits",
   fill = false,
+  missions,
   className,
   stageClassName,
 }: {
+  /** The missions on the page, in its order, for the poster's satellites. */
+  missions?: readonly PosterMission[] | undefined;
   route: SceneRoute;
   board: Board;
   caption: string;
@@ -50,6 +54,7 @@ export function SceneSlot({
       <LiveStage
         route={route}
         board={board}
+        missions={missions}
         className={
           stageClassName ?? (fill ? "min-h-[18rem] flex-1" : "aspect-square")
         }

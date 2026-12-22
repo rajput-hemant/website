@@ -10,8 +10,9 @@ import { SiteIdentityText } from "@/components/semantic/identity/site-identity";
 import { MessageBody } from "./message-body";
 
 /**
- * One transmission on the capcom loop. A visitor's question is a slip clipped
- * to the board; the author's answer is set in ink beside it.
+ * One transmission on the capcom loop, as a radio exchange: a visitor calls
+ * as CAPCOM, the author answers as CREW, each transmission opened and
+ * closed by a Quindar tone (the pips). The answer is set in ink.
  */
 export function Message({
   by,
@@ -37,11 +38,19 @@ export function Message({
   return (
     <div className="grid min-w-0 gap-2">
       <div className="flex min-h-11 flex-wrap items-center gap-x-2.5 gap-y-1">
-        {owner ? (
-          <span className="rounded-none border-[1.5px] border-ink px-1.5 pt-1 pb-0.5 font-mono text-[0.625rem] leading-none font-semibold tracking-[0.1em] text-ink uppercase">
-            Author
-          </span>
-        ) : null}
+        {/* The loop's two ends: the ground calls as Capcom, the crew (the author) answers. */}
+        <span
+          className={cn(
+            "inline-flex items-center gap-1.5 rounded-none border-[1.5px] px-1.5 pt-1 pb-0.5 font-mono text-[0.625rem] leading-none font-semibold tracking-[0.1em] uppercase",
+            owner
+              ? "border-ink bg-ink text-ground"
+              : "border-signal text-signal"
+          )}
+        >
+          <i aria-hidden className="quindar" />
+          {owner ? "Crew" : "Capcom"}
+          {owner ? <span className="sr-only">, the author</span> : null}
+        </span>
         <span className="text-sm font-medium">
           {owner ? (
             <SiteIdentityText field="handle" />
@@ -89,6 +98,7 @@ export function Message({
         >
           {body}
         </MessageBody>
+        <i aria-hidden className="quindar quindar-out" />
       </div>
       {pending ? (
         <p className="text-sm text-ink-soft">

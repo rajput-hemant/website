@@ -6,6 +6,7 @@ import { Checklist } from "@/flavors/mission/components/ui/checklist";
 import { Container } from "@/flavors/mission/components/ui/container";
 import { RichText } from "@/flavors/mission/components/ui/rich-text";
 import { launchLabel, type Flight } from "@/flavors/mission/lib/flight";
+import type { PosterMission } from "@/flavors/mission/lib/scene/drawing";
 import { boardFor } from "@/flavors/mission/lib/scene/poses";
 
 import type { Profile } from "@/lib/data/types";
@@ -18,9 +19,12 @@ import type { Profile } from "@/lib/data/types";
 export function Hero({
   profile,
   flight,
+  missions,
 }: {
   profile: Profile;
   flight: Flight;
+  /** The missions shown below, flying over the globe as satellites. */
+  missions?: readonly PosterMission[] | undefined;
 }) {
   const [first = "", ...rest] = profile.name.split(" ");
   const [place = profile.location] = profile.location.split(",");
@@ -103,6 +107,7 @@ export function Hero({
       <SceneSlot
         route="home"
         board={boardFor(flight)}
+        missions={missions}
         fill
         caption="Inclination = months in phase × 4°. Node = start month."
         className="min-h-[24rem] lg:col-span-5 lg:border-l lg:border-rule lg:pl-6"
