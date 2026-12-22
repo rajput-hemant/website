@@ -65,3 +65,19 @@ export function endText(
     ? `End ${pad2(i + 1)} of ${summary.ends.length}, ${end.tech}, ${kindNames[end.kind]}`
     : "";
 }
+
+/**
+ * A kept pick outlives the page that kept it: it is remembered by its
+ * project's name, not its row, so a draft that lists the same projects on
+ * another page (or after a client navigation back) finds the same pick.
+ */
+export function pinKey(summary: DraftSummary, focus: Focus): string | null {
+  return focus?.type === "pick" ? (summary.picks[focus.i]?.name ?? null) : null;
+}
+
+/** The kept pick named by `key` in this draft, or null when it has none. */
+export function pinFrom(summary: DraftSummary, key: string | null): Focus {
+  if (!key) return null;
+  const i = summary.picks.findIndex((pick) => pick.name === key);
+  return i >= 0 ? { type: "pick", i } : null;
+}
