@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 
 import { projects } from "@/content/fallback";
 
@@ -10,6 +10,20 @@ import { gotoSettled } from "./support/site";
 editionContract("press", { listSelector: "[data-project-list]" });
 
 const first = projects[0];
+
+/**
+ * Presses a plate key until its radio is checked. The keys bind after
+ * hydration, and a settled network does not mean a hydrated page: on a busy
+ * machine the key can land before the listener exists and is lost (the
+ * radios themselves work before then, being native). Pressing the same
+ * plate again is harmless.
+ */
+async function pressUntilChecked(page: Page, key: string, radio: Locator) {
+  await expect(async () => {
+    if (!(await radio.isChecked())) await page.locator("body").press(key);
+    await expect(radio).toBeChecked({ timeout: 1_000 });
+  }).toPass({ timeout: 15_000 });
+}
 
 // The Press's own behaviours, on its two projects only.
 test.describe("press edition", () => {
@@ -62,12 +76,16 @@ test.describe("press edition", () => {
     await proof.getByText("P1", { exact: true }).click();
     await expect(proof.getByRole("radio", { name: /Interface/ })).toBeChecked();
 
-    await page.locator("body").press("2");
-    await expect(proof.getByRole("radio", { name: /Systems/ })).toBeChecked();
-    await page.locator("body").press("4");
-    await expect(
+    await pressUntilChecked(
+      page,
+      "2",
+      proof.getByRole("radio", { name: /Systems/ })
+    );
+    await pressUntilChecked(
+      page,
+      "4",
       proof.getByRole("radio", { name: /OK to print/ })
-    ).toBeChecked();
+    );
   });
 
   test("the loupe moves by keyboard and goes away on Escape", async ({
