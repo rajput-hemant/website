@@ -177,3 +177,70 @@ test("a finger held on the movement brings up the loupe; a swipe does not", asyn
   await touch("pointerup", x + 20, y + 10);
   await expect(ring).not.toHaveAttribute("data-on", "");
 });
+
+/** Whether `locator`'s box lies inside the viewport. */
+const onScreen = async (page: Page, selector: string) => {
+  const box = await page.locator(selector).first().boundingBox();
+  const size = page.viewportSize();
+  if (!box || !size) return false;
+  return box.y >= 0 && box.y + box.height <= size.height;
+};
+
+test("the register, its crown and the selected jewel share the first screen", async ({
+  page,
+  isMobile,
+}) => {
+  await gotoSettled(page, "/projects");
+  const turnOn = page.getByRole("button", { name: "Turn on" });
+  const box = await turnOn.boundingBox();
+  const size = page.viewportSize();
+  expect(box && size && box.y + box.height <= size.height).toBeTruthy();
+  // The card for the jewel at twelve is in view: in the dial, or between
+  // the turn buttons on a narrow case.
+  const link = page.getByRole("link", { name: /^Under the loupe/ }).first();
+  await expect(link).toBeInViewport();
+  if (isMobile) {
+    const crown = await page.locator(".register-crown").boundingBox();
+    expect(crown && size && crown.x + crown.width <= size.width).toBeTruthy();
+  }
+});
+
+test("the wound record keeps its dial, reading and buttons on one screen", async ({
+  page,
+  isMobile,
+}) => {
+  await gotoSettled(page, "/work");
+  await expect(
+    page.getByRole("button", { name: "A year back" })
+  ).toBeInViewport({
+    ratio: 1,
+  });
+  if (isMobile) {
+    await expect(page.locator("[data-wind-readout]")).toBeInViewport();
+    await expect(page.locator("[data-wind-readout]")).toContainText(
+      "Under the hand"
+    );
+  } else {
+    expect(await onScreen(page, "[data-wind-panel] > p")).toBe(true);
+  }
+});
+
+test("the rate log beats the movement's own balance", async ({ page }) => {
+  await gotoSettled(page, "/now");
+  await expect(page.locator("[data-scene-route='now']")).toHaveCount(1);
+  await expect(page.locator(".trace-mark[data-tip]").first()).toHaveAttribute(
+    "data-tip",
+    /\d{4}-\d{2}-\d{2} · /
+  );
+});
+
+test("the bench tray answers in its own well", async ({ page }) => {
+  await gotoSettled(page, "/about");
+  const readout = page.locator("[data-bench-readout]");
+  const tool = page.locator(".bench-tool[data-set]").first();
+  await tool.click();
+  await expect(readout.locator("a[href^='/projects/']").first()).toBeVisible();
+  await expect(
+    readout.locator(".bench-mini-stone[data-on]").first()
+  ).toHaveCount(1);
+});

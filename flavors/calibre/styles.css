@@ -120,7 +120,7 @@
   --font-display-italic:
     var(--font-bodoni-italic), "Bodoni Italic Stand-in", var(--font-display);
 
-  --text-spec: 0.8125rem;
+  --text-spec: 0.875rem;
   --text-spec--line-height: 1.25;
   --text-spec-lg: 0.9375rem;
   --text-spec-lg--line-height: 1.25;
@@ -439,6 +439,18 @@
     border-radius: 50%;
     cursor: pointer;
     pointer-events: auto;
+  }
+
+  /* However small the case, a stone takes a finger: a 28px target round it. */
+  .register-stone::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(100%, 1.75rem);
+    aspect-ratio: 1;
+    translate: -50% -50%;
+    border-radius: 50%;
   }
 
   .register-gem {
@@ -947,12 +959,48 @@
       0 2px 3px -1px rgb(0 0 0 / 0.25);
   }
 
-  /* Picked up off the tray. */
+  /* Picked up off the tray: it rises out of its recess, its shadow left below. */
   .bench-tool:is(.is-shown, [aria-pressed="true"]) {
     color: var(--color-ground);
     background: var(--color-steel);
-    box-shadow: 0 6px 12px -6px rgb(0 0 0 / 0.5);
-    translate: 0 -2px;
+    box-shadow:
+      0 1px 0 rgb(255 255 255 / 0.3) inset,
+      0 10px 14px -8px rgb(0 0 0 / 0.55),
+      0 2px 4px -2px rgb(0 0 0 / 0.35);
+    translate: 0 -3px;
+    scale: 1.04;
+  }
+
+  /* The readout well, and its small movement: jewels light where the tool is set. */
+  .bench-readout {
+    background: color-mix(in srgb, var(--color-ground) 70%, var(--color-bezel));
+  }
+
+  .bench-mini-plate {
+    fill: var(--color-bezel);
+    stroke: var(--color-line-strong);
+    stroke-width: 1;
+  }
+
+  .bench-mini-wheel {
+    fill: none;
+    stroke: var(--color-faint);
+    stroke-width: 1.2;
+    stroke-dasharray: 1.5 1.5;
+  }
+
+  .bench-mini-stone {
+    fill: var(--color-raise);
+    stroke: var(--color-line-strong);
+    stroke-width: 1;
+    transition:
+      fill var(--duration-ui) var(--ease-out),
+      r var(--duration-ui) var(--ease-out);
+  }
+
+  .bench-mini-stone[data-on] {
+    fill: var(--color-ruby, var(--color-steel));
+    stroke: var(--color-steel);
   }
 
   /* A hallmark struck into the caseback: a cartouche with clipped corners. */
@@ -978,11 +1026,55 @@
   }
 
   /* A beat mark on the timegrapher: a short upright stroke that lights on hover. */
+  /* A beat mark: a 24px target round a hairline, its entry read on hover. */
   .trace-mark {
-    width: 0.75rem;
+    width: 1.5rem;
     height: 1.5rem;
     display: grid;
     place-items: center;
+  }
+
+  .trace-mark::after {
+    content: attr(data-tip);
+    position: absolute;
+    bottom: calc(100% + 0.25rem);
+    z-index: 2;
+    width: max-content;
+    /* Never past the trace's own edge: the side with more room, no wider. */
+    max-width: min(18rem, calc(var(--room, 50) * 1cqw));
+    padding: 0.25rem 0.5rem;
+    border-radius: 3px;
+    background: var(--color-ink);
+    color: var(--color-ground);
+    font-size: var(--text-sm);
+    line-height: 1.3;
+    text-align: left;
+    translate: 0 0.25rem;
+    opacity: 0;
+    pointer-events: none;
+    transition:
+      opacity var(--duration-ui) var(--ease-out),
+      translate var(--duration-ui) var(--ease-out);
+  }
+
+  .trace-mark[data-side="end"]::after {
+    left: auto;
+    right: 0.6rem;
+  }
+
+  .trace-mark[data-side="start"]::after {
+    left: 0.6rem;
+  }
+
+  .trace-mark:is(:hover, :focus-visible)::after {
+    opacity: 1;
+    translate: 0 0;
+  }
+
+  .trace-mark:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 1px;
+    border-radius: 2px;
   }
 
   .trace-mark::before {
@@ -996,7 +1088,7 @@
       background-color var(--duration-ui) var(--ease-out);
   }
 
-  .trace-mark:hover::before {
+  .trace-mark:is(:hover, :focus-visible)::before {
     height: 1.375rem;
     background: var(--color-steel);
   }
@@ -1004,46 +1096,6 @@
   /* A log entry reached from its beat mark. */
   [data-log-entry]:target {
     background: color-mix(in srgb, var(--color-steel) 10%, transparent);
-  }
-
-  /* The flat balance: stepped beats, three a second, for a few seconds after
-     arrival and while pointed at; still otherwise. */
-  .balance-2d-rim,
-  .balance-2d-spring {
-    transform-box: view-box;
-    transform-origin: 50% 50%;
-  }
-
-  [data-motion="on"] .balance-2d .balance-2d-rim {
-    animation: balance-beat 667ms steps(2, jump-none) 6;
-  }
-
-  [data-motion="on"] .balance-2d .balance-2d-spring {
-    animation: balance-breathe 667ms steps(2, jump-none) 6;
-  }
-
-  [data-motion="on"]
-    .balance-2d:hover
-    :is(.balance-2d-rim, .balance-2d-spring) {
-    animation-iteration-count: infinite;
-  }
-
-  @keyframes balance-beat {
-    from {
-      rotate: -110deg;
-    }
-    to {
-      rotate: 110deg;
-    }
-  }
-
-  @keyframes balance-breathe {
-    from {
-      rotate: -30deg;
-    }
-    to {
-      rotate: 30deg;
-    }
   }
 
   /* The caseback: brushed steel, its engraved lines cut darker, lit on hover or focus. */
@@ -1068,6 +1120,11 @@
 
   .caseback-line:focus-visible {
     outline: none;
+  }
+
+  /* The empty book's sample line: engraved lightly, waiting for a question. */
+  .caseback-sample {
+    fill: var(--color-soft);
   }
 
   .caseback-line:focus-visible text {
@@ -1168,6 +1225,15 @@
   animation-duration: 1ms !important;
   animation-iteration-count: 1 !important;
   transition-duration: 120ms !important;
+}
+
+/*
+ * Except the scene's colour probe (a hidden span on the body, read the
+ * moment its colour is set): eased, it would hand the movement the old
+ * colour, and with motion off the whole movement drew grey.
+ */
+[data-motion="off"] body > span[aria-hidden="true"] {
+  transition-duration: 0s !important;
 }
 
 /*

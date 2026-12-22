@@ -104,16 +104,18 @@ export default async function AskPage() {
                 <em className="font-display-italic">caseback</em>
               </h2>
               <p className="mt-5 max-w-[44ch] text-lead text-soft">
-                The newest questions are cut round the back of the case, newest
-                outermost. Each line opens its thread; every one is in full
-                below.
+                {total > 0
+                  ? "The newest questions are cut round the back of the case, newest outermost. Each line opens its thread; every one is in full below."
+                  : "Nothing is cut yet. The first question asked goes round the outer ring: write it in the book above."}
               </p>
             </div>
             <Caseback threads={items} total={total} />
           </div>
           <div className="mt-12">
             <PendingThreads publishedSlugs={items.map((item) => item.slug)} />
-            <Feed threads={items} startNumber={total} />
+            {items.length > 0 ? (
+              <Feed threads={items} startNumber={total} />
+            ) : null}
             <Pagination page={1} pageCount={pageCount} className="mt-10" />
           </div>
         </Container>
