@@ -192,7 +192,7 @@ export function Cursor() {
       if (tracking) syncState();
     };
 
-    const passive = { passive: true };
+    const passive = { passive: true } as const;
     window.addEventListener("pointermove", onPointerMove, passive);
     window.addEventListener("pointerdown", onPointerDown, passive);
     window.addEventListener("pointerup", onPointerUp, passive);

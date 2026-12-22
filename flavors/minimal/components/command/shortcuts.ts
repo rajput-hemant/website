@@ -15,7 +15,7 @@ export const goKeys = {
   c: "/changelog",
   a: "/ask",
   l: "/lab",
-} satisfies Record<string, string>;
+} as const satisfies Record<string, string>;
 
 /** The second key of the `g` sequence that leads to `href`, if any. */
 export function goKeyFor(href: string): string | undefined {

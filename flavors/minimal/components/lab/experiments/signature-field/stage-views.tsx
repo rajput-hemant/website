@@ -1,11 +1,7 @@
 "use client";
 
 import * as React from "react";
-import {
-  accentPresets,
-  isAccentPreset,
-  type AccentPreset,
-} from "@/flavors/minimal/lib/prefs";
+import { accentPresets, type AccentPreset } from "@/flavors/minimal/lib/prefs";
 import { setPrefs, usePrefs } from "@/flavors/minimal/lib/prefs-store";
 import { Edges } from "@react-three/drei";
 import { createPortal, useFrame, useThree } from "@react-three/fiber";
@@ -20,9 +16,7 @@ import {
 import type { AccentColors } from "@/lib/lab/types";
 import { useStage } from "@/components/semantic/lab/canvas-stage";
 
-const presets = Object.keys(accentPresets)
-  .filter(isAccentPreset)
-  .map((name): [AccentPreset, number] => [name, accentPresets[name]]);
+const presets = Object.entries(accentPresets) as [AccentPreset, number][];
 
 /** The preset whose hue is nearest `hue`. */
 function nearest(hue: number) {

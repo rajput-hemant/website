@@ -53,7 +53,7 @@ export const glyphViews = {
   clip: "clip",
   keytag: "keytag",
   dogear: "dogear",
-} satisfies Record<string, GlyphKind>;
+} as const satisfies Record<string, GlyphKind>;
 
 export type GlyphViewId = keyof typeof glyphViews;
 

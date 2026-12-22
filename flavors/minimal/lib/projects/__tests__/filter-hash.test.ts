@@ -5,7 +5,6 @@ import {
   matchesFilter,
   NO_FILTER,
   parseFilterHash,
-  type ProjectFilter,
 } from "../filter-hash";
 
 describe("parseFilterHash", () => {
@@ -31,7 +30,7 @@ describe("parseFilterHash", () => {
 
 describe("filterHash", () => {
   it("round-trips through parseFilterHash", () => {
-    const filter: ProjectFilter = { status: "archived", stack: "tailwind-css" };
+    const filter = { status: "archived", stack: "tailwind-css" } as const;
     expect(parseFilterHash(`#${filterHash(filter)}`)).toEqual(filter);
   });
 

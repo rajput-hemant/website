@@ -28,17 +28,11 @@ export const PREFS_KEY = "hr.prefs";
  */
 export const PREFS_VERSION = 2;
 
-export type Theme = "system" | "light" | "dark";
-export type SceneLevel = "auto" | "low" | "off";
-export type Font = "sans" | "serif" | "mono";
-export type Texture =
-  "none" | "noise" | "grid" | "dots" | "ruled" | "graph" | "hatch" | "topo";
-
-export const themes: readonly Theme[] = ["system", "light", "dark"];
-export const scenes: readonly SceneLevel[] = ["auto", "low", "off"];
+export const themes = ["system", "light", "dark"] as const;
+export const scenes = ["auto", "low", "off"] as const;
 /** The reading-font choice: Sans, Serif or Mono (Martian Mono), all offered in the panel. */
-export const fonts: readonly Font[] = ["sans", "serif", "mono"];
-export const textures: readonly Texture[] = [
+export const fonts = ["sans", "serif", "mono"] as const;
+export const textures = [
   "none",
   "noise",
   "grid",
@@ -47,7 +41,7 @@ export const textures: readonly Texture[] = [
   "graph",
   "hatch",
   "topo",
-];
+] as const;
 
 /** Accent presets as OKLCH hues. */
 export const accentPresets = {
@@ -57,12 +51,13 @@ export const accentPresets = {
   lagoon: 210,
   iris: 275,
   orchid: 330,
-};
+} as const;
 
+export type Theme = (typeof themes)[number];
+export type SceneLevel = (typeof scenes)[number];
+export type Font = (typeof fonts)[number];
+export type Texture = (typeof textures)[number];
 export type AccentPreset = keyof typeof accentPresets;
-
-export const isAccentPreset = (name: string): name is AccentPreset =>
-  Object.hasOwn(accentPresets, name);
 
 export type Prefs = {
   version: number;

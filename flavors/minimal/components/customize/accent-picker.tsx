@@ -1,18 +1,15 @@
 "use client";
 
 import * as React from "react";
-import type { CssVars } from "@/flavors/minimal/lib/css-vars";
-import { accentPresets, isAccentPreset } from "@/flavors/minimal/lib/prefs";
+import { accentPresets, type AccentPreset } from "@/flavors/minimal/lib/prefs";
 import { Radio } from "@base-ui/react/radio";
 import { RadioGroup } from "@base-ui/react/radio-group";
 
-const presetNames = Object.keys(accentPresets).filter(isAccentPreset);
+const presetNames = Object.keys(accentPresets) as AccentPreset[];
 
 /** The accent at `hue`, with the same hue-compensated lightness as `--color-accent` in globals.css. */
 const accentAt = (hue: number) =>
   `oklch(calc(var(--accent-l) + var(--accent-l-swing) * cos(${hue - 15}deg)) var(--accent-c) ${hue})`;
-
-const swatchVar = (hue: number): CssVars => ({ "--swatch": accentAt(hue) });
 
 const capitalize = (word: string) => word[0]?.toUpperCase() + word.slice(1);
 
@@ -33,7 +30,8 @@ export function AccentPicker({
       aria-labelledby={labelId}
       value={preset ?? ""}
       onValueChange={(name: string) => {
-        if (isAccentPreset(name)) onHueChange(accentPresets[name]);
+        const next = accentPresets[name as AccentPreset];
+        if (next !== undefined) onHueChange(next);
       }}
       className="flex items-center justify-between"
     >
@@ -43,7 +41,11 @@ export function AccentPicker({
           value={name}
           aria-label={capitalize(name)}
           title={capitalize(name)}
-          style={swatchVar(accentPresets[name])}
+          style={
+            {
+              "--swatch": accentAt(accentPresets[name]),
+            } as React.CSSProperties
+          }
           className="size-6 rounded-full bg-(--swatch) shadow-[inset_0_0_0_1px_oklch(0_0_0/0.12)] transition-[box-shadow,scale] duration-(--duration-press) ease-enter focus-visible:outline-offset-2 data-checked:shadow-[0_0_0_2px_var(--color-background),0_0_0_3.5px_var(--swatch)]"
         />
       ))}

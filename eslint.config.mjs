@@ -19,10 +19,16 @@ const AS_CONST = {
 };
 
 /**
- * Folders whose files may not be edited (the vendored UI primitives), so the
- * assertion rules below exempt them. Generated cn-tables are ignored below.
+ * Folders whose files may not be edited, so the assertion rules below exempt
+ * them: the vendored UI primitives, and Minimal, which stays as it is.
+ * Generated cn-tables are ignored below.
  */
-const UNEDITABLE_UI = ["components/ui/**", "flavors/*/components/ui/**"];
+const UNEDITABLE = [
+  "components/ui/**",
+  "flavors/*/components/ui/**",
+  "flavors/minimal/**",
+  "app/f/minimal/**",
+];
 
 const config = [
   ...nextCoreWebVitals,
@@ -67,7 +73,7 @@ const config = [
     // No type assertions and no non-null assertions: narrow with types,
     // `satisfies` and type guards instead.
     files: ["**/*.{ts,tsx,mts,cts}"],
-    ignores: UNEDITABLE_UI,
+    ignores: UNEDITABLE,
     rules: {
       "@typescript-eslint/no-non-null-assertion": "error",
       "@typescript-eslint/consistent-type-assertions": [
@@ -77,8 +83,8 @@ const config = [
     },
   },
   {
-    // The UI primitives may not be edited: no assertion rules there.
-    files: UNEDITABLE_UI,
+    // Files that may not be edited: no `as const` rule there.
+    files: UNEDITABLE,
     rules: {
       "no-restricted-syntax": ["error", REACT_IMPORT],
     },

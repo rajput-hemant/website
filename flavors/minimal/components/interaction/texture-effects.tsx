@@ -19,7 +19,7 @@ const SPRING = { stiffness: 500, damping: 45, mass: 0.5 };
 const RIPPLE_RADIUS_PX = 360;
 const RIPPLE_SECONDS = 0.5;
 /** `--ease-enter` in globals.css. */
-const EASE_ENTER: [number, number, number, number] = [0.23, 1, 0.32, 1];
+const EASE_ENTER = [0.23, 1, 0.32, 1] as const;
 
 function translate({ x, y }: Offset): string {
   return `translate3d(${x}px, ${y}px, 0)`;
@@ -142,7 +142,7 @@ export function TextureEffects({ spotlight }: { spotlight: boolean }) {
       ).then(() => ripple.remove());
     };
 
-    const passive: AddEventListenerOptions = { passive: true };
+    const passive = { passive: true } as const;
     window.addEventListener("scroll", onScroll, passive);
     document.addEventListener("click", onClick, passive);
     if (spot) {

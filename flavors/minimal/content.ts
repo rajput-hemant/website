@@ -11,7 +11,7 @@ export const nav = [
   { href: "/changelog", label: "Changelog" },
   { href: "/ask", label: "Ask" },
   { href: "/lab", label: "Lab" },
-] satisfies readonly NavItem[];
+] as const satisfies readonly NavItem[];
 
 export type InlineLink = { href: string; label: string };
 

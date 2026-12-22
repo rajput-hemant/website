@@ -19,7 +19,7 @@ const suggestions = [
   { href: "/work", label: "Work", hint: "Experience, skills and education" },
   { href: "/projects", label: "Projects", hint: "Things I have built" },
   { href: "/ask", label: "Ask", hint: "Ask me anything, or just say hi" },
-];
+] as const;
 
 // The edition layout supplies the header, main landmark and footer.
 export default function NotFound() {

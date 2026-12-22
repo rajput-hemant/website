@@ -4,7 +4,6 @@ import * as React from "react";
 import Link from "next/link";
 import { IconButton } from "@/flavors/minimal/components/ui/icon-button";
 import { nav } from "@/flavors/minimal/content";
-import type { CssVars } from "@/flavors/minimal/lib/css-vars";
 import {
   originOf,
   revealTheme,
@@ -31,7 +30,7 @@ export type MobileNavDialogProps = {
 const rowClass =
   "delay-[calc(var(--row)*30ms)] in-data-[motion=off]:delay-0 motion-safe:transition-[opacity,translate] motion-safe:duration-(--duration-enter,220ms) motion-safe:ease-(--ease-enter,cubic-bezier(0.23,1,0.32,1)) motion-safe:starting:translate-y-1 motion-safe:starting:opacity-0";
 
-const cascade = (index: number): CssVars => ({ "--row": index });
+const cascade = (index: number) => ({ "--row": index }) as React.CSSProperties;
 
 const utilityClass =
   "flex min-h-12 w-full items-center gap-3 text-base text-muted transition-colors duration-(--duration-exit) hover:text-foreground active:text-foreground";

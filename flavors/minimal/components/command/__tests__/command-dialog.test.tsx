@@ -80,11 +80,11 @@ const index: SearchIndex = {
 
 beforeAll(() => {
   Element.prototype.scrollIntoView = vi.fn();
-  globalThis.ResizeObserver ??= class implements ResizeObserver {
+  globalThis.ResizeObserver ??= class {
     observe() {}
     unobserve() {}
     disconnect() {}
-  };
+  } as unknown as typeof ResizeObserver;
 });
 
 function Harness() {

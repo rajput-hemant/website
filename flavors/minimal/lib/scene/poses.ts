@@ -47,7 +47,7 @@ export function step<K extends string>(
 ): boolean {
   const rate = motion ? lambda : lambda * REDUCED_MOTION_SPEEDUP;
   let moving = false;
-  for (const key in target) {
+  for (const key of Object.keys(target) as K[]) {
     const next = damp(pose[key], target[key], rate, dt);
     pose[key] = next;
     if (next !== target[key]) moving = true;

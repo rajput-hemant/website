@@ -126,7 +126,7 @@ On `portfolio-3d` since `87286a4` and `86d0a41`:
 - **Type-aware ESLint**: `typescript-eslint` `recommendedTypeChecked` on every TS file with `projectService`, on top of `eslint-config-next`.
 - **Environment through T3Env**: public values in `lib/env.ts`, server values in `lib/env.server.ts` (server-only). `process.env` appears only at those boundaries. The build succeeds with no env values at all, on the fallback content.
 - **typedRoutes stays off**: hrefs are plain strings.
-- **Gates are never silenced.** No disabling or downgrading lint rules, no casts or non-null assertions to pass, no `ignoreBuildErrors`. Lint enforces it: `as` assertions (including `as const`) and `!` are errors everywhere but the `components/ui` folders (not to be edited) and the generated cn-tables. A genuinely wrong rule is disabled inline, one at a time, with a reason.
+- **Gates are never silenced.** No disabling or downgrading lint rules, no casts or non-null assertions to pass, no `ignoreBuildErrors`. Lint enforces it: `as` assertions (including `as const`) and `!` are errors everywhere but the `components/ui` folders (not to be edited), Minimal (`flavors/minimal`, `app/f/minimal`, kept as it is) and the generated cn-tables. A genuinely wrong rule is disabled inline, one at a time, with a reason.
 - **Checks**: `bun run type-check` (`next typegen && tsc --noEmit`), `bun run lint`, `bun run fmt:check`, `bun run test` (Vitest; add `-- --maxWorkers=2` on a shared machine), `bun run build`, `bun run budget` and `bun run test:e2e`. CI (`.github/workflows/ci.yml`) runs all of them except e2e.
 
 ## Shared layer

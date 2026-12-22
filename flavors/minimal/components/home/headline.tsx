@@ -1,9 +1,6 @@
 import * as React from "react";
-import type { CssVars } from "@/flavors/minimal/lib/css-vars";
 
 import styles from "./headline.module.css";
-
-const wordVar = (index: number): CssVars => ({ "--word-index": index });
 
 export type HeadlineProps = {
   /** The line on screen. */
@@ -32,7 +29,7 @@ export function Headline({ text, prefix, className }: HeadlineProps) {
             <span
               className={styles.word}
               data-motion-safe
-              style={wordVar(index)}
+              style={{ "--word-index": index } as React.CSSProperties}
             >
               {word}
             </span>
