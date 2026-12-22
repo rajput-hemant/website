@@ -2,13 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Bench } from "@/flavors/benchlight/components/bench/bench";
 import { SignCards } from "@/flavors/benchlight/components/bench/cards";
+import { Strip } from "@/flavors/benchlight/components/shop/strip";
 import { Page } from "@/flavors/benchlight/components/site/page";
 import { Container } from "@/flavors/benchlight/components/ui/container";
 import {
   actionLinkClass,
   quietLinkClass,
 } from "@/flavors/benchlight/components/ui/link-class";
-import { SectionHead } from "@/flavors/benchlight/components/ui/section-head";
 import { Chronology } from "@/flavors/benchlight/components/work/chronology";
 import {
   capital,
@@ -93,14 +93,14 @@ export default async function HomePage() {
         aria-labelledby="signs-heading"
         className="mt-section"
       >
-        <SectionHead
+        <Strip
           id="signs-heading"
-          kicker={count > 0 ? `Jobs 01 to ${pad2(count)}` : "No jobs yet"}
+          no="A"
           title="The signs"
-          aside={<span>{yearSpan(c)}</span>}
+          note={`${count > 0 ? `Jobs 01 to ${pad2(count)}` : "No jobs yet"} · ${yearSpan(c)}`}
           action={
             <Link href="/projects" className={actionLinkClass}>
-              How a sign is specified
+              See them on the wall
             </Link>
           }
         />
@@ -109,7 +109,8 @@ export default async function HomePage() {
           from a single run of tube over its paper pattern. A project&rsquo;s
           status chooses the gas and the glass, its tools the bore of the tube,
           and a featured project carries a swash beneath its name in a second
-          gas. Point at a sign and it is fired up on the bench.
+          gas. Point at a sign and it is fired up on the bench; on the wall they
+          hang in the dark.
         </p>
         <SignCards
           cards={c.cards}
@@ -122,13 +123,14 @@ export default async function HomePage() {
         aria-labelledby="chronology-heading"
         className="print-keep mt-section"
       >
-        <SectionHead
+        <Strip
           id="chronology-heading"
-          kicker="The bender"
+          no="B"
           title="Experience"
+          note="The bender's years"
           action={
             <Link href="/work" className={actionLinkClass}>
-              Every role in full
+              Every time card
             </Link>
           }
         />

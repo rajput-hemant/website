@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
-import { Bench } from "@/flavors/benchlight/components/bench/bench";
-import { SignCards } from "@/flavors/benchlight/components/bench/cards";
 import { Page } from "@/flavors/benchlight/components/site/page";
-import { Container } from "@/flavors/benchlight/components/ui/container";
-import { PageHeader } from "@/flavors/benchlight/components/ui/page-header";
-import { collection, yearSpan } from "@/flavors/benchlight/lib/collection";
+import { Wall } from "@/flavors/benchlight/components/wall/wall";
+import {
+  capital,
+  collection,
+  plural,
+  yearSpan,
+} from "@/flavors/benchlight/lib/collection";
 import { FILLS, metres } from "@/flavors/benchlight/lib/neon/sign";
 
 import { sitePage } from "@/content/site";
@@ -45,7 +47,11 @@ const READING: { term: string; reading: string }[] = [
   },
 ];
 
-/** Every job, with the bench beside them firing up the one pointed at. */
+/**
+ * The wall: every job hung as a sign in the dark, lit by the reader's own
+ * light, with the work order that says how each sign was specified
+ * folded away at its foot.
+ */
 export default async function ProjectsPage() {
   const c = collection(await getProjects());
   const count = c.signs.length;
@@ -53,64 +59,39 @@ export default async function ProjectsPage() {
   const tube = c.signs.reduce((sum, sign) => sum + sign.stats.tube, 0);
   return (
     <Page>
-      <PageHeader
-        part="The signs"
-        title="Projects"
-        lede={page.description}
-        meta={[
-          { label: "Signs", value: count },
-          {
-            label: "Gases and glass",
-            value: `${fills} of ${Object.keys(FILLS).length}`,
-          },
-          { label: "Tube", value: metres(tube) },
-          { label: "Years", value: yearSpan(c) },
-        ]}
-        aside={
-          <section aria-labelledby="reading-heading" className="lg:pt-1">
-            <p className="label">The work order</p>
-            <h2 id="reading-heading" className="mt-3 text-h3">
+      <Wall c={c} headingId="wall-heading">
+        <p className="bn-wall-kicker">The back wall · {yearSpan(c)}</p>
+        <h1 id="wall-heading" className="bn-wall-title">
+          {page.title}
+        </h1>
+        <p className="bn-wall-note">
+          {count > 0
+            ? `${capital(plural(count, "sign"))} hung in the dark, ${metres(tube)} of glass in ${fills} of ${Object.keys(FILLS).length} gases. The only light is yours: point at a sign, or tab to its tag, and it strikes.`
+            : page.description}
+        </p>
+      </Wall>
+
+      <section
+        aria-labelledby="order-heading"
+        className="mx-auto mt-[clamp(3rem,2rem+3vw,5rem)] w-full max-w-[96rem] px-gutter"
+      >
+        <details className="bn-order">
+          <summary className="bn-order-summary">
+            <span className="label">The work order</span>
+            <h2 id="order-heading" className="text-h3">
               How a sign is specified
             </h2>
-            <dl className="mt-6 grid gap-x-8 gap-y-5 border-t border-line pt-5 text-sm sm:grid-cols-2">
-              {READING.map((row) => (
-                <div key={row.term} className="print-keep">
-                  <dt className="text-ink">{row.term}</dt>
-                  <dd className="mt-1 text-soft">{row.reading}</dd>
-                </div>
-              ))}
-            </dl>
-          </section>
-        }
-      />
-
-      <Container
-        as="section"
-        aria-label="The signs"
-        className="mt-[clamp(3rem,1.5rem+4vw,5rem)] grid gap-x-14 gap-y-12 lg:grid-cols-12 print:block"
-      >
-        <div className="lg:col-span-5">
-          <Bench
-            sources={c.sources}
-            signs={c.signs}
-            focus={count > 0 ? 0 : -1}
-            route="projects"
-            number={2}
-            shape="tall"
-            className="bn-pinned lg:sticky lg:top-6"
-          />
-        </div>
-        <div className="lg:col-span-7 print:mt-10">
-          {count > 0 ? (
-            <SignCards
-              cards={c.cards}
-              className="grid-cols-1 gap-x-8 gap-y-14 sm:grid-cols-2 lg:gap-x-10 lg:gap-y-16"
-            />
-          ) : (
-            <p className="text-soft">No jobs yet: the bench is clear.</p>
-          )}
-        </div>
-      </Container>
+          </summary>
+          <dl className="bn-order-list">
+            {READING.map((row) => (
+              <div key={row.term} className="print-keep">
+                <dt className="text-ink">{row.term}</dt>
+                <dd className="mt-1 text-soft">{row.reading}</dd>
+              </div>
+            ))}
+          </dl>
+        </details>
+      </section>
     </Page>
   );
 }

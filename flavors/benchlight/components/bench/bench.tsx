@@ -157,6 +157,7 @@ export function Bench({
   route,
   number,
   shape = "auto",
+  controls = true,
   className,
 }: {
   sources: readonly SignSource[];
@@ -166,6 +167,8 @@ export function Bench({
   /** The figure's number on the page: "Fig. 1". */
   number: number;
   shape?: StageShape;
+  /** Its own switch in the caption; off where the page has the transformer. */
+  controls?: boolean;
   className?: string;
 }) {
   const stacked = shape === "tall";
@@ -204,7 +207,7 @@ export function Bench({
             !stacked && "lg:col-span-5 lg:justify-items-end lg:text-right"
           )}
         >
-          {signs.length > 0 ? <PowerSwitch /> : null}
+          {controls && signs.length > 0 ? <PowerSwitch /> : null}
           <span className="bn-live-hint label">
             <span className="fine:hidden">
               Tap the bench to throw the switch

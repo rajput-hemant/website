@@ -4,11 +4,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Bench } from "@/flavors/benchlight/components/bench/bench";
 import { SignDrawing } from "@/flavors/benchlight/components/bench/sign-drawing";
+import { Transformer } from "@/flavors/benchlight/components/bench/transformer";
 import { Page } from "@/flavors/benchlight/components/site/page";
 import { buttonClass } from "@/flavors/benchlight/components/ui/button";
 import { Container } from "@/flavors/benchlight/components/ui/container";
 import { actionLinkClass } from "@/flavors/benchlight/components/ui/link-class";
-import { PageHeader } from "@/flavors/benchlight/components/ui/page-header";
 import { RichText } from "@/flavors/benchlight/components/ui/rich-text";
 import {
   collection,
@@ -24,13 +24,16 @@ import {
   metres,
   signNo,
 } from "@/flavors/benchlight/lib/neon/sign";
+import { readingsOf } from "@/flavors/benchlight/lib/reading";
+import { cssVars } from "@/flavors/benchlight/lib/utils";
 
 import { orderProjectsForCatalog } from "@/lib/data/project-order";
 import {
-  loadProjectPage,
+  loadProjectShowcase,
   projectMetadata,
   projectStaticParams,
 } from "@/lib/data/project-page";
+import type { ProjectSection } from "@/lib/data/types";
 import { safeHref } from "@/lib/safe-href";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -81,12 +84,42 @@ function Neighbour({
   );
 }
 
-/** One job: its sign on the bench, its story, its work order, and its neighbours. */
+/** A section of the story, with its heading when it has one. */
+function Part({
+  section,
+  level,
+}: {
+  section: ProjectSection;
+  level: "on" | "off";
+}) {
+  return (
+    <section
+      aria-labelledby={section.heading ? `${level}-${section.id}` : undefined}
+      className="bn-part"
+    >
+      {section.heading ? (
+        <h3 id={`${level}-${section.id}`} className="text-h3">
+          {section.heading}
+        </h3>
+      ) : null}
+      <RichText value={section.body} className="mt-3" />
+    </section>
+  );
+}
+
+/**
+ * One job, read two ways. Its sign on the bench, and under it the
+ * transformer: off, the page is the pattern, the spec and how the work
+ * was made; on, the sign lights and the page turns to what the work does
+ * and what came of it. The story's sections fall to the reading they
+ * belong to (lib/reading.ts); nothing is written that the project does
+ * not say.
+ */
 export default async function ProjectPage({ params }: Props) {
   const { slug } = await params;
-  const result = await loadProjectPage(slug, orderProjectsForCatalog);
+  const result = await loadProjectShowcase(slug, orderProjectsForCatalog);
   if (!result) notFound();
-  const { project, projects, index } = result;
+  const { project, projects, index, sections, figures } = result;
   const c = collection(projects);
   const card = c.cards[index];
   if (!card) notFound();
@@ -94,6 +127,7 @@ export default async function ProjectPage({ params }: Props) {
   const prev = c.cards[index - 1];
   const next = c.cards[index + 1];
   const count = c.signs.length;
+  const { off, on } = readingsOf(sections);
 
   const links = [
     { label: "See it live", href: project.live },
@@ -108,143 +142,199 @@ export default async function ProjectPage({ params }: Props) {
     { term: "Bends", value: String(sign.stats.ribbon + sign.stats.crossfire) },
     { term: "Electrodes", value: String(sign.stats.electrodes) },
   ];
+  const status = STATUS_NAME[sign.status] ?? sign.status;
 
   return (
     <Page>
-      <PageHeader
-        part={`Job ${signNo(index)} of ${signNo(count - 1)}`}
-        title={project.name}
-        lede={project.tagline}
-        meta={[
-          { label: "Made", value: card.year ?? "Undated" },
-          {
-            label: "Status",
-            value: STATUS_NAME[sign.status] ?? sign.status,
-          },
-          { label: "Tools", value: String(project.stack.length) },
-        ]}
-        aside={
-          <section aria-labelledby="note-heading" className="lg:pt-1">
-            <h2 id="note-heading" className="label">
-              Work order
-            </h2>
-            <p className="mt-3 text-h3">
-              {fillName(sign.fill)}, lit {lightName(sign.fill)}
-            </p>
-            <p className="mt-2 max-w-[52ch] text-sm text-soft">
-              {FILL_GLOSS[sign.fill.key]}
-            </p>
-            <p className="mt-3 max-w-[52ch] text-sm text-soft">
-              {benderNote(sign)}
-            </p>
-            <dl className="mt-6 grid grid-cols-2 gap-x-6 border-t border-line sm:grid-cols-3 print:grid-cols-3">
-              {facts.map((fact) => (
-                <div key={fact.term} className="border-b border-line py-2.5">
-                  <dt className="label">{fact.term}</dt>
-                  <dd className="mt-1 text-sm figures">{fact.value}</dd>
-                </div>
-              ))}
-            </dl>
-          </section>
-        }
-      >
-        {links.length > 0 ? (
-          <div data-print="hide" className="mt-9 flex flex-wrap gap-3">
-            {links.map((link, i) => (
-              <a
-                key={link.href}
-                href={safeHref(link.href)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={buttonClass({
-                  variant: i === 0 ? "ink" : "outline",
-                })}
-              >
-                {link.label} <span aria-hidden>↗</span>
-                <span className="sr-only"> (opens in a new tab)</span>
-              </a>
-            ))}
-          </div>
-        ) : null}
-      </PageHeader>
+      <Container className="bn-job-head pt-[clamp(2rem,1rem+3vw,4rem)]">
+        <p className="bn-job-line">
+          <Link href="/projects" className="bn-job-back">
+            <span aria-hidden>←</span> The wall
+          </Link>
+          <span>
+            Job {signNo(index)} of {signNo(count - 1)}
+          </span>
+          <span>{status}</span>
+          <span>{card.year ?? "Undated"}</span>
+        </p>
+        <h1 className="bn-job-name">{project.name}</h1>
+        <p className="bn-job-tagline">{project.tagline}</p>
+      </Container>
 
-      <div className="bn-figure mt-[clamp(2.5rem,1rem+4vw,5rem)] print:mt-8">
+      <div className="bn-figure mt-[clamp(1.5rem,1rem+2vw,3rem)] print:mt-6">
         <Bench
           sources={c.sources}
           signs={c.signs}
           focus={index}
           route="project"
           number={1}
+          controls={false}
         />
       </div>
 
-      <Container className="mt-section grid gap-x-12 gap-y-14 lg:grid-cols-12 print:mt-10 print:grid-cols-2 print:gap-x-8">
-        <section aria-labelledby="story-heading" className="lg:col-span-6">
-          <h2 id="story-heading" className="label">
-            About the work
-          </h2>
-          {project.image ? (
-            <div className="mt-6">
-              <Image
-                src={project.image.url}
-                alt={project.image.alt}
-                width={project.image.width}
-                height={project.image.height}
-                placeholder={project.image.blurDataUrl ? "blur" : "empty"}
-                {...(project.image.blurDataUrl !== undefined && {
-                  blurDataURL: project.image.blurDataUrl,
-                })}
-                sizes="(min-width: 64rem) 50vw, 100vw"
-                className="h-auto w-full"
-              />
-            </div>
-          ) : null}
-          <RichText value={project.description} className="mt-6 text-lead" />
-          {project.stack.length > 0 ? (
-            <div className="mt-12">
-              <h2 className="label">Made with</h2>
-              <ul className="mt-2 grid grid-cols-2 gap-x-5 border-t border-line">
-                {project.stack.map((item) => (
-                  <li
-                    key={item}
-                    className="border-b border-line py-2.5 text-sm"
-                  >
-                    {item}
-                  </li>
+      <div
+        className="bn-reading mt-[clamp(3rem,2rem+3vw,5rem)]"
+        style={cssVars({ "--bn-glow": sign.fill.lit })}
+      >
+        <Container className="bn-reading-bar">
+          <Transformer />
+          <p id="reading-note" className="bn-reading-note">
+            One page, two readings. With the transformer off you read the
+            pattern: the spec and how the work was made. Switch it on and the
+            sign lights; the page turns to what the work does.
+          </p>
+        </Container>
+
+        <Container className="bn-faces">
+          <section aria-labelledby="face-off" className="bn-face bn-face-off">
+            <h2 id="face-off" className="bn-face-head">
+              <span className="bn-face-pos">Off</span> The pattern, and how it
+              was made
+            </h2>
+            <div className="bn-face-grid">
+              <figure className="bn-face-figure print-keep">
+                <span className="bn-plate relative block aspect-[8/5]">
+                  <SignDrawing
+                    sign={sign}
+                    uid={`pattern-${sign.index}`}
+                    className="absolute top-[7%] left-[6%] h-[81%] w-[88%]"
+                  />
+                  <span aria-hidden className="bn-plate-no">
+                    No. {signNo(index)}
+                  </span>
+                </span>
+                <figcaption className="mt-4 grid gap-1 text-sm text-soft">
+                  <span className="text-ink">
+                    {sign.monogram
+                      ? `Monogram: ${sign.legend.join("")}`
+                      : `Legend: ${sign.legend.join(" / ")}`}
+                  </span>
+                  <span>
+                    Drawn full size at a 64 mm x-height; dashed runs are the
+                    back-bends, painted out.
+                  </span>
+                </figcaption>
+              </figure>
+              <div className="min-w-0">
+                <h3 className="label">Work order</h3>
+                <p className="mt-3 text-h3">
+                  {fillName(sign.fill)}, lit {lightName(sign.fill)}
+                </p>
+                <p className="mt-2 max-w-[52ch] text-sm text-soft">
+                  {FILL_GLOSS[sign.fill.key]}
+                </p>
+                <p className="mt-3 max-w-[52ch] text-sm text-soft">
+                  {benderNote(sign)}
+                </p>
+                <dl className="bn-spec">
+                  {facts.map((fact) => (
+                    <div key={fact.term}>
+                      <dt className="label">{fact.term}</dt>
+                      <dd className="mt-1 text-sm figures">{fact.value}</dd>
+                    </div>
+                  ))}
+                </dl>
+                {project.stack.length > 0 ? (
+                  <>
+                    <h3 className="mt-10 label">Made with</h3>
+                    <ul className="bn-stack">
+                      {project.stack.map((item) => (
+                        <li key={item}>{item}</li>
+                      ))}
+                    </ul>
+                  </>
+                ) : null}
+                {off.map((section) => (
+                  <Part key={section.id} section={section} level="off" />
                 ))}
-              </ul>
+              </div>
             </div>
-          ) : null}
-        </section>
-        <aside
-          aria-labelledby="drawing-heading"
-          className="print-keep lg:col-span-5 lg:col-start-8"
-        >
-          <h2 id="drawing-heading" className="label">
-            The pattern, No. {signNo(index)}
-          </h2>
-          <figure className="mt-4">
-            <span className="bn-plate relative block aspect-[8/5]">
-              <SignDrawing
-                sign={sign}
-                uid={`pattern-${sign.index}`}
-                className="absolute top-[7%] left-[6%] h-[81%] w-[88%]"
-              />
-            </span>
-            <figcaption className="mt-4 grid gap-1 text-sm text-soft">
-              <span className="text-ink">
-                {sign.monogram
-                  ? `Monogram: ${sign.legend.join("")}`
-                  : `Legend: ${sign.legend.join(" / ")}`}
-              </span>
-              <span>
-                Drawn full size at a 64 mm x-height; dashed runs are the
-                back-bends, painted out.
-              </span>
-            </figcaption>
-          </figure>
-        </aside>
-      </Container>
+          </section>
+
+          <section aria-labelledby="face-on" className="bn-face bn-face-on">
+            <h2 id="face-on" className="bn-face-head">
+              <span className="bn-face-pos">On</span> What it does, and what
+              came of it
+            </h2>
+            <div className="bn-face-grid">
+              <div className="bn-face-story min-w-0">
+                {on.map((section) => (
+                  <Part key={section.id} section={section} level="on" />
+                ))}
+                {links.length > 0 ? (
+                  <div data-print="hide" className="mt-10 flex flex-wrap gap-3">
+                    {links.map((link, i) => (
+                      <a
+                        key={link.href}
+                        href={safeHref(link.href)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={buttonClass({
+                          variant: i === 0 ? "ink" : "outline",
+                        })}
+                      >
+                        {link.label} <span aria-hidden>↗</span>
+                        <span className="sr-only"> (opens in a new tab)</span>
+                      </a>
+                    ))}
+                  </div>
+                ) : null}
+              </div>
+              <div className="min-w-0">
+                {project.image ? (
+                  <Image
+                    src={project.image.url}
+                    alt={project.image.alt}
+                    width={project.image.width}
+                    height={project.image.height}
+                    placeholder={project.image.blurDataUrl ? "blur" : "empty"}
+                    {...(project.image.blurDataUrl !== undefined && {
+                      blurDataURL: project.image.blurDataUrl,
+                    })}
+                    sizes="(min-width: 64rem) 40vw, 100vw"
+                    className="mb-8 h-auto w-full"
+                  />
+                ) : null}
+                {figures.map((figure) => (
+                  <figure key={figure.id} className="mb-8">
+                    <Image
+                      src={figure.image.url}
+                      alt={figure.image.alt}
+                      width={figure.image.width}
+                      height={figure.image.height}
+                      sizes="(min-width: 64rem) 40vw, 100vw"
+                      className="h-auto w-full"
+                    />
+                    {figure.caption ? (
+                      <figcaption className="mt-2 text-sm text-soft">
+                        {figure.caption}
+                      </figcaption>
+                    ) : null}
+                  </figure>
+                ))}
+                <dl className="bn-spec bn-spec-on">
+                  <div>
+                    <dt className="label">Status</dt>
+                    <dd className="mt-1 text-sm">{status}</dd>
+                  </div>
+                  <div>
+                    <dt className="label">Made</dt>
+                    <dd className="mt-1 text-sm figures">
+                      {card.year ?? "Undated"}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="label">Tools</dt>
+                    <dd className="mt-1 text-sm figures">
+                      {project.stack.length}
+                    </dd>
+                  </div>
+                </dl>
+              </div>
+            </div>
+          </section>
+        </Container>
+      </div>
 
       <Container
         as="nav"
@@ -262,7 +352,7 @@ export default async function ProjectPage({ params }: Props) {
             href="/projects"
             className={`${actionLinkClass} self-center sm:justify-self-center`}
           >
-            Every sign
+            Back to the wall
           </Link>
           {next ? (
             <Neighbour card={next} label={`No. ${signNo(index + 1)} →`} end />

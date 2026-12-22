@@ -1,10 +1,7 @@
 import type { Metadata } from "next";
 import { SectionSign } from "@/flavors/benchlight/components/bench/section-sign";
+import { ShopHead } from "@/flavors/benchlight/components/shop/shop-head";
 import { Page } from "@/flavors/benchlight/components/site/page";
-import { Container } from "@/flavors/benchlight/components/ui/container";
-import { linkClass } from "@/flavors/benchlight/components/ui/link-class";
-import { PageHeader } from "@/flavors/benchlight/components/ui/page-header";
-import { SectionHead } from "@/flavors/benchlight/components/ui/section-head";
 import { pad2 } from "@/flavors/benchlight/lib/collection";
 
 import { sitePage } from "@/content/site";
@@ -21,112 +18,111 @@ export function generateMetadata(): Promise<Metadata> {
   return pageMetadata(page);
 }
 
-/** In the studio: what is in hand now, then every dated entry in the log, by year. */
+/**
+ * The shop's board by the door: the "now" sign lit over a felt letter
+ * board of what is in hand, then the day book, every dated entry ruled
+ * in by year.
+ */
 export default async function NowPage() {
   const [now, changelog] = await Promise.all([getNow(), getChangelog()]);
   const years = groupByYear(changelog);
 
   return (
     <Page>
-      <PageHeader
-        aside={<SectionSign section="now" className="lg:mt-10" />}
-        part="Field notes"
+      <ShopHead
+        line={["In the works", `Updated ${formatDate(now.updatedAt)}`]}
         title={page.title}
         lede={page.description}
-        meta={[
-          { label: "Updated", value: formatDate(now.updatedAt) },
-          { label: "Log entries", value: changelog.length },
-        ]}
       />
 
-      <Container
-        as="section"
-        aria-labelledby="line-heading"
-        className="mt-section"
+      <section
+        aria-labelledby="board-heading"
+        className="mx-auto mt-[clamp(2.5rem,2rem+2vw,4rem)] grid w-full max-w-[96rem] items-start gap-x-12 gap-y-8 px-gutter lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]"
       >
-        <SectionHead id="line-heading" kicker="Currently" title="In hand" />
-        <ol className="mt-8 grid gap-x-10 sm:grid-cols-2">
-          {now.items.map((item, i) => (
-            <li
-              key={item.text}
-              className="grid grid-cols-[3rem_minmax(0,1fr)] items-baseline gap-3 border-b border-line py-5"
-            >
-              <span aria-hidden className="text-sm text-soft figures">
-                {pad2(i + 1)}
-              </span>
-              <p className="text-lead">
-                {item.link ? (
-                  <a {...hrefProps(item.link)} className={linkClass}>
-                    {item.text}
-                  </a>
-                ) : (
-                  item.text
-                )}
-              </p>
-            </li>
-          ))}
-        </ol>
-      </Container>
+        <div className="bn-open">
+          <SectionSign section="now" />
+          <p className="bn-open-note">
+            Lit while the work below is on the bench.
+          </p>
+        </div>
+        <div className="bn-letterboard">
+          <h2 id="board-heading" className="bn-letterboard-head">
+            In hand
+          </h2>
+          <ol className="bn-letterboard-rows">
+            {now.items.map((item, i) => (
+              <li key={item.text}>
+                <span aria-hidden className="bn-letterboard-no">
+                  {pad2(i + 1)}
+                </span>
+                <p>
+                  {item.link ? (
+                    <a
+                      {...hrefProps(item.link)}
+                      className="bn-letterboard-link"
+                    >
+                      {item.text}
+                    </a>
+                  ) : (
+                    item.text
+                  )}
+                </p>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
 
-      <Container
-        as="section"
+      <section
         id="log"
         aria-labelledby="log-heading"
-        className="mt-section scroll-mt-8"
+        className="mx-auto mt-section w-full max-w-[96rem] scroll-mt-8 px-gutter"
       >
-        <SectionHead
-          id="log-heading"
-          kicker="Dated entries, by year"
-          title="Log"
-          action={
+        <div className="bn-daybook">
+          <div className="bn-daybook-head">
+            <h2 id="log-heading" className="bn-daybook-title">
+              The day book
+            </h2>
             <nav aria-label="Years" className="flex flex-wrap gap-x-4">
               {years.map((year) => (
                 <a
                   key={year.year}
                   href={`#log-${year.year}`}
-                  className={`inline-flex min-h-11 items-center font-medium ${linkClass}`}
+                  className="bn-ticket-link figures"
                 >
                   {year.year}
                 </a>
               ))}
             </nav>
-          }
-        />
-        <div data-scene-section>
+          </div>
           {years.map((year) => (
             <section
               key={year.year}
               aria-labelledby={`log-${year.year}`}
-              className="grid gap-x-6 border-b border-line-strong md:grid-cols-[8rem_minmax(0,1fr)]"
+              className="bn-daybook-year"
             >
-              <h3
-                id={`log-${year.year}`}
-                className="scroll-mt-8 pt-4 text-h3 figures"
-              >
+              <h3 id={`log-${year.year}`} className="bn-daybook-yearno">
                 {year.year}
               </h3>
               <ol>
                 {year.entries.map((entry) => (
-                  <li
-                    key={entry.id}
-                    className="grid gap-x-5 gap-y-1 border-b border-line py-4 last:border-b-0 sm:grid-cols-[6rem_minmax(0,1fr)_7rem] sm:items-baseline"
-                  >
-                    <time
-                      dateTime={entry.date}
-                      className="text-sm text-soft figures"
-                    >
+                  <li key={entry.id} className="bn-daybook-row">
+                    <time dateTime={entry.date} className="bn-daybook-date">
                       {formatShortDate(entry.date)}
                     </time>
-                    <p className="leading-snug">
+                    <p>
                       {entry.link ? (
-                        <a {...hrefProps(entry.link)} className={linkClass}>
+                        <a
+                          {...hrefProps(entry.link)}
+                          className="bn-ticket-link min-h-0"
+                        >
                           {entry.text}
                         </a>
                       ) : (
                         entry.text
                       )}
                     </p>
-                    <span className="label sm:text-right">
+                    <span className="bn-daybook-kind">
                       {updateCategoryLabels[entry.category]}
                     </span>
                   </li>
@@ -135,7 +131,7 @@ export default async function NowPage() {
             </section>
           ))}
         </div>
-      </Container>
+      </section>
     </Page>
   );
 }

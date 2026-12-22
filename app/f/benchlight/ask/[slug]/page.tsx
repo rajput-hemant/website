@@ -3,10 +3,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requestLabel } from "@/flavors/benchlight/components/ask/labels";
 import { Thread } from "@/flavors/benchlight/components/ask/thread";
+import { ShopHead } from "@/flavors/benchlight/components/shop/shop-head";
 import { Page } from "@/flavors/benchlight/components/site/page";
 import { Container } from "@/flavors/benchlight/components/ui/container";
 import { actionLinkClass } from "@/flavors/benchlight/components/ui/link-class";
-import { PageHeader } from "@/flavors/benchlight/components/ui/page-header";
 
 import { visitorName } from "@/lib/ask/format";
 import { questionMetadata, questionStaticParams } from "@/lib/ask/pages/load";
@@ -49,27 +49,25 @@ export default async function QuestionPage({
   return (
     <Page>
       <OwnerProvider>
-        <PageHeader
-          part={label}
+        <ShopHead
+          line={[
+            <Link key="back" href="/ask" className="bn-job-back">
+              <span aria-hidden>←</span> The counter
+            </Link>,
+            label,
+            <time key="at" dateTime={question.submittedAt}>
+              {formatTimestamp(question.submittedAt)}
+            </time>,
+            repliesLabel(question.replies.length),
+          ]}
           title={
             question.by === "owner"
-              ? `A note from ${site.handle}`
+              ? `A note from ${site.name}`
               : `A question from ${visitorName(question.authorName)}`
           }
-          meta={[
-            {
-              label: "Asked",
-              value: (
-                <time dateTime={question.submittedAt}>
-                  {formatTimestamp(question.submittedAt)}
-                </time>
-              ),
-            },
-            { label: "Replies", value: repliesLabel(question.replies.length) },
-          ]}
         />
         <Container className="mt-12 max-w-[64rem]">
-          <div className="border-t border-line-strong pt-8">
+          <div className="bn-spike">
             <Thread thread={question} label={label} standalone />
           </div>
           <footer className="mt-16 flex flex-wrap items-center justify-between gap-4 border-t border-line-strong pt-5">

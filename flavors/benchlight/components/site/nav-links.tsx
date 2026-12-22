@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { nav } from "@/flavors/benchlight/content";
+import { pages } from "@/flavors/benchlight/content";
 import { cn } from "@/flavors/benchlight/lib/utils";
 
 import { usePublicPathname } from "@/lib/public-pathname";
@@ -9,23 +9,33 @@ import { usePublicPathname } from "@/lib/public-pathname";
 export const isActive = (pathname: string, href: string) =>
   pathname === href || pathname.startsWith(`${href}/`);
 
-/** The four primary pages; the current one carries a small ring in the accent. */
+/** Every page but home (the name in the banner is home), in the board's order. */
+const circuits = pages.filter((page) => page.href !== "/");
+
+/**
+ * The switchboard: one labelled toggle per page, screwed to a strip of
+ * panel. The current page's switch is thrown and its pilot lamp is lit;
+ * the rest are off. Each switch is a plain link (`aria-current` on the
+ * page's own), so the board is the landmark nav as well as the metaphor.
+ */
 export function NavLinks({ className }: { className?: string }) {
   const pathname = usePublicPathname();
   return (
-    <ul className={cn("flex items-center gap-7", className)}>
-      {nav.map((item) => (
+    <ul className={cn("bn-board", className)}>
+      {circuits.map((item, i) => (
         <li key={item.href}>
           <Link
             href={item.href}
             aria-current={isActive(pathname, item.href) ? "page" : undefined}
-            className="group flex min-h-11 items-center gap-2 text-sm font-medium whitespace-nowrap text-soft transition-colors duration-(--duration-ui) aria-[current=page]:text-ink fine:hover:text-ink"
+            className="bn-circuit"
           >
-            <span
-              aria-hidden
-              className="size-2 rounded-full border border-transparent transition-colors duration-(--duration-ui) group-aria-[current=page]:border-accent"
-            />
-            {item.label}
+            <span aria-hidden className="bn-circuit-no">
+              {String(i + 1).padStart(2, "0")}
+            </span>
+            <span aria-hidden className="bn-toggle">
+              <span className="bn-toggle-bat" />
+            </span>
+            <span className="bn-circuit-label">{item.label}</span>
           </Link>
         </li>
       ))}

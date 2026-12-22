@@ -3,9 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Feed } from "@/flavors/benchlight/components/ask/feed";
 import { Pagination } from "@/flavors/benchlight/components/ask/pagination";
+import { ShopHead } from "@/flavors/benchlight/components/shop/shop-head";
 import { Page } from "@/flavors/benchlight/components/site/page";
-import { Container } from "@/flavors/benchlight/components/ui/container";
-import { PageHeader } from "@/flavors/benchlight/components/ui/page-header";
 
 import {
   askListMetadata,
@@ -40,30 +39,25 @@ export default async function AskListPage({
   return (
     <Page>
       <OwnerProvider>
-        <PageHeader
-          part="Correspondence"
+        <ShopHead
+          line={[
+            <Link key="back" href="/ask" className="bn-job-back">
+              <span aria-hidden>←</span> The counter
+            </Link>,
+            `Page ${page} of ${pageCount}`,
+          ]}
           title="Earlier questions"
-          lede={
-            <>
-              Older threads, latest activity first. Something to say?{" "}
-              <Link
-                href="/ask"
-                className="underline decoration-accent underline-offset-[0.2em]"
-              >
-                Ask a question
-              </Link>
-              .
-            </>
-          }
-          meta={[{ label: "Page", value: `${page} of ${pageCount}` }]}
+          lede="Older threads, further down the spike, latest activity first."
         />
-        <Container className="mt-12">
-          <Feed
-            threads={items}
-            startNumber={total - (page - 1) * ASK_PAGE_SIZE}
-          />
+        <div className="mx-auto mt-12 w-full max-w-[96rem] px-gutter">
+          <div className="bn-spike">
+            <Feed
+              threads={items}
+              startNumber={total - (page - 1) * ASK_PAGE_SIZE}
+            />
+          </div>
           <Pagination page={page} pageCount={pageCount} className="mt-10" />
-        </Container>
+        </div>
       </OwnerProvider>
     </Page>
   );

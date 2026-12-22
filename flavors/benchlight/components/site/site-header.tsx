@@ -8,9 +8,10 @@ import { NavLinks } from "./nav-links";
 import { ThemeToggle } from "./theme-toggle";
 
 /**
- * A quiet band across the top, like the shop's fascia: the name, the
- * four primary pages, then Resume, search, the light and Customize. Below
- * lg the nav takes its own row; the light stays on phones too.
+ * The shop's fascia: the name (home), the switchboard with a switch for
+ * every page, then search, the light and Customize. Below xl the board
+ * takes its own row and scrolls sideways if it must; the light stays on
+ * phones too.
  */
 export async function SiteHeader() {
   const site = await getSiteIdentity();
@@ -20,7 +21,7 @@ export async function SiteHeader() {
       style={{ viewTransitionName: "bn-header" }}
       className="relative z-30 bg-ground font-sans"
     >
-      <div className="mx-auto grid max-w-[96rem] grid-cols-[1fr_auto] items-center gap-x-4 px-gutter lg:h-20 lg:grid-cols-[1fr_auto_1fr]">
+      <div className="mx-auto grid max-w-[96rem] grid-cols-[1fr_auto] items-center gap-x-4 px-gutter xl:h-22 xl:grid-cols-[auto_1fr_auto] xl:gap-x-8">
         <Link
           href="/"
           className="flex min-h-14 items-center justify-self-start leading-none"
@@ -34,17 +35,11 @@ export async function SiteHeader() {
         </Link>
         <nav
           aria-label="Primary"
-          className="col-span-2 row-start-2 -mx-gutter overflow-x-auto border-t border-line px-gutter lg:col-span-1 lg:col-start-2 lg:row-start-1 lg:mx-0 lg:overflow-visible lg:border-0 lg:px-0"
+          className="bn-board-scroll col-span-2 row-start-2 -mx-gutter overflow-x-auto px-gutter pb-3 xl:col-span-1 xl:col-start-2 xl:row-start-1 xl:mx-0 xl:overflow-visible xl:px-0 xl:pb-0"
         >
-          <NavLinks className="justify-between gap-2 sm:justify-start sm:gap-8" />
+          <NavLinks className="xl:mx-auto" />
         </nav>
-        <div className="-mr-2 flex items-center gap-0.5 justify-self-end lg:col-start-3 lg:row-start-1">
-          <Link
-            href="/resume"
-            className="hidden min-h-11 items-center px-2 text-sm font-medium sm:flex fine:hover:text-accent"
-          >
-            Resume
-          </Link>
+        <div className="-mr-2 flex items-center gap-0.5 justify-self-end xl:col-start-3 xl:row-start-1">
           <CommandTrigger />
           <ThemeToggle />
           <CustomizeTrigger />

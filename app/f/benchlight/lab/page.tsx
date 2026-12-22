@@ -1,10 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { SectionSign } from "@/flavors/benchlight/components/bench/section-sign";
 import { posters } from "@/flavors/benchlight/components/lab/experiments";
+import { ShopHead } from "@/flavors/benchlight/components/shop/shop-head";
 import { Page } from "@/flavors/benchlight/components/site/page";
-import { Container } from "@/flavors/benchlight/components/ui/container";
-import { PageHeader } from "@/flavors/benchlight/components/ui/page-header";
 import { pad2 } from "@/flavors/benchlight/lib/collection";
 
 import { labExperiments } from "@/content/lab";
@@ -18,49 +16,52 @@ export function generateMetadata(): Promise<Metadata> {
   return pageMetadata(page);
 }
 
-/** Studies: each experiment runs on its own page; the index shows static posters only. */
+/**
+ * Test pieces, hung on the pegboard over the pump bench: each study a
+ * small framed piece on two pegs with its label tied beneath. Each runs
+ * on its own page; here they are posters only.
+ */
 export default function LabPage() {
   return (
     <Page>
-      <PageHeader
-        aside={<SectionSign section="lab" className="lg:mt-10" />}
-        part="Experiments"
+      <ShopHead
+        sign="lab"
+        line={["Test pieces", `${labExperiments.length} on the board`]}
         title={page.title}
         lede={page.description}
-        meta={[{ label: "Studies", value: labExperiments.length }]}
       />
-      <Container className="mt-section">
-        <ul className="grid gap-10 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="mx-auto mt-[clamp(2.5rem,2rem+2vw,4rem)] w-full max-w-[96rem] px-gutter">
+        <ul className="bn-pegboard">
           {labExperiments.map((experiment, i) => {
             const Poster = posters[experiment.slug];
             return (
-              <li key={experiment.slug}>
-                <Link href={`/lab/${experiment.slug}`} className="group block">
-                  <div className="border border-line p-2">
-                    <div className="aspect-video overflow-hidden ring-accent transition-shadow duration-(--duration-ui) fine:group-hover:ring-2">
+              <li key={experiment.slug} className="bn-piece">
+                <span aria-hidden className="bn-pegs" />
+                <Link
+                  href={`/lab/${experiment.slug}`}
+                  className="bn-piece-link"
+                >
+                  <span className="bn-piece-frame">
+                    <span className="block aspect-video overflow-hidden">
                       <Poster />
-                    </div>
-                  </div>
-                  <div className="flex items-center justify-between gap-3 pt-3">
-                    <span className="label">
-                      Study {pad2(i + 1)} · {experiment.year}
                     </span>
-                    <span className="label">
+                  </span>
+                  <span className="bn-piece-label">
+                    <span className="bn-piece-no">
+                      Test piece {pad2(i + 1)} · {experiment.year} ·{" "}
                       {labStatusLabels[experiment.status]}
                     </span>
-                  </div>
-                  <h2 className="pt-2 text-h3 underline decoration-transparent underline-offset-[0.2em] fine:group-hover:decoration-accent">
-                    {experiment.title}
-                  </h2>
-                  <p className="pt-1.5 text-sm text-soft">
-                    {experiment.description}
-                  </p>
+                    <span className="bn-piece-title">{experiment.title}</span>
+                    <span className="bn-piece-text">
+                      {experiment.description}
+                    </span>
+                  </span>
                 </Link>
               </li>
             );
           })}
         </ul>
-      </Container>
+      </div>
     </Page>
   );
 }

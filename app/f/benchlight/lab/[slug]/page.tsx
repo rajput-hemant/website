@@ -2,10 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ExperimentStage } from "@/flavors/benchlight/components/lab/experiment-stage";
+import { ShopHead } from "@/flavors/benchlight/components/shop/shop-head";
 import { Page } from "@/flavors/benchlight/components/site/page";
 import { Container } from "@/flavors/benchlight/components/ui/container";
 import { actionLinkClass } from "@/flavors/benchlight/components/ui/link-class";
-import { PageHeader } from "@/flavors/benchlight/components/ui/page-header";
 import { pad2 } from "@/flavors/benchlight/lib/collection";
 
 import { getLabExperiment, labExperiments } from "@/content/lab";
@@ -30,7 +30,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   });
 }
 
-/** One study: the stage, its tags and how to use it. */
+/** One test piece, taken down off the pegboard and run on the bench. */
 export default async function LabExperimentPage({ params }: Props) {
   const { slug } = await params;
   const experiment = getLabExperiment(slug);
@@ -39,23 +39,29 @@ export default async function LabExperimentPage({ params }: Props) {
 
   return (
     <Page>
-      <PageHeader
-        part={`Experiment ${pad2(n)}`}
+      <ShopHead
+        line={[
+          <Link key="back" href="/lab" className="bn-job-back">
+            <span aria-hidden>←</span> The pegboard
+          </Link>,
+          `Test piece ${pad2(n)}`,
+          experiment.tags.join(" / "),
+        ]}
         title={experiment.title}
         lede={experiment.description}
-      >
-        <p className="mt-6 label">{experiment.tags.join(" / ")}</p>
-      </PageHeader>
-      <Container className="mt-12">
-        <ExperimentStage
-          slug={experiment.slug}
-          label={experiment.label}
-          hint={experiment.hint}
-          className="aspect-[16/10] sm:aspect-[21/9]"
-        />
+      />
+      <Container className="mt-10">
+        <div className="bn-test-bench">
+          <ExperimentStage
+            slug={experiment.slug}
+            label={experiment.label}
+            hint={experiment.hint}
+            className="aspect-[16/10] sm:aspect-[21/9]"
+          />
+        </div>
         <p className="mt-10">
           <Link href="/lab" className={actionLinkClass}>
-            ← All studies
+            Back to the pegboard
           </Link>
         </p>
       </Container>

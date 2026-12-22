@@ -1,0 +1,2186 @@
+/*
+ * The shop's own furniture, page by page (docs/flavors/benchlight.md):
+ * the switchboard, the wall of signs, the two readings of a job, the job
+ * ticket, the time cards, the letter board, the order spike, the test
+ * rack and the empty hook. Tokens come from styles.css.
+ */
+
+@layer components {
+  /* ---- The switchboard (the header's nav) ---- */
+
+  .bn-board {
+    display: flex;
+    width: max-content;
+    gap: 0.25rem;
+    padding: 0.3rem 0.65rem;
+    border-radius: 0.55rem;
+    background: var(--color-sunk);
+    box-shadow:
+      inset 0 0 0 1px var(--color-line),
+      inset 0 1px 0 rgb(255 255 255 / 0.04);
+  }
+
+  .bn-circuit {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto auto;
+    grid-template-rows: auto auto;
+    align-items: center;
+    column-gap: 0.5rem;
+    min-height: 2.75rem;
+    padding: 0.2rem 0.6rem 0.2rem 0.45rem;
+    border-radius: 0.35rem;
+    color: var(--color-soft);
+    transition: color var(--duration-ui) var(--ease-out);
+  }
+
+  .bn-circuit-no {
+    grid-column: 2;
+    grid-row: 1;
+    font-family: var(--font-mono);
+    font-size: 0.59375rem;
+    line-height: 1;
+    letter-spacing: 0.06em;
+    color: var(--color-faint);
+  }
+
+  .bn-circuit-label {
+    grid-column: 2;
+    grid-row: 2;
+    font-size: 0.8125rem;
+    font-weight: 550;
+    font-stretch: 86%;
+    line-height: 1.2;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  /* A toggle seen from the front: a slot, and a bat that throws up when on. */
+  .bn-toggle {
+    position: relative;
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    width: 0.8rem;
+    height: 1.6rem;
+    border-radius: 0.4rem;
+    background: var(--color-ground);
+    box-shadow:
+      inset 0 0 0 1px var(--color-line-strong),
+      inset 0 2px 3px rgb(0 0 0 / 0.18);
+  }
+
+  .bn-toggle-bat {
+    position: absolute;
+    left: 0.15rem;
+    right: 0.15rem;
+    bottom: 0.15rem;
+    height: 0.75rem;
+    border-radius: 0.3rem;
+    background: var(--color-faint);
+    transition:
+      translate 260ms var(--ease-out),
+      background-color var(--duration-ui) var(--ease-out),
+      box-shadow var(--duration-ui) var(--ease-out);
+  }
+
+  .bn-circuit[aria-current="page"] {
+    color: var(--color-ink);
+  }
+
+  .bn-circuit[aria-current="page"] .bn-toggle-bat {
+    translate: 0 -0.5rem;
+    background: var(--color-accent);
+    box-shadow: 0 0 0.6rem 0.05rem
+      color-mix(in oklab, var(--color-accent) 55%, transparent);
+  }
+
+  .bn-circuit[aria-current="page"] .bn-circuit-no {
+    color: var(--color-accent);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .bn-circuit:hover {
+      color: var(--color-ink);
+    }
+
+    .bn-circuit:not([aria-current="page"]):hover .bn-toggle-bat {
+      translate: 0 -0.12rem;
+    }
+  }
+
+  .bn-board-scroll {
+    scrollbar-width: none;
+  }
+
+  .bn-board-scroll::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* ---- The wall (Projects): the back of the shop at night ---- */
+
+@layer components {
+  .bn-wall {
+    --bn-lit: 0;
+    --wall: #111214;
+    --wall-ink: #ebe5d8;
+    --wall-soft: #b3ac9f;
+    --wall-line: rgb(235 229 216 / 0.14);
+    color: var(--wall-ink);
+    background-color: var(--wall);
+    /* Painted brick, two courses to the tile, and a cold spill from the street. */
+    background-image:
+      radial-gradient(
+        120% 70% at 85% -10%,
+        rgb(150 170 200 / 0.09),
+        transparent 60%
+      ),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='56'%3E%3Cg fill='none' stroke='%23000' stroke-opacity='.38' stroke-width='2'%3E%3Cpath d='M0 1h120M0 29h120M30 1v28M90 1v28M0 29v28M60 29v28M120 29v28'/%3E%3C/g%3E%3Cg fill='none' stroke='%23fff' stroke-opacity='.025' stroke-width='1'%3E%3Cpath d='M0 3h120M0 31h120'/%3E%3C/g%3E%3C/svg%3E");
+    background-size:
+      100% 100%,
+      120px 56px;
+    padding-block: clamp(3rem, 2rem + 4vw, 6rem) clamp(4rem, 3rem + 5vw, 8rem);
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .bn-torch {
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 1;
+    width: 48rem;
+    height: 48rem;
+    margin: -24rem 0 0 -24rem;
+    border-radius: 50%;
+    background: radial-gradient(
+      closest-side,
+      rgb(255 228 196 / 0.22),
+      rgb(255 228 196 / 0.09) 42%,
+      rgb(255 228 196 / 0.02) 70%,
+      transparent
+    );
+    mix-blend-mode: screen;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 420ms var(--ease-out);
+    will-change: transform;
+  }
+
+  .bn-wall[data-torch] .bn-torch {
+    opacity: 1;
+  }
+
+  /* The wall's lettering beside the chain: the chain hangs in its own column. */
+  .bn-wall-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "kicker chain"
+      "title title"
+      "note note";
+    column-gap: 1.5rem;
+  }
+
+  .bn-wall-head > div {
+    display: contents;
+  }
+
+  .bn-wall-kicker {
+    grid-area: kicker;
+  }
+
+  .bn-wall-title {
+    grid-area: title;
+  }
+
+  .bn-wall-note {
+    grid-area: note;
+  }
+
+  .bn-wall-chain {
+    grid-area: chain;
+    justify-self: end;
+  }
+
+  @media (min-width: 48rem) {
+    .bn-wall-head {
+      grid-template-areas:
+        "kicker chain"
+        "title chain"
+        "note chain";
+    }
+  }
+
+  .bn-wall-kicker {
+    font-size: var(--text-label);
+    font-stretch: 85%;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--wall-soft);
+  }
+
+  /* Sign-writer's lettering, painted straight on the brick. */
+  .bn-wall-title {
+    margin-top: 0.75rem;
+    margin-left: -0.04em;
+    font-size: clamp(2.75rem, 0.75rem + 9vw, 9.5rem);
+    font-stretch: 122%;
+    font-weight: 700;
+    line-height: 0.9;
+    letter-spacing: -0.01em;
+    text-transform: uppercase;
+    color: rgb(235 229 216 / 0.9);
+    text-shadow: 0 1px 0 rgb(0 0 0 / 0.5);
+  }
+
+  .bn-wall-note {
+    margin-top: 1.5rem;
+    max-width: 46ch;
+    font-size: var(--text-lead);
+    line-height: 1.5;
+    color: var(--wall-soft);
+  }
+
+  .bn-wall-empty {
+    margin-top: 3rem;
+    color: var(--wall-soft);
+  }
+
+  .bn-wall-list {
+    position: relative;
+    z-index: 2;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-flow: row dense;
+    align-items: start;
+    column-gap: clamp(1.5rem, 1rem + 2vw, 3.5rem);
+    row-gap: clamp(3rem, 2rem + 3vw, 5rem);
+    margin-top: clamp(3rem, 2rem + 4vw, 6rem);
+  }
+
+  .bn-hang {
+    position: relative;
+    display: grid;
+    grid-template-areas: "sign" "stamp" "tag";
+    justify-items: start;
+  }
+
+  /* Narrow: one sign a row, short ones hung to alternate sides. */
+  .bn-hang:has(> [data-span="3"], > [data-span="4"]) .bn-hung {
+    width: 68%;
+  }
+
+  .bn-hang:nth-child(even) {
+    justify-items: end;
+    text-align: right;
+  }
+
+  @media (min-width: 40rem) {
+    .bn-wall-list {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+
+    .bn-hang {
+      grid-column: span 3;
+    }
+
+    .bn-hang:has(> [data-small="6"]) {
+      grid-column: span 6;
+    }
+
+    .bn-hang:nth-child(even) {
+      justify-items: start;
+      text-align: left;
+    }
+
+    .bn-hang:has(> [data-span="3"], > [data-span="4"]) .bn-hung {
+      width: 100%;
+    }
+  }
+
+  @media (min-width: 64rem) {
+    .bn-wall-list {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+    }
+
+    .bn-hang:has(> [data-span="3"]) {
+      grid-column: span 3;
+    }
+
+    .bn-hang:has(> [data-span="4"]) {
+      grid-column: span 4;
+    }
+
+    .bn-hang:has(> [data-span="5"]) {
+      grid-column: span 5;
+    }
+
+    .bn-hang:has(> [data-span="6"]) {
+      grid-column: span 6;
+    }
+
+    /* A salon hang: each sign a little lower or higher than its neighbour. */
+    .bn-hang:nth-child(8n + 2) {
+      margin-top: 2.75rem;
+    }
+
+    .bn-hang:nth-child(8n + 3) {
+      margin-top: 1.25rem;
+    }
+
+    .bn-hang:nth-child(8n + 4) {
+      margin-top: 3.5rem;
+    }
+
+    .bn-hang:nth-child(8n + 5) {
+      margin-top: 0.5rem;
+    }
+
+    .bn-hang:nth-child(8n + 6) {
+      margin-top: 2.25rem;
+    }
+
+    .bn-hang:nth-child(8n + 7) {
+      margin-top: 4rem;
+    }
+
+    .bn-hang:nth-child(8n) {
+      margin-top: 1.75rem;
+    }
+  }
+
+  .bn-hung {
+    grid-area: sign;
+    position: relative;
+    display: block;
+    width: 100%;
+    aspect-ratio: var(--bn-aspect, 3);
+    pointer-events: none;
+  }
+
+  .bn-hung-sign {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    /*
+     * The sign stands off the brick on its studs: its shadow falls down and
+     * right from the room's light, and away from the reader's torch.
+     */
+    filter: drop-shadow(
+      var(--bn-sx, 0.35rem) var(--bn-sy, 0.6rem) 0.35rem rgb(0 0 0 / 0.6)
+    );
+    transition: filter 160ms linear;
+  }
+
+  /* The glow a lit sign throws back on the wall around it. */
+  .bn-bounce {
+    position: absolute;
+    inset: -45% -18%;
+    border-radius: 50%;
+    background: radial-gradient(
+      closest-side,
+      color-mix(in oklab, var(--bn-glow) 42%, transparent),
+      color-mix(in oklab, var(--bn-glow) 12%, transparent) 55%,
+      transparent
+    );
+    opacity: calc(var(--bn-lit) * 0.9);
+    transition: opacity 600ms var(--ease-out);
+  }
+
+  /* Unlit glass in the dark: just catching the room. */
+  .bn-wall .bn-sign .bn-cold {
+    filter: brightness(0.5) contrast(1.1);
+  }
+
+  .bn-tag-stamp {
+    grid-area: stamp;
+    margin-top: 1.1rem;
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    line-height: 1.3;
+    letter-spacing: 0.03em;
+    color: var(--wall-soft);
+    pointer-events: none;
+  }
+
+  /* The job's paper tag, tied on: the project's link. */
+  .bn-tag {
+    grid-area: tag;
+    position: static;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.2rem 0.5rem;
+    max-width: 20rem;
+    margin-top: 0.5rem;
+    padding: 0.6rem 0.9rem 0.65rem 1.65rem;
+    text-align: left;
+    color: var(--color-ticket-ink);
+    background: var(--color-ticket);
+    box-shadow:
+      0 1px 1px rgb(0 0 0 / 0.4),
+      0 0.7rem 1.4rem -0.6rem rgb(0 0 0 / 0.7);
+    outline-offset: 4px;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  /* The whole sign answers for its tag. */
+  .bn-tag::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+
+  /* The tag's eyelet. */
+  .bn-tag::before {
+    content: "";
+    position: absolute;
+    margin: 0.45rem 0 0 -1.15rem;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: var(--wall);
+    box-shadow: 0 0 0 2px #cfc6b3;
+  }
+
+  .bn-tag-name {
+    flex-basis: 100%;
+    font-family: var(--font-display);
+    font-size: clamp(1.1875rem, 1.05rem + 0.4vw, 1.4375rem);
+    font-weight: 550;
+    font-stretch: 104%;
+    line-height: 1.15;
+    letter-spacing: -0.015em;
+  }
+
+  .bn-tag-line {
+    flex-basis: 100%;
+    margin-bottom: 0.2rem;
+    font-size: 0.875rem;
+    line-height: 1.45;
+    color: #3d4045;
+  }
+
+  .bn-tag-year,
+  .bn-tag-status {
+    display: inline;
+    font-family: var(--font-mono);
+    font-size: 0.71875rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #3d4045;
+  }
+
+  .bn-tag-year::after {
+    content: " ·";
+  }
+
+  /* Lit: under the reader's light, by focus, by the middle of a touch screen, or by the master switch. */
+  .bn-hang:focus-within,
+  .bn-hang[data-lit],
+  .bn-wall[data-power="on"] .bn-hang {
+    --bn-lit: 1;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .bn-hang:hover {
+      --bn-lit: 1;
+    }
+  }
+
+  .bn-hang:is(:focus-within, [data-lit]) .bn-tag-name {
+    color: var(--color-ticket-accent);
+  }
+
+  /*
+   * The strike, by gas. Neon in clear glass stutters two or three times
+   * and holds; argon with mercury strikes dim and lilac and comes up to
+   * its colour as the mercury warms. The master switch strikes the wall
+   * sign after sign.
+   */
+  @keyframes bn-warm {
+    0% {
+      opacity: 0;
+      filter: hue-rotate(55deg) saturate(0.35) brightness(0.7);
+    }
+    6% {
+      opacity: 0.45;
+    }
+    10% {
+      opacity: 0.2;
+    }
+    16% {
+      opacity: 0.5;
+      filter: hue-rotate(50deg) saturate(0.4) brightness(0.75);
+    }
+    100% {
+      opacity: 1;
+      filter: none;
+    }
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    :root[data-motion="on"] .bn-hang:hover [data-gas="neon-clear"] .bn-hot {
+      animation: bn-strike 700ms linear both;
+    }
+
+    :root[data-motion="on"] .bn-hang:hover [data-gas^="mercury"] .bn-hot {
+      animation: bn-warm 1600ms var(--ease-out) both;
+    }
+  }
+
+  :root[data-motion="on"]
+    .bn-hang:is(:focus-within, [data-lit])
+    [data-gas="neon-clear"]
+    .bn-hot {
+    animation: bn-strike 700ms linear both;
+  }
+
+  :root[data-motion="on"]
+    .bn-hang:is(:focus-within, [data-lit])
+    [data-gas^="mercury"]
+    .bn-hot {
+    animation: bn-warm 1600ms var(--ease-out) both;
+  }
+
+  :root[data-motion="on"]
+    .bn-wall[data-power="on"]
+    [data-gas="neon-clear"]
+    .bn-hot {
+    animation: bn-strike 700ms linear var(--bn-delay, 0ms) both;
+  }
+
+  :root[data-motion="on"]
+    .bn-wall[data-power="on"]
+    [data-gas^="mercury"]
+    .bn-hot {
+    animation: bn-warm 1600ms var(--ease-out) var(--bn-delay, 0ms) both;
+  }
+
+  /* The electrodes spark as the tube strikes, then settle to their sleeves. */
+  @keyframes bn-spark {
+    0%,
+    100% {
+      fill: #7b8086;
+    }
+    4% {
+      fill: #fff4e6;
+    }
+    9% {
+      fill: #7b8086;
+    }
+    15% {
+      fill: var(--bn-glow);
+    }
+    24% {
+      fill: #7b8086;
+    }
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    :root[data-motion="on"] .bn-hang:hover .bn-electrode-cap {
+      animation: bn-spark 900ms linear both;
+    }
+  }
+
+  :root[data-motion="on"]
+    .bn-hang:is(:focus-within, [data-lit])
+    .bn-electrode-cap {
+    animation: bn-spark 900ms linear both;
+  }
+
+  :root[data-motion="on"] .bn-wall[data-power="on"] .bn-electrode-cap {
+    animation: bn-spark 900ms linear var(--bn-delay, 0ms) both;
+  }
+
+  /* The pull chain, hung from the top of the wall. */
+  .bn-chain {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    gap: 0.5rem;
+    min-width: 5.5rem;
+    margin-top: calc(-1 * clamp(3rem, 2rem + 4vw, 6rem));
+    padding-bottom: 0.25rem;
+    color: var(--wall-ink);
+    cursor: grab;
+    touch-action: manipulation;
+    outline-offset: 4px;
+  }
+
+  .bn-chain[data-pulling] {
+    cursor: grabbing;
+  }
+
+  .bn-chain-drop {
+    display: grid;
+    justify-items: center;
+    transition: translate 380ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .bn-chain[data-pulling] .bn-chain-drop {
+    transition: none;
+  }
+
+  .bn-chain:active:not([data-pulling]) .bn-chain-drop {
+    translate: 0 0.6rem;
+    transition-duration: 90ms;
+  }
+
+  .bn-chain-beads {
+    width: 6px;
+    height: clamp(4.5rem, 3rem + 5vw, 8rem);
+    background: radial-gradient(
+        circle at 50% 50%,
+        #c9ccd0 0,
+        #8d9196 1.6px,
+        #3b3e42 2.4px,
+        transparent 2.6px
+      )
+      0 0 / 6px 6px repeat-y;
+  }
+
+  .bn-chain-pull {
+    width: 0.8rem;
+    height: 1.7rem;
+    margin-top: -1px;
+    border-radius: 0.4rem 0.4rem 0.3rem 0.3rem;
+    background: linear-gradient(
+      90deg,
+      #6b5328,
+      #d8b56a 35%,
+      #f4dc9c 48%,
+      #a88540 70%,
+      #5b4520
+    );
+    box-shadow: 0 0.4rem 0.6rem -0.2rem rgb(0 0 0 / 0.6);
+  }
+
+  .bn-chain-label {
+    display: grid;
+    justify-items: center;
+    gap: 0.15rem;
+    text-align: center;
+  }
+
+  .bn-chain-kicker {
+    font-size: 0.65625rem;
+    font-stretch: 85%;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--wall-soft);
+  }
+
+  .bn-chain-state {
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1.25;
+    max-width: 7rem;
+  }
+
+  .bn-chain-pilot {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--wall-soft);
+  }
+
+  .bn-chain-pilot::before {
+    content: "";
+    width: 0.45rem;
+    height: 0.45rem;
+    border-radius: 50%;
+    background: #3a3d41;
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12);
+  }
+
+  .bn-chain[aria-pressed="true"] .bn-chain-pilot {
+    color: #ff9a76;
+  }
+
+  .bn-chain[aria-pressed="true"] .bn-chain-pilot::before {
+    background: #ff6a3d;
+    box-shadow: 0 0 0.5rem 0.1rem rgb(255 106 61 / 0.7);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .bn-chain:hover .bn-chain-state {
+      color: #fff;
+    }
+  }
+
+  /* The work order, folded away at the foot of the wall. */
+  .bn-order {
+    border-top: 1px solid var(--color-line-strong);
+  }
+
+  .bn-order-summary {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 0.4rem 1.5rem;
+    padding-block: 1.25rem;
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .bn-order-summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .bn-order-summary > .label {
+    grid-column: 1;
+  }
+
+  .bn-order-summary > h2 {
+    grid-column: 1;
+  }
+
+  .bn-order-summary::after {
+    content: "+";
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: center;
+    font-family: var(--font-mono);
+    font-size: 1.5rem;
+    line-height: 1;
+    color: var(--color-accent);
+    transition: rotate var(--duration-ui) var(--ease-out);
+  }
+
+  .bn-order[open] .bn-order-summary::after {
+    rotate: 45deg;
+  }
+
+  .bn-order-list {
+    display: grid;
+    gap: 1.25rem 2.5rem;
+    padding-bottom: 1.5rem;
+    font-size: var(--text-sm);
+  }
+
+  @media (min-width: 48rem) {
+    .bn-order-list {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (min-width: 80rem) {
+    .bn-order-list {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+}
+
+@media print {
+  .bn-wall {
+    color: black !important;
+    background: none !important;
+    padding-block: 0 !important;
+  }
+
+  .bn-wall-title,
+  .bn-wall-note,
+  .bn-wall-kicker,
+  .bn-tag-stamp {
+    color: black !important;
+    text-shadow: none !important;
+  }
+
+  .bn-torch,
+  .bn-chain,
+  .bn-bounce {
+    display: none !important;
+  }
+
+  .bn-hung-sign {
+    filter: none !important;
+  }
+
+  .bn-hang {
+    break-inside: avoid;
+    margin-top: 0 !important;
+  }
+
+  .bn-tag {
+    box-shadow: none !important;
+    border: 1px solid black;
+  }
+
+  .bn-order-list {
+    display: grid !important;
+  }
+}
+
+/* ---- A job (a project): off and on ---- */
+
+@layer components {
+  .bn-job-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 1.25rem;
+    font-size: var(--text-label);
+    font-stretch: 85%;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--color-soft);
+  }
+
+  .bn-job-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 2.75rem;
+    color: var(--color-ink);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .bn-job-back:hover {
+      color: var(--color-accent);
+    }
+  }
+
+  .bn-job-name {
+    margin-top: 0.5rem;
+    margin-left: -0.05em;
+    font-size: clamp(2.75rem, 1.4rem + 6vw, 7.5rem);
+    line-height: 0.95;
+    letter-spacing: -0.035em;
+    overflow-wrap: anywhere;
+  }
+
+  .bn-job-tagline {
+    margin-top: 1.1rem;
+    max-width: 40ch;
+    font-size: var(--text-lead);
+    line-height: 1.5;
+    color: var(--color-soft);
+  }
+
+  /* The transformer: a big toggle on a plate, thrown up for on. */
+  .bn-reading-bar {
+    display: grid;
+    gap: 1.25rem 2.5rem;
+    align-items: center;
+  }
+
+  @media (min-width: 48rem) {
+    .bn-reading-bar {
+      grid-template-columns: auto minmax(0, 52ch);
+    }
+  }
+
+  .bn-reading-note {
+    font-size: var(--text-sm);
+    color: var(--color-soft);
+  }
+
+  .bn-transformer {
+    display: inline-flex;
+    align-items: center;
+    gap: 1.1rem;
+    min-height: 2.75rem;
+    justify-self: start;
+    text-align: left;
+    outline-offset: 6px;
+  }
+
+  .bn-transformer-plate {
+    display: grid;
+    justify-items: center;
+    gap: 0.3rem;
+    padding: 0.45rem 0.7rem;
+    border-radius: 0.5rem;
+    background: linear-gradient(180deg, #2a2d31, #16181b);
+    box-shadow:
+      0 0 0 1px rgb(0 0 0 / 0.5),
+      inset 0 1px 0 rgb(255 255 255 / 0.08),
+      0 0.5rem 1rem -0.5rem rgb(0 0 0 / 0.5);
+  }
+
+  .bn-transformer-mark {
+    font-family: var(--font-mono);
+    font-size: 0.59375rem;
+    line-height: 1;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #a9a49b;
+  }
+
+  .bn-transformer-well {
+    position: relative;
+    width: 1.6rem;
+    height: 2.6rem;
+    border-radius: 0.35rem;
+    background: #0b0c0d;
+    box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.8);
+    perspective: 10rem;
+  }
+
+  /* The bat, in 3D: hinged at the middle of its well, leaning down (off) or up (on). */
+  .bn-transformer-bat {
+    position: absolute;
+    inset: 0.2rem 0.25rem;
+    border-radius: 0.3rem;
+    background: linear-gradient(180deg, #e7e2d8, #a9a399);
+    box-shadow: 0 0.3rem 0.35rem rgb(0 0 0 / 0.55);
+    transform: rotateX(-34deg);
+    transform-origin: 50% 50%;
+    transition:
+      transform 320ms cubic-bezier(0.34, 1.56, 0.64, 1),
+      background 220ms var(--ease-out);
+  }
+
+  .bn-transformer[aria-pressed="true"] .bn-transformer-bat {
+    transform: rotateX(34deg);
+    background: linear-gradient(180deg, #ffd0bd, #ff6a3d);
+    box-shadow:
+      0 -0.3rem 0.35rem rgb(0 0 0 / 0.55),
+      0 0 0.9rem 0.1rem rgb(255 106 61 / 0.55);
+  }
+
+  .bn-transformer[aria-pressed="true"] .bn-transformer-mark:first-child {
+    color: #ff9a76;
+  }
+
+  .bn-transformer-text {
+    display: grid;
+    gap: 0.2rem;
+  }
+
+  .bn-transformer-name {
+    font-size: var(--text-label);
+    font-stretch: 85%;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--color-soft);
+  }
+
+  .bn-transformer-state {
+    font-size: var(--text-h3);
+    font-weight: 500;
+    line-height: 1.2;
+    letter-spacing: -0.015em;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .bn-transformer:hover .bn-transformer-state {
+      color: var(--color-accent);
+    }
+  }
+
+  /*
+   * One reading at a time. Before the transformer runs, the theme picks
+   * (as the switch's "auto" would: the sign is lit by night), so the first
+   * paint is final; a throw of the switch turns the page to the other.
+   */
+  .bn-faces {
+    display: grid;
+    margin-top: clamp(2rem, 1.5rem + 2vw, 3.5rem);
+    perspective: 2400px;
+  }
+
+  .bn-face {
+    min-width: 0;
+    transform-origin: 50% 0;
+  }
+
+  :root:not([data-theme="dark"]) .bn-reading:not([data-reading]) .bn-face-on,
+  :root[data-theme="dark"] .bn-reading:not([data-reading]) .bn-face-off,
+  .bn-reading[data-reading="off"] .bn-face-on,
+  .bn-reading[data-reading="on"] .bn-face-off {
+    display: none;
+  }
+
+  @keyframes bn-turn {
+    from {
+      opacity: 0;
+      transform: rotateX(-8deg) translateY(1.5rem);
+    }
+  }
+
+  :root[data-motion="on"] .bn-reading[data-switched] .bn-face {
+    animation: bn-turn 640ms var(--ease-enter) both;
+  }
+
+  /* Without scripts there is no switch: both readings, one after the other. */
+  @media (scripting: none) {
+    .bn-face {
+      display: block !important;
+    }
+
+    .bn-face + .bn-face {
+      margin-top: 4rem;
+    }
+
+    .bn-transformer {
+      display: none;
+    }
+  }
+
+  .bn-face-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.4rem 1rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--color-line-strong);
+    font-size: var(--text-h2);
+    line-height: 1.1;
+  }
+
+  .bn-face-pos {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--color-soft);
+    translate: 0 -0.35em;
+  }
+
+  .bn-face-pos::before {
+    content: "";
+    width: 0.55rem;
+    height: 0.55rem;
+    border-radius: 50%;
+    background: var(--color-faint);
+  }
+
+  .bn-face-on .bn-face-pos {
+    color: var(--color-accent);
+  }
+
+  .bn-face-on .bn-face-pos::before {
+    background: var(--bn-glow);
+    box-shadow: 0 0 0.6rem 0.1rem var(--bn-glow);
+  }
+
+  .bn-face-grid {
+    display: grid;
+    gap: 2.5rem 4rem;
+    padding-top: 2rem;
+  }
+
+  @media (min-width: 64rem) {
+    .bn-face-grid {
+      grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+    }
+
+    .bn-face-off .bn-face-grid {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    }
+  }
+
+  /* Lit, the reading takes the sign's light. */
+  .bn-face-on {
+    position: relative;
+  }
+
+  .bn-face-on::before {
+    content: "";
+    position: absolute;
+    inset: -3rem 0 auto;
+    height: 14rem;
+    z-index: -1;
+    background: radial-gradient(
+      60% 100% at 20% 0,
+      color-mix(in oklab, var(--bn-glow) 16%, transparent),
+      transparent
+    );
+    pointer-events: none;
+  }
+
+  .bn-face-story {
+    font-size: var(--text-lead);
+    line-height: 1.6;
+  }
+
+  .bn-part + .bn-part {
+    margin-top: 1.75rem;
+  }
+
+  .bn-face-off .bn-part {
+    margin-top: 2.25rem;
+    font-size: var(--text-base);
+    color: var(--color-soft);
+  }
+
+  .bn-spec {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 1.5rem;
+    margin-top: 1.5rem;
+    border-top: 1px solid var(--color-line);
+  }
+
+  .bn-spec > div {
+    padding-block: 0.65rem;
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  @media (min-width: 40rem) {
+    .bn-spec {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  .bn-spec-on {
+    margin-top: 0;
+  }
+
+  .bn-stack {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-top: 0.75rem;
+  }
+
+  .bn-stack > li {
+    padding: 0.2rem 0.55rem 0.25rem;
+    font-family: var(--font-mono);
+    font-size: 0.78125rem;
+    color: var(--color-ticket-ink);
+    background: var(--color-ticket);
+    box-shadow: 0 0 0 1px rgb(22 24 27 / 0.16);
+  }
+}
+
+@media print {
+  .bn-face {
+    display: block !important;
+    animation: none !important;
+  }
+
+  .bn-face + .bn-face {
+    margin-top: 2rem;
+  }
+
+  .bn-face-on::before,
+  .bn-transformer {
+    display: none !important;
+  }
+}
+
+/* ---- The bench top (About, Resume): where a job ticket is clipped ---- */
+
+@layer components {
+  .bn-bench-top {
+    padding-bottom: clamp(3rem, 2rem + 4vw, 6rem);
+    background:
+      linear-gradient(
+        180deg,
+        transparent,
+        color-mix(in oklab, var(--color-sunk) 70%, transparent) 18rem
+      ),
+      var(--color-ground);
+  }
+
+  .bn-bench-title {
+    margin-top: 0.5rem;
+    font-size: clamp(2.5rem, 1.5rem + 4vw, 5rem);
+    line-height: 1;
+    letter-spacing: -0.03em;
+  }
+
+  /* A sheet clipped to the bench: a bulldog clip at its head, a shadow beneath. */
+  .bn-ticket-sheet {
+    position: relative;
+    box-shadow:
+      0 1px 1px rgb(20 18 14 / 0.18),
+      0 1.5rem 2.5rem -1.5rem rgb(20 18 14 / 0.45);
+  }
+
+  .bn-ticket-sheet::before {
+    content: "";
+    position: absolute;
+    top: -1.1rem;
+    left: 50%;
+    width: 7rem;
+    height: 2.2rem;
+    margin-left: -3.5rem;
+    border-radius: 0.3rem 0.3rem 0.5rem 0.5rem;
+    background: linear-gradient(
+      180deg,
+      #5b6066 0,
+      #9aa0a6 30%,
+      #4d5257 55%,
+      #2e3236 100%
+    );
+    box-shadow:
+      0 0.4rem 0.6rem -0.2rem rgb(0 0 0 / 0.5),
+      inset 0 1px 0 rgb(255 255 255 / 0.25);
+  }
+
+  .bn-ticket-band {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.25rem 1rem;
+    margin: -0.5rem 0 0;
+    padding: 1.4rem 0 0.55rem;
+    border-bottom: 2px dashed rgb(28 23 21 / 0.35);
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #4a4440;
+  }
+}
+
+@media print {
+  .bn-ticket-sheet {
+    box-shadow: none !important;
+  }
+
+  .bn-ticket-sheet::before,
+  .bn-ticket-band {
+    display: none !important;
+  }
+
+  .bn-bench-top {
+    background: none !important;
+  }
+}
+
+/* ---- About: the bender's job ticket ---- */
+
+@layer components {
+  .bn-job-ticket {
+    display: grid;
+    max-width: 72rem;
+    margin-inline: auto;
+    color: var(--color-ticket-ink);
+    background: #fbf8f1;
+    color-scheme: light;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  @media (min-width: 64rem) {
+    .bn-job-ticket {
+      grid-template-columns: minmax(0, 1fr) 19rem;
+    }
+  }
+
+  .bn-ticket-main {
+    padding: clamp(2rem, 1.5rem + 2vw, 3.5rem)
+      clamp(1.25rem, 1rem + 2vw, 3.5rem);
+  }
+
+  .bn-ticket-head {
+    padding-bottom: 1.5rem;
+    border-bottom: 2px solid #16181b;
+  }
+
+  .bn-ticket-kind,
+  .bn-ticket-label {
+    font-family: var(--font-mono);
+    font-size: 0.71875rem;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #4a4440;
+  }
+
+  .bn-ticket-who {
+    margin-top: 0.6rem;
+    font-size: clamp(2.25rem, 1.5rem + 3vw, 4rem);
+    line-height: 1;
+    letter-spacing: -0.03em;
+  }
+
+  .bn-ticket-what {
+    margin-top: 0.75rem;
+    font-size: var(--text-lead);
+    line-height: 1.45;
+  }
+
+  .bn-ticket-fields {
+    display: grid;
+    border-bottom: 1px solid rgb(22 24 27 / 0.25);
+  }
+
+  @media (min-width: 40rem) {
+    .bn-ticket-fields {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  .bn-ticket-fields > div {
+    display: grid;
+    grid-template-columns: 7.5rem minmax(0, 1fr);
+    gap: 0.75rem;
+    padding-block: 0.7rem;
+    border-top: 1px solid rgb(22 24 27 / 0.25);
+  }
+
+  .bn-ticket-fields dt {
+    font-family: var(--font-mono);
+    font-size: 0.71875rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #4a4440;
+    padding-top: 0.2rem;
+  }
+
+  .bn-ticket-fields dd {
+    font-family: var(--font-mono);
+    font-size: 0.9375rem;
+  }
+
+  .bn-ticket-part {
+    margin-top: 2.5rem;
+  }
+
+  .bn-ticket-brief {
+    margin-top: 0.75rem;
+    max-width: 44ch;
+    font-size: clamp(1.25rem, 1rem + 0.9vw, 1.75rem);
+    line-height: 1.35;
+    letter-spacing: -0.015em;
+  }
+
+  .bn-ticket-checks {
+    display: grid;
+    gap: 0;
+    margin-top: 0.75rem;
+    border-top: 1px solid rgb(22 24 27 / 0.25);
+  }
+
+  .bn-ticket-checks > div {
+    display: grid;
+    gap: 0.4rem 1.5rem;
+    padding-block: 0.9rem;
+    border-bottom: 1px solid rgb(22 24 27 / 0.25);
+  }
+
+  @media (min-width: 40rem) {
+    .bn-ticket-checks > div {
+      grid-template-columns: 9rem minmax(0, 1fr);
+    }
+  }
+
+  .bn-ticket-checks dt {
+    font-weight: 550;
+  }
+
+  .bn-ticket-checks ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem 1.1rem;
+  }
+
+  /* Each material ticked off in the box beside it. */
+  .bn-ticket-checks li {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.9375rem;
+  }
+
+  .bn-ticket-checks li::before {
+    content: "";
+    width: 0.8rem;
+    height: 0.8rem;
+    border: 1.5px solid #16181b;
+    background:
+      linear-gradient(45deg, transparent 44%, #9e300c 44% 58%, transparent 58%)
+        no-repeat 0.1rem 0.12rem / 0.32rem 0.45rem,
+      linear-gradient(-45deg, transparent 42%, #9e300c 42% 56%, transparent 56%)
+        no-repeat 0.26rem -0.02rem / 0.45rem 0.65rem;
+  }
+
+  .bn-ticket-rows {
+    margin-top: 0.75rem;
+    border-top: 1px solid rgb(22 24 27 / 0.25);
+  }
+
+  .bn-ticket-rows > li {
+    display: grid;
+    gap: 0.2rem 1.5rem;
+    padding-block: 0.9rem;
+    border-bottom: 1px solid rgb(22 24 27 / 0.25);
+  }
+
+  @media (min-width: 40rem) {
+    .bn-ticket-rows > li {
+      grid-template-columns: 7.5rem minmax(0, 1fr) auto;
+    }
+  }
+
+  .bn-ticket-when {
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+    color: #4a4440;
+  }
+
+  /* The stub: torn off along the perforation and kept by the customer. */
+  .bn-ticket-stub {
+    position: relative;
+    padding: 2rem clamp(1.25rem, 1rem + 2vw, 2rem);
+    background: #f2ecdf;
+    border-top: 2px dashed rgb(22 24 27 / 0.35);
+  }
+
+  @media (min-width: 64rem) {
+    .bn-ticket-stub {
+      border-top: 0;
+      border-left: 2px dashed rgb(22 24 27 / 0.35);
+      padding-top: 3.5rem;
+    }
+  }
+
+  .bn-ticket-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    font-weight: 500;
+    color: var(--color-ticket-ink);
+    text-decoration: underline;
+    text-decoration-color: rgb(158 48 12 / 0.5);
+    text-underline-offset: 0.2em;
+  }
+
+  .bn-ticket-quiet {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    font-weight: 400;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .bn-ticket-link:hover {
+      color: var(--color-ticket-accent);
+      text-decoration-color: currentColor;
+    }
+  }
+}
+
+/* ---- Experience: time cards in the rack ---- */
+
+@layer components {
+  .bn-rack {
+    display: grid;
+    align-items: start;
+    gap: clamp(1.5rem, 1rem + 2vw, 2.5rem);
+    padding-top: 1rem;
+  }
+
+  @media (min-width: 48rem) {
+    .bn-rack {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (min-width: 80rem) {
+    .bn-rack {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  /* A card stood in its slot: a manila card with a notch for the clock. */
+  .bn-timecard {
+    position: relative;
+    scroll-margin-top: 2rem;
+    padding: 1.25rem 1.25rem 1.5rem;
+    color: var(--color-ticket-ink);
+    background: #efe6cf;
+    color-scheme: light;
+    box-shadow:
+      0 1px 1px rgb(20 18 14 / 0.2),
+      0 1rem 1.6rem -1rem rgb(20 18 14 / 0.5);
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .bn-timecard::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 2.25rem;
+    height: 1rem;
+    margin-left: -1.125rem;
+    border-radius: 0 0 1rem 1rem;
+    background: var(--color-ground);
+    box-shadow: inset 0 -1px 0 rgb(20 18 14 / 0.25);
+  }
+
+  .bn-timecard:target {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 4px;
+  }
+
+  .bn-timecard-band {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 2px solid #16181b;
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #4a4440;
+  }
+
+  .bn-timecard-company {
+    margin-top: 1rem;
+    font-size: clamp(1.625rem, 1.3rem + 1vw, 2.25rem);
+    line-height: 1.05;
+    letter-spacing: -0.025em;
+  }
+
+  .bn-timecard-title {
+    margin-top: 0.4rem;
+    font-weight: 500;
+  }
+
+  .bn-punches {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-top: 1rem;
+    border-top: 1px solid rgb(22 24 27 / 0.3);
+  }
+
+  .bn-punches > div {
+    padding: 0.5rem 0;
+    border-bottom: 1px solid rgb(22 24 27 / 0.3);
+  }
+
+  .bn-punches > div:nth-child(odd):not(.col-span-2) {
+    padding-right: 0.75rem;
+    border-right: 1px solid rgb(22 24 27 / 0.3);
+  }
+
+  .bn-punches > div:nth-child(even) {
+    padding-left: 0.75rem;
+  }
+
+  .bn-punches dt {
+    font-family: var(--font-mono);
+    font-size: 0.625rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #4a4440;
+  }
+
+  .bn-punches dd {
+    margin-top: 0.15rem;
+    font-size: 0.875rem;
+  }
+
+  /* The clock's stamp: violet ink, slightly off square. */
+  .bn-stamp {
+    display: inline-block;
+    font-family: var(--font-mono);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #3b2c7e;
+    rotate: -1.5deg;
+  }
+
+  .bn-stamp-live {
+    color: #9e1f0c;
+  }
+
+  .bn-timecard-body {
+    margin-top: 1rem;
+  }
+
+  .bn-timecard-note {
+    font-size: 1.0625rem;
+    font-weight: 500;
+    line-height: 1.4;
+    letter-spacing: -0.01em;
+  }
+
+  .bn-timecard-list {
+    display: grid;
+    gap: 0.35rem;
+    margin-top: 0.9rem;
+    font-size: 0.875rem;
+    line-height: 1.45;
+  }
+
+  .bn-timecard-list > li {
+    display: grid;
+    grid-template-columns: 0.9rem minmax(0, 1fr);
+    gap: 0.4rem;
+  }
+
+  .bn-timecard-list > li::before {
+    content: "";
+    width: 0.5rem;
+    height: 0.5rem;
+    margin-top: 0.4rem;
+    border: 1.5px solid #3b2c7e;
+    border-radius: 50%;
+  }
+}
+
+@media print {
+  .bn-rack {
+    display: block !important;
+  }
+
+  .bn-timecard {
+    break-inside: avoid;
+    margin-bottom: 1rem;
+    box-shadow: none !important;
+    border: 1px solid black;
+    background: white !important;
+  }
+
+  .bn-timecard::before {
+    display: none;
+  }
+}
+
+/* ---- Now: the open sign, the letter board and the day book ---- */
+
+@layer components {
+  /* The sign over the board is lit in either light: the shop is open. */
+  .bn-open {
+    --bn-lit: 1;
+  }
+
+  .bn-open .bn-plate {
+    background: #111214;
+  }
+
+  .bn-open .bn-plate-no {
+    display: none;
+  }
+
+  .bn-open-note {
+    margin-top: 0.75rem;
+    font-size: var(--text-sm);
+    color: var(--color-soft);
+  }
+
+  /* Black felt in an oak frame, white letters pressed into its grooves. */
+  .bn-letterboard {
+    padding: clamp(1.25rem, 1rem + 1.5vw, 2.25rem);
+    color: #f1ede4;
+    background:
+      repeating-linear-gradient(
+        180deg,
+        rgb(255 255 255 / 0.035) 0 1px,
+        transparent 1px 7px
+      ),
+      #19191b;
+    border: 0.75rem solid #8a6a43;
+    border-image: linear-gradient(135deg, #b08a5a, #6e5233 50%, #9b7748) 1;
+    box-shadow: 0 1.2rem 2rem -1.2rem rgb(20 18 14 / 0.6);
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .bn-letterboard-head,
+  .bn-letterboard-rows {
+    font-family: var(--font-mono);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  .bn-letterboard-head {
+    font-size: clamp(1.25rem, 1rem + 1vw, 1.75rem);
+    font-weight: 600;
+    letter-spacing: 0.2em;
+    text-align: center;
+  }
+
+  .bn-letterboard-rows {
+    display: grid;
+    gap: 1.1rem;
+    margin-top: 1.5rem;
+    font-size: clamp(0.875rem, 0.8rem + 0.3vw, 1.0625rem);
+    line-height: 1.55;
+  }
+
+  .bn-letterboard-rows > li {
+    display: grid;
+    grid-template-columns: 2.25rem minmax(0, 1fr);
+    gap: 0.5rem;
+  }
+
+  .bn-letterboard-no {
+    color: #ff9a76;
+  }
+
+  .bn-letterboard-link {
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-color: rgb(255 154 118 / 0.7);
+    text-underline-offset: 0.25em;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .bn-letterboard-link:hover {
+      color: #ffb59a;
+    }
+  }
+
+  /* The day book: ruled paper, a red margin, entries in the bender's hand. */
+  .bn-daybook {
+    padding: clamp(1.25rem, 1rem + 2vw, 3rem) clamp(1rem, 0.5rem + 3vw, 3.5rem);
+    color: var(--color-ticket-ink);
+    background:
+      linear-gradient(
+        90deg,
+        transparent clamp(4.5rem, 3rem + 6vw, 9.5rem),
+        rgb(200 60 50 / 0.5) 0 calc(clamp(4.5rem, 3rem + 6vw, 9.5rem) + 1px),
+        transparent 0
+      ),
+      #fbf8f1;
+    color-scheme: light;
+    box-shadow:
+      0 1px 1px rgb(20 18 14 / 0.18),
+      0 1.5rem 2.5rem -1.5rem rgb(20 18 14 / 0.45);
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .bn-daybook-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem 2rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 2px solid #16181b;
+  }
+
+  .bn-daybook-title {
+    font-size: var(--text-h2);
+    line-height: 1.1;
+  }
+
+  .bn-daybook-year {
+    display: grid;
+    border-bottom: 1px solid rgb(22 24 27 / 0.4);
+  }
+
+  @media (min-width: 48rem) {
+    .bn-daybook-year {
+      grid-template-columns: clamp(3.5rem, 2rem + 6vw, 8.5rem) minmax(0, 1fr);
+      column-gap: 1rem;
+    }
+  }
+
+  .bn-daybook-yearno {
+    scroll-margin-top: 2rem;
+    padding-top: 0.65rem;
+    font-family: var(--font-mono);
+    font-size: 1.125rem;
+    font-weight: 600;
+    color: #9e300c;
+  }
+
+  .bn-daybook-row {
+    display: grid;
+    gap: 0.1rem 1rem;
+    padding-block: 0.7rem;
+    border-bottom: 1px solid rgb(60 110 170 / 0.3);
+    line-height: 1.45;
+  }
+
+  .bn-daybook-row:last-child {
+    border-bottom: 0;
+  }
+
+  @media (min-width: 40rem) {
+    .bn-daybook-row {
+      grid-template-columns: 5rem minmax(0, 1fr) auto;
+      align-items: baseline;
+    }
+  }
+
+  .bn-daybook-date,
+  .bn-daybook-kind {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.05em;
+    color: #4a4440;
+  }
+
+  .bn-daybook-kind {
+    text-transform: uppercase;
+  }
+}
+
+@layer components {
+  /* The room's small sign, hung over its door. */
+  .bn-door-sign {
+    width: min(100%, 15rem);
+    margin-bottom: 1.25rem;
+  }
+
+  .bn-door-sign .bn-plate-no {
+    display: none;
+  }
+}
+
+/* ---- Lab: test pieces on the pegboard ---- */
+
+@layer components {
+  .bn-pegboard {
+    display: grid;
+    gap: clamp(2rem, 1.5rem + 2vw, 3.5rem);
+    padding: clamp(1.5rem, 1rem + 3vw, 4rem);
+    background:
+      radial-gradient(
+          circle at 50% 50%,
+          rgb(40 30 18 / 0.55) 0 0.16rem,
+          transparent 0.2rem
+        )
+        0 0 / 1.5rem 1.5rem,
+      linear-gradient(180deg, #b48a5c, #a57b4e);
+    box-shadow: inset 0 0 0 1px rgb(60 40 20 / 0.4);
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  @media (min-width: 48rem) {
+    .bn-pegboard {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (min-width: 80rem) {
+    .bn-pegboard {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  .bn-piece {
+    position: relative;
+    padding-top: 1rem;
+  }
+
+  /* Two steel pegs the frame rests on. */
+  .bn-pegs::before,
+  .bn-pegs::after {
+    content: "";
+    position: absolute;
+    top: 0.4rem;
+    width: 0.9rem;
+    height: 0.9rem;
+    border-radius: 50%;
+    background: radial-gradient(
+      circle at 35% 35%,
+      #f1f2f3,
+      #8d9196 55%,
+      #3b3e42
+    );
+    box-shadow: 0 0.2rem 0.25rem rgb(0 0 0 / 0.45);
+    z-index: 1;
+  }
+
+  .bn-pegs::before {
+    left: 18%;
+  }
+
+  .bn-pegs::after {
+    right: 18%;
+  }
+
+  .bn-piece-link {
+    display: grid;
+    outline-offset: 6px;
+  }
+
+  .bn-piece-frame {
+    display: block;
+    padding: 0.55rem;
+    background: #16181b;
+    box-shadow: 0 1rem 1.4rem -0.8rem rgb(30 20 10 / 0.7);
+    transition: translate 320ms var(--ease-out);
+  }
+
+  .bn-piece-label {
+    display: grid;
+    gap: 0.25rem;
+    width: calc(100% - 2rem);
+    margin: -0.4rem auto 0;
+    padding: 0.9rem 1rem 1rem;
+    color: var(--color-ticket-ink);
+    background: #fbf8f1;
+    color-scheme: light;
+    box-shadow: 0 0.5rem 0.9rem -0.5rem rgb(30 20 10 / 0.6);
+    rotate: -0.6deg;
+  }
+
+  .bn-piece:nth-child(even) .bn-piece-label {
+    rotate: 0.8deg;
+  }
+
+  .bn-piece-no {
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #4a4440;
+  }
+
+  .bn-piece-title {
+    font-size: var(--text-h3);
+    font-weight: 550;
+    line-height: 1.2;
+  }
+
+  .bn-piece-text {
+    font-size: 0.9375rem;
+    line-height: 1.5;
+    color: #3d4045;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .bn-piece-link:hover .bn-piece-frame {
+      translate: 0 -3px;
+    }
+
+    .bn-piece-link:hover .bn-piece-title {
+      color: var(--color-ticket-accent);
+    }
+  }
+
+  /* A study run on the bench: steel round its edge. */
+  .bn-test-bench {
+    padding: clamp(0.5rem, 0.3rem + 1vw, 1rem);
+    background: linear-gradient(180deg, #5d6268, #3a3e43);
+    box-shadow: 0 1.2rem 2rem -1.2rem rgb(20 18 14 / 0.6);
+  }
+}
+
+/* ---- Ask: the counter, the order pad and the spike ---- */
+
+@layer components {
+  .bn-counter {
+    display: grid;
+    gap: 2rem;
+    align-items: start;
+  }
+
+  @media (min-width: 64rem) {
+    .bn-counter {
+      grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
+    }
+  }
+
+  /* A pad of order slips: ruled paper, a glued head, a few sheets under it. */
+  .bn-order-pad {
+    position: relative;
+    padding: 0 clamp(1rem, 0.75rem + 1.5vw, 2rem)
+      clamp(1rem, 0.75rem + 1.5vw, 2rem);
+    color: var(--color-ticket-ink);
+    background: #fbf8f1;
+    color-scheme: light;
+    box-shadow:
+      0 1px 0 #e9e2d2,
+      0 3px 0 #f4eee2,
+      0 4px 0 #ddd5c3,
+      0 1.4rem 2rem -1.2rem rgb(20 18 14 / 0.5);
+  }
+
+  .bn-order-pad-head {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-inline: calc(-1 * clamp(1rem, 0.75rem + 1.5vw, 2rem));
+    margin-bottom: 1.25rem;
+    padding: 0.6rem clamp(1rem, 0.75rem + 1.5vw, 2rem);
+    background: #9e300c;
+    color: #fbf3ea;
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .bn-counter-card {
+    padding: 1.25rem 1.25rem 1.4rem;
+    color: var(--color-ticket-ink);
+    background: #efe6cf;
+    color-scheme: light;
+    rotate: 1deg;
+    box-shadow: 0 1rem 1.6rem -1rem rgb(20 18 14 / 0.5);
+  }
+
+  .bn-spike-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem 2rem;
+    font-size: var(--text-h2);
+    line-height: 1.1;
+  }
+
+  .bn-spike-count {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-soft);
+  }
+
+  /* The spike: a steel rod down the left, every letter pushed onto it. */
+  .bn-spike {
+    position: relative;
+    margin-top: 1.5rem;
+    padding-left: clamp(1.75rem, 1.25rem + 2vw, 3rem);
+  }
+
+  .bn-spike::before {
+    content: "";
+    position: absolute;
+    top: -0.75rem;
+    bottom: 0;
+    left: clamp(0.5rem, 0.3rem + 0.8vw, 1rem);
+    width: 4px;
+    border-radius: 2px 2px 0 0;
+    background: linear-gradient(90deg, #5b6066, #c9cdd1 45%, #4d5257);
+  }
+
+  .bn-spike::after {
+    content: "";
+    position: absolute;
+    bottom: -0.4rem;
+    left: calc(clamp(0.5rem, 0.3rem + 0.8vw, 1rem) - 1.1rem);
+    width: calc(2.2rem + 4px);
+    height: 0.5rem;
+    border-radius: 0.25rem;
+    background: linear-gradient(180deg, #8d9196, #3b3e42);
+  }
+}
+
+/* ---- 404: the wall's empty hooks ---- */
+
+@layer components {
+  .bn-lost-title {
+    font-size: clamp(2.5rem, 1rem + 5vw, 5.5rem);
+    line-height: 0.95;
+  }
+
+  .bn-empty-hook {
+    position: relative;
+    padding-top: 2.5rem;
+  }
+
+  /* Where a sign hung for years: the brick round it darker, two bare hooks. */
+  .bn-empty-patch {
+    position: relative;
+    display: block;
+    aspect-ratio: 5 / 2;
+    border-radius: 0.25rem;
+    background: rgb(255 255 255 / 0.035);
+    box-shadow:
+      inset 0 0 0 1px rgb(255 255 255 / 0.05),
+      0 0 3rem 1rem rgb(0 0 0 / 0.35);
+  }
+
+  .bn-empty-patch::before,
+  .bn-empty-patch::after {
+    content: "";
+    position: absolute;
+    top: -1.75rem;
+    width: 0.8rem;
+    height: 1.6rem;
+    border: 3px solid #7d8187;
+    border-top: 0;
+    border-radius: 0 0 0.6rem 0.6rem;
+  }
+
+  .bn-empty-patch::before {
+    left: 22%;
+  }
+
+  .bn-empty-patch::after {
+    right: 22%;
+  }
+
+  .bn-lost-sign {
+    width: 72%;
+    margin: -2rem 0 0 auto;
+    rotate: -4deg;
+  }
+
+  .bn-lost-sign .bn-plate {
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .bn-lost-sign .bn-plate-no {
+    display: none;
+  }
+}
+
+@layer components {
+  .bn-strip {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 0.75rem 1rem;
+    padding-bottom: 1rem;
+    border-bottom: 3px double var(--color-line-strong);
+  }
+
+  .bn-strip-no {
+    display: grid;
+    place-items: center;
+    width: 2.6rem;
+    height: 2.6rem;
+    border-radius: 50%;
+    border: 2px solid currentColor;
+    font-size: 1.125rem;
+    font-weight: 700;
+    font-stretch: 120%;
+  }
+
+  .bn-strip-title {
+    font-size: var(--text-h2);
+    font-stretch: 112%;
+    font-weight: 600;
+    line-height: 1.05;
+    text-transform: uppercase;
+    letter-spacing: 0.01em;
+  }
+
+  .bn-strip-side {
+    display: grid;
+    gap: 0.25rem;
+    grid-column: 1 / -1;
+  }
+
+  @media (min-width: 40rem) {
+    .bn-strip {
+      grid-template-columns: auto minmax(0, 1fr) auto;
+    }
+
+    .bn-strip-side {
+      grid-column: auto;
+      justify-items: end;
+      text-align: right;
+    }
+  }
+}
