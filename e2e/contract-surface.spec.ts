@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { projects } from "@/content/fallback";
+import { labExperiments } from "@/content/lab";
 import { projectSections } from "@/lib/data/sections";
 
 import { editionContract } from "./support/edition-contract";
@@ -156,10 +157,85 @@ test.describe("surface: the console", () => {
       "/about",
       "/now",
       "/work",
+      "/ask",
+      "/lab",
+      "/resume",
     ]) {
       await gotoSettled(page, path);
       // A wider page makes a phone zoom out, so innerWidth grows past the screen.
       expect(await page.evaluate(() => window.innerWidth), path).toBe(width);
     }
+  });
+
+  test("Back returns to the strip the knob opened, with it in view", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "the knob is keyboard driven here");
+    const target = projects[5];
+    test.skip(!target, "needs six projects");
+    if (!target) return;
+    await gotoSettled(page, "/projects");
+    const knob = page.getByRole("slider", { name: "Preset selector" });
+    await knob.focus();
+    for (let i = 0; i < 5; i++) await page.keyboard.press("ArrowRight");
+    await expect(knob).toHaveAttribute("aria-valuetext", target.name);
+    await page.keyboard.press("Enter");
+    await page.waitForURL(`**/projects/${target.slug}`);
+    await page.goBack();
+    await page.waitForURL("**/projects");
+    await expect(knob).toHaveAttribute("aria-valuetext", target.name);
+    const strip = page.locator(`#project-${target.slug}`);
+    await expect(strip).toHaveAttribute("data-knob-active", "");
+    await expect(strip).toBeInViewport();
+  });
+
+  test("Ask is a talkback: the Talk key opens the line and lights On air", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/ask");
+    await expect(
+      page.getByRole("heading", { name: "Channel log" })
+    ).toBeVisible();
+    const talkback = page.locator(".talkback");
+    await expect(talkback.locator(".on-air-live")).toBeHidden();
+    await page.getByRole("button", { name: "Talk: write a message" }).click();
+    await expect(
+      page.getByRole("textbox", { name: "Ask a question" })
+    ).toBeFocused();
+    await expect(talkback.locator(".on-air-live")).toBeVisible();
+  });
+
+  test("Lab is an effects rack: each study is a unit engaged to open it", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/lab");
+    const units = page.locator("ul.rack > li > .rack-unit");
+    await expect(units).toHaveCount(labExperiments.length);
+    const first = labExperiments[0];
+    if (!first) return;
+    await expect(
+      units.first().getByRole("link", { name: `Engage ${first.title}` })
+    ).toHaveAttribute("href", `/lab/${first.slug}`);
+    await expect(
+      page.getByRole("slider", { name: "Study selector" })
+    ).toHaveCount(1);
+  });
+
+  test("Resume is a track sheet: one numbered track per section", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/resume");
+    const tracks = page.locator("[data-knob-item] .track-no");
+    const count = await tracks.count();
+    expect(count).toBeGreaterThan(0);
+    for (let i = 0; i < count; i++) {
+      await expect(tracks.nth(i)).toHaveText(
+        `Trk ${String(i + 1).padStart(2, "0")}`
+      );
+    }
+    await expect(
+      page.getByRole("slider", { name: "Track selector" })
+    ).toHaveCount(1);
   });
 });
