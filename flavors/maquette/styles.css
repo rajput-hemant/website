@@ -411,10 +411,6 @@
     background: var(--color-grey);
   }
 
-  .mq-sample .num {
-    color: #202326;
-  }
-
   .mq-sample:hover,
   .mq-sample:focus-within {
     transform: rotateX(0deg) translateY(-6px);

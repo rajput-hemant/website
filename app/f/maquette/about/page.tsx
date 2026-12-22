@@ -103,7 +103,7 @@ export default async function AboutPage() {
           <ul className="mq-bench mt-10 grid gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
             {skills.map((group, k) => (
               <li key={group.id} className="mq-sample">
-                <p className="num">Board {pad2(k + 1)}</p>
+                <p className="num text-[#202326]!">Board {pad2(k + 1)}</p>
                 <h3 className="mt-2 font-display text-lead">{group.title}</h3>
                 <ul className="mt-4 flex flex-wrap gap-2">
                   {group.items.map((item) => (
