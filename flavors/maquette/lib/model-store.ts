@@ -18,12 +18,15 @@ import { MIN_CUT } from "./section";
  *   fraction lowers the next storey in).
  * - `only`: the catalogue's material filter; other pieces fade to foam.
  * - `drops`: foam blocks a visitor set down on the 404's empty site, bays.
+ * - `picked`: the card or test block last clicked on a review table (Ask,
+ *   Lab), with a count so the same one picked twice is news.
  */
 export type ModelState = {
   cut: number;
   built: number;
   only: Material | null;
   drops: readonly Drop[];
+  picked: { id: string; n: number } | null;
 };
 
 export { MIN_CUT };
@@ -35,6 +38,7 @@ export const modelStore = createStore<ModelState>(() => ({
   built: Number.POSITIVE_INFINITY,
   only: null,
   drops: [],
+  picked: null,
 }));
 
 export const setCut = (cut: number) =>
@@ -57,3 +61,7 @@ export const clearDrops = () => modelStore.setState({ drops: [] });
 export function useModel<T>(selector: (state: ModelState) => T): T {
   return useStore(modelStore, selector);
 }
+
+/** A card or test block clicked on a review table. */
+export const pickItem = (id: string) =>
+  modelStore.setState((s) => ({ picked: { id, n: (s.picked?.n ?? 0) + 1 } }));

@@ -73,7 +73,7 @@ export function SectionCut({
                 data-mq-cut={`storey:${k}`}
                 className="absolute top-0 left-0 opacity-0"
               >
-                <span className="ml-3 inline-block -translate-y-1/2 num text-ink">
+                <span className="ml-3 inline-block -translate-y-1/2 rounded-[2px] bg-raise/85 px-1 num text-ink">
                   {year}
                 </span>
               </span>
@@ -154,6 +154,105 @@ export function SectionCut({
           )}
         </output>
       </div>
+    </div>
+  );
+}
+
+/**
+ * The cut on a phone, where the model scrolls away above the story: a
+ * small elevation of the piece that stays at the top of the screen while
+ * the story is read, its kept part in card, the part the plane took in
+ * dashes, the plane at A, and the bay it cuts with its tools. It follows
+ * the same plane as the model; the slider above stays its control.
+ */
+export function CutStrip({
+  cols,
+  rows,
+  storeys,
+  tools,
+  className,
+}: {
+  cols: number;
+  rows: number;
+  storeys: number;
+  tools: readonly string[];
+  className?: string;
+}) {
+  const cut = useModel((s) => s.cut);
+  const whole = cut > 0.995;
+  const col = cutBay(cut, cols);
+  const atCut = toolsAt(tools, col, cols, rows);
+  // The elevation: a bay 12 wide, a storey 7 high, at most eight shown.
+  const bay = 12;
+  const shown = Math.min(8, Math.max(1, storeys));
+  const floor = Math.min(7, 40 / shown);
+  const w = cols * bay;
+  const h = shown * floor;
+  const x = cut * w;
+  const lines: string[] = [];
+  for (let s = 1; s < shown; s++) lines.push(`M0 ${s * floor}H${w}`);
+  for (let c = 1; c < cols; c++) lines.push(`M${c * bay} 0V${h}`);
+
+  return (
+    <div
+      aria-hidden
+      className={`flex items-center gap-3 border-b border-line bg-ground/95 py-2 backdrop-blur-sm ${className ?? ""}`}
+    >
+      <svg
+        viewBox={`-2 -6 ${w + 4} ${h + 8}`}
+        className="h-11 w-auto shrink-0 overflow-visible"
+      >
+        <rect
+          x={0}
+          y={0}
+          width={x}
+          height={h}
+          className="fill-piece stroke-ink"
+          strokeWidth={0.8}
+        />
+        <path d={lines.join("")} className="stroke-ink/40" strokeWidth={0.5} />
+        {whole ? null : (
+          <>
+            <rect
+              x={x}
+              y={0}
+              width={w - x}
+              height={h}
+              fill="none"
+              className="stroke-ink/45"
+              strokeWidth={0.7}
+              strokeDasharray="2 1.5"
+            />
+            <rect
+              x={x - 1.5}
+              y={0}
+              width={1.5}
+              height={h}
+              className="fill-scene-hatch"
+            />
+            <path
+              d={`M${x} -5V${h + 2}`}
+              className="stroke-cut"
+              strokeWidth={1}
+              strokeDasharray="2.5 1.5"
+            />
+          </>
+        )}
+      </svg>
+      <p className="min-w-0 text-xs leading-snug">
+        {whole ? (
+          <span className="num">Whole piece, nothing cut yet</span>
+        ) : (
+          <>
+            <span className="num">
+              Cut A · bay {pad2(col + 1)} of {pad2(cols)}
+            </span>
+            <span className="block truncate text-ink">
+              {atCut.map((tool) => tool ?? "open bay").join(" / ")}
+            </span>
+          </>
+        )}
+      </p>
     </div>
   );
 }
