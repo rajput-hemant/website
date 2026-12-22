@@ -1,21 +1,27 @@
 import type { Metadata } from "next";
-import { ElementKey } from "@/flavors/equipoise/components/mobile/element-key";
+import Link from "next/link";
 import { MobileFrame } from "@/flavors/equipoise/components/mobile/mobile-frame";
 import { PaintLegend } from "@/flavors/equipoise/components/mobile/paint-legend";
+import { PushButton } from "@/flavors/equipoise/components/mobile/push-button";
+import { Specimen } from "@/flavors/equipoise/components/mobile/specimen";
 import { Page } from "@/flavors/equipoise/components/site/page";
-import { Container } from "@/flavors/equipoise/components/ui/container";
-import { PageHeader } from "@/flavors/equipoise/components/ui/page-header";
-import { SectionHead } from "@/flavors/equipoise/components/ui/section-head";
 import {
   capital,
   collection,
   plural,
+  spell,
   yearSpan,
 } from "@/flavors/equipoise/lib/collection";
+import { STATUS_NAME } from "@/flavors/equipoise/lib/mobile/elements";
+import { FRAME_ASPECT } from "@/flavors/equipoise/lib/mobile/frame";
+import { figureOf } from "@/flavors/equipoise/lib/mobile/labels";
+import { elementItem } from "@/flavors/equipoise/lib/mobile/model";
 
 import { sitePage } from "@/content/site";
 import { getProjects } from "@/lib/data";
 import { pageMetadata } from "@/lib/metadata";
+import { forwardTypes } from "@/lib/showcase/view-transition";
+import { ProjectList } from "@/components/semantic/showcase/project-list";
 
 const page = sitePage("/projects");
 
@@ -23,47 +29,142 @@ export function generateMetadata(): Promise<Metadata> {
   return pageMetadata(page);
 }
 
-/** Every element of the mobile, with the key that names it. */
+/** The phone's frame, then the wide one the hall gets from lg. */
+const HALL = [FRAME_ASPECT, 2.1];
+
+/**
+ * The hall: the whole mobile hung across the page, to push and to choose
+ * from. Below it the wall text and the label of whichever sheet is turned
+ * to you (CSS shows the one the scene marks active, so it needs no
+ * script), then the checklist: every element as a plain link, the page a
+ * reader without the scene gets.
+ */
 export default async function ProjectsPage() {
   const c = collection(await getProjects());
   const count = c.elements.length;
   const live = c.elements.filter(
     (el) => el.status === "active" || el.status === "maintained"
   ).length;
+
   return (
     <Page>
-      <PageHeader
-        part="Elements"
-        title="Projects"
-        lede={page.description}
-        meta={[
-          { label: "Elements", value: count },
-          { label: "Still moving", value: live },
-          { label: "Made", value: yearSpan(c) },
-        ]}
-        aside={<MobileFrame sources={c.sources} route="projects" />}
-      >
-        <p className="mt-10 max-w-[44ch] caption text-soft">
-          {capital(plural(count, "sheet"))}, one per project. The colour is its
-          status, the area grows with every year since it was made, and the
-          silhouette is cut from its name, so it always hangs the same.
+      <section aria-label="The mobile" className="eq-hall relative">
+        <MobileFrame sources={c.sources} route="projects" aspects={HALL} />
+        <p
+          aria-hidden
+          className="pointer-events-none absolute right-gutter bottom-4 z-30 caption text-sm text-soft max-lg:hidden"
+        >
+          Push a sheet; choose one and it turns to you.
         </p>
-      </PageHeader>
+      </section>
 
-      <Container
-        as="section"
-        aria-labelledby="register-heading"
-        className="mt-section"
+      <div className="mx-auto grid max-w-[96rem] gap-x-12 gap-y-10 px-gutter pt-8 lg:grid-cols-12 lg:pt-12">
+        <div className="lg:col-span-5">
+          <p className="label">Equipoise · Elements</p>
+          <h1 className="mt-4 text-title">{page.title}</h1>
+          <p className="mt-6 max-w-[40ch] text-lead text-soft">
+            {page.description}
+          </p>
+          <p className="mt-6 max-w-[46ch] caption text-soft">
+            {capital(plural(count, "sheet"))}, {yearSpan(c)}, {spell(live)}{" "}
+            still moving. The colour is a sheet&apos;s status, its area grows
+            with every year since it was made, and its outline is cut from its
+            name. Every arm balances what it carries.
+          </p>
+          <div className="mt-7 flex flex-wrap items-center gap-x-8 gap-y-3">
+            <PaintLegend elements={c.elements} />
+            <PushButton />
+          </div>
+        </div>
+
+        <div className="eq-plaques grid lg:col-span-6 lg:col-start-7">
+          <div className="eq-plaque eq-plaque-rest panel p-6">
+            <p className="label">Wall label</p>
+            <p className="mt-3 text-lead">
+              <span className="font-semibold">Equipoise</span>,{" "}
+              <span className="caption">{yearSpan(c)}</span>
+            </p>
+            <p className="mt-2 max-w-[48ch] text-sm text-soft">
+              Painted sheet and steel wire, {plural(count, "element")}. Point at
+              a sheet, tap one, or focus a name in the checklist, and its label
+              hangs here.
+            </p>
+          </div>
+          {c.entries.map(({ element, tagline, href }) => (
+            <div
+              key={`${element.index}-${element.slug}`}
+              data-scene-item={elementItem(element.index)}
+              className="eq-plaque panel grid grid-cols-[4.5rem_minmax(0,1fr)] gap-x-5 p-6"
+            >
+              <Specimen element={element} size={72} className="size-[4.5rem]" />
+              <div className="min-w-0">
+                <p className="label">
+                  Element {figureOf(element.index)} of {count}
+                </p>
+                <p className="mt-2 text-h3 font-semibold tracking-[-0.02em]">
+                  {element.name}
+                </p>
+                <p className="mt-1 text-sm text-soft">{tagline}</p>
+                <p className="mt-2 caption text-sm">
+                  {STATUS_NAME[element.status]}, {element.year ?? "undated"}
+                </p>
+                <Link
+                  href={href}
+                  transitionTypes={forwardTypes()}
+                  tabIndex={-1}
+                  className="mt-3 inline-flex min-h-11 items-center label text-red"
+                >
+                  Open the element&nbsp;<span aria-hidden>→</span>
+                </Link>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <section
+        aria-labelledby="checklist-heading"
+        className="mx-auto mt-section max-w-[96rem] px-gutter"
       >
-        <SectionHead
-          id="register-heading"
-          kicker="Key"
-          title="Every element, as it hangs"
-          aside={<PaintLegend elements={c.elements} className="normal-case" />}
-          className="border-b-0"
-        />
-        <ElementKey entries={c.entries} />
-      </Container>
+        <div className="flex flex-wrap items-baseline justify-between gap-4 border-b border-line-strong pb-3">
+          <h2 id="checklist-heading" className="text-h3">
+            Checklist
+          </h2>
+          <p className="caption text-sm text-soft">
+            In the order they hang, oldest at the top
+          </p>
+        </div>
+        {count === 0 ? (
+          <p className="mt-6 caption text-lead text-soft">
+            Nothing hangs here yet. The wire is up, waiting for its first sheet.
+          </p>
+        ) : (
+          <ProjectList
+            projects={c.projects}
+            label="Every element"
+            transitionTypes={forwardTypes()}
+            className="eq-checklist"
+            classNames={{
+              item: "eq-check",
+              link: "eq-check-link",
+              name: "eq-check-name",
+              tagline: "eq-check-tagline",
+              year: "eq-check-year figures",
+              status: "eq-check-status label",
+            }}
+            statusLabel={(status) => STATUS_NAME[status]}
+            renderExtra={(_, i) => {
+              const element = c.elements[i];
+              return element ? (
+                <span aria-hidden className="eq-check-mark">
+                  <Specimen element={element} size={40} className="size-10" />
+                  <span className="figures">{figureOf(i)}</span>
+                </span>
+              ) : null;
+            }}
+          />
+        )}
+      </section>
     </Page>
   );
 }

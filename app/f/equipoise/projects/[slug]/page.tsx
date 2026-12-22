@@ -2,28 +2,30 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { MobileFrame } from "@/flavors/equipoise/components/mobile/mobile-frame";
+import { HungAlone } from "@/flavors/equipoise/components/mobile/hung-alone";
 import { Specimen } from "@/flavors/equipoise/components/mobile/specimen";
 import { Page } from "@/flavors/equipoise/components/site/page";
-import { buttonClass } from "@/flavors/equipoise/components/ui/button";
-import { Container } from "@/flavors/equipoise/components/ui/container";
-import { actionLinkClass } from "@/flavors/equipoise/components/ui/link-class";
-import { PageHeader } from "@/flavors/equipoise/components/ui/page-header";
 import { RichText } from "@/flavors/equipoise/components/ui/rich-text";
+import { sentenceNaming } from "@/flavors/equipoise/lib/carried";
 import { collection, projectHref } from "@/flavors/equipoise/lib/collection";
+import { ALONE_ASPECT, aloneModel } from "@/flavors/equipoise/lib/mobile/alone";
 import {
   PAINT_NAME,
   STATUS_NAME,
+  type MobileElement,
 } from "@/flavors/equipoise/lib/mobile/elements";
 import { figureOf } from "@/flavors/equipoise/lib/mobile/labels";
+import { drawing, tags } from "@/flavors/equipoise/lib/mobile/model";
+import { toPlainText } from "@portabletext/toolkit";
 
 import { orderProjectsForCatalog } from "@/lib/data/project-order";
 import {
-  loadProjectPage,
+  loadProjectShowcase,
   projectMetadata,
   projectStaticParams,
 } from "@/lib/data/project-page";
 import { safeHref } from "@/lib/safe-href";
+import { backTypes, forwardTypes } from "@/lib/showcase/view-transition";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -48,157 +50,189 @@ const FAMILY_NAME = {
   fin: "fin",
 };
 
-/** One element, turned to face you: its wall label, its story and its neighbours. */
+const hostOf = (href: string) => {
+  try {
+    return new URL(href).host.replace(/^www\./, "");
+  } catch {
+    return href;
+  }
+};
+
+/**
+ * One element hung alone, with a weight for each tool it was made with,
+ * beside its entry in the catalogue raisonné: number, title and date,
+ * medium, dimensions, status, where it can be seen, then the notes (the
+ * project's own text, in its parts).
+ */
 export default async function ProjectPage({ params }: Props) {
   const { slug } = await params;
-  const result = await loadProjectPage(slug, orderProjectsForCatalog);
+  const result = await loadProjectShowcase(slug, orderProjectsForCatalog);
   if (!result) notFound();
-  const { project, projects, index, previous: prev, next } = result;
+  const { project, projects, index, previous: prev, next, sections } = result;
   const c = collection(projects);
   const element = c.elements[index];
-  if (!element) notFound();
+  const source = c.sources[index];
+  if (!element || !source) notFound();
 
-  const links = [
-    { label: "See it live", href: project.live },
-    { label: "Source on GitHub", href: project.github },
-  ].filter((link): link is { label: string; href: string } => !!link.href);
+  const tools = project.stack;
+  const model = aloneModel(source, c.last, tools, ALONE_ASPECT);
+  const placed = tags(model).filter((tag) => tag.element > 0);
+  const plain = toPlainText(project.description);
+  const lines = tools.map((tool) => sentenceNaming(plain, tool));
+
+  const seen = [
+    project.live
+      ? { label: "Live", href: project.live, text: hostOf(project.live) }
+      : null,
+    project.github
+      ? { label: "Source", href: project.github, text: "GitHub" }
+      : null,
+  ].filter((link) => link !== null);
 
   return (
     <Page>
-      <PageHeader
-        part={`Element ${figureOf(index)} of ${c.elements.length}`}
-        title={project.name}
-        lede={project.tagline}
-        meta={[
-          { label: "Made", value: element.year ?? "Undated" },
-          {
-            label: "Status",
-            value: (
-              <span className="inline-flex items-center gap-2">
-                <svg aria-hidden viewBox="0 0 12 12" className="size-3">
-                  <circle
-                    cx="6"
-                    cy="6"
-                    r="5.5"
-                    className={`paint-${element.paint}`}
-                  />
-                </svg>
-                {STATUS_NAME[element.status]}
-              </span>
-            ),
-          },
-          ...(project.stack.length > 0
-            ? [
-                {
-                  label: "Stack",
-                  value:
-                    project.stack.slice(0, 3).join(", ") +
-                    (project.stack.length > 3
-                      ? ` and ${project.stack.length - 3} more`
-                      : ""),
-                },
-              ]
-            : []),
-        ]}
-        aside={
-          <MobileFrame sources={c.sources} facing={index} route="project" />
-        }
+      <article
+        aria-labelledby="entry-title"
+        className="mx-auto grid max-w-[96rem] gap-x-14 gap-y-12 px-gutter pt-[clamp(1.5rem,1rem+2.5vw,3.5rem)] lg:grid-cols-12"
       >
-        {links.length > 0 ? (
-          <div className="mt-9 flex flex-wrap gap-3">
-            {links.map((link, i) => (
-              <a
-                key={link.href}
-                href={safeHref(link.href)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={buttonClass({
-                  variant: i === 0 ? "ink" : "outline",
-                })}
-              >
-                {link.label} <span aria-hidden>↗</span>
-                <span className="sr-only"> (opens in a new tab)</span>
-              </a>
-            ))}
-          </div>
-        ) : null}
-      </PageHeader>
+        <div className="min-w-0 lg:sticky lg:top-6 lg:col-span-5 lg:self-start">
+          <HungAlone
+            source={{ ...source, year: element.year }}
+            newest={c.last}
+            tools={tools}
+            lines={lines}
+            picture={drawing(model)}
+            placed={placed}
+            aspect={ALONE_ASPECT}
+            className="mx-auto max-w-[min(100%,calc((100svh-4rem)*0.8))]"
+          />
+        </div>
 
-      <Container className="mt-section grid gap-x-12 gap-y-14 lg:grid-cols-12">
-        <section aria-labelledby="story-heading" className="lg:col-span-7">
-          <h2 id="story-heading" className="label">
-            About the work
-          </h2>
-          {project.image ? (
-            <div className="panel mt-5 p-[clamp(0.75rem,0.4rem+1.6vw,2rem)]">
-              <Image
-                src={project.image.url}
-                alt={project.image.alt}
-                width={project.image.width}
-                height={project.image.height}
-                placeholder={project.image.blurDataUrl ? "blur" : "empty"}
-                {...(project.image.blurDataUrl !== undefined && {
-                  blurDataURL: project.image.blurDataUrl,
-                })}
-                sizes="(min-width: 64rem) 55vw, 100vw"
-                className="h-auto w-full"
-              />
-            </div>
-          ) : null}
-          <RichText value={project.description} className="mt-6 text-lead" />
-        </section>
-        <aside
-          aria-labelledby="label-heading"
-          className="grid content-start gap-5 lg:col-span-4 lg:col-start-9"
-        >
-          <h2 id="label-heading" className="label">
-            Wall label
-          </h2>
-          <div className="panel grid gap-5 p-5">
-            <Specimen element={element} size={96} className="size-24" />
-            <p className="text-sm leading-relaxed text-soft">
-              <span className="font-semibold text-ink">{project.name}</span>,{" "}
-              {element.year ?? "undated"}.{" "}
-              <span className="caption">
-                A {PAINT_NAME[element.paint]} {FAMILY_NAME[element.family]},{" "}
-                {element.area.toFixed(2)} units of sheet
+        <div className="min-w-0 lg:col-span-6 lg:col-start-7">
+          <p className="label">
+            Cat. {figureOf(index)} · {c.elements.length} in the collection
+          </p>
+          <h1
+            id="entry-title"
+            className="mt-5 text-title [overflow-wrap:anywhere]"
+          >
+            {project.name}
+          </h1>
+          <p className="mt-3 caption text-h3">{element.year ?? "Undated"}</p>
+          <p className="mt-6 max-w-[38ch] text-lead text-soft">
+            {project.tagline}
+          </p>
+
+          <dl className="eq-entry mt-10">
+            <dt>Medium</dt>
+            <dd>
+              <span className="inline-flex items-center gap-2.5">
+                <Specimen element={element} size={20} className="size-5" />
+                Painted sheet, {PAINT_NAME[element.paint]}{" "}
+                {FAMILY_NAME[element.family]}; steel wire
               </span>
-              {element.span > 0
-                ? `, grown over ${element.span} ${element.span === 1 ? "year" : "years"} in the collection.`
-                : ", as cut: the newest size."}
-            </p>
-            {project.stack.length > 0 ? (
-              <div>
-                <p className="label">Made with</p>
-                <ul className="mt-2 grid grid-cols-2 gap-x-5 border-t border-line">
-                  {project.stack.map((item) => (
-                    <li
-                      key={item}
-                      className="border-b border-line py-2 text-sm"
+              {tools.length > 0 ? (
+                <span className="mt-1 block text-soft">
+                  Made with {tools.join(", ")}
+                </span>
+              ) : null}
+            </dd>
+            <dt>Dimensions</dt>
+            <dd>
+              {element.area.toFixed(2)} units of sheet
+              <span className="text-soft">
+                {element.span > 0
+                  ? `, grown over ${element.span} ${element.span === 1 ? "year" : "years"} in the collection`
+                  : ", as cut: the newest size"}
+              </span>
+            </dd>
+            <dt>Status</dt>
+            <dd>{STATUS_NAME[element.status]}</dd>
+            {seen.length > 0 ? (
+              <>
+                <dt>Seen at</dt>
+                <dd className="flex min-w-0 flex-wrap gap-x-6 gap-y-1">
+                  {seen.map((link) => (
+                    <a
+                      key={link.href}
+                      href={safeHref(link.href)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-11 max-w-full flex-wrap items-center gap-x-1.5 font-medium [overflow-wrap:anywhere] underline decoration-line-strong underline-offset-[0.3em] fine:hover:text-red fine:hover:decoration-red"
                     >
-                      {item}
-                    </li>
+                      <span className="label text-soft">{link.label}</span>{" "}
+                      {link.text} <span aria-hidden>↗</span>
+                      <span className="sr-only"> (opens in a new tab)</span>
+                    </a>
                   ))}
-                </ul>
-              </div>
+                </dd>
+              </>
             ) : null}
-          </div>
-        </aside>
-      </Container>
+          </dl>
 
-      <Container
-        as="nav"
+          {project.image ? (
+            <figure className="mt-12">
+              <div className="panel p-[clamp(0.75rem,0.4rem+1.6vw,1.5rem)]">
+                <Image
+                  src={project.image.url}
+                  alt={project.image.alt}
+                  width={project.image.width}
+                  height={project.image.height}
+                  placeholder={project.image.blurDataUrl ? "blur" : "empty"}
+                  {...(project.image.blurDataUrl !== undefined && {
+                    blurDataURL: project.image.blurDataUrl,
+                  })}
+                  sizes="(min-width: 64rem) 45vw, 100vw"
+                  className="h-auto w-full"
+                />
+              </div>
+            </figure>
+          ) : null}
+
+          {sections.length > 0 ? (
+            <section aria-labelledby="notes-heading" className="mt-14">
+              <h2
+                id="notes-heading"
+                className="border-b border-line-strong pb-3 label"
+              >
+                Notes
+              </h2>
+              <ol className="eq-notes">
+                {sections.map((section, n) => (
+                  <li key={section.id} id={section.id} className="scroll-mt-8">
+                    <span aria-hidden className="eq-note-n caption figures">
+                      {n + 1}
+                    </span>
+                    <div className="min-w-0">
+                      {section.heading ? (
+                        <h3 className="mb-2 text-lead font-semibold">
+                          {section.heading}
+                        </h3>
+                      ) : null}
+                      <RichText value={section.body} className="text-lead" />
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          ) : null}
+        </div>
+      </article>
+
+      <nav
         aria-label="Neighbouring elements"
-        className="mt-section"
+        className="mx-auto mt-section max-w-[96rem] px-gutter"
       >
-        <div className="grid gap-4 border-t border-line-strong pt-5 sm:grid-cols-3">
+        <div className="eq-neighbours">
           {prev ? (
             <Link
               href={projectHref(prev.slug)}
-              className="group grid min-h-11 content-start gap-1"
+              transitionTypes={backTypes()}
+              className="eq-neighbour"
             >
-              <span className="label">← Element {figureOf(index - 1)}</span>
-              <span className="text-lead font-semibold tracking-[-0.02em] fine:group-hover:text-red">
+              <NeighbourMark element={c.elements[index - 1]} />
+              <span className="label">← Cat. {figureOf(index - 1)}</span>
+              <span className="text-lead font-semibold tracking-[-0.02em]">
                 {prev.name}
               </span>
             </Link>
@@ -207,23 +241,39 @@ export default async function ProjectPage({ params }: Props) {
           )}
           <Link
             href="/projects"
-            className={`${actionLinkClass} self-center sm:justify-self-center`}
+            transitionTypes={backTypes()}
+            className="eq-neighbour eq-neighbour-all"
           >
-            The whole mobile
+            <span className="label text-red">The whole mobile</span>
           </Link>
           {next ? (
             <Link
               href={projectHref(next.slug)}
-              className="group grid min-h-11 content-start gap-1 sm:text-right"
+              transitionTypes={forwardTypes()}
+              className="eq-neighbour eq-neighbour-next"
             >
-              <span className="label">Element {figureOf(index + 1)} →</span>
-              <span className="text-lead font-semibold tracking-[-0.02em] fine:group-hover:text-red">
+              <NeighbourMark element={c.elements[index + 1]} />
+              <span className="label">Cat. {figureOf(index + 1)} →</span>
+              <span className="text-lead font-semibold tracking-[-0.02em]">
                 {next.name}
               </span>
             </Link>
-          ) : null}
+          ) : (
+            <span />
+          )}
         </div>
-      </Container>
+      </nav>
     </Page>
+  );
+}
+
+/** A neighbour's sheet on a short wire, as if hung from the rule above. */
+function NeighbourMark({ element }: { element: MobileElement | undefined }) {
+  if (!element) return null;
+  return (
+    <span aria-hidden className="eq-neighbour-mark">
+      <span className="eq-neighbour-wire" />
+      <Specimen element={element} size={36} className="size-9" />
+    </span>
   );
 }
