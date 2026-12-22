@@ -71,7 +71,10 @@ function ChestSheet({
           >
             <span className="relative block aspect-[16/10] border border-line bg-sheet-deep">
               <Elevation project={project} className="absolute inset-0 p-2" />
-              <span className="absolute top-1.5 left-2 font-mono text-[0.5625rem] tracking-[0.08em] text-ink-faint uppercase">
+              <span
+                aria-hidden
+                className="absolute top-1.5 left-2 font-mono text-[0.5625rem] tracking-[0.08em] text-ink-faint uppercase"
+              >
                 View A · {elevationLabel(project)}
               </span>
             </span>

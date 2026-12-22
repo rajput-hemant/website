@@ -27,6 +27,37 @@ describe("archetypeOf", () => {
     expect(archetypeOf({ ...base, stack })).toBe(archetype);
   });
 
+  it.each([
+    [["VitePress", "Rust"], "", "docs"],
+    [
+      ["Next.js", "Supabase"],
+      "A workspace with real-time collaboration",
+      "workspace",
+    ],
+    [["Next.js", "Supabase"], "A workspace app", "browser"],
+    [["Next.js", "Jotai"], "A music player for the web", "player"],
+    [["Qwik", "TypeScript"], "My landing page", "landing"],
+  ])("%j with %j draws a %s", (stack, tagline, archetype) => {
+    expect(archetypeOf({ ...base, stack, tagline })).toBe(archetype);
+  });
+
+  it("gives the fallback set seven different drawings", () => {
+    const kinds = new Set(projects.map((p) => archetypeOf(p)));
+    expect(kinds.size).toBeGreaterThanOrEqual(7);
+  });
+
+  it("anchors one redline point per band, on the drawing", () => {
+    for (const project of projects) {
+      const { anchors } = elevationOf(project);
+      expect(anchors[0]?.mark).toBe("S-01");
+      for (const a of anchors) {
+        expect(a.x).toBeGreaterThan(0);
+        expect(a.x).toBeLessThan(VIEW_W);
+        expect(a.y).toBeLessThan(VIEW_H);
+      }
+    }
+  });
+
   it("reads an API from the name when the stack does not say", () => {
     expect(archetypeOf({ ...base, name: "Foo API", stack: ["Rust"] })).toBe(
       "api"
