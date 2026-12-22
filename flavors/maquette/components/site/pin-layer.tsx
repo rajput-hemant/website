@@ -1,4 +1,5 @@
 import * as React from "react";
+import { stemStyle } from "@/flavors/maquette/lib/scene/labels";
 import { cn } from "@/flavors/maquette/lib/utils";
 
 import { pad2 } from "@/lib/pad2";
@@ -15,6 +16,7 @@ export type PinPlace = {
   x: number;
   y: number;
   rise: number;
+  lead: number;
   flip: boolean;
   on: boolean;
   terse: boolean;
@@ -63,11 +65,15 @@ export function PinLayer({
           <span
             key={id}
             data-mq-stem={id}
-            style={{
-              ...placeStyle(place),
-              height: `${(PIN_STEM + (place?.rise ?? 0)).toFixed(1)}px`,
-            }}
-            className="absolute top-6 left-[11.5px] w-px bg-piece-edge opacity-0 will-change-transform"
+            style={
+              place
+                ? {
+                    ...stemStyle(place.x, place.y, place.rise, place.lead),
+                    opacity: 1,
+                  }
+                : { height: `${PIN_STEM}px` }
+            }
+            className="absolute top-6 left-[11.5px] w-px origin-top bg-piece-edge opacity-0 will-change-transform"
           />
         );
       })}

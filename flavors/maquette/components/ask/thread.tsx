@@ -35,15 +35,13 @@ export async function Thread({
   const site = await getSiteIdentity();
   const href = askEntryHref(thread.slug);
   const starter =
-    thread.by === "owner" ? site.handle : visitorName(thread.authorName);
+    thread.by === "owner" ? site.name : visitorName(thread.authorName);
   const answered = isAnswered(thread);
   const replies = thread.replies.map((reply) => (
     <li key={reply.key} className={itemClass}>
       <Message
         by={reply.by}
-        name={
-          reply.by === "owner" ? site.handle : visitorName(reply.authorName)
-        }
+        name={reply.by === "owner" ? site.name : visitorName(reply.authorName)}
         body={reply.body}
         createdAt={reply.createdAt}
         actions={

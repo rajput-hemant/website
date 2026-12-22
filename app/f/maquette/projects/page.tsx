@@ -33,6 +33,15 @@ export default async function ProjectsPage() {
   const storeys = all.reduce((sum, p) => sum + p.storeys, 0);
   const bays = all.reduce((sum, p) => sum + p.bays, 0);
   const bySlug = new Map(all.map((p) => [p.project.slug, p]));
+  // The vitrine opens on the newest piece still standing in white card, or the first featured.
+  const standing = all.filter((p) => p.finish.material === "card");
+  const newest = standing.reduce<(typeof all)[number] | undefined>(
+    (best, p) =>
+      !best || (p.project.year ?? 0) > (best.project.year ?? 0) ? p : best,
+    undefined
+  );
+  const pick = newest ?? all.find((p) => p.featured);
+  const opening = pick ? Math.max(0, all.indexOf(pick)) : 0;
 
   return (
     <Page>
@@ -54,6 +63,7 @@ export default async function ProjectsPage() {
 
       <Container className="mt-6">
         <SiteIndex
+          opening={opening}
           board={encodeBoard(sitePlan(all, { allFinished: true }))}
           pins={all.map((piece) => ({
             id: piece.project.slug,

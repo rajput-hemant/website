@@ -61,7 +61,7 @@ export default function LabPage() {
             size={{ cols: 3, rows: 2 }}
             named
             label={`${labExperiments.length} test ${labExperiments.length === 1 ? "block" : "blocks"} on the bench`}
-            hint="Point at a test to lift its block · click one to run it · drag to turn"
+            hint="Point at a test to lift it · click one to run it"
             stageClassName="aspect-[4/3]"
           />
         </div>

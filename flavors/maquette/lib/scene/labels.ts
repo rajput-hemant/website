@@ -111,9 +111,12 @@ export type PinAnchor = {
 };
 
 export type PlacedPin = {
+  /** The head's left edge, after any sideways lead. */
   x: number;
   y: number;
   rise: number;
+  /** How far the head was led sideways off its roof point, px; the stem slants back to it. */
+  lead: number;
   flip: boolean;
   on: boolean;
   terse: boolean;
@@ -132,8 +135,10 @@ export function placePins(
   floor = 0,
   head = 24
 ): PlacedPin[] {
-  const flips = anchors.map((a) => a.x + a.w > width - 4);
-  const boxes = anchors.map((a, i) => ({
+  const leads = spreadPins(anchors, width, head);
+  const led = anchors.map((a, i) => ({ ...a, x: a.x + (leads[i] ?? 0) }));
+  const flips = led.map((a) => a.x + a.w > width - 4);
+  const boxes = led.map((a, i) => ({
     x: flips[i] ? a.x + head - a.w : a.x,
     y: a.y,
     w: a.w,
@@ -141,12 +146,85 @@ export function placePins(
   }));
   const rise = stackLabels(boxes, 2, floor);
   const terse = terseLabels(boxes, rise, 2, flips, head);
-  return anchors.map((a, i) => ({
+  // A name that lands on any other pin's head shows its number alone.
+  const discs = boxes.map((box, i) => ({
+    x: flips[i] ? box.x + box.w - head : box.x,
+    y: box.y - (rise[i] ?? 0),
+  }));
+  boxes.forEach((box, i) => {
+    if (terse[i] || box.w <= head) return;
+    const y = box.y - (rise[i] ?? 0);
+    terse[i] = discs.some(
+      (d, j) =>
+        j !== i &&
+        box.x < d.x + head &&
+        d.x < box.x + box.w &&
+        y < d.y + head &&
+        d.y < y + head
+    );
+  });
+  return led.map((a, i) => ({
     x: a.x,
     y: a.y,
     rise: rise[i] ?? 0,
+    lead: leads[i] ?? 0,
     flip: flips[i] ?? false,
     on: a.on,
     terse: !a.on && (terse[i] ?? false),
   }));
+}
+
+/** The sideways leads a head may take before it climbs, px: none first, then out either way. */
+const LEADS = [0, 14, -14, 28, -28, 36, -36];
+
+/**
+ * Spreads crowded pin heads sideways before any climbs: working from the
+ * nearest piece (lowest on screen) up, a head that would sit within
+ * `space` of one already placed is led a little left or right (the first
+ * of {@link LEADS} that clears, staying on the stage), and its stem slants
+ * back to its roof. A head that no lead clears stays put and climbs.
+ * Returns each pin's lead, in order.
+ */
+export function spreadPins(
+  anchors: readonly Pick<PinAnchor, "x" | "y">[],
+  width: number,
+  head = 24,
+  space = 28
+): number[] {
+  const order = anchors.map((a, i) => ({ a, i })).sort((p, q) => q.a.y - p.a.y);
+  const placed: { x: number; y: number }[] = [];
+  const leads = anchors.map(() => 0);
+  for (const { a, i } of order) {
+    const clear = (x: number) =>
+      x >= 0 &&
+      x + head <= width &&
+      placed.every(
+        (p) => Math.abs(p.x - x) >= space || Math.abs(p.y - a.y) >= head + 2
+      );
+    const lead = LEADS.find((d) => clear(a.x + d)) ?? 0;
+    leads[i] = lead;
+    placed.push({ x: a.x + lead, y: a.y });
+  }
+  return leads;
+}
+
+/**
+ * A stem from under a head at (`x`, `y - rise`) back down to its roof
+ * point, `lead` px to the head's left of it when led sideways: a 1px line
+ * hung from its top, `stem` long before any rise, turned to slant.
+ */
+export function stemStyle(
+  x: number,
+  y: number,
+  rise: number,
+  lead: number,
+  stem = 14
+) {
+  const down = stem + rise;
+  const length = Math.hypot(lead, down);
+  const turn = Math.atan2(lead, down);
+  return {
+    transform: `translate(${x.toFixed(1)}px, ${(y - rise).toFixed(1)}px) rotate(${turn.toFixed(4)}rad)`,
+    height: `${length.toFixed(1)}px`,
+  };
 }

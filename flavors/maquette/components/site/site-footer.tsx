@@ -14,7 +14,7 @@ import { CopyEmail } from "./copy-email";
 const SOCIAL = new Set(["GitHub", "LinkedIn"]);
 
 const linkClass =
-  "inline-flex min-h-11 items-center font-display text-[0.9375rem] leading-none text-ink transition-colors duration-(--duration-ui) fine:hover:text-cut";
+  "inline-flex min-h-11 min-w-6 items-center justify-center font-display text-[0.9375rem] leading-none text-ink transition-colors duration-(--duration-ui) fine:hover:text-cut";
 
 /** The foot of the plinth: the address, the other pages, and what the model is made of. */
 export async function SiteFooter() {
@@ -69,7 +69,7 @@ export async function SiteFooter() {
         </p>
         <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-1 border-t border-line pt-4 num lg:col-span-3">
           <p>
-            © {new Date().getFullYear()} {site.handle} / Scale {SCALE} / Set in
+            © {new Date().getFullYear()} {site.name} / Scale {SCALE} / Set in
             Jost, Albert Sans and Chivo Mono
           </p>
           <div className="flex flex-wrap items-center gap-x-8">

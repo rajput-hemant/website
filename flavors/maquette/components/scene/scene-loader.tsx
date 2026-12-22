@@ -48,7 +48,7 @@ export function SceneLoader({
       <InspectHint
         target={hostRef}
         {...(text !== undefined && { text })}
-        className="pointer-events-none absolute bottom-[3%] left-1/2 z-10 m-0 max-w-[calc(100%-2rem)] -translate-x-1/2 truncate rounded-full bg-ground/85 px-3 py-1 caps"
+        className="pointer-events-none absolute bottom-[3%] left-1/2 z-10 m-0 w-max max-w-[calc(100%-1.5rem)] -translate-x-1/2 rounded-[0.75rem] bg-ground/85 px-3 py-1 text-center caps leading-snug text-balance"
       />
     </div>
   );
