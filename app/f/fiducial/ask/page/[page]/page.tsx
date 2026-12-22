@@ -3,9 +3,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Feed } from "@/flavors/fiducial/components/ask/feed";
 import { Pagination } from "@/flavors/fiducial/components/ask/pagination";
+import { FrameTitle } from "@/flavors/fiducial/components/site/frame-title";
 import { Page } from "@/flavors/fiducial/components/site/page";
 import { Container } from "@/flavors/fiducial/components/ui/container";
-import { PageHeader } from "@/flavors/fiducial/components/ui/page-header";
 
 import {
   askListMetadata,
@@ -40,11 +40,12 @@ export default async function AskListPage({
   return (
     <Page>
       <OwnerProvider>
-        <PageHeader
-          part="Correspondence"
+        <FrameTitle
+          path="/ask"
+          part={`Correspondence, sheet ${page} of ${pageCount}`}
           title="Earlier questions"
           lede={
-            <>
+            <p>
               Older threads, latest activity first. Something to say?{" "}
               <Link
                 href="/ask"
@@ -53,9 +54,8 @@ export default async function AskListPage({
                 Ask a question
               </Link>
               .
-            </>
+            </p>
           }
-          meta={[{ label: "Page", value: `${page} of ${pageCount}` }]}
         />
         <Container className="mt-12">
           <Feed

@@ -411,7 +411,7 @@ export function TableStage({
       <p aria-live="polite" className={cn("fd-table-found", current && "is-on")}>
         {current ? (
           <>
-            <span className="label">In the reticle · {current.figure}</span>{" "}
+            <span className="fd-found-label">In the reticle · {current.figure}</span>{" "}
             <Link
               href={projectHref(current.slug)}
               transitionTypes={forwardTypes()}
@@ -421,7 +421,7 @@ export function TableStage({
             </Link>
           </>
         ) : (
-          <span className="label">
+          <span className="fd-found-label">
             Bring a vertex under the reticle to read it
           </span>
         )}

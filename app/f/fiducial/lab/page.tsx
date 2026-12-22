@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { posters } from "@/flavors/fiducial/components/lab/experiments";
+import { FrameTitle } from "@/flavors/fiducial/components/site/frame-title";
 import { Page } from "@/flavors/fiducial/components/site/page";
-import { Container } from "@/flavors/fiducial/components/ui/container";
-import { PageHeader } from "@/flavors/fiducial/components/ui/page-header";
 import { pad2 } from "@/flavors/fiducial/lib/collection";
 
 import { labExperiments } from "@/content/lab";
@@ -17,48 +16,62 @@ export function generateMetadata(): Promise<Metadata> {
   return pageMetadata(page);
 }
 
-/** Studies: each experiment runs on its own page; the index shows static posters only. */
+/**
+ * Test exposures: the studies printed as a contact sheet, each a frame of
+ * the strip with its number on the film's edge. The index shows static
+ * posters only; each study runs on its own page.
+ */
 export default function LabPage() {
   return (
     <Page>
-      <PageHeader
-        part="Studies"
+      <FrameTitle
+        path="/lab"
         title={page.title}
-        lede={page.description}
-        meta={[{ label: "Studies", value: labExperiments.length }]}
+        lede={<p>{page.description}</p>}
+        aside={
+          <dl className="fd-window-figures">
+            <div>
+              <dt>Test exposures</dt>
+              <dd>{pad2(labExperiments.length)}</dd>
+            </div>
+          </dl>
+        }
       />
-      <Container className="mt-section">
-        <ul className="grid gap-10 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="fd-contact">
+        <ul className="fd-contact-sheet">
           {labExperiments.map((experiment, i) => {
             const Poster = posters[experiment.slug];
             return (
-              <li key={experiment.slug}>
-                <Link href={`/lab/${experiment.slug}`} className="group block">
-                  <div className="border border-line p-2">
-                    <div className="aspect-video overflow-hidden ring-accent transition-shadow duration-(--duration-ui) fine:group-hover:ring-2">
-                      <Poster />
-                    </div>
-                  </div>
-                  <div className="flex items-center justify-between gap-3 pt-3">
-                    <span className="label">
-                      Study {pad2(i + 1)} · {experiment.year}
-                    </span>
-                    <span className="label">
-                      {labStatusLabels[experiment.status]}
-                    </span>
-                  </div>
-                  <h2 className="pt-2 text-h3 underline decoration-transparent underline-offset-[0.2em] fine:group-hover:decoration-accent">
-                    {experiment.title}
+              <li key={experiment.slug} className="fd-contact-frame">
+                <p aria-hidden className="fd-contact-edge">
+                  <span>{pad2(i + 1)}A</span>
+                  <span>{experiment.year}</span>
+                </p>
+                <div className="fd-contact-print">
+                  <Poster />
+                </div>
+                <div className="fd-contact-caption">
+                  <h2 className="fd-contact-title">
+                    <Link
+                      href={`/lab/${experiment.slug}`}
+                      className="fd-contact-link"
+                    >
+                      {experiment.title}
+                    </Link>
                   </h2>
-                  <p className="pt-1.5 text-sm text-soft">
+                  <p className="fd-contact-meta">
+                    Exposure {pad2(i + 1)} ·{" "}
+                    {labStatusLabels[experiment.status]}
+                  </p>
+                  <p className="fd-contact-note">
                     {experiment.description}
                   </p>
-                </Link>
+                </div>
               </li>
             );
           })}
         </ul>
-      </Container>
+      </div>
     </Page>
   );
 }

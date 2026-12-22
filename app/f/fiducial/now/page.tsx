@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
+import { FrameTitle } from "@/flavors/fiducial/components/site/frame-title";
 import { Page } from "@/flavors/fiducial/components/site/page";
 import { Container } from "@/flavors/fiducial/components/ui/container";
 import { linkClass } from "@/flavors/fiducial/components/ui/link-class";
-import { PageHeader } from "@/flavors/fiducial/components/ui/page-header";
-import { SectionHead } from "@/flavors/fiducial/components/ui/section-head";
 import { pad2 } from "@/flavors/fiducial/lib/collection";
 
 import { sitePage } from "@/content/site";
@@ -27,14 +26,22 @@ export default async function NowPage() {
 
   return (
     <Page>
-      <PageHeader
-        part="In the studio"
+      <FrameTitle
+        path="/now"
         title={page.title}
-        lede={page.description}
-        meta={[
-          { label: "Updated", value: formatDate(now.updatedAt) },
-          { label: "Log entries", value: changelog.length },
-        ]}
+        lede={<p>{page.description}</p>}
+        aside={
+          <dl className="fd-window-figures">
+            <div>
+              <dt>Updated</dt>
+              <dd>{formatDate(now.updatedAt)}</dd>
+            </div>
+            <div>
+              <dt>Entries</dt>
+              <dd>{changelog.length}</dd>
+            </div>
+          </dl>
+        }
       />
 
       <Container
@@ -42,28 +49,29 @@ export default async function NowPage() {
         aria-labelledby="line-heading"
         className="mt-section"
       >
-        <SectionHead id="line-heading" kicker="Currently" title="In hand" />
-        <ol className="mt-8 grid gap-x-10 sm:grid-cols-2">
-          {now.items.map((item, i) => (
-            <li
-              key={item.text}
-              className="grid grid-cols-[3rem_minmax(0,1fr)] items-baseline gap-3 border-b border-line py-5"
-            >
-              <span aria-hidden className="text-sm text-soft figures">
-                {pad2(i + 1)}
-              </span>
-              <p className="text-lead">
-                {item.link ? (
-                  <a {...hrefProps(item.link)} className={linkClass}>
-                    {item.text}
-                  </a>
-                ) : (
-                  item.text
-                )}
-              </p>
-            </li>
-          ))}
-        </ol>
+        <div className="fd-notes-frame">
+          <h2 id="line-heading" className="fd-notes-title">
+            In hand, pencilled on the current frame
+          </h2>
+          <ol className="fd-notes">
+            {now.items.map((item, i) => (
+              <li key={item.text} className="fd-notes-note">
+                <span aria-hidden className="fd-notes-ring">
+                  {pad2(i + 1)}
+                </span>
+                <p>
+                  {item.link ? (
+                    <a {...hrefProps(item.link)} className={linkClass}>
+                      {item.text}
+                    </a>
+                  ) : (
+                    item.text
+                  )}
+                </p>
+              </li>
+            ))}
+          </ol>
+        </div>
       </Container>
 
       <Container
@@ -72,42 +80,38 @@ export default async function NowPage() {
         aria-labelledby="log-heading"
         className="mt-section scroll-mt-8"
       >
-        <SectionHead
-          id="log-heading"
-          kicker="Dated entries, by year"
-          title="Log"
-          action={
-            <nav aria-label="Years" className="flex flex-wrap gap-x-4">
-              {years.map((year) => (
-                <a
-                  key={year.year}
-                  href={`#log-${year.year}`}
-                  className={`inline-flex min-h-11 items-center font-medium ${linkClass}`}
-                >
-                  {year.year}
-                </a>
-              ))}
-            </nav>
-          }
-        />
+        <div className="fd-roll-head">
+          <h2 id="log-heading" className="fd-runs-title">
+            <span className="label">Dated entries, by year</span>
+            The film so far
+          </h2>
+          <nav aria-label="Years" className="flex flex-wrap gap-x-4">
+            {years.map((year) => (
+              <a
+                key={year.year}
+                href={`#log-${year.year}`}
+                className={`inline-flex min-h-11 items-center font-medium figures ${linkClass}`}
+              >
+                {year.year}
+              </a>
+            ))}
+          </nav>
+        </div>
         <div data-scene-section>
           {years.map((year) => (
             <section
               key={year.year}
               aria-labelledby={`log-${year.year}`}
-              className="grid gap-x-6 border-b border-line-strong md:grid-cols-[8rem_minmax(0,1fr)]"
+              className="fd-roll"
             >
-              <h3
-                id={`log-${year.year}`}
-                className="scroll-mt-8 pt-4 text-h3 figures"
-              >
+              <h3 id={`log-${year.year}`} className="fd-roll-year">
                 {year.year}
               </h3>
               <ol>
                 {year.entries.map((entry) => (
                   <li
                     key={entry.id}
-                    className="grid gap-x-5 gap-y-1 border-b border-line py-4 last:border-b-0 sm:grid-cols-[6rem_minmax(0,1fr)_7rem] sm:items-baseline"
+                    className="fd-roll-entry"
                   >
                     <time
                       dateTime={entry.date}

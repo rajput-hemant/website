@@ -1200,7 +1200,7 @@
   .fd-table-readout,
   .fd-views,
   .fd-zoom-all,
-  .fd-table-found .label {
+  .fd-found-label {
     font-family: var(--font-sans);
     font-size: var(--text-label);
     letter-spacing: 0.1em;
@@ -1520,11 +1520,11 @@
     padding-top: 0.5rem;
   }
 
-  .fd-table-found .label {
+  .fd-found-label {
     color: var(--color-film-ink);
   }
 
-  .fd-table-found.is-on .label {
+  .fd-table-found.is-on .fd-found-label {
     color: var(--color-on-film);
   }
 
@@ -2410,5 +2410,592 @@
 
   .fd-readout {
     break-inside: avoid;
+  }
+}
+
+/*
+ * Inner pages, each in its own language: the logbook (about), the run
+ * sheet (experience), the pencilled frame and the film so far (now), query
+ * slips (ask), the contact sheet (lab) and the way on (home).
+ */
+@layer components {
+  .fd-window-figures {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.75rem;
+  }
+
+  .fd-window-figures dt {
+    font-family: var(--font-sans);
+    font-size: 0.65625rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    opacity: 0.72;
+  }
+
+  .fd-window-figures dd {
+    margin-top: 0.15rem;
+    font-family: var(--font-sans);
+    font-size: 0.9375rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .fd-runs-title {
+    display: grid;
+    gap: 0.6rem;
+    font-size: var(--text-h2);
+    line-height: var(--text-h2--line-height);
+  }
+
+  .fd-runs-title > .label {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+
+  /* A fiducial cross before every page's own section titles. */
+  .fd-runs-title > .label::before {
+    content: "";
+    width: 0.8rem;
+    height: 0.8rem;
+    background:
+      linear-gradient(var(--color-accent), var(--color-accent)) center / 100% 1.5px no-repeat,
+      linear-gradient(var(--color-accent), var(--color-accent)) center / 1.5px 100% no-repeat;
+  }
+
+  .fd-roll-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem 2rem;
+    margin-bottom: 1.5rem;
+  }
+
+  /* The logbook: a ruled page with a red margin rule. */
+  .fd-logbook {
+    --rule: 2.25rem;
+    position: relative;
+    padding: 0 0 1.5rem;
+    border: 1px solid var(--color-line-strong);
+    background:
+      linear-gradient(to right, transparent calc(var(--margin) - 1px), color-mix(in oklab, var(--color-accent) 55%, transparent) calc(var(--margin) - 1px), color-mix(in oklab, var(--color-accent) 55%, transparent) var(--margin), transparent var(--margin)),
+      var(--color-raise);
+    --margin: 6.5rem;
+    margin-top: 2.5rem;
+  }
+
+  @media (min-width: 48rem) {
+    .fd-logbook {
+      --margin: 11rem;
+    }
+  }
+
+  .fd-logbook-heads,
+  .fd-ledger-row {
+    display: grid;
+    grid-template-columns: var(--margin) minmax(0, 1fr) 3.25rem;
+  }
+
+  .fd-logbook-heads {
+    border-bottom: 2px solid var(--color-line-strong);
+    font-family: var(--font-sans);
+    font-size: var(--text-label);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--color-faint);
+  }
+
+  .fd-logbook-heads > span {
+    padding: 0.7rem 0.9rem;
+  }
+
+  .fd-logbook-heads > span:last-child {
+    text-align: center;
+  }
+
+  .fd-log-section-title {
+    padding: 1.6rem 0.9rem 0.4rem calc(var(--margin) + 0.9rem);
+    font-family: var(--font-sans);
+    font-size: var(--text-label);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--color-accent);
+  }
+
+  .fd-ledger-row {
+    min-height: var(--rule);
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  .fd-ledger-when {
+    padding: 0.55rem 0.9rem;
+    font-family: var(--font-sans);
+    font-size: 0.75rem;
+    line-height: 1.45;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-soft);
+  }
+
+  .fd-ledger-entry {
+    min-width: 0;
+    padding: 0.45rem 0.9rem 0.6rem;
+    font-size: 1.0625rem;
+    line-height: 1.55;
+  }
+
+  .fd-ledger-init {
+    align-self: center;
+    justify-self: center;
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: 0.9375rem;
+    color: var(--color-accent);
+    rotate: -8deg;
+  }
+
+  .fd-ledger-bio {
+    font-size: var(--text-lead);
+    line-height: var(--text-lead--line-height);
+  }
+
+  .fd-ledger-remark {
+    margin-top: 0.2rem;
+    font-size: var(--text-sm);
+    color: var(--color-soft);
+  }
+
+  .fd-ledger-link {
+    text-decoration: underline;
+    text-decoration-color: var(--color-accent);
+    text-underline-offset: 0.2em;
+  }
+
+  .fd-ledger-on {
+    margin-left: 0.4rem;
+    font-family: var(--font-sans);
+    font-size: var(--text-label);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--color-accent);
+  }
+
+  .fd-ledger-items {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.15rem 0;
+  }
+
+  .fd-ledger-items > span:not(:last-child)::after {
+    content: ",";
+    margin-right: 0.45rem;
+  }
+
+  .fd-ledger-write {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 1.25rem;
+  }
+
+  .fd-ledger-copy {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    font-family: var(--font-sans);
+    font-size: var(--text-label);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--color-soft);
+  }
+
+  .fd-logbook-folio {
+    padding: 1.5rem 0.9rem 0;
+    text-align: right;
+    font-family: var(--font-display);
+    font-style: italic;
+    color: var(--color-faint);
+  }
+
+  @media (max-width: 39.99rem) {
+    .fd-logbook-heads,
+    .fd-ledger-row {
+      grid-template-columns: minmax(0, 1fr) 2.75rem;
+    }
+
+    .fd-logbook {
+      --margin: 0px;
+      background: var(--color-raise);
+    }
+
+    .fd-logbook-heads > span:first-child {
+      display: none;
+    }
+
+    .fd-ledger-when {
+      grid-column: 1 / -1;
+      padding-bottom: 0;
+      color: var(--color-accent);
+    }
+  }
+
+  /* The run sheet: every role a run, numbered down the film's edge. */
+  .fd-runs {
+    margin-top: 2rem;
+    border-top: 1px solid var(--color-line-strong);
+  }
+
+  .fd-run {
+    display: grid;
+    gap: 1.25rem 2.5rem;
+    padding: 2.25rem 0;
+    border-bottom: 1px solid var(--color-line);
+    scroll-margin-top: 2rem;
+  }
+
+  @media (min-width: 64rem) {
+    .fd-run {
+      grid-template-columns: 2.25rem minmax(0, 4fr) minmax(0, 7fr);
+    }
+  }
+
+  .fd-run-edge {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.35rem 0.6rem;
+    background: var(--color-film);
+    color: var(--color-film-ink);
+    font-family: var(--font-sans);
+    font-size: 0.65625rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+  }
+
+  @media (min-width: 64rem) {
+    .fd-run-edge {
+      writing-mode: vertical-rl;
+      rotate: 180deg;
+      align-self: stretch;
+      padding: 0.75rem 0.45rem;
+      border-inline: 4px dotted var(--color-ground);
+    }
+  }
+
+  .fd-run-meta,
+  .fd-run-body {
+    min-width: 0;
+  }
+
+  /* Now: the current frame, its notes pencilled on in the margin's hand. */
+  .fd-notes-frame {
+    position: relative;
+    padding: clamp(1.25rem, 1rem + 2vw, 3rem);
+    border: 1px solid var(--color-rim);
+    border-radius: 1.75rem;
+    background: radial-gradient(ellipse at 46% 40%, var(--color-liquid-lit), var(--color-liquid) 72%, var(--color-liquid-edge));
+  }
+
+  .fd-notes-title {
+    font-family: var(--font-sans);
+    font-size: var(--text-label);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--color-soft);
+  }
+
+  .fd-notes {
+    display: grid;
+    gap: 1.25rem 3rem;
+    margin-top: 1.75rem;
+  }
+
+  @media (min-width: 48rem) {
+    .fd-notes {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  .fd-notes-note {
+    display: grid;
+    grid-template-columns: 2.75rem minmax(0, 1fr);
+    align-items: start;
+    gap: 0.9rem;
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: var(--text-lead);
+    line-height: var(--text-lead--line-height);
+    color: var(--color-track);
+  }
+
+  .fd-notes-note:nth-child(odd) {
+    rotate: -0.6deg;
+  }
+
+  .fd-notes-note:nth-child(even) {
+    rotate: 0.5deg;
+  }
+
+  .fd-notes-ring {
+    display: grid;
+    place-items: center;
+    width: 2.6rem;
+    height: 2.4rem;
+    border: 1.5px solid var(--color-accent);
+    border-radius: 48% 52% 46% 54% / 54% 46% 52% 48%;
+    font-family: var(--font-sans);
+    font-style: normal;
+    font-size: 0.8125rem;
+    color: var(--color-accent);
+  }
+
+  /* The film so far: each year a strip, its entries frames along it. */
+  .fd-roll {
+    display: grid;
+    border-top: 1px solid var(--color-line-strong);
+  }
+
+  @media (min-width: 48rem) {
+    .fd-roll {
+      grid-template-columns: 7.5rem minmax(0, 1fr);
+    }
+  }
+
+  .fd-roll-year {
+    padding: 0.9rem 0.75rem;
+    background:
+      radial-gradient(circle, var(--color-ground) 0 2.5px, transparent 3px) 0.3rem 0 / 0.6rem 1.1rem repeat-y,
+      var(--color-film);
+    color: var(--color-on-film);
+    font-family: var(--font-sans);
+    font-size: var(--text-h3);
+    font-variant-numeric: tabular-nums;
+    padding-left: 1.25rem;
+    scroll-margin-top: 2rem;
+  }
+
+  .fd-roll-entry {
+    display: grid;
+    gap: 0.25rem 1.25rem;
+    padding: 0.9rem 0 0.9rem 0;
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  @media (min-width: 48rem) {
+    .fd-roll-entry {
+      grid-template-columns: 6rem minmax(0, 1fr) 7rem;
+      align-items: baseline;
+      padding-left: 1.5rem;
+    }
+
+    .fd-roll-entry > .label {
+      text-align: right;
+    }
+  }
+
+  /* Ask: query slips, typed on cards. */
+  .fd-slip {
+    position: relative;
+    padding: 1rem;
+    border: 1px solid var(--color-line-strong);
+    background: var(--color-raise);
+    box-shadow: 4px 4px 0 var(--color-sunk);
+  }
+
+  .fd-slip-open {
+    padding: clamp(1rem, 0.75rem + 1.5vw, 2rem);
+  }
+
+  .fd-slip-edge {
+    display: flex;
+    justify-content: space-between;
+    margin: -1rem -1rem 1rem;
+    padding: 0.5rem 1rem;
+    border-bottom: 1px dashed var(--color-line-strong);
+    font-family: var(--font-sans);
+    font-size: var(--text-label);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--color-faint);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .fd-slip-rules {
+    padding: 1rem;
+    border-left: 2px solid var(--color-accent);
+  }
+
+  /* Lab: the contact sheet, every study a frame on the strip. */
+  .fd-contact {
+    margin: var(--spacing-section, 5rem) auto 0;
+    max-width: 96rem;
+    padding-inline: var(--spacing-gutter);
+  }
+
+  .fd-contact-sheet,
+  .fd-onward {
+    display: grid;
+    gap: 0.5rem;
+    padding: 0.75rem;
+    background: var(--color-film);
+    color: var(--color-on-film);
+  }
+
+  @media (min-width: 40rem) {
+    .fd-contact-sheet {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (min-width: 64rem) {
+    .fd-contact-sheet,
+    .fd-onward {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  .fd-onward {
+    margin-top: 2rem;
+  }
+
+  .fd-contact-frame,
+  .fd-onward-frame {
+    position: relative;
+    display: grid;
+    align-content: start;
+    gap: 0.6rem;
+    padding: 0.5rem 0.5rem 1rem;
+    background:
+      radial-gradient(circle, var(--color-table) 0 3px, transparent 3.5px) 0 0 / 1.1rem 0.6rem repeat-x,
+      radial-gradient(circle, var(--color-table) 0 3px, transparent 3.5px) 0 100% / 1.1rem 0.6rem repeat-x;
+    padding-block: 1rem 1.25rem;
+  }
+
+  .fd-contact-edge {
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--font-sans);
+    font-size: 0.65625rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--color-film-ink);
+  }
+
+  .fd-contact-print {
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border-radius: 2px;
+    background: var(--color-ground);
+    transition: box-shadow var(--duration-ui) var(--ease-out);
+  }
+
+  .fd-contact-frame:has(.fd-contact-link:hover) .fd-contact-print,
+  .fd-contact-frame:has(.fd-contact-link:focus-visible) .fd-contact-print {
+    box-shadow: 0 0 0 2px var(--color-accent);
+  }
+
+  .fd-contact-caption {
+    display: grid;
+    gap: 0.25rem;
+  }
+
+  .fd-contact-meta {
+    font-family: var(--font-sans);
+    font-size: var(--text-label);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--color-film-ink);
+  }
+
+  .fd-contact-note {
+    margin-top: 0.4rem;
+    font-size: var(--text-sm);
+    color: var(--color-film-ink);
+  }
+
+  .fd-contact-title {
+    font-size: var(--text-h3);
+    line-height: var(--text-h3--line-height);
+  }
+
+  .fd-contact-link {
+    color: var(--color-on-film);
+    text-decoration: underline;
+    text-decoration-color: transparent;
+    text-underline-offset: 0.2em;
+    transition: text-decoration-color var(--duration-ui) var(--ease-out);
+  }
+
+  .fd-contact-link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+
+  .fd-contact-link:hover,
+  .fd-contact-link:focus-visible {
+    text-decoration-color: var(--color-accent);
+  }
+
+  /* 404: the log lists every page. */
+  .fd-log-pages {
+    display: grid;
+  }
+
+  .fd-log-page {
+    display: grid;
+    grid-template-columns: 2.25rem minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 3rem;
+    padding-inline: 0.25rem;
+    border-bottom: 1px solid var(--color-line);
+    transition: color var(--duration-ui) var(--ease-out);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .fd-log-page:hover {
+      color: var(--color-accent);
+    }
+  }
+}
+
+@media print {
+  .fd-logbook {
+    background: none !important;
+  }
+
+  .fd-ledger-row,
+  .fd-run,
+  .fd-roll-entry {
+    break-inside: avoid;
+  }
+
+  .fd-contact-sheet,
+  .fd-onward,
+  .fd-run-edge,
+  .fd-roll-year {
+    background: none !important;
+    color: inherit !important;
+  }
+
+  .fd-contact-link,
+  .fd-contact-meta,
+  .fd-contact-note {
+    color: inherit !important;
+  }
+}
+
+@layer components {
+  .fd-table-head.is-blank {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  @media (min-width: 64rem) {
+    .fd-table-head.is-blank {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 28rem) auto;
+      align-items: end;
+    }
   }
 }

@@ -1,16 +1,26 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import {
+  initialsOf,
+  LogEntry,
+  Logbook,
+  LogSection,
+} from "@/flavors/fiducial/components/logbook/logbook";
 import { CopyEmail } from "@/flavors/fiducial/components/site/copy-email";
+import { FrameTitle } from "@/flavors/fiducial/components/site/frame-title";
 import { Page } from "@/flavors/fiducial/components/site/page";
-import { Container } from "@/flavors/fiducial/components/ui/container";
 import { ExternalLink } from "@/flavors/fiducial/components/ui/external-link";
-import { linkClass } from "@/flavors/fiducial/components/ui/link-class";
-import { PageHeader } from "@/flavors/fiducial/components/ui/page-header";
 import { RichText } from "@/flavors/fiducial/components/ui/rich-text";
-import { SectionHead } from "@/flavors/fiducial/components/ui/section-head";
 
 import { sitePage } from "@/content/site";
-import { getEducation, getProfile, getSkills } from "@/lib/data";
+import {
+  getEducation,
+  getExperience,
+  getProfile,
+  getSiteIdentity,
+  getSkills,
+} from "@/lib/data";
+import { formatMonthYear } from "@/lib/format";
 import { pageMetadata } from "@/lib/metadata";
 
 const page = sitePage("/about");
@@ -22,168 +32,147 @@ export function generateMetadata(): Promise<Metadata> {
 const years = (start: number | undefined, end: number) =>
   start && start !== end ? `${start} to ${end}` : String(end);
 
-/** The biography: who, the materials worked in (skills), the training, the address. */
+/**
+ * The biography as the scanner's logbook: who keeps it, the shifts worked
+ * (every role, dated), the instruments signed out (skills), the training,
+ * and where to write. Each line signed with the keeper's initials.
+ */
 export default async function AboutPage() {
-  const [profile, skills, education] = await Promise.all([
+  const [site, profile, skills, education, experience] = await Promise.all([
+    getSiteIdentity(),
     getProfile(),
     getSkills(),
     getEducation(),
+    getExperience(),
   ]);
+  const init = initialsOf(site.name);
   const total = skills.reduce((sum, group) => sum + group.items.length, 0);
 
   return (
     <Page>
-      <PageHeader
-        part="Biography"
+      <FrameTitle
+        path="/about"
         title={page.title}
-        lede={page.description}
-        meta={[
-          { label: "Based in", value: profile.location },
-          { label: "Skills", value: total },
-          { label: "Groups", value: skills.length },
-        ]}
+        lede={<p>{page.description}</p>}
+        aside={
+          <span>
+            Logbook kept by {site.name}
+            <br />
+            {profile.location}
+          </span>
+        }
       />
 
-      <Container
-        as="section"
-        aria-labelledby="back-heading"
-        className="mt-section"
-      >
-        <div className="grid gap-x-12 gap-y-6 border-t border-line-strong pt-6 lg:grid-cols-12">
-          <h2 id="back-heading" className="label lg:col-span-3">
-            In brief
-          </h2>
-          <div className="lg:col-span-8 lg:col-start-5">
-            <RichText
-              value={profile.bio}
-              className="max-w-[40ch] text-[clamp(1.375rem,1rem+1.2vw,2.125rem)] leading-[1.25] font-medium tracking-[-0.02em]"
-            />
-            <p className="mt-8 caption text-lead text-soft">
-              {profile.name}, {profile.location}
-            </p>
-          </div>
-        </div>
-      </Container>
+      <div className="mx-auto max-w-[96rem] px-gutter">
+        <Logbook heads={["Date", "Entry", "Init."]} folio={`${init} · p. 1`}>
+          <LogSection id="kept-heading" title="Kept by">
+            <LogEntry when={profile.location} initials={init}>
+              <RichText value={profile.bio} className="fd-ledger-bio" />
+              {profile.availability ? (
+                <p className="fd-ledger-remark">{profile.availability}</p>
+              ) : null}
+            </LogEntry>
+          </LogSection>
 
-      {skills.length > 0 ? (
-        <Container
-          as="section"
-          aria-labelledby="shelf-heading"
-          className="mt-section"
-        >
-          <SectionHead
-            id="shelf-heading"
-            kicker="Materials"
-            title="Skills"
-            aside={`${total} skills in ${skills.length} groups`}
-          />
-          <dl className="grid md:grid-cols-[14rem_minmax(0,1fr)] md:gap-x-6">
-            {skills.map((group) => (
-              <div key={group.id} className="contents">
-                <dt className="pt-5 pb-1 text-lead font-medium md:border-b md:border-line md:py-5">
-                  {group.title}
-                </dt>
-                <dd className="flex flex-wrap gap-x-5 gap-y-2 border-b border-line pt-1 pb-5 md:py-5">
-                  {group.items.map((item) => (
-                    <span key={item} className="text-lead text-soft">
-                      {item}
-                    </span>
-                  ))}
-                </dd>
-              </div>
-            ))}
-          </dl>
-        </Container>
-      ) : null}
+          {experience.length > 0 ? (
+            <LogSection id="shifts-heading" title="Shifts worked">
+              {experience.map((role) => (
+                <LogEntry
+                  key={role.id}
+                  initials={init}
+                  when={
+                    <>
+                      {formatMonthYear(role.startDate)}
+                      <br />
+                      to {role.endDate ? formatMonthYear(role.endDate) : "now"}
+                    </>
+                  }
+                >
+                  <p>
+                    <Link href={`/work#${role.id}`} className="fd-ledger-link">
+                      {role.company}
+                    </Link>
+                    <span className="fd-ledger-sep">, </span>
+                    {role.title}
+                    {role.endDate ? null : (
+                      <span className="fd-ledger-on"> On shift</span>
+                    )}
+                  </p>
+                  {role.note ? (
+                    <p className="fd-ledger-remark">{role.note}</p>
+                  ) : null}
+                </LogEntry>
+              ))}
+            </LogSection>
+          ) : null}
 
-      {education.length > 0 ? (
-        <Container
-          as="section"
-          aria-labelledby="school-heading"
-          className="mt-section"
-        >
-          <SectionHead
-            id="school-heading"
-            kicker="Training"
-            title="Education"
-          />
-          <ol>
-            {education.map((entry) => (
-              <li
-                key={entry.id}
-                className="grid gap-x-6 gap-y-1 border-b border-line py-5 sm:grid-cols-[9rem_minmax(0,1fr)_auto]"
-              >
-                <span className="text-sm text-soft figures">
-                  {years(entry.startYear, entry.endYear)}
-                </span>
-                <span>
-                  <b className="block text-lead font-medium">{entry.degree}</b>
-                  <span className="text-soft">
+          {skills.length > 0 ? (
+            <LogSection
+              id="instruments-heading"
+              title={`Instruments signed out (${total})`}
+            >
+              {skills.map((group) => (
+                <LogEntry key={group.id} when={group.title} initials={init}>
+                  <p className="fd-ledger-items">
+                    {group.items.map((item) => (
+                      <span key={item}>{item}</span>
+                    ))}
+                  </p>
+                </LogEntry>
+              ))}
+            </LogSection>
+          ) : null}
+
+          {education.length > 0 ? (
+            <LogSection id="training-heading" title="Training">
+              {education.map((entry) => (
+                <LogEntry
+                  key={entry.id}
+                  when={years(entry.startYear, entry.endYear)}
+                  initials={init}
+                >
+                  <p>{entry.degree}</p>
+                  <p className="fd-ledger-remark">
                     {entry.institution}, {entry.location}
-                  </span>
-                </span>
-                {entry.score ? (
-                  <span className="label sm:text-right">{entry.score}</span>
-                ) : null}
-              </li>
-            ))}
-          </ol>
-        </Container>
-      ) : null}
+                    {entry.score ? ` · ${entry.score}` : ""}
+                  </p>
+                </LogEntry>
+              ))}
+            </LogSection>
+          ) : null}
 
-      <Container
-        as="section"
-        aria-labelledby="reach-heading"
-        className="mt-section"
-      >
-        <SectionHead
-          id="reach-heading"
-          kicker="Correspondence"
-          title="Contact"
-        />
-        <ul className="grid gap-x-10 gap-y-2 pt-5 sm:grid-cols-2 lg:grid-cols-4">
-          <li>
-            <a
-              href={`mailto:${profile.email}`}
-              className={`${linkClass} inline-flex min-h-11 items-center text-lead font-medium [overflow-wrap:anywhere]`}
-            >
-              {profile.email}
-            </a>
-            <div>
-              <CopyEmail
-                email={profile.email}
-                className="inline-flex min-h-11 items-center label fine:hover:text-ink"
-              />
-            </div>
-          </li>
-          {profile.links.map((link) => (
-            <li key={link.url}>
-              <ExternalLink
-                href={link.url}
-                className={`${linkClass} inline-flex min-h-11 items-center text-lead font-medium`}
-              >
-                {link.label}
-              </ExternalLink>
-            </li>
-          ))}
-          <li>
-            <Link
-              href="/resume"
-              className={`${linkClass} inline-flex min-h-11 items-center text-lead font-medium`}
-            >
-              Resume
-            </Link>
-          </li>
-          <li>
-            <Link
-              href="/ask"
-              className={`${linkClass} inline-flex min-h-11 items-center text-lead font-medium`}
-            >
-              Ask in public
-            </Link>
-          </li>
-        </ul>
-      </Container>
+          <LogSection id="write-heading" title="Correspondence">
+            <LogEntry when="Post" initials={init}>
+              <p className="fd-ledger-write">
+                <a href={`mailto:${profile.email}`} className="fd-ledger-link">
+                  {profile.email}
+                </a>
+                <CopyEmail email={profile.email} className="fd-ledger-copy" />
+              </p>
+            </LogEntry>
+            {profile.links.map((link) => (
+              <LogEntry key={link.url} when={link.label} initials={init}>
+                <p>
+                  <ExternalLink href={link.url} className="fd-ledger-link">
+                    {link.url.replace(/^https?:\/\/(www\.)?/, "")}
+                  </ExternalLink>
+                </p>
+              </LogEntry>
+            ))}
+            <LogEntry when="On file" initials={init}>
+              <p>
+                <Link href="/resume" className="fd-ledger-link">
+                  The resume
+                </Link>
+                <span className="fd-ledger-sep"> · </span>
+                <Link href="/ask" className="fd-ledger-link">
+                  Ask in public
+                </Link>
+              </p>
+            </LogEntry>
+          </LogSection>
+        </Logbook>
+      </div>
     </Page>
   );
 }

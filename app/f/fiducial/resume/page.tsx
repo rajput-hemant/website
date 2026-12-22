@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { ResumeDocument } from "@/flavors/fiducial/components/resume/resume-document";
 import { Page } from "@/flavors/fiducial/components/site/page";
-import { PageHeader } from "@/flavors/fiducial/components/ui/page-header";
+import { FrameTitle } from "@/flavors/fiducial/components/site/frame-title";
 
 import { sitePage } from "@/content/site";
 import { pageMetadata } from "@/lib/metadata";
@@ -19,10 +19,16 @@ export default async function ResumePage() {
   return (
     <Page>
       <div data-print="hide">
-        <PageHeader
-          part="Curriculum vitae"
+        <FrameTitle
+          path="/resume"
+          part="The logbook, fair copy"
           title={page.title}
-          lede={page.description}
+          lede={
+            <p>
+              {page.description} The logbook copied out fair on one sheet,
+              the way it prints.
+            </p>
+          }
         />
       </div>
       <ResumeDocument {...resume} />

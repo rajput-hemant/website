@@ -2,10 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ExperimentStage } from "@/flavors/fiducial/components/lab/experiment-stage";
+import { FrameTitle } from "@/flavors/fiducial/components/site/frame-title";
 import { Page } from "@/flavors/fiducial/components/site/page";
 import { Container } from "@/flavors/fiducial/components/ui/container";
 import { actionLinkClass } from "@/flavors/fiducial/components/ui/link-class";
-import { PageHeader } from "@/flavors/fiducial/components/ui/page-header";
 import { pad2 } from "@/flavors/fiducial/lib/collection";
 
 import { getLabExperiment, labExperiments } from "@/content/lab";
@@ -39,14 +39,18 @@ export default async function LabExperimentPage({ params }: Props) {
 
   return (
     <Page>
-      <PageHeader
-        part={`Study ${pad2(n)}`}
+      <FrameTitle
+        path="/lab"
+        part={`Test exposure ${pad2(n)}`}
         title={experiment.title}
-        lede={experiment.description}
-      >
-        <p className="mt-6 label">{experiment.tags.join(" / ")}</p>
-      </PageHeader>
-      <Container className="mt-12">
+        lede={
+          <>
+            <p>{experiment.description}</p>
+            <p className="mt-4 label">{experiment.tags.join(" / ")}</p>
+          </>
+        }
+      />
+      <Container className="mt-10">
         <ExperimentStage
           slug={experiment.slug}
           label={experiment.label}
@@ -55,7 +59,7 @@ export default async function LabExperimentPage({ params }: Props) {
         />
         <p className="mt-10">
           <Link href="/lab" className={actionLinkClass}>
-            ← All studies
+            ← The contact sheet
           </Link>
         </p>
       </Container>

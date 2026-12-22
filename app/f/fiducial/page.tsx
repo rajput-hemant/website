@@ -1,21 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import {
-  ChamberPlate,
-  PlateLoupe,
-} from "@/flavors/fiducial/components/chamber/chamber-plate";
-import { EventKey } from "@/flavors/fiducial/components/chamber/event-key";
+import { ChamberPlate } from "@/flavors/fiducial/components/chamber/chamber-plate";
 import { Page } from "@/flavors/fiducial/components/site/page";
 import { Container } from "@/flavors/fiducial/components/ui/container";
 import {
   actionLinkClass,
   quietLinkClass,
 } from "@/flavors/fiducial/components/ui/link-class";
-import { SectionHead } from "@/flavors/fiducial/components/ui/section-head";
 import { Chronology } from "@/flavors/fiducial/components/work/chronology";
 import {
   capital,
   collection,
+  pad2,
   plural,
   yearSpan,
 } from "@/flavors/fiducial/lib/collection";
@@ -35,7 +31,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 /**
  * The name and the work in a few lines, then the plate itself, every
- * project an event on one frame, then every role, then the scanning log.
+ * project an event on one frame, then every role, then the way on.
  */
 export default async function HomePage() {
   const [site, profile, experience, projects] = await Promise.all([
@@ -101,16 +97,15 @@ export default async function HomePage() {
         aria-labelledby="chronology-heading"
         className="print-keep mt-section"
       >
-        <SectionHead
-          id="chronology-heading"
-          kicker="Exposure log"
-          title="Experience"
-          action={
-            <Link href="/work" className={actionLinkClass}>
-              Every role in full
-            </Link>
-          }
-        />
+        <div className="fd-roll-head">
+          <h2 id="chronology-heading" className="fd-runs-title">
+            <span className="label">Exposure log</span>
+            Experience
+          </h2>
+          <Link href="/work" className={actionLinkClass}>
+            The run sheet
+          </Link>
+        </div>
         <Chronology
           roles={experience}
           today={new Date()}
@@ -120,33 +115,47 @@ export default async function HomePage() {
 
       <Container
         as="section"
-        aria-labelledby="key-heading"
-        className="mt-section grid gap-x-12 gap-y-10 lg:grid-cols-12"
+        aria-labelledby="next-heading"
+        className="mt-section"
       >
-        <div className="print-keep lg:col-span-4">
-          <p className="label">Scanning log</p>
-          <h2 id="key-heading" className="mt-5 text-h2">
-            The events
-          </h2>
-          <p className="mt-6 max-w-[32ch] text-soft">
-            Numbered as they were logged. The tracks are read from the work: a
-            pair for every three tools, and a V where the project was featured.
-            Point at a name and the scanner rings its vertex.
-          </p>
-          {profile.availability ? (
-            <p className="print-keep mt-10 border-t border-line pt-4 text-sm">
-              <span className="block label">Now</span>
-              <span className="mt-1.5 block">{profile.availability}</span>
-            </p>
-          ) : null}
-          <PlateLoupe
-            sources={c.sources}
-            idPrefix="home"
-            view={4}
-            className="sticky top-8 mt-10"
-          />
-        </div>
-        <EventKey entries={c.entries} className="lg:col-span-8" />
+        <h2 id="next-heading" className="fd-runs-title">
+          <span className="label">Further down the roll</span>
+          Where to look next
+        </h2>
+        <ul className="fd-onward">
+          {[
+            {
+              href: "/projects",
+              title: "The scanning table",
+              text: `${capital(plural(count, "event"))} laid out to move, magnify and read under the reticle, every one reconstructed on its own sheet.`,
+            },
+            {
+              href: "/about",
+              title: "The logbook",
+              text: "Who keeps it: the shifts worked, the instruments signed out, the training, and where to write.",
+            },
+            {
+              href: "/now",
+              title: "The current frame",
+              text:
+                profile.availability ??
+                "What is in hand this month, pencilled on the frame.",
+            },
+          ].map((item, i) => (
+            <li key={item.href} className="fd-onward-frame">
+              <p aria-hidden className="fd-contact-edge">
+                <span>{pad2(i + 1)}A</span>
+                <span>{item.href}</span>
+              </p>
+              <h3 className="fd-contact-title">
+                <Link href={item.href} className="fd-contact-link">
+                  {item.title}
+                </Link>
+              </h3>
+              <p className="fd-contact-note">{item.text}</p>
+            </li>
+          ))}
+        </ul>
       </Container>
     </Page>
   );

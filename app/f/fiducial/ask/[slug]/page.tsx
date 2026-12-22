@@ -3,10 +3,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requestLabel } from "@/flavors/fiducial/components/ask/labels";
 import { Thread } from "@/flavors/fiducial/components/ask/thread";
+import { FrameTitle } from "@/flavors/fiducial/components/site/frame-title";
 import { Page } from "@/flavors/fiducial/components/site/page";
 import { Container } from "@/flavors/fiducial/components/ui/container";
 import { actionLinkClass } from "@/flavors/fiducial/components/ui/link-class";
-import { PageHeader } from "@/flavors/fiducial/components/ui/page-header";
 
 import { visitorName } from "@/lib/ask/format";
 import { questionMetadata, questionStaticParams } from "@/lib/ask/pages/load";
@@ -49,27 +49,33 @@ export default async function QuestionPage({
   return (
     <Page>
       <OwnerProvider>
-        <PageHeader
+        <FrameTitle
+          path="/ask"
           part={label}
           title={
             question.by === "owner"
-              ? `A note from ${site.handle}`
+              ? `A note from ${site.name}`
               : `A question from ${visitorName(question.authorName)}`
           }
-          meta={[
-            {
-              label: "Asked",
-              value: (
-                <time dateTime={question.submittedAt}>
-                  {formatTimestamp(question.submittedAt)}
-                </time>
-              ),
-            },
-            { label: "Replies", value: repliesLabel(question.replies.length) },
-          ]}
+          aside={
+            <dl className="fd-window-figures">
+              <div>
+                <dt>Asked</dt>
+                <dd>
+                  <time dateTime={question.submittedAt}>
+                    {formatTimestamp(question.submittedAt)}
+                  </time>
+                </dd>
+              </div>
+              <div>
+                <dt>Replies</dt>
+                <dd>{repliesLabel(question.replies.length)}</dd>
+              </div>
+            </dl>
+          }
         />
         <Container className="mt-12 max-w-[64rem]">
-          <div className="border-t border-line-strong pt-8">
+          <div className="fd-slip fd-slip-open">
             <Thread thread={question} label={label} standalone />
           </div>
           <footer className="mt-16 flex flex-wrap items-center justify-between gap-4 border-t border-line-strong pt-5">

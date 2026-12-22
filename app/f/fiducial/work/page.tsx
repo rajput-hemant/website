@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { FrameTitle } from "@/flavors/fiducial/components/site/frame-title";
 import { Page } from "@/flavors/fiducial/components/site/page";
 import { Container } from "@/flavors/fiducial/components/ui/container";
 import { ExternalLink } from "@/flavors/fiducial/components/ui/external-link";
 import { linkClass } from "@/flavors/fiducial/components/ui/link-class";
-import { PageHeader } from "@/flavors/fiducial/components/ui/page-header";
 import { RichText } from "@/flavors/fiducial/components/ui/rich-text";
-import { SectionHead } from "@/flavors/fiducial/components/ui/section-head";
 import { Chronology } from "@/flavors/fiducial/components/work/chronology";
+import { pad2 } from "@/flavors/fiducial/lib/collection";
 
 import { sitePage } from "@/content/site";
 import { getExperience } from "@/lib/data";
@@ -30,17 +30,28 @@ export default async function WorkPage() {
 
   return (
     <Page>
-      <PageHeader
-        part="Chronology"
+      <FrameTitle
+        path="/work"
         title="Experience"
-        lede={page.description}
-        meta={[
-          { label: "Roles", value: experience.length },
-          { label: "Current", value: current },
-          ...(first
-            ? [{ label: "Since", value: formatMonthYear(first.startDate) }]
-            : []),
-        ]}
+        lede={<p>{page.description}</p>}
+        aside={
+          <dl className="fd-window-figures">
+            <div>
+              <dt>Runs</dt>
+              <dd>{pad2(experience.length)}</dd>
+            </div>
+            <div>
+              <dt>On now</dt>
+              <dd>{pad2(current)}</dd>
+            </div>
+            {first ? (
+              <div>
+                <dt>Since</dt>
+                <dd>{formatMonthYear(first.startDate)}</dd>
+              </div>
+            ) : null}
+          </dl>
+        }
       />
 
       <Container className="mt-section">
@@ -56,19 +67,18 @@ export default async function WorkPage() {
         aria-labelledby="notes-heading"
         className="mt-section"
       >
-        <SectionHead
-          id="notes-heading"
-          kicker="In full"
-          title="Every role, newest first"
-        />
-        <ol>
-          {experience.map((role) => (
-            <li
-              key={role.id}
-              id={role.id}
-              className="grid scroll-mt-8 gap-x-10 gap-y-5 border-b border-line py-10 lg:grid-cols-12"
-            >
-              <div className="lg:col-span-4">
+        <h2 id="notes-heading" className="fd-runs-title">
+          <span className="label">Run sheet</span>
+          Every run, newest first
+        </h2>
+        <ol className="fd-runs">
+          {experience.map((role, i) => (
+            <li key={role.id} id={role.id} className="fd-run">
+              <p aria-hidden className="fd-run-edge">
+                <span>Run {pad2(experience.length - i)}</span>
+                <span>{role.endDate ? "Exposed" : "Exposing"}</span>
+              </p>
+              <div className="fd-run-meta">
                 <p className="label">
                   {formatMonthYear(role.startDate)} to{" "}
                   {role.endDate ? formatMonthYear(role.endDate) : "now"}
@@ -109,7 +119,7 @@ export default async function WorkPage() {
                   </p>
                 ) : null}
               </div>
-              <div className="min-w-0 lg:col-span-7 lg:col-start-6">
+              <div className="fd-run-body">
                 {role.note ? (
                   <p className="text-[clamp(1.25rem,1rem+0.8vw,1.625rem)] leading-snug font-medium tracking-[-0.015em]">
                     {role.note}
