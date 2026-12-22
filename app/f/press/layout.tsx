@@ -6,6 +6,7 @@ import { CommandMenu } from "@/flavors/press/components/command";
 import { PrefsSync } from "@/flavors/press/components/prefs/prefs-sync";
 import { DeferredShell } from "@/flavors/press/components/site/deferred-shell";
 import { SheetFrame } from "@/flavors/press/components/site/sheet-frame";
+import { SheetStrip } from "@/flavors/press/components/site/sheet-strip";
 import { SiteFooter } from "@/flavors/press/components/site/site-footer";
 import { SiteHeader } from "@/flavors/press/components/site/site-header";
 import { SkipLink } from "@/flavors/press/components/site/skip-link";
@@ -66,6 +67,7 @@ export default async function PressLayout({
           {children}
           <SiteFooter />
           <SheetFrame />
+          <SheetStrip />
           <CommandMenu />
           <DeferredShell />
         </SiteIdentityProvider>

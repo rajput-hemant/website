@@ -5,6 +5,7 @@ import { cn } from "@/flavors/press/lib/utils";
 import { site } from "@/content/site";
 import { getProfile, getProjects } from "@/lib/data";
 
+import { ProofDate } from "./proof-date";
 import { SheetSlug } from "./sheet-slug";
 
 const CROP = "M4 40H31M40 4V31";
@@ -22,14 +23,6 @@ function Crop({ className }: { className: string }) {
     </svg>
   );
 }
-
-const proofDate = new Intl.DateTimeFormat("en-GB", {
-  day: "2-digit",
-  month: "2-digit",
-  year: "numeric",
-})
-  .format(new Date())
-  .replaceAll("/", ".");
 
 /**
  * The trimmed sheet's margin on wide screens: crop marks, registration
@@ -64,39 +57,19 @@ export async function SheetFrame() {
         <RegMark className="absolute top-[calc(50%-11px)] -right-[31px] size-[22px]" />
 
         <div className="absolute inset-x-8 -top-m flex h-m items-center justify-between gap-6 slug">
-          <div className="flex items-center gap-3">
-            <div className="flex">
-              <i className="block size-[13px] bg-yellow" />
-              <i className="block size-[13px] bg-pink" />
-              <i className="block size-[13px] bg-blue" />
-              <i className="overprint block size-[13px]" />
-              <i className="block w-[7px]" />
-              {strip.map((patch) => (
-                <i
-                  key={patch.slug}
-                  className={cn(
-                    "block size-[13px]",
-                    patch.solid
-                      ? "overprint"
-                      : patch.plate === "p1"
-                        ? "bg-[color-mix(in_srgb,var(--color-pink)_30%,var(--color-paper))]"
-                        : "bg-[color-mix(in_srgb,var(--color-blue)_28%,var(--color-paper))]"
-                  )}
-                />
-              ))}
-            </div>
-            <span className="max-xl:hidden">
-              Control strip: {strip.length} projects, {featured} solid =
-              featured
-            </span>
-          </div>
+          {/* The patches themselves are the Sheets nav (sheet-strip.tsx), laid over this margin. */}
+          <span className="pl-[calc(8*1.5rem+1.25rem)] max-xl:hidden">
+            Control strip: one patch a sheet, solid = this one &nbsp;/&nbsp;{" "}
+            {strip.length} projects, {featured} featured
+          </span>
           <span>
             <span className="dark:hidden">Paper proof</span>
             <span className="hidden dark:inline">
               Plate view, shown as negative
             </span>
-            &nbsp;/&nbsp; {proofDate} &nbsp;/&nbsp;{" "}
-            {site.url.replace(/^https?:\/\//, "")}
+            &nbsp;/&nbsp;{" "}
+            <ProofDate printed={new Date().toISOString()} year="numeric" />{" "}
+            &nbsp;/&nbsp; {site.url.replace(/^https?:\/\//, "")}
           </span>
         </div>
 

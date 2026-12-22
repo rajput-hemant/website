@@ -1,7 +1,7 @@
 import * as React from "react";
 import { GuillotinePoster } from "@/flavors/press/components/scene/view-posters";
 import { ViewSlot } from "@/flavors/press/components/scene/view-slot";
-import { Container } from "@/flavors/press/components/ui/container";
+import { Block } from "@/flavors/press/components/sheet/block";
 import { VIEW } from "@/flavors/press/lib/scene/views";
 import { cn } from "@/flavors/press/lib/utils";
 import { toPlainText } from "@portabletext/toolkit";
@@ -57,7 +57,7 @@ export function ResumeDocument({
       .map((link) => link.url.replace(/^https?:\/\/(www\.)?/, "")),
   ];
   return (
-    <Container className="mt-12 print:mt-0 print:px-0">
+    <Block className="mt-12 print:mt-0">
       <div
         data-print="hide"
         className="flex flex-wrap items-center justify-between gap-4 pb-6"
@@ -217,6 +217,6 @@ export function ResumeDocument({
           {site.url.replace(/^https?:\/\//, "")}
         </p>
       </article>
-    </Container>
+    </Block>
   );
 }

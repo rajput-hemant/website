@@ -4,15 +4,15 @@ import { BoxGeometry, Group, Mesh } from "three";
 import { kick, motionOn } from "@/lib/scene/clock";
 import { sceneStore } from "@/lib/scene/store";
 
-import { createDamp, inks, PressView, type ViewWorld } from "./kit";
+import { createDamp, inks, PressView, type Fit, type ViewWorld } from "./kit";
 
-const FIT = {
+const FIT: Fit = {
   width: 1.7,
   height: 1.6,
   aim: [0, 0.6, 0],
   from: [0.45, 0.35, 1],
   fov: 24,
-} as const;
+};
 /** The blade's travel: up, hovered (30% down) and dropped onto the stack. */
 const UP = 1.05;
 const LOW = UP - 0.3 * (UP - 0.36);

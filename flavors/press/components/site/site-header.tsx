@@ -44,7 +44,7 @@ export async function SiteHeader() {
             Resume
           </Link>
           <CommandTrigger />
-          <ThemeToggle className="max-sm:hidden" />
+          <ThemeToggle />
           <CustomizeTrigger />
         </div>
       </div>
