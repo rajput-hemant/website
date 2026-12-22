@@ -25,6 +25,11 @@ if (!first) throw new Error("fallback projects are empty");
 
 const today = new Date(2026, 8, 20);
 const relief = buildRelief(experience, projects, today);
+// September, and December, when the sheet runs on to the end of next year.
+const sheets: [string, typeof relief][] = [
+  ["September", relief],
+  ["December", buildRelief(experience, projects, new Date(2026, 11, 20))],
+];
 
 describe("buildRelief", () => {
   it("spans the first surveyed year to the end of this one", () => {
@@ -32,6 +37,17 @@ describe("buildRelief", () => {
     expect(relief.to).toBe(2027);
     expect(relief.coast).toBeGreaterThan(SHEET.X0);
     expect(relief.coast).toBeLessThan(SHEET.X1);
+  });
+
+  it("keeps at least two months of sea past the coast at the year's end", () => {
+    for (const month of [9, 10, 11]) {
+      const late = buildRelief(experience, projects, new Date(2026, month, 20));
+      const sea = ((SHEET.X1 - late.coast) / late.yearW) * 12;
+      expect(sea).toBeGreaterThanOrEqual(2 - 1e-9);
+    }
+    expect(buildRelief(experience, projects, new Date(2026, 11, 20)).to).toBe(
+      2028
+    );
   });
 
   it("ignores projects with a null year so eastings match real Sanity data", () => {
@@ -103,24 +119,27 @@ describe("buildRelief", () => {
     expect(refs).toEqual([...refs].sort());
   });
 
-  it("letters every site clear of every other name and mark", () => {
-    const touch = (
-      a: ReturnType<typeof labelBox>,
-      b: ReturnType<typeof labelBox>
-    ) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
-    const others = sheetBoxes(relief);
-    for (const site of relief.sites) {
-      const own = siteLabelBox(site, site.side);
-      const clashes = others.filter(
-        (box) =>
-          box.x0 !== own.x0 &&
-          !(box.x0 === site.x - 8 && box.y0 === screenY(site.p) - 8) &&
-          touch(own, box)
-      );
-      expect(clashes, site.name).toHaveLength(0);
-      expect(own.x1).toBeLessThanOrEqual(SHEET.X1 + 40);
+  it.each(sheets)(
+    "letters every site clear of every other name and mark (%s)",
+    (_when, relief) => {
+      const touch = (
+        a: ReturnType<typeof labelBox>,
+        b: ReturnType<typeof labelBox>
+      ) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+      const others = sheetBoxes(relief);
+      for (const site of relief.sites) {
+        const own = siteLabelBox(site, site.side);
+        const clashes = others.filter(
+          (box) =>
+            box.x0 !== own.x0 &&
+            !(box.x0 === site.x - 8 && box.y0 === screenY(site.p) - 8) &&
+            touch(own, box)
+        );
+        expect(clashes, site.name).toHaveLength(0);
+        expect(own.x1).toBeLessThanOrEqual(SHEET.X1 + 40);
+      }
     }
-  });
+  );
 
   it("keeps every summit north of the boundary and every site south of it", () => {
     for (const s of relief.summits) expect(s.p).toBeLessThan(SHEET.BOUNDARY);
@@ -132,19 +151,22 @@ describe("buildRelief", () => {
     expect(relief.peak.count).toBe(4);
   });
 
-  it("keeps summit names clear of other names and summits", () => {
-    const touch = (
-      a: ReturnType<typeof labelBox>,
-      b: ReturnType<typeof labelBox>
-    ) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
-    relief.summits.forEach((a, i) => {
-      relief.summits.forEach((b, j) => {
-        if (i === j) return;
-        expect(touch(labelBox(a), labelBox(b))).toBe(false);
-        expect(touch(labelBox(a), markBox(b))).toBe(false);
+  it.each(sheets)(
+    "keeps summit names clear of other names and summits (%s)",
+    (_when, relief) => {
+      const touch = (
+        a: ReturnType<typeof labelBox>,
+        b: ReturnType<typeof labelBox>
+      ) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+      relief.summits.forEach((a, i) => {
+        relief.summits.forEach((b, j) => {
+          if (i === j) return;
+          expect(touch(labelBox(a), labelBox(b))).toBe(false);
+          expect(touch(labelBox(a), markBox(b))).toBe(false);
+        });
       });
-    });
-  });
+    }
+  );
 });
 
 describe("the ground", () => {
