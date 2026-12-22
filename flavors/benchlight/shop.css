@@ -1744,14 +1744,7 @@
   .bn-daybook {
     padding: clamp(1.25rem, 1rem + 2vw, 3rem) clamp(1rem, 0.5rem + 3vw, 3.5rem);
     color: var(--color-ticket-ink);
-    background:
-      linear-gradient(
-        90deg,
-        transparent clamp(4.5rem, 3rem + 6vw, 9.5rem),
-        rgb(200 60 50 / 0.5) 0 calc(clamp(4.5rem, 3rem + 6vw, 9.5rem) + 1px),
-        transparent 0
-      ),
-      #fbf8f1;
+    background: #fbf8f1;
     color-scheme: light;
     box-shadow:
       0 1px 1px rgb(20 18 14 / 0.18),
@@ -1781,9 +1774,14 @@
   }
 
   @media (min-width: 48rem) {
+    /* The ledger's red margin rule runs down the edge of the year column. */
     .bn-daybook-year {
       grid-template-columns: clamp(3.5rem, 2rem + 6vw, 8.5rem) minmax(0, 1fr);
       column-gap: 1rem;
+    }
+
+    .bn-daybook-yearno {
+      border-right: 1px solid rgb(200 60 50 / 0.5);
     }
   }
 
@@ -2182,5 +2180,27 @@
       justify-items: end;
       text-align: right;
     }
+  }
+}
+
+@layer components {
+  /*
+   * Paper stays paper by night: the theme's tokens resolve at the root, so
+   * every paper surface sets the day side of the ones its contents use.
+   */
+  .bn-order-pad,
+  .bn-job-ticket,
+  .bn-ticket-sheet,
+  .bn-timecard,
+  .bn-daybook,
+  .bn-counter-card {
+    --color-ink: #16181b;
+    --color-soft: #43464b;
+    --color-faint: #585b61;
+    --color-line: rgb(22 24 27 / 0.14);
+    --color-line-strong: rgb(22 24 27 / 0.48);
+    --color-accent: #a8330d;
+    --color-danger: #a3170f;
+    --color-focus: #a8330d;
   }
 }

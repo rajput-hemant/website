@@ -78,14 +78,25 @@ Archivo (variable, with its width axis) for everything set: headings slightly ex
 
 ## Layout and chrome
 
-- Home: the name, the bench (2:1 from `md`; on phones framed to the page's sign, an aspect from 1.5 to 3.2, so a long name fills it with no bare paper above and below) with its ticket and caption, then every sign as a card. The ticket steps aside on a stage under 11rem tall; the caption below says the same.
-- Projects: the work order (how a sign is specified, read from the data) and the bench pinned beside the cards from `lg`, kept inside the viewport height.
-- A project: its sign on the bench, its story, its work order (gas, glass, bore, tube, bends, electrodes) and its pattern drawn full width, with its neighbours as small signs.
-- About, Ask, Lab, Now, Experience and the 404 each carry a small sign of their own word (`404` is a dead tube).
-- The header carries ⌘K and Customize (both close on a second press, with `aria-expanded`) and the Day and Night toggle, also on phones.
+Every page is a room of the shop; none uses the shared `PageHeader` or `SectionHead` (the edition's copies in `components/ui` are left as they are, unused). Rooms open with `ShopHead` (a stencilled line, the title, a lede, and the room's own small sign above where it has one); home's sections open with `Strip`, a ringed letter on a double rule.
+
+- Header: a switchboard (`nav-links.tsx`), one numbered, labelled toggle per page; the current page's bat is thrown up with its pilot lit (`aria-current`). It scrolls sideways on its own row below `xl`. ⌘K and Customize (both close on a second press, with `aria-expanded`) and the Day and Night toggle sit beside it, also on phones.
+- Home: the name, the bench (2:1 from `md`; on phones framed to the page's sign, an aspect from 1.5 to 3.2) with its ticket and caption, then every sign as a card, then the bender's years. The ticket steps aside on a stage under 11rem tall; the caption below says the same.
+- Projects: the back wall at night (`components/wall`), dark in both themes. The shared `ProjectList` is the signs' paper tags (name, line, year, status; the tag is the link and covers its sign); each sign hangs above its tag, unlit, in a salon hang whose spans come from the sign's own aspect (`lib/wall.ts`). A pull chain hangs at the top right and the work order (how a sign is specified, read from the data) folds away at the foot.
+- A project: off and on. A job line and the name, the bench, then the transformer. Off, the page reads as the pattern drawn full size, the work order and its spec (gas, glass, bore, tube, bends, electrodes), the stack as chips and the sections about how it was made. On, it reads as what the work does and what came of it: those sections, the links, the image and figures. Sections fall to a reading by heading or text (`lib/reading.ts`); nothing is written for them. Neighbours are small signs.
+- About: the bender's job ticket clipped to the bench (fields, the brief, materials ticked, training) with a perforated stub that says where to send the next job.
+- Resume: the same ticket sheet, clipped, with its band; it prints as the plain resume on one page. The site's address shows only for a public host (`lib/host.ts`), never localhost.
+- Experience: time cards in a rack, each punched in and out with an ink stamp (red while on the clock), with time, terms and place.
+- Now: the lit "now" sign over a felt letter board of what is in hand, and a ruled day book with a red margin rule, by year.
+- Ask: an order pad at the counter and a card on how it works; the letters on a spike.
+- Lab: test pieces hung on a pegboard; each piece's page sets its stage on a test bench.
+- 404: the wall's bare hooks with a dead `404` propped below.
 
 ## Motion and interaction
 
+- The wall (`wall-light.tsx`, after idle): the reader's light is the only light. A mouse or pen carries a torch, a warm screen-blended pool written straight to its transform at most once a frame and never while still; each sign's drop shadow swings away from the torch by how far it stands from it. Keyboard focus carries the torch to the focused tag. On a touch screen the sign crossing the middle of the screen is lit (`data-lit`, an IntersectionObserver). The sign under the light strikes by its gas in CSS (neon stutters and holds; argon-mercury warms from lilac), its electrodes spark, and its glow bounces off the brick behind it (an additive radial halo, no postprocessing). Then it holds still.
+- The pull chain (`pull-chain.tsx`, a button with `aria-pressed`): a click, a key, or a mouse or pen drag past its throw lights every sign in a staggered sequence (`--bn-delay`); a touch only taps, so the page still scrolls. Its label stays "Light every sign"; the On/Off pilot is hidden from assistive tech.
+- The transformer (`transformer.tsx`) shares the bench's power: by night it starts on, by day off. The first reading is picked in CSS from the theme, so the first paint is final; turning it sets `data-reading` and plays a short turn of the page (motion on only). Without scripts both readings show and the transformer is hidden.
 - Pointing at a card (mouse or pen hover, or keyboard focus) is page state: `SignHover` marks the card's sign on the bench, its ticket and its caption line (`data-hover`) and tells the bench which sign to fire up. It survives client-side navigation (the arriving page owns the marks), and hover follows the pointer actually in use: a touch turns hover off, a real mouse or pen movement turns it back on.
 - The pointer over the bench is a hand lamp (a warm pool of light that eases in and out). A click, or a tap that never moved, throws the transformer switch; "Light the sign" does the same from the keyboard (`aria-pressed` is whether the sign is lit). A vertical swipe scrolls the page (`touch-action: pan-y`); nothing drags.
 - The strike: neon stutters two or three times and holds, a touch over, then settles; argon-mercury strikes dim and lilac and warms to its colour. A swash strikes a beat after the legend. Another sign: the lit one dies, the glass is changed, the new one strikes.
@@ -106,11 +117,12 @@ Archivo (variable, with its width axis) for everything set: headings slightly ex
 - Card drawings draw a back-bend as a draughtsman draws what lies behind, a light narrow line, and smaller electrodes, so a small sign reads as its letters; the bench draws the paint at full weight.
 - The mesh is rebuilt with the tier's sides when the monitor changes the tier.
 - Without WebGL, or with motion reduced, the drawn bench is the same geometry as SVG, lit or cold as the live one would be (night lit, the pointed sign lit, the switch obeyed). A day hover strikes the drawn sign with a CSS flicker when motion is on.
-- Print: signs as line drawings (no glow, no canvas), buttons as outlines, hints hidden, cards never split; the resume prints on one page.
+- The wall is not WebGL: its signs are the drawn SVG (cold, or lit with the stylesheet's glow), so it costs no canvas and nothing runs while nothing moves.
+- Print: the wall prints as ink on paper, both readings of a project print, signs as line drawings (no glow, no canvas), buttons as outlines, hints hidden, cards never split; the resume prints on one page.
 
 ## Shared code this edition uses
 
-`lib/scene` (session, clock, store), `components/semantic/scene` (monitor, mount, loader), `useRootData`, `getSiteIdentity` and the CMS loaders, unchanged.
+`lib/scene` (session, clock, store), `components/semantic/scene` (monitor, mount, loader), `useRootData`, `getSiteIdentity`, the CMS loaders and the showcase layer (`ProjectList`, `loadProjectShowcase`, `forwardTypes`), unchanged. `e2e/contract-benchlight.spec.ts` runs the shared edition contract and the edition's own tests.
 
 ## Budgets
 
@@ -119,12 +131,12 @@ Bundle (first load, gzipped), `bun run budget`:
 | Route                               | First load | Ceiling |
 | ----------------------------------- | ---------- | ------- |
 | `/f/benchlight`                     | 161.0 KB   | 180 KB  |
-| `/f/benchlight/projects`            | 161.0 KB   | 180 KB  |
-| `/f/benchlight/projects/[slug]`     | 166.2 KB   | 180 KB  |
+| `/f/benchlight/projects`            | 159.9 KB   | 180 KB  |
+| `/f/benchlight/projects/[slug]`     | 166.7 KB   | 180 KB  |
 | `/f/benchlight/about`               | 158.8 KB   | 180 KB  |
 | `/f/benchlight/owner`               | 163.1 KB   | 180 KB  |
 | `/f/benchlight/ask`                 | 174.1 KB   | 240 KB  |
-| `/f/benchlight/lab/signature-field` | 161.6 KB   | 170 KB  |
+| `/f/benchlight/lab/signature-field` | 161.5 KB   | 170 KB  |
 | `/f/benchlight/resume`              | 159.4 KB   | 180 KB  |
 
 Three.js loads only when the bench nears the viewport, through the shared loader.
@@ -155,7 +167,8 @@ The drawn bench is server-rendered SVG: the home page's nine posters, simplified
 
 - The single-line alphabet is lowercase only: a name is lowercased, its accents taken off (cafe for Café), `&` and `@` spelled out (and, at), ß as ss, dashes as the hyphen and separators as spaces; anything else (an apostrophe, an emoji, another script) is left out, and a name with nothing left falls back to its slug, then to "sign". A long word breaks before a full stop or after a hyphen.
 - The poster draws the tube with a constant stroke width; the live tube is foreshortened a few per cent toward the back of the bench, and its glass is shaded where the drawing is flat. The cross-fade covers both.
-- Pinned beside the cards on Projects the stage stays 4:3 whatever sign is pointed at, so a long one-line sign has paper above and below it there.
+- The touch wall lights the sign in the middle band only once the page has gone idle and `WallLight` has mounted; before that every sign is cold.
+- The torch's shadow angles are measured on the first move and on resize; a layout change without a resize (fonts swapping late) leaves them a little off until then.
 - On phones the hero bench framed to a long name is short (about 110 px at 390 wide): the sign fills it, at the cost of size.
 - Checked in headless Chromium on SwiftShader only, not on real phone GPUs; the parallel-compile path is untested, as SwiftShader has no `KHR_parallel_shader_compile`.
 - `lib/cn-tables.ts` is generated by the shared `bun run cn:tables` script and, like every edition's copy, uses non-null assertions; it is not edited by hand.
