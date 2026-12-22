@@ -1,6 +1,6 @@
 # Jacquard
 
-Last updated: 2026-09-27.
+Last updated: 2026-12-17.
 
 The Jacquard edition (registry id `jacquard`) presents the portfolio as a sample book. Jacquard's punched cards were the first stored programs, and this work is woven the same way: technologies are the warp, set up once and reused, and each project is one pick across them. Every device on the page is built from the data. The mock is `docs/mocks/jacquard.html` with notes in `docs/mocks/jacquard.md`.
 
@@ -37,23 +37,28 @@ All of it is in `flavors/jacquard/lib/weave.ts` (pure, tested in `lib/__tests__/
 
 ## Layout and chrome
 
-- **Header.** The twill mark (a 4 by 4 repeat) and the name in label caps, cards 2 to 5 with their counts as superscripts (projects, roles), then Resume, the ⌘K chip, the loom switch ("Night loom" / "Day loom") and Customize. Below `md` the nav drops to a second row.
-- **Page header.** The card number and what the page is, the title in Tenor, a lede and the key facts as a museum object label (`MuseumLabel`). The cloth hangs on the right, woven from what the page is about.
+Each showcase page has its own form, after the plan in the showcase brief ("Jacquard: the draft"): the index is a drawdown matrix, a project is cloth woven by scroll, about is a threading draft and tie-up, and the nav is a chain of punched cards.
+
+- **Header.** The twill mark and the name in label caps, then Resume, the ⌘K chip, the loom switch ("Night loom" / "Day loom") and Customize. The page links are not here: they are the card chain.
+- **Card chain** (`components/site/card-chain.tsx`, the Primary nav). One punched card per page, laced together, each punched with its number in binary (`holes` in `lib/cards.ts`) and its `g` key. From `lg` the chain hangs down a 6.75rem rail on the left edge: the current card sits raised against the reading cylinder, the rest bend away from it in 3D (`rotateX` by distance, capped at 26 degrees), and navigating advances the chain in 520ms. Below `lg` it runs across under the header and scrolls sideways to the current card. With motion off it moves without transition.
+- **Card head** (`components/site/card-head.tsx`, in place of a page header). The page's punched card across the top (on the index it is the whole warp, one hole per end in its kind's yarn; on a project, that project's pick), then `Card 02 of 08`, what the page is, the title, the facts in mono and a lede. No scene beside it: each page hangs its cloth where its own layout needs it.
+- **Band head** (`components/site/band-head.tsx`). A selvedge tab with the band's number, the section title and its catalogue line. Home's sections and the project page's bands use the same tab.
 - **Footer.** The address, the other cards, RSS and socials, then the maker's line: handle, "Woven in Mathura", the typefaces, visitors and "Change edition".
+- **Print.** Always the day loom on white; the card chain, the pager and every scene figure are hidden.
 
 ## Pages
 
-- **Home:** the title page. The name and an object label (maker, place, date, materials as the five most-used ends, status) on the left; on the right the cloth stacked over the weaving draft, so the cloth reads as the draft's output. Then Experience as threads, four selected swatches, and what is on the loom with the newest question.
-- **The draft** (the signature, `components/draft/`): server-rendered SVG. Threading rows at the top (one mark per end, on its kind's shaft), the drawdown below, the card chain beside it, and a live caption. `WeaveFocus` is the page script: point at a pick or a thread and the drawdown re-weaves, its ends take their yarn, shared ends light in other picks, a shuttle crosses the row and the cloth re-dyes. Clicking a pick keeps it (`aria-pressed`).
-- **Projects:** the swatch book, every project in accession order. Each card is the cloth with its selvedge label, `Pick 04 · HR 2023.1`, the name, the tagline and a catalogue entry (date, materials, technique). Pointing at a material dims every other end on the swatch and lights it in the draft and the cloth.
-- **Project:** the header with the cloth woven from this pick alone, a catalogue note (image and description), the swatch with its materials, and the swatches either side in accession order.
-- **Experience (/work):** roles as threads on one month axis. A thread carries on when a team moved (FastLane to Blai, Proghit to Zunta): 6 roles, 4 threads. Then each role's own entry, with the thread it belongs to.
-- **About:** the full object label, the description (bio), the materials (skills, each marked with its kind's yarn), provenance (education), a condition report (current use, warp, last examined) and enquiries.
-- **Now:** what is on the loom, then the loom log by year, one pick per entry in its category's yarn. `/changelog` redirects to `/now#log`.
-- **Ask:** the sampler board. Questions are cards pinned to the board, numbered `Sample 014`; the author's answers are stitched in woad beside them.
-- **Lab:** trial pieces; each experiment runs on its own page.
-- **Resume:** the pattern card, one ink on a clean card in both themes, black on white in print.
-- **404:** a broken end: the cloth with one warp end snapped and hanging, and every card in the chain.
+- **Home:** the title page. The name and an object label on the left; on the right the cloth stacked over the weaving draft. Then Experience as threads, four selected swatches and what is on the loom, each a numbered band.
+- **The draft** (`components/draft/`): server-rendered SVG. Threading rows at the top, the drawdown below, the card chain beside it, and a live caption. `WeaveFocus` is the page script: point at a pick or a thread and the drawdown re-weaves and the cloth re-dyes. Clicking a pick keeps it (`aria-pressed`); Escape lets go. A warp-end slider over the threading (`role="slider"`, arrows, Home, End, PageUp, PageDown) is the keyboard's way to point at one end.
+- **Projects** (`components/projects/matrix.tsx`): the drawdown as a real `<table>`, projects by technologies. Row headers are the pick, accession, name, tagline and status, linking to the project; each column header is a vertical technology name over its yarn and a button that brings the projects using it to the top (`aria-sort`). The Order group sorts by accession, fullest stack or name (`sortRows` in `lib/matrix.ts`; the server's table is the data, `matrix-controls.tsx` only reorders it). Resting on a row for 220ms, or focusing its link, re-weaves the cloth in the sticky aside from that row's pick alone. Totals per end sit in the footer.
+- **Project:** the cloth in a sticky aside is woven by scroll: it starts with a tenth of its picks and the fell reaches the hem as the reader reaches the end (`scrollWoven`), the shuttle crossing once per pick. Drag the cloth round to see the floats on its back. Sections (`loadProjectShowcase`) are numbered bands with a selvedge label; the band being read takes the madder label and fills the gauge (`band-progress.tsx`, `useSectionProgress`). Then figures, "Fell · N bands woven" and the neighbouring cards in accession order.
+- **Experience (/work):** a thread strip (every role on one month axis, carries drawn as the thread crossing) sticks under the header while the entries scroll; the role being read lights on the strip and in the cloth (`thread-reader.tsx`). Between entries, a line says when a thread carried on into the next role.
+- **About:** the threading draft and tie-up (`lib/tie-up.ts`, `components/about/loom-draft-figure.tsx`). Skill groups are the shafts and their skills the ends; each role is a treadle tied to the groups its own text names, pressed in the order the roles were worked, and the drawdown is what those presses weave. Pointing at a role lifts its treadle, ties and pick; pointing at a skill lights its end down the draft (`draft-lift.tsx`). Then the curator's note, the object label, the object (a cloth woven from that drawdown), provenance, condition report and enquiries.
+- **Now:** the fell (what is on the loom now, each with a shuttle in its yarn), then the loom log by year beside a sticky cloth; every entry carries a float strip in its category's float length.
+- **Ask:** the sampler board. The composer is a blank sampler on the left with the cloth as one small tile; pinned questions hang in masonry columns, each a little off true on its pin, answered ones with a woad stitched border. Empty, it shows one blank pinned card ("Sample 001 · yours?").
+- **Lab:** trial pieces on small looms (`components/lab/trial-loom.tsx`): a warp beam, the warp running into the piece, and the ends below by status (tied short when live, long and loose with the shuttle resting when in progress, knotted and faded when archived). With fewer than three trials each loom gets a wide bench with its notes beside it.
+- **Resume:** the pattern card, one ink on a clean card in both themes, black on white in print; the cloth of its projects hangs below it on screen.
+- **404:** a broken end: the cloth with one warp end snapped and hanging, the address as a blank card with no holes punched (no row in the drawdown), and every card in the chain.
 
 ## Motion and interaction
 
@@ -73,12 +78,14 @@ One canvas, lent to each page's scene slot through the shared loader (`component
 - Loom-state cloth hanging from a rod. The fragment shader weaves it cell by cell from the page's weave (a small `DataTexture`), tiled per route, with a sewn madder label near the hem. The weave rides on the slot's `data-scene-board` (`encodeWeave` in `lib/scene/poses.ts`): the whole draft on most pages, the project's own twill on a project, the roles as bands on /work, the log on /now.
 - The vertex shader drapes it: pleats deepen toward the hem, the pointer sends a ripple through it, and the normals come from the same function. Drag turns it a full 360 degrees on its rod (the inspect controls, below).
 - Pointing at a pick, an end, a material or a role re-dyes the matching ends (`hotIds`): only a 36-byte row is uploaded.
-- A route change re-weaves the cloth from the rod down in 900ms and turns it to the page's pose.
+- A route change re-weaves the cloth from the rod down in 900ms and turns it to the page's pose; a walnut shuttle crosses the fell on each pick (three throws on a re-weave). On a project the weaving follows scroll instead (the pose's `scrolled` flag), and the shuttle hides once the cloth is fully woven.
+- Dyed weaves (`dyed`): twills, threads and the log show their yarn without a pointer, the draft shows charcoal until something is pointed at. Up to 64 ids (`MAX_IDS`).
+- The back face shows the floats: a raised cell on the front is a sunk one behind.
 - Idle: zero frames. The frame loop reports when yaw, drape, ripple and the re-weave have settled, and the shared clock sleeps.
 - Reduced motion or motion off: a static pose, no ripple or re-weave; dragging still turns it, without easing.
 - Inspect controls (wired, `lib/scene/inspect.ts`): the cloth is the object; pitch is limited to 1 radian either way, zoom 0.8 to 1.8. Drag turns it a full 360 degrees (on touch after a sideways move or with two fingers, so the page still scrolls), pinch or ctrl/cmd + scroll zooms, a plain wheel scrolls the page, a double click or tap resets, and the keyboard twin and one-time hint sit beside the host. Reduced motion snaps the drag and drops the coast; once settled the clock sleeps.
-- Fallback: `ScenePoster` draws the cloth in SVG from the same weave. It is the poster until WebGL is ready and the permanent scene on tier 0. The canvas, host and poster are `aria-hidden`; there is no canvas text (the label is stitched, not lettered). By night the poster takes the live cloth's light as a tint (`facingLight("dark")` in `lib/scene/light.ts`, an SVG colour matrix in linear light), so the hand-off to the canvas does not jump in colour.
-- About 9.4k triangles and 4 draw calls (cloth, rod, two finials).
+- Fallback: `ScenePoster` draws the cloth in SVG from the same weave, in the live camera's projection (`lib/scene/projection.ts`: strips of affine-mapped triangles), so the poster's corners and rod land within half a unit of the canvas on every route (tested). It is the poster until WebGL is ready and the permanent scene on tier 0. The canvas, host and poster are `aria-hidden`; there is no canvas text (the label is stitched, not lettered). By night the poster takes the live cloth's light as a tint (`facingLight("dark")` in `lib/scene/light.ts`, an SVG colour matrix in linear light), so the hand-off to the canvas does not jump in colour.
+- Meshes: cloth, rod, two finials and the shuttle; the 404 adds the snapped end.
 
 ## Sound
 
@@ -105,4 +112,4 @@ Touch taps buzz instead through the shared `TouchHaptics` (on by default; a Hapt
 
 ## Shared code this edition uses
 
-`lib/prefs/standard.ts` (own key `hr.jq.prefs`), `lib/command/standard-actions.ts` and `components/semantic/command/use-command-dialog.ts`, `useCommandMenu` with `instant`, `lib/scene/{clock,dom,store,tier,colors}.ts` and `useSceneMount`, `ClickSound` with `voiceFor` and `onToggle`, the ask hooks and loaders, `loadProjectPage`, `loadResumeData`, `useLinkPreview`, `useVisitorCount`, `useCopyEmail` and `SmoothScroll`. Nothing shared was changed for it.
+`lib/prefs/standard.ts` (own key `hr.jq.prefs`), `lib/command/standard-actions.ts` and `components/semantic/command/use-command-dialog.ts`, `useCommandMenu` with `instant`, `lib/scene/{clock,dom,store,tier,colors}.ts` and `useSceneMount`, `ClickSound` with `voiceFor` and `onToggle`, the ask hooks and loaders, `loadProjectPage`, `loadResumeData`, `useLinkPreview`, `useVisitorCount`, `useCopyEmail`, `SmoothScroll`, `loadProjectShowcase`, `useSectionProgress` and the showcase `editionContract` (`e2e/contract-jacquard.spec.ts`). Nothing shared was changed for it. Edition e2e: `e2e/jacquard.spec.ts` (card chain, matrix sort, warp slider and Escape, bands, tie-up, print).
