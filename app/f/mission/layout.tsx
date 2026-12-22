@@ -5,6 +5,7 @@ import "@/flavors/mission/styles.css";
 import { CommandMenu } from "@/flavors/mission/components/command";
 import { PrefsSync } from "@/flavors/mission/components/prefs/prefs-sync";
 import { DeferredShell } from "@/flavors/mission/components/site/deferred-shell";
+import { PhoneNav } from "@/flavors/mission/components/site/phone-nav";
 import { SiteFooter } from "@/flavors/mission/components/site/site-footer";
 import { SiteHeader } from "@/flavors/mission/components/site/site-header";
 import { SkipLink } from "@/flavors/mission/components/site/skip-link";
@@ -63,6 +64,7 @@ export default async function MissionLayout({
           <SkipLink />
           <PrefsSync />
           <SiteHeader />
+          <PhoneNav />
           <ThumbTabs />
           {children}
           <SiteFooter />
