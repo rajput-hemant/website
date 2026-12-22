@@ -24,7 +24,7 @@ export default async function ResumePage() {
   // The serial: the calibre, then the movement's jewel count.
   const serial = `${calibre(site.initials)}-${String(projects.length).padStart(4, "0")}`;
   return (
-    <Page className="pt-8 md:pt-12">
+    <Page className="pt-8 md:pt-12 print:pt-0">
       <ResumeDocument {...resume} serial={serial} />
     </Page>
   );

@@ -41,7 +41,7 @@ function Seal() {
       viewBox="0 0 100 100"
       aria-hidden
       focusable="false"
-      className="size-20 shrink-0 sm:size-24"
+      className="cert-seal size-20 shrink-0 sm:size-24"
     >
       <circle
         cx="50"
@@ -185,10 +185,10 @@ export function ResumeDocument({
             ))}
           </ul>
           <Seal />
-          <p className="max-w-[70ch] text-sm leading-relaxed sm:col-span-3">
+          <p className="cert-bio max-w-[70ch] text-sm leading-relaxed sm:col-span-3">
             {toPlainText(profile.bio)}
           </p>
-          <dl className="grid grid-cols-2 border-y border-current/30 sm:col-span-3 sm:grid-cols-4">
+          <dl className="cert-rates grid grid-cols-2 border-y border-current/30 sm:col-span-3 sm:grid-cols-4">
             {rates.map((rate) => (
               <div
                 key={rate.label}

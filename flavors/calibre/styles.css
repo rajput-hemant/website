@@ -1268,6 +1268,39 @@
     break-after: avoid;
   }
 
+  /* The seal and the rate figures stay on paper, small, so the sheet keeps
+     to one Letter page as well as A4. */
+  .certificate .cert-seal {
+    width: 3.75rem;
+    height: 3.75rem;
+  }
+
+  /* On paper the rate figures stand in a column beside the bio, under the
+     seal, so the header costs no extra row. */
+  .certificate .cert-bio {
+    grid-column: 1 / span 2;
+  }
+
+  .certificate .cert-rates {
+    grid-column: 3;
+    grid-row: 2;
+    grid-template-columns: 1fr;
+    align-self: start;
+    border: 0;
+  }
+
+  .certificate .cert-rates > div {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0;
+  }
+
+  .certificate .cert-rates dd {
+    font-size: 1rem;
+  }
+
   .print-keep {
     break-inside: avoid;
   }
