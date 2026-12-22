@@ -1969,6 +1969,19 @@
   }
 }
 
+/*
+ * The thumbnail globe beside Fig. 2 on a phone: no room for the hint or
+ * the inspect buttons. It follows Fig. 2, whose slider is the keyboard way
+ * to move it; a finger can still turn it. Unlayered, so it wins over the
+ * inspect control's own flex utility.
+ */
+@media (width < 64rem) {
+  .scene-mini [data-inspect-hint],
+  .scene-mini [data-inspect-control] {
+    display: none;
+  }
+}
+
 @keyframes teletype {
   from {
     clip-path: inset(0 100% 0 0);

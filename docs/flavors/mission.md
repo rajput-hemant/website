@@ -50,13 +50,15 @@ Each page shows the work its own way; only the furniture is shared.
 
 - **Home (1.0):** crew profile with Fig. 1 (the featured missions fly over the globe as satellites) and Fig. 2 across the foot; then the featured missions and the status report.
 - **Projects (2.0), the manifest and the mission clock:** a ruled manifest (`ProjectList`: patch, designation, name and objective, launch, state, payload) beside a sticky Fig. 1 with one satellite per mission. At the foot sits the mission clock, a native range input from the first launch to today (`projects/mission-clock.tsx`, loaded lazily). Scrubbing launches the missions at their dates: later rows dim (`data-future`), satellites appear on their shells, the year marks light. Play flies the whole manifest in 10 s (reduced motion steps a year at a time). Pointing at a row lights its satellite and the reverse; a click on a satellite opens its mission. The list is plain server HTML without script.
-- **Project (2.x), the flight sequence:** stages T-2 Objective, T-1 Vehicle (the stack as stages, the image as a figure), the sections from `loadProjectShowcase` named for their count (Ascent, Orbit, Extended), then Status (MET). Each stage ends in a GO poll (a real checkbox); ticking it marks the stage done and hands focus to the next stage's heading. The rail on the left holds the patch as an embroidered relief the reader can tilt (`project/tilt.tsx`, CSS only, fixed under reduced motion), the stage list with a fuel line that fills with reading and GO polls, and the next and previous launches. On a phone the rail moves to the end and a fixed strip names the current stage.
-- **Experience (3.0):** a sticky band with Fig. 2 (phases link to their briefings) and a small Fig. 1; reading a briefing scrubs both to that phase (`flight/briefing-scrub.tsx`).
+- **Project (2.x), the flight sequence:** stages T-2 Objective, T-1 Vehicle (the stack as stages, the image as a figure), the sections from `loadProjectShowcase` named for their count (Ascent, Orbit, Extended), then Status (MET). Each stage ends in a GO poll (a real checkbox); ticking it marks the stage done and hands focus to the next stage's heading. The rail on the left holds the patch as an embroidered relief the reader can tilt (`project/tilt.tsx`, CSS only, fixed under reduced motion), the stage list with a fuel line that fills with reading and GO polls, and the next and previous launches. On a phone the rail moves to the end and a fixed strip names the current stage. On touch a sideways drag turns the relief (vertical swipes always scroll), and while it is on screen the scroll position rocks it gently; scroll events only, so nothing runs at rest.
+- **Experience (3.0):** a sticky band with Fig. 2 (phases link to their briefings) and a small Fig. 1; reading a briefing scrubs both to that phase (`flight/briefing-scrub.tsx`). Below lg the globe sits as a thumbnail beside the Fig. 2 readout (`SceneSlot mini`), without the hint or inspect buttons; Fig. 2's slider moves it.
 - **About (5.0), the crew dossier:** a typed personnel form (numbered fields, remarks as notes from the bio), the crew patch in relief, qualifications as a lamp panel (a lit lamp is a skill carried on a mission or named in a briefing; pressing it reads out where, with links), training with Fig. 3, and further records. No email on the page (the footer has it).
 - **Now (6.0):** a downlink console (status lines, teletyped when motion is on), then the log on a mission-time axis grouped by month, with Fig. 1 sticky beside it turning to the entry being read.
 - **Ask (7.0), the capcom loop:** a push-to-talk console around the composer, the loop rules and Fig. 1 (a signal arc climbs from the site when a transmission is sent). Transcripts mark the ends of the loop: CAPCOM for a visitor, CREW for the author, each bracketed by Quindar pips.
-- **Lab (4.0):** the stand log: one ruled row per article (`GT-01`, poster, test, result and year).
+- **Lab (4.0):** the stand log: one ruled row per article (`GT-01`, poster, test, result and year). A stand page (4.1) has the manual head with its stand, year and result, the stage, then instrumentation and procedure.
 - **Resume (8.0):** the crew record sheet; no globe.
+- **Ask thread (7.2):** the manual head with its `TX` label, the transcript in the sheet's centre columns and the loop's links in the margin.
+- **Owner (FD):** an unnumbered sheet, the sign-in inside a locked push-to-talk console.
 - **404:** loss of signal, titled "Loss of signal".
 
 ## Motion and interaction
@@ -75,6 +77,8 @@ Each page shows the work its own way; only the furniture is shared.
 One small orthographic globe, plain three.js, through the shared scene loader, store, clock and tiers (`components/scene/scene-root.ts`, `world.ts`). It appears where it carries something: Home, Projects, Experience, Now, Ask and the 404. Project and About show the patch in relief instead.
 
 - **Satellites** (`lib/scene/satellites.ts`): every mission row carries a hidden scene item (`missionItem`: slug, year, state). The world places one octahedron per mission on a shell by launch year, spread round the launch site; red is in flight. When the scrubbed year reaches a launch, it rises from Mathura along a launch arc (preallocated buffer, eased by the shared clock, about 1.1 s). Hover and touch pick by screen distance; a click navigates. The poster draws the same satellites in SVG.
+- **Social cards:** each project has its own Open Graph card (`projects/[slug]/opengraph-image.tsx`, `components/og/project-card.tsx`): the patch drawn with attribute colours, the designation, name, objective, launch and state on Paper. The page drops the site-wide card so this one is used.
+- **Idle:** measured on every route at 1440 and 390 by wrapping the WebGL draw calls and `requestAnimationFrame`: zero draws at rest, and the only rAF is the shared GSAP ticker, which Minimal shows too.
 - **Signal arc:** a sent question (`ask:sent`) sends a red arc from the site to the outermost orbit (1.6 s), then the clock sleeps again.
 
 - A hidden-line drawing: a 15° graticule behind an occluding sphere in the ground colour, the limb drawn over it, and the launch site at Mathura (27.49° N, 77.67° E) as a red ring, dot and mast.
@@ -104,16 +108,16 @@ Measured with `bun run build && bun run budget` (fallback content, no Sanity env
 
 | Route                  | Initial JS (gz) | Ceiling |
 | ---------------------- | --------------: | ------: |
-| Home                   |        166.6 KB |  180 KB |
-| `/work`                |        167.7 KB |  180 KB |
+| Home                   |        166.8 KB |  180 KB |
+| `/work`                |        167.8 KB |  180 KB |
 | `/projects`            |        161.7 KB |  180 KB |
-| A project              |        164.3 KB |  180 KB |
-| `/about`               |        163.2 KB |  180 KB |
+| A project              |        164.5 KB |  180 KB |
+| `/about`               |        163.5 KB |  180 KB |
 | `/now`                 |        165.8 KB |  180 KB |
 | `/resume`              |        162.7 KB |  180 KB |
-| `/owner`               |        169.5 KB |  180 KB |
+| `/owner`               |        166.0 KB |  180 KB |
 | `/ask`                 |        174.4 KB |  240 KB |
-| `/lab/signature-field` |        162.6 KB |  170 KB |
+| `/lab/signature-field` |        163.1 KB |  170 KB |
 | Fonts                  |      2 preloads |       3 |
 
 - three.js and the world are in the lazy scene chunk; the ⌘K dialog, the moderation queue and the message menu are lazy too.

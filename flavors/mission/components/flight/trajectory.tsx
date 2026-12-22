@@ -286,6 +286,7 @@ export function Trajectory({
     <div
       className={cn(
         "grid gap-x-6 border-t-2 border-ink pt-3 lg:grid-cols-12",
+        aside && "max-lg:grid-cols-[minmax(0,1fr)_4.5rem] max-lg:gap-x-3",
         className
       )}
     >
@@ -310,7 +311,7 @@ export function Trajectory({
       <div
         className={cn(
           "mt-2 min-w-0 lg:col-span-9",
-          aside ? "xl:col-span-7" : null
+          aside ? "max-lg:col-span-2 xl:col-span-7" : null
         )}
       >
         <PlotSvg
@@ -335,7 +336,7 @@ export function Trajectory({
         />
       </div>
       {aside ? (
-        <div className="hidden min-w-0 self-end xl:col-span-2 xl:block">
+        <div className="min-w-0 self-end max-lg:col-start-2 max-lg:row-start-1 max-lg:self-start lg:max-xl:hidden xl:col-span-2">
           {aside}
         </div>
       ) : null}
@@ -343,6 +344,7 @@ export function Trajectory({
         aria-label="Mission phases"
         className={cn(
           "mt-5 self-end lg:col-span-3 lg:mt-0",
+          aside && "max-lg:col-span-2",
           band && "max-lg:hidden"
         )}
       >
