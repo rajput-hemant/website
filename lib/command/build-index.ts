@@ -18,6 +18,7 @@ import {
   isMonthPrecision,
 } from "@/lib/format";
 
+import { pageSubtitle, type PageOverrides } from "./page-overrides";
 import type { SearchEntry, SearchIndex } from "./types";
 
 const TITLE_MAX = 80;
@@ -97,8 +98,12 @@ async function getAllQuestions(): Promise<Question[]> {
  * Everything the ⌘K menu can find, from the same accessors the pages use, so
  * the index is revalidated by the same Sanity tags. Page entries also carry
  * the words of content that lives only on that page (skills, education, now).
+ * `overrides` gives pages an edition's own subtitles (`withPageOverrides`
+ * applies the same to the shared index on the client).
  */
-export async function buildSearchIndex(): Promise<SearchIndex> {
+export async function buildSearchIndex(
+  overrides?: PageOverrides
+): Promise<SearchIndex> {
   const [
     profile,
     experience,
@@ -131,7 +136,7 @@ export async function buildSearchIndex(): Promise<SearchIndex> {
     ...pages.map((page) => ({
       id: `page:${page.path}`,
       title: page.title,
-      subtitle: page.description,
+      subtitle: pageSubtitle(page.path, page.description, overrides),
       group: "Pages" as const,
       href: page.path,
       keywords: pageKeywords[page.path] ?? [],

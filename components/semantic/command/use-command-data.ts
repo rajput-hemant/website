@@ -5,6 +5,10 @@ import * as React from "react";
 import { filter, keywordsFor, type Item } from "@/lib/command/items";
 import { loadOwnerSession, loadSearchIndex } from "@/lib/command/load-index";
 import { localizeSearchIndex } from "@/lib/command/localize-index";
+import {
+  withPageOverrides,
+  type PageOverrides,
+} from "@/lib/command/page-overrides";
 import { pushRecent, readRecent } from "@/lib/command/recent";
 import {
   searchGroups,
@@ -33,6 +37,7 @@ export function useCommandData<A extends string>({
   makeActions,
   hrefForUpdate,
   ownerEntry,
+  pageOverrides,
 }: {
   open: boolean;
   search: string;
@@ -40,6 +45,8 @@ export function useCommandData<A extends string>({
   /** The edition's actions for the site's email (unknown until the index loads). Keep it stable with useCallback. */
   makeActions: (email: string | undefined) => Item<A>[];
   ownerEntry?: SearchEntry;
+  /** The edition's own subtitles for page entries, by path. Keep it stable (a module constant). */
+  pageOverrides?: PageOverrides;
 }) {
   const [index, setIndex] = React.useState<SearchIndex | null>(null);
   const [failed, setFailed] = React.useState(false);
@@ -52,7 +59,12 @@ export function useCommandData<A extends string>({
     loadSearchIndex().then(
       (data) => {
         if (cancelled) return;
-        setIndex(localizeSearchIndex(data, hrefForUpdate));
+        setIndex(
+          withPageOverrides(
+            localizeSearchIndex(data, hrefForUpdate),
+            pageOverrides
+          )
+        );
         setFailed(false);
       },
       () => {
@@ -62,7 +74,7 @@ export function useCommandData<A extends string>({
     return () => {
       cancelled = true;
     };
-  }, [open, index, hrefForUpdate]);
+  }, [open, index, hrefForUpdate, pageOverrides]);
 
   const wantsOwner = ownerEntry !== undefined;
   React.useEffect(() => {
