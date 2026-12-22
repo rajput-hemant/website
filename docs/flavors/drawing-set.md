@@ -45,6 +45,16 @@ The edition presents the work its own way (SHOWCASE.md section 6.1) on the share
 - **Drawing numbers** come from register order everywhere (`drawingNumber`, `dwgLabel` in `components/projects/sheet.ts`); a project with no image draws a generated elevation from its stack (`elevation-model.ts`, deterministic per slug).
 - **Posters** for the desk are projected from the live pose (`components/site/pose-projection.ts`), so the T0 poster and the scene agree.
 
+- **Primary nav** (`components/site/sheet-index.tsx`). From 768px the `Primary` nav landmark is the set's title block, fixed bottom right: "Drawing list" (a disclosure button, Escape closes it and returns focus) over the four primary sheets, with the sheet number of the page. Opening it lists the rest of the index (00 Home, 05 Now, 06 Ask, 07 Resume) above. The header keeps only the wordmark, Resume, ⌘K and Customize; the dock is the nav below 768px. The footer has bottom padding from 768px so its own title block clears the index at the page end, and the scene's inspect control moved to the top right.
+- **Index extras.** `stack-filter.tsx` is a fieldset of native radios (stacks shared by two or more projects, `stack-count.ts`) that dims, never removes, the drawings without that stack in both the list and the chest (`data-dim`), with a live count. Below 640px the drawing list folds to two compact columns so the chest is in the first screens. A chest sheet's elevation morphs into the project's VP-1 viewport (`SharedTransition`, class `sheet-morph`, `forwardTypes()` on the sheet link); reduced motion or motion off swaps instantly.
+- **Viewports pan and zoom** (`components/sheet-set/pan-zoom-view.tsx`, shared `usePanZoom`): drag, pinch, Ctrl or Cmd with the wheel, arrow keys, `+` `-` `0`, and zoom and reset buttons; bounds keep the drawing covering its viewport (`coverBounds`). A plain wheel and vertical swipes still scroll the page.
+- **Now** is a revision sheet: the current items as revision clouds with delta tags (`.rev-cloud`, `.rev-delta`, gradients in the accent), a revision block of the latest log entries down the right edge, and the full revision history (the log, unchanged) below.
+- **Ask** is an RFI form: the composer under an RFI number strip, the procedure as numbered notes and the scene's tray beside it (lg), the flight view over both, and the RFI register below.
+- **Lab** is one detail sheet: studies as details in a grid of viewports sharing their rules, each with a detail title (bubble with the study number over the lab sheet, rule, title, scale, year, status) and its solid glyph in the corner.
+- **Resume** is sheet 07 at print scale, labelled as such, with no scene band or eyebrow.
+- **404** is the chest's empty state: one drawer pulled out (`.chest-drawer[data-open]`) with nothing in the tray but the sheet index. No scene.
+- **Scene slots** now appear on home, work and Ask (the tray) only; projects, project pages, about, now, lab, resume and the 404 are CSS and DOM, with the tracked views (stack, dividers, piles, glyphs, flight) for their 3D.
+
 ## Inspect controls (wired)
 
 Zoom and 360 degree turn from `lib/scene/inspect.ts` (recipe: "Inspect controls" in `docs/guides/m2-scene-spec.md`) on two objects:
