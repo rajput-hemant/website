@@ -319,6 +319,10 @@ test.describe("the maquette's model idles", () => {
 });
 
 test.describe("the maquette's smaller rooms", () => {
+  test.beforeEach(({}, testInfo) => {
+    test.skip(editionFromTestInfo(testInfo) !== "maquette", "Maquette-only UI");
+  });
+
   test("now and about each stand a model of their own", async ({ page }) => {
     for (const path of ["/now", "/about"]) {
       await gotoSettled(page, path);
