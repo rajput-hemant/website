@@ -3,6 +3,11 @@ import {
   figureItem,
 } from "@/flavors/ringdown/lib/harmonograph/board";
 import {
+  dialFigureNow,
+  dialVersion,
+  onDialFigure,
+} from "@/flavors/ringdown/lib/harmonograph/dial";
+import {
   figureFor,
   latestYear,
   MAX_POINTS,
@@ -29,6 +34,7 @@ import {
   type Rig,
 } from "@/flavors/ringdown/lib/harmonograph/instrument";
 import { onNudge, takeNudge } from "@/flavors/ringdown/lib/harmonograph/nudge";
+import { onScrub, scrubNow } from "@/flavors/ringdown/lib/harmonograph/scrub";
 import {
   BoxGeometry,
   BufferAttribute,
@@ -304,6 +310,8 @@ export function createHarmonographWorld() {
   let offTheme = () => {};
   let offHover = () => {};
   let offNudge = () => {};
+  let offDial = () => {};
+  let offScrub = () => {};
 
   /* The drawing's state. */
   let figure: Figure | null = null;
@@ -478,11 +486,15 @@ export function createHarmonographWorld() {
     publishedIndex = -1;
   }
 
-  /** Starts drawing figure `index` from a still card. */
-  function begin(index: number) {
+  /**
+   * Starts drawing from a still card: plate `index` of the board, or the
+   * dials' own figure (`key` below -1 names it, `dial` is it).
+   */
+  function begin(key: number, dial: Figure | null = null) {
     if (!built) return;
-    shown = index;
-    const source = board.sources[index];
+    shown = key;
+    const index = dial ? dial.index : key;
+    const source = dial ? null : board.sources[index];
     after = null;
     built.push.mesh.geometry.setDrawRange(0, 0);
     pushUniforms.uHead.value = -1;
@@ -490,13 +502,16 @@ export function createHarmonographWorld() {
     elapsed = 0;
     fade = 1;
     lifted = 0;
-    if (!source) {
+    if (!source && !dial) {
       figure = null;
       built.main.mesh.geometry.setDrawRange(0, 0);
       mainUniforms.uHead.value = -1;
       return;
     }
-    figure = figureFor(source, index, latestYear(board.sources));
+    figure =
+      dial ??
+      (source ? figureFor(source, index, latestYear(board.sources)) : null);
+    if (!figure) return;
     const count = pointCount(figure);
     traceInto(figure, 0, figure.swings, count, built.main.xy, scratch);
     writeInk(built.main, count);
@@ -550,6 +565,8 @@ export function createHarmonographWorld() {
       kick();
     });
     offNudge = onNudge(() => kick());
+    offDial = onDialFigure(() => kick());
+    offScrub = onScrub(() => kick());
     offTheme = watchTheme(colors);
     readStore();
     hovered = pageHover();
@@ -563,6 +580,10 @@ export function createHarmonographWorld() {
     offTheme();
     offHover();
     offNudge();
+    offDial();
+    offScrub();
+    offDial = () => {};
+    offScrub = () => {};
     offStore = () => {};
     offTheme = () => {};
     offHover = () => {};
@@ -580,9 +601,14 @@ export function createHarmonographWorld() {
     settle(false);
   }
 
-  /** The figure the page asks for: a pointed-at plate wins over the page's own. */
+  /**
+   * The figure the page asks for: a pointed-at plate, then the dials'
+   * figure, then the page's own. A dial figure's key is below -2, one per
+   * version, so each new setting starts a new drawing.
+   */
   function wanted(): number {
     if (hovered >= 0 && hovered < board.sources.length) return hovered;
+    if (dialFigureNow()) return -3 - dialVersion();
     if (board.focus >= 0) return board.focus;
     return board.sources.length > 0 ? 0 : -1;
   }
@@ -650,18 +676,21 @@ export function createHarmonographWorld() {
     pushUniforms.uResolution.value.set(width * dpr, height * dpr);
 
     const chosen = wanted();
-    if (chosen !== shown) begin(chosen);
+    if (chosen !== shown) begin(chosen, chosen < -2 ? dialFigureNow() : null);
     if (shown !== publishedIndex) {
       // Made only when the figure changes: no string per frame.
-      published = shown >= 0 ? figureItem(shown) : null;
+      const plate = shown < -2 ? (figure?.index ?? -1) : shown;
+      published = plate >= 0 ? figureItem(plate) : null;
       publishedIndex = shown;
       sceneStore.setState({ active: published });
     } else if (sceneStore.getState().active !== published) {
       sceneStore.setState({ active: published });
     }
 
+    const scrub = scrubNow();
     const pending = takeNudge() ?? probe.take();
-    if (pending && motionOn()) push(pending);
+    // Read by scroll, the pen follows the reader alone: pushes wait.
+    if (pending && motionOn() && scrub === null) push(pending);
 
     const step = Math.min(dt, 1 / 20);
     const live = motionOn();
@@ -670,7 +699,18 @@ export function createHarmonographWorld() {
     if (f && built) {
       const ink = after ? built.push : built.main;
       const uniforms = after ? pushUniforms : mainUniforms;
-      if (!live) {
+      if (scrub !== null && !after && live) {
+        // Pen time is the reader's place in the story: the swing dies
+        // as they read, and the pen lifts at the end.
+        t = scrub * f.swings;
+        uniforms.uHead.value = scrub * (ink.count - 1);
+        const lift = scrub >= 0.995 ? 1 : 0;
+        const gap = lift - lifted;
+        lifted =
+          Math.abs(gap) < 0.004 ? lift : lifted + gap * Math.min(1, step * 8);
+        fade = 1;
+        moving = lifted !== lift;
+      } else if (!live) {
         // Motion turned off mid-figure: finish it at once, still.
         t = f.swings;
         fade = 0;
