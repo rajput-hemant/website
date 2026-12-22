@@ -111,7 +111,13 @@ export default async function AboutPage() {
                   <p className="mt-1.5 text-sm text-soft">{strip.note}</p>
                 </div>
                 <div className="pocket min-w-0">
-                  <ol className="pocket-strip perfs grid auto-cols-[minmax(10.5rem,13rem)] grid-flow-col gap-x-1.5 overflow-x-auto px-2 py-6.5 md:auto-cols-[minmax(0,13rem)]">
+                  {/* Focusable, so a strip wider than a phone scrolls from
+                      the keyboard even when its frames are not links. */}
+                  <ol
+                    tabIndex={0}
+                    aria-label={`The strip filed for ${strip.period}`}
+                    className="pocket-strip perfs grid auto-cols-[minmax(10.5rem,13rem)] grid-flow-col gap-x-1.5 overflow-x-auto px-2 py-6.5 md:auto-cols-[minmax(0,13rem)]"
+                  >
                     {strip.frames.map((frame) => {
                       const body = (
                         <>
