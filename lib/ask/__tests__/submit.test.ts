@@ -76,10 +76,10 @@ function fakeStore(
     hasUnreviewedDuplicate: vi.fn(() =>
       Promise.resolve(options.duplicate ?? false)
     ),
-    findThread: vi.fn(() =>
+    findThread: vi.fn((): Promise<ThreadRef | null> =>
       Promise.resolve(
         options.thread === undefined
-          ? { id: "question-1", status: "published" as const }
+          ? { id: "question-1", status: "published" }
           : options.thread
       )
     ),
@@ -267,10 +267,11 @@ describe("submit: threads", () => {
     expect(result).toEqual({ kind: "unavailable", reason: "circuit-open" });
   });
 
-  it.each([
+  const threadCaps: [IdentityLimit, Partial<IdentityActivity>][] = [
     ["pending-thread", { pendingThreads: 1 }],
     ["daily-cap", { today: askConfig.limits.dailyPerIp }],
-  ] as [IdentityLimit, Partial<IdentityActivity>][])(
+  ];
+  it.each(threadCaps)(
     "rate-limits an identity with a %s",
     async (limit, activity) => {
       const { store } = fakeStore({ activity });
@@ -456,25 +457,30 @@ describe("submit: replies", () => {
     ]);
   });
 
-  it.each([
+  const closed: [string, ThreadRef | null][] = [
     ["missing", null],
-    ["pending", { id: "question-1", status: "pending" as const }],
-    ["rejected", { id: "question-1", status: "rejected" as const }],
-  ])("returns not-found for a %s thread", async (_label, thread) => {
-    const { store, appended } = fakeStore({ thread });
-    const result = await submit(
-      { target: REPLY, payload: payload(), requester: requester() },
-      deps(store)
-    );
-    expect(result).toEqual({ kind: "not-found" });
-    expect(appended).toHaveLength(0);
-    expect(store.countIdentityActivity).not.toHaveBeenCalled();
-  });
+    ["pending", { id: "question-1", status: "pending" }],
+    ["rejected", { id: "question-1", status: "rejected" }],
+  ];
+  it.each(closed)(
+    "returns not-found for a %s thread",
+    async (_label, thread) => {
+      const { store, appended } = fakeStore({ thread });
+      const result = await submit(
+        { target: REPLY, payload: payload(), requester: requester() },
+        deps(store)
+      );
+      expect(result).toEqual({ kind: "not-found" });
+      expect(appended).toHaveLength(0);
+      expect(store.countIdentityActivity).not.toHaveBeenCalled();
+    }
+  );
 
-  it.each([
+  const replyCaps: [IdentityLimit, Partial<IdentityActivity>][] = [
     ["reply-cap", { repliesToday: askConfig.limits.repliesPerDay }],
     ["daily-cap", { today: askConfig.limits.dailyPerIp }],
-  ] as [IdentityLimit, Partial<IdentityActivity>][])(
+  ];
+  it.each(replyCaps)(
     "rate-limits a reply at the %s",
     async (limit, activity) => {
       const { store, appended } = fakeStore({ activity });

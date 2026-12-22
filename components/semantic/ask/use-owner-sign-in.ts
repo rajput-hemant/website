@@ -23,7 +23,9 @@ export function useOwnerSignIn() {
     if (error) inputRef.current?.focus();
   }, [error]);
 
-  async function handleSignIn(event: React.FormEvent<HTMLFormElement>) {
+  async function handleSignIn(
+    event: Pick<React.FormEvent<HTMLFormElement>, "preventDefault">
+  ) {
     event.preventDefault();
     const passphrase = inputRef.current?.value ?? "";
     if (!passphrase) {

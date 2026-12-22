@@ -3,6 +3,27 @@ import nextTypescript from "eslint-config-next/typescript";
 import prettier from "eslint-config-prettier/flat";
 import tseslint from "typescript-eslint";
 
+/** The shape of React imports this codebase uses (see the rule below). */
+const REACT_IMPORT = {
+  selector:
+    "ImportDeclaration[source.value='react']:not(:has(ImportNamespaceSpecifier[local.name='React']))",
+  message:
+    'Import React with `import * as React from "react";` and reference it as React.X (React.useState, React.ReactNode, …) instead of named or default imports.',
+};
+
+/** No `as const`: annotate the type, or use `satisfies`. */
+const AS_CONST = {
+  selector: "TSAsExpression > TSTypeReference[typeName.name='const']",
+  message:
+    "No `as const`: give the value a type annotation (a readonly tuple or literal type), or check it with `satisfies`.",
+};
+
+/**
+ * Folders whose files may not be edited (the vendored UI primitives), so the
+ * assertion rules below exempt them. Generated cn-tables are ignored below.
+ */
+const UNEDITABLE_UI = ["components/ui/**", "flavors/*/components/ui/**"];
+
 const config = [
   ...nextCoreWebVitals,
   ...nextTypescript,
@@ -39,15 +60,27 @@ const config = [
       // module at runtime (it pulled zod into client bundles); only
       // `import type { X }` is erased.
       "@typescript-eslint/no-import-type-side-effects": "error",
-      "no-restricted-syntax": [
+      "no-restricted-syntax": ["error", REACT_IMPORT, AS_CONST],
+    },
+  },
+  {
+    // No type assertions and no non-null assertions: narrow with types,
+    // `satisfies` and type guards instead.
+    files: ["**/*.{ts,tsx,mts,cts}"],
+    ignores: UNEDITABLE_UI,
+    rules: {
+      "@typescript-eslint/no-non-null-assertion": "error",
+      "@typescript-eslint/consistent-type-assertions": [
         "error",
-        {
-          selector:
-            "ImportDeclaration[source.value='react']:not(:has(ImportNamespaceSpecifier[local.name='React']))",
-          message:
-            'Import React with `import * as React from "react";` and reference it as React.X (React.useState, React.ReactNode, …) instead of named or default imports.',
-        },
+        { assertionStyle: "never" },
       ],
+    },
+  },
+  {
+    // The UI primitives may not be edited: no assertion rules there.
+    files: UNEDITABLE_UI,
+    rules: {
+      "no-restricted-syntax": ["error", REACT_IMPORT],
     },
   },
   {

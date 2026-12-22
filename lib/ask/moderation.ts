@@ -11,8 +11,12 @@ import { isSlug } from "./slug";
 
 /** Owner moderation: request parsing, status patches and the queue shape. Pure. */
 
-export const moderationActions = ["publish", "reject", "spam"] as const;
-export type ModerationAction = (typeof moderationActions)[number];
+export type ModerationAction = "publish" | "reject" | "spam";
+export const moderationActions: readonly ModerationAction[] = [
+  "publish",
+  "reject",
+  "spam",
+];
 
 const actionStatus: Record<ModerationAction, MessageStatus> = {
   publish: "published",

@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-
 import { liveFlavors, type LiveFlavorId } from "@/flavors/registry";
+
+import { isRecord } from "@/lib/guards";
 
 type PrerenderManifest = {
   routes: Record<string, unknown>;
@@ -17,7 +18,11 @@ export type EditionRoute = {
 
 export function readPrerenderManifest(nextDir: string): PrerenderManifest {
   const raw = readFileSync(join(nextDir, "prerender-manifest.json"), "utf8");
-  return JSON.parse(raw) as PrerenderManifest;
+  const manifest: unknown = JSON.parse(raw);
+  if (!isRecord(manifest) || !isRecord(manifest.routes)) {
+    throw new Error("prerender-manifest.json: unexpected shape");
+  }
+  return { routes: manifest.routes };
 }
 
 /** Every static HTML route under `/f/<liveFlavor>/…` from the build manifest. */

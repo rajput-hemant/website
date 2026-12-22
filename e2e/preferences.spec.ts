@@ -1,6 +1,7 @@
 import { defaultPrefs, PREFS_KEY } from "@/flavors/minimal/lib/prefs";
 import { expect, test } from "@playwright/test";
 
+import { boxOf } from "./support/box";
 import {
   editionFromTestInfo,
   gotoSettled,
@@ -214,13 +215,12 @@ test.describe("Customize panel", () => {
       await expect(picker.getByRole("radio", { name })).toBeVisible();
     }
     // Four to a row, wrapping: no tile pokes out of the panel at phone widths.
-    const panelBox = await panel.boundingBox();
+    const panelBox = await boxOf(panel, "the panel");
     for (const name of labels) {
-      const box = await picker.getByRole("radio", { name }).boundingBox();
-      expect(box, name).not.toBeNull();
-      expect(box!.x, name).toBeGreaterThanOrEqual(panelBox!.x);
-      expect(box!.x + box!.width, name).toBeLessThanOrEqual(
-        panelBox!.x + panelBox!.width
+      const box = await boxOf(picker.getByRole("radio", { name }), name);
+      expect(box.x, name).toBeGreaterThanOrEqual(panelBox.x);
+      expect(box.x + box.width, name).toBeLessThanOrEqual(
+        panelBox.x + panelBox.width
       );
     }
     // The swatches draw a stand-in, so opening the picker fetches nothing.

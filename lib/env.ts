@@ -21,7 +21,7 @@ export const env = {
    * edition id, so every build and boot fails fast on a typo.
    */
   pinnedFlavor: process.env.NEXT_PUBLIC_FLAVOR || undefined,
-} as const;
+};
 
 /** True when the deploy serves one edition: no picker, no way to switch. */
 export const isEditionPinned = env.pinnedFlavor !== undefined;

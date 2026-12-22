@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import type { CssVars } from "@/flavors/minimal/lib/css-vars";
 import { usePrefs } from "@/flavors/minimal/lib/prefs-store";
 import { strokeTimeline } from "@/flavors/minimal/lib/signature/timing";
 import { cn } from "@/flavors/minimal/lib/utils";
@@ -30,6 +31,12 @@ const { width: VIEWBOX_WIDTH, height: VIEWBOX_HEIGHT } = SIGNATURE_VIEWBOX;
  */
 const INTRO_START_MS = 140;
 const INTRO_TOTAL_MS = 760;
+/** Stroke `index`'s place in the intro, as custom properties. */
+const strokeVars = (index: number): CssVars => ({
+  "--stroke-delay": `${introTimeline[index]?.delay ?? 0}ms`,
+  "--stroke-duration": `${introTimeline[index]?.duration ?? 0}ms`,
+});
+
 const introTimeline = strokeTimeline(signatureStrokes, {
   start: INTRO_START_MS,
   total: INTRO_TOTAL_MS,
@@ -186,14 +193,7 @@ export function Signature({
       {signatureStrokes.map((stroke, index) => (
         <path
           key={stroke.d}
-          style={
-            play === "intro"
-              ? ({
-                  "--stroke-delay": `${introTimeline[index]?.delay ?? 0}ms`,
-                  "--stroke-duration": `${introTimeline[index]?.duration ?? 0}ms`,
-                } as React.CSSProperties)
-              : undefined
-          }
+          style={play === "intro" ? strokeVars(index) : undefined}
           data-stroke=""
           d={stroke.d}
           pathLength={1}

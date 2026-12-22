@@ -14,7 +14,8 @@ describe("strokeTimeline", () => {
       { delay: 0, duration: 300 },
       { delay: 350, duration: 150 },
     ]);
-    const last = timeline.at(-1)!;
+    const last = timeline.at(-1);
+    if (!last) throw new Error("the timeline is empty");
     expect(last.delay + last.duration).toBe(500);
   });
 

@@ -1,5 +1,6 @@
 import * as React from "react";
 import { glyphProps } from "@/flavors/minimal/components/scene/glyph";
+import type { CssVars } from "@/flavors/minimal/lib/css-vars";
 import { tenureMonths } from "@/flavors/minimal/lib/scene/glyphs";
 import { cn } from "@/flavors/minimal/lib/utils";
 
@@ -30,6 +31,7 @@ export type ExperienceTimelineProps = {
  */
 export function ExperienceTimeline({ id, roles }: ExperienceTimelineProps) {
   const { rows, laneCount } = computeContinuityLanes(roles);
+  const lanes: CssVars = { "--lane-count": laneCount };
   const now = new Date();
 
   return (
@@ -38,7 +40,7 @@ export function ExperienceTimeline({ id, roles }: ExperienceTimelineProps) {
     <div
       data-glyph-scope
       className={cn("relative", styles.timeline)}
-      style={{ "--lane-count": laneCount } as React.CSSProperties}
+      style={lanes}
     >
       <span
         aria-hidden

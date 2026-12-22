@@ -13,7 +13,12 @@ export function toDomainId(sanityId: string, type: string): string {
  * Link marks go through `safeHref`, since the API can bypass Studio validation.
  */
 export function toRichText(value: unknown): RichText {
-  return Array.isArray(value) ? sanitizeRichText(value as RichText) : [];
+  return isRichText(value) ? sanitizeRichText(value) : [];
+}
+
+/** Any array: the schema, not this check, restricts its blocks (see above). */
+function isRichText(value: unknown): value is RichText {
+  return Array.isArray(value);
 }
 
 export function optional<T>(value: T | null | undefined): T | undefined {

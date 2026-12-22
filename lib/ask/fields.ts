@@ -13,14 +13,14 @@ const { fields } = askConfig;
 export const askFieldLimits = {
   body: { min: fields.body.min, max: fields.body.max },
   name: { max: fields.name.max },
-} as const;
+};
 
 export const askFieldMessages = {
   bodyMissing: "Write a message.",
   bodyShort: `Write at least ${fields.body.min} characters so there is something to answer.`,
   bodyLong: `Keep it under ${fields.body.max} characters.`,
   nameLong: `Keep your name under ${fields.name.max} characters.`,
-} as const;
+};
 
 export type AskField = "body" | "name";
 export type AskFieldErrors = Partial<Record<AskField, string[]>>;

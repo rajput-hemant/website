@@ -3,6 +3,8 @@ import { fileURLToPath } from "node:url";
 import { liveFlavors } from "@/flavors/registry";
 import { expect, test } from "@playwright/test";
 
+import { isRecord } from "@/lib/guards";
+
 import { markdownPathFor, pages, publicPaths } from "./support/site";
 
 /**
@@ -11,14 +13,37 @@ import { markdownPathFor, pages, publicPaths } from "./support/site";
  * `dynamicRoutes` is ISR (●). A route in neither is rendered per request (ƒ).
  */
 type PrerenderManifest = {
-  routes: Record<string, { initialRevalidateSeconds: number | false }>;
+  routes: Record<string, unknown>;
   dynamicRoutes: Record<string, unknown>;
 };
 
 const nextDir = fileURLToPath(new URL("../.next/", import.meta.url));
 
-function readJson<T>(name: string): T {
-  return JSON.parse(readFileSync(`${nextDir}${name}`, "utf8")) as T;
+function readJson(name: string): unknown {
+  return JSON.parse(readFileSync(`${nextDir}${name}`, "utf8"));
+}
+
+function readPrerenderManifest(): PrerenderManifest {
+  const manifest = readJson("prerender-manifest.json");
+  if (
+    !isRecord(manifest) ||
+    !isRecord(manifest.routes) ||
+    !isRecord(manifest.dynamicRoutes)
+  ) {
+    throw new Error("prerender-manifest.json: unexpected shape");
+  }
+  return { routes: manifest.routes, dynamicRoutes: manifest.dynamicRoutes };
+}
+
+/** The app routes `next build` lists, as paths. */
+function readAppRoutes(): string[] {
+  const manifest = readJson("app-path-routes-manifest.json");
+  if (!isRecord(manifest)) {
+    throw new Error("app-path-routes-manifest.json: unexpected shape");
+  }
+  return Object.values(manifest).filter(
+    (route): route is string => typeof route === "string"
+  );
 }
 
 /** App routes that are not public pages: request-time by design. */
@@ -37,10 +62,8 @@ const editionPaths = liveFlavors.flatMap((flavor) =>
 );
 
 test.describe("build output", () => {
-  const manifest = readJson<PrerenderManifest>("prerender-manifest.json");
-  const appRoutes = Object.values(
-    readJson<Record<string, string>>("app-path-routes-manifest.json")
-  );
+  const manifest = readPrerenderManifest();
+  const appRoutes = readAppRoutes();
 
   const metadataRoutes = ["/sitemap.xml", "/robots.txt", "/llms.txt"];
   const mirrorRoutes = pages.map(
@@ -60,7 +83,7 @@ test.describe("build output", () => {
         `${path} missing from prerender-manifest routes`
       ).toBeDefined();
       // Freshness comes from revalidateTag only (brief override 2).
-      expect(route?.initialRevalidateSeconds).toBe(false);
+      expect(route).toHaveProperty("initialRevalidateSeconds", false);
     });
   }
 

@@ -10,10 +10,7 @@ describe("richText", () => {
   });
 
   it("gives every span and mark key within a block a distinct key", () => {
-    const [first, second] = richText("Repeat me.", "Repeat me.") as {
-      _key: string;
-      children: { _key: string }[];
-    }[];
+    const [first, second] = richText("Repeat me.", "Repeat me.");
     expect(first?._key).not.toBe(second?._key);
     expect(first?.children[0]?._key).not.toBe(second?.children[0]?._key);
   });

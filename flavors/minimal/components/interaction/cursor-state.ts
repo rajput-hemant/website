@@ -48,6 +48,12 @@ const EXPLICIT_STATES = new Set<CursorState>([
   "text",
   "drag",
 ]);
+
+const explicitStates: ReadonlySet<string> = EXPLICIT_STATES;
+
+function isExplicitState(value: string | undefined): value is CursorState {
+  return value !== undefined && explicitStates.has(value);
+}
 /** Targets up to this size (px, both sides) pull the ring towards their centre. */
 const MAGNET_MAX_SIZE = 64;
 
@@ -92,8 +98,8 @@ export function resolveCursorTarget(
 
   // `html` carries `data-cursor="on|off"` for the preference; skip it.
   const tagged = target.closest<HTMLElement>("[data-cursor]:not(html)");
-  const explicit = tagged?.dataset.cursor as CursorState | undefined;
-  if (explicit && EXPLICIT_STATES.has(explicit)) {
+  const explicit = tagged?.dataset.cursor;
+  if (isExplicitState(explicit)) {
     return { state: explicit, magnet: magnetFor(tagged ?? null) };
   }
 

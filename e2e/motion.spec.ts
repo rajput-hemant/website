@@ -37,13 +37,14 @@ async function staggerStyles(page: Page) {
  * call `setMotionExtras` (a one-off `page.evaluate`) instead.
  */
 async function enableMotionExtras(page: Page) {
+  const prefsVersion: [string, number] = [PREFS_KEY, PREFS_VERSION];
   await page.addInitScript(
     ([key, version]: [string, number]) =>
       window.localStorage.setItem(
         key,
         JSON.stringify({ version, smoothScroll: true, cursor: true })
       ),
-    [PREFS_KEY, PREFS_VERSION] as [string, number]
+    prefsVersion
   );
 }
 
@@ -51,10 +52,15 @@ type ExtrasPatch = { smoothScroll: boolean; cursor: boolean };
 
 /** A one-off write, for when a test needs to change prefs partway through. */
 async function setMotionExtras(page: Page, patch: ExtrasPatch) {
+  const withPatch: [string, number, ExtrasPatch] = [
+    PREFS_KEY,
+    PREFS_VERSION,
+    patch,
+  ];
   await page.evaluate(
     ([key, version, patch]: [string, number, ExtrasPatch]) =>
       window.localStorage.setItem(key, JSON.stringify({ version, ...patch })),
-    [PREFS_KEY, PREFS_VERSION, patch] as [string, number, ExtrasPatch]
+    withPatch
   );
 }
 

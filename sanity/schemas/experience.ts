@@ -70,9 +70,11 @@ export const experience = defineType({
       description: "Leave empty for a current role.",
       validation: (rule) =>
         rule.custom((endDate, context) => {
-          const startDate = (context.document as { startDate?: string })
-            .startDate;
-          return endDate && startDate && endDate < startDate
+          const startDate = context.document?.startDate;
+          return endDate &&
+            typeof startDate === "string" &&
+            startDate &&
+            endDate < startDate
             ? "End date is before the start date"
             : true;
         }),

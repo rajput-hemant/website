@@ -12,11 +12,10 @@ function currentHash(): string | null {
   }
 }
 
-type NavigationTarget = Window & { navigation?: EventTarget };
-
 /** Calls `onChange` on every hash change, including Next's same-page pushState ones. */
 function subscribeToHash(onChange: () => void) {
-  const navigation = (window as NavigationTarget).navigation;
+  // Not in every browser yet, whatever the DOM types say.
+  const navigation: Navigation | undefined = window.navigation;
   window.addEventListener("hashchange", onChange);
   window.addEventListener("popstate", onChange);
   navigation?.addEventListener("navigatesuccess", onChange);

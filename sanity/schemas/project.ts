@@ -1,6 +1,7 @@
 import { FolderGit2 } from "lucide-react";
 import { defineArrayMember, defineField, defineType } from "sanity";
 
+import { isRecord } from "../../lib/guards";
 import { previewTitle } from "./preview-format";
 
 export const projectStatuses = [
@@ -50,8 +51,8 @@ export const project = defineType({
           type: "string",
           validation: (rule) =>
             rule.custom((alt, context) => {
-              const parent = context.parent as { asset?: unknown } | undefined;
-              return parent?.asset && !alt
+              const { parent } = context;
+              return isRecord(parent) && parent.asset && !alt
                 ? "Describe the image for screen readers"
                 : true;
             }),

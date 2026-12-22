@@ -37,7 +37,7 @@ const sizes = {
   ),
   wide: cn("max-w-[calc(var(--wide-width)+2*var(--gutter))]", frameBox),
   frame: cn("max-w-[calc(var(--content-width)+2*var(--gutter))]", frameBox),
-} as const;
+};
 
 /** Centres content with the site gutters; the column width excludes the gutters. */
 export function Container({

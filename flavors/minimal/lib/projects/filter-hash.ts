@@ -16,7 +16,7 @@ const STATUSES: readonly ProjectStatus[] = [
 ];
 
 const isStatus = (value: string | null): value is ProjectStatus =>
-  value !== null && (STATUSES as readonly string[]).includes(value);
+  value !== null && STATUSES.some((status) => status === value);
 
 /**
  * Reads `#status=wip&stack=next`. Any other hash, such as a project anchor

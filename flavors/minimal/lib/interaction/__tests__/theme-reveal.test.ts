@@ -77,15 +77,15 @@ describe("revealTheme", () => {
     await Promise.resolve();
     await Promise.resolve();
     expect(animate).toHaveBeenCalledOnce();
-    const [keyframes, options] = animate.mock.calls[0] as [
-      { clipPath: string[] },
-      KeyframeAnimationOptions,
-    ];
-    expect(keyframes.clipPath[0]).toBe("circle(0px at 100px 20px)");
-    expect(options).toMatchObject({
-      duration: 400,
-      pseudoElement: "::view-transition-new(root)",
-    });
+    expect(animate).toHaveBeenCalledWith(
+      {
+        clipPath: ["circle(0px at 100px 20px)", expect.any(String)],
+      },
+      expect.objectContaining({
+        duration: 400,
+        pseudoElement: "::view-transition-new(root)",
+      })
+    );
 
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(root.dataset.themeReveal).toBeUndefined();
@@ -95,8 +95,7 @@ describe("revealTheme", () => {
 describe("originOf", () => {
   it("uses the pointer position, or the control's centre for keyboard clicks", () => {
     const button = document.createElement("button");
-    button.getBoundingClientRect = () =>
-      ({ left: 10, top: 20, width: 30, height: 40 }) as DOMRect;
+    button.getBoundingClientRect = () => new DOMRect(10, 20, 30, 40);
 
     expect(
       originOf({ clientX: 5, clientY: 6, detail: 1, currentTarget: button })

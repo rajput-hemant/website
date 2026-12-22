@@ -77,7 +77,7 @@ describe("useCommandData", () => {
       "Pages",
       "Actions",
     ]);
-    expect(result.current.groups[1]!.items[0]!.id).toBe("action:copy");
+    expect(result.current.groups[1]?.items[0]?.id).toBe("action:copy");
   });
 
   it("localizes changelog links with the supplied route", async () => {
@@ -119,7 +119,7 @@ describe("useCommandData", () => {
     );
     act(() => result.current.remember("page:/projects"));
     await waitFor(() => expect(result.current.recentEntries).toEqual([page]));
-    expect(result.current.groups[0]!.items.map((i) => i.id)).toEqual([
+    expect(result.current.groups[0]?.items.map((i) => i.id)).toEqual([
       "page:/owner",
     ]);
   });

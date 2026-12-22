@@ -2,6 +2,7 @@ import { expect, test, type Page, type Route } from "@playwright/test";
 
 import { askMessages } from "@/lib/ask/response";
 import type { ModerationItem } from "@/lib/data/types";
+import { isRecord } from "@/lib/guards";
 
 import {
   editionFromTestInfo,
@@ -128,7 +129,9 @@ test.describe("/ask chat: starting a thread", () => {
       website: "",
     });
     expect(requests[0]).not.toHaveProperty("email");
-    expect((requests[0] as { elapsed: number }).elapsed).toBeGreaterThanOrEqual(
+    const [sent] = requests;
+    const elapsed = isRecord(sent) ? sent.elapsed : undefined;
+    expect(typeof elapsed === "number" ? elapsed : 0).toBeGreaterThanOrEqual(
       3_000
     );
 

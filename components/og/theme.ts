@@ -9,9 +9,9 @@ export const ogColors = {
   subtle: "#756f69",
   border: "#ddd8d1",
   accent: "#b04826",
-} as const;
+};
 
-export const ogSize = { width: 1200, height: 630 } as const;
+export const ogSize = { width: 1200, height: 630 };
 
 /** Font family names registered with ImageResponse; see ./fonts.ts. */
 export const ogFonts = {
@@ -19,4 +19,4 @@ export const ogFonts = {
   serifItalic: "Fraunces Italic",
   sans: "Bricolage Grotesque",
   mono: "Martian Mono",
-} as const;
+};

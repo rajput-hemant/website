@@ -29,7 +29,7 @@ const failedAttempts = createAttemptLimiter();
 
 function readPassphrase(value: unknown): string | null {
   if (typeof value !== "object" || value === null) return null;
-  const { passphrase } = value as { passphrase?: unknown };
+  const passphrase = "passphrase" in value ? value.passphrase : undefined;
   return typeof passphrase === "string" && passphrase.length > 0
     ? passphrase
     : null;

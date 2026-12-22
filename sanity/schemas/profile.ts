@@ -1,6 +1,8 @@
 import { UserRound } from "lucide-react";
 import { defineArrayMember, defineField, defineType } from "sanity";
 
+import { isRecord } from "../../lib/guards";
+
 export const profile = defineType({
   name: "profile",
   title: "Profile",
@@ -37,8 +39,8 @@ export const profile = defineType({
           type: "string",
           validation: (rule) =>
             rule.custom((alt, context) => {
-              const parent = context.parent as { asset?: unknown } | undefined;
-              return parent?.asset && !alt
+              const { parent } = context;
+              return isRecord(parent) && parent.asset && !alt
                 ? "Describe the avatar for screen readers"
                 : true;
             }),

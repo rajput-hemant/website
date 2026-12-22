@@ -133,19 +133,19 @@ export async function buildSearchIndex(
   };
 
   const entries: SearchEntry[] = [
-    ...pages.map((page) => ({
+    ...pages.map((page): SearchEntry => ({
       id: `page:${page.path}`,
       title: page.title,
       subtitle: pageSubtitle(page.path, page.description, overrides),
-      group: "Pages" as const,
+      group: "Pages",
       href: page.path,
       keywords: pageKeywords[page.path] ?? [],
     })),
-    ...projects.map((project) => ({
+    ...projects.map((project): SearchEntry => ({
       id: `project:${project.slug}`,
       title: project.name,
       subtitle: project.tagline,
-      group: "Projects" as const,
+      group: "Projects",
       href: `/projects#${project.slug}`,
       keywords: [
         ...project.stack,
@@ -155,11 +155,11 @@ export async function buildSearchIndex(
     })),
     ...experience.map(roleEntry),
     ...changelog.map(updateEntry),
-    ...labExperiments.map((experiment) => ({
+    ...labExperiments.map((experiment): SearchEntry => ({
       id: `lab:${experiment.slug}`,
       title: experiment.title,
       subtitle: experiment.description,
-      group: "Lab" as const,
+      group: "Lab",
       href: `/lab/${experiment.slug}`,
       keywords: [...experiment.tags, String(experiment.year)],
     })),

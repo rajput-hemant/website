@@ -47,7 +47,7 @@ import {
 export const VIEWPORTS = [
   { width: 390, height: 844, label: "390" },
   { width: 1440, height: 900, label: "1440" },
-] as const;
+];
 
 export type VisualVariant = "light" | "dark" | "reduced-motion";
 

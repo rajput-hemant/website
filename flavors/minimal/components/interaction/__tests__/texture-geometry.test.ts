@@ -40,11 +40,12 @@ describe("spotlight offsets", () => {
 
   it("keeps the lit pattern registered with the base pattern", () => {
     // Box offset plus counter-move is the base pattern's own offset: (0, shift).
-    for (const [x, y, shift] of [
+    const points: [number, number, number][] = [
       [0, 0, 0],
       [700, 400, -12.5],
       [1439, 899, -31],
-    ] as const) {
+    ];
+    for (const [x, y, shift] of points) {
       const box = spotOffset(x, y);
       const inner = spotPatternOffset(x, y, shift);
       expect(box.x + inner.x).toBe(0);

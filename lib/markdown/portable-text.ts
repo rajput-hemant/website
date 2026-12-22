@@ -11,13 +11,15 @@ import {
   type ToolkitPortableTextDirectList,
 } from "@portabletext/toolkit";
 
-import type { RichText } from "@/lib/data/types";
 import { safeHref } from "@/lib/safe-href";
 
 import { codeSpan, escapeText, escapeUrl } from "./escape";
 
 type InlineNode = ReturnType<typeof buildMarksTree>[number];
 type TypedObject = { _type: string; _key?: string };
+
+/** Rich text as stored: blocks, plus any custom node types (skipped). */
+export type PortableTextValue = (PortableTextBlock | TypedObject)[];
 
 /** Tracks whether the next text starts a line, where block syntax can trigger. */
 type InlineState = { atLineStart: boolean };
@@ -126,7 +128,7 @@ function renderNode(
  * links, bullet and numbered lists, nested lists) to CommonMark. Unknown block
  * types are skipped. Blocks are separated by a blank line.
  */
-export function portableTextToMarkdown(value: RichText): string {
+export function portableTextToMarkdown(value: PortableTextValue): string {
   return nestLists<PortableTextBlock | TypedObject>(value, "direct")
     .map(renderNode)
     .filter((chunk) => chunk !== "")

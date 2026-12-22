@@ -8,6 +8,7 @@ import {
 
 import { labExperiments } from "@/content/lab";
 import { pages } from "@/content/site";
+import { isRecord } from "@/lib/guards";
 
 export { pages, labExperiments };
 
@@ -150,10 +151,13 @@ export async function storedPrefs(
   page: Page,
   prefsKey: string
 ): Promise<Record<string, unknown> | null> {
-  return page.evaluate((key) => {
-    const raw = window.localStorage.getItem(key);
-    return raw ? (JSON.parse(raw) as Record<string, unknown>) : null;
-  }, prefsKey);
+  const raw = await page.evaluate(
+    (key) => window.localStorage.getItem(key),
+    prefsKey
+  );
+  if (!raw) return null;
+  const stored: unknown = JSON.parse(raw);
+  return isRecord(stored) ? stored : null;
 }
 
 /** Opens the Customize popover, retrying the click until hydration has wired it up. */
@@ -177,7 +181,11 @@ export async function openEffects(panel: Locator) {
   // <details>/<summary> toggling needs the click to land on the summary.
   const summary = content.locator(":scope > summary");
   await expect(async () => {
-    if (!(await content.evaluate((el) => (el as HTMLDetailsElement).open))) {
+    if (
+      !(await content.evaluate(
+        (el) => el instanceof HTMLDetailsElement && el.open
+      ))
+    ) {
       await summary.click();
     }
     await expect(content).toHaveJSProperty("open", true, { timeout: 1_000 });

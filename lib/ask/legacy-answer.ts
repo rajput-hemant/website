@@ -1,5 +1,7 @@
 import { toPlainText } from "@portabletext/toolkit";
 
+import { isRecord } from "@/lib/guards";
+
 import type { NewReply } from "./store";
 
 /**
@@ -10,10 +12,17 @@ import type { NewReply } from "./store";
  */
 export const LEGACY_ANSWER_KEY = "legacy-answer";
 
+/** A Portable Text node: any object with a `_type`. */
+function isTypedObject(
+  value: unknown
+): value is Record<string, unknown> & { _type: string } {
+  return isRecord(value) && typeof value._type === "string";
+}
+
 /** The answer as plain text (chat messages are plain text), or "" when empty. */
 export function legacyAnswerText(answer: unknown): string {
   if (!Array.isArray(answer) || answer.length === 0) return "";
-  return toPlainText(answer as Parameters<typeof toPlainText>[0]).trim();
+  return toPlainText(answer.filter(isTypedObject)).trim();
 }
 
 export type LegacyAnswerSource = {

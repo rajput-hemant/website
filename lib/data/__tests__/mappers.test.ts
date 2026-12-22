@@ -180,11 +180,10 @@ describe("mapQuestion", () => {
     };
   }
 
-  const reply = (
-    overrides: Partial<NonNullable<QuestionResult["replies"]>[number]>
-  ) => ({
+  type ReplyResult = NonNullable<QuestionResult["replies"]>[number];
+  const reply = (overrides: Partial<ReplyResult>): ReplyResult => ({
     _key: "r1",
-    by: "visitor" as const,
+    by: "visitor",
     authorName: null,
     body: "Hello",
     createdAt: "2026-09-02T00:00:00.000Z",
@@ -210,10 +209,9 @@ describe("mapQuestion", () => {
     // The query normalises `slug.current` to a string, but a document written
     // by other code (or hand-seeded) can still carry the raw Sanity `slug`
     // object. Passing that through crashes generateStaticParams.
-    const objectSlug = { _type: "slug", current: "abcd1234" };
-    expect(
-      mapQuestion(question({ slug: objectSlug as unknown as string })).slug
-    ).toBe("");
+    const raw = question({});
+    Reflect.set(raw, "slug", { _type: "slug", current: "abcd1234" });
+    expect(mapQuestion(raw).slug).toBe("");
     expect(mapQuestion(question({ slug: null })).slug).toBe("");
   });
 
@@ -288,15 +286,15 @@ describe("mapQuestion", () => {
   });
 
   describe("legacy answers", () => {
-    const answer = [
+    const answer: QuestionResult["answer"] = [
       {
-        _type: "block" as const,
+        _type: "block",
         _key: "a",
-        style: "normal" as const,
+        style: "normal",
         markDefs: [],
         children: [
           {
-            _type: "span" as const,
+            _type: "span",
             _key: "s",
             text: "Unit tests first.",
             marks: [],

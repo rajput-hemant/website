@@ -31,7 +31,11 @@ const roles = [
 ];
 
 const net = buildNetwork(roles, "2026-09-26");
-const line = (id: string) => net.lines.find((l) => l.id === id)!;
+const line = (id: string) => {
+  const found = net.lines.find((l) => l.id === id);
+  if (!found) throw new Error(`no line ${id}`);
+  return found;
+};
 
 describe("monthIndex", () => {
   it("round-trips through monthDate", () => {

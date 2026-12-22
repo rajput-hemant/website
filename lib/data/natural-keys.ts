@@ -5,15 +5,16 @@ import { normalizeName } from "@/lib/normalize";
  * Shared by the data layer, which drops stray copies at build time, and the
  * content doctor, which deletes them from the dataset.
  */
-export const DUPLICATE_TYPES = [
+export type DuplicateType =
+  "education" | "experience" | "project" | "skillGroup" | "update";
+
+export const DUPLICATE_TYPES: readonly DuplicateType[] = [
   "education",
   "experience",
   "project",
   "skillGroup",
   "update",
-] as const;
-
-export type DuplicateType = (typeof DUPLICATE_TYPES)[number];
+];
 
 export type NaturalKeyFields = {
   institution?: string | null;
@@ -55,7 +56,7 @@ const naturalKeys: Record<
 };
 
 export function isDuplicateType(type: string): type is DuplicateType {
-  return (DUPLICATE_TYPES as readonly string[]).includes(type);
+  return DUPLICATE_TYPES.some((duplicate) => duplicate === type);
 }
 
 /** The key a document is grouped by, or `null` when a key field is empty. */

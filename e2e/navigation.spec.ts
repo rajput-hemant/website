@@ -1,6 +1,7 @@
 import { nav } from "@/flavors/minimal/content";
 import { expect, test, type Page } from "@playwright/test";
 
+import { boxOf } from "./support/box";
 import { editionFromTestInfo, gotoSettled, pages } from "./support/site";
 
 test.describe("every page", () => {
@@ -251,15 +252,18 @@ test.describe("wide frame", () => {
   }) => {
     await page.setViewportSize({ width: 1920, height: 1000 });
     await gotoSettled(page, "/ask");
-    const wordmark = await page
-      .locator("[data-site-header] a.wordmark")
-      .boundingBox();
-    const heading = await page.getByRole("heading", { level: 1 }).boundingBox();
-    expect(wordmark && heading).toBeTruthy();
+    const wordmark = await boxOf(
+      page.locator("[data-site-header] a.wordmark"),
+      "the wordmark"
+    );
+    const heading = await boxOf(
+      page.getByRole("heading", { level: 1 }),
+      "the heading"
+    );
     // The 15rem rail and 3rem gap sit between the wordmark and the column.
-    expect(heading!.x - wordmark!.x).toBeGreaterThan(250);
+    expect(heading.x - wordmark.x).toBeGreaterThan(250);
     // The column sits slightly right of centre (1.5rem at any width).
-    const offset = heading!.x + heading!.width / 2 - 960;
+    const offset = heading.x + heading.width / 2 - 960;
     expect(offset).toBeGreaterThan(16);
     expect(offset).toBeLessThan(32);
     await expect(

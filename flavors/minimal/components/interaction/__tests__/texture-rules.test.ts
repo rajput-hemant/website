@@ -22,11 +22,12 @@ describe("textureIsLive", () => {
     }
   });
 
-  it.each([
+  const statics: [string, Partial<TextureGate>][] = [
     ["no texture (the default)", { texture: "none" }],
     ["the motion switch off", { motion: false }],
     ["OS reduced motion", { reducedMotion: true }],
-  ] as const)("stays static with %s", (_label, patch) => {
+  ];
+  it.each(statics)("stays static with %s", (_label, patch) => {
     expect(textureIsLive({ ...live, ...patch })).toBe(false);
   });
 });

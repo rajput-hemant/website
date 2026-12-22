@@ -201,6 +201,7 @@ describe("props", () => {
 
   it("stakes the trials and lights this one", () => {
     const [first] = labExperiments;
+    if (!first) throw new Error("content/lab.ts has no experiments");
     const props = propsFor(relief, "trial", first.slug);
     expect(props.find((p) => p.id === `trial:${first.slug}`)?.hot).toBe(true);
     expect(kinds(propsFor(relief, "lab"))).toEqual(

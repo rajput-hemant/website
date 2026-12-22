@@ -1,4 +1,3 @@
-import type { SanityClient } from "next-sanity";
 import { describe, expect, it, vi } from "vitest";
 
 import { createSanityVisitStore } from "../store";
@@ -23,8 +22,8 @@ function fakeClient(visitorsAfter: number) {
     ),
   };
   const client = {
-    transaction: vi.fn(() => transaction),
-    fetch: vi.fn(() => Promise.resolve(null)),
+    transaction: vi.fn().mockReturnValue(transaction),
+    fetch: vi.fn().mockResolvedValue(null),
   };
   return { client, transaction, patch };
 }
@@ -32,7 +31,7 @@ function fakeClient(visitorsAfter: number) {
 describe("createSanityVisitStore", () => {
   it("creates the singleton if needed and increments it atomically", async () => {
     const { client, transaction, patch } = fakeClient(7);
-    const store = createSanityVisitStore(client as unknown as SanityClient);
+    const store = createSanityVisitStore(client);
 
     await expect(store.increment("2026-09-25T12:00:00.000Z")).resolves.toBe(7);
     expect(transaction.createIfNotExists).toHaveBeenCalledWith({
@@ -54,7 +53,7 @@ describe("createSanityVisitStore", () => {
 
   it("reads zero before the first visit", async () => {
     const { client } = fakeClient(0);
-    const store = createSanityVisitStore(client as unknown as SanityClient);
+    const store = createSanityVisitStore(client);
     await expect(store.read()).resolves.toBe(0);
   });
 });

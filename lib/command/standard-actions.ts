@@ -125,7 +125,8 @@ export function buildStandardActions(
       keywords: ["audio", "mute"],
     }
   );
-  for (const level of ["auto", "low", "off"] as const) {
+  const levels: readonly SceneLevel[] = ["auto", "low", "off"];
+  for (const level of levels) {
     actions.push({
       id: `action:scene-${level}`,
       title: `${copy.sceneName}: ${sceneLabel[level]}`,

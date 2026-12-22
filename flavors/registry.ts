@@ -84,7 +84,7 @@ export const flavors = {
     status: "live",
     swatch: { ground: "#e9c2ae", ink: "#221c1a", accent: "#1c3491" },
   },
-} as const satisfies Record<string, FlavorMeta>;
+} satisfies Record<string, FlavorMeta>;
 
 export type FlavorId = keyof typeof flavors;
 
@@ -96,22 +96,26 @@ export type LiveFlavorId = {
   [K in FlavorId]: (typeof flavors)[K]["status"] extends "live" ? K : never;
 }[FlavorId];
 
-export const liveFlavors = (Object.keys(flavors) as FlavorId[]).filter(
+function isFlavorId(key: string): key is FlavorId {
+  return Object.hasOwn(flavors, key);
+}
+
+/** Every edition id, in registry order. */
+const flavorIds = Object.keys(flavors).filter(isFlavorId);
+
+export const liveFlavors = flavorIds.filter(
   (id): id is LiveFlavorId => flavors[id].status === "live"
 );
 
 /** Read through the declared union, so the list stays typed once none remain. */
 const statusOf = (id: FlavorId): FlavorStatus => flavors[id].status;
 
-export const futureFlavors = (Object.keys(flavors) as FlavorId[]).filter(
+export const futureFlavors = flavorIds.filter(
   (id) => statusOf(id) === "future"
 );
 
 export function isLiveFlavor(value: unknown): value is LiveFlavorId {
-  return (
-    typeof value === "string" &&
-    (liveFlavors as readonly string[]).includes(value)
-  );
+  return liveFlavors.some((id) => id === value);
 }
 
 /**

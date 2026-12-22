@@ -1,3 +1,5 @@
+import type { FlavorId } from "@/flavors/registry";
+
 import { env } from "@/lib/env";
 
 export const site = {
@@ -8,7 +10,7 @@ export const site = {
     "Fullstack engineer crafting fast, accessible, pixel-perfect web experiences with TypeScript, React and Next.js.",
   url: env.siteUrl,
   locale: "en_US",
-} as const;
+};
 
 export type NavItem = { href: string; label: string };
 
@@ -19,7 +21,27 @@ export type NavItem = { href: string; label: string };
  * markdown summary. `only` marks a page one edition has and the other
  * redirects away from; the sitemap lists the default edition's pages.
  */
-export const pages = [
+/** Every path in `pages`. */
+export type SitePath =
+  | "/"
+  | "/work"
+  | "/projects"
+  | "/now"
+  | "/changelog"
+  | "/about"
+  | "/resume"
+  | "/ask"
+  | "/lab";
+
+export type SitePage = {
+  path: SitePath;
+  title: string;
+  description: string;
+  /** The one edition that has this page. */
+  only?: FlavorId;
+};
+
+export const pages: readonly SitePage[] = [
   { path: "/", title: "Home", description: "About Hemant Rajput" },
   {
     path: "/work",
@@ -68,10 +90,7 @@ export const pages = [
     description:
       "Small interactive experiments in WebGL, type and motion. Each one runs on its own page and pauses when you look away.",
   },
-] as const;
-
-export type SitePage = (typeof pages)[number];
-export type SitePath = SitePage["path"];
+];
 
 /** The `pages` entry for a path. */
 export function sitePage(path: SitePath): SitePage {

@@ -136,13 +136,13 @@ export function SignatureFieldScene({
   React.useEffect(() => {
     const state = field.current;
 
-    const toWordUnits = (event: PointerEvent) => {
+    const toWordUnits = (event: PointerEvent): [number, number] => {
       const rect = domElement.getBoundingClientRect();
       const { width, height } = getState().viewport;
       const scale = materialRef.current?.uniforms.uScale.value ?? 1;
       const x = ((event.clientX - rect.left) / rect.width - 0.5) * width;
       const y = (0.5 - (event.clientY - rect.top) / rect.height) * height;
-      return [x / scale, y / scale] as const;
+      return [x / scale, y / scale];
     };
 
     const ripple = (amplitude: number, force?: boolean) => {

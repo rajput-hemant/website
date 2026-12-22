@@ -26,7 +26,10 @@ beforeEach(() => {
   window.sessionStorage.clear();
   window.localStorage.clear();
   window.requestIdleCallback = (task) =>
-    window.setTimeout(() => task({} as IdleDeadline), 0);
+    window.setTimeout(
+      () => task({ didTimeout: false, timeRemaining: () => 0 }),
+      0
+    );
   window.cancelIdleCallback = (handle) => window.clearTimeout(handle);
 });
 

@@ -18,7 +18,7 @@ const svgProps = {
   "aria-hidden": true,
   focusable: false,
   className: "block h-auto w-full",
-} as const;
+};
 
 /** A paper page: serif display, hairline rules and an index of rows. */
 function MinimalSpecimen({ ground, ink, accent }: Swatch, who: SiteIdentity) {
@@ -1047,7 +1047,7 @@ function MaquetteSpecimen({ ground, ink, accent }: Swatch, who: SiteIdentity) {
 function CalibreSpecimen({ ground, ink, accent }: Swatch) {
   const at = (deg: number, r: number) => {
     const a = ((deg - 90) * Math.PI) / 180;
-    return [200 + Math.cos(a) * r, 140 + Math.sin(a) * r] as const;
+    return [200 + Math.cos(a) * r, 140 + Math.sin(a) * r];
   };
   return (
     <svg viewBox="0 0 400 280" {...svgProps}>

@@ -20,4 +20,4 @@ export const visitsConfig = {
     /** Oldest windows are dropped past this many tracked addresses. */
     maxTrackedKeys: 5_000,
   },
-} as const;
+};

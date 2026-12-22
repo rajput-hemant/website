@@ -12,12 +12,12 @@ const copy: ActionCopy = {
   sceneName: "3D",
 };
 
-const state = {
+const state: Parameters<typeof buildStandardActions>[1] = {
   theme: "light",
   motion: true,
   sound: false,
   scene: "low",
-} as const;
+};
 
 describe("buildStandardActions", () => {
   it("offers copy email only when the email is known", () => {

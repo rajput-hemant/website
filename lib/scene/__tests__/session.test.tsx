@@ -1,14 +1,45 @@
 // @vitest-environment jsdom
 import * as React from "react";
 import { createRoot } from "react-dom/client";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+  type Mock,
+} from "vitest";
 
 import { frameStats } from "../budget";
 import { sceneStore } from "../store";
 
 /** The fake R3F root: what was rendered, and the renderer the frame uses. */
-const r3f = vi.hoisted(() => ({
-  element: null as React.ReactElement<{ onSlotMount: () => void }> | null,
+type FakeR3f = {
+  element: React.ReactElement<{ onSlotMount: () => void }> | null;
+  gl: {
+    setClearColor: () => void;
+    setScissorTest: () => void;
+    clear: () => void;
+    localClippingEnabled: boolean;
+    info: {
+      autoReset: boolean;
+      reset: () => void;
+      render: { calls: number; triangles: number };
+    };
+  };
+  advance: (seconds: number) => void;
+  events: {
+    connected: HTMLElement | null;
+    connect(target: HTMLElement): void;
+    disconnect(): void;
+    handlers: { onPointerLeave: Mock<(event: Event) => void> };
+  };
+  config: { dpr?: unknown; gl?: { antialias?: boolean } } | null;
+};
+
+const r3f = vi.hoisted((): FakeR3f => ({
+  element: null,
   gl: {
     setClearColor: () => {},
     setScissorTest: () => {},
@@ -22,7 +53,7 @@ const r3f = vi.hoisted(() => ({
   },
   advance: (_seconds: number) => {},
   events: {
-    connected: null as HTMLElement | null,
+    connected: null,
     connect(target: HTMLElement) {
       r3f.events.connected = target;
     },
@@ -33,7 +64,7 @@ const r3f = vi.hoisted(() => ({
       onPointerLeave: vi.fn<(event: Event) => void>(),
     },
   },
-  config: null as { dpr?: unknown; gl?: { antialias?: boolean } } | null,
+  config: null,
 }));
 
 vi.mock("@react-three/fiber", () => {

@@ -37,7 +37,9 @@ export function usePointerTracking(listeners: PointerListeners = {}) {
     };
     const onOver = (event: PointerEvent) => {
       if (event.pointerType === "touch") return;
-      ref.current.onHover?.(event.target as Element | null);
+      ref.current.onHover?.(
+        event.target instanceof Element ? event.target : null
+      );
     };
     const onDown = (event: PointerEvent) => {
       if (event.pointerType === "touch") ref.current.onLeave?.();

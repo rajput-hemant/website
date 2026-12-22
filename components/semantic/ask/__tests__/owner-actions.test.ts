@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-import type * as React from "react";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -30,9 +29,7 @@ vi.mock("../owner-provider", () => ({
   useOwner: () => ({ ready: true, owner: true, setOwner: mocks.setOwner }),
 }));
 
-const submitEvent = {
-  preventDefault: () => {},
-} as unknown as React.FormEvent<HTMLFormElement>;
+const submitEvent = { preventDefault: () => {} };
 
 afterEach(() => {
   vi.clearAllMocks();
@@ -50,8 +47,7 @@ describe("useOwnerSignIn", () => {
     const { result } = renderHook(() => useOwnerSignIn());
     const input = document.createElement("input");
     input.value = "secret";
-    (result.current.inputRef as React.RefObject<HTMLInputElement>).current =
-      input;
+    result.current.inputRef.current = input;
 
     mocks.signIn.mockResolvedValueOnce({ ok: true, owner: false });
     await act(() => result.current.handleSignIn(submitEvent));

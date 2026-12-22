@@ -38,15 +38,17 @@ function form(fields: Record<string, string>) {
 }
 
 async function submit(
-  handle: (event: React.FormEvent<HTMLFormElement>) => void,
+  handle: (
+    event: Pick<
+      React.FormEvent<HTMLFormElement>,
+      "preventDefault" | "currentTarget"
+    >
+  ) => void,
   fields: Record<string, string>
 ) {
   const currentTarget = form(fields);
   await act(async () => {
-    handle({
-      preventDefault: () => {},
-      currentTarget,
-    } as unknown as React.FormEvent<HTMLFormElement>);
+    handle({ preventDefault: () => {}, currentTarget });
     // Let the async send settle.
     await new Promise((resolve) => setTimeout(resolve, 0));
     await new Promise((resolve) => setTimeout(resolve, 0));
@@ -163,8 +165,10 @@ describe("useAskComposer", () => {
     act(() =>
       result.current.handleKeyDown({
         key: "Escape",
+        metaKey: false,
+        ctrlKey: false,
         preventDefault,
-      } as unknown as React.KeyboardEvent<HTMLTextAreaElement>)
+      })
     );
     expect(preventDefault).toHaveBeenCalled();
     expect(result.current.expanded).toBe(false);

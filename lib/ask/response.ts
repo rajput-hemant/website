@@ -78,4 +78,4 @@ export const askMessages = {
   ownerNotConfigured: "Owner sign-in isn't set up on this server.",
   refreshLimited: "Refreshed a lot just now. Please wait a minute.",
   moderationNotFound: "That message no longer exists.",
-} as const;
+};

@@ -47,7 +47,7 @@ extend({ OrthographicCamera: OrthographicCameraImpl });
 export const INK_ALPHA = 0.55;
 
 /** A fixed three-quarter view, so flat paper reads as an object on a desk. */
-export const DESK_TILT = { x: -0.5, y: 0.42 } as const;
+export const DESK_TILT = { x: -0.5, y: 0.42 };
 
 export const palette = {
   paper: new Color(),

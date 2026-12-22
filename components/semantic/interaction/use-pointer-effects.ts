@@ -65,7 +65,7 @@ export function usePointerEffects(listeners: PointerListeners = {}) {
     const track = (el: HTMLElement, kind: Tracked["kind"]) => {
       release();
       const next: Tracked = { el, kind, rect: el.getBoundingClientRect() };
-      const options = { duration: 0.45, ease: "enter" } as const;
+      const options = { duration: 0.45, ease: "enter" };
       if (kind === "magnetic") {
         el.style.willChange = "transform";
         next.x = gsap.quickTo(el, "x", options);
@@ -110,7 +110,7 @@ export function usePointerEffects(listeners: PointerListeners = {}) {
 
     const onOver = (event: PointerEvent) => {
       if (event.pointerType === "touch") return;
-      const target = event.target as Element | null;
+      const target = event.target instanceof Element ? event.target : null;
       const el = target?.closest<HTMLElement>("[data-magnetic], [data-tilt]");
       if (el === tracked?.el) return;
       if (!el) return release();

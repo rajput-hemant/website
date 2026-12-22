@@ -17,7 +17,7 @@ export function baseOpenGraph(site: SiteIdentity) {
     siteName: site.name,
     type: "website",
     locale: site.locale,
-  } as const satisfies Metadata["openGraph"];
+  } satisfies Metadata["openGraph"];
 }
 
 export const twitterCard = "summary_large_image";

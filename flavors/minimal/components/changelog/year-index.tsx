@@ -1,5 +1,6 @@
 import * as React from "react";
 import { glyphProps } from "@/flavors/minimal/components/scene/glyph";
+import type { CssVars } from "@/flavors/minimal/lib/css-vars";
 import { cn } from "@/flavors/minimal/lib/utils";
 
 import type { ChangelogYear } from "@/lib/data/group-by-year";
@@ -14,8 +15,12 @@ const linkClass = cn(
 /** The name of a year's view timeline: the section sets it, the index link follows it. */
 export const yearTimeline = (year: string) => `--y${year}`;
 
-const timelineVar = (year: string) =>
-  ({ "--ytl": yearTimeline(year) }) as React.CSSProperties;
+/** The year's ledger bar, its length relative to the busiest year. */
+const barVar = (share: number): CssVars => ({ "--bar": `${share * 3}rem` });
+
+const timelineVar = (year: string): CssVars => ({
+  "--ytl": yearTimeline(year),
+});
 
 function Count({ count, className }: { count: number; className?: string }) {
   return (
@@ -86,11 +91,7 @@ export function YearIndex({
                 data-glyph-anchor={year}
                 data-glyph-poster
                 className={cn("hidden h-px w-(--bar) lg:block", styles.bar)}
-                style={
-                  {
-                    "--bar": `${(entries.length / most) * 3}rem`,
-                  } as React.CSSProperties
-                }
+                style={barVar(entries.length / most)}
               />
               {year}
               <Count count={entries.length} className="w-4 text-right" />

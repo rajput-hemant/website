@@ -7,10 +7,13 @@ import { sceneStore } from "@/lib/scene/store";
 import { SceneMonitor } from "../scene-monitor";
 
 /** The fake renderer state: the DPR the canvas renders at, and the last decline handler. */
-const three = vi.hoisted(() => ({
-  dpr: 1,
-  onDecline: null as (() => void) | null,
-}));
+const three = vi.hoisted(() => {
+  const state: { dpr: number; onDecline: (() => void) | null } = {
+    dpr: 1,
+    onDecline: null,
+  };
+  return state;
+});
 
 vi.mock("@react-three/drei", () => ({
   PerformanceMonitor: ({ onDecline }: { onDecline: () => void }) => {

@@ -168,10 +168,13 @@ function createWriteClient(): SanityClient {
   });
 }
 
+/** The parts of a Sanity client the store uses. */
+export type QuestionClient = Pick<SanityClient, "fetch" | "create" | "patch">;
+
 export function createSanityQuestionStore(
-  client: SanityClient = createWriteClient()
+  client: QuestionClient = createWriteClient()
 ): QuestionStore & ModerationStore {
-  const noStore = { cache: "no-store" } as const;
+  const noStore: { cache: RequestCache } = { cache: "no-store" };
 
   return {
     async countAwaitingReview(spamSince) {

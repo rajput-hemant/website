@@ -4,7 +4,7 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 
 import { postersOf, showPoster } from "@/lib/scene/poster";
-import { sceneStore, type Tier } from "@/lib/scene/store";
+import { sceneStore } from "@/lib/scene/store";
 import { detectTier } from "@/lib/scene/tier";
 import { useMediaQuery } from "@/components/semantic/use-media-query";
 import { useMotionOn, useRootData } from "@/components/semantic/use-root-data";
@@ -124,7 +124,9 @@ export function useSceneMount(
       setLive(false);
     };
 
-    const tier = Math.min(detectTier(), sceneStore.getState().maxTier) as Tier;
+    const detected = detectTier();
+    const { maxTier } = sceneStore.getState();
+    const tier = detected < maxTier ? detected : maxTier;
     sceneStore.setState({ tier });
     if (tier) {
       // Once the chunk is in, mount synchronously so a navigation swaps the
