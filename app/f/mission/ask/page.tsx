@@ -61,43 +61,62 @@ export default async function AskPage() {
           aria-label="Ask a question"
           className="mt-section scroll-mt-8"
         >
-          <div className="grid gap-x-14 gap-y-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,4fr)] lg:items-start">
-            <div className="ptt">
-              <p aria-hidden className="ptt-head">
-                <b>Push to talk</b>
-                <span>Ground to crew · open loop</span>
-              </p>
-              <Composer
-                label="Ask a question"
-                placeholder="Open a channel…"
-                expandedPlaceholder="A question, a thought, or just hello."
-                collapsible
-              />
-            </div>
-            <div className="grid gap-8 lg:row-span-2">
-              <aside
-                aria-labelledby="how-heading"
-                className="border-t border-rule-strong pt-4"
-              >
-                <h2 id="how-heading" className="label">
-                  How the loop works
+          <div className="grid gap-x-14 gap-y-10 lg:grid-cols-[minmax(0,7fr)_minmax(0,4fr)] lg:items-start">
+            <div className="grid gap-8">
+              <div className="ptt">
+                <p aria-hidden className="ptt-head">
+                  <b>Push to talk</b>
+                  <span>Ground to crew · open loop</span>
+                </p>
+                <Composer
+                  label="Ask a question"
+                  placeholder="Open a channel…"
+                  expandedPlaceholder="A question, a thought, or just hello."
+                  collapsible
+                />
+                <dl className="ptt-loop">
+                  <div>
+                    <dt>Next transmission</dt>
+                    <dd>TX {String(total + 1).padStart(3, "0")}</dd>
+                  </div>
+                  <div>
+                    <dt>On the loop</dt>
+                    <dd>{total}</dd>
+                  </div>
+                  <div>
+                    <dt>Release</dt>
+                    <dd>After a read</dd>
+                  </div>
+                </dl>
+              </div>
+              <section aria-labelledby="how-heading">
+                <h2 id="how-heading" className="label text-ink-soft">
+                  <b className="font-semibold text-ink">Procedure 7-A</b>
+                  &nbsp; How the loop works
                 </h2>
-                <ol className="mt-3 grid list-decimal gap-2 pl-5 text-sm leading-snug text-ink-soft marker:font-mono marker:text-[0.6875rem] marker:text-ink">
+                <ol className="procedure mt-3">
                   <li>
+                    <b>Transmit</b>
                     Every transmission is read by hand before it goes out.
                   </li>
-                  <li>I answer myself, on the same channel.</li>
-                  <li>Once approved, the transcript is public.</li>
+                  <li>
+                    <b>Answer</b>I answer myself, on the same channel.
+                  </li>
+                  <li>
+                    <b>Release</b>
+                    Once approved, the transcript is public.
+                  </li>
                 </ol>
-              </aside>
-              <SceneSlot
-                route="ask"
-                board={boardFor(flightPlan(experience, projects, new Date()))}
-                title="The loop"
-                caption="Transmit, and the signal climbs from the ground station to the crew."
-                className="mx-auto w-full max-w-[22rem] lg:max-w-none"
-              />
+              </section>
             </div>
+            <SceneSlot
+              route="ask"
+              board={boardFor(flightPlan(experience, projects, new Date()))}
+              title="The loop"
+              caption="Transmit, and the signal climbs from the ground station to the crew."
+              className="mx-auto w-full max-w-[22rem] lg:max-w-none"
+              stageClassName="aspect-square lg:aspect-auto lg:h-[22rem]"
+            />
           </div>
           <ModerationStrip className="mt-8" />
         </Container>
