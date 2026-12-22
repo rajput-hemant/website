@@ -87,8 +87,8 @@ function createToggles(layout: ToggleLayout, positions: number[]): TogglePart {
   const bases = new InstancedMesh(base, nuts, layout.count);
   const levers = new InstancedMesh(lever, chrome, layout.count);
   stage.root.add(bases, levers);
-  // Looked at a little from above, so a lever at centre still reads as a lever.
-  stage.root.rotation.x = 0.2;
+  // Looked at from about 24 degrees above, so a lever reads in profile, not as a nut.
+  stage.root.rotation.x = 0.42;
   const shown: Sprung[] = positions.map((p) => ({ x: p * THROW, v: 0 }));
   const o = new Object3D();
   const scale = { s: 1 };
@@ -108,8 +108,8 @@ function createToggles(layout: ToggleLayout, positions: number[]): TogglePart {
         part.layout.axis === "y" ? w : h
       );
       scale.s = Math.min(
-        cell * 0.24,
-        (part.layout.axis === "y" ? h : w) * 0.13
+        cell * 0.28,
+        (part.layout.axis === "y" ? h : w) * 0.18
       );
     },
     step(dt) {

@@ -29,7 +29,7 @@ function LeverPoster({
   height: number;
 }) {
   const { count, axis, pitch } = layout;
-  const s = Math.min(pitch * 0.24, (axis === "y" ? height : width) * 0.13);
+  const s = Math.min(pitch * 0.28, (axis === "y" ? height : width) * 0.18);
   return (
     <svg
       viewBox={`${-width / 2} ${-height / 2} ${width} ${height}`}
