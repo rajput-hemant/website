@@ -1,0 +1,382 @@
+import {
+  expect,
+  test,
+  type Locator,
+  type Page,
+  type TestInfo,
+} from "@playwright/test";
+
+import { projects } from "@/content/fallback";
+
+import { editionContract } from "./support/edition-contract";
+import { editionFromTestInfo, gotoSettled, html } from "./support/site";
+
+/*
+ * Benchlight: the shared showcase contract, then the edition's own rooms.
+ * The projects index is the wall (the shared ProjectList is its tags), a
+ * project page is read with the transformer off or on, and the header is
+ * a switchboard.
+ */
+editionContract("benchlight", { listSelector: "[data-project-list]" });
+
+/** The first visible match: a few controls render a desktop and a phone copy. */
+const visible = (locator: Locator) => locator.filter({ visible: true }).first();
+
+const skipOthers = (testInfo: TestInfo) =>
+  test.skip(editionFromTestInfo(testInfo) !== "benchlight", "Benchlight only");
+
+/** Clicks until hydration has wired the control up and `done` holds. */
+async function clickUntil(target: Locator, done: () => Promise<void>) {
+  await expect(async () => {
+    await target.click({ timeout: 2_000 });
+    await done();
+  }).toPass({ timeout: 15_000 });
+}
+
+/** The opacity the drawn sign's lit layer has for a hung sign. */
+const litOf = (hang: Locator) =>
+  hang
+    .locator(".bn-hung-sign .bn-hot")
+    .evaluate((el) => Number(getComputedStyle(el).opacity));
+
+test.describe("Benchlight: the switchboard", () => {
+  test.beforeEach(({}, testInfo) => skipOthers(testInfo));
+
+  test("every page has a switch and only the current one is thrown", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/work");
+    const board = page.getByRole("navigation", { name: "Primary" });
+    for (const name of [
+      "Projects",
+      "Experience",
+      "Lab",
+      "About",
+      "Now",
+      "Ask",
+      "Resume",
+    ]) {
+      await expect(board.getByRole("link", { name })).toBeAttached();
+    }
+    await expect(board.locator('[aria-current="page"]')).toHaveCount(1);
+    await expect(
+      board.getByRole("link", { name: "Experience" })
+    ).toHaveAttribute("aria-current", "page");
+  });
+});
+
+test.describe("Benchlight: the wall", () => {
+  test.beforeEach(({}, testInfo) => skipOthers(testInfo));
+
+  test("hangs a sign and a tag for every project, all unlit", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/projects");
+    const wall = page.locator("[data-bn-wall]");
+    await expect(wall.locator("li[data-project]")).toHaveCount(projects.length);
+    await expect(wall.locator(".bn-hung")).toHaveCount(projects.length);
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Projects" })
+    ).toBeVisible();
+    for (const hang of await wall.locator("li[data-project]").all()) {
+      expect(await litOf(hang)).toBe(0);
+    }
+  });
+
+  test("the reader's light strikes the sign it falls on", async ({
+    page,
+    isMobile,
+  }) => {
+    await gotoSettled(page, "/projects");
+    const hang = page.locator("[data-bn-wall] li[data-project]").nth(1);
+    if (isMobile) {
+      await hang.locator("a[data-project-link]").focus();
+    } else {
+      await hang.locator(".bn-tag-name").hover();
+    }
+    await expect.poll(() => litOf(hang)).toBe(1);
+    // Its neighbours stay dark.
+    expect(
+      await litOf(page.locator("[data-bn-wall] li[data-project]").nth(3))
+    ).toBe(0);
+  });
+
+  test("a keyboard focus is a light too, and the tag is the link", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/projects");
+    const first = projects[0];
+    if (!first) throw new Error("no projects");
+    const link = page.locator(
+      `[data-bn-wall] a[href="/projects/${first.slug}"]`
+    );
+    await link.focus();
+    const hang = page.locator(`li#project-${first.slug}`);
+    await expect.poll(() => litOf(hang)).toBe(1);
+    await page.keyboard.press("Enter");
+    await page.waitForURL(`**/projects/${first.slug}`);
+  });
+
+  test("the pull chain lights every sign and puts them out again", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/projects");
+    const wall = page.locator("[data-bn-wall]");
+    const chain = page.getByRole("button", { name: /Light every sign/ });
+    await expect(chain).toHaveAttribute("aria-pressed", "false");
+    await clickUntil(chain, () =>
+      expect(wall).toHaveAttribute("data-power", "on", { timeout: 2_000 })
+    );
+    await expect(chain).toHaveAttribute("aria-pressed", "true");
+    const hangs = wall.locator("li[data-project]");
+    await expect.poll(() => litOf(hangs.last()), { timeout: 8_000 }).toBe(1);
+    await chain.click();
+    await expect(wall).not.toHaveAttribute("data-power", "on");
+    await page.mouse.move(2, 2);
+    await page.evaluate(() => {
+      const el = document.activeElement;
+      if (el instanceof HTMLElement) el.blur();
+    });
+    await expect.poll(() => litOf(hangs.last())).toBe(0);
+  });
+
+  test("the work order folds away at the foot of the wall", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/projects");
+    const summary = page.locator("summary", {
+      hasText: "How a sign is specified",
+    });
+    const terms = page.locator(".bn-order-list dt");
+    await expect(terms.first()).toBeHidden();
+    await summary.click();
+    await expect(terms.first()).toBeVisible();
+  });
+});
+
+test.describe("Benchlight: a job, off and on", () => {
+  test.beforeEach(({}, testInfo) => skipOthers(testInfo));
+
+  const first = projects[0];
+  const path = first ? `/projects/${first.slug}` : "/projects";
+  const faceOff = (page: Page) =>
+    page.getByRole("heading", { name: /The pattern, and how it was made/ });
+  const faceOn = (page: Page) =>
+    page.getByRole("heading", { name: /What it does, and what came of it/ });
+
+  test("by day the transformer is off and the page reads as the pattern", async ({
+    page,
+  }) => {
+    await gotoSettled(page, path);
+    const transformer = page.getByRole("button", { name: "Transformer" });
+    await expect(transformer).toHaveAttribute("aria-pressed", "false");
+    await expect(faceOff(page)).toBeVisible();
+    await expect(faceOn(page)).toBeHidden();
+    await expect(page.getByText("Made with", { exact: true })).toBeVisible();
+
+    await clickUntil(transformer, () =>
+      expect(transformer).toHaveAttribute("aria-pressed", "true", {
+        timeout: 2_000,
+      })
+    );
+    await expect(faceOn(page)).toBeVisible();
+    await expect(faceOff(page)).toBeHidden();
+    // The bench's sign lights with it.
+    await expect(page.locator(".bn-stage").first()).toHaveAttribute(
+      "data-power",
+      "on"
+    );
+    await expect(
+      page.getByRole("link", { name: /See it live|Source on GitHub/ }).first()
+    ).toBeVisible();
+  });
+
+  test("by night it starts on, and the first paint is already that reading", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme: "dark" });
+    await gotoSettled(page, path);
+    await expect(html(page)).toHaveAttribute("data-theme", "dark");
+    await expect(faceOn(page)).toBeVisible();
+    await expect(faceOff(page)).toBeHidden();
+    await expect(
+      page.getByRole("button", { name: "Transformer" })
+    ).toHaveAttribute("aria-pressed", "true");
+  });
+
+  test("without scripts both readings are on the page", async ({
+    browser,
+  }, testInfo) => {
+    const { storageState, baseURL } = testInfo.project.use;
+    const context = await browser.newContext({
+      javaScriptEnabled: false,
+      ...(baseURL !== undefined ? { baseURL } : {}),
+      ...(storageState !== undefined ? { storageState } : {}),
+    });
+    try {
+      const page = await context.newPage();
+      await page.goto(path);
+      await expect(faceOff(page)).toBeVisible();
+      await expect(faceOn(page)).toBeVisible();
+    } finally {
+      await context.close();
+    }
+  });
+});
+
+/**
+ * Pointing at a card marks its sign on the bench (its drawing, its job
+ * ticket and its line in the caption). That is the page's own state, not
+ * the scene's, so it must stay right across client-side navigation.
+ */
+test.describe("Benchlight: the bench", () => {
+  test.beforeEach(({}, testInfo) => skipOthers(testInfo));
+
+  const marked = (page: Page) => page.locator(".bn-mark[data-hover]");
+  const cardName = async (card: Locator) =>
+    (await card.locator(".bn-card-name").innerText())
+      .replace(/^Sign \w+:\s*/, "")
+      .trim();
+  const focused = (page: Page) =>
+    visible(page.locator(".bn-on-bench[data-focus]"));
+
+  test("hover and focus stay right from home to a sign, the next, and home", async ({
+    page,
+    isMobile,
+  }) => {
+    await gotoSettled(page, "/");
+    const home = (await focused(page).innerText()).split("\n")[0]?.trim() ?? "";
+    expect(home.length).toBeGreaterThan(0);
+    await expect(marked(page)).toHaveCount(0);
+
+    const cards = page.locator(".bn-cards .bn-card-link");
+    const second = cards.nth(1);
+    const id = await second.getAttribute("data-scene-item");
+    if (!id) throw new Error("a card without its sign");
+    const name = await cardName(second);
+    if (isMobile) {
+      await second.focus();
+    } else {
+      await second.hover();
+    }
+    const own = await page.locator(`.bn-mark[data-scene-item="${id}"]`).count();
+    expect(own).toBeGreaterThan(0);
+    await expect(
+      page.locator(`.bn-mark[data-hover][data-scene-item="${id}"]`)
+    ).toHaveCount(own);
+    await expect(marked(page)).toHaveCount(own);
+    await expect(
+      visible(page.locator(`.bn-on-bench[data-scene-item="${id}"]`))
+    ).toContainText(name);
+
+    await second.click();
+    await page.waitForURL(/\/projects\/[^/]+$/);
+    await expect(marked(page)).toHaveCount(0);
+    await expect(focused(page)).toContainText(name);
+
+    const next = page
+      .getByRole("navigation", { name: "Neighbouring signs" })
+      .getByRole("link", { name: /→/ });
+    const nextName = (await next.locator(".bn-card-name").innerText()).trim();
+    const before = page.url();
+    await next.click();
+    await page.waitForURL((url) => url.href !== before);
+    await expect(focused(page)).toContainText(nextName);
+    await page.mouse.move(2, 2);
+    await page.evaluate(() => {
+      const el = document.activeElement;
+      if (el instanceof HTMLElement) el.blur();
+    });
+    await expect(marked(page)).toHaveCount(0);
+
+    await visible(page.locator('header a[href="/"]')).click();
+    await page.waitForURL((url) => new URL(url).pathname === "/");
+    await expect(marked(page)).toHaveCount(0);
+    await expect(focused(page)).toContainText(home);
+    await expect(
+      page.locator(".bn-on-bench").filter({ visible: true })
+    ).toHaveCount(1);
+  });
+
+  test("the switch lights the drawn sign and goes back to auto on leaving", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/");
+    const stage = page.locator(".bn-stage").first();
+    const button = visible(
+      page.getByRole("button", { name: "Light the sign" })
+    );
+    // By day the page's sign is cold: the switch lights it.
+    await expect(button).toHaveAttribute("aria-pressed", "false");
+    await clickUntil(button, () =>
+      expect(button).toHaveAttribute("aria-pressed", "true", {
+        timeout: 2_000,
+      })
+    );
+    await expect(stage).toHaveAttribute("data-power", "on");
+    const first = projects[0];
+    if (!first) throw new Error("no projects");
+    await visible(
+      page.locator(`.bn-cards a[href="/projects/${first.slug}"]`)
+    ).click();
+    await page.waitForURL(`**/projects/${first.slug}`);
+    await expect(page.locator(".bn-stage").first()).toHaveAttribute(
+      "data-power",
+      "auto"
+    );
+  });
+
+  test("the bench hint hides when motion is off, and the drawn bench remains", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await gotoSettled(page, "/");
+    await expect(html(page)).toHaveAttribute("data-motion", "off");
+    await expect(page.locator(".bn-live-hint").first()).toBeHidden();
+    await expect(
+      visible(page.locator("[data-scene-poster] .bn-poster-sign[data-focus]"))
+    ).toBeAttached();
+  });
+});
+
+test.describe("Benchlight: the other rooms", () => {
+  test.beforeEach(({}, testInfo) => skipOthers(testInfo));
+
+  test("the 404 is the wall's bare hooks", async ({ page }) => {
+    const response = await page.goto("/no-such-sign");
+    expect(response?.status()).toBe(404);
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Nothing hangs here" })
+    ).toBeVisible();
+    await expect(page.locator("[data-bn-wall]")).toBeAttached();
+  });
+
+  test("about is a job ticket with a stub", async ({ page }) => {
+    await gotoSettled(page, "/about");
+    await expect(page.locator(".bn-job-ticket")).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Stub: send the next job to" })
+    ).toBeVisible();
+  });
+
+  test("experience is a rack of time cards, one per role", async ({ page }) => {
+    await gotoSettled(page, "/work");
+    const cards = page.locator(".bn-rack > li.bn-timecard");
+    expect(await cards.count()).toBeGreaterThan(0);
+    await expect(cards.first().locator(".bn-stamp").first()).toBeVisible();
+  });
+
+  test("now is a letter board and a day book", async ({ page }) => {
+    await gotoSettled(page, "/now");
+    await expect(page.getByRole("heading", { name: "In hand" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "The day book" })
+    ).toBeVisible();
+  });
+
+  test("the resume never prints a local address", async ({ page }) => {
+    await gotoSettled(page, "/resume");
+    await expect(page.locator(".bn-cv")).toBeVisible();
+    await expect(page.locator(".bn-cv")).not.toContainText("localhost");
+  });
+});
