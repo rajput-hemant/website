@@ -16,9 +16,46 @@ const after: (() => void)[] = [];
 
 export const motionOn = () => document.documentElement.dataset.motion === "on";
 
+/**
+ * Sleep mode (`startClock(render, { sleep: true })`): the tick leaves the
+ * GSAP ticker while the clock is asleep, so an idle page runs no frame
+ * callback at all and GSAP's own loop stops once nothing else needs it.
+ * Anything that can wake the clock puts the tick back: `kick`, `tween`,
+ * scroll, pointer, wheel, touch, key and tilt input, and any scene store
+ * change. Without it the tick stays on the ticker and checks every frame.
+ */
+let sleeps = false;
+let ticking = false;
+let wakeQueued = 0;
+
+function addTick() {
+  wakeQueued = 0;
+  if (ticking || !render) return;
+  ticking = true;
+  gsap.ticker.add(tick);
+}
+
+function removeTick() {
+  if (!ticking) return;
+  ticking = false;
+  gsap.ticker.remove(tick);
+}
+
+/**
+ * Puts a sleeping tick back on the ticker. Added from a frame callback, not
+ * from the caller's stack: adding to a ticker that has gone to sleep runs a
+ * tick at once, which would render inside an event handler or a React
+ * commit.
+ */
+function wake() {
+  if (!sleeps || ticking || wakeQueued || !render) return;
+  wakeQueued = requestAnimationFrame(addTick);
+}
+
 /** Requests at least `n` more frames. */
 export function kick(n = 1) {
   frames = Math.max(frames, n);
+  wake();
 }
 
 /** The frame loop reports whether damped values are still converging. */
@@ -50,6 +87,7 @@ function tick() {
   const now = performance.now();
   if (!awake(now)) {
     asleepSince ||= now;
+    if (sleeps) removeTick();
     return;
   }
   if (asleepSince && now - asleepSince > 300) {
@@ -74,11 +112,48 @@ export function renderNow(now = performance.now()) {
   for (const callback of after.splice(0)) callback();
 }
 
-export function startClock(fn: Render) {
-  render = fn;
-  gsap.ticker.add(tick);
+export type ClockOptions = {
+  /**
+   * Take the tick off the GSAP ticker while asleep (see `wake`). Opt-in per
+   * edition; without it the tick checks the awake rules every frame.
+   */
+  sleep?: boolean;
+};
+
+/** Input that can wake the clock: listened for on the window, capture and passive. */
+const WAKE_EVENTS: readonly (keyof WindowEventMap)[] = [
+  "scroll",
+  "pointermove",
+  "pointerdown",
+  "pointerup",
+  "wheel",
+  "touchstart",
+  "touchmove",
+  "keydown",
+  "deviceorientation",
+];
+
+function listenForWake(): () => void {
+  const listener = { capture: true, passive: true };
+  for (const type of WAKE_EVENTS) addEventListener(type, wake, listener);
+  const offStore = sceneStore.subscribe(wake);
   return () => {
-    gsap.ticker.remove(tick);
+    for (const type of WAKE_EVENTS) removeEventListener(type, wake, listener);
+    offStore();
+  };
+}
+
+export function startClock(fn: Render, options: ClockOptions = {}) {
+  render = fn;
+  sleeps = options.sleep === true;
+  const offWake = sleeps ? listenForWake() : null;
+  addTick();
+  return () => {
+    offWake?.();
+    cancelAnimationFrame(wakeQueued);
+    wakeQueued = 0;
+    removeTick();
+    sleeps = false;
     render = null;
   };
 }
