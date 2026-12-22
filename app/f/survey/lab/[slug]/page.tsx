@@ -3,11 +3,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ExperimentStage } from "@/flavors/survey/components/lab/experiment-stage";
 import { ExperimentPoster } from "@/flavors/survey/components/lab/poster";
+import { SheetHead } from "@/flavors/survey/components/sheet/sheet-head";
 import { Page } from "@/flavors/survey/components/site/page";
 import { Container } from "@/flavors/survey/components/ui/container";
-import { PageHeader } from "@/flavors/survey/components/ui/page-header";
 import { Tag } from "@/flavors/survey/components/ui/tag";
-import { getRelief } from "@/flavors/survey/lib/sheet";
 
 import { getLabExperiment, labExperiments } from "@/content/lab";
 import { sitePage } from "@/content/site";
@@ -48,22 +47,21 @@ export default async function LabExperimentPage({
   if (!experiment) notFound();
   const site = await getSiteIdentity();
   const n = labExperiments.findIndex((entry) => entry.slug === slug) + 1;
-  const relief = await getRelief();
 
   return (
     <Page>
-      <PageHeader
-        kicker={`Trial ${pad2(n)}`}
+      <SheetHead
+        current="/lab"
+        place={`Trial ${pad2(n)}`}
         title={experiment.title}
         lede={experiment.description}
-        scene={{ relief, route: "trial", target: experiment.slug }}
       >
         <div className="mt-6 flex flex-wrap gap-2">
           {experiment.tags.map((tag) => (
             <Tag key={tag}>{tag}</Tag>
           ))}
         </div>
-      </PageHeader>
+      </SheetHead>
       <Container className="mt-12">
         <ExperimentStage
           slug={experiment.slug}

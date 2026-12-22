@@ -142,9 +142,12 @@ export function SheetMap({
   relief,
   board,
   focus,
+  route = "home",
   children,
 }: {
   relief: Relief;
+  /** `projects` makes it the atlas: the reader pans and zooms it (see `Atlas`). */
+  route?: "home" | "projects";
   /** The scene board for this page (see `encodeBoard`). */
   board: string;
   focus: Focus;
@@ -241,9 +244,13 @@ export function SheetMap({
   return (
     <div
       data-scene-slot
-      data-scene-route="home"
+      data-scene-route={route}
       data-scene-board={board}
-      className="relative"
+      className={cn(
+        "relative",
+        route === "projects" &&
+          "overflow-hidden outline-offset-4 focus-visible:outline-2 focus-visible:outline-water"
+      )}
     >
       <div
         data-scene-poster
@@ -255,366 +262,377 @@ export function SheetMap({
         </svg>
       </div>
       <LazySceneLoader
-        route="home"
+        route={route}
         window={FULL_SHEET}
         focus={focus}
         interactive={false}
       />
-      <svg
-        ref={svg}
-        viewBox={`0 0 ${SHEET.W} ${SHEET.H}`}
-        role="group"
-        aria-labelledby={`${titleId} ${descId}`}
-        data-cursor="none"
-        onPointerMove={aimAt}
-        onPointerDown={aimAt}
-        onPointerLeave={(event) => {
-          if (event.pointerType === "mouse") restLoupe();
-        }}
-        className="relative block h-auto w-full touch-pan-y select-none"
-      >
-        <title id={titleId}>
-          {`Career survey sheet, ${relief.from} to ${formatMonthYear(isoMonth(relief.today))}`}
-        </title>
-        <desc id={descId}>
-          Relief map. Each hill is a role; its height is the months spent in it,
-          with a contour every {SHEET.INTERVAL} months. One grid square east is
-          one calendar year. North of the dashed boundary is employment, south
-          is own work, where projects are marked as surveyed sites. East of
-          today is unsurveyed.
-        </desc>
-
-        <rect
-          x={X0}
-          y={Y0}
-          width={X1 - X0}
-          height={Y1 - Y0}
-          className="fill-none stroke-ink"
-          strokeWidth="0.9"
-          aria-hidden
-        />
-        <text
-          aria-hidden
-          className={cn(
-            halo,
-            "fill-water [stroke:var(--color-sea)] font-serif text-[13px] tracking-[0.12em] italic max-md:text-[16px]"
-          )}
-          transform={`translate(${(relief.coast + X1) / 2 + 4} ${screenY(SHEET.BOUNDARY)}) rotate(90)`}
-          textAnchor="middle"
+      {/* The lettering's layer: the atlas pans and zooms it with the ground. */}
+      <div data-atlas-layer className="relative">
+        <svg
+          ref={svg}
+          viewBox={`0 0 ${SHEET.W} ${SHEET.H}`}
+          role="group"
+          aria-labelledby={`${titleId} ${descId}`}
+          data-cursor="none"
+          onPointerMove={aimAt}
+          onPointerDown={aimAt}
+          onPointerLeave={(event) => {
+            if (event.pointerType === "mouse") restLoupe();
+          }}
+          className="relative block h-auto w-full touch-pan-y select-none"
         >
-          Unsurveyed beyond {formatMonthYear(isoMonth(relief.today))}
-        </text>
+          <title id={titleId}>
+            {`Career survey sheet, ${relief.from} to ${formatMonthYear(isoMonth(relief.today))}`}
+          </title>
+          <desc id={descId}>
+            Relief map. Each hill is a role; its height is the months spent in
+            it, with a contour every {SHEET.INTERVAL} months. One grid square
+            east is one calendar year. North of the dashed boundary is
+            employment, south is own work, where projects are marked as surveyed
+            sites. East of today is unsurveyed.
+          </desc>
 
-        <g
-          aria-hidden
-          className="fill-ink-soft font-display text-[13px] tracking-[0.62em] max-md:text-[17px] max-md:tracking-[0.4em]"
-        >
-          <text
-            x={X0 + relief.yearW * 1.05}
-            y={screenY(ROW * 2.3)}
-            textAnchor="middle"
-          >
-            EMPLOYMENT
-          </text>
-          {/* Mirrors EMPLOYMENT just south of the boundary: above every site's name, and west of the loupe's resting readout. */}
-          <text
-            x={X0 + relief.yearW * 1.05}
-            y={screenY(SHEET.BOUNDARY + 20)}
-            textAnchor="middle"
-          >
-            OWN WORK
-          </text>
-        </g>
-
-        <g
-          ref={lens}
-          aria-hidden
-          transform={`translate(${focus.x} ${screenY(focus.p)})`}
-        >
-          <ellipse
-            rx="80"
-            ry="72"
+          <rect
+            x={X0}
+            y={Y0}
+            width={X1 - X0}
+            height={Y1 - Y0}
             className="fill-none stroke-ink"
             strokeWidth="0.9"
-          />
-          <ellipse
-            rx="84"
-            ry="76"
-            className="fill-none stroke-ink opacity-50"
-            strokeWidth="0.4"
-          />
-          <path
-            d="M0 -76V-66M0 66V76M-84 0H-74M74 0H84M-5 0H5M0 -5V5"
-            className="stroke-ink"
-            strokeWidth="0.9"
+            aria-hidden
           />
           <text
-            ref={where}
-            x={restPlace.x}
-            y={restPlace.lines[0]}
-            textAnchor={restPlace.anchor}
+            aria-hidden
             className={cn(
               halo,
-              "fill-ink font-sans text-[10.5px] font-semibold tracking-[0.1em] tabular-nums max-md:text-[15px]"
+              "fill-water [stroke:var(--color-sea)] font-serif text-[13px] tracking-[0.12em] italic max-md:text-[16px]"
             )}
+            transform={`translate(${(relief.coast + X1) / 2 + 4} ${screenY(SHEET.BOUNDARY)}) rotate(90)`}
+            textAnchor="middle"
           >
-            {rest.where}
+            Unsurveyed beyond {formatMonthYear(isoMonth(relief.today))}
           </text>
-          <text
-            ref={what}
-            x={restPlace.x}
-            y={restPlace.lines[1]}
-            textAnchor={restPlace.anchor}
-            className={cn(
-              halo,
-              "fill-ink font-serif text-[14px] italic max-md:text-[19px]"
-            )}
-          >
-            {rest.what}
-          </text>
-        </g>
 
-        {relief.summits.map((s) => {
-          const y = screenY(s.p, s.h);
-          const box = labelBox(s);
-          return (
-            <Link
-              key={s.id}
-              href={`/work#${s.id}`}
-              data-scene-item={`role:${s.id}`}
-              // Starts with the lettering on the map (name, height, note), so the visible text is part of the name.
-              aria-label={`${s.company} ${s.h}${s.current ? " still rising" : ""}, ${s.title}, ${monthLabel(s.start)} to ${s.current ? "now" : monthLabel(s.end - 1)}, ${s.h} months${s.current ? " and counting" : ""}`}
-              onPointerEnter={(event) => {
-                aimLoupe(s.x, s.p);
-                pingSummit(event, s);
-              }}
-              onFocus={() => aimLoupe(s.x, s.p)}
-              className="group map-press outline-none"
+          <g
+            aria-hidden
+            className="fill-ink-soft font-display text-[13px] tracking-[0.62em] max-md:text-[17px] max-md:tracking-[0.4em]"
+          >
+            <text
+              x={X0 + relief.yearW * 1.05}
+              y={screenY(ROW * 2.3)}
+              textAnchor="middle"
             >
-              <circle
-                cx={s.x}
-                cy={y}
-                r="1.8"
-                className={s.current ? "fill-revision" : "fill-ink"}
-              />
-              <text
-                x={s.x}
-                y={y + (s.label === "above" ? -11 : 19)}
-                textAnchor="middle"
-                className={cn(
-                  label,
-                  s.current && "fill-revision",
-                  "group-hover:fill-water group-focus-visible:fill-water"
-                )}
+              EMPLOYMENT
+            </text>
+            {/* Mirrors EMPLOYMENT just south of the boundary: above every site's name, and west of the loupe's resting readout. */}
+            <text
+              x={X0 + relief.yearW * 1.05}
+              y={screenY(SHEET.BOUNDARY + 20)}
+              textAnchor="middle"
+            >
+              OWN WORK
+            </text>
+          </g>
+
+          <g
+            ref={lens}
+            aria-hidden
+            transform={`translate(${focus.x} ${screenY(focus.p)})`}
+          >
+            <ellipse
+              rx="80"
+              ry="72"
+              className="fill-none stroke-ink"
+              strokeWidth="0.9"
+            />
+            <ellipse
+              rx="84"
+              ry="76"
+              className="fill-none stroke-ink opacity-50"
+              strokeWidth="0.4"
+            />
+            <path
+              d="M0 -76V-66M0 66V76M-84 0H-74M74 0H84M-5 0H5M0 -5V5"
+              className="stroke-ink"
+              strokeWidth="0.9"
+            />
+            <text
+              ref={where}
+              x={restPlace.x}
+              y={restPlace.lines[0]}
+              textAnchor={restPlace.anchor}
+              className={cn(
+                halo,
+                "fill-ink font-sans text-[10.5px] font-semibold tracking-[0.1em] tabular-nums max-md:text-[15px]"
+              )}
+            >
+              {rest.where}
+            </text>
+            <text
+              ref={what}
+              x={restPlace.x}
+              y={restPlace.lines[1]}
+              textAnchor={restPlace.anchor}
+              className={cn(
+                halo,
+                "fill-ink font-serif text-[14px] italic max-md:text-[19px]"
+              )}
+            >
+              {rest.what}
+            </text>
+          </g>
+
+          {relief.summits.map((s) => {
+            const y = screenY(s.p, s.h);
+            const box = labelBox(s);
+            return (
+              <Link
+                key={s.id}
+                href={`/work#${s.id}`}
+                data-scene-item={`role:${s.id}`}
+                // Starts with the lettering on the map (name, height, note), so the visible text is part of the name.
+                aria-label={`${s.company} ${s.h}${s.current ? " still rising" : ""}, ${s.title}, ${monthLabel(s.start)} to ${s.current ? "now" : monthLabel(s.end - 1)}, ${s.h} months${s.current ? " and counting" : ""}`}
+                onPointerEnter={(event) => {
+                  aimLoupe(s.x, s.p);
+                  pingSummit(event, s);
+                }}
+                onFocus={() => aimLoupe(s.x, s.p)}
+                className="group map-press outline-none"
               >
-                {s.company.toUpperCase()}
-              </text>{" "}
-              <text
-                x={s.x + 5}
-                y={y + 4}
-                className={cn(number, s.current && "fill-revision")}
-              >
-                {s.h}
-              </text>{" "}
-              {s.current ? (
+                <circle
+                  cx={s.x}
+                  cy={y}
+                  r="1.8"
+                  className={s.current ? "fill-revision" : "fill-ink"}
+                />
                 <text
                   x={s.x}
-                  y={y + 19}
+                  y={y + (s.label === "above" ? -11 : 19)}
                   textAnchor="middle"
-                  className={cn(note, "fill-revision")}
+                  className={cn(
+                    label,
+                    s.current && "fill-revision",
+                    "group-hover:fill-water group-focus-visible:fill-water"
+                  )}
                 >
-                  still rising
-                </text>
-              ) : null}
+                  {s.company.toUpperCase()}
+                </text>{" "}
+                <text
+                  x={s.x + 5}
+                  y={y + 4}
+                  className={cn(number, s.current && "fill-revision")}
+                >
+                  {s.h}
+                </text>{" "}
+                {s.current ? (
+                  <text
+                    x={s.x}
+                    y={y + 19}
+                    textAnchor="middle"
+                    className={cn(note, "fill-revision")}
+                  >
+                    still rising
+                  </text>
+                ) : null}
+                <rect
+                  x={box.x0 - 4}
+                  y={Math.min(box.y0, y - 4, y + 1 - TARGET / 2) - 4}
+                  width={box.x1 - box.x0 + 8}
+                  height={
+                    Math.max(box.y1, y + 6, y + 1 + TARGET / 2) -
+                    Math.min(box.y0, y - 4, y + 1 - TARGET / 2) +
+                    8
+                  }
+                  // Transparent fill: the name and the summit are one pointer target; the stroke is the focus ring.
+                  className="fill-transparent stroke-water [stroke-opacity:0] group-focus-visible:[stroke-opacity:1]"
+                  strokeWidth="1.5"
+                />
+              </Link>
+            );
+          })}
+
+          {relief.sites.map((site) => {
+            const y = screenY(site.p);
+            const tag = statusNote[site.status];
+            const gothic = site.status === "archived";
+            const at = lettering(site, y, Boolean(tag));
+            return (
+              <Link
+                key={site.id}
+                href={`/projects/${site.slug}`}
+                data-scene-item={`site:${site.slug}`}
+                // The atlas's condition key hides sites by this, as it hides rows.
+                data-status={route === "projects" ? site.status : undefined}
+                // The name plus any status line, as lettered on the map.
+                aria-label={tag ? `${site.name} ${tag}` : site.name}
+                onPointerEnter={(event) => {
+                  aimLoupe(site.x, site.p);
+                  pingSite(event);
+                }}
+                onFocus={() => aimLoupe(site.x, site.p)}
+                className="group map-press outline-none"
+              >
+                <desc>{`${site.year}, ${site.status === "wip" ? "in progress" : site.status}`}</desc>
+                {/* 40 units: at least 24px under the finger on the folded phone strip. */}
+                <circle
+                  cx={site.x}
+                  cy={y}
+                  r="20"
+                  className="fill-transparent"
+                />
+                <SiteSymbol site={site} />
+                {/* Every site is lettered, so each mark says what it opens; the unselected ones in a lighter hand. */}
+                <g>
+                  <text
+                    x={at.x}
+                    y={at.name}
+                    textAnchor={at.anchor}
+                    className={cn(
+                      halo,
+                      "decoration-1 underline-offset-2 group-hover:fill-water group-hover:underline group-focus-visible:fill-water group-focus-visible:underline",
+                      site.featured ? "fill-ink" : "fill-ink-soft",
+                      gothic
+                        ? site.featured
+                          ? "font-gothic text-[16px] max-md:text-[21px]"
+                          : "font-gothic text-[14px] max-md:text-[18px]"
+                        : site.featured
+                          ? "font-serif text-[14px] max-md:text-[19px]"
+                          : "font-serif text-[12.5px] max-md:text-[16px]"
+                    )}
+                  >
+                    {site.name}
+                  </text>{" "}
+                  {tag ? (
+                    <text
+                      x={at.x}
+                      y={at.tag}
+                      textAnchor={at.anchor}
+                      className={note}
+                    >
+                      {tag}
+                    </text>
+                  ) : null}
+                </g>
+                <rect
+                  x={site.x - 9}
+                  y={y - 10}
+                  width="18"
+                  height="18"
+                  className="fill-none stroke-water opacity-0 group-focus-visible:opacity-100"
+                  strokeWidth="1.5"
+                />
+              </Link>
+            );
+          })}
+
+          {instrument ? (
+            // The theodolite at the coast is surveying today: it opens /now.
+            <Link
+              href="/now"
+              data-scene-item="place:/now"
+              aria-label="Now: what is being surveyed today"
+              className="group map-press outline-none"
+            >
               <rect
-                x={box.x0 - 4}
-                y={Math.min(box.y0, y - 4, y + 1 - TARGET / 2) - 4}
-                width={box.x1 - box.x0 + 8}
-                height={
-                  Math.max(box.y1, y + 6, y + 1 + TARGET / 2) -
-                  Math.min(box.y0, y - 4, y + 1 - TARGET / 2) +
-                  8
-                }
-                // Transparent fill: the name and the summit are one pointer target; the stroke is the focus ring.
+                x={instrument.x - 9}
+                y={instrument.y - 24}
+                width="18"
+                height="28"
                 className="fill-transparent stroke-water [stroke-opacity:0] group-focus-visible:[stroke-opacity:1]"
                 strokeWidth="1.5"
               />
             </Link>
-          );
-        })}
+          ) : null}
 
-        {relief.sites.map((site) => {
-          const y = screenY(site.p);
-          const tag = statusNote[site.status];
-          const gothic = site.status === "archived";
-          const at = lettering(site, y, Boolean(tag));
-          return (
-            <Link
-              key={site.id}
-              href={`/projects/${site.slug}`}
-              data-scene-item={`site:${site.slug}`}
-              // The name plus any status line, as lettered on the map.
-              aria-label={tag ? `${site.name} ${tag}` : site.name}
-              onPointerEnter={(event) => {
-                aimLoupe(site.x, site.p);
-                pingSite(event);
-              }}
-              onFocus={() => aimLoupe(site.x, site.p)}
-              className="group map-press outline-none"
-            >
-              <desc>{`${site.year}, ${site.status === "wip" ? "in progress" : site.status}`}</desc>
-              {/* 40 units: at least 24px under the finger on the folded phone strip. */}
-              <circle cx={site.x} cy={y} r="20" className="fill-transparent" />
-              <SiteSymbol site={site} />
-              {/* Every site is lettered, so each mark says what it opens; the unselected ones in a lighter hand. */}
-              <g>
-                <text
-                  x={at.x}
-                  y={at.name}
-                  textAnchor={at.anchor}
-                  className={cn(
-                    halo,
-                    "decoration-1 underline-offset-2 group-hover:fill-water group-hover:underline group-focus-visible:fill-water group-focus-visible:underline",
-                    site.featured ? "fill-ink" : "fill-ink-soft",
-                    gothic
-                      ? site.featured
-                        ? "font-gothic text-[16px] max-md:text-[21px]"
-                        : "font-gothic text-[14px] max-md:text-[18px]"
-                      : site.featured
-                        ? "font-serif text-[14px] max-md:text-[19px]"
-                        : "font-serif text-[12.5px] max-md:text-[16px]"
-                  )}
-                >
-                  {site.name}
-                </text>{" "}
-                {tag ? (
-                  <text
-                    x={at.x}
-                    y={at.tag}
-                    textAnchor={at.anchor}
-                    className={note}
-                  >
-                    {tag}
-                  </text>
-                ) : null}
-              </g>
-              <rect
-                x={site.x - 9}
-                y={y - 10}
-                width="18"
-                height="18"
-                className="fill-none stroke-water opacity-0 group-focus-visible:opacity-100"
-                strokeWidth="1.5"
-              />
-            </Link>
-          );
-        })}
-
-        {instrument ? (
-          // The theodolite at the coast is surveying today: it opens /now.
-          <Link
-            href="/now"
-            data-scene-item="place:/now"
-            aria-label="Now: what is being surveyed today"
-            className="group map-press outline-none"
-          >
-            <rect
-              x={instrument.x - 9}
-              y={instrument.y - 24}
-              width="18"
-              height="28"
-              className="fill-transparent stroke-water [stroke-opacity:0] group-focus-visible:[stroke-opacity:1]"
-              strokeWidth="1.5"
-            />
-          </Link>
-        ) : null}
-
-        <g aria-hidden>
-          {years.map(({ year, x }) => (
-            <text key={year} x={x + 4} y={Y1 + 28} className={grid}>
-              {year}
-            </text>
-          ))}
-          <text
-            x={relief.coast}
-            y={Y1 + 28}
-            textAnchor="middle"
-            className={cn(grid, "fill-revision")}
-          >
-            {monthLabel(relief.today)}
-          </text>
-          <g textAnchor="end">
-            {northings.map((n) => (
-              <text
-                key={n}
-                x={X0 - 7}
-                y={screenY((10 - n) * ROW) + 3}
-                className={cn(grid, n === 5 && "fill-ink-soft")}
-              >
-                {String(n).padStart(2, "0")}
+          <g aria-hidden>
+            {years.map(({ year, x }) => (
+              <text key={year} x={x + 4} y={Y1 + 28} className={grid}>
+                {year}
               </text>
             ))}
-          </g>
-          <g transform={`translate(${X0} ${SHEET.H - 30})`}>
-            <rect
-              width={relief.yearW}
-              height="5"
-              className="fill-none stroke-ink"
-              strokeWidth="0.8"
-            />
-            <rect width={relief.yearW / 4} height="5" className="fill-ink" />
-            <rect
-              x={relief.yearW / 2}
-              width={relief.yearW / 4}
-              height="5"
-              className="fill-ink"
-            />
-            <text y="20" className={cn(grid, "fill-ink-soft")}>
-              0
-            </text>
             <text
-              x={relief.yearW / 2}
-              y="20"
+              x={relief.coast}
+              y={Y1 + 28}
               textAnchor="middle"
-              className={cn(grid, "fill-ink-soft")}
+              className={cn(grid, "fill-revision")}
             >
-              6
+              {monthLabel(relief.today)}
             </text>
+            <g textAnchor="end">
+              {northings.map((n) => (
+                <text
+                  key={n}
+                  x={X0 - 7}
+                  y={screenY((10 - n) * ROW) + 3}
+                  className={cn(grid, n === 5 && "fill-ink-soft")}
+                >
+                  {String(n).padStart(2, "0")}
+                </text>
+              ))}
+            </g>
+            <g transform={`translate(${X0} ${SHEET.H - 30})`}>
+              <rect
+                width={relief.yearW}
+                height="5"
+                className="fill-none stroke-ink"
+                strokeWidth="0.8"
+              />
+              <rect width={relief.yearW / 4} height="5" className="fill-ink" />
+              <rect
+                x={relief.yearW / 2}
+                width={relief.yearW / 4}
+                height="5"
+                className="fill-ink"
+              />
+              <text y="20" className={cn(grid, "fill-ink-soft")}>
+                0
+              </text>
+              <text
+                x={relief.yearW / 2}
+                y="20"
+                textAnchor="middle"
+                className={cn(grid, "fill-ink-soft")}
+              >
+                6
+              </text>
+              <text
+                x={relief.yearW}
+                y="20"
+                textAnchor="middle"
+                className={cn(grid, "fill-ink-soft")}
+              >
+                12 MONTHS
+              </text>
+            </g>
             <text
-              x={relief.yearW}
-              y="20"
-              textAnchor="middle"
-              className={cn(grid, "fill-ink-soft")}
+              x={X1}
+              y={SHEET.H - 24}
+              textAnchor="end"
+              className={cn(grid, "fill-ink-soft max-md:hidden")}
             >
-              12 MONTHS
+              CONTOUR INTERVAL {SHEET.INTERVAL} MONTHS · HEIGHTS IN MONTHS IN
+              ROLE
             </text>
-          </g>
-          <text
-            x={X1}
-            y={SHEET.H - 24}
-            textAnchor="end"
-            className={cn(grid, "fill-ink-soft max-md:hidden")}
-          >
-            CONTOUR INTERVAL {SHEET.INTERVAL} MONTHS · HEIGHTS IN MONTHS IN ROLE
-          </text>
-          <g
-            transform={`translate(${X1 + 20} 118)`}
-            className="stroke-ink"
-            strokeWidth="0.9"
-          >
-            <path d="M0 0V-38" />
-            <path d="M0 -38L-4 -26H0Z" className="fill-ink" />
-            <text
-              y="-44"
-              textAnchor="middle"
-              stroke="none"
-              className={cn(grid, "fill-ink")}
+            <g
+              transform={`translate(${X1 + 20} 118)`}
+              className="stroke-ink"
+              strokeWidth="0.9"
             >
-              N
-            </text>
+              <path d="M0 0V-38" />
+              <path d="M0 -38L-4 -26H0Z" className="fill-ink" />
+              <text
+                y="-44"
+                textAnchor="middle"
+                stroke="none"
+                className={cn(grid, "fill-ink")}
+              >
+                N
+              </text>
+            </g>
           </g>
-        </g>
-      </svg>
+        </svg>
+      </div>
     </div>
   );
 }

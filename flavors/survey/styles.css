@@ -476,3 +476,34 @@
 button[aria-pressed] > .tabular-nums {
   opacity: 1;
 }
+
+/* The revision scrubber: revisions made after the chosen month, set back. */
+#revisions li[data-unrevised] > p {
+  color: var(--color-ink-faint);
+  text-decoration: line-through;
+  text-decoration-color: color-mix(
+    in oklab,
+    var(--color-ink-faint) 50%,
+    transparent
+  );
+}
+
+/* The reliability diagram's hatching for training. */
+.hatch {
+  background: repeating-linear-gradient(
+    45deg,
+    var(--color-ink-soft) 0 1px,
+    transparent 1px 5px
+  );
+}
+
+/* Field notes on ruled paper: a faint rule under every 2rem line of the notes. */
+.ruled {
+  background-image: linear-gradient(
+    to bottom,
+    transparent calc(2rem - 1px),
+    color-mix(in oklab, var(--color-water) 22%, transparent) calc(2rem - 1px)
+  );
+  background-size: 100% 2rem;
+  background-position: 0 0.35rem;
+}

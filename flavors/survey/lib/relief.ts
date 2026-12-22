@@ -34,8 +34,8 @@ export const SHEET = {
 
 /** Relative spread of a hill east to west, as a share of its time span. */
 const EAST_SPREAD = 0.375;
-const LANE_TOP = 36;
-const LANE_BOTTOM = 212;
+export const LANE_TOP = 36;
+export const LANE_BOTTOM = 212;
 const SITE_TOP = 262;
 const SITE_BOTTOM = 436;
 

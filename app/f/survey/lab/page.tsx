@@ -2,9 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ExperimentPoster } from "@/flavors/survey/components/lab/poster";
 import { TrialPit } from "@/flavors/survey/components/lab/trial-pit";
+import { GroundBand } from "@/flavors/survey/components/sheet/ground-band";
+import { SheetHead } from "@/flavors/survey/components/sheet/sheet-head";
 import { Page } from "@/flavors/survey/components/site/page";
 import { Container } from "@/flavors/survey/components/ui/container";
-import { PageHeader } from "@/flavors/survey/components/ui/page-header";
 import { pitSpec } from "@/flavors/survey/lib/ridge-block";
 import { trialPoints } from "@/flavors/survey/lib/scene/poses";
 import { getRelief } from "@/flavors/survey/lib/sheet";
@@ -31,13 +32,20 @@ export default async function LabPage() {
   const stakes = new Map(trialPoints(relief).map((t) => [t.slug, t]));
   return (
     <Page>
-      <PageHeader
-        kicker="Field trials"
+      <SheetHead
+        current="/lab"
+        place="Field trials"
         title={page.title}
         lede={page.description}
-        meta={[{ label: "Trials", value: String(labExperiments.length) }]}
-        scene={{ relief, route: "lab" }}
+        facts={[{ label: "Trials", value: String(labExperiments.length) }]}
       />
+      <Container className="mt-8">
+        <GroundBand
+          relief={relief}
+          route="lab"
+          caption="The trials, staked out on their lane"
+        />
+      </Container>
       <Container className="mt-section">
         <ul className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
           {labExperiments.map((experiment, i) => {
