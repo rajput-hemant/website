@@ -7,6 +7,8 @@ import {
   elevationLabel,
 } from "@/flavors/drawing-set/components/projects/elevation";
 import {
+  archetypeReason,
+  elevationOf,
   VIEW_H,
   VIEW_W,
 } from "@/flavors/drawing-set/components/projects/elevation-model";
@@ -15,11 +17,9 @@ import {
   dwgLabel,
   sheetOf,
 } from "@/flavors/drawing-set/components/projects/sheet";
-import {
-  stampWord,
-  StatusStamp,
-} from "@/flavors/drawing-set/components/projects/status-stamp";
+import { StatusStamp } from "@/flavors/drawing-set/components/projects/status-stamp";
 import { PanZoomView } from "@/flavors/drawing-set/components/sheet-set/pan-zoom-view";
+import { RedlineLayer } from "@/flavors/drawing-set/components/sheet-set/redline-layer";
 import {
   Redline,
   SheetSet,
@@ -71,18 +71,51 @@ export async function generateMetadata({
 const noteLabel =
   "font-mono text-mono-xs tracking-[0.08em] text-ink-faint uppercase";
 
-/** The number of S-bands the elevation draws for this stack (see elevation-model). */
-const bandCount = (project: Project) =>
-  Math.min(6, Math.max(2, project.stack.length));
+/** One general note: its number in the gutter, an optional heading, the text. */
+function GeneralNote({ note, n }: { note: ProjectSection; n: number }) {
+  return (
+    <div
+      id={n > 1 ? note.id : undefined}
+      className="grid grid-cols-[2.25rem_minmax(0,1fr)] gap-x-3"
+    >
+      <span className="pt-1.5 font-mono text-mono-xs text-accent tabular-nums">
+        N.{n}
+      </span>
+      <div>
+        {note.heading ? (
+          <h3 className="mb-2 font-mono text-mono-xs tracking-[0.08em] text-ink-soft uppercase">
+            {note.heading}
+          </h3>
+        ) : null}
+        <RichText
+          value={note.body}
+          className={
+            n === 1
+              ? "max-w-[46ch] [&_p]:text-[1.125rem] [&_p]:leading-snug"
+              : "max-w-[46ch]"
+          }
+        />
+      </div>
+    </div>
+  );
+}
 
-/** A-101: the summary, one viewport on the elevation and the first general note. */
+/**
+ * A-101: the general arrangement. VP-1 on the photo or the generated
+ * elevation, with the redline layer marking each band of the drawing with its
+ * stack item, and the general notes beside it: the summary as N.1 and, when
+ * the write-up is short (under three sections), the rest as N.2 on, so no
+ * sheet of the set is a near-blank page.
+ */
 function GeneralArrangement({
   project,
-  summary,
+  notes,
 }: {
   project: Project;
-  summary: ProjectSection | undefined;
+  notes: ProjectSection[];
 }) {
+  const elevation = project.image ? null : elevationOf(project);
+  const reason = project.image ? null : archetypeReason(project);
   return (
     <div className="grid gap-x-10 gap-y-10 lg:grid-cols-12">
       <div className="lg:col-span-8">
@@ -115,7 +148,15 @@ function GeneralArrangement({
                       }
                 }
               >
-                {project.image ? (
+                {elevation ? (
+                  <>
+                    <Elevation project={project} className="size-full p-[4%]" />
+                    <RedlineLayer
+                      anchors={elevation.anchors}
+                      labels={project.stack}
+                    />
+                  </>
+                ) : project.image ? (
                   <Image
                     src={project.image.url}
                     alt={project.image.alt}
@@ -125,9 +166,7 @@ function GeneralArrangement({
                     draggable={false}
                     className="size-full object-cover"
                   />
-                ) : (
-                  <Elevation project={project} className="size-full p-[4%]" />
-                )}
+                ) : null}
               </PanZoomView>
             </div>
           </SharedTransition>
@@ -135,36 +174,16 @@ function GeneralArrangement({
       </div>
       <div className="grid content-start gap-6 lg:col-span-4">
         <p className={noteLabel}>General notes</p>
-        {summary ? (
-          <div className="grid grid-cols-[2.25rem_minmax(0,1fr)] gap-x-3">
-            <span className="pt-1.5 font-mono text-mono-xs text-accent">
-              N.1
-            </span>
-            <div>
-              {summary.heading ? (
-                <h3 className="mb-2 font-mono text-mono-xs tracking-[0.08em] text-ink-soft uppercase">
-                  {summary.heading}
-                </h3>
-              ) : null}
-              <RichText
-                value={summary.body}
-                className="max-w-[46ch] [&_p]:text-[1.125rem] [&_p]:leading-snug"
-              />
-            </div>
-          </div>
-        ) : null}
-        <div className="grid gap-3">
-          {project.stack.length > 0 ? (
-            <Redline n={1}>
-              Bands S-01 to S-{pad2(bandCount(project))} are the stack,
-              scheduled on A-301.
-            </Redline>
-          ) : null}
-          <Redline n={project.stack.length > 0 ? 2 : 1}>
-            Stamped {stampWord(project.status).toLowerCase()}
-            {project.year != null ? `, dated ${project.year}` : ""}.
+        {notes.map((note, i) => (
+          <GeneralNote key={note.id} note={note} n={i + 1} />
+        ))}
+        {elevation ? (
+          <Redline n={1}>
+            Drawn as a {elevation.label.toLowerCase()}
+            {reason ? ` because ${reason}` : ""}. Each band of the drawing is
+            marked on it with the stack item it stands for.
           </Redline>
-        </div>
+        ) : null}
       </div>
     </div>
   );
@@ -230,65 +249,11 @@ function StackSheet({ project }: { project: Project }) {
           rowItem={(_, i) => `stack:${i}`}
         />
         <div className="mt-6">
-          <Redline n={3}>
+          <Redline n={2}>
             Slab S-01 sits at the bottom of the view; point at a row to lift its
             slab.
           </Redline>
         </div>
-      </div>
-    </div>
-  );
-}
-
-/** A-401: the result, the issue sheet: where the drawing was issued to and its status. */
-function IssueSheet({
-  project,
-  dwg,
-  links,
-}: {
-  project: Project;
-  dwg: string;
-  links: { label: string; href: string }[];
-}) {
-  return (
-    <div className="grid gap-x-10 gap-y-10 lg:grid-cols-12">
-      <div className="lg:col-span-7">
-        <Schedule
-          caption="Issue"
-          columns={[
-            { key: "item", label: "Item", className: "w-40" },
-            { key: "value", label: "Entry" },
-          ]}
-          rows={[
-            { item: "Drawing", value: dwg },
-            { item: "Title", value: project.name },
-            { item: "Status", value: stampWord(project.status) },
-            {
-              item: "Dated",
-              value: project.year != null ? String(project.year) : "-",
-            },
-            { item: "Stack", value: `${project.stack.length} items` },
-          ]}
-        />
-      </div>
-      <div className="grid content-start gap-4 lg:col-span-5">
-        <p className={noteLabel}>Issued to</p>
-        {links.length > 0 ? (
-          <ul className="grid gap-1">
-            {links.map((link) => (
-              <li key={link.href}>
-                <ExternalLink
-                  href={link.href}
-                  className="inline-flex min-h-11 items-center font-display text-[1.75rem] leading-none font-[540] tracking-[0.02em] uppercase [font-stretch:66%]"
-                >
-                  {link.label}
-                </ExternalLink>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="text-ink-soft">Not issued anywhere public.</p>
-        )}
       </div>
     </div>
   );
@@ -301,7 +266,9 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
   const page = await loadProjectShowcase(slug);
   if (!page) notFound();
   const { project, projects, sections, previous, next } = page;
-  const [summary, ...notes] = sections;
+  // A short write-up stays on A-101; three sections or more earn A-201.
+  const folded = sections.length < 3;
+  const [summary, ...rest] = sections;
   const number = drawingNumber(projects, project.slug);
   const dwg = dwgLabel(number);
   const links = [
@@ -313,14 +280,19 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
     {
       code: "A-101",
       title: "Summary",
-      body: <GeneralArrangement project={project} summary={summary} />,
+      body: (
+        <GeneralArrangement
+          project={project}
+          notes={folded ? sections : summary ? [summary] : []}
+        />
+      ),
     },
   ];
-  if (notes.length > 0) {
+  if (!folded) {
     sheets.push({
       code: "A-201",
       title: "Approach",
-      body: <NotesSheet notes={notes} />,
+      body: <NotesSheet notes={rest} />,
     });
   }
   if (project.stack.length > 0) {
@@ -330,11 +302,6 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
       body: <StackSheet project={project} />,
     });
   }
-  sheets.push({
-    code: "A-401",
-    title: "Result",
-    body: <IssueSheet project={project} dwg={dwg} links={links} />,
-  });
 
   const cell =
     "flex min-h-11 items-center gap-2 border-line-strong px-3 text-ink-soft fine:hover:text-accent";
@@ -358,41 +325,69 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
 
         <SheetSet sheets={sheets} label={project.name} className="mt-14" />
 
-        <nav
-          aria-label="Drawings either side"
-          className="mt-16 grid border border-line-strong font-mono text-mono-xs tracking-[0.07em] uppercase sm:ml-auto sm:w-fit sm:grid-cols-[auto_auto_auto_auto]"
-        >
-          <p className="grid content-center gap-0.5 border-b border-line-strong px-3 py-2 sm:border-r sm:border-b-0">
-            <span className="text-ink-faint">Drawing</span>
-            <span className="text-ink tabular-nums">
-              {pad(number)} / {pad(projects.length)}
-            </span>
-          </p>
-          <Link
-            href="/projects"
-            className={`${cell} border-b sm:border-r sm:border-b-0`}
+        <div className="mt-16 grid border border-line-strong lg:grid-cols-[minmax(0,1fr)_auto]">
+          <section
+            aria-labelledby="issued-to"
+            className="grid gap-4 border-b border-line-strong p-5 lg:border-b-0"
           >
-            Register
-          </Link>
-          {previous ? (
+            <h2 id="issued-to" className={noteLabel}>
+              Issued to
+            </h2>
+            {links.length > 0 ? (
+              <ul className="flex flex-wrap gap-4">
+                {links.map((link) => (
+                  <li key={link.href}>
+                    <ExternalLink href={link.href} className="issue-stamp">
+                      <span className="font-mono text-[0.625rem] tracking-[0.12em]">
+                        {dwg}
+                      </span>
+                      <span className="font-display text-[1.75rem] leading-none font-[540] uppercase [font-stretch:66%]">
+                        {link.label}
+                      </span>
+                    </ExternalLink>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-ink-soft">Not issued anywhere public.</p>
+            )}
+          </section>
+          <nav
+            aria-label="Drawings either side"
+            className="grid content-end font-mono text-mono-xs tracking-[0.07em] uppercase sm:grid-cols-[auto_auto_auto_auto] lg:border-l lg:border-line-strong"
+          >
+            <p className="grid content-center gap-0.5 border-b border-line-strong px-3 py-2 sm:border-r sm:border-b-0">
+              <span className="text-ink-faint">Drawing</span>
+              <span className="text-ink tabular-nums">
+                {pad(number)} / {pad(projects.length)}
+              </span>
+            </p>
             <Link
-              href={`/projects/${previous.slug}`}
-              rel="prev"
+              href="/projects"
               className={`${cell} border-b sm:border-r sm:border-b-0`}
             >
-              <span aria-hidden>←</span>
-              {dwgLabel(number - 1)}
-              <span className="sr-only">, {previous.name}</span>
+              Register
             </Link>
-          ) : null}
-          {next ? (
-            <Link href={`/projects/${next.slug}`} rel="next" className={cell}>
-              {dwgLabel(number + 1)}
-              <span className="sr-only">, {next.name}</span>
-              <span aria-hidden>→</span>
-            </Link>
-          ) : null}
-        </nav>
+            {previous ? (
+              <Link
+                href={`/projects/${previous.slug}`}
+                rel="prev"
+                className={`${cell} border-b sm:border-r sm:border-b-0`}
+              >
+                <span aria-hidden>←</span>
+                {dwgLabel(number - 1)}
+                <span className="sr-only">, {previous.name}</span>
+              </Link>
+            ) : null}
+            {next ? (
+              <Link href={`/projects/${next.slug}`} rel="next" className={cell}>
+                {dwgLabel(number + 1)}
+                <span className="sr-only">, {next.name}</span>
+                <span aria-hidden>→</span>
+              </Link>
+            ) : null}
+          </nav>
+        </div>
       </Container>
     </Page>
   );
