@@ -2,23 +2,43 @@ import * as React from "react";
 import { SheetGround } from "@/flavors/survey/components/relief/sheet-ground";
 import { LazySceneLoader } from "@/flavors/survey/components/scene/lazy-scene-loader";
 import { SlotReadout } from "@/flavors/survey/components/scene/slot-readout";
-import { readout, type Relief } from "@/flavors/survey/lib/relief";
+import { readout, SHEET, type Relief } from "@/flavors/survey/lib/relief";
 import {
   cropStyle,
   cropTo,
   encodeBoard,
   fit,
-  FULL_SHEET,
   poseFor,
   withProps,
   type Notebook,
   type SceneRoute,
+  type SheetWindow,
 } from "@/flavors/survey/lib/scene/poses";
 import { cn, type CssVars } from "@/flavors/survey/lib/utils";
 
 /** The band is 21:9 from `sm` up; on a phone it is cut to 4:3 round the page's focus. */
 export const BAND_ASPECT = 21 / 9;
 export const PHONE_ASPECT = 4 / 3;
+
+/**
+ * The band's window on the sheet. `whole` fills the band with the map face,
+ * neat line to neat line, rather than the full sheet with its margins.
+ */
+export function bandWindow(
+  relief: Relief,
+  route: SceneRoute,
+  target?: string,
+  whole = false
+): SheetWindow {
+  if (!whole) return fit(poseFor(relief, route, target).window, BAND_ASPECT);
+  // Neat line to neat line wide, its foot on the south neat line: the frame
+  // is filled with the map face (the tallest crest may touch its top).
+  const w = SHEET.X1 - SHEET.X0 + 24;
+  const h = w / BAND_ASPECT;
+  const bottom = SHEET.Y0 + SHEET.P * SHEET.YS + 4;
+  const top = bottom - h;
+  return { cx: (SHEET.X0 + SHEET.X1) / 2, cy: top + h / 2, w, h };
+}
 
 /** The drawing at band shape inside the phone's 4:3 slot, offset to its crop. */
 const cropped = "max-sm:right-auto max-sm:left-(--crop-l) max-sm:w-(--crop-w)";
@@ -56,7 +76,7 @@ export function GroundBand({
 }) {
   const sheet = withProps(relief, route, target, notebook);
   const pose = poseFor(relief, route, target);
-  const win = fit(whole ? FULL_SHEET : pose.window, BAND_ASPECT);
+  const win = bandWindow(relief, route, target, whole);
   const narrow = cropTo(win, PHONE_ASPECT, pose.focus.x);
   const crop = cropStyle(win, narrow);
   const vars: CssVars = { "--crop-w": crop.width, "--crop-l": crop.left };

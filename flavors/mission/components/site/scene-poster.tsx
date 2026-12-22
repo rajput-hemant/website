@@ -21,13 +21,16 @@ export function ScenePoster({
   route,
   board,
   missions = [],
+  t = board.now,
 }: {
   route: SceneRoute;
   board: Board;
+  /** The mission time to draw, today by default (the mission clock passes its own). */
+  t?: number;
   /** The missions, on the pages that fly them. */
   missions?: readonly PosterMission[] | undefined;
 }) {
-  const drawing = drawGlobe(board, poses[route], board.now, missions);
+  const drawing = drawGlobe(board, poses[route], t, missions);
   const v = viewFor(board);
   return (
     <svg

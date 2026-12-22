@@ -7,7 +7,7 @@ import {
   type Board,
   type TableItem,
 } from "@/flavors/maquette/lib/model";
-import { drawModel } from "@/flavors/maquette/lib/scene/axo";
+import { drawModel, focusYaw } from "@/flavors/maquette/lib/scene/axo";
 import { poses } from "@/flavors/maquette/lib/scene/poses";
 import { frameShadow, lightAt } from "@/flavors/maquette/lib/sun";
 import { describe, expect, it } from "vitest";
@@ -108,5 +108,36 @@ describe("frameShadow", () => {
     // Six columns on a two by one grid, two slabs between three storeys.
     expect(d.match(/l/g)).toHaveLength(6);
     expect(d.match(/z/g)).toHaveLength(2);
+  });
+});
+
+describe("the index's chosen piece", () => {
+  const board = tableBoard(cards(6), { cols: 2, rows: 1 });
+  it("swings the camera toward the piece, never past the swing", () => {
+    const west = board.blocks[0]?.id ?? "";
+    const east = board.blocks[4]?.id ?? "";
+    expect(focusYaw(board, -0.25, null)).toBe(-0.25);
+    expect(focusYaw(board, -0.25, west)).toBeLessThan(-0.25);
+    expect(focusYaw(board, -0.25, east)).toBeGreaterThan(-0.25);
+    expect(Math.abs(focusYaw(board, 0, east))).toBeLessThanOrEqual(0.38);
+  });
+
+  it("sets the other pieces back and draws the chosen one's footing", () => {
+    const id = board.blocks[2]?.id ?? "";
+    const drawing = drawModel(
+      board,
+      poses.projects,
+      lightAt(600, false),
+      800,
+      500,
+      new Set([id]),
+      { dolly: id }
+    );
+    expect(drawing.base).not.toBe("");
+    expect(drawing.blocks.filter((b) => b.ghosted)).toHaveLength(5);
+    expect(drawing.blocks.find((b) => b.id === id)?.ghosted).toBe(false);
+    const whole = drawModel(board, poses.projects, lightAt(600, false));
+    expect(whole.base).toBe("");
+    expect(whole.blocks.some((b) => b.ghosted)).toBe(false);
   });
 });

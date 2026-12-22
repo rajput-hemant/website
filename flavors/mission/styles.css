@@ -81,6 +81,8 @@
     color-scheme: light dark;
     --duration-press: 120ms;
     --duration-ui: 200ms;
+    /* The pinned section strip below lg; nothing from lg. */
+    --phone-nav-h: 2.75rem;
     -webkit-text-size-adjust: 100%;
     text-rendering: optimizeLegibility;
   }
@@ -88,7 +90,13 @@
   html {
     background: var(--color-ground);
     scrollbar-gutter: stable;
-    scroll-padding-top: 1.5rem;
+    scroll-padding-top: calc(var(--phone-nav-h) + 1rem);
+  }
+
+  @media (width >= 64rem) {
+    :root {
+      --phone-nav-h: 0px;
+    }
   }
 
   /* The 8px signal band across the head of every sheet. */
@@ -659,6 +667,67 @@
     gap: 2px;
   }
 
+  /* The thumb index's phone twin: one pinned strip of tabs that scrolls sideways. */
+  .phone-nav {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    height: var(--phone-nav-h);
+    background: var(--color-ground);
+    border-bottom: 1px solid var(--color-rule-strong);
+  }
+
+  .phone-nav-list {
+    display: flex;
+    height: 100%;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    padding-inline: var(--spacing-gutter, 1rem);
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      #000 0.75rem,
+      #000 calc(100% - 2rem),
+      transparent
+    );
+  }
+
+  .phone-nav-list::-webkit-scrollbar {
+    display: none;
+  }
+
+  .phone-tab {
+    display: flex;
+    height: 100%;
+    align-items: center;
+    gap: 0.375rem;
+    padding-inline: 0.75rem;
+    white-space: nowrap;
+    font-family: var(--font-display);
+    font-size: 0.9375rem;
+    font-weight: 700;
+    color: var(--color-ink-soft);
+    border-bottom: 3px solid transparent;
+  }
+
+  .phone-tab b {
+    font-family: var(--font-mono);
+    font-size: 0.625rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: var(--color-ink-faint);
+  }
+
+  .phone-tab[aria-current="page"] {
+    color: var(--color-ink);
+    border-bottom-color: var(--color-signal);
+  }
+
+  .phone-tab[aria-current="page"] b {
+    color: var(--color-signal);
+  }
+
   .thumb-tab {
     display: flex;
     min-height: clamp(2.75rem, 7.5vh, 4.25rem);
@@ -992,7 +1061,7 @@
     position: absolute;
     inset: 0;
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-columns: auto auto minmax(0, 1fr);
     align-items: center;
     gap: 1.25rem;
     background: var(--color-ground);
@@ -1066,28 +1135,49 @@
   .clock-marks > span {
     position: absolute;
     bottom: 0;
+    translate: -50% 0;
+  }
+
+  /* A year tick on the axis, labelled under it. */
+  .clock-marks > .clock-year {
+    height: 0.3125rem;
+    width: 0;
+    border-left: 1px solid var(--color-ink-faint);
+  }
+
+  /* The launches of a year, a diamond each, three at most and then a count. */
+  .clock-marks > .clock-launch {
     display: flex;
     flex-direction: column-reverse;
     align-items: center;
     gap: 2px;
-    translate: -50% 0;
     padding-bottom: 3px;
   }
 
-  .clock-marks > span > i {
+  .clock-launch > i {
     width: 5px;
     height: 5px;
     border: 1px solid var(--color-ink-soft);
     rotate: 45deg;
   }
 
-  .clock-marks > span[data-on] > i {
+  .clock-launch[data-on] > i {
     background: var(--color-ink);
     border-color: var(--color-ink);
   }
 
+  .clock-launch > small {
+    font-family: var(--font-mono);
+    font-size: 0.5625rem;
+    font-weight: 600;
+    line-height: 1;
+    color: var(--color-ink-soft);
+  }
+
   .clock-marks b {
     position: absolute;
+    left: 0;
+    translate: -50% 0;
     white-space: nowrap;
     top: 100%;
     margin-top: 3px;
@@ -1098,6 +1188,40 @@
     color: var(--color-ink-faint);
   }
 
+  .clock-aboard {
+    color: var(--color-signal);
+  }
+
+  @media (width < 40rem) {
+    .clock-aboard {
+      display: none;
+    }
+  }
+
+  /* Below lg, Fig. 1 as a thumbnail at the head of the bar. */
+  .clock-globe {
+    width: 4.75rem;
+    height: 4.75rem;
+  }
+
+  /* A phone: Play shrinks to its mark, so the track keeps its width. */
+  @media (width < 40rem) {
+    .clock {
+      gap: 0.75rem;
+    }
+
+    .clock-play {
+      width: 2.75rem;
+      justify-content: center;
+      padding-inline: 0;
+    }
+
+    .clock-readout {
+      flex-wrap: nowrap;
+      white-space: nowrap;
+    }
+  }
+
   .clock-marks .clock-t0 {
     height: 0.5rem;
     width: 0;
@@ -1105,7 +1229,17 @@
     padding: 0;
   }
 
+  @media (width >= 64rem) {
+    .clock {
+      grid-template-columns: auto minmax(0, 1fr);
+    }
+  }
+
+  /* T-0 is labelled above the axis, clear of the year labels under it. */
   .clock-marks .clock-t0 b {
+    top: auto;
+    bottom: 100%;
+    margin: 0 0 2px;
     color: var(--color-signal);
   }
 
@@ -1353,7 +1487,7 @@
   /* On a phone: one strip pinned to the top, the stage in progress and the line. */
   .seq-strip {
     position: fixed;
-    inset: 0 0 auto;
+    inset: var(--phone-nav-h) 0 auto;
     z-index: 25;
     display: flex;
     align-items: center;
@@ -1367,7 +1501,7 @@
     letter-spacing: 0.06em;
     text-transform: uppercase;
     color: var(--color-ink);
-    translate: 0 -100%;
+    translate: 0 calc(-100% - var(--phone-nav-h));
     transition: translate var(--duration-ui) var(--ease-out);
   }
 
@@ -1890,6 +2024,69 @@
     color: var(--color-ink-soft);
   }
 
+  /* The loop's state, read off the console's foot. */
+  .ptt-loop {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin-top: 1rem;
+    border-top: 1px solid var(--color-rule-strong);
+    padding-top: 0.625rem;
+    font-family: var(--font-mono);
+    font-size: var(--text-label);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .ptt-loop dt {
+    color: var(--color-ink-soft);
+  }
+
+  .ptt-loop dd {
+    margin-top: 0.125rem;
+    font-weight: 600;
+    color: var(--color-ink);
+  }
+
+  /* A numbered procedure: one ruled cell per step, the verb first. */
+  .procedure {
+    display: grid;
+    gap: 0;
+    counter-reset: step;
+    border-top: 2px solid var(--color-ink);
+  }
+
+  @media (width >= 40rem) {
+    .procedure {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  .procedure li {
+    counter-increment: step;
+    display: grid;
+    align-content: start;
+    gap: 0.25rem;
+    padding: 0.75rem 1rem 0.875rem 0;
+    border-bottom: 1px solid var(--color-rule);
+    font-size: 0.9375rem;
+    line-height: 1.4;
+    color: var(--color-ink-soft);
+  }
+
+  .procedure li b {
+    font-family: var(--font-display);
+    font-weight: 700;
+    color: var(--color-ink);
+  }
+
+  .procedure li b::before {
+    content: counter(step, decimal-leading-zero) " ";
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    color: var(--color-signal);
+  }
+
   .ptt-head b {
     display: inline-flex;
     align-items: center;
@@ -1913,6 +2110,105 @@
 }
 
 @layer components {
+  /* Fig. 1 on /lab: the test stands, a bay each, the article mounted on its stand. */
+  .stands {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+    border-bottom: 2px solid var(--color-ink);
+  }
+
+  @media (width >= 48rem) {
+    .stands {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 1.75rem;
+    }
+  }
+
+  .stand-fire {
+    display: grid;
+    gap: 0.5rem;
+  }
+
+  .stand-bay {
+    position: relative;
+    display: grid;
+    aspect-ratio: 4 / 3;
+    place-items: center;
+    padding: 0.75rem 0.75rem 1.5rem;
+    /* The gantry: two legs and a crossbar, ruled in ink. */
+    border-inline: 2px solid var(--color-ink);
+    border-top: 1px solid var(--color-rule-strong);
+    background:
+      linear-gradient(var(--color-ink), var(--color-ink)) 50% 0.5rem / 2px
+        0.5rem no-repeat,
+      var(--color-ground);
+  }
+
+  .stand[data-empty] .stand-bay {
+    border-inline-style: dashed;
+    border-inline-color: var(--color-ink-faint);
+    background: transparent;
+  }
+
+  .stand-wait {
+    font-family: var(--font-mono);
+    font-size: var(--text-label);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-ink-faint);
+  }
+
+  .stand-piece {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border: 1px solid var(--color-rule-strong);
+    background: var(--color-panel);
+  }
+
+  /* The exhaust under the article: lit when the stand is pointed at or focused. */
+  .stand-plume {
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    width: 2px;
+    height: 1.25rem;
+    translate: -50% 0;
+    background: repeating-linear-gradient(
+      to bottom,
+      var(--color-signal) 0 3px,
+      transparent 3px 6px
+    );
+    opacity: 0;
+    transition: opacity var(--duration-ui) var(--ease-out);
+  }
+
+  .stand-fire:focus-visible .stand-plume {
+    opacity: 1;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .stand-fire:hover .stand-plume {
+      opacity: 1;
+    }
+  }
+
+  .stand-plate {
+    padding-bottom: 0.625rem;
+    font-family: var(--font-mono);
+    font-size: var(--text-label);
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-ink);
+  }
+
+  .stand[data-empty] .stand-plate {
+    color: var(--color-ink-faint);
+    font-weight: 500;
+  }
+
   /* The ground-test stand log: one ruled row per article on the stand. */
   .stand-row {
     position: relative;
@@ -1970,16 +2266,22 @@
 }
 
 /*
- * The thumbnail globe beside Fig. 2 on a phone: no room for the hint or
- * the inspect buttons. It follows Fig. 2, whose slider is the keyboard way
+ * The thumbnail globe beside Fig. 2 on a phone: no room for the inspect
+ * buttons (it has no hint either). It follows Fig. 2, whose slider is the keyboard way
  * to move it; a finger can still turn it. Unlayered, so it wins over the
  * inspect control's own flex utility.
  */
 @media (width < 64rem) {
-  .scene-mini [data-inspect-hint],
   .scene-mini [data-inspect-control] {
     display: none;
   }
+}
+
+/* The figure's hint line, reserved under the caption so nothing moves. */
+.slot-hint {
+  min-height: 1.35em;
+  margin-top: 0.25rem;
+  color: var(--color-ink-faint);
 }
 
 @keyframes teletype {

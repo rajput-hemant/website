@@ -19,6 +19,7 @@ import {
   blockCenter,
   boundsOf,
   CARD,
+  focusYaw,
   LIFT,
   plinthOf,
   REVEAL,
@@ -35,7 +36,7 @@ import {
   type View,
 } from "@/flavors/maquette/lib/scene/camera";
 import { dropClick } from "@/flavors/maquette/lib/scene/drop-input";
-import { placePins } from "@/flavors/maquette/lib/scene/labels";
+import { placePins, stemStyle } from "@/flavors/maquette/lib/scene/labels";
 import { poseFor, type Pose } from "@/flavors/maquette/lib/scene/poses";
 import { lightAt, lightVector } from "@/flavors/maquette/lib/sun";
 import { sunStore } from "@/flavors/maquette/lib/sun-store";
@@ -43,11 +44,11 @@ import { useFrame, useThree } from "@react-three/fiber";
 import {
   BoxGeometry,
   CanvasTexture,
-  CapsuleGeometry,
   Color,
   CylinderGeometry,
   DirectionalLight,
   DoubleSide,
+  ExtrudeGeometry,
   Group,
   HemisphereLight,
   IcosahedronGeometry,
@@ -57,12 +58,14 @@ import {
   MeshStandardMaterial,
   NeutralToneMapping,
   PCFShadowMap,
+  PCFSoftShadowMap,
   PerspectiveCamera,
   Plane,
   PlaneGeometry,
   Raycaster,
   RepeatWrapping,
   ShadowMaterial,
+  Shape,
   SpotLight,
   Vector2,
   Vector3,
@@ -113,6 +116,43 @@ function contactTexture() {
   return new CanvasTexture(canvas);
 }
 
+/**
+ * A 1:100 figure cut from card: 1.8 m tall (0.18 units, a storey being
+ * 3 m), head, shoulders, arms at the sides and two legs, a millimetre thick.
+ * Stands on its feet at the origin.
+ */
+function figureGeometry() {
+  const s = new Shape();
+  // Half the outline, mirrored: feet, legs, hips, arms, shoulders, neck.
+  const half: readonly [number, number][] = [
+    [0.004, 0],
+    [0.013, 0],
+    [0.012, 0.085],
+    [0.019, 0.088],
+    [0.02, 0.1],
+    [0.021, 0.14],
+    [0.016, 0.152],
+    [0.005, 0.154],
+    [0.004, 0.158],
+  ];
+  const [first] = half;
+  s.moveTo(-(first?.[0] ?? 0), 0);
+  for (const [x, y] of half) s.lineTo(x, y);
+  s.absarc(0, 0.168, 0.011, -Math.PI / 2 + 0.35, Math.PI * 1.5 - 0.35, false);
+  for (let k = half.length - 1; k >= 0; k--) {
+    const [x, y] = half[k] ?? [0, 0];
+    s.lineTo(-x, y);
+  }
+  // The gap between the legs.
+  s.lineTo(-0.004, 0);
+  s.lineTo(-0.002, 0.07);
+  s.lineTo(0.002, 0.07);
+  s.closePath();
+  const g = new ExtrudeGeometry(s, { depth: 0.004, bevelEnabled: false });
+  g.translate(0, 0, -0.002);
+  return g;
+}
+
 /** The section's poché: hatching at 45 degrees, as a drawing marks a cut, drawn once. */
 function hatchTexture() {
   const canvas = document.createElement("canvas");
@@ -157,11 +197,12 @@ export function createWorld(
   } & Pick<WebGLRenderer, "toneMapping">,
   inspect: InspectFrame
 ) {
+  const big = sceneStore.getState().tier === 2;
   gl.shadowMap.enabled = true;
-  gl.shadowMap.type = PCFShadowMap;
+  // Soft-filtered shadows at the top tier, so edges fall off instead of dithering.
+  gl.shadowMap.type = big ? PCFSoftShadowMap : PCFShadowMap;
   // Neutral tone mapping keeps white card white under a strong sun.
   gl.toneMapping = NeutralToneMapping;
-  const big = sceneStore.getState().tier === 2;
 
   const root = new Group();
   // The inspect turns and zooms this group; the route's pose turns the rig in it.
@@ -192,12 +233,17 @@ export function createWorld(
   // The night lamp: a wide, soft pool that takes in the whole plinth.
   const spot = new SpotLight(0xfff0da, 7.5, 0, 0.56, 1, 0);
   spot.castShadow = true;
-  spot.shadow.mapSize.set(1024, 1024);
-  spot.shadow.radius = 5;
-  spot.shadow.bias = -0.0005;
+  spot.shadow.mapSize.set(map, map);
+  spot.shadow.radius = 4;
+  spot.shadow.bias = -0.0006;
+  spot.shadow.normalBias = 0.02;
   spot.visible = false;
+  // At night a cool, weak rim from across the room, opposite the lamp, so
+  // the faces turned from it keep their edges and never read as black.
+  const rimLight = new DirectionalLight(0xb9c6dc, 0.5);
+  rimLight.visible = false;
   // The lights ride the plinth: the sun stands where it does over the site, whichever way the model turns.
-  rig.add(sun, sun.target, spot, spot.target);
+  rig.add(sun, sun.target, spot, spot.target, rimLight, rimLight.target);
 
   const M = (roughness: number) =>
     new MeshStandardMaterial({ roughness, metalness: 0 });
@@ -226,6 +272,23 @@ export function createWorld(
   });
 
   const unit = new BoxGeometry(1, 1, 1);
+  // The section plane through an open frame: a sheet of basswood-tinted tracing.
+  const sheet = new MeshStandardMaterial({
+    roughness: 1,
+    metalness: 0,
+    transparent: true,
+    opacity: 0.3,
+    depthWrite: false,
+    side: DoubleSide,
+  });
+  // Context while a piece is chosen: foam, see-through, casting no shade of its own weight.
+  const ghostMat = new MeshStandardMaterial({
+    roughness: 1,
+    metalness: 0,
+    transparent: true,
+    opacity: 0.34,
+    depthWrite: false,
+  });
   const box = (
     parent: Group,
     mat: MeshStandardMaterial,
@@ -284,10 +347,15 @@ export function createWorld(
   const crown = new IcosahedronGeometry(0.12, 1);
   const extras = new Group();
   rig.add(extras);
-  // The scale figure: 1.8 m at 1:100, a grey card person who stands beside the page's piece.
-  const figure = new Mesh(new CapsuleGeometry(0.022, 0.12, 4, 8), mats.grey);
+  // The scale figure: 1.8 m at 1:100, a person cut from grey card, as a
+  // model maker's figures are, who stands beside the chosen piece.
+  const figure = new Mesh(figureGeometry(), mats.grey);
   figure.castShadow = true;
-  rig.add(figure);
+  // The chosen piece's footing: a basswood line round it on the card.
+  const footing = new Group();
+  for (let k = 0; k < 4; k++) footing.add(new Mesh(unit, mats.wood));
+  footing.visible = false;
+  rig.add(figure, footing);
 
   const blocksGroup = new Group();
   rig.add(blocksGroup);
@@ -336,13 +404,19 @@ export function createWorld(
   }
 
   /** A quad facing east, its hatching at one size whatever the quad's size. */
-  function capQuad(parent: Group, d: number, h: number, y: number) {
+  function capQuad(
+    parent: Group,
+    d: number,
+    h: number,
+    y: number,
+    mat: MeshStandardMaterial = hatch
+  ) {
     const geometry = new PlaneGeometry(d, h);
     const uv = geometry.getAttribute("uv");
     for (let k = 0; k < uv.count; k++) {
       uv.setXY(k, uv.getX(k) * (d / 0.2), uv.getY(k) * (h / 0.2));
     }
-    const quad = new Mesh(geometry, hatch);
+    const quad = new Mesh(geometry, mat);
     quad.rotation.y = Math.PI / 2;
     quad.position.y = y;
     quad.receiveShadow = true;
@@ -359,6 +433,8 @@ export function createWorld(
   let pose: Pose = poseFor(route);
   let board: Board = parseBoard(boardText);
   const yaw = { value: pose.yaw };
+  /** Where the yaw settles: the pose, swung toward a chosen piece on the index. */
+  let yawTo = pose.yaw;
   const pitch = { value: pose.pitch };
 
   /** Whether this page's section plane cuts `b`: the project page's own piece. */
@@ -384,7 +460,17 @@ export function createWorld(
       const group =
         block.material === "wood" ? skeleton(block, mat) : massing(block, mat);
       let caps: Group | null = null;
-      if (clipped && block.material !== "wood") {
+      if (clipped && block.material === "wood") {
+        // An open frame cut through: the plane as a sheet of tracing with
+        // the slabs' end grain hatched on it, so the frame has a section too.
+        caps = new Group();
+        const d = block.rows * BAY + 0.04;
+        const h = block.storeys * STOREY;
+        capQuad(caps, d, h, CARD + h / 2, sheet);
+        for (let s = 0; s < block.storeys; s++)
+          capQuad(caps, d, 0.03, CARD + s * STOREY + 0.015);
+        group.add(caps);
+      } else if (clipped) {
         caps = new Group();
         const d = block.rows * BAY;
         for (let s = 0; s < block.storeys; s++) {
@@ -457,44 +543,81 @@ export function createWorld(
     const near = board.focus
       ? pieces.find((p) => p.block.id === board.focus)
       : undefined;
+    footing.visible = !!near && route === "projects";
     if (near) {
       const c = blockCenter(near.block, site);
       figure.position.set(
         c.x + (near.block.cols * BAY) / 2 + 0.14,
-        CARD + 0.082,
+        CARD,
         c.z + (near.block.rows * BAY) / 2 + 0.08
       );
+      const w = near.block.cols * BAY + 0.12;
+      const d = near.block.rows * BAY + 0.12;
+      const t = 0.025;
+      const sides: readonly [number, number, number, number][] = [
+        [0, -d / 2, w + t, t],
+        [0, d / 2, w + t, t],
+        [-w / 2, 0, t, d],
+        [w / 2, 0, t, d],
+      ];
+      footing.children.forEach((bar, k) => {
+        const [x, z, sx, sz] = sides[k] ?? [0, 0, 0, 0];
+        bar.scale.set(sx, 0.008, sz);
+        bar.position.set(c.x + x, CARD + 0.004, c.z + z);
+      });
     } else {
-      figure.position.set(rest.x, CARD + 0.082, rest.z);
+      figure.position.set(rest.x, CARD, rest.z);
     }
   }
 
-  /** The catalogue's material filter: other pieces fade to foam. */
+  /**
+   * The catalogue's material filter: other pieces fade to foam. With a
+   * piece chosen on the index, every other piece is set back as ghosted
+   * foam, so the chosen one stands alone in its material.
+   */
   function paint() {
     const { only } = modelStore.getState();
+    const chosen = route === "projects" ? board.focus : null;
     for (const p of pieces) {
       const mat =
-        only && p.block.material !== only
-          ? mats.foam
-          : (p.own ?? mats[p.block.material]);
+        chosen && p.block.id !== chosen
+          ? ghostMat
+          : only && p.block.material !== only
+            ? mats.foam
+            : (p.own ?? mats[p.block.material]);
       p.group.traverse((o) => {
-        if (o instanceof Mesh && o.material !== hatch) o.material = mat;
+        if (o instanceof Mesh && o.material !== hatch && o.material !== sheet)
+          o.material = mat;
       });
     }
   }
 
   const tones = { low: new Color(), high: new Color() };
+  const daySky = new Color(0xffffff);
+  const nightSky = new Color(0x93a4c2);
   const colours = () => {
     for (const key of MATERIALS) {
       mats[key].color.set(tokenColor(`--color-scene-${key}`, "#efefeb"));
     }
     flock.color.set(tokenColor("--color-scene-flock", "#c9cbc4"));
+    ghostMat.color.copy(mats.foam.color);
+    sheet.color.copy(mats.wood.color);
+    // Night: every material carries a little of its own colour as light, so
+    // its darkest face stays about an eighth of its value, never black.
+    const glow = isNight() ? 0.1 : 0;
+    for (const mat of Object.values(mats)) {
+      mat.emissive.copy(mat.color).multiplyScalar(glow);
+    }
+    flock.emissive.copy(flock.color).multiplyScalar(glow);
     hatch.color.set(tokenColor("--color-scene-cut", "#e9e6df"));
     hatch.emissive.copy(hatch.color);
     // The lamp leaves the east face in shade: at night the poché carries its
     // own light, as an inked cut stays legible on a dark sheet.
     hatch.emissiveIntensity = isNight() ? 0.82 : 0.3;
-    for (const p of pieces) p.own?.color.copy(mats[p.block.material].color);
+    for (const p of pieces) {
+      p.own?.color.copy(mats[p.block.material].color);
+      p.own?.emissive.copy(mats[p.block.material].emissive);
+    }
     hemi.groundColor.set(tokenColor("--color-scene-ground", "#9a9994"));
     tones.low.set(tokenColor("--color-scene-low", "#ffc795"));
     tones.high.set(tokenColor("--color-scene-sun", "#fff8ee"));
@@ -528,6 +651,8 @@ export function createWorld(
   const eye: Eye = { eye: { x: 0, y: 0, z: 0 }, target: { x: 0, y: 0, z: 0 } };
   const eased = { distance: 0, right: 0, up: 0 };
   let bounds: V3[] = boundsOf(board, dollyTo());
+  yawTo = focusYaw(board, pose.yaw, dollyTo());
+  yaw.value = yawTo;
   let fresh = true;
 
   /** A new page, or a new board, builds its site; a new focus alone only moves the eye. */
@@ -542,8 +667,10 @@ export function createWorld(
     pose = poseFor(route);
     board = parseBoard(boardText);
     bounds = boundsOf(board, dollyTo());
+    yawTo = focusYaw(board, pose.yaw, dollyTo());
     if (sameShape) {
       placeFigure();
+      paint();
       return;
     }
     stage(siteOf(board));
@@ -613,18 +740,22 @@ export function createWorld(
     }
     sun.visible = !night;
     spot.visible = night;
+    rimLight.visible = night;
     floorMat.opacity = night ? 0.3 : 0.16;
     toward.copy(current).normalize();
     if (night) {
       spot.position.copy(toward).multiplyScalar(9);
-      // A warm fill off the room, so the foam and the plinth's edge never go black.
-      hemi.intensity = 0.3;
+      rimLight.position.set(-toward.x * 9, 5, -toward.z * 9);
+      // A cool fill off the room, so a face turned from the lamp stays card.
+      hemi.color.copy(nightSky);
+      hemi.intensity = 0.62;
     } else {
       // A low sun is warm and weak; it whitens as it climbs.
       const e = Math.max(toward.y, 0.03);
       sun.position.copy(toward).multiplyScalar(14);
       sun.color.copy(tones.low).lerp(tones.high, Math.min(1, e * 2.2));
       sun.intensity = 1.5 + 2.4 * Math.min(1, e * 1.7);
+      hemi.color.copy(daySky);
       hemi.intensity = 1.2 + 0.9 * e;
     }
     return moving;
@@ -723,7 +854,7 @@ export function createWorld(
       pinEls.push(el);
     }
     const placed = placePins(anchors, width, 0);
-    placed.forEach(({ x, y, rise, flip, terse }, i) => {
+    placed.forEach(({ x, y, rise, lead, flip, terse }, i) => {
       const el = pinEls[i];
       if (!el) return;
       const stem = el.parentElement?.querySelector<HTMLElement>(
@@ -735,9 +866,10 @@ export function createWorld(
       el.style.opacity = "1";
       el.style.transform = at;
       if (stem) {
+        const led = stemStyle(x, y, rise, lead);
         stem.style.opacity = "1";
-        stem.style.transform = at;
-        stem.style.height = `${(14 + rise).toFixed(1)}px`;
+        stem.style.transform = led.transform;
+        stem.style.height = led.height;
       }
     });
     cutLabels(width, height);
@@ -783,7 +915,7 @@ export function createWorld(
     dropClick.pending = false;
     pointer.set(dropClick.x, dropClick.y);
     ray.setFromCamera(pointer, stageCamera);
-    if (route === "ask" || route === "lab") {
+    if (route === "ask" || route === "lab" || route === "about") {
       // A review table: a click on a card or a test block picks it.
       const hit = ray.intersectObject(blocksGroup, true)[0];
       let o: Object3D | null = hit?.object ?? null;
@@ -819,7 +951,7 @@ export function createWorld(
 
     // The route's pose, eased; a drag, pinch or key turns the turntable round it.
     busy = inspect(turntable, delta);
-    busy = dampKey(yaw, "value", pose.yaw, live ? 0.11 : 0.3, dt) || busy;
+    busy = dampKey(yaw, "value", yawTo, live ? 0.08 : 0.3, dt) || busy;
     busy = dampKey(pitch, "value", pose.pitch, live ? 0.11 : 0.3, dt) || busy;
 
     const { built, cut: cutTo } = modelStore.getState();

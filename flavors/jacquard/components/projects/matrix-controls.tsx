@@ -2,10 +2,14 @@
 
 import * as React from "react";
 import {
+  crossingText,
+  hiddenEdges,
   sortRows,
   type MatrixRow,
   type MatrixSort,
 } from "@/flavors/jacquard/lib/matrix";
+
+import { setHovered } from "@/lib/scene/store";
 
 /** How long a pointer rests on a row before the cloth re-weaves from it. */
 const DWELL_MS = 220;
@@ -63,6 +67,15 @@ export function MatrixControls() {
       );
     }
     const status = wrap.querySelector<HTMLElement>("[data-sort-status]");
+    // The narrow form: one punched strip per project, sorted with the table.
+    const strips = wrap.querySelector<HTMLOListElement>("[data-matrix-strips]");
+    const stripRows = new Map<string, HTMLElement>();
+    for (const li of strips?.querySelectorAll<HTMLElement>(
+      "[data-strip-row]"
+    ) ?? []) {
+      stripRows.set(li.dataset.stripRow ?? "", li);
+    }
+    const select = wrap.querySelector<HTMLSelectElement>("[data-sort-select]");
 
     let sort: MatrixSort = { by: "accession" };
     const apply = (next: MatrixSort) => {
@@ -70,7 +83,10 @@ export function MatrixControls() {
       for (const row of sortRows(data, sort)) {
         const tr = rows.get(row.slug);
         if (tr) body.appendChild(tr);
+        const li = stripRows.get(row.slug);
+        if (li && strips) strips.appendChild(li);
       }
+      if (select) select.value = sort.by === "end" ? String(sort.end) : "";
       for (const button of wrap.querySelectorAll<HTMLElement>("[data-sort]")) {
         button.setAttribute(
           "aria-pressed",
@@ -123,6 +139,8 @@ export function MatrixControls() {
     );
     const rest = slot?.dataset.sceneBoard;
     let timer = 0;
+    /** The filled cell last pressed, kept lit until the reader leaves. */
+    let hit: HTMLElement | null = null;
     const weaveFrom = (tr: HTMLTableRowElement | null) => {
       window.clearTimeout(timer);
       if (!slot) return;
@@ -139,7 +157,11 @@ export function MatrixControls() {
       window.clearTimeout(timer);
       timer = window.setTimeout(() => weaveFrom(tr), DWELL_MS);
     };
-    const leave = () => weaveFrom(null);
+    const leave = () => {
+      hit?.classList.remove("hit");
+      hit = null;
+      weaveFrom(null);
+    };
     const focus = (event: FocusEvent) => {
       const tr =
         event.target instanceof Element
@@ -156,7 +178,58 @@ export function MatrixControls() {
       weaveFrom(null);
     };
 
+    const choose = () => {
+      if (!select) return;
+      const end = Number(select.value);
+      apply(
+        select.value === "" || !Number.isInteger(end)
+          ? { by: "accession" }
+          : { by: "end", end }
+      );
+    };
+
+    // The scroller's hidden edges fade, so a clipped column is never silent.
+    const scroller = wrap.querySelector<HTMLElement>(".matrix-scroll");
+    const edges = () => {
+      if (!scroller) return;
+      scroller.dataset.edges = hiddenEdges(
+        scroller.scrollLeft,
+        scroller.clientWidth,
+        scroller.scrollWidth
+      );
+    };
+    edges();
+    const resize = new ResizeObserver(edges);
+    if (scroller) resize.observe(scroller);
+
+    // Pressing a filled cell names that one interlacement and lights its
+    // end in the row's cloth.
+    const press = (event: MouseEvent) => {
+      const cell =
+        event.target instanceof Element
+          ? event.target.closest<HTMLElement>(".cell[data-e]")
+          : null;
+      const tr = cell?.closest<HTMLTableRowElement>("tbody tr");
+      if (!cell || !tr || !body.contains(tr)) return;
+      hit?.classList.remove("hit");
+      hit = cell === hit ? null : cell;
+      if (!hit) return;
+      hit.classList.add("hit");
+      weaveFrom(tr);
+      setHovered(`end:${cell.dataset.e ?? ""}`);
+      const line = wrap.querySelector<HTMLElement>("[data-draft-readout]");
+      if (line)
+        line.textContent = crossingText(
+          tr.dataset.name ?? "",
+          cell.dataset.tech ?? "",
+          cell.dataset.kind ?? ""
+        );
+    };
+
     wrap.addEventListener("click", click);
+    table.addEventListener("click", press);
+    select?.addEventListener("change", choose);
+    scroller?.addEventListener("scroll", edges, { passive: true });
     body.addEventListener("pointerover", over);
     table.addEventListener("pointerleave", leave);
     table.addEventListener("focusin", focus);
@@ -164,6 +237,10 @@ export function MatrixControls() {
     return () => {
       window.clearTimeout(timer);
       wrap.removeEventListener("click", click);
+      table.removeEventListener("click", press);
+      select?.removeEventListener("change", choose);
+      scroller?.removeEventListener("scroll", edges);
+      resize.disconnect();
       body.removeEventListener("pointerover", over);
       table.removeEventListener("pointerleave", leave);
       table.removeEventListener("focusin", focus);

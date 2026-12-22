@@ -39,7 +39,7 @@ export function SceneSlot({
         aria-hidden
         className="absolute inset-0 transition-opacity duration-(--duration-ui)"
       >
-        <ScenePoster board={board} />
+        <ScenePoster board={board} route={route} />
       </div>
       <LazySceneLoader route={route} />
       {tags.length > 0 ? <JewelTags board={board} tags={tags} /> : null}

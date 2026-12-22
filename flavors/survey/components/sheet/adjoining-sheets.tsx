@@ -24,10 +24,16 @@ const LAYOUT: readonly string[] = [
   "search",
 ];
 
+/** A cell: a 24px square in the phone strip, a ruled box in the diagram. */
+const cell =
+  "size-6 border border-rule-strong lg:size-auto lg:border-t-0 lg:border-l-0";
+
 /**
  * The adjoining-sheets diagram from a map's margin: every page as a cell of
  * a 3 by 3 grid, the current one shaded. It is a real nav landmark, so it
- * also lists every page for keyboard and screen readers.
+ * also lists every page for keyboard and screen readers. Below `lg` it folds
+ * to a strip of nine small squares in the same order, the current one
+ * filled, so a phone's first screen goes to the page and not its margin.
  */
 export function AdjoiningSheets({
   current,
@@ -38,15 +44,18 @@ export function AdjoiningSheets({
   className?: string;
 }) {
   return (
-    <nav aria-label="Adjoining sheets" className={cn("w-full", className)}>
-      <p aria-hidden className="caps mb-1.5 text-ink-faint">
+    <nav
+      aria-label="Adjoining sheets"
+      className={cn("flex w-full items-center gap-3 lg:block", className)}
+    >
+      <p aria-hidden className="caps text-ink-faint lg:mb-1.5">
         Adjoining sheets
       </p>
-      <ul className="grid grid-cols-3 border-t border-l border-rule-strong">
+      <ul className="flex gap-1 lg:grid lg:grid-cols-3 lg:gap-0 lg:border-t lg:border-l lg:border-rule-strong">
         {LAYOUT.map((key) => {
           if (key === "search") {
             return (
-              <li key={key} className="border-r border-b border-rule-strong">
+              <li key={key} className={cell}>
                 <SearchCell />
               </li>
             );
@@ -55,23 +64,23 @@ export function AdjoiningSheets({
           if (!place) return null;
           const here = current === place.href;
           return (
-            <li key={key} className="border-r border-b border-rule-strong">
+            <li key={key} className={cell}>
               <Link
                 href={place.href}
                 aria-current={here ? "page" : undefined}
                 className={cn(
-                  "flex h-full min-h-11 flex-col justify-center px-2 py-1.5 leading-tight transition-colors duration-150",
+                  "flex h-full flex-col justify-center leading-tight transition-colors duration-150 lg:min-h-11 lg:px-2 lg:py-1.5",
                   here
                     ? "bg-ink text-sheet"
                     : "text-ink fine:hover:bg-highlight fine:hover:text-water"
                 )}
               >
-                <span className="text-[0.75rem] font-medium">
+                <span className="text-[0.75rem] font-medium max-lg:sr-only">
                   {place.label}
                 </span>
                 <span
                   className={cn(
-                    "font-serif text-[0.6875rem] italic max-sm:hidden",
+                    "font-serif text-[0.6875rem] italic max-lg:hidden",
                     here ? "text-sheet/80" : "text-ink-soft"
                   )}
                 >

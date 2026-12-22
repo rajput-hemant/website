@@ -19,6 +19,9 @@ export function generateMetadata(): Promise<Metadata> {
 
 /** Ground tests: each experiment runs on its own stand; the index shows static posters only. */
 export default function LabPage() {
+  // Four stands at least, and always one free for the next article.
+  const bays = Math.max(4, labExperiments.length + 1);
+  const free = bays - labExperiments.length;
   return (
     <Page>
       <ManualHead
@@ -31,9 +34,60 @@ export default function LabPage() {
             label: "On the stand",
             value: `${labExperiments.length} ${labExperiments.length === 1 ? "test" : "tests"}`,
           },
-          { label: "Flown", value: "None" },
+          { label: "Free stands", value: String(free) },
         ]}
       />
+      <Container
+        as="section"
+        aria-labelledby="stands-heading"
+        className="mt-12"
+      >
+        <figure className="m-0">
+          <p className="label text-ink-soft">
+            <b className="font-semibold text-ink">Fig. 1</b>&nbsp;
+            <span id="stands-heading">The test stands</span>
+          </p>
+          <ol className="stands mt-4">
+            {Array.from({ length: bays }, (_, i) => {
+              const experiment = labExperiments[i];
+              const code = `GT-${pad2(i + 1)}`;
+              if (!experiment) {
+                return (
+                  <li key={code} className="stand" data-empty="">
+                    <span className="stand-bay">
+                      <span className="stand-wait">Free</span>
+                    </span>
+                    <span className="stand-plate">
+                      {code}
+                      <span className="sr-only">, free</span>
+                    </span>
+                  </li>
+                );
+              }
+              const Poster = posters[experiment.slug];
+              return (
+                <li key={code} className="stand">
+                  <Link href={`/lab/${experiment.slug}`} className="stand-fire">
+                    <span className="stand-bay">
+                      <span aria-hidden className="stand-piece">
+                        <Poster />
+                      </span>
+                      <i aria-hidden className="stand-plume" />
+                    </span>
+                    <span className="stand-plate">
+                      {code} · {experiment.title}
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ol>
+          <figcaption className="mt-3 label">
+            One article per stand, fired on its own page. A new experiment takes
+            the next free stand.
+          </figcaption>
+        </figure>
+      </Container>
       <Container className="mt-section">
         <div
           aria-hidden

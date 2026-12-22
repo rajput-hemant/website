@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { SceneView } from "@/flavors/timetable/components/site/scene-view";
 import { lineVar } from "@/flavors/timetable/components/ui/line-badge";
 import { departures } from "@/flavors/timetable/lib/board";
 import type {
@@ -27,6 +26,18 @@ export const mapSize = (network: ProjectNetwork) => ({
 });
 
 const x = (col: number) => PAD_X + col * CX;
+
+/**
+ * The heart of the network, in map px: the middle of its interchanges (or
+ * of every station when none is), where a narrow screen opens the map.
+ */
+export function mapFocusX(network: ProjectNetwork) {
+  const hubs = network.stations.filter((s) => s.interchange);
+  const set = hubs.length > 0 ? hubs : network.stations;
+  if (set.length === 0) return PAD_X;
+  const cols = set.map((s) => s.col);
+  return x((Math.min(...cols) + Math.max(...cols)) / 2);
+}
 const y = (row: number) => TOP + row * RY;
 
 /** Whether a line runs past `col` on `row`. */
@@ -63,18 +74,6 @@ export function ProjectMap({
   const lineOf = new Map(network.lines.map((line) => [line.id, line]));
   const bySlug = new Map(projects.map((p) => [p.slug, p]));
   const reach = CX * 0.36;
-
-  const poleData = {
-    "data-view-width": String(width),
-    "data-stations": JSON.stringify(
-      network.stations.map((station) => ({
-        id: `project:${station.slug}`,
-        x: x(station.col),
-        y: y(station.rows[0] ?? 0) - DOT / 2,
-        lines: station.lines.map((id) => lineOf.get(id)?.colour ?? 1),
-      }))
-    ),
-  };
 
   return (
     <>
@@ -123,25 +122,24 @@ export function ProjectMap({
           const cy = y(line.row);
           return (
             <g key={line.id} style={lineStyle(line)}>
-              <circle cx={cx} cy={cy} r="13" className="fill-(--c)" />
+              <circle cx={cx} cy={cy} r="14" className="fill-(--c)" />
               <text
                 x={cx}
                 y={cy + 4.5}
                 textAnchor="middle"
-                className="fill-badge-ink text-[13px] font-extrabold"
+                className={cn(
+                  "fill-badge-ink font-extrabold",
+                  line.code.length > 1
+                    ? "text-[11px] tracking-[-0.02em]"
+                    : "text-[13px]"
+                )}
               >
-                {line.name.charAt(0).toUpperCase()}
+                {line.code}
               </text>
             </g>
           );
         })}
       </svg>
-
-      <SceneView
-        id="pole"
-        data={poleData}
-        className="pointer-events-none absolute inset-0 z-10"
-      />
 
       <ol aria-label="Stations" className="absolute inset-0">
         {network.stations.map((station) => {
@@ -168,6 +166,7 @@ export function ProjectMap({
               <Link
                 href={`/projects/${station.slug}`}
                 transitionTypes={forwardTypes()}
+                data-transition="forward"
                 data-station={station.slug}
                 data-scene-item={`project:${station.slug}`}
                 data-scene-label={`${station.name}|${project?.year ?? ""}|${status?.label ?? ""}`}
@@ -225,9 +224,13 @@ export function LineKey({
         <li
           key={line.id}
           style={lineStyle(line)}
-          className="grid grid-cols-[2.5rem_minmax(0,1fr)] items-center gap-3"
+          className="grid grid-cols-[3rem_minmax(0,1fr)] items-center gap-3"
         >
-          <span aria-hidden className="h-2 rounded-full bg-(--c)" />
+          <span aria-hidden className="relative h-2 rounded-full bg-(--c)">
+            <span className="absolute top-1/2 left-0 grid size-6 -translate-y-1/2 place-items-center rounded-full bg-(--c) text-[0.625rem] leading-none font-extrabold text-badge-ink">
+              {line.code}
+            </span>
+          </span>
           <span className="text-sm leading-snug">
             <b className="font-extrabold">{line.name} line</b>
             {line.techs.length > 1 ? (

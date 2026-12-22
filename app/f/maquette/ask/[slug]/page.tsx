@@ -58,7 +58,7 @@ export default async function QuestionPage({
           sheet={label}
           title={
             question.by === "owner"
-              ? `A note from ${site.handle}`
+              ? `A note from ${site.name}`
               : `A question from ${visitorName(question.authorName)}`
           }
           fields={[

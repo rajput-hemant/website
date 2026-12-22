@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Ticket } from "@/flavors/timetable/components/about/ticket";
 import { CopyEmail } from "@/flavors/timetable/components/site/copy-email";
 import {
   Canopy,
@@ -7,14 +8,22 @@ import {
 } from "@/flavors/timetable/components/site/furniture";
 import { Page } from "@/flavors/timetable/components/site/page";
 import { SceneView } from "@/flavors/timetable/components/site/scene-view";
+import { PylonPoster } from "@/flavors/timetable/components/site/view-posters";
 import {
-  PostsPoster,
-  PylonPoster,
-} from "@/flavors/timetable/components/site/view-posters";
-import { ExternalLink, RichText, Tag } from "@/flavors/timetable/components/ui";
+  Container,
+  ExternalLink,
+  RichText,
+} from "@/flavors/timetable/components/ui";
 
 import { sitePage } from "@/content/site";
-import { getEducation, getProfile, getSkills } from "@/lib/data";
+import {
+  getEducation,
+  getExperience,
+  getProfile,
+  getSiteIdentity,
+  getSkills,
+} from "@/lib/data";
+import { formatMonthYear } from "@/lib/format";
 import { pageMetadata } from "@/lib/metadata";
 
 const page = sitePage("/about");
@@ -28,11 +37,18 @@ const years = (start: number | undefined, end: number) =>
 
 /** The station guide: who runs this station, its facilities, its history, and the desk. */
 export default async function AboutPage() {
-  const [profile, skills, education] = await Promise.all([
+  const [profile, skills, education, roles, site] = await Promise.all([
     getProfile(),
     getSkills(),
     getEducation(),
+    getExperience(),
+    getSiteIdentity(),
   ]);
+  const first = roles
+    .map((role) => role.startDate)
+    .sort()
+    .at(0);
+  const validFrom = first ? formatMonthYear(first) : "Today";
   const total = skills.reduce((sum, group) => sum + group.items.length, 0);
 
   return (
@@ -44,84 +60,130 @@ export default async function AboutPage() {
         lede={page.description}
         meta={[
           { label: "Based in", value: profile.location },
-          { label: "Facilities", value: `${total} skills` },
+          { label: "On the roster", value: `${total} skills` },
         ]}
         scene="about"
       />
 
-      {/* Below 640px the section head stacks its aside, which left the pylon
-          alone on a row between the heading and the bio. There it stands
-          smaller at the head's right instead, level with the kicker, and the
-          heading keeps clear of it. */}
-      <PlatformSection
-        id="guide"
-        kicker="General information"
-        title="About this station"
-        className="relative max-sm:[&_h2]:pr-14"
-        aside={
-          <SceneView
-            id="pylon"
-            poster={<PylonPoster />}
-            className="h-28 w-14 cursor-grab touch-pan-y active:cursor-grabbing max-sm:absolute max-sm:top-[calc(3px+1rem)] max-sm:right-gutter max-sm:h-20 max-sm:w-10"
+      <Container className="mt-section">
+        <h2 className="sr-only">The ticket</h2>
+        <Ticket
+          number={`${site.initials}-${first?.slice(0, 4) ?? "0000"}-0${skills.length}${education.length}`}
+          fields={[
+            { label: "Passenger", value: site.name },
+            { label: "Class", value: profile.headline },
+            { label: "From", value: profile.location },
+            { label: "Valid from", value: validFrom },
+          ]}
+        >
+          <RichText
+            value={profile.bio}
+            className="max-w-[62ch] text-lead leading-snug font-medium"
           />
-        }
-      >
-        <RichText
-          value={profile.bio}
-          className="max-w-[60ch] text-statement leading-snug font-medium tracking-[-0.01em]"
-        />
-      </PlatformSection>
+        </Ticket>
+      </Container>
 
       {skills.length > 0 ? (
         <PlatformSection
-          id="facilities"
-          kicker="Facilities"
-          title="What you'll find here"
-          aside={`${skills.length} groups, ${total} skills`}
+          id="roster"
+          kicker="Staff roster"
+          title="Who works this station"
+          className="relative max-sm:[&_h2]:pr-16"
+          aside={
+            <SceneView
+              id="pylon"
+              poster={<PylonPoster />}
+              className="h-40 w-20 cursor-grab touch-pan-y active:cursor-grabbing max-sm:absolute max-sm:top-[calc(3px+1rem)] max-sm:right-gutter max-sm:h-24 max-sm:w-12"
+            />
+          }
         >
-          <dl className="grid gap-x-6 border-t border-rule md:grid-cols-[14rem_minmax(0,1fr)]">
-            {skills.map((group) => (
-              <div
-                key={group.id}
-                data-scene-item={`facility:${group.id}`}
-                data-scene-label={`${group.title}|${group.items.length} facilities`}
-                className="contents"
-              >
-                <dt className="border-b border-rule pt-5 pb-1 text-lead font-extrabold md:py-5">
-                  {group.title}
-                </dt>
-                <dd className="flex flex-wrap gap-2 border-b border-rule pt-2 pb-5 md:py-5">
-                  {group.items.map((item) => (
-                    <Tag key={item}>{item}</Tag>
-                  ))}
-                </dd>
-              </div>
-            ))}
-          </dl>
+          <table className="w-full border-collapse text-left max-md:block">
+            <caption className="sr-only">
+              The staff roster: each duty, the skills that cover it and how many
+              are on shift.
+            </caption>
+            <thead className="max-md:sr-only">
+              <tr className="border-b-[3px] border-rule-strong font-mono text-mono-xs tracking-[0.1em] text-ink-soft uppercase">
+                <th scope="col" className="w-12 py-3 pr-4 font-semibold">
+                  Shift
+                </th>
+                <th scope="col" className="py-3 pr-4 font-semibold">
+                  Duty
+                </th>
+                <th scope="col" className="py-3 pr-4 font-semibold">
+                  On shift
+                </th>
+                <th scope="col" className="py-3 text-right font-semibold">
+                  Staff
+                </th>
+              </tr>
+            </thead>
+            <tbody className="max-md:block">
+              {skills.map((group, i) => (
+                <tr
+                  key={group.id}
+                  data-scene-item={`facility:${group.id}`}
+                  data-scene-label={`${group.title}|${group.items.length} on shift`}
+                  className="border-b border-rule align-top max-md:grid max-md:grid-cols-[3rem_minmax(0,1fr)_auto] max-md:gap-x-3 max-md:gap-y-2 max-md:py-4 fine:hover:bg-surface"
+                >
+                  <td className="py-4 pr-4 font-mono text-mono-sm font-bold max-md:p-0">
+                    {String.fromCharCode(65 + (i % 26))}
+                    {String(i + 1).padStart(2, "0")}
+                  </td>
+                  <th
+                    scope="row"
+                    className="py-4 pr-4 text-lead font-extrabold max-md:p-0"
+                  >
+                    {group.title}
+                  </th>
+                  <td className="py-4 pr-4 max-md:col-span-3 max-md:row-start-2 max-md:p-0">
+                    <ul className="flex flex-wrap gap-1.5">
+                      {group.items.map((item) => (
+                        <li
+                          key={item}
+                          className="rounded-[3px] border-[1.5px] border-rule-strong px-2 pt-1 pb-0.5 text-sm font-semibold"
+                        >
+                          {item}
+                        </li>
+                      ))}
+                    </ul>
+                  </td>
+                  <td className="py-4 text-right font-mono text-mono font-bold max-md:col-start-3 max-md:row-start-1 max-md:p-0">
+                    {group.items.length}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="mt-4 font-mono text-mono-xs text-ink-soft">
+            {skills.length} duties, {total} staff on the roster.
+          </p>
         </PlatformSection>
       ) : null}
 
       {education.length > 0 ? (
         <PlatformSection
           id="history"
-          kicker="History"
+          kicker="Previous stations"
           title="Education"
-          aside={
-            <SceneView
-              id="posts"
-              poster={<PostsPoster count={education.length} />}
-              className="h-16 w-36"
-            />
-          }
         >
-          <ol className="border-t border-rule">
+          <ol className="relative">
             {education.map((entry) => (
               <li
                 key={entry.id}
                 data-scene-item={`history:${entry.id}`}
                 data-scene-label={`${entry.degree}|${years(entry.startYear, entry.endYear)}`}
-                className="grid gap-x-6 gap-y-1 border-b border-rule py-5 sm:grid-cols-[9rem_minmax(0,1fr)_auto]"
+                className="relative grid gap-x-6 gap-y-1 py-5 pl-11 sm:grid-cols-[9rem_minmax(0,1fr)_auto]"
               >
+                {/* The old line runs down past every station it called at. */}
+                <span
+                  aria-hidden
+                  className="absolute top-0 bottom-0 left-[0.6875rem] w-1.5 bg-rule-strong [li:first-child>&]:top-6 [li:last-child>&]:bottom-auto [li:last-child>&]:h-6"
+                />
+                <span
+                  aria-hidden
+                  className="absolute top-5 left-0 size-7 rounded-full border-[4px] border-rule-strong bg-surface"
+                />
                 <span className="font-mono text-mono font-bold">
                   {years(entry.startYear, entry.endYear)}
                 </span>

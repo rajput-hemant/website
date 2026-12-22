@@ -33,7 +33,9 @@ import {
 import { kick, motionOn, settle } from "@/lib/scene/clock";
 import { tokenColor, watchTheme } from "@/lib/scene/colors";
 import { clamp, dampKey } from "@/lib/scene/math";
+import { createCssPoint, projectToCss } from "@/lib/scene/project-point";
 import { releaseGpu } from "@/lib/scene/release";
+import { useSceneSlot } from "@/lib/scene/session";
 import { input, sceneStore, type SceneState } from "@/lib/scene/store";
 import {
   createGrainPool,
@@ -54,8 +56,8 @@ const FEED = 1.7;
 const FOV = 30;
 /** The poster's drawing aspect; slots narrower than this pull the camera back. */
 const FIT_ASPECT = 560 / 460;
-const AIM = new Vector3(-0.15, 0, 0.5);
-const VIEW = new Vector3(0.36, 0.46, 0.81).normalize();
+const AIM = new Vector3(0.42, 0.05, 0.75);
+const VIEW = new Vector3(0.14, 0.62, 0.77).normalize();
 /** Peel past this and let go: the page turns to the next sheet. */
 const TURN = 0.92;
 /** The sheet-in view transition's delay (styles.css `.page-in`), in seconds. */
@@ -432,7 +434,7 @@ export function createWorld(initials: string) {
     const aspect = width / Math.max(1, height);
     camera.fov = FOV;
     camera.aspect = aspect;
-    const distance = 7 * Math.max(1, FIT_ASPECT / aspect);
+    const distance = 8.2 * Math.max(1, FIT_ASPECT / aspect);
     camera.position.copy(AIM).addScaledVector(VIEW, distance);
     camera.lookAt(AIM);
     camera.updateProjectionMatrix();
@@ -440,7 +442,50 @@ export function createWorld(initials: string) {
     settle(busy);
   }
 
-  return { root, frame, attach };
+  // DOM callouts tied to the press (scene-slot.tsx, `[data-callout]`): the
+  // drums' faces and a point on the printed sheet, projected each frame
+  // the press draws, with a leader out to the label column the poster uses.
+  const anchorP1 = new Vector3(1.2, R + 0.12, R * 0.92);
+  const anchorP2 = new Vector3(1.35, -R + 0.12, R * 0.92);
+  const anchor = new Vector3();
+  const point = createCssPoint();
+  let calloutHost: HTMLElement | null = null;
+  let callouts: HTMLElement[] = [];
+
+  function placeCallouts(camera: PerspectiveCamera, host: HTMLElement) {
+    if (host !== calloutHost) {
+      calloutHost = host;
+      callouts = [
+        ...(host
+          .closest("figure")
+          ?.querySelectorAll<HTMLElement>("[data-callout]") ?? []),
+      ];
+    }
+    if (callouts.length === 0) return;
+    const width = host.clientWidth;
+    const height = host.clientHeight;
+    // The poster sets its labels at x 444 of 560.
+    const column = width * (444 / 560);
+    camera.updateMatrixWorld();
+    for (const el of callouts) {
+      const which = el.dataset.callout;
+      if (which === "p1") anchor.copy(anchorP1);
+      else if (which === "p2") anchor.copy(anchorP2);
+      else anchor.set(W * 0.22, 0.004, S.feed + D * 0.62);
+      anchor.applyMatrix4(rig.matrixWorld);
+      projectToCss(anchor, camera, width, height, point);
+      const reach = column - point.x;
+      if (!point.visible || reach < 8) {
+        el.style.visibility = "hidden";
+        continue;
+      }
+      el.style.visibility = "";
+      el.style.transform = `translate3d(${point.x}px, ${point.y}px, 0)`;
+      el.style.setProperty("--reach", `${reach}px`);
+    }
+  }
+
+  return { root, frame, attach, placeCallouts };
 }
 
 /** A radial shade, dark at the centre, for the contact shadow plane. */
@@ -472,11 +517,14 @@ function contactShade() {
 export function World() {
   const { initials } = useSiteIdentity();
   const [w] = React.useState(() => createWorld(initials));
+  const slot = useSceneSlot();
   React.useEffect(() => w.attach(), [w]);
 
   useFrame((state, delta) => {
     if (state.camera instanceof PerspectiveCamera) {
       w.frame(state.camera, state.size.width, state.size.height, delta);
+      const host = slot?.current;
+      if (host) w.placeCallouts(state.camera, host);
     }
   });
   return (

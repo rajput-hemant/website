@@ -24,8 +24,9 @@ function labelFor(target: Element | null): string | null {
 }
 
 /**
- * The "you are here" marker follows a fine pointer: a signal-yellow dot that
- * opens into a small sign plate naming what a click does. It sits beside the
+ * The "you are here" marker follows a fine pointer: a 16px signal lamp (a
+ * yellow ring with a lit centre) that opens, over anything clickable, into
+ * a ring and a small sign plate naming what a click does. It sits beside the
  * native cursor, never replaces it, so focus rings and text selection are
  * untouched. It only animates while it catches up; with motion off it jumps.
  */
@@ -95,7 +96,9 @@ export const Cursor = React.forwardRef<CursorApi>(function Cursor(_, ref) {
       data-print="hide"
       className="group/cursor pointer-events-none fixed top-0 left-0 z-[300] hidden opacity-0 transition-opacity duration-150 data-shown:opacity-100 fine:block"
     >
-      <span className="absolute top-[10px] left-[10px] size-2 rounded-full bg-signal shadow-[0_0_0_1.5px_var(--color-signal-ink)] transition-transform duration-200 ease-enter group-data-over/cursor:scale-[0.6]" />
+      <span className="absolute top-[6px] left-[6px] grid size-4 place-items-center rounded-full border-2 border-signal shadow-[0_0_0_1px_var(--color-signal-ink),inset_0_0_0_1px_var(--color-signal-ink)] transition-transform duration-200 ease-enter group-data-over/cursor:scale-125">
+        <span className="size-1.5 rounded-full bg-signal shadow-[0_0_0_1px_var(--color-signal-ink)] transition-transform duration-200 ease-enter group-data-over/cursor:scale-0" />
+      </span>
       <span
         ref={plate}
         className="absolute top-6 left-5 origin-top-left scale-90 rounded-[3px] bg-sign px-1.5 pt-1 pb-0.5 font-mono text-[0.625rem] leading-none font-bold tracking-[0.08em] whitespace-nowrap text-signal uppercase opacity-0 transition-[opacity,scale] duration-150 ease-enter group-data-label/cursor:scale-100 group-data-label/cursor:opacity-100"

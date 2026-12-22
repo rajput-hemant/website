@@ -182,10 +182,18 @@ export function readout(flight: Flight, t: number) {
   if (t < 0 && flight.pre) {
     const year = ym(flight.t0 + Math.floor(t)).year;
     const tests = flight.pre.tests[year];
+    const text = tests ? `${tests.join(", ")} launched` : "Ground test";
     return {
       head: `Pre-launch · ${year}`,
       active: null,
-      text: tests ? `${tests.join(", ")} launched` : "Ground test",
+      text,
+      // Units that never break inside, and the short form for a phone.
+      items: [text],
+      codes: [
+        tests
+          ? `${tests.length} ground ${tests.length === 1 ? "test" : "tests"}`
+          : "Ground test",
+      ],
     };
   }
   const on = activeAt(flight, t);
@@ -193,6 +201,8 @@ export function readout(flight: Flight, t: number) {
     head: `${elapsed(t)} · ${monthLabel(flight, t)}`,
     active: `${on.length} active`,
     text: on.map((p) => `${p.code} ${p.company}`).join(", "),
+    items: on.map((p) => `${p.code} ${p.company}`),
+    codes: on.map((p) => p.code),
   };
 }
 

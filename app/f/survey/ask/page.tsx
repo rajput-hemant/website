@@ -4,6 +4,7 @@ import { ChatComposer } from "@/flavors/survey/components/ask/chat-composer";
 import { ChatFeed } from "@/flavors/survey/components/ask/chat-feed";
 import { ModerationStrip } from "@/flavors/survey/components/ask/moderation-strip";
 import { PendingThreads } from "@/flavors/survey/components/ask/pending-echo";
+import { CairnLabel } from "@/flavors/survey/components/sheet/band-lettering";
 import { GroundBand } from "@/flavors/survey/components/sheet/ground-band";
 import { SheetHead } from "@/flavors/survey/components/sheet/sheet-head";
 import { Page } from "@/flavors/survey/components/site/page";
@@ -48,7 +49,7 @@ export default async function AskPage() {
               value: (
                 <a
                   href="/ask/feed.xml"
-                  className="underline decoration-contour underline-offset-[0.35em]"
+                  className="inline-flex min-h-6 items-center underline decoration-contour underline-offset-[0.35em]"
                 >
                   RSS
                 </a>
@@ -56,43 +57,43 @@ export default async function AskPage() {
             },
           ]}
         />
-        <Container className="mt-8">
-          <GroundBand
-            relief={relief}
-            route="ask"
-            notebook={{ count: total }}
-            caption="The notebook's cairn, on the current summit"
-          />
-        </Container>
-
         <Container
           as="section"
           id="start"
           aria-label="Ask a question"
-          className="mt-section"
+          className="mt-6 sm:mt-8"
         >
-          <div className="grid gap-10 lg:grid-cols-12 lg:items-start">
-            <div className="lg:col-span-8">
+          {/* The notebook first; its cairn on the current summit beside it. */}
+          <div className="grid gap-8 lg:grid-cols-12 lg:items-start">
+            <div className="grid gap-6 lg:col-span-7">
               <ChatComposer
                 label="Write in the notebook"
                 placeholder="Ask a question…"
                 expandedPlaceholder="A question, a thought, or just hello."
                 collapsible
               />
+              <aside
+                aria-labelledby="how-heading"
+                className="border border-rule-strong p-5"
+              >
+                <h2 id="how-heading" className="caps">
+                  How the notebook works
+                </h2>
+                <ol className="mt-3 grid gap-2 font-serif text-[1.0625rem] italic">
+                  <li>Every entry is read by hand before it appears.</li>
+                  <li>I answer myself, in the same entry.</li>
+                  <li>Once approved, an entry and its replies are public.</li>
+                </ol>
+              </aside>
             </div>
-            <aside
-              aria-labelledby="how-heading"
-              className="border border-rule-strong p-5 lg:col-span-4"
-            >
-              <h2 id="how-heading" className="caps">
-                How the notebook works
-              </h2>
-              <ol className="mt-3 grid gap-2 font-serif text-[1.0625rem] italic">
-                <li>Every entry is read by hand before it appears.</li>
-                <li>I answer myself, in the same entry.</li>
-                <li>Once approved, an entry and its replies are public.</li>
-              </ol>
-            </aside>
+            <GroundBand
+              relief={relief}
+              route="ask"
+              notebook={{ count: total }}
+              caption="The notebook's cairn, on the current summit"
+              overlay={<CairnLabel relief={relief} count={total} />}
+              className="lg:col-span-5"
+            />
           </div>
           <ModerationStrip className="mt-8" />
         </Container>

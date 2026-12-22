@@ -223,6 +223,32 @@ describe("readoutPlacement", () => {
     expect(readoutPlacement(500, 100, false).anchor).toBe("start");
   });
 
+  it("rises or drops beside the lens when both sides are lettered at its centre", () => {
+    const y = screenY(100);
+    const left = { x0: 0, x1: 410, y0: y - 20, y1: y + 22 };
+    const right = { x0: 590, x1: 1030, y0: y - 20, y1: y + 22 };
+    const place = readoutPlacement(500, 100, false, [left, right]);
+    expect(place.lines[0]).not.toBe(-4);
+  });
+
+  it("keeps the readout at the projects atlas's rest clear of every name", () => {
+    const at = { x: (relief.coast + SHEET.X1) / 2, p: SHEET.BOUNDARY };
+    const avoid = sheetBoxes(relief);
+    const place = readoutPlacement(at.x, at.p, false, avoid);
+    const y = screenY(at.p);
+    const x0 = place.anchor === "start" ? at.x + place.x : at.x + place.x - 160;
+    const box = {
+      x0,
+      x1: x0 + 160,
+      y0: y + place.lines[0] - 12,
+      y1: y + place.lines[1] + 4,
+    };
+    const hits = avoid.filter(
+      (o) => o.x0 < box.x1 && box.x0 < o.x1 && o.y0 < box.y1 && box.y0 < o.y1
+    );
+    expect(hits).toHaveLength(0);
+  });
+
   it("sits beside the lens on wide screens, on the side with room", () => {
     expect(readoutPlacement(200, 100, false)).toMatchObject({
       anchor: "start",

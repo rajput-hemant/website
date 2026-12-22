@@ -23,6 +23,26 @@ import {
 } from "@/flavors/mission/lib/trajectory";
 import { cn } from "@/flavors/mission/lib/utils";
 
+/** Readout units, each kept whole, joined by dots the line may break at. */
+function Units({
+  items,
+  className,
+}: {
+  items: readonly string[];
+  className?: string | undefined;
+}) {
+  return (
+    <span className={className}>
+      {items.map((item) => (
+        <React.Fragment key={item}>
+          {" · "}
+          <span className="whitespace-nowrap">{item}</span>
+        </React.Fragment>
+      ))}
+    </span>
+  );
+}
+
 const KEYS: Record<string, number> = {
   ArrowRight: 1,
   ArrowUp: 1,
@@ -290,7 +310,13 @@ export function Trajectory({
         className
       )}
     >
-      <Heading className="flex flex-wrap justify-between gap-x-6 gap-y-1 label font-medium tracking-[0.06em] text-ink-soft lg:col-span-12">
+      <Heading
+        className={cn(
+          "flex flex-wrap justify-between gap-x-6 gap-y-1 label font-medium tracking-[0.06em] text-ink-soft lg:col-span-12",
+          // The band holds its height while the readout changes beside Fig. 1.
+          aside && "max-lg:min-h-[4.5rem] max-lg:content-start"
+        )}
+      >
         <span>
           <b className="font-semibold text-ink">Fig. {figure}</b>&nbsp;
           <span className={band ? "max-md:hidden" : undefined}>
@@ -298,14 +324,20 @@ export function Trajectory({
           </span>
         </span>
         <span aria-hidden className="text-ink tabular-nums">
-          {r.head}
+          <span className="whitespace-nowrap">{r.head}</span>
           {r.active ? (
             <>
               {" · "}
-              <em className="text-signal not-italic">{r.active}</em>
+              <em className="whitespace-nowrap text-signal not-italic">
+                {r.active}
+              </em>
             </>
-          ) : null}{" "}
-          · {r.text}
+          ) : null}
+          <Units
+            items={r.items}
+            className={band ? "max-md:hidden" : undefined}
+          />
+          {band ? <Units items={r.codes} className="md:hidden" /> : null}
         </span>
       </Heading>
       <div

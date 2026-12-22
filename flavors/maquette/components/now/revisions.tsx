@@ -9,10 +9,10 @@ export const revision = (i: number) =>
   (i >= 26 ? String(Math.floor(i / 26)) : "");
 
 /**
- * What the model is being revised for now: sheets of tracing paper laid
- * one over the last, lettered as a drawing's revision block. The newest is
- * the top sheet, full strength; the ones under it show through, fainter
- * the deeper they lie.
+ * What the model is being revised for now: sheets of tracing paper fanned
+ * across the table, lettered as a drawing's revision block. All of them are
+ * current, so all read at full strength; the newest carries the basswood
+ * edge.
  */
 export function Revisions({
   items,
@@ -28,7 +28,7 @@ export function Revisions({
           key={item.text}
           data-current={i === 0 ? "" : undefined}
           style={cssVars({ "--depth": String(i) })}
-          className="mq-sheet grid grid-cols-[4.5ch_minmax(0,1fr)] gap-x-3"
+          className="mq-sheet grid content-start gap-y-3"
         >
           <span className="num whitespace-nowrap text-cut">
             Rev. {revision(items.length - 1 - i)}
@@ -37,8 +37,8 @@ export function Revisions({
             className={cn(
               "font-display leading-snug",
               i === 0
-                ? "text-[clamp(1.375rem,1.1rem+0.9vw,1.875rem)] font-light"
-                : "text-lg text-soft"
+                ? "text-[clamp(1.375rem,1.1rem+0.9vw,1.75rem)] font-light"
+                : "text-[clamp(1.25rem,1.05rem+0.6vw,1.5rem)] font-light"
             )}
           >
             {item.link ? (

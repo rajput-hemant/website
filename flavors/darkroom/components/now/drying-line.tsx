@@ -6,7 +6,7 @@ import { cn, cssVars } from "@/flavors/darkroom/lib/utils";
 import type { Now } from "@/lib/data/types";
 import { hrefProps } from "@/lib/safe-href";
 
-import { SwingLayer } from "./swing-layer";
+import { LazySwingLayer } from "./lazy-swing-layer";
 
 const PICTURES: Archetype[] = ["sun", "hills", "doc", "terminal", "orb"];
 const TILTS = ["-1.4deg", "0.9deg", "-0.5deg", "1.3deg", "-0.9deg"];
@@ -62,7 +62,7 @@ export function DryingLine({
           </li>
         ))}
       </ol>
-      <SwingLayer />
+      <LazySwingLayer />
     </div>
   );
 }

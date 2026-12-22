@@ -1,7 +1,5 @@
 "use client";
 
-import { SceneView } from "@/flavors/timetable/components/site/scene-view";
-import { ValidatorPoster } from "@/flavors/timetable/components/site/view-posters";
 import { Button, Kbd } from "@/flavors/timetable/components/ui";
 import { playChime } from "@/flavors/timetable/lib/sound/voices";
 import { cn } from "@/flavors/timetable/lib/utils";
@@ -39,8 +37,6 @@ export type ChatComposerProps = {
   onSent?: (status: PostStatus) => void;
   /** Shows a Cancel button (and lets Escape close an empty composer). */
   onCancel?: (() => void) | undefined;
-  /** A 3D ticket validator by the send button that takes each sent notice. */
-  validator?: boolean;
   className?: string;
 };
 
@@ -59,7 +55,6 @@ export function ChatComposer({
   autoFocus = false,
   onSent,
   onCancel,
-  validator = false,
   className,
 }: ChatComposerProps) {
   const site = useSiteIdentity();
@@ -269,19 +264,11 @@ export function ChatComposer({
         <FieldError id={ids.bodyError} message={bodyError} />
         <FieldError id={ids.nameError} message={nameError} />
 
-        {/* The validator sits out here, not in the action row above: that row is hidden while the card is folded (and a send folds it), which leaves the view at 0 by 0 and the slip's drop unseen. */}
         <div className="flex items-center justify-between gap-3">
           <p className="min-w-0 font-mono text-mono-xs text-ink-faint">
             Messages are moderated before appearing. Nothing is public until
             it&rsquo;s approved.
           </p>
-          {validator ? (
-            <SceneView
-              id="validator"
-              poster={<ValidatorPoster />}
-              className="-my-1 h-11 w-12 flex-none max-sm:hidden"
-            />
-          ) : null}
         </div>
       </fieldset>
 

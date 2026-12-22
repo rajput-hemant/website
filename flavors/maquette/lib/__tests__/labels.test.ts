@@ -1,6 +1,8 @@
 import {
   placePins,
+  spreadPins,
   stackLabels,
+  stemStyle,
   terseLabels,
 } from "@/flavors/maquette/lib/scene/labels";
 import { describe, expect, it } from "vitest";
@@ -134,5 +136,63 @@ describe("a climb that rounds to where it started", () => {
     const rise = stackLabels(boxes, 2);
     expect(rise[0]).toBe(0);
     expect((boxes[1]?.y ?? 0) - (rise[1] ?? 0)).toBeCloseTo(-152.85, 2);
+  });
+});
+
+describe("spreadPins and stemStyle", () => {
+  it("leads a crowded head sideways before anything climbs, and leaves a clear one alone", () => {
+    const leads = spreadPins(
+      [
+        { x: 100, y: 200 },
+        { x: 104, y: 196 },
+        { x: 400, y: 100 },
+      ],
+      800
+    );
+    expect(leads[0]).toBe(0);
+    expect(Math.abs((leads[1] ?? 0) + 104 - 100)).toBeGreaterThanOrEqual(28);
+    expect(leads[2]).toBe(0);
+  });
+
+  it("keeps a led head on the stage", () => {
+    const leads = spreadPins(
+      [
+        { x: 0, y: 50 },
+        { x: 2, y: 50 },
+      ],
+      300
+    );
+    expect((leads[1] ?? 0) + 2).toBeGreaterThanOrEqual(0);
+  });
+
+  it("slants a led stem back to its roof", () => {
+    const straight = stemStyle(10, 20, 0, 0);
+    expect(straight.height).toBe("14.0px");
+    expect(straight.transform).toContain("rotate(0.0000rad)");
+    const led = stemStyle(10, 20, 0, 14);
+    expect(led.height).toBe(`${Math.hypot(14, 14).toFixed(1)}px`);
+    expect(led.transform).toContain(`rotate(${(Math.PI / 4).toFixed(4)}rad)`);
+  });
+});
+
+describe("placePins", () => {
+  it("never leaves a name over another pin's head", () => {
+    const placed = placePins(
+      [
+        { x: 100, y: 100, w: 120, on: false },
+        { x: 150, y: 100, w: 24, on: false },
+      ],
+      800
+    );
+    const named = placed[0];
+    const other = placed[1];
+    const overlaps =
+      !named?.terse &&
+      (other?.x ?? 0) < (named?.x ?? 0) + 120 &&
+      (named?.y ?? 0) - (named?.rise ?? 0) <
+        (other?.y ?? 0) - (other?.rise ?? 0) + 24 &&
+      (other?.y ?? 0) - (other?.rise ?? 0) <
+        (named?.y ?? 0) - (named?.rise ?? 0) + 24;
+    expect(overlaps).toBe(false);
   });
 });

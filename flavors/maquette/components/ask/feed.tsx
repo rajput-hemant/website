@@ -14,25 +14,14 @@ export function Feed({
 }) {
   if (threads.length === 0) {
     return (
-      <div
+      <p
         data-scene-item={BLANK_CARD}
-        className="rounded-[2px] bg-foam/60 px-6 py-12 text-center shadow-[inset_0_0_0_1px_var(--color-piece-edge)]"
+        className="max-w-[52ch] border-t border-line pt-4 text-soft"
       >
-        <p className="caps">Card 001 is still blank</p>
-        <p className="mt-3 font-display text-[1.625rem] leading-tight font-light tracking-[-0.02em]">
-          No comment cards on the model yet.
-        </p>
-        <p className="mx-auto mt-3 max-w-[42ch] text-soft">
-          Ask about something I built, how I work, or anything on your mind. The
-          first question could be yours.
-        </p>
-        <a
-          href="#start"
-          className="mt-6 inline-flex min-h-11 items-center font-semibold underline decoration-cut decoration-2 underline-offset-[0.3em]"
-        >
-          Ask a question
-        </a>
-      </div>
+        <span className="num text-ink">Card 001 is still blank.</span> No
+        questions on the board yet: the blank frame on the model is waiting for
+        the first one.
+      </p>
     );
   }
   return (

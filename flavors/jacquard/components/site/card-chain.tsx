@@ -89,7 +89,7 @@ export function CardChain() {
                   <span className="hidden lg:inline">{card.key}</span>
                 </span>
                 <Holes n={card.n} />
-                <span className="truncate font-mono text-[0.625rem] leading-none font-medium tracking-[0.06em] text-ink-soft uppercase transition-colors duration-(--duration-ui) ease-out group-aria-[current=page]:text-ink fine:group-hover:text-ink">
+                <span className="truncate font-mono text-[0.625rem] leading-none font-medium tracking-[0.06em] text-ink-soft uppercase transition-colors duration-(--duration-ui) ease-out group-aria-[current=page]:text-ink lg:tracking-[0.01em] fine:group-hover:text-ink">
                   {card.label}
                 </span>
               </Link>

@@ -1,5 +1,7 @@
 import {
+  crossingText,
   endTotals,
+  hiddenEdges,
   sortRows,
   type MatrixRow,
 } from "@/flavors/jacquard/lib/matrix";
@@ -39,5 +41,22 @@ describe("sortRows", () => {
 describe("endTotals", () => {
   it("counts the projects raising each end", () => {
     expect(endTotals(rows, 3)).toEqual([1, 2, 2]);
+  });
+});
+
+describe("hiddenEdges", () => {
+  it("names the edges that still hide columns", () => {
+    expect(hiddenEdges(0, 880, 880)).toBe("none");
+    expect(hiddenEdges(0, 880, 1000)).toBe("end");
+    expect(hiddenEdges(120, 880, 1000)).toBe("start");
+    expect(hiddenEdges(60, 880, 1000)).toBe("both");
+  });
+});
+
+describe("crossingText", () => {
+  it("names one interlacement", () => {
+    expect(crossingText("Lipi", "Supabase", "Data and state")).toBe(
+      "Lipi over Supabase: one data and state end raised in its pick."
+    );
   });
 });

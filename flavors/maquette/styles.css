@@ -523,34 +523,57 @@
    * before, a little off square, so the earlier ones show at its edges.
    * The top sheet (the current revision) sits square and full strength.
    */
+  /*
+   * The current revisions as sheets of tracing paper fanned across the
+   * table, each lettered and each legible: all three are current. On a
+   * phone they stack, a little askew, inside the page.
+   */
   .mq-trace {
     display: grid;
-    gap: 0;
-    max-width: 58rem;
+    gap: 1.25rem;
+    overflow-x: clip;
+    padding-block: 0.5rem 1rem;
+  }
+
+  @media (width >= 48rem) {
+    .mq-trace {
+      grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+      gap: 0;
+      padding-inline: 0.75rem;
+    }
   }
 
   .mq-sheet {
     position: relative;
     z-index: calc(20 - var(--depth, 0));
-    margin-top: -0.6rem;
     padding: 1.4rem 1.5rem 1.6rem;
-    background: color-mix(in srgb, var(--color-room) 78%, transparent);
+    background: color-mix(in srgb, var(--color-raise) 88%, transparent);
     backdrop-filter: blur(1.5px);
     border: 1px solid var(--color-line);
-    box-shadow: 0 10px 24px -20px var(--color-shade);
-    rotate: -0.5deg;
-    translate: calc(var(--depth, 0) * 0.6rem) 0;
+    box-shadow: 0 14px 28px -22px var(--color-shade);
+    rotate: -0.4deg;
     transition:
       rotate 320ms cubic-bezier(0.3, 0, 0.2, 1),
       translate 320ms cubic-bezier(0.3, 0, 0.2, 1);
   }
 
-  .mq-sheet:nth-child(odd) {
-    rotate: 0.45deg;
+  .mq-sheet:nth-child(even) {
+    rotate: 0.5deg;
+  }
+
+  @media (width >= 48rem) {
+    .mq-sheet {
+      margin-inline: -0.4rem;
+      rotate: -1.4deg;
+      translate: 0 calc(var(--depth, 0) * 0.5rem);
+    }
+
+    .mq-sheet:nth-child(even) {
+      rotate: 1.2deg;
+    }
   }
 
   .mq-sheet:first-child {
-    margin-top: 0;
     rotate: 0deg;
     background: var(--color-raise);
     box-shadow:
@@ -558,13 +581,10 @@
       0 18px 32px -24px var(--color-shade);
   }
 
-  .mq-sheet:not(:first-child) > p {
-    opacity: 0.82;
-  }
-
-  .mq-sheet:not(:first-child):hover,
-  .mq-sheet:not(:first-child):focus-within {
+  .mq-sheet:hover,
+  .mq-sheet:focus-within {
     rotate: 0deg;
+    translate: 0 -4px;
     z-index: 30;
   }
 

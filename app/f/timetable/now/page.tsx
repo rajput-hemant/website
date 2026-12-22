@@ -6,8 +6,12 @@ import {
 } from "@/flavors/timetable/components/site/furniture";
 import { Page } from "@/flavors/timetable/components/site/page";
 import { SceneView } from "@/flavors/timetable/components/site/scene-view";
-import { DrumPoster } from "@/flavors/timetable/components/site/view-posters";
+import {
+  ClockPoster,
+  DrumPoster,
+} from "@/flavors/timetable/components/site/view-posters";
 import { Container, Tag } from "@/flavors/timetable/components/ui";
+import { FlapText } from "@/flavors/timetable/components/ui/flap-text";
 import { RowFilter } from "@/flavors/timetable/components/ui/row-filter";
 
 import { sitePage } from "@/content/site";
@@ -57,34 +61,60 @@ export default async function NowPage() {
       <PlatformSection
         id="position"
         kicker="You are here"
-        title="Current position"
+        title="Service status"
       >
-        <ol className="grid gap-3 md:grid-cols-2">
-          {now.items.map((item, i) => (
-            <li
-              key={item.text}
-              data-scene-item={`now:${i}`}
-              data-scene-label={`Notice ${i + 1}|${now.items.length} in force`}
-              className="grid grid-cols-[2.5rem_minmax(0,1fr)] items-baseline gap-4 rounded-md bg-surface px-5 py-5 shadow-[inset_4px_0_0_var(--color-signal)]"
-            >
-              <span className="font-mono text-mono-sm font-bold text-ink-soft">
-                {pad2(i + 1)}
-              </span>
-              <p className="text-lead leading-snug">
-                {item.link ? (
-                  <a
-                    {...hrefProps(item.link)}
-                    className="underline decoration-rule-strong decoration-2 underline-offset-[0.22em] fine:hover:decoration-ink"
-                  >
-                    {item.text}
-                  </a>
-                ) : (
-                  item.text
-                )}
-              </p>
-            </li>
-          ))}
-        </ol>
+        <div
+          data-dark-surface
+          className="rounded-lg bg-board px-4 pb-2 text-flap shadow-board sm:px-8 dark:shadow-[0_0_0_1px_var(--color-rule)]"
+        >
+          <div className="flex items-center justify-between gap-4 border-b border-board-rule py-3 font-mono text-mono-sm font-semibold tracking-[0.1em] text-flap-soft uppercase">
+            <span>
+              Service status ·{" "}
+              <time dateTime={now.updatedAt}>{formatDate(now.updatedAt)}</time>
+            </span>
+            <SceneView
+              id="clock"
+              poster={<ClockPoster />}
+              className="size-14 flex-none"
+            />
+          </div>
+          <ol>
+            {now.items.map((item, i) => (
+              <li
+                key={item.text}
+                data-scene-item={`now:${i}`}
+                data-scene-label={`Notice ${i + 1}|${now.items.length} in force`}
+                className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-2 border-t border-board-rule py-4 first:border-t-0 sm:grid-cols-[auto_minmax(0,1fr)_auto] fine:hover:bg-[rgb(255_255_255/0.035)]"
+              >
+                <span
+                  aria-hidden
+                  style={{
+                    backgroundColor: `var(--color-line-${(i % 6) + 1})`,
+                  }}
+                  className="grid h-9 w-12 place-items-center rounded-[4px] pt-0.5 font-mono text-sm font-bold text-badge-ink"
+                >
+                  {pad2(i + 1)}
+                </span>
+                <p className="text-lead leading-snug">
+                  {item.link ? (
+                    <a
+                      {...hrefProps(item.link)}
+                      className="underline decoration-flap-soft decoration-2 underline-offset-[0.22em] fine:hover:decoration-signal"
+                    >
+                      {item.text}
+                    </a>
+                  ) : (
+                    item.text
+                  )}
+                </p>
+                <span className="justify-self-start max-sm:col-start-2 sm:justify-self-end">
+                  <FlapText text="IN SERVICE" size="sm" signal />
+                  <span className="sr-only">In service</span>
+                </span>
+              </li>
+            ))}
+          </ol>
+        </div>
       </PlatformSection>
 
       <Container

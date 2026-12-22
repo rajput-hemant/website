@@ -840,13 +840,19 @@
     border-radius: var(--radius-key);
   }
 
+  /* Names wrap at spaces only; the type steps down with a narrow strip so
+     a one-word name such as a domain fits on its line instead of breaking. */
+  .scribble {
+    container-type: inline-size;
+  }
+
   .scribble-name {
     font-family: var(--font-display);
-    font-size: 0.9375rem;
+    font-size: clamp(0.6875rem, 14.5cqi, 0.9375rem);
     font-weight: 600;
     line-height: 1.1;
     letter-spacing: 0.01em;
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
   }
 
   .scribble-year {
@@ -935,6 +941,21 @@
     padding-top: 0.25rem;
   }
 
+  /* While the tape plays, the take under the head is lit and the rest dim. */
+  .tape-section {
+    transition: opacity 200ms var(--ease-out);
+  }
+
+  .tape:has([data-take-playing]) .tape-section:not([data-take-playing]) {
+    opacity: 0.42;
+  }
+
+  .tape-section[data-take-playing] .tape-mark .glass {
+    box-shadow:
+      inset 0 0 0 1px var(--color-signal),
+      0 0 10px -2px var(--color-signal);
+  }
+
   @media (width < 64rem) {
     .tape-section {
       scroll-margin-top: calc(var(--header-height) + 1rem);
@@ -947,7 +968,14 @@
     inset: 0;
     border-radius: 50%;
     background:
-      radial-gradient(circle at 50% 22%, #6f6c66 0 5%, transparent 5.5%),
+      radial-gradient(circle at 50% 26%, #3a3936 0 5.5%, transparent 6%),
+      repeating-radial-gradient(
+          circle,
+          rgb(255 255 255 / 0.12) 0 1px,
+          transparent 1px 3px
+        )
+        center / 62% 62% no-repeat,
+      radial-gradient(circle, #d9d6cf 0 28%, #a9a69e 30%, transparent 31%),
       repeating-conic-gradient(
         from 0deg,
         rgb(255 255 255 / 0.06) 0 2.5deg,
@@ -960,9 +988,56 @@
       0 8px 14px -6px rgb(0 0 0 / 0.55);
   }
 
+  /* The printed paper roll: the roll on its spindle, a tail of paper fed. */
+  .roll-poster {
+    position: absolute;
+    inset: 3px 6px auto;
+    height: 18px;
+    border-radius: 9px;
+    background:
+      linear-gradient(
+        90deg,
+        #3a3936 0 4px,
+        transparent 4px calc(100% - 4px),
+        #3a3936 calc(100% - 4px)
+      ),
+      linear-gradient(#fbfaf6, #e4e0d5 70%, #cfcabd);
+    box-shadow:
+      inset 0 -3px 4px rgb(0 0 0 / 0.16),
+      0 0 0 1px rgb(0 0 0 / 0.18),
+      0 3px 5px -2px rgb(0 0 0 / 0.35);
+  }
+
+  .roll-poster::after {
+    content: "";
+    position: absolute;
+    top: 12px;
+    left: 9px;
+    right: 9px;
+    height: 16px;
+    border-radius: 0 0 2px 2px;
+    background:
+      repeating-linear-gradient(transparent 0 3px, rgb(0 0 0 / 0.1) 3px 4px),
+      #f1eee6;
+    clip-path: polygon(
+      0 0,
+      100% 0,
+      100% 80%,
+      85% 100%,
+      65% 82%,
+      45% 100%,
+      25% 84%,
+      0 100%
+    );
+  }
+
+  /* The native range stays for the keyboard; the wheel is its face. */
   .jog-input {
-    width: 7.5rem;
-    accent-color: var(--color-ink);
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    overflow: hidden;
   }
 
   .jog:has(+ label .jog-input:focus-visible) {
@@ -1026,6 +1101,68 @@
     stroke: var(--color-ink);
   }
 
+  /* /work's rail: a clip on the tape stood on end. */
+  .vtape-clip {
+    position: absolute;
+    inset-inline: 0;
+    display: flex;
+    justify-content: center;
+    padding-top: 0.25rem;
+    min-height: 0.375rem;
+    border-radius: 3px;
+    background: color-mix(in oklab, var(--color-lcd-ink) 55%, transparent);
+    transition: background-color 150ms var(--ease-out);
+  }
+
+  .vtape-clip[data-knob-active] {
+    background: var(--color-lcd-ink);
+    box-shadow: 0 0 0 2px var(--color-signal);
+  }
+
+  /* A row of the jack field: its legend at the left, the jacks after it. */
+  .patch-row {
+    display: grid;
+    gap: 0.5rem;
+    padding-block: 0.625rem;
+    border-top: 1px solid var(--color-seam);
+  }
+
+  @media (width >= 40rem) {
+    .patch-row {
+      grid-template-columns: 7.5rem minmax(0, 1fr);
+      gap: 1rem;
+    }
+  }
+
+  /* Legends sit over the cable, on a slip of the panel's colour. */
+  .jack-label {
+    position: relative;
+    z-index: 20;
+    padding: 0.0625rem 0.25rem;
+    border-radius: 3px;
+    background: color-mix(in oklab, var(--color-plate-2) 88%, transparent);
+  }
+
+  /* Phones and tablets: what the patched jack lit, docked over the select bank. */
+  .patch-dock {
+    position: fixed;
+    inset-inline: 1rem;
+    bottom: calc(var(--bank-height) + env(safe-area-inset-bottom) + 0.5rem);
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.5rem 0.5rem 0.5rem 0.875rem;
+    border-radius: var(--radius-mod);
+    background: var(--color-plate-2);
+    box-shadow:
+      inset 0 1px 0 var(--color-hi),
+      0 0 0 1px var(--color-seam),
+      0 10px 24px -10px rgb(0 0 0 / 0.45);
+    font-size: 0.875rem;
+    font-weight: 500;
+  }
+
   .patch-output {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
@@ -1072,7 +1209,7 @@
         rgb(196 74 56 / 0.1) 0 1px,
         transparent 1px 0.625rem
       ),
-      #f3f0e6;
+      var(--paper, #f3f0e6);
     color: #22221f;
     box-shadow: inset 0 1px 3px rgb(0 0 0 / 0.18);
     overflow: hidden;
@@ -1149,6 +1286,85 @@
     width: 2px;
     height: 100vh;
     background: rgb(196 74 56 / 0.55);
+  }
+
+  /* In Black the paper is backlit film rather than bright stock. */
+  :where([data-theme="dark"]) .chart-paper {
+    --paper: #b9b4a3;
+    box-shadow:
+      inset 0 1px 3px rgb(0 0 0 / 0.35),
+      inset 0 0 0 1px rgb(0 0 0 / 0.25);
+  }
+
+  /* The rail's chart: the paper runs down, a pen per column, today on top. */
+  .chart-v .chart-paper {
+    flex: 1;
+    min-height: 0;
+    grid-template-columns: 2.5rem minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    padding: 0.625rem 0.625rem 0.75rem 0.25rem;
+  }
+
+  .chart-v .chart-years {
+    height: auto;
+    margin: 1.5rem 0 0;
+  }
+
+  .chart-v .chart-year {
+    top: calc((1 - var(--x)) * 100%);
+    left: 0.25rem;
+    translate: 0 -50%;
+  }
+
+  .chart-v .chart-years::after {
+    top: 0;
+    right: auto;
+    left: 2.25rem;
+    width: 100vw;
+    height: 2px;
+  }
+
+  .chart-v .chart-pens {
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 0.25rem;
+  }
+
+  .chart-v .chart-pen {
+    grid-template-columns: none;
+    grid-template-rows: 1.5rem minmax(0, 1fr);
+    justify-items: center;
+    height: auto;
+  }
+
+  .chart-v .chart-pen-label {
+    font-size: 0.5625rem;
+    letter-spacing: 0.06em;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: clip;
+  }
+
+  .chart-v .chart-trace {
+    width: 100%;
+  }
+
+  .chart-v .chart-trace::before {
+    inset-block: 0;
+    left: 50%;
+    bottom: 0;
+    width: 1.5px;
+    height: auto;
+  }
+
+  .chart-v .chart-blip {
+    top: calc((1 - var(--x)) * 100%);
+    bottom: auto;
+    left: 50%;
+    width: min(100%, 1.5rem);
+    height: 7px;
+    translate: 0 -50%;
+    clip-path: polygon(0 0, 100% 50%, 0 100%, 0 78%, 70% 50%, 0 22%);
   }
 
   /* Ask, the talkback: a big latching Talk key and an On air lamp. */
@@ -1340,6 +1556,31 @@
     font-weight: 600;
     letter-spacing: 0.06em;
     color: #1a1a18;
+  }
+
+  /* The resume rail's cue list: a track box and its title per row. */
+  .cue-row {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    padding: 0.25rem 0.375rem;
+    border-radius: 4px;
+    font-size: 0.875rem;
+    font-weight: 500;
+    transition: background-color 150ms var(--ease-out);
+  }
+
+  .cue-row .track-no {
+    margin: 0;
+    border-color: currentColor;
+    color: inherit;
+    font-family: var(--font-display);
+    font-size: 0.6875rem;
+  }
+
+  .cue-row[data-knob-active],
+  .cue-row:hover {
+    background: color-mix(in oklab, var(--color-signal) 16%, transparent);
   }
 
   .track-no {

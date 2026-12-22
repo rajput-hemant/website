@@ -285,11 +285,20 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
           <span />
         )}
         <div className="col-span-2 row-start-2 flex items-center justify-center gap-3">
-          <NavToggle
-            key={project.slug}
-            prev={prev && `/projects/${prev.slug}`}
-            next={next && `/projects/${next.slug}`}
-          />
+          <span className="grid justify-items-center gap-0.5">
+            <NavToggle
+              key={project.slug}
+              prev={prev && `/projects/${prev.slug}`}
+              next={next && `/projects/${next.slug}`}
+            />
+            <span
+              aria-hidden
+              className="legend flex w-32 justify-between px-2 text-[0.625rem]"
+            >
+              <span>Prev</span>
+              <span>Next</span>
+            </span>
+          </span>
           <Link href="/projects" transitionTypes={backTypes()} className="key">
             All presets
           </Link>

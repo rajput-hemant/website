@@ -19,7 +19,9 @@ const slugOf = (target: EventTarget | null) =>
 /**
  * Ties the drawing list to the chest: pointing at or focusing a drawing in
  * the list lifts its sheet when its drawer is out, or marks the drawer that
- * files it when it is in, and a `#project-<slug>` link opens that drawer.
+ * files it when it is in, following a drawing pulls its drawer (so the sheet
+ * can morph into the project page), and a `#project-<slug>` link opens that
+ * drawer.
  * Listeners only; nothing runs while the page is still.
  */
 export function ChestSync({ listId = "projects" }: { listId?: string }) {
@@ -51,7 +53,18 @@ export function ChestSync({ listId = "projects" }: { listId?: string }) {
       const { drawer } = sheetFor(decodeURIComponent(slug));
       if (drawer) drawer.open = true;
     };
+    // Following a drawing from the list pulls its drawer first, so its sheet
+    // is on the page to morph into the project's viewport (sheet-morph).
+    const pull = (event: MouseEvent) => {
+      if (event.button !== 0 || event.metaKey || event.ctrlKey) return;
+      if (event.shiftKey || event.altKey) return;
+      const slug = slugOf(event.target);
+      if (!slug) return;
+      const { drawer } = sheetFor(slug);
+      if (drawer && !drawer.open) drawer.open = true;
+    };
     openFromHash();
+    list.addEventListener("click", pull);
     list.addEventListener("pointerover", light);
     list.addEventListener("focusin", light);
     list.addEventListener("pointerleave", clear);
@@ -59,6 +72,7 @@ export function ChestSync({ listId = "projects" }: { listId?: string }) {
     window.addEventListener("hashchange", openFromHash);
     return () => {
       clear();
+      list.removeEventListener("click", pull);
       list.removeEventListener("pointerover", light);
       list.removeEventListener("focusin", light);
       list.removeEventListener("pointerleave", clear);

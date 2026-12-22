@@ -103,6 +103,32 @@ test.describe("surface: the console", () => {
     await expect(keys.first()).toHaveAttribute("aria-current", "location");
   });
 
+  test("Play runs the tape: the counter advances and the take is lit", async ({
+    page,
+  }) => {
+    const project = projects.find((p) => projectSections(p).length > 1);
+    test.skip(!project, "no project with two or more sections");
+    if (!project) return;
+    await gotoSettled(page, `/projects/${project.slug}`);
+    const jog = page.getByRole("slider", { name: "Jog" });
+    await expect(jog).toHaveAttribute("aria-valuetext", /^00:00 of /);
+    const play = page.getByRole("button", { name: "Play" });
+    await play.click();
+    await expect(page.getByRole("button", { name: "Stop" })).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
+    await expect(page.locator("[data-take-playing]")).toHaveCount(1);
+    // Real time: after two seconds the head is past 00:01.
+    await expect(jog).toHaveAttribute("aria-valuetext", /^00:0[2-9] of /, {
+      timeout: 6_000,
+    });
+    const value = Number(await jog.inputValue());
+    expect(value).toBeGreaterThan(0);
+    await page.getByRole("button", { name: "Stop" }).click();
+    await expect(page.locator("[data-take-playing]")).toHaveCount(0);
+  });
+
   test("plugging a skill lights every project that lists it", async ({
     page,
   }) => {

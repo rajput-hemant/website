@@ -51,7 +51,9 @@ export function SceneSlot({
         </div>
         <LazySceneLoader route={route} />
       </div>
-      <figcaption className="mt-2 max-w-[30ch] text-sm leading-snug text-ink-soft">
+      {/* The scene's one-time "drag to turn" hint, under the cloth. */}
+      <div data-scene-hint className="h-5 min-w-0" />
+      <figcaption className="mt-0.5 max-w-[30ch] text-sm leading-snug text-ink-soft">
         {caption}
       </figcaption>
     </figure>

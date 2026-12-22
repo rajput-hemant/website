@@ -4,6 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import type { CssVars } from "@/flavors/calibre/lib/css-vars";
 import { detent } from "@/flavors/calibre/lib/detent";
+import { onPickJewel } from "@/flavors/calibre/lib/scene/pick";
 import { encodeBoard, jewelItem } from "@/flavors/calibre/lib/scene/poses";
 import { cn } from "@/flavors/calibre/lib/utils";
 
@@ -64,6 +65,24 @@ export function RegisterCase({
     span: PER_JEWEL * Math.max(1, count - 1),
   });
   const { setValue, surfaceRef } = crown;
+  // The bezel itself turns too: drag the band round (a finger swipes it
+  // sideways) and the stones follow, a click per stone. The crown's slider
+  // stays the one control; this is a second handle on the same value.
+  const last = Math.max(0, count - 1);
+  const { surfaceRef: bandRef, dragging: bandDragging } = useDragValue({
+    min: 0,
+    max: last,
+    step: 1,
+    value: last - index,
+    onChange: (next) => {
+      setTurned(true);
+      setIndex(last - next);
+      void detent();
+    },
+    axis: "angle",
+    angleSpan: (360 / Math.max(1, count)) * Math.max(1, last),
+    span: PER_JEWEL * Math.max(1, last),
+  });
 
   // The movement turns with the bezel and lights the jewel at XII.
   React.useEffect(() => {
@@ -87,6 +106,12 @@ export function RegisterCase({
       if (Number.isInteger(i)) row.dataset.sceneItem = jewelItem(i + 1);
     }
   }, []);
+
+  // A jewel clicked in the movement itself turns to twelve.
+  React.useEffect(
+    () => onPickJewel((n) => setValue(Math.min(count, n) - 1)),
+    [count, setValue]
+  );
 
   // A wheel over the crown turns it a click per notch; the page scrolls
   // everywhere else.
@@ -126,36 +151,45 @@ export function RegisterCase({
   return (
     <div
       data-register
-      className="@container/register mx-auto w-full max-w-[min(46rem,calc(100svh-12rem))] min-w-[min(100%,20rem)]"
+      className="@container/register mx-auto w-full max-w-[min(46rem,calc(100svh-17rem),calc(100%-2.5rem))] min-w-[min(100%-2.5rem,20rem)]"
       style={vars}
     >
       <div ref={caseRef} className="relative aspect-square w-full">
         {/* The band: a rhodium bezel with minute ticks, set with stones. */}
-        <svg
-          viewBox="0 0 600 600"
+        <div
+          ref={bandRef}
           aria-hidden
-          focusable="false"
-          className="bezel absolute inset-0 block size-full rounded-full shadow-case"
+          className={cn(
+            "absolute inset-0 rounded-full fine:cursor-grab",
+            bandDragging && "fine:cursor-grabbing"
+          )}
         >
-          <circle className="band" cx="300" cy="300" r="296" />
-          <circle className="well" cx="300" cy="300" r="238" />
-          {Array.from({ length: 60 }, (_, i) => {
-            const a = ((i * 6 - 90) * Math.PI) / 180;
-            const r0 = i % 5 === 0 ? 246 : 242;
-            return (
-              <line
-                key={i}
-                className="tick"
-                x1={300 + Math.cos(a) * r0}
-                y1={300 + Math.sin(a) * r0}
-                x2={300 + Math.cos(a) * 238}
-                y2={300 + Math.sin(a) * 238}
-                strokeWidth={i % 5 === 0 ? 2 : 1}
-                strokeOpacity={0.6}
-              />
-            );
-          })}
-        </svg>
+          <svg
+            viewBox="0 0 600 600"
+            aria-hidden
+            focusable="false"
+            className="bezel absolute inset-0 block size-full rounded-full shadow-case"
+          >
+            <circle className="band" cx="300" cy="300" r="296" />
+            <circle className="well" cx="300" cy="300" r="238" />
+            {Array.from({ length: 60 }, (_, i) => {
+              const a = ((i * 6 - 90) * Math.PI) / 180;
+              const r0 = i % 5 === 0 ? 246 : 242;
+              return (
+                <line
+                  key={i}
+                  className="tick"
+                  x1={300 + Math.cos(a) * r0}
+                  y1={300 + Math.sin(a) * r0}
+                  x2={300 + Math.cos(a) * 238}
+                  y2={300 + Math.sin(a) * 238}
+                  strokeWidth={i % 5 === 0 ? 2 : 1}
+                  strokeOpacity={0.6}
+                />
+              );
+            })}
+          </svg>
+        </div>
         {/* The window, with the movement in it. */}
         <div className="absolute inset-[13%] overflow-hidden rounded-full bg-well">
           {children}
@@ -205,33 +239,40 @@ export function RegisterCase({
         </label>
       </div>
 
-      <div className="mt-6 flex items-center justify-center gap-3">
+      {/*
+        The controls, under the case. On a narrow case they flank the
+        selected jewel's card, so case, card and crown share one screen.
+      */}
+      <div className="mt-5 flex items-center justify-between gap-2 @[34rem]/register:justify-center @[34rem]/register:gap-3">
         <button
           type="button"
           onClick={() => setValue(index - 1)}
           disabled={index === 0}
-          className="press inline-flex min-h-11 items-center gap-2 rounded-full px-4 spec text-spec-lg text-ink shadow-[inset_0_0_0_1px_var(--color-line-strong)] transition-[color,box-shadow,opacity] duration-(--duration-ui) disabled:opacity-40 fine:enabled:hover:shadow-[inset_0_0_0_1px_var(--color-ink)]"
+          className={TURN}
         >
-          <span aria-hidden>↺</span> Turn back
+          <span aria-hidden>↺</span>
+          <span className="sr-only @[34rem]/register:not-sr-only">
+            Turn back
+          </span>
         </button>
-        <p aria-hidden className="spec">
+        <p aria-hidden className="hidden spec @[34rem]/register:block">
           <span className="hidden fine:inline">drag the crown</span>
           <span className="fine:hidden">or swipe the crown</span>
         </p>
+        <div className="min-w-0 flex-1 @[34rem]/register:hidden">
+          <DialCard jewel={current} count={count} />
+        </div>
         <button
           type="button"
           onClick={() => setValue(index + 1)}
           disabled={index === count - 1}
-          className="press inline-flex min-h-11 items-center gap-2 rounded-full px-4 spec text-spec-lg text-ink shadow-[inset_0_0_0_1px_var(--color-line-strong)] transition-[color,box-shadow,opacity] duration-(--duration-ui) disabled:opacity-40 fine:enabled:hover:shadow-[inset_0_0_0_1px_var(--color-ink)]"
+          className={TURN}
         >
-          Turn on <span aria-hidden>↻</span>
+          <span className="sr-only @[34rem]/register:not-sr-only">Turn on</span>
+          <span aria-hidden>↻</span>
         </button>
       </div>
 
-      {/* Below the case when the dial is too small to read in. */}
-      <div className="mt-6 @[34rem]/register:hidden">
-        <DialCard jewel={current} count={count} />
-      </div>
       <p aria-live="polite" className="sr-only">
         {turned ? valueText : ""}
       </p>
@@ -240,6 +281,9 @@ export function RegisterCase({
 }
 
 const stoneVars = (i: number): CssVars => ({ "--i": i });
+
+const TURN =
+  "press inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-full spec text-spec-lg text-ink shadow-[inset_0_0_0_1px_var(--color-line-strong)] transition-[color,box-shadow,opacity] duration-(--duration-ui) disabled:opacity-40 @[34rem]/register:px-4 fine:enabled:hover:shadow-[inset_0_0_0_1px_var(--color-ink)]";
 
 function DialCard({
   jewel,
@@ -258,27 +302,44 @@ function DialCard({
         "register-card grid justify-items-center text-center",
         inDial
           ? "pointer-events-auto size-full content-center rounded-full px-[12%]"
-          : "engraving rounded-[3px] px-5 py-6"
+          : "engraving rounded-[3px] px-3 py-2.5"
       )}
     >
       <p className="spec">
         Jewel {pad2(jewel.n)} of {count}
         {jewel.year ? ` · ${jewel.year}` : ""}
       </p>
-      <h2 className="mt-2 text-[clamp(1.75rem,1.2rem+1.6vw,2.5rem)] leading-[1.02] [overflow-wrap:anywhere]">
+      <h2
+        className={cn(
+          "leading-[1.02] [overflow-wrap:anywhere]",
+          inDial
+            ? "mt-2 text-[clamp(1.75rem,1.2rem+1.6vw,2.5rem)]"
+            : "mt-1 text-[1.5rem]"
+        )}
+      >
         {jewel.name}
       </h2>
-      <p className="mt-2 line-clamp-3 max-w-[30ch] text-sm text-soft">
-        {jewel.tagline}
-      </p>
-      <p className="mt-3 inline-flex items-center gap-2 spec text-ink">
+      {inDial ? (
+        <p className="mt-2 line-clamp-3 max-w-[30ch] text-sm text-soft">
+          {jewel.tagline}
+        </p>
+      ) : null}
+      <p
+        className={cn(
+          "inline-flex items-center gap-2 spec text-ink",
+          inDial ? "mt-3" : "mt-1"
+        )}
+      >
         <span aria-hidden className="pip" data-pip={jewel.pip} />
         {jewel.state}
       </p>
       <Link
         href={`/projects/${jewel.slug}`}
         transitionTypes={forwardTypes()}
-        className="mt-3 inline-flex min-h-11 items-center spec text-spec-lg text-steel underline decoration-current underline-offset-[0.45em] transition-[color] duration-(--duration-ui) fine:hover:text-ink"
+        className={cn(
+          "inline-flex min-h-11 items-center spec text-spec-lg text-steel underline decoration-current underline-offset-[0.45em] transition-[color] duration-(--duration-ui) fine:hover:text-ink",
+          inDial ? "mt-3" : "-mb-1.5"
+        )}
       >
         Under the loupe{" "}
         <span aria-hidden className="ml-1.5">

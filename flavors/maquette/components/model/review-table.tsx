@@ -49,7 +49,8 @@ function showEntry(id: string) {
 }
 
 /**
- * A review table: the page's cards (Ask) or test blocks (Lab) set out on a
+ * A review table: the page's cards (Ask), test blocks (Lab) or sample
+ * boards (About) set out on a
  * site of their own, as cards are pinned to a model at a crit. Each stands
  * in its material and carries a numbered pin; pointing at or focusing its
  * entry in the list lifts it, and clicking it on the model picks it: a
@@ -67,7 +68,7 @@ export function ReviewTable({
   stageClassName,
   legend,
 }: {
-  route: "ask" | "lab";
+  route: "ask" | "lab" | "about";
   items: readonly ReviewItem[];
   size: { cols: number; rows: number };
   label: string;

@@ -70,6 +70,8 @@ const WEAVE_SECONDS = 0.9;
 /** Loom-state cloth is the same in both themes; only the light changes. */
 const WEFT = "#cdccc4";
 const WARP = "#2b2e33";
+/** Bare warp below the fell by night: the day warp's value turned over. */
+const LOOSE_NIGHT = "#c9ccd6";
 const LABEL = "#b8393f";
 /** The heddle frame: wire heddles on two shafts, in walnut frames. */
 const HEDDLES = 26;
@@ -154,6 +156,7 @@ export function createWorld(
     uSag: { value: 0 },
     uWeft: { value: new Color(WEFT) },
     uWarp: { value: new Color(WARP) },
+    uLoose: { value: new Color(WARP) },
     uLabel: { value: new Color(LABEL) },
     uYarn: { value: YARNS.map((c) => new Color(c)) },
     uSky: { value: new Color() },
@@ -300,6 +303,7 @@ export function createWorld(
     uniforms.uSky.value.set(set.sky).multiplyScalar(s.sky * s.k);
     uniforms.uFloor.value.set(set.floor).multiplyScalar(s.floor * s.k);
     uniforms.uSun.value.set(set.sun).multiplyScalar(s.sun * s.k);
+    uniforms.uLoose.value.set(dark ? LOOSE_NIGHT : WARP);
     hemi.color.set(set.sky);
     hemi.groundColor.set(set.floor);
     hemi.intensity = dark ? 0.9 : 1.3;

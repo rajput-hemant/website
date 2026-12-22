@@ -33,6 +33,9 @@ export function Caseback({
   className?: string;
 }) {
   const lines = threads.slice(0, RINGS);
+  // An empty book engraves one sample line, which takes the reader to the
+  // order form: the caseback is the empty state, and the only one.
+  const sample = lines.length === 0 && !centre;
   return (
     <figure className={cn("mx-auto w-full max-w-[34rem]", className)}>
       <svg
@@ -53,21 +56,41 @@ export function Caseback({
               d={ringPath(OUTER - i * STEP - FONT * 0.35)}
             />
           ))}
+          {sample ? (
+            <path id="ring-sample" d={ringPath(OUTER - FONT * 0.35)} />
+          ) : null}
         </defs>
         <circle cx="50" cy="50" r="49.4" className="caseback-rim" />
         <circle cx="50" cy="50" r="47.6" className="caseback-plate" />
         {/* Empty rings wait for the lines still to come. */}
-        {Array.from({ length: RINGS - lines.length }, (_, k) => (
-          <circle
-            key={k}
-            cx="50"
-            cy="50"
-            r={OUTER - (lines.length + k) * STEP + 1.6}
-            fill="none"
-            className="stroke-line"
-            strokeWidth="0.2"
-          />
-        ))}
+        {sample ? (
+          <a
+            href="#start"
+            data-focus-composer
+            className="caseback-line caseback-sample"
+          >
+            <text fontSize={FONT} className="font-spec" letterSpacing="0.5">
+              <textPath href="#ring-sample">
+                YOUR QUESTION HERE · WRITE IT IN THE BOOK ABOVE AND IT IS CUT ON
+                THIS RING ·
+              </textPath>
+            </text>
+          </a>
+        ) : null}
+        {Array.from(
+          { length: RINGS - lines.length - (sample ? 1 : 0) },
+          (_, k) => (
+            <circle
+              key={k}
+              cx="50"
+              cy="50"
+              r={OUTER - (lines.length + (sample ? 1 : 0) + k) * STEP + 1.6}
+              fill="none"
+              className="stroke-line"
+              strokeWidth="0.2"
+            />
+          )
+        )}
         {lines.map((thread, i) => {
           const r = OUTER - i * STEP;
           const room = Math.floor((2 * Math.PI * r * 0.92) / (FONT * 0.56));

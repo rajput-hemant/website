@@ -194,7 +194,12 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
                 aria-label={section.heading ?? `Field notes, part ${i + 1}`}
                 className={stationClass}
               >
-                {margin(section.id, "Field notes · bearing 000°")}
+                {margin(
+                  section.id,
+                  sections.length > 1
+                    ? `Field notes, ${i + 1} of ${sections.length}`
+                    : "Field notes"
+                )}
                 <div className="ruled max-w-[62ch]">
                   {section.heading ? (
                     <h3 className="font-display text-lead">

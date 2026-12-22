@@ -2,27 +2,19 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { views } from "..";
-import { createPosts, createPylon } from "../about";
-import { createInfoSign, createValidator } from "../ask";
+import { createPylon } from "../about";
+import { createInfoSign } from "../ask";
 import { createYearDrum } from "../now";
 import { createBogie, createTicket } from "../project";
-import {
-  createBufferStop,
-  createLevers,
-  createPrinter,
-  createTurntable,
-} from "../yard";
+import { createBufferStop, createLevers, createTurntable } from "../yard";
 
 const factories = {
   ticket: createTicket,
   bogie: createBogie,
   pylon: createPylon,
-  posts: createPosts,
   drum: createYearDrum,
   info: createInfoSign,
-  validator: createValidator,
   turntable: createTurntable,
-  printer: createPrinter,
   levers: createLevers,
   buffer: createBufferStop,
 };

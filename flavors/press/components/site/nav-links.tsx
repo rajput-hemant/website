@@ -7,7 +7,10 @@ import { cn } from "@/flavors/press/lib/utils";
 import { pad2 } from "@/lib/pad2";
 import { isActivePath, usePublicPathname } from "@/lib/public-pathname";
 
-/** Sheets 2 to 5. The current sheet is underlined in pink, like a mark on the proof. */
+/**
+ * Sheets 2 to 5. The current sheet is underlined in the blue plate (pink
+ * alone is under 3:1 on the stock); a pointer marks the others in pink.
+ */
 export function NavLinks({ className }: { className?: string }) {
   const pathname = usePublicPathname();
   return (
@@ -25,7 +28,7 @@ export function NavLinks({ className }: { className?: string }) {
             <span className="slug text-[0.625rem] text-ink-soft" aria-hidden>
               {pad2(item.n)}
             </span>
-            <span className="underline decoration-transparent decoration-3 underline-offset-[0.45em] transition-[text-decoration-color] duration-(--duration-ui) group-aria-[current=page]:decoration-pink fine:group-hover:decoration-pink">
+            <span className="underline decoration-transparent decoration-3 underline-offset-[0.45em] transition-[text-decoration-color] duration-(--duration-ui) group-aria-[current=page]:decoration-blue fine:group-hover:decoration-pink">
               {item.label}
             </span>
           </Link>

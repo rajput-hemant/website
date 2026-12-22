@@ -57,7 +57,10 @@
   --color-scene-tray: light-dark(#dfe4e8, #4a1a12);
   --color-scene-paper: light-dark(#ffffff, #ffe9dc);
   --color-scene-light: light-dark(#f4f7f9, #ff5a3c);
-  --color-scene-sky: light-dark(#ffffff, #ff3b1f);
+  --color-scene-sky: light-dark(#ffffff, #c9442c);
+  /* The lamp's grade on the print, read as a level: near-monochrome warm
+     under the safelight, a light touch on the light table. */
+  --color-scene-tint: light-dark(#666666, #d9d9d9);
   --color-scene-floor: light-dark(#8d989f, #1a0503);
   --color-scene-glint: light-dark(#6b7278, #ff9a78);
   /* The light table lights the tray from below; the safelight never does. */
@@ -399,6 +402,33 @@
     .frame-caption {
       letter-spacing: 0.04em;
     }
+
+    /* Three to a strip leaves no room for a name on the rebate, so on a
+       phone the caption is written on the sheet under its frame, whole,
+       over as many lines as it needs. */
+    .frame:not(.table-frame) {
+      padding-bottom: 2.6rem;
+    }
+
+    .frame-band.bot .frame-caption {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+    }
+
+    .frame-band.bot .frame-caption,
+    .table-frame .frame-caption {
+      overflow: visible;
+      padding: 6px 0 0;
+      font-size: 11px;
+      line-height: 1.15;
+      text-align: left;
+      text-overflow: clip;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      text-wrap: balance;
+    }
   }
 
   /* The three densities, used by every picture's shapes. */
@@ -559,6 +589,18 @@
     align-items: flex-end;
     padding: 0 2.25rem 5px;
     outline: none;
+  }
+
+  @media (width < 48rem) {
+    .table-frame {
+      grid-template-areas: "top" "pic" "bot" "cap";
+    }
+
+    .table-frame .frame-link {
+      grid-area: cap;
+      align-items: flex-start;
+      padding: 0;
+    }
   }
 
   .frame-link::after {
@@ -937,6 +979,112 @@
       animation-timeline: view();
       animation-range: entry 0% entry 70%;
     }
+  }
+
+  /* A strip of tape across the bench, written on: home's section steps. */
+  .tape {
+    display: inline-flex;
+    align-items: center;
+    min-height: 1.75rem;
+    padding: 0 0.6rem;
+    rotate: -1.2deg;
+    background: color-mix(in srgb, var(--color-grease) 16%, var(--color-raise));
+    box-shadow: inset 0 0 0 1px
+      color-mix(in srgb, var(--color-grease) 30%, transparent);
+    color: var(--color-ink);
+  }
+
+  /* The small baths on home: a tray seen from above at an angle, the
+     liquid in it, and a print that lifts out when the bath is pointed at
+     or focused. CSS 3D only; the developer beside them is the live tray. */
+  .bath {
+    position: relative;
+    display: grid;
+    gap: 0.75rem;
+    padding: 0.875rem 1rem 1.125rem;
+    border-radius: 3px;
+    background: var(--color-raise);
+    box-shadow: inset 0 0 0 1px var(--color-line);
+    transition: box-shadow var(--duration-ui) var(--ease-out);
+  }
+
+  .bath:focus-visible,
+  .bath:hover {
+    box-shadow: inset 0 0 0 1px var(--color-grease);
+  }
+
+  .bath-well {
+    display: block;
+    perspective: 700px;
+    perspective-origin: 50% -40%;
+    padding: 0.25rem 0.5rem 0.75rem;
+  }
+
+  .bath-liquid {
+    position: relative;
+    display: grid;
+    place-items: center;
+    aspect-ratio: 16 / 7;
+    transform: rotateX(38deg);
+    transform-style: preserve-3d;
+    border: 0.5rem solid var(--color-strip);
+    border-radius: 6px;
+    background:
+      radial-gradient(
+        120% 90% at 30% 20%,
+        color-mix(in srgb, var(--color-grease) 22%, transparent),
+        transparent 60%
+      ),
+      color-mix(in srgb, var(--color-strip) 70%, var(--color-ground));
+    box-shadow:
+      0 18px 26px -18px rgb(0 0 0 / 0.6),
+      inset 0 0 18px rgb(0 0 0 / 0.35);
+  }
+
+  .bath-print {
+    grid-area: 1 / 1;
+    width: 54%;
+    aspect-ratio: 3 / 2;
+    border: 4px solid var(--color-scene-paper);
+    background: var(--color-scene-paper);
+    box-shadow: 0 6px 10px -6px rgb(0 0 0 / 0.5);
+    transform: translateZ(1px);
+    transition: transform 420ms var(--ease-out);
+  }
+
+  .bath-note {
+    display: flex;
+    flex-direction: column;
+    padding: 0.4rem 0.6rem;
+    color: #1c0f0a;
+  }
+
+  .bath-fan {
+    position: relative;
+    overflow: hidden;
+    width: 40%;
+    transform: translateX(calc((var(--i, 0) - 1) * 46%))
+      rotate(calc((var(--i, 0) - 1) * 7deg)) translateZ(1px);
+  }
+
+  @media (hover: hover) {
+    [data-motion="on"] .bath:hover .bath-print {
+      transform: translateZ(40px) rotateX(-18deg);
+    }
+
+    [data-motion="on"] .bath:hover .bath-fan {
+      transform: translateX(calc((var(--i, 0) - 1) * 58%))
+        rotate(calc((var(--i, 0) - 1) * 10deg)) translateZ(40px) rotateX(-18deg);
+    }
+  }
+
+  [data-motion="on"] .bath:focus-visible .bath-print {
+    transform: translateZ(40px) rotateX(-18deg);
+  }
+
+  [data-motion="on"] .bath:focus-visible .bath-fan {
+    transform: translateX(calc((var(--i, 0) - 1) * 58%))
+      rotate(calc((var(--i, 0) - 1) * 10deg)) translateZ(40px) rotateX(-18deg);
   }
 
   /* The binder's index card on /about: ruled card stock. */

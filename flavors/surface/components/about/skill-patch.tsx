@@ -124,7 +124,7 @@ export function SkillPatch({
     <div
       data-patch={patched === null ? undefined : "on"}
       className={cn(
-        "grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,16rem)]",
+        "grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,17rem)] xl:items-start",
         className
       )}
     >
@@ -136,16 +136,17 @@ export function SkillPatch({
             <span data-bus className="jack-socket" />
           </span>
         </div>
-        <div className="grid gap-5 sm:grid-cols-2">
+        <div className="grid">
           {map.groups.map((group, g) => (
             <div
               key={group.id}
               role="group"
               aria-labelledby={`jacks-${group.id}`}
+              className="patch-row"
             >
               <h3
                 id={`jacks-${group.id}`}
-                className="legend mb-2.5 border-b border-seam pb-1.5 text-[0.6875rem]"
+                className="legend pt-2.5 text-[0.6875rem]"
               >
                 {group.title}
               </h3>
@@ -197,7 +198,10 @@ export function SkillPatch({
         </span>
       </div>
 
-      <div className="patch-outputs mod grid content-start gap-4 p-4 sm:p-5">
+      <div
+        id="patch-outputs"
+        className="patch-outputs mod grid scroll-mt-28 content-start gap-4 p-4 sm:p-5 xl:sticky xl:top-[calc(var(--header-height)+1rem)]"
+      >
         <p className="legend text-[0.6875rem]">Outputs</p>
         <p role="status" className="text-sm text-ink-2">
           {status}
@@ -230,7 +234,7 @@ export function SkillPatch({
                           <span className="block truncate font-medium">
                             {output.label}
                           </span>
-                          <span className="block truncate text-[0.8125rem] text-ink-2">
+                          <span className="block truncate text-[0.8125rem] text-ink-2 xl:hidden">
                             {output.detail}
                           </span>
                         </Link>

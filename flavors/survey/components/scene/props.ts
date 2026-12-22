@@ -392,7 +392,7 @@ export function createProps(scene: Scene, palette: PropPalette) {
     watchHidden();
   }
 
-  // A filter that hides a row sinks its marker; see `watchHidden`.
+  // A filter that hides a row, or dims a site on the atlas, sinks its marker; see `watchHidden`.
   let observer: MutationObserver | null = null;
   const markSunk = () => {
     for (const item of live) {
@@ -403,7 +403,7 @@ export function createProps(scene: Scene, palette: PropPalette) {
       );
       item.sunk =
         els.length > 0 &&
-        [...els].every((el) => el.closest("[hidden]") !== null);
+        [...els].every((el) => el.closest("[hidden],[data-dim]") !== null);
     }
     kick();
   };
@@ -416,7 +416,7 @@ export function createProps(scene: Scene, palette: PropPalette) {
     observer.observe(document.body, {
       subtree: true,
       attributes: true,
-      attributeFilter: ["hidden"],
+      attributeFilter: ["hidden", "data-dim"],
     });
   }
 

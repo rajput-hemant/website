@@ -14,6 +14,7 @@ import {
   revision,
 } from "@/flavors/mission/lib/flight";
 import { qualifications } from "@/flavors/mission/lib/qualifications";
+import { cn } from "@/flavors/mission/lib/utils";
 
 import { sitePage } from "@/content/site";
 import {
@@ -42,6 +43,128 @@ const IN_FOOTER = new Set(["GitHub", "LinkedIn"]);
  * Training on the same time axis as Fig. 2: each course a hatched bar, the
  * ground tests before launch, then the flight itself from T-0 to today.
  */
+/** Fig. 3 drawn `W` units wide; the axis starts half a year before the first entry. */
+function TrainingPlot({
+  education,
+  launchYear,
+  firstTest,
+  thisYear,
+  W,
+  id,
+  className,
+}: {
+  education: readonly Education[];
+  launchYear: number;
+  firstTest: number | null;
+  thisYear: number;
+  W: number;
+  id: string;
+  className: string;
+}) {
+  const begin = (e: Education) => e.startYear ?? e.endYear - 1;
+  const first = Math.min(
+    launchYear,
+    firstTest ?? launchYear,
+    ...education.map(begin)
+  );
+  const from = first - 0.5;
+  const to = thisYear + 1.2;
+  const x = (year: number) => ((year - from) / (to - from)) * W;
+  const ROW = 34;
+  const rows = education.length;
+  const H = 34 + rows * ROW + 40;
+  const flightY = 34 + rows * ROW + 4;
+  const years = Array.from(
+    { length: thisYear - first + 2 },
+    (_, i) => first + i
+  );
+  const hatch = `train-hatch-${id}`;
+  return (
+    <svg
+      viewBox={`0 0 ${W} ${H}`}
+      className={cn("traj block h-auto w-full overflow-visible", className)}
+      aria-hidden
+    >
+      <defs>
+        <pattern
+          id={hatch}
+          width="6"
+          height="6"
+          patternUnits="userSpaceOnUse"
+          patternTransform="rotate(45)"
+        >
+          <line x1="0" y1="0" x2="0" y2="6" className="hl" />
+        </pattern>
+      </defs>
+      {years.map((year) => (
+        <g key={year}>
+          <line
+            className="tk"
+            x1={x(year)}
+            x2={x(year)}
+            y1={H - 22}
+            y2={H - 16}
+          />
+          <text className="tx" x={x(year)} y={H - 4} textAnchor="middle">
+            {W < 600 ? `’${String(year).slice(2)}` : year}
+          </text>
+        </g>
+      ))}
+      <line className="axis" x1="0" x2={W} y1={H - 22} y2={H - 22} />
+      {education.map((entry, i) => {
+        const a = x(begin(entry));
+        const b = x(entry.endYear);
+        const y = 34 + i * ROW;
+        // The label starts over its bar, moved left only as far as it must
+        // to stay inside the plot (9.5px mono runs about 6.6 units a letter).
+        const label = entry.degree.toUpperCase();
+        const lx = Math.max(0, Math.min(a, W - label.length * 6.6));
+        return (
+          <g key={entry.id}>
+            <rect
+              x={a}
+              y={y - 12}
+              width={Math.max(4, b - a)}
+              height="12"
+              fill={`url(#${hatch})`}
+              stroke="currentColor"
+              strokeOpacity="0.4"
+            />
+            <text className="tl" x={lx} y={y - 17}>
+              {label}
+            </text>
+          </g>
+        );
+      })}
+      {firstTest !== null ? (
+        <line
+          className="cont"
+          x1={x(firstTest)}
+          x2={x(launchYear)}
+          y1={flightY}
+          y2={flightY}
+        />
+      ) : null}
+      <line
+        className="arc on"
+        x1={x(launchYear)}
+        x2={x(thisYear + 0.95)}
+        y1={flightY}
+        y2={flightY}
+      />
+      <path className="red" d={`M${x(launchYear)} ${flightY - 1}l-4 -7h8z`} />
+      <text
+        className="tx t0"
+        x={x(launchYear)}
+        y={flightY - 12}
+        textAnchor="middle"
+      >
+        T-0
+      </text>
+    </svg>
+  );
+}
+
 function TrainingStrip({
   education,
   launchYear,
@@ -53,98 +176,13 @@ function TrainingStrip({
   firstTest: number | null;
   thisYear: number;
 }) {
-  const from = Math.min(
-    launchYear,
-    firstTest ?? launchYear,
-    ...education.map((e) => e.startYear ?? e.endYear)
-  );
-  const to = thisYear + 1;
-  const W = 960;
-  const x = (year: number) => ((year - from) / (to - from)) * W;
-  const rows = education.length;
-  const H = 30 + rows * 22 + 44;
-  const flightY = 30 + rows * 22 + 8;
-  const years = Array.from({ length: to - from + 1 }, (_, i) => from + i);
+  const props = { education, launchYear, firstTest, thisYear };
+  // A wide plot and a narrow one, as Fig. 2 does: the narrow one is drawn
+  // at a phone's own width, so its type stays at reading size.
   return (
     <figure className="m-0">
-      <svg
-        viewBox={`0 0 ${W} ${H}`}
-        className="traj block h-auto w-full overflow-visible"
-        aria-hidden
-      >
-        <defs>
-          <pattern
-            id="train-hatch"
-            width="6"
-            height="6"
-            patternUnits="userSpaceOnUse"
-            patternTransform="rotate(45)"
-          >
-            <line x1="0" y1="0" x2="0" y2="6" className="hl" />
-          </pattern>
-        </defs>
-        {years.map((year) => (
-          <g key={year}>
-            <line
-              className="tk"
-              x1={x(year)}
-              x2={x(year)}
-              y1={H - 22}
-              y2={H - 16}
-            />
-            <text className="tx" x={x(year)} y={H - 4} textAnchor="middle">
-              {year}
-            </text>
-          </g>
-        ))}
-        <line className="axis" x1="0" x2={W} y1={H - 22} y2={H - 22} />
-        {education.map((entry, i) => {
-          const a = x(entry.startYear ?? entry.endYear - 1);
-          const b = x(entry.endYear);
-          const y = 30 + i * 22;
-          return (
-            <g key={entry.id}>
-              <rect
-                x={a}
-                y={y - 12}
-                width={Math.max(4, b - a)}
-                height="12"
-                fill="url(#train-hatch)"
-                stroke="currentColor"
-                strokeOpacity="0.4"
-              />
-              <text className="tl" x={a + 4} y={y - 16}>
-                {entry.degree.toUpperCase()}
-              </text>
-            </g>
-          );
-        })}
-        {firstTest !== null ? (
-          <line
-            className="cont"
-            x1={x(firstTest)}
-            x2={x(launchYear)}
-            y1={flightY}
-            y2={flightY}
-          />
-        ) : null}
-        <line
-          className="arc on"
-          x1={x(launchYear)}
-          x2={x(thisYear + 0.95)}
-          y1={flightY}
-          y2={flightY}
-        />
-        <path className="red" d={`M${x(launchYear)} ${flightY - 1}l-4 -7h8z`} />
-        <text
-          className="tx t0"
-          x={x(launchYear)}
-          y={flightY - 12}
-          textAnchor="middle"
-        >
-          T-0
-        </text>
-      </svg>
+      <TrainingPlot {...props} W={960} id="w" className="max-md:hidden" />
+      <TrainingPlot {...props} W={360} id="n" className="md:hidden" />
       <figcaption className="mt-2 label">
         <b className="font-semibold text-ink">Fig. 3</b>&nbsp; Training before
         launch, the ground tests (dotted) and the flight (red), in years.

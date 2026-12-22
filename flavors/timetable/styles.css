@@ -17,7 +17,8 @@
  * The Timetable palette (docs/flavors/timetable.md): white enamel signage by day,
  * a night concourse after dark. Signal yellow means "you are here" and
  * nothing else. Each role owns one line colour (`--color-line-1..6`,
- * newest first). Night values are keyed to data-theme below.
+ * newest first); the project map adds 7 and 8. Night values are keyed to
+ * data-theme below.
  */
 @theme static {
   --color-ground: #f3f5f6;
@@ -43,6 +44,8 @@
   --color-housing: #1b2025;
   --color-housing-side: #0f1316;
   --color-housing-top: #2b3339;
+  --color-housing-edge: #1b2025;
+  --color-deck: #3a4148;
   --color-bezel: #2a3137;
   --color-face-top: #1f252a;
   --color-face-bottom: #15191d;
@@ -63,6 +66,8 @@
   --color-line-4: #00874e;
   --color-line-5: #b85a00;
   --color-line-6: #8c5a2b;
+  --color-line-7: #00747f;
+  --color-line-8: #b0246e;
   --color-badge-ink: #ffffff;
 }
 
@@ -146,10 +151,14 @@
   --color-line-4: #2fb47a;
   --color-line-5: #f59a3a;
   --color-line-6: #c8925e;
+  --color-line-7: #3cc6cf;
+  --color-line-8: #f06aaf;
   --color-badge-ink: #0f1316;
   --color-housing: #2a3138;
   --color-housing-side: #1c2227;
   --color-housing-top: #3d464f;
+  --color-housing-edge: #6b7783;
+  --color-deck: #7a8692;
   --color-bezel: #39424a;
   --color-face-top: #232a30;
   --color-face-bottom: #181d21;
@@ -183,10 +192,16 @@
     --color-line-4: #2fb47a;
     --color-line-5: #f59a3a;
     --color-line-6: #c8925e;
+  --color-line-7: #3cc6cf;
+  --color-line-8: #f06aaf;
+    --color-line-7: #3cc6cf;
+    --color-line-8: #f06aaf;
     --color-badge-ink: #0f1316;
     --color-housing: #2a3138;
     --color-housing-side: #1c2227;
     --color-housing-top: #3d464f;
+    --color-housing-edge: #6b7783;
+    --color-deck: #7a8692;
     --color-bezel: #39424a;
     --color-face-top: #232a30;
     --color-face-bottom: #181d21;
@@ -397,6 +412,14 @@
     reverse;
 }
 
+/* The directory sign swings down from its rods. */
+@keyframes sign-drop {
+  from {
+    opacity: 0;
+    transform: perspective(40rem) rotateX(-28deg) translateY(-0.5rem);
+  }
+}
+
 @keyframes tt-depart {
   to {
     opacity: 0;
@@ -520,11 +543,6 @@
  * steps aside. An in-page view's poster waits for its own view (views.ts).
  */
 [data-scene-live] [data-scene-slot] [data-scene-poster] {
-  opacity: 0;
-}
-
-/* The board count's 3D modules sit over the DOM flaps, which keep the count. */
-[data-board-count]:has(> [data-scene-view][data-scene-live]) > [data-flap] {
   opacity: 0;
 }
 

@@ -14,10 +14,13 @@ import {
   yearTicks,
 } from "@/flavors/survey/lib/section";
 
-/** The west and east ends of the /work band, in sheet x. */
+/** The west and east ends of the section: the /work band's west edge to the coast (or the band's east edge, if that comes first). */
 export function workSpan(relief: Relief) {
   const win = fit(poseFor(relief, "work").window, BAND_ASPECT);
-  return { x0: win.cx - win.w / 2, x1: win.cx + win.w / 2 };
+  return {
+    x0: win.cx - win.w / 2,
+    x1: Math.min(win.cx + win.w / 2, relief.coast),
+  };
 }
 
 /** Where the cutting line starts: through the current role's crest, or the tallest. */
@@ -106,6 +109,7 @@ export function SectionCut({ relief }: { relief: Relief }) {
               style={{
                 left: `${c.at * 100}%`,
                 top: `${(crestY(c.h, top) / CUT_H) * 100}%`,
+                marginTop: `-${c.row * 1.3}em`,
               }}
             >
               {c.company}

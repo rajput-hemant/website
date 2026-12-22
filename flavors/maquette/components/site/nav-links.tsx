@@ -30,7 +30,7 @@ export function NavLinks({ className }: { className?: string }) {
             <Link
               href={item.href}
               aria-current={i === floor ? "page" : undefined}
-              className="flex min-h-11 items-center gap-1.5 font-display text-[0.9375rem] leading-none tracking-[0.02em] text-soft underline decoration-transparent decoration-2 underline-offset-[0.6em] transition-[color,text-decoration-color] duration-(--duration-ui) aria-[current=page]:text-ink aria-[current=page]:decoration-wood fine:hover:text-ink"
+              className="flex min-h-11 min-w-6 items-center justify-center gap-1.5 font-display text-[0.9375rem] leading-none tracking-[0.02em] text-soft underline decoration-transparent decoration-2 underline-offset-[0.6em] transition-[color,text-decoration-color] duration-(--duration-ui) aria-[current=page]:text-ink aria-[current=page]:decoration-wood fine:hover:text-ink"
             >
               <span aria-hidden className="num text-[0.625rem] max-sm:hidden">
                 {String(i + 1)}F

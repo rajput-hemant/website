@@ -110,7 +110,7 @@ const pickBuilt = (state: ModelState) => state.built;
 /**
  * The block the nearest scene item stands for, as the scene reads it:
  * `piece:<slug>` and `role:<id>` name a block by its id; a review table's
- * `card:<id>` and `test:<slug>` are block ids themselves.
+ * `card:<id>`, `test:<slug>` and `sample:<id>` are block ids themselves.
  */
 export const pointedPiece = (target: EventTarget | null) => {
   if (!(target instanceof Element)) return null;
@@ -119,7 +119,7 @@ export const pointedPiece = (target: EventTarget | null) => {
   if (!item) return null;
   const own = item.match(/^(?:piece|role):(.+)$/)?.[1];
   if (own) return own;
-  return /^(?:card|test):./.test(item) ? item : null;
+  return /^(?:card|test|sample):./.test(item) ? item : null;
 };
 
 /**
@@ -293,11 +293,15 @@ export function ScenePoster({
             <polygon key={i} className="m-shade" points={points} />
           ))}
         </g>
+        {drawing.base ? (
+          <polygon className="m-wood" strokeWidth={2.2} points={drawing.base} />
+        ) : null}
         {drawing.blocks.map((block) => (
           <g
             key={block.id}
             data-mq-block={block.id}
             data-mq-planned={block.planned || undefined}
+            opacity={block.ghosted ? 0.32 : undefined}
           >
             {block.faces.map((face) => (
               <g key={face.points}>
@@ -318,13 +322,14 @@ export function ScenePoster({
               <g data-mq-cut-face>
                 <polygon
                   fill={`url(#${hatch})`}
+                  fillOpacity={block.cut.open ? 0.35 : 1}
                   className="stroke-ink"
-                  strokeWidth={1.4}
+                  strokeWidth={block.cut.open ? 0.8 : 1.4}
                   points={block.cut.points}
                 />
                 <path
                   className="stroke-ink"
-                  strokeWidth={0.8}
+                  strokeWidth={block.cut.open ? 2.2 : 0.8}
                   fill="none"
                   d={block.cut.lines}
                 />

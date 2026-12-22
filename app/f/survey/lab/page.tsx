@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ExperimentPoster } from "@/flavors/survey/components/lab/poster";
 import { TrialPit } from "@/flavors/survey/components/lab/trial-pit";
+import { StakeLabels } from "@/flavors/survey/components/sheet/band-lettering";
 import { GroundBand } from "@/flavors/survey/components/sheet/ground-band";
 import { SheetHead } from "@/flavors/survey/components/sheet/sheet-head";
 import { Page } from "@/flavors/survey/components/site/page";
@@ -39,15 +40,16 @@ export default async function LabPage() {
         lede={page.description}
         facts={[{ label: "Trials", value: String(labExperiments.length) }]}
       />
-      <Container className="mt-8">
+      {/* The trials beside the lane they are staked out on. */}
+      <Container className="mt-6 grid gap-8 sm:mt-8 lg:grid-cols-12 lg:items-start">
         <GroundBand
           relief={relief}
           route="lab"
           caption="The trials, staked out on their lane"
+          overlay={<StakeLabels relief={relief} trials={labExperiments} />}
+          className="lg:order-last lg:col-span-8"
         />
-      </Container>
-      <Container className="mt-section">
-        <ul className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="grid gap-8 sm:grid-cols-2 lg:col-span-4 lg:grid-cols-1">
           {labExperiments.map((experiment, i) => {
             const stake = stakes.get(experiment.slug);
             return (

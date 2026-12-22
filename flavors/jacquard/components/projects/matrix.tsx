@@ -64,13 +64,39 @@ export function Matrix({
             {order.label}
           </button>
         ))}
+        <label className="ml-3 inline-flex min-h-9 items-center gap-2 md:hidden">
+          <span className="label">Built with</span>
+          <select
+            data-sort-select
+            defaultValue=""
+            className="min-h-9 max-w-[11rem] rounded-[2px] border border-rule-strong bg-ground px-2 text-sm text-ink"
+          >
+            <option value="">Anything</option>
+            {[...draft.ends]
+              .sort((a, b) => a.tech.localeCompare(b.tech, "en"))
+              .map((end) => (
+                <option key={end.index} value={end.index}>
+                  {end.tech}
+                </option>
+              ))}
+          </select>
+        </label>
         <span
           data-sort-status
           aria-live="polite"
           className="ml-3 font-mono text-[0.6875rem] tracking-[0.06em] text-ink-soft uppercase"
         />
       </div>
-      <div className="matrix-scroll relative -mx-gutter overflow-x-auto px-gutter pb-2 lg:mx-0 lg:px-0">
+      {/* The drawdown fits 29 ends at 1440; narrower, it scrolls sideways
+          (labelled, focusable, its hidden edges faded) from md, and below md
+          each project carries its own punched strip instead. */}
+      <div
+        role="region"
+        aria-label="Drawdown, projects by technology"
+        tabIndex={0}
+        data-edges="none"
+        className="matrix-scroll relative overflow-x-auto pb-2 outline-offset-2 focus-visible:outline-2 focus-visible:outline-focus max-md:hidden"
+      >
         <table
           data-matrix
           aria-describedby="matrix-readout"
@@ -141,7 +167,7 @@ export function Matrix({
                 >
                   <th
                     scope="row"
-                    className="sticky left-0 z-10 max-w-[19rem] min-w-[12.5rem] border-t border-rule bg-ground py-2.5 pr-4 font-normal"
+                    className="sticky left-0 z-10 w-[12.5rem] max-w-[16.5rem] min-w-[12.5rem] border-t border-rule bg-ground py-2.5 pr-4 font-normal"
                   >
                     <span className="block font-mono text-[0.625rem] tracking-[0.08em] text-ink-faint uppercase">
                       {pick ? `Pick ${pad2(pick.index + 1)}` : "Not woven"} ·{" "}
@@ -154,7 +180,7 @@ export function Matrix({
                     >
                       {project.name}
                     </Link>
-                    <span className="block truncate text-[0.8125rem] leading-snug text-ink-soft">
+                    <span className="line-clamp-2 block text-[0.8125rem] leading-snug text-ink-soft">
                       {project.tagline}
                     </span>
                     <span className="block font-mono text-[0.625rem] tracking-[0.06em] text-ink-faint uppercase">
@@ -175,6 +201,8 @@ export function Matrix({
                           <span
                             data-e={end.index}
                             data-p={pick?.index}
+                            data-tech={end.tech}
+                            data-kind={kindNames[end.kind]}
                             className="cell mx-auto block size-4 rounded-[1px]"
                           >
                             <span className="sr-only">Uses {end.tech}</span>
@@ -212,6 +240,63 @@ export function Matrix({
           </tfoot>
         </table>
       </div>
+      <ol data-matrix-strips className="grid gap-y-1 md:hidden">
+        {projects.map((project) => {
+          const pick = pickFor(draft, project.slug);
+          const used = draft.ends.filter((end) =>
+            pick?.ends.includes(end.index)
+          );
+          return (
+            <li
+              key={project.id}
+              data-strip-row={project.slug}
+              data-weave-pick={pick?.index}
+              className="border-t border-rule py-3"
+            >
+              <p className="font-mono text-[0.625rem] tracking-[0.08em] text-ink-faint uppercase">
+                {pick ? `Pick ${pad2(pick.index + 1)}` : "Not woven"} ·{" "}
+                {numbers.get(project.slug)} · {project.year ?? "Undated"}
+              </p>
+              <Link
+                href={`/projects/${project.slug}`}
+                transitionTypes={forwardTypes()}
+                className="inline-flex min-h-11 items-center font-display text-[1.375rem] leading-tight"
+              >
+                {project.name}
+              </Link>
+              <p className="text-[0.875rem] leading-snug text-ink-soft">
+                {project.tagline}
+              </p>
+              {/* The row of the drawdown as one punched strip: every end, a
+                  hole in its yarn where this project raises it. */}
+              <div
+                aria-hidden
+                className="mt-2.5 flex h-4 gap-px rounded-[2px] border border-rule-strong bg-panel p-0.5"
+              >
+                {draft.ends.map((end) => (
+                  <i
+                    key={end.index}
+                    data-e={
+                      pick?.ends.includes(end.index) ? end.index : undefined
+                    }
+                    className={cn(
+                      "min-w-0 flex-1 rounded-[1px]",
+                      pick?.ends.includes(end.index)
+                        ? cn("yarn", yarnClass[end.kind])
+                        : "bg-rule"
+                    )}
+                  />
+                ))}
+              </div>
+              <p className="mt-1.5 font-mono text-[0.6875rem] leading-snug tracking-[0.03em] text-ink-soft">
+                {used.length > 0
+                  ? `Built with ${used.map((end) => end.tech).join(", ")}`
+                  : "No recorded stack"}
+              </p>
+            </li>
+          );
+        })}
+      </ol>
       <p
         id="matrix-readout"
         data-draft-readout

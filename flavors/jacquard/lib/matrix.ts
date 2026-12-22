@@ -48,3 +48,22 @@ export function endTotals(rows: readonly MatrixRow[], ends: number): number[] {
     for (const e of row.ends) if (e < ends) totals[e] = (totals[e] ?? 0) + 1;
   return totals;
 }
+
+/**
+ * Which edges of a sideways scroller still hide content, for its fades:
+ * `start` when it has been scrolled, `end` when more lies to the right.
+ */
+export function hiddenEdges(
+  scrollLeft: number,
+  clientWidth: number,
+  scrollWidth: number
+): "none" | "start" | "end" | "both" {
+  const start = scrollLeft > 1;
+  const end = scrollLeft + clientWidth < scrollWidth - 1;
+  return start && end ? "both" : start ? "start" : end ? "end" : "none";
+}
+
+/** One interlacement of the drawdown, named: the project's pick over an end. */
+export function crossingText(project: string, tech: string, kind: string) {
+  return `${project} over ${tech}: one ${kind.toLowerCase()} end raised in its pick.`;
+}

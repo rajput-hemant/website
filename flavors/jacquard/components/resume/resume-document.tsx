@@ -1,5 +1,6 @@
 import * as React from "react";
 import { Container } from "@/flavors/jacquard/components/ui/container";
+import { publicHost } from "@/flavors/jacquard/lib/text";
 import { cn } from "@/flavors/jacquard/lib/utils";
 import { toPlainText } from "@portabletext/toolkit";
 
@@ -52,6 +53,7 @@ export function ResumeDocument({
       .filter((link) => ["GitHub", "LinkedIn", "Website"].includes(link.label))
       .map((link) => link.url.replace(/^https?:\/\/(www\.)?/, "")),
   ];
+  const host = publicHost(site.url);
   return (
     <Container className="mt-12 print:mt-0 print:px-0">
       <div
@@ -202,9 +204,14 @@ export function ResumeDocument({
             {profile.resumeNote}
           </p>
         ) : null}
-        <p data-print="hide" className="font-mono text-[0.6875rem] opacity-70">
-          {site.url.replace(/^https?:\/\//, "")}
-        </p>
+        {host ? (
+          <p
+            data-print="hide"
+            className="font-mono text-[0.6875rem] opacity-70"
+          >
+            {host}
+          </p>
+        ) : null}
       </article>
     </Container>
   );

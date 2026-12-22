@@ -12,6 +12,7 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
 import { kick, motionOn } from "@/lib/scene/clock";
 import { clamp } from "@/lib/scene/math";
 
+import { glyphGeometry, inkMaterial } from "./glyphs";
 import {
   all,
   bindHover,
@@ -34,15 +35,16 @@ const HOLES = 6;
 const DROP = 0.12;
 
 /**
- * /projects/[slug]: an Edmondson card ticket beside "Board the live
- * service". Pointing at the ticket or the button lifts it 4 degrees;
- * boarding punches a hole (with the button's own clunk) and the chad drops,
- * without holding the link, which opens in a new tab.
+ * /about: an Edmondson card ticket on the ticket's stub, printed with its
+ * class, the stub's number and its route. Pointing at the ticket or the
+ * "Punch the ticket" button lifts it 4 degrees; punching takes a hole and
+ * the chad drops.
  */
 export function createTicket(host: HTMLElement): ViewObject {
   const root = group();
   lights(root);
-  const card = standard({ color: "#efe4c8", roughness: 0.8, metalness: 0 });
+  // Whiter than the paper ticket it sits on, so the card reads as a card.
+  const card = standard({ color: "#fffaf0", roughness: 0.8, metalness: 0 });
   const ticket = new Mesh(
     new RoundedBoxGeometry(TICKET.w, TICKET.h, TICKET.d, 2, 0.08),
     card
@@ -62,7 +64,26 @@ export function createTicket(host: HTMLElement): ViewObject {
     HOLES + 1
   );
   holes.count = 0;
-  const pivot = group(ticket, stripe, holes);
+  // Printed in the ticket's own ink: the class on the stripe, the number
+  // (the stub's, read from the page) and the route below it.
+  const { material: inkPrint } = inkMaterial("#1b1a16");
+  const face = TICKET.d / 2 + 0.004;
+  const at = (y: number) => new Matrix4().makeTranslation(0, y, face);
+  const print = new Mesh(
+    glyphGeometry([
+      { text: "SINGLE", w: 0.17, h: 0.25, matrix: at(TICKET.h * 0.22) },
+      {
+        text: (host.dataset.ticketNo ?? "").slice(0, 13),
+        w: 0.2,
+        h: 0.3,
+        matrix: at(0.04),
+      },
+      { text: "ANY ROUTE", w: 0.13, h: 0.2, matrix: at(-0.3) },
+    ]),
+    inkPrint
+  );
+  print.renderOrder = 1;
+  const pivot = group(ticket, stripe, print, holes);
   root.add(pivot);
   const view = fitCamera(24);
 

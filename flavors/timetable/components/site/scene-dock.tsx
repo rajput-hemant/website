@@ -5,7 +5,8 @@ import { cn } from "@/flavors/timetable/lib/utils";
 
 /**
  * Where a docking indicator hangs while its section is read: an empty,
- * sticky box in the section's own column. Only drawn at `lg`, where the
+ * sticky box in the section's own column, in the mini slot's 16:7, so the
+ * board fits it exactly as it fits its slot. Only drawn at `lg`, where the
  * column exists; below it the indicator stays in the page header.
  */
 export function SceneDockTarget({ className }: { className?: string }) {
@@ -14,7 +15,7 @@ export function SceneDockTarget({ className }: { className?: string }) {
       aria-hidden
       data-scene-dock
       className={cn(
-        "sticky top-[calc(var(--header-height)+1.5rem)] aspect-[16/10] w-full max-lg:hidden",
+        "sticky top-[calc(var(--header-height)+1.5rem)] aspect-[16/7] w-full max-lg:hidden",
         className
       )}
     />

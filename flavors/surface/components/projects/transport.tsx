@@ -9,6 +9,8 @@ import { cn } from "@/flavors/surface/lib/utils";
 import { useDragValue } from "@/components/semantic/showcase/use-drag-value";
 import { useSectionProgress } from "@/components/semantic/showcase/use-section-progress";
 
+import { takeAt, takeStarts } from "./tape-head";
+
 export type TransportSection = {
   id: string;
   /** The section's own heading, when it has one; never invented. */
@@ -29,11 +31,11 @@ const clock = (seconds: number) => {
 
 /**
  * The soloed channel's tape transport over the case study's sections:
- * Rewind and Fast-forward step a section, Play runs the notes past at
- * reading pace (with motion off it steps a section at a time), Stop holds,
- * and Locate keys jump to a section. The counter is the reading position
- * in minutes and seconds of reading time, and the seven-segment display is
- * the section number. The jog wheel scrubs the notes: its value is a native
+ * Rewind and Fast-forward step a section, Play runs the tape in real time
+ * (each take lasts its reading time; the take playing is lit and the page
+ * follows it when it is off screen), Stop holds the head, and Locate keys
+ * jump to a section. The counter is the head in minutes and seconds of
+ * reading time, and the seven-segment display is the take number. The jog wheel scrubs the notes: its value is a native
  * range input, and the 3D wheel is its face. Scrolling the page moves all of
  * them, so the transport and the page never disagree.
  */
@@ -48,22 +50,52 @@ export function Transport({
   className?: string;
 }) {
   const ids = React.useMemo(() => sections.map((s) => s.id), [sections]);
-  const { index, overall } = useSectionProgress(ids, { steps: 40 });
-  const current = Math.max(0, index);
+  const { index, progress } = useSectionProgress(ids, { steps: 40 });
+  const starts = React.useMemo(
+    () => takeStarts(sections.map((s) => s.seconds)),
+    [sections]
+  );
   const total = sections.reduce((sum, s) => sum + s.seconds, 0);
   const [playing, setPlaying] = React.useState(false);
+  // The tape head, in seconds of reading time. Null: it follows the scroll.
+  const [held, setHeld] = React.useState<number | null>(null);
 
-  const locate = React.useCallback(
-    (i: number) => {
-      const target = sections[Math.min(Math.max(i, 0), sections.length - 1)];
-      if (!target) return;
-      document.getElementById(target.id)?.scrollIntoView({
+  const fromScroll =
+    index < 0
+      ? 0
+      : (starts[index] ?? 0) + progress * (sections[index]?.seconds ?? 0);
+  const head = Math.min(total, Math.max(0, held ?? fromScroll));
+  const current = takeAt(starts, head);
+  const headRef = React.useRef(head);
+  React.useEffect(() => {
+    headRef.current = head;
+  }, [head]);
+
+  /** Scroll a section to the top, only when it is not already in view. */
+  const show = React.useCallback(
+    (i: number, always: boolean) => {
+      const target = sections[i];
+      const el = target && document.getElementById(target.id);
+      if (!el) return;
+      const box = el.getBoundingClientRect();
+      if (!always && box.top >= 0 && box.top < window.innerHeight * 0.6) return;
+      el.scrollIntoView({
         block: "start",
         behavior: moving() ? "smooth" : "auto",
       });
-      soundsIfReady((sounds) => sounds.knobSounds.detent(i, sections.length));
     },
     [sections]
+  );
+
+  const locate = React.useCallback(
+    (i: number) => {
+      const n = Math.min(Math.max(i, 0), sections.length - 1);
+      if (!sections[n]) return;
+      setHeld(starts[n] ?? 0);
+      show(n, true);
+      soundsIfReady((sounds) => sounds.knobSounds.detent(n, sections.length));
+    },
+    [sections, starts, show]
   );
 
   /** Scroll so the tape is `fraction` of the way through. */
@@ -86,8 +118,11 @@ export function Transport({
   } = useDragValue({
     min: 0,
     max: JOG,
-    value: Math.round(overall * JOG),
-    onChange: (value) => scrub(value / JOG),
+    value: total > 0 ? Math.round((head / total) * JOG) : 0,
+    onChange: (value) => {
+      setHeld((value / JOG) * total);
+      scrub(value / JOG);
+    },
     axis: "angle",
     angleSpan: JOG_TURN,
   });
@@ -108,68 +143,98 @@ export function Transport({
     wheel.current?.press(jogDragging);
   }, [wheel, jogDragging]);
 
-  // Where a stepped play starts: read when Play is pressed, not a reason to restart it.
-  const startFrom = React.useEffectEvent(() => Math.max(0, index));
-
-  // Play: the tape runs at reading pace until it ends or the reader takes over.
+  // Play: the tape runs in real time from the head, a take at a time, and
+  // the page follows a take only when it is off screen. With motion off the
+  // counter ticks once a second. The reader scrolling or pressing a key
+  // elsewhere takes over, and the head then follows the scroll again.
   React.useEffect(() => {
     if (!playing) return;
-    const tape = document.getElementById(article);
-    if (!tape) return;
-    const stop = () => setPlaying(false);
+    const takeOver = () => {
+      setPlaying(false);
+      setHeld(null);
+    };
     const grabbed = (event: Event) => {
       if (
         event.target instanceof Element &&
         event.target.closest("[data-transport]")
       )
         return;
-      stop();
+      takeOver();
     };
-    window.addEventListener("wheel", stop, { passive: true });
-    window.addEventListener("touchstart", stop, { passive: true });
+    window.addEventListener("wheel", takeOver, { passive: true });
+    window.addEventListener("touchstart", grabbed, { passive: true });
     window.addEventListener("keydown", grabbed);
     window.addEventListener("pointerdown", grabbed);
+    let at = headRef.current >= total - 0.05 ? 0 : headRef.current;
+    let take = -1;
+    let last = performance.now();
     let frame = 0;
     let timer = 0;
+    const tick = (now: number) => {
+      at = Math.min(total, at + (now - last) / 1000);
+      last = now;
+      const i = takeAt(starts, at);
+      if (i !== take) {
+        take = i;
+        show(i, false);
+      }
+      setHeld(at);
+      if (at >= total) {
+        setPlaying(false);
+        return false;
+      }
+      return true;
+    };
     if (moving()) {
-      const speed = tape.offsetHeight / Math.max(total, 1);
-      let last = performance.now();
       const run = (now: number) => {
-        const dt = Math.min(0.1, (now - last) / 1000);
-        last = now;
-        const end =
-          tape.getBoundingClientRect().bottom - window.innerHeight * 0.7;
-        if (end <= 0) return stop();
-        window.scrollBy(0, speed * dt);
-        frame = requestAnimationFrame(run);
+        if (tick(now)) frame = requestAnimationFrame(run);
       };
       frame = requestAnimationFrame(run);
     } else {
-      const step = (i: number) => {
-        const section = sections[i];
-        if (!section) return stop();
-        locate(i);
-        timer = window.setTimeout(() => step(i + 1), section.seconds * 1000);
-      };
-      const from = startFrom();
-      step(from + 1 < sections.length ? from + 1 : 0);
+      tick(last);
+      timer = window.setInterval(() => {
+        if (!tick(performance.now())) window.clearInterval(timer);
+      }, 1000);
     }
     return () => {
       cancelAnimationFrame(frame);
-      window.clearTimeout(timer);
-      window.removeEventListener("wheel", stop);
-      window.removeEventListener("touchstart", stop);
+      window.clearInterval(timer);
+      window.removeEventListener("wheel", takeOver);
+      window.removeEventListener("touchstart", grabbed);
       window.removeEventListener("keydown", grabbed);
       window.removeEventListener("pointerdown", grabbed);
     };
-  }, [playing, article, total, sections, locate]);
+  }, [playing, total, starts, show]);
 
-  const at = clock(overall * total);
+  // A head set by the transport lets go once the reader scrolls themselves.
+  const holding = held !== null && !playing;
+  React.useEffect(() => {
+    if (!holding) return;
+    const release = () => setHeld(null);
+    window.addEventListener("wheel", release, { passive: true });
+    window.addEventListener("touchmove", release, { passive: true });
+    return () => {
+      window.removeEventListener("wheel", release);
+      window.removeEventListener("touchmove", release);
+    };
+  }, [holding]);
+
+  // The take being played is lit on the tape; the others dim.
+  const lit = playing ? sections[current]?.id : undefined;
+  React.useEffect(() => {
+    if (!lit) return;
+    const el = document.getElementById(lit);
+    el?.setAttribute("data-take-playing", "");
+    return () => el?.removeAttribute("data-take-playing");
+  }, [lit]);
+
+  const at = clock(head);
   const of = clock(total);
 
   return (
     <div
       data-transport
+      data-playing={playing ? "" : undefined}
       data-print="hide"
       className={cn(
         "mod grid gap-3 p-3 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:items-center sm:gap-5 sm:p-3.5",
@@ -288,8 +353,14 @@ export function Transport({
             />
           </span>
         </span>
-        <label className="grid gap-1">
+        <label className="relative grid gap-1">
           <span className="legend text-[0.6875rem]">Jog</span>
+          <span aria-hidden className="matrix text-[0.875rem]">
+            {at.m}:{at.s}
+          </span>
+          <span aria-hidden className="legend text-[0.625rem] text-ink-2">
+            Drag to scrub
+          </span>
           <input
             {...jogInput}
             type="range"

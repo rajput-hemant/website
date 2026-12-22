@@ -1,6 +1,8 @@
 import {
   enlargement,
   enlargerHeight,
+  enlargerText,
+  heightAt,
   MAX_ENLARGE,
   setEnlargerHeight,
   subscribeEnlarger,
@@ -30,5 +32,29 @@ describe("the enlarger head", () => {
     setEnlargerHeight(0);
     expect(heard).toHaveBeenCalledTimes(1);
     expect(enlargerHeight()).toBe(0);
+  });
+});
+
+describe("the enlarger column under a pointer", () => {
+  it("puts the head all the way up at the top and down at the bottom", () => {
+    expect(heightAt(100, 100, 200)).toBe(100);
+    expect(heightAt(300, 100, 200)).toBe(0);
+    expect(heightAt(200, 100, 200)).toBe(50);
+  });
+
+  it("clamps a pointer dragged past either end", () => {
+    expect(heightAt(-40, 100, 200)).toBe(100);
+    expect(heightAt(900, 100, 200)).toBe(0);
+  });
+
+  it("reads no travel as the head down", () => {
+    expect(heightAt(150, 100, 0)).toBe(0);
+  });
+
+  it("says the height and the enlargement", () => {
+    expect(enlargerText(0)).toBe("Head 0% up, print 1.0 times");
+    expect(enlargerText(100)).toBe(
+      `Head 100% up, print ${MAX_ENLARGE.toFixed(1)} times`
+    );
   });
 });

@@ -74,7 +74,12 @@ test.describe("the maquette's own showcase", () => {
   }) => {
     await gotoSettled(page, "/projects");
     const vitrine = page.getByRole("complementary", { name: "Vitrine" });
-    await expect(vitrine).toContainText("Pick a piece");
+    // It opens on the newest piece standing, with the whole site in view.
+    await expect(vitrine).toContainText("Newest on the site");
+    await expect(page.locator("[data-scene-slot]")).toHaveAttribute(
+      "data-scene-board",
+      /^\|/
+    );
     await page.getByRole("button", { name: "Next piece" }).click();
     await expect(vitrine).toContainText(first?.name ?? "");
     const slot = page.locator("[data-scene-slot]");
@@ -277,6 +282,8 @@ test.describe("the maquette's model idles", () => {
     `/projects/${first?.slug ?? ""}`,
     "/work",
     "/lab",
+    "/now",
+    "/about",
     "/ask",
     "/no-such-page",
   ]) {
@@ -309,4 +316,22 @@ test.describe("the maquette's model idles", () => {
       });
     });
   }
+});
+
+test.describe("the maquette's smaller rooms", () => {
+  test("now and about each stand a model of their own", async ({ page }) => {
+    for (const path of ["/now", "/about"]) {
+      await gotoSettled(page, path);
+      await expect(page.locator("[data-scene-slot]").first()).toBeVisible();
+    }
+  });
+
+  test("now does not scroll sideways on a phone", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await gotoSettled(page, "/now");
+    const wide = await page.evaluate(
+      () => document.documentElement.scrollWidth
+    );
+    expect(wide).toBeLessThanOrEqual(390);
+  });
 });

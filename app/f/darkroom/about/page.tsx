@@ -202,34 +202,38 @@ export default async function AboutPage() {
           <h2 id="return-heading" className="edge">
             If found, return to
           </h2>
-          <ul className="flex flex-wrap items-center gap-x-8 gap-y-1">
-            <li>
-              <a
-                href={`mailto:${profile.email}`}
-                className="inline-flex min-h-11 items-center text-[clamp(1.25rem,1rem+0.8vw,1.625rem)] font-semibold break-all underline decoration-grease underline-offset-[0.2em]"
-              >
-                {profile.email}
-              </a>
-            </li>
-            {profile.links.map((link) => (
-              <li key={link.url}>
-                <ExternalLink
-                  href={link.url}
-                  className="inline-flex min-h-11 items-center gap-1 font-semibold"
+          {/* An address, not a second copy of the footer's email: the mail
+              link and Copy email sit at the foot of every page. On paper,
+              where the footer is dropped, the address is written in. */}
+          <div className="grid gap-x-8 gap-y-3 md:grid-cols-[auto_minmax(0,1fr)] md:items-center">
+            <p className="grid leading-tight">
+              <span className="text-[clamp(1.25rem,1rem+0.8vw,1.625rem)] font-semibold">
+                {profile.name}
+              </span>
+              <span className="text-soft">{profile.location}</span>
+              <span className="hidden print:block">{profile.email}</span>
+            </p>
+            <ul className="flex flex-wrap items-center gap-x-8 gap-y-1">
+              {profile.links.map((link) => (
+                <li key={link.url}>
+                  <ExternalLink
+                    href={link.url}
+                    className="inline-flex min-h-11 items-center gap-1 font-semibold"
+                  >
+                    {link.label}
+                  </ExternalLink>
+                </li>
+              ))}
+              <li>
+                <Link
+                  href="/resume"
+                  className="inline-flex min-h-11 items-center font-semibold underline decoration-line-strong underline-offset-[0.2em] fine:hover:decoration-grease"
                 >
-                  {link.label}
-                </ExternalLink>
+                  The fibre print (resume)
+                </Link>
               </li>
-            ))}
-            <li>
-              <Link
-                href="/resume"
-                className="inline-flex min-h-11 items-center font-semibold underline decoration-line-strong underline-offset-[0.2em] fine:hover:decoration-grease"
-              >
-                The fibre print (resume)
-              </Link>
-            </li>
-          </ul>
+            </ul>
+          </div>
         </section>
       </Container>
     </Page>

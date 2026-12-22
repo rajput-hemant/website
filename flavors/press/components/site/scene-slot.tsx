@@ -2,6 +2,7 @@ import { LazySceneLoader } from "@/flavors/press/components/scene/lazy-scene-loa
 import type { SceneRoute } from "@/flavors/press/lib/scene/poses";
 import { cn } from "@/flavors/press/lib/utils";
 
+import { SceneCallouts } from "./scene-callouts";
 import { ScenePoster } from "./scene-poster";
 
 export type { SceneRoute };
@@ -26,7 +27,7 @@ export function SceneSlot({
   className?: string;
 }) {
   return (
-    <figure className={cn("group/fig m-0", className)}>
+    <figure className={cn("group/fig relative m-0", className)}>
       <div
         data-scene-slot
         data-scene-route={route}
@@ -42,6 +43,7 @@ export function SceneSlot({
         </div>
         <LazySceneLoader route={route} />
       </div>
+      {compact ? null : <SceneCallouts route={route} />}
       {caption ? (
         <figcaption aria-hidden className="mt-2 slug max-sm:hidden">
           {caption}

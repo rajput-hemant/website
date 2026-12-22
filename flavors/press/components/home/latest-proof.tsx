@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { queryLabel } from "@/flavors/press/components/ask/labels";
 import { NowItem } from "@/flavors/press/components/now/now-item";
-import { SectionHead } from "@/flavors/press/components/ui/section-head";
+import { SheetRule } from "@/flavors/press/components/sheet/sheet-rule";
 
 import { askEntryHref } from "@/lib/ask/format";
 import type { Now, Question } from "@/lib/data/types";
@@ -21,11 +21,15 @@ export function LatestProof({
 }) {
   return (
     <section aria-labelledby="latest-heading">
-      <SectionHead
+      <SheetRule
         id="latest-heading"
-        kicker="Sheet 06 / Latest proof"
         title="Now"
-        aside={<span>Proofed {formatDate(now.updatedAt)}</span>}
+        note={
+          <>
+            Sheet 06 / Latest proof &nbsp;&nbsp; Proofed{" "}
+            {formatDate(now.updatedAt)}
+          </>
+        }
       />
       <div className="mt-10 grid gap-x-6 gap-y-10 lg:grid-cols-12">
         <ol className="grid gap-3 lg:col-span-7">

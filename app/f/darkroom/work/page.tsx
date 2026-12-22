@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { FilmRoll } from "@/flavors/darkroom/components/roll/film-roll";
-import { RollGate } from "@/flavors/darkroom/components/roll/roll-gate";
+import { LazyRollGate } from "@/flavors/darkroom/components/roll/lazy-roll-gate";
 import { Page } from "@/flavors/darkroom/components/site/page";
 import { TitleRow } from "@/flavors/darkroom/components/site/title-row";
 import { Container } from "@/flavors/darkroom/components/ui/container";
@@ -68,7 +68,7 @@ export default async function WorkPage() {
             className="pt-1 pb-0"
           />
         </Container>
-        <RollGate ids={frames.map((frame) => frame.role.id)} />
+        <LazyRollGate ids={frames.map((frame) => frame.role.id)} />
       </div>
 
       <Container as="section" aria-labelledby="notes-heading" className="mt-4">

@@ -121,7 +121,7 @@ export function PatchBay({
         <span
           key={i}
           className="legend absolute -translate-x-1/2 text-[0.6875rem] whitespace-nowrap"
-          style={{ left: `${f * 100}%`, top: ROW + 14 }}
+          style={{ left: `${f * 100}%`, top: i === 0 ? ROW - 30 : ROW + 14 }}
         >
           {i === 0 ? "Out" : sockets[i - 1]}
         </span>

@@ -56,7 +56,7 @@ export function ServiceRecord({
               {hrefFor ? (
                 <a
                   href={hrefFor(arc.role.id)}
-                  className="min-w-0 truncate fine:hover:text-steel"
+                  className="block min-h-6 min-w-0 truncate py-0.5 fine:hover:text-steel"
                 >
                   {arc.role.company}
                 </a>

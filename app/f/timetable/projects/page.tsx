@@ -6,6 +6,7 @@ import {
 import { NetworkExplorer } from "@/flavors/timetable/components/projects/network-explorer";
 import {
   LineKey,
+  mapFocusX,
   mapSize,
   ProjectMap,
   StationCard,
@@ -70,6 +71,7 @@ export default async function ProjectsPage() {
         <Container className="mt-14">
           <NetworkExplorer
             width={width}
+            focusX={mapFocusX(network)}
             legend={<LineKey network={network} />}
             height={height}
             idle={
@@ -115,7 +117,6 @@ export default async function ProjectsPage() {
                   title="All departures, by year started"
                   projects={byYear}
                   total={projects.length}
-                  counter
                 />
                 <DepartureLegend signal className="mt-5" />
               </>

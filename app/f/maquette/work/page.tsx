@@ -189,7 +189,7 @@ export default async function WorkPage() {
                           Continued from{" "}
                           <a
                             href={`#${role.continuedFrom.id}`}
-                            className={`text-ink ${linkClass}`}
+                            className={`inline-block py-[3px] text-ink ${linkClass}`}
                           >
                             {role.continuedFrom.company}
                           </a>
@@ -204,7 +204,7 @@ export default async function WorkPage() {
                           Continued into{" "}
                           <a
                             href={`#${role.continuedInto.id}`}
-                            className={`text-ink ${linkClass}`}
+                            className={`inline-block py-[3px] text-ink ${linkClass}`}
                           >
                             {role.continuedInto.company}
                           </a>
@@ -227,7 +227,10 @@ export default async function WorkPage() {
           </ol>
           <p className="mt-6 text-soft">
             Skills and education are on the studio&rsquo;s{" "}
-            <Link href="/about" className={`text-ink ${linkClass}`}>
+            <Link
+              href="/about"
+              className={`inline-block py-[3px] text-ink ${linkClass}`}
+            >
               wall label
             </Link>
             .

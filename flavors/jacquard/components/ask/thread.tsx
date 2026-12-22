@@ -33,7 +33,7 @@ export async function Thread({
   const site = await getSiteIdentity();
   const href = askEntryHref(thread.slug);
   const starter =
-    thread.by === "owner" ? site.handle : visitorName(thread.authorName);
+    thread.by === "owner" ? site.name : visitorName(thread.authorName);
   const answered = thread.replies.some((reply) => reply.by === "owner");
   const replies = thread.replies.map((reply) => (
     <li key={reply.key} className={itemClass}>

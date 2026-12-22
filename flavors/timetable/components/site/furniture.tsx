@@ -1,4 +1,5 @@
 import * as React from "react";
+import Link from "next/link";
 import { SplitHeading } from "@/flavors/timetable/components/motion/split-heading";
 import {
   SceneSlot,
@@ -9,6 +10,7 @@ import {
   MetaList,
   type MetaListItem,
 } from "@/flavors/timetable/components/ui/meta-list";
+import { platforms } from "@/flavors/timetable/content";
 import { cn } from "@/flavors/timetable/lib/utils";
 
 /**
@@ -83,7 +85,7 @@ export function Canopy({
   return (
     <header
       data-canopy
-      className={cn("pt-[clamp(1.5rem,0.5rem+3vw,3.5rem)]", className)}
+      className={cn("pt-[clamp(1.25rem,0.5rem+2vw,2.5rem)]", className)}
     >
       <Container>
         <div className="flex items-center gap-4">
@@ -95,43 +97,90 @@ export function Canopy({
             ) : null}
           </p>
           <span aria-hidden className="h-[3px] min-w-6 flex-1 bg-rule-strong" />
+          <PlatformArrows platform={platform} />
         </div>
-        {scene ? (
-          <div className="mt-2 max-w-[38rem] pl-[clamp(0rem,2vw,1.75rem)]">
-            {sceneSlot ?? (
-              <SceneSlot
-                route={scene}
-                board={board}
-                dock={dock}
-                live={live}
-                size="mini"
-              />
-            )}
-          </div>
-        ) : null}
-        <SplitHeading
-          as="h1"
+        <div
           className={cn(
-            "-ml-[0.04em] max-w-[18ch] text-display font-extrabold tracking-[-0.035em] break-words",
-            scene ? "mt-6" : "mt-8"
+            scene &&
+              "lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] lg:items-start lg:gap-x-10"
           )}
         >
-          {title}
-        </SplitHeading>
-        {lede ? (
-          <div className="mt-5 max-w-[46ch] text-statement font-medium tracking-[-0.012em] text-ink">
-            {lede}
-          </div>
-        ) : null}
-        {meta?.length ? (
-          <MetaList
-            items={meta}
-            className="mt-8 border-t border-rule pt-4 sm:gap-x-14"
-          />
-        ) : null}
+          {scene ? (
+            <div className="mt-2 max-w-[38rem] max-sm:max-w-[18rem] lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:mt-4 lg:max-w-none">
+              {sceneSlot ?? (
+                <SceneSlot
+                  route={scene}
+                  board={board}
+                  dock={dock}
+                  live={live}
+                  size="mini"
+                />
+              )}
+            </div>
+          ) : null}
+          <SplitHeading
+            as="h1"
+            className={cn(
+              "-ml-[0.04em] max-w-[18ch] text-display font-extrabold tracking-[-0.035em] break-words",
+              scene ? "mt-5 lg:col-start-1 lg:row-start-1 lg:mt-5" : "mt-6"
+            )}
+          >
+            {title}
+          </SplitHeading>
+          {lede ? (
+            <div className="mt-4 max-w-[46ch] text-statement font-medium tracking-[-0.012em] text-ink lg:col-start-1">
+              {lede}
+            </div>
+          ) : null}
+          {meta?.length ? (
+            <MetaList
+              items={meta}
+              className="mt-6 border-t border-rule pt-4 sm:gap-x-14 lg:col-start-1"
+            />
+          ) : null}
+        </div>
         {children}
       </Container>
     </header>
+  );
+}
+
+/**
+ * The arrow pictograms at the canopy beam's end: the platform below and the
+ * platform above this one, the way a station signs its neighbours.
+ */
+function PlatformArrows({ platform }: { platform: string }) {
+  const i = platforms.findIndex((entry) => entry.platform === platform);
+  if (i < 0) return null;
+  const previous = platforms[i - 1];
+  const next = platforms[i + 1];
+  const arrow =
+    "grid size-11 place-items-center rounded-[4px] border-[2.5px] border-rule-strong text-lg font-extrabold transition-colors fine:hover:border-signal fine:hover:bg-signal fine:hover:text-signal-ink";
+  return (
+    <nav aria-label="Neighbouring platforms" className="flex gap-2">
+      {previous ? (
+        <Link
+          href={previous.href}
+          data-transition="back"
+          aria-label={`Previous: platform ${previous.platform}, ${previous.label}`}
+          title={`Platform ${previous.platform}: ${previous.label}`}
+          className={arrow}
+        >
+          <span aria-hidden>←</span>
+        </Link>
+      ) : null}
+      {next ? (
+        <Link
+          href={next.href}
+          data-transition="forward"
+          aria-label={`Next: platform ${next.platform}, ${next.label}`}
+          title={`Platform ${next.platform}: ${next.label}`}
+          className={arrow}
+        >
+          <span aria-hidden>→</span>
+        </Link>
+      ) : null}
+    </nav>
   );
 }
 
@@ -203,14 +252,16 @@ export function Fascia({
   );
   if (!aside || onSign) return <div className={className}>{sign}</div>;
   return (
+    // On wide screens, two sign lengths only: full width, or short of a
+    // fixed column for what stands beside it, so signs end on two lines.
     <div
       className={cn(
-        "flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-6",
+        "flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_18rem]",
         className
       )}
     >
       {sign}
-      <div className="flex-none">{aside}</div>
+      <div className="flex min-w-0 flex-none lg:justify-end">{aside}</div>
     </div>
   );
 }

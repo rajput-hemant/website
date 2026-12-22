@@ -55,7 +55,7 @@ export default async function ProjectsPage() {
           draft.years ? `${draft.years.from} to ${draft.years.to}` : "Undated",
         ]}
       />
-      <div className="mx-auto mt-12 grid w-full max-w-[90rem] gap-x-10 gap-y-8 px-gutter xl:grid-cols-[minmax(15rem,19rem)_minmax(0,1fr)]">
+      <div className="mx-auto mt-12 grid w-full max-w-[90rem] gap-x-8 gap-y-8 px-gutter xl:grid-cols-[minmax(15rem,18rem)_minmax(0,1fr)]">
         <aside
           aria-label="The cloth on the loom"
           className="xl:sticky xl:top-6 xl:self-start"
