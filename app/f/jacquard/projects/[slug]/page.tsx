@@ -13,9 +13,11 @@ import { Page } from "@/flavors/jacquard/components/site/page";
 import { SceneSlot } from "@/flavors/jacquard/components/site/scene-slot";
 import { buttonClass } from "@/flavors/jacquard/components/ui/button";
 import { RichText } from "@/flavors/jacquard/components/ui/rich-text";
+import { cssVars } from "@/flavors/jacquard/lib/css-vars";
 import { summarize } from "@/flavors/jacquard/lib/focus";
 import { twillWeave } from "@/flavors/jacquard/lib/scene/poses";
 import { count } from "@/flavors/jacquard/lib/text";
+import { cn } from "@/flavors/jacquard/lib/utils";
 import {
   accessions,
   buildDraft,
@@ -134,37 +136,46 @@ export default async function ProjectPage({ params }: Props) {
       </CardHead>
 
       <div className="mx-auto mt-14 grid w-full max-w-[90rem] gap-x-14 gap-y-10 px-gutter lg:grid-cols-[minmax(16rem,22rem)_minmax(0,1fr)]">
+        {/* On a phone the cloth stays with the text: a strip under the top
+            of the screen while the bands are read, the cloth small at its
+            left and the gauge filling beside it. From lg it hangs in the
+            sticky aside with its caption and materials. */}
         <aside
           aria-label="The cloth on the loom"
-          className="lg:sticky lg:top-6 lg:self-start"
+          className="z-20 max-lg:sticky max-lg:top-0 max-lg:-mx-gutter max-lg:flex max-lg:items-center max-lg:gap-4 max-lg:border-b max-lg:border-rule max-lg:bg-ground/95 max-lg:px-gutter max-lg:py-2 max-lg:backdrop-blur-sm lg:sticky lg:top-6 lg:self-start"
         >
           <SceneSlot
             route="project"
             weave={twillWeave(draft, pick)}
             caption={`${project.name}'s pick, stepped as a twill in the yarns of its materials, woven as you read. Drag it round to see the floats on the back.`}
-            className="w-full max-w-[18rem] lg:max-w-none"
+            className="w-full max-lg:w-[4.5rem] max-lg:shrink-0 lg:max-w-none max-lg:[&_[data-scene-hint]]:hidden max-lg:[&_figcaption]:sr-only"
           />
-          <div
-            data-band-gauge
-            aria-hidden
-            className="band-gauge mt-5 h-1 overflow-hidden rounded-full bg-rule max-lg:hidden"
-          >
-            <i className="block h-full origin-left bg-madder" />
+          <div className="min-w-0 max-lg:flex-1">
+            <p className="label lg:hidden">Woven as you read</p>
+            <div
+              data-band-gauge
+              aria-hidden
+              className="band-gauge h-1 overflow-hidden rounded-full bg-rule max-lg:mt-2 lg:mt-5"
+            >
+              <i className="block h-full origin-left bg-madder" />
+            </div>
           </div>
-          <dl className="mt-6 grid grid-cols-[5.5rem_minmax(0,1fr)] gap-y-2 border-t border-rule pt-4 text-sm leading-snug">
-            <dt className="label leading-[1.9]">Materials</dt>
-            <dd className="min-w-0">
-              {project.stack.length ? (
-                <Materials draft={draft} stack={project.stack} />
-              ) : (
-                "Not recorded"
-              )}
-            </dd>
-            <dt className="label leading-[1.9]">Selvedge</dt>
-            <dd className="font-mono text-[0.8125rem]">
-              {project.name} · {accession}
-            </dd>
-          </dl>
+          <div className="mt-6 max-lg:hidden">
+            <dl className="grid grid-cols-[5.5rem_minmax(0,1fr)] gap-y-2 border-t border-rule pt-4 text-sm leading-snug">
+              <dt className="label leading-[1.9]">Materials</dt>
+              <dd className="min-w-0">
+                {project.stack.length ? (
+                  <Materials draft={draft} stack={project.stack} />
+                ) : (
+                  "Not recorded"
+                )}
+              </dd>
+              <dt className="label leading-[1.9]">Selvedge</dt>
+              <dd className="font-mono text-[0.8125rem]">
+                {project.name} · {accession}
+              </dd>
+            </dl>
+          </div>
         </aside>
 
         <article aria-labelledby="note-heading" className="min-w-0">
@@ -178,18 +189,30 @@ export default async function ProjectPage({ params }: Props) {
               className="mb-12 rounded-[3px] shadow-card"
             />
           ) : null}
-          <ol className="bands grid">
+          {/* Each band is a stretch of cloth tall enough to weave over, so a
+              short story still weaves pick by pick: the bands share about a
+              screen and a tenth of reading between them. */}
+          <ol
+            className="bands grid"
+            style={cssVars({
+              "--band-min": `max(12rem, ${Math.round(110 / Math.max(1, bands.length))}vh)`,
+            })}
+          >
             {bands.map((band, i) => (
               <li
                 key={band.id}
                 id={band.band}
-                className="band group/band grid scroll-mt-8 grid-cols-[1.25rem_minmax(0,1fr)] gap-x-5 border-t border-rule py-9 sm:gap-x-8"
+                className="band group/band grid scroll-mt-8 grid-cols-[1.25rem_minmax(0,1fr)] gap-x-5 border-t border-rule py-9 sm:gap-x-8 lg:min-h-[var(--band-min)]"
               >
+                {/* The selvedge runs the band's whole length, its number
+                    read up from the foot; it sizes to its label, never clips. */}
                 <span
                   aria-hidden
-                  className="selvedge-label rotate-180 self-start rounded-[1px] bg-selvedge py-3 text-center font-mono text-[0.5625rem] leading-5 tracking-[0.24em] whitespace-nowrap text-selvedge-ink uppercase [writing-mode:vertical-rl]"
+                  className="selvedge-label flex min-h-[5.5rem] flex-col items-center self-start rounded-[1px] bg-ink py-3 text-ground"
                 >
-                  Band {pad2(i + 1)}
+                  <span className="rotate-180 font-mono text-[0.5625rem] leading-5 tracking-[0.24em] whitespace-nowrap uppercase [writing-mode:vertical-rl]">
+                    Band {pad2(i + 1)}
+                  </span>
                 </span>
                 <div className="min-w-0">
                   {band.heading ? (
@@ -225,6 +248,22 @@ export default async function ProjectPage({ params }: Props) {
               ))}
             </div>
           ) : null}
+          <div className="mt-8 lg:hidden">
+            <dl className="grid grid-cols-[5.5rem_minmax(0,1fr)] gap-y-2 border-t border-rule pt-4 text-sm leading-snug">
+              <dt className="label leading-[1.9]">Materials</dt>
+              <dd className="min-w-0">
+                {project.stack.length ? (
+                  <Materials draft={draft} stack={project.stack} />
+                ) : (
+                  "Not recorded"
+                )}
+              </dd>
+              <dt className="label leading-[1.9]">Selvedge</dt>
+              <dd className="font-mono text-[0.8125rem]">
+                {project.name} · {accession}
+              </dd>
+            </dl>
+          </div>
           <p className="mt-2 border-t border-rule-strong pt-4 label">
             Fell · {count(bands.length, "band")} woven
           </p>
@@ -263,7 +302,29 @@ export default async function ProjectPage({ params }: Props) {
                 </Link>
               </li>
             ) : (
-              <li key={dir} aria-hidden className="max-sm:hidden" />
+              <li
+                key={dir}
+                className={cn(
+                  "text-ink-faint",
+                  dir === "Next" && "sm:text-right"
+                )}
+              >
+                <span className="block label">
+                  {dir === "Previous" ? "First card" : "Last card"}
+                </span>
+                <span className="mt-1 block font-display text-h3">
+                  {dir === "Previous"
+                    ? "The chain starts here"
+                    : "The chain ends here"}
+                </span>
+                <PunchedCard
+                  holes={draft.ends.map(() => ({ on: false }))}
+                  className={cn(
+                    "mt-3 opacity-60",
+                    dir === "Next" && "sm:ml-auto"
+                  )}
+                />
+              </li>
             )
           )}
         </ul>
