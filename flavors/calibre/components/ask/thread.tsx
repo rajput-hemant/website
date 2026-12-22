@@ -9,7 +9,7 @@ import { MessageMenu } from "./message-menu";
 import { PendingReplies } from "./pending";
 import { ThreadReply } from "./thread-reply";
 
-/** A pencil line from the question down to each reply. */
+/** An engraved line from the question down to each reply. */
 const itemClass =
   "relative min-w-0 pt-5 before:absolute before:top-0 before:bottom-0 before:-left-5 before:w-px before:bg-line-strong last:before:bottom-auto last:before:h-10 after:absolute after:top-10 after:-left-5 after:h-px after:w-3.5 after:bg-line-strong sm:before:-left-7 sm:after:-left-7 sm:after:w-5";
 

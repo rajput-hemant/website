@@ -1,3 +1,5 @@
+import { poseFor } from "@/flavors/calibre/lib/scene/poses";
+
 import { kick, motionOn } from "@/lib/scene/clock";
 import { sceneInspect } from "@/lib/scene/inspect";
 import {
@@ -5,6 +7,7 @@ import {
   createSessionScene,
   type DragBounds,
 } from "@/lib/scene/session";
+import { sceneStore } from "@/lib/scene/store";
 
 import { World } from "./world";
 
@@ -29,7 +32,16 @@ export const { mountScene, enableTilt } = createSessionScene({
   bindInput: (host) => {
     const offHover = bindDragInput(host, HOVER);
     const offTurn = turn.bindInput(host);
+    // The loupe follows a mouse: a frame per move, and one to put it away.
+    const loupe = (e: PointerEvent) => {
+      if (e.pointerType === "touch") return;
+      if (poseFor(sceneStore.getState().route).loupe) kick();
+    };
+    host.addEventListener("pointermove", loupe, { passive: true });
+    host.addEventListener("pointerleave", loupe);
     return () => {
+      host.removeEventListener("pointermove", loupe);
+      host.removeEventListener("pointerleave", loupe);
       offTurn();
       offHover();
     };

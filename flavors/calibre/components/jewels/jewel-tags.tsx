@@ -6,10 +6,14 @@ import {
   parseBoard,
   settings,
 } from "@/flavors/calibre/lib/scene/poses";
-import { layTags, TAG_GAP } from "@/flavors/calibre/lib/tags";
+import { layTags, nearestTag, TAG_GAP } from "@/flavors/calibre/lib/tags";
 
 /** A project's name, tagged on its jewel in the movement. */
 export type Tag = { n: number; name: string };
+
+/** A laid tag's `left` or `top`: px once laid, a share of the window before. */
+const toPx = (value: string, size: number) =>
+  value.endsWith("%") ? (parseFloat(value) / 100) * size : parseFloat(value);
 
 /** Where a seat sits in the window, as a share of it: the poster's own layout. */
 const share = (v: number) => `${(50 + v * 46).toFixed(2)}%`;
@@ -18,9 +22,12 @@ const share = (v: number) => `${(50 + v * 46).toFixed(2)}%`;
  * Every jewel's project name, in HTML over the movement (never canvas text):
  * placed at the poster's seats, and moved with the jewels by the scene once
  * it is live. A tag reaches in towards the arbor, and steps aside where it
- * would cover another or leave the window (`placeTags`). Pointing at
- * or focusing a jewel card sets its tag in blued steel, as the page's own lit
- * jewel is; the tags themselves are aria-hidden, as the cards carry the names.
+ * would cover another or leave the window (`placeTags`).
+ *
+ * The window stays quiet: at rest only the page's own lit jewel shows its
+ * tag. Pointing at or focusing a jewel card shows that jewel's tag in
+ * blued steel, and a mouse brought near a jewel in the window shows its
+ * name (`NEAR` px). The tags are aria-hidden, as the cards carry the names.
  */
 export function JewelTags({
   board,
@@ -114,6 +121,46 @@ export function JewelTags({
     };
   }, []);
 
+  // A mouse near a jewel in the window names it. The slot hears the pointer
+  // (the tags themselves never take it), and the tag's own jewel centre is
+  // its laid `left` and `top`, so this reads no layout but the slot's box.
+  React.useEffect(() => {
+    const root = ref.current;
+    const slot = root?.parentElement;
+    if (!root || !slot) return;
+    let near: Element | null = null;
+    const set = (el: Element | null) => {
+      if (el === near) return;
+      near?.removeAttribute("data-near");
+      el?.setAttribute("data-near", "");
+      near = el;
+    };
+    const move = (e: PointerEvent) => {
+      if (e.pointerType === "touch") return;
+      const box = slot.getBoundingClientRect();
+      const x = e.clientX - box.left;
+      const y = e.clientY - box.top;
+      const els = [...root.querySelectorAll<HTMLElement>("[data-cb-tag]")];
+      const hit = nearestTag(
+        els.map((el) => ({
+          x: toPx(el.style.left, box.width),
+          y: toPx(el.style.top, box.height),
+        })),
+        x,
+        y
+      );
+      set(els[hit] ?? null);
+    };
+    const leave = () => set(null);
+    slot.addEventListener("pointermove", move, { passive: true });
+    slot.addEventListener("pointerleave", leave);
+    return () => {
+      slot.removeEventListener("pointermove", move);
+      slot.removeEventListener("pointerleave", leave);
+      set(null);
+    };
+  }, []);
+
   return (
     <div
       ref={ref}
@@ -138,9 +185,9 @@ export function JewelTags({
                 ? `calc(-100% - ${TAG_GAP}px) -50%`
                 : `${TAG_GAP}px -50%`,
             }}
-            className="absolute whitespace-nowrap"
+            className="absolute whitespace-nowrap opacity-0 transition-opacity duration-(--duration-ui) ease-out data-lit:opacity-100 data-near:opacity-100 data-on:opacity-100"
           >
-            <b className="block rounded-full border border-line-strong bg-raise/90 px-1.5 py-px font-spec text-[0.6875rem] leading-[1.3] font-medium tracking-[0.04em] text-ink shadow-[0_2px_6px_-3px_rgb(0_0_0/0.5)] transition-[background-color,color,border-color,scale] duration-(--duration-ui) ease-out [[data-lit]>&]:border-steel [[data-lit]>&]:bg-steel [[data-lit]>&]:text-ground [[data-on]>&]:scale-110 [[data-on]>&]:border-steel [[data-on]>&]:bg-steel [[data-on]>&]:text-ground">
+            <b className="block rounded-full border border-line-strong bg-raise/90 px-1.5 py-px font-spec text-[0.6875rem] leading-[1.3] font-medium tracking-[0.04em] text-ink shadow-[0_2px_6px_-3px_rgb(0_0_0/0.5)] transition-[background-color,color,border-color,scale] duration-(--duration-ui) ease-out [[data-lit]>&]:border-steel [[data-lit]>&]:bg-steel [[data-lit]>&]:text-ground [[data-near]>&]:border-steel [[data-on]>&]:scale-110 [[data-on]>&]:border-steel [[data-on]>&]:bg-steel [[data-on]>&]:text-ground">
               {name}
             </b>
             <i

@@ -60,7 +60,7 @@ export function Bezel({
   beat?: boolean;
   className?: string;
 }) {
-  const id = React.useId().replace(/:/g, "");
+  const id = React.useId();
   return (
     <div
       data-bezel
@@ -152,7 +152,7 @@ export function Bezel({
           {/* Clockwise from half past ten: two over the top, two under. */}
           {prints.map((print, i) => (
             <textPath
-              key={print}
+              key={i}
               href={`#${id}-${i < 2 ? "upper" : "lower"}`}
               startOffset={i < 2 ? `${25 + i * 50}%` : `${75 - (i - 2) * 50}%`}
               textAnchor="middle"

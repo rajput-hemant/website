@@ -122,3 +122,28 @@ export function layTags(
     }
   });
 }
+
+/** How near, in px, a mouse must come to a jewel for its name to show. */
+export const NEAR = 28;
+
+/**
+ * The jewel nearest (x, y) within `NEAR` px, by index into `centres`, or -1
+ * when none is that close.
+ */
+export function nearestTag(
+  centres: readonly { x: number; y: number }[],
+  x: number,
+  y: number
+): number {
+  let best = -1;
+  let bestD = NEAR;
+  centres.forEach((c, i) => {
+    if (!Number.isFinite(c.x) || !Number.isFinite(c.y)) return;
+    const d = Math.hypot(c.x - x, c.y - y);
+    if (d <= bestD) {
+      best = i;
+      bestD = d;
+    }
+  });
+  return best;
+}

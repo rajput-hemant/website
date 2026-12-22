@@ -1,11 +1,14 @@
 import {
   arcPath,
+  arcsAt,
   assembly,
   bezelPrints,
   HZ,
+  inService,
   jewelling,
   jewels,
   legend,
+  recordMonth,
   ring,
   roman,
   serviceRecord,
@@ -91,6 +94,17 @@ describe("jewels", () => {
       ])
     ).toEqual(["maintained", "archived"]);
   });
+
+  it("counts in service as running or maintained, never in assembly or retired", () => {
+    const all = [
+      project({ status: "active" }),
+      project({ status: "maintained" }),
+      project({ status: "maintained" }),
+      project({ status: "wip" }),
+      project({ status: "archived" }),
+    ];
+    expect(inService(all)).toBe(3);
+  });
 });
 
 describe("technical sheet", () => {
@@ -172,6 +186,29 @@ describe("service record", () => {
     expect(now?.current).toBe(true);
     expect(now?.to).toBe(1);
     expect(old?.from).toBeLessThan(old?.to ?? 0);
+  });
+
+  it("winds to the roles running under the hand, month by month", () => {
+    const record = serviceRecord(
+      [
+        role({
+          company: "Old",
+          startDate: "2024-07-01",
+          endDate: "2025-02-01",
+        }),
+        role({ company: "Now", startDate: "2026-01-01" }),
+      ],
+      today
+    );
+    // The dial runs Oct 2023 to Sep 2026.
+    expect(recordMonth(record, 0)).toBe("Oct 2023");
+    expect(recordMonth(record, record.months - 1)).toBe("Sep 2026");
+    expect(arcsAt(record, 0)).toEqual([]);
+    expect(arcsAt(record, 10).map((a) => a.role.company)).toEqual(["Old"]);
+    expect(arcsAt(record, 20)).toEqual([]);
+    expect(
+      arcsAt(record, record.months - 1).map((a) => a.role.company)
+    ).toEqual(["Now"]);
   });
 
   it("prints spans the way the dial does", () => {

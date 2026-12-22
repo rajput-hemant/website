@@ -28,7 +28,7 @@ export function JewelCard({
     <article
       data-scene-item={jewelItem(n)}
       className={cn(
-        "group/card relative flex flex-col gap-5 border-line pt-2",
+        "group/card relative row-span-4 grid grid-rows-subgrid gap-5 border-line pt-2",
         className
       )}
     >
@@ -54,7 +54,7 @@ export function JewelCard({
         </Link>
       </Heading>
       <p className="max-w-[38ch] text-soft">{project.tagline}</p>
-      <dl className="mt-auto grid border-t border-line text-sm">
+      <dl className="grid content-start border-t border-line text-sm">
         <div className="grid grid-cols-[8rem_minmax(0,1fr)] gap-3 border-b border-line py-2.5">
           <dt className="spec">Complications</dt>
           <dd>

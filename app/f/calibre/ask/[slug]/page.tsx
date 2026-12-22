@@ -4,9 +4,9 @@ import { notFound } from "next/navigation";
 import { requestLabel } from "@/flavors/calibre/components/ask/labels";
 import { Thread } from "@/flavors/calibre/components/ask/thread";
 import { Page } from "@/flavors/calibre/components/site/page";
+import { PageHead } from "@/flavors/calibre/components/site/page-head";
 import { Container } from "@/flavors/calibre/components/ui/container";
 import { actionLinkClass } from "@/flavors/calibre/components/ui/link-class";
-import { PageHeader } from "@/flavors/calibre/components/ui/page-header";
 
 import { visitorName } from "@/lib/ask/format";
 import { questionMetadata, questionStaticParams } from "@/lib/ask/pages/load";
@@ -49,26 +49,30 @@ export default async function QuestionPage({
   return (
     <Page>
       <OwnerProvider>
-        <PageHeader
-          hour={null}
-          kicker={label}
-          title={
-            question.by === "owner"
-              ? `A note from ${site.handle}`
-              : `A question from ${visitorName(question.authorName)}`
-          }
-          meta={[
-            {
-              label: "Asked",
-              value: (
-                <time dateTime={question.submittedAt}>
-                  {formatTimestamp(question.submittedAt)}
-                </time>
-              ),
-            },
-            { label: "Replies", value: repliesLabel(question.replies.length) },
-          ]}
-        />
+        <Container className="pt-10 md:pt-16">
+          <PageHead
+            kicker={label}
+            title={
+              question.by === "owner"
+                ? `A note from ${site.handle}`
+                : `A question from ${visitorName(question.authorName)}`
+            }
+            meta={[
+              {
+                label: "Asked",
+                value: (
+                  <time dateTime={question.submittedAt}>
+                    {formatTimestamp(question.submittedAt)}
+                  </time>
+                ),
+              },
+              {
+                label: "Replies",
+                value: repliesLabel(question.replies.length),
+              },
+            ]}
+          />
+        </Container>
         <Container className="mt-12 max-w-[64rem]">
           <div className="engraving rounded-[3px] px-4 py-6 sm:px-7 sm:py-8">
             <Thread thread={question} label={label} standalone />

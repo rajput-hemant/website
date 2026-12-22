@@ -31,7 +31,20 @@ export function ThemeToggle({ className }: { className?: string }) {
       >
         <span className="inline-flex items-center gap-1.5">
           <span className="size-2.5 rounded-full border border-current bg-[linear-gradient(90deg,currentColor_50%,transparent_50%)]" />
-          {dark ? "Dial" : "Caseback"}
+          {/* Both words share one cell, so the toggle is as wide as the
+              longer either way and never shifts after hydration. */}
+          <span className="grid">
+            <span
+              className={cn("col-start-1 row-start-1", !dark && "invisible")}
+            >
+              Dial
+            </span>
+            <span
+              className={cn("col-start-1 row-start-1", dark && "invisible")}
+            >
+              Caseback
+            </span>
+          </span>
         </span>
       </span>
     </button>

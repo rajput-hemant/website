@@ -5,7 +5,7 @@ import type {
   ProjectStatus,
   SkillGroup,
 } from "@/lib/data/types";
-import { monthIndex } from "@/lib/format";
+import { formatMonthYear, monthIndex } from "@/lib/format";
 
 /**
  * The movement's figures, all read from the data (docs/flavors/calibre.md): one jewel
@@ -19,7 +19,12 @@ export function calibre(initials: string): string {
 }
 
 /** One hertz per stack the owner ships on. */
-export const STACKS = ["web", "server", "mobile"] as const;
+export type Stack = "web" | "server" | "mobile";
+export const STACKS: readonly ["web", "server", "mobile"] = [
+  "web",
+  "server",
+  "mobile",
+];
 export const HZ = STACKS.length;
 /** Two beats per oscillation, 3,600 seconds an hour. */
 export const VPH = HZ * 2 * 3600;
@@ -29,7 +34,7 @@ export const BEATS_PER_SECOND = HZ * 2;
 /** A movement always has two pallet stones; every other jewel sits in a chaton. */
 export const PALLET_STONES = 2;
 
-const ROMAN = [
+const ROMAN: readonly string[] = [
   "XII",
   "I",
   "II",
@@ -42,7 +47,7 @@ const ROMAN = [
   "IX",
   "X",
   "XI",
-] as const;
+];
 
 /** The Roman mark for an hour on the dial, 0 and 12 both read XII. */
 export const roman = (hour: number) => ROMAN[((hour % 12) + 12) % 12] ?? "XII";
@@ -67,10 +72,24 @@ export const states: Record<ProjectStatus, State> = {
 /** The legend's order: the states the data actually uses, service first. */
 export function legend(projects: readonly Project[]): ProjectStatus[] {
   const used = new Set(projects.map((p) => p.status));
-  return (["active", "maintained", "wip", "archived"] as const).filter((s) =>
-    used.has(s)
-  );
+  return LEGEND_ORDER.filter((s) => used.has(s));
 }
+
+const LEGEND_ORDER: readonly ProjectStatus[] = [
+  "active",
+  "maintained",
+  "wip",
+  "archived",
+];
+
+/**
+ * Jewels in service: running (active) or in service (maintained). A jewel
+ * in assembly or retired is not, so this count matches the register's
+ * "In service" and "Running" groups together.
+ */
+export const inService = (projects: readonly Project[]) =>
+  projects.filter((p) => p.status === "active" || p.status === "maintained")
+    .length;
 
 export type Jewel = {
   project: Project;
@@ -119,7 +138,7 @@ export function jewelling(count: number) {
  * What marks a project as shipping on each stack: its stack names, as
  * `stackSlug` prints them. A project can ship on more than one.
  */
-const STACK_MARKS: Record<(typeof STACKS)[number], readonly string[]> = {
+const STACK_MARKS: Record<Stack, readonly string[]> = {
   web: [
     "angular",
     "astro",
@@ -173,7 +192,7 @@ const STACK_MARKS: Record<(typeof STACKS)[number], readonly string[]> = {
 /** Each stack behind the frequency, with how many projects ship on it. */
 export function stackCounts(
   projects: readonly Project[]
-): { stack: (typeof STACKS)[number]; jewels: number }[] {
+): { stack: Stack; jewels: number }[] {
   return STACKS.map((stack) => ({
     stack,
     jewels: projects.filter((p) =>
@@ -306,6 +325,26 @@ export function serviceRecord(
   };
 }
 
+/**
+ * The arcs under the winding hand at month `m` of the record (0 is its
+ * first month), newest first: the roles that were running that month.
+ */
+export function arcsAt<A extends { from: number; to: number }>(
+  record: { months: number; arcs: readonly A[] },
+  m: number
+): A[] {
+  const at = (m + 0.5) / record.months;
+  return record.arcs.filter((arc) => arc.from <= at && at <= arc.to);
+}
+
+/** Month `m` of the record as words, `Mar 2024`. */
+export function recordMonth(record: { start: number }, m: number): string {
+  const index = record.start + m;
+  return formatMonthYear(
+    new Date(Date.UTC(Math.floor(index / 12), index % 12, 15))
+  );
+}
+
 /** A role's span as the dial prints it: `2024 to 26`, or `2026 to now`. */
 export function span(role: Experience): string {
   const from = role.startDate.slice(0, 4);
@@ -331,7 +370,7 @@ export function arcPath(
   return `M${at(from)}A${r} ${r} 0 ${large} 1 ${at(from + sweep)}`;
 }
 
-const ONES = [
+const ONES: readonly string[] = [
   "zero",
   "one",
   "two",
@@ -352,8 +391,8 @@ const ONES = [
   "seventeen",
   "eighteen",
   "nineteen",
-] as const;
-const TENS = [
+];
+const TENS: readonly string[] = [
   "",
   "",
   "twenty",
@@ -364,7 +403,7 @@ const TENS = [
   "seventy",
   "eighty",
   "ninety",
-] as const;
+];
 
 /** A count as the dial printer engraves it, in words below a hundred: `fourteen`. */
 export function spell(n: number): string {

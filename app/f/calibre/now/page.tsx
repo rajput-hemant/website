@@ -1,20 +1,12 @@
 import type { Metadata } from "next";
-import { Face } from "@/flavors/calibre/components/dial/face";
+import { BalanceWheel } from "@/flavors/calibre/components/rate/balance-wheel";
+import { Timegrapher } from "@/flavors/calibre/components/rate/timegrapher";
 import { Page } from "@/flavors/calibre/components/site/page";
 import { Container } from "@/flavors/calibre/components/ui/container";
 import { linkClass } from "@/flavors/calibre/components/ui/link-class";
-import { PageHeader } from "@/flavors/calibre/components/ui/page-header";
-import { SectionHead } from "@/flavors/calibre/components/ui/section-head";
-import { bezelPrints } from "@/flavors/calibre/lib/movement";
 
 import { sitePage } from "@/content/site";
-import {
-  getChangelog,
-  getNow,
-  getProfile,
-  getProjects,
-  getSiteIdentity,
-} from "@/lib/data";
+import { getChangelog, getNow } from "@/lib/data";
 import { groupByYear } from "@/lib/data/group-by-year";
 import { updateCategoryLabels } from "@/lib/data/labels";
 import { formatDate, formatShortDate } from "@/lib/format";
@@ -28,92 +20,106 @@ export function generateMetadata(): Promise<Metadata> {
   return pageMetadata(page);
 }
 
-/** The rate log: what is on the bench now, then every dated regulation entry, by year. */
+/**
+ * The rate log. What is running now sits beside the balance wheel; the
+ * timegrapher reads the whole log as beat marks across the years; then
+ * every dated entry, by year.
+ */
 export default async function NowPage() {
-  const site = await getSiteIdentity();
-  const [now, changelog, profile, projects] = await Promise.all([
-    getNow(),
-    getChangelog(),
-    getProfile(),
-    getProjects(),
-  ]);
+  const [now, changelog] = await Promise.all([getNow(), getChangelog()]);
   const years = groupByYear(changelog);
 
   return (
     <Page>
-      <PageHeader
-        hour={null}
-        kicker="Rate log"
-        title={page.title}
-        lede={page.description}
-        meta={[
-          { label: "Regulated", value: formatDate(now.updatedAt) },
-          { label: "Log entries", value: String(changelog.length) },
-        ]}
-        prints={bezelPrints(projects.length, profile.location, site.initials)}
-        dial={<Face figure={changelog.length} unit="Log entries" />}
-      />
+      <Container className="pt-10 md:pt-16">
+        <div className="grid items-end gap-x-14 gap-y-6 border-b border-line pb-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,28rem)]">
+          <div>
+            <p className="spec">
+              Rate log · regulated {formatDate(now.updatedAt)}
+            </p>
+            <h1 className="mt-4 font-display text-[clamp(3.25rem,2rem+5vw,7rem)] leading-[0.9]">
+              {page.title}
+            </h1>
+          </div>
+          <p className="text-lead text-soft">{page.description}</p>
+        </div>
+      </Container>
 
       <Container
         as="section"
         aria-labelledby="line-heading"
-        className="mt-section"
+        className="mt-14 md:mt-20"
       >
-        <SectionHead
-          id="line-heading"
-          kicker="On the bench"
-          title="Running now"
-        />
-        <ol className="mt-8 grid gap-x-10 sm:grid-cols-2">
-          {now.items.map((item, i) => (
-            <li
-              key={item.text}
-              className="grid grid-cols-[3rem_minmax(0,1fr)] items-baseline gap-3 border-b border-line py-5"
+        <div className="grid items-center gap-x-14 gap-y-8 md:grid-cols-[minmax(0,16rem)_minmax(0,1fr)]">
+          <BalanceWheel className="mx-auto w-44 md:w-full" />
+          <div className="max-w-[60ch]">
+            <h2
+              id="line-heading"
+              className="font-display text-[clamp(2rem,1.4rem+2vw,3rem)] leading-none"
             >
-              <span
-                aria-hidden
-                className="numeral-italic text-[1.5rem] text-soft"
-              >
-                {pad2(i + 1)}
-              </span>
-              <p className="text-lead">
-                {item.link ? (
-                  <a {...hrefProps(item.link)} className={linkClass}>
-                    {item.text}
-                  </a>
-                ) : (
-                  item.text
-                )}
-              </p>
-            </li>
-          ))}
-        </ol>
+              Running <em className="font-display-italic">now</em>
+            </h2>
+            <ol className="mt-6">
+              {now.items.map((item, i) => (
+                <li
+                  key={item.text}
+                  className="grid grid-cols-[3rem_minmax(0,1fr)] items-baseline gap-3 border-b border-line py-4"
+                >
+                  <span
+                    aria-hidden
+                    className="numeral-italic text-[1.5rem] text-soft"
+                  >
+                    {pad2(i + 1)}
+                  </span>
+                  <p className="text-lead">
+                    {item.link ? (
+                      <a {...hrefProps(item.link)} className={linkClass}>
+                        {item.text}
+                      </a>
+                    ) : (
+                      item.text
+                    )}
+                  </p>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </div>
       </Container>
 
       <Container
         as="section"
         id="log"
         aria-labelledby="log-heading"
-        className="mt-section scroll-mt-8"
+        className="mt-section scroll-mt-20"
       >
-        <SectionHead
-          id="log-heading"
-          kicker="Dated regulation entries, by year"
-          title="Log"
-          action={
-            <nav aria-label="Years" className="flex flex-wrap gap-x-4">
-              {years.map((year) => (
-                <a
-                  key={year.year}
-                  href={`#log-${year.year}`}
-                  className={`inline-flex min-h-11 items-center font-medium ${linkClass}`}
-                >
-                  {year.year}
-                </a>
-              ))}
-            </nav>
-          }
-        />
+        <div className="flex flex-wrap items-baseline justify-between gap-4 border-b border-line-strong pb-4">
+          <h2
+            id="log-heading"
+            className="font-display text-[clamp(2rem,1.4rem+2vw,3rem)] leading-none"
+          >
+            The <em className="font-display-italic">log</em>
+          </h2>
+          <nav aria-label="Years" className="flex flex-wrap gap-x-4">
+            {years.map((year) => (
+              <a
+                key={year.year}
+                href={`#log-${year.year}`}
+                className={`inline-flex min-h-11 items-center font-medium ${linkClass}`}
+              >
+                {year.year}
+              </a>
+            ))}
+          </nav>
+        </div>
+        {changelog.length > 0 ? (
+          <Timegrapher
+            entries={changelog}
+            order={Object.keys(updateCategoryLabels)}
+            labels={updateCategoryLabels}
+            className="mt-8 mb-12"
+          />
+        ) : null}
         <div data-scene-section>
           {years.map((year) => (
             <section
@@ -123,7 +129,7 @@ export default async function NowPage() {
             >
               <h3
                 id={`log-${year.year}`}
-                className="scroll-mt-8 pt-4 numeral-italic text-[1.75rem]"
+                className="scroll-mt-24 pt-4 numeral-italic text-[1.75rem]"
               >
                 {year.year}
               </h3>
@@ -131,7 +137,9 @@ export default async function NowPage() {
                 {year.entries.map((entry) => (
                   <li
                     key={entry.id}
-                    className="grid gap-x-5 gap-y-1 border-b border-line py-4 last:border-b-0 sm:grid-cols-[6rem_minmax(0,1fr)_7rem] sm:items-baseline"
+                    id={`entry-${entry.id}`}
+                    data-log-entry
+                    className="grid scroll-mt-24 gap-x-5 gap-y-1 border-b border-line py-4 last:border-b-0 sm:grid-cols-[6rem_minmax(0,1fr)_7rem] sm:items-baseline"
                   >
                     <time dateTime={entry.date} className="spec text-ink!">
                       {formatShortDate(entry.date)}

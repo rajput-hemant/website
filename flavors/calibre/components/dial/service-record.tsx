@@ -22,21 +22,30 @@ export function ServiceRecord({
   hrefFor?: (id: string) => string;
   className?: string;
 }) {
+  const small = size === "sm";
   return (
     <div
       className={cn(
         "grid items-center gap-x-6 gap-y-4",
-        size === "lg"
-          ? "sm:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]"
-          : "grid-cols-[6.5rem_minmax(0,1fr)]",
+        !small && "sm:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]",
         className
       )}
     >
-      <ServiceDial record={record} />
+      {small ? null : <ServiceDial record={record} />}
       <div className="min-w-0">
-        <p className="spec">
-          Service record, {record.months} months, outer to inner
-        </p>
+        <div className="flex items-center justify-between gap-4">
+          <p className="spec">
+            Service record, {record.months} months, outer to inner
+          </p>
+          {/* Small, the subdial sits by its heading: arcs only, as the list carries the years. */}
+          {small ? (
+            <ServiceDial
+              record={record}
+              years={false}
+              className="size-12 shrink-0"
+            />
+          ) : null}
+        </div>
         <ol className="mt-2 grid text-sm">
           {record.arcs.map((arc) => (
             <li
@@ -67,9 +76,12 @@ export function ServiceRecord({
 /** The subdial alone: month ticks, year marks and one arc per role. Decorative. */
 export function ServiceDial({
   record,
+  years = true,
   className,
 }: {
   record: Record;
+  /** Print the year marks; a small dial leaves them to the list beside it. */
+  years?: boolean;
   className?: string;
 }) {
   const rings = record.arcs.length;
@@ -107,7 +119,7 @@ export function ServiceDial({
           />
         );
       })}
-      {record.years.map(({ year, at }) => {
+      {(years ? record.years : []).map(({ year, at }) => {
         const a = at * Math.PI * 2 - Math.PI / 2;
         return (
           <text
@@ -116,7 +128,7 @@ export function ServiceDial({
             y={50 + Math.sin(a) * 36}
             textAnchor="middle"
             dominantBaseline="central"
-            fontSize="5"
+            fontSize="6"
             className="fill-faint font-spec"
           >
             {String(year).slice(2)}

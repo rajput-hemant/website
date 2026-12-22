@@ -2,31 +2,38 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { JewelMap } from "@/flavors/calibre/components/jewels/jewel-map";
+import { TurnCaption } from "@/flavors/calibre/components/case/turn-caption";
+import { Bezel } from "@/flavors/calibre/components/dial/bezel";
 import { StatePip } from "@/flavors/calibre/components/jewels/state-pip";
+import {
+  Bridges,
+  type BridgePart,
+} from "@/flavors/calibre/components/loupe/bridges";
+import { GearTrain } from "@/flavors/calibre/components/loupe/gear-train";
+import { LoupeRing } from "@/flavors/calibre/components/loupe/loupe-ring";
 import { Page } from "@/flavors/calibre/components/site/page";
+import { SceneSlot } from "@/flavors/calibre/components/site/scene-slot";
 import { buttonClass } from "@/flavors/calibre/components/ui/button";
-import { Container } from "@/flavors/calibre/components/ui/container";
-import { actionLinkClass } from "@/flavors/calibre/components/ui/link-class";
-import { PageHeader } from "@/flavors/calibre/components/ui/page-header";
 import { RichText } from "@/flavors/calibre/components/ui/rich-text";
 import {
   bezelPrints,
+  calibre,
   jewels,
   jewelTags,
-  states,
+  roman,
 } from "@/flavors/calibre/lib/movement";
-import { encodeBoard } from "@/flavors/calibre/lib/scene/poses";
+import { BRIDGES, encodeBoard } from "@/flavors/calibre/lib/scene/poses";
 
 import { getProfile, getProjects, getSiteIdentity } from "@/lib/data";
 import { orderProjectsForCatalog } from "@/lib/data/project-order";
 import {
-  loadProjectPage,
+  loadProjectShowcase,
   projectMetadata,
   projectStaticParams,
 } from "@/lib/data/project-page";
 import { pad2 } from "@/lib/pad2";
 import { EXTERNAL_REL, safeHref } from "@/lib/safe-href";
+import { backTypes, forwardTypes } from "@/lib/showcase/view-transition";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -42,17 +49,31 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return projectMetadata((await params).slug);
 }
 
-/** One jewel, taken out to the loupe: its place in the movement, its story and complications, and its neighbours. */
+/**
+ * One jewel under the loupe. The case stays in view while the service
+ * sheet scrolls beside it: the camera closes in on this project's jewel,
+ * a loupe follows the mouse, and each section of the story sits under one
+ * of the movement's bridges. Unscrew a bridge and it lifts off in the case
+ * while its section reads. Then the complications as a going train, and
+ * the jewels either side, a turn of the crown away.
+ */
 export default async function ProjectPage({ params }: Props) {
   const site = await getSiteIdentity();
   const { slug } = await params;
-  const result = await loadProjectPage(slug, orderProjectsForCatalog);
+  const result = await loadProjectShowcase(slug, orderProjectsForCatalog);
   if (!result) notFound();
-  const { project, index, previous: prev, next } = result;
+  const { project, index, previous: prev, next, sections } = result;
   const [profile, projects] = await Promise.all([getProfile(), getProjects()]);
   const n = index + 1;
   const of = projects.length;
-  const state = states[project.status];
+
+  // One bridge per section; past the movement's three, the rest share the last.
+  const parts: BridgePart[] = sections.map((section, i) => ({
+    id: section.id,
+    label: `Bridge ${roman(Math.min(i, BRIDGES - 1) + 1)}`,
+    heading: section.heading,
+    body: <RichText value={section.body} className="text-lead" />,
+  }));
 
   const links = [
     { label: "See it live", href: project.live },
@@ -61,54 +82,84 @@ export default async function ProjectPage({ params }: Props) {
 
   return (
     <Page>
-      <PageHeader
-        hour={0}
-        kicker={`Jewel ${pad2(n)} of ${of}`}
-        title={project.name}
-        lede={project.tagline}
-        meta={[
-          {
-            label: "Set",
-            value: project.year != null ? String(project.year) : "Undated",
-          },
-          { label: "State", value: <StatePip status={project.status} /> },
-          {
-            label: "Complications",
-            value: `${project.stack.length} in the stack`,
-          },
-        ]}
-        scene="project"
-        board={encodeBoard({ jewels: of, lit: n })}
-        tags={jewelTags(jewels(orderProjectsForCatalog(projects)))}
-        prints={bezelPrints(of, profile.location, site.initials)}
-      >
-        {links.length > 0 ? (
-          <div className="mt-8 flex flex-wrap gap-3">
-            {links.map((link, i) => (
-              <a
-                key={link.href}
-                href={safeHref(link.href)}
-                target="_blank"
-                rel={EXTERNAL_REL}
-                className={buttonClass({
-                  variant: i === 0 ? "ink" : "outline",
-                })}
-              >
-                {link.label} <span aria-hidden>↗</span>
-                <span className="sr-only"> (opens in a new tab)</span>
-              </a>
-            ))}
-          </div>
-        ) : null}
-      </PageHeader>
-
-      <Container className="mt-section grid gap-x-10 gap-y-14 lg:grid-cols-12">
-        <section aria-labelledby="print-heading" className="lg:col-span-7">
-          <h2 id="print-heading" className="spec">
-            Under the loupe
-          </h2>
-          <div className="engraving mt-5 rounded-[3px] p-[clamp(0.75rem,0.4rem+1.6vw,2rem)]">
-            {project.image ? (
+      <div className="mx-auto grid max-w-[96rem] gap-x-14 gap-y-12 px-gutter pt-[clamp(1.5rem,1rem+2vw,3rem)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:grid-rows-[auto_1fr]">
+        <div className="min-w-0 lg:col-start-2 lg:row-start-1">
+          <p className="spec">
+            Calibre {calibre(site.initials)} ·{" "}
+            <span className="numeral-italic text-[1.0625rem] normal-case">
+              {roman(0)}
+            </span>{" "}
+            · Jewel {pad2(n)} of {of}
+          </p>
+          <h1
+            id="jewel-title"
+            className="mt-4 text-display [overflow-wrap:anywhere]"
+          >
+            {project.name}
+          </h1>
+          <p className="mt-5 max-w-[34ch] text-[clamp(1.25rem,1rem+0.7vw,1.5rem)] leading-[1.3] font-medium">
+            {project.tagline}
+          </p>
+          <dl className="mt-8 grid grid-cols-3 gap-x-4 border-t border-line-strong pt-4">
+            <div>
+              <dt className="spec">Set</dt>
+              <dd className="mt-1 font-medium">
+                {project.year != null ? project.year : "Undated"}
+              </dd>
+            </div>
+            <div>
+              <dt className="spec">State</dt>
+              <dd className="mt-1 font-medium">
+                <StatePip status={project.status} />
+              </dd>
+            </div>
+            <div>
+              <dt className="spec">Sections</dt>
+              <dd className="mt-1 font-medium">
+                {parts.length} under {Math.min(BRIDGES, parts.length)}{" "}
+                {Math.min(BRIDGES, parts.length) === 1 ? "bridge" : "bridges"}
+              </dd>
+            </div>
+          </dl>
+          {links.length > 0 ? (
+            <div className="mt-8 flex flex-wrap gap-3">
+              {links.map((link, i) => (
+                <a
+                  key={link.href}
+                  href={safeHref(link.href)}
+                  target="_blank"
+                  rel={EXTERNAL_REL}
+                  className={buttonClass({
+                    variant: i === 0 ? "ink" : "outline",
+                  })}
+                >
+                  {link.label} <span aria-hidden>↗</span>
+                  <span className="sr-only"> (opens in a new tab)</span>
+                </a>
+              ))}
+            </div>
+          ) : null}
+        </div>
+        <figure className="m-0 lg:sticky lg:top-24 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:self-start">
+          <Bezel
+            prints={bezelPrints(of, profile.location, site.initials)}
+            className="mx-auto max-w-[min(36rem,calc(100svh-10rem))]"
+          >
+            <SceneSlot
+              route="project"
+              board={encodeBoard({ jewels: of, lit: n, open: 1, focus: true })}
+              tags={jewelTags(jewels(orderProjectsForCatalog(projects)))}
+            />
+            <LoupeRing />
+          </Bezel>
+          <TurnCaption
+            lead={`Jewel ${pad2(n)} under the loupe`}
+            className="mt-4"
+          />
+        </figure>
+        <div className="min-w-0 lg:col-start-2 lg:row-start-2">
+          {project.image ? (
+            <div className="engraving mt-12 rounded-[3px] p-3">
               <Image
                 src={project.image.url}
                 alt={project.image.alt}
@@ -118,56 +169,49 @@ export default async function ProjectPage({ params }: Props) {
                 {...(project.image.blurDataUrl !== undefined && {
                   blurDataURL: project.image.blurDataUrl,
                 })}
-                sizes="(min-width: 64rem) 55vw, 100vw"
+                sizes="(min-width: 64rem) 45vw, 100vw"
                 className="h-auto w-full"
               />
-            ) : (
-              <div className="flex aspect-[3/2] items-center justify-center">
-                <JewelMap n={n} of={of} className="size-[min(60%,16rem)]" />
-              </div>
-            )}
-            <p className="mt-3 flex justify-between spec">
-              <span>
-                Jewel {pad2(n)} of {of}
-              </span>
-              <span>{state.word}</span>
-            </p>
-          </div>
-          <RichText value={project.description} className="mt-8 text-lead" />
-        </section>
-        <section
-          aria-labelledby="stack-heading"
-          className="grid content-start gap-4 lg:col-span-4 lg:col-start-9"
-        >
-          <h2 id="stack-heading" className="spec">
-            Complications · {project.stack.length} in the stack
-          </h2>
-          <ul className="grid border-t border-line-strong">
-            {project.stack.map((item) => (
-              <li
-                key={item}
-                className="border-b border-line py-3 text-lead font-medium"
-              >
-                {item}
-              </li>
-            ))}
-          </ul>
-        </section>
-      </Container>
+            </div>
+          ) : null}
 
-      <Container
-        as="nav"
+          <section aria-labelledby="sheet-heading" className="mt-14">
+            <h2 id="sheet-heading" className="text-h3">
+              The service <em>sheet</em>
+            </h2>
+            <p className="mt-2 mb-6 max-w-[44ch] text-soft">
+              Each part of the story sits under a bridge. Unscrew one and it
+              lifts off the movement beside you.
+            </p>
+            <Bridges parts={parts} jewels={of} lit={n} />
+          </section>
+
+          <section aria-labelledby="stack-heading" className="mt-14">
+            <h2 id="stack-heading" className="text-h3">
+              Complications{" "}
+              <span className="numeral-italic text-soft">
+                {project.stack.length}
+              </span>
+            </h2>
+            <p className="mt-2 mb-4 text-soft">The stack, as a going train.</p>
+            <GearTrain stack={project.stack} />
+          </section>
+        </div>
+      </div>
+
+      <nav
         aria-label="Neighbouring jewels"
-        className="mt-section"
+        className="mx-auto mt-section max-w-[96rem] px-gutter"
       >
-        <div className="grid gap-4 border-t border-line-strong pt-5 sm:grid-cols-3">
+        <div className="crown-nav grid items-center gap-4 border-t border-line-strong pt-6 sm:grid-cols-[1fr_auto_1fr]">
           {prev ? (
             <Link
               href={`/projects/${prev.slug}`}
+              transitionTypes={backTypes()}
               className="group grid min-h-11 content-start gap-1"
             >
-              <span className="spec">← Jewel {pad2(n - 1)}</span>
-              <span className="text-lead font-medium fine:group-hover:underline fine:group-hover:decoration-steel">
+              <span className="spec">↺ Jewel {pad2(n - 1)}</span>
+              <span className="font-display text-h3 fine:group-hover:text-steel">
                 {prev.name}
               </span>
             </Link>
@@ -176,23 +220,28 @@ export default async function ProjectPage({ params }: Props) {
           )}
           <Link
             href="/projects"
-            className={`${actionLinkClass} self-center sm:justify-self-center`}
+            transitionTypes={backTypes()}
+            className="group grid min-h-11 justify-items-center gap-2 sm:px-6"
           >
-            The whole register
+            <span aria-hidden className="crown-mark" />
+            <span className="spec text-steel fine:group-hover:text-ink">
+              The register
+            </span>
           </Link>
           {next ? (
             <Link
               href={`/projects/${next.slug}`}
+              transitionTypes={forwardTypes()}
               className="group grid min-h-11 content-start gap-1 sm:text-right"
             >
-              <span className="spec">Jewel {pad2(n + 1)} →</span>
-              <span className="text-lead font-medium fine:group-hover:underline fine:group-hover:decoration-steel">
+              <span className="spec">Jewel {pad2(n + 1)} ↻</span>
+              <span className="font-display text-h3 fine:group-hover:text-steel">
                 {next.name}
               </span>
             </Link>
           ) : null}
         </div>
-      </Container>
+      </nav>
     </Page>
   );
 }

@@ -3,10 +3,7 @@
 import type { SceneRoute } from "@/flavors/calibre/lib/scene/poses";
 import { cn } from "@/flavors/calibre/lib/utils";
 
-import {
-  InspectControl,
-  InspectHint,
-} from "@/components/semantic/scene/inspect-control";
+import { InspectControl } from "@/components/semantic/scene/inspect-control";
 import { useSceneMount } from "@/components/semantic/scene/use-scene-mount";
 
 const importScene = () => import("./scene-root");
@@ -15,10 +12,11 @@ const importScene = () => import("./scene-root");
  * The host the shared mount hook lends the session canvas to. Dragging turns
  * the movement all the way round (on touch, a sideways move or two fingers,
  * so the page still scrolls), pinch or ctrl + scroll zooms, and a double
- * click or tap resets. The keyboard twin and the one-time hint sit beside
- * the host, never inside it, and appear once the scene is live. The hint
- * stacks over the slot's jewel tags (z-10, later in the DOM) so it reads
- * on phones, where the tags crowd the lower half of the dial.
+ * click or tap resets. The keyboard twin sits beside the host, never
+ * inside it, and appears once the scene is live, on a solid pill above the
+ * jewel tags (z-30 over their z-10) so a focused button is never covered.
+ * No hint text in the window: the caption under the case says how to turn
+ * it, so the window carries only the movement and its tags.
  */
 export function SceneLoader({ route }: { route: SceneRoute }) {
   const { rootRef, hostRef, live } = useSceneMount(route, importScene);
@@ -39,12 +37,8 @@ export function SceneLoader({ route }: { route: SceneRoute }) {
       />
       <InspectControl
         target={hostRef}
-        className="pointer-events-none absolute bottom-[6%] left-1/2 z-10 flex -translate-x-1/2 gap-1 rounded-full opacity-0 focus-within:bg-ground/80 focus-within:opacity-100"
+        className="pointer-events-none absolute bottom-[6%] left-1/2 z-30 flex -translate-x-1/2 gap-1 rounded-full opacity-0 focus-within:pointer-events-auto focus-within:bg-ground focus-within:opacity-100 focus-within:shadow-[0_0_0_1px_var(--color-line-strong)]"
         buttonClassName="size-11 rounded-full text-lg text-ink outline-offset-2 focus-visible:outline-2 focus-visible:outline-focus"
-      />
-      <InspectHint
-        target={hostRef}
-        className="pointer-events-none absolute bottom-[14%] left-1/2 z-20 m-0 w-max max-w-[62%] -translate-x-1/2 rounded-2xl bg-ground/95 px-3 py-1 text-center spec text-balance sm:max-w-none sm:rounded-full sm:whitespace-nowrap"
       />
     </div>
   );

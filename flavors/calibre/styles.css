@@ -34,24 +34,35 @@
   /* Ruby, for jewels only; rose gold for the chatons that hold them. */
   --color-ruby: light-dark(#8e1a36, #f07c96);
   --color-gold: light-dark(#b07a55, #d2a07f);
+  /* Rose gold dark enough to read as a mark on the dial (3:1). */
+  --color-gold-ink: light-dark(#8c5a39, #d2a07f);
   /* The bezel's rhodium band and the plate seen through the caseback. */
   --color-bezel: light-dark(#d9dde1, #34383e);
   --color-bezel-ink: light-dark(#221c1a, #ebe5df);
   --color-plate: light-dark(#e3e6e9, #c9cdd2);
-  --color-well: light-dark(#26292d, #0c0d0f);
+  --color-well: light-dark(#2b3140, #0c0d0f);
+  /* What a lab experiment draws on the well: rhodium by day, blued steel lifted by night. */
+  --color-lab-accent: light-dark(#d9dde1, #a9b9f2);
+
+  /* Lume: the luminous pip on the current page's hour mark. */
+  --color-lume: light-dark(#cfe89a, #c6f0a4);
 
   --color-danger: light-dark(#8e1a1a, #ff8f7a);
   --color-focus: light-dark(#1c3491, #a9b9f2);
 
   /* The movement reads these through tokenColor(). */
-  --color-scene-plate: light-dark(#d4d8dc, #aeb3b9);
-  --color-scene-bridge: light-dark(#e4e7ea, #c3c7cc);
+  --color-scene-plate: light-dark(#d4d8dc, #6f757c);
+  --color-scene-bridge: light-dark(#e4e7ea, #8d939a);
   --color-scene-wheel: light-dark(#d2a07f, #c89574);
   --color-scene-screw: light-dark(#1c3491, #3552c4);
   --color-scene-ruby: light-dark(#c0143c, #d42050);
   --color-scene-case: light-dark(#c6cacf, #3a3e44);
-  --color-scene-sky: light-dark(#fff4ee, #e7ecf2);
+  --color-scene-sky: light-dark(#fff4ee, #9aa3b2);
   --color-scene-floor: light-dark(#6d5448, #15171a);
+  /* The light grade: the key dims at night and the rim warms, so the gold
+     train glows rather than the plate. */
+  --color-scene-key: light-dark(#ffffff, #8a8f99);
+  --color-scene-rim: light-dark(#ffffff, #ffb37a);
 }
 
 /*
@@ -159,14 +170,22 @@
   html {
     background: var(--color-ground);
     scrollbar-gutter: stable;
-    scroll-padding-top: 1.5rem;
+    /* Clear of the case's top band. */
+    scroll-padding-top: 5rem;
   }
 
   body {
     min-height: 100svh;
     overflow-x: clip;
+    /* The page scrolls inside the case's window: clear of its top band
+       (the layout's body clears the side and bottom bands). */
+    padding-top: 3.5rem;
     color: var(--color-ink);
+    /* The rays fade into the plain ground well before the layer ends, so
+       there is no seam where the sunburst stops. */
     background:
+      linear-gradient(to bottom, transparent 52rem, var(--color-ground) 70rem) 0
+        0 / 100% 72rem no-repeat,
       repeating-conic-gradient(
           from 0deg at 50% 32rem,
           var(--burst) 0 0.25deg,
@@ -221,7 +240,7 @@
   }
 }
 
-/* Scrollbars: a rhodium band with a blued-steel hand for a thumb. */
+/* Scrollbars: a raised band with a blued-steel hand for a thumb. */
 @layer base {
   html {
     scrollbar-color: var(--color-steel) var(--color-raise);
@@ -243,10 +262,6 @@
   ::-webkit-scrollbar-thumb {
     border: 3px solid var(--color-raise);
     border-radius: 5px;
-    background: var(--color-faint);
-  }
-
-  ::-webkit-scrollbar-thumb:hover {
     background: var(--color-steel);
   }
 }
@@ -282,8 +297,8 @@
   /* Jewels on a map: rose-gold chatons, the project's own set in ruby. */
   .jewel-map .chaton {
     fill: none;
-    stroke: var(--color-gold);
-    stroke-width: 1.2;
+    stroke: var(--color-gold-ink);
+    stroke-width: 1.6;
   }
 
   .jewel-map .stone {
@@ -323,6 +338,740 @@
 
   [data-motion="off"] .rim-index {
     transition: none;
+  }
+
+  /*
+   * The case round the viewport: a rounded window with a hairline edge,
+   * the band painted round it by a spread shadow. Fixed, so the page
+   * scrolls under the band; never takes a click.
+   */
+  .case-window {
+    position: fixed;
+    inset: 3.5rem 0 3.5rem;
+    z-index: 39;
+    pointer-events: none;
+    box-shadow:
+      0 0 0 100vmax var(--color-ground),
+      inset 0 0 0 1px var(--color-line-strong),
+      inset 0 14px 22px -22px rgb(0 0 0 / 0.45);
+  }
+
+  /* Minute ticks on the band, just outside the window's edge. */
+  .case-ticks {
+    position: fixed;
+    inset: calc(3.5rem - 7px) 0 calc(3.5rem - 7px);
+    z-index: 39;
+    pointer-events: none;
+    background:
+      repeating-linear-gradient(
+          to right,
+          var(--color-line-strong) 0 1px,
+          transparent 1px 14px
+        )
+        top / 100% 5px no-repeat,
+      repeating-linear-gradient(
+          to right,
+          var(--color-line-strong) 0 1px,
+          transparent 1px 14px
+        )
+        bottom / 100% 5px no-repeat;
+  }
+
+  @media (min-width: 48rem) {
+    .case-window {
+      inset: 3.5rem 1.75rem 1.75rem;
+      border-radius: 1.5rem;
+    }
+
+    .case-ticks {
+      inset: calc(3.5rem - 7px) calc(1.75rem - 7px) calc(1.75rem - 7px);
+      background:
+        repeating-linear-gradient(
+            to right,
+            var(--color-line-strong) 0 1px,
+            transparent 1px 14px
+          )
+          top / 100% 5px no-repeat,
+        repeating-linear-gradient(
+            to right,
+            var(--color-line-strong) 0 1px,
+            transparent 1px 14px
+          )
+          bottom / 100% 5px no-repeat,
+        repeating-linear-gradient(
+            to bottom,
+            var(--color-line-strong) 0 1px,
+            transparent 1px 14px
+          )
+          left / 5px 100% no-repeat,
+        repeating-linear-gradient(
+            to bottom,
+            var(--color-line-strong) 0 1px,
+            transparent 1px 14px
+          )
+          right / 5px 100% no-repeat;
+    }
+  }
+
+  /*
+   * The jewel register: stones set round the bezel on a ring that turns
+   * so the selected one sits at XII. Each stone counter-turns, so its
+   * number reads upright wherever it is.
+   */
+  /* The ring's box turns with it, so only the stones take the pointer:
+     a turned corner must never cover the buttons under the case. */
+  .register-ring {
+    pointer-events: none;
+    rotate: calc(var(--dial) * var(--step) * -1);
+    transition: rotate 420ms var(--ease-out);
+  }
+
+  .register-stone {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 6.2%;
+    aspect-ratio: 1;
+    translate: -50% -50%;
+    transform: rotate(calc(var(--i) * var(--step))) translateY(-718%)
+      rotate(calc((var(--i) - var(--dial)) * var(--step) * -1));
+    transition: transform 420ms var(--ease-out);
+    border-radius: 50%;
+    cursor: pointer;
+    pointer-events: auto;
+  }
+
+  .register-gem {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    font-family: var(--font-display-italic);
+    font-style: italic;
+    font-size: clamp(0.625rem, 2.1cqi, 1rem);
+    color: #fff;
+    background:
+      radial-gradient(
+        circle at 35% 30%,
+        rgb(255 255 255 / 0.7) 0 8%,
+        transparent 26%
+      ),
+      radial-gradient(
+        circle at 50% 55%,
+        var(--color-scene-ruby),
+        color-mix(in srgb, var(--color-scene-ruby) 45%, black) 78%
+      );
+    box-shadow:
+      0 0 0 2px var(--color-gold),
+      0 0 0 3px color-mix(in srgb, var(--color-gold) 50%, black),
+      0 2px 4px rgb(0 0 0 / 0.35);
+    transition:
+      scale var(--duration-ui) var(--ease-out),
+      box-shadow var(--duration-ui) var(--ease-out);
+  }
+
+  /* A retired jewel is an empty setting; one in assembly is half set. */
+  .register-gem[data-pip="empty"] {
+    color: var(--color-bezel-ink);
+    background: var(--color-bezel);
+  }
+
+  .register-gem[data-pip="half"] {
+    background:
+      radial-gradient(
+        circle at 35% 30%,
+        rgb(255 255 255 / 0.6) 0 8%,
+        transparent 26%
+      ),
+      linear-gradient(
+        90deg,
+        var(--color-scene-ruby) 50%,
+        color-mix(in srgb, var(--color-scene-ruby) 30%, var(--color-bezel)) 50%
+      );
+  }
+
+  /* An empty setting: the chaton's gold ring with nothing in it. */
+  .register-empty {
+    cursor: default;
+    scale: 1.28;
+    background: radial-gradient(
+      circle,
+      var(--color-well) 0 52%,
+      transparent 54%
+    );
+    box-shadow:
+      inset 0 0 0 2px var(--color-gold-ink),
+      0 0 0 2px var(--color-steel);
+  }
+
+  .register-stone[data-current] .register-gem {
+    scale: 1.28;
+    box-shadow:
+      0 0 0 2px var(--color-steel),
+      0 0 0 4px var(--color-gold),
+      0 3px 8px rgb(0 0 0 / 0.4);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .register-stone:hover .register-gem {
+      scale: 1.15;
+    }
+  }
+
+  /* The dial in the centre of the window: an opaque, sunburst-finished plate. */
+  .register-card {
+    background:
+      repeating-conic-gradient(var(--burst) 0 0.5deg, transparent 0.5deg 2deg),
+      radial-gradient(
+        circle at 40% 30%,
+        var(--color-raise),
+        var(--color-ground)
+      );
+    box-shadow:
+      inset 0 0 0 1px var(--color-line-strong),
+      0 10px 30px -12px rgb(0 0 0 / 0.55);
+  }
+
+  /* The crown: a knurled cylinder whose ridges run past as it turns. */
+  .register-crown {
+    background:
+      linear-gradient(
+        90deg,
+        rgb(0 0 0 / 0.35),
+        transparent 30%,
+        rgb(255 255 255 / 0.35) 55%,
+        transparent 75%,
+        rgb(0 0 0 / 0.4)
+      ),
+      repeating-linear-gradient(
+        to bottom,
+        var(--color-bezel) 0 3px,
+        color-mix(in srgb, var(--color-bezel) 55%, black) 3px 5px
+      );
+    background-position:
+      0 0,
+      0 calc(var(--dial) * 7px);
+    transition: background-position 420ms var(--ease-out);
+    box-shadow: 0 2px 6px rgb(0 0 0 / 0.35);
+    touch-action: pan-y;
+  }
+
+  [data-motion="off"] :is(.register-ring, .register-stone, .register-crown) {
+    transition: none;
+  }
+
+  /*
+   * The parts list: the register as a supplier's catalogue, one ruled row
+   * per jewel. The whole row is the link (a stretched hit area), and the
+   * link's own parts line up on the row's columns through subgrid.
+   */
+  .parts-row {
+    position: relative;
+    display: grid;
+    grid-template-columns: 2.75rem minmax(0, 1fr);
+    column-gap: 1rem;
+    align-items: baseline;
+    padding-block: 1rem;
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  .parts-no {
+    grid-column: 1;
+    grid-row: 1;
+    font-family: var(--font-display-italic);
+    font-style: italic;
+    font-size: 1.375rem;
+    line-height: 1;
+    color: var(--color-soft);
+  }
+
+  .parts-link {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    display: grid;
+    gap: 0.125rem 1rem;
+    grid-template-columns: minmax(0, 1fr) auto;
+    text-decoration: none;
+    border-radius: 2px;
+  }
+
+  .parts-link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+
+  .parts-name {
+    font-family: var(--font-display);
+    font-size: var(--text-lead);
+    line-height: 1.2;
+    text-decoration: underline 1px transparent;
+    text-underline-offset: 0.2em;
+    transition:
+      color var(--duration-ui) var(--ease-out),
+      text-decoration-color var(--duration-ui) var(--ease-out);
+  }
+
+  .parts-tagline {
+    grid-column: 1 / -1;
+    color: var(--color-soft);
+    font-size: var(--text-sm);
+  }
+
+  .parts-year,
+  .parts-status {
+    font-family: var(--font-spec);
+    font-size: var(--text-spec);
+    letter-spacing: 0.12em;
+    text-transform: lowercase;
+    font-variant-numeric: lining-nums tabular-nums;
+    color: var(--color-faint);
+  }
+
+  .parts-year {
+    grid-row: 1;
+    grid-column: 2;
+    justify-self: end;
+  }
+
+  .parts-status {
+    display: none;
+  }
+
+  .parts-pip {
+    display: none;
+  }
+
+  .parts-stack {
+    grid-column: 2;
+    margin-top: 0.375rem;
+    font-size: var(--text-sm);
+    color: var(--color-faint);
+  }
+
+  .parts-row:is(:hover, :focus-within) .parts-name {
+    color: var(--color-steel);
+    text-decoration-color: var(--color-steel);
+  }
+
+  @media (min-width: 64rem) {
+    .parts-row {
+      grid-template-columns: 3.5rem minmax(0, 1fr) 4.5rem 1.25rem 8rem minmax(
+          0,
+          17rem
+        );
+      padding-block: 1.125rem;
+    }
+
+    .parts-link {
+      grid-column: 2 / 6;
+      grid-row: 1;
+      grid-template-columns: subgrid;
+      align-items: baseline;
+    }
+
+    .parts-name {
+      grid-column: 1;
+      grid-row: 1;
+    }
+
+    .parts-tagline {
+      grid-column: 1;
+      grid-row: 2;
+    }
+
+    .parts-year {
+      grid-column: 2;
+      justify-self: start;
+    }
+
+    .parts-status {
+      display: block;
+      grid-column: 4;
+      grid-row: 1;
+      color: var(--color-ink);
+    }
+
+    .parts-pip {
+      display: inline-block;
+      grid-column: 4;
+      grid-row: 1;
+      align-self: start;
+      margin-top: 0.45rem;
+    }
+
+    .parts-stack {
+      grid-column: 6;
+      grid-row: 1;
+      margin-top: 0;
+    }
+  }
+
+  /*
+   * A blued screw head with its slot: it turns out (anticlockwise, two and
+   * a half turns) as its bridge comes off, and back in as it is seated.
+   */
+  .bridge-screw {
+    position: relative;
+    flex: none;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    background:
+      radial-gradient(
+        circle at 35% 30%,
+        rgb(255 255 255 / 0.55),
+        transparent 45%
+      ),
+      radial-gradient(
+        circle,
+        var(--color-scene-screw) 60%,
+        color-mix(in srgb, var(--color-scene-screw) 50%, black)
+      );
+    box-shadow:
+      0 0 0 2px var(--color-bezel),
+      0 0 0 3px var(--color-line-strong),
+      0 2px 4px rgb(0 0 0 / 0.3);
+    transition:
+      rotate 600ms var(--ease-out),
+      translate 600ms var(--ease-out),
+      box-shadow 600ms var(--ease-out);
+  }
+
+  .bridge-screw::after {
+    content: "";
+    position: absolute;
+    inset: 46% 14%;
+    border-radius: 1px;
+    background: rgb(4 6 16 / 0.85);
+  }
+
+  .bridge-screw[data-open] {
+    rotate: -900deg;
+    translate: 0 -2px;
+    box-shadow:
+      0 0 0 2px var(--color-bezel),
+      0 0 0 3px var(--color-line-strong),
+      0 7px 10px rgb(0 0 0 / 0.25);
+  }
+
+  /* A bridge's section: it opens to its height and closes to nothing. */
+  .bridge-panel {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    transition:
+      grid-template-rows 420ms var(--ease-out),
+      opacity 300ms var(--ease-out);
+  }
+
+  .bridge-panel[data-open] {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+
+  /* Without JavaScript every section reads. */
+  html:not([data-motion]) .bridge-panel {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+
+  [data-motion="off"] :is(.bridge-screw, .bridge-panel) {
+    transition-duration: 1ms;
+  }
+
+  /* A complication's wheel turns one tooth when its row is pointed at. */
+  .gear {
+    transition: rotate var(--duration-beat) var(--ease-beat);
+  }
+
+  .gear-row:hover .gear {
+    rotate: var(--tooth);
+  }
+
+  /* A crown seen end on, for the register link between two neighbours. */
+  .crown-mark {
+    width: 1.75rem;
+    height: 2.75rem;
+    border-radius: 4px;
+    background:
+      linear-gradient(
+        90deg,
+        rgb(0 0 0 / 0.3),
+        transparent 30%,
+        rgb(255 255 255 / 0.4) 55%,
+        transparent 75%,
+        rgb(0 0 0 / 0.35)
+      ),
+      repeating-linear-gradient(
+        to bottom,
+        var(--color-bezel) 0 3px,
+        color-mix(in srgb, var(--color-bezel) 55%, black) 3px 5px
+      );
+    box-shadow: 0 2px 6px rgb(0 0 0 / 0.3);
+    transition: background-position 420ms var(--ease-out);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    a:hover > .crown-mark {
+      background-position:
+        0 0,
+        0 15px;
+    }
+  }
+
+  /* The loupe's rim, following a mouse over the case. */
+  .loupe-ring {
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 20;
+    box-sizing: border-box;
+    border-radius: 50%;
+    border: 4px solid var(--color-gold);
+    pointer-events: none;
+    opacity: 0;
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--color-gold) 40%, black),
+      inset 0 0 0 1px rgb(0 0 0 / 0.35),
+      0 14px 28px -8px rgb(0 0 0 / 0.6);
+    transition: opacity 160ms var(--ease-out);
+  }
+
+  /* Graduations just inside the rim. */
+  .loupe-ring::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: repeating-conic-gradient(
+      var(--color-gold) 0 0.8deg,
+      transparent 0.8deg 10deg
+    );
+    mask: radial-gradient(circle, transparent 88%, black 89%);
+  }
+
+  .loupe-ring[data-on] {
+    opacity: 1;
+  }
+
+  /* The lume pip: dark until it marks the current page, then it glows. */
+  .lume {
+    width: 0.4375rem;
+    height: 0.4375rem;
+    border-radius: 50%;
+    flex: none;
+    box-shadow: inset 0 0 0 1px currentColor;
+    opacity: 0.45;
+    transition:
+      background-color var(--duration-ui) var(--ease-out),
+      opacity var(--duration-ui) var(--ease-out);
+  }
+
+  .lume[data-on] {
+    opacity: 1;
+    background: var(--color-lume);
+    box-shadow:
+      inset 0 0 0 1px var(--color-ink),
+      0 0 8px 1px color-mix(in srgb, var(--color-lume) 55%, transparent);
+  }
+
+  /* The winding hand on the service record: turned by --hand, stepped a month at a time. */
+  .wind-hand {
+    transform-box: view-box;
+    transform-origin: 50% 50%;
+    rotate: var(--hand, 0deg);
+    transition: rotate var(--duration-ui) var(--ease-out);
+  }
+
+  .wind-lume {
+    fill: var(--color-lume);
+    stroke: var(--color-ink);
+    stroke-width: 0.3;
+  }
+
+  /* A role slides into the reading panel as the hand reaches it. */
+  [data-motion="on"] .wind-entry {
+    animation: wind-in 320ms var(--ease-out) both;
+  }
+
+  @keyframes wind-in {
+    from {
+      opacity: 0;
+      translate: 0 0.5rem;
+    }
+  }
+
+  /* The bench tray: a brushed metal tray with a fitted, recessed well per group. */
+  .bench-tray {
+    background:
+      repeating-linear-gradient(
+        90deg,
+        rgb(255 255 255 / 0.05) 0 1px,
+        transparent 1px 3px
+      ),
+      var(--color-bezel);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.35),
+      inset 0 0 0 1px var(--color-line-strong),
+      0 22px 40px -30px rgb(0 0 0 / 0.55);
+  }
+
+  .bench-well {
+    background: color-mix(in srgb, var(--color-ground) 80%, var(--color-bezel));
+    box-shadow:
+      inset 0 2px 6px rgb(0 0 0 / 0.22),
+      inset 0 0 0 1px var(--color-line);
+    color: var(--color-ink);
+  }
+
+  /* A tool laid in its cut-out: lighter when no jewel uses it yet. */
+  .bench-tool {
+    color: var(--color-soft);
+    background: transparent;
+    box-shadow: inset 0 0 0 1px var(--color-line-strong);
+    transition:
+      color var(--duration-ui) var(--ease-out),
+      background-color var(--duration-ui) var(--ease-out),
+      box-shadow var(--duration-ui) var(--ease-out),
+      translate var(--duration-ui) var(--ease-out);
+  }
+
+  .bench-tool[data-set] {
+    color: var(--color-ink);
+    background: var(--color-raise);
+    box-shadow:
+      inset 0 0 0 1px var(--color-line-strong),
+      0 1px 0 rgb(255 255 255 / 0.25),
+      0 2px 3px -1px rgb(0 0 0 / 0.25);
+  }
+
+  /* Picked up off the tray. */
+  .bench-tool:is(.is-shown, [aria-pressed="true"]) {
+    color: var(--color-ground);
+    background: var(--color-steel);
+    box-shadow: 0 6px 12px -6px rgb(0 0 0 / 0.5);
+    translate: 0 -2px;
+  }
+
+  /* A hallmark struck into the caseback: a cartouche with clipped corners. */
+  .hallmark {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 1.6;
+    clip-path: polygon(
+      14% 0,
+      86% 0,
+      100% 22%,
+      100% 78%,
+      86% 100%,
+      14% 100%,
+      0 78%,
+      0 22%
+    );
+    background: var(--color-bezel);
+    color: var(--color-bezel-ink);
+    box-shadow:
+      inset 0 2px 3px rgb(0 0 0 / 0.35),
+      inset 0 -1px 0 rgb(255 255 255 / 0.35);
+  }
+
+  /* A beat mark on the timegrapher: a short upright stroke that lights on hover. */
+  .trace-mark {
+    width: 0.75rem;
+    height: 1.5rem;
+    display: grid;
+    place-items: center;
+  }
+
+  .trace-mark::before {
+    content: "";
+    width: 2px;
+    height: 0.875rem;
+    border-radius: 1px;
+    background: var(--color-ink);
+    transition:
+      height var(--duration-ui) var(--ease-out),
+      background-color var(--duration-ui) var(--ease-out);
+  }
+
+  .trace-mark:hover::before {
+    height: 1.375rem;
+    background: var(--color-steel);
+  }
+
+  /* A log entry reached from its beat mark. */
+  [data-log-entry]:target {
+    background: color-mix(in srgb, var(--color-steel) 10%, transparent);
+  }
+
+  /* The flat balance: stepped beats, three a second, for a few seconds after
+     arrival and while pointed at; still otherwise. */
+  .balance-2d-rim,
+  .balance-2d-spring {
+    transform-box: view-box;
+    transform-origin: 50% 50%;
+  }
+
+  [data-motion="on"] .balance-2d .balance-2d-rim {
+    animation: balance-beat 667ms steps(2, jump-none) 6;
+  }
+
+  [data-motion="on"] .balance-2d .balance-2d-spring {
+    animation: balance-breathe 667ms steps(2, jump-none) 6;
+  }
+
+  [data-motion="on"]
+    .balance-2d:hover
+    :is(.balance-2d-rim, .balance-2d-spring) {
+    animation-iteration-count: infinite;
+  }
+
+  @keyframes balance-beat {
+    from {
+      rotate: -110deg;
+    }
+    to {
+      rotate: 110deg;
+    }
+  }
+
+  @keyframes balance-breathe {
+    from {
+      rotate: -30deg;
+    }
+    to {
+      rotate: 30deg;
+    }
+  }
+
+  /* The caseback: brushed steel, its engraved lines cut darker, lit on hover or focus. */
+  .caseback-rim {
+    fill: var(--color-bezel);
+    stroke: var(--color-line-strong);
+    stroke-width: 0.3;
+  }
+
+  .caseback-plate {
+    fill: color-mix(in srgb, var(--color-bezel) 70%, var(--color-ground));
+  }
+
+  .caseback-line {
+    fill: var(--color-bezel-ink);
+    transition: fill var(--duration-ui) var(--ease-out);
+  }
+
+  .caseback-line:is(:hover, :focus-visible) {
+    fill: var(--color-steel);
+  }
+
+  .caseback-line:focus-visible {
+    outline: none;
+  }
+
+  .caseback-line:focus-visible text {
+    text-decoration: underline;
   }
 
   /* A state pip: full in service, half in assembly, empty when retired. */
@@ -372,15 +1121,7 @@
   scroll-behavior: auto !important;
   animation-duration: 1ms !important;
   animation-iteration-count: 1 !important;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  html:not([data-motion]) *,
-  html:not([data-motion]) *::before,
-  html:not([data-motion]) *::after {
-    animation-duration: 1ms !important;
-    transition-duration: 120ms !important;
-  }
+  transition-duration: 120ms !important;
 }
 
 /*
@@ -461,6 +1202,29 @@
     display: none !important;
   }
 
+  body {
+    padding: 0 !important;
+  }
+
+  /* Paper is the dial side: every light-dark() token resolves to its light
+     value, whichever side the reader was looking at. */
+  :root,
+  [data-theme] {
+    color-scheme: light !important;
+  }
+
+  /* The case is a screen object: its band and well would print as a dark
+     ring round an empty hole, so it is left off paper with the scene. */
+  [data-bezel],
+  [data-print-case] {
+    display: none !important;
+  }
+
+  .engraving {
+    background: none;
+    box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.25);
+  }
+
   html,
   body {
     background: white;
@@ -502,6 +1266,39 @@
 
   .certificate h2 {
     break-after: avoid;
+  }
+
+  /* The seal and the rate figures stay on paper, small, so the sheet keeps
+     to one Letter page as well as A4. */
+  .certificate .cert-seal {
+    width: 3.75rem;
+    height: 3.75rem;
+  }
+
+  /* On paper the rate figures stand in a column beside the bio, under the
+     seal, so the header costs no extra row. */
+  .certificate .cert-bio {
+    grid-column: 1 / span 2;
+  }
+
+  .certificate .cert-rates {
+    grid-column: 3;
+    grid-row: 2;
+    grid-template-columns: 1fr;
+    align-self: start;
+    border: 0;
+  }
+
+  .certificate .cert-rates > div {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0;
+  }
+
+  .certificate .cert-rates dd {
+    font-size: 1rem;
   }
 
   .print-keep {
