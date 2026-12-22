@@ -21,6 +21,13 @@ import {
   ROD_Y,
 } from "@/flavors/jacquard/lib/scene/projection";
 import {
+  drop,
+  relax,
+  relaxed,
+  still,
+} from "@/flavors/jacquard/lib/scene/relax";
+import {
+  BoxGeometry,
   CatmullRomCurve3,
   Color,
   CylinderGeometry,
@@ -29,7 +36,9 @@ import {
   DoubleSide,
   Group,
   HemisphereLight,
+  InstancedMesh,
   LatheGeometry,
+  Matrix4,
   Mesh,
   MeshLambertMaterial,
   NearestFilter,
@@ -62,6 +71,11 @@ const WEAVE_SECONDS = 0.9;
 const WEFT = "#cdccc4";
 const WARP = "#2b2e33";
 const LABEL = "#b8393f";
+/** The heddle frame: wire heddles on two shafts, in walnut frames. */
+const HEDDLES = 26;
+const FRAME_H = 0.5;
+const STEEL = "#c9ccd2";
+const WALNUT = "#8a5e3b";
 /** The yarns, spun brighter than the page's dyes so they read on the cloth. */
 const YARNS = ["#4a66b3", "#b8393f", "#cfa634", "#8a5e3b", "#77519e"];
 
@@ -136,6 +150,8 @@ export function createWorld(
     uRip: { value: new Vector2() },
     uDrape: { value: 1 },
     uCloth: { value: new Vector2(CW, CH) },
+    uTwist: { value: 0 },
+    uSag: { value: 0 },
     uWeft: { value: new Color(WEFT) },
     uWarp: { value: new Color(WARP) },
     uLabel: { value: new Color(LABEL) },
@@ -232,6 +248,45 @@ export function createWorld(
   shuttle.visible = false;
   rig.add(shuttle);
 
+  // The heddle frame: two shafts of wire heddles riding just below the fell
+  // while a cloth is woven. Each pick lifts one shaft and drops the other to
+  // open the shed the shuttle crosses, then closes it; the frame is put away
+  // with the shuttle. One instanced mesh per shaft (wires and its two
+  // walnut bars), laid out once; a pick only moves the two shaft groups.
+  const heddleGeometry = new BoxGeometry(1, 1, 1);
+  const heddleMaterial = new MeshLambertMaterial({ color: "#ffffff" });
+  const shafts = [0, 1].map((s) => {
+    const mesh = new InstancedMesh(heddleGeometry, heddleMaterial, HEDDLES + 2);
+    const m = new Matrix4();
+    const tint = new Color(STEEL);
+    for (let i = 0; i < HEDDLES; i++) {
+      const x = ((i * 2 + s + 0.5) / (HEDDLES * 2) - 0.5) * CW;
+      mesh.setMatrixAt(
+        i,
+        m.makeScale(0.013, FRAME_H, 0.013).setPosition(x, 0, 0)
+      );
+      mesh.setColorAt(i, tint);
+    }
+    tint.set(WALNUT);
+    for (const bar of [
+      { j: HEDDLES, y: FRAME_H / 2 },
+      { j: HEDDLES + 1, y: -FRAME_H / 2 },
+    ]) {
+      mesh.setMatrixAt(
+        bar.j,
+        m.makeScale(CW + 0.18, 0.028, 0.03).setPosition(0, bar.y, 0)
+      );
+      mesh.setColorAt(bar.j, tint);
+    }
+    // Bounds over every instance, not the unit box, so it is never culled.
+    mesh.computeBoundingSphere();
+    const group = new Group();
+    group.add(mesh);
+    group.visible = false;
+    rig.add(group);
+    return { group, mesh, z: 0.17 + s * 0.05 };
+  });
+
   const hemi = new HemisphereLight("#ffffff", "#8a8a84", 1.3);
   const sun = new DirectionalLight("#fff8ee", 2);
   sun.position.set(...SUN_DIR);
@@ -272,6 +327,10 @@ export function createWorld(
     woven: 1,
     wovenTo: 1,
   };
+  /** The cloth's relaxation under the turning rod (`lib/scene/relax.ts`). */
+  const R = relaxed(S.yaw);
+  /** Whether the cloth was still on the loom last frame, to drop it once off. */
+  let onLoom = false;
   /** Picks down the whole cloth, every repeat counted. */
   const rows = () => weave.h * pose.repeat[1];
   const wovenTarget = () =>
@@ -360,6 +419,7 @@ export function createWorld(
   function placeShuttle() {
     const woven = uniforms.uWoven.value;
     shuttle.visible = woven < 0.999;
+    for (const shaft of shafts) shaft.group.visible = shuttle.visible;
     if (!shuttle.visible) return;
     const throws = pose.scrolled ? rows() : 3;
     const at = woven * throws;
@@ -374,6 +434,19 @@ export function createWorld(
       y,
       drapeZ(Math.max(-CW / 2, Math.min(CW / 2, x)), y, S.drape) + 0.06
     );
+    // The shed opens as the shuttle sets off and closes as it lands: the
+    // lifted shaft comes forward and up, the other goes back and down.
+    const open = Math.sin(Math.PI * f);
+    for (let i = 0; i < shafts.length; i++) {
+      const shaft = shafts[i];
+      if (!shaft) continue;
+      const up = i === k % 2 ? 1 : -1;
+      shaft.group.position.set(
+        0,
+        y - FRAME_H / 2 - 0.03 + up * 0.035 * open,
+        shaft.z + up * 0.04 * open
+      );
+    }
   }
 
   function frame(width: number, height: number, time: number) {
@@ -415,6 +488,18 @@ export function createWorld(
     uniforms.uWoven.value = S.woven;
     placeShuttle();
 
+    // The cloth relaxes under the turning rod, and drops once off the loom.
+    const spin = S.yaw + turntable.rotation.y;
+    if (live) {
+      if (onLoom && S.woven >= 0.999) drop(R);
+      busy = relax(R, spin, dt) || busy;
+    } else {
+      still(R, spin);
+    }
+    onLoom = S.woven < 0.999;
+    uniforms.uTwist.value = R.swing;
+    uniforms.uSag.value = R.sag;
+
     uniforms.uTime.value = time;
     uniforms.uAmp.value = S.amp;
     uniforms.uDrape.value = S.drape;
@@ -441,6 +526,9 @@ export function createWorld(
       rodMaterial.dispose();
       shuttle.geometry.dispose();
       shuttleMaterial.dispose();
+      heddleGeometry.dispose();
+      heddleMaterial.dispose();
+      for (const shaft of shafts) shaft.mesh.dispose();
       uniforms.uPattern.value.dispose();
       hot.dispose();
     },

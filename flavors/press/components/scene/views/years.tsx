@@ -12,16 +12,17 @@ import {
   readData,
   themed,
   whiteMaterial,
+  type Fit,
   type ViewWorld,
 } from "./kit";
 
-const FIT = {
+const FIT: Fit = {
   width: 1.9,
   height: 1.9,
   aim: [0, 0.55, 0],
   from: [0.2, 0.3, 1],
   fov: 24,
-} as const;
+};
 /** The whole fan's spread, radians. */
 const SPREAD = 1.1;
 

@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { SegmentedControl } from "@/flavors/press/components/ui/segmented-control";
 import { Switch } from "@/flavors/press/components/ui/switch";
 import { swapPlates } from "@/flavors/press/lib/interaction/plate-swap";
@@ -13,6 +14,7 @@ import {
 import { pressVoices } from "@/flavors/press/lib/sound/voices";
 
 import { playVoice } from "@/lib/sound";
+import { EditionChoice } from "@/components/semantic/edition-choice";
 import { RefreshSiteButton } from "@/components/semantic/owner/refresh-site-button";
 import {
   useCoarsePointer,
@@ -66,7 +68,10 @@ export function CustomizeControls() {
         <SegmentedControl
           aria-labelledby={`${id}-theme`}
           value={prefs.theme}
-          onValueChange={(theme) => swapPlates(theme as Theme)}
+          onValueChange={(next) => {
+            const theme = themeOptions.find((o) => o.value === next)?.value;
+            if (theme) swapPlates(theme);
+          }}
           options={themeOptions}
         />
       </Row>
@@ -74,7 +79,10 @@ export function CustomizeControls() {
         <SegmentedControl
           aria-labelledby={`${id}-scene`}
           value={prefs.scene}
-          onValueChange={(scene) => setPrefs({ scene: scene as SceneLevel })}
+          onValueChange={(next) => {
+            const scene = sceneOptions.find((o) => o.value === next)?.value;
+            if (scene) setPrefs({ scene });
+          }}
           options={sceneOptions}
         />
       </Row>
@@ -105,12 +113,24 @@ export function CustomizeControls() {
             onCheckedChange={(haptics) => setPrefs({ haptics })}
           />
         )}
-        <Switch
-          label="Link previews"
-          checked={prefs.linkPreviews}
-          onCheckedChange={(linkPreviews) => setPrefs({ linkPreviews })}
-        />
+        {/* Previews open on hover, so a touch screen never sees one. */}
+        {coarse ? null : (
+          <Switch
+            label="Link previews"
+            checked={prefs.linkPreviews}
+            onCheckedChange={(linkPreviews) => setPrefs({ linkPreviews })}
+          />
+        )}
       </div>
+      <EditionChoice>
+        {/* Another edition has its own root layout, so this is a full page load. */}
+        <Link
+          href="/flavors"
+          className="flex min-h-11 items-center justify-between border-t border-rule pt-3 slug text-ink! underline decoration-rule underline-offset-[0.3em]"
+        >
+          Change edition <span aria-hidden>→</span>
+        </Link>
+      </EditionChoice>
       <RefreshSiteButton
         containerClassName="flex items-center justify-between gap-3 border-t border-rule pt-3"
         statusClassName="slug"

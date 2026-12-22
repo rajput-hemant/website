@@ -10,6 +10,7 @@ import {
   logFloats,
   logWeave,
   MAX_IDS,
+  OTHER,
   poses,
   questionWeave,
   scrollWoven,
@@ -205,6 +206,58 @@ describe("the id alphabet", () => {
     expect(cellAt(weave, 49, 0)).toBe(49);
     expect(MAX_IDS).toBe(ID_CHARS.length);
     expect(new Set(ID_CHARS).size).toBe(MAX_IDS);
+  });
+});
+
+describe("more ids than the alphabet", () => {
+  const huge = (n: number): Project[] =>
+    [
+      {
+        ...projects[0],
+        id: "huge",
+        slug: "huge",
+        stack: Array.from({ length: n }, (_, i) => `Tool ${i}`),
+      },
+    ].filter((p): p is Project => !!p.name);
+
+  it("folds the ends past the last slot into an other thread, dropping none", () => {
+    const weave = draftWeave(buildDraft(huge(90)));
+    expect(weave.w).toBe(90);
+    expect(weave.ids).toHaveLength(MAX_IDS);
+    expect(weave.ids.at(-1)).toBe(OTHER);
+    expect(weave.folded).toHaveLength(90 - (MAX_IDS - 1));
+    // Every raised end still weaves: the 63rd keeps its slot, the rest share the last.
+    expect(cellAt(weave, MAX_IDS - 2, 0)).toBe(MAX_IDS - 2);
+    for (let x = MAX_IDS - 1; x < 90; x++) {
+      expect(cellAt(weave, x, 0)).toBe(MAX_IDS - 1);
+    }
+    expect([...weave.cells].every((c) => c !== ".")).toBe(true);
+  });
+
+  it("lights the other thread when a folded end is pointed at", () => {
+    const weave = draftWeave(buildDraft(huge(90)));
+    expect([...hotIds(weave, "end:80")]).toEqual([MAX_IDS - 1]);
+    expect([...hotIds(weave, "end:3")]).toEqual([3]);
+    const back = decodeWeave(encodeWeave(weave));
+    expect(back?.folded).toEqual(weave.folded);
+  });
+
+  it("keeps every question past 64 on the board", () => {
+    const qs = Array.from({ length: 70 }, (_, i) => ({
+      id: `q${i}`,
+      answered: i % 2 === 0,
+    }));
+    const weave = questionWeave(qs);
+    expect(weave.h).toBe(70);
+    expect(weave.rows).toHaveLength(70);
+    expect(weave.ids).toHaveLength(MAX_IDS);
+    expect(hotIds(weave, "question:q69").size).toBeGreaterThan(0);
+  });
+
+  it("leaves a weave within the alphabet unfolded", () => {
+    const weave = draftWeave(buildDraft(projects));
+    expect(weave.folded).toEqual([]);
+    expect(weave.ids).not.toContain(OTHER);
   });
 });
 

@@ -15,16 +15,17 @@ import {
   onTheme,
   PressView,
   watchAttribute,
+  type Fit,
   type ViewWorld,
 } from "./kit";
 
-const FIT = {
+const FIT: Fit = {
   width: 1.4,
   height: 1.2,
   aim: [0, 0.45, 0],
   from: [0.3, 0.3, 1],
   fov: 22,
-} as const;
+};
 /** The lever's throw, radians from upright. */
 const OFF = -0.6;
 const ON = 0.6;

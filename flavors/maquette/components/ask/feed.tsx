@@ -1,7 +1,7 @@
 import type { Question } from "@/lib/data/types";
 
 import { CommentCard, isAnswered } from "./card";
-import { sleeveLabel } from "./labels";
+import { BLANK_CARD, sleeveLabel } from "./labels";
 import { Thread } from "./thread";
 
 /** Published threads, latest activity first. Numbers count down from `startNumber`, so they never shift. */
@@ -14,7 +14,10 @@ export function Feed({
 }) {
   if (threads.length === 0) {
     return (
-      <div className="rounded-[2px] bg-foam/60 px-6 py-12 text-center shadow-[inset_0_0_0_1px_var(--color-piece-edge)]">
+      <div
+        data-scene-item={BLANK_CARD}
+        className="rounded-[2px] bg-foam/60 px-6 py-12 text-center shadow-[inset_0_0_0_1px_var(--color-piece-edge)]"
+      >
         <p className="caps">Card 001 is still blank</p>
         <p className="mt-3 font-display text-[1.625rem] leading-tight font-light tracking-[-0.02em]">
           No comment cards on the model yet.

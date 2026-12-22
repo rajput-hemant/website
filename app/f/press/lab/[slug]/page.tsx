@@ -8,9 +8,10 @@ import {
   LeverPoster,
 } from "@/flavors/press/components/scene/view-posters";
 import { ViewSlot } from "@/flavors/press/components/scene/view-slot";
+import { Block as Container } from "@/flavors/press/components/sheet/block";
+import { InnerSheet } from "@/flavors/press/components/sheet/inner-sheet";
+import { SheetHead } from "@/flavors/press/components/sheet/sheet-head";
 import { Page } from "@/flavors/press/components/site/page";
-import { Container } from "@/flavors/press/components/ui/container";
-import { PageHeader } from "@/flavors/press/components/ui/page-header";
 import { VIEW } from "@/flavors/press/lib/scene/views";
 
 import { getLabExperiment, labExperiments } from "@/content/lab";
@@ -49,45 +50,52 @@ export default async function LabExperimentPage({ params }: Props) {
 
   return (
     <Page>
-      <PageHeader
+      <InnerSheet
+        route="experiment"
         sheet={4}
-        kicker={`Test ${pad2(n)}`}
-        title={experiment.title}
-        lede={experiment.description}
-        scene="experiment"
-      >
-        <p className="mt-6 slug">{experiment.tags.join(" / ")}</p>
-        <div className="mt-6 flex items-end gap-6">
-          {/* A start lever that throws with the run, and a roller inked in the accent. */}
-          <ViewSlot
-            id={VIEW.lever}
-            className="h-20 w-24"
-            poster={<LeverPoster />}
-          />
-          <ViewSlot
-            id={VIEW.accentRoller}
-            className="size-12"
-            poster={<AccentRollerPoster />}
-          />
-        </div>
-      </PageHeader>
-      <Container className="mt-12 px-[calc(var(--spacing-gutter)+0.875rem)]">
-        <ExperimentStage
-          slug={experiment.slug}
-          fallback={<Poster />}
-          label={personalize(experiment.label, site)}
-          hint={experiment.hint}
-          className="aspect-[16/10] sm:aspect-[21/9]"
-        />
-        <p className="mt-10">
-          <Link
-            href="/lab"
-            className="inline-flex min-h-11 items-center font-bold underline decoration-pink decoration-2 underline-offset-[0.3em]"
+        caption="Fig. 2  The press rests while the test runs."
+        head={
+          <SheetHead
+            sheet={4}
+            job={`Test ${pad2(n)}`}
+            title={experiment.title}
+            lede={experiment.description}
           >
-            ← All test sheets
-          </Link>
-        </p>
-      </Container>
+            <p className="mt-6 slug">{experiment.tags.join(" / ")}</p>
+            <div className="mt-6 flex items-end gap-6">
+              {/* A start lever that throws with the run, and a roller inked in the accent. */}
+              <ViewSlot
+                id={VIEW.lever}
+                className="h-20 w-24"
+                poster={<LeverPoster />}
+              />
+              <ViewSlot
+                id={VIEW.accentRoller}
+                className="size-12"
+                poster={<AccentRollerPoster />}
+              />
+            </div>
+          </SheetHead>
+        }
+      >
+        <Container className="mt-12 px-[calc(var(--spacing-gutter)+0.875rem)]">
+          <ExperimentStage
+            slug={experiment.slug}
+            fallback={<Poster />}
+            label={personalize(experiment.label, site)}
+            hint={experiment.hint}
+            className="aspect-[16/10] sm:aspect-[21/9]"
+          />
+          <p className="mt-10">
+            <Link
+              href="/lab"
+              className="inline-flex min-h-11 items-center font-bold underline decoration-pink decoration-2 underline-offset-[0.3em]"
+            >
+              ← All test sheets
+            </Link>
+          </p>
+        </Container>
+      </InnerSheet>
     </Page>
   );
 }

@@ -12,6 +12,7 @@ import { getLabExperiment, labExperiments } from "@/content/lab";
 import { sitePage } from "@/content/site";
 import { getSiteIdentity } from "@/lib/data";
 import { personalize } from "@/lib/data/identity";
+import { labStatusLabels } from "@/lib/data/labels";
 import { pageMetadata } from "@/lib/metadata";
 import { pad2 } from "@/lib/pad2";
 
@@ -50,17 +51,39 @@ export default async function LabExperimentPage({ params }: Props) {
           kicker={`Trial ${pad2(n)}`}
           title={experiment.title}
           lede={experiment.description}
-          meta={[{ label: "Tags", value: experiment.tags.join(" / ") }]}
         />
       </Container>
       <Container className="mt-12">
-        <ExperimentStage
-          slug={experiment.slug}
-          fallback={<Poster />}
-          label={personalize(experiment.label, site)}
-          hint={experiment.hint}
-          className="aspect-[16/10] sm:aspect-[21/9]"
-        />
+        {/* The trial runs in the case: a bezel band round the stage. */}
+        <div className="rounded-[1.75rem] bg-bezel p-2.5 shadow-[inset_0_0_0_1px_var(--color-line-strong),0_24px_50px_-36px_rgb(0_0_0/0.6)] sm:p-3.5">
+          <ExperimentStage
+            slug={experiment.slug}
+            fallback={<Poster />}
+            label={personalize(experiment.label, site)}
+            hint={experiment.hint}
+            className="aspect-[16/10] overflow-hidden rounded-[1.25rem] sm:aspect-[21/9]"
+          />
+        </div>
+        <dl className="mt-6 grid grid-cols-2 gap-4 border-y border-line py-4 sm:grid-cols-4">
+          <div>
+            <dt className="spec">Trial</dt>
+            <dd className="mt-1 font-medium tabular-nums">{pad2(n)}</dd>
+          </div>
+          <div>
+            <dt className="spec">Regulated</dt>
+            <dd className="mt-1 font-medium tabular-nums">{experiment.year}</dd>
+          </div>
+          <div>
+            <dt className="spec">State</dt>
+            <dd className="mt-1 font-medium">
+              {labStatusLabels[experiment.status]}
+            </dd>
+          </div>
+          <div>
+            <dt className="spec">Bench</dt>
+            <dd className="mt-1 font-medium">{experiment.tags.join(" / ")}</dd>
+          </div>
+        </dl>
         <p className="mt-10">
           <Link href="/lab" className={actionLinkClass}>
             ← All trials

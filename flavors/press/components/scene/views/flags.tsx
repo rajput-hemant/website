@@ -14,16 +14,17 @@ import {
   themed,
   visibleSize,
   whiteMaterial,
+  type Fit,
   type ViewWorld,
 } from "./kit";
 
-const FIT = {
+const FIT: Fit = {
   width: 0,
   height: 1,
   aim: [0, 0.35, 0],
   from: [0.2, 0.25, 1],
   fov: 22,
-} as const;
+};
 const RAISE = 0.22;
 
 const dummy = new Object3D();

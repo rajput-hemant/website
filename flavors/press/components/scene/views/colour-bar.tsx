@@ -11,17 +11,18 @@ import {
   themed,
   trackPointer,
   whiteMaterial,
+  type Fit,
   type Ink,
   type ViewWorld,
 } from "./kit";
 
-const FIT = {
+const FIT: Fit = {
   width: 2.4,
   height: 0.7,
   aim: [0, 0.15, 0],
   from: [0.1, 0.9, 1],
   fov: 20,
-} as const;
+};
 /** The four process patches, and how far a patch rises under the sweep. */
 const PATCHES: readonly Ink[] = ["yellow", "pink", "blue", "ink"];
 const RISE = 0.35;

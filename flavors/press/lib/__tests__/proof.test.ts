@@ -1,22 +1,51 @@
 import {
   controlStrip,
-  plateFor,
+  dominantInk,
+  inkFor,
+  isMapped,
   pressLog,
   printStatus,
   separate,
+  signatureOf,
+  signatures,
 } from "@/flavors/press/lib/proof";
 import { describe, expect, it } from "vitest";
 
+import { projects as fallbackProjects, skills } from "@/content/fallback";
 import type { Experience, Project } from "@/lib/data/types";
 
-const role = (company: string, startDate: string, endDate?: string) =>
-  ({
-    id: company,
-    company,
-    title: "Engineer",
-    startDate,
-    endDate,
-  }) as Experience;
+const role = (
+  company: string,
+  startDate: string,
+  endDate?: string
+): Experience => ({
+  id: company,
+  company,
+  title: "Engineer",
+  location: "Remote",
+  remote: true,
+  employmentType: "full-time",
+  startDate,
+  endDate,
+  body: [],
+  highlights: [],
+});
+
+const project = (
+  slug: string,
+  featured: boolean,
+  stack: string[]
+): Project => ({
+  id: slug,
+  slug,
+  name: slug.toUpperCase(),
+  tagline: "",
+  description: [],
+  stack,
+  featured,
+  status: "maintained",
+  year: 2024,
+});
 
 /** The real history, newest first. */
 const roles = [
@@ -29,20 +58,78 @@ const roles = [
 ];
 
 describe("plates", () => {
-  it("prints interface on P1 and systems on P2", () => {
-    expect(plateFor("React Native")).toBe("p1");
-    expect(plateFor("Next.js")).toBe("p1");
-    expect(plateFor("Tailwind CSS")).toBe("p1");
-    expect(plateFor("Node.js")).toBe("p2");
-    expect(plateFor("TypeScript")).toBe("p2");
-    expect(plateFor("Hono")).toBe("p2");
+  it("prints interface on P1, systems on P2 and the languages on both", () => {
+    expect(inkFor("React Native")).toBe("p1");
+    expect(inkFor("Tailwind CSS")).toBe("p1");
+    expect(inkFor("Node.js")).toBe("p2");
+    expect(inkFor("Hono")).toBe("p2");
+    expect(inkFor("TypeScript")).toBe("both");
+    expect(inkFor("JavaScript")).toBe("both");
+    expect(inkFor("Next.js")).toBe("both");
+  });
+
+  it("keeps a family on one plate (the audit's mismatches)", () => {
+    for (const [a, b] of [
+      ["Svelte", "SvelteKit"],
+      ["Zustand", "Jotai"],
+      ["React Query", "SWR"],
+      ["Qwik", "QwikCity"],
+      ["HTML", "CSS"],
+    ]) {
+      expect(inkFor(b ?? "")).toBe(inkFor(a ?? ""));
+    }
+    expect(inkFor("Qwik")).toBe("p1");
+    expect(inkFor("PWA")).toBe("p1");
+    expect(inkFor("Markdown")).toBe("p1");
+  });
+
+  it("maps every skill and stack item in the content explicitly", () => {
+    const named = [
+      ...skills.flatMap((group) => group.items),
+      ...fallbackProjects.flatMap((p) => p.stack),
+    ];
+    expect(named.filter((tech) => !isMapped(tech))).toEqual([]);
+  });
+
+  it("guesses an unlisted technology from its name, systems by default", () => {
+    expect(isMapped("Angular")).toBe(false);
+    expect(inkFor("Angular")).toBe("p1");
+    expect(inkFor("Kafka")).toBe("p2");
+    // "ui" alone in a word does not make a systems tool interface.
+    expect(inkFor("Guix")).toBe("p2");
   });
 
   it("separates a stack without reordering it", () => {
     expect(separate(["Next.js", "TypeScript", "Tailwind", "Bun"])).toEqual({
-      p1: ["Next.js", "Tailwind"],
-      p2: ["TypeScript", "Bun"],
+      p1: ["Tailwind"],
+      p2: ["Bun"],
+      both: ["Next.js", "TypeScript"],
     });
+  });
+
+  it("names the plate most of a list prints on", () => {
+    expect(dominantInk(["React", "CSS", "Rust"])).toBe("p1");
+    expect(dominantInk(["Rust", "Go"])).toBe("p2");
+    expect(dominantInk(["React", "Rust"])).toBe("both");
+    expect(dominantInk([])).toBe("both");
+  });
+});
+
+describe("signatures", () => {
+  const set = [
+    project("a", true, []),
+    project("b", false, []),
+    project("c", false, []),
+  ];
+
+  it("numbers projects in the data's order, from 1", () => {
+    expect(signatures(set).map((s) => [s.project.slug, s.sig])).toEqual([
+      ["a", 1],
+      ["b", 2],
+      ["c", 3],
+    ]);
+    expect(signatureOf(set, "c")).toBe(3);
+    expect(signatureOf(set, "zz")).toBe(0);
   });
 });
 
@@ -90,12 +177,14 @@ describe("pressLog", () => {
 describe("controlStrip", () => {
   it("has one patch per project, solid when featured", () => {
     const projects = [
-      { slug: "a", name: "A", featured: true, stack: ["React"] },
-      { slug: "b", name: "B", featured: false, stack: [] },
-    ] as unknown as Project[];
+      project("a", true, ["React"]),
+      project("b", false, ["Rust", "Go"]),
+      project("c", false, []),
+    ];
     expect(controlStrip(projects)).toEqual([
-      { slug: "a", name: "A", solid: true, plate: "p1" },
-      { slug: "b", name: "B", solid: false, plate: "p2" },
+      { slug: "a", name: "A", solid: true, ink: "p1" },
+      { slug: "b", name: "B", solid: false, ink: "p2" },
+      { slug: "c", name: "C", solid: false, ink: "both" },
     ]);
   });
 });

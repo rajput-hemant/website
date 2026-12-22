@@ -71,7 +71,7 @@ export function AdjoiningSheets({
                 </span>
                 <span
                   className={cn(
-                    "font-serif text-[0.6875rem] italic",
+                    "font-serif text-[0.6875rem] italic max-sm:hidden",
                     here ? "text-sheet/80" : "text-ink-soft"
                   )}
                 >

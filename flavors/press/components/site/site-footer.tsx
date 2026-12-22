@@ -35,7 +35,7 @@ export async function SiteFooter() {
           <CopyEmail email={profile.email} className={`${linkClass} w-fit`} />
         </div>
         <nav aria-label="More sheets">
-          <ul className="flex flex-wrap gap-x-6">
+          <ul className="grid grid-cols-3 gap-x-4 sm:flex sm:flex-wrap sm:gap-x-6">
             {more.map((item) => (
               <li key={item.href}>
                 <Link href={item.href} className={linkClass}>

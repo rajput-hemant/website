@@ -7,7 +7,7 @@ import { Page } from "@/flavors/press/components/site/page";
 import { Container } from "@/flavors/press/components/ui/container";
 import { SectionHead } from "@/flavors/press/components/ui/section-head";
 import { PressLog } from "@/flavors/press/components/work/press-log";
-import { pressLog } from "@/flavors/press/lib/proof";
+import { pressLog, signatureOf } from "@/flavors/press/lib/proof";
 
 import {
   getExperience,
@@ -99,7 +99,7 @@ export default async function HomePage() {
               <li key={project.id}>
                 <ProofCard
                   project={project}
-                  sig={projects.indexOf(project) + 1}
+                  sig={signatureOf(projects, project.slug)}
                 />
               </li>
             ))}

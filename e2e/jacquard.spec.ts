@@ -33,6 +33,33 @@ test.describe("card chain", () => {
   });
 });
 
+test.describe("card chain on short screens", () => {
+  for (const height of [720, 600]) {
+    test(`every card stays on the rail and big enough to press at ${height} tall`, async ({
+      page,
+    }, testInfo) => {
+      test.skip(testInfo.project.name.startsWith("mobile"), "The rail is lg+");
+      await page.setViewportSize({ width: 1440, height });
+      for (const path of ["/", "/resume"]) {
+        await gotoSettled(page, path);
+        const chain = page.getByRole("navigation", { name: "Primary" });
+        const rail = await chain.boundingBox();
+        const links = chain.getByRole("link");
+        await expect(links).toHaveCount(cards.length);
+        for (let i = 0; i < cards.length; i++) {
+          const box = await links.nth(i).boundingBox();
+          expect(box && rail).toBeTruthy();
+          if (!box || !rail) continue;
+          expect(box.y).toBeGreaterThanOrEqual(rail.y);
+          expect(box.y + box.height).toBeLessThanOrEqual(rail.y + rail.height);
+          // WCAG 2.5.8: at least 24px to press, even bent away.
+          expect(box.height).toBeGreaterThanOrEqual(24);
+        }
+      }
+    });
+  }
+});
+
 test.describe("drawdown matrix", () => {
   test("the order buttons and column headers re-sort the rows", async ({
     page,
@@ -113,6 +140,36 @@ test.describe("draft figure", () => {
   });
 });
 
+test.describe("kept pick", () => {
+  test("a kept pick survives client navigation away and back", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/");
+    const pick = page.locator("button[data-weave-pick]").nth(1);
+    // The click binds after hydration: click again only while unpressed.
+    await expect(async () => {
+      if ((await pick.getAttribute("aria-pressed")) !== "true") {
+        await pick.click();
+      }
+      await expect(pick).toHaveAttribute("aria-pressed", "true", {
+        timeout: 1_000,
+      });
+    }).toPass({ timeout: 20_000 });
+
+    const chain = page.getByRole("navigation", { name: "Primary" });
+    await chain.getByRole("link", { name: /Projects/ }).click();
+    await page.waitForURL("**/projects");
+    await chain.getByRole("link", { name: /Home/ }).click();
+    await page.waitForURL((url) => url.pathname === "/");
+    await expect(
+      page.locator("button[data-weave-pick]").nth(1)
+    ).toHaveAttribute("aria-pressed", "true");
+    await expect(
+      page.locator("button[data-weave-pick][aria-pressed=true]")
+    ).toHaveCount(1);
+  });
+});
+
 test.describe("project page", () => {
   test("sections are numbered bands with a selvedge label", async ({
     page,
@@ -149,6 +206,100 @@ test.describe("threading draft", () => {
       });
     }).toPass({ timeout: 20_000 });
     await expect(figure.locator(".lift.hot").first()).toBeAttached();
+  });
+});
+
+test.describe("scene hint", () => {
+  test("the small Ask tile keeps the inspect hint off the rod", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/ask");
+    const slot = page.locator("[data-scene-slot]");
+    await expect(slot).toBeVisible();
+    // Give the live cloth its chance to take over from the poster.
+    await slot
+      .locator("[data-scene-live]")
+      .waitFor({ timeout: 10_000 })
+      .catch(() => undefined);
+    const hint = slot.locator("[data-inspect-hint]");
+    // The hint only exists once the live cloth can be turned; when it does
+    // on this small tile, it is not shown over the cloth.
+    if ((await hint.count()) > 0) await expect(hint).toBeHidden();
+    const box = await slot.boundingBox();
+    expect(box?.width ?? 0).toBeLessThan(240);
+  });
+});
+
+test.describe("the cloth at rest", () => {
+  test("after a drag the cloth relaxes and then draws no frames", async ({
+    page,
+  }, testInfo) => {
+    test.skip(testInfo.project.name.startsWith("mobile"), "Mouse drag");
+    // Count the cloth's draw calls, whichever WebGL the renderer took.
+    await page.addInitScript(() => {
+      const counter = { draws: 0 };
+      Object.assign(window, { __jqDraws: counter });
+      for (const proto of [
+        window.WebGL2RenderingContext?.prototype,
+        window.WebGLRenderingContext?.prototype,
+      ]) {
+        if (!proto) continue;
+        for (const name of ["drawElements", "drawArrays"]) {
+          const original: unknown = Reflect.get(proto, name);
+          if (typeof original !== "function") continue;
+          Object.defineProperty(proto, name, {
+            configurable: true,
+            value(this: unknown, ...args: unknown[]) {
+              counter.draws++;
+              const result: unknown = Reflect.apply(original, this, args);
+              return result;
+            },
+          });
+        }
+      }
+    });
+    const draws = () =>
+      page.evaluate(() =>
+        "__jqDraws" in window &&
+        typeof window.__jqDraws === "object" &&
+        window.__jqDraws !== null &&
+        "draws" in window.__jqDraws
+          ? Number(window.__jqDraws.draws)
+          : -1
+      );
+    await gotoSettled(page, "/projects");
+    const slot = page.locator("[data-scene-slot]").first();
+    const live = slot.locator("[data-scene-live]");
+    const isLive = await live
+      .waitFor({ timeout: 15_000 })
+      .then(() => true)
+      .catch(() => false);
+    test.skip(!isLive, "No WebGL here: the poster is the scene");
+
+    const box = await slot.boundingBox();
+    if (!box) throw new Error("no slot box");
+    await page.mouse.move(box.x + box.width * 0.3, box.y + box.height * 0.5);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width * 0.75, box.y + box.height * 0.5, {
+      steps: 5,
+    });
+    await page.mouse.up();
+    await page.mouse.move(0, 0);
+    // It moves while it relaxes...
+    const moving = await draws();
+    await page.waitForTimeout(400);
+    expect(await draws()).toBeGreaterThan(moving);
+    // ...and once settled, not one frame more.
+    await expect
+      .poll(
+        async () => {
+          const before = await draws();
+          await page.waitForTimeout(1_500);
+          return (await draws()) - before;
+        },
+        { timeout: 20_000, intervals: [0] }
+      )
+      .toBe(0);
   });
 });
 

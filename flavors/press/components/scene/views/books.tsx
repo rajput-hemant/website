@@ -13,16 +13,17 @@ import {
   readData,
   themed,
   whiteMaterial,
+  type Fit,
   type ViewWorld,
 } from "./kit";
 
-const FIT = {
+const FIT: Fit = {
   width: 2,
   height: 1.3,
   aim: [0, 0.45, 0],
   from: [0.35, 0.3, 1],
   fov: 22,
-} as const;
+};
 const PULL = 0.1;
 
 const dummy = new Object3D();

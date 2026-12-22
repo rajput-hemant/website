@@ -38,15 +38,16 @@ export function ThemeToggle({ className }: { className?: string }) {
         swapPlates(dark ? "light" : "dark", { voice: !touch });
       }}
       className={cn(
-        "press inline-flex min-h-11 items-center gap-2 px-2 slug text-ink!",
+        "press inline-flex min-h-11 min-w-11 items-center justify-center gap-2 px-2 slug text-ink!",
         className
       )}
     >
       <span
         aria-hidden
-        className="size-2.5 rounded-full border border-current bg-[linear-gradient(90deg,currentColor_50%,transparent_50%)]"
+        className="size-3.5 rounded-full border border-current bg-[linear-gradient(90deg,currentColor_50%,transparent_50%)] sm:size-2.5"
       />
-      <span>Plate view</span>
+      {/* Phones show the half-inked dot alone; the name stays for AT. */}
+      <span className="max-sm:sr-only">Plate view</span>
     </button>
   );
 }

@@ -11,16 +11,17 @@ import {
   PressView,
   readData,
   visibleSize,
+  type Fit,
   type ViewWorld,
 } from "./kit";
 
-const FIT = {
+const FIT: Fit = {
   width: 0,
   height: 0.9,
   aim: [0, 0.3, 0],
   from: [0.35, 0.45, 1],
   fov: 20,
-} as const;
+};
 const R = 0.2;
 
 /**

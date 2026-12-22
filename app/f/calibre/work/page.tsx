@@ -114,6 +114,7 @@ export default async function WorkPage() {
         <WindRecord
           months={record.months}
           start={record.start}
+          rings={record.rings}
           years={record.years}
           arcs={winding}
         />
