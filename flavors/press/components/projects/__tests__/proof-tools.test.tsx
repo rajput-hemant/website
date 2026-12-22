@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { cleanup, fireEvent, render } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ProofTools } from "../proof-tools";
 
@@ -43,5 +43,43 @@ describe("ProofTools keys", () => {
     fireEvent.keyDown(document.body, { key: "g" });
     fireEvent.keyDown(document.body, { key: "1" });
     expect(checked(container)).toBe("both");
+  });
+});
+
+function sheet() {
+  return render(
+    <section data-separations>
+      <div data-proof>
+        <div data-scene-view="press-plates" id="plates" />
+        <span data-fact="Cyan 100%">patch</span>
+      </div>
+      <ProofTools />
+    </section>
+  );
+}
+
+describe("ProofTools loupe", () => {
+  beforeEach(() => {
+    Element.prototype.scrollIntoView = vi.fn();
+  });
+
+  it("magnifies a copy that the scene cannot track", () => {
+    const { container, getByRole } = sheet();
+    fireEvent.click(getByRole("button", { name: /loupe/i }));
+    const lens = container.querySelector("[data-lens]");
+    expect(lens).not.toBeNull();
+    expect(lens?.querySelector("[data-scene-view]")).toBeNull();
+    expect(lens?.querySelector("[id]")).toBeNull();
+    expect(container.querySelectorAll("[data-scene-view]")).toHaveLength(1);
+  });
+
+  it("puts the lens away on Escape from anywhere and refocuses the button", () => {
+    const { container, getByRole } = sheet();
+    const button = getByRole("button", { name: /loupe/i });
+    fireEvent.click(button);
+    document.body.focus();
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(container.querySelector("[data-lens]")).toBeNull();
+    expect(document.activeElement).toBe(button);
   });
 });

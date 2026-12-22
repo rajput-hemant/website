@@ -18,6 +18,49 @@ const STEP = 16;
 const LENS = 132;
 const ZOOM = 3;
 
+/** Keep the lens on screen after it opens or moves by key. */
+function show(el: HTMLElement | null) {
+  el?.scrollIntoView({ block: "nearest", inline: "nearest" });
+}
+
+/**
+ * Where the lens opens, in proof coordinates: on the first control strip
+ * patch when that is on screen, else on the middle of the part of the proof
+ * that is on screen, else (proof scrolled away) on the first patch, which
+ * `show` then brings into view.
+ */
+export function startAt(proof: HTMLElement) {
+  const box = proof.getBoundingClientRect();
+  const first = proof.querySelector<HTMLElement>("[data-fact]");
+  const r = first?.getBoundingClientRect();
+  const vh = window.innerHeight;
+  const vw = window.innerWidth;
+  const seen = (top: number, bottom: number) => bottom > 0 && top < vh;
+  if (r && seen(r.top, r.bottom)) {
+    return {
+      x: r.left - box.left + r.width / 2,
+      y: r.top - box.top + r.height / 2,
+    };
+  }
+  if (seen(box.top, box.bottom)) {
+    const top = Math.max(box.top, 0);
+    const bottom = Math.min(box.bottom, vh);
+    const left = Math.max(box.left, 0);
+    const right = Math.min(box.right, vw);
+    return {
+      x: (left + right) / 2 - box.left,
+      y: (top + bottom) / 2 - box.top,
+    };
+  }
+  if (r) {
+    return {
+      x: r.left - box.left + r.width / 2,
+      y: r.top - box.top + r.height / 2,
+    };
+  }
+  return { x: box.width / 2, y: box.height / 2 };
+}
+
 function proofOf(el: Element | null) {
   return el
     ?.closest("[data-separations]")
@@ -160,7 +203,14 @@ function Lens({
     if (copy instanceof HTMLElement) {
       copy.removeAttribute("data-proof");
       copy.querySelector("[data-lens]")?.remove();
-      for (const el of copy.querySelectorAll("[id]")) el.removeAttribute("id");
+      // A clone keeps every attribute, and the scene tracks any
+      // `[data-scene-view]` it finds: left on, the scaled copy's placeholder
+      // becomes a second, giant set of plates outside the lens.
+      copy.removeAttribute("data-scene-view");
+      for (const el of copy.querySelectorAll("[data-scene-view], [id]")) {
+        el.removeAttribute("data-scene-view");
+        el.removeAttribute("id");
+      }
       copy.setAttribute("inert", "");
       copy.style.width = `${proof.clientWidth}px`;
       copy.style.height = `${proof.clientHeight}px`;
@@ -168,18 +218,23 @@ function Lens({
       copy.style.transformOrigin = "0 0";
       inner.replaceChildren(copy);
     }
-    const first = proof.querySelector<HTMLElement>("[data-fact]");
-    const box = proof.getBoundingClientRect();
-    if (first) {
-      const r = first.getBoundingClientRect();
-      at.current = {
-        x: r.left - box.left + r.width / 2,
-        y: r.top - box.top + r.height / 2,
-      };
-    }
+    at.current = startAt(proof);
     place();
     lens.current?.focus({ preventScroll: true });
+    show(lens.current);
   }, [host, place]);
+
+  // Escape puts it away wherever focus went (a drag can leave it on the
+  // page), and focus always goes back to the button.
+  React.useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented || typing(e.target)) return;
+      onClose();
+      toggle.current?.focus();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [onClose, toggle]);
 
   const drag = React.useRef<{ id: number; dx: number; dy: number } | null>(
     null
@@ -201,15 +256,18 @@ function Lens({
         else if (e.key === "ArrowUp") p.y -= step;
         else if (e.key === "ArrowDown") p.y += step;
         else if (e.key === "Escape") {
+          e.preventDefault();
           onClose();
           toggle.current?.focus();
           return;
         } else return;
         e.preventDefault();
         place();
+        show(lens.current);
       }}
       onPointerDown={(e) => {
         e.currentTarget.setPointerCapture(e.pointerId);
+        e.currentTarget.focus({ preventScroll: true });
         drag.current = {
           id: e.pointerId,
           dx: e.clientX - at.current.x,
