@@ -16,6 +16,7 @@ export function KnobReadout({
   unit,
   initial = 0,
   empty = false,
+  compact = false,
   className,
 }: {
   items: readonly KnobItem[];
@@ -24,6 +25,8 @@ export function KnobReadout({
   initial?: number | undefined;
   /** The one detent is a placeholder: count zero of zero, not one of one. */
   empty?: boolean | undefined;
+  /** A narrow module: smaller digits, and the name wraps onto two lines. */
+  compact?: boolean | undefined;
   className?: string;
 }) {
   const live = useKnob((s) => s.count === items.length);
@@ -47,20 +50,35 @@ export function KnobReadout({
   }, [i]);
 
   return (
-    <div ref={lcdRef} className={cn("glass px-4 pt-2.5 pb-3", className)}>
-      <div data-lcd className="flex items-end gap-5">
+    <div
+      ref={lcdRef}
+      className={cn("glass pt-2.5 pb-3", compact ? "px-3" : "px-4", className)}
+    >
+      <div
+        data-lcd
+        className={cn("flex items-end", compact ? "gap-3" : "gap-5")}
+      >
         <div>
           <p className="legend mb-1.5 text-[0.6875rem]">{unit}</p>
-          <Seg value={empty ? "00" : pad2(i + 1)} className="h-9" />
+          <Seg
+            value={empty ? "00" : pad2(i + 1)}
+            className={compact ? "h-7" : "h-9"}
+          />
         </div>
         <div>
           <p className="legend mb-1.5 text-[0.6875rem]">Of</p>
-          <Seg value={empty ? "00" : pad2(items.length)} className="h-9" />
+          <Seg
+            value={empty ? "00" : pad2(items.length)}
+            className={compact ? "h-7" : "h-9"}
+          />
         </div>
       </div>
       <p
         data-lcd
-        className="matrix mt-2.5 truncate border-t border-lcd-ink-2/35 pt-2 text-[0.875rem] leading-tight"
+        className={cn(
+          "matrix mt-2.5 border-t border-lcd-ink-2/35 pt-2 text-[0.875rem] leading-tight",
+          compact ? "line-clamp-2 [overflow-wrap:anywhere]" : "truncate"
+        )}
       >
         {items[i]?.label}
       </p>

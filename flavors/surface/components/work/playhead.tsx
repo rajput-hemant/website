@@ -14,11 +14,14 @@ const subscribeNever = () => () => {};
 export function Playhead({
   roles,
   built,
+  vertical = false,
   className,
 }: {
   roles: readonly TapeRole[];
   /** Where the build put it, so the first paint matches the server. */
   built: number;
+  /** The tape runs top (today) to bottom: the line is horizontal. */
+  vertical?: boolean;
   className?: string;
 }) {
   const now = React.useSyncExternalStore(
@@ -28,8 +31,14 @@ export function Playhead({
   );
   return (
     <span
-      className={cn("absolute inset-y-0 w-px bg-signal", className)}
-      style={{ left: `${now * 100}%` }}
+      className={cn(
+        "absolute bg-signal",
+        vertical ? "inset-x-0 h-px" : "inset-y-0 w-px",
+        className
+      )}
+      style={
+        vertical ? { top: `${(1 - now) * 100}%` } : { left: `${now * 100}%` }
+      }
     />
   );
 }

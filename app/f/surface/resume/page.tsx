@@ -4,8 +4,10 @@ import {
   resumeSections,
 } from "@/flavors/surface/components/resume/resume-document";
 import {
+  ChannelBody,
   ChannelHead,
   KnobModule,
+  Rail,
 } from "@/flavors/surface/components/site/channel-page";
 import { Page } from "@/flavors/surface/components/site/page";
 
@@ -37,15 +39,11 @@ export default async function ResumePage() {
         title="Resume"
         lede={page.description}
       />
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_19.5rem] print:block">
+      <ChannelBody>
         <div className="min-w-0">
           <ResumeDocument {...data} />
         </div>
-        <aside
-          aria-label="Track control"
-          data-print="hide"
-          className="lg:sticky lg:top-[calc(var(--header-height)+1.5rem)]"
-        >
+        <Rail label="Track control">
           <KnobModule
             items={tracks.map((track) => ({
               label: track.title,
@@ -54,8 +52,27 @@ export default async function ResumePage() {
             unit="Track"
             label="Track selector"
           />
-        </aside>
-      </div>
+          <nav aria-label="Tracks" className="mod p-4 max-lg:hidden">
+            <p className="legend mb-3 text-[0.6875rem]">Cue list</p>
+            <ol className="grid gap-1.5">
+              {tracks.map((track, i) => (
+                <li key={track.id}>
+                  <a
+                    href={`#${track.id}`}
+                    data-knob-mirror={i}
+                    className="cue-row"
+                  >
+                    <span className="track-no">
+                      Trk {String(i + 1).padStart(2, "0")}
+                    </span>
+                    {track.title}
+                  </a>
+                </li>
+              ))}
+            </ol>
+          </nav>
+        </Rail>
+      </ChannelBody>
     </Page>
   );
 }

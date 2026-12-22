@@ -87,8 +87,12 @@ function createToggles(layout: ToggleLayout, positions: number[]): TogglePart {
   const bases = new InstancedMesh(base, nuts, layout.count);
   const levers = new InstancedMesh(lever, chrome, layout.count);
   stage.root.add(bases, levers);
-  // Looked at from about 24 degrees above, so a lever reads in profile, not as a nut.
-  stage.root.rotation.x = 0.42;
+  // Seen from the side the lever does not throw to, so its length always
+  // reads in profile: from the left for levers thrown up and down, from
+  // above for levers thrown sideways. Head on, a thrown lever pointed at the
+  // camera and read as a bare nut.
+  if (layout.axis === "y") stage.root.rotation.set(0.18, -0.62, 0);
+  else stage.root.rotation.set(0.62, 0.18, 0);
   const shown: Sprung[] = positions.map((p) => ({ x: p * THROW, v: 0 }));
   const o = new Object3D();
   const scale = { s: 1 };

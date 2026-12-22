@@ -42,7 +42,7 @@ export default async function ProjectsPage() {
 
   return (
     <Page className="px-4 md:px-6 lg:px-12">
-      <header className="grid gap-x-10 gap-y-4 pt-6 pb-6 md:pt-8 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
+      <header className="grid gap-x-10 gap-y-3 pt-6 pb-5 md:pt-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
         <div className="seam-b flex flex-wrap justify-between gap-x-4 gap-y-1.5 pb-3 lg:col-span-2">
           <Legend>
             <LegendRow parts={["Channel 01", "Console"]} />
@@ -61,49 +61,48 @@ export default async function ProjectsPage() {
         <LampKey className="lg:justify-end" />
       </header>
 
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_19.5rem]">
+      <ConsoleMaster
+        presets={projects.map((project) => ({
+          slug: project.slug,
+          name: project.name,
+          tagline: project.tagline,
+          year: project.year ?? null,
+          status: project.status,
+          statusLabel: projectStatusLabels[project.status],
+          stack: project.stack,
+        }))}
+        from={span.from}
+        to={span.to}
+        knob={
+          <aside
+            aria-label="Preset selector"
+            data-print="hide"
+            className="mod grid grid-cols-[7.5rem_minmax(0,1fr)] items-center gap-4 p-4"
+          >
+            <Knob
+              items={items}
+              label="Preset selector"
+              mode="item"
+              layout={STRIPS}
+              axis="inline"
+              className="w-full"
+            />
+            <KnobReadout
+              items={items}
+              unit="Preset"
+              compact
+              className="min-w-0"
+            />
+          </aside>
+        }
+      >
         <section aria-labelledby="strips-title" className="min-w-0">
           <h2 id="strips-title" className="sr-only">
             Channel strips
           </h2>
           <Console projects={projects} />
-          <p className="legend mt-3 text-ink-2">
-            Hover or turn the knob to audition a strip. Click it to solo.
-          </p>
         </section>
-
-        <ConsoleMaster
-          presets={projects.map((project) => ({
-            slug: project.slug,
-            name: project.name,
-            tagline: project.tagline,
-            year: project.year ?? null,
-            status: project.status,
-            statusLabel: projectStatusLabels[project.status],
-            stack: project.stack,
-          }))}
-          from={span.from}
-          to={span.to}
-          className="lg:sticky lg:top-[calc(var(--header-height)+1rem)]"
-          knob={
-            <aside
-              aria-label="Preset selector"
-              data-print="hide"
-              className="mod grid grid-cols-[7.5rem_minmax(0,1fr)] items-center gap-4 p-4"
-            >
-              <Knob
-                items={items}
-                label="Preset selector"
-                mode="item"
-                layout={STRIPS}
-                axis="inline"
-                className="w-full"
-              />
-              <KnobReadout items={items} unit="Preset" className="min-w-0" />
-            </aside>
-          }
-        />
-      </div>
+      </ConsoleMaster>
       <PresetLamp attr={STRIPS.attr} within={STRIPS.within} />
     </Page>
   );

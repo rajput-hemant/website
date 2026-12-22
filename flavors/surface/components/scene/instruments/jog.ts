@@ -24,7 +24,8 @@ import {
 
 /**
  * A jog wheel, as on a tape machine's transport: a weighted anodised
- * platter with a rubber rim and a finger dimple. `turn(degrees)` sets its
+ * platter with a rubber rim, a machined chrome centre cap and a finger
+ * dimple cut into it. `turn(degrees)` sets its
  * angle (the reading position it scrubs), on the detent spring; a press
  * sinks it. Its value belongs to the native range input under it.
  */
@@ -40,6 +41,7 @@ let shapes: {
   platter: ReturnType<typeof turned>;
   rim: ReturnType<typeof turned>;
   dimple: ReturnType<typeof turned>;
+  hub: ReturnType<typeof turned>;
   rib: BoxGeometry;
 } | null = null;
 
@@ -66,12 +68,23 @@ function geometry() {
       ],
       72
     ),
+    // The machined centre cap, turned like the knob's face.
+    hub: turned(
+      [
+        [0, 0.29],
+        [0.56, 0.29],
+        [0.6, 0.275],
+        [0.62, 0.2],
+      ],
+      64
+    ),
+    // A shallow dish cut into the cap: its floor sits under the cap's face.
     dimple: turned(
       [
-        [0, 0.17],
-        [0.08, 0.18],
-        [0.11, 0.21],
-        [0.12, 0.2],
+        [0, 0.27],
+        [0.08, 0.275],
+        [0.11, 0.29],
+        [0.125, 0.3],
       ],
       24
     ),
@@ -84,7 +97,7 @@ type JogPart = Part & { goal: number; down: boolean };
 
 function createJog(angle: number): JogPart {
   const stage = createStage();
-  const { platter, rim, dimple, rib } = geometry();
+  const { platter, rim, dimple, hub, rib } = geometry();
   const metal = new MeshStandardMaterial({ roughness: 0.35 });
   const cap = new MeshStandardMaterial();
   const rubber = new MeshStandardMaterial({ metalness: 0, roughness: 0.8 });
@@ -100,7 +113,8 @@ function createJog(angle: number): JogPart {
     ribs.setMatrixAt(i, o.matrix);
   }
   wheel.add(ribs);
-  const finger = new Mesh(dimple, cap);
+  wheel.add(new Mesh(hub, cap));
+  const finger = new Mesh(dimple, metal);
   finger.position.set(0, 0.48, 0);
   wheel.add(finger);
   stage.root.add(wheel);
@@ -121,7 +135,11 @@ function createJog(angle: number): JogPart {
       metal.metalness = 0.7;
       metal.roughness = 0.42;
       finish(rubber, "bakelite");
-      finish(cap, "chrome");
+      // Bead-blasted aluminium: a polished flat cap faces the room's lights
+      // head on and read as a white disc, so it is mostly diffuse.
+      cap.color.set(black() ? 0x5a5854 : 0x85827c);
+      cap.metalness = 0.35;
+      cap.roughness = 0.55;
     },
     resize(w, h) {
       stage.root.scale.setScalar((Math.min(w, h) / 2) * 0.92);

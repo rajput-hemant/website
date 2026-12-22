@@ -45,7 +45,7 @@ export async function Hero({
   const bio = toPlainText(profile.bio);
 
   return (
-    <div className="relative grid grid-cols-1 gap-x-6 gap-y-6 px-4 pt-5 pb-8 md:px-6 lg:min-h-[calc(100svh-var(--header-height))] lg:grid-cols-12 lg:grid-rows-[auto_minmax(0,1fr)_auto] lg:gap-y-5 lg:px-12 lg:pt-6 lg:pb-8">
+    <div className="relative grid grid-cols-1 gap-x-6 gap-y-6 px-4 pt-5 pb-8 md:px-6 lg:min-h-[calc(100svh-var(--header-height)-var(--bank-height))] lg:grid-cols-12 lg:grid-rows-[auto_minmax(0,1fr)_auto] lg:gap-y-4 lg:px-12 lg:pt-4 lg:pb-6">
       <Screws className="max-lg:hidden" />
 
       <div className="seam-b flex flex-col gap-1.5 pb-3.5 sm:flex-row sm:justify-between lg:col-span-12 lg:px-2.5">
@@ -63,11 +63,11 @@ export async function Hero({
         </Legend>
       </div>
 
-      <div className="flex flex-col justify-between gap-10 pt-2 lg:col-span-7 lg:pt-4">
-        <h1 className="-ml-[0.04em] max-w-[14ch] text-[clamp(2.75rem,0.9rem+4.6vw,5.5rem)] leading-[0.9] tracking-[-0.02em] text-balance">
+      <div className="flex flex-col justify-between gap-6 pt-2 max-lg:contents lg:col-span-7 lg:pt-3">
+        <h1 className="-ml-[0.04em] max-w-[14ch] text-[clamp(2.5rem,min(0.9rem+4.6vw,7.2svh),5.5rem)] leading-[0.9] tracking-[-0.02em] text-balance max-lg:order-1">
           {profile.headline}
         </h1>
-        <div>
+        <div className="max-lg:order-3">
           <p className="max-w-[52ch] text-pretty text-ink-2">{bio}</p>
           <div className="mt-6 flex flex-wrap gap-2.5">
             <KeyLink href="/projects">Browse projects</KeyLink>
@@ -76,11 +76,14 @@ export async function Hero({
         </div>
       </div>
 
-      <div className="flex items-center justify-center lg:col-span-5 lg:min-h-0">
+      <div className="flex items-center justify-center max-lg:order-2 lg:col-span-5 lg:min-h-0">
         <ChannelSelector className="max-w-[34rem]" />
       </div>
 
-      <section aria-label="Readout" className="mod p-2.5 lg:col-span-6">
+      <section
+        aria-label="Readout"
+        className="mod p-2.5 max-lg:order-4 lg:col-span-6"
+      >
         <div className="glass px-5 pt-3 pb-3">
           <dl className="grid grid-cols-2 gap-x-8 gap-y-3.5 sm:flex sm:gap-x-9">
             {[
@@ -101,7 +104,7 @@ export async function Hero({
                   <Seg
                     value={field.value}
                     label={field.sr}
-                    className="h-10 md:h-12"
+                    className="h-10 xl:h-[min(3rem,5.4svh)]"
                   />
                 </dd>
               </div>
@@ -118,7 +121,7 @@ export async function Hero({
 
       <section
         aria-labelledby="status-legend"
-        className="mod flex flex-col justify-between gap-3 px-[18px] py-4 lg:col-span-3"
+        className="mod flex flex-col justify-between gap-3 px-[18px] py-4 max-lg:order-4 lg:col-span-3"
       >
         <Legend id="status-legend">Status</Legend>
         <StatusLine
@@ -138,7 +141,7 @@ export async function Hero({
 
       <section
         aria-label="Rating plate"
-        className="rating-plate relative px-[22px] py-3.5 lg:col-span-3"
+        className="rating-plate relative px-[22px] py-3.5 max-lg:order-4 lg:col-span-3"
       >
         <PlateScrews name="home-plate" />
         <div className="flex items-baseline justify-between border-b border-black/25 pb-[7px]">
