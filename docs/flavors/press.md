@@ -94,7 +94,7 @@ On by default; nothing plays before the first click, which starts audio. Turning
 
 One persistent R3F scene through the shared session root (`lib/scene/session.tsx`), loader, store, clock and tiers.
 
-- Two ink drums (pink over blue, clear-coated) between bearer rings and side frames, lit by a room environment and grounded by a soft contact shadow, print a sheet that leaves the nip; the next sheet waits on the feed board.
+- Two ink drums (pink over blue, a smooth ink film catching the key light) between bearer rings and side frames, grounded by a soft contact shadow, print a sheet that leaves the nip; the next sheet waits on the feed board.
 - The sheet's texture is drawn on a canvas in the same overprint as the page, with the route's glyph and slug. Pointing at a headline or any `[data-scene-item]` pulls it into register.
 - **The sheet prints what you point at** (`printFor` in `lib/scene/poses.ts`, from `data-scene-label` and `data-scene-weight`): a signature prints its initial, a run its number and the number again as a tally of bars, a group of inks its initial and a bar per ink, an item on press now and a query their numbers. The canvas redraws only when that content changes; registering is the shader's job.
 - **On /now the sheet comes off the press as the log is read:** the furthest scroll through `[data-scene-section]` feeds the sheet further out of the nip, turning the drums, and it stays out when you scroll back up. A new page starts it at the drums again.
