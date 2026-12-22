@@ -80,3 +80,59 @@ test.describe("survey instruments", () => {
     );
   });
 });
+
+test.describe("survey atlas", () => {
+  test.beforeEach(({}, testInfo) => {
+    test.skip(
+      editionFromTestInfo(testInfo) !== "survey",
+      "runs on the survey projects"
+    );
+  });
+
+  test("shows every site on arrival", async ({ page, isMobile }) => {
+    test.skip(isMobile, "the desktop atlas");
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await gotoSettled(page, "/projects");
+    const sites = page.locator(
+      '[data-atlas-layer] a[data-scene-item^="site:"]'
+    );
+    await expect(sites).toHaveCount(projects.length);
+    for (const site of await sites.all()) {
+      const box = await site.boundingBox();
+      expect(box).not.toBeNull();
+      expect((box?.y ?? 900) + (box?.height ?? 0)).toBeLessThanOrEqual(900);
+    }
+  });
+
+  test("starts the map under the title on a phone", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, "the phone atlas");
+    await gotoSettled(page, "/projects");
+    const map = page.locator("[data-atlas] [data-scene-slot]");
+    const box = await map.boundingBox();
+    expect(box?.y ?? 9999).toBeLessThan(400);
+  });
+
+  test("the condition key dims the other sites on the map", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "the desktop atlas");
+    await gotoSettled(page, "/projects");
+    const archived = projects.filter((p) => p.status === "archived").length;
+    const key = page.getByRole("group", {
+      name: "Key: show sites by condition",
+    });
+    await key.getByRole("button", { name: /Archived/ }).click();
+    const dimmed = page.locator(
+      "[data-atlas-layer] [data-site-status][data-dim]"
+    );
+    await expect(dimmed).toHaveCount(projects.length - archived, {
+      timeout: 15_000,
+    });
+    await key.getByRole("button", { name: /All sites/ }).click();
+    await expect(dimmed).toHaveCount(0);
+  });
+});
