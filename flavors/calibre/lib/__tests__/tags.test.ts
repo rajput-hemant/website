@@ -1,7 +1,9 @@
 import {
+  circleTouches,
   NEAR,
   nearestTag,
   placeTags,
+  snapTowards,
   type TagAnchor,
 } from "@/flavors/calibre/lib/tags";
 import { describe, expect, it } from "vitest";
@@ -102,5 +104,53 @@ describe("nearestTag", () => {
 
   it("skips a tag that has not been laid yet", () => {
     expect(nearestTag([{ x: Number.NaN, y: Number.NaN }], 0, 0)).toBe(-1);
+  });
+});
+
+describe("circleTouches", () => {
+  const box = { x0: 100, y0: 100, x1: 160, y1: 116 };
+  it("touches a box the lens covers part of", () => {
+    expect(circleTouches(box, 60, 108, 45)).toBe(true);
+    expect(circleTouches(box, 130, 108, 5)).toBe(true);
+  });
+  it("leaves a box beyond the rim", () => {
+    expect(circleTouches(box, 20, 108, 45)).toBe(false);
+  });
+});
+
+describe("snapTowards", () => {
+  const out = { x: 0, y: 0 };
+  it("leans towards the nearest point within reach", () => {
+    snapTowards(
+      out,
+      0,
+      0,
+      [
+        { x: 20, y: 0 },
+        { x: 60, y: 0 },
+      ],
+      80
+    );
+    expect(out.x).toBeGreaterThan(0);
+    expect(out.x).toBeLessThan(20);
+    expect(out.y).toBe(0);
+  });
+  it("stays on the pointer with nothing in reach", () => {
+    snapTowards(out, 5, 5, [{ x: 200, y: 0 }], 80);
+    expect(out).toEqual({ x: 5, y: 5 });
+  });
+  it("only reads the first `count` points", () => {
+    snapTowards(
+      out,
+      0,
+      0,
+      [
+        { x: 300, y: 0 },
+        { x: 10, y: 0 },
+      ],
+      80,
+      1
+    );
+    expect(out).toEqual({ x: 0, y: 0 });
   });
 });

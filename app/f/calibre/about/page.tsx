@@ -107,11 +107,11 @@ export default async function AboutPage() {
                 {record.arcs.map((arc) => (
                   <li
                     key={arc.role.id}
-                    className="flex items-baseline justify-between gap-3 border-b border-line py-1.5"
+                    className="flex items-baseline justify-between gap-3 border-b border-line py-1"
                   >
                     <Link
                       href={`/work#${arc.role.id}`}
-                      className="min-w-0 truncate font-medium fine:hover:text-steel"
+                      className="block min-h-6 min-w-0 truncate py-0.5 font-medium fine:hover:text-steel"
                     >
                       {arc.role.company}
                     </Link>
@@ -151,7 +151,7 @@ export default async function AboutPage() {
               {total} tools in {skills.length} compartments
             </p>
           </div>
-          <BenchTray compartments={compartments} />
+          <BenchTray compartments={compartments} jewels={catalogue.length} />
         </Container>
       ) : null}
 

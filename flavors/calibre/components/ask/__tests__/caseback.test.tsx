@@ -67,6 +67,22 @@ describe("the caseback", () => {
     const html = renderToStaticMarkup(<Caseback threads={[]} total={0} />);
     expect(html).toContain("Open");
     expect(html).toContain("NOTHING ENGRAVED YET");
-    expect(parse(html).querySelectorAll("a.caseback-line")).toHaveLength(0);
+    // One sample line, which takes the reader to the order form.
+    const lines = [...parse(html).querySelectorAll("a.caseback-line")];
+    expect(lines).toHaveLength(1);
+    expect(lines[0]?.getAttribute("href")).toBe("#start");
+    expect(lines[0]?.hasAttribute("data-focus-composer")).toBe(true);
+    expect(lines[0]?.textContent).toContain("YOUR QUESTION HERE");
+  });
+
+  it("engraves no sample on a thread's own caseback", () => {
+    const html = renderToStaticMarkup(
+      <Caseback
+        threads={[]}
+        total={0}
+        centre={{ figure: "0", caption: "replies" }}
+      />
+    );
+    expect(html).not.toContain("YOUR QUESTION HERE");
   });
 });

@@ -1,3 +1,4 @@
+import { cssVars } from "@/flavors/calibre/lib/css-vars";
 import { trace, type TraceEntry } from "@/flavors/calibre/lib/trace";
 import { cn } from "@/flavors/calibre/lib/utils";
 
@@ -40,7 +41,7 @@ export function Timegrapher({
         </ul>
         <div
           aria-hidden
-          className="relative"
+          className="[container-type:inline-size] relative"
           style={{ height: `${rows * 2.25}rem` }}
         >
           {lines.map((line, i) => (
@@ -62,11 +63,15 @@ export function Timegrapher({
               key={mark.id}
               href={`#entry-${mark.id}`}
               tabIndex={-1}
-              title={text.get(mark.id)}
+              data-tip={text.get(mark.id)}
+              data-side={mark.x > 0.5 ? "end" : "start"}
               className="trace-mark absolute -translate-x-1/2 -translate-y-1/2"
               style={{
                 left: `${mark.x * 100}%`,
                 top: `${(mark.line + 0.5) * 2.25}rem`,
+                ...cssVars({
+                  "--room": Math.round(Math.max(mark.x, 1 - mark.x) * 100),
+                }),
               }}
             />
           ))}

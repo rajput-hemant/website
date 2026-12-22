@@ -83,7 +83,7 @@ export function ExperimentStage({
         ) : null}
       </div>
       {hint && show ? (
-        <figcaption className="mt-3 spec">{hint}</figcaption>
+        <figcaption className="mt-3 spec text-ink">{hint}</figcaption>
       ) : null}
     </figure>
   );

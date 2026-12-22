@@ -90,7 +90,7 @@ export function layTags(
   centre: (n: number) => { x: number; y: number } | null,
   width: number,
   height: number
-) {
+): LaidTag[] {
   const els: { el: HTMLElement; a: TagAnchor }[] = [];
   for (const el of root.querySelectorAll<HTMLElement>("[data-cb-tag]")) {
     const at = centre(Number(el.dataset.cbTag));
@@ -105,9 +105,11 @@ export function layTags(
     width,
     height
   );
+  const laid: LaidTag[] = [];
   els.forEach(({ el, a }, i) => {
     const place = places[i];
     if (!place) return;
+    laid.push({ el, ...rectOf(a, place.left, place.dy) });
     el.style.left = `${a.x.toFixed(1)}px`;
     el.style.top = `${a.y.toFixed(1)}px`;
     el.style.translate = `${place.left ? `calc(-100% - ${TAG_GAP}px)` : `${TAG_GAP}px`} calc(-50% + ${place.dy.toFixed(1)}px)`;
@@ -121,6 +123,48 @@ export function layTags(
       leader.style.rotate = `${Math.atan2(vy, vx).toFixed(3)}rad`;
     }
   });
+  return laid;
+}
+
+/** A tag as laid: its element and the box it takes in the window, px. */
+export type LaidTag = { el: HTMLElement } & Rect;
+
+/** Whether a circle at (cx, cy) of radius `r` touches a box. */
+export function circleTouches(box: Rect, cx: number, cy: number, r: number) {
+  const nx = Math.max(box.x0, Math.min(cx, box.x1));
+  const ny = Math.max(box.y0, Math.min(cy, box.y1));
+  return Math.hypot(nx - cx, ny - cy) <= r;
+}
+
+/**
+ * Where the loupe should look: the pointer, drawn part of the way towards
+ * the nearest point of interest within `reach` px, more the nearer it is,
+ * so the lens always has a jewel or a screw to magnify. Writes into `out`.
+ */
+export function snapTowards(
+  out: { x: number; y: number },
+  x: number,
+  y: number,
+  points: readonly { x: number; y: number }[],
+  reach: number,
+  count = points.length,
+  pull = 0.7
+) {
+  let best: { x: number; y: number } | null = null;
+  let bestD = reach;
+  for (let i = 0; i < count; i++) {
+    const p = points[i];
+    if (!p) continue;
+    const d = Math.hypot(p.x - x, p.y - y);
+    if (d < bestD) {
+      best = p;
+      bestD = d;
+    }
+  }
+  const k = best ? pull * (1 - bestD / reach) : 0;
+  out.x = x + (best ? (best.x - x) * k : 0);
+  out.y = y + (best ? (best.y - y) * k : 0);
+  return out;
 }
 
 /** How near, in px, a mouse must come to a jewel for its name to show. */

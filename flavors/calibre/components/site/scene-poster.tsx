@@ -1,6 +1,9 @@
 import {
+  CLOSE_ZOOM,
+  FRAME,
   LAYOUT,
   parseBoard,
+  poseFor,
   settings,
 } from "@/flavors/calibre/lib/scene/poses";
 
@@ -8,6 +11,17 @@ import {
 const S = 92;
 const px = (x: number) => 100 + x * S;
 const py = (y: number) => 100 - y * S;
+
+/**
+ * The square the scene's close view of the balance sees: the window's
+ * height at the plate (twice the camera distance times tan of half the
+ * field of view, 30 degrees) brought in by `CLOSE_ZOOM`, about the balance.
+ */
+function closeView() {
+  const side = 2 * FRAME * (1 - CLOSE_ZOOM) * S;
+  const { x, y } = LAYOUT.balance;
+  return `${(px(x) - side / 2).toFixed(1)} ${(py(y) - side / 2).toFixed(1)} ${side.toFixed(1)} ${side.toFixed(1)}`;
+}
 
 function Wheel({
   x,
@@ -79,12 +93,18 @@ function Bridge({ d }: { d: string }) {
  * the poster until the canvas is ready, and the whole scene without WebGL,
  * with the scene off, or on low power.
  */
-export function ScenePoster({ board }: { board: string | null }) {
+export function ScenePoster({
+  board,
+  route = "home",
+}: {
+  board: string | null;
+  route?: string;
+}) {
   const { jewels, lit } = parseBoard(board);
   const { centre, third, fourth, escape, balance, barrel } = LAYOUT;
   return (
     <svg
-      viewBox="0 0 200 200"
+      viewBox={poseFor(route).close === "balance" ? closeView() : "0 0 200 200"}
       aria-hidden
       focusable="false"
       className="block h-full w-full"

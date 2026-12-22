@@ -90,7 +90,7 @@ export async function Hero({
           className="border-t border-line-strong pt-5"
         />
       </div>
-      <figure className="m-0 flex min-w-0 flex-col justify-center">
+      <figure className="m-0 flex min-w-0 flex-col justify-start">
         <Bezel
           prints={bezelPrints(sheet.jewels, profile.location, site.initials)}
           className="mx-auto max-w-[37rem]"

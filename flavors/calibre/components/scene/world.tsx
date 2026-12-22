@@ -1,8 +1,11 @@
 import * as React from "react";
 import { BEAT_MS, onBeat } from "@/flavors/calibre/lib/beat";
+import { nearestJewel } from "@/flavors/calibre/lib/scene/pick";
 import {
   bridgeOpen,
   BRIDGES,
+  CLOSE_ZOOM,
+  FRAME,
   LAYOUT,
   litJewel,
   LOUPE_PX,
@@ -12,8 +15,18 @@ import {
   settings,
   type Pose,
 } from "@/flavors/calibre/lib/scene/poses";
+import {
+  BRIDGE_BARS,
+  coveredWheels,
+  WHEEL_ORDER,
+} from "@/flavors/calibre/lib/scene/reveal";
 import { touchLoupe } from "@/flavors/calibre/lib/scene/touch-loupe";
-import { layTags } from "@/flavors/calibre/lib/tags";
+import {
+  circleTouches,
+  layTags,
+  snapTowards,
+  type LaidTag,
+} from "@/flavors/calibre/lib/tags";
 import { useFrame } from "@react-three/fiber";
 import {
   BoxGeometry,
@@ -35,6 +48,7 @@ import {
   MeshStandardMaterial,
   Path,
   PerspectiveCamera,
+  PlaneGeometry,
   PointLight,
   RepeatWrapping,
   Shape,
@@ -55,8 +69,6 @@ import { input, sceneStore, type SceneState } from "@/lib/scene/store";
 import { SceneMonitor } from "@/components/semantic/scene/scene-monitor";
 
 const FOV = 30;
-/** The camera's distance as a share of the plate's edge-to-edge fit. */
-const FRAME = 0.9;
 /** Heights above the plate: the train, the bridges over it, the jewels on top. */
 const PLATE_Z = 0;
 const TRAIN_Z = 0.05;
@@ -66,14 +78,40 @@ const TOP_Z = 0.16;
 const ESCAPE_TEETH = 15;
 /** The balance's swing either side of rest, radians. */
 const AMPLITUDE = 1.1;
-/** How high a lifted bridge rises off the plate, and its screws above it. */
-const LIFT = 0.3;
-const SCREW_LIFT = 0.42;
-/** Turns a screw makes coming out, radians. */
-const SCREW_TURNS = Math.PI * 5;
+/**
+ * A lifted bridge comes off towards the viewer and up the screen, a good
+ * eighth of the window either way, tilted as if prised up at one end.
+ */
+const LIFT_OUT = 0.32;
+const LIFT_UP = 0.3;
+const TILT_END = 0.24;
+const TILT_SIDE = 0.14;
+/** The screws come out first: a rise, and a quarter turn on top of the turns out. */
+const SCREW_OUT = 0.05;
+const SCREW_TURNS = Math.PI * 2.5;
+/** The share of the lift spent unscrewing before the bridge itself moves. */
+const SCREW_SHARE = 0.3;
+/** How brightly a revealed wheel glows. */
+const REVEAL_GLOW = 0.9;
+
+/** Eases 0..1 in and out. */
+function ease(t: number) {
+  const c = Math.max(0, Math.min(1, t));
+  return c * c * (3 - 2 * c);
+}
 /** How far a focused jewel is drawn towards the centre, and the camera in. */
 const FOCUS_SHIFT = 0.55;
 const FOCUS_ZOOM = 0.3;
+/** How near, px, a click must land to a jewel to pick it. */
+const PICK_REACH = 22;
+
+/**
+ * The mounted world's picker, for the scene root's click handler: the
+ * session has one movement, so one picker. Null while none is mounted.
+ */
+export const picker: { at: ((x: number, y: number) => number) | null } = {
+  at: null,
+};
 
 /** A wheel: a toothed rim with its crossing cut into spokes, extruded. */
 function wheelGeometry(r: number, teeth: number, spokes: number) {
@@ -140,6 +178,24 @@ function bridgeGeometry(
     bevelSegments: 2,
     curveSegments: 16,
   });
+}
+
+/** A soft round shadow, dark in the middle and gone at the edge. */
+function shadowTexture() {
+  const canvas = document.createElement("canvas");
+  canvas.width = 64;
+  canvas.height = 64;
+  const g = canvas.getContext("2d");
+  if (g) {
+    const grad = g.createRadialGradient(32, 32, 4, 32, 32, 32);
+    grad.addColorStop(0, "rgba(255,255,255,1)");
+    grad.addColorStop(0.55, "rgba(255,255,255,0.55)");
+    grad.addColorStop(1, "rgba(255,255,255,0)");
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 64, 64);
+  }
+  const texture = new CanvasTexture(canvas);
+  return texture;
 }
 
 /** Perlage on the plate and Geneva stripes on the bridges: arcs and rects only, never text. */
@@ -320,37 +376,80 @@ export function createWorld(
   };
 
   // Three bridges over the train, each held by blued screws.
-  const bridges: [
-    { x: number; y: number },
-    { x: number; y: number },
-    number,
-  ][] = [
-    [{ x: -0.82, y: 0.06 }, { x: 0.26, y: 0.7 }, 0.1],
-    [{ x: 0.02, y: 0.86 }, { x: 0.58, y: -0.5 }, 0.09],
-    [{ x: -0.86, y: -0.46 }, { x: -0.12, y: -0.06 }, 0.07],
-  ];
   const screwGeo = new CylinderGeometry(0.035, 0.035, 0.02, 20);
   // The slot across each screw head, so a turning screw is seen to turn.
   const slotGeo = new BoxGeometry(0.058, 0.006, 0.011);
   const slotMat = new MeshStandardMaterial({ color: 0x0b0d12, roughness: 0.6 });
-  /** Each bridge and its screws, by bridge, for lifting off on a project page. */
-  const lifts = bridges.map(([a, b, w]) => {
-    const mesh = new Mesh(bridgeGeometry(a, b, w), bridgeMat);
-    mesh.position.z = BRIDGE_Z;
-    rig.add(mesh);
-    const screws = [a, b].map((p, k) => {
+  const shadowGeo = new PlaneGeometry(1, 1);
+  const shadowMap = shadowTexture();
+  /**
+   * Each bridge on its own pivot at its middle, so it can be lifted off and
+   * tilted about itself: the pivot carries the lift, the tilter the tilt,
+   * and the screws ride in the tilter. Under it lies a soft shadow on the
+   * plate, and the wheels it covers, which light as it comes off.
+   */
+  const lifts = BRIDGE_BARS.map(([a, b, w]) => {
+    const mx = (a.x + b.x) / 2;
+    const my = (a.y + b.y) / 2;
+    const half = Math.hypot(b.x - a.x, b.y - a.y) / 2;
+    const pivot = new Group();
+    pivot.position.set(mx, my, BRIDGE_Z);
+    pivot.rotation.z = Math.atan2(b.y - a.y, b.x - a.x);
+    const tilter = new Group();
+    pivot.add(tilter);
+    const mesh = new Mesh(
+      bridgeGeometry({ x: -half, y: 0 }, { x: half, y: 0 }, w),
+      bridgeMat
+    );
+    tilter.add(mesh);
+    const screws = [-half, half].map((x, k) => {
       const screw = new Mesh(screwGeo, screwMat);
       const slot = new Mesh(slotGeo, slotMat);
       slot.position.y = 0.008;
       slot.rotation.y = k * 1.1;
       screw.add(slot);
       screw.rotation.x = Math.PI / 2;
-      screw.position.set(p.x, p.y, TOP_Z);
-      rig.add(screw);
+      screw.position.set(x, 0, TOP_Z - BRIDGE_Z);
+      tilter.add(screw);
       return screw;
     });
-    return { mesh, screws, lift: { value: 0 } };
+    rig.add(pivot);
+    const shadowMat = new MeshBasicMaterial({
+      map: shadowMap,
+      color: 0x000000,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+    });
+    const shadow = new Mesh(shadowGeo, shadowMat);
+    shadow.position.set(mx, my, PLATE_Z + 0.002);
+    shadow.rotation.z = pivot.rotation.z;
+    const size = { x: half * 2 + w * 3, y: w * 4 };
+    shadow.scale.set(size.x, size.y, 1);
+    shadow.visible = false;
+    rig.add(shadow);
+    // The wheels this bridge covers: the train it reveals when lifted.
+    const under = coveredWheels(a, b, w);
+    return {
+      pivot,
+      tilter,
+      mesh,
+      screws,
+      shadow,
+      shadowMat,
+      under,
+      base: { x: mx, y: my },
+      size,
+      lift: { value: 0 },
+    };
   });
+  /** Each wheel's own gold, so a revealed wheel can glow on its own. */
+  const wheelGold = WHEEL_ORDER.map((name) => {
+    const mat = goldMat.clone();
+    wheels[name].material = mat;
+    return mat;
+  });
+  const glow = WHEEL_ORDER.map(() => 0);
 
   // The balance: a gold rim on three arms, its blued hairspring under it.
   const balanceGroup = new Group();
@@ -408,9 +507,11 @@ export function createWorld(
   const stoneGeo = new CylinderGeometry(0.018, 0.018, 0.03, 16);
   /** Each jewel's stone by number, for the HTML name tags to follow. */
   const stones = new Map<number, Mesh>();
+  const stoneList: Mesh[] = [];
   const setJewels = (count: number, lit: number) => {
     jewelGroup.clear();
     stones.clear();
+    stoneList.length = 0;
     for (const seat of settings(count)) {
       const onFork = seat.on === "pallet";
       const z = onFork ? TRAIN_Z + 0.09 : TOP_Z;
@@ -429,6 +530,7 @@ export function createWorld(
       if (seat.n === lit) stone.scale.setScalar(1.35);
       jewelGroup.add(stone);
       stones.set(seat.n, stone);
+      stoneList.push(stone);
     }
   };
 
@@ -455,6 +557,8 @@ export function createWorld(
   let loupeShown = false;
   const focusAt = new Vector3();
   const focus = { value: 0, x: 0, y: 0 };
+  const rigInverse = new Matrix4();
+  const screenUp = new Vector3();
 
   let pose: Pose = poseFor(sceneStore.getState().route);
   let board = parseBoard(sceneStore.getState().board);
@@ -479,6 +583,11 @@ export function createWorld(
     rim.color.set(tokenColor("--color-scene-rim", "#ffffff"));
     const level = (key.color.r + key.color.g + key.color.b) / 3;
     for (const m of metals) m.envMapIntensity = 0.35 + 0.65 * level;
+    for (const m of wheelGold) {
+      m.color.copy(goldMat.color);
+      m.emissive.copy(goldMat.color);
+      m.envMapIntensity = goldMat.envMapIntensity;
+    }
     kick();
   };
   colours();
@@ -569,9 +678,54 @@ export function createWorld(
   const laid = { width: 0, height: 0 };
   let laidCamera: PerspectiveCamera | null = null;
   let tagsStale = true;
+  let laidTags: LaidTag[] = [];
+  /** The lens on screen, px, while it is shown. */
+  const lens = { x: 0, y: 0, r: LOUPE_PX / 2 };
+  /** Tags the lens would cover step aside: hidden until it moves off. */
+  const hideUnderLoupe = (at: typeof lens | null) => {
+    for (const tag of laidTags) {
+      const under = at ? circleTouches(tag, at.x, at.y, at.r + 4) : false;
+      if (under !== (tag.el.dataset.underLoupe === "")) {
+        if (under) tag.el.dataset.underLoupe = "";
+        else delete tag.el.dataset.underLoupe;
+      }
+    }
+  };
+  /** Jewels and screws on screen, px: what the loupe leans towards. */
+  const interest: { x: number; y: number }[] = [];
+  let interests = 0;
+  const pointAt = (
+    object: Mesh,
+    camera: PerspectiveCamera,
+    w: number,
+    h: number
+  ) => {
+    object.getWorldPosition(tagAt).project(camera);
+    let p = interest[interests];
+    if (!p) {
+      p = { x: 0, y: 0 };
+      interest[interests] = p;
+    }
+    p.x = ((tagAt.x + 1) / 2) * w;
+    p.y = ((1 - tagAt.y) / 2) * h;
+    interests++;
+  };
+  const aim = { x: 0, y: 0 };
   const staleTags = () => {
     tagsStale = true;
     kick();
+  };
+  /** Each jewel's centre on screen as last laid, px, for a click to pick. */
+  const centres = new Map<number, { x: number; y: number }>();
+  /** The jewel under (x, y) in the window, px, from 1; 0 for none. */
+  const pickAt = (x: number, y: number) => {
+    if (!laidCamera) return 0;
+    centres.clear();
+    for (const n of stones.keys()) {
+      const at = tagCentre(n);
+      if (at) centres.set(n, at);
+    }
+    return nearestJewel(centres, x, y, PICK_REACH);
   };
   const tagCentre = (n: number) => {
     const stone = stones.get(n);
@@ -598,8 +752,12 @@ export function createWorld(
     laid.height = height;
     laidCamera = camera;
     tagsStale = false;
-    if (!document.querySelector("[data-cb-tag]")) return;
-    layTags(document, tagCentre, width, height);
+    if (!document.querySelector("[data-cb-tag]")) {
+      laidTags = [];
+      return;
+    }
+    laidTags = layTags(document, tagCentre, width, height);
+    hideUnderLoupe(loupeShown ? lens : null);
   }
 
   function drawLoupe(
@@ -619,6 +777,7 @@ export function createWorld(
       if (loupeShown) {
         loupe.visible = false;
         loupeShown = false;
+        hideUnderLoupe(null);
       }
       return;
     }
@@ -634,6 +793,16 @@ export function createWorld(
     const py = held ? touchLoupe.py : input.py;
     const cx = ((px + 1) / 2) * width;
     const cy = ((1 - py) / 2) * height;
+    lens.x = cx;
+    lens.y = cy;
+    hideUnderLoupe(lens);
+    // Lean the view towards the nearest jewel or screw under the lens.
+    interests = 0;
+    for (const stone of stoneList) pointAt(stone, camera, width, height);
+    for (const part of lifts) {
+      for (const screw of part.screws) pointAt(screw, camera, width, height);
+    }
+    snapTowards(aim, cx, cy, interest, LOUPE_PX * 0.55, interests);
     const side = LOUPE_PX / LOUPE_ZOOM;
     loupeCam.position.copy(camera.position);
     loupeCam.quaternion.copy(camera.quaternion);
@@ -642,8 +811,8 @@ export function createWorld(
     loupeCam.setViewOffset(
       width,
       height,
-      cx - side / 2,
-      cy - side / 2,
+      aim.x - side / 2,
+      aim.y - side / 2,
       side,
       side
     );
@@ -692,7 +861,8 @@ export function createWorld(
     let busy = inspect(turntable, delta);
     const turnTo =
       pose.turn + (board.dial * Math.PI * 2) / Math.max(1, board.jewels);
-    const focusTo = board.focus && lit > 0 ? 1 : 0;
+    const close = pose.close === "balance";
+    const focusTo = close || (board.focus && lit > 0) ? 1 : 0;
     if (moving) {
       busy = dampKey(turn, "value", turnTo, 0.14, dt) || busy;
       busy = dampKey(tilt, "value", pose.tilt, 0.14, dt) || busy;
@@ -704,29 +874,64 @@ export function createWorld(
     }
     rig.rotation.set(-tilt.value, 0, turn.value);
 
-    // Bridges lift off (and their screws turn out) as their sections open.
+    // Bridges come off as their sections open: the screws turn out, then
+    // the bridge lifts towards the viewer and up the screen, tilting, its
+    // shadow spreading on the plate and the wheels under it lighting.
+    root.updateMatrixWorld();
+    rigInverse.copy(rig.matrixWorld).invert();
+    screenUp.set(0, 1, 0).transformDirection(rigInverse);
+    screenUp.z = 0;
+    if (screenUp.lengthSq() < 1e-6) screenUp.set(0, 1, 0);
+    screenUp.normalize();
+    for (let k = 0; k < glow.length; k++) glow[k] = 0;
     for (let i = 0; i < lifts.length; i++) {
       const part = lifts[i];
       if (!part) continue;
       const to = i < BRIDGES && bridgeOpen(board.open, i) ? 1 : 0;
-      if (moving) busy = dampKey(part.lift, "value", to, 0.18, dt) || busy;
+      if (moving) busy = dampKey(part.lift, "value", to, 0.2, dt) || busy;
       else part.lift.value = to;
       const t = part.lift.value;
-      part.mesh.position.z = BRIDGE_Z + t * LIFT;
+      const unscrew = ease(t / SCREW_SHARE);
+      const off = ease((t - SCREW_SHARE * 0.6) / (1 - SCREW_SHARE * 0.6));
       for (const screw of part.screws) {
-        screw.position.z = TOP_Z + t * SCREW_LIFT;
-        screw.rotation.y = -t * SCREW_TURNS;
+        screw.position.z = TOP_Z - BRIDGE_Z + unscrew * SCREW_OUT;
+        screw.rotation.y = -unscrew * SCREW_TURNS;
       }
+      part.pivot.position.set(
+        part.base.x + screenUp.x * LIFT_UP * off,
+        part.base.y + screenUp.y * LIFT_UP * off,
+        BRIDGE_Z + LIFT_OUT * off
+      );
+      part.tilter.rotation.set(TILT_SIDE * off, -TILT_END * off, 0);
+      part.shadow.visible = off > 0.01;
+      part.shadowMat.opacity = 0.6 * off * (1 - 0.3 * off);
+      part.shadow.position.set(
+        part.base.x + (0.04 + screenUp.x * LIFT_UP * 0.5) * off,
+        part.base.y + (-0.05 + screenUp.y * LIFT_UP * 0.5) * off,
+        PLATE_Z + 0.002
+      );
+      const spread = 1 + 0.45 * off;
+      part.shadow.scale.set(part.size.x * spread, part.size.y * spread, 1);
+      for (const k of part.under) glow[k] = Math.max(glow[k] ?? 0, off);
+    }
+    for (let k = 0; k < wheelGold.length; k++) {
+      const mat = wheelGold[k];
+      if (mat) mat.emissiveIntensity = REVEAL_GLOW * (glow[k] ?? 0);
     }
 
-    // Focus: the lit jewel is drawn in towards the centre.
-    const stone = stones.get(lit);
-    if (stone && focus.value > 0) {
+    // Focus: the lit jewel is drawn in towards the centre; a close pose
+    // brings its part all the way, the balance lifted clear of its bridge.
+    balanceGroup.position.z =
+      BRIDGE_Z + 0.02 + (close ? 0.07 * focus.value : 0);
+    hairspring.position.z = BRIDGE_Z + 0.005 + (close ? 0.07 * focus.value : 0);
+    const subject = close ? balanceGroup : stones.get(lit);
+    if (subject && focus.value > 0) {
       shift.position.set(0, 0, 0);
       shift.updateMatrixWorld();
-      stone.getWorldPosition(focusAt);
-      focus.x = -focusAt.x * FOCUS_SHIFT * focus.value;
-      focus.y = -focusAt.y * FOCUS_SHIFT * focus.value;
+      subject.getWorldPosition(focusAt);
+      const k = (close ? 1 : FOCUS_SHIFT) * focus.value;
+      focus.x = -focusAt.x * k;
+      focus.y = -focusAt.y * k;
     } else {
       focus.x = 0;
       focus.y = 0;
@@ -749,7 +954,8 @@ export function createWorld(
     // A little closer than edge to edge, so the tilted plate fills the
     // window and leaves no crescent of well above it.
     const distance =
-      (fit * FRAME * (1 - FOCUS_ZOOM * focus.value)) / Math.min(1, aspect);
+      (fit * FRAME * (1 - (close ? CLOSE_ZOOM : FOCUS_ZOOM) * focus.value)) /
+      Math.min(1, aspect);
     camera.fov = FOV;
     camera.aspect = aspect;
     camera.position.set(0, 0, distance);
@@ -771,14 +977,21 @@ export function createWorld(
     settle(busy);
   }
 
-  return { root, frame, attach };
+  return { root, frame, attach, pickAt };
 }
 
 /** The movement behind the sapphire caseback, beating with the dial. */
 export function World({ inspect }: { inspect: InspectFrame }) {
   const [driven, setDriven] = React.useState(true);
   const [w] = React.useState(() => createWorld(inspect, setDriven));
-  React.useEffect(() => w.attach(), [w]);
+  React.useEffect(() => {
+    const detach = w.attach();
+    picker.at = w.pickAt;
+    return () => {
+      if (picker.at === w.pickAt) picker.at = null;
+      detach();
+    };
+  }, [w]);
   useFrame((state, delta) => {
     if (state.camera instanceof PerspectiveCamera) {
       w.frame(

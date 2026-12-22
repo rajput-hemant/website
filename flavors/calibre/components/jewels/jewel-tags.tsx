@@ -185,9 +185,9 @@ export function JewelTags({
                 ? `calc(-100% - ${TAG_GAP}px) -50%`
                 : `${TAG_GAP}px -50%`,
             }}
-            className="absolute whitespace-nowrap opacity-0 transition-opacity duration-(--duration-ui) ease-out data-lit:opacity-100 data-near:opacity-100 data-on:opacity-100"
+            className="absolute whitespace-nowrap opacity-0 transition-opacity duration-(--duration-ui) ease-out data-lit:opacity-100 data-near:opacity-100 data-on:opacity-100 data-under-loupe:opacity-0!"
           >
-            <b className="block rounded-full border border-line-strong bg-raise/90 px-1.5 py-px font-spec text-[0.6875rem] leading-[1.3] font-medium tracking-[0.04em] text-ink shadow-[0_2px_6px_-3px_rgb(0_0_0/0.5)] transition-[background-color,color,border-color,scale] duration-(--duration-ui) ease-out [[data-lit]>&]:border-steel [[data-lit]>&]:bg-steel [[data-lit]>&]:text-ground [[data-near]>&]:border-steel [[data-on]>&]:scale-110 [[data-on]>&]:border-steel [[data-on]>&]:bg-steel [[data-on]>&]:text-ground">
+            <b className="block rounded-full border border-line-strong bg-raise/90 px-1.5 py-px font-spec text-[0.75rem] leading-[1.3] font-medium tracking-[0.04em] text-ink shadow-[0_2px_6px_-3px_rgb(0_0_0/0.5)] transition-[background-color,color,border-color,scale] duration-(--duration-ui) ease-out [[data-lit]>&]:border-steel [[data-lit]>&]:bg-steel [[data-lit]>&]:text-ground [[data-near]>&]:border-steel [[data-on]>&]:scale-110 [[data-on]>&]:border-steel [[data-on]>&]:bg-steel [[data-on]>&]:text-ground">
               {name}
             </b>
             <i

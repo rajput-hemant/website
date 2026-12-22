@@ -45,7 +45,7 @@ export function PowerReserve({
           <circle cx="60" cy="58" r="3" className="fill-steel" />
         </svg>
         {/* The scale's ends in HTML, so they print at a legible size. */}
-        <p className="flex justify-between px-1 spec text-[0.6875rem]">
+        <p className="flex justify-between px-1 spec text-[0.75rem]">
           <span>booked</span>
           <span>open</span>
         </p>

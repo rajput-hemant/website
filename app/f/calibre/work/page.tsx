@@ -62,8 +62,9 @@ export default async function WorkPage() {
 
   return (
     <Page>
-      <Container className="pt-10 md:pt-16">
-        <div className="grid items-end gap-x-14 gap-y-6 border-b border-line pb-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,28rem)]">
+      {/* A compact head: the instrument is the page, and it fits one screen. */}
+      <Container className="pt-6 md:pt-8">
+        <div className="grid items-end gap-x-12 gap-y-3 border-b border-line pb-5 lg:grid-cols-[auto_minmax(0,1fr)]">
           <div>
             <p className="spec">
               <span className="font-display-italic text-base tracking-normal normal-case">
@@ -71,29 +72,29 @@ export default async function WorkPage() {
               </span>{" "}
               · Service record
             </p>
-            <h1 className="mt-4 font-display text-[clamp(3.25rem,2rem+5vw,7rem)] leading-[0.9]">
+            <h1 className="mt-2 font-display text-[clamp(2.75rem,2rem+3vw,4.75rem)] leading-[0.9]">
               Experience
             </h1>
           </div>
-          <div>
-            <p className="text-lead text-soft">{page.description}</p>
-            <dl className="mt-6 grid grid-cols-3 gap-4 border-t border-line pt-4">
-              <div>
-                <dt className="spec">Arcs</dt>
-                <dd className="mt-1 font-medium tabular-nums">
+          <div className="grid gap-2 lg:justify-items-end lg:text-right">
+            <p className="max-w-[46ch] text-soft">{page.description}</p>
+            <dl className="flex flex-wrap gap-x-5 gap-y-1 spec lg:justify-end">
+              <div className="flex gap-1.5">
+                <dt>Arcs</dt>
+                <dd className="text-ink tabular-nums">
                   {record.arcs.length} roles
                 </dd>
               </div>
-              <div>
-                <dt className="spec">Span</dt>
-                <dd className="mt-1 font-medium tabular-nums">
+              <div className="flex gap-1.5">
+                <dt>Span</dt>
+                <dd className="text-ink tabular-nums">
                   {record.months} months
                 </dd>
               </div>
               {first ? (
-                <div>
-                  <dt className="spec">First entry</dt>
-                  <dd className="mt-1 font-medium tabular-nums">
+                <div className="hidden gap-1.5 sm:flex">
+                  <dt>First entry</dt>
+                  <dd className="text-ink tabular-nums">
                     {formatMonthYear(first.startDate)}
                   </dd>
                 </div>
@@ -106,7 +107,7 @@ export default async function WorkPage() {
       <Container
         as="section"
         aria-labelledby="wind-heading"
-        className="mt-10 md:mt-14"
+        className="mt-6 md:mt-8"
       >
         <h2 id="wind-heading" className="sr-only">
           Wind the record
