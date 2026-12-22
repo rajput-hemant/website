@@ -1,25 +1,21 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Page, SceneSlot } from "@/flavors/drawing-set/components/site";
-import { nav, sheetTotal } from "@/flavors/drawing-set/content";
-import { cn } from "@/flavors/drawing-set/lib/utils";
+import { Page } from "@/flavors/drawing-set/components/site";
+import { sheets, sheetTotal } from "@/flavors/drawing-set/content";
 
 export const metadata: Metadata = {
   title: "Sheet not found",
   robots: { index: false },
 };
 
-const linkClass =
-  "inline-flex min-h-11 items-center gap-2 font-display text-sm leading-none font-semibold tracking-[0.09em] text-ink-soft uppercase [font-stretch:72%] transition-colors duration-200 fine:hover:text-accent";
-
 /**
- * The edition's 404, inside its layout (which draws the frame, header and
- * footer): the empty drawer and a way back to the register. The note sits
- * above the drawing so it reads in the first screen.
+ * The edition's 404 is the plan chest's empty state: one drawer pulled out
+ * with nothing in its tray, and the sheet index to try instead. CSS 3D on
+ * real DOM, the same chest as the projects index, no scene.
  */
 export default function NotFound() {
   return (
-    <Page className="mx-auto max-w-[88rem] px-gutter py-12 md:py-16">
+    <Page className="mx-auto max-w-[88rem] px-gutter pt-12 pb-section md:pt-16">
       <p className="font-mono text-mono-xs tracking-[0.08em] text-ink-soft uppercase">
         Sheet -- / {sheetTotal} · <span className="text-accent">404</span>
       </p>
@@ -27,32 +23,56 @@ export default function NotFound() {
         Sheet not found in set
       </h1>
       <p className="mt-6 max-w-[48ch] text-lead text-ink-soft">
-        This drawing was never issued, or it has been withdrawn. The register
-        lists every sheet that exists.
+        This drawing was never issued, or it has been withdrawn. The drawer it
+        would be filed in is empty.
       </p>
-      <nav aria-label="Sheets" className="mt-6">
-        <ul className="flex flex-wrap gap-x-8">
-          <li>
-            <Link href="/projects" className={cn(linkClass, "text-ink")}>
-              Open the register <span className="text-accent">→</span>
-            </Link>
-          </li>
-          <li>
-            <Link href="/" className={linkClass}>
-              <span className="font-mono text-[0.625rem]">00</span> Home
-            </Link>
-          </li>
-          {nav.slice(1).map((item) => (
-            <li key={item.href}>
-              <Link href={item.href} className={linkClass}>
-                <span className="font-mono text-[0.625rem]">{item.sheet}</span>
-                {item.label}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </nav>
-      <SceneSlot route="notfound" size="window" className="mt-8" />
+
+      <div className="chest mt-16 md:mt-20">
+        <div className="chest-carcass">
+          <span aria-hidden className="chest-top" />
+          <div className="chest-drawer" data-open="">
+            <div className="chest-front">
+              <span aria-hidden className="chest-letter">
+                ?
+              </span>
+              <span className="chest-label">
+                <span className="chest-label-title">Not filed</span>
+                <span className="chest-label-meta">0 sheets</span>
+              </span>
+              <span aria-hidden className="chest-handle">
+                <span className="chest-handle-bar" />
+              </span>
+            </div>
+            <div className="chest-tray">
+              <span aria-hidden className="chest-tray-floor" />
+              <nav
+                aria-label="Sheets"
+                className="relative grid gap-6 px-5 py-10 sm:px-8 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] md:py-14"
+              >
+                <p className="font-mono text-mono-xs tracking-[0.08em] text-ink-faint uppercase">
+                  <span className="text-accent">Note 1</span> This drawer is
+                  empty. Every sheet that exists is in another one:
+                </p>
+                <ul className="grid gap-x-8 sm:grid-cols-2">
+                  {sheets.map((sheet) => (
+                    <li key={sheet.href} className="border-b border-line">
+                      <Link
+                        href={sheet.href}
+                        className="flex min-h-11 items-center gap-3 font-display text-[1rem] leading-none font-semibold tracking-[0.08em] text-ink-soft uppercase [font-stretch:72%] fine:hover:text-accent"
+                      >
+                        <span className="font-mono text-[0.625rem] text-ink-faint tabular-nums">
+                          {sheet.sheet}
+                        </span>
+                        {sheet.label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+            </div>
+          </div>
+        </div>
+      </div>
     </Page>
   );
 }

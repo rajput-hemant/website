@@ -15,6 +15,7 @@ import {
   stampWord,
   StatusStamp,
 } from "@/flavors/drawing-set/components/projects/status-stamp";
+import { PanZoomView } from "@/flavors/drawing-set/components/sheet-set/pan-zoom-view";
 import {
   Redline,
   SheetSet,
@@ -39,6 +40,8 @@ import {
 } from "@/lib/data/project-page";
 import type { Project, ProjectSection } from "@/lib/data/types";
 import { pad2 } from "@/lib/pad2";
+import { transitionName } from "@/lib/showcase/view-transition";
+import { SharedTransition } from "@/components/semantic/showcase/view-transition";
 
 type ProjectPageProps = { params: Promise<{ slug: string }> };
 
@@ -84,20 +87,28 @@ function GeneralArrangement({
           scale={project.image ? "1:1" : "NTS"}
           caption={project.image ? project.image.alt : elevationLabel(project)}
         >
-          <div data-redline-target className="relative aspect-[16/10]">
-            {project.image ? (
-              <Image
-                src={project.image.url}
-                alt={project.image.alt}
-                width={project.image.width}
-                height={project.image.height}
-                sizes="(min-width: 64rem) 60vw, 100vw"
-                className="size-full object-cover"
-              />
-            ) : (
-              <Elevation project={project} className="size-full p-[4%]" />
-            )}
-          </div>
+          <SharedTransition
+            name={transitionName("sheet", project.slug)}
+            share="sheet-morph"
+          >
+            <div data-redline-target className="relative aspect-[16/10]">
+              <PanZoomView label="View A">
+                {project.image ? (
+                  <Image
+                    src={project.image.url}
+                    alt={project.image.alt}
+                    width={project.image.width}
+                    height={project.image.height}
+                    sizes="(min-width: 64rem) 60vw, 100vw"
+                    draggable={false}
+                    className="size-full object-cover"
+                  />
+                ) : (
+                  <Elevation project={project} className="size-full p-[4%]" />
+                )}
+              </PanZoomView>
+            </div>
+          </SharedTransition>
         </Viewport>
       </div>
       <div className="grid content-start gap-6 lg:col-span-4">

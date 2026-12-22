@@ -2,6 +2,8 @@ import Link from "next/link";
 import { cn, cssVars } from "@/flavors/drawing-set/lib/utils";
 
 import type { Project, ProjectStatus } from "@/lib/data/types";
+import { forwardTypes, transitionName } from "@/lib/showcase/view-transition";
+import { SharedTransition } from "@/components/semantic/showcase/view-transition";
 
 import { DrawerPull } from "./drawer-pull";
 import { Elevation, elevationLabel } from "./elevation";
@@ -56,18 +58,24 @@ function ChestSheet({
     <li className="chest-sheet-slot" style={cssVars({ "--i": String(index) })}>
       <Link
         href={`/projects/${project.slug}`}
+        transitionTypes={forwardTypes()}
         data-cursor="Pull"
         data-scene-item={`project:${project.slug}`}
         data-sheet={project.slug}
         className="chest-sheet group"
       >
         <span className="chest-sheet-paper">
-          <span className="relative block aspect-[16/10] border border-line bg-sheet-deep">
-            <Elevation project={project} className="absolute inset-0 p-2" />
-            <span className="absolute top-1.5 left-2 font-mono text-[0.5625rem] tracking-[0.08em] text-ink-faint uppercase">
-              View A · {elevationLabel(project)}
+          <SharedTransition
+            name={transitionName("sheet", project.slug)}
+            share="sheet-morph"
+          >
+            <span className="relative block aspect-[16/10] border border-line bg-sheet-deep">
+              <Elevation project={project} className="absolute inset-0 p-2" />
+              <span className="absolute top-1.5 left-2 font-mono text-[0.5625rem] tracking-[0.08em] text-ink-faint uppercase">
+                View A · {elevationLabel(project)}
+              </span>
             </span>
-          </span>
+          </SharedTransition>
           {/* The sheet's title block, bottom right as on any drawing. */}
           <span className="mt-2 grid grid-cols-[minmax(0,1fr)_auto] border border-line-strong">
             <span className="border-r border-line-strong px-2.5 py-2">

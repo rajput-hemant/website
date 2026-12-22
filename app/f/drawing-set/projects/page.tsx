@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { ChestSync } from "@/flavors/drawing-set/components/projects/chest-sync";
 import { PlanChest } from "@/flavors/drawing-set/components/projects/plan-chest";
 import { sheetOf } from "@/flavors/drawing-set/components/projects/sheet";
+import { sharedStacks } from "@/flavors/drawing-set/components/projects/stack-count";
+import { StackFilter } from "@/flavors/drawing-set/components/projects/stack-filter";
 import { stampWord } from "@/flavors/drawing-set/components/projects/status-stamp";
 import { SheetHead } from "@/flavors/drawing-set/components/sheet/sheet-head";
 import { Page } from "@/flavors/drawing-set/components/site";
@@ -52,10 +54,16 @@ export default async function ProjectsPage() {
                 {projects.length}
               </span>
             </h2>
+            <StackFilter
+              stacks={sharedStacks(projects)}
+              stackBySlug={Object.fromEntries(
+                projects.map((project) => [project.slug, project.stack])
+              )}
+            />
             <ProjectList
               projects={projects}
               label="Drawing list"
-              className="drawing-list"
+              className="drawing-list mt-4"
               classNames={{
                 item: "drawing-list-item",
                 link: "drawing-list-link",

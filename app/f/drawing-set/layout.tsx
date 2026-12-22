@@ -7,6 +7,7 @@ import { PrefsSync } from "@/flavors/drawing-set/components/prefs/prefs-sync";
 import {
   DeferredShell,
   DrawingFrame,
+  SheetIndex,
   SiteDock,
   SiteFooter,
   SiteHeader,
@@ -81,6 +82,7 @@ export default async function DrawingSetLayout({
             <SiteFooter />
           </div>
           <SiteDock />
+          <SheetIndex />
           <CommandMenu />
           <DeferredShell />
         </SiteIdentityProvider>

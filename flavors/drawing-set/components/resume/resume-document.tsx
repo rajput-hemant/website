@@ -1,4 +1,5 @@
 import { Container, ExternalLink } from "@/flavors/drawing-set/components/ui";
+import { sheetFor } from "@/flavors/drawing-set/content";
 import { cn } from "@/flavors/drawing-set/lib/utils";
 
 import type {
@@ -18,6 +19,8 @@ import { ResumeProjects } from "./resume-projects";
 import { ResumeSection } from "./resume-section";
 import { ResumeSkills } from "./resume-skills";
 import styles from "./resume.module.css";
+
+const resumeSheet = sheetFor("/resume")?.sheet ?? "07";
 
 export type ResumeDocumentProps = {
   profile: Profile;
@@ -47,8 +50,15 @@ export function ResumeDocument({
         data-print="hide"
         className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 pt-10 pb-6 sm:pt-14"
       >
-        <p className="font-mono text-mono-xs text-ink-faint">
-          Resume · A4 or Letter, prints to two pages
+        <p className="font-mono text-mono-xs tracking-[0.08em] text-ink-soft uppercase">
+          <span className="text-ink">Sheet {resumeSheet}</span>
+          <span aria-hidden className="mx-2 text-ink-faint">
+            /
+          </span>
+          Resume at print scale
+          <span className="ml-3 text-ink-faint">
+            1:1 on A4 or Letter, two pages
+          </span>
         </p>
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
           {profile.resumeUrl && (
