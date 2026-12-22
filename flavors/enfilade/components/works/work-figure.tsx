@@ -1,0 +1,103 @@
+import type { Form, Material } from "@/flavors/enfilade/lib/gallery";
+import { silhouette, workHeight } from "@/flavors/enfilade/lib/scene/forms";
+import { cn } from "@/flavors/enfilade/lib/utils";
+
+const strokes: Record<Material, string> = {
+  bronze: "stroke-scene-bronze",
+  plaster: "stroke-scene-plaster",
+  basalt: "stroke-scene-basalt",
+  frame: "stroke-scene-frame",
+};
+
+const fills: Record<Material, string> = {
+  bronze: "fill-scene-bronze",
+  plaster: "fill-scene-plaster stroke-line-strong",
+  basalt: "fill-scene-basalt",
+  frame: "fill-none stroke-scene-frame",
+};
+
+/**
+ * A work standing on its plinth under its beam, drawn flat from its own
+ * silhouette (the shape the 3D room extrudes), at the same scale for every
+ * work, so a row of them reads as the hang does: tall works stand tall.
+ */
+export function WorkFigure({
+  form,
+  material,
+  height,
+  className,
+}: {
+  form: Form;
+  material: Material;
+  height: number;
+  className?: string;
+}) {
+  const h = workHeight(height);
+  // Metres to plan units: the plinth is 0.72 m wide and 1 m tall.
+  const s = 100;
+  const ground = 300;
+  const top = ground - 100;
+  const pieces = silhouette(form, h);
+  return (
+    <svg
+      aria-hidden
+      viewBox="0 0 200 300"
+      className={cn("overflow-visible", className)}
+    >
+      <polygon
+        points={`88,0 112,0 176,${ground} 24,${ground}`}
+        className="work-beam fill-scene-spot"
+      />
+      <ellipse
+        cx="100"
+        cy={ground}
+        rx="80"
+        ry="9"
+        className="fill-scene-spot opacity-50"
+      />
+      <rect
+        x={100 - 36}
+        y={top}
+        width="72"
+        height="100"
+        className="fill-scene-plinth stroke-line"
+      />
+      <g
+        className={cn(fills[material], "work-form")}
+        strokeWidth={material === "frame" ? 2 : 1}
+      >
+        {pieces.map((piece, i) =>
+          piece.kind === "disc" ? (
+            piece.hole !== undefined ? (
+              <circle
+                key={i}
+                cx={100 + piece.cx * s}
+                cy={top - piece.cy * s}
+                r={((piece.r + piece.hole) / 2) * s}
+                className={cn("fill-none", strokes[material])}
+                strokeWidth={(piece.r - piece.hole) * s}
+              />
+            ) : (
+              <circle
+                key={i}
+                cx={100 + piece.cx * s}
+                cy={top - piece.cy * s}
+                r={piece.r * s}
+              />
+            )
+          ) : (
+            <polygon
+              key={i}
+              points={piece.points
+                .map(
+                  ([x, y]) =>
+                    `${(100 + x * s).toFixed(1)},${(top - y * s).toFixed(1)}`
+                )
+                .join(" ")}
+            />
+          )
+        )}
+      </g>
+    </svg>
+  );
+}

@@ -30,9 +30,19 @@ const stopKey = () => String(currentStop());
 export function StationPlates({
   stations,
   works,
+  prefix = "stage",
+  tight = false,
+  width,
+  height,
 }: {
   stations: readonly { key: string; station: Station }[];
   works: readonly PlanWork[];
+  /** Keeps the plates' SVG ids apart when a page draws two sets (stage and phone band). */
+  prefix?: string;
+  /** The phone lens: a tight frame that lets the room crop at the sides. */
+  tight?: boolean;
+  width?: number;
+  height?: number;
 }) {
   const key = React.useSyncExternalStore(onStop, stopKey, entrance);
   const [shown, setShown] = React.useState(key);
@@ -54,7 +64,10 @@ export function StationPlates({
         className="station-plate absolute inset-0 data-shown:opacity-100"
       >
         <RoomPlate
-          id={`stage-${plate}`}
+          id={`${prefix}-${plate}`}
+          tight={tight}
+          {...(width !== undefined && { width })}
+          {...(height !== undefined && { height })}
           station={station}
           works={works}
           focus={station.kind === "work" ? station.n : 0}

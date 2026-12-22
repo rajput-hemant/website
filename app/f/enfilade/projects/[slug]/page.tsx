@@ -2,10 +2,14 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { RoomPlate } from "@/flavors/enfilade/components/plates/room-plate";
 import { buttonClass } from "@/flavors/enfilade/components/primitives/button";
-import { Container } from "@/flavors/enfilade/components/primitives/container";
 import { RichText } from "@/flavors/enfilade/components/primitives/rich-text";
+import {
+  GuideMap,
+  type GuideStop,
+} from "@/flavors/enfilade/components/room/guide-map";
+import { LazyGuideDriver } from "@/flavors/enfilade/components/room/lazy-guide-driver";
+import { OrbitPlates } from "@/flavors/enfilade/components/room/orbit-plates";
 import { Stage } from "@/flavors/enfilade/components/scene/stage";
 import { Page } from "@/flavors/enfilade/components/site/page";
 import { Collection } from "@/flavors/enfilade/components/works/wall-label";
@@ -16,11 +20,12 @@ import {
   pad2,
   roman,
 } from "@/flavors/enfilade/lib/gallery";
-import { encodePlan, type Station } from "@/flavors/enfilade/lib/scene/hall";
+import { encodePlan, guideAngles } from "@/flavors/enfilade/lib/scene/hall";
+import { cn } from "@/flavors/enfilade/lib/utils";
 
 import { orderProjectsForCatalog } from "@/lib/data/project-order";
 import {
-  loadProjectPage,
+  loadProjectShowcase,
   projectMetadata,
   projectStaticParams,
 } from "@/lib/data/project-page";
@@ -34,28 +39,41 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return projectMetadata((await params).slug);
 }
 
+const wallClass =
+  "relative flex scroll-mt-[44svh] flex-col justify-center outline-none max-lg:py-16 lg:min-h-[88svh] lg:scroll-mt-0";
+
 /**
- * A work's catalogue entry: the work in its bay under its own light, the
- * entry's tombstone lines, the essay, its materials, and the works hung
- * either side.
+ * One room, one work. The work stands on its plinth and the visitor walks
+ * round it: numbered guide stops on the floor are the entry's parts (the
+ * label, each part of the essay, the materials), and reaching a stop's
+ * wall text moves the eye to that stop. The plan in the corner shows the
+ * stops and where you stand; tap a stop, or drag across the plan, to walk.
  */
 export default async function ProjectPage({ params }: Props) {
   const { slug } = await params;
-  const result = await loadProjectPage(slug, orderProjectsForCatalog);
+  const result = await loadProjectShowcase(slug, orderProjectsForCatalog);
   if (!result) notFound();
-  const { project, projects, index, previous: prev, next } = result;
+  const { project, projects, index, previous: prev, next, sections } = result;
   const all = exhibits(projects);
   const exhibit = all[index];
   if (!exhibit) notFound();
-  const n = exhibit.n;
+  const { n, side } = exhibit;
   const works = all.map(({ form, material, height }) => ({
     form,
     material,
     height,
   }));
   const plan = encodePlan({ focus: n, works });
-  const station: Station = { kind: "work", n, side: exhibit.side };
 
+  const stops: GuideStop[] = [
+    { id: "the-work", title: "The work" },
+    ...sections.map((section, i) => ({
+      id: section.id,
+      title: section.heading ?? `Wall text ${roman(i + 1)}`,
+    })),
+    { id: "materials", title: "Materials" },
+  ];
+  const angles = guideAngles(stops.length);
   const links = [
     { label: "Visit the work", href: project.live },
     { label: "Source on GitHub", href: project.github },
@@ -63,110 +81,185 @@ export default async function ProjectPage({ params }: Props) {
 
   return (
     <Page>
-      <article aria-labelledby="entry-heading">
-        <Container className="grid gap-x-14 gap-y-10 pt-[clamp(2rem,1rem+3vw,4.5rem)] lg:grid-cols-12 lg:items-end">
-          <figure className="m-0 lg:col-span-7">
-            <div className="relative aspect-[4/5] overflow-hidden max-lg:bg-sunk sm:aspect-[16/11]">
-              <div className="absolute inset-0 lg:hidden">
-                <RoomPlate
-                  id="entry-mobile"
-                  tight
-                  station={station}
-                  works={works}
-                  focus={n}
-                  width={900}
-                  height={1000}
-                  className="size-full"
-                />
-              </div>
-              <div data-print="hide" className="absolute inset-0 max-lg:hidden">
-                <Stage
-                  route="project"
-                  plan={plan}
-                  poster={
-                    <RoomPlate
-                      id="entry-stage"
-                      station={station}
-                      works={works}
-                      focus={n}
-                      width={1600}
-                      height={1100}
-                      className="size-full"
-                    />
-                  }
-                />
-              </div>
-            </div>
-            <figcaption className="mt-3 flex justify-between gap-4 text-sm text-soft">
-              <span>Installation view, Gallery I, bay {roman(n)}</span>
-              <span className="smallcaps">
-                {catalogueNumber(n)} of {pad2(all.length)}
-              </span>
-            </figcaption>
-          </figure>
+      <article aria-labelledby="entry-heading" className="relative">
+        {/* The room, behind the wall texts on a wide screen. */}
+        <div
+          data-print="hide"
+          className="sticky top-0 -mb-[100svh] hidden h-svh lg:block"
+        >
+          <Stage
+            route="project"
+            plan={plan}
+            poster={
+              <OrbitPlates
+                n={n}
+                side={side}
+                angles={angles}
+                works={works}
+                prefix="stage"
+                lean={0.95}
+              />
+            }
+          />
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-0 bg-[linear-gradient(90deg,var(--color-ground)_0%,color-mix(in_srgb,var(--color-ground)_86%,transparent)_34%,transparent_56%)]"
+          />
+        </div>
+        {/* On a phone the room is a band at the top. */}
+        <div
+          data-print="hide"
+          aria-hidden
+          className="sticky top-0 z-[5] h-[40svh] overflow-hidden border-b border-line bg-sunk lg:hidden"
+        >
+          <OrbitPlates
+            n={n}
+            side={side}
+            angles={angles}
+            works={works}
+            prefix="band"
+            lean={0}
+            tight
+            width={900}
+            height={800}
+          />
+        </div>
 
-          <div className="min-w-0 lg:col-span-5 lg:pb-10">
-            <p className="smallcaps">
-              Catalogue entry <span aria-hidden>·</span> {catalogueNumber(n)}
-            </p>
-            <h1
-              id="entry-heading"
-              className="mt-5 -ml-[0.03em] work-title text-display [overflow-wrap:anywhere]"
+        <div className="mx-auto w-full max-w-[100rem] px-gutter max-lg:pb-48">
+          <div className="max-w-[34rem]">
+            <section
+              id="the-work"
+              tabIndex={-1}
+              aria-labelledby="entry-heading"
+              className={cn(wallClass, "lg:min-h-[calc(100svh-4rem)]")}
             >
-              {project.name}
-            </h1>
-            <p className="mt-6 max-w-[34ch] font-display text-statement">
-              {project.tagline}
-            </p>
-            <dl className="mt-9 grid grid-cols-[7rem_minmax(0,1fr)] gap-x-4 gap-y-3 border-t border-line pt-5 text-[1rem]">
-              <dt className="pt-1 smallcaps">Year</dt>
-              <dd>{project.year ?? "Undated"}</dd>
-              <dt className="pt-1 smallcaps">Medium</dt>
-              <dd>{medium(project.stack)}</dd>
-              <dt className="pt-1 smallcaps">Collection</dt>
-              <dd>
-                <Collection status={project.status} />
-              </dd>
-              <dt className="pt-1 smallcaps">Hung</dt>
-              <dd>
-                Bay {roman(n)}, {exhibit.side === -1 ? "left" : "right"} wall
-              </dd>
-            </dl>
-            {links.length > 0 ? (
-              <div className="mt-8 flex flex-wrap gap-3">
-                {links.map((link, i) => (
-                  <a
-                    key={link.href}
-                    href={safeHref(link.href)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={buttonClass({
-                      variant: i === 0 ? "ink" : "outline",
-                    })}
-                  >
-                    {link.label} <span aria-hidden>↗</span>
-                    <span className="sr-only"> (opens in a new tab)</span>
-                  </a>
-                ))}
-              </div>
-            ) : null}
-          </div>
-        </Container>
+              <p className="smallcaps">
+                <Link href="/projects" className="fine:hover:text-ink">
+                  Gallery I
+                </Link>{" "}
+                <span aria-hidden>·</span> Bay {roman(n)}{" "}
+                <span aria-hidden>·</span> {catalogueNumber(n)} of{" "}
+                {pad2(all.length)}
+              </p>
+              <h1
+                id="entry-heading"
+                className="mt-5 -ml-[0.03em] work-title text-display [overflow-wrap:anywhere]"
+              >
+                {project.name}
+              </h1>
+              <p className="mt-6 font-display text-statement">
+                {project.tagline}
+              </p>
+              <dl className="mt-8 grid grid-cols-[7rem_minmax(0,1fr)] gap-x-4 gap-y-2.5 border-t border-line pt-5">
+                <dt className="pt-1 smallcaps">Year</dt>
+                <dd>{project.year ?? "Undated"}</dd>
+                <dt className="pt-1 smallcaps">Collection</dt>
+                <dd>
+                  <Collection status={project.status} />
+                </dd>
+                <dt className="pt-1 smallcaps">Hung</dt>
+                <dd>
+                  Bay {roman(n)}, {side === -1 ? "left" : "right"} wall
+                </dd>
+              </dl>
+              {links.length > 0 ? (
+                <div className="mt-8 flex flex-wrap gap-3">
+                  {links.map((link, i) => (
+                    <a
+                      key={link.href}
+                      href={safeHref(link.href)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={buttonClass({
+                        variant: i === 0 ? "ink" : "outline",
+                      })}
+                    >
+                      {link.label} <span aria-hidden>↗</span>
+                      <span className="sr-only"> (opens in a new tab)</span>
+                    </a>
+                  ))}
+                </div>
+              ) : null}
+              <p className="mt-10 text-sm text-soft max-lg:hidden">
+                Read on to walk round the work: each part of the entry is a stop
+                on the floor.
+              </p>
+            </section>
 
-        <Container className="mt-section grid gap-x-14 gap-y-12 lg:grid-cols-12">
-          <section
-            aria-labelledby="essay-heading"
-            className="lg:col-span-7 lg:col-start-1"
-          >
-            <h2 id="essay-heading" className="smallcaps">
-              Catalogue essay
-            </h2>
-            <RichText
-              value={project.description}
-              className="mt-6 font-display text-[clamp(1.375rem,1.1rem+0.8vw,1.75rem)] leading-[1.38] first-letter:float-left first-letter:mt-1 first-letter:mr-3 first-letter:text-[4.25em] first-letter:leading-[0.8]"
-            />
+            {sections.map((section, i) => {
+              const stop = stops[i + 1];
+              return (
+                <section
+                  key={section.id}
+                  id={section.id}
+                  tabIndex={-1}
+                  aria-labelledby={`${section.id}-heading`}
+                  className={wallClass}
+                >
+                  <div>
+                    <p className="flex items-center gap-3 smallcaps">
+                      <span
+                        aria-hidden
+                        className="grid size-8 place-items-center rounded-full border border-current numeral text-[1rem] tracking-normal text-ink"
+                      >
+                        {i + 2}
+                      </span>
+                      Stop {i + 2} of {stops.length}
+                    </p>
+                    <h2 id={`${section.id}-heading`} className="mt-5 text-h3">
+                      {stop?.title}
+                    </h2>
+                    <RichText
+                      value={section.body}
+                      className={cn(
+                        "mt-5 font-display text-[clamp(1.3125rem,1.1rem+0.6vw,1.625rem)] leading-[1.4] [&_p+p]:mt-4",
+                        i === 0 &&
+                          "first-letter:float-left first-letter:mt-1 first-letter:mr-3 first-letter:text-[3.6em] first-letter:leading-[0.8]"
+                      )}
+                    />
+                  </div>
+                </section>
+              );
+            })}
+
+            <section
+              id="materials"
+              tabIndex={-1}
+              aria-labelledby="materials-heading"
+              className={wallClass}
+            >
+              <div>
+                <p className="flex items-center gap-3 smallcaps">
+                  <span
+                    aria-hidden
+                    className="grid size-8 place-items-center rounded-full border border-current numeral text-[1rem] tracking-normal text-ink"
+                  >
+                    {stops.length}
+                  </span>
+                  Stop {stops.length} of {stops.length}
+                </p>
+                <h2 id="materials-heading" className="mt-5 text-h3">
+                  Materials
+                </h2>
+                <p className="mt-3 text-soft">{medium(project.stack)}.</p>
+                <ol className="mt-6 columns-2 gap-x-6 border-t border-line-strong pt-3">
+                  {project.stack.map((item, i) => (
+                    <li
+                      key={item}
+                      className="grid break-inside-avoid grid-cols-[1.75rem_minmax(0,1fr)] items-baseline border-b border-line py-2.5"
+                    >
+                      <span aria-hidden className="numeral-italic text-faint">
+                        {i + 1}.
+                      </span>
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            </section>
+
             {project.image ? (
-              <figure className="m-0 mt-12">
+              <figure className="m-0 pb-16">
                 <Image
                   src={project.image.url}
                   alt={project.image.alt}
@@ -176,7 +269,7 @@ export default async function ProjectPage({ params }: Props) {
                   {...(project.image.blurDataUrl !== undefined && {
                     blurDataURL: project.image.blurDataUrl,
                   })}
-                  sizes="(min-width: 64rem) 55vw, 100vw"
+                  sizes="(min-width: 64rem) 34rem, 100vw"
                   className="h-auto w-full"
                 />
                 <figcaption className="mt-3 text-sm text-soft">
@@ -184,69 +277,72 @@ export default async function ProjectPage({ params }: Props) {
                 </figcaption>
               </figure>
             ) : null}
-          </section>
-          <section
-            aria-labelledby="materials-heading"
-            className="lg:col-span-4 lg:col-start-9"
+          </div>
+        </div>
+
+        {/* The plan of this room, carried in the corner. */}
+        <div
+          data-print="hide"
+          className="pointer-events-none sticky bottom-3 z-10 mx-auto flex w-full max-w-[100rem] justify-end px-3 sm:bottom-5 sm:px-gutter"
+        >
+          <nav
+            aria-label="Guide stops in this room"
+            className="panel pointer-events-auto w-[11.5rem] p-3 sm:w-[16rem] sm:p-4"
           >
-            <h2 id="materials-heading" className="smallcaps">
-              Materials, {project.stack.length} in all
-            </h2>
-            <ol className="mt-6 border-t border-line-strong">
-              {project.stack.map((item, i) => (
-                <li
-                  key={item}
-                  className="grid grid-cols-[2.25rem_minmax(0,1fr)] items-baseline border-b border-line py-3"
-                >
-                  <span aria-hidden className="numeral-italic text-faint">
-                    {i + 1}.
-                  </span>
-                  <span className="text-lead">{item}</span>
-                </li>
-              ))}
-            </ol>
-          </section>
-        </Container>
+            <p className="flex justify-between gap-2 smallcaps">
+              <span>Bay {roman(n)}</span>
+              <span>Floor plan</span>
+            </p>
+            <GuideMap stops={stops} angles={angles} side={side}>
+              <LazyGuideDriver stops={stops} angles={angles} side={side} />
+            </GuideMap>
+          </nav>
+        </div>
       </article>
 
-      <Container
-        as="nav"
-        aria-label="Works hung either side"
-        className="mt-section"
+      <nav
+        aria-label="The rooms either side"
+        className="mx-auto mt-16 grid w-full max-w-[100rem] gap-4 px-gutter pb-8 sm:grid-cols-2"
       >
-        <div className="grid gap-6 border-t border-line-strong pt-6 sm:grid-cols-3">
-          {prev ? (
+        {[prev, next].map((neighbour, i) =>
+          neighbour ? (
             <Link
-              href={`/projects/${prev.slug}`}
-              className="group grid min-h-11 content-start gap-1"
+              key={neighbour.slug}
+              href={`/projects/${neighbour.slug}`}
+              className={cn(
+                "doorway group relative grid min-h-56 content-end gap-1 overflow-hidden border border-line-strong p-6 pt-16 transition-colors duration-(--duration-ui) fine:hover:border-patina",
+                i === 1 && "sm:text-right"
+              )}
             >
-              <span className="smallcaps">← {catalogueNumber(n - 1)}</span>
-              <span className="work-title text-[1.75rem] leading-tight transition-colors duration-(--duration-ui) fine:group-hover:text-patina">
-                {prev.name}
+              <span className="smallcaps">
+                {i === 0
+                  ? `← Through the doorway, ${catalogueNumber(n - 1)}`
+                  : `Through the doorway, ${catalogueNumber(n + 1)} →`}
               </span>
+              <span className="work-title text-[clamp(2rem,1.6rem+1.4vw,3rem)] leading-tight transition-colors duration-(--duration-ui) fine:group-hover:text-patina">
+                {neighbour.name}
+              </span>
+              <span className="text-sm text-soft">{neighbour.tagline}</span>
             </Link>
           ) : (
-            <span />
-          )}
-          <Link
-            href="/projects"
-            className="inline-flex min-h-11 items-center self-center text-soft underline decoration-line-strong underline-offset-[0.3em] sm:justify-self-center fine:hover:text-ink"
-          >
-            The whole catalogue
-          </Link>
-          {next ? (
             <Link
-              href={`/projects/${next.slug}`}
-              className="group grid min-h-11 content-start gap-1 sm:text-right"
+              key={i === 0 ? "door" : "end"}
+              href="/projects"
+              className={cn(
+                "doorway group relative grid min-h-56 content-end gap-1 border border-dashed border-line-strong p-6 pt-16 text-soft fine:hover:text-ink",
+                i === 1 && "sm:text-right"
+              )}
             >
-              <span className="smallcaps">{catalogueNumber(n + 1)} →</span>
-              <span className="work-title text-[1.75rem] leading-tight transition-colors duration-(--duration-ui) fine:group-hover:text-patina">
-                {next.name}
+              <span className="smallcaps">
+                {i === 0 ? "The door you came in by" : "The end of the axis"}
+              </span>
+              <span className="font-display text-[clamp(2rem,1.6rem+1.4vw,3rem)] leading-tight">
+                Every work, walked
               </span>
             </Link>
-          ) : null}
-        </div>
-      </Container>
+          )
+        )}
+      </nav>
     </Page>
   );
 }

@@ -13,8 +13,16 @@ import { cn } from "@/flavors/enfilade/lib/utils";
 import { useMotionOn } from "@/components/semantic/use-root-data";
 
 const stopsIn = (root: Element) => [
-  ...root.querySelectorAll<HTMLElement>("[data-stop]"),
+  ...root.querySelectorAll<HTMLElement>("[data-stop], [data-project]"),
 ];
+
+/** A station's stop: its `data-stop`, or a catalogue item's number (`data-index` from 0). */
+const stopOf = (el: HTMLElement | null | undefined) =>
+  el?.dataset.stop !== undefined
+    ? parseStop(el.dataset.stop)
+    : el?.dataset.index !== undefined
+      ? parseStop(String(Number(el.dataset.index) + 1))
+      : null;
 
 const isField = (el: EventTarget | null) =>
   el instanceof HTMLElement &&
@@ -61,7 +69,7 @@ export function Walkthrough({
         // The station nearest the middle band wins; ties go to the later one.
         let best: HTMLElement | null = null;
         for (const el of stopsIn(root)) if (visible.has(el)) best = el;
-        const next = parseStop(best?.dataset.stop);
+        const next = stopOf(best);
         if (next !== null) setStop(next);
       },
       { rootMargin: "-45% 0px -45% 0px" }
@@ -78,23 +86,35 @@ export function Walkthrough({
     };
   }, []);
 
-  const go = React.useCallback(
-    (delta: 1 | -1) => {
+  const goTo = React.useCallback(
+    (index: number) => {
       const root = ref.current;
       if (!root) return;
       const stops = stopsIn(root);
-      const at = stops.findIndex(
-        (el) => parseStop(el.dataset.stop) === currentStop()
-      );
-      const target = stops[Math.max(0, Math.min(stops.length - 1, at + delta))];
+      const target = stops[Math.max(0, Math.min(stops.length - 1, index))];
       if (!target) return;
       target.scrollIntoView({
         behavior: motion ? "smooth" : "auto",
         block: "center",
       });
-      target.focus({ preventScroll: true });
+      // A station section takes focus itself; a catalogue label hands it to
+      // its link, so Enter then opens the entry.
+      const focusable = target.hasAttribute("tabindex")
+        ? target
+        : target.querySelector<HTMLElement>("a[href]");
+      focusable?.focus({ preventScroll: true });
     },
     [motion]
+  );
+
+  const go = React.useCallback(
+    (delta: 1 | -1) => {
+      const root = ref.current;
+      if (!root) return;
+      const at = stopsIn(root).findIndex((el) => stopOf(el) === currentStop());
+      goTo(at + delta);
+    },
+    [goTo]
   );
 
   React.useEffect(() => {
@@ -107,11 +127,18 @@ export function Walkthrough({
       } else if (e.key === "ArrowLeft" || e.key === "k") {
         e.preventDefault();
         go(-1);
+      } else if (e.key === "Home") {
+        // Back to the door, where every doorway lines up.
+        e.preventDefault();
+        goTo(0);
+      } else if (e.key === "End") {
+        e.preventDefault();
+        goTo(labels.length - 1);
       }
     };
     addEventListener("keydown", onKey);
     return () => removeEventListener("keydown", onKey);
-  }, [inView, go]);
+  }, [inView, go, goTo, labels.length]);
 
   const index = labels.findIndex(([key]) => key === String(stop));
   const label = labels[index]?.[1] ?? "";
@@ -122,30 +149,55 @@ export function Walkthrough({
       <div
         data-print="hide"
         className={cn(
-          "pointer-events-none sticky bottom-5 z-10 mt-[-4.5rem] hidden justify-center lg:flex",
+          "pointer-events-none sticky bottom-3 z-10 mt-[-4.5rem] flex justify-center px-3 max-sm:justify-end max-sm:pl-16 sm:bottom-5",
           "transition-opacity duration-(--duration-ui)",
           inView ? "opacity-100" : "opacity-0"
         )}
       >
         <nav
-          aria-label="Walk through the works"
-          className="panel pointer-events-auto flex items-center gap-1 py-1 pr-1 pl-4"
+          aria-label="Walk through the rooms"
+          className="panel pointer-events-auto flex max-w-full items-center gap-1 py-1 pr-1 pl-4"
         >
           <p
             aria-live="polite"
-            className="mr-3 min-w-[15ch] smallcaps text-ink"
+            className="mr-2 min-w-0 truncate smallcaps text-ink sm:min-w-[14ch]"
           >
             <span className="sr-only">Now at </span>
             {label}
-            <span className="ml-2 text-faint" aria-hidden>
-              {index + 1}/{labels.length}
-            </span>
           </p>
+          <ol
+            aria-label="Rooms on the axis"
+            className="mx-1 flex items-center max-sm:hidden"
+          >
+            {labels.map(([key, name], i) => (
+              <li key={key}>
+                <button
+                  type="button"
+                  onClick={() => goTo(i)}
+                  aria-label={`Walk to ${name}`}
+                  aria-current={i === index ? "location" : undefined}
+                  className="group grid h-11 w-5 place-items-center"
+                >
+                  <span
+                    aria-hidden
+                    className={cn(
+                      "block w-px bg-line-strong transition-[height,background-color] duration-(--duration-ui) group-aria-[current=location]:bg-patina fine:group-hover:bg-ink",
+                      i === 0 || i === labels.length - 1 ? "h-5" : "h-3",
+                      "group-aria-[current=location]:h-6 group-aria-[current=location]:w-0.5"
+                    )}
+                  />
+                </button>
+              </li>
+            ))}
+          </ol>
+          <span className="mr-1 smallcaps text-faint" aria-hidden>
+            {index + 1}/{labels.length}
+          </span>
           <button
             type="button"
             onClick={() => go(-1)}
             disabled={index <= 0}
-            aria-label="Previous station"
+            aria-label="Previous room"
             aria-keyshortcuts="ArrowLeft k"
             className="press inline-grid size-11 place-items-center text-soft transition-colors duration-(--duration-ui) disabled:opacity-35 fine:hover:text-ink"
           >
@@ -155,7 +207,7 @@ export function Walkthrough({
             type="button"
             onClick={() => go(1)}
             disabled={index >= labels.length - 1}
-            aria-label="Next station"
+            aria-label="Next room"
             aria-keyshortcuts="ArrowRight j"
             className="press inline-grid size-11 place-items-center text-soft transition-colors duration-(--duration-ui) disabled:opacity-35 fine:hover:text-ink"
           >

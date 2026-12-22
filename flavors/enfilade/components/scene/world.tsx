@@ -7,6 +7,7 @@ import {
   eyeAt,
   fitFov,
   HALL,
+  orbitInto,
   parsePlan,
   plinthAt,
   vantage,
@@ -18,6 +19,7 @@ import {
   type Station,
   type Vantage,
 } from "@/flavors/enfilade/lib/scene/hall";
+import { currentAngle, onOrbit } from "@/flavors/enfilade/lib/scene/orbit";
 import { currentStop, onStop } from "@/flavors/enfilade/lib/scene/walk";
 import { useFrame, useThree } from "@react-three/fiber";
 import {
@@ -285,15 +287,17 @@ function approach(
   return true;
 }
 
-/** The station the page asks for: the walk on home, the plan, a work, the empty bay. */
+/**
+ * The station the page asks for: the entrance on home, the walk down the
+ * rooms on the works index, a work (orbited, see `frame`), the empty bay.
+ */
 function stationFor(route: string, plan: Plan): Station {
   const bays = Math.max(1, plan.works.length);
-  if (route === "projects") return { kind: "plan", bays };
   if (route === "notfound") return { kind: "empty", bays };
   if (route === "project" && plan.focus > 0) {
     return { kind: "work", n: plan.focus, side: sideOf(plan.focus) };
   }
-  if (route === "home") {
+  if (route === "projects") {
     const stop = currentStop();
     if (stop === "exit") return { kind: "exit", bays };
     if (typeof stop === "number" && stop <= plan.works.length) {
@@ -308,7 +312,7 @@ function focusFor(route: string, plan: Plan, hovered: string | null) {
   const pointed = workOf(hovered);
   if (pointed !== null && pointed <= plan.works.length) return pointed;
   if (route === "project") return plan.focus;
-  if (route === "home") {
+  if (route === "projects") {
     const stop = currentStop();
     return typeof stop === "number" ? stop : 0;
   }
@@ -602,6 +606,11 @@ function createGallery(onDriven: (driven: boolean) => void) {
     tween(step, { value: 1, duration: walkSeconds(from, to), ease: "none" });
   }
 
+  /** The eased angle around the work on a catalogue entry. */
+  const orbit = { value: 0 };
+  /** Works further than this many bays from where the visitor stands are not drawn. */
+  const REACH = 2;
+
   let focusTarget = 0;
   /** How bright a work's beam stands: the focus full, its neighbours soft. */
   const glowFor = (n: number) =>
@@ -632,19 +641,20 @@ function createGallery(onDriven: (driven: boolean) => void) {
     route = state.route;
     // The plan lifts the ceiling off and cuts the walls down to a dado, as
     // the drawn plan does, so every bay reads from above.
-    const planView = route === "projects";
+    const planView = false;
     for (const mesh of built.children) {
       if (mesh.name === "ceiling") mesh.visible = !planView;
       if (mesh.name === "walls")
         mesh.scale.y = planView ? HALL.planWall / HALL.height : 1;
     }
     // From above, a beam is only a wedge across the floor; the pools say enough.
-    if (beams) beams.visible = route !== "projects";
+    if (beams) beams.visible = true;
     focusTarget = focusFor(route, plan, state.hovered);
     // A new route or a new hang is a new room: arrive, do not walk, and
     // find the lights already set.
     const arrive = instant || routeChanged || rebuilt;
     if (arrive) {
+      orbit.value = currentAngle();
       for (let i = 0; i < glow.length; i++) {
         const g = glow[i];
         if (g) g.value = glowFor(i + 1);
@@ -665,6 +675,7 @@ function createGallery(onDriven: (driven: boolean) => void) {
     }
   });
   const offStop = onStop(() => refresh(false));
+  const offOrbit = onOrbit(() => kick());
   const offTheme = watchTheme(recolor);
   refresh(true);
 
@@ -688,18 +699,44 @@ function createGallery(onDriven: (driven: boolean) => void) {
     // The clock's tween owns `onComplete`, so the walk is read off its
     // progress: standing once it reaches 1.
     let busy = step.value < 1;
-    if (busy) walkPoint(from, to, walkEase(step.value), eye);
+    const orbiting = route === "project" && plan.focus > 0;
+    if (orbiting) {
+      // One room: the eye circles the work, eased toward the guide stop or
+      // the drag, and leans the work right on a wide stage, left of which
+      // the wall text reads.
+      busy =
+        (motion ? approach(orbit, currentAngle(), 0.07, dt) : false) || busy;
+      if (!motion) orbit.value = currentAngle();
+      const aspect = width / Math.max(1, height);
+      orbitInto(
+        plan.focus,
+        sideOf(plan.focus),
+        orbit.value,
+        aspect > 1.25 ? 0.95 : 0,
+        eye
+      );
+    } else if (busy) walkPoint(from, to, walkEase(step.value), eye);
     else copyEye(eye, to);
+
+    // On the walk only the rooms either side are drawn: the doorways frame
+    // the rest out of sight anyway.
+    const standing = route === "projects" ? currentStop() : null;
+    for (const w of works) {
+      w.object.visible =
+        typeof standing !== "number" || Math.abs(w.n - standing) <= REACH;
+    }
 
     // A hand's breadth of parallax from a fine pointer, damped.
     const pointerX = input.inside && motion ? input.px : 0;
     const pointerY = input.inside && motion ? input.py : 0;
+    // At the entrance the doorways slide against each other: a wider lean.
+    const reach = route === "home" ? 0.55 : 0.18;
     busy = approach(parallaxX, pointerX, 0.06, dt) || busy;
     busy = approach(parallaxY, pointerY, 0.06, dt) || busy;
 
     camera.position.set(
-      eye.position[0] + parallaxX.value * 0.18,
-      eye.position[1] + parallaxY.value * 0.06,
+      eye.position[0] + parallaxX.value * reach,
+      eye.position[1] + parallaxY.value * reach * 0.33,
       eye.position[2]
     );
     lookAt.set(eye.target[0], eye.target[1], eye.target[2]);
@@ -781,6 +818,7 @@ function createGallery(onDriven: (driven: boolean) => void) {
     dispose() {
       offStore();
       offStop();
+      offOrbit();
       offTheme();
       for (const item of disposables.splice(0)) item.dispose();
       const mats: ThreeMaterial[] = [

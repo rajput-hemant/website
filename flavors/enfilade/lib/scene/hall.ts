@@ -63,9 +63,73 @@ export type Station =
   | { kind: "work"; n: number; side: Side }
   | { kind: "exit"; bays: number }
   | { kind: "plan"; bays: number }
-  | { kind: "empty"; bays: number };
+  | { kind: "empty"; bays: number }
+  | {
+      kind: "orbit";
+      n: number;
+      side: Side;
+      /** Around the plinth, in radians: 0 faces the work square on, plus walks toward the door. */
+      angle: number;
+      /** How far the work sits right of the frame's centre, in metres at the work. */
+      lean?: number | undefined;
+    };
 
 const EYE = 1.58;
+
+/**
+ * The circle a visitor walks around one work: close, at eye height, and only
+ * on the open side of the bay, so the camera never passes through a wall.
+ * The near partition stands 2.9 m behind a work and the doorway 5.1 m in front.
+ */
+export const ORBIT = { radius: 3.3, min: -0.75, max: 1.1 };
+
+export const clampAngle = (angle: number) =>
+  Math.min(ORBIT.max, Math.max(ORBIT.min, angle));
+
+/**
+ * The numbered guide stops on the floor around a work, as angles: one per
+ * stop, spread evenly over the walkable arc from the doorway side round to
+ * the far side, so the first stop is where a visitor comes in.
+ */
+export function guideAngles(count: number): number[] {
+  if (count <= 0) return [];
+  if (count === 1) return [0.25];
+  const from = ORBIT.max * 0.82;
+  const to = ORBIT.min * 0.86;
+  return Array.from(
+    { length: count },
+    (_, i) => from + ((to - from) * i) / (count - 1)
+  );
+}
+
+/**
+ * The orbit vantage written into `out` (no allocation): the eye on the
+ * circle at `angle`, looking at the work's middle, the aim pushed left by
+ * `lean` so the work stands right of centre and the wall text has the left.
+ */
+export function orbitInto(
+  n: number,
+  side: Side,
+  angle: number,
+  lean: number,
+  out: Eye
+): Eye {
+  const { x, z } = plinthAt(n, side);
+  const a = clampAngle(angle);
+  const px = x - side * ORBIT.radius * Math.cos(a);
+  const pz = z + ORBIT.radius * Math.sin(a);
+  // The view's right, on the floor: forward (fx, fz) turned a quarter.
+  const fx = (x - px) / ORBIT.radius;
+  const fz = (z - pz) / ORBIT.radius;
+  out.position[0] = px;
+  out.position[1] = EYE - 0.1;
+  out.position[2] = pz;
+  out.target[0] = x + fz * lean;
+  out.target[1] = HALL.plinth.height + 0.5;
+  out.target[2] = z - fx * lean;
+  out.fov = 52;
+  return out;
+}
 
 export function vantage(station: Station): Vantage {
   switch (station.kind) {
@@ -114,6 +178,14 @@ export function vantage(station: Station): Vantage {
         fov: 38,
       };
     }
+    case "orbit":
+      return orbitInto(
+        station.n,
+        station.side,
+        station.angle,
+        station.lean ?? 0,
+        { position: [0, 0, 0], target: [0, 0, 0], fov: 40 }
+      );
   }
 }
 
@@ -151,7 +223,16 @@ const mix = (p: number, q: number, k: number) => p + (q - p) * k;
  */
 export function walkPoint(a: Vantage, b: Vantage, t: number, out: Eye): Eye {
   const lead = Math.min(1, t * 1.25);
-  const dip = Math.sin(Math.PI * t) * 0.06;
+  // A visitor's gait: the eye rises and falls a couple of centimetres a
+  // step, about 0.75 m a stride, inside the dip of the whole walk.
+  const distance = Math.hypot(
+    b.position[0] - a.position[0],
+    b.position[2] - a.position[2]
+  );
+  const steps = Math.max(2, Math.round(distance / 0.75));
+  const bob =
+    Math.abs(Math.sin(Math.PI * steps * t)) * 0.022 * Math.sin(Math.PI * t);
+  const dip = Math.sin(Math.PI * t) * 0.06 + bob;
   out.position[0] = mix(a.position[0], b.position[0], t);
   out.position[1] = mix(a.position[1], b.position[1], t) - dip;
   out.position[2] = mix(a.position[2], b.position[2], t);

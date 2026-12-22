@@ -1,30 +1,31 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { RoomPlate } from "@/flavors/enfilade/components/plates/room-plate";
-import { Container } from "@/flavors/enfilade/components/primitives/container";
-import { PageHeader } from "@/flavors/enfilade/components/primitives/page-header";
+import { buttonClass } from "@/flavors/enfilade/components/primitives/button";
 import { Stage } from "@/flavors/enfilade/components/scene/stage";
 import { Page } from "@/flavors/enfilade/components/site/page";
+import { StationPlates } from "@/flavors/enfilade/components/walk/station-plates";
+import { Walkthrough } from "@/flavors/enfilade/components/walk/walkthrough";
 import { Collection } from "@/flavors/enfilade/components/works/wall-label";
 import {
+  capital,
   catalogueNumber,
   COLLECTION_ORDER,
   collections,
   exhibits,
   medium,
+  roman,
   spanLabel,
+  spell,
   yearSpan,
 } from "@/flavors/enfilade/lib/gallery";
-import {
-  encodePlan,
-  workItem,
-  type Station,
-} from "@/flavors/enfilade/lib/scene/hall";
+import { encodePlan, type Station } from "@/flavors/enfilade/lib/scene/hall";
 
 import { sitePage } from "@/content/site";
 import { getProjects } from "@/lib/data";
 import { orderProjectsForCatalog } from "@/lib/data/project-order";
 import { pageMetadata } from "@/lib/metadata";
+import { safeHref } from "@/lib/safe-href";
+import { ProjectList } from "@/components/semantic/showcase/project-list";
 
 const page = sitePage("/projects");
 
@@ -33,139 +34,227 @@ export function generateMetadata(): Promise<Metadata> {
 }
 
 /**
- * The catalogue of works: the whole hang seen from above with the ceiling
- * lifted, then every work as a catalogue line. Pointing at a line lights its
- * work in the plan.
+ * Gallery I, walked: the camera stands at the door looking down every
+ * doorway, and each step of the scroll (or an arrow key) walks one bay
+ * further along the axis, on rails, to stand before the next work with its
+ * label lit. The labels are the catalogue itself, one server-rendered list
+ * of links; the rooms are only the light they are read in.
  */
 export default async function ProjectsPage() {
-  const projects = await getProjects();
-  const all = exhibits(orderProjectsForCatalog(projects));
+  const projects = orderProjectsForCatalog(await getProjects());
+  const all = exhibits(projects);
   const works = all.map(({ form, material, height }) => ({
     form,
     material,
     height,
   }));
   const plan = encodePlan({ focus: 0, works });
-  const station: Station = { kind: "plan", bays: works.length };
+  const bays = works.length;
+  const span = spanLabel(yearSpan(projects));
+  const stations: { key: string; station: Station }[] = [
+    { key: "entrance", station: { kind: "entrance" } },
+    ...all.map((exhibit) => ({
+      key: String(exhibit.n),
+      station: {
+        kind: "work",
+        n: exhibit.n,
+        side: exhibit.side,
+      } satisfies Station,
+    })),
+    { key: "exit", station: { kind: "exit", bays } },
+  ];
+  const labels: ReadonlyArray<readonly [string, string]> = [
+    ["entrance", "The door"],
+    ...all.map(
+      (exhibit) =>
+        [
+          String(exhibit.n),
+          `${catalogueNumber(exhibit.n)} ${exhibit.project.name}`,
+        ] satisfies readonly [string, string]
+    ),
+    ["exit", "Looking back"],
+  ];
   const present = COLLECTION_ORDER.filter((status) =>
     all.some((exhibit) => exhibit.project.status === status)
   );
 
   return (
     <Page>
-      <PageHeader
-        gallery="I"
-        room="Catalogue of works"
-        title="Works"
-        lede={page.description}
-        meta={[
-          { label: "Works", value: String(all.length) },
-          { label: "Dates", value: spanLabel(yearSpan(projects)) },
-          {
-            label: "On view or kept",
-            value: String(
-              all.filter((exhibit) => exhibit.project.status !== "archived")
-                .length
-            ),
-          },
-        ]}
-      />
-
-      <Container className="mt-14">
-        <figure className="m-0">
-          <div className="relative aspect-[4/3] overflow-hidden max-lg:bg-sunk sm:aspect-[21/9]">
-            <div className="absolute inset-0 lg:hidden">
-              <RoomPlate
-                id="plan-mobile"
-                station={station}
-                works={works}
-                width={1200}
-                height={900}
-                className="size-full"
-              />
-            </div>
-            <div data-print="hide" className="absolute inset-0 max-lg:hidden">
-              <Stage
-                route="projects"
-                plan={plan}
-                poster={
-                  <RoomPlate
-                    id="plan-stage"
-                    station={station}
-                    works={works}
-                    width={2100}
-                    height={900}
-                    className="size-full"
-                  />
-                }
-              />
-            </div>
-          </div>
-          <figcaption className="mt-3 flex flex-wrap justify-between gap-x-6 gap-y-1 text-sm text-soft">
-            <span>
-              The hang, ceiling lifted: {all.length} bays, one work in each, in
-              catalogue order from the door.
-            </span>
-            <span className="smallcaps">Plan, not to scale</span>
-          </figcaption>
-        </figure>
-      </Container>
-
-      <Container
-        as="section"
-        aria-labelledby="catalogue-heading"
-        className="mt-section"
-      >
-        <div className="grid items-end gap-6 border-b border-line-strong pb-5 md:grid-cols-[minmax(0,1fr)_auto]">
-          <h2 id="catalogue-heading" className="text-h2">
-            The catalogue
-          </h2>
-          <ul
-            aria-label="Collections"
-            className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-soft"
-          >
-            {present.map((status) => (
-              <li key={status}>
-                <Collection status={status} />
-                <span className="sr-only">: {collections[status].meaning}</span>
-              </li>
-            ))}
-          </ul>
+      <Walkthrough labels={labels}>
+        {/* The rooms: behind every label on a wide screen. */}
+        <div
+          data-print="hide"
+          className="sticky top-0 -mb-[100svh] hidden h-svh lg:block"
+        >
+          <Stage
+            route="projects"
+            plan={plan}
+            poster={<StationPlates stations={stations} works={works} />}
+          />
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-0 bg-[radial-gradient(70%_80%_at_50%_45%,transparent_40%,color-mix(in_srgb,var(--color-ground)_55%,transparent))]"
+          />
         </div>
-        <ol>
-          {all.map((exhibit) => (
-            <li key={exhibit.project.id}>
+        {/* On a phone the room is a band across the top; the labels pass under it. */}
+        <div
+          data-print="hide"
+          aria-hidden
+          className="sticky top-0 z-[5] h-[38svh] overflow-hidden border-b border-line bg-sunk lg:hidden"
+        >
+          <StationPlates
+            stations={stations}
+            works={works}
+            prefix="band"
+            tight
+            width={900}
+            height={720}
+          />
+        </div>
+
+        <section
+          id="entrance"
+          data-stop="entrance"
+          tabIndex={-1}
+          aria-labelledby="walk-heading"
+          className="relative mx-auto flex w-full max-w-[100rem] px-gutter outline-none max-lg:pt-10 max-lg:pb-24 lg:min-h-[calc(100svh-4rem)] lg:items-end lg:pb-[16svh]"
+        >
+          <div className="max-w-xl">
+            <p className="smallcaps">
+              Gallery{" "}
+              <span className="numeral-italic text-[1.0625rem] tracking-normal normal-case">
+                I
+              </span>{" "}
+              <span aria-hidden>·</span> {span}
+            </p>
+            <h1
+              id="walk-heading"
+              className="mt-5 -ml-[0.04em] text-display [overflow-wrap:anywhere]"
+            >
+              Works
+            </h1>
+            <p className="mt-6 font-display text-statement">
+              {bays === 0
+                ? "The rooms are built; the works are on their way."
+                : `${capital(spell(bays))} ${bays === 1 ? "room" : "rooms"} on one axis, a work in each.`}
+            </p>
+            <p className="mt-5 text-soft">
+              From the door every doorway lines up. Scroll to walk the axis one
+              bay at a time
+              <span className="max-sm:hidden">
+                , or press <kbd className="font-label text-ink">→</kbd> and{" "}
+                <kbd className="font-label text-ink">←</kbd>;{" "}
+                <kbd className="font-label text-ink">Home</kbd> brings you back
+                to the door
+              </span>
+              . Every label opens the work&rsquo;s catalogue entry.
+            </p>
+          </div>
+        </section>
+
+        <div className="mx-auto w-full max-w-[100rem] px-gutter">
+          <ProjectList
+            projects={projects}
+            label="The works, in catalogue order"
+            statusLabel={(status) => collections[status].word}
+            className="grid"
+            classNames={{
+              item: "bay-label panel relative flex w-full scroll-mt-[42svh] flex-col p-[clamp(1.25rem,0.8rem+1.6vw,2.25rem)] max-lg:mb-[34svh] lg:my-[36svh] lg:w-[27rem] lg:odd:ml-auto",
+              link: "group order-2 block outline-offset-8",
+              name: "block work-title text-[clamp(2.25rem,1.6rem+2.2vw,3.5rem)] leading-[0.98] transition-colors duration-(--duration-ui) fine:group-hover:text-patina",
+              tagline:
+                "mt-4 block border-t border-line pt-4 text-[1.0625rem] leading-relaxed",
+              year: "mt-4 inline-block text-sm text-soft after:content-['_·_']",
+              status: "mt-4 inline-block text-sm text-soft",
+            }}
+            renderExtra={(project, i) => {
+              const exhibit = all[i];
+              const n = i + 1;
+              return (
+                <>
+                  <p className="order-1 mb-4 flex items-center justify-between gap-4 smallcaps">
+                    <span>{catalogueNumber(n)}</span>
+                    <span>
+                      Bay {roman(n)}, {exhibit?.side === 1 ? "right" : "left"}{" "}
+                      wall
+                    </span>
+                  </p>
+                  <div className="order-3 mt-2 grid gap-1 text-sm text-soft">
+                    <p>
+                      <span className="sr-only">Medium: </span>
+                      {medium(project.stack)}
+                    </p>
+                    <p className="flex flex-wrap items-center gap-x-5">
+                      <span
+                        aria-hidden
+                        className="inline-flex min-h-11 items-center gap-2 font-medium text-patina"
+                      >
+                        Catalogue entry →
+                      </span>
+                      {project.live ? (
+                        <a
+                          href={safeHref(project.live)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex min-h-11 items-center underline decoration-line-strong underline-offset-[0.3em] fine:hover:text-ink"
+                        >
+                          Visit the work<span aria-hidden> ↗</span>
+                          <span className="sr-only">
+                            {" "}
+                            {project.name} (opens in a new tab)
+                          </span>
+                        </a>
+                      ) : null}
+                    </p>
+                  </div>
+                </>
+              );
+            }}
+          />
+        </div>
+
+        <section
+          id="exit"
+          data-stop="exit"
+          tabIndex={-1}
+          aria-labelledby="exit-heading"
+          className="relative mx-auto flex w-full max-w-[100rem] px-gutter pb-28 outline-none lg:min-h-svh lg:items-center"
+        >
+          <div className="panel max-w-xl p-[clamp(1.25rem,0.8rem+1.6vw,2.5rem)]">
+            <p className="smallcaps">The end of the axis</p>
+            <h2 id="exit-heading" className="mt-4 text-h2">
+              Looking back
+            </h2>
+            <p className="mt-4 text-soft">
+              From the last room the doorways line up again, back to the door
+              you came in by.
+            </p>
+            {present.length > 0 ? (
+              <dl className="mt-6 grid gap-x-6 gap-y-3 border-t border-line pt-5 text-sm sm:grid-cols-2">
+                {present.map((status) => (
+                  <div key={status}>
+                    <dt className="text-ink">
+                      <Collection status={status} />
+                    </dt>
+                    <dd className="text-soft">{collections[status].meaning}</dd>
+                  </div>
+                ))}
+              </dl>
+            ) : null}
+            <p className="mt-8 flex flex-wrap gap-3">
+              <a href="#entrance" className={buttonClass()}>
+                Back to the door <span aria-hidden>↑</span>
+              </a>
               <Link
-                href={`/projects/${exhibit.project.slug}`}
-                data-scene-item={workItem(exhibit.n)}
-                className="group grid grid-cols-[3.25rem_minmax(0,1fr)] gap-x-4 gap-y-1 border-b border-line py-6 md:grid-cols-[4.5rem_minmax(0,1.1fr)_minmax(0,1fr)_11rem] md:items-baseline"
+                href="/work"
+                className={buttonClass({ variant: "outline" })}
               >
-                <span className="numeral text-[1.375rem] text-faint transition-colors duration-(--duration-ui) group-data-scene-active:text-patina fine:group-hover:text-patina">
-                  <span className="sr-only">{catalogueNumber(exhibit.n)}</span>
-                  <span aria-hidden>{String(exhibit.n).padStart(2, "0")}</span>
-                </span>
-                <span className="min-w-0">
-                  <span className="block work-title text-[clamp(1.75rem,1.4rem+1.2vw,2.5rem)] leading-[1.02] transition-colors duration-(--duration-ui) fine:group-hover:text-patina">
-                    {exhibit.project.name}
-                  </span>
-                  <span className="mt-1.5 block text-soft">
-                    {exhibit.project.tagline}
-                  </span>
-                </span>
-                <span className="col-start-2 text-sm text-soft md:col-start-auto">
-                  {exhibit.project.year ?? "Undated"}
-                  <span aria-hidden> · </span>
-                  <span className="sr-only">. Medium: </span>
-                  {medium(exhibit.project.stack)}
-                </span>
-                <span className="col-start-2 text-sm md:col-start-auto md:text-right">
-                  <Collection status={exhibit.project.status} />
-                </span>
+                Gallery II, the chronology
               </Link>
-            </li>
-          ))}
-        </ol>
-      </Container>
+            </p>
+          </div>
+        </section>
+      </Walkthrough>
     </Page>
   );
 }

@@ -278,6 +278,203 @@
   [data-motion="off"] .station-plate {
     transition: none;
   }
+
+  /*
+   * A doorway you look through on the gallery guide: four door openings,
+   * each a wall pierced by a door, set back in depth under one perspective
+   * so they line up the way an enfilade does. The deepest is painted first
+   * (the box clips, so the browser keeps DOM order). Pointing at the card
+   * steps the visitor a pace in: every wall comes closer and the doors
+   * open up.
+   */
+  .doorway-view {
+    position: relative;
+    display: block;
+    aspect-ratio: 4 / 5;
+    overflow: hidden;
+    perspective: 520px;
+    perspective-origin: 50% 60%;
+    background:
+      radial-gradient(
+        30% 22% at 50% 62%,
+        var(--color-scene-spot),
+        transparent 100%
+      ),
+      linear-gradient(
+        var(--color-scene-ceiling) 55%,
+        var(--color-scene-floor) 55%
+      );
+    box-shadow: inset 0 0 0 1px var(--color-line);
+  }
+
+  .doorway-frame {
+    position: absolute;
+    left: 29%;
+    bottom: 0;
+    width: 42%;
+    height: 70%;
+    box-shadow: 0 0 0 40rem var(--wall);
+    transform: translateZ(var(--z));
+    transition: translate var(--duration-walk) var(--ease-walk);
+  }
+
+  .doorway-frame:nth-child(1) {
+    --z: -540px;
+    --wall: color-mix(
+      in srgb,
+      var(--color-scene-wall-shade) 70%,
+      var(--color-ink)
+    );
+  }
+
+  .doorway-frame:nth-child(2) {
+    --z: -360px;
+    --wall: color-mix(
+      in srgb,
+      var(--color-scene-wall-shade) 86%,
+      var(--color-ink)
+    );
+  }
+
+  .doorway-frame:nth-child(3) {
+    --z: -180px;
+    --wall: var(--color-scene-wall-shade);
+  }
+
+  .doorway-frame:nth-child(4) {
+    --z: 0px;
+    --wall: var(--color-scene-wall);
+  }
+
+  .doorway-light {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(
+      60% 40% at 50% 0%,
+      color-mix(in srgb, var(--color-scene-spot) 40%, transparent),
+      transparent
+    );
+    pointer-events: none;
+  }
+
+  .doorway-card:is(:hover, :focus-visible) .doorway-frame {
+    translate: 0 0 110px;
+  }
+
+  [data-motion="off"] .doorway-frame {
+    transition: none;
+    translate: none !important;
+  }
+
+  /* The prev and next rooms: a small enfilade glyph in the corner. */
+  .doorway::before,
+  .doorway::after {
+    content: "";
+    position: absolute;
+    top: 1.25rem;
+    right: 1.25rem;
+    border: 1px solid var(--color-line-strong);
+    border-bottom: 0;
+    transition:
+      scale var(--duration-walk) var(--ease-walk),
+      border-color var(--duration-ui);
+  }
+
+  .doorway::before {
+    width: 2.25rem;
+    height: 3rem;
+  }
+
+  .doorway::after {
+    width: 1.25rem;
+    height: 1.75rem;
+    top: 2.5rem;
+    right: 1.75rem;
+  }
+
+  .doorway:hover::after {
+    scale: 1.25;
+    border-color: var(--color-patina);
+  }
+
+  /*
+   * The visitor's leaflet. Folded it is the middle leaf; opening it swings
+   * the two outer leaves out from the middle while the sheet widens behind
+   * them, the way a gallery plan opens in the hand.
+   */
+  .leaflet-sheet {
+    perspective: 1400px;
+  }
+
+  .leaflet[data-open] .leaflet-face {
+    animation: leaflet-open 560ms var(--ease-enter) both;
+  }
+
+  .leaflet-leaf {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 33.33%;
+    z-index: 2;
+    width: 33.34%;
+    background:
+      linear-gradient(90deg, rgb(0 0 0 / 0.06), transparent 18%),
+      var(--color-raise);
+    box-shadow: inset 0 0 0 1px var(--color-line);
+    backface-visibility: hidden;
+    pointer-events: none;
+    opacity: 0;
+  }
+
+  .leaflet[data-open] .leaflet-leaf-1 {
+    transform-origin: left center;
+    animation: leaflet-leaf-left 560ms var(--ease-walk) both;
+  }
+
+  .leaflet[data-open] .leaflet-leaf-2 {
+    transform-origin: right center;
+    animation: leaflet-leaf-right 560ms var(--ease-walk) both;
+  }
+
+  .leaflet-room {
+    box-shadow: inset 0 0 0 1.5px var(--color-ink);
+    margin: 0 -0.75px -0.75px 0;
+  }
+
+  /* Door openings: along the axis between galleries, and off the corridor. */
+  .leaflet-room::before {
+    content: "";
+    position: absolute;
+    background: var(--color-raise);
+  }
+
+  .leaflet-room:nth-child(n + 2):nth-child(-n + 5)::before {
+    left: -1px;
+    top: 38%;
+    width: 3px;
+    height: 24%;
+  }
+
+  .leaflet-room:nth-child(n + 6)::before {
+    top: -1px;
+    left: 40%;
+    width: 20%;
+    height: 3px;
+  }
+
+  .leaflet-dot {
+    box-shadow: 0 0 0 4px
+      color-mix(in srgb, var(--color-patina) 22%, transparent);
+  }
+
+  /* A work's beam in the flat figures: a haze by day, a shaft after hours. */
+  .work-beam {
+    opacity: 0.32;
+  }
+
+  :where([data-theme="dark"]) .work-beam {
+    opacity: 0.16;
+  }
 }
 
 /* Motion off (OS or preference): no travel, but colour, opacity and strokes still ease, shorter. */
@@ -337,6 +534,38 @@
 
 ::view-transition-new(.page-in) {
   animation: lights-up 520ms var(--ease-enter) 60ms both;
+}
+
+@keyframes leaflet-open {
+  from {
+    clip-path: inset(0 33.33% 0 33.33%);
+    translate: 0 6px;
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+@keyframes leaflet-leaf-left {
+  from {
+    opacity: 1;
+    transform: rotateY(0deg);
+  }
+  to {
+    opacity: 1;
+    transform: rotateY(-180deg);
+  }
+}
+
+@keyframes leaflet-leaf-right {
+  from {
+    opacity: 1;
+    transform: rotateY(0deg);
+  }
+  to {
+    opacity: 1;
+    transform: rotateY(180deg);
+  }
 }
 
 @keyframes lights-down {
