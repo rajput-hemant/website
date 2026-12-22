@@ -10,6 +10,8 @@ uniform float uAmp;
 uniform vec2 uRip;
 uniform float uDrape;
 uniform vec2 uCloth;
+uniform float uTwist;
+uniform float uSag;
 
 varying vec2 vUv;
 varying vec3 vNormal;
@@ -22,7 +24,13 @@ vec3 drape(vec2 p) {
     float d = distance(p, uRip);
     z += uAmp * sin(d * 7.0 - uTime * 9.0) * exp(-d * 1.4) * min(1.0, t * 3.0);
   }
-  return vec3(p.x * (1.0 - 0.035 * t * uDrape), p.y, z);
+  float x = p.x * (1.0 - 0.035 * t * uDrape);
+  // Relaxation (lib/scene/relax.ts): the hem twists behind a turn of the
+  // rod, more the further from it, and a fresh cloth bounces on its weight.
+  float a = uTwist * t * t;
+  float c = cos(a);
+  float s = sin(a);
+  return vec3(x * c - z * s, p.y - uSag * t * uCloth.y, x * s + z * c);
 }
 
 void main() {
