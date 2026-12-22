@@ -23,13 +23,16 @@ export function ThreadStrip({ loom }: { loom: Loom }) {
               className={cn("strip-row relative h-5", yarnClass[row.yarn])}
             >
               <span
-                className="strip-name absolute top-1/2 -translate-y-1/2 font-mono text-[0.625rem] leading-none tracking-[0.04em] whitespace-nowrap text-ink-soft"
+                className="strip-name absolute top-1/2 z-10 -translate-y-1/2 rounded-[2px] bg-ground font-mono text-[0.625rem] leading-none tracking-[0.04em] whitespace-nowrap text-ink-soft"
                 style={
                   row.start > 0.5
-                    ? { right: pct(1 - row.start), paddingRight: "0.5rem" }
+                    ? {
+                        right: `calc(${pct(1 - row.start)} + 0.375rem)`,
+                        paddingInline: "0.125rem",
+                      }
                     : {
-                        left: pct(row.start + row.length),
-                        paddingLeft: "0.5rem",
+                        left: `calc(${pct(row.start + row.length)} + 0.375rem)`,
+                        paddingInline: "0.125rem",
                       }
                 }
               >

@@ -39,7 +39,7 @@ export function Threads({
                 <Link
                   href={hrefFor(row.role.id)}
                   className={cn(
-                    "group absolute top-0.5 flex max-w-full flex-col items-start gap-0 [text-shadow:0_0_3px_var(--color-ground),0_0_6px_var(--color-ground),0_0_10px_var(--color-ground),0_0_14px_var(--color-ground)] md:flex-row md:items-baseline md:gap-3 md:whitespace-nowrap",
+                    "group absolute top-0.5 -mx-1 flex max-w-full flex-col items-start gap-0 rounded-[2px] bg-ground/90 px-1 [text-shadow:0_0_3px_var(--color-ground),0_0_6px_var(--color-ground),0_0_10px_var(--color-ground),0_0_14px_var(--color-ground)] md:flex-row md:items-baseline md:gap-3 md:whitespace-nowrap",
                     "max-md:right-auto! max-md:left-0!",
                     right && "md:text-right"
                   )}
