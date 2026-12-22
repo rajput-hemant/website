@@ -51,7 +51,7 @@ export function Composer({
   onCancel,
   className,
 }: {
-  /** The author's handle, passed in so this client file never imports site config. */
+  /** The author's name as shown, passed in so this client file never imports site config. */
   handle: string;
   slug?: string;
   label: string;
