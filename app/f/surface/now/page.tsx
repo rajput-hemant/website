@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { LogPrinthead } from "@/flavors/surface/components/instruments/printhead";
 import { LogSpindle } from "@/flavors/surface/components/instruments/spindle";
+import { StripChart } from "@/flavors/surface/components/now/strip-chart";
 import { Panel } from "@/flavors/surface/components/site/panel";
 import {
   ExternalLink,
@@ -103,6 +104,7 @@ export default async function NowPage() {
             A running record of what changed: work, projects, this site, and the
             odd bit of life.
           </p>
+          <StripChart entries={changelog} today={new Date()} className="mt-8" />
         </div>
 
         <div className="mt-10 grid gap-10">

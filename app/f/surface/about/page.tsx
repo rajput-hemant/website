@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { ContactPatch } from "@/flavors/surface/components/about/contact-patch";
+import { patchMap } from "@/flavors/surface/components/about/patch-map";
+import { SkillPatch } from "@/flavors/surface/components/about/skill-patch";
 import { CopyEmail } from "@/flavors/surface/components/home/copy-email";
-import { BrushedPlate } from "@/flavors/surface/components/instruments/plate";
 import { Panel } from "@/flavors/surface/components/site/panel";
 import { KeyLink, Legend } from "@/flavors/surface/components/ui/primitives";
 import { RichText } from "@/flavors/surface/components/ui/rich-text";
@@ -11,7 +12,9 @@ import { cn } from "@/flavors/surface/lib/utils";
 import { sitePage } from "@/content/site";
 import {
   getEducation,
+  getExperience,
   getProfile,
+  getProjects,
   getSiteIdentity,
   getSkills,
 } from "@/lib/data";
@@ -28,15 +31,12 @@ function ManualSection({
   n,
   id,
   title,
-  plate,
   children,
   className,
 }: {
   n: number;
   id: string;
   title: string;
-  /** A nameplate engraving under the heading (a brushed 3D plate). */
-  plate?: React.ReactNode;
   children: React.ReactNode;
   className?: string;
 }) {
@@ -57,9 +57,6 @@ function ManualSection({
         <h2 id={`${id}-title`} className="legend md:mt-3">
           {title}
         </h2>
-        {plate && (
-          <BrushedPlate className="mt-4 max-md:hidden">{plate}</BrushedPlate>
-        )}
       </div>
       <div className="min-w-0">{children}</div>
     </section>
@@ -69,17 +66,17 @@ function ManualSection({
 /** The rating plate expanded into an operating manual: numbered sections, because manuals are. */
 export default async function AboutPage() {
   const site = await getSiteIdentity();
-  const [profile, skills, education] = await Promise.all([
+  const [profile, skills, education, projects, roles] = await Promise.all([
     getProfile(),
     getSkills(),
     getEducation(),
+    getProjects(),
+    getExperience(),
   ]);
 
   const sections = [
     { id: "general", title: "General" },
-    ...(skills.length > 0
-      ? [{ id: "specifications", title: "Specifications" }]
-      : []),
+    ...(skills.length > 0 ? [{ id: "patch-bay", title: "Patch bay" }] : []),
     ...(education.length > 0 ? [{ id: "education", title: "Education" }] : []),
     { id: "contact", title: "Contact" },
   ];
@@ -91,7 +88,7 @@ export default async function AboutPage() {
     <Panel
       ch="04"
       name="About"
-      aside="Operating manual"
+      aside="Back panel"
       title="About"
       lede={page.description}
       knob={{
@@ -141,42 +138,16 @@ export default async function AboutPage() {
 
         {skills.length > 0 && (
           <ManualSection
-            n={n("specifications")}
-            id="specifications"
-            title="Specifications"
-            plate={
-              <>
-                <b className="font-display text-[0.8125rem] leading-none tracking-[0.06em]">
-                  {model(site.initials)}
-                </b>
-                <span className="mt-1 font-display text-[0.6875rem] leading-none tracking-[0.14em] uppercase">
-                  {skills.length} groups
-                </span>
-              </>
-            }
+            n={n("patch-bay")}
+            id="patch-bay"
+            title="Patch bay"
+            className="md:grid-cols-1"
           >
-            <div className="grid gap-3.5 sm:grid-cols-2">
-              {skills.map((group, g) => (
-                <div key={group.id} className="mod p-4">
-                  <h3 className="legend flex justify-between">
-                    <span>{group.title}</span>
-                    <span aria-hidden className="text-ink-2">
-                      {n("specifications")}.{g + 1}
-                    </span>
-                  </h3>
-                  <ul className="mt-3 flex flex-wrap gap-1.5">
-                    {group.items.map((item) => (
-                      <li
-                        key={item}
-                        className="rounded-[4px] bg-plate px-2 py-1 text-sm leading-tight shadow-[inset_0_1px_2px_rgb(0_0_0/0.12),0_1px_0_var(--color-hi)]"
-                      >
-                        {item}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
-            </div>
+            <p className="mb-5 max-w-[52ch] text-ink-2">
+              Every skill is a jack. Plug one in and every project and role that
+              used it lights on the output side.
+            </p>
+            <SkillPatch map={patchMap(skills, projects, roles)} />
           </ManualSection>
         )}
 

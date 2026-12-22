@@ -1,6 +1,10 @@
 import type { NavItem } from "@/content/site";
 
-export type Channel = NavItem & { ch: string };
+export type Channel = NavItem & {
+  ch: string;
+  /** The legend on the select bank's key, where the label is too long for a phone. */
+  short: string;
+};
 
 /** The instrument's model plate: the owner's initials and the revision year. */
 export function model(initials: string): string {
@@ -12,14 +16,14 @@ export function model(initials: string): string {
  * 05 to 07 are auxiliary channels reached from the footer and ⌘K.
  */
 export const channels: readonly Channel[] = [
-  { href: "/", label: "Home", ch: "00" },
-  { href: "/projects", label: "Projects", ch: "01" },
-  { href: "/work", label: "Experience", ch: "02" },
-  { href: "/lab", label: "Lab", ch: "03" },
-  { href: "/about", label: "About", ch: "04" },
-  { href: "/now", label: "Now", ch: "05" },
-  { href: "/ask", label: "Ask", ch: "06" },
-  { href: "/resume", label: "Resume", ch: "07" },
+  { href: "/", label: "Home", ch: "00", short: "Home" },
+  { href: "/projects", label: "Projects", ch: "01", short: "Projects" },
+  { href: "/work", label: "Experience", ch: "02", short: "Work" },
+  { href: "/lab", label: "Lab", ch: "03", short: "Lab" },
+  { href: "/about", label: "About", ch: "04", short: "About" },
+  { href: "/now", label: "Now", ch: "05", short: "Now" },
+  { href: "/ask", label: "Ask", ch: "06", short: "Ask" },
+  { href: "/resume", label: "Resume", ch: "07", short: "Resume" },
 ];
 
 /** The selector's detents, in order: Home then the four primary channels. */

@@ -17,9 +17,20 @@ const REACH = 160;
  * and pulsing as that preset's printed lamp says. One lamp on the page, not
  * one per preset; every other slot keeps its printed lamp.
  */
-export function PresetLamp() {
+export function PresetLamp({
+  attr = "data-knob-item",
+  within = "",
+}: {
+  /** The attribute numbering the presets (the console's strips use `data-index`). */
+  attr?: string;
+  /** The container the presets are in. */
+  within?: string;
+} = {}) {
   const ready = useIdleReady(2500);
   const scene = usePrefs().scene;
+  const place = React.useEffectEvent(
+    (index: number) => `${within} [${attr}="${index}"]`
+  );
 
   React.useEffect(() => {
     if (!ready) return;
@@ -51,7 +62,7 @@ export function PresetLamp() {
         if (cancelled) return;
         const follow = (index: number) => {
           const next = document.querySelector<HTMLElement>(
-            `[data-knob-item="${index}"] [data-lamp-slot]`
+            `${place(index)} [data-lamp-slot]`
           );
           if (next === slot) return;
           leave();
