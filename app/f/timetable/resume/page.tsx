@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { ResumeDocument } from "@/flavors/timetable/components/resume/resume-document";
+import { Canopy } from "@/flavors/timetable/components/site/furniture";
 import { Page } from "@/flavors/timetable/components/site/page";
-import { PageHeader } from "@/flavors/timetable/components/ui";
 
 import { sitePage } from "@/content/site";
 import { pageMetadata } from "@/lib/metadata";
@@ -20,7 +20,7 @@ export default async function ResumePage() {
   return (
     <Page>
       <div data-print="hide">
-        <PageHeader
+        <Canopy
           platform="7"
           kicker="Printed guide"
           title={page.title}

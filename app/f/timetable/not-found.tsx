@@ -7,11 +7,9 @@ import { SceneView } from "@/flavors/timetable/components/site/scene-view";
 import { BufferPoster } from "@/flavors/timetable/components/site/view-posters";
 import { Container } from "@/flavors/timetable/components/ui";
 import { platforms } from "@/flavors/timetable/content";
+import { notInService } from "@/flavors/timetable/lib/not-in-service";
 
-export const metadata: Metadata = {
-  title: "Not in service",
-  robots: { index: false },
-};
+export const metadata: Metadata = notInService;
 
 /** A 404 as a platform with no service: the board says so, the list says where to go. */
 export default function NotFound() {

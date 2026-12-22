@@ -8,13 +8,34 @@ import {
 } from "@/flavors/timetable/lib/board";
 import {
   asSceneRoute,
-  fitDistance,
   HOUSING,
   MINI_H,
-  poseFrame,
   poses,
   type SceneRoute,
 } from "@/flavors/timetable/lib/scene/poses";
+import {
+  distanceFor,
+  FOV,
+  framing,
+  PIVOT_Y,
+  RAIL,
+  RAIL_LENGTH,
+  ROD,
+} from "@/flavors/timetable/lib/scene/projection";
+import {
+  BEZEL,
+  bezelQuads,
+  bottomOf,
+  faceQuad,
+  PLATE,
+  plateRunX,
+  RIM,
+  stripeQuad,
+  trayQuads,
+  Z,
+  type Quad,
+} from "@/flavors/timetable/lib/scene/sign";
+import { springStep, type Spring } from "@/flavors/timetable/lib/scene/spring";
 import { flutter } from "@/flavors/timetable/lib/sound/flutter";
 import { useFrame } from "@react-three/fiber";
 import {
@@ -23,6 +44,7 @@ import {
   Color,
   CylinderGeometry,
   DirectionalLight,
+  Float32BufferAttribute,
   Group,
   HemisphereLight,
   InstancedMesh,
@@ -33,6 +55,7 @@ import {
   PerspectiveCamera,
   PlaneGeometry,
 } from "three";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
 import { kick, motionOn, settle, tween } from "@/lib/scene/clock";
 import { tokenColor, watchTheme } from "@/lib/scene/colors";
@@ -49,74 +72,90 @@ import { SceneMonitor } from "@/components/semantic/scene/scene-monitor";
 
 import { createExtras } from "./extras";
 import { createModules, sharedAtlas, turnModules } from "./flaps";
-import { glyphGeometry, sharedGlyphs, type GlyphRun } from "./views/glyphs";
+import {
+  glyphGeometry,
+  inkMaterial,
+  sharedGlyphs,
+  type GlyphRun,
+} from "./views/glyphs";
 
 const { W, H, D, rodX } = HOUSING;
-const ROD = 6;
-const FOV = 26;
 /** One flap falls in this long; a real Solari module is close to 20 per second. */
 const FLIP = 0.055;
 
-type Spring = { x: number; v: number };
-const spring = (s: Spring, target: number, k: number, damp: number) => {
-  s.v = (s.v + (target - s.x) * k) * damp;
-  s.x += s.v;
-  return Math.abs(s.v) > 1e-5 || Math.abs(target - s.x) > 1e-4;
-};
+const moving = (s: Spring, target: number) =>
+  Math.abs(s.v) > 1e-5 || Math.abs(target - s.x) > 1e-4;
 
 const fontFamily = () =>
   getComputedStyle(document.documentElement)
     .getPropertyValue("--font-overpass-mono")
     .trim() || "ui-monospace, monospace";
 
-/** Lettering size on the housing face, in scene units (cell width, height). */
-const PLATE_W = 0.07;
-const PLATE_H = 0.105;
-const PLATE_INSET = 0.2;
+/** A flat quad in the sign's plane at depth `z`. */
+function quadGeometry({ x0, y0, x1, y1 }: Quad, z: number) {
+  const plane = new PlaneGeometry(x1 - x0, y1 - y0);
+  plane.translate((x0 + x1) / 2, (y0 + y1) / 2, z);
+  return plane;
+}
+
+/** A box over a quad, from the housing's face out to `depth`. */
+function barGeometry({ x0, y0, x1, y1 }: Quad, depth: number) {
+  const box = new BoxGeometry(x1 - x0, y1 - y0, depth);
+  box.translate((x0 + x1) / 2, (y0 + y1) / 2, D / 2 + depth / 2);
+  return box;
+}
+
+const merged = (parts: BufferGeometry[]) => {
+  const geometry = mergeGeometries(parts) ?? new BufferGeometry();
+  for (const part of parts) part.dispose();
+  return geometry;
+};
+
+/** The face inside the bezel, shaded top to bottom by vertex colour. */
+function faceGeometry(mini: boolean, top: Color, bottom: Color) {
+  const quad = faceQuad(mini);
+  const plane = quadGeometry(quad, Z.face);
+  const position = plane.getAttribute("position");
+  const colours: number[] = [];
+  const c = new Color();
+  for (let i = 0; i < position.count; i++) {
+    const k = (position.getY(i) - quad.y0) / (quad.y1 - quad.y0);
+    c.copy(bottom).lerp(top, k);
+    colours.push(c.r, c.g, c.b);
+  }
+  plane.setAttribute("color", new Float32BufferAttribute(colours, 3));
+  return plane;
+}
 
 /**
- * The housing face's small lettering, platform plate on the left and owner
- * handle on the right, printed from the flap atlas (one mesh, never canvas
- * text of its own). The plate is re-laid when the route changes.
+ * The housing face's lettering, platform plate on the left and owner handle
+ * on the right, printed in one ink from the flap atlas (one mesh, never
+ * canvas text of its own). The plate is re-laid when the route changes.
  */
 function createPlate(handle: string) {
-  const material = new MeshBasicMaterial({
-    map: sharedAtlas().texture,
-    color: "#9aa4ad",
-  });
+  const { material, ink } = inkMaterial("#9aa4ad");
   const mesh = new Mesh(new BufferGeometry(), material);
-  mesh.raycast = () => {};
   let last = "";
   const lay = (plate: string) => {
     if (plate === last) return;
     last = plate;
     const run = (text: string, edge: -1 | 1): GlyphRun => {
-      const gap = PLATE_W * 0.14;
-      const n = toDrum(text).length;
-      const span = n * PLATE_W + Math.max(0, n - 1) * gap;
+      const { x, gap } = plateRunX(toDrum(text).length, edge);
       return {
         text,
-        w: PLATE_W,
-        h: PLATE_H,
+        w: PLATE.w,
+        h: PLATE.h,
         gap,
-        matrix: new Matrix4().makeTranslation(
-          edge * (W / 2 - PLATE_INSET - span / 2),
-          0,
-          0
-        ),
+        matrix: new Matrix4().makeTranslation(x, 0, 0),
       };
     };
     mesh.geometry.dispose();
     mesh.geometry = glyphGeometry([run(plate, -1), run(handle, 1)]);
   };
-  return {
-    mesh,
-    lay,
-    dispose() {
-      mesh.geometry.dispose();
-      material.dispose();
-    },
+  const setInk = (colour: string) => {
+    ink.set(colour);
   };
+  return { mesh, lay, setInk };
 }
 
 export function createWorld(handle: string) {
@@ -125,81 +164,121 @@ export function createWorld(handle: string) {
   const sun = new DirectionalLight(0xffffff, 1.6);
   sun.position.set(3, 5, 6);
   root.add(sun);
+  // A low fill from the left, so the bezel's far edge never goes flat.
+  const fill = new DirectionalLight(0xffffff, 0.45);
+  fill.position.set(-5, 1, 4);
+  root.add(fill);
 
-  // The pivot sits where the rods meet the ceiling, so drags swing the sign.
+  // The rail runs across the slot, parallel to the sign at rest (the route's
+  // turn), and stays put while the sign swings under it.
+  const railMaterial = new MeshStandardMaterial({
+    roughness: 0.45,
+    metalness: 0.55,
+  });
+  const rail = new Mesh(new BoxGeometry(RAIL_LENGTH, RAIL, RAIL), railMaterial);
+  rail.position.y = PIVOT_Y;
+  root.add(rail);
+
+  // The pivot is the rail, so drags swing the sign about it.
   const pivot = new Group();
-  pivot.position.y = H / 2 + ROD;
+  pivot.position.y = PIVOT_Y;
   root.add(pivot);
   const sign = new Group();
-  sign.position.y = -(H / 2 + ROD);
+  sign.position.y = -PIVOT_Y;
   pivot.add(sign);
 
-  const housing = new Mesh(
-    new BoxGeometry(W, H, D),
-    new MeshStandardMaterial({
-      color: "#1b2025",
-      roughness: 0.5,
-      metalness: 0.45,
-    })
-  );
+  const housingMaterial = new MeshStandardMaterial({
+    roughness: 0.5,
+    metalness: 0.4,
+  });
+  const housing = new Mesh(new BoxGeometry(W, H, D), housingMaterial);
   sign.add(housing);
 
-  const face = new Mesh(
-    new PlaneGeometry(W, H),
-    new MeshBasicMaterial({ color: "#1b2025" })
-  );
-  face.position.z = D / 2 + 0.001;
-  face.raycast = () => {};
+  const bezelMaterial = new MeshStandardMaterial({
+    roughness: 0.38,
+    metalness: 0.55,
+  });
+  const bezel = new Mesh(new BufferGeometry(), bezelMaterial);
+  sign.add(bezel);
+
+  const faceMaterial = new MeshBasicMaterial({ vertexColors: true });
+  const face = new Mesh(new BufferGeometry(), faceMaterial);
   sign.add(face);
 
-  // The lettering sits on the housing's top edge, which stays put when mini.
+  const trayMaterial = new MeshBasicMaterial();
+  const trays = new Mesh(new BufferGeometry(), trayMaterial);
+  sign.add(trays);
+
+  const rimMaterial = new MeshBasicMaterial();
+  const rim = new Mesh(quadGeometry(RIM, Z.rim), rimMaterial);
+  sign.add(rim);
+
   const plate = createPlate(handle);
-  plate.mesh.position.set(0, H / 2 - 0.22, D / 2 + 0.0015);
+  plate.mesh.position.set(0, PLATE.y, Z.print);
   sign.add(plate.mesh);
 
-  const stripeMaterial = new MeshBasicMaterial({ color: "#39424a" });
-  const stripe = new Mesh(new PlaneGeometry(W - 0.4, 0.05), stripeMaterial);
-  stripe.position.set(0, -H / 2 + 0.2, D / 2 + 0.002);
+  const stripeMaterial = new MeshBasicMaterial();
+  const stripe = new Mesh(new BufferGeometry(), stripeMaterial);
   sign.add(stripe);
 
   const rodMaterial = new MeshStandardMaterial({
     roughness: 0.4,
     metalness: 0.6,
   });
+  const rodLength = ROD + RAIL / 2;
   const rods = new InstancedMesh(
-    new CylinderGeometry(0.022, 0.022, ROD, 10),
+    new CylinderGeometry(0.022, 0.022, rodLength, 10),
     rodMaterial,
     2
   );
   [-rodX, rodX].forEach((x, i) =>
-    rods.setMatrixAt(i, new Matrix4().makeTranslation(x, H / 2 + ROD / 2, 0))
+    rods.setMatrixAt(
+      i,
+      new Matrix4().makeTranslation(x, H / 2 + rodLength / 2, 0)
+    )
   );
   sign.add(rods);
 
   const atlas = sharedAtlas();
   const flaps = createModules(atlas.texture);
   const modules = new Group();
-  modules.position.z = D / 2 + 0.003;
+  modules.position.z = Z.module;
   modules.add(...flaps.meshes);
   sign.add(modules);
 
-  const extras = createExtras(rodMaterial, H / 2 + ROD);
+  const extras = createExtras(rodMaterial, PIVOT_Y);
   sign.add(extras.root);
 
-  let mini = false;
-  /** A mini board: the housing shortens from the top down, one row stays. */
+  for (const mesh of [rail, housing, bezel, face, trays, rim, plate.mesh]) {
+    mesh.raycast = () => {};
+  }
+  stripe.raycast = () => {};
+  rods.raycast = () => {};
+
+  const faceTop = new Color("#1e2429");
+  const faceBottom = new Color("#161a1e");
+  let mini: boolean | null = null;
+  /** Lays the face for a full or a mini board (short from the top down). */
   function setMini(next: boolean) {
     if (next === mini) return;
     mini = next;
-    const scale = mini ? MINI_H / H : 1;
-    const lift = mini ? (H - MINI_H) / 2 : 0;
-    housing.scale.y = scale;
-    housing.position.y = lift;
-    face.scale.y = scale;
-    face.position.y = lift;
-    stripe.position.y = (mini ? H / 2 - MINI_H : -H / 2) + 0.2;
+    housing.scale.y = mini ? MINI_H / H : 1;
+    housing.position.y = (H / 2 + bottomOf(mini)) / 2;
+    bezel.geometry.dispose();
+    bezel.geometry = merged(
+      bezelQuads(mini).map((q) => barGeometry(q, BEZEL.depth))
+    );
+    face.geometry.dispose();
+    face.geometry = faceGeometry(mini, faceTop, faceBottom);
+    trays.geometry.dispose();
+    trays.geometry = merged(
+      trayQuads(mini).map((q) => quadGeometry(q, Z.tray))
+    );
+    stripe.geometry.dispose();
+    stripe.geometry = quadGeometry(stripeQuad(mini), Z.print);
     flaps.setRowHidden(1, mini);
   }
+  setMini(false);
 
   let font = fontFamily();
   atlas.draw(font);
@@ -212,35 +291,46 @@ export function createWorld(handle: string) {
     })
     .catch(() => {});
 
-  const colours = () => {
-    rodMaterial.color.set(tokenColor("--color-ink", "#14191e"));
-    lineColours = Array.from({ length: 6 }, (_, i) =>
-      tokenColor(`--color-line-${i + 1}`, "#39424a")
-    );
-    kick();
-  };
-  let lineColours: string[] = [];
-  colours();
-
-  const homeFrame = poseFrame(poses.home);
-  const base = {
-    yaw: poses.home.yaw,
-    pitch: poses.home.pitch,
-    fit: poses.home.fit,
-    cx: homeFrame.center[0],
-    cy: homeFrame.center[1],
-    fw: homeFrame.size[0],
-    fh: homeFrame.size[1],
-  };
-  const yaw: Spring = { x: base.yaw, v: 0 };
-  const pitch: Spring = { x: base.pitch, v: 0 };
-  const stripeTarget = new Color("#39424a");
-
   let route: SceneRoute | null = null;
   let label = "";
   let line: number | null = null;
   let time = 0;
   let noticeUntil = 0;
+  let lineColours: string[] = [];
+  let stripeRest = "#39424a";
+
+  const colours = () => {
+    housingMaterial.color.set(tokenColor("--color-housing", "#1b2025"));
+    bezelMaterial.color.set(tokenColor("--color-bezel", "#262d33"));
+    trayMaterial.color.set(tokenColor("--color-tray", "#0c0f12"));
+    rimMaterial.color.set(tokenColor("--color-rim", "#3a434b"));
+    railMaterial.color.set(tokenColor("--color-rail", "#14191e"));
+    rodMaterial.color.set(tokenColor("--color-rail", "#14191e"));
+    plate.setInk(tokenColor("--color-plate-ink", "#9aa4ad"));
+    faceTop.set(tokenColor("--color-face-top", "#1e2429"));
+    faceBottom.set(tokenColor("--color-face-bottom", "#161a1e"));
+    face.geometry.dispose();
+    face.geometry = faceGeometry(mini ?? false, faceTop, faceBottom);
+    stripeRest = tokenColor("--color-stripe", "#39424a");
+    if (line === null) stripeMaterial.color.set(stripeRest);
+    lineColours = Array.from({ length: 6 }, (_, i) =>
+      tokenColor(`--color-line-${i + 1}`, stripeRest)
+    );
+    kick();
+  };
+
+  const homeFrame = framing(poses.home);
+  const base = {
+    yaw: poses.home.yaw,
+    pitch: poses.home.pitch,
+    cx: homeFrame.cx,
+    cy: homeFrame.cy,
+    fw: homeFrame.w,
+    fh: homeFrame.h,
+  };
+  const yaw: Spring = { x: base.yaw, v: 0 };
+  const pitch: Spring = { x: base.pitch, v: 0 };
+  const stripeTarget = new Color();
 
   function setBoard(next: string) {
     if (next === label) return;
@@ -283,20 +373,19 @@ export function createWorld(handle: string) {
     if (state.route !== route) {
       route = asSceneRoute(state.route);
       const pose = poses[route];
-      const frame = poseFrame(pose);
+      const frame = framing(pose);
       tween(base, {
         yaw: pose.yaw,
         pitch: pose.pitch,
-        fit: pose.fit,
-        cx: frame.center[0],
-        cy: frame.center[1],
-        fw: frame.size[0],
-        fh: frame.size[1],
+        cx: frame.cx,
+        cy: frame.cy,
+        fw: frame.w,
+        fh: frame.h,
       });
       plate.lay(pose.plate);
-      if (!!pose.mini !== mini) {
+      if (Boolean(pose.mini) !== mini) {
         // Re-lay the board for the new face on the next setBoard.
-        setMini(!!pose.mini);
+        setMini(Boolean(pose.mini));
         label = "";
       }
       extras.show(pose.extra ?? null);
@@ -321,7 +410,9 @@ export function createWorld(handle: string) {
     const nextLine = lit?.line ?? null;
     if (nextLine !== line) {
       line = nextLine;
-      stripeTarget.set(line ? (lineColours[line - 1] ?? "#39424a") : "#39424a");
+      stripeTarget.set(
+        line ? (lineColours[line - 1] ?? stripeRest) : stripeRest
+      );
       tween(stripeMaterial.color, {
         r: stripeTarget.r,
         g: stripeTarget.g,
@@ -332,13 +423,12 @@ export function createWorld(handle: string) {
     }
   }
 
-  update(sceneStore.getState());
-
   /**
    * Theme, store and the ask notice, bound while the indicator is mounted.
-   * Attaching again (a remount) first catches up with whatever changed
-   * meanwhile; detaching also frees the GPU copies (the session's flap
-   * atlas stays), which three.js uploads again on a later attach.
+   * The first attach reads the store (never during render, so no store
+   * write lands inside React's render); attaching again (a remount) catches
+   * up with whatever changed meanwhile. Detaching also frees the GPU copies
+   * (the session's flap atlas stays), which three.js uploads again later.
    */
   function attach() {
     colours();
@@ -396,26 +486,28 @@ export function createWorld(handle: string) {
       (lean ? -input.py * 0.05 : 0) +
       (live ? input.tiltY * 0.3 : 0);
     if (live) {
-      busy = spring(yaw, yawTarget, input.dragging ? 0.2 : 0.05, 0.88) || busy;
-      busy = spring(pitch, pitchTarget, 0.05, 0.88) || busy;
+      springStep(yaw, yawTarget, input.dragging ? 0.2 : 0.05, 0.88, delta);
+      springStep(pitch, pitchTarget, 0.05, 0.88, delta);
+      busy = moving(yaw, yawTarget) || moving(pitch, pitchTarget) || busy;
     } else {
       yaw.x = yawTarget;
       yaw.v = 0;
       pitch.x = pitchTarget;
       pitch.v = 0;
     }
+    // The swing's sideways lean follows the turn's speed (per 60Hz frame).
     pivot.rotation.set(pitch.x, yaw.x, clamp(-yaw.v * 1.4, -0.12, 0.12));
+    rail.rotation.set(base.pitch, base.yaw, 0);
 
     busy = extras.frame(delta, live) || busy;
 
     const aspect = width / Math.max(1, height);
-    const fit = clamp(base.fit, 0.3, 1);
     camera.fov = FOV;
     camera.aspect = aspect;
     camera.position.set(
       base.cx,
       base.cy,
-      fitDistance([(base.fw * 1.08) / fit, (base.fh * 1.5) / fit], FOV, aspect)
+      distanceFor(base.fw, base.fh, aspect)
     );
     camera.lookAt(base.cx, base.cy, 0);
     camera.updateProjectionMatrix();

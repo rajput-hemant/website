@@ -36,6 +36,9 @@
   --color-lcd-ink-2: light-dark(#384030, #8e9c6e);
   --color-lcd-glow: light-dark(transparent, rgb(201 215 162 / 0.09));
   --color-alarm: light-dark(#a3281c, #ff7a66);
+  /* Meter segments: a green LED, on a well that is always dark. */
+  --color-meter: #8fcf4e;
+  --color-meter-well: #121410;
 }
 
 @theme {
@@ -76,6 +79,8 @@
   :root {
     color-scheme: light dark;
     --header-height: 4rem;
+    /* The channel select bank fixed along the bottom edge. */
+    --bank-height: 4.25rem;
     --shadow-k: 0.32;
     -webkit-text-size-adjust: 100%;
   }
@@ -94,6 +99,7 @@
     background: var(--color-plate);
     scrollbar-gutter: stable;
     scroll-padding-top: calc(var(--header-height) + 1rem);
+    scroll-padding-bottom: calc(var(--bank-height) + 1rem);
   }
 
   /* Powder-coat grain: static noise, never animated. */
@@ -116,6 +122,7 @@
 
   body {
     min-height: 100svh;
+    padding-bottom: calc(var(--bank-height) + env(safe-area-inset-bottom));
     background: var(--color-plate);
     color: var(--color-ink);
     font-family: var(--font-sans);
@@ -235,6 +242,62 @@
     opacity: 0.55;
   }
 
+  /* The select bank: a strip of the plate along the bottom edge. */
+  .select-bank {
+    height: calc(var(--bank-height) + env(safe-area-inset-bottom));
+    padding-bottom: env(safe-area-inset-bottom);
+    background: var(--color-plate);
+    box-shadow:
+      0 -1px 0 var(--color-seam),
+      inset 0 1px 0 var(--color-hi),
+      0 -12px 24px -18px rgb(0 0 0 / 0.35);
+  }
+
+  /* A select key: a lamp over its legend, sunk when it is the channel you are on. */
+  .select-key {
+    display: flex;
+    height: 100%;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    margin-block: 0.5rem;
+    max-height: calc(var(--bank-height) - 1rem);
+    border-radius: var(--radius-key);
+    background: linear-gradient(var(--color-key-a), var(--color-key-b));
+    box-shadow:
+      inset 0 1px 0 var(--color-hi),
+      0 0 0 1px var(--color-seam),
+      0 2px 4px -1px rgb(0 0 0 / 0.18);
+    font-family: var(--font-display);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--color-ink);
+    white-space: nowrap;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+      transform 80ms var(--ease-out),
+      box-shadow 80ms var(--ease-out);
+  }
+
+  .select-key:active,
+  .select-key[aria-current="page"] {
+    transform: translateY(1px);
+    box-shadow:
+      inset 0 1px 0 var(--color-hi),
+      0 0 0 1px var(--color-seam),
+      inset 0 2px 4px rgb(0 0 0 / 0.16);
+  }
+
+  @media (width >= 48rem) {
+    .select-key {
+      font-size: 0.75rem;
+    }
+  }
+
   .key-sm {
     min-height: 1.875rem;
     padding: 0 0.6875rem;
@@ -270,8 +333,11 @@
       0 0 10px 2px color-mix(in srgb, var(--color-signal) 55%, transparent);
   }
 
+  /* A blink, not a fade: two repaints a cycle instead of one a frame, so a
+     work-in-progress lamp never keeps the compositor busy (measured on
+     /projects: a smooth pulse held the bench's first pixel copy 6 to 18s). */
   .led[data-pulse] {
-    animation: led-pulse 1.8s ease-in-out infinite;
+    animation: led-pulse 1.8s steps(1, end) infinite;
   }
 
   @media (hover: hover) and (pointer: fine) {
@@ -393,7 +459,7 @@
 
   .jewel[data-pulse],
   .jewel-halo[data-pulse] {
-    animation: led-pulse 1.8s ease-in-out infinite;
+    animation: led-pulse 1.8s steps(1, end) infinite;
   }
 
   /* The live lamp's pulse is this CSS halo, so the GL canvas renders nothing. */
@@ -528,6 +594,563 @@
     }
   }
 
+  /* ---------------------------------------------------------------------
+     The console (/projects): channel strips side by side, flat
+     on the plate so the row stays one cheap scrolling layer.
+     ------------------------------------------------------------------ */
+  .console {
+    position: relative;
+  }
+
+  .console-row {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(6.75rem, 1fr);
+    gap: 0;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 0.75rem;
+    padding: 0.75rem;
+    border-radius: var(--radius-mod);
+    background:
+      linear-gradient(
+        180deg,
+        rgb(255 255 255 / 0.05),
+        transparent 30%,
+        rgb(0 0 0 / 0.06)
+      ),
+      var(--color-plate-2);
+    box-shadow:
+      inset 0 1px 0 var(--color-hi),
+      0 0 0 1px var(--color-seam),
+      0 24px 40px -30px rgb(0 0 0 / 0.55);
+    scrollbar-width: thin;
+  }
+
+  .strip {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 0.75rem 0.625rem 0.625rem;
+    scroll-snap-align: start;
+    transition: opacity 200ms var(--ease-out);
+  }
+
+  /* Milled seams between strips. */
+  .strip + .strip::before {
+    content: "";
+    position: absolute;
+    inset-block: 0.5rem;
+    left: 0;
+    width: 1px;
+    background: var(--color-seam);
+    box-shadow: 1px 0 0 var(--color-hi);
+  }
+
+  .strip-gear {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 0.75rem;
+    order: 1;
+  }
+
+  .strip-body {
+    display: grid;
+    flex: 1;
+    grid-template-columns: 0.625rem 1fr;
+    gap: 0.625rem;
+    min-height: 13rem;
+  }
+
+  /* The meter: one segment per tool in the stack, lit from the bottom. */
+  .strip-meter {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 3px;
+    padding: 3px;
+    border-radius: 3px;
+    background: var(--color-meter-well);
+    box-shadow: inset 0 1px 3px rgb(0 0 0 / 0.6);
+  }
+
+  .strip-meter > li {
+    flex: 1;
+    border-radius: 1px;
+    background: rgb(255 255 255 / 0.06);
+  }
+
+  .strip-meter > li[data-lit] {
+    background: color-mix(in oklab, var(--color-meter) 45%, transparent);
+    transition: background-color 160ms var(--ease-out) calc(var(--s) * 28ms);
+  }
+
+  .strip-meter > li[data-lit][data-peak] {
+    --color-meter: var(--color-signal);
+  }
+
+  .strip:is(:hover, :focus-within, [data-knob-active])
+    .strip-meter
+    > li[data-lit] {
+    background: var(--color-meter);
+    box-shadow: 0 0 6px color-mix(in oklab, var(--color-meter) 70%, transparent);
+  }
+
+  /* The fader: a slot, the year scale beside it, the cap at the project's year. */
+  .strip-fader {
+    position: relative;
+  }
+
+  .strip-slot,
+  .fader-slot {
+    position: absolute;
+    inset-block: 0.75rem;
+    left: 50%;
+    width: 5px;
+    translate: -50% 0;
+    border-radius: 3px;
+    background: var(--color-plate-lo);
+    box-shadow:
+      inset 0 1px 2px rgb(0 0 0 / 0.65),
+      0 1px 0 var(--color-hi);
+  }
+
+  .strip-scale {
+    position: absolute;
+    inset-block: calc(0.75rem + 0.75rem);
+    right: 0;
+    width: 0.5rem;
+  }
+
+  .strip-scale > span {
+    position: absolute;
+    right: 0;
+    bottom: calc(var(--at) * 100%);
+    width: 100%;
+    height: 1px;
+    background: var(--color-ink-3);
+  }
+
+  .strip-cap,
+  .fader-cap {
+    --cap-h: 1.5rem;
+    position: absolute;
+    left: 50%;
+    bottom: calc(0.75rem + var(--fader) * (100% - 1.5rem - var(--cap-h)));
+    width: 2.375rem;
+    height: var(--cap-h);
+    translate: -50% 0;
+    border-radius: 4px;
+    background:
+      linear-gradient(
+        transparent calc(50% - 1px),
+        #f1eee6 calc(50% - 1px) calc(50% + 1px),
+        transparent calc(50% + 1px)
+      ),
+      repeating-linear-gradient(
+        transparent 0 3px,
+        rgb(255 255 255 / 0.07) 3px 4px
+      ),
+      linear-gradient(#3a3a37, #131312);
+    box-shadow:
+      0 1px 0 rgb(255 255 255 / 0.18) inset,
+      0 3px 0 #0a0a09,
+      0 6px 10px -2px rgb(0 0 0 / 0.5);
+    transition: bottom 420ms var(--ease-detent);
+  }
+
+  .strip:is(:hover, :focus-within, [data-knob-active]) .strip-cap {
+    translate: -50% -2px;
+  }
+
+  /* Muted (filtered out): the fader drops, the meter goes dark, the strip narrows. */
+  .strip[data-muted] {
+    opacity: 0.42;
+  }
+
+  .strip[data-muted] .strip-cap {
+    bottom: 0.75rem;
+  }
+
+  .strip[data-muted] .strip-meter > li[data-lit] {
+    background: rgb(255 255 255 / 0.06);
+    box-shadow: none;
+  }
+
+  .strip[data-muted] .strip-key[data-mute] .led,
+  .led.led-mute[data-on] {
+    background: #e0533c;
+    box-shadow: 0 0 6px rgb(224 83 60 / 0.6);
+  }
+
+  .strip:is(:hover, :focus-within, [data-knob-active])
+    .strip-key[data-solo]
+    .led {
+    background: var(--color-signal);
+  }
+
+  .strip-key {
+    display: inline-flex;
+    height: 1.75rem;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    border-radius: 5px;
+    background: linear-gradient(var(--color-key-a), var(--color-key-b));
+    box-shadow:
+      inset 0 1px 0 var(--color-hi),
+      0 0 0 1px var(--color-seam),
+      0 1px 2px rgb(0 0 0 / 0.18);
+    font-family: var(--font-display);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+  }
+
+  .strip-key .led {
+    width: 5px;
+    height: 5px;
+  }
+
+  /* The scribble strip: white tape with the channel's name, the strip's link. */
+  .scribble {
+    order: 2;
+    display: grid;
+    gap: 0.25rem;
+    min-height: 4.25rem;
+    align-content: start;
+    padding: 0.5rem 0.5rem 0.4375rem;
+    border-radius: 3px;
+    background: #efece4;
+    color: #1a1a18;
+    box-shadow:
+      0 0 0 1px rgb(0 0 0 / 0.12),
+      0 1px 2px rgb(0 0 0 / 0.18);
+    text-decoration: none;
+    outline-offset: 3px;
+  }
+
+  /* The link covers the whole strip: Solo is a click anywhere on it. */
+  .scribble::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: var(--radius-key);
+  }
+
+  .scribble-name {
+    font-family: var(--font-display);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    line-height: 1.1;
+    letter-spacing: 0.01em;
+    overflow-wrap: anywhere;
+  }
+
+  .scribble-year {
+    font-family: var(--font-display);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    color: #4b4944;
+  }
+
+  .strip[data-knob-active] {
+    background: color-mix(in oklab, var(--color-signal) 7%, transparent);
+    border-radius: 8px;
+    box-shadow: inset 0 0 0 1px
+      color-mix(in oklab, var(--color-ink) 22%, transparent);
+  }
+
+  /* The master section's fader: the native range input lies over the slot. */
+  .fader {
+    width: 3.5rem;
+  }
+
+  .fader-input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: ns-resize;
+    writing-mode: vertical-lr;
+    direction: rtl;
+    touch-action: none;
+  }
+
+  .fader:has(.fader-input:focus-visible) {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 3px;
+    border-radius: 6px;
+  }
+
+  /* The soloed strip: the console's strip, widened into the detail page's rack. */
+  .solo-rack {
+    display: grid;
+    gap: 1rem;
+  }
+
+  .strip-gear.strip-solo {
+    padding: 0.875rem;
+    border-radius: var(--radius-mod);
+    background: var(--color-plate-2);
+    box-shadow:
+      inset 0 1px 0 var(--color-hi),
+      0 0 0 1px var(--color-seam),
+      0 20px 34px -28px rgb(0 0 0 / 0.55);
+  }
+
+  .strip-solo .strip-body {
+    grid-template-columns: 0.875rem 1fr;
+    min-height: 15rem;
+  }
+
+  .strip-solo .strip-meter > li[data-lit] {
+    background: var(--color-meter);
+    box-shadow: 0 0 6px color-mix(in oklab, var(--color-meter) 70%, transparent);
+  }
+
+  .strip-solo .strip-cap {
+    width: 3rem;
+  }
+
+  /* The tape: each section is a take, numbered at the head. */
+  .tape-section {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 1rem;
+    padding-block: 1.75rem;
+    scroll-margin-top: calc(var(--header-height) + 9.5rem);
+  }
+
+  .tape-section + .tape-section {
+    border-top: 1px dashed var(--color-seam);
+  }
+
+  .tape-mark {
+    padding-top: 0.25rem;
+  }
+
+  @media (width < 64rem) {
+    .tape-section {
+      scroll-margin-top: calc(var(--header-height) + 1rem);
+    }
+  }
+
+  /* The jog wheel: the poster is a turned platter, the 3D wheel its face. */
+  .jog-poster {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background:
+      radial-gradient(circle at 50% 22%, #6f6c66 0 5%, transparent 5.5%),
+      repeating-conic-gradient(
+        from 0deg,
+        rgb(255 255 255 / 0.06) 0 2.5deg,
+        transparent 2.5deg 5deg
+      ),
+      radial-gradient(circle, #2f2e2b 0 58%, #1a1918 60% 100%);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.14),
+      0 0 0 1px var(--color-seam),
+      0 8px 14px -6px rgb(0 0 0 / 0.55);
+  }
+
+  .jog-input {
+    width: 7.5rem;
+    accent-color: var(--color-ink);
+  }
+
+  .jog:has(+ label .jog-input:focus-visible) {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 3px;
+    border-radius: 50%;
+  }
+
+  /* The back panel's patch bay: skills are jacks, the work lights up. */
+  .jack-socket {
+    position: relative;
+    display: inline-block;
+    flex: none;
+    width: 1.125rem;
+    height: 1.125rem;
+    border-radius: 50%;
+    background: radial-gradient(
+      circle,
+      #0d0d0c 0 32%,
+      #8d8a82 36% 58%,
+      #c9c5bb 62% 100%
+    );
+    box-shadow:
+      0 0 0 1px var(--color-seam),
+      0 1px 2px rgb(0 0 0 / 0.35);
+  }
+
+  .jack {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.25rem;
+    padding: 0.25rem 0.625rem 0.25rem 0.375rem;
+    border-radius: 6px;
+    font-size: 0.875rem;
+    line-height: 1.2;
+    text-align: left;
+    transition: background-color 160ms var(--ease-out);
+  }
+
+  .jack:hover {
+    background: color-mix(in oklab, var(--color-ink) 6%, transparent);
+  }
+
+  .jack:focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 1px;
+  }
+
+  .jack[aria-pressed="true"] {
+    background: color-mix(in oklab, var(--color-signal) 14%, transparent);
+    box-shadow: inset 0 0 0 1px
+      color-mix(in oklab, var(--color-ink) 25%, transparent);
+  }
+
+  .jack[aria-pressed="true"] .jack-label {
+    font-weight: 600;
+  }
+
+  .patch-cable {
+    stroke: var(--color-ink);
+  }
+
+  .patch-output {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 0.625rem;
+    transition: opacity 200ms var(--ease-out);
+  }
+
+  .patch-output a {
+    text-decoration: none;
+  }
+
+  .patch-output a:hover .font-medium {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .patch-output {
+    margin-inline: -0.375rem;
+    padding: 0.25rem 0.375rem;
+    border-radius: 5px;
+  }
+
+  .patch-output[data-lit] {
+    background: color-mix(in oklab, var(--color-signal) 16%, transparent);
+  }
+
+  /* The log's strip chart: gridded paper, one pen per category. */
+  .chart-paper {
+    --label: 5.5rem;
+    position: relative;
+    display: grid;
+    gap: 0.375rem;
+    padding: 0.625rem 0.875rem 0.75rem;
+    border-radius: 4px;
+    background:
+      repeating-linear-gradient(
+        90deg,
+        rgb(196 74 56 / 0.14) 0 1px,
+        transparent 1px 1.25rem
+      ),
+      repeating-linear-gradient(
+        0deg,
+        rgb(196 74 56 / 0.1) 0 1px,
+        transparent 1px 0.625rem
+      ),
+      #f3f0e6;
+    color: #22221f;
+    box-shadow: inset 0 1px 3px rgb(0 0 0 / 0.18);
+    overflow: hidden;
+  }
+
+  .chart-years {
+    position: relative;
+    height: 1rem;
+    margin-left: var(--label);
+  }
+
+  .chart-year {
+    position: absolute;
+    top: 0;
+    left: calc(var(--x) * 100%);
+    translate: -50% 0;
+    font-family: var(--font-display);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+  }
+
+  .chart-pens {
+    display: grid;
+    gap: 0.25rem;
+  }
+
+  .chart-pen {
+    display: grid;
+    grid-template-columns: var(--label) minmax(0, 1fr);
+    align-items: center;
+    height: 1.625rem;
+  }
+
+  .chart-pen-label {
+    font-family: var(--font-display);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+
+  .chart-trace {
+    position: relative;
+    height: 100%;
+  }
+
+  /* The pen's resting line. */
+  .chart-trace::before {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    bottom: 3px;
+    height: 1.5px;
+    background: #2b3a8c;
+  }
+
+  .chart-blip {
+    position: absolute;
+    bottom: 3px;
+    left: calc(var(--x) * 100%);
+    width: 7px;
+    height: calc(100% - 4px);
+    translate: -50% 0;
+    background: #2b3a8c;
+    clip-path: polygon(0 100%, 50% 0, 100% 100%, 78% 100%, 50% 30%, 22% 100%);
+  }
+
+  .chart-years::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    top: 0;
+    width: 2px;
+    height: 100vh;
+    background: rgb(196 74 56 / 0.55);
+  }
+
   /* Prose from the CMS. */
   .prose-plate {
     max-width: 64ch;
@@ -634,6 +1257,30 @@
   }
 }
 
+/* Solo: the strip on the console morphs into the detail page's rack. */
+::view-transition-group(.preset-morph) {
+  animation-duration: 320ms;
+  animation-timing-function: var(--ease-out);
+  z-index: 50;
+}
+
+::view-transition-group(select-bank) {
+  animation: none;
+  z-index: 100;
+}
+
+::view-transition-old(select-bank) {
+  display: none;
+}
+
+::view-transition-new(select-bank) {
+  animation: none;
+}
+
+[data-motion="off"]::view-transition-group(.preset-morph) {
+  animation-duration: 0s;
+}
+
 [data-motion="off"]::view-transition-new(.page-in) {
   animation: fade 140ms linear both;
 }
@@ -647,11 +1294,23 @@
 /* The live 3D knob hides the printed stand-in underneath it. */
 [data-knob-live] [data-knob-poster] {
   visibility: hidden;
+  /* Read by the poster's inline transition: it hides once the canvas has faded in. */
+  --poster-out: 160ms;
 }
 
 /* So does every live instrument on the bench. */
 [data-bench-live] [data-bench-poster] {
   visibility: hidden;
+  transition: visibility 0s linear 160ms;
+}
+
+/* A live part fades in over its printed poster instead of popping. */
+[data-motion="on"] [data-bench-host] > canvas,
+[data-motion="on"] [data-knob-host] > canvas {
+  transition: opacity 160ms var(--ease-out);
+  @starting-style {
+    opacity: 0;
+  }
 }
 
 @media print {
@@ -677,6 +1336,10 @@
   body {
     background: white;
     color: black;
+  }
+
+  body {
+    padding-bottom: 0;
   }
 }
 

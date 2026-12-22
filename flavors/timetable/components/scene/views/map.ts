@@ -1,5 +1,7 @@
+import { LINE_COLOURS } from "@/flavors/timetable/lib/network";
 import {
   BoxGeometry,
+  Color,
   CylinderGeometry,
   Euler,
   InstancedMesh,
@@ -8,6 +10,7 @@ import {
   Quaternion,
   Vector3,
 } from "three";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
 import { clamp } from "@/lib/scene/math";
 import { sceneStore, type SceneState } from "@/lib/scene/store";
@@ -42,7 +45,8 @@ function readMap(host: HTMLElement) {
   } catch {
     lines = [];
   }
-  return { width, here: [hx, hy] as const, lines };
+  const here: Point = [hx, hy];
+  return { width, here, lines };
 }
 
 function isLine(value: unknown): value is MapLine {
@@ -155,6 +159,8 @@ export function createTotem(host: HTMLElement): ViewObject {
 
 const CARS = 3;
 const CAR = { w: 30, h: 11, d: 11, gap: 4 };
+/** From the line's centre to the cars' centre: half the stroke, 1px, half a car. */
+const TRAIN_DROP = 3.5 + 1 + CAR.h / 2;
 
 /**
  * /work: a three-car train on the active role's line. Reading a line guide
@@ -166,19 +172,31 @@ export function createTrain(host: HTMLElement): ViewObject {
   const view = viewBoxCamera(map.width);
   const root = group();
   lights(root);
-  const body = standard({ metalness: 0.3 });
-  const band = standard({ roughness: 0.4 });
+  // Each car is the line's colour under a dark roof, with a window band.
+  const body = standard({ metalness: 0.2, roughness: 0.45 });
+  const roof = standard({ metalness: 0.4, roughness: 0.5 });
   const cars = new InstancedMesh(
     new BoxGeometry(CAR.w, CAR.h, CAR.d),
     body,
     CARS
   );
+  const roofGeometry = new BoxGeometry(CAR.w - 1, 2.4, CAR.d + 0.3);
+  roofGeometry.translate(0, CAR.h / 2 + 0.6, 0);
+  const windows = new BoxGeometry(CAR.w - 6, 3, CAR.d + 0.4);
+  windows.translate(0, 1.2, 0);
   const stripe = new InstancedMesh(
-    new BoxGeometry(CAR.w + 0.4, 3, CAR.d + 0.4),
-    band,
+    mergeGeometries([roofGeometry, windows]) ?? roofGeometry,
+    roof,
     CARS
   );
   root.add(cars, stripe);
+  let lineColours: string[] = [];
+  let lineNumber: number | null = null;
+  const paint = () => {
+    body.color.set(
+      lineNumber ? (lineColours[lineNumber - 1] ?? "#39424a") : "#39424a"
+    );
+  };
 
   const pos = Array.from({ length: CARS }, () => ({
     x: spring0(map.here[0]),
@@ -190,6 +208,12 @@ export function createTrain(host: HTMLElement): ViewObject {
   const update = (state: SceneState) => {
     const hovered = map.lines.find((l) => l.id === state.hovered);
     const line = hovered ?? map.lines.find((l) => l.id === state.active);
+    const item = line && state.items.find((i) => i.id === line.id);
+    const nextNumber = item?.line ?? null;
+    if (nextNumber !== lineNumber) {
+      lineNumber = nextNumber;
+      paint();
+    }
     if (!line) {
       targets = pos.map((_, i) => ({
         x: map.here[0] - i * (CAR.w + CAR.gap),
@@ -221,10 +245,15 @@ export function createTrain(host: HTMLElement): ViewObject {
   const one = new Vector3(1, 1, 1);
   const place = () => {
     pos.forEach((p, i) => {
-      // Tipped back so the roof shows, then turned along the track.
+      // Tipped back so the roof shows, then turned along the track; it runs
+      // just under the line, clear of the line's label above it.
       e.set(0.6, 0, p.a.x, "ZYX");
       q.setFromEuler(e);
-      v.set(p.x.x, -p.y.x + 3, 6);
+      v.set(
+        p.x.x + Math.sin(p.a.x) * TRAIN_DROP,
+        -p.y.x - Math.cos(p.a.x) * TRAIN_DROP,
+        6
+      );
       m.compose(v, q, one);
       cars.setMatrixAt(i, m);
       stripe.setMatrixAt(i, m);
@@ -255,8 +284,158 @@ export function createTrain(host: HTMLElement): ViewObject {
       return all(
         sceneStore.subscribe(update),
         themed((token) => {
-          body.color.set(token("--color-ink"));
-          band.color.set(token("--color-signal"));
+          lineColours = Array.from({ length: 6 }, (_, i) =>
+            token(`--color-line-${i + 1}`)
+          );
+          roof.color.set(token("--color-ink"));
+          paint();
+        })
+      );
+    },
+  };
+}
+
+type MapStation = { id: string; x: number; y: number; lines: number[] };
+
+function isStation(value: unknown): value is MapStation {
+  if (typeof value !== "object" || value === null) return false;
+  return (
+    "id" in value &&
+    typeof value.id === "string" &&
+    "x" in value &&
+    typeof value.x === "number" &&
+    "y" in value &&
+    typeof value.y === "number" &&
+    "lines" in value &&
+    Array.isArray(value.lines) &&
+    value.lines.every((line) => typeof line === "number")
+  );
+}
+
+function readStations(host: HTMLElement): MapStation[] {
+  try {
+    const parsed: unknown = JSON.parse(host.dataset.stations ?? "[]");
+    return Array.isArray(parsed) ? parsed.filter(isStation) : [];
+  } catch {
+    return [];
+  }
+}
+
+const POLE = { post: 44, r: 2.4, band: 5, gap: 1.5, cap: 14, lift: 14 };
+const BANDS = 6;
+
+/**
+ * /projects: a station totem that rises over the station pointed at or
+ * focused on the network map, ringed in the colour of every line calling
+ * there and capped with the yellow sign. It slides from station to station
+ * and sinks away when nothing is chosen; at rest it draws nothing new.
+ */
+export function createStationPole(host: HTMLElement): ViewObject {
+  const width = Number(host.dataset.viewWidth) || 1344;
+  const stations = readStations(host);
+  const view = viewBoxCamera(width);
+  const root = group();
+  lights(root);
+  const ink = standard({ metalness: 0.4 });
+  const signal = standard({ roughness: 0.4, emissiveIntensity: 0.35 });
+  const band = standard({ roughness: 0.35, metalness: 0.1 });
+  const post = new Mesh(
+    new CylinderGeometry(POLE.r, POLE.r + 0.6, POLE.post, 12),
+    ink
+  );
+  post.position.y = POLE.post / 2;
+  const bands = new InstancedMesh(
+    new CylinderGeometry(POLE.r + 1.6, POLE.r + 1.6, POLE.band, 16),
+    band,
+    BANDS
+  );
+  const cap = new Mesh(new BoxGeometry(POLE.cap * 1.6, POLE.cap, 4), signal);
+  cap.position.y = POLE.post + POLE.cap / 2 - 1;
+  const pole = group(post, bands, cap);
+  pole.position.z = 20;
+  root.add(pole);
+
+  const palette = Array.from({ length: LINE_COLOURS }, () => new Color());
+  const place = new Matrix4();
+  const at = new Vector3();
+  const one = new Vector3(1, 1, 1);
+  const still = new Quaternion();
+  const x = spring0();
+  const y = spring0();
+  const rise = spring0();
+  const turn = spring0();
+  const target = { x: 0, y: 0, rise: 0, turn: 0 };
+  let shown: MapStation | null = null;
+
+  const paintBands = () => {
+    const lines = shown?.lines ?? [];
+    bands.count = Math.min(BANDS, lines.length);
+    for (let i = 0; i < bands.count; i++) {
+      at.set(0, POLE.post - POLE.cap * 0.2 - 6 - i * (POLE.band + POLE.gap), 0);
+      place.compose(at, still, one);
+      bands.setMatrixAt(i, place);
+      const colour = palette[((lines[i] ?? 1) - 1) % LINE_COLOURS];
+      if (colour) bands.setColorAt(i, colour);
+    }
+    bands.instanceMatrix.needsUpdate = true;
+    if (bands.instanceColor) bands.instanceColor.needsUpdate = true;
+  };
+
+  const update = (state: SceneState) => {
+    const id = state.hovered ?? state.focused ?? state.active;
+    const station = stations.find((s) => s.id === id) ?? null;
+    if (!station) {
+      target.rise = 0;
+      return;
+    }
+    const first = shown === null || rise.x < 0.05;
+    if (station !== shown) {
+      shown = station;
+      paintBands();
+      target.turn += Math.PI * 2;
+    }
+    target.x = station.x;
+    target.y = -station.y + POLE.lift;
+    target.rise = 1;
+    if (first) {
+      // Rise where it is chosen rather than sliding in from the last one.
+      x.x = target.x;
+      y.x = target.y;
+      turn.x = target.turn;
+    }
+  };
+
+  return {
+    root,
+    camera: view.camera,
+    frame(_delta, w, h) {
+      view.fit(w, h);
+      // Every spring steps each frame; none short-circuits the others.
+      const sliding = step(x, target.x, 0.06, 0.82);
+      const lifting = step(y, target.y, 0.06, 0.82);
+      const rising = step(rise, target.rise, 0.08, 0.78);
+      const turning = step(turn, target.turn, 0.03, 0.86);
+      const moving = sliding || lifting || rising || turning;
+      const s = Math.max(0.001, rise.x);
+      pole.position.x = x.x;
+      pole.position.y = y.x;
+      pole.scale.set(s, s, s);
+      pole.rotation.set(0, turn.x + 0.4, 0);
+      pole.visible = rise.x > 0.01;
+      return moving;
+    },
+    bind() {
+      update(sceneStore.getState());
+      return all(
+        sceneStore.subscribe(update),
+        themed((token) => {
+          ink.color.set(token("--color-ink"));
+          signal.color.set(token("--color-signal"));
+          signal.emissive.set(token("--color-signal"));
+          for (let i = 0; i < palette.length; i++) {
+            palette[i]?.set(token(`--color-line-${i + 1}`));
+          }
+          paintBands();
         })
       );
     },

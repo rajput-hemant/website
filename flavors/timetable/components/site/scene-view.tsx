@@ -3,6 +3,7 @@ import { cn } from "@/flavors/timetable/lib/utils";
 /** Every in-page view the scene chunk draws (`scene/views/index.ts`). */
 export type SceneViewId =
   | "totem"
+  | "pole"
   | "clock"
   | "counter"
   | "signal"

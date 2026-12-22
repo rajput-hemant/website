@@ -1,16 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { FilmRoll } from "@/flavors/darkroom/components/roll/film-roll";
+import { RollGate } from "@/flavors/darkroom/components/roll/roll-gate";
 import { Page } from "@/flavors/darkroom/components/site/page";
+import { TitleRow } from "@/flavors/darkroom/components/site/title-row";
 import { Container } from "@/flavors/darkroom/components/ui/container";
 import { ExternalLink } from "@/flavors/darkroom/components/ui/external-link";
 import { linkClass } from "@/flavors/darkroom/components/ui/link-class";
-import { PageHeader } from "@/flavors/darkroom/components/ui/page-header";
 import { RichText } from "@/flavors/darkroom/components/ui/rich-text";
-import { SectionHead } from "@/flavors/darkroom/components/ui/section-head";
-import { hash } from "@/flavors/darkroom/lib/frame-art";
 import { filmRoll } from "@/flavors/darkroom/lib/roll";
-import { encodeBoard } from "@/flavors/darkroom/lib/scene/prints";
 
 import { sitePage } from "@/content/site";
 import { getExperience } from "@/lib/data";
@@ -29,71 +27,61 @@ export function generateMetadata(): Promise<Metadata> {
 export default async function WorkPage() {
   const experience = await getExperience();
   const frames = filmRoll(experience, new Date());
-  const first = experience.at(-1);
+  const first = frames.find((frame) => frame.n === 1)?.role;
   const longest = frames.reduce<(typeof frames)[number] | undefined>(
     (best, frame) => (!best || frame.months > best.months ? frame : best),
     undefined
   );
 
+  const facts = [
+    { label: "Frames", value: `${frames.length} roles` },
+    ...(first
+      ? [{ label: "First frame", value: formatMonthYear(first.startDate) }]
+      : []),
+    ...(longest
+      ? [
+          {
+            label: "Longest",
+            value: `${longest.role.company}, ${longest.tenure}`,
+          },
+        ]
+      : []),
+  ];
+
   return (
     <Page>
-      <PageHeader
-        frame="02"
-        kicker="Film roll"
+      <TitleRow
+        frame="▸02"
+        kicker="In the gate"
         title="Experience"
-        lede={page.description}
-        meta={[
-          { label: "Frames", value: `${frames.length} roles` },
-          ...(first
-            ? [
-                {
-                  label: "First frame",
-                  value: formatMonthYear(first.startDate),
-                },
-              ]
-            : []),
-          ...(longest
-            ? [
-                {
-                  label: "Longest",
-                  value: `${longest.role.company}, ${longest.tenure}`,
-                },
-              ]
-            : []),
-        ]}
-        scene="work"
-        board={encodeBoard(
-          [...frames]
-            .sort((a, b) => a.n - b.n)
-            .map((frame) => ({
-              archetype: frame.current ? "terminal" : "hills",
-              seed: hash(frame.role.company),
-              select: frame.current,
-            }))
-        )}
+        lede="Where I've worked and what I built there: one frame per role, each as wide as it lasted. Scroll the notes and the roll advances through the gate."
+        facts={facts}
+        className="pb-6"
       />
 
-      <Container className="mt-section">
-        <FilmRoll frames={frames} hrefFor={(id) => `#${id}`} />
-      </Container>
+      <div className="roll-gated z-10 border-y border-line bg-ground/94 backdrop-blur-sm lg:sticky lg:top-0">
+        <Container>
+          <FilmRoll
+            frames={frames}
+            hrefFor={(id) => `#${id}`}
+            compact
+            className="pt-1 pb-0"
+          />
+        </Container>
+        <RollGate ids={frames.map((frame) => frame.role.id)} />
+      </div>
 
-      <Container
-        as="section"
-        aria-labelledby="notes-heading"
-        className="mt-section"
-      >
-        <SectionHead
-          id="notes-heading"
-          kicker="Notes on the sleeve"
-          title="Every frame, newest first"
-        />
+      <Container as="section" aria-labelledby="notes-heading" className="mt-4">
+        <h2 id="notes-heading" className="sr-only">
+          Notes on every frame, newest first
+        </h2>
         <ol>
           {frames.map(({ role, n, code, tenure, current }) => (
             <li
               key={role.id}
               id={role.id}
               data-scene-item={`role:${role.id}`}
-              className="grid scroll-mt-8 gap-x-10 gap-y-5 border-b border-line py-10 lg:grid-cols-12"
+              className="grid scroll-mt-8 gap-x-10 gap-y-5 border-b border-line py-10 lg:scroll-mt-56 lg:grid-cols-12"
             >
               <div className="lg:col-span-4">
                 <p className="edge">
@@ -130,7 +118,7 @@ export default async function WorkPage() {
                   <p className="mt-4">
                     <ExternalLink
                       href={role.companyUrl}
-                      className="inline-flex min-h-11 items-center text-sm font-semibold"
+                      className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold"
                     >
                       {role.company}
                     </ExternalLink>
@@ -203,9 +191,9 @@ export default async function WorkPage() {
           ))}
         </ol>
         <p className="mt-6 text-soft">
-          Skills and education are written on the back of the{" "}
+          Skills and schooling are filed on the{" "}
           <Link href="/about" className={`text-ink ${linkClass}`}>
-            enlargement
+            sleeve page
           </Link>
           .
         </p>

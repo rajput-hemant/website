@@ -102,11 +102,11 @@ export default async function HomePage() {
             aside={
               <div className="glass flex items-end gap-4 justify-self-start px-3.5 pt-2 pb-2.5">
                 <div>
-                  <p className="legend mb-1.5 text-[0.5625rem]">Loaded</p>
+                  <p className="legend mb-1.5 text-[0.6875rem]">Loaded</p>
                   <Seg value={pad2(featured.length)} className="h-8" />
                 </div>
                 <div>
-                  <p className="legend mb-1.5 text-[0.5625rem]">Of</p>
+                  <p className="legend mb-1.5 text-[0.6875rem]">Of</p>
                   <Seg value={pad2(projects.length)} className="h-8" />
                 </div>
               </div>

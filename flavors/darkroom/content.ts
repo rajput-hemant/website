@@ -20,10 +20,14 @@ export const pages = [
   { href: "/now", label: "Now", key: "5", job: "Drying line" },
   { href: "/ask", label: "Ask", key: "6", job: "Sleeves" },
   { href: "/resume", label: "Resume", key: "7", job: "Fibre print" },
-] as const satisfies readonly Page[];
+] satisfies Page[];
 
 /** Primary navigation, in display order. */
 export const nav = pages.slice(1, 5);
 
 /** The footer's other pages. */
 export const more = pages.slice(5);
+
+/** The frame number a page prints on the rebate: `▸00` for home, then `▸01` on. */
+export const frameNumber = (key: string) =>
+  `▸${key === "h" ? "00" : key.padStart(2, "0")}`;

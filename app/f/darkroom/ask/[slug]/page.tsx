@@ -4,9 +4,9 @@ import { notFound } from "next/navigation";
 import { sleeveLabel } from "@/flavors/darkroom/components/ask/labels";
 import { Thread } from "@/flavors/darkroom/components/ask/thread";
 import { Page } from "@/flavors/darkroom/components/site/page";
+import { TitleRow } from "@/flavors/darkroom/components/site/title-row";
 import { Container } from "@/flavors/darkroom/components/ui/container";
 import { actionLinkClass } from "@/flavors/darkroom/components/ui/link-class";
-import { PageHeader } from "@/flavors/darkroom/components/ui/page-header";
 
 import { visitorName } from "@/lib/ask/format";
 import { questionMetadata, questionStaticParams } from "@/lib/ask/pages/load";
@@ -49,15 +49,15 @@ export default async function QuestionPage({
   return (
     <Page>
       <OwnerProvider>
-        <PageHeader
-          frame="06"
+        <TitleRow
+          frame="▸06"
           kicker={label}
           title={
             question.by === "owner"
               ? `A note from ${site.handle}`
               : `A question from ${visitorName(question.authorName)}`
           }
-          meta={[
+          facts={[
             {
               label: "Asked",
               value: (
@@ -68,7 +68,6 @@ export default async function QuestionPage({
             },
             { label: "Replies", value: repliesLabel(question.replies.length) },
           ]}
-          scene={null}
         />
         <Container className="mt-12 max-w-[64rem]">
           <div className="sleeve rounded-[3px] px-4 py-6 sm:px-7 sm:py-8">

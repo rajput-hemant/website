@@ -1,19 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CopyEmail } from "@/flavors/timetable/components/site/copy-email";
+import {
+  Canopy,
+  PlatformSection,
+} from "@/flavors/timetable/components/site/furniture";
 import { Page } from "@/flavors/timetable/components/site/page";
 import { SceneView } from "@/flavors/timetable/components/site/scene-view";
 import {
   PostsPoster,
   PylonPoster,
 } from "@/flavors/timetable/components/site/view-posters";
-import {
-  ExternalLink,
-  PageHeader,
-  RichText,
-  Section,
-  Tag,
-} from "@/flavors/timetable/components/ui";
+import { ExternalLink, RichText, Tag } from "@/flavors/timetable/components/ui";
 
 import { sitePage } from "@/content/site";
 import { getEducation, getProfile, getSkills } from "@/lib/data";
@@ -39,7 +37,7 @@ export default async function AboutPage() {
 
   return (
     <Page>
-      <PageHeader
+      <Canopy
         platform="4"
         kicker="Station guide"
         title={page.title}
@@ -55,7 +53,7 @@ export default async function AboutPage() {
           alone on a row between the heading and the bio. There it stands
           smaller at the head's right instead, level with the kicker, and the
           heading keeps clear of it. */}
-      <Section
+      <PlatformSection
         id="guide"
         kicker="General information"
         title="About this station"
@@ -72,10 +70,10 @@ export default async function AboutPage() {
           value={profile.bio}
           className="max-w-[60ch] text-statement leading-snug font-medium tracking-[-0.01em]"
         />
-      </Section>
+      </PlatformSection>
 
       {skills.length > 0 ? (
-        <Section
+        <PlatformSection
           id="facilities"
           kicker="Facilities"
           title="What you'll find here"
@@ -100,11 +98,11 @@ export default async function AboutPage() {
               </div>
             ))}
           </dl>
-        </Section>
+        </PlatformSection>
       ) : null}
 
       {education.length > 0 ? (
-        <Section
+        <PlatformSection
           id="history"
           kicker="History"
           title="Education"
@@ -143,10 +141,10 @@ export default async function AboutPage() {
               </li>
             ))}
           </ol>
-        </Section>
+        </PlatformSection>
       ) : null}
 
-      <Section id="desk" kicker="Information desk" title="Reach me">
+      <PlatformSection id="desk" kicker="Information desk" title="Reach me">
         <ul className="grid gap-x-10 gap-y-2 sm:grid-cols-2 lg:grid-cols-4">
           <li>
             <a
@@ -199,7 +197,7 @@ export default async function AboutPage() {
             </Link>
           </li>
         </ul>
-      </Section>
+      </PlatformSection>
     </Page>
   );
 }

@@ -6,6 +6,7 @@ import {
 import { RichText } from "@/flavors/timetable/components/ui/rich-text";
 import { roleBoard } from "@/flavors/timetable/lib/board";
 import type { NetworkLine } from "@/flavors/timetable/lib/network";
+import { cssVars } from "@/flavors/timetable/lib/utils";
 
 import { employmentLabels } from "@/lib/data/labels";
 import type { Experience } from "@/lib/data/types";
@@ -33,7 +34,7 @@ export function LineGuide({
       data-scene-line={line.colour}
       data-scene-weight={months}
       data-scene-label={roleBoard(role)}
-      style={{ "--c": lineVar(line.colour) } as React.CSSProperties}
+      style={cssVars({ "--c": lineVar(line.colour) })}
       className="group grid gap-x-6 gap-y-6 border-t border-rule py-12 @3xl:grid-cols-12"
     >
       <header className="@3xl:col-span-4">

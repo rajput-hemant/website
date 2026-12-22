@@ -196,4 +196,53 @@ test.describe("Flight Plan", () => {
       await expect(page.locator(".quals-readout a").first()).toBeVisible();
     });
   });
+  test.describe("round two", () => {
+    test("on a phone, scrolling rocks the patch relief", async ({
+      page,
+      isMobile,
+    }) => {
+      test.skip(!isMobile, "the scroll tilt is for coarse pointers");
+      await gotoSettled(page, "/projects");
+      const href = await page
+        .locator("[data-project-link]")
+        .first()
+        .getAttribute("href");
+      await gotoSettled(page, href ?? "/projects");
+      const relief = page.locator(".relief").filter({ visible: true }).first();
+      await relief.scrollIntoViewIfNeeded();
+      const tilt = () =>
+        relief.evaluate((el) => el.style.getPropertyValue("--tilt-x"));
+      const before = await tilt();
+      await page.evaluate(() => window.scrollBy(0, 160));
+      await expect.poll(tilt).not.toBe(before);
+    });
+
+    test("Experience keeps Fig. 1 beside Fig. 2 on a phone", async ({
+      page,
+      isMobile,
+    }) => {
+      test.skip(!isMobile, "phone layout");
+      await gotoSettled(page, "/work");
+      const globe = page.locator(".scene-mini [data-scene-board]").first();
+      await expect(globe).toBeVisible();
+      const box = await globe.boundingBox();
+      expect(box?.width ?? 0).toBeGreaterThan(40);
+    });
+
+    test("a project's card carries its patch", async ({ page, request }) => {
+      await gotoSettled(page, "/projects");
+      const href = await page
+        .locator("[data-project-link]")
+        .first()
+        .getAttribute("href");
+      await gotoSettled(page, href ?? "/projects");
+      const image = await page
+        .locator('meta[property="og:image"]')
+        .getAttribute("content");
+      expect(image ?? "").toMatch(/\/projects\/[a-z0-9-]+\/opengraph-image/);
+      const response = await request.get(new URL(image ?? "").pathname);
+      expect(response.status()).toBe(200);
+      expect(response.headers()["content-type"]).toContain("image/png");
+    });
+  });
 });

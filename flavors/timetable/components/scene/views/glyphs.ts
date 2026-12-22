@@ -1,9 +1,11 @@
 import { glyphOf, toDrum } from "@/flavors/timetable/lib/board";
 import {
   BufferGeometry,
+  Color,
   Float32BufferAttribute,
   Matrix4,
   MeshBasicMaterial,
+  ShaderMaterial,
   Vector3,
 } from "three";
 
@@ -79,3 +81,40 @@ export function glyphMaterial() {
 /** The session's atlas and glyph material, which no view's release frees. */
 export const sharedGlyphs = (resource: object) =>
   resource === sharedAtlas().texture || resource === material;
+
+/**
+ * Lettering printed onto a surface in one ink: the atlas's glyph strokes as
+ * coverage, the cell's dark card left out, so a plate reads as paint on the
+ * housing rather than a row of little flaps. `ink` is the colour, which
+ * the caller may set again (a theme flip).
+ */
+export function inkMaterial(color: string) {
+  const ink = new Color(color);
+  const material = new ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    uniforms: {
+      uAtlas: { value: sharedAtlas().texture },
+      uInk: { value: ink },
+    },
+    vertexShader: /* glsl */ `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform sampler2D uAtlas;
+      uniform vec3 uInk;
+      varying vec2 vUv;
+      void main() {
+        // Strokes are light on a dark card; yellow strokes keep green too.
+        float ink = smoothstep(0.24, 0.62, texture2D(uAtlas, vUv).g);
+        gl_FragColor = vec4(uInk, ink);
+        #include <colorspace_fragment>
+      }
+    `,
+  });
+  return { material, ink };
+}

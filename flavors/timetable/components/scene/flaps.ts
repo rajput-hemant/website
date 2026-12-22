@@ -19,8 +19,9 @@ import { clamp01 } from "@/lib/scene/math";
 const N = DRUM.length;
 export const COLS = 16;
 export const ROWS = Math.ceil((N * 2) / COLS);
-const GW = 96;
-const GH = 144;
+// Cells drawn large enough that the hero board, at DPR 2, minifies them.
+const GW = 144;
+const GH = 216;
 
 /** Every glyph on one canvas texture; `draw` again once the real font loads. */
 export function createAtlas() {
@@ -29,7 +30,8 @@ export function createAtlas() {
   canvas.height = ROWS * GH;
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;
-  texture.anisotropy = 4;
+  // three.js clamps to the renderer's maximum.
+  texture.anisotropy = 16;
   const draw = (font: string) => {
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
@@ -134,11 +136,17 @@ function halfGeometry(part: Part, count: number) {
   geometry.instanceCount = count;
   const attr = (size: number) =>
     new InstancedBufferAttribute(new Float32Array(count * size), size);
-  geometry.setAttribute("aOffset", attr(3));
-  geometry.setAttribute("aSize", attr(2));
-  geometry.setAttribute("aGlyph", attr(2));
-  geometry.setAttribute("aAngle", attr(1));
-  return geometry;
+  const attrs = {
+    aOffset: attr(3),
+    aSize: attr(2),
+    aGlyph: attr(2),
+    aAngle: attr(1),
+  };
+  geometry.setAttribute("aOffset", attrs.aOffset);
+  geometry.setAttribute("aSize", attrs.aSize);
+  geometry.setAttribute("aGlyph", attrs.aGlyph);
+  geometry.setAttribute("aAngle", attrs.aAngle);
+  return { geometry, attrs };
 }
 
 export type Module = {
@@ -211,7 +219,7 @@ export function createModules(
   });
 
   const make = (part: Part) => {
-    const geometry = halfGeometry(part, modules.length);
+    const { geometry, attrs } = halfGeometry(part, modules.length);
     const material = new ShaderMaterial({
       vertexShader: vertex,
       fragmentShader: fragment,
@@ -225,19 +233,18 @@ export function createModules(
     const mesh = new Mesh(geometry, material);
     mesh.frustumCulled = false;
     mesh.raycast = () => {};
-    return mesh;
+    return { mesh, attrs };
   };
-  const tops = make(0);
-  const bottoms = make(1);
-  const flaps = make(2);
-  const meshes = [tops, bottoms, flaps];
-  const attr = (mesh: (typeof meshes)[number], name: string) =>
-    mesh.geometry.getAttribute(name) as InstancedBufferAttribute;
+  const top = make(0);
+  const bottom = make(1);
+  const flap = make(2);
+  const meshes = [top.mesh, bottom.mesh, flap.mesh];
+  const parts = [top, bottom, flap];
 
   modules.forEach((m, i) => {
-    for (const mesh of meshes) {
-      attr(mesh, "aOffset").setXYZ(i, m.x, m.y, 0);
-      attr(mesh, "aSize").setXY(i, m.w, m.h);
+    for (const part of parts) {
+      part.attrs.aOffset.setXYZ(i, m.x, m.y, 0);
+      part.attrs.aSize.setXY(i, m.w, m.h);
     }
   });
 
@@ -245,32 +252,58 @@ export function createModules(
   function setRowHidden(row: number, hidden: boolean) {
     modules.forEach((m, i) => {
       if (m.row !== row) return;
-      for (const mesh of [tops, bottoms]) {
-        attr(mesh, "aSize").setXY(i, hidden ? 0 : m.w, hidden ? 0 : m.h);
-        attr(mesh, "aSize").needsUpdate = true;
+      for (const part of [top, bottom]) {
+        part.attrs.aSize.setXY(i, hidden ? 0 : m.w, hidden ? 0 : m.h);
+        part.attrs.aSize.needsUpdate = true;
       }
     });
   }
 
-  /** Writes every module's glyphs and flap angle to the GPU attributes. */
-  function sync(time: number, flipSeconds: number) {
-    const topGlyph = attr(tops, "aGlyph");
-    const bottomGlyph = attr(bottoms, "aGlyph");
-    const flapGlyph = attr(flaps, "aGlyph");
-    const flapAngle = attr(flaps, "aAngle");
-    const flapSize = attr(flaps, "aSize");
-    modules.forEach((m, i) => {
-      const falling = m.next !== null;
-      topGlyph.setX(i, falling ? m.next! : m.cur);
-      bottomGlyph.setX(i, m.cur);
-      flapGlyph.setXY(i, m.cur, m.next ?? m.cur);
-      const k = falling ? clamp01((time - m.t0) / flipSeconds) : 0;
-      flapAngle.setX(i, Math.PI * k * k);
-      flapSize.setXY(i, falling ? m.w : 0, falling ? m.h : 0);
-    });
-    for (const a of [topGlyph, bottomGlyph, flapGlyph, flapAngle, flapSize]) {
-      a.needsUpdate = true;
+  const uploads = [
+    top.attrs.aGlyph,
+    bottom.attrs.aGlyph,
+    flap.attrs.aGlyph,
+    flap.attrs.aAngle,
+    flap.attrs.aSize,
+  ];
+  // Signature of what the GPU holds: a module's glyph or a falling flap.
+  let synced = -1;
+
+  /**
+   * Writes every module's glyphs and flap angle to the GPU attributes, only
+   * when something changed: a flap falling, or a module landing since the
+   * last upload. A pointer lean with no flips uploads nothing. Returns
+   * whether it uploaded.
+   */
+  function sync(time: number, flipSeconds: number, force = false) {
+    let falling = 0;
+    let glyphs = 0;
+    for (let i = 0; i < modules.length; i++) {
+      const m = modules[i];
+      if (!m) continue;
+      if (m.next !== null) falling++;
+      glyphs = (glyphs * 31 + m.cur + 1) % 1_000_000_007;
     }
+    // A falling flap moves every frame; at rest, only a new glyph uploads.
+    if (!force && falling === 0 && glyphs === synced) return false;
+    synced = falling > 0 ? -1 : glyphs;
+    for (let i = 0; i < modules.length; i++) {
+      const m = modules[i];
+      if (!m) continue;
+      const next = m.next;
+      top.attrs.aGlyph.setX(i, next === null ? m.cur : next);
+      bottom.attrs.aGlyph.setX(i, m.cur);
+      flap.attrs.aGlyph.setXY(i, m.cur, next ?? m.cur);
+      const k = next === null ? 0 : clamp01((time - m.t0) / flipSeconds);
+      flap.attrs.aAngle.setX(i, Math.PI * k * k);
+      flap.attrs.aSize.setXY(
+        i,
+        next === null ? 0 : m.w,
+        next === null ? 0 : m.h
+      );
+    }
+    for (const a of uploads) a.needsUpdate = true;
+    return true;
   }
 
   return { modules, meshes, sync, setRowHidden };

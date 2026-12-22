@@ -44,10 +44,9 @@ export function CustomizePanel({
       open={open}
       onOpenChange={onOpenChange}
       title="Customize"
-      hideTitle
-      className="p-0"
+      className="p-4"
     >
-      <CustomizeControls />
+      <CustomizeControls inSheet />
     </Dialog>
   );
 }

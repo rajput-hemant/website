@@ -94,7 +94,7 @@ export default async function ProjectsPage() {
               title="Missions in low orbit"
               caption="One satellite per mission, higher for later launches; red is in flight. Point at one to find its row."
               className="mx-auto max-w-[30rem] lg:sticky lg:top-6 lg:max-w-none"
-              stageClassName="aspect-square lg:aspect-auto lg:h-[min(32rem,calc(100svh-20rem))]"
+              stageClassName="aspect-square lg:aspect-auto lg:h-[clamp(20rem,calc(100svh-31rem),32rem)]"
             />
           </div>
         </div>

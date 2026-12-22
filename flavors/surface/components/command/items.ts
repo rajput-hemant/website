@@ -1,4 +1,8 @@
-import type { SceneLevel, Theme } from "@/flavors/surface/lib/prefs";
+import {
+  sceneLevels,
+  type SceneLevel,
+  type Theme,
+} from "@/flavors/surface/lib/prefs";
 
 import {
   filter,
@@ -14,6 +18,7 @@ export type Action =
   | "toggle-theme"
   | "toggle-motion"
   | "toggle-sound"
+  | "toggle-keys"
   | "scene-auto"
   | "scene-low"
   | "scene-off";
@@ -49,12 +54,14 @@ export function buildActions({
   motion,
   sound,
   scene,
+  keys,
 }: {
   email?: string | undefined;
   theme: Theme;
   motion: boolean;
   sound: boolean;
   scene: SceneLevel;
+  keys: boolean;
 }): ActionItem[] {
   const dark = resolvedDark(theme);
 
@@ -102,12 +109,20 @@ export function buildActions({
       group: "Actions",
       action: "toggle-sound",
       keywords: ["audio", "mute", "sound"],
+    },
+    {
+      id: "action:toggle-keys",
+      title: keys ? "Turn number keys off" : "Turn number keys on",
+      subtitle: "0 to 4 switch channel",
+      group: "Actions",
+      action: "toggle-keys",
+      keywords: ["shortcuts", "keyboard", "speech", "channel"],
     }
   );
-  for (const level of ["auto", "low", "off"] as const satisfies SceneLevel[]) {
+  for (const level of sceneLevels) {
     actions.push({
       id: `action:scene-${level}`,
-      title: `3D knob: ${sceneLabel[level]}`,
+      title: `3D parts: ${sceneLabel[level]}`,
       group: "Actions",
       action: `scene-${level}`,
       active: scene === level,

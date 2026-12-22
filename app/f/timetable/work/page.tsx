@@ -1,15 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { NetworkSection } from "@/flavors/timetable/components/network/network-section";
+import { Canopy, Fascia } from "@/flavors/timetable/components/site/furniture";
 import { Page } from "@/flavors/timetable/components/site/page";
 import { SceneDockTarget } from "@/flavors/timetable/components/site/scene-dock";
 import { SceneView } from "@/flavors/timetable/components/site/scene-view";
 import { RoundelPoster } from "@/flavors/timetable/components/site/view-posters";
-import {
-  Container,
-  PageHeader,
-  SectionHead,
-} from "@/flavors/timetable/components/ui";
+import { Container } from "@/flavors/timetable/components/ui";
 import { LineGuide } from "@/flavors/timetable/components/work/line-guide";
 import { buildNetwork } from "@/flavors/timetable/lib/network";
 
@@ -18,7 +15,13 @@ import { getExperience } from "@/lib/data";
 import { formatMonthYear } from "@/lib/format";
 import { pageMetadata } from "@/lib/metadata";
 
-const page = sitePage("/work");
+// One name everywhere: the platform is "Experience" on the sign band, in
+// the h1, the title and ⌘K. Skills and education live on /about here.
+const page = {
+  ...sitePage("/work"),
+  title: "Experience",
+  description: "Where I've worked and what I built there, newest first.",
+};
 
 export function generateMetadata(): Promise<Metadata> {
   return pageMetadata(page);
@@ -32,7 +35,7 @@ export default async function WorkPage() {
 
   return (
     <Page>
-      <PageHeader
+      <Canopy
         platform="2"
         kicker="Network map"
         title="Experience"
@@ -61,7 +64,7 @@ export default async function WorkPage() {
           className="mt-section"
           data-scene-section
         >
-          <SectionHead
+          <Fascia
             id="guides-heading"
             kicker="Line guides"
             title="Every line, newest first"

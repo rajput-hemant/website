@@ -1,4 +1,5 @@
 import * as React from "react";
+import { springStep, type Spring } from "@/flavors/timetable/lib/scene/spring";
 import { useFrame, useThree } from "@react-three/fiber";
 import {
   DirectionalLight,
@@ -72,7 +73,9 @@ export function sceneView(
       };
     }, [object]);
     useFrame((state, delta) => {
-      if (object?.frame(delta, state.size.width, state.size.height)) kick();
+      if (!object) return;
+      stepDelta = delta;
+      if (object.frame(delta, state.size.width, state.size.height)) kick();
     });
     return object ? <primitive object={object.root} /> : null;
   }
@@ -81,13 +84,17 @@ export function sceneView(
   };
 }
 
-export type Spring = { x: number; v: number };
+export type { Spring };
+
+/** The frame being stepped, in seconds: views' springs run on real time. */
+let stepDelta = 1 / 60;
 
 export const spring0 = (x = 0): Spring => ({ x, v: 0 });
 
 /**
- * One step of a damped spring toward `target` (the indicator's k and
- * damp by default); with motion off it lands at once. True while moving.
+ * One frame of a damped spring toward `target` (the indicator's k and
+ * damp by default), integrated over the frame's real length so it settles
+ * alike at 60 and 120Hz; with motion off it lands at once. True while moving.
  */
 export function step(s: Spring, target: number, k = 0.05, damp = 0.88) {
   if (!motionOn()) {
@@ -96,8 +103,7 @@ export function step(s: Spring, target: number, k = 0.05, damp = 0.88) {
     s.v = 0;
     return false;
   }
-  s.v = (s.v + (target - s.x) * k) * damp;
-  s.x += s.v;
+  springStep(s, target, k, damp, stepDelta);
   const moving = Math.abs(s.v) > 1e-4 || Math.abs(target - s.x) > 1e-3;
   if (!moving) {
     s.x = target;

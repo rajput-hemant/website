@@ -27,7 +27,8 @@ export function Hero({
   board: string;
   selects: number;
 }) {
-  const [first, last] = profile.name.split(" ");
+  const [first = "", ...rest] = profile.name.split(" ");
+  const last = rest.join(" ");
   return (
     <section
       aria-labelledby="name"

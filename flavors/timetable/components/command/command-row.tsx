@@ -81,6 +81,8 @@ export function CommandRow({
       ? actionIcons[item.action]
       : groupIcons[item.group];
   const goKey = isAction(item) ? undefined : goKeyFor(item.href);
+  // A platform shows its number on a plate, as on the sign band.
+  const plate = !isAction(item) && item.group === "Pages" ? goKey : undefined;
   const subtitle = copied ? "Copied to the clipboard" : item.subtitle;
   // Dates read as a right-hand column; descriptions trail the title and truncate.
   const dated = item.group === "Work" || item.group === "Changelog";
@@ -92,16 +94,25 @@ export function CommandRow({
       onSelect={onSelect}
       className="group/row relative flex min-h-11 cursor-default items-center gap-3 rounded-md px-2.5 py-2 pl-4 text-[0.9375rem] select-none before:absolute before:top-2 before:bottom-2 before:left-1 before:w-1 before:scale-y-0 before:rounded-full before:bg-ink data-[selected=true]:bg-ground data-[selected=true]:before:scale-y-100 motion:before:transition-transform motion:before:duration-(--duration-ui) motion:before:ease-enter"
     >
-      {React.createElement(icon, {
-        "aria-hidden": true,
-        strokeWidth: 2,
-        className: cn(
-          "size-4 shrink-0",
-          checked
-            ? "text-ink"
-            : "text-ink-soft group-data-[selected=true]/row:text-ink"
-        ),
-      })}
+      {plate && !checked ? (
+        <span
+          aria-hidden
+          className="grid size-5 shrink-0 place-items-center rounded-[3px] border-[1.5px] border-current pt-px font-mono text-[0.6875rem] leading-none font-bold text-ink-soft group-data-[selected=true]/row:border-ink group-data-[selected=true]/row:bg-ink group-data-[selected=true]/row:text-ground"
+        >
+          {plate}
+        </span>
+      ) : (
+        React.createElement(icon, {
+          "aria-hidden": true,
+          strokeWidth: 2,
+          className: cn(
+            "size-4 shrink-0",
+            checked
+              ? "text-ink"
+              : "text-ink-soft group-data-[selected=true]/row:text-ink"
+          ),
+        })
+      )}
       <span className="flex min-w-0 flex-1 items-baseline gap-2.5">
         <span
           className={cn("truncate font-bold", !dated && "max-w-full shrink-0")}

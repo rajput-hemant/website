@@ -64,11 +64,11 @@ export async function Hero({
       </div>
 
       <div className="flex flex-col justify-between gap-10 pt-2 lg:col-span-7 lg:pt-4">
-        <h1 className="-ml-[0.04em] max-w-[14ch] text-[clamp(2.75rem,0.9rem+4.6vw,5.5rem)] leading-[0.9] tracking-[-0.02em]">
+        <h1 className="-ml-[0.04em] max-w-[14ch] text-[clamp(2.75rem,0.9rem+4.6vw,5.5rem)] leading-[0.9] tracking-[-0.02em] text-balance">
           {profile.headline}
         </h1>
         <div>
-          <p className="max-w-[52ch] text-ink-2">{bio}</p>
+          <p className="max-w-[52ch] text-pretty text-ink-2">{bio}</p>
           <div className="mt-6 flex flex-wrap gap-2.5">
             <KeyLink href="/projects">Browse projects</KeyLink>
             <KeyLink href="/ask">Ask a question</KeyLink>
@@ -85,12 +85,16 @@ export async function Hero({
           <dl className="grid grid-cols-2 gap-x-8 gap-y-3.5 sm:flex sm:gap-x-9">
             {[
               { label: "Ch", value: "00", sr: "Channel 00, home" },
-              { label: "Since", value: String(since) },
+              {
+                label: "Building since",
+                value: String(since),
+                sr: `Building since ${since}`,
+              },
               { label: "Projects", value: pad2(projects) },
               { label: "Roles", value: pad2(roles) },
             ].map((field) => (
               <div key={field.label}>
-                <dt className="legend mb-1.5 text-[0.59375rem]">
+                <dt className="legend mb-1.5 text-[0.6875rem]">
                   {field.label}
                 </dt>
                 <dd>
@@ -141,7 +145,7 @@ export async function Hero({
           <b className="font-display text-[1.0625rem] leading-none tracking-[0.06em]">
             {model(site.initials)}
           </b>
-          <span className="font-display text-[0.625rem] leading-none tracking-[0.14em] uppercase">
+          <span className="font-display text-[0.6875rem] leading-none tracking-[0.14em] uppercase">
             {site.handle}
           </span>
         </div>
@@ -153,7 +157,7 @@ export async function Hero({
             ["Made in", profile.location],
           ].map(([term, value]) => (
             <div key={term} className="contents">
-              <dt className="legend text-[0.59375rem] leading-[1.4]">{term}</dt>
+              <dt className="legend text-[0.6875rem] leading-[1.3]">{term}</dt>
               <dd className="font-medium">{value}</dd>
             </div>
           ))}

@@ -3,14 +3,15 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ExperimentStage } from "@/flavors/mission/components/lab/experiment-stage";
 import { posters } from "@/flavors/mission/components/lab/experiments";
+import { ManualHead } from "@/flavors/mission/components/site/manual-head";
 import { Page } from "@/flavors/mission/components/site/page";
 import { Container } from "@/flavors/mission/components/ui/container";
-import { PageHeader } from "@/flavors/mission/components/ui/page-header";
 
 import { getLabExperiment, labExperiments } from "@/content/lab";
 import { sitePage } from "@/content/site";
 import { getSiteIdentity } from "@/lib/data";
 import { personalize } from "@/lib/data/identity";
+import { labStatusLabels } from "@/lib/data/labels";
 import { pageMetadata } from "@/lib/metadata";
 import { pad2 } from "@/lib/pad2";
 
@@ -43,15 +44,18 @@ export default async function LabExperimentPage({ params }: Props) {
 
   return (
     <Page>
-      <PageHeader
-        section={4}
-        kicker={`Ground test GT-${pad2(n)}`}
+      <ManualHead
+        section="4.1"
+        job={`Ground test · stand GT-${pad2(n)}`}
         title={experiment.title}
         lede={experiment.description}
-        scene={null}
-      >
-        <p className="mt-6 label">{experiment.tags.join(" / ")}</p>
-      </PageHeader>
+        facts={[
+          { label: "Stand", value: `GT-${pad2(n)}` },
+          { label: "Year", value: experiment.year },
+          { label: "Result", value: labStatusLabels[experiment.status] },
+          { label: "Flown", value: "Never" },
+        ]}
+      />
       <Container className="mt-12">
         <ExperimentStage
           slug={experiment.slug}
@@ -60,14 +64,31 @@ export default async function LabExperimentPage({ params }: Props) {
           hint={experiment.hint}
           className="aspect-[16/10] sm:aspect-[21/9]"
         />
-        <p className="mt-10">
-          <Link
-            href="/lab"
-            className="rule-link inline-flex min-h-11 items-center font-medium"
-          >
-            ← All ground tests
-          </Link>
-        </p>
+        <dl className="mt-8 grid gap-x-6 gap-y-4 border-t-2 border-ink pt-4 md:grid-cols-12">
+          <div className="md:col-span-3">
+            <dt className="label text-ink-faint">Instrumentation</dt>
+            <dd className="mt-1 font-mono text-sm tracking-[0.04em] uppercase">
+              {experiment.tags.join(" · ")}
+            </dd>
+          </div>
+          <div className="md:col-span-6">
+            <dt className="label text-ink-faint">Procedure</dt>
+            <dd className="mt-1 text-[0.9375rem] leading-snug text-ink-soft">
+              {experiment.hint}
+            </dd>
+          </div>
+          <div className="md:col-span-3 md:text-right">
+            <dt className="sr-only">Back</dt>
+            <dd>
+              <Link
+                href="/lab"
+                className="rule-link inline-flex min-h-11 items-center font-medium"
+              >
+                The stand log
+              </Link>
+            </dd>
+          </div>
+        </dl>
       </Container>
     </Page>
   );

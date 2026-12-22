@@ -5,7 +5,7 @@ import {
 } from "@/lib/command/shortcuts";
 
 /** `g` then one of these keys navigates to the page. */
-export const goKeys = {
+export const goKeys: Readonly<Record<string, string>> = {
   h: "/",
   p: "/projects",
   e: "/work",
@@ -13,7 +13,7 @@ export const goKeys = {
   a: "/about",
   n: "/now",
   c: "/now#log",
-} as const satisfies Record<string, string>;
+};
 
 /** The second key of the `g` sequence that leads to `href`, if any. */
 export function goKeyFor(href: string): string | undefined {

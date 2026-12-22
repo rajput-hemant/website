@@ -1,7 +1,7 @@
 import Link from "next/link";
+import { Fascia } from "@/flavors/timetable/components/site/furniture";
 import { SceneView } from "@/flavors/timetable/components/site/scene-view";
 import { ClockPoster } from "@/flavors/timetable/components/site/view-posters";
-import { SectionHead } from "@/flavors/timetable/components/ui/section-head";
 
 import { excerpt } from "@/lib/ask/format";
 import type { Now, Question } from "@/lib/data/types";
@@ -23,7 +23,7 @@ export function ServiceUpdates({
   const answer = question?.replies.find((reply) => reply.by === "owner");
   return (
     <section aria-labelledby="updates-heading">
-      <SectionHead
+      <Fascia
         id="updates-heading"
         platform="5"
         kicker="Now"

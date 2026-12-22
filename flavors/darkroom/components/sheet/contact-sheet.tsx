@@ -1,12 +1,14 @@
 import type { Frame as FrameModel } from "@/flavors/darkroom/lib/roll";
-import { ROLL } from "@/flavors/darkroom/lib/roll";
-import { cn } from "@/flavors/darkroom/lib/utils";
+import { ROLL, sheetLayout } from "@/flavors/darkroom/lib/roll";
+import { cn, cssVars } from "@/flavors/darkroom/lib/utils";
 
 import { Frame } from "./frame";
 
 /**
  * The contact sheet: every frame of the roll printed in strips on one sheet
- * of paper, seven to a strip on wide screens, three on a phone.
+ * of paper, three to a strip on a phone and up to six on a wide screen. The
+ * strips are cut as evenly as the count allows, and the last one is closed
+ * with unexposed film, so the sheet stays a rectangle.
  */
 export function ContactSheet({
   frames,
@@ -15,6 +17,8 @@ export function ContactSheet({
   frames: readonly FrameModel[];
   className?: string;
 }) {
+  const layout = sheetLayout(frames.length);
+  const blanks = Math.max(layout.blank.phone, layout.blank.wide);
   return (
     <div
       className={cn(
@@ -24,14 +28,32 @@ export function ContactSheet({
     >
       <ol
         aria-label={`Roll ${ROLL}, frames 1 to ${frames.length}`}
-        className="grid grid-cols-3 gap-y-8 md:grid-cols-5 md:gap-y-9 xl:grid-cols-7"
+        style={cssVars({ "--strip": String(layout.strip) })}
+        className="grid grid-cols-3 gap-y-8 md:grid-cols-[repeat(var(--strip),minmax(0,1fr))] md:gap-y-9"
       >
         {frames.map((frame, i) => (
           <Frame
             key={frame.project.id}
             frame={frame}
             last={i === frames.length - 1}
+            step={i % layout.strip}
           />
+        ))}
+        {Array.from({ length: blanks }, (_, i) => (
+          <li
+            key={`blank-${i}`}
+            aria-hidden
+            data-blank
+            className={cn(
+              "frame",
+              i >= layout.blank.phone && "max-md:hidden",
+              i >= layout.blank.wide && "md:hidden"
+            )}
+          >
+            <div className="frame-band top" />
+            <span className="block aspect-[3/2] bg-unexposed" />
+            <div className="frame-band bot" />
+          </li>
         ))}
       </ol>
     </div>

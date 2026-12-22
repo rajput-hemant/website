@@ -1,0 +1,75 @@
+import { expect, test } from "@playwright/test";
+
+import { editionContract } from "./support/edition-contract";
+import { editionFromTestInfo, gotoSettled } from "./support/site";
+
+// The network map's stations are the index's links, in tab order; the
+// departure board behind the "Departures" switch is the same list as a table.
+editionContract("timetable");
+
+test.describe("timetable: the network", () => {
+  test.beforeEach(({ isMobile }, testInfo) => {
+    test.skip(
+      isMobile || editionFromTestInfo(testInfo) !== "timetable",
+      "runs on the timetable desktop project"
+    );
+  });
+
+  test("Departures switches the map for the board, and back", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/projects");
+    const map = page.getByRole("region", { name: /Project network map/ });
+    await expect(map).toBeVisible();
+    await page.getByRole("button", { name: "Departures" }).click();
+    await expect(map).toBeHidden();
+    await expect(page.locator("#board")).toBeVisible();
+    await page.getByRole("button", { name: "Network map" }).click();
+    await expect(map).toBeVisible();
+  });
+
+  test("focusing a station shows its card and keeps it in the frame", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await gotoSettled(page, "/projects");
+    const stations = page.locator("[data-station]");
+    const last = stations.last();
+    const name = (await last.locator("span").nth(1).textContent()) ?? "";
+    await last.focus();
+    await expect(page.locator("article h3", { hasText: name })).toBeVisible();
+    const frame = await page
+      .getByRole("region", { name: /Project network map/ })
+      .boundingBox();
+    const box = await last.boundingBox();
+    expect(frame && box).toBeTruthy();
+    if (frame && box) {
+      expect(box.x).toBeGreaterThanOrEqual(frame.x - 1);
+      expect(box.x + box.width).toBeLessThanOrEqual(frame.x + frame.width + 1);
+    }
+  });
+
+  test("a project's strip map marks the stop being read", async ({ page }) => {
+    await gotoSettled(page, "/projects/infinitunes");
+    const strip = page.getByRole("navigation", { name: "Stops on this page" });
+    await expect(strip).toBeVisible();
+    const stops = strip.getByRole("link");
+    const count = await stops.count();
+    expect(count).toBeGreaterThan(0);
+    await stops.last().click();
+    await expect(stops.last()).toHaveAttribute("aria-current", "location");
+  });
+
+  test("the end of the line changes to the next project", async ({ page }) => {
+    await gotoSettled(page, "/projects/infinitunes");
+    const others = page.getByRole("navigation", { name: "Other departures" });
+    await expect(others.getByRole("link", { name: /Change here/ })).toHaveCount(
+      1
+    );
+  });
+
+  test("an unknown page is not in service", async ({ page }) => {
+    await gotoSettled(page, "/no-such-platform");
+    await expect(page).toHaveTitle(/Not in service/);
+  });
+});

@@ -43,7 +43,7 @@ export async function SiteHeader() {
         <div className="-mr-2 flex items-center gap-1 justify-self-end lg:col-start-3 lg:row-start-1">
           <Link
             href="/resume"
-            className="flex min-h-11 items-center px-2 pt-0.5 text-[0.9375rem] leading-none font-semibold text-on-sign transition-colors duration-150 fine:hover:text-signal"
+            className="flex min-h-11 items-center px-2 pt-0.5 text-[0.9375rem] leading-none font-semibold text-on-sign transition-[color] duration-150 fine:hover:text-signal"
           >
             Resume
           </Link>

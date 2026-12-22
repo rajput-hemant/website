@@ -1,6 +1,6 @@
 # Design system: "Control Surface"
 
-Last verified: 2026-10-02 at `51a1b5c`.
+Last verified: 2026-12-17 on `lane/fix-surface` (fix and showcase pass).
 
 The third edition (registry id `surface`). Code lives in `flavors/surface/` and `app/f/surface/`. It follows `docs/flavors/README.md`; the mock it started from is `docs/mocks/surface.html`.
 
@@ -14,6 +14,9 @@ Hemant builds fast, exact interfaces, so the portfolio is a precision instrument
 | Rotary encoder        | The page's items: channels, presets, tracks    |
 | Seven-segment LCD     | Counts and indexes (projects, roles, since)    |
 | Status lamp           | Project status, the current channel, available |
+| Channel strip         | A project: meter (stack), fader (year), lamp   |
+| Tape transport        | A case study's sections, read as a tape        |
+| Patch bay             | Skills as jacks; the work that used them       |
 | Multitrack tape       | Six overlapping roles on one time axis         |
 | Rating plate          | Type, stack, teams, where it's made            |
 | Dot-matrix line       | Now and the log                                |
@@ -45,29 +48,29 @@ Component classes: `.legend` (engraved label), `.key` (hardware key for links an
 
 ## The signature: the knob (`components/knob/`)
 
-One rotary encoder, on every page. Its detents are that page's items:
+One rotary encoder, on every page. Its detents are that page's items (the soloed project page trades it for the transport's jog wheel):
 
-| Route         | Detents                                  | Unit    |
-| ------------- | ---------------------------------------- | ------- |
-| `/`           | Home and channels 01 to 04               | Channel |
-| `/projects`   | every project                            | Preset  |
-| `/projects/x` | every project (browse)                   | Preset  |
-| `/work`       | every role                               | Track   |
-| `/lab`        | every experiment                         | Study   |
-| `/about`      | manual sections                          | Section |
-| `/now`        | now, then each log year                  | Page    |
-| `/ask`        | listed conversations                     | Thread  |
-| `/resume`     | resume sections                          | Section |
-| `/ask/x`      | the threads on its list page (browse)    | Thread  |
-| `/lab/x`      | every experiment (browse)                | Study   |
-| `/owner`      | one detent, "Locked"                     | Key     |
-| 404           | the channel selector, no channel current | Channel |
+| Route         | Detents                                     | Unit    |
+| ------------- | ------------------------------------------- | ------- |
+| `/`           | Home and channels 01 to 04                  | Channel |
+| `/projects`   | every strip on the console (turns along it) | Preset  |
+| `/projects/x` | none: the jog wheel scrubs the notes        | -       |
+| `/work`       | every role                                  | Track   |
+| `/lab`        | every experiment                            | Study   |
+| `/about`      | back panel sections                         | Section |
+| `/now`        | now, then each log year                     | Page    |
+| `/ask`        | listed conversations                        | Thread  |
+| `/resume`     | resume sections                             | Section |
+| `/ask/x`      | the threads on its list page (browse)       | Thread  |
+| `/lab/x`      | every experiment (browse)                   | Study   |
+| `/owner`      | one detent, "Locked"                        | Key     |
+| 404           | the channel selector, no channel current    | Channel |
 
 An empty list never drops the rail: `/now` without a log keeps its "Now" detent and `/ask` with no threads keeps one "Queue empty" detent that opens nothing, so the layout and the knob's canvas stay put. `Panel` requires a knob.
 
 - **Turn to select, push to open.** Drag (with notched detents and soft end stops), arrow keys, Home/End and PageUp/PageDown turn it; a click or Enter opens what the detent points at. It is a real `role="slider"` with `aria-valuetext`.
-- **Linked to the page.** Hovering or focusing an element with `data-knob-item="<n>"` leans the knob to it; turning the knob lights the item (`data-knob-active`) and scrolls it to the centre; scrolling the page turns the knob. `data-knob-mirror` is a second view of an item that lights up and previews but does not scroll (the multitrack on `/work`). On home, `data-channel` on the header keys and selector legends does the same.
-- **Keyboard channels.** `0` to `4` anywhere switch channel (outside fields and sliders).
+- **Linked to the page.** Hovering or focusing an element with `data-knob-item="<n>"` leans the knob to it; turning the knob lights the item (`data-knob-active`) and scrolls it to the centre; scrolling the page turns the knob. `data-knob-mirror` is a second view of an item that lights up and previews but does not scroll (the multitrack on `/work`). On home, `data-channel` on the select bank's keys and the selector legends does the same. The knob takes `layout` (`{ attr, within }`) to find items by another attribute (the console's strips by `data-index`) and `axis="inline"` to scroll them along a row instead of the page.
+- **Keyboard channels.** `0` to `4` anywhere switch channel (outside fields and sliders). WCAG 2.1.4: the footer's Keys 0-4 switch and ⌘K ("Turn number keys off") turn them off; the choice is the `keys` pref.
 - **Store.** `lib/knob/store.ts` (zustand vanilla): `owner`, `count`, `index`, `preview`, `drag`, `pressed`, `tiltX`, `tiltY`. Geometry is pure and tested in `lib/knob/geometry.ts`.
 
 ## 3D (`components/scene/`)
@@ -78,35 +81,36 @@ An empty list never drops the rail: `/now` without a log keeps its "Now" detent 
 
 ### Instruments on the bench
 
-Fourteen parts in `components/scene/instruments/` (lamp, screws, reels, rotary, toggle, bargraph, meter, printhead, spindle, patch, plate, roll, pushbutton, keyswitch), each with a React host in `components/instruments/` that renders its printed poster (SVG or CSS) first and mounts the 3D part after idle. The shared pieces:
+Sixteen parts in `components/scene/instruments/` (lamp, screws, reels, rotary, toggle, bargraph, meter, printhead, spindle, patch, roll, pushbutton, keyswitch, and the console's fader, jog wheel and patch field; `cable.ts` is the shared catenary cable), each with a React host in `components/instruments/` that renders its printed poster (SVG or CSS) first and mounts the 3D part after idle. The shared pieces:
 
 - `components/scene/workshop.ts`: the room light, materials, `turned()` (a lathe profile drawn like a section, axis first) and the soft shadow. Every part uses it, so the lighting matches.
-- `components/instruments/use-instrument.ts`: waits for idle, skips tier 0, imports the part's chunk, mounts it in `[data-bench-host]` and sets `data-bench-live` on the root, which hides the poster (`[data-bench-poster]`). Context loss puts the poster back until the context is restored.
+- `components/instruments/use-instrument.ts`: waits for idle, skips tier 0, imports the part's chunk, mounts it in `[data-bench-host]` and sets `data-bench-live` on the root once the part has drawn, which cross-fades the poster (`[data-bench-poster]`) out. Context loss puts the poster back until the context is restored.
+- **First mount (audit H5).** Mounts go through `components/instruments/mount-queue.ts`: one part per idle task, the knob first. Each part's first frame waits for `renderer.compileAsync` and a rehearsal draw (a 96px render fenced with `fenceSync`, polled every 16ms), so shader linking and the driver's first rasterisation happen off the task that copies pixels into the page. Measured on this container (SwiftShader, so read relatively; three runs each, longest main-thread task): `/` 2343/2078/3409 ms before, 1790/1603/1533 ms after the queue and async compile; `/projects/infinitunes` 3058/2648/2906 before, 1797/1516/1613 after; `/work` 1931/2037/2088 before, 1526/1741/1659 after; `/about` 2363/1977/2153 before, 1635/1512 after. With the rehearsal and the stepped lamp blink (final build, load average about 28 from other builds): `/` 584/1303/491 ms, `/projects` 839/1210/1108, `/projects/infinitunes` 217/208/193, `/work` 356/255/292, `/about` 349/554/368. With the scene off every route stays under about 100 ms, so what remains is software GL.
 - Parts are lazy chunks. The React hosts are small and eager; nothing under `components/scene/` is imported by a page. The 404 page sits in the layout tree, so it loads its knob, patch cable and meter through `next/dynamic` (`components/site/lost-instruments.tsx`) to keep them out of every route.
 - Every instrument is `aria-hidden` and decorative: the text, links and keys beside it say and do the same. Where it is also an input it wears or wraps a real control (the Send key, the lab power `role="switch"`).
 - A page runs at most four instruments plus the knob (the engine's cap). Lamps, bar-graphs and levers that share a `name` are one object that keeps its state across pages.
 
-| Page          | Instruments                                                                                                            |
-| ------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `/`           | Jewel status lamp (click copies the email), rating plate screws (hover and drag turn them), tape reels (follow rows)   |
-| `/projects`   | Bank rotary switch (steps the knob to a bank's first preset), one travelling jewel lamp that sits in the active preset |
-| `/projects/x` | Preset bar-graph (follows the knob), prev/next bat toggle (flick to navigate, springs back)                            |
-| `/work`       | Tape reels (follow the knob, drag to scrub it), needle meter (tenure as a share of the longest role)                   |
-| `/now`        | Dot-matrix print head (shuttles and strikes at the knob's stop), paper spindle (advances per detent, drag to wind)     |
-| `/about`      | Patch bay (drag the plug into Email, or a link, to copy or open), brushed specifications plate that leans              |
-| `/resume`     | Thermal paper roll beside Print (hover nudges, press feeds then prints), availability lamp                             |
-| `/ask`        | Queue bar-graph (one segment per message of yours awaiting approval), arcade send button (also the thread reply)       |
-| `/ask/x`      | Answered or awaiting jewel lamp (pulses while awaiting)                                                                |
-| `/lab`        | Study toggle bank (up for live or in progress, down for archived; click selects the study)                             |
-| `/lab/x`      | Power toggle (off unmounts the experiment and leaves its poster), bezel screws                                         |
-| `/owner`      | Key switch (turns on sign-in, rattles on an error), status lamp (idle, busy, error)                                    |
-| 404           | Patch cable to Home, Projects or Experience, needle meter pinned at zero (trembles on hover)                           |
+| Page          | Instruments                                                                                                           |
+| ------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `/`           | Jewel status lamp (click copies the email), rating plate screws (hover and drag turn them), tape reels (follow rows)  |
+| `/projects`   | The console: a 3D fader cap on the master section's Since fader, one travelling jewel lamp in the auditioned strip    |
+| `/projects/x` | Jog wheel (drag to scrub the notes; a range input underneath), prev/next bat toggle (flick to navigate, springs back) |
+| `/work`       | Tape reels (follow the knob, drag to scrub it), needle meter (tenure as a share of the longest role)                  |
+| `/now`        | Dot-matrix print head (shuttles and strikes at the knob's stop), paper spindle (advances per detent, drag to wind)    |
+| `/about`      | Patch field (every skill a jack; a catenary cable runs from the Bus into the plugged one), contact patch bay          |
+| `/resume`     | Thermal paper roll beside Print (hover nudges, press feeds then prints), availability lamp                            |
+| `/ask`        | Queue bar-graph (one segment per message of yours awaiting approval), arcade send button (also the thread reply)      |
+| `/ask/x`      | Answered or awaiting jewel lamp (pulses while awaiting)                                                               |
+| `/lab`        | Study toggle bank (up for live or in progress, down for archived; click selects the study)                            |
+| `/lab/x`      | Power toggle (off unmounts the experiment and leaves its poster), bezel screws                                        |
+| `/owner`      | Key switch (turns on sign-in, rattles on an error), status lamp (idle, busy, error)                                   |
+| 404           | Patch cable to Home, Projects or Experience, needle meter pinned at zero (trembles on hover)                          |
 
 Reduced motion renders each part's final pose with no lean or spring. Sounds reuse the existing voices: a plug seating or a lever latching is the Latch (`playLatch`), a thrown bat lever is Slide plus Latch, and the nav toggle then plays Relay; the lamp click and the Send key play Beeper OK through the existing handlers.
 
 **Built later, deferred:** the lab's trim-pot row (decorative), the real `paused` prop for lab experiments (see below), and a jewel lamp per thread in the feed (the feed keeps its printed lamps; only the permalink page has the 3D one).
 
-**Zoom and 360 candidates** (reviewed, not wired; recipe in `docs/guides/m2-scene-spec.md`, "Inspect controls", through the `inspectGlyph` adapter): the patch bay (plug drag), the bat toggle (flick), the key switch (turn), the needle meter, the tape reels (drag scrubs the knob) and the brushed plate (144 by 56px, with its engraving in the DOM over it) are small instruments, mostly with their own gestures, so a drag turn would fight them and a turned plate would leave its engraving behind. Each part's group is a single root, so a larger host (and a decision about the gestures) is all `inspectGlyph` would need.
+**Zoom and 360 candidates** (reviewed, not wired; recipe in `docs/guides/m2-scene-spec.md`, "Inspect controls", through the `inspectGlyph` adapter): the patch bay (plug drag), the bat toggle (flick), the key switch (turn), the needle meter, and the tape reels (drag scrubs the knob) are small instruments, mostly with their own gestures, so a drag turn would fight them and a turned plate would leave its engraving behind. Each part's group is a single root, so a larger host (and a decision about the gestures) is all `inspectGlyph` would need.
 
 **Lab power.** The audit has the power toggle pause the experiment through a `paused` prop on `ExperimentSceneProps` (`lib/lab/types`). That is a shared file, so the toggle unmounts the experiment instead (the poster stays and the power-on remounts it). Proposed shared patch: add `paused?: boolean` to `ExperimentSceneProps`, pass it through `experiment-stage.tsx`, and have each scene stop its loop while it is true.
 
@@ -117,14 +121,19 @@ Reduced motion renders each part's final pose with no lean or spring. Sounds reu
 ## Layout
 
 - **Home.** A full-viewport faceplate: legend row, the headline as the h1, the channel selector, and a strip of modules (readout LCD with CH, since, projects and roles, a status module with the copyable email, the rating plate). Then the multitrack (experience, linking to `/work`), preset bank A (four selected projects), and the Now and Ask modules.
-- **Inner pages** (`components/site/panel.tsx`). Legend row, h1, lede and readouts on the left 8 columns; the knob module in the right 4, sticky on wide screens. On phones the knob sits beside its LCD under the header.
-- **Header.** "Hemant Rajput" with the HR-26 badge, channel keys 01 to 04 with lamps, Resume, ⌘K, and the Edition and Motion switches. Keys drop to a second row on phones.
-- **Footer (rear panel).** Auxiliary channels (Now, Ask, Resume, RSS), the visit counter as six seven-segment digits, the Service switches (3D knob, Sound, and Haptics on coarse pointers) and the serial line with Change edition.
+- **Projects: the console** (`components/projects/console.tsx`, `console-master.tsx`). Every project is a channel strip side by side, built on the shared `ProjectList` (its link is the white scribble strip and covers the strip, so a click anywhere solos it): the channel number and status lamp, a meter lit one segment per tool in the stack, a fader cap at the project's year on the console's year scale, and Mute and Solo keys. The row scrolls sideways with snap on phones. It stays flat. The master section beside it shows the auditioned strip (preset number, year, name, tagline, status, stack) and holds the knob (turning it walks along the strips), the Mute group keys (Live, In progress, Archived; `aria-pressed`, a muted strip dims and drops its fader but keeps its link) and the Since fader (a native range under a 3D cap), with a status line "N of M live".
+- **Project: the soloed channel** (`app/f/surface/projects/[slug]/page.tsx`). The strip morphs (shared view transition `preset-<slug>`) into the rack on the left with the spec sheet; on the right the title card, the tape transport and the notes as numbered takes (`projectSections`, never invented headings). The transport (`components/projects/transport.tsx`, `useSectionProgress` and `useDragValue`): Play runs the notes at reading pace (230 words a minute; with motion off it steps a section per reading time) and stops when the reader scrolls, presses a key or clicks elsewhere; previous and next section keys; Locate keys 1 to N (`aria-current="location"`); the seven-segment section number and the mm:ss tape counter are the reading position; the jog wheel is a range input scrubbing the notes. On phones the notes come first and the rack follows them. The preset nav prints hidden, and Source and Live print as URLs.
+- **About: the back panel.** The rating plate under the bio, then the patch bay (`components/about/skill-patch.tsx`, wiring from `patch-map.ts`): every skill is a toggle button jack grouped by kind; plugging one runs the cable from the Bus and lights every project that lists it in its stack and every role whose own words name it (short names such as Go must match their case). Then education and the contact patch.
+- **Now.** A strip-chart recorder over the log (`components/now/strip-chart.tsx`): one pen per category, a blip per entry at its date, year lines, today at the right edge; the counts are in a screen-reader list.
+- **Other inner pages** (`components/site/panel.tsx`). Legend row, h1, lede and readouts on the left 8 columns; the knob module in the right 4, sticky on wide screens. On phones the knob sits beside its LCD under the header.
+- **Header.** "Hemant Rajput" with the HR-26 badge, the channel LCD (Ch NN and the channel's name), Search (⌘K; a magnifier key named "Search" on phones, so the header fits at 390px), and the Edition and Motion switches; on narrow screens each switch shows the legend of its active side.
+- **Select bank** (`components/site/select-bank.tsx`). A `nav` "Channels" fixed along the bottom edge, like a mixer's select keys: one key per channel with its lamp lit on the current one (`aria-current="page"`). Phones carry the first five; the rest are in the footer and ⌘K. The page reserves its height (`--bank-height`, `scroll-padding-bottom`), and it is hidden in print.
+- **Footer (rear panel).** Auxiliary channels (Now, Ask, Resume, RSS), the visit counter as six seven-segment digits, the Service switches (3D parts, Sound, Keys 0-4, and Haptics on coarse pointers) and the serial line with Change edition.
 - The edition has `/about` and redirects `/changelog` to `/now#log`. Unknown paths render "No signal on this channel".
 
 ## Motion
 
-- Sprung detents with slight overshoot (knob and CSS), 150ms lamp fades, a 1.8s pulse only for work in progress, 80ms key presses, a short fade on route change.
+- Sprung detents with slight overshoot (knob and CSS), 150ms lamp fades, a 1.8s blink only for work in progress (stepped, not faded: a smooth pulse repainted every frame and, on software GL, held the bench's first pixel copy for seconds), 80ms key presses, a short fade on route change.
 - Anchor jumps and knob scrolls glide (CSS `scroll-behavior: smooth` with motion on); route changes jump to the top (`data-scroll-behavior="smooth"` on `<html>` lets Next turn smooth scroll off while it navigates).
 - ⌘K opened from the keyboard appears at once, without its open animation.
 - The knob's spring is time-based (same feel at 60 and 120 Hz). On the SVG poster a hover preview (header keys, legends) turns in 260ms `--ease-out`; a commit keeps the weighty 550ms `--ease-detent`. A press sinks the poster to 0.985 over 80ms and releases over 160ms on `--ease-spring`.
@@ -163,4 +172,4 @@ Data (`lib/data`, including the project page loader), metadata, format, the ask 
 
 ## Preferences (`hr.cs.prefs`)
 
-Theme (grey, black or auto), motion, 3D knob (auto, low or off) and sound. Its own schema, not the shared standard one. Plus haptics (on by default): `TouchHaptics` mounts in `prefs-sync.tsx`, and a Haptics plate switch sits beside Sound in the footer on coarse pointers.
+Theme (grey, black or auto), motion, 3D parts (auto, low or off), sound and number keys (`keys`, on by default). Its own schema, not the shared standard one. Plus haptics (on by default): `TouchHaptics` mounts in `prefs-sync.tsx`, and a Haptics plate switch sits beside Sound in the footer on coarse pointers.

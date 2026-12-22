@@ -5,6 +5,7 @@ import "@/flavors/darkroom/styles.css";
 import { CommandMenu } from "@/flavors/darkroom/components/command";
 import { PrefsSync } from "@/flavors/darkroom/components/prefs/prefs-sync";
 import { DeferredShell } from "@/flavors/darkroom/components/site/deferred-shell";
+import { RebateNav } from "@/flavors/darkroom/components/site/nav-links";
 import { SiteFooter } from "@/flavors/darkroom/components/site/site-footer";
 import { SiteHeader } from "@/flavors/darkroom/components/site/site-header";
 import { SkipLink } from "@/flavors/darkroom/components/site/skip-link";
@@ -57,13 +58,14 @@ export default async function DarkroomLayout({
       <head>
         <PrePaintScript html={prefsScript} />
       </head>
-      <body className="pb-[env(safe-area-inset-bottom)]">
+      <body>
         <SiteIdentityProvider identity={identity}>
           <SkipLink />
           <PrefsSync />
           <SiteHeader />
           {children}
           <SiteFooter />
+          <RebateNav />
           <CommandMenu />
           <DeferredShell />
         </SiteIdentityProvider>

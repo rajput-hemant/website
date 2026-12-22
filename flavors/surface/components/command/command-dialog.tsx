@@ -43,6 +43,12 @@ const OWNER_ENTRY: SearchEntry = {
   keywords: ["moderate", "sign in", "admin"],
 };
 
+/** This edition folds the changelog into Now, so its page entry opens the log there. */
+function local(item: Item): Item {
+  if (isAction(item) || item.href !== "/changelog") return item;
+  return { ...item, title: "The log", href: "/now#log" };
+}
+
 export type CommandDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -103,8 +109,9 @@ export function CommandDialog({
         motion: prefs.motion,
         sound: prefs.sound,
         scene: prefs.scene,
+        keys: prefs.keys,
       }),
-    [prefs.theme, prefs.motion, prefs.sound, prefs.scene]
+    [prefs.theme, prefs.motion, prefs.sound, prefs.scene, prefs.keys]
   );
 
   const { index, failed, hasQuery, recentEntries, groups, remember } =
@@ -154,6 +161,10 @@ export function CommandDialog({
         setPrefs({ sound: !prefs.sound });
         close();
         break;
+      case "toggle-keys":
+        setPrefs({ keys: !prefs.keys });
+        close();
+        break;
       case "scene-auto":
         setPrefs({ scene: "auto" });
         close();
@@ -184,16 +195,19 @@ export function CommandDialog({
     });
   };
 
-  const renderItem = (item: Item, value = item.id) => (
-    <CommandRow
-      key={value}
-      value={value}
-      item={item}
-      search={search}
-      copied={copiedId === item.id}
-      onSelect={() => select(item)}
-    />
-  );
+  const renderItem = (entry: Item, value = entry.id) => {
+    const item = local(entry);
+    return (
+      <CommandRow
+        key={value}
+        value={value}
+        item={item}
+        search={search}
+        copied={copiedId === item.id}
+        onSelect={() => select(item)}
+      />
+    );
+  };
 
   return (
     <>
@@ -242,7 +256,7 @@ export function CommandDialog({
               className="flex min-h-0 flex-col"
             >
               <div className="glass flex items-center gap-3 px-4">
-                <span aria-hidden className="legend shrink-0 text-[0.59375rem]">
+                <span aria-hidden className="legend shrink-0 text-[0.6875rem]">
                   Find
                 </span>
                 <CommandInput
@@ -323,7 +337,7 @@ export function CommandDialog({
 
               <div
                 aria-hidden
-                className="seam-t legend mt-2 hidden items-center gap-4 px-3 pt-2.5 pb-1 text-[0.625rem] fine:sm:flex"
+                className="seam-t legend mt-2 hidden items-center gap-4 px-3 pt-2.5 pb-1 text-[0.6875rem] fine:sm:flex"
               >
                 <span className="flex items-center gap-1.5">
                   <kbd className={kbdClass}>↑</kbd>

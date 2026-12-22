@@ -17,9 +17,20 @@ const REACH = 160;
  * and pulsing as that preset's printed lamp says. One lamp on the page, not
  * one per preset; every other slot keeps its printed lamp.
  */
-export function PresetLamp() {
+export function PresetLamp({
+  attr = "data-knob-item",
+  within = "",
+}: {
+  /** The attribute numbering the presets (the console's strips use `data-index`). */
+  attr?: string;
+  /** The container the presets are in. */
+  within?: string;
+} = {}) {
   const ready = useIdleReady(2500);
   const scene = usePrefs().scene;
+  const place = React.useEffectEvent(
+    (index: number) => `${within} [${attr}="${index}"]`
+  );
 
   React.useEffect(() => {
     if (!ready) return;
@@ -46,12 +57,12 @@ export function PresetLamp() {
       );
     };
 
-    void import("@/flavors/surface/components/scene/instruments/lamp").then(
+    import("@/flavors/surface/components/scene/instruments/lamp").then(
       ({ attachLamp }) => {
         if (cancelled) return;
         const follow = (index: number) => {
           const next = document.querySelector<HTMLElement>(
-            `[data-knob-item="${index}"] [data-lamp-slot]`
+            `${place(index)} [data-lamp-slot]`
           );
           if (next === slot) return;
           leave();
@@ -59,26 +70,35 @@ export function PresetLamp() {
           if (!next || !host) return;
           const here = next;
           slot = here;
-          lamp = attachLamp(
+          let shown = true;
+          const moved = attachLamp(
             host,
             {
               tier,
               onLost: () => {
+                shown = false;
                 delete here.dataset.benchLive;
               },
               onRestored: () => {
+                shown = true;
                 here.dataset.benchLive = "";
               },
             },
             "preset",
             here.dataset.tone === "signal" ? "signal" : "off"
           );
-          here.dataset.benchLive = "";
+          lamp = moved;
+          // The printed lamp stays until the 3D one has drawn in this slot.
+          void moved.ready.then(() => {
+            if (lamp === moved && shown) here.dataset.benchLive = "";
+          });
         };
         follow(shownIndex(knobStore.getState()));
         unwatch = knobStore.subscribe((state) => follow(shownIndex(state)));
         document.addEventListener("pointermove", lean, { passive: true });
-      }
+      },
+      // A failed chunk leaves every printed lamp in place.
+      () => {}
     );
 
     return () => {

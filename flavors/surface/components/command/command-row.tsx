@@ -10,7 +10,7 @@ import { isAction, keywordsFor, type Item } from "./items";
 import { goKeyFor } from "./shortcuts";
 
 const kbd =
-  "inline-flex min-w-5 items-center justify-center rounded-[4px] bg-plate-lo px-1.5 py-1 font-display text-[0.625rem] leading-none tracking-[0.08em] text-ink-2 uppercase shadow-[inset_0_1px_1px_rgb(0_0_0/0.2)]";
+  "inline-flex min-w-5 items-center justify-center rounded-[4px] bg-plate-lo px-1.5 py-1 font-display text-[0.6875rem] leading-none tracking-[0.08em] text-ink-2 uppercase shadow-[inset_0_1px_1px_rgb(0_0_0/0.2)]";
 
 function Title({ text, search }: { text: string; search: string }) {
   if (!search.trim()) return text;

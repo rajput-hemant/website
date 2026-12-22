@@ -100,6 +100,7 @@ export default async function WorkPage() {
                 title="Orbits"
                 caption="In phase at the cursor."
                 stageClassName="aspect-square"
+                mini
               />
             }
           />

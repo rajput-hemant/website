@@ -23,6 +23,13 @@ import {
   Vector3,
 } from "three";
 
+// Scratch for the tape run between the packs, reused every frame.
+const FORWARD = new Vector3(0, 0, 1);
+const from = new Vector3();
+const to = new Vector3();
+const along = new Vector3();
+const facing = new Quaternion();
+
 /**
  * Two tape reels: windowed aluminium flanges over the tape packs, with the
  * tape running between them. `wound` (0 to 1) is how much tape is on the
@@ -85,12 +92,13 @@ type ReelsPart = Part & { goal: number };
 
 /** Radius of each pack for `wound` of the tape on the take-up reel. */
 export function packs(wound: number): [number, number] {
-  const f = Math.min(Math.max(wound, 0), 1);
-  const area = R_MAX * R_MAX - R_MIN * R_MIN;
-  return [
-    Math.sqrt(R_MIN * R_MIN + (1 - f) * area),
-    Math.sqrt(R_MIN * R_MIN + f * area),
-  ];
+  return [packRadius(1 - wound), packRadius(wound)];
+}
+
+/** One pack's radius holding `share` (0 to 1) of the tape; allocates nothing, for the frame loop. */
+function packRadius(share: number): number {
+  const f = Math.min(Math.max(share, 0), 1);
+  return Math.sqrt(R_MIN * R_MIN + f * (R_MAX * R_MAX - R_MIN * R_MIN));
 }
 
 function createReels(wound: number): ReelsPart {
@@ -127,7 +135,8 @@ function createReels(wound: number): ReelsPart {
     },
     step(dt) {
       const moving = spring(f, part.goal * 100, dt);
-      const [rs, rt] = packs(f.x / 100);
+      const rs = packRadius(1 - f.x / 100);
+      const rt = packRadius(f.x / 100);
       // Tape length in reel radii that passed since the last frame.
       const passed = ((f.x - last) / 100) * SPIN;
       last = f.x;
@@ -152,22 +161,18 @@ function createReels(wound: number): ReelsPart {
         tapes.setMatrixAt(k, o.matrix);
       }
       // The tape between the packs, along their bottoms.
-      const from = new Vector3(-d, -rs * r, -0.05 * r);
-      const to = new Vector3(d, -rt * r, -0.05 * r);
-      const along = to.clone().sub(from);
+      from.set(-d, -rs * r, -0.05 * r);
+      to.set(d, -rt * r, -0.05 * r);
+      along.subVectors(to, from);
+      const length = along.length();
       o.position.copy(from).add(to).multiplyScalar(0.5);
-      o.quaternion.copy(
-        new Quaternion().setFromUnitVectors(
-          new Vector3(0, 0, 1),
-          along.clone().normalize()
-        )
-      );
-      o.scale.set(0.02 * r, 0.02 * r, along.length());
+      o.quaternion.copy(facing.setFromUnitVectors(FORWARD, along.normalize()));
+      o.scale.set(0.02 * r, 0.02 * r, length);
       o.updateMatrix();
       tapes.setMatrixAt(2, o.matrix);
-      for (const mesh of [flanges, nuts, tapes]) {
-        mesh.instanceMatrix.needsUpdate = true;
-      }
+      flanges.instanceMatrix.needsUpdate = true;
+      nuts.instanceMatrix.needsUpdate = true;
+      tapes.instanceMatrix.needsUpdate = true;
       return moving;
     },
   };

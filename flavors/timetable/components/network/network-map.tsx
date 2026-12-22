@@ -6,7 +6,7 @@ import {
   type Network,
   type NetworkLine,
 } from "@/flavors/timetable/lib/network";
-import { cn } from "@/flavors/timetable/lib/utils";
+import { cn, cssVars } from "@/flavors/timetable/lib/utils";
 
 import { formatMonthYear } from "@/lib/format";
 
@@ -28,7 +28,7 @@ type Props = { network: Network; className?: string };
 export type MapOverlay = "totem" | "train";
 
 const lineStyle = (line: NetworkLine) =>
-  ({ "--c": lineVar(line.colour) }) as React.CSSProperties;
+  cssVars({ "--c": lineVar(line.colour) });
 
 /**
  * The network, drawn on a true month axis: one coloured line per role, a
@@ -101,7 +101,7 @@ function HorizontalMap({
         pts: pointsOf(d),
       }))
     ),
-  } as const;
+  };
 
   return (
     <div className={cn("relative", className)}>
@@ -184,12 +184,10 @@ function HorizontalMap({
                 className="draw-line fill-none stroke-(--c)"
                 strokeWidth="7"
                 strokeLinejoin="round"
-                style={
-                  {
-                    "--len": len.toFixed(1),
-                    "--delay": `${i * 90}ms`,
-                  } as React.CSSProperties
-                }
+                style={cssVars({
+                  "--len": len.toFixed(1),
+                  "--delay": `${i * 90}ms`,
+                })}
               />
               <text
                 x={start + 14}

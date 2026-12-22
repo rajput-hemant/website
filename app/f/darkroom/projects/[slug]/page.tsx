@@ -2,25 +2,34 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Enlarger } from "@/flavors/darkroom/components/print/enlarger";
+import { TestStrip } from "@/flavors/darkroom/components/print/test-strip";
 import { Page } from "@/flavors/darkroom/components/site/page";
+import { SceneSlot } from "@/flavors/darkroom/components/site/scene-slot";
+import { printName } from "@/flavors/darkroom/components/table/light-table";
 import { Art } from "@/flavors/darkroom/components/ui/art";
 import { buttonClass } from "@/flavors/darkroom/components/ui/button";
 import { Container } from "@/flavors/darkroom/components/ui/container";
-import { actionLinkClass } from "@/flavors/darkroom/components/ui/link-class";
-import { PageHeader } from "@/flavors/darkroom/components/ui/page-header";
 import { RichText } from "@/flavors/darkroom/components/ui/rich-text";
-import { archetypeFor, hash } from "@/flavors/darkroom/lib/frame-art";
-import { development, STOCK } from "@/flavors/darkroom/lib/roll";
+import {
+  contactSheet,
+  development,
+  edgeCodes,
+  ROLL,
+  STOCK,
+} from "@/flavors/darkroom/lib/roll";
 import { encodeBoard } from "@/flavors/darkroom/lib/scene/prints";
 
 import { orderProjectsForCatalog } from "@/lib/data/project-order";
 import {
-  loadProjectPage,
+  loadProjectShowcase,
   projectMetadata,
   projectStaticParams,
 } from "@/lib/data/project-page";
+import { blockText } from "@/lib/data/sections";
 import { pad2 } from "@/lib/pad2";
 import { EXTERNAL_REL, safeHref } from "@/lib/safe-href";
+import { backTypes, forwardTypes } from "@/lib/showcase/view-transition";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -36,147 +45,269 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return projectMetadata((await params).slug);
 }
 
-/** One frame, printed up: the work print, its story and stack, and the frames either side of it on the roll. */
+/** A short name for a section with no heading: its first few words. */
+const firstWords = (text: string, count = 4) => {
+  const words = text.split(/\s+/).filter(Boolean);
+  return words.length > count
+    ? `${words.slice(0, count).join(" ")}…`
+    : words.join(" ");
+};
+
+/**
+ * One frame, developing. The frame grows out of the contact sheet into the
+ * tray, and comes up there like a print; the enlarger beside it crops it.
+ * The story is a test strip: each section an exposure, stepped across the
+ * top, the one being read circled. The facts are written on the back of
+ * the print, and the strip the frame was cut from is the way on.
+ */
+/** Unexposed leader frames, so a strip near the roll's ends keeps five. */
+function leader(count: number, side: string) {
+  return Array.from({ length: count }, (_, i) => (
+    <li key={`${side}-${i}`} aria-hidden className="min-w-0">
+      <span className="block aspect-[3/2] bg-unexposed" />
+    </li>
+  ));
+}
+
 export default async function ProjectPage({ params }: Props) {
   const { slug } = await params;
-  const result = await loadProjectPage(slug, orderProjectsForCatalog);
+  const result = await loadProjectShowcase(slug, orderProjectsForCatalog);
   if (!result) notFound();
-  const { project, index, previous: prev, next } = result;
-  const n = index + 1;
-  const archetype = archetypeFor(project);
-  const seed = hash(project.slug);
+  const { project, projects, index, sections, figures } = result;
+  const roll = contactSheet(projects);
+  const frame = roll[index];
+  if (!frame) notFound();
+  const { n } = frame;
   const stage = development[project.status];
-
+  const codes = edgeCodes(n, n === roll.length);
+  const exposures = sections.map((section, i) => ({
+    id: section.id,
+    label:
+      section.heading ??
+      (firstWords(section.body[0] ? blockText(section.body[0]) : "") ||
+        `Exposure ${i + 1}`),
+  }));
+  const near = roll.slice(Math.max(0, index - 2), index + 3);
+  // Near either end of the roll the strip runs into leader: blank frames.
+  const leadBefore = Math.max(0, 2 - index);
+  const leadAfter = Math.max(0, 5 - near.length - leadBefore);
   const links = [
     { label: "See it live", href: project.live },
     { label: "Source on GitHub", href: project.github },
   ].filter((link): link is { label: string; href: string } => !!link.href);
+  const prints = [
+    ...(project.image ? [{ id: "image", image: project.image }] : []),
+    ...figures,
+  ];
 
   return (
     <Page>
-      <PageHeader
-        frame="01"
-        kicker={`Frame ${pad2(n)} / Work print`}
-        title={project.name}
-        lede={project.tagline}
-        meta={[
-          {
-            label: "Shot",
-            value: project.year != null ? String(project.year) : "Undated",
-          },
-          { label: stage.meaning, value: stage.word },
-          { label: "Stack", value: `${project.stack.length} parts` },
-        ]}
-        scene="project"
-        board={encodeBoard([{ archetype, seed, select: project.featured }])}
-        sceneLabel={`Frame ${n}, printed up`}
-      >
-        {links.length > 0 ? (
-          <div className="mt-8 flex flex-wrap gap-3">
-            {links.map((link, i) => (
-              <a
-                key={link.href}
-                href={safeHref(link.href)}
-                target="_blank"
-                rel={EXTERNAL_REL}
-                className={buttonClass({
-                  variant: i === 0 ? "ink" : "outline",
-                })}
-              >
-                {link.label} <span aria-hidden>↗</span>
-                <span className="sr-only"> (opens in a new tab)</span>
-              </a>
-            ))}
-          </div>
-        ) : null}
-      </PageHeader>
-
-      <Container className="mt-section grid gap-x-10 gap-y-14 lg:grid-cols-12">
-        <section aria-labelledby="print-heading" className="lg:col-span-7">
-          <h2 id="print-heading" className="edge">
-            The print
-          </h2>
-          <div className="mt-5 rounded-[2px] bg-paper p-[clamp(0.75rem,0.4rem+1.6vw,2rem)] shadow-sheet">
-            {project.image ? (
-              <Image
-                src={project.image.url}
-                alt={project.image.alt}
-                width={project.image.width}
-                height={project.image.height}
-                placeholder={project.image.blurDataUrl ? "blur" : "empty"}
-                {...(project.image.blurDataUrl !== undefined && {
-                  blurDataURL: project.image.blurDataUrl,
-                })}
-                sizes="(min-width: 64rem) 55vw, 100vw"
-                className="h-auto w-full"
-              />
-            ) : (
-              <div className="aspect-[3/2]">
-                <Art archetype={archetype} seed={seed} />
-              </div>
-            )}
-            <p aria-hidden className="mt-3 flex justify-between edge">
-              <span>{STOCK}</span>
-              <span>
-                ▸{n} / {n}A
-              </span>
+      <Container className="pt-[clamp(1.25rem,0.8rem+1.6vw,2.5rem)]">
+        <div className="develop-in grid gap-x-10 gap-y-3 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
+          <div className="min-w-0">
+            <p className="edge">
+              Roll {ROLL} <span aria-hidden>/</span> Frame {pad2(n)} of{" "}
+              {pad2(roll.length)} <span aria-hidden>/</span> In the developer
             </p>
+            <h1 className="mt-3 -ml-[0.04em] text-display [overflow-wrap:anywhere]">
+              {project.name}
+            </h1>
           </div>
-          <RichText value={project.description} className="mt-8 text-lead" />
-        </section>
-        <section
-          aria-labelledby="stack-heading"
-          className="grid content-start gap-4 lg:col-span-4 lg:col-start-9"
-        >
-          <h2 id="stack-heading" className="edge">
-            On the back / {project.stack.length} parts
-          </h2>
-          <ul className="grid border-t border-line-strong">
-            {project.stack.map((item) => (
-              <li
-                key={item}
-                className="border-b border-line py-3 text-lead font-medium"
-              >
-                {item}
-              </li>
-            ))}
-          </ul>
-        </section>
-      </Container>
-
-      <Container as="nav" aria-label="Other frames" className="mt-section">
-        <div className="grid gap-4 border-t border-line-strong pt-5 sm:grid-cols-3">
-          {prev ? (
-            <Link
-              href={`/projects/${prev.slug}`}
-              className="group grid min-h-11 content-start gap-1"
-            >
-              <span className="edge">← Frame {pad2(n - 1)}</span>
-              <span className="text-lead font-semibold fine:group-hover:underline fine:group-hover:decoration-grease">
-                {prev.name}
-              </span>
-            </Link>
-          ) : (
-            <span className="max-sm:hidden" />
-          )}
-          <Link
-            href="/projects"
-            className={`${actionLinkClass} self-center sm:justify-self-center`}
-          >
-            The whole contact sheet
-          </Link>
-          {next ? (
-            <Link
-              href={`/projects/${next.slug}`}
-              className="group grid min-h-11 content-start gap-1 sm:text-right"
-            >
-              <span className="edge">Frame {pad2(n + 1)} →</span>
-              <span className="text-lead font-semibold fine:group-hover:underline fine:group-hover:decoration-grease">
-                {next.name}
-              </span>
-            </Link>
-          ) : null}
+          <p className="max-w-[36ch] text-[clamp(1.25rem,1rem+0.8vw,1.625rem)] leading-[1.24] font-medium tracking-[-0.018em] lg:pb-2">
+            {project.tagline}
+          </p>
         </div>
+
+        <Enlarger className="mx-auto mt-6 max-w-[min(62rem,calc(52svh*1.39+6.25rem))]">
+          <SceneSlot
+            route="project"
+            board={encodeBoard([frame])}
+            shared={printName(project.slug)}
+            label={`Frame ${n}, printed up${frame.select ? ", a select" : ""}`}
+            className="min-w-0"
+          />
+        </Enlarger>
+
+        {exposures.length > 1 ? (
+          <TestStrip
+            exposures={exposures}
+            className="sticky top-0 z-10 -mx-gutter mt-10 bg-ground/92 px-gutter backdrop-blur-sm"
+          />
+        ) : null}
+
+        <div className="mt-[clamp(2.5rem,2rem+2vw,4rem)] grid gap-x-12 gap-y-12 lg:grid-cols-12">
+          <article
+            aria-label={`The story of ${project.name}`}
+            className="grid content-start gap-[clamp(2.5rem,2rem+2vw,4rem)] lg:col-span-7"
+          >
+            {sections.map((section, i) => (
+              <section
+                key={section.id}
+                id={section.id}
+                aria-labelledby={`${section.id}-heading`}
+                className="develop-on-view scroll-mt-28"
+              >
+                <p className="edge">
+                  Exposure {i + 1} of {sections.length}
+                </p>
+                <h2
+                  id={`${section.id}-heading`}
+                  className={section.heading ? "mt-2 text-h3" : "sr-only"}
+                >
+                  {section.heading ?? `Exposure ${i + 1}`}
+                </h2>
+                <RichText
+                  value={section.body}
+                  className="mt-3 max-w-[62ch] text-lead"
+                />
+              </section>
+            ))}
+
+            {prints.map((print) => (
+              <figure key={print.id} className="work-print print-keep m-0">
+                <div className="rounded-[2px] bg-[#fbf3ec] p-[clamp(0.75rem,0.4rem+1.6vw,2rem)] shadow-sheet">
+                  <Image
+                    src={print.image.url}
+                    alt={print.image.alt}
+                    width={print.image.width}
+                    height={print.image.height}
+                    placeholder={print.image.blurDataUrl ? "blur" : "empty"}
+                    {...(print.image.blurDataUrl !== undefined && {
+                      blurDataURL: print.image.blurDataUrl,
+                    })}
+                    sizes="(min-width: 64rem) 55vw, 100vw"
+                    className="h-auto w-full"
+                  />
+                  <p
+                    aria-hidden
+                    className="mt-3 flex justify-between font-edge text-[0.75rem] tracking-[0.14em] text-[#5a3a2c] uppercase"
+                  >
+                    <span>{STOCK}</span>
+                    <span>
+                      {codes.arrow} / {codes.half}
+                    </span>
+                  </p>
+                </div>
+                {"caption" in print && print.caption ? (
+                  <figcaption className="mt-3 text-sm text-soft">
+                    {print.caption}
+                  </figcaption>
+                ) : null}
+              </figure>
+            ))}
+          </article>
+
+          <aside
+            aria-labelledby="back-heading"
+            className="print-keep lg:sticky lg:top-32 lg:col-span-4 lg:col-start-9 lg:self-start"
+          >
+            <div className="back-of-print rounded-[2px] px-6 pt-5 pb-6">
+              <h2 id="back-heading" className="edge">
+                On the back
+              </h2>
+              <dl className="mt-4 grid grid-cols-[6rem_minmax(0,1fr)] gap-x-4 gap-y-3 text-[0.9375rem]">
+                <dt className="edge">Frame</dt>
+                <dd className="font-semibold">
+                  {codes.arrow} / {codes.half}, roll {ROLL}
+                </dd>
+                <dt className="edge">Shot</dt>
+                <dd className="font-semibold">{project.year ?? "Undated"}</dd>
+                <dt className="edge">Status</dt>
+                <dd className="font-semibold">
+                  {stage.word} ({stage.meaning.toLowerCase()})
+                </dd>
+                {project.stack.length > 0 ? (
+                  <>
+                    <dt className="edge">Shot on</dt>
+                    <dd className="font-semibold">
+                      {project.stack.join(", ")}
+                    </dd>
+                  </>
+                ) : null}
+              </dl>
+              {links.length > 0 ? (
+                <div className="mt-6 flex flex-wrap gap-3">
+                  {links.map((link, i) => (
+                    <a
+                      key={link.href}
+                      href={safeHref(link.href)}
+                      target="_blank"
+                      rel={EXTERNAL_REL}
+                      className={buttonClass({
+                        variant: i === 0 ? "ink" : "outline",
+                        size: "sm",
+                      })}
+                    >
+                      {link.label} <span aria-hidden>↗</span>
+                      <span className="sr-only"> (opens in a new tab)</span>
+                    </a>
+                  ))}
+                </div>
+              ) : null}
+              <p aria-hidden className="mt-6 -rotate-2 hand text-[0.9375rem]">
+                {stage.tag}, {project.year ?? `roll ${ROLL}`}
+              </p>
+            </div>
+          </aside>
+        </div>
+
+        <nav aria-label="The strip it was cut from" className="mt-section">
+          <div className="flex flex-wrap items-end justify-between gap-4 pb-4">
+            <p className="edge">
+              Frames {pad2(near[0]?.n ?? n)} to {pad2(near.at(-1)?.n ?? n)} of
+              the roll
+            </p>
+            <Link
+              href="/projects"
+              transitionTypes={backTypes()}
+              className="inline-flex min-h-11 items-center font-semibold underline decoration-line-strong underline-offset-[0.25em] fine:hover:decoration-grease"
+            >
+              Back to the light table
+            </Link>
+          </div>
+          <ol className="perfs grid grid-cols-[repeat(5,minmax(8.5rem,1fr))] gap-x-1.5 overflow-x-auto px-2 py-6.5">
+            {leader(leadBefore, "before")}
+            {near.map((item) => {
+              const here = item.n === n;
+              const body = (
+                <>
+                  <span
+                    aria-hidden
+                    className="relative block aspect-[3/2] bg-img-lo"
+                  >
+                    <Art archetype={item.archetype} seed={item.seed} />
+                  </span>
+                  <span className="flex justify-between gap-2 pt-2 edge text-[0.75rem] text-edge-ink">
+                    <span aria-hidden>▸{item.n}</span>
+                    <span className="truncate text-ink">
+                      {item.project.name}
+                    </span>
+                  </span>
+                </>
+              );
+              return (
+                <li key={item.project.id} className="relative min-w-0">
+                  {here ? (
+                    <span aria-current="page" className="near-here block">
+                      {body}
+                    </span>
+                  ) : (
+                    <Link
+                      href={`/projects/${item.project.slug}`}
+                      transitionTypes={
+                        item.n > n ? forwardTypes() : backTypes()
+                      }
+                      className="block opacity-75 transition-opacity duration-(--duration-ui) fine:hover:opacity-100"
+                    >
+                      {body}
+                    </Link>
+                  )}
+                </li>
+              );
+            })}
+            {leader(leadAfter, "after")}
+          </ol>
+        </nav>
       </Container>
     </Page>
   );

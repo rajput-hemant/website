@@ -1,14 +1,13 @@
 import type { Metadata } from "next";
+import {
+  Canopy,
+  Fascia,
+  PlatformSection,
+} from "@/flavors/timetable/components/site/furniture";
 import { Page } from "@/flavors/timetable/components/site/page";
 import { SceneView } from "@/flavors/timetable/components/site/scene-view";
 import { DrumPoster } from "@/flavors/timetable/components/site/view-posters";
-import {
-  Container,
-  PageHeader,
-  Section,
-  SectionHead,
-  Tag,
-} from "@/flavors/timetable/components/ui";
+import { Container, Tag } from "@/flavors/timetable/components/ui";
 import { RowFilter } from "@/flavors/timetable/components/ui/row-filter";
 
 import { sitePage } from "@/content/site";
@@ -42,7 +41,7 @@ export default async function NowPage() {
 
   return (
     <Page>
-      <PageHeader
+      <Canopy
         platform="5"
         kicker="Current position"
         title={page.title}
@@ -54,7 +53,11 @@ export default async function NowPage() {
         scene="now"
       />
 
-      <Section id="position" kicker="You are here" title="Current position">
+      <PlatformSection
+        id="position"
+        kicker="You are here"
+        title="Current position"
+      >
         <ol className="grid gap-3 md:grid-cols-2">
           {now.items.map((item, i) => (
             <li
@@ -81,7 +84,7 @@ export default async function NowPage() {
             </li>
           ))}
         </ol>
-      </Section>
+      </PlatformSection>
 
       <Container
         as="section"
@@ -89,7 +92,7 @@ export default async function NowPage() {
         aria-labelledby="log-heading"
         className="mt-section"
       >
-        <SectionHead
+        <Fascia
           id="log-heading"
           kicker="Service updates"
           title="What changed"

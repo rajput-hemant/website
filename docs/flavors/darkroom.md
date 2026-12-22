@@ -1,21 +1,23 @@
 # Darkroom
 
-Last updated: 2026-09-27 at `b7c90eb`.
+Last updated: 2026-12-17, on `lane/fix-darkroom` (from `15a5c6f` plus the shared showcase layer at `0759532`).
 
 The Darkroom edition (registry id `darkroom`) presents the portfolio as a contact sheet under the safelight. A contact sheet is an honest record: every frame shot, a few marked. That fits a body of work where every project is shown and the featured ones are the selects. The whole roll is shot on an invented stock, HALIDE TS·26 (TypeScript, 2026). Every device on the page carries a real fact from the data.
 
-| Darkroom convention   | Carries                                                                                   |
-| --------------------- | ----------------------------------------------------------------------------------------- |
-| Frames on the roll    | Every project, in catalogue order (`contactSheet` in `lib/roll.ts`), numbered from 1      |
-| Selects               | Featured projects: grease crop marks and a hand tag on the sheet                          |
-| Status words          | Fixed = maintained, Developing = in progress, Sleeved = archived, In the tray = active    |
-| Edge print            | The stock name, DX bars, `▸11` and `11A` under each frame; the last frame reads End       |
-| The 35mm strip        | First frame, first role and the current role as dated marks, then years, roles and frames |
-| The film roll         | One frame per role, oldest first, the start date printed on the rebate as `24·09`         |
-| The drying line       | The now items, one clipped print each                                                     |
-| Sleeves               | /ask: each question in a glassine sleeve, numbered `Sleeve 014`                           |
-| Frame numbers         | Header nav prints `▸01` to `▸04`; `g` then the number jumps there, `g h` goes home        |
-| The print in the tray | Each page's own print, built from that page's frames (`data-scene-board`)                 |
+| Darkroom convention   | Carries                                                                                                                                |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Frames on the roll    | Every project, in catalogue order (`contactSheet` in `lib/roll.ts`), numbered from 1                                                   |
+| Selects               | Featured projects: grease crop marks and a hand tag on the sheet                                                                       |
+| Status words          | Fixed = maintained, Developing = in progress, Sleeved = archived, In the tray = active                                                 |
+| Edge print            | The stock name, DX bars, `▸11` and `11A` under each frame; the last frame reads End                                                    |
+| The 35mm strip        | First frame, first role and the current role as dated marks, then years, roles and frames                                              |
+| The film roll         | One frame per role, oldest first, the start date printed on the rebate as `24·09`                                                      |
+| The drying line       | The now items, one clipped print each                                                                                                  |
+| Sleeves               | /ask: each question filed in a glassine sleeve in the file box, numbered `Sleeve 014`                                                  |
+| The sleeve page       | /about: one pocket per period of life (schooling, then a year each), its strip filed in                                                |
+| Wax crosses           | /projects: frames the reader crossed (`x` or a tap), kept in this browser (`lib/marks.ts`)                                             |
+| Frame numbers         | The rebate nav along the bottom prints `▸00` to `▸07`; the page you are on is ringed; `g` then the number jumps there, `g h` goes home |
+| The print in the tray | Each page's own print, built from that page's frames (`data-scene-board`)                                                              |
 
 ## Tokens (`flavors/darkroom/styles.css`)
 
@@ -34,41 +36,44 @@ The Darkroom edition (registry id `darkroom`) presents the portfolio as a contac
 
 ## Layout and chrome
 
-- **Header.** The name and "Roll 26", frames `▸01` to `▸04` (the current page underlined in wax), then availability, Resume, ⌘K, the safelight switch (its label names where it takes you) and Customize. Below `lg` the nav drops to its own scrolling row.
-- **Page header.** "Roll 26 / ▸03 / Test strips", the title, the lede and key facts; the tray on the right with this page's print in it.
+- **Header.** The name and "Roll 26", then availability, Resume, ⌘K, the safelight switch (its label names where it takes you) and Customize. No nav in the header.
+- **The rebate (primary nav).** `components/site/nav-links.tsx` (`RebateNav`): a strip of film fixed along the bottom edge, `<nav aria-label="Primary">`, every page as a frame number and name, the current one ringed in wax (`aria-current="page"`). Its perforations advance as the page scrolls (a scroll-driven animation, no script). On a phone it scrolls sideways and opens centred on the current frame. The body carries bottom padding so nothing hides under it, and it is dropped in print.
+- **Title row.** `components/site/title-row.tsx` replaces the shared PageHeader and SectionHead on inner pages: the edge kicker ("Roll 26 / ▸02 / In the gate"), the title, the lede and key facts. No scene sits in the header's right column; the only tray on an inner page is the project page's, under the title.
 - **Footer.** The address and copy, the other pages, RSS and socials, "End of roll 26", then the imprint: stock, typefaces, prints made (visitor count) and "Change edition".
 
 ## Pages
 
 - **Home:** the name and line left, the tray right with a contact print of the whole roll, and the 35mm strip across the bottom. Directly below, the experience roll; then the contact sheet of every frame with the status legend, and the selects as rows. Pointing at a row rings its frame on the sheet.
-- **Projects:** the whole contact sheet, then every frame as a row, gathered under Fixed, Developing and Sleeved.
-- **Project:** the work print: the frame printed up with a white border (the Sanity image when there is one, the frame's own picture when not), the story, the stack "on the back", and the frames either side.
-- **Experience (/work):** the film roll, then each frame's notes, newest first.
-- **About:** the enlargement in the tray, and what is written on its back: the bio, then skills (on the shelf), education and contact.
-- **Now:** the drying line, then the log filed by year. `/changelog` redirects to `/now#log`.
-- **Ask:** the sleeves, with the composer, moderation for the author, and pagination by box.
-- **Lab:** test strips on film; each experiment runs on its own page.
-- **Resume:** the fibre print, one warm-white sheet in both themes, black on white in print.
-- **404:** a fogged frame, with every page on the roll listed.
+- **Projects: the light table.** `components/table/light-table.tsx` (server) and `loupe.tsx` (client). The contact sheet is the shared `ProjectList` (`data-project-list`, every frame a link in the tab order, in the server HTML). A loupe follows the pointer or focus: a CSS `clip-path` circle over an inert, scaled copy of the sheet (no WebGL). `x` crosses the frame under the glass in grease; a phone picks the loupe up with a button (`aria-pressed`) and a tap chooses a frame. The notes beside the sheet name the frame under the glass with "Print it up" and the cross toggle; the count of crosses is `aria-live`. "Circle in wax" radios ring every frame of one status and pale the rest with `:has()`, so the filter works without script; "Your crosses" filters to the reader's selects. Opening a frame grows it into the tray (a shared view-transition name, `printName(slug)`). A short last strip is filled with unexposed frames.
+- **Project: in the developer.** The title and line develop in once per visit. The tray holds the frame printed up, with the enlarger beside it (`components/print/enlarger.tsx`): drag the head (a native range input underneath, shared `useDragValue`) to crop the print up to 2.2 times; the safelight switch sits on the enlarger. The sections are a sticky test strip (`components/print/test-strip.tsx`): one exposure per section, lightest to darkest, the one being read ringed in wax (`aria-current="step"`, shared `useSectionProgress`). Each section comes up as it scrolls in; images are work prints with a white border. "On the back" holds frame, year, status, stack and links. The strip the frame was cut from (two frames either side, unexposed leader at the ends) is the way on, with "Back to the light table".
+- **Experience (/work): in the gate.** A compact film roll in a sticky band (wide screens), each role as wide as it lasted; as the notes scroll the role being read is the frame in the gate (`components/roll/roll-gate.tsx`), and on a phone the strip scrolls to it.
+- **About: the glassine sleeve page.** An index card (bio, facts, signature), then the sleeve page (`lib/sleeve.ts`): a pocket per period, schooling first, then each year's roles begun and frames shot, annotated in pen. Pointing at or focusing a pocket draws its strip up out of the glassine. Then the chemistry shelf (skills as bottles) and an "If found, return to" label (contact and resume).
+- **Now:** the drying line (prints swing on a spring when pointed at, motion on only; captions stay straight), then the archive box: one `<details>` sleeve per year, the newest open. `/changelog` redirects to `/now#log`.
+- **Ask: the file box.** The composer on a blank label, then each question in an overlapping glassine sleeve that lifts on hover or focus; moderation for the author and pagination by box.
+- **Lab:** full-width test strips, each stepped in six exposures (2 s to 64 s) that clear on hover; each experiment runs on its own page.
+- **Resume:** the fibre print washes in from the tray (motion on), one warm-white sheet in both themes, black on white in print.
+- **404:** a fogged frame, with every page on the roll listed by frame number.
 
 ## Motion and interaction
 
 - **Developing.** Frames below the fold wait as blank paper and come up darks first as they scroll in (1.4 s, `--ease-chem`, staggered 80 ms along a strip). Frames already on screen at load are never hidden, so the first paint is final. `components/sheet/sheet-layer.tsx` marks only frames below the fold, after idle.
 - **The grease ring.** Hover or focus a frame, or its row in a list, and a wax loop is drawn round it in 280 ms (`--ease-stroke`); it lifts in 160 ms. Hover is fine-pointer only; focus always draws it.
-- **Page changes** come up like a print (View Transitions, 280 ms, from low contrast and bright to full density); the header and the tray stay put.
+- **Page changes** come up like a print (View Transitions, 280 ms, from low contrast and bright to full density); the header and the rebate stay put. From the light table a frame grows into the project's tray and back.
 - **Buttons** press to 0.97 on `:active`. UI transitions stay under 300 ms with custom ease-out curves.
 - **⌘K** opens without motion from the keyboard (⌘K, `/`, or Enter on the trigger) and with a short fade and scale only from a pointer click on the trigger (`command/open-source.ts`).
 - **Motion off or reduced:** no chemistry and no travel. Frames fade up in 240 ms instead of developing, the ring still draws, page changes crossfade in 140 ms, the tray shows its developed print and still liquid, and dragging still turns the tray (direct manipulation).
 
 ## 3D: the developer tray
 
-One persistent R3F scene through the shared session root (`lib/scene/session.tsx`), loader, store, clock and tiers. One tray per page, in the page header's slot (the hero on home, nothing on the lab experiment, ask thread or owner pages).
+One persistent R3F scene through the shared session root (`lib/scene/session.tsx`), loader, store, clock and tiers. The tray appears on home (the hero) and on a project page (under the title, beside the enlarger); the other inner pages carry no scene.
 
 - A procedural tray (boxes only) holds a sheet of photo paper under a layer of developer.
 - The print is a canvas texture painted from the same shape list as the poster (`lib/scene/prints.ts`): rectangles, arcs and paths only, never canvas text. Each route picks a print (`lib/scene/poses.ts`): the contact print on home and projects, one frame per role on work, one per question on ask, an enlargement on a project, about and resume, a stepped test strip on lab, a fogged sheet on the 404.
 - The print develops in a shader: a texel darkens once the developer time passes its lightness, so shadows come up first (1.8 s, through the shared clock's `tween`). A new page lays a fresh sheet and it develops again.
 - The liquid is a 64 by 48 height field (about 6k triangles). Moving the pointer over it drops ripples at most every 70 ms; they glint (additive specular) and bend the print through the shared height texture. Dragging turns the tray, and letting go of a sideways drag sloshes the developer to that side.
 - Inspect controls (wired, `lib/scene/inspect.ts`): the tray is the object; pitch is limited to 0.9 radian either way, zoom 0.8 to 1.8. Drag turns it a full 360 degrees (on touch after a sideways move or with two fingers, so the page still scrolls), pinch or ctrl/cmd + scroll zooms, a plain wheel scrolls the page, a double click or tap resets, and the keyboard twin and one-time hint sit beside the host. Reduced motion snaps the drag and drops the coast; once settled the clock sleeps.
+- The enlarger (`lib/scene/enlarger.ts`, a tiny store with no three.js) sets the print's zoom; the scene eases to it and the poster scales its print by `--enlarge`, so both agree.
+- The print shader tints the paper by the lamp colour and falls off away from the lamp (`uTint`, `uLamp`), so the safelight reads as light on paper rather than a flat fill. It ends with `colorspace_fragment`.
 - Idle: zero frames. The clock wakes only for the develop tween, live ripples, the tray settling and pointer movement.
 - Fallback: `ScenePoster` draws the tray from above in SVG with the same print. It is the poster until WebGL is ready (400 ms crossfade once per session) and the permanent scene on tier 0. The slot's aspect ratio is fixed, so CLS stays 0.
 - The loader itself is loaded lazily (`scene/lazy-scene-loader.tsx`), so the scene store and mount hook are out of the initial chunks too.
@@ -92,16 +97,17 @@ Touch taps buzz instead through the shared `TouchHaptics` in `site/deferred-laye
 
 ## Budgets
 
-Measured with `bun run build && bun run budget` (fallback content, no Sanity env) on `portfolio-3d` at `b7c90eb` plus this edition:
+Measured with `bun run build && bun run budget` (fallback content, no Sanity env) on `lane/fix-darkroom`:
 
-| Route                  | Initial JS (gz) | Ceiling |
-| ---------------------- | --------------: | ------: |
-| Home and text pages    |        157.1 KB |  180 KB |
-| `/projects/<slug>`     |        162.5 KB |  180 KB |
-| `/owner`               |        161.6 KB |  180 KB |
-| `/ask`                 |        171.8 KB |  240 KB |
-| `/lab/signature-field` |        158.7 KB |  170 KB |
-| Fonts                  |      2 preloads |       3 |
+| Route                  |   Initial JS (gz) | Ceiling |
+| ---------------------- | ----------------: | ------: |
+| Home and text pages    | 157.6 to 158.7 KB |  180 KB |
+| `/projects`            |          161.0 KB |  180 KB |
+| `/projects/<slug>`     |          169.6 KB |  180 KB |
+| `/owner`               |          161.9 KB |  180 KB |
+| `/ask`                 |          172.3 KB |  240 KB |
+| `/lab/signature-field` |          159.0 KB |  170 KB |
+| Fonts                  |        2 preloads |       3 |
 
 - The scene loader, the author's moderation queue and message menu, and the ⌘K dialog are all lazy, so none of them is in the initial chunks.
 - Client components never import `content/site` (it pulls the env schema): the author's handle reaches the composer and the messages as a prop.
@@ -109,4 +115,4 @@ Measured with `bun run build && bun run budget` (fallback content, no Sanity env
 
 ## Shared code this edition uses
 
-`lib/prefs/standard.ts` (own key `hr.dr.prefs`), `lib/scene/*` and `components/semantic/scene/*`, `lib/command/standard-actions.ts` with `use-command-dialog` and `use-command-menu` (`onWillOpen` for the pointer check), `ClickSound` with `voiceFor` and `onToggle`, the ask hooks and loaders, `lib/data/project-page.ts`, `lib/resume/load.ts`, the lab shader and accent hook, `use-link-preview`, `use-visitor-count`, `use-copy-email` and `lib/motion/entrance.ts`. It adds nothing to shared code.
+The showcase layer (`components/semantic/showcase/*`: `ProjectList`, `useDragValue`, `useSectionProgress`, `SharedTransition`, `forwardTypes`/`backTypes`, `transitionName`; `loadProjectShowcase` from `lib/data/project-page.ts`), `lib/prefs/standard.ts` (own key `hr.dr.prefs`; the crosses use `hr.dr.marks`), `lib/scene/*` and `components/semantic/scene/*`, `lib/command/standard-actions.ts` with `use-command-dialog` and `use-command-menu` (`onWillOpen` for the pointer check), `ClickSound` with `voiceFor` and `onToggle`, the ask hooks and loaders, `lib/data/project-page.ts`, `lib/resume/load.ts`, the lab shader and accent hook, `use-link-preview`, `use-visitor-count`, `use-copy-email` and `lib/motion/entrance.ts`. It adds nothing to shared code.

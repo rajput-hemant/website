@@ -5,6 +5,8 @@ import { cn } from "@/flavors/surface/lib/utils";
 import type { Experience } from "@/lib/data/types";
 import { formatDateRange, formatTenure } from "@/lib/format";
 
+import { Playhead } from "./playhead";
+
 type MultitrackProps = {
   roles: readonly Experience[];
   today: Date;
@@ -48,7 +50,7 @@ export function Multitrack({
         {/* The time axis: year seams across every lane, labelled once at the top. */}
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-y-0 right-3 left-3 sm:left-[14.25rem]"
+          className="pointer-events-none absolute inset-y-0 right-3 left-3 sm:left-[14.25rem] lg:left-[17.75rem]"
         >
           {tape.years.map(({ year, left }) => (
             <span
@@ -56,20 +58,25 @@ export function Multitrack({
               className="absolute inset-y-0 border-l border-lcd-ink-2/30"
               style={{ left: `${left * 100}%` }}
             >
-              <span className="legend absolute top-0 left-1.5 text-[0.59375rem]">
+              <span className="legend absolute top-0 left-1.5 text-[0.6875rem]">
                 {year}
               </span>
             </span>
           ))}
-          <span
-            className="absolute inset-y-0 w-px bg-signal"
-            style={{ left: `${tape.now * 100}%` }}
+          <Playhead
+            roles={roles.map(({ id, startDate, endDate }) => ({
+              id,
+              startDate,
+              endDate,
+            }))}
+            built={tape.now}
           />
         </div>
 
         <ol className="relative pt-5">
           {roles.map((role, i) => {
-            const clip = tape.clips[i]!;
+            const clip = tape.clips[i];
+            if (!clip) return null;
             return (
               <li key={role.id}>
                 <Link
@@ -77,12 +84,12 @@ export function Multitrack({
                   data-knob-mirror={detents ? i : undefined}
                   data-track={i}
                   data-lamp-host
-                  className="group grid grid-cols-1 items-center gap-x-4 gap-y-1.5 rounded-[4px] px-3 py-2 outline-offset-[-2px] transition-[background-color] duration-150 data-[knob-active]:bg-lcd-ink/[0.08] sm:grid-cols-[12.5rem_minmax(0,1fr)] fine:hover:bg-lcd-ink/[0.06]"
+                  className="group grid grid-cols-1 items-center gap-x-4 gap-y-1.5 rounded-[4px] px-3 py-2 outline-offset-[-2px] transition-[background-color] duration-150 data-[knob-active]:bg-lcd-ink/[0.08] sm:grid-cols-[12.5rem_minmax(0,1fr)] lg:grid-cols-[16rem_minmax(0,1fr)] fine:hover:bg-lcd-ink/[0.06]"
                 >
                   <span className="flex min-w-0 items-baseline gap-2.5">
                     <span
                       aria-hidden
-                      className="legend w-5 shrink-0 text-[0.59375rem]"
+                      className="legend w-5 shrink-0 text-[0.6875rem]"
                     >
                       T{i + 1}
                     </span>
@@ -90,7 +97,7 @@ export function Multitrack({
                       <span className="block truncate font-display text-[0.9375rem] leading-tight tracking-[0.02em]">
                         {role.company}
                       </span>
-                      <span className="block truncate text-[0.75rem] leading-snug text-lcd-ink-2">
+                      <span className="block truncate text-[0.75rem] leading-snug text-lcd-ink-2 group-data-[knob-active]:text-lcd-ink">
                         {role.title}
                       </span>
                     </span>
