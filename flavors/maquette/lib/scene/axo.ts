@@ -53,6 +53,18 @@ export const blockCenter = (b: Block, site: Site = DEFAULT_SITE) => ({
   z: (b.j + b.rows / 2) * BAY - (site.d * BAY) / 2,
 });
 
+/**
+ * The two-by-two bays a dropped block covers, centred on site point
+ * (`x`, `z`), model units; null off the card.
+ */
+export function bayAt(site: Site, x: number, z: number) {
+  const { w, d } = siteSize(site);
+  const i = Math.round((x + w / 2) / BAY - 1);
+  const j = Math.round((z + d / 2) / BAY - 1);
+  if (i < 0 || j < 0 || i + 2 > site.w || j + 2 > site.d) return null;
+  return { i, j };
+}
+
 export const blockHeight = (b: Pick<Block, "storeys">) => b.storeys * STOREY;
 
 /** Where a block's first storey starts: on the card, or on the storeys under it. */

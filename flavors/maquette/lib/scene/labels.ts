@@ -25,8 +25,12 @@ export function stackLabels(
       for (const p of placed) {
         const across = box.x < p.x + p.w && p.x < box.x + box.w;
         const over = y < p.y + p.h + gap && p.y < y + box.h + gap;
-        if (across && over) {
-          y = p.y - box.h - gap;
+        // Only ever upward: at the far, huge coordinates of a pin whose
+        // piece is off the stage (a dolly in close), rounding can make the
+        // step zero, and a step that does not climb would loop for ever.
+        const up = p.y - box.h - gap;
+        if (across && over && up < y) {
+          y = up;
           moved = true;
         }
       }

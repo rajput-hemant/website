@@ -1,3 +1,4 @@
+import type * as React from "react";
 import { LazySceneLoader } from "@/flavors/maquette/components/scene/lazy-scene-loader";
 import { poses, type SceneRoute } from "@/flavors/maquette/lib/scene/poses";
 import { cn } from "@/flavors/maquette/lib/utils";
@@ -26,6 +27,7 @@ export function SceneSlot({
   hint,
   caption = true,
   stageClassName,
+  overlay,
   className,
 }: {
   /** The figure's id, for a pointer sweep scoped to the model (home). */
@@ -41,6 +43,8 @@ export function SceneSlot({
   caption?: boolean;
   /** The stage's aspect ratio, when not 16 by 10; fixed per breakpoint so CLS stays 0. */
   stageClassName?: string;
+  /** Labels the live scene places over the model (the section's years and tools); hidden on the poster. */
+  overlay?: React.ReactNode;
   className?: string;
 }) {
   return (
@@ -64,6 +68,14 @@ export function SceneSlot({
           pins={pins}
           className="hidden group-has-[[data-scene-live]]/fig:block"
         />
+        {overlay ? (
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-0 hidden overflow-hidden group-has-[[data-scene-live]]/fig:block"
+          >
+            {overlay}
+          </div>
+        ) : null}
       </div>
       <figcaption className={cn("pt-3 caps", !caption && "sr-only")}>
         On the plinth{" "}

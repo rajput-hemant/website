@@ -1,14 +1,18 @@
 import {
+  boardShape,
+  dropBoard,
   encodeBoard,
   footprint,
   parseBoard,
-  phaseBoard,
   phaseDates,
   phasingPlan,
   pieces,
   SITE_D,
   SITE_W,
+  siteOf,
   sitePlan,
+  soloBoard,
+  towerBoard,
   type Block,
 } from "@/flavors/maquette/lib/model";
 import { describe, expect, it } from "vitest";
@@ -127,29 +131,81 @@ describe("phasingPlan", () => {
       expect(phaseDates(role)).toMatch(/^\d{4}-\d{2} to (now|\d{4}-\d{2})$/);
   });
 
-  it("builds the phasing model inside the site", () => {
-    const { blocks } = phaseBoard(plan);
-    expect(blocks).toHaveLength(experience.length);
-    for (const b of blocks) {
-      expect(b.i + b.cols).toBeLessThanOrEqual(SITE_W);
-      expect(b.j).toBeLessThan(SITE_D);
+  it("builds the career as one building: a storey per role, oldest at the foot", () => {
+    const tower = towerBoard(plan);
+    expect(tower.blocks).toHaveLength(experience.length);
+    const bases = tower.blocks.map((b) => b.base ?? 0);
+    expect(new Set(bases).size).toBe(bases.length);
+    const oldest = [...plan.phases].sort((a, b) => a.n - b.n)[0];
+    expect(
+      tower.blocks.find((b) => b.base === 0 || b.base === undefined)?.id
+    ).toBe(oldest?.role.id);
+    const current = plan.phases.find((p) => p.current);
+    if (current) {
+      expect(tower.blocks.find((b) => b.id === current.role.id)?.material).toBe(
+        "wood"
+      );
     }
-    expect(new Set(blocks.map((b) => b.j)).size).toBe(blocks.length);
   });
 
-  it("keeps one clear bay between every slab and the site's edge", () => {
+  it("keeps one clear bay between every storey and the tower's site edge", () => {
     for (const roles of [
       experience,
       experience.slice(0, 1),
       experience.slice(0, 3),
     ]) {
-      const { blocks } = phaseBoard(phasingPlan(roles, today));
-      for (const b of blocks) {
+      const tower = towerBoard(phasingPlan(roles, today));
+      const site = siteOf(tower);
+      for (const b of tower.blocks) {
         expect(b.i).toBeGreaterThanOrEqual(1);
         expect(b.j).toBeGreaterThanOrEqual(1);
-        expect(b.i + b.cols).toBeLessThanOrEqual(SITE_W - 1);
-        expect(b.j + b.rows).toBeLessThanOrEqual(SITE_D - 1);
+        expect(b.i + b.cols).toBeLessThanOrEqual(site.w - 1);
+        expect(b.j + b.rows).toBeLessThanOrEqual(site.d - 1);
       }
     }
+  });
+});
+
+describe("boards for one page", () => {
+  it("round-trips a stacked tower and its own site through the board string", () => {
+    const tower = towerBoard(phasingPlan(experience, today));
+    const back = parseBoard(encodeBoard(tower));
+    expect(back.site).toEqual(tower.site);
+    expect(back.blocks.map((b) => b.base ?? 0)).toEqual(
+      tower.blocks.map((b) => b.base ?? 0)
+    );
+  });
+
+  it("stands one piece alone on a turntable a bay clear all round", () => {
+    const piece = all[0];
+    if (!piece) throw new Error("no pieces");
+    const solo = soloBoard(piece);
+    const site = siteOf(solo);
+    const [b] = solo.blocks;
+    expect(solo.focus).toBe(piece.project.slug);
+    expect(b).toMatchObject({ i: 1, j: 1, storeys: piece.storeys });
+    expect(site.w - (b?.cols ?? 0)).toBe(2);
+    expect(site.d - (b?.rows ?? 0)).toBe(2);
+    expect(parseBoard(encodeBoard(solo)).site).toEqual(site);
+  });
+
+  it("keeps a dropped block's id as later ones arrive, so only the new one falls", () => {
+    const one = dropBoard([{ i: 3, j: 2, n: 1 }]);
+    const two = dropBoard([
+      { i: 3, j: 2, n: 1 },
+      { i: 7, j: 4, n: 2 },
+    ]);
+    expect(two.blocks[0]?.id).toBe(one.blocks[0]?.id);
+    expect(two.blocks[1]?.material).toBe("foam");
+  });
+
+  it("tells a new focus from a new board", () => {
+    const board = encodeBoard(sitePlan(all, { allFinished: true }));
+    const focused = encodeBoard({
+      ...parseBoard(board),
+      focus: all[2]?.project.slug ?? null,
+    });
+    expect(boardShape(focused)).toBe(boardShape(board));
+    expect(focused).not.toBe(board);
   });
 });

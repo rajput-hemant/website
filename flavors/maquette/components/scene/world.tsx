@@ -11,6 +11,7 @@ import {
   type Site,
 } from "@/flavors/maquette/lib/model";
 import {
+  bayAt,
   blockCenter,
   boundsOf,
   CARD,
@@ -115,9 +116,9 @@ function hatchTexture() {
   if (g) {
     g.fillStyle = "#ffffff";
     g.fillRect(0, 0, 64, 64);
-    g.strokeStyle = "rgba(0,0,0,0.5)";
-    g.lineWidth = 3;
-    for (let k = -64; k <= 64; k += 16) {
+    g.strokeStyle = "rgba(0,0,0,0.62)";
+    g.lineWidth = 5;
+    for (let k = -64; k <= 64; k += 32) {
       g.beginPath();
       g.moveTo(k, 64);
       g.lineTo(k + 64, 0);
@@ -207,10 +208,15 @@ export function createWorld(
     metalness: 0,
     flatShading: true,
   });
+  // The poché glows a little, as a section's cut is drawn heavier than its
+  // elevation, so it reads under the low sun and the night lamp alike.
+  const hatchMap = hatchTexture();
   const hatch = new MeshStandardMaterial({
     roughness: 0.95,
     metalness: 0,
-    map: hatchTexture(),
+    map: hatchMap,
+    emissiveMap: hatchMap,
+    emissiveIntensity: 0.3,
     side: DoubleSide,
   });
 
@@ -329,7 +335,7 @@ export function createWorld(
     const geometry = new PlaneGeometry(d, h);
     const uv = geometry.getAttribute("uv");
     for (let k = 0; k < uv.count; k++) {
-      uv.setXY(k, uv.getX(k) * (d / 0.09), uv.getY(k) * (h / 0.09));
+      uv.setXY(k, uv.getX(k) * (d / 0.2), uv.getY(k) * (h / 0.2));
     }
     const quad = new Mesh(geometry, hatch);
     quad.rotation.y = Math.PI / 2;
@@ -347,7 +353,6 @@ export function createWorld(
   let boardText = sceneStore.getState().board;
   let pose: Pose = poseFor(route);
   let board: Board = parseBoard(boardText);
-  let drops = modelStore.getState().drops;
   const yaw = { value: pose.yaw };
   const pitch = { value: pose.pitch };
 
@@ -485,6 +490,7 @@ export function createWorld(
     }
     flock.color.set(tokenColor("--color-scene-flock", "#c9cbc4"));
     hatch.color.set(tokenColor("--color-scene-cut", "#e9e6df"));
+    hatch.emissive.copy(hatch.color);
     for (const p of pieces) p.own?.color.copy(mats[p.block.material].color);
     hemi.groundColor.set(tokenColor("--color-scene-ground", "#9a9994"));
     tones.low.set(tokenColor("--color-scene-low", "#ffc795"));
@@ -493,30 +499,11 @@ export function createWorld(
     kick();
   };
 
-  /** The page's blocks, and on the 404 the foam blocks a visitor set down. */
-  const standing = (): Block[] =>
-    route === "notfound"
-      ? [
-          ...board.blocks,
-          ...drops.map(
-            (d, k): Block => ({
-              id: `drop:${k}:${d.i}:${d.j}`,
-              cols: 2,
-              rows: 2,
-              storeys: 1 + ((d.i + d.j) % 2),
-              material: "foam",
-              i: d.i,
-              j: d.j,
-            })
-          ),
-        ]
-      : board.blocks;
-
   /** The index dollies to its chosen piece; every other page fits the whole plinth. */
   const dollyTo = () => (route === "projects" ? board.focus : null);
 
   stage(siteOf(board));
-  build(standing());
+  build(board.blocks);
   colours();
 
   // A hovered plaque, or the page's own piece, lifts its piece off the site.
@@ -557,7 +544,7 @@ export function createWorld(
       return;
     }
     stage(siteOf(board));
-    build(standing());
+    build(board.blocks);
   };
 
   let pinsStale = true;
@@ -582,10 +569,6 @@ export function createWorld(
     const offSun = sunStore.subscribe(() => kick());
     const offModel = modelStore.subscribe((state, prev) => {
       if (state.only !== prev.only) paint();
-      if (state.drops !== prev.drops) {
-        drops = state.drops;
-        if (route === "notfound") build(standing());
-      }
       pinsStale = true;
       kick();
     });
@@ -780,11 +763,8 @@ export function createWorld(
       if (kind === "storey") {
         pinAt.set(x, CARD + (k + 0.5) * STOREY, d / 2);
       } else {
-        pinAt.set(
-          x,
-          CARD + b.storeys * STOREY + 0.06,
-          -d / 2 + (k + 0.5) * BAY
-        );
+        // The cut bay's tools, over the middle of the cut's top edge.
+        pinAt.set(x, CARD + b.storeys * STOREY + 0.04, 0);
       }
       piece.group.localToWorld(pinAt);
       toStage(pinAt, width, height);
@@ -804,11 +784,8 @@ export function createWorld(
     const hit = ray.intersectObject(card, false)[0];
     if (!hit) return;
     const p = rig.worldToLocal(hit.point);
-    const { w: sw, d: sd } = siteSize(site);
-    const i = Math.round((p.x + sw / 2) / BAY - 1);
-    const j = Math.round((p.z + sd / 2) / BAY - 1);
-    if (i < 0 || j < 0 || i + 2 > site.w || j + 2 > site.d) return;
-    dropBlock(i, j);
+    const bay = bayAt(site, p.x, p.z);
+    if (bay) dropBlock(bay.i, bay.j);
   }
 
   function frame(

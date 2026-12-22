@@ -121,3 +121,18 @@ describe("placePins", () => {
       expect(pin.y - pin.rise).toBeGreaterThanOrEqual(0);
   });
 });
+
+describe("a climb that rounds to where it started", () => {
+  // Two pins from the catalogue's dolly to its last piece at 900px: once
+  // the second climbs above the first, rounding left it touching by a hair,
+  // and the old climb set it to the same place for ever (the page hung).
+  it("settles", () => {
+    const boxes = [
+      { x: 830.2131554583393, y: -126.84959585289592, w: 24, h: 24 },
+      { x: 841.989162213818, y: -131.7286202081499, w: 24, h: 24 },
+    ];
+    const rise = stackLabels(boxes, 2);
+    expect(rise[0]).toBe(0);
+    expect((boxes[1]?.y ?? 0) - (rise[1] ?? 0)).toBeCloseTo(-152.85, 2);
+  });
+});

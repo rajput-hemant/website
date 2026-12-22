@@ -6,9 +6,6 @@ import { Pagination } from "@/flavors/maquette/components/ask/pagination";
 import { PendingThreads } from "@/flavors/maquette/components/ask/pending";
 import { Page } from "@/flavors/maquette/components/site/page";
 import { Container } from "@/flavors/maquette/components/ui/container";
-import { PageHeader } from "@/flavors/maquette/components/ui/page-header";
-import { SectionHead } from "@/flavors/maquette/components/ui/section-head";
-import { siteBoard } from "@/flavors/maquette/lib/site-board";
 
 import { loadAskList } from "@/lib/ask/pages/load";
 import { askMetadata } from "@/lib/ask/pages/metadata";
@@ -28,44 +25,38 @@ export function generateMetadata(): Promise<Metadata> {
 /** Comment cards pinned to the model: every question on its own card, the answer written under it. */
 export default async function AskPage() {
   const site = await getSiteIdentity();
-  const [{ items, total, pageCount }, model] = await Promise.all([
-    loadAskList(1),
-    siteBoard(),
-  ]);
+  const { items, total, pageCount } = await loadAskList(1);
 
   return (
     <Page>
       <OwnerProvider>
-        <PageHeader
-          frame="06"
-          kicker="Comment cards"
-          title="Ask"
-          lede="Curious about something I built, how I work, or anything else? Pin a comment card to the model, or answer one already there."
-          meta={[
-            { label: "Cards", value: String(total) },
-            {
-              label: "Feed",
-              value: (
-                <a
-                  href="/ask/feed.xml"
-                  className="underline decoration-cut underline-offset-[0.2em]"
-                >
-                  RSS
-                </a>
-              ),
-            },
-          ]}
-          scene="ask"
-          board={model.board}
-          pins={model.pins}
-          sceneLabel="Comment cards pinned to the model"
-        />
+        <Container className="pt-[clamp(1.5rem,0.75rem+2.5vw,3rem)]">
+          <p className="caps">Room 06 · Comment cards</p>
+          <div className="mt-3 grid items-end gap-x-10 gap-y-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,32rem)]">
+            <h1 className="-ml-[0.04em] text-display tracking-[-0.035em]">
+              Ask
+            </h1>
+            <p className="font-display text-lead tracking-[-0.005em]">
+              Curious about something I built, how I work, or anything else? Pin
+              a comment card to the board, or answer one already there.
+            </p>
+          </div>
+          <p className="mt-4 flex flex-wrap gap-x-4 border-t border-line pt-3 num">
+            <span>{total} cards pinned</span>
+            <a
+              href="/ask/feed.xml"
+              className="underline decoration-cut underline-offset-[0.2em]"
+            >
+              RSS feed
+            </a>
+          </p>
+        </Container>
 
         <Container
           as="section"
           id="start"
           aria-label="Ask a question"
-          className="mt-section scroll-mt-8"
+          className="mt-10 scroll-mt-8"
         >
           <div className="grid gap-8 lg:grid-cols-12 lg:items-start">
             <Composer
@@ -100,12 +91,18 @@ export default async function AskPage() {
           aria-labelledby="sleeves-heading"
           className="mt-section"
         >
-          <SectionHead
-            id="sleeves-heading"
-            kicker="Pinned to the model"
-            title="Latest questions"
-            aside={total > 0 ? `${total} cards` : undefined}
-          />
+          <div className="flex flex-wrap items-end justify-between gap-4 border-b border-line-strong pb-3">
+            <div>
+              <p className="caps">Pinned to the board</p>
+              <h2
+                id="sleeves-heading"
+                className="mt-2 font-display text-h2 tracking-[-0.02em]"
+              >
+                Latest questions
+              </h2>
+            </div>
+            {total > 0 ? <p className="num">{total} cards</p> : null}
+          </div>
           <div className="mt-8">
             <PendingThreads publishedSlugs={items.map((item) => item.slug)} />
             <Feed threads={items} startNumber={total} />

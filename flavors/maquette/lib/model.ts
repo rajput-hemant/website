@@ -309,45 +309,6 @@ export const phaseDates = (role: Experience) => {
   return `${fmt(role.startDate)} to ${role.endDate ? fmt(role.endDate) : "now"}`;
 };
 
-/**
- * The phasing model: each role as a one-storey slab on its own row, set
- * along the site by its start date, one bay per stretch of months. The
- * current one is basswood.
- */
-export function phaseBoard(plan: PhasingPlan): Board {
-  const rows = [...plan.phases].sort((a, b) => a.n - b.n);
-  // One clear bay all round, so no slab sits on the site's edge.
-  const depth = SITE_D - 2;
-  const width = SITE_W - 2;
-  const gap =
-    rows.length > 1
-      ? Math.max(0, Math.floor((depth - rows.length) / (rows.length - 1)))
-      : 0;
-  const top =
-    1 +
-    Math.max(
-      0,
-      Math.floor((depth - rows.length - gap * (rows.length - 1)) / 2)
-    );
-  const blocks = rows.map((phase, k): Block => {
-    const i = 1 + Math.min(width - 1, Math.round(phase.start * (width - 1)));
-    const cols = Math.max(
-      1,
-      Math.min(SITE_W - 1 - i, Math.round(phase.span * width))
-    );
-    return {
-      id: phase.role.id,
-      cols,
-      rows: 1,
-      storeys: 1,
-      material: phase.current ? "wood" : "card",
-      i,
-      j: Math.min(SITE_D - 2, top + k * (gap + 1)),
-    };
-  });
-  return { blocks, focus: null };
-}
-
 const MATERIAL_CODE: Record<Material, string> = {
   card: "c",
   wood: "w",
@@ -422,13 +383,13 @@ export const boardShape = (value: string | null) =>
   value ? value.slice(value.indexOf("|")) : "";
 
 /**
- * One piece alone on its own small site, two bays clear all round, lifted
- * as the page's subject: the project page's turntable.
+ * One piece alone on its own small site, a bay clear all round: the
+ * project page's turntable, where the section plane cuts it.
  */
 export function soloBoard(piece: Piece): Board {
   return {
     focus: piece.project.slug,
-    site: { w: piece.cols + 4, d: piece.rows + 4 },
+    site: { w: piece.cols + 2, d: piece.rows + 2 },
     blocks: [
       {
         id: piece.project.slug,
@@ -436,8 +397,8 @@ export function soloBoard(piece: Piece): Board {
         rows: piece.rows,
         storeys: piece.storeys,
         material: piece.finish.material,
-        i: 2,
-        j: 2,
+        i: 1,
+        j: 1,
       },
     ],
   };
@@ -468,4 +429,28 @@ export function towerBoard(plan: PhasingPlan): Board {
     };
   });
   return { blocks, focus: null, site };
+}
+
+/** A foam block a visitor set down on the 404's site; `n` counts every drop, so a block keeps its id. */
+export type Drop = { i: number; j: number; n: number };
+
+/**
+ * The 404's cleared site with the foam blocks set down on it, two bays
+ * square, one or two storeys by where they stand.
+ */
+export function dropBoard(drops: readonly Drop[]): Board {
+  return {
+    focus: null,
+    blocks: drops.map(
+      (d): Block => ({
+        id: `drop:${d.n}`,
+        cols: 2,
+        rows: 2,
+        storeys: 1 + ((d.i + d.j) % 2),
+        material: "foam",
+        i: d.i,
+        j: d.j,
+      })
+    ),
+  };
 }

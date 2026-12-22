@@ -3,8 +3,6 @@ import Link from "next/link";
 import { posters } from "@/flavors/maquette/components/lab/experiments";
 import { Page } from "@/flavors/maquette/components/site/page";
 import { Container } from "@/flavors/maquette/components/ui/container";
-import { PageHeader } from "@/flavors/maquette/components/ui/page-header";
-import { encodeBoard } from "@/flavors/maquette/lib/model";
 
 import { labExperiments } from "@/content/lab";
 import { sitePage } from "@/content/site";
@@ -22,35 +20,30 @@ export function generateMetadata(): Promise<Metadata> {
 export default function LabPage() {
   return (
     <Page>
-      <PageHeader
-        frame="03"
-        kicker="Test massing"
-        title={page.title}
-        lede={page.description}
-        meta={[{ label: "On the bench", value: String(labExperiments.length) }]}
-        scene="lab"
-        board={encodeBoard({
-          blocks: labExperiments.map((experiment, i) => ({
-            id: experiment.slug,
-            cols: 2,
-            rows: 2,
-            storeys: i + 1,
-            material: "foam",
-            i: 3 + i * 4,
-            j: 4,
-          })),
-          focus: null,
-        })}
-        sceneLabel="Foam test blocks, one per experiment"
-      />
-      <Container className="mt-section">
+      <Container className="pt-[clamp(1.5rem,0.75rem+2.5vw,3rem)]">
+        <p className="caps">Room 03 · Test massing</p>
+        <div className="mt-3 flex flex-wrap items-end justify-between gap-x-10 gap-y-4 border-b border-line pb-5">
+          <h1 className="-ml-[0.04em] text-display tracking-[-0.035em]">
+            {page.title}
+          </h1>
+          <p className="max-w-[40ch] font-display text-lead tracking-[-0.005em]">
+            {page.description}
+          </p>
+        </div>
+        <p className="mt-3 num">
+          {labExperiments.length} foam test{" "}
+          {labExperiments.length === 1 ? "block" : "blocks"} on the bench,
+          each run on its own page
+        </p>
+      </Container>
+      <Container className="mt-12">
         <ul className="grid gap-10 sm:grid-cols-2 lg:grid-cols-3">
           {labExperiments.map((experiment, i) => {
             const Poster = posters[experiment.slug];
             return (
               <li key={experiment.slug}>
                 <Link href={`/lab/${experiment.slug}`} className="group block">
-                  <div className="vitrine p-2">
+                  <div className="mq-foam p-2">
                     <div className="aspect-video overflow-hidden ring-cut transition-shadow duration-(--duration-ui) fine:group-hover:ring-2">
                       <Poster />
                     </div>

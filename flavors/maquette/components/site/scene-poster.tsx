@@ -1,8 +1,14 @@
 "use client";
 
 import * as React from "react";
-import { parseBoard, type Material } from "@/flavors/maquette/lib/model";
-import { drawModel } from "@/flavors/maquette/lib/scene/axo";
+import {
+  BAY,
+  parseBoard,
+  siteOf,
+  type Material,
+} from "@/flavors/maquette/lib/model";
+import { modelStore } from "@/flavors/maquette/lib/model-store";
+import { blockCenter, drawModel } from "@/flavors/maquette/lib/scene/axo";
 import { placePins } from "@/flavors/maquette/lib/scene/labels";
 import { poses, type SceneRoute } from "@/flavors/maquette/lib/scene/poses";
 import { DEFAULT_MINUTES, lightAt } from "@/flavors/maquette/lib/sun";
@@ -78,6 +84,20 @@ function usePosterMinutes(follow: boolean) {
   );
 }
 
+/** The section plane's place on the project page, followed only while the poster shows. */
+function usePosterCut(follow: boolean) {
+  const subscribe = React.useCallback(
+    (onChange: () => void) =>
+      follow ? modelStore.subscribe(onChange) : () => {},
+    [follow]
+  );
+  return React.useSyncExternalStore(
+    subscribe,
+    () => modelStore.getState().cut,
+    () => modelStore.getInitialState().cut
+  );
+}
+
 /** `piece:<slug>` or `role:<id>` on the nearest scene item, as the scene reads it. */
 export const pointedPiece = (target: EventTarget | null) => {
   if (!(target instanceof Element)) return null;
@@ -144,9 +164,20 @@ export function ScenePoster({
   const night = useRootData("theme", "light") === "dark";
   const pointed = usePointedPiece(!live);
   const plan = parseBoard(board);
+  const cutting = route === "project";
+  const fraction = usePosterCut(cutting && !live);
   const lifted = new Set<string>();
-  if (plan.focus) lifted.add(plan.focus);
-  if (pointed) lifted.add(pointed);
+  // The project page's piece stands on its own turntable: it is cut, not lifted.
+  if (plan.focus && !cutting) lifted.add(plan.focus);
+  if (pointed && !cutting) lifted.add(pointed);
+  const own = cutting
+    ? plan.blocks.find((b) => b.id === plan.focus)
+    : undefined;
+  const cut = own
+    ? blockCenter(own, siteOf(plan)).x -
+      (own.cols * BAY) / 2 +
+      fraction * own.cols * BAY
+    : null;
   const width = size?.w ?? 800;
   const height = size?.h ?? 500;
   const drawing = drawModel(
@@ -155,11 +186,13 @@ export function ScenePoster({
     lightAt(minutes, night),
     width,
     height,
-    lifted
+    lifted,
+    { dolly: route === "projects" ? plan.focus : null, cut }
   );
   const uid = React.useId().replace(/:/g, "");
   const clip = `poster-site-${uid}`;
   const pool = `poster-pool-${uid}`;
+  const hatch = `poster-hatch-${uid}`;
 
   // Pins, placed in pixels once the stage is measured.
   let places: Map<string, PinPlace> | undefined;
@@ -206,6 +239,18 @@ export function ScenePoster({
             <stop offset="1" stopColor="#ffe9c8" stopOpacity="0" />
           </radialGradient>
         ) : null}
+        {cut !== null ? (
+          <pattern
+            id={hatch}
+            width="6"
+            height="6"
+            patternUnits="userSpaceOnUse"
+            patternTransform="rotate(45)"
+          >
+            <rect width="6" height="6" className="fill-scene-cut" />
+            <path d="M0 0V6" className="stroke-ink/50" strokeWidth="1.2" />
+          </pattern>
+        ) : null}
         {drawing.plinth.map((face) => (
           <g key={face.points}>
             <polygon className="fill-plinth" points={face.points} />
@@ -248,6 +293,31 @@ export function ScenePoster({
               strokeWidth={block.material === "wood" ? 1.6 : 0.6}
               d={block.lines.join("")}
             />
+            {block.cut ? (
+              <g data-mq-cut-face>
+                <polygon
+                  fill={`url(#${hatch})`}
+                  className="stroke-ink"
+                  strokeWidth={1.4}
+                  points={block.cut.points}
+                />
+                <path
+                  className="stroke-ink"
+                  strokeWidth={0.8}
+                  fill="none"
+                  d={block.cut.lines}
+                />
+              </g>
+            ) : null}
+            {block.ghost ? (
+              <path
+                className="stroke-ink/45"
+                strokeWidth={0.8}
+                strokeDasharray="4 3"
+                fill="none"
+                d={block.ghost}
+              />
+            ) : null}
           </g>
         ))}
       </svg>

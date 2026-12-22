@@ -94,10 +94,10 @@ export function ResumeDocument({
   });
   const technologies = new Set(skills.flatMap((group) => group.items)).size;
   return (
-    <Container className="mt-12 print:mt-0 print:px-0">
+    <Container className="mt-5 print:mt-0 print:px-0">
       <div
         data-print="hide"
-        className="flex flex-wrap items-center justify-between gap-4 pb-6"
+        className="flex flex-wrap items-center justify-between gap-4 pb-4"
       >
         <p className="caps">
           One sheet of white card, prints to one A4 or Letter page

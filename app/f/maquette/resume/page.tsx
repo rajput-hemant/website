@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import { ResumeDocument } from "@/flavors/maquette/components/resume/resume-document";
 import { Page } from "@/flavors/maquette/components/site/page";
-import { PageHeader } from "@/flavors/maquette/components/ui/page-header";
-import { siteBoard } from "@/flavors/maquette/lib/site-board";
+import { Container } from "@/flavors/maquette/components/ui/container";
 
 import { sitePage } from "@/content/site";
 import { pageMetadata } from "@/lib/metadata";
@@ -14,22 +13,24 @@ export function generateMetadata(): Promise<Metadata> {
   return pageMetadata(page);
 }
 
-/** The spec sheet: the resume as one sheet, printed to keep. */
+/**
+ * The spec sheet: no model here, only the title, a line on what it is and
+ * the sheet itself, which starts inside the first screen.
+ */
 export default async function ResumePage() {
-  const [resume, model] = await Promise.all([loadResumeData(), siteBoard()]);
+  const resume = await loadResumeData();
   return (
     <Page>
-      <div data-print="hide">
-        <PageHeader
-          frame="07"
-          kicker="Spec sheet"
-          title={page.title}
-          lede={page.description}
-          scene="resume"
-          board={model.board}
-          pins={model.pins}
-        />
-      </div>
+      <Container
+        data-print="hide"
+        className="flex flex-wrap items-baseline gap-x-6 gap-y-2 pt-[clamp(1.25rem,0.75rem+1.5vw,2.25rem)]"
+      >
+        <p className="caps">Room 07 · Spec sheet</p>
+        <h1 className="font-display text-h2 tracking-[-0.025em]">
+          {page.title}
+        </h1>
+        <p className="text-soft">{page.description}</p>
+      </Container>
       <ResumeDocument {...resume} />
     </Page>
   );
