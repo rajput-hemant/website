@@ -1,4 +1,7 @@
 import { silhouette, type Family } from "./silhouette";
+import { plausibleYear } from "./year";
+
+export { plausibleYear };
 
 /** The five colours a sheet is painted in: three primaries, black and white. */
 export type Paint = "red" | "blue" | "yellow" | "black" | "white";
@@ -75,19 +78,6 @@ export function knownStatus(status: string): KnownStatus | "unknown" {
 const AREA_PER_YEAR = 0.45;
 const MAX_SPAN = 10;
 
-/** A year we can trust: a whole number (or its digits) in a sane range. */
-export function plausibleYear(value: unknown): number | null {
-  const n =
-    typeof value === "number"
-      ? value
-      : typeof value === "string" && /^\s*\d{4}\s*$/.test(value)
-        ? Number(value)
-        : Number.NaN;
-  if (!Number.isFinite(n)) return null;
-  const year = Math.round(n);
-  return year >= 1950 && year <= 2200 ? year : null;
-}
-
 /**
  * One painted sheet per project, in catalogue order. Area grows with the
  * years since the project was made, counted to the newest year in the set
@@ -95,13 +85,18 @@ export function plausibleYear(value: unknown): number | null {
  * the silhouette is cut from the slug.
  */
 export function mobileElements(
-  projects: readonly ElementSource[]
+  projects: readonly ElementSource[],
+  /** Count spans to this year instead of the newest in the set (one sheet hung alone). */
+  newestYear?: number | null
 ): MobileElement[] {
   const years = projects.map((p) => plausibleYear(p.year));
-  const newest = years.reduce<number | null>(
-    (max, y) => (y !== null && (max === null || y > max) ? y : max),
-    null
-  );
+  const newest =
+    newestYear !== undefined
+      ? newestYear
+      : years.reduce<number | null>(
+          (max, y) => (y !== null && (max === null || y > max) ? y : max),
+          null
+        );
   return projects.map((project, index) => {
     const year = years[index] ?? null;
     const span =

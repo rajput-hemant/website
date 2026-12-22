@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { LinkPreviewLayer } from "@/flavors/equipoise/components/link-preview/link-preview-layer";
+import { ListBridge } from "@/flavors/equipoise/components/mobile/list-bridge";
 import { usePrefs } from "@/flavors/equipoise/lib/prefs-store";
 import { onToggle, voiceFor } from "@/flavors/equipoise/lib/sound/voices";
 
@@ -20,6 +21,7 @@ export function DeferredLayers() {
       <ClickSound enabled={sound} voiceFor={voiceFor} onToggle={onToggle} />
       <TouchHaptics enabled={haptics} />
       <LinkPreviewLayer />
+      <ListBridge />
     </>
   );
 }

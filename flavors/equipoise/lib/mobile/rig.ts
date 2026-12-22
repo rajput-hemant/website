@@ -1,4 +1,4 @@
-import { bend, type Mobile } from "./balance";
+import { bend, ROD_WEIGHT, type Mobile } from "./balance";
 
 /**
  * The mobile in motion: a small fixed-step damped solver over the tree.
@@ -36,6 +36,22 @@ const MAX_YAW_V = 1.6;
 const MAX_SWING_V = 0.5;
 const MAX_PITCH_V = 0.6;
 const MAX_SWING = 0.22;
+/**
+ * Coupling, so the mobile moves as one piece. A load hangs from a point
+ * that moves with its parent: when the parent swings (or turns), the load
+ * lags behind it, a counter-swing. And each load pulls back on the arm it
+ * hangs from, in proportion to its share of the weight.
+ */
+const SWING_COUPLE = 0.55;
+const YAW_COUPLE = 0.35;
+const REACT = 0.3;
+/** A tipped arm never rests steeper than this, radians. */
+export const MAX_TIP = 0.42;
+/**
+ * The height of an arm's centre of mass below its pivot, as a floor: a
+ * bent arm is stable because its loads hang below the pivot.
+ */
+const TIP_KEEL = 0.18;
 
 export type Rig = {
   readonly count: number;
@@ -48,6 +64,12 @@ export type Rig = {
   readonly swingZV: Float64Array;
   readonly pitch: Float64Array;
   readonly pitchV: Float64Array;
+  /** The pitch each arm rests at: 0 when balanced, tipped when a load is gone. */
+  readonly restPitch: Float64Array;
+  /** Last step's accelerations, so loads can follow their parents. */
+  readonly accX: Float64Array;
+  readonly accZ: Float64Array;
+  readonly accYaw: Float64Array;
   /** World position of each node's hole, xyz per node. */
   readonly hole: Float64Array;
   /** World rotation of each node's body, a column-major 3x3 per node. */
@@ -72,6 +94,10 @@ export function createRig(mobile: Mobile): Rig {
     swingZV: new Float64Array(n),
     pitch: new Float64Array(n),
     pitchV: new Float64Array(n),
+    restPitch: new Float64Array(n),
+    accX: new Float64Array(n),
+    accZ: new Float64Array(n),
+    accYaw: new Float64Array(n),
     hole: new Float64Array(n * 3),
     body: new Float64Array(n * 9),
     anchor: new Float64Array(n * 3),
@@ -92,8 +118,11 @@ export function rest(rig: Rig, mobile: Mobile) {
     rig.swingXV[i] = 0;
     rig.swingZ[i] = 0;
     rig.swingZV[i] = 0;
-    rig.pitch[i] = 0;
+    rig.pitch[i] = rig.restPitch[i] ?? 0;
     rig.pitchV[i] = 0;
+    rig.accX[i] = 0;
+    rig.accZ[i] = 0;
+    rig.accYaw[i] = 0;
   }
   rig.carry = 0;
 }
@@ -127,18 +156,27 @@ const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 function stepOnce(rig: Rig, mobile: Mobile, h: number): number {
   let worst = 0;
   const settling = rig.facing >= 0;
+  // Parents come before their children in the node list, so a load reads
+  // this step's acceleration of what it hangs from; the pull a load puts
+  // back on its arm reads last step's swing, which keeps the step explicit.
   for (let i = 0; i < rig.count; i++) {
     const node = mobile.nodes[i];
     if (!node) continue;
     const facing = i === rig.facing;
     const boost = settling && !facing ? SETTLE_BOOST : 1;
+    const p = node.parent;
+    const parent = p >= 0 ? mobile.nodes[p] : undefined;
 
     const target = targetYaw(rig, mobile, i);
     const k = facing ? FACE_SPRING : YAW_SPRING;
     const c = (facing ? FACE_DAMPING : YAW_DAMPING) * boost;
     const yaw = rig.yaw[i] ?? 0;
     let yawV = rig.yawV[i] ?? 0;
-    yawV += (-k * (yaw - target) - c * yawV) * h;
+    let yawA = -k * (yaw - target) - c * yawV;
+    // A turn of the parent leaves its loads behind for a moment.
+    if (p >= 0 && !facing) yawA -= YAW_COUPLE * (rig.accYaw[p] ?? 0);
+    rig.accYaw[i] = yawA;
+    yawV += yawA * h;
     yawV = clamp(yawV, -MAX_YAW_V, MAX_YAW_V);
     const nextYaw = yaw + yawV * h;
     rig.yawV[i] = yawV;
@@ -151,31 +189,56 @@ function stepOnce(rig: Rig, mobile: Mobile, h: number): number {
     const w = Math.max(MIN_SWING, Math.sqrt(GRAVITY / Math.max(0.2, length)));
     const ratio = Math.min(1, Math.max(SWING_DAMPING, MIN_DECAY / w));
     const damp = 2 * ratio * w * boost;
+    // The pull of the loads below: each drags its end of the arm toward
+    // where it has swung, in proportion to its share of the weight.
+    let pullX = 0;
+    let pullZ = 0;
+    if (node.kind === "arm") {
+      for (const child of [node.leftChild, node.rightChild]) {
+        const share = (mobile.nodes[child]?.weight ?? 0) / node.weight;
+        pullX += share * (rig.swingX[child] ?? 0);
+        pullZ += share * (rig.swingZ[child] ?? 0);
+      }
+    }
+    // The point it hangs from moves with its parent's swing.
+    const lag =
+      p >= 0 && parent
+        ? SWING_COUPLE * Math.min(1, (parent.drop + 0.2) / length)
+        : 0;
     let sx = rig.swingX[i] ?? 0;
     let sxV = rig.swingXV[i] ?? 0;
-    sxV += (-w * w * sx - damp * sxV) * h;
+    let sxA = -w * w * sx - damp * sxV + REACT * w * w * pullX;
+    if (p >= 0) sxA -= lag * (rig.accX[p] ?? 0);
+    rig.accX[i] = sxA;
+    sxV += sxA * h;
     sxV = clamp(sxV, -MAX_SWING_V, MAX_SWING_V);
     sx = clamp(sx + sxV * h, -MAX_SWING, MAX_SWING);
     rig.swingX[i] = sx;
     rig.swingXV[i] = sxV;
     let sz = rig.swingZ[i] ?? 0;
     let szV = rig.swingZV[i] ?? 0;
-    szV += (-w * w * sz - damp * szV) * h;
+    let szA = -w * w * sz - damp * szV + REACT * w * w * pullZ;
+    if (p >= 0) szA -= lag * (rig.accZ[p] ?? 0);
+    rig.accZ[i] = szA;
+    szV += szA * h;
     szV = clamp(szV, -MAX_SWING_V, MAX_SWING_V);
     sz = clamp(sz + szV * h, -MAX_SWING, MAX_SWING);
     rig.swingZ[i] = sz;
     rig.swingZV[i] = szV;
 
-    let pitch = 0;
+    let pitchOff = 0;
     let pitchV = 0;
     if (node.kind === "arm") {
-      pitch = rig.pitch[i] ?? 0;
+      const restP = rig.restPitch[i] ?? 0;
+      let pitch = rig.pitch[i] ?? 0;
       pitchV = rig.pitchV[i] ?? 0;
-      pitchV += (-PITCH_SPRING * pitch - PITCH_DAMPING * boost * pitchV) * h;
+      pitchV +=
+        (-PITCH_SPRING * (pitch - restP) - PITCH_DAMPING * boost * pitchV) * h;
       pitchV = clamp(pitchV, -MAX_PITCH_V, MAX_PITCH_V);
       pitch += pitchV * h;
       rig.pitch[i] = pitch;
       rig.pitchV[i] = pitchV;
+      pitchOff = pitch - restP;
     }
 
     const dev =
@@ -185,17 +248,36 @@ function stepOnce(rig: Rig, mobile: Mobile, h: number): number {
       Math.abs(sxV) +
       Math.abs(sz) +
       Math.abs(szV) +
-      Math.abs(pitch) +
+      Math.abs(pitchOff) +
       Math.abs(pitchV);
     if (dev > worst) worst = dev;
   }
   return worst;
 }
 
+/** Everything at rest for the current selection and tips, velocities zero. */
+function still(rig: Rig, mobile: Mobile) {
+  for (let i = 0; i < rig.count; i++) {
+    rig.yawV[i] = 0;
+    rig.swingX[i] = 0;
+    rig.swingXV[i] = 0;
+    rig.swingZ[i] = 0;
+    rig.swingZV[i] = 0;
+    rig.pitch[i] =
+      mobile.nodes[i]?.kind === "arm" ? (rig.restPitch[i] ?? 0) : 0;
+    rig.pitchV[i] = 0;
+    rig.accX[i] = 0;
+    rig.accZ[i] = 0;
+    rig.accYaw[i] = 0;
+  }
+  rig.carry = 0;
+}
+
 /**
  * Advances the solver by `dt` seconds in fixed steps. Returns whether it is
  * still moving; once every deviation is below rest, it snaps to rest (the
- * selected sheet exactly facing) and returns false, so the clock can sleep.
+ * selected sheet exactly facing, every arm at its tip) and returns false,
+ * so the clock can sleep.
  */
 export function advance(rig: Rig, mobile: Mobile, dt: number): boolean {
   rig.carry = Math.min(rig.carry + Math.max(0, dt), STEP * MAX_STEPS);
@@ -210,15 +292,8 @@ export function advance(rig: Rig, mobile: Mobile, dt: number): boolean {
   if (worst < REST) {
     for (let i = 0; i < rig.count; i++) {
       rig.yaw[i] = targetYaw(rig, mobile, i);
-      rig.yawV[i] = 0;
-      rig.swingX[i] = 0;
-      rig.swingXV[i] = 0;
-      rig.swingZ[i] = 0;
-      rig.swingZV[i] = 0;
-      rig.pitch[i] = 0;
-      rig.pitchV[i] = 0;
     }
-    rig.carry = 0;
+    still(rig, mobile);
     return false;
   }
   return true;
@@ -231,16 +306,74 @@ export function snap(rig: Rig, mobile: Mobile) {
       rig.yaw[i] = targetYaw(rig, mobile, i);
     }
   }
-  for (let i = 0; i < rig.count; i++) {
-    rig.yawV[i] = 0;
-    rig.swingX[i] = 0;
-    rig.swingXV[i] = 0;
-    rig.swingZ[i] = 0;
-    rig.swingZV[i] = 0;
-    rig.pitch[i] = 0;
-    rig.pitchV[i] = 0;
+  still(rig, mobile);
+}
+
+/**
+ * The pitch every arm rests at when only the leaves in `present` (1 per
+ * leaf node, 0 for one taken off) still hang. A balanced arm rests level;
+ * take a load off one end and the other end goes down until the drop of
+ * its centre of mass below the pivot answers the torque:
+ * tan(tip) = torque / (weight x keel). Written into `rig.restPitch`.
+ */
+export function tipArms(
+  rig: Rig,
+  mobile: Mobile,
+  present: (leaf: number) => boolean
+) {
+  const n = mobile.nodes.length;
+  const weight = new Float64Array(n);
+  // Children come after their parents, so walk up from the end.
+  for (let i = n - 1; i >= 0; i--) {
+    const node = mobile.nodes[i];
+    if (!node) continue;
+    if (node.kind === "leaf") {
+      weight[i] = present(i) ? node.weight : 0;
+      continue;
+    }
+    const length = node.left + node.right;
+    const rod = ROD_WEIGHT * length;
+    const l = weight[node.leftChild] ?? 0;
+    const r = weight[node.rightChild] ?? 0;
+    const total = l + r + rod;
+    weight[i] = total;
+    const torque =
+      l * node.left - r * node.right - (rod * (node.right - node.left)) / 2;
+    const keel =
+      (l * bend(node.left) + r * bend(node.right)) / Math.max(1e-6, total) +
+      TIP_KEEL;
+    const tip = Math.atan(torque / Math.max(1e-6, total * keel));
+    rig.restPitch[i] = Math.abs(tip) < 1e-9 ? 0 : clamp(tip, -MAX_TIP, MAX_TIP);
   }
-  rig.carry = 0;
+}
+
+/**
+ * A push on a sheet, as a finger gives one: across (vx) swings it and its
+ * whole branch, down (vy, positive down) rocks the arm it hangs from, and
+ * every arm above it takes a little of both. Rates in radians per second
+ * per frame-width per second.
+ */
+export function push(
+  rig: Rig,
+  mobile: Mobile,
+  leaf: number,
+  vx: number,
+  vy: number
+) {
+  let i = leaf;
+  let share = 1;
+  while (i >= 0) {
+    const node = mobile.nodes[i];
+    if (!node) break;
+    nudge(rig, i, vx * 0.6 * share, 0, vx * 0.35 * share);
+    const p = node.parent;
+    if (p >= 0) {
+      // Down on the left end tips the arm's left down: positive pitch.
+      rock(rig, mobile, p, -node.side * vy * 0.5 * share);
+    }
+    share *= 0.55;
+    i = p;
+  }
 }
 
 /** A push on one node: a turn and a swing, in radians per second. */

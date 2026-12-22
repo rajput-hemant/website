@@ -355,12 +355,10 @@ describe("board", () => {
     expect(mobileModel(back.sources).mobile).toEqual(
       mobileModel(projects).mobile
     );
-    expect(decodeBoard("{")).toEqual({ sources: [], facing: -1 });
-    expect(decodeBoard(null)).toEqual({ sources: [], facing: -1 });
-    expect(decodeBoard('{"e":[[1,2,3]],"f":9}')).toEqual({
-      sources: [],
-      facing: -1,
-    });
+    const empty = { sources: [], facing: -1, aspects: [], alone: null };
+    expect(decodeBoard("{")).toEqual(empty);
+    expect(decodeBoard(null)).toEqual(empty);
+    expect(decodeBoard('{"e":[[1,2,3]],"f":9}')).toEqual(empty);
   });
 
   it("names elements as scene items", () => {

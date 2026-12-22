@@ -10,15 +10,22 @@ type PointerState = {
   movedAt: number;
   /** A click landed on the frame and has not been handled yet. */
   clicked: boolean;
+  /** A button or finger is down on the frame: moves push what they cross. */
+  down: boolean;
+  /** Pointer speed while down, frames per second (u across, v down). */
+  vu: number;
+  vv: number;
   /** The frame element, for its cursor. */
   host: HTMLElement | null;
 };
 
 /**
  * The pointer over the mobile's frame, written by the slot's listeners
- * (scene-root.tsx) and read by the world each frame. Hover only: the frame
- * never captures the pointer, prevents a default or listens to touch moves,
- * so a swipe over it always scrolls the page.
+ * (scene-root.tsx) and read by the world each frame. Hovering is a breath
+ * of air; pressing and dragging (a finger sideways, too) is a push. The
+ * frame never captures the pointer or prevents a default, and its CSS
+ * leaves vertical panning to the browser (`touch-action: pan-y`), so a
+ * vertical swipe over it always scrolls the page.
  */
 export const pointer: PointerState = {
   u: 0.5,
@@ -26,8 +33,14 @@ export const pointer: PointerState = {
   inside: false,
   movedAt: 0,
   clicked: false,
+  down: false,
+  vu: 0,
+  vv: 0,
   host: null,
 };
+
+/** Past this many px a press is a push, and the click it ends in is not a choice. */
+const PUSH_SLOP = 6;
 
 /** Wakes the shared clock, which sleeps unless something moved lately. */
 function wake() {
@@ -38,37 +51,87 @@ function wake() {
 
 export function bindPointer(host: HTMLElement): () => void {
   pointer.host = host;
+  let lastX = 0;
+  let lastY = 0;
+  let lastT = 0;
+  let travel = 0;
+  let pushed = false;
   const place = (e: PointerEvent | MouseEvent) => {
     const r = host.getBoundingClientRect();
     if (!r.width || !r.height) return;
     pointer.u = (e.clientX - r.left) / r.width;
     pointer.v = (e.clientY - r.top) / r.height;
   };
-  const move = (e: PointerEvent) => {
-    if (e.pointerType === "touch") return;
+  const down = (e: PointerEvent) => {
+    if (e.button > 0) return;
     place(e);
-    pointer.inside = true;
+    pointer.down = true;
+    pointer.vu = 0;
+    pointer.vv = 0;
+    lastX = e.clientX;
+    lastY = e.clientY;
+    lastT = e.timeStamp;
+    travel = 0;
+    pushed = false;
     wake();
   };
-  const leave = () => {
-    pointer.inside = false;
+  const move = (e: PointerEvent) => {
+    const touch = e.pointerType === "touch";
+    if (touch && !pointer.down) return;
+    place(e);
+    if (!touch) pointer.inside = true;
+    if (pointer.down) {
+      const dt = Math.max(4, e.timeStamp - lastT) / 1000;
+      const r = host.getBoundingClientRect();
+      const dx = e.clientX - lastX;
+      const dy = e.clientY - lastY;
+      travel += Math.hypot(dx, dy);
+      // Smoothed, so one jittery event is not a shove.
+      pointer.vu = pointer.vu * 0.4 + (dx / Math.max(1, r.width) / dt) * 0.6;
+      pointer.vv = pointer.vv * 0.4 + (dy / Math.max(1, r.height) / dt) * 0.6;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      lastT = e.timeStamp;
+      if (travel > PUSH_SLOP) pushed = true;
+    }
+    wake();
+  };
+  const up = () => {
+    pointer.down = false;
+    wake();
+  };
+  const leave = (e: PointerEvent) => {
+    if (e.pointerType !== "touch") pointer.inside = false;
+    pointer.down = false;
     wake();
   };
   const click = (e: MouseEvent) => {
+    // The end of a push is not a choice.
+    if (pushed) {
+      pushed = false;
+      return;
+    }
     place(e);
     pointer.clicked = true;
     wake();
   };
+  host.addEventListener("pointerdown", down, { passive: true });
   host.addEventListener("pointermove", move, { passive: true });
+  host.addEventListener("pointerup", up, { passive: true });
+  host.addEventListener("pointercancel", up, { passive: true });
   host.addEventListener("pointerleave", leave, { passive: true });
   host.addEventListener("click", click);
   return () => {
+    host.removeEventListener("pointerdown", down);
     host.removeEventListener("pointermove", move);
+    host.removeEventListener("pointerup", up);
+    host.removeEventListener("pointercancel", up);
     host.removeEventListener("pointerleave", leave);
     host.removeEventListener("click", click);
     host.style.cursor = "";
     if (pointer.host === host) pointer.host = null;
     pointer.inside = false;
     pointer.clicked = false;
+    pointer.down = false;
   };
 }

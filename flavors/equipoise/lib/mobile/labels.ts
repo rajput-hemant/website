@@ -163,7 +163,9 @@ export function placeTags(
   elements: readonly MobileElement[],
   mobile: Mobile,
   rig: Rig,
-  frame: Frame
+  frame: Frame,
+  /** Label size as a share of the frame's width; wide frames cap it in CSS. */
+  em = TAG_EM
 ): Tag[] {
   const boxes = faceBoxes(elements, mobile, rig, frame);
   const sheets = [
@@ -171,8 +173,8 @@ export function placeTags(
     ...rodBoxes(mobile, rig, frame),
   ];
   const placed: Box[] = [];
-  const emU = TAG_EM;
-  const emV = TAG_EM * frame.aspect;
+  const emU = em;
+  const emV = em * frame.aspect;
   const anchor = { u: 0, v: 0 };
   const tags: Tag[] = [];
 

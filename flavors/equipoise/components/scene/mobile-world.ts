@@ -1,10 +1,21 @@
+import { aloneModel, presentFor } from "@/flavors/equipoise/lib/mobile/alone";
 import { ARM_SEGMENTS } from "@/flavors/equipoise/lib/mobile/elevation";
-import { project, type Frame } from "@/flavors/equipoise/lib/mobile/frame";
+import {
+  PUSH_EVENT,
+  WEIGHT_EVENT,
+} from "@/flavors/equipoise/lib/mobile/events";
+import {
+  FRAME_ASPECT,
+  project,
+  type Frame,
+} from "@/flavors/equipoise/lib/mobile/frame";
 import {
   decodeBoard,
   elementItem,
   itemElement,
   mobileModel,
+  nearestAspect,
+  type Board,
   type MobileModel,
 } from "@/flavors/equipoise/lib/mobile/model";
 import {
@@ -13,7 +24,9 @@ import {
   createRig,
   nudge,
   pose,
+  push,
   snap,
+  tipArms,
   type Rig,
 } from "@/flavors/equipoise/lib/mobile/rig";
 import { OUTLINE_POINTS } from "@/flavors/equipoise/lib/mobile/silhouette";
@@ -48,6 +61,10 @@ const AIR = 0.17;
 /** Turn and swing given per unit of pointer speed (frames per second). */
 const AIR_TURN = 1.1;
 const AIR_SWING = 0.35;
+/** A push: swing per unit of drag speed (frames per second), per second. */
+const PUSH = 2.4;
+/** A small push when a sheet is chosen by a tap or click. */
+const TAP_PUSH = 0.5;
 
 const SHEET_VERTEX = /* glsl */ `
 attribute vec3 paint;
@@ -142,6 +159,12 @@ type Built = {
   meshes: Mesh[];
   /** Each element's scene item id (`el:<n>`), made once. */
   items: string[];
+  /** Which frame shape this layout was hung for, as an index into the board's. */
+  layout: number;
+  /** 1 while a leaf hangs, 0 once its tool is taken off (a sheet alone). */
+  leafOn: Uint8Array;
+  /** The off list the tips were solved for. */
+  offKey: string;
 };
 
 /**
@@ -229,6 +252,8 @@ export function createMobileWorld() {
   let hoveredItem = -1;
   let hoverSheet = -1;
   let selected = -1;
+  /** A sheet chosen by a tap or click on the index, held until another. */
+  let pinned = -1;
   let shadows = true;
   let arrived = false;
   let lastU = 0.5;
@@ -278,9 +303,25 @@ export function createMobileWorld() {
     built = null;
   }
 
-  function build(key: string) {
+  /** The model for the board, hung for the frame shape nearest `aspect`. */
+  function modelFor(b: Board, aspect: number): MobileModel {
+    if (b.alone) {
+      const [source] = b.sources;
+      if (source) {
+        return aloneModel(
+          { ...source, name: "" },
+          b.alone.newest,
+          b.alone.tools,
+          aspect
+        );
+      }
+    }
+    return mobileModel(b.sources, aspect);
+  }
+
+  function build(key: string, aspect: number, layout: number) {
     free();
-    const model = mobileModel(board.sources);
+    const model = modelFor(board, aspect);
     const { elements, mobile } = model;
     const rig = createRig(mobile);
     const leaves = elements.length;
@@ -395,7 +436,11 @@ export function createMobileWorld() {
       segmentCount,
       meshes,
       items: elements.map((el) => elementItem(el.index)),
+      layout,
+      leafOn: new Uint8Array(mobile.nodes.length).fill(1),
+      offKey: "",
     };
+    applyOff(built);
     paintColors();
     findTags(leaves);
     // Just hung: a small turn of the whole, which settles in a few seconds.
@@ -405,12 +450,42 @@ export function createMobileWorld() {
     arrived = true;
   }
 
+  /**
+   * The tools taken off a sheet hung alone: their weights leave, and every
+   * arm springs toward the tip the remaining loads give it.
+   */
+  function applyOff(b: Built) {
+    const off = board.alone?.off ?? [];
+    const key = off.join(",");
+    if (key === b.offKey) return;
+    b.offKey = key;
+    b.leafOn = presentFor(b.model, board.alone ? off : []);
+    const on = b.leafOn;
+    tipArms(b.rig, b.model.mobile, (leaf) => on[leaf] === 1);
+    if (!motionOn()) snap(b.rig, b.model.mobile);
+    kick();
+  }
+
+  /** A push across the whole mobile, from the page's button. */
+  function pushAll() {
+    const b = built;
+    if (!b || !motionOn()) return;
+    b.model.elements.forEach((el, n) => {
+      const leaf = b.model.mobile.leafOf[el.index] ?? -1;
+      if (leaf >= 0) push(b.rig, b.model.mobile, leaf, n % 2 ? 0.5 : -0.6, 0.2);
+    });
+    kick();
+  }
+
   /** The page's HTML labels, which the scene moves with their sheets. */
   function findTags(count: number) {
     tags = Array.from({ length: count }, () => null);
     tagU = new Float64Array(count);
     tagV = new Float64Array(count);
+    const layout = built ? String(built.layout) : "0";
     for (const el of document.querySelectorAll<HTMLElement>("[data-eq-tag]")) {
+      const own = el.dataset.eqLayout;
+      if (own !== undefined && own !== layout) continue;
       const n = Number(el.dataset.eqTag);
       if (Number.isInteger(n) && n >= 0 && n < count) {
         tags[n] = el;
@@ -425,7 +500,13 @@ export function createMobileWorld() {
     if (nextKey !== boardKey) {
       boardKey = nextKey;
       board = decodeBoard(state.board);
-      sourcesKey = JSON.stringify(board.sources);
+      sourcesKey = JSON.stringify([
+        board.sources,
+        board.aspects,
+        board.alone?.tools ?? null,
+        board.alone?.newest ?? null,
+      ]);
+      if (built && built.key === sourcesKey) applyOff(built);
       // Same projects, another page: keep the mobile, refind the labels.
       if (built) findTags(built.model.elements.length);
     }
@@ -433,6 +514,7 @@ export function createMobileWorld() {
     // under an identical key, so its labels are new elements too.
     if (state.route !== route) {
       route = state.route;
+      pinned = -1;
       if (built) findTags(built.model.elements.length);
     }
     hoveredItem = itemElement(state.hovered);
@@ -462,6 +544,7 @@ export function createMobileWorld() {
       }
     });
     offTheme = watchTheme(paintColors);
+    addEventListener(PUSH_EVENT, pushAll);
     readStore();
   }
 
@@ -470,6 +553,7 @@ export function createMobileWorld() {
     attached = false;
     offStore();
     offTheme();
+    removeEventListener(PUSH_EVENT, pushAll);
     offStore = () => {};
     offTheme = () => {};
     if (pointer.host) pointer.host.style.cursor = "";
@@ -485,6 +569,7 @@ export function createMobileWorld() {
     sourcesKey = "";
     route = null;
     selected = -1;
+    pinned = -1;
     arrived = false;
   }
 
@@ -496,6 +581,7 @@ export function createMobileWorld() {
     for (let n = 0; n < b.model.elements.length; n++) {
       const el = b.model.elements[n];
       if (!el) continue;
+      if (b.leafOn[b.model.mobile.leafOf[el.index] ?? -1] !== 1) continue;
       const first = b.firstVertex[el.index] ?? 0;
       let inside = false;
       let pu = 0;
@@ -528,6 +614,8 @@ export function createMobileWorld() {
       if (!el) continue;
       const leaf = model.mobile.leafOf[el.index] ?? -1;
       if (leaf < 0) continue;
+      // A weight taken off: nothing on its hook.
+      const k = b.leafOn[leaf] === 1 ? 1 : 0;
       const hx = rig.hole[leaf * 3] ?? 0;
       const hy = rig.hole[leaf * 3 + 1] ?? 0;
       const hz = rig.hole[leaf * 3 + 2] ?? 0;
@@ -542,10 +630,10 @@ export function createMobileWorld() {
       const ny = rig.body[o9 + 7] ?? 0;
       const nz = rig.body[o9 + 8] ?? 1;
       const first = b.firstVertex[el.index] ?? 0;
-      for (let k = 0; k < OUTLINE_POINTS; k++) {
-        const lx = el.outline[k * 2] ?? 0;
-        const ly = el.outline[k * 2 + 1] ?? 0;
-        const o = (first + k) * 3;
+      for (let p = 0; p < OUTLINE_POINTS; p++) {
+        const lx = (el.outline[p * 2] ?? 0) * k;
+        const ly = (el.outline[p * 2 + 1] ?? 0) * k;
+        const o = (first + p) * 3;
         b.sheetPositions[o] = hx + xx * lx + yx * ly;
         b.sheetPositions[o + 1] = hy + xy * lx + yy * ly;
         b.sheetPositions[o + 2] = hz + xz * lx + yz * ly;
@@ -696,7 +784,11 @@ export function createMobileWorld() {
 
   /** The breath of air: pointer speed pushes what hangs near it. */
   function stir(b: Built, dt: number) {
-    if (!pointer.inside || pointer.movedAt === lastMoved || dt <= 0) {
+    if (
+      !(pointer.inside || pointer.down) ||
+      pointer.movedAt === lastMoved ||
+      dt <= 0
+    ) {
       lastMoved = pointer.movedAt;
       lastU = pointer.u;
       lastV = pointer.v;
@@ -707,6 +799,21 @@ export function createMobileWorld() {
     lastU = pointer.u;
     lastV = pointer.v;
     lastMoved = pointer.movedAt;
+    if (pointer.down) {
+      // Pressed: a push on the sheet under the pointer, through its branch.
+      const hit = sheetUnderPointer(b, true);
+      const leaf = hit >= 0 ? (b.model.mobile.leafOf[hit] ?? -1) : -1;
+      if (leaf >= 0) {
+        push(
+          b.rig,
+          b.model.mobile,
+          leaf,
+          PUSH * clampSpeed(pointer.vu) * dt,
+          PUSH * clampSpeed(pointer.vv) * dt
+        );
+        return;
+      }
+    }
     for (let i = 0; i < b.rig.count; i++) {
       const du = (b.nodeU[i] ?? 0) - pointer.u;
       const dv = (b.nodeV[i] ?? 0) - pointer.v;
@@ -723,6 +830,45 @@ export function createMobileWorld() {
     }
   }
 
+  /**
+   * A click or tap on the mobile. On the index the first chooses a sheet
+   * (it turns to you and its label shows) and a second on the same sheet
+   * opens it; elsewhere a sheet opens at once. On a sheet hung alone, a
+   * weight is taken off (or hung back) and the sheet itself takes a push.
+   */
+  function choose(b: Built, hit: number) {
+    const el = b.model.elements[hit];
+    const leaf = hit >= 0 ? (b.model.mobile.leafOf[hit] ?? -1) : -1;
+    if (board.alone) {
+      if (hit > 0) {
+        dispatchEvent(new CustomEvent(WEIGHT_EVENT, { detail: hit - 1 }));
+      } else if (leaf >= 0) {
+        push(b.rig, b.model.mobile, leaf, TAP_PUSH, 0);
+      }
+      kick();
+      return;
+    }
+    if (route === "projects") {
+      if (!el) {
+        pinned = -1;
+      } else if (hit === pinned || (hit === hoverSheet && hit === selected)) {
+        sceneStore
+          .getState()
+          .navigate?.(`/projects/${encodeURIComponent(el.slug)}`);
+      } else {
+        pinned = hit;
+        if (leaf >= 0) push(b.rig, b.model.mobile, leaf, TAP_PUSH, 0);
+      }
+      kick();
+      return;
+    }
+    if (el) {
+      sceneStore
+        .getState()
+        .navigate?.(`/projects/${encodeURIComponent(el.slug)}`);
+    }
+  }
+
   function frame(
     camera: PerspectiveCamera,
     width: number,
@@ -730,7 +876,13 @@ export function createMobileWorld() {
     delta: number
   ) {
     if (!attached) return;
-    if (!built || built.key !== sourcesKey) build(sourcesKey);
+    // The layout for the frame shape nearest this view's.
+    const view = width / Math.max(1, height);
+    const aspect = nearestAspect(board.aspects, view, FRAME_ASPECT);
+    const layout = Math.max(0, board.aspects.indexOf(aspect));
+    if (!built || built.key !== sourcesKey || built.layout !== layout) {
+      build(sourcesKey, aspect, layout);
+    }
     const b = built;
     if (!b) return;
     const dt = Math.min(Math.max(delta, 0), 1 / 20);
@@ -748,11 +900,7 @@ export function createMobileWorld() {
     if (pointer.clicked) {
       pointer.clicked = false;
       // A tap has no hover before it: test where it landed.
-      const el = b.model.elements[sheetUnderPointer(b, true)];
-      if (el)
-        sceneStore
-          .getState()
-          .navigate?.(`/projects/${encodeURIComponent(el.slug)}`);
+      choose(b, sheetUnderPointer(b, true));
     }
 
     const pick =
@@ -760,7 +908,9 @@ export function createMobileWorld() {
         ? hoveredItem
         : hoverSheet >= 0
           ? hoverSheet
-          : board.facing;
+          : pinned >= 0 && pinned < b.model.elements.length
+            ? pinned
+            : board.facing;
     if (pick !== selected) {
       selected = pick;
       b.rig.facing = pick >= 0 ? (b.model.mobile.leafOf[pick] ?? -1) : -1;
@@ -780,10 +930,9 @@ export function createMobileWorld() {
     }
     pose(b.rig, b.model.mobile);
 
-    const aspect = width / Math.max(1, height);
-    b.view.aspect = aspect;
+    b.view.aspect = view;
     camera.fov = b.view.fov;
-    camera.aspect = aspect;
+    camera.aspect = view;
     camera.near = 0.1;
     camera.far = b.view.distance - b.view.wall + 10;
     camera.position.set(b.view.cx, b.view.cy, b.view.distance);
