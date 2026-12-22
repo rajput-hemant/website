@@ -63,7 +63,7 @@ export function Sink({
             <span aria-hidden className="bath-well">
               <span className="bath-liquid">
                 <span className="bath-print bath-note">
-                  <span className="edge text-[0.6875rem]">
+                  <span className="edge text-[0.6875rem] text-inherit">
                     Frame {now ? String(now.n).padStart(2, "0") : "00"}
                   </span>
                   <span className="mt-auto text-[1.125rem] leading-tight font-semibold">
