@@ -2,6 +2,7 @@ import * as React from "react";
 import { GuillotinePoster } from "@/flavors/press/components/scene/view-posters";
 import { ViewSlot } from "@/flavors/press/components/scene/view-slot";
 import { Block } from "@/flavors/press/components/sheet/block";
+import { publicHost } from "@/flavors/press/lib/host";
 import { VIEW } from "@/flavors/press/lib/scene/views";
 import { cn } from "@/flavors/press/lib/utils";
 import { toPlainText } from "@portabletext/toolkit";
@@ -49,6 +50,7 @@ export function ResumeDocument({
   skills,
   education,
 }: ResumeData) {
+  const host = publicHost(site.url);
   const contact = [
     profile.location,
     profile.email,
@@ -213,9 +215,14 @@ export function ResumeDocument({
             {profile.resumeNote}
           </p>
         ) : null}
-        <p data-print="hide" className="font-mono text-[0.6875rem] opacity-70">
-          {site.url.replace(/^https?:\/\//, "")}
-        </p>
+        {host ? (
+          <p
+            data-print="hide"
+            className="font-mono text-[0.6875rem] opacity-70"
+          >
+            {host}
+          </p>
+        ) : null}
       </article>
     </Block>
   );
