@@ -7,7 +7,8 @@ import { useRootData } from "@/components/semantic/use-root-data";
 
 /**
  * The print or its negative on the lightbox. The label names what it will do;
- * the choice is saved and wins over the OS.
+ * the choice is saved and wins over the OS. Both words are set and the root's
+ * theme shows one, so the button keeps its width from the first paint.
  */
 export function ThemeToggle({ className }: { className?: string }) {
   const dark = useRootData("theme", "dark") === "dark";
@@ -27,7 +28,12 @@ export function ThemeToggle({ className }: { className?: string }) {
         aria-hidden
         className="size-3 rounded-full border border-current bg-[linear-gradient(90deg,currentColor_50%,transparent_50%)]"
       />
-      <span aria-hidden>{dark ? "Print" : "Negative"}</span>
+      <span aria-hidden className="grid">
+        <span className="col-start-1 row-start-1 dark:invisible">Negative</span>
+        <span className="invisible col-start-1 row-start-1 dark:visible">
+          Print
+        </span>
+      </span>
     </button>
   );
 }
