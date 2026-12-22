@@ -227,8 +227,9 @@ export function poseFor(
   };
 
   const { points, focus } = pick();
+  // Home and the atlas show the whole sheet; the atlas's reader zooms it.
   const window =
-    route === "home"
+    route === "home" || route === "projects"
       ? FULL_SHEET
       : route === "resume"
         ? fit(FULL_SHEET, INSET_ASPECT)

@@ -6,6 +6,7 @@ import {
   decodeBoard,
   encodeBoard,
   fit,
+  FULL_SHEET,
   INSET_ASPECT,
   poseFor,
   propsFor,
@@ -20,8 +21,8 @@ import { projects } from "@/content/fallback/projects";
 import { labExperiments } from "@/content/lab";
 
 const relief = buildRelief(experience, projects, new Date(2026, 8, 20));
+// The atlas (/projects) shows the whole sheet, like home; its reader zooms it.
 const routes: SceneRoute[] = [
-  "projects",
   "project",
   "work",
   "about",
@@ -51,6 +52,11 @@ describe("poseFor", () => {
       }
     }
   );
+
+  it("opens the atlas on the whole sheet, as home", () => {
+    expect(poseFor(relief, "projects").window).toEqual(FULL_SHEET);
+    expect(poseFor(relief, "home").window).toEqual(FULL_SHEET);
+  });
 
   it("is a fixed point of fit at the inset's shape", () => {
     const { window: w } = poseFor(relief, "work");

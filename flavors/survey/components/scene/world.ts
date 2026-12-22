@@ -5,6 +5,7 @@ import {
   restLoupe,
 } from "@/flavors/survey/lib/loupe";
 import { heightAt, P_MAX, P_MIN, SHEET } from "@/flavors/survey/lib/relief";
+import { instruments, sunVector } from "@/flavors/survey/lib/scene/instruments";
 import {
   decodeBoard,
   fit,
@@ -78,6 +79,8 @@ export function createWorld(renderer: WebGLRenderer) {
     uCount: { value: 0 },
     uLoupe: { value: new Vector2() },
     uRadius: { value: LOUPE_RADIUS },
+    uSun: { value: new Vector3() },
+    uInterval: { value: 2 },
     uMag: { value: 0 },
     uRing: { value: 0 },
     uLens: { value: new Vector3() },
@@ -214,6 +217,7 @@ export function createWorld(renderer: WebGLRenderer) {
   let boardText: string | null = null;
   let hovered: string | null = null;
   let home = true;
+  let lastRoute = "";
   /** The hills as `heightAt` reads them, rebuilt only when the board changes. */
   let hillList: { x: number; p: number; sx: number; h: number }[] = [];
 
@@ -247,9 +251,8 @@ export function createWorld(renderer: WebGLRenderer) {
    */
   function pickUpHover() {
     const under = document.querySelectorAll(":hover");
-    const item = under[under.length - 1]?.closest<HTMLElement>(
-      "[data-scene-item]"
-    );
+    const item =
+      under[under.length - 1]?.closest<HTMLElement>("[data-scene-item]");
     const id = item?.dataset.sceneItem;
     if (id && sceneStore.getState().hovered !== id) setHovered(id);
   }
@@ -263,7 +266,14 @@ export function createWorld(renderer: WebGLRenderer) {
         requestAnimationFrame(pickUpHover);
       }
     }
-    home = state.route === "home";
+    // The atlas (/projects) is the whole sheet on the home oblique: no lean,
+    // no inset ring, its lettering on the relief.
+    home = state.route === "home" || state.route === "projects";
+    // A window panned on one page never carries to the next.
+    if (state.route !== lastRoute) {
+      lastRoute = state.route;
+      instruments.view = null;
+    }
     overprint.update(state);
     if (state.hovered !== hovered) {
       const point = state.hovered ? board?.points[state.hovered] : undefined;
@@ -282,6 +292,7 @@ export function createWorld(renderer: WebGLRenderer) {
 
   const pivot = new Vector3();
   const lensPoint = new Vector3();
+  const sunAt = { b: Number.NaN, e: Number.NaN };
   const q = new Quaternion();
   const q2 = new Quaternion();
   const forward = new Vector3();
@@ -314,8 +325,10 @@ export function createWorld(renderer: WebGLRenderer) {
         : 1 / 60;
     lastTime = time;
     const aspect = width / Math.max(1, height);
-    const win = fit(view, aspect);
-    const leaning = sceneStore.getState().route !== "home" && motionOn();
+    const win = fit(instruments.view ?? view, aspect);
+    // Plates and the /work band carry lettering over the ground: no lean there.
+    const leaning =
+      !home && lastRoute !== "project" && lastRoute !== "work" && motionOn();
     const lx = leaning && input.inside ? input.px : 0;
     const ly = leaning && input.inside ? input.py : 0;
     let busy = spring(yaw, lx * 0.12, dt);
@@ -349,6 +362,23 @@ export function createWorld(renderer: WebGLRenderer) {
       loupe.x !== loupe.rest.x ||
       loupe.p !== loupe.rest.p;
     const magTarget = !home || moved ? 1 : 0;
+    // The reader's sun, and the contour interval easing to their choice.
+    if (
+      instruments.sunBearing !== sunAt.b ||
+      instruments.sunElevation !== sunAt.e
+    ) {
+      sunAt.b = instruments.sunBearing;
+      sunAt.e = instruments.sunElevation;
+      const v = sunVector(sunAt.b, sunAt.e);
+      uniforms.uSun.value.set(v.x, v.y, v.z).normalize();
+    }
+    const gap = instruments.interval - uniforms.uInterval.value;
+    if (Math.abs(gap) < 0.01 || !motion) {
+      uniforms.uInterval.value = instruments.interval;
+    } else {
+      uniforms.uInterval.value += gap * (1 - Math.exp(-8 * dt));
+      busy = true;
+    }
     const mag = uniforms.uMag.value;
     if (Math.abs(magTarget - mag) < 0.004 || !motion) {
       uniforms.uMag.value = magTarget;
