@@ -54,10 +54,10 @@
   --color-focus: light-dark(#c8101b, #ffb26b);
 
   /* The tray scene reads these through tokenColor(). */
-  --color-scene-tray: light-dark(#c3cbd1, #4a1a12);
+  --color-scene-tray: light-dark(#7d878f, #4a1a12);
   --color-scene-paper: light-dark(#ffffff, #ffe9dc);
   --color-scene-light: light-dark(#f4f7f9, #ff5a3c);
-  --color-scene-sky: light-dark(#ffffff, #c9442c);
+  --color-scene-sky: light-dark(#dde3e8, #c9442c);
   /* The lamp's grade on the print, read as a level: near-monochrome warm
      under the safelight, a light touch on the light table. */
   --color-scene-tint: light-dark(#666666, #d9d9d9);
