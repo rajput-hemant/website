@@ -24,6 +24,8 @@
   --color-ground: light-dark(#ebe7dc, #131711);
   --color-raise: light-dark(#f5f2ea, #1a1f18);
   --color-sheet: light-dark(#f8f6f0, #1d221b);
+  /* The cabinet's shade: tabs of folders not open, the bed's soil. */
+  --color-shade: light-dark(#ddd7c7, #20261d);
   --color-ink: light-dark(#1f2620, #e7e3d5);
   --color-soft: light-dark(#3f483e, #c2beb0);
   --color-faint: light-dark(#5a6156, #9d9b8e);
@@ -280,6 +282,1601 @@
 
   [data-motion="off"] .press:active {
     scale: 0.99;
+  }
+}
+
+/*
+ * The cabinet's index tabs (components/site/cabinet-tabs.tsx). Narrow: a
+ * row of tabs along the top of the folder, scrolled sideways. Wide and tall
+ * enough: a column down the folder's right edge, each tab a step lower.
+ */
+@layer components {
+  .cabinet-tabs {
+    position: relative;
+    z-index: 15;
+  }
+
+  .cabinet-tabs__list {
+    display: flex;
+    gap: 0.25rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 0.35rem var(--spacing-gutter) 0;
+    border-bottom: 1px solid var(--color-line-strong);
+    scroll-padding-inline: var(--spacing-gutter);
+  }
+
+  .cabinet-tab {
+    position: relative;
+    display: grid;
+    min-height: 2.75rem;
+    align-content: center;
+    padding: 0.35rem 0.85rem 0.3rem;
+    border: 1px solid var(--color-line-strong);
+    border-bottom: 0;
+    border-radius: 0.5rem 0.5rem 0 0;
+    background: var(--color-shade);
+    color: var(--color-soft);
+    white-space: nowrap;
+    line-height: 1.15;
+    translate: 0 1px;
+    transition:
+      background-color var(--duration-ui) var(--ease-out),
+      color var(--duration-ui) var(--ease-out),
+      translate var(--duration-ui) var(--ease-out);
+  }
+
+  .cabinet-tab__job {
+    font-family: var(--font-mono);
+    font-size: 0.625rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-faint);
+  }
+
+  .cabinet-tab__label {
+    font-size: 1rem;
+  }
+
+  .cabinet-tab.is-current {
+    background: var(--color-ground);
+    color: var(--color-ink);
+    z-index: 1;
+  }
+
+  .cabinet-tab.is-current .cabinet-tab__job {
+    color: var(--color-accent);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .cabinet-tab:not(.is-current):hover {
+      color: var(--color-ink);
+      translate: 0 -2px;
+    }
+  }
+
+  @media (min-width: 80rem) and (min-height: 46rem) {
+    body {
+      padding-right: 3.5rem;
+    }
+
+    .cabinet-tabs {
+      position: fixed;
+      inset: 0 0 0 auto;
+      width: 3.5rem;
+      padding-top: 5.25rem;
+      border-left: 1px solid var(--color-line-strong);
+      background: var(--color-ground);
+    }
+
+    .cabinet-tabs__list {
+      flex-direction: column;
+      gap: 0.3rem;
+      overflow: visible;
+      padding: 0;
+      border: 0;
+    }
+
+    .cabinet-tab {
+      writing-mode: vertical-rl;
+      min-height: 0;
+      min-width: 2.75rem;
+      width: 2.9rem;
+      padding: 0.85rem 0.35rem;
+      margin-left: -1px;
+      border: 1px solid var(--color-line-strong);
+      border-left: 0;
+      border-radius: 0 0.55rem 0.55rem 0;
+      translate: 0 0;
+      gap: 0.2rem;
+    }
+
+    .cabinet-tab.is-current {
+      width: 3.15rem;
+      box-shadow: -1px 0 0 var(--color-ground);
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      .cabinet-tab:not(.is-current):hover {
+        translate: 3px 0;
+      }
+    }
+  }
+}
+
+/*
+ * The key (components/key). Leads print like a flora's: the number, the
+ * character, a run of leader dots, and where the lead goes.
+ */
+@layer components {
+  .key-lead {
+    display: grid;
+    grid-template-columns: 2.6rem minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 0.75rem;
+    min-height: 5.5rem;
+    padding: 1rem 1.1rem 1rem 0.9rem;
+    text-align: left;
+    background: var(--color-sheet);
+    box-shadow: var(--shadow-sheet);
+    transition:
+      box-shadow var(--duration-ui) var(--ease-out),
+      translate var(--duration-ui) var(--ease-out),
+      scale var(--duration-press) var(--ease-out);
+  }
+
+  .key-lead__no {
+    font-family: var(--font-mono);
+    font-size: var(--text-label-lg);
+    color: var(--color-accent);
+  }
+
+  .key-lead__body {
+    display: grid;
+    gap: 0.2rem;
+  }
+
+  .key-lead__text {
+    font-size: var(--text-lead);
+    line-height: 1.25;
+  }
+
+  .key-lead__gloss {
+    font-size: var(--text-sm);
+    color: var(--color-soft);
+  }
+
+  .key-lead__to {
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .key-lead:hover {
+      box-shadow:
+        0 0 0 1px var(--color-accent),
+        0 30px 50px -40px rgb(31 38 22 / 0.5);
+    }
+
+    [data-motion="on"] .key-lead:hover {
+      translate: 0 -2px;
+    }
+  }
+
+  .key-path {
+    display: grid;
+    gap: 0;
+    margin-top: 0.5rem;
+  }
+
+  .key-path__step {
+    display: block;
+    width: 100%;
+    min-height: 2.75rem;
+    padding: 0.55rem 0;
+    border-bottom: 1px dashed var(--color-line-strong);
+    text-align: left;
+    color: var(--color-soft);
+    font-size: var(--text-sm);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .key-path__step:hover {
+      color: var(--color-ink);
+    }
+  }
+
+  /* The bed in the round: the live row of every specimen, its poster the same row flat. */
+  .bed-stage {
+    margin-top: 1rem;
+    background:
+      linear-gradient(to top, var(--color-shade) 0 9%, transparent 9%),
+      var(--color-sheet);
+    box-shadow: var(--shadow-sheet);
+  }
+
+  .bed-stage__slot {
+    position: relative;
+    aspect-ratio: 2.2 / 1;
+  }
+
+  @media (min-width: 40rem) {
+    .bed-stage__slot {
+      aspect-ratio: 3 / 1;
+    }
+  }
+
+  .bed-stage__poster {
+    position: absolute;
+    inset: 8% 3% 5%;
+    display: flex;
+    align-items: flex-end;
+  }
+
+  .bed-stage__plant {
+    flex: 1 1 0;
+    min-width: 0;
+    height: 100%;
+  }
+
+  .bed-stage__plant svg {
+    object-position: bottom;
+  }
+
+  /* The bed: every specimen planted in its plot, wilting as the key excludes it. */
+  .bed {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.75rem clamp(0.75rem, 0.3rem + 1.4vw, 1.75rem);
+  }
+
+  @media (min-width: 40rem) {
+    .bed {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  .bed__plot {
+    position: relative;
+    display: grid;
+    align-content: start;
+  }
+
+  .bed__ground {
+    order: -1;
+    position: relative;
+    aspect-ratio: 4 / 5;
+    perspective: 900px;
+    perspective-origin: 50% 20%;
+    background:
+      linear-gradient(to top, var(--color-shade) 0 12%, transparent 12%),
+      var(--color-sheet);
+    box-shadow: var(--shadow-sheet);
+  }
+
+  /* The soil line the plant stands on. */
+  .bed__ground::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 12% 0;
+    height: 1px;
+    background: var(--color-line-strong);
+  }
+
+  .bed__stake {
+    position: absolute;
+    top: 0.55rem;
+    left: 0.7rem;
+    font-family: var(--font-mono);
+    font-size: var(--text-label);
+    letter-spacing: 0.08em;
+    color: var(--color-faint);
+  }
+
+  .bed__plant {
+    position: absolute;
+    inset: 9% 12% 12%;
+    transform-origin: 50% 100%;
+    transition:
+      transform 760ms var(--ease-out) var(--delay, 0ms),
+      filter 760ms var(--ease-out) var(--delay, 0ms),
+      opacity 760ms var(--ease-out) var(--delay, 0ms);
+  }
+
+  .bed__binomial {
+    position: absolute;
+    inset: auto 0.7rem 2.5% 0.7rem;
+    font-size: 0.8125rem;
+    color: var(--color-soft);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .bed__link {
+    display: block;
+    padding-top: 0.7rem;
+    outline-offset: 4px;
+  }
+
+  /* The whole plot opens the sheet; the link's box is still the focus ring. */
+  .bed__link::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+
+  .bed__name,
+  .bed__tagline {
+    display: block;
+  }
+
+  .bed__tagline {
+    margin-top: 0.15rem;
+  }
+
+  .bed__name {
+    font-size: var(--text-lead);
+    line-height: 1.2;
+  }
+
+  .bed__tagline {
+    font-size: var(--text-sm);
+    line-height: 1.4;
+    color: var(--color-soft);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .bed__year,
+  .bed__status {
+    display: inline-block;
+    margin-top: 0.3rem;
+    font-family: var(--font-mono);
+    font-size: var(--text-label);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-faint);
+  }
+
+  .bed__year::after {
+    content: " \00b7";
+  }
+
+  .bed__plot :is(.bed__name, .bed__tagline, .bed__year, .bed__status) {
+    transition: opacity 400ms var(--ease-out);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .bed__plot:hover .bed__name {
+      color: var(--color-accent);
+    }
+
+    [data-motion="on"] .bed__plot:not([data-wilted]):hover .bed__plant {
+      transform: rotate(-2deg);
+    }
+  }
+
+  /* Excluded: the plant falls back into the bed, dries and fades. */
+  .bed__plot[data-wilted] .bed__plant {
+    transform: rotateX(58deg) rotateZ(var(--lean, -12deg)) scale(0.88);
+    filter: grayscale(1) sepia(0.55);
+    opacity: 0.5;
+  }
+
+  .bed__plot[data-wilted]
+    :is(.bed__name, .bed__tagline, .bed__year, .bed__status, .bed__binomial) {
+    opacity: 0.45;
+  }
+
+  [data-motion="off"] .bed__plot[data-wilted] .bed__plant {
+    transform: none;
+  }
+
+  /* The printed key: couplets indented by depth, leader dots to the end. */
+  .printed-key {
+    display: grid;
+    gap: 0.35rem;
+  }
+
+  .printed-key__couplet {
+    padding-left: calc(var(--depth, 0) * clamp(0.6rem, 0.2rem + 1.2vw, 1.5rem));
+    scroll-margin-top: 1.5rem;
+  }
+
+  .printed-key__couplet:target {
+    background: color-mix(in srgb, var(--color-accent) 10%, transparent);
+  }
+
+  .key-line {
+    display: flex;
+    align-items: baseline;
+    gap: 0.6rem;
+    padding: 0.3rem 0;
+    line-height: 1.4;
+  }
+
+  .key-line__no {
+    flex: none;
+    width: 2.25rem;
+    font-family: var(--font-mono);
+    font-size: var(--text-label-lg);
+    color: var(--color-faint);
+  }
+
+  .key-line__gloss {
+    color: var(--color-soft);
+    font-size: var(--text-sm);
+  }
+
+  .key-line__dots {
+    flex: 1 1 1.5rem;
+    min-width: 1.5rem;
+    border-bottom: 1px dotted var(--color-line-strong);
+    translate: 0 -0.3em;
+  }
+
+  .key-line__to,
+  .key-line__end {
+    flex: none;
+    max-width: 55%;
+    text-align: right;
+    text-decoration: underline;
+    text-decoration-color: var(--color-line-strong);
+    text-underline-offset: 0.25em;
+  }
+
+  .key-line__to {
+    font-family: var(--font-mono);
+    color: var(--color-accent);
+    min-width: 1.75rem;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    :is(.key-line__to, .key-line__end):hover {
+      text-decoration-color: var(--color-accent);
+    }
+  }
+
+  @media (max-width: 40rem) {
+    .key-line {
+      flex-wrap: wrap;
+    }
+
+    .key-line__text {
+      flex: 1 1 calc(100% - 3rem);
+    }
+
+    .key-line__dots {
+      margin-left: 2.85rem;
+    }
+  }
+}
+
+/*
+ * The specimen under the hand lens (components/sheet). The sheet stands at
+ * full height on a wide screen; the mount is the lens's viewport.
+ */
+@layer components {
+  .deep-sheet {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+    margin: 0;
+    padding: clamp(0.9rem, 0.5rem + 1.2vw, 1.75rem);
+  }
+
+  .deep-sheet__mount {
+    position: relative;
+    margin-top: 0.5rem;
+    aspect-ratio: 4 / 5;
+    overflow: hidden;
+    cursor: grab;
+    outline-offset: -2px;
+  }
+
+  .deep-sheet__mount:active {
+    cursor: grabbing;
+  }
+
+  @media (min-width: 64rem) {
+    .deep-sheet {
+      height: calc(100svh - 2rem);
+      min-height: 36rem;
+    }
+
+    .deep-sheet__mount {
+      aspect-ratio: auto;
+      min-height: 0;
+    }
+  }
+
+  .deep-sheet__plate {
+    position: absolute;
+    inset: 0;
+    transform-origin: 0 0;
+  }
+
+  .deep-sheet__pins {
+    position: absolute;
+    inset: 0;
+    z-index: 11;
+    transform-origin: 0 0;
+    pointer-events: none;
+  }
+
+  .det-pin {
+    position: absolute;
+    top: var(--y);
+    display: grid;
+    max-width: min(11rem, 34%);
+    padding: 0.4rem 0.6rem 0.45rem;
+    pointer-events: auto;
+    background: var(--color-raise);
+    border: 1px solid var(--color-line-strong);
+    box-shadow: 0 10px 18px -14px rgb(31 38 22 / 0.6);
+    rotate: var(--tilt);
+    scale: calc(1 / var(--lens, 1));
+    transition:
+      box-shadow var(--duration-ui) var(--ease-out),
+      border-color var(--duration-ui) var(--ease-out);
+  }
+
+  .det-pin[data-side="left"] {
+    left: 3%;
+    transform-origin: 0 0;
+  }
+
+  .det-pin[data-side="right"] {
+    right: 3%;
+    transform-origin: 100% 0;
+  }
+
+  /* The pin's head. */
+  .det-pin::before {
+    content: "";
+    position: absolute;
+    top: -0.3rem;
+    left: 50%;
+    width: 0.55rem;
+    height: 0.55rem;
+    border-radius: 50%;
+    background: var(--color-accent);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.35);
+    translate: -50% 0;
+  }
+
+  .det-pin__no {
+    font-family: var(--font-mono);
+    font-size: 0.625rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-accent);
+  }
+
+  .det-pin__text {
+    font-size: 0.8125rem;
+    line-height: 1.25;
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .det-pin:hover {
+      border-color: var(--color-accent);
+    }
+  }
+
+  .deep-sheet__tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.25rem 1rem;
+    margin-top: 0.4rem;
+  }
+
+  .lens-button {
+    display: inline-grid;
+    place-items: center;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    padding: 0 0.6rem;
+    font-family: var(--font-mono);
+    font-size: var(--text-label-lg);
+    color: var(--color-soft);
+    border: 1px solid var(--color-line);
+    transition:
+      color var(--duration-ui) var(--ease-out),
+      border-color var(--duration-ui) var(--ease-out);
+  }
+
+  .lens-button--wide {
+    font-size: var(--text-label);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .lens-button:hover {
+      color: var(--color-accent);
+      border-color: var(--color-accent);
+    }
+  }
+
+  .deep-sheet__foot {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: end;
+    gap: 1rem;
+    margin-top: 0.75rem;
+  }
+
+  @container (min-width: 34rem) {
+    .deep-sheet__foot {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+    }
+  }
+
+  .deep-sheet__marks {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 0.75rem 1.25rem;
+  }
+
+  .deep-sheet__label {
+    padding: 0.7rem 1rem 0.8rem;
+    border: 1px solid var(--color-line-strong);
+    background: var(--color-raise);
+  }
+
+  /* The fragment packet: a glassine envelope whose flap folds back in 3D. */
+  .packet {
+    position: relative;
+  }
+
+  .packet__front {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    min-height: 2.75rem;
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .packet__front::-webkit-details-marker {
+    display: none;
+  }
+
+  .packet__envelope {
+    position: relative;
+    flex: none;
+    width: 3.6rem;
+    height: 2.6rem;
+    perspective: 240px;
+  }
+
+  .packet__pocket {
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(
+        135deg,
+        transparent 49.5%,
+        var(--color-line-strong) 50%,
+        transparent 50.5%
+      ),
+      linear-gradient(
+        225deg,
+        transparent 49.5%,
+        var(--color-line-strong) 50%,
+        transparent 50.5%
+      ),
+      var(--color-shade);
+    border: 1px solid var(--color-line-strong);
+  }
+
+  .packet__flap {
+    position: absolute;
+    inset: 0 0 45% 0;
+    z-index: 1;
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
+    background: var(--color-raise);
+    border-top: 1px solid var(--color-line-strong);
+    transform-origin: 50% 0;
+    transition: transform 520ms var(--ease-out);
+    backface-visibility: hidden;
+  }
+
+  .packet[open] .packet__flap {
+    transform: rotateX(178deg);
+  }
+
+  [data-motion="off"] .packet__flap {
+    transition: none;
+  }
+
+  .packet__contents {
+    position: absolute;
+    bottom: calc(100% + 0.5rem);
+    left: 0;
+    z-index: 12;
+    width: min(22rem, 80vw);
+    padding: 0.9rem 1rem 0.6rem;
+    background: var(--color-raise);
+    border: 1px solid var(--color-line-strong);
+    box-shadow: 0 24px 40px -28px rgb(31 38 22 / 0.6);
+    transform-origin: 50% 100%;
+  }
+
+  [data-motion="on"] .packet[open] .packet__contents {
+    animation: packet-out 360ms var(--ease-out) both;
+  }
+
+  @keyframes packet-out {
+    from {
+      opacity: 0;
+      translate: 0 0.75rem;
+      scale: 0.96;
+    }
+  }
+
+  /* A determination slip: a small printed label, the section read aloud. */
+  .det-slip {
+    position: relative;
+    padding: 1rem 1.1rem 1.1rem;
+    background: var(--color-raise);
+    border: 1px solid var(--color-line);
+    scroll-margin-top: 1.5rem;
+    transition: box-shadow 600ms var(--ease-out);
+  }
+
+  .det-slip:target {
+    box-shadow:
+      0 0 0 2px var(--color-accent),
+      var(--shadow-sheet);
+  }
+
+  .det-slip__head {
+    display: grid;
+    gap: 0.2rem;
+    font-size: var(--text-lead);
+    line-height: 1.25;
+  }
+
+  .folder-link {
+    display: grid;
+    grid-template-columns: 6.5rem minmax(0, 1fr);
+    align-items: baseline;
+    gap: 0 0.75rem;
+    min-height: 2.75rem;
+    padding: 0.45rem 0;
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  .folder-link > :nth-child(3) {
+    grid-column: 2;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .folder-link:hover > :nth-child(2) {
+      color: var(--color-accent);
+    }
+  }
+}
+
+@media print {
+  .packet__contents {
+    position: static;
+    width: auto;
+    box-shadow: none;
+  }
+
+  .packet::details-content {
+    content-visibility: visible;
+    display: block;
+  }
+
+  .deep-sheet {
+    height: auto;
+  }
+
+  .deep-sheet__pins {
+    display: none;
+  }
+}
+
+/*
+ * The field record (/work): the stations strung down one stem. Each entry's
+ * segment grows and its leaf (a flower for the station still open) unfurls
+ * as it scrolls in: a CSS scroll-driven animation, so no script runs.
+ */
+@layer components {
+  .stem-record {
+    display: grid;
+  }
+
+  .stem-entry {
+    display: grid;
+    grid-template-columns: 2.5rem minmax(0, 1fr);
+    gap: 0 clamp(0.75rem, 0.3rem + 1.5vw, 2rem);
+    scroll-margin-top: 2rem;
+  }
+
+  @media (min-width: 64rem) {
+    .stem-entry {
+      grid-template-columns: minmax(0, 4fr) 4rem minmax(0, 7fr);
+    }
+
+    .stem-entry__facts {
+      grid-column: 1;
+      grid-row: 1;
+      text-align: right;
+    }
+
+    .stem-entry__facts dl {
+      justify-content: end;
+    }
+
+    .stem-entry__stem {
+      grid-column: 2;
+      grid-row: 1;
+    }
+
+    .stem-entry__notes {
+      grid-column: 3;
+      grid-row: 1;
+    }
+  }
+
+  .stem-entry__stem {
+    position: relative;
+    grid-row: span 2;
+  }
+
+  .stem-entry__seg {
+    position: absolute;
+    inset: 0 auto 0 50%;
+    width: 2px;
+    background: var(--color-ink);
+    translate: -50% 0;
+    transform-origin: 50% 0;
+  }
+
+  .stem-entry__node {
+    position: absolute;
+    top: 2.6rem;
+    left: 50%;
+    width: 0.7rem;
+    height: 0.7rem;
+    border-radius: 50%;
+    background: var(--color-ink);
+    translate: -50% 0;
+  }
+
+  .stem-entry__node[data-open] {
+    background: var(--color-accent);
+  }
+
+  .stem-entry__leaf {
+    position: absolute;
+    top: 50%;
+    width: 2.6rem;
+    height: 2.6rem;
+    overflow: visible;
+    fill: color-mix(in srgb, var(--color-leaf) 55%, transparent);
+    stroke: var(--color-ink);
+    stroke-width: 0.9;
+    translate: 0 -50%;
+  }
+
+  .stem-entry__leaf[data-side="right"] {
+    left: 0.2rem;
+  }
+
+  .stem-entry__leaf[data-side="left"] {
+    right: 0.2rem;
+    scale: -1 1;
+  }
+
+  .stem-entry__node[data-open] .stem-entry__leaf {
+    fill: color-mix(in srgb, var(--color-accent) 40%, transparent);
+    left: -0.95rem;
+    right: auto;
+    top: -0.95rem;
+    translate: 0 0;
+    scale: 1;
+  }
+
+  .stem-entry__facts,
+  .stem-entry__notes {
+    padding: 2rem 0 2.5rem;
+  }
+
+  .stem-entry__notes {
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  @media (max-width: 63.99rem) {
+    .stem-entry__facts {
+      padding-bottom: 0;
+    }
+
+    .stem-entry__notes {
+      grid-column: 2;
+      padding-top: 1.25rem;
+    }
+  }
+
+  @supports (animation-timeline: view()) {
+    [data-motion="on"] .stem-entry__seg {
+      animation: stem-grow linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 45%;
+    }
+
+    [data-motion="on"] .stem-entry__leaf {
+      animation: leaf-unfurl linear both;
+      animation-timeline: view();
+      animation-range: entry 20% cover 40%;
+    }
+  }
+
+  @keyframes stem-grow {
+    from {
+      transform: scaleY(0.2);
+    }
+  }
+
+  @keyframes leaf-unfurl {
+    from {
+      transform: scale(0.35) rotate(-40deg);
+      opacity: 0.3;
+    }
+  }
+
+  /* The field notebook (/about): ruled leaves turned sideways. */
+  .notebook {
+    display: flex;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    perspective: 2200px;
+    border: clamp(0.5rem, 0.3rem + 0.8vw, 1rem) solid var(--color-shade);
+    border-radius: 0.4rem;
+    box-shadow: var(--shadow-sheet);
+    outline-offset: 4px;
+  }
+
+  .leaf {
+    --rule: 1.75rem;
+    position: relative;
+    flex: 0 0 100%;
+    min-height: 36rem;
+    scroll-snap-align: start;
+    padding: calc(var(--rule) * 2) clamp(1.25rem, 0.5rem + 3vw, 3.25rem)
+      calc(var(--rule) * 2) clamp(3.25rem, 2.5rem + 3vw, 5.5rem);
+    line-height: var(--rule);
+    background:
+      linear-gradient(
+        90deg,
+        transparent clamp(2.5rem, 1.9rem + 2.4vw, 4.25rem),
+        color-mix(in srgb, var(--color-accent) 35%, transparent)
+          clamp(2.5rem, 1.9rem + 2.4vw, 4.25rem)
+          calc(clamp(2.5rem, 1.9rem + 2.4vw, 4.25rem) + 1px),
+        transparent 0
+      ),
+      repeating-linear-gradient(
+        to bottom,
+        transparent 0 calc(var(--rule) - 1px),
+        var(--color-line) calc(var(--rule) - 1px) var(--rule)
+      ),
+      var(--color-sheet);
+    background-position: 0 calc(var(--rule) * 0.35);
+  }
+
+  @media (min-width: 64rem) {
+    .leaf {
+      flex-basis: 50%;
+    }
+
+    .leaf:nth-child(even) {
+      scroll-snap-align: none;
+      box-shadow: inset 26px 0 30px -30px rgb(0 0 0 / 0.45);
+    }
+
+    .leaf:nth-child(odd) {
+      box-shadow: inset -26px 0 30px -30px rgb(0 0 0 / 0.45);
+    }
+  }
+
+  @supports (animation-timeline: view()) {
+    [data-motion="on"] .leaf {
+      animation: leaf-turn linear both;
+      animation-timeline: view(inline);
+    }
+  }
+
+  @keyframes leaf-turn {
+    0% {
+      transform: rotateY(-32deg) translateZ(-60px);
+      opacity: 0.55;
+    }
+
+    32%,
+    68% {
+      transform: none;
+      opacity: 1;
+    }
+
+    100% {
+      transform: rotateY(32deg) translateZ(-60px);
+      opacity: 0.55;
+    }
+  }
+
+  .leaf__folio {
+    position: absolute;
+    top: calc(var(--rule) * 0.5);
+    right: 1.25rem;
+    font-family: var(--font-mono);
+    font-size: var(--text-label);
+    color: var(--color-faint);
+  }
+
+  .leaf__head {
+    font-family: var(--font-italic);
+    font-style: italic;
+    font-size: 1.75rem;
+    line-height: calc(var(--rule) * 1.5);
+    letter-spacing: 0;
+  }
+
+  .leaf__meta {
+    font-family: var(--font-mono);
+    font-size: var(--text-label);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-faint);
+    line-height: var(--rule);
+  }
+
+  .leaf__prose {
+    margin-top: var(--rule);
+    font-size: 1.1875rem;
+    line-height: var(--rule);
+  }
+
+  .leaf__prose :is(p + p) {
+    margin-top: var(--rule);
+  }
+
+  .leaf__sign {
+    margin-top: var(--rule);
+    font-family: var(--font-italic);
+    font-style: italic;
+    font-size: 1.375rem;
+  }
+
+  .leaf__kit {
+    display: grid;
+    gap: var(--rule);
+    margin-top: var(--rule);
+  }
+
+  .leaf__ticks {
+    columns: 3 8.5rem;
+    column-gap: 1.25rem;
+  }
+
+  .leaf__ticks li {
+    break-inside: avoid;
+  }
+
+  .leaf__sub {
+    font-family: var(--font-mono);
+    font-size: var(--text-label);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-accent);
+  }
+
+  .leaf__ticks li::before {
+    content: "\2713";
+    display: inline-block;
+    width: 1.4rem;
+    color: var(--color-accent);
+  }
+
+  .leaf__entries {
+    display: grid;
+    gap: var(--rule);
+    margin-top: var(--rule);
+  }
+
+  .leaf__date {
+    font-family: var(--font-mono);
+    font-size: var(--text-label-lg);
+    color: var(--color-accent);
+  }
+
+  .leaf__entry {
+    font-size: var(--text-lead);
+  }
+
+  .leaf__address {
+    display: grid;
+    margin-top: var(--rule);
+  }
+
+  .leaf__ways {
+    display: grid;
+    margin-top: var(--rule);
+  }
+
+  .notebook-turn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding: 0 0.9rem;
+    border: 1px solid var(--color-line-strong);
+    font-size: var(--text-sm);
+    transition:
+      color var(--duration-ui) var(--ease-out),
+      border-color var(--duration-ui) var(--ease-out),
+      opacity var(--duration-ui) var(--ease-out);
+  }
+
+  .notebook-turn:disabled {
+    opacity: 0.4;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .notebook-turn:not(:disabled):hover {
+      color: var(--color-accent);
+      border-color: var(--color-accent);
+    }
+  }
+}
+
+@media print {
+  .notebook {
+    display: block;
+    overflow: visible;
+    box-shadow: none;
+    background: none;
+  }
+
+  .leaf {
+    min-height: 0;
+    break-inside: avoid;
+    animation: none !important;
+  }
+}
+
+/* Seed packets (/now): each item in a paper packet whose flap lifts. */
+@layer components {
+  .packets {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+    gap: 2rem clamp(1rem, 0.5rem + 1.5vw, 2rem);
+    perspective: 1100px;
+  }
+
+  .seed-packet {
+    position: relative;
+    display: grid;
+    align-content: start;
+    gap: 0.9rem;
+    min-height: 13rem;
+    padding: 2.6rem 1.25rem 1.4rem;
+    background:
+      linear-gradient(
+        to bottom,
+        var(--color-shade) 0 2.1rem,
+        transparent 2.1rem
+      ),
+      var(--color-sheet);
+    box-shadow: var(--shadow-sheet);
+    rotate: var(--tilt);
+    transform-style: preserve-3d;
+    transition: rotate var(--duration-ui) var(--ease-out);
+  }
+
+  .seed-packet__flap {
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 2.1rem;
+    background: var(--color-raise);
+    border-bottom: 1px dashed var(--color-line-strong);
+    clip-path: polygon(0 0, 100% 0, 100% 70%, 50% 100%, 0 70%);
+    transform-origin: 50% 0;
+    transition: transform 420ms var(--ease-out);
+  }
+
+  .seed-packet__band {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    font-family: var(--font-mono);
+    font-size: var(--text-label);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-accent);
+  }
+
+  .seed-packet__text {
+    font-size: var(--text-lead);
+    line-height: 1.35;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    [data-motion="on"] .seed-packet:hover {
+      rotate: 0deg;
+    }
+
+    [data-motion="on"] .seed-packet:hover .seed-packet__flap {
+      transform: rotateX(-150deg);
+    }
+  }
+
+  [data-motion="on"] .seed-packet:focus-within .seed-packet__flap {
+    transform: rotateX(-150deg);
+  }
+
+  .ledger-tab {
+    display: inline-grid;
+    place-items: center;
+    min-width: 3.5rem;
+    min-height: 2.75rem;
+    padding: 0 0.6rem;
+    border: 1px solid var(--color-line-strong);
+    border-bottom-width: 3px;
+    font-family: var(--font-mono);
+    font-size: var(--text-label-lg);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .ledger-tab:hover {
+      color: var(--color-accent);
+      border-color: var(--color-accent);
+    }
+  }
+
+  .ledger {
+    background: var(--color-sheet);
+    box-shadow: var(--shadow-sheet);
+    border-top: 3px double
+      color-mix(in srgb, var(--color-accent) 60%, transparent);
+  }
+
+  .ledger__year {
+    padding: 0.9rem clamp(1rem, 0.5rem + 2vw, 2rem) 0.3rem;
+    font-size: var(--text-h3);
+    scroll-margin-top: 2rem;
+  }
+
+  .ledger__table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .ledger__table td {
+    padding: 0.7rem 0.75rem;
+    border-top: 1px solid var(--color-line);
+    vertical-align: baseline;
+    line-height: 1.4;
+  }
+
+  .ledger__table td:first-child {
+    padding-left: clamp(1rem, 0.5rem + 2vw, 2rem);
+    border-right: 1px solid
+      color-mix(in srgb, var(--color-accent) 35%, transparent);
+  }
+
+  .ledger__table td:last-child {
+    padding-right: clamp(1rem, 0.5rem + 2vw, 2rem);
+  }
+
+  .ledger__date,
+  .ledger__kind {
+    width: 1%;
+    white-space: nowrap;
+    font-family: var(--font-mono);
+    font-size: var(--text-label);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-faint);
+  }
+
+  .ledger__date {
+    color: var(--color-ink);
+  }
+
+  @media (max-width: 40rem) {
+    .ledger__kind {
+      display: none;
+    }
+  }
+
+  /* Correspondence (/ask). */
+  .letter-sheet {
+    --rule: 1.9rem;
+    padding: clamp(1.25rem, 0.8rem + 2vw, 2.5rem);
+    background:
+      repeating-linear-gradient(
+        to bottom,
+        transparent 0 calc(var(--rule) - 1px),
+        var(--color-line) calc(var(--rule) - 1px) var(--rule)
+      ),
+      var(--color-sheet);
+    box-shadow: var(--shadow-sheet);
+  }
+
+  .letter-sheet__salutation {
+    margin-bottom: 0.75rem;
+    font-family: var(--font-italic);
+    font-style: italic;
+    font-size: 1.5rem;
+  }
+
+  .postal-notice {
+    position: relative;
+    padding: 3.5rem 1.25rem 1rem;
+    border: 1px solid var(--color-line-strong);
+    outline: 1px solid var(--color-line);
+    outline-offset: 4px;
+    background: var(--color-raise);
+  }
+
+  .postal-notice__mark {
+    position: absolute;
+    top: -1.6rem;
+    right: 1rem;
+    display: grid;
+    place-items: center;
+    width: 4.6rem;
+    height: 4.6rem;
+    border: 1.5px solid var(--color-accent);
+    border-radius: 50%;
+    color: var(--color-accent);
+    font-family: var(--font-mono);
+    font-size: var(--text-label);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    line-height: 1.1;
+    rotate: -12deg;
+    background: var(--color-raise);
+    align-content: center;
+  }
+
+  .postal-notice__mark span:first-child {
+    font-size: 1.25rem;
+  }
+
+  .box-end {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    justify-content: space-between;
+    gap: 0.5rem 2rem;
+    padding: 1rem 1.25rem;
+    background: var(--color-shade);
+    border: 1px solid var(--color-line-strong);
+  }
+
+  .box-end__label {
+    display: grid;
+    gap: 0.25rem;
+    padding: 0.5rem 1rem;
+    background: var(--color-sheet);
+    border: 1px solid var(--color-line-strong);
+  }
+
+  .box-front {
+    padding: 1.5rem 1.5rem 1.25rem;
+    background: var(--color-shade);
+    border: 1px solid var(--color-line-strong);
+    box-shadow:
+      inset 0 0 0 0.6rem var(--color-shade),
+      inset 0 0 0 calc(0.6rem + 1px) var(--color-line-strong),
+      var(--shadow-sheet);
+    text-align: center;
+  }
+
+  .box-front__title {
+    margin-top: 0.75rem;
+    font-size: var(--text-display);
+    line-height: 1;
+  }
+
+  .box-front__range {
+    margin-top: 0.6rem;
+    font-family: var(--font-mono);
+    font-size: var(--text-label-lg);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .envelope {
+    position: relative;
+    padding: 1.5rem 1.4rem 1.4rem;
+    background:
+      linear-gradient(
+          160deg,
+          transparent 49.6%,
+          var(--color-line) 50%,
+          transparent 50.4%
+        )
+        top / 100% 5rem no-repeat,
+      linear-gradient(
+          200deg,
+          transparent 49.6%,
+          var(--color-line) 50%,
+          transparent 50.4%
+        )
+        top / 100% 5rem no-repeat,
+      var(--color-raise);
+    border: 1px solid var(--color-line-strong);
+    box-shadow: var(--shadow-sheet);
+  }
+
+  .envelope__postmark {
+    float: right;
+    display: grid;
+    place-items: center;
+    align-content: center;
+    width: 5rem;
+    height: 5rem;
+    margin: -0.25rem -0.25rem 0.5rem 0.75rem;
+    border: 1.5px solid var(--color-accent);
+    border-radius: 50%;
+    color: var(--color-accent);
+    font-family: var(--font-mono);
+    font-size: 0.625rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    rotate: 10deg;
+  }
+
+  /* The glasshouse (/lab). */
+  .glasshouse {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
+    gap: 3rem 2rem;
+  }
+
+  .cold-frame-link {
+    display: grid;
+    gap: 0;
+  }
+
+  .cold-frame {
+    position: relative;
+    display: block;
+    aspect-ratio: 16 / 10;
+    perspective: 900px;
+    background: var(--color-well);
+    border: 6px solid var(--color-shade);
+    box-shadow: var(--shadow-sheet);
+  }
+
+  .cold-frame__bed {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+  }
+
+  .cold-frame__lid {
+    position: absolute;
+    inset: -6px;
+    border: 6px solid
+      color-mix(in srgb, var(--color-shade) 80%, var(--color-ink));
+    background:
+      linear-gradient(
+        115deg,
+        rgb(255 255 255 / 0.16) 0 18%,
+        transparent 18% 34%,
+        rgb(255 255 255 / 0.08) 34% 40%,
+        transparent 40%
+      ),
+      linear-gradient(
+        to right,
+        transparent calc(50% - 1px),
+        color-mix(in srgb, var(--color-shade) 80%, var(--color-ink))
+          calc(50% - 1px) calc(50% + 2px),
+        transparent 0
+      );
+    transform-origin: 50% 0;
+    transition: transform 520ms var(--ease-out);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    [data-motion="on"] .cold-frame-link:hover .cold-frame__lid {
+      transform: rotateX(38deg);
+    }
+  }
+
+  [data-motion="on"] .cold-frame-link:focus-visible .cold-frame__lid {
+    transform: rotateX(38deg);
+  }
+
+  .pot-label {
+    position: relative;
+    display: block;
+    width: min(100%, 24rem);
+    margin: -1.25rem 0 0 1rem;
+    padding: 0.9rem 1rem 1rem;
+    background: var(--color-sheet);
+    border: 1px solid var(--color-line-strong);
+    box-shadow: 0 16px 24px -20px rgb(0 0 0 / 0.5);
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 6% 100%, 0 88%);
+    rotate: -1.2deg;
+  }
+
+  .pot-label--standing {
+    width: min(100%, 34rem);
+    padding: 1.25rem 1.4rem 1.4rem;
+  }
+
+  .propagation-case {
+    padding: clamp(0.4rem, 0.2rem + 0.6vw, 0.75rem);
+    background: var(--color-shade);
+    border: 1px solid var(--color-line-strong);
+    box-shadow:
+      inset 0 0 0 1px rgb(255 255 255 / 0.12),
+      var(--shadow-sheet);
+  }
+
+  /* The resume's pasted label and board. */
+  .pasted-label {
+    display: inline-block;
+    padding: 1rem 1.4rem 1.1rem;
+    background: var(--color-sheet);
+    border: 1px solid var(--color-line-strong);
+    outline: 1px solid var(--color-line);
+    outline-offset: 3px;
+    rotate: -0.6deg;
+  }
+
+  /* The home page's numbered heads, like a flora's plate headings. */
+  .flora-head {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: end;
+    gap: 0.5rem 1.5rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--color-line-strong);
+  }
+
+  .flora-head > a {
+    grid-column: 2;
+    justify-self: start;
+  }
+
+  @media (min-width: 48rem) {
+    .flora-head {
+      grid-template-columns: auto minmax(0, 1fr) auto;
+    }
+
+    .flora-head > a {
+      grid-column: 3;
+    }
+  }
+
+  .flora-head__no {
+    align-self: start;
+    font-family: var(--font-italic);
+    font-style: italic;
+    font-size: var(--text-h2);
+    line-height: 1;
+    color: var(--color-accent);
   }
 }
 

@@ -1,11 +1,15 @@
+import { bedStore } from "@/flavors/herbarium/lib/bed";
+import { isBedBoard } from "@/flavors/herbarium/lib/specimen/bed-layout";
+import { onLens } from "@/flavors/herbarium/lib/specimen/lens";
 import { onSow } from "@/flavors/herbarium/lib/specimen/sow";
-import type { Object3D } from "three";
+import type { Object3D, PerspectiveCamera } from "three";
 
 import { kick } from "@/lib/scene/clock";
 import { tokenColor, watchTheme } from "@/lib/scene/colors";
 import { sceneStore } from "@/lib/scene/store";
 
-import { Garden } from "./garden";
+import { Bed } from "./bed";
+import { Garden, type Pointer } from "./garden";
 
 export type GardenColors = Parameters<Garden["setColors"]>[0];
 
@@ -29,12 +33,35 @@ export function bindGarden(
   readColors: () => GardenColors = readThemeColors
 ) {
   const garden = new Garden();
-  scene.add(garden.root);
-  garden.setColors(readColors());
+  const bed = new Bed();
+  scene.add(garden.root, bed.root);
+  const colors = readColors();
+  garden.setColors(colors);
+  bed.setColors(colors);
   let host = slot?.current ?? null;
-  garden.show(sceneStore.getState().board, "instant");
+  // The key's page lends the scene a bed of every specimen instead of one.
+  let bedMode = false;
+  const mode = (board: string | null, instant: boolean) => {
+    const next = isBedBoard(board);
+    if (next && board) bed.show(board, bedStore.getState().alive, instant);
+    if (next !== bedMode) {
+      bedMode = next;
+      garden.invalidate();
+      bed.invalidate();
+    }
+    garden.root.visible = !bedMode;
+    bed.root.visible = bedMode;
+  };
+  const first = sceneStore.getState().board;
+  mode(first, false);
+  garden.show(first, "instant");
+  const offBed = bedStore.subscribe((state) => {
+    bed.setAlive(state.alive);
+    kick();
+  });
   const offBoard = sceneStore.subscribe((state, prev) => {
     if (state.board === prev.board) return;
+    mode(state.board, false);
     // A new sheet (a navigation) grows its plant from seed in place; the
     // same sheet with a new board (a selection) lets the old one withdraw.
     const next = slot?.current ?? null;
@@ -43,21 +70,38 @@ export function bindGarden(
     kick();
   });
   const offTheme = watchTheme(() => {
-    garden.setColors(readColors());
+    const next = readColors();
+    garden.setColors(next);
+    bed.setColors(next);
     kick();
   });
   const offSow = onSow(() => {
     garden.sow();
     kick();
   });
+  // A zoom or pan of the sheet reframes the plant and may sway it.
+  const offLens = onLens(kick);
   kick();
   return {
     garden,
+    /** One frame of whichever is on show; whether anything still moves. */
+    frame: (
+      dt: number,
+      pointer: Pointer,
+      camera: PerspectiveCamera,
+      aspect: number
+    ) =>
+      bedMode
+        ? bed.frame(dt, pointer, camera, aspect)
+        : garden.frame(dt, pointer, camera, aspect),
     detach() {
       offBoard();
       offTheme();
       offSow();
+      offLens();
+      offBed();
       garden.dispose();
+      bed.dispose();
     },
   };
 }

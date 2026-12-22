@@ -36,8 +36,11 @@ export function SpecimenSheet({
   flora,
   route,
   compact = false,
+  scene = true,
   className,
 }: {
+  /** False for a sheet beside another live view: the plate stays flat. */
+  scene?: boolean;
   sheet: SheetData;
   /** "Flora of Mathura", from the profile. */
   flora: string;
@@ -54,8 +57,8 @@ export function SpecimenSheet({
   const id = React.useId();
 
   React.useLayoutEffect(() => {
-    sceneStore.setState({ board: sheet.board });
-  }, [sheet.board]);
+    if (scene) sceneStore.setState({ board: sheet.board });
+  }, [scene, sheet.board]);
 
   return (
     <figure
@@ -78,8 +81,8 @@ export function SpecimenSheet({
       </div>
 
       <div
-        data-scene-slot
-        data-scene-board={sheet.board}
+        data-scene-slot={scene ? "" : undefined}
+        data-scene-board={scene ? sheet.board : undefined}
         className={cn(
           "relative mx-auto mt-2 w-full",
           compact ? "aspect-[5/6]" : "aspect-[4/5]"
@@ -92,8 +95,8 @@ export function SpecimenSheet({
         >
           {drawing ? <Plate drawing={drawing} /> : null}
         </div>
-        {motion ? <LazySceneLoader route={route} /> : null}
-        {motion && live ? (
+        {motion && scene ? <LazySceneLoader route={route} /> : null}
+        {motion && scene && live ? (
           <button
             type="button"
             onClick={sow}

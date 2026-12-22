@@ -8,7 +8,7 @@ import { input } from "@/lib/scene/store";
 import { SceneMonitor } from "@/components/semantic/scene/scene-monitor";
 
 import { bindGarden } from "./bind-garden";
-import type { Garden, Pointer } from "./garden";
+import type { Pointer } from "./garden";
 
 /** Written each frame from the shared input, never reallocated. */
 const pointer: Pointer = { x: 0, y: 0, inside: false };
@@ -21,28 +21,28 @@ const pointer: Pointer = { x: 0, y: 0, inside: false };
 export function World() {
   const slot = useSceneSlot();
   const scene = useThree((state) => state.scene);
-  const gardenRef = React.useRef<Garden | null>(null);
+  const boundRef = React.useRef<ReturnType<typeof bindGarden> | null>(null);
 
   React.useEffect(() => {
     const bound = bindGarden(scene, slot);
-    gardenRef.current = bound.garden;
+    boundRef.current = bound;
     return () => {
       bound.detach();
-      gardenRef.current = null;
+      boundRef.current = null;
     };
   }, [scene, slot]);
 
   useFrame((state, delta) => {
-    const garden = gardenRef.current;
+    const bound = boundRef.current;
     const el = slot?.current;
-    if (!garden || !el || !(state.camera instanceof PerspectiveCamera)) return;
+    if (!bound || !el || !(state.camera instanceof PerspectiveCamera)) return;
     pointer.x = input.px;
     pointer.y = input.py;
     // Touch has no hover: a swipe across the sheet still sways it for a moment.
     pointer.inside = input.inside || performance.now() - input.movedAt < 240;
     const height = el.clientHeight;
     const aspect = height > 0 ? el.clientWidth / height : 1;
-    settle(garden.frame(delta, pointer, state.camera, aspect));
+    settle(bound.frame(delta, pointer, state.camera, aspect));
   });
 
   return <SceneMonitor />;

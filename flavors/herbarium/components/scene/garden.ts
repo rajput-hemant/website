@@ -4,6 +4,11 @@ import {
   growSpecimen,
 } from "@/flavors/herbarium/lib/specimen/grow";
 import {
+  lens,
+  lensOffset,
+  takePush,
+} from "@/flavors/herbarium/lib/specimen/lens";
+import {
   centerOf,
   frameOf,
   restYaw,
@@ -99,6 +104,8 @@ export class Garden {
   /** The camera's framing is only recomputed when these change. */
   private framedAspect = 0;
   private framed: Frame | null = null;
+  private framedLens = -1;
+  private readonly region = { x: 0, y: 0, width: 0, height: 0 };
 
   constructor() {
     this.uniforms = createUniforms();
@@ -194,6 +201,9 @@ export class Garden {
   private advanceStir(dt: number, pointer: Pointer) {
     const targetX = pointer.inside ? pointer.x * LEAN : 0;
     const targetZ = pointer.inside ? -pointer.y * LEAN * 0.5 : 0;
+    // Moving the sheet under the lens carries the plant: it lags, then sways.
+    const push = takePush();
+    if (push !== 0) this.velX -= clamp(push, -0.5, 0.5) * IMPULSE * 1.4;
     if (pointer.inside && this.wasInside && dt > 0) {
       // A quick pass of the pointer gives the plant a push the way it went.
       this.velX += clamp(pointer.x - this.lastX, -0.2, 0.2) * IMPULSE;
@@ -237,18 +247,27 @@ export class Garden {
   private frameCamera(camera: PerspectiveCamera, aspect: number) {
     const frame = this.shown?.frame ?? null;
     if (!frame || !(aspect > 0)) return;
-    if (frame === this.framed && aspect === this.framedAspect) return;
+    if (
+      frame === this.framed &&
+      aspect === this.framedAspect &&
+      lens.rev === this.framedLens
+    ) {
+      return;
+    }
     this.framed = frame;
     this.framedAspect = aspect;
+    this.framedLens = lens.rev;
+    // The hand lens zooms and pans the plate; the camera shows the same region.
     const o = viewOffset(frame, aspect);
+    const r = lensOffset(o, lens, this.region);
     camera.aspect = aspect;
     camera.setViewOffset(
       o.fullWidth,
       o.fullHeight,
-      o.x,
-      o.y,
-      o.width,
-      o.height
+      r.x,
+      r.y,
+      r.width,
+      r.height
     );
   }
 
@@ -296,6 +315,11 @@ export class Garden {
     this.lift.position.y = -next.center;
     this.turn.rotation.y = next.yaw + this.yaw;
     this.uniforms.uHeight.value = next.height;
+  }
+
+  /** Lets the next frame set the camera again (after the bed framed it). */
+  invalidate() {
+    this.framed = null;
   }
 
   /** Every geometry and material back to the GPU's free list. */

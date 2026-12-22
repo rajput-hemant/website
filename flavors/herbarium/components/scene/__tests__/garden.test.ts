@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { encodeBed } from "@/flavors/herbarium/lib/specimen/bed-layout";
 import {
   encodeGrowth,
   growthParams,
@@ -152,7 +153,8 @@ describe("binding the garden", () => {
     first.detach();
     expect(scene.children).toHaveLength(0);
     const second = bindGarden(scene, slot, () => colors);
-    expect(scene.children).toHaveLength(1);
+    // One garden and one bed, the bed hidden until a bed board arrives.
+    expect(scene.children).toHaveLength(2);
 
     const firstShow = vi.spyOn(first.garden, "show");
     const firstSow = vi.spyOn(first.garden, "sow");
@@ -167,6 +169,29 @@ describe("binding the garden", () => {
     const secondShow = vi.spyOn(second.garden, "show");
     sceneStore.setState({ board: board("three") });
     expect(secondShow).not.toHaveBeenCalled();
+  });
+
+  it("shows the bed for a bed board and the garden again for a sheet", () => {
+    sceneStore.setState({ board: board("one") });
+    const scene = new Group();
+    const bound = bindGarden(scene, slot, () => colors);
+    const [gardenRoot, bedRoot] = scene.children;
+    expect(gardenRoot?.visible).toBe(true);
+    expect(bedRoot?.visible).toBe(false);
+    sceneStore.setState({
+      board: encodeBed([
+        { slug: "one", board: board("one") },
+        { slug: "two", board: board("two") },
+      ]),
+    });
+    expect(gardenRoot?.visible).toBe(false);
+    expect(bedRoot?.visible).toBe(true);
+    expect(bedRoot?.children[0]?.children).toHaveLength(1);
+    sceneStore.setState({ board: board("three") });
+    expect(gardenRoot?.visible).toBe(true);
+    expect(bedRoot?.visible).toBe(false);
+    bound.detach();
+    expect(scene.children).toHaveLength(0);
   });
 
   it("re-reads the colours when the theme flips, until detached", async () => {
