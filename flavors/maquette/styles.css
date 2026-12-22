@@ -55,7 +55,9 @@
   --color-scene-ground: light-dark(#9a9994, #4a3d30);
   --color-scene-flock: light-dark(#c9cbc4, #8b8d88);
   /* The section cut's poché: a warm grey a step off the card, under hatching. */
-  --color-scene-cut: light-dark(#d8c6a4, #b09a78);
+  --color-scene-cut: light-dark(#d8c6a4, #cdb48c);
+  /* The hatching over it: dark ink on the warm poché in both themes. */
+  --color-scene-hatch: light-dark(#5a4630, #2a1f12);
   --color-scene-sun: light-dark(#fff8ee, #fff0da);
   --color-scene-low: light-dark(#ffc795, #ffc795);
 }
@@ -313,6 +315,12 @@
     fill: var(--color-shade);
   }
 
+  /* An open frame's shadow: its columns and slab edges, as lines. */
+  .m-shade-line {
+    stroke: var(--color-shade);
+    stroke-width: 2.2;
+  }
+
   /* A pin's piece name, haloed in the room's colour so it reads over the model. */
   .m-pin-name {
     font: 500 12px var(--font-display);
@@ -414,6 +422,45 @@
   .mq-sample:hover,
   .mq-sample:focus-within {
     transform: rotateX(0deg) translateY(-6px);
+  }
+
+  /*
+   * A drawing's title block: the ruled box in the sheet's corner, a heavy
+   * outer line and hairlines between its cells, on the utility sheets.
+   */
+  .mq-title-block {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border: 1.5px solid var(--color-ink);
+    background: var(--color-raise);
+    font-size: 0.875rem;
+    line-height: 1.3;
+  }
+
+  .mq-title-block > div {
+    padding: 0.5rem 0.75rem 0.6rem;
+    border-top: 1px solid var(--color-line-strong);
+  }
+
+  .mq-title-block > div:first-child {
+    border-top: 0;
+  }
+
+  .mq-title-block > div:nth-child(odd):not(:first-child) {
+    border-left: 1px solid var(--color-line-strong);
+  }
+
+  .mq-title-block > div:last-child:nth-child(even) {
+    grid-column: span 2;
+  }
+
+  .mq-title-block > div:first-child dd {
+    font-family: var(--font-display, inherit);
+    font-size: 1.25rem;
+  }
+
+  .mq-title-block dd {
+    margin-top: 0.2rem;
   }
 
   .mq-chip {
@@ -528,18 +575,53 @@
   }
 
   /* A foam test block: the lab's poster sits in a block of grey foam, its thickness at the foot. */
+  /*
+   * A test's poster on the front of a block of foam, in CSS 3D: the block
+   * leans back and turns so its top and its east side show, and pointing
+   * at it or tabbing to it picks it up off the bench and turns it a little.
+   */
   .mq-foam {
+    --depth: 1.5rem;
+    position: relative;
     background: var(--color-foam);
-    box-shadow:
-      0 2px 0 color-mix(in srgb, var(--color-foam) 70%, #000),
-      0 4px 0 color-mix(in srgb, var(--color-foam) 60%, #000),
-      0 20px 28px -22px var(--color-shade);
-    transition: translate 260ms cubic-bezier(0.3, 0, 0.2, 1);
+    transform-style: preserve-3d;
+    transform: perspective(1100px) rotateX(10deg) rotateY(12deg);
+    transition:
+      transform 320ms cubic-bezier(0.3, 0, 0.2, 1),
+      box-shadow 320ms cubic-bezier(0.3, 0, 0.2, 1);
+    box-shadow: 0 26px 30px -24px var(--color-shade);
+  }
+
+  /* The top face, receding from the front's top edge. */
+  .mq-foam::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: var(--depth);
+    background: color-mix(in srgb, var(--color-foam) 82%, #fff);
+    transform-origin: top;
+    transform: rotateX(90deg);
+  }
+
+  /* The east side, receding from the front's right edge. */
+  .mq-foam::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 100%;
+    width: var(--depth);
+    background: color-mix(in srgb, var(--color-foam) 72%, #000);
+    transform-origin: left;
+    transform: rotateY(-90deg);
   }
 
   a:hover > .mq-foam,
-  a:focus-visible > .mq-foam {
-    translate: 0 -4px;
+  a:focus-visible > .mq-foam,
+  [data-picked] .mq-foam {
+    transform: perspective(1100px) translateY(-6px) rotateX(16deg)
+      rotateY(20deg);
+    box-shadow: 0 36px 34px -26px var(--color-shade);
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -642,7 +724,8 @@
   }
 
   /* The material filter fades the rows cut from anything else. */
-  [data-only="card"] .mq-schedule-row:not([data-status="active"], [data-status="maintained"]),
+  [data-only="card"]
+    .mq-schedule-row:not([data-status="active"], [data-status="maintained"]),
   [data-only="wood"] .mq-schedule-row:not([data-status="wip"]),
   [data-only="grey"] .mq-schedule-row:not([data-status="archived"]) {
     opacity: 0.4;
@@ -724,6 +807,18 @@
       border-color var(--duration-ui) var(--ease-out);
   }
 
+  /* Picked on the review table: the card's pin and edge turn basswood a moment. */
+  .comment-card[data-picked] {
+    box-shadow:
+      inset 0 0 0 2px var(--color-wood),
+      0 16px 30px -24px var(--color-shade);
+  }
+
+  .comment-card:focus {
+    outline: none;
+  }
+
+  .comment-card[data-picked] .card-pin,
   .comment-card:focus-within .card-pin {
     border-color: var(--color-wood);
     background: var(--color-wood);

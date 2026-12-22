@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { OwnerSignIn } from "@/flavors/maquette/components/ask/owner-sign-in";
 import { Page } from "@/flavors/maquette/components/site/page";
+import { TitleBlock } from "@/flavors/maquette/components/site/title-block";
 import { Container } from "@/flavors/maquette/components/ui/container";
-import { PageHeader } from "@/flavors/maquette/components/ui/page-header";
 
 import { OwnerProvider } from "@/components/semantic/ask/owner-provider";
 
@@ -16,12 +16,15 @@ export default function OwnerPage() {
   return (
     <Page>
       <OwnerProvider>
-        <PageHeader
-          frame={null}
-          kicker="Author only"
+        <TitleBlock
+          room={null}
+          sheet="The site office"
           title="Owner"
           lede="Sign in with your passphrase to answer on the cards and moderate new questions in place."
-          scene={null}
+          fields={[
+            { label: "Access", value: "Author only" },
+            { label: "Indexed", value: "No" },
+          ]}
         />
         <Container className="mt-12">
           <OwnerSignIn />

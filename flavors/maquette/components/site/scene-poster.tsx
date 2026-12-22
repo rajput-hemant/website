@@ -7,7 +7,10 @@ import {
   siteOf,
   type Material,
 } from "@/flavors/maquette/lib/model";
-import { modelStore } from "@/flavors/maquette/lib/model-store";
+import {
+  modelStore,
+  type ModelState,
+} from "@/flavors/maquette/lib/model-store";
 import { blockCenter, drawModel } from "@/flavors/maquette/lib/scene/axo";
 import { placePins } from "@/flavors/maquette/lib/scene/labels";
 import { poses, type SceneRoute } from "@/flavors/maquette/lib/scene/poses";
@@ -84,8 +87,11 @@ function usePosterMinutes(follow: boolean) {
   );
 }
 
-/** The section plane's place on the project page, followed only while the poster shows. */
-function usePosterCut(follow: boolean) {
+/**
+ * A value of the model store (the project page's section plane, the work
+ * page's storeys built), followed only while the poster is what people see.
+ */
+function usePosterModel<T>(follow: boolean, pick: (state: ModelState) => T) {
   const subscribe = React.useCallback(
     (onChange: () => void) =>
       follow ? modelStore.subscribe(onChange) : () => {},
@@ -93,18 +99,27 @@ function usePosterCut(follow: boolean) {
   );
   return React.useSyncExternalStore(
     subscribe,
-    () => modelStore.getState().cut,
-    () => modelStore.getInitialState().cut
+    () => pick(modelStore.getState()),
+    () => pick(modelStore.getInitialState())
   );
 }
 
-/** `piece:<slug>` or `role:<id>` on the nearest scene item, as the scene reads it. */
+const pickCut = (state: ModelState) => state.cut;
+const pickBuilt = (state: ModelState) => state.built;
+
+/**
+ * The block the nearest scene item stands for, as the scene reads it:
+ * `piece:<slug>` and `role:<id>` name a block by its id; a review table's
+ * `card:<id>` and `test:<slug>` are block ids themselves.
+ */
 export const pointedPiece = (target: EventTarget | null) => {
   if (!(target instanceof Element)) return null;
-  const id = target
-    .closest<HTMLElement>("[data-scene-item]")
-    ?.dataset.sceneItem?.match(/^(?:piece|role):(.+)$/)?.[1];
-  return id ?? null;
+  const item =
+    target.closest<HTMLElement>("[data-scene-item]")?.dataset.sceneItem;
+  if (!item) return null;
+  const own = item.match(/^(?:piece|role):(.+)$/)?.[1];
+  if (own) return own;
+  return /^(?:card|test):./.test(item) ? item : null;
 };
 
 /**
@@ -165,7 +180,9 @@ export function ScenePoster({
   const pointed = usePointedPiece(!live);
   const plan = parseBoard(board);
   const cutting = route === "project";
-  const fraction = usePosterCut(cutting && !live);
+  const fraction = usePosterModel(cutting && !live, pickCut);
+  // The work page's building stands only up to the storey being read.
+  const built = usePosterModel(route === "work" && !live, pickBuilt);
   const lifted = new Set<string>();
   // The project page's piece stands on its own turntable: it is cut, not lifted.
   if (plan.focus && !cutting) lifted.add(plan.focus);
@@ -187,7 +204,7 @@ export function ScenePoster({
     width,
     height,
     lifted,
-    { dolly: route === "projects" ? plan.focus : null, cut }
+    { dolly: route === "projects" ? plan.focus : null, cut, built }
   );
   const uid = React.useId().replace(/:/g, "");
   const clip = `poster-site-${uid}`;
@@ -201,7 +218,7 @@ export function ScenePoster({
     const phone = width < 640;
     const shown = pins.flatMap((pin) => {
       const block = byId.get(pin.id);
-      return block ? [{ pin, block }] : [];
+      return block && !block.planned ? [{ pin, block }] : [];
     });
     const placed = placePins(
       shown.map(({ pin, block }) => {
@@ -248,7 +265,7 @@ export function ScenePoster({
             patternTransform="rotate(45)"
           >
             <rect width="6" height="6" className="fill-scene-cut" />
-            <path d="M0 0V6" className="stroke-ink/50" strokeWidth="1.2" />
+            <path d="M0 0V6" className="stroke-scene-hatch" strokeWidth="1.4" />
           </pattern>
         ) : null}
         {drawing.plinth.map((face) => (
@@ -277,7 +294,11 @@ export function ScenePoster({
           ))}
         </g>
         {drawing.blocks.map((block) => (
-          <g key={block.id}>
+          <g
+            key={block.id}
+            data-mq-block={block.id}
+            data-mq-planned={block.planned || undefined}
+          >
             {block.faces.map((face) => (
               <g key={face.points}>
                 <polygon

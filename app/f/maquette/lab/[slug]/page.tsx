@@ -4,14 +4,15 @@ import { notFound } from "next/navigation";
 import { ExperimentStage } from "@/flavors/maquette/components/lab/experiment-stage";
 import { posters } from "@/flavors/maquette/components/lab/experiments";
 import { Page } from "@/flavors/maquette/components/site/page";
+import { TitleBlock } from "@/flavors/maquette/components/site/title-block";
 import { Container } from "@/flavors/maquette/components/ui/container";
 import { actionLinkClass } from "@/flavors/maquette/components/ui/link-class";
-import { PageHeader } from "@/flavors/maquette/components/ui/page-header";
 
 import { getLabExperiment, labExperiments } from "@/content/lab";
 import { sitePage } from "@/content/site";
 import { getSiteIdentity } from "@/lib/data";
 import { personalize } from "@/lib/data/identity";
+import { labStatusLabels } from "@/lib/data/labels";
 import { pageMetadata } from "@/lib/metadata";
 import { pad2 } from "@/lib/pad2";
 
@@ -44,15 +45,24 @@ export default async function LabExperimentPage({ params }: Props) {
 
   return (
     <Page>
-      <PageHeader
-        frame="03"
-        kicker={`Test ${pad2(n)}`}
+      <TitleBlock
+        room="03 · Test massing"
+        sheet={`Test ${pad2(n)} of ${pad2(labExperiments.length)}`}
         title={experiment.title}
         lede={experiment.description}
-        scene={null}
+        fields={[
+          { label: "Year", value: experiment.year },
+          { label: "State", value: labStatusLabels[experiment.status] },
+        ]}
       >
-        <p className="mt-6 num">{experiment.tags.join(" / ")}</p>
-      </PageHeader>
+        <ul className="mt-5 flex flex-wrap gap-2" aria-label="Tags">
+          {experiment.tags.map((tag) => (
+            <li key={tag} className="mq-chip num">
+              {tag}
+            </li>
+          ))}
+        </ul>
+      </TitleBlock>
       <Container className="mt-12">
         <ExperimentStage
           slug={experiment.slug}

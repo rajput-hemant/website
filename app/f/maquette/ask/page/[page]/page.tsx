@@ -3,9 +3,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Feed } from "@/flavors/maquette/components/ask/feed";
 import { Pagination } from "@/flavors/maquette/components/ask/pagination";
+import { AskTable } from "@/flavors/maquette/components/ask/table";
 import { Page } from "@/flavors/maquette/components/site/page";
+import { TitleBlock } from "@/flavors/maquette/components/site/title-block";
 import { Container } from "@/flavors/maquette/components/ui/container";
-import { PageHeader } from "@/flavors/maquette/components/ui/page-header";
 
 import {
   askListMetadata,
@@ -40,9 +41,9 @@ export default async function AskListPage({
   return (
     <Page>
       <OwnerProvider>
-        <PageHeader
-          frame="06"
-          kicker="Comment cards"
+        <TitleBlock
+          room="06 · Comment cards"
+          sheet={`Board ${page} of ${pageCount}`}
           title="Earlier questions"
           lede={
             <>
@@ -56,15 +57,21 @@ export default async function AskListPage({
               .
             </>
           }
-          meta={[{ label: "Board", value: `${page} of ${pageCount}` }]}
-          scene={null}
+          fields={[{ label: "Cards", value: `${items.length} on this board` }]}
         />
-        <Container className="mt-12">
-          <Feed
+        <Container className="mt-12 grid gap-x-12 gap-y-10 lg:grid-cols-12">
+          <AskTable
             threads={items}
             startNumber={total - (page - 1) * ASK_PAGE_SIZE}
+            className="self-start lg:sticky lg:top-6 lg:order-last lg:col-span-5"
           />
-          <Pagination page={page} pageCount={pageCount} className="mt-10" />
+          <div className="min-w-0 lg:col-span-7">
+            <Feed
+              threads={items}
+              startNumber={total - (page - 1) * ASK_PAGE_SIZE}
+            />
+            <Pagination page={page} pageCount={pageCount} className="mt-10" />
+          </div>
         </Container>
       </OwnerProvider>
     </Page>

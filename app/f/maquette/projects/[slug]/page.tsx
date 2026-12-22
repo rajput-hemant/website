@@ -3,7 +3,10 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PieceDrawing } from "@/flavors/maquette/components/model/drawing";
-import { SectionCut } from "@/flavors/maquette/components/model/section-cut";
+import {
+  LazyCutStrip,
+  LazySectionCut,
+} from "@/flavors/maquette/components/model/lazy-section-cut";
 import { Page } from "@/flavors/maquette/components/site/page";
 import { buttonClass } from "@/flavors/maquette/components/ui/button";
 import { Container } from "@/flavors/maquette/components/ui/container";
@@ -138,7 +141,7 @@ export default async function ProjectPage({ params }: Props) {
           data-print="hide"
           className="self-start lg:sticky lg:top-4 lg:col-span-7"
         >
-          <SectionCut
+          <LazySectionCut
             board={encodeBoard(soloBoard(piece))}
             name={project.name}
             years={years}
@@ -150,29 +153,38 @@ export default async function ProjectPage({ params }: Props) {
         </div>
 
         <div className="min-w-0 lg:col-span-5">
-          <h2 className="caps">The story, cut by cut</h2>
-          <ol className="mt-4 grid gap-12">
-            {sections.map((section, k) => (
-              <li
-                key={section.id}
-                id={section.id}
-                className="scroll-mt-24 border-t border-line-strong pt-4"
-              >
-                <p className="num" aria-hidden>
-                  Cut {pad2(k + 1)} of {pad2(sections.length)}
-                </p>
-                {section.heading ? (
-                  <h3 className="mt-3 font-display text-[clamp(1.375rem,1.1rem+0.8vw,1.75rem)] leading-tight tracking-[-0.01em]">
-                    {section.heading}
-                  </h3>
-                ) : null}
-                <RichText
-                  value={section.body}
-                  className="mt-3 text-lg leading-relaxed"
-                />
-              </li>
-            ))}
-          </ol>
+          <div className="relative">
+            <LazyCutStrip
+              cols={piece.cols}
+              rows={piece.rows}
+              storeys={piece.storeys}
+              tools={project.stack}
+              className="sticky top-0 z-20 -mx-gutter mb-4 px-gutter lg:hidden print:hidden"
+            />
+            <h2 className="caps">The story, cut by cut</h2>
+            <ol className="mt-4 grid gap-12">
+              {sections.map((section, k) => (
+                <li
+                  key={section.id}
+                  id={section.id}
+                  className="scroll-mt-24 border-t border-line-strong pt-4"
+                >
+                  <p className="num" aria-hidden>
+                    Cut {pad2(k + 1)} of {pad2(sections.length)}
+                  </p>
+                  {section.heading ? (
+                    <h3 className="mt-3 font-display text-[clamp(1.375rem,1.1rem+0.8vw,1.75rem)] leading-tight tracking-[-0.01em]">
+                      {section.heading}
+                    </h3>
+                  ) : null}
+                  <RichText
+                    value={section.body}
+                    className="mt-3 text-lg leading-relaxed"
+                  />
+                </li>
+              ))}
+            </ol>
+          </div>
 
           <section aria-labelledby="bays-heading" className="mt-16">
             <h2 id="bays-heading" className="caps">

@@ -2,10 +2,10 @@ import {
   BAY,
   DEFAULT_SITE,
   siteOf,
-  type Site,
   type Block,
   type Board,
   type Material,
+  type Site,
 } from "../model";
 import { hull, lightVector, type Sun } from "../sun";
 import { eyeOf, fitView, projector, type V3 } from "./camera";
@@ -132,6 +132,8 @@ export type DrawnBlock = {
   ghost: string;
   /** The cut face, hatched, with its storey and bay-row lines. */
   cut: { points: string; lines: string } | null;
+  /** Not built yet (the work page's storeys above the one being read): drawn only in hidden line. */
+  planned: boolean;
 };
 
 export type Drawing = {
@@ -162,11 +164,14 @@ export function drawModel(
   {
     dolly = null,
     cut = null,
+    built = Number.POSITIVE_INFINITY,
   }: {
     /** Fit the camera to this piece and its neighbours, as the index's dolly does. */
     dolly?: string | null;
     /** The section plane across x, model units: the focus piece is cut away east of it. */
     cut?: number | null;
+    /** Storeys standing: a block whose base is at or above this is drawn as planned, in dashes. */
+    built?: number;
   } = {}
 ): Drawing {
   const site = siteOf(board);
@@ -314,7 +319,8 @@ export function drawModel(
   const level = Math.hypot(sun.x, sun.z) || 1;
   const dx = -sun.x / level;
   const dz = -sun.z / level;
-  const shadows = board.blocks.map((b) => {
+  const standing = (b: Board["blocks"][number]) => (b.base ?? 0) < built;
+  const shadows = board.blocks.filter(standing).map((b) => {
     const c = blockCenter(b, site);
     const w = (b.cols * BAY) / 2;
     const d = (b.rows * BAY) / 2;
@@ -346,8 +352,8 @@ export function drawModel(
       const cb = blockCenter(b, site);
       // Farther first, so nearer pieces paint over them; a stack bottom up.
       return (
-        depth({ x: cb.x, y: 0, z: cb.z }) -
-          depth({ x: ca.x, y: 0, z: ca.z }) || (a.base ?? 0) - (b.base ?? 0)
+        depth({ x: cb.x, y: 0, z: cb.z }) - depth({ x: ca.x, y: 0, z: ca.z }) ||
+        (a.base ?? 0) - (b.base ?? 0)
       );
     })
     .map((b): DrawnBlock => {
@@ -374,6 +380,18 @@ export function drawModel(
         const q = project(z);
         return `M${f(p.x)} ${f(p.y)}L${f(q.x)} ${f(q.y)}`;
       };
+      if (!standing(b)) {
+        return {
+          id: b.id,
+          material: b.material,
+          faces: [],
+          lines: [],
+          ghost: outline(x0, xEnd, floor, top, z0, z1).join(""),
+          cut: null,
+          pin: { x: pinAt.x, y: pinAt.y },
+          planned: true,
+        };
+      }
       if (b.material === "wood") {
         // The frame: columns on the bay grid, a slab at every storey, the top left open.
         for (let i = 0; i <= b.cols; i++)
@@ -401,6 +419,7 @@ export function drawModel(
           ghost: ghost.join(""),
           cut: null,
           pin: { x: pinAt.x, y: pinAt.y },
+          planned: false,
         };
       }
       const sides = box(x0, x1, floor, top, z0, z1);
@@ -436,6 +455,7 @@ export function drawModel(
         ghost: ghost.join(""),
         cut: cutFace,
         pin: { x: pinAt.x, y: pinAt.y },
+        planned: false,
       };
     });
 
