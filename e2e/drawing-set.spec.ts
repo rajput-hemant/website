@@ -169,13 +169,19 @@ test.describe("plan chest and sheet set", () => {
       .getAttribute("href");
     await gotoSettled(page, href ?? "/projects");
     const first = page.locator("#a-101");
-    const last = page.locator("#a-401");
+    const last = page.locator("#a-301");
     await expect(first).toBeVisible();
     await expect(last).toBeHidden();
-    await page.locator('[data-sheet-tab="a-401"]').click();
-    await expect(page).toHaveURL(/#a-401$/);
+    // A tab swaps the sheet under the strip without moving the page.
+    const strip = page.locator('[data-sheet-tab="a-301"]');
+    const before = (await strip.boundingBox())?.y ?? 0;
+    await strip.click();
+    await expect(page).toHaveURL(/#a-301$/);
     await expect(last).toBeVisible();
     await expect(first).toBeHidden();
+    await expect
+      .poll(async () => Math.round((await strip.boundingBox())?.y ?? -1))
+      .toBe(Math.round(before));
 
     await page.locator('[data-sheet-tab="a-101"]').click();
     const toggle = page.getByRole("button", { name: /redline/i });
@@ -184,6 +190,12 @@ test.describe("plan chest and sheet set", () => {
     await expect(toggle).toHaveAttribute("aria-pressed", "true");
     await expect(page.locator(".sheet-set[data-redline-on]")).toHaveCount(1);
     await expect(first.locator("[data-redline]").first()).toBeVisible();
+    // On a generated elevation the redlines are drawn on the drawing.
+    const layer = first.locator("[data-redline-layer]");
+    if ((await layer.count()) > 0) {
+      await expect(layer).toBeVisible();
+      expect(await layer.locator("g").count()).toBeGreaterThan(1);
+    }
   });
 
   test("print shows every sheet of the set", async ({ page }) => {
@@ -194,7 +206,7 @@ test.describe("plan chest and sheet set", () => {
       .getAttribute("href");
     await gotoSettled(page, href ?? "/projects");
     await page.emulateMedia({ media: "print" });
-    for (const id of ["#a-101", "#a-401"])
+    for (const id of ["#a-101", "#a-301"])
       await expect(page.locator(id)).toBeVisible();
   });
 });
@@ -345,5 +357,55 @@ test.describe("sheet morph", () => {
       "data-vt-groups",
       new RegExp(`view-transition-group\\(sheet-${slug}\\)`)
     );
+  });
+});
+
+test.describe("round four sheets", () => {
+  test("the phone dock's Set key opens all eight sheets", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, "the dock is the index below 768px");
+    await gotoSettled(page, "/now");
+    const dock = page.locator("[data-site-dock]");
+    const set = dock.getByRole("button", { name: /Set/ });
+    await expect(set).toHaveAttribute("aria-current", "page");
+    await set.click();
+    await expect(set).toHaveAttribute("aria-expanded", "true");
+    await expect(dock.getByRole("list").first().getByRole("link")).toHaveCount(
+      sheets.length
+    );
+    await page.keyboard.press("Escape");
+    await expect(set).toHaveAttribute("aria-expanded", "false");
+  });
+
+  test("Experience draws every role as a member linked to its notes", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/work");
+    const members = page.locator(".roles-elevation a.roles-bar");
+    const roles = page.locator("#roles > li");
+    await expect(members).toHaveCount(await roles.count());
+    const href = await members.first().getAttribute("href");
+    expect(href).toMatch(/^#/);
+    await expect(page.locator(href ?? "#missing")).toHaveCount(1);
+  });
+
+  test("About's finish schedule ticks skills against the drawings", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/about");
+    const ticks = page.locator(".finish-schedule .tick");
+    expect(await ticks.count()).toBeGreaterThan(0);
+  });
+
+  test("the project's drawing names its archetype", async ({ page }) => {
+    await gotoSettled(page, "/projects");
+    const kinds = await page
+      .locator(".chest-sheet [data-elevation]")
+      .evaluateAll((nodes) =>
+        nodes.map((node) => node.getAttribute("data-elevation"))
+      );
+    expect(new Set(kinds).size).toBeGreaterThanOrEqual(5);
   });
 });
