@@ -1,5 +1,7 @@
 import {
   endText,
+  pinFrom,
+  pinKey,
   raises,
   readout,
   sameFocus,
@@ -53,5 +55,28 @@ describe("endText", () => {
       `End 01 of ${summary.ends.length}, Next.js, Interface`
     );
     expect(endText(summary, 999)).toBe("");
+  });
+});
+
+describe("a kept pick across pages", () => {
+  it("is remembered by project name and found again in the same draft", () => {
+    const key = pinKey(summary, { type: "pick", i: 2 });
+    expect(key).toBe(summary.picks[2]?.name);
+    expect(pinFrom(summary, key)).toEqual({ type: "pick", i: 2 });
+  });
+
+  it("finds the pick by name when the rows are in another order", () => {
+    const key = pinKey(summary, { type: "pick", i: 1 });
+    const reversed = { ...summary, picks: [...summary.picks].reverse() };
+    const found = pinFrom(reversed, key);
+    expect(found?.type).toBe("pick");
+    expect(found && reversed.picks[found.i]?.name).toBe(key);
+  });
+
+  it("keeps nothing for an end, no key, or a project not in this draft", () => {
+    expect(pinKey(summary, { type: "end", i: 0 })).toBeNull();
+    expect(pinKey(summary, null)).toBeNull();
+    expect(pinFrom(summary, null)).toBeNull();
+    expect(pinFrom(summary, "Not a project")).toBeNull();
   });
 });

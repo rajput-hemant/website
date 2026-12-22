@@ -88,12 +88,47 @@ export type Weave = {
   rows: string[];
   cells: string;
   dyed: boolean;
+  /**
+   * Ids past the alphabet's last slot, which they share as one "other"
+   * thread (`ids` ends with `OTHER`): pointing at any of them lights it.
+   */
+  folded?: string[];
 };
 
 /** One character per id, so a cell is one character: 64 ids per weave. */
 export const ID_CHARS =
   "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ-_";
 export const MAX_IDS = ID_CHARS.length;
+
+/** The last slot's id once a weave has more ids than the alphabet. */
+export const OTHER = "other";
+
+/**
+ * Gives every id a slot: up to `MAX_IDS` each has its own, and past that
+ * the first `MAX_IDS - 1` keep theirs and the rest share the last one, the
+ * "other" thread, in the yarn of the first id folded into it. Nothing is
+ * ever dropped: a folded id still weaves and still lights when pointed at.
+ */
+export function slots(
+  ids: readonly string[],
+  kinds: readonly number[]
+): {
+  ids: string[];
+  kinds: number[];
+  folded: string[];
+  slot: (i: number) => number;
+} {
+  if (ids.length <= MAX_IDS) {
+    return { ids: [...ids], kinds: [...kinds], folded: [], slot: (i) => i };
+  }
+  const keep = MAX_IDS - 1;
+  return {
+    ids: [...ids.slice(0, keep), OTHER],
+    kinds: [...kinds.slice(0, keep), kinds[keep] ?? 0],
+    folded: ids.slice(keep),
+    slot: (i) => (i < 0 ? i : Math.min(i, keep)),
+  };
+}
 
 const kindIndex = (kind: Kind) => KINDS.indexOf(kind);
 const cell = (id: number) =>
@@ -114,42 +149,55 @@ export function hashOf(text: string): number {
 /** The whole draft: ends across, one row per pick. */
 export function draftWeave(draft: Draft, dyed = false): Weave {
   const w = Math.max(1, draft.ends.length);
+  const { slot, ...named } = endSlots(draft);
   return {
     w,
     h: Math.max(1, draft.picks.length),
-    ids: draft.ends.map((end) => `end:${end.index}`),
-    kinds: draft.ends.map((end) => kindIndex(end.kind)),
+    ...named,
     rows: draft.picks.map((pick) => `pick:${pick.index}`),
     cells: join(
-      draft.raised.map((row) => row.map((up, e) => cell(up ? e : -1)).join("")),
+      draft.raised.map((row) =>
+        row.map((up, e) => cell(up ? slot(e) : -1)).join("")
+      ),
       w
     ),
     dyed,
   };
 }
 
+const endSlots = (draft: Draft) =>
+  slots(
+    draft.ends.map((end) => `end:${end.index}`),
+    draft.ends.map((end) => kindIndex(end.kind))
+  );
+
 /** One project's twill: its pick, stepped one end per row, in its yarns. */
 export function twillWeave(draft: Draft, pick: Pick | undefined): Weave {
   const cells = twill(draft, pick);
+  const { slot, ...named } = endSlots(draft);
   return {
     w: cells[0]?.length ?? 1,
     h: cells.length,
-    ids: draft.ends.map((end) => `end:${end.index}`),
-    kinds: draft.ends.map((end) => kindIndex(end.kind)),
+    ...named,
     rows: [],
-    cells: cells.map((row) => row.map(cell).join("")).join("") || ".",
+    cells:
+      cells.map((row) => row.map((e) => cell(slot(e))).join("")).join("") ||
+      ".",
     dyed: true,
   };
 }
 
 /** The roles as threads: months across, one row per role, in its thread's yarn. */
 export function threadWeave(loom: Loom, months = 28): Weave {
-  const rows = loom.rows.slice(0, MAX_IDS);
+  const rows = loom.rows;
+  const { slot, ...named } = slots(
+    rows.map((row) => `role:${row.role.id}`),
+    rows.map((row) => kindIndex(row.yarn))
+  );
   return {
     w: months,
     h: Math.max(1, rows.length),
-    ids: rows.map((row) => `role:${row.role.id}`),
-    kinds: rows.map((row) => kindIndex(row.yarn)),
+    ...named,
     rows: rows.map((row) => `role:${row.role.id}`),
     cells: join(
       rows.map((row, i) =>
@@ -157,7 +205,7 @@ export function threadWeave(loom: Loom, months = 28): Weave {
           const at = (m + 0.5) / months;
           const on = at >= row.start && at <= row.start + row.length;
           // A plain weave inside the role: every other end floats.
-          return cell(on && (m + i) % 2 === 0 ? i : -1);
+          return cell(on && (m + i) % 2 === 0 ? slot(i) : -1);
         }).join("")
       ),
       months
@@ -214,15 +262,18 @@ export function logWeave(entries: readonly Update[], ends = 24): Weave {
  */
 export function drawdownWeave(draft: LoomDraft): Weave {
   const w = Math.max(1, draft.ends.length);
+  const { slot, ...named } = slots(
+    draft.ends.map((end) => `skill:${end.skill.toLowerCase()}`),
+    draft.ends.map((end) => kindIndex(end.kind))
+  );
   return {
     w,
     h: Math.max(1, draft.treadles.length),
-    ids: draft.ends.map((end) => `skill:${end.skill.toLowerCase()}`),
-    kinds: draft.ends.map((end) => kindIndex(end.kind)),
+    ...named,
     rows: draft.treadles.map((treadle) => `role:${treadle.role.id}`),
     cells: join(
       draft.drawdown.map((row) =>
-        row.map((up, x) => cell(up ? x : -1)).join("")
+        row.map((up, x) => cell(up ? slot(x) : -1)).join("")
       ),
       w
     ),
@@ -239,12 +290,15 @@ export function questionWeave(
   questions: readonly { id: string; answered: boolean }[],
   ends = 24
 ): Weave {
-  const rows = questions.slice(0, MAX_IDS);
+  const rows = questions;
+  const { slot, ...named } = slots(
+    rows.map((q) => `question:${q.id}`),
+    rows.map((q) => kindIndex(q.answered ? "lang" : "run"))
+  );
   return {
     w: ends,
     h: Math.max(1, rows.length),
-    ids: rows.map((q) => `question:${q.id}`),
-    kinds: rows.map((q) => kindIndex(q.answered ? "lang" : "run")),
+    ...named,
     rows: rows.map((q) => `question:${q.id}`),
     cells: join(
       rows.map((q, i) => {
@@ -254,7 +308,7 @@ export function questionWeave(
         const span = up + 1 + ((hash >> 3) % 2);
         const shift = (hash >> 5) % span;
         return Array.from({ length: ends }, (_, x) =>
-          cell((x + shift) % span < up ? i : -1)
+          cell((x + shift) % span < up ? slot(i) : -1)
         ).join("");
       }),
       ends
@@ -272,18 +326,21 @@ export function trialWeave(
   ends = 20,
   picks = 14
 ): Weave {
-  const list = trials.slice(0, MAX_IDS);
+  const list = trials;
   const n = Math.max(1, list.length);
+  const { slot, ...named } = slots(
+    list.map((trial) => `trial:${trial.slug}`),
+    list.map(() => kindIndex("three"))
+  );
   return {
     w: ends,
     h: picks,
-    ids: list.map((trial) => `trial:${trial.slug}`),
-    kinds: list.map(() => kindIndex("three")),
+    ...named,
     rows: [],
     cells: Array.from({ length: picks }, (_, y) =>
       Array.from({ length: ends }, (_, x) => {
         const h = hashOf(`${x}:${y}`);
-        return cell(list.length > 0 && h % 7 < 2 ? (h >> 4) % n : -1);
+        return cell(list.length > 0 && h % 7 < 2 ? slot((h >> 4) % n) : -1);
       }).join("")
     ).join(""),
     dyed: true,
@@ -331,7 +388,9 @@ export function decodeWeave(value: string | null | undefined): Weave | null {
   ) {
     return null;
   }
-  return { w, h, ids, kinds, rows, cells, dyed };
+  const folded =
+    "folded" in parsed && isStringArray(parsed.folded) ? parsed.folded : [];
+  return { w, h, ids, kinds, rows, cells, dyed, folded };
 }
 
 /** The id index raised at cell `x, y`, or -1. */
@@ -349,6 +408,7 @@ export function hotIds(weave: Weave, hovered: string | null): Set<number> {
   if (!hovered) return hot;
   const id = weave.ids.indexOf(hovered);
   if (id >= 0) hot.add(id);
+  else if (weave.folded?.includes(hovered)) hot.add(weave.ids.length - 1);
   const row = weave.rows.indexOf(hovered);
   if (row >= 0) {
     for (let x = 0; x < weave.w; x++) {
