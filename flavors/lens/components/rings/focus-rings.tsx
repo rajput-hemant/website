@@ -83,7 +83,7 @@ function Ring({ group, n }: { group: Group; n: number }) {
         </span>
         <label className="sr-only">
           Turn the {group.title} ring
-          <input type="range" {...inputProps} aria-valuetext={read} />
+          <input {...inputProps} type="range" aria-valuetext={read} />
         </label>
       </div>
     </section>

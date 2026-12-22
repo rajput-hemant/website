@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Bench } from "@/flavors/lens/components/bench/bench";
-import { Rack } from "@/flavors/lens/components/rack/rack";
 import { Page } from "@/flavors/lens/components/site/page";
 import { pages } from "@/flavors/lens/content";
 import { indexGlass, pad2 } from "@/flavors/lens/lib/optics";
@@ -15,30 +14,30 @@ export const metadata: Metadata = {
 /**
  * A 404 as the empty rack: the frame where a plate should stand, nothing in
  * it but the glass turned edge on, and the scale run out to infinity. Every
- * page is listed under it.
+ * page is listed under it. Unlike the projects rack it never changes with
+ * the motion setting, so its layout is final from the first paint.
  */
 export default function NotFound() {
   return (
     <Page>
-      <Rack
-        projects={[]}
-        plates={[]}
-        head={
-          <>
-            <p className="micro">
-              <span className="text-ink">404</span> · No plate at this distance
-            </p>
-            <h1 className="mt-5 -ml-[0.05em] text-title">
-              Nothing at this <em>focal point</em>
-            </h1>
-            <p className="mt-5 max-w-[34ch] text-soft">
-              There is no page at this address. Every page on the bench is
-              below.
-            </p>
-          </>
-        }
-        empty={
-          <div className="rack-empty">
+      <section
+        aria-labelledby="missing-heading"
+        className="mx-auto grid max-w-[100rem] gap-x-16 gap-y-10 px-gutter pt-[clamp(2.5rem,1rem+5vw,6rem)] lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:items-center"
+      >
+        <div>
+          <p className="micro">
+            <span className="text-ink">404</span> · No plate at this distance
+          </p>
+          <h1 id="missing-heading" className="mt-5 -ml-[0.05em] text-title">
+            Nothing at this <em>focal point</em>
+          </h1>
+          <p className="mt-5 max-w-[34ch] text-soft">
+            There is no page at this address. Every page on the bench is below.
+          </p>
+        </div>
+        {/* The empty rack: the frame a plate should stand in, the scale at infinity. */}
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-stretch gap-4">
+          <div className="rack-empty w-full">
             <Bench
               route="notfound"
               className="size-full"
@@ -51,8 +50,15 @@ export default function NotFound() {
               })}
             />
           </div>
-        }
-      />
+          <p
+            aria-hidden
+            className="flex flex-col justify-between border-l border-line-strong py-1 pl-2 micro"
+          >
+            <span>m</span>
+            <span className="text-beam">∞</span>
+          </p>
+        </div>
+      </section>
       <nav
         aria-label="Every page"
         className="mx-auto mt-12 max-w-[100rem] px-gutter"

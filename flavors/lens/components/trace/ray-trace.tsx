@@ -249,8 +249,8 @@ function Handle({
       <label className="sr-only">
         Decentre element {pad2(element.n)}, {element.company}
         <input
-          type="range"
           {...inputProps}
+          type="range"
           aria-valuetext={
             value === 0
               ? "on the axis"

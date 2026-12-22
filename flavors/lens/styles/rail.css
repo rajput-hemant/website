@@ -356,3 +356,11 @@
     }
   }
 }
+
+@layer components {
+  @media (width < 40rem) {
+    .rail-plane .micro {
+      display: none;
+    }
+  }
+}

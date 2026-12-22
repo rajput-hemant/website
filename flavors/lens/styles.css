@@ -336,6 +336,8 @@
     cursor: grab;
     user-select: none;
     -webkit-user-select: none;
+    /* Objectives round the back still take up room: keep them in the mount. */
+    overflow: clip;
     mask-image: linear-gradient(
       90deg,
       transparent,

@@ -46,8 +46,9 @@
 
   .rack-plates {
     display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 28rem), 1fr));
     gap: clamp(1.25rem, 0.8rem + 2vw, 2.5rem);
-    max-width: 64rem;
+    max-width: 100rem;
     margin-inline: auto;
   }
 
@@ -316,8 +317,7 @@
     perspective-origin: 50% 40%;
   }
 
-  [data-motion="on"] .rack-plates,
-  [data-motion="on"] .rack-empty {
+  [data-motion="on"] .rack-plates {
     position: absolute;
     left: 50%;
     top: 64%;
@@ -330,16 +330,14 @@
   }
 
   @media (width >= 40rem) {
-    [data-motion="on"] .rack-plates,
-    [data-motion="on"] .rack-empty {
+    [data-motion="on"] .rack-plates {
       aspect-ratio: 16 / 10;
       width: min(70vw, 40rem);
     }
   }
 
   @media (width >= 64rem) {
-    [data-motion="on"] .rack-plates,
-    [data-motion="on"] .rack-empty {
+    [data-motion="on"] .rack-plates {
       left: 61%;
       top: 55%;
       width: min(46vw, 54rem);

@@ -30,17 +30,14 @@ export function Rack({
   projects,
   plates,
   head,
-  empty,
 }: {
   projects: readonly Project[];
   plates: readonly Plate[];
   /** The page's title block, set at the top left of the stage. */
   head: React.ReactNode;
-  /** In place of plates: the empty rack (the 404). */
-  empty?: React.ReactNode;
 }) {
   const bySlug = new Map(plates.map((plate) => [plate.slug, plate]));
-  const count = Math.max(1, empty ? 1 : projects.length);
+  const count = Math.max(1, projects.length);
   const distances = focusDistances(count);
 
   return (
@@ -53,41 +50,39 @@ export function Rack({
       <div className="rack-stage">
         <div className="rack-head">{head}</div>
         <div className="rack-depth">
-          {empty ?? (
-            <ProjectList
-              projects={projects}
-              label="Plates"
-              className="rack-plates"
-              classNames={{
-                item: "rack-plate",
-                link: "rack-link",
-                name: "rack-name",
-                tagline: "rack-tagline",
-                year: "sr-only",
-                status: "sr-only",
-              }}
-              transitionTypes={forwardTypes()}
-              renderExtra={(project) => {
-                const plate = bySlug.get(project.slug);
-                if (!plate) return null;
-                return (
-                  <PlateFace
-                    plate={plate}
-                    of={projects.length}
-                    year={project.year}
-                  />
-                );
-              }}
-            />
-          )}
+          <ProjectList
+            projects={projects}
+            label="Plates"
+            className="rack-plates"
+            classNames={{
+              item: "rack-plate",
+              link: "rack-link",
+              name: "rack-name",
+              tagline: "rack-tagline",
+              year: "sr-only",
+              status: "sr-only",
+            }}
+            transitionTypes={forwardTypes()}
+            renderExtra={(project) => {
+              const plate = bySlug.get(project.slug);
+              if (!plate) return null;
+              return (
+                <PlateFace
+                  plate={plate}
+                  of={projects.length}
+                  year={project.year}
+                />
+              );
+            }}
+          />
         </div>
         <FocusScale distances={distances} labels={plates.map((p) => p.n)} />
       </div>
       <div aria-hidden className="rack-stops">
-        {(empty ? [null] : plates).map((plate, i) => (
+        {plates.map((plate, i) => (
           <span
-            key={plate?.slug ?? "empty"}
-            id={plate ? `focus-${plate.slug}` : undefined}
+            key={plate.slug}
+            id={`focus-${plate.slug}`}
             className="rack-stop"
             style={cssVars({ "--i": String(i) })}
           />
