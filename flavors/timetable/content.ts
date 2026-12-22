@@ -11,7 +11,7 @@ export type Platform = NavItem & {
  * The station's platforms: every page is a numbered platform. The header
  * nav is 1 to 4; the rest are reached from the footer and ⌘K.
  */
-export const platforms = [
+export const platforms: readonly Platform[] = [
   {
     href: "/",
     label: "Home",
@@ -50,7 +50,7 @@ export const platforms = [
     platform: "7",
     board: ["RESUME", "PRINTED GUIDE"],
   },
-] as const satisfies readonly Platform[];
+];
 
 /** Primary navigation (platforms 1 to 4), in display order. */
 export const nav = platforms.slice(1, 5);
@@ -63,3 +63,17 @@ export function platformFor(pathname: string): Platform | undefined {
       (entry.href !== "/" && pathname.startsWith(`${entry.href}/`))
   );
 }
+
+/**
+ * Lab copy in this edition's words, where the shared line doesn't hold
+ * here: Timetable has no accent picker, the signature field is signal yellow.
+ */
+const labDescriptions: Readonly<Record<string, string>> = {
+  "signature-field":
+    "My name as a few thousand particles that settle into the letters and ripple away from your pointer, printed in signal yellow.",
+};
+
+export const labDescription = (experiment: {
+  slug: string;
+  description: string;
+}) => labDescriptions[experiment.slug] ?? experiment.description;

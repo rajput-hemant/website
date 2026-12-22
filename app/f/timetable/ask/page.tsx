@@ -4,14 +4,11 @@ import { ChatComposer } from "@/flavors/timetable/components/ask/chat-composer";
 import { ChatFeed } from "@/flavors/timetable/components/ask/chat-feed";
 import { ModerationStrip } from "@/flavors/timetable/components/ask/moderation-strip";
 import { PendingThreads } from "@/flavors/timetable/components/ask/pending-echo";
+import { Canopy, Fascia } from "@/flavors/timetable/components/site/furniture";
 import { Page } from "@/flavors/timetable/components/site/page";
 import { SceneView } from "@/flavors/timetable/components/site/scene-view";
 import { InfoPoster } from "@/flavors/timetable/components/site/view-posters";
-import {
-  Container,
-  PageHeader,
-  SectionHead,
-} from "@/flavors/timetable/components/ui";
+import { Container } from "@/flavors/timetable/components/ui";
 
 import { loadAskList } from "@/lib/ask/pages/load";
 import { askMetadata } from "@/lib/ask/pages/metadata";
@@ -36,7 +33,7 @@ export default async function AskPage() {
   return (
     <Page>
       <OwnerProvider>
-        <PageHeader
+        <Canopy
           platform="6"
           kicker="Information desk"
           title="Ask"
@@ -104,7 +101,7 @@ export default async function AskPage() {
           aria-labelledby="notices-heading"
           className="mt-section"
         >
-          <SectionHead
+          <Fascia
             id="notices-heading"
             kicker="Notices"
             title="Latest conversations"

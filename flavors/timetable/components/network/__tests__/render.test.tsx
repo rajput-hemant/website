@@ -1,6 +1,6 @@
 import { ScenePoster } from "@/flavors/timetable/components/site/scene-poster";
 import { buildNetwork } from "@/flavors/timetable/lib/network";
-import { poses, type SceneRoute } from "@/flavors/timetable/lib/scene/poses";
+import { asSceneRoute, poses } from "@/flavors/timetable/lib/scene/poses";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
@@ -30,10 +30,12 @@ const ada = deriveSiteIdentity({
 });
 
 describe("scene poster", () => {
-  it.each(Object.keys(poses) as SceneRoute[])("draws the %s board", (route) => {
+  it.each(Object.keys(poses))("draws the %s board", (key) => {
+    const route = asSceneRoute(key);
+    expect(route).toBe(key);
     const html = renderToStaticMarkup(
       <SiteIdentityProvider identity={ada}>
-        <ScenePoster route={route} />
+        <ScenePoster route={route} aspect={1.6} />
       </SiteIdentityProvider>
     );
     expect(html).not.toMatch(/NaN|Infinity/);
@@ -42,7 +44,7 @@ describe("scene poster", () => {
   it("plates the resolved handle, never the configured one", () => {
     const html = renderToStaticMarkup(
       <SiteIdentityProvider identity={ada}>
-        <ScenePoster route="home" />
+        <ScenePoster route="home" aspect={1.6} />
       </SiteIdentityProvider>
     );
     expect(html).toContain("ADA-LOVELACE");

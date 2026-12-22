@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ExperimentPoster } from "@/flavors/timetable/components/lab/poster";
+import { Canopy } from "@/flavors/timetable/components/site/furniture";
 import { Page } from "@/flavors/timetable/components/site/page";
 import { SceneView } from "@/flavors/timetable/components/site/scene-view";
 import { TurntablePoster } from "@/flavors/timetable/components/site/view-posters";
-import { Container, PageHeader, Tag } from "@/flavors/timetable/components/ui";
+import { Container, Tag } from "@/flavors/timetable/components/ui";
+import { labDescription } from "@/flavors/timetable/content";
 
 import { labExperiments } from "@/content/lab";
 import { sitePage } from "@/content/site";
@@ -29,7 +31,7 @@ export function generateMetadata(): Promise<Metadata> {
 export default function LabPage() {
   return (
     <Page>
-      <PageHeader
+      <Canopy
         platform="3"
         kicker="Experimental services"
         title={page.title}
@@ -69,7 +71,7 @@ export default function LabPage() {
                     {experiment.title}
                   </h2>
                   <p className="px-1 pt-1.5 pb-2 text-sm text-ink-soft">
-                    {experiment.description}
+                    {labDescription(experiment)}
                   </p>
                 </div>
               </Link>

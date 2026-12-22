@@ -7,8 +7,9 @@ import {
   DepartureBoard,
   DepartureLegend,
 } from "@/flavors/timetable/components/projects/departure-board";
+import { Fascia } from "@/flavors/timetable/components/site/furniture";
 import { Page } from "@/flavors/timetable/components/site/page";
-import { Container, SectionHead } from "@/flavors/timetable/components/ui";
+import { Container } from "@/flavors/timetable/components/ui";
 import { buildNetwork } from "@/flavors/timetable/lib/network";
 
 import {
@@ -19,6 +20,7 @@ import {
   getQuestions,
   getSiteIdentity,
 } from "@/lib/data";
+import { orderProjectsForCatalog } from "@/lib/data/project-order";
 import { pageMetadata } from "@/lib/metadata";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -40,7 +42,10 @@ export default async function HomePage() {
     getQuestions({ page: 1, pageSize: 1 }),
   ]);
   const network = buildNetwork(experience);
-  const selected = projects.filter((p) => p.featured).slice(0, SELECTED);
+  // The strip is headed "by year started", so it runs in the board's order.
+  const selected = orderProjectsForCatalog(
+    projects.filter((p) => p.featured).slice(0, SELECTED)
+  );
   const current = experience.find((role) => !role.endDate);
 
   return (
@@ -50,7 +55,7 @@ export default async function HomePage() {
         <NetworkSection network={network} overlay="totem" />
 
         <section aria-labelledby="departures-heading">
-          <SectionHead
+          <Fascia
             id="departures-heading"
             platform="1"
             kicker="Departures"

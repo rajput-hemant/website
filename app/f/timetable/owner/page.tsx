@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import { OwnerSceneSlot } from "@/flavors/timetable/components/ask/owner-scene-slot";
 import { OwnerSignIn } from "@/flavors/timetable/components/ask/owner-sign-in";
+import { Canopy } from "@/flavors/timetable/components/site/furniture";
 import { Page } from "@/flavors/timetable/components/site/page";
 import { SceneView } from "@/flavors/timetable/components/site/scene-view";
 import { LeversPoster } from "@/flavors/timetable/components/site/view-posters";
-import { Container, PageHeader } from "@/flavors/timetable/components/ui";
+import { Container } from "@/flavors/timetable/components/ui";
 
 import { OwnerProvider } from "@/components/semantic/ask/owner-provider";
 
@@ -18,7 +19,7 @@ export default function OwnerPage() {
   return (
     <Page>
       <OwnerProvider>
-        <PageHeader
+        <Canopy
           platform="6"
           scene="owner"
           sceneSlot={<OwnerSceneSlot />}

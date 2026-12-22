@@ -32,15 +32,16 @@ The Timetable edition (registry id `timetable`) presents the portfolio as a tran
 ## Layout and chrome
 
 - **Sign band header.** Sticky, black in both themes: the yellow `HR` mark and the name, the platform nav (numbered plates; the current plate is lit yellow), then Resume, ⌘K and Customize. Below `lg`, the nav becomes a second row of four equal platforms.
-- **Page header.** Each page header is a platform sign: the platform plate and kicker, the h1, a lede and key facts. The indicator hangs on the right (below the text on mobile).
-- **Section heads.** A 3px ink rule, a mono kicker with an optional platform plate, an 800 heading and an aside.
+- **Canopy (`components/site/furniture.tsx`).** Each page opens under a platform canopy, one column wide: the platform block (the number in a big enamel square) on the canopy beam with the kicker, the indicator hanging from the beam at the `mini` aspect, then the h1, the lede and the facts in one timetable row. Nothing sits in a right-hand column. The generic PageHeader and SectionHead are gone.
+- **Fascia.** Sections are headed by an enamel fascia sign in the sign band's colours, with an arrow pictogram (or the platform number) in a yellow end panel. A plain note is printed on the sign; a link or a small 3D object stands beside it on the page's ground. `PlatformSection` is a section headed by its fascia.
 - **Footer.** The availability line, platforms 5 to 7 plus RSS, and contact. The small print holds the handle, "Timetable valid from" (the first project year), the passenger count and "Change edition".
 
 ## Pages
 
 - **Home:** the concourse hero (the headline is the h1, the bio, "See the departures" and "Ask a question"), the experience network, the four selected departures, then service updates and the latest desk notice.
-- **Projects:** the full departures board, oldest first, with a platform filter (`#platform=<slug>`) and a legend. Status maps to Boarding (active), On time (maintained), Delayed (in progress) and Cancelled (archived).
-- **Project:** service details: departure year, platform and status, the description, the stack as a calling pattern, then the previous and next departures.
+- **Projects: the network.** A schematic network map (`lib/project-network.ts`, below): each shared technology is a coloured line, each project a station, and a project on several lines an interchange pill. Pan and zoom run on the shared `usePanZoom` (drag, Ctrl or Cmd plus wheel, pinch, and on the focused map the arrow keys, `+`, `-` and `0`), plus zoom and fit buttons. Pointing at or tabbing to a station shows its card under the map (the lines calling there and where to change) and raises the 3D station totem over it; a focused station off screen is panned into the frame. The stations are real links in an `<ol>`, positioned over the aria-hidden SVG of the lines. A "Departures" switch (also `#departures` and any `#platform=` link) swaps the map for the full departures board, which keeps its platform filter and legend. Without JS the map scrolls sideways in its frame and every station is still a link. Status maps to Boarding (active), On time (maintained), Delayed (in progress) and Cancelled (archived).
+- **Project: the ride.** The canopy (departure year, the line, status, the live and source links), then the sticky in-car strip map under the sign band: one stop per section from `loadProjectShowcase` (a section's heading, else "Boarding" and "Stop n"), plus the terminus. The train marker and the line's colour fill ride along with `useSectionProgress`, the current stop is lit, and the next-stop indicator flips (split-flap, `flapTo`) at each stop. Sections read as stops on the line, the stack is the calling pattern, and the end of the line is an interchange to the next project (naming the line they share, if any) with an arrow pictogram back to the previous one.
+- **Transitions.** The network, the stations and the change at the end of the line pass `forwardTypes()` or `backTypes()`, and both pages wrap their content in `DirectionalTransition`: forward pulls the page out to the left and the next arrives from the right, back runs the other way (`tt-forward`, `tt-back` in styles.css). The indicator, named `scene`, stays put and flaps to the new page's board. Reduced motion or the motion switch swaps pages instantly.
 - **Experience (/work):** the network map, then one line guide per role: roundel, service dates, length, where it runs, the note, the body, highlights as stops on the line, and "change here" notes.
 - **About:** the station guide: general information (the bio), facilities (skills), history (education) and the information desk (contact).
 - **Now:** current position (the now items as notices), then service updates grouped by year, with a category filter. `/changelog` redirects to `/now#log`.
@@ -60,6 +61,17 @@ The Timetable edition (registry id `timetable`) presents the portfolio as a tran
 - `events` feeds the mobile line diagram: one evenly spaced station per start, end, change and "you are here".
 
 The map is aria-hidden SVG. The line key under it, an ordered list of every role, is the real content, so the home contract (links to /work, names every company) holds.
+
+## The project network (`lib/project-network.ts`, tested)
+
+`buildProjectNetwork(projects)` (catalog order in) lays the projects out as lines:
+
+- Every technology two or more projects share is a line; technologies with exactly the same stations run as one line named after the first (Next.js with Tailwind CSS). A project that shares nothing gets a short line of its own named after its first technology.
+- Columns sort by membership of the shared lines, biggest first, which keeps nested sets side by side; catalog order breaks ties.
+- Rows are first fit, leaving a free column between runs that share a row, and two lines on one row never share a colour.
+- `sharedStack(a, b)` names the line two projects share, for the change at the end of a project page.
+
+The map's geometry (`components/projects/project-map.tsx`) labels a station under its lowest line unless another line runs just below it. The station totem (`views/map.ts`, view `pole`) reads the stations from the overlay's `data-stations`: it slides to the station pointed at or focused, rings itself in each calling line's colour and sinks away when nothing is chosen; at rest it renders nothing.
 
 ## Motion
 

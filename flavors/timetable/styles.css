@@ -39,6 +39,19 @@
   --color-flap: #f4f6f7;
   --color-flap-soft: #aab3bb;
 
+  /* The hanging indicator (scene and poster share these). */
+  --color-housing: #1b2025;
+  --color-housing-side: #0f1316;
+  --color-housing-top: #2b3339;
+  --color-bezel: #2a3137;
+  --color-face-top: #1f252a;
+  --color-face-bottom: #15191d;
+  --color-tray: #0b0e10;
+  --color-rim: #3d474f;
+  --color-rail: #14191e;
+  --color-stripe: #39424a;
+  --color-plate-ink: #9aa4ad;
+
   --color-signal: #ffc20e;
   --color-signal-ink: #14191e;
   --color-focus: #0a5eb0;
@@ -134,6 +147,15 @@
   --color-line-5: #f59a3a;
   --color-line-6: #c8925e;
   --color-badge-ink: #0f1316;
+  --color-housing: #2a3138;
+  --color-housing-side: #1c2227;
+  --color-housing-top: #3d464f;
+  --color-bezel: #39424a;
+  --color-face-top: #232a30;
+  --color-face-bottom: #181d21;
+  --color-rim: #93a2ae;
+  --color-rail: #4a545d;
+  --color-stripe: #46505a;
   --shadow-board:
     0 1px 0 rgb(255 255 255 / 0.05) inset, 0 30px 60px -30px rgb(0 0 0 / 0.8);
   --shadow-lift:
@@ -162,6 +184,15 @@
     --color-line-5: #f59a3a;
     --color-line-6: #c8925e;
     --color-badge-ink: #0f1316;
+    --color-housing: #2a3138;
+    --color-housing-side: #1c2227;
+    --color-housing-top: #3d464f;
+    --color-bezel: #39424a;
+    --color-face-top: #232a30;
+    --color-face-bottom: #181d21;
+    --color-rim: #93a2ae;
+    --color-rail: #4a545d;
+    --color-stripe: #46505a;
     --shadow-board:
       0 1px 0 rgb(255 255 255 / 0.05) inset, 0 30px 60px -30px rgb(0 0 0 / 0.8);
     --shadow-lift:
@@ -187,6 +218,16 @@
     :root {
       /* Two rows: brand and tools, then the platform nav. */
       --header-height: 6.75rem;
+    }
+    /* Reading down tucks the brand row away (band-tuck.tsx). */
+    :root[data-band="tucked"] {
+      --header-height: 3.25rem;
+    }
+    :root[data-band="tucked"] [data-site-header] {
+      translate: 0 -3.5rem;
+    }
+    [data-motion="on"] [data-site-header] {
+      transition: translate 220ms var(--ease-glide);
     }
   }
 
@@ -249,6 +290,10 @@
   animation-duration: 0.01ms !important;
   animation-iteration-count: 1 !important;
   scroll-behavior: auto !important;
+  /* Colour and opacity may still ease; nothing scales, slides or turns. */
+  transition-property:
+    color, background-color, border-color, outline-color, opacity, box-shadow,
+    fill, stroke !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -326,6 +371,43 @@
 @keyframes fade {
   from {
     opacity: 0;
+  }
+}
+
+/*
+ * Along the line: from the network to a station, or on to the next one,
+ * the page pulls out to the left and the next arrives from the right; back
+ * runs the other way. DirectionalTransition sets these only when motion is
+ * allowed, so reduced motion and the motion switch swap pages instantly.
+ */
+::view-transition-old(.tt-forward) {
+  animation: tt-depart var(--duration-route-out) var(--ease-exit) both;
+}
+
+::view-transition-new(.tt-forward) {
+  animation: tt-arrive var(--duration-route-in) var(--ease-enter) 40ms both;
+}
+
+::view-transition-old(.tt-back) {
+  animation: tt-arrive var(--duration-route-out) var(--ease-exit) both reverse;
+}
+
+::view-transition-new(.tt-back) {
+  animation: tt-depart var(--duration-route-in) var(--ease-enter) 40ms both
+    reverse;
+}
+
+@keyframes tt-depart {
+  to {
+    opacity: 0;
+    translate: -3rem 0;
+  }
+}
+
+@keyframes tt-arrive {
+  from {
+    opacity: 0;
+    translate: 3rem 0;
   }
 }
 

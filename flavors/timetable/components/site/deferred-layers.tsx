@@ -4,6 +4,7 @@ import * as React from "react";
 import { InteractionLayer } from "@/flavors/timetable/components/interaction/interaction-layer";
 import { LazyLinkPreviewLayer } from "@/flavors/timetable/components/link-preview/lazy-link-preview-layer";
 import { FlapRiffle } from "@/flavors/timetable/components/motion/flap-riffle";
+import { BandTuck } from "@/flavors/timetable/components/site/band-tuck";
 import { usePrefs } from "@/flavors/timetable/lib/prefs-store";
 import { voiceFor } from "@/flavors/timetable/lib/sound/voices";
 
@@ -40,6 +41,7 @@ export function DeferredLayers() {
       <TouchHaptics enabled={haptics} />
       <LazyLinkPreviewLayer />
       <FlapRiffle />
+      <BandTuck />
     </>
   );
 }

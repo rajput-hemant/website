@@ -162,6 +162,11 @@ export function ResumeDocument({
                           <li key={h}>{h}</li>
                         ))}
                       </ul>
+                    ) : role.note ? (
+                      // No highlights: the role's note, so no line is bare.
+                      <p className="mt-2 text-[0.9375rem] leading-snug">
+                        {role.note}
+                      </p>
                     ) : null}
                   </div>
                 </li>

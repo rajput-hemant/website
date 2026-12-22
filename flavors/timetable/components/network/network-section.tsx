@@ -1,12 +1,12 @@
 import Link from "next/link";
+import { Fascia } from "@/flavors/timetable/components/site/furniture";
 import {
   LineBadge,
   lineVar,
 } from "@/flavors/timetable/components/ui/line-badge";
-import { SectionHead } from "@/flavors/timetable/components/ui/section-head";
 import { roleBoard } from "@/flavors/timetable/lib/board";
 import { monthDate, type Network } from "@/flavors/timetable/lib/network";
-import { cn } from "@/flavors/timetable/lib/utils";
+import { cn, cssVars } from "@/flavors/timetable/lib/utils";
 
 import { formatMonthYear, formatTenure } from "@/lib/format";
 
@@ -108,14 +108,16 @@ export function NetworkSection({
   const since = Math.floor(network.from / 12);
   return (
     <section id={id} aria-labelledby={headingId} className={className}>
-      <SectionHead
+      <Fascia
         id={headingId}
         platform="2"
         kicker="Experience"
         title={
           <>
             Experience network{" "}
-            <span className="font-medium text-ink-soft">{since} to now</span>
+            <span className="font-medium text-on-sign-soft">
+              {since} to now
+            </span>
           </>
         }
         aside={
@@ -162,10 +164,7 @@ export function NetworkSection({
           const className =
             "grid min-h-11 grid-cols-[1.75rem_minmax(0,1fr)] gap-x-3 gap-y-1 border-b border-rule py-3.5 pr-4 transition-colors data-[scene-active]:bg-surface fine:hover:bg-surface";
           return (
-            <li
-              key={line.id}
-              style={{ "--c": lineVar(line.colour) } as React.CSSProperties}
-            >
+            <li key={line.id} style={cssVars({ "--c": lineVar(line.colour) })}>
               <Link
                 href={linkRoles ? `/work#${line.id}` : `#${line.id}`}
                 data-scene-item={`role:${line.id}`}

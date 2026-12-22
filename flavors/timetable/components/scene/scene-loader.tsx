@@ -2,6 +2,7 @@
 
 import type { SceneRoute } from "@/flavors/timetable/lib/scene/poses";
 import { cn } from "@/flavors/timetable/lib/utils";
+import { Smartphone } from "lucide-react";
 
 import { useSceneMount } from "@/components/semantic/scene/use-scene-mount";
 
@@ -30,12 +31,20 @@ export function SceneLoader({ route }: { route: SceneRoute }) {
         )}
       />
       {canTilt && (
+        // A small plate clipped to the rail, clear of the board's face.
         <button
           type="button"
           onClick={enableTilt}
-          className="absolute right-0 bottom-0 z-20 min-h-11 rounded-md border border-rule-strong bg-ground px-3 font-mono text-mono-xs font-semibold tracking-[0.08em] text-ink uppercase"
+          aria-label="Tilt to swing"
+          title="Tilt to swing"
+          className="group absolute top-0 right-0 z-20 grid size-11 place-items-center"
         >
-          Tilt to swing
+          <span
+            aria-hidden
+            className="grid size-7 place-items-center rounded-[4px] bg-sign text-signal shadow-[0_0_0_1.5px_var(--color-ground)]"
+          >
+            <Smartphone strokeWidth={2.25} className="size-3.5 -rotate-12" />
+          </span>
         </button>
       )}
     </div>

@@ -4,6 +4,7 @@ import * as React from "react";
 import { SegmentedControl } from "@/flavors/timetable/components/ui/segmented-control";
 import { Switch } from "@/flavors/timetable/components/ui/switch";
 import type { Prefs, SceneLevel, Theme } from "@/flavors/timetable/lib/prefs";
+import { isSceneLevel, isTheme } from "@/flavors/timetable/lib/prefs";
 import {
   resetPrefs,
   setPrefs,
@@ -16,6 +17,7 @@ import { playVoice } from "@/lib/sound";
 import { RefreshSiteButton } from "@/components/semantic/owner/refresh-site-button";
 import {
   useCoarsePointer,
+  useFinePointer,
   usePrefersReducedMotion,
 } from "@/components/semantic/use-media-query";
 
@@ -59,10 +61,26 @@ const sceneOptions: { value: SceneLevel; label: string }[] = [
 
 type SwitchKey = "sound" | "haptics" | "linkPreviews";
 
-const allSwitches: { key: SwitchKey; label: string; coarseOnly?: boolean }[] = [
-  { key: "sound", label: "Sound" },
-  { key: "haptics", label: "Haptics", coarseOnly: true },
-  { key: "linkPreviews", label: "Link previews" },
+const allSwitches: {
+  key: SwitchKey;
+  label: string;
+  note: string;
+  /** Shown only for a finger (haptics) or only for a mouse (previews). */
+  pointer?: "coarse" | "fine";
+}[] = [
+  { key: "sound", label: "Sound", note: "Flaps, chimes and the validator" },
+  {
+    key: "haptics",
+    label: "Haptics",
+    note: "A tap under the finger",
+    pointer: "coarse",
+  },
+  {
+    key: "linkPreviews",
+    label: "Previews",
+    note: "Hover cards on links",
+    pointer: "fine",
+  },
 ];
 
 /**
@@ -70,12 +88,18 @@ const allSwitches: { key: SwitchKey; label: string; coarseOnly?: boolean }[] = [
  * link previews, plus a reset. Corner radius and layout
  * come from the popover/dialog that hosts this.
  */
-export function CustomizeControls() {
+export function CustomizeControls({
+  inSheet = false,
+}: {
+  /** In the phone sheet, whose own header carries the title and close. */
+  inSheet?: boolean;
+}) {
   const prefs = usePrefs();
   const reducedMotion = usePrefersReducedMotion();
   const coarse = useCoarsePointer();
+  const fine = useFinePointer();
   const switches = allSwitches.filter(
-    ({ coarseOnly }) => coarse || !coarseOnly
+    ({ pointer }) => !pointer || (pointer === "coarse" ? coarse : fine)
   );
   const id = React.useId();
   const labelId = (name: string) => `${id}-${name}`;
@@ -89,15 +113,20 @@ export function CustomizeControls() {
   };
 
   return (
-    <div className="grid gap-4 p-4">
-      <p className="text-lead leading-none font-extrabold">Customize</p>
+    <div className={inSheet ? "grid gap-4" : "grid gap-4 p-4"}>
+      {inSheet ? null : (
+        <p className="text-lead leading-none font-extrabold">Customize</p>
+      )}
 
       <ControlRow label="Theme" labelId={labelId("theme")}>
         <SegmentedControl
           aria-labelledby={labelId("theme")}
           value={prefs.theme}
-          onValueChange={(theme) => setPrefs({ theme: theme as Theme })}
+          onValueChange={(theme) => {
+            if (isTheme(theme)) setPrefs({ theme });
+          }}
           options={themeOptions}
+          className="grid w-full grid-cols-3"
         />
       </ControlRow>
 
@@ -126,19 +155,25 @@ export function CustomizeControls() {
         <SegmentedControl
           aria-labelledby={labelId("scene")}
           value={prefs.scene}
-          onValueChange={(scene) => setPrefs({ scene: scene as SceneLevel })}
+          onValueChange={(scene) => {
+            if (isSceneLevel(scene)) setPrefs({ scene });
+          }}
           options={sceneOptions}
+          className="grid w-full grid-cols-3"
         />
       </ControlRow>
 
-      {switches.map(({ key, label }) => (
-        <div key={key} className="border-t border-rule pt-4">
-          <Switch
-            label={label}
-            checked={prefs[key]}
-            onCheckedChange={(checked: boolean) => setSwitch(key, checked)}
-          />
-        </div>
+      {switches.map(({ key, label, note }) => (
+        <ControlRow key={key} label={label} labelId={labelId(key)}>
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-xs text-ink-soft">{note}</span>
+            <Switch
+              aria-labelledby={labelId(key)}
+              checked={prefs[key]}
+              onCheckedChange={(checked: boolean) => setSwitch(key, checked)}
+            />
+          </div>
+        </ControlRow>
       ))}
 
       <RefreshSiteButton
