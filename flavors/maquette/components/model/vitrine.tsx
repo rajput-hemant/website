@@ -29,15 +29,19 @@ export function Vitrine({
     >
       <Link href={`/projects/${project.slug}`} className="block h-full">
         <div className="vitrine">
-          <PieceDrawing piece={{ ...piece, name: project.name }} />
+          <PieceDrawing piece={{ ...piece, name: project.name }} decorative />
         </div>
         <div className="grid grid-cols-[1.875rem_minmax(0,1fr)] pt-4.5">
-          <span className="num leading-[1.6]">{pad2(piece.n)}</span>
+          <span className="num leading-[1.6]">
+            {pad2(piece.n)}
+            <span className="sr-only">, </span>
+          </span>
           <div className="min-w-0">
             <Heading className="font-display text-h3 font-normal tracking-[-0.01em] transition-colors duration-(--duration-ui) group-focus-within/piece:text-cut fine:group-hover/piece:text-cut">
               {project.name}
             </Heading>
             <p className="mt-1 num">
+              <span className="sr-only">, </span>
               {project.year ?? "Undated"} · {finish.meaning.toLowerCase()}
             </p>
             <p className="mt-2.5 text-[0.9375rem] leading-normal">

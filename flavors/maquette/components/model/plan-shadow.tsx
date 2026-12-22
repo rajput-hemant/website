@@ -1,5 +1,6 @@
 "use client";
 
+import * as React from "react";
 import { lightAt, planShadow, type PlanRect } from "@/flavors/maquette/lib/sun";
 import { useSunMinutes } from "@/flavors/maquette/lib/sun-store";
 
@@ -19,7 +20,8 @@ export function PlanShadow({
   height: number;
   className?: string;
 }) {
-  const minutes = useSunMinutes();
+  // Trails the model by a beat: many plans redraw without blocking the sweep.
+  const minutes = React.useDeferredValue(useSunMinutes());
   const night = useRootData("theme", "light") === "dark";
   return (
     <polygon

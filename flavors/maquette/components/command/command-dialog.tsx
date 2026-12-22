@@ -144,7 +144,7 @@ export function CommandDialog({
               <Kbd>↵</Kbd> open
             </span>
             <span className="ml-auto flex items-center gap-1.5">
-              <Kbd>g</Kbd> then a frame number
+              <Kbd>g</Kbd> then a room number
             </span>
           </div>
         </CommandRoot>

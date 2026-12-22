@@ -1,18 +1,21 @@
 import {
   BAY,
-  SITE_D,
-  SITE_W,
+  DEFAULT_SITE,
+  siteOf,
+  type Site,
   type Block,
   type Board,
   type Material,
 } from "../model";
 import { hull, lightVector, type Sun } from "../sun";
+import { eyeOf, fitView, projector, type V3 } from "./camera";
 import type { Pose } from "./poses";
 
 /**
- * The model drawn in parallel projection from the scene camera's angle,
- * for the poster and the no-WebGL fallback. The same sizes the scene uses,
- * so the crossfade lands on the same model. No DOM, no three.js.
+ * The model drawn through the scene's own camera (`camera.ts`), for the
+ * poster and the no-WebGL fallback. The same sizes, the same eye and the same
+ * fit the scene uses, so the crossfade lands on the same model at the same
+ * size. No DOM, no three.js.
  */
 
 /** Model units, shared with the scene. */
@@ -21,18 +24,95 @@ export const STOREY = 0.3;
 export const REVEAL = 0.035;
 /** The site card's thickness on top of the plinth. */
 export const CARD = 0.03;
-export const PLINTH = { w: 7.4, d: 5, h: 0.36 } as const;
-export const SITE = { w: SITE_W * BAY, d: SITE_D * BAY } as const;
+type Size = { readonly w: number; readonly d: number };
 
-/** A block's centre on the site, in model units (x east, z south). */
-export const blockCenter = (b: Block) => ({
-  x: (b.i + b.cols / 2) * BAY - SITE.w / 2,
-  z: (b.j + b.rows / 2) * BAY - SITE.d / 2,
+/** A site's card in model units. */
+export const siteSize = (site: Site): Size => ({
+  w: site.w * BAY,
+  d: site.d * BAY,
 });
+
+/** The plinth under a site: a timber border round the card, 0.36 deep. */
+export const plinthOf = (site: Site): Size & { readonly h: number } => ({
+  w: site.w * BAY + 0.68,
+  d: site.d * BAY + 0.38,
+  h: 0.36,
+});
+
+/** The full site and its plinth, 16 by 11 bays. */
+export const SITE = siteSize(DEFAULT_SITE);
+export const PLINTH = plinthOf(DEFAULT_SITE);
+/** Room over the tallest roof for a pin's head, model units. */
+export const PIN_ROOM = 0.3;
+/** How high a pointed-at piece lifts off the site, model units. */
+export const LIFT = 0.16;
+
+/** A block's centre on its site, in model units (x east, z south). */
+export const blockCenter = (b: Block, site: Site = DEFAULT_SITE) => ({
+  x: (b.i + b.cols / 2) * BAY - (site.w * BAY) / 2,
+  z: (b.j + b.rows / 2) * BAY - (site.d * BAY) / 2,
+});
+
+/**
+ * The two-by-two bays a dropped block covers, centred on site point
+ * (`x`, `z`), model units; null off the card.
+ */
+export function bayAt(site: Site, x: number, z: number) {
+  const { w, d } = siteSize(site);
+  const i = Math.round((x + w / 2) / BAY - 1);
+  const j = Math.round((z + d / 2) / BAY - 1);
+  if (i < 0 || j < 0 || i + 2 > site.w || j + 2 > site.d) return null;
+  return { i, j };
+}
 
 export const blockHeight = (b: Pick<Block, "storeys">) => b.storeys * STOREY;
 
-type V3 = { x: number; y: number; z: number };
+/** Where a block's first storey starts: on the card, or on the storeys under it. */
+export const blockFloor = (b: Pick<Block, "base">) =>
+  CARD + (b.base ?? 0) * STOREY;
+
+/**
+ * What the camera fits for a board: the plinth's eight corners and the
+ * site's footprint raised to the tallest roof plus room for its pins. An
+ * empty site fits the plinth and a low band over it.
+ */
+export function boundsOf(
+  board: Pick<Board, "blocks" | "site">,
+  /** Fit this block and two bays round it instead (a dolly to one piece). */
+  dolly: string | null = null
+): V3[] {
+  const site = siteOf(board);
+  const near = dolly ? board.blocks.find((b) => b.id === dolly) : undefined;
+  if (near) {
+    const c = blockCenter(near, site);
+    const w = ((near.cols + 4) * BAY) / 2;
+    const d = ((near.rows + 4) * BAY) / 2;
+    const top = blockFloor(near) + blockHeight(near) + LIFT + PIN_ROOM;
+    const points: V3[] = [];
+    for (const x of [c.x - w, c.x + w])
+      for (const z of [c.z - d, c.z + d])
+        for (const y of [CARD, top]) points.push({ x, y, z });
+    return points;
+  }
+  const tallest = board.blocks.reduce(
+    (top, b) => Math.max(top, blockFloor(b) - CARD + blockHeight(b)),
+    0
+  );
+  const top = CARD + tallest + PIN_ROOM;
+  const plinth = plinthOf(site);
+  const card = siteSize(site);
+  const hw = plinth.w / 2;
+  const hd = plinth.d / 2;
+  const sw = card.w / 2;
+  const sd = card.d / 2;
+  const points: V3[] = [];
+  for (const x of [-hw, hw])
+    for (const z of [-hd, hd])
+      for (const y of [-plinth.h, 0]) points.push({ x, y, z });
+  for (const x of [-sw, sw])
+    for (const z of [-sd, sd]) points.push({ x, y: top, z });
+  return points;
+}
 
 export type Face = {
   points: string;
@@ -48,6 +128,10 @@ export type DrawnBlock = {
   lines: string[];
   /** Where a pin would stand, just above the roof. */
   pin: { x: number; y: number };
+  /** The part the section plane cut away, as dashed hidden lines. */
+  ghost: string;
+  /** The cut face, hatched, with its storey and bay-row lines. */
+  cut: { points: string; lines: string } | null;
 };
 
 export type Drawing = {
@@ -57,61 +141,91 @@ export type Drawing = {
   card: string;
   shadows: string[];
   blocks: DrawnBlock[];
+  /** The site's centre on the stage, where the night lamp's pool falls. */
+  centre: { x: number; y: number; rx: number; ry: number };
 };
 
 const f = (n: number) => n.toFixed(1);
 
-/** Projects the model for `pose` into a `width` by `height` box, lit by `light`. */
+/**
+ * Projects the model for `pose` into a `width` by `height` stage (CSS
+ * pixels), through the scene's fitted camera, lit by `light`. Pieces in
+ * `lifted` stand {@link LIFT} off the site, as the scene lifts them.
+ */
 export function drawModel(
   board: Board,
   pose: Pick<Pose, "yaw" | "pitch">,
   light: Sun,
   width = 800,
-  height = 500
+  height = 500,
+  lifted: ReadonlySet<string> = new Set(),
+  {
+    dolly = null,
+    cut = null,
+  }: {
+    /** Fit the camera to this piece and its neighbours, as the index's dolly does. */
+    dolly?: string | null;
+    /** The section plane across x, model units: the focus piece is cut away east of it. */
+    cut?: number | null;
+  } = {}
 ): Drawing {
+  const site = siteOf(board);
+  const card0 = siteSize(site);
+  const plinth0 = plinthOf(site);
+  const view = fitView(
+    boundsOf(board, dolly),
+    pose.yaw,
+    pose.pitch,
+    width / height
+  );
+  const project = projector(view, width, height);
   const cy = Math.cos(pose.yaw);
   const sy = Math.sin(pose.yaw);
-  const cp = Math.cos(pose.pitch);
-  const sp = Math.sin(pose.pitch);
-  const rot = (v: V3) => ({ x: v.x * cy + v.z * sy, z: -v.x * sy + v.z * cy });
-  const raw = (v: V3) => {
-    const r = rot(v);
-    return { x: r.x, y: -(v.y * cp - r.z * sp) };
-  };
-
-  // Fit the plinth, with room above it for four storeys and pins.
-  const hw = PLINTH.w / 2;
-  const hd = PLINTH.d / 2;
-  const corners: V3[] = [];
-  for (const x of [-hw, hw])
-    for (const z of [-hd, hd])
-      for (const y of [-PLINTH.h, 1.6]) corners.push({ x, y, z });
-  const pts = corners.map(raw);
-  const minX = Math.min(...pts.map((p) => p.x));
-  const maxX = Math.max(...pts.map((p) => p.x));
-  const minY = Math.min(...pts.map((p) => p.y));
-  const maxY = Math.max(...pts.map((p) => p.y));
-  const scale = Math.min(
-    (width * 0.9) / (maxX - minX),
-    (height * 0.92) / (maxY - minY)
-  );
-  const ox = width / 2 - ((minX + maxX) / 2) * scale;
-  const oy = height / 2 - ((minY + maxY) / 2) * scale;
-  const project = (v: V3) => {
-    const p = raw(v);
-    return { x: ox + p.x * scale, y: oy + p.y * scale };
+  // The eye in the plinth's own frame (the turn undone), to tell which faces it sees.
+  const { eye: world } = eyeOf(view);
+  const eye = {
+    x: world.x * cy - world.z * sy,
+    y: world.y,
+    z: world.x * sy + world.z * cy,
   };
   const poly = (vs: V3[]) =>
     vs
       .map(project)
       .map((p) => `${f(p.x)},${f(p.y)}`)
       .join(" ");
-  const depth = (v: V3) => v.y * sp + rot(v).z * cp;
+  const depth = (v: V3) => project(v).depth;
+  /** A box's twelve edges as path segments. */
+  const outline = (
+    x0: number,
+    x1: number,
+    y0: number,
+    y1: number,
+    z0: number,
+    z1: number
+  ) => {
+    const out: string[] = [];
+    const edge = (a: V3, b: V3) => {
+      const p = project(a);
+      const q = project(b);
+      out.push(`M${f(p.x)} ${f(p.y)}L${f(q.x)} ${f(q.y)}`);
+    };
+    for (const y of [y0, y1]) {
+      edge({ x: x0, y, z: z0 }, { x: x1, y, z: z0 });
+      edge({ x: x1, y, z: z0 }, { x: x1, y, z: z1 });
+      edge({ x: x1, y, z: z1 }, { x: x0, y, z: z1 });
+      edge({ x: x0, y, z: z1 }, { x: x0, y, z: z0 });
+    }
+    for (const x of [x0, x1])
+      for (const z of [z0, z1]) edge({ x, y: y0, z }, { x, y: y1, z });
+    return out;
+  };
 
   const sun = lightVector(light);
   const lambert = (n: V3) =>
     Math.max(0, n.x * sun.x + n.y * sun.y + n.z * sun.z);
   const shadeFor = (n: V3) => 0.34 - 0.3 * lambert(n);
+  const faces = (n: V3, at: V3) =>
+    n.x * (eye.x - at.x) + n.y * (eye.y - at.y) + n.z * (eye.z - at.z) > 0;
 
   /** The visible faces of an axis-aligned box. */
   function box(
@@ -122,7 +236,7 @@ export function drawModel(
     z0: number,
     z1: number
   ) {
-    const faces: { face: Face; normal: V3; at: V3[] }[] = [];
+    const out: { face: Face; normal: V3; at: V3[] }[] = [];
     const sides: { normal: V3; at: V3[] }[] = [
       {
         normal: { x: 1, y: 0, z: 0 },
@@ -162,8 +276,9 @@ export function drawModel(
       },
     ];
     for (const side of sides) {
-      if (rot(side.normal).z <= 0) continue;
-      faces.push({
+      const [a] = side.at;
+      if (!a || !faces(side.normal, a)) continue;
+      out.push({
         face: { points: poly(side.at), shade: shadeFor(side.normal) },
         ...side,
       });
@@ -175,33 +290,39 @@ export function drawModel(
       { x: x0, y: y1, z: z1 },
     ];
     const up = { x: 0, y: 1, z: 0 };
-    faces.push({
+    out.push({
       face: { points: poly(top), shade: Math.max(0, shadeFor(up) - 0.12) },
       normal: up,
       at: top,
     });
-    return faces;
+    return out;
   }
 
-  const plinth = box(-hw, hw, -PLINTH.h, 0, -hd, hd).map((s) => s.face);
+  const hw = plinth0.w / 2;
+  const hd = plinth0.d / 2;
+  const plinth = box(-hw, hw, -plinth0.h, 0, -hd, hd).map((s) => s.face);
   const card = poly([
-    { x: -SITE.w / 2 - 0.19, y: CARD, z: -SITE.d / 2 - 0.04 },
-    { x: SITE.w / 2 + 0.19, y: CARD, z: -SITE.d / 2 - 0.04 },
-    { x: SITE.w / 2 + 0.19, y: CARD, z: SITE.d / 2 + 0.04 },
-    { x: -SITE.w / 2 - 0.19, y: CARD, z: SITE.d / 2 + 0.04 },
+    { x: -card0.w / 2 - 0.19, y: CARD, z: -card0.d / 2 - 0.04 },
+    { x: card0.w / 2 + 0.19, y: CARD, z: -card0.d / 2 - 0.04 },
+    { x: card0.w / 2 + 0.19, y: CARD, z: card0.d / 2 + 0.04 },
+    { x: -card0.w / 2 - 0.19, y: CARD, z: card0.d / 2 + 0.04 },
   ]);
 
   // Shadows on the card, away from the light by height / tan(elevation).
   const el = Math.max(light.elevation, 4) * (Math.PI / 180);
   const reach = 1 / Math.tan(el);
+  const level = Math.hypot(sun.x, sun.z) || 1;
+  const dx = -sun.x / level;
+  const dz = -sun.z / level;
   const shadows = board.blocks.map((b) => {
-    const c = blockCenter(b);
+    const c = blockCenter(b, site);
     const w = (b.cols * BAY) / 2;
     const d = (b.rows * BAY) / 2;
-    const h = Math.min(blockHeight(b) * reach, blockHeight(b) * 7);
-    const level = Math.hypot(sun.x, sun.z) || 1;
-    const dx = -sun.x / level;
-    const dz = -sun.z / level;
+    // A lifted piece's shadow falls a little further, and its base no longer touches it.
+    const lift = lifted.has(b.id) ? LIFT : 0;
+    const tall = blockFloor(b) - CARD + blockHeight(b) + lift;
+    const h = Math.min(tall * reach, tall * 7);
+    const near = lift * Math.min(reach, 7);
     const base = [
       { x: c.x - w, z: c.z - d },
       { x: c.x + w, z: c.z - d },
@@ -209,7 +330,7 @@ export function drawModel(
       { x: c.x - w, z: c.z + d },
     ];
     const all = [
-      ...base,
+      ...base.map((p) => ({ x: p.x + dx * near, z: p.z + dz * near })),
       ...base.map((p) => ({ x: p.x + dx * h, z: p.z + dz * h })),
     ]
       .map((p) => project({ x: p.x, y: CARD, z: p.z }))
@@ -221,21 +342,31 @@ export function drawModel(
 
   const blocks = [...board.blocks]
     .sort((a, b) => {
-      const ca = blockCenter(a);
-      const cb = blockCenter(b);
+      const ca = blockCenter(a, site);
+      const cb = blockCenter(b, site);
+      // Farther first, so nearer pieces paint over them; a stack bottom up.
       return (
-        depth({ x: ca.x, y: 0, z: ca.z }) - depth({ x: cb.x, y: 0, z: cb.z })
+        depth({ x: cb.x, y: 0, z: cb.z }) -
+          depth({ x: ca.x, y: 0, z: ca.z }) || (a.base ?? 0) - (b.base ?? 0)
       );
     })
     .map((b): DrawnBlock => {
-      const c = blockCenter(b);
+      const c = blockCenter(b, site);
       const w = (b.cols * BAY) / 2;
       const d = (b.rows * BAY) / 2;
-      const top = CARD + blockHeight(b);
+      const lift = lifted.has(b.id) ? LIFT : 0;
+      const floor = blockFloor(b) + lift;
+      const top = floor + blockHeight(b);
       const x0 = c.x - w;
-      const x1 = c.x + w;
+      // The section plane cuts the page's piece away east of it.
+      const cutting =
+        cut !== null && b.id === board.focus && cut > x0 && cut < c.x + w;
+      const xEnd = c.x + w;
+      const x1 = cutting ? cut : xEnd;
       const z0 = c.z - d;
       const z1 = c.z + d;
+      // What the cut took away, in hidden line: the drawing's dashes.
+      const ghost: string[] = [];
       const pinAt = project({ x: c.x, y: top + 0.12, z: c.z });
       const lines: string[] = [];
       const seg = (a: V3, z: V3) => {
@@ -249,10 +380,11 @@ export function drawModel(
           for (let j = 0; j <= b.rows; j++) {
             const x = x0 + i * BAY;
             const z = z0 + j * BAY;
-            lines.push(seg({ x, y: CARD, z }, { x, y: top, z }));
+            if (x > x1 + 1e-6) continue;
+            lines.push(seg({ x, y: floor, z }, { x, y: top, z }));
           }
         for (let s = 0; s < b.storeys; s++) {
-          const y = CARD + s * STOREY + 0.015;
+          const y = floor + s * STOREY + 0.015;
           lines.push(
             seg({ x: x0, y, z: z0 }, { x: x1, y, z: z0 }),
             seg({ x: x1, y, z: z0 }, { x: x1, y, z: z1 }),
@@ -260,26 +392,66 @@ export function drawModel(
             seg({ x: x0, y, z: z1 }, { x: x0, y, z: z0 })
           );
         }
-        return { id: b.id, material: b.material, faces: [], lines, pin: pinAt };
+        if (cutting) ghost.push(...outline(x1, xEnd, floor, top, z0, z1));
+        return {
+          id: b.id,
+          material: b.material,
+          faces: [],
+          lines,
+          ghost: ghost.join(""),
+          cut: null,
+          pin: { x: pinAt.x, y: pinAt.y },
+        };
       }
-      const faces = box(x0, x1, CARD, top, z0, z1);
-      for (const { normal, at } of faces) {
+      const sides = box(x0, x1, floor, top, z0, z1);
+      let cutFace: { points: string; lines: string } | null = null;
+      for (const { normal, at, face } of sides) {
         if (normal.y) continue;
         const [a, bb] = [at[0], at[1]];
         if (!a || !bb) continue;
+        const storeyLines: string[] = [];
         for (let s = 1; s < b.storeys; s++) {
-          const y = CARD + s * STOREY;
-          lines.push(seg({ ...a, y }, { ...bb, y }));
+          const y = floor + s * STOREY;
+          storeyLines.push(seg({ ...a, y }, { ...bb, y }));
+        }
+        if (cutting && normal.x === 1) {
+          // The cut face: its storeys and its bay rows, drawn over a hatch.
+          for (let r = 1; r < b.rows; r++) {
+            const z = z0 + r * BAY;
+            storeyLines.push(seg({ x: x1, y: floor, z }, { x: x1, y: top, z }));
+          }
+          cutFace = { points: face.points, lines: storeyLines.join("") };
+        } else {
+          lines.push(...storeyLines);
         }
       }
+      if (cutting) ghost.push(...outline(x1, xEnd, floor, top, z0, z1));
       return {
         id: b.id,
         material: b.material,
-        faces: faces.map((s) => s.face),
+        faces: sides
+          .filter((s) => !(cutting && s.normal.x === 1))
+          .map((s) => s.face),
         lines,
-        pin: pinAt,
+        ghost: ghost.join(""),
+        cut: cutFace,
+        pin: { x: pinAt.x, y: pinAt.y },
       };
     });
 
-  return { width, height, plinth, card, shadows, blocks };
+  const mid = project({ x: 0, y: CARD, z: 0 });
+  const east = project({ x: hw, y: CARD, z: 0 });
+  const south = project({ x: 0, y: CARD, z: hd });
+  const rx = Math.hypot(east.x - mid.x, east.y - mid.y);
+  const ry = Math.max(8, Math.abs(south.y - mid.y));
+
+  return {
+    width,
+    height,
+    plinth,
+    card,
+    shadows,
+    blocks,
+    centre: { x: mid.x, y: mid.y, rx, ry },
+  };
 }

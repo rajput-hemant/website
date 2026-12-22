@@ -44,7 +44,8 @@ export function Hero({
   /** `September 2026`, the model's revision. */
   month: string;
 }) {
-  const [first, last] = profile.name.split(" ");
+  const [first, ...rest] = profile.name.split(" ");
+  const last = rest.join(" ");
   const social = profile.links.filter((link) => SOCIAL.has(link.label));
   const context = total - featured.length;
   return (
@@ -127,13 +128,14 @@ export function Hero({
 
       <figure className="m-0 grid min-h-0 content-end lg:col-span-8 lg:row-start-1">
         <SceneSlot
+          id="model-stage"
           route="home"
           board={board}
           pins={pins}
           caption={false}
           label={`Site model: ${featured.length} pieces in material, ${context} foam context blocks`}
-          hint="Drag to turn the model. The sun follows your pointer."
-          stageClassName="max-sm:-mx-gutter max-sm:aspect-square max-sm:w-[calc(100%+2*var(--spacing-gutter))] lg:aspect-[2/1]"
+          hint="Drag to turn · sweep across the site to move the sun"
+          stageClassName="max-sm:-mx-gutter max-sm:aspect-[5/4] max-sm:w-[calc(100%+2*var(--spacing-gutter))] lg:aspect-[2/1]"
         />
         <ol
           aria-label="Pieces on the plinth"
@@ -150,13 +152,18 @@ export function Hero({
                   {pad2(piece.n)}
                 </b>
                 <span className="font-display text-base leading-tight font-medium">
+                  <span className="sr-only">, </span>
                   {piece.project.name}
                 </span>
                 <span className="num">
+                  <span className="sr-only">, </span>
                   {piece.project.year ?? "Undated"},{" "}
                   {piece.finish.meaning.toLowerCase()}
                 </span>
-                <span className="num">{dimensions(piece)}</span>
+                <span className="num">
+                  <span className="sr-only">, </span>
+                  {dimensions(piece)}
+                </span>
               </Link>
             </li>
           ))}
@@ -184,11 +191,15 @@ export function Hero({
             {plan.phases.length} phases, {plan.from} to now
           </span>
         </div>
-        <PhasingPlan plan={plan} hrefFor={(id) => `/work#${id}`} />
+        <PhasingPlan
+          plan={plan}
+          hrefFor={(id) => `/work#${id}`}
+          items={false}
+        />
       </div>
 
       <ShadowStudy
-        scope="model-room"
+        scope="model-stage"
         className="border-t border-line pt-4.5 lg:col-span-4 lg:row-start-2 lg:self-end lg:border-t-0 lg:border-l lg:pt-0 lg:pl-6"
       />
     </section>

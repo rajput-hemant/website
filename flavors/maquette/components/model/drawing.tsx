@@ -1,3 +1,4 @@
+import * as React from "react";
 import type { Piece } from "@/flavors/maquette/lib/model";
 import { cn } from "@/flavors/maquette/lib/utils";
 
@@ -17,14 +18,18 @@ const BASE = 146;
  */
 export function PieceDrawing({
   piece,
+  decorative = false,
   className,
 }: {
   piece: Pick<Piece, "cols" | "rows" | "storeys" | "bays" | "finish"> & {
     name: string;
   };
+  /** Inside a link that already names the piece: hidden from assistive tech. */
+  decorative?: boolean;
   className?: string;
 }) {
   const { cols, rows, storeys, finish } = piece;
+  const clip = `plan-${React.useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const long = Math.max(cols, rows);
   const unit = Math.min(
     20,
@@ -33,8 +38,6 @@ export function PieceDrawing({
   );
   const floor = Math.min(14, 104 / storeys);
   const m = finish.material;
-  // One drawing per piece on a page, so its name keys the clip.
-  const clip = `plan-${piece.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
 
   // Elevation: the long side, one bay per column, one storey per band.
   const ew = long * unit;
@@ -66,8 +69,9 @@ export function PieceDrawing({
     <div className={cn("relative", className)}>
       <svg
         viewBox={`0 0 ${W} ${H}`}
-        role="img"
-        aria-label={label}
+        {...(decorative
+          ? { "aria-hidden": true }
+          : { role: "img", "aria-label": label })}
         className="block h-auto w-full"
       >
         <rect x={8} y={BASE} width={128} height={6} className="m-plinth" />

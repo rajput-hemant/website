@@ -25,8 +25,12 @@ export function stackLabels(
       for (const p of placed) {
         const across = box.x < p.x + p.w && p.x < box.x + box.w;
         const over = y < p.y + p.h + gap && p.y < y + box.h + gap;
-        if (across && over) {
-          y = p.y - box.h - gap;
+        // Only ever upward: at the far, huge coordinates of a pin whose
+        // piece is off the stage (a dolly in close), rounding can make the
+        // step zero, and a step that does not climb would loop for ever.
+        const up = p.y - box.h - gap;
+        if (across && over && up < y) {
+          y = up;
           moved = true;
         }
       }
@@ -94,4 +98,55 @@ export function terseLabels(
     );
   });
   return terse;
+}
+
+/** A pin before placement: its head's natural top left on the stage, and its label's width. */
+export type PinAnchor = {
+  x: number;
+  y: number;
+  /** The head and, where it shows, the name: 24px for a number alone. */
+  w: number;
+  /** Its piece is lifted (pointed at, focused or the page's own). */
+  on: boolean;
+};
+
+export type PlacedPin = {
+  x: number;
+  y: number;
+  rise: number;
+  flip: boolean;
+  on: boolean;
+  terse: boolean;
+};
+
+/**
+ * Places the pins on a `width`-wide stage: a name that would run off the
+ * right edge is set to the pin's left, labels that would overlap climb
+ * (`stackLabels`, no higher than `floor`), and names the climb could not
+ * clear show their number alone (`terseLabels`). A lifted piece always
+ * keeps its name. The scene and the poster both place pins with this.
+ */
+export function placePins(
+  anchors: readonly PinAnchor[],
+  width: number,
+  floor = 0,
+  head = 24
+): PlacedPin[] {
+  const flips = anchors.map((a) => a.x + a.w > width - 4);
+  const boxes = anchors.map((a, i) => ({
+    x: flips[i] ? a.x + head - a.w : a.x,
+    y: a.y,
+    w: a.w,
+    h: head,
+  }));
+  const rise = stackLabels(boxes, 2, floor);
+  const terse = terseLabels(boxes, rise, 2, flips, head);
+  return anchors.map((a, i) => ({
+    x: a.x,
+    y: a.y,
+    rise: rise[i] ?? 0,
+    flip: flips[i] ?? false,
+    on: a.on,
+    terse: !a.on && (terse[i] ?? false),
+  }));
 }

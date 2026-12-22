@@ -71,6 +71,7 @@ export default async function HomePage() {
           id: piece.project.slug,
           n: piece.n,
           name: piece.project.name,
+          named: piece.featured,
         }))}
         month={today.toLocaleDateString("en-GB", {
           month: "long",

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { LazyDropSite } from "@/flavors/maquette/components/model/lazy-drop-site";
 import { Page } from "@/flavors/maquette/components/site/page";
-import { SceneSlot } from "@/flavors/maquette/components/site/scene-slot";
 import { Container } from "@/flavors/maquette/components/ui/container";
 import { pages } from "@/flavors/maquette/content";
 
@@ -21,8 +21,8 @@ export default function NotFound() {
             Nothing stands on this plot
           </h1>
           <p className="mt-6 max-w-[40ch] text-lead text-soft">
-            There is no page at this address; the plinth is bare. Every room in
-            the model is below.
+            There is no page at this address; the plinth is bare. Set a block or
+            two down on it, or take a room from the list below.
           </p>
           <nav aria-label="Pages" className="mt-10">
             <ul className="grid border-t border-line sm:grid-cols-2 sm:gap-x-6">
@@ -40,11 +40,9 @@ export default function NotFound() {
             </ul>
           </nav>
         </div>
-        <SceneSlot
-          route="notfound"
-          board="|"
-          className="w-full lg:col-span-6"
-        />
+        <div className="w-full lg:col-span-6">
+          <LazyDropSite />
+        </div>
       </Container>
     </Page>
   );
