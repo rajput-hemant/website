@@ -154,7 +154,7 @@ function rows(model: GardenModel, width: number, height: number): Stroke[] {
    * is a phone's width (some 2.6 units a pixel), the wide one 768px and up.
    * Any closer and the far rows fill in to a dark band.
    */
-  const minGap = frame.shape === "tall" ? 7.5 : 3.6;
+  const minGap = frame.rowGap ?? (frame.shape === "tall" ? 7.5 : 3.6);
   for (let k = kNear; k > kNear - 400; k--) {
     const z = k * PITCH;
     const mid = project(frame, [0, 0, z]);

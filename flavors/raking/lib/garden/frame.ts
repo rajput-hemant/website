@@ -24,6 +24,8 @@ export type Frame = {
   /** Where the gravel starts to fade into the page, and where it is gone. */
   fogNear: number;
   fogFar: number;
+  /** Least gap between drawn rows, in drawing units; by shape when unset. */
+  rowGap?: number;
 };
 
 /** The plate is wide (2:1) from 768px up and tall (4:5) below. */
@@ -43,7 +45,7 @@ const unit = (a: Vec3): Vec3 => {
   return [a[0] / l, a[1] / l, a[2] / l];
 };
 
-function makeFrame(
+export function makeFrame(
   shape: Shape,
   aspect: number,
   fov: number,

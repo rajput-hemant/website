@@ -1,0 +1,206 @@
+import { sealLetters } from "@/flavors/raking/components/kakejiku/seal";
+import { drawBand } from "@/flavors/raking/lib/garden/band";
+import {
+  BAY_ASPECT,
+  bayDrawing,
+  emptyBayDrawing,
+} from "@/flavors/raking/lib/garden/bay";
+import {
+  castAt,
+  currentHour,
+  formatHour,
+  heldHour,
+  holdHour,
+  subscribeHour,
+} from "@/flavors/raking/lib/garden/hour";
+import { steppingStone } from "@/flavors/raking/lib/garden/stepping";
+import {
+  gardenStones,
+  type StoneSource,
+} from "@/flavors/raking/lib/garden/stones";
+import {
+  alongPanel,
+  GAP_REM,
+  LEAD_REM,
+  PANEL_REM,
+  roman,
+  scrollLayout,
+  TAIL_REM,
+} from "@/flavors/raking/lib/handscroll";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+const source = (slug: string, status = "maintained"): StoneSource => ({
+  slug,
+  name: slug,
+  status,
+  year: 2023,
+  stack: 3,
+  featured: false,
+});
+
+const [alpha, beta] = gardenStones([
+  source("alpha"),
+  source("beta", "archived"),
+]);
+if (!alpha || !beta) throw new Error("two stones expected");
+
+describe("the hour of the light", () => {
+  afterEach(() => holdHour(null));
+
+  it("writes hours to the quarter", () => {
+    expect(formatHour(7.5)).toBe("07:30");
+    expect(formatHour(18)).toBe("18:00");
+    expect(formatHour(6.13)).toBe("06:15");
+    expect(formatHour(23.99)).toBe("00:00");
+    expect(formatHour(-1)).toBe("23:00");
+  });
+
+  it("holds an hour for the visit and lets it go", () => {
+    const listener = vi.fn();
+    const off = subscribeHour(listener);
+    holdHour(9);
+    expect(heldHour()).toBe(9);
+    expect(currentHour()).toBe(9);
+    holdHour(9);
+    expect(listener).toHaveBeenCalledTimes(1);
+    holdHour(40);
+    expect(heldHour()).toBe(24);
+    holdHour(Number.NaN);
+    expect(heldHour()).toBeNull();
+    off();
+    holdHour(10);
+    expect(listener).toHaveBeenCalledTimes(3);
+  });
+
+  it("casts long shadows at the ends of the day, short ones at noon", () => {
+    const morning = castAt(7, false);
+    const noon = castAt(12.5, false);
+    const evening = castAt(17.5, false);
+    const length = (c: { x: number; y: number }) => Math.hypot(c.x, c.y);
+    expect(length(morning)).toBeGreaterThan(length(noon));
+    expect(length(evening)).toBeGreaterThan(length(noon));
+    expect(length(morning)).toBeLessThanOrEqual(3.0001);
+    // Morning and evening shadows fall to opposite sides.
+    expect(Math.sign(morning.x)).not.toBe(Math.sign(evening.x));
+    for (const cast of [morning, noon, evening, castAt(12, true)]) {
+      expect(cast.strength).toBeGreaterThan(0);
+      expect(cast.strength).toBeLessThanOrEqual(1);
+    }
+  });
+});
+
+describe("the handscroll's measure", () => {
+  it("lays panels end to end with gaps and margins", () => {
+    const layout = scrollLayout(["opening", "plate", "end"]);
+    expect(layout.widths).toEqual([
+      PANEL_REM.opening,
+      PANEL_REM.plate,
+      PANEL_REM.end,
+    ]);
+    expect(layout.starts[0]).toBe(LEAD_REM);
+    expect(layout.starts[1]).toBe(LEAD_REM + PANEL_REM.opening + GAP_REM);
+    expect(layout.total).toBe(
+      LEAD_REM +
+        PANEL_REM.opening +
+        PANEL_REM.plate +
+        PANEL_REM.end +
+        2 * GAP_REM +
+        TAIL_REM
+    );
+  });
+
+  it("finds a point along a panel as a share of the track", () => {
+    const layout = scrollLayout(["opening", "end"]);
+    expect(alongPanel(layout, 0, 0)).toBeCloseTo(LEAD_REM / layout.total);
+    expect(alongPanel(layout, 1, 1)).toBeCloseTo(
+      (layout.total - TAIL_REM) / layout.total
+    );
+    expect(alongPanel(layout, 5)).toBe(0);
+  });
+
+  it("counts parts in roman numerals", () => {
+    expect([1, 2, 4, 9, 14, 39].map(roman)).toEqual([
+      "I",
+      "II",
+      "IV",
+      "IX",
+      "XIV",
+      "XXXIX",
+    ]);
+    expect(roman(0)).toBe("0");
+    expect(roman(40)).toBe("40");
+  });
+});
+
+describe("the band of garden", () => {
+  it("draws the stones it is given where it is told, inside the band", () => {
+    const band = drawBand(800, 144, [
+      { stone: alpha, along: 0.25, across: 0.5 },
+      { stone: beta, along: 0.75 },
+    ]);
+    expect(band.width).toBe(800);
+    expect(band.stones.map((s) => s.index)).toEqual([0, 1]);
+    expect(band.stones[0]?.x).toBeCloseTo(200, 0);
+    expect(band.stones[1]?.x).toBeCloseTo(600, 0);
+    for (const stone of band.stones) {
+      expect(stone.outline.startsWith("M")).toBe(true);
+      expect(stone.rise).toBeGreaterThan(0);
+      expect(stone.y).toBeGreaterThan(0);
+      expect(stone.y).toBeLessThan(144);
+    }
+    expect(band.rows.length).toBeGreaterThan(3);
+    expect(band.rings.length).toBeGreaterThan(0);
+  });
+
+  it("is the same drawing every time", () => {
+    const a = drawBand(600, 144, [{ stone: alpha, along: 0.5 }]);
+    const b = drawBand(600, 144, [{ stone: alpha, along: 0.5 }]);
+    expect(a).toEqual(b);
+  });
+
+  it("rakes an empty band in plain rows", () => {
+    const band = drawBand(400, 144, []);
+    expect(band.stones).toEqual([]);
+    expect(band.rings).toEqual([]);
+    expect(band.rows.length).toBeGreaterThan(3);
+  });
+});
+
+describe("a veranda bay", () => {
+  it("frames one stone in a tall bay", () => {
+    const drawing = bayDrawing(alpha);
+    expect(drawing.width / drawing.height).toBeCloseTo(BAY_ASPECT, 2);
+    expect(drawing.stones).toHaveLength(1);
+    expect(drawing.rings.length).toBeGreaterThan(0);
+  });
+
+  it("keeps only the rings for the empty bay", () => {
+    const drawing = emptyBayDrawing();
+    expect(drawing.stones).toHaveLength(0);
+    expect(drawing.rings.length).toBeGreaterThan(0);
+  });
+});
+
+describe("stepping stones", () => {
+  it("cuts each page its own stone, the same every time", () => {
+    const a = steppingStone("/work", 2);
+    expect(steppingStone("/work", 2)).toEqual(a);
+    expect(steppingStone("/now", 2).d).not.toBe(a.d);
+    expect(a.d).toMatch(/^M[\d.]+ [\d.]+(L[\d.]+ [\d.]+)+Z$/);
+  });
+
+  it("sets stones to alternate sides of the path", () => {
+    const left = steppingStone("/a", 0).shift;
+    const right = steppingStone("/a", 1).shift;
+    expect(Math.sign(left)).not.toBe(Math.sign(right));
+  });
+});
+
+describe("seal letters", () => {
+  it("cuts the first letters of the first two words", () => {
+    expect(sealLetters("Ada Lovelace")).toBe("AL");
+    expect(sealLetters("  ada   byron lovelace ")).toBe("AB");
+    expect(sealLetters("Plato")).toBe("P");
+    expect(sealLetters("")).toBe("·");
+  });
+});
