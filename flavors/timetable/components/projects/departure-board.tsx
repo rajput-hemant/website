@@ -29,8 +29,6 @@ export type DepartureBoardProps = {
   title: string;
   /** A last row pointing at the full board. */
   more?: { href: string; label: string };
-  /** Turn the count on 3D flap modules (the full board). */
-  counter?: boolean;
   id?: string;
   className?: string;
 };
@@ -45,7 +43,6 @@ export function DepartureBoard({
   total,
   title,
   more,
-  counter,
   id,
   className,
 }: DepartureBoardProps) {
@@ -69,9 +66,6 @@ export function DepartureBoard({
               size="sm"
               signal
             />
-            {counter ? (
-              <SceneView id="counter" className="absolute inset-0" />
-            ) : null}
           </b>{" "}
           of {total} shown
         </span>
@@ -240,7 +234,7 @@ export function DepartureLegend({
       <SceneView
         id="signal"
         poster={<SignalPoster />}
-        className="h-24 w-12 flex-none"
+        className="h-32 w-16 flex-none"
       />
       {legend}
     </div>

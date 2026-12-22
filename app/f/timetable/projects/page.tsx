@@ -117,7 +117,6 @@ export default async function ProjectsPage() {
                   title="All departures, by year started"
                   projects={byYear}
                   total={projects.length}
-                  counter
                 />
                 <DepartureLegend signal className="mt-5" />
               </>

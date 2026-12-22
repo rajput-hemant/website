@@ -21,11 +21,42 @@ test.describe("timetable: the network", () => {
     await gotoSettled(page, "/projects");
     const map = page.getByRole("region", { name: /Project network map/ });
     await expect(map).toBeVisible();
-    await page.getByRole("button", { name: "Departures" }).click();
+    await page.getByRole("radio", { name: "Departures" }).click();
     await expect(map).toBeHidden();
     await expect(page.locator("#board")).toBeVisible();
-    await page.getByRole("button", { name: "Network map" }).click();
+    await expect(page).toHaveURL(/#departures$/);
+    await page.getByRole("radio", { name: "Network map" }).click();
     await expect(map).toBeVisible();
+    await expect(page).not.toHaveURL(/#/);
+  });
+
+  test("the board's count stays printed after switching views", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/projects");
+    const total = await page.locator("[data-station]").count();
+    await page.getByRole("radio", { name: "Departures" }).click();
+    await page.getByRole("radio", { name: "Network map" }).click();
+    await page.getByRole("radio", { name: "Departures" }).click();
+    const count = page.locator("#board [data-board-count]");
+    await expect(count).toBeVisible();
+    await expect(count).toContainText(String(total));
+    const flap = count.locator("[data-flap]").first();
+    await expect(flap).toBeVisible();
+    await expect(flap).toHaveCSS("opacity", "1");
+  });
+
+  test("#departures opens the board, and arrows move the switch", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/projects#departures");
+    const departures = page.getByRole("radio", { name: "Departures" });
+    await expect(departures).toHaveAttribute("aria-checked", "true");
+    await departures.focus();
+    await page.keyboard.press("ArrowLeft");
+    const map = page.getByRole("radio", { name: "Network map" });
+    await expect(map).toHaveAttribute("aria-checked", "true");
+    await expect(map).toBeFocused();
   });
 
   test("focusing a station shows its card and keeps it in the frame", async ({
