@@ -67,18 +67,6 @@ export function SignaturesPoster({ solid }: { solid: readonly boolean[] }) {
   );
 }
 
-export function PadPoster() {
-  return svg(
-    "0 0 48 48",
-    <g className={LINE}>
-      <rect className="fill-shade" x="5" y="30" width="38" height="8" />
-      <rect className="fill-blue" x="9" y="28" width="30" height="3" />
-      <path className="fill-shade" d="M22 26h16v-5H22Z" />
-      <path className="fill-ink-soft" d="M28 21h4l1-13h-6Z" />
-    </g>
-  );
-}
-
 export function RollerPoster() {
   return svg(
     "0 0 400 40",
@@ -160,17 +148,6 @@ export function PlatesPoster() {
       <rect className="fill-blue" x="34" y="28" width="90" height="62" />
       <rect className="fill-pink" x="48" y="36" width="90" height="62" />
     </g>
-  );
-}
-
-export function PinsPoster() {
-  return svg(
-    "0 0 400 40",
-    <g className={LINE}>
-      <circle className="fill-ink" cx="24" cy="22" r="5" />
-      <circle className="fill-ink" cx="376" cy="22" r="5" />
-    </g>,
-    "xMidYMid"
   );
 }
 

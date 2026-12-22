@@ -1,4 +1,4 @@
-import { PAD_VIEWS, padView, VIEW } from "@/flavors/press/lib/scene/views";
+import { VIEW } from "@/flavors/press/lib/scene/views";
 
 import type { SceneViews } from "@/lib/scene/session";
 
@@ -12,9 +12,7 @@ import { Guillotine } from "./guillotine";
 import { AccentRoller, Lever } from "./lever";
 import { HomeLoupe, ThreadLoupe } from "./loupe";
 import { Chase, Target } from "./owner";
-import { pads } from "./pad";
 import { Pile } from "./pile";
-import { Pins } from "./pins";
 import { Plates } from "./plates";
 import { Rack } from "./rack";
 import { Roller } from "./roller";
@@ -30,15 +28,11 @@ export const pressViews: SceneViews = {
   [VIEW.loupe]: () => <HomeLoupe />,
   [VIEW.stamp]: () => <Stamp />,
   [VIEW.signatures]: () => <Signatures />,
-  ...Object.fromEntries(
-    Array.from({ length: PAD_VIEWS }, (_, i) => [padView(i), pads(i)])
-  ),
   [VIEW.roller]: () => <Roller />,
   [VIEW.pile]: () => <Pile />,
   [VIEW.fountain]: () => <Fountain />,
   [VIEW.years]: () => <Years />,
   [VIEW.plates]: () => <Plates />,
-  [VIEW.pins]: () => <Pins />,
   [VIEW.tins]: () => <Tins />,
   [VIEW.books]: () => <Books />,
   [VIEW.guillotine]: () => <Guillotine />,
