@@ -1,0 +1,165 @@
+import { expect, test } from "@playwright/test";
+
+import { projects } from "@/content/fallback";
+import { projectSections } from "@/lib/data/sections";
+
+import { editionContract } from "./support/edition-contract";
+import { editionFromTestInfo, gotoSettled } from "./support/site";
+
+// The shared showcase contract, held to the console's own ProjectList.
+editionContract("surface", { listSelector: "[data-project-list]" });
+
+test.describe("surface: the console", () => {
+  test.beforeEach(({}, testInfo) => {
+    test.skip(
+      editionFromTestInfo(testInfo) !== "surface",
+      "runs on the surface projects"
+    );
+  });
+
+  test("a project's preset number is its strip's number on the console", async ({
+    page,
+  }) => {
+    test.slow();
+    for (const [i, project] of projects.slice(0, 3).entries()) {
+      await gotoSettled(page, "/projects");
+      const strip = page.locator(`#project-${project.slug}`);
+      await expect(strip).toHaveAttribute("data-index", String(i));
+      await gotoSettled(page, `/projects/${project.slug}`);
+      await expect(
+        page.getByText(
+          `Preset ${String(i + 1).padStart(2, "0")} of ${String(projects.length).padStart(2, "0")}`
+        )
+      ).toBeVisible();
+    }
+  });
+
+  test("Mute groups take strips out and say how many are live", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/projects");
+    const archived = projects.filter((p) => p.status === "archived");
+    const status = page.getByRole("status").filter({ hasText: "live" });
+    await expect(status).toHaveText(
+      `${projects.length} of ${projects.length} live`
+    );
+    const mute = page.getByRole("button", { name: "Mute Archived" });
+    await mute.click();
+    await expect(mute).toHaveAttribute("aria-pressed", "true");
+    await expect(status).toHaveText(
+      `${projects.length - archived.length} of ${projects.length} live`
+    );
+    for (const project of archived) {
+      await expect(page.locator(`#project-${project.slug}`)).toHaveAttribute(
+        "data-muted",
+        ""
+      );
+    }
+    // A muted strip is dimmed, never removed: its link still opens it.
+    const first = archived[0];
+    if (first) {
+      await expect(
+        page.locator(`#project-${first.slug} a[data-project-link]`)
+      ).toBeVisible();
+    }
+    await mute.click();
+    await expect(status).toHaveText(
+      `${projects.length} of ${projects.length} live`
+    );
+  });
+
+  test("the transport locates a section and the page follows", async ({
+    page,
+    isMobile,
+  }) => {
+    const project = projects.find((p) => projectSections(p).length > 1);
+    test.skip(!project, "no project with two or more sections");
+    if (!project) return;
+    await gotoSettled(page, `/projects/${project.slug}`);
+    const locate = page.getByRole("list", { name: "Locate" });
+    const keys = locate.getByRole("link");
+    const count = await keys.count();
+    expect(count).toBeGreaterThan(1);
+    await keys.nth(count - 1).click();
+    await expect(keys.nth(count - 1)).toHaveAttribute(
+      "aria-current",
+      "location"
+    );
+    const id = (await keys.nth(count - 1).getAttribute("href"))?.slice(1);
+    expect(id).toBeTruthy();
+    await expect(page.locator(`#${id}`)).toBeInViewport();
+    if (!isMobile) {
+      await page.getByRole("button", { name: "Previous section" }).click();
+      await expect(keys.nth(count - 2)).toHaveAttribute(
+        "aria-current",
+        "location"
+      );
+    }
+    // The jog is a native range: the keyboard scrubs the notes too.
+    const jog = page.getByRole("slider", { name: "Jog" });
+    await jog.focus();
+    await page.keyboard.press("Home");
+    await expect(keys.first()).toHaveAttribute("aria-current", "location");
+  });
+
+  test("plugging a skill lights every project that lists it", async ({
+    page,
+  }) => {
+    const skill = "TypeScript";
+    const using = projects.filter((p) => p.stack.includes(skill));
+    expect(using.length).toBeGreaterThan(0);
+    await gotoSettled(page, "/about");
+    const jack = page.getByRole("button", { name: skill, exact: true });
+    await jack.click();
+    await expect(jack).toHaveAttribute("aria-pressed", "true");
+    for (const project of using) {
+      await expect(
+        page.locator(
+          `.patch-output[data-lit] a[href="/projects/${project.slug}"]`
+        )
+      ).toBeAttached();
+    }
+    await expect(
+      page.getByRole("status").filter({ hasText: "patched" })
+    ).toContainText(`${using.length} project`);
+    await jack.click();
+    await expect(jack).toHaveAttribute("aria-pressed", "false");
+    await expect(page.locator(".patch-output[data-lit]")).toHaveCount(0);
+  });
+
+  test("the select bank along the bottom links every channel", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/work");
+    const bank = page.getByRole("navigation", {
+      name: "Channels",
+      exact: true,
+    });
+    await expect(bank).toBeVisible();
+    await expect(bank.locator('a[href="/work"]')).toHaveAttribute(
+      "aria-current",
+      "page"
+    );
+  });
+
+  test("on a phone no page is wider than the screen", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, "phones lay out to their content's width");
+    test.slow();
+    const width = page.viewportSize()?.width ?? 0;
+    for (const path of [
+      "/",
+      "/projects",
+      `/projects/${projects[0]?.slug ?? ""}`,
+      "/about",
+      "/now",
+      "/work",
+    ]) {
+      await gotoSettled(page, path);
+      // A wider page makes a phone zoom out, so innerWidth grows past the screen.
+      expect(await page.evaluate(() => window.innerWidth), path).toBe(width);
+    }
+  });
+});
