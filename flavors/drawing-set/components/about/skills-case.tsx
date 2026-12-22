@@ -1,43 +1,98 @@
-import { Schedule } from "@/flavors/drawing-set/components/ui";
+import { dwgLabel } from "@/flavors/drawing-set/components/projects/sheet";
 
-import type { SkillGroup } from "@/lib/data/types";
+import type { Project, SkillGroup } from "@/lib/data/types";
+
+import { skillUse } from "./skills-matrix";
 
 /** A, B, C... the item mark for a row within its group's schedule. */
 const mark = (index: number) => String.fromCharCode(65 + (index % 26));
 
 /**
- * Skills as drawing schedules: one table per group, an item mark and the
- * skill, the way a set schedules its door or finish types. Each group is a
- * card in the about drawer; the card names its schedule and scrolls to it.
- * The schedules flow in balanced columns (a long group would otherwise hold
- * its grid row open), each headed by its group's name, at a tighter row
- * pitch than the project register so 38 skills read as one sheet.
+ * Skills as a finish schedule: one table per group, an item mark and the
+ * skill, then a column per drawing (the projects, in register order) with a
+ * tick where that drawing's stack uses the item, and the count, the way a
+ * set cross-references each finish to the sheets it appears on. The ticks
+ * come only from the projects' own stacks; an item no drawing uses is
+ * scheduled with an empty row, which is a fact too.
  */
-export function SkillsSchedule({ groups }: { groups: SkillGroup[] }) {
+export function SkillsSchedule({
+  groups,
+  projects,
+}: {
+  groups: SkillGroup[];
+  projects: Pick<Project, "slug" | "name" | "stack">[];
+}) {
   return (
-    <div data-scene-section className="gap-x-10 sm:columns-2 lg:columns-4">
-      {groups.map((group) => (
-        <div
-          key={group.id}
-          id={`skills-${group.id}`}
-          data-scene-item={`schedule:${group.id}`}
-          data-scene-href={`#skills-${group.id}`}
-          data-scene-label={group.title}
-          className="mb-10 break-inside-avoid"
-        >
-          <Schedule
-            caption={group.title}
-            columns={[
-              { key: "mark", label: "Mark", className: "w-12 py-2.5 sm:w-14" },
-              { key: "item", label: group.title, className: "py-2.5" },
-            ]}
-            rows={group.items.map((item, index) => ({
-              mark: mark(index),
-              item,
-            }))}
-          />
-        </div>
-      ))}
+    <div data-scene-section className="gap-x-12 lg:columns-2">
+      {groups.map((group) => {
+        const use = skillUse(group.items, projects);
+        return (
+          <div
+            key={group.id}
+            id={`skills-${group.id}`}
+            data-scene-item={`schedule:${group.id}`}
+            data-scene-href={`#skills-${group.id}`}
+            data-scene-label={group.title}
+            className="mb-10 break-inside-avoid"
+          >
+            {/* Focusable, so the schedule scrolls by keyboard where it is wider than a phone. */}
+            <div
+              role="region"
+              aria-label={`${group.title} schedule`}
+              tabIndex={0}
+              className="relative overflow-x-auto focus-visible:outline-2 focus-visible:outline-accent"
+            >
+              <table className="finish-schedule">
+                <caption>
+                  <span className="text-ink">{group.title}</span>
+                  <span>{group.items.length} items</span>
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Mark</th>
+                    <th scope="col">{group.title}</th>
+                    {projects.map((project, i) => (
+                      <th key={project.slug} scope="col" className="dwg">
+                        <span aria-hidden>
+                          {String(i + 1).padStart(2, "0")}
+                        </span>
+                        <span className="sr-only">
+                          {dwgLabel(i + 1)}, {project.name}
+                        </span>
+                      </th>
+                    ))}
+                    <th scope="col" className="count">
+                      Used
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {group.items.map((item, index) => {
+                    const ticks = use.get(item) ?? [];
+                    const count = ticks.filter(Boolean).length;
+                    return (
+                      <tr key={item} data-used={count > 0 || undefined}>
+                        <td className="mark">{mark(index)}</td>
+                        <th scope="row">{item}</th>
+                        {ticks.map((on, i) => (
+                          <td key={projects[i]?.slug ?? i} className="dwg">
+                            {on ? (
+                              <span className="tick">
+                                <span className="sr-only">used</span>
+                              </span>
+                            ) : null}
+                          </td>
+                        ))}
+                        <td className="count">{count > 0 ? count : "-"}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        );
+      })}
     </div>
   );
 }

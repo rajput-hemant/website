@@ -2,6 +2,7 @@ import type * as React from "react";
 import { cn } from "@/flavors/drawing-set/lib/utils";
 
 import { RedlineToggle } from "./redline-toggle";
+import { SheetTabsHold } from "./sheet-tabs-hold";
 
 export type SetSheet = {
   /** The sheet code, e.g. "A-101"; also its fragment id, lower-cased. */
@@ -58,6 +59,7 @@ export function SheetSet({
           </ol>
         </nav>
         <RedlineToggle />
+        <SheetTabsHold />
       </div>
       <div className="sheet-panels">
         {sheets.map((sheet, i) => (

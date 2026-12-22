@@ -9,7 +9,13 @@ import { Container } from "@/flavors/drawing-set/components/ui";
 import { sheetFor, sheetTotal } from "@/flavors/drawing-set/content";
 
 import { sitePage } from "@/content/site";
-import { getChangelog, getEducation, getProfile, getSkills } from "@/lib/data";
+import {
+  getChangelog,
+  getEducation,
+  getProfile,
+  getProjects,
+  getSkills,
+} from "@/lib/data";
 import { formatRevision } from "@/lib/format";
 import { pageMetadata } from "@/lib/metadata";
 
@@ -21,11 +27,12 @@ export function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function AboutPage() {
-  const [profile, skills, education, changelog] = await Promise.all([
+  const [profile, skills, education, changelog, projects] = await Promise.all([
     getProfile(),
     getSkills(),
     getEducation(),
     getChangelog(),
+    getProjects(),
   ]);
   const rev = changelog[0] ? formatRevision(changelog[0].date) : "-";
 
@@ -43,7 +50,7 @@ export default async function AboutPage() {
         />
 
         {/* One sheet: general notes beside education, the skills schedule across, the title block bottom right. */}
-        <div className="mt-14 grid border border-line-strong md:mt-20 lg:grid-cols-12">
+        <div className="mt-14 grid grid-cols-1 border border-line-strong md:mt-20 lg:grid-cols-12">
           <section
             aria-labelledby="general-notes"
             className="p-5 sm:p-8 lg:col-span-7 lg:p-10"
@@ -74,10 +81,11 @@ export default async function AboutPage() {
               className="border-t border-line-strong p-5 sm:p-8 lg:col-span-12 lg:p-10"
             >
               <h2 id="skills" className={heading}>
-                <span className="text-accent">03</span> Skills schedule
+                <span className="text-accent">03</span> Finish schedule: skills
+                against drawings
               </h2>
               <div className="mt-6">
-                <SkillsSchedule groups={skills} />
+                <SkillsSchedule groups={skills} projects={projects} />
               </div>
             </section>
           )}
