@@ -9,7 +9,7 @@ import { editionFromTestInfo, gotoSettled } from "./support/site";
 editionContract("herbarium", { listSelector: "[data-project-list]" });
 
 test.describe("herbarium: the key, the sheet and the cabinet", () => {
-  test.beforeEach((_, testInfo) => {
+  test.beforeEach(({}, testInfo) => {
     test.skip(
       editionFromTestInfo(testInfo) !== "herbarium",
       "runs on the herbarium projects"

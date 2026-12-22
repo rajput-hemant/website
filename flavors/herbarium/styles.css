@@ -1678,6 +1678,11 @@
     border: 1px solid var(--color-line-strong);
   }
 
+  /* Labels on the cabinet's shade read in the softer ink, for contrast. */
+  :is(.box-end, .box-front, .bed__ground) .label {
+    color: var(--color-soft);
+  }
+
   .box-end__label {
     display: grid;
     gap: 0.25rem;

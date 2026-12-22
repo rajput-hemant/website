@@ -107,6 +107,20 @@ export function DeepSheet({
   React.useLayoutEffect(() => {
     sceneStore.setState({ board: sheet.board });
   }, [sheet.board]);
+  // A press on a pin is a click on its link, not the start of a drag: the
+  // mount captures its pointers, which would take the click from the pin.
+  React.useEffect(() => {
+    const layer = pinsRef.current;
+    if (!layer) return;
+    const keep = (event: PointerEvent) => {
+      if (event.target instanceof Element && event.target.closest(".det-pin")) {
+        event.stopPropagation();
+      }
+    };
+    layer.addEventListener("pointerdown", keep);
+    return () => layer.removeEventListener("pointerdown", keep);
+  }, []);
+
   // Every other sheet is seen whole.
   React.useEffect(() => resetLens, []);
 

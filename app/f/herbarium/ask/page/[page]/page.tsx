@@ -52,7 +52,7 @@ export default async function AskListPage({
                 <p className="label">Correspondence shelf</p>
                 <h1 className="box-front__title">
                   Box <span className="figures">{page}</span>
-                  <span className="text-faint"> of {pageCount}</span>
+                  <span className="text-soft"> of {pageCount}</span>
                 </h1>
                 <p className="box-front__range figures">
                   Letters {String(newest).padStart(3, "0")} to{" "}
