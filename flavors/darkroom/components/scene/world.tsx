@@ -1,4 +1,9 @@
 import * as React from "react";
+import {
+  enlargement,
+  enlargerHeight,
+  subscribeEnlarger,
+} from "@/flavors/darkroom/lib/scene/enlarger";
 import { poseFor, type Pose } from "@/flavors/darkroom/lib/scene/poses";
 import {
   composePrint,
@@ -36,7 +41,7 @@ import {
 import { kick, motionOn, settle, tween } from "@/lib/scene/clock";
 import { tokenColor, watchTheme } from "@/lib/scene/colors";
 import type { Posable } from "@/lib/scene/inspect";
-import { clamp } from "@/lib/scene/math";
+import { clamp, dampKey } from "@/lib/scene/math";
 import { releaseGpu } from "@/lib/scene/release";
 import { input, sceneStore, type SceneState } from "@/lib/scene/store";
 import { SceneMonitor } from "@/components/semantic/scene/scene-monitor";
@@ -71,7 +76,9 @@ void main() {
 /*
  * The print develops from blank paper: each texel darkens once the
  * developer time passes its lightness, so shadows come up first. The
- * liquid's height field bends the print underneath it.
+ * liquid's height field bends the print underneath it. The safelight tints
+ * by luminance rather than multiplying every channel, so the print keeps
+ * its tonal range, and the lamp leaves a hot spot with darker corners.
  */
 const FRAGMENT = /* glsl */ `
 uniform sampler2D uTex;
@@ -79,6 +86,9 @@ uniform sampler2D uH;
 uniform float uT;
 uniform vec3 uPaper;
 uniform vec3 uLight;
+uniform float uTint;
+uniform vec2 uLamp;
+uniform float uZoom;
 uniform vec2 uS;
 varying vec2 vUv;
 void main() {
@@ -88,14 +98,28 @@ void main() {
     texture2D(uH, lv + vec2(e, 0.0)).r - texture2D(uH, lv - vec2(e, 0.0)).r,
     texture2D(uH, lv + vec2(0.0, e)).r - texture2D(uH, lv - vec2(0.0, e)).r
   );
-  vec3 t = texture2D(uTex, vUv + g * 0.05).rgb;
+  // The enlarger head raised crops into the middle of the frame.
+  vec2 pv = (vUv - 0.5) / uZoom + 0.5;
+  vec3 t = texture2D(uTex, pv + g * 0.05).rgb;
   float l = dot(t, vec3(0.299, 0.587, 0.114));
   float d = clamp(uT * 2.0 - l, 0.0, 1.0);
-  gl_FragColor = vec4(mix(uPaper, t, d) * uLight, 1.0);
+  vec3 c = mix(uPaper, t, d);
+  float y = dot(c, vec3(0.299, 0.587, 0.114));
+  vec3 lit = mix(c, y * uLight, uTint) * 0.86;
+  float r = distance(vUv * vec2(1.5625, 1.0), uLamp * vec2(1.5625, 1.0));
+  float fall = mix(1.0, 0.6, smoothstep(0.12, 1.05, r));
+  gl_FragColor = vec4(lit * fall, 1.0);
   #include <colorspace_fragment>
 }`;
 
-type Tones = Record<PrintShape["tone"], string> & { paper: string };
+type Tones = Record<PrintShape["tone"], string> & {
+  paper: string;
+  /** The grease ring as it reads on the print: the wax pressed darker. */
+  wax: string;
+};
+
+const wax = new Color();
+const waxDark = new Color();
 
 const readTones = (): Tones => ({
   paper: tokenColor("--color-scene-paper", "#ffe9dc"),
@@ -104,6 +128,10 @@ const readTones = (): Tones => ({
   lo: tokenColor("--color-img-lo", "#1a0c08"),
   black: tokenColor("--color-strip", "#070303"),
   grease: tokenColor("--color-grease", "#ffb26b"),
+  wax: wax
+    .set(tokenColor("--color-grease", "#ffb26b"))
+    .lerp(waxDark.set(tokenColor("--color-strip", "#070303")), 0.35)
+    .getStyle(),
 });
 
 /** The print's texture: the poster's shapes, painted with rects, arcs and paths only (no canvas text). */
@@ -142,8 +170,8 @@ function createPrint() {
           g.fill();
           break;
         case "ring":
-          g.strokeStyle = tones.grease;
-          g.lineWidth = 5;
+          g.strokeStyle = tones.wax;
+          g.lineWidth = 8;
           g.ellipse(shape.cx, shape.cy, shape.rx, shape.ry, 0, 0, Math.PI * 2);
           g.stroke();
           break;
@@ -225,6 +253,9 @@ export function createWorld(inspect: InspectFrame) {
 
   const print = createPrint();
   const uT = { value: 0 };
+  // The enlarger head (project pages only): eased to the control's value.
+  const uZoom = { value: 1 };
+  const zoom = { value: 1 };
   const uPaper = new Color();
   const uLight = new Color();
   const paperMat = new ShaderMaterial({
@@ -234,6 +265,10 @@ export function createWorld(inspect: InspectFrame) {
       uT,
       uPaper: { value: uPaper },
       uLight: { value: uLight },
+      uTint: { value: 0.6 },
+      uZoom,
+      // The lamp stands over the tray's far left corner.
+      uLamp: { value: new Vector2(0.3, 0.28) },
       uS: { value: new Vector2(PW / LW, PH / LD) },
     },
     vertexShader: VERTEX,
@@ -263,6 +298,8 @@ export function createWorld(inspect: InspectFrame) {
   const colours = () => {
     tones = readTones();
     trayMat.color.set(tokenColor("--color-scene-tray", "#4a1a12"));
+    trayMat.emissive.set(tokenColor("--color-scene-glow", "#000000"));
+    trayMat.emissiveIntensity = 0.32;
     uPaper.set(tones.paper);
     uLight.set(tokenColor("--color-scene-light", "#ff5a3c"));
     hemi.color.set(tokenColor("--color-scene-sky", "#ff3b1f"));
@@ -301,7 +338,9 @@ export function createWorld(inspect: InspectFrame) {
       sync(state);
       kick();
     });
+    const offEnlarger = subscribeEnlarger(() => kick());
     return () => {
+      offEnlarger();
       offStore();
       offTheme();
       releaseGpu(root);
@@ -322,6 +361,10 @@ export function createWorld(inspect: InspectFrame) {
   let lz = 99;
   let wasDragging = false;
   let dragSide = 0;
+  let tick = 0;
+  // The rig's turn eases to each page's yaw instead of snapping to it.
+  const yaw = { value: pose.yaw };
+  let framedAspect = 0;
 
   const drop = (x: number, z: number, a: number, now: number) => {
     if (!motionOn()) return;
@@ -361,9 +404,11 @@ export function createWorld(inspect: InspectFrame) {
       heights[((GY - iy) * (GX + 1) + ix) * 4] = clamp(128 + h * 90, 0, 255);
     }
     pos.needsUpdate = true;
-    geo.computeVertexNormals();
-    heightTex.needsUpdate = true;
     flat = ripples.length === 0;
+    // Normals every other frame are enough for the glint; the last one settles flat.
+    tick = (tick + 1) % 2;
+    if (tick === 0 || flat) geo.computeVertexNormals();
+    heightTex.needsUpdate = true;
   }
 
   function frame(
@@ -384,16 +429,27 @@ export function createWorld(inspect: InspectFrame) {
 
     // A drag, pinch or key turns the turntable round the route's pose.
     const busy = inspect(turntable, delta);
-    rig.rotation.set(0, pose.yaw, 0);
+    let turning = false;
+    if (live) turning = dampKey(yaw, "value", pose.yaw, 0.1, delta);
+    else yaw.value = pose.yaw;
+    rig.rotation.set(0, yaw.value, 0);
     turntable.updateMatrixWorld(true);
 
+    // The camera only moves when the slot's shape changes.
     const aspect = width / Math.max(1, height);
-    const distance = Math.max(7.4, 5.6 / (0.536 * aspect));
-    camera.fov = FOV;
-    camera.aspect = aspect;
-    camera.position.set(0, distance * 0.94, distance * 0.34);
-    camera.lookAt(0, 0, 0.05);
-    camera.updateProjectionMatrix();
+    if (
+      aspect !== framedAspect ||
+      camera.aspect !== aspect ||
+      camera.fov !== FOV
+    ) {
+      framedAspect = aspect;
+      const distance = Math.max(7.4, 5.6 / (0.536 * aspect));
+      camera.fov = FOV;
+      camera.aspect = aspect;
+      camera.position.set(0, distance * 0.94, distance * 0.34);
+      camera.lookAt(0, 0, 0.05);
+      camera.updateProjectionMatrix();
+    }
 
     // Moving over the liquid drops a ripple, at most every 70ms and 0.18 apart.
     if (
@@ -415,7 +471,14 @@ export function createWorld(inspect: InspectFrame) {
       }
     }
     if (ripples.length || !flat) waves(now);
-    const moving = busy || ripples.length > 0;
+    // Only an enlargement sits under the enlarger; every other print lies flat.
+    const zoomTo =
+      pose.print === "enlargement" ? enlargement(enlargerHeight()) : 1;
+    let zooming = false;
+    if (live) zooming = dampKey(zoom, "value", zoomTo, 0.16, delta);
+    else zoom.value = zoomTo;
+    uZoom.value = zoom.value;
+    const moving = busy || turning || zooming || ripples.length > 0;
 
     uT.value = develop.value;
     settle(moving);

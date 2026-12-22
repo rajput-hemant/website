@@ -3,7 +3,9 @@ import {
   development,
   edgeCodes,
   filmRoll,
+  rollColumns,
   rollStrip,
+  sheetLayout,
 } from "@/flavors/darkroom/lib/roll";
 import { describe, expect, it } from "vitest";
 
@@ -112,5 +114,48 @@ describe("film roll", () => {
     ]);
     expect(frames[0]?.current).toBe(true);
     expect(frames[1]?.months).toBe(16);
+  });
+});
+
+describe("roll columns", () => {
+  it("sizes each frame by tenure, oldest first, with a floor for short roles", () => {
+    const frames = filmRoll(
+      [
+        role({ company: "New", startDate: "2026-01-01" }),
+        role({
+          company: "Old",
+          startDate: "2024-06-01",
+          endDate: "2025-09-01",
+        }),
+        role({
+          company: "Brief",
+          startDate: "2025-10-01",
+          endDate: "2025-11-01",
+        }),
+      ],
+      new Date(2026, 8, 27)
+    );
+    expect(rollColumns(frames)).toBe(
+      "minmax(8.5rem,16fr) minmax(8.5rem,6fr) minmax(8.5rem,9fr)"
+    );
+  });
+});
+
+describe("sheet layout", () => {
+  it("cuts strips as evenly as it can and closes the last with blank film", () => {
+    expect(sheetLayout(9)).toEqual({
+      strip: 5,
+      blank: { phone: 0, wide: 1 },
+    });
+    expect(sheetLayout(13)).toEqual({
+      strip: 5,
+      blank: { phone: 2, wide: 2 },
+    });
+    expect(sheetLayout(12).strip).toBe(6);
+  });
+
+  it("runs a short roll on one strip", () => {
+    expect(sheetLayout(4)).toEqual({ strip: 4, blank: { phone: 2, wide: 0 } });
+    expect(sheetLayout(0).strip).toBe(1);
   });
 });

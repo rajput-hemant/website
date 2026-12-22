@@ -4,9 +4,9 @@ import { notFound } from "next/navigation";
 import { ExperimentStage } from "@/flavors/darkroom/components/lab/experiment-stage";
 import { posters } from "@/flavors/darkroom/components/lab/experiments";
 import { Page } from "@/flavors/darkroom/components/site/page";
+import { TitleRow } from "@/flavors/darkroom/components/site/title-row";
 import { Container } from "@/flavors/darkroom/components/ui/container";
 import { actionLinkClass } from "@/flavors/darkroom/components/ui/link-class";
-import { PageHeader } from "@/flavors/darkroom/components/ui/page-header";
 
 import { getLabExperiment, labExperiments } from "@/content/lab";
 import { sitePage } from "@/content/site";
@@ -44,15 +44,19 @@ export default async function LabExperimentPage({ params }: Props) {
 
   return (
     <Page>
-      <PageHeader
-        frame="03"
+      <TitleRow
+        frame="▸03"
         kicker={`Test strip ${pad2(n)}`}
         title={experiment.title}
-        lede={experiment.description}
-        scene={null}
-      >
-        <p className="mt-6 edge">{experiment.tags.join(" / ")}</p>
-      </PageHeader>
+        lede={
+          <>
+            {experiment.description}
+            <span className="mt-3 block edge">
+              {experiment.tags.join(" / ")}
+            </span>
+          </>
+        }
+      />
       <Container className="mt-12">
         <ExperimentStage
           slug={experiment.slug}

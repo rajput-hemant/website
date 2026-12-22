@@ -1,0 +1,312 @@
+"use client";
+
+import * as React from "react";
+import Link from "next/link";
+import {
+  readMarks,
+  serverMarks,
+  subscribeMarks,
+  toggleMark,
+  writeMarks,
+} from "@/flavors/darkroom/lib/marks";
+import { cn } from "@/flavors/darkroom/lib/utils";
+
+import { pad2 } from "@/lib/pad2";
+import { forwardTypes } from "@/lib/showcase/view-transition";
+import { projectHref } from "@/components/semantic/showcase/project-list";
+import { useCoarsePointer } from "@/components/semantic/use-media-query";
+
+export type LoupeFrame = {
+  slug: string;
+  n: number;
+  name: string;
+  tagline: string;
+  year: number | null;
+  word: string;
+  meaning: string;
+  stack: readonly string[];
+};
+
+/** How much the loupe magnifies. */
+const POWER = 2.4;
+
+const typing = (target: EventTarget | null) =>
+  target instanceof HTMLElement &&
+  (target.isContentEditable ||
+    /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
+
+/**
+ * The loupe over the contact sheet. A copy of the sheet, magnified about the
+ * loupe's centre and clipped to a circle, rides over the real one, so what
+ * you see through the glass is the sheet itself, not a picture of it (the
+ * copy is inert and hidden from assistive tech). It follows a fine pointer,
+ * jumps to the frame keyboard focus is on, and on touch becomes a mode you
+ * switch on: then a drag moves it and a tap picks a frame instead of
+ * opening it. Beside the sheet, the frame under the glass is written up,
+ * with a link to open it and the cross (`x`) that marks it as one of the
+ * reader's own selects. Positions are CSS variables set in a frame, so
+ * moving the loupe never renders React.
+ */
+export function Loupe({
+  frames,
+  className,
+  children,
+}: {
+  frames: readonly LoupeFrame[];
+  className?: string;
+  children: React.ReactNode;
+}) {
+  const wrapRef = React.useRef<HTMLDivElement>(null);
+  const viewRef = React.useRef<HTMLDivElement>(null);
+  const [slug, setSlug] = React.useState<string | null>(null);
+  const [touchMode, setTouchMode] = React.useState(false);
+  const coarse = useCoarsePointer();
+  const marks = React.useSyncExternalStore(
+    subscribeMarks,
+    readMarks,
+    serverMarks
+  );
+  const current = frames.find((frame) => frame.slug === slug) ?? null;
+  const crossed = current ? marks.includes(current.slug) : false;
+
+  const cross = React.useCallback((target: string) => {
+    writeMarks(toggleMark(readMarks(), target));
+  }, []);
+
+  // The reader's crosses on the real frames, then a fresh copy under the glass.
+  React.useEffect(() => {
+    const wrap = wrapRef.current;
+    const view = viewRef.current;
+    if (!wrap || !view) return;
+    for (const item of wrap.querySelectorAll<HTMLElement>("[data-project]")) {
+      const marked = marks.includes(item.dataset.slug ?? "");
+      if (marked) item.dataset.crossed = "";
+      else delete item.dataset.crossed;
+    }
+    const paper = wrap.querySelector(".sheet-paper");
+    if (!paper) return;
+    const copy = paper.cloneNode(true);
+    if (copy instanceof HTMLElement) {
+      for (const el of [copy, ...copy.querySelectorAll<HTMLElement>("*")]) {
+        el.removeAttribute("id");
+        el.removeAttribute("data-latent");
+        el.removeAttribute("data-develop");
+        el.style.removeProperty("view-transition-name");
+      }
+      view.replaceChildren(copy);
+    }
+  }, [marks]);
+
+  // Following the pointer and focus, one style write per frame.
+  React.useEffect(() => {
+    const wrap = wrapRef.current;
+    if (!wrap) return;
+    let raf = 0;
+    let x = 0;
+    let y = 0;
+    const place = () => {
+      raf = 0;
+      wrap.style.setProperty("--lx", `${x}px`);
+      wrap.style.setProperty("--ly", `${y}px`);
+    };
+    const moveTo = (nx: number, ny: number) => {
+      x = nx;
+      y = ny;
+      if (!raf) raf = requestAnimationFrame(place);
+    };
+    const frameAt = (target: EventTarget | null) =>
+      target instanceof Element
+        ? target.closest<HTMLElement>("[data-project]")
+        : null;
+    const show = (on: boolean) => {
+      if (on) wrap.dataset.loupe = "on";
+      else delete wrap.dataset.loupe;
+    };
+
+    const onMove = (event: PointerEvent) => {
+      const touch = event.pointerType === "touch";
+      if (touch && wrap.dataset.touch !== "on") return;
+      const box = wrap.getBoundingClientRect();
+      moveTo(event.clientX - box.left, event.clientY - box.top);
+      show(true);
+      const item = frameAt(
+        touch
+          ? document.elementFromPoint(event.clientX, event.clientY)
+          : event.target
+      );
+      if (item?.dataset.slug) setSlug(item.dataset.slug);
+    };
+    const onLeave = (event: PointerEvent) => {
+      if (event.pointerType === "touch") return;
+      if (!wrap.contains(document.activeElement)) show(false);
+    };
+    const onFocus = (event: FocusEvent) => {
+      const item = frameAt(event.target);
+      if (!item) return;
+      const box = wrap.getBoundingClientRect();
+      const pic = item.querySelector(".frame-pic") ?? item;
+      const r = pic.getBoundingClientRect();
+      moveTo(r.left + r.width / 2 - box.left, r.top + r.height / 2 - box.top);
+      show(true);
+      if (item.dataset.slug) setSlug(item.dataset.slug);
+    };
+    const onBlur = (event: FocusEvent) => {
+      if (
+        event.relatedTarget instanceof Node &&
+        wrap.contains(event.relatedTarget)
+      )
+        return;
+      if (!wrap.matches(":hover") && wrap.dataset.touch !== "on") show(false);
+    };
+    // In touch mode a tap picks the frame under the glass; the notes open it.
+    const onClick = (event: MouseEvent) => {
+      if (wrap.dataset.touch !== "on") return;
+      const item = frameAt(event.target);
+      if (!item) return;
+      event.preventDefault();
+      if (item.dataset.slug) setSlug(item.dataset.slug);
+    };
+
+    wrap.addEventListener("pointermove", onMove);
+    wrap.addEventListener("pointerdown", onMove);
+    wrap.addEventListener("pointerleave", onLeave);
+    wrap.addEventListener("focusin", onFocus);
+    wrap.addEventListener("focusout", onBlur);
+    wrap.addEventListener("click", onClick, true);
+    return () => {
+      cancelAnimationFrame(raf);
+      wrap.removeEventListener("pointermove", onMove);
+      wrap.removeEventListener("pointerdown", onMove);
+      wrap.removeEventListener("pointerleave", onLeave);
+      wrap.removeEventListener("focusin", onFocus);
+      wrap.removeEventListener("focusout", onBlur);
+      wrap.removeEventListener("click", onClick, true);
+    };
+  }, []);
+
+  // `x` crosses the frame under the glass.
+  React.useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "x" && event.key !== "X") return;
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      if (typing(event.target) || !slug) return;
+      const wrap = wrapRef.current;
+      if (wrap?.dataset.loupe !== "on") return;
+      event.preventDefault();
+      cross(slug);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [slug, cross]);
+
+  return (
+    <div
+      className={cn(
+        "grid gap-x-10 gap-y-6 xl:grid-cols-[minmax(0,1fr)_19rem]",
+        className
+      )}
+    >
+      <div
+        ref={wrapRef}
+        data-touch={touchMode ? "on" : undefined}
+        className="loupe-wrap relative min-w-0"
+      >
+        {children}
+        <div aria-hidden className="loupe-lens">
+          <div
+            ref={viewRef}
+            inert
+            className="loupe-view"
+            style={{ scale: String(POWER) }}
+          />
+        </div>
+        <div aria-hidden className="loupe-rim" />
+      </div>
+
+      <aside
+        aria-label="Under the loupe"
+        data-print="hide"
+        className="loupe-notes xl:sticky xl:top-6 xl:self-start"
+      >
+        {coarse ? (
+          <button
+            type="button"
+            aria-pressed={touchMode}
+            data-voice="tongs"
+            onClick={() => {
+              setTouchMode((on) => !on);
+              const wrap = wrapRef.current;
+              if (wrap && touchMode) delete wrap.dataset.loupe;
+            }}
+            className="press mb-4 inline-flex min-h-11 items-center gap-2 rounded-[3px] px-3.5 text-sm font-semibold shadow-[inset_0_0_0_1px_var(--color-line-strong)] aria-pressed:bg-ink aria-pressed:text-ground"
+          >
+            {touchMode ? "Put the loupe down" : "Pick up the loupe"}
+          </button>
+        ) : null}
+        {current ? (
+          <div className="grid gap-3 border-t border-line-strong pt-4">
+            <p className="edge">
+              Frame {pad2(current.n)}
+              {current.year !== null ? ` / ${current.year}` : ""} /{" "}
+              <b className="text-ink">{current.word}</b>{" "}
+              {current.meaning.toLowerCase()}
+            </p>
+            <p className="text-[clamp(1.75rem,1.4rem+1vw,2.25rem)] leading-none font-bold tracking-[-0.04em]">
+              {current.name}
+            </p>
+            <p className="text-soft">{current.tagline}</p>
+            {current.stack.length > 0 ? (
+              <p className="edge">{current.stack.join(" · ")}</p>
+            ) : null}
+            <div className="mt-2 flex flex-wrap items-center gap-3">
+              <Link
+                href={projectHref(current.slug)}
+                transitionTypes={forwardTypes()}
+                className="press inline-flex min-h-11 items-center gap-2 rounded-[3px] bg-ink px-4 text-sm font-semibold text-ground fine:hover:bg-grease"
+              >
+                Print it up<span className="sr-only">: {current.name}</span>
+                <span aria-hidden>▸</span>
+              </Link>
+              <button
+                type="button"
+                aria-pressed={crossed}
+                data-voice="tongs"
+                onClick={() => cross(current.slug)}
+                className="press inline-flex min-h-11 items-center gap-2 rounded-[3px] px-3.5 text-sm font-semibold shadow-[inset_0_0_0_1px_var(--color-line-strong)] fine:hover:shadow-[inset_0_0_0_1px_var(--color-ink)]"
+              >
+                {crossed ? "Rub out the cross" : "Cross it as a select"}
+                <span className="sr-only">: {current.name}</span>
+                {coarse ? null : (
+                  <kbd aria-hidden className="edge text-[0.75rem]">
+                    x
+                  </kbd>
+                )}
+              </button>
+            </div>
+          </div>
+        ) : (
+          <p className="border-t border-line-strong pt-4 text-soft">
+            {coarse
+              ? "Pick up the loupe, then drag it over the sheet; a tap chooses a frame."
+              : "Run the loupe over the sheet, or tab through the frames. Press x to cross a frame as one of your selects."}
+          </p>
+        )}
+        <p className="mt-5 edge" aria-live="polite">
+          {marks.length === 0
+            ? "No crosses yet"
+            : `${marks.length} crossed by you, kept in this browser`}
+        </p>
+        {marks.length > 0 ? (
+          <button
+            type="button"
+            data-voice="tongs"
+            onClick={() => writeMarks([])}
+            className="inline-flex min-h-11 items-center text-sm text-soft underline decoration-line-strong underline-offset-[0.25em] fine:hover:text-ink"
+          >
+            Rub them all out
+          </button>
+        ) : null}
+      </aside>
+    </div>
+  );
+}

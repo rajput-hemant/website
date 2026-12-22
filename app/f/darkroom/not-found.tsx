@@ -1,44 +1,70 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Page } from "@/flavors/darkroom/components/site/page";
-import { SceneSlot } from "@/flavors/darkroom/components/site/scene-slot";
+import { Art } from "@/flavors/darkroom/components/ui/art";
 import { Container } from "@/flavors/darkroom/components/ui/container";
-import { pages } from "@/flavors/darkroom/content";
+import { frameNumber, pages } from "@/flavors/darkroom/content";
+import { ROLL, STOCK } from "@/flavors/darkroom/lib/roll";
 
 export const metadata: Metadata = {
   title: "Fogged frame",
   robots: { index: false },
 };
 
-/** A 404 as a frame fogged in the box: nothing came up, but every page on the roll is listed. */
+/**
+ * A 404 as the contact sheet's empty state: light got into the box, so the
+ * frame you asked for came up fogged. Every page on the roll is still on
+ * the strip below it, each a frame you can open.
+ */
 export default function NotFound() {
   return (
     <Page>
-      <Container className="grid gap-x-10 gap-y-10 pt-[clamp(2rem,1rem+4vw,5rem)] lg:grid-cols-12 lg:items-center">
-        <div className="lg:col-span-6">
-          <p className="edge">Fogged frame / 404</p>
-          <h1 className="mt-5 text-display">Nothing came up on this frame</h1>
-          <p className="mt-6 max-w-[40ch] text-lead text-soft">
+      <Container className="pt-[clamp(2rem,1rem+4vw,5rem)]">
+        <div className="grid gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-end">
+          <div>
+            <p className="edge">
+              Roll {ROLL} <span aria-hidden>/</span> Fogged frame{" "}
+              <span aria-hidden>/</span> 404
+            </p>
+            <h1 className="mt-4 text-display">Nothing came up on this frame</h1>
+          </div>
+          <p className="max-w-[40ch] text-lead text-soft lg:pb-3">
             There is no page at this address; light got into the box. Every page
-            on the roll is below.
+            on the roll is still on the strip below.
           </p>
-          <nav aria-label="Pages" className="mt-10">
-            <ul className="grid border-t border-line-strong sm:grid-cols-2 sm:gap-x-6">
-              {pages.map((entry) => (
-                <li key={entry.href}>
-                  <Link
-                    href={entry.href}
-                    className="flex min-h-12 items-center gap-3 border-b border-line text-lead font-semibold transition-colors duration-(--duration-ui) fine:hover:text-grease"
-                  >
-                    <span className="w-8 edge">▸{entry.key.toUpperCase()}</span>
-                    {entry.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </nav>
         </div>
-        <SceneSlot route="notfound" className="w-full lg:col-span-6" />
+
+        <div aria-hidden className="fogged perfs mt-12 px-2 py-6.5">
+          <div className="relative aspect-[3/1] overflow-hidden bg-img-lo sm:aspect-[5/1]">
+            <Art archetype="hills" seed={3} />
+          </div>
+        </div>
+
+        <nav aria-label="Pages on the roll" className="mt-10">
+          <ol className="perfs grid grid-cols-2 gap-1.5 px-2 py-6.5 sm:grid-cols-4">
+            {pages.map((entry) => (
+              <li key={entry.href}>
+                <Link
+                  href={entry.href}
+                  className="grid min-h-24 content-between bg-img-lo p-3 text-img-hi ring-grease transition-shadow duration-(--duration-ui) fine:hover:ring-2"
+                >
+                  <span
+                    aria-hidden
+                    className="edge text-[0.6875rem] text-img-hi opacity-80"
+                  >
+                    {frameNumber(entry.key)} / {entry.job}
+                  </span>
+                  <span className="text-lg leading-none font-bold tracking-[-0.02em]">
+                    {entry.label}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ol>
+          <p aria-hidden className="mt-2 edge text-[0.6875rem]">
+            {STOCK}, fogged in the box
+          </p>
+        </nav>
       </Container>
     </Page>
   );

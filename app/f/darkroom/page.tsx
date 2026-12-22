@@ -25,7 +25,11 @@ import {
   getSkills,
 } from "@/lib/data";
 import { orderProjectsForCatalog } from "@/lib/data/project-order";
+import type { ProjectStatus } from "@/lib/data/types";
 import { pageMetadata } from "@/lib/metadata";
+
+/** The status words printed above the sheet. */
+const LEGEND: ProjectStatus[] = ["maintained", "wip", "archived"];
 
 export async function generateMetadata(): Promise<Metadata> {
   const site = await getSiteIdentity();
@@ -63,12 +67,13 @@ export default async function HomePage() {
       <Container
         as="section"
         aria-labelledby="roll-heading"
-        className="mt-[clamp(4rem,3rem+4vw,7rem)]"
+        className="mt-[clamp(3rem,2rem+3vw,5rem)]"
       >
         <SectionHead
           id="roll-heading"
           kicker={`Roll ${ROLL} / ${experience.length} roles`}
           title="Experience"
+          size="title"
           action={
             <Link href="/work" className={actionLinkClass}>
               The whole roll
@@ -104,7 +109,7 @@ export default async function HomePage() {
           }
         />
         <p className="flex flex-wrap gap-x-7 gap-y-2 pt-3.5 pb-8 edge">
-          {(["maintained", "wip", "archived"] as const).map((status) => (
+          {LEGEND.map((status) => (
             <span key={status}>
               <b className="text-ink">{development[status].word}</b>{" "}
               {development[status].meaning.toLowerCase()}

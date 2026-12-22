@@ -1,17 +1,21 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CopyEmail } from "@/flavors/darkroom/components/site/copy-email";
 import { Page } from "@/flavors/darkroom/components/site/page";
 import { Container } from "@/flavors/darkroom/components/ui/container";
 import { ExternalLink } from "@/flavors/darkroom/components/ui/external-link";
-import { actionLinkClass } from "@/flavors/darkroom/components/ui/link-class";
-import { PageHeader } from "@/flavors/darkroom/components/ui/page-header";
 import { RichText } from "@/flavors/darkroom/components/ui/rich-text";
-import { SectionHead } from "@/flavors/darkroom/components/ui/section-head";
-import { STOCK } from "@/flavors/darkroom/lib/roll";
+import { ROLL, STOCK } from "@/flavors/darkroom/lib/roll";
+import { sleevePage, type SleeveFrame } from "@/flavors/darkroom/lib/sleeve";
 
 import { sitePage } from "@/content/site";
-import { getEducation, getProfile, getSkills } from "@/lib/data";
+import {
+  getEducation,
+  getExperience,
+  getProfile,
+  getProjects,
+  getSkills,
+} from "@/lib/data";
+import { orderProjectsForCatalog } from "@/lib/data/project-order";
 import { pageMetadata } from "@/lib/metadata";
 
 const page = sitePage("/about");
@@ -20,171 +24,213 @@ export function generateMetadata(): Promise<Metadata> {
   return pageMetadata(page);
 }
 
-const years = (start: number | undefined, end: number) =>
-  start && start !== end ? `${start} to ${end}` : String(end);
+const KIND: Record<SleeveFrame["kind"], string> = {
+  school: "School",
+  role: "Role",
+  frame: "Frame",
+};
 
-/** The enlargement, and what's written on its back: the bio, the chemistry on the shelf, the schooling, the address. */
+/**
+ * A page from the negative file: the bio on the binder's index card, then a
+ * glassine sleeve page with one pocket per period of life, its strip of
+ * negatives filed inside and the period written on the pocket in pen.
+ * Pointing at a strip draws it up out of its pocket. The skills are the
+ * chemistry listed on the card, and the address is where to return the file.
+ */
 export default async function AboutPage() {
-  const [profile, skills, education] = await Promise.all([
+  const [profile, skills, education, experience, projects] = await Promise.all([
     getProfile(),
     getSkills(),
     getEducation(),
+    getExperience(),
+    getProjects(),
   ]);
+  const strips = sleevePage(
+    education,
+    experience,
+    orderProjectsForCatalog(projects)
+  );
+  const [first = ""] = profile.name.split(" ");
   const total = skills.reduce((sum, group) => sum + group.items.length, 0);
 
   return (
     <Page>
-      <PageHeader
-        frame="04"
-        kicker="Enlargement"
-        title={page.title}
-        lede={page.description}
-        meta={[
-          { label: "Printed in", value: profile.location },
-          { label: "On the shelf", value: `${total} skills` },
-        ]}
-        scene="about"
-        board="portrait.0"
-      />
-
-      <Container
-        as="section"
-        aria-labelledby="back-heading"
-        className="mt-section"
-      >
-        <div className="rounded-[2px] bg-paper px-[clamp(1.25rem,0.6rem+3vw,4rem)] pt-6 pb-[clamp(2rem,1rem+3vw,4rem)] shadow-sheet">
-          <p aria-hidden className="overflow-hidden edge whitespace-nowrap">
-            {Array.from({ length: 6 }, () => `${STOCK} · fibre based`).join(
-              "   ·   "
-            )}
-          </p>
-          <h2 id="back-heading" className="mt-8 edge">
-            Written on the back
-          </h2>
-          <RichText
-            value={profile.bio}
-            className="mt-5 max-w-[46ch] text-[clamp(1.375rem,1rem+1.2vw,2.125rem)] leading-[1.22] font-medium tracking-[-0.02em]"
-          />
-          <p aria-hidden className="mt-8 -rotate-2 hand text-[1rem]">
-            {profile.name.split(" ")[0]}, roll 26
-          </p>
-        </div>
-      </Container>
-
-      {skills.length > 0 ? (
-        <Container
-          as="section"
-          aria-labelledby="shelf-heading"
-          className="mt-section"
+      <Container className="pt-[clamp(1.5rem,1rem+2vw,3rem)]">
+        <section
+          aria-labelledby="about-title"
+          className="index-card develop-in grid gap-x-12 gap-y-6 rounded-[2px] px-[clamp(1.25rem,0.6rem+3vw,3.5rem)] pt-6 pb-[clamp(1.75rem,1rem+2vw,3rem)] lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]"
         >
-          <SectionHead
-            id="shelf-heading"
-            kicker="On the shelf"
-            title="Skills"
-            aside={`${total} bottles, ${skills.length} shelves`}
-          />
-          <dl className="grid md:grid-cols-[14rem_minmax(0,1fr)] md:gap-x-6">
-            {skills.map((group) => (
-              <div key={group.id} className="contents">
-                <dt className="pt-5 pb-1 text-lead font-semibold md:border-b md:border-line md:py-5">
-                  {group.title}
-                </dt>
-                <dd className="flex flex-wrap gap-x-5 gap-y-2 border-b border-line pt-1 pb-5 md:py-5">
-                  {group.items.map((item) => (
-                    <span key={item} className="text-lead text-soft">
-                      {item}
-                    </span>
-                  ))}
-                </dd>
+          <div>
+            <p className="edge">
+              Negative file <span aria-hidden>/</span> Roll {ROLL}{" "}
+              <span aria-hidden>/</span> {STOCK}
+            </p>
+            <h1 id="about-title" className="mt-4 -ml-[0.04em] text-title">
+              {page.title}
+            </h1>
+            <dl className="mt-8 grid grid-cols-2 gap-x-6 gap-y-3 border-t border-line pt-4">
+              <div>
+                <dt className="edge">Printed in</dt>
+                <dd className="mt-1 font-semibold">{profile.location}</dd>
               </div>
-            ))}
-          </dl>
-        </Container>
-      ) : null}
+              <div>
+                <dt className="edge">On the shelf</dt>
+                <dd className="mt-1 font-semibold">{total} skills</dd>
+              </div>
+            </dl>
+          </div>
+          <div>
+            <h2 className="edge">Written on the card</h2>
+            <RichText
+              value={profile.bio}
+              className="mt-4 max-w-[44ch] text-[clamp(1.25rem,1rem+0.9vw,1.875rem)] leading-[1.25] font-medium tracking-[-0.02em]"
+            />
+            <p aria-hidden className="mt-6 -rotate-2 hand text-[1rem]">
+              {first}, roll {ROLL}
+            </p>
+          </div>
+        </section>
 
-      {education.length > 0 ? (
-        <Container
-          as="section"
-          aria-labelledby="school-heading"
-          className="mt-section"
-        >
-          <SectionHead
-            id="school-heading"
-            kicker="Where I learned the chemistry"
-            title="Education"
-          />
-          <ol>
-            {education.map((entry) => (
+        <section aria-labelledby="sleeve-heading" className="mt-section">
+          <div className="flex flex-wrap items-baseline justify-between gap-4 pb-5">
+            <h2 id="sleeve-heading" className="text-h2">
+              The sleeve page
+            </h2>
+            <p className="edge">{strips.length} pockets, filed oldest first</p>
+          </div>
+          <ol className="sleeve-page grid grid-cols-[minmax(0,1fr)] gap-3 rounded-[2px] p-[clamp(0.75rem,0.4rem+1.4vw,1.75rem)]">
+            {strips.map((strip) => (
               <li
-                key={entry.id}
-                className="grid gap-x-6 gap-y-1 border-b border-line py-5 sm:grid-cols-[9rem_minmax(0,1fr)_auto]"
+                key={strip.period}
+                className="sleeve-pocket grid grid-cols-[minmax(0,1fr)] gap-x-6 gap-y-2 md:grid-cols-[10rem_minmax(0,1fr)]"
               >
-                <span className="edge text-edge-lg text-ink!">
-                  {years(entry.startYear, entry.endYear)}
-                </span>
-                <span>
-                  <b className="block text-lead font-semibold">
-                    {entry.degree}
-                  </b>
-                  <span className="text-soft">
-                    {entry.institution}, {entry.location}
-                  </span>
-                </span>
-                {entry.score ? (
-                  <span className="edge sm:text-right">{entry.score}</span>
-                ) : null}
+                <div className="pocket-label">
+                  <h3 className="text-[clamp(1.5rem,1.2rem+1vw,2rem)] leading-none tracking-[-0.03em]">
+                    {strip.period}
+                  </h3>
+                  <p className="mt-1.5 text-sm text-soft">{strip.note}</p>
+                </div>
+                <div className="pocket min-w-0">
+                  {/* Focusable, so a strip wider than a phone scrolls from
+                      the keyboard even when its frames are not links. */}
+                  <ol
+                    tabIndex={0}
+                    aria-label={`The strip filed for ${strip.period}`}
+                    className="pocket-strip perfs grid auto-cols-[minmax(10.5rem,13rem)] grid-flow-col gap-x-1.5 overflow-x-auto px-2 py-6.5 md:auto-cols-[minmax(0,13rem)]"
+                  >
+                    {strip.frames.map((frame) => {
+                      const body = (
+                        <>
+                          <span className="edge text-[0.6875rem] text-img-hi opacity-80">
+                            {KIND[frame.kind]}
+                            <span className="sr-only">:</span>
+                          </span>
+                          <span className="grid gap-1">
+                            <span className="text-[1.0625rem] leading-tight font-bold tracking-[-0.02em]">
+                              {frame.title}
+                            </span>
+                            <span className="line-clamp-2 text-[0.8125rem] leading-snug">
+                              {frame.detail}
+                            </span>
+                          </span>
+                        </>
+                      );
+                      const cls =
+                        "grid aspect-[3/2] min-h-28 content-between bg-img-lo p-3 text-img-hi";
+                      return (
+                        <li key={frame.key} className="min-w-0">
+                          {frame.href ? (
+                            <Link
+                              href={frame.href}
+                              className={`${cls} ring-grease transition-shadow duration-(--duration-ui) fine:hover:ring-2`}
+                            >
+                              {body}
+                            </Link>
+                          ) : (
+                            <span className={cls}>{body}</span>
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ol>
+                  <span aria-hidden className="glassine" />
+                </div>
               </li>
             ))}
           </ol>
-        </Container>
-      ) : null}
+        </section>
 
-      <Container
-        as="section"
-        aria-labelledby="reach-heading"
-        className="mt-section"
-      >
-        <SectionHead
-          id="reach-heading"
-          kicker="Knock before you open the door"
-          title="Contact"
-        />
-        <ul className="grid gap-x-10 gap-y-2 pt-5 sm:grid-cols-2 lg:grid-cols-4">
-          <li>
-            <a
-              href={`mailto:${profile.email}`}
-              className={`${actionLinkClass} text-lead break-all`}
-            >
-              {profile.email}
-            </a>
+        {skills.length > 0 ? (
+          <section
+            id="index-card"
+            aria-labelledby="shelf-heading"
+            className="mt-section grid gap-x-12 gap-y-6 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]"
+          >
             <div>
-              <CopyEmail
-                email={profile.email}
-                className="inline-flex min-h-11 items-center edge fine:hover:text-ink"
-              />
+              <p className="edge">On the shelf</p>
+              <h2 id="shelf-heading" className="mt-3 text-h2">
+                Chemistry
+              </h2>
+              <p className="mt-4 max-w-[30ch] text-soft">
+                {total} bottles on {skills.length} shelves, every one in use.
+              </p>
             </div>
-          </li>
-          {profile.links.map((link) => (
-            <li key={link.url}>
-              <ExternalLink
-                href={link.url}
-                className="inline-flex min-h-11 items-center text-lead font-semibold"
+            <dl className="shelf grid">
+              {skills.map((group) => (
+                <div
+                  key={group.id}
+                  className="grid gap-x-6 gap-y-1 border-b border-line py-4 md:grid-cols-[12rem_minmax(0,1fr)]"
+                >
+                  <dt className="text-lead font-semibold">{group.title}</dt>
+                  <dd className="flex flex-wrap gap-1.5">
+                    {group.items.map((item) => (
+                      <span key={item} className="bottle">
+                        {item}
+                      </span>
+                    ))}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        ) : null}
+
+        <section
+          aria-labelledby="return-heading"
+          className="return-label mt-section grid gap-x-10 gap-y-4 rounded-[2px] px-[clamp(1.25rem,0.6rem+3vw,3rem)] py-7 md:grid-cols-[auto_minmax(0,1fr)] md:items-center"
+        >
+          <h2 id="return-heading" className="edge">
+            If found, return to
+          </h2>
+          <ul className="flex flex-wrap items-center gap-x-8 gap-y-1">
+            <li>
+              <a
+                href={`mailto:${profile.email}`}
+                className="inline-flex min-h-11 items-center text-[clamp(1.25rem,1rem+0.8vw,1.625rem)] font-semibold break-all underline decoration-grease underline-offset-[0.2em]"
               >
-                {link.label}
-              </ExternalLink>
+                {profile.email}
+              </a>
             </li>
-          ))}
-          <li>
-            <Link href="/resume" className={`${actionLinkClass} text-lead`}>
-              The fibre print (resume)
-            </Link>
-          </li>
-          <li>
-            <Link href="/ask" className={`${actionLinkClass} text-lead`}>
-              Ask a question in public
-            </Link>
-          </li>
-        </ul>
+            {profile.links.map((link) => (
+              <li key={link.url}>
+                <ExternalLink
+                  href={link.url}
+                  className="inline-flex min-h-11 items-center gap-1 font-semibold"
+                >
+                  {link.label}
+                </ExternalLink>
+              </li>
+            ))}
+            <li>
+              <Link
+                href="/resume"
+                className="inline-flex min-h-11 items-center font-semibold underline decoration-line-strong underline-offset-[0.2em] fine:hover:decoration-grease"
+              >
+                The fibre print (resume)
+              </Link>
+            </li>
+          </ul>
+        </section>
       </Container>
     </Page>
   );
