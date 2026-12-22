@@ -52,8 +52,8 @@ export function resumeSections({
 }
 
 /**
- * The printable resume as the instrument's operating manual: a light sheet
- * on the plate in either edition, numbered sections, pure black on white in
+ * The printable resume as a studio track sheet: a ruled light sheet on the
+ * plate in either edition with a session header and a track per section, pure black on white in
  * print (resume.module.css). On phones it drops the sheet chrome so text runs
  * full width.
  */
@@ -96,16 +96,28 @@ export async function ResumeDocument(props: ResumeDocumentProps) {
         style={{ colorScheme: "light" }}
         className={cn(
           styles.sheet,
+          styles.ruled,
           "space-y-8 text-[#1a1a18] max-sm:-mx-4 max-sm:bg-[#f7f6f2] max-sm:px-4 max-sm:py-8 sm:rounded-[6px] sm:bg-[#f7f6f2] sm:px-10 sm:pt-8 sm:pb-11 sm:shadow-[inset_0_1px_0_rgb(255_255_255/0.8),0_0_0_1px_rgb(0_0_0/0.14),0_18px_36px_-22px_rgb(0_0_0/0.5)] print:space-y-6"
         )}
       >
-        <p
-          aria-hidden
-          className="flex justify-between border-b border-black/15 pb-3 font-display text-[0.6875rem] tracking-[0.15em] text-[#4b4944] uppercase print:hidden"
-        >
-          <span>{model(site.initials)} &nbsp;·&nbsp; Operating manual</span>
-          <span>Resume</span>
-        </p>
+        <dl aria-hidden className="track-head print:hidden">
+          <div>
+            <dt>Model</dt>
+            <dd>{model(site.initials)}</dd>
+          </div>
+          <div>
+            <dt>Sheet</dt>
+            <dd>Resume</dd>
+          </div>
+          <div>
+            <dt>Tracks</dt>
+            <dd>{String(resumeSections(props).length).padStart(2, "0")}</dd>
+          </div>
+          <div>
+            <dt>Format</dt>
+            <dd>A4 / Letter</dd>
+          </div>
+        </dl>
         <ResumeHeader profile={profile} />
         {resumeSections(props).map((section, i) => (
           <ResumeSection
