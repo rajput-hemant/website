@@ -1,5 +1,6 @@
 import * as React from "react";
 import { Container } from "@/flavors/benchlight/components/ui/container";
+import { publicHost } from "@/flavors/benchlight/lib/host";
 import { cn } from "@/flavors/benchlight/lib/utils";
 import { toPlainText } from "@portabletext/toolkit";
 
@@ -35,8 +36,9 @@ function Part({
 }
 
 /**
- * The curriculum vitae: the resume on one clean sheet of paper in both
- * themes, black on white on paper. The real name heads it, as a resume must.
+ * The curriculum vitae: the resume as a job ticket clipped to the bench,
+ * one clean sheet of paper in both themes, black on white on paper (the
+ * clip and the ticket's band stay on the bench when it prints). The real name heads it, as a resume must.
  */
 export function ResumeDocument({
   profile,
@@ -52,8 +54,9 @@ export function ResumeDocument({
       .filter((link) => ["GitHub", "LinkedIn", "Website"].includes(link.label))
       .map((link) => link.url.replace(/^https?:\/\/(www\.)?/, "")),
   ];
+  const host = publicHost(site.url);
   return (
-    <Container className="mt-12 print:mt-0">
+    <Container className="mt-8 print:mt-0">
       <div
         data-print="hide"
         className="flex flex-wrap items-center justify-between gap-4 pb-6"
@@ -77,10 +80,15 @@ export function ResumeDocument({
       <article
         style={{ colorScheme: "light" }}
         className={cn(
-          "bn-cv",
+          "bn-cv bn-ticket-sheet",
           "grid gap-8 bg-[#fbf8f4] px-5 py-8 text-[#1c1715] sm:px-12 sm:py-12"
         )}
       >
+        <div aria-hidden data-print="hide" className="bn-ticket-band">
+          <span>Job ticket</span>
+          <span>Curriculum vitae</span>
+          <span>Bench copy</span>
+        </div>
         <header className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end">
           <div>
             <h2 className="text-[2.75rem] leading-none tracking-[-0.04em] sm:text-[3.5rem]">
@@ -202,12 +210,14 @@ export function ResumeDocument({
             {profile.resumeNote}
           </p>
         ) : null}
-        <p
-          data-print="hide"
-          className="text-[0.75rem] tracking-[0.06em] opacity-70"
-        >
-          {site.url.replace(/^https?:\/\//, "")}
-        </p>
+        {host ? (
+          <p
+            data-print="hide"
+            className="text-[0.75rem] tracking-[0.06em] opacity-70"
+          >
+            {host}
+          </p>
+        ) : null}
       </article>
     </Container>
   );
