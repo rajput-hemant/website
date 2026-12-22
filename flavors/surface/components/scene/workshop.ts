@@ -98,8 +98,45 @@ async function warm(glyph: Instrument<WebGLRenderer>, tier: Tier) {
     }),
   ]);
   window.clearTimeout(timer);
+  await rehearse(renderer, glyph);
   compiled.set(glyph, renderer);
   await idle();
+}
+
+/**
+ * Draw `glyph` once, small and off screen, and wait for the GPU to finish
+ * without blocking: drivers (and software GL) finish compiling a program on
+ * its first draw, and the bench copies each frame out with `drawImage`,
+ * which waits for the GPU. Rehearsed, the real first draw copies out a
+ * finished pipeline instead of stalling the main thread on it.
+ */
+async function rehearse(
+  renderer: WebGLRenderer,
+  glyph: Instrument<WebGLRenderer>
+) {
+  const gl = renderer.getContext();
+  if (
+    typeof WebGL2RenderingContext === "undefined" ||
+    !(gl instanceof WebGL2RenderingContext) ||
+    gl.isContextLost()
+  ) {
+    return;
+  }
+  renderer.setScissorTest(false);
+  renderer.setViewport(0, 0, 96, 96);
+  renderer.render(glyph.scene, glyph.camera);
+  const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+  if (!sync) return;
+  gl.flush();
+  const until = performance.now() + COMPILE_TIMEOUT_MS;
+  while (
+    !gl.isContextLost() &&
+    gl.getSyncParameter(sync, gl.SYNC_STATUS) !== gl.SIGNALED &&
+    performance.now() < until
+  ) {
+    await new Promise((resolve) => window.setTimeout(resolve, 16));
+  }
+  gl.deleteSync(sync);
 }
 
 /**
