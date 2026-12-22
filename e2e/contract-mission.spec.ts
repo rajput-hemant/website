@@ -169,6 +169,68 @@ test.describe("Flight Plan", () => {
         page.locator("[data-project-list] [data-project]").first()
       ).toBeVisible();
     });
+
+    test("the clock restates the fact block and, on a phone, shows Fig. 1", async ({
+      page,
+      isMobile,
+    }) => {
+      await gotoSettled(page, "/projects");
+      const flown = page.locator('[data-clock-fact="flown"]');
+      const today = await flown.getAttribute("data-today");
+      const clock = page.getByRole("slider", { name: /Mission clock/ });
+      await clock.focus();
+      await page.keyboard.press("Home");
+      await expect
+        .poll(async () => Number(await flown.textContent()))
+        .toBeLessThan(Number(today));
+      await page.keyboard.press("End");
+      await expect(flown).toHaveText(today ?? "");
+      const thumb = page.locator(".clock-globe svg");
+      if (isMobile) await expect(thumb).toBeVisible();
+      else await expect(thumb).toBeHidden();
+    });
+  });
+
+  test.describe("phone nav", () => {
+    test("all eight sections in one pinned strip", async ({
+      page,
+      isMobile,
+    }) => {
+      test.skip(!isMobile, "the strip is the phone's nav");
+      await gotoSettled(page, "/work");
+      const nav = page.locator("nav.phone-nav");
+      await expect(nav.getByRole("link")).toHaveCount(8);
+      await expect(
+        nav.getByRole("link", { name: /Experience/ })
+      ).toHaveAttribute("aria-current", "page");
+      await page.evaluate(() => window.scrollTo(0, 2000));
+      await expect.poll(async () => (await nav.boundingBox())?.y).toBe(0);
+    });
+  });
+
+  test.describe("figures", () => {
+    test("the inspect hint never sits on a drawing", async ({ page }) => {
+      await gotoSettled(page, "/now");
+      await expect(
+        page.locator("[data-scene-root] [data-inspect-hint]")
+      ).toHaveCount(0);
+    });
+
+    test("Fig. 2's band keeps its height while reading on a phone", async ({
+      page,
+      isMobile,
+    }) => {
+      test.skip(!isMobile, "phone band");
+      await gotoSettled(page, "/work");
+      const band = page.locator("[data-print=hide].sticky").first();
+      const heights = new Set<number>();
+      for (const y of [0, 1200, 2600, 4000, 0]) {
+        await page.evaluate((top) => window.scrollTo(0, top), y);
+        await page.waitForTimeout(400);
+        heights.add(Math.round((await band.boundingBox())?.height ?? 0));
+      }
+      expect(heights.size).toBe(1);
+    });
   });
 
   test.describe("flight sequence", () => {
