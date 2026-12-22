@@ -62,6 +62,9 @@ test.describe("press edition", () => {
     await proof.getByText("P1", { exact: true }).click();
     await expect(proof.getByRole("radio", { name: /Interface/ })).toBeChecked();
 
+    // The keys come with the proof's tools, an island loaded after the
+    // proof paints; its Loupe button says it is in.
+    await expect(page.getByRole("button", { name: "Loupe" })).toBeVisible();
     await page.locator("body").press("2");
     await expect(proof.getByRole("radio", { name: /Systems/ })).toBeChecked();
     await page.locator("body").press("4");
@@ -138,6 +141,8 @@ test.describe("press edition", () => {
       const apart =
         stamp.x >= folio.x + folio.width ||
         stamp.y >= folio.y + folio.height ||
+        // A page printed head to head is turned: its stamp sits above.
+        stamp.y + stamp.height <= folio.y ||
         stamp.x + stamp.width <= folio.x;
       expect(apart).toBe(true);
     }
@@ -184,7 +189,11 @@ test.describe("press edition", () => {
           return 0.2126 * ch(r) + 0.7152 * ch(g) + 0.0722 * ch(b);
         };
         const line = lum(rgb(getComputedStyle(el).textDecorationColor));
-        const stock = lum(rgb(getComputedStyle(document.body).backgroundColor));
+        // The stock is painted on the root or the body, whichever has it.
+        const painted = [document.body, document.documentElement]
+          .map((node) => getComputedStyle(node).backgroundColor)
+          .find((colour) => !/rgba\(.*,\s*0\)$/.test(colour));
+        const stock = lum(rgb(painted ?? "rgb(255, 255, 255)"));
         const [hi, lo] = line > stock ? [line, stock] : [stock, line];
         return (hi + 0.05) / (lo + 0.05);
       });

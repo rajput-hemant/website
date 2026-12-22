@@ -28,7 +28,11 @@ export const dynamicParams = true;
 export const generateStaticParams = projectStaticParams;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  return projectMetadata((await params).slug);
+  // The site card gives way to the project's own (opengraph-image.tsx here).
+  const { openGraph, ...rest } = await projectMetadata((await params).slug);
+  if (!openGraph) return rest;
+  const { images: _siteCard, ...card } = openGraph;
+  return { ...rest, openGraph: card };
 }
 
 /**

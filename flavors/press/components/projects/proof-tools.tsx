@@ -49,8 +49,9 @@ export function ProofTools() {
     const onChange = (e: Event) => {
       if (e.target instanceof HTMLInputElement) tell(e.target.value);
     };
-    // `g` then a number is a sheet jump, not a plate.
-    let gAt = 0;
+    // `g` then a number is a sheet jump, not a plate. No `g` yet: never one,
+    // so a key pressed in the first 1.5 s after load still picks a plate.
+    let gAt = Number.NEGATIVE_INFINITY;
     const onKey = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey || typing(e.target)) return;
       if (e.key === "g") {
