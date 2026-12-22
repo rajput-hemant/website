@@ -7,6 +7,10 @@ import {
   elevationLabel,
 } from "@/flavors/drawing-set/components/projects/elevation";
 import {
+  VIEW_H,
+  VIEW_W,
+} from "@/flavors/drawing-set/components/projects/elevation-model";
+import {
   drawingNumber,
   dwgLabel,
   sheetOf,
@@ -92,7 +96,25 @@ function GeneralArrangement({
             share="sheet-morph"
           >
             <div data-redline-target className="relative aspect-[16/10]">
-              <PanZoomView label="View A">
+              <PanZoomView
+                label="View A"
+                model={
+                  project.image
+                    ? {
+                        width: project.image.width,
+                        height: project.image.height,
+                        fit: "cover",
+                        unit: "px",
+                      }
+                    : {
+                        width: VIEW_W,
+                        height: VIEW_H,
+                        fit: "contain",
+                        inset: 0.04,
+                        unit: "units",
+                      }
+                }
+              >
                 {project.image ? (
                   <Image
                     src={project.image.url}
