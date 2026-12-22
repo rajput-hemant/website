@@ -8,12 +8,15 @@ import {
   DOTS,
   FADERS,
   faderX,
+  FOOT,
   GRILLE_HOLES,
   GRILLE_R,
   LAYERS,
   LIFT,
   PARTS,
+  RATING,
   SHADOW,
+  SHELL,
   TOP,
   type AnchorId,
   type ControlId,
@@ -21,8 +24,9 @@ import {
   type Layer,
   type Part,
 } from "@/flavors/device/lib/scene/model";
-import { poseFor, type Pose } from "@/flavors/device/lib/scene/poses";
+import { poseFor, views, type Pose } from "@/flavors/device/lib/scene/poses";
 import { unitSound } from "@/flavors/device/lib/sound/voices";
+import { stageStore } from "@/flavors/device/lib/stage-store";
 import { unitStore } from "@/flavors/device/lib/unit-store";
 import { useFrame } from "@react-three/fiber";
 import {
@@ -356,6 +360,39 @@ function createWorld(onDriven: (driven: boolean) => void) {
   layers.plate.add(holes);
   instanced.push(holes);
 
+  // Underneath: four feet and the rating label, seen only from below.
+  const footGeo = keep(
+    new CylinderGeometry(FOOT.r, FOOT.r * 0.92, FOOT.h, 24).translate(
+      0,
+      -FOOT.h / 2,
+      0
+    )
+  );
+  const fx = SHELL.w / 2 - FOOT.inset;
+  const fz = SHELL.d / 2 - FOOT.inset;
+  for (const [x, z] of [
+    [-fx, -fz],
+    [fx, -fz],
+    [-fx, fz],
+    [fx, fz],
+  ]) {
+    const foot = new Mesh(footGeo, finishOf("cap"));
+    foot.position.set(x ?? 0, 0, z ?? 0);
+    layers.shell.add(foot);
+  }
+  const rating = new Mesh(
+    keep(new PlaneGeometry(RATING.w, RATING.d).rotateX(Math.PI / 2)),
+    finishOf("plate")
+  );
+  rating.position.set(RATING.x, -0.001, RATING.z);
+  layers.shell.add(rating);
+  const ratingMark = new Mesh(
+    keep(new PlaneGeometry(0.18, 0.05).rotateX(Math.PI / 2)),
+    indexMat
+  );
+  ratingMark.position.set(RATING.x - RATING.w / 2 + 0.17, -0.002, RATING.z);
+  layers.shell.add(ratingMark);
+
   // The contact shadow on the floor.
   const shadowMap = shadowTexture();
   textures.push(shadowMap);
@@ -370,7 +407,7 @@ function createWorld(onDriven: (driven: boolean) => void) {
     keep(new PlaneGeometry(SHADOW.w, SHADOW.d).rotateX(-Math.PI / 2)),
     shadowMat
   );
-  shadow.position.y = -0.002;
+  shadow.position.y = -FOOT.h - 0.002;
   root.add(shadow);
 
   /* Colours from the CSS tokens, again on every theme flip. */
@@ -398,7 +435,13 @@ function createWorld(onDriven: (driven: boolean) => void) {
     kick();
   };
 
-  let pose: Pose = poseFor(sceneStore.getState().route);
+  /** The route's pose, unless the page has turned the unit to a view. */
+  const currentPose = () => {
+    const { view } = stageStore.getState();
+    return view ? views[view] : poseFor(sceneStore.getState().route);
+  };
+  let pose: Pose = currentPose();
+  let explodeTarget = stageStore.getState().explode ?? pose.explode;
 
   function paintDisplay() {
     const { programs, selected } = unitStore.getState();
@@ -459,7 +502,8 @@ function createWorld(onDriven: (driven: boolean) => void) {
    */
   function attach() {
     // Whatever changed while detached: the route, the program, the finish.
-    pose = poseFor(sceneStore.getState().route);
+    pose = currentPose();
+    explodeTarget = stageStore.getState().explode ?? pose.explode;
     const now = unitStore.getState();
     // The nearest turn to where the dial stands, so it never spins back.
     const angle = -dialAngle(now.selected, now.programs.length);
@@ -481,9 +525,15 @@ function createWorld(onDriven: (driven: boolean) => void) {
     });
     const offScene = sceneStore.subscribe((state, prev) => {
       if (state.route !== prev.route) {
-        pose = poseFor(state.route);
+        pose = currentPose();
+        explodeTarget = stageStore.getState().explode ?? pose.explode;
         paintDisplay();
       }
+      kick();
+    });
+    const offStage = stageStore.subscribe(() => {
+      pose = currentPose();
+      explodeTarget = stageStore.getState().explode ?? pose.explode;
       kick();
     });
     picker.pick = pick;
@@ -491,6 +541,7 @@ function createWorld(onDriven: (driven: boolean) => void) {
       offTheme();
       offUnit();
       offScene();
+      offStage();
       if (picker.pick === pick) picker.pick = () => null;
       pickCamera = null;
     };
@@ -500,7 +551,9 @@ function createWorld(onDriven: (driven: boolean) => void) {
   const az = { value: pose.azimuth };
   const el = { value: pose.elevation };
   const dist = { value: pose.distance };
+  const tx = { value: pose.target[0] };
   const ty = { value: pose.target[1] };
+  const tz = { value: pose.target[2] };
   const explode = { value: pose.explode };
   const tiltX = { value: 0 };
   const tiltY = { value: 0 };
@@ -572,14 +625,24 @@ function createWorld(onDriven: (driven: boolean) => void) {
     busy = ease(az, pose.azimuth, 0.07) || busy;
     busy = ease(el, pose.elevation, 0.07) || busy;
     busy = ease(dist, pose.distance, 0.07) || busy;
+    busy = ease(tx, pose.target[0], 0.07) || busy;
     busy = ease(ty, pose.target[1], 0.07) || busy;
-    busy = ease(explode, pose.explode, 0.06) || busy;
+    busy = ease(tz, pose.target[2], 0.07) || busy;
+    // A hand on the teardown's lever moves faster than a page's change of pose.
+    busy =
+      ease(
+        explode,
+        explodeTarget,
+        stageStore.getState().explode === null ? 0.06 : 0.16
+      ) || busy;
     unit.rotation.set(tiltY.value, tiltX.value, 0);
 
     for (let i = 0; i < LAYERS.length; i++) {
       const layer = LAYERS[i];
       if (layer) layers[layer].position.y = LIFT[layer] * explode.value;
     }
+    // From below there is no floor to cast on.
+    shadow.visible = el.value > 0.05;
     const open = explode.value > 0.01;
     for (let i = 0; i < inside.length; i++) {
       const mesh = inside[i];
@@ -610,14 +673,12 @@ function createWorld(onDriven: (driven: boolean) => void) {
     }
 
     const aspect = width / Math.max(1, height);
-    const tx = pose.target[0];
-    const tz = pose.target[2];
     const c = Math.cos(el.value);
-    look.set(tx, ty.value, tz);
+    look.set(tx.value, ty.value, tz.value);
     eye.set(
-      tx + dist.value * Math.sin(az.value) * c,
+      tx.value + dist.value * Math.sin(az.value) * c,
       ty.value + dist.value * Math.sin(el.value),
-      tz + dist.value * Math.cos(az.value) * c
+      tz.value + dist.value * Math.cos(az.value) * c
     );
     // A slot narrower than the pose's drawing pulls the camera back to fit.
     const fit = Math.max(1, pose.aspect / aspect);

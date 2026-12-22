@@ -36,8 +36,22 @@ const hero: Pose = {
 
 export const poses: Record<SceneRoute, Pose> = {
   home: hero,
-  projects: { ...hero, azimuth: -0.28, elevation: 0.86, distance: 7.9 },
-  project: { ...hero, azimuth: 0.42, elevation: 0.7, distance: 8.1 },
+  // The configurator: the unit fills a stage a little wider than tall.
+  projects: {
+    ...hero,
+    azimuth: -0.3,
+    elevation: 0.9,
+    distance: 9.7,
+    aspect: 6 / 5,
+  },
+  // The product page's stage, tall: the same as its "front" view.
+  project: {
+    ...hero,
+    azimuth: 0.42,
+    elevation: 0.7,
+    distance: 14,
+    aspect: 4 / 5,
+  },
   about: {
     ...hero,
     azimuth: -0.62,
@@ -49,8 +63,92 @@ export const poses: Record<SceneRoute, Pose> = {
     explode: 1,
     aspect: 1,
   },
-  notfound: { ...hero, azimuth: 0.7, elevation: 0.5, signal: false },
+  // The empty configurator: the projects stage's shape, from the side.
+  notfound: {
+    ...hero,
+    azimuth: 0.7,
+    elevation: 0.62,
+    distance: 9.9,
+    aspect: 6 / 5,
+    signal: false,
+  },
 };
+
+/**
+ * The project page's views: the unit re-poses for each part of the page,
+ * as a hardware product page turns the product to the feature it is
+ * describing. Each frames one part; the leader on the page runs from that
+ * part to its text. The slot fills a tall stage, so these are drawn at the
+ * stage's shape and the live camera pulls back when the stage is narrower.
+ */
+export type ViewId =
+  | "front"
+  | "display"
+  | "dial"
+  | "keys"
+  | "faders"
+  | "board"
+  | "ports"
+  | "underside";
+
+const stage: Pose = { ...hero, aspect: 4 / 5 };
+
+export const views: Record<ViewId, Pose> = {
+  front: { ...stage, azimuth: 0.42, elevation: 0.7, distance: 14 },
+  display: {
+    ...stage,
+    azimuth: -0.18,
+    elevation: 1.02,
+    distance: 6.6,
+    target: [-0.5, 0.25, -0.35],
+  },
+  dial: {
+    ...stage,
+    azimuth: 0.62,
+    elevation: 0.74,
+    distance: 5.8,
+    target: [0.85, 0.3, -0.25],
+  },
+  keys: {
+    ...stage,
+    azimuth: -0.42,
+    elevation: 0.6,
+    distance: 6.6,
+    target: [-0.45, 0.25, 0.25],
+  },
+  faders: {
+    ...stage,
+    azimuth: 0.18,
+    elevation: 0.88,
+    distance: 6,
+    target: [0.5, 0.25, 0.6],
+  },
+  board: {
+    ...stage,
+    azimuth: -0.55,
+    elevation: 0.5,
+    distance: 12.4,
+    target: [-0.1, 0.62, 0],
+    explode: 0.62,
+  },
+  ports: {
+    ...stage,
+    azimuth: 0.3,
+    elevation: 0.16,
+    distance: 6.2,
+    target: [0.55, 0.12, 0.7],
+  },
+  underside: {
+    ...stage,
+    azimuth: 0.5,
+    elevation: -0.72,
+    distance: 9.6,
+    target: [0.05, 0.05, 0],
+  },
+};
+
+export const isViewId = (value: string): value is ViewId =>
+  Object.prototype.hasOwnProperty.call(views, value);
 
 export const isSceneRoute = (route: string): route is SceneRoute =>
   Object.prototype.hasOwnProperty.call(poses, route);

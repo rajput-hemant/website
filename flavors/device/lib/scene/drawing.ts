@@ -305,6 +305,8 @@ export function anchorsFor(
     board: at("board"),
     cell: at("cell"),
     shell: at("shell"),
+    port: at("port"),
+    underside: at("underside"),
   };
 }
 

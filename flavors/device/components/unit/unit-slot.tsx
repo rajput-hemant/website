@@ -1,3 +1,4 @@
+import type * as React from "react";
 import { LazySceneLoader } from "@/flavors/device/components/scene/lazy-scene-loader";
 import { anchorsFor } from "@/flavors/device/lib/scene/drawing";
 import type { AnchorId } from "@/flavors/device/lib/scene/model";
@@ -24,11 +25,20 @@ export type Callout = {
 export function UnitSlot({
   route,
   callouts = [],
+  fill = false,
+  poster,
   className,
+  children,
 }: {
   route: SceneRoute;
   callouts?: readonly Callout[];
+  /** Fill the parent (a stage) instead of keeping the pose's aspect. */
+  fill?: boolean;
+  /** In place of the drawn poster, e.g. one that follows a page control. */
+  poster?: React.ReactNode;
   className?: string;
+  /** More overlays over the unit, such as a page's leader lines. */
+  children?: React.ReactNode;
 }) {
   const pose = poses[route];
   const at = anchorsFor(pose);
@@ -36,15 +46,15 @@ export function UnitSlot({
     <div
       data-scene-slot
       data-scene-route={route}
-      style={{ aspectRatio: pose.aspect }}
-      className={cn("relative w-full", className)}
+      style={fill ? undefined : { aspectRatio: pose.aspect }}
+      className={cn("relative w-full", fill && "h-full", className)}
     >
       <div
         data-scene-poster
         aria-hidden
         className="absolute inset-0 transition-opacity duration-(--duration-ui)"
       >
-        <UnitPoster pose={pose} />
+        {poster ?? <UnitPoster pose={pose} />}
       </div>
       <LazySceneLoader route={route} />
       {callouts.map(({ anchor, n, dir }) => (
@@ -77,6 +87,7 @@ export function UnitSlot({
           </span>
         </span>
       ))}
+      {children}
     </div>
   );
 }

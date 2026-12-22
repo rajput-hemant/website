@@ -125,6 +125,14 @@ export const GRILLE = {
   rows: 4,
 };
 export const LED = { x: 0.36, z: -0.76, r: 0.028 };
+/** The USB-C port on the front edge of the shell. */
+export const PORT = { x: 0.9, y: 0.07 };
+/**
+ * Underneath: four feet and the rating label. Only the 3D unit draws them
+ * (the poster never looks from below), and the unit stands on its feet.
+ */
+export const FOOT = { r: 0.09, h: 0.02, inset: 0.32 };
+export const RATING = { x: 0.2, z: 0.1, w: 1.3, d: 0.7 };
 
 /** The six keys left to right: back, forward, then the four presets. */
 export const KEYS: readonly ControlId[] = [
@@ -163,7 +171,7 @@ export const PARTS: readonly Part[] = [
     "port",
     "shell",
     "port",
-    [0.9, SHELL.d / 2 + 0.002, 0.07],
+    [PORT.x, SHELL.d / 2 + 0.002, PORT.y],
     [0.3, 0.01, 0.08],
     0.04
   ),
@@ -306,6 +314,11 @@ export const ANCHORS = {
   board: { x: -1.2, y: 0.155, z: -0.7, layer: "board" },
   cell: { x: -1.1, y: 0.15, z: 0.4, layer: "cell" },
   shell: { x: -1.45, y: SHELL.h, z: 0.8, layer: "shell" },
+  port: { x: PORT.x, y: PORT.y + 0.04, z: SHELL.d / 2 + 0.01, layer: "shell" },
+  underside: { x: 0.35, y: -FOOT.h, z: 0.25, layer: "shell" },
 } satisfies Record<string, { x: number; y: number; z: number; layer: Layer }>;
 
 export type AnchorId = keyof typeof ANCHORS;
+
+export const isAnchorId = (value: string): value is AnchorId =>
+  Object.prototype.hasOwnProperty.call(ANCHORS, value);
