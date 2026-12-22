@@ -1,0 +1,190 @@
+"use client";
+
+import * as React from "react";
+import {
+  createFollow,
+  landFollow,
+  plateTarget,
+  stepFollow,
+  type Box,
+} from "@/flavors/broadside/lib/follow";
+import { drift } from "@/flavors/broadside/lib/scene/drift";
+
+import { usePublicPathname } from "@/lib/public-pathname";
+import { clearHovered, setHovered } from "@/lib/scene/store";
+
+/** The gap between the pointer and the plate's near edge, px. */
+const GAP = 28;
+/** The media the dock exists in (styles.css, `.type-dock`). */
+const DESK = "(width >= 64rem) and (hover: hover) and (pointer: fine)";
+
+const plateOf = (target: EventTarget | null) => {
+  if (!(target instanceof Element)) return null;
+  const link = target.closest<HTMLElement>("[data-project-link]");
+  const slug = link?.closest<HTMLElement>("[data-project]")?.dataset.slug;
+  return link && slug ? { link, id: `plate:${slug}` } : null;
+};
+
+/**
+ * The index's travelling plate. Pointing at a line prints that project on
+ * the 3D sheet (the shared scene store's `hovered`), and the sheet leaves
+ * its dock to travel beside the pointer, its speed bending the paper
+ * (`drift`). Keyboard focus brings it beside the focused line. It only
+ * travels while the 3D sheet is live, motion is on and the desk layout
+ * shows the dock; otherwise it stays docked and still swaps plates. Frames
+ * run only while it travels; the transform is written directly.
+ */
+export function PlateFollower() {
+  const pathname = usePublicPathname();
+
+  React.useEffect(() => {
+    const el = document.querySelector<HTMLElement>("[data-plate-follower]");
+    const list = document.querySelector<HTMLElement>("[data-project-list]");
+    if (!el || !list) return;
+    const desk = window.matchMedia(DESK);
+    const f = createFollow();
+    const target = { x: 0, y: 0 };
+    const dock: Box = { left: 0, top: 0, width: 0, height: 0 };
+    const viewport = { width: 0, height: 0 };
+    let mode: "dock" | "pointer" | "focus" = "dock";
+    let focused: HTMLElement | null = null;
+    let px = 0;
+    let py = 0;
+    let frame = 0;
+    let last = 0;
+
+    const live = () => el.querySelector("[data-scene-live]") !== null;
+    const travels = () =>
+      desk.matches &&
+      live() &&
+      document.documentElement.dataset.motion === "on";
+
+    // Only the live scene can wake the shared clock; without it there is nothing to redraw.
+    const wake = () => drift.wake?.();
+
+    const apply = () => {
+      el.style.transform =
+        f.x === 0 && f.y === 0
+          ? ""
+          : `translate3d(${f.x.toFixed(1)}px, ${f.y.toFixed(1)}px, 0)`;
+      drift.vx = f.vx;
+      drift.vy = f.vy;
+      wake();
+    };
+
+    const loop = (now: number) => {
+      const dt = last ? (now - last) / 1000 : 1 / 60;
+      last = now;
+      const moving = stepFollow(f, Math.min(dt, 1 / 20));
+      apply();
+      frame = moving ? requestAnimationFrame(loop) : 0;
+      if (!moving) last = 0;
+    };
+
+    const retarget = () => {
+      if (!travels() || mode === "dock") {
+        f.tx = 0;
+        f.ty = 0;
+      } else {
+        const r = el.getBoundingClientRect();
+        // The box as docked: the rect carries the current offset.
+        dock.left = r.left - f.x;
+        dock.top = r.top - f.y;
+        dock.width = r.width;
+        dock.height = r.height;
+        viewport.width = document.documentElement.clientWidth;
+        viewport.height = window.innerHeight;
+        if (mode === "focus" && focused) {
+          const name =
+            focused.querySelector<HTMLElement>("[data-project-name]") ??
+            focused;
+          const box = name.getBoundingClientRect();
+          px = Math.min(box.right, list.getBoundingClientRect().right);
+          py = box.top + box.height / 2;
+        }
+        plateTarget(px, py, dock, viewport, GAP, target);
+        f.tx = target.x;
+        f.ty = target.y;
+      }
+      if (!travels()) {
+        cancelAnimationFrame(frame);
+        frame = 0;
+        landFollow(f);
+        apply();
+        return;
+      }
+      frame ||= requestAnimationFrame(loop);
+    };
+
+    const move = (e: PointerEvent) => {
+      if (e.pointerType === "touch") return;
+      px = e.clientX;
+      py = e.clientY;
+      mode = "pointer";
+      retarget();
+    };
+    const leave = (e: PointerEvent) => {
+      if (e.pointerType === "touch") return;
+      mode = focused ? "focus" : "dock";
+      retarget();
+    };
+    const over = (e: PointerEvent) => {
+      const hit = plateOf(e.target);
+      if (hit) setHovered(hit.id);
+    };
+    const out = (e: PointerEvent) => {
+      const hit = plateOf(e.target);
+      if (!hit) return;
+      if (e.relatedTarget instanceof Node && hit.link.contains(e.relatedTarget))
+        return;
+      clearHovered(hit.id);
+    };
+    const focusIn = (e: FocusEvent) => {
+      const hit = plateOf(e.target);
+      if (!hit) return;
+      setHovered(hit.id);
+      focused = hit.link;
+      if (mode !== "pointer") mode = "focus";
+      retarget();
+    };
+    const focusOut = (e: FocusEvent) => {
+      const hit = plateOf(e.target);
+      if (!hit) return;
+      clearHovered(hit.id);
+      focused = null;
+      if (mode === "focus") mode = "dock";
+      retarget();
+    };
+    const reflow = () => {
+      if (mode !== "dock") retarget();
+    };
+
+    list.addEventListener("pointermove", move);
+    list.addEventListener("pointerleave", leave);
+    list.addEventListener("pointerover", over);
+    list.addEventListener("pointerout", out);
+    list.addEventListener("focusin", focusIn);
+    list.addEventListener("focusout", focusOut);
+    addEventListener("scroll", reflow, { passive: true });
+    addEventListener("resize", reflow);
+    desk.addEventListener("change", retarget);
+    return () => {
+      cancelAnimationFrame(frame);
+      list.removeEventListener("pointermove", move);
+      list.removeEventListener("pointerleave", leave);
+      list.removeEventListener("pointerover", over);
+      list.removeEventListener("pointerout", out);
+      list.removeEventListener("focusin", focusIn);
+      list.removeEventListener("focusout", focusOut);
+      removeEventListener("scroll", reflow);
+      removeEventListener("resize", reflow);
+      desk.removeEventListener("change", retarget);
+      drift.vx = 0;
+      drift.vy = 0;
+      el.style.transform = "";
+      setHovered(null);
+    };
+  }, [pathname]);
+
+  return null;
+}

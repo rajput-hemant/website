@@ -1,22 +1,11 @@
 import type { Metadata } from "next";
+import { TypeIndex } from "@/flavors/broadside/components/index/type-index";
 import { Page } from "@/flavors/broadside/components/site/page";
-import { SceneSlot } from "@/flavors/broadside/components/site/scene-slot";
-import { Container } from "@/flavors/broadside/components/ui/container";
-import { PageHeader } from "@/flavors/broadside/components/ui/page-header";
-import { SectionHead } from "@/flavors/broadside/components/ui/section-head";
-import { ProjectRow } from "@/flavors/broadside/components/work/project-row";
-import {
-  COVER,
-  coverPlate,
-  pad2,
-  platesOf,
-} from "@/flavors/broadside/lib/plates";
+import { coverPlate, pad2, platesOf } from "@/flavors/broadside/lib/plates";
 
 import { sitePage } from "@/content/site";
 import { getProfile, getProjects } from "@/lib/data";
-import { projectStatusLabels } from "@/lib/data/labels";
 import { orderProjectsForCatalog } from "@/lib/data/project-order";
-import type { ProjectStatus } from "@/lib/data/types";
 import { pageMetadata } from "@/lib/metadata";
 
 const page = sitePage("/projects");
@@ -25,15 +14,10 @@ export function generateMetadata(): Promise<Metadata> {
   return pageMetadata(page);
 }
 
-/** Live work first, retired work last. */
-const STATES: readonly ProjectStatus[] = [
-  "active",
-  "wip",
-  "maintained",
-  "archived",
-];
-
-/** Every project, grouped by where it stands, with the sheet beside the list printing each one you point at. */
+/**
+ * Sheet 01: the work set as a sheet of type, one name to a line, and the
+ * paper plate that travels with the pointer printing the line it is over.
+ */
 export default async function ProjectsPage() {
   const [projects, profile] = await Promise.all([getProjects(), getProfile()]);
   const catalogue = orderProjectsForCatalog(projects);
@@ -41,72 +25,28 @@ export default async function ProjectsPage() {
     coverPlate(profile.name, profile.location),
     catalogue
   );
-  const groups = STATES.map((status) => ({
-    status,
-    rows: catalogue
-      .map((project, index) => ({ project, index }))
-      .filter(({ project }) => project.status === status),
-  })).filter((group) => group.rows.length > 0);
+  const live = catalogue.filter((p) => p.status !== "archived").length;
 
   return (
     <Page>
-      <PageHeader
-        n="01"
-        kicker="Projects"
-        title={page.title}
-        lede={page.description}
-        meta={[
-          { label: "Projects", value: pad2(catalogue.length) },
-          {
-            label: "In service",
-            value: pad2(
-              catalogue.filter((project) => project.status !== "archived")
-                .length
-            ),
-          },
-          {
-            label: "Retired",
-            value: pad2(
-              catalogue.filter((project) => project.status === "archived")
-                .length
-            ),
-          },
-        ]}
-      />
-      <Container className="mt-section lg:grid lg:grid-cols-12 lg:gap-x-10">
-        <div className="grid gap-section lg:col-span-7">
-          {groups.map((group) => (
-            <section
-              key={group.status}
-              aria-labelledby={`state-${group.status}`}
-            >
-              <SectionHead
-                id={`state-${group.status}`}
-                title={projectStatusLabels[group.status]}
-                size="h3"
-                aside={`${pad2(group.rows.length)} ${group.rows.length === 1 ? "project" : "projects"}`}
-              />
-              <ol>
-                {group.rows.map(({ project, index }) => (
-                  <ProjectRow
-                    key={project.id}
-                    project={project}
-                    index={index}
-                  />
-                ))}
-              </ol>
-            </section>
-          ))}
-        </div>
-        <div className="mt-12 lg:col-span-5 lg:col-start-8 lg:mt-0">
-          <SceneSlot
-            route="projects"
-            lit={COVER}
-            plates={plates}
-            className="aspect-[4/5] w-full lg:sticky lg:top-20 lg:aspect-auto lg:h-[min(48rem,calc(100svh-6rem))]"
-          />
-        </div>
-      </Container>
+      <div className="mx-auto max-w-[110rem] px-gutter">
+        <header className="grid gap-x-10 gap-y-3 border-b-[6px] border-double border-ink pt-[clamp(1.5rem,1rem+2vw,3rem)] pb-5 md:grid-cols-[auto_minmax(0,1fr)_auto] md:items-end">
+          <p className="meta text-ink">
+            Sheet <span className="figure text-[1.0625rem]">01</span>
+          </p>
+          <div className="min-w-0">
+            <h1 className="text-h3 leading-none">
+              {page.title} <em className="text-soft">set in type</em>
+            </h1>
+            <p className="mt-2 max-w-[52ch] text-soft">{page.description}</p>
+          </div>
+          <p className="meta md:text-right">
+            {pad2(catalogue.length)} lines · {pad2(live)} in service ·{" "}
+            {pad2(catalogue.length - live)} retired
+          </p>
+        </header>
+        <TypeIndex projects={catalogue} plates={plates} />
+      </div>
     </Page>
   );
 }

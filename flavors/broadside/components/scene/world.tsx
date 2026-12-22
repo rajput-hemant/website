@@ -5,12 +5,17 @@ import {
   parsePlates,
   type Plate,
 } from "@/flavors/broadside/lib/plates";
+import { drift, driftLean } from "@/flavors/broadside/lib/scene/drift";
 import {
   createSheetMotion,
   type MotionInput,
 } from "@/flavors/broadside/lib/scene/motion";
 import { poseFor, type Pose } from "@/flavors/broadside/lib/scene/poses";
-import { SHEET_H, SHEET_W } from "@/flavors/broadside/lib/scene/sheet";
+import {
+  approach,
+  SHEET_H,
+  SHEET_W,
+} from "@/flavors/broadside/lib/scene/sheet";
 import { voices } from "@/flavors/broadside/lib/sound/voices";
 import { useFrame } from "@react-three/fiber";
 import {
@@ -105,6 +110,9 @@ function createWorld() {
   };
   let pending: Plate | null = null;
   let lastY = window.scrollY;
+  // The index's travelling plate leans against its own travel and curls with it.
+  const lean = { value: 0 };
+  const tip = { value: 0 };
 
   /** Queues `want` for the next crest of a ruffle; the leaf sounds once per new plate. */
   const swapTo = (want: Plate) => {
@@ -154,8 +162,16 @@ function createWorld() {
       busy = true;
     }
 
+    busy = approach(lean, live ? driftLean(drift.vx) : 0, 0.2, move.dt) || busy;
+    busy = approach(tip, live ? driftLean(drift.vy) : 0, 0.2, move.dt) || busy;
+    motion.bend.twist += lean.value * 0.5;
+    motion.bend.curl += Math.abs(lean.value) * 0.8;
     sheet.bend(motion.bend);
-    rig.rotation.set(-motion.pitch, motion.yaw, motion.roll);
+    rig.rotation.set(
+      -motion.pitch + tip.value * 0.6,
+      motion.yaw - lean.value,
+      motion.roll + lean.value * 0.4
+    );
     frameCamera(camera, width, height, pose);
     settle(busy);
   }
@@ -178,8 +194,10 @@ function createWorld() {
       if (s.hovered !== prev.hovered || s.board !== prev.board) kick(8);
     });
     platesStale = true;
+    drift.wake = () => kick();
     return () => {
       attached = false;
+      drift.wake = null;
       offTheme();
       offStore();
     };

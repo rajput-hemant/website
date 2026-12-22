@@ -1,6 +1,8 @@
 "use client";
 
 import * as React from "react";
+import { FoldLayer } from "@/flavors/broadside/components/fold/fold-layer";
+import { PlateFollower } from "@/flavors/broadside/components/index/plate-follower";
 import { InteractionLayer } from "@/flavors/broadside/components/interaction/interaction-layer";
 import { LinkPreviewLayer } from "@/flavors/broadside/components/link-preview/link-preview-layer";
 import { usePrefs } from "@/flavors/broadside/lib/prefs-store";
@@ -10,7 +12,7 @@ import { ClickSound } from "@/components/semantic/click-sound";
 import { SmoothScroll } from "@/components/semantic/motion/smooth-scroll";
 import { TouchHaptics } from "@/components/semantic/touch-haptics";
 
-/** Everything the page can live without on first paint: Lenis, the cursor, sound, haptics and link previews. */
+/** Everything the page can live without on first paint: Lenis, the cursor, sound, haptics, link previews, the index's travelling plate and the case study's fold map. */
 export function DeferredLayers() {
   const { sound, haptics } = usePrefs();
   React.useEffect(() => {
@@ -24,6 +26,8 @@ export function DeferredLayers() {
       <ClickSound enabled={sound} voiceFor={voiceFor} onToggle={onToggle} />
       <TouchHaptics enabled={haptics} />
       <LinkPreviewLayer />
+      <PlateFollower />
+      <FoldLayer />
     </>
   );
 }
