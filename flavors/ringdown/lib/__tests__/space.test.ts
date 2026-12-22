@@ -1,0 +1,190 @@
+import { rulerIndex } from "@/flavors/ringdown/components/site/plate-ruler";
+import { pages } from "@/flavors/ringdown/content";
+import {
+  envelope,
+  oscillogram,
+  penTime,
+  sectionSwings,
+} from "@/flavors/ringdown/lib/harmonograph/envelope";
+import {
+  figuresFor,
+  type FigureSource,
+} from "@/flavors/ringdown/lib/harmonograph/figure";
+import {
+  bobAt,
+  LENGTH_MAX,
+  LENGTH_MIN,
+  notchLength,
+  period,
+  periodText,
+} from "@/flavors/ringdown/lib/harmonograph/pendulum";
+import {
+  dampToV,
+  dialFigure,
+  FIND,
+  found,
+  labelSide,
+  nearest,
+  nearestRatio,
+  pointsOf,
+  ratioToU,
+  ratioValue,
+  uToRatio,
+  vToDamp,
+} from "@/flavors/ringdown/lib/harmonograph/space";
+import { describe, expect, it } from "vitest";
+
+const sources: FigureSource[] = [
+  {
+    slug: "a",
+    name: "A",
+    status: "active",
+    year: 2024,
+    stack: 4,
+    featured: true,
+  },
+  {
+    slug: "b",
+    name: "B",
+    status: "archived",
+    year: 2019,
+    stack: 2,
+    featured: false,
+  },
+  {
+    slug: "c",
+    name: "C",
+    status: "wip",
+    year: null,
+    stack: 0,
+    featured: false,
+  },
+  {
+    slug: "d",
+    name: "D",
+    status: "active",
+    year: 2024,
+    stack: 4,
+    featured: false,
+  },
+];
+
+describe("parameter space", () => {
+  const figures = figuresFor(sources);
+  const points = pointsOf(figures);
+
+  it("maps both axes there and back", () => {
+    for (const r of [1, 1.25, 1.5, 2]) {
+      expect(uToRatio(ratioToU(r))).toBeCloseTo(r, 9);
+    }
+    for (const d of [0.01, 0.03, 0.09]) {
+      expect(vToDamp(dampToV(d))).toBeCloseTo(d, 9);
+    }
+    expect(ratioToU(0)).toBe(0);
+    expect(ratioToU(9)).toBe(1);
+  });
+
+  it("reads a figure's ratio as the faster over the slower", () => {
+    expect(
+      ratioValue({
+        x: { amp: 1, freq: 1, phase: 0, damp: 0.01 },
+        y: { amp: 1, freq: 0.5, phase: 0, damp: 0.01 },
+      })
+    ).toBeCloseTo(2, 9);
+  });
+
+  it("puts every plate on the plot, none on top of another", () => {
+    expect(points).toHaveLength(figures.length);
+    for (const p of points) {
+      expect(p.u).toBeGreaterThanOrEqual(0);
+      expect(p.u).toBeLessThanOrEqual(1);
+      for (const q of points) {
+        if (q !== p) {
+          expect(Math.hypot(p.u - q.u, p.v - q.v)).toBeGreaterThan(FIND);
+        }
+      }
+    }
+  });
+
+  it("finds a plate only at its own setting", () => {
+    for (const p of points) {
+      expect(found(points, p.u, p.v)).toBe(p.index);
+      expect(nearest(points, p.u, p.v)).toEqual({
+        index: p.index,
+        distance: 0,
+      });
+    }
+    expect(found([], 0.5, 0.5)).toBe(-1);
+    expect(nearest([], 0.5, 0.5).index).toBe(-1);
+  });
+
+  it("draws a found plate's own figure, and a new one off the points", () => {
+    const near = figures[0] ?? null;
+    expect(dialFigure(0.4, 0.4, near, true)).toBe(near);
+    const off = dialFigure(ratioToU(1.5), dampToV(0.02), near, false);
+    expect(off.index).toBe(-1);
+    expect(off.x.freq / off.y.freq).toBeCloseTo(1.5, 6);
+    expect((off.x.damp + off.y.damp) / 2).toBeCloseTo(0.02, 6);
+    expect(off.ratio).toEqual(nearestRatio(1.5));
+    expect(nearestRatio(1.49)).toEqual([3, 2]);
+  });
+
+  it("moves a crowded point's numeral below", () => {
+    const low = { index: 0, u: 0.5, v: 0.5 };
+    const high = { index: 1, u: 0.52, v: 0.55 };
+    expect(labelSide([low, high], low)).toBe("below");
+    expect(labelSide([low, high], high)).toBe("above");
+    const edge = { index: 2, u: 0.95, v: 0.2 };
+    expect(labelSide([edge], edge)).toBe("left");
+  });
+});
+
+describe("the envelope", () => {
+  const [f] = figuresFor(sources);
+
+  it("runs the swing and its envelope across the width", () => {
+    if (!f) throw new Error("no figure");
+    const swing = oscillogram(f, 600, 96, 4);
+    expect(swing.startsWith("M0 ")).toBe(true);
+    expect(swing).toContain("L600 ");
+    expect(envelope(f, 600, 96, 8).match(/M/g)).toHaveLength(2);
+  });
+
+  it("shares the swings between sections without gaps", () => {
+    const parts = [0, 1, 2].map((i) => sectionSwings(i, 3, 90));
+    expect(parts[0]?.from).toBe(1);
+    expect(parts[2]?.to).toBe(90);
+    expect(parts[1]?.from).toBe((parts[0]?.to ?? 0) + 1);
+  });
+
+  it("turns the reader's place into pen time", () => {
+    const tops = [100, 300, 500];
+    expect(penTime(50, tops, 700)).toBe(0);
+    expect(penTime(200, tops, 700)).toBeCloseTo(0.5 / 3, 9);
+    expect(penTime(500, tops, 700)).toBeCloseTo(2 / 3, 9);
+    expect(penTime(900, tops, 700)).toBe(1);
+    expect(penTime(10, [], 0)).toBe(0);
+  });
+});
+
+describe("the tuning pendulum", () => {
+  it("lengthens notch by notch, and a longer rod swings slower", () => {
+    expect(notchLength(0, 5)).toBeCloseTo(LENGTH_MIN, 9);
+    expect(notchLength(4, 5)).toBeCloseTo(LENGTH_MAX, 9);
+    expect(notchLength(0, 1)).toBeCloseTo((LENGTH_MIN + LENGTH_MAX) / 2, 9);
+    expect(period(1)).toBeGreaterThan(period(0.25));
+    expect(period(0.25)).toBeCloseTo(1.003, 2);
+    expect(bobAt(LENGTH_MAX)).toBeGreaterThan(bobAt(LENGTH_MIN));
+    expect(periodText(1.5)).toBe("1.50 s");
+  });
+});
+
+describe("the plate ruler", () => {
+  it("names the part a path belongs to", () => {
+    const at = (href: string) => pages.findIndex((p) => p.href === href);
+    expect(rulerIndex("/")).toBe(at("/"));
+    expect(rulerIndex("/projects/calculator")).toBe(at("/projects"));
+    expect(rulerIndex("/ask/page/2")).toBe(at("/ask"));
+    expect(rulerIndex("/nowhere")).toBe(-1);
+  });
+});

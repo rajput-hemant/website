@@ -395,26 +395,22 @@ test.describe("Ringdown plates and the instrument", () => {
     await page.waitForURL(/\/projects$/);
     await expect(marked(page)).toHaveCount(0);
 
-    const plates = page.locator(".rd-plates .rd-plate-link");
-    const second = plates.nth(1);
-    const id = await second.getAttribute("data-scene-item");
-    if (!id) throw new Error("a plate without its figure");
-    const name = await plateName(second);
+    // The index is parameter space: a plate in the list lights its point
+    // on the plot, and nothing on the instrument is marked by it.
+    const second = page
+      .locator("[data-project-list] [data-project-link]")
+      .nth(1);
+    const name = (await second.locator(".rd-row-name").innerText()).trim();
     if (isMobile) {
       await second.focus();
     } else {
       await second.hover();
     }
-    // Its figure on the card and its line under the instrument, nothing else.
-    const own = await page.locator(`.rd-mark[data-scene-item="${id}"]`).count();
-    expect(own).toBeGreaterThan(0);
-    await expect(
-      page.locator(`.rd-mark[data-hover][data-scene-item="${id}"]`)
-    ).toHaveCount(own);
-    await expect(marked(page)).toHaveCount(own);
-    await expect(
-      visible(page.locator(`.rd-on-table[data-scene-item="${id}"]`))
-    ).toContainText(name);
+    await expect(page.locator(".rd-point").nth(1)).toHaveAttribute(
+      "data-hover",
+      ""
+    );
+    await expect(marked(page)).toHaveCount(0);
 
     await second.click();
     await page.waitForURL(/\/projects\/[^/]+$/);

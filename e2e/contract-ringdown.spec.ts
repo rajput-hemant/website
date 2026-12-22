@@ -1,0 +1,165 @@
+import { expect, test } from "@playwright/test";
+
+import { projects } from "@/content/fallback";
+
+import { editionContract } from "./support/edition-contract";
+import { editionFromTestInfo, gotoSettled } from "./support/site";
+
+// The showcase contract on Ringdown: the plates in catalogue order are the
+// server-rendered list under the parameter plot, and axe also reads every
+// inner page rebuilt for it.
+editionContract("ringdown", {
+  listSelector: "[data-project-list]",
+  axePaths: [
+    "/",
+    "/projects",
+    `/projects/${projects[0]?.slug ?? ""}`,
+    "/work",
+    "/about",
+    "/now",
+    "/ask",
+    "/resume",
+    "/lab",
+    "/lab/signature-field",
+  ],
+});
+
+// Ringdown's own showcase: two dials walk parameter space and find plates,
+// the reader's scroll is the pen's time on a project, the About page's bob
+// retunes the pendulum, the roles hang as weights, and the plate ruler is
+// the navigation.
+test.describe("Ringdown showcase", () => {
+  test.beforeEach(({}, testInfo) => {
+    test.skip(editionFromTestInfo(testInfo) !== "ringdown", "Ringdown only");
+  });
+
+  test("the dials start on Plate I and walk away from it", async ({ page }) => {
+    await gotoSettled(page, "/projects");
+    const ratio = page.getByRole("slider", { name: /Ratio/ });
+    const damping = page.getByRole("slider", { name: /Damping/ });
+    await expect(ratio).toBeVisible();
+    await expect(damping).toBeVisible();
+    const read = page.locator(".rd-console-read");
+    await expect(read).toContainText("Found · Plate I");
+    const before = await damping.getAttribute("aria-valuetext");
+    await damping.focus();
+    for (let i = 0; i < 8; i++) await page.keyboard.press("PageDown");
+    await expect(damping).not.toHaveAttribute("aria-valuetext", before ?? "");
+    await expect(read).toContainText("Nearest");
+    await expect(page.locator(".rd-row[data-near]")).toHaveCount(1);
+  });
+
+  test("a point on the plot turns the dials to its plate", async ({ page }) => {
+    await gotoSettled(page, "/projects");
+    // The overlay takes the click and turns to the point nearest it.
+    const third = await page.locator(".rd-point").nth(2).boundingBox();
+    if (!third) throw new Error("no third point");
+    await page.mouse.click(
+      third.x + third.width / 2,
+      third.y + third.height / 2
+    );
+    await expect(page.locator(".rd-console-read")).toContainText(
+      "Found · Plate III"
+    );
+    await expect(page.locator(".rd-row[data-found]")).toHaveAttribute(
+      "data-index",
+      "2"
+    );
+    await expect(
+      page.locator(".rd-console-read a[href^='/projects/']")
+    ).toBeVisible();
+  });
+
+  test("a plate in the list lights its point", async ({ page, isMobile }) => {
+    test.skip(isMobile, "hover");
+    await gotoSettled(page, "/projects");
+    await page.locator(".rd-row").nth(4).hover();
+    await expect(page.locator(".rd-point").nth(4)).toHaveAttribute(
+      "data-hover",
+      ""
+    );
+  });
+
+  test("on a project the scroll is the pen's time", async ({ page }) => {
+    await gotoSettled(page, `/projects/${projects[0]?.slug ?? ""}`);
+    const reader = page.locator(".rd-reader");
+    await expect(reader).toHaveAttribute("data-pen-live", "");
+    const pen = () =>
+      reader.evaluate((el) => Number(el.style.getPropertyValue("--pen")));
+    const top = await pen();
+    expect(top).toBeLessThan(1);
+    await page.evaluate(() =>
+      window.scrollTo(0, document.documentElement.scrollHeight)
+    );
+    await expect.poll(pen).toBe(1);
+    await expect(
+      page.locator(".rd-env-mark[data-current]").filter({ visible: true })
+    ).toHaveCount(1);
+  });
+
+  test("the bob retunes the pendulum to a group of skills", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/about");
+    const bob = page.getByRole("slider", { name: /The bob, set at/ });
+    const first = page.locator("[data-group]").first();
+    await expect(first).toHaveAttribute("data-tuned", "");
+    const value = await bob.getAttribute("aria-valuetext");
+    await bob.focus();
+    await page.keyboard.press("ArrowDown");
+    await expect(bob).not.toHaveAttribute("aria-valuetext", value ?? "");
+    await expect(page.locator("[data-group]").nth(1)).toHaveAttribute(
+      "data-tuned",
+      ""
+    );
+    await page.locator("[data-tune]").last().click();
+    await expect(page.locator("[data-group]").last()).toHaveAttribute(
+      "data-tuned",
+      ""
+    );
+  });
+
+  test("the roles hang as weights, each a link to its role", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/work");
+    const weights = page.getByRole("navigation", { name: "Roles" });
+    const links = weights.getByRole("link");
+    const count = await links.count();
+    expect(count).toBeGreaterThan(0);
+    await expect(page.locator(".rd-spec")).toHaveCount(count);
+  });
+
+  test("the plate ruler marks the current part", async ({ page }) => {
+    await gotoSettled(page, "/now");
+    const current = page
+      .getByRole("navigation", { name: "Pages" })
+      .first()
+      .locator("a[aria-current='page']");
+    await expect(current).toHaveCount(1);
+    await expect(current).toHaveAttribute("href", "/now");
+  });
+
+  test("the 404 is parameter space with nothing at the setting", async ({
+    page,
+  }) => {
+    await page.goto("/no-such-page");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      "No figure at this setting"
+    );
+    await expect(page.locator(".rd-blank")).toBeVisible();
+  });
+
+  test("paper takes the story without the envelope", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "print does not depend on the device");
+    await gotoSettled(page, `/projects/${projects[0]?.slug ?? ""}`);
+    await page.emulateMedia({ media: "print" });
+    await expect(page.locator(".rd-envelope").first()).toBeHidden();
+    await expect(
+      page.locator(".rd-plates, .rd-story-part").first()
+    ).toBeVisible();
+  });
+});
