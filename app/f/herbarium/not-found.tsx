@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Page } from "@/flavors/herbarium/components/site/page";
-import { Container } from "@/flavors/herbarium/components/ui/container";
 import { pages } from "@/flavors/herbarium/content";
 
 import { getSiteIdentity } from "@/lib/data";
@@ -12,24 +11,44 @@ export const metadata: Metadata = {
 };
 
 /**
- * A 404 as an empty sheet: nothing was ever mounted at this accession, only
- * a seed waiting in its packet. Every page of the herbarium is listed.
+ * A 404 as the key's dead end: the couplet that brought you here has no
+ * specimen at the end of its lead, and the sheet beside it is empty but for
+ * a seed. Every page of the cabinet is listed, as the way back in.
  */
 export default async function NotFound() {
   const site = await getSiteIdentity();
   return (
     <Page>
-      <Container className="grid gap-x-12 gap-y-10 pt-[clamp(2rem,1rem+4vw,5rem)] lg:grid-cols-12 lg:items-center">
+      <div className="mx-auto grid w-full max-w-[96rem] gap-x-12 gap-y-10 px-gutter pt-[clamp(2rem,1rem+4vw,5rem)] lg:grid-cols-12 lg:items-center">
         <div className="lg:col-span-7">
           <p className="label">Not found &middot; 404</p>
           <h1 className="mt-5 text-display">
             No specimen at this <em>accession</em>
           </h1>
           <p className="mt-6 max-w-[40ch] text-lead text-soft">
-            Nothing was ever collected at this address; the sheet is empty but
-            for a seed. Every drawer of the herbarium is below.
+            Nothing was ever collected at this address. The key ends here:
           </p>
-          <nav aria-label="Pages" className="mt-10">
+          <div className="mt-6 border-y border-line-strong py-2">
+            <p className="key-line">
+              <span className="key-line__no figures">404a.</span>
+              <span className="key-line__text">
+                The page is filed in this cabinet
+                <span className="key-line__gloss"> (it has a tab)</span>
+              </span>
+              <span aria-hidden className="key-line__dots" />
+              <span className="key-line__to">below</span>
+            </p>
+            <p className="key-line">
+              <span className="key-line__no figures">b.</span>
+              <span className="key-line__text">
+                The page was never collected
+                <span className="key-line__gloss"> (this address)</span>
+              </span>
+              <span aria-hidden className="key-line__dots" />
+              <span className="key-line__end">Not accessioned</span>
+            </p>
+          </div>
+          <nav aria-label="Every page in the cabinet" className="mt-8">
             <ul className="grid border-t border-line-strong sm:grid-cols-2 sm:gap-x-6">
               {pages.map((entry) => (
                 <li key={entry.href}>
@@ -78,7 +97,7 @@ export default async function NotFound() {
             </div>
           </div>
         </div>
-      </Container>
+      </div>
     </Page>
   );
 }

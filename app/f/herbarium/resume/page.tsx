@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { ResumeDocument } from "@/flavors/herbarium/components/resume/resume-document";
 import { Page } from "@/flavors/herbarium/components/site/page";
-import { PageHeader } from "@/flavors/herbarium/components/ui/page-header";
 
 import { sitePage } from "@/content/site";
 import { pageMetadata } from "@/lib/metadata";
@@ -13,19 +12,31 @@ export function generateMetadata(): Promise<Metadata> {
   return pageMetadata(page);
 }
 
-/** The curriculum vitae: the resume as one sheet, printed to keep. */
+/**
+ * The fair copy of the collector's notebook: the resume as one sheet laid
+ * on the cabinet's board, a pasted label naming it, printed to keep.
+ */
 export default async function ResumePage() {
   const resume = await loadResumeData();
   return (
     <Page>
-      <div data-print="hide">
-        <PageHeader
-          label="Curriculum vitae"
-          title={page.title}
-          lede={page.description}
-        />
+      <div
+        data-print="hide"
+        className="mx-auto w-full max-w-[96rem] px-gutter pt-[clamp(1.75rem,1rem+2.5vw,3.5rem)]"
+      >
+        <div className="pasted-label">
+          <p className="label">Field notebook &middot; fair copy</p>
+          <h1 className="mt-2 text-h2">
+            Curriculum <em>vitae</em>
+          </h1>
+          <p className="mt-2 max-w-[40ch] text-sm text-soft">
+            {page.description}
+          </p>
+        </div>
       </div>
-      <ResumeDocument {...resume} />
+      <div className="vitae-board">
+        <ResumeDocument {...resume} />
+      </div>
     </Page>
   );
 }

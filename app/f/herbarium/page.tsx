@@ -9,7 +9,6 @@ import {
   actionLinkClass,
   linkClass,
 } from "@/flavors/herbarium/components/ui/link-class";
-import { SectionHead } from "@/flavors/herbarium/components/ui/section-head";
 import { loadCollection } from "@/flavors/herbarium/lib/collection";
 import {
   phenologiesIn,
@@ -83,25 +82,23 @@ export default async function HomePage() {
         aria-labelledby="record-heading"
         className="mt-section"
       >
-        <SectionHead
-          id="record-heading"
-          kicker="Field record"
-          title={
-            <>
+        <div className="flora-head">
+          <p className="flora-head__no figures" aria-hidden>
+            II
+          </p>
+          <div>
+            <p className="label">Field record</p>
+            <h2 id="record-heading" className="mt-2 text-h2">
               Where the work <em>grew</em>
-            </>
-          }
-          action={
-            <Link href="/work" className={actionLinkClass}>
-              The full field record
-            </Link>
-          }
-        />
-        <PhenologyChart
-          roles={experience}
-          today={new Date()}
-          className="mt-8"
-        />
+            </h2>
+          </div>
+          <Link href="/work" className={actionLinkClass}>
+            The full field record
+          </Link>
+        </div>
+        <div className="sheet mt-8 px-[clamp(1rem,0.5rem+2vw,2.5rem)] py-6">
+          <PhenologyChart roles={experience} today={new Date()} />
+        </div>
       </Container>
 
       <Container
@@ -109,16 +106,16 @@ export default async function HomePage() {
         aria-labelledby="collection-heading"
         className="mt-section"
       >
-        <SectionHead
-          id="collection-heading"
-          kicker={`The collection, ${sheets.length} sheets`}
-          title={
-            <>
+        <div className="flora-head">
+          <p className="flora-head__no figures" aria-hidden>
+            III
+          </p>
+          <div>
+            <p className="label">The collection, {sheets.length} sheets</p>
+            <h2 id="collection-heading" className="mt-2 text-h2">
               Every specimen, <em>in the order collected</em>
-            </>
-          }
-          aside={
-            <ul className="flex flex-wrap gap-x-5 gap-y-1 sm:justify-end">
+            </h2>
+            <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm text-soft">
               {phenologiesIn(entries).map((p) => (
                 <li key={p}>
                   {phenologyWords[p].word}:{" "}
@@ -126,13 +123,11 @@ export default async function HomePage() {
                 </li>
               ))}
             </ul>
-          }
-          action={
-            <Link href="/projects" className={actionLinkClass}>
-              The accessions register
-            </Link>
-          }
-        />
+          </div>
+          <Link href="/projects" className={actionLinkClass}>
+            Work the key
+          </Link>
+        </div>
         <CollectionGrid sheets={sheets} className="mt-10" />
       </Container>
 

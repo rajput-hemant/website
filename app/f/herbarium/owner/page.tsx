@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
 import { OwnerSignIn } from "@/flavors/herbarium/components/ask/owner-sign-in";
 import { Page } from "@/flavors/herbarium/components/site/page";
-import { Container } from "@/flavors/herbarium/components/ui/container";
-import { PageHeader } from "@/flavors/herbarium/components/ui/page-header";
 
 import { OwnerProvider } from "@/components/semantic/ask/owner-provider";
 
@@ -16,14 +14,19 @@ export default function OwnerPage() {
   return (
     <Page>
       <OwnerProvider>
-        <PageHeader
-          label="Collector only"
-          title="Owner"
-          lede="Sign in with your passphrase to answer letters and moderate new ones in place."
-        />
-        <Container className="mt-12">
-          <OwnerSignIn />
-        </Container>
+        <div className="mx-auto grid w-full max-w-[64rem] gap-x-12 gap-y-8 px-gutter pt-[clamp(1.75rem,1rem+2.5vw,3.5rem)] md:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
+          <div>
+            <p className="label">The curator&rsquo;s door</p>
+            <h1 className="mt-4 text-title">Owner</h1>
+            <p className="mt-4 max-w-[34ch] text-soft">
+              Sign in with your passphrase to answer letters and moderate new
+              ones in place.
+            </p>
+          </div>
+          <div className="sheet p-[clamp(1rem,0.6rem+1.5vw,2rem)]">
+            <OwnerSignIn />
+          </div>
+        </div>
       </OwnerProvider>
     </Page>
   );
