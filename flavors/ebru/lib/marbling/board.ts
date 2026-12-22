@@ -69,27 +69,38 @@ export function decodeBoard(board: string | null | undefined): Board {
   };
 }
 
-/** One sheet, as text for a plate's canvas: its source, place and the newest year. */
+/**
+ * One sheet, as text for a plate's canvas: its source, place and the
+ * newest year, and (for a recipe's test tile) how many of its operations
+ * are made.
+ */
 export type Pull = {
   source: SheetSource;
   index: number;
   latest: number | null;
+  upTo?: number | undefined;
 };
 
 export function encodePull(p: Pull): string {
-  return JSON.stringify([...rowOf(p.source), p.index, p.latest]);
+  const row = [...rowOf(p.source), p.index, p.latest];
+  return JSON.stringify(p.upTo === undefined ? row : [...row, p.upTo]);
 }
 
 export function decodePull(text: string | null | undefined): Pull | null {
   const parsed = parse(text);
-  if (!Array.isArray(parsed) || parsed.length !== 7) return null;
+  if (!Array.isArray(parsed) || (parsed.length !== 7 && parsed.length !== 8))
+    return null;
   const row = parsed.slice(0, 5);
   const index: unknown = parsed[5];
   const latest: unknown = parsed[6];
+  const upTo: unknown = parsed[7];
   if (!isRow(row) || typeof index !== "number" || !Number.isInteger(index))
     return null;
   if (latest !== null && typeof latest !== "number") return null;
-  return { source: sourceOf(row), index, latest };
+  const pull: Pull = { source: sourceOf(row), index, latest };
+  if (typeof upTo === "number" && Number.isInteger(upTo) && upTo >= 0)
+    pull.upTo = upTo;
+  return pull;
 }
 
 /** The scene item a sheet answers to: `sheet:<index>`. */

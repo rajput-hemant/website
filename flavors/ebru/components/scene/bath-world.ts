@@ -5,6 +5,11 @@ import { onPageHover, pageHover } from "@/flavors/ebru/lib/marbling/hover";
 import { OP_FLOATS, packOp } from "@/flavors/ebru/lib/marbling/marble";
 import { channels } from "@/flavors/ebru/lib/marbling/pigments";
 import { TALL, WHOLE, type Crop } from "@/flavors/ebru/lib/marbling/raster";
+import {
+  onRecipe,
+  recipeState,
+  setRecipe,
+} from "@/flavors/ebru/lib/marbling/recipe-store";
 import { onRequest, takeRequest } from "@/flavors/ebru/lib/marbling/requests";
 import {
   latestYear,
@@ -249,6 +254,7 @@ export function createBathWorld() {
   let offTheme = () => {};
   let offHover = () => {};
   let offRequest = () => {};
+  let offRecipe = () => {};
 
   /* What the bath is doing. */
   type Phase = "idle" | "lay" | "peel" | "make";
@@ -279,6 +285,21 @@ export function createBathWorld() {
   let warmStep = 0;
   /** The sheet the warm-up drew rough into the making (-1: none). */
   let primed = -1;
+  /**
+   * How many of the sheet in the bath's operations are made into the dye
+   * (-1: all). A page with a recipe holds the making at its reader's step
+   * (`recipe-store.ts`); every other page makes the whole sheet.
+   */
+  let madeTo = -1;
+  /** Operations done in the frame the making last drew. */
+  let makingDone = 0;
+  /** The recipe's limit the bath last saw. */
+  let seenLimit = -1;
+  /** A sheet is being pulled: once lifted, the size is left clean. */
+  let pulling = false;
+  let emptied = false;
+  /** The reader's pull wants a flat frame drawn and copied (see `capture`). */
+  let captureWanted = false;
   /** The made sheet being drawn at full density, in bands between frames. */
   let finishing: Ready | null = null;
   let finishRow = 0;
@@ -340,6 +361,53 @@ export function createBathWorld() {
   }
 
   /** The targets for a stage of w by h at a tier, and their sizes. */
+  /** How far the bath may make sheet `index`: the recipe's step for the page's own. */
+  function limitFor(index: number, ready: Ready): number {
+    const { limit } = recipeState();
+    if (index !== board.focus || limit < 0) return ready.count;
+    return Math.min(limit, ready.count);
+  }
+
+  /** The operations in the dye for `ready` once made. */
+  function doneOf(ready: Ready): number {
+    return madeTo < 0 ? ready.count : Math.min(madeTo, ready.count);
+  }
+
+  /** When in the making the first `n` operations are done. */
+  function timeAt(ready: Ready, n: number): number {
+    return n <= 0 ? 0 : (ready.ends[Math.min(n, ready.count) - 1] ?? 0);
+  }
+
+  /**
+   * The recipe moved on (or back) a step: a step further makes on from
+   * where the bath is; a step back lays a sheet on and lifts it, taking
+   * the pattern, and makes again up to the step. A reader who has taken
+   * the bath (worked it with a tool) keeps it as it is.
+   */
+  function followRecipe() {
+    const { limit, taken } = recipeState();
+    if (limit === seenLimit) return;
+    seenLimit = limit;
+    if (taken || emptied || pulling) return;
+    if (inBath < 0 || inBath !== board.focus) return;
+    if (phase === "lay" || phase === "peel") return;
+    const ready = readyOf(inBath);
+    if (!ready) return;
+    const lim = limitFor(inBath, ready);
+    const at = phase === "make" ? makingDone : doneOf(ready);
+    if (lim < at) {
+      next = inBath;
+      phase = "lay";
+      phaseT = 0;
+      pace = 1.6;
+    } else if (lim > at && phase === "idle") {
+      stopFinish();
+      phase = "make";
+      phaseT = timeAt(ready, at);
+      pace = 1;
+    }
+  }
+
   function targetsFor(w: number, h: number, tier: 1 | 2) {
     const dyeScale = Math.min(DYE_SCALE[tier], DYE_MAX / Math.max(1, w));
     const dw = Math.max(2, Math.round(w * dyeScale));
@@ -574,6 +642,10 @@ export function createBathWorld() {
     phase = "idle";
     pace = 1;
     uploaded = null;
+    madeTo = -1;
+    seenLimit = recipeState().limit;
+    pulling = false;
+    emptied = false;
   }
 
   /** The sheet the page asks for: a pointed-at plate wins over the page's own. */
@@ -602,6 +674,7 @@ export function createBathWorld() {
       kick();
     });
     offRequest = onRequest(() => kick());
+    offRecipe = onRecipe(() => kick());
     offTheme = watchTheme(colours);
     readStore();
     hovered = pageHover();
@@ -615,6 +688,8 @@ export function createBathWorld() {
     offTheme();
     offHover();
     offRequest();
+    offRecipe();
+    offRecipe = () => {};
     offStore = () => {};
     offTheme = () => {};
     offHover = () => {};
@@ -633,6 +708,12 @@ export function createBathWorld() {
     dropT = -1;
     combT = -1;
     hurry = false;
+    madeTo = -1;
+    makingDone = 0;
+    seenLimit = -1;
+    pulling = false;
+    emptied = false;
+    captureWanted = false;
     published = null;
     publishedIndex = -2;
     frames = 0;
@@ -792,7 +873,7 @@ export function createBathWorld() {
   function startFinish(ready: Ready) {
     if (!built) return;
     // The rough sheet, whole and at once, shows until the bands are done.
-    drawPattern(ready, ready.count, 0, "rough");
+    drawPattern(ready, doneOf(ready), 0, "rough");
     rough = true;
     finishing = ready;
     finishRow = 0;
@@ -821,7 +902,7 @@ export function createBathWorld() {
       return false;
     }
     const rows = Math.min(bandRows, h - finishRow);
-    drawPattern(ready, ready.count, 0, "band", finishRow, rows);
+    drawPattern(ready, doneOf(ready), 0, "band", finishRow, rows);
     finishRow += rows;
     return true;
   }
@@ -1087,7 +1168,24 @@ export function createBathWorld() {
       sceneStore.setState({ active: published });
     }
     const asked = takeRequest();
+    if (asked === "again") {
+      emptied = false;
+      pulling = false;
+      setRecipe({ taken: false, empty: false });
+    }
+    if (asked === "pull" && phase === "idle" && !emptied && inBath >= 0) {
+      // The reader's sheet: copied flat as it lies, then the paper is laid
+      // on and lifted, and the size is left clean.
+      captureWanted = true;
+      pulling = true;
+      next = inBath;
+      phase = "lay";
+      phaseT = 0;
+      pace = 1;
+    }
     if (chosen !== next || asked === "again") {
+      emptied = false;
+      pulling = false;
       next = chosen;
       if (inBath === -1 && phase === "idle" && asked !== "again") {
         // First sight: the sheet lies on the bath as the poster drew it;
@@ -1104,6 +1202,7 @@ export function createBathWorld() {
       phaseT = 0;
       if (asked === "again") pace = 1;
     }
+    followRecipe();
 
     const autoClear = renderer.autoClear;
     const alpha = renderer.getClearAlpha();
@@ -1135,6 +1234,8 @@ export function createBathWorld() {
           );
         }
         inBath = next;
+        madeTo = 0;
+        makingDone = 0;
         clean = true;
         rough = false;
         stopFinish();
@@ -1158,10 +1259,19 @@ export function createBathWorld() {
       lay = 1.05;
       peel = Math.min(1.05, phaseT / PEEL);
       if (phaseT >= PEEL) {
-        phase = "make";
-        phaseT = hurried ? Infinity : 0;
         lay = 0;
         peel = 0;
+        if (pulling) {
+          // Lifted with the pattern: the size is clean until thrown again.
+          pulling = false;
+          emptied = true;
+          phase = "idle";
+          phaseT = 0;
+          setRecipe({ empty: true });
+        } else {
+          phase = "make";
+          phaseT = hurried ? Infinity : 0;
+        }
       }
     }
     if (phase === "make") {
@@ -1173,14 +1283,20 @@ export function createBathWorld() {
         drawPattern(null, 0, 0, "whole");
         clean = false;
       } else {
-        progress(ready, phaseT, at);
-        if (at.done < ready.count) {
+        // Held at the recipe's step, if the page reads one.
+        const lim = limitFor(inBath, ready);
+        const end = timeAt(ready, lim);
+        progress(ready, Math.min(phaseT, end), at);
+        makingDone = at.done;
+        if (at.done < lim && phaseT < end) {
           rough = true;
           drawPattern(ready, at.done, at.partial, "rough");
         } else {
           // Made: shown rough at once, then drawn full a band a frame.
           phase = "idle";
           pace = 1;
+          madeTo = lim;
+          makingDone = lim;
           startFinish(ready);
         }
       }
@@ -1198,7 +1314,7 @@ export function createBathWorld() {
         // Under a sheet being laid, the rough one is enough: it is lifted.
         stopFinish();
         rough = true;
-        drawPattern(ready, ready.count, 0, "rough");
+        drawPattern(ready, doneOf(ready), 0, "rough");
       }
       redraw = false;
     }
@@ -1208,6 +1324,7 @@ export function createBathWorld() {
     // The hand in the bath (only once the sheet is made and lying still).
     const working = phase === "idle" && live && !finishing;
     if (stylus.stroke) {
+      if (working && stylus.comb) setRecipe({ taken: true });
       if (working)
         stroke(
           stylus.x0,
@@ -1220,9 +1337,14 @@ export function createBathWorld() {
       stylus.stroke = false;
     }
     if (stylus.drop) {
-      if (working) startDrop(stylus.dx, stylus.dy);
+      if (working) {
+        startDrop(stylus.dx, stylus.dy);
+        setRecipe({ taken: true });
+      }
       stylus.drop = false;
     }
+    if (working && (asked === "drop" || asked === "comb"))
+      setRecipe({ taken: true });
     if (working && asked === "drop") {
       // The keyboard's drops fall along a golden walk over the bath.
       const k = inkTurn + 1;
@@ -1278,11 +1400,61 @@ export function createBathWorld() {
     settle(moving);
   }
 
+  const keptRoom = new Color();
+  const keptWindow = new Color();
+  const kept = { height: 0, meniscus: 0, lay: 0, peel: 0 };
+
+  /**
+   * The composite drawn flat for the reader's pull: no slope, no meniscus,
+   * no window, no paper over it and white light, so a copy of the canvas
+   * is the sheet as it would dry. `false` puts the bath's light back.
+   */
+  function flat(on: boolean) {
+    if (!built) return;
+    const u = built.composite.uniforms;
+    const get = (name: string) => {
+      const v: unknown = u[name]?.value;
+      return typeof v === "number" ? v : 0;
+    };
+    if (on) {
+      kept.height = get("uHeight");
+      kept.meniscus = get("uMeniscus");
+      kept.lay = get("uLay");
+      kept.peel = get("uPeel");
+      keptRoom.copy(room);
+      keptWindow.copy(windowTint);
+      setU(u, "uHeight", 0);
+      setU(u, "uMeniscus", 0);
+      setU(u, "uLay", 0);
+      setU(u, "uPeel", 0);
+      room.setRGB(1, 1, 1);
+      windowTint.setRGB(0, 0, 0);
+      const st: unknown = u.uStylus?.value;
+      if (st instanceof Vector3) st.z = 0;
+    } else {
+      setU(u, "uHeight", kept.height);
+      setU(u, "uMeniscus", kept.meniscus);
+      setU(u, "uLay", kept.lay);
+      setU(u, "uPeel", kept.peel);
+      room.copy(keptRoom);
+      windowTint.copy(keptWindow);
+    }
+  }
+
+  /** Whether this frame should be copied as the reader's pull (asked once). */
+  function takeCapture(): boolean {
+    const wanted = captureWanted && built !== null;
+    captureWanted = false;
+    return wanted;
+  }
+
   return {
     root,
     attach,
     detach,
     frame: tick,
+    flat,
+    takeCapture,
     inspect: () => ({
       attached,
       built: built !== null,
@@ -1295,6 +1467,9 @@ export function createBathWorld() {
       cached: cache.size,
       rough,
       finishing: finishing !== null,
+      madeTo,
+      emptied,
+      pulling,
       warm: warmStep >= WARM_DONE,
       dye: built ? [built.dyeSize.x, built.dyeSize.y] : null,
       flow: built ? [built.flowSize.x, built.flowSize.y] : null,

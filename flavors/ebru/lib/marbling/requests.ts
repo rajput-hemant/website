@@ -4,7 +4,7 @@
  * of ink, a pass of the comb, or the sheet pulled again from a clean bath.
  * The bath takes a request on its next frame.
  */
-export type BathRequest = "drop" | "comb" | "again";
+export type BathRequest = "drop" | "comb" | "again" | "pull";
 
 let pending: BathRequest | null = null;
 const listeners = new Set<() => void>();

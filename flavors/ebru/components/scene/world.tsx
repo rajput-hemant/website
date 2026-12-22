@@ -1,4 +1,8 @@
 import * as React from "react";
+import {
+  recipeState,
+  setRecipe,
+} from "@/flavors/ebru/lib/marbling/recipe-store";
 import { useFrame } from "@react-three/fiber";
 
 import { SceneMonitor } from "@/components/semantic/scene/scene-monitor";
@@ -8,6 +12,8 @@ import { createBathWorld } from "./bath-world";
 /**
  * The bath, drawn in the stage's slot. Subscriptions attach on mount and
  * detach (freeing the GPU side) on cleanup, so a remount starts clean.
+ * When the reader pulls their sheet, that frame is drawn once more, flat,
+ * and copied off the canvas in the same task (no preserved buffer needed).
  */
 export function World() {
   const [world] = React.useState(createBathWorld);
@@ -22,6 +28,36 @@ export function World() {
       delta,
       state.gl
     );
+    if (!world.takeCapture()) return;
+    world.flat(true);
+    const target = state.gl.getRenderTarget();
+    state.gl.setRenderTarget(null);
+    state.gl.render(state.scene, state.camera);
+    // The bath is drawn at the canvas's lower left (the whole canvas when
+    // it is the stage's own; a corner of it when the session shares one).
+    const source = state.gl.domElement;
+    const w = Math.min(
+      source.width,
+      Math.round(state.size.width * state.viewport.dpr)
+    );
+    const h = Math.min(
+      source.height,
+      Math.round(state.size.height * state.viewport.dpr)
+    );
+    const copy = document.createElement("canvas");
+    copy.width = w;
+    copy.height = h;
+    copy
+      .getContext("2d")
+      ?.drawImage(source, 0, source.height - h, w, h, 0, 0, w, h);
+    state.gl.setRenderTarget(target);
+    world.flat(false);
+    copy.toBlob((blob) => {
+      if (!blob) return;
+      const before = recipeState().pulled;
+      setRecipe({ pulled: URL.createObjectURL(blob), aspect: w / h });
+      if (before) URL.revokeObjectURL(before);
+    }, "image/png");
   });
   return (
     <>

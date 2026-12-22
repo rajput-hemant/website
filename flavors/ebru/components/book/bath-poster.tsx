@@ -1,20 +1,36 @@
 "use client";
 
 import * as React from "react";
+import { decodePull, encodePull } from "@/flavors/ebru/lib/marbling/board";
 import { onPageHover, pageHover } from "@/flavors/ebru/lib/marbling/hover";
 import type { CropName } from "@/flavors/ebru/lib/marbling/raster";
+import {
+  initialRecipe,
+  onRecipe,
+  recipeState,
+} from "@/flavors/ebru/lib/marbling/recipe-store";
 import { cn } from "@/flavors/ebru/lib/utils";
 
 import { SheetCanvas } from "./sheet-canvas";
 
 const subscribe = (listener: () => void) => onPageHover(listener);
 const serverHover = () => -1;
+const limitNow = () => recipeState().limit;
+const noLimit = () => initialRecipe().limit;
+
+/** The page's own sheet made only as far as the recipe's step. */
+function upTo(pull: string, limit: number): string {
+  const p = decodePull(pull);
+  return p ? encodePull({ ...p, upTo: limit }) : pull;
+}
 
 /**
  * The bath drawn still: the sheet on view (the one pointed at, or the
  * page's own) pulled into one canvas per frame shape. This is what shows
  * with motion off, without WebGL, before the live bath arrives and on
- * paper; the live bath, when it comes, lies exactly over it.
+ * paper; the live bath, when it comes, lies exactly over it. On a page
+ * with a recipe it is drawn as far as the reader's step, so the still
+ * bath follows the recipe too.
  */
 export function BathPoster({
   pulls,
@@ -31,14 +47,16 @@ export function BathPoster({
 }) {
   const hovered = React.useSyncExternalStore(subscribe, pageHover, serverHover);
   const shown = hovered >= 0 && hovered < pulls.length ? hovered : focus;
-  const pull = pulls[shown];
-  if (!pull) return null;
+  const limit = React.useSyncExternalStore(onRecipe, limitNow, noLimit);
+  const own = pulls[shown];
+  if (!own) return null;
+  const pull = shown === focus && limit >= 0 ? upTo(own, limit) : own;
   return crops.map(({ crop, className }) => (
     <SheetCanvas
       key={crop}
       pull={pull}
       crop={crop}
-      preview={shown === focus ? preview : undefined}
+      preview={shown === focus && limit < 0 ? preview : undefined}
       className={cn("absolute inset-0", className)}
     />
   ));

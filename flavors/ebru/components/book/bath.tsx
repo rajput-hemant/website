@@ -17,8 +17,12 @@ import { BathPoster } from "./bath-poster";
 import { SheetHover } from "./sheet-hover";
 import { Swatches } from "./swatches";
 
-/** "auto": tall below 768px, wide from it. "tall": tall at every width. */
-export type StageShape = "auto" | "tall";
+/**
+ * "auto": tall below 768px, wide from it. "tall": tall at every width.
+ * "recipe": wide below 1024px (a strip held at the top of a phone while
+ * the recipe scrolls under it), tall from it.
+ */
+export type StageShape = "auto" | "tall" | "recipe";
 
 const mark = (sheet: Sheet, focus: number) => ({
   "data-scene-item": sheetItem(sheet.index),
@@ -56,7 +60,12 @@ export function BathStage({
           { crop: "wide", className: "max-md:hidden" },
           { crop: "tall", className: "md:hidden" },
         ]
-      : [{ crop: "tall" }];
+      : shape === "recipe"
+        ? [
+            { crop: "wide", className: "lg:hidden" },
+            { crop: "tall", className: "max-lg:hidden" },
+          ]
+        : [{ crop: "tall" }];
   return (
     <div
       data-scene-slot
@@ -66,6 +75,7 @@ export function BathStage({
       className={cn(
         "eb-stage relative aspect-[4/5] w-full overflow-hidden",
         shape === "auto" && "md:aspect-[2/1]",
+        shape === "recipe" && "aspect-[2/1] lg:aspect-[4/5]",
         className
       )}
     >
@@ -81,9 +91,9 @@ export function BathStage({
             crops={crops}
             preview={previewOf(
               own,
-              shape === "auto" ? WHOLE : TALL,
-              shape === "auto" ? 32 : 16,
-              shape === "auto" ? 16 : 20
+              shape === "tall" ? TALL : WHOLE,
+              shape === "tall" ? 16 : 32,
+              shape === "tall" ? 20 : 16
             )}
           />
         ) : null}
