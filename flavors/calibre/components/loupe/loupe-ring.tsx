@@ -5,11 +5,10 @@ import { LOUPE_PX } from "@/flavors/calibre/lib/scene/poses";
 import {
   HOLD_MS,
   HOLD_SLOP,
+  loupeMoved,
   toPane,
   touchLoupe,
 } from "@/flavors/calibre/lib/scene/touch-loupe";
-
-import { kick } from "@/lib/scene/clock";
 
 /** How far above a finger the loupe floats, so the finger never covers it. */
 const LIFT = LOUPE_PX * 0.75;
@@ -60,7 +59,7 @@ export function LoupeRing() {
       touchLoupe.px = at.px;
       touchLoupe.py = at.py;
       show(x, y - LIFT);
-      kick();
+      loupeMoved();
     };
     const release = () => {
       window.clearTimeout(timer);
@@ -70,7 +69,7 @@ export function LoupeRing() {
       held = false;
       touchLoupe.on = false;
       hide();
-      kick();
+      loupeMoved();
     };
     const down = (e: PointerEvent) => {
       if (e.pointerType !== "touch" || hold || !live()) return;

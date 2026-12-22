@@ -23,3 +23,15 @@ export function toPane(
     py: -(((y - box.top) / h) * 2 - 1),
   };
 }
+
+const MOVED = "calibre:loupe";
+
+/** Asks the scene for a frame: the held loupe moved, came up or went away. */
+export function loupeMoved() {
+  window.dispatchEvent(new Event(MOVED));
+}
+
+export function onLoupeMoved(listener: () => void) {
+  window.addEventListener(MOVED, listener);
+  return () => window.removeEventListener(MOVED, listener);
+}
