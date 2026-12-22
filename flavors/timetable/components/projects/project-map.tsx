@@ -27,6 +27,18 @@ export const mapSize = (network: ProjectNetwork) => ({
 });
 
 const x = (col: number) => PAD_X + col * CX;
+
+/**
+ * The heart of the network, in map px: the middle of its interchanges (or
+ * of every station when none is), where a narrow screen opens the map.
+ */
+export function mapFocusX(network: ProjectNetwork) {
+  const hubs = network.stations.filter((s) => s.interchange);
+  const set = hubs.length > 0 ? hubs : network.stations;
+  if (set.length === 0) return PAD_X;
+  const cols = set.map((s) => s.col);
+  return x((Math.min(...cols) + Math.max(...cols)) / 2);
+}
 const y = (row: number) => TOP + row * RY;
 
 /** Whether a line runs past `col` on `row`. */
@@ -168,6 +180,7 @@ export function ProjectMap({
               <Link
                 href={`/projects/${station.slug}`}
                 transitionTypes={forwardTypes()}
+                data-transition="forward"
                 data-station={station.slug}
                 data-scene-item={`project:${station.slug}`}
                 data-scene-label={`${station.name}|${project?.year ?? ""}|${status?.label ?? ""}`}
