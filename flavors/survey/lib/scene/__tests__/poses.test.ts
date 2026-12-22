@@ -3,6 +3,8 @@ import { buildRelief, SHEET } from "@/flavors/survey/lib/relief";
 import {
   CAIRN_MAX,
   cairnStone,
+  cropStyle,
+  cropTo,
   decodeBoard,
   encodeBoard,
   fit,
@@ -224,5 +226,38 @@ describe("props", () => {
     expect(
       decodeBoard(encodeBoard(relief, poseFor(relief, "home")))?.props
     ).toEqual([]);
+  });
+});
+
+describe("cropTo", () => {
+  it("keeps the full height and cuts the width to the shape", () => {
+    const crop = cropTo(FULL_SHEET, 1);
+    expect(crop.h).toBe(SHEET.H);
+    expect(crop.w).toBe(SHEET.H);
+    expect(fit(crop, 1)).toEqual(crop);
+  });
+
+  it("centres as near the asked point as the window allows", () => {
+    expect(cropTo(FULL_SHEET, 1, 0).cx).toBe(SHEET.H / 2);
+    expect(cropTo(FULL_SHEET, 1, SHEET.W).cx).toBe(SHEET.W - SHEET.H / 2);
+    expect(cropTo(FULL_SHEET, 1, 500).cx).toBe(500);
+  });
+
+  it("places the wide drawing so the crop fills the slot", () => {
+    const crop = cropTo(FULL_SHEET, 1, 300);
+    const style = cropStyle(FULL_SHEET, crop);
+    expect(style.width).toBe(`${((SHEET.W / SHEET.H) * 100).toFixed(3)}%`);
+    expect(style.left).toBe(
+      `${((-(300 - SHEET.H / 2) / SHEET.H) * 100).toFixed(3)}%`
+    );
+  });
+
+  it("carries the phone window on the board", () => {
+    const pose = poseFor(relief, "projects");
+    const narrow = cropTo(pose.window, 1, 300);
+    expect(decodeBoard(encodeBoard(relief, pose, narrow))?.narrow).toEqual(
+      narrow
+    );
+    expect(decodeBoard(encodeBoard(relief, pose))?.narrow).toBeUndefined();
   });
 });

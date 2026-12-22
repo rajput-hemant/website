@@ -76,6 +76,31 @@ export function fit(win: SheetWindow, aspect: number): SheetWindow {
   return { cx: keep(win.cx, w, SHEET.W), cy: keep(win.cy, h, SHEET.H), w, h };
 }
 
+/**
+ * The taller window a phone shows of `win`: its full height at `aspect`,
+ * centred as near `cx` as the window allows. Narrower than `win` only.
+ */
+export function cropTo(
+  win: SheetWindow,
+  aspect: number,
+  cx = win.cx
+): SheetWindow {
+  const w = Math.min(win.w, win.h * aspect);
+  const x0 = win.cx - win.w / 2;
+  const centre = Math.min(x0 + win.w - w / 2, Math.max(x0 + w / 2, cx));
+  return { cx: centre, cy: win.cy, w, h: win.h };
+}
+
+/**
+ * How a box drawn at `win` sits in a slot cut to `crop`: its width and left
+ * offset as percentages of the slot, for CSS on the poster and lettering.
+ */
+export function cropStyle(win: SheetWindow, crop: SheetWindow) {
+  const width = (win.w / crop.w) * 100;
+  const left = (-(crop.cx - crop.w / 2 - (win.cx - win.w / 2)) / crop.w) * 100;
+  return { width: `${width.toFixed(3)}%`, left: `${left.toFixed(3)}%` };
+}
+
 /** Field trials stand on their own lane, just south of the boundary. */
 const TRIAL_LANE = SHEET.BOUNDARY + 16;
 
@@ -429,6 +454,8 @@ export type Board = {
   /** Each hill's role id, in the same order. */
   ids: string[];
   window: SheetWindow;
+  /** A taller window for the same slot on a phone, where its poster crops. */
+  narrow?: SheetWindow;
   focus: Focus;
   /** `data-scene-item` ids the loupe can visit, with their ground points. */
   points: Record<string, [number, number]>;
@@ -437,7 +464,18 @@ export type Board = {
 
 const r = (n: number) => Math.round(n * 10) / 10;
 
-export function encodeBoard(relief: Relief, pose: Pose): string {
+const rounded = (win: SheetWindow): SheetWindow => ({
+  cx: r(win.cx),
+  cy: r(win.cy),
+  w: r(win.w),
+  h: r(win.h),
+});
+
+export function encodeBoard(
+  relief: Relief,
+  pose: Pose,
+  narrow?: SheetWindow
+): string {
   const board: Board = {
     from: relief.from,
     yearW: r(relief.yearW),
@@ -450,12 +488,8 @@ export function encodeBoard(relief: Relief, pose: Pose): string {
       s.current ? 1 : 0,
     ]),
     ids: relief.summits.map((s) => s.id),
-    window: {
-      cx: r(pose.window.cx),
-      cy: r(pose.window.cy),
-      w: r(pose.window.w),
-      h: r(pose.window.h),
-    },
+    window: rounded(pose.window),
+    ...(narrow && { narrow: rounded(narrow) }),
     focus: { x: r(pose.focus.x), p: r(pose.focus.p) },
     points: Object.fromEntries([
       ...(relief.props ?? []).flatMap((prop): [string, [number, number]][] =>
@@ -501,6 +535,8 @@ const PROP_KINDS: readonly string[] = [
   "ray",
   "aim",
 ];
+const isWindow = (v: unknown): v is SheetWindow =>
+  isObj(v) && isNum(v.cx) && isNum(v.cy) && isNum(v.w) && isNum(v.h);
 const isKind = (v: unknown): v is Prop["kind"] =>
   typeof v === "string" && PROP_KINDS.includes(v);
 
@@ -562,6 +598,14 @@ export function decodeBoard(value: string | null): Board | null {
       ? raw.ids.filter((id): id is string => typeof id === "string")
       : [],
     window: { cx: win.cx, cy: win.cy, w: win.w, h: win.h },
+    ...(isWindow(raw.narrow) && {
+      narrow: {
+        cx: raw.narrow.cx,
+        cy: raw.narrow.cy,
+        w: raw.narrow.w,
+        h: raw.narrow.h,
+      },
+    }),
     focus: { x: focus.x, p: focus.p },
     points,
     props: Array.isArray(raw.props)

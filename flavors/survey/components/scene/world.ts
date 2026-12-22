@@ -153,8 +153,11 @@ export function createWorld(renderer: WebGLRenderer) {
   } satisfies Record<Name, Color>;
 
   const readColours = () => {
+    // Tokens are sRGB; three keeps colours in linear light and the shaders
+    // encode back to sRGB (colorspace_fragment), so flat ground matches the
+    // poster's CSS colour exactly.
     const set = (token: string, fallback: string) =>
-      new Color().setStyle(tokenColor(token, fallback), "srgb-linear");
+      new Color().setStyle(tokenColor(token, fallback));
     return {
       named: names.map((name) => set(TOKENS[name][0], TOKENS[name][1])),
       tints: Array.from({ length: TINTS }, (_, i) =>
@@ -211,6 +214,8 @@ export function createWorld(renderer: WebGLRenderer) {
   const overprint = createOverprint(scene, uniforms, palette);
 
   const view: SheetWindow = { ...FULL_SHEET };
+  /** The page's phone window (a taller crop), flown alongside `view`. */
+  const narrowView: SheetWindow = { ...FULL_SHEET };
   const yaw: Spring = { x: 0, v: 0 };
   const pitch: Spring = { x: 0, v: 0 };
   let board: Board | null = null;
@@ -240,8 +245,10 @@ export function createWorld(renderer: WebGLRenderer) {
       const duration = d < 0.5 ? 0.9 : 1.2;
       const ease = d < 0.5 ? "expo.out" : "expo.inOut";
       tween(view, { ...next.window, duration, ease });
+      tween(narrowView, { ...(next.narrow ?? next.window), duration, ease });
     } else {
       Object.assign(view, next.window);
+      Object.assign(narrowView, next.narrow ?? next.window);
     }
   }
 
@@ -325,7 +332,13 @@ export function createWorld(renderer: WebGLRenderer) {
         : 1 / 60;
     lastTime = time;
     const aspect = width / Math.max(1, height);
-    const win = fit(instruments.view ?? view, aspect);
+    // A slot drawn taller on a phone shows the page's narrow window, as its
+    // poster crops: whichever window's shape is nearer the slot's.
+    const near =
+      board?.narrow &&
+      Math.abs(Math.log(aspect / (board.narrow.w / board.narrow.h))) <
+        Math.abs(Math.log(aspect / (board.window.w / board.window.h)));
+    const win = fit(instruments.view ?? (near ? narrowView : view), aspect);
     // Plates and the /work band carry lettering over the ground: no lean there.
     const leaning =
       !home && lastRoute !== "project" && lastRoute !== "work" && motionOn();
