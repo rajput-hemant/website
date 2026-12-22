@@ -1,4 +1,6 @@
 import {
+  inkBlocks,
+  inkSegments,
   names,
   proofPatches,
   separations,
@@ -55,5 +57,55 @@ describe("proofPatches", () => {
       "Proofing (in progress)",
       "First printed 2023, 2 notes on the proof",
     ]);
+  });
+});
+
+describe("inkSegments", () => {
+  it("cuts out each named tool with its plate's ink, text intact", () => {
+    const text = "A React front on a Go API, typed with TypeScript; no Gopher.";
+    const parts = inkSegments(text, ["Go", "React", "TypeScript"]);
+    expect(parts.map((p) => p.text).join("")).toBe(text);
+    expect(parts.filter((p) => p.ink).map((p) => [p.text, p.ink])).toEqual([
+      ["React", "p1"],
+      ["Go", "p2"],
+      ["TypeScript", "both"],
+    ]);
+  });
+
+  it("prefers the longer name and leaves text without names alone", () => {
+    expect(inkSegments("Next.js app", ["Next", "Next.js"])[0]?.text).toBe(
+      "Next.js"
+    );
+    expect(inkSegments("plain", ["Go"])).toEqual([
+      { text: "plain", ink: null },
+    ]);
+    expect(inkSegments("", ["Go"])).toEqual([]);
+  });
+});
+
+describe("inkBlocks", () => {
+  it("marks named tools on every note of a real project", () => {
+    if (!infinitunes) throw new Error("fixture missing");
+    const sections = projectSections(infinitunes);
+    const spans = (blocks: ReturnType<typeof inkBlocks>) =>
+      blocks.flatMap((b) =>
+        b.children.map((c) => ({
+          text: typeof c.text === "string" ? c.text : "",
+          marks: Array.isArray(c.marks)
+            ? c.marks.filter((m): m is string => typeof m === "string")
+            : [],
+        }))
+      );
+    const inked = spans(
+      sections.flatMap((s) => inkBlocks(s.body, infinitunes.stack))
+    );
+    expect(inked.some((s) => s.marks.some((m) => m.startsWith("ink-")))).toBe(
+      true
+    );
+    // Only cut: the text, read through, is unchanged.
+    const plain = spans(sections.flatMap((s) => s.body));
+    expect(inked.map((s) => s.text).join("")).toBe(
+      plain.map((s) => s.text).join("")
+    );
   });
 });

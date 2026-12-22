@@ -1,7 +1,9 @@
+import type { PortableTextBlock } from "@portabletext/react";
+
 import { blockText } from "@/lib/data/sections";
 import type { Project, ProjectSection } from "@/lib/data/types";
 
-import { dominantInk, printStatus, separate, type Ink } from "./proof";
+import { dominantInk, inkFor, printStatus, separate, type Ink } from "./proof";
 
 export type Note = ProjectSection & {
   /** The plate this note prints on: the inks it names, by plate. */
@@ -96,4 +98,83 @@ export function proofPatches(project: Project, notes: number): Patch[] {
       swatch: "paper",
     },
   ];
+}
+
+export type Segment = { text: string; ink: Ink | null };
+
+/**
+ * `text` cut where it names one of `stack` (as a word, like `names`), each
+ * named tool tagged with its plate's ink. Longer names win ("Next.js" before
+ * "Next"); the pieces join back to `text` exactly.
+ */
+export function inkSegments(text: string, stack: readonly string[]): Segment[] {
+  const tools = [...new Set(stack.map((t) => t.trim()).filter(Boolean))].sort(
+    (a, b) => b.length - a.length
+  );
+  if (tools.length === 0 || !text) return text ? [{ text, ink: null }] : [];
+  const pattern = new RegExp(
+    `(?<![a-z0-9])(${tools.map(escape).join("|")})(?![a-z0-9])`,
+    "gi"
+  );
+  const byName = new Map(tools.map((t) => [t.toLowerCase(), t]));
+  const out: Segment[] = [];
+  let last = 0;
+  for (const match of text.matchAll(pattern)) {
+    const word = match[0];
+    const at = match.index;
+    if (at > last) out.push({ text: text.slice(last, at), ink: null });
+    out.push({
+      text: word,
+      ink: inkFor(byName.get(word.toLowerCase()) ?? word),
+    });
+    last = at + word.length;
+  }
+  if (last < text.length) out.push({ text: text.slice(last), ink: null });
+  return out;
+}
+
+/** The decorator a named tool prints with, one per ink. */
+export const INK_MARK: Record<Ink, string> = {
+  p1: "ink-p1",
+  p2: "ink-p2",
+  both: "ink-both",
+};
+
+/**
+ * A note's copy with every named tool marked with its plate's ink, as a
+ * Portable Text decorator. Spans are only cut, never rewritten: the text,
+ * its other marks and its links stay as they were.
+ */
+export function inkBlocks(
+  blocks: readonly PortableTextBlock[],
+  stack: readonly string[]
+): PortableTextBlock[] {
+  return blocks.map((block) => {
+    if (block._type !== "block") return block;
+    const children: PortableTextBlock["children"] = [];
+    for (const child of block.children) {
+      if (child._type !== "span" || typeof child.text !== "string") {
+        children.push(child);
+        continue;
+      }
+      const marks = Array.isArray(child.marks)
+        ? child.marks.filter((m): m is string => typeof m === "string")
+        : [];
+      const key = typeof child._key === "string" ? child._key : "s";
+      const parts = inkSegments(child.text, stack);
+      if (parts.length <= 1 && parts[0]?.ink == null) {
+        children.push(child);
+        continue;
+      }
+      parts.forEach((part, n) => {
+        children.push({
+          _type: "span",
+          _key: `${key}-${n}`,
+          text: part.text,
+          marks: part.ink ? [...marks, INK_MARK[part.ink]] : marks,
+        });
+      });
+    }
+    return { ...block, children };
+  });
 }
