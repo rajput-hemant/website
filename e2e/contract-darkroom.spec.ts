@@ -133,4 +133,98 @@ test.describe("darkroom showcase", () => {
     const last = page.locator(".develop-on-view").last();
     await expect(last).toHaveCSS("opacity", "1");
   });
+
+  test("home is the sink: the live developer and two baths that lead on", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/");
+    const sink = page.getByRole("region", { name: "The sink" });
+    await expect(sink.locator("[data-scene-slot]")).toHaveCount(1);
+    await expect(
+      sink.getByRole("link", { name: "Experience" })
+    ).toHaveAttribute("href", "/work");
+    await expect(
+      sink.getByRole("link", { name: "The selects" })
+    ).toHaveAttribute("href", "#sheet");
+    // The tray is not up in the header with the name.
+    await expect(
+      page
+        .getByRole("region", { name: /./ })
+        .first()
+        .locator("[data-scene-slot]")
+    ).toHaveCount(0);
+  });
+
+  test("a finger drags the enlarger head straight up", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, "the touch path");
+    await gotoSettled(page, "/projects/calculator");
+    const head = page.locator("#enlarger-head");
+    const column = page.locator("[data-enlarger-column]");
+    await expect(column).toHaveCSS("touch-action", "none");
+    const box = await column.boundingBox();
+    expect(box).not.toBeNull();
+    if (!box) return;
+    const x = box.x + box.width / 2;
+    const bottom = box.y + box.height - 4;
+    const fire = (type: string, y: number) =>
+      column.dispatchEvent(type, {
+        pointerId: 7,
+        pointerType: "touch",
+        isPrimary: true,
+        button: 0,
+        clientX: x,
+        clientY: y,
+      });
+    await fire("pointerdown", bottom);
+    for (const step of [0.25, 0.5, 0.75, 1]) {
+      await fire("pointermove", bottom - step * box.height);
+    }
+    await fire("pointerup", box.y);
+    await expect(head).toHaveAttribute("aria-valuetext", /print 2\.2 times/);
+  });
+
+  test("frame names are written whole on a phone", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, "the narrow sheet");
+    for (const path of ["/projects", "/"]) {
+      await gotoSettled(page, path);
+      const clipped = await page
+        .locator(".frame-caption")
+        .evaluateAll((captions) =>
+          captions
+            .filter((el) => el.scrollWidth > el.clientWidth + 1)
+            .map((el) => el.textContent)
+        );
+      expect(clipped).toEqual([]);
+    }
+  });
+
+  test("about's return label is an address, not the footer's email again", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/about");
+    await expect(page.locator("main a[href^='mailto:']")).toHaveCount(0);
+    await expect(page.locator("footer a[href^='mailto:']")).toHaveCount(1);
+  });
+
+  test("the safelight switch is as wide in either light", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "the header switch shows on wide screens");
+    await gotoSettled(page, "/");
+    const toggle = page
+      .getByRole("banner")
+      .getByRole("button", { name: /Switch to the/ });
+    const before = await toggle.boundingBox();
+    await toggle.click();
+    await expect(toggle).toHaveAccessibleName(/Switch to the/);
+    const after = await toggle.boundingBox();
+    expect(after?.width).toBe(before?.width);
+  });
 });

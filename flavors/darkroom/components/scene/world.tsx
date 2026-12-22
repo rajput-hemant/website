@@ -104,8 +104,12 @@ void main() {
   float l = dot(t, vec3(0.299, 0.587, 0.114));
   float d = clamp(uT * 2.0 - l, 0.0, 1.0);
   vec3 c = mix(uPaper, t, d);
+  // Graded as a print reads under a safelight: the lamp warms the paper
+  // rather than flooding it, and a gentle S-curve keeps the darks apart.
   float y = dot(c, vec3(0.299, 0.587, 0.114));
-  vec3 lit = mix(c, y * uLight, uTint) * 0.86;
+  float gy = mix(y, smoothstep(0.0, 1.0, y), 0.6);
+  vec3 warm = mix(vec3(1.0), uLight, 0.38);
+  vec3 lit = mix(c, gy * warm, uTint) * 0.9;
   float r = distance(vUv * vec2(1.5625, 1.0), uLamp * vec2(1.5625, 1.0));
   float fall = mix(1.0, 0.6, smoothstep(0.12, 1.05, r));
   gl_FragColor = vec4(lit * fall, 1.0);
@@ -237,7 +241,9 @@ export function createWorld(inspect: InspectFrame) {
   const liqMat = new MeshPhongMaterial({
     color: 0x000000,
     specular: 0xffffff,
-    shininess: 80,
+    // Tight, dim highlights: the developer glints where it ripples instead
+    // of washing the whole print in the lamp's colour.
+    shininess: 160,
     transparent: true,
     blending: AdditiveBlending,
     depthWrite: false,
@@ -258,6 +264,11 @@ export function createWorld(inspect: InspectFrame) {
   const zoom = { value: 1 };
   const uPaper = new Color();
   const uLight = new Color();
+  // How far the lamp grades the print toward one warm tone, from a grey
+  // token (its sRGB level), so each theme sets its own.
+  const uTint = { value: 0.6 };
+  const tint = new Color();
+  const tintRGB = { r: 0, g: 0, b: 0 };
   const paperMat = new ShaderMaterial({
     uniforms: {
       uTex: { value: print.texture },
@@ -265,7 +276,7 @@ export function createWorld(inspect: InspectFrame) {
       uT,
       uPaper: { value: uPaper },
       uLight: { value: uLight },
-      uTint: { value: 0.6 },
+      uTint,
       uZoom,
       // The lamp stands over the tray's far left corner.
       uLamp: { value: new Vector2(0.3, 0.28) },
@@ -302,12 +313,14 @@ export function createWorld(inspect: InspectFrame) {
     trayMat.emissiveIntensity = 0.32;
     uPaper.set(tones.paper);
     uLight.set(tokenColor("--color-scene-light", "#ff5a3c"));
+    tint.set(tokenColor("--color-scene-tint", "#d9d9d9"));
+    uTint.value = tint.getRGB(tintRGB, SRGBColorSpace).r;
     hemi.color.set(tokenColor("--color-scene-sky", "#ff3b1f"));
     hemi.groundColor.set(tokenColor("--color-scene-floor", "#1a0503"));
     const glint = tokenColor("--color-scene-glint", "#ff9a78");
     key.color.set(glint);
     lamp.color.set(glint);
-    liqMat.specular.set(glint);
+    liqMat.specular.set(glint).multiplyScalar(0.3);
     redraw();
     kick();
   };

@@ -27,9 +27,17 @@ export function ThemeToggle({ className }: { className?: string }) {
     >
       <span
         aria-hidden
-        className="rounded-[3px] px-2.5 py-1.5 edge text-soft shadow-[inset_0_0_0_1px_var(--color-line-strong)] transition-[color,box-shadow] duration-(--duration-ui) fine:group-hover/toggle:text-ink fine:group-hover/toggle:shadow-[inset_0_0_0_1px_var(--color-ink)]"
+        className="grid justify-items-center rounded-[3px] px-2.5 py-1.5 edge text-soft shadow-[inset_0_0_0_1px_var(--color-line-strong)] transition-[color,box-shadow] duration-(--duration-ui) fine:group-hover/toggle:text-ink fine:group-hover/toggle:shadow-[inset_0_0_0_1px_var(--color-ink)]"
       >
-        {dark ? "Light table" : "Safelight"}
+        {/* Both words share one cell, so the switch is as wide as the
+            longer before and after hydration and the header never shifts
+            when the theme is only known in the browser. */}
+        <span className={cn("[grid-area:1/1]", !dark && "invisible")}>
+          Light table
+        </span>
+        <span className={cn("[grid-area:1/1]", dark && "invisible")}>
+          Safelight
+        </span>
       </span>
     </button>
   );

@@ -36,18 +36,18 @@ The Darkroom edition (registry id `darkroom`) presents the portfolio as a contac
 
 ## Layout and chrome
 
-- **Header.** The name and "Roll 26", then availability, Resume, ⌘K, the safelight switch (its label names where it takes you) and Customize. No nav in the header.
+- **Header.** The name and "Roll 26", then availability, Resume, ⌘K, the safelight switch (its label names where it takes you; both words share one cell, so the switch keeps one width before and after hydration and the header never shifts) and Customize. No nav in the header.
 - **The rebate (primary nav).** `components/site/nav-links.tsx` (`RebateNav`): a strip of film fixed along the bottom edge, `<nav aria-label="Primary">`, every page as a frame number and name, the current one ringed in wax (`aria-current="page"`). Its perforations advance as the page scrolls (a scroll-driven animation, no script). On a phone it scrolls sideways and opens centred on the current frame. The body carries bottom padding so nothing hides under it, and it is dropped in print.
 - **Title row.** `components/site/title-row.tsx` replaces the shared PageHeader and SectionHead on inner pages: the edge kicker ("Roll 26 / ▸02 / In the gate"), the title, the lede and key facts. No scene sits in the header's right column; the only tray on an inner page is the project page's, under the title.
 - **Footer.** The address and copy, the other pages, RSS and socials, "End of roll 26", then the imprint: stock, typefaces, prints made (visitor count) and "Change edition".
 
 ## Pages
 
-- **Home:** the name and line left, the tray right with a contact print of the whole roll, and the 35mm strip across the bottom. Directly below, the experience roll; then the contact sheet of every frame with the status legend, and the selects as rows. Pointing at a row rings its frame on the sheet.
+- **Home: the bench and the sink.** The bench label: edge line, the name across the full width, then the line, the bio and the ways in, and the 35mm leader with the real dates. No tray in the header. Then the sink (`components/home/sink.tsx`), three baths in order: the developer is the live tray with a contact print of the whole roll; the stop bath (CSS 3D tray) holds the role on the roll now and leads to /work; the fixer holds the selects fanned out and leads to the sheet. The small baths' prints lift out of the liquid on hover or focus (motion on). Then the roll in the gate and the contact sheet with the selects as rows; pointing at a row rings its frame on the sheet. Section heads are `StripHead` (`components/site/strip-head.tsx`): a strip of tape with the step, the name and a note, in place of the shared SectionHead.
 - **Projects: the light table.** `components/table/light-table.tsx` (server) and `loupe.tsx` (client). The contact sheet is the shared `ProjectList` (`data-project-list`, every frame a link in the tab order, in the server HTML). A loupe follows the pointer or focus: a CSS `clip-path` circle over an inert, scaled copy of the sheet (no WebGL). `x` crosses the frame under the glass in grease; a phone picks the loupe up with a button (`aria-pressed`) and a tap chooses a frame. The notes beside the sheet name the frame under the glass with "Print it up" and the cross toggle; the count of crosses is `aria-live`. "Circle in wax" radios ring every frame of one status and pale the rest with `:has()`, so the filter works without script; "Your crosses" filters to the reader's selects. Opening a frame grows it into the tray (a shared view-transition name, `printName(slug)`). A short last strip is filled with unexposed frames.
-- **Project: in the developer.** The title and line develop in once per visit. The tray holds the frame printed up, with the enlarger beside it (`components/print/enlarger.tsx`): drag the head (a native range input underneath, shared `useDragValue`) to crop the print up to 2.2 times; the safelight switch sits on the enlarger. The sections are a sticky test strip (`components/print/test-strip.tsx`): one exposure per section, lightest to darkest, the one being read ringed in wax (`aria-current="step"`, shared `useSectionProgress`). Each section comes up as it scrolls in; images are work prints with a white border. "On the back" holds frame, year, status, stack and links. The strip the frame was cut from (two frames either side, unexposed leader at the ends) is the way on, with "Back to the light table".
+- **Project: in the developer.** The title and line develop in once per visit. The tray holds the frame printed up, with the enlarger beside it (`components/print/enlarger.tsx`): drag the head or tap the column to crop the print up to 2.2 times. The native range input is server-rendered and is the value; the drive (`print/enlarger-drive.tsx`, loaded after the page) takes a vertical drag or a tap from a mouse, pen or finger. The column alone takes the touch (`touch-action: none`), so the page still scrolls everywhere else. It is the edition's own drive, not the shared `useDragValue`, which only reads a finger sideways; the safelight switch sits on the enlarger. The sections are a sticky test strip (`components/print/test-strip.tsx`): one exposure per section, lightest to darkest, the one being read ringed in wax (`aria-current="step"`, server-rendered on the first step and moved by `print/strip-progress.tsx`, loaded after the page, with the shared `useSectionProgress`). Each section comes up as it scrolls in; images are work prints with a white border. "On the back" holds frame, year, status, stack and links. The strip the frame was cut from (two frames either side, unexposed leader at the ends) is the way on, with "Back to the light table".
 - **Experience (/work): in the gate.** A compact film roll in a sticky band (wide screens), each role as wide as it lasted; as the notes scroll the role being read is the frame in the gate (`components/roll/roll-gate.tsx`), and on a phone the strip scrolls to it.
-- **About: the glassine sleeve page.** An index card (bio, facts, signature), then the sleeve page (`lib/sleeve.ts`): a pocket per period, schooling first, then each year's roles begun and frames shot, annotated in pen. Pointing at or focusing a pocket draws its strip up out of the glassine. Then the chemistry shelf (skills as bottles) and an "If found, return to" label (contact and resume).
+- **About: the glassine sleeve page.** An index card (bio, facts, signature), then the sleeve page (`lib/sleeve.ts`): a pocket per period, schooling first, then each year's roles begun and frames shot, annotated in pen. Pointing at or focusing a pocket draws its strip up out of the glassine. Then the chemistry shelf (skills as bottles) and an "If found, return to" label: an address (name and place) with the links and resume; the email is only in the footer, and is written in on paper where the footer is dropped.
 - **Now:** the drying line (prints swing on a spring when pointed at, motion on only; captions stay straight), then the archive box: one `<details>` sleeve per year, the newest open. `/changelog` redirects to `/now#log`.
 - **Ask: the file box.** The composer on a blank label, then each question in an overlapping glassine sleeve that lifts on hover or focus; moderation for the author and pagination by box.
 - **Lab:** full-width test strips, each stepped in six exposures (2 s to 64 s) that clear on hover; each experiment runs on its own page.
@@ -65,7 +65,7 @@ The Darkroom edition (registry id `darkroom`) presents the portfolio as a contac
 
 ## 3D: the developer tray
 
-One persistent R3F scene through the shared session root (`lib/scene/session.tsx`), loader, store, clock and tiers. The tray appears on home (the hero) and on a project page (under the title, beside the enlarger); the other inner pages carry no scene.
+One persistent R3F scene through the shared session root (`lib/scene/session.tsx`), loader, store, clock and tiers. The tray appears on home (the developer in the sink) and on a project page (under the title, beside the enlarger); the other inner pages carry no scene.
 
 - A procedural tray (boxes only) holds a sheet of photo paper under a layer of developer.
 - The print is a canvas texture painted from the same shape list as the poster (`lib/scene/prints.ts`): rectangles, arcs and paths only, never canvas text. Each route picks a print (`lib/scene/poses.ts`): the contact print on home and projects, one frame per role on work, one per question on ask, an enlargement on a project, about and resume, a stepped test strip on lab, a fogged sheet on the 404.
@@ -73,7 +73,7 @@ One persistent R3F scene through the shared session root (`lib/scene/session.tsx
 - The liquid is a 64 by 48 height field (about 6k triangles). Moving the pointer over it drops ripples at most every 70 ms; they glint (additive specular) and bend the print through the shared height texture. Dragging turns the tray, and letting go of a sideways drag sloshes the developer to that side.
 - Inspect controls (wired, `lib/scene/inspect.ts`): the tray is the object; pitch is limited to 0.9 radian either way, zoom 0.8 to 1.8. Drag turns it a full 360 degrees (on touch after a sideways move or with two fingers, so the page still scrolls), pinch or ctrl/cmd + scroll zooms, a plain wheel scrolls the page, a double click or tap resets, and the keyboard twin and one-time hint sit beside the host. Reduced motion snaps the drag and drops the coast; once settled the clock sleeps.
 - The enlarger (`lib/scene/enlarger.ts`, a tiny store with no three.js) sets the print's zoom; the scene eases to it and the poster scales its print by `--enlarge`, so both agree.
-- The print shader tints the paper by the lamp colour and falls off away from the lamp (`uTint`, `uLamp`), so the safelight reads as light on paper rather than a flat fill. It ends with `colorspace_fragment`.
+- The print shader grades the print toward one warm tone by the lamp colour, with a gentle S-curve so the darks stay apart, and falls off away from the lamp (`uLamp`). How far it grades is a theme token read as a grey level (`--color-scene-tint`: near-monochrome under the safelight, a light touch on the light table). The developer's specular is dim and tight, so it glints where it ripples instead of washing the print in the lamp's colour. It ends with `colorspace_fragment`.
 - Idle: zero frames. The clock wakes only for the develop tween, live ripples, the tray settling and pointer movement.
 - Fallback: `ScenePoster` draws the tray from above in SVG with the same print. It is the poster until WebGL is ready (400 ms crossfade once per session) and the permanent scene on tier 0. The slot's aspect ratio is fixed, so CLS stays 0.
 - The loader itself is loaded lazily (`scene/lazy-scene-loader.tsx`), so the scene store and mount hook are out of the initial chunks too.
@@ -101,15 +101,16 @@ Measured with `bun run build && bun run budget` (fallback content, no Sanity env
 
 | Route                  |   Initial JS (gz) | Ceiling |
 | ---------------------- | ----------------: | ------: |
-| Home and text pages    | 157.6 to 158.7 KB |  180 KB |
-| `/projects`            |          161.0 KB |  180 KB |
-| `/projects/<slug>`     |          169.6 KB |  180 KB |
-| `/owner`               |          161.9 KB |  180 KB |
-| `/ask`                 |          172.3 KB |  240 KB |
-| `/lab/signature-field` |          159.0 KB |  170 KB |
+| Home and text pages    | 157.7 to 158.5 KB |  180 KB |
+| `/projects`            |          161.2 KB |  180 KB |
+| `/projects/<slug>`     |          166.6 KB |  180 KB |
+| `/owner`               |          162.0 KB |  180 KB |
+| `/ask`                 |          172.5 KB |  240 KB |
+| `/lab/signature-field` |          159.1 KB |  170 KB |
 | Fonts                  |        2 preloads |       3 |
 
 - The scene loader, the author's moderation queue and message menu, and the ⌘K dialog are all lazy, so none of them is in the initial chunks.
+- The behaviour of the showcase pieces loads after the page through `next/dynamic` (`ssr: false`): the enlarger drive, the test strip's progress, the roll gate on /work and the drying line's swing. Their markup (the range input, the strip's links, the roll, the prints) is server-rendered, so nothing waits on them and nothing shifts. The loupe stays in the page chunk: it renders the notes panel and the touch button.
 - Client components never import `content/site` (it pulls the env schema): the author's handle reaches the composer and the messages as a prop.
 - The "Change edition" link does not prefetch: the picker has its own root layout, so a prefetch would only preload CSS and fonts the page never uses.
 
