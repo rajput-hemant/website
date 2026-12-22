@@ -3,10 +3,7 @@
 import type { SceneRoute } from "@/flavors/mission/lib/scene/poses";
 import { cn } from "@/flavors/mission/lib/utils";
 
-import {
-  InspectControl,
-  InspectHint,
-} from "@/components/semantic/scene/inspect-control";
+import { InspectControl } from "@/components/semantic/scene/inspect-control";
 import { useSceneMount } from "@/components/semantic/scene/use-scene-mount";
 
 const importScene = () => import("./scene-root");
@@ -24,6 +21,7 @@ export function SceneLoader({ route }: { route: SceneRoute }) {
       <div
         ref={hostRef}
         aria-hidden
+        data-scene-host
         className={cn(
           "absolute inset-0 touch-pan-y",
           live && "cursor-grab data-[inspect=drag]:cursor-grabbing"
@@ -33,10 +31,6 @@ export function SceneLoader({ route }: { route: SceneRoute }) {
         target={hostRef}
         className="pointer-events-none absolute bottom-[6%] left-1/2 z-10 flex -translate-x-1/2 gap-1 rounded-full opacity-0 focus-within:bg-ground/80 focus-within:opacity-100"
         buttonClassName="size-11 rounded-full text-lg text-ink outline-offset-2 focus-visible:outline-2 focus-visible:outline-focus"
-      />
-      <InspectHint
-        target={hostRef}
-        className="pointer-events-none absolute bottom-[14%] left-1/2 z-10 m-0 w-max max-w-[92%] -translate-x-1/2 rounded-full bg-ground/85 px-3 py-1 text-center label text-balance"
       />
     </div>
   );
