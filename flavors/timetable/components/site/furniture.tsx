@@ -85,7 +85,7 @@ export function Canopy({
   return (
     <header
       data-canopy
-      className={cn("pt-[clamp(1.5rem,0.5rem+3vw,3.5rem)]", className)}
+      className={cn("pt-[clamp(1.25rem,0.5rem+2vw,2.5rem)]", className)}
     >
       <Container>
         <div className="flex items-center gap-4">
@@ -99,39 +99,46 @@ export function Canopy({
           <span aria-hidden className="h-[3px] min-w-6 flex-1 bg-rule-strong" />
           <PlatformArrows platform={platform} />
         </div>
-        {scene ? (
-          <div className="mt-2 max-w-[38rem] pl-[clamp(0rem,2vw,1.75rem)]">
-            {sceneSlot ?? (
-              <SceneSlot
-                route={scene}
-                board={board}
-                dock={dock}
-                live={live}
-                size="mini"
-              />
-            )}
-          </div>
-        ) : null}
-        <SplitHeading
-          as="h1"
+        <div
           className={cn(
-            "-ml-[0.04em] max-w-[18ch] text-display font-extrabold tracking-[-0.035em] break-words",
-            scene ? "mt-6" : "mt-8"
+            scene &&
+              "lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] lg:items-start lg:gap-x-10"
           )}
         >
-          {title}
-        </SplitHeading>
-        {lede ? (
-          <div className="mt-5 max-w-[46ch] text-statement font-medium tracking-[-0.012em] text-ink">
-            {lede}
-          </div>
-        ) : null}
-        {meta?.length ? (
-          <MetaList
-            items={meta}
-            className="mt-8 border-t border-rule pt-4 sm:gap-x-14"
-          />
-        ) : null}
+          {scene ? (
+            <div className="mt-2 max-w-[38rem] max-sm:max-w-[18rem] lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:mt-4 lg:max-w-none">
+              {sceneSlot ?? (
+                <SceneSlot
+                  route={scene}
+                  board={board}
+                  dock={dock}
+                  live={live}
+                  size="mini"
+                />
+              )}
+            </div>
+          ) : null}
+          <SplitHeading
+            as="h1"
+            className={cn(
+              "-ml-[0.04em] max-w-[18ch] text-display font-extrabold tracking-[-0.035em] break-words",
+              scene ? "mt-5 lg:col-start-1 lg:row-start-1 lg:mt-5" : "mt-6"
+            )}
+          >
+            {title}
+          </SplitHeading>
+          {lede ? (
+            <div className="mt-4 max-w-[46ch] text-statement font-medium tracking-[-0.012em] text-ink lg:col-start-1">
+              {lede}
+            </div>
+          ) : null}
+          {meta?.length ? (
+            <MetaList
+              items={meta}
+              className="mt-6 border-t border-rule pt-4 sm:gap-x-14 lg:col-start-1"
+            />
+          ) : null}
+        </div>
         {children}
       </Container>
     </header>
@@ -245,14 +252,16 @@ export function Fascia({
   );
   if (!aside || onSign) return <div className={className}>{sign}</div>;
   return (
+    // On wide screens, two sign lengths only: full width, or short of a
+    // fixed column for what stands beside it, so signs end on two lines.
     <div
       className={cn(
-        "flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-6",
+        "flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_18rem]",
         className
       )}
     >
       {sign}
-      <div className="flex-none">{aside}</div>
+      <div className="flex min-w-0 flex-none lg:justify-end">{aside}</div>
     </div>
   );
 }
