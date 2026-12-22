@@ -67,6 +67,21 @@ const DRAG_SLOP = 4;
 const SCROLL_LOCK_MS = 900;
 const moving = () => document.documentElement.dataset.motion === "on";
 
+/**
+ * Where each page's knob was left, by path and knob, for Back and Forward:
+ * a traversal comes back to the same detent with its item in view (audit
+ * M6), a fresh visit starts at the page's own first detent.
+ */
+const leftAt = new Map<string, number>();
+let traversedAt = Number.NEGATIVE_INFINITY;
+if (typeof window !== "undefined") {
+  window.addEventListener("popstate", () => {
+    traversedAt = performance.now();
+  });
+}
+/** A route rendered this soon after a popstate is that traversal's page. */
+const TRAVERSAL_MS = 3000;
+
 function tickPositions(count: number): { angle: number; major: boolean }[] {
   const sweep = sweepOf(count);
   if (count <= 1) return [{ angle: 0, major: true }];
@@ -136,16 +151,44 @@ export function Knob({
   const shown = mounted ? storeShown : initial;
   const angle = drag ?? detentAngle(count, shown);
 
+  const place = React.useCallback(
+    (n: number, behavior: ScrollBehavior) =>
+      document
+        .querySelector(query(n))
+        ?.scrollIntoView(
+          axis === "inline"
+            ? { block: "nearest", inline: "center", behavior }
+            : { block: "center", behavior }
+        ),
+    [axis, query]
+  );
+
   React.useLayoutEffect(() => {
+    const key = `${location.pathname} ${label}`;
+    const back = performance.now() - traversedAt < TRAVERSAL_MS;
+    const kept = back ? leftAt.get(key) : undefined;
+    const start = Math.min(kept ?? initial, count - 1);
     knobStore.setState({
       owner: id,
       count,
-      index: Math.min(initial, count - 1),
+      index: start,
       preview: null,
       drag: null,
       pressed: false,
     });
-  }, [id, count, initial]);
+    if (kept !== undefined && mode === "item") {
+      // After the router's own scroll restore, so the lit item wins.
+      scrollLockUntil.current = performance.now() + SCROLL_LOCK_MS;
+      const frame = requestAnimationFrame(() => place(start, "instant"));
+      return () => cancelAnimationFrame(frame);
+    }
+  }, [id, count, initial, label, mode, place]);
+
+  // Remember the detent for Back and Forward.
+  React.useEffect(() => {
+    if (!mounted) return;
+    leftAt.set(`${location.pathname} ${label}`, index);
+  }, [mounted, index, label]);
 
   /** `quiet`: the drag already sounded each detent it crossed. */
   const select = React.useCallback(
@@ -162,18 +205,10 @@ export function Knob({
       knobStore.setState({ index: clamped, preview: null });
       if (mode === "item" && scroll) {
         scrollLockUntil.current = performance.now() + SCROLL_LOCK_MS;
-        document.querySelector(query(clamped))?.scrollIntoView(
-          axis === "inline"
-            ? {
-                block: "nearest",
-                inline: "center",
-                behavior: moving() ? "smooth" : "auto",
-              }
-            : { block: "center", behavior: moving() ? "smooth" : "auto" }
-        );
+        place(clamped, moving() ? "smooth" : "auto");
       }
     },
-    [count, mode, axis, query]
+    [count, mode, place]
   );
 
   const open = React.useCallback(() => {

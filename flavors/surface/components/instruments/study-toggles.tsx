@@ -8,7 +8,7 @@ import { pad2 } from "@/lib/pad2";
 
 import { Levers } from "./toggles";
 
-const PITCH = 36;
+const PITCH = 52;
 
 /**
  * The lab's toggle bank: one lever per study, up while it is live or in
@@ -23,7 +23,7 @@ export function StudyToggles({
   className?: string;
 }) {
   const count = studies.length;
-  const width = Math.max(count * PITCH, 48);
+  const width = Math.max(count * PITCH, 64);
 
   return (
     <span
@@ -37,7 +37,7 @@ export function StudyToggles({
           study.status === "archived" ? -1 : 1
         )}
         width={width}
-        height={44}
+        height={76}
         data-cursor="Select"
         onClick={(event) => {
           const box = event.currentTarget.getBoundingClientRect();

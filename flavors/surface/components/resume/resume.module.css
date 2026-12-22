@@ -11,6 +11,7 @@
   }
 
   /* Only the sheet prints: the panel's own title and lede step aside. */
+  :global(main):has(.sheet) > header,
   :global(main):has(.sheet) > div > header {
     display: none;
   }
@@ -56,5 +57,15 @@
 
   .keep {
     break-inside: avoid;
+  }
+}
+
+/* On screen the sheet is ruled like a track sheet, with faint blue rules. */
+@media screen and (width >= 40rem) {
+  .ruled {
+    background-image: repeating-linear-gradient(
+      transparent 0 1.6rem,
+      rgb(43 58 140 / 0.08) 1.6rem calc(1.6rem + 1px)
+    );
   }
 }

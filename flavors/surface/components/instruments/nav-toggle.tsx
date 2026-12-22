@@ -13,7 +13,7 @@ import { Levers } from "./toggles";
 
 /** Pixels of sideways drag that throw the lever. */
 const FLICK = 12;
-const LAYOUT: ToggleLayout = { count: 1, axis: "x", pitch: 40 };
+const LAYOUT: ToggleLayout = { count: 1, axis: "x", pitch: 72 };
 
 /**
  * A centre-off bat-handle toggle between the previous and next presets:
@@ -74,8 +74,8 @@ export function NavToggle({
       name="preset-nav"
       layout={LAYOUT}
       positions={[thrown]}
-      width={72}
-      height={40}
+      width={128}
+      height={72}
       data-cursor="Flick"
       onPointerDown={(event) => {
         if (event.button !== 0) return;

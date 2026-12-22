@@ -4,7 +4,8 @@ import { cn } from "@/flavors/surface/lib/utils";
 import styles from "./resume.module.css";
 
 /**
- * A numbered section of the manual. The legend sits in a narrow left column
+ * A numbered section of the track sheet (a track on screen, a plain
+ * number in print). The legend sits in a narrow left column
  * from `sm` up and in print. Float rather than grid, so the browser can split
  * a long section cleanly across printed pages.
  */
@@ -39,7 +40,13 @@ export function ResumeSection({
         id={id}
         className="mb-4 pt-1 font-display text-[0.75rem] leading-none tracking-[0.15em] text-[#4b4944] uppercase sm:float-left sm:mb-0 sm:w-28 print:float-left print:mb-0 print:w-28"
       >
-        <span aria-hidden className="mr-2 font-sans font-medium">
+        <span aria-hidden className="track-no print:hidden">
+          Trk {n.padStart(2, "0")}
+        </span>
+        <span
+          aria-hidden
+          className="mr-2 hidden font-sans font-medium print:inline"
+        >
           {n}.
         </span>{" "}
         {title}

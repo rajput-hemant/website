@@ -1,5 +1,6 @@
 import type { BenchOptions } from "@/flavors/surface/components/scene/bench";
 import {
+  black,
   createStage,
   ease,
   finish,
@@ -22,7 +23,7 @@ import {
 } from "three";
 
 /**
- * A jog wheel, as on a tape machine's transport: a weighted aluminium
+ * A jog wheel, as on a tape machine's transport: a weighted anodised
  * platter with a rubber rim and a finger dimple. `turn(degrees)` sets its
  * angle (the reading position it scrubs), on the detent spring; a press
  * sinks it. Its value belongs to the native range input under it.
@@ -85,6 +86,7 @@ function createJog(angle: number): JogPart {
   const stage = createStage();
   const { platter, rim, dimple, rib } = geometry();
   const metal = new MeshStandardMaterial({ roughness: 0.35 });
+  const cap = new MeshStandardMaterial();
   const rubber = new MeshStandardMaterial({ metalness: 0, roughness: 0.8 });
   const wheel = new Group();
   wheel.add(new Mesh(platter, metal), new Mesh(rim, rubber));
@@ -98,7 +100,7 @@ function createJog(angle: number): JogPart {
     ribs.setMatrixAt(i, o.matrix);
   }
   wheel.add(ribs);
-  const finger = new Mesh(dimple, rubber);
+  const finger = new Mesh(dimple, cap);
   finger.position.set(0, 0.48, 0);
   wheel.add(finger);
   stage.root.add(wheel);
@@ -113,8 +115,13 @@ function createJog(angle: number): JogPart {
     goal: angle,
     down: false,
     paint() {
-      finish(metal, "chrome");
+      // A dark anodised platter, satin rather than mirror: a flat chrome face
+      // only reflected the room and read as a white disc.
+      metal.color.set(black() ? 0x242422 : 0x3a3936);
+      metal.metalness = 0.7;
+      metal.roughness = 0.42;
       finish(rubber, "bakelite");
+      finish(cap, "chrome");
     },
     resize(w, h) {
       stage.root.scale.setScalar((Math.min(w, h) / 2) * 0.92);

@@ -5,7 +5,7 @@ import { cn } from "@/flavors/surface/lib/utils";
 
 import { Levers } from "./toggles";
 
-const LAYOUT: ToggleLayout = { count: 1, axis: "y", pitch: 40 };
+const LAYOUT: ToggleLayout = { count: 1, axis: "y", pitch: 64 };
 
 /**
  * The stage's power toggle: a real switch (the lever is its aria-hidden
@@ -40,8 +40,8 @@ export function PowerToggle({
         name="lab-power"
         layout={LAYOUT}
         positions={[on ? 1 : -1]}
-        width={40}
-        height={44}
+        width={64}
+        height={76}
       />
       <span aria-hidden className="legend text-[0.6875rem]">
         Power
