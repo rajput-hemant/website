@@ -139,6 +139,11 @@ export type SessionSceneOptions = {
   camera: { fov: number; position?: [number, number, number] };
   /** Turns on the renderer's local clipping planes. */
   clipping?: boolean;
+  /**
+   * The clock leaves the GSAP ticker while the scene is idle, so a page at
+   * rest runs no frame callback (`startClock`'s `sleep`). Off by default.
+   */
+  sleepWhenIdle?: boolean;
   /** DPR per live tier; T1 1 and T2 [1, 1.5] by default. */
   dpr?: Readonly<Record<LiveTier, Dpr>>;
   /**
@@ -298,6 +303,7 @@ const viewportSize = () => ({
  */
 export function createSessionScene(options: SessionSceneOptions) {
   const { world, camera, clipping = false, viewport } = options;
+  const clock = { sleep: options.sleepWhenIdle === true };
   const baseDpr = options.dpr ?? (viewport ? VIEWPORT_DPR : DEFAULT_DPR);
   const narrow = () =>
     Boolean(viewport) && document.documentElement.clientWidth < NARROW_VIEWPORT;
@@ -406,7 +412,7 @@ export function createSessionScene(options: SessionSceneOptions) {
           warned.add(key);
           console.warn(`Scene over budget (${key}):`, frameStats);
         }
-      });
+      }, clock);
       addEventListener("resize", () => {
         const { width, height } = viewportSize();
         store.getState().setSize(width, height, 0, 0);
@@ -414,7 +420,7 @@ export function createSessionScene(options: SessionSceneOptions) {
       });
     } else {
       fiber = next.render(world());
-      startClock((seconds) => advance(seconds));
+      startClock((seconds) => advance(seconds), clock);
     }
     canvas = el;
     return { store: fiber, canvas: el };
