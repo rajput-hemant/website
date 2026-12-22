@@ -72,3 +72,95 @@ describe("the scene clock", () => {
     expect(render).toHaveBeenCalledTimes(5);
   });
 });
+
+describe("the scene clock in sleep mode", () => {
+  const queued: FrameRequestCallback[] = [];
+  /** Runs the frame callbacks the clock queued to wake itself. */
+  const flushWake = () => {
+    for (const callback of queued.splice(0)) callback(performance.now());
+  };
+  // Callbacks added to the ticker since the spies went on: the clock's tick.
+  const on = new Set<gsap.TickerCallback>();
+  const onTicker = () => on.size;
+
+  beforeEach(() => {
+    stop();
+    on.clear();
+    const add = gsap.ticker.add.bind(gsap.ticker);
+    const remove = gsap.ticker.remove.bind(gsap.ticker);
+    vi.spyOn(gsap.ticker, "add").mockImplementation((callback, ...rest) => {
+      const added = add(callback, ...rest);
+      on.add(callback);
+      return added;
+    });
+    vi.spyOn(gsap.ticker, "remove").mockImplementation((callback) => {
+      remove(callback);
+      on.delete(callback);
+    });
+    vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
+      queued.push(callback);
+      return queued.length;
+    });
+    vi.stubGlobal("cancelAnimationFrame", () => {});
+    stop = startClock(render, { sleep: true });
+    gsap.ticker.sleep();
+    frames(1);
+    render.mockClear();
+  });
+
+  afterEach(() => {
+    stop();
+    queued.length = 0;
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it("leaves the ticker once idle, and comes back on a kick", () => {
+    expect(onTicker()).toBe(0);
+    kick(2);
+    expect(onTicker()).toBe(0);
+    flushWake();
+    expect(onTicker()).toBe(1);
+    frames(10);
+    expect(render).toHaveBeenCalledTimes(2);
+    expect(onTicker()).toBe(0);
+  });
+
+  it("wakes on scroll and on pointer input", () => {
+    Object.defineProperty(window, "scrollY", { value: 40, configurable: true });
+    window.dispatchEvent(new Event("scroll"));
+    flushWake();
+    frames(3);
+    expect(render).toHaveBeenCalledTimes(1);
+    expect(onTicker()).toBe(0);
+
+    input.movedAt = performance.now();
+    window.dispatchEvent(new Event("pointermove"));
+    flushWake();
+    frames(2);
+    expect(render).toHaveBeenCalledTimes(3);
+  });
+
+  it("wakes on a store change, and stays off while paused", () => {
+    const release = pauseScene();
+    flushWake();
+    kick(3);
+    flushWake();
+    frames(5);
+    expect(render).not.toHaveBeenCalled();
+    expect(onTicker()).toBe(0);
+    release();
+    flushWake();
+    frames(5);
+    expect(render).toHaveBeenCalledTimes(3);
+  });
+
+  it("stops listening when stopped", () => {
+    stop();
+    queued.length = 0;
+    kick();
+    window.dispatchEvent(new Event("scroll"));
+    expect(queued).toHaveLength(0);
+    expect(onTicker()).toBe(0);
+  });
+});
