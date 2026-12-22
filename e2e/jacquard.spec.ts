@@ -181,7 +181,7 @@ test.describe("drawdown matrix", () => {
     await gotoSettled(page, "/projects");
     const first = page.locator("tbody tr[data-row]").first();
     const slug = await first.getAttribute("data-row");
-    await expect(first.getByRole("link")).toHaveAttribute(
+    await expect(first.locator("th a[href]")).toHaveAttribute(
       "href",
       `/projects/${slug}`
     );
@@ -259,7 +259,7 @@ test.describe("project page", () => {
     const href = await page
       .locator("tbody tr[data-row]")
       .first()
-      .getByRole("link")
+      .locator("th a[href]")
       .getAttribute("href");
     await gotoSettled(page, href ?? "/projects");
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
