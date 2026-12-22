@@ -1,6 +1,6 @@
 # Device
 
-Last updated: 2026-12-16.
+Last updated: 2026-12-22.
 
 The Device edition (registry id `device`) presents the portfolio as a piece of industrial hardware and its product page: one control unit, model `<initials> 1` (`designation`), drawn in the manner of a Braun or Teenage Engineering datasheet. The unit is the signature: a procedural 3D instrument whose controls are real. Turning the dial or pressing a key selects a program (a project), the dot-matrix display and three motorised faders follow it, and the open key goes to the program's page. Around it, a strict datasheet system: section numbers, spec tables, numbered balloon callouts, a revision chart, one signal colour.
 
@@ -36,8 +36,8 @@ Every figure is counted from the data (`lib/product.ts`), never typed in.
 
 ## Layout and chrome
 
-- **Header:** the name and the model badge, the four sections with their numbers and an LED on the current one, then Resume, search (⌘K with the shared shortcut hint), the Ivory/Graphite slide switch and Customize. Below `lg` the sections take their own row.
-- **Page header:** a rule with the section number and part ("02 Revision history") and the model, the title, the lede and a row of figures.
+- **Header:** the name and the model badge, then the four sections as the unit's **function keys**: keycaps in the same soft square style as the keys on the unit and its panel, labelled F1 to F4. The current page's key stays down (`data-pressed`, `aria-current="page"`) with its LED lit. Then Resume, search (⌘K), the Ivory/Graphite slide switch and Customize. Below `lg` the keys take their own row of four.
+- **No shared page header.** There is no `PageHeader` or `SectionHead` any more: every page sets its own title furniture (below).
 - **Footer:** the address and Copy email, the other pages, RSS and socials, then the rating plate: model, where it was designed, the typefaces, units in the field (visitor count) and Change edition.
 
 ## The unit
@@ -51,20 +51,30 @@ Every figure is counted from the data (`lib/product.ts`), never typed in.
 
 ## Pages
 
+Each page has its own layout; the unit is the interface on the index, the project page, About and the 404.
+
 - **Home:** the product page. Name, headline and bio beside the unit with five numbered callouts and their legend; key specifications beside the control panel; featured programs; the latest three revisions.
-- **Projects:** the unit at a higher angle with the control panel, then the full program table.
-- **Project:** the unit tuned to this program, program notes, specifications, the parts list (stack) and the neighbouring programs.
-- **Experience (/work):** the revision chart (a bar per revision on the span of years; each year tick marks its January, and a start part-way through a year is labelled by its month) and each revision's notes. A revision's length counts both end months, as the resume does.
-- **About:** the datasheet. The unit exploded into its layers, each named after a skill group; general description; bill of materials; certifications; ordering information.
-- **Now:** firmware release notes and the change log by year. `/changelog` redirects to `/now#log`.
-- **Ask:** support tickets, the composer, moderation for the author, pagination, OG images.
-- **Lab:** prototypes on the bench; each runs on its own page.
-- **Resume:** the spec sheet, printable.
-- **Owner:** service mode sign-in. The passphrase input has no `name`; the shared hook reads it by ref.
-- **404:** no signal: the display shows a flat line, every section is listed.
+- **Projects: the configurator.** The unit fills the middle of the page (`UnitSlot fill`, pose `projects`). Turning its dial, pressing a preset or pointing at a row loads a program. On the left a slim readout (`configurator/readout.tsx`) says what the display shows: number, name, tagline, year, stack, state and the Open key. On the right the **memory** is the shared `ProjectList` (server rendered, every row a link); `configurator/memory.tsx` marks the loaded row (`data-current`) and tunes the unit when a mouse points at a row (focus does not, so tabbing never swaps the readout under a keyboard user). The strip under the unit is the HTML twin of the controls (`ControlPanel variant="strip"`). The production-state counts sit under the memory.
+- **Project: the product page with callouts.** The unit stands on a sticky stage, a studio sweep, in the middle column; the program's features alternate left and right of it (under it on a phone, where the stage is the top 46% of the screen). `lib/features.ts` turns the page into features: the overview (display), one per program note (`loadProjectShowcase` sections; dial, keys and display in turn), specifications (faders, with the three levels they show), the parts list (logic board, half opened), connections (the port; only with a live site or source) and the rating plate (the underside, with feet and a label that only the 3D unit draws). `product/product-leader.tsx` watches which feature is being read (`useSectionProgress`), turns the unit to its view (`stageStore.view`, `views` in `lib/scene/poses.ts`) and draws one leader from the part to the stage's edge on the text's side, numbered like the section. The scene writes the part's point only when it moves. The leader shows only over the live unit; the drawn poster keeps the `project` pose.
+- **Experience (/work): change notices.** A sticky revision chart on the left (a bar per revision on the span of years); on the right each role as an engineering change notice: a ruled form (notice, supersedes, effective dates, status), the company and role, the notes and "changes in this revision". `site/section-spy.tsx` lights the chart row of the notice being read.
+- **About: the teardown.** The unit on a ruled bench mat, opened into its layers, each named after a skill group (callouts 01 to 04). The **separation lever** (`teardown/teardown.tsx`, a native range under `useDragValue`) opens and closes it (`stageStore.explode`); detents click as each layer passes. Without the 3D unit the drawn poster redraws at the lever's opening in tenths and the callouts follow it. Beside it the layers list every skill group (groups past four are accessories); then the general description, characteristics, certifications as marks, and ordering information.
+- **Now: the firmware screen.** The version is the title on a glass display with the release notes as its lines and a verified progress bar; the change log below is flash memory: a bank per year with a sticky year and an address per entry, and bank keys that light as each year is read.
+- **Ask: the support desk.** A glass status panel (desk open, tickets, feed); the ticket form held at the left while the support log scrolls beside it. **Earlier pages** are an archive: a rail with the page number, the range of tickets and a keypad of pages (`PageKeys`), the tickets beside it. **A ticket** is a printed service ticket: perforation, the number large, filed, replies and status fields, a torn foot. The owner is named by name, not handle.
+- **Lab: the bench.** Prototypes as boards on a cutting mat, each tagged EVT-01 with a status LED. **A prototype** sits in a test jig: a dark bezel with four screws, and beside it its board tag, year and tags as test points (TP1, TP2).
+- **Resume:** a document-control strip, then the spec sheet, printable. The site host prints only when it is public (`lib/public-host.ts`).
+- **Owner:** service mode: a glass status line over one sign-in panel. The passphrase input has no `name`; the shared hook reads it by ref.
+- **404: the configurator with nothing loaded.** The unit's display shows a flat line, the readout says no signal, and the memory holds the manual's pages.
+
+## Scene states
+
+- `stageStore` (`lib/stage-store.ts`): `view` (a project page view) and `explode` (the teardown's opening), both null for the route's own pose. Pages that set them reset it on unmount.
+- The world eases the target's x and z as well as y, so views can frame any part; the floor shadow hides when the camera is below the plate.
+- The clock sleeps when idle (`sleepWhenIdle`): a page at rest runs no frame callback at all.
+- On a slow device `SceneMonitor` drops to the poster as before; the close views cost the same pixels as the others (the canvas covers the viewport).
 
 ## Tests
 
-- `flavors/device/lib/__tests__`: display, product vocabulary, unit store, scene projection and drawing bounds, prefs.
+- `flavors/device/lib/__tests__`: display, product vocabulary, unit store, scene projection and drawing bounds, prefs, product features (order, sides, every part framed inside its view), the public host.
+- `e2e/contract-device.spec.ts`: the shared edition contract, plus the function keys, the configurator's dial, readout and memory, the product page's features and leader, the teardown lever, the 404 configurator and the spec sheet's host.
 - `flavors/device/components/command/__tests__`: actions and go keys.
 - `e2e/editions.spec.ts` (`device` shape: Customize group "Finish", dark "Graphite"; header button "Switch to the Graphite finish").
