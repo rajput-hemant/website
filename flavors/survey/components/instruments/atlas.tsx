@@ -127,6 +127,36 @@ export function Atlas({ host }: { host: HTMLElement }) {
     };
   }, [slot, overlay, poster, viewportRef, contentRef]);
 
+  // The condition key filters the gazetteer's rows; the map follows it by
+  // dimming every site whose condition is not shown (the relief sinks their
+  // markers to match).
+  React.useEffect(() => {
+    if (!atlas || !overlay) return;
+    const rows = [...atlas.querySelectorAll<HTMLElement>("[data-status]")];
+    const sites = [...overlay.querySelectorAll("[data-site-status]")];
+    const sync = () => {
+      const shown = new Set(
+        rows.filter((row) => !row.hidden).map((row) => row.dataset.status)
+      );
+      const every = rows.every((row) => !row.hidden);
+      for (const site of sites) {
+        site.toggleAttribute(
+          "data-dim",
+          !every && !shown.has(site.getAttribute("data-site-status") ?? "")
+        );
+      }
+    };
+    sync();
+    const watch = new MutationObserver(sync);
+    for (const row of rows) {
+      watch.observe(row, { attributes: true, attributeFilter: ["hidden"] });
+    }
+    return () => {
+      watch.disconnect();
+      for (const site of sites) site.removeAttribute("data-dim");
+    };
+  }, [atlas, overlay]);
+
   // Arrow keys step from site to site; the window pans to keep it in view.
   const keys = React.useEffectEvent((event: KeyboardEvent) => {
     if (!slot || !overlay) return;
@@ -137,7 +167,10 @@ export function Atlas({ host }: { host: HTMLElement }) {
       const dir = DIRECTIONS[event.key];
       if (!dir || !(event.target instanceof Element)) return;
       const links = [
-        ...overlay.querySelectorAll('a[data-scene-item^="site:"]'),
+        // A dimmed site is out of the key's selection: the arrows step over it.
+        ...overlay.querySelectorAll(
+          'a[data-scene-item^="site:"]:not([data-dim])'
+        ),
       ];
       const from = event.target.closest('a[data-scene-item^="site:"]');
       const to = from ? nextSite(from, links, dir) : links[0];

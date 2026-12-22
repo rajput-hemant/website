@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { RevisionLayers } from "@/flavors/survey/components/now/revision-layers";
+import { BandLettering } from "@/flavors/survey/components/sheet/band-lettering";
 import { GroundBand } from "@/flavors/survey/components/sheet/ground-band";
 import { SheetHead } from "@/flavors/survey/components/sheet/sheet-head";
 import { Page } from "@/flavors/survey/components/site/page";
 import { Container } from "@/flavors/survey/components/ui/container";
 import { RowFilter } from "@/flavors/survey/components/ui/row-filter";
-import { SHEET } from "@/flavors/survey/lib/relief";
+import { monthLabel, SHEET } from "@/flavors/survey/lib/relief";
 import { getRelief } from "@/flavors/survey/lib/sheet";
 
 import { sitePage } from "@/content/site";
@@ -24,8 +25,9 @@ export function generateMetadata(): Promise<Metadata> {
   return pageMetadata(page);
 }
 
+// Padded top and bottom, so a one-line link is a 24px target.
 const linkClass =
-  "underline decoration-revision/50 underline-offset-[0.3em] fine:hover:text-revision";
+  "py-[3px] underline decoration-revision/50 underline-offset-[0.3em] fine:hover:text-revision";
 
 /** Revision notes: this edition's changes in purple, then every earlier revision by year. */
 export default async function NowPage() {
@@ -114,23 +116,36 @@ export default async function NowPage() {
           whole
           caption="The whole sheet, revised to the coast"
           overlay={
-            <g data-revision-veil transform={`translate(${relief.coast} 0)`}>
-              <rect
-                x={0}
-                y={0}
-                width={SHEET.W}
-                height={SHEET.H}
-                className="fill-ground"
-                opacity={0.72}
-              />
-              <path
-                d={`M0 0V${SHEET.H}`}
-                className="stroke-revision"
-                strokeWidth="2"
-                strokeDasharray="8 5"
-                vectorEffect="non-scaling-stroke"
-              />
-            </g>
+            <>
+              <BandLettering relief={relief} />
+              <g data-revision-veil transform={`translate(${relief.coast} 0)`}>
+                <rect
+                  x={0}
+                  y={0}
+                  width={SHEET.W}
+                  height={SHEET.H}
+                  className="fill-ground"
+                  opacity={0.72}
+                />
+                <path
+                  d={`M0 0V${SHEET.H}`}
+                  className="stroke-revision"
+                  strokeWidth="2"
+                  strokeDasharray="8 5"
+                  vectorEffect="non-scaling-stroke"
+                />
+                {/* The month the survey stands at, printed at its line (the scrubber rewrites it). */}
+                <text
+                  data-revision-month
+                  x={-6}
+                  y={SHEET.Y0 + 14}
+                  textAnchor="end"
+                  className="halo fill-revision font-sans text-[12px] font-semibold tracking-[0.1em] tabular-nums max-sm:text-[19px]"
+                >
+                  {monthLabel(relief.today)}
+                </text>
+              </g>
+            </>
           }
           instrument={
             <div
@@ -228,7 +243,7 @@ export default async function NowPage() {
                       {entry.link ? (
                         <a
                           {...hrefProps(entry.link)}
-                          className="underline decoration-contour underline-offset-[0.3em] fine:hover:text-water"
+                          className="py-[3px] underline decoration-contour underline-offset-[0.3em] fine:hover:text-water"
                         >
                           {entry.text}
                         </a>

@@ -78,7 +78,8 @@ export async function Hero({
       */}
       <div
         data-sheet-strip
-        className="-mx-gutter overflow-x-auto overscroll-x-contain pt-3 [direction:rtl] md:mx-0 md:overflow-visible md:[direction:ltr] lg:self-start lg:pt-8"
+        // The strip's edges fade, so a name cut by the screen's edge reads as running on, not clipped.
+        className="-mx-gutter overflow-x-auto overscroll-x-contain pt-3 [direction:rtl] max-md:mask-x-from-[calc(100%-1.5rem)] max-md:mask-x-to-100% md:mx-0 md:overflow-visible md:[direction:ltr] lg:self-start lg:pt-8"
       >
         <div className="w-[158%] [direction:ltr] md:w-full">
           <SheetMap

@@ -79,6 +79,7 @@ export function SectionLine({ host }: { host: HTMLElement }) {
             "halo absolute -translate-x-1/2 -translate-y-full font-serif text-sm whitespace-nowrap text-ink italic";
           span.style.left = `${c.at * 100}%`;
           span.style.top = `${(crestY(c.h, setup.top) / CUT_H) * 100}%`;
+          span.style.marginTop = `-${c.row * 1.3}em`;
           span.textContent = c.company;
           return span;
         })

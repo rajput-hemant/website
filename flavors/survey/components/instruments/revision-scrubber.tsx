@@ -52,6 +52,14 @@ export function RevisionScrubber({ host }: { host: HTMLElement }) {
     const x = eastingOf(frame, month + 1);
     const veil = document.querySelector("[data-revision-veil]");
     veil?.setAttribute("transform", `translate(${x.toFixed(1)} 0)`);
+    const label = veil?.querySelector("[data-revision-month]");
+    if (label) {
+      // West of the line, or east of it near the west neat line.
+      const west = x > 160;
+      label.textContent = monthLabel(month);
+      label.setAttribute("x", west ? "-6" : "6");
+      label.setAttribute("text-anchor", west ? "end" : "start");
+    }
     let after = 0;
     document
       .querySelectorAll<HTMLElement>("#revisions li[data-category]")

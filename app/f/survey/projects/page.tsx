@@ -7,6 +7,7 @@ import { Page } from "@/flavors/survey/components/site/page";
 import { Container } from "@/flavors/survey/components/ui/container";
 import { RowFilter } from "@/flavors/survey/components/ui/row-filter";
 import { sortForGazetteer } from "@/flavors/survey/lib/gazetteer-order";
+import { SHEET } from "@/flavors/survey/lib/relief";
 import {
   cropStyle,
   cropTo,
@@ -57,6 +58,10 @@ export default async function ProjectsPage() {
     label: conditions[status].label,
     count: projects.filter((p) => p.status === status).length,
   })).filter((o) => o.count > 0);
+  // The lens rests out at sea, off every name, until the reader points.
+  const rest = { x: (relief.coast + SHEET.X1) / 2, p: SHEET.BOUNDARY };
+  const lede =
+    "Every project is a surveyed site in the column of the year it began, south of the boundary with employment. Pan and zoom the relief, or read the gazetteer under it.";
   const years = new Set(
     projects.flatMap((p) => (p.year != null ? [p.year] : []))
   );
@@ -67,7 +72,9 @@ export default async function ProjectsPage() {
         current="/projects"
         place="Gazetteer"
         title={page.title}
-        lede="Every project is a surveyed site on the sheet, in the column of the year it began, south of the boundary with employment. Pan and zoom the relief, or read the gazetteer under it."
+        compact
+        lede={lede}
+        ledeClassName="max-md:hidden"
         facts={[
           { label: "Sites", value: projects.length },
           { label: "Grid columns", value: years.size },
@@ -80,33 +87,44 @@ export default async function ProjectsPage() {
         ]}
       />
 
-      <Container className="mt-8">
+      <Container className="mt-4 md:mt-6">
         <div id="gazetteer" data-atlas>
           <section aria-labelledby="atlas-heading">
             <h2 id="atlas-heading" className="sr-only">
               The sites on the sheet
             </h2>
-            <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4 border-b border-rule pb-4">
-              <RowFilter
-                boardId="gazetteer"
-                filterKey="status"
-                label="Key: show sites by condition"
-                allLabel="All sites"
-                options={options}
-              />
-              <div data-instrument="atlas" className="min-h-11" />
+            {/*
+              On a phone the map comes first, its key and controls under it;
+              on a wide screen they stand in the margin beside it, so the
+              sites are on the first screen.
+            */}
+            <div className="flex flex-col xl:grid xl:grid-cols-[11rem_minmax(0,1fr)] xl:items-start xl:gap-x-8">
+              <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4 border-b border-rule pb-4 max-md:order-last max-md:mt-4 max-md:border-t max-md:border-b-0 max-md:pt-4 max-md:pb-0 xl:flex-col xl:items-stretch xl:justify-start xl:border-b-0 xl:pb-0">
+                <RowFilter
+                  boardId="gazetteer"
+                  filterKey="status"
+                  label="Key: show sites by condition"
+                  allLabel="All sites"
+                  options={options}
+                  className="xl:flex-col xl:items-stretch"
+                />
+                <div data-instrument="atlas" className="min-h-11" />
+              </div>
+              <div className="border border-rule-strong md:mt-5 xl:mt-0">
+                <SheetMap
+                  relief={sheet}
+                  board={encodeBoard(sheet, pose, narrow)}
+                  crop={cropStyle(pose.window, narrow)}
+                  focus={rest}
+                  route="projects"
+                >
+                  <SheetGround relief={sheet} id="atlas" />
+                </SheetMap>
+              </div>
             </div>
-            <div className="mt-5 border border-rule-strong">
-              <SheetMap
-                relief={sheet}
-                board={encodeBoard(sheet, pose, narrow)}
-                crop={cropStyle(pose.window, narrow)}
-                focus={pose.focus}
-                route="projects"
-              >
-                <SheetGround relief={sheet} id="atlas" />
-              </SheetMap>
-            </div>
+            <p className="mt-4 font-serif text-ink-soft italic md:hidden">
+              {lede}
+            </p>
             <div className="mt-4 flex flex-wrap items-start justify-between gap-x-10 gap-y-4">
               <p className="caps max-w-[60ch] text-ink-faint">
                 Drag to pan · pinch or Ctrl and wheel to zoom · arrow keys step
@@ -139,7 +157,7 @@ export default async function ProjectsPage() {
                 link: "grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-6 gap-y-1 outline-offset-4 sm:grid-cols-[minmax(0,1fr)_4rem_8rem]",
                 name: "font-display text-lead leading-tight underline decoration-transparent underline-offset-[0.2em] transition-[text-decoration-color] fine:group-hover:decoration-contour",
                 tagline:
-                  "col-start-1 row-start-2 font-serif text-[0.9375rem] text-ink-soft italic",
+                  "col-span-full row-start-2 font-serif sm:col-span-1 sm:col-start-1 text-[0.9375rem] text-ink-soft italic",
                 year: "caps text-ink-faint tabular-nums max-sm:hidden",
                 status: "caps text-right text-ink-soft",
               }}

@@ -13,6 +13,7 @@ import {
   heightAt,
   isoMonth,
   labelBox,
+  LEADER,
   monthLabel,
   readout,
   readoutPlacement,
@@ -41,10 +42,6 @@ const TARGET = 40;
 const label = cn(
   halo,
   "fill-ink font-display text-[11px] tracking-[0.22em] max-md:text-[16px] max-md:tracking-[0.1em]"
-);
-const number = cn(
-  halo,
-  "fill-ink font-sans text-[10.5px] font-semibold tabular-nums max-md:text-[14px]"
 );
 const note = cn(
   halo,
@@ -425,15 +422,24 @@ export function SheetMap({
                 onFocus={() => aimLoupe(s.x, s.p)}
                 className="group map-press outline-none"
               >
+                {Math.hypot(s.label.dx, s.label.dy) > LEADER ? (
+                  // A leader from the dot to a name set off it.
+                  <path
+                    d={`M${s.x} ${y}L${Math.min(box.x1, Math.max(box.x0, s.x))} ${Math.min(box.y1, Math.max(box.y0, y))}`}
+                    className="fill-none stroke-ink-soft"
+                    strokeWidth="0.6"
+                  />
+                ) : null}
                 <circle
                   cx={s.x}
                   cy={y}
                   r="1.8"
                   className={s.current ? "fill-revision" : "fill-ink"}
                 />
+                {/* The spot height on the name's baseline, as a map letters a summit. */}
                 <text
-                  x={s.x}
-                  y={y + (s.label === "above" ? -11 : 19)}
+                  x={s.x + s.label.dx}
+                  y={y + s.label.dy}
                   textAnchor="middle"
                   className={cn(
                     label,
@@ -442,18 +448,20 @@ export function SheetMap({
                   )}
                 >
                   {s.company.toUpperCase()}
-                </text>{" "}
-                <text
-                  x={s.x + 5}
-                  y={y + 4}
-                  className={cn(number, s.current && "fill-revision")}
-                >
-                  {s.h}
+                  <tspan
+                    dx="6"
+                    className={cn(
+                      "font-sans font-semibold tracking-normal tabular-nums",
+                      s.current ? "fill-revision" : "fill-ink"
+                    )}
+                  >
+                    {s.h}
+                  </tspan>
                 </text>{" "}
                 {s.current ? (
                   <text
-                    x={s.x}
-                    y={y + 19}
+                    x={s.x + s.label.dx}
+                    y={y + s.label.dy + 15}
                     textAnchor="middle"
                     className={cn(note, "fill-revision")}
                   >
@@ -487,8 +495,10 @@ export function SheetMap({
                 key={site.id}
                 href={`/projects/${site.slug}`}
                 data-scene-item={`site:${site.slug}`}
-                // The atlas's condition key hides sites by this, as it hides rows.
-                data-status={route === "projects" ? site.status : undefined}
+                // The atlas's condition key dims the other sites by this (see `Atlas`).
+                data-site-status={
+                  route === "projects" ? site.status : undefined
+                }
                 // The name plus any status line, as lettered on the map.
                 aria-label={tag ? `${site.name} ${tag}` : site.name}
                 onPointerEnter={(event) => {
@@ -496,7 +506,7 @@ export function SheetMap({
                   pingSite(event);
                 }}
                 onFocus={() => aimLoupe(site.x, site.p)}
-                className="group map-press outline-none"
+                className="group map-press transition-opacity duration-200 outline-none data-dim:opacity-25"
               >
                 <desc>{`${site.year}, ${site.status === "wip" ? "in progress" : site.status}`}</desc>
                 {/* 40 units: at least 24px under the finger on the folded phone strip. */}
@@ -559,6 +569,14 @@ export function SheetMap({
               aria-label="Now: what is being surveyed today"
               className="group map-press outline-none"
             >
+              {/* A pointer target of 40 units round the instrument, at least 24px on any screen. */}
+              <rect
+                x={instrument.x - TARGET / 2}
+                y={instrument.y - 10 - TARGET / 2}
+                width={TARGET}
+                height={TARGET}
+                className="fill-transparent"
+              />
               <rect
                 x={instrument.x - 9}
                 y={instrument.y - 24}

@@ -185,11 +185,25 @@ export function attachRidge(
           Math.round(((sx - spec.x0) / (spec.x1 - spec.x0)) * spec.nx)
       ] ?? 0
     );
-    // The props' stake and tape, scaled up to read at glyph size.
+    // The props' stake and tape (or a site's sign), scaled up to read at glyph size.
     const stake = new Group();
-    stake.add(outlined(model("stake"), inks.fills.wood, inks.lines.ink));
-    const tape = new Mesh(model("tape").translate(0, 9, 0), inks.fills.contour);
-    stake.add(tape);
+    const mark = spec.mark ?? "stake";
+    if (mark === "stake") {
+      stake.add(outlined(model("stake"), inks.fills.wood, inks.lines.ink));
+      const tape = new Mesh(
+        model("tape").translate(0, 9, 0),
+        inks.fills.contour
+      );
+      stake.add(tape);
+    } else {
+      stake.add(
+        outlined(
+          model(mark),
+          mark === "antiquity" ? inks.fills.ink : inks.fills.water,
+          inks.lines.ink
+        )
+      );
+    }
     // The props' stake is 10 units tall.
     stake.scale.setScalar(STAKE_H / 10);
     stake.position.set(at.x, ground, at.z);

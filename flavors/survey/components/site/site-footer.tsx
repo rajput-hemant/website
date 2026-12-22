@@ -70,7 +70,7 @@ export async function SiteFooter() {
         </div>
         <div className="caps mt-4 flex flex-wrap items-center justify-between gap-x-8 gap-y-2 text-ink-faint">
           <p>
-            © {new Date().getFullYear()} {site.handle} · Edition of {edition}
+            © {new Date().getFullYear()} {site.name} · Edition of {edition}
           </p>
           <div className="flex flex-wrap items-center gap-x-8 gap-y-2">
             <VisitorCounter enabled={isSanityConfigured} />

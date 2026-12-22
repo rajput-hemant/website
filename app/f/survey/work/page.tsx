@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { BandLettering } from "@/flavors/survey/components/sheet/band-lettering";
 import { GroundBand } from "@/flavors/survey/components/sheet/ground-band";
 import { SheetHead } from "@/flavors/survey/components/sheet/sheet-head";
 import { Page } from "@/flavors/survey/components/site/page";
@@ -62,8 +63,21 @@ export default async function WorkPage() {
           relief={relief}
           route="work"
           caption="The employment massif, rows 05 to 09"
-          overlay={<CutMark relief={relief} />}
+          overlay={
+            <>
+              <BandLettering relief={relief} years={false} />
+              <CutMark relief={relief} />
+            </>
+          }
         />
+        {/* The key to the live relief's cutting face, which stands on the ridge of the transect in view. */}
+        <p className="caps mt-2 flex items-center gap-2 text-ink-faint">
+          <span
+            aria-hidden
+            className="inline-block h-3 w-6 shrink-0 border-b-2 border-water bg-[repeating-linear-gradient(-45deg,var(--color-ink-faint)_0_1px,transparent_1px_4px)]"
+          />
+          Hatched face: the ridge of the role in view, cut along its length
+        </p>
         <SectionCut relief={relief} />
       </Container>
       <Container

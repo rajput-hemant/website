@@ -102,7 +102,7 @@ export function RoleTransect({
               href={safeHref(role.companyUrl)}
               target="_blank"
               rel={EXTERNAL_REL}
-              className="underline decoration-transparent underline-offset-[0.2em] fine:hover:decoration-contour"
+              className="inline-flex min-h-6 items-center underline decoration-transparent underline-offset-[0.2em] fine:hover:decoration-contour"
             >
               {role.company}
               <span className="sr-only"> (opens in a new tab)</span>
