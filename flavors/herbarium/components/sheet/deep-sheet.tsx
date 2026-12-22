@@ -1,0 +1,253 @@
+"use client";
+
+import * as React from "react";
+import { LazySceneLoader } from "@/flavors/herbarium/components/scene/lazy-scene-loader";
+import { Barcode } from "@/flavors/herbarium/components/specimen/barcode";
+import { Plate } from "@/flavors/herbarium/components/specimen/plate";
+import {
+  authority,
+  epithetMeaning,
+  phenologyWords,
+  roman,
+  seasons,
+  type SheetData,
+} from "@/flavors/herbarium/lib/herbarium";
+import { resetLens, setLens } from "@/flavors/herbarium/lib/specimen/lens";
+import { plateOfBoard } from "@/flavors/herbarium/lib/specimen/plate";
+import { sow } from "@/flavors/herbarium/lib/specimen/sow";
+import { cssVars } from "@/flavors/herbarium/lib/utils";
+
+import { sceneStore, useSceneStore } from "@/lib/scene/store";
+import { useSiteIdentity } from "@/components/semantic/identity/site-identity";
+import { usePanZoom } from "@/components/semantic/showcase/use-pan-zoom";
+import { useMotionOn } from "@/components/semantic/use-root-data";
+
+export type SheetPin = {
+  /** The determination slip's element id, the pin's `#` target. */
+  id: string;
+  /** What the pin's tag says: the slip's heading, or its first words. */
+  text: string;
+};
+
+const MAX_ZOOM = 6;
+
+/**
+ * One specimen's sheet, full height, under a hand lens. Drag moves the
+ * sheet, pinch or Ctrl/Cmd and the wheel zoom to leaf level, and the
+ * buttons (or + - 0 on the focused mount) do the same. The plate is SVG, so
+ * it stays sharp at any zoom; the live plant reads the same lens and frames
+ * itself to match, and lags and sways when the sheet is moved. The
+ * determination slips pinned around the plant are the case study's
+ * sections: each pin goes to its slip beside the sheet. The fragment
+ * packet glued to the sheet (`packet`) holds the habitat and the links.
+ */
+export function DeepSheet({
+  sheet,
+  flora,
+  pins,
+  packet,
+}: {
+  sheet: SheetData;
+  flora: string;
+  pins: readonly SheetPin[];
+  packet: React.ReactNode;
+}) {
+  const { name: collector, initials } = useSiteIdentity();
+  const motion = useMotionOn();
+  const live = useSceneStore((s) => s.live);
+  const drawing = plateOfBoard(sheet.board);
+  const words = phenologyWords[sheet.phenology];
+  const id = React.useId();
+  const mountRef = React.useRef<HTMLDivElement | null>(null);
+  const pinsRef = React.useRef<HTMLDivElement>(null);
+  const readoutRef = React.useRef<HTMLSpanElement>(null);
+
+  const lensMoved = React.useCallback(
+    (t: { x: number; y: number; scale: number }) => {
+      const mount = mountRef.current;
+      const layer = pinsRef.current;
+      if (layer) {
+        layer.style.transform = `translate3d(${t.x}px, ${t.y}px, 0) scale(${t.scale})`;
+        layer.style.setProperty("--lens", String(t.scale));
+      }
+      if (readoutRef.current) {
+        readoutRef.current.textContent = `\u00d7${t.scale.toFixed(1)}`;
+      }
+      setLens(
+        t.x,
+        t.y,
+        t.scale,
+        mount?.clientWidth ?? 0,
+        mount?.clientHeight ?? 0
+      );
+    },
+    []
+  );
+
+  const pz = usePanZoom({
+    minScale: 1,
+    maxScale: MAX_ZOOM,
+    keyZoom: 1.5,
+    bounds: (scale) => {
+      const w = mountRef.current?.clientWidth ?? 0;
+      const h = mountRef.current?.clientHeight ?? 0;
+      return { minX: w * (1 - scale), maxX: 0, minY: h * (1 - scale), maxY: 0 };
+    },
+    onChange: lensMoved,
+  });
+  const { viewportRef, contentRef, viewportProps, zoomBy, reset } = pz;
+  const mount = React.useCallback(
+    (el: HTMLDivElement | null) => {
+      mountRef.current = el;
+      viewportRef(el);
+    },
+    [viewportRef]
+  );
+
+  React.useLayoutEffect(() => {
+    sceneStore.setState({ board: sheet.board });
+  }, [sheet.board]);
+  // Every other sheet is seen whole.
+  React.useEffect(() => resetLens, []);
+
+  return (
+    <figure
+      aria-labelledby={`${id}-name`}
+      aria-describedby={`${id}-desc`}
+      className="deep-sheet sheet @container"
+    >
+      <div className="flex items-start justify-between gap-4">
+        <p className="label">
+          Herbarium {initials}
+          <span aria-hidden> &middot; </span>
+          {flora}
+        </p>
+        <p className="label text-ink">Tab. {roman(sheet.n)}</p>
+      </div>
+
+      <div
+        ref={mount}
+        {...viewportProps}
+        role="group"
+        aria-roledescription="zoomable sheet"
+        aria-label={`The specimen under the hand lens. Drag to move the sheet; plus, minus and 0 zoom in, out and back.`}
+        data-scene-slot
+        data-scene-board={sheet.board}
+        className="deep-sheet__mount"
+      >
+        <div
+          ref={contentRef}
+          data-scene-poster
+          aria-hidden
+          className="deep-sheet__plate"
+        >
+          {drawing ? <Plate drawing={drawing} /> : null}
+        </div>
+        {motion ? <LazySceneLoader route="project" /> : null}
+        <div ref={pinsRef} className="deep-sheet__pins">
+          {pins.map((pin, i) => (
+            <a
+              key={pin.id}
+              href={`#${pin.id}`}
+              className="det-pin"
+              data-side={i % 2 ? "right" : "left"}
+              style={cssVars({
+                "--y": `${14 + (i * 66) / Math.max(pins.length - 1, 1)}%`,
+                "--tilt": `${i % 2 ? 2.5 : -2}deg`,
+              })}
+            >
+              <span className="det-pin__no figures">Det. {roman(i + 1)}</span>
+              <span className="det-pin__text">{pin.text}</span>
+            </a>
+          ))}
+        </div>
+      </div>
+
+      <div className="deep-sheet__tools" data-print="hide">
+        <span className="label">
+          Hand lens{" "}
+          <span ref={readoutRef} className="text-ink figures">
+            {"\u00d71.0"}
+          </span>
+        </span>
+        <span className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => zoomBy(1 / 1.5)}
+            className="lens-button"
+            aria-label="Zoom out"
+          >
+            &minus;
+          </button>
+          <button
+            type="button"
+            onClick={() => zoomBy(1.5)}
+            className="lens-button"
+            aria-label="Zoom in"
+          >
+            +
+          </button>
+          <button
+            type="button"
+            onClick={() => reset()}
+            className="lens-button lens-button--wide"
+          >
+            Whole sheet
+          </button>
+          {motion && live ? (
+            <button
+              type="button"
+              onClick={sow}
+              className="lens-button lens-button--wide"
+            >
+              Sow again
+            </button>
+          ) : null}
+        </span>
+      </div>
+
+      <p id={`${id}-desc`} className="sr-only">
+        A drawing of a plant grown from the project&rsquo;s data:{" "}
+        {epithetMeaning(sheet.epithet)}, {words.word.toLowerCase()} (
+        {words.meaning.toLowerCase()}), {seasons(sheet.age)} of growth, and the
+        nodes on its stem counted from the {sheet.stack} technologies in its
+        stack.
+      </p>
+
+      <figcaption className="deep-sheet__foot">
+        <div className="grid gap-3">
+          <div className="deep-sheet__packet">{packet}</div>
+          <div className="deep-sheet__marks">
+            <p className="stamp">
+              <span>{sheet.accession}</span>
+              <span>Herb. {initials}</span>
+            </p>
+            <Barcode code={sheet.accession} />
+          </div>
+        </div>
+        <div className="deep-sheet__label">
+          <p className="label">Herbarium of {collector}</p>
+          <p id={`${id}-name`} className="mt-1.5 text-h3 leading-tight">
+            <span className="binomial">
+              {sheet.genus} {sheet.epithet}
+            </span>{" "}
+            <span className="text-sm text-soft">{authority(initials)}</span>
+          </p>
+          <dl className="mt-2.5 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-0.5 text-sm">
+            <dt className="label leading-[1.6]">Common name</dt>
+            <dd>{sheet.name}</dd>
+            <dt className="label leading-[1.6]">Collected</dt>
+            <dd className="figures">
+              {sheet.year ?? "Undated"}, {seasons(sheet.age)}
+            </dd>
+            <dt className="label leading-[1.6]">Phenology</dt>
+            <dd>
+              {words.word}{" "}
+              <span className="text-soft">({words.meaning.toLowerCase()})</span>
+            </dd>
+          </dl>
+        </div>
+      </figcaption>
+    </figure>
+  );
+}
