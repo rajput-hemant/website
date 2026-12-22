@@ -1,24 +1,31 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Bench } from "@/flavors/lens/components/bench/bench";
+import { LensDrawing } from "@/flavors/lens/components/bench/lens-drawing";
+import { Rail } from "@/flavors/lens/components/rail/rail";
 import { Page } from "@/flavors/lens/components/site/page";
 import { buttonClass } from "@/flavors/lens/components/ui/button";
-import { Container } from "@/flavors/lens/components/ui/container";
-import { PageHeader } from "@/flavors/lens/components/ui/page-header";
-import { RichText } from "@/flavors/lens/components/ui/rich-text";
-import { abbe, formName, pad2, platesOf } from "@/flavors/lens/lib/optics";
+import {
+  abbe,
+  formName,
+  pad2,
+  platesOf,
+  type Plate,
+} from "@/flavors/lens/lib/optics";
+import { railElements } from "@/flavors/lens/lib/rail";
 import { projectView } from "@/flavors/lens/lib/views";
 
 import { projectStatusLabels } from "@/lib/data/labels";
 import { orderProjectsForCatalog } from "@/lib/data/project-order";
 import {
-  loadProjectPage,
+  loadProjectShowcase,
   projectMetadata,
   projectStaticParams,
 } from "@/lib/data/project-page";
+import type { Figure } from "@/lib/data/types";
 import { safeHref } from "@/lib/safe-href";
+import { backTypes } from "@/lib/showcase/view-transition";
 
 export const generateStaticParams = projectStaticParams;
 
@@ -28,56 +35,68 @@ export async function generateMetadata({
   return projectMetadata((await params).slug);
 }
 
-/** One plate under the glass: its readouts, its story and stack, and its neighbours. */
+/**
+ * One plate on the optical bench: its name and readouts, the plate under
+ * the glass, then the rail, where the reader puts the project's parts in
+ * the beam one or two at a time, and the plates either side of it.
+ */
 export default async function ProjectPage({
   params,
 }: PageProps<"/f/lens/projects/[slug]">) {
   const { slug } = await params;
-  const result = await loadProjectPage(slug, orderProjectsForCatalog);
+  const result = await loadProjectShowcase(slug, orderProjectsForCatalog);
   if (!result) notFound();
-  const { project, index, previous: prev, next, projects } = result;
+  const { project, index, previous, next, projects, sections } = result;
   const plates = platesOf(projects);
   const plate = plates[index];
   if (!plate) notFound();
   const of = plates.length;
+  const figures: Figure[] = [
+    ...(project.image ? [{ id: "image", image: project.image }] : []),
+    ...result.figures,
+  ];
+  const elements = railElements(sections, {
+    stack: project.stack.length,
+    figures: figures.length,
+  });
 
   const links = [
     { label: "See it live", href: project.live },
     { label: "Source on GitHub", href: project.github },
   ].filter((link): link is { label: string; href: string } => !!link.href);
 
+  const readouts = [
+    { label: "Glass", value: `${plate.glass.name}, ${plate.glass.family}` },
+    {
+      label: "Index, Abbe",
+      value: `n ${plate.glass.nd.toFixed(3)}, V ${abbe(plate.glass).toFixed(1)}`,
+    },
+    { label: "Cut", value: formName(plate.form) },
+    {
+      label: "Year",
+      value: project.year !== null ? String(project.year) : "Undated",
+    },
+  ];
+
   return (
     <Page>
-      <PageHeader
-        plate={pad2(plate.n)}
-        kicker={projectStatusLabels[project.status]}
-        title={project.name}
-        lede={project.tagline}
-        meta={[
-          { label: "Glass", value: plate.glass.name },
-          {
-            label: "Index, Abbe",
-            value: (
-              <span className="figure">
-                {plate.glass.nd.toFixed(3)}, {abbe(plate.glass).toFixed(1)}
-              </span>
-            ),
-          },
-          {
-            label: "Year",
-            value: project.year !== null ? String(project.year) : "Undated",
-          },
-        ]}
-        bench={
-          <Bench
-            route="project"
-            className="size-full"
-            plate={projectView(plate, of)}
-          />
-        }
-      >
+      <header className="mx-auto grid max-w-[100rem] gap-x-12 gap-y-6 px-gutter pt-[clamp(2rem,1rem+4vw,5rem)] lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
+        <div className="min-w-0">
+          <p className="micro">
+            <span className="text-ink">
+              Plate {pad2(plate.n)} / {pad2(of)}
+            </span>{" "}
+            · {projectStatusLabels[project.status]}
+          </p>
+          <h1 className="mt-4 -ml-[0.05em] text-display [overflow-wrap:anywhere]">
+            {project.name}
+          </h1>
+          <p className="mt-5 max-w-[46ch] text-lead text-soft">
+            {project.tagline}
+          </p>
+        </div>
         {links.length > 0 ? (
-          <div className="mt-10 flex flex-wrap gap-3">
+          <div className="flex flex-wrap gap-3 lg:justify-end lg:pb-2">
             {links.map((link, i) => (
               <a
                 key={link.href}
@@ -94,99 +113,79 @@ export default async function ProjectPage({
             ))}
           </div>
         ) : null}
-      </PageHeader>
+      </header>
 
-      <Container className="mt-section grid gap-x-16 gap-y-14 lg:grid-cols-12">
-        <section aria-labelledby="notes-heading" className="lg:col-span-7">
-          <h2 id="notes-heading" className="micro">
-            Notes on the plate
-          </h2>
-          {project.image ? (
-            <figure className="sheet mt-6 overflow-hidden rounded-[14px] p-2">
-              <Image
-                src={project.image.url}
-                alt={project.image.alt}
-                width={project.image.width}
-                height={project.image.height}
-                placeholder={project.image.blurDataUrl ? "blur" : "empty"}
-                {...(project.image.blurDataUrl !== undefined && {
-                  blurDataURL: project.image.blurDataUrl,
-                })}
-                sizes="(min-width: 64rem) 55vw, 100vw"
-                className="h-auto w-full rounded-[8px]"
-              />
-            </figure>
-          ) : null}
-          <RichText
-            value={project.description}
-            className="mt-6 text-lead leading-[1.5]"
+      {/* The specimen window: the plate under its own glass, full width. */}
+      <div className="mx-auto mt-10 max-w-[100rem] px-gutter">
+        <div className="relative -mx-gutter aspect-[4/3] sm:mx-0 sm:aspect-[21/9]">
+          <Bench
+            route="project"
+            className="size-full sm:rounded-[6px] sm:shadow-[inset_0_0_0_1px_var(--color-line)]"
+            plate={projectView(plate, of)}
           />
-        </section>
-        <section
-          aria-labelledby="stack-heading"
-          className="grid content-start gap-4 lg:col-span-4 lg:col-start-9"
-        >
-          <h2 id="stack-heading" className="micro">
-            Elements · {project.stack.length} in the stack
-          </h2>
-          <ul className="grid border-t border-line">
-            {project.stack.map((item, i) => (
-              <li
-                key={item}
-                className="grid grid-cols-[2rem_minmax(0,1fr)] items-baseline border-b border-line py-3"
-              >
-                <span aria-hidden className="micro">
-                  {pad2(i + 1)}
-                </span>
-                <span className="text-[1.0625rem]">{item}</span>
-              </li>
-            ))}
-          </ul>
-          <p className="micro">
-            Cut as {/^[aeiou]/i.test(formName(plate.form)) ? "an" : "a"}{" "}
-            {formName(plate.form).toLowerCase()}
-          </p>
-        </section>
-      </Container>
-
-      <Container
-        as="nav"
-        aria-label="Neighbouring plates"
-        className="mt-section pb-section"
-      >
-        <div className="grid gap-6 border-t border-line pt-6 sm:grid-cols-3">
-          {prev ? (
-            <Link
-              href={`/projects/${prev.slug}`}
-              className="group grid min-h-11 content-start gap-1.5"
-            >
-              <span className="micro">Plate {pad2(index)}, previous</span>
-              <span className="text-h3 font-light transition-colors duration-(--duration-ui) fine:group-hover:text-beam">
-                {prev.name}
-              </span>
-            </Link>
-          ) : (
-            <span />
-          )}
-          <Link
-            href="/projects"
-            className="inline-flex min-h-11 items-center self-center micro text-ink sm:justify-self-center fine:hover:text-beam"
-          >
-            All {of} plates
-          </Link>
-          {next ? (
-            <Link
-              href={`/projects/${next.slug}`}
-              className="group grid min-h-11 content-start gap-1.5 sm:text-right"
-            >
-              <span className="micro">Plate {pad2(index + 2)}, next</span>
-              <span className="text-h3 font-light transition-colors duration-(--duration-ui) fine:group-hover:text-beam">
-                {next.name}
-              </span>
-            </Link>
-          ) : null}
         </div>
-      </Container>
+        <dl className="grid grid-cols-2 gap-x-6 border-b border-line sm:grid-cols-4">
+          {readouts.map((item) => (
+            <div key={item.label} className="border-t border-line py-3">
+              <dt className="micro">{item.label}</dt>
+              <dd className="mt-1 figure text-sm">{item.value}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+
+      <div className="mt-[clamp(3.5rem,2rem+4vw,6rem)]">
+        <Rail elements={elements} stack={project.stack} figures={figures} />
+      </div>
+
+      <nav
+        aria-label="Neighbouring plates"
+        className="mx-auto mt-section grid max-w-[100rem] gap-4 px-gutter sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:items-center"
+      >
+        <Neighbour
+          plate={previous ? plates[index - 1] : undefined}
+          side="previous"
+        />
+        <Link
+          href="/projects"
+          transitionTypes={backTypes()}
+          className="inline-flex min-h-11 items-center justify-center micro text-ink fine:hover:text-beam"
+        >
+          Back to the rack · {of} plates
+        </Link>
+        <Neighbour plate={next ? plates[index + 1] : undefined} side="next" />
+      </nav>
     </Page>
+  );
+}
+
+/** A neighbouring plate seen edge on, its lens and its name. */
+function Neighbour({
+  plate,
+  side,
+}: {
+  plate: Plate | undefined;
+  side: "previous" | "next";
+}) {
+  if (!plate) return <span />;
+  return (
+    <Link
+      href={`/projects/${plate.slug}`}
+      className={`neighbour group ${side === "next" ? "sm:text-right" : ""}`}
+      data-side={side}
+    >
+      <LensDrawing
+        form={plate.form}
+        className="neighbour-lens overflow-visible"
+      />
+      <span className="grid gap-1.5">
+        <span className="micro">
+          Plate {pad2(plate.n)}, {side}
+        </span>
+        <span className="text-h3 font-light transition-colors duration-(--duration-ui) fine:group-hover:text-beam">
+          {plate.title}
+        </span>
+      </span>
+    </Link>
   );
 }

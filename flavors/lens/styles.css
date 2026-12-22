@@ -6,6 +6,10 @@
 @source "../../app/f/lens";
 @import "../../components/semantic/prefs/color-scheme.css";
 @import "../../components/semantic/command/shortcut-label.css";
+@import "./styles/rack.css";
+@import "./styles/rail.css";
+@import "./styles/trace.css";
+@import "./styles/pages.css";
 
 /* The pre-paint script resolves `theme: system`, so `dark:` follows data-theme. */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
@@ -309,6 +313,152 @@
     text-shadow:
       -0.014em 0 0 color-mix(in srgb, var(--color-red) 55%, transparent),
       0.014em 0 0 color-mix(in srgb, var(--color-violet) 55%, transparent);
+  }
+
+  /*
+   * The objective turret: the pages on a nosepiece seen from the front and
+   * a little above. --turn (objective steps) brings one into the beam.
+   */
+  .turret-mount {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 2.75rem minmax(0, 1fr) 2.75rem;
+    align-items: center;
+  }
+
+  .turret {
+    --r: 9.25rem;
+    position: relative;
+    height: 3.5rem;
+    perspective: 900px;
+    perspective-origin: 50% 20%;
+    touch-action: pan-y;
+    cursor: grab;
+    user-select: none;
+    -webkit-user-select: none;
+    mask-image: linear-gradient(
+      90deg,
+      transparent,
+      #000 22%,
+      #000 78%,
+      transparent
+    );
+  }
+
+  @media (width >= 40rem) {
+    .turret {
+      --r: 12rem;
+    }
+  }
+
+  @media (width >= 64rem) {
+    .turret-mount {
+      width: 34rem;
+    }
+  }
+
+  .turret[data-dragging] {
+    cursor: grabbing;
+  }
+
+  /* The beam comes down the middle and meets the objective in use. */
+  .turret-beam {
+    position: absolute;
+    left: 50%;
+    top: 0;
+    width: 1px;
+    height: 0.6rem;
+    background: var(--color-beam);
+  }
+
+  .turret-ring {
+    position: absolute;
+    left: 50%;
+    /* The tilt drops the front objective by r sin 10deg: lift it back. */
+    top: calc(52% - var(--r) * 0.1736);
+    transform-style: preserve-3d;
+    transform: translateZ(calc(var(--r) * -1)) rotateX(-10deg)
+      rotateY(calc(var(--turn) * -360deg / var(--count)));
+  }
+
+  [data-motion="on"] .turret:not([data-dragging]) .turret-ring {
+    transition: transform var(--duration-slow) var(--ease-lens);
+  }
+
+  .turret-objective {
+    position: absolute;
+    left: 0;
+    top: 0;
+    transform: translate(-50%, -50%)
+      rotateY(calc(var(--i) * 360deg / var(--count))) translateZ(var(--r));
+    backface-visibility: hidden;
+  }
+
+  .turret-link {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.45rem;
+    min-height: 2.75rem;
+    padding-inline: 0.5rem;
+    align-items: center;
+    white-space: nowrap;
+    font-size: 0.9375rem;
+    color: var(--color-soft);
+    border-radius: 999px;
+    transition: color var(--duration-ui);
+    -webkit-user-drag: none;
+  }
+
+  .turret-link[aria-current="page"] {
+    color: var(--color-ink);
+    background: linear-gradient(
+        90deg,
+        var(--color-red),
+        var(--color-green) 50%,
+        var(--color-violet)
+      )
+      bottom 0.55rem center / calc(100% - 1rem) 1px no-repeat;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .turret-link:hover {
+      color: var(--color-ink);
+    }
+  }
+
+  .turret-power {
+    font-family: var(--font-mono);
+    font-size: 0.625rem;
+    letter-spacing: 0.06em;
+    color: var(--color-faint);
+    font-variant-numeric: tabular-nums slashed-zero;
+  }
+
+  .turret-knurl {
+    display: grid;
+    place-items: center;
+    min-height: 2.75rem;
+    font-size: 1.25rem;
+    color: var(--color-faint);
+    background: repeating-linear-gradient(
+        90deg,
+        var(--color-line-strong) 0 1px,
+        transparent 1px 4px
+      )
+      center / 0.9rem 1.1rem no-repeat;
+    border-radius: 6px;
+  }
+
+  .turret-knurl span {
+    background: var(--color-ground);
+    padding-inline: 0.1rem;
+    line-height: 1;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .turret-knurl:hover {
+      color: var(--color-ink);
+    }
   }
 
   /* The one spectral hairline: the current page in the header. */

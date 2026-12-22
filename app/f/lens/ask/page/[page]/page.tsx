@@ -4,8 +4,7 @@ import { notFound } from "next/navigation";
 import { Feed } from "@/flavors/lens/components/ask/feed";
 import { Pagination } from "@/flavors/lens/components/ask/pagination";
 import { Page } from "@/flavors/lens/components/site/page";
-import { Container } from "@/flavors/lens/components/ui/container";
-import { PageHeader } from "@/flavors/lens/components/ui/page-header";
+import { linkClass } from "@/flavors/lens/components/ui/link-class";
 
 import {
   askListMetadata,
@@ -29,6 +28,10 @@ export async function generateMetadata({
   return askListMetadata((await params).page);
 }
 
+/**
+ * Earlier questions: the filter wheel is the page's head, turned to this
+ * page, with the numbers it holds beside it; then the threads.
+ */
 export default async function AskListPage({
   params,
 }: PageProps<"/f/lens/ask/page/[page]">) {
@@ -36,35 +39,37 @@ export default async function AskListPage({
   if (!resolved) notFound();
   const { page, pageCount } = resolved;
   const { items, total } = await loadAskList(page);
+  const first = total - (page - 1) * ASK_PAGE_SIZE;
+  const last = Math.max(1, first - items.length + 1);
 
   return (
     <Page>
       <OwnerProvider>
-        <PageHeader
-          plate="06"
-          kicker="Correspondence"
-          title="Earlier questions"
-          lede={
-            <>
-              Older threads, latest activity first. Something to say?{" "}
-              <Link
-                href="/ask"
-                className="underline decoration-line-strong underline-offset-[0.28em] fine:hover:text-beam"
-              >
+        <header className="mx-auto grid max-w-[100rem] items-center gap-x-16 gap-y-10 px-gutter pt-[clamp(2.5rem,1rem+5vw,6rem)] lg:grid-cols-[minmax(0,1fr)_auto]">
+          <div>
+            <p className="micro">
+              <span className="text-ink">Plate 06</span> · Filter {page} of{" "}
+              {pageCount}
+            </p>
+            <h1 className="mt-5 -ml-[0.05em] text-title">Earlier questions</h1>
+            <p className="mt-5 max-w-[44ch] text-soft">
+              Questions {String(first).padStart(3, "0")} to{" "}
+              {String(last).padStart(3, "0")}, latest activity first. Something
+              to say?{" "}
+              <Link href="/ask#start" className={linkClass}>
                 Ask a question
               </Link>
               .
-            </>
-          }
-          meta={[{ label: "Page", value: `${page} of ${pageCount}` }]}
-        />
-        <Container className="mt-14 pb-section">
-          <Feed
-            threads={items}
-            startNumber={total - (page - 1) * ASK_PAGE_SIZE}
-          />
-          <Pagination page={page} pageCount={pageCount} className="mt-10" />
-        </Container>
+            </p>
+          </div>
+          <Pagination page={page} pageCount={pageCount} size="large" />
+        </header>
+        <section
+          aria-label={`Questions ${first} to ${last}`}
+          className="mx-auto mt-14 max-w-[100rem] px-gutter"
+        >
+          <Feed threads={items} startNumber={first} />
+        </section>
       </OwnerProvider>
     </Page>
   );

@@ -1,16 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Bench } from "@/flavors/lens/components/bench/bench";
 import { OpticalPath } from "@/flavors/lens/components/path/optical-path";
 import { Page } from "@/flavors/lens/components/site/page";
-import { Container } from "@/flavors/lens/components/ui/container";
 import { ExternalLink } from "@/flavors/lens/components/ui/external-link";
 import { linkClass } from "@/flavors/lens/components/ui/link-class";
-import { PageHeader } from "@/flavors/lens/components/ui/page-header";
 import { RichText } from "@/flavors/lens/components/ui/rich-text";
-import { SectionHead } from "@/flavors/lens/components/ui/section-head";
 import { pad2, prescription, yearsOn } from "@/flavors/lens/lib/optics";
-import { pageView } from "@/flavors/lens/lib/views";
 
 import { sitePage } from "@/content/site";
 import { getExperience } from "@/lib/data";
@@ -25,8 +20,10 @@ export function generateMetadata(): Promise<Metadata> {
 }
 
 /**
- * The prescription: the career as an optical path, one element per role,
- * then every element's entry, newest first.
+ * The lens data: the career as an optics program lists a design, one
+ * surface per role in a table you can read across (dates, length, terms,
+ * place), the path drawn under it, then every surface's notes, newest
+ * first, each under its number.
  */
 export default async function WorkPage() {
   const experience = await getExperience();
@@ -34,74 +31,101 @@ export default async function WorkPage() {
   const path = prescription(experience, today);
   const entries = [...path.elements].reverse().map((element) => ({
     ...element,
+    months: element.months,
     tenure: formatTenure(element.role.startDate, element.role.endDate ?? today),
   }));
 
   return (
     <Page>
-      <PageHeader
-        plate="02"
-        kicker="Prescription"
-        title={page.title}
-        lede={page.description}
-        meta={[
-          { label: "Elements", value: `${path.elements.length} roles` },
-          { label: "Path", value: `${yearsOn(path)} years` },
-          { label: "From", value: String(path.from) },
-        ]}
-        bench={
-          <Bench
-            route="work"
-            className="size-full"
-            plate={pageView({
-              id: "work",
-              kicker: `Plate 02 · ${path.elements.length} elements`,
-              title: page.title,
-              left: "Prescription",
-              right: `${path.from} to now`,
-            })}
-          />
-        }
-      />
+      <header className="mx-auto grid max-w-[100rem] gap-x-16 gap-y-6 px-gutter pt-[clamp(2.5rem,1rem+5vw,6rem)] lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:items-end">
+        <div>
+          <p className="micro">
+            <span className="text-ink">Plate 02</span> · Lens data ·{" "}
+            {path.elements.length} surfaces, {yearsOn(path)} years
+          </p>
+          <h1 className="mt-5 -ml-[0.05em] text-title">{page.title}</h1>
+        </div>
+        <p className="text-soft lg:pb-3">{page.description}</p>
+      </header>
 
-      <Container
-        as="section"
-        aria-labelledby="path-heading"
-        className="mt-section"
+      <section
+        aria-labelledby="data-heading"
+        className="mx-auto mt-14 max-w-[100rem] px-gutter"
       >
-        <SectionHead
-          id="path-heading"
-          kicker="Light enters at the first role and comes to focus today"
-          title={
-            <>
-              The optical <em className="font-italic">path</em>
-            </>
-          }
-          aside={<span>Element width is time in the role</span>}
-        />
-        <OpticalPath path={path} className="mt-10" />
-      </Container>
+        <h2 id="data-heading" className="sr-only">
+          Lens data, one surface per role
+        </h2>
+        <div
+          className="lens-data"
+          role="region"
+          aria-label="Lens data"
+          tabIndex={0}
+        >
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Surf</th>
+                <th scope="col">Element</th>
+                <th scope="col">Role</th>
+                <th scope="col">From</th>
+                <th scope="col">To</th>
+                <th scope="col" className="text-right">
+                  Thickness
+                </th>
+                <th scope="col">Terms</th>
+              </tr>
+            </thead>
+            <tbody>
+              {entries.map(({ role, n, months, current }) => (
+                <tr key={role.id} data-current={current ? "" : undefined}>
+                  <td className="figure">S{pad2(n)}</td>
+                  <th scope="row">
+                    <a href={`#${role.id}`} className={linkClass}>
+                      {role.company}
+                    </a>
+                  </th>
+                  <td>{role.title}</td>
+                  <td className="figure">{formatMonthYear(role.startDate)}</td>
+                  <td className="figure">
+                    {role.endDate ? formatMonthYear(role.endDate) : "Now"}
+                  </td>
+                  <td className="text-right figure">{months} mo</td>
+                  <td>
+                    {role.employmentNote ??
+                      employmentLabels[role.employmentType]}
+                    {role.remote ? ", remote" : ""}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <OpticalPath path={path} className="mt-12" />
+      </section>
 
-      <Container
-        as="section"
+      <section
         aria-labelledby="entries-heading"
-        className="mt-section pb-section"
+        className="mx-auto mt-section max-w-[100rem] px-gutter"
       >
-        <SectionHead
-          id="entries-heading"
-          kicker="Every element"
-          title="Newest first"
-        />
+        <h2 id="entries-heading" className="micro">
+          <span className="text-ink">Surface notes</span> · newest first
+        </h2>
         <ol>
           {entries.map(({ role, n, tenure, current }) => (
             <li
               key={role.id}
               id={role.id}
-              className="grid scroll-mt-8 gap-x-16 gap-y-6 border-b border-line py-12 lg:grid-cols-12"
+              className="surface-note grid scroll-mt-8 gap-x-16 gap-y-6 border-t border-ink py-10 lg:grid-cols-12"
             >
-              <div className="lg:col-span-4">
+              <p
+                aria-hidden
+                className="text-title leading-none font-extralight text-faint lg:col-span-2"
+              >
+                S{pad2(n)}
+              </p>
+              <div className="lg:col-span-3">
                 <p className="micro">
-                  Element {pad2(n)} ·{" "}
+                  Surface {pad2(n)} ·{" "}
                   {current ? (
                     <span className="text-beam">In the path now</span>
                   ) : (
@@ -139,7 +163,7 @@ export default async function WorkPage() {
                   </p>
                 ) : null}
               </div>
-              <div className="min-w-0 lg:col-span-7 lg:col-start-6">
+              <div className="min-w-0 lg:col-span-7">
                 {role.note ? (
                   <p className="text-[clamp(1.25rem,1rem+0.8vw,1.625rem)] leading-snug font-light tracking-[-0.02em]">
                     {role.note}
@@ -212,7 +236,7 @@ export default async function WorkPage() {
           </Link>
           .
         </p>
-      </Container>
+      </section>
     </Page>
   );
 }

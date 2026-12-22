@@ -1,0 +1,358 @@
+/*
+ * The optical rail (components/rail): lens elements on a bench, the beam
+ * from the lamp to the image plane. A checked element stands in the beam;
+ * an unchecked one is dropped below it. The image plane shows the parts of
+ * the elements in the beam, side by side, in CSS alone.
+ */
+@layer components {
+  .rail {
+    --beam-y: 4.75rem;
+    --drop: 3.25rem;
+  }
+
+  .rail-bench {
+    margin-inline: auto;
+    max-width: 100rem;
+    padding-inline: var(--spacing-gutter);
+  }
+
+  .rail-track {
+    position: relative;
+    display: grid;
+    grid-template-columns: 2.5rem minmax(0, 1fr) 3rem;
+    min-width: 0;
+    margin: 0;
+    padding: 2.5rem 0 0;
+    border: 0;
+    border-top: 1px solid var(--color-line);
+  }
+
+  @media (width >= 40rem) {
+    .rail-track {
+      grid-template-columns: 4rem minmax(0, 1fr) 6rem;
+    }
+  }
+
+  .rail-legend {
+    position: absolute;
+    top: 0.9rem;
+    left: 0;
+    padding: 0;
+    max-width: 100%;
+  }
+
+  /* The lamp: a filament in a housing, on the left of the beam. */
+  .rail-lamp {
+    grid-column: 1;
+    grid-row: 1;
+    align-self: start;
+    margin-top: calc(var(--beam-y) - 0.9rem);
+    width: 1.8rem;
+    height: 1.8rem;
+    border-radius: 50%;
+    box-shadow:
+      inset 0 0 0 1px var(--color-line-strong),
+      0 0 0 5px var(--color-ground),
+      0 0 22px 6px color-mix(in srgb, var(--color-beam) 22%, transparent);
+    background: radial-gradient(
+      circle,
+      var(--color-beam) 0 18%,
+      transparent 20%
+    );
+  }
+
+  .rail-beam {
+    position: absolute;
+    left: 1rem;
+    right: 1rem;
+    top: calc(2.5rem + var(--beam-y));
+    height: 1px;
+    background: linear-gradient(
+      90deg,
+      var(--color-beam),
+      var(--color-beam) 80%,
+      var(--color-red) 88%,
+      var(--color-green) 94%,
+      var(--color-violet)
+    );
+    opacity: 0.9;
+  }
+
+  /* The bench bar the carriers stand on. */
+  .rail-bar {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(2.5rem + var(--beam-y) + var(--drop) + 4.2rem);
+    height: 6px;
+    border-radius: 3px;
+    background:
+      repeating-linear-gradient(
+        90deg,
+        var(--color-line-strong) 0 1px,
+        transparent 1px 10px
+      ),
+      var(--color-well);
+    box-shadow: inset 0 0 0 1px var(--color-line);
+  }
+
+  .rail-elements {
+    grid-column: 2;
+    grid-row: 1;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 0.5rem;
+  }
+
+  .rail-element {
+    min-width: 0;
+  }
+
+  .rail-carrier {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    cursor: pointer;
+    padding-bottom: 0.5rem;
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  /* The checkbox is the control: kept over the lens, invisible, focusable. */
+  .rail-input {
+    position: absolute;
+    left: 50%;
+    top: 0;
+    width: 2.75rem;
+    height: calc(var(--beam-y) * 2 + var(--drop));
+    translate: -50% 0;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  .rail-glass {
+    display: block;
+    width: 2.5rem;
+    height: calc(var(--beam-y) * 2);
+    perspective: 400px;
+    transform: translateY(var(--drop));
+    transition: transform var(--duration-slow) var(--ease-lens);
+  }
+
+  .rail-profile {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    fill: color-mix(in srgb, var(--color-glass-tint) 55%, var(--color-ground));
+    stroke: var(--color-ink);
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+    opacity: 0.5;
+    transform-origin: 50% 50%;
+    transition:
+      opacity var(--duration-ui),
+      transform var(--duration-slow) var(--ease-out),
+      fill var(--duration-ui);
+  }
+
+  .rail-post {
+    display: block;
+    width: 1px;
+    height: calc(var(--drop) + 0.4rem);
+    background: var(--color-line-strong);
+    transform-origin: top;
+    transform: translateY(var(--drop)) scaleY(0.12);
+    transition: transform var(--duration-slow) var(--ease-lens);
+  }
+
+  .rail-input:checked ~ .rail-glass {
+    transform: none;
+  }
+
+  .rail-input:checked ~ .rail-post {
+    transform: none;
+  }
+
+  .rail-input:checked ~ .rail-glass .rail-profile {
+    opacity: 1;
+    fill: color-mix(in srgb, var(--color-beam) 16%, var(--color-ground));
+    stroke: var(--color-beam);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .rail-carrier:hover .rail-profile {
+      transform: rotateY(38deg);
+      opacity: 0.85;
+    }
+  }
+
+  .rail-input:focus-visible ~ .rail-glass {
+    outline: 1.5px solid var(--color-focus);
+    outline-offset: 6px;
+    border-radius: 999px;
+  }
+
+  .rail-name {
+    display: grid;
+    gap: 0.3rem;
+    justify-items: center;
+    max-width: 11rem;
+    margin-top: 1.6rem;
+    text-align: center;
+  }
+
+  .rail-label {
+    font-size: 0.875rem;
+    line-height: 1.3;
+    color: var(--color-soft);
+    overflow-wrap: anywhere;
+  }
+
+  .rail-input:checked ~ .rail-name .rail-label {
+    color: var(--color-ink);
+  }
+
+  .rail-carrier[data-dragging] {
+    cursor: grabbing;
+  }
+
+  .rail-carrier[data-dragging] .rail-glass {
+    transition: none;
+  }
+
+  .rail-plane {
+    grid-column: 3;
+    grid-row: 1;
+    justify-self: end;
+    position: relative;
+    width: 1px;
+    height: calc(var(--beam-y) * 2);
+    background: var(--color-ink);
+  }
+
+  .rail-plane .micro {
+    position: absolute;
+    right: 0.6rem;
+    top: calc(var(--beam-y) * 2 + 0.5rem);
+    white-space: nowrap;
+  }
+
+  /* The image plane: the parts in the beam. */
+  .rail-image {
+    display: grid;
+    gap: clamp(2.5rem, 1rem + 4vw, 5rem);
+    margin-inline: auto;
+    max-width: 100rem;
+    padding: clamp(2.5rem, 1rem + 4vw, 4.5rem) var(--spacing-gutter) 0;
+  }
+
+  /* Two or more in the beam: read side by side (hidden panels take no track). */
+  @media (width >= 64rem) {
+    .rail-image {
+      grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr));
+    }
+  }
+
+  .rail-panel {
+    display: none;
+    min-width: 0;
+    max-width: 52rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--color-ink);
+  }
+
+  .rail-panel-title {
+    display: grid;
+    gap: 0.6rem;
+    font-size: var(--text-h3);
+    line-height: 1.15;
+    font-weight: 300;
+    letter-spacing: -0.025em;
+  }
+
+  .rail-empty {
+    display: none;
+    padding: 3rem 0;
+    text-align: center;
+  }
+
+  .rail:not(:has(.rail-input:checked)) .rail-empty {
+    display: block;
+  }
+
+  .rail:has(.rail-element:nth-child(1) .rail-input:checked)
+    .rail-panel:nth-of-type(1),
+  .rail:has(.rail-element:nth-child(2) .rail-input:checked)
+    .rail-panel:nth-of-type(2),
+  .rail:has(.rail-element:nth-child(3) .rail-input:checked)
+    .rail-panel:nth-of-type(3),
+  .rail:has(.rail-element:nth-child(4) .rail-input:checked)
+    .rail-panel:nth-of-type(4),
+  .rail:has(.rail-element:nth-child(5) .rail-input:checked)
+    .rail-panel:nth-of-type(5),
+  .rail:has(.rail-element:nth-child(6) .rail-input:checked)
+    .rail-panel:nth-of-type(6) {
+    display: block;
+  }
+
+  @media print {
+    .rail-bench,
+    .rail-empty {
+      display: none !important;
+    }
+
+    .rail-image {
+      display: block;
+    }
+
+    .rail-panel {
+      display: block !important;
+      margin-bottom: 1.5rem;
+      break-inside: avoid;
+    }
+  }
+}
+
+/* A neighbouring plate: a pane seen at an angle, its lens drawn on it. */
+@layer components {
+  .neighbour {
+    display: grid;
+    grid-template-columns: 4.5rem minmax(0, 1fr);
+    align-items: center;
+    gap: 1.25rem;
+    min-height: 6rem;
+    padding: 1rem 1.25rem;
+    border-radius: 6px;
+    box-shadow: inset 0 0 0 1px var(--color-line);
+    perspective: 600px;
+  }
+
+  .neighbour[data-side="next"] {
+    grid-template-columns: minmax(0, 1fr) 4.5rem;
+  }
+
+  .neighbour[data-side="next"] .neighbour-lens {
+    order: 2;
+  }
+
+  .neighbour-lens {
+    width: 4.5rem;
+    height: 4.5rem;
+    transform: rotateY(48deg);
+    transition: transform var(--duration-slow) var(--ease-out);
+  }
+
+  .neighbour[data-side="next"] .neighbour-lens {
+    transform: rotateY(-48deg);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .neighbour:hover .neighbour-lens {
+      transform: none;
+    }
+  }
+}

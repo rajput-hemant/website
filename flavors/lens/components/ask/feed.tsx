@@ -14,7 +14,7 @@ export function Feed({
   if (threads.length === 0) {
     return (
       <div className="sheet rounded-[14px] px-6 py-14 text-center">
-        <p className="text-h3 font-light">Nothing on the bench yet.</p>
+        <p className="text-h3 font-light">Nothing under the eyepiece yet.</p>
         <p className="mx-auto mt-3 max-w-[42ch] text-soft">
           Ask about something I built, how I work, or anything on your mind. The
           first question could be yours.
@@ -29,9 +29,18 @@ export function Feed({
     );
   }
   return (
-    <ol className="grid gap-6">
+    <ol className="grid">
       {threads.map((thread, i) => (
-        <li key={thread.id} className="border-t border-line pt-7 pb-4">
+        <li
+          key={thread.id}
+          className="grid gap-x-10 border-t border-line pt-7 pb-8 md:grid-cols-[8rem_minmax(0,1fr)]"
+        >
+          <span
+            aria-hidden
+            className="hidden text-h2 leading-none font-extralight text-faint md:block"
+          >
+            {String(Math.max(1, startNumber - i)).padStart(3, "0")}
+          </span>
           <Thread thread={thread} label={questionLabel(startNumber - i)} />
         </li>
       ))}

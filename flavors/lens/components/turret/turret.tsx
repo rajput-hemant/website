@@ -1,0 +1,179 @@
+"use client";
+
+import * as React from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { pages } from "@/flavors/lens/content";
+import { pad2 } from "@/flavors/lens/lib/optics";
+import {
+  nearestTurn,
+  objectiveAt,
+  objectiveFor,
+} from "@/flavors/lens/lib/turret";
+import { cn, cssVars } from "@/flavors/lens/lib/utils";
+
+import { usePublicPathname } from "@/lib/public-pathname";
+
+const hrefs = pages.map((page) => page.href);
+const COUNT = pages.length;
+/** Pixels of sideways drag that turn the turret one objective. */
+const PER_STEP = 72;
+
+/**
+ * The objective turret: every page is an objective on a nosepiece seen
+ * from the front, and the one in the beam is the page you are on. Turn it
+ * by dragging sideways (it clicks into the nearest objective and goes
+ * there), by the knurled ends, or by tabbing: a focused objective swings
+ * into the beam. Underneath it is a plain list of links, in page order.
+ */
+export function Turret({ className }: { className?: string }) {
+  const pathname = usePublicPathname();
+  const router = useRouter();
+  const found = objectiveFor(pathname, hrefs);
+  /** The objective in the beam: the page's own, or the index on a page off the turret. */
+  const current = Math.max(0, found);
+  const [turn, setTurn] = React.useState(current);
+  const ring = React.useRef<HTMLUListElement>(null);
+  const read = React.useEffectEvent(() => ({ turn, current }));
+  const go = React.useEffectEvent((landed: number) => {
+    setTurn(landed);
+    const page = pages[objectiveAt(landed, COUNT)];
+    if (page && page.href !== hrefs[current]) router.push(page.href);
+  });
+
+  // A navigation (by any route) swings the turret to the new page.
+  const [seen, setSeen] = React.useState(current);
+  if (seen !== current) {
+    setSeen(current);
+    setTurn((from) => nearestTurn(from, current, COUNT));
+  }
+
+  const aim = (index: number) =>
+    setTurn((from) => nearestTurn(from, index, COUNT));
+
+  // Sideways drag on the turret turns it freely; letting go clicks it into
+  // the nearest objective and goes there. A finger's vertical swipe scrolls.
+  React.useEffect(() => {
+    const el = ring.current?.parentElement;
+    if (!el) return;
+    let id = -1;
+    let startX = 0;
+    let startY = 0;
+    let startTurn = 0;
+    let live = 0;
+    let dragging = false;
+    let swallow = false;
+    const write = (value: number) =>
+      ring.current?.style.setProperty("--turn", String(value));
+    const down = (event: PointerEvent) => {
+      if (id !== -1 || event.button !== 0) return;
+      id = event.pointerId;
+      startX = event.clientX;
+      startY = event.clientY;
+      startTurn = read().turn;
+      live = startTurn;
+      dragging = false;
+    };
+    const move = (event: PointerEvent) => {
+      if (event.pointerId !== id) return;
+      const dx = event.clientX - startX;
+      const dy = event.clientY - startY;
+      if (!dragging) {
+        const limit = event.pointerType === "touch" ? 10 : 4;
+        if (Math.abs(dx) < limit) {
+          if (event.pointerType === "touch" && Math.abs(dy) > limit) id = -1;
+          return;
+        }
+        dragging = true;
+        el.setPointerCapture(id);
+        el.dataset.dragging = "";
+      }
+      live = startTurn - dx / PER_STEP;
+      write(live);
+    };
+    const up = (event: PointerEvent) => {
+      if (event.pointerId !== id) return;
+      id = -1;
+      if (!dragging) return;
+      dragging = false;
+      swallow = true;
+      delete el.dataset.dragging;
+      const landed = Math.round(live);
+      write(landed);
+      go(landed);
+    };
+    const click = (event: MouseEvent) => {
+      if (!swallow) return;
+      swallow = false;
+      event.preventDefault();
+      event.stopPropagation();
+    };
+    el.addEventListener("pointerdown", down);
+    el.addEventListener("pointermove", move);
+    el.addEventListener("pointerup", up);
+    el.addEventListener("pointercancel", up);
+    el.addEventListener("click", click, true);
+    return () => {
+      el.removeEventListener("pointerdown", down);
+      el.removeEventListener("pointermove", move);
+      el.removeEventListener("pointerup", up);
+      el.removeEventListener("pointercancel", up);
+      el.removeEventListener("click", click, true);
+    };
+  }, []);
+
+  const previous = pages[(current - 1 + COUNT) % COUNT];
+  const next = pages[(current + 1) % COUNT];
+
+  return (
+    <div className={cn("turret-mount", className)}>
+      {previous ? (
+        <Link
+          href={previous.href}
+          aria-label={`Previous objective: ${previous.label}`}
+          className="turret-knurl"
+        >
+          <span aria-hidden>‹</span>
+        </Link>
+      ) : null}
+      <div className="turret" data-turret>
+        <span aria-hidden className="turret-beam" />
+        <ul
+          ref={ring}
+          className="turret-ring"
+          style={cssVars({ "--turn": String(turn), "--count": String(COUNT) })}
+        >
+          {pages.map((page, i) => (
+            <li
+              key={page.href}
+              className="turret-objective"
+              style={cssVars({ "--i": String(i) })}
+            >
+              <Link
+                href={page.href}
+                aria-current={i === found ? "page" : undefined}
+                onFocus={() => aim(i)}
+                onBlur={() => aim(current)}
+                className="turret-link"
+              >
+                <span aria-hidden className="turret-power">
+                  {page.plate === null ? "00" : pad2(page.plate)}
+                </span>
+                {page.label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </div>
+      {next ? (
+        <Link
+          href={next.href}
+          aria-label={`Next objective: ${next.label}`}
+          className="turret-knurl"
+        >
+          <span aria-hidden>›</span>
+        </Link>
+      ) : null}
+    </div>
+  );
+}

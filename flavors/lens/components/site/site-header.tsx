@@ -1,17 +1,17 @@
 import Link from "next/link";
 import { CommandTrigger } from "@/flavors/lens/components/command";
 import { CustomizeTrigger } from "@/flavors/lens/components/customize";
+import { Turret } from "@/flavors/lens/components/turret/turret";
 
 import { getSiteIdentity } from "@/lib/data";
 
 import { LensMark } from "./lens-mark";
-import { NavLinks } from "./nav-links";
 import { ThemeToggle } from "./theme-toggle";
 
 /**
- * A quiet rail: the name with its small lens mark, the four primary plates,
- * then Resume, search, illumination and Customize. Below lg the plates drop
- * to their own row.
+ * A quiet rail: the name with its small lens mark, the objective turret
+ * (every page, the current one in the beam), then search, illumination and
+ * Customize. Below lg the turret drops to its own row.
  */
 export async function SiteHeader() {
   const site = await getSiteIdentity();
@@ -32,18 +32,12 @@ export async function SiteHeader() {
           </span>
         </Link>
         <nav
-          aria-label="Primary"
-          className="col-span-2 row-start-2 -mx-gutter overflow-x-auto border-y border-line px-gutter lg:col-span-1 lg:col-start-2 lg:row-start-1 lg:mx-0 lg:overflow-visible lg:border-0 lg:px-0"
+          aria-label="Pages"
+          className="col-span-2 row-start-2 -mx-gutter border-y border-line lg:col-span-1 lg:col-start-2 lg:row-start-1 lg:mx-0 lg:border-0"
         >
-          <NavLinks className="justify-between gap-5 sm:justify-start sm:gap-9" />
+          <Turret />
         </nav>
         <div className="-mr-2 flex items-center gap-0.5 justify-self-end lg:col-start-3 lg:row-start-1">
-          <Link
-            href="/resume"
-            className="hidden min-h-11 items-center px-2 micro text-soft sm:flex fine:hover:text-ink"
-          >
-            Resume
-          </Link>
           <CommandTrigger />
           <ThemeToggle className="max-md:hidden" />
           <CustomizeTrigger />

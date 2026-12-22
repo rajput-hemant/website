@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { LinkPreviewLayer } from "@/flavors/lens/components/link-preview/link-preview-layer";
+import { OpticsLayer } from "@/flavors/lens/components/site/optics-layer";
 import { usePrefs } from "@/flavors/lens/lib/prefs-store";
 import { onToggle, voiceFor } from "@/flavors/lens/lib/sound/voices";
 
@@ -20,6 +21,7 @@ export function DeferredLayers() {
       <ClickSound enabled={sound} voiceFor={voiceFor} onToggle={onToggle} />
       <TouchHaptics enabled={haptics} />
       <LinkPreviewLayer />
+      <OpticsLayer />
     </>
   );
 }

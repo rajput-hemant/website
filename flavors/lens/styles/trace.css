@@ -1,0 +1,333 @@
+/* The ray trace (components/trace) and the focus rings (components/rings). */
+@layer components {
+  .trace-stage {
+    position: relative;
+    aspect-ratio: 1000 / 520;
+  }
+
+  @media (width >= 40rem) {
+    .trace-stage {
+      aspect-ratio: 1000 / 280;
+    }
+  }
+
+  .trace-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  .trace-axis {
+    fill: none;
+    stroke: var(--color-ink);
+    stroke-width: 0.75;
+    stroke-dasharray: 10 4 2 4;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .trace-lens {
+    fill: color-mix(in srgb, var(--color-glass-tint) 45%, var(--color-ground));
+    fill-opacity: 0.8;
+    stroke: var(--color-ink);
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .trace-lens.is-current {
+    fill: color-mix(in srgb, var(--color-beam) 14%, var(--color-ground));
+    stroke: var(--color-beam);
+  }
+
+  .trace-ray {
+    fill: none;
+    stroke: var(--color-beam);
+    stroke-width: 0.9;
+    stroke-opacity: 0.55;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .trace-ray.is-rim {
+    stroke-opacity: 1;
+  }
+
+  .trace-now {
+    stroke: var(--color-line-strong);
+    stroke-width: 1;
+    stroke-dasharray: 2 3;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .trace-focus {
+    fill: var(--color-beam);
+  }
+
+  .trace-now-label {
+    position: absolute;
+    top: 0;
+    translate: -50% 0;
+    color: var(--color-beam);
+  }
+
+  .trace-handle {
+    position: absolute;
+    left: var(--left);
+    top: calc(50% - var(--shift) * 72 / 280 * 100%);
+    width: 2.75rem;
+    height: 66%;
+    translate: -50% -50%;
+  }
+
+  .trace-grip {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    align-content: end;
+    justify-items: center;
+    padding-bottom: 0.2rem;
+    cursor: grab;
+    border-radius: 999px;
+  }
+
+  .trace-grip .micro {
+    translate: 0 1.6rem;
+  }
+
+  .trace-handle[data-low] .trace-grip .micro {
+    translate: 0 2.7rem;
+  }
+
+  .trace-handle[data-dragging] .trace-grip {
+    cursor: grabbing;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .trace-grip:hover {
+      background: color-mix(in srgb, var(--color-beam) 8%, transparent);
+    }
+  }
+
+  .trace-handle:has(input:focus-visible) .trace-grip {
+    outline: 1.5px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  .trace-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 2rem;
+    margin-top: 2.75rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--color-line);
+  }
+
+  .trace-field {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    min-height: 2.75rem;
+  }
+
+  .trace-field input {
+    width: min(16rem, 48vw);
+    accent-color: var(--color-beam);
+  }
+
+  .trace-field output {
+    min-width: 3.5rem;
+  }
+
+  .trace-reset {
+    min-height: 2.75rem;
+    padding-inline: 0.75rem;
+    border-radius: 999px;
+    box-shadow: inset 0 0 0 1px var(--color-line-strong);
+    color: var(--color-ink);
+  }
+
+  .trace-reset:disabled {
+    color: var(--color-faint);
+    box-shadow: inset 0 0 0 1px var(--color-line);
+  }
+
+  /*
+   * A focus ring: a drum on the lens barrel with the tools engraved round
+   * it, turned about the barrel's axis. The index line marks the one read.
+   */
+  .rings {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr));
+    border-block: 1px solid var(--color-line-strong);
+    background: linear-gradient(
+      180deg,
+      var(--color-well),
+      var(--color-raise) 50%,
+      var(--color-well)
+    );
+  }
+
+  .ring {
+    --item: 1.75rem;
+    position: relative;
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    min-width: 0;
+    border-right: 1px solid var(--color-line);
+  }
+
+  .ring:last-child {
+    border-right: 0;
+  }
+
+  .ring-head {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.9rem 1rem 0;
+  }
+
+  .ring-drum {
+    position: relative;
+    height: 13rem;
+    perspective: 700px;
+    cursor: grab;
+    overflow: hidden;
+    mask-image: linear-gradient(
+      180deg,
+      transparent,
+      #000 30%,
+      #000 70%,
+      transparent
+    );
+    /* Knurling down the edges, as on a real ring. */
+    background:
+      repeating-linear-gradient(
+          180deg,
+          var(--color-line-strong) 0 1px,
+          transparent 1px 5px
+        )
+        left / 6px 100% no-repeat,
+      repeating-linear-gradient(
+          180deg,
+          var(--color-line-strong) 0 1px,
+          transparent 1px 5px
+        )
+        right / 6px 100% no-repeat;
+  }
+
+  .ring[data-dragging] .ring-drum {
+    cursor: grabbing;
+  }
+
+  .ring-items {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    height: 0;
+    transform-style: preserve-3d;
+    transform: translateZ(calc(var(--r) * -1))
+      rotateX(calc(var(--turn) * var(--step)));
+  }
+
+  [data-motion="on"] .ring:not([data-dragging]) .ring-items {
+    transition: transform var(--duration-slow) var(--ease-out);
+  }
+
+  .ring-item {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(var(--item) / -2);
+    height: var(--item);
+    display: grid;
+    place-items: center;
+    padding-inline: 0.75rem;
+    font-size: 1.0625rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    backface-visibility: hidden;
+    color: var(--color-soft);
+    transform: rotateX(calc(var(--i) * var(--step) * -1)) translateZ(var(--r));
+  }
+
+  .ring-item[data-read] {
+    color: var(--color-ink);
+  }
+
+  /* The index line across the barrel. */
+  .ring-index {
+    position: absolute;
+    left: 0.5rem;
+    right: 0.5rem;
+    top: 50%;
+    height: var(--item);
+    translate: 0 -50%;
+    border-block: 1px solid var(--color-beam);
+    pointer-events: none;
+  }
+
+  .ring-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0 0.5rem 0.4rem 1rem;
+  }
+
+  .ring:has(input:focus-visible) .ring-drum {
+    outline: 1.5px solid var(--color-focus);
+    outline-offset: -3px;
+  }
+}
+
+/* The lens data table on /work: an optics program's surface listing. */
+@layer components {
+  .lens-data {
+    overflow-x: auto;
+    border-block: 1px solid var(--color-ink);
+  }
+
+  .lens-data table {
+    width: 100%;
+    min-width: 52rem;
+    border-collapse: collapse;
+    font-size: 0.9375rem;
+  }
+
+  .lens-data th,
+  .lens-data td {
+    padding: 0.7rem 1rem 0.7rem 0;
+    text-align: left;
+    vertical-align: baseline;
+    border-bottom: 1px solid var(--color-line);
+    font-weight: 400;
+  }
+
+  .lens-data thead th {
+    font-family: var(--font-mono);
+    font-size: var(--text-micro);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-faint);
+    border-bottom-color: var(--color-line-strong);
+  }
+
+  .lens-data tbody tr:last-child > * {
+    border-bottom: 0;
+  }
+
+  .lens-data tr[data-current] td:first-child {
+    color: var(--color-beam);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .lens-data tbody tr:hover {
+      background: color-mix(in srgb, var(--color-beam) 5%, transparent);
+    }
+  }
+}

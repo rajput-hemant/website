@@ -2,11 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { questionLabel } from "@/flavors/lens/components/ask/labels";
+import { MessageBody } from "@/flavors/lens/components/ask/message-body";
+import { MessageMenu } from "@/flavors/lens/components/ask/message-menu";
 import { Thread } from "@/flavors/lens/components/ask/thread";
 import { Page } from "@/flavors/lens/components/site/page";
-import { Container } from "@/flavors/lens/components/ui/container";
 import { actionLinkClass } from "@/flavors/lens/components/ui/link-class";
-import { PageHeader } from "@/flavors/lens/components/ui/page-header";
 
 import { visitorName } from "@/lib/ask/format";
 import { questionMetadata, questionStaticParams } from "@/lib/ask/pages/load";
@@ -35,6 +35,10 @@ export async function generateMetadata({
 const repliesLabel = (count: number) =>
   count === 0 ? "No replies yet" : count === 1 ? "1 reply" : `${count} replies`;
 
+/**
+ * One question under the eyepiece: who asked and when, set in the round
+ * field with its reticle, then the thread in full beneath it.
+ */
 export default async function QuestionPage({
   params,
 }: PageProps<"/f/lens/ask/[slug]">) {
@@ -45,34 +49,48 @@ export default async function QuestionPage({
   const questions = await getAllPublishedQuestions();
   const index = questions.findIndex((entry) => entry.slug === question.slug);
   const label = questionLabel(questions.length - (index === -1 ? 0 : index));
+  const who =
+    question.by === "owner" ? site.name : visitorName(question.authorName);
 
   return (
     <Page>
       <OwnerProvider>
-        <PageHeader
-          plate="06"
-          kicker={label}
-          title={
-            question.by === "owner"
-              ? `A note from ${site.name}`
-              : `A question from ${visitorName(question.authorName)}`
-          }
-          meta={[
-            {
-              label: "Asked",
-              value: (
+        <div className="mx-auto max-w-[100rem] px-gutter pt-[clamp(2rem,1rem+3vw,4rem)]">
+          <div className="eyepiece">
+            <div className="text-center">
+              <p className="micro">
+                <span className="text-ink">{label}</span> ·{" "}
+                {repliesLabel(question.replies.length)}
+              </p>
+              <h1 className="mt-3 text-sm font-normal tracking-normal text-soft">
+                {question.by === "owner"
+                  ? `A note from ${who}`
+                  : `A question from ${who}`}
+                ,{" "}
                 <time dateTime={question.submittedAt}>
                   {formatTimestamp(question.submittedAt)}
                 </time>
-              ),
-            },
-            { label: "Replies", value: repliesLabel(question.replies.length) },
-          ]}
-        />
-        <Container className="mt-14 max-w-[64rem] pb-section">
-          <div className="border-t border-line pt-7">
-            <Thread thread={question} label={label} standalone />
+              </h1>
+              <MessageBody className="mt-6 text-[clamp(1.375rem,1rem+1.4vw,2.25rem)] leading-[1.22] font-light tracking-[-0.02em] text-ink">
+                {question.body}
+              </MessageBody>
+              {question.by === "visitor" ? (
+                <div className="mt-4 flex justify-center">
+                  <MessageMenu
+                    slug={question.slug}
+                    target="thread"
+                    label={`question from ${who}`}
+                  />
+                </div>
+              ) : null}
+            </div>
           </div>
+        </div>
+        <div className="mx-auto mt-12 max-w-[48rem] px-gutter">
+          <h2 className="micro">
+            <span className="text-ink">Readings</span> · the thread
+          </h2>
+          <Thread thread={question} standalone opening={false} />
           <footer className="mt-16 flex flex-wrap items-center justify-between gap-4 border-t border-line pt-5">
             <Link href="/ask" className={actionLinkClass}>
               <span aria-hidden>←</span> Every question
@@ -81,7 +99,7 @@ export default async function QuestionPage({
               Ask another question
             </Link>
           </footer>
-        </Container>
+        </div>
       </OwnerProvider>
     </Page>
   );

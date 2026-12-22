@@ -1,21 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Bench } from "@/flavors/lens/components/bench/bench";
+import { LensDrawing } from "@/flavors/lens/components/bench/lens-drawing";
 import { OpticalPath } from "@/flavors/lens/components/path/optical-path";
-import { PlateList } from "@/flavors/lens/components/plates/plate-list";
-import {
-  BenchLayout,
-  Kicker,
-} from "@/flavors/lens/components/site/bench-layout";
 import { Page } from "@/flavors/lens/components/site/page";
 import {
   actionLinkClass,
   quietLinkClass,
 } from "@/flavors/lens/components/ui/link-class";
 import { Ray } from "@/flavors/lens/components/ui/ray";
-import { SectionHead } from "@/flavors/lens/components/ui/section-head";
 import {
   pad2,
+  plateItem,
   platesOf,
   prescription,
   yearsOn,
@@ -41,9 +37,10 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /**
- * The index: the name, then the work as plates on the left while the bench
- * stays in view on the right, its glass turning as you read. Pointing at a
- * plate puts it under the glass.
+ * The bench itself: the whole first view is the plate with the glass over
+ * it, the name set on the plate. Along its foot, a tray of slides, the
+ * selected work: point at or focus one and its plate goes under the glass.
+ * Then the optical path, and three ways on.
  */
 export default async function HomePage() {
   const [site, profile, experience, projects] = await Promise.all([
@@ -67,28 +64,8 @@ export default async function HomePage() {
 
   return (
     <Page>
-      <BenchLayout
-        head={
-          <>
-            <Kicker plate="Index">{profile.location}</Kicker>
-            <h1 className="mt-6 -ml-[0.06em] text-display [overflow-wrap:anywhere]">
-              {site.name}
-            </h1>
-            <p className="mt-8 max-w-[34ch] text-lead text-soft">
-              {profile.headline}
-            </p>
-            <div className="mt-10 flex flex-wrap items-center gap-x-8 gap-y-2">
-              <Link href="/projects" className={actionLinkClass}>
-                See the work
-                <Ray />
-              </Link>
-              <Link href="/about" className={quietLinkClass}>
-                About
-              </Link>
-            </div>
-          </>
-        }
-        bench={
+      <section aria-labelledby="name-heading" className="home-hero">
+        <div className="home-bench">
           <Bench
             route="index"
             className="size-full"
@@ -101,78 +78,105 @@ export default async function HomePage() {
             })}
             plates={plates.map((plate) => projectView(plate, plates.length))}
           />
-        }
-      >
-        <section
-          aria-labelledby="work-heading"
-          className="mt-[clamp(4rem,2rem+6vw,9rem)]"
-        >
-          <SectionHead
-            id="work-heading"
-            kicker={`${pad2(shownPlates.length)} of ${pad2(plates.length)} plates`}
-            title={
-              <>
-                Selected <em className="font-italic">work</em>
-              </>
-            }
-            aside={
-              /* Only true while the glass is live and something can point. */
-              <span className="invisible fine:in-data-scene-live:visible">
-                Point at a plate to see it through the glass
-              </span>
-            }
-            className="border-b-0"
-          />
-          <PlateList plates={shownPlates} projects={shown} />
-          <p className="mt-6">
+        </div>
+        <div className="home-caption">
+          <h1 id="name-heading" className="text-h3 font-normal">
+            {site.name}
+          </h1>
+          <p className="mt-2 max-w-[30ch] text-lead text-soft">
+            {profile.headline}
+          </p>
+          <div className="mt-5 flex flex-wrap items-center gap-x-8 gap-y-1">
             <Link href="/projects" className={actionLinkClass}>
-              All {plates.length} plates
+              Pull focus through the work
               <Ray />
             </Link>
+            <Link href="/about" className={quietLinkClass}>
+              About
+            </Link>
+          </div>
+        </div>
+        <div className="home-tray">
+          <p id="tray-heading" className="micro">
+            <span className="text-ink">The slide tray</span> ·{" "}
+            {pad2(shownPlates.length)} of {pad2(plates.length)} plates
+            <span className="invisible fine:in-data-scene-live:visible">
+              {" "}
+              · point at one to see it through the glass
+            </span>
           </p>
-        </section>
-
-        <section aria-labelledby="path-heading" className="mt-section">
-          <SectionHead
-            id="path-heading"
-            kicker="Prescription"
-            title={
-              <>
-                The optical <em className="font-italic">path</em>
-              </>
-            }
-            aside={
-              <span>
-                {path.elements.length} elements · {path.from} to now
-              </span>
-            }
-          />
-          <OpticalPath path={path} className="mt-8" />
-          <ol className="mt-8 border-b border-line">
-            {recent.map((role) => (
-              <li
-                key={role.id}
-                className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-6 border-t border-line py-4"
-              >
-                <span className="min-w-0">
-                  <span className="block text-[1.0625rem]">{role.company}</span>
-                  <span className="block text-sm text-soft">{role.title}</span>
-                </span>
-                <span className="micro">
-                  {formatMonthYear(role.startDate)}
-                  {role.endDate ? "" : " · now"}
-                </span>
-              </li>
-            ))}
+          <ol aria-labelledby="tray-heading" className="tray">
+            {shownPlates.map((plate) => {
+              const project = shown.find((p) => p.id === plate.id);
+              return (
+                <li key={plate.id}>
+                  <Link
+                    href={`/projects/${plate.slug}`}
+                    data-scene-item={plateItem(plate.slug)}
+                    data-scene-label={plate.title}
+                    className="slide"
+                  >
+                    <span aria-hidden className="slide-window">
+                      <LensDrawing
+                        form={plate.form}
+                        className="size-[62%] overflow-visible"
+                      />
+                    </span>
+                    <span className="slide-label">
+                      <span aria-hidden className="micro">
+                        {pad2(plate.n)}
+                      </span>
+                      <span className="slide-name">{plate.title}</span>
+                      {project ? (
+                        <span className="sr-only">, {project.tagline}</span>
+                      ) : null}
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
           </ol>
-          <p className="mt-6">
-            <Link href="/work" className={actionLinkClass}>
-              The full prescription
-              <Ray />
-            </Link>
-          </p>
-        </section>
-      </BenchLayout>
+        </div>
+      </section>
+
+      <section
+        aria-labelledby="path-heading"
+        className="mx-auto mt-section max-w-[100rem] px-gutter"
+      >
+        <div className="grid gap-x-16 gap-y-6 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
+          <div>
+            <p className="micro">
+              <span className="text-ink">Prescription</span> ·{" "}
+              {path.elements.length} elements, {path.from} to now
+            </p>
+            <h2 id="path-heading" className="mt-4 text-h2">
+              The optical <em>path</em>
+            </h2>
+            <p className="mt-4 text-soft">
+              Light enters at the first role and comes to focus today.
+            </p>
+          </div>
+          <OpticalPath path={path} className="lg:mt-8" />
+        </div>
+        <ol className="mt-12 grid gap-x-8 border-t border-ink sm:grid-cols-2 lg:grid-cols-4">
+          {recent.map((role) => (
+            <li key={role.id} className="border-b border-line py-5">
+              <span className="micro">
+                {formatMonthYear(role.startDate)}
+                {role.endDate ? "" : " · now"}
+              </span>
+              <span className="mt-2 block text-lead">{role.company}</span>
+              <span className="block text-sm text-soft">{role.title}</span>
+            </li>
+          ))}
+        </ol>
+        <p className="mt-6">
+          <Link href="/about" className={actionLinkClass}>
+            Trace the beam yourself
+            <Ray />
+          </Link>
+        </p>
+      </section>
     </Page>
   );
 }

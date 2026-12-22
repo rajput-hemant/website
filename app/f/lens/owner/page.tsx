@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
 import { OwnerSignIn } from "@/flavors/lens/components/ask/owner-sign-in";
 import { Page } from "@/flavors/lens/components/site/page";
-import { Container } from "@/flavors/lens/components/ui/container";
-import { PageHeader } from "@/flavors/lens/components/ui/page-header";
 
 import { OwnerProvider } from "@/components/semantic/ask/owner-provider";
 
@@ -16,15 +14,19 @@ export default function OwnerPage() {
   return (
     <Page>
       <OwnerProvider>
-        <PageHeader
-          plate={null}
-          kicker="Author only"
-          title="Owner"
-          lede="Sign in with your passphrase to answer in the correspondence and moderate new questions in place."
-        />
-        <Container className="mt-14 pb-section">
-          <OwnerSignIn />
-        </Container>
+        <div className="mx-auto max-w-[40rem] px-gutter pt-[clamp(2.5rem,1rem+5vw,6rem)]">
+          <p className="micro">
+            <span className="text-ink">Author only</span> · the lens cap
+          </p>
+          <h1 className="mt-5 text-title">Owner</h1>
+          <p className="mt-5 text-soft">
+            Sign in with your passphrase to answer in the correspondence and
+            moderate new questions in place.
+          </p>
+          <div className="slip mt-10">
+            <OwnerSignIn />
+          </div>
+        </div>
       </OwnerProvider>
     </Page>
   );

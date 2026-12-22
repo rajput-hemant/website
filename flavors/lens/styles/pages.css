@@ -1,0 +1,506 @@
+/* Page furniture of their own: /now's depth of field, ask, lab, 404. */
+@property --dof-t {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+@keyframes dof-pull {
+  from {
+    --dof-t: 0;
+  }
+  to {
+    --dof-t: 1;
+  }
+}
+
+@layer components {
+  .dof-layout {
+    display: grid;
+    gap: 2rem;
+  }
+
+  .dof {
+    display: none;
+  }
+
+  @media (width >= 64rem) {
+    .dof-layout {
+      grid-template-columns: 10rem minmax(0, 1fr);
+      gap: 4rem;
+    }
+
+    .dof {
+      display: block;
+      position: sticky;
+      top: 6rem;
+      height: min(70svh, 36rem);
+      border-left: 1px solid var(--color-line-strong);
+    }
+  }
+
+  @supports (animation-timeline: scroll()) {
+    [data-motion="on"] .dof {
+      animation: dof-pull linear both;
+      animation-timeline: scroll(root);
+    }
+  }
+
+  .dof-unit {
+    position: absolute;
+    left: 0.75rem;
+    top: -1.75rem;
+  }
+
+  .dof-marks {
+    position: absolute;
+    inset: 0;
+  }
+
+  .dof-mark {
+    position: absolute;
+    left: 0;
+    top: calc(var(--i) / max(var(--marks) - 1, 1) * 100%);
+    translate: 0 -50%;
+    padding-left: 0.85rem;
+    font-size: 0.875rem;
+  }
+
+  .dof-mark::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 50%;
+    width: 0.45rem;
+    height: 1px;
+    background: var(--color-ink);
+  }
+
+  /* The depth-of-field bracket: what is sharp at this point of the page. */
+  .dof-bracket {
+    position: absolute;
+    left: -0.4rem;
+    width: 2.5rem;
+    height: 22%;
+    top: calc(var(--dof-t) * 78%);
+    border: 1px solid var(--color-beam);
+    border-left-width: 3px;
+    border-right: 0;
+    background: color-mix(in srgb, var(--color-beam) 8%, transparent);
+  }
+
+  /* Older years recede: a little softer each year back. Type stays sharp. */
+  .dof-year {
+    color: color-mix(
+      in srgb,
+      var(--color-ink) calc(100% - min(var(--depth), 3) * 8%),
+      var(--color-soft)
+    );
+  }
+}
+
+/* The filter wheel: the correspondence's pages round a wheel, the current one in the beam. */
+@layer components {
+  .wheel-nav {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 1.5rem;
+  }
+
+  .wheel-nav > :last-child {
+    justify-self: end;
+  }
+
+  .wheel {
+    --size: 9rem;
+    position: relative;
+    width: var(--size);
+    height: var(--size);
+    border-radius: 50%;
+    box-shadow:
+      inset 0 0 0 1px var(--color-line-strong),
+      inset 0 0 0 calc(var(--size) * 0.18) var(--color-well),
+      inset 0 0 0 calc(var(--size) * 0.18 + 1px) var(--color-line);
+    rotate: calc(var(--at) * -360deg / var(--count));
+  }
+
+  .wheel-nav[data-size="large"] .wheel {
+    --size: min(19rem, 70vw);
+  }
+
+  /* The beam passes through the top of the wheel. */
+  .wheel-nav .wheel::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: -0.9rem;
+    width: 1px;
+    height: 1.4rem;
+    background: var(--color-beam);
+    rotate: calc(var(--at) * 360deg / var(--count));
+    transform-origin: 50% calc(var(--size) / 2 + 0.9rem);
+  }
+
+  .wheel-filter {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    rotate: calc(var(--i) * 360deg / var(--count));
+  }
+
+  .wheel-link {
+    position: absolute;
+    left: 0;
+    top: 0;
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    translate: -50% calc(var(--size) * -0.41 - 50%);
+    rotate: calc(
+      var(--i) * -360deg / var(--count) + var(--at) * 360deg / var(--count)
+    );
+    border-radius: 50%;
+    font-size: 0.875rem;
+    color: var(--color-soft);
+    background: var(--color-ground);
+    box-shadow: inset 0 0 0 1px var(--color-line);
+  }
+
+  .wheel-link[aria-current="page"] {
+    color: var(--color-ground);
+    background: var(--color-ink);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-beam) 30%, transparent);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .wheel-link:not([aria-current]):hover {
+      color: var(--color-ink);
+      box-shadow: inset 0 0 0 1px var(--color-beam);
+    }
+  }
+
+  .wheel-step {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.9375rem;
+    font-weight: 500;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .wheel-step:hover {
+      color: var(--color-beam);
+    }
+  }
+
+  /* One question under the eyepiece: a round field with its reticle. */
+  .eyepiece {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: min(100%, 44rem);
+    min-height: min(44rem, 92vw);
+    margin-inline: auto;
+    padding: clamp(2.5rem, 12%, 6rem) clamp(1.5rem, 13%, 6.5rem);
+    border-radius: 50%;
+    background: radial-gradient(
+      circle,
+      var(--color-raise) 0 58%,
+      color-mix(in srgb, var(--color-well) 70%, var(--color-raise)) 70.5%,
+      transparent 71%
+    );
+    box-shadow: inset 0 0 0 1px var(--color-line-strong);
+  }
+
+  .eyepiece::before,
+  .eyepiece::after {
+    content: "";
+    position: absolute;
+    pointer-events: none;
+    background: var(--color-line-strong);
+  }
+
+  .eyepiece::before {
+    left: 50%;
+    top: 3%;
+    bottom: 3%;
+    width: 1px;
+  }
+
+  .eyepiece::after {
+    top: 50%;
+    left: 3%;
+    right: 3%;
+    height: 1px;
+  }
+
+  .eyepiece > * {
+    position: relative;
+    z-index: 1;
+    max-width: 30rem;
+  }
+
+  @media (width < 40rem) {
+    .eyepiece {
+      border-radius: 28px;
+      min-height: 0;
+      padding: 2.5rem 1.25rem;
+      background: var(--color-raise);
+    }
+  }
+
+  /* The observation slip around the composer: reticle corners on a pane. */
+  .slip {
+    position: relative;
+    padding: clamp(1rem, 0.5rem + 2vw, 2rem);
+    background:
+      linear-gradient(var(--color-ink), var(--color-ink)) left top / 18px 1px
+        no-repeat,
+      linear-gradient(var(--color-ink), var(--color-ink)) left top / 1px 18px
+        no-repeat,
+      linear-gradient(var(--color-ink), var(--color-ink)) right top / 18px 1px
+        no-repeat,
+      linear-gradient(var(--color-ink), var(--color-ink)) right top / 1px 18px
+        no-repeat,
+      linear-gradient(var(--color-ink), var(--color-ink)) left bottom / 18px 1px
+        no-repeat,
+      linear-gradient(var(--color-ink), var(--color-ink)) left bottom / 1px 18px
+        no-repeat,
+      linear-gradient(var(--color-ink), var(--color-ink)) right bottom / 18px
+        1px no-repeat,
+      linear-gradient(var(--color-ink), var(--color-ink)) right bottom / 1px
+        18px no-repeat;
+  }
+}
+
+/* Home: the bench is the first view; slides along its foot. */
+@layer components {
+  .home-hero {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .home-bench {
+    aspect-ratio: 1;
+    max-height: 34rem;
+  }
+
+  .home-caption,
+  .home-tray {
+    padding-inline: var(--spacing-gutter);
+  }
+
+  .home-caption {
+    padding-top: 1.5rem;
+  }
+
+  .home-tray {
+    padding-top: 2.5rem;
+  }
+
+  @media (width >= 64rem) {
+    .home-hero {
+      height: max(36rem, calc(100svh - 5rem));
+      grid-template-columns: minmax(0, 24rem) minmax(0, 1fr);
+      grid-template-rows: 1fr auto;
+    }
+
+    .home-bench {
+      position: absolute;
+      inset: 0;
+      aspect-ratio: auto;
+      max-height: none;
+    }
+
+    .home-caption {
+      position: relative;
+      z-index: 11;
+      grid-column: 1;
+      grid-row: 2;
+      align-self: end;
+      padding-bottom: 2rem;
+    }
+
+    .home-tray {
+      position: relative;
+      z-index: 11;
+      grid-column: 2;
+      grid-row: 2;
+      align-self: end;
+      justify-self: end;
+      max-width: 100%;
+      padding-bottom: 2rem;
+    }
+  }
+
+  .tray {
+    display: flex;
+    gap: 0.75rem;
+    margin-top: 0.75rem;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    padding-bottom: 0.5rem;
+    scrollbar-width: none;
+  }
+
+  .tray > li {
+    scroll-snap-align: start;
+    flex: none;
+  }
+
+  /* A 35mm slide: a mount with a window, the name on the mount. */
+  .slide {
+    display: grid;
+    grid-template-rows: 1fr auto;
+    width: 8.5rem;
+    aspect-ratio: 1;
+    padding: 0.55rem;
+    border-radius: 6px;
+    background: var(--color-raise);
+    box-shadow:
+      inset 0 0 0 1px var(--color-line-strong),
+      0 18px 30px -24px rgb(10 12 16 / 0.5);
+    transition:
+      translate var(--duration-ui) var(--ease-out),
+      box-shadow var(--duration-ui);
+  }
+
+  .slide-window {
+    display: grid;
+    place-items: center;
+    border-radius: 3px 3px 12px 12px / 3px 3px 8px 8px;
+    background: var(--color-ground);
+    box-shadow: inset 0 0 0 1px var(--color-line);
+  }
+
+  .slide-label {
+    display: flex;
+    align-items: baseline;
+    gap: 0.4rem;
+    padding-top: 0.4rem;
+    min-width: 0;
+  }
+
+  .slide-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.8125rem;
+  }
+
+  .slide[data-scene-active],
+  .slide:focus-visible {
+    box-shadow:
+      inset 0 0 0 1px var(--color-beam),
+      0 18px 30px -24px rgb(10 12 16 / 0.5);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    [data-motion="on"] .slide:hover {
+      translate: 0 -6px;
+    }
+  }
+}
+
+@layer components {
+  .home-bench .plate {
+    padding-inline: var(--spacing-gutter);
+  }
+
+  .home-bench .plate-axis,
+  .home-bench .plate-scale {
+    left: var(--spacing-gutter);
+    right: var(--spacing-gutter);
+  }
+}
+
+/* The lab: slides in mounts, and the field stop round a running trial. */
+@layer components {
+  .slide-box {
+    display: grid;
+    gap: clamp(2.5rem, 1rem + 4vw, 5rem);
+  }
+
+  .lab-slide {
+    display: grid;
+    gap: 1.75rem;
+    align-items: center;
+  }
+
+  @media (width >= 64rem) {
+    .lab-slide {
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      gap: 4rem;
+    }
+  }
+
+  .lab-slide-mount {
+    position: relative;
+    display: block;
+    padding: clamp(1rem, 0.5rem + 2.5vw, 2.25rem);
+    padding-bottom: clamp(2.25rem, 1rem + 3vw, 3.5rem);
+    border-radius: 10px;
+    background: var(--color-raise);
+    box-shadow:
+      inset 0 0 0 1px var(--color-line-strong),
+      0 40px 60px -44px rgb(10 12 16 / 0.5);
+    transform: perspective(1400px) rotateY(-7deg) rotateX(3deg);
+    transition: transform var(--duration-slow) var(--ease-out);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .lab-slide:hover .lab-slide-mount {
+      transform: none;
+    }
+
+    .lab-slide:hover .lab-slide-title {
+      color: var(--color-beam);
+    }
+  }
+
+  [data-motion="off"] .lab-slide-mount {
+    transform: none;
+  }
+
+  .lab-slide-window {
+    display: block;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border-radius: 4px 4px 18px 18px / 4px 4px 10px 10px;
+    box-shadow: inset 0 0 0 1px var(--color-line);
+  }
+
+  .lab-slide-edge {
+    position: absolute;
+    left: clamp(1rem, 0.5rem + 2.5vw, 2.25rem);
+    bottom: clamp(0.7rem, 0.3rem + 1vw, 1.2rem);
+  }
+
+  .lab-slide-title {
+    transition: color var(--duration-ui);
+  }
+
+  /* The field stop: a dark ring the trial is seen through. */
+  .field-stop {
+    padding: 6px;
+    border-radius: 18px;
+    background: var(--color-ink);
+    box-shadow: 0 40px 70px -50px rgb(10 12 16 / 0.6);
+  }
+
+  .field-stop > * {
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  /* The 404's empty rack, and the glass standing in it. */
+  .rack-empty .bench {
+    position: absolute;
+    inset: 0;
+  }
+}

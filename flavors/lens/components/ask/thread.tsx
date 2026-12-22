@@ -25,10 +25,13 @@ export async function Thread({
   thread,
   label,
   standalone = false,
+  opening = true,
 }: {
   thread: Question;
   label?: string;
   standalone?: boolean;
+  /** False when the page sets the opening message itself (the eyepiece). */
+  opening?: boolean;
 }) {
   const site = await getSiteIdentity();
   const href = askEntryHref(thread.slug);
@@ -67,23 +70,25 @@ export async function Thread({
           )}
         </p>
       ) : null}
-      <Message
-        by={thread.by}
-        size="lead"
-        name={starter}
-        body={thread.body}
-        createdAt={thread.submittedAt}
-        href={standalone ? undefined : href}
-        actions={
-          thread.by === "visitor" && (
-            <MessageMenu
-              slug={thread.slug}
-              target="thread"
-              label={`question from ${starter}`}
-            />
-          )
-        }
-      />
+      {opening ? (
+        <Message
+          by={thread.by}
+          size="lead"
+          name={starter}
+          body={thread.body}
+          createdAt={thread.submittedAt}
+          href={standalone ? undefined : href}
+          actions={
+            thread.by === "visitor" && (
+              <MessageMenu
+                slug={thread.slug}
+                target="thread"
+                label={`question from ${starter}`}
+              />
+            )
+          }
+        />
+      ) : null}
       <ol aria-label="Replies" className="grid pl-8 sm:pl-11">
         {standalone || replies.length === 0 ? (
           replies
