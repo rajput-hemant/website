@@ -79,7 +79,9 @@ describe("mapExperience", () => {
   });
 
   it("maps a complete role", () => {
-    const body = [{ _type: "block" as const, _key: "b1", children: [] }];
+    const body: ExperienceResult["body"] = [
+      { _type: "block", _key: "b1", children: [] },
+    ];
     const mapped = mapExperience(
       result({
         _id: "experience-proghit",

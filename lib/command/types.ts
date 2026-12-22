@@ -1,5 +1,8 @@
+export type SearchGroup =
+  "Pages" | "Projects" | "Work" | "Changelog" | "Lab" | "Ask" | "Actions";
+
 /** Result groups, in their canonical order (used to break ranking ties). */
-export const searchGroups = [
+export const searchGroups: readonly SearchGroup[] = [
   "Pages",
   "Projects",
   "Work",
@@ -7,9 +10,7 @@ export const searchGroups = [
   "Lab",
   "Ask",
   "Actions",
-] as const;
-
-export type SearchGroup = (typeof searchGroups)[number];
+];
 
 /** One navigable row in `/search.json`. Serializable; built on the server. */
 export type SearchEntry = {

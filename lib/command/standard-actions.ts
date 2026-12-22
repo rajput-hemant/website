@@ -27,6 +27,12 @@ export type ActionCopy = {
   sceneKeywords?: string[];
 };
 
+/**
+ * An edition's order for the Actions group: the actions it lists come
+ * first, in its order, and the rest follow in the standard order.
+ */
+export type ActionOrder = readonly StandardAction[];
+
 const sceneLabel: Record<SceneLevel, string> = {
   auto: "Auto",
   low: "Low",
@@ -42,7 +48,22 @@ export function resolvedDark(theme: Theme): boolean {
   );
 }
 
-/** The Actions group for editions on the standard preferences: each title says what choosing it does next. */
+/** `actions` with the ones `order` names first, in its order; stable otherwise. */
+function inOrder(
+  actions: ActionItem<StandardAction>[],
+  order: ActionOrder
+): ActionItem<StandardAction>[] {
+  const rank = (item: ActionItem<StandardAction>) => {
+    const at = order.indexOf(item.action);
+    return at === -1 ? order.length : at;
+  };
+  return [...actions].sort((a, b) => rank(a) - rank(b));
+}
+
+/**
+ * The Actions group for editions on the standard preferences: each title
+ * says what choosing it does next. `order` rearranges it (`ActionOrder`).
+ */
 export function buildStandardActions(
   copy: ActionCopy,
   {
@@ -57,7 +78,8 @@ export function buildStandardActions(
     motion: boolean;
     sound: boolean;
     scene: SceneLevel;
-  }
+  },
+  order?: ActionOrder
 ): ActionItem<StandardAction>[] {
   const actions: ActionItem<StandardAction>[] = [];
   if (email) {
@@ -103,7 +125,8 @@ export function buildStandardActions(
       keywords: ["audio", "mute"],
     }
   );
-  for (const level of ["auto", "low", "off"] as const) {
+  const levels: readonly SceneLevel[] = ["auto", "low", "off"];
+  for (const level of levels) {
     actions.push({
       id: `action:scene-${level}`,
       title: `${copy.sceneName}: ${sceneLabel[level]}`,
@@ -119,5 +142,5 @@ export function buildStandardActions(
       ],
     });
   }
-  return actions;
+  return order ? inOrder(actions, order) : actions;
 }

@@ -10,7 +10,7 @@ import {
 
 import { useCommandMenu } from "../use-command-menu";
 
-const keys = { p: "/projects", h: "/" } as const;
+const keys = { p: "/projects", h: "/" };
 const push = vi.fn();
 
 vi.mock("next/navigation", () => ({

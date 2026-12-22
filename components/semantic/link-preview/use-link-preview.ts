@@ -130,7 +130,7 @@ export function useLinkPreview({
       if (event.key === "Escape") close();
     };
 
-    const passive = { passive: true } as const;
+    const passive = { passive: true };
     document.addEventListener("pointerover", onPointerOver, passive);
     document.addEventListener("pointerout", onPointerOut, passive);
     document.addEventListener("pointerdown", closeNow, passive);

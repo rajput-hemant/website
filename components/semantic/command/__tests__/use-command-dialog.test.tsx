@@ -37,7 +37,7 @@ class NoopResizeObserver {
   disconnect() {}
 }
 
-const keys = { p: "/projects", h: "/" } as const;
+const keys = { p: "/projects", h: "/" };
 const copy: ActionCopy = {
   resume: { title: "Resume", subtitle: "" },
   toDark: "Dark",

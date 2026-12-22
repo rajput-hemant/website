@@ -18,6 +18,7 @@ import {
   isMonthPrecision,
 } from "@/lib/format";
 
+import { pageSubtitle, type PageOverrides } from "./page-overrides";
 import type { SearchEntry, SearchIndex } from "./types";
 
 const TITLE_MAX = 80;
@@ -97,8 +98,12 @@ async function getAllQuestions(): Promise<Question[]> {
  * Everything the ⌘K menu can find, from the same accessors the pages use, so
  * the index is revalidated by the same Sanity tags. Page entries also carry
  * the words of content that lives only on that page (skills, education, now).
+ * `overrides` gives pages an edition's own subtitles (`withPageOverrides`
+ * applies the same to the shared index on the client).
  */
-export async function buildSearchIndex(): Promise<SearchIndex> {
+export async function buildSearchIndex(
+  overrides?: PageOverrides
+): Promise<SearchIndex> {
   const [
     profile,
     experience,
@@ -128,19 +133,19 @@ export async function buildSearchIndex(): Promise<SearchIndex> {
   };
 
   const entries: SearchEntry[] = [
-    ...pages.map((page) => ({
+    ...pages.map((page): SearchEntry => ({
       id: `page:${page.path}`,
       title: page.title,
-      subtitle: page.description,
-      group: "Pages" as const,
+      subtitle: pageSubtitle(page.path, page.description, overrides),
+      group: "Pages",
       href: page.path,
       keywords: pageKeywords[page.path] ?? [],
     })),
-    ...projects.map((project) => ({
+    ...projects.map((project): SearchEntry => ({
       id: `project:${project.slug}`,
       title: project.name,
       subtitle: project.tagline,
-      group: "Projects" as const,
+      group: "Projects",
       href: `/projects#${project.slug}`,
       keywords: [
         ...project.stack,
@@ -150,11 +155,11 @@ export async function buildSearchIndex(): Promise<SearchIndex> {
     })),
     ...experience.map(roleEntry),
     ...changelog.map(updateEntry),
-    ...labExperiments.map((experiment) => ({
+    ...labExperiments.map((experiment): SearchEntry => ({
       id: `lab:${experiment.slug}`,
       title: experiment.title,
       subtitle: experiment.description,
-      group: "Lab" as const,
+      group: "Lab",
       href: `/lab/${experiment.slug}`,
       keywords: [...experiment.tags, String(experiment.year)],
     })),

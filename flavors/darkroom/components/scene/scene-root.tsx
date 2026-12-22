@@ -21,6 +21,12 @@ const HOVER: DragBounds = { x: [-160, 160], y: [0, 0] };
 
 /** The lazy scene chunk: one developer tray for the whole session, lent to each slot. */
 export const { mountScene, enableTilt } = createSessionScene({
+  // The clock leaves the ticker at rest: no frame callbacks on an idle page.
+  sleepWhenIdle: true,
+  // Sharper on 2x and 3x phones, where the slot would otherwise sit at DPR 1;
+  // the monitor drops it first (docs/guides/scene-dpr.md).
+  narrowSlot: true,
+  narrowDpr: 1.5,
   world: () => <World inspect={turn.frame} />,
   camera: { fov: 30, position: [0, 5.8, 2.1] },
   bindInput: (host) => {

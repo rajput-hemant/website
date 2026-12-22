@@ -64,11 +64,11 @@ export async function mapWithConcurrency<T, R>(
   task: (item: T) => Promise<R>
 ): Promise<R[]> {
   const results = new Array<R>(items.length);
-  let next = 0;
+  // One iterator shared by every worker: each takes the next item in turn.
+  const queue = items.entries();
   const worker = async () => {
-    while (next < items.length) {
-      const index = next++;
-      results[index] = await task(items[index] as T);
+    for (const [index, item] of queue) {
+      results[index] = await task(item);
     }
   };
   await Promise.all(

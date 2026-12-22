@@ -12,12 +12,12 @@ const copy: ActionCopy = {
   sceneName: "3D",
 };
 
-const state = {
+const state: Parameters<typeof buildStandardActions>[1] = {
   theme: "light",
   motion: true,
   sound: false,
   scene: "low",
-} as const;
+};
 
 describe("buildStandardActions", () => {
   it("offers copy email only when the email is known", () => {
@@ -34,6 +34,33 @@ describe("buildStandardActions", () => {
     expect(title("action:toggle-motion")).toBe("Turn motion off");
     expect(title("action:toggle-sound")).toBe("Turn sound on");
     expect(actions.filter((a) => a.active).map((a) => a.id)).toEqual([
+      "action:scene-low",
+    ]);
+  });
+
+  it("keeps the standard order unless the edition gives its own", () => {
+    const ids = (order?: Parameters<typeof buildStandardActions>[2]) =>
+      buildStandardActions(copy, { ...state, email: "a@b.c" }, order).map(
+        (a) => a.id
+      );
+    expect(ids()).toEqual([
+      "action:copy-email",
+      "action:resume",
+      "action:toggle-theme",
+      "action:toggle-motion",
+      "action:toggle-sound",
+      "action:scene-auto",
+      "action:scene-low",
+      "action:scene-off",
+    ]);
+    expect(ids(["toggle-theme", "scene-off", "resume"])).toEqual([
+      "action:toggle-theme",
+      "action:scene-off",
+      "action:resume",
+      "action:copy-email",
+      "action:toggle-motion",
+      "action:toggle-sound",
+      "action:scene-auto",
       "action:scene-low",
     ]);
   });

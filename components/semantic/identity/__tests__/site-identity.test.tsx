@@ -60,6 +60,7 @@ describe("useSiteIdentity", () => {
       await import("@/flavors/minimal/components/lab/experiment-stage");
     const { labExperiments } = await import("@/content/lab");
     const exp = labExperiments[0];
+    if (!exp) throw new Error("content/lab.ts has no experiments");
 
     const container = document.createElement("div");
     document.body.append(container);

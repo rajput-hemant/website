@@ -1,4 +1,10 @@
+import { isRecord } from "@/lib/guards";
+
 import type { SearchIndex } from "./types";
+
+function isSearchIndex(value: unknown): value is SearchIndex {
+  return isRecord(value) && Array.isArray(value.entries);
+}
 
 let indexRequest: Promise<SearchIndex> | null = null;
 let ownerRequest: Promise<boolean> | null = null;
@@ -12,7 +18,9 @@ export function loadSearchIndex(): Promise<SearchIndex> {
         await response.body?.cancel();
         throw new Error(`search.json: ${response.status}`);
       }
-      return response.json() as Promise<SearchIndex>;
+      const data: unknown = await response.json();
+      if (!isSearchIndex(data)) throw new Error("search.json: not an index");
+      return data;
     })
     .catch((error: unknown) => {
       indexRequest = null;

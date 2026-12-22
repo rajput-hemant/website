@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { GO_SEQUENCE_MS, goKeyFor, goSequence } from "../shortcuts";
 
-const keys = { h: "/", w: "/work", p: "/projects" } as const;
+const keys = { h: "/", w: "/work", p: "/projects" };
 
 const key = (k: string, extra: Partial<KeyboardEvent> = {}) => ({
   key: k,

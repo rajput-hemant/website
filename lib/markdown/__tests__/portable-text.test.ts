@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import type { RichText } from "@/lib/data/types";
-
-import { portableTextToMarkdown } from "../portable-text";
+import {
+  portableTextToMarkdown,
+  type PortableTextValue,
+} from "../portable-text";
 
 type SpanInput = { text: string; marks?: string[] };
 type BlockOptions = {
@@ -31,7 +32,7 @@ function block(spans: (string | SpanInput)[], options: BlockOptions = {}) {
   };
 }
 
-const md = (...blocks: unknown[]) => portableTextToMarkdown(blocks as RichText);
+const md = (...blocks: PortableTextValue) => portableTextToMarkdown(blocks);
 
 describe("portableTextToMarkdown", () => {
   it("separates paragraphs with a blank line", () => {

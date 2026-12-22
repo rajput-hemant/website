@@ -145,7 +145,8 @@ describe("with a Sanity project", () => {
     expect(warn).not.toHaveBeenCalled();
   });
 
-  it.each(["getProfile", "getNow"] as const)(
+  const singletons: ("getProfile" | "getNow")[] = ["getProfile", "getNow"];
+  it.each(singletons)(
     "%s throws when the singleton is missing",
     async (accessor) => {
       const { data, sanityFetch } = await load("test-project");
@@ -168,7 +169,10 @@ describe("with a Sanity project", () => {
 
   it("maps experience and derives continuedFrom", async () => {
     const { data, sanityFetch } = await load("test-project");
-    const base = {
+    const base: Omit<
+      EXPERIENCE_QUERY_RESULT[number],
+      "_id" | "company" | "startDate" | "continuedInto"
+    > = {
       companyUrl: null,
       companyBlurb: null,
       title: "Engineer",
@@ -182,7 +186,7 @@ describe("with a Sanity project", () => {
       note: null,
       body: null,
       highlights: null,
-    } as const;
+    };
     const results: EXPERIENCE_QUERY_RESULT = [
       {
         ...base,

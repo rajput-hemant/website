@@ -41,8 +41,16 @@ test.describe("home structure", () => {
 
   test("the signature is present (not in the footer)", async ({ page }) => {
     await gotoSettled(page, "/");
-    const signature = page.getByRole("img", { name: /signature/ });
-    await expect(signature).toBeVisible();
+    // The handwritten signature only ships in owner-branded builds
+    // (NEXT_PUBLIC_OWNER_BRANDING=true); other builds sign off with the
+    // first name in the wordmark's face, in the same box.
+    const intro = page.locator("header").filter({
+      has: page.getByRole("heading", { level: 1 }),
+    });
+    const signOff = intro
+      .getByRole("img", { name: /signature/ })
+      .or(intro.locator(".wordmark"));
+    await expect(signOff).toBeVisible();
 
     const footer = page.locator("[data-site-footer]");
     await expect(footer.getByRole("img", { name: /signature/ })).toHaveCount(0);

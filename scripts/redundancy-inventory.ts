@@ -16,7 +16,7 @@ const EDITIONS = [
   "survey",
   "timetable",
   "press",
-] as const;
+];
 const AUDIT_ROOTS = ["app/f", "flavors", "components/semantic", "lib"];
 
 function walk(dir: string, files: string[]) {

@@ -564,3 +564,110 @@ describe("createBlit", () => {
     expect(frameStats.frames).toBe(before + 1);
   });
 });
+
+describe("createBlit rehearsal (opt-in)", () => {
+  /** A WebGL2 context double whose fence signals after `polls` checks. */
+  class FakeGL2 {
+    SYNC_GPU_COMMANDS_COMPLETE = 1;
+    SYNC_STATUS = 2;
+    SIGNALED = 3;
+    polls: number;
+    flushed = 0;
+    deleted = 0;
+    constructor(polls: number) {
+      this.polls = polls;
+    }
+    isContextLost() {
+      return false;
+    }
+    fenceSync() {
+      return {};
+    }
+    flush() {
+      this.flushed++;
+    }
+    getSyncParameter() {
+      this.polls--;
+      return this.polls <= 0 ? this.SIGNALED : 0;
+    }
+    deleteSync() {
+      this.deleted++;
+    }
+  }
+
+  function rehearsedRenderer(polls: number) {
+    const gl = new FakeGL2(polls);
+    const r = fakeRenderer();
+    return Object.assign(r, { gl, getContext: () => gl });
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["setTimeout"] });
+    vi.stubGlobal("WebGL2RenderingContext", FakeGL2);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("draws only once the GPU has finished an off-screen rehearsal", async () => {
+    const renderer = rehearsedRenderer(3);
+    const blit = createBlit(() => renderer, { rehearse: true });
+    const g = glyph(1);
+    const drawn = vi.fn();
+    blit.attach(slot(), g, { tier: 2, onLost: () => {}, onDrawn: drawn });
+
+    // The rehearsal: one render, no copy into the glyph's canvas yet.
+    expect(renderer.renders).toBe(1);
+    expect(drawImage).not.toHaveBeenCalled();
+    expect(drawn).not.toHaveBeenCalled();
+    // Kicked meanwhile, it still waits.
+    blit.kick(g);
+    flush(2);
+    expect(renderer.renders).toBe(1);
+
+    await vi.advanceTimersByTimeAsync(100);
+    expect(renderer.gl.flushed).toBe(1);
+    expect(renderer.gl.deleted).toBe(1);
+    expect(renderer.renders).toBe(2);
+    expect(drawImage).toHaveBeenCalledTimes(1);
+    expect(drawn).toHaveBeenCalledTimes(1);
+  });
+
+  it("rehearses a glyph once per renderer", async () => {
+    const renderer = rehearsedRenderer(1);
+    const blit = createBlit(() => renderer, { rehearse: true });
+    const g = glyph(1);
+    blit.attach(slot(), g, { tier: 2, onLost: () => {} });
+    await vi.advanceTimersByTimeAsync(50);
+    expect(renderer.renders).toBe(2);
+
+    const drawn = vi.fn();
+    blit.attach(slot(), g, { tier: 2, onLost: () => {}, onDrawn: drawn });
+    expect(drawn).toHaveBeenCalledTimes(1);
+    // Drawn at once, into both of its canvases, with no second rehearsal.
+    expect(renderer.renders).toBe(4);
+  });
+
+  it("is off by default and skipped without WebGL2", async () => {
+    const plain = fakeRenderer();
+    const drawn = vi.fn();
+    createBlit(() => plain).attach(slot(), glyph(1), {
+      tier: 2,
+      onLost: () => {},
+      onDrawn: drawn,
+    });
+    expect(plain.renders).toBe(1);
+    expect(drawn).toHaveBeenCalledTimes(1);
+
+    // Opted in, but the renderer has no WebGL2 context to fence.
+    const bare = fakeRenderer();
+    createBlit(() => bare, { rehearse: true }).attach(slot(), glyph(1), {
+      tier: 2,
+      onLost: () => {},
+    });
+    expect(bare.renders).toBe(0);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(bare.renders).toBe(1);
+  });
+});

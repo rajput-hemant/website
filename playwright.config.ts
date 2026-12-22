@@ -27,7 +27,24 @@ const sharedShellEditions = liveFlavors.filter(
   (id) => id !== "minimal" && id !== "drawing-set"
 );
 
-function flavorCookie(value: string) {
+type StorageState = {
+  cookies: {
+    name: string;
+    value: string;
+    domain: string;
+    path: string;
+    expires: number;
+    httpOnly: boolean;
+    secure: boolean;
+    sameSite: "Strict" | "Lax" | "None";
+  }[];
+  origins: {
+    origin: string;
+    localStorage: { name: string; value: string }[];
+  }[];
+};
+
+function flavorCookie(value: string): StorageState {
   return {
     cookies: [
       {
@@ -38,7 +55,7 @@ function flavorCookie(value: string) {
         expires: -1,
         httpOnly: false,
         secure: false,
-        sameSite: "Lax" as const,
+        sameSite: "Lax",
       },
     ],
     origins: [],

@@ -23,7 +23,7 @@ const MONTHS = [
   "Oct",
   "Nov",
   "Dec",
-] as const;
+];
 
 /** `month` is 1-based. */
 export type CalendarDate = { year: number; month: number; day: number };

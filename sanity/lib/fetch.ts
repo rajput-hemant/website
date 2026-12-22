@@ -5,7 +5,17 @@ import { client } from "./client";
 import { readToken } from "./token";
 
 /** One cache tag per document type; the revalidate webhook maps `_type` to it. */
-export const sanityTags = [
+export type SanityTag =
+  | "profile"
+  | "experience"
+  | "project"
+  | "now"
+  | "update"
+  | "skillGroup"
+  | "education"
+  | "question";
+
+export const sanityTags: readonly SanityTag[] = [
   "profile",
   "experience",
   "project",
@@ -14,12 +24,10 @@ export const sanityTags = [
   "skillGroup",
   "education",
   "question",
-] as const;
-
-export type SanityTag = (typeof sanityTags)[number];
+];
 
 export function isSanityTag(value: unknown): value is SanityTag {
-  return sanityTags.includes(value as SanityTag);
+  return sanityTags.some((tag) => tag === value);
 }
 
 /** `draftMode()` throws outside a request (generateStaticParams, scripts); treat that as published. */

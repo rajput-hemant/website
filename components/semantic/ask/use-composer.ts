@@ -233,7 +233,12 @@ export function useAskComposer({
     onSent?.(result.status);
   }
 
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  function handleSubmit(
+    event: Pick<
+      React.FormEvent<HTMLFormElement>,
+      "preventDefault" | "currentTarget"
+    >
+  ) {
     event.preventDefault();
     if (!isSending) void send(event.currentTarget);
   }
@@ -244,7 +249,12 @@ export function useAskComposer({
     else clearFieldError("body");
   }
 
-  function handleKeyDown(event: React.KeyboardEvent<HTMLTextAreaElement>) {
+  function handleKeyDown(
+    event: Pick<
+      React.KeyboardEvent<HTMLTextAreaElement>,
+      "key" | "metaKey" | "ctrlKey" | "preventDefault"
+    >
+  ) {
     if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
       event.preventDefault();
       formRef.current?.requestSubmit();

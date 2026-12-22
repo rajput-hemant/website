@@ -15,7 +15,7 @@ const BLOCKING = new Set(["serious", "critical"]);
 // everything at once so colour contrast is measured on the settled page.
 test.use({ reducedMotion: "reduce" });
 
-for (const theme of ["light", "dark"] as const) {
+for (const theme of ["light", "dark"]) {
   test.describe(`axe, ${theme} theme`, () => {
     test.skip(
       ({ isMobile }) => isMobile && theme === "dark",

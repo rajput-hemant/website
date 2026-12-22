@@ -17,11 +17,11 @@ import { themeColorScript } from "./theme-color";
  */
 export const STANDARD_PREFS_VERSION = 1;
 
-export const themes = ["system", "light", "dark"] as const;
-export const sceneLevels = ["auto", "low", "off"] as const;
+export type Theme = "system" | "light" | "dark";
+export type SceneLevel = "auto" | "low" | "off";
 
-export type Theme = (typeof themes)[number];
-export type SceneLevel = (typeof sceneLevels)[number];
+export const themes: readonly Theme[] = ["system", "light", "dark"];
+export const sceneLevels: readonly SceneLevel[] = ["auto", "low", "off"];
 
 export type StandardPrefs = {
   version: number;

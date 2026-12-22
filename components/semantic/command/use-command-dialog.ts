@@ -5,9 +5,11 @@ import { useRouter } from "next/navigation";
 
 import { isAction, type ActionItem, type Item } from "@/lib/command/items";
 import { navigateTo } from "@/lib/command/navigate";
+import type { PageOverrides } from "@/lib/command/page-overrides";
 import {
   buildStandardActions,
   type ActionCopy,
+  type ActionOrder,
   type StandardAction,
 } from "@/lib/command/standard-actions";
 import type { SearchEntry } from "@/lib/command/types";
@@ -64,6 +66,8 @@ export function useCommandDialog({
   copy,
   goSequence,
   hrefForUpdate,
+  pageOverrides,
+  actionOrder,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -72,6 +76,10 @@ export function useCommandDialog({
   copy: ActionCopy;
   goSequence: GoSequence;
   hrefForUpdate: (year: string) => string;
+  /** The edition's own ⌘K subtitles for pages, by path. Keep it stable (a module constant). */
+  pageOverrides?: PageOverrides;
+  /** The edition's order for the Actions group. Keep it stable (a module constant). */
+  actionOrder?: ActionOrder;
 }) {
   const router = useRouter();
   const { close, closeLater, onDialogOpenChange, onOpenChangeComplete } =
@@ -99,8 +107,12 @@ export function useCommandDialog({
   const { theme, motion, sound, scene } = prefs;
   const makeActions = React.useCallback(
     (email: string | undefined) =>
-      buildStandardActions(copy, { email, theme, motion, sound, scene }),
-    [copy, theme, motion, sound, scene]
+      buildStandardActions(
+        copy,
+        { email, theme, motion, sound, scene },
+        actionOrder
+      ),
+    [copy, theme, motion, sound, scene, actionOrder]
   );
 
   const data = useCommandData({
@@ -109,6 +121,7 @@ export function useCommandDialog({
     makeActions,
     hrefForUpdate,
     ownerEntry: OWNER_ENTRY,
+    ...(pageOverrides ? { pageOverrides } : {}),
   });
   const email = data.index?.email;
 

@@ -16,11 +16,13 @@ import {
  * work (docs/guides/showcase-layer.md): the projects list is in the server
  * HTML, every project is reachable by keyboard within two actions from the
  * index, a landmark nav links every page, no page scrolls sideways at 390
- * and 1440 px, and axe finds nothing serious.
+ * and 1440 px (nor at 390 on a phone, where the layout viewport must stay
+ * as wide as the screen), and axe finds nothing serious.
  *
  * Call `editionContract("<id>")` at the top level of
  * `e2e/contract-<id>.spec.ts`. It runs on that edition's desktop project
- * only (it sets its own viewports) and skips everywhere else.
+ * (it sets its own viewports), the sideways-scroll check on its mobile
+ * project too, and skips everywhere else.
  */
 export type EditionContractOptions = {
   /** The projects index. `/projects` by default. */
@@ -48,6 +50,8 @@ export type EditionContractOptions = {
 };
 
 const BLOCKING = new Set(["serious", "critical"]);
+/** The contract checks that also run on the edition's mobile project. */
+const PHONE_TAG = "@phone";
 const LIST_SELECTOR =
   "ol, ul, table, [role='list'], [role='table'], [role='grid']";
 
@@ -78,8 +82,12 @@ export function editionContract(
   test.describe(`edition contract: ${edition}`, () => {
     test.beforeEach(({ isMobile }, testInfo) => {
       test.skip(
-        isMobile || editionFromTestInfo(testInfo) !== edition,
-        `runs on the ${edition} desktop project`
+        editionFromTestInfo(testInfo) !== edition,
+        `runs on the ${edition} projects`
+      );
+      test.skip(
+        isMobile && !testInfo.tags.includes(PHONE_TAG),
+        "desktop only: it sets its own viewports"
       );
     });
 
@@ -161,23 +169,36 @@ export function editionContract(
       expect(missing, "pages missing from every landmark nav").toEqual([]);
     });
 
-    test("no page scrolls sideways at 390 and 1440", async ({ page }) => {
-      test.slow();
-      const overflowing: string[] = [];
-      for (const width of [390, 1440]) {
-        await page.setViewportSize({ width, height: 900 });
-        for (const path of scrollPaths) {
-          await gotoSettled(page, path);
-          const overflow = await page.evaluate(() => {
-            const root = document.scrollingElement ?? document.documentElement;
-            return root.scrollWidth - root.clientWidth;
-          });
-          if (overflow > 1)
-            overflowing.push(`${path} at ${width}px (+${overflow}px)`);
+    test(
+      "no page scrolls sideways at 390 and 1440",
+      { tag: PHONE_TAG },
+      async ({ page, isMobile }) => {
+        test.slow();
+        const problems: string[] = [];
+        // A phone checks 390 only: its layout viewport is what overflows
+        // there, widening past the screen (and zooming the page out) rather
+        // than scrolling.
+        for (const width of isMobile ? [390] : [390, 1440]) {
+          await page.setViewportSize({ width, height: isMobile ? 844 : 900 });
+          for (const path of scrollPaths) {
+            await gotoSettled(page, path);
+            const { overflow, innerWidth } = await page.evaluate(() => {
+              const root =
+                document.scrollingElement ?? document.documentElement;
+              return {
+                overflow: root.scrollWidth - root.clientWidth,
+                innerWidth: window.innerWidth,
+              };
+            });
+            if (overflow > 1)
+              problems.push(`${path} at ${width}px (+${overflow}px)`);
+            if (innerWidth !== width)
+              problems.push(`${path} at ${width}px (innerWidth ${innerWidth})`);
+          }
         }
+        expect(problems).toEqual([]);
       }
-      expect(overflowing).toEqual([]);
-    });
+    );
 
     test("axe finds nothing serious", async ({ page }) => {
       await page.emulateMedia({ reducedMotion: "reduce" });

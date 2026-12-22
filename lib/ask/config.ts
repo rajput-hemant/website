@@ -105,6 +105,6 @@ export const askConfig = {
 
   slugLength: 8,
   userAgentMaxLength: 300,
-} as const;
+};
 
 export type AskConfig = typeof askConfig;

@@ -17,7 +17,7 @@ const statusIcons = {
   published: CircleCheck,
   rejected: CircleX,
   spam: Ban,
-} as const;
+};
 
 function singleton(
   S: StructureBuilder,

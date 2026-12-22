@@ -9,12 +9,11 @@ import {
 import { prefsScript } from "@/flavors/timetable/lib/prefs-script";
 import { beforeAll, describe, expect, it } from "vitest";
 
+import { fakeMatchMedia } from "@/lib/testing/media-query";
 import { runInlineScript } from "@/lib/testing/run-inline-script";
 
 beforeAll(() => {
-  window.matchMedia = ((query: string) => ({
-    matches: query.includes("dark"),
-  })) as unknown as typeof window.matchMedia;
+  window.matchMedia = fakeMatchMedia((query) => query.includes("dark"));
 });
 
 describe("migratePrefs", () => {

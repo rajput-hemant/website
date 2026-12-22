@@ -6,7 +6,7 @@ import { openCommandMenu } from "@/lib/command/events";
 
 import { useCommandShortcuts } from "../use-command-shortcuts";
 
-const keys = { p: "/projects", h: "/" } as const;
+const keys = { p: "/projects", h: "/" };
 
 function press(
   key: string,

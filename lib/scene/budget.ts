@@ -8,7 +8,7 @@ export const SCENE_BUDGET = {
   views: 4,
   /** Draw calls per frame, summed over every view. */
   drawCalls: 60,
-} as const;
+};
 
 export type FrameStats = {
   /** Draw calls in the last rendered frame, summed over every view. */

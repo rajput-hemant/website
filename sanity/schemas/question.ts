@@ -3,14 +3,17 @@ import { defineArrayMember, defineField, defineType } from "sanity";
 
 import { previewTitle } from "./preview-format";
 
-export const questionStatuses = [
+export type QuestionStatusValue = "pending" | "published" | "rejected" | "spam";
+
+export const questionStatuses: readonly {
+  title: string;
+  value: QuestionStatusValue;
+}[] = [
   { title: "Pending", value: "pending" },
   { title: "Published", value: "published" },
   { title: "Rejected", value: "rejected" },
   { title: "Spam", value: "spam" },
-] as const;
-
-export type QuestionStatusValue = (typeof questionStatuses)[number]["value"];
+];
 
 const PRIVATE = "Private: never selected by public queries or rendered.";
 

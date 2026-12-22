@@ -8,7 +8,7 @@ const TILT_CSS = [
   "flavors/survey/styles.css",
   "flavors/timetable/styles.css",
   "flavors/drawing-set/styles.css",
-] as const;
+];
 
 describe("tilt surface CSS", () => {
   test.each(TILT_CSS)(

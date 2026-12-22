@@ -4,6 +4,13 @@ import type { Voice } from "../sound";
 
 const sources: MockSource[] = [];
 const contexts: MockAudioContext[] = [];
+
+/** The one audio context the module made. */
+function firstContext(): MockAudioContext {
+  const context = contexts[0];
+  if (!context) throw new Error("no AudioContext yet");
+  return context;
+}
 const compressors: MockNode[] = [];
 const panners: MockNode[] = [];
 const gains: MockGain[] = [];
@@ -153,17 +160,17 @@ describe("sound engine", () => {
     const { playVoice, TICK_VOICES } = await import("../sound");
 
     playVoice(TICK_VOICES.link);
-    contexts[0]!.currentTime = 0.05;
+    firstContext().currentTime = 0.05;
     playVoice(TICK_VOICES.link);
     expect(sources).toHaveLength(1);
 
     for (let index = 0; index < 3; index++) {
-      contexts[0]!.currentTime += 0.05;
+      firstContext().currentTime += 0.05;
       playVoice({ ...TICK_VOICES.button });
     }
     expect(sources).toHaveLength(4);
 
-    contexts[0]!.currentTime += 0.05;
+    firstContext().currentTime += 0.05;
     playVoice({ ...TICK_VOICES.button });
     expect(sources).toHaveLength(4);
 
@@ -255,7 +262,7 @@ describe("sound engine", () => {
     expect(contexts[0]?.createBuffer).toHaveBeenCalledOnce();
     expect(sources[0]?.connections[0]?.connections).toContain(panners[0]);
 
-    contexts[0]!.currentTime = 0.1;
+    firstContext().currentTime = 0.1;
     sources[0]?.dispatchEvent(new Event("ended"));
     playVoice(noiseVoice);
     expect(contexts[0]?.createBuffer).toHaveBeenCalledOnce();

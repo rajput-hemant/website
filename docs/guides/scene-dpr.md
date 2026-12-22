@@ -29,10 +29,25 @@ session scene runs in viewport mode). Minimal does not pass `narrowDpr`, so
 its output is unchanged: at T1 it is at DPR 1 and the monitor's new step 2
 never applies.
 
-Not covered: Calibre, Darkroom and Maquette use slot canvases (phones are
-T1 through the coarse-pointer rule, so DPR 1 from `DEFAULT_DPR`); Surface,
-Survey, Jacquard and Mission have their own scene roots. Each could take the
-same treatment later; none was changed here.
+Not covered at first: Calibre, Darkroom and Maquette use slot canvases
+(phones are T1 through the coarse-pointer rule, so DPR 1 from
+`DEFAULT_DPR`); Surface, Survey, Jacquard and Mission have their own scene
+roots.
+
+## Slot mode (`narrowSlot`)
+
+Added 2026-12-22 on `lane/shared-2`. `narrowDpr` alone only applies in
+viewport mode. A slot-mode scene that also passes `narrowSlot: true` gets
+the same rule below 768px: `min(devicePixelRatio, narrowDpr)` while `sharp`
+is set, and the monitor's step 2 drops it to DPR 1 first. MSAA is unchanged
+(it stays off below 768px only in viewport mode), so the slot keeps its
+antialiasing at T2.
+
+Opted in, at 1.5: Calibre, Darkroom and Maquette. At 390 on a 2.625x phone
+their slots went from DPR 1 to 1.5 (Maquette's home plinth 390 to 585
+device px wide, Darkroom's light box 358 to 537, Calibre's movement 265 to
+397); screenshots before and after show the same scene with crisper edges
+and no other change. Minimal passes neither option, so it is unchanged.
 
 ## Why 1.5 and not 2
 

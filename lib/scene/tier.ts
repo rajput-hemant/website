@@ -30,10 +30,11 @@ function hasWebGL2() {
 }
 
 export function detectTier(): Tier {
-  const nav = navigator as Navigator & {
+  // Chromium-only hints, missing from the DOM types.
+  const nav: Navigator & {
     connection?: { saveData?: boolean };
     deviceMemory?: number;
-  };
+  } = navigator;
   const scene = document.documentElement.dataset.scene ?? "auto";
   return pickTier({
     scene,

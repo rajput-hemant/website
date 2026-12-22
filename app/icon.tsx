@@ -2,7 +2,7 @@ import { getSiteIdentity } from "@/lib/data";
 import { Monogram, monogramLetter } from "@/components/og/monogram";
 import { renderOgImage } from "@/components/og/render";
 
-const SIZES = [32, 192, 512] as const;
+const SIZES = [32, 192, 512];
 
 export function generateImageMetadata() {
   return SIZES.map((px) => ({

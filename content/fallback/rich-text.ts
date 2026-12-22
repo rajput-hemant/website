@@ -5,7 +5,7 @@ import type { RichText } from "@/lib/data/types";
 type Span = { _type: "span"; _key: string; text: string; marks: string[] };
 type LinkMark = { _type: "link"; _key: string; href: string };
 
-const DECORATORS = { "**": "strong", "*": "em", "`": "code" } as const;
+const DECORATORS = { "**": "strong", "*": "em", "`": "code" };
 
 const INLINE_TOKEN = /(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`|\[[^\]]+\]\([^)\s]+\))/;
 const LINK_TOKEN = /^\[([^\]]+)\]\(([^)\s]+)\)$/;

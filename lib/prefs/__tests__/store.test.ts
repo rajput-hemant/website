@@ -2,11 +2,20 @@
 import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 
+import { isRecord } from "@/lib/guards";
+
 import { createPrefsStore } from "../store";
 
 type P = { theme: string; motion: boolean };
 const defaults: P = { theme: "system", motion: true };
-const migrate = (stored: unknown): P => ({ ...defaults, ...(stored as P) });
+const migrate = (stored: unknown): P => {
+  if (!isRecord(stored)) return defaults;
+  const { theme, motion } = stored;
+  return {
+    theme: typeof theme === "string" ? theme : defaults.theme,
+    motion: typeof motion === "boolean" ? motion : defaults.motion,
+  };
+};
 
 beforeEach(() => {
   window.localStorage.clear();
@@ -23,10 +32,12 @@ describe("createPrefsStore", () => {
 
     expect(ra.current.theme).toBe("dark");
     expect(rb.current.theme).toBe("system");
-    expect(JSON.parse(window.localStorage.getItem("test.a")!)).toEqual({
-      theme: "dark",
-      motion: true,
-    });
+    expect(JSON.parse(window.localStorage.getItem("test.a") ?? "null")).toEqual(
+      {
+        theme: "dark",
+        motion: true,
+      }
+    );
     expect(window.localStorage.getItem("test.b")).toBeNull();
   });
 

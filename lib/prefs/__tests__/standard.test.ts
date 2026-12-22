@@ -8,6 +8,7 @@ import {
   standardDefaults,
   standardPrefsScript,
 } from "@/lib/prefs/standard";
+import { fakeMatchMedia } from "@/lib/testing/media-query";
 
 const migrate = (stored: unknown) =>
   migrateStandardPrefs(stored, standardDefaults);
@@ -52,9 +53,9 @@ describe("applyStandardPrefs", () => {
   let dark = false;
   beforeEach(() => {
     dark = false;
-    window.matchMedia = ((query: string) => ({
-      matches: query.includes("dark") ? dark : false,
-    })) as unknown as typeof window.matchMedia;
+    window.matchMedia = fakeMatchMedia((query) =>
+      query.includes("dark") ? dark : false
+    );
     localStorage.clear();
     const root = document.documentElement;
     for (const key of Object.keys(root.dataset)) delete root.dataset[key];
@@ -101,9 +102,7 @@ describe("haptics preference", () => {
   });
 
   it("mirrors onto data-haptics", () => {
-    window.matchMedia = ((query: string) => ({
-      matches: query === "",
-    })) as unknown as typeof window.matchMedia;
+    window.matchMedia = fakeMatchMedia((query) => query === "");
     const root = document.documentElement;
     applyStandardPrefs({ ...standardDefaults, haptics: false }, root);
     expect(root.dataset.haptics).toBe("off");

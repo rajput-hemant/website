@@ -1,11 +1,26 @@
-import type { SanityClient } from "next-sanity";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi, type Mock } from "vitest";
 
-import { createSanityQuestionStore, type NewReply } from "../store";
+import {
+  createSanityQuestionStore,
+  type NewReply,
+  type QuestionClient,
+} from "../store";
 
 function fakeClient(result: unknown) {
-  const fetch = vi.fn(() => Promise.resolve(result));
-  return { fetch, client: { fetch } as unknown as SanityClient };
+  const fetch = vi.fn().mockResolvedValue(result);
+  const client: QuestionClient = { fetch, create: vi.fn(), patch: vi.fn() };
+  return { fetch, client };
+}
+
+/** The store's one fetch ran a query containing each of `parts`, with `params` when given. */
+function expectQuery(fetch: Mock, parts: string[], params?: object) {
+  for (const part of parts) {
+    expect(fetch).toHaveBeenCalledWith(
+      expect.stringContaining(part),
+      params ?? expect.anything(),
+      expect.anything()
+    );
+  }
 }
 
 function fakePatchClient() {
@@ -25,13 +40,9 @@ function fakePatchClient() {
     }),
     commit: vi.fn(() => Promise.resolve({})),
   };
-  const patch = vi.fn(() => builder);
-  return {
-    calls,
-    patch,
-    builder,
-    client: { patch } as unknown as SanityClient,
-  };
+  const patch = vi.fn().mockReturnValue(builder);
+  const client: QuestionClient = { fetch: vi.fn(), create: vi.fn(), patch };
+  return { calls, patch, builder, client };
 }
 
 const lookup = {
@@ -53,11 +64,15 @@ describe("createSanityQuestionStore", () => {
     await expect(
       store.countAwaitingReview("2026-09-24T12:00:00.000Z")
     ).resolves.toBe(7);
-    const [query, params] = fetch.mock.calls[0] as unknown as [string, object];
-    expect(query).toContain('status == "pending"');
-    expect(query).toContain('status == "spam" && submittedAt > $spamSince');
-    expect(query).toContain('status == "spam" && createdAt > $spamSince');
-    expect(params).toEqual({ spamSince: "2026-09-24T12:00:00.000Z" });
+    expectQuery(
+      fetch,
+      [
+        'status == "pending"',
+        'status == "spam" && submittedAt > $spamSince',
+        'status == "spam" && createdAt > $spamSince',
+      ],
+      { spamSince: "2026-09-24T12:00:00.000Z" }
+    );
   });
 
   it("sums identity activity across threads and replies", async () => {
@@ -77,10 +92,11 @@ describe("createSanityQuestionStore", () => {
       repliesToday: 3,
       today: 6,
     });
-    const [query, params] = fetch.mock.calls[0] as unknown as [string, object];
-    expect(query).toContain("moderation.ipHash == $networkHash");
-    expect(query).toContain("anonId == $anonId");
-    expect(params).toEqual(lookup);
+    expectQuery(
+      fetch,
+      ["moderation.ipHash == $networkHash", "anonId == $anonId"],
+      lookup
+    );
   });
 
   it("treats a pending or spam reply body as a duplicate too", async () => {
@@ -88,9 +104,7 @@ describe("createSanityQuestionStore", () => {
     await expect(
       createSanityQuestionStore(client).hasUnreviewedDuplicate("hello there")
     ).resolves.toBe(true);
-    const [query] = fetch.mock.calls[0] as unknown as [string];
-    expect(query).toContain('status in ["pending", "spam"]');
-    expect(query).toContain("count(replies[");
+    expectQuery(fetch, ['status in ["pending", "spam"]', "count(replies["]);
   });
 
   it("finds a thread by slug, defaulting a missing status to pending", async () => {
@@ -143,8 +157,8 @@ describe("createSanityQuestionStore", () => {
   });
 
   it("marks owner threads with the owner author kind", async () => {
-    const create = vi.fn(() => Promise.resolve({}));
-    const client = { create } as unknown as SanityClient;
+    const create = vi.fn().mockResolvedValue({});
+    const client: QuestionClient = { fetch: vi.fn(), create, patch: vi.fn() };
     await createSanityQuestionStore(client).createQuestion({
       by: "owner",
       body: "A note from me",

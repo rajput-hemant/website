@@ -140,6 +140,11 @@ export type SessionSceneOptions = {
   camera: { fov: number; position?: [number, number, number] };
   /** Turns on the renderer's local clipping planes. */
   clipping?: boolean;
+  /**
+   * The clock leaves the GSAP ticker while the scene is idle, so a page at
+   * rest runs no frame callback (`startClock`'s `sleep`). Off by default.
+   */
+  sleepWhenIdle?: boolean;
   /** DPR per live tier; T1 1 and T2 [1, 1.5] by default. */
   dpr?: Readonly<Record<LiveTier, Dpr>>;
   /**
@@ -149,6 +154,13 @@ export type SessionSceneOptions = {
    * the scene off to its poster.
    */
   narrowDpr?: number;
+  /**
+   * Slot mode: apply the same narrow rule to the slot canvas, so below
+   * 768px it renders at min(devicePixelRatio, narrowDpr) at any tier, in
+   * place of its tier's DPR. Off by default (a slot keeps its tier's DPR at
+   * every width). MSAA is unchanged. Viewport mode always applies it.
+   */
+  narrowSlot?: boolean;
   /**
    * MSAA at T2 only (the default); at every tier on viewports 768px and wider
    * (`"wide"`, 1px linework that keeps the phone cap); or at every tier and
@@ -306,12 +318,16 @@ const viewportSize = () => ({
  */
 export function createSessionScene(options: SessionSceneOptions) {
   const { world, camera, clipping = false, viewport } = options;
+  const clock = { sleep: options.sleepWhenIdle === true };
   const baseDpr = options.dpr ?? (viewport ? VIEWPORT_DPR : DEFAULT_DPR);
-  const narrow = () =>
-    Boolean(viewport) && document.documentElement.clientWidth < NARROW_VIEWPORT;
+  const narrowWidth = () =>
+    document.documentElement.clientWidth < NARROW_VIEWPORT;
+  const narrow = () => Boolean(viewport) && narrowWidth();
   const narrowCap = options.narrowDpr ?? 1;
+  const narrowDprApplies = () =>
+    (Boolean(viewport) || options.narrowSlot === true) && narrowWidth();
   const dprFor = (tier: LiveTier): Dpr => {
-    if (!narrow()) return baseDpr[tier];
+    if (!narrowDprApplies()) return baseDpr[tier];
     return narrowCap > 1 && sceneStore.getState().sharp ? [1, narrowCap] : 1;
   };
   const bindInput =
@@ -418,7 +434,7 @@ export function createSessionScene(options: SessionSceneOptions) {
           warned.add(key);
           console.warn(`Scene over budget (${key}):`, frameStats);
         }
-      });
+      }, clock);
       addEventListener("resize", () => {
         const { width, height } = viewportSize();
         store.getState().setSize(width, height, 0, 0);
@@ -426,7 +442,7 @@ export function createSessionScene(options: SessionSceneOptions) {
       });
     } else {
       fiber = next.render(world());
-      startClock((seconds) => advance(seconds));
+      startClock((seconds) => advance(seconds), clock);
     }
     canvas = el;
     return { store: fiber, canvas: el };

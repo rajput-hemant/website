@@ -103,11 +103,12 @@ async function captureScreen(
     reducedMotion: variant === "reduced-motion" ? "reduce" : "no-preference",
     colorScheme: variant === "dark" ? "dark" : "light",
   });
+  const stored: [string, Record<string, unknown>] = [storageKey, prefs];
   await context.addInitScript(
-    ([key, stored]: [string, Record<string, unknown>]) => {
-      window.localStorage.setItem(key, JSON.stringify(stored));
+    ([key, value]: [string, Record<string, unknown>]) => {
+      window.localStorage.setItem(key, JSON.stringify(value));
     },
-    [storageKey, prefs] as [string, Record<string, unknown>]
+    stored
   );
   const page = await context.newPage();
   const url = `${baseUrl.replace(/\/$/, "")}${route.urlPath}`;
@@ -250,7 +251,7 @@ async function runCapture(args: ReturnType<typeof parseArgs>["values"]) {
   let routes = editionRoutesFromManifest(nextDir);
   const only = args.only;
   if (typeof only === "string") {
-    const [flavor, path = "/"] = only.split(",", 2) as [LiveFlavorId, string];
+    const [flavor, path = "/"] = only.split(",", 2);
     routes = routes.filter(
       (route) => route.flavor === flavor && route.path === path
     );
@@ -314,13 +315,10 @@ async function runCapture(args: ReturnType<typeof parseArgs>["values"]) {
 
 function runInventory(nextDir: string) {
   const routes = editionRoutesFromManifest(nextDir);
-  const perEdition = routes.reduce(
-    (acc, route) => {
-      acc[route.flavor] = (acc[route.flavor] ?? 0) + 1;
-      return acc;
-    },
-    {} as Record<string, number>
-  );
+  const perEdition = routes.reduce<Record<string, number>>((acc, route) => {
+    acc[route.flavor] = (acc[route.flavor] ?? 0) + 1;
+    return acc;
+  }, {});
   console.log(
     JSON.stringify({ routeCount: routes.length, perEdition, routes }, null, 2)
   );

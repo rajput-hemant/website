@@ -34,7 +34,7 @@ function useTabVisible() {
   );
 }
 
-function useInView<T extends Element>() {
+function useInView<T extends Element>(): [React.RefObject<T | null>, boolean] {
   const ref = React.useRef<T>(null);
   const [inView, setInView] = React.useState(true);
 
@@ -48,7 +48,7 @@ function useInView<T extends Element>() {
     return () => observer.disconnect();
   }, []);
 
-  return [ref, inView] as const;
+  return [ref, inView];
 }
 
 type CanvasStageProps = {

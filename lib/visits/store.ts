@@ -18,7 +18,10 @@ type SiteStats = { _id: string; visitors?: number };
 
 const visitorsQuery = `*[_id == $id][0].visitors`;
 
-export function createSanityVisitStore(client: SanityClient): VisitStore {
+/** The parts of a Sanity client the store uses. */
+export type VisitClient = Pick<SanityClient, "fetch" | "transaction">;
+
+export function createSanityVisitStore(client: VisitClient): VisitStore {
   const id = visitsConfig.documentId;
 
   return {

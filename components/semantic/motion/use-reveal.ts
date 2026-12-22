@@ -9,6 +9,10 @@ import {
   observeOnce,
 } from "@/lib/motion/entrance";
 
+/** Every element child in an HTML or SVG tree carries inline style. */
+const hasStyle = (el: Element): el is Element & ElementCSSInlineStyle =>
+  "style" in el;
+
 /**
  * Fades and rises an element (or, with `stagger`, its direct children) in on
  * scroll, once, when it starts below the fold. No-op otherwise. Attach `ref`.
@@ -30,7 +34,7 @@ export function useReveal<T extends HTMLElement>({
     mountedByNavigation();
     if (!el || !motionOn() || !belowFold(el)) return;
 
-    const targets = (stagger ? Array.from(el.children) : [el]) as HTMLElement[];
+    const targets = stagger ? Array.from(el.children).filter(hasStyle) : [el];
     for (const target of targets) {
       target.style.opacity = "0";
       target.style.translate = `0 ${rise}px`;

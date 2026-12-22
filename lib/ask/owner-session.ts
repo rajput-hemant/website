@@ -28,12 +28,17 @@ export async function isOwnerRequest(
   return verifyOwnerSession(token, secrets, now);
 }
 
-const cookieOptions = {
+const cookieOptions: {
+  httpOnly: boolean;
+  secure: boolean;
+  sameSite: "strict";
+  path: string;
+} = {
   httpOnly: true,
   secure: serverEnv.NODE_ENV === "production",
   sameSite: "strict",
   path: "/",
-} as const;
+};
 
 export function setOwnerCookie(response: NextResponse, token: string): void {
   response.cookies.set(askConfig.owner.cookieName, token, {

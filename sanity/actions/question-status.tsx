@@ -2,6 +2,7 @@ import * as React from "react";
 import { Ban, CheckCheck, CircleX, Send } from "lucide-react";
 import { useDocumentOperation, type DocumentActionComponent } from "sanity";
 
+import { isRecord } from "../../lib/guards";
 import type { QuestionStatusValue } from "../schemas/question";
 
 type StatusActionOptions = {
@@ -12,10 +13,30 @@ type StatusActionOptions = {
 };
 
 type QuestionFields = {
-  status?: string;
-  publishedAt?: string;
-  replies?: { _key?: string; status?: string }[];
+  status?: string | undefined;
+  publishedAt?: string | undefined;
+  replies?:
+    { _key?: string | undefined; status?: string | undefined }[] | undefined;
 };
+
+const text = (value: unknown): string | undefined =>
+  typeof value === "string" ? value : undefined;
+
+/** The fields these actions read, from a draft or published document. */
+function questionFields(doc: unknown): QuestionFields | null {
+  if (!isRecord(doc)) return null;
+  const replies = Array.isArray(doc.replies)
+    ? doc.replies.filter(isRecord).map((reply) => ({
+        _key: text(reply._key),
+        status: text(reply.status),
+      }))
+    : undefined;
+  return {
+    status: text(doc.status),
+    publishedAt: text(doc.publishedAt),
+    replies,
+  };
+}
 
 /** Whether the draft publishes a reply that the live document does not show yet. */
 function publishesNewReply(
@@ -51,9 +72,9 @@ function createStatusAction({
     published,
   }) => {
     const { patch, publish } = useDocumentOperation(id, type);
-    const current = (draft ?? published) as QuestionFields | null;
+    const current = questionFields(draft ?? published);
     const isPublishing = status === "published";
-    const live = published as QuestionFields | null;
+    const live = questionFields(published);
     const isLive = live?.status === "published";
 
     if (!isPublishing && current?.status === status) return null;
@@ -73,8 +94,7 @@ function createStatusAction({
             set: {
               status,
               ...(isPublishing &&
-              (!isLive ||
-                publishesNewReply(draft as QuestionFields | null, live))
+              (!isLive || publishesNewReply(questionFields(draft), live))
                 ? { lastActivityAt: now }
                 : {}),
               ...(isPublishing && !current?.publishedAt
@@ -124,7 +144,7 @@ const ApproveRepliesAction: DocumentActionComponent = ({
   published,
 }) => {
   const { patch, publish } = useDocumentOperation(id, type);
-  const current = (draft ?? published) as QuestionFields | null;
+  const current = questionFields(draft ?? published);
   const pendingKeys = (current?.replies ?? []).flatMap((reply) =>
     reply.status === "pending" && reply._key ? [reply._key] : []
   );

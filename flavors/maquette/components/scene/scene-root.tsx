@@ -1,3 +1,5 @@
+import { noteDrop } from "@/flavors/maquette/lib/scene/drop-input";
+
 import { kick, motionOn } from "@/lib/scene/clock";
 import { sceneInspect } from "@/lib/scene/inspect";
 import {
@@ -5,8 +7,6 @@ import {
   createSessionScene,
   type DragBounds,
 } from "@/lib/scene/session";
-
-import { noteDrop } from "@/flavors/maquette/lib/scene/drop-input";
 
 import { World } from "./world";
 
@@ -44,6 +44,12 @@ function bindDrop(host: HTMLElement) {
 
 /** The lazy scene chunk: one site model for the whole session, lent to each slot. */
 export const { mountScene, enableTilt } = createSessionScene({
+  // The clock leaves the ticker at rest: no frame callbacks on an idle page.
+  sleepWhenIdle: true,
+  // Sharper on 2x and 3x phones, where the slot would otherwise sit at DPR 1;
+  // the monitor drops it first (docs/guides/scene-dpr.md).
+  narrowSlot: true,
+  narrowDpr: 1.5,
   world: () => <World inspect={turn.frame} />,
   camera: { fov: 26, position: [0, 6, 10] },
   // The project page's section plane clips its piece.

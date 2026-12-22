@@ -1,7 +1,10 @@
 export type LabStatus = "live" | "in-progress" | "archived";
 
+/** Every experiment's slug. Each needs a scene in `components/lab/experiments`. */
+export type LabSlug = "signature-field";
+
 export type LabExperiment = {
-  slug: string;
+  slug: LabSlug;
   title: string;
   /** One line; used on the index and as the page's meta description. */
   description: string;
@@ -15,7 +18,7 @@ export type LabExperiment = {
 };
 
 /** Every experiment under /lab, newest first. Each slug needs a scene in `components/lab/experiments`. */
-export const labExperiments = [
+export const labExperiments: readonly LabExperiment[] = [
   {
     slug: "signature-field",
     title: "Signature field",
@@ -28,9 +31,7 @@ export const labExperiments = [
       "The word “hemant” drawn as a field of particles that settle into the letters and ripple away from your pointer.",
     hint: "Move your pointer over the word. On a touch screen, tap it or drag sideways.",
   },
-] as const satisfies readonly LabExperiment[];
-
-export type LabSlug = (typeof labExperiments)[number]["slug"];
+];
 
 export function getLabExperiment(slug: string) {
   return labExperiments.find((experiment) => experiment.slug === slug);

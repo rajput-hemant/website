@@ -196,11 +196,12 @@ let tilting = false;
 /** Device tilt as a small orbit offset; call from a user gesture (iOS asks permission). */
 export async function enableTilt(): Promise<boolean> {
   if (tilting) return true;
-  const Orientation = globalThis.DeviceOrientationEvent as
+  // `requestPermission` is iOS Safari only, missing from the DOM types.
+  const Orientation:
     | (typeof DeviceOrientationEvent & {
         requestPermission?: () => Promise<string>;
       })
-    | undefined;
+    | undefined = globalThis.DeviceOrientationEvent;
   if (!Orientation) return false;
   try {
     if (

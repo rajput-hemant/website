@@ -31,7 +31,9 @@ function ensureRenderer(tier: LiveTier) {
   });
   renderer.setClearColor(0x000000, 0);
   const world = createWorld(renderer);
-  startClock((time) => world.frame(size.width, size.height, time));
+  startClock((time) => world.frame(size.width, size.height, time), {
+    sleep: true,
+  });
   return { renderer, canvas };
 }
 

@@ -2,6 +2,8 @@
 
 import * as React from "react";
 
+import { isRecord } from "@/lib/guards";
+
 /**
  * The sender's own messages that are waiting for moderation, kept in this
  * browser only so they can be shown in place until they are published.
@@ -23,8 +25,8 @@ const CHANGE_EVENT = "hr:ask-pending";
 const none: PendingMessage[] = [];
 
 function isPendingMessage(value: unknown): value is PendingMessage {
-  if (typeof value !== "object" || value === null) return false;
-  const entry = value as Record<string, unknown>;
+  if (!isRecord(value)) return false;
+  const entry = value;
   return (
     typeof entry.slug === "string" &&
     typeof entry.body === "string" &&

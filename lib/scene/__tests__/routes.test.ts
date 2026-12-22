@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { isRouteIn } from "../routes";
 
-const poses = { home: 1, projects: 2 } as const;
+const poses = { home: 1, projects: 2 };
 
 describe("isRouteIn", () => {
   it("accepts the table's own routes", () => {

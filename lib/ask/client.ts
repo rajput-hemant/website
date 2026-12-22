@@ -43,6 +43,10 @@ const isObject = (value: unknown): value is Json =>
 
 const isString = (value: unknown): value is string => typeof value === "string";
 
+/** The server builds these from typed rows; only the shape is checked here. */
+const isModerationItem = (value: unknown): value is ModerationItem =>
+  isObject(value) && (value.kind === "thread" || value.kind === "reply");
+
 const isPostStatus = (value: unknown): value is PostStatus =>
   value === "pending" || value === "published";
 
@@ -55,7 +59,8 @@ const statusMessages: Record<number, string> = {
 function fieldErrorsFrom(value: unknown): ChatFieldErrors | undefined {
   if (!isObject(value)) return undefined;
   const errors: ChatFieldErrors = {};
-  for (const field of ["body", "name"] as const) {
+  const fields: readonly ChatField[] = ["body", "name"];
+  for (const field of fields) {
     const messages = value[field];
     if (Array.isArray(messages) && messages.every(isString)) {
       errors[field] = messages;
@@ -155,7 +160,7 @@ export function signOut() {
 export function getModeration() {
   return request("/api/ask/moderation", { method: "GET" }, (data) =>
     data.ok === true && Array.isArray(data.items)
-      ? { items: data.items as ModerationItem[] }
+      ? { items: data.items.filter(isModerationItem) }
       : null
   );
 }
