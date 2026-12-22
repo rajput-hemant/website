@@ -6,11 +6,14 @@ import * as React from "react";
 const MAX = 16;
 
 /**
- * Tilts its child in 3D toward the pointer, or under a finger dragged
- * across it, and lays it back on leave. The angles are written as CSS
- * variables straight to the element: no React render, no frame loop, so a
- * still page does nothing. With motion off it holds a fixed three-quarter
- * tilt, so the relief still reads.
+ * Tilts its child in 3D toward the pointer, and lays it back on leave. On
+ * touch, a sideways drag turns it (`touch-action: pan-y`, so a vertical
+ * swipe always scrolls the page), and while it is on screen scrolling
+ * rocks it gently forward and back with its place in the viewport. The
+ * angles are written as CSS variables straight to the element: no React
+ * render, no frame loop, so a still page does nothing (scroll events only
+ * arrive while the page moves). With motion off it holds a fixed
+ * three-quarter tilt, so the relief still reads.
  */
 export function Tilt({
   className,
@@ -50,16 +53,44 @@ export function Tilt({
       if (still()) set(0.35, -0.3);
       else set(0, 0);
     };
+    // Touch: the scroll position rocks the patch while it is in view.
+    const coarse = matchMedia("(pointer: coarse)");
+    let dragging = false;
+    const scrolled = () => {
+      if (dragging || still()) return;
+      const r = el.getBoundingClientRect();
+      const c = ((r.top + r.height / 2) / innerHeight) * 2 - 1;
+      set(0.25, Math.max(-1, Math.min(1, c)) * 0.7);
+    };
+    const seen = new IntersectionObserver(([entry]) => {
+      if (entry?.isIntersecting && coarse.matches) {
+        window.addEventListener("scroll", scrolled, { passive: true });
+        scrolled();
+      } else window.removeEventListener("scroll", scrolled);
+    });
+    seen.observe(el);
+    const down = (e: PointerEvent) => {
+      if (e.pointerType === "touch") dragging = true;
+    };
+    const up = () => {
+      dragging = false;
+      if (coarse.matches) scrolled();
+      else rest();
+    };
     rest();
+    el.addEventListener("pointerdown", down);
     el.addEventListener("pointermove", move);
-    el.addEventListener("pointerleave", rest);
-    el.addEventListener("pointercancel", rest);
-    el.addEventListener("pointerup", rest);
+    el.addEventListener("pointerleave", up);
+    el.addEventListener("pointercancel", up);
+    el.addEventListener("pointerup", up);
     return () => {
+      seen.disconnect();
+      window.removeEventListener("scroll", scrolled);
+      el.removeEventListener("pointerdown", down);
       el.removeEventListener("pointermove", move);
-      el.removeEventListener("pointerleave", rest);
-      el.removeEventListener("pointercancel", rest);
-      el.removeEventListener("pointerup", rest);
+      el.removeEventListener("pointerleave", up);
+      el.removeEventListener("pointercancel", up);
+      el.removeEventListener("pointerup", up);
     };
   }, []);
   return (
