@@ -10,8 +10,8 @@ import { ThemeToggle } from "./theme-toggle";
 
 /**
  * The top rail of the sheet: the maker and the unit's designation, the four
- * numbered sections, then Resume, search, the finish switch and Customize.
- * Below lg the sections drop to their own row.
+ * sections as the unit's function keys, then Resume, search, the finish
+ * switch and Customize. Below lg the keys drop to their own row.
  */
 export async function SiteHeader() {
   const site = await getSiteIdentity();
@@ -21,7 +21,7 @@ export async function SiteHeader() {
       style={{ viewTransitionName: "site-header" }}
       className="relative z-20 border-b border-line bg-ground"
     >
-      <div className="mx-auto grid max-w-[96rem] grid-cols-[1fr_auto] items-center gap-x-4 px-gutter lg:h-16 lg:grid-cols-[1fr_auto_1fr]">
+      <div className="mx-auto grid max-w-[96rem] grid-cols-[1fr_auto] items-center gap-x-4 px-gutter lg:h-[4.5rem] lg:grid-cols-[1fr_auto_1fr]">
         <Link
           href="/"
           className="flex min-h-14 items-center gap-3 justify-self-start leading-none"
@@ -38,9 +38,9 @@ export async function SiteHeader() {
         </Link>
         <nav
           aria-label="Primary"
-          className="col-span-2 row-start-2 -mx-gutter overflow-x-auto border-t border-line px-gutter lg:col-span-1 lg:col-start-2 lg:row-start-1 lg:mx-0 lg:overflow-visible lg:border-0 lg:px-0"
+          className="col-span-2 row-start-2 -mx-gutter border-t border-line px-gutter py-2 lg:col-span-1 lg:col-start-2 lg:row-start-1 lg:mx-0 lg:border-0 lg:px-0 lg:py-0"
         >
-          <NavLinks className="justify-between gap-3 sm:justify-start sm:gap-8" />
+          <NavLinks />
         </nav>
         <div className="-mr-2 flex items-center gap-1 justify-self-end lg:col-start-3 lg:row-start-1">
           <Link
