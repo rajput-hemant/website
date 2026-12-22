@@ -28,3 +28,18 @@ export function subscribeEnlarger(listener: () => void) {
     listeners.delete(listener);
   };
 }
+
+/**
+ * The head height, 0 to 100, for a pointer at `y` on a column whose top is
+ * `top` and whose travel is `travel` px: the top of the column is all the
+ * way up. Clamped, and rounded to whole steps like the range input.
+ */
+export function heightAt(y: number, top: number, travel: number) {
+  if (travel <= 0) return 0;
+  const up = 1 - (y - top) / travel;
+  return Math.round(Math.min(1, Math.max(0, up)) * 100);
+}
+
+/** What a screen reader hears for a head height (0 to 100). */
+export const enlargerText = (value: number) =>
+  `Head ${value}% up, print ${enlargement(value / 100).toFixed(1)} times`;

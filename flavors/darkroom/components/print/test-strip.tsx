@@ -1,8 +1,6 @@
-"use client";
-
 import { cn, cssVars } from "@/flavors/darkroom/lib/utils";
 
-import { useSectionProgress } from "@/components/semantic/showcase/use-section-progress";
+import { LazyStripProgress } from "./lazy-strip-progress";
 
 export type Exposure = { id: string; label: string };
 
@@ -10,7 +8,9 @@ export type Exposure = { id: string; label: string };
  * The project's story as a test strip: one exposure per section across the
  * top, lightest to darkest, as a strip is stepped under the enlarger. The
  * section being read is the correct exposure, circled in wax. Each step is
- * a link to its section, so the strip is also the page's contents.
+ * a link to its section, so the strip is also the page's contents. The
+ * strip is server-rendered with the first exposure marked; which section is
+ * being read is followed by a small layer loaded after the page.
  */
 export function TestStrip({
   exposures,
@@ -19,7 +19,6 @@ export function TestStrip({
   exposures: readonly Exposure[];
   className?: string;
 }) {
-  const { index } = useSectionProgress(exposures.map((step) => step.id));
   const last = Math.max(1, exposures.length - 1);
   return (
     <nav
@@ -32,7 +31,7 @@ export function TestStrip({
           <li key={step.id} className="min-w-0">
             <a
               href={`#${step.id}`}
-              aria-current={i === Math.max(0, index) ? "step" : undefined}
+              aria-current={i === 0 ? "step" : undefined}
               style={cssVars({
                 "--density": (0.08 + (i / last) * 0.62).toFixed(2),
               })}
@@ -61,6 +60,7 @@ export function TestStrip({
           </li>
         ))}
       </ol>
+      <LazyStripProgress ids={exposures.map((step) => step.id)} />
     </nav>
   );
 }
