@@ -4,8 +4,6 @@ import { notFound } from "next/navigation";
 import { Feed } from "@/flavors/ebru/components/ask/feed";
 import { Pagination } from "@/flavors/ebru/components/ask/pagination";
 import { Page } from "@/flavors/ebru/components/site/page";
-import { Container } from "@/flavors/ebru/components/ui/container";
-import { PageHeader } from "@/flavors/ebru/components/ui/page-header";
 
 import {
   askListMetadata,
@@ -40,30 +38,34 @@ export default async function AskListPage({
   return (
     <Page>
       <OwnerProvider>
-        <PageHeader
-          part="Correspondence"
-          title="Earlier questions"
-          lede={
-            <>
-              Older threads, latest activity first. Something to say?{" "}
-              <Link
-                href="/ask"
-                className="underline decoration-accent underline-offset-[0.2em]"
-              >
-                Ask a question
-              </Link>
-              .
-            </>
-          }
-          meta={[{ label: "Page", value: `${page} of ${pageCount}` }]}
-        />
-        <Container className="mt-12">
-          <Feed
-            threads={items}
-            startNumber={total - (page - 1) * ASK_PAGE_SIZE}
-          />
-          <Pagination page={page} pageCount={pageCount} className="mt-10" />
-        </Container>
+        <div className="eb-figure pt-[clamp(1.5rem,0.5rem+3vw,3.5rem)]">
+          <header className="flex flex-wrap items-end justify-between gap-4 border-b-2 border-ink pb-4">
+            <div>
+              <p className="label">Correspondence · the letter file</p>
+              <h1 className="mt-3 text-title">Earlier questions</h1>
+              <p className="mt-3 max-w-[48ch] text-soft">
+                Older threads, latest activity first. Something to say?{" "}
+                <Link
+                  href="/ask"
+                  className="underline decoration-accent underline-offset-[0.2em]"
+                >
+                  Ask a question
+                </Link>
+                .
+              </p>
+            </div>
+            <p className="label">
+              Bundle {page} of {pageCount}
+            </p>
+          </header>
+          <div className="mt-10">
+            <Feed
+              threads={items}
+              startNumber={total - (page - 1) * ASK_PAGE_SIZE}
+            />
+            <Pagination page={page} pageCount={pageCount} className="mt-10" />
+          </div>
+        </div>
       </OwnerProvider>
     </Page>
   );

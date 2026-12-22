@@ -1,10 +1,7 @@
 import type { Metadata } from "next";
 import { Endpaper } from "@/flavors/ebru/components/book/endpaper";
 import { Page } from "@/flavors/ebru/components/site/page";
-import { Container } from "@/flavors/ebru/components/ui/container";
 import { linkClass } from "@/flavors/ebru/components/ui/link-class";
-import { PageHeader } from "@/flavors/ebru/components/ui/page-header";
-import { SectionHead } from "@/flavors/ebru/components/ui/section-head";
 import { pad2 } from "@/flavors/ebru/lib/collection";
 
 import { sitePage } from "@/content/site";
@@ -21,121 +18,109 @@ export function generateMetadata(): Promise<Metadata> {
   return pageMetadata(page);
 }
 
-/** In the studio: what is in hand now, then every dated entry in the log, by year. */
+/**
+ * Now as the bench: what is in hand is a row of tickets pinned along a
+ * marbled board, and the log is the bench book, a ledger kept by year with
+ * its years as thumb tabs down the margin.
+ */
 export default async function NowPage() {
   const [now, changelog] = await Promise.all([getNow(), getChangelog()]);
   const years = groupByYear(changelog);
 
   return (
     <Page>
-      <PageHeader
-        aside={<Endpaper binding="now" className="lg:mt-10" />}
-        part="Field notes"
-        title={page.title}
-        lede={page.description}
-        meta={[
-          { label: "Updated", value: formatDate(now.updatedAt) },
-          { label: "Log entries", value: changelog.length },
-        ]}
-      />
+      <div className="eb-figure pt-[clamp(1.5rem,0.5rem+3vw,3.5rem)]">
+        <header className="grid gap-x-12 gap-y-4 md:grid-cols-[minmax(0,1fr)_auto] md:items-end">
+          <div>
+            <p className="label">On the bench</p>
+            <h1 className="mt-4 text-title">{page.title}</h1>
+            <p className="mt-4 max-w-[44ch] text-soft">{page.description}</p>
+          </div>
+          <p className="label md:text-right">
+            Updated{" "}
+            <time dateTime={now.updatedAt}>{formatDate(now.updatedAt)}</time>
+          </p>
+        </header>
 
-      <Container
-        as="section"
-        aria-labelledby="line-heading"
-        className="mt-section"
-      >
-        <SectionHead id="line-heading" kicker="Currently" title="In hand" />
-        <ol className="mt-8 grid gap-x-10 sm:grid-cols-2">
-          {now.items.map((item, i) => (
-            <li
-              key={item.text}
-              className="grid grid-cols-[3rem_minmax(0,1fr)] items-baseline gap-3 border-b border-line py-5"
-            >
-              <span aria-hidden className="text-sm text-soft figures">
-                {pad2(i + 1)}
-              </span>
-              <p className="text-lead">
-                {item.link ? (
-                  <a {...hrefProps(item.link)} className={linkClass}>
-                    {item.text}
-                  </a>
-                ) : (
-                  item.text
-                )}
-              </p>
-            </li>
-          ))}
-        </ol>
-      </Container>
+        <section aria-labelledby="hand-heading" className="eb-bench mt-12">
+          <Endpaper binding="now" className="eb-bench-board" />
+          <h2 id="hand-heading" className="sr-only">
+            In hand
+          </h2>
+          <ol className="eb-bench-tickets">
+            {now.items.map((item, i) => (
+              <li key={item.text} className="eb-bench-ticket">
+                <span className="eb-ticket-no">In hand, {pad2(i + 1)}</span>
+                <p className="mt-1.5 text-lead leading-snug">
+                  {item.link ? (
+                    <a {...hrefProps(item.link)} className={linkClass}>
+                      {item.text}
+                    </a>
+                  ) : (
+                    item.text
+                  )}
+                </p>
+              </li>
+            ))}
+          </ol>
+        </section>
 
-      <Container
-        as="section"
-        id="log"
-        aria-labelledby="log-heading"
-        className="mt-section scroll-mt-8"
-      >
-        <SectionHead
-          id="log-heading"
-          kicker="Dated entries, by year"
-          title="Log"
-          action={
-            <nav aria-label="Years" className="flex flex-wrap gap-x-4">
+        <section
+          id="log"
+          aria-labelledby="log-heading"
+          className="eb-ledger mt-section scroll-mt-8"
+        >
+          <div className="eb-ledger-margin">
+            <h2 id="log-heading" className="text-h2">
+              The bench book
+            </h2>
+            <p className="mt-2 text-sm text-soft">
+              {changelog.length} dated entries, newest first.
+            </p>
+            <nav aria-label="Years" className="eb-tabs mt-6">
               {years.map((year) => (
-                <a
-                  key={year.year}
-                  href={`#log-${year.year}`}
-                  className={`inline-flex min-h-11 items-center font-medium ${linkClass}`}
-                >
+                <a key={year.year} href={`#log-${year.year}`}>
                   {year.year}
                 </a>
               ))}
             </nav>
-          }
-        />
-        <div data-scene-section>
-          {years.map((year) => (
-            <section
-              key={year.year}
-              aria-labelledby={`log-${year.year}`}
-              className="grid gap-x-6 border-b border-line-strong md:grid-cols-[8rem_minmax(0,1fr)]"
-            >
-              <h3
-                id={`log-${year.year}`}
-                className="scroll-mt-8 pt-4 text-h3 figures"
+          </div>
+          <div data-scene-section className="min-w-0">
+            {years.map((year) => (
+              <section
+                key={year.year}
+                aria-labelledby={`log-${year.year}`}
+                className="eb-ledger-year"
               >
-                {year.year}
-              </h3>
-              <ol>
-                {year.entries.map((entry) => (
-                  <li
-                    key={entry.id}
-                    className="grid gap-x-5 gap-y-1 border-b border-line py-4 last:border-b-0 sm:grid-cols-[6rem_minmax(0,1fr)_7rem] sm:items-baseline"
-                  >
-                    <time
-                      dateTime={entry.date}
-                      className="text-sm text-soft figures"
-                    >
-                      {formatShortDate(entry.date)}
-                    </time>
-                    <p className="leading-snug">
-                      {entry.link ? (
-                        <a {...hrefProps(entry.link)} className={linkClass}>
-                          {entry.text}
-                        </a>
-                      ) : (
-                        entry.text
-                      )}
-                    </p>
-                    <span className="label sm:text-right">
-                      {updateCategoryLabels[entry.category]}
-                    </span>
-                  </li>
-                ))}
-              </ol>
-            </section>
-          ))}
-        </div>
-      </Container>
+                <h3 id={`log-${year.year}`} className="eb-ledger-year-head">
+                  {year.year}
+                </h3>
+                <ol>
+                  {year.entries.map((entry) => (
+                    <li key={entry.id} className="eb-ledger-row">
+                      <time dateTime={entry.date} className="figures">
+                        {formatShortDate(entry.date)}
+                      </time>
+                      <p className="leading-snug">
+                        {entry.link ? (
+                          <a {...hrefProps(entry.link)} className={linkClass}>
+                            {entry.text}
+                          </a>
+                        ) : (
+                          entry.text
+                        )}
+                      </p>
+                      <span className="label">
+                        {updateCategoryLabels[entry.category]}
+                      </span>
+                    </li>
+                  ))}
+                </ol>
+              </section>
+            ))}
+          </div>
+        </section>
+      </div>
     </Page>
   );
 }

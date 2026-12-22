@@ -6,9 +6,6 @@ import { Pagination } from "@/flavors/ebru/components/ask/pagination";
 import { PendingThreads } from "@/flavors/ebru/components/ask/pending";
 import { Endpaper } from "@/flavors/ebru/components/book/endpaper";
 import { Page } from "@/flavors/ebru/components/site/page";
-import { Container } from "@/flavors/ebru/components/ui/container";
-import { PageHeader } from "@/flavors/ebru/components/ui/page-header";
-import { SectionHead } from "@/flavors/ebru/components/ui/section-head";
 
 import { loadAskList } from "@/lib/ask/pages/load";
 import { askMetadata } from "@/lib/ask/pages/metadata";
@@ -25,7 +22,11 @@ export function generateMetadata(): Promise<Metadata> {
   });
 }
 
-/** Correspondence: every letter in the order it arrived, each answer set beneath it. */
+/**
+ * Ask as the marbler's correspondence: a sheet of letter paper with a
+ * marbled head to write on, a postscript on how letters are answered,
+ * and below it the letters received, each with its answer beneath.
+ */
 export default async function AskPage() {
   const site = await getSiteIdentity();
   const { items, total, pageCount } = await loadAskList(1);
@@ -33,48 +34,35 @@ export default async function AskPage() {
   return (
     <Page>
       <OwnerProvider>
-        <PageHeader
-          aside={<Endpaper binding="ask" className="lg:mt-10" />}
-          part="Correspondence"
-          title="Ask"
-          lede="Curious about something I built, how I work, or anything else? Write a letter, or answer one already here."
-          meta={[
-            { label: "Letters", value: total },
-            {
-              label: "Feed",
-              value: (
-                <a
-                  href="/ask/feed.xml"
-                  className="underline decoration-accent underline-offset-[0.2em]"
-                >
-                  RSS
-                </a>
-              ),
-            },
-          ]}
-        />
-
-        <Container
-          as="section"
-          id="start"
-          aria-label="Ask a question"
-          className="mt-section scroll-mt-8"
-        >
-          <div className="grid gap-8 lg:grid-cols-12 lg:items-start">
-            <Composer
-              handle={site.handle}
-              label="Ask a question"
-              placeholder="Write your letter…"
-              expandedPlaceholder="A question, a thought, or just hello."
-              collapsible
-              className="lg:col-span-8"
-            />
-            <aside
-              aria-labelledby="how-heading"
-              className="border-t border-line-strong pt-4 lg:col-span-4"
+        <div className="eb-figure pt-[clamp(1.5rem,0.5rem+3vw,3.5rem)]">
+          <div className="eb-desk">
+            <section
+              id="start"
+              aria-labelledby="ask-heading"
+              className="eb-letter scroll-mt-8"
             >
-              <h2 id="how-heading" className="label">
-                How it works
+              <Endpaper binding="ask" className="eb-letterhead" />
+              <p className="label">Correspondence</p>
+              <h1 id="ask-heading" className="mt-3 text-title">
+                Ask
+              </h1>
+              <p className="mt-3 max-w-[44ch] text-lead text-soft">
+                Curious about something I built, how I work, or anything else?
+                Write a letter, or answer one already here.
+              </p>
+              <Composer
+                handle={site.handle}
+                label="Ask a question"
+                placeholder="Write your letter…"
+                expandedPlaceholder="A question, a thought, or just hello."
+                collapsible
+                className="mt-8"
+              />
+              <ModerationStrip className="mt-6" />
+            </section>
+            <aside aria-labelledby="how-heading" className="eb-postscript">
+              <h2 id="how-heading" className="caption text-h3 italic">
+                P.S. How letters are answered
               </h2>
               <ol className="mt-3 grid gap-2 text-sm leading-snug text-soft">
                 <li>1. Every note is read by hand before it appears.</li>
@@ -83,28 +71,34 @@ export default async function AskPage() {
                   3. Once approved, a question and its replies are public.
                 </li>
               </ol>
+              <p className="mt-4 label">
+                {total} {total === 1 ? "letter" : "letters"} kept ·{" "}
+                <a
+                  href="/ask/feed.xml"
+                  className="underline decoration-accent underline-offset-[0.2em]"
+                >
+                  RSS
+                </a>
+              </p>
             </aside>
           </div>
-          <ModerationStrip className="mt-8" />
-        </Container>
 
-        <Container
-          as="section"
-          aria-labelledby="requests-heading"
-          className="mt-section"
-        >
-          <SectionHead
-            id="requests-heading"
-            kicker="Received"
-            title="Latest questions"
-            aside={total > 0 ? `${total} letters` : undefined}
-          />
-          <div className="mt-8">
-            <PendingThreads publishedSlugs={items.map((item) => item.slug)} />
-            <Feed threads={items} startNumber={total} />
-            <Pagination page={1} pageCount={pageCount} className="mt-10" />
-          </div>
-        </Container>
+          <section aria-labelledby="requests-heading" className="mt-section">
+            <div className="flex flex-wrap items-baseline justify-between gap-4 border-b-2 border-ink pb-3">
+              <h2 id="requests-heading" className="text-h2">
+                Letters received
+              </h2>
+              {total > 0 ? (
+                <p className="label">Newest first, {total} in all</p>
+              ) : null}
+            </div>
+            <div className="mt-8">
+              <PendingThreads publishedSlugs={items.map((item) => item.slug)} />
+              <Feed threads={items} startNumber={total} />
+              <Pagination page={1} pageCount={pageCount} className="mt-10" />
+            </div>
+          </section>
+        </div>
       </OwnerProvider>
     </Page>
   );

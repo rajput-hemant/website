@@ -3,10 +3,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requestLabel } from "@/flavors/ebru/components/ask/labels";
 import { Thread } from "@/flavors/ebru/components/ask/thread";
+import { Endpaper } from "@/flavors/ebru/components/book/endpaper";
 import { Page } from "@/flavors/ebru/components/site/page";
-import { Container } from "@/flavors/ebru/components/ui/container";
 import { actionLinkClass } from "@/flavors/ebru/components/ui/link-class";
-import { PageHeader } from "@/flavors/ebru/components/ui/page-header";
 
 import { visitorName } from "@/lib/ask/format";
 import { questionMetadata, questionStaticParams } from "@/lib/ask/pages/load";
@@ -49,30 +48,29 @@ export default async function QuestionPage({
   return (
     <Page>
       <OwnerProvider>
-        <PageHeader
-          part={label}
-          title={
-            question.by === "owner"
-              ? `A note from ${site.handle}`
-              : `A question from ${visitorName(question.authorName)}`
-          }
-          meta={[
-            {
-              label: "Asked",
-              value: (
-                <time dateTime={question.submittedAt}>
-                  {formatTimestamp(question.submittedAt)}
-                </time>
-              ),
-            },
-            { label: "Replies", value: repliesLabel(question.replies.length) },
-          ]}
-        />
-        <Container className="mt-12 max-w-[64rem]">
-          <div className="border-t border-line-strong pt-8">
-            <Thread thread={question} label={label} standalone />
-          </div>
-          <footer className="mt-16 flex flex-wrap items-center justify-between gap-4 border-t border-line-strong pt-5">
+        <div className="eb-figure pt-[clamp(1.5rem,0.5rem+3vw,3.5rem)]">
+          <article
+            aria-labelledby="letter-heading"
+            className="eb-letter mx-auto max-w-[56rem]"
+          >
+            <Endpaper binding="ask" className="eb-letterhead" />
+            <p className="label">
+              Correspondence · {label} ·{" "}
+              <time dateTime={question.submittedAt}>
+                {formatTimestamp(question.submittedAt)}
+              </time>{" "}
+              · {repliesLabel(question.replies.length)}
+            </p>
+            <h1 id="letter-heading" className="mt-3 text-h2">
+              {question.by === "owner"
+                ? `A note from ${site.handle}`
+                : `A question from ${visitorName(question.authorName)}`}
+            </h1>
+            <div className="mt-8 border-t border-line-strong pt-8">
+              <Thread thread={question} label={label} standalone />
+            </div>
+          </article>
+          <footer className="mx-auto mt-12 flex max-w-[56rem] flex-wrap items-center justify-between gap-4">
             <Link href="/ask" className={actionLinkClass}>
               ← All correspondence
             </Link>
@@ -80,7 +78,7 @@ export default async function QuestionPage({
               Ask another question
             </Link>
           </footer>
-        </Container>
+        </div>
       </OwnerProvider>
     </Page>
   );

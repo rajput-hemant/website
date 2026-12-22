@@ -1,10 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Endpaper } from "@/flavors/ebru/components/book/endpaper";
 import { posters } from "@/flavors/ebru/components/lab/experiments";
 import { Page } from "@/flavors/ebru/components/site/page";
-import { Container } from "@/flavors/ebru/components/ui/container";
-import { PageHeader } from "@/flavors/ebru/components/ui/page-header";
 import { pad2 } from "@/flavors/ebru/lib/collection";
 
 import { labExperiments } from "@/content/lab";
@@ -18,49 +15,74 @@ export function generateMetadata(): Promise<Metadata> {
   return pageMetadata(page);
 }
 
-/** Studies: each experiment runs on its own page; the index shows static posters only. */
+/** The trial board keeps at least this many trays, the rest skimmed and waiting. */
+const TRAYS = 3;
+
+/**
+ * The lab as the trial board: a marbler tries a new size or a new comb in
+ * a small tray before a real sheet. Each experiment is a trial in its own
+ * tray, numbered on a tab, opening on its own page; trays not yet used
+ * stand skimmed and empty.
+ */
 export default function LabPage() {
+  const empty = Math.max(0, TRAYS - labExperiments.length);
   return (
     <Page>
-      <PageHeader
-        aside={<Endpaper binding="lab" className="lg:mt-10" />}
-        part="Experiments"
-        title={page.title}
-        lede={page.description}
-        meta={[{ label: "Studies", value: labExperiments.length }]}
-      />
-      <Container className="mt-section">
-        <ul className="grid gap-10 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="eb-figure pt-[clamp(1.5rem,0.5rem+3vw,3.5rem)]">
+        <header className="grid gap-x-12 gap-y-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-end">
+          <div>
+            <p className="label">Trials</p>
+            <h1 className="mt-4 text-title">{page.title}</h1>
+          </div>
+          <p className="max-w-[44ch] text-soft">
+            {page.description} The board shows them still.
+          </p>
+        </header>
+        <ul aria-label="Trials" className="eb-trials mt-12">
           {labExperiments.map((experiment, i) => {
             const Poster = posters[experiment.slug];
             return (
-              <li key={experiment.slug}>
+              <li key={experiment.slug} className="eb-trial">
                 <Link href={`/lab/${experiment.slug}`} className="group block">
-                  <div className="border border-line p-2">
-                    <div className="aspect-video overflow-hidden ring-accent transition-shadow duration-(--duration-ui) fine:group-hover:ring-2">
+                  <span className="eb-trial-tab">
+                    Trial {pad2(i + 1)} · {experiment.year}
+                  </span>
+                  <span className="eb-trial-tray">
+                    <span className="eb-trial-poster">
                       <Poster />
-                    </div>
-                  </div>
-                  <div className="flex items-center justify-between gap-3 pt-3">
-                    <span className="label">
-                      Study {pad2(i + 1)} · {experiment.year}
+                    </span>
+                  </span>
+                  <span className="mt-4 flex items-baseline justify-between gap-3">
+                    <span className="text-h3 underline decoration-transparent underline-offset-[0.2em] fine:group-hover:decoration-accent">
+                      {experiment.title}
                     </span>
                     <span className="label">
                       {labStatusLabels[experiment.status]}
                     </span>
-                  </div>
-                  <h2 className="pt-2 text-h3 underline decoration-transparent underline-offset-[0.2em] fine:group-hover:decoration-accent">
-                    {experiment.title}
-                  </h2>
-                  <p className="pt-1.5 text-sm text-soft">
+                  </span>
+                  <span className="mt-1.5 block text-sm text-soft">
                     {experiment.description}
-                  </p>
+                  </span>
                 </Link>
               </li>
             );
           })}
+          {Array.from({ length: empty }, (_, i) => (
+            <li
+              key={`empty-${i}`}
+              aria-hidden
+              className="eb-trial eb-trial-empty"
+            >
+              <span className="eb-trial-tab">
+                Trial {pad2(labExperiments.length + i + 1)}
+              </span>
+              <span className="eb-trial-tray">
+                <span className="eb-trial-clean">Size skimmed, waiting</span>
+              </span>
+            </li>
+          ))}
         </ul>
-      </Container>
+      </div>
     </Page>
   );
 }

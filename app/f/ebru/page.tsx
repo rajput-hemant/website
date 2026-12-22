@@ -8,7 +8,6 @@ import {
   actionLinkClass,
   quietLinkClass,
 } from "@/flavors/ebru/components/ui/link-class";
-import { SectionHead } from "@/flavors/ebru/components/ui/section-head";
 import { Chronology } from "@/flavors/ebru/components/work/chronology";
 import {
   capital,
@@ -93,17 +92,18 @@ export default async function HomePage() {
         aria-labelledby="samples-heading"
         className="mt-section"
       >
-        <SectionHead
-          id="samples-heading"
-          kicker={count > 0 ? `Samples 01 to ${pad2(count)}` : "No samples yet"}
-          title="The samples"
-          aside={<span>{yearSpan(c)}</span>}
-          action={
-            <Link href="/projects" className={actionLinkClass}>
-              How a sheet is made
-            </Link>
-          }
-        />
+        <div className="eb-shelf-head">
+          <p className="label">
+            {count > 0 ? `Samples 01 to ${pad2(count)}` : "No samples yet"} ·{" "}
+            {yearSpan(c)}
+          </p>
+          <h2 id="samples-heading" className="text-h2">
+            The samples
+          </h2>
+          <Link href="/projects" className={actionLinkClass}>
+            Spread them as a fan
+          </Link>
+        </div>
         <p className="mt-6 max-w-[60ch] text-soft">
           {capital(plural(count, "sheet"))}, one for every project, each pulled
           from the size and pasted into the book with its pots beside it. A
@@ -122,16 +122,15 @@ export default async function HomePage() {
         aria-labelledby="chronology-heading"
         className="print-keep mt-section"
       >
-        <SectionHead
-          id="chronology-heading"
-          kicker="The marbler"
-          title="Experience"
-          action={
-            <Link href="/work" className={actionLinkClass}>
-              Every role in full
-            </Link>
-          }
-        />
+        <div className="eb-shelf-head">
+          <p className="label">The marbler</p>
+          <h2 id="chronology-heading" className="text-h2">
+            Experience
+          </h2>
+          <Link href="/work" className={actionLinkClass}>
+            The drying line, in full
+          </Link>
+        </div>
         <Chronology
           roles={experience}
           today={new Date()}

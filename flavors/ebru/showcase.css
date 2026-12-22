@@ -397,22 +397,33 @@
   }
 
   /* The link is the whole blade; its name runs up the margin, as a fan deck's chips are lettered. */
+  /*
+   * The link is the blade's tip, the part a closed fan still shows; its
+   * name runs on down the exposed edge, and that strip is the link too. The
+   * rest of a blade answers through the fan's own hand (fan-hand.tsx).
+   */
   .eb-blade-link {
     position: absolute;
-    inset: 0;
+    inset: 0 0 auto;
+    height: calc(var(--L) * 0.26);
     z-index: 2;
     display: block;
-    border-radius: inherit;
+    border-radius: 0.2rem 0.2rem 0 0;
     color: var(--color-ticket-ink);
-    outline-offset: 2px;
+    outline: none;
+  }
+
+  .eb-blade:has(.eb-blade-link:focus-visible) .eb-blade-face {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 3px;
   }
 
   .eb-blade-name {
     position: absolute;
     left: 0;
     width: 34%;
-    top: 9%;
-    bottom: 24%;
+    top: calc(var(--L) * 0.09);
+    height: calc(var(--L) * 0.67);
     display: flex;
     align-items: center;
     /* Turned, the end of the line is at the tip: the part a fan shows. */
@@ -618,7 +629,7 @@
   }
 
   .eb-step {
-    min-height: 62svh;
+    min-height: 52svh;
     padding-block: 2.5rem 3rem;
     border-top: 1px solid var(--color-line-strong);
     scroll-margin-top: 14rem;
@@ -630,7 +641,7 @@
 
   @media (width >= 64rem) {
     .eb-step {
-      min-height: 78svh;
+      min-height: 66svh;
       scroll-margin-top: 2rem;
     }
   }
@@ -688,4 +699,644 @@
 ::view-transition-group(.eb-lay) {
   animation-duration: 520ms;
   animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@layer components {
+  /* ---- The recipe book (About) ---- */
+
+  .eb-book {
+    display: grid;
+    justify-items: center;
+    gap: clamp(2rem, 1rem + 3vw, 4rem);
+    padding: clamp(1.5rem, 1rem + 3vw, 4rem) var(--spacing-gutter) 0;
+  }
+
+  .eb-book-cover {
+    width: min(100%, 46rem);
+  }
+
+  .eb-contents {
+    margin-top: 2rem;
+    border-top: 1px solid var(--color-line-strong);
+  }
+
+  .eb-contents li {
+    display: flex;
+    align-items: baseline;
+    gap: 0.75rem;
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  .eb-contents a {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    font-size: var(--text-lead);
+  }
+
+  /* Leader dots to the folio, as a contents page sets them. */
+  .eb-contents li::after {
+    content: "";
+    order: 1;
+    flex: 1;
+    border-bottom: 1px dotted var(--color-line-strong);
+    translate: 0 -0.35em;
+  }
+
+  .eb-contents li > span {
+    order: 2;
+    font-family: var(--font-sans);
+    font-size: var(--text-sm);
+    color: var(--color-faint);
+  }
+
+  /*
+   * A leaf: laid paper, a hair of shadow, the paper turned a fraction off
+   * square behind the text (the words stay square, and sharp).
+   */
+  .eb-leaf {
+    position: relative;
+    isolation: isolate;
+    width: min(100%, 46rem);
+    padding: clamp(1.5rem, 1rem + 2.5vw, 3.5rem)
+      clamp(1.25rem, 0.75rem + 3vw, 4rem) clamp(3rem, 2rem + 2vw, 4.5rem);
+  }
+
+  .eb-leaf::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--color-leaf);
+    box-shadow:
+      0 0 0 1px var(--color-leaf-edge),
+      0 1px 2px var(--color-leaf-edge),
+      0 18px 40px -28px rgb(30 20 5 / 0.45);
+    rotate: -0.35deg;
+  }
+
+  .eb-leaf:nth-of-type(even)::before {
+    rotate: 0.3deg;
+  }
+
+  .eb-leaf-wide {
+    width: min(100%, 72rem);
+  }
+
+  .eb-leaf-head {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-bottom: 0.6rem;
+    border-bottom: 1px solid var(--color-line);
+    font-family: var(--font-sans);
+    font-size: var(--text-label);
+    letter-spacing: 0.11em;
+    font-stretch: 88%;
+    text-transform: uppercase;
+    color: var(--color-faint);
+  }
+
+  .eb-leaf-title {
+    margin-top: 1.75rem;
+    font-size: var(--text-h2);
+    line-height: var(--text-h2--line-height);
+  }
+
+  .eb-folio {
+    position: absolute;
+    left: 50%;
+    bottom: 1.1rem;
+    translate: -50% 0;
+    font-family: var(--font-display);
+    font-style: italic;
+    color: var(--color-faint);
+  }
+
+  /* A recipe's list: the term, a run of dots, what to use. */
+  .eb-recipe-list {
+    display: grid;
+    border-top: 1px solid var(--color-line-strong);
+  }
+
+  .eb-recipe-list > div {
+    display: grid;
+    gap: 0.15rem 1.5rem;
+    padding-block: 0.65rem;
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  @media (width >= 40rem) {
+    .eb-recipe-list > div {
+      grid-template-columns: 10rem minmax(0, 1fr);
+      align-items: baseline;
+    }
+  }
+
+  .eb-recipe-list dt {
+    font-family: var(--font-sans);
+    font-size: var(--text-label);
+    letter-spacing: 0.11em;
+    font-stretch: 88%;
+    text-transform: uppercase;
+    color: var(--color-faint);
+  }
+
+  /* The pots: a shelf of jars, each a group of skills. */
+  .eb-pots {
+    display: grid;
+    gap: 2.25rem 2rem;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr));
+  }
+
+  .eb-pot-card {
+    padding-top: 1rem;
+    border-top: 2px solid var(--pot-ink);
+  }
+
+  .eb-pot-big {
+    width: 3rem;
+    height: 2.6rem;
+  }
+
+  .eb-pot-big .eb-pot-body {
+    height: 2.1rem;
+  }
+
+  .eb-pot-big .eb-pot-ink {
+    bottom: 1.75rem;
+    height: 0.8rem;
+  }
+
+  /* The papers: a slip of each stock with its swatch torn at the edge. */
+  .eb-paper-slip {
+    display: grid;
+    grid-template-columns: 3.25rem minmax(0, 1fr);
+    gap: 1rem;
+    align-items: start;
+    padding-block: 0.9rem;
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  .eb-paper-swatch {
+    display: block;
+    aspect-ratio: 3 / 4;
+    box-shadow:
+      0 0 0 1px rgb(40 30 10 / 0.25),
+      0 2px 4px -2px rgb(40 30 10 / 0.4);
+    clip-path: polygon(
+      0 0,
+      100% 0,
+      100% 92%,
+      88% 100%,
+      70% 95%,
+      48% 100%,
+      26% 94%,
+      0 100%
+    );
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}
+
+@layer components {
+  /* ---- The drying line (Experience) ---- */
+
+  /* The line itself: a cord across the top of every row of sheets. */
+  .eb-line {
+    display: grid;
+    gap: 4.5rem 3rem;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 30rem), 1fr));
+    align-items: start;
+  }
+
+  .eb-hung {
+    position: relative;
+    scroll-margin-top: 2rem;
+    padding-top: 1.1rem;
+    transform-origin: 50% 0;
+    rotate: -0.3deg;
+    transition: rotate 700ms var(--ease-out);
+  }
+
+  .eb-hung:nth-child(even) {
+    rotate: 0.35deg;
+  }
+
+  /* The cord, running past the sheet on both sides. */
+  .eb-hung::before {
+    content: "";
+    position: absolute;
+    top: 0.55rem;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: var(--color-line-strong);
+    rotate: 0.4deg;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .eb-hung:hover {
+      rotate: 0deg;
+    }
+  }
+
+  .eb-hung:target {
+    rotate: 0deg;
+  }
+
+  /* A wooden peg at each upper corner. */
+  .eb-peg {
+    position: absolute;
+    z-index: 2;
+    top: 0;
+    width: 0.55rem;
+    height: 1.9rem;
+    border-radius: 0.2rem;
+    background: linear-gradient(90deg, #9b7a4b, #d2b27c 45%, #8c6a3c);
+    box-shadow: 0 2px 3px rgb(30 20 5 / 0.35);
+  }
+
+  .eb-peg-left {
+    left: 12%;
+  }
+
+  .eb-peg-right {
+    right: 12%;
+  }
+
+  .eb-hung-sheet {
+    position: relative;
+    display: block;
+    aspect-ratio: 10 / 3;
+    box-shadow:
+      0 0 0 1px rgb(40 30 10 / 0.2),
+      0 6px 14px -8px rgb(30 20 5 / 0.45);
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .eb-hung-leaf {
+    padding: 1.5rem clamp(1.1rem, 0.6rem + 2vw, 2rem) 1.75rem;
+    background: var(--color-leaf);
+    box-shadow:
+      0 0 0 1px var(--color-leaf-edge),
+      0 14px 30px -24px rgb(30 20 5 / 0.45);
+  }
+
+  .eb-highlights {
+    display: grid;
+    gap: 0.6rem;
+  }
+
+  .eb-highlights li {
+    display: grid;
+    grid-template-columns: 1.1rem minmax(0, 1fr);
+    gap: 0.5rem;
+    line-height: 1.45;
+  }
+
+  /* Each point a drop of the accent ink. */
+  .eb-highlights li::before {
+    content: "";
+    width: 0.5rem;
+    height: 0.5rem;
+    margin-top: 0.5em;
+    border-radius: 50%;
+    background: var(--color-accent);
+  }
+}
+
+@layer components {
+  /* ---- The bench (Now) ---- */
+
+  .eb-bench {
+    position: relative;
+  }
+
+  /* The marbled board the tickets are pinned along. */
+  .eb-bench-board {
+    position: absolute;
+    inset: 0 0 auto;
+    height: 7rem;
+    overflow: hidden;
+  }
+
+  .eb-bench-tickets {
+    position: relative;
+    display: grid;
+    gap: 1.25rem;
+    padding: 3.25rem clamp(0.75rem, 0.25rem + 2vw, 2rem) 0;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  }
+
+  .eb-bench-ticket {
+    position: relative;
+    padding: 0.85rem 1rem 1.1rem;
+    background: var(--color-ticket);
+    color: var(--color-ticket-ink);
+    box-shadow:
+      0 0 0 1px rgb(40 30 10 / 0.18),
+      0 10px 18px -12px rgb(30 20 5 / 0.5);
+  }
+
+  .eb-bench-ticket a {
+    color: var(--color-ticket-ink);
+  }
+
+  /* A pin through the head of each ticket. */
+  .eb-bench-ticket::before {
+    content: "";
+    position: absolute;
+    top: -0.35rem;
+    left: 50%;
+    width: 0.7rem;
+    height: 0.7rem;
+    translate: -50% 0;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #f0d9a8, #9c2f37 60%);
+    box-shadow: 0 2px 2px rgb(30 20 5 / 0.4);
+  }
+
+  .eb-bench-ticket .eb-ticket-no {
+    color: var(--color-ticket-accent);
+  }
+
+  /* The bench book: a margin of year tabs, a ruled ledger. */
+  .eb-ledger {
+    display: grid;
+    gap: 2rem 4rem;
+  }
+
+  @media (width >= 64rem) {
+    .eb-ledger {
+      grid-template-columns: 16rem minmax(0, 1fr);
+      align-items: start;
+    }
+
+    .eb-ledger-margin {
+      position: sticky;
+      top: 2rem;
+    }
+  }
+
+  .eb-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+
+  .eb-tabs a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding-inline: 0.9rem;
+    border-radius: 0 0.4rem 0.4rem 0;
+    background: var(--color-raise);
+    box-shadow:
+      inset 3px 0 0 var(--color-accent),
+      0 0 0 1px var(--color-line);
+    font-family: var(--font-sans);
+    font-size: var(--text-sm);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .eb-tabs a:hover {
+    background: var(--color-leaf);
+  }
+
+  .eb-ledger-year {
+    border-top: 2px solid var(--color-ink);
+  }
+
+  .eb-ledger-year + .eb-ledger-year {
+    margin-top: 3rem;
+  }
+
+  .eb-ledger-year-head {
+    scroll-margin-top: 2rem;
+    padding-block: 0.6rem;
+    font-size: var(--text-h3);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .eb-ledger-row {
+    display: grid;
+    gap: 0.2rem 1.25rem;
+    padding-block: 0.85rem;
+    border-top: 1px solid var(--color-line);
+    /* The ledger's ruled feint. */
+    background: linear-gradient(var(--color-line), var(--color-line)) 6.25rem
+      0 / 1px 100% no-repeat;
+  }
+
+  .eb-ledger-row time {
+    font-size: var(--text-sm);
+    color: var(--color-soft);
+  }
+
+  @media (width >= 40rem) {
+    .eb-ledger-row {
+      grid-template-columns: 5.25rem minmax(0, 1fr) 7.5rem;
+      align-items: baseline;
+    }
+
+    .eb-ledger-row > .label {
+      text-align: right;
+    }
+  }
+
+  @media (width < 40rem) {
+    .eb-ledger-row {
+      background: none;
+    }
+  }
+}
+
+@layer components {
+  /* ---- Correspondence (Ask) ---- */
+
+  .eb-desk {
+    display: grid;
+    gap: 2.5rem 4rem;
+    align-items: start;
+  }
+
+  @media (width >= 64rem) {
+    .eb-desk {
+      grid-template-columns: minmax(0, 46rem) minmax(0, 20rem);
+    }
+  }
+
+  /* A sheet of letter paper, its head bound in marbled paper. */
+  .eb-letter {
+    padding: 0 clamp(1.25rem, 0.75rem + 2.5vw, 3rem)
+      clamp(1.5rem, 1rem + 2vw, 3rem);
+    background: var(--color-leaf);
+    box-shadow:
+      0 0 0 1px var(--color-leaf-edge),
+      0 22px 44px -30px rgb(30 20 5 / 0.5);
+  }
+
+  .eb-letterhead {
+    margin-inline: calc(clamp(1.25rem, 0.75rem + 2.5vw, 3rem) * -1);
+    margin-bottom: 1.75rem;
+    height: 4.5rem;
+    overflow: hidden;
+  }
+
+  .eb-letterhead .eb-ticket {
+    display: none;
+  }
+
+  .eb-postscript {
+    padding: 1.25rem 1.4rem 1.4rem;
+    border-left: 2px solid var(--color-accent);
+    background: var(--color-raise);
+    rotate: 0.6deg;
+  }
+
+  @media (width >= 64rem) {
+    .eb-postscript {
+      margin-top: 8rem;
+    }
+  }
+}
+
+@layer components {
+  /* ---- The trial board (Lab) ---- */
+
+  .eb-trials {
+    display: grid;
+    gap: 3rem 2.5rem;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
+  }
+
+  .eb-trial-tab {
+    display: inline-block;
+    margin-left: 1rem;
+    padding: 0.35rem 0.7rem 0.3rem;
+    border-radius: 0.3rem 0.3rem 0 0;
+    background: var(--color-ticket);
+    color: var(--color-ticket-ink);
+    font-family: var(--font-sans);
+    font-size: var(--text-label);
+    letter-spacing: 0.11em;
+    font-stretch: 88%;
+    text-transform: uppercase;
+    box-shadow: 0 0 0 1px rgb(40 30 10 / 0.18);
+  }
+
+  /* A small tray: the size, a rim, the trial floating in it. */
+  .eb-trial-tray {
+    position: relative;
+    display: block;
+    padding: 0.6rem;
+    background: var(--color-size);
+    box-shadow:
+      0 0 0 1px var(--color-line-strong),
+      0 0 0 6px var(--color-ground),
+      0 0 0 7px var(--color-line),
+      inset 0 3px 7px -2px rgb(20 18 12 / 0.32);
+  }
+
+  .eb-trial-poster {
+    display: block;
+    aspect-ratio: 16 / 10;
+    overflow: hidden;
+    transition: translate 420ms var(--ease-out);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .eb-trial a:hover .eb-trial-poster {
+      translate: 0 -3px;
+    }
+  }
+
+  .eb-trial-empty .eb-trial-tray {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 16 / 10;
+  }
+
+  .eb-trial-clean {
+    font-family: var(--font-display);
+    font-style: italic;
+    color: #5c5e66;
+  }
+
+  .eb-trial-live {
+    padding: 0.75rem;
+  }
+}
+
+@layer components {
+  /* The 404's blank cards: bare card, a stripe of each page's ink at the foot. */
+  .eb-blade-blank {
+    position: absolute;
+    top: 9%;
+    right: 7%;
+    bottom: 24%;
+    left: 34%;
+    background:
+      linear-gradient(var(--pot-ink), var(--pot-ink)) 0 100% / 100% 0.5rem
+        no-repeat,
+      repeating-linear-gradient(
+        0deg,
+        transparent 0 0.9rem,
+        rgb(40 30 10 / 0.07) 0.9rem calc(0.9rem + 1px)
+      );
+    box-shadow: inset 0 0 0 1px rgb(40 30 10 / 0.12);
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}
+
+@layer components {
+  /* A shelf's label on the home page: what is on it, and where it leads. */
+  .eb-shelf-head {
+    display: grid;
+    gap: 0.5rem 2rem;
+    padding-bottom: 1rem;
+    border-bottom: 2px solid var(--color-ink);
+  }
+
+  @media (width >= 48rem) {
+    .eb-shelf-head {
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: end;
+    }
+
+    .eb-shelf-head > .label {
+      grid-column: 1 / -1;
+    }
+  }
+
+  .eb-card-head {
+    padding-top: clamp(1.5rem, 0.5rem + 3vw, 3.5rem);
+    text-align: center;
+    display: grid;
+    justify-items: center;
+  }
+}
+
+@layer components {
+  /* The board and the letterhead: the endpaper's sheet edge to edge. */
+  .eb-bench-board .eb-mount,
+  .eb-letterhead .eb-mount {
+    width: 100%;
+    height: 100%;
+    aspect-ratio: auto;
+    background: none;
+    box-shadow: none;
+  }
+
+  .eb-bench-board .eb-tipped,
+  .eb-letterhead .eb-tipped {
+    inset: 0;
+  }
+
+  .eb-bench-board .eb-ticket {
+    display: none;
+  }
 }

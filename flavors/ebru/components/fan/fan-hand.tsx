@@ -108,14 +108,24 @@ export function FanHand({ count, spread }: { count: number; spread: number }) {
       lastPointer = e.pointerType;
     };
     const click = (e: MouseEvent) => {
-      if (lastPointer !== "touch" || !(e.target instanceof Element)) return;
+      if (e.defaultPrevented || !(e.target instanceof Element)) return;
       const blade = e.target.closest<HTMLElement>(BLADE);
       if (!blade) return;
       const index = blades.indexOf(blade);
-      if (index < 0 || index === pulled) return;
-      // The first tap pulls the blade free; the next opens it.
-      e.preventDefault();
-      pull(index);
+      const link = blade.querySelector<HTMLElement>(LINK);
+      if (index < 0 || !link) return;
+      if (lastPointer === "touch" && index !== pulled) {
+        // The first tap pulls the blade free; the next opens it.
+        e.preventDefault();
+        pull(index);
+        return;
+      }
+      // The link is the tip and the named edge; the rest of the blade opens
+      // the same link.
+      if (e.target.closest(LINK) === null) {
+        e.preventDefault();
+        link.click();
+      }
     };
     const focus = (e: FocusEvent) => {
       if (!(e.target instanceof Element) || !e.target.matches(LINK)) return;

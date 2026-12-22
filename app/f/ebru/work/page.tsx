@@ -1,19 +1,26 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Endpaper } from "@/flavors/ebru/components/book/endpaper";
+import { SheetCanvas } from "@/flavors/ebru/components/book/sheet-canvas";
 import { Page } from "@/flavors/ebru/components/site/page";
-import { Container } from "@/flavors/ebru/components/ui/container";
 import { ExternalLink } from "@/flavors/ebru/components/ui/external-link";
 import { linkClass } from "@/flavors/ebru/components/ui/link-class";
-import { PageHeader } from "@/flavors/ebru/components/ui/page-header";
 import { RichText } from "@/flavors/ebru/components/ui/rich-text";
-import { SectionHead } from "@/flavors/ebru/components/ui/section-head";
 import { Chronology } from "@/flavors/ebru/components/work/chronology";
+import { pad2 } from "@/flavors/ebru/lib/collection";
+import { encodePull } from "@/flavors/ebru/lib/marbling/board";
+import { previewOf } from "@/flavors/ebru/lib/marbling/preview";
+import { BAND } from "@/flavors/ebru/lib/marbling/raster";
+import {
+  patternName,
+  sheetFor,
+  type SheetSource,
+} from "@/flavors/ebru/lib/marbling/sheet";
 
 import { sitePage } from "@/content/site";
 import { getExperience } from "@/lib/data";
 import { employmentLabels } from "@/lib/data/labels";
-import { formatMonthYear, formatTenure } from "@/lib/format";
+import type { Experience } from "@/lib/data/types";
+import { formatMonthYear, formatTenure, parseIsoDate } from "@/lib/format";
 import { pageMetadata } from "@/lib/metadata";
 
 const page = sitePage("/work");
@@ -22,169 +29,174 @@ export function generateMetadata(): Promise<Metadata> {
   return pageMetadata(page);
 }
 
-/** The chronology, then each role in full, newest first. */
+/**
+ * A role's own sheet, read like a sample: a running role floats fine, an
+ * ended one is combed; the more it achieved, the finer the comb.
+ */
+function sourceFor(role: Experience): SheetSource {
+  return {
+    slug: `role-${role.id}`,
+    name: role.company,
+    status: role.endDate ? "maintained" : "active",
+    year: parseIsoDate(role.startDate).year,
+    stack: role.highlights.length + 2,
+    featured: false,
+  };
+}
+
+/**
+ * Experience as the drying line: the chronology is the line itself, and
+ * every role hangs from it newest first, a marbled sheet pegged at its
+ * head with the role written on the leaf beneath.
+ */
 export default async function WorkPage() {
   const experience = await getExperience();
   const today = new Date();
   const first = experience.at(-1);
   const current = experience.filter((role) => !role.endDate).length;
+  const latest = today.getFullYear();
 
   return (
     <Page>
-      <PageHeader
-        aside={<Endpaper binding="work" className="lg:mt-10" />}
-        part="The marbler"
-        title="Experience"
-        lede={page.description}
-        meta={[
-          { label: "Roles", value: experience.length },
-          { label: "Current", value: current },
-          ...(first
-            ? [{ label: "Since", value: formatMonthYear(first.startDate) }]
-            : []),
-        ]}
-      />
+      <div className="eb-figure pt-[clamp(1.5rem,0.5rem+3vw,3.5rem)]">
+        <header className="grid gap-x-12 gap-y-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] lg:items-end">
+          <div>
+            <p className="label">The marbler&rsquo;s years</p>
+            <h1 className="mt-4 text-title">Experience</h1>
+          </div>
+          <p className="max-w-[46ch] text-soft">
+            {page.description} {experience.length} roles
+            {current > 0 ? `, ${current} still running` : ""}
+            {first ? `, since ${formatMonthYear(first.startDate)}` : ""}.
+          </p>
+        </header>
 
-      <Container className="mt-section">
-        <Chronology
-          roles={experience}
-          today={today}
-          hrefFor={(role) => `#${role.id}`}
-        />
-      </Container>
+        <section aria-labelledby="line-heading" className="mt-12">
+          <h2 id="line-heading" className="label">
+            The line, start to end
+          </h2>
+          <Chronology
+            roles={experience}
+            today={today}
+            hrefFor={(role) => `#${role.id}`}
+            className="mt-3"
+          />
+        </section>
 
-      <Container
-        as="section"
-        aria-labelledby="notes-heading"
-        className="mt-section"
-      >
-        <SectionHead
-          id="notes-heading"
-          kicker="In full"
-          title="Every role, newest first"
-        />
-        <ol>
-          {experience.map((role) => (
-            <li
-              key={role.id}
-              id={role.id}
-              className="grid scroll-mt-8 gap-x-10 gap-y-5 border-b border-line py-10 lg:grid-cols-12"
-            >
-              <div className="lg:col-span-4">
-                <p className="label">
-                  {formatMonthYear(role.startDate)} to{" "}
-                  {role.endDate ? formatMonthYear(role.endDate) : "now"}
-                  {role.endDate ? null : (
-                    <span className="text-accent"> · Current</span>
-                  )}
-                </p>
-                <h3 className="mt-3 text-[clamp(1.875rem,1.3rem+2vw,3rem)] leading-[1]">
-                  {role.company}
-                </h3>
-                <p className="mt-3 text-lead font-medium">{role.title}</p>
-                <dl className="mt-5 grid grid-cols-[5.5rem_1fr] gap-y-1.5 text-sm">
-                  <dt className="label">Dates</dt>
-                  <dd>
+        <ol
+          aria-label="Every role, newest first"
+          className="eb-line mt-section"
+        >
+          {experience.map((role, i) => {
+            const source = sourceFor(role);
+            const sheet = sheetFor(source, i, latest);
+            return (
+              <li key={role.id} id={role.id} className="eb-hung">
+                <span aria-hidden className="eb-peg eb-peg-left" />
+                <span aria-hidden className="eb-peg eb-peg-right" />
+                <span aria-hidden className="eb-hung-sheet">
+                  <SheetCanvas
+                    pull={encodePull({ source, index: i, latest })}
+                    crop="band"
+                    preview={previewOf(sheet, BAND, 20, 6)}
+                    className="absolute inset-0"
+                  />
+                  <span className="eb-ticket">
+                    <span className="eb-ticket-no">No. {pad2(i + 1)}</span>
+                    <span className="eb-ticket-name">{patternName(sheet)}</span>
+                  </span>
+                </span>
+                <div className="eb-hung-leaf">
+                  <p className="label">
                     {formatMonthYear(role.startDate)} to{" "}
-                    {role.endDate ? formatMonthYear(role.endDate) : "now"}
-                  </dd>
-                  <dt className="label">Length</dt>
-                  <dd>{formatTenure(role.startDate, role.endDate ?? today)}</dd>
-                  <dt className="label">Terms</dt>
-                  <dd>
+                    {role.endDate ? formatMonthYear(role.endDate) : "now"} ·{" "}
+                    {formatTenure(role.startDate, role.endDate ?? today)}
+                    {role.endDate ? null : (
+                      <span className="text-accent"> · Current</span>
+                    )}
+                  </p>
+                  <h2 className="mt-3 text-h2">{role.company}</h2>
+                  <p className="mt-1 text-lead">{role.title}</p>
+                  <p className="mt-2 text-sm text-soft">
                     {role.employmentNote ??
                       employmentLabels[role.employmentType]}
-                  </dd>
-                  <dt className="label">Where</dt>
-                  <dd>
+                    {" · "}
                     {role.remote ? `Remote, ${role.location}` : role.location}
-                  </dd>
-                </dl>
-                {role.companyUrl ? (
-                  <p className="mt-4">
-                    <ExternalLink
-                      href={role.companyUrl}
-                      className="inline-flex min-h-11 items-center text-sm font-medium"
-                    >
-                      {role.company}
-                    </ExternalLink>
-                  </p>
-                ) : null}
-              </div>
-              <div className="min-w-0 lg:col-span-7 lg:col-start-6">
-                {role.note ? (
-                  <p className="text-[clamp(1.25rem,1rem+0.8vw,1.625rem)] leading-snug font-medium tracking-[-0.015em]">
-                    {role.note}
-                  </p>
-                ) : null}
-                <RichText value={role.body} className="mt-5 text-soft" />
-                {role.highlights.length > 0 ? (
-                  <ul className="mt-6 grid gap-2.5">
-                    {role.highlights.map((highlight) => (
-                      <li
-                        key={highlight}
-                        className="grid grid-cols-[1.25rem_minmax(0,1fr)] gap-2 leading-snug"
-                      >
-                        <span
-                          aria-hidden
-                          className="mt-2 size-1.5 rounded-full bg-ink"
-                        />
-                        {highlight}
-                      </li>
-                    ))}
-                  </ul>
-                ) : null}
-                {role.continuedFrom || role.continuedInto ? (
-                  <p className="mt-6 text-sm text-soft">
-                    {role.continuedFrom ? (
+                    {role.companyUrl ? (
                       <>
-                        Continued from{" "}
-                        <a
-                          href={`#${role.continuedFrom.id}`}
-                          className={`text-ink ${linkClass}`}
+                        {" · "}
+                        <ExternalLink
+                          href={role.companyUrl}
+                          className="inline-flex min-h-11 items-center"
                         >
-                          {role.continuedFrom.company}
-                        </a>
-                        {role.continuedFrom.note
-                          ? `, ${role.continuedFrom.note}`
-                          : ""}
-                        .{" "}
-                      </>
-                    ) : null}
-                    {role.continuedInto ? (
-                      <>
-                        Continued into{" "}
-                        <a
-                          href={`#${role.continuedInto.id}`}
-                          className={`text-ink ${linkClass}`}
-                        >
-                          {role.continuedInto.company}
-                        </a>
-                        {role.continuedInto.note
-                          ? `, ${role.continuedInto.note}`
-                          : ""}
-                        .
+                          {role.company}
+                        </ExternalLink>
                       </>
                     ) : null}
                   </p>
-                ) : null}
-                {role.endNote ? (
-                  <p className="mt-2 text-sm text-soft">
-                    Ended: {role.endNote}
-                  </p>
-                ) : null}
-              </div>
-            </li>
-          ))}
+                  {role.note ? (
+                    <p className="mt-5 caption text-lead italic">{role.note}</p>
+                  ) : null}
+                  <RichText value={role.body} className="mt-4 text-soft" />
+                  {role.highlights.length > 0 ? (
+                    <ul className="eb-highlights mt-5">
+                      {role.highlights.map((highlight) => (
+                        <li key={highlight}>{highlight}</li>
+                      ))}
+                    </ul>
+                  ) : null}
+                  {role.continuedFrom || role.continuedInto ? (
+                    <p className="mt-5 text-sm text-soft">
+                      {role.continuedFrom ? (
+                        <>
+                          Continued from{" "}
+                          <a
+                            href={`#${role.continuedFrom.id}`}
+                            className={`text-ink ${linkClass}`}
+                          >
+                            {role.continuedFrom.company}
+                          </a>
+                          {role.continuedFrom.note
+                            ? `, ${role.continuedFrom.note}`
+                            : ""}
+                          .{" "}
+                        </>
+                      ) : null}
+                      {role.continuedInto ? (
+                        <>
+                          Continued into{" "}
+                          <a
+                            href={`#${role.continuedInto.id}`}
+                            className={`text-ink ${linkClass}`}
+                          >
+                            {role.continuedInto.company}
+                          </a>
+                          {role.continuedInto.note
+                            ? `, ${role.continuedInto.note}`
+                            : ""}
+                          .
+                        </>
+                      ) : null}
+                    </p>
+                  ) : null}
+                  {role.endNote ? (
+                    <p className="mt-2 text-sm text-soft">
+                      Ended: {role.endNote}
+                    </p>
+                  ) : null}
+                </div>
+              </li>
+            );
+          })}
         </ol>
-        <p className="mt-6 text-soft">
+        <p className="mt-10 text-soft">
           Skills and education are in the{" "}
           <Link href="/about" className={`text-ink ${linkClass}`}>
-            biography
+            recipe book
           </Link>
           .
         </p>
-      </Container>
+      </div>
     </Page>
   );
 }
