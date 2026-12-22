@@ -54,10 +54,10 @@
   --color-focus: light-dark(#c8101b, #ffb26b);
 
   /* The tray scene reads these through tokenColor(). */
-  --color-scene-tray: light-dark(#dfe4e8, #4a1a12);
+  --color-scene-tray: light-dark(#7d878f, #4a1a12);
   --color-scene-paper: light-dark(#ffffff, #ffe9dc);
   --color-scene-light: light-dark(#f4f7f9, #ff5a3c);
-  --color-scene-sky: light-dark(#ffffff, #c9442c);
+  --color-scene-sky: light-dark(#dde3e8, #c9442c);
   /* The lamp's grade on the print, read as a level: near-monochrome warm
      under the safelight, a light touch on the light table. */
   --color-scene-tint: light-dark(#666666, #d9d9d9);
@@ -917,6 +917,22 @@
     opacity: calc(var(--density, 0.2) * 0.6);
   }
 
+  /* A step nothing was printed on yet: paper with the strip's density
+     only hinted, so the gradient still runs light to dark. */
+  .test-step[data-unexposed] {
+    background:
+      repeating-linear-gradient(
+        135deg,
+        transparent 0 6px,
+        rgb(0 0 0 / 0.05) 6px 7px
+      ),
+      var(--color-scene-paper);
+  }
+
+  .test-step[data-unexposed]::before {
+    opacity: calc(var(--density, 0.2) * 0.45);
+  }
+
   .test-step > span {
     color: inherit;
   }
@@ -974,11 +990,44 @@
   }
 
   @supports (animation-timeline: view()) {
+    /* The back of the print turns over into view as it scrolls in. */
+    [data-motion="on"] .back-of-print {
+      transform-origin: 0 50%;
+      animation: turn-over linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 60%;
+    }
+
     [data-motion="on"] .develop-on-view {
       animation: develop-in linear both;
       animation-timeline: view();
       animation-range: entry 0% entry 70%;
     }
+  }
+
+  /* A drying-line print set in type: the words reversed out of a dark,
+     grained print, still a little wet at the bottom edge. */
+  .now-print {
+    position: relative;
+    overflow: hidden;
+    background:
+      linear-gradient(
+        180deg,
+        transparent 70%,
+        color-mix(in srgb, var(--color-grease) 18%, transparent)
+      ),
+      radial-gradient(130% 120% at 20% 10%, #3a1d14, #120806 70%);
+    color: #f6e3d6;
+  }
+
+  .now-print::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='g'%3E%3CfeTurbulence baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23g)' opacity='0.35'/%3E%3C/svg%3E");
+    mix-blend-mode: overlay;
+    opacity: 0.35;
   }
 
   /* A strip of tape across the bench, written on: home's section steps. */
@@ -1183,15 +1232,81 @@
 
   /* A bottle on the chemistry shelf: a small printed label. */
   .bottle {
+    --h: 5.75rem;
+    position: relative;
     display: inline-flex;
-    min-height: 2rem;
-    align-items: center;
-    padding: 0 0.7rem;
-    border-radius: 2px;
-    background: var(--color-raise);
-    box-shadow: inset 0 0 0 1px var(--color-line-strong);
-    font-size: var(--text-sm);
-    font-weight: 500;
+    min-width: 4.5rem;
+    height: var(--h);
+    flex-direction: column;
+    justify-content: flex-end;
+    margin: calc(var(--shelf) - 6px - var(--h)) 0 6px;
+    padding: 0 0.4rem 0.6rem;
+    border-radius: 38% 38% 5px 5px / 24% 24% 5px 5px;
+    background: linear-gradient(
+      90deg,
+      #2e1308,
+      #6e3516 38%,
+      #8a4a22 46%,
+      #3b190b 80%
+    );
+    box-shadow:
+      inset 0 -6px 10px rgb(0 0 0 / 0.35),
+      0 5px 6px -4px rgb(0 0 0 / 0.6);
+    transform-origin: 15% 100%;
+    transition: rotate 280ms var(--ease-out);
+  }
+
+  .bottle:nth-child(3n + 2) {
+    --h: 6.75rem;
+  }
+
+  .bottle:nth-child(4n + 3) {
+    --h: 5rem;
+  }
+
+  /* The neck and its black cap. */
+  .bottle::before {
+    content: "";
+    position: absolute;
+    bottom: calc(100% - 3px);
+    left: 50%;
+    width: 34%;
+    height: 1.15rem;
+    translate: -50% 0;
+    border-radius: 3px 3px 1px 1px;
+    background: linear-gradient(#0d0605 0 38%, #4a220f 38%);
+  }
+
+  .bottle-label {
+    display: block;
+    padding: 0.3rem 0.35rem;
+    border-radius: 1px;
+    background: #f4e7da;
+    color: #1c0f0a;
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.1;
+    text-align: center;
+  }
+
+  /* A shelf: bottles stand on a plank under each row, however many rows. */
+  .shelf-row {
+    --shelf: 8.5rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    column-gap: 0.75rem;
+    background: repeating-linear-gradient(
+      180deg,
+      transparent 0 calc(var(--shelf) - 6px),
+      var(--color-strip) calc(var(--shelf) - 6px) var(--shelf)
+    );
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    [data-motion="on"] .bottle:hover {
+      rotate: -7deg;
+    }
   }
 
   /* The gate on /work: the role being read sits in it, ringed in wax. */
@@ -1472,6 +1587,13 @@
 }
 
 /* The fibre print lifted out of the wash: curled at first, flat as it lands. */
+@keyframes turn-over {
+  from {
+    transform: perspective(1600px) rotateY(-24deg);
+    opacity: 0.6;
+  }
+}
+
 @keyframes wash-in {
   from {
     transform: perspective(1400px) rotateX(14deg) translateY(1.5rem);
@@ -1520,6 +1642,9 @@
 
   /* The back of the print stays in one piece, flat on paper. */
   .back-of-print {
+    animation: none !important;
+    transform: none !important;
+    opacity: 1 !important;
     break-inside: avoid;
     box-shadow: inset 0 0 0 1px #000 !important;
   }

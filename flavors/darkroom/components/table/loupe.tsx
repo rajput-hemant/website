@@ -25,6 +25,8 @@ export type LoupeFrame = {
   word: string;
   meaning: string;
   stack: readonly string[];
+  /** A select: marked on the sheet as one to keep. */
+  select: boolean;
 };
 
 /** How much the loupe magnifies. */
@@ -66,7 +68,10 @@ export function Loupe({
     readMarks,
     serverMarks
   );
-  const current = frames.find((frame) => frame.slug === slug) ?? null;
+  // Until a frame is under the glass, the notes show the roll's first select
+  // (or its first frame), so the column is never empty.
+  const fallback = frames.find((frame) => frame.select) ?? frames[0] ?? null;
+  const current = frames.find((frame) => frame.slug === slug) ?? fallback;
   const crossed = current ? marks.includes(current.slug) : false;
 
   const cross = React.useCallback((target: string) => {
@@ -202,25 +207,46 @@ export function Loupe({
   return (
     <div
       className={cn(
-        "grid gap-x-10 gap-y-6 xl:grid-cols-[minmax(0,1fr)_19rem]",
+        "grid gap-x-6 gap-y-6 xl:grid-cols-[minmax(0,1fr)_15rem]",
         className
       )}
     >
-      <div
-        ref={wrapRef}
-        data-touch={touchMode ? "on" : undefined}
-        className="loupe-wrap relative min-w-0"
-      >
-        {children}
-        <div aria-hidden className="loupe-lens">
-          <div
-            ref={viewRef}
-            inert
-            className="loupe-view"
-            style={{ scale: String(POWER) }}
-          />
+      <div className="min-w-0">
+        {/* On touch the loupe is a tool you pick up, so it sits above the
+            sheet and stays with it while the sheet is on screen. */}
+        {coarse ? (
+          <div className="sticky top-3 z-[4] mb-3 flex">
+            <button
+              type="button"
+              aria-pressed={touchMode}
+              data-voice="tongs"
+              onClick={() => {
+                setTouchMode((on) => !on);
+                const wrap = wrapRef.current;
+                if (wrap && touchMode) delete wrap.dataset.loupe;
+              }}
+              className="press inline-flex min-h-11 items-center gap-2 rounded-[3px] bg-ground/90 px-3.5 text-sm font-semibold shadow-[inset_0_0_0_1px_var(--color-line-strong),0_6px_16px_-8px_rgb(0_0_0/0.5)] backdrop-blur-sm aria-pressed:bg-ink aria-pressed:text-ground"
+            >
+              {touchMode ? "Put the loupe down" : "Pick up the loupe"}
+            </button>
+          </div>
+        ) : null}
+        <div
+          ref={wrapRef}
+          data-touch={touchMode ? "on" : undefined}
+          className="loupe-wrap relative min-w-0"
+        >
+          {children}
+          <div aria-hidden className="loupe-lens">
+            <div
+              ref={viewRef}
+              inert
+              className="loupe-view"
+              style={{ scale: String(POWER) }}
+            />
+          </div>
+          <div aria-hidden className="loupe-rim" />
         </div>
-        <div aria-hidden className="loupe-rim" />
       </div>
 
       <aside
@@ -228,23 +254,11 @@ export function Loupe({
         data-print="hide"
         className="loupe-notes xl:sticky xl:top-6 xl:self-start"
       >
-        {coarse ? (
-          <button
-            type="button"
-            aria-pressed={touchMode}
-            data-voice="tongs"
-            onClick={() => {
-              setTouchMode((on) => !on);
-              const wrap = wrapRef.current;
-              if (wrap && touchMode) delete wrap.dataset.loupe;
-            }}
-            className="press mb-4 inline-flex min-h-11 items-center gap-2 rounded-[3px] px-3.5 text-sm font-semibold shadow-[inset_0_0_0_1px_var(--color-line-strong)] aria-pressed:bg-ink aria-pressed:text-ground"
-          >
-            {touchMode ? "Put the loupe down" : "Pick up the loupe"}
-          </button>
-        ) : null}
         {current ? (
           <div className="grid gap-3 border-t border-line-strong pt-4">
+            <p className="edge text-ink">
+              {slug ? "Under the glass" : "On top of the pile"}
+            </p>
             <p className="edge">
               Frame {pad2(current.n)}
               {current.year !== null ? ` / ${current.year}` : ""} /{" "}
@@ -284,13 +298,12 @@ export function Loupe({
               </button>
             </div>
           </div>
-        ) : (
-          <p className="border-t border-line-strong pt-4 text-soft">
-            {coarse
-              ? "Pick up the loupe, then drag it over the sheet; a tap chooses a frame."
-              : "Run the loupe over the sheet, or tab through the frames. Press x to cross a frame as one of your selects."}
-          </p>
-        )}
+        ) : null}
+        <p className="mt-5 border-t border-line pt-4 text-sm text-soft">
+          {coarse
+            ? "Pick up the loupe, then drag it over the sheet; a tap chooses a frame."
+            : "Run the loupe over the sheet, or tab through the frames. Press x to cross a frame as one of your selects."}
+        </p>
         <p className="mt-5 edge" aria-live="polite">
           {marks.length === 0
             ? "No crosses yet"

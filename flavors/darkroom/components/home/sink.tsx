@@ -31,7 +31,7 @@ export function Sink({
       as="section"
       id="sink"
       aria-labelledby="sink-heading"
-      className="mt-[clamp(2.5rem,2rem+2vw,4rem)] scroll-mt-6"
+      className="mt-[clamp(1.5rem,1rem+1.5vw,2.5rem)] scroll-mt-6"
     >
       <StripHead
         id="sink-heading"

@@ -6,7 +6,9 @@ export type Exposure = { id: string; label: string };
 
 /**
  * The project's story as a test strip: one exposure per section across the
- * top, lightest to darkest, as a strip is stepped under the enlarger. The
+ * top, lightest to darkest, as a strip is stepped under the enlarger, and
+ * then the parts of the page after them, five steps at least (`testStrip`).
+ * The
  * section being read is the correct exposure, circled in wax. Each step is
  * a link to its section, so the strip is also the page's contents. The
  * strip is server-rendered with the first exposure marked; which section is
@@ -14,12 +16,17 @@ export type Exposure = { id: string; label: string };
  */
 export function TestStrip({
   exposures,
+  unexposed = 0,
   className,
 }: {
   exposures: readonly Exposure[];
+  /** Steps left as blank paper, so the strip always shows its gradient. */
+  unexposed?: number;
   className?: string;
 }) {
-  const last = Math.max(1, exposures.length - 1);
+  const total = exposures.length + unexposed;
+  const last = Math.max(1, total - 1);
+  const density = (i: number) => (0.08 + (i / last) * 0.62).toFixed(2);
   return (
     <nav
       aria-label="Exposures"
@@ -33,13 +40,13 @@ export function TestStrip({
               href={`#${step.id}`}
               aria-current={i === 0 ? "step" : undefined}
               style={cssVars({
-                "--density": (0.08 + (i / last) * 0.62).toFixed(2),
+                "--density": density(i),
               })}
               className="test-step group relative grid h-full min-h-16 content-end gap-0.5 px-2.5 pt-7 pb-2"
             >
               <span className="relative w-fit edge text-[0.6875rem] text-inherit">
                 {i + 1}
-                <span aria-hidden> / {exposures.length}</span>
+                <span aria-hidden> / {total}</span>
                 <svg
                   aria-hidden
                   viewBox="0 0 100 60"
@@ -57,6 +64,19 @@ export function TestStrip({
                 {step.label}
               </span>
             </a>
+          </li>
+        ))}
+        {Array.from({ length: unexposed }, (_, k) => (
+          <li
+            key={`unexposed-${k}`}
+            aria-hidden
+            data-unexposed
+            className="test-step relative grid min-h-16 content-end px-2.5 pt-7 pb-2"
+            style={cssVars({ "--density": density(exposures.length + k) })}
+          >
+            <span className="edge text-[0.6875rem] text-inherit">
+              {exposures.length + k + 1} / {total}
+            </span>
           </li>
         ))}
       </ol>

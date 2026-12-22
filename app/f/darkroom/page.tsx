@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Hero } from "@/flavors/darkroom/components/home/hero";
+import { BenchNote, Hero } from "@/flavors/darkroom/components/home/hero";
 import { Sink } from "@/flavors/darkroom/components/home/sink";
 import { FilmRoll } from "@/flavors/darkroom/components/roll/film-roll";
 import { ContactSheet } from "@/flavors/darkroom/components/sheet/contact-sheet";
@@ -57,14 +57,11 @@ export default async function HomePage() {
 
   return (
     <Page>
-      <Hero
-        profile={profile}
-        current={current}
-        stack={skills[0]?.items.slice(0, 5) ?? []}
-        strip={strip}
-      />
+      <Hero profile={profile} stack={skills[0]?.items.slice(0, 5) ?? []} />
 
       <Sink frames={frames} roles={roles} />
+
+      <BenchNote profile={profile} current={current} strip={strip} />
 
       <Container
         as="section"

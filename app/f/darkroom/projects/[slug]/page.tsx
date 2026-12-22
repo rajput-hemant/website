@@ -19,6 +19,7 @@ import {
   STOCK,
 } from "@/flavors/darkroom/lib/roll";
 import { encodeBoard } from "@/flavors/darkroom/lib/scene/prints";
+import { testStrip } from "@/flavors/darkroom/lib/test-strip";
 
 import { orderProjectsForCatalog } from "@/lib/data/project-order";
 import {
@@ -88,6 +89,17 @@ export default async function ProjectPage({ params }: Props) {
         `Exposure ${i + 1}`),
   }));
   const near = roll.slice(Math.max(0, index - 2), index + 3);
+  const prints = [
+    ...(project.image ? [{ id: "image", image: project.image }] : []),
+    ...figures,
+  ];
+  // The strip steps through the sections, then what follows them on the
+  // page, five steps at least; anything short of five stays unexposed.
+  const strip = testStrip(exposures, [
+    ...(prints.length > 0 ? [{ id: "work-prints", label: "Work prints" }] : []),
+    { id: "on-the-back", label: "On the back" },
+    { id: "cut-from", label: "The strip it was cut from" },
+  ]);
   // Near either end of the roll the strip runs into leader: blank frames.
   const leadBefore = Math.max(0, 2 - index);
   const leadAfter = Math.max(0, 5 - near.length - leadBefore);
@@ -95,10 +107,6 @@ export default async function ProjectPage({ params }: Props) {
     { label: "See it live", href: project.live },
     { label: "Source on GitHub", href: project.github },
   ].filter((link): link is { label: string; href: string } => !!link.href);
-  const prints = [
-    ...(project.image ? [{ id: "image", image: project.image }] : []),
-    ...figures,
-  ];
 
   return (
     <Page>
@@ -128,17 +136,16 @@ export default async function ProjectPage({ params }: Props) {
           />
         </Enlarger>
 
-        {exposures.length > 1 ? (
-          <TestStrip
-            exposures={exposures}
-            className="sticky top-0 z-10 -mx-gutter mt-10 bg-ground/92 px-gutter backdrop-blur-sm"
-          />
-        ) : null}
+        <TestStrip
+          exposures={strip.steps}
+          unexposed={strip.unexposed}
+          className="sticky top-0 z-10 -mx-gutter mt-10 bg-ground/92 px-gutter backdrop-blur-sm"
+        />
 
-        <div className="mt-[clamp(2.5rem,2rem+2vw,4rem)] grid gap-x-12 gap-y-12 lg:grid-cols-12">
+        <div className="mx-auto mt-[clamp(2.5rem,2rem+2vw,4rem)] grid max-w-[48rem] gap-y-[clamp(2.5rem,2rem+2vw,4rem)]">
           <article
             aria-label={`The story of ${project.name}`}
-            className="grid content-start gap-[clamp(2.5rem,2rem+2vw,4rem)] lg:col-span-7"
+            className="grid content-start gap-[clamp(2.5rem,2rem+2vw,4rem)]"
           >
             {sections.map((section, i) => (
               <section
@@ -163,8 +170,12 @@ export default async function ProjectPage({ params }: Props) {
               </section>
             ))}
 
-            {prints.map((print) => (
-              <figure key={print.id} className="work-print print-keep m-0">
+            {prints.map((print, i) => (
+              <figure
+                key={print.id}
+                id={i === 0 ? "work-prints" : undefined}
+                className="work-print print-keep m-0 scroll-mt-28"
+              >
                 <div className="rounded-[2px] bg-[#fbf3ec] p-[clamp(0.75rem,0.4rem+1.6vw,2rem)] shadow-sheet">
                   <Image
                     src={print.image.url}
@@ -198,14 +209,15 @@ export default async function ProjectPage({ params }: Props) {
           </article>
 
           <aside
+            id="on-the-back"
             aria-labelledby="back-heading"
-            className="print-keep lg:sticky lg:top-32 lg:col-span-4 lg:col-start-9 lg:self-start"
+            className="print-keep scroll-mt-28"
           >
             <div className="back-of-print rounded-[2px] px-6 pt-5 pb-6">
               <h2 id="back-heading" className="edge">
                 On the back
               </h2>
-              <dl className="mt-4 grid grid-cols-[6rem_minmax(0,1fr)] gap-x-4 gap-y-3 text-[0.9375rem]">
+              <dl className="mt-4 grid grid-cols-[6rem_minmax(0,1fr)] gap-x-4 gap-y-3 text-[0.9375rem] sm:grid-cols-[6rem_minmax(0,1fr)_6rem_minmax(0,1fr)]">
                 <dt className="edge">Frame</dt>
                 <dd className="font-semibold">
                   {codes.arrow} / {codes.half}, roll {ROLL}
@@ -251,7 +263,11 @@ export default async function ProjectPage({ params }: Props) {
           </aside>
         </div>
 
-        <nav aria-label="The strip it was cut from" className="mt-section">
+        <nav
+          id="cut-from"
+          aria-label="The strip it was cut from"
+          className="mt-section scroll-mt-28"
+        >
           <div className="flex flex-wrap items-end justify-between gap-4 pb-4">
             <p className="edge">
               Frames {pad2(near[0]?.n ?? n)} to {pad2(near.at(-1)?.n ?? n)} of

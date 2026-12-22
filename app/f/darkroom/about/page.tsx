@@ -182,10 +182,10 @@ export default async function AboutPage() {
                   className="grid gap-x-6 gap-y-1 border-b border-line py-4 md:grid-cols-[12rem_minmax(0,1fr)]"
                 >
                   <dt className="text-lead font-semibold">{group.title}</dt>
-                  <dd className="flex flex-wrap gap-1.5">
+                  <dd className="shelf-row">
                     {group.items.map((item) => (
                       <span key={item} className="bottle">
-                        {item}
+                        <span className="bottle-label">{item}</span>
                       </span>
                     ))}
                   </dd>
