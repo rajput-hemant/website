@@ -28,7 +28,7 @@ import {
   pingSummit,
   tallyAt,
 } from "@/flavors/survey/lib/sound/benchmark";
-import { cn } from "@/flavors/survey/lib/utils";
+import { cn, type CssVars } from "@/flavors/survey/lib/utils";
 
 import { formatMonthYear } from "@/lib/format";
 import { useMediaQuery } from "@/components/semantic/use-media-query";
@@ -130,6 +130,10 @@ function SiteSymbol({ site }: { site: Site }) {
   );
 }
 
+/** The drawing at full sheet shape inside a square phone slot, offset to its crop. */
+const cropped =
+  "max-md:inset-y-0 max-md:right-auto max-md:left-(--crop-l) max-md:w-(--crop-w)";
+
 /**
  * The hero sheet. Under the lettering sits the ground: its flat drawing (the
  * poster, `children`) and, once WebGL is ready, the relief mesh on the same
@@ -143,11 +147,17 @@ export function SheetMap({
   board,
   focus,
   route = "home",
+  crop,
   children,
 }: {
   relief: Relief;
   /** `projects` makes it the atlas: the reader pans and zooms it (see `Atlas`). */
   route?: "home" | "projects";
+  /**
+   * On a phone the atlas is cut square to its narrow window: the drawing's
+   * width and left offset in the slot (see `cropStyle`).
+   */
+  crop?: { width: string; left: string } | undefined;
   /** The scene board for this page (see `encodeBoard`). */
   board: string;
   focus: Focus;
@@ -158,6 +168,10 @@ export function SheetMap({
   const where = React.useRef<SVGTextElement>(null);
   const what = React.useRef<SVGTextElement>(null);
   const titleId = React.useId();
+  const cropVars: CssVars | undefined = crop && {
+    "--crop-w": crop.width,
+    "--crop-l": crop.left,
+  };
   const descId = React.useId();
   const rest = readout(relief, focus.x, focus.p);
   const restPlace = readoutPlacement(
@@ -246,16 +260,21 @@ export function SheetMap({
       data-scene-slot
       data-scene-route={route}
       data-scene-board={board}
+      style={cropVars}
       className={cn(
         "relative",
         route === "projects" &&
-          "overflow-hidden outline-offset-4 focus-visible:outline-2 focus-visible:outline-water"
+          "overflow-hidden outline-offset-4 focus-visible:outline-2 focus-visible:outline-water",
+        crop && "max-md:aspect-square"
       )}
     >
       <div
         data-scene-poster
         aria-hidden
-        className="absolute inset-0 transition-opacity duration-300"
+        className={cn(
+          "absolute inset-0 transition-opacity duration-300",
+          crop && cropped
+        )}
       >
         <svg viewBox={`0 0 ${SHEET.W} ${SHEET.H}`} className="block size-full">
           {children}
@@ -268,7 +287,10 @@ export function SheetMap({
         interactive={false}
       />
       {/* The lettering's layer: the atlas pans and zooms it with the ground. */}
-      <div data-atlas-layer className="relative">
+      <div
+        data-atlas-layer
+        className={cn("relative", crop && cn("max-md:absolute", cropped))}
+      >
         <svg
           ref={svg}
           viewBox={`0 0 ${SHEET.W} ${SHEET.H}`}
@@ -364,7 +386,9 @@ export function SheetMap({
               textAnchor={restPlace.anchor}
               className={cn(
                 halo,
-                "fill-ink font-sans text-[10.5px] font-semibold tracking-[0.1em] tabular-nums max-md:text-[15px]"
+                "fill-ink font-sans text-[10.5px] font-semibold tracking-[0.1em] tabular-nums max-md:text-[15px]",
+                // The square phone atlas has no room under the lens for it.
+                crop && "max-md:hidden"
               )}
             >
               {rest.where}
@@ -376,7 +400,8 @@ export function SheetMap({
               textAnchor={restPlace.anchor}
               className={cn(
                 halo,
-                "fill-ink font-serif text-[14px] italic max-md:text-[19px]"
+                "fill-ink font-serif text-[14px] italic max-md:text-[19px]",
+                crop && "max-md:hidden"
               )}
             >
               {rest.what}
@@ -546,11 +571,14 @@ export function SheetMap({
           ) : null}
 
           <g aria-hidden>
-            {years.map(({ year, x }) => (
-              <text key={year} x={x + 4} y={Y1 + 28} className={grid}>
-                {year}
-              </text>
-            ))}
+            {/* A year lettered where the coast's month is would overprint it. */}
+            {years
+              .filter(({ x }) => Math.abs(x + 22 - relief.coast) > 70)
+              .map(({ year, x }) => (
+                <text key={year} x={x + 4} y={Y1 + 28} className={grid}>
+                  {year}
+                </text>
+              ))}
             <text
               x={relief.coast}
               y={Y1 + 28}

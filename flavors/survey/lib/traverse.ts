@@ -40,3 +40,51 @@ export function rolesCrossed(relief: Relief, site: Site) {
     (s) => heightAt([s], site.x, s.p) >= SHEET.INTERVAL
   );
 }
+
+/**
+ * The skyline beside the traverse: at each step north, the highest ground
+ * within two years either side of the site's column. Where the walk itself is
+ * level, this shows the hills it walks towards. Same samples as
+ * `traverseProfile`.
+ */
+export function traverseSkyline(relief: Relief, site: Site, samples = 64) {
+  const across = 24;
+  return Array.from({ length: samples + 1 }, (_, i) => {
+    const t = i / samples;
+    const p = site.p * (1 - t);
+    let h = 0;
+    for (let j = 0; j <= across; j++) {
+      const x = site.x + 2 * relief.yearW * ((2 * j) / across - 1);
+      h = Math.max(h, heightAt(relief.summits, x, p));
+    }
+    return { t, h };
+  });
+}
+
+export type Landmark = {
+  /** 0 at the site, 1 at the north neat line. */
+  t: number;
+  label: string;
+  kind: "site" | "boundary" | "summit";
+};
+
+/**
+ * What the walk north from `site` passes, where it passes it: the other
+ * sites of the same year (their northings on the column), the boundary with
+ * employment, and the crest of any role it climbs. All read off the sheet.
+ */
+export function traverseLandmarks(relief: Relief, site: Site): Landmark[] {
+  const at = (p: number) => 1 - p / site.p;
+  const marks: Landmark[] = [
+    ...relief.sites
+      .filter((s) => s.year === site.year && s !== site && s.p < site.p)
+      .map((s): Landmark => ({ t: at(s.p), label: s.name, kind: "site" })),
+    { t: at(SHEET.BOUNDARY), label: "Boundary", kind: "boundary" },
+    ...rolesCrossed(relief, site).map((s): Landmark => ({
+      t: at(s.p),
+      label: s.company,
+      kind: "summit",
+    })),
+  ];
+  return marks.filter((m) => m.t > 0 && m.t <= 1).sort((a, b) => a.t - b.t);
+}

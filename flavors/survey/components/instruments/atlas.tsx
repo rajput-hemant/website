@@ -71,15 +71,19 @@ export function Atlas({ host }: { host: HTMLElement }) {
       poster.style.transformOrigin = "0 0";
       poster.style.transform = `translate3d(${t.x}px, ${t.y}px, 0) scale(${t.scale})`;
     }
+    // The drawing may be wider than the slot (a phone shows a square of it,
+    // offset by `left`): the window is what of the drawing the slot shows.
     const box = slot?.getBoundingClientRect();
-    if (box?.width) {
-      const k = (box.width / SHEET.W) * t.scale;
+    if (box?.width && overlay?.offsetWidth) {
+      const k = (overlay.offsetWidth / SHEET.W) * t.scale;
       const w = box.width / k;
       const h = box.height / k;
+      const left = -(overlay.offsetLeft + t.x) / k;
+      const top = -(overlay.offsetTop + t.y) / k;
       instruments.view =
         t.scale === 1 && t.x === 0 && t.y === 0
           ? null
-          : { cx: -t.x / k + w / 2, cy: -t.y / k + h / 2, w, h };
+          : { cx: left + w / 2, cy: top + h / 2, w, h };
     }
     kick();
     setScale((s) => (Math.abs(s - t.scale) > 0.01 ? t.scale : s));
@@ -92,7 +96,16 @@ export function Atlas({ host }: { host: HTMLElement }) {
       const box = slot?.getBoundingClientRect();
       const w = box?.width ?? 0;
       const h = box?.height ?? 0;
-      return { minX: w * (1 - s), maxX: 0, minY: h * (1 - s), maxY: 0 };
+      const ox = overlay?.offsetLeft ?? 0;
+      const oy = overlay?.offsetTop ?? 0;
+      const cw = overlay?.offsetWidth || w;
+      const ch = overlay?.offsetHeight || h;
+      return {
+        minX: w - ox - cw * s,
+        maxX: -ox,
+        minY: h - oy - ch * s,
+        maxY: -oy,
+      };
     },
     onChange: follow,
   });

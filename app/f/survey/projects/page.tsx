@@ -8,6 +8,8 @@ import { Container } from "@/flavors/survey/components/ui/container";
 import { RowFilter } from "@/flavors/survey/components/ui/row-filter";
 import { sortForGazetteer } from "@/flavors/survey/lib/gazetteer-order";
 import {
+  cropStyle,
+  cropTo,
   encodeBoard,
   poseFor,
   withProps,
@@ -40,6 +42,14 @@ export default async function ProjectsPage() {
   const [projects, relief] = await Promise.all([getProjects(), getRelief()]);
   const sheet = withProps(relief, "projects");
   const pose = poseFor(relief, "projects");
+  // A phone shows a square of the sheet, centred on the sites (the median
+  // site's easting); the reader pans east to the hills.
+  const eastings = relief.sites.map((s) => s.x).sort((a, b) => a - b);
+  const narrow = cropTo(
+    pose.window,
+    1,
+    eastings[Math.floor(eastings.length / 2)] ?? pose.window.cx
+  );
   const refOf = new Map(relief.sites.map((s) => [s.slug, s.ref]));
   const rows = sortForGazetteer(projects, relief.sites);
   const options = ORDER.map((status) => ({
@@ -89,7 +99,8 @@ export default async function ProjectsPage() {
             <div className="mt-5 border border-rule-strong">
               <SheetMap
                 relief={sheet}
-                board={encodeBoard(sheet, pose)}
+                board={encodeBoard(sheet, pose, narrow)}
+                crop={cropStyle(pose.window, narrow)}
                 focus={pose.focus}
                 route="projects"
               >

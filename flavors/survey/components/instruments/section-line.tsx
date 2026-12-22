@@ -4,6 +4,8 @@ import * as React from "react";
 import { screenY, SHEET } from "@/flavors/survey/lib/relief";
 import { crestY, cut, CUT_H, type CutHill } from "@/flavors/survey/lib/section";
 
+import { useFinePointer } from "@/components/semantic/use-media-query";
+
 function isHill(value: unknown): value is CutHill {
   if (typeof value !== "object" || value === null) return false;
   const v: Record<string, unknown> = { ...value };
@@ -52,6 +54,8 @@ export function SectionLine({ host }: { host: HTMLElement }) {
   });
   const [p, setP] = React.useState(setup.start);
   const id = React.useId();
+  // Pressing on the relief is a mouse and pen gesture: no hint for a finger.
+  const fine = useFinePointer();
 
   const section = React.useMemo(
     () => cut(setup.hills, p, setup.x0, setup.x1, setup.top),
@@ -168,9 +172,9 @@ export function SectionLine({ host }: { host: HTMLElement }) {
           S
         </span>
       </div>
-      <p className="caps hidden text-ink-faint fine:block">
-        Or press on the relief
-      </p>
+      {fine ? (
+        <p className="caps text-ink-faint">Or press on the relief</p>
+      ) : null}
     </div>
   );
 }
