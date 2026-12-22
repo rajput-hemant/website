@@ -31,11 +31,14 @@ export function ExperimentStage({
   label,
   hint,
   className,
+  hintClassName,
 }: {
   slug: LabSlug;
   label: string;
   hint?: string;
   className?: string;
+  /** For the hint under the stage, e.g. light text on a dark jig. */
+  hintClassName?: string;
 }) {
   const Scene = scenes[slug];
   const Poster = posters[slug];
@@ -91,7 +94,9 @@ export function ExperimentStage({
         ) : null}
       </div>
       {hint && show ? (
-        <figcaption className="mt-3 label">{hint}</figcaption>
+        <figcaption className={cn("mt-3 label", hintClassName)}>
+          {hint}
+        </figcaption>
       ) : null}
     </figure>
   );

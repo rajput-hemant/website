@@ -1,26 +1,30 @@
+import type * as React from "react";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ProductLeader } from "@/flavors/device/components/product/product-leader";
 import { Page } from "@/flavors/device/components/site/page";
-import { PageHeader } from "@/flavors/device/components/site/page-header";
 import { SpecTable } from "@/flavors/device/components/site/spec-table";
 import { buttonClass } from "@/flavors/device/components/ui/button";
-import { Container } from "@/flavors/device/components/ui/container";
-import { actionLinkClass } from "@/flavors/device/components/ui/link-class";
 import { RichText } from "@/flavors/device/components/ui/rich-text";
 import { UnitProvider } from "@/flavors/device/components/unit/unit-provider";
 import { UnitSlot } from "@/flavors/device/components/unit/unit-slot";
+import { productFeatures, type Feature } from "@/flavors/device/lib/features";
 import {
+  designation,
+  levelsFor,
   pad2,
   productionStates,
   programLabel,
   programsOf,
 } from "@/flavors/device/lib/product";
+import { cssVars } from "@/flavors/device/lib/utils";
 
+import { getSiteIdentity } from "@/lib/data";
 import { orderProjectsForCatalog } from "@/lib/data/project-order";
 import {
-  loadProjectPage,
+  loadProjectShowcase,
   projectMetadata,
   projectStaticParams,
 } from "@/lib/data/project-page";
@@ -34,136 +38,367 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return projectMetadata((await params).slug);
 }
 
-/** One program: the unit tuned to it, its notes, its parts list and its neighbours. */
+/** A feature's block of text, on its side of the unit, with the part it describes. */
+function Part({
+  feature,
+  n,
+  heading,
+  children,
+}: {
+  feature: Feature;
+  n: number;
+  heading: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <section
+      id={feature.id}
+      aria-labelledby={`${feature.id}-heading`}
+      data-side={feature.side}
+      style={cssVars({ "--row": String(n) })}
+      className="product-part"
+    >
+      <div className="product-part-inner">
+        <p className="flex items-center gap-2.5 label">
+          <span className="figure text-signal-ink">{pad2(n)}</span>
+          <span aria-hidden className="product-part-tick" />
+          {feature.part}
+        </p>
+        {heading}
+        {children}
+      </div>
+    </section>
+  );
+}
+
+/**
+ * One program as a hardware product page. The unit stands in the middle on
+ * a sticky stage and turns to each feature as its text is read: the
+ * display for the program, the dial, keys and display for the notes, the
+ * faders for its specifications, the logic board for its parts list, the
+ * port for its links and the underside for its rating plate. The text
+ * alternates sides; one leader runs from the part to it. With the scene off
+ * the drawn unit stays in one pose and the page reads the same.
+ */
 export default async function ProjectPage({ params }: Props) {
   const { slug } = await params;
-  const result = await loadProjectPage(slug, orderProjectsForCatalog);
+  const [result, site] = await Promise.all([
+    loadProjectShowcase(slug, orderProjectsForCatalog),
+    getSiteIdentity(),
+  ]);
   if (!result) notFound();
-  const { project, projects, index, previous: prev, next } = result;
+  const {
+    project,
+    projects,
+    index,
+    previous: prev,
+    next,
+    sections,
+    figures,
+  } = result;
   const programs = programsOf(projects);
   const n = index + 1;
   const state = productionStates[project.status];
+  const [yearLevel, stackLevel, stateLevel] = levelsFor(
+    programs[index],
+    programs
+  );
 
   const links = [
-    { label: "See it live", href: project.live },
-    { label: "Source on GitHub", href: project.github },
-  ].filter((link): link is { label: string; href: string } => !!link.href);
+    { label: "See it live", port: "Live", href: project.live },
+    { label: "Source on GitHub", port: "Source", href: project.github },
+  ].flatMap((link) => {
+    const href = link.href ? safeHref(link.href) : undefined;
+    return href ? [{ ...link, href }] : [];
+  });
+
+  const features = productFeatures({
+    notes: sections.map((section) => section.id),
+    connections: links.length > 0,
+  });
+  const byId = new Map(
+    features.map((feature, i) => [feature.id, { feature, n: i + 1 }])
+  );
+  const part = (
+    id: string,
+    heading: React.ReactNode,
+    children: React.ReactNode
+  ) => {
+    const entry = byId.get(id);
+    if (!entry) return null;
+    return (
+      <Part key={id} feature={entry.feature} n={entry.n} heading={heading}>
+        {children}
+      </Part>
+    );
+  };
+  const h2 = (id: string, text: React.ReactNode) => (
+    <h2 id={`${id}-heading`} className="mt-4 text-h2 leading-tight">
+      {text}
+    </h2>
+  );
+
+  const levels = [
+    { name: "Year", level: yearLevel, value: String(project.year ?? "n/a") },
+    {
+      name: "Stack",
+      level: stackLevel,
+      value: `${pad2(project.stack.length)} parts`,
+    },
+    { name: "State", level: stateLevel, value: state.meaning },
+  ];
 
   return (
     <Page>
       <UnitProvider programs={programs} selected={index}>
-        <PageHeader
-          href="/projects"
-          title={project.name}
-          lede={project.tagline}
-          meta={[
-            {
-              label: "Program",
-              value: `${programLabel(n)} / ${pad2(projects.length)}`,
-            },
-            {
-              label: "Year",
-              value: project.year !== null ? String(project.year) : "Undated",
-            },
-            { label: "State", value: state.word },
-            { label: "Stack", value: `${pad2(project.stack.length)} parts` },
-          ]}
-        >
-          <UnitSlot route="project" />
-        </PageHeader>
-
-        {links.length > 0 ? (
-          <Container className="mt-8 flex flex-wrap gap-3">
-            {links.map((link, i) => (
-              <a
-                key={link.href}
-                href={safeHref(link.href)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={buttonClass({
-                  variant: i === 0 ? "ink" : "outline",
-                })}
-              >
-                {link.label} <span aria-hidden>↗</span>
-                <span className="sr-only"> (opens in a new tab)</span>
-              </a>
-            ))}
-          </Container>
-        ) : null}
-
-        <Container className="mt-section grid gap-x-10 gap-y-14 lg:grid-cols-12">
-          <section aria-labelledby="notes-heading" className="lg:col-span-7">
-            <h2
-              id="notes-heading"
-              className="border-b border-line-strong pb-3 label"
+        <div className="mx-auto max-w-[96rem] px-gutter">
+          <p className="flex items-center justify-between gap-4 border-b border-line-strong label">
+            <Link
+              href="/projects"
+              className="inline-flex min-h-11 items-center gap-2 fine:hover:text-ink"
             >
-              Program notes
-            </h2>
-            {project.image ? (
-              <figure className="module mt-6 overflow-hidden rounded-[12px] p-2">
-                <Image
-                  src={project.image.url}
-                  alt={project.image.alt}
-                  width={project.image.width}
-                  height={project.image.height}
-                  placeholder={project.image.blurDataUrl ? "blur" : "empty"}
-                  {...(project.image.blurDataUrl !== undefined && {
-                    blurDataURL: project.image.blurDataUrl,
-                  })}
-                  sizes="(min-width: 64rem) 55vw, 100vw"
-                  className="h-auto w-full rounded-[8px]"
-                />
-              </figure>
-            ) : null}
-            <RichText value={project.description} className="mt-6 text-lead" />
-          </section>
-          <section
-            aria-labelledby="parts-heading"
-            className="grid content-start gap-8 lg:col-span-4 lg:col-start-9"
+              <span aria-hidden>←</span> Programs
+            </Link>
+            <span className="figure">
+              {programLabel(n)} / {pad2(projects.length)}
+            </span>
+          </p>
+
+          <div
+            className="product"
+            style={cssVars({ "--parts": String(features.length) })}
           >
-            <SpecTable
-              caption="Specifications"
-              rows={[
-                { label: "Program", value: programLabel(n) },
-                { label: "Released", value: project.year ?? "Undated" },
-                { label: "Production", value: state.word },
-                { label: "Status", value: state.meaning },
-                {
-                  label: "Featured",
-                  value: project.featured ? "On a preset" : "No",
-                },
-              ]}
-            />
-            <div>
-              <h2
-                id="parts-heading"
-                className="border-b border-line-strong pb-3 label"
+            <div className="product-stage">
+              <UnitSlot route="project" fill>
+                <ProductLeader features={features} />
+              </UnitSlot>
+            </div>
+
+            {part(
+              "overview",
+              <h1
+                id="overview-heading"
+                className="mt-4 text-[clamp(2.75rem,1.4rem+3.4vw,5rem)] leading-[0.92] tracking-[-0.05em] narrow"
               >
-                Parts list, {pad2(project.stack.length)} items
-              </h2>
-              <ol>
+                {project.name}
+              </h1>,
+              <>
+                <p className="mt-5 max-w-[30ch] text-lead text-soft">
+                  {project.tagline}
+                </p>
+                <dl className="mt-8 grid grid-cols-2 gap-y-4 border-t border-line pt-4">
+                  <div>
+                    <dt className="label">Released</dt>
+                    <dd className="mt-1 figure text-lead">
+                      {project.year ?? "Undated"}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="label">Production</dt>
+                    <dd className="mt-1 flex items-center gap-2 text-lead">
+                      <span
+                        aria-hidden
+                        className="led"
+                        data-on={project.status === "active" ? "" : undefined}
+                      />
+                      {state.word}
+                    </dd>
+                  </div>
+                </dl>
+                {project.image ? (
+                  <figure className="module mt-8 overflow-hidden rounded-[12px] p-1.5">
+                    <Image
+                      src={project.image.url}
+                      alt={project.image.alt}
+                      width={project.image.width}
+                      height={project.image.height}
+                      placeholder={project.image.blurDataUrl ? "blur" : "empty"}
+                      {...(project.image.blurDataUrl !== undefined && {
+                        blurDataURL: project.image.blurDataUrl,
+                      })}
+                      sizes="(min-width: 64rem) 25vw, 100vw"
+                      className="h-auto w-full rounded-[8px]"
+                    />
+                  </figure>
+                ) : null}
+              </>
+            )}
+
+            {sections.map((section, i) =>
+              part(
+                section.id,
+                h2(
+                  section.id,
+                  section.heading ?? (
+                    <>
+                      Program notes
+                      {sections.length > 1 ? (
+                        <span className="figure text-faint">
+                          {" "}
+                          {i + 1}/{sections.length}
+                        </span>
+                      ) : null}
+                    </>
+                  )
+                ),
+                <>
+                  <RichText
+                    value={section.body}
+                    className="mt-5 text-lead [&_p+p]:mt-4"
+                  />
+                  {i === sections.length - 1
+                    ? figures.map((figure) => (
+                        <figure
+                          key={figure.id}
+                          className="module mt-8 overflow-hidden rounded-[12px] p-1.5"
+                        >
+                          <Image
+                            src={figure.image.url}
+                            alt={figure.image.alt}
+                            width={figure.image.width}
+                            height={figure.image.height}
+                            sizes="(min-width: 64rem) 25vw, 100vw"
+                            className="h-auto w-full rounded-[8px]"
+                          />
+                          {figure.caption ? (
+                            <figcaption className="px-2 pt-2 pb-1 text-sm text-soft">
+                              {figure.caption}
+                            </figcaption>
+                          ) : null}
+                        </figure>
+                      ))
+                    : null}
+                </>
+              )
+            )}
+
+            {part(
+              "specifications",
+              h2("specifications", "Specifications"),
+              <>
+                <p className="mt-3 text-soft">
+                  The three faders are set by the program: how recent it is in
+                  the range, how deep its stack runs and how alive it is.
+                </p>
+                <dl className="mt-6 grid gap-3">
+                  {levels.map((level) => (
+                    <div
+                      key={level.name}
+                      className="grid grid-cols-[4rem_minmax(0,1fr)_auto] items-center gap-3"
+                    >
+                      <dt className="label">{level.name}</dt>
+                      <dd className="contents">
+                        <span
+                          aria-hidden
+                          className="relative h-1.5 rounded-full bg-sunk"
+                        >
+                          <span
+                            style={{
+                              width: `${Math.round(level.level * 100)}%`,
+                            }}
+                            className="absolute inset-y-0 left-0 rounded-full bg-ink"
+                          />
+                        </span>
+                        <span className="figure text-label-lg">
+                          {level.value}
+                        </span>
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+                <SpecTable
+                  className="mt-8"
+                  rows={[
+                    { label: "Program", value: programLabel(n) },
+                    { label: "Status", value: state.meaning },
+                    {
+                      label: "Preset",
+                      value: project.featured ? "Yes, featured" : "No",
+                    },
+                  ]}
+                />
+              </>
+            )}
+
+            {part(
+              "parts",
+              h2(
+                "parts",
+                <>
+                  Parts list{" "}
+                  <span className="figure text-faint">
+                    {pad2(project.stack.length)}
+                  </span>
+                </>
+              ),
+              <ol className="mt-5 grid grid-cols-2 gap-1.5">
                 {project.stack.map((item, i) => (
                   <li
                     key={item}
-                    className="grid grid-cols-[2.5rem_minmax(0,1fr)] items-baseline border-b border-line py-2.5"
+                    className="grid min-h-11 grid-cols-[1.75rem_minmax(0,1fr)] items-center rounded-[6px] bg-raise px-2.5 py-2 shadow-key"
                   >
-                    <span className="figure text-label text-faint">
-                      {pad2(i + 1)}
+                    <span className="figure text-[0.6875rem] text-faint">
+                      U{i + 1}
                     </span>
-                    <span className="font-medium">{item}</span>
+                    <span className="truncate text-sm font-medium">{item}</span>
                   </li>
                 ))}
               </ol>
-            </div>
-          </section>
-        </Container>
+            )}
 
-        <Container
-          as="nav"
-          aria-label="Neighbouring programs"
-          className="mt-section"
-        >
-          <div className="grid gap-4 border-t border-line-strong pt-5 sm:grid-cols-3">
+            {part(
+              "connections",
+              h2("connections", "Connections"),
+              <>
+                <p className="mt-3 text-soft">
+                  Where the program runs and where its source lives.
+                </p>
+                <ul className="mt-6 grid justify-items-start gap-2">
+                  {links.map((link, i) => (
+                    <li key={link.href}>
+                      <a
+                        href={link.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={buttonClass({
+                          variant: i === 0 ? "ink" : "outline",
+                        })}
+                      >
+                        {link.label} <span aria-hidden>↗</span>
+                        <span className="sr-only"> (opens in a new tab)</span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+
+            {part(
+              "rating-plate",
+              h2("rating-plate", "Rating plate"),
+              <div className="mt-6 rounded-[10px] border border-line-strong p-4 font-mono text-[0.8125rem] leading-relaxed">
+                <p className="flex items-center justify-between border-b border-line pb-2 tracking-[0.06em] uppercase">
+                  <span>Model {designation(site.initials)}</span>
+                  <span className="text-signal-ink">{programLabel(n)}</span>
+                </p>
+                <dl className="mt-2 grid grid-cols-[6rem_minmax(0,1fr)] gap-y-1">
+                  <dt className="text-faint">Program</dt>
+                  <dd>{project.name}</dd>
+                  <dt className="text-faint">Year</dt>
+                  <dd>{project.year ?? "Undated"}</dd>
+                  <dt className="text-faint">State</dt>
+                  <dd>{state.word}</dd>
+                  <dt className="text-faint">Parts</dt>
+                  <dd>{project.stack.length}</dd>
+                </dl>
+              </div>
+            )}
+          </div>
+
+          <nav
+            aria-label="Neighbouring programs"
+            className="grid gap-4 border-t border-line-strong py-6 sm:grid-cols-3"
+          >
             {prev ? (
               <Link
                 href={`/projects/${prev.slug}`}
@@ -179,9 +414,9 @@ export default async function ProjectPage({ params }: Props) {
             )}
             <Link
               href="/projects"
-              className={`${actionLinkClass} self-center sm:justify-self-center`}
+              className="inline-flex min-h-11 items-center self-center font-mono text-label-lg tracking-[0.06em] uppercase underline decoration-signal underline-offset-[0.3em] sm:justify-self-center"
             >
-              Program table
+              Every program
             </Link>
             {next ? (
               <Link
@@ -194,8 +429,8 @@ export default async function ProjectPage({ params }: Props) {
                 </span>
               </Link>
             ) : null}
-          </div>
-        </Container>
+          </nav>
+        </div>
       </UnitProvider>
     </Page>
   );

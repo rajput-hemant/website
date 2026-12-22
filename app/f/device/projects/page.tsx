@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
+import { ProgramMemory } from "@/flavors/device/components/configurator/memory";
+import { Readout } from "@/flavors/device/components/configurator/readout";
 import { Page } from "@/flavors/device/components/site/page";
-import { PageHeader } from "@/flavors/device/components/site/page-header";
-import { Container } from "@/flavors/device/components/ui/container";
 import { ControlPanel } from "@/flavors/device/components/unit/control-panel";
-import { ProgramTable } from "@/flavors/device/components/unit/program-table";
 import { UnitProvider } from "@/flavors/device/components/unit/unit-provider";
 import { UnitSlot } from "@/flavors/device/components/unit/unit-slot";
 import {
   pad2,
   productionStates,
+  programLabel,
   programsOf,
   stateOrder,
 } from "@/flavors/device/lib/product";
@@ -17,6 +17,7 @@ import { sitePage } from "@/content/site";
 import { getProjects } from "@/lib/data";
 import { orderProjectsForCatalog } from "@/lib/data/project-order";
 import { pageMetadata } from "@/lib/metadata";
+import { ProjectList } from "@/components/semantic/showcase/project-list";
 
 const page = sitePage("/projects");
 
@@ -24,7 +25,13 @@ export function generateMetadata(): Promise<Metadata> {
   return pageMetadata(page);
 }
 
-/** Every program the unit holds: the unit to play them on, then the full table. */
+/**
+ * The configurator: the unit is the browser. It fills the middle of the
+ * page; turn its dial, press a preset or point at a row of its memory and
+ * the readout on the left says which program is loaded, with the key that
+ * opens it. The memory on the right is the plain list of every program,
+ * server rendered, and every row is a link.
+ */
 export default async function ProjectsPage() {
   const projects = orderProjectsForCatalog(await getProjects());
   const programs = programsOf(projects);
@@ -34,34 +41,93 @@ export default async function ProjectsPage() {
   return (
     <Page>
       <UnitProvider programs={programs}>
-        <PageHeader
-          href="/projects"
-          title={page.title}
-          lede={page.description}
-          meta={stateOrder.map((status) => ({
-            label: productionStates[status].word,
-            value: pad2(count(status)),
-          }))}
-        />
-        <Container className="mt-10 grid gap-x-10 gap-y-8 lg:grid-cols-12 lg:items-center">
-          <div className="lg:col-span-7">
-            <UnitSlot route="projects" />
-          </div>
-          <ControlPanel className="lg:col-span-5" />
-        </Container>
-        <Container
-          as="section"
-          aria-labelledby="table-heading"
-          className="mt-section"
+        <section
+          aria-labelledby="page-title"
+          className="mx-auto grid max-w-[96rem] gap-x-8 gap-y-8 px-gutter pt-6 pb-section lg:min-h-[calc(100svh-4.5rem)] lg:grid-cols-[minmax(0,17rem)_minmax(0,1fr)_minmax(0,18rem)] lg:pt-8 xl:gap-x-12"
         >
-          <h2
-            id="table-heading"
-            className="border-b border-line-strong pb-3 label"
+          <header className="grid content-start gap-6 lg:col-start-1 lg:row-start-1">
+            <div>
+              <p className="flex items-center gap-3 label">
+                <span className="figure text-ink">01</span> Programs
+              </p>
+              <h1
+                id="page-title"
+                className="mt-3 text-title leading-none tracking-[-0.04em] narrow"
+              >
+                {page.title}
+              </h1>
+              <p className="mt-4 max-w-[34ch] text-sm text-soft">
+                {page.description}
+              </p>
+            </div>
+          </header>
+
+          <div className="grid content-start gap-6 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+            <figure className="relative m-0 -mx-gutter h-[min(64svh,30rem)] sm:mx-0 lg:h-[min(72svh,48rem)]">
+              <UnitSlot route="projects" fill />
+              <figcaption className="sr-only">
+                The unit loaded with the selected program. Its dial, keys and
+                presets are the controls under it.
+              </figcaption>
+            </figure>
+            <ControlPanel variant="strip" />
+          </div>
+
+          <div className="lg:col-start-1 lg:row-start-2 lg:self-end">
+            <h2 className="sr-only">Loaded program</h2>
+            <Readout />
+          </div>
+
+          <section
+            aria-labelledby="memory-heading"
+            className="lg:col-start-3 lg:row-span-2 lg:row-start-1"
           >
-            Program table, {pad2(programs.length)} entries
-          </h2>
-          <ProgramTable programs={programs} />
-        </Container>
+            <h2
+              id="memory-heading"
+              className="flex items-center justify-between border-b border-line-strong pb-2 label"
+            >
+              <span>Memory</span>
+              <span className="figure">{pad2(programs.length)} programs</span>
+            </h2>
+            <ProjectList
+              projects={projects}
+              label="Every program"
+              className="memory mt-1"
+              classNames={{
+                item: "memory-row",
+                link: "memory-link",
+                name: "memory-name",
+                tagline: "sr-only",
+                year: "memory-year",
+                status: "sr-only",
+              }}
+              renderExtra={(_, index) => (
+                <span aria-hidden className="memory-no">
+                  {programLabel(index + 1)}
+                </span>
+              )}
+            />
+            <ProgramMemory />
+            <ul aria-label="Production states" className="mt-8 grid gap-1.5">
+              {stateOrder.map((status) => (
+                <li
+                  key={status}
+                  className="flex items-center justify-between gap-3 border-b border-line pb-1.5 text-sm"
+                >
+                  <span className="flex items-center gap-2 text-soft">
+                    <span
+                      aria-hidden
+                      className="led"
+                      data-on={status === "active" ? "" : undefined}
+                    />
+                    {productionStates[status].word}
+                  </span>
+                  <span className="figure">{pad2(count(status))}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </section>
       </UnitProvider>
     </Page>
   );

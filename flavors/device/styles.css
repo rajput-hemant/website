@@ -331,6 +331,379 @@
     scale: 0.99;
   }
 
+  /* The configurator's memory: every program, one row each. */
+  .memory-row {
+    position: relative;
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  .memory-link {
+    display: flex;
+    min-height: 3rem;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.85rem 0.5rem 0.85rem 3.25rem;
+    border-radius: 6px;
+    transition: background-color var(--duration-ui) var(--ease-out);
+  }
+
+  .memory-name {
+    font-weight: 500;
+    line-height: 1.2;
+  }
+
+  .memory-year,
+  .memory-no {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-faint);
+  }
+
+  .memory-no {
+    position: absolute;
+    top: 1rem;
+    left: 0.5rem;
+    pointer-events: none;
+  }
+
+  .memory-row[data-current] .memory-link {
+    background: var(--color-sunk);
+  }
+
+  .memory-row[data-current] .memory-no {
+    color: var(--color-signal-ink);
+  }
+
+  .memory-row[data-current] .memory-no::after {
+    content: "";
+    position: absolute;
+    top: 0.2rem;
+    left: -0.55rem;
+    width: 0.3rem;
+    height: 0.3rem;
+    border-radius: 999px;
+    background: var(--color-signal);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .memory-link:hover {
+      background: var(--color-sunk);
+    }
+  }
+
+  /*
+   * The product page: the unit on a sticky stage, the features' text on
+   * alternating sides of it on wide screens, under it on a phone.
+   */
+  .product {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /*
+   * The stage is a studio sweep: a sunk panel the unit is photographed on,
+   * so a close view that crops the unit reads as framing, not clipping.
+   */
+  .product-stage {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    height: 46svh;
+    margin-inline: calc(var(--spacing-gutter) * -1);
+    background: var(--color-ground);
+  }
+
+  .product-stage > [data-scene-slot] {
+    background: radial-gradient(
+      120% 90% at 50% 35%,
+      var(--color-raise),
+      var(--color-sunk)
+    );
+    box-shadow: inset 0 0 0 1px var(--color-line);
+  }
+
+  /* On a phone the text starts just under the stage, at the reading line. */
+  .product-part {
+    display: grid;
+    align-content: start;
+    min-height: 52svh;
+    padding-block: 2rem 3rem;
+    scroll-margin-top: 50svh;
+  }
+
+  .product-part + .product-part {
+    border-top: 1px solid var(--color-line);
+  }
+
+  .product-part-tick {
+    width: 1.75rem;
+    height: 1px;
+    background: var(--color-line-strong);
+    transition:
+      width var(--duration-ui) var(--ease-out),
+      background-color var(--duration-ui) var(--ease-out);
+  }
+
+  .product-part[data-current] .product-part-tick {
+    width: 3rem;
+    background: var(--color-signal);
+  }
+
+  @media (min-width: 64rem) {
+    .product {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1fr);
+      column-gap: clamp(1.5rem, 3vw, 3.5rem);
+    }
+
+    .product-stage {
+      grid-column: 2;
+      grid-row: 1 / span var(--parts);
+      align-self: start;
+      top: 0;
+      height: 100svh;
+      padding-block: 1.25rem;
+      margin: 0;
+      background: none;
+    }
+
+    .product-stage > [data-scene-slot] {
+      border-radius: 4px;
+    }
+
+    .product-part {
+      grid-row: var(--row);
+      align-content: center;
+      min-height: 78svh;
+      scroll-margin-top: 0;
+    }
+
+    .product-part + .product-part {
+      border-top: 0;
+    }
+
+    .product-part[data-side="left"] {
+      grid-column: 1;
+      text-align: left;
+    }
+
+    .product-part[data-side="right"] {
+      grid-column: 3;
+    }
+
+    /* The tick points at the unit: on the right of left-hand text. */
+    .product-part[data-side="left"] .product-part-inner > p:first-child {
+      flex-direction: row-reverse;
+      justify-content: flex-end;
+    }
+  }
+
+  /* The leader: hidden until the live unit writes its point. */
+  .product-leader {
+    position: absolute;
+    inset: 0;
+    z-index: 11;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity var(--duration-ui) var(--ease-out);
+  }
+
+  [data-scene-slot]:has([data-scene-live]) .product-leader {
+    opacity: 1;
+  }
+
+  .product-leader-dot {
+    position: absolute;
+    top: var(--y, 50%);
+    left: var(--x, 50%);
+    width: 0.625rem;
+    height: 0.625rem;
+    translate: -50% -50%;
+    border-radius: 999px;
+    background: var(--color-signal);
+    box-shadow: 0 0 0 3px var(--color-ground);
+  }
+
+  .product-leader-line {
+    position: absolute;
+    top: var(--y, 50%);
+    bottom: 0;
+    left: var(--x, 50%);
+    width: 1px;
+    background: var(--color-ink);
+  }
+
+  .product-leader-label {
+    position: absolute;
+    bottom: 0.6rem;
+    left: calc(var(--x, 50%) + 0.6rem);
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  @media (min-width: 64rem) {
+    .product-leader-line {
+      bottom: auto;
+      width: auto;
+      height: 1px;
+    }
+
+    .product-leader[data-side="left"] .product-leader-line {
+      left: 0;
+      width: var(--x, 50%);
+    }
+
+    .product-leader[data-side="right"] .product-leader-line {
+      right: 0;
+    }
+
+    .product-leader-label {
+      top: calc(var(--y, 50%) - 1.4rem);
+      bottom: auto;
+    }
+
+    .product-leader[data-side="left"] .product-leader-label {
+      left: 0;
+    }
+
+    .product-leader[data-side="right"] .product-leader-label {
+      right: 0;
+      left: auto;
+    }
+  }
+
+  /*
+   * The bench a unit is opened up or a prototype is tested on: a sunk mat
+   * ruled in a 2 cm grid with a heavier line every fifth.
+   */
+  .teardown-bench,
+  .bench-mat {
+    background-color: var(--color-sunk);
+    background-image:
+      linear-gradient(var(--color-line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--color-line) 1px, transparent 1px),
+      linear-gradient(var(--color-line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--color-line) 1px, transparent 1px);
+    background-size:
+      1.5rem 1.5rem,
+      1.5rem 1.5rem,
+      7.5rem 7.5rem,
+      7.5rem 7.5rem;
+    background-position: -1px -1px;
+    box-shadow: inset 0 0 0 1px var(--color-line);
+  }
+
+  /* The revision chart's rows: the notice being read is lit. */
+  .rev-row {
+    transition: background-color var(--duration-ui) var(--ease-out);
+  }
+
+  .rev-row[data-current] {
+    background: var(--color-sunk);
+    color: var(--color-signal-ink);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .rev-row:hover {
+      background: var(--color-sunk);
+    }
+  }
+
+  /* An engineering change notice: a ruled form, one cell per field. */
+  .ecn-cell {
+    display: grid;
+    align-content: start;
+    gap: 0.35rem;
+    padding: 0.9rem 1.25rem;
+    border-right: 1px solid var(--color-line);
+  }
+
+  .ecn-cell:nth-child(2n) {
+    border-right: 0;
+  }
+
+  .ecn-cell:nth-child(-n + 2) {
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  @media (min-width: 40rem) {
+    .ecn-cell:nth-child(2n) {
+      border-right: 1px solid var(--color-line);
+    }
+
+    .ecn-cell:last-child {
+      border-right: 0;
+    }
+
+    .ecn-cell:nth-child(-n + 2) {
+      border-bottom: 0;
+    }
+  }
+
+  .ecn {
+    transition: border-color var(--duration-ui) var(--ease-out);
+  }
+
+  .ecn[data-current] {
+    border-color: var(--color-ink);
+  }
+
+  .bank-key[data-current] {
+    translate: 0 1px;
+    background: var(--color-sunk);
+    color: var(--color-signal-ink);
+  }
+
+  /* A printed service ticket: a perforation under the top, a torn foot. */
+  .ticket-print {
+    position: relative;
+    mask: conic-gradient(
+        from -45deg at bottom,
+        #0000,
+        #000 1deg 89deg,
+        #0000 90deg
+      )
+      50% / 14px 100%;
+  }
+
+  .ticket-print::before {
+    content: "";
+    position: absolute;
+    top: 0.9rem;
+    inset-inline: 0;
+    border-top: 1px dashed var(--color-line-strong);
+  }
+
+  /* The test jig a prototype sits in: a dark bezel with four screws. */
+  .jig {
+    position: relative;
+    background: var(--color-glass);
+    box-shadow:
+      inset 0 0 0 1px rgb(255 255 255 / 0.06),
+      var(--shadow-unit);
+  }
+
+  .jig::before {
+    content: "";
+    position: absolute;
+    inset: 0.45rem;
+    pointer-events: none;
+    background:
+      radial-gradient(circle, rgb(255 255 255 / 0.28) 0 2px, transparent 2.5px)
+        top left / 10px 10px no-repeat,
+      radial-gradient(circle, rgb(255 255 255 / 0.28) 0 2px, transparent 2.5px)
+        top right / 10px 10px no-repeat,
+      radial-gradient(circle, rgb(255 255 255 / 0.28) 0 2px, transparent 2.5px)
+        bottom left / 10px 10px no-repeat,
+      radial-gradient(circle, rgb(255 255 255 / 0.28) 0 2px, transparent 2.5px)
+        bottom right / 10px 10px no-repeat;
+  }
+
   /* Leader lines from a callout to the part it names. */
   .leader {
     stroke: var(--color-line-strong);

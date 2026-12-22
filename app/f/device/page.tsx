@@ -8,7 +8,6 @@ import {
   quietLinkClass,
 } from "@/flavors/device/components/ui/link-class";
 import { RichText } from "@/flavors/device/components/ui/rich-text";
-import { SectionHead } from "@/flavors/device/components/ui/section-head";
 import { ControlPanel } from "@/flavors/device/components/unit/control-panel";
 import { Legend } from "@/flavors/device/components/unit/legend";
 import { ProgramTable } from "@/flavors/device/components/unit/program-table";
@@ -205,20 +204,17 @@ export default async function HomePage() {
           aria-labelledby="programs-heading"
           className="mt-section"
         >
-          <SectionHead
-            id="programs-heading"
-            kicker={
-              <>
+          <div className="flex flex-wrap items-end justify-between gap-4 border-b border-line-strong pb-3">
+            <h2 id="programs-heading" className="grid gap-2">
+              <span className="flex items-center gap-3 label">
                 <span className="figure text-ink">01</span> Programs
-              </>
-            }
-            title="Featured programs"
-            action={
-              <Link href="/projects" className={actionLinkClass}>
-                All {pad2(programs.length)} programs
-              </Link>
-            }
-          />
+              </span>
+              <span className="text-h2">Featured programs</span>
+            </h2>
+            <Link href="/projects" className={actionLinkClass}>
+              All {pad2(programs.length)} programs
+            </Link>
+          </div>
           <ProgramTable programs={programs} only={featured} />
         </Container>
 
@@ -228,20 +224,17 @@ export default async function HomePage() {
             aria-labelledby="revisions-heading"
             className="mt-section"
           >
-            <SectionHead
-              id="revisions-heading"
-              kicker={
-                <>
+            <div className="flex flex-wrap items-end justify-between gap-4 border-b border-line-strong pb-3">
+              <h2 id="revisions-heading" className="grid gap-2">
+                <span className="flex items-center gap-3 label">
                   <span className="figure text-ink">02</span> Revision history
-                </>
-              }
-              title="Latest revisions"
-              action={
-                <Link href="/work" className={actionLinkClass}>
-                  Every revision
-                </Link>
-              }
-            />
+                </span>
+                <span className="text-h2">Latest revisions</span>
+              </h2>
+              <Link href="/work" className={actionLinkClass}>
+                Every revision
+              </Link>
+            </div>
             <ol className="grid sm:grid-cols-3">
               {history.revisions.slice(0, 3).map((revision) => (
                 <li

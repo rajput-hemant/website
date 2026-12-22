@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Page } from "@/flavors/device/components/site/page";
-import { Container } from "@/flavors/device/components/ui/container";
 import { UnitProvider } from "@/flavors/device/components/unit/unit-provider";
 import { UnitSlot } from "@/flavors/device/components/unit/unit-slot";
 import { pages } from "@/flavors/device/content";
@@ -15,48 +14,71 @@ export const metadata: Metadata = {
   robots: { index: false },
 };
 
-/** A 404 as a unit with no signal: the display shows a flat line, and every page is listed. */
+/**
+ * A 404 as the configurator with nothing loaded: the unit's display shows a
+ * flat line, the readout says no signal, and its memory holds the manual's
+ * pages instead of programs.
+ */
 export default async function NotFound() {
   const programs = programsOf(orderProjectsForCatalog(await getProjects()));
   return (
     <Page>
       <UnitProvider programs={programs}>
-        <Container className="grid gap-x-12 gap-y-10 pt-[clamp(2rem,1rem+4vw,5rem)] lg:grid-cols-12 lg:items-center">
-          <div className="lg:col-span-6">
+        <section
+          aria-labelledby="nf-title"
+          className="mx-auto grid max-w-[96rem] gap-x-8 gap-y-8 px-gutter pt-6 pb-section lg:min-h-[calc(100svh-4.5rem)] lg:grid-cols-[minmax(0,17rem)_minmax(0,1fr)_minmax(0,18rem)] lg:pt-8 xl:gap-x-12"
+        >
+          <div className="grid content-start gap-5 lg:col-start-1 lg:row-start-1 lg:self-center">
             <p className="flex items-center gap-2.5 label">
               <span aria-hidden className="led" data-on="" />
-              Error 404, no signal
+              Error 404
             </p>
-            <h1 className="mt-5 text-display narrow">No signal</h1>
-            <p className="mt-6 max-w-[40ch] text-lead text-soft">
-              Nothing is connected at this address. Every section of the manual
-              is below.
+            <h1
+              id="nf-title"
+              className="text-display leading-[0.88] tracking-[-0.05em] narrow"
+            >
+              No signal
+            </h1>
+            <p className="max-w-[30ch] text-soft">
+              Nothing is connected at this address. Load a page from the memory
+              instead.
             </p>
-            <nav aria-label="Pages" className="mt-10">
-              <ul className="grid border-t border-line-strong sm:grid-cols-2 sm:gap-x-6">
-                {pages.map((entry) => (
-                  <li key={entry.href}>
-                    <Link
-                      href={entry.href}
-                      className="flex min-h-12 items-center gap-3 border-b border-line text-lead font-medium transition-colors duration-(--duration-ui) fine:hover:text-signal-ink"
-                    >
-                      <span
-                        aria-hidden
-                        className="w-8 figure text-label-lg text-faint"
-                      >
-                        {entry.section}
-                      </span>
-                      {entry.label}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </nav>
+            <p
+              aria-hidden
+              className="glass rounded-[8px] px-3 py-2.5 font-mono text-label tracking-[0.08em] text-dot/80 uppercase"
+            >
+              P-- / Input: none
+            </p>
           </div>
-          <div className="max-lg:order-first lg:col-span-6">
-            <UnitSlot route="notfound" />
-          </div>
-        </Container>
+          <figure className="relative m-0 -mx-gutter h-[min(56svh,26rem)] max-lg:order-first sm:mx-0 lg:col-start-2 lg:row-start-1 lg:h-[min(72svh,48rem)]">
+            <UnitSlot route="notfound" fill />
+          </figure>
+          <nav
+            aria-labelledby="nf-memory"
+            className="lg:col-start-3 lg:row-start-1 lg:self-center"
+          >
+            <h2
+              id="nf-memory"
+              className="flex items-center justify-between border-b border-line-strong pb-2 label"
+            >
+              <span>Memory</span>
+              <span className="figure">{pages.length} pages</span>
+            </h2>
+            <ul className="mt-1">
+              {pages.map((entry) => (
+                <li key={entry.href} className="memory-row">
+                  <Link href={entry.href} className="memory-link">
+                    <span className="memory-name">{entry.label}</span>
+                    <span className="memory-year">{entry.part}</span>
+                  </Link>
+                  <span aria-hidden className="memory-no">
+                    {entry.section}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        </section>
       </UnitProvider>
     </Page>
   );

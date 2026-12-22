@@ -7,8 +7,6 @@ import {
 } from "@/flavors/device/components/ask/labels";
 import { Thread } from "@/flavors/device/components/ask/thread";
 import { Page } from "@/flavors/device/components/site/page";
-import { PageHeader } from "@/flavors/device/components/site/page-header";
-import { Container } from "@/flavors/device/components/ui/container";
 import { actionLinkClass } from "@/flavors/device/components/ui/link-class";
 
 import { questionMetadata, questionStaticParams } from "@/lib/ask/pages/load";
@@ -47,34 +45,71 @@ export default async function QuestionPage({
   const questions = await getAllPublishedQuestions();
   const index = questions.findIndex((entry) => entry.slug === question.slug);
   const label = ticketLabel(questions.length - (index === -1 ? 0 : index));
+  const answered = question.replies.some((reply) => reply.by === "owner");
 
   return (
     <Page>
       <OwnerProvider>
-        <PageHeader
-          kicker={`Support, ${label}`}
-          title={
-            question.by === "owner"
-              ? `A note from ${site.handle}`
-              : `A question from ${visitorName(question.authorName)}`
-          }
-          meta={[
-            {
-              label: "Filed",
-              value: (
-                <time dateTime={question.submittedAt}>
-                  {formatTimestamp(question.submittedAt)}
-                </time>
-              ),
-            },
-            { label: "Replies", value: repliesLabel(question.replies.length) },
-          ]}
-        />
-        <Container className="mt-12 max-w-[64rem]">
-          <div className="module rounded-[12px] px-4 py-6 sm:px-7 sm:py-8">
-            <Thread thread={question} label={label} standalone />
-          </div>
-          <footer className="mt-16 flex flex-wrap items-center justify-between gap-4 border-t border-line-strong pt-5">
+        <div className="mx-auto max-w-[96rem] px-gutter pt-6 pb-section lg:pt-8">
+          <p className="flex items-center justify-between border-b border-line-strong label">
+            <Link
+              href="/ask"
+              className="inline-flex min-h-11 items-center gap-2 fine:hover:text-ink"
+            >
+              <span aria-hidden>←</span> Support log
+            </Link>
+            <span className="figure">{label}</span>
+          </p>
+          <article
+            aria-labelledby="page-title"
+            className="ticket-print module mx-auto mt-10 max-w-[46rem] rounded-[4px] px-5 pt-8 pb-10 sm:px-10"
+          >
+            <header className="grid gap-x-6 gap-y-4 border-b-2 border-ink pb-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
+              <div>
+                <p className="label">Service ticket</p>
+                <h1 id="page-title" className="mt-2 text-h2 leading-tight">
+                  {question.by === "owner"
+                    ? `A note from ${site.name}`
+                    : `A question from ${visitorName(question.authorName)}`}
+                </h1>
+              </div>
+              <p
+                aria-hidden
+                className="figure text-[clamp(2.5rem,1.5rem+4vw,4rem)] leading-[0.8] tracking-[-0.05em]"
+              >
+                {label.replace(/^\D+/, "")}
+              </p>
+            </header>
+            <dl className="grid grid-cols-2 border-b border-line font-mono text-[0.8125rem] sm:grid-cols-3">
+              <div className="grid gap-1 py-3">
+                <dt className="text-faint uppercase">Filed</dt>
+                <dd>
+                  <time dateTime={question.submittedAt}>
+                    {formatTimestamp(question.submittedAt)}
+                  </time>
+                </dd>
+              </div>
+              <div className="grid gap-1 py-3">
+                <dt className="text-faint uppercase">Replies</dt>
+                <dd>{repliesLabel(question.replies.length)}</dd>
+              </div>
+              <div className="grid gap-1 py-3">
+                <dt className="text-faint uppercase">Status</dt>
+                <dd className="flex items-center gap-2">
+                  <span
+                    aria-hidden
+                    className="led"
+                    data-on={answered ? "" : undefined}
+                  />
+                  {answered ? "Answered" : "Open"}
+                </dd>
+              </div>
+            </dl>
+            <div className="mt-8">
+              <Thread thread={question} label={label} standalone />
+            </div>
+          </article>
+          <footer className="mx-auto mt-8 flex max-w-[46rem] flex-wrap items-center justify-between gap-4">
             <Link href="/ask" className={actionLinkClass}>
               The support log
             </Link>
@@ -82,7 +117,7 @@ export default async function QuestionPage({
               File another ticket
             </Link>
           </footer>
-        </Container>
+        </div>
       </OwnerProvider>
     </Page>
   );

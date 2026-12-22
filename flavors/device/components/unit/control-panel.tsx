@@ -236,7 +236,18 @@ function Level({
  * store as the 3D unit, so it works with the scene off, and it is how a
  * keyboard or a screen reader plays the unit.
  */
-export function ControlPanel({ className }: { className?: string }) {
+export function ControlPanel({
+  variant = "panel",
+  className,
+}: {
+  /**
+   * `panel`: the display, the controls and the levels in one module.
+   * `strip`: the controls alone, for a page whose readout sits elsewhere.
+   */
+  variant?: "panel" | "strip";
+  className?: string;
+}) {
+  const strip = variant === "strip";
   const selected = useUnit((s) => s.selected);
   const programs = useUnit((s) => s.programs);
   const program = programs[selected];
@@ -257,40 +268,47 @@ export function ControlPanel({ className }: { className?: string }) {
   return (
     <section
       aria-label="Unit controls"
-      className={cn("module grid gap-5 rounded-[14px] p-4 sm:p-5", className)}
+      className={cn(
+        strip
+          ? "flex flex-wrap items-center justify-center gap-x-5 gap-y-4"
+          : "module grid gap-5 rounded-[14px] p-4 sm:p-5",
+        className
+      )}
     >
       <Announcer />
-      <div className="glass grid min-h-[7.5rem] grid-cols-[auto_minmax(0,1fr)] gap-x-5 gap-y-1 rounded-[8px] px-4 py-3.5">
-        <p className="row-span-2 self-start figure text-[2.75rem] leading-none tracking-[-0.04em] text-dot">
-          {pad2(selected + 1)}
-          <span className="sr-only"> of {count}:</span>
-        </p>
-        <p className="flex items-center justify-between gap-3 font-mono text-label tracking-[0.06em] text-dot/60 uppercase">
-          <span>
-            {programLabel(selected + 1)} / {pad2(count)}
-          </span>
-          {program ? (
-            <span className="flex items-center gap-2">
-              <span
-                aria-hidden
-                className="led"
-                data-on={program.status === "active" ? "" : undefined}
-              />
-              {productionStates[program.status].word}
+      {strip ? null : (
+        <div className="glass grid min-h-[7.5rem] grid-cols-[auto_minmax(0,1fr)] gap-x-5 gap-y-1 rounded-[8px] px-4 py-3.5">
+          <p className="row-span-2 self-start figure text-[2.75rem] leading-none tracking-[-0.04em] text-dot">
+            {pad2(selected + 1)}
+            <span className="sr-only"> of {count}:</span>
+          </p>
+          <p className="flex items-center justify-between gap-3 font-mono text-label tracking-[0.06em] text-dot/60 uppercase">
+            <span>
+              {programLabel(selected + 1)} / {pad2(count)}
             </span>
-          ) : null}
-        </p>
-        <div className="min-w-0">
-          <p className="truncate text-h3 leading-tight text-dot">
-            {program?.name ?? "No programs"}
+            {program ? (
+              <span className="flex items-center gap-2">
+                <span
+                  aria-hidden
+                  className="led"
+                  data-on={program.status === "active" ? "" : undefined}
+                />
+                {productionStates[program.status].word}
+              </span>
+            ) : null}
           </p>
-          <p className="mt-1 line-clamp-2 text-sm text-dot/70">
-            {program?.tagline}
-          </p>
+          <div className="min-w-0">
+            <p className="truncate text-h3 leading-tight text-dot">
+              {program?.name ?? "No programs"}
+            </p>
+            <p className="mt-1 line-clamp-2 text-sm text-dot/70">
+              {program?.tagline}
+            </p>
+          </div>
         </div>
-      </div>
+      )}
 
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-4">
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-4 max-sm:justify-center">
         <ProgramDial />
         <div className="flex gap-2">
           <PanelKey control="prev" label="Previous program">
@@ -331,40 +349,44 @@ export function ControlPanel({ className }: { className?: string }) {
             );
           })}
         </div>
-        <Link
-          href={href}
-          data-voice="beep"
-          className="ml-auto inline-flex h-12 items-center gap-2.5 rounded-full bg-signal pr-5 pl-4 font-mono text-label-lg tracking-[0.06em] text-on-signal uppercase shadow-[inset_0_-2px_0_rgb(0_0_0/0.18)] transition-[filter] duration-(--duration-ui) fine:hover:brightness-105"
-        >
-          <svg
-            aria-hidden
-            viewBox="0 0 12 12"
-            className="size-3 fill-none stroke-current stroke-[1.6]"
+        {strip ? null : (
+          <Link
+            href={href}
+            data-voice="beep"
+            className="ml-auto inline-flex h-12 items-center gap-2.5 rounded-full bg-signal pr-5 pl-4 font-mono text-label-lg tracking-[0.06em] text-on-signal uppercase shadow-[inset_0_-2px_0_rgb(0_0_0/0.18)] transition-[filter] duration-(--duration-ui) fine:hover:brightness-105"
           >
-            <path d="M10 2v4.5H2.5M5 4 2.5 6.5 5 9" />
-          </svg>
-          Open {programLabel(selected + 1)}
-          <span className="sr-only">: {program?.name}</span>
-        </Link>
+            <svg
+              aria-hidden
+              viewBox="0 0 12 12"
+              className="size-3 fill-none stroke-current stroke-[1.6]"
+            >
+              <path d="M10 2v4.5H2.5M5 4 2.5 6.5 5 9" />
+            </svg>
+            Open {programLabel(selected + 1)}
+            <span className="sr-only">: {program?.name}</span>
+          </Link>
+        )}
       </div>
 
-      <dl className="grid gap-2.5 border-t border-line pt-4">
-        <Level
-          name="Year"
-          level={year}
-          value={String(program?.year ?? "n/a")}
-        />
-        <Level
-          name="Stack"
-          level={stack}
-          value={`${program?.stack ?? 0} parts`}
-        />
-        <Level
-          name="State"
-          level={state}
-          value={program ? productionStates[program.status].meaning : "n/a"}
-        />
-      </dl>
+      {strip ? null : (
+        <dl className="grid gap-2.5 border-t border-line pt-4">
+          <Level
+            name="Year"
+            level={year}
+            value={String(program?.year ?? "n/a")}
+          />
+          <Level
+            name="Stack"
+            level={stack}
+            value={`${program?.stack ?? 0} parts`}
+          />
+          <Level
+            name="State"
+            level={state}
+            value={program ? productionStates[program.status].meaning : "n/a"}
+          />
+        </dl>
+      )}
     </section>
   );
 }

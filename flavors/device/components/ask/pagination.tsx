@@ -42,3 +42,42 @@ export function Pagination({
     </nav>
   );
 }
+
+/**
+ * Every page of the log as a key on a keypad, the current one held down.
+ * Long logs show the first, the last and the pages around this one.
+ */
+export function PageKeys({
+  page,
+  pageCount,
+  className,
+}: {
+  page: number;
+  pageCount: number;
+  className?: string;
+}) {
+  if (pageCount <= 1) return null;
+  const shown = Array.from({ length: pageCount }, (_, i) => i + 1).filter(
+    (n) =>
+      pageCount <= 9 || n === 1 || n === pageCount || Math.abs(n - page) <= 2
+  );
+  return (
+    <nav aria-label="Pages of the log" className={className}>
+      <ol className="grid grid-cols-[repeat(auto-fill,minmax(3rem,1fr))] gap-1.5">
+        {shown.map((n) => (
+          <li key={n}>
+            <Link
+              href={askPageHref(n)}
+              aria-current={n === page ? "page" : undefined}
+              data-pressed={n === page ? "" : undefined}
+              className="hw-key grid h-12 place-items-center figure text-label-lg aria-[current=page]:bg-sunk aria-[current=page]:text-signal-ink"
+            >
+              <span className="sr-only">Page </span>
+              {String(n).padStart(2, "0")}
+            </Link>
+          </li>
+        ))}
+      </ol>
+    </nav>
+  );
+}
