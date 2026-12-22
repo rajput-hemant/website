@@ -80,6 +80,8 @@ import {
 } from "./views/glyphs";
 
 const { W, H, D, rodX } = HOUSING;
+/** How far the night edge stands out past the housing, in scene units. */
+const EDGE = 0.035;
 /** One flap falls in this long; a real Solari module is close to 20 per second. */
 const FLIP = 0.055;
 
@@ -193,6 +195,15 @@ export function createWorld(handle: string) {
   });
   const housing = new Mesh(new BoxGeometry(W, H, D), housingMaterial);
   sign.add(housing);
+  // A lighter enamel edge behind the housing: the housing colour by day,
+  // a lit edge at night, so the board stands off a dark page.
+  const edgeMaterial = new MeshBasicMaterial();
+  const edge = new Mesh(
+    new BoxGeometry(W + EDGE * 2, H + EDGE * 2, D * 0.5),
+    edgeMaterial
+  );
+  edge.position.z = -D * 0.3;
+  sign.add(edge);
 
   const bezelMaterial = new MeshStandardMaterial({
     roughness: 0.38,
@@ -249,7 +260,16 @@ export function createWorld(handle: string) {
   const extras = createExtras(rodMaterial, PIVOT_Y);
   sign.add(extras.root);
 
-  for (const mesh of [rail, housing, bezel, face, trays, rim, plate.mesh]) {
+  for (const mesh of [
+    rail,
+    housing,
+    edge,
+    bezel,
+    face,
+    trays,
+    rim,
+    plate.mesh,
+  ]) {
     mesh.raycast = () => {};
   }
   stripe.raycast = () => {};
@@ -264,6 +284,8 @@ export function createWorld(handle: string) {
     mini = next;
     housing.scale.y = mini ? MINI_H / H : 1;
     housing.position.y = (H / 2 + bottomOf(mini)) / 2;
+    edge.scale.y = (housing.scale.y * H + EDGE * 2) / (H + EDGE * 2);
+    edge.position.y = housing.position.y;
     bezel.geometry.dispose();
     bezel.geometry = merged(
       bezelQuads(mini).map((q) => barGeometry(q, BEZEL.depth))
@@ -301,6 +323,7 @@ export function createWorld(handle: string) {
 
   const colours = () => {
     housingMaterial.color.set(tokenColor("--color-housing", "#1b2025"));
+    edgeMaterial.color.set(tokenColor("--color-housing-edge", "#1b2025"));
     bezelMaterial.color.set(tokenColor("--color-bezel", "#262d33"));
     trayMaterial.color.set(tokenColor("--color-tray", "#0c0f12"));
     rimMaterial.color.set(tokenColor("--color-rim", "#3a434b"));

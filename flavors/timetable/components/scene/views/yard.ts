@@ -112,62 +112,11 @@ export function createTurntable(host: HTMLElement): ViewObject {
           move: (d) => (drag = d.dx * 0.015),
           end: () => (drag = 0),
         }),
-        themed((token) => pitMaterial.color.set(token("--color-cell-deep")))
-      );
-    },
-  };
-}
-
-const TICKET = { w: 0.7, d: 0.02, feed: 0.08, full: 0.9 };
-
-/**
- * /resume: a ticket printer on "Print / Save as PDF". Pointing at the
- * button feeds 8mm of ticket; pressing it feeds a whole one while the
- * print dialog opens on the next frame.
- */
-export function createPrinter(host: HTMLElement): ViewObject {
-  const root = group();
-  lights(root);
-  const casing = standard({ color: "#14191e", metalness: 0.45 });
-  const body = new Mesh(new BoxGeometry(1, 0.55, 0.7), casing);
-  const paper = standard({ color: "#f4f6f7", roughness: 0.85, metalness: 0 });
-  const geometry = new BoxGeometry(TICKET.w, 1, TICKET.d);
-  // Grows up out of the slot on the printer's top.
-  geometry.translate(0, 0.5, 0);
-  const ticket = new Mesh(geometry, paper);
-  ticket.position.set(0, 0.26, 0.05);
-  const printer = group(body, ticket);
-  printer.rotation.set(0.3, -0.45, 0);
-  root.add(printer);
-  const view = fitCamera(24);
-  const feed = spring0(0.001);
-  let target = 0.001;
-
-  return {
-    root,
-    camera: view.camera,
-    frame(_delta, width, height) {
-      view.fit(width, height, [1.6, 1.7], [0, 0.45, 0], [0, 0.2, 1]);
-      const moving = step(feed, target, 0.12, 0.72);
-      ticket.scale.y = Math.max(0.001, feed.x);
-      return moving;
-    },
-    bind() {
-      const button = host.parentElement?.querySelector("[data-printer]");
-      const press = () => {
-        target = TICKET.full;
-        kick();
-      };
-      button?.addEventListener("click", press);
-      return all(
-        () => button?.removeEventListener("click", press),
-        button
-          ? bindHover(button, (inside) => {
-              if (target !== TICKET.full || !inside)
-                target = inside ? TICKET.feed : 0.001;
-            })
-          : () => {},
-        themed((token) => casing.color.set(token("--color-ink")))
+        themed((token) => {
+          pitMaterial.color.set(token("--color-cell-deep"));
+          // The deck is lit at night so it reads on the dark ground.
+          deckMaterial.color.set(token("--color-deck"));
+        })
       );
     },
   };

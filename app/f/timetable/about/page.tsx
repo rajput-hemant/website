@@ -8,10 +8,7 @@ import {
 } from "@/flavors/timetable/components/site/furniture";
 import { Page } from "@/flavors/timetable/components/site/page";
 import { SceneView } from "@/flavors/timetable/components/site/scene-view";
-import {
-  PostsPoster,
-  PylonPoster,
-} from "@/flavors/timetable/components/site/view-posters";
+import { PylonPoster } from "@/flavors/timetable/components/site/view-posters";
 import {
   Container,
   ExternalLink,
@@ -91,12 +88,12 @@ export default async function AboutPage() {
           id="roster"
           kicker="Staff roster"
           title="Who works this station"
-          className="relative max-sm:[&_h2]:pr-14"
+          className="relative max-sm:[&_h2]:pr-16"
           aside={
             <SceneView
               id="pylon"
               poster={<PylonPoster />}
-              className="h-28 w-14 cursor-grab touch-pan-y active:cursor-grabbing max-sm:absolute max-sm:top-[calc(3px+1rem)] max-sm:right-gutter max-sm:h-20 max-sm:w-10"
+              className="h-40 w-20 cursor-grab touch-pan-y active:cursor-grabbing max-sm:absolute max-sm:top-[calc(3px+1rem)] max-sm:right-gutter max-sm:h-24 max-sm:w-12"
             />
           }
         >
@@ -169,13 +166,6 @@ export default async function AboutPage() {
           id="history"
           kicker="Previous stations"
           title="Education"
-          aside={
-            <SceneView
-              id="posts"
-              poster={<PostsPoster count={education.length} />}
-              className="h-16 w-36"
-            />
-          }
         >
           <ol className="relative">
             {education.map((entry) => (
