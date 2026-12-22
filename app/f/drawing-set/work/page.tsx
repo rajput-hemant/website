@@ -5,6 +5,7 @@ import { SceneView } from "@/flavors/drawing-set/components/site/scene-view";
 import { YearScalePoster } from "@/flavors/drawing-set/components/site/view-posters";
 import { ArrowLink, Container } from "@/flavors/drawing-set/components/ui";
 import { ExperienceTimeline } from "@/flavors/drawing-set/components/work/experience-timeline";
+import { RolesElevation } from "@/flavors/drawing-set/components/work/roles-elevation";
 import {
   YearRail,
   type YearMark,
@@ -50,6 +51,8 @@ export default async function WorkPage() {
           note={pageLede(page.path, page.description)}
           facts={meta}
         />
+
+        <RolesElevation roles={experience} />
 
         <SceneSlot route="work" size="band" />
 
