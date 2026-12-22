@@ -63,7 +63,11 @@ export default function LabPage() {
             {labExperiments.map((experiment, i) => {
               const Poster = posters[experiment.slug];
               return (
-                <li key={experiment.slug}>
+                // A lone test takes the whole sheet, its proof cropped wide, instead of leaving two thirds blank.
+                <li
+                  key={experiment.slug}
+                  className="only:sm:col-span-2 lg:only:col-span-3 only:[&_.aspect-video]:sm:aspect-[21/9]"
+                >
                   <Link
                     href={`/lab/${experiment.slug}`}
                     data-scene-item={`${ITEM.test}:${i}`}

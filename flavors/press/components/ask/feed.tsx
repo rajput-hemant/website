@@ -13,18 +13,32 @@ export function Feed({
 }) {
   if (threads.length === 0) {
     return (
-      <div className="crop-marks bg-sheet px-6 py-12 text-center shadow-sheet">
-        <p className="text-h3 font-black">No queries on the sheet yet.</p>
-        <p className="mx-auto mt-3 max-w-[42ch] text-ink-soft">
-          Ask about something I built, how I work, or anything on your mind. The
-          first query could be yours.
-        </p>
-        <a
-          href="#start"
-          className="mt-6 inline-flex min-h-11 items-center font-bold underline decoration-pink decoration-2 underline-offset-[0.3em]"
-        >
-          Send a query
-        </a>
+      // A blank corrections sheet: ruled lines, a margin rule, and one
+      // caret in the margin where the first query will be marked.
+      <div className="crop-marks relative grid grid-cols-[3rem_minmax(0,1fr)] bg-sheet shadow-sheet sm:grid-cols-[4.5rem_minmax(0,1fr)]">
+        <div aria-hidden className="relative border-r border-pink/70">
+          <svg
+            viewBox="0 0 24 24"
+            className="absolute top-12 right-3 size-6 fill-none stroke-pink [stroke-width:2]"
+          >
+            <path d="M4 18 12 6l8 12" />
+          </svg>
+        </div>
+        <div className="bg-[repeating-linear-gradient(to_bottom,transparent_0_calc(2rem-1px),var(--color-rule)_calc(2rem-1px)_2rem)] px-5 pt-11 pb-10 sm:px-8">
+          <p className="text-h3 leading-8 font-black">
+            No queries on the sheet yet.
+          </p>
+          <p className="mt-0 max-w-[42ch] leading-8 text-ink-soft">
+            Ask about something I built, how I work, or anything on your mind.
+            The first query could be yours.
+          </p>
+          <a
+            href="#start"
+            className="mt-8 inline-flex min-h-11 items-center font-bold underline decoration-pink decoration-2 underline-offset-[0.3em]"
+          >
+            Mark the first query
+          </a>
+        </div>
       </div>
     );
   }

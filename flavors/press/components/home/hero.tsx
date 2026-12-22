@@ -12,11 +12,13 @@ import { SceneSlot } from "@/flavors/press/components/site/scene-slot";
 import { Container } from "@/flavors/press/components/ui/container";
 import { ExternalLink } from "@/flavors/press/components/ui/external-link";
 import { RichText } from "@/flavors/press/components/ui/rich-text";
+import { SHEET_COUNT } from "@/flavors/press/content";
 import { separate } from "@/flavors/press/lib/proof";
 import { ITEM, VIEW } from "@/flavors/press/lib/scene/views";
 
 import { getSiteIdentity } from "@/lib/data";
 import type { Experience, Profile, SkillGroup } from "@/lib/data/types";
+import { pad2 } from "@/lib/pad2";
 
 const SOCIAL = new Set(["GitHub", "LinkedIn"]);
 
@@ -47,42 +49,46 @@ export async function Hero({
     <Container
       as="section"
       aria-labelledby="hero-heading"
-      className="grid gap-x-6 gap-y-8 pt-4 pb-6 lg:grid-cols-12 lg:grid-rows-[auto_auto_1fr] lg:pt-3"
+      className="grid gap-x-6 gap-y-8 pt-4 pb-6 lg:grid-cols-12 lg:grid-rows-[auto_auto_1fr] lg:gap-y-6 lg:pt-3"
     >
-      <p
-        aria-hidden
-        className="slug lg:col-span-7 lg:col-start-1 lg:row-start-1"
-      >
-        <b className="font-semibold text-ink">Register</b> &nbsp;{" "}
-        <span className="in-[:root:has([data-register]:hover)]:hidden">
-          6 px out &nbsp;/&nbsp; point at the headline to pull it in
+      {/* The sheet's slug rule, as on every inner sheet: number, job, then the register. */}
+      <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1 border-b border-ink pb-2 slug lg:col-span-12 lg:row-start-1">
+        <span className="text-ink">
+          Sheet 01 of {pad2(SHEET_COUNT)} &nbsp;/&nbsp; Title sheet
         </span>
-        <span className="hidden in-[:root:has([data-register]:hover)]:inline">
-          0 px &nbsp;/&nbsp; in register
+        <span>
+          {site.handle} &nbsp;/&nbsp; {profile.location}
         </span>
-      </p>
+        {/* Pointing pulls the headline in, so the register only shows for a fine pointer. */}
+        <span aria-hidden className="hidden fine:inline">
+          <b className="font-semibold text-ink">Register</b> &nbsp;{" "}
+          <span className="in-[:root:has([data-register]:hover)]:hidden">
+            6 px out &nbsp;/&nbsp; point at the headline to pull it in
+          </span>
+          <span className="hidden in-[:root:has([data-register]:hover)]:inline">
+            0 px &nbsp;/&nbsp; in register
+          </span>
+        </span>
+      </div>
 
       <SceneSlot
         route="home"
-        className="w-full max-lg:order-2 lg:col-span-5 lg:col-start-8 lg:row-span-2 lg:row-start-1"
+        className="w-full max-lg:order-2 lg:col-span-5 lg:col-start-8 lg:row-start-2"
       />
 
       <div className="min-w-0 max-lg:order-1 lg:col-span-7 lg:col-start-1 lg:row-start-2">
-        <p className="mb-4 slug">
-          {site.handle} &nbsp;/&nbsp; {profile.location}
-        </p>
         <Overprint
           as="h1"
           id="hero-heading"
           data-register
           data-scene-item="register"
-          className="-ml-[0.05em] max-w-[14ch] cursor-crosshair pb-[0.08em] text-[clamp(3rem,0.8rem+7.6vw,8.25rem)] leading-[0.86] tracking-[-0.05em]"
+          className="-ml-[0.05em] max-w-[15ch] cursor-crosshair pb-[0.08em] text-[clamp(3rem,1rem+5.4vw,6.75rem)] leading-[0.86] tracking-[-0.05em]"
         >
           {profile.headline}
         </Overprint>
       </div>
 
-      <div className="max-lg:order-3 lg:col-span-5 lg:col-start-1 lg:row-start-3 lg:self-end">
+      <div className="max-lg:order-3 lg:col-span-5 lg:col-start-1 lg:row-start-3">
         <RichText
           value={profile.bio}
           className="max-w-[44ch] text-lead leading-snug"

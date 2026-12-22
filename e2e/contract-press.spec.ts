@@ -62,6 +62,9 @@ test.describe("press edition", () => {
     await proof.getByText("P1", { exact: true }).click();
     await expect(proof.getByRole("radio", { name: /Interface/ })).toBeChecked();
 
+    // The keys come with the proof's tools, an island loaded after the
+    // proof paints; its Loupe button says it is in.
+    await expect(page.getByRole("button", { name: "Loupe" })).toBeVisible();
     await page.locator("body").press("2");
     await expect(proof.getByRole("radio", { name: /Systems/ })).toBeChecked();
     await page.locator("body").press("4");
@@ -122,5 +125,153 @@ test.describe("press edition", () => {
         );
       })
       .toBeLessThanOrEqual(2);
+  });
+
+  test("on a narrow imposed page the stamp never covers the folio", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await gotoSettled(page, "/projects");
+    const heads = page.locator("#imposed .imposed-head");
+    await expect(heads).toHaveCount(projects.length);
+    for (const head of await heads.all()) {
+      const folio = await head.locator(".slug").boundingBox();
+      const stamp = await head.locator(".imposed-stamp").boundingBox();
+      if (!folio || !stamp) throw new Error("a page lost its folio or stamp");
+      const apart =
+        stamp.x >= folio.x + folio.width ||
+        stamp.y >= folio.y + folio.height ||
+        // A page printed head to head is turned: its stamp sits above.
+        stamp.y + stamp.height <= folio.y ||
+        stamp.x + stamp.width <= folio.x;
+      expect(apart).toBe(true);
+    }
+  });
+
+  test("home is a title sheet: its slug rule, then parts on rules, the bio in the first view", async ({
+    page,
+    isMobile,
+  }) => {
+    await gotoSettled(page, "/");
+    await expect(page.getByText(/Sheet 01 of 08/).first()).toBeVisible();
+    for (const name of ["Experience", "Selected projects", "Now"]) {
+      await expect(
+        page.getByRole("heading", { level: 2, name, exact: true })
+      ).toBeVisible();
+    }
+    if (!isMobile) {
+      // 1440 by 900: the bio and the way to the work sit above the fold.
+      const work = page.getByRole("link", { name: "See the work" });
+      const box = await work.boundingBox();
+      expect((box?.y ?? Infinity) + (box?.height ?? 0)).toBeLessThanOrEqual(
+        900
+      );
+    }
+  });
+
+  test("the current sheet's underline is at least 3:1 against the stock", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "the header nav underline is checked once, at 1440");
+    await gotoSettled(page, "/projects");
+    const ratio = await page
+      .locator('header a[aria-current="page"] span.underline')
+      .first()
+      .evaluate((el) => {
+        const rgb = (value: string) =>
+          (value.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number);
+        const lum = ([r = 0, g = 0, b = 0]: number[]) => {
+          const ch = (c: number) => {
+            const v = c / 255;
+            return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+          };
+          return 0.2126 * ch(r) + 0.7152 * ch(g) + 0.0722 * ch(b);
+        };
+        const line = lum(rgb(getComputedStyle(el).textDecorationColor));
+        // The stock is painted on the root or the body, whichever has it.
+        const painted = [document.body, document.documentElement]
+          .map((node) => getComputedStyle(node).backgroundColor)
+          .find((colour) => !/rgba\(.*,\s*0\)$/.test(colour));
+        const stock = lum(rgb(painted ?? "rgb(255, 255, 255)"));
+        const [hi, lo] = line > stock ? [line, stock] : [stock, line];
+        return (hi + 0.05) / (lo + 0.05);
+      });
+    expect(ratio).toBeGreaterThanOrEqual(3);
+  });
+
+  test("a project's card is its own proof sheet", async ({ page, request }) => {
+    await gotoSettled(page, `/projects/${first?.slug ?? ""}`);
+    const image = await page
+      .locator('meta[property="og:image"]')
+      .getAttribute("content");
+    expect(image ?? "").toMatch(/\/projects\/[a-z0-9-]+\/opengraph-image/);
+    const response = await request.get(new URL(image ?? "").pathname);
+    expect(response.status()).toBe(200);
+    expect(response.headers()["content-type"]).toContain("image/png");
+  });
+
+  test("a lone lab test takes the whole sheet", async ({ page, isMobile }) => {
+    test.skip(isMobile, "one column on phones either way");
+    await gotoSettled(page, "/lab");
+    const list = page.locator("main ul:has(> li > a[href^='/lab/'])").first();
+    const items = list.locator("> li");
+    test.skip(
+      (await items.count()) !== 1,
+      "more than one test is on the sheet"
+    );
+    const [ul, li] = await Promise.all([
+      list.boundingBox(),
+      items.first().boundingBox(),
+    ]);
+    expect(li?.width ?? 0).toBeGreaterThan((ul?.width ?? 0) * 0.9);
+  });
+
+  test("the command menu fades its last rows instead of cutting one", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/");
+    await expect(async () => {
+      if (!(await page.getByRole("dialog").isVisible())) {
+        await page.keyboard.press("Control+k");
+      }
+      await expect(page.getByRole("dialog")).toBeVisible({ timeout: 2_000 });
+    }).toPass({ timeout: 10_000 });
+    const mask = await page
+      .locator("[cmdk-list]")
+      .evaluate((el) => getComputedStyle(el).maskImage);
+    expect(mask).toContain("linear-gradient");
+  });
+
+  test("the live press carries its callouts, tied to points on it", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "callouts are drawn from sm up");
+    await gotoSettled(page, "/");
+    const figure = page.locator("figure:has([data-scene-slot])").first();
+    await expect(figure.locator("[data-scene-live]")).toHaveCount(1, {
+      timeout: 30_000,
+    });
+    const slot = await figure.locator("[data-scene-slot]").boundingBox();
+    if (!slot) throw new Error("the press has no slot");
+    const ends: number[] = [];
+    for (const id of ["p1", "p2", "sheet"]) {
+      const callout = figure.locator(`[data-callout="${id}"]`);
+      // The leader starts at the point on the press.
+      const line = callout.locator(".press-callout-line");
+      await expect(line).toBeVisible();
+      const dot = await line.boundingBox();
+      const label = await callout.locator(".press-callout-text").boundingBox();
+      if (!dot || !label) throw new Error(`callout ${id} is not placed`);
+      // The point is on the press, inside its slot.
+      expect(dot.x).toBeGreaterThan(slot.x);
+      expect(dot.x).toBeLessThan(slot.x + slot.width);
+      expect(dot.y).toBeGreaterThan(slot.y);
+      expect(dot.y).toBeLessThan(slot.y + slot.height);
+      ends.push(label.x);
+    }
+    // Every label starts on the one column, as on the poster.
+    expect(Math.max(...ends) - Math.min(...ends)).toBeLessThan(1.5);
   });
 });

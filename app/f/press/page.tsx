@@ -3,9 +3,9 @@ import Link from "next/link";
 import { Hero } from "@/flavors/press/components/home/hero";
 import { LatestProof } from "@/flavors/press/components/home/latest-proof";
 import { ProofCard } from "@/flavors/press/components/projects/proof-card";
+import { SheetRule } from "@/flavors/press/components/sheet/sheet-rule";
 import { Page } from "@/flavors/press/components/site/page";
 import { Container } from "@/flavors/press/components/ui/container";
-import { SectionHead } from "@/flavors/press/components/ui/section-head";
 import { PressLog } from "@/flavors/press/components/work/press-log";
 import { pressLog, signatureOf } from "@/flavors/press/lib/proof";
 
@@ -30,7 +30,11 @@ export async function generateMetadata(): Promise<Metadata> {
 
 const SELECTED = 4;
 
-/** The title sheet, the press log right under it, four signatures, then the latest proof. */
+/**
+ * Sheet 1, the title sheet: the headline in two plates and the press, then
+ * the parts of the run set on rules like every inner sheet (the press log,
+ * four signatures, the latest proof), each naming the sheet it comes from.
+ */
 export default async function HomePage() {
   const [profile, experience, projects, now, questions, skills] =
     await Promise.all([
@@ -49,13 +53,12 @@ export default async function HomePage() {
     <Page>
       <Hero profile={profile} current={current} skills={skills} />
 
-      <Container className="mt-[clamp(3rem,2rem+3vw,5rem)]">
+      <Container className="mt-part">
         <section aria-labelledby="log-heading">
-          <SectionHead
+          <SheetRule
             id="log-heading"
-            kicker="Sheet 03 / Press log"
             title="Experience"
-            size="h2"
+            note="Sheet 03 / Press log"
             action={
               <Link
                 href="/work"
@@ -73,28 +76,26 @@ export default async function HomePage() {
         </section>
       </Container>
 
-      <Container className="mt-section">
+      <Container className="mt-part">
         <section aria-labelledby="projects-heading">
-          <SectionHead
+          <SheetRule
             id="projects-heading"
-            kicker="Sheet 02 / Signatures"
             title="Selected projects"
-            aside={
+            note={
               <>
-                <span>
-                  <b className="font-semibold text-ink">
-                    {selected.length} of {projects.length}
-                  </b>{" "}
-                  on this sheet
-                </span>
-                <span>
-                  In print = maintained &nbsp;/&nbsp; Proofing = in progress
-                  &nbsp;/&nbsp; Out of print = archived
-                </span>
+                Sheet 02 / Signatures &nbsp;&nbsp;
+                <b className="font-semibold text-ink">
+                  {selected.length} of {projects.length}
+                </b>{" "}
+                on this sheet
               </>
             }
           />
-          <ul className="mt-16 grid gap-x-16 gap-y-20 px-3.5 md:grid-cols-2">
+          <p className="mt-3 slug">
+            In print = maintained &nbsp;/&nbsp; Proofing = in progress
+            &nbsp;/&nbsp; Out of print = archived
+          </p>
+          <ul className="mt-12 grid gap-x-16 gap-y-16 px-3.5 md:grid-cols-2">
             {selected.map((project) => (
               <li key={project.id}>
                 <ProofCard
@@ -106,8 +107,7 @@ export default async function HomePage() {
           </ul>
           <div className="mt-20 flex flex-wrap items-center justify-between gap-4 border-t border-rule pt-4">
             <span className="slug">
-              Progressive proof on each signature: P1, then P2, then both in
-              register
+              Each signature opens as its separations: P1, P2, both in register
             </span>
             <Link
               href="/projects"
@@ -119,7 +119,7 @@ export default async function HomePage() {
         </section>
       </Container>
 
-      <Container className="mt-section">
+      <Container className="mt-part">
         <LatestProof
           now={now}
           question={questions.items[0] ?? null}

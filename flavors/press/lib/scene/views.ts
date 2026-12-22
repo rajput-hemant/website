@@ -12,13 +12,11 @@ export const VIEW = names({
   loupe: "press-loupe",
   stamp: "press-stamp",
   signatures: "press-signatures",
-  pad: "press-pad",
   roller: "press-roller",
   pile: "press-pile",
   fountain: "press-fountain",
   years: "press-years",
   plates: "press-plates",
-  pins: "press-pins",
   tins: "press-tins",
   books: "press-books",
   guillotine: "press-guillotine",
@@ -37,17 +35,11 @@ export const VIEW = names({
   targets: "press-targets",
 });
 
-/** One stamp pad per status group on /projects; past the page's view cap they keep posters. */
-export const PAD_VIEWS = 4;
-export const padView = (i: number): `press-pad-${number}` => `${VIEW.pad}-${i}`;
-
-export type ViewId =
-  (typeof VIEW)[keyof typeof VIEW] | ReturnType<typeof padView>;
+export type ViewId = (typeof VIEW)[keyof typeof VIEW];
 
 /** What each view reads from its placeholder's `data-view` JSON. */
 export type ViewData = {
   "press-signatures": { sigs: { id: string; solid: boolean }[] };
-  "press-pad": { status: string; struck: boolean };
   "press-roller": {
     runs: { id: string; start: number; length: number; current: boolean }[];
   };
