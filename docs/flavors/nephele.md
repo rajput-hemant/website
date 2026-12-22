@@ -44,24 +44,31 @@ Odd data is covered: no projects, one project, unknown statuses, implausible or 
 
 ## Layout and chrome
 
-- **Header.** The name and "Nephele" in small capitals, the four primary pages, Resume, Ctrl K, "Night" or "Day", and Customize. At 390 px the nav takes its own row and the theme lives in Customize.
-- **The sky** (`Sky`): a stage at 2:1 (wide) or 4:5 (tall) holding the poster (the same clouds drawn in SVG), the altitude scale, the lettered overlay (positioned by CSS custom properties from the model, so nothing shifts when the scene arrives) and the live scene's slot. While the wind carries the live cloud, the letters and their leaders ride with it: `CarriedParts` writes the carry onto the stage (`--nf-drift`, `--nf-shear`, `--nf-lift`) in steps of 0.0004 stage widths from a table of strings made once, only when a value moves a step, and each letter and leader translates by its anchor's `--h` (and its square), the shader's own terms. At rest the carry is 0 and they sit on the model's places. The caption gives the figure number, the plate on view, its classification and heights, the key to the parts, the hour observed and the sun's or moon's height, and the wind hint. The hint shows only while the scene is live and motion is on.
-- **Plates** (`Plates`): a square of paper with a platemark, the cloud drawn in washes (an anvil's fibres under a filter of noise stretched along the wind instead of the billow) (shade darkening to the base; the lit face set toward the sun, softened and giving way to the shadow toward the base; every mass rounded by one shared radial wash, lit on its sun side and cool at its far rim, so the heads stand out from the ones behind; small highlights on the crowns the nearer masses leave open), `Pl. N` and the abbreviation on paper slips in the corners of the sky (vermilion under the hand, on focus and on the current plate), then the name, the line, the classification, base, top and extent, and the status and year.
+- **Header.** The name and "Nephele" in small capitals, Resume, Ctrl K, "Night" or "Day", and Customize. Below 64rem the four primary pages take their own row; from 64rem they move to the ladder.
+- **The altitude ladder** (`Ladder` in `components/site/nav-links.tsx`): a landmark nav ("Pages") fixed to the right edge from 64rem, a rail with the étage boundaries ruled at 2 and 7 km and every page as a rung at its height (`km` in `content.ts`: Home 0, Projects 1, Experience 2.5, About 4, Now 5.5, Ask 7, Lab 9.5, Resume 11.5). The page you stand at carries the accent bar and a small cloud, and `aria-current="page"`. It sits outside the view transition.
+- **The sky** (`Sky`): a stage at 2:1 (wide) or 4:5 (tall) holding the poster (the same clouds drawn in SVG), the altitude scale, the lettered overlay (positioned by CSS custom properties from the model, so nothing shifts when the scene arrives) and the live scene's slot. While the wind carries the live cloud, the letters and their leaders ride with it: `CarriedParts` writes the carry onto the stage (`--nf-drift`, `--nf-shear`, `--nf-lift`) in steps of 0.0004 stage widths from a table of strings made once, only when a value moves a step, and each letter and leader translates by its anchor's `--h` (and its square), the shader's own terms. At rest the carry is 0 and they sit on the model's places. The wind hint shows only while the scene is live and motion is on.
+- **Plates** (`Plates`, home only): a square of paper with a platemark and the cloud drawn in washes, then the name, the line, the classification, base, top and extent, and the status and year.
+- **Binders** (`components/site/showcase-binders.tsx`): every page is whole as server HTML. The behaviours (the climb, the tissue, the leaves, the register, the barograph, the field notes' key) are small imperative modules imported after idle by `DeferredLayers`, bound to their markup on each navigation and cleaned up on the next; the bound element gets `data-bound`. So first-load JS is what it was before the rebuild.
 - **Footer.** Email and Copy email, the other pages and socials, then the colophon.
 
 ## Pages
 
 - **Home:** the title block, Figure 1 (the sky on the first featured plate), the register of plates (three columns from md), then the observer (experience).
-- **Projects:** the counts (plates, genera, years) beside "How a cloud is classified", then the tall sky, sticky beside the plates from lg, so the selection is always on screen while the visitor points at a plate far down the list. Pinned, the stage narrows (`.nf-pinned`) so the whole sky with its caption and the wind button fits the viewport. On paper the sky prints at plate size and the plates three to a row as inline blocks, so no plate splits across sheets.
-- **Project:** Plate X of Y, the facts (made, status, cloud) and the observer's note with the classification beside them, the sky on this plate, the story, "Made with", the plate at full size, and the neighbouring plates. `dynamicParams = true`. On paper the head keeps its two columns at any width (the links are left off), so the head and Figure 1 share the first sheet and the story and the plate the second.
-- **Experience, About, Now, Ask, Lab, Resume, Owner:** the shared contracts in this type and palette. The resume prints black on white on one A4 sheet (`.nf-cv`). The owner passphrase input has no `name` and is read through a ref.
-- **404:** "A clear sky": the stage with no cloud, "Sky clear, 0 oktas".
+- **Projects, the ascent** (`components/ascent`, `lib/ascent.ts`): a climb up a column of air. The projects (`ProjectList`, server rendered) are ordered by the middle of their cloud's height, so the stratus near the ground come first and the cirrus last, with air between them in proportion to the climb and the étage boundary named where a band crosses it. A sticky window (full height beside the list from 64rem, the top 46svh on a phone) holds the altimeter's tape, the étage lines, the ground, a ring at each plate's height and the tall sky. As the reader scrolls, `bindAscent` measures the bands against a reading line, writes the altitude (`--alt-km`, the reading, the étage), marks the band in hand (`data-current`, its ring and its cloud's marks) and tells the cloud world where the climb is (`lib/atlas/climb.ts`). The page's facts: plates, genera, the climb's range, the years. On paper the column is left off and the bands print as a list.
+- **Project, the atlas spread** (`components/spread`): the plate on the left (the verso), under a tissue guard with the key to its parts printed on it, and the text on the right (the recto) on leaves that turn. The tissue is ten CSS 3D strips hinged at the spine; `lib/tissue.ts` gives each joint's bend for a lift, a fold travelling from the free edge to the spine. "Lift the tissue" (`aria-pressed`) lifts or lays it, eased over 760 ms or at once with motion off; on a pointer the tissue can be drawn back by hand, and a finger moving mostly up or down is left to scroll. The leaves are a native horizontal scroller with scroll snap (the observation, each section of the story from `loadProjectShowcase`, then "Made with"), "Turn back" and "Turn the leaf" and a "Leaf n of m" count; with scroll-driven animations and motion on, the leaf turns in as it arrives. One page at a time on a phone. Then the neighbouring plates.
+- **About, the station log:** the observer's particulars, the remarks (the bio, ruled), the register (a table, one row per group of skills, its cover in oktas drawn as the station model draws cloud, each entry a toggle that shows in a live region the plates whose stack names it, by `lib/station.ts`), the training and the correspondence.
+- **Experience, the barograph** (`components/barograph`, `lib/barograph.ts`): the record wound on a drum of 24 paper facets in CSS 3D, the pen tracing how many roles were held at once each month. A native range ("Wind the drum to a month", with `aria-valuetext`) or drawing the paper sideways turns the drum, and the panel beside it lists the roles held that month. Then the record in full, newest first.
+- **Now, field notes:** the present weather (what is in hand, stamped with its date), then the diary by year, each entry marked with its sign (`NoteSymbol`); the key's toggles keep one kind or several, and a year with nothing left folds away. All entries stay in the HTML.
+- **Lab, the instrument room:** each study in its glass case with its card (what it measures, when it was made, its state). **A study** stands on the bench in a bezel beside its card.
+- **Ask:** correspondence: the letter form on paper, how letters are kept, and the letters received. **Owner** and **Resume** have their own heads; the resume prints black on white on one A4 sheet (`.nf-cv`). The owner passphrase input has no `name` and is read through a ref.
+- **404:** "A clear sky": the ascent's window empty at 404 m, stamped "Sky clear, 0 oktas", and every page at its height.
 
 ## Motion and interaction
 
 - **Forming (the signature).** When the scene mounts, the page's cloud condenses out of clear air over about 2.6 s (later changes 1.5 s, the previous cloud clearing in 0.8 s), its billows rising as it forms. Then the world calls `settle(false)` and the clock is idle. When `SceneMonitor` steps the scene down a tier (a device that cannot keep up), whatever is condensing or clearing finishes on the next frame, so the page is freed instead of crawling. A brief stall (a tab switch, a GC pause, a bake) is not a verdict: scene time is capped per frame by the shared clock and the world never reads the wall clock.
 - **Wind.** On a fine pointer, moving across the sky is a breeze along the movement: the cloud is carried, its upper parts lean further (shear), the billows are advected, and springs bring it back to rest; the wind dies away (about 2.4 per second) and the scene sleeps. On touch only a sideways drag blows (`touch-action: pan-y`, so a vertical swipe scrolls, and a tap does nothing). "Let the wind blow" sends a gust from the keyboard.
-- **Selection.** Hovering or focusing a plate (`data-scene-item="cloud:<n>"`) marks its cloud on the poster and its line under the stage, and the scene forms that cloud. The marks follow the page (`CloudHover`, `data-hover`), not the scene, so they hold with motion off, without WebGL and while the scene sleeps. The scene follows the page's hover through `hover.ts`, never the shared store's `hovered`. Tested in the browser: home, projects, a plate, the next plate, home.
+- **The climb.** In the cloud world each layer's cloud gets a sink (`uSink`, a vertex offset in stage heights from `sinkOf`): none until the reader reaches its band, then down out of the window as they climb on, back up when they come down. The page carries the letters and the poster by the same amount (`--nf-sink`). With motion off the sink stays 0 and the window steps from cloud to cloud.
+- **Selection.** Hovering or focusing a plate (`data-scene-item="cloud:<n>"`) marks its cloud on the poster and its line under the stage, and the scene forms that cloud. The marks follow the page (`CloudHover`, `data-hover`), not the scene, so they hold with motion off, without WebGL and while the scene sleeps. The scene follows the page's hover through `hover.ts`, never the shared store's `hovered`. On the ascent the band in hand is marked the same way.
 - **Motion off or reduced, or no WebGL:** the scene never mounts. The poster is the same sky drawn in SVG from the same model, with the sky's glow placed by the visitor's hour.
 
 ## 3D
@@ -81,7 +88,7 @@ The shared engine (`lib/sound/voices.ts` in this edition) provides `tap`, `pluck
 
 ## Shared code this edition uses
 
-`lib/prefs/standard.ts` (own key `hr.nf.prefs`), `lib/scene/*` and `components/semantic/scene/*`, the shared command, ask, resume, lab and link-preview hooks, `ClickSound`, `TouchHaptics` and `use-copy-email`. It adds nothing to shared code. The picker tile draws three plates from the sample projects.
+`lib/prefs/standard.ts` (own key `hr.nf.prefs`), `lib/scene/*` and `components/semantic/scene/*`, the shared command, ask, resume, lab and link-preview hooks, `ClickSound`, `TouchHaptics` and `use-copy-email`. It adds nothing to shared code. The showcase layer (`ProjectList`, `loadProjectShowcase`, the edition contract) was cherry-picked as the brief asks. The picker tile draws three plates from the sample projects.
 
 ## Budgets
 
@@ -89,15 +96,19 @@ Measured with `bun run budget` after a production build (first-load JS, gzip):
 
 | Route                            | Measured | Ceiling |
 | -------------------------------- | -------- | ------- |
-| `/f/nephele`                     | 161.6 KB | 180 KB  |
-| `/f/nephele/projects/[slug]`     | 166.8 KB | 180 KB  |
-| `/f/nephele/owner`               | 162.9 KB | 180 KB  |
-| `/f/nephele/ask`                 | 173.9 KB | 240 KB  |
-| `/f/nephele/lab/signature-field` | 161.4 KB | 170 KB  |
+| `/f/nephele`                     | 162.1 KB | 180 KB  |
+| `/f/nephele/projects`            | 162.1 KB | 180 KB  |
+| `/f/nephele/projects/[slug]`     | 167.3 KB | 180 KB  |
+| `/f/nephele/about`               | 159.1 KB | 180 KB  |
+| `/f/nephele/work`                | 159.1 KB | 180 KB  |
+| `/f/nephele/owner`               | 166.4 KB | 180 KB  |
+| `/f/nephele/ask`                 | 174.4 KB | 240 KB  |
+| `/f/nephele/lab/signature-field` | 161.9 KB | 170 KB  |
 
 Three font preloads (EB Garamond roman and italic, IBM Plex Sans Condensed), within the limit of three.
 
 ## Known limits
 
 - In software WebGL (SwiftShader), the performance monitor drops the scene to the poster a few seconds in. The forming, the wind and the idle clock were verified with the monitor held.
+- On the ascent the window shows the cloud drawn at its plate's frame, not at the altimeter's scale: the tape reads the band's height, the cloud sits where the stage draws it.
 - The volume bake runs on the main thread, about 45 ms for the largest cloud, once per cloud shown.
