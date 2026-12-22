@@ -8,7 +8,12 @@ import {
   revision,
 } from "@/flavors/mission/lib/flight";
 
-import { getExperience, getProjects, getSiteIdentity } from "@/lib/data";
+import {
+  getExperience,
+  getNow,
+  getProjects,
+  getSiteIdentity,
+} from "@/lib/data";
 
 import { NavLinks } from "./nav-links";
 import { MetClock } from "./telemetry";
@@ -16,19 +21,22 @@ import { ThemeToggle } from "./theme-toggle";
 
 /**
  * The head of the flight plan: the red plate and the name, sections 2.0 to
- * 5.0, then Resume, ⌘K, the Paper or Orbit switch and Customize. Under it
+ * 5.0 below lg (the thumb index takes over from there), then Resume, ⌘K,
+ * the Paper or Orbit switch and Customize. Under it
  * the telemetry strip: the plan's designation, the phase in flight, and the
  * MET clock from T-0. Below md the nav drops to a second row.
  */
 export async function SiteHeader() {
   const site = await getSiteIdentity();
-  const [experience, projects] = await Promise.all([
+  const [experience, projects, now] = await Promise.all([
     getExperience(),
     getProjects(),
+    getNow(),
   ]);
+  // The build's day; the MET clock reads the real one after hydration.
   const today = new Date();
   const flight = flightPlan(experience, projects, today);
-  const { plan, rev } = revision(today, site.initials);
+  const { plan, rev } = revision(now.updatedAt, site.initials);
   const current = flight.phases.findLast((p) => p.b === null);
   const launch = launchTime(flight);
   const [first = "", ...rest] = site.name.split(" ");
@@ -55,9 +63,10 @@ export async function SiteHeader() {
             {site.name}
           </span>
         </Link>
+        {/* From lg the thumb index on the right edge is the primary nav. */}
         <nav
           aria-label="Primary"
-          className="col-span-2 row-start-2 -mx-gutter border-t border-rule px-gutter md:col-span-1 md:col-start-2 md:row-start-1 md:mx-0 md:border-0 md:px-0"
+          className="col-span-2 row-start-2 -mx-gutter border-t border-rule px-gutter md:col-span-1 md:col-start-2 md:row-start-1 md:mx-0 md:border-0 md:px-0 lg:hidden"
         >
           <NavLinks className="justify-between gap-2 pl-3 md:justify-start md:pl-0" />
         </nav>

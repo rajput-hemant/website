@@ -5,6 +5,7 @@ import {
   timeAt,
   WIDE,
   xAt,
+  yearAt,
   yOn,
 } from "@/flavors/mission/lib/trajectory";
 import { describe, expect, it } from "vitest";
@@ -57,5 +58,52 @@ describe("scrubbing", () => {
     const mid = (arc.phase.a + (arc.phase.b ?? 0)) / 2;
     expect(yOn(plot, arc, mid, flight.now)).toBeCloseTo(plot.base - arc.h);
     expect(yOn(plot, arc, arc.phase.a, flight.now)).toBeCloseTo(plot.base);
+  });
+});
+
+describe("labels", () => {
+  for (const [name, size] of [
+    ["wide", WIDE],
+    ["narrow", NARROW],
+  ] satisfies [string, typeof WIDE][]) {
+    it(`never overprint each other (${name})`, () => {
+      const labels = plotFor(flight, size).arcs.map((arc) => arc.label);
+      labels.forEach((p, i) => {
+        labels.slice(i + 1).forEach((q) => {
+          const box = (l: typeof p) =>
+            l.anchor === "end" ? [l.x - 26, l.x] : [l.x - 13, l.x + 13];
+          const [pl = 0, pr = 0] = box(p);
+          const [ql = 0, qr = 0] = box(q);
+          const apart = pr <= ql || qr <= pl || Math.abs(p.y - q.y) >= 12;
+          expect(apart).toBe(true);
+        });
+      });
+    });
+  }
+
+  it("reads the phase in flight left of the NOW line", () => {
+    const current = plot.arcs.find((arc) => arc.cont);
+    expect(current?.label.anchor).toBe("end");
+    expect(current?.label.x).toBeLessThan(plot.nowX);
+  });
+
+  it("keeps T-0 clear of the axis break", () => {
+    expect(plot.x0 - 4).toBeGreaterThanOrEqual(WIDE.gutter + 12);
+  });
+});
+
+describe("pre-launch", () => {
+  it("gives each year before T-0 a slot with its ground tests", () => {
+    expect(plot.years.map((y) => y.year)).toEqual([2022, 2023, 2024]);
+    expect(at(plot.years, 0).x0).toBe(0);
+    expect(at(plot.years, 2).x1).toBeCloseTo(WIDE.gutter);
+    const tests = plot.years.flatMap((y) => y.tests);
+    expect(tests).toEqual(Object.values(flight.pre?.tests ?? {}).flat());
+  });
+
+  it("finds the year under a pre-launch time", () => {
+    expect(yearAt(plot, flight, plot.tg)?.year).toBe(2022);
+    expect(yearAt(plot, flight, -1)?.year).toBe(2024);
+    expect(yearAt(plot, flight, 0)).toBeNull();
   });
 });

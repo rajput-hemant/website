@@ -306,10 +306,30 @@
     stroke-dasharray: 1.5 4;
   }
 
+  /* Each label knocks the arcs out under it, so a crossing stays legible. */
   .traj .al {
     font: 600 10px var(--font-mono);
     letter-spacing: 0.04em;
     fill: var(--color-ink-soft);
+    paint-order: stroke;
+    stroke: var(--color-ground);
+    stroke-width: 3px;
+    stroke-linejoin: round;
+  }
+
+  /* Pre-launch: a tick per year, a square per ground test, the year under the cursor in red. */
+  .traj .py line {
+    stroke: var(--color-ink-faint);
+  }
+
+  .traj .py rect {
+    fill: var(--color-ground);
+    stroke: var(--color-ink-soft);
+  }
+
+  .traj .py.on rect {
+    fill: var(--color-signal);
+    stroke: var(--color-signal);
   }
 
   .traj .al.on {
@@ -439,8 +459,27 @@
     stroke-opacity: 1;
   }
 
+  /* The craft and the site dot are filled marks, a few hundredths of a
+     unit wide: any stroke would be one whole unit of a 3.84-unit view, a
+     red diamond the size of the globe. Only the ring strokes, and it does
+     not scale. */
   .globe .st {
     fill: var(--color-signal);
+    stroke: none;
+  }
+
+  /* A mission satellite: a filled ink mark, faint once deorbited. */
+  .globe .sm {
+    fill: var(--color-ink);
+    stroke: none;
+  }
+
+  .globe .sm.faint {
+    fill-opacity: 0.45;
+  }
+
+  .globe .st .rg {
+    fill: none;
     stroke: var(--color-signal);
   }
 }
@@ -526,6 +565,18 @@
 }
 
 @media print {
+  /* Every page prints on Paper: each token flips to its light value, and the
+     sheet is white to the margins, whichever theme is on screen. */
+  :root,
+  :root[data-theme] {
+    color-scheme: light !important;
+  }
+
+  html,
+  body {
+    background: #fff !important;
+  }
+
   /* Type is set in rem; scaling the root sizes the print for paper. */
   html:has(.crew-record) {
     font-size: 11px;
@@ -588,5 +639,1342 @@
   [data-scene-view],
   [data-scene-poster] {
     display: none !important;
+  }
+}
+
+/*
+ * The manual's furniture: the thumb index on the right edge, and the
+ * page-specific instruments (the manifest, the mission clock, the flight
+ * sequence, the dossier, the downlink).
+ */
+@layer components {
+  /* The thumb index needs its strip of the sheet kept clear. */
+  @media (width >= 64rem) {
+    body {
+      padding-right: 2.75rem;
+    }
+  }
+
+  .thumb-tabs ul {
+    gap: 2px;
+  }
+
+  .thumb-tab {
+    display: flex;
+    min-height: clamp(2.75rem, 7.5vh, 4.25rem);
+    width: 2.5rem;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.375rem;
+    padding-block: 0.5rem 0.625rem;
+    color: var(--color-ink-soft);
+    background: var(--color-panel);
+    border: 1px solid var(--color-rule-strong);
+    border-right: 0;
+    translate: 0 0;
+    transition:
+      translate var(--duration-ui) var(--ease-out),
+      color var(--duration-ui) var(--ease-out),
+      background-color var(--duration-ui) var(--ease-out);
+  }
+
+  .thumb-tab .thumb-label {
+    font-family: var(--font-display);
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1;
+    writing-mode: vertical-rl;
+    rotate: 180deg;
+  }
+
+  @media (height < 44rem) {
+    .thumb-tab .thumb-label {
+      display: none;
+    }
+  }
+
+  .thumb-tab[aria-current="page"] {
+    color: var(--color-on-signal);
+    background: var(--color-signal);
+    border-color: var(--color-signal);
+    translate: -0.375rem 0;
+    width: 2.875rem;
+  }
+
+  .thumb-tab:focus-visible {
+    outline-offset: -4px;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .thumb-tab:not([aria-current="page"]):hover {
+      color: var(--color-signal);
+      background: var(--color-ground);
+      translate: -0.25rem 0;
+    }
+  }
+
+  /* The flight manifest: one ruled row per mission. */
+  .manifest-head {
+    display: none;
+  }
+
+  .manifest-rows {
+    border-top: 2px solid var(--color-ink);
+  }
+
+  .manifest-row {
+    position: relative;
+    display: grid;
+    grid-template-columns: 3rem minmax(0, 1fr);
+    grid-template-areas:
+      "patch code"
+      "patch link"
+      "patch pay";
+    column-gap: 1rem;
+    row-gap: 0.25rem;
+    padding-block: 1rem;
+    border-bottom: 1px solid var(--color-rule);
+    scroll-margin-top: 2rem;
+    transition:
+      opacity 300ms var(--ease-out),
+      background-color var(--duration-ui) var(--ease-out);
+  }
+
+  .manifest-row:has(.manifest-link:focus-visible) {
+    outline: 2px solid var(--color-focus);
+    outline-offset: -2px;
+  }
+
+  .manifest-patch {
+    grid-area: patch;
+    width: 3rem;
+    height: 3rem;
+    align-self: start;
+  }
+
+  .manifest-code {
+    grid-area: code;
+    color: var(--color-ink-soft);
+    font-weight: 600;
+  }
+
+  .manifest-link {
+    grid-area: link;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 0.75rem;
+    outline: none;
+  }
+
+  /* The whole row is the link. */
+  .manifest-link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+
+  .manifest-name {
+    width: 100%;
+    font-family: var(--font-display);
+    font-size: var(--text-h3);
+    line-height: 1;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    transition: color var(--duration-ui) var(--ease-out);
+  }
+
+  .manifest-tagline {
+    width: 100%;
+    margin-top: 0.375rem;
+    color: var(--color-ink-soft);
+    font-size: 0.96875rem;
+    line-height: 1.35;
+  }
+
+  .manifest-year,
+  .manifest-status {
+    margin-top: 0.375rem;
+    font-family: var(--font-mono);
+    font-size: var(--text-label);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-ink-faint);
+  }
+
+  .manifest-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    color: var(--color-ink);
+    font-weight: 600;
+  }
+
+  /* The state lamp: ink, red in flight, an empty ring once deorbited. */
+  .manifest-status::before {
+    content: "";
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: var(--color-ink);
+  }
+
+  [data-status="wip"] .manifest-status {
+    color: var(--color-signal);
+  }
+
+  [data-status="wip"] .manifest-status::before {
+    background: var(--color-signal);
+  }
+
+  [data-status="archived"] .manifest-status {
+    color: var(--color-ink-faint);
+  }
+
+  [data-status="archived"] .manifest-status::before {
+    background: transparent;
+    box-shadow: inset 0 0 0 1.5px var(--color-ink-faint);
+  }
+
+  .manifest-payload {
+    grid-area: pay;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.75rem;
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    line-height: 1.4;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--color-ink-soft);
+  }
+
+  .manifest-ticks {
+    display: inline-flex;
+    gap: 3px;
+  }
+
+  .manifest-ticks i {
+    width: 2px;
+    height: 0.75rem;
+    background: var(--color-ink);
+  }
+
+  [data-status="wip"] .manifest-ticks i:last-child {
+    background: var(--color-signal);
+  }
+
+  [data-status="archived"] .manifest-ticks i {
+    background: var(--color-ink-faint);
+  }
+
+  .manifest-pending {
+    display: none;
+    grid-area: code;
+    justify-self: end;
+    color: var(--color-signal);
+  }
+
+  /* Not launched yet at the mission clock's date. */
+  .manifest-row[data-future] {
+    opacity: 0.3;
+  }
+
+  .manifest-row[data-future] .manifest-pending {
+    display: block;
+  }
+
+  .manifest-row[data-lit] {
+    background: var(--color-panel);
+  }
+
+  .manifest-row[data-lit] .manifest-name {
+    color: var(--color-signal);
+  }
+
+  [data-motion="on"] .manifest-row[data-lit] .patch .orb {
+    transform: rotate(14deg);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .manifest-row:hover .manifest-name {
+      color: var(--color-signal);
+    }
+  }
+
+  @media (width >= 40rem) {
+    .manifest-head {
+      display: grid;
+      grid-template-columns: 3.25rem 5.5rem minmax(0, 1fr) 3.75rem 7.5rem;
+      column-gap: 1.25rem;
+      padding-bottom: 0.5rem;
+    }
+
+    .manifest-row {
+      grid-template-columns: 3.25rem 5.5rem minmax(0, 1fr) 3.75rem 7.5rem;
+      grid-template-areas:
+        "patch code link link link"
+        "patch code pay pay pay";
+      column-gap: 1.25rem;
+      padding-block: 1.125rem;
+    }
+
+    .manifest-patch {
+      width: 3.25rem;
+      height: 3.25rem;
+    }
+
+    .manifest-code {
+      padding-top: 0.3rem;
+    }
+
+    .manifest-link {
+      display: grid;
+      grid-template-columns: subgrid;
+      grid-template-rows: auto auto;
+    }
+
+    .manifest-name {
+      grid-column: 1;
+      grid-row: 1;
+    }
+
+    .manifest-tagline {
+      grid-column: 1;
+      grid-row: 2;
+    }
+
+    .manifest-year,
+    .manifest-status {
+      grid-row: 1;
+      margin-top: 0;
+      padding-top: 0.3rem;
+    }
+
+    .manifest-year {
+      grid-column: 2;
+    }
+
+    .manifest-status {
+      grid-column: 3;
+      align-self: start;
+    }
+
+    .manifest-pending {
+      grid-area: auto;
+      grid-column: 5;
+      grid-row: 2;
+      justify-self: start;
+    }
+  }
+
+  /* The mission clock: a drag bar pinned to the foot of the manifest. */
+  .clock-bar {
+    position: sticky;
+    bottom: 0;
+    z-index: 20;
+    height: 5.75rem;
+    margin-top: 2.5rem;
+    background: var(--color-ground);
+    border-top: 2px solid var(--color-ink);
+    box-shadow: 0 -1px 0 var(--color-ground);
+  }
+
+  .clock-bar > .clock-static {
+    display: flex;
+    height: 100%;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  .clock {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 1.25rem;
+    background: var(--color-ground);
+  }
+
+  .clock-play {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    gap: 0.6rem;
+    padding-inline: 0.875rem;
+    border: 1.5px solid var(--color-ink);
+    font-family: var(--font-display);
+    font-size: 0.9375rem;
+    font-weight: 700;
+  }
+
+  .clock-play i {
+    width: 0;
+    height: 0;
+    border-block: 0.3rem solid transparent;
+    border-left: 0.5rem solid var(--color-signal);
+  }
+
+  .clock-play i[data-playing] {
+    width: 0.5rem;
+    height: 0.6rem;
+    border: 0;
+    border-inline: 2.5px solid var(--color-signal);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .clock-play:hover {
+      background: var(--color-ink);
+      color: var(--color-ground);
+    }
+  }
+
+  .clock-track {
+    display: grid;
+    gap: 0.25rem;
+    min-width: 0;
+  }
+
+  .clock-readout {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0 1rem;
+    font-family: var(--font-mono);
+    font-size: var(--text-label);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-ink-soft);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .clock-rail {
+    position: relative;
+    height: 2.5rem;
+  }
+
+  .clock-marks {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    border-bottom: 1.2px solid var(--color-ink);
+    margin-bottom: 0.875rem;
+  }
+
+  .clock-marks > span {
+    position: absolute;
+    bottom: 0;
+    display: flex;
+    flex-direction: column-reverse;
+    align-items: center;
+    gap: 2px;
+    translate: -50% 0;
+    padding-bottom: 3px;
+  }
+
+  .clock-marks > span > i {
+    width: 5px;
+    height: 5px;
+    border: 1px solid var(--color-ink-soft);
+    rotate: 45deg;
+  }
+
+  .clock-marks > span[data-on] > i {
+    background: var(--color-ink);
+    border-color: var(--color-ink);
+  }
+
+  .clock-marks b {
+    position: absolute;
+    white-space: nowrap;
+    top: 100%;
+    margin-top: 3px;
+    font-family: var(--font-mono);
+    font-size: 0.5625rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: var(--color-ink-faint);
+  }
+
+  .clock-marks .clock-t0 {
+    height: 0.5rem;
+    width: 0;
+    border-left: 1.2px solid var(--color-signal);
+    padding: 0;
+  }
+
+  .clock-marks .clock-t0 b {
+    color: var(--color-signal);
+  }
+
+  .clock-input {
+    position: absolute;
+    inset: 0 0 0.875rem;
+    width: 100%;
+    height: auto;
+    margin: 0;
+    appearance: none;
+    background: transparent;
+    cursor: ew-resize;
+    touch-action: pan-y;
+  }
+
+  .clock-input::-webkit-slider-runnable-track {
+    height: 100%;
+    background: transparent;
+  }
+
+  .clock-input::-webkit-slider-thumb {
+    appearance: none;
+    width: 3px;
+    height: 1.625rem;
+    margin-top: 0;
+    background: var(--color-signal);
+    box-shadow: 0 0 0 2px var(--color-ground);
+  }
+
+  .clock-input::-moz-range-track {
+    background: transparent;
+  }
+
+  .clock-input::-moz-range-thumb {
+    width: 3px;
+    height: 1.625rem;
+    border: 0;
+    border-radius: 0;
+    background: var(--color-signal);
+  }
+
+  .clock-input:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  /* The patch in relief: felt, then stitched rim, then the orbits, raised. */
+  .relief {
+    --tilt-x: 0deg;
+    --tilt-y: 0deg;
+    --sheen-x: 50%;
+    --sheen-y: 50%;
+    perspective: 900px;
+    touch-action: pan-y;
+  }
+
+  .relief-body {
+    position: relative;
+    aspect-ratio: 1;
+    transform-style: preserve-3d;
+    transform: rotateX(var(--tilt-x)) rotateY(var(--tilt-y));
+    transition: transform 420ms var(--ease-out);
+  }
+
+  .relief-felt {
+    position: absolute;
+    inset: 1.5%;
+    border-radius: 50%;
+    background:
+      repeating-linear-gradient(
+        45deg,
+        transparent 0 2px,
+        rgb(0 0 0 / 0.035) 2px 3px
+      ),
+      var(--color-panel);
+    box-shadow:
+      0 0 0 1px var(--color-rule-strong),
+      0 18px 30px -18px rgb(0 0 0 / 0.45);
+    transform: translateZ(0);
+  }
+
+  .relief-layer {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .relief-rim {
+    transform: translateZ(14px);
+    filter: drop-shadow(0 2px 0 rgb(0 0 0 / 0.18));
+  }
+
+  .relief-orbits {
+    transform: translateZ(30px);
+    filter: drop-shadow(0 3px 1px rgb(0 0 0 / 0.22));
+  }
+
+  /* Satin stitching: the rim's rings sewn in short stitches. */
+  .relief .pr {
+    stroke-width: 2.6;
+    stroke-dasharray: 1.4 0.7;
+  }
+
+  .relief .pr2 {
+    stroke-width: 1.4;
+    stroke-dasharray: 1 0.6;
+  }
+
+  .relief-sheen {
+    position: absolute;
+    inset: 1.5%;
+    border-radius: 50%;
+    pointer-events: none;
+    background: radial-gradient(
+      circle at var(--sheen-x) var(--sheen-y),
+      rgb(255 255 255 / 0.22),
+      transparent 55%
+    );
+    mix-blend-mode: soft-light;
+    transform: translateZ(31px);
+  }
+
+  /* The flight sequence: the rail, the stages and their polls. */
+  .seq-rail-inner {
+    display: grid;
+    gap: 1.75rem;
+  }
+
+  @media (width >= 64rem) {
+    .seq-rail-inner {
+      position: sticky;
+      top: 1.5rem;
+      max-height: calc(100svh - 3rem);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      scrollbar-width: none;
+      padding-bottom: 1rem;
+    }
+  }
+
+  .seq-nav {
+    position: relative;
+    display: none;
+  }
+
+  @media (width >= 64rem) {
+    .seq-nav {
+      display: block;
+    }
+  }
+
+  .seq-fuel {
+    position: absolute;
+    top: 1.375rem;
+    bottom: 1.375rem;
+    left: 0;
+    width: 1.5rem;
+    height: calc(100% - 2.75rem);
+    overflow: visible;
+  }
+
+  .seq-fuel path {
+    fill: none;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .seq-fuel-bed {
+    stroke: var(--color-rule-strong);
+    stroke-width: 1;
+    stroke-dasharray: 2 3;
+  }
+
+  .seq-fuel-fill {
+    stroke: var(--color-signal);
+    stroke-width: 3;
+    transition: stroke-dasharray 300ms var(--ease-out);
+  }
+
+  .seq-nav ol {
+    position: relative;
+    display: grid;
+  }
+
+  .seq-nav a {
+    display: grid;
+    grid-template-columns: 1.5rem 2.75rem minmax(0, 1fr);
+    align-items: center;
+    min-height: 2.75rem;
+    column-gap: 0.5rem;
+    color: var(--color-ink-soft);
+    transition: color var(--duration-ui) var(--ease-out);
+  }
+
+  .seq-nav a i {
+    justify-self: center;
+    width: 0.75rem;
+    height: 0.75rem;
+    border-radius: 50%;
+    background: var(--color-ground);
+    box-shadow: inset 0 0 0 1.5px var(--color-ink-faint);
+    transition:
+      background-color var(--duration-ui) var(--ease-out),
+      box-shadow var(--duration-ui) var(--ease-out);
+  }
+
+  .seq-nav b {
+    font-family: var(--font-mono);
+    font-size: var(--text-label);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+  }
+
+  .seq-nav span {
+    font-family: var(--font-display);
+    font-size: 0.9375rem;
+    font-weight: 700;
+  }
+
+  .seq-nav [data-state="done"] a {
+    color: var(--color-ink);
+  }
+
+  .seq-nav [data-state="done"] i {
+    background: var(--color-ink);
+    box-shadow: none;
+  }
+
+  .seq-nav [data-state="on"] a {
+    color: var(--color-signal);
+  }
+
+  .seq-nav [data-state="on"] i {
+    background: var(--color-signal);
+    box-shadow: 0 0 0 4px
+      color-mix(in srgb, var(--color-signal) 22%, transparent);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .seq-nav a:hover {
+      color: var(--color-signal);
+    }
+  }
+
+  /* On a phone: one strip pinned to the top, the stage in progress and the line. */
+  .seq-strip {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 25;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    height: 2.5rem;
+    padding-inline: var(--spacing-gutter, 1rem);
+    background: var(--color-ground);
+    border-bottom: 1px solid var(--color-rule-strong);
+    font-family: var(--font-mono);
+    font-size: var(--text-label);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-ink);
+    translate: 0 -100%;
+    transition: translate var(--duration-ui) var(--ease-out);
+  }
+
+  .seq-strip b {
+    color: var(--color-signal);
+  }
+
+  .seq-strip span {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: var(--color-signal);
+    transform-origin: left;
+    transition: transform 300ms var(--ease-out);
+  }
+
+  /* The strip drops in once the reader is into the sequence. */
+  .seq-rail[data-deep] .seq-strip {
+    translate: 0 0;
+  }
+
+  .seq-others {
+    display: grid;
+    gap: 0.25rem;
+    border-top: 2px solid var(--color-ink);
+    padding-top: 0.75rem;
+  }
+
+  .seq-other {
+    display: grid;
+    gap: 0.125rem;
+    min-height: 2.75rem;
+    padding-block: 0.375rem;
+    border-bottom: 1px solid var(--color-rule);
+  }
+
+  .seq-other b {
+    font-family: var(--font-display);
+    font-size: 1.125rem;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    transition: color var(--duration-ui) var(--ease-out);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .seq-other:hover b {
+      color: var(--color-signal);
+    }
+  }
+
+  .seq-stage {
+    padding-block: clamp(2.5rem, 2rem + 2vw, 4rem);
+    border-bottom: 1px solid var(--color-rule-strong);
+    scroll-margin-top: 3.5rem;
+  }
+
+  .seq-stage-head {
+    margin-bottom: 1.75rem;
+  }
+
+  .seq-stage-head p {
+    display: flex;
+    gap: 0.875rem;
+  }
+
+  .seq-facts {
+    align-self: start;
+    border-top: 2px solid var(--color-ink);
+    font-family: var(--font-mono);
+    font-size: 0.71875rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .seq-facts > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-block: 0.4rem;
+    border-bottom: 1px solid var(--color-rule);
+  }
+
+  .seq-facts dt {
+    color: var(--color-ink-faint);
+  }
+
+  .seq-facts dd {
+    font-weight: 600;
+  }
+
+  .seq-vehicle {
+    display: grid;
+    border-top: 2px solid var(--color-ink);
+  }
+
+  .seq-vehicle li {
+    display: grid;
+    grid-template-columns: 5rem minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 1rem;
+    padding-block: 0.75rem;
+    border-bottom: 1px solid var(--color-rule);
+  }
+
+  .seq-vehicle b {
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+  }
+
+  .seq-vehicle li:not([data-orbit]) b {
+    color: var(--color-ink-soft);
+  }
+
+  /* The poll: GO is a box you tick, and it stays ticked. */
+  .seq-poll {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    gap: 0.75rem;
+    margin-top: 2rem;
+    padding: 0 1rem 0 0.75rem;
+    border: 1.5px solid var(--color-ink);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .seq-poll input {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+  }
+
+  .seq-poll-box {
+    width: 1rem;
+    height: 1rem;
+    border: 1.5px solid var(--color-ink);
+  }
+
+  .seq-poll b {
+    color: var(--color-signal);
+    font-weight: 700;
+  }
+
+  .seq-poll:has(input:checked) {
+    background: var(--color-ink);
+    color: var(--color-ground);
+  }
+
+  .seq-poll:has(input:checked) .seq-poll-box {
+    border-color: var(--color-signal);
+    background: var(--color-signal);
+    box-shadow: inset 0 0 0 2px var(--color-ink);
+  }
+
+  .seq-poll:has(input:focus-visible) {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  /* The crew dossier: a form filled in, two fields to a row. */
+  .dossier-title {
+    display: flex;
+    gap: 0.875rem;
+    border-top: 2px solid var(--color-ink);
+    padding-top: 0.75rem;
+    font-family: var(--font-mono);
+    font-size: var(--text-label);
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-ink-soft);
+  }
+
+  .dossier-title b {
+    color: var(--color-signal);
+    font-weight: 600;
+  }
+
+  .dossier {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-top: 1rem;
+    border-top: 1px solid var(--color-rule-strong);
+    border-left: 1px solid var(--color-rule-strong);
+  }
+
+  .dossier > div {
+    display: grid;
+    align-content: start;
+    gap: 0.375rem;
+    min-height: 4.5rem;
+    padding: 0.625rem 0.875rem 0.75rem;
+    border-right: 1px solid var(--color-rule-strong);
+    border-bottom: 1px solid var(--color-rule-strong);
+  }
+
+  .dossier > div[data-wide] {
+    grid-column: 1 / -1;
+  }
+
+  .dossier dt {
+    font-family: var(--font-mono);
+    font-size: 0.625rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-ink-faint);
+  }
+
+  .dossier dt span {
+    color: var(--color-signal);
+    font-weight: 600;
+  }
+
+  .dossier dd {
+    font-family: var(--font-display);
+    font-size: clamp(1.125rem, 1rem + 0.5vw, 1.5rem);
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+  }
+
+  .dossier-notes {
+    display: grid;
+    gap: 0.875rem;
+    margin-top: 0.25rem;
+    font-family: var(--font-sans);
+    font-size: 1.0625rem;
+    font-weight: 400;
+    letter-spacing: 0;
+    line-height: 1.5;
+  }
+
+  .dossier-notes li {
+    display: grid;
+    grid-template-columns: 3rem minmax(0, 1fr);
+    align-items: baseline;
+  }
+
+  @media (width < 40rem) {
+    .dossier {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  /* Qualifications: a panel of lamps. */
+  .quals {
+    display: grid;
+    gap: 1rem;
+    margin-top: 1rem;
+  }
+
+  .quals-panel {
+    border-top: 1px solid var(--color-rule-strong);
+  }
+
+  .quals-row {
+    display: grid;
+    gap: 0.5rem 1.5rem;
+    padding-block: 0.875rem;
+    border-bottom: 1px solid var(--color-rule);
+  }
+
+  @media (width >= 48rem) {
+    .quals-row {
+      grid-template-columns: 14rem minmax(0, 1fr);
+    }
+  }
+
+  .quals-row dt {
+    display: flex;
+    gap: 0.75rem;
+    align-items: baseline;
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    font-weight: 800;
+  }
+
+  .quals-row ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.375rem;
+  }
+
+  .lamp {
+    display: inline-flex;
+    min-height: 2.25rem;
+    align-items: center;
+    gap: 0.5rem;
+    padding-inline: 0.5rem 0.625rem;
+    font-size: 0.9375rem;
+    color: var(--color-ink-faint);
+    border: 1px solid transparent;
+  }
+
+  .lamp i {
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 1.5px var(--color-ink-faint);
+  }
+
+  .lamp[data-lit] {
+    color: var(--color-ink);
+    border-color: var(--color-rule-strong);
+    cursor: pointer;
+  }
+
+  .lamp[data-lit] i {
+    background: var(--color-ink);
+    box-shadow: none;
+  }
+
+  .lamp[aria-pressed="true"] {
+    background: var(--color-ink);
+    color: var(--color-ground);
+    border-color: var(--color-ink);
+  }
+
+  .lamp[aria-pressed="true"] i {
+    background: var(--color-signal);
+    box-shadow: 0 0 0 3px
+      color-mix(in srgb, var(--color-signal) 30%, transparent);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .lamp[data-lit]:hover {
+      border-color: var(--color-ink);
+    }
+  }
+
+  .quals-readout {
+    min-height: 3.5rem;
+    padding: 0.75rem 1rem;
+    background: var(--color-panel);
+    border-left: 3px solid var(--color-signal);
+    font-size: 1rem;
+  }
+
+  /* The downlink console: a teletype block, newest line last. */
+  .console {
+    background: var(--color-sunk);
+    border-top: 2px solid var(--color-ink);
+    font-family: var(--font-mono);
+  }
+
+  .console-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.25rem 1rem;
+    padding: 0.625rem 1rem;
+    border-bottom: 1px solid var(--color-rule-strong);
+    font-size: var(--text-label);
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-ink-soft);
+  }
+
+  .console-lines {
+    display: grid;
+    gap: 0.75rem;
+    padding: 1.25rem 1rem 0.5rem;
+  }
+
+  .console-lines li {
+    display: grid;
+    grid-template-columns: 4.5rem minmax(0, 1fr);
+    align-items: baseline;
+    gap: 0.75rem;
+  }
+
+  .console-stamp {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--color-ink);
+  }
+
+  .console-lines p {
+    font-family: var(--font-sans);
+    font-size: clamp(1.0625rem, 1rem + 0.3vw, 1.25rem);
+    line-height: 1.4;
+  }
+
+  [data-motion="on"] .console-lines li {
+    animation: teletype 420ms steps(6, end) both;
+  }
+
+  .console-prompt {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.25rem 1rem 1rem;
+    font-size: 0.875rem;
+    color: var(--color-signal);
+  }
+
+  .console-prompt i {
+    width: 0.55rem;
+    height: 1rem;
+    background: var(--color-signal);
+  }
+
+  /* The log on one axis of mission months. */
+  .log-axis {
+    position: relative;
+    margin-top: 1.5rem;
+    padding-left: 1.75rem;
+  }
+
+  .log-axis::before {
+    content: "";
+    position: absolute;
+    top: 0.5rem;
+    bottom: 0;
+    left: 0.4375rem;
+    border-left: 1.5px solid var(--color-ink);
+  }
+
+  .log-entry {
+    position: relative;
+    padding-bottom: 1rem;
+  }
+
+  .log-month {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    padding-top: 0.75rem;
+    margin-bottom: 0.5rem;
+    font-family: var(--font-mono);
+    font-size: var(--text-label);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-ink-faint);
+  }
+
+  .log-month b {
+    color: var(--color-ink);
+    font-weight: 600;
+  }
+
+  .log-month::before {
+    content: "";
+    position: absolute;
+    top: 0.95rem;
+    left: -1.625rem;
+    width: 0.75rem;
+    height: 1.5px;
+    background: var(--color-ink);
+  }
+
+  .log-body {
+    display: grid;
+    gap: 0.25rem 1rem;
+    padding: 0.625rem 0.75rem;
+    border-left: 2px solid transparent;
+    transition:
+      background-color var(--duration-ui) var(--ease-out),
+      border-color var(--duration-ui) var(--ease-out);
+  }
+
+  @media (width >= 40rem) {
+    .log-body {
+      grid-template-columns: 7.5rem minmax(0, 1fr) auto;
+      align-items: baseline;
+    }
+  }
+
+  .log-entry:hover .log-body,
+  .log-entry:focus-within .log-body {
+    background: var(--color-panel);
+    border-left-color: var(--color-signal);
+  }
+}
+
+@layer components {
+  /* A Quindar tone: the pip that opens and closes a transmission. */
+  .quindar {
+    display: inline-block;
+    width: 0.375rem;
+    height: 0.375rem;
+    background: currentColor;
+    rotate: 45deg;
+  }
+
+  .quindar-out {
+    display: block;
+    margin-top: 0.5rem;
+    color: var(--color-ink-faint);
+  }
+
+  /* The capcom slip as a push-to-talk console. */
+  .ptt {
+    border-top: 2px solid var(--color-ink);
+    background: var(--color-panel);
+    padding: 0.75rem 1rem 1rem;
+  }
+
+  .ptt-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.25rem 1rem;
+    margin-bottom: 0.75rem;
+    font-family: var(--font-mono);
+    font-size: var(--text-label);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-ink-soft);
+  }
+
+  .ptt-head b {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--color-ink);
+    font-weight: 600;
+  }
+
+  .ptt-head b::before {
+    content: "";
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: var(--color-signal);
+  }
+
+  .ptt:not(:focus-within) .ptt-head b::before {
+    background: transparent;
+    box-shadow: inset 0 0 0 1.5px var(--color-signal);
+  }
+}
+
+@layer components {
+  /* The ground-test stand log: one ruled row per article on the stand. */
+  .stand-row {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem 1.75rem;
+    border-bottom: 1px solid var(--color-rule-strong);
+    padding-block: 1.5rem;
+  }
+
+  @media (width >= 48rem) {
+    .stand-row {
+      grid-template-columns: 5rem minmax(0, 16rem) minmax(0, 1fr) 9rem;
+      align-items: start;
+    }
+  }
+
+  .stand-no {
+    font-family: var(--font-mono);
+    font-size: 1.375rem;
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    color: var(--color-signal);
+  }
+
+  .stand-article {
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border: 1px solid var(--color-rule-strong);
+    background: var(--color-panel);
+  }
+
+  /* The whole row is the target; the title link stretches over it. */
+  .stand-link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+
+  .stand-result {
+    display: grid;
+    gap: 0.25rem;
+    font-family: var(--font-mono);
+    font-size: var(--text-label);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-ink);
+  }
+
+  @media (width >= 48rem) {
+    .stand-result {
+      text-align: right;
+    }
+  }
+}
+
+@keyframes teletype {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+
+  to {
+    clip-path: inset(0 0 0 0);
   }
 }

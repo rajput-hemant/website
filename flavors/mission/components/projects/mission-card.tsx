@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { MissionPatch } from "@/flavors/mission/components/flight/patch";
+import { missionState, stateLabels } from "@/flavors/mission/lib/flight";
 import {
-  designation,
-  missionState,
-  stateLabels,
-} from "@/flavors/mission/lib/flight";
+  missionItem,
+  STATE_LINE,
+} from "@/flavors/mission/lib/scene/satellites";
 import { cn } from "@/flavors/mission/lib/utils";
 
 import { projectStatusLabels } from "@/lib/data/labels";
@@ -41,18 +41,20 @@ export function StateLamp({
  */
 export function MissionCard({
   project,
+  code,
   index,
   headingLevel = "h3",
   className,
 }: {
   project: Project;
+  /** Its designation, unique across the manifest. */
+  code: string;
   index: number;
   headingLevel?: "h2" | "h3";
   className?: string;
 }) {
   const Heading = headingLevel;
   const state = missionState[project.status];
-  const code = designation(project);
   return (
     <article
       className={cn(
@@ -91,6 +93,12 @@ export function MissionCard({
         <StateLamp state={state} />
         {stateLabels[state]}
       </p>
+      {project.year !== null ? (
+        <span
+          hidden
+          {...missionItem(project.slug, project.year, STATE_LINE[state], code)}
+        />
+      ) : null}
       <p className="mt-3.5 max-w-[30ch] text-[0.96875rem] text-ink-soft max-sm:col-span-2">
         {project.tagline}
       </p>

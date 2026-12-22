@@ -1,0 +1,199 @@
+import { expect, test, type Page } from "@playwright/test";
+
+import { editionContract } from "./support/edition-contract";
+import { editionFromTestInfo, gotoSettled, html } from "./support/site";
+
+// The shared showcase contract, held to ProjectList's own list.
+editionContract("mission", { listSelector: "[data-project-list]" });
+
+/**
+ * Flight Plan's own behaviour, beyond the shared shell: the poster globe,
+ * the live mission time on a prerendered page, Fig. 2 as a slider, the
+ * thumb tabs, the mission clock over the manifest, the go/no-go polls, the
+ * qualifications panel, the 404's title, and print on Paper.
+ */
+test.describe("Flight Plan", () => {
+  test.beforeEach(({}, testInfo) => {
+    test.skip(
+      editionFromTestInfo(testInfo) !== "mission",
+      "Flight Plan-only UI"
+    );
+  });
+
+  /** Today in months from T-0, as the slot's board carries it (`t0@now|…`). */
+  async function boardNow(page: Page) {
+    const value = await page
+      .locator("[data-scene-board]")
+      .first()
+      .getAttribute("data-scene-board");
+    const [head = ""] = (value ?? "").split("|");
+    const [t0 = "", now = ""] = head.split("@");
+    return { t0: Number(t0), now: Number(now) };
+  }
+
+  test.describe("poster globe", () => {
+    test("the craft and the launch site are filled, never stroked", async ({
+      page,
+    }) => {
+      await gotoSettled(page, "/now");
+      const marks = page.locator(
+        ".globe .st > circle:not(.rg), .globe rect.st"
+      );
+      expect(await marks.count()).toBeGreaterThan(0);
+      for (const mark of await marks.all()) {
+        expect(await mark.evaluate((el) => getComputedStyle(el).stroke)).toBe(
+          "none"
+        );
+      }
+      const ring = page.locator(".globe .rg").first();
+      await expect(ring).toHaveAttribute("vector-effect", "non-scaling-stroke");
+    });
+  });
+
+  test.describe("mission time", () => {
+    test("a prerendered page reads the real day after hydration", async ({
+      page,
+    }) => {
+      await gotoSettled(page, "/");
+      const built = await boardNow(page);
+      expect(Number.isFinite(built.now)).toBe(true);
+
+      // Two years on: the board, and so the globe, move with the day.
+      await page.clock.install({
+        time: new Date(Date.now() + 2 * 365 * 864e5),
+      });
+      await gotoSettled(page, "/");
+      await expect
+        .poll(async () => (await boardNow(page)).now - built.now)
+        .toBeGreaterThan(23);
+      expect((await boardNow(page)).t0).toBe(built.t0);
+    });
+  });
+
+  test.describe("Fig. 2", () => {
+    test("Home scrubs to the first ground test year", async ({
+      page,
+      isMobile,
+    }) => {
+      test.skip(isMobile, "keyboard scrubbing; desktop only");
+      await gotoSettled(page, "/");
+      const slider = page.getByRole("slider").filter({ visible: true }).first();
+      await slider.focus();
+      await page.keyboard.press("Home");
+      await expect(slider).toHaveAttribute("aria-valuetext", /^Pre-launch/);
+      await expect(page.locator(".traj .py.on").first()).toBeAttached();
+    });
+
+    test("closing ⌘K opened from the slider gives focus back to it", async ({
+      page,
+      isMobile,
+    }) => {
+      test.skip(isMobile, "keyboard shortcuts; desktop only");
+      await gotoSettled(page, "/");
+      const slider = page.getByRole("slider").filter({ visible: true }).first();
+      await slider.focus();
+      const dialog = page.getByRole("dialog");
+      await expect(async () => {
+        if (!(await dialog.isVisible())) await page.keyboard.press("Control+k");
+        await expect(dialog).toBeVisible({ timeout: 2_000 });
+      }).toPass({ timeout: 10_000 });
+      await page.keyboard.press("Escape");
+      await expect(dialog).toBeHidden();
+      await expect(slider).toBeFocused();
+    });
+  });
+
+  test.describe("404", () => {
+    test("keeps its title after hydration", async ({ page }) => {
+      const response = await page.goto("/nope-xyz");
+      expect(response?.status()).toBe(404);
+      await expect(page).toHaveTitle(/^Loss of signal/);
+      await page.waitForTimeout(1_500);
+      await expect(page).toHaveTitle(/^Loss of signal/);
+    });
+  });
+
+  test.describe("print", () => {
+    test("prints on Paper from the Orbit theme", async ({ page }) => {
+      await page.emulateMedia({ colorScheme: "dark" });
+      await gotoSettled(page, "/work");
+      await page.emulateMedia({ media: "print", colorScheme: "dark" });
+      const ground = await page.evaluate(
+        () => getComputedStyle(document.body).backgroundColor
+      );
+      expect(ground).toBe("rgb(255, 255, 255)");
+      // The text reads as dark ink on the white sheet, not Orbit's pale ink.
+      for (const target of [
+        page.getByRole("heading", { level: 1 }),
+        page.locator("main p:not([aria-hidden])").first(),
+      ]) {
+        const ink = await target.evaluate((el) => getComputedStyle(el).color);
+        const channels = (ink.match(/\d+/g) ?? []).slice(0, 3).map(Number);
+        expect(channels).toHaveLength(3);
+        for (const channel of channels) expect(channel).toBeLessThan(90);
+      }
+      await expect(html(page)).toHaveAttribute("data-theme", "dark");
+    });
+  });
+
+  test.describe("thumb tabs", () => {
+    test("every section is one press from the right edge", async ({
+      page,
+      isMobile,
+    }) => {
+      test.skip(isMobile, "the tabs show from 64rem");
+      await gotoSettled(page, "/projects");
+      const tabs = page.locator("nav.thumb-tabs");
+      await expect(tabs.getByRole("link")).toHaveCount(8);
+      await expect(
+        tabs.getByRole("link", { name: /Projects/ })
+      ).toHaveAttribute("aria-current", "page");
+    });
+  });
+
+  test.describe("mission clock", () => {
+    test("scrubbing back holds later missions off the manifest", async ({
+      page,
+    }) => {
+      await gotoSettled(page, "/projects");
+      const clock = page.getByRole("slider", { name: /Mission clock/ });
+      await expect(clock).toBeVisible();
+      await clock.focus();
+      await page.keyboard.press("Home");
+      const future = page.locator("[data-project][data-future]");
+      await expect.poll(() => future.count()).toBeGreaterThan(0);
+      await page.keyboard.press("End");
+      await expect(future).toHaveCount(0);
+      // The list itself never leaves the server HTML.
+      await expect(
+        page.locator("[data-project-list] [data-project]").first()
+      ).toBeVisible();
+    });
+  });
+
+  test.describe("flight sequence", () => {
+    test("a GO poll hands the reader to the next stage", async ({ page }) => {
+      await gotoSettled(page, "/projects");
+      const first = page.locator("[data-project-link]").first();
+      const href = await first.getAttribute("href");
+      await gotoSettled(page, href ?? "/projects");
+      const poll = page.locator("label.seq-poll").first();
+      const box = poll.locator("input[data-go]");
+      await poll.click();
+      await expect(box).toBeChecked();
+      await expect(page.locator(":focus")).toHaveJSProperty("tagName", "H2");
+    });
+  });
+
+  test.describe("crew dossier", () => {
+    test("a lit qualification reads out where it was used", async ({
+      page,
+    }) => {
+      await gotoSettled(page, "/about");
+      const lamp = page.locator(".quals button[aria-pressed]").first();
+      await lamp.click();
+      await expect(lamp).toHaveAttribute("aria-pressed", "true");
+      await expect(page.locator(".quals-readout a").first()).toBeVisible();
+    });
+  });
+});

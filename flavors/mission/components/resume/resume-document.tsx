@@ -1,4 +1,5 @@
 import * as React from "react";
+import { LiveTenure } from "@/flavors/mission/components/flight/live";
 import { Container } from "@/flavors/mission/components/ui/container";
 import { cn } from "@/flavors/mission/lib/utils";
 import { toPlainText } from "@portabletext/toolkit";
@@ -113,7 +114,14 @@ export function ResumeDocument({
                     {dates(role.startDate, role.endDate)}
                     <br />
                     <span className="opacity-75">
-                      {formatTenure(role.startDate, role.endDate ?? new Date())}
+                      {role.endDate ? (
+                        formatTenure(role.startDate, role.endDate)
+                      ) : (
+                        <LiveTenure
+                          start={role.startDate}
+                          initial={formatTenure(role.startDate, new Date())}
+                        />
+                      )}
                     </span>
                   </p>
                   <div>

@@ -1,6 +1,7 @@
 import {
   activeAt,
   designation,
+  designations,
   elapsed,
   flightPlan,
   launchLabel,
@@ -83,7 +84,7 @@ describe("labels", () => {
     expect(elapsed(15.4)).toBe("T+ 1Y 03M");
     expect(monthLabel(flight, 0)).toBe("JUN 24");
     expect(monthLabel(flight, -1)).toBe("MAY 24");
-    expect(phaseSpan(flight, at(flight.phases, 0))).toBe("JUN 24 to SEP 25");
+    expect(phaseSpan(flight, at(flight.phases, 0))).toBe("JUN 24 TO SEP 25");
   });
 
   it("runs the MET clock from the first of the launch month", () => {
@@ -98,7 +99,20 @@ describe("labels", () => {
     expect(designation({ name: "Lipi", year: null })).toBe("LP");
   });
 
-  it("revises the plan by year and month", () => {
-    expect(revision(today, "AL")).toEqual({ plan: "AL-26", rev: "Rev 26.09" });
+  it("gives every mission on the manifest its own designation", () => {
+    const codes = designations(projects);
+    expect(codes.size).toBe(projects.length);
+    expect(new Set(codes.values()).size).toBe(projects.length);
+    const byName = new Map(projects.map((p) => [p.name, codes.get(p.id)]));
+    expect(byName.get("JioSaavn API")).toBe("JSV-23");
+    expect(byName.get("JioSaavn API (Rust)")).toBe("JSV-23B");
+  });
+
+  it("revises the plan by the year and month it was last revised", () => {
+    expect(revision("2026-09-27", "AL")).toEqual({
+      plan: "AL-26",
+      rev: "Rev 26.09",
+    });
+    expect(revision("2025-12-01", "AL").rev).toBe("Rev 25.12");
   });
 });

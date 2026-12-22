@@ -1,4 +1,9 @@
-import type { Experience, Project, ProjectStatus } from "@/lib/data/types";
+import type {
+  Experience,
+  IsoDate,
+  Project,
+  ProjectStatus,
+} from "@/lib/data/types";
 import { monthIndex, parseIsoDate } from "@/lib/format";
 import { pad2 } from "@/lib/pad2";
 
@@ -10,7 +15,7 @@ import { pad2 } from "@/lib/pad2";
  * numbers.
  */
 
-const MON = [
+const MON: readonly string[] = [
   "JAN",
   "FEB",
   "MAR",
@@ -23,7 +28,7 @@ const MON = [
   "OCT",
   "NOV",
   "DEC",
-] as const;
+];
 
 export type Phase = {
   /** The role's id, the anchor of its briefing on /work. */
@@ -72,7 +77,7 @@ export function flightPlan(
   );
   const first = roles[0];
   const t0 = first ? monthIndex(first.startDate) : monthIndex(today);
-  const now = monthIndex(today) - t0 + (today.getDate() - 1) / 31;
+  const now = nowAt(t0, today);
   const phases = roles.map((role, i): Phase => {
     const a = monthIndex(role.startDate) - t0;
     const b = role.endDate ? monthIndex(role.endDate) + 1 - t0 : null;
@@ -104,6 +109,30 @@ export function flightPlan(
   return { t0, now, phases, pre };
 }
 
+/** Today in months from T-0 (fractional). */
+export const nowAt = (t0: number, today: Date) =>
+  monthIndex(today) - t0 + (today.getDate() - 1) / 31;
+
+/**
+ * The same flight read on another day: only today and the phase still in
+ * flight move (its months served and so its inclination). The pages are
+ * prerendered with the build's reading; the client advances it to the real
+ * day after hydration.
+ */
+export function advance(flight: Flight, today: Date): Flight {
+  const now = nowAt(flight.t0, today);
+  if (now === flight.now) return flight;
+  return {
+    ...flight,
+    now,
+    phases: flight.phases.map((phase) => {
+      if (phase.b !== null) return phase;
+      const dur = Math.max(0, now - phase.a);
+      return { ...phase, dur, inc: Math.round(dur) * 4 };
+    }),
+  };
+}
+
 /** The phases on board at `t`. */
 export const activeAt = (flight: Flight, t: number) =>
   flight.phases.filter((p) => t >= p.a && t < (p.b ?? Infinity));
@@ -123,9 +152,9 @@ export function elapsed(t: number) {
   return `T+ ${Math.floor(m / 12)}Y ${pad2(m % 12)}M`;
 }
 
-/** A phase's dates as the phase list prints them: `SEP 24 to NOW`. */
+/** A phase's dates as the phase list prints them: `SEP 24 TO NOW`. */
 export const phaseSpan = (flight: Flight, phase: Phase) =>
-  `${monthLabel(flight, phase.a)} to ${phase.b === null ? "NOW" : monthLabel(flight, phase.b - 1)}`;
+  `${monthLabel(flight, phase.a)} TO ${phase.b === null ? "NOW" : monthLabel(flight, phase.b - 1)}`;
 
 /** The first day of T-0, UTC, in ms: the MET clock counts from here. */
 export function launchTime(flight: Flight) {
@@ -167,11 +196,16 @@ export function readout(flight: Flight, t: number) {
   };
 }
 
-/** The flight plan's designation and revision: `AL-26`, `Rev 26.09`, from the owner's initials. */
-export function revision(today: Date, initials: string) {
+/**
+ * The flight plan's designation and revision, `AL-26` and `Rev 26.09`: the
+ * owner's initials and the date the plan was last revised (the latest status
+ * report), so the stamp moves with the content, not with the build.
+ */
+export function revision(revised: IsoDate, initials: string) {
+  const { year, month } = parseIsoDate(revised);
   return {
-    plan: `${initials}-${pad2(today.getFullYear() % 100)}`,
-    rev: `Rev ${pad2(today.getFullYear() % 100)}.${pad2(today.getMonth() + 1)}`,
+    plan: `${initials}-${pad2(year % 100)}`,
+    rev: `Rev ${pad2(year % 100)}.${pad2(month)}`,
   };
 }
 
@@ -211,6 +245,33 @@ export function designation(project: Pick<Project, "name" | "year">) {
   }
   return project.year === null ? code : `${code}-${pad2(project.year % 100)}`;
 }
+
+/**
+ * Every project's designation, unique across the manifest: a second mission
+ * with the same code in the same year takes the next letter, launch order
+ * first (`JSV-23`, then `JSV-23B`).
+ */
+export function designations(projects: readonly Project[]) {
+  const codes = new Map<string, string>();
+  const seen = new Map<string, number>();
+  const order = [...projects].sort(
+    (x, y) => (x.year ?? 0) - (y.year ?? 0) || x.name.localeCompare(y.name)
+  );
+  for (const project of order) {
+    const code = designation(project);
+    const n = seen.get(code) ?? 0;
+    seen.set(code, n + 1);
+    codes.set(
+      project.id,
+      n === 0 ? code : `${code}${String.fromCharCode(65 + n)}`
+    );
+  }
+  return codes;
+}
+
+/** One project's unique designation among `all`. */
+export const codeFor = (project: Project, all: readonly Project[]) =>
+  designations(all).get(project.id) ?? designation(project);
 
 /** Newest launch first, then by name, the order the manifest lists missions in. */
 export const byLaunch = (projects: readonly Project[]) =>

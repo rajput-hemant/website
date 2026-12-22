@@ -1,6 +1,6 @@
 # Flight Plan
 
-Last updated: 2026-09-27 at `3ea9661`.
+Last updated: 2026-12-22 on `lane/fix-mission` (after the showcase layer, `0759532`).
 
 The Flight Plan edition (registry id `mission`) presents the career as one mission, set as a 1970s standards manual: plain, exact and legible, which suits an engineer who sells precision. T-0 is the first role's start month (June 2024). The side projects before it are the pre-launch ground tests, and each role is a phase measured in months from T-0. Every device on the page carries a real fact from the data (`lib/flight.ts`).
 
@@ -16,7 +16,8 @@ The Flight Plan edition (registry id `mission`) presents the career as one missi
 | Missions                | Every project, designated by name and launch year (`INF-22`)                                  |
 | Mission patches         | One orbit per technology aboard, up to five                                                   |
 | Mission states          | Nominal = maintained, Operational = active, In flight = in progress, Deorbited = archived     |
-| Checklists              | Key facts with dotted leaders; a lit red lamp marks a nominal status                          |
+| Checklists              | Key facts with dotted leaders; a lit red lamp marks what is in flight now                     |
+| Mission time            | Read on the client after hydration (`lib/today.ts`): pages stay static, the board advances    |
 | `SR-01`, `LOG-12`       | Status report lines on /now, and log entries, each also dated in mission time (`T+ 1Y 04M`)   |
 | Capcom                  | /ask: transmissions numbered `TX 014`, moderated before they go out                           |
 
@@ -37,23 +38,26 @@ The Flight Plan edition (registry id `mission`) presents the career as one missi
 
 ## Layout and chrome
 
-- **Header.** The red `HR` plate and the name, sections 2.0 to 5.0 (a red square marks the current one and the one under the pointer), then Resume, ⌘K, the Paper or Orbit switch (a half-filled disc; its label says where it goes) and Customize. Below md the nav drops to its own row.
-- **Telemetry strip.** Under the header on every page: designation and revision, "Phase 6 of 6 · In flight", and the MET clock.
-- **Page header.** The section number in red, what the page is in the plan, the title, a lede and a checklist; Fig. 1 on the right behind a hairline.
-- **Footer.** Channels (Now, Ask, Resume, RSS), Downlink (email, copy, GitHub, LinkedIn) and the imprint: plan, place, typefaces, visitor count and "Change edition".
+- **Header.** The red `HR` plate and the name, then Resume, ⌘K, the Paper or Orbit switch and Customize. Below lg the sections run in their own row under it.
+- **Thumb tabs.** From lg up the primary nav is a thumb index cut into the right edge, 1.0 to 8.0, like a ring-bound manual (`site/thumb-tabs.tsx`); the current section's tab is a red plate with `aria-current="page"`.
+- **Telemetry strip.** Under the header on every page: designation and revision (from the latest update), "Phase 6 of 6 · In flight", and the MET clock.
+- **Manual head.** Every sheet opens with its section number large in the margin, the running head (what the sheet is in the plan), the title, a lede and a fact block (`site/manual-head.tsx`). No figure in the header: each page places its own.
+- **Footer.** Channels, Downlink and the imprint.
 
 ## Pages
 
-- **Home:** 1.0 crew profile (name, headline, bio, the pre-flight checklist and two actions), Fig. 1 on the right and Fig. 2 across the foot of the first screen; then 2.0 missions (the featured four with the state legend) and 3.0 status report with the latest capcom transmission.
-- **Projects:** the mission manifest, newest launch first, every project with its patch, in a ruled four-column grid (two on a tablet, rows on a phone).
-- **Project:** the mission briefing: the patch large as Fig. 1, the profile checklist, the story (with the Sanity image as Fig. 2 when there is one), the payload as one checklist row per orbit, and the missions either side.
-- **Experience (/work):** Fig. 2 full width, then 3.1 phase briefings, newest first, each with dates, duration, inclination, terms and station, and the transfers between phases (`continuedFrom` and `continuedInto`).
-- **About:** the crew biography: 5.1 biography, 5.2 systems (skills as `SYS-01`), 5.3 training (education), 5.4 the pre-flight checklist and the downlink.
-- **Now:** 6.1 current status (`SR-01`), 6.2 mission log by year, each entry dated and stamped with its mission time. `/changelog` redirects to `/now#log`.
-- **Ask:** capcom: the composer ("Open a channel"), moderation for the author, transcripts and pagination.
-- **Lab:** ground tests (`GT-01`); each runs on its own stand page.
-- **Resume:** the crew record, one near-white sheet in both themes, black on white in print.
-- **404:** loss of signal: the globe turned away with nothing lit, and every section listed.
+Each page shows the work its own way; only the furniture is shared.
+
+- **Home (1.0):** crew profile with Fig. 1 (the featured missions fly over the globe as satellites) and Fig. 2 across the foot; then the featured missions and the status report.
+- **Projects (2.0), the manifest and the mission clock:** a ruled manifest (`ProjectList`: patch, designation, name and objective, launch, state, payload) beside a sticky Fig. 1 with one satellite per mission. At the foot sits the mission clock, a native range input from the first launch to today (`projects/mission-clock.tsx`, loaded lazily). Scrubbing launches the missions at their dates: later rows dim (`data-future`), satellites appear on their shells, the year marks light. Play flies the whole manifest in 10 s (reduced motion steps a year at a time). Pointing at a row lights its satellite and the reverse; a click on a satellite opens its mission. The list is plain server HTML without script.
+- **Project (2.x), the flight sequence:** stages T-2 Objective, T-1 Vehicle (the stack as stages, the image as a figure), the sections from `loadProjectShowcase` named for their count (Ascent, Orbit, Extended), then Status (MET). Each stage ends in a GO poll (a real checkbox); ticking it marks the stage done and hands focus to the next stage's heading. The rail on the left holds the patch as an embroidered relief the reader can tilt (`project/tilt.tsx`, CSS only, fixed under reduced motion), the stage list with a fuel line that fills with reading and GO polls, and the next and previous launches. On a phone the rail moves to the end and a fixed strip names the current stage.
+- **Experience (3.0):** a sticky band with Fig. 2 (phases link to their briefings) and a small Fig. 1; reading a briefing scrubs both to that phase (`flight/briefing-scrub.tsx`).
+- **About (5.0), the crew dossier:** a typed personnel form (numbered fields, remarks as notes from the bio), the crew patch in relief, qualifications as a lamp panel (a lit lamp is a skill carried on a mission or named in a briefing; pressing it reads out where, with links), training with Fig. 3, and further records. No email on the page (the footer has it).
+- **Now (6.0):** a downlink console (status lines, teletyped when motion is on), then the log on a mission-time axis grouped by month, with Fig. 1 sticky beside it turning to the entry being read.
+- **Ask (7.0), the capcom loop:** a push-to-talk console around the composer, the loop rules and Fig. 1 (a signal arc climbs from the site when a transmission is sent). Transcripts mark the ends of the loop: CAPCOM for a visitor, CREW for the author, each bracketed by Quindar pips.
+- **Lab (4.0):** the stand log: one ruled row per article (`GT-01`, poster, test, result and year).
+- **Resume (8.0):** the crew record sheet; no globe.
+- **404:** loss of signal, titled "Loss of signal".
 
 ## Motion and interaction
 
@@ -68,7 +72,10 @@ The Flight Plan edition (registry id `mission`) presents the career as one missi
 
 ## 3D: the globe
 
-One small orthographic globe, plain three.js, through the shared scene loader, store, clock and tiers (`components/scene/scene-root.ts`, `world.ts`). It sits in the page header's slot on every page except a project (which shows its patch), the lab experiment, an ask thread and the owner page. One object is enough, because Fig. 2 carries the story.
+One small orthographic globe, plain three.js, through the shared scene loader, store, clock and tiers (`components/scene/scene-root.ts`, `world.ts`). It appears where it carries something: Home, Projects, Experience, Now, Ask and the 404. Project and About show the patch in relief instead.
+
+- **Satellites** (`lib/scene/satellites.ts`): every mission row carries a hidden scene item (`missionItem`: slug, year, state). The world places one octahedron per mission on a shell by launch year, spread round the launch site; red is in flight. When the scrubbed year reaches a launch, it rises from Mathura along a launch arc (preallocated buffer, eased by the shared clock, about 1.1 s). Hover and touch pick by screen distance; a click navigates. The poster draws the same satellites in SVG.
+- **Signal arc:** a sent question (`ask:sent`) sends a red arc from the site to the outermost orbit (1.6 s), then the clock sleeps again.
 
 - A hidden-line drawing: a 15° graticule behind an occluding sphere in the ground colour, the limb drawn over it, and the launch site at Mathura (27.49° N, 77.67° E) as a red ring, dot and mast.
 - One orbit per phase at radius 1.2 + 0.1 per phase. The lit orbits are drawn in signal red with a small octahedral craft that laps once a year; the rest are ink at 32%.
@@ -93,16 +100,20 @@ No stamp (Press owns it) and no pencil or graphite (Drawing Set owns it). Turnin
 
 ## Budgets
 
-Measured with `bun run build && bun run budget` (fallback content, no Sanity env) on `portfolio-3d` at `0f3c391` plus this edition:
+Measured with `bun run build && bun run budget` (fallback content, no Sanity env) on `lane/fix-mission`:
 
 | Route                  | Initial JS (gz) | Ceiling |
 | ---------------------- | --------------: | ------: |
-| Home and `/work`       |        164.2 KB |  180 KB |
-| Other text pages       |        160.1 KB |  180 KB |
-| `/resume`              |        163.0 KB |  180 KB |
-| `/owner`               |        166.6 KB |  180 KB |
-| `/ask`                 |        172.9 KB |  240 KB |
-| `/lab/signature-field` |        161.3 KB |  170 KB |
+| Home                   |        166.6 KB |  180 KB |
+| `/work`                |        167.7 KB |  180 KB |
+| `/projects`            |        161.7 KB |  180 KB |
+| A project              |        164.3 KB |  180 KB |
+| `/about`               |        163.2 KB |  180 KB |
+| `/now`                 |        165.8 KB |  180 KB |
+| `/resume`              |        162.7 KB |  180 KB |
+| `/owner`               |        169.5 KB |  180 KB |
+| `/ask`                 |        174.4 KB |  240 KB |
+| `/lab/signature-field` |        162.6 KB |  170 KB |
 | Fonts                  |      2 preloads |       3 |
 
 - three.js and the world are in the lazy scene chunk; the ⌘K dialog, the moderation queue and the message menu are lazy too.
@@ -111,4 +122,4 @@ Measured with `bun run build && bun run budget` (fallback content, no Sanity env
 
 ## Shared code this edition uses
 
-`lib/prefs/standard.ts` (own key `hr.fp.prefs`), `lib/scene/*` (clock, store, colors, dom, poster) and `components/semantic/scene/use-scene-mount`, `lib/command/standard-actions.ts` with `use-command-dialog` and `use-command-menu`, `ClickSound` with `voiceFor` and `onToggle`, `TouchHaptics`, the ask hooks and loaders, `lib/data/project-page.ts`, `lib/resume/load.ts`, `lib/format.ts` (`monthIndex`, `parseIsoDate`), the lab shader and accent hook, `use-link-preview`, `use-visitor-count` and `use-copy-email`. It adds nothing to shared code.
+`lib/prefs/standard.ts` (own key `hr.fp.prefs`), `lib/scene/*` (clock, store, colors, dom, poster) and `components/semantic/scene/use-scene-mount`, `lib/command/standard-actions.ts` with `use-command-dialog` and `use-command-menu`, `ClickSound` with `voiceFor` and `onToggle`, `TouchHaptics`, the ask hooks and loaders, `lib/data/project-page.ts`, `lib/resume/load.ts`, `lib/format.ts` (`monthIndex`, `parseIsoDate`), the lab shader and accent hook, `use-link-preview`, `use-visitor-count` and `use-copy-email`, and from the showcase layer `ProjectList`, `loadProjectShowcase` and `useSectionProgress`. It adds nothing to shared code. Its e2e lives in `e2e/contract-mission.spec.ts` (the shared `editionContract` plus the edition's own checks).

@@ -13,6 +13,7 @@ import {
   type Pose,
   type V3,
 } from "./poses";
+import { satSlot, yearOf } from "./satellites";
 
 /**
  * The globe as a hidden-line drawing, in globe radii with y up: the same
@@ -47,12 +48,18 @@ export type GlobeDrawing = {
   orbits: { d: string; lit: boolean; craft: [number, number] | null }[];
   /** The launch site, or null when it is round the back. */
   site: [number, number] | null;
+  /** The missions in orbit on this pose, where the globe doesn't hide them. */
+  sats: { at: [number, number]; line: number }[];
 };
+
+/** A mission as the poster draws it: its launch year and state line. */
+export type PosterMission = { year: number; line: number };
 
 export function drawGlobe(
   board: Board,
   pose: Pose,
-  t = board.now
+  t = board.now,
+  missions: readonly PosterMission[] = []
 ): GlobeDrawing {
   const { yaw, pitch } = rigAngles(pose);
   const seen = (p: V3) => view(p, yaw, pitch);
@@ -88,9 +95,20 @@ export function drawGlobe(
   });
 
   const s = seen(sph(SITE.lat * DEG, SITE.lon * DEG));
+  const now = yearOf(board.t0, t);
+  const first = Math.min(...missions.map((m) => m.year));
+  const sats: GlobeDrawing["sats"] = [];
+  if (pose.sats) {
+    missions.forEach((m, i) => {
+      if (m.year > now) return;
+      const p = seen(satSlot(i, missions.length, m.year, first));
+      if (!occluded(p)) sats.push({ at: flat(p), line: m.line });
+    });
+  }
   return {
     graticule,
     orbits,
     site: s[2] > 0 ? flat(s) : null,
+    sats,
   };
 }

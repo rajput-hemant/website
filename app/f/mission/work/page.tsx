@@ -1,13 +1,18 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { BriefingScrub } from "@/flavors/mission/components/flight/briefing-scrub";
+import {
+  LiveInclination,
+  LiveTenure,
+} from "@/flavors/mission/components/flight/live";
 import { Trajectory } from "@/flavors/mission/components/flight/trajectory";
+import { ManualHead } from "@/flavors/mission/components/site/manual-head";
 import { Page } from "@/flavors/mission/components/site/page";
+import { SceneSlot } from "@/flavors/mission/components/site/scene-slot";
 import { Checklist } from "@/flavors/mission/components/ui/checklist";
 import { Container } from "@/flavors/mission/components/ui/container";
 import { ExternalLink } from "@/flavors/mission/components/ui/external-link";
-import { PageHeader } from "@/flavors/mission/components/ui/page-header";
 import { RichText } from "@/flavors/mission/components/ui/rich-text";
-import { SectionHead } from "@/flavors/mission/components/ui/section-head";
 import {
   activeAt,
   flightPlan,
@@ -22,11 +27,23 @@ import { employmentLabels } from "@/lib/data/labels";
 import { formatMonthYear, formatTenure } from "@/lib/format";
 import { pageMetadata } from "@/lib/metadata";
 
-const page = sitePage("/work");
+/*
+ * This edition's own lede and title: here skills and education live on the
+ * crew biography, and the nav names the page Experience.
+ */
+const page = {
+  ...sitePage("/work"),
+  title: "Experience",
+  description:
+    "Every phase of the flight, newest first: the dates, the terms, and what I built.",
+};
 
 export function generateMetadata(): Promise<Metadata> {
   return pageMetadata(page);
 }
+
+/** A note as a sentence: it ends in a full stop. */
+const sentence = (note: string) => (/[.!?]$/.test(note) ? note : `${note}.`);
 
 /** The full trajectory, then a briefing for each phase, newest first. */
 export default async function WorkPage() {
@@ -46,47 +63,63 @@ export default async function WorkPage() {
 
   return (
     <Page>
-      <PageHeader
-        section={3}
-        kicker="Trajectory"
-        title="Experience"
+      <ManualHead
+        section="3.0"
+        job="Trajectory · phase briefings"
+        title={page.title}
         lede={page.description}
-        meta={[
+        facts={[
           { label: "T-0", value: launchLabel(flight) },
           { label: "Phases", value: `${flight.phases.length} flown` },
-          { label: "Most at once", value: `${peak} phases on board` },
+          { label: "Most at once", value: `${peak} on board` },
           ...(flight.pre
             ? [
                 {
                   label: "Pre-launch",
-                  value: `${flight.pre.from} to ${flight.pre.to}, side projects`,
+                  value: `${flight.pre.from} to ${flight.pre.to}`,
                 },
               ]
             : []),
         ]}
-        scene={{
-          route: "work",
-          board: boardFor(flight),
-          caption: "Scrub Fig. 2 and the orbits in phase turn red.",
-        }}
       />
 
-      <Container className="mt-section">
-        <Trajectory flight={flight} />
-      </Container>
+      {/* Fig. 2 is the page's spine: pinned while the briefings scroll under it, and flown by them. */}
+      <div
+        data-print="hide"
+        className="sticky top-0 z-10 mt-8 border-b border-rule bg-ground pb-3"
+      >
+        <Container>
+          <Trajectory
+            flight={flight}
+            band
+            linkPhases
+            aside={
+              <SceneSlot
+                route="work"
+                board={boardFor(flight)}
+                title="Orbits"
+                caption="In phase at the cursor."
+                stageClassName="aspect-square"
+              />
+            }
+          />
+        </Container>
+      </div>
+      <BriefingScrub
+        phases={briefings.map((phase) => ({
+          id: phase.id,
+          mid: (phase.a + (phase.b ?? flight.now)) / 2,
+        }))}
+      />
 
       <Container
         as="section"
         aria-labelledby="briefings-heading"
-        className="mt-section"
+        className="mt-12"
       >
-        <SectionHead
-          id="briefings-heading"
-          number="3.1"
-          title="Phase briefings"
-          size="h2"
-          aside="Newest first"
-        />
+        <h2 id="briefings-heading" className="sr-only">
+          Phase briefings, newest first
+        </h2>
         <ol>
           {briefings.map((phase) => {
             const role = roles.get(phase.id);
@@ -95,7 +128,7 @@ export default async function WorkPage() {
               <li
                 key={role.id}
                 id={role.id}
-                className="grid scroll-mt-8 gap-x-6 gap-y-6 border-b border-rule py-12 lg:grid-cols-12"
+                className="grid scroll-mt-[20rem] gap-x-6 gap-y-6 border-b border-rule py-12 lg:grid-cols-12"
               >
                 <div className="lg:col-span-4">
                   <p className="flex items-center gap-3 label">
@@ -116,12 +149,28 @@ export default async function WorkPage() {
                       },
                       {
                         label: "Duration",
-                        value: formatTenure(
-                          role.startDate,
-                          role.endDate ?? today
+                        value: role.endDate ? (
+                          formatTenure(role.startDate, role.endDate)
+                        ) : (
+                          <LiveTenure
+                            start={role.startDate}
+                            initial={formatTenure(role.startDate, today)}
+                          />
                         ),
                       },
-                      { label: "Inclination", value: `${phase.inc}°` },
+                      {
+                        label: "Inclination",
+                        value:
+                          phase.b === null ? (
+                            <LiveInclination
+                              t0={flight.t0}
+                              a={phase.a}
+                              initial={phase.inc}
+                            />
+                          ) : (
+                            `${phase.inc}°`
+                          ),
+                      },
                       {
                         label: "Terms",
                         value:
@@ -185,10 +234,10 @@ export default async function WorkPage() {
                             {phaseOf.get(role.continuedFrom.id)?.code ?? ""}{" "}
                             {role.continuedFrom.company}
                           </a>
+                          .
                           {role.continuedFrom.note
-                            ? `, ${role.continuedFrom.note}`
-                            : ""}
-                          .{" "}
+                            ? ` ${sentence(role.continuedFrom.note)}`
+                            : ""}{" "}
                         </>
                       ) : null}
                       {role.continuedInto ? (
@@ -201,10 +250,10 @@ export default async function WorkPage() {
                             {phaseOf.get(role.continuedInto.id)?.code ?? ""}{" "}
                             {role.continuedInto.company}
                           </a>
-                          {role.continuedInto.note
-                            ? `, ${role.continuedInto.note}`
-                            : ""}
                           .
+                          {role.continuedInto.note
+                            ? ` ${sentence(role.continuedInto.note)}`
+                            : ""}
                         </>
                       ) : null}
                     </p>
@@ -218,9 +267,9 @@ export default async function WorkPage() {
           })}
         </ol>
         <p className="mt-8 text-ink-soft">
-          Skills and education are in the{" "}
+          Skills and training are in the{" "}
           <Link href="/about" className="rule-link text-ink">
-            crew biography
+            crew dossier
           </Link>
           .
         </p>

@@ -7,8 +7,8 @@ import { cn } from "@/flavors/mission/lib/utils";
 import { useRootData } from "@/components/semantic/use-root-data";
 
 /**
- * Paper or Orbit: the half-filled disc and the theme it is in now. The
- * label says where it goes next; the choice is saved and wins over the OS.
+ * Paper or Orbit: the half-filled disc and the theme it goes to next, in
+ * the word and the label alike; the choice is saved and wins over the OS.
  */
 export function ThemeToggle({ className }: { className?: string }) {
   const dark = useRootData("theme", "light") === "dark";
@@ -24,10 +24,10 @@ export function ThemeToggle({ className }: { className?: string }) {
         aria-hidden
         className="size-3.5 rounded-full border-[1.5px] border-current bg-[linear-gradient(90deg,currentColor_50%,transparent_50%)]"
       />
-      {/* Generated text: the visible word names the current theme, the label the one it goes to. */}
+      {/* Generated text: the visible word, like the label, names the theme it goes to. */}
       <span
         aria-hidden
-        data-key={dark ? "Orbit" : "Paper"}
+        data-key={dark ? "Paper" : "Orbit"}
         className="before:content-[attr(data-key)]"
       />
     </button>

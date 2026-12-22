@@ -75,7 +75,7 @@ export function CustomizeControls() {
           options={sceneOptions}
         />
       </Row>
-      <div className="border-t border-rule pt-3">
+      <div className="grid gap-3 border-t border-rule pt-3">
         <Switch
           label="Motion"
           description={

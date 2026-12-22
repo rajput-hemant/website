@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
 import { ResumeDocument } from "@/flavors/mission/components/resume/resume-document";
+import { ManualHead } from "@/flavors/mission/components/site/manual-head";
 import { Page } from "@/flavors/mission/components/site/page";
-import { PageHeader } from "@/flavors/mission/components/ui/page-header";
 import { flightPlan } from "@/flavors/mission/lib/flight";
-import { boardFor } from "@/flavors/mission/lib/scene/poses";
 
 import { sitePage } from "@/content/site";
 import { getExperience } from "@/lib/data";
@@ -26,16 +25,16 @@ export default async function ResumePage() {
   return (
     <Page>
       <div data-print="hide">
-        <PageHeader
-          section={8}
-          kicker="Crew record"
+        <ManualHead
+          section="8.0"
+          job="Crew record · one sheet"
           title={page.title}
           lede={page.description}
-          scene={{
-            route: "resume",
-            board: boardFor(flight),
-            caption: "Every phase this record describes, all lit.",
-          }}
+          facts={[
+            { label: "Phases", value: String(flight.phases.length) },
+            { label: "Missions", value: String(resume.projects.length) },
+            { label: "Format", value: "Print or PDF" },
+          ]}
         />
       </div>
       <ResumeDocument {...resume} />
