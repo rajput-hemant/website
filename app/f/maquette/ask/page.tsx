@@ -59,32 +59,38 @@ export default async function AskPage() {
           aria-label="Ask a question"
           className="mt-10 scroll-mt-8"
         >
-          <div className="grid gap-8 lg:grid-cols-12 lg:items-start">
-            <Composer
-              handle={site.handle}
-              label="Ask a question"
-              placeholder="Write on the card…"
-              expandedPlaceholder="A question, a thought, or just hello."
-              collapsible
-              className="lg:col-span-8"
+          <div className="grid gap-x-12 gap-y-8 lg:grid-cols-12 lg:items-start">
+            <div className="grid gap-8 lg:col-span-7">
+              <Composer
+                handle={site.handle}
+                label="Ask a question"
+                placeholder="Write on the card…"
+                expandedPlaceholder="A question, a thought, or just hello."
+                collapsible
+              />
+              <aside
+                aria-labelledby="how-heading"
+                className="border-t border-line pt-4"
+              >
+                <h2 id="how-heading" className="caps">
+                  How the cards work
+                </h2>
+                <ol className="mt-3 grid gap-2 text-sm leading-snug text-soft">
+                  <li>1. Every note is read by hand before it appears.</li>
+                  <li>2. I answer myself, on the same card.</li>
+                  <li>
+                    3. Once approved, a question and its replies are public.
+                  </li>
+                </ol>
+              </aside>
+              <ModerationStrip />
+            </div>
+            <AskTable
+              threads={items}
+              startNumber={total}
+              className="self-start lg:sticky lg:top-6 lg:col-span-5"
             />
-            <aside
-              aria-labelledby="how-heading"
-              className="border-t border-line pt-4 lg:col-span-4"
-            >
-              <h2 id="how-heading" className="caps">
-                How the cards work
-              </h2>
-              <ol className="mt-3 grid gap-2 text-sm leading-snug text-soft">
-                <li>1. Every note is read by hand before it appears.</li>
-                <li>2. I answer myself, on the same card.</li>
-                <li>
-                  3. Once approved, a question and its replies are public.
-                </li>
-              </ol>
-            </aside>
           </div>
-          <ModerationStrip className="mt-8" />
         </Container>
 
         <Container
@@ -104,17 +110,10 @@ export default async function AskPage() {
             </div>
             {total > 0 ? <p className="num">{total} cards</p> : null}
           </div>
-          <div className="mt-8 grid gap-x-12 gap-y-10 lg:grid-cols-12">
-            <AskTable
-              threads={items}
-              startNumber={total}
-              className="self-start lg:sticky lg:top-6 lg:order-last lg:col-span-5"
-            />
-            <div className="min-w-0 lg:col-span-7">
-              <PendingThreads publishedSlugs={items.map((item) => item.slug)} />
-              <Feed threads={items} startNumber={total} />
-              <Pagination page={1} pageCount={pageCount} className="mt-10" />
-            </div>
+          <div className="mt-8 max-w-[60rem]">
+            <PendingThreads publishedSlugs={items.map((item) => item.slug)} />
+            <Feed threads={items} startNumber={total} />
+            <Pagination page={1} pageCount={pageCount} className="mt-10" />
           </div>
         </Container>
       </OwnerProvider>

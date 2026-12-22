@@ -1,5 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import {
+  LazyReviewTable,
+  type ReviewItem,
+} from "@/flavors/maquette/components/model/lazy-review-table";
 import { CopyEmail } from "@/flavors/maquette/components/site/copy-email";
 import { Page } from "@/flavors/maquette/components/site/page";
 import { Container } from "@/flavors/maquette/components/ui/container";
@@ -20,6 +24,14 @@ const page = sitePage("/about");
 export function generateMetadata(): Promise<Metadata> {
   return pageMetadata(page);
 }
+
+/** The bench's boards in turn: white card, basswood, grey card, foam. */
+const SAMPLE_MATERIALS: readonly ReviewItem["material"][] = [
+  "card",
+  "wood",
+  "grey",
+  "foam",
+];
 
 const years = (start: number | undefined, end: number) =>
   start && start !== end ? `${start} to ${end}` : String(end);
@@ -100,9 +112,34 @@ export default async function AboutPage() {
               {total} samples on {skills.length} boards
             </p>
           </div>
+          <div className="mt-8">
+            <LazyReviewTable
+              route="about"
+              items={skills.map((group, k): ReviewItem => ({
+                id: `sample:${group.id}`,
+                n: k + 1,
+                name: group.title,
+                material:
+                  SAMPLE_MATERIALS[k % SAMPLE_MATERIALS.length] ?? "card",
+                storeys: Math.min(
+                  4,
+                  Math.max(1, Math.ceil(group.items.length / 3))
+                ),
+              }))}
+              size={{ cols: 3, rows: 2 }}
+              named
+              label={`${skills.length} sample boards on the bench, each as tall as its skills`}
+              hint="Point at a board to lift it · click one to find it"
+              stageClassName="aspect-[21/9] max-sm:aspect-[4/3]"
+            />
+          </div>
           <ul className="mq-bench mt-10 grid gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
             {skills.map((group, k) => (
-              <li key={group.id} className="mq-sample">
+              <li
+                key={group.id}
+                data-scene-item={`sample:${group.id}`}
+                className="mq-sample"
+              >
                 <p className="num text-[#202326]!">Board {pad2(k + 1)}</p>
                 <h3 className="mt-2 font-display text-lead">{group.title}</h3>
                 <ul className="mt-4 flex flex-wrap gap-2">

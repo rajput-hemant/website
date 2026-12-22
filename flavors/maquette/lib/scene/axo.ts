@@ -78,16 +78,20 @@ export const blockFloor = (b: Pick<Block, "base">) =>
  */
 export function boundsOf(
   board: Pick<Board, "blocks" | "site">,
-  /** Fit this block and two bays round it instead (a dolly to one piece). */
+  /** Fit this block with room round it instead (a dolly to one piece). */
   dolly: string | null = null
 ): V3[] {
   const site = siteOf(board);
   const near = dolly ? board.blocks.find((b) => b.id === dolly) : undefined;
   if (near) {
     const c = blockCenter(near, site);
-    const w = ((near.cols + 4) * BAY) / 2;
-    const d = ((near.rows + 4) * BAY) / 2;
-    const top = blockFloor(near) + blockHeight(near) + LIFT + PIN_ROOM;
+    // The piece, a third again round it and three bays at least, so its
+    // neighbours stand as context and its pin and figure stay in frame.
+    const span = Math.max(near.cols, near.rows, 3);
+    const pad = Math.max(3, span * 0.35);
+    const w = ((near.cols + 2 * pad) * BAY) / 2;
+    const d = ((near.rows + 2 * pad) * BAY) / 2;
+    const top = blockFloor(near) + blockHeight(near) + LIFT + PIN_ROOM * 1.6;
     const points: V3[] = [];
     for (const x of [c.x - w, c.x + w])
       for (const z of [c.z - d, c.z + d])
@@ -114,6 +118,28 @@ export function boundsOf(
   return points;
 }
 
+/** How far the guided move swings the plinth toward a chosen piece, radians at most. */
+const SWING = 0.38;
+
+/**
+ * The yaw the camera settles at for a board: the route's pose, or, on the
+ * index with a piece chosen, swung toward the piece so it comes round to
+ * the near side of the site and shows its long face, as a guide turns a
+ * model to the piece under discussion.
+ */
+export function focusYaw(
+  board: Pick<Board, "blocks" | "site">,
+  yaw: number,
+  dolly: string | null
+) {
+  const near = dolly ? board.blocks.find((b) => b.id === dolly) : undefined;
+  if (!near) return yaw;
+  const site = siteOf(board);
+  const half = siteSize(site).w / 2 || 1;
+  const c = blockCenter(near, site);
+  return yaw + Math.max(-SWING, Math.min(SWING, (c.x / half) * SWING));
+}
+
 export type Face = {
   points: string;
   /** Darkening over the material, 0..1. */
@@ -130,10 +156,12 @@ export type DrawnBlock = {
   pin: { x: number; y: number };
   /** The part the section plane cut away, as dashed hidden lines. */
   ghost: string;
-  /** The cut face, hatched, with its storey and bay-row lines. */
-  cut: { points: string; lines: string } | null;
+  /** The cut face, hatched, with its storey and bay-row lines; `open` for a frame's section sheet. */
+  cut: { points: string; lines: string; open?: boolean } | null;
   /** Not built yet (the work page's storeys above the one being read): drawn only in hidden line. */
   planned: boolean;
+  /** Another piece while one is chosen on the index: set back, as foam context. */
+  ghosted: boolean;
 };
 
 export type Drawing = {
@@ -143,6 +171,8 @@ export type Drawing = {
   card: string;
   shadows: string[];
   blocks: DrawnBlock[];
+  /** The basswood line round the chosen piece's footprint, on the card; empty without one. */
+  base: string;
   /** The site's centre on the stage, where the night lamp's pool falls. */
   centre: { x: number; y: number; rx: number; ry: number };
 };
@@ -177,15 +207,16 @@ export function drawModel(
   const site = siteOf(board);
   const card0 = siteSize(site);
   const plinth0 = plinthOf(site);
+  const turn = focusYaw(board, pose.yaw, dolly);
   const view = fitView(
     boundsOf(board, dolly),
-    pose.yaw,
+    turn,
     pose.pitch,
     width / height
   );
   const project = projector(view, width, height);
-  const cy = Math.cos(pose.yaw);
-  const sy = Math.sin(pose.yaw);
+  const cy = Math.cos(turn);
+  const sy = Math.sin(turn);
   // The eye in the plinth's own frame (the turn undone), to tell which faces it sees.
   const { eye: world } = eyeOf(view);
   const eye = {
@@ -320,6 +351,21 @@ export function drawModel(
   const dx = -sun.x / level;
   const dz = -sun.z / level;
   const standing = (b: Board["blocks"][number]) => (b.base ?? 0) < built;
+  const chosen = dolly ? board.blocks.find((b) => b.id === dolly) : undefined;
+  const isGhost = (b: Board["blocks"][number]) =>
+    !!chosen && b.id !== chosen.id;
+  let base = "";
+  if (chosen) {
+    const c = blockCenter(chosen, site);
+    const w = (chosen.cols * BAY) / 2 + 0.06;
+    const d = (chosen.rows * BAY) / 2 + 0.06;
+    base = poly([
+      { x: c.x - w, y: CARD + 0.003, z: c.z - d },
+      { x: c.x + w, y: CARD + 0.003, z: c.z - d },
+      { x: c.x + w, y: CARD + 0.003, z: c.z + d },
+      { x: c.x - w, y: CARD + 0.003, z: c.z + d },
+    ]);
+  }
   const shadows = board.blocks.filter(standing).map((b) => {
     const c = blockCenter(b, site);
     const w = (b.cols * BAY) / 2;
@@ -390,6 +436,7 @@ export function drawModel(
           cut: null,
           pin: { x: pinAt.x, y: pinAt.y },
           planned: true,
+          ghosted: isGhost(b),
         };
       }
       if (b.material === "wood") {
@@ -410,16 +457,37 @@ export function drawModel(
             seg({ x: x0, y, z: z1 }, { x: x0, y, z: z0 })
           );
         }
-        if (cutting) ghost.push(...outline(x1, xEnd, floor, top, z0, z1));
+        let sheet: { points: string; lines: string; open: boolean } | null =
+          null;
+        if (cutting) {
+          ghost.push(...outline(x1, xEnd, floor, top, z0, z1));
+          // The plane through the frame: a sheet, the slabs' end grain on it.
+          const slabs: string[] = [];
+          for (let s = 0; s < b.storeys; s++) {
+            const y = floor + s * STOREY + 0.015;
+            slabs.push(seg({ x: x1, y, z: z0 }, { x: x1, y, z: z1 }));
+          }
+          sheet = {
+            points: poly([
+              { x: x1, y: floor, z: z0 },
+              { x: x1, y: floor, z: z1 },
+              { x: x1, y: top, z: z1 },
+              { x: x1, y: top, z: z0 },
+            ]),
+            lines: slabs.join(""),
+            open: true,
+          };
+        }
         return {
           id: b.id,
           material: b.material,
           faces: [],
           lines,
           ghost: ghost.join(""),
-          cut: null,
+          cut: sheet,
           pin: { x: pinAt.x, y: pinAt.y },
           planned: false,
+          ghosted: isGhost(b),
         };
       }
       const sides = box(x0, x1, floor, top, z0, z1);
@@ -456,6 +524,7 @@ export function drawModel(
         cut: cutFace,
         pin: { x: pinAt.x, y: pinAt.y },
         planned: false,
+        ghosted: isGhost(b),
       };
     });
 
@@ -472,6 +541,7 @@ export function drawModel(
     card,
     shadows,
     blocks,
+    base,
     centre: { x: mid.x, y: mid.y, rx, ry },
   };
 }
