@@ -44,8 +44,15 @@ test.describe("drawdown matrix", () => {
     expect(before.length).toBeGreaterThan(1);
 
     const byName = page.locator("button[data-sort=name]");
-    await byName.click();
-    await expect(byName).toHaveAttribute("aria-pressed", "true");
+    // The controls bind after hydration: click again only while unpressed.
+    await expect(async () => {
+      if ((await byName.getAttribute("aria-pressed")) !== "true") {
+        await byName.click();
+      }
+      await expect(byName).toHaveAttribute("aria-pressed", "true", {
+        timeout: 1_000,
+      });
+    }).toPass({ timeout: 20_000 });
     const sorted = [...before].sort((a, b) =>
       a.localeCompare(b, "en", { sensitivity: "base" })
     );
@@ -80,9 +87,17 @@ test.describe("draft figure", () => {
     test.skip(testInfo.project.name.startsWith("mobile"), "Keyboard only");
     await gotoSettled(page, "/");
     const slider = page.locator("[data-end-slider]");
-    await slider.focus();
-    await page.keyboard.press("ArrowRight");
-    await expect(slider).toHaveAttribute("aria-valuenow", "2");
+    // The keys bind after hydration, which a settled network does not
+    // promise: press again only while the slider has not moved (as goTo).
+    await expect(async () => {
+      if ((await slider.getAttribute("aria-valuenow")) === "1") {
+        await slider.focus();
+        await page.keyboard.press("ArrowRight");
+      }
+      await expect(slider).toHaveAttribute("aria-valuenow", "2", {
+        timeout: 1_000,
+      });
+    }).toPass({ timeout: 20_000 });
     await page.keyboard.press("End");
     const max = await slider.getAttribute("aria-valuemax");
     await expect(slider).toHaveAttribute("aria-valuenow", max ?? "");
@@ -125,8 +140,14 @@ test.describe("threading draft", () => {
     await gotoSettled(page, "/about");
     const figure = page.locator(".loom-draft");
     await expect(figure).toBeVisible();
-    await figure.locator("[data-lift-row]").first().hover();
-    await expect(figure).toHaveAttribute("data-lifting", "");
+    // The lift binds after hydration: move off and back on until it answers.
+    await expect(async () => {
+      await page.mouse.move(0, 0);
+      await figure.locator("[data-lift-row]").first().hover();
+      await expect(figure).toHaveAttribute("data-lifting", "", {
+        timeout: 1_000,
+      });
+    }).toPass({ timeout: 20_000 });
     await expect(figure.locator(".lift.hot").first()).toBeAttached();
   });
 });
