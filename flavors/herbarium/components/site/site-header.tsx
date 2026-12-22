@@ -4,13 +4,12 @@ import { CustomizeTrigger } from "@/flavors/herbarium/components/customize";
 
 import { getSiteIdentity } from "@/lib/data";
 
-import { NavLinks } from "./nav-links";
 import { ThemeToggle } from "./theme-toggle";
 
 /**
- * The cabinet's spine label: the collector's name and herbarium code, the
- * four drawers, then Resume, the command menu, the light and Customize.
- * Below lg the nav drops to its own row.
+ * The cabinet's spine label: the collector's name and herbarium code, then
+ * the command menu, the light and Customize. The pages are the cabinet's
+ * index tabs (`cabinet-tabs.tsx`), filed below it.
  */
 export async function SiteHeader() {
   const site = await getSiteIdentity();
@@ -18,12 +17,12 @@ export async function SiteHeader() {
     <header
       data-print="hide"
       style={{ viewTransitionName: "site-header" }}
-      className="relative z-20 border-b border-line bg-ground"
+      className="relative z-20 bg-ground"
     >
-      <div className="mx-auto grid max-w-[96rem] grid-cols-[1fr_auto] items-center gap-x-4 px-gutter lg:h-16 lg:grid-cols-[1fr_auto_1fr]">
+      <div className="mx-auto flex max-w-[96rem] items-center justify-between gap-x-4 px-gutter lg:h-16">
         <Link
           href="/"
-          className="group flex min-h-14 items-center justify-self-start leading-none"
+          className="group flex min-h-14 items-center leading-none"
         >
           <span className="flex items-baseline gap-3">
             <span className="text-[1.1875rem] tracking-[-0.01em] text-ink">
@@ -32,19 +31,7 @@ export async function SiteHeader() {
             <span className="label max-sm:hidden">Herb. {site.initials}</span>
           </span>
         </Link>
-        <nav
-          aria-label="Primary"
-          className="col-span-2 row-start-2 -mx-gutter overflow-x-auto border-t border-line px-gutter lg:col-span-1 lg:col-start-2 lg:row-start-1 lg:mx-0 lg:overflow-visible lg:border-0 lg:px-0"
-        >
-          <NavLinks className="justify-between gap-2 sm:justify-start sm:gap-8" />
-        </nav>
-        <div className="-mr-2 flex items-center gap-1 justify-self-end lg:col-start-3 lg:row-start-1">
-          <Link
-            href="/resume"
-            className="hidden min-h-11 items-center px-2 label text-soft sm:flex fine:hover:text-accent"
-          >
-            Resume
-          </Link>
+        <div className="-mr-2 flex items-center gap-1">
           <CommandTrigger />
           <ThemeToggle className="max-sm:hidden" />
           <CustomizeTrigger />

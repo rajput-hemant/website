@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { VisitorCounter } from "@/flavors/herbarium/components/visitor-counter/visitor-counter";
-import { more } from "@/flavors/herbarium/content";
 import { floraOf } from "@/flavors/herbarium/lib/herbarium";
 
 import { getProfile, getSiteIdentity } from "@/lib/data";
@@ -40,17 +39,10 @@ export async function SiteFooter() {
           </div>
         </div>
         <nav
-          aria-label="More pages"
+          aria-label="Elsewhere"
           className="lg:col-span-6 lg:justify-self-end"
         >
           <ul className="flex flex-wrap gap-x-6 lg:pt-5">
-            {more.map((item) => (
-              <li key={item.href}>
-                <Link href={item.href} className={linkClass}>
-                  {item.label}
-                </Link>
-              </li>
-            ))}
             <li>
               <a href="/ask/feed.xml" className={linkClass}>
                 RSS

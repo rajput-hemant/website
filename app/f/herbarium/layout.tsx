@@ -4,6 +4,7 @@ import "@/flavors/herbarium/styles.css";
 
 import { CommandMenu } from "@/flavors/herbarium/components/command";
 import { PrefsSync } from "@/flavors/herbarium/components/prefs/prefs-sync";
+import { CabinetTabs } from "@/flavors/herbarium/components/site/cabinet-tabs";
 import { DeferredShell } from "@/flavors/herbarium/components/site/deferred-shell";
 import { SiteFooter } from "@/flavors/herbarium/components/site/site-footer";
 import { SiteHeader } from "@/flavors/herbarium/components/site/site-header";
@@ -62,6 +63,7 @@ export default async function HerbariumLayout({
           <SkipLink />
           <PrefsSync />
           <SiteHeader />
+          <CabinetTabs />
           {children}
           <SiteFooter />
           <CommandMenu />
