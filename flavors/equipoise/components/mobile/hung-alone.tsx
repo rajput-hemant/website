@@ -178,7 +178,6 @@ export function HungAlone({
                   >
                     <span aria-hidden className="eq-weight-disc" />
                     {tool}
-                    <span className="sr-only">{on ? ", hung" : ", off"}</span>
                   </button>
                 </li>
               );
