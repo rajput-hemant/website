@@ -1,6 +1,6 @@
-import { Art } from "@/flavors/darkroom/components/ui/art";
 import { linkClass } from "@/flavors/darkroom/components/ui/link-class";
-import { hash, type Archetype } from "@/flavors/darkroom/lib/frame-art";
+import { printWords } from "@/flavors/darkroom/lib/drying";
+import { STOCK } from "@/flavors/darkroom/lib/roll";
 import { cn, cssVars } from "@/flavors/darkroom/lib/utils";
 
 import type { Now } from "@/lib/data/types";
@@ -8,12 +8,11 @@ import { hrefProps } from "@/lib/safe-href";
 
 import { LazySwingLayer } from "./lazy-swing-layer";
 
-const PICTURES: Archetype[] = ["sun", "hills", "doc", "terminal", "orb"];
 const TILTS = ["-1.4deg", "0.9deg", "-0.5deg", "1.3deg", "-0.9deg"];
 
 /**
  * The drying line: what I'm on now, one print per item, clipped to a wire
- * and still wet. The prints hang at the small angles they were clipped at
+ * and still wet. Each print is set in type from the item's own words. The prints hang at the small angles they were clipped at
  * and swing when brushed or flicked; the caption is pinned under each print
  * and never turns, so it stays crisp to read.
  */
@@ -41,11 +40,15 @@ export function DryingLine({
             >
               <span className="absolute top-[-0.4rem] left-1/2 z-[1] h-6 w-3 -translate-x-1/2 rounded-[2px] bg-soft shadow-[inset_0_-6px_0_var(--color-faint)]" />
               <div className="rounded-[2px] bg-paper p-3 shadow-sheet">
-                <div className="aspect-[3/2]">
-                  <Art
-                    archetype={PICTURES[i % PICTURES.length] ?? "sun"}
-                    seed={hash(item.text)}
-                  />
+                {/* A type print: the item's own words, reversed out of
+                    the paper like a title card printed from a negative. */}
+                <div className="now-print grid aspect-[3/2] content-between p-[8%]">
+                  <span className="edge text-[0.75rem] text-inherit">
+                    ▸{String(i + 1).padStart(2, "0")} / {STOCK}
+                  </span>
+                  <span className="text-[clamp(1.5rem,1rem+1.6vw,2.25rem)] leading-[0.95] font-bold tracking-[-0.035em] text-balance">
+                    {printWords(item.text)}
+                  </span>
                 </div>
               </div>
             </div>
