@@ -1,4 +1,10 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import {
+  expect,
+  test,
+  type ElementHandle,
+  type Locator,
+  type Page,
+} from "@playwright/test";
 
 import { projects } from "@/content/fallback";
 
@@ -141,12 +147,27 @@ async function clickUntil(target: Locator, done: () => Promise<void>) {
   }).toPass({ timeout: 15_000 });
 }
 
-/** Clicks `trigger` until hydration has wired it up and `panel` shows; never clicks an open panel shut. */
-async function openWith(trigger: Locator, panel: Locator) {
+/**
+ * Clicks `trigger` until hydration has wired it up, then waits for `panel`.
+ * The trigger's `aria-expanded` is the open state, set in the same render as
+ * the click, so it only clicks while the trigger still reports closed: a
+ * lazy panel can take seconds to load on a busy machine, and a second click
+ * then would toggle it shut before it ever showed. Each click gets the whole
+ * wait, so a slow main thread never aborts one between press and release.
+ */
+async function openWith(trigger: Locator | ElementHandle, panel: Locator) {
+  // A handle, not the role locator: once a modal opens it hides the trigger
+  // from the accessibility tree, and a role query would lose it. Hydration
+  // keeps the server-rendered node, so the handle stays attached.
+  const button =
+    "elementHandle" in trigger ? await trigger.elementHandle() : trigger;
   await expect(async () => {
-    if (!(await panel.isVisible())) await trigger.click({ timeout: 2_000 });
-    await expect(panel).toBeVisible({ timeout: 2_000 });
-  }).toPass({ timeout: 10_000 });
+    if ((await button.getAttribute("aria-expanded")) !== "true") {
+      await button.click({ timeout: 15_000 });
+    }
+    expect(await button.getAttribute("aria-expanded")).toBe("true");
+  }).toPass({ timeout: 30_000 });
+  await expect(panel).toBeVisible({ timeout: 15_000 });
 }
 
 /** Presses Control+K until hydration has wired the shortcut up; never toggles an open menu shut. */
@@ -160,18 +181,20 @@ async function openCommandMenu(page: Page) {
 
 /**
  * Opens `panel` from `trigger`, then presses the trigger again with the mouse.
- * A modal hides the trigger from the accessibility tree, so its box is read
- * first and it is pressed by where it sits, as a visitor would. The panel must
- * close and stay closed.
+ * A modal hides the trigger from the accessibility tree, so it is pressed by
+ * where it sits once the panel is open, as a visitor would. The panel must
+ * close and stay closed, and the trigger must report it closed.
  */
 async function openThenToggleShut(
   page: Page,
   trigger: Locator,
   panel: Locator
 ) {
-  const box = await trigger.boundingBox();
+  // A handle, for the box once the panel is open (see `openWith`).
+  const button = await trigger.elementHandle();
+  await openWith(button, panel);
+  const box = await button.boundingBox();
   if (!box) throw new Error("the trigger has no box to press");
-  await openWith(trigger, panel);
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2, {
     delay: 60,
   });
@@ -179,6 +202,7 @@ async function openThenToggleShut(
   // A press that closed on pointerdown must not reopen on click.
   await page.waitForTimeout(400);
   await expect(panel).toBeHidden();
+  expect(await button.getAttribute("aria-expanded")).toBe("false");
 }
 
 async function expectTheme(
