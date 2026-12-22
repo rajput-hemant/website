@@ -69,8 +69,12 @@ export type Summit = {
   p: number;
   /** East to west spread. */
   sx: number;
-  /** Where the name is lettered: above the summit, or below it when a taller summit's name is in the way. */
-  label: "above" | "below";
+  /**
+   * Where the name (with its spot height on the same baseline) is lettered,
+   * as the offset of its baseline centre from the summit's dot. Above it by
+   * default; anywhere farther than `LEADER` away is joined by a leader.
+   */
+  label: { dx: number; dy: number };
 };
 
 export type Site = {
@@ -276,7 +280,7 @@ export function buildRelief(
       x: eastingOf(frame, (start + end) / 2),
       p: lanes[i] ?? 0,
       sx: ((end - start) / 12) * yearW * EAST_SPREAD,
-      label: "above",
+      label: { dx: 0, dy: -11 },
     };
   });
 
@@ -330,17 +334,30 @@ export function buildRelief(
   };
 }
 
-/** Screen box of a summit's name, lettered at about 10 units a character. */
-export function labelBox(s: Summit) {
-  const half = s.company.length * 5 + 4;
-  const y = screenY(s.p, s.h) + (s.label === "above" ? -11 : 19);
-  return { x0: s.x - half, x1: s.x + half, y0: y - 11, y1: y + 3 };
+/** A summit's label farther than this from its dot is joined to it by a leader. */
+export const LEADER = 24;
+
+/** Width of a summit's name and spot height, lettered at about 10 units a character. */
+const labelWidth = (s: Pick<Summit, "company" | "h">) =>
+  s.company.length * 10 + 8 + String(s.h).length * 7;
+
+/** Screen box of a summit's name and spot height (and "still rising"). */
+export function labelBox(s: Summit, at: Summit["label"] = s.label) {
+  const half = labelWidth(s) / 2;
+  const x = s.x + at.dx;
+  const y = screenY(s.p, s.h) + at.dy;
+  return {
+    x0: x - half,
+    x1: x + half,
+    y0: y - 11,
+    y1: y + (s.current ? 18 : 3),
+  };
 }
 
-/** Screen box of a summit's dot and height figure. */
+/** Screen box of a summit's dot. */
 export function markBox(s: Summit) {
   const y = screenY(s.p, s.h);
-  return { x0: s.x - 4, x1: s.x + 22, y0: y - 7, y1: y + 7 };
+  return { x0: s.x - 5, x1: s.x + 5, y0: y - 5, y1: y + 5 };
 }
 
 export type Box = { x0: number; x1: number; y0: number; y1: number };
@@ -377,16 +394,42 @@ export function sheetBoxes(relief: Pick<Relief, "summits" | "sites">): Box[] {
 }
 
 /**
- * Letters the tallest summits first; a name that would touch one already
- * placed goes below its summit. Then each site's name tries the right of
+ * Letters the tallest summits first: above the summit, else below, else
+ * beside or farther off on a leader, keeping the first spot inside the neat
+ * line that touches nothing already placed. Then each site's name tries the right of
  * its symbol, then the left, above and below, and keeps the first side that
  * touches nothing (or the least crowded one).
  */
 function placeLabels(summits: Summit[], sites: Site[]) {
   const placed: Box[] = summits.map(markBox);
   const count = (b: Box) => placed.filter((o) => overlaps(b, o)).length;
+  // Inside the neat line, west of the sea's lettering.
+  const off = (b: Box) =>
+    b.y0 < SHEET.Y0 + 2 || b.x0 < SHEET.X0 + 2 || b.x1 > SHEET.X1 - 30;
   for (const s of [...summits].sort((a, b) => b.h - a.h)) {
-    if (count(labelBox(s))) s.label = "below";
+    const side = labelWidth(s) / 2 + 12;
+    const spots: Summit["label"][] = [
+      { dx: 0, dy: -11 },
+      { dx: 0, dy: 19 },
+      { dx: side, dy: -14 },
+      { dx: -side, dy: -14 },
+      { dx: side, dy: 22 },
+      { dx: -side, dy: 22 },
+      { dx: 0, dy: -36 },
+      { dx: 0, dy: 44 },
+      { dx: side, dy: -40 },
+      { dx: -side, dy: -40 },
+      { dx: side, dy: 48 },
+      { dx: -side, dy: 48 },
+    ];
+    const scored = spots.map((at, k) => ({
+      at,
+      n:
+        count(labelBox(s, at)) * 10 +
+        (off(labelBox(s, at)) ? 100 : 0) +
+        k / 100,
+    }));
+    s.label = scored.reduce((a, b) => (b.n < a.n ? b : a)).at;
     placed.push(labelBox(s));
   }
   for (const site of sites) {
@@ -486,22 +529,33 @@ export function readoutPlacement(
   avoid: readonly Box[] = []
 ): ReadoutPlace {
   if (!narrow) {
-    // Beside the lens, on the side with room and the fewest names under it.
+    // Beside the lens, on the side and at the height with the fewest names
+    // under it (level with the centre when that is clear).
     const y = screenY(p);
-    const box = (right: boolean): Box => ({
+    const box = (right: boolean, dy: number): Box => ({
       x0: right ? x + LOUPE.RX + 8 : x - LOUPE.RX - 168,
       x1: right ? x + LOUPE.RX + 168 : x - LOUPE.RX - 8,
-      y0: y - 16,
-      y1: y + 20,
+      y0: y + dy - 16,
+      y1: y + dy + 20,
     });
-    const crowd = (right: boolean) =>
-      avoid.filter((o) => overlaps(box(right), o)).length +
-      (box(right).x1 > SHEET.W || box(right).x0 < 0 ? 9 : 0);
-    const right = crowd(true) <= crowd(false);
+    const crowd = (right: boolean, dy: number) => {
+      const b = box(right, dy);
+      return (
+        avoid.filter((o) => overlaps(b, o)).length +
+        (b.x1 > SHEET.W || b.x0 < 0 || b.y0 < 0 || b.y1 > SHEET.H ? 9 : 0)
+      );
+    };
+    let best = { right: true, dy: 0, n: Infinity };
+    for (const dy of [0, -26, 26, -52, 52]) {
+      for (const right of [true, false]) {
+        const n = crowd(right, dy);
+        if (n < best.n) best = { right, dy, n };
+      }
+    }
     return {
-      x: right ? LOUPE.RX + 8 : -(LOUPE.RX + 8),
-      anchor: right ? "start" : "end",
-      lines: [-4, 14],
+      x: best.right ? LOUPE.RX + 8 : -(LOUPE.RX + 8),
+      anchor: best.right ? "start" : "end",
+      lines: [best.dy - 4, best.dy + 14],
     };
   }
   const below: [number, number] = [LOUPE.RY + 24, LOUPE.RY + 42];

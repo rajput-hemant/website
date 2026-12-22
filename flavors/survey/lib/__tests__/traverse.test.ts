@@ -79,6 +79,31 @@ describe("section", () => {
     expect(LANE_TOP).toBeLessThan(LANE_BOTTOM);
   });
 
+  it("letters crests that would touch on rows of their own", () => {
+    // Along every northing, no two names share a row within reach.
+    for (let p = 0; p <= LANE_BOTTOM + 40; p += 4) {
+      const { crests } = cut(hills, p, 40, 990, top);
+      for (const c of crests) {
+        for (const o of crests) {
+          if (o === c || o.row !== c.row) continue;
+          const reach = ((c.company.length + o.company.length) * 0.8 + 3) / 200;
+          const close = Math.abs(o.at - c.at) < reach;
+          const level = Math.abs(o.h - c.h) * (94 / top) < 16;
+          expect(close && level, `${c.company} and ${o.company} at ${p}`).toBe(
+            false
+          );
+        }
+      }
+    }
+  });
+
+  it("does not tick the year that starts at the coast", () => {
+    // In December the coast is the first of January.
+    const december = buildRelief(experience, projects, new Date(2026, 11, 20));
+    const ticks = yearTicks(december, 40, december.coast);
+    for (const tick of ticks) expect(tick.at).toBeLessThan(1);
+  });
+
   it("ticks each year that falls inside the span", () => {
     const ticks = yearTicks(relief, 40, 990);
     expect(ticks[0]?.label).toBe(String(relief.from));
