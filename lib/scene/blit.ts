@@ -28,6 +28,8 @@ export type BlitRenderer = {
   dispose?(): void;
   /** Releases the replaced renderer's context, which the browser has restored too. */
   forceContextLoss?(): void;
+  /** Its WebGL context, for the opt-in rehearsal (`BlitOptions.rehearse`). */
+  getContext?(): WebGLRenderingContext | WebGL2RenderingContext;
 };
 
 /**
@@ -58,6 +60,26 @@ export type GlyphOptions = {
    * hide the poster. Only a mounted glyph (not yet cleaned up) comes back.
    */
   onRestored?: () => void;
+  /**
+   * The glyph's first frame is in its canvas. Without a rehearsal that is
+   * before `attach` or `register` returns; with one (`BlitOptions.rehearse`)
+   * it is once the rehearsal is done, so hide the poster here.
+   */
+  onDrawn?: () => void;
+};
+
+export type BlitOptions = {
+  /**
+   * Rehearse each glyph once per renderer before its first real draw:
+   * render it small and off screen, then wait, without blocking, for the
+   * GPU to finish (a WebGL2 fence). Drivers, software GL among them, finish
+   * compiling a program on its first draw, and the copy into the glyph's
+   * canvas (`drawImage`) waits for the GPU, so an unrehearsed first draw
+   * can hold the main thread for that long. The canvas stays empty until
+   * the rehearsal is done (`GlyphOptions.onDrawn`). Off by default; skipped
+   * without WebGL2 or a renderer that exposes `getContext`.
+   */
+  rehearse?: boolean;
 };
 
 /** Live glyphs one engine draws at once (the per-page budget). */
@@ -82,6 +104,54 @@ type Slot<R extends BlitRenderer> = {
 
 const none = () => {};
 
+/** The rehearsal draw's size, in CSS px. */
+const REHEARSAL = 96;
+/** Longest a rehearsal waits for the GPU (a lost context never answers). */
+const REHEARSAL_TIMEOUT_MS = 4000;
+
+/**
+ * Draws `glyph` once into the corner of the GL canvas and waits for the GPU
+ * to finish it, polling a fence between tasks. A fresh GL canvas can be 1px
+ * square, and a draw into 1px leaves the driver's real work for later, so
+ * the canvas grows to at least the rehearsal size first.
+ */
+async function rehearse<R extends BlitRenderer>(renderer: R, glyph: Glyph<R>) {
+  const gl = renderer.getContext?.();
+  if (
+    !gl ||
+    typeof WebGL2RenderingContext === "undefined" ||
+    !(gl instanceof WebGL2RenderingContext) ||
+    gl.isContextLost()
+  ) {
+    return;
+  }
+  const canvas = renderer.domElement;
+  const dpr = renderer.getPixelRatio();
+  const need = REHEARSAL * dpr;
+  if (canvas.width < need || canvas.height < need) {
+    renderer.setSize(
+      Math.max(canvas.width, need) / dpr,
+      Math.max(canvas.height, need) / dpr,
+      false
+    );
+  }
+  renderer.setScissorTest(false);
+  renderer.setViewport(0, 0, REHEARSAL, REHEARSAL);
+  renderer.render(glyph.scene, glyph.camera);
+  const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+  if (!sync) return;
+  gl.flush();
+  const until = performance.now() + REHEARSAL_TIMEOUT_MS;
+  while (
+    !gl.isContextLost() &&
+    gl.getSyncParameter(sync, gl.SYNC_STATUS) !== gl.SIGNALED &&
+    performance.now() < until
+  ) {
+    await new Promise((resolve) => setTimeout(resolve, 16));
+  }
+  gl.deleteSync(sync);
+}
+
 /**
  * The engine: one WebGL renderer, off screen, shared by every glyph on the
  * page (create one per session). Each glyph draws into a plain 2D `<canvas>`
@@ -93,7 +163,8 @@ const none = () => {};
  * render at all.
  */
 export function createBlit<R extends BlitRenderer>(
-  createRenderer: (tier: Tier) => R
+  createRenderer: (tier: Tier) => R,
+  { rehearse: rehearseGlyphs = false }: BlitOptions = {}
 ) {
   let renderer: R | null = null;
   // The first live glyph's tier, so a restore makes the same renderer.
@@ -103,12 +174,17 @@ export function createBlit<R extends BlitRenderer>(
   const dirty = new Set<Glyph<R>>();
   // Glyphs set up on the current renderer.
   let ready = new WeakSet<Glyph<R>>();
+  // Glyphs rehearsed (or rehearsing) on the current renderer, and those not
+  // drawn until their rehearsal is done.
+  let rehearsals = new WeakMap<Glyph<R>, Promise<void>>();
+  const rehearsing = new Set<Glyph<R>>();
   const warned = new Set<string>();
   let themes: MutationObserver | null = null;
   // Summed over every draw in one pass (a frame, or a glyph's first paint).
   const pass = { calls: 0, triangles: 0, drawn: 0 };
 
   const live = (glyph: Glyph<R>) =>
+    !rehearsing.has(glyph) &&
     [...slots.values()].some((s) => s.glyph === glyph && s.visible);
 
   const frames = createFrameLoop({
@@ -162,11 +238,30 @@ export function createBlit<R extends BlitRenderer>(
   }
 
   /** Setup and paint `glyph` on the current renderer, once. */
-  function prepare(glyph: Glyph<R>) {
+  function setUp(glyph: Glyph<R>) {
     if (!renderer || lost || ready.has(glyph)) return;
     glyph.setup?.(renderer);
     glyph.paint?.();
     ready.add(glyph);
+  }
+
+  /**
+   * `setUp`, and with `rehearse` also the glyph's rehearsal on the current
+   * renderer, once. Returns the rehearsal while it runs (draw only after
+   * it), else null (draw now).
+   */
+  function prepare(glyph: Glyph<R>): Promise<void> | null {
+    setUp(glyph);
+    if (!renderer || lost || !rehearseGlyphs) return null;
+    let pending = rehearsals.get(glyph);
+    if (!pending) {
+      rehearsing.add(glyph);
+      pending = rehearse(renderer, glyph)
+        .catch(none)
+        .finally(() => rehearsing.delete(glyph));
+      rehearsals.set(glyph, pending);
+    }
+    return rehearsing.has(glyph) ? pending : null;
   }
 
   /**
@@ -182,6 +277,8 @@ export function createBlit<R extends BlitRenderer>(
     old?.forceContextLoss?.();
     lost = false;
     ready = new WeakSet();
+    rehearsals = new WeakMap();
+    rehearsing.clear();
     if (slots.size === 0) return;
     try {
       ensureRenderer(rendererTier);
@@ -192,7 +289,8 @@ export function createBlit<R extends BlitRenderer>(
     }
     const back = [...slots.values()];
     for (const slot of back) {
-      prepare(slot.glyph);
+      // Brought back at once: a rehearsal would leave the poster up longer.
+      setUp(slot.glyph);
       slot.resize();
     }
     // The new GL canvas starts at its default size.
@@ -321,7 +419,7 @@ export function createBlit<R extends BlitRenderer>(
       if (!lost) queueMicrotask(options.onLost);
       return none;
     }
-    prepare(glyph);
+    const rehearsal = prepare(glyph);
 
     const resize = () => {
       const dpr = renderer?.getPixelRatio() ?? 1;
@@ -357,13 +455,27 @@ export function createBlit<R extends BlitRenderer>(
     });
     seen.observe(measure);
 
-    // Paint the first frame now, so the canvas is never blank once it shows.
-    resize();
-    if (glyph.step(1 / 60)) dirty.add(glyph);
-    else dirty.delete(glyph);
-    begin();
-    draw(glyph);
-    end();
+    // Paint the first frame now (or as soon as the rehearsal is done), so
+    // the canvas is never blank once it shows.
+    const first = () => {
+      resize();
+      if (glyph.step(1 / 60)) dirty.add(glyph);
+      else dirty.delete(glyph);
+      begin();
+      draw(glyph);
+      end();
+      options.onDrawn?.();
+    };
+    if (rehearsal) {
+      resize();
+      void rehearsal.then(() => {
+        if (slots.get(canvas) !== slot || lost) return;
+        first();
+        if (dirty.has(glyph)) frames.kick();
+      });
+    } else {
+      first();
+    }
 
     return () => {
       sizer.disconnect();
