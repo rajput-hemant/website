@@ -1,9 +1,6 @@
 import type { Metadata } from "next";
 import { Page } from "@/flavors/broadside/components/site/page";
-import { Container } from "@/flavors/broadside/components/ui/container";
 import { linkClass } from "@/flavors/broadside/components/ui/link-class";
-import { PageHeader } from "@/flavors/broadside/components/ui/page-header";
-import { SectionHead } from "@/flavors/broadside/components/ui/section-head";
 import { pad2 } from "@/flavors/broadside/lib/plates";
 
 import { sitePage } from "@/content/site";
@@ -20,64 +17,80 @@ export function generateMetadata(): Promise<Metadata> {
   return pageMetadata(page);
 }
 
-/** What I am focused on now, then every dated entry, by year. */
+/**
+ * Sheet 05, the stop press: the late column a paper prints in its own box,
+ * stamped with the date it was set. What I am on now, as dispatches in
+ * ruled columns, then the log, each year a large figure in the margin.
+ */
 export default async function NowPage() {
   const [now, changelog] = await Promise.all([getNow(), getChangelog()]);
   const years = groupByYear(changelog);
 
   return (
     <Page>
-      <PageHeader
-        n="05"
-        kicker="Now"
-        title={page.title}
-        lede={page.description}
-        meta={[
-          { label: "Updated", value: formatDate(now.updatedAt) },
-          { label: "Log entries", value: String(changelog.length) },
-        ]}
-      />
+      <div className="mx-auto max-w-[110rem] px-gutter pt-[clamp(1rem,0.5rem+2vw,2.5rem)]">
+        <section
+          aria-labelledby="now-heading"
+          className="relative border-[3px] border-ink p-[clamp(1rem,0.5rem+2vw,2.5rem)]"
+        >
+          <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-6 border-b-[6px] border-double border-ink pb-5">
+            <div>
+              <p className="meta text-ink">Sheet 05 · Stop press</p>
+              <h1
+                id="now-heading"
+                className="mt-2 text-[clamp(4.5rem,1rem+13vw,14rem)] leading-[0.8] [font-stretch:62%]"
+              >
+                {page.title}
+              </h1>
+            </div>
+            <p className="stamp">
+              <span className="block meta text-on-signal">Set on</span>
+              <time
+                dateTime={now.updatedAt}
+                className="block font-display text-[clamp(1.25rem,1rem+0.9vw,1.875rem)] leading-none font-extrabold"
+              >
+                {formatDate(now.updatedAt)}
+              </time>
+            </p>
+          </div>
+          <p className="mt-4 max-w-[48ch] serif text-[clamp(1.25rem,1rem+0.8vw,1.75rem)] text-soft">
+            {page.description}
+          </p>
+          <ol className="mt-8 grid gap-y-8 md:grid-cols-3 md:divide-x md:divide-line-strong">
+            {now.items.map((item, i) => (
+              <li
+                key={item.text}
+                className="md:px-6 md:first:pl-0 md:last:pr-0"
+              >
+                <span
+                  aria-hidden
+                  className="block font-display text-[3.5rem] leading-none font-extrabold text-signal-ink [font-stretch:60%]"
+                >
+                  {pad2(i + 1)}
+                </span>
+                <p className="mt-3 text-[clamp(1.1875rem,1rem+0.5vw,1.4375rem)] leading-[1.3] font-medium">
+                  {item.link ? (
+                    <a {...hrefProps(item.link)} className={linkClass}>
+                      {item.text}
+                    </a>
+                  ) : (
+                    item.text
+                  )}
+                </p>
+              </li>
+            ))}
+          </ol>
+        </section>
 
-      <Container
-        as="section"
-        aria-labelledby="line-heading"
-        className="mt-section"
-      >
-        <SectionHead id="line-heading" n="Right now" title="Focus" />
-        <ol className="mt-8 grid gap-x-10 sm:grid-cols-2">
-          {now.items.map((item, i) => (
-            <li
-              key={item.text}
-              className="grid grid-cols-[3rem_minmax(0,1fr)] items-baseline gap-3 border-b border-line py-5"
-            >
-              <span aria-hidden className="serif text-[1.5rem] text-soft">
-                {pad2(i + 1)}
-              </span>
-              <p className="text-lead">
-                {item.link ? (
-                  <a {...hrefProps(item.link)} className={linkClass}>
-                    {item.text}
-                  </a>
-                ) : (
-                  item.text
-                )}
-              </p>
-            </li>
-          ))}
-        </ol>
-      </Container>
-
-      <Container
-        as="section"
-        id="log"
-        aria-labelledby="log-heading"
-        className="mt-section scroll-mt-8"
-      >
-        <SectionHead
-          id="log-heading"
-          n="By year"
-          title="Log"
-          action={
+        <section
+          id="log"
+          aria-labelledby="log-heading"
+          className="mt-[clamp(3rem,2rem+4vw,6rem)] scroll-mt-8"
+        >
+          <div className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-3 border-b-2 border-ink pb-3">
+            <h2 id="log-heading" className="text-h3">
+              The log <em>since {years.at(-1)?.year}</em>
+            </h2>
             <nav aria-label="Years" className="flex flex-wrap gap-x-4">
               {years.map((year) => (
                 <a
@@ -89,31 +102,32 @@ export default async function NowPage() {
                 </a>
               ))}
             </nav>
-          }
-        />
-        <div data-scene-section>
+          </div>
           {years.map((year) => (
             <section
               key={year.year}
               aria-labelledby={`log-${year.year}`}
-              className="grid gap-x-6 border-b border-line-strong md:grid-cols-[8rem_minmax(0,1fr)]"
+              className="grid gap-x-10 border-b border-line-strong md:grid-cols-[minmax(10rem,18rem)_minmax(0,1fr)]"
             >
               <h3
                 id={`log-${year.year}`}
-                className="scroll-mt-8 pt-4 serif text-[1.75rem]"
+                className="scroll-mt-24 pt-4 font-display text-[clamp(3rem,1.5rem+5vw,7rem)] leading-[0.85] [font-stretch:60%] md:sticky md:top-20 md:self-start"
               >
                 {year.year}
               </h3>
-              <ol>
+              <ol className="pb-4 md:columns-2 md:gap-10 md:pt-4">
                 {year.entries.map((entry) => (
                   <li
                     key={entry.id}
-                    className="grid gap-x-5 gap-y-1 border-b border-line py-4 last:border-b-0 sm:grid-cols-[6rem_minmax(0,1fr)_7rem] sm:items-baseline"
+                    className="break-inside-avoid border-b border-line py-4 last:border-b-0"
                   >
-                    <time dateTime={entry.date} className="meta text-ink!">
-                      {formatShortDate(entry.date)}
-                    </time>
-                    <p className="leading-snug">
+                    <p className="flex items-baseline justify-between gap-4 meta">
+                      <time dateTime={entry.date} className="text-ink">
+                        {formatShortDate(entry.date)}
+                      </time>
+                      <span>{updateCategoryLabels[entry.category]}</span>
+                    </p>
+                    <p className="mt-1.5 leading-snug">
                       {entry.link ? (
                         <a {...hrefProps(entry.link)} className={linkClass}>
                           {entry.text}
@@ -122,16 +136,13 @@ export default async function NowPage() {
                         entry.text
                       )}
                     </p>
-                    <span className="meta sm:text-right">
-                      {updateCategoryLabels[entry.category]}
-                    </span>
                   </li>
                 ))}
               </ol>
             </section>
           ))}
-        </div>
-      </Container>
+        </section>
+      </div>
     </Page>
   );
 }

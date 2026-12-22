@@ -3,9 +3,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ExperimentStage } from "@/flavors/broadside/components/lab/experiment-stage";
 import { Page } from "@/flavors/broadside/components/site/page";
+import { SheetHead } from "@/flavors/broadside/components/site/sheet-head";
 import { Container } from "@/flavors/broadside/components/ui/container";
 import { actionLinkClass } from "@/flavors/broadside/components/ui/link-class";
-import { PageHeader } from "@/flavors/broadside/components/ui/page-header";
 import { pad2 } from "@/flavors/broadside/lib/plates";
 
 import { getLabExperiment, labExperiments } from "@/content/lab";
@@ -30,7 +30,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   });
 }
 
-/** One trial on the bench: the stage, its tags and how to use it. */
+/** One specimen pulled as a live proof: the stage inside registration marks, its tags and how to use it. */
 export default async function LabExperimentPage({ params }: Props) {
   const { slug } = await params;
   const experiment = getLabExperiment(slug);
@@ -39,25 +39,30 @@ export default async function LabExperimentPage({ params }: Props) {
 
   return (
     <Page>
-      <PageHeader
-        n={null}
-        kicker={`Trial ${pad2(n)}`}
-        title={experiment.title}
-        lede={experiment.description}
-      >
-        <p className="mt-6 meta">{experiment.tags.join(" / ")}</p>
-      </PageHeader>
-      <Container className="mt-12">
-        <ExperimentStage
-          slug={experiment.slug}
-          label={experiment.label}
-          hint={experiment.hint}
-          className="aspect-[16/10] sm:aspect-[21/9]"
+      <Container>
+        <SheetHead
+          folio={
+            <>
+              Sheet 03 · Specimen {pad2(n)} · {experiment.year}
+            </>
+          }
+          title={experiment.title}
+          lede={experiment.description}
+          facts={experiment.tags}
         />
-        <p className="mt-10">
+        <div className="proof-frame mt-10">
+          <ExperimentStage
+            slug={experiment.slug}
+            label={experiment.label}
+            hint={experiment.hint}
+            className="aspect-[16/10] sm:aspect-[21/9]"
+          />
+        </div>
+        <p className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-ink pt-3">
           <Link href="/lab" className={actionLinkClass}>
-            ← All trials
+            ← Every specimen
           </Link>
+          <span className="meta">Proof pulled live in your browser</span>
         </p>
       </Container>
     </Page>

@@ -5,9 +5,6 @@ import { ModerationStrip } from "@/flavors/broadside/components/ask/moderation-s
 import { Pagination } from "@/flavors/broadside/components/ask/pagination";
 import { PendingThreads } from "@/flavors/broadside/components/ask/pending";
 import { Page } from "@/flavors/broadside/components/site/page";
-import { Container } from "@/flavors/broadside/components/ui/container";
-import { PageHeader } from "@/flavors/broadside/components/ui/page-header";
-import { SectionHead } from "@/flavors/broadside/components/ui/section-head";
 import { pad2 } from "@/flavors/broadside/lib/plates";
 
 import { loadAskList } from "@/lib/ask/pages/load";
@@ -34,33 +31,30 @@ const steps: readonly { title: string; body: string }[] = [
   },
 ];
 
-/**
- * The book's three steps, set as large as the header's side column allows.
- * Phones get them under the slip instead, so the slip stays near the top.
- */
-function HowItWorks({ id, className }: { id: string; className: string }) {
+/** The book's three steps, as a ruled strip of three columns under the slip. */
+function HowItWorks() {
   return (
-    <section aria-labelledby={id} className={className}>
-      <h2 id={id} className="border-b-2 border-ink pb-3 meta">
-        How it works
+    <section aria-labelledby="how-heading" className="mt-10">
+      <h2 id="how-heading" className="border-b-2 border-ink pb-2 meta text-ink">
+        How the letters page works
       </h2>
-      <ol>
+      <ol className="grid md:grid-cols-3 md:divide-x md:divide-line-strong">
         {steps.map((step, i) => (
           <li
             key={step.title}
-            className="grid grid-cols-[3.5rem_minmax(0,1fr)] items-baseline gap-x-4 border-b border-line-strong py-5"
+            className="grid grid-cols-[3rem_minmax(0,1fr)] items-baseline gap-x-3 border-b border-line-strong py-4 md:border-b-0 md:px-5 md:first:pl-0"
           >
             <span
               aria-hidden
-              className="figure text-[2.5rem] leading-none text-signal-ink"
+              className="figure text-[2.25rem] leading-none text-signal-ink"
             >
               {pad2(i + 1)}
             </span>
             <span>
-              <span className="block font-display text-h3 font-extrabold tracking-[-0.03em]">
+              <span className="block font-display text-[1.5rem] leading-tight font-extrabold tracking-[-0.03em]">
                 {step.title}
               </span>
-              <span className="mt-1.5 block text-soft">{step.body}</span>
+              <span className="mt-1 block text-soft">{step.body}</span>
             </span>
           </li>
         ))}
@@ -69,7 +63,10 @@ function HowItWorks({ id, className }: { id: string; className: string }) {
   );
 }
 
-/** The request book: every question on its own card, the answer set beneath it. */
+/**
+ * Sheet 06, the letters page: write in on the slip, and every letter that
+ * has been read is printed below with its reply.
+ */
 export default async function AskPage() {
   const site = await getSiteIdentity();
   const { items, total, pageCount } = await loadAskList(1);
@@ -77,65 +74,68 @@ export default async function AskPage() {
   return (
     <Page>
       <OwnerProvider>
-        <PageHeader
-          n="06"
-          kicker="Request book"
-          title="Ask"
-          lede="Curious about something I built, how I work, or anything else? Write a question in the book, or answer one already there."
-          meta={[
-            { label: "Requests", value: String(total) },
-            {
-              label: "Feed",
-              value: (
+        <div className="mx-auto max-w-[110rem] px-gutter pt-[clamp(1rem,0.5rem+2vw,2.5rem)]">
+          <header className="grid gap-x-10 gap-y-4 border-b-[6px] border-double border-ink pb-6 lg:grid-cols-[auto_minmax(0,1fr)] lg:items-end">
+            <h1 className="text-[clamp(4.5rem,1rem+12vw,13rem)] leading-[0.8] [font-stretch:140%]">
+              Ask
+            </h1>
+            <div className="lg:pb-3">
+              <p className="meta text-ink">
+                Sheet 06 · Letters to the page · {total}{" "}
+                {total === 1 ? "letter" : "letters"} ·{" "}
                 <a
                   href="/ask/feed.xml"
-                  className="underline decoration-signal underline-offset-[0.2em]"
+                  className="underline decoration-signal-ink underline-offset-[0.2em]"
                 >
                   RSS
                 </a>
-              ),
-            },
-          ]}
-          side={<HowItWorks id="how-heading" className="pt-4 max-lg:hidden" />}
-        />
+              </p>
+              <p className="mt-3 max-w-[52ch] serif text-[clamp(1.25rem,1rem+0.8vw,1.75rem)] leading-snug text-soft">
+                Curious about something I built, how I work, or anything else?
+                Write a question in the book, or answer one already there.
+              </p>
+            </div>
+          </header>
 
-        <Container
-          as="section"
-          id="start"
-          aria-label="Ask a question"
-          className="mt-section scroll-mt-8"
-        >
-          <div className="max-w-4xl">
-            <Composer
-              handle={site.handle}
-              label="Ask a question"
-              placeholder="Write your request…"
-              expandedPlaceholder="A question, a thought, or just hello."
-              collapsible
-              note={false}
-            />
-          </div>
-          <HowItWorks id="how-heading-phone" className="mt-12 lg:hidden" />
-          <ModerationStrip className="mt-8" />
-        </Container>
+          <section
+            id="start"
+            aria-label="Ask a question"
+            className="mt-10 scroll-mt-8"
+          >
+            <div className="letter-slip max-w-4xl">
+              <Composer
+                handle={site.handle}
+                label="Ask a question"
+                placeholder="Write your request…"
+                expandedPlaceholder="A question, a thought, or just hello."
+                collapsible
+                note={false}
+              />
+            </div>
+            <ModerationStrip className="mt-8" />
+            <HowItWorks />
+          </section>
 
-        <Container
-          as="section"
-          aria-labelledby="requests-heading"
-          className="mt-section"
-        >
-          <SectionHead
-            id="requests-heading"
-            n="In the book"
-            title="Latest questions"
-            aside={total > 0 ? `${total} requests` : undefined}
-          />
-          <div className="mt-8">
-            <PendingThreads publishedSlugs={items.map((item) => item.slug)} />
-            <Feed threads={items} startNumber={total} />
-            <Pagination page={1} pageCount={pageCount} className="mt-10" />
-          </div>
-        </Container>
+          <section
+            aria-labelledby="requests-heading"
+            className="mt-[clamp(3rem,2rem+4vw,6rem)]"
+          >
+            <h2
+              id="requests-heading"
+              className="flex flex-wrap items-baseline justify-between gap-4 border-b-2 border-ink pb-3 text-h3"
+            >
+              Latest letters
+              {total > 0 ? (
+                <span className="meta">{total} in the book</span>
+              ) : null}
+            </h2>
+            <div className="mt-8">
+              <PendingThreads publishedSlugs={items.map((item) => item.slug)} />
+              <Feed threads={items} startNumber={total} />
+              <Pagination page={1} pageCount={pageCount} className="mt-10" />
+            </div>
+          </section>
+        </div>
       </OwnerProvider>
     </Page>
   );

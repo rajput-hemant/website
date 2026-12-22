@@ -55,7 +55,7 @@ export function Hero({
             : []),
         ]}
         style={cssVars({ "--chars": String(chars) })}
-        className="scroll-narrow relative z-20 mt-6 text-[length:min(var(--text-name),calc(var(--span)/(var(--chars)*0.64)))] leading-[0.84] [--span:92vw] lg:mt-9 lg:[--span:49vw]"
+        className="scroll-narrow relative z-20 mt-6 text-[length:min(var(--text-name),calc(var(--span)/(var(--chars)*0.64)))] leading-[0.84] [--span:92vw] lg:mt-9"
       />
       <div className="mt-10 grid gap-x-10 gap-y-6 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:mt-14">
         <p className="max-w-[20ch] text-[clamp(1.5rem,1.1rem+1.3vw,2.25rem)] leading-[1.08] font-semibold tracking-[-0.02em]">

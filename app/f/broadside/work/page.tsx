@@ -1,15 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Page } from "@/flavors/broadside/components/site/page";
-import { Container } from "@/flavors/broadside/components/ui/container";
 import { ExternalLink } from "@/flavors/broadside/components/ui/external-link";
 import { linkClass } from "@/flavors/broadside/components/ui/link-class";
-import { PageHeader } from "@/flavors/broadside/components/ui/page-header";
 import { RichText } from "@/flavors/broadside/components/ui/rich-text";
-import { SectionHead } from "@/flavors/broadside/components/ui/section-head";
 import { CareerLine } from "@/flavors/broadside/components/work/career-line";
 import { careerLine, roleYears } from "@/flavors/broadside/lib/career";
-import { pad2 } from "@/flavors/broadside/lib/plates";
+import { cssVars, fitChars, pad2 } from "@/flavors/broadside/lib/utils";
 
 import { sitePage } from "@/content/site";
 import { getExperience } from "@/lib/data";
@@ -23,7 +20,23 @@ export function generateMetadata(): Promise<Metadata> {
   return pageMetadata(page);
 }
 
-/** The career as a line, then each role in full, newest first. */
+/** A printer's ornament between the parts of a bill. */
+function Ornament() {
+  return (
+    <p aria-hidden className="flex items-center justify-center gap-4 py-1">
+      <span className="h-px w-16 bg-ink" />
+      <span className="text-[0.875rem] text-signal-ink">✦</span>
+      <span className="h-px w-16 bg-ink" />
+    </p>
+  );
+}
+
+/**
+ * Sheet 02, set as a playbill: every engagement centred down the sheet in
+ * mixed type, newest at the head, the company as large as its name allows,
+ * the part played in the serif, and the notes under a rule. The career line
+ * heads the bill as the season at a glance.
+ */
 export default async function WorkPage() {
   const experience = await getExperience();
   const today = new Date();
@@ -32,153 +45,142 @@ export default async function WorkPage() {
 
   return (
     <Page>
-      <PageHeader
-        n="02"
-        kicker="Experience"
-        title="Experience"
-        lede={page.description}
-        meta={[
-          { label: "Roles", value: pad2(experience.length) },
-          { label: "Years", value: `${line.years}+` },
-          ...(first
-            ? [{ label: "Since", value: formatMonthYear(first.startDate) }]
-            : []),
-        ]}
-      />
+      <div className="mx-auto max-w-[110rem] px-gutter pt-[clamp(1rem,0.5rem+2vw,2.5rem)]">
+        <header className="border-y-[6px] border-double border-ink py-6 text-center">
+          <p className="meta text-ink">
+            Sheet 02 · {pad2(experience.length)} engagements
+            {first ? <> · since {formatMonthYear(first.startDate)}</> : null}
+          </p>
+          <h1 className="mt-4 text-[length:min(12rem,calc((100vw-2*var(--spacing-gutter))/8.2))] leading-[0.82] [font-stretch:130%]">
+            Experience
+          </h1>
+          <p className="mx-auto mt-4 max-w-[46ch] serif text-[clamp(1.25rem,1rem+0.8vw,1.75rem)] leading-snug text-soft">
+            {page.description}
+          </p>
+        </header>
 
-      <Container className="mt-section">
-        <CareerLine line={line} />
-      </Container>
+        <section aria-labelledby="season-heading" className="mt-10">
+          <h2 id="season-heading" className="mb-4 text-center meta text-ink">
+            The season, {line.firstYear} to now · {line.years}+ years
+          </h2>
+          <CareerLine line={line} />
+        </section>
 
-      <Container
-        as="section"
-        aria-labelledby="roles-heading"
-        className="mt-section"
-      >
-        <SectionHead id="roles-heading" n="Every role" title="Newest first" />
-        <ol>
+        <ol className="mx-auto mt-[clamp(3rem,2rem+4vw,6rem)] max-w-5xl">
           {experience.map((role, i) => (
             <li
               key={role.id}
               id={role.id}
-              className="grid scroll-mt-24 gap-x-10 gap-y-6 border-b border-line-strong py-12 lg:grid-cols-12"
+              className="scroll-mt-24 border-t border-ink py-[clamp(2.5rem,1.5rem+3vw,5rem)] text-center first:border-t-0 first:pt-0"
             >
-              <div className="lg:col-span-5">
-                <p className="meta">
-                  Nº {pad2(experience.length - i)} / {roleYears(role)}
-                  {role.endDate === undefined ? (
-                    <b className="ml-3 rounded-full bg-signal px-2 py-0.5 font-semibold text-on-signal">
-                      Now
-                    </b>
-                  ) : null}
+              <p className="meta text-ink">
+                Nº {pad2(experience.length - i)} · {roleYears(role)}
+                {role.endDate === undefined ? (
+                  <b className="ml-3 bg-signal px-2 py-0.5 font-semibold text-on-signal">
+                    Now playing
+                  </b>
+                ) : null}
+              </p>
+              <h2
+                className="mt-4 text-[length:min(9rem,calc((min(100vw,64rem)-2*var(--spacing-gutter))/(var(--chars)*0.86)))] leading-[0.86] [overflow-wrap:anywhere] [font-stretch:122%]"
+                style={cssVars({
+                  "--chars": String(fitChars(role.company, 5)),
+                })}
+              >
+                {role.company}
+              </h2>
+              <p className="mt-3 serif text-[clamp(1.5rem,1.1rem+1.2vw,2.5rem)] leading-tight">
+                {role.title}
+              </p>
+              <p className="mt-4 meta">
+                {formatMonthYear(role.startDate)} to{" "}
+                {role.endDate ? formatMonthYear(role.endDate) : "now"} ·{" "}
+                {formatTenure(role.startDate, role.endDate ?? today)} ·{" "}
+                {role.employmentNote ?? employmentLabels[role.employmentType]} ·{" "}
+                {role.remote ? `Remote, ${role.location}` : role.location}
+              </p>
+              <div className="mt-6">
+                <Ornament />
+              </div>
+              {role.note ? (
+                <p className="mx-auto mt-6 max-w-[34ch] text-[clamp(1.25rem,1rem+0.8vw,1.75rem)] leading-[1.2] font-semibold tracking-[-0.015em]">
+                  {role.note}
                 </p>
-                <h3 className="mt-4 text-h2 [overflow-wrap:anywhere]">
-                  {role.company}
-                </h3>
-                <p className="mt-3 text-lead font-semibold">{role.title}</p>
-                <dl className="mt-6 grid max-w-sm grid-cols-[5.5rem_1fr] gap-y-2 text-sm">
-                  <dt className="meta">Dates</dt>
-                  <dd>
-                    {formatMonthYear(role.startDate)} to{" "}
-                    {role.endDate ? formatMonthYear(role.endDate) : "now"}
-                  </dd>
-                  <dt className="meta">Length</dt>
-                  <dd>{formatTenure(role.startDate, role.endDate ?? today)}</dd>
-                  <dt className="meta">Terms</dt>
-                  <dd>
-                    {role.employmentNote ??
-                      employmentLabels[role.employmentType]}
-                  </dd>
-                  <dt className="meta">Where</dt>
-                  <dd>
-                    {role.remote ? `Remote, ${role.location}` : role.location}
-                  </dd>
-                </dl>
-                {role.companyUrl ? (
-                  <p className="mt-5">
-                    <ExternalLink
-                      href={role.companyUrl}
-                      className="inline-flex min-h-11 items-center text-sm font-medium"
-                    >
-                      {role.company}
-                    </ExternalLink>
-                  </p>
-                ) : null}
-              </div>
-              <div className="min-w-0 lg:col-span-7">
-                {role.note ? (
-                  <p className="text-[clamp(1.375rem,1rem+1.1vw,2rem)] leading-[1.2] font-semibold tracking-[-0.02em]">
-                    {role.note}
-                  </p>
-                ) : null}
-                <RichText value={role.body} className="mt-5 text-soft" />
-                {role.highlights.length > 0 ? (
-                  <ul className="mt-7 grid gap-3">
-                    {role.highlights.map((highlight) => (
-                      <li
-                        key={highlight}
-                        className="grid grid-cols-[1.5rem_minmax(0,1fr)] gap-2 leading-snug"
+              ) : null}
+              <RichText
+                value={role.body}
+                className="mx-auto mt-6 max-w-[62ch] text-left text-soft [&_p+p]:mt-4"
+              />
+              {role.highlights.length > 0 ? (
+                <ul className="mx-auto mt-6 flex max-w-[62ch] flex-wrap justify-center gap-x-1 gap-y-2 font-display text-[1.0625rem] font-bold [font-stretch:90%]">
+                  {role.highlights.map((highlight, h) => (
+                    <li key={highlight} className="flex items-center gap-1">
+                      {h > 0 ? (
+                        <span aria-hidden className="px-1.5 text-signal-ink">
+                          ✦
+                        </span>
+                      ) : null}
+                      {highlight}
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+              {role.continuedFrom || role.continuedInto || role.endNote ? (
+                <p className="mx-auto mt-6 max-w-[62ch] text-sm text-soft">
+                  {role.continuedFrom ? (
+                    <>
+                      Continued from{" "}
+                      <a
+                        href={`#${role.continuedFrom.id}`}
+                        className={`text-ink ${linkClass}`}
                       >
-                        <span
-                          aria-hidden
-                          className="mt-2 size-2 rounded-full bg-signal shadow-[0_0_0_1px_var(--color-line-strong)]"
-                        />
-                        {highlight}
-                      </li>
-                    ))}
-                  </ul>
-                ) : null}
-                {role.continuedFrom || role.continuedInto ? (
-                  <p className="mt-6 text-sm text-soft">
-                    {role.continuedFrom ? (
-                      <>
-                        Continued from{" "}
-                        <a
-                          href={`#${role.continuedFrom.id}`}
-                          className={`text-ink ${linkClass}`}
-                        >
-                          {role.continuedFrom.company}
-                        </a>
-                        {role.continuedFrom.note
-                          ? `, ${role.continuedFrom.note}`
-                          : ""}
-                        .{" "}
-                      </>
-                    ) : null}
-                    {role.continuedInto ? (
-                      <>
-                        Continued into{" "}
-                        <a
-                          href={`#${role.continuedInto.id}`}
-                          className={`text-ink ${linkClass}`}
-                        >
-                          {role.continuedInto.company}
-                        </a>
-                        {role.continuedInto.note
-                          ? `, ${role.continuedInto.note}`
-                          : ""}
-                        .
-                      </>
-                    ) : null}
-                  </p>
-                ) : null}
-                {role.endNote ? (
-                  <p className="mt-2 text-sm text-soft">
-                    Ended: {role.endNote}
-                  </p>
-                ) : null}
-              </div>
+                        {role.continuedFrom.company}
+                      </a>
+                      {role.continuedFrom.note
+                        ? `, ${role.continuedFrom.note}`
+                        : ""}
+                      .{" "}
+                    </>
+                  ) : null}
+                  {role.continuedInto ? (
+                    <>
+                      Continued into{" "}
+                      <a
+                        href={`#${role.continuedInto.id}`}
+                        className={`text-ink ${linkClass}`}
+                      >
+                        {role.continuedInto.company}
+                      </a>
+                      {role.continuedInto.note
+                        ? `, ${role.continuedInto.note}`
+                        : ""}
+                      .{" "}
+                    </>
+                  ) : null}
+                  {role.endNote ? <>Ended: {role.endNote}</> : null}
+                </p>
+              ) : null}
+              {role.companyUrl ? (
+                <p className="mt-4">
+                  <ExternalLink
+                    href={role.companyUrl}
+                    className="inline-flex min-h-11 items-center meta text-ink"
+                  >
+                    {role.company}
+                  </ExternalLink>
+                </p>
+              ) : null}
             </li>
           ))}
         </ol>
-        <p className="mt-8 text-soft">
-          Skills and education are on the{" "}
+        <p className="border-t-[6px] border-double border-ink pt-4 text-center text-soft">
+          Skills and schooling are in the{" "}
           <Link href="/about" className={`text-ink ${linkClass}`}>
-            about page
+            classifieds on sheet 04
           </Link>
           .
         </p>
-      </Container>
+      </div>
     </Page>
   );
 }
