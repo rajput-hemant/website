@@ -103,18 +103,20 @@ export function TableStage({
     keyStep: 56,
     bounds: (scale) => {
       const b = box.current;
+      // The whole plate sits still in the middle; magnified at all, the
+      // stage travels until a plate edge reaches the reticle, so any point
+      // of the plate can come under it.
+      const whole = scale <= Math.min(1, b.vw / b.w, b.vh / b.h) * 1.001;
       const fit = (
         view: number,
         start: number,
         size: number
       ): [number, number] => {
         const span = size * scale;
-        if (span <= view) {
+        if (whole) {
           const at = (view - span) / 2 - start;
           return [at, at];
         }
-        // Zoomed in, any point of the plate can come under the reticle,
-        // so the stage travels until a plate edge reaches the middle.
         return [view / 2 - span - start, view / 2 - start];
       };
       const [minX, maxX] = fit(b.vw, b.l, b.w);
