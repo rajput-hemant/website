@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Correspondence } from "@/flavors/equipoise/components/ask/correspondence";
 import { Feed } from "@/flavors/equipoise/components/ask/feed";
 import { Pagination } from "@/flavors/equipoise/components/ask/pagination";
 import { Page } from "@/flavors/equipoise/components/site/page";
-import { Container } from "@/flavors/equipoise/components/ui/container";
-import { PageHeader } from "@/flavors/equipoise/components/ui/page-header";
 
 import {
   askListMetadata,
@@ -40,8 +39,8 @@ export default async function AskListPage({
   return (
     <Page>
       <OwnerProvider>
-        <PageHeader
-          part="Correspondence"
+        <Correspondence
+          part={`Correspondence · page ${page} of ${pageCount}`}
           title="Earlier questions"
           lede={
             <>
@@ -55,15 +54,15 @@ export default async function AskListPage({
               .
             </>
           }
-          meta={[{ label: "Page", value: `${page} of ${pageCount}` }]}
-        />
-        <Container className="mt-12">
-          <Feed
-            threads={items}
-            startNumber={total - (page - 1) * ASK_PAGE_SIZE}
-          />
-          <Pagination page={page} pageCount={pageCount} className="mt-10" />
-        </Container>
+        >
+          <div className="eq-letters">
+            <Feed
+              threads={items}
+              startNumber={total - (page - 1) * ASK_PAGE_SIZE}
+            />
+            <Pagination page={page} pageCount={pageCount} className="mt-10" />
+          </div>
+        </Correspondence>
       </OwnerProvider>
     </Page>
   );

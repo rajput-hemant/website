@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Correspondence } from "@/flavors/equipoise/components/ask/correspondence";
 import { requestLabel } from "@/flavors/equipoise/components/ask/labels";
 import { Thread } from "@/flavors/equipoise/components/ask/thread";
 import { Page } from "@/flavors/equipoise/components/site/page";
-import { Container } from "@/flavors/equipoise/components/ui/container";
 import { actionLinkClass } from "@/flavors/equipoise/components/ui/link-class";
-import { PageHeader } from "@/flavors/equipoise/components/ui/page-header";
 
 import { visitorName } from "@/lib/ask/format";
 import { questionMetadata, questionStaticParams } from "@/lib/ask/pages/load";
@@ -49,30 +48,30 @@ export default async function QuestionPage({
   return (
     <Page>
       <OwnerProvider>
-        <PageHeader
+        <Correspondence
           part={label}
           title={
             question.by === "owner"
-              ? `A note from ${site.handle}`
+              ? `A note from ${site.name}`
               : `A question from ${visitorName(question.authorName)}`
           }
-          meta={[
-            {
-              label: "Asked",
-              value: (
+          aside={
+            <dl className="mt-8 grid grid-cols-[6rem_1fr] gap-y-2 border-t border-line-strong pt-4 text-sm">
+              <dt className="pt-0.5 label">Asked</dt>
+              <dd>
                 <time dateTime={question.submittedAt}>
                   {formatTimestamp(question.submittedAt)}
                 </time>
-              ),
-            },
-            { label: "Replies", value: repliesLabel(question.replies.length) },
-          ]}
-        />
-        <Container className="mt-12 max-w-[64rem]">
-          <div className="border-t border-line-strong pt-8">
+              </dd>
+              <dt className="pt-0.5 label">Replies</dt>
+              <dd>{repliesLabel(question.replies.length)}</dd>
+            </dl>
+          }
+        >
+          <div className="eq-paper eq-letterpaper px-4 py-6 sm:px-8 sm:py-9">
             <Thread thread={question} label={label} standalone />
           </div>
-          <footer className="mt-16 flex flex-wrap items-center justify-between gap-4 border-t border-line-strong pt-5">
+          <footer className="mt-12 flex flex-wrap items-center justify-between gap-4 border-t border-line-strong pt-5">
             <Link href="/ask" className={actionLinkClass}>
               ← All correspondence
             </Link>
@@ -80,7 +79,7 @@ export default async function QuestionPage({
               Ask another question
             </Link>
           </footer>
-        </Container>
+        </Correspondence>
       </OwnerProvider>
     </Page>
   );

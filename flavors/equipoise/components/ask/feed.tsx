@@ -36,7 +36,7 @@ export function Feed({
         <li
           key={thread.id}
           data-scene-item={`request:${thread.id}`}
-          className="panel px-4 py-6 sm:px-7 sm:py-8"
+          className="eq-paper eq-letter px-4 py-6 sm:px-7 sm:py-8"
         >
           <Thread thread={thread} label={requestLabel(startNumber - i)} />
         </li>

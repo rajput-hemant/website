@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
+import { Correspondence } from "@/flavors/equipoise/components/ask/correspondence";
 import { OwnerSignIn } from "@/flavors/equipoise/components/ask/owner-sign-in";
 import { Page } from "@/flavors/equipoise/components/site/page";
-import { Container } from "@/flavors/equipoise/components/ui/container";
-import { PageHeader } from "@/flavors/equipoise/components/ui/page-header";
 
 import { OwnerProvider } from "@/components/semantic/ask/owner-provider";
 
@@ -16,14 +15,15 @@ export default function OwnerPage() {
   return (
     <Page>
       <OwnerProvider>
-        <PageHeader
+        <Correspondence
           part="Author only"
           title="Owner"
           lede="Sign in with your passphrase to answer correspondence and moderate new questions in place."
-        />
-        <Container className="mt-12">
-          <OwnerSignIn />
-        </Container>
+        >
+          <div className="eq-paper eq-letterpaper p-[clamp(1rem,0.6rem+1.6vw,2rem)]">
+            <OwnerSignIn />
+          </div>
+        </Correspondence>
       </OwnerProvider>
     </Page>
   );

@@ -2,12 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { CopyEmail } from "@/flavors/equipoise/components/site/copy-email";
 import { Page } from "@/flavors/equipoise/components/site/page";
-import { Container } from "@/flavors/equipoise/components/ui/container";
 import { ExternalLink } from "@/flavors/equipoise/components/ui/external-link";
 import { linkClass } from "@/flavors/equipoise/components/ui/link-class";
-import { PageHeader } from "@/flavors/equipoise/components/ui/page-header";
 import { RichText } from "@/flavors/equipoise/components/ui/rich-text";
-import { SectionHead } from "@/flavors/equipoise/components/ui/section-head";
+import { Pinned, Study } from "@/flavors/equipoise/components/wall/pinned";
+import { plural } from "@/flavors/equipoise/lib/collection";
+import { study } from "@/flavors/equipoise/lib/wall";
 
 import { sitePage } from "@/content/site";
 import { getEducation, getProfile, getSkills } from "@/lib/data";
@@ -22,7 +22,12 @@ export function generateMetadata(): Promise<Metadata> {
 const years = (start: number | undefined, end: number) =>
   start && start !== end ? `${start} to ${end}` : String(end);
 
-/** The biography: who, the materials worked in (skills), the training, the address. */
+/**
+ * The studio wall: the biography pinned up as the main sheet, a pencil
+ * study for each group of materials (skills), index cards for the
+ * training, and a postcard with the address. Each sheet hangs from its own
+ * pin, a little off true, and swings when touched.
+ */
 export default async function AboutPage() {
   const [profile, skills, education] = await Promise.all([
     getProfile(),
@@ -33,157 +38,154 @@ export default async function AboutPage() {
 
   return (
     <Page>
-      <PageHeader
-        part="Biography"
-        title={page.title}
-        lede={page.description}
-        meta={[
-          { label: "Based in", value: profile.location },
-          { label: "Skills", value: total },
-          { label: "Groups", value: skills.length },
-        ]}
-      />
-
-      <Container
-        as="section"
-        aria-labelledby="back-heading"
-        className="mt-section"
-      >
-        <div className="grid gap-x-12 gap-y-6 border-t border-line-strong pt-6 lg:grid-cols-12">
-          <h2 id="back-heading" className="label lg:col-span-3">
-            In brief
-          </h2>
-          <div className="lg:col-span-8 lg:col-start-5">
-            <RichText
-              value={profile.bio}
-              className="max-w-[40ch] text-[clamp(1.375rem,1rem+1.2vw,2.125rem)] leading-[1.25] font-medium tracking-[-0.02em]"
-            />
-            <p className="mt-8 caption text-lead text-soft">
+      <div className="eq-wall">
+        <div className="mx-auto grid max-w-[96rem] gap-x-10 gap-y-12 px-gutter py-[clamp(2.5rem,1.5rem+3vw,5rem)] lg:grid-cols-12">
+          <header className="lg:col-span-4 lg:pt-6">
+            <p className="label">Biography · the studio wall</p>
+            <h1 className="mt-5 text-title">{page.title}</h1>
+            <p className="mt-6 max-w-[32ch] text-lead text-soft">
+              {page.description}
+            </p>
+            <p className="mt-6 caption text-soft">
               {profile.name}, {profile.location}
             </p>
-          </div>
+          </header>
+
+          <Pinned
+            id="bio"
+            as="section"
+            aria-labelledby="bio-heading"
+            className="eq-paper p-[clamp(1.5rem,1rem+2vw,3rem)] lg:col-span-7 lg:col-start-6"
+          >
+            <h2 id="bio-heading" className="label">
+              In brief
+            </h2>
+            <RichText
+              value={profile.bio}
+              className="mt-5 max-w-[40ch] text-[clamp(1.25rem,1rem+1vw,1.875rem)] leading-[1.3] font-medium tracking-[-0.018em]"
+            />
+          </Pinned>
         </div>
-      </Container>
 
-      {skills.length > 0 ? (
-        <Container
-          as="section"
-          aria-labelledby="shelf-heading"
-          className="mt-section"
-        >
-          <SectionHead
-            id="shelf-heading"
-            kicker="Materials"
-            title="Skills"
-            aside={`${total} skills in ${skills.length} groups`}
-          />
-          <dl className="grid md:grid-cols-[14rem_minmax(0,1fr)] md:gap-x-6">
-            {skills.map((group) => (
-              <div key={group.id} className="contents">
-                <dt className="pt-5 pb-1 text-lead font-medium md:border-b md:border-line md:py-5">
-                  {group.title}
-                </dt>
-                <dd className="flex flex-wrap gap-x-5 gap-y-2 border-b border-line pt-1 pb-5 md:py-5">
-                  {group.items.map((item) => (
-                    <span key={item} className="text-lead text-soft">
-                      {item}
-                    </span>
-                  ))}
-                </dd>
-              </div>
-            ))}
-          </dl>
-        </Container>
-      ) : null}
-
-      {education.length > 0 ? (
-        <Container
-          as="section"
-          aria-labelledby="school-heading"
-          className="mt-section"
-        >
-          <SectionHead
-            id="school-heading"
-            kicker="Training"
-            title="Education"
-          />
-          <ol>
-            {education.map((entry) => (
-              <li
-                key={entry.id}
-                className="grid gap-x-6 gap-y-1 border-b border-line py-5 sm:grid-cols-[9rem_minmax(0,1fr)_auto]"
-              >
-                <span className="text-sm text-soft figures">
-                  {years(entry.startYear, entry.endYear)}
-                </span>
-                <span>
-                  <b className="block text-lead font-medium">{entry.degree}</b>
-                  <span className="text-soft">
-                    {entry.institution}, {entry.location}
-                  </span>
-                </span>
-                {entry.score ? (
-                  <span className="label sm:text-right">{entry.score}</span>
-                ) : null}
-              </li>
-            ))}
-          </ol>
-        </Container>
-      ) : null}
-
-      <Container
-        as="section"
-        aria-labelledby="reach-heading"
-        className="mt-section"
-      >
-        <SectionHead
-          id="reach-heading"
-          kicker="Correspondence"
-          title="Contact"
-        />
-        <ul className="grid gap-x-10 gap-y-2 pt-5 sm:grid-cols-2 lg:grid-cols-4">
-          <li>
-            <a
-              href={`mailto:${profile.email}`}
-              className={`${linkClass} inline-flex min-h-11 items-center text-lead font-medium [overflow-wrap:anywhere]`}
-            >
-              {profile.email}
-            </a>
-            <div>
-              <CopyEmail
-                email={profile.email}
-                className="inline-flex min-h-11 items-center label fine:hover:text-ink"
-              />
+        {skills.length > 0 ? (
+          <section
+            aria-labelledby="materials-heading"
+            className="mx-auto max-w-[96rem] px-gutter pb-[clamp(2.5rem,1.5rem+3vw,5rem)]"
+          >
+            <div className="flex flex-wrap items-baseline gap-x-5 gap-y-1">
+              <h2 id="materials-heading" className="caption text-h2">
+                Materials
+              </h2>
+              <p className="label">
+                {plural(total, "skill")} in {plural(skills.length, "group")}
+              </p>
             </div>
-          </li>
-          {profile.links.map((link) => (
-            <li key={link.url}>
-              <ExternalLink
-                href={link.url}
-                className={`${linkClass} inline-flex min-h-11 items-center text-lead font-medium`}
+            <ul className="mt-8 grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+              {skills.map((group) => (
+                <Pinned
+                  key={group.id}
+                  id={group.id}
+                  as="li"
+                  className="eq-paper eq-card p-5"
+                >
+                  <Study points={study(group.id, group.items.length)} />
+                  <h3 className="mt-3 text-lead font-semibold tracking-[-0.015em]">
+                    {group.title}
+                  </h3>
+                  <p className="mt-2 leading-relaxed text-soft">
+                    {group.items.join(", ")}
+                  </p>
+                </Pinned>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+
+        <div className="mx-auto grid max-w-[96rem] gap-x-8 gap-y-12 px-gutter pb-[clamp(3rem,2rem+3vw,6rem)] lg:grid-cols-12">
+          {education.length > 0 ? (
+            <section
+              aria-labelledby="training-heading"
+              className="lg:col-span-6"
+            >
+              <h2 id="training-heading" className="caption text-h2">
+                Training
+              </h2>
+              <ol className="mt-8 grid gap-8">
+                {education.map((entry) => (
+                  <Pinned
+                    key={entry.id}
+                    id={entry.id}
+                    as="li"
+                    className="eq-paper eq-index-card p-5"
+                  >
+                    <p className="label figures">
+                      {years(entry.startYear, entry.endYear)}
+                      {entry.score ? ` · ${entry.score}` : ""}
+                    </p>
+                    <h3 className="mt-2 text-lead font-semibold">
+                      {entry.degree}
+                    </h3>
+                    <p className="text-soft">
+                      {entry.institution}, {entry.location}
+                    </p>
+                  </Pinned>
+                ))}
+              </ol>
+            </section>
+          ) : null}
+
+          <section
+            aria-labelledby="post-heading"
+            className="lg:col-span-5 lg:col-start-8"
+          >
+            <h2 id="post-heading" className="caption text-h2">
+              Correspondence
+            </h2>
+            <Pinned id="postcard" className="eq-paper eq-postcard mt-8 p-6">
+              <a
+                href={`mailto:${profile.email}`}
+                className={`${linkClass} inline-flex min-h-11 items-center text-lead font-semibold [overflow-wrap:anywhere]`}
               >
-                {link.label}
-              </ExternalLink>
-            </li>
-          ))}
-          <li>
-            <Link
-              href="/resume"
-              className={`${linkClass} inline-flex min-h-11 items-center text-lead font-medium`}
-            >
-              Resume
-            </Link>
-          </li>
-          <li>
-            <Link
-              href="/ask"
-              className={`${linkClass} inline-flex min-h-11 items-center text-lead font-medium`}
-            >
-              Ask in public
-            </Link>
-          </li>
-        </ul>
-      </Container>
+                {profile.email}
+              </a>
+              <div>
+                <CopyEmail
+                  email={profile.email}
+                  className="inline-flex min-h-11 items-center label fine:hover:text-ink"
+                />
+              </div>
+              <ul className="mt-4 grid gap-x-6 border-t border-line pt-3 sm:grid-cols-2">
+                {profile.links.map((link) => (
+                  <li key={link.url}>
+                    <ExternalLink
+                      href={link.url}
+                      className={`${linkClass} inline-flex min-h-11 items-center font-medium`}
+                    >
+                      {link.label}
+                    </ExternalLink>
+                  </li>
+                ))}
+                <li>
+                  <Link
+                    href="/resume"
+                    className={`${linkClass} inline-flex min-h-11 items-center font-medium`}
+                  >
+                    Resume
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    href="/ask"
+                    className={`${linkClass} inline-flex min-h-11 items-center font-medium`}
+                  >
+                    Ask in public
+                  </Link>
+                </li>
+              </ul>
+            </Pinned>
+          </section>
+        </div>
+      </div>
     </Page>
   );
 }

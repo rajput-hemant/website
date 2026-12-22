@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Page } from "@/flavors/equipoise/components/site/page";
-import { Container } from "@/flavors/equipoise/components/ui/container";
 import { pages } from "@/flavors/equipoise/content";
 
 export const metadata: Metadata = {
@@ -10,36 +9,35 @@ export const metadata: Metadata = {
 };
 
 /**
- * A 404 as a mobile out of balance: one arm with its blue sheet still on,
- * the other end tipped up with an empty hook, and the red sheet that hung
- * there lying on the floor. Static, so it needs no scene and prints.
+ * The hall's empty state: the wire comes down from the ceiling to an empty
+ * hook, the arm it held is tipped right over, and the sheet lies on the
+ * floor. Static, so it needs no scene and prints. Below, every page that
+ * still hangs, each on its own wire from one rod.
  */
 function EmptyHook() {
   return (
     <svg
       aria-hidden
       focusable="false"
-      viewBox="0 0 320 400"
-      className="mx-auto block h-auto w-full max-w-[20rem]"
+      viewBox="0 0 600 300"
+      preserveAspectRatio="xMidYMax meet"
+      className="eq-empty block h-auto w-full"
     >
-      <g
-        fill="none"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        className="stroke-ink"
-      >
-        <path strokeWidth="1.2" d="M150 0 V96" />
-        <path strokeWidth="2.4" d="M46 150 Q150 104 282 58" />
-        <path strokeWidth="1.2" d="M46 150 V196" />
-        <path strokeWidth="1.2" d="M282 58 V92 q0 10 -7 10 q-7 0 -7 -7" />
+      <g className="eq-empty-ink">
+        <path strokeWidth="1.2" d="M300 0 V150" />
+        <path strokeWidth="1.2" d="M300 150 q0 14 -9 14 q-9 0 -9 -9" />
+        <path strokeWidth="2.4" d="M186 290 Q300 262 436 236" />
+        <path strokeWidth="1.2" d="M436 236 V252" />
       </g>
-      <circle cx="150" cy="99" r="3" className="fill-ink" />
+      <path className="eq-empty-floor" d="M0 292 H600" />
+      <path
+        className="fill-paint-red"
+        d="M60 292 C70 276 132 272 168 284 C176 288 172 292 166 292 Z"
+      />
       <path
         className="fill-paint-blue"
-        d="M46 196 C86 192 104 230 92 262 C80 292 30 300 14 270 C-2 240 12 199 46 196 Z"
+        d="M436 252 C466 250 478 278 466 292 L404 292 C394 276 410 254 436 252 Z"
       />
-      <path className="stroke-line-strong" strokeWidth="1" d="M0 380 H320" />
-      <ellipse className="fill-paint-red" cx="236" cy="376" rx="46" ry="5" />
     </svg>
   );
 }
@@ -47,36 +45,33 @@ function EmptyHook() {
 export default function NotFound() {
   return (
     <Page>
-      <Container className="grid gap-x-12 gap-y-12 pt-[clamp(2.5rem,1rem+4vw,5rem)] lg:grid-cols-12 lg:items-center">
-        <div className="lg:col-span-7">
-          <p className="label">Not found · 404</p>
-          <h1 className="mt-5 text-title">Nothing hangs here</h1>
-          <p className="mt-7 max-w-[36ch] text-lead text-soft">
-            The hook at this address is empty; whatever hung from it has come
-            down. Every page that still balances is below.
-          </p>
-          <nav aria-label="Pages" className="mt-10">
-            <ul className="grid border-t border-line-strong sm:grid-cols-2 sm:gap-x-6">
-              {pages.map((entry) => (
-                <li key={entry.href}>
-                  <Link
-                    href={entry.href}
-                    className="flex min-h-12 items-center justify-between gap-3 border-b border-line text-lead font-medium transition-colors duration-(--duration-ui) fine:hover:text-red"
-                  >
-                    {entry.label}
-                    <span aria-hidden className="caption text-sm text-soft">
-                      {entry.part}
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </nav>
-        </div>
-        <div className="lg:col-span-4 lg:col-start-9">
+      <div className="eq-wall">
+        <div className="mx-auto max-w-[72rem] px-gutter">
           <EmptyHook />
         </div>
-      </Container>
+      </div>
+      <div className="mx-auto max-w-[72rem] px-gutter pt-12 text-center">
+        <p className="label">Not found · 404</p>
+        <h1 className="mt-5 text-title">Nothing hangs here</h1>
+        <p className="mx-auto mt-6 max-w-[38ch] text-lead text-soft">
+          The hook at this address is empty; whatever hung from it has come
+          down. Every page that still balances hangs below.
+        </p>
+      </div>
+      <nav aria-label="Pages" className="mx-auto mt-14 max-w-[72rem] px-gutter">
+        <ul className="eq-tags">
+          {pages.map((entry) => (
+            <li key={entry.href}>
+              <Link href={entry.href} className="eq-tag-link">
+                <span className="text-lead font-medium">{entry.label}</span>
+                <span aria-hidden className="caption text-sm text-soft">
+                  {entry.part}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
     </Page>
   );
 }

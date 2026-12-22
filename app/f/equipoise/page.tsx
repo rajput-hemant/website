@@ -8,7 +8,6 @@ import {
   actionLinkClass,
   quietLinkClass,
 } from "@/flavors/equipoise/components/ui/link-class";
-import { SectionHead } from "@/flavors/equipoise/components/ui/section-head";
 import { Chronology } from "@/flavors/equipoise/components/work/chronology";
 import {
   collection,
@@ -107,16 +106,15 @@ export default async function HomePage() {
         aria-labelledby="chronology-heading"
         className="mt-section"
       >
-        <SectionHead
-          id="chronology-heading"
-          kicker="Chronology"
-          title="Experience"
-          action={
-            <Link href="/work" className={actionLinkClass}>
-              Every role in full
-            </Link>
-          }
-        />
+        <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3 border-b border-line-strong pb-4">
+          <h2 id="chronology-heading" className="text-h2">
+            Experience{" "}
+            <span className="caption font-normal text-soft">in rods</span>
+          </h2>
+          <Link href="/work" className={actionLinkClass}>
+            The hung register
+          </Link>
+        </div>
         <Chronology
           roles={experience}
           today={new Date()}

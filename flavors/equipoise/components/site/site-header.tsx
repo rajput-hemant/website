@@ -5,12 +5,13 @@ import { CustomizeTrigger } from "@/flavors/equipoise/components/customize";
 import { getSiteIdentity } from "@/lib/data";
 
 import { NavLinks } from "./nav-links";
+import { NavMobile } from "./nav-mobile";
 import { ThemeToggle } from "./theme-toggle";
 
 /**
- * A single hairline across the top: the name, the four primary pages, then
- * Resume, search, the lights and Customize. Below lg the nav takes its own
- * row.
+ * A single hairline across the top: the small mobile and the name, the
+ * four primary pages, then Resume, search, the lights and Customize. Below
+ * lg the nav takes its own row.
  */
 export async function SiteHeader() {
   const site = await getSiteIdentity();
@@ -18,13 +19,14 @@ export async function SiteHeader() {
     <header
       data-print="hide"
       style={{ viewTransitionName: "eq-header" }}
-      className="relative z-30 border-b border-line bg-ground"
+      className="eq-header relative z-30 border-b border-line bg-ground"
     >
       <div className="mx-auto grid max-w-[96rem] grid-cols-[1fr_auto] items-center gap-x-4 px-gutter lg:h-16 lg:grid-cols-[1fr_auto_1fr]">
         <Link
           href="/"
-          className="flex min-h-14 items-center justify-self-start leading-none"
+          className="flex min-h-14 items-center gap-3.5 justify-self-start leading-none"
         >
+          <NavMobile />
           <span className="flex items-baseline gap-2.5">
             <span className="text-[1.0625rem] font-semibold tracking-[-0.02em]">
               {site.name}
