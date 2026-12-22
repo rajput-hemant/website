@@ -51,7 +51,7 @@ export default async function NotFound() {
           />
           <div
             aria-hidden
-            className="pointer-events-none absolute inset-0 bg-[linear-gradient(270deg,var(--color-ground)_0%,color-mix(in_srgb,var(--color-ground)_70%,transparent)_30%,transparent_52%)]"
+            className="pointer-events-none absolute inset-0 bg-[linear-gradient(90deg,var(--color-ground)_0%,color-mix(in_srgb,var(--color-ground)_70%,transparent)_30%,transparent_52%)]"
           />
         </div>
         <div className="relative aspect-[4/5] w-full overflow-hidden bg-sunk sm:aspect-[16/10] lg:hidden">
@@ -65,7 +65,7 @@ export default async function NotFound() {
             className="size-full"
           />
         </div>
-        <div className="mx-auto flex w-full max-w-[100rem] justify-end px-gutter py-10 lg:min-h-[calc(100svh-4rem)] lg:items-center">
+        <div className="mx-auto flex w-full max-w-[100rem] justify-start px-gutter py-10 lg:min-h-[calc(100svh-4rem)] lg:items-center">
           <div className="grid w-full max-w-[30rem] gap-8">
             <div className="panel grid gap-4 p-6">
               <p className="flex justify-between gap-3 smallcaps">
