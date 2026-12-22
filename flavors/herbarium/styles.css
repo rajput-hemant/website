@@ -331,7 +331,7 @@
     font-size: 0.625rem;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: var(--color-faint);
+    color: var(--color-soft);
   }
 
   .cabinet-tab__label {
@@ -488,6 +488,7 @@
 
   /* The bed in the round: the live row of every specimen, its poster the same row flat. */
   .bed-stage {
+    display: none;
     margin-top: 1rem;
     background:
       linear-gradient(to top, var(--color-shade) 0 9%, transparent 9%),
@@ -500,7 +501,12 @@
     aspect-ratio: 2.2 / 1;
   }
 
+  /* A phone's row would be too small to read; the plots below carry the bed there. */
   @media (min-width: 40rem) {
+    .bed-stage {
+      display: block;
+    }
+
     .bed-stage__slot {
       aspect-ratio: 3 / 1;
     }
@@ -1420,6 +1426,7 @@
   }
 
   .notebook-turn {
+    white-space: nowrap;
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
@@ -1810,7 +1817,7 @@
   .pot-label {
     position: relative;
     display: block;
-    width: min(100%, 24rem);
+    width: min(calc(100% - 1.5rem), 24rem);
     margin: -1.25rem 0 0 1rem;
     padding: 0.9rem 1rem 1rem;
     background: var(--color-sheet);
@@ -1821,7 +1828,7 @@
   }
 
   .pot-label--standing {
-    width: min(100%, 34rem);
+    width: min(calc(100% - 1rem), 34rem);
     padding: 1.25rem 1.4rem 1.4rem;
   }
 
