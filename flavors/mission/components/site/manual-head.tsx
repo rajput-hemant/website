@@ -10,6 +10,7 @@ import { cn } from "@/flavors/mission/lib/utils";
  */
 export function ManualHead({
   section,
+  numbered = true,
   job,
   title,
   lede,
@@ -19,6 +20,8 @@ export function ManualHead({
 }: {
   /** `2.0`, or a sub-sheet such as `2.4`. */
   section: string;
+  /** False for a sheet outside the plan's numbering, such as the owner's. */
+  numbered?: boolean;
   /** The running head: what this sheet is in the flight plan. */
   job: React.ReactNode;
   title: React.ReactNode;
@@ -44,7 +47,9 @@ export function ManualHead({
       <div className="min-w-0 md:col-span-7 xl:col-span-6">
         <p className="flex flex-wrap gap-x-3.5 gap-y-1 label text-ink-soft">
           <b className="font-semibold text-signal md:hidden">{section}</b>
-          <span className="sr-only">Section {section}, </span>
+          {numbered ? (
+            <span className="sr-only">Section {section}, </span>
+          ) : null}
           <span>{job}</span>
         </p>
         <h1 className="mt-3 -ml-[0.04em] text-title [overflow-wrap:anywhere]">

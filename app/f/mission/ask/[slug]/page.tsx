@@ -3,9 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { sampleLabel } from "@/flavors/mission/components/ask/labels";
 import { Thread } from "@/flavors/mission/components/ask/thread";
+import { ManualHead } from "@/flavors/mission/components/site/manual-head";
 import { Page } from "@/flavors/mission/components/site/page";
-import { Container } from "@/flavors/mission/components/ui/container";
-import { PageHeader } from "@/flavors/mission/components/ui/page-header";
 
 import { visitorName } from "@/lib/ask/format";
 import { questionMetadata, questionStaticParams } from "@/lib/ask/pages/load";
@@ -48,15 +47,15 @@ export default async function QuestionPage({
   return (
     <Page>
       <OwnerProvider>
-        <PageHeader
-          section={7}
-          kicker={label}
+        <ManualHead
+          section="7.2"
+          job={`Capcom · ${label}`}
           title={
             question.by === "owner"
               ? `A note from ${site.handle}`
               : `A question from ${visitorName(question.authorName)}`
           }
-          meta={[
+          facts={[
             {
               label: "Received",
               value: (
@@ -66,17 +65,23 @@ export default async function QuestionPage({
               ),
             },
             { label: "Replies", value: repliesLabel(question.replies.length) },
+            { label: "Loop", value: "Moderated" },
           ]}
-          scene={null}
         />
-        <Container className="mt-12 max-w-[64rem]">
-          <Thread thread={question} label={label} standalone />
-          <footer className="mt-16 flex flex-wrap items-center justify-between gap-4 border-t border-rule-strong pt-5">
+        <div className="mx-auto mt-12 grid w-full max-w-[90rem] gap-x-6 gap-y-12 px-gutter md:grid-cols-12">
+          <div className="min-w-0 md:col-span-8 md:col-start-3 xl:col-span-7 xl:col-start-3">
+            <Thread thread={question} label={label} standalone />
+          </div>
+          <aside
+            aria-label="On the loop"
+            className="grid content-start gap-4 border-t-2 border-ink pt-3 md:col-span-2 md:col-start-11 md:row-start-1"
+          >
+            <p className="label text-ink-soft">Transcript {label}</p>
             <Link
               href="/ask"
               className="rule-link inline-flex min-h-11 items-center font-medium"
             >
-              ← The whole loop
+              The whole loop
             </Link>
             <Link
               href="/ask#start"
@@ -84,8 +89,8 @@ export default async function QuestionPage({
             >
               Open another channel
             </Link>
-          </footer>
-        </Container>
+          </aside>
+        </div>
       </OwnerProvider>
     </Page>
   );
