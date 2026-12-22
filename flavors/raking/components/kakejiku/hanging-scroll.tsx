@@ -32,7 +32,9 @@ export function HangingScroll({
         <div className={cn("rl-kj-paper", paperClassName)}>{children}</div>
         <span aria-hidden data-print="hide" className="rl-kj-strip" />
       </div>
-      <span aria-hidden data-print="hide" className="rl-kj-roller" />
+      <span aria-hidden data-print="hide" className="rl-kj-roller-track">
+        <span className="rl-kj-roller" />
+      </span>
     </Sway>
   );
 }

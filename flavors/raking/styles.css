@@ -696,7 +696,8 @@
   }
 
   .rl-step-body {
-    fill: var(--color-stone);
+    /* Under the moon the stones catch light, so the path reads on dark gravel. */
+    fill: light-dark(var(--color-stone), #6d7075);
     opacity: 0.72;
     transition:
       opacity var(--duration-ui) var(--ease-out),
@@ -1312,6 +1313,7 @@
   .rl-hs-track {
     position: relative;
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 3.5rem;
     max-width: 46rem;
     margin-inline: auto;
@@ -1320,10 +1322,15 @@
 
   .rl-hs-band {
     position: relative;
+    min-width: 0;
     height: 9rem;
     margin-inline: calc(var(--spacing-gutter) * -1);
     overflow: hidden;
     border-block: 1px solid var(--color-line);
+  }
+
+  .rl-hs-band-short {
+    display: block;
   }
 
   .rl-hs-band-long {
@@ -1679,11 +1686,21 @@
     background: var(--color-line-strong);
   }
 
+  /*
+   * The roller rides a track the scroll's full height, so unrolling moves
+   * it with a transform (no layout shift): from just under the rod to the foot.
+   */
+  .rl-kj-roller-track {
+    position: absolute;
+    inset: 0 -0.9rem;
+    pointer-events: none;
+  }
+
   .rl-kj-roller {
     position: absolute;
-    top: calc(100% - 1.1rem);
-    left: -0.9rem;
-    right: -0.9rem;
+    bottom: 0;
+    left: 0;
+    right: 0;
     display: block;
     height: 1.1rem;
     border-radius: 0.55rem;
@@ -1737,7 +1754,7 @@
     animation: rl-unroll 1.3s var(--ease-out) 120ms both;
   }
 
-  :root[data-motion="on"] .rl-kj-roller {
+  :root[data-motion="on"] .rl-kj-roller-track {
     animation: rl-roller 1.3s var(--ease-out) 120ms both;
   }
 }
@@ -1753,7 +1770,7 @@
 
 @keyframes rl-roller {
   from {
-    top: 2.6rem;
+    translate: 0 calc(-100% + 3.7rem);
   }
 }
 
@@ -2307,6 +2324,11 @@
     overflow: hidden;
     background: var(--color-gravel);
     border-inline: 0.3rem solid var(--color-wood);
+  }
+
+  /* The shut bays take the open one's height, whatever their width. */
+  .rl-lost-shut {
+    aspect-ratio: auto;
   }
 
   .rl-lost-bays > :first-child {

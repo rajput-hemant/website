@@ -15,19 +15,24 @@ export function PlanBand({
   band,
   focus,
   className,
+  align = "start",
 }: {
   band: Band;
   /** The stone the page is about, ringed in the accent. */
   focus: number;
   className?: string;
+  /** Which end stays in view when the band is cropped: its start, or its middle. */
+  align?: "start" | "middle";
 }) {
   return (
     <svg
       viewBox={`0 0 ${band.width} ${band.height}`}
-      preserveAspectRatio="xMinYMid slice"
+      preserveAspectRatio={
+        align === "start" ? "xMinYMid slice" : "xMidYMid slice"
+      }
       aria-hidden
       focusable="false"
-      className={cn("rl-band block", className)}
+      className={cn("rl-band", className)}
     >
       <rect
         width={band.width}

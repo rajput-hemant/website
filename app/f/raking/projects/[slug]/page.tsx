@@ -110,7 +110,7 @@ export default async function ProjectPage({ params }: Props) {
   const band = drawBand(layout.total * REM, BAND_REM * REM, placements);
   // The short band the stacked scroll opens with: this stone only.
   const short = drawBand(48 * REM, BAND_REM * REM, [
-    { stone, along: 0.6, across: 0.52 },
+    { stone, along: 0.5, across: 0.52 },
   ]);
 
   const links = [
@@ -135,7 +135,12 @@ export default async function ProjectPage({ params }: Props) {
         >
           <div data-hs-band className="rl-hs-band">
             <PlanBand band={band} focus={index} className="rl-hs-band-long" />
-            <PlanBand band={short} focus={index} className="rl-hs-band-short" />
+            <PlanBand
+              band={short}
+              focus={index}
+              align="middle"
+              className="rl-hs-band-short"
+            />
           </div>
 
           <header data-hs-panel className="rl-hs-panel" style={width(panel++)}>
@@ -182,6 +187,7 @@ export default async function ProjectPage({ params }: Props) {
                 ))}
               </div>
             ) : null}
+            <LightDial id="project-light" className="mt-10 max-w-[17rem]" />
           </header>
 
           <figure data-hs-panel className="rl-hs-panel" style={width(panel++)}>
@@ -191,13 +197,10 @@ export default async function ProjectPage({ params }: Props) {
               route="project"
               idPrefix="project"
             />
-            <figcaption className="mt-4 grid gap-4 text-sm text-soft sm:grid-cols-[minmax(0,1fr)_16rem] sm:items-start">
-              <span>
-                <span className="text-ink">Stone {figureOf(index)}</span>,
-                ringed in red where it lies among the others. Draw across the
-                gravel to rake it.
-              </span>
-              <LightDial id="project-light" />
+            <figcaption className="mt-4 max-w-[52ch] text-sm text-soft">
+              <span className="text-ink">Stone {figureOf(index)}</span>, ringed
+              in red where it lies among the others. Draw across the gravel to
+              rake it.
             </figcaption>
           </figure>
 
