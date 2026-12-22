@@ -1,6 +1,6 @@
 # Ebru
 
-A marbler's sample book. Every project is a sheet pulled from a size bath, pasted into the book with a numbered ticket, its pots of ink beside it and a line on how it was made. The signature is the bath itself: a live tray of size on the home page, the project list and each project page, where the page's sheet is made drop by drop and rake by rake, and where the visitor can draw a stylus or a comb through the ink and let drops fall.
+A marbler's sample book. Every project is a sheet pulled from a size bath, pasted into the book with a numbered ticket, its pots of ink beside it and a line on how it was made. The signature is the bath itself: a live tray of size on the home page and on each project page, where the page's sheet is made drop by drop and rake by rake, and where the visitor can draw a stylus or a comb through the ink and let drops fall. The projects index is a sample fan, and each project page is that sheet's recipe, made in the bath step by step as it is read.
 
 The name is the Turkish word for the craft (from the Persian _ebrî_, "cloud-like"). The edition id is `ebru`, the CSS prefix `eb-`, the prefs key `hr.eb.prefs`.
 
@@ -13,7 +13,7 @@ The name is the Turkish word for the craft (from the Persian _ebrî_, "cloud-lik
 | Stone size      | From the years: every year a project sits before the newest, its stone is thrown finer (more stones, smaller)                                                                                                       |
 | Pots and paper  | From the slug hash and the sample's place on the shelf, so neighbours rarely share a palette and a sheet is always pulled the same; a stone also takes its set's ground pot, which ends in the veins                |
 | Selection       | Pointing at or focusing a sample lays its sheet on the bath, lifts the old one, and makes the new one in the clean size                                                                                             |
-| Parts           | Title leaf, The samples, The marbler, Trials, About the marbler, On the bench, Correspondence, Curriculum vitae                                                                                                     |
+| Parts           | Title leaf, The samples, The marbler, Trials, The recipe book, On the bench, Correspondence, Curriculum vitae                                                                                                       |
 
 ## The model (`flavors/ebru/lib/marbling`)
 
@@ -48,15 +48,25 @@ A bookbinder's palette: a warm laid-paper ground and a near-black ink by day, a 
 
 ## Layout and chrome
 
-- Home: the title leaf (name, a lede, three part links), the bath as Fig. 1 (2:1 from md, 4:5 below), the samples in a 1, 2 or 3 column grid, the chronology.
-- Projects: the key ("How a sheet is made") beside the header; a tall bath pinned beside a two column grid from lg (`.eb-pinned`, kept under the viewport height so the sheet in the bath is always on screen while you point at samples).
-- Project page: the marbler's note and the sheet's facts beside the header, the bath, the story and stack, the pulled sheet with its named pots, and the neighbouring samples as small tipped sheets.
-- About, Ask, Lab, Now and Work carry an endpaper strip beside their header: each section is bound in its own pattern (battal, gel-git, nonpareil, suminagashi, a featured chevron).
-- 404: "A clean bath", the size skimmed and nothing on it.
+No route uses the edition's `PageHeader` or `SectionHead` any more; each page is laid out as a piece of the marbler's studio (`flavors/ebru/showcase.css`).
+
+- Navigation: a rack of ink pots along the top (`nav-links.tsx`), one pot for every page in that page's own ink, with its word under it. The current page's pot has its brush standing in it (`aria-current="page"`). The rack scrolls sideways on a phone if it must; the page never does.
+- Home: the title leaf, the bath as Fig. 1, the samples shelf and the chronology, each shelf with its own label and a link onward.
+- Projects (`components/fan`): the sample fan. Every project is a blade riveted at one corner, rendered by the shared `ProjectList` on the server (an `ol` of links in catalogue order), turned in CSS 3D (`rotate` by `--i` times `--step`, a `translateZ` per blade). Beside it the reading for the lifted blade (name, tagline, pattern, pots, "Open sample No. NN"), and the key to the fan below.
+- Project page: the recipe. The bath sticks beside the text from lg (above it, sticky, below lg). The text is the marbler's card and five steps (`lib/marbling/recipe.ts`): skim the size, throw the ground, drop the colours, draw the comb, pull the sheet. Each step has a test tile showing the sheet made that far, and the project's own sections in order; the last step lists the stack, the sheet as the book keeps it, and the reader's pull.
+- About: the recipe book. Contents with leader dots and folios, then leaves: the foreword (the bio), the size (where and how to write), the pots (one pot of a named pigment per skill group) and the papers (the training, each with a paper swatch).
+- Work: the drying line. The chronology is the line; every role hangs under its own sheet (from the role's dates and highlights) on two pegs, with the role on the leaf beneath.
+- Now: the bench. What is in hand is a row of pinned tickets on a marbled board; the changelog is the bench book, a ledger by year with year tabs in the margin.
+- Ask: a letter on marbled letterhead (the composer) with a postscript on how letters are answered, then the letters received. A thread is the letter on its own; older pages are the letter file.
+- Lab: the trial board, a small tray per experiment, and trays still skimmed and waiting up to three. A trial's page has its notes in the margin and the tray beside them.
+- 404: the fan's empty state, a fan of blank cards (each with a stripe of its page's ink), one for every page of the book, each a link.
 - The header keeps the theme toggle on phones (the word "Daylight" or "Lamplight" hides; the mark and its label stay). The ⌘K trigger and Customize both toggle shut on a second click and carry `aria-expanded`.
 
 ## Motion and interaction
 
+- The fan (`fan-hand.tsx`, loaded when the browser is idle): a native range (`Spread the fan`) sets `--spread`, and `useDragValue` lets a sideways drag on the fan do the same (`touch-action: pan-y`, so a vertical swipe scrolls). A sideways wheel swipe spreads it; an up or down wheel scrolls the page. A mouse or pen lifts the blade under it, found by its angle about the rivet (`lib/fan.ts`, closed form). A blade's link is its tip and its named edge, so no link hides under the next blade; a click anywhere else on a blade opens the same link. On touch the first tap pulls a blade free and shows its reading, the second opens it; Escape puts it back. Focus lifts the blade, and the arrow keys, Home and End walk the blades.
+- The recipe (`components/recipe`, loaded when idle): `useSectionProgress` over the steps sets `aria-current="step"` on the one being read and tells the bath how much of the sheet to make (`recipe-store.ts`). The bath holds the making at that operation: reading on makes on from where it stands; reading back lays a sheet on, lifts it and makes again to that step. The still poster follows the same limit, so with no WebGL, at tier 0, or with motion off the bath still shows each step. A reader who drops ink or draws the comb takes the bath: the recipe waits until "Pull again" hands it back.
+- "Pull the sheet" (shown only while the live bath is there) lays the paper on the size and lifts it: the world renders one flat frame (no height, no window, no meniscus) the same frame the paper goes down, copies it into a PNG the reader can keep ("Save your sheet"), and leaves the size clean.
 - Hover and selection belong to the page: `SheetHover` sets `data-hover` on the sample's marks and publishes the index through `hover.ts`; the world reads it from there, never from the scene store, so it is right after client-side navigation. Pointer hover is heard only while the last pointer that really moved (a `pointermove` with movement) was a mouse or a pen: from the start where the main pointer hovers, and on a touch-first device once a trackpad or mouse moves. A touch turns it off again, so a tap's `pointerover` (or the one a scroll sends under a resting finger) never selects; a touch selects by focus.
 - The Customize trigger does not use the shared `useTriggerToggle`: that reads the state in React's capture phase, but Base UI's outside press listens on the document in the capture phase (which runs first) and closes on a touch's `pointerdown`, so React can re-render in between and the button would reopen the popover. The trigger reads the state in a window capture listener instead, ahead of both.
 - A fine pointer is a stylus: moving draws the size along, pressing and moving draws a five-tine comb, a click that did not wander drops ink. On touch the stage has `touch-action: pan-y`: a vertical swipe scrolls the page, a finger draws only after an 8 px sideways move, and a tap that never moved drops ink. A tap never drags.
@@ -78,7 +88,7 @@ A bookbinder's palette: a warm laid-paper ground and a near-black ink by day, a 
 
 ## Shared code this edition uses
 
-`lib/scene` (session, clock, store, `SceneMonitor`, `useSceneMount`, colours), `getSiteIdentity`, the CMS loaders, the shared lab experiment, `cmdk` for the command menu. Nothing shared was changed.
+`lib/scene` (session, clock, store, `SceneMonitor`, `useSceneMount`, colours), the showcase layer (`ProjectList`, `useDragValue`, `useSectionProgress`, `SharedTransition`, `loadProjectShowcase`, `useIdleReady`), `getSiteIdentity`, the CMS loaders, the shared lab experiment, `cmdk` for the command menu. Shared code changed by this edition: only Ebru's own test in `e2e/editions.spec.ts` (it starts on home's shelf now that the index is a fan). The edition's contract and its own e2e tests are in `e2e/contract-ebru.spec.ts`.
 
 ## Budgets
 
@@ -86,14 +96,21 @@ First-load JS from `bun run budget` (production build, this branch):
 
 | Route                         | Measured | Ceiling |
 | ----------------------------- | -------- | ------- |
-| `/f/ebru`                     | 164.2 KB | 180 KB  |
-| `/f/ebru/projects`            | 164.2 KB | 180 KB  |
-| `/f/ebru/projects/[slug]`     | 169.5 KB | 180 KB  |
-| `/f/ebru/about`               | 159.7 KB | 180 KB  |
-| `/f/ebru/owner`               | 163.1 KB | 180 KB  |
-| `/f/ebru/ask`                 | 174.8 KB | 240 KB  |
-| `/f/ebru/lab/signature-field` | 161.5 KB | 170 KB  |
-| `/f/ebru/resume`              | 159.4 KB | 180 KB  |
+| `/f/ebru`                     | 164.8 KB | 180 KB  |
+| `/f/ebru/projects`            | 160.5 KB | 180 KB  |
+| `/f/ebru/projects/[slug]`     | 170.6 KB | 180 KB  |
+| `/f/ebru/about`               | 159.8 KB | 180 KB  |
+| `/f/ebru/work`                | 159.8 KB | 180 KB  |
+| `/f/ebru/now`                 | 159.8 KB | 180 KB  |
+| `/f/ebru/lab`                 | 158.9 KB | 180 KB  |
+| `/f/ebru/owner`               | 163.2 KB | 180 KB  |
+| `/f/ebru/ask`                 | 174.9 KB | 240 KB  |
+| `/f/ebru/lab/signature-field` | 161.7 KB | 170 KB  |
+| `/f/ebru/resume`              | 159.5 KB | 180 KB  |
+
+The projects index no longer loads the bath (or three.js) at all: the fan is CSS 3D, and its hand is a small idle-loaded chunk.
+
+The long-task figures below were measured before the fan and the recipe (when `/projects` still had a bath); they were not re-measured.
 
 Long tasks, headless Chromium on SwiftShader at 1440x900, three loads each, 9 s after load:
 
@@ -116,6 +133,9 @@ Three.js loads only when the bath nears the viewport, through the shared loader.
 
 ## Known limits
 
+- At its narrowest spread (the range's low end) the blades lie almost on each other and only the topmost tips can be pointed at; the arrow keys and the list still reach every one. Without script, only a blade's tip and named edge are a link.
+- The pull's capture reads the WebGL canvas the same frame it is drawn; it was checked on SwiftShader only. On a device where the bath dropped to the poster there is no pull (the button hides).
+- The recipe holds the making at operation boundaries; a step that adds many rakes (a bouquet's comb) is made as one step.
 - The bouquet now opens its arches into fans, but the gel-git's large Vs still show through at plate size; a true peacock (a second comb drawn back between the fans) is not modelled.
 - Battal stones are pressed polygons with veins in three colours, but the last-thrown stones keep a round side, and a broad (newest) stone is still large on a small plate.
 - On a slow device the monitor steps the bath to tier 1 (dye at 0.65 of the canvas), and the bath is visibly softer than the plates beside it; at the capped frame step a making also takes longer in wall time there.
