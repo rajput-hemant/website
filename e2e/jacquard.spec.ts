@@ -63,7 +63,11 @@ test.describe("card chain on short screens", () => {
 test.describe("drawdown matrix", () => {
   test("the order buttons and column headers re-sort the rows", async ({
     page,
-  }) => {
+  }, testInfo) => {
+    test.skip(
+      testInfo.project.name.startsWith("mobile"),
+      "Phones get the punched strips"
+    );
     await gotoSettled(page, "/projects");
     const table = page.locator("table[data-matrix]");
     await expect(table).toBeVisible();
@@ -94,6 +98,83 @@ test.describe("drawdown matrix", () => {
 
     await page.locator("button[data-sort=accession]").click();
     await expect.poll(() => rowNames(page)).toEqual(before);
+  });
+
+  test("all 29 ends fit at 1440, and a narrower scroller says it scrolls", async ({
+    page,
+  }, testInfo) => {
+    test.skip(testInfo.project.name.startsWith("mobile"), "Desktop table");
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await gotoSettled(page, "/projects");
+    const scroller = page.getByRole("region", {
+      name: "Drawdown, projects by technology",
+    });
+    await expect(scroller).toBeVisible();
+    await expect(scroller).toHaveAttribute("tabindex", "0");
+    const fits = () =>
+      scroller.evaluate((el) => el.scrollWidth - el.clientWidth);
+    expect(await fits()).toBeLessThanOrEqual(1);
+    await expect(scroller).toHaveAttribute("data-edges", "none");
+
+    await page.setViewportSize({ width: 800, height: 900 });
+    await expect.poll(fits).toBeGreaterThan(1);
+    await expect(scroller).toHaveAttribute("data-edges", "end");
+    await scroller.evaluate((el) => {
+      el.scrollLeft = el.scrollWidth;
+      el.dispatchEvent(new Event("scroll"));
+    });
+    await expect(scroller).toHaveAttribute("data-edges", "start");
+  });
+
+  test("pressing a filled cell names that interlacement", async ({
+    page,
+  }, testInfo) => {
+    test.skip(testInfo.project.name.startsWith("mobile"), "Desktop table");
+    await gotoSettled(page, "/projects");
+    const row = page.locator("tbody tr[data-row]").first();
+    const cell = row.locator(".cell[data-e]").first();
+    const name = (await row.getAttribute("data-name")) ?? "";
+    const tech = (await cell.getAttribute("data-tech")) ?? "";
+    const readout = page.locator("#matrix-readout");
+    await expect(async () => {
+      if (!(await readout.textContent())?.includes(" over ")) {
+        await cell.click();
+      }
+      await expect(readout).toContainText(`${name} over ${tech}`, {
+        timeout: 1_000,
+      });
+    }).toPass({ timeout: 20_000 });
+    await expect(cell).toHaveClass(/\bhit\b/);
+  });
+
+  test("phones read each project as a punched strip, sorted by tool", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await gotoSettled(page, "/projects");
+    await expect(page.locator("table[data-matrix]")).toBeHidden();
+    const strips = page.locator("[data-matrix-strips] > li");
+    const rows = await page.locator("tbody tr[data-row]").count();
+    await expect(strips).toHaveCount(rows);
+    await expect(strips.first()).toBeVisible();
+    await expect(strips.first().getByRole("link")).toBeVisible();
+    // Each strip carries every end, punched where the project uses it.
+    const ends = await page.locator("th[data-weave-end]").count();
+    await expect(strips.first().locator("[aria-hidden] > i")).toHaveCount(ends);
+
+    const select = page.locator("select[data-sort-select]");
+    await expect(select).toBeVisible();
+    const option = select.locator("option").nth(1);
+    const end = (await option.getAttribute("value")) ?? "";
+    const tech = ((await option.textContent()) ?? "").trim();
+    await expect(async () => {
+      await select.selectOption(end);
+      await expect(page.locator("[data-sort-status]")).toContainText(tech, {
+        timeout: 1_000,
+      });
+    }).toPass({ timeout: 20_000 });
+    // The first strip now uses that tool.
+    await expect(strips.first().locator(`[data-e="${end}"]`)).toHaveCount(1);
   });
 
   test("each row header links to the project's page", async ({ page }) => {
@@ -185,9 +266,48 @@ test.describe("project page", () => {
     const bands = page.locator("ol.bands > li");
     expect(await bands.count()).toBeGreaterThan(0);
     await expect(bands.first()).toContainText("Band 01");
-    await expect(
-      page.getByRole("navigation", { name: "Neighbouring cards" })
-    ).toBeVisible();
+    // The selvedge tab is as tall as its label: nothing clipped.
+    const tab = bands.first().locator(".selvedge-label");
+    const fit = await tab.evaluate((el) => {
+      const label = el.firstElementChild?.getBoundingClientRect();
+      const box = el.getBoundingClientRect();
+      return label ? box.bottom - label.bottom : -1;
+    });
+    expect(fit).toBeGreaterThanOrEqual(0);
+    const neighbours = page.getByRole("navigation", {
+      name: "Neighbouring cards",
+    });
+    await expect(neighbours).toBeVisible();
+    // The first project has no previous card: the chain says it starts here.
+    await expect(neighbours).toContainText("The chain starts here");
+  });
+
+  test("on a phone the cloth stays with the text", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await gotoSettled(page, "/projects/infinitunes");
+    const cloth = page.getByRole("complementary", {
+      name: "The cloth on the loom",
+    });
+    await page.locator("ol.bands > li").last().scrollIntoViewIfNeeded();
+    await expect
+      .poll(async () => (await cloth.boundingBox())?.y ?? -1)
+      .toBeLessThanOrEqual(1);
+    await expect(cloth.locator("[data-scene-slot]")).toBeInViewport();
+  });
+});
+
+test.describe("footer", () => {
+  test("names the owner by display name, as the header does", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/");
+    const name = (
+      (await page.locator("header a[href='/']").first().textContent()) ?? ""
+    ).trim();
+    expect(name.length).toBeGreaterThan(0);
+    await expect(page.locator("footer").first()).toContainText(
+      `© ${new Date().getFullYear()} ${name}`
+    );
   });
 });
 
@@ -210,7 +330,7 @@ test.describe("threading draft", () => {
 });
 
 test.describe("scene hint", () => {
-  test("the small Ask tile keeps the inspect hint off the rod", async ({
+  test("the inspect hint sits on one line under the cloth, off the rod", async ({
     page,
   }) => {
     await gotoSettled(page, "/ask");
@@ -221,10 +341,18 @@ test.describe("scene hint", () => {
       .locator("[data-scene-live]")
       .waitFor({ timeout: 10_000 })
       .catch(() => undefined);
-    const hint = slot.locator("[data-inspect-hint]");
-    // The hint only exists once the live cloth can be turned; when it does
-    // on this small tile, it is not shown over the cloth.
-    if ((await hint.count()) > 0) await expect(hint).toBeHidden();
+    // The hint only exists once the live cloth can be turned, and then on
+    // its own line under the cloth, never over it.
+    await expect(slot.locator("[data-inspect-hint]")).toHaveCount(0);
+    const hint = page.locator("[data-scene-hint] [data-inspect-hint]");
+    if ((await hint.count()) > 0) {
+      const line = await hint.boundingBox();
+      const tile = await slot.boundingBox();
+      expect(line?.y ?? 0).toBeGreaterThanOrEqual(
+        (tile?.y ?? 0) + (tile?.height ?? 0) - 1
+      );
+      expect(line?.height ?? 0).toBeLessThan(24);
+    }
     const box = await slot.boundingBox();
     expect(box?.width ?? 0).toBeLessThan(240);
   });
