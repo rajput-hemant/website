@@ -21,6 +21,8 @@ export const { mountScene, enableTilt } = createSessionScene({
   // MSAA on phones too: without it the display's 672 dots shimmer into a
   // moire at DPR 1, and the scene sleeps whenever nothing moves.
   antialias: "always",
+  // An idle page runs no frame callback at all.
+  sleepWhenIdle: true,
   viewport: { zIndex: 10, transitionName: "unit-canvas" },
   bindInput: (host) => {
     const offHover = bindDragInput(host, HOVER);
