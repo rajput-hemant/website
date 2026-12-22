@@ -105,11 +105,15 @@ export function pull(
 /** A band across the middle of the bath: an endpaper strip. */
 export const BAND: Crop = { x0: 0, y0: 0.2, x1: 2, y1: 0.8 };
 
-export type CropName = "wide" | "tall" | "square" | "band";
+/** A narrow upright strip through the middle: a blade of the fan deck. */
+export const BLADE: Crop = { x0: 0.88, y0: 0, x1: 1.12, y1: 1 };
+
+export type CropName = "wide" | "tall" | "square" | "band" | "blade";
 
 export const CROPS: Record<CropName, Crop> = {
   wide: WHOLE,
   tall: TALL,
   square: SQUARE,
   band: BAND,
+  blade: BLADE,
 };

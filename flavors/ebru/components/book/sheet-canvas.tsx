@@ -55,7 +55,7 @@ export function SheetCanvas({
     let gone = false;
     unpulled.set(canvas, { pull, crop });
     const queue = () => {
-      const width = canvas.getBoundingClientRect().width;
+      const width = canvas.offsetWidth;
       if (!width || (painted && width < painted * 1.25)) return;
       painted = width;
       unpulled.delete(canvas);

@@ -64,7 +64,12 @@ let idleTimer: ReturnType<typeof setTimeout> | null = null;
 function sheetOf(text: string): Sheet | null {
   if (sheets.has(text)) return sheets.get(text) ?? null;
   const p = decodePull(text);
-  const sheet = p ? sheetFor(p.source, p.index, p.latest) : null;
+  const whole = p ? sheetFor(p.source, p.index, p.latest) : null;
+  // A recipe's test tile: the sheet made only so far.
+  const sheet =
+    whole && p?.upTo !== undefined
+      ? { ...whole, ops: whole.ops.slice(0, p.upTo) }
+      : whole;
   sheets.set(text, sheet);
   return sheet;
 }
@@ -325,7 +330,11 @@ const SCRIPT_MAX = 420;
 const GPU_MAX = 1600;
 
 /** The pull's size in pixels for a canvas of `rect` at `most` a side. */
-function sizeFor(rect: DOMRect, dpr: number, most: number) {
+function sizeFor(
+  rect: { width: number; height: number },
+  dpr: number,
+  most: number
+) {
   const scale = Math.min(dpr, most / Math.max(rect.width, rect.height));
   return {
     w: Math.max(1, Math.round(rect.width * scale)),
@@ -337,7 +346,12 @@ function sizeFor(rect: DOMRect, dpr: number, most: number) {
 function begin(job: Job, script = false): Pulling | null {
   const sheet = sheetOf(job.pull);
   if (!sheet || !job.canvas.isConnected) return null;
-  const rect = job.canvas.getBoundingClientRect();
+  // The canvas's own box, not its bounds on screen: a sheet on a fan
+  // blade is turned, and its turned bounds are wider than it is.
+  const rect = {
+    width: job.canvas.offsetWidth,
+    height: job.canvas.offsetHeight,
+  };
   if (!rect.width || !rect.height) return null;
   const g = script ? null : makeGpu();
   const { w, h } = g
