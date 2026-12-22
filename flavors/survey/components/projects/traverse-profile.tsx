@@ -1,5 +1,9 @@
 import type { Relief, Site } from "@/flavors/survey/lib/relief";
-import { traverseProfile } from "@/flavors/survey/lib/traverse";
+import {
+  traverseLandmarks,
+  traverseProfile,
+  traverseSkyline,
+} from "@/flavors/survey/lib/traverse";
 
 const W = 1000;
 const H = 72;
@@ -11,10 +15,13 @@ export type Station = { id: string; label: string };
 /**
  * The traverse strip: the real ground walking north from the site up its
  * year's column (level on the lowland, rising where roles ran that year),
- * with the report's parts as numbered stations along it. Each station is a
+ * the skyline within two years either side behind it (dashed), and what the
+ * walk passes lettered over it: the year's other sites, the boundary with
+ * employment, the crest of any role it climbs; and the report's parts as
+ * numbered stations along it. Each station is a
  * link to its part, so the strip is a table of contents with no script;
  * the traverse instrument adds a walker that follows the reading and a
- * slider that walks it.
+ * drag along the strip that walks it.
  */
 export function TraverseProfile({
   relief,
@@ -35,11 +42,49 @@ export function TraverseProfile({
     .join("");
   const at = (i: number) =>
     stations.length < 2 ? 0 : i / (stations.length - 1);
+  const sky = traverseSkyline(relief, site)
+    .map(
+      (g, i) => `${i ? "L" : "M"}${(g.t * W).toFixed(1)} ${y(g.h).toFixed(1)}`
+    )
+    .join("");
+  // Lettered only where there is room, the boundary first; a crowded mark
+  // keeps its tick.
+  const landmarks = traverseLandmarks(relief, site);
+  const lettered: number[] = [];
+  for (const m of [...landmarks].sort(
+    (a, b) => Number(b.kind === "boundary") - Number(a.kind === "boundary")
+  )) {
+    if (m.t < 0.93 && lettered.every((t) => Math.abs(t - m.t) > 0.08)) {
+      lettered.push(m.t);
+    }
+  }
+  const marks = landmarks.map((m) => ({
+    ...m,
+    lettered: lettered.includes(m.t),
+  }));
   const heightOn = (t: number) =>
     ground[Math.round(t * (ground.length - 1))]?.h ?? 0;
 
   return (
     <nav aria-label="Stations on the traverse" className="w-full px-5">
+      <div aria-hidden className="relative h-5">
+        {marks.map((m) =>
+          m.lettered ? (
+            <span
+              key={`${m.kind}-${m.label}`}
+              className={
+                m.kind === "boundary"
+                  ? "caps absolute top-0 -translate-x-1/2 text-ink-faint"
+                  : // On a phone only the boundary is lettered; the ticks stay.
+                    "absolute top-0 -translate-x-1/2 font-serif text-sm whitespace-nowrap text-ink-soft italic max-sm:hidden"
+              }
+              style={{ left: `${m.t * 100}%` }}
+            >
+              {m.label}
+            </span>
+          ) : null
+        )}
+      </div>
       <div className="relative">
         <svg
           aria-hidden
@@ -47,7 +92,31 @@ export function TraverseProfile({
           preserveAspectRatio="none"
           className="block h-14 w-full overflow-visible"
         >
+          <path d={`${sky}L${W} ${BASE}L0 ${BASE}Z`} className="fill-tint-1" />
+          <path
+            d={sky}
+            className="fill-none stroke-contour/60"
+            strokeWidth="1"
+            strokeDasharray="3 3"
+            vectorEffect="non-scaling-stroke"
+          />
           <path d={`${line}L${W} ${BASE}L0 ${BASE}Z`} className="fill-tint-3" />
+          {marks.map((m) => (
+            <path
+              key={`${m.kind}-${m.label}`}
+              d={`M${(m.t * W).toFixed(1)} ${m.kind === "boundary" ? 0 : 20}V${BASE}`}
+              className={
+                m.kind === "boundary"
+                  ? "stroke-ink-soft"
+                  : m.kind === "site"
+                    ? "stroke-ink-faint"
+                    : "stroke-contour"
+              }
+              strokeWidth="1"
+              strokeDasharray={m.kind === "boundary" ? "6 4" : "2 3"}
+              vectorEffect="non-scaling-stroke"
+            />
+          ))}
           <path
             d={line}
             className="fill-none stroke-contour"
