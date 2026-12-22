@@ -115,7 +115,9 @@ export function NetworkSection({
         title={
           <>
             Experience network{" "}
-            <span className="font-medium text-on-sign-soft">{since} to now</span>
+            <span className="font-medium text-on-sign-soft">
+              {since} to now
+            </span>
           </>
         }
         aside={
