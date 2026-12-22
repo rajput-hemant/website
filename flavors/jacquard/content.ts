@@ -11,8 +11,8 @@ export type Card = NavItem & {
 
 /**
  * The card chain: a Jacquard loom reads one punched card per pick, and this
- * site reads one card per page. The header shows cards 2 to 5; the rest are
- * in the footer and ⌘K.
+ * site reads one card per page. Every card is in the card chain, the
+ * Primary nav (`components/site/card-chain.tsx`).
  */
 export const cards: readonly Card[] = [
   { href: "/", label: "Home", n: 1, job: "Sample book", key: "h" },
@@ -26,6 +26,3 @@ export const cards: readonly Card[] = [
 ];
 
 export const CARD_COUNT = cards.length;
-
-/** Primary navigation, in display order. */
-export const nav = cards.slice(1, 5);

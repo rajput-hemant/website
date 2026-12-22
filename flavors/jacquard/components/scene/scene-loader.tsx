@@ -36,7 +36,7 @@ export function SceneLoader({ route }: { route: SceneRoute }) {
       />
       <InspectHint
         target={hostRef}
-        className="pointer-events-none absolute top-0 left-1/2 z-10 m-0 -translate-x-1/2 rounded-full bg-ground/85 px-3 py-1 label whitespace-nowrap"
+        className="pointer-events-none absolute top-0 left-1/2 z-10 m-0 w-max max-w-full -translate-x-1/2 rounded-[2px] bg-ground/85 px-3 py-1 text-center label"
       />
     </div>
   );

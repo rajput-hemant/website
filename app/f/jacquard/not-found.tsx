@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { PunchedCard } from "@/flavors/jacquard/components/site/card-head";
 import { Page } from "@/flavors/jacquard/components/site/page";
 import { SceneSlot } from "@/flavors/jacquard/components/site/scene-slot";
 import { Container } from "@/flavors/jacquard/components/ui/container";
@@ -15,7 +16,10 @@ export const metadata: Metadata = {
   robots: { index: false },
 };
 
-/** A 404 as a broken end: one warp thread snapped and hanging, with every card in the chain listed. */
+/**
+ * A 404 as a broken end: one warp thread snapped and hanging, the address
+ * read as a blank card (no row in the drawdown), and every card in the chain.
+ */
 export default async function NotFound() {
   const draft = buildDraft(await getProjects());
   return (
@@ -27,6 +31,16 @@ export default async function NotFound() {
           <p className="mt-7 max-w-[40ch] text-lead font-medium text-ink-soft">
             There is no page at this address. Every card in the chain is below.
           </p>
+          <figure className="mt-10">
+            <PunchedCard
+              holes={draft.ends.map(() => ({ on: false }))}
+              className="max-w-xl"
+            />
+            <figcaption className="mt-3 label">
+              This address: a card with no holes punched, so no pick in the
+              drawdown
+            </figcaption>
+          </figure>
           <nav aria-label="Cards" className="mt-10">
             <ul className="grid border-t border-rule-strong sm:grid-cols-2 sm:gap-x-8">
               {cards.map((card) => (
@@ -47,7 +61,7 @@ export default async function NotFound() {
           route="notfound"
           weave={draftWeave(draft)}
           caption="One end snapped, hanging where the page should be."
-          className="mx-auto w-full max-w-[20rem] lg:max-w-none"
+          className="w-full max-w-[20rem] lg:max-w-none"
         />
       </Container>
     </Page>

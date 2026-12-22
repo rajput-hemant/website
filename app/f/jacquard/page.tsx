@@ -4,9 +4,9 @@ import { WeaveFocus } from "@/flavors/jacquard/components/draft/weave-focus";
 import { Hero } from "@/flavors/jacquard/components/home/hero";
 import { OnTheLoom } from "@/flavors/jacquard/components/home/on-the-loom";
 import { SwatchCard } from "@/flavors/jacquard/components/projects/swatch-card";
+import { BandHead } from "@/flavors/jacquard/components/site/band-head";
 import { Page } from "@/flavors/jacquard/components/site/page";
 import { Container } from "@/flavors/jacquard/components/ui/container";
-import { SectionHead } from "@/flavors/jacquard/components/ui/section-head";
 import { Threads } from "@/flavors/jacquard/components/work/threads";
 import { summarize } from "@/flavors/jacquard/lib/focus";
 import { count } from "@/flavors/jacquard/lib/text";
@@ -68,7 +68,8 @@ export default async function HomePage() {
         aria-labelledby="threads-heading"
         className="mt-section"
       >
-        <SectionHead
+        <BandHead
+          band={1}
           id="threads-heading"
           title="Experience"
           aside={`${count(loom.rows.length, "role")} · ${count(loom.threads, "thread")} · ${loom.from} to now`}
@@ -93,7 +94,8 @@ export default async function HomePage() {
         aria-labelledby="projects-heading"
         className="mt-section"
       >
-        <SectionHead
+        <BandHead
+          band={2}
           id="projects-heading"
           title="Selected projects"
           aside={`Swatch book · ${selected.length} of ${projects.length}`}

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { NowItem } from "@/flavors/jacquard/components/now/now-item";
-import { SectionHead } from "@/flavors/jacquard/components/ui/section-head";
+import { BandHead } from "@/flavors/jacquard/components/site/band-head";
 
 import { askEntryHref } from "@/lib/ask/format";
 import type { Now, Question } from "@/lib/data/types";
@@ -17,7 +17,8 @@ export function OnTheLoom({
 }) {
   return (
     <section aria-labelledby="loom-heading">
-      <SectionHead
+      <BandHead
+        band={3}
         id="loom-heading"
         title="On the loom"
         aside={`Loom log · updated ${formatDate(now.updatedAt)}`}

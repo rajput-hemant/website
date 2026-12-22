@@ -74,6 +74,8 @@
   --text-name--line-height: 0.9;
 
   --spacing-gutter: clamp(1rem, 0.1rem + 3.6vw, 3rem);
+  /* The card chain's rail down the left edge, on wide screens. */
+  --spacing-rail: 6.75rem;
   --spacing-section: clamp(5rem, 3rem + 5vw, 7.5rem);
 
   /* A strong ease-out for UI, and the shuttle's throw. */
@@ -318,6 +320,146 @@
     fill: var(--y);
   }
 
+  /* The drawdown matrix: the same focus rules, drawn in HTML squares. */
+  .matrix .cell {
+    background:
+      repeating-linear-gradient(
+        115deg,
+        rgb(255 255 255 / 0.2) 0 2px,
+        transparent 2px 5px
+      ),
+      var(--y);
+  }
+
+  .matrix tbody tr > * {
+    transition: background-color 200ms var(--ease-out);
+  }
+
+  .matrix tbody tr[data-on] > *,
+  .matrix tbody tr:focus-within > * {
+    background-color: var(--color-panel);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .matrix tbody tr:hover > * {
+      background-color: var(--color-panel);
+    }
+  }
+
+  .matrix .end-head[aria-pressed="true"] .yarn {
+    height: 0.75rem;
+  }
+
+  /* The project page's bands: the one being read takes the madder selvedge. */
+  .band .selvedge-label {
+    transition: background-color 200ms var(--ease-out);
+  }
+
+  .band[data-current] .selvedge-label {
+    background: var(--color-madder);
+    color: var(--color-ground);
+  }
+
+  .band-gauge i {
+    scale: var(--read, 0) 1;
+    transition: scale 200ms var(--ease-out);
+  }
+
+  /* About's threading draft: four blocks, and what a role or skill lifts. */
+  .loom-draft .lift {
+    transition: opacity 200ms var(--ease-out);
+  }
+
+  .loom-draft .thread,
+  .loom-draft .down {
+    fill: var(--y);
+  }
+
+  .loom-draft .tie {
+    fill: var(--color-ink);
+  }
+
+  .loom-draft .treadle {
+    fill: var(--color-madder);
+  }
+
+  .loom-draft[data-lifting] .lift:not(.hot) {
+    opacity: 0.18;
+  }
+
+  .loom-draft .lift-name {
+    cursor: default;
+  }
+
+  /* /work's thread strip: the band being read is thick, the rest fine. */
+  .thread-strip .strip-band {
+    transition:
+      height 240ms var(--ease-out),
+      opacity 240ms var(--ease-out);
+  }
+
+  .thread-strip[data-reading] .strip-row:not([data-current]) .strip-band {
+    opacity: 0.35;
+  }
+
+  .thread-strip .strip-row[data-current] .strip-band {
+    height: 7px;
+  }
+
+  .thread-strip .strip-row[data-current] .strip-name {
+    color: var(--color-ink);
+  }
+
+  .thread-strip .scrubber {
+    left: 100%;
+    opacity: 0;
+    transition:
+      left 200ms var(--ease-out),
+      opacity 200ms var(--ease-out);
+  }
+
+  .thread-strip[data-reading] .scrubber {
+    opacity: 1;
+  }
+
+  /* A float: a category's yarn over `--up` ends, under `--down`, repeated. */
+  .float {
+    --cell: 5px;
+    background: repeating-linear-gradient(
+      90deg,
+      var(--y) 0 calc(var(--up) * var(--cell) - 1px),
+      transparent calc(var(--up) * var(--cell) - 1px)
+        calc((var(--up) + var(--down)) * var(--cell))
+    );
+    border-radius: 1px;
+  }
+
+  /* A trial loom's warp, running from the beam down into the piece. */
+  .trial-warp {
+    background: repeating-linear-gradient(
+      90deg,
+      var(--color-ink-faint) 0 1px,
+      transparent 1px 7px
+    );
+    opacity: 0.55;
+  }
+
+  /* The sampler board: answered samplers carry a woad stitched border. */
+  .sampler[data-answered]::after {
+    content: "";
+    position: absolute;
+    inset: 5px;
+    border: 1.5px dashed var(--color-woad);
+    border-radius: 2px;
+    pointer-events: none;
+    opacity: 0.7;
+  }
+
+  [data-motion="off"] .sampler,
+  .sampler:focus-within {
+    rotate: 0deg !important;
+  }
+
   /* A swatch: the project's twill, every end dimmed but the one in focus. */
   .swatch {
     /* The yarns on the cloth are spun brighter than the page's dyes. */
@@ -336,6 +478,134 @@
   .swatch[data-focus] .end:not(.on) {
     fill: var(--color-cloth-dim);
   }
+}
+
+/*
+ * The card chain (components/site/card-chain.tsx): one punched card per
+ * page. On wide screens the chain hangs down the left rail and advances so
+ * the current card sits at the reading cylinder; the rest bend away round
+ * it. Holes punched through show the ground; blanks are faint outlines.
+ */
+.card-chain .hole {
+  fill: none;
+  stroke: var(--color-rule-strong);
+  stroke-width: 0.8;
+}
+
+.card-chain .hole.punched,
+.card-chain .hole.lace {
+  fill: var(--color-ground);
+  stroke: var(--color-ink-faint);
+}
+
+.card-chain [aria-current="page"] .hole.punched {
+  fill: var(--color-madder);
+  stroke: var(--color-madder);
+}
+
+.card-chain .punch-card {
+  position: relative;
+  transition:
+    translate 450ms var(--ease-out),
+    box-shadow 200ms var(--ease-out),
+    border-color 200ms var(--ease-out);
+}
+
+.card-chain .punch-card[aria-current="page"] {
+  border-color: var(--color-madder);
+  box-shadow:
+    inset 3px 0 0 var(--color-madder),
+    var(--shadow-card);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .card-chain .punch-card:hover {
+    border-color: var(--color-ink-soft);
+  }
+}
+
+@media (width >= 64rem) {
+  .card-chain {
+    container-type: size;
+  }
+
+  .card-chain .chain {
+    --c: 3.375rem;
+    perspective: 520px;
+    perspective-origin: 50% calc((var(--at) + 0.5) * var(--c));
+    translate: 0
+      clamp(
+        calc(-50cqh + 2.25rem),
+        calc(-1 * (var(--at) + 0.5) * var(--c)),
+        calc(50cqh - var(--n) * var(--c) - 0.75rem)
+      );
+    transition: translate 520ms var(--ease-out);
+  }
+
+  .card-chain .card-slot {
+    height: var(--c);
+    padding-block: 0.0625rem;
+    transform-origin: 50% 50%;
+    transform: rotateX(clamp(-26deg, calc(var(--d) * -6deg), 26deg))
+      translateZ(calc(min(max(var(--d), -1 * var(--d)), 4) * -4px));
+    transition: transform 520ms var(--ease-out);
+  }
+
+  /* The lacing cord runs through both lacing holes of every card. */
+  .card-chain .punch-card::before,
+  .card-chain .punch-card::after {
+    content: "";
+    position: absolute;
+    top: -2px;
+    bottom: -2px;
+    width: 1.5px;
+    background: var(--color-walnut);
+    opacity: 0.7;
+  }
+
+  .card-chain .punch-card {
+    padding-inline: 1rem;
+  }
+
+  .card-chain .punch-card::before {
+    left: 0.4rem;
+  }
+
+  .card-chain .punch-card::after {
+    right: 0.4rem;
+  }
+
+  .card-chain .punch-card[aria-current="page"] {
+    translate: 0.55rem 0;
+  }
+
+  .card-chain .cylinder {
+    background: linear-gradient(
+      90deg,
+      var(--color-rule-strong),
+      var(--color-ink-soft) 60%,
+      var(--color-rule-strong)
+    );
+  }
+}
+
+[data-motion="off"] .card-chain .chain,
+[data-motion="off"] .card-chain .card-slot,
+[data-motion="off"] .card-chain .punch-card {
+  transition: none;
+}
+
+::view-transition-group(card-chain) {
+  animation: none;
+  z-index: 100;
+}
+
+::view-transition-old(card-chain) {
+  display: none;
+}
+
+::view-transition-new(card-chain) {
+  animation: none;
 }
 
 /*
