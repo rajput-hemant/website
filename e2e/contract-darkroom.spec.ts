@@ -72,7 +72,47 @@ test.describe("darkroom showcase", () => {
     ).toHaveAttribute("aria-pressed", "true");
     await page.locator("[data-project][id] .frame-link").first().tap();
     await expect(page).toHaveURL(/\/projects$/);
+    const notes = page.getByRole("complementary", { name: "Under the loupe" });
+    await expect(notes).toContainText("Under the glass");
     await expect(page.getByRole("link", { name: /Print it up/ })).toBeVisible();
+  });
+
+  test("the loupe is picked up above the sheet, not under it", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, "the touch path");
+    await gotoSettled(page, "/projects");
+    const button = page.getByRole("button", { name: /Pick up the loupe/ });
+    await expect(button).toBeVisible();
+    const pick = await button.boundingBox();
+    const sheet = await page.locator(".sheet-paper").first().boundingBox();
+    expect(pick && sheet && pick.y + pick.height <= sheet.y).toBe(true);
+  });
+
+  test("the notes show a frame before one is under the glass", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/projects");
+    const notes = page.getByRole("complementary", { name: "Under the loupe" });
+    await expect(notes).toContainText("On top of the pile");
+    await expect(notes.getByRole("link", { name: /Print it up/ })).toHaveCount(
+      1
+    );
+  });
+
+  test("the contact sheet is printed large on a wide screen", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "a wide-screen measure");
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await gotoSettled(page, "/projects");
+    const frame = await page
+      .locator("[data-project][id]")
+      .first()
+      .boundingBox();
+    expect(frame?.width ?? 0).toBeGreaterThan(190);
   });
 
   test("wax circles one status and leaves the rest pale", async ({ page }) => {
@@ -107,6 +147,41 @@ test.describe("darkroom showcase", () => {
     const last = strip.getByRole("link").last();
     await last.click();
     await expect(last).toHaveAttribute("aria-current", "step");
+  });
+
+  test("the test strip always steps five exposures", async ({ page }) => {
+    await gotoSettled(page, "/projects/calculator");
+    const strip = page.getByRole("navigation", { name: "Exposures" });
+    await expect(strip.locator(".test-step")).toHaveCount(5);
+    // Every link lands on something on the page; nothing is made up.
+    for (const href of await strip
+      .getByRole("link")
+      .evaluateAll((links) => links.map((a) => a.getAttribute("href")))) {
+      await expect(page.locator(href ?? "#missing")).toHaveCount(1);
+    }
+  });
+
+  test("the drying line hangs type prints, and the shelf holds bottles", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/now");
+    const prints = page.locator(".now-print");
+    expect(await prints.count()).toBeGreaterThan(0);
+    await expect(prints.first()).not.toBeEmpty();
+    await gotoSettled(page, "/about");
+    const bottles = page.locator(".shelf-row .bottle");
+    expect(await bottles.count()).toBeGreaterThan(3);
+    await expect(bottles.first().locator(".bottle-label")).not.toBeEmpty();
+  });
+
+  test("home shows the tray in the first view", async ({ page }) => {
+    await gotoSettled(page, "/");
+    const slot = page
+      .getByRole("region", { name: "The sink" })
+      .locator("[data-scene-slot]");
+    const box = await slot.boundingBox();
+    const height = page.viewportSize()?.height ?? 0;
+    expect(box && box.y < height * 0.8).toBe(true);
   });
 
   test("about files each period of life in its own pocket", async ({
