@@ -45,7 +45,11 @@ export default async function AskPage() {
           lede="Curious about something I built, how I work, or anything else? Pin a question to the board, or answer one already there."
           facts={[
             `${count(total, "question")} pinned`,
-            <a key="rss" href="/ask/feed.xml" className="thread-link">
+            <a
+              key="rss"
+              href="/ask/feed.xml"
+              className="thread-link inline-flex min-h-6 items-center"
+            >
               RSS feed
             </a>,
           ]}

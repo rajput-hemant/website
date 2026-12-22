@@ -55,6 +55,7 @@ uniform float uIds;
 uniform float uBroken;
 uniform vec3 uWeft;
 uniform vec3 uWarp;
+uniform vec3 uLoose;
 uniform vec3 uLabel;
 uniform vec3 uYarn[5];
 uniform vec3 uSky;
@@ -96,7 +97,8 @@ void main() {
   if (row > uWoven) {
     // Below the fell: bare warp, not woven yet.
     if (f.x < 0.22 || f.x > 0.78) discard;
-    color = uWarp * (0.75 + 0.25 * sin(3.14159 * f.x));
+    // In its own colour, so by night it still reads against the indigo.
+    color = uLoose * (0.75 + 0.25 * sin(3.14159 * f.x));
   } else if (id >= 0.0 && gl_FrontFacing) {
     float hot = texture2D(uHot, vec2((id + 0.5) / uIds, 0.5)).r;
     // Dyed cloth carries its yarns at rest and dims the rest under a pointer;
@@ -119,7 +121,8 @@ void main() {
 
   // The sewn label near the hem, stitched round its edge.
   vec2 l = (vUv - vec2(0.62, 0.06)) / vec2(0.26, 0.055);
-  if (l.x > 0.0 && l.x < 1.0 && l.y > 0.0 && l.y < 1.0) {
+  // Only once the cloth is woven that far: no label floating on bare warp.
+  if (row <= uWoven && l.x > 0.0 && l.x < 1.0 && l.y > 0.0 && l.y < 1.0) {
     color = uLabel;
     vec2 e = min(l, 1.0 - l) * vec2(0.26, 0.055) * 100.0;
     float edge = min(e.x, e.y);

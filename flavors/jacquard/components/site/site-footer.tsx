@@ -13,7 +13,7 @@ const more = cards.filter((c) => ["/now", "/ask", "/resume"].includes(c.href));
 const SOCIAL = new Set(["GitHub", "LinkedIn"]);
 
 const linkClass =
-  "inline-flex min-h-11 items-center text-sm text-ink-soft transition-colors duration-(--duration-ui) ease-out fine:hover:text-madder";
+  "inline-flex min-h-11 min-w-6 items-center justify-center text-sm text-ink-soft transition-colors duration-(--duration-ui) ease-out fine:hover:text-madder";
 
 /** The foot of the book: the address, the other cards, and the maker's mark. */
 export async function SiteFooter() {
@@ -69,7 +69,7 @@ export async function SiteFooter() {
       </div>
       <div className="mt-4 flex flex-wrap items-center justify-between gap-x-8 gap-y-1 border-t border-rule pt-3 label">
         <p>
-          © {new Date().getFullYear()} {site.handle} &nbsp;/&nbsp; Woven in{" "}
+          © {new Date().getFullYear()} {site.name} &nbsp;/&nbsp; Woven in{" "}
           {place}. Set in Tenor Sans, Hanken Grotesk and Chivo Mono.
         </p>
         <div className="flex flex-wrap items-center gap-x-8">

@@ -346,6 +346,22 @@
     }
   }
 
+  /* A pressed cell: the one interlacement named in the readout. */
+  .matrix .cell.hit {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+
+  .matrix .cell {
+    cursor: pointer;
+  }
+
+  /* The drawdown's scroller fades its right edge while columns still lie
+     beyond it. The left needs none: the sticky project column covers it. */
+  .matrix-scroll:is([data-edges="end"], [data-edges="both"]) {
+    mask-image: linear-gradient(90deg, #000 calc(100% - 3rem), transparent);
+  }
+
   .matrix .end-head[aria-pressed="true"] .yarn {
     height: 0.75rem;
   }
@@ -546,8 +562,14 @@
     height: var(--c);
     padding-block: 0.0625rem;
     transform-origin: 50% 50%;
-    transform: rotateX(clamp(-26deg, calc(var(--d) * -6deg), 26deg))
-      translateZ(calc(min(max(var(--d), -1 * var(--d)), 4) * -4px));
+    /* Every card stays flat and full size, readable at any distance from
+       the cylinder: the chain's turn is in the lacing, each card stepped a
+       little further out and back the further it hangs from the current
+       one, never tipped away from the reader. */
+    transform: translateX(
+        calc(min(max(var(--d), -1 * var(--d)), 4) * -0.125rem)
+      )
+      translateZ(calc(min(max(var(--d), -1 * var(--d)), 4) * -3px));
     transition: transform 520ms var(--ease-out);
   }
 
@@ -564,7 +586,7 @@
   }
 
   .card-chain .punch-card {
-    padding-inline: 1rem;
+    padding-inline: 0.75rem;
   }
 
   .card-chain .punch-card::before {

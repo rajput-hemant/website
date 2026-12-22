@@ -116,13 +116,13 @@ export default async function AboutPage() {
                 key={treadle.role.id}
                 data-lift-row={r}
                 data-scene-item={`role:${treadle.role.id}`}
-                className="grid grid-cols-[2.25rem_minmax(0,1fr)] items-baseline border-b border-rule py-2.5"
+                className="grid grid-cols-[2.25rem_minmax(0,1fr)] items-baseline border-b border-rule py-2"
               >
                 <span className="label">{pad2(r + 1)}</span>
                 <span className="min-w-0 text-sm leading-snug">
                   <Link
                     href={`/work#${treadle.role.id}`}
-                    className="thread-link font-medium"
+                    className="thread-link inline-flex min-h-6 min-w-6 items-center font-medium"
                   >
                     {treadle.role.company}
                   </Link>

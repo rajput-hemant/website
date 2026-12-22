@@ -162,8 +162,8 @@ export function Composer({
             {owner ? (
               <p className="min-w-0 flex-1 pl-2 text-sm text-ink-soft sm:pl-0">
                 Replying as{" "}
-                <b className="font-semibold text-ink">{site.handle}</b>,
-                published at once
+                <b className="font-semibold text-ink">{site.name}</b>, published
+                at once
               </p>
             ) : (
               <div className="min-w-0 flex-1 basis-40">
