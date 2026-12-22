@@ -41,7 +41,7 @@ export default function NotFound() {
             className="mt-8 h-16 w-full"
             poster={<TargetsPoster />}
           />
-          <nav aria-label="Sheets" className="mt-4">
+          <nav aria-label="All sheets" className="mt-4">
             <ul className="grid border-t-2 border-ink sm:grid-cols-2 sm:gap-x-6">
               {sheets.map((sheet, i) => (
                 <li key={sheet.href} data-scene-item={`${ITEM.sheet}:${i}`}>

@@ -73,22 +73,135 @@ test.describe("press edition", () => {
     ).toBeChecked();
   });
 
-  test("the loupe moves by keyboard and goes away on Escape", async ({
+  test("the loupe opens on screen, stays there, and draws no stray plates", async ({
     page,
   }) => {
     await gotoSettled(page, `/projects/${first?.slug ?? ""}`);
+    const inView = async () => {
+      const box = await lens.boundingBox();
+      const size = page.viewportSize();
+      if (!box || !size) return false;
+      // A pixel of slack: the lens sits on fractional pixels.
+      return (
+        box.y >= -1 &&
+        box.y + box.height <= size.height + 1 &&
+        box.x >= -1 &&
+        box.x + box.width <= size.width + 1
+      );
+    };
     const toggle = page.getByRole("button", { name: "Loupe" });
+    const lens = page.locator("[data-lens]");
+    await toggle.scrollIntoViewIfNeeded();
     await toggle.click();
     await expect(toggle).toHaveAttribute("aria-pressed", "true");
-    const lens = page.locator("[data-lens]");
     await expect(lens).toBeFocused();
+    await expect.poll(inView).toBe(true);
+
+    // The magnified copy is decorative: the scene must not track its plates.
+    await expect(page.locator('[data-scene-view="press-plates"]')).toHaveCount(
+      1
+    );
+    await expect(lens.locator("[data-scene-view], [id]")).toHaveCount(0);
+
     const before = await lens.boundingBox();
     await lens.press("Shift+ArrowRight");
     const after = await lens.boundingBox();
     expect((after?.x ?? 0) - (before?.x ?? 0)).toBeGreaterThan(0);
+    // Walked down the whole proof by key, it keeps itself in view.
+    for (let i = 0; i < 12; i++) await lens.press("Shift+ArrowDown");
+    await expect.poll(inView).toBe(true);
     await lens.press("Escape");
     await expect(lens).toHaveCount(0);
     await expect(toggle).toBeFocused();
+  });
+
+  test("Escape after a drag still puts the loupe away and refocuses its button", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "A mouse drag");
+    await gotoSettled(page, `/projects/${first?.slug ?? ""}`);
+    const toggle = page.getByRole("button", { name: "Loupe" });
+    await toggle.click();
+    const lens = page.locator("[data-lens]");
+    const box = await lens.boundingBox();
+    if (!box) throw new Error("no lens");
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2 + 40, box.y + box.height / 2, {
+      steps: 4,
+    });
+    await page.mouse.up();
+    await page.mouse.click(5, 5);
+    await page.keyboard.press("Escape");
+    await expect(lens).toHaveCount(0);
+    await expect(toggle).toBeFocused();
+  });
+
+  test("each plate key gives the named tools a different reading", async ({
+    page,
+  }) => {
+    await gotoSettled(page, `/projects/${first?.slug ?? ""}`);
+    const words = page.locator(".proof-note .proof-word");
+    expect(await words.count()).toBeGreaterThan(0);
+    await expect(page.getByRole("button", { name: "Loupe" })).toBeVisible();
+    const reading = () =>
+      words.evaluateAll((els) =>
+        els
+          .map((el) => {
+            const s = getComputedStyle(el);
+            return `${s.color}/${s.fontWeight}/${s.getPropertyValue("--band")}`;
+          })
+          .join("|")
+      );
+    const both = await reading();
+    await page.locator("body").press("1");
+    const p1 = await reading();
+    await page.locator("body").press("2");
+    const p2 = await reading();
+    expect(p1).not.toBe(both);
+    expect(p2).not.toBe(both);
+    expect(p2).not.toBe(p1);
+  });
+
+  test("on a phone the page art never prints over a title or tagline", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await gotoSettled(page, "/projects");
+    const clash = () =>
+      page.locator("#imposed > li").evaluateAll((items) => {
+        const hit = (a: DOMRect, b: DOMRect) =>
+          a.width > 0 &&
+          b.width > 0 &&
+          a.left < b.right &&
+          b.left < a.right &&
+          a.top < b.bottom &&
+          b.top < a.bottom;
+        const out: string[] = [];
+        for (const li of items) {
+          const art = [".imposed-initial", ".imposed-rules"]
+            .map((sel) => li.querySelector(sel)?.getBoundingClientRect())
+            .filter((r): r is DOMRect => r !== undefined);
+          const text = [".imposed-name", ".imposed-tagline"]
+            .map((sel) => li.querySelector(sel)?.getBoundingClientRect())
+            .filter((r): r is DOMRect => r !== undefined);
+          if (art.some((a) => text.some((t) => hit(a, t))))
+            out.push(li.getAttribute("data-slug") ?? "?");
+        }
+        return out;
+      });
+    expect(await clash()).toEqual([]);
+    await page.getByRole("button", { name: "Fold the sheet" }).click();
+    await expect(page.locator("[data-folded]")).toHaveCount(1);
+    await expect.poll(clash).toEqual([]);
+  });
+
+  test("the margin never prints a dev address", async ({ page }) => {
+    await gotoSettled(page, "/");
+    await expect(page.locator("body")).not.toContainText(
+      /localhost|127\.0\.0\.1/i
+    );
   });
 
   test("titles name the sheet", async ({ page }) => {

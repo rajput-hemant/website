@@ -20,13 +20,9 @@ export const VIEW = names({
   tins: "press-tins",
   books: "press-books",
   guillotine: "press-guillotine",
-  fold: "press-fold",
-  tray: "press-tray",
   flags: "press-flags",
   correction: "press-correction",
   threadLoupe: "press-thread-loupe",
-  rack: "press-rack",
-  colourBar: "press-colour-bar",
   lever: "press-lever",
   accentRoller: "press-accent-roller",
   chase: "press-chase",
@@ -50,7 +46,6 @@ export type ViewData = {
   "press-books": { count: number };
   "press-flags": { answered: boolean[] };
   "press-correction": { answered: boolean };
-  "press-rack": { tests: number };
 };
 
 /** The `data-view` attribute for a placeholder's facts. */

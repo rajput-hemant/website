@@ -1,4 +1,5 @@
 import { RegMark } from "@/flavors/press/components/ui/reg-mark";
+import { publicHost } from "@/flavors/press/lib/host";
 import { controlStrip } from "@/flavors/press/lib/proof";
 import { cn } from "@/flavors/press/lib/utils";
 
@@ -34,6 +35,7 @@ export async function SheetFrame() {
   const [projects, profile] = await Promise.all([getProjects(), getProfile()]);
   const strip = controlStrip(projects);
   const featured = strip.filter((patch) => patch.solid).length;
+  const host = publicHost(site.url);
 
   return (
     <div
@@ -68,8 +70,8 @@ export async function SheetFrame() {
               Plate view, shown as negative
             </span>
             &nbsp;/&nbsp;{" "}
-            <ProofDate printed={new Date().toISOString()} year="numeric" />{" "}
-            &nbsp;/&nbsp; {site.url.replace(/^https?:\/\//, "")}
+            <ProofDate printed={new Date().toISOString()} year="numeric" />
+            {host ? <> &nbsp;/&nbsp; {host}</> : null}
           </span>
         </div>
 

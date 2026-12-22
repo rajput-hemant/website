@@ -1,16 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { posters } from "@/flavors/press/components/lab/experiments";
-import {
-  ColourBarPoster,
-  RackPoster,
-} from "@/flavors/press/components/scene/view-posters";
-import { ViewSlot } from "@/flavors/press/components/scene/view-slot";
 import { Block as Container } from "@/flavors/press/components/sheet/block";
 import { InnerSheet } from "@/flavors/press/components/sheet/inner-sheet";
 import { SheetHead } from "@/flavors/press/components/sheet/sheet-head";
 import { Page } from "@/flavors/press/components/site/page";
-import { ITEM, VIEW, viewData } from "@/flavors/press/lib/scene/views";
+import { ITEM } from "@/flavors/press/lib/scene/views";
 
 import { labExperiments } from "@/content/lab";
 import { sitePage } from "@/content/site";
@@ -41,24 +36,10 @@ export default function LabPage() {
             facts={[
               { label: "On the stone", value: String(labExperiments.length) },
             ]}
-          >
-            {/* The four process patches, standing tallest under the pointer. */}
-            <ViewSlot
-              id={VIEW.colourBar}
-              className="mt-8 h-12 w-full max-w-xs"
-              poster={<ColourBarPoster />}
-            />
-          </SheetHead>
+          />
         }
       >
         <Container className="mt-part">
-          {/* A drying rack over the cards; pointing at a card swings its sheet. */}
-          <ViewSlot
-            id={VIEW.rack}
-            data={viewData<typeof VIEW.rack>({ tests: labExperiments.length })}
-            className="mb-4 h-20 w-full"
-            poster={<RackPoster tests={labExperiments.length} />}
-          />
           <ul className="grid gap-12 px-3.5 sm:grid-cols-2 lg:grid-cols-3">
             {labExperiments.map((experiment, i) => {
               const Poster = posters[experiment.slug];

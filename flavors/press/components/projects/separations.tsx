@@ -3,7 +3,6 @@ import { Overprint } from "@/flavors/press/components/print/overprint";
 import { PlatesPoster } from "@/flavors/press/components/scene/view-posters";
 import { ViewSlot } from "@/flavors/press/components/scene/view-slot";
 import { RegMark } from "@/flavors/press/components/ui/reg-mark";
-import { RichText } from "@/flavors/press/components/ui/rich-text";
 import { printStatus, separate, type Ink } from "@/flavors/press/lib/proof";
 import { ITEM, VIEW } from "@/flavors/press/lib/scene/views";
 import type { Note, Patch } from "@/flavors/press/lib/separations";
@@ -14,6 +13,7 @@ import { pad2 } from "@/lib/pad2";
 import { transitionName } from "@/lib/showcase/view-transition";
 import { SharedTransition } from "@/components/semantic/showcase/view-transition";
 
+import { InkedLine, InkedText } from "./inked-text";
 import { StatusStamp } from "./status-stamp";
 
 /** Keys 1 to 4 and the loupe: a small island, loaded after the proof is on screen. */
@@ -179,9 +179,15 @@ export function Separations({
                   ) : null}
                 </p>
                 {note.heading ? (
-                  <h3 className="mt-2 text-h3">{note.heading}</h3>
+                  <h3 className="mt-2 text-h3">
+                    <InkedLine text={note.heading} stack={project.stack} />
+                  </h3>
                 ) : null}
-                <RichText value={note.body} className="mt-2 text-lead" />
+                <InkedText
+                  value={note.body}
+                  stack={project.stack}
+                  className="mt-2 text-lead"
+                />
               </article>
             ))}
 

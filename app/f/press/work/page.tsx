@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Overprint } from "@/flavors/press/components/print/overprint";
+import { PlateFig } from "@/flavors/press/components/print/plate-fig";
 import { PilePoster } from "@/flavors/press/components/scene/view-posters";
 import { ViewSlot } from "@/flavors/press/components/scene/view-slot";
 import { InnerSheet } from "@/flavors/press/components/sheet/inner-sheet";
@@ -74,9 +75,15 @@ export default async function WorkPage() {
             <p className="slug">Every run, newest first</p>
           </div>
           {/* The delivery pile in the margin: a sheet per run, as thick as it was long. */}
-          <figure
-            aria-hidden
+          <PlateFig
+            stacked
             className="mt-8 self-start max-xl:hidden xl:sticky xl:top-8 xl:col-start-2 xl:row-start-2"
+            caption={
+              <>
+                Fig. 3 &nbsp;The delivery pile: a sheet a run, as thick as it
+                was long
+              </>
+            }
           >
             <ViewSlot
               id={VIEW.pile}
@@ -89,11 +96,7 @@ export default async function WorkPage() {
               className="h-44 w-full"
               poster={<PilePoster runs={log.runs.length} />}
             />
-            <figcaption className="mt-2 slug">
-              Fig. 3 &nbsp;The delivery pile: a sheet a run, as thick as it was
-              long
-            </figcaption>
-          </figure>
+          </PlateFig>
           <ol
             data-scene-section
             className="mt-8 grid gap-8 xl:col-start-1 xl:row-start-2"
@@ -187,7 +190,7 @@ export default async function WorkPage() {
                           Continued from{" "}
                           <a
                             href={`#${role.continuedFrom.id}`}
-                            className="text-ink underline"
+                            className="inline-flex min-h-6 items-center text-ink underline"
                           >
                             {role.continuedFrom.company}
                           </a>
@@ -202,7 +205,7 @@ export default async function WorkPage() {
                           Continued into{" "}
                           <a
                             href={`#${role.continuedInto.id}`}
-                            className="text-ink underline"
+                            className="inline-flex min-h-6 items-center text-ink underline"
                           >
                             {role.continuedInto.company}
                           </a>

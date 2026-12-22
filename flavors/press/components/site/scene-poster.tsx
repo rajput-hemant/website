@@ -1,138 +1,187 @@
-import { posesFor, type SceneRoute } from "@/flavors/press/lib/scene/poses";
+import {
+  posesFor,
+  printFor,
+  type SceneRoute,
+} from "@/flavors/press/lib/scene/poses";
+import {
+  POSTER_H,
+  POSTER_W,
+  projectPress,
+  svgPoints,
+} from "@/flavors/press/lib/scene/poster-projection";
 
 import { getSiteIdentity } from "@/lib/data";
 
-/** The printed sheet with its corner peeled, in the sheet's own units. */
-const SHEET = "M0 0H260V150L190 230H0Z";
+/** Where the live callouts end: their label column (scene/world.tsx). */
+const COLUMN = 444;
 
 /**
- * The press drawn flat: a printed sheet leaving the pink and blue drums, its
- * corner peeled, the next sheet waiting behind. It is the poster before the
- * canvas is ready and the whole scene without WebGL, with motion reduced, or
- * on low power. The sheet's plates register with the rest of the page.
+ * The press as the live camera first sees it on this route: the same drums,
+ * frames, feed board and sheet, peeled and turned by the route's pose,
+ * projected through the same camera (`lib/scene/poster-projection.ts`), with
+ * the same print on the sheet. It is the poster before the canvas is ready
+ * and the whole scene without WebGL, with motion reduced, or on low power,
+ * so the swap to the live press changes nothing but the light.
  */
 export async function ScenePoster({
   route,
   callouts = true,
 }: {
   route: SceneRoute;
-  /** The drum callouts; a rail's small press goes without them. */
+  /** The callouts; a rail's small press goes without them. */
   callouts?: boolean;
 }) {
   const pose = posesFor((await getSiteIdentity()).initials)[route];
-  const glyph = pose.glyph;
-  const size = glyph.length > 2 ? 78 : 104;
-  const far = pose.spoiled ? "[--mis-k:3.5]" : "";
+  const print = printFor(pose, null, []);
+  const press = projectPress(pose);
+  const glyphSize = Math.min(
+    400,
+    Math.floor((400 * 900) / Math.max(1, print.glyph.length * 230))
+  );
+  // The plates' offsets on the sheet (scene/print.ts), far out when spoiled.
+  const k = pose.spoiled ? 3.5 : 1;
+  const [sheetNo = "", job = ""] = pose.slug.split("  /  ");
+  const labels = [
+    { at: press.anchors.p1, name: "P1 drum", note: "interface" },
+    { at: press.anchors.p2, name: "P2 drum", note: "systems" },
+    { at: press.anchors.sheet, name: sheetNo, note: job },
+  ];
+  const clip = `press-sheet-${route}`;
+  const shade = `press-shade-${route}`;
+
   return (
     <svg
-      viewBox="0 0 560 460"
+      viewBox={`0 0 ${POSTER_W} ${POSTER_H}`}
       aria-hidden
       focusable="false"
-      className={`block h-full w-full overflow-visible ${far}`}
+      className="block h-full w-full overflow-visible"
     >
       <defs>
-        <clipPath id={`press-sheet-${route}`}>
-          <path d={SHEET} />
+        <clipPath id={clip}>
+          <polygon points={svgPoints(press.sheet)} />
         </clipPath>
+        <radialGradient id={shade}>
+          <stop offset="0" stopColor="#0b1020" stopOpacity="0.3" />
+          <stop offset="0.55" stopColor="#0b1020" stopOpacity="0.12" />
+          <stop offset="1" stopColor="#0b1020" stopOpacity="0" />
+        </radialGradient>
       </defs>
-      <g className="fill-shade stroke-ink [stroke-width:1.2] [stroke-linejoin:round]">
-        <path d="M102 150L342 150L372 40L132 40Z" />
-      </g>
-      <path
-        d="M140 64H352M146 76H300"
-        className="fill-none stroke-ink-soft"
-        strokeDasharray="2 4"
+      <ellipse
+        cx={press.ground.cx}
+        cy={press.ground.cy}
+        rx={press.ground.rx}
+        ry={press.ground.ry}
+        fill={`url(#${shade})`}
       />
-      <g className="stroke-ink [stroke-width:1.2]">
-        <path
-          className="fill-[color-mix(in_srgb,var(--color-blue)_70%,var(--color-paper))] blend"
-          d="M30 190H420A11 34 0 0 1 420 258H30A11 34 0 0 1 30 190Z"
+      <g className="stroke-ink [stroke-width:1.2] [stroke-linejoin:round]">
+        <polygon className="fill-shade" points={svgPoints(press.board)} />
+        {press.frames.map((frame, i) => (
+          <polygon key={i} className="fill-shade" points={svgPoints(frame)} />
+        ))}
+        <polygon
+          className="fill-[color-mix(in_srgb,var(--color-blue)_80%,var(--color-paper))]"
+          points={svgPoints(press.drums.p2)}
         />
-        <ellipse className="fill-shade" cx="420" cy="224" rx="11" ry="34" />
-        <path
-          className="fill-[color-mix(in_srgb,var(--color-pink)_78%,var(--color-paper))] blend"
-          d="M30 116H420A11 34 0 0 1 420 184H30A11 34 0 0 1 30 116Z"
-        />
-        <ellipse className="fill-shade" cx="420" cy="150" rx="11" ry="34" />
       </g>
-      <g className="stroke-sheet [stroke-width:3] opacity-55 [stroke-linecap:round]">
-        <line x1="36" y1="202" x2="416" y2="202" />
-        <line x1="36" y1="128" x2="416" y2="128" />
-      </g>
-      <g transform="translate(86 186) skewX(14)">
-        <path
-          className="fill-sheet stroke-ink [stroke-width:1.2] [stroke-linejoin:round]"
-          d={SHEET}
-        />
-        <g clipPath={`url(#press-sheet-${route})`}>
+      <polyline
+        className="fill-none stroke-sheet [stroke-width:3] opacity-45 [stroke-linecap:round]"
+        points={svgPoints(press.drums.p2Shine)}
+      />
+
+      <polygon
+        className="fill-sheet stroke-ink [stroke-width:1.2] [stroke-linejoin:round]"
+        points={svgPoints(press.sheet)}
+      />
+      <g clipPath={`url(#${clip})`}>
+        <g transform={`matrix(${press.print.body.join(" ")})`}>
           <rect
             className="fill-yellow blend"
-            x="16"
-            y="118"
-            width="128"
-            height="84"
+            x="63"
+            y="330"
+            width="470"
+            height="420"
           />
-          <text
-            className="press-glyph p1 fill-pink font-sans font-black blend"
-            x="10"
-            y="104"
-            fontSize={size}
-            letterSpacing="-5"
-          >
-            {glyph}
-          </text>
-          <text
-            className="press-glyph p2 fill-blue font-sans font-black blend"
-            x="10"
-            y="104"
-            fontSize={size}
-            letterSpacing="-5"
-          >
-            {glyph}
-          </text>
           <path
-            className="fill-none stroke-blue [stroke-width:4] blend"
-            d="M158 126H238M158 138H238M158 150H230M158 174H214M158 186H204"
+            className="fill-none stroke-blue [stroke-width:16] blend"
+            d={print.bars
+              .map((bar, i) =>
+                bar > 0
+                  ? `M${622 + 4 * k} ${Math.round(496 + i * 47.2)}h${Math.round(315 * Math.min(1, bar))}`
+                  : ""
+              )
+              .join("")}
           />
         </g>
-        <path
-          className="fill-ink opacity-15"
-          transform="translate(-6 6)"
-          d="M260 150Q221 141 181 161Q175 197 190 230Z"
-        />
-        <path
-          className="fill-shade stroke-ink [stroke-width:1.2] [stroke-linejoin:round]"
-          d="M260 150Q221 141 181 161Q175 197 190 230Z"
-        />
+        <g transform={`matrix(${press.print.glyph.join(" ")})`}>
+          <text
+            className="fill-pink font-sans font-black blend"
+            x={36 - 12 * k}
+            y={400 - 8 * k}
+            fontSize={glyphSize}
+            letterSpacing="-24"
+          >
+            {print.glyph}
+          </text>
+          <text
+            className="fill-blue font-sans font-black blend"
+            x={36 + 8 * k}
+            y={400 + 5 * k}
+            fontSize={glyphSize}
+            letterSpacing="-24"
+          >
+            {print.glyph}
+          </text>
+        </g>
+        <g transform={`matrix(${press.print.slug.join(" ")})`}>
+          <text
+            className="fill-ink font-mono [font-weight:500]"
+            x="44"
+            y="862"
+            fontSize="26"
+          >
+            {print.slug}
+          </text>
+        </g>
       </g>
-      {/* Callouts are 5px type on a phone: drawn from sm up only. */}
-      <g
-        className={`fill-ink-soft slug [font-size:11px] max-sm:hidden ${callouts ? "" : "hidden"}`}
-      >
-        <text x="444" y="146">
-          <tspan className="fill-ink font-semibold">P1 drum</tspan>
-          <tspan x="444" dy="14">
-            interface
-          </tspan>
-        </text>
-        <text x="444" y="220">
-          <tspan className="fill-ink font-semibold">P2 drum</tspan>
-          <tspan x="444" dy="14">
-            systems
-          </tspan>
-        </text>
-        <text x="444" y="296">
-          <tspan className="fill-ink font-semibold">
-            {pose.slug.split("  /  ")[0]}
-          </tspan>
-          <tspan x="444" dy="14">
-            {pose.slug.split("  /  ")[1]}
-          </tspan>
-        </text>
-      </g>
+      {press.curl.length > 0 ? (
+        <polygon
+          className="fill-shade stroke-ink [stroke-width:1] [stroke-linejoin:round]"
+          points={svgPoints(press.curl)}
+        />
+      ) : null}
+
+      <polygon
+        className="fill-[color-mix(in_srgb,var(--color-pink)_80%,var(--color-paper))] stroke-ink [stroke-width:1.2] [stroke-linejoin:round]"
+        points={svgPoints(press.drums.p1)}
+      />
+      <polyline
+        className="fill-none stroke-sheet [stroke-width:3] opacity-55 [stroke-linecap:round]"
+        points={svgPoints(press.drums.p1Shine)}
+      />
+
+      {/* The live callouts' words and leaders, from the same anchors; 5px type on a phone, so from sm up only. */}
       <g className={`max-sm:hidden ${callouts ? "" : "hidden"}`}>
-        <circle className="fill-ink" cx="318" cy="300" r="2.2" />
-        <path className="fill-none stroke-ink-soft" d="M318 300H438" />
+        {labels.map(({ at: [x, y], name, note }) =>
+          COLUMN - x < 8 ? null : (
+            <g key={name}>
+              <circle className="fill-ink" cx={x} cy={y} r="2.5" />
+              <path
+                className="fill-none stroke-ink-soft"
+                d={`M${x} ${y}H${COLUMN}`}
+              />
+              <text
+                className="fill-ink-soft slug [font-size:11px]"
+                x={COLUMN + 6}
+                y={y + 4}
+              >
+                <tspan className="fill-ink font-semibold">{name}</tspan>
+                <tspan x={COLUMN + 6} dy="14">
+                  {note}
+                </tspan>
+              </text>
+            </g>
+          )
+        )}
       </g>
     </svg>
   );

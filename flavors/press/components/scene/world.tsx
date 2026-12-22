@@ -7,6 +7,11 @@ import {
   samePrint,
   type PrintContent,
 } from "@/flavors/press/lib/scene/poses";
+import {
+  POSTER_H,
+  POSTER_W,
+  PRESS,
+} from "@/flavors/press/lib/scene/poster-projection";
 import { springStep } from "@/flavors/press/lib/scene/spring";
 import { ITEM, VIEW_EVENT } from "@/flavors/press/lib/scene/views";
 import { paperFlex, pressVoices } from "@/flavors/press/lib/sound/voices";
@@ -47,17 +52,16 @@ import { useSiteIdentity } from "@/components/semantic/identity/site-identity";
 import { SceneMonitor } from "@/components/semantic/scene/scene-monitor";
 
 /** Sheet width and depth, drum radius, mesh segments. */
-const W = 2.6;
-const D = 2.3;
-const R = 0.34;
+const { W, D, R } = PRESS;
 const SEG = 32;
 /** How far back into the nip a new sheet starts when the route changes. */
 const FEED = 1.7;
-const FOV = 30;
+const FOV = PRESS.FOV;
 /** The poster's drawing aspect; slots narrower than this pull the camera back. */
-const FIT_ASPECT = 560 / 460;
-const AIM = new Vector3(0.42, 0.05, 0.75);
-const VIEW = new Vector3(0.14, 0.62, 0.77).normalize();
+const FIT_ASPECT = POSTER_W / POSTER_H;
+/** The camera the poster is projected through too (lib/scene/poster-projection.ts). */
+const AIM = new Vector3(...PRESS.AIM);
+const VIEW = new Vector3(...PRESS.VIEW).normalize();
 /** Peel past this and let go: the page turns to the next sheet. */
 const TURN = 0.92;
 /** The sheet-in view transition's delay (styles.css `.page-in`), in seconds. */
@@ -132,7 +136,7 @@ export function createWorld(initials: string) {
 
   // The side frames that hold both drums, with a cap over the axles.
   const frameGeo = new BoxGeometry(0.09, 4 * R + 0.42, 0.62);
-  for (const x of [-1.86, 1.86]) {
+  for (const x of [-PRESS.FRAME_X, PRESS.FRAME_X]) {
     const side = new Mesh(frameGeo, shade);
     side.position.set(x, 0, 0);
     rig.add(side);
@@ -155,10 +159,14 @@ export function createWorld(initials: string) {
 
   // The next sheet waits on the feed board behind the drums.
   const board = new Mesh(
-    new PlaneGeometry(W, 1.7).translate(0, 0.85, 0),
+    new PlaneGeometry(W, PRESS.BOARD_DEPTH).translate(
+      0,
+      PRESS.BOARD_DEPTH / 2,
+      0
+    ),
     new MeshStandardMaterial({ roughness: 0.95, side: DoubleSide })
   );
-  board.rotation.x = -0.95;
+  board.rotation.x = PRESS.BOARD_TILT;
   // The board's lip, which squares the waiting sheet.
   const lip = new Mesh(
     new BoxGeometry(W + 0.12, 0.05, 0.05).translate(0, 1.72, 0),
@@ -434,7 +442,7 @@ export function createWorld(initials: string) {
     const aspect = width / Math.max(1, height);
     camera.fov = FOV;
     camera.aspect = aspect;
-    const distance = 8.2 * Math.max(1, FIT_ASPECT / aspect);
+    const distance = PRESS.DISTANCE * Math.max(1, FIT_ASPECT / aspect);
     camera.position.copy(AIM).addScaledVector(VIEW, distance);
     camera.lookAt(AIM);
     camera.updateProjectionMatrix();
