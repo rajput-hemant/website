@@ -6,8 +6,8 @@ import {
 } from "@/flavors/survey/lib/traverse";
 
 const W = 1000;
-const H = 72;
-const BASE = 60;
+const H = 96;
+const BASE = 84;
 
 /** A station on the traverse: one part of the report, a `#` target. */
 export type Station = { id: string; label: string };
@@ -33,7 +33,14 @@ export function TraverseProfile({
   stations: Station[];
 }) {
   const ground = traverseProfile(relief, site);
-  const top = Math.max(8, ...relief.summits.map((s) => s.h));
+  const skyline = traverseSkyline(relief, site);
+  // Heights to the tallest ground in view, not the sheet's: on level
+  // lowland the hills it walks towards still read as terrain.
+  const top = Math.max(
+    4,
+    ...skyline.map((g) => g.h),
+    ...ground.map((g) => g.h)
+  );
   const y = (h: number) => BASE - (h / top) * (BASE - 8);
   const line = ground
     .map(
@@ -42,7 +49,7 @@ export function TraverseProfile({
     .join("");
   const at = (i: number) =>
     stations.length < 2 ? 0 : i / (stations.length - 1);
-  const sky = traverseSkyline(relief, site)
+  const sky = skyline
     .map(
       (g, i) => `${i ? "L" : "M"}${(g.t * W).toFixed(1)} ${y(g.h).toFixed(1)}`
     )
@@ -90,9 +97,9 @@ export function TraverseProfile({
           aria-hidden
           viewBox={`0 0 ${W} ${H}`}
           preserveAspectRatio="none"
-          className="block h-14 w-full overflow-visible"
+          className="block h-16 w-full overflow-visible"
         >
-          <path d={`${sky}L${W} ${BASE}L0 ${BASE}Z`} className="fill-tint-1" />
+          <path d={`${sky}L${W} ${BASE}L0 ${BASE}Z`} className="fill-tint-2" />
           <path
             d={sky}
             className="fill-none stroke-contour/60"
@@ -133,7 +140,7 @@ export function TraverseProfile({
         <span
           data-traverse-walker
           aria-hidden
-          className="pointer-events-none absolute top-0 left-0 h-14 w-px bg-water opacity-0 transition-[translate,opacity] duration-300"
+          className="pointer-events-none absolute top-0 left-0 h-16 w-px bg-water opacity-0 transition-[translate,opacity] duration-300"
         />
       </div>
       <ol className="relative mt-1 h-11">

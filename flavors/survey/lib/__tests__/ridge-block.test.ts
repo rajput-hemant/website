@@ -8,6 +8,7 @@ import {
   pitSpec,
   RIDGE_VIEW,
   ridgeSpec,
+  siteSpec,
   tintIndex,
 } from "@/flavors/survey/lib/ridge-block";
 import { trialPoints } from "@/flavors/survey/lib/scene/poses";
@@ -62,5 +63,35 @@ describe("ridge blocks", () => {
       expect(n).toBeGreaterThanOrEqual(0);
       expect(n).toBeLessThanOrEqual(160);
     }
+  });
+});
+
+describe("a site's block", () => {
+  it("runs from the site east to the coast, with the site's own sign on it", () => {
+    for (const site of relief.sites) {
+      const spec = siteSpec(relief, site);
+      expect(spec.x0).toBeLessThanOrEqual(site.x);
+      expect(spec.x1).toBeGreaterThanOrEqual(
+        Math.min(relief.coast, spec.x0 + relief.yearW * 1.6) - 0.01
+      );
+      expect(spec.p0).toBe(0);
+      expect(spec.p1).toBeGreaterThan(site.p);
+      expect(spec.stake).toEqual([site.x, site.p]);
+      expect(spec.mark).toBe(
+        site.status === "archived"
+          ? "antiquity"
+          : site.status === "wip"
+            ? "works"
+            : "pillar"
+      );
+    }
+  });
+
+  it("holds the hills east of an early site, so its block is real terrain", () => {
+    const first = relief.sites[0];
+    expect(first).toBeDefined();
+    if (!first) return;
+    const heights = blockHeights(siteSpec(relief, first));
+    expect(Math.max(...heights)).toBeGreaterThan(8);
   });
 });

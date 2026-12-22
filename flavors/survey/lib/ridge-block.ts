@@ -25,6 +25,8 @@ export type BlockSpec = {
   np: number;
   /** A stake on the block (a trial), in sheet units. */
   stake?: [number, number];
+  /** What stands at the stake: a trial's stake (the default), or a site's own sign. */
+  mark?: "stake" | "pillar" | "antiquity" | "works";
 };
 
 /** The block's width in world units; its depth keeps the cut's proportions. */
@@ -69,6 +71,40 @@ export function pitSpec(
     nx: 48,
     np: 27,
     stake: [at.x, at.p],
+  };
+}
+
+/**
+ * A site's block: from just west of the site east to the coast (at least a
+ * year and a half), and from the north neat line south past the site, so it
+ * holds every role surveyed east of the site, with the site's own sign
+ * standing on it.
+ */
+export function siteSpec(
+  relief: Relief,
+  site: { x: number; p: number; status: string }
+): BlockSpec {
+  const x0 = Math.max(SHEET.X0, site.x - relief.yearW * 0.35);
+  const x1 = Math.min(
+    SHEET.X1,
+    Math.max(relief.coast, x0 + relief.yearW * 1.6)
+  );
+  return {
+    hills: hillsOf(relief),
+    x0,
+    x1,
+    p0: 0,
+    p1: Math.min(SHEET.P, site.p + 26),
+    tallest: tallestOf(relief),
+    nx: 72,
+    np: 40,
+    stake: [site.x, site.p],
+    mark:
+      site.status === "archived"
+        ? "antiquity"
+        : site.status === "wip"
+          ? "works"
+          : "pillar",
   };
 }
 
