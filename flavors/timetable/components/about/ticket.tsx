@@ -9,7 +9,8 @@ export type TicketField = { label: string; value: React.ReactNode };
  * About's ticket: who travels (the passenger), on what class (the
  * headline), from where, valid from when (the first role), with the bio as
  * the conditions of travel. The stub holds the 3D ticket, which the
- * "Punch the ticket" button punches. Card stock in both themes; it tilts
+ * "Punch the ticket" button punches. Card stock in both themes, so it
+ * keeps the day ink (the bio's rich text reads the ink tokens); it tilts
  * toward a fine pointer.
  */
 export function Ticket({
@@ -28,7 +29,7 @@ export function Ticket({
   return (
     <div
       className={cn(
-        "relative grid overflow-hidden rounded-[10px] bg-[#f1e7cc] text-[#1b1a16] shadow-board md:grid-cols-[minmax(0,1fr)_14rem] motion:transition-transform motion:duration-300 motion:ease-out fine:hover:[transform:perspective(80rem)_rotateX(2deg)_rotateY(-3deg)]",
+        "relative grid overflow-hidden rounded-[10px] bg-[#f1e7cc] text-[#1b1a16] [color-scheme:light] shadow-board [--color-ink-soft:#5b5546] [--color-ink:#1b1a16] [--color-rule-strong:#1b1a16] md:grid-cols-[minmax(0,1fr)_14rem] motion:transition-transform motion:duration-300 motion:ease-out fine:hover:[transform:perspective(80rem)_rotateX(2deg)_rotateY(-3deg)]",
         className
       )}
     >
