@@ -30,7 +30,7 @@ export function PlatformBlock({
     <span
       aria-hidden
       className={cn(
-        "inline-grid size-12 flex-none place-items-center rounded-[4px] bg-sign pt-1 font-sans text-[1.75rem] leading-none font-extrabold text-on-sign sm:size-14 sm:text-[2rem]",
+        "inline-grid size-12 flex-none place-items-center rounded-[4px] bg-sign pt-1 font-sans text-[1.75rem] leading-none font-extrabold text-on-sign sm:size-14 sm:text-[2rem] dark:shadow-[0_0_0_1px_var(--color-rule)]",
         className
       )}
     >
@@ -167,7 +167,7 @@ export function Fascia({
   const sign = (
     <div
       data-fascia
-      className="flex min-w-0 flex-1 items-stretch overflow-hidden rounded-[5px] bg-sign text-on-sign"
+      className="flex min-w-0 flex-1 items-stretch overflow-hidden rounded-[5px] bg-sign text-on-sign dark:shadow-[0_0_0_1px_var(--color-rule)]"
     >
       <span
         aria-hidden

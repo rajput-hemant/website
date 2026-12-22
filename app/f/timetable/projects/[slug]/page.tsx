@@ -247,7 +247,7 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
         >
           <div
             style={cssVars({ "--c": lineVar(colour) })}
-            className="rounded-lg bg-sign p-5 text-on-sign sm:p-7"
+            className="rounded-lg bg-sign p-5 text-on-sign sm:p-7 dark:shadow-[0_0_0_1px_var(--color-rule)]"
           >
             <p className="flex items-center gap-3 font-mono text-mono-xs font-semibold tracking-[0.1em] text-on-sign-soft uppercase">
               <span aria-hidden className="h-1.5 w-10 rounded-full bg-(--c)" />

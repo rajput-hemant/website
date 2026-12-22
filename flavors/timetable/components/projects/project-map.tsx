@@ -270,7 +270,7 @@ export function StationCard({
     .filter((s) => change.has(s.slug))
     .map((s) => s.name);
   return (
-    <article className="rounded-lg bg-sign p-5 text-on-sign">
+    <article className="rounded-lg bg-sign p-5 text-on-sign dark:shadow-[0_0_0_1px_var(--color-rule)]">
       <p className="font-mono text-mono-xs font-semibold tracking-[0.1em] text-on-sign-soft uppercase">
         {station.interchange ? "Interchange" : "Station"}
         {project.year != null ? ` · since ${project.year}` : ""}
