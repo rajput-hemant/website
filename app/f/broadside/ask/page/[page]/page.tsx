@@ -4,8 +4,8 @@ import { notFound } from "next/navigation";
 import { Feed } from "@/flavors/broadside/components/ask/feed";
 import { Pagination } from "@/flavors/broadside/components/ask/pagination";
 import { Page } from "@/flavors/broadside/components/site/page";
+import { SheetHead } from "@/flavors/broadside/components/site/sheet-head";
 import { Container } from "@/flavors/broadside/components/ui/container";
-import { PageHeader } from "@/flavors/broadside/components/ui/page-header";
 
 import {
   askListMetadata,
@@ -40,24 +40,25 @@ export default async function AskListPage({
   return (
     <Page>
       <OwnerProvider>
-        <PageHeader
-          n={null}
-          kicker="Request book"
-          title="Earlier questions"
-          lede={
-            <>
-              Older threads, latest activity first. Something to say?{" "}
-              <Link
-                href="/ask"
-                className="underline decoration-signal underline-offset-[0.2em]"
-              >
-                Ask a question
-              </Link>
-              .
-            </>
-          }
-          meta={[{ label: "Page", value: `${page} of ${pageCount}` }]}
-        />
+        <Container>
+          <SheetHead
+            folio="Sheet 06 · Letters to the page"
+            title="Earlier letters"
+            lede={
+              <>
+                Older threads, latest activity first. Something to say?{" "}
+                <Link
+                  href="/ask"
+                  className="underline decoration-signal-ink underline-offset-[0.2em]"
+                >
+                  Ask a question
+                </Link>
+                .
+              </>
+            }
+            facts={[`Page ${page} of ${pageCount}`]}
+          />
+        </Container>
         <Container className="mt-12">
           <Feed
             threads={items}

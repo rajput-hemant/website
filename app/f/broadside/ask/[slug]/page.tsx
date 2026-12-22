@@ -7,9 +7,9 @@ import {
 } from "@/flavors/broadside/components/ask/labels";
 import { Thread } from "@/flavors/broadside/components/ask/thread";
 import { Page } from "@/flavors/broadside/components/site/page";
+import { SheetHead } from "@/flavors/broadside/components/site/sheet-head";
 import { Container } from "@/flavors/broadside/components/ui/container";
 import { actionLinkClass } from "@/flavors/broadside/components/ui/link-class";
-import { PageHeader } from "@/flavors/broadside/components/ui/page-header";
 
 import { questionMetadata, questionStaticParams } from "@/lib/ask/pages/load";
 import { getSiteIdentity } from "@/lib/data";
@@ -51,26 +51,22 @@ export default async function QuestionPage({
   return (
     <Page>
       <OwnerProvider>
-        <PageHeader
-          n={null}
-          kicker={label}
-          title={
-            question.by === "owner"
-              ? `A note from ${site.handle}`
-              : `A question from ${visitorName(question.authorName)}`
-          }
-          meta={[
-            {
-              label: "Asked",
-              value: (
-                <time dateTime={question.submittedAt}>
-                  {formatTimestamp(question.submittedAt)}
-                </time>
-              ),
-            },
-            { label: "Replies", value: repliesLabel(question.replies.length) },
-          ]}
-        />
+        <Container>
+          <SheetHead
+            folio={<>Sheet 06 · {label}</>}
+            title={
+              question.by === "owner"
+                ? `A note from ${site.name}`
+                : `A question from ${visitorName(question.authorName)}`
+            }
+            facts={[
+              <time key="asked" dateTime={question.submittedAt}>
+                Asked {formatTimestamp(question.submittedAt)}
+              </time>,
+              repliesLabel(question.replies.length),
+            ]}
+          />
+        </Container>
         <Container className="mt-12 max-w-[64rem]">
           <div className="plate rounded-[3px] px-4 py-6 sm:px-7 sm:py-8">
             <Thread thread={question} label={label} standalone />
