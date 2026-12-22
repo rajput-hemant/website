@@ -135,7 +135,11 @@ function thin(buffer: Float32Array, row: number, n: number): number[] {
   for (let i = 0; i < n; i++) {
     if (i % 2 === 1 && i !== n - 1) continue;
     const o = base + i * 4;
-    out.push(r3(buffer[o] ?? 0), r3(buffer[o + 1] ?? 0), r3(buffer[o + 2] ?? 0));
+    out.push(
+      r3(buffer[o] ?? 0),
+      r3(buffer[o + 1] ?? 0),
+      r3(buffer[o + 2] ?? 0)
+    );
   }
   return out;
 }
@@ -185,7 +189,14 @@ export function reconstruct(event: ChamberEvent): Reconstruction {
     for (let i = 0; i < (counts[row] ?? 0); i++) {
       const o = row * ROW_FLOATS + i * 4;
       for (const cx of [-CAMERA_REACH, 0, CAMERA_REACH]) {
-        viewPoint(unit, cx, buffer[o] ?? 0, buffer[o + 1] ?? 0, buffer[o + 2] ?? 0, p);
+        viewPoint(
+          unit,
+          cx,
+          buffer[o] ?? 0,
+          buffer[o + 1] ?? 0,
+          buffer[o + 2] ?? 0,
+          p
+        );
         x0 = Math.min(x0, p[0]);
         x1 = Math.max(x1, p[0]);
         // The unit fit flips y: undo it to measure up and down.

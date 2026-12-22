@@ -99,7 +99,9 @@ export function ReconReader({
     for (const g of root.querySelectorAll<SVGGElement>("[data-track]"))
       g.toggleAttribute("data-on", g.dataset.track === picked);
     for (const id of ids)
-      document.getElementById(id)?.toggleAttribute("data-reading", id === picked);
+      document
+        .getElementById(id)
+        ?.toggleAttribute("data-reading", id === picked);
   }, [picked, pair, ids]);
 
   // Redraws the middle picture from the camera's new place on the base.

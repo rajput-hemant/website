@@ -1,7 +1,7 @@
 import {
+  DEPTH_BANDS,
   depthBand,
   drawChamber,
-  DEPTH_BANDS,
 } from "@/flavors/fiducial/lib/chamber/drawing";
 import {
   chamberEvents,
@@ -11,19 +11,16 @@ import {
   chamberModel,
   filmNumbers,
 } from "@/flavors/fiducial/lib/chamber/model";
+import { viewPath, viewPoint } from "@/flavors/fiducial/lib/chamber/recon-view";
 import {
   formatMomentum,
   MEV_PER_UNIT,
-  reconstruct,
   RECON_HEIGHT,
   RECON_WIDTH,
+  reconstruct,
   sectionTracks,
   trackTools,
 } from "@/flavors/fiducial/lib/chamber/reconstruction";
-import {
-  viewPath,
-  viewPoint,
-} from "@/flavors/fiducial/lib/chamber/recon-view";
 import { collection } from "@/flavors/fiducial/lib/collection";
 import { describe, expect, it } from "vitest";
 

@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import {
   initialsOf,
-  LogEntry,
   Logbook,
+  LogEntry,
   LogSection,
 } from "@/flavors/fiducial/components/logbook/logbook";
 import { CopyEmail } from "@/flavors/fiducial/components/site/copy-email";

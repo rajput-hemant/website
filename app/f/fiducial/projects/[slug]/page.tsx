@@ -29,13 +29,13 @@ import {
 } from "@/flavors/fiducial/lib/chamber/reconstruction";
 import { collection, projectHref } from "@/flavors/fiducial/lib/collection";
 
-import type { ProjectSection } from "@/lib/data/types";
 import { orderProjectsForCatalog } from "@/lib/data/project-order";
 import {
   loadProjectShowcase,
   projectMetadata,
   projectStaticParams,
 } from "@/lib/data/project-page";
+import type { ProjectSection } from "@/lib/data/types";
 import { safeHref } from "@/lib/safe-href";
 import { backTypes, forwardTypes } from "@/lib/showcase/view-transition";
 
@@ -256,8 +256,8 @@ export default async function ProjectPage({ params }: Props) {
           </ReconReader>
           <figcaption className="fd-recon-caption">
             Event {figureOf(index)} reconstructed: {topologyInWords(event)},{" "}
-            {REGIME_NAME[event.regime]}. Drag across it, or slide the camera,
-            to see the depth of the chamber.
+            {REGIME_NAME[event.regime]}. Drag across it, or slide the camera, to
+            see the depth of the chamber.
           </figcaption>
         </figure>
 
@@ -299,8 +299,7 @@ export default async function ProjectPage({ params }: Props) {
                 {story.length > 0 ? <Story sections={story} /> : null}
                 {carried.length > 0 ? (
                   <p className="fd-readout-tools">
-                    <span className="label">Carries</span>{" "}
-                    {carried.join(", ")}
+                    <span className="label">Carries</span> {carried.join(", ")}
                   </p>
                 ) : null}
               </section>
@@ -343,7 +342,10 @@ export default async function ProjectPage({ params }: Props) {
                             className="fd-vee-link"
                           >
                             {link.label} <span aria-hidden>↗</span>
-                            <span className="sr-only"> (opens in a new tab)</span>
+                            <span className="sr-only">
+                              {" "}
+                              (opens in a new tab)
+                            </span>
                           </a>
                         ) : (
                           <span className="text-soft">

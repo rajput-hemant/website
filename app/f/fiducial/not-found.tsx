@@ -25,8 +25,8 @@ export default function NotFound() {
             </h1>
             <p className="fd-table-lede">
               The beam went straight through and nothing happened at this
-              address. The scanner has marked the frame blank. Every page
-              that remains is in the log.
+              address. The scanner has marked the frame blank. Every page that
+              remains is in the log.
             </p>
             <dl className="fd-table-counts">
               <div>

@@ -22,8 +22,8 @@ export default function OwnerPage() {
           title="Owner"
           lede={
             <p>
-              Sign in with your passphrase to answer correspondence and
-              moderate new questions in place.
+              Sign in with your passphrase to answer correspondence and moderate
+              new questions in place.
             </p>
           }
         />

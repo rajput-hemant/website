@@ -109,10 +109,7 @@ export default async function NowPage() {
               </h3>
               <ol>
                 {year.entries.map((entry) => (
-                  <li
-                    key={entry.id}
-                    className="fd-roll-entry"
-                  >
+                  <li key={entry.id} className="fd-roll-entry">
                     <time
                       dateTime={entry.date}
                       className="text-sm text-soft figures"

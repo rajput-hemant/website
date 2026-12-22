@@ -113,7 +113,9 @@ export function TableStage({
           const at = (view - span) / 2 - start;
           return [at, at];
         }
-        return [view - span - start, -start];
+        // Zoomed in, any point of the plate can come under the reticle,
+        // so the stage travels until a plate edge reaches the middle.
+        return [view / 2 - span - start, view / 2 - start];
       };
       const [minX, maxX] = fit(b.vw, b.l, b.w);
       const [minY, maxY] = fit(b.vh, b.t, b.h);
@@ -175,9 +177,7 @@ export function TableStage({
   const stop = () => cancelAnimationFrame(flight.current);
 
   /** Brings a vertex under the reticle at `zoom` times the whole plate. */
-  const zoomedIn = React.useEffectEvent(
-    () => pz.get().scale > minScale * 1.05
-  );
+  const zoomedIn = React.useEffectEvent(() => pz.get().scale > minScale * 1.05);
 
   const flyTo = (index: number, zoom: number) => {
     const e = events[index];
@@ -229,12 +229,10 @@ export function TableStage({
       setChosen(i);
       window.clearTimeout(pending);
       // Only a zoomed table travels on a hover; the whole plate shows it.
-      if (zoomedIn())
-        pending = window.setTimeout(() => flyFromLog(i, 1), 220);
+      if (zoomedIn()) pending = window.setTimeout(() => flyFromLog(i, 1), 220);
     };
     const out = (e: PointerEvent) => {
-      const row =
-        e.target instanceof Element ? e.target.closest(ROW) : null;
+      const row = e.target instanceof Element ? e.target.closest(ROW) : null;
       if (!row) return;
       if (e.relatedTarget instanceof Node && row.contains(e.relatedTarget))
         return;
@@ -248,8 +246,7 @@ export function TableStage({
       flyFromLog(i, FLY_ZOOM);
     };
     const blur = (e: FocusEvent) => {
-      if (indexOf(e.target) >= 0 && indexOf(e.relatedTarget) < 0)
-        setChosen(-1);
+      if (indexOf(e.target) >= 0 && indexOf(e.relatedTarget) < 0) setChosen(-1);
     };
     document.addEventListener("pointerover", over);
     document.addEventListener("pointerout", out);
@@ -337,9 +334,9 @@ export function TableStage({
           <path d="M-38 0H-22M22 0H38M0 -38V-22M0 22V38M-4 0H4M0 -4V4" />
         </svg>
         <p id={helpId} className="sr-only">
-          Drag, or use the arrow keys, to move the plate under the reticle;
-          plus and minus zoom the projector and 0 shows the whole plate. Enter
-          opens the event in the reticle.
+          Drag, or use the arrow keys, to move the plate under the reticle; plus
+          and minus zoom the projector and 0 shows the whole plate. Enter opens
+          the event in the reticle.
         </p>
       </div>
 
@@ -408,10 +405,15 @@ export function TableStage({
         </div>
       </div>
 
-      <p aria-live="polite" className={cn("fd-table-found", current && "is-on")}>
+      <p
+        aria-live="polite"
+        className={cn("fd-table-found", current && "is-on")}
+      >
         {current ? (
           <>
-            <span className="fd-found-label">In the reticle · {current.figure}</span>{" "}
+            <span className="fd-found-label">
+              In the reticle · {current.figure}
+            </span>{" "}
             <Link
               href={projectHref(current.slug)}
               transitionTypes={forwardTypes()}

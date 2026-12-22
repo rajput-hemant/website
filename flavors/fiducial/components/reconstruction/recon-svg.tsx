@@ -1,9 +1,9 @@
+import { viewPoint } from "@/flavors/fiducial/lib/chamber/recon-view";
 import type {
   MeasuredTrack,
   Reconstruction,
   ReconstructionView,
 } from "@/flavors/fiducial/lib/chamber/reconstruction";
-import { viewPoint } from "@/flavors/fiducial/lib/chamber/recon-view";
 import { cn } from "@/flavors/fiducial/lib/utils";
 
 /** The section a track is read in: its own, or the V's for either leg. */

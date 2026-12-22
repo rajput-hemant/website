@@ -30,7 +30,14 @@ describe("the scanning table's geometry", () => {
   });
 
   it("allows for a plate laid out off the viewport's origin", () => {
-    const narrow: TableBox = { vw: 400, vh: 500, l: -300, t: 0, w: 1000, h: 500 };
+    const narrow: TableBox = {
+      vw: 400,
+      vh: 500,
+      l: -300,
+      t: 0,
+      w: 1000,
+      h: 500,
+    };
     const [u] = plateAt(narrow, { x: 0, y: 0, scale: 1 }, 200, 250);
     expect(u).toBeCloseTo(0.5);
   });

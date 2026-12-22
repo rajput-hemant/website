@@ -1075,7 +1075,8 @@
     display: grid;
     gap: 1.25rem 3rem;
     align-items: end;
-    padding: clamp(1.5rem, 1rem + 2vw, 3rem) clamp(1.25rem, 0.8rem + 2.2vw, 3.25rem)
+    padding: clamp(1.5rem, 1rem + 2vw, 3rem)
+      clamp(1.25rem, 0.8rem + 2.2vw, 3.25rem)
       clamp(1.25rem, 0.9rem + 1.5vw, 2.5rem);
     border-radius: clamp(1rem, 0.5rem + 2vw, 2.25rem);
     color: var(--color-track);
@@ -2459,8 +2460,10 @@
     width: 0.8rem;
     height: 0.8rem;
     background:
-      linear-gradient(var(--color-accent), var(--color-accent)) center / 100% 1.5px no-repeat,
-      linear-gradient(var(--color-accent), var(--color-accent)) center / 1.5px 100% no-repeat;
+      linear-gradient(var(--color-accent), var(--color-accent)) center / 100%
+        1.5px no-repeat,
+      linear-gradient(var(--color-accent), var(--color-accent)) center / 1.5px
+        100% no-repeat;
   }
 
   .fd-roll-head {
@@ -2479,7 +2482,14 @@
     padding: 0 0 1.5rem;
     border: 1px solid var(--color-line-strong);
     background:
-      linear-gradient(to right, transparent calc(var(--margin) - 1px), color-mix(in oklab, var(--color-accent) 55%, transparent) calc(var(--margin) - 1px), color-mix(in oklab, var(--color-accent) 55%, transparent) var(--margin), transparent var(--margin)),
+      linear-gradient(
+        to right,
+        transparent calc(var(--margin) - 1px),
+        color-mix(in oklab, var(--color-accent) 55%, transparent)
+          calc(var(--margin) - 1px),
+        color-mix(in oklab, var(--color-accent) 55%, transparent) var(--margin),
+        transparent var(--margin)
+      ),
       var(--color-raise);
     --margin: 6.5rem;
     margin-top: 2.5rem;
@@ -2693,7 +2703,12 @@
     padding: clamp(1.25rem, 1rem + 2vw, 3rem);
     border: 1px solid var(--color-rim);
     border-radius: 1.75rem;
-    background: radial-gradient(ellipse at 46% 40%, var(--color-liquid-lit), var(--color-liquid) 72%, var(--color-liquid-edge));
+    background: radial-gradient(
+      ellipse at 46% 40%,
+      var(--color-liquid-lit),
+      var(--color-liquid) 72%,
+      var(--color-liquid-edge)
+    );
   }
 
   .fd-notes-title {
@@ -2764,7 +2779,8 @@
   .fd-roll-year {
     padding: 0.9rem 0.75rem;
     background:
-      radial-gradient(circle, var(--color-ground) 0 2.5px, transparent 3px) 0.3rem 0 / 0.6rem 1.1rem repeat-y,
+      radial-gradient(circle, var(--color-ground) 0 2.5px, transparent 3px)
+        0.3rem 0 / 0.6rem 1.1rem repeat-y,
       var(--color-film);
     color: var(--color-on-film);
     font-family: var(--font-sans);
@@ -2866,8 +2882,10 @@
     gap: 0.6rem;
     padding: 0.5rem 0.5rem 1rem;
     background:
-      radial-gradient(circle, var(--color-table) 0 3px, transparent 3.5px) 0 0 / 1.1rem 0.6rem repeat-x,
-      radial-gradient(circle, var(--color-table) 0 3px, transparent 3.5px) 0 100% / 1.1rem 0.6rem repeat-x;
+      radial-gradient(circle, var(--color-table) 0 3px, transparent 3.5px) 0 0 /
+        1.1rem 0.6rem repeat-x,
+      radial-gradient(circle, var(--color-table) 0 3px, transparent 3.5px) 0
+        100% / 1.1rem 0.6rem repeat-x;
     padding-block: 1rem 1.25rem;
   }
 

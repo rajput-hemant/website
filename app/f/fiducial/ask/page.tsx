@@ -73,12 +73,12 @@ export default async function AskPage() {
                 <span>No. {total + 1}</span>
               </p>
               <Composer
-              handle={site.handle}
-              label="Ask a question"
-              placeholder="Write your letter…"
-              expandedPlaceholder="A question, a thought, or just hello."
-              collapsible
-            />
+                handle={site.handle}
+                label="Ask a question"
+                placeholder="Write your letter…"
+                expandedPlaceholder="A question, a thought, or just hello."
+                collapsible
+              />
             </div>
             <aside
               aria-labelledby="how-heading"

@@ -66,7 +66,14 @@ export function tipOf(
   const start: [number, number] = [0, 0];
   viewPoint(fit, cx, points[0] ?? 0, points[1] ?? 0, points[2] ?? 0, start);
   const j = (n - 1) * 3;
-  viewPoint(fit, cx, points[j] ?? 0, points[j + 1] ?? 0, points[j + 2] ?? 0, out);
+  viewPoint(
+    fit,
+    cx,
+    points[j] ?? 0,
+    points[j + 1] ?? 0,
+    points[j + 2] ?? 0,
+    out
+  );
   const dx = out[0] - start[0];
   const dy = out[1] - start[1];
   const len = Math.hypot(dx, dy) || 1;

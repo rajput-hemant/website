@@ -63,9 +63,7 @@ export default function LabPage() {
                     Exposure {pad2(i + 1)} ·{" "}
                     {labStatusLabels[experiment.status]}
                   </p>
-                  <p className="fd-contact-note">
-                    {experiment.description}
-                  </p>
+                  <p className="fd-contact-note">{experiment.description}</p>
                 </div>
               </li>
             );
