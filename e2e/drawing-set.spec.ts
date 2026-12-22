@@ -312,7 +312,11 @@ test.describe("index filter and 404", () => {
 test.describe("sheet morph", () => {
   test("following a drawing from the list morphs its sheet into VP-1", async ({
     page,
+    isMobile,
   }) => {
+    // React pairs shared elements only inside the viewport; on a phone the
+    // chest is below the list, so the page crossfades instead.
+    test.skip(isMobile, "the chest is off screen beside a phone's list");
     await gotoSettled(page, "/projects");
     const link = page
       .locator("[data-project-list] a[data-project-link]")
