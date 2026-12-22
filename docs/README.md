@@ -7,7 +7,7 @@
 - [Handoffs](handoff/): dated project handoffs, including the [optimize](handoff/optimize-2026-12-16.md) and [polish](handoff/polish-2026-12-16.md) passes of 2026-12-16 and the superseded 2026-09-27 ones.
 - [Verification issues](verification/verification-issues.md): the issue ledger.
 - [Local development](local-development.md): runtime and local setup.
-- [Redundancy inventory](redundancy-inventory.tsv): regenerated 2026-12-17 with `bun scripts/redundancy-inventory.ts`.
+- [Redundancy inventory](redundancy-inventory.tsv): regenerated 2026-12-17 with `bun scripts/redundancy-inventory.ts`; rows and peers naming deleted files dropped 2026-12-22.
 - [Archive](archive/README.md): superseded material, grouped by category.
 
 ## Categories
