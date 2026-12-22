@@ -1,31 +1,38 @@
 "use client";
 
 import Link from "next/link";
-import { nav } from "@/flavors/ebru/content";
-import { cn } from "@/flavors/ebru/lib/utils";
+import { rack } from "@/flavors/ebru/content";
+import { cn, cssVars } from "@/flavors/ebru/lib/utils";
 
 import { usePublicPathname } from "@/lib/public-pathname";
 
 export const isActive = (pathname: string, href: string) =>
   pathname === href || pathname.startsWith(`${href}/`);
 
-/** The four primary pages; the current one carries a small ring in the accent. */
+/**
+ * The rack of ink pots along the top of the bench: one pot a page, each
+ * holding its own colour, the page's word stamped on the shelf under it.
+ * The page you are on has its brush standing in the pot; pointing at
+ * another lifts a brush over it, ready to dip. Every pot is a plain link.
+ */
 export function NavLinks({ className }: { className?: string }) {
   const pathname = usePublicPathname();
   return (
-    <ul className={cn("flex items-center gap-7", className)}>
-      {nav.map((item) => (
+    <ul className={cn("eb-rack", className)}>
+      {rack.map((item) => (
         <li key={item.href}>
           <Link
             href={item.href}
             aria-current={isActive(pathname, item.href) ? "page" : undefined}
-            className="group flex min-h-11 items-center gap-2 text-sm font-medium whitespace-nowrap text-soft transition-colors duration-(--duration-ui) aria-[current=page]:text-ink fine:hover:text-ink"
+            className="eb-pot-link"
+            style={cssVars({ "--pot-ink": item.pot.ink })}
           >
-            <span
-              aria-hidden
-              className="size-2 rounded-full border border-transparent transition-colors duration-(--duration-ui) group-aria-[current=page]:border-accent"
-            />
-            {item.label}
+            <span aria-hidden className="eb-pot">
+              <span className="eb-brush" />
+              <span className="eb-pot-body" />
+              <span className="eb-pot-ink" />
+            </span>
+            <span className="eb-pot-word">{item.pot.word}</span>
           </Link>
         </li>
       ))}
