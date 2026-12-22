@@ -9,7 +9,6 @@ import {
   actionLinkClass,
   quietLinkClass,
 } from "@/flavors/ringdown/components/ui/link-class";
-import { SectionHead } from "@/flavors/ringdown/components/ui/section-head";
 import { Chronology } from "@/flavors/ringdown/components/work/chronology";
 import {
   capital,
@@ -88,17 +87,19 @@ export default async function HomePage() {
         aria-labelledby="plates-heading"
         className="mt-section"
       >
-        <SectionHead
-          id="plates-heading"
-          kicker={count > 0 ? `Plates I to ${roman(count)}` : "No plates yet"}
-          title="The figures"
-          aside={<span>{yearSpan(c)}</span>}
-          action={
-            <Link href="/projects" className={actionLinkClass}>
-              How a figure is read
-            </Link>
-          }
-        />
+        <div className="rd-home-head">
+          <p className="label">
+            Part II ·{" "}
+            {count > 0 ? `Plates I to ${roman(count)}` : "No plates yet"} ·{" "}
+            {yearSpan(c)}
+          </p>
+          <h2 id="plates-heading" className="rd-home-h2">
+            The figures
+          </h2>
+          <Link href="/projects" className={actionLinkClass}>
+            Find them on the plot
+          </Link>
+        </div>
         <p className="mt-6 max-w-[58ch] text-soft">
           {capital(plural(count, "figure"))}, one for every project, each drawn
           by the pendulums as they swung down to rest. The tools a project names
@@ -117,16 +118,15 @@ export default async function HomePage() {
         aria-labelledby="chronology-heading"
         className="print-keep mt-section"
       >
-        <SectionHead
-          id="chronology-heading"
-          kicker="Particulars"
-          title="Experience"
-          action={
-            <Link href="/work" className={actionLinkClass}>
-              Every role in full
-            </Link>
-          }
-        />
+        <div className="rd-home-head">
+          <p className="label">Part III · Particulars</p>
+          <h2 id="chronology-heading" className="rd-home-h2">
+            Experience
+          </h2>
+          <Link href="/work" className={actionLinkClass}>
+            The weights, role by role
+          </Link>
+        </div>
         <Chronology
           roles={experience}
           today={new Date()}

@@ -3,7 +3,7 @@ import { engrave } from "@/flavors/ringdown/lib/harmonograph/engraving";
 import type { Shape } from "@/flavors/ringdown/lib/harmonograph/instrument";
 import { cn } from "@/flavors/ringdown/lib/utils";
 
-import { figureId } from "./figure-defs";
+import { DIAL_FIGURE_ID, figureId } from "./figure-defs";
 
 /**
  * The instrument at rest as a catalogue engraving, projected from the same
@@ -18,9 +18,15 @@ export function Engraving({
   id,
   count,
   focus,
+  dial = false,
+  reveal,
   className,
 }: {
   shape: Shape;
+  /** The page's figure as a path, inked up to the reader's `--pen`. */
+  reveal?: string | undefined;
+  /** Lay the dials' figure on the card too (the projects index). */
+  dial?: boolean;
   /** Unique per page: the pattern and gradient ids. */
   id: string;
   /** How many figures the page has. */
@@ -77,10 +83,24 @@ export function Engraving({
           className="rd-mark rd-card-figure"
         >
           <g transform={e.card}>
-            <use href={`#${figureId(i)}`} className="rd-ink" />
+            {reveal && i === focus ? (
+              <>
+                <path d={reveal} className="rd-pen-ghost" />
+                <path d={reveal} pathLength={1} className="rd-pen-ink" />
+              </>
+            ) : (
+              <use href={`#${figureId(i)}`} className="rd-ink" />
+            )}
           </g>
         </g>
       ))}
+      {dial ? (
+        <g className="rd-card-dial">
+          <g transform={e.card}>
+            <use href={`#${DIAL_FIGURE_ID}`} className="rd-ink" />
+          </g>
+        </g>
+      ) : null}
       <path d={e.arms} className="rd-arm" />
       <path d={e.pen} className="rd-pen" />
     </svg>

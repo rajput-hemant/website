@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { Page } from "@/flavors/ringdown/components/site/page";
-import { Container } from "@/flavors/ringdown/components/ui/container";
 import { linkClass } from "@/flavors/ringdown/components/ui/link-class";
-import { PageHeader } from "@/flavors/ringdown/components/ui/page-header";
-import { SectionHead } from "@/flavors/ringdown/components/ui/section-head";
 import { pad2 } from "@/flavors/ringdown/lib/collection";
+import { oscillogram } from "@/flavors/ringdown/lib/harmonograph/envelope";
+import { figureFor, trace } from "@/flavors/ringdown/lib/harmonograph/figure";
+import { figurePath } from "@/flavors/ringdown/lib/harmonograph/path";
 
 import { sitePage } from "@/content/site";
 import { getChangelog, getNow } from "@/lib/data";
@@ -20,102 +20,156 @@ export function generateMetadata(): Promise<Metadata> {
   return pageMetadata(page);
 }
 
-/** In the studio: what is in hand now, then every dated entry in the log, by year. */
+/** A year's swing, set upright beside its entries: it dies down the page. */
+function YearTrace({ year, entries }: { year: string; entries: number }) {
+  const f = figureFor(
+    {
+      slug: `log-${year}`,
+      name: year,
+      status: "maintained",
+      year: Number(year),
+      stack: entries,
+      featured: false,
+    },
+    0,
+    Number(year)
+  );
+  const W = 400;
+  const H = 40;
+  return (
+    <span aria-hidden className="rd-log-trace">
+      <svg
+        viewBox={`0 0 ${H} ${W}`}
+        preserveAspectRatio="none"
+        focusable="false"
+      >
+        <g transform={`translate(${H} 0) rotate(90)`}>
+          <path d={oscillogram({ ...f, swings: 14 }, W, H, 24)} />
+        </g>
+      </svg>
+    </span>
+  );
+}
+
+/**
+ * On the bench: the pen is down. What is in hand now is the card on the
+ * table, a figure part drawn with its notes numbered under it; the log is
+ * the swing record, year by year, each year's trace dying down the page
+ * beside its dated entries.
+ */
 export default async function NowPage() {
   const [now, changelog] = await Promise.all([getNow(), getChangelog()]);
   const years = groupByYear(changelog);
+  const bench = figureFor(
+    {
+      slug: `now-${now.updatedAt}`,
+      name: "On the bench",
+      status: "active",
+      year: null,
+      stack: now.items.length,
+      featured: true,
+    },
+    0,
+    null
+  );
 
   return (
     <Page>
-      <PageHeader
-        part="On the bench"
-        title={page.title}
-        lede={page.description}
-        meta={[
-          { label: "Updated", value: formatDate(now.updatedAt) },
-          { label: "Log entries", value: changelog.length },
-        ]}
-      />
+      <div className="rd-now">
+        <header className="rd-now-head">
+          <p className="label">Part VI · On the bench · The pen is down</p>
+          <h1 className="rd-now-title">{page.title}</h1>
+          <p className="rd-now-lede">{page.description}</p>
+        </header>
 
-      <Container
-        as="section"
-        aria-labelledby="line-heading"
-        className="mt-section"
-      >
-        <SectionHead id="line-heading" kicker="Currently" title="In hand" />
-        <ol className="mt-8 grid gap-x-10 sm:grid-cols-2">
-          {now.items.map((item, i) => (
-            <li
-              key={item.text}
-              className="grid grid-cols-[3rem_minmax(0,1fr)] items-baseline gap-3 border-b border-line py-5"
-            >
-              <span aria-hidden className="text-sm text-soft figures">
-                {pad2(i + 1)}
+        <section aria-labelledby="hand-heading" className="rd-bench">
+          <figure className="rd-bench-card">
+            <span className="rd-sheet relative block aspect-square">
+              <svg
+                viewBox="-116 -116 232 232"
+                aria-hidden
+                focusable="false"
+                className="rd-bench-figure absolute inset-[7%] block size-[86%]"
+              >
+                <path d={figurePath(trace(bench))} className="rd-ink" />
+              </svg>
+              <span aria-hidden className="rd-plate-number">
+                In hand
               </span>
-              <p className="text-lead">
-                {item.link ? (
-                  <a {...hrefProps(item.link)} className={linkClass}>
-                    {item.text}
-                  </a>
-                ) : (
-                  item.text
-                )}
-              </p>
-            </li>
-          ))}
-        </ol>
-      </Container>
+            </span>
+            <figcaption className="mt-3 label">
+              The card on the table · {formatDate(now.updatedAt)}
+            </figcaption>
+          </figure>
+          <div className="rd-bench-notes">
+            <h2 id="hand-heading" className="rd-now-h2">
+              In hand
+            </h2>
+            <ol className="rd-bench-list">
+              {now.items.map((item, i) => (
+                <li key={item.text}>
+                  <span aria-hidden className="rd-bench-num">
+                    {i + 1}
+                  </span>
+                  <p>
+                    {item.link ? (
+                      <a {...hrefProps(item.link)} className={linkClass}>
+                        {item.text}
+                      </a>
+                    ) : (
+                      item.text
+                    )}
+                  </p>
+                </li>
+              ))}
+            </ol>
+            <p className="mt-6 text-sm text-soft">
+              Set down {formatDate(now.updatedAt)}.
+            </p>
+          </div>
+        </section>
 
-      <Container
-        as="section"
-        id="log"
-        aria-labelledby="log-heading"
-        className="mt-section scroll-mt-8"
-      >
-        <SectionHead
-          id="log-heading"
-          kicker="Dated entries, by year"
-          title="Log"
-          action={
-            <nav aria-label="Years" className="flex flex-wrap gap-x-4">
+        <section
+          id="log"
+          aria-labelledby="log-heading"
+          className="rd-log scroll-mt-8"
+        >
+          <div className="rd-log-head">
+            <h2 id="log-heading" className="rd-now-h2">
+              The swing record
+            </h2>
+            <nav aria-label="Years" className="flex flex-wrap gap-x-5">
               {years.map((year) => (
                 <a
                   key={year.year}
                   href={`#log-${year.year}`}
-                  className={`inline-flex min-h-11 items-center font-medium ${linkClass}`}
+                  className={`inline-flex min-h-11 items-center font-medium figures ${linkClass}`}
                 >
                   {year.year}
                 </a>
               ))}
             </nav>
-          }
-        />
-        <div data-scene-section>
+          </div>
           {years.map((year) => (
             <section
               key={year.year}
               aria-labelledby={`log-${year.year}`}
-              className="grid gap-x-6 border-b border-line-strong md:grid-cols-[8rem_minmax(0,1fr)]"
+              className="rd-log-year"
             >
-              <h3
-                id={`log-${year.year}`}
-                className="scroll-mt-8 pt-4 text-h3 figures"
-              >
+              <h3 id={`log-${year.year}`} className="rd-log-yearnum figures">
                 {year.year}
               </h3>
-              <ol>
-                {year.entries.map((entry) => (
-                  <li
-                    key={entry.id}
-                    className="grid gap-x-5 gap-y-1 border-b border-line py-4 last:border-b-0 sm:grid-cols-[6rem_minmax(0,1fr)_7rem] sm:items-baseline"
-                  >
-                    <time
-                      dateTime={entry.date}
-                      className="text-sm text-soft figures"
-                    >
+              <YearTrace year={year.year} entries={year.entries.length} />
+              <ol className="rd-log-entries">
+                {year.entries.map((entry, i) => (
+                  <li key={entry.id} className="rd-log-entry">
+                    <span aria-hidden className="rd-log-n figures">
+                      {pad2(year.entries.length - i)}
+                    </span>
+                    <time dateTime={entry.date} className="rd-log-date figures">
                       {formatShortDate(entry.date)}
                     </time>
-                    <p className="leading-snug">
+                    <p className="rd-log-text">
                       {entry.link ? (
                         <a {...hrefProps(entry.link)} className={linkClass}>
                           {entry.text}
@@ -124,7 +178,7 @@ export default async function NowPage() {
                         entry.text
                       )}
                     </p>
-                    <span className="label sm:text-right">
+                    <span className="rd-log-cat label">
                       {updateCategoryLabels[entry.category]}
                     </span>
                   </li>
@@ -132,8 +186,8 @@ export default async function NowPage() {
               </ol>
             </section>
           ))}
-        </div>
-      </Container>
+        </section>
+      </div>
     </Page>
   );
 }

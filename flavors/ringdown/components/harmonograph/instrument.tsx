@@ -1,3 +1,4 @@
+import type * as React from "react";
 import { LazySceneLoader } from "@/flavors/ringdown/components/scene/lazy-scene-loader";
 import {
   encodeBoard,
@@ -62,14 +63,20 @@ export function InstrumentStage({
   route,
   idPrefix,
   shape = "auto",
+  dial = false,
+  reveal,
   className,
 }: {
   sources: readonly FigureSource[];
+  /** The page's figure as a path, inked by the reader's scroll. */
+  reveal?: string | undefined;
   /** The figure on the table when nothing is pointed at. */
   focus: number;
   route: string;
   idPrefix: string;
   shape?: StageShape;
+  /** The dials' figure is on the card when nothing is pointed at. */
+  dial?: boolean;
   className?: string;
 }) {
   return (
@@ -95,6 +102,8 @@ export function InstrumentStage({
             id={`${idPrefix}-wide`}
             count={sources.length}
             focus={focus}
+            dial={dial}
+            reveal={reveal}
             className="max-md:hidden"
           />
         ) : null}
@@ -103,6 +112,8 @@ export function InstrumentStage({
           id={`${idPrefix}-tall`}
           count={sources.length}
           focus={focus}
+          dial={dial}
+          reveal={reveal}
           className={shape === "auto" ? "md:hidden" : undefined}
         />
       </div>
@@ -130,14 +141,22 @@ export function InstrumentStage({
 export function OnTheTable({
   figures,
   focus,
+  idle,
   className,
 }: {
   figures: readonly Figure[];
   focus: number;
+  /** The line shown when nothing is pointed at, in place of the page's own figure. */
+  idle?: React.ReactNode;
   className?: string;
 }) {
   return (
     <span className={cn("grid", className)}>
+      {idle ? (
+        <span data-focus="" className="rd-mark rd-on-table [grid-area:1/1]">
+          {idle}
+        </span>
+      ) : null}
       {figures.map((f) => (
         <span
           key={f.index}
@@ -184,6 +203,9 @@ export function Instrument({
   idPrefix,
   number,
   shape = "auto",
+  idle,
+  hint = true,
+  reveal,
   className,
 }: {
   sources: readonly FigureSource[];
@@ -194,6 +216,12 @@ export function Instrument({
   /** The figure's number in the catalogue: "Fig. 1". */
   number: number;
   shape?: StageShape;
+  /** The dials' line in the caption: the stage draws the dials' figure. */
+  idle?: React.ReactNode;
+  /** The page's figure, inked by the reader's scroll on the poster. */
+  reveal?: string;
+  /** Offer the push (not while scroll holds the pen). */
+  hint?: boolean;
   className?: string;
 }) {
   const stacked = shape === "tall";
@@ -205,6 +233,8 @@ export function Instrument({
         route={route}
         idPrefix={idPrefix}
         shape={shape}
+        dial={idle !== undefined}
+        reveal={reveal}
       />
       <figcaption
         className={cn(
@@ -215,27 +245,29 @@ export function Instrument({
         <span className={cn("grid gap-1", !stacked && "lg:col-span-4")}>
           <span className="label">Fig. {number}. The instrument</span>
           {figures.length > 0 ? (
-            <OnTheTable figures={figures} focus={focus} />
+            <OnTheTable figures={figures} focus={focus} idle={idle} />
           ) : (
             <span>The card is blank.</span>
           )}
         </span>
         <PartsKey className={cn(!stacked && "lg:col-span-5")} />
-        <span
-          data-print="hide"
-          className={cn(
-            "rd-live-hint grid content-start gap-1",
-            !stacked && "lg:col-span-3 lg:justify-items-end lg:text-right"
-          )}
-        >
-          <span className="label">
-            <span className="fine:hidden">Drag across it to push</span>
-            <span className="hidden fine:inline">
-              Click or drag across it to push
+        {hint ? (
+          <span
+            data-print="hide"
+            className={cn(
+              "rd-live-hint grid content-start gap-1",
+              !stacked && "lg:col-span-3 lg:justify-items-end lg:text-right"
+            )}
+          >
+            <span className="label">
+              <span className="fine:hidden">Drag across it to push</span>
+              <span className="hidden fine:inline">
+                Click or drag across it to push
+              </span>
             </span>
+            <NudgeButton />
           </span>
-          <NudgeButton />
-        </span>
+        ) : null}
       </figcaption>
     </figure>
   );

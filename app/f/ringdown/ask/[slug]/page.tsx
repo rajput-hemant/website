@@ -2,11 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requestLabel } from "@/flavors/ringdown/components/ask/labels";
+import { LetterBook } from "@/flavors/ringdown/components/ask/letter-book";
 import { Thread } from "@/flavors/ringdown/components/ask/thread";
 import { Page } from "@/flavors/ringdown/components/site/page";
-import { Container } from "@/flavors/ringdown/components/ui/container";
 import { actionLinkClass } from "@/flavors/ringdown/components/ui/link-class";
-import { PageHeader } from "@/flavors/ringdown/components/ui/page-header";
 
 import { visitorName } from "@/lib/ask/format";
 import { questionMetadata, questionStaticParams } from "@/lib/ask/pages/load";
@@ -49,38 +48,40 @@ export default async function QuestionPage({
   return (
     <Page>
       <OwnerProvider>
-        <PageHeader
-          part={label}
+        <LetterBook
+          part={`Correspondence · ${label}`}
           title={
             question.by === "owner"
-              ? `A note from ${site.handle}`
+              ? `A note from ${site.name}`
               : `A question from ${visitorName(question.authorName)}`
           }
-          meta={[
-            {
-              label: "Asked",
-              value: (
-                <time dateTime={question.submittedAt}>
-                  {formatTimestamp(question.submittedAt)}
-                </time>
-              ),
-            },
-            { label: "Replies", value: repliesLabel(question.replies.length) },
-          ]}
-        />
-        <Container className="mt-12 max-w-[64rem]">
-          <div className="border-t border-line-strong pt-8">
-            <Thread thread={question} label={label} standalone />
-          </div>
+          spine={
+            <dl className="rd-letters-facts">
+              <div>
+                <dt className="label">Asked</dt>
+                <dd>
+                  <time dateTime={question.submittedAt}>
+                    {formatTimestamp(question.submittedAt)}
+                  </time>
+                </dd>
+              </div>
+              <div>
+                <dt className="label">Replies</dt>
+                <dd>{repliesLabel(question.replies.length)}</dd>
+              </div>
+            </dl>
+          }
+        >
+          <Thread thread={question} label={label} standalone />
           <footer className="mt-16 flex flex-wrap items-center justify-between gap-4 border-t border-line-strong pt-5">
             <Link href="/ask" className={actionLinkClass}>
-              ← All correspondence
+              ← The whole letter book
             </Link>
             <Link href="/ask#start" className={actionLinkClass}>
-              Ask another question
+              Write another letter
             </Link>
           </footer>
-        </Container>
+        </LetterBook>
       </OwnerProvider>
     </Page>
   );

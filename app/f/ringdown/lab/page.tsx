@@ -2,9 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { posters } from "@/flavors/ringdown/components/lab/experiments";
 import { Page } from "@/flavors/ringdown/components/site/page";
-import { Container } from "@/flavors/ringdown/components/ui/container";
-import { PageHeader } from "@/flavors/ringdown/components/ui/page-header";
-import { pad2 } from "@/flavors/ringdown/lib/collection";
+import { roman } from "@/flavors/ringdown/lib/harmonograph/figure";
 
 import { labExperiments } from "@/content/lab";
 import { sitePage } from "@/content/site";
@@ -17,48 +15,59 @@ export function generateMetadata(): Promise<Metadata> {
   return pageMetadata(page);
 }
 
-/** Studies: each experiment runs on its own page; the index shows static posters only. */
+/**
+ * Experiments, as the instrument maker's notebook keeps them: each a
+ * numbered entry with its apparatus, method and result beside a still of
+ * the work. The studies run on their own pages; here, stills only.
+ */
 export default function LabPage() {
   return (
     <Page>
-      <PageHeader
-        part="Experiments"
-        title={page.title}
-        lede={page.description}
-        meta={[{ label: "Studies", value: labExperiments.length }]}
-      />
-      <Container className="mt-section">
-        <ul className="grid gap-10 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="rd-lab">
+        <header className="rd-lab-head">
+          <p className="label">Part IV · Experiments · The notebook</p>
+          <h1 className="rd-lab-title">{page.title}</h1>
+          <p className="rd-lab-lede">{page.description}</p>
+        </header>
+        <ol className="rd-notebook">
           {labExperiments.map((experiment, i) => {
             const Poster = posters[experiment.slug];
             return (
-              <li key={experiment.slug}>
-                <Link href={`/lab/${experiment.slug}`} className="group block">
-                  <div className="border border-line p-2">
-                    <div className="aspect-video overflow-hidden ring-accent transition-shadow duration-(--duration-ui) fine:group-hover:ring-2">
+              <li key={experiment.slug} className="rd-entry">
+                <Link
+                  href={`/lab/${experiment.slug}`}
+                  className="rd-entry-link group"
+                >
+                  <span className="rd-entry-still">
+                    <span className="block aspect-video overflow-hidden">
                       <Poster />
-                    </div>
-                  </div>
-                  <div className="flex items-center justify-between gap-3 pt-3">
-                    <span className="label">
-                      Study {pad2(i + 1)} · {experiment.year}
                     </span>
+                  </span>
+                  <span className="rd-entry-text">
                     <span className="label">
-                      {labStatusLabels[experiment.status]}
+                      Expt. {roman(i + 1)} · {experiment.year}
                     </span>
-                  </div>
-                  <h2 className="pt-2 text-h3 underline decoration-transparent underline-offset-[0.2em] fine:group-hover:decoration-accent">
-                    {experiment.title}
-                  </h2>
-                  <p className="pt-1.5 text-sm text-soft">
-                    {experiment.description}
-                  </p>
+                    <span className="rd-entry-title">{experiment.title}</span>
+                    <span className="rd-entry-method">
+                      {experiment.description}
+                    </span>
+                  </span>
                 </Link>
+                <dl className="rd-entry-facts">
+                  <div>
+                    <dt className="label">Apparatus</dt>
+                    <dd>{experiment.tags.join(", ")}</dd>
+                  </div>
+                  <div>
+                    <dt className="label">Result</dt>
+                    <dd>{labStatusLabels[experiment.status]}</dd>
+                  </div>
+                </dl>
               </li>
             );
           })}
-        </ul>
-      </Container>
+        </ol>
+      </div>
     </Page>
   );
 }

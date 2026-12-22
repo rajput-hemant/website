@@ -1,13 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { TuningPendulum } from "@/flavors/ringdown/components/particulars/tuning-pendulum";
 import { CopyEmail } from "@/flavors/ringdown/components/site/copy-email";
 import { Page } from "@/flavors/ringdown/components/site/page";
-import { Container } from "@/flavors/ringdown/components/ui/container";
 import { ExternalLink } from "@/flavors/ringdown/components/ui/external-link";
-import { linkClass } from "@/flavors/ringdown/components/ui/link-class";
-import { PageHeader } from "@/flavors/ringdown/components/ui/page-header";
 import { RichText } from "@/flavors/ringdown/components/ui/rich-text";
-import { SectionHead } from "@/flavors/ringdown/components/ui/section-head";
+import { roman } from "@/flavors/ringdown/lib/harmonograph/figure";
+import {
+  lengthText,
+  notchLength,
+  period,
+  periodText,
+} from "@/flavors/ringdown/lib/harmonograph/pendulum";
 
 import { sitePage } from "@/content/site";
 import { getEducation, getProfile, getSkills } from "@/lib/data";
@@ -22,7 +26,12 @@ export function generateMetadata(): Promise<Metadata> {
 const years = (start: number | undefined, end: number) =>
   start && start !== end ? `${start} to ${end}` : String(end);
 
-/** The biography: who, the materials worked in (skills), the training, the address. */
+/**
+ * The instrument's particulars, as a maker's catalogue sets them out: the
+ * description (the bio), then the pendulum a reader can retune, its rod
+ * notched once for every group of skills, with the groups in a table of
+ * particulars beside it; the maker's plate (education); and where to write.
+ */
 export default async function AboutPage() {
   const [profile, skills, education] = await Promise.all([
     getProfile(),
@@ -30,160 +39,141 @@ export default async function AboutPage() {
     getEducation(),
   ]);
   const total = skills.reduce((sum, group) => sum + group.items.length, 0);
+  const notches = skills.map((g) => ({
+    id: g.id,
+    title: g.title,
+    count: g.items.length,
+  }));
 
   return (
     <Page>
-      <PageHeader
-        part="Biography"
-        title={page.title}
-        lede={page.description}
-        meta={[
-          { label: "Based in", value: profile.location },
-          { label: "Skills", value: total },
-          { label: "Groups", value: skills.length },
-        ]}
-      />
+      <div className="rd-about">
+        <header className="rd-about-head">
+          <p className="label">Part V · Biography · Particulars of the maker</p>
+          <h1 className="rd-about-title">{page.title}</h1>
+          <p className="rd-about-where caption">
+            {profile.name}, {profile.location}
+          </p>
+          <RichText value={profile.bio} className="rd-about-bio" />
+        </header>
 
-      <Container
-        as="section"
-        aria-labelledby="back-heading"
-        className="mt-section"
-      >
-        <div className="grid gap-x-12 gap-y-6 border-t border-line-strong pt-6 lg:grid-cols-12">
-          <h2 id="back-heading" className="label lg:col-span-3">
-            In brief
-          </h2>
-          <div className="lg:col-span-8 lg:col-start-5">
-            <RichText
-              value={profile.bio}
-              className="max-w-[40ch] text-[clamp(1.375rem,1rem+1.2vw,2.125rem)] leading-[1.25] font-medium tracking-[-0.02em]"
-            />
-            <p className="mt-8 caption text-lead text-soft">
-              {profile.name}, {profile.location}
-            </p>
-          </div>
-        </div>
-      </Container>
+        {skills.length > 0 ? (
+          <section aria-labelledby="tuning-heading" className="rd-about-tuning">
+            <div className="rd-about-pendulum">
+              <TuningPendulum notches={notches} />
+            </div>
+            <div className="rd-about-particulars">
+              <h2 id="tuning-heading" className="rd-about-h2">
+                Particulars
+              </h2>
+              <p className="mt-2 text-sm text-soft">
+                {total} skills in {skills.length} groups, one notch on the rod
+                for each. The lower the bob, the longer and slower the swing.
+              </p>
+              <dl className="rd-groups">
+                {skills.map((group, i) => {
+                  const length = notchLength(i, skills.length);
+                  return (
+                    <div
+                      key={group.id}
+                      data-group={group.id}
+                      className="rd-group"
+                    >
+                      <dt className="rd-group-head">
+                        <span aria-hidden className="rd-group-num">
+                          {roman(i + 1)}
+                        </span>
+                        <button
+                          type="button"
+                          data-tune={group.id}
+                          data-voice="tap"
+                          className="rd-group-name"
+                        >
+                          {group.title}
+                          <span className="sr-only">: set the bob here</span>
+                        </button>
+                        <span className="rd-group-period figures">
+                          {lengthText(length)} · {periodText(period(length))}
+                        </span>
+                      </dt>
+                      <dd className="rd-group-items">
+                        {group.items.join(", ")}
+                      </dd>
+                    </div>
+                  );
+                })}
+              </dl>
+            </div>
+          </section>
+        ) : null}
 
-      {skills.length > 0 ? (
-        <Container
-          as="section"
-          aria-labelledby="shelf-heading"
-          className="mt-section"
-        >
-          <SectionHead
-            id="shelf-heading"
-            kicker="Materials"
-            title="Skills"
-            aside={`${total} skills in ${skills.length} groups`}
-          />
-          <dl className="grid md:grid-cols-[14rem_minmax(0,1fr)] md:gap-x-6">
-            {skills.map((group) => (
-              <div key={group.id} className="contents">
-                <dt className="pt-5 pb-1 text-lead font-medium md:border-b md:border-line md:py-5">
-                  {group.title}
-                </dt>
-                <dd className="flex flex-wrap gap-x-5 gap-y-2 border-b border-line pt-1 pb-5 md:py-5">
-                  {group.items.map((item) => (
-                    <span key={item} className="text-lead text-soft">
-                      {item}
-                    </span>
-                  ))}
-                </dd>
-              </div>
-            ))}
-          </dl>
-        </Container>
-      ) : null}
-
-      {education.length > 0 ? (
-        <Container
-          as="section"
-          aria-labelledby="school-heading"
-          className="mt-section"
-        >
-          <SectionHead
-            id="school-heading"
-            kicker="Training"
-            title="Education"
-          />
-          <ol>
-            {education.map((entry) => (
-              <li
-                key={entry.id}
-                className="grid gap-x-6 gap-y-1 border-b border-line py-5 sm:grid-cols-[9rem_minmax(0,1fr)_auto]"
-              >
-                <span className="text-sm text-soft figures">
-                  {years(entry.startYear, entry.endYear)}
-                </span>
-                <span>
-                  <b className="block text-lead font-medium">{entry.degree}</b>
-                  <span className="text-soft">
+        {education.length > 0 ? (
+          <section aria-labelledby="plate-heading" className="rd-maker">
+            <h2 id="plate-heading" className="label">
+              The maker&apos;s plate · Education
+            </h2>
+            <ol className="rd-maker-plate">
+              {education.map((entry) => (
+                <li key={entry.id} className="rd-maker-entry">
+                  <span className="rd-maker-years figures">
+                    {years(entry.startYear, entry.endYear)}
+                  </span>
+                  <span className="rd-maker-degree">{entry.degree}</span>
+                  <span className="rd-maker-school">
                     {entry.institution}, {entry.location}
                   </span>
-                </span>
-                {entry.score ? (
-                  <span className="label sm:text-right">{entry.score}</span>
-                ) : null}
-              </li>
-            ))}
-          </ol>
-        </Container>
-      ) : null}
+                  {entry.score ? (
+                    <span className="rd-maker-score label">{entry.score}</span>
+                  ) : null}
+                </li>
+              ))}
+            </ol>
+          </section>
+        ) : null}
 
-      <Container
-        as="section"
-        aria-labelledby="reach-heading"
-        className="mt-section"
-      >
-        <SectionHead
-          id="reach-heading"
-          kicker="Correspondence"
-          title="Contact"
-        />
-        <ul className="grid gap-x-10 gap-y-2 pt-5 sm:grid-cols-2 lg:grid-cols-4">
-          <li>
-            <a
-              href={`mailto:${profile.email}`}
-              className={`${linkClass} inline-flex min-h-11 items-center text-lead font-medium [overflow-wrap:anywhere]`}
-            >
+        <section aria-labelledby="reach-heading" className="rd-address">
+          <h2 id="reach-heading" className="label">
+            Correspondence
+          </h2>
+          <p className="rd-address-line">
+            Letters to{" "}
+            <a href={`mailto:${profile.email}`} className="rd-address-mail">
               {profile.email}
             </a>
-            <div>
+          </p>
+          <ul className="rd-address-links">
+            <li>
               <CopyEmail
                 email={profile.email}
                 className="inline-flex min-h-11 items-center label fine:hover:text-ink"
               />
-            </div>
-          </li>
-          {profile.links.map((link) => (
-            <li key={link.url}>
-              <ExternalLink
-                href={link.url}
-                className={`${linkClass} inline-flex min-h-11 items-center text-lead font-medium`}
-              >
-                {link.label}
-              </ExternalLink>
             </li>
-          ))}
-          <li>
-            <Link
-              href="/resume"
-              className={`${linkClass} inline-flex min-h-11 items-center text-lead font-medium`}
-            >
-              Resume
-            </Link>
-          </li>
-          <li>
-            <Link
-              href="/ask"
-              className={`${linkClass} inline-flex min-h-11 items-center text-lead font-medium`}
-            >
-              Ask in public
-            </Link>
-          </li>
-        </ul>
-      </Container>
+            {profile.links.map((link) => (
+              <li key={link.url}>
+                <ExternalLink
+                  href={link.url}
+                  className="inline-flex min-h-11 items-center"
+                >
+                  {link.label}
+                </ExternalLink>
+              </li>
+            ))}
+            <li>
+              <Link
+                href="/resume"
+                className="inline-flex min-h-11 items-center"
+              >
+                Curriculum vitae
+              </Link>
+            </li>
+            <li>
+              <Link href="/ask" className="inline-flex min-h-11 items-center">
+                Ask in public
+              </Link>
+            </li>
+          </ul>
+        </section>
+      </div>
     </Page>
   );
 }

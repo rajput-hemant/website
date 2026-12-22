@@ -1,18 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Page } from "@/flavors/ringdown/components/site/page";
-import { Container } from "@/flavors/ringdown/components/ui/container";
 import { ExternalLink } from "@/flavors/ringdown/components/ui/external-link";
 import { linkClass } from "@/flavors/ringdown/components/ui/link-class";
-import { PageHeader } from "@/flavors/ringdown/components/ui/page-header";
 import { RichText } from "@/flavors/ringdown/components/ui/rich-text";
-import { SectionHead } from "@/flavors/ringdown/components/ui/section-head";
-import { Chronology } from "@/flavors/ringdown/components/work/chronology";
+import { Weights } from "@/flavors/ringdown/components/work/weights";
+import { roman } from "@/flavors/ringdown/lib/harmonograph/figure";
 
 import { sitePage } from "@/content/site";
 import { getExperience } from "@/lib/data";
 import { employmentLabels } from "@/lib/data/labels";
-import { formatMonthYear, formatTenure } from "@/lib/format";
+import { formatMonthYear, formatTenure, monthIndex } from "@/lib/format";
 import { pageMetadata } from "@/lib/metadata";
 
 const page = sitePage("/work");
@@ -21,114 +19,111 @@ export function generateMetadata(): Promise<Metadata> {
   return pageMetadata(page);
 }
 
-/** The chronology, then each role in full, newest first. */
+/**
+ * Experience as the weights on the instrument's pendulum: every role a
+ * brass weight on one rod, as tall as the role was long, newest on top;
+ * beside them each role's specification, as a maker's catalogue lists a
+ * part: its dates, length, terms and place, then what it was for.
+ */
 export default async function WorkPage() {
   const experience = await getExperience();
   const today = new Date();
+  const now = monthIndex(today);
   const first = experience.at(-1);
-  const current = experience.filter((role) => !role.endDate).length;
+  const total = first ? Math.max(1, now - monthIndex(first.startDate)) : 0;
+  const weights = experience.map((role) => {
+    const start = monthIndex(role.startDate);
+    const end = role.endDate ? monthIndex(role.endDate) : now;
+    const from = role.startDate.slice(0, 4);
+    const to = role.endDate ? role.endDate.slice(0, 4) : "now";
+    return {
+      id: role.id,
+      company: role.company,
+      years: from === to ? from : `${from} to ${to}`,
+      months: Math.max(1, end - start),
+      current: !role.endDate,
+    };
+  });
 
   return (
     <Page>
-      <PageHeader
-        part="Particulars"
-        title="Experience"
-        lede={page.description}
-        meta={[
-          { label: "Roles", value: experience.length },
-          { label: "Current", value: current },
-          ...(first
-            ? [{ label: "Since", value: formatMonthYear(first.startDate) }]
-            : []),
-        ]}
-      />
+      <div className="rd-work">
+        <header className="rd-work-head">
+          <p className="label">Part III · Particulars · The weights</p>
+          <h1 className="rd-work-title">Experience</h1>
+          <p className="rd-work-lede">{page.description}</p>
+          <p className="rd-work-sum label">
+            <span>{experience.length} weights on the rod</span>
+            {first ? (
+              <span>Since {formatMonthYear(first.startDate)}</span>
+            ) : null}
+            {total ? <span>{Math.round(total / 12)} years in all</span> : null}
+          </p>
+        </header>
 
-      <Container className="mt-section">
-        <Chronology
-          roles={experience}
-          today={today}
-          hrefFor={(role) => `#${role.id}`}
-        />
-      </Container>
-
-      <Container
-        as="section"
-        aria-labelledby="notes-heading"
-        className="mt-section"
-      >
-        <SectionHead
-          id="notes-heading"
-          kicker="In full"
-          title="Every role, newest first"
-        />
-        <ol>
-          {experience.map((role) => (
-            <li
-              key={role.id}
-              id={role.id}
-              className="grid scroll-mt-8 gap-x-10 gap-y-5 border-b border-line py-10 lg:grid-cols-12"
-            >
-              <div className="lg:col-span-4">
-                <p className="label">
-                  {formatMonthYear(role.startDate)} to{" "}
-                  {role.endDate ? formatMonthYear(role.endDate) : "now"}
-                  {role.endDate ? null : (
-                    <span className="text-accent"> · Current</span>
-                  )}
-                </p>
-                <h3 className="mt-3 text-[clamp(1.875rem,1.3rem+2vw,3rem)] leading-[1]">
-                  {role.company}
-                </h3>
-                <p className="mt-3 text-lead font-medium">{role.title}</p>
-                <dl className="mt-5 grid grid-cols-[5.5rem_1fr] gap-y-1.5 text-sm">
-                  <dt className="label">Dates</dt>
-                  <dd>
+        <div className="rd-work-body">
+          <div className="rd-work-rod">
+            <Weights weights={weights} />
+          </div>
+          <ol className="rd-specs">
+            {experience.map((role, i) => (
+              <li key={role.id} id={role.id} className="rd-spec">
+                <p className="rd-spec-mark">
+                  <span aria-hidden className="rd-spec-num">
+                    {roman(i + 1)}
+                  </span>
+                  <span className="label">
                     {formatMonthYear(role.startDate)} to{" "}
                     {role.endDate ? formatMonthYear(role.endDate) : "now"}
-                  </dd>
-                  <dt className="label">Length</dt>
-                  <dd>{formatTenure(role.startDate, role.endDate ?? today)}</dd>
-                  <dt className="label">Terms</dt>
-                  <dd>
-                    {role.employmentNote ??
-                      employmentLabels[role.employmentType]}
-                  </dd>
-                  <dt className="label">Where</dt>
-                  <dd>
-                    {role.remote ? `Remote, ${role.location}` : role.location}
-                  </dd>
+                    {role.endDate ? null : (
+                      <span className="text-accent"> · Running</span>
+                    )}
+                  </span>
+                </p>
+                <h2 id={`${role.id}-name`} className="rd-spec-company">
+                  {role.company}
+                </h2>
+                <p className="rd-spec-title">{role.title}</p>
+                <dl className="rd-spec-table">
+                  <div>
+                    <dt className="label">Length</dt>
+                    <dd>
+                      {formatTenure(role.startDate, role.endDate ?? today)}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="label">Terms</dt>
+                    <dd>
+                      {role.employmentNote ??
+                        employmentLabels[role.employmentType]}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="label">Where</dt>
+                    <dd>
+                      {role.remote ? `Remote, ${role.location}` : role.location}
+                    </dd>
+                  </div>
+                  {role.companyUrl ? (
+                    <div>
+                      <dt className="label">Maker</dt>
+                      <dd>
+                        <ExternalLink
+                          href={role.companyUrl}
+                          className="inline-flex min-h-11 items-center"
+                        >
+                          {role.company}
+                        </ExternalLink>
+                      </dd>
+                    </div>
+                  ) : null}
                 </dl>
-                {role.companyUrl ? (
-                  <p className="mt-4">
-                    <ExternalLink
-                      href={role.companyUrl}
-                      className="inline-flex min-h-11 items-center text-sm font-medium"
-                    >
-                      {role.company}
-                    </ExternalLink>
-                  </p>
-                ) : null}
-              </div>
-              <div className="min-w-0 lg:col-span-7 lg:col-start-6">
-                {role.note ? (
-                  <p className="text-[clamp(1.25rem,1rem+0.8vw,1.625rem)] leading-snug font-medium tracking-[-0.015em]">
-                    {role.note}
-                  </p>
-                ) : null}
-                <RichText value={role.body} className="mt-5 text-soft" />
+                {role.note ? <p className="rd-spec-note">{role.note}</p> : null}
+                <RichText value={role.body} className="rd-spec-body" />
                 {role.highlights.length > 0 ? (
-                  <ul className="mt-6 grid gap-2.5">
+                  <ul className="rd-spec-points">
                     {role.highlights.map((highlight) => (
-                      <li
-                        key={highlight}
-                        className="grid grid-cols-[1.25rem_minmax(0,1fr)] gap-2 leading-snug"
-                      >
-                        <span
-                          aria-hidden
-                          className="mt-2 size-1.5 rounded-full bg-ink"
-                        />
-                        {highlight}
-                      </li>
+                      <li key={highlight}>{highlight}</li>
                     ))}
                   </ul>
                 ) : null}
@@ -171,18 +166,18 @@ export default async function WorkPage() {
                     Ended: {role.endNote}
                   </p>
                 ) : null}
-              </div>
-            </li>
-          ))}
-        </ol>
-        <p className="mt-6 text-soft">
+              </li>
+            ))}
+          </ol>
+        </div>
+        <p className="rd-work-foot text-soft">
           Skills and education are in the{" "}
           <Link href="/about" className={`text-ink ${linkClass}`}>
-            biography
+            particulars of the maker
           </Link>
           .
         </p>
-      </Container>
+      </div>
     </Page>
   );
 }

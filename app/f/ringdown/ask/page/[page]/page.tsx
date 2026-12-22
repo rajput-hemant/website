@@ -2,10 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Feed } from "@/flavors/ringdown/components/ask/feed";
+import { LetterBook } from "@/flavors/ringdown/components/ask/letter-book";
 import { Pagination } from "@/flavors/ringdown/components/ask/pagination";
 import { Page } from "@/flavors/ringdown/components/site/page";
-import { Container } from "@/flavors/ringdown/components/ui/container";
-import { PageHeader } from "@/flavors/ringdown/components/ui/page-header";
 
 import {
   askListMetadata,
@@ -40,30 +39,25 @@ export default async function AskListPage({
   return (
     <Page>
       <OwnerProvider>
-        <PageHeader
-          part="Correspondence"
-          title="Earlier questions"
-          lede={
-            <>
+        <LetterBook
+          part={`Correspondence · Leaf ${page} of ${pageCount}`}
+          title="Earlier letters"
+          spine={
+            <p className="rd-letters-lede">
               Older threads, latest activity first. Something to say?{" "}
-              <Link
-                href="/ask"
-                className="underline decoration-accent underline-offset-[0.2em]"
-              >
-                Ask a question
+              <Link href="/ask" className="rd-letters-link">
+                Write a letter
               </Link>
               .
-            </>
+            </p>
           }
-          meta={[{ label: "Page", value: `${page} of ${pageCount}` }]}
-        />
-        <Container className="mt-12">
+        >
           <Feed
             threads={items}
             startNumber={total - (page - 1) * ASK_PAGE_SIZE}
           />
           <Pagination page={page} pageCount={pageCount} className="mt-10" />
-        </Container>
+        </LetterBook>
       </OwnerProvider>
     </Page>
   );

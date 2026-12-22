@@ -1,74 +1,97 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Engraving } from "@/flavors/ringdown/components/harmonograph/engraving";
 import { Page } from "@/flavors/ringdown/components/site/page";
-import { Container } from "@/flavors/ringdown/components/ui/container";
+import {
+  H,
+  PlotGrid,
+  W,
+  X,
+  Y,
+} from "@/flavors/ringdown/components/space/plot-frame";
 import { pages } from "@/flavors/ringdown/content";
+import { roman } from "@/flavors/ringdown/lib/harmonograph/figure";
 
 export const metadata: Metadata = {
   title: "Not found",
   robots: { index: false },
 };
 
+/** Where the dials stand for an address with no plate: far from every point. */
+const AT = { u: 0.1, v: 0.86 };
+
 /**
- * A 404 as a blank card: the pen came down on the table and the pendulums
- * were still, so nothing was drawn. The engraving alone, static, so it
- * needs no scene and prints.
+ * A 404 as the index's empty state: the plot of parameter space with the
+ * dials set where no plate stands, and the card beside it blank, stamped
+ * in violet. Static, so it needs no scene and prints.
  */
 export default function NotFound() {
   return (
     <Page>
-      <Container className="pt-[clamp(2.5rem,1rem+4vw,5rem)]">
-        <p className="label">Not found · 404</p>
-        <h1 className="mt-6 max-w-[16ch] text-title">A blank card</h1>
-        <p className="mt-7 max-w-[40ch] text-lead text-soft">
-          The pen came down at this address and the pendulums were still, so
-          nothing was drawn. Every page that remains is below.
-        </p>
-      </Container>
-      <div className="rd-figure mt-12">
-        <div className="rd-stage relative aspect-[4/5] w-full overflow-hidden md:aspect-[2/1]">
-          <div aria-hidden className="absolute inset-0">
-            <Engraving
-              shape="wide"
-              id="blank-wide"
-              count={0}
-              focus={-1}
-              className="max-md:hidden"
-            />
-            <Engraving
-              shape="tall"
-              id="blank-tall"
-              count={0}
-              focus={-1}
-              className="md:hidden"
-            />
-          </div>
-          <p aria-hidden className="rd-blank">
-            <span>Blank</span>
-            <span>404</span>
+      <div className="rd-blank-page">
+        <header className="rd-blank-head">
+          <p className="label">Not found · 404</p>
+          <h1 className="rd-index-title">No figure at this setting</h1>
+          <p className="rd-index-lede">
+            The dials were turned to this address and the pen came down on a
+            blank card: nothing was ever drawn here. Every part of the catalogue
+            is below.
           </p>
+        </header>
+        <div className="rd-blank-figures" aria-hidden>
+          <div className="rd-plot relative">
+            <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full">
+              <PlotGrid />
+              <line
+                x1={X(AT.u)}
+                x2={X(AT.u)}
+                y1={26}
+                y2={H - 74}
+                className="rd-plot-cross"
+              />
+              <line
+                x1={92}
+                x2={W - 28}
+                y1={Y(AT.v)}
+                y2={Y(AT.v)}
+                className="rd-plot-cross"
+              />
+              <circle
+                cx={X(AT.u)}
+                cy={Y(AT.v)}
+                r={14}
+                className="rd-plot-reticle"
+              />
+              <text x={X(AT.u) + 24} y={Y(AT.v) - 18} className="rd-plot-axis">
+                404
+              </text>
+            </svg>
+          </div>
+          <div className="rd-blank-card rd-sheet relative aspect-square">
+            <span className="rd-plate-number">Pl. 0</span>
+            <p className="rd-blank">
+              <span>Blank</span>
+              <span>404</span>
+            </p>
+          </div>
         </div>
-      </div>
-      <Container>
-        <nav aria-label="Pages" className="mt-14">
-          <ul className="grid border-t border-line-strong sm:grid-cols-2 sm:gap-x-12 lg:grid-cols-4">
-            {pages.map((entry) => (
+        <nav aria-label="Pages" className="rd-blank-nav">
+          <ol>
+            {pages.map((entry, i) => (
               <li key={entry.href}>
-                <Link
-                  href={entry.href}
-                  className="flex min-h-14 items-center justify-between gap-3 border-b border-line text-lead transition-colors duration-(--duration-ui) fine:hover:text-accent"
-                >
-                  {entry.label}
-                  <span aria-hidden className="label">
+                <Link href={entry.href} className="rd-blank-link">
+                  <span aria-hidden className="rd-ruler-numeral">
+                    {roman(i + 1)}
+                  </span>
+                  <span>{entry.label}</span>
+                  <span aria-hidden className="rd-blank-part">
                     {entry.part}
                   </span>
                 </Link>
               </li>
             ))}
-          </ul>
+          </ol>
         </nav>
-      </Container>
+      </div>
     </Page>
   );
 }

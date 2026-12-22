@@ -5,11 +5,14 @@ import {
   encodeBoard,
   figureItem,
 } from "@/flavors/ringdown/lib/harmonograph/board";
+import { setDialFigure } from "@/flavors/ringdown/lib/harmonograph/dial";
+import { figureFor } from "@/flavors/ringdown/lib/harmonograph/figure";
 import { setPageHover } from "@/flavors/ringdown/lib/harmonograph/hover";
 import {
   requestNudge,
   takeNudge,
 } from "@/flavors/ringdown/lib/harmonograph/nudge";
+import { setScrub } from "@/flavors/ringdown/lib/harmonograph/scrub";
 import { BufferGeometry, Material, Object3D, PerspectiveCamera } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -61,6 +64,8 @@ afterEach(() => {
   vi.restoreAllMocks();
   sceneStore.setState({ board: null, hovered: null, active: null });
   setPageHover(-1);
+  setDialFigure(null);
+  setScrub(null);
   probe.pending = null;
   takeNudge();
   delete document.documentElement.dataset.motion;
@@ -214,6 +219,50 @@ describe("the harmonograph world", () => {
     world.frame(camera, 1000, 500, 1 / 60);
     expect(world.inspect().pushed).toBe(true);
     expect(probe.pending).toBeNull();
+    world.detach();
+  });
+
+  it("draws the dials' figure over the page's, and gives it back", () => {
+    const world = createHarmonographWorld();
+    const camera = new PerspectiveCamera();
+    sceneStore.setState({ board: encodeBoard(sources, 0) });
+    world.attach();
+    world.frame(camera, 1000, 500, 1 / 60);
+    expect(world.inspect().shown).toBe(0);
+    const [, second] = sources;
+    if (!second) throw new Error("no source");
+    const dial = { ...figureFor(second, 1, 2024), index: -1 };
+    setDialFigure(dial);
+    world.frame(camera, 1000, 500, 1 / 60);
+    // Dial figures are keyed below -2, apart from every plate.
+    expect(world.inspect().shown).toBeLessThan(-2);
+    expect(world.inspect().drawing).toBe(true);
+    // The page's hover still outranks the dials.
+    setPageHover(2);
+    world.frame(camera, 1000, 500, 1 / 60);
+    expect(world.inspect().shown).toBe(2);
+    setPageHover(-1);
+    setDialFigure(null);
+    world.frame(camera, 1000, 500, 1 / 60);
+    expect(world.inspect().shown).toBe(0);
+    world.detach();
+  });
+
+  it("holds the pen where the reader is while a scrub is set", () => {
+    const world = createHarmonographWorld();
+    const camera = new PerspectiveCamera();
+    sceneStore.setState({ board: encodeBoard(sources, 0) });
+    world.attach();
+    world.frame(camera, 1000, 500, 1 / 60);
+    setScrub(0.25);
+    expect(run(world, camera, 30)).toBeGreaterThan(-1);
+    const quarter = world.inspect().head;
+    setScrub(0.75);
+    run(world, camera, 30);
+    expect(world.inspect().head).toBeGreaterThan(quarter);
+    setScrub(0.1);
+    run(world, camera, 30);
+    expect(world.inspect().head).toBeLessThan(quarter);
     world.detach();
   });
 });

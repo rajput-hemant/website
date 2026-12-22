@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
+import { LetterBook } from "@/flavors/ringdown/components/ask/letter-book";
 import { OwnerSignIn } from "@/flavors/ringdown/components/ask/owner-sign-in";
 import { Page } from "@/flavors/ringdown/components/site/page";
-import { Container } from "@/flavors/ringdown/components/ui/container";
-import { PageHeader } from "@/flavors/ringdown/components/ui/page-header";
 
 import { OwnerProvider } from "@/components/semantic/ask/owner-provider";
 
@@ -12,18 +11,23 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
+/** The author's key to the letter book. */
 export default function OwnerPage() {
   return (
     <Page>
       <OwnerProvider>
-        <PageHeader
-          part="Author only"
+        <LetterBook
+          part="Correspondence · Author only"
           title="Owner"
-          lede="Sign in with your passphrase to answer correspondence and moderate new questions in place."
-        />
-        <Container className="mt-12">
+          spine={
+            <p className="rd-letters-lede">
+              Sign in with your passphrase to answer correspondence and moderate
+              new questions in place.
+            </p>
+          }
+        >
           <OwnerSignIn />
-        </Container>
+        </LetterBook>
       </OwnerProvider>
     </Page>
   );

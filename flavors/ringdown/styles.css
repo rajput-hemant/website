@@ -588,6 +588,2466 @@
   }
 }
 
+/*
+ * The projects index: parameter space. A plot engraved in fine line, the
+ * plates as points on it, and a console of two brass dials with the card
+ * between them on which the pen draws the dials' figure.
+ */
+@layer components {
+  .rd-index-head {
+    margin-inline: auto;
+    max-width: 104rem;
+    padding: clamp(2rem, 1rem + 3vw, 4.5rem) var(--spacing-gutter) 0;
+    display: grid;
+    gap: 0.75rem 3rem;
+  }
+
+  @media (min-width: 64rem) {
+    .rd-index-head {
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      align-items: end;
+    }
+
+    .rd-index-head > .label:first-child {
+      grid-column: 1 / -1;
+    }
+  }
+
+  .rd-index-title {
+    font-size: var(--text-title);
+    line-height: var(--text-title--line-height);
+  }
+
+  .rd-index-lede {
+    max-width: 40ch;
+    color: var(--color-soft);
+    font-size: var(--text-lead);
+    line-height: 1.5;
+  }
+
+  .rd-index-counts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.5rem;
+    grid-column: 1 / -1;
+    border-top: 1px solid var(--color-line-strong);
+    padding-top: 0.75rem;
+    margin-top: 0.75rem;
+  }
+
+  .rd-space-section {
+    margin-inline: auto;
+    max-width: 104rem;
+    padding: clamp(1.5rem, 1rem + 2vw, 3rem) var(--spacing-gutter) 0;
+    display: grid;
+    gap: 3rem;
+  }
+
+  .rd-space-side {
+    display: none;
+  }
+
+  @media (min-width: 64rem) {
+    .rd-space-section {
+      grid-template-columns: minmax(0, 7fr) minmax(0, 4fr);
+      align-items: start;
+      gap: 4rem;
+    }
+
+    .rd-space-side {
+      display: block;
+    }
+
+    /* Beside the plot the card is the instrument's own. */
+    .rd-console-card {
+      display: none;
+    }
+  }
+
+  /* The plot: an engraved frame, hairline graticule, small sans figures. */
+  .rd-plot {
+    background: var(--color-paper);
+    box-shadow:
+      0 0 0 1px var(--color-line),
+      0 1px 0 0 var(--color-line);
+  }
+
+  .rd-plot-frame {
+    fill: none;
+    stroke: var(--color-eng-line);
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .rd-plot-grid {
+    stroke: var(--color-line);
+    stroke-width: 1;
+    stroke-dasharray: 2 5;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .rd-plot-tick {
+    stroke: var(--color-eng-line);
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .rd-plot-num {
+    font-family: var(--font-sans);
+    font-size: 17px;
+    font-variant-numeric: tabular-nums lining-nums;
+    fill: var(--color-soft);
+  }
+
+  .rd-plot-axis {
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: 19px;
+    fill: var(--color-faint);
+  }
+
+  /* On a phone the plot is a third of its width: its lettering grows to read. */
+  @media (max-width: 47.99rem) {
+    .rd-plot-num {
+      font-size: 30px;
+    }
+
+    .rd-plot-axis {
+      font-size: 28px;
+    }
+  }
+
+  .rd-plot-cross {
+    stroke: var(--color-accent);
+    stroke-width: 1;
+    stroke-opacity: 0.55;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .rd-plot-reticle {
+    fill: none;
+    stroke: var(--color-accent);
+    stroke-width: 1.5;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .rd-plot-reach {
+    fill: color-mix(in srgb, var(--color-accent) 7%, transparent);
+    stroke: none;
+  }
+
+  /* A plate on the plot: a dot and its numeral; ringed with a third pendulum. */
+  .rd-plot-points {
+    cursor: crosshair;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .rd-point {
+    pointer-events: none;
+    position: absolute;
+    left: var(--px);
+    top: var(--py);
+    translate: -50% -50%;
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+
+  .rd-point-dot {
+    width: 0.625rem;
+    height: 0.625rem;
+    border-radius: 50%;
+    background: var(--color-ink);
+    box-shadow: 0 0 0 3px var(--color-paper);
+    transition:
+      background var(--duration-ui) var(--ease-out),
+      scale var(--duration-ui) var(--ease-out);
+  }
+
+  .rd-point[data-table] .rd-point-dot {
+    outline: 1px solid var(--color-ink);
+    outline-offset: 3px;
+  }
+
+  .rd-point-label {
+    position: absolute;
+    left: 72%;
+    bottom: 64%;
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: clamp(0.75rem, 0.6rem + 0.4vw, 0.9375rem);
+    line-height: 1;
+    color: var(--color-soft);
+    white-space: nowrap;
+    transition: color var(--duration-ui) var(--ease-out);
+  }
+
+  /* A neighbour close above or beside: the numeral goes where there is room. */
+  .rd-point[data-side="below"] .rd-point-label {
+    bottom: auto;
+    top: 64%;
+  }
+
+  .rd-point[data-side="left"] .rd-point-label,
+  .rd-point[data-side="left-below"] .rd-point-label {
+    left: auto;
+    right: 72%;
+  }
+
+  .rd-point[data-side="left-below"] .rd-point-label {
+    bottom: auto;
+    top: 64%;
+  }
+
+  .rd-point[data-near] .rd-point-label,
+  .rd-point[data-hover] .rd-point-label {
+    color: var(--color-accent);
+  }
+
+  .rd-point[data-found] .rd-point-dot,
+  .rd-point[data-hover] .rd-point-dot {
+    background: var(--color-accent);
+    scale: 1.35;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .rd-point:hover .rd-point-dot {
+      background: var(--color-accent);
+    }
+  }
+
+  /* The console: dial, card, dial, and the reading under them. */
+  .rd-console {
+    margin-top: clamp(1.5rem, 1rem + 1.5vw, 2.5rem);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr) minmax(0, 1fr);
+    align-items: start;
+    gap: 1.25rem clamp(0.75rem, 0.2rem + 2vw, 3rem);
+  }
+
+  @media (min-width: 64rem) {
+    .rd-console {
+      grid-template-columns: repeat(2, minmax(0, 13rem)) minmax(0, 1fr);
+      align-items: center;
+    }
+  }
+
+  .rd-console-card {
+    padding-top: 0.75rem;
+  }
+
+  .rd-console-read {
+    grid-column: 1 / -1;
+    display: grid;
+    gap: 0.25rem;
+    min-height: 3.75rem;
+    border-top: 1px solid var(--color-line-strong);
+    padding-top: 0.75rem;
+  }
+
+  @media (min-width: 64rem) {
+    .rd-console-read {
+      grid-column: auto;
+      border-top: 0;
+      border-left: 1px solid var(--color-line-strong);
+      padding: 0 0 0 1.5rem;
+    }
+  }
+
+  .rd-console-open,
+  .rd-console-near {
+    font-size: var(--text-h3);
+    line-height: 1.25;
+  }
+
+  .rd-console-open {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    color: var(--color-ink);
+    text-decoration: underline;
+    text-decoration-color: var(--color-accent);
+    text-underline-offset: 0.22em;
+  }
+
+  .rd-console-near {
+    color: var(--color-soft);
+  }
+
+  /*
+   * A brass dial over its engraved scale. The scale is drawn; the knob is
+   * turned brass, knurled at the rim, with an index line, and turns.
+   */
+  .rd-dial-body {
+    container-type: inline-size;
+    max-width: 13rem;
+    touch-action: pan-y;
+  }
+
+  .rd-dial[data-dragging] .rd-dial-body {
+    cursor: grabbing;
+  }
+
+  .rd-dial-scale-ring {
+    fill: none;
+    stroke: var(--color-line);
+    vector-effect: non-scaling-stroke;
+  }
+
+  .rd-dial-tick {
+    stroke: var(--color-eng-line);
+    stroke-width: 0.7;
+    stroke-opacity: 0.55;
+  }
+
+  .rd-dial-tick-major {
+    stroke-width: 1.3;
+    stroke-opacity: 1;
+  }
+
+  .rd-dial-numeral {
+    position: absolute;
+    left: var(--x);
+    top: var(--y);
+    translate: -50% -50%;
+    font-family: var(--font-sans);
+    font-size: max(0.5625rem, 6.2cqw);
+    line-height: 1;
+    font-variant-numeric: tabular-nums lining-nums;
+    color: var(--color-soft);
+    white-space: nowrap;
+  }
+
+  .rd-dial-knob {
+    position: absolute;
+    inset: 27%;
+    border-radius: 50%;
+    /* The knurl: fine teeth round the rim. */
+    background: repeating-conic-gradient(
+      color-mix(in srgb, var(--color-brass) 55%, black) 0 3deg,
+      color-mix(in srgb, var(--color-brass) 80%, white) 3deg 6deg
+    );
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--color-brass) 40%, black),
+      0 3px 6px -2px rgb(0 0 0 / 0.45),
+      0 12px 20px -12px rgb(0 0 0 / 0.55);
+  }
+
+  /* The turned face: a lathe's rings and the light from high on the left. */
+  .rd-dial-knob::before {
+    content: "";
+    position: absolute;
+    inset: 7%;
+    border-radius: 50%;
+    background:
+      repeating-radial-gradient(
+        circle at 50% 50%,
+        rgb(255 255 255 / 0.06) 0 1px,
+        rgb(0 0 0 / 0.05) 1px 2.5px
+      ),
+      radial-gradient(
+        circle at 50% 50%,
+        transparent 0 58%,
+        rgb(0 0 0 / 0.14) 60%,
+        transparent 63%
+      ),
+      conic-gradient(
+        from 200deg,
+        var(--color-brass),
+        color-mix(in srgb, var(--color-brass) 50%, white) 16%,
+        color-mix(in srgb, var(--color-brass) 70%, black) 42%,
+        var(--color-brass) 60%,
+        color-mix(in srgb, var(--color-brass) 55%, white) 82%,
+        var(--color-brass)
+      );
+    box-shadow: inset 0 1px 1px rgb(255 255 255 / 0.4);
+  }
+
+  .rd-dial-index {
+    position: absolute;
+    left: 50%;
+    top: 7%;
+    width: 2px;
+    height: 34%;
+    translate: -50% 0;
+    /* Turns round the knob's centre; the light on the brass holds still. */
+    transform-origin: 50% 126.5%;
+    rotate: var(--turn);
+    border-radius: 1px;
+    background: var(--color-ink);
+    box-shadow: 0 1px 0 rgb(255 255 255 / 0.35);
+  }
+
+  .rd-dial-input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .rd-dial:has(.rd-dial-input:focus-visible) .rd-dial-knob {
+    outline: 1.5px solid var(--color-focus);
+    outline-offset: 0.6rem;
+  }
+
+  .rd-dial:has(.rd-dial-input:focus-visible) .label {
+    color: var(--color-accent);
+  }
+
+  /* The dials' figure on the instrument's card, unless a plate is pointed at. */
+  .rd-card-dial .rd-ink {
+    stroke-width: 0.5px;
+  }
+
+  .rd-instrument:has(.rd-mark[data-hover]) .rd-card-dial {
+    opacity: 0;
+  }
+
+  /* The plates in catalogue order: ruled rows, a small plate at each. */
+  .rd-catalogue {
+    margin: var(--spacing-section) auto 0;
+    max-width: 104rem;
+    padding-inline: var(--spacing-gutter);
+  }
+
+  .rd-catalogue-head {
+    display: grid;
+    gap: 0.5rem 3rem;
+    padding-bottom: 1.25rem;
+    border-bottom: 1px solid var(--color-line-strong);
+  }
+
+  @media (min-width: 48rem) {
+    .rd-catalogue-head {
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: end;
+    }
+  }
+
+  .rd-row {
+    position: relative;
+    display: grid;
+    grid-template-columns: 4.5rem minmax(0, 1fr);
+    grid-template-areas:
+      "thumb link"
+      "thumb numbers";
+    gap: 0.25rem 1rem;
+    align-items: start;
+    padding-block: 1rem;
+    border-bottom: 1px solid var(--color-line);
+    transition: background var(--duration-ui) var(--ease-out);
+  }
+
+  @media (min-width: 48rem) {
+    .rd-row {
+      grid-template-columns: 4rem 5.5rem minmax(0, 1fr) 16rem;
+      grid-template-areas: "plate thumb link numbers";
+      align-items: center;
+      gap: 0 1.75rem;
+    }
+  }
+
+  .rd-row-plate {
+    grid-area: plate;
+    display: none;
+    font-family: var(--font-display);
+    font-style: italic;
+    color: var(--color-faint);
+  }
+
+  @media (min-width: 48rem) {
+    .rd-row-plate {
+      display: block;
+    }
+  }
+
+  .rd-row-thumb {
+    grid-area: thumb;
+    position: relative;
+    display: block;
+    aspect-ratio: 1;
+  }
+
+  .rd-row-thumb::before {
+    inset: 6%;
+  }
+
+  .rd-row-link {
+    grid-area: link;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.125rem 1rem;
+    min-height: 2.75rem;
+    outline-offset: 4px;
+  }
+
+  /* The whole row is the plate's target. */
+  .rd-row-link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+
+  .rd-row-name {
+    font-size: var(--text-h3);
+    line-height: 1.25;
+    transition: color var(--duration-ui) var(--ease-out);
+  }
+
+  .rd-row-tagline {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    font-size: var(--text-sm);
+    color: var(--color-soft);
+  }
+
+  .rd-row-year,
+  .rd-row-status {
+    font-family: var(--font-sans);
+    font-size: var(--text-label);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--color-faint);
+    justify-self: end;
+    align-self: baseline;
+  }
+
+  .rd-row-year {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .rd-row-status {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    justify-self: start;
+  }
+
+  .rd-row-numbers {
+    grid-area: numbers;
+    display: grid;
+    gap: 0.125rem;
+  }
+
+  .rd-row[data-near] {
+    background: color-mix(in srgb, var(--color-accent) 5%, transparent);
+  }
+
+  .rd-row[data-near] .rd-row-plate,
+  .rd-row[data-found] .rd-row-name {
+    color: var(--color-accent);
+  }
+
+  .rd-row[data-found] .rd-row-thumb::before,
+  .rd-row:focus-within .rd-row-thumb::before {
+    box-shadow:
+      inset 0 0 0 1px var(--color-accent),
+      inset 1px 1.5px 2px -1px var(--color-platemark);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .rd-row:hover .rd-row-name {
+      color: var(--color-accent);
+    }
+  }
+
+  .rd-key {
+    margin: clamp(4rem, 2rem + 5vw, 8rem) auto 0;
+    max-width: 104rem;
+    padding-inline: var(--spacing-gutter);
+  }
+
+  .rd-key-list {
+    margin-top: 1rem;
+    display: grid;
+    gap: 1.5rem 2.5rem;
+    border-top: 1px solid var(--color-line);
+    padding-top: 1.25rem;
+    font-size: var(--text-sm);
+  }
+
+  @media (min-width: 48rem) {
+    .rd-key-list {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (min-width: 80rem) {
+    .rd-key-list {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+
+  .rd-key-list dt {
+    font-style: italic;
+  }
+
+  .rd-key-list dd {
+    margin-top: 0.25rem;
+    color: var(--color-soft);
+  }
+}
+
+/*
+ * The plate ruler: the navigation. An engraved scale across the page, a
+ * major division per part with its Roman numeral, minor ticks between,
+ * and a violet index that slides to the current part.
+ */
+@layer components {
+  .rd-ruler {
+    margin-inline: auto;
+    max-width: 104rem;
+    padding-inline: var(--spacing-gutter);
+  }
+
+  .rd-ruler-scroll {
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin-inline: calc(var(--spacing-gutter) * -1);
+    padding-inline: var(--spacing-gutter);
+  }
+
+  .rd-ruler-scroll::-webkit-scrollbar {
+    display: none;
+  }
+
+  .rd-ruler-scale {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(var(--count), minmax(0, 1fr));
+    min-width: 64rem;
+    border-top: 1px solid var(--color-line-strong);
+  }
+
+  .rd-ruler-division {
+    position: relative;
+    /* Nine minor ticks between the majors, and a half-division tick. */
+    background:
+      linear-gradient(var(--color-line-strong), var(--color-line-strong)) 50%
+        0 / 1px 7px no-repeat,
+      repeating-linear-gradient(
+          to right,
+          var(--color-line-strong) 0 1px,
+          transparent 1px 10%
+        )
+        0 0 / 100% 4px no-repeat;
+  }
+
+  .rd-ruler-division::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 1px;
+    height: 12px;
+    background: var(--color-eng-line);
+  }
+
+  .rd-ruler-link {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: baseline;
+    gap: 0 0.5rem;
+    min-height: 3.25rem;
+    padding: 0.875rem 0.75rem 0.5rem 0.5rem;
+    color: var(--color-soft);
+    transition: color var(--duration-ui) var(--ease-out);
+  }
+
+  .rd-ruler-numeral {
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: 0.875rem;
+    line-height: 1;
+    color: var(--color-faint);
+    transition: color var(--duration-ui) var(--ease-out);
+  }
+
+  .rd-ruler-label {
+    font-family: var(--font-sans);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+
+  .rd-ruler-part {
+    grid-column: 2;
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: 0.8125rem;
+    line-height: 1.3;
+    color: var(--color-faint);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: none;
+  }
+
+  @media (min-width: 80rem) {
+    .rd-ruler-part {
+      display: block;
+    }
+  }
+
+  .rd-ruler-link[aria-current="page"],
+  .rd-ruler-link[aria-current="page"] .rd-ruler-numeral {
+    color: var(--color-ink);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .rd-ruler-link:hover,
+    .rd-ruler-link:hover .rd-ruler-numeral {
+      color: var(--color-accent);
+    }
+  }
+
+  /* The index: a violet wedge on the scale, under the current division. */
+  .rd-ruler-index {
+    position: absolute;
+    top: -1px;
+    left: calc(var(--i) / var(--count) * 100%);
+    width: calc(100% / var(--count));
+    height: 2px;
+    background: var(--color-accent);
+    opacity: 0;
+    pointer-events: none;
+    transition:
+      left 520ms var(--ease-out),
+      opacity var(--duration-ui) var(--ease-out);
+  }
+
+  .rd-ruler-index::before {
+    content: "";
+    position: absolute;
+    left: -5px;
+    top: 0;
+    border: 5px solid transparent;
+    border-top: 7px solid var(--color-accent);
+    border-bottom: 0;
+  }
+
+  [data-placed] > .rd-ruler-index {
+    opacity: 1;
+  }
+
+  [data-motion="off"] .rd-ruler-index {
+    transition: none;
+  }
+}
+
+/*
+ * A project page, read as the pen draws it. The instrument and the swing
+ * against time hold still beside the story; the reader's scroll is the
+ * pen's time (`--pen`, 0 to 1, written by PenReader).
+ */
+@layer components {
+  .rd-reader-grid {
+    margin-inline: auto;
+    max-width: 104rem;
+    padding: clamp(1.5rem, 1rem + 2vw, 3.5rem) var(--spacing-gutter) 0;
+    display: grid;
+    gap: 2.5rem;
+  }
+
+  @media (min-width: 64rem) {
+    .rd-reader-grid {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      gap: clamp(3rem, 1rem + 4vw, 7rem);
+      align-items: start;
+    }
+
+    .rd-reader-stage {
+      align-self: stretch;
+    }
+
+    .rd-reader-pin {
+      position: sticky;
+      top: 1.25rem;
+    }
+
+    .rd-reader-instrument .rd-stage {
+      max-inline-size: calc((100svh - 18rem) * 0.8);
+    }
+  }
+
+  @media (max-width: 63.99rem) {
+    .rd-reader-instrument .rd-stage {
+      max-inline-size: 22rem;
+      margin-inline: auto;
+    }
+  }
+
+  /* The scroll-drawn ink: the whole figure faint, inked up to the pen. */
+  .rd-pen-ghost,
+  .rd-pen-ink {
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .rd-pen-ghost {
+    stroke: var(--color-line);
+    stroke-width: 0.45;
+  }
+
+  .rd-pen-ink {
+    stroke: var(--color-figure);
+    stroke-width: 0.6;
+    stroke-dasharray: 1 2;
+    stroke-dashoffset: calc(1 - var(--pen, 1));
+  }
+
+  .rd-engraving .rd-pen-ghost {
+    stroke-width: 0.9;
+  }
+
+  .rd-engraving .rd-pen-ink {
+    stroke-width: 1.1;
+  }
+
+  [data-motion="on"] [data-pen-live] .rd-pen-ink {
+    transition: stroke-dashoffset 140ms linear;
+  }
+
+  /* The swing against time. */
+  .rd-envelope {
+    margin-top: 1.25rem;
+  }
+
+  .rd-envelope-plot svg {
+    overflow: visible;
+  }
+
+  .rd-env-curve {
+    fill: none;
+    stroke: var(--color-line-strong);
+    stroke-dasharray: 2 3;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .rd-env-axis {
+    stroke: var(--color-line);
+    vector-effect: non-scaling-stroke;
+  }
+
+  .rd-env-ghost,
+  .rd-env-trace {
+    fill: none;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .rd-env-ghost {
+    stroke: var(--color-line-strong);
+    stroke-width: 0.6;
+  }
+
+  .rd-env-trace {
+    stroke: var(--color-figure);
+    stroke-width: 1;
+    clip-path: inset(0 calc((1 - var(--pen, 1)) * 100%) 0 0);
+  }
+
+  .rd-env-cursor {
+    position: absolute;
+    top: -0.25rem;
+    bottom: -0.25rem;
+    left: calc(var(--pen, 1) * 100%);
+    width: 1.5px;
+    translate: -50% 0;
+    background: var(--color-accent);
+  }
+
+  .rd-env-cursor::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: -0.375rem;
+    translate: -50% 0;
+    border: 5px solid transparent;
+    border-top: 7px solid var(--color-accent);
+    border-bottom: 0;
+  }
+
+  .rd-env-lift {
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + 0.25rem);
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: 0.8125rem;
+    line-height: 1;
+    color: var(--color-faint);
+  }
+
+  .rd-env-marks {
+    position: relative;
+    height: 2.75rem;
+    border-top: 1px solid var(--color-line-strong);
+  }
+
+  .rd-env-mark {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: var(--at);
+    width: var(--w);
+  }
+
+  .rd-env-mark::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: -1.75rem;
+    height: 2.25rem;
+    width: 1px;
+    background: var(--color-eng-line);
+    opacity: 0.6;
+  }
+
+  .rd-env-link {
+    display: flex;
+    align-items: center;
+    height: 100%;
+    padding-left: 0.375rem;
+    color: var(--color-faint);
+    transition: color var(--duration-ui) var(--ease-out);
+  }
+
+  .rd-env-num {
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: 0.9375rem;
+  }
+
+  .rd-env-mark[data-past] .rd-env-link {
+    color: var(--color-soft);
+  }
+
+  .rd-env-mark[data-current] .rd-env-link {
+    color: var(--color-accent);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .rd-env-link:hover {
+      color: var(--color-accent);
+    }
+  }
+
+  /* The story. */
+  .rd-story-title {
+    margin-top: 1rem;
+    font-size: var(--text-title);
+    line-height: var(--text-title--line-height);
+    overflow-wrap: anywhere;
+  }
+
+  .rd-story-lede {
+    margin-top: 1.25rem;
+    max-width: 34ch;
+    font-size: var(--text-lead);
+    line-height: 1.5;
+    color: var(--color-soft);
+  }
+
+  .rd-story-how {
+    margin-top: 2.5rem;
+    max-width: 44ch;
+    padding-left: 1rem;
+    border-left: 1.5px solid var(--color-accent);
+    font-style: italic;
+    font-size: var(--text-sm);
+    color: var(--color-soft);
+  }
+
+  .rd-story-bar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    margin: 2rem calc(var(--spacing-gutter) * -1) 0;
+    padding: 0.625rem var(--spacing-gutter) 0.25rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    background: var(--color-ground);
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  .rd-story-bar .rd-envelope {
+    margin-top: 0.75rem;
+  }
+
+  .rd-story-bar .rd-envelope-plot svg {
+    height: 2rem;
+  }
+
+  .rd-story-bar .rd-env-lift {
+    display: none;
+  }
+
+  .rd-story-bar .rd-plate-number {
+    font-size: 0.625rem;
+  }
+
+  .rd-story-part {
+    margin-top: clamp(3.5rem, 2rem + 4vw, 6.5rem);
+    scroll-margin-top: 6rem;
+  }
+
+  .rd-story-mark {
+    display: flex;
+    align-items: baseline;
+    gap: 0.875rem;
+    padding-bottom: 0.875rem;
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  .rd-story-num {
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: 2.25rem;
+    line-height: 1;
+    color: var(--color-accent);
+  }
+
+  .rd-story-heading {
+    margin-top: 1.25rem;
+    font-size: var(--text-h2);
+    line-height: var(--text-h2--line-height);
+  }
+
+  .rd-story-body {
+    margin-top: 1.25rem;
+    max-width: 36em;
+    font-size: var(--text-lead);
+    line-height: 1.65;
+  }
+
+  .rd-story-lift {
+    margin-top: clamp(4rem, 2rem + 5vw, 8rem);
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--color-line-strong);
+  }
+
+  .rd-story-facts {
+    margin-top: 1.75rem;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border-top: 1px solid var(--color-line);
+  }
+
+  @media (min-width: 48rem) {
+    .rd-story-facts {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+
+  .rd-story-facts > div {
+    padding: 0.625rem 1rem 0.625rem 0;
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  .rd-story-facts dd {
+    margin-top: 0.25rem;
+    font-size: var(--text-sm);
+  }
+
+  .rd-story-stack {
+    margin-top: 0.75rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.5rem;
+    font-size: var(--text-lead);
+  }
+
+  .rd-neighbours {
+    margin: var(--spacing-section) auto 0;
+    max-width: 104rem;
+    padding: 1.5rem var(--spacing-gutter) 0;
+    display: grid;
+    gap: 1.5rem;
+    border-top: 1px solid var(--color-line-strong);
+  }
+
+  @media (min-width: 40rem) {
+    .rd-neighbours {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      align-items: center;
+    }
+  }
+
+  .rd-neighbours-all {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    color: var(--color-accent);
+    text-decoration: underline;
+    text-underline-offset: 0.4em;
+  }
+}
+
+@media print {
+  .rd-reader {
+    --pen: 1 !important;
+  }
+
+  .rd-story-bar,
+  .rd-envelope {
+    display: none !important;
+  }
+}
+
+/*
+ * About: the maker's particulars. A tuning pendulum (a bob that slides on
+ * a notched rod) beside the table of skills, the maker's plate, an address.
+ */
+@layer components {
+  .rd-about {
+    margin-inline: auto;
+    max-width: 104rem;
+    padding: clamp(2rem, 1rem + 3vw, 4.5rem) var(--spacing-gutter) 0;
+  }
+
+  .rd-about-head {
+    display: grid;
+    gap: 1rem 4rem;
+  }
+
+  @media (min-width: 64rem) {
+    .rd-about-head {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    }
+
+    .rd-about-head > .label {
+      grid-column: 1 / -1;
+    }
+
+    .rd-about-where {
+      grid-column: 1;
+      grid-row: 3;
+    }
+
+    .rd-about-bio {
+      grid-column: 2;
+      grid-row: 2 / span 2;
+    }
+  }
+
+  .rd-about-title {
+    font-size: var(--text-title);
+    line-height: var(--text-title--line-height);
+  }
+
+  .rd-about-where {
+    font-style: italic;
+    color: var(--color-soft);
+    font-size: var(--text-lead);
+  }
+
+  .rd-about-bio {
+    max-width: 34ch;
+    font-size: clamp(1.375rem, 1rem + 1.1vw, 2rem);
+    line-height: 1.32;
+  }
+
+  .rd-about-tuning {
+    margin-top: var(--spacing-section);
+    display: grid;
+    gap: 3rem;
+  }
+
+  @media (min-width: 64rem) {
+    .rd-about-tuning {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      gap: 4rem;
+    }
+
+    .rd-about-pendulum {
+      position: sticky;
+      top: 1.5rem;
+      align-self: start;
+    }
+  }
+
+  .rd-about-h2 {
+    font-size: var(--text-h2);
+    line-height: var(--text-h2--line-height);
+  }
+
+  /* The pendulum: a bracket, a scale of notches, a steel rod and a brass bob. */
+  .rd-tuning-frame {
+    position: relative;
+    height: clamp(24rem, 62svh, 38rem);
+    background: var(--color-paper);
+    box-shadow: 0 0 0 1px var(--color-line);
+  }
+
+  .rd-tuning-bracket {
+    position: absolute;
+    left: 50%;
+    top: 1.25rem;
+    width: 7rem;
+    height: 0.75rem;
+    translate: -50% 0;
+    border-radius: 2px;
+    background: linear-gradient(
+      var(--color-brass),
+      color-mix(in srgb, var(--color-brass) 60%, black)
+    );
+    box-shadow: 0 2px 3px -1px rgb(0 0 0 / 0.4);
+  }
+
+  .rd-tuning-bracket::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 100%;
+    width: 0.625rem;
+    height: 0.625rem;
+    translate: -50% -50%;
+    border-radius: 50%;
+    background: var(--color-steel);
+    box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.35);
+  }
+
+  .rd-tuning-scale {
+    position: absolute;
+    left: 0;
+    right: calc(50% + 1.5rem);
+    top: 2rem;
+    bottom: 0;
+  }
+
+  .rd-tuning-notch {
+    position: absolute;
+    right: 0;
+    top: var(--y);
+    translate: 0 -50%;
+    max-width: 100%;
+    padding-right: 1.25rem;
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: clamp(0.8125rem, 0.7rem + 0.3vw, 0.9375rem);
+    line-height: 1.2;
+    text-align: right;
+    color: var(--color-faint);
+    transition: color var(--duration-ui) var(--ease-out);
+  }
+
+  .rd-tuning-notch::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    top: 50%;
+    width: 0.875rem;
+    height: 1px;
+    background: currentColor;
+  }
+
+  .rd-tuning-notch[data-at] {
+    color: var(--color-accent);
+  }
+
+  .rd-tuning-swing {
+    position: absolute;
+    left: 50%;
+    top: 2rem;
+    bottom: 0;
+    width: 0;
+    transform-origin: 0 0;
+  }
+
+  .rd-tuning-swing[data-swing="a"] {
+    animation: rd-swing-a calc(var(--period) * 4) both;
+  }
+
+  .rd-tuning-swing[data-swing="b"] {
+    animation: rd-swing-b calc(var(--period) * 4) both;
+  }
+
+  .rd-tuning-rod {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 4%;
+    width: 3px;
+    translate: -50% 0;
+    background: linear-gradient(
+      to right,
+      color-mix(in srgb, var(--color-steel) 70%, black),
+      color-mix(in srgb, var(--color-steel) 60%, white),
+      var(--color-steel)
+    );
+  }
+
+  .rd-tuning-bob {
+    position: absolute;
+    left: 0;
+    top: var(--bob);
+    width: 4.25rem;
+    height: 5rem;
+    translate: -50% -50%;
+    border-radius: 0.375rem / 0.75rem;
+    cursor: grab;
+    background:
+      linear-gradient(
+        rgb(255 255 255 / 0.18),
+        transparent 12%,
+        transparent 88%,
+        rgb(0 0 0 / 0.25)
+      ),
+      linear-gradient(
+        to right,
+        color-mix(in srgb, var(--color-brass) 70%, black),
+        color-mix(in srgb, var(--color-brass) 55%, white) 30%,
+        var(--color-brass) 55%,
+        color-mix(in srgb, var(--color-brass) 60%, black)
+      );
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--color-brass) 40%, black),
+      0 6px 12px -6px rgb(0 0 0 / 0.5);
+    transition: top 480ms var(--ease-out);
+  }
+
+  .rd-tuning-screw {
+    position: absolute;
+    right: -0.5rem;
+    top: 50%;
+    width: 0.625rem;
+    height: 0.875rem;
+    translate: 0 -50%;
+    border-radius: 2px;
+    background: linear-gradient(
+      var(--color-steel),
+      color-mix(in srgb, var(--color-steel) 50%, black)
+    );
+  }
+
+  .rd-tuning:has(.rd-dial-input:focus-visible) .rd-tuning-bob {
+    outline: 1.5px solid var(--color-focus);
+    outline-offset: 5px;
+  }
+
+  .rd-tuning-caption {
+    margin-top: 1rem;
+    display: grid;
+    gap: 0.375rem;
+  }
+
+  .rd-tuning-read {
+    display: flex;
+    gap: 1.5rem;
+    font-size: var(--text-h3);
+  }
+
+  .rd-tuning-read abbr {
+    font-style: italic;
+    color: var(--color-faint);
+  }
+
+  @keyframes rd-swing-a {
+    0% {
+      rotate: 0deg;
+      animation-timing-function: ease-out;
+    }
+    6.25% {
+      rotate: 6deg;
+      animation-timing-function: ease-in-out;
+    }
+    18.75% {
+      rotate: -5deg;
+      animation-timing-function: ease-in-out;
+    }
+    31.25% {
+      rotate: 3.9deg;
+      animation-timing-function: ease-in-out;
+    }
+    43.75% {
+      rotate: -3deg;
+      animation-timing-function: ease-in-out;
+    }
+    56.25% {
+      rotate: 2.2deg;
+      animation-timing-function: ease-in-out;
+    }
+    68.75% {
+      rotate: -1.5deg;
+      animation-timing-function: ease-in-out;
+    }
+    81.25% {
+      rotate: 0.9deg;
+      animation-timing-function: ease-in-out;
+    }
+    93.75% {
+      rotate: -0.4deg;
+      animation-timing-function: ease-in;
+    }
+    100% {
+      rotate: 0deg;
+    }
+  }
+
+  /* The same swing under a second name, so each retuning starts it afresh. */
+  @keyframes rd-swing-b {
+    0% {
+      rotate: 0deg;
+      animation-timing-function: ease-out;
+    }
+    6.25% {
+      rotate: -6deg;
+      animation-timing-function: ease-in-out;
+    }
+    18.75% {
+      rotate: 5deg;
+      animation-timing-function: ease-in-out;
+    }
+    31.25% {
+      rotate: -3.9deg;
+      animation-timing-function: ease-in-out;
+    }
+    43.75% {
+      rotate: 3deg;
+      animation-timing-function: ease-in-out;
+    }
+    56.25% {
+      rotate: -2.2deg;
+      animation-timing-function: ease-in-out;
+    }
+    68.75% {
+      rotate: 1.5deg;
+      animation-timing-function: ease-in-out;
+    }
+    81.25% {
+      rotate: -0.9deg;
+      animation-timing-function: ease-in-out;
+    }
+    93.75% {
+      rotate: 0.4deg;
+      animation-timing-function: ease-in;
+    }
+    100% {
+      rotate: 0deg;
+    }
+  }
+
+  /* The particulars: one row for each group, lit when the bob is set at it. */
+  .rd-groups {
+    margin-top: 2rem;
+    border-top: 1px solid var(--color-line-strong);
+  }
+
+  .rd-group {
+    padding: 1.125rem 0 1.25rem 1.25rem;
+    border-bottom: 1px solid var(--color-line);
+    box-shadow: inset 2px 0 0 transparent;
+    transition:
+      box-shadow var(--duration-ui) var(--ease-out),
+      background var(--duration-ui) var(--ease-out);
+  }
+
+  .rd-group[data-tuned] {
+    box-shadow: inset 2px 0 0 var(--color-accent);
+    background: color-mix(in srgb, var(--color-accent) 4%, transparent);
+  }
+
+  .rd-group-head {
+    display: grid;
+    grid-template-columns: 2.5rem minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 0 1rem;
+  }
+
+  .rd-group-num {
+    font-family: var(--font-display);
+    font-style: italic;
+    color: var(--color-faint);
+  }
+
+  .rd-group-name {
+    min-height: 2.75rem;
+    text-align: left;
+    font-size: var(--text-h3);
+    line-height: 1.25;
+    cursor: pointer;
+    transition: color var(--duration-ui) var(--ease-out);
+  }
+
+  .rd-group[data-tuned] .rd-group-name,
+  .rd-group[data-tuned] .rd-group-num {
+    color: var(--color-accent);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .rd-group-name:hover {
+      color: var(--color-accent);
+    }
+  }
+
+  .rd-group-period {
+    font-family: var(--font-sans);
+    font-size: var(--text-label);
+    color: var(--color-faint);
+  }
+
+  .rd-group-items {
+    margin: 0.25rem 0 0 3.5rem;
+    font-size: var(--text-lead);
+    line-height: 1.55;
+    color: var(--color-soft);
+  }
+
+  .rd-group[data-tuned] .rd-group-items {
+    color: var(--color-ink);
+  }
+
+  /* The maker's plate: an engraved brass plate with a double rule. */
+  .rd-maker {
+    margin-top: var(--spacing-section);
+  }
+
+  .rd-maker-plate {
+    --plate: color-mix(in srgb, var(--color-eng-brass) 55%, var(--color-paper));
+    margin-top: 1rem;
+    padding: clamp(1.25rem, 0.5rem + 2vw, 2.5rem);
+    background: var(--plate);
+    box-shadow:
+      inset 0 0 0 1px var(--color-eng-line),
+      inset 0 0 0 5px var(--plate),
+      inset 0 0 0 6px var(--color-eng-line);
+    display: grid;
+    gap: 1.5rem;
+  }
+
+  .rd-maker-entry {
+    display: grid;
+    gap: 0.125rem 2rem;
+  }
+
+  @media (min-width: 48rem) {
+    .rd-maker-entry {
+      grid-template-columns: 9rem minmax(0, 1fr) auto;
+      align-items: baseline;
+    }
+
+    .rd-maker-school {
+      grid-column: 2;
+    }
+
+    .rd-maker-score {
+      grid-column: 3;
+      grid-row: 1;
+    }
+  }
+
+  .rd-maker-years {
+    font-family: var(--font-sans);
+    font-size: var(--text-sm);
+    color: var(--color-soft);
+  }
+
+  .rd-maker-degree {
+    font-size: var(--text-h3);
+    line-height: 1.3;
+  }
+
+  .rd-maker-school {
+    font-style: italic;
+    color: var(--color-soft);
+  }
+
+  .rd-address {
+    margin-top: var(--spacing-section);
+    border-top: 1px solid var(--color-line-strong);
+    padding-top: 1rem;
+  }
+
+  .rd-address-line {
+    margin-top: 1rem;
+    font-size: clamp(1.5rem, 1rem + 2vw, 3rem);
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+
+  .rd-address-mail {
+    text-decoration: underline;
+    text-decoration-color: var(--color-accent);
+    text-underline-offset: 0.18em;
+  }
+
+  .rd-address-links {
+    margin-top: 1.25rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 2rem;
+    font-size: var(--text-lead);
+  }
+}
+
+@media print {
+  .rd-about-pendulum {
+    display: none;
+  }
+
+  .rd-maker-plate {
+    background: none !important;
+  }
+}
+
+/*
+ * Experience: the weights. Every role a brass weight on one rod, as tall
+ * as it was long, beside the roles' specifications.
+ */
+@layer components {
+  .rd-work {
+    margin-inline: auto;
+    max-width: 104rem;
+    padding: clamp(2rem, 1rem + 3vw, 4.5rem) var(--spacing-gutter) 0;
+  }
+
+  .rd-work-head {
+    display: grid;
+    gap: 1rem;
+    max-width: 60rem;
+  }
+
+  .rd-work-title {
+    font-size: var(--text-title);
+    line-height: var(--text-title--line-height);
+  }
+
+  .rd-work-lede {
+    max-width: 40ch;
+    font-size: var(--text-lead);
+    line-height: 1.5;
+    color: var(--color-soft);
+  }
+
+  .rd-work-sum {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.5rem;
+  }
+
+  .rd-work-body {
+    margin-top: clamp(3rem, 2rem + 3vw, 5rem);
+    display: grid;
+    gap: 3rem;
+  }
+
+  @media (min-width: 64rem) {
+    .rd-work-body {
+      grid-template-columns: 17rem minmax(0, 1fr);
+      gap: clamp(3rem, 1rem + 5vw, 8rem);
+    }
+
+    .rd-work-rod {
+      position: sticky;
+      top: 1.5rem;
+      align-self: start;
+    }
+  }
+
+  /* The rod and its weights. */
+  .rd-weights {
+    position: relative;
+    padding-top: 2.25rem;
+  }
+
+  .rd-weights::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 0.75rem;
+    bottom: -1.5rem;
+    width: 3px;
+    translate: -50% 0;
+    background: linear-gradient(
+      to right,
+      color-mix(in srgb, var(--color-steel) 70%, black),
+      color-mix(in srgb, var(--color-steel) 60%, white),
+      var(--color-steel)
+    );
+  }
+
+  .rd-weights-hook {
+    position: absolute;
+    left: 50%;
+    top: 0;
+    width: 5rem;
+    height: 0.75rem;
+    translate: -50% 0;
+    border-radius: 2px;
+    background: linear-gradient(
+      var(--color-brass),
+      color-mix(in srgb, var(--color-brass) 60%, black)
+    );
+  }
+
+  .rd-weights-stack {
+    position: relative;
+    display: grid;
+    gap: 0.375rem;
+  }
+
+  .rd-weights-stack > li {
+    display: flex;
+    justify-content: center;
+  }
+
+  .rd-weight {
+    position: relative;
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    gap: 0.125rem;
+    width: 100%;
+    height: var(--h);
+    min-height: 2.75rem;
+    padding: 0.25rem 0.75rem;
+    border-radius: 0.375rem / 0.625rem;
+    text-align: center;
+    color: #231a0c;
+    background:
+      linear-gradient(
+        rgb(255 255 255 / 0.22),
+        transparent 14%,
+        transparent 86%,
+        rgb(0 0 0 / 0.22)
+      ),
+      linear-gradient(
+        to right,
+        color-mix(in srgb, var(--color-brass) 70%, black),
+        color-mix(in srgb, var(--color-brass) 50%, white) 28%,
+        color-mix(in srgb, var(--color-brass) 85%, white) 42%,
+        var(--color-brass) 62%,
+        color-mix(in srgb, var(--color-brass) 60%, black)
+      );
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--color-brass) 40%, black),
+      0 5px 10px -6px rgb(0 0 0 / 0.5);
+    transition: box-shadow var(--duration-ui) var(--ease-out);
+  }
+
+  @media (max-width: 63.99rem) {
+    .rd-weight {
+      height: auto;
+      grid-template-columns: minmax(0, 1fr) auto;
+      justify-items: start;
+      text-align: left;
+    }
+  }
+
+  .rd-weight-name {
+    font-size: 0.9375rem;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+  }
+
+  .rd-weight-years {
+    font-family: var(--font-sans);
+    font-size: 0.6875rem;
+    letter-spacing: 0.06em;
+  }
+
+  .rd-weight[aria-current] {
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--color-brass) 40%, black),
+      0 0 0 4px var(--color-ground),
+      0 0 0 5.5px var(--color-accent);
+  }
+
+  .rd-weight[data-running]::after {
+    content: "";
+    position: absolute;
+    right: 0.625rem;
+    top: 50%;
+    width: 0.5rem;
+    height: 0.5rem;
+    translate: 0 -50%;
+    border-radius: 50%;
+    background: var(--color-accent);
+    box-shadow: 0 0 0 2px rgb(255 255 255 / 0.6);
+  }
+
+  /* Each role's specification. */
+  .rd-spec {
+    padding-bottom: clamp(3rem, 2rem + 3vw, 5rem);
+    margin-bottom: clamp(3rem, 2rem + 3vw, 5rem);
+    border-bottom: 1px solid var(--color-line);
+    scroll-margin-top: 1.5rem;
+  }
+
+  .rd-spec-mark {
+    display: flex;
+    align-items: baseline;
+    gap: 0.875rem;
+  }
+
+  .rd-spec-num {
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: 1.5rem;
+    color: var(--color-accent);
+  }
+
+  .rd-spec-company {
+    margin-top: 0.75rem;
+    font-size: var(--text-h2);
+    line-height: var(--text-h2--line-height);
+  }
+
+  .rd-spec-title {
+    margin-top: 0.25rem;
+    font-style: italic;
+    font-size: var(--text-lead);
+    color: var(--color-soft);
+  }
+
+  .rd-spec-table {
+    margin-top: 1.5rem;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border-top: 1px solid var(--color-line-strong);
+  }
+
+  @media (min-width: 48rem) {
+    .rd-spec-table {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+
+  .rd-spec-table > div {
+    padding: 0.625rem 1rem 0.625rem 0;
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  .rd-spec-table dd {
+    margin-top: 0.25rem;
+    font-size: var(--text-sm);
+  }
+
+  .rd-spec-note {
+    margin-top: 1.75rem;
+    max-width: 36ch;
+    font-size: clamp(1.25rem, 1rem + 0.8vw, 1.625rem);
+    line-height: 1.35;
+  }
+
+  .rd-spec-body {
+    margin-top: 1.25rem;
+    max-width: 40em;
+    color: var(--color-soft);
+  }
+
+  .rd-spec-points {
+    margin-top: 1.5rem;
+    display: grid;
+    gap: 0.625rem;
+    max-width: 40em;
+  }
+
+  .rd-spec-points > li {
+    position: relative;
+    padding-left: 1.5rem;
+    line-height: 1.5;
+  }
+
+  .rd-spec-points > li::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0.62em;
+    width: 0.75rem;
+    height: 1px;
+    background: var(--color-accent);
+  }
+
+  .rd-work-foot {
+    margin-top: 1rem;
+  }
+}
+
+@media print {
+  .rd-work-rod {
+    display: none;
+  }
+}
+
+/* Now: the card on the bench, and the swing record by year. */
+@layer components {
+  .rd-now {
+    margin-inline: auto;
+    max-width: 104rem;
+    padding: clamp(2rem, 1rem + 3vw, 4.5rem) var(--spacing-gutter) 0;
+  }
+
+  .rd-now-head {
+    display: grid;
+    gap: 1rem;
+  }
+
+  .rd-now-title {
+    font-size: var(--text-title);
+    line-height: var(--text-title--line-height);
+  }
+
+  .rd-now-lede {
+    max-width: 40ch;
+    font-size: var(--text-lead);
+    line-height: 1.5;
+    color: var(--color-soft);
+  }
+
+  .rd-now-h2 {
+    font-size: var(--text-h2);
+    line-height: var(--text-h2--line-height);
+  }
+
+  .rd-bench {
+    margin-top: clamp(3rem, 2rem + 3vw, 5rem);
+    display: grid;
+    gap: 2.5rem;
+  }
+
+  @media (min-width: 48rem) {
+    .rd-bench {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      gap: clamp(2.5rem, 1rem + 4vw, 6rem);
+      align-items: start;
+    }
+  }
+
+  .rd-bench-card {
+    max-width: 30rem;
+  }
+
+  .rd-bench-list {
+    margin-top: 1.5rem;
+    border-top: 1px solid var(--color-line-strong);
+  }
+
+  .rd-bench-list > li {
+    display: grid;
+    grid-template-columns: 2.5rem minmax(0, 1fr);
+    align-items: baseline;
+    gap: 0.75rem;
+    padding: 1rem 0;
+    border-bottom: 1px solid var(--color-line);
+    font-size: var(--text-lead);
+    line-height: 1.5;
+  }
+
+  .rd-bench-num {
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: 1.75rem;
+    line-height: 1;
+    color: var(--color-accent);
+  }
+
+  .rd-log {
+    margin-top: var(--spacing-section);
+  }
+
+  .rd-log-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    justify-content: space-between;
+    gap: 0.5rem 2rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--color-line-strong);
+  }
+
+  .rd-log-year {
+    display: grid;
+    grid-template-columns: 2.5rem minmax(0, 1fr);
+    grid-template-areas:
+      "year year"
+      "trace entries";
+    gap: 0.5rem 1rem;
+    padding-top: 2rem;
+  }
+
+  @media (min-width: 48rem) {
+    .rd-log-year {
+      grid-template-columns: 7rem 3.5rem minmax(0, 1fr);
+      grid-template-areas: "year trace entries";
+      gap: 0 1.5rem;
+    }
+  }
+
+  .rd-log-yearnum {
+    grid-area: year;
+    scroll-margin-top: 2rem;
+    font-size: var(--text-h2);
+    line-height: 1;
+  }
+
+  .rd-log-trace {
+    grid-area: trace;
+    position: relative;
+    min-height: 6rem;
+  }
+
+  .rd-log-trace svg {
+    position: absolute;
+    inset: 0.5rem 0;
+    width: 100%;
+    height: calc(100% - 1rem);
+  }
+
+  .rd-log-trace path {
+    fill: none;
+    stroke: var(--color-figure);
+    stroke-width: 0.8;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .rd-log-entries {
+    grid-area: entries;
+  }
+
+  .rd-log-entry {
+    display: grid;
+    grid-template-columns: 2rem 5.5rem minmax(0, 1fr);
+    gap: 0.25rem 1rem;
+    align-items: baseline;
+    padding: 0.875rem 0;
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  @media (min-width: 48rem) {
+    .rd-log-entry {
+      grid-template-columns: 2rem 6rem minmax(0, 1fr) 7rem;
+    }
+  }
+
+  .rd-log-n {
+    font-family: var(--font-sans);
+    font-size: var(--text-label);
+    color: var(--color-faint);
+  }
+
+  .rd-log-date {
+    font-family: var(--font-sans);
+    font-size: var(--text-sm);
+    color: var(--color-soft);
+  }
+
+  .rd-log-text {
+    line-height: 1.45;
+  }
+
+  .rd-log-cat {
+    grid-column: 3;
+  }
+
+  @media (min-width: 48rem) {
+    .rd-log-cat {
+      grid-column: 4;
+      text-align: right;
+    }
+  }
+}
+
+/* Ask: the letter book. A spine that stays beside the leaves. */
+@layer components {
+  .rd-letters {
+    margin-inline: auto;
+    max-width: 104rem;
+    padding: clamp(2rem, 1rem + 3vw, 4.5rem) var(--spacing-gutter) 0;
+    display: grid;
+    gap: 2.5rem;
+  }
+
+  @media (min-width: 64rem) {
+    .rd-letters {
+      grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+      gap: clamp(3rem, 1rem + 5vw, 8rem);
+    }
+
+    .rd-letters-spine-in {
+      position: sticky;
+      top: 1.5rem;
+    }
+
+    .rd-letters-spine {
+      border-right: 1px solid var(--color-line);
+      padding-right: 2.5rem;
+    }
+  }
+
+  .rd-letters-title {
+    margin-top: 1rem;
+    font-size: var(--text-title);
+    line-height: var(--text-title--line-height);
+  }
+
+  .rd-letters-lede {
+    margin-top: 1.25rem;
+    max-width: 34ch;
+    font-size: var(--text-lead);
+    line-height: 1.5;
+    color: var(--color-soft);
+  }
+
+  .rd-letters-facts {
+    margin-top: 1.75rem;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border-top: 1px solid var(--color-line-strong);
+  }
+
+  .rd-letters-facts > div {
+    padding: 0.625rem 1rem 0.625rem 0;
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  .rd-letters-facts dd {
+    margin-top: 0.25rem;
+    font-size: var(--text-sm);
+  }
+
+  .rd-letters-link {
+    text-decoration: underline;
+    text-decoration-color: var(--color-accent);
+    text-underline-offset: 0.2em;
+  }
+
+  .rd-letters-rules {
+    margin-top: 0.75rem;
+    display: grid;
+    gap: 0.5rem;
+    counter-reset: rule;
+    font-size: var(--text-sm);
+    color: var(--color-soft);
+  }
+
+  .rd-letters-rules > li {
+    counter-increment: rule;
+    display: grid;
+    grid-template-columns: 1.5rem minmax(0, 1fr);
+  }
+
+  .rd-letters-rules > li::before {
+    content: counter(rule, lower-roman) ".";
+    font-style: italic;
+    color: var(--color-faint);
+  }
+
+  /* The letter being written: a ruled leaf. */
+  .rd-letters-compose {
+    padding: clamp(1rem, 0.5rem + 1.5vw, 2rem);
+    background:
+      repeating-linear-gradient(
+        transparent 0 1.95rem,
+        var(--color-line) 1.95rem 2rem
+      ),
+      var(--color-paper);
+    box-shadow: 0 0 0 1px var(--color-line);
+  }
+
+  .rd-letters-h2 {
+    font-size: var(--text-h2);
+    line-height: var(--text-h2--line-height);
+  }
+}
+
+/* Lab: the maker's notebook, and one experiment with its protocol. */
+@layer components {
+  .rd-lab,
+  .rd-expt {
+    margin-inline: auto;
+    max-width: 104rem;
+    padding: clamp(2rem, 1rem + 3vw, 4.5rem) var(--spacing-gutter) 0;
+  }
+
+  .rd-lab-head,
+  .rd-expt-head {
+    display: grid;
+    gap: 1rem;
+  }
+
+  .rd-lab-title {
+    font-size: var(--text-title);
+    line-height: var(--text-title--line-height);
+  }
+
+  .rd-lab-lede {
+    max-width: 40ch;
+    font-size: var(--text-lead);
+    line-height: 1.5;
+    color: var(--color-soft);
+  }
+
+  .rd-notebook {
+    margin-top: clamp(3rem, 2rem + 3vw, 5rem);
+    border-top: 1px solid var(--color-line-strong);
+  }
+
+  .rd-entry {
+    padding: 2rem 0;
+    border-bottom: 1px solid var(--color-line);
+    display: grid;
+    gap: 1.5rem;
+  }
+
+  @media (min-width: 64rem) {
+    .rd-entry {
+      grid-template-columns: minmax(0, 9fr) minmax(0, 3fr);
+      gap: 3rem;
+    }
+  }
+
+  .rd-entry-link {
+    display: grid;
+    gap: 1.25rem;
+  }
+
+  @media (min-width: 48rem) {
+    .rd-entry-link {
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      gap: 2.5rem;
+      align-items: end;
+    }
+  }
+
+  .rd-entry-still {
+    display: block;
+    padding: 0.5rem;
+    background: var(--color-paper);
+    box-shadow: 0 0 0 1px var(--color-line);
+    transition: box-shadow var(--duration-ui) var(--ease-out);
+  }
+
+  .rd-entry-text {
+    display: grid;
+    gap: 0.5rem;
+  }
+
+  .rd-entry-title {
+    font-size: var(--text-h2);
+    line-height: var(--text-h2--line-height);
+    transition: color var(--duration-ui) var(--ease-out);
+  }
+
+  .rd-entry-method {
+    color: var(--color-soft);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .rd-entry-link:hover .rd-entry-still {
+      box-shadow: 0 0 0 1px var(--color-accent);
+    }
+
+    .rd-entry-link:hover .rd-entry-title {
+      color: var(--color-accent);
+    }
+  }
+
+  .rd-entry-facts,
+  .rd-expt-list {
+    display: grid;
+    align-content: start;
+    border-top: 1px solid var(--color-line);
+  }
+
+  .rd-entry-facts > div,
+  .rd-expt-list > div {
+    padding: 0.75rem 0;
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  .rd-entry-facts dd,
+  .rd-expt-list dd {
+    margin-top: 0.25rem;
+    font-size: var(--text-sm);
+  }
+
+  .rd-expt {
+    display: grid;
+    gap: 2rem;
+  }
+
+  @media (min-width: 64rem) {
+    .rd-expt {
+      grid-template-columns: minmax(0, 9fr) minmax(0, 3fr);
+      column-gap: 3rem;
+    }
+
+    .rd-expt-head {
+      grid-column: 1 / -1;
+    }
+  }
+
+  .rd-expt-stage {
+    background: var(--color-paper);
+    box-shadow: 0 0 0 1px var(--color-line);
+  }
+}
+
+/* Resume: the last plate, the sheet inside its platemark. */
+@layer components {
+  .rd-cv-head {
+    margin-inline: auto;
+    max-width: 104rem;
+    padding: clamp(2rem, 1rem + 3vw, 4.5rem) var(--spacing-gutter) 0;
+    display: grid;
+    gap: 0.75rem 3rem;
+  }
+
+  @media (min-width: 64rem) {
+    .rd-cv-head {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      align-items: end;
+    }
+
+    .rd-cv-head > .label {
+      grid-column: 1 / -1;
+    }
+  }
+
+  .rd-cv-title {
+    font-size: var(--text-title);
+    line-height: var(--text-title--line-height);
+  }
+
+  .rd-cv-lede {
+    max-width: 40ch;
+    color: var(--color-soft);
+    font-size: var(--text-lead);
+    line-height: 1.5;
+  }
+
+  @media screen {
+    .rd-cv {
+      box-shadow:
+        0 0 0 1px var(--color-line),
+        0 0 0 14px var(--color-paper),
+        0 0 0 15px var(--color-platemark),
+        0 30px 40px -30px rgb(0 0 0 / 0.35);
+      margin: 15px;
+    }
+  }
+}
+
+/* The 404: parameter space with nothing at the setting, a blank card. */
+@layer components {
+  .rd-blank-page {
+    margin-inline: auto;
+    max-width: 104rem;
+    padding: clamp(2rem, 1rem + 3vw, 4.5rem) var(--spacing-gutter) 0;
+  }
+
+  .rd-blank-head {
+    display: grid;
+    gap: 1rem;
+    max-width: 52rem;
+  }
+
+  .rd-blank-figures {
+    margin-top: clamp(2rem, 1rem + 3vw, 4rem);
+    display: grid;
+    gap: 2rem;
+    align-items: center;
+  }
+
+  @media (min-width: 48rem) {
+    .rd-blank-figures {
+      grid-template-columns: minmax(0, 7fr) minmax(0, 4fr);
+      gap: 3rem;
+    }
+  }
+
+  .rd-blank-card {
+    container-type: inline-size;
+    max-width: 26rem;
+  }
+
+  .rd-blank-card .rd-blank {
+    font-size: 11cqw;
+  }
+
+  .rd-blank-nav {
+    margin-top: clamp(3rem, 2rem + 3vw, 5rem);
+  }
+
+  .rd-blank-nav ol {
+    display: grid;
+    border-top: 1px solid var(--color-line-strong);
+  }
+
+  @media (min-width: 40rem) {
+    .rd-blank-nav ol {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: 3rem;
+    }
+  }
+
+  @media (min-width: 64rem) {
+    .rd-blank-nav ol {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+
+  .rd-blank-link {
+    display: grid;
+    grid-template-columns: 2.25rem minmax(0, 1fr) auto;
+    align-items: baseline;
+    min-height: 3.5rem;
+    padding-top: 1rem;
+    border-bottom: 1px solid var(--color-line);
+    font-size: var(--text-lead);
+    transition: color var(--duration-ui) var(--ease-out);
+  }
+
+  .rd-blank-part {
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: 0.8125rem;
+    color: var(--color-faint);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .rd-blank-link:hover {
+      color: var(--color-accent);
+    }
+  }
+}
+
+@layer components {
+  .rd-home-head {
+    display: grid;
+    gap: 0.5rem 2rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--color-line-strong);
+  }
+
+  @media (min-width: 48rem) {
+    .rd-home-head {
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: end;
+    }
+
+    .rd-home-head > .label {
+      grid-column: 1 / -1;
+    }
+  }
+
+  .rd-home-h2 {
+    font-size: var(--text-h2);
+    line-height: var(--text-h2--line-height);
+  }
+}
+
 /* Motion off (OS or preference): no travel; colour and opacity still ease, shorter. */
 [data-motion="off"] *,
 [data-motion="off"] *::before,
