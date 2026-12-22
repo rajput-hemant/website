@@ -1340,3 +1340,16 @@
     display: none;
   }
 }
+
+@media print {
+  /* On paper a step is only as long as its words; nothing sticks. */
+  .eb-step {
+    min-height: 0;
+    break-inside: avoid;
+  }
+
+  .eb-recipe-bath,
+  .eb-recipe-stage {
+    position: static;
+  }
+}
