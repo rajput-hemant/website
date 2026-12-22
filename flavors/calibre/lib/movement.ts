@@ -392,6 +392,17 @@ export function trimArc(from: number, to: number): [number, number] {
   return [Math.min(mid, from + ARC_TRIM), Math.max(mid, to - ARC_TRIM)];
 }
 
+/**
+ * The wound record's scale leaves this share of a turn open at twelve, so
+ * the hand at this month stops short of the first year rather than on it.
+ */
+export const SCALE_GAP = 30 / 360;
+
+/** A fraction of the record (0 first month, 1 now) as a fraction of a turn from twelve. */
+export function onScale(f: number): number {
+  return SCALE_GAP / 2 + f * (1 - SCALE_GAP);
+}
+
 /** An SVG arc path on a circle of radius `r` about (cx, cy), fractions of a turn from twelve. */
 export function arcPath(
   cx: number,

@@ -1,3 +1,4 @@
+import { CLICK_SLOP, pickJewel } from "@/flavors/calibre/lib/scene/pick";
 import { poseFor } from "@/flavors/calibre/lib/scene/poses";
 import { onLoupeMoved } from "@/flavors/calibre/lib/scene/touch-loupe";
 
@@ -10,7 +11,7 @@ import {
 } from "@/lib/scene/session";
 import { sceneStore } from "@/lib/scene/store";
 
-import { World } from "./world";
+import { picker, World } from "./world";
 
 /**
  * Turning and zooming the movement (`lib/scene/inspect.ts`): pitch stops a
@@ -43,7 +44,26 @@ export const { mountScene, enableTilt } = createSessionScene({
     // A finger's loupe is moved by the ring, which asks for a frame here,
     // so the clock stays in this lazy chunk.
     const offHeld = onLoupeMoved(kick);
+    // A click on a jewel in the register's window turns it to twelve; a
+    // press that travelled was a turn of the movement, not a click.
+    const down = { x: 0, y: 0 };
+    const press = (e: PointerEvent) => {
+      down.x = e.clientX;
+      down.y = e.clientY;
+    };
+    const click = (e: MouseEvent) => {
+      if (sceneStore.getState().route !== "projects") return;
+      if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > CLICK_SLOP)
+        return;
+      const box = host.getBoundingClientRect();
+      const n = picker.at?.(e.clientX - box.left, e.clientY - box.top) ?? 0;
+      if (n > 0) pickJewel(n);
+    };
+    host.addEventListener("pointerdown", press, { passive: true });
+    host.addEventListener("click", click);
     return () => {
+      host.removeEventListener("pointerdown", press);
+      host.removeEventListener("click", click);
       offHeld();
       host.removeEventListener("pointermove", loupe);
       host.removeEventListener("pointerleave", loupe);

@@ -6,7 +6,8 @@ import { jewelling, PALLET_STONES } from "../movement";
  * The movement's route states. No three.js here, so the poster and the
  * loader read the same numbers the scene uses.
  */
-export type SceneRoute = "home" | "projects" | "project" | "about" | "notfound";
+export type SceneRoute =
+  "home" | "projects" | "project" | "about" | "now" | "notfound";
 
 export type Pose = {
   /** Turn of the whole movement about its arbor, radians. */
@@ -19,6 +20,8 @@ export type Pose = {
   caption: string;
   /** A loupe follows a mouse over the case (a project page). */
   loupe?: boolean;
+  /** The camera closes in on one part, seen square on (the rate log's balance). */
+  close?: "balance";
 };
 
 /** The loupe on a project page: its diameter in CSS px, and its power. */
@@ -36,6 +39,13 @@ export const poses: Record<SceneRoute, Pose> = {
     loupe: true,
   },
   about: { turn: 0.9, tilt: 0.26, running: true, caption: "On the bench" },
+  now: {
+    turn: 0,
+    tilt: 0,
+    running: true,
+    caption: "The balance",
+    close: "balance",
+  },
   notfound: { turn: -0.8, tilt: 0.3, running: false, caption: "Stopped" },
 };
 
@@ -123,6 +133,15 @@ export type Setting = {
   /** In a chaton on the plate, or a stone on the pallet fork. */
   on: "chaton" | "pallet";
 };
+
+/**
+ * How close a `close` pose comes: the share of the window's fit the camera
+ * moves in, so the balance and its hairspring fill most of the window. The
+ * poster's close view uses the same figure, so the two agree.
+ */
+export const CLOSE_ZOOM = 0.56;
+/** The camera's distance as a share of the plate's edge-to-edge fit. */
+export const FRAME = 0.9;
 
 /*
  * Where the parts sit on the plate, in plate units (radius 1, +y up), shared

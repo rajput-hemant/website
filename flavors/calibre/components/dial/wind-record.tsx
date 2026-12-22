@@ -6,7 +6,9 @@ import { detent } from "@/flavors/calibre/lib/detent";
 import {
   arcPath,
   arcsAt,
+  onScale,
   recordMonth,
+  SCALE_GAP,
   trimArc,
 } from "@/flavors/calibre/lib/movement";
 import { cn } from "@/flavors/calibre/lib/utils";
@@ -65,7 +67,7 @@ export function WindRecord({ months, start, rings, years, arcs }: Props) {
       setMonth(next);
     },
     axis: "angle",
-    angleSpan: 360,
+    angleSpan: 360 * (1 - SCALE_GAP),
   });
 
   const record = { months, start, arcs };
@@ -78,15 +80,17 @@ export function WindRecord({ months, start, rings, years, arcs }: Props) {
       : "between entries";
   const valueText = `${when}: ${reading}`;
   const gap = Math.min(6, 26 / Math.max(1, rings));
-  const turn = ((month + 0.5) / months) * 360;
+  const turn = onScale((month + 0.5) / months) * 360;
+  const angle = (f: number) => onScale(f) * Math.PI * 2 - Math.PI / 2;
+  const names = lit.map((arc) => arc.company).join(", ");
 
   return (
-    <div className="grid items-center gap-x-14 gap-y-10 lg:grid-cols-[minmax(0,34rem)_minmax(0,1fr)]">
-      <div className="mx-auto w-full max-w-[min(34rem,calc(100svh-14rem))] min-w-[min(100%,18rem)]">
+    <div className="grid items-center gap-x-14 gap-y-8 lg:grid-cols-[minmax(0,34rem)_minmax(0,1fr)]">
+      <div className="mx-auto w-full max-w-[min(34rem,calc(100svh-16rem),calc(100%-2rem))] min-w-[min(100%,18rem)]">
         <div
           ref={surfaceRef}
           className={cn(
-            "relative aspect-square touch-none rounded-full bg-raise shadow-[inset_0_0_0_1px_var(--color-line-strong),0_1px_0_var(--color-line)] select-none fine:cursor-grab",
+            "relative aspect-square touch-none rounded-full bg-raise shadow-[inset_0_0_0_1px_var(--color-line-strong),0_1px_0_var(--color-line)] select-none focus-within:outline-2 focus-within:outline-offset-4 focus-within:outline-focus fine:cursor-grab",
             dragging && "fine:cursor-grabbing"
           )}
         >
@@ -96,9 +100,9 @@ export function WindRecord({ months, start, rings, years, arcs }: Props) {
             focusable="false"
             className="block size-full"
           >
-            {Array.from({ length: months }, (_, i) => {
-              const a = (i / months) * Math.PI * 2 - Math.PI / 2;
-              const year = (start + i) % 12 === 0;
+            {Array.from({ length: months + 1 }, (_, i) => {
+              const a = angle(i / months);
+              const year = (start + i) % 12 === 0 || i === months;
               const r0 = year ? 42 : 45;
               return (
                 <line
@@ -113,8 +117,20 @@ export function WindRecord({ months, start, rings, years, arcs }: Props) {
                 />
               );
             })}
+            {/* The gap at twelve: the record runs up to it, and stops at now. */}
+            <text
+              x="50"
+              y="9.5"
+              textAnchor="middle"
+              dominantBaseline="central"
+              fontSize="3"
+              letterSpacing="0.4"
+              className="fill-steel font-spec"
+            >
+              NOW
+            </text>
             {years.map(({ year, at }) => {
-              const a = at * Math.PI * 2 - Math.PI / 2;
+              const a = angle(at);
               return (
                 <text
                   key={year}
@@ -122,7 +138,7 @@ export function WindRecord({ months, start, rings, years, arcs }: Props) {
                   y={50 + Math.sin(a) * 38}
                   textAnchor="middle"
                   dominantBaseline="central"
-                  fontSize="3.6"
+                  fontSize="3.2"
                   className="fill-soft font-spec"
                 >
                   {year}
@@ -138,7 +154,7 @@ export function WindRecord({ months, start, rings, years, arcs }: Props) {
                     50,
                     50,
                     OUTER - 10 - arc.ring * gap,
-                    ...trimArc(arc.from, arc.to)
+                    ...scaled(trimArc(arc.from, arc.to))
                   )}
                   fill="none"
                   className={cn(
@@ -151,7 +167,10 @@ export function WindRecord({ months, start, rings, years, arcs }: Props) {
                 />
               );
             })}
-            {/* The hand: blued steel to a lume tip on the month ring. */}
+            {/*
+              The hand: blued steel to a lume tip on the month ring, open
+              where the year numerals run, so it never strikes one out.
+            */}
             <g
               className="wind-hand"
               style={cssVars({ "--hand": `${turn}deg` })}
@@ -160,7 +179,16 @@ export function WindRecord({ months, start, rings, years, arcs }: Props) {
                 x1="50"
                 y1="56"
                 x2="50"
-                y2="6"
+                y2="16"
+                className="stroke-steel"
+                strokeWidth="0.9"
+                strokeLinecap="round"
+              />
+              <line
+                x1="50"
+                y1="9.6"
+                x2="50"
+                y2="5.6"
                 className="stroke-steel"
                 strokeWidth="0.9"
                 strokeLinecap="round"
@@ -172,10 +200,25 @@ export function WindRecord({ months, start, rings, years, arcs }: Props) {
           </svg>
           <label className="sr-only">
             Wind the service record through the months
-            <input {...inputProps} type="range" aria-valuetext={valueText} />
+            <input
+              {...inputProps}
+              type="range"
+              aria-valuetext={valueText}
+              className="sr-only"
+            />
           </label>
         </div>
-        <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+        {/* On a narrow page the panel is below: the reading stays with the dial. */}
+        <p
+          aria-hidden
+          data-wind-readout
+          className="mt-4 truncate text-center text-sm lg:hidden"
+        >
+          <span className="spec">Under the hand</span>{" "}
+          <b className="font-medium tabular-nums">{when}</b>
+          {names ? ` · ${names}` : " · between entries"}
+        </p>
+        <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5 lg:mt-5 lg:gap-3">
           <WindButton
             onClick={() => setValue(Math.max(0, month - 12))}
             disabled={month === 0}
@@ -241,6 +284,12 @@ export function WindRecord({ months, start, rings, years, arcs }: Props) {
     </div>
   );
 }
+
+/** An arc's ends on the scale. */
+const scaled = ([from, to]: [number, number]): [number, number] => [
+  onScale(from),
+  onScale(to),
+];
 
 function WindButton({ children, ...props }: React.ComponentProps<"button">) {
   return (
