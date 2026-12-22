@@ -19,9 +19,13 @@ function PageArt({ project, sig }: { project: Project; sig: number }) {
   const initial = project.name.charAt(0).toUpperCase();
   return (
     <div aria-hidden className="imposed-art">
-      <span className="slug">
-        {pad2(sig)}
-        {project.year != null ? <> &nbsp;/&nbsp; {project.year}</> : null}
+      {/* Folio and stamp share a row and wrap: on a narrow page the stamp drops under the folio. */}
+      <span className="imposed-head">
+        <span className="slug">
+          {pad2(sig)}
+          {project.year != null ? <> &nbsp;/&nbsp; {project.year}</> : null}
+        </span>
+        <StatusStamp status={project.status} className="imposed-stamp" />
       </span>
       <SharedTransition
         name={transitionName("sig", project.slug)}
@@ -32,7 +36,6 @@ function PageArt({ project, sig }: { project: Project; sig: number }) {
         </span>
       </SharedTransition>
       <span className="imposed-rules" />
-      <StatusStamp status={project.status} className="imposed-stamp" />
     </div>
   );
 }
