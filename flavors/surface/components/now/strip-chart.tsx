@@ -73,21 +73,35 @@ export function chartPens(
   return { pens, from: fromYear, to: toYear, years };
 }
 
-/** The recorder: pens on gridded paper, year lines, today at the right edge. */
+/** The recorder: pens on gridded paper, year lines, today at the right edge (or the top). */
 export function StripChart({
   entries,
   today,
+  vertical = false,
   className,
 }: {
   entries: readonly Update[];
   today: Date;
+  /**
+   * The paper runs down the page (today at the top, a pen per column), for
+   * the rail beside the log. A second view of the chart, so it is hidden
+   * from assistive tech.
+   */
+  vertical?: boolean;
   className?: string;
 }) {
   const { pens, from, to, years } = chartPens(entries, today);
   if (pens.length === 0) return null;
 
   return (
-    <figure className={cn("mod p-2.5", className)}>
+    <figure
+      aria-hidden={vertical || undefined}
+      className={cn(
+        "mod p-2.5",
+        vertical && "chart-v flex min-h-[18rem] flex-col",
+        className
+      )}
+    >
       <figcaption className="flex flex-wrap justify-between gap-2 px-2.5 pt-1 pb-2.5">
         <span className="legend">Strip chart</span>
         <span className="legend text-ink-2">
@@ -124,7 +138,7 @@ export function StripChart({
           ))}
         </ol>
       </div>
-      <ul className="sr-only">
+      <ul className={vertical ? "hidden" : "sr-only"}>
         {pens.map((pen) => (
           <li key={pen.category}>
             {pen.label}: {pen.marks.length}{" "}

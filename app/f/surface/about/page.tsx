@@ -3,7 +3,13 @@ import { ContactPatch } from "@/flavors/surface/components/about/contact-patch";
 import { patchMap } from "@/flavors/surface/components/about/patch-map";
 import { SkillPatch } from "@/flavors/surface/components/about/skill-patch";
 import { CopyEmail } from "@/flavors/surface/components/home/copy-email";
-import { Panel } from "@/flavors/surface/components/site/panel";
+import {
+  ChannelBody,
+  ChannelHead,
+  KnobModule,
+  Rail,
+} from "@/flavors/surface/components/site/channel-page";
+import { Page } from "@/flavors/surface/components/site/page";
 import { KeyLink, Legend } from "@/flavors/surface/components/ui/primitives";
 import { RichText } from "@/flavors/surface/components/ui/rich-text";
 import { model, STACK } from "@/flavors/surface/content";
@@ -85,28 +91,105 @@ export default async function AboutPage() {
   const social = profile.links.filter((link) => /^https?:/.test(link.url));
 
   return (
-    <Panel
-      ch="04"
-      name="About"
-      aside="Back panel"
-      title="About"
-      lede={page.description}
-      knob={{
-        items: sections.map((section, i) => ({
-          label: `${i + 1} ${section.title}`,
-          href: `#${section.id}`,
-        })),
-        unit: "Section",
-        label: "Section selector",
-      }}
-    >
-      <div className="grid gap-16">
-        <ManualSection n={n("general")} id="general" title="General">
-          <RichText
-            value={profile.bio}
-            className="text-lead leading-[1.4] font-medium"
+    <Page className="px-4 md:px-6 lg:px-12">
+      <ChannelHead
+        ch="04"
+        name="About"
+        aside="Back panel"
+        title="About"
+        lede={page.description}
+      />
+      <ChannelBody>
+        <div className="grid min-w-0 gap-16">
+          <ManualSection n={n("general")} id="general" title="General">
+            <RichText
+              value={profile.bio}
+              className="text-lead leading-[1.4] font-medium"
+            />
+          </ManualSection>
+
+          {skills.length > 0 && (
+            <ManualSection
+              n={n("patch-bay")}
+              id="patch-bay"
+              title="Patch bay"
+              className="md:grid-cols-1"
+            >
+              <p className="mb-5 max-w-[52ch] text-ink-2">
+                Every skill is a jack. Plug one in and every project and role
+                that used it lights on the output side.
+              </p>
+              <SkillPatch map={patchMap(skills, projects, roles)} />
+            </ManualSection>
+          )}
+
+          {education.length > 0 && (
+            <ManualSection n={n("education")} id="education" title="Education">
+              <ol className="grid gap-3.5">
+                {education.map((item) => (
+                  <li
+                    key={item.id}
+                    className="mod grid gap-1 p-4 sm:grid-cols-[1fr_auto] sm:gap-6"
+                  >
+                    <div>
+                      <p className="font-display text-xl leading-tight">
+                        {item.institution}
+                      </p>
+                      <p className="mt-1">{item.degree}</p>
+                      <p className="text-sm text-ink-2">
+                        {item.location}
+                        {item.score ? `, ${item.score}` : ""}
+                      </p>
+                    </div>
+                    <p className="legend sm:text-right">
+                      {formatYearRange(item.startYear, item.endYear).replace(
+                        " – ",
+                        " to "
+                      )}
+                    </p>
+                  </li>
+                ))}
+              </ol>
+            </ManualSection>
+          )}
+
+          <ManualSection n={n("contact")} id="contact" title="Contact">
+            <div className="mod grid gap-5 p-5">
+              <div>
+                <Legend className="mb-2">Email</Legend>
+                <CopyEmail email={profile.email} />
+              </div>
+              <ContactPatch email={profile.email} links={social} />
+              <div>
+                <Legend className="mb-2">Elsewhere</Legend>
+                <ul className="flex flex-wrap gap-2">
+                  {social.map((link) => (
+                    <li key={link.url}>
+                      <KeyLink href={link.url} size="sm">
+                        {link.label}
+                      </KeyLink>
+                    </li>
+                  ))}
+                  <li>
+                    <KeyLink href="/resume" size="sm">
+                      Resume
+                    </KeyLink>
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </ManualSection>
+        </div>
+        <Rail label="About control">
+          <KnobModule
+            items={sections.map((section, i) => ({
+              label: `${i + 1} ${section.title}`,
+              href: `#${section.id}`,
+            }))}
+            unit="Section"
+            label="Section selector"
           />
-          <div className="rating-plate mt-10 max-w-md px-[22px] py-3.5">
+          <div className="rating-plate px-[22px] py-3.5">
             <div className="flex items-baseline justify-between border-b border-black/25 pb-[7px]">
               <b className="font-display text-[1.0625rem] leading-none tracking-[0.06em]">
                 {model(site.initials)}
@@ -134,80 +217,8 @@ export default async function AboutPage() {
               ))}
             </dl>
           </div>
-        </ManualSection>
-
-        {skills.length > 0 && (
-          <ManualSection
-            n={n("patch-bay")}
-            id="patch-bay"
-            title="Patch bay"
-            className="md:grid-cols-1"
-          >
-            <p className="mb-5 max-w-[52ch] text-ink-2">
-              Every skill is a jack. Plug one in and every project and role that
-              used it lights on the output side.
-            </p>
-            <SkillPatch map={patchMap(skills, projects, roles)} />
-          </ManualSection>
-        )}
-
-        {education.length > 0 && (
-          <ManualSection n={n("education")} id="education" title="Education">
-            <ol className="grid gap-3.5">
-              {education.map((item) => (
-                <li
-                  key={item.id}
-                  className="mod grid gap-1 p-4 sm:grid-cols-[1fr_auto] sm:gap-6"
-                >
-                  <div>
-                    <p className="font-display text-xl leading-tight">
-                      {item.institution}
-                    </p>
-                    <p className="mt-1">{item.degree}</p>
-                    <p className="text-sm text-ink-2">
-                      {item.location}
-                      {item.score ? `, ${item.score}` : ""}
-                    </p>
-                  </div>
-                  <p className="legend sm:text-right">
-                    {formatYearRange(item.startYear, item.endYear).replace(
-                      " – ",
-                      " to "
-                    )}
-                  </p>
-                </li>
-              ))}
-            </ol>
-          </ManualSection>
-        )}
-
-        <ManualSection n={n("contact")} id="contact" title="Contact">
-          <div className="mod grid gap-5 p-5">
-            <div>
-              <Legend className="mb-2">Email</Legend>
-              <CopyEmail email={profile.email} />
-            </div>
-            <ContactPatch email={profile.email} links={social} />
-            <div>
-              <Legend className="mb-2">Elsewhere</Legend>
-              <ul className="flex flex-wrap gap-2">
-                {social.map((link) => (
-                  <li key={link.url}>
-                    <KeyLink href={link.url} size="sm">
-                      {link.label}
-                    </KeyLink>
-                  </li>
-                ))}
-                <li>
-                  <KeyLink href="/resume" size="sm">
-                    Resume
-                  </KeyLink>
-                </li>
-              </ul>
-            </div>
-          </div>
-        </ManualSection>
-      </div>
-    </Panel>
+        </Rail>
+      </ChannelBody>
+    </Page>
   );
 }
