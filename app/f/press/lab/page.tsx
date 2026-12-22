@@ -51,7 +51,7 @@ export default function LabPage() {
           </SheetHead>
         }
       >
-        <Container className="mt-block">
+        <Container className="mt-part">
           {/* A drying rack over the cards; pointing at a card swings its sheet. */}
           <ViewSlot
             id={VIEW.rack}

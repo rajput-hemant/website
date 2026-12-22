@@ -69,7 +69,7 @@ export default async function AskPage() {
             as="section"
             id="start"
             aria-label="Send a query"
-            className="mt-block scroll-mt-8"
+            className="mt-part scroll-mt-8"
           >
             <div className="grid gap-8 lg:grid-cols-12 lg:items-start">
               <Composer
@@ -105,7 +105,7 @@ export default async function AskPage() {
           <Container
             as="section"
             aria-labelledby="queries-heading"
-            className="mt-block"
+            className="mt-part"
           >
             <SheetRule
               id="queries-heading"

@@ -102,6 +102,7 @@ test.describe("press edition", () => {
     test.skip(isMobile, "The cursor is for a fine pointer");
     await gotoSettled(page, "/projects");
     const link = page.locator("#imposed a[data-project-link]").first();
+    await link.scrollIntoViewIfNeeded();
     const box = await link.boundingBox();
     const x = Math.round((box?.x ?? 0) + 20);
     const y = Math.round((box?.y ?? 0) + 20);

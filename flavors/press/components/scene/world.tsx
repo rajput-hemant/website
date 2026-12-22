@@ -10,7 +10,7 @@ import {
 import { springStep } from "@/flavors/press/lib/scene/spring";
 import { ITEM, VIEW_EVENT } from "@/flavors/press/lib/scene/views";
 import { paperFlex, pressVoices } from "@/flavors/press/lib/sound/voices";
-import { useFrame, useThree } from "@react-three/fiber";
+import { useFrame } from "@react-three/fiber";
 import {
   BackSide,
   BoxGeometry,
@@ -23,16 +23,12 @@ import {
   HemisphereLight,
   Mesh,
   MeshBasicMaterial,
-  MeshPhysicalMaterial,
   MeshStandardMaterial,
   PerspectiveCamera,
   Plane,
   PlaneGeometry,
-  PMREMGenerator,
   Vector3,
-  type Texture,
 } from "three";
-import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 
 import { kick, motionOn, settle } from "@/lib/scene/clock";
 import { tokenColor, watchTheme } from "@/lib/scene/colors";
@@ -85,22 +81,19 @@ export function createWorld(initials: string) {
   root.add(rig);
 
   const mat = (roughness = 0.6) => new MeshStandardMaterial({ roughness });
-  // The drums carry a wet ink film: a clear coat over the ink, so the room's
-  // light lays a highlight band along each one.
+  // The drums carry a wet ink film: smoother than the paper, so the key
+  // light lays a highlight band along each one. No environment map: its
+  // prefilter cost a long task on software GL for a highlight the key gives.
   const film = () =>
-    new MeshPhysicalMaterial({
-      roughness: 0.42,
-      clearcoat: 0.85,
-      clearcoatRoughness: 0.18,
-      envMapIntensity: 0.9,
+    new MeshStandardMaterial({
+      roughness: 0.3,
     });
   const ink1 = film();
   const ink2 = film();
   const shade = mat(0.95);
   const key = new MeshStandardMaterial({
     roughness: 0.32,
-    metalness: 0.55,
-    envMapIntensity: 1,
+    metalness: 0.25,
   });
 
   const drum = (ink: MeshStandardMaterial, y: number) => {
@@ -447,16 +440,7 @@ export function createWorld(initials: string) {
     settle(busy);
   }
 
-  /** The room's light on the drums and steel, from the renderer's PMREM. */
-  function lightWith(env: Texture | null) {
-    for (const m of [ink1, ink2, key]) {
-      m.envMap = env;
-      m.needsUpdate = true;
-    }
-    kick();
-  }
-
-  return { root, frame, attach, lightWith };
+  return { root, frame, attach };
 }
 
 /** A radial shade, dark at the centre, for the contact shadow plane. */
@@ -488,21 +472,8 @@ function contactShade() {
 export function World() {
   const { initials } = useSiteIdentity();
   const [w] = React.useState(() => createWorld(initials));
-  const gl = useThree((state) => state.gl);
   React.useEffect(() => w.attach(), [w]);
-  // A small studio room, prefiltered once per renderer: the drums' highlight.
-  React.useEffect(() => {
-    const pmrem = new PMREMGenerator(gl);
-    const room = new RoomEnvironment();
-    const env = pmrem.fromScene(room, 0.04).texture;
-    w.lightWith(env);
-    return () => {
-      w.lightWith(null);
-      env.dispose();
-      pmrem.dispose();
-      room.dispose();
-    };
-  }, [gl, w]);
+
   useFrame((state, delta) => {
     if (state.camera instanceof PerspectiveCamera) {
       w.frame(state.camera, state.size.width, state.size.height, delta);

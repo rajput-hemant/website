@@ -102,7 +102,7 @@ export default async function NowPage() {
         <section
           id="log"
           aria-labelledby="log-heading"
-          className="mt-block scroll-mt-8"
+          className="mt-part scroll-mt-8"
         >
           <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-2 border-b border-ink pb-2">
             <h2 id="log-heading" className="text-h2">

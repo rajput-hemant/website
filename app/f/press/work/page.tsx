@@ -65,7 +65,7 @@ export default async function WorkPage() {
 
         <section
           aria-labelledby="tickets-heading"
-          className="mt-block grid gap-x-10 xl:grid-cols-[minmax(0,1fr)_11rem]"
+          className="mt-part grid gap-x-10 xl:grid-cols-[minmax(0,1fr)_11rem]"
         >
           <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-2 border-b border-ink pb-2 xl:col-span-2">
             <h2 id="tickets-heading" className="text-h2">

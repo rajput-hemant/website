@@ -105,7 +105,7 @@ export default async function AboutPage() {
         </section>
 
         {skills.length > 0 ? (
-          <section aria-labelledby="inks-heading" className="mt-block">
+          <section aria-labelledby="inks-heading" className="mt-part">
             <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3 border-b border-ink pb-2">
               <h2 id="inks-heading" className="text-h2">
                 Make-ready sheet
@@ -200,7 +200,7 @@ export default async function AboutPage() {
         {education.length > 0 ? (
           <section
             aria-labelledby="imprint-heading"
-            className="mt-block grid gap-x-10 gap-y-6 md:grid-cols-[minmax(0,1fr)_12rem]"
+            className="mt-part grid gap-x-10 gap-y-6 md:grid-cols-[minmax(0,1fr)_12rem]"
           >
             <div>
               <h2 id="imprint-heading" className="slug text-ink!">
@@ -250,7 +250,7 @@ export default async function AboutPage() {
 
         <section
           aria-labelledby="reach-heading"
-          className="mt-block border-t-2 border-ink pt-4"
+          className="mt-part border-t-2 border-ink pt-4"
         >
           <h2 id="reach-heading" className="slug text-ink!">
             Elsewhere on the press
