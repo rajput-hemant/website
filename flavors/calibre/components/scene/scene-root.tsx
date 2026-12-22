@@ -28,6 +28,8 @@ const HOVER: DragBounds = { x: [0, 0], y: [0, 0] };
 
 /** The lazy scene chunk: one movement for the whole session, lent to each slot. */
 export const { mountScene, enableTilt } = createSessionScene({
+  // The clock leaves the ticker at rest: no frame callbacks on an idle page.
+  sleepWhenIdle: true,
   world: () => <World inspect={turn.frame} />,
   camera: { fov: 30, position: [0, 0, 4.2] },
   bindInput: (host) => {

@@ -44,7 +44,9 @@ function ensureSession(tier: LiveTier): Session {
   });
   renderer.setClearColor(0x000000, 0);
   const world = createWorld(renderer, turn);
-  startClock((time) => world.frame(size.width, size.height, time));
+  startClock((time) => world.frame(size.width, size.height, time), {
+    sleep: true,
+  });
   session = { canvas, renderer };
   return session;
 }

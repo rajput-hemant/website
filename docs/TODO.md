@@ -72,7 +72,7 @@ Each `wip(<lane>): paused mid-slice, not gated` commit holds work saved when the
 - [x] **Minimal 3D:** the 404 page renders two site headers (the page brings its own, the root layout adds one); fix in the not-found page or layout. Done: the page no longer renders its own header and footer.
 - [ ] **Minimal 3D:** thread glyphs (A2 envelopes, S1 thread, S2 letter) were only checked on the empty feed; check with real questions.
 
-- [ ] **Shared motion:** GSAP ScrollTrigger and its ticker in `components/semantic/motion/smooth-scroll.tsx` keep a raw `requestAnimationFrame` loop running on idle pages (found in the Survey browser pass); check whether the ticker can sleep when nothing scrolls.
+- [x] **Shared motion:** GSAP ScrollTrigger and its ticker in `components/semantic/motion/smooth-scroll.tsx` keep a raw `requestAnimationFrame` loop running on idle pages (found in the Survey browser pass); check whether the ticker can sleep when nothing scrolls. Done: ScrollTrigger is opt-in (`lib/motion/scroll-trigger.ts`, no edition uses it), Lenis is on the ticker only while a smooth scroll is in flight, and the scene clock's sleep mode (every edition but Minimal) leaves the ticker at rest. Idle pages measured at 0 frame callbacks a second (was 60 to 124).
 
 - [ ] **Shared scene:** a tracked view that first mounts at 0x0 inside a hidden ancestor may stay blank once shown (found in Timetable's ask validator, worked around there); check `lib/scene/views.ts`.
 

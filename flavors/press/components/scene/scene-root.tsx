@@ -10,6 +10,8 @@ import { World } from "./world";
  * The page's other press objects are views of the same canvas.
  */
 export const { mountScene, enableTilt } = createSessionScene({
+  // The clock leaves the ticker at rest: no frame callbacks on an idle page.
+  sleepWhenIdle: true,
   world: () => <World />,
   camera: { fov: 30, position: [2.4, 3.1, 6.2] },
   drag: { x: [-260, 260], y: [-160, 160] },

@@ -27,6 +27,8 @@ const turn = sceneInspect({
  * draws the page's other tracked placeholders (views/index.tsx).
  */
 export const { mountScene, enableTilt } = createSessionScene({
+  // The clock leaves the ticker at rest: no frame callbacks on an idle page.
+  sleepWhenIdle: true,
   world: () => <World turn={turn} />,
   camera: { fov: 22 },
   bindInput: (host) => {

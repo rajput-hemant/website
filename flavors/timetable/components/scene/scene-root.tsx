@@ -12,6 +12,8 @@ import { World } from "./world";
  * the sign band (z-30) and overlays.
  */
 export const { mountScene, enableTilt } = createSessionScene({
+  // The clock leaves the ticker at rest: no frame callbacks on an idle page.
+  sleepWhenIdle: true,
   world: () => <World />,
   camera: { fov: 26, position: [0, 0, 12] },
   bindInput,
