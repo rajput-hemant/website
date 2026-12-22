@@ -30,7 +30,7 @@ export function StripHead({
       )}
     >
       <div className="flex min-w-0 flex-wrap items-center gap-x-5 gap-y-2">
-        <p className="tape edge">{step}</p>
+        <p className="tape edge text-ink">{step}</p>
         <h2 id={id} className="text-h2">
           {title}
         </h2>
