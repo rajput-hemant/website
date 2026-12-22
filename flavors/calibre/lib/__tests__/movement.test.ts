@@ -7,6 +7,7 @@ import {
   inService,
   jewelling,
   jewels,
+  lanes,
   legend,
   recordMonth,
   ring,
@@ -16,6 +17,7 @@ import {
   spell,
   stackCounts,
   technicalSheet,
+  trimArc,
   VPH,
 } from "@/flavors/calibre/lib/movement";
 import { describe, expect, it } from "vitest";
@@ -209,6 +211,35 @@ describe("service record", () => {
     expect(
       arcsAt(record, record.months - 1).map((a) => a.role.company)
     ).toEqual(["Now"]);
+  });
+
+  it("lets roles that never overlap share a ring, newest outermost", () => {
+    // Newest first: two in a row, then one running beside both.
+    expect(
+      lanes([
+        { from: 0.6, to: 1 },
+        { from: 0.2, to: 0.6 },
+        { from: 0.1, to: 0.9 },
+      ])
+    ).toEqual([0, 0, 1]);
+    const record = serviceRecord(
+      [
+        role({ startDate: "2024-01-01", endDate: "2024-06-01" }),
+        role({ startDate: "2024-08-01", endDate: "2025-01-01" }),
+        role({ startDate: "2025-03-01" }),
+      ],
+      new Date("2026-09-27T12:00:00Z")
+    );
+    expect(record.rings).toBe(1);
+    expect(record.arcs.map((a) => a.ring)).toEqual([0, 0, 0]);
+  });
+
+  it("pulls arc ends apart without crossing", () => {
+    const [from, to] = trimArc(0.2, 0.6);
+    expect(from).toBeCloseTo(0.205, 9);
+    expect(to).toBeCloseTo(0.595, 9);
+    const [a, b] = trimArc(0.5, 0.502);
+    expect(a).toBeLessThanOrEqual(b);
   });
 
   it("prints spans the way the dial does", () => {
