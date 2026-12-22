@@ -418,7 +418,10 @@
    * so the selected one sits at XII. Each stone counter-turns, so its
    * number reads upright wherever it is.
    */
+  /* The ring's box turns with it, so only the stones take the pointer:
+     a turned corner must never cover the buttons under the case. */
   .register-ring {
+    pointer-events: none;
     rotate: calc(var(--dial) * var(--step) * -1);
     transition: rotate 420ms var(--ease-out);
   }
@@ -435,6 +438,7 @@
     transition: transform 420ms var(--ease-out);
     border-radius: 50%;
     cursor: pointer;
+    pointer-events: auto;
   }
 
   .register-gem {

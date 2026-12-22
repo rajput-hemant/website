@@ -63,7 +63,7 @@ export function EmptyRegister({
           {Array.from({ length: count }, (_, i) => (
             <span
               key={i}
-              className="register-stone"
+              className="register-stone cursor-default"
               style={cssVars({ "--i": i + 1 })}
             >
               <span className="register-gem" data-pip="full">

@@ -31,7 +31,8 @@ export function BenchTray({
 }) {
   const [picked, setPicked] = React.useState<string | null>(null);
   const [pointed, setPointed] = React.useState<string | null>(null);
-  const shown = pointed ?? picked;
+  const [focused, setFocused] = React.useState<string | null>(null);
+  const shown = pointed ?? focused ?? picked;
   const tool = compartments
     .flatMap((c) => c.tools)
     .find((t) => t.name === shown);
@@ -64,7 +65,8 @@ export function BenchTray({
                       if (e.pointerType === "mouse") setPointed(t.name);
                     }}
                     onPointerLeave={() => setPointed(null)}
-                    onFocus={() => setPicked(t.name)}
+                    onFocus={() => setFocused(t.name)}
+                    onBlur={() => setFocused(null)}
                     className={cn(
                       "bench-tool min-h-11 rounded-full px-3.5 text-[0.9375rem] font-medium",
                       shown === t.name && "is-shown"
