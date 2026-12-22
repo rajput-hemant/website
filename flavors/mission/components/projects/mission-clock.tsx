@@ -1,7 +1,10 @@
 "use client";
 
 import * as React from "react";
+import { ScenePoster } from "@/flavors/mission/components/site/scene-poster";
 import { elapsed, monthLabel, nowAt } from "@/flavors/mission/lib/flight";
+import type { PosterMission } from "@/flavors/mission/lib/scene/drawing";
+import { litAt, poses, type Board } from "@/flavors/mission/lib/scene/poses";
 import { yearOf } from "@/flavors/mission/lib/scene/satellites";
 import { setScrub } from "@/flavors/mission/lib/scrub";
 import { useToday } from "@/flavors/mission/lib/today";
@@ -14,6 +17,12 @@ const PLAY_MS = 10_000;
 const STEP_MS = 900;
 
 export type Launch = { year: number; codes: string[] };
+
+/** A mission's state line by slug, for the fact block's live counts. */
+export type Flown = { year: number; state: string };
+
+/** Launch marks drawn per year before the rest go to a count. */
+const STACK = 3;
 
 /**
  * The mission clock: the MET as a drag bar across the foot of the
@@ -30,7 +39,16 @@ export function MissionClock({
   planned,
   launches,
   total,
+  board,
+  missions,
+  flownBy,
 }: {
+  /** The career's orbits, for the phone's thumbnail Fig. 1. */
+  board: Board;
+  /** The missions in the order the globe places them. */
+  missions: readonly PosterMission[];
+  /** Every dated mission's launch year and state, for the fact block. */
+  flownBy: readonly Flown[];
   /** T-0 as a month index. */
   t0: number;
   /** The first launch, in months from T-0 (January of its year). */
@@ -61,7 +79,24 @@ export function MissionClock({
       row.toggleAttribute("data-future", future);
     }
     setScrub(value);
-  }, [value, year]);
+    // The sheet's fact block reads as of the clock's date too.
+    const launched = flownBy.filter((m) => m.year <= year);
+    const counts: Record<string, number> = {
+      flown: launched.length,
+      nominal: launched.filter(
+        (m) => m.state === "nominal" || m.state === "operational"
+      ).length,
+      inflight: launched.filter((m) => m.state === "inflight").length,
+      deorbited: launched.filter((m) => m.state === "deorbited").length,
+    };
+    for (const el of document.querySelectorAll<HTMLElement>(
+      "[data-clock-fact]"
+    )) {
+      const key = el.dataset.clockFact ?? "";
+      const n = value === null ? el.dataset.today : String(counts[key] ?? "");
+      if (n !== undefined && el.textContent !== n) el.textContent = n;
+    }
+  }, [value, year, flownBy]);
 
   // Rows and satellites light each other through the scene store.
   React.useEffect(() => {
@@ -153,9 +188,25 @@ export function MissionClock({
   }, [playing, start, span, end]);
 
   const readout = `${t < 0 ? "Pre-launch" : elapsed(t)} · ${monthLabel({ t0, now: end, phases: [], pre: null }, t)}`;
+  // The phases aboard at the clock's date, as the globe lights them.
+  const aboard = board.orbits
+    .flatMap((orbit, i) =>
+      litAt(poses.projects, orbit, t) ? [`PH-${i + 1}`] : []
+    )
+    .join(" · ");
+  const firstYear = yearOf(t0, start);
+  const lastYear = yearOf(t0, end);
+  const years = Array.from(
+    { length: Math.max(0, lastYear - firstYear) + 1 },
+    (_, i) => firstYear + i
+  );
 
   return (
     <div className="clock">
+      {/* Below lg Fig. 1 rides in the bar, so launches show while scrubbing. */}
+      <div aria-hidden className="clock-globe lg:hidden">
+        <ScenePoster route="projects" board={board} missions={missions} t={t} />
+      </div>
       <button
         type="button"
         className="clock-play"
@@ -167,31 +218,46 @@ export function MissionClock({
         }}
       >
         <i aria-hidden data-playing={playing ? "" : undefined} />
-        {playing ? "Hold" : "Play"}
+        <span className="max-sm:sr-only">{playing ? "Hold" : "Play"}</span>
         <span className="sr-only"> the manifest from the first launch</span>
       </button>
       <div className="clock-track">
         <p className="clock-readout" aria-live="off">
-          <span className="text-ink">MET {readout}</span>
+          <span className="text-ink">
+            <span className="max-sm:hidden">MET </span>
+            {readout}
+          </span>
+          <span className="clock-aboard">{aboard || "No phase aboard"}</span>
           <span>
-            <b className="font-semibold text-signal">{flown}</b> of {total} in
-            orbit
+            <b className="font-semibold text-signal">{flown}</b> of {total}
+            <span className="max-sm:hidden"> in orbit</span>
           </span>
         </p>
         <div className="clock-rail">
           <div aria-hidden className="clock-marks">
+            {years.map((y) => (
+              <span
+                key={`y${y}`}
+                className="clock-year"
+                style={{ left: `${at(y * 12 - t0)}%` }}
+              >
+                <b>{y}</b>
+              </span>
+            ))}
             {launches.map((launch) => {
               const m = launch.year * 12 - t0;
+              const more = launch.codes.length - STACK;
               return (
                 <span
                   key={launch.year}
+                  className="clock-launch"
                   style={{ left: `${at(m)}%` }}
                   data-on={launch.year <= year ? "" : undefined}
                 >
-                  <b>{launch.year}</b>
-                  {launch.codes.map((code) => (
+                  {launch.codes.slice(0, STACK).map((code) => (
                     <i key={code} />
                   ))}
+                  {more > 0 ? <small>+{more}</small> : null}
                 </span>
               );
             })}
