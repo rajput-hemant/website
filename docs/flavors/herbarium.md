@@ -1,6 +1,6 @@
 # Herbarium
 
-Last updated: 2026-12-16 on `design/flavor-herbarium-3d` from `8a75859` (reviewed and refined the same day).
+Last updated: 2026-12-22 on `design/flavor-herbarium-3d` (the showcase rework on the shared showcase layer, cherry-picked at `0759532`).
 
 The Herbarium edition (registry id `herbarium`) presents the portfolio as a natural-history specimen archive. Every project is a pressed plant, mounted on its own sheet with a label, an accession number and a barcode. The plant is not drawn by hand: it is grown, deterministically, from the project's own data, so two projects never share a plant and the same project always grows the same one.
 
@@ -46,37 +46,26 @@ Determinism and the parameter mapping are covered by `lib/specimen/__tests__/gro
 
 ## Layout and chrome
 
-- **Header.** The name and "Herb. HR"; the four pages numbered 01 to 04, the current one underlined in violet; then Resume, the Search trigger (`use-command-trigger`), Daylight/Lamplight and Customize (`use-trigger-toggle`, Base UI popover). Below `md` the nav takes its own row.
-- **Sheet.** `components/specimen/specimen-sheet.tsx`: the mounting sheet with the herbarium heading, "Tab. II", the plant (poster SVG, then the live canvas), a scale bar of one season beside its label (a CSS bar sized in container units to the plate's fitted scale), the label card (binomial, authority, common name, collected, phenology), the accession stamp and the barcode. A sr-only paragraph describes the plant in words.
-- **Page header.** A mono label, the title, a lede and key facts in a ruled table; an optional aside (the sheet on a project).
-- **Footer.** Correspondence (address and Copy email), the other pages and socials, then the imprint and "Change edition".
+No page uses the old shared `PageHeader` or `SectionHead` (the files stay in `components/ui`, unused, as that folder is not edited). Each page sets its own title and furniture.
+
+- **Header.** The name and "Herb. HR", then Search (`use-command-trigger`), Daylight/Lamplight and Customize. No page links: those are the tabs.
+- **Cabinet index tabs (the nav).** `components/site/cabinet-tabs.tsx`, `<nav aria-label="Cabinet">`, one tab per page (Flora/Home, The key/Projects, Field record/Experience, Glasshouse/Lab, The collector/About, This season/Now, Letters/Ask, Vitae/Resume), the open page's tab in the folder's own paper with `aria-current="page"`. At 80rem wide and 46rem tall they run down the right edge as vertical folder tabs (fixed, the body keeps 3.5rem clear); below that they are a row of tabs along the top of the folder that scrolls sideways and opens centred on the current tab. Every page is also in ⌘K and on `g` keys.
+- **Sheet.** `components/specimen/specimen-sheet.tsx` (home, and static on the key page with `scene={false}`) and the full-height `components/sheet/deep-sheet.tsx` (project pages).
+- **Footer.** Correspondence (address and Copy email), RSS and socials, then the imprint and "Change edition".
 
 ## Pages
 
-- **Home:** the specimen index. Identity and availability on the left with four sheets "on the bench" (toggle buttons, `aria-pressed`) and the live sheet on the right; selecting one grows its plant. Then the field record, every specimen as a thumbnail grid with the phenology legend, and this season's notes.
-- **Projects:** the accessions register, a table of every sheet; hovering or focusing a row previews its plant on a sticky compact sheet.
-- **Project:** the full sheet beside the header, collector's notes, the image as a field photograph, the habitat (stack) list and neighbouring sheets.
-- **Experience (/work):** the field record enlarged, then each station.
-- **About, Now, Ask, Lab, Resume, Owner:** the same label/title/ruled-facts header; Ask is correspondence ("letters"), the owner sign-in reads its passphrase through a ref (no `name` attribute).
-- **404:** an empty sheet with a single seed, stamped "Not accessioned", every page listed.
-
-## Motion and interaction
-
-- **Growth (the signature).** Selecting a specimen retracts the current plant (0.42 s), then grows the new one from seed along a logistic curve over 2.3 to 3.4 s depending on age: roots first, then the hypocotyl, cotyledons, and each node in turn, leaves unfurling as their node arrives. "Sow again" regrows the same plant.
-- **Stirring.** Moving the pointer over the sheet pushes an underdamped spring; the stem bends in proportion to height squared, and leaves and flowers flutter (the `SWAY` flag) while the stem tubes stay whole. The plant also turns a few degrees toward the pointer with a critically damped yaw. It settles within about a second, after which the clock sleeps.
-- **Zero idle frames.** The scene asks the shared clock for frames only while growing, retracting or settling (`settle(garden.frame(...))`).
-- **No scroll traps.** No wheel or touch handlers; the scene host is `touch-action: pan-y` and a swipe across the sheet only sways the plant for a moment as the page scrolls.
-- **Reduced motion, 3D off, low power, no WebGL:** the loader is never mounted and the SVG plate stands alone. Page changes crossfade.
-
-## 3D: the bell jar
-
-One persistent R3F scene through the shared session (`lib/scene`), in viewport mode: a fixed canvas tracks the sheet's slot (`data-scene-slot`), and the scene board (`data-scene-board`) says which specimen to show.
-
-- `components/scene/specimen-mesh.ts`: three materials sharing one set of uniforms (lines, translucent blades, stem tubes). Growth is a single `uGrow` uniform: each vertex compares its own birth time, so no geometry changes per frame. Bend and flutter are in the vertex shader. The fragment shaders end with `colorspace_fragment`, so the live plant matches its sRGB poster.
-- `components/scene/garden.ts`: the specimen cache (LRU of 6, disposing geometry on eviction), growth and retract timing, the stir spring, yaw and camera framing (`setViewOffset` only when the frame changes). No allocations per frame.
-- `components/scene/bind-garden.ts`: subscribes to the scene store, the theme and sow requests on mount and detaches on cleanup (tested under a StrictMode double mount).
-- Context loss drops the session to tier 0 and the poster returns.
-- The canvas is `aria-hidden`; everything it shows is in HTML.
+- **Home:** the specimen index (four sheets on the bench, toggle buttons, the live sheet grows the chosen plant), then the field record on a sheet and the collection as a drawer of small plates under numbered flora heads (`flora-head`), and this season's notes.
+- **Projects: a dichotomous key.** `lib/key.ts` builds a real identification key from the projects' own data (phenology, year collected, stack size, technologies, live site, and the common name only as a last resort): at each couplet the character that halves the remaining specimens most evenly, couplets numbered depth first as an indented key prints them. Every lead is true of every specimen under it (tested in `lib/__tests__/key.test.ts`). `components/key/key-explorer.tsx` works it one couplet at a time: two lead buttons ("1a. In leaf ... Go to 2, 5 specimens"), the path so far as steps you can go back to, focus moved to the new couplet, and a live count. Each answer wilts the ruled-out specimens in the bed (`lib/bed.ts`, a tiny store plus `data-wilted` on the list items). With one left it is "Determined": its sheet is laid out with the stamp and the way to its full sheet. The bed is the shared `ProjectList` (every sheet a link, server-rendered, in the tab order) styled as plots: each plot's plate falls back into the soil in CSS 3D, dries and fades as it is excluded. Above it on wide screens, the bed in the round (`components/key/bed-stage.tsx`): the live scene grows every specimen in one row. Below, the whole key printed as a flora prints it (`printed-key.tsx`), indented with leader dots, each lead linking to its couplet or its sheet, readable without a click.
+- **Project: the specimen sheet under a hand lens.** The sheet stands at full height (sticky on wide screens). Its mount is a `usePanZoom` viewport: drag moves the sheet, pinch or Ctrl/Cmd and the wheel zoom to leaf level (to 6x), + - 0 on the focused mount, and the lens buttons. The plate is SVG so it stays sharp; the live plant reads the same lens (`lib/specimen/lens.ts`) and frames its camera to the same region, and a pan pushes it so it lags and sways. Determination slips pinned round the plant are the sections (`loadProjectShowcase`): each pin links to its slip in the reading column (`:target` rings it); pins counter-scale so they stay readable at any zoom. The fragment packet glued to the sheet is a native `<details>` whose envelope flap folds back in 3D, holding the habitat (stack) and links. Facts, links, the slips, field photographs (the image and authored figures) and the neighbouring sheets in the cabinet follow.
+- **Experience (/work): the field record strung on a stem.** The phenology chart on a sheet, then each station on one stem down the page: dates and terms in the margin, a node per station (a flower for the one still open), the stem growing and each leaf unfurling as it scrolls in (CSS scroll-driven animation, no script; flat with motion off).
+- **About: the collector's field notebook.** Ruled leaves with a margin line in a native sideways scroller with snap points (two leaves a spread on wide screens): the field note (bio), the collecting kit (skills as a packing list with ticks), the schooling as dated entries, and "If found, please return to" (address, email, links). Leaves bend over in 3D as they turn (scroll-driven); "Turn back" and "Turn over" (`notebook-turn.tsx`) scroll it; a swipe or trackpad turns it too. It prints as plain leaves.
+- **Now: sown this season.** Each item in a seed packet whose flap lifts on hover or focus; the log is the accessions ledger, a ruled ledger by year with year tabs.
+- **Ask: letters to the herbarium.** The composer on a ruled letter sheet ("Dear <name>,"), a postal notice with a postmark of the count, and the box of filed letters. **/ask/page/N:** the box's end label ("Box 2 of 2, letters 007 to 001"), sticky beside its letters. **/ask/<slug>:** the envelope's face (sender, postmark, posted, replies filed with it) beside the letter on a ruled sheet. Messages name the owner by name, not handle.
+- **Lab: cuttings under glass.** Each experiment in a cold frame whose glass lid lifts on hover or focus, with a pot label. **A cutting:** the stage in a glass propagation case, its pot label below.
+- **Resume:** a pasted label ("Field notebook, fair copy") over the vitae.
+- **Owner:** the curator's door: a short note beside the sign-in on a sheet; the passphrase input has no `name`.
+- **404:** the key's dead end ("404a. The page is filed in this cabinet ... below / b. never collected ... Not accessioned"), every page listed, and the empty sheet with its seed.
 
 ## Sound
 
@@ -101,18 +90,24 @@ The `/flavors` tile (`flavors/picker/specimens.tsx`) draws a real specimen from 
 
 ## Budgets
 
-Measured with `node node_modules/next/dist/bin/next build && bun run budget` (fallback content):
+Measured with `node node_modules/next/dist/bin/next build && bun run budget` (fallback content) on this branch:
 
-| Route                  | Initial JS (gz) | Ceiling |
-| ---------------------- | --------------: | ------: |
-| Home and text pages    |        169.4 KB |  180 KB |
-| `/projects/<slug>`     |        173.8 KB |  180 KB |
-| `/ask`                 |        173.8 KB |  240 KB |
-| `/lab/signature-field` |        161.5 KB |  170 KB |
-| Fonts                  |      3 preloads |       3 |
+| Route                  |   Initial JS (gz) | Ceiling |
+| ---------------------- | ----------------: | ------: |
+| Text pages             | 158.8 to 163.1 KB |  180 KB |
+| Home                   |          169.5 KB |  180 KB |
+| `/projects`            |          171.2 KB |  180 KB |
+| `/projects/<slug>`     |          175.5 KB |  180 KB |
+| `/ask`                 |          173.9 KB |  240 KB |
+| `/lab/signature-field` |          161.5 KB |  170 KB |
+| Fonts                  |        3 preloads |       3 |
 
-The scene loader and the ⌘K dialog are lazy.
+The scene loader and the ⌘K dialog are lazy; the bed and the lens live in the lazy scene chunk.
+
+## Measured
+
+Idle (a 3 s window after 8 s, and again after scrolling the whole page through and stopping, 1440 and 390): zero WebGL draw calls on every route. On pages with a live scene the shared clock's GSAP ticker keeps ticking (about 60 rAF callbacks a second) without drawing; that is the shared clock's design. Layout shift over a visit: 0.0014 at most (most routes 0).
 
 ## Shared code this edition uses
 
-`lib/prefs/standard.ts` (own key `hr.hb.prefs`), `lib/scene/*` and `components/semantic/scene/*`, `lib/command/*` with `use-command-trigger` and `use-trigger-toggle`, the shared shortcut hint (`ShortcutLabel`), `getSiteIdentity`, `ClickSound` with `voiceFor` and `onToggle`, the ask hooks and loaders, `lib/data/project-page.ts`, `lib/resume/load.ts`, the lab shader and accent hook. It adds nothing to shared code.
+`lib/prefs/standard.ts` (own key `hr.hb.prefs`), `lib/scene/*` and `components/semantic/scene/*`, `lib/command/*` with `use-command-trigger` and `use-trigger-toggle`, the shared shortcut hint (`ShortcutLabel`), `getSiteIdentity`, `ClickSound` with `voiceFor` and `onToggle`, the ask hooks and loaders, `lib/data/project-page.ts`, `lib/resume/load.ts`, the lab shader and accent hook. Plus the showcase layer: `ProjectList`, `usePanZoom`, `loadProjectShowcase` and `e2e/support/edition-contract.ts` (`e2e/contract-herbarium.spec.ts`). It adds nothing to shared code.
