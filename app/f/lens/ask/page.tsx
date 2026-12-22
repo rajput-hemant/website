@@ -61,7 +61,7 @@ export default async function AskPage() {
         >
           <div className="grid gap-8 lg:grid-cols-12 lg:items-start">
             <Composer
-              handle={site.handle}
+              author={site.name}
               label="Ask a question"
               placeholder="Write your question…"
               expandedPlaceholder="A question, a thought, or just hello."

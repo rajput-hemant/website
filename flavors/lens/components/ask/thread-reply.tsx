@@ -11,13 +11,13 @@ const actionClass =
 
 /** The last row of a thread: Reply opens an inline slip, plus the permalink. */
 export function ThreadReply({
-  handle,
+  author,
   slug,
   replyTo,
   href,
   defaultOpen = false,
 }: {
-  handle: string;
+  author: string;
   slug: string;
   replyTo: string;
   href?: string | undefined;
@@ -39,7 +39,7 @@ export function ThreadReply({
     <div className="min-w-0">
       {open ? (
         <Composer
-          handle={handle}
+          author={author}
           slug={slug}
           label={`Reply to ${replyTo}`}
           hideLabel

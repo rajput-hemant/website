@@ -22,7 +22,7 @@ export function Message({
   actions,
 }: {
   by: MessageAuthor;
-  /** Who wrote it, as shown: the author's handle or the visitor's name. */
+  /** Who wrote it, as shown: the author's name or the visitor's name. */
   name: string;
   body: string;
   createdAt: string;
