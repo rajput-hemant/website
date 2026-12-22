@@ -47,23 +47,34 @@ Odd data is covered: no projects (an empty raked garden), one, two, many (up to 
 
 ## Layout and chrome
 
-- **Header.** The name and "Raking Light" in small caps, the four primary pages (a small ellipse marks the current one), Resume, ⌘K, "Moonlight" or "Daylight", Customize. At 390 the nav takes its own row and the theme lives in Customize.
-- **The garden plate.** A full-bleed band, 2:1 wide and 4:5 tall, faded at the sides into the page, with a thin dark veranda edge at its foot. Labels are figures on fine leaders, placed by CSS custom properties from the model, so nothing shifts when the scene arrives; no figure ever stands on another stone (tested).
+- **The path (nav).** Stepping stones down the left edge, one per page (`components/site/stepping-stones.tsx`, `lib/garden/stepping.ts`): each stone is cut from its page's address, so it never changes, set to alternate sides of the line with uneven gaps, as a garden path is. The current page's stone is darker and ringed in the accent; hover and focus draw one ring. It is a `nav` labelled "Pages" with an ordered list of real links and `aria-current`. From 64rem it is a fixed rail (`--rail: 9.5rem`, `.rl-body` pads for it); below that it runs as a row under the header that scrolls sideways inside itself.
+- **Header.** The name and "Raking Light", Resume, ⌘K, "Moonlight" or "Daylight", Customize. At 390 the theme lives in Customize.
+- **Room heads.** No page uses the shared `PageHeader` or `SectionHead`. Each page opens with `.rl-room-head` (its small-caps word, the title, its line to the right) and then its own room.
+- **The garden plate.** A full-bleed band, 2:1 wide and 4:5 tall, with labels placed by custom properties from the model, so nothing shifts when the scene arrives.
+- **The hour.** `lib/garden/hour.ts` holds the hour the garden is lit at: the visitor's own, or one the light dial holds for the visit (not stored). The live scene relights from it, and `SunSync` (deferred) writes `--rl-cast-x/y/o` and `--rl-day` on the root, which the drawn shadows on the handscroll band and the sun glow in the screens' paper read. The **light dial** (`components/garden/light-dial.tsx`) is a sun on an arc from 06:00 to 18:00: drag it (`useDragValue`), or use the visually hidden native range input under it ("Hour of the light", valuetext "07:30, morning light"). "Your own hour" lets it go. It sits on home, in the veranda's tools and on each project's opening panel.
 - **Footer.** Email and Copy email, the other pages and socials, then the colophon.
 
 ## Pages
 
-- **Home:** the name, the line and three links, then the garden with its caption ("Lit as it is lit where you are: morning."), Chronology, and the key to the stones.
-- **Projects:** the garden, the counts in words, and the full key (a plan-view glyph per stone, number, name, line, form, year).
-- **Project:** the facts, the same garden with this stone ringed in red, the story, an aside with the stone's glyph and its form in words ("An arching stone, 2024."), and the stones either side. `dynamicParams = true`.
-- **Experience, About, Now, Ask, Lab, Resume, Owner:** the shared contracts in this type and palette. The resume prints black on white on one A4 sheet (fallback content measured; print sets the root at 10.5px). The owner passphrase input has no `name` and is read through a ref.
-- **404:** "Only the rings are left here": the drawing of a garden with one large stone lifted out, set by hand a little right of centre and up from the veranda, its rings still raked round nothing; 2:1 wide and 4:5 on phones, like the plate.
+- **Home:** the name, the line and three links, the garden with its caption and the light dial, Chronology, and the key to the stones.
+- **Projects: the veranda** (`components/veranda`). A row of paper screens, one per project, each bay a server-drawn plan of its stone in raked gravel (`lib/garden/bay.ts`, `bayDrawing`). The screen is washi on a kumiko lattice with `backdrop-filter`, so the stone shows through as a silhouette before it is opened. Slide a screen aside by dragging it, clicking it, Space or Enter (it is a toggle button with `aria-pressed`); the arrow keys, Home and End walk the row with one tab stop. Open screens stay open for the visit (`sessionStorage` `hr.rl.screens`), so the reader composes their own view; "Open every screen" and "Close them all" sit beside a live count. The list itself is `ProjectList` (`ol[data-project-list]`, server-rendered), its name, year, status and line under the sill; focusing a project's link opens its screen most of the way. Below: the whole garden as a plate, and the four forms in words.
+- **Project: the handscroll** (`components/handscroll`, `lib/handscroll.ts`). From 64rem with motion on, the page unrolls sideways: a band of garden runs along the top (`lib/garden/band.ts`, `PlanBand`), seen from above, rows raked the length of the scroll and parting round this stone and, at the far end, the next one; their shadows fall with the hour. Below it, fixed-width panels: the opening (facts, links, the light dial), the garden plate with this stone ringed, one panel per `projectSections` section (numbered I, II, III), its figures, the materials, and the end (neighbouring stones and the seal). Native horizontal scroll with snap, a focusable region, "Roll back" and "Unroll" buttons, a rod that tracks progress (`scroll-timeline`), and the band can be dragged with a mouse or pen. A fine pointer over the band rakes it (`band-rake.tsx`, a 2D canvas whose frame loop runs only while strokes fade). On phones, under reduced motion and in print it is a plain vertical page with a short band that holds just this stone. Every fact comes from `loadProjectShowcase`.
+- **About: a hanging scroll** (`components/kakejiku`). Tall and narrow in an alcove: cord, rod, silk mount, paper, roller; the biography, materials, training and the name with a seal (`Seal`, the initials from `getSiteIdentity`'s name). It unrolls once on arrival (clip-path, roller by transform) and, with a fine pointer and motion on, sways a little when the pointer passes (`Sway`, a damped spring that stops at rest). Correspondence sits beside it.
+- **Resume:** the same hanging scroll, wide, holding the resume sheet; print drops the mount and prints black on white on one A4 sheet (measured, fallback content).
+- **Experience: the raked bed** (`components/work/raked-bed.tsx`). The years as a strip of gravel, one groove of three tines per role from its first month to its last, with a stone where it ended (red while it runs); each groove links to the role. Then the ledger: each role with its years down the margin, its note, body, highlights, continuity and facts.
+- **Now:** what is in hand as ema (wooden plaques) on one rail, each a little askew and swinging when the pointer passes (CSS only); then the garden diary, the year large and sticky, the dated entries beside it.
+- **Ask:** a letter on a low desk: the composer on manuscript paper, the house rules on a slip beside it, then the letters received. Its sub-pages use room heads too. The owner is named by name, not handle.
+- **Lab:** staggered shelves (chigaidana), each study's still on the upper board and its name on the lower one, alternating sides. A **study** is framed as a window under a cedar name plaque, its note on the sill.
+- **Owner:** a room head and the sign-in; the passphrase input has no `name`.
+- **404:** "Only the rings are left here": three veranda bays, the middle one opened on gravel raked round nothing (`emptyBayDrawing`), and every page that remains.
 
 ## Motion and interaction
 
-- **Raking (the signature).** A fine pointer moving over the gravel rakes it; on touch, a drag rakes (`touch-action: pan-y`, so a vertical swipe still scrolls). Grooves follow the stroke, curve with it and part round the stones, then settle back into the garden's own pattern over a few seconds. The map is uploaded only while it changes; once it is clear the world calls `settle()` and the shared clock sleeps: measured, zero draw calls in three idle seconds after raking.
-- **Selection.** Hovering or focusing a key row (`data-scene-item="stone:<n>"`) rings that stone in the live scene; the project page fixes it. The row's figure on the plate and the row's own glyph mark from the DOM (`PlateHover`, `:hover`, `:focus-visible`), not from the scene's `active`, so they follow the key with motion off, without WebGL, and while the plate is scrolled away and the scene sleeps.
-- **Motion off or reduced:** the scene never mounts; the poster is the same garden, still, drawn from the same model. Page changes crossfade.
+- **Raking (the signature).** A fine pointer moving over the gravel rakes it; on touch, a drag rakes (`touch-action: pan-y`, so a vertical swipe still scrolls). The map is uploaded only while it changes; once it is clear the world calls `settle()` and the shared clock sleeps.
+- **Screens, the dial, the scroll.** All CSS transforms and native controls: a screen is a button, the dial a range input, the scroll a native scroller. Screen drags use pointer capture on the screen only, with `touch-action: pan-y`, so vertical swipes scroll the page.
+- **Deferred.** `SunSync` loads through `deferred-layers.tsx`; the band rake loads with `next/dynamic` only on a wide screen with motion on.
+- **Selection.** Hovering or focusing a key row or a veranda bay (`data-scene-item="stone:<n>"`) rings that stone in the live scene and marks its figure on the plate (`PlateHover`).
+- **Motion off or reduced:** the scene never mounts (poster), the handscroll stacks, the scroll does not unroll, screens slide without transition, nothing sways or swings.
 
 ## 3D
 
@@ -86,17 +97,26 @@ Measured with `next build` and `bun run budget` (fallback content):
 
 | Route                  | Initial JS (gz) | Ceiling |
 | ---------------------- | --------------: | ------: |
-| Home and text pages    |        160.0 KB |  180 KB |
-| `/projects/<slug>`     |        164.6 KB |  180 KB |
-| `/owner`               |        162.9 KB |  180 KB |
-| `/ask`                 |        173.9 KB |  240 KB |
-| `/lab/signature-field` |        161.4 KB |  170 KB |
+| Home                   |        163.2 KB |  180 KB |
+| Text pages             |  159.2 to 160.4 |  180 KB |
+| `/projects`            |        164.5 KB |  180 KB |
+| `/projects/<slug>`     |        169.7 KB |  180 KB |
+| `/owner`               |        163.6 KB |  180 KB |
+| `/ask`                 |        174.5 KB |  240 KB |
+| `/lab/signature-field` |        162.0 KB |  170 KB |
 | Fonts                  |      2 preloads |       3 |
+
+## Tests
+
+- `flavors/raking/lib/__tests__/edition.test.ts`: the hour (quarters, holding, shadows), the handscroll measure and numerals, the band, bays, stepping stones and seal letters.
+- `e2e/contract-raking.spec.ts`: the shared `editionContract` on `[data-project-list]`, then the screens (toggle, keys, persistence, names in the server HTML), the handscroll (unrolls on desktop, stacks under reduced motion), the path's `aria-current`, the light dial and the 404.
 
 ## Shared code this edition uses
 
-`lib/prefs/standard.ts` (own key `hr.rl.prefs`), `lib/scene/*` and `components/semantic/scene/*`, the shared command, ask, resume, lab and link-preview hooks, `ClickSound`, `TouchHaptics`, `use-copy-email`. It adds nothing to shared code. The picker tile is drawn from the sample projects by `drawGarden`.
+`lib/prefs/standard.ts` (own key `hr.rl.prefs`), `lib/scene/*` and `components/semantic/scene/*`, the showcase layer (`ProjectList`, `useDragValue`, `loadProjectShowcase`, `projectSections`), the shared command, ask, resume, lab and link-preview hooks, `ClickSound`, `TouchHaptics`, `use-copy-email`. It adds nothing to shared code.
 
 ## Known limits
 
+- The veranda's paper uses `backdrop-filter`; where it is unsupported the stone shows through the paper's own translucency only.
+- The handscroll's band is laid out on the server to fixed panel widths in rem, so its stones line up with their panels at any root font size, but the band is not redrawn if a panel's content is wider than its slot.
 - In software WebGL (SwiftShader) the performance monitor drops the scene to the poster while raking; on real GPUs it stays live. Raking and settling were verified with the monitor held.
