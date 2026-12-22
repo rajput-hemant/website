@@ -120,4 +120,17 @@ test.describe("darkroom showcase", () => {
       pockets.first().getByRole("heading", { level: 3 })
     ).toBeVisible();
   });
+
+  test("a project prints as text and prints, without the controls", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/projects/calculator");
+    await page.emulateMedia({ media: "print" });
+    await expect(page.locator(".enlarger")).toBeHidden();
+    await expect(
+      page.getByRole("navigation", { name: "Exposures" })
+    ).toBeHidden();
+    const last = page.locator(".develop-on-view").last();
+    await expect(last).toHaveCSS("opacity", "1");
+  });
 });

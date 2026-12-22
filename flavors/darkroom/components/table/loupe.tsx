@@ -225,6 +225,7 @@ export function Loupe({
 
       <aside
         aria-label="Under the loupe"
+        data-print="hide"
         className="loupe-notes xl:sticky xl:top-6 xl:self-start"
       >
         {coarse ? (

@@ -22,7 +22,11 @@ export function TestStrip({
   const { index } = useSectionProgress(exposures.map((step) => step.id));
   const last = Math.max(1, exposures.length - 1);
   return (
-    <nav aria-label="Exposures" className={cn("test-strip", className)}>
+    <nav
+      aria-label="Exposures"
+      data-print="hide"
+      className={cn("test-strip", className)}
+    >
       <ol className="perfs grid auto-cols-fr grid-flow-col gap-x-1 px-1.5 py-5">
         {exposures.map((step, i) => (
           <li key={step.id} className="min-w-0">

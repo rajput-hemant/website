@@ -1362,6 +1362,20 @@
     color: black;
   }
 
+  /* Text that develops as it scrolls in prints at full density. */
+  .develop-in,
+  .develop-on-view {
+    animation: none !important;
+    opacity: 1 !important;
+    filter: none !important;
+  }
+
+  /* The back of the print stays in one piece, flat on paper. */
+  .back-of-print {
+    break-inside: avoid;
+    box-shadow: inset 0 0 0 1px #000 !important;
+  }
+
   /* A frame that never scrolled into view prints developed, not blank. */
   [data-latent] .art {
     filter: none !important;

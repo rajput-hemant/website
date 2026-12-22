@@ -52,7 +52,10 @@ export function LightTable({ frames }: { frames: readonly Frame[] }) {
 
   return (
     <div className="light-table">
-      <fieldset className="wax-filter flex flex-wrap items-center gap-x-1 gap-y-1">
+      <fieldset
+        data-print="hide"
+        className="wax-filter flex flex-wrap items-center gap-x-1 gap-y-1"
+      >
         <legend className="float-left mr-3 flex min-h-11 items-center edge">
           Circle in wax
         </legend>
