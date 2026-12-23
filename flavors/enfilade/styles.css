@@ -57,6 +57,29 @@
   --color-scene-vignette: light-dark(rgb(64 54 42 / 0.2), rgb(0 0 0 / 0.74));
 }
 
+/*
+ * The drawn rooms after hours, lit as the 3D rooms are: a near-black hall
+ * where the only light is the warm spot, so every lit face takes its gold
+ * and every face turned away falls toward black. Daylight is unchanged.
+ * Scoped to the plates, so the live scene keeps reading the base tokens.
+ */
+.room-plate {
+  --color-scene-wall: light-dark(#e6e2da, #15120e);
+  --color-scene-wall-shade: light-dark(#d6d1c7, #0c0a08);
+  --color-scene-floor: light-dark(#cbc5bb, #1b1610);
+  --color-scene-ceiling: light-dark(#f0ede7, #0a0908);
+  --color-scene-plinth: light-dark(#f7f5f1, #b88b52);
+  --color-scene-plaster: light-dark(#f3efe7, #e3b878);
+  --color-scene-bronze: light-dark(#4f6e60, #cf9746);
+  --color-scene-basalt: light-dark(#3a3936, #5f4a32);
+  --color-scene-frame: light-dark(#8a6b45, #e3ad5e);
+  --color-scene-spot: light-dark(#fff2dc, #ffc078);
+  --color-scene-umbra: light-dark(#6c655a, #050403);
+  --color-scene-vignette: light-dark(rgb(64 54 42 / 0.2), rgb(0 0 0 / 0.8));
+  /* After hours, the doorways' reveals and the foot of each wall. */
+  --color-scene-reveal: light-dark(transparent, rgb(255 192 120 / 0.2));
+}
+
 @theme {
   --font-sans:
     var(--font-sans-face), "Instrument Sans", ui-sans-serif, system-ui,
@@ -971,6 +994,7 @@
 @page {
   size: A4;
   margin: 13mm 15mm 14mm;
+  background: white;
 }
 
 @media print {
@@ -984,16 +1008,19 @@
 
   html,
   body {
-    background: white;
+    background: white !important;
     color: black;
   }
 
   /*
    * Paper is daylight: the drawn rooms, the chronology and every token
-   * print in the light palette whichever theme is on screen.
+   * print in the light palette whichever theme is on screen. Important,
+   * because the theme pins the root's scheme inline, and the browser paints
+   * the page margins from it: dark margins round a white page otherwise.
    */
+  :root,
   :root[data-theme] {
-    color-scheme: light;
+    color-scheme: light !important;
   }
 
   /* Bars and filled buttons are their background; keep it on paper. */

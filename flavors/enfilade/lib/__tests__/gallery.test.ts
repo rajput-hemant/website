@@ -9,12 +9,15 @@ import {
   roman,
   sideOf,
   spanLabel,
+  wallTextTitle,
   yearSpan,
 } from "@/flavors/enfilade/lib/gallery";
 import { describe, expect, it } from "vitest";
 
 import { experience } from "@/content/fallback/experience";
 import { projects } from "@/content/fallback/projects";
+import { richText } from "@/content/fallback/rich-text";
+import { splitSections } from "@/lib/data/sections";
 
 describe("enfilade gallery model", () => {
   it("hangs every project once, numbered in catalogue order", () => {
@@ -91,5 +94,39 @@ describe("enfilade gallery model", () => {
       expect(tick.at).toBeGreaterThanOrEqual(0);
       expect(tick.at).toBeLessThanOrEqual(1);
     }
+  });
+});
+
+describe("wall text titles", () => {
+  const section = (heading: string | undefined, ...texts: string[]) => {
+    const [first] = splitSections(richText(...texts));
+    if (!first) throw new Error("expected a section");
+    return { ...first, heading };
+  };
+
+  it("keeps a heading, else takes the opening phrase, never more than it says", () => {
+    expect(wallTextTitle(section("The stack", "Body."), 1)).toBe("The stack");
+    expect(
+      wallTextTitle(
+        section(undefined, "A music player for the web, built on my API."),
+        1
+      )
+    ).toBe("A music player for the web");
+    expect(
+      wallTextTitle(
+        section(
+          undefined,
+          "One two three four five six seven eight nine ten eleven."
+        ),
+        2
+      )
+    ).toBe("One two three four five six…");
+    expect(wallTextTitle(section(undefined, "Short"), 3)).toBe("Short");
+    expect(
+      wallTextTitle(
+        section(undefined, "A music streaming web app in Next.js with a queue"),
+        4
+      )
+    ).toBe("A music streaming web app…");
   });
 });

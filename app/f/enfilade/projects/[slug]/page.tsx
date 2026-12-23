@@ -21,6 +21,7 @@ import {
   medium,
   pad2,
   roman,
+  wallTextTitle,
 } from "@/flavors/enfilade/lib/gallery";
 import { encodePlan, guideAngles } from "@/flavors/enfilade/lib/scene/hall";
 import { cn } from "@/flavors/enfilade/lib/utils";
@@ -72,7 +73,7 @@ export default async function ProjectPage({ params }: Props) {
     { id: "the-work", title: "The work" },
     ...sections.map((section, i) => ({
       id: section.id,
-      title: section.heading ?? `Wall text ${roman(i + 1)}`,
+      title: wallTextTitle(section, i + 1),
     })),
     { id: "materials", title: "Materials" },
   ];
@@ -232,7 +233,10 @@ export default async function ProjectPage({ params }: Props) {
                   ))}
                 </div>
               ) : null}
-              <p className="mt-10 text-sm text-soft max-lg:hidden">
+              <p
+                data-print="hide"
+                className="mt-10 text-sm text-soft max-lg:hidden"
+              >
                 Read on, or take hold of the room and drag, to walk round the
                 work: each part of the entry is a stop on the floor.
               </p>

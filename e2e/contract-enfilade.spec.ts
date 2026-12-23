@@ -28,6 +28,52 @@ test.describe("enfilade showcase", () => {
     test.skip(editionFromTestInfo(testInfo) !== "enfilade", "Enfilade only");
   });
 
+  test("link cards are for links that leave the gallery, and only on a real hover", async ({
+    page,
+    hasTouch,
+  }) => {
+    test.skip(hasTouch, "fine pointer only");
+    await gotoSettled(page, "/projects");
+    const card = page.locator("[data-link-preview]");
+    const first = page.locator("#projects [data-project]").first();
+    await first.scrollIntoViewIfNeeded();
+
+    // A link within the gallery: a doorway to the work's room. No card.
+    const entry = first.locator("a[data-project-link]");
+    const box = await entry.boundingBox();
+    expect(box).not.toBeNull();
+    if (!box) return;
+    await page.mouse.move(box.x + 12, box.y + 12, { steps: 4 });
+    await page.waitForTimeout(900);
+    await expect(card).toHaveCount(0);
+
+    // A link out of the gallery gets a card, clear of the header.
+    const out = first.getByRole("link", { name: /Visit the work/ });
+    await out.hover();
+    await expect(card).toBeVisible({ timeout: 3_000 });
+    const top = await card.evaluate((el) => el.getBoundingClientRect().top);
+    const headerFoot = await page
+      .locator("header")
+      .first()
+      .evaluate((el) => el.getBoundingClientRect().bottom);
+    expect(top).toBeGreaterThanOrEqual(headerFoot);
+
+    // Away, then let the page scroll a link out of the gallery under a
+    // resting pointer: no card opens, as nobody pointed at it.
+    await page.mouse.move(8, 400);
+    await expect(card).toHaveCount(0);
+    await page.waitForTimeout(1_000);
+    const resting = await out.boundingBox();
+    expect(resting).not.toBeNull();
+    if (!resting) return;
+    // The page moves so the link lands where the pointer already rests.
+    await page.mouse.move(resting.x + 10, resting.y - 300);
+    await page.waitForTimeout(1_000);
+    await page.evaluate(() => window.scrollBy(0, 300));
+    await page.waitForTimeout(900);
+    await expect(card).toHaveCount(0);
+  });
+
   test("the arrow keys walk the axis one bay at a time, Home goes back to the door", async ({
     page,
   }) => {
@@ -124,6 +170,34 @@ test.describe("enfilade showcase", () => {
     await expect
       .poll(async () => Number(await walkRound.inputValue()))
       .toBeGreaterThan(before);
+  });
+
+  test("the first drag back toward the doorway moves the room too", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "the mouse drag; the finger is covered above");
+    await gotoSettled(page, "/projects/infinitunes");
+    const walkRound = page
+      .getByRole("navigation", { name: "Guide stops in this room" })
+      .getByRole("slider");
+    const room = page.locator("#orbit-room");
+    await expect(room).toHaveAttribute("data-orbit-ready", "");
+    const before = Number(await walkRound.inputValue());
+    // From the first stop there is room to walk back as well as on.
+    expect(before).toBeGreaterThanOrEqual(20);
+    const box = await room.boundingBox();
+    expect(box).not.toBeNull();
+    if (!box) return;
+    const x = box.x + box.width * 0.8;
+    const y = box.y + box.height * 0.45;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x - 240, y + 6, { steps: 8 });
+    await page.mouse.up();
+    await expect
+      .poll(async () => Number(await walkRound.inputValue()))
+      .toBeLessThan(before - 10);
   });
 
   test("the floor plan leaflet unfolds with a dot where you stand", async ({

@@ -309,6 +309,7 @@ function stationFor(route: string, plan: Plan): Station {
       return { kind: "work", n: stop, side: sideOf(stop) };
     }
   }
+  if (route === "home") return { kind: "foyer" };
   return { kind: "entrance" };
 }
 
@@ -348,6 +349,9 @@ function createGallery(onDriven: (driven: boolean) => void) {
       }),
     };
   const frameLines = new LineBasicMaterial();
+  /* After hours, the doorways' reveals and the foot of every wall catch a
+     little of the spot, so the architecture reads in the dark. */
+  const revealLines = new LineBasicMaterial({ transparent: true });
   const textures = {
     beam: rampTexture("beam"),
     pool: rampTexture("pool"),
@@ -414,8 +418,17 @@ function createGallery(onDriven: (driven: boolean) => void) {
     walls.name = "walls";
     const laylights = new Mesh(arch.laylights, laylightMat);
     laylights.name = "ceiling";
-    built.add(floor, ceiling, walls, laylights);
-    disposables.push(arch.floor, arch.ceiling, arch.walls, arch.laylights);
+    const revealGeo = new EdgesGeometry(arch.walls, 30);
+    const reveals = new LineSegments(revealGeo, revealLines);
+    reveals.name = "reveals";
+    built.add(floor, ceiling, walls, laylights, reveals);
+    disposables.push(
+      arch.floor,
+      arch.ceiling,
+      arch.walls,
+      arch.laylights,
+      revealGeo
+    );
     if (arch.lintels) {
       const lintels = new Mesh(arch.lintels, wallMat);
       lintels.name = "ceiling";
@@ -565,6 +578,9 @@ function createGallery(onDriven: (driven: boolean) => void) {
       workMats[name].color.copy(theme.materials[name]);
     }
     frameLines.color.copy(theme.materials.frame);
+    revealLines.color.copy(theme.spot);
+    revealLines.opacity = theme.dark ? 0.2 : 0;
+    revealLines.visible = theme.dark;
     laylightMat.color
       .copy(theme.ceiling)
       .lerp(theme.spot, theme.dark ? 0.1 : 0.5)
@@ -770,6 +786,14 @@ function createGallery(onDriven: (driven: boolean) => void) {
 
     let lit: (typeof works)[number] | undefined;
     for (const w of works) if (w.n === focusTarget) lit = w;
+    // Looking down the whole show (home), the rooms are lit as the drawn
+    // plate lights them: the key on the nearest work in view (the second;
+    // the first stands behind the eye) and the fills on the two past it,
+    // so the enfilade reads after hours as well as by day.
+    const overview = focusTarget === 0 && route === "home";
+    if (overview) {
+      for (const w of works) if (w.n === 1 || w.n === 2) lit = w;
+    }
     const strength = theme.dark ? 60 : 10;
     if (lit) {
       key.position.set(lit.x - 0.4, HALL.height - 0.1, lit.z + 0.9);
@@ -782,7 +806,8 @@ function createGallery(onDriven: (driven: boolean) => void) {
     let f = 0;
     for (const w of works) {
       if (!lit || f >= fills.length) break;
-      if (Math.abs(w.n - lit.n) !== 1) continue;
+      const away = w.n - lit.n;
+      if (overview ? away < 1 || away > 2 : Math.abs(away) !== 1) continue;
       const fill = fills[f++];
       if (!fill) continue;
       fill.position.set(w.x, HALL.height - 0.1, w.z + 0.6);
@@ -833,6 +858,7 @@ function createGallery(onDriven: (driven: boolean) => void) {
         laylightMat,
         plinthMat,
         frameLines,
+        revealLines,
         beamMat,
         poolMat,
         shadowMat,

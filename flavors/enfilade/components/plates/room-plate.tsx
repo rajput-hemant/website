@@ -23,6 +23,7 @@ import {
   projector,
   type Projector,
 } from "@/flavors/enfilade/lib/scene/project";
+import { cn } from "@/flavors/enfilade/lib/utils";
 
 const W = HALL.width / 2;
 
@@ -97,17 +98,30 @@ function Poly({
   className,
   fill,
   opacity,
+  reveal = false,
 }: {
   p: Projector;
   points: readonly Vec3[];
   className?: string;
   fill?: string;
   opacity?: number;
+  /** After hours, edge the face with a trace of the spot so the room reads. */
+  reveal?: boolean;
 }) {
   const d = p.polygon(points);
   if (!d) return null;
   return (
-    <polygon points={d} className={className} fill={fill} opacity={opacity} />
+    <polygon
+      points={d}
+      className={className}
+      fill={fill}
+      opacity={opacity}
+      style={
+        reveal
+          ? { stroke: "var(--color-scene-reveal)", strokeWidth: 1.2 }
+          : undefined
+      }
+    />
   );
 }
 
@@ -302,6 +316,7 @@ export function RoomPlate({
       p={p}
       points={quad(x, 0, front, x, wallTop, back, "x")}
       className={x < 0 ? "fill-scene-wall-shade" : "fill-scene-wall"}
+      reveal
     />
   );
   const nearWall = camera[0] > 0 ? W : -W;
@@ -312,7 +327,7 @@ export function RoomPlate({
       preserveAspectRatio="xMidYMid slice"
       aria-hidden
       focusable="false"
-      className={className}
+      className={cn("room-plate", className)}
     >
       <defs>
         <linearGradient id={ids.beam} x1="0" y1="0" x2="0" y2="1">
@@ -414,7 +429,14 @@ export function RoomPlate({
         const n = i + 1;
         if (kind === "door") {
           return (
-            <g key={key} className="fill-scene-wall">
+            <g
+              key={key}
+              className="fill-scene-wall"
+              style={{
+                stroke: "var(--color-scene-reveal)",
+                strokeWidth: 1.2,
+              }}
+            >
               <Poly p={p} points={quad(-W, 0, z, -door, wallTop, z, "z")} />
               <Poly p={p} points={quad(door, 0, z, W, wallTop, z, "z")} />
               {doorTop < wallTop ? (
@@ -658,12 +680,14 @@ function WorkBody({
       {faces.map((face, i) => {
         const d = p.polygon(face.points);
         if (!d) return null;
+        // The work in progress is a translucent solid with its edges drawn,
+        // as the 3D room shows it: a faint pane of its colour, then the edge.
         return frame ? (
           <polygon
             key={i}
             points={d}
-            fill="none"
-            className="stroke-scene-frame"
+            fillOpacity={0.09}
+            className="fill-scene-frame stroke-scene-frame"
             strokeWidth={Math.max(1, k * 0.02)}
             strokeLinejoin="round"
           />

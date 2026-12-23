@@ -120,7 +120,7 @@ export default async function HomePage() {
             poster={
               <RoomPlate
                 id="foyer-stage"
-                station={{ kind: "entrance" }}
+                station={{ kind: "foyer" }}
                 works={works}
                 width={1600}
                 height={1000}
@@ -258,10 +258,18 @@ export default async function HomePage() {
                     <span className="work-title text-[clamp(1.625rem,1.3rem+1vw,2.25rem)] leading-[1.02] transition-colors duration-(--duration-ui) fine:group-hover:text-patina">
                       {exhibit.project.name}
                     </span>
-                    <span className="text-sm text-soft">
-                      {exhibit.project.year ?? "Undated"}
-                      <span aria-hidden> · </span>
-                      <Collection status={exhibit.project.status} />
+                    {/* Year and collection share a line when they fit; when
+                        the collection wraps, its dot falls outside the clip,
+                        so no line ends on a hanging separator. */}
+                    <span className="block overflow-hidden text-sm text-soft">
+                      <span className="-ml-4 flex flex-wrap">
+                        <span className="ml-4">
+                          {exhibit.project.year ?? "Undated"}
+                        </span>
+                        <span className="relative ml-4 before:absolute before:-left-[0.7rem] before:content-['·']">
+                          <Collection status={exhibit.project.status} />
+                        </span>
+                      </span>
                     </span>
                   </span>
                 </Link>

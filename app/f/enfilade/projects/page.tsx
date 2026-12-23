@@ -155,7 +155,7 @@ export default async function ProjectsPage() {
                 ? "The rooms are built; the works are on their way."
                 : `${capital(spell(bays))} ${bays === 1 ? "room" : "rooms"} on one axis, a work in each.`}
             </p>
-            <p className="mt-5 text-soft">
+            <p data-print="hide" className="mt-5 text-soft">
               From the door every doorway lines up. Scroll to walk the axis one
               bay at a time
               <span className="max-sm:hidden">
@@ -176,13 +176,16 @@ export default async function ProjectsPage() {
             statusLabel={(status) => collections[status].word}
             className="grid"
             classNames={{
-              item: "bay-label panel relative flex w-full scroll-mt-[42svh] flex-col p-[clamp(1.25rem,0.8rem+1.6vw,2.25rem)] max-lg:mb-[34svh] lg:my-[36svh] lg:w-[27rem] lg:odd:ml-auto",
+              item: "bay-label panel relative flex w-full scroll-mt-[42svh] scroll-mb-[7rem] flex-col max-lg:first:mt-[6rem] p-[clamp(1.25rem,0.8rem+1.6vw,2.25rem)] max-lg:mb-[34svh] lg:my-[36svh] lg:w-[27rem] lg:odd:ml-auto",
               link: "group order-2 block outline-offset-8",
               name: "block work-title text-[clamp(2.25rem,1.6rem+2.2vw,3.5rem)] leading-[0.98] transition-colors duration-(--duration-ui) fine:group-hover:text-patina",
               tagline:
                 "mt-4 block border-t border-line pt-4 text-[1.0625rem] leading-relaxed",
-              year: "mt-4 inline-block text-sm text-soft after:content-['_·_']",
-              status: "mt-4 inline-block text-sm text-soft",
+              // On paper the cards are narrow: year and collection take a
+              // line each, with no separator left hanging.
+              year: "mt-4 inline-block text-sm text-soft after:content-['_·_'] print:block print:after:content-none",
+              status:
+                "mt-4 inline-block text-sm text-soft print:mt-0 print:block",
             }}
             renderExtra={(project, i) => {
               const exhibit = all[i];
@@ -233,6 +236,7 @@ export default async function ProjectsPage() {
         <section
           id="exit"
           data-stop="exit"
+          data-print="hide"
           tabIndex={-1}
           aria-labelledby="exit-heading"
           className="relative mx-auto flex w-full max-w-[100rem] px-gutter pb-28 outline-none lg:min-h-svh lg:items-center"

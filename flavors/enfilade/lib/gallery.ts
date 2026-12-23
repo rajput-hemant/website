@@ -1,4 +1,10 @@
-import type { Experience, Project, ProjectStatus } from "@/lib/data/types";
+import { blockText } from "@/lib/data/sections";
+import type {
+  Experience,
+  Project,
+  ProjectSection,
+  ProjectStatus,
+} from "@/lib/data/types";
 
 /**
  * The exhibition model: every project is a work hung in its own bay, with a
@@ -225,4 +231,39 @@ export function hangPlan(
     years.push({ year: y, at: at(y * 12) });
   }
   return { rows, years };
+}
+
+/** The most words a wall text's title takes from its text, and how many when it must cut. */
+const TITLE_WORDS = 8;
+const TITLE_CUT = 6;
+
+/**
+ * A wall text's title: its own heading when it has one; else its opening
+ * phrase (up to the first comma or stop, when that comes within a few
+ * words); else its first words, cut with an ellipsis. Never anything the
+ * text does not say; a text with no words is "Wall text" and its numeral.
+ */
+export function wallTextTitle(section: ProjectSection, n: number): string {
+  if (section.heading) return section.heading;
+  const first = section.body.map(blockText).find((text) => text.trim());
+  if (!first) return `Wall text ${roman(n)}`;
+  const words = first.trim().split(/\s+/);
+  const clause = words.findIndex((word) => /[,.;:!?]$/.test(word));
+  const head =
+    clause >= 0 && clause < TITLE_WORDS
+      ? words.slice(0, clause + 1).join(" ")
+      : words.length <= TITLE_WORDS
+        ? words.join(" ")
+        : `${trimTail(words.slice(0, TITLE_CUT)).join(" ")}…`;
+  return head.replace(/[,.;:!?]+$/, "");
+}
+
+/** Words a cut title should not end on: it stops on the noun before them. */
+const TAIL =
+  /^(a|an|the|and|or|of|in|on|at|to|for|with|by|from|as|into|my|its|is)$/i;
+
+function trimTail(words: string[]): string[] {
+  let end = words.length;
+  while (end > 1 && TAIL.test(words[end - 1] ?? "")) end--;
+  return words.slice(0, end);
 }

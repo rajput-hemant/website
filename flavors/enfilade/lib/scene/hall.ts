@@ -60,6 +60,8 @@ export function plinthAt(n: number, side: Side): { x: number; z: number } {
  */
 export type Station =
   | { kind: "entrance" }
+  /** The home page's wide hero: the enfilade large, receding in the right half. */
+  | { kind: "foyer" }
   | { kind: "work"; n: number; side: Side }
   | { kind: "exit"; bays: number }
   | { kind: "plan"; bays: number }
@@ -89,12 +91,15 @@ export const clampAngle = (angle: number) =>
 /**
  * The numbered guide stops on the floor around a work, as angles: one per
  * stop, spread evenly over the walkable arc from the doorway side round to
- * the far side, so the first stop is where a visitor comes in.
+ * the far side, so the first stop is where a visitor comes in. The stops
+ * hold back from both ends of the arc, so from the first stop there is
+ * still a quarter of the walk toward the doorway: a first drag either way
+ * moves the room.
  */
 export function guideAngles(count: number): number[] {
   if (count <= 0) return [];
   if (count === 1) return [0.25];
-  const from = ORBIT.max * 0.82;
+  const from = ORBIT.max * 0.6;
   const to = ORBIT.min * 0.86;
   return Array.from(
     { length: count },
@@ -138,6 +143,17 @@ export function vantage(station: Station): Vantage {
         position: [0.35, EYE, HALL.bay / 2 + 1.2],
         target: [-7.8, 1.34, -40],
         fov: 36,
+      };
+    case "foyer":
+      // From the first bay, right of the axis, turned left: the line of
+      // doorways recedes in the right half of a wide frame, large, and the
+      // left half (behind the name) is the left wall running away, so no
+      // beam or plinth stands behind the type. The first work is behind
+      // the shoulder; the second stands nearest, then the rest in line.
+      return {
+        position: [1.2, EYE, 1],
+        target: [-10.5, 1.5, -40],
+        fov: 30,
       };
     case "work": {
       const { x, z } = plinthAt(station.n, station.side);
