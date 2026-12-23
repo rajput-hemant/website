@@ -9,10 +9,16 @@ import { cn } from "@/flavors/almanac/lib/utils";
 export function VisibilityChart({
   chart,
   rows,
+  at,
+  up,
   className,
 }: {
   chart: Visibility;
   rows: readonly EphemerisRow[];
+  /** Where the transit needle stands, 0 to 1 across the chart. */
+  at?: number;
+  /** Roles above the horizon at the needle, lit. */
+  up?: ReadonlySet<string>;
   className?: string;
 }) {
   const years = chart.to - chart.from + 1;
@@ -58,7 +64,7 @@ export function VisibilityChart({
                 x={x + W / years / 2}
                 y={top - 14}
                 textAnchor="middle"
-                className="fill-faint text-[15px] figures"
+                className="fill-faint text-[15px] figures max-sm:text-[34px]"
               >
                 {chart.from + i}
               </text>
@@ -99,8 +105,18 @@ export function VisibilityChart({
               y={y + 6}
               width={Math.max(3, x2 - x1)}
               height={rowH - 14}
-              className={row.current ? "stroke-accent" : "fill-ink stroke-ink"}
-              fill={row.current ? "url(#almanac-hatch)" : undefined}
+              className={
+                up?.has(row.id)
+                  ? "fill-accent stroke-accent"
+                  : row.current
+                    ? "stroke-accent"
+                    : "fill-ink stroke-ink"
+              }
+              fill={
+                row.current && !up?.has(row.id)
+                  ? "url(#almanac-hatch)"
+                  : undefined
+              }
               strokeWidth={1}
             />
             <text
@@ -110,7 +126,7 @@ export function VisibilityChart({
               y={y + rowH / 2 + 3}
               textAnchor={side === "before" ? "end" : "start"}
               className={cn(
-                "text-[15px] italic",
+                "text-[15px] italic max-sm:hidden",
                 side === "inside"
                   ? "fill-ground stroke-ink [stroke-width:3px] [paint-order:stroke]"
                   : "fill-soft"
@@ -122,6 +138,22 @@ export function VisibilityChart({
           </g>
         );
       })}
+      {at !== undefined ? (
+        <g className="transit-needle">
+          <line
+            x1={at * W}
+            x2={at * W}
+            y1={top - 22}
+            y2={H}
+            className="stroke-accent"
+            strokeWidth={1.6}
+          />
+          <path
+            d={`M${at * W} ${top - 8}l-7 -12h14Z`}
+            className="fill-accent"
+          />
+        </g>
+      ) : null}
     </svg>
   );
 }

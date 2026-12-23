@@ -193,3 +193,37 @@ export function spell(n: number): string {
 }
 
 export const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+const MONTHS = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
+
+/** A month index (year * 12 + month) as "Mar 2025". */
+export const monthLabel = (m: number) =>
+  `${MONTHS[((m % 12) + 12) % 12] ?? ""} ${Math.floor(m / 12)}`;
+
+/**
+ * The roles above the horizon in month `m` (year * 12 + month): risen by
+ * then and not yet set. Undated roles are never up.
+ */
+export function upAt(
+  rows: readonly EphemerisRow[],
+  m: number,
+  today: Date
+): EphemerisRow[] {
+  const now = today.getFullYear() * 12 + today.getMonth();
+  return rows.filter(
+    (r) => r.rising !== null && r.rising <= m && m <= (r.setting ?? now)
+  );
+}
