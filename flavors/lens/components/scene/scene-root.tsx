@@ -1,3 +1,4 @@
+import { kick } from "@/lib/scene/clock";
 import { createSessionScene } from "@/lib/scene/session";
 import { input } from "@/lib/scene/store";
 
@@ -21,6 +22,9 @@ function bindLean(host: HTMLElement) {
   const leave = () => {
     input.inside = false;
     input.movedAt = performance.now();
+    // Leaving the window sends no pointermove, so wake the clock here: the
+    // glass has to settle back.
+    kick();
   };
   addEventListener("pointermove", move, { passive: true });
   document.documentElement.addEventListener("pointerleave", leave);
@@ -42,6 +46,9 @@ export const { mountScene, enableTilt } = createSessionScene({
   world: () => <World />,
   camera: { fov: 26, position: [0, 0, 6] },
   antialias: "wide",
+  // An idle page runs no frame callback at all: the lean, scroll, the
+  // bench's own changes, the route, store and theme wake the clock.
+  sleepWhenIdle: true,
   bindInput: bindLean,
   viewport: { zIndex: 10, transitionName: "lens-canvas" },
 });
