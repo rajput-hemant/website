@@ -45,7 +45,7 @@ function Key({ cloud, nested }: { cloud: Cloud; nested?: boolean }) {
 }
 
 /** Stops on each of the curl's washes, set by the binder as it lifts. */
-const STOPS = 8;
+const STOPS = 16;
 
 /**
  * The tissue guard: one sheet of thin paper over the plate, its corner
@@ -95,6 +95,7 @@ export function Tissue({ cloud }: { cloud: Cloud }) {
             gradientUnits="userSpaceOnUse"
           >
             <stop offset="0" className="nf-curl-shadow" stopOpacity="0" />
+            <stop offset="0.3" className="nf-curl-shadow" stopOpacity="0" />
             <stop offset="1" className="nf-curl-shadow" stopOpacity="0" />
           </linearGradient>
           <clipPath id={`${id}-flip`}>

@@ -19,7 +19,7 @@ const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 
 /** The roll's radius at a lift, sheet widths: tighter at first, looser as it turns. */
 export function rollRadius(lift: number): number {
-  return 0.05 + 0.05 * clamp01(lift);
+  return 0.07 + 0.06 * clamp01(lift);
 }
 
 /**

@@ -25,6 +25,10 @@ const BLEED = 14;
 
 const round = (v: number) => Math.round(v * 10) / 10;
 
+/** A highlight line across the roll: `peak` % of light at `at`, `width` wide (0..1 of the wash). */
+const glintAt = (t: number, at: number, width: number, peak: number) =>
+  peak * Math.exp(-(((t - at) / width) ** 2));
+
 /**
  * Binds the tissue guard over a plate: the button beside the plate lifts
  * it off and lays it back, and on a pointer the sheet itself can be drawn
@@ -87,7 +91,7 @@ export function bindTissue(tissue: HTMLElement): () => void {
     stops: SVGStopElement[],
     xs: Float64Array,
     n: number,
-    tone: (i: number, of: number) => [number, number]
+    tone: (i: number, of: number) => [number, number, number]
   ) => {
     const x1 = xs[0] ?? 0;
     const x2 = xs[n - 1] ?? 0;
@@ -100,10 +104,11 @@ export function bindTissue(tissue: HTMLElement): () => void {
       // The stop nearest its share of the points, placed where it lies.
       const i = Math.round((k / (stops.length - 1)) * (n - 1));
       const at = Math.max(0, Math.min(1, ((xs[i] ?? x1) - x1) / span));
-      const [alpha, shade] = tone(i, n);
+      const [alpha, shade, glint] = tone(i, n);
       stop.setAttribute("offset", at.toFixed(3));
       stop.setAttribute("stop-opacity", alpha.toFixed(2));
       stop.style.setProperty("--shade", `${Math.round(shade)}%`);
+      stop.style.setProperty("--glint", `${Math.round(glint)}%`);
     }
   };
 
@@ -151,17 +156,20 @@ export function bindTissue(tissue: HTMLElement): () => void {
     front.setAttribute("d", band(curl.front, curl.frontN, fx));
     back.setAttribute("d", band(curl.back, curl.backN, bx));
     const r = curl.radius;
-    // The roll's near face: fuller paper as it turns from the plate, and
-    // greyer toward the crest, where it faces away from the light.
+    // The roll's near face, shaded as a cylinder lit from the front: pale
+    // where it leaves the plate, a bright highlight line a third of the
+    // way round, then darkening steeply as it turns away toward the crest.
     lay(frontWash, frontStops, fx, curl.frontN, (i, n) => {
       const t = n > 1 ? i / (n - 1) : 0;
-      return [0.78 + 0.16 * t, 3 + 20 * t * t];
+      return [0.82 + 0.14 * t, 4 + 58 * t ** 1.8, glintAt(t, 0.34, 0.09, 70)];
     });
-    // Over the crest, the paper's other face: grey at the crest, clearing
-    // as it comes round to face up, then lying flat and pale.
+    // Over the crest, the paper's other face, the roll as the eye sees
+    // it: dark at the crest, where it turns edge-on, lightening as it comes
+    // round to face the eye, a highlight line along the roll's top, then
+    // lying back flat.
     lay(backWash, backStops, bx, curl.backN, (i, n) => {
       const roll = Math.min(1, i / Math.max(1, n - 2));
-      return [0.88, 2 + 18 * (1 - roll) ** 2];
+      return [0.92, 2 + 70 * (1 - roll) ** 1.6, glintAt(roll, 0.72, 0.16, 85)];
     });
     // The roll's shadow on the plate, beyond the crest toward the free edge.
     const crestX = sx(curl.crest, r);
@@ -176,7 +184,9 @@ export function bindTissue(tissue: HTMLElement): () => void {
     shadow.setAttribute("height", String(h));
     shadowWash.setAttribute("x1", String(round(crestX)));
     shadowWash.setAttribute("x2", String(round(crestX - reach)));
-    shadowStops[0]?.setAttribute("stop-opacity", (0.24 * strength).toFixed(3));
+    // Dark at the roll's foot and falling off softly away from it.
+    shadowStops[0]?.setAttribute("stop-opacity", (0.5 * strength).toFixed(3));
+    shadowStops[1]?.setAttribute("stop-opacity", (0.2 * strength).toFixed(3));
     // The key, seen mirrored through the paper lying back on itself.
     if (curl.flipTo < curl.fold) {
       const k = scale(2 * r);
