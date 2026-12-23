@@ -1,4 +1,5 @@
 import * as React from "react";
+import { onCut, onDip } from "@/flavors/kiln/lib/studio-bus";
 import { useFrame, useThree } from "@react-three/fiber";
 import { PerspectiveCamera } from "three";
 
@@ -12,6 +13,35 @@ import type { Studio } from "./studio";
 import { turn } from "./turn";
 
 /**
+ * How long the frame-rate sampler rests after the wire or a tile moves: the
+ * cut eases in about 0.8 s and the dip runs down in DIP seconds. Those are
+ * short bursts of frames between still gaps, which the sampler would read
+ * as a slow device and drop the pot to its poster for the session.
+ */
+const QUIET_MS = 1600;
+
+/** True while the wire or a dip has moved within the last QUIET_MS. */
+function useBenchQuiet() {
+  const [quiet, setQuiet] = React.useState(false);
+  React.useEffect(() => {
+    let timer = 0;
+    const hush = () => {
+      setQuiet(true);
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => setQuiet(false), QUIET_MS);
+    };
+    const offCut = onCut(hush);
+    const offDip = onDip(hush);
+    return () => {
+      offCut();
+      offDip();
+      window.clearTimeout(timer);
+    };
+  }, []);
+  return quiet;
+}
+
+/**
  * The studio, drawn as view 0 over whichever stage is on the page. Its
  * subscriptions attach in one effect and detach in its cleanup, which also
  * frees the GPU (`bind-studio.ts`).
@@ -20,6 +50,7 @@ export function World() {
   const slot = useSceneSlot();
   const scene = useThree((state) => state.scene);
   const studioRef = React.useRef<Studio | null>(null);
+  const quiet = useBenchQuiet();
 
   // A slot inside a sideways scroller (the shelf) moves without the page
   // scrolling; a frame per scroll keeps the pot glued to it.
@@ -54,5 +85,6 @@ export function World() {
     settle(studio.frame(delta, state.camera, aspect, turn));
   });
 
-  return <SceneMonitor />;
+  // Unpausing remounts the sampler, so it starts clean after the burst.
+  return <SceneMonitor paused={quiet} />;
 }

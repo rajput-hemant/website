@@ -376,11 +376,15 @@ export class Studio {
     }
     this.turntable.rotation.y = this.angle;
     if (this.spinAt(step)) moving = true;
-    if (Math.abs(this.cutTarget - this.cutNow) > 0.0005) {
-      this.cutNow += (this.cutTarget - this.cutNow) * (1 - Math.exp(-step * 9));
-      moving = true;
-    } else {
-      this.cutNow = this.cutTarget;
+    // The cut waits while the pot is on the wheel (see `advance`).
+    if (this.phase === "rest") {
+      if (Math.abs(this.cutTarget - this.cutNow) > 0.0005) {
+        this.cutNow +=
+          (this.cutTarget - this.cutNow) * (1 - Math.exp(-step * 9));
+        moving = true;
+      } else {
+        this.cutNow = this.cutTarget;
+      }
     }
     this.applyCut();
     if (this.dipK < 1) {
@@ -461,7 +465,9 @@ export class Studio {
   private applyCut() {
     const shown = this.shown;
     const u = this.mat()?.uniforms.uCut;
-    const cutting = shown !== null && this.cutNow > 0.001;
+    // No cut while the pot is reclaimed or thrown: there is no wall yet.
+    const cutting =
+      shown !== null && this.cutNow > 0.001 && this.phase === "rest";
     this.cap.visible = cutting;
     if (!shown || !u) return;
     if (!cutting) {
@@ -580,6 +586,9 @@ export class Studio {
     this.shadowFor(thrown);
     if (t >= END && fire >= 1) {
       this.phase = "rest";
+      // A pot thrown again comes off the wheel whole; the wire, still set,
+      // draws through it again from the outside.
+      this.cutNow = 0;
       this.wheel.visible = false;
       this.uniforms(1, 1, 0);
       return false;

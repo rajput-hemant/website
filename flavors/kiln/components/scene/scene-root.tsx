@@ -13,6 +13,8 @@ export const { mountScene, enableTilt } = createSessionScene({
   world: () => <World />,
   camera: { fov: 10, position: [0, 0.6, 24] },
   antialias: "always",
+  // An idle page runs no frame callback at all, scrolled away included.
+  sleepWhenIdle: true,
   bindInput: bindTurn,
   viewport: { zIndex: 10, transitionName: "scene" },
 });
