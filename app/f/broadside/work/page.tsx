@@ -34,8 +34,10 @@ function Ornament() {
 /**
  * Sheet 02, set as a playbill: every engagement centred down the sheet in
  * mixed type, newest at the head, the company as large as its name allows,
- * the part played in the serif, and the notes under a rule. The career line
- * heads the bill as the season at a glance.
+ * the part played in the serif. Each bill is folded to its head (a native
+ * disclosure) and unfolds like paper when it is opened, the current one
+ * open; the notes are inside. The career line heads the bill as the season
+ * at a glance, and a bar unfolds its bill. Every bill prints unfolded.
  */
 export default async function WorkPage() {
   const experience = await getExperience();
@@ -71,105 +73,123 @@ export default async function WorkPage() {
             <li
               key={role.id}
               id={role.id}
-              className="scroll-mt-24 border-t border-ink py-[clamp(2.5rem,1.5rem+3vw,5rem)] text-center first:border-t-0 first:pt-0"
+              className="scroll-mt-24 border-t border-ink py-[clamp(2rem,1.2rem+2.4vw,4rem)] text-center first:border-t-0 first:pt-0"
             >
-              <p className="meta text-ink">
-                Nº {pad2(experience.length - i)} · {roleYears(role)}
-                {role.endDate === undefined ? (
-                  <b className="ml-3 bg-signal px-2 py-0.5 font-semibold text-on-signal">
-                    Now playing
-                  </b>
-                ) : null}
-              </p>
-              <h2
-                className="mt-4 text-[length:min(9rem,calc((min(100vw,64rem)-2*var(--spacing-gutter))/(var(--chars)*0.86)))] leading-[0.86] [overflow-wrap:anywhere] [font-stretch:122%]"
-                style={cssVars({
-                  "--chars": String(fitChars(role.company, 5)),
-                })}
-              >
-                {role.company}
-              </h2>
-              <p className="mt-3 serif text-[clamp(1.5rem,1.1rem+1.2vw,2.5rem)] leading-tight">
-                {role.title}
-              </p>
-              <p className="mt-4 meta">
-                {formatMonthYear(role.startDate)} to{" "}
-                {role.endDate ? formatMonthYear(role.endDate) : "now"} ·{" "}
-                {formatTenure(role.startDate, role.endDate ?? today)} ·{" "}
-                {role.employmentNote ?? employmentLabels[role.employmentType]} ·{" "}
-                {role.remote ? `Remote, ${role.location}` : role.location}
-              </p>
-              <div className="mt-6">
-                <Ornament />
-              </div>
-              {role.note ? (
-                <p className="mx-auto mt-6 max-w-[34ch] text-[clamp(1.25rem,1rem+0.8vw,1.75rem)] leading-[1.2] font-semibold tracking-[-0.015em]">
-                  {role.note}
-                </p>
-              ) : null}
-              <RichText
-                value={role.body}
-                className="mx-auto mt-6 max-w-[62ch] text-left text-soft [&_p+p]:mt-4"
-              />
-              {role.highlights.length > 0 ? (
-                <ul className="mx-auto mt-6 flex max-w-[62ch] flex-wrap justify-center gap-x-1 gap-y-2 font-display text-[1.0625rem] font-bold [font-stretch:90%]">
-                  {role.highlights.map((highlight, h) => (
-                    <li key={highlight} className="flex items-center gap-1">
-                      {h > 0 ? (
-                        <span aria-hidden className="px-1.5 text-signal-ink">
-                          ✦
-                        </span>
-                      ) : null}
-                      {highlight}
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
-              {role.continuedFrom || role.continuedInto || role.endNote ? (
-                <p className="mx-auto mt-6 max-w-[62ch] text-sm text-soft">
-                  {role.continuedFrom ? (
-                    <>
-                      Continued from{" "}
-                      <a
-                        href={`#${role.continuedFrom.id}`}
-                        className={`text-ink ${linkClass}`}
-                      >
-                        {role.continuedFrom.company}
-                      </a>
-                      {role.continuedFrom.note
-                        ? `, ${role.continuedFrom.note}`
-                        : ""}
-                      .{" "}
-                    </>
-                  ) : null}
-                  {role.continuedInto ? (
-                    <>
-                      Continued into{" "}
-                      <a
-                        href={`#${role.continuedInto.id}`}
-                        className={`text-ink ${linkClass}`}
-                      >
-                        {role.continuedInto.company}
-                      </a>
-                      {role.continuedInto.note
-                        ? `, ${role.continuedInto.note}`
-                        : ""}
-                      .{" "}
-                    </>
-                  ) : null}
-                  {role.endNote ? <>Ended: {role.endNote}</> : null}
-                </p>
-              ) : null}
-              {role.companyUrl ? (
-                <p className="mt-4">
-                  <ExternalLink
-                    href={role.companyUrl}
-                    className="inline-flex min-h-11 items-center meta text-ink"
+              {/* Each bill is folded to its head; the reader unfolds it. The current one comes open. */}
+              <details data-bill open={i === 0} className="bill group">
+                <summary data-cursor="Unfold" className="bill-head">
+                  <p className="meta text-ink">
+                    Nº {pad2(experience.length - i)} · {roleYears(role)}
+                    {role.endDate === undefined ? (
+                      <b className="ml-3 bg-signal px-2 py-0.5 font-semibold text-on-signal">
+                        Now playing
+                      </b>
+                    ) : null}
+                  </p>
+                  <h2
+                    className="mt-4 text-[length:min(9rem,calc((min(100vw,64rem)-2*var(--spacing-gutter))/(var(--chars)*0.86)))] leading-[0.86] [overflow-wrap:anywhere] [font-stretch:122%]"
+                    style={cssVars({
+                      "--chars": String(fitChars(role.company, 5)),
+                    })}
                   >
                     {role.company}
-                  </ExternalLink>
-                </p>
-              ) : null}
+                  </h2>
+                  <p className="mt-3 serif text-[clamp(1.5rem,1.1rem+1.2vw,2.5rem)] leading-tight">
+                    {role.title}
+                  </p>
+                  <p className="mt-4 meta">
+                    {formatMonthYear(role.startDate)} to{" "}
+                    {role.endDate ? formatMonthYear(role.endDate) : "now"} ·{" "}
+                    {formatTenure(role.startDate, role.endDate ?? today)} ·{" "}
+                    {role.employmentNote ??
+                      employmentLabels[role.employmentType]}{" "}
+                    · {role.remote ? `Remote, ${role.location}` : role.location}
+                  </p>
+                  <span className="bill-fold mt-5 meta text-ink">
+                    <span aria-hidden className="bill-fold-mark" />
+                    <span className="group-open:hidden">Unfold the bill</span>
+                    <span className="hidden group-open:inline">
+                      Fold it away
+                    </span>
+                  </span>
+                </summary>
+                <div className="bill-body">
+                  <div className="mt-6">
+                    <Ornament />
+                  </div>
+                  {role.note ? (
+                    <p className="mx-auto mt-6 max-w-[34ch] text-[clamp(1.25rem,1rem+0.8vw,1.75rem)] leading-[1.2] font-semibold tracking-[-0.015em]">
+                      {role.note}
+                    </p>
+                  ) : null}
+                  <RichText
+                    value={role.body}
+                    className="mx-auto mt-6 max-w-[62ch] text-left text-soft [&_p+p]:mt-4"
+                  />
+                  {role.highlights.length > 0 ? (
+                    <ul className="mx-auto mt-6 flex max-w-[62ch] flex-wrap justify-center gap-x-1 gap-y-2 font-display text-[1.0625rem] font-bold [font-stretch:90%]">
+                      {role.highlights.map((highlight, h) => (
+                        <li key={highlight} className="flex items-center gap-1">
+                          {h > 0 ? (
+                            <span
+                              aria-hidden
+                              className="px-1.5 text-signal-ink"
+                            >
+                              ✦
+                            </span>
+                          ) : null}
+                          {highlight}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
+                  {role.continuedFrom || role.continuedInto || role.endNote ? (
+                    <p className="mx-auto mt-6 max-w-[62ch] text-sm text-soft">
+                      {role.continuedFrom ? (
+                        <>
+                          Continued from{" "}
+                          <a
+                            href={`#${role.continuedFrom.id}`}
+                            className={`text-ink ${linkClass}`}
+                          >
+                            {role.continuedFrom.company}
+                          </a>
+                          {role.continuedFrom.note
+                            ? `, ${role.continuedFrom.note}`
+                            : ""}
+                          .{" "}
+                        </>
+                      ) : null}
+                      {role.continuedInto ? (
+                        <>
+                          Continued into{" "}
+                          <a
+                            href={`#${role.continuedInto.id}`}
+                            className={`text-ink ${linkClass}`}
+                          >
+                            {role.continuedInto.company}
+                          </a>
+                          {role.continuedInto.note
+                            ? `, ${role.continuedInto.note}`
+                            : ""}
+                          .{" "}
+                        </>
+                      ) : null}
+                      {role.endNote ? <>Ended: {role.endNote}</> : null}
+                    </p>
+                  ) : null}
+                  {role.companyUrl ? (
+                    <p className="mt-4">
+                      <ExternalLink
+                        href={role.companyUrl}
+                        className="inline-flex min-h-11 items-center meta text-ink"
+                      >
+                        {role.company}
+                      </ExternalLink>
+                    </p>
+                  ) : null}
+                </div>
+              </details>
             </li>
           ))}
         </ol>

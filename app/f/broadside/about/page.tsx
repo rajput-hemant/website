@@ -159,6 +159,7 @@ export default async function AboutPage() {
 
         <section
           id="the-run"
+          data-run
           aria-labelledby="run-heading"
           className="mt-[clamp(3rem,2rem+4vw,7rem)] scroll-mt-24 border-t-[6px] border-double border-ink pt-4"
         >
@@ -173,16 +174,22 @@ export default async function AboutPage() {
           </h2>
           <div className="mt-6 grid items-center gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
             <ol className="order-2 border-t border-ink lg:order-1">
-              {plates.map((plate) => (
+              {plates.map((plate, i) => (
                 <li
                   key={plate.slug}
                   data-scene-item={plateItem(plate.slug)}
+                  data-run-i={i}
                   className="run-row border-b border-line-strong"
                 >
                   {plate.slug === COVER ? (
                     <p className="flex min-h-11 items-baseline gap-4 py-2">
-                      <span className="w-12 shrink-0 meta">Nº {plate.n}</span>
-                      <span className="serif text-[1.375rem] leading-tight text-soft">
+                      <span data-run-n className="w-12 shrink-0 meta">
+                        Nº {plate.n}
+                      </span>
+                      <span
+                        data-run-title
+                        className="serif text-[1.375rem] leading-tight text-soft"
+                      >
                         The cover
                       </span>
                     </p>
@@ -192,8 +199,13 @@ export default async function AboutPage() {
                       data-cursor="Read"
                       className="run-link flex min-h-11 items-baseline gap-4 py-2"
                     >
-                      <span className="w-12 shrink-0 meta">Nº {plate.n}</span>
-                      <span className="min-w-0 font-display text-[clamp(1.25rem,1rem+0.8vw,1.75rem)] leading-[1.05] font-extrabold tracking-[-0.02em] [font-stretch:88%]">
+                      <span data-run-n className="w-12 shrink-0 meta">
+                        Nº {plate.n}
+                      </span>
+                      <span
+                        data-run-title
+                        className="min-w-0 font-display text-[clamp(1.25rem,1rem+0.8vw,1.75rem)] leading-[1.05] font-extrabold tracking-[-0.02em] [font-stretch:88%]"
+                      >
                         {plate.title}
                       </span>
                       <span className="ml-auto shrink-0 meta">
@@ -205,16 +217,29 @@ export default async function AboutPage() {
               ))}
             </ol>
             {/* The slot's own scroll opens the fan: the 3D stack reads it through data-scene-section, the poster through a view timeline. */}
-            <div
-              data-scene-section
-              className="run-slot order-1 aspect-[4/3] w-full sm:aspect-[3/2] lg:order-2"
-            >
-              <SceneSlot
-                route="about"
-                lit={COVER}
-                plates={plates}
-                className="size-full"
-              />
+            <div data-print="hide" className="order-1 grid gap-3 lg:order-2">
+              <div
+                data-scene-section
+                data-run-fan
+                className="run-slot aspect-[4/3] w-full sm:aspect-[3/2]"
+              >
+                <SceneSlot
+                  route="about"
+                  lit={COVER}
+                  plates={plates}
+                  className="size-full"
+                />
+              </div>
+              {/* Shown once the run is wired: what a tap on the fan lifted. */}
+              <p
+                data-run-caption
+                data-idle="Tap or click a plate in the fan to lift it out."
+                aria-live="polite"
+                hidden
+                className="min-h-11 meta text-soft"
+              >
+                Tap or click a plate in the fan to lift it out.
+              </p>
             </div>
           </div>
         </section>

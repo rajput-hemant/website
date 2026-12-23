@@ -1,7 +1,9 @@
 import Link from "next/link";
+import { StackPoster } from "@/flavors/broadside/components/site/scene-poster";
 import { KineticHeading } from "@/flavors/broadside/components/type/kinetic-heading";
 import { buttonClass } from "@/flavors/broadside/components/ui/button";
 import { RichText } from "@/flavors/broadside/components/ui/rich-text";
+import type { Plate } from "@/flavors/broadside/lib/plates";
 import { cssVars, fitChars } from "@/flavors/broadside/lib/utils";
 
 import type { Profile } from "@/lib/data/types";
@@ -12,21 +14,33 @@ export type Fact = { figure: string; label: string };
  * The name, set as large as the left column and the sheet allow, widening
  * under the pointer; the headline and a few words beneath; two calls; and the
  * facts that fit in three figures. `--chars` sizes the name to its longest
- * line, so any name fits.
+ * line, so any name fits. Beside the surname the whole run of plates lies
+ * dealt open, the cover's object (from md up).
  */
 export function Hero({
   profile,
   facts,
+  plates,
 }: {
   profile: Profile;
   facts: readonly Fact[];
+  /** Every plate of the edition: the stack dealt beside the name. */
+  plates: readonly Plate[];
 }) {
   const [first = "", ...rest] = profile.name.split(" ");
   const last = rest.join(" ");
   // The surname is set in the serif italic, which runs narrower.
   const chars = Math.max(fitChars(first, 5), fitChars(last, 5, 0.72));
   return (
-    <section aria-labelledby="name" className="pt-6 lg:pt-10">
+    <section aria-labelledby="name" className="relative pt-6 lg:pt-10">
+      {/* The run in hand: every plate, squared up beside the surname and dealt open on arrival. Drawn, no script. */}
+      <div
+        aria-hidden
+        data-print="hide"
+        className="hero-stack pointer-events-none absolute top-[min(14vw,15rem)] right-0 hidden h-[min(15vw,16rem)] w-[33%] md:block"
+      >
+        <StackPoster plates={plates} />
+      </div>
       <p className="flex flex-wrap items-center gap-x-5 gap-y-1 meta">
         <span>Nº 00 / Cover</span>
         <span>{profile.location}</span>

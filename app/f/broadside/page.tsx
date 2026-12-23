@@ -54,6 +54,7 @@ export default async function HomePage() {
       <div className="mx-auto max-w-[110rem] px-gutter">
         <Hero
           profile={profile}
+          plates={plates}
           facts={[
             { figure: String(catalogue.length), label: "Projects" },
             { figure: String(experience.length), label: "Roles" },

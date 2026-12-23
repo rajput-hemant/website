@@ -2,6 +2,7 @@ import type * as React from "react";
 import type { Plate } from "@/flavors/broadside/lib/plates";
 import {
   FAN_AIR,
+  FAN_LIFT,
   FAN_PIVOT,
   fanAngle,
   fanBounds,
@@ -187,7 +188,8 @@ export function ScenePoster({
  * it. Each plate turns by `--fan`, which a CSS view timeline on the slot
  * opens over the same stretch of scroll as the live stack (styles.css,
  * `.run-slot`); with motion off, or without scroll timelines, it rests
- * open.
+ * open. A plate pointed at, focused or picked (the run layer writes its
+ * `--lift`) slides out of the fan along its own height, as in the scene.
  */
 export function StackPoster({ plates }: { plates: readonly Plate[] }) {
   const shown = plates.slice(0, STACK_MAX);
@@ -209,6 +211,8 @@ export function StackPoster({ plates }: { plates: readonly Plate[] }) {
     .map((v) => v.toFixed(1))
     .join(" ");
   const reach = (FAN_PIVOT + SHEET_H / 2) * unit;
+  // How far a picked plate slides out along its own height, as the 3D stack's.
+  const lift = FAN_LIFT * unit;
   return (
     <PosterFrame>
       <svg
@@ -223,8 +227,10 @@ export function StackPoster({ plates }: { plates: readonly Plate[] }) {
         {shown.map((plate, i) => (
           <g
             key={plate.slug}
+            data-fan-i={i}
+            className="run-plate"
             style={{
-              transform: `rotate(calc(var(--fan, 1) * ${(-fanAngle(i, n) * 180) / Math.PI}deg))`,
+              transform: `rotate(calc(var(--fan, 1) * ${(-fanAngle(i, n) * 180) / Math.PI}deg)) translateY(calc(var(--lift, 0) * ${(-lift).toFixed(1)}px))`,
               transformBox: "view-box",
               transformOrigin: "0 0",
             }}
