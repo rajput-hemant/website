@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 import { editionContract } from "./support/edition-contract";
 import {
@@ -63,6 +63,111 @@ test.describe("almanac planisphere", () => {
   });
 });
 
+/** The centre of every star the window shows, with the figure it belongs to. */
+const visibleStars = (page: Page) =>
+  page.evaluate(() => {
+    const out: { slug: string; x: number; y: number }[] = [];
+    for (const g of document.querySelectorAll<SVGGElement>(
+      ".planisphere .pl-fig[data-up]"
+    )) {
+      for (const star of g.querySelectorAll(".pl-star")) {
+        const b = star.getBoundingClientRect();
+        const x = b.x + b.width / 2;
+        const y = b.y + b.height / 2;
+        const top = document.elementFromPoint(x, y);
+        // Under the cover, or cropped out of the frame: not there to pick.
+        if (!top || !top.closest(".planisphere") || top.closest(".pl-cover"))
+          continue;
+        out.push({ slug: g.dataset.slug ?? "", x, y });
+      }
+    }
+    return out;
+  });
+
+test.describe("almanac planisphere picking", () => {
+  onlyAlmanac();
+
+  test("every star in the window picks its own figure, and a click opens it", async ({
+    page,
+    hasTouch,
+  }) => {
+    test.skip(hasTouch, "hover reads the pick with a mouse");
+    await gotoSettled(page, "/projects");
+    const surface = page.locator(".planisphere-surface");
+    await surface.scrollIntoViewIfNeeded();
+    const later = page.getByRole("button", { name: "A later year" });
+    const slots = await page.locator(".planisphere .pl-year").count();
+    const firstStar = new Map<string, { x: number; y: number }>();
+    for (let step = 0; step < slots; step++) {
+      await waitForAnimationsSettled(page);
+      const stars = await visibleStars(page);
+      for (const star of stars) {
+        await page.mouse.move(star.x, star.y);
+        await expect(
+          page.locator(".planisphere .pl-fig[data-lit]"),
+          `${star.slug} at step ${step}`
+        ).toHaveAttribute("data-slug", star.slug);
+        if (step === 0 && !firstStar.has(star.slug))
+          firstStar.set(star.slug, star);
+      }
+      await page.mouse.move(0, 0);
+      await later.click();
+    }
+    expect(firstStar.size).toBeGreaterThan(1);
+    for (const [slug, star] of firstStar) {
+      await gotoSettled(page, "/projects");
+      await page.locator(".planisphere-surface").scrollIntoViewIfNeeded();
+      await waitForAnimationsSettled(page);
+      const again = (await visibleStars(page)).find(
+        (s) => s.slug === slug && Math.hypot(s.x - star.x, s.y - star.y) < 1
+      );
+      if (!again) throw new Error(`${slug}'s star moved`);
+      await page.mouse.click(again.x, again.y);
+      await expect(page).toHaveURL(new RegExp(`/projects/${slug}$`));
+    }
+  });
+
+  test("on touch, the first tap after turning the disc opens the figure", async ({
+    page,
+    hasTouch,
+  }) => {
+    test.skip(!hasTouch, "a finger's swipe and tap");
+    await gotoSettled(page, "/projects");
+    const surface = page.locator(".planisphere-surface");
+    await surface.scrollIntoViewIfNeeded();
+    const frame = await page.locator(".planisphere-frame").boundingBox();
+    if (!frame) throw new Error("no planisphere");
+    const cdp = await page.context().newCDPSession(page);
+    const y = frame.y + frame.height * 0.75;
+    const x0 = frame.x + frame.width * 0.62;
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchStart",
+      touchPoints: [{ x: x0, y }],
+    });
+    for (let i = 1; i <= 8; i++) {
+      await cdp.send("Input.dispatchTouchEvent", {
+        type: "touchMove",
+        touchPoints: [{ x: x0 - i * 10, y }],
+      });
+    }
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchEnd",
+      touchPoints: [],
+    });
+    await waitForAnimationsSettled(page);
+    // A star a fingertip can single out: no other figure's star close by.
+    const stars = await visibleStars(page);
+    const star = stars.find((a) =>
+      stars.every(
+        (b) => b.slug === a.slug || Math.hypot(a.x - b.x, a.y - b.y) > 24
+      )
+    );
+    if (!star) throw new Error("nothing in the window after the turn");
+    await page.touchscreen.tap(star.x, star.y);
+    await expect(page).toHaveURL(new RegExp(`/projects/${star.slug}$`));
+  });
+});
+
 test.describe("almanac chart overlays", () => {
   onlyAlmanac();
 
@@ -103,10 +208,20 @@ test.describe("almanac instruments", () => {
     const second = radios.nth(1);
     await second.check({ force: true });
     await expect(second).toBeChecked();
-    const turn = page.getByRole("slider", { name: /Turn the orrery/ });
+    const turn = page.getByRole("slider", { name: /Turn a case to the front/ });
     await turn.focus();
     await page.keyboard.press("ArrowRight");
     await expect(turn).not.toHaveAttribute("aria-valuenow", "0");
+    // Turning reads whichever case it brings to the front, and says so.
+    await page.keyboard.press("End");
+    await expect(turn).toHaveAttribute("aria-valuetext", /at the front$/);
+    const front = (await turn.getAttribute("aria-valuetext")) ?? "";
+    const checked = cases.first().getByRole("radio", { checked: true });
+    await expect(checked).toHaveCount(1);
+    const name =
+      (await checked.getAttribute("aria-label")) ??
+      (await checked.locator("xpath=..").innerText());
+    expect(front).toContain(name.trim());
   });
 
   test("the transit needle reads who was up in a month", async ({ page }) => {
@@ -219,6 +334,33 @@ test.describe("almanac: print, previews and the header on touch", () => {
     });
     expect(sizes.min).toBeGreaterThanOrEqual(10.6);
     expect(sizes.body).toBeGreaterThanOrEqual(12);
+  });
+
+  test("a project prints on two leaves, its tables readable", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "one print check is enough");
+    await gotoSettled(page, "/projects/infinitunes");
+    await page.emulateMedia({ media: "print" });
+    const pdf = await page.pdf({ format: "A4", preferCSSPageSize: true });
+    const pages = pdf.toString("latin1").match(/\/Type\s*\/Page[^s]/g) ?? [];
+    expect(pages.length).toBeLessThanOrEqual(2);
+    const min = await page
+      .locator("main table.figures")
+      .first()
+      .evaluate((table) => {
+        let least = Infinity;
+        const walker = document.createTreeWalker(table, NodeFilter.SHOW_TEXT);
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+          const el = node.parentElement;
+          if (!el || !node.textContent?.trim()) continue;
+          least = Math.min(least, parseFloat(getComputedStyle(el).fontSize));
+        }
+        return least;
+      });
+    // 8pt is 10.66px.
+    expect(min).toBeGreaterThanOrEqual(10.6);
   });
 
   test("printing from the dark theme keeps the paper light", async ({

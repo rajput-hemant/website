@@ -455,14 +455,6 @@
     paint-order: stroke;
   }
 
-  .planisphere .pl-hit {
-    fill: transparent;
-  }
-
-  .planisphere .pl-fig[data-up] {
-    cursor: pointer;
-  }
-
   .planisphere .pl-fig[data-lit] .pl-line,
   .planisphere .pl-fig[data-chosen] .pl-line {
     stroke: var(--color-sky-accent);
@@ -1069,9 +1061,32 @@
     break-inside: avoid;
   }
 
+  /* A project's tables set in points, so the entry starts on the first leaf. */
+  main table.figures :is(th, td) {
+    padding-block: 0.2rem !important;
+    font-size: 9.5pt !important;
+    line-height: 1.3 !important;
+  }
+
+  main table.figures :is(th.caps, thead th) {
+    font-size: 8pt !important;
+  }
+
+  main table.figures caption {
+    font-size: 12pt !important;
+  }
+
   /* The chart prints as the 4:3 plate it is drawn for, filling the first leaf. */
   main [data-scene-slot] {
     aspect-ratio: 4 / 3 !important;
+  }
+
+  /*
+   * A project's chart prints as the wide strip it is on a desk, so the
+   * entry starts under it on the first leaf instead of a leaf of its own.
+   */
+  main .print-wide-chart [data-scene-slot] {
+    aspect-ratio: 5 / 2 !important;
   }
 
   /* A section's air is a screen's; paper closes it up. */

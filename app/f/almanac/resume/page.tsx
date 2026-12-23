@@ -22,7 +22,7 @@ export default async function ResumePage() {
         data-print="hide"
         className="mx-auto w-full max-w-[90rem] px-gutter pt-[clamp(1.25rem,0.8rem+1.6vw,2.5rem)]"
       >
-        <RunningHead href="/resume" folio="Two leaves, A4" />
+        <RunningHead href="/resume" folio="One leaf, A4" />
         <div className="mt-6 grid gap-x-12 gap-y-3 border-b-2 border-ink pb-6 lg:grid-cols-12 lg:items-end">
           <h1 className="text-display lg:col-span-6">
             The <em>abstract</em>

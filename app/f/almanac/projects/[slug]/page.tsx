@@ -112,7 +112,10 @@ export default async function ProjectPage({ params }: Props) {
           </p>
         </div>
 
-        <section aria-labelledby="chart-heading" className="mt-8">
+        <section
+          aria-labelledby="chart-heading"
+          className="print-wide-chart mt-8"
+        >
           <h2 id="chart-heading" className="sr-only">
             The chart of {figure.name}
           </h2>
@@ -131,9 +134,12 @@ export default async function ProjectPage({ params }: Props) {
         <div className="mt-section grid gap-x-14 gap-y-14 lg:grid-cols-12">
           <section
             aria-labelledby="entry-heading"
-            className="grid min-w-0 content-start gap-10 lg:col-span-5"
+            className="grid min-w-0 content-start gap-10 lg:col-span-5 print:grid-cols-2 print:gap-x-8 print:gap-y-6"
           >
-            <h2 id="entry-heading" className="rule-double caps">
+            <h2
+              id="entry-heading"
+              className="rule-double caps print:col-span-2"
+            >
               The entry
             </h2>
 

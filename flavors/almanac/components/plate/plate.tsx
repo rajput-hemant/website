@@ -146,7 +146,16 @@ export function Plate({
 
   return (
     <figure className={cn("grid content-start gap-3", className)}>
-      <div className={cn("relative border border-ink p-[5px]", frameClassName)}>
+      {/*
+        The plate never breaks across leaves: its chart is one drawing, and
+        a fragment of it prints as an empty frame.
+      */}
+      <div
+        className={cn(
+          "print-keep relative border border-ink p-[5px]",
+          frameClassName
+        )}
+      >
         <div className="pointer-events-none absolute inset-[3px] border border-line-strong" />
         <div
           data-scene-slot

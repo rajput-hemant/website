@@ -68,7 +68,7 @@ export default async function ProjectsPage() {
               The planisphere
             </h2>
             {count > 0 ? <Planisphere projects={cat} initialLst={lst} /> : null}
-            <p className="mx-auto mt-4 max-w-[min(100%,calc(100svh-13rem))] text-[1rem] text-faint">
+            <p className="mx-auto mt-4 max-w-[min(100%,calc((100svh-18rem)*94/70))] text-[1rem] text-faint">
               A star finder cut for latitude {LATITUDE}° north. Each figure
               stands at the right ascension of the year it was begun, so turning
               the date ring brings each year&rsquo;s work over the meridian.

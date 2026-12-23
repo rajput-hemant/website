@@ -118,7 +118,8 @@ export default async function HomePage() {
           epoch={epoch(now)}
           finder
           look
-          className="min-w-0 lg:col-span-7"
+          // On paper the plate shares the first leaf with the name.
+          className="min-w-0 lg:col-span-7 print:mx-auto print:w-3/4"
         />
       </Container>
 

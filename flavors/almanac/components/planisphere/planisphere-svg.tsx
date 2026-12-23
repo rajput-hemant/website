@@ -9,6 +9,7 @@ import {
   horizonPath,
   LATITUDE,
   placeNames,
+  PLANI_FRAME,
   PLANI_SIZE,
   type RingSlot,
 } from "@/flavors/almanac/lib/planisphere";
@@ -137,11 +138,7 @@ const DiscFigure = React.memo(function DiscFigure({
 }) {
   const c = sky.constellations[index];
   if (!c) return null;
-  const { stars, lines, centre } = discFigure(c);
-  const extent = Math.max(
-    22,
-    ...stars.map((s) => Math.hypot(s.x - centre.x, s.y - centre.y))
-  );
+  const { stars, lines } = discFigure(c);
   return (
     <g
       className="pl-fig"
@@ -151,13 +148,6 @@ const DiscFigure = React.memo(function DiscFigure({
       data-lit={lit ? "" : undefined}
       data-chosen={chosen ? "" : undefined}
     >
-      {/* The pointer's hit area: the figure's own spread, a little over. */}
-      <circle
-        className="pl-hit"
-        cx={f(C + centre.x)}
-        cy={f(C + centre.y)}
-        r={f(extent + 8)}
-      />
       {lines.map((l, i) => (
         <line
           key={i}
@@ -230,6 +220,7 @@ export function PlanisphereSvg({
   chosen = -1,
   names = true,
   namesKey,
+  framed = false,
   className,
 }: {
   sky: Sky;
@@ -245,6 +236,12 @@ export function PlanisphereSvg({
   lit?: number;
   chosen?: number;
   names?: boolean;
+  /**
+   * Drawn for the index's frame (`PLANI_FRAME`), which crops the cover's
+   * empty upper half: the instructions move to the caption beside it and
+   * the maker's line comes down above the window.
+   */
+  framed?: boolean;
   className?: string;
 }) {
   const card = cardinals();
@@ -315,15 +312,23 @@ export function PlanisphereSvg({
         <path d={`M${C} ${C + RING_IN - 2}l-9 -16h18Z`} />
         <line x1={C} y1={C + RING_IN} x2={C} y2={C + RING_OUT + 14} />
       </g>
-      <text className="pl-print" x={C} y={C - DISC_R + 92}>
+      <text
+        className="pl-print"
+        x={C}
+        y={framed ? PLANI_FRAME.y + 52 : C - DISC_R + 92}
+      >
         {`Planisphere \u00b7 cut for latitude ${LATITUDE}\u00b0 N`}
       </text>
-      <text className="pl-note" x={C} y={C - DISC_R + 150}>
-        Set a year against the index: the figures
-      </text>
-      <text className="pl-note" x={C} y={C - DISC_R + 182}>
-        begun that year cross the meridian.
-      </text>
+      {framed ? null : (
+        <>
+          <text className="pl-note" x={C} y={C - DISC_R + 150}>
+            Set a year against the index: the figures
+          </text>
+          <text className="pl-note" x={C} y={C - DISC_R + 182}>
+            begun that year cross the meridian.
+          </text>
+        </>
+      )}
     </svg>
   );
 }

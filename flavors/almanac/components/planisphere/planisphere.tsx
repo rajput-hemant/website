@@ -3,14 +3,23 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import {
+  coverAltitude,
+  discFigure,
+  discTurn,
   figuresUp,
+  PLANI_FRAME,
+  PLANI_SIZE,
   ringDelta,
   ringReading,
   ringSlots,
   slotAt,
   wrap24,
 } from "@/flavors/almanac/lib/planisphere";
-import { generateSky, type SkyProject } from "@/flavors/almanac/lib/sky";
+import {
+  generateSky,
+  type Sky,
+  type SkyProject,
+} from "@/flavors/almanac/lib/sky";
 import { cn } from "@/flavors/almanac/lib/utils";
 
 import { useDragValue } from "@/components/semantic/showcase/use-drag-value";
@@ -21,6 +30,49 @@ import { PlanisphereSvg } from "./planisphere-svg";
 const TURNS = 100;
 const STEP = 0.1;
 const round = (h: number) => Math.round(h * 10) / 10;
+const C = PLANI_SIZE / 2;
+/** The frame's measure: as wide as the column, as tall as the screen allows. */
+const MEASURE = "max-w-[min(100%,calc((100svh-18rem)*94/70))]";
+/** The whole disc, placed in the frame so the frame shows `PLANI_FRAME`. */
+const DISC_IN_FRAME: React.CSSProperties = {
+  width: `${(PLANI_SIZE / PLANI_FRAME.w) * 100}%`,
+  left: `${(-PLANI_FRAME.x / PLANI_FRAME.w) * 100}%`,
+  top: `${(-PLANI_FRAME.y / PLANI_FRAME.h) * 100}%`,
+};
+const FRAME_ASPECT: React.CSSProperties = {
+  aspectRatio: `${PLANI_FRAME.w} / ${PLANI_FRAME.h}`,
+};
+
+/** How far from a star, in screen px, a press still picks its figure. */
+const PICK_MOUSE = 20;
+const PICK_TOUCH = 30;
+
+/**
+ * Every star the window shows at a setting, on the fixed cover about the
+ * pole: the pointer picks the figure of the nearest one. Flat arrays, so a
+ * pointer move only reads them.
+ */
+function pickTargets(sky: Sky, up: ReadonlySet<number>, lst: number) {
+  const turn = (discTurn(lst) * Math.PI) / 180;
+  const cos = Math.cos(turn);
+  const sin = Math.sin(turn);
+  const xs: number[] = [];
+  const ys: number[] = [];
+  const cons: number[] = [];
+  for (const c of sky.constellations) {
+    if (!up.has(c.index)) continue;
+    for (const s of discFigure(c).stars) {
+      const x = s.x * cos - s.y * sin;
+      const y = s.x * sin + s.y * cos;
+      // A star the cover hides is not there to pick.
+      if (coverAltitude(x, y) <= 0) continue;
+      xs.push(x);
+      ys.push(y);
+      cons.push(c.index);
+    }
+  }
+  return { xs, ys, cons };
+}
 
 const listRow = (slug: string) =>
   document.querySelector<HTMLElement>(
@@ -123,12 +175,57 @@ export function Planisphere({
     }
   }, [sky, lit]);
 
-  const figureAt = (target: EventTarget | null) => {
-    const g =
-      target instanceof Element
-        ? target.closest<SVGElement>(".pl-fig, .pl-name")
+  const targets = React.useMemo(
+    () => pickTargets(sky, up, lst),
+    [sky, up, lst]
+  );
+
+  /** The figure of the nearest star in the window within `reach` px, or -1. */
+  const nearestStar = (x: number, y: number, reach: number) => {
+    let best = -1;
+    let bestD = reach * reach;
+    for (let i = 0; i < targets.cons.length; i++) {
+      const dx = (targets.xs[i] ?? 0) - x;
+      const dy = (targets.ys[i] ?? 0) - y;
+      const d = dx * dx + dy * dy;
+      if (d <= bestD) {
+        bestD = d;
+        best = targets.cons[i] ?? -1;
+      }
+    }
+    return best;
+  };
+
+  /**
+   * The figure under a pointer. Figures drawn large overlap, so no area of
+   * one may stand for another: a star right under the pointer picks its own
+   * figure; else a name set on the cover picks its own; else the figure of
+   * the nearest star within reach.
+   */
+  const figureAt = (event: React.PointerEvent | React.MouseEvent) => {
+    const svg = event.currentTarget.querySelector("svg");
+    if (!svg) return -1;
+    const rect = svg.getBoundingClientRect();
+    if (rect.width <= 0) return -1;
+    const unit = PLANI_SIZE / rect.width;
+    const x = (event.clientX - rect.left) * unit - C;
+    const y = (event.clientY - rect.top) * unit - C;
+    // A click from a finger arrives as a PointerEvent too (where supported).
+    const native = event.nativeEvent;
+    const touch =
+      native instanceof PointerEvent && native.pointerType === "touch";
+    const reach = (touch ? PICK_TOUCH : PICK_MOUSE) * unit;
+    const onStar = nearestStar(x, y, reach * 0.4);
+    if (onStar !== -1) return onStar;
+    const name =
+      event.target instanceof Element
+        ? event.target.closest<SVGElement>(".pl-name")
         : null;
-    return g?.dataset.slug ?? null;
+    if (name?.dataset.slug) {
+      const c = sky.constellations.find((x) => x.slug === name.dataset.slug);
+      if (c && up.has(c.index)) return c.index;
+    }
+    return nearestStar(x, y, reach);
   };
 
   const step = (dir: 1 | -1) => {
@@ -140,43 +237,54 @@ export function Planisphere({
 
   return (
     <div className={cn("planisphere-wrap", className)}>
+      {/*
+        The frame crops the cover's empty upper half; the disc inside it is
+        whole and square, so a drag still turns about the pole.
+      */}
       <div
-        ref={surfaceRef}
-        aria-hidden
-        data-dragging={dragging ? "" : undefined}
-        className="planisphere-surface relative mx-auto max-w-[min(100%,calc(100svh-13rem))] cursor-grab select-none data-dragging:cursor-grabbing"
-        onPointerMove={(event) => {
-          if (event.pointerType === "touch" || dragging) return;
-          const slug = figureAt(event.target);
-          const c = slug
-            ? sky.constellations.find((x) => x.slug === slug)
-            : null;
-          setLit(c && up.has(c.index) ? c.index : -1);
-        }}
-        onPointerLeave={() => setLit(-1)}
-        onClick={(event) => {
-          const slug = figureAt(event.target);
-          const c = slug
-            ? sky.constellations.find((x) => x.slug === slug)
-            : null;
-          if (c && up.has(c.index)) {
-            router.push(`/projects/${encodeURIComponent(c.slug)}`);
-          }
-        }}
+        className={cn(
+          "planisphere-frame relative mx-auto overflow-hidden",
+          MEASURE
+        )}
+        style={FRAME_ASPECT}
       >
-        <PlanisphereSvg
-          sky={sky}
-          slots={slots}
-          lst={lst}
-          turn={-turned * 15}
-          up={up}
-          lit={lit}
-          names={!dragging}
-          namesKey={moves}
-          className="block h-auto w-full"
-        />
+        <div
+          ref={surfaceRef}
+          aria-hidden
+          data-dragging={dragging ? "" : undefined}
+          data-pick={lit >= 0 ? "" : undefined}
+          style={DISC_IN_FRAME}
+          className="planisphere-surface absolute cursor-grab select-none data-dragging:cursor-grabbing data-pick:cursor-pointer"
+          onPointerMove={(event) => {
+            if (event.pointerType === "touch" || dragging) return;
+            setLit(figureAt(event));
+          }}
+          onPointerLeave={() => setLit(-1)}
+          onClick={(event) => {
+            const c = sky.constellations[figureAt(event)];
+            if (c) router.push(`/projects/${encodeURIComponent(c.slug)}`);
+          }}
+        >
+          <PlanisphereSvg
+            sky={sky}
+            slots={slots}
+            lst={lst}
+            turn={-turned * 15}
+            up={up}
+            lit={lit}
+            names={!dragging}
+            namesKey={moves}
+            framed
+            className="block h-auto w-full"
+          />
+        </div>
       </div>
-      <div className="mx-auto mt-4 grid max-w-[min(100%,calc(100svh-13rem))] grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1">
+      <div
+        className={cn(
+          "mx-auto mt-4 grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1",
+          MEASURE
+        )}
+      >
         <button
           type="button"
           onClick={() => step(-1)}
@@ -222,10 +330,7 @@ export function Planisphere({
           <span className="sr-only">A later year</span>
         </button>
       </div>
-      <p
-        className="mx-auto mt-3 max-w-[min(100%,calc(100svh-13rem))] text-soft"
-        aria-live="polite"
-      >
+      <p className={cn("mx-auto mt-3 text-soft", MEASURE)} aria-live="polite">
         <span className="caps text-ink">Above the horizon </span>
         {names.length ? names.join(", ") : "Nothing charted is up."}
       </p>

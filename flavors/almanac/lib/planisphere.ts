@@ -18,6 +18,12 @@ export const DEC_EDGE = -52;
 export const PLANI_SIZE = 1000;
 /** The disc's radius, in drawing units; the date ring sits just outside it. */
 export const DISC_R = 410;
+/**
+ * The index's frame on the drawing: the window, the index and the ring's
+ * year under it, with the cover's empty upper half cropped away, so the
+ * sky fills the frame. The pole stays the turn's centre.
+ */
+export const PLANI_FRAME = { x: 30, y: 300, w: 940, h: 700 };
 
 const DEG = Math.PI / 180;
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
@@ -309,7 +315,9 @@ export function placeNames(
           top: Math.min(...ys) - 6,
           bottom: Math.max(...ys) + 6,
           w: labelWidth(c.name, size),
-          h: size * 1.05,
+          // A line of leading, not just the capitals: the names wear a halo
+          // of the sky's ground, and two set closer read as one.
+          h: size * 1.4,
         },
       ];
     });
