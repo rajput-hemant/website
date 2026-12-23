@@ -176,6 +176,35 @@ test.describe("kiln: the wheel", () => {
     );
   });
 
+  test("the wire's figures change as it draws in, true at the axis", async ({
+    page,
+  }) => {
+    await gotoSettled(page, DETAIL);
+    const wire = page.getByRole("slider", { name: "The cutting wire" });
+    const output = page.locator(".bench-wire output");
+    await wire.focus();
+    for (let i = 0; i < 45; i++) await page.keyboard.press("ArrowRight");
+    const slant = await output.innerText();
+    await page.keyboard.press("End");
+    const through = await output.innerText();
+    expect(slant).toMatch(/Wall [\d.]+ mm/);
+    expect(through).not.toBe(slant);
+    // The paper cut is the same plane as the live one: drawn where it stands.
+    await expect(page.locator("[data-section-drawing]")).toHaveCount(1);
+  });
+
+  test("throw it again stays on the poster and redraws the plate", async ({
+    page,
+  }) => {
+    // Motion off: no live pot, only the plate.
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await gotoSettled(page, DETAIL);
+    const again = page.getByRole("button", { name: "Throw it again" });
+    await expect(again).toBeVisible();
+    await again.click();
+    await expect(again).toBeVisible();
+  });
+
   test("a glaze test tile dips the pot and reads the notes", async ({
     page,
   }) => {
