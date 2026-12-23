@@ -12,7 +12,7 @@ import { CopyEmail } from "./copy-email";
 const SOCIAL = new Set(["GitHub", "LinkedIn"]);
 
 const linkClass =
-  "inline-flex min-h-11 items-center text-sm font-medium text-ink transition-colors duration-(--duration-ui) fine:hover:text-red";
+  "inline-flex min-h-11 min-w-11 items-center justify-center text-sm font-medium text-ink transition-colors duration-(--duration-ui) fine:hover:text-red";
 
 /** The colophon: the address, the other pages, and how the edition is made. */
 export async function SiteFooter() {
@@ -36,7 +36,7 @@ export async function SiteFooter() {
           />
         </div>
         <nav aria-label="More pages">
-          <ul className="flex flex-wrap gap-x-4.5 sm:gap-x-7">
+          <ul className="flex flex-wrap gap-x-2 sm:gap-x-5">
             {more.map((item) => (
               <li key={item.href}>
                 <Link href={item.href} className={linkClass}>

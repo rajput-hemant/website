@@ -25,11 +25,13 @@ function Part({
   children: React.ReactNode;
 }) {
   return (
-    <section className={cn("border-t-2 border-current pt-3", className)}>
+    <section
+      className={cn("border-t-2 border-current pt-3 print:pt-1.5", className)}
+    >
       <h2 className="text-[0.8125rem] font-medium tracking-[0.14em] uppercase">
         {title}
       </h2>
-      <div className="mt-4">{children}</div>
+      <div className="mt-4 print:mt-1.5">{children}</div>
     </section>
   );
 }
@@ -60,7 +62,7 @@ export function ResumeDocument({
         data-print="hide"
         className="flex flex-wrap items-center justify-between gap-4 pb-6"
       >
-        <p className="label">An A4 sheet, prints to two pages</p>
+        <p className="label">An A4 sheet, prints to one page</p>
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
           {profile.resumeUrl ? (
             <a
@@ -80,15 +82,17 @@ export function ResumeDocument({
         style={{ colorScheme: "light" }}
         className={cn(
           "eq-sheet",
-          "grid gap-8 bg-[#fbf8f4] px-5 py-8 text-[#1c1715] sm:px-12 sm:py-12"
+          "grid gap-8 bg-[#fbf8f4] px-5 py-8 text-[#1c1715] sm:px-12 sm:py-12 print:gap-3.5"
         )}
       >
-        <header className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end">
+        <header className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end print:gap-2">
           <div>
-            <h2 className="text-[2.75rem] leading-none tracking-[-0.04em] sm:text-[3.5rem]">
+            <h2 className="text-[2.75rem] leading-none tracking-[-0.04em] sm:text-[3.5rem] print:text-[2.5rem]">
               {profile.name}
             </h2>
-            <p className="mt-3 text-lead font-medium">{profile.headline}</p>
+            <p className="mt-3 text-lead font-medium print:mt-1.5">
+              {profile.headline}
+            </p>
           </div>
           <ul className="grid gap-0.5 text-[0.8125rem] tracking-[0.06em] sm:text-right">
             {contact.map((line) => (
@@ -102,7 +106,7 @@ export function ResumeDocument({
 
         {experience.length > 0 ? (
           <Part title="Experience">
-            <ol className="grid gap-5">
+            <ol className="grid gap-5 print:gap-2">
               {experience.map((role) => (
                 <li
                   key={role.id}
@@ -128,7 +132,7 @@ export function ResumeDocument({
                       {role.remote ? " / Remote" : ` / ${role.location}`}
                     </p>
                     {role.highlights.length > 0 ? (
-                      <ul className="mt-2 grid list-disc gap-1 pl-4 text-sm leading-snug">
+                      <ul className="mt-2 grid list-disc gap-1 pl-4 text-sm leading-snug print:mt-0.5 print:gap-0">
                         {role.highlights.map((h) => (
                           <li key={h}>{h}</li>
                         ))}
@@ -143,7 +147,7 @@ export function ResumeDocument({
 
         {projects.length > 0 ? (
           <Part title="Selected projects" className="print-keep">
-            <ul className="grid gap-3 sm:grid-cols-2">
+            <ul className="grid gap-3 sm:grid-cols-2 print:gap-x-6 print:gap-y-1.5">
               {projects.map((project) => (
                 <li key={project.id}>
                   <h3 className="text-base font-medium tracking-[-0.01em]">
@@ -204,13 +208,9 @@ export function ResumeDocument({
             {profile.resumeNote}
           </p>
         ) : null}
+        {/* Only a public host: never localhost, on screen or on paper. */}
         {host ? (
-          <p
-            data-print="hide"
-            className="text-[0.75rem] tracking-[0.06em] opacity-70"
-          >
-            {host}
-          </p>
+          <p className="text-[0.75rem] tracking-[0.06em] opacity-70">{host}</p>
         ) : null}
       </article>
     </div>
