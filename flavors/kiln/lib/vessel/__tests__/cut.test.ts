@@ -6,7 +6,8 @@ import {
   cutFaceFloats,
   cutReading,
   cutWidth,
-  sectionPath,
+  planePaths,
+  wallAt,
   writeCutFace,
 } from "../cut";
 import { readSource, vesselParams } from "../form";
@@ -159,11 +160,26 @@ describe("cutReading", () => {
   });
 });
 
-describe("sectionPath", () => {
-  it("is one closed path through every point", () => {
-    const d = sectionPath(section, 0.9);
-    expect(d.startsWith("M ")).toBe(true);
-    expect(d.endsWith(" Z")).toBe(true);
-    expect(d.split(" L ")).toHaveLength(section.points.length);
+describe("wallAt", () => {
+  it("reads the wall itself through the axis and thicker off it", () => {
+    expect(wallAt(100, 7, 0)).toBe(7);
+    expect(wallAt(100, 7, 60)).toBeGreaterThan(7);
+    // Short of the hollow the plane meets only clay; past the pot, nothing.
+    expect(wallAt(100, 7, 95)).toBeCloseTo(Math.sqrt(100 ** 2 - 95 ** 2), 0);
+    expect(wallAt(100, 7, 120)).toBe(0);
+  });
+});
+
+describe("planePaths", () => {
+  it("draws the clay and the hollow on the plane, both halves", () => {
+    const through = planePaths(section, 0, 0.99, 0.14);
+    expect(through.face.match(/M /g)).toHaveLength(2);
+    expect(through.hollow.match(/M /g)).toHaveLength(2);
+  });
+
+  it("is empty once the wire is out of the pot", () => {
+    const out = planePaths(section, section.radius + 2, 0.99, 0.14);
+    expect(out.face).toBe("");
+    expect(out.hollow).toBe("");
   });
 });

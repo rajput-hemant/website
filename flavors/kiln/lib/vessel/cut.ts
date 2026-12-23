@@ -110,30 +110,63 @@ export function cutReading(section: Section, wall: number) {
         ? Math.round(Math.hypot(lip.r - inside.r, lip.y - inside.y) * 10) / 10
         : Math.round(wall * 10) / 10,
     depth: Math.round(section.height - section.floor),
+    /** The widest radius and the lip's, mm, for the wall as the wire reads it. */
+    outer: Math.round(section.radius * 10) / 10,
+    rim: Math.round((lip?.r ?? section.rim) * 10) / 10,
   };
 }
 
 /**
- * The section as a drawing, in plate units (mm, y down, `cos` the camera's
- * foreshortening): the clay of the right half, from the foot's centre out
- * over the lip and back down the inside to the floor's centre. The paper
- * plate and the print use it when there is no live pot.
+ * The wall as the wire shows it at plane depth `d`: from the outside, at
+ * radius `outer`, to the inside, `wall` mm in. Square to the axis (d = 0)
+ * it is the wall itself; off the axis the plane meets the wall at a slant
+ * and reads it thicker, and short of the hollow it is all clay.
  */
-export function sectionPath(section: Section, cos: number): string {
-  const f = (n: number) => Math.round(n * 100) / 100;
-  const pts = section.points.map((p) => `${f(p.r)} ${f(-p.y * cos)}`);
-  return `M ${pts.join(" L ")} Z`;
+export function wallAt(outer: number, wall: number, d: number): number {
+  const seen = cutWidth(outer, d) - cutWidth(outer - wall, d);
+  return Math.round(seen * 10) / 10;
+}
+
+const f = (n: number) => Math.round(n * 100) / 100;
+
+/** Clips the closed polygon `pts` to r >= d (Sutherland-Hodgman). */
+function clipTo(pts: readonly { r: number; y: number }[], d: number) {
+  const out: { r: number; y: number }[] = [];
+  pts.forEach((p, i) => {
+    const q = pts[(i + 1) % pts.length] ?? p;
+    if (p.r >= d) out.push(p);
+    if (p.r >= d !== q.r >= d) {
+      out.push({ r: d, y: p.y + ((q.y - p.y) * (d - p.r)) / (q.r - p.r) });
+    }
+  });
+  return out;
 }
 
 /**
- * The hollow seen through the cut, in plate units: from the inside rim
- * down the inside wall to the floor's centre and back up the axis.
+ * What the wire leaves, drawn in plate units (mm, y down) as the camera
+ * sees it: the plane at depth `d` in front of the axis, as the live cut is.
+ * `face` is the clay the plane passes through, both halves; `hollow` the
+ * inside seen through it. A point at radius r on the plane sits
+ * `sqrt(r² - d²)` from the axis, and the plane's height is foreshortened by
+ * `cos` and lifted by its depth times `sin`. Empty once the wire is out.
  */
-export function hollowPath(section: Section, cos: number): string {
-  const f = (n: number) => Math.round(n * 100) / 100;
+export function planePaths(
+  section: Section,
+  d: number,
+  cos: number,
+  sin: number
+): { face: string; hollow: string } {
+  const path = (pts: readonly { r: number; y: number }[]) => {
+    if (pts.length < 3) return "";
+    const y = (p: { y: number }) => f(-(p.y * cos - d * sin));
+    const right = pts.map((p) => `${f(cutWidth(p.r, d))} ${y(p)}`);
+    const left = pts.map((p) => `${f(-cutWidth(p.r, d))} ${y(p)}`);
+    return `M ${right.join(" L ")} Z M ${left.join(" L ")} Z`;
+  };
   const inside = section.points.slice(section.inside);
   const top = inside[0];
-  if (!top) return "";
-  const pts = inside.map((p) => `${f(p.r)} ${f(-p.y * cos)}`);
-  return `M 0 ${f(-top.y * cos)} L ${pts.join(" L ")} Z`;
+  return {
+    face: path(clipTo(section.points, d)),
+    hollow: top ? path(clipTo([{ r: 0, y: top.y }, ...inside], d)) : "",
+  };
 }

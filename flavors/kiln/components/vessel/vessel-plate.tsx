@@ -1,23 +1,9 @@
 import type * as React from "react";
-import { hollowPath, sectionPath } from "@/flavors/kiln/lib/vessel/cut";
-import {
-  ELEVATION,
-  SHELF_LINE,
-  type Plate,
-} from "@/flavors/kiln/lib/vessel/plate";
+import { cutDepth, planePaths } from "@/flavors/kiln/lib/vessel/cut";
+import { ELEVATION, type Plate } from "@/flavors/kiln/lib/vessel/plate";
 
 const COS = Math.cos(ELEVATION);
-
-/** Cylinder shading across the pot, as the studio's window light falls on it. */
-const TURN: readonly [number, string, number][] = [
-  [0, "#000", 0.46],
-  [0.1, "#000", 0.2],
-  [0.27, "#fff", 0.12],
-  [0.42, "#fff", 0],
-  [0.62, "#000", 0],
-  [0.86, "#000", 0.24],
-  [1, "#000", 0.5],
-];
+const SIN = Math.sin(ELEVATION);
 
 /** The pot's own box in plate units: its width, lip to shadow. */
 export function cropBox(plate: Plate) {
@@ -57,9 +43,9 @@ export function VesselPlate({
   /** Where to sit inside a parent SVG, for a plate nested in a drawing. */
   place?: { x: number; y: number; width: number; height: number };
   /**
-   * The half-section drawn over the right half, 0 (none) to 1 (drawn): the
-   * clay of the wall hatched as a potter's profile, the hollow behind it,
-   * and the axis. The paper form of the live cut.
+   * The wire, 0 (whole) to 1 (through the axis): a plane drawn through the
+   * pot toward the camera, as the live cut is. The clay it passes through
+   * and the hollow behind it are drawn where the plane stands.
    */
   cut?: number;
 }) {
@@ -72,7 +58,10 @@ export function VesselPlate({
     height: -plate.top + 16,
   };
   const url = (name: string) => `url(#${id}-${name})`;
-  const gloss = colors.gloss;
+  const wire =
+    cut > 0
+      ? planePaths(section, cutDepth(section, cut), COS, SIN)
+      : { face: "", hollow: "" };
   return (
     <svg
       viewBox={crop ? cropBox(plate) : plate.viewBox}
@@ -108,45 +97,62 @@ export function VesselPlate({
           ))}
         </linearGradient>
         <linearGradient
-          id={`${id}-light`}
+          id={`${id}-shine`}
           gradientUnits="userSpaceOnUse"
           x1="0"
           y1="0"
           x2="0"
           y2={plate.top}
         >
-          {plate.light.map((stop, i) => (
+          {plate.shine.map((stop, i) => (
             <stop
               key={i}
               offset={stop.offset}
-              stopColor={stop.value < 0 ? "#000" : "#fff"}
-              stopOpacity={
-                stop.value < 0
-                  ? Math.min(0.5, -stop.value * 0.55)
-                  : Math.min(0.16, stop.value * 0.16)
-              }
+              stopColor="#fff"
+              stopOpacity={stop.value}
             />
           ))}
         </linearGradient>
-        <linearGradient id={`${id}-turn`} x1="0" x2="1" y1="0" y2="0">
-          {TURN.map(([offset, color, opacity]) => (
+        {/*
+          The dip's unevenness, as the shader's noise has it: patches where
+          the glaze ran thick, about 22 mm across.
+        */}
+        <filter
+          id={`${id}-mottle`}
+          filterUnits="userSpaceOnUse"
+          colorInterpolationFilters="sRGB"
+          {...box}
+        >
+          <feTurbulence
+            type="fractalNoise"
+            baseFrequency="0.045"
+            numOctaves={2}
+            seed={plate.params.seed % 1000}
+          />
+          <feColorMatrix values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 2.4 0 0 0 -1.05" />
+          <feComposite in="SourceGraphic" operator="in" />
+        </filter>
+        <mask id={`${id}-shine-mask`}>
+          <rect {...box} fill={url("shine")} />
+        </mask>
+        <linearGradient id={`${id}-across`} x1="0" x2="1" y1="0" y2="0">
+          {plate.across.map((stop) => (
             <stop
-              key={offset}
-              offset={offset}
-              stopColor={color}
-              stopOpacity={opacity}
+              key={stop.offset}
+              offset={stop.offset}
+              stopColor={stop.color}
             />
           ))}
         </linearGradient>
         <linearGradient id={`${id}-gloss`} x1="0" x2="1" y1="0" y2="0">
-          <stop offset="0.1" stopColor="#fff" stopOpacity="0" />
-          <stop offset="0.2" stopColor="#fff" stopOpacity={gloss * 0.16} />
-          <stop offset="0.28" stopColor="#fff" stopOpacity={gloss * 0.3} />
-          <stop offset="0.37" stopColor="#fff" stopOpacity={gloss * 0.12} />
-          <stop offset="0.48" stopColor="#fff" stopOpacity="0" />
-          <stop offset="0.8" stopColor="#fff" stopOpacity="0" />
-          <stop offset="0.86" stopColor="#fff" stopOpacity={gloss * 0.12} />
-          <stop offset="0.9" stopColor="#fff" stopOpacity="0" />
+          {plate.window.map((stop) => (
+            <stop
+              key={stop.offset}
+              offset={stop.offset}
+              stopColor="#fff"
+              stopOpacity={stop.value}
+            />
+          ))}
         </linearGradient>
         <linearGradient id={`${id}-well`} x1="0" x2="0" y1="0" y2="1">
           {plate.inside.map((stop) => (
@@ -157,50 +163,6 @@ export function VesselPlate({
             />
           ))}
         </linearGradient>
-        {cut > 0 ? (
-          <>
-            <linearGradient
-              id={`${id}-room`}
-              gradientUnits="userSpaceOnUse"
-              x1="0"
-              x2="0"
-              y1={-plate.span * SHELF_LINE}
-              y2={plate.span * (1 - SHELF_LINE)}
-            >
-              <stop offset="0.765" style={{ stopColor: "var(--color-wall)" }} />
-              <stop
-                offset="0.765"
-                style={{ stopColor: "var(--color-shelf)" }}
-              />
-            </linearGradient>
-            <pattern
-              id={`${id}-hatch`}
-              patternUnits="userSpaceOnUse"
-              width="3.2"
-              height="3.2"
-              patternTransform="rotate(45)"
-            >
-              <rect width="3.2" height="3.2" fill={colors.clay} />
-              <line
-                x1="0"
-                y1="0"
-                x2="0"
-                y2="3.2"
-                stroke={colors.iron}
-                strokeOpacity="0.55"
-                strokeWidth="0.55"
-              />
-            </pattern>
-            <clipPath id={`${id}-right`}>
-              <rect
-                x="0"
-                y={plate.top - 30}
-                width={r + 30}
-                height={-plate.top + 40}
-              />
-            </clipPath>
-          </>
-        ) : null}
         <radialGradient id={`${id}-shadow`}>
           <stop offset="0" stopColor="#2a1c10" stopOpacity="0.42" />
           <stop offset="0.55" stopColor="#2a1c10" stopOpacity="0.16" />
@@ -220,7 +182,7 @@ export function VesselPlate({
 
       <g clipPath={fracture ? url("fracture") : undefined}>
         <g clipPath={url("body")}>
-          <rect {...box} fill={colors.clay} />
+          <rect {...box} fill={colors.fired} />
           <path
             d={plate.rings}
             fill="none"
@@ -230,6 +192,12 @@ export function VesselPlate({
           />
           <g clipPath={url("glaze")}>
             <rect {...box} fill={url("bands")} />
+            <rect
+              {...box}
+              fill={colors.mottle}
+              opacity={colors.mottleOpacity}
+              filter={url("mottle")}
+            />
             {plate.crackle ? (
               <path
                 d={plate.crackle}
@@ -264,9 +232,10 @@ export function VesselPlate({
               fillOpacity="0.62"
             />
           ))}
-          <rect {...box} fill={url("light")} />
-          <rect {...box} fill={url("turn")} />
-          <g clipPath={url("glaze")}>
+          {/* The fall of light round the pot, and the theme's dimmer room. */}
+          <rect {...box} fill={url("across")} className="plate-shade" />
+          <rect {...box} className="plate-shade plate-room" />
+          <g clipPath={url("glaze")} mask={url("shine-mask")}>
             <rect {...box} fill={url("gloss")} />
           </g>
         </g>
@@ -284,35 +253,17 @@ export function VesselPlate({
         )}
       </g>
 
-      {cut > 0 ? (
-        <g opacity={Math.min(1, cut * 1.6)} data-section-drawing="">
-          <g clipPath={url("right")}>
-            <path d={plate.body} fill={url("room")} />
-            <ellipse
-              cx="0"
-              cy={plate.mouth.cy}
-              rx={plate.mouth.rx + 1}
-              ry={plate.mouth.ry + 1}
-              fill={url("room")}
-            />
-          </g>
-          <path d={hollowPath(section, COS)} fill={url("well")} />
+      {wire.face ? (
+        <g data-section-drawing="">
+          <path d={wire.face} fill={colors.clay} />
+          <path d={wire.hollow} fill={url("well")} />
           <path
-            d={sectionPath(section, COS)}
-            fill={url("hatch")}
-            stroke={colors.lip}
-            strokeWidth="0.9"
-            strokeLinejoin="round"
-          />
-          <line
-            x1="0"
-            x2="0"
-            y1={plate.top - 14}
-            y2="6"
+            d={wire.face}
+            fill="none"
             stroke={colors.iron}
-            strokeOpacity="0.6"
-            strokeWidth="0.5"
-            strokeDasharray="9 2.5 1.5 2.5"
+            strokeOpacity="0.5"
+            strokeWidth="0.6"
+            strokeLinejoin="round"
           />
         </g>
       ) : null}

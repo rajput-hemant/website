@@ -12,6 +12,7 @@ export const SHELF_LINE = 0.8;
 
 const COS = Math.cos(ELEVATION);
 const SIN = Math.sin(ELEVATION);
+const f = (n: number) => Math.round(n * 100) / 100;
 
 /** How much of the stage, in mm, a pot is shown in: tall enough with air round it. */
 export function stageSpan(section: Section): number {
@@ -44,24 +45,117 @@ export function glazeTone(params: VesselParams, t: number): string {
     : mixHex(g.base, g.pool, (t - 0.5) / 0.5);
 }
 
-/**
- * A dark glaze as the live pot shows it: the key light lifts it and its
- * thin colour (tenmoku's rust) breaks through, where flat paper would read
- * it near black. Lighter glazes are left as they are.
- */
-function lifted(params: VesselParams, hex: string): string {
+/** sRGB hex to linear channels, and back. */
+const toLinear = (hex: string) => {
   const n = Number.parseInt(hex.slice(1), 16);
-  const lum =
-    (0.2126 * ((n >> 16) & 255) +
-      0.7152 * ((n >> 8) & 255) +
-      0.0722 * (n & 255)) /
-    255;
-  if (lum >= 0.26) return hex;
-  return mixHex(
-    hex,
-    glazes[params.glaze].thin,
-    Math.min(0.36, (0.26 - lum) * 2.6)
+  return [16, 8, 0].map((shift) => {
+    const c = ((n >> shift) & 255) / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+};
+const encode = (c: number) => {
+  const v = Math.min(1, Math.max(0, c));
+  return v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055;
+};
+/** Relative luminance of an sRGB hex, 0 to 1. */
+const lum = (hex: string) => {
+  const [r = 0, g = 0, b = 0] = toLinear(hex);
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const toHex = (rgb: readonly number[]) =>
+  `#${rgb
+    .map((c) =>
+      Math.round(encode(c) * 255)
+        .toString(16)
+        .padStart(2, "0")
+    )
+    .join("")}`;
+
+/*
+ * The studio's light as the live shader has it (`vessel-material.ts`, the
+ * light theme's tokens): a window key up and to the left, wrapped, and a
+ * hemisphere from the warm floor to the sky. The plate is lit by the same
+ * sums, so the poster and the live pot are one material.
+ */
+const KEY = toLinear("#fff4e6");
+const SKY = toLinear("#f2efe9");
+const FLOOR = toLinear("#cdb79a");
+const KEY_DIR = [-0.62, 0.62, 0.48];
+/** The side the key falls on most squarely: the plate's colours are lit for it. */
+const BRIGHT = Math.atan2(KEY_DIR[0] ?? 0, KEY_DIR[2] ?? 1);
+
+/** The light falling on a wall with section normal (nr, ny), `phi` round from the front. */
+function shade(nr: number, ny: number, phi: number) {
+  const dot =
+    (KEY_DIR[0] ?? 0) * nr * Math.sin(phi) +
+    (KEY_DIR[1] ?? 0) * ny +
+    (KEY_DIR[2] ?? 0) * nr * Math.cos(phi);
+  const wrap = Math.max(0, (dot + 0.4) / 1.4);
+  const up = ny * 0.5 + 0.5;
+  return KEY.map(
+    (k, i) =>
+      k * wrap * 0.85 +
+      ((FLOOR[i] ?? 0) + ((SKY[i] ?? 0) - (FLOOR[i] ?? 0)) * up) * 0.5
   );
+}
+
+/**
+ * A colour as the window lights it on the bright side, foot shade included;
+ * `occlusion` dims it as the shader's own shade does (the inside).
+ */
+function lit(hex: string, nr: number, ny: number, y: number, occlusion = 1) {
+  const light = shade(nr, ny, BRIGHT);
+  const k = (0.7 + 0.3 * Math.min(1, Math.max(0, y / 10)) ** 2) * occlusion;
+  return toHex(toLinear(hex).map((c, i) => c * (light[i] ?? 0) * k));
+}
+
+/**
+ * The fall of light across the pot, as a multiply over the lit colours:
+ * the window side at full strength, round to the shaded side.
+ */
+const ACROSS = Array.from({ length: 11 }, (_, i) => {
+  const phi = Math.asin(i / 5 - 1);
+  const top = shade(1, 0, BRIGHT);
+  return {
+    offset: i / 10,
+    color: toHex(shade(1, 0, phi).map((c, j) => c / (top[j] ?? 1))),
+  };
+});
+
+/**
+ * The window seen in the glaze, across the pot: where a wall facing the
+ * camera reflects it (`window` in the shader, at the wall's mean slope).
+ */
+const WINDOW = Array.from({ length: 21 }, (_, i) => {
+  const phi = Math.asin(i / 10 - 1);
+  const x = Math.abs(COS * Math.sin(2 * phi) + 0.5);
+  // The shader's edge wavers with the glaze, which on average widens it.
+  const t = Math.min(1, Math.max(0, (0.5 - x) / 0.42));
+  return { offset: i / 20, value: f(t * t * (3 - 2 * t)) };
+});
+/** Where round the pot the window sits (the shader's r.x = -0.5). */
+const WINDOW_AT = -0.5 * Math.asin(0.5 / COS);
+
+/**
+ * How strongly the window shows at a height, as white over the glaze there:
+ * only where the wall tilts up to it, more on a dark glaze than a light one
+ * (the shader adds light; on paper that is a white veil).
+ */
+function windowAt(base: string, nr: number, ny: number, gloss: number) {
+  const nv = ny * SIN + nr * Math.cos(WINDOW_AT) * COS;
+  const ry = 2 * nv * ny - SIN;
+  const t = Math.min(1, Math.max(0, (ry + 0.2) / 0.65));
+  const fresnel = 0.04 + 0.96 * (1 - Math.max(0, nv)) ** 5;
+  // Brighter than the bare sum: the shader's speculars and waver add to it.
+  const add = t * t * (3 - 2 * t) * gloss * (0.1 + 0.3 * fresnel);
+  const before = toLinear(base);
+  let alpha = 0;
+  before.forEach((c, i) => {
+    const was = encode(c);
+    const now = encode(c + add * (KEY[i] ?? 1));
+    alpha = Math.max(alpha, was < 1 ? (now - was) / (1 - was) : 0);
+  });
+  return f(alpha);
 }
 
 export type Plate = {
@@ -74,10 +168,14 @@ export type Plate = {
   glazed: string;
   mouth: { rx: number; ry: number; cy: number };
   shadow: { rx: number; ry: number };
-  /** The glaze's colour by height, foot (0) to lip (1). */
+  /** The glaze's colour by height, foot (0) to lip (1), lit on the window side. */
   bands: readonly { offset: number; color: string }[];
-  /** Light by height from the wall's slope: negative is shade. */
-  light: readonly { offset: number; value: number }[];
+  /** How strongly the window shows in the glaze by height, 0 to 1. */
+  shine: readonly { offset: number; value: number }[];
+  /** The light across the pot, as multiply colours, window side (0) to shade (1). */
+  across: readonly { offset: number; color: string }[];
+  /** The window's reflection across the pot, 0 to 1. */
+  window: readonly { offset: number; value: number }[];
   /** y of the lip in plate units (negative is up). */
   top: number;
   width: number;
@@ -89,14 +187,17 @@ export type Plate = {
   inside: readonly { offset: number; color: string }[];
   colors: {
     clay: string;
+    /** The bare clay as the window lights it. */
+    fired: string;
+    /** Where the dip ran thick, lit: the glaze's mottling, and how strong. */
+    mottle: string;
+    mottleOpacity: number;
     iron: string;
     lip: string;
     pool: string;
     gloss: number;
   };
 };
-
-const f = (n: number) => Math.round(n * 100) / 100;
 
 /** A point on the pot, seen from the camera, in plate units (mm, y down). */
 function project(r: number, phi: number, y: number) {
@@ -157,13 +258,15 @@ export function drawPlate(params: VesselParams, detail = 48): Plate {
 
   const step = Math.max(1, Math.floor(outside.length / 18));
   const bands: { offset: number; color: string }[] = [];
-  const light: { offset: number; value: number }[] = [];
+  const shine: { offset: number; value: number }[] = [];
+  const gloss = glazes[params.glaze].gloss;
   for (let i = 0; i < outside.length; i += step) {
     const p = outside[i];
     if (!p) continue;
     const offset = f(Math.min(1, Math.max(0, p.y / top)));
-    bands.push({ offset, color: lifted(params, glazeTone(params, p.thick)) });
-    light.push({ offset, value: f(p.ny) });
+    const color = lit(glazeTone(params, p.thick), p.nr, p.ny, p.y);
+    bands.push({ offset, color });
+    shine.push({ offset, value: windowAt(color, p.nr, p.ny, gloss) });
   }
 
   const random = generator(params.seed ^ 0x9e3779b9);
@@ -171,7 +274,8 @@ export function drawPlate(params: VesselParams, detail = 48): Plate {
   const glaze = glazes[params.glaze];
 
   const speckles: { x: number; y: number; r: number }[] = [];
-  const count = Math.round(params.speckle * 140 * (top / 200));
+  // Fine and many, as the shader's iron dots are.
+  const count = Math.round(params.speckle * 190 * (top / 200));
   for (let k = 0; k < count; k++) {
     const y = between(random, 2, top - 2);
     const r = radiusAt(section, y);
@@ -179,7 +283,7 @@ export function drawPlate(params: VesselParams, detail = 48): Plate {
     speckles.push({
       x: f(x),
       y: f(-y * COS),
-      r: f(between(random, 0.35, 1.05)),
+      r: f(between(random, 0.3, 0.75)),
     });
   }
 
@@ -243,17 +347,17 @@ export function drawPlate(params: VesselParams, detail = 48): Plate {
   // open bowl whose floor catches the light.
   const floorY = points[points.length - 1]?.y ?? 0;
   const depth = Math.min(1, (top - floorY) / Math.max(1, innerRim * 2.2));
-  // Shade is warm umber, never grey: a pale glaze in shadow stays a glaze.
-  const shade = "#2a1c10";
+  // The inside as the shader lights it: the far wall faces the window,
+  // in its own shade (0.45 deep down to 0.85 at the lip), deeper still in
+  // a narrow pot than in an open bowl whose floor catches the light.
   const well = [
-    { offset: 0, color: mixHex(glazeTone(params, 0.45), shade, 0.12) },
+    { offset: 0, color: lit(glazeTone(params, 0.45), 0.6, 0.3, 10, 0.85) },
     {
       offset: 0.55,
-      color: mixHex(glazeTone(params, 0.75), shade, 0.2 + 0.25 * depth),
+      color: lit(glazeTone(params, 0.75), 0.6, 0.3, 10, 0.7 - 0.15 * depth),
     },
-    { offset: 1, color: mixHex(glaze.pool, shade, 0.3 + 0.4 * depth) },
+    { offset: 1, color: lit(glaze.pool, 0.6, 0.3, 10, 0.55 - 0.2 * depth) },
   ];
-
   return {
     params,
     section,
@@ -267,7 +371,9 @@ export function drawPlate(params: VesselParams, detail = 48): Plate {
       ry: f(section.radius * SIN * 1.6 + 3),
     },
     bands,
-    light,
+    shine,
+    across: ACROSS,
+    window: WINDOW,
     top: f(-top * COS),
     width: f(width),
     speckles,
@@ -277,6 +383,10 @@ export function drawPlate(params: VesselParams, detail = 48): Plate {
     inside: well,
     colors: {
       clay: clay.fired,
+      fired: lit(clay.fired, 1, 0, 10),
+      mottle: lit(glazeTone(params, 0.9), 1, 0, 10),
+      // A pale glaze runs thick paler still: there the patches are faint.
+      mottleOpacity: lum(glazes[params.glaze].base) < 0.2 ? 1 : 0.35,
       iron: clay.iron,
       lip: glazeTone(params, 0.1),
       pool: glaze.pool,

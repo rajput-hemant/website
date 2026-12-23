@@ -46,6 +46,12 @@
   --color-scene-key: light-dark(#fff4e6, #ffe7cf);
   --color-scene-sky: light-dark(#f2efe9, #b9b3ab);
   --color-scene-floor: light-dark(#cdb79a, #5a4a3b);
+  /*
+   * The plate is lit for the light theme's studio; the dark studio's dimmer
+   * room is this multiply over it (the ratio of the two lights on the window
+   * side), so the poster and the live pot agree in both.
+   */
+  --color-plate-room: light-dark(#fff, #d8cbc2);
 }
 
 @theme {
@@ -1336,6 +1342,50 @@
     background: linear-gradient(#b9b2a6, #8d867b 60%, #6f685e);
     box-shadow: 0 3px 6px rgb(0 0 0 / 0.25);
     z-index: 1;
+  }
+
+  /*
+ * The stock book on a narrow screen fades out at its right edge, so a cut
+ * column reads as more to come; the fade lifts as it scrolls to the end.
+ */
+  @media (width < 48rem) {
+    .stock-scroll {
+      mask-image: linear-gradient(to right, #000 calc(100% - 3rem), #0000);
+    }
+    @supports (animation-timeline: scroll()) {
+      .stock-scroll {
+        animation: stock-end linear both;
+        animation-timeline: scroll(self inline);
+      }
+    }
+  }
+  @keyframes stock-end {
+    90% {
+      mask-image: linear-gradient(to right, #000 calc(100% - 3rem), #0000);
+    }
+    to {
+      mask-image: linear-gradient(to right, #000 100%, #0000);
+    }
+  }
+
+  /*
+ * A link set in a line of text is a 44px target under a finger: inline
+ * padding grows its box and a matching negative margin keeps the line
+ * exactly where it was.
+ */
+  @media (pointer: coarse) {
+    main :is(p, li, dd, h3) > a:not(.min-h-11) {
+      padding: 0.75rem;
+      margin: -0.75rem;
+    }
+  }
+
+  /* The plate's light falls as a multiply, as light does. */
+  .plate-shade {
+    mix-blend-mode: multiply;
+  }
+  .plate-room {
+    fill: var(--color-plate-room);
   }
 
   @media print {
