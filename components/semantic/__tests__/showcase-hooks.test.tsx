@@ -18,7 +18,13 @@ afterEach(cleanup);
 
 const pointer = (
   type: string,
-  init: { x?: number; y?: number; id?: number; pointerType?: string } = {}
+  init: {
+    x?: number;
+    y?: number;
+    id?: number;
+    pointerType?: string;
+    buttons?: number;
+  } = {}
 ) =>
   new PointerEvent(type, {
     bubbles: true,
@@ -28,6 +34,10 @@ const pointer = (
     pointerId: init.id ?? 1,
     pointerType: init.pointerType ?? "mouse",
     button: 0,
+    // Held through a press, as a browser reports it; none after the release.
+    buttons:
+      init.buttons ??
+      (type === "pointerup" || type === "pointercancel" ? 0 : 1),
   });
 
 describe("useRovingIndex", () => {
@@ -327,6 +337,86 @@ describe("usePanZoom", () => {
     );
     fireEvent.click(viewport);
     expect(clicked).not.toHaveBeenCalled();
+  });
+
+  it("never swallows the next tap after a touch drag, even one a child stops", () => {
+    const tapped = vi.fn();
+    function Pinned() {
+      const pz = usePanZoom({
+        bounds: { minX: -100, maxX: 100, minY: -100, maxY: 100 },
+      });
+      return (
+        <div ref={pz.viewportRef} {...pz.viewportProps} role="application">
+          <div ref={pz.contentRef} />
+          <a
+            href="#det"
+            onClick={(event) => {
+              event.preventDefault();
+              tapped();
+            }}
+          >
+            Pin
+          </a>
+        </div>
+      );
+    }
+    render(<Pinned />);
+    const viewport = screen.getByRole("application");
+    const pin = screen.getByRole("link", { name: "Pin" });
+    // Native, as a pin layer does it: React's own handler would run only
+    // after the event had already bubbled through the viewport.
+    pin.addEventListener("pointerdown", (event) => event.stopPropagation());
+    const touch = { pointerType: "touch" };
+    act(() => {
+      viewport.dispatchEvent(pointer("pointerdown", { ...touch, x: 10 }));
+      viewport.dispatchEvent(pointer("pointermove", { ...touch, x: 40 }));
+      viewport.dispatchEvent(pointer("pointerup", { ...touch, x: 40 }));
+      // No click follows a touch drag. The next tap lands on the pin, whose
+      // pointerdown never reaches the viewport's bubble listener.
+      pin.dispatchEvent(pointer("pointerdown", { ...touch, x: 40 }));
+      pin.dispatchEvent(pointer("pointerup", { ...touch, x: 40 }));
+    });
+    fireEvent.click(pin);
+    expect(tapped).toHaveBeenCalledOnce();
+  });
+
+  it("ends a press released off the viewport, or whose release was lost", () => {
+    const changed = vi.fn();
+    render(<Canvas onChange={changed} />);
+    const viewport = screen.getByRole("application");
+    act(() => {
+      viewport.dispatchEvent(pointer("pointerdown", { x: 0 }));
+      document.body.dispatchEvent(pointer("pointerup", { x: 300 }));
+    });
+    changed.mockClear();
+    act(() => {
+      viewport.dispatchEvent(pointer("pointermove", { x: 30, buttons: 0 }));
+    });
+    expect(changed).not.toHaveBeenCalled();
+    act(() => {
+      viewport.dispatchEvent(pointer("pointerdown", { x: 0 }));
+      // The release never arrived: a move with no button held ends it.
+      viewport.dispatchEvent(pointer("pointermove", { x: 30, buttons: 0 }));
+      viewport.dispatchEvent(pointer("pointermove", { x: 60, buttons: 0 }));
+    });
+    expect(changed).not.toHaveBeenCalled();
+    act(() => {
+      viewport.dispatchEvent(pointer("pointerdown", { x: 0 }));
+      viewport.dispatchEvent(pointer("pointermove", { x: 20 }));
+      viewport.dispatchEvent(pointer("pointerup", { x: 20 }));
+    });
+    expect(screen.getByTestId("content").style.transform).toBe(
+      "translate3d(20px, 0px, 0) scale(1)"
+    );
+  });
+
+  it("never starts a text selection or a native drag on the viewport", () => {
+    render(<Canvas />);
+    const viewport = screen.getByRole("application");
+    expect(viewport.style.userSelect).toBe("none");
+    const drag = new Event("dragstart", { bubbles: true, cancelable: true });
+    viewport.dispatchEvent(drag);
+    expect(drag.defaultPrevented).toBe(true);
   });
 
   it("zooms on Ctrl+wheel only, leaving a plain wheel to scroll the page", () => {
