@@ -331,7 +331,7 @@ export default async function ProjectPage({ params }: Props) {
                           The sheet as the book keeps it, No. {sampleNo(index)}.
                         </figcaption>
                       </figure>
-                      <div className="mt-8">
+                      <div className="mt-8" data-print="hide">
                         <LazyPullBench
                           name={project.name}
                           file={`ebru-${sheet.slug}.png`}

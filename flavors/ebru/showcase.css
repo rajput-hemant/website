@@ -1482,7 +1482,7 @@
   .eb-step,
   .eb-step[data-quiet] {
     min-height: 0;
-    padding-block: 1.25rem 1.5rem;
+    padding-block: 0.75rem 1rem;
     break-inside: avoid;
   }
 
@@ -1498,6 +1498,13 @@
   .eb-recipe-bath,
   .eb-recipe-stage {
     position: static;
+  }
+
+  /* On paper the bath is a plate at the head of the recipe, not a band. */
+  .eb-recipe-stage {
+    max-inline-size: 24rem;
+    margin-inline: 0;
+    padding-inline: 0;
   }
 }
 
