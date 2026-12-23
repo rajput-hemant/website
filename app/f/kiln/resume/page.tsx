@@ -24,7 +24,7 @@ export default async function ResumePage() {
   const roles = resume.experience.length;
   return (
     <Page>
-      <div className="mx-auto grid w-full max-w-[96rem] gap-x-12 gap-y-8 px-gutter pt-[clamp(1.5rem,0.8rem+2vw,3rem)] xl:grid-cols-[17rem_minmax(0,1fr)]">
+      <div className="mx-auto grid w-full max-w-[96rem] gap-x-12 gap-y-8 px-gutter pt-[clamp(1.5rem,0.8rem+2vw,3rem)] xl:grid-cols-[17rem_minmax(0,1fr)] print:block print:p-0">
         <aside
           data-print="hide"
           aria-labelledby="resume-heading"

@@ -1594,6 +1594,16 @@
     display: none !important;
   }
 
+  /*
+   * Paper is light whatever the screen's theme: a dark color-scheme on the
+   * root would paint the page margins dark with background graphics on, so
+   * print pins the light scheme, which resolves every light-dark() token.
+   */
+  :root,
+  :root[data-theme] {
+    color-scheme: light !important;
+  }
+
   html,
   body {
     background: white;
@@ -1601,8 +1611,8 @@
     color-scheme: light;
   }
 
+  /* The vitae sets its print sizes in points: body 9.25pt, nothing under 8pt. */
   html:has(.vitae) {
-    font-size: 11px;
     background: none;
   }
 
@@ -1701,6 +1711,16 @@
   /* The wheel on paper: the plate and the recipe, no controls. */
   .bench {
     display: block;
+  }
+
+  /*
+   * The 4:5 stage at the full paper width is taller than the sheet, so it
+   * split across two pages and its plate landed over the notes: on paper
+   * it is narrower and kept whole.
+   */
+  .bench-stage {
+    max-width: 12cm;
+    break-inside: avoid;
   }
 
   .bench-wire,
