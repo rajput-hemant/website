@@ -7,6 +7,7 @@ import {
   stoneItem,
 } from "@/flavors/raking/lib/garden/model";
 import type { StoneSource } from "@/flavors/raking/lib/garden/stones";
+import type { View } from "@/flavors/raking/lib/garden/view";
 import { cn, cssVars } from "@/flavors/raking/lib/utils";
 
 import { PlateDrawing } from "./plate-drawing";
@@ -28,8 +29,14 @@ export function GardenPlate({
   route,
   idPrefix = "plate",
   shape = "both",
+  view = "garden",
   className,
 }: {
+  /**
+   * Where it is seen from: the whole garden from the veranda, kneeling by
+   * the focused stone, or from the upper window looking down.
+   */
+  view?: View;
   /** Both shapes by breakpoint, or tall (4:5) at every width. */
   shape?: "both" | "tall";
   sources: readonly StoneSource[];
@@ -39,18 +46,21 @@ export function GardenPlate({
   idPrefix?: string;
   className?: string;
 }) {
-  const tall = gardenModel(sources, "tall");
+  const tall = gardenModel(sources, "tall", view, focus);
   const tallDrawing = drawGarden(tall, focus);
   const tallOnly = shape === "tall";
   // A tall-only plate reads the tall drawing's places at every width.
   const wideDrawing = tallOnly
     ? tallDrawing
-    : drawGarden(gardenModel(sources, "wide"), focus);
+    : drawGarden(gardenModel(sources, "wide", view, focus), focus);
+  // Kneeling by one stone, only that stone is named.
+  const named = (i: number) => view !== "stone" || i === focus;
   return (
     <div
       data-scene-slot
       data-scene-route={route}
-      data-scene-board={encodeBoard(sources, focus)}
+      data-scene-board={encodeBoard(sources, focus, view)}
+      data-view={view}
       className={cn(
         "rl-plate relative aspect-[4/5] w-full",
         !tallOnly && "md:aspect-[2/1]",
@@ -85,7 +95,7 @@ export function GardenPlate({
         {sources.map((source, i) => {
           const w = wideDrawing.labels[i];
           const t = tallDrawing.labels[i];
-          if (!w || !t) return null;
+          if (!w || !t || !named(i)) return null;
           return (
             <span
               key={`${i}-${source.slug}`}

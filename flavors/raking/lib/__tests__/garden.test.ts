@@ -221,8 +221,13 @@ describe("the board", () => {
     expect(back.focus).toBe(2);
     expect(back.sources.map((s) => s.slug)).toEqual(sample.map((s) => s.slug));
     expect(back.sources[0]?.stack).toBe(sample[0]?.stack);
-    expect(decodeBoard("nope")).toEqual({ sources: [], focus: -1 });
-    expect(decodeBoard(null)).toEqual({ sources: [], focus: -1 });
+    expect(back.view).toBe("garden");
+    expect(decodeBoard(encodeBoard(sample, 1, "stone")).view).toBe("stone");
+    expect(decodeBoard(encodeBoard(sample, -1, "above")).view).toBe("above");
+    const empty = { sources: [], focus: -1, view: "garden" };
+    expect(decodeBoard("nope")).toEqual(empty);
+    expect(decodeBoard(null)).toEqual(empty);
+    expect(decodeBoard('{"s":[],"f":-1,"v":"roof"}')).toEqual(empty);
     expect(decodeBoard(encodeBoard(sample, 99)).focus).toBe(-1);
     expect(itemStone(stoneItem(4))).toBe(4);
     expect(itemStone("el:1")).toBe(-1);
@@ -293,6 +298,61 @@ describe("the poster", () => {
           }
         }
       }
+    }
+  });
+
+  it("kneels by the focused stone, the stone in the middle of the plate", () => {
+    for (const shape of ["wide", "tall"] satisfies Shape[]) {
+      const model = gardenModel(sample, shape, "stone", 2);
+      const stone = model.stones[2];
+      if (!stone) throw new Error("no stone");
+      expect(model.frame).not.toBe(FRAMES[shape]);
+      const at = project(model.frame, [stone.x, stone.height * 0.38, stone.z]);
+      expect(at.x).toBeCloseTo(0.5, 2);
+      expect(at.y).toBeCloseTo(0.5, 2);
+      // Closer than the veranda: the stone is much larger on the plate.
+      const near = drawGarden(model, 2);
+      const far = drawGarden(gardenModel(sample, shape), 2);
+      const span = (d: string) => {
+        const xs = [...d.matchAll(/[ML](-?[\d.]+) /g)].map((m) => Number(m[1]));
+        return Math.max(...xs) - Math.min(...xs);
+      };
+      const own = (drawing: typeof near) =>
+        drawing.stones.find((s) => s.index === 2)?.outline ?? "";
+      expect(span(own(near))).toBeGreaterThan(span(own(far)) * 2);
+      expect(near.focus).toMatch(/^M/);
+    }
+    // No focus: the whole garden, as the veranda sees it.
+    expect(gardenModel(sample, "wide", "stone").frame).toBe(FRAMES.wide);
+  });
+
+  it("looks down from above on a bed raked in waves", () => {
+    const model = gardenModel(sample.slice(0, 3), "tall", "above");
+    expect(model.pattern).toBe("waves");
+    expect(model.frame.overhead).toBe(true);
+    expect(model.frame.forward[1]).toBeLessThan(-0.9);
+    const drawing = drawGarden(model);
+    expect(drawing.horizon).toBe(0);
+    expect(drawing.rows.length).toBeGreaterThan(10);
+    // Waves: a row's points do not keep one height across the plate.
+    const ys = [
+      ...(drawing.rows[0]?.d ?? "").matchAll(/[ML]-?[\d.]+ (-?[\d.]+)/g),
+    ].map((m) => Number(m[1]));
+    expect(Math.max(...ys) - Math.min(...ys)).toBeGreaterThan(5);
+    for (const stone of model.stones) {
+      const at = project(model.frame, [stone.x, 0, stone.z]);
+      expect(at.x).toBeGreaterThan(0);
+      expect(at.x).toBeLessThan(1);
+      expect(at.y).toBeGreaterThan(0);
+      expect(at.y).toBeLessThan(1);
+    }
+  });
+
+  it("lights every stone and casts its shadow", () => {
+    const drawing = drawGarden(gardenModel(sample, "wide"));
+    for (const stone of drawing.stones) {
+      expect(stone.cast).toMatch(/^M/);
+      expect(stone.lit.length).toBeGreaterThan(0);
     }
   });
 

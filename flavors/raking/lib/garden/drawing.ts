@@ -1,16 +1,17 @@
 import {
-  BAND,
   COLLAR,
   ellipseDistance,
   fieldDistance,
   PITCH,
-  ringCrests,
+  RINGS,
   smoothstep,
 } from "./field";
-import { groundAt, project, type Frame, type Vec3 } from "./frame";
+import { FRAMES, groundAt, project, type Frame, type Vec3 } from "./frame";
 import type { Placed } from "./layout";
+import { lightAt } from "./light";
 import type { GardenModel } from "./model";
 import { surfacePoint } from "./surface";
+import { CHEQUER, waveAt, type Pattern } from "./view";
 
 type Pt = [number, number];
 
@@ -25,6 +26,10 @@ export type StoneShape = {
   outline: string;
   /** The contact shadow on the gravel round its foot. */
   foot: string;
+  /** The shadow it casts across the gravel, away from the light. */
+  cast: string;
+  /** Its lit faces, palest last: drawn soft inside the silhouette. */
+  lit: string[];
 };
 
 /** Which way a figure's leader leaves its stone. */
@@ -51,7 +56,17 @@ export type Drawing = {
   labels: Label[];
   /** The horizon's height on the plate, 0..1 down. */
   horizon: number;
+  /** Drawing units to a screen pixel as the plate is usually shown: sets the softening. */
+  px: number;
 };
+
+/**
+ * The light the poster is drawn under: a sun behind the garden and to the
+ * right, as in the afternoon (and near where the moon stands at night), so
+ * the stones are lit on their crowns and right shoulders and throw their
+ * shadows forward and left, as the live scene does for most of the day.
+ */
+const POSTER_LIGHT = lightAt(15.5, false).dir;
 
 const r1 = (n: number) => Math.round(n * 10) / 10;
 
@@ -141,7 +156,12 @@ export function hull(points: readonly Pt[]): Pt[] {
 }
 
 /** The straight rows: one crest every pitch, broken where the rings begin. */
-function rows(model: GardenModel, width: number, height: number): Stroke[] {
+function rows(
+  model: GardenModel,
+  width: number,
+  height: number,
+  band: number
+): Stroke[] {
   const { frame, stones } = model;
   const out: Stroke[] = [];
   const left: [number, number] = [0, 0];
@@ -172,7 +192,7 @@ function rows(model: GardenModel, width: number, height: number): Stroke[] {
     let d = "";
     let open: number | null = null;
     for (let x = x0; x <= x1 + step; x += step) {
-      const inside = fieldDistance(stones, x, z) < BAND;
+      const inside = fieldDistance(stones, x, z) < band;
       if (!inside && open === null) open = x;
       if ((inside || x > x1) && open !== null) {
         const p0 = screen(frame, width, height, [open, 0, z]);
@@ -187,14 +207,187 @@ function rows(model: GardenModel, width: number, height: number): Stroke[] {
   return out;
 }
 
+type Family = {
+  /** Along the lines, and across them (unit, on the gravel). */
+  along: Pt;
+  across: Pt;
+  /** Bends a line off its straight course (waves). */
+  bend?: (t: number) => number;
+  /** Where on the gravel this family is raked (the chequer's squares). */
+  keep?: (x: number, z: number) => boolean;
+  /** Thin far lines that crowd closer than the row gap. */
+  thin: boolean;
+};
+
+const square = (v: number) => Math.floor(v / CHEQUER);
+
+function families(pattern: Pattern): Family[] {
+  if (pattern === "waves")
+    return [{ along: [1, 0], across: [0, 1], bend: waveAt, thin: true }];
+  if (pattern === "diagonal") {
+    const a = -0.75;
+    return [
+      {
+        along: [Math.cos(a), -Math.sin(a)],
+        across: [Math.sin(a), Math.cos(a)],
+        thin: true,
+      },
+    ];
+  }
+  if (pattern === "chequer")
+    return [
+      {
+        along: [1, 0],
+        across: [0, 1],
+        keep: (x, z) => (square(x) + square(z)) % 2 === 0,
+        thin: false,
+      },
+      {
+        along: [0, 1],
+        across: [1, 0],
+        keep: (x, z) => Math.abs(square(x) + square(z)) % 2 === 1,
+        thin: false,
+      },
+    ];
+  return [{ along: [1, 0], across: [0, 1], thin: true }];
+}
+
+/** The gravel the frame can see, as a box on the ground. */
+function visibleBox(frame: Frame) {
+  let x0 = Infinity;
+  let x1 = -Infinity;
+  let z0 = Infinity;
+  let z1 = -Infinity;
+  const at: [number, number] = [0, 0];
+  for (let j = 0; j <= 12; j++) {
+    for (let i = 0; i <= 12; i++) {
+      const hit = groundAt(
+        frame,
+        -0.04 + (i / 12) * 1.08,
+        -0.04 + (j / 12) * 1.08,
+        at
+      );
+      if (!hit) continue;
+      const depth = project(frame, [hit[0], 0, hit[1]]).depth;
+      if (depth > frame.fogFar * 1.05) continue;
+      x0 = Math.min(x0, hit[0]);
+      x1 = Math.max(x1, hit[0]);
+      z0 = Math.min(z0, hit[1]);
+      z1 = Math.max(z1, hit[1]);
+    }
+  }
+  return x0 <= x1 ? { x0, x1, z0, z1 } : null;
+}
+
+/**
+ * Any raking pattern from any eye: each family of parallel (or bent)
+ * lines, a crest every pitch, sampled along the gravel and broken where
+ * the rings begin, where the family stops (the chequer) or off the plate.
+ */
+function patternRows(
+  model: GardenModel,
+  width: number,
+  height: number,
+  band: number,
+  pattern: Pattern
+): Stroke[] {
+  const { frame, stones } = model;
+  const box = visibleBox(frame);
+  if (!box) return [];
+  const minGap = frame.rowGap ?? (frame.shape === "tall" ? 7.5 : 3.6);
+  const corners: Pt[] = [
+    [box.x0, box.z0],
+    [box.x1, box.z0],
+    [box.x0, box.z1],
+    [box.x1, box.z1],
+  ];
+  const step = 0.014;
+  const out: Stroke[] = [];
+  for (const family of families(pattern)) {
+    const [ax, az] = family.along;
+    const [nx, nz] = family.across;
+    const cs = corners.map(([x, z]) => x * nx + z * nz);
+    const ts = corners.map(([x, z]) => x * ax + z * az);
+    const t0 = Math.min(...ts) - 0.1;
+    const t1 = Math.max(...ts) + 0.1;
+    const reach = family.bend ? 0.06 : 0;
+    const k0 = Math.ceil((Math.min(...cs) - reach) / PITCH);
+    const k1 = Math.floor((Math.max(...cs) + reach) / PITCH);
+    // Near lines first, so thinning keeps the near ones.
+    const tx = frame.target[0] * ax + frame.target[2] * az;
+    const lines: { k: number; depth: number; mark: Pt }[] = [];
+    for (let k = k0; k <= k1; k++) {
+      const c = k * PITCH + (family.bend?.(tx) ?? 0);
+      const mx = ax * tx + nx * c;
+      const mz = az * tx + nz * c;
+      const s = project(frame, [mx, 0, mz]);
+      lines.push({ k, depth: s.depth, mark: [s.x * width, s.y * height] });
+    }
+    lines.sort((a, b) => a.depth - b.depth);
+    const kept: Pt[] = [];
+    for (const line of lines) {
+      if (line.depth <= 0) continue;
+      if (family.thin) {
+        const crowded = kept.some(
+          (p) => Math.hypot(p[0] - line.mark[0], p[1] - line.mark[1]) < minGap
+        );
+        if (crowded) continue;
+        kept.push(line.mark);
+      }
+      let d = "";
+      let run: Pt[] = [];
+      let depthSum = 0;
+      let depthN = 0;
+      const flush = () => {
+        if (run.length >= 2) d += pathOf(simplify(run, 0.35));
+        run = [];
+      };
+      for (let t = t0; t <= t1; t += step) {
+        const c = line.k * PITCH + (family.bend?.(t) ?? 0);
+        const x = ax * t + nx * c;
+        const z = az * t + nz * c;
+        const s = project(frame, [x, 0, z]);
+        const shown =
+          s.depth > 0.05 &&
+          s.depth < frame.fogFar &&
+          s.x > -0.03 &&
+          s.x < 1.03 &&
+          s.y > -0.03 &&
+          s.y < 1.03 &&
+          (family.keep?.(x, z) ?? true) &&
+          fieldDistance(stones, x, z) >= band;
+        if (!shown) {
+          flush();
+          continue;
+        }
+        run.push([s.x * width, s.y * height]);
+        depthSum += s.depth;
+        depthN += 1;
+      }
+      flush();
+      if (d && depthN)
+        out.push({
+          d,
+          opacity: Math.round(fogOf(frame, depthSum / depthN) * 100) / 100,
+        });
+    }
+  }
+  return out;
+}
+
 /**
  * Marching squares over the blended field, one pass per ring crest, the
  * segments chained into polylines through the grid edges they share.
  */
-function rings(model: GardenModel, width: number, height: number): Stroke[] {
+function rings(
+  model: GardenModel,
+  width: number,
+  height: number,
+  count: number
+): Stroke[] {
   const { frame, stones } = model;
   if (stones.length === 0) return [];
-  const pad = BAND + 0.08;
+  const pad = COLLAR + count * PITCH + 0.08;
   let minX = Infinity;
   let maxX = -Infinity;
   let minZ = Infinity;
@@ -222,7 +415,11 @@ function rings(model: GardenModel, width: number, height: number): Stroke[] {
   const at = (i: number, j: number) => field[j * nx + i] ?? 0;
 
   const out: Stroke[] = [];
-  for (const level of ringCrests()) {
+  const crests = Array.from(
+    { length: count },
+    (_, i) => COLLAR + (i + 0.5) * PITCH
+  );
+  for (const level of crests) {
     // Edge ids: horizontal edges first, then vertical.
     const hId = (i: number, j: number) => j * nx + i;
     const vId = (i: number, j: number) => nx * nz + j * nx + i;
@@ -345,6 +542,8 @@ const LAT = 10;
 
 type Silhouette = StoneShape & { hull: Pt[] };
 
+const dot3 = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+
 function stoneShape(
   stone: Placed,
   frame: Frame,
@@ -352,6 +551,7 @@ function stoneShape(
   height: number
 ): Silhouette {
   const p: [number, number, number] = [0, 0, 0];
+  const grid: Vec3[] = [];
   const pts: Pt[] = [];
   for (let la = 0; la <= LAT; la++) {
     const dy = la / LAT;
@@ -359,30 +559,95 @@ function stoneShape(
     for (let lo = 0; lo < LON; lo++) {
       const a = (lo / LON) * Math.PI * 2;
       surfacePoint(stone, Math.cos(a) * ring, dy, Math.sin(a) * ring, p);
-      pts.push(screen(frame, width, height, [p[0], Math.max(0, p[1]), p[2]]));
+      const q: Vec3 = [p[0], Math.max(0, p[1]), p[2]];
+      grid.push(q);
+      pts.push(screen(frame, width, height, q));
     }
   }
   const foot: Pt[] = [];
+  const footGround: Pt[] = [];
   for (let lo = 0; lo < 36; lo++) {
     const a = (lo / 36) * Math.PI * 2;
     const c = Math.cos(stone.angle);
     const s = Math.sin(stone.angle);
     const lx = Math.cos(a) * stone.rx * 1.14;
     const lz = Math.sin(a) * stone.rz * 1.14;
-    foot.push(
+    const gx = stone.x + c * lx - s * lz;
+    const gz = stone.z + s * lx + c * lz;
+    footGround.push([gx, gz]);
+    foot.push(screen(frame, width, height, [gx, 0, gz]));
+  }
+  const outline = hull(pts);
+
+  // Light on the faces the eye can see: sky from above, the sun direct.
+  const light = POSTER_LIGHT;
+  const at = (la: number, lo: number) =>
+    grid[Math.min(LAT, Math.max(0, la)) * LON + (((lo % LON) + LON) % LON)];
+  const shade: { pt: Pt; b: number }[] = [];
+  let brightest = 0;
+  for (let la = 0; la <= LAT; la++) {
+    for (let lo = 0; lo < LON; lo++) {
+      const here = at(la, lo);
+      const e = at(la, lo + 1);
+      const w = at(la, lo - 1);
+      const n0 = at(la + 1, lo);
+      const s0 = at(la - 1, lo);
+      const pt = pts[la * LON + lo];
+      if (!here || !e || !w || !n0 || !s0 || !pt) continue;
+      const u: Vec3 = [e[0] - w[0], e[1] - w[1], e[2] - w[2]];
+      const v: Vec3 = [n0[0] - s0[0], n0[1] - s0[1], n0[2] - s0[2]];
+      let n: Vec3 = [
+        u[1] * v[2] - u[2] * v[1],
+        u[2] * v[0] - u[0] * v[2],
+        u[0] * v[1] - u[1] * v[0],
+      ];
+      const out: Vec3 = [here[0] - stone.x, here[1], here[2] - stone.z];
+      if (dot3(n, out) < 0) n = [-n[0], -n[1], -n[2]];
+      const len = Math.hypot(n[0], n[1], n[2]);
+      if (len < 1e-9) continue;
+      n = [n[0] / len, n[1] / len, n[2] / len];
+      const toEye: Vec3 = [
+        frame.eye[0] - here[0],
+        frame.eye[1] - here[1],
+        frame.eye[2] - here[2],
+      ];
+      if (dot3(n, toEye) <= 0) continue;
+      const b = 0.3 * (0.5 + 0.5 * n[1]) + Math.max(0, dot3(n, light));
+      brightest = Math.max(brightest, b);
+      shade.push({ pt, b });
+    }
+  }
+  const lit: string[] = [];
+  for (const level of [0.38, 0.55, 0.7, 0.84, 0.94]) {
+    const cut = brightest * level;
+    const keep = shade.filter((s) => s.b >= cut).map((s) => s.pt);
+    if (keep.length >= 3) lit.push(pathOf(hull(keep), true));
+  }
+
+  // The cast shadow: every point of the stone carried down the light's
+  // line to the gravel, with the foot, as one outline.
+  const castPts: Pt[] = footGround.map(([x, z]) =>
+    screen(frame, width, height, [x, 0, z])
+  );
+  const ly = Math.max(0.12, light[1]);
+  for (const q of grid) {
+    if (q[1] <= 0.002) continue;
+    const t = q[1] / ly;
+    castPts.push(
       screen(frame, width, height, [
-        stone.x + c * lx - s * lz,
+        q[0] - light[0] * t,
         0,
-        stone.z + s * lx + c * lz,
+        q[2] - light[2] * t,
       ])
     );
   }
-  const outline = hull(pts);
   return {
     index: stone.index,
     hull: outline,
     outline: pathOf(outline, true),
     foot: pathOf(foot, true),
+    cast: pathOf(hull(castPts), true),
+    lit,
   };
 }
 
@@ -599,9 +864,32 @@ function placeLabels(
   return out.sort((a, b) => a.index - b.index);
 }
 
+/** Where the gravel meets the sky, 0..1 down the plate. */
+function horizonOf(frame: Frame): number {
+  const fx = frame.forward[0];
+  const fz = frame.forward[2];
+  const len = Math.hypot(fx, fz) || 1;
+  const far: Vec3 = [
+    frame.eye[0] + (fx / len) * 200,
+    0,
+    frame.eye[2] + (fz / len) * 200,
+  ];
+  return Math.max(0, project(frame, far).y);
+}
+
+/** Drawing units per screen pixel, by plate shape, as the plates are usually shown. */
+const PX: Record<"wide" | "tall", number> = { wide: 0.8, tall: 2.4 };
+
 /** The plate drawn from the model: the poster, the print and the picker's card. */
-export function drawGarden(model: GardenModel, focus = -1): Drawing {
+export function drawGarden(
+  model: GardenModel,
+  focus = -1,
+  px?: number
+): Drawing {
   const { frame, stones } = model;
+  const pattern = model.pattern ?? "rows";
+  const ringCount = model.rings ?? RINGS;
+  const band = COLLAR + ringCount * PITCH;
   const width = DRAWING_WIDTH;
   const height = Math.round(DRAWING_WIDTH / frame.aspect);
   const silhouettes = stones.map((s) => stoneShape(s, frame, width, height));
@@ -613,15 +901,28 @@ export function drawGarden(model: GardenModel, focus = -1): Drawing {
   return {
     width,
     height,
-    rows: rows(model, width, height),
-    rings: rings(model, width, height),
+    // The veranda's own two views keep their straight-row drawing exactly.
+    rows:
+      pattern === "rows" && frame === FRAMES[frame.shape]
+        ? rows(model, width, height, band)
+        : patternRows(model, width, height, band, pattern),
+    rings: rings(model, width, height, ringCount),
     stones: byDepth.flatMap(({ shape }) =>
       shape
-        ? [{ index: shape.index, outline: shape.outline, foot: shape.foot }]
+        ? [
+            {
+              index: shape.index,
+              outline: shape.outline,
+              foot: shape.foot,
+              cast: shape.cast,
+              lit: shape.lit,
+            },
+          ]
         : []
     ),
     focus: focused ? focusRing(focused, frame, width, height) : null,
     labels: placeLabels(silhouettes, EM[frame.shape], width, height),
-    horizon: Math.max(0, project(frame, [0, 0, -200]).y),
+    horizon: frame.overhead ? 0 : horizonOf(frame),
+    px: px ?? PX[frame.shape],
   };
 }

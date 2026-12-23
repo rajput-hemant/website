@@ -85,7 +85,12 @@ export default async function ProjectsPage() {
             renderExtra={(project, i) => {
               const stone = c.stones[i];
               return stone ? (
-                <Bay stone={stone} name={project.name} first={i === 0} />
+                <Bay
+                  stone={stone}
+                  stack={c.sources[i]?.stack ?? 0}
+                  name={project.name}
+                  first={i === 0}
+                />
               ) : null;
             }}
           />

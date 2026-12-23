@@ -26,6 +26,8 @@ export type Frame = {
   fogFar: number;
   /** Least gap between drawn rows, in drawing units; by shape when unset. */
   rowGap?: number;
+  /** Seen from high above: the gravel fills the plate to its top edge. */
+  overhead?: boolean;
 };
 
 /** The plate is wide (2:1) from 768px up and tall (4:5) below. */

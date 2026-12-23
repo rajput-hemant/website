@@ -240,11 +240,12 @@ export default async function ProjectPage({ params }: Props) {
               focus={index}
               route="project"
               idPrefix="project"
+              view="stone"
             />
             <LightDial id="project-light" className="rl-hs-plate-dial" />
             <figcaption className="mt-4 max-w-[60ch] text-sm text-soft">
-              <span className="text-ink">Stone {figureOf(index)}</span>, ringed
-              in red where it lies among the others.
+              <span className="text-ink">Stone {figureOf(index)}</span>, seen
+              close from the gravel and ringed in red, its neighbours round it.
               <span data-print="hide">
                 {" "}
                 Draw across the gravel to rake it; move the sun to light it at

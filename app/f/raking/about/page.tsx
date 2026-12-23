@@ -113,15 +113,19 @@ export default async function AboutPage() {
                 route="about"
                 idPrefix="courtyard"
                 shape="tall"
+                view="above"
               />
             </div>
             <figcaption className="mt-4 text-sm text-soft">
-              Through the side window, the garden&apos;s{" "}
+              From the upper window, looking down on the garden&apos;s{" "}
               {courtyard.length === 1
                 ? "first stone"
-                : `first ${spell(courtyard.length)} stones`}
-              .
-              <span data-print="hide"> Draw across the gravel to rake it.</span>
+                : `first ${spell(courtyard.length)} stones`}{" "}
+              in a courtyard raked in waves.
+              <span data-print="hide">
+                {" "}
+                Draw across the gravel to rake your own lines through them.
+              </span>
             </figcaption>
           </figure>
         ) : null}

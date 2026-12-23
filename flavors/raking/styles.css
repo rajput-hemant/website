@@ -232,25 +232,56 @@
     stop-color: var(--color-gravel);
   }
 
-  .rl-stop-stone {
-    stop-color: var(--color-stone);
-  }
-
-  .rl-stop-stone-lit {
-    stop-color: var(--color-stone-lit);
-  }
-
-  .rl-crest path {
+  /*
+   * The drawn gravel: every crest three times from one set of paths, a soft
+   * shade in its trough, a lit edge on its rise and the crest itself, so
+   * the rows read as low ridges in the light, as the live gravel does.
+   */
+  .rl-ridge,
+  .rl-ridge-shade,
+  .rl-ridge-lit {
     fill: none;
     stroke: var(--color-crest);
-    stroke-width: 0.9;
-    vector-effect: non-scaling-stroke;
-    opacity: 0.42;
+  }
+
+  .rl-ridge {
+    stroke-width: 0.7;
+    opacity: 0.26;
+  }
+
+  .rl-ridge-shade {
+    stroke-width: 2.6;
+    opacity: 0.2;
+  }
+
+  .rl-ridge-lit {
+    stroke: light-dark(#fbfaf5, #a9b4bf);
+    stroke-width: 1.6;
+    opacity: 0.75;
+  }
+
+  /* The stones: dark rock, lit on the crown and the sun's shoulder. */
+  .rl-stone {
+    fill: var(--color-stone);
+  }
+
+  .rl-stone-lit {
+    fill: var(--color-stone-lit);
+    opacity: 0.3;
+  }
+
+  .rl-sky {
+    fill: var(--color-ground);
+  }
+
+  .rl-cast {
+    fill: var(--color-stone);
+    opacity: 0.28;
   }
 
   .rl-foot {
     fill: var(--color-stone);
-    opacity: 0.22;
+    opacity: 0.3;
   }
 
   .rl-focus-ring {
@@ -591,8 +622,9 @@
     mask-image: none;
   }
 
-  .rl-crest path {
+  .rl-ridge {
     stroke: black;
+    opacity: 0.4;
   }
 
   .rl-tag {
@@ -651,6 +683,39 @@
 
   .print-keep {
     break-inside: avoid;
+  }
+
+  /*
+   * The handscroll on paper: the band across the head of the sheet, then
+   * the panels two abreast (the opening beside its plate, part beside
+   * part), the materials in columns, so a case study keeps to two sheets.
+   */
+  .rl-hs-track {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 1.75rem 2.25rem;
+    max-width: none;
+    padding: 0;
+  }
+
+  .rl-hs-band {
+    grid-column: 1 / -1;
+    height: 6rem;
+    margin-inline: 0;
+  }
+
+  .rl-hs-panel {
+    break-inside: avoid;
+  }
+
+  .rl-hs-materials {
+    columns: 2;
+    column-gap: 1.5rem;
+  }
+
+  .rl-hs-materials li {
+    break-inside: avoid;
+    padding-block: 0.3rem !important;
+    font-size: 0.95rem;
   }
 
   /* A section's heading stays with the first of what it heads. */
@@ -1168,6 +1233,13 @@
     transition: opacity var(--duration-ui) var(--ease-out);
   }
 
+  .rl-bay-pattern {
+    display: block;
+    margin-top: 0.15rem;
+    letter-spacing: 0.06em;
+    text-transform: none;
+  }
+
   .rl-bay[data-open] .rl-bay-form {
     opacity: 1;
     transition-delay: 260ms;
@@ -1200,11 +1272,19 @@
     touch-action: pan-y;
     outline-offset: -6px;
     -webkit-tap-highlight-color: transparent;
+    /* A press slides the paper; it never starts a selection or a drag. */
+    user-select: none;
+    -webkit-user-select: none;
   }
 
   @media (pointer: coarse) {
     .rl-screen {
       --keep: 2.75rem;
+    }
+
+    /* The label stays clear of the strip of paper left to close it by. */
+    .rl-bay-form {
+      right: 3.25rem;
     }
 
     /* Open, the pull moves to the strip that is left, the handle to close. */
@@ -1319,7 +1399,15 @@
     text-decoration-thickness: 1px;
     text-underline-offset: 0.2em;
     transition: text-decoration-color var(--duration-ui) var(--ease-out);
-    overflow-wrap: anywhere;
+    /* A name breaks between words, and inside one only if it cannot fit at all. */
+    overflow-wrap: break-word;
+  }
+
+  /* Two bays to a row on a phone: names a size down, so one word fits whole. */
+  @media (max-width: 30rem) {
+    .rl-bay-name {
+      font-size: 1.125rem;
+    }
   }
 
   .rl-bay-tagline {
@@ -2007,6 +2095,13 @@
     position: absolute;
     inset: 0 -0.9rem;
     pointer-events: none;
+  }
+
+  /* On a phone the roller's ends stay inside the page's gutter. */
+  @media (max-width: 40rem) {
+    .rl-kj-roller-track {
+      inset: 0 -0.35rem;
+    }
   }
 
   .rl-kj-roller {

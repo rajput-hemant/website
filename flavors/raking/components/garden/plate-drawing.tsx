@@ -2,9 +2,10 @@ import type { Drawing } from "@/flavors/raking/lib/garden/drawing";
 import { cn } from "@/flavors/raking/lib/utils";
 
 /**
- * The plate as a line drawing, from the same model the live scene renders:
- * the straight rows and the rings at their crests, each fading with
- * distance as the live gravel does, and the stones as filled silhouettes.
+ * The plate as a drawing, from the same model the live scene renders: the
+ * raked crests as soft ridges (a shadow under each, a lit edge over it),
+ * each fading with distance as the live gravel does, and the stones lit
+ * from the same sun as the scene's afternoon, with the shadows they cast.
  * It is the poster, the reduced-motion and no-WebGL plate, and the print.
  */
 export function PlateDrawing({
@@ -13,12 +14,14 @@ export function PlateDrawing({
   className,
 }: {
   drawing: Drawing;
-  /** Unique per page: the gradients' ids. */
+  /** Unique per page: the gradients', filters' and clips' ids. */
   id: string;
   className?: string;
 }) {
-  const { width, height, horizon } = drawing;
+  const { width, height, horizon, px } = drawing;
   const groundTop = horizon * height;
+  const ridges = `${id}-ridges`;
+  const r = (n: number) => Math.round(n * 100) / 100;
   return (
     <svg
       viewBox={`0 0 ${width} ${height}`}
@@ -40,11 +43,43 @@ export function PlateDrawing({
           <stop offset="0.45" className="rl-stop-gravel" />
           <stop offset="1" className="rl-stop-gravel" />
         </linearGradient>
-        <linearGradient id={`${id}-stone`} x1="0.15" y1="0" x2="0.85" y2="1">
-          <stop offset="0" className="rl-stop-stone-lit" />
-          <stop offset="0.6" className="rl-stop-stone" />
-        </linearGradient>
+        {/* Soft edges, sized to a screen pixel at the plate's usual size. */}
+        <filter id={`${id}-ridge`} x="-2%" y="-2%" width="104%" height="104%">
+          <feGaussianBlur stdDeviation={r(px * 0.9)} />
+        </filter>
+        <filter id={`${id}-soft`} x="-20%" y="-20%" width="140%" height="140%">
+          <feGaussianBlur stdDeviation={r(px * 5)} />
+        </filter>
+        <filter id={`${id}-cast`} x="-20%" y="-20%" width="140%" height="140%">
+          <feGaussianBlur stdDeviation={r(px * 3.4)} />
+        </filter>
+        <g id={ridges} fill="none">
+          {drawing.rows.map((row, i) => (
+            <path
+              key={`r${i}`}
+              d={row.d}
+              strokeOpacity={row.opacity}
+              vectorEffect="non-scaling-stroke"
+            />
+          ))}
+          {drawing.rings.map((ring, i) => (
+            <path
+              key={`g${i}`}
+              d={ring.d}
+              strokeOpacity={ring.opacity}
+              vectorEffect="non-scaling-stroke"
+            />
+          ))}
+        </g>
+        {drawing.stones.map((stone) => (
+          <clipPath key={stone.index} id={`${id}-clip${stone.index}`}>
+            <path d={stone.outline} />
+          </clipPath>
+        ))}
       </defs>
+      {groundTop > 0 ? (
+        <rect x="0" y="0" width={width} height={groundTop} className="rl-sky" />
+      ) : null}
       <rect
         x="0"
         y={groundTop}
@@ -52,21 +87,39 @@ export function PlateDrawing({
         height={height - groundTop}
         fill={`url(#${id}-ground)`}
       />
-      <g className="rl-crest">
-        {drawing.rows.map((row, i) => (
-          <path key={`r${i}`} d={row.d} strokeOpacity={row.opacity} />
-        ))}
-        {drawing.rings.map((ring, i) => (
-          <path key={`g${i}`} d={ring.d} strokeOpacity={ring.opacity} />
-        ))}
-      </g>
+      {/* Each crest: the trough's shade below it, its lit edge above. */}
+      <use
+        href={`#${ridges}`}
+        className="rl-ridge-shade"
+        transform={`translate(0 ${r(px * 1.3)})`}
+        filter={`url(#${id}-ridge)`}
+      />
+      <use
+        href={`#${ridges}`}
+        className="rl-ridge-lit"
+        transform={`translate(0 ${r(-px * 0.8)})`}
+        filter={`url(#${id}-ridge)`}
+      />
+      <use href={`#${ridges}`} className="rl-ridge" />
       {drawing.focus ? (
         <path d={drawing.focus} className="rl-focus-ring" />
       ) : null}
       {drawing.stones.map((stone) => (
         <g key={stone.index}>
+          <path
+            d={stone.cast}
+            className="rl-cast"
+            filter={`url(#${id}-cast)`}
+          />
           <path d={stone.foot} className="rl-foot" />
-          <path d={stone.outline} fill={`url(#${id}-stone)`} />
+          <path d={stone.outline} className="rl-stone" />
+          <g clipPath={`url(#${id}-clip${stone.index})`}>
+            <g filter={`url(#${id}-soft)`}>
+              {stone.lit.map((d, i) => (
+                <path key={i} d={d} className="rl-stone-lit" />
+              ))}
+            </g>
+          </g>
         </g>
       ))}
     </svg>

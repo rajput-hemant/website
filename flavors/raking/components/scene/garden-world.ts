@@ -4,9 +4,9 @@ import {
   MAX_STONES,
 } from "@/flavors/raking/lib/garden/field";
 import {
-  frameFor,
   groundAt,
   type Frame,
+  type Shape,
 } from "@/flavors/raking/lib/garden/frame";
 import { currentHour, subscribeHour } from "@/flavors/raking/lib/garden/hour";
 import type { Placed } from "@/flavors/raking/lib/garden/layout";
@@ -23,6 +23,7 @@ import {
   type RakeField,
 } from "@/flavors/raking/lib/garden/rake";
 import { surfacePoint } from "@/flavors/raking/lib/garden/surface";
+import { WAVE_AMP, WAVE_LENGTH } from "@/flavors/raking/lib/garden/view";
 import {
   BufferGeometry,
   Color,
@@ -100,6 +101,7 @@ uniform vec3 uGravel;
 uniform vec3 uAccent;
 uniform int uActive;
 uniform float uAmp;
+uniform vec2 uWave;
 varying vec3 vWorld;
 varying float vDepth;
 
@@ -117,7 +119,8 @@ float heightAt(vec2 p, out float dist) {
   dist = d;
   float ph = (d - COLLAR) / PITCH;
   float ring = 0.5 + 0.5 * cos(TAU * (ph - 0.5));
-  float row = 0.5 + 0.5 * cos(TAU * p.y / PITCH);
+  // Straight rows, or waves when uWave has a height (seen from above).
+  float row = 0.5 + 0.5 * cos(TAU * (p.y - uWave.x * sin(TAU * p.x / uWave.y)) / PITCH);
   float h = mix(ring, row, smoothstep(RINGS - 0.15, RINGS + 0.15, ph));
   h = mix(0.35, h, smoothstep(-0.2, 0.25, ph));
   vec2 ruv = (p - uRakeRect.xy) * uRakeRect.zw;
@@ -280,6 +283,7 @@ void main() {
 type Built = {
   /** The board and plate shape it was built for. */
   board: string;
+  shape: Shape;
   frame: Frame;
   stones: Placed[];
   gravel: Mesh<PlaneGeometry, ShaderMaterial>;
@@ -292,11 +296,13 @@ type Built = {
 function visibleGround(frame: Frame) {
   const pts: [number, number][] = [];
   const at: [number, number] = [0, 0];
+  // Seen from above the gravel reaches the plate's top edge.
+  const top = frame.overhead ? -0.05 : 0.3;
   const corners: [number, number][] = [
     [-0.05, 1.05],
     [1.05, 1.05],
-    [-0.05, 0.3],
-    [1.05, 0.3],
+    [-0.05, top],
+    [1.05, top],
   ];
   for (const [sx, sy] of corners) {
     const hit = groundAt(frame, sx, sy, at);
@@ -376,6 +382,7 @@ export function createGardenWorld() {
     uFog: { value: new Vector2(8, 18) },
     uActive: { value: -1 },
     uAmp: { value: AMPLITUDE },
+    uWave: { value: new Vector2(0, 1) },
   };
   const gravelMaterial = new ShaderMaterial({
     uniforms,
@@ -440,18 +447,35 @@ export function createGardenWorld() {
     uniforms.uActive.value = -1;
   }
 
-  function build(frame: Frame) {
+  function build(shape: Shape) {
     free();
-    const { stones } = gardenModel(board.sources, frame.shape);
-    const area = visibleGround(frame);
-    const plane = new PlaneGeometry(
-      area.wide * 2,
-      area.z1 + 1 - area.far,
-      220,
-      180
+    const { stones, frame, pattern } = gardenModel(
+      board.sources,
+      shape,
+      board.view,
+      board.focus
     );
-    plane.rotateX(-Math.PI / 2);
-    plane.translate(0, 0, (area.z1 + 1 + area.far) / 2);
+    if (pattern === "waves") uniforms.uWave.value.set(WAVE_AMP, WAVE_LENGTH);
+    else uniforms.uWave.value.set(0, 1);
+    const area = visibleGround(frame);
+    let plane: PlaneGeometry;
+    if (board.view === "garden") {
+      plane = new PlaneGeometry(
+        area.wide * 2,
+        area.z1 + 1 - area.far,
+        220,
+        180
+      );
+      plane.rotateX(-Math.PI / 2);
+      plane.translate(0, 0, (area.z1 + 1 + area.far) / 2);
+    } else {
+      // Kneeling or looking down, the eye may turn: a square round it, out
+      // to where the haze has taken the gravel, whichever way it looks.
+      const half = frame.fogFar * 1.1;
+      plane = new PlaneGeometry(half * 2, half * 2, 240, 240);
+      plane.rotateX(-Math.PI / 2);
+      plane.translate(frame.eye[0], 0, frame.eye[2]);
+    }
     const gravel = new Mesh(plane, gravelMaterial);
     gravel.frustumCulled = false;
     root.add(gravel);
@@ -510,7 +534,16 @@ export function createGardenWorld() {
       }
     }
     uniforms.uFog.value.set(frame.fogNear, frame.fogFar);
-    built = { board: boardKey, frame, stones, gravel, rocks, field, texture };
+    built = {
+      board: boardKey,
+      shape,
+      frame,
+      stones,
+      gravel,
+      rocks,
+      field,
+      texture,
+    };
   }
 
   function readStore() {
@@ -606,8 +639,9 @@ export function createGardenWorld() {
   ) {
     if (!attached || !width || !height) return;
     // Compared by reference: no string is made per frame.
-    const want = frameFor(width / height);
-    if (!built || built.board !== boardKey || built.frame !== want) build(want);
+    const shape: Shape = width >= height ? "wide" : "tall";
+    if (!built || built.board !== boardKey || built.shape !== shape)
+      build(shape);
     const b = built;
     if (!b) return;
 

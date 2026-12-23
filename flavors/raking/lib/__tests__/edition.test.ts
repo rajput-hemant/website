@@ -3,6 +3,8 @@ import { drawBand } from "@/flavors/raking/lib/garden/band";
 import {
   BAY_ASPECT,
   bayDrawing,
+  bayPattern,
+  bayRings,
   emptyBayDrawing,
 } from "@/flavors/raking/lib/garden/bay";
 import {
@@ -212,10 +214,34 @@ describe("the band of garden", () => {
 
 describe("a veranda bay", () => {
   it("frames one stone in a tall bay", () => {
-    const drawing = bayDrawing(alpha);
+    const drawing = bayDrawing(alpha, 3);
     expect(drawing.width / drawing.height).toBeCloseTo(BAY_ASPECT, 2);
     expect(drawing.stones).toHaveLength(1);
     expect(drawing.rings.length).toBeGreaterThan(0);
+    // Lit on its crown and casting a shadow, as the live stones are.
+    expect(drawing.stones[0]?.lit.length).toBeGreaterThan(0);
+    expect(drawing.stones[0]?.cast).toMatch(/^M/);
+  });
+
+  it("is its own bay: raked as the project's state asks, ringed by its tools", () => {
+    expect(bayPattern("active")).toBe("waves");
+    expect(bayPattern("wip")).toBe("diagonal");
+    expect(bayPattern("maintained")).toBe("rows");
+    expect(bayPattern("archived")).toBe("chequer");
+    expect(bayPattern("unknown")).toBe("rows");
+    expect(bayRings(0)).toBe(2);
+    expect(bayRings(4)).toBe(4);
+    expect(bayRings(12)).toBe(6);
+    const kept = bayDrawing(alpha, 3);
+    const archived = bayDrawing(beta, 3);
+    // A different form is seen from elsewhere, and the beds differ.
+    expect(archived.stones[0]?.outline).not.toBe(kept.stones[0]?.outline);
+    expect(archived.rows.map((r) => r.d).join()).not.toBe(
+      kept.rows.map((r) => r.d).join()
+    );
+    expect(bayDrawing(alpha, 6).rings.length).toBeGreaterThan(
+      bayDrawing(alpha, 2).rings.length
+    );
   });
 
   it("keeps only the rings for the empty bay", () => {

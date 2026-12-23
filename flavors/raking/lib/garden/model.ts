@@ -1,20 +1,52 @@
 import { frameFor, FRAMES, type Frame, type Shape } from "./frame";
 import { placeStones, type Placed } from "./layout";
 import { gardenStones, plausibleYear, type StoneSource } from "./stones";
+import {
+  aboveFrame,
+  isView,
+  stoneFrame,
+  type Pattern,
+  type View,
+} from "./view";
 
 export type GardenModel = {
   frame: Frame;
   /** Every stone, set, in catalogue order. */
   stones: Placed[];
+  /** How the bed beyond the rings is raked; straight rows when unset. */
+  pattern?: Pattern;
+  /** Rings round each group; RINGS when unset. */
+  rings?: number;
 };
 
-/** Everything the poster, the labels and the scene share, from the data. */
+/** How each view rakes the open gravel: waves seen from the upper window. */
+export const VIEW_PATTERN: Record<View, Pattern> = {
+  garden: "rows",
+  stone: "rows",
+  above: "waves",
+};
+
+/**
+ * Everything the poster, the labels and the scene share, from the data.
+ * The stones are always set as the veranda sees them, so a stone lies in
+ * the same place in every view; only the eye moves.
+ */
 export function gardenModel(
   sources: readonly StoneSource[],
-  shape: Shape
+  shape: Shape,
+  view: View = "garden",
+  focus = -1
 ): GardenModel {
-  const frame = FRAMES[shape];
-  return { frame, stones: placeStones(gardenStones(sources), frame) };
+  const base = FRAMES[shape];
+  const stones = placeStones(gardenStones(sources), base);
+  const focused = stones[focus];
+  const frame =
+    view === "stone" && focused
+      ? stoneFrame(base, focused, stones)
+      : view === "above" && stones.length > 0
+        ? aboveFrame(base, stones)
+        : base;
+  return { frame, stones, pattern: VIEW_PATTERN[view] };
 }
 
 export const modelForAspect = (
@@ -26,13 +58,14 @@ export const modelForAspect = (
  * What a page tells the scene (`data-scene-board`): every stone's source
  * in catalogue order, and the one this page is about (-1 for none).
  */
-export type Board = { sources: StoneSource[]; focus: number };
+export type Board = { sources: StoneSource[]; focus: number; view: View };
 
 type Row = [string, string, number | null, number, number];
 
 export function encodeBoard(
   sources: readonly StoneSource[],
-  focus = -1
+  focus = -1,
+  view: View = "garden"
 ): string {
   const rows: Row[] = sources.map((s) => [
     s.slug,
@@ -41,7 +74,7 @@ export function encodeBoard(
     s.stack,
     s.featured ? 1 : 0,
   ]);
-  return JSON.stringify({ s: rows, f: focus });
+  return JSON.stringify({ s: rows, f: focus, v: view });
 }
 
 const isRow = (row: unknown): row is Row =>
@@ -53,7 +86,7 @@ const isRow = (row: unknown): row is Row =>
   typeof row[3] === "number" &&
   typeof row[4] === "number";
 
-const EMPTY: Board = { sources: [], focus: -1 };
+const EMPTY: Board = { sources: [], focus: -1, view: "garden" };
 
 /** Reads a board back; anything malformed reads as an empty garden. */
 export function decodeBoard(board: string | null): Board {
@@ -67,6 +100,7 @@ export function decodeBoard(board: string | null): Board {
   if (typeof parsed !== "object" || parsed === null) return EMPTY;
   const rows: unknown = Reflect.get(parsed, "s");
   const focus: unknown = Reflect.get(parsed, "f");
+  const view: unknown = Reflect.get(parsed, "v");
   const sources = Array.isArray(rows)
     ? rows.filter(isRow).map(([slug, status, year, stack, featured]) => ({
         slug,
@@ -86,6 +120,7 @@ export function decodeBoard(board: string | null): Board {
       focus < sources.length
         ? focus
         : -1,
+    view: isView(view) ? view : "garden",
   };
 }
 
