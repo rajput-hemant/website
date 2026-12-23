@@ -296,6 +296,39 @@ test.describe("runout: the platter", () => {
     await expect(needle).toHaveAttribute("aria-valuetext", /reading /);
   });
 
+  test("past the last note the needle holds the run-out, and the top the lead-in", async ({
+    page,
+  }) => {
+    const many = fallbackProjects.find((p) => p.stack.length > 1);
+    test.skip(!many, "no release with two bands");
+    await gotoSettled(page, `/projects/${many?.slug ?? ""}`);
+    const needle = page.getByRole("slider", { name: "Needle" });
+    await expect(needle).toBeAttached();
+    // Down to the footer: the notes are read, so the needle is at the end.
+    await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
+    await expect.poll(async () => Number(await needle.inputValue())).toBe(1000);
+    // Page Down at the end never moves it back.
+    await needle.evaluate((el) => el.focus({ preventScroll: true }));
+    await page.keyboard.press("PageDown");
+    expect(Number(await needle.inputValue())).toBe(1000);
+    // Straight back to the top: the lead-in, not the middle of side A.
+    await page.evaluate(() => scrollTo(0, 0));
+    await expect.poll(async () => Number(await needle.inputValue())).toBe(0);
+    // The readout pairs a tool with a sentence only where it names it.
+    const head = page.locator(".needle-readout-head");
+    const line = page.locator(".needle-readout-line");
+    for (const row of await page.locator(".tracklist [data-band]").all()) {
+      await row.click();
+      const names = await page
+        .locator(".tracklist [data-named] .truncate")
+        .allInnerTexts();
+      const sentence = (await line.textContent()) ?? "";
+      for (const name of names) expect(sentence).toContain(name);
+      const text = (await head.textContent()) ?? "";
+      if (names.length === 0) expect(text).not.toContain("names");
+    }
+  });
+
   test("taking the tonearm keeps the deck where it is", async ({
     page,
     isMobile,
@@ -346,6 +379,42 @@ test.describe("runout: the platter", () => {
     await gotoSettled(page, `/projects/${first?.slug ?? ""}`);
     await expect(page.getByRole("heading", { name: "Credits" })).toBeVisible();
     await expect(page.locator(".credits dl")).toBeVisible();
+  });
+});
+
+test.describe("runout: the still is a deck too", () => {
+  test.use({ reducedMotion: "reduce" });
+  test.beforeEach(({}, testInfo) => {
+    test.skip(editionFromTestInfo(testInfo) !== "runout", "Run-out only");
+  });
+
+  test("Play and Turn over work on the drawn still", async ({ page }) => {
+    await gotoSettled(page, "/");
+    const play = page.getByRole("button", { name: "Play" });
+    const turn = page.getByRole("button", { name: /^Turn over to Side B$/ });
+    await expect(play).toBeVisible();
+    await expect(turn).toBeVisible();
+    await play.click();
+    await expect(play).toHaveAttribute("aria-pressed", "true");
+    // Reduced motion: the stylus is set down, nothing turns.
+    expect(
+      await page.evaluate(
+        () =>
+          document
+            .getAnimations()
+            .filter(
+              (a) => a instanceof CSSAnimation && a.animationName === "ro-spin"
+            ).length
+      )
+    ).toBe(0);
+    await play.click();
+    await turn.click();
+    await expect(
+      page.getByRole("button", { name: /^Turn over to Side A$/ })
+    ).toBeVisible();
+    await expect(page.locator("[data-scene-poster] .poster-swap")).toHaveCount(
+      1
+    );
   });
 });
 
@@ -470,6 +539,17 @@ test.describe("runout: the empty crate", () => {
 test.describe("runout: singles and the jukebox", () => {
   test.beforeEach(({}, testInfo) => {
     test.skip(editionFromTestInfo(testInfo) !== "runout", "Run-out only");
+  });
+
+  test("every single can be turned over", async ({ page }) => {
+    await gotoSettled(page, "/work");
+    const singles = page.locator(".single");
+    await expect(singles.locator("[data-turn]")).toHaveCount(
+      await singles.count()
+    );
+    await expect(singles.locator(".seven-disc-b")).toHaveCount(
+      await singles.count()
+    );
   });
 
   test("a single turns over to its B-side and back", async ({ page }) => {

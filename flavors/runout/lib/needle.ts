@@ -141,6 +141,71 @@ export function readingT(
 }
 
 /**
+ * Where the reading line is against the notes as a whole: -1 above the
+ * first note (not reached yet), 1 past the last one (read), 0 within.
+ * `firstTop` and `lastBottom` are the notes' edges and `line` the reading
+ * line, all in the same coordinates (px from the top of the viewport).
+ */
+export function notesEdge(
+  firstTop: number,
+  lastBottom: number,
+  line: number
+): -1 | 0 | 1 {
+  if (firstTop > line) return -1;
+  if (lastBottom <= line) return 1;
+  return 0;
+}
+
+/**
+ * The needle's place for the reader's scroll: the lead-in above the
+ * notes, the run-out past them, and in between `progress` through note
+ * `index`. Past the last note the needle never jumps back into the record.
+ */
+export function scrolledT(
+  notes: readonly NeedleNote[],
+  edge: -1 | 0 | 1,
+  index: number,
+  progress: number
+): number {
+  if (edge > 0) return 1;
+  if (edge < 0 || index < 0) return 0;
+  return readingT(notes, index, progress);
+}
+
+/** A letter or digit: a name is only found standing alone. */
+const WORD = /[\p{L}\p{N}_]/u;
+
+/**
+ * The tools of the stack a sentence names, as band indices in order. A
+ * band is only paired with a sentence that names it: matched whole, any
+ * case, so "Bun" is not found in "bundle".
+ */
+export function namedIn(
+  sentence: string,
+  bands: readonly NeedleBand[]
+): number[] {
+  const text = sentence.toLocaleLowerCase();
+  const out: number[] = [];
+  bands.forEach((band, i) => {
+    const name = band.name.trim().toLocaleLowerCase();
+    if (!name) return;
+    let from = 0;
+    for (;;) {
+      const at = text.indexOf(name, from);
+      if (at < 0) return;
+      const before = text.slice(0, at).at(-1) ?? "";
+      const after = text.at(at + name.length) ?? "";
+      if (!WORD.test(before) && !WORD.test(after)) {
+        out.push(i);
+        return;
+      }
+      from = at + 1;
+    }
+  });
+  return out;
+}
+
+/**
  * Every place the needle can be stepped to by key: each band's start and
  * each sentence's start, in order, without repeats.
  */
@@ -167,6 +232,22 @@ export function stepStop(stops: readonly number[], t: number, dir: 1 | -1) {
   const eps = 0.5 / NEEDLE_STEPS;
   if (dir > 0) return stops.find((s) => s > t + eps) ?? t;
   return stops.findLast((s) => s < t - eps) ?? t;
+}
+
+/**
+ * Page Down and Page Up: the start of the next band, or the run-out past
+ * the last; the start of the band the needle is in, or of the one before
+ * when it already sits there, or the lead-in. Never backwards on Page
+ * Down, never forwards on Page Up.
+ */
+export function pageStop(count: number, t: number, dir: 1 | -1): number {
+  if (count <= 0) return dir > 0 ? 1 : 0;
+  const eps = 0.5 / NEEDLE_STEPS;
+  const { index } = bandAt(count, t);
+  if (dir > 0) return index + 1 < count ? bandT(count, index + 1) : 1;
+  const start = bandT(count, index);
+  if (t > start + eps) return start;
+  return index > 0 ? bandT(count, index - 1) : 0;
 }
 
 /** The bands a note plays across, as "A1" or "A1 to B2". */

@@ -7,10 +7,14 @@ import {
   bandsOf,
   bandSpan,
   bandT,
+  namedIn,
   NEEDLE_STEPS,
+  notesEdge,
   notesOf,
+  pageStop,
   readingAt,
   readingT,
+  scrolledT,
   sentencesOf,
   stepStop,
   stopsOf,
@@ -126,5 +130,59 @@ describe("stepping the needle by key", () => {
     expect(stepStop(stops, stops[2] ?? 0, -1)).toBe(stops[1]);
     expect(stepStop(stops, 0, -1)).toBe(0);
     expect(stepStop(stops, 1, 1)).toBe(1);
+  });
+});
+
+describe("past the end of the notes", () => {
+  it("says where the reading line is against the notes", () => {
+    expect(notesEdge(300, 900, 200)).toBe(-1);
+    expect(notesEdge(100, 900, 200)).toBe(0);
+    expect(notesEdge(-900, 200, 200)).toBe(1);
+  });
+
+  it("holds the run-out past the last note and the lead-in above the first", () => {
+    // The section hook names note 1 finished once none is under the line;
+    // the edge wins, so the needle never jumps back into the record.
+    expect(scrolledT(notes, 1, 0, 1)).toBe(1);
+    expect(scrolledT(notes, 1, 0, 0)).toBe(1);
+    expect(scrolledT(notes, -1, 1, 0)).toBe(0);
+    expect(scrolledT(notes, -1, -1, 0)).toBe(0);
+    expect(scrolledT(notes, 0, 1, 1)).toBe(1);
+    expect(scrolledT(notes, 0, 0, 1)).toBeCloseTo(readingT(notes, 0, 1));
+  });
+});
+
+describe("pageStop", () => {
+  it("never moves backwards on Page Down, nor forwards on Page Up", () => {
+    expect(pageStop(3, 0, 1)).toBeCloseTo(1 / 3);
+    expect(pageStop(3, 0.7, 1)).toBe(1);
+    expect(pageStop(3, 1, 1)).toBe(1);
+    expect(pageStop(3, 1, -1)).toBeCloseTo(2 / 3);
+    expect(pageStop(3, 2 / 3, -1)).toBeCloseTo(1 / 3);
+    expect(pageStop(3, 0.1, -1)).toBe(0);
+    expect(pageStop(3, 0, -1)).toBe(0);
+    for (const t of [0, 0.2, 0.5, 0.9, 1]) {
+      expect(pageStop(3, t, 1)).toBeGreaterThanOrEqual(t);
+      expect(pageStop(3, t, -1)).toBeLessThanOrEqual(t);
+    }
+  });
+});
+
+describe("namedIn", () => {
+  it("pairs a band with a sentence only where the sentence names it", () => {
+    const stack = bandsOf(
+      tracksOf(["Next.js", "TypeScript", "Bun", "Tailwind CSS", "Jotai"])
+    );
+    expect(
+      namedIn(
+        "It is built with Next.js 14 and TypeScript, styled with Tailwind CSS.",
+        stack
+      ).map((i) => stack[i]?.name)
+    ).toEqual(["Next.js", "TypeScript", "Tailwind CSS"]);
+    expect(namedIn("The bundle is small.", stack)).toEqual([]);
+    expect(namedIn("Runs on bun.", stack).map((i) => stack[i]?.name)).toEqual([
+      "Bun",
+    ]);
+    expect(namedIn("Data sits in PostgreSQL.", stack)).toEqual([]);
   });
 });

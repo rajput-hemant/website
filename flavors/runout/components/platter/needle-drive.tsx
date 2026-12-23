@@ -5,9 +5,12 @@ import { dropNeedle, placeNeedle, spin } from "@/flavors/runout/lib/deck";
 import {
   bandAt,
   bandT,
+  namedIn,
   NEEDLE_STEPS,
+  notesEdge,
+  pageStop,
   readingAt,
-  readingT,
+  scrolledT,
   stepStop,
   stopsOf,
   type NeedleBand,
@@ -23,6 +26,49 @@ const FOLLOW_LOCK_MS = 1200;
 const SPIN_EVERY_MS = 250;
 /** The tonearm's whole swing, in px of drag per px of the grip's width. */
 const SWING_PER_WIDTH = 1.6;
+/** The reading line, as a fraction of the viewport from the top. */
+const LINE = 0.22;
+
+/**
+ * Where the reading line is against the notes as a whole: above the first
+ * (-1), within (0) or past the last (1). The section hook names a note
+ * even when none is under the line, so past the end or back at the top
+ * this says where the needle belongs. Measured on scroll and resize only.
+ */
+function useNotesEdge(
+  firstId: string | undefined,
+  lastId: string | undefined
+): -1 | 0 | 1 {
+  const [edge, setEdge] = React.useState<-1 | 0 | 1>(-1);
+  React.useEffect(() => {
+    const first = firstId ? document.getElementById(firstId) : null;
+    const last = lastId ? document.getElementById(lastId) : null;
+    if (!first || !last) return;
+    let frame = 0;
+    const measure = () => {
+      frame = 0;
+      setEdge(
+        notesEdge(
+          first.getBoundingClientRect().top,
+          last.getBoundingClientRect().bottom,
+          innerHeight * LINE
+        )
+      );
+    };
+    const schedule = () => {
+      if (frame === 0) frame = requestAnimationFrame(measure);
+    };
+    measure();
+    addEventListener("scroll", schedule, { passive: true });
+    addEventListener("resize", schedule, { passive: true });
+    return () => {
+      removeEventListener("scroll", schedule);
+      removeEventListener("resize", schedule);
+      if (frame !== 0) cancelAnimationFrame(frame);
+    };
+  }, [firstId, lastId]);
+  return edge;
+}
 
 const motionOn = () => document.documentElement.dataset.motion === "on";
 /** Wide, the deck stands beside the notes and stays while they scroll. */
@@ -59,10 +105,11 @@ export function NeedleDrive({
   );
   // A high line: the needle moves on once a sentence has mostly been read.
   const { index, progress } = useSectionProgress(ids, {
-    line: 0.22,
+    line: LINE,
     steps: 50,
   });
-  const scrolled = index >= 0 ? readingT(notes, index, progress) : 0;
+  const edge = useNotesEdge(ids[0], ids.at(-1));
+  const scrolled = scrolledT(notes, edge, index, progress);
   /** Where the reader set the needle by hand, until they scroll the notes again. */
   const [held, setHeld] = React.useState<number | null>(null);
   const lockUntil = React.useRef(0);
@@ -70,7 +117,7 @@ export function NeedleDrive({
   const value = Math.round(t * NEEDLE_STEPS);
 
   // A scroll of the reader's own lets go of the hand-set needle.
-  const scrollKey = `${index}:${progress}`;
+  const scrollKey = `${edge}:${index}:${progress}`;
   const lastScroll = React.useRef(scrollKey);
   React.useEffect(() => {
     if (scrollKey === lastScroll.current) return;
@@ -209,8 +256,7 @@ export function NeedleDrive({
     const key = event.key;
     if (key === "PageUp" || key === "PageDown") {
       event.preventDefault();
-      const b = bandIndex + (key === "PageDown" ? 1 : -1);
-      setHeld(bandT(bands.length, Math.min(bands.length - 1, Math.max(0, b))));
+      setHeld(pageStop(bands.length, t, key === "PageDown" ? 1 : -1));
       return;
     }
     const dir =
@@ -226,11 +272,17 @@ export function NeedleDrive({
 
   const band = bands[bandIndex];
   const note = notes[reading.note];
+  // The band is a place on the record; a tool of the stack is only named
+  // with a sentence that names it.
+  const named = namedIn(note?.sentences[reading.sentence] ?? "", bands)
+    .map((i) => bands[i]?.name)
+    .filter(Boolean);
   const valueText = [
-    band ? `${band.code}, ${band.name}` : "",
+    band ? `band ${band.code}` : "",
     note
       ? `reading ${note.title}, sentence ${reading.sentence + 1} of ${note.sentences.length}`
       : "",
+    named.length > 0 ? `names ${named.join(", ")}` : "",
   ]
     .filter(Boolean)
     .join("; ");

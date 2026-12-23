@@ -4,6 +4,7 @@ import * as React from "react";
 import { useDeck } from "@/flavors/runout/lib/deck";
 import {
   bandAt,
+  namedIn,
   readingAt,
   type NeedleBand,
   type NeedleNote,
@@ -65,6 +66,15 @@ export function NeedleReadout({
   const note = notes[reading.note];
   const sentence = note?.sentences[reading.sentence] ?? "";
   const placed = travel !== null;
+  // The record's bands are the stack, in order, and the notes run along the
+  // same travel on their own: the band under the stylus is a place, not
+  // the sentence's subject. A tool is named only with a sentence that
+  // names it, and the track list marks it there.
+  const named = React.useMemo(
+    () => namedIn(sentence, bands),
+    [sentence, bands]
+  );
+  const namedKey = named.join(",");
 
   // The notes mark the note and the sentence being read.
   React.useEffect(() => {
@@ -83,16 +93,36 @@ export function NeedleReadout({
     };
   }, [placed, note, sentence]);
 
+  React.useEffect(() => {
+    if (!placed || !namedKey) return;
+    const rows = namedKey
+      .split(",")
+      .map((i) => document.querySelector(`.tracklist [data-band="${i}"]`));
+    for (const row of rows) row?.setAttribute("data-named", "");
+    return () => {
+      for (const row of rows) row?.removeAttribute("data-named");
+    };
+  }, [placed, namedKey]);
+
   if (!note) return null;
   return (
     <div className="needle-readout" data-print="hide">
-      <p className="mono">
+      <p className="needle-readout-head mono">
         <span className="text-ink">{band?.code ?? "A1"}</span>
-        {band ? ` · ${band.name}` : ""}
-        <span className="needle-readout-of">
+        <span>
           {" "}
-          · note {reading.note + 1} of {notes.length}
+          · note {reading.note + 1}
+          <span className="needle-readout-of"> of {notes.length}</span>
         </span>
+        {named.length > 0 ? (
+          <span className="needle-readout-names">
+            {" "}
+            · names{" "}
+            <span className="text-ink">
+              {named.map((i) => bands[i]?.name).join(", ")}
+            </span>
+          </span>
+        ) : null}
       </p>
       <p className="needle-readout-line">{sentence}</p>
       <a href={`#${note.id}`} className="needle-readout-link mono">
