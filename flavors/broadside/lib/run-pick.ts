@@ -1,15 +1,56 @@
 /**
- * The run's choice (About): which plate of the fan stands lifted. A row
- * pointed at or focused shows its plate while it is held there; a tap or
- * a click on the fan picks a plate by where it lands and holds it lifted
- * until the next tap (the same plate again lays it back). Pure.
+ * The run's choice (About, and the cover's fan): which plate of the fan
+ * stands lifted and which the caption names. A row pointed at or focused,
+ * or a mouse pointing across the fan, shows its plate while it is held
+ * there; a tap or a click on the fan picks a plate by where it lands and
+ * holds it lifted until the next tap (the same plate again lays it back).
+ * After a tap the plate under the pointer stays quiet until the pointer
+ * moves on to another plate, so a click that lays a plate back is not
+ * undone by the pointer still resting on it. Pure.
  */
 import { fanPick } from "./scene/fan";
 
-export type RunChoice = { held: number | null; pointed: number | null };
+export type RunChoice = {
+  /** The plate a tap holds lifted. */
+  held: number | null;
+  /** The plate in hand: a row pointed at or focused, or the fan under a mouse. */
+  pointed: number | null;
+  /** The last plate pointed at on the fan, which the caption keeps naming after the pointer leaves. */
+  named: number | null;
+  /** The plate just tapped, which pointing ignores until the pointer reaches another. */
+  quiet: number | null;
+};
 
-/** The plate shown lifted: the row in hand, else the one held. */
+export const emptyChoice = (): RunChoice => ({
+  held: null,
+  pointed: null,
+  named: null,
+  quiet: null,
+});
+
+/** The plate shown lifted: the one in hand, else the one held. */
 export const shownOf = (c: RunChoice) => c.pointed ?? c.held;
+
+/** The plate the caption names: the one in hand, else the one held, else the last pointed at. */
+export const namedOf = (c: RunChoice) => c.pointed ?? c.held ?? c.named;
+
+/**
+ * A mouse at `x` across the fan's box (0 its left edge, 1 its right):
+ * points at the plate there, unless it is the one just tapped.
+ */
+export function pointAt(c: RunChoice, x: number, n: number): RunChoice {
+  const pick = fanPick(x * 2 - 1, n, 1);
+  if (pick === null || pick === c.quiet) return c;
+  if (pick === c.pointed) return c;
+  return { ...c, pointed: pick, named: pick, quiet: null };
+}
+
+/** The pointer has left the fan: nothing in hand, the caption keeps its name. */
+export const leaveFan = (c: RunChoice): RunChoice => ({
+  ...c,
+  pointed: null,
+  quiet: null,
+});
 
 /**
  * A tap at `x` across the fan's box (0 its left edge, 1 its right): picks
@@ -18,5 +59,10 @@ export const shownOf = (c: RunChoice) => c.pointed ?? c.held;
 export function tapAt(c: RunChoice, x: number, n: number): RunChoice {
   const pick = fanPick(x * 2 - 1, n, 1);
   if (pick === null) return c;
-  return { ...c, held: pick === c.held ? null : pick };
+  return {
+    held: pick === c.held ? null : pick,
+    pointed: null,
+    named: null,
+    quiet: pick,
+  };
 }

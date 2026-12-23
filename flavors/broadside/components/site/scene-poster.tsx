@@ -1,5 +1,5 @@
 import type * as React from "react";
-import type { Plate } from "@/flavors/broadside/lib/plates";
+import { COVER, type Plate } from "@/flavors/broadside/lib/plates";
 import {
   FAN_AIR,
   FAN_LIFT,
@@ -190,6 +190,8 @@ export function ScenePoster({
  * `.run-slot`); with motion off, or without scroll timelines, it rests
  * open. A plate pointed at, focused or picked (the run layer writes its
  * `--lift`) slides out of the fan along its own height, as in the scene.
+ * Each plate carries its number, title and sheet (`data-fan-*`), so the
+ * run layer can name it where there is no list beside the fan (the cover).
  */
 export function StackPoster({ plates }: { plates: readonly Plate[] }) {
   const shown = plates.slice(0, STACK_MAX);
@@ -228,6 +230,11 @@ export function StackPoster({ plates }: { plates: readonly Plate[] }) {
           <g
             key={plate.slug}
             data-fan-i={i}
+            data-fan-n={`Nº ${plate.n}`}
+            data-fan-title={plate.slug === COVER ? "The cover" : plate.title}
+            data-fan-href={
+              plate.slug === COVER ? undefined : `/projects/${plate.slug}`
+            }
             className="run-plate"
             style={{
               transform: `rotate(calc(var(--fan, 1) * ${(-fanAngle(i, n) * 180) / Math.PI}deg)) translateY(calc(var(--lift, 0) * ${(-lift).toFixed(1)}px))`,
