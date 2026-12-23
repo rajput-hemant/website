@@ -5,10 +5,20 @@ import { notFound } from "next/navigation";
 import { SleeveArt } from "@/flavors/runout/components/art/stage-art";
 import { ArmGrip } from "@/flavors/runout/components/platter/arm-grip";
 import { LazyNeedleDrive } from "@/flavors/runout/components/platter/lazy-needle-drive";
+import { NeedleReadout } from "@/flavors/runout/components/platter/needle-readout";
 import { Page } from "@/flavors/runout/components/site/page";
 import { Stage } from "@/flavors/runout/components/stage/stage";
 import { RichText } from "@/flavors/runout/components/ui/rich-text";
 import { boardOf, getCatalogue } from "@/flavors/runout/lib/catalogue";
+import {
+  bandAt,
+  bandsOf,
+  bandSpan,
+  bandT,
+  notesOf,
+  readingAt,
+  readingT,
+} from "@/flavors/runout/lib/needle";
 import {
   allTracks,
   sideName,
@@ -33,12 +43,13 @@ export async function generateMetadata({
 const SIDES: Side[] = ["A", "B"];
 
 /**
- * One release on the platter. The sleeve notes (the case study) are cut as
- * a record: each section is a track, side A the first half and side B the
- * rest, and the record on the turntable carries one band per track. Reading
- * a section puts the needle on its band; scrolling turns the record; the
- * track list (and the record itself, by drag) drops the needle on a track
- * to jump there. The credits are the facts, the personnel the stack.
+ * One release on the platter. The record is the same one the sleeve, the
+ * crate and Home show: one band per item of the stack, side A the first
+ * half. The sleeve notes (the case study) are laid along the needle's
+ * travel across those bands, sentence by sentence (lib/needle.ts), so
+ * taking the tonearm, the track list or the needle range plays through
+ * them, and reading them moves the needle. The credits are the facts, the
+ * personnel the stack.
  */
 export default async function ReleasePage({
   params,
@@ -55,22 +66,30 @@ export default async function ReleasePage({
   const sections = projectSections(project);
   const figures = projectFigures(project);
   const tracks = sectionTracks(sections);
-  const plain = (side: Side) =>
-    tracks[side].map(({ code, name }) => ({ code, side, name }));
-  const board = boardOf(
-    [{ ...release, tracks: { A: plain("A"), B: plain("B") } }],
-    0,
-    site.name,
-    site.initials
-  );
+  const notes = notesOf(sections);
+  const bands = bandsOf(release.tracks);
+  const board = boardOf([release], 0, site.name, site.initials);
   const thumbs = boardOf(releases, 0, site.name, site.initials).releases;
   const prevThumb = thumbs[index - 1];
   const nextThumb = thumbs[index + 1];
   const personnel = allTracks(release);
-  const running = [...tracks.A, ...tracks.B].reduce(
-    (sum, t) => sum + t.seconds,
-    0
-  );
+  const notesTracks = [...tracks.A, ...tracks.B];
+  const running = notesTracks.reduce((sum, t) => sum + t.seconds, 0);
+  // The needle has somewhere to go with two bands, or one band and two sentences.
+  const playable =
+    bands.length > 1 ||
+    (bands.length === 1 &&
+      notes.reduce((sum, n) => sum + n.sentences.length, 0) > 1);
+  // The note each band opens on, for the track list's links without script.
+  const bandNote = (i: number) =>
+    notes[readingAt(notes, bandT(bands.length, i)).note]?.id ?? notes[0]?.id;
+  // The notes, grouped by the side of the record they start on.
+  const noteSide = (i: number): Side =>
+    bands[bandAt(bands.length, readingT(notes, i, 0)).index]?.side ?? "A";
+  const sideGroups = SIDES.map((side) => ({
+    side,
+    notes: notesTracks.filter((_, i) => noteSide(i) === side),
+  }));
 
   const links = [
     { label: "Open it live", href: safeHref(project.live) },
@@ -105,38 +124,43 @@ export default async function ReleasePage({
             </header>
             <div className="platter-deck">
               <Stage route="project" board={board}>
-                {tracks.A.length + tracks.B.length > 1 ? <ArmGrip /> : null}
+                {playable ? <ArmGrip /> : null}
               </Stage>
+              {playable ? <NeedleReadout bands={bands} notes={notes} /> : null}
               <nav aria-label="Tracks" className="tracklist" data-print="hide">
                 {SIDES.map((side) =>
-                  tracks[side].length > 0 ? (
+                  release.tracks[side].length > 0 ? (
                     <div key={side}>
                       <p className="tracklist-side mono">{sideName(side)}</p>
                       <ol>
-                        {tracks[side].map((track) => (
-                          <li key={track.code}>
-                            <a
-                              href={`#${track.id}`}
-                              data-scene-item={bandItem(track.code)}
-                              className="track-row"
-                            >
-                              <span className="mono">{track.code}</span>
-                              <span className="truncate">{track.name}</span>
-                              <span className="mono">{track.time}</span>
-                            </a>
-                          </li>
-                        ))}
+                        {release.tracks[side].map((track) => {
+                          const i = bands.findIndex(
+                            (b) => b.code === track.code
+                          );
+                          return (
+                            <li key={track.code}>
+                              <a
+                                href={`#${bandNote(i) ?? "credits-heading"}`}
+                                data-scene-item={bandItem(track.code)}
+                                data-band={i}
+                                className="track-row"
+                              >
+                                <span className="mono">{track.code}</span>
+                                <span className="truncate">{track.name}</span>
+                              </a>
+                            </li>
+                          );
+                        })}
                       </ol>
                     </div>
                   ) : null
                 )}
-                {tracks.A.length + tracks.B.length > 1 ? (
+                {playable ? (
                   // The needle's row is reserved here, so it mounts after idle without moving the notes.
                   <div className="needle-slot">
                     <LazyNeedleDrive
-                      tracks={[...tracks.A, ...tracks.B].map(
-                        ({ code, side, id, name }) => ({ code, side, id, name })
-                      )}
+                      bands={bands}
+                      notes={notes}
                       surfaceSelector="[data-needle-surface]"
                     />
                   </div>
@@ -185,14 +209,16 @@ export default async function ReleasePage({
               </figure>
             ) : null}
 
-            {SIDES.map((side) =>
-              tracks[side].length > 0 ? (
+            {sideGroups.map(({ side, notes: group }) =>
+              group.length > 0 ? (
                 <div key={side} className="notes-side" data-side={side}>
                   <p aria-hidden className="notes-side-mark">
                     {side}
                   </p>
-                  {tracks[side].map((track) => {
+                  {group.map((track) => {
+                    const i = notesTracks.indexOf(track);
                     const section = sections.find((s) => s.id === track.id);
+                    const span = bandSpan(notes, bands, i);
                     return section ? (
                       <section
                         key={track.id}
@@ -202,7 +228,11 @@ export default async function ReleasePage({
                       >
                         <h3 id={`${track.id}-h`} className="track-head">
                           <span className="mono">
-                            <span className="text-ink">{track.code}</span> ·{" "}
+                            {span ? (
+                              <>
+                                <span className="text-ink">{span}</span> ·{" "}
+                              </>
+                            ) : null}
                             {track.time}
                           </span>
                           {track.heading ? (
@@ -210,7 +240,7 @@ export default async function ReleasePage({
                               {track.heading}
                             </span>
                           ) : (
-                            <span className="sr-only">Track {track.code}</span>
+                            <span className="sr-only">Note {i + 1}</span>
                           )}
                         </h3>
                         <RichText value={section.body} className="track-body" />

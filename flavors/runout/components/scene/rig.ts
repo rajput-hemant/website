@@ -4,7 +4,7 @@ import {
   setPlaying,
   SPIN_MS,
 } from "@/flavors/runout/lib/deck";
-import { RECORD, type Side } from "@/flavors/runout/lib/release";
+import { RECORD, stylusDepth, type Side } from "@/flavors/runout/lib/release";
 import {
   armYaw,
   bandCodeOf,
@@ -568,7 +568,7 @@ export function createRig(options: {
       const bands = shownPressed.bands[side];
       const inner = bands[needleBand * 4] ?? RECORD.programInner;
       const outer = bands[needleBand * 4 + 1] ?? RECORD.programOuter;
-      reachTarget = R * (inner + (outer - inner) * 0.7);
+      reachTarget = R * (outer - (outer - inner) * stylusDepth(deck.at));
     }
     if (slide < 0.98 || flipT >= 0) reachTarget = platterR * 1.12;
     armR = motion ? approach(armR, reachTarget, 5, dt) : reachTarget;

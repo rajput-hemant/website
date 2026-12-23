@@ -16,14 +16,26 @@ export type Deck = {
    * On a release page the section being read sets it.
    */
   needle: string | null;
+  /** How far into the needle's band the stylus sits, 0 at its outer edge to 1 at its inner. */
+  at: number;
+  /**
+   * Where the needle is on the release's whole travel, 0 (side A's lead-in)
+   * to 1 (the last run-out), or null with the arm on its rest.
+   */
+  travel: number | null;
   /** When the reader last scrolled the sleeve notes (performance.now ms): the record turns for a while after. */
   spunAt: number;
 };
+
+/** Where in its band the stylus sits when only the track is known. */
+export const NEEDLE_AT = 0.3;
 
 export const deckStore = createStore<Deck>()(() => ({
   playing: false,
   side: "A",
   needle: null,
+  at: NEEDLE_AT,
+  travel: null,
   spunAt: Number.NEGATIVE_INFINITY,
 }));
 
@@ -37,12 +49,41 @@ export const resetDeck = () =>
     playing: false,
     side: "A",
     needle: null,
+    at: NEEDLE_AT,
+    travel: null,
     spunAt: Number.NEGATIVE_INFINITY,
   });
 
 /** Drops the needle on a track, turning the record over first if it is on the other side. */
 export const dropNeedle = (code: string | null, side?: Side) =>
-  deckStore.setState(side ? { needle: code, side } : { needle: code });
+  deckStore.setState(
+    side
+      ? { needle: code, side, at: NEEDLE_AT, travel: null }
+      : { needle: code, at: NEEDLE_AT, travel: null }
+  );
+
+/**
+ * Sets the needle down anywhere on the release's travel: on band `code`
+ * of `side`, `at` of the way into it, `travel` along the whole record.
+ * Writes nothing when nothing changed, so a still pointer wakes no one.
+ */
+export function placeNeedle(
+  code: string,
+  side: Side,
+  at: number,
+  travel: number
+) {
+  const deck = deckStore.getState();
+  if (
+    deck.needle === code &&
+    deck.side === side &&
+    deck.at === at &&
+    deck.travel === travel
+  ) {
+    return;
+  }
+  deckStore.setState({ needle: code, side, at, travel });
+}
 
 /** The reader moved through the notes: the record turns a little longer. */
 export const spin = (now: number) => deckStore.setState({ spunAt: now });

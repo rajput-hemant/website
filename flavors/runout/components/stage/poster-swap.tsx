@@ -35,6 +35,7 @@ export function PosterSwap({ slot }: { slot: HTMLElement }) {
   const [shown, setShown] = React.useState<StageRelease | null>(null);
   const side = useDeck((deck) => deck.side);
   const needle = useDeck((deck) => deck.needle);
+  const at = useDeck((deck) => deck.at);
   const moved = side !== "A" || needle !== null;
   const drawn = shown ?? (moved ? releases[board?.current ?? 0] : undefined);
   const drawnKey = React.useRef(releases[board?.current ?? 0]?.key);
@@ -79,6 +80,7 @@ export function PosterSwap({ slot }: { slot: HTMLElement }) {
       spec={drawn}
       side={side}
       needle={needle}
+      at={at}
       className="poster-swap absolute inset-0 size-full"
       style={{ transform: tilt }}
     />,

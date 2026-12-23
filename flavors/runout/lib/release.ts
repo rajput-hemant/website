@@ -131,6 +131,15 @@ export const RECORD = {
   maxBands: 12,
 };
 
+/**
+ * Where on a band's width the stylus sits for `at` (0..1 into the band):
+ * a fraction from its outer edge, kept clear of the land either side.
+ */
+export function stylusDepth(at: number): number {
+  const a = Number.isFinite(at) ? Math.min(1, Math.max(0, at)) : 0;
+  return 0.08 + 0.84 * a;
+}
+
 /** The stack as clean, distinct names: empty or blank items are dropped. */
 export function cleanStack(stack: unknown): string[] {
   if (!Array.isArray(stack)) return [];

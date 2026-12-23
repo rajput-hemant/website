@@ -5,7 +5,13 @@ import {
   sleeveArt,
   type ArtSpec,
 } from "@/flavors/runout/lib/art";
-import { bandsFor, RECORD, type Side } from "@/flavors/runout/lib/release";
+import { NEEDLE_AT } from "@/flavors/runout/lib/deck";
+import {
+  bandsFor,
+  RECORD,
+  stylusDepth,
+  type Side,
+} from "@/flavors/runout/lib/release";
 import {
   armYaw,
   DECK,
@@ -101,12 +107,15 @@ export function StageShapes({
   side = "A",
   empty = false,
   needle = null,
+  at = NEEDLE_AT,
 }: {
   spec: ArtSpec;
   side?: Side;
   empty?: boolean;
   /** The track the stylus sits on ("A2"), as the live arm sets it; else over the run-out. */
   needle?: string | null;
+  /** How far into that band, 0 at its outer edge. */
+  at?: number;
 }) {
   const sleeve = sleeveArt(spec);
   const bands = bandsFor(spec.tracks[side], spec.seed);
@@ -128,7 +137,7 @@ export function StageShapes({
   const yaw = armYaw(
     STAGE.record.r *
       (band
-        ? band.inner + (band.outer - band.inner) * 0.7
+        ? band.outer - (band.outer - band.inner) * stylusDepth(at)
         : RECORD.programInner + 0.02)
   );
   const pivot = { x: LIGHT_PIVOT.x * K, y: LIGHT_PIVOT.z * K };
@@ -274,6 +283,7 @@ export function StageArt({
   side = "A",
   empty = false,
   needle = null,
+  at = NEEDLE_AT,
   className,
   style,
 }: {
@@ -281,6 +291,7 @@ export function StageArt({
   side?: Side;
   empty?: boolean;
   needle?: string | null;
+  at?: number;
   className?: string;
   style?: React.CSSProperties;
 }) {
@@ -293,7 +304,13 @@ export function StageArt({
       className={className}
       style={style}
     >
-      <StageShapes spec={spec} side={side} empty={empty} needle={needle} />
+      <StageShapes
+        spec={spec}
+        side={side}
+        empty={empty}
+        needle={needle}
+        at={at}
+      />
     </svg>
   );
 }

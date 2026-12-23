@@ -17,7 +17,8 @@ const PAST = 0.05;
  * lifts it to the arm's height). It is a square centred on the pivot,
  * clipped to the sector, so a drag that turns about its centre turns
  * about the pivot. The needle control attaches to it and marks it
- * `data-armed`; until then, or with a single track, it takes no pointer.
+ * `data-armed`; until then it takes no pointer, and a release with
+ * nowhere for the needle to go renders none.
  */
 export function ArmGrip() {
   const { box } = STAGE;
