@@ -1,3 +1,4 @@
+import { kick } from "@/lib/scene/clock";
 import { input } from "@/lib/scene/store";
 
 type ProbeState = {
@@ -69,6 +70,9 @@ export function bindProbe(host: HTMLElement): () => void {
     probe.inside = false;
     touchDown = false;
     input.movedAt = performance.now();
+    // Leaving the window from the plate sends no pointermove to wake the
+    // sleeping clock, and the chamber has to drift back to centre.
+    kick();
   };
   host.style.touchAction = "pan-y";
   host.addEventListener("pointermove", move, { passive: true });
