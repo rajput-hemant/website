@@ -9,7 +9,11 @@ import { markPointerOpen } from "./open-source";
 
 const preloadDialog = () => void import("./command-dialog");
 
-/** Opens ⌘K. Hovering or focusing it warms the dialog's chunk. */
+/**
+ * Opens ⌘K. Hovering or focusing it warms the dialog's chunk. The key
+ * hint shows only with a keyboard's pointer on a wide window; on touch or
+ * a phone-width window it is the search glyph.
+ */
 export function CommandTrigger() {
   const commandTrigger = useCommandTrigger();
   return (
@@ -31,12 +35,12 @@ export function CommandTrigger() {
       <svg
         aria-hidden
         viewBox="0 0 16 16"
-        className="size-4 fill-none stroke-current stroke-[1.6] fine:hidden"
+        className="size-4 fill-none stroke-current stroke-[1.6] sm:fine:hidden"
       >
         <circle cx="7" cy="7" r="4.5" />
         <path d="M10.5 10.5 14 14" />
       </svg>
-      <Kbd aria-hidden className="hidden fine:inline-flex">
+      <Kbd aria-hidden className="hidden sm:fine:inline-flex">
         <ShortcutLabel />
       </Kbd>
     </button>

@@ -16,7 +16,7 @@ const HEAD = 170;
 /** A figure set at the top of a part. */
 const FIGURE = 620;
 
-/** One row of the tools (two to a row), and the line under them. */
+/** One row of the tools (a tool to a row, with the plates it was also on), and the line under them. */
 const TOOL_ROW = 70;
 const TOOLS_NOTE = 160;
 
@@ -24,9 +24,9 @@ const TOOLS_NOTE = 160;
 export const sectionCost = (chars: number, figure = false) =>
   HEAD + chars + (figure ? FIGURE : 0);
 
-/** What the instruments cost: their heading, a row per two tools, the note. */
+/** What the instruments cost: their heading, a row per tool, the note. */
 export const toolsCost = (tools: number) =>
-  HEAD + Math.ceil(Math.max(1, tools) / 2) * TOOL_ROW + TOOLS_NOTE;
+  HEAD + Math.max(1, Math.floor(tools)) * TOOL_ROW + TOOLS_NOTE;
 
 /**
  * Binds parts onto leaves in order: a part joins the leaf before it when

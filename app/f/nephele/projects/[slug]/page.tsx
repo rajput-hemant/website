@@ -37,6 +37,7 @@ import {
   sectionCost,
   toolsCost,
 } from "@/flavors/nephele/lib/leaves";
+import { platesFor } from "@/flavors/nephele/lib/station";
 
 import { orderProjectsForCatalog } from "@/lib/data/project-order";
 import {
@@ -220,9 +221,22 @@ export default async function ProjectPage({ params }: Props) {
         <>
           {project.stack.length > 0 ? (
             <ul className="nf-leaf-stack">
-              {project.stack.map((item) => (
-                <li key={item}>{item}</li>
-              ))}
+              {project.stack.map((item) => {
+                // The other plates the same instrument was used on.
+                const also = platesFor(item, c.projects)
+                  .filter((p) => p.slug !== project.slug)
+                  .map((p) => plateOf(c.projects.indexOf(p)));
+                return (
+                  <li key={item}>
+                    <span>{item}</span>
+                    <span className="nf-leaf-also label">
+                      {also.length > 0
+                        ? `Also Pl. ${also.join(", ")}`
+                        : "This plate only"}
+                    </span>
+                  </li>
+                );
+              })}
             </ul>
           ) : (
             <p className="text-soft">No tools named.</p>

@@ -10,7 +10,7 @@ import { ThemeToggle } from "./theme-toggle";
 /**
  * A quiet band across the top: the name, the four primary pages, then
  * Resume, search, the light and Customize. Below lg the nav takes its own
- * row.
+ * row; on a phone the light is its glyph alone.
  */
 export async function SiteHeader() {
   const site = await getSiteIdentity();
@@ -46,7 +46,7 @@ export async function SiteHeader() {
             Resume
           </Link>
           <CommandTrigger />
-          <ThemeToggle className="max-sm:hidden" />
+          <ThemeToggle />
           <CustomizeTrigger />
         </div>
       </div>
