@@ -4,13 +4,18 @@ import type {
 } from "@/flavors/fiducial/lib/chamber/drawing";
 import { cn } from "@/flavors/fiducial/lib/utils";
 
-/** Bubble spacing and size by how hard the particle ionises the liquid. */
+/**
+ * Bubble spacing and size by how hard the particle ionises the liquid. The
+ * caps are round, so each short dash is a bead as wide as the stroke and
+ * the gap left open is the gap less the width: separate beads, as the live
+ * shader draws them, not a solid line.
+ */
 function bubbles(t: DrawnTrack): { width: number; dash: string } {
   if (t.kind === "fiducial") return { width: 1.1, dash: "none" };
-  if (t.kind === "beam") return { width: 1, dash: "0.9 1.5" };
-  if (t.ion > 0.12) return { width: 1.55, dash: "1.1 0.9" };
-  if (t.ion > 0.05) return { width: 1.3, dash: "0.9 1.2" };
-  return { width: 1.15, dash: "0.8 1.5" };
+  if (t.kind === "beam") return { width: 0.9, dash: "0.15 1.9" };
+  if (t.ion > 0.12) return { width: 1.45, dash: "0.5 1.4" };
+  if (t.ion > 0.05) return { width: 1.1, dash: "0.2 1.7" };
+  return { width: 1, dash: "0.15 1.9" };
 }
 
 const depthOpacity = (depth: number) =>

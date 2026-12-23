@@ -346,3 +346,74 @@ test.describe("fiducial: the inner pages", () => {
     ).toBeVisible();
   });
 });
+
+test.describe("fiducial: paper, hosts and keys", () => {
+  test.beforeEach(({}, testInfo) => {
+    test.skip(editionFromTestInfo(testInfo) !== "fiducial", "Fiducial only");
+  });
+
+  test("0 shows the whole plate, as the button does", async ({ page }) => {
+    await gotoSettled(page, "/projects");
+    const viewport = page.getByRole("group", { name: /Scanning table/ });
+    const zoom = page.locator(".fd-table-readout");
+    await viewport.focus();
+    await page.keyboard.press("+");
+    await expect(zoom).not.toContainText("×1.0");
+    await page.keyboard.press("0");
+    await expect(zoom).toContainText("×1.0");
+  });
+
+  test("the resume never shows a local host", async ({ page }) => {
+    await gotoSettled(page, "/resume");
+    await expect(page.locator("main")).not.toContainText("localhost");
+  });
+
+  test("the resume prints on one A4 sheet, nothing under 8pt", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "one print check is enough");
+    await gotoSettled(page, "/resume");
+    await page.emulateMedia({ media: "print" });
+    const pdf = await page.pdf({ preferCSSPageSize: true });
+    const pages = pdf.toString("latin1").match(/\/Type\s*\/Page[^s]/g) ?? [];
+    expect(pages).toHaveLength(1);
+    const sizes = await page.locator(".fd-sheet").evaluate((sheet) => {
+      const all: number[] = [];
+      const body: number[] = [];
+      const walker = document.createTreeWalker(sheet, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        const el = node.parentElement;
+        if (!el || !node.textContent?.trim()) continue;
+        if (el.getClientRects().length === 0) continue;
+        const size = parseFloat(getComputedStyle(el).fontSize);
+        all.push(size);
+        if (el.closest("dd, ul.list-disc > li")) body.push(size);
+      }
+      return { min: Math.min(...all), body: Math.min(...body) };
+    });
+    expect(sizes.min).toBeGreaterThanOrEqual(10.66);
+    expect(sizes.body).toBeGreaterThanOrEqual(12);
+  });
+
+  test("a project prints its labels once, on two pages", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "one print check is enough");
+    await gotoSettled(page, `/projects/${featured?.slug ?? ""}`);
+    await page.emulateMedia({ media: "print" });
+    await expect(page.locator(".fd-recon-tips")).toBeHidden();
+    const pdf = await page.pdf({ preferCSSPageSize: true });
+    const pages = pdf.toString("latin1").match(/\/Type\s*\/Page[^s]/g) ?? [];
+    expect(pages.length).toBeLessThanOrEqual(2);
+  });
+
+  test("an internal link opens no preview card", async ({ page, hasTouch }) => {
+    test.skip(hasTouch, "fine pointer only");
+    await gotoSettled(page, "/lab");
+    await page.locator("main a[href^='/']").first().hover();
+    await page.waitForTimeout(900);
+    await expect(page.locator("[data-link-preview]")).toHaveCount(0);
+  });
+});

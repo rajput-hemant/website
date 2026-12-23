@@ -382,6 +382,13 @@ export function TableStage({
             return;
           }
           if (event.target === event.currentTarget) stop();
+          // 0 shows the whole plate, as the button does: the shared reset
+          // would return to the hook's first transform instead.
+          if (event.key === "0" && event.target === event.currentTarget) {
+            event.preventDefault();
+            pz.set({ scale: minScale });
+            return;
+          }
           pz.viewportProps.onKeyDown(event);
         }}
         onClick={(event) => {
@@ -428,10 +435,13 @@ export function TableStage({
 
       <p aria-hidden className="fd-table-hint">
         <span>Drag to move</span>
-        <span>
+        {/* Keys and the wheel for a mouse and keyboard; a pinch and a tap for a finger. */}
+        <span className="fd-hint-fine">
           <kbd>Ctrl</kbd> + wheel, <kbd>+</kbd> <kbd>−</kbd> to zoom
         </span>
-        <span>Click a figure to fly to it</span>
+        <span className="fd-hint-touch">Pinch to zoom</span>
+        <span className="fd-hint-fine">Click a figure to fly to it</span>
+        <span className="fd-hint-touch">Tap a figure to fly to it</span>
       </p>
       <div className="fd-table-bar">
         <p className="fd-table-readout" aria-hidden>

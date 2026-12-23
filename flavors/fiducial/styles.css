@@ -1254,6 +1254,16 @@
     -webkit-user-select: none;
   }
 
+  /* Narrow: a window as tall as the plate opens magnified (x1.6 of the
+     whole plate, see table-stage.tsx), so the plate fills it with no black
+     bands above and below; the whole plate is then a strip across it. */
+  @media (max-width: 40rem) {
+    .fd-table-viewport {
+      height: auto;
+      aspect-ratio: 5 / 4;
+    }
+  }
+
   /* Wide: the table runs the height of the log beside it, so the plate,
      opened magnified, fills it and nothing under it is dead. */
   @media (min-width: 64rem) {
@@ -1311,14 +1321,16 @@
     transition: transform 520ms var(--ease-out);
   }
 
+  /* The three cameras stand apart: view 1 high on the left, looking down
+     across the chamber; view 3 low on the right, looking up into it. */
   [data-view="1"] .fd-depth-stage {
     --turn-y: 24deg;
-    --turn-x: 6deg;
+    --turn-x: 14deg;
   }
 
   [data-view="3"] .fd-depth-stage {
-    --turn-y: -24deg;
-    --turn-x: 6deg;
+    --turn-y: -20deg;
+    --turn-x: -10deg;
   }
 
   .fd-layer {
@@ -1463,9 +1475,18 @@
     font: inherit;
   }
 
-  @media (pointer: coarse) {
-    .fd-table-hint {
+  /* A finger gets the touch hints, a mouse and keyboard the keys. */
+  .fd-hint-touch {
+    display: none;
+  }
+
+  @media (pointer: coarse), (hover: none) {
+    .fd-hint-fine {
       display: none;
+    }
+
+    .fd-hint-touch {
+      display: inline;
     }
   }
 
@@ -2550,6 +2571,25 @@
 
   .fd-readout {
     break-inside: avoid;
+    padding-block: 0.6rem 0.8rem;
+  }
+
+  /* The drawing carries its own labels; the live scene's would print twice. */
+  .fd-recon-tips {
+    display: none !important;
+  }
+
+  .fd-readout-text {
+    margin-top: 0.6rem;
+  }
+
+  .fd-readouts {
+    padding-top: 0.5rem;
+  }
+
+  /* Paper keeps every label at 8pt or more. */
+  .fd-sheet-fields dt {
+    font-size: 8pt;
   }
 }
 
