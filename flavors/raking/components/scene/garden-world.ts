@@ -51,7 +51,10 @@ import { kick, motionOn, settle } from "@/lib/scene/clock";
 import { tokenColor, watchTheme } from "@/lib/scene/colors";
 import { sceneStore } from "@/lib/scene/store";
 
-import { rake } from "./pointer";
+import { rake, setRaking } from "./pointer";
+
+/** How long after its last change a stroke still holds the sampler, ms. */
+const STROKE_HOLD_MS = 400;
 
 /** Crest height of the raked rows, metres. */
 const AMPLITUDE = 0.011;
@@ -409,6 +412,10 @@ export function createGardenWorld() {
   let hasLast = false;
   let dark = false;
   let dirty = false;
+  /** performance.now() of the last stroke that changed the map. */
+  let rakedAt = -Infinity;
+  /** performance.now() of the last settling frame, 0 once the map is clear. */
+  let lastFrameAt = 0;
   const ground: [number, number] = [0, 0];
   const prevGround: [number, number] = [0, 0];
 
@@ -590,6 +597,9 @@ export function createGardenWorld() {
     boardKey = "";
     hoveredStone = -1;
     hasLast = false;
+    rakedAt = -Infinity;
+    lastFrameAt = 0;
+    setRaking(false);
     settle(false);
   }
 
@@ -658,11 +668,26 @@ export function createGardenWorld() {
       sceneStore.setState({ active: shown >= 0 ? stoneItem(shown) : null });
     }
 
+    const now = performance.now();
     const raked = rakeTo(b);
-    const fresh = b.field.settle(Math.min(dt, 1 / 20));
+    if (raked) rakedAt = now;
+    // The gravel settles by the wall clock, not by frames: on a device
+    // that draws slowly a stroke still clears in seconds, so its frames
+    // end too. Capped, so a page coming back from the background does not
+    // lose a fresh stroke at once.
+    const wall = lastFrameAt ? (now - lastFrameAt) / 1000 : dt;
+    lastFrameAt = now;
+    const fresh = b.field.settle(Math.min(Math.max(dt, wall), 0.25));
     // One more upload after the map clears, so the last trace goes too.
     if (raked || fresh || dirty) b.texture.needsUpdate = true;
     dirty = raked || fresh;
+    // The sampler is held only while the rake is moving: the stroke's own
+    // burst of uploads is the gesture's cost, but a device too slow to
+    // draw the settling gravel is stepped down as before (and its drawn
+    // plate takes the rake from there).
+    setRaking(rake.pressed || now - rakedAt < STROKE_HOLD_MS);
+
+    if (!fresh) lastFrameAt = 0;
     settle(fresh);
   }
 

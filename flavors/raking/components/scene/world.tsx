@@ -5,6 +5,7 @@ import { PerspectiveCamera } from "three";
 import { SceneMonitor } from "@/components/semantic/scene/scene-monitor";
 
 import { createGardenWorld } from "./garden-world";
+import { isRaking, onRaking } from "./pointer";
 
 /**
  * The garden, drawn in the plate's slot. Subscriptions attach on mount and
@@ -12,6 +13,10 @@ import { createGardenWorld } from "./garden-world";
  */
 export function World() {
   const [world] = React.useState(createGardenWorld);
+  // A stroke is the gesture's cost, a short burst of map uploads: the
+  // sampler is held through it and starts afresh once the gravel settles,
+  // so a weak GPU is judged on the garden, not on the rake.
+  const raking = React.useSyncExternalStore(onRaking, isRaking, () => false);
   React.useEffect(() => {
     world.attach();
     return world.detach;
@@ -24,7 +29,7 @@ export function World() {
   return (
     <>
       <primitive object={world.root} />
-      <SceneMonitor />
+      <SceneMonitor paused={raking} />
     </>
   );
 }

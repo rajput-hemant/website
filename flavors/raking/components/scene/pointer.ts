@@ -96,3 +96,27 @@ export function bindRake(host: HTMLElement): () => void {
     rake.lifted = true;
   };
 }
+
+/*
+ * Whether a stroke is in the gravel: held from the first stroke until the
+ * map has settled clear. The world writes it; the performance sampler is
+ * held while it is true, so a weak GPU is judged on the still garden, not
+ * on the gesture's burst of uploads.
+ */
+let raking = false;
+const rakingListeners = new Set<() => void>();
+
+export function setRaking(next: boolean) {
+  if (next === raking) return;
+  raking = next;
+  for (const listener of rakingListeners) listener();
+}
+
+export const isRaking = () => raking;
+
+export function onRaking(listener: () => void): () => void {
+  rakingListeners.add(listener);
+  return () => {
+    rakingListeners.delete(listener);
+  };
+}

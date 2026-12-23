@@ -1,5 +1,8 @@
 "use client";
 
+import { PosterRake } from "@/flavors/raking/components/garden/poster-rake";
+
+import { useSceneStore } from "@/lib/scene/store";
 import { useSceneMount } from "@/components/semantic/scene/use-scene-mount";
 import { useMotionOn } from "@/components/semantic/use-root-data";
 
@@ -9,11 +12,20 @@ const importScene = () => import("./scene-root");
  * The host the shared mount hook lends the session canvas to. Raking and
  * settling are motion, so with motion off (or reduced) it never mounts and
  * the drawn plate stays: the same garden, still. Turning motion off later
- * unmounts the host, which hands the slot back to the drawing.
+ * unmounts the host, which hands the slot back to the drawing. Where the
+ * scene cannot run (no WebGL, or the monitor stepped a slow device down to
+ * the poster), the drawing itself takes the rake, so raking never ends.
  */
 export function SceneLoader({ route }: { route: string }) {
   const motion = useMotionOn();
-  return motion ? <LiveScene route={route} /> : null;
+  const still = useSceneStore((s) => s.tier === 0);
+  if (!motion) return null;
+  return (
+    <>
+      <LiveScene route={route} />
+      {still ? <PosterRake /> : null}
+    </>
+  );
 }
 
 function LiveScene({ route }: { route: string }) {
