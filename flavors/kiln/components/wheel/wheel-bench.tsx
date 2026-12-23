@@ -81,7 +81,7 @@ export function WheelBench({
           {percent > 0 ? (
             <dl
               aria-hidden
-              className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex h-[11.5%] flex-wrap items-center justify-center gap-x-3 gap-y-0 px-2 sm:gap-x-5 sm:px-3"
+              className="pointer-events-none absolute inset-x-0 bottom-0 z-20 grid h-[11.5%] grid-cols-[auto_auto] content-center justify-center gap-x-6 gap-y-0 px-3 sm:flex sm:flex-wrap sm:items-center sm:gap-x-5"
             >
               {[
                 ["Wall", figures.wall],

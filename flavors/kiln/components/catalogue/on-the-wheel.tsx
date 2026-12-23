@@ -32,47 +32,15 @@ export function OnTheWheel({
   const id = React.useId();
   if (!piece) return <div className={className}>{intro}</div>;
   return (
-    <div className={cn("grid gap-x-14 gap-y-12 lg:grid-cols-12", className)}>
-      <div className="flex flex-col lg:col-span-5">
-        {intro}
-        <div className="mt-12 lg:mt-auto lg:pt-14">
-          <p id={`${id}-label`} className="label">
-            On the wheel <span aria-hidden>·</span> choose a piece to throw it
-          </p>
-          <ul
-            aria-labelledby={`${id}-label`}
-            className="mt-3 border-t border-line-strong"
-          >
-            {pieces.map((p, i) => (
-              <li key={p.slug} className="border-b border-line">
-                <button
-                  type="button"
-                  aria-pressed={i === chosen}
-                  onClick={() => {
-                    setChosen(i);
-                    setPicked(true);
-                  }}
-                  className="group grid min-h-14 w-full grid-cols-[3.75rem_minmax(0,1fr)_auto] items-center gap-x-3 py-2.5 text-left"
-                >
-                  <span className="label figures group-aria-pressed:text-accent">
-                    {catalogueNo(p.n)}
-                  </span>
-                  <span className="min-w-0">
-                    <span className="block truncate font-display text-[1.375rem] leading-tight font-semibold transition-colors duration-(--duration-ui) group-aria-pressed:text-accent fine:group-hover:text-accent">
-                      {p.name}
-                    </span>
-                    <span className="block truncate text-sm text-soft">
-                      {p.form}, {p.glaze.toLowerCase()}
-                    </span>
-                  </span>
-                  <FinishChip piece={p} />
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </div>
-      <figure className="m-0 lg:col-span-7">
+    <div
+      className={cn(
+        "grid gap-x-14 gap-y-10 lg:grid-cols-12 lg:grid-rows-[auto_1fr] lg:gap-y-0",
+        className
+      )}
+    >
+      {/* Phones see the pot under the name; from lg it stands beside both. */}
+      <div className="lg:col-span-5 lg:row-start-1">{intro}</div>
+      <figure className="m-0 lg:col-span-7 lg:col-start-6 lg:row-span-2 lg:row-start-1">
         <Stage
           board={piece.board}
           route="home"
@@ -100,6 +68,42 @@ export function OnTheWheel({
           </p>
         </figcaption>
       </figure>
+      <div className="lg:col-span-5 lg:row-start-2 lg:self-end lg:pt-14">
+        <p id={`${id}-label`} className="label">
+          On the wheel <span aria-hidden>·</span> choose a piece to throw it
+        </p>
+        <ul
+          aria-labelledby={`${id}-label`}
+          className="mt-3 border-t border-line-strong"
+        >
+          {pieces.map((p, i) => (
+            <li key={p.slug} className="border-b border-line">
+              <button
+                type="button"
+                aria-pressed={i === chosen}
+                onClick={() => {
+                  setChosen(i);
+                  setPicked(true);
+                }}
+                className="group grid min-h-14 w-full grid-cols-[3.75rem_minmax(0,1fr)_auto] items-center gap-x-3 py-2.5 text-left"
+              >
+                <span className="label figures group-aria-pressed:text-accent">
+                  {catalogueNo(p.n)}
+                </span>
+                <span className="min-w-0">
+                  <span className="block truncate font-display text-[1.375rem] leading-tight font-semibold transition-colors duration-(--duration-ui) group-aria-pressed:text-accent fine:group-hover:text-accent">
+                    {p.name}
+                  </span>
+                  <span className="block truncate text-sm text-soft">
+                    {p.form}, {p.glaze.toLowerCase()}
+                  </span>
+                </span>
+                <FinishChip piece={p} />
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
     </div>
   );
 }
