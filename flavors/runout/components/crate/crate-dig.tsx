@@ -117,39 +117,63 @@ export function CrateDig({ id }: { id: string }) {
       set(target, true);
     };
 
-    // Drag: down for a mouse or pen, sideways for a finger.
+    // Drag: down for a mouse or pen, sideways for a finger. The release can
+    // land anywhere, so the gesture ends on the window's pointerup or
+    // pointercancel, or on a move with no button held (a release the page
+    // never saw); a pointer is never left set to dig under a bare hover.
     let pointer = -1;
     let origin = 0;
     let from = 0;
     let touch = false;
     let moved = false;
+    const end = () => {
+      if (pointer !== -1 && crate.hasPointerCapture(pointer)) {
+        crate.releasePointerCapture(pointer);
+      }
+      pointer = -1;
+      moved = false;
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
+    };
     const onDown = (event: PointerEvent) => {
       swallow = false;
+      if (pointer !== -1) end();
       if (listView() || event.button !== 0) return;
       pointer = event.pointerId;
       touch = event.pointerType === "touch";
       origin = touch ? event.clientX : event.clientY;
       from = current;
       moved = false;
+      window.addEventListener("pointerup", onUp);
+      window.addEventListener("pointercancel", onUp);
     };
     const onMove = (event: PointerEvent) => {
       if (event.pointerId !== pointer) return;
+      if (event.buttons === 0) {
+        end();
+        return;
+      }
       const delta = touch ? origin - event.clientX : event.clientY - origin;
       if (!moved && Math.abs(delta) < (touch ? 10 : 6)) return;
       if (!moved) {
         moved = true;
-        if (!touch) crate.setPointerCapture(event.pointerId);
+        if (!touch) {
+          try {
+            crate.setPointerCapture(event.pointerId);
+          } catch {
+            // The pointer is already gone; its release ends the gesture.
+          }
+        }
       }
       set(from + flipsFor(delta, touch ? FLIP_PX * 0.8 : FLIP_PX));
     };
-    const onUp = (event: PointerEvent) => {
+    // Only a mouse or pen drag ends in a click to swallow; a touch swipe
+    // fires none, and a cancelled press never clicks.
+    function onUp(event: PointerEvent) {
       if (event.pointerId !== pointer) return;
-      pointer = -1;
-      if (moved) swallow = true;
-      if (crate.hasPointerCapture(event.pointerId)) {
-        crate.releasePointerCapture(event.pointerId);
-      }
-    };
+      if (moved && !touch && event.type === "pointerup") swallow = true;
+      end();
+    }
     const onDragStart = (event: DragEvent) => event.preventDefault();
 
     // A sideways wheel or trackpad swipe flips; a vertical one scrolls the page.
@@ -188,8 +212,6 @@ export function CrateDig({ id }: { id: string }) {
     crate.addEventListener("keydown", onKey);
     crate.addEventListener("pointerdown", onDown);
     crate.addEventListener("pointermove", onMove);
-    crate.addEventListener("pointerup", onUp);
-    crate.addEventListener("pointercancel", onUp);
     crate.addEventListener("dragstart", onDragStart);
     crate.addEventListener("wheel", onWheel, { passive: false });
     range?.addEventListener("input", onRange);
@@ -202,8 +224,7 @@ export function CrateDig({ id }: { id: string }) {
       crate.removeEventListener("keydown", onKey);
       crate.removeEventListener("pointerdown", onDown);
       crate.removeEventListener("pointermove", onMove);
-      crate.removeEventListener("pointerup", onUp);
-      crate.removeEventListener("pointercancel", onUp);
+      end();
       crate.removeEventListener("dragstart", onDragStart);
       crate.removeEventListener("wheel", onWheel);
       range?.removeEventListener("input", onRange);
