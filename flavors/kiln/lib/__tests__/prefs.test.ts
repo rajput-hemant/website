@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { runInThisContext } from "node:vm";
 import {
   applyPrefs,
   defaultPrefs,
@@ -65,8 +66,8 @@ describe("kiln prefs", () => {
       PREFS_KEY,
       JSON.stringify({ ...defaultPrefs, theme: "dark" })
     );
-    // eslint-disable-next-line @typescript-eslint/no-implied-eval, @typescript-eslint/no-unsafe-call -- the test must run the exact inline script string the page ships
-    new Function(prefsScript)();
+    // The exact string the page ships, run as a classic script in the page's global scope.
+    runInThisContext(prefsScript, { filename: "inline-script.js" });
     expect(document.documentElement.dataset.theme).toBe("dark");
   });
 });
