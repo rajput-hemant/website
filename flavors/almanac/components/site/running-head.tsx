@@ -20,7 +20,7 @@ export function RunningHead({
   /** Overrides the part after the plate number. */
   part?: string;
   /** Overrides the right-hand print (the epoch by default). */
-  folio?: string;
+  folio?: string | undefined;
   className?: string;
 }) {
   const page = href ? pageFor(href) : null;

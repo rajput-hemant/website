@@ -774,6 +774,85 @@
     display: none;
   }
 
+  /* The orrery: hairline orbits, the sun in the rubric, planets in ink. */
+  .orrery .orrery-orbit {
+    fill: none;
+    stroke: var(--color-line-strong);
+    stroke-width: 1;
+  }
+
+  .orrery .orrery-orbit[data-on] {
+    stroke: var(--color-accent);
+    stroke-dasharray: 3 5;
+  }
+
+  .orrery .orrery-sun {
+    fill: var(--color-accent);
+  }
+
+  .orrery .orrery-sun-ring {
+    fill: none;
+    stroke: var(--color-accent);
+    stroke-width: 1;
+    opacity: 0.6;
+  }
+
+  .orrery .orrery-planet {
+    cursor: pointer;
+  }
+
+  .orrery .orrery-body {
+    fill: var(--color-ink);
+    stroke: var(--color-ground);
+    stroke-width: 3;
+    paint-order: stroke;
+  }
+
+  .orrery .orrery-moon {
+    fill: var(--color-soft);
+  }
+
+  .orrery .orrery-planet[data-on] .orrery-body,
+  .orrery .orrery-planet[data-on] .orrery-moon {
+    fill: var(--color-accent);
+  }
+
+  .orrery .orrery-name {
+    fill: var(--color-ink);
+    font-family: var(--font-serif);
+    font-size: 22px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    stroke: var(--color-ground);
+    stroke-width: 6px;
+    paint-order: stroke;
+  }
+
+  .orrery .orrery-planet[data-on] .orrery-name {
+    fill: var(--color-accent);
+  }
+
+  @media (width < 40rem) {
+    .orrery .orrery-name {
+      font-size: 34px;
+    }
+  }
+
+  /* The moon's phase glyph, as almanacs set it: new is a filled disc, full an open one. */
+  .moon .moon-dark {
+    fill: var(--color-ink);
+  }
+
+  .moon .moon-lit {
+    fill: var(--color-ground);
+  }
+
+  .moon .moon-rim {
+    fill: none;
+    stroke: var(--color-ink);
+    stroke-width: 1;
+  }
+
   /* Small figure glyphs on cards and in tables. */
   .glyph .glyph-line {
     stroke: currentColor;

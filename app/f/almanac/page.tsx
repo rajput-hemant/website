@@ -10,13 +10,7 @@ import {
   actionLinkClass,
   quietLinkClass,
 } from "@/flavors/almanac/components/ui/link-class";
-import { SectionHead } from "@/flavors/almanac/components/ui/section-head";
-import {
-  capital,
-  catalogue,
-  ephemeris,
-  spell,
-} from "@/flavors/almanac/lib/almanac";
+import { catalogue, ephemeris, spell } from "@/flavors/almanac/lib/almanac";
 import { epoch, generateSky } from "@/flavors/almanac/lib/sky";
 
 import {
@@ -123,6 +117,7 @@ export default async function HomePage() {
           plate="I"
           epoch={epoch(now)}
           finder
+          look
           className="min-w-0 lg:col-span-7"
         />
       </Container>
@@ -133,21 +128,21 @@ export default async function HomePage() {
         aria-labelledby="figures-heading"
         className="mt-section scroll-mt-6"
       >
-        <SectionHead
-          id="figures-heading"
-          kicker="Plate I · Figures in view"
-          title={
-            <>
-              Selected <em>projects</em>
-            </>
-          }
-          aside={`${capital(spell(sky.constellations.length))} figures in the catalogue`}
-          action={
+        <div className="grid gap-x-14 gap-y-3 border-t-2 border-ink pt-4 lg:grid-cols-12 lg:items-baseline">
+          <p className="caps lg:col-span-3">Figures in view</p>
+          <h2 id="figures-heading" className="text-h2 lg:col-span-6">
+            Selected <em>projects</em>,{" "}
+            <span className="text-soft">
+              {spell(inView.length)} of {spell(sky.constellations.length)}{" "}
+              figures
+            </span>
+          </h2>
+          <p className="lg:col-span-3 lg:text-right">
             <Link href="/projects" className={actionLinkClass}>
-              All {sky.constellations.length} figures
+              The planisphere
             </Link>
-          }
-        />
+          </p>
+        </div>
         <StateLegend
           statuses={inView.map((c) => c.status)}
           className="flex flex-wrap gap-x-8 gap-y-1 py-4 text-[1rem]"
@@ -169,24 +164,21 @@ export default async function HomePage() {
         aria-labelledby="ephemeris-heading"
         className="mt-section"
       >
-        <SectionHead
-          id="ephemeris-heading"
-          kicker="Plate II · The ephemeris"
-          title={
-            <>
-              Bodies above <em>the horizon</em>
-            </>
-          }
-          action={
+        <div className="grid gap-x-14 gap-y-3 border-t-2 border-ink pt-4 lg:grid-cols-12 lg:items-baseline">
+          <p className="caps lg:col-span-3">Plate II · The ephemeris</p>
+          <h2 id="ephemeris-heading" className="text-h2 lg:col-span-6">
+            Bodies above <em>the horizon</em>
+          </h2>
+          <p className="lg:col-span-3 lg:text-right">
             <Link href="/work" className={actionLinkClass}>
               Every role in full
             </Link>
-          }
-        />
+          </p>
+        </div>
         <EphemerisTable
           rows={rows}
           caption="Roles, newest first: when each began, when it ended, and how long it ran"
-          className="mt-2"
+          className="mt-6"
         />
       </Container>
     </Page>

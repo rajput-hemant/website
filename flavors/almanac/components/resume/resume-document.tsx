@@ -12,6 +12,18 @@ import { safeHref } from "@/lib/safe-href";
 
 import { PrintButton } from "./print-button";
 
+/** The site's host, only when it is a public one (never localhost or an IP). */
+function publicHost(url: string): string | null {
+  try {
+    const host = new URL(url).hostname;
+    if (!host.includes(".") || /^[\d.]+$/.test(host) || host.endsWith(".local"))
+      return null;
+    return host.replace(/^www\./, "");
+  } catch {
+    return null;
+  }
+}
+
 const dates = (start: string, end?: string) =>
   `${formatMonthYear(start)} to ${end ? formatMonthYear(end) : "now"}`;
 
@@ -204,12 +216,14 @@ export function ResumeDocument({
             {profile.resumeNote}
           </p>
         ) : null}
-        <p
-          data-print="hide"
-          className="font-serif text-[0.75rem] tracking-[0.06em] opacity-70"
-        >
-          {site.url.replace(/^https?:\/\//, "")}
-        </p>
+        {publicHost(site.url) ? (
+          <p
+            data-print="hide"
+            className="font-serif text-[0.75rem] tracking-[0.06em] opacity-70"
+          >
+            {publicHost(site.url)}
+          </p>
+        ) : null}
       </article>
     </Container>
   );
