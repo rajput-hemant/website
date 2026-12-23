@@ -3467,23 +3467,12 @@
   }
 
   /*
-   * The sheet at a reading size: 11px to the rem, and the small print
-   * (labels, dates, notes) lifted to 0.97rem, so nothing on paper is under
-   * 8pt. The room comes from the section gaps, not the type.
+   * The sheet at a reading size: the type is set in points on paper
+   * (resume-document.tsx), the body at 9.25pt and nothing under 8pt. The
+   * root at 11px to the rem only tightens the spacing.
    */
   html:has(.rd-cv) {
     font-size: 11px;
-  }
-
-  .rd-cv
-    :is(
-      [class*="text-[0.75rem]"],
-      [class*="text-[0.8125rem]"],
-      .text-sm,
-      .label
-    ) {
-    font-size: 0.97rem !important;
-    line-height: 1.3 !important;
   }
 
   .rd-cv {
