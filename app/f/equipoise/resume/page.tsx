@@ -24,7 +24,7 @@ export default async function ResumePage() {
   return (
     <Page>
       <div className="eq-wall">
-        <div className="mx-auto grid max-w-[96rem] gap-x-10 gap-y-10 px-gutter py-[clamp(2rem,1.5rem+2.5vw,4.5rem)] lg:grid-cols-12">
+        <div className="mx-auto grid max-w-[96rem] gap-x-10 gap-y-10 px-gutter py-[clamp(2rem,1.5rem+2.5vw,4.5rem)] lg:grid-cols-12 print:block print:p-0">
           <div data-print="hide" className="lg:col-span-4">
             <p className="label">Curriculum vitae</p>
             <h1 className="mt-5 text-title">{page.title}</h1>

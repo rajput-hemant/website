@@ -558,10 +558,7 @@
     text-decoration: none;
   }
 
-  html:has(.eq-sheet) {
-    font-size: 11px;
-  }
-
+  /* The sheet sets its print sizes in points: body 9.25pt, nothing under 8pt. */
   .eq-sheet {
     max-width: none !important;
     padding: 0 !important;
