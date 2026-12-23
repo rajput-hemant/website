@@ -160,7 +160,7 @@ describe("clouds", () => {
     }
   });
 
-  it("give a storm a spreading anvil that overhangs its tower and frays downwind", () => {
+  it("give a storm a leaning tower, a broad base and an anvil spread downwind, never mirrored", () => {
     for (const stack of [1, 7]) {
       for (const slug of ["lipi", "storm", "a", "b", "c"]) {
         const c = cloudFor(
@@ -169,21 +169,41 @@ describe("clouds", () => {
           2025
         );
         expect(c.genus).toBe("cumulonimbus");
-        // The anvil: masses near the top, far wider than the column under it.
-        const high = c.puffs.filter((p) => p.y > c.top - 2.4);
-        const low = c.puffs.filter((p) => p.y + reachY(p) < c.top - 3);
         const left = (ps: typeof c.puffs) =>
           Math.min(...ps.map((p) => p.x - reachX(p)));
         const right = (ps: typeof c.puffs) =>
           Math.max(...ps.map((p) => p.x + reachX(p)));
+        const mid = (ps: typeof c.puffs) => (left(ps) + right(ps)) / 2;
+        // The anvil: masses near the top, wider than the broad tower and base.
+        const high = c.puffs.filter((p) => p.y > c.top - 3);
+        const low = c.puffs.filter((p) => p.y + reachY(p) < c.top - 3.6);
         const a0 = left(high);
         const a1 = right(high);
         const t0 = left(low);
         const t1 = right(low);
-        expect(a1 - a0).toBeGreaterThan((t1 - t0) * 1.8);
-        // It overhangs the tower on both sides, furthest downwind.
-        expect(a0).toBeLessThan(t0 - 0.2);
-        expect(a1 - t1).toBeGreaterThan(t0 - a0);
+        expect(a1 - a0).toBeGreaterThan((t1 - t0) * 1.25);
+        // It spreads mostly downwind: what reaches past the tower downwind
+        // is several times what overhangs it upwind.
+        expect(a1 - t1).toBeGreaterThan(Math.max(0.5, (t0 - a0) * 3));
+        // The tower leans downwind: its upper heads stand downwind of its root.
+        const root = c.puffs.filter((p) => p.y < c.base + 1.4);
+        const upper = c.puffs.filter(
+          (p) => p.y > c.base + 4 && p.y < c.top - 3 && !p.fibrous
+        );
+        expect(mid(upper) - mid(root)).toBeGreaterThan(c.extent * 0.18);
+        // The base is broad: wider than the tower's upper heads.
+        expect(right(root) - left(root)).toBeGreaterThan(
+          right(upper) - left(upper)
+        );
+        // The overshooting dome is the summit, off the anvil's middle and
+        // upwind of it.
+        const dome = [...c.puffs].sort(
+          (p, q) => q.y + reachY(q) - (p.y + reachY(p))
+        )[0];
+        expect(dome).toBeDefined();
+        if (dome) {
+          expect(dome.x).toBeLessThan((a0 + a1) / 2 - (a1 - a0) * 0.15);
+        }
         // Thick over the tower, thinner downwind: not a flat plate.
         const thick = (x: number) =>
           Math.max(
@@ -192,8 +212,8 @@ describe("clouds", () => {
               .filter((p) => Math.abs(p.x - x) < p.rx * 0.5)
               .map((p) => reachY(p) * 2)
           );
-        expect(thick((t0 + t1) / 2)).toBeGreaterThan(1.6);
-        expect(thick((t0 + t1) / 2)).toBeGreaterThan(thick(a1 - 0.5) * 1.5);
+        expect(thick(mid(upper))).toBeGreaterThan(1.6);
+        expect(thick(mid(upper))).toBeGreaterThan(thick(a1 - 0.5) * 1.5);
         // Its downwind edge is fibrous; capillatus frays most.
         const fibres = c.puffs.filter((p) => p.fibrous);
         expect(fibres.length).toBeGreaterThanOrEqual(stack > 4 ? 4 : 3);

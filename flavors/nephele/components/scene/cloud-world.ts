@@ -149,6 +149,7 @@ uniform float uOpacity;
 uniform float uFlat;
 uniform vec3 uAdvect;
 uniform vec2 uFibre;
+uniform vec3 uBase;
 uniform vec2 uLook;
 uniform vec4 uStir;
 uniform vec3 uSun;
@@ -208,7 +209,7 @@ void main() {
     float a = 1.0 - exp(-d * uSigma * uBoxSize.z * dz);
     // The sun's share falls off steeply into the cloud: brilliant on the
     // faces turned to it, grey in the folds and on the far side.
-    float sun = pow(s.g, 1.6) * (0.45 + 0.55 * billow);
+    float sun = pow(s.g, 1.6) * (1.0 - uBase.z + uBase.z * billow);
     float powder = 1.0 - exp(-d * 5.0);
     float up = smoothstep(0.05, 0.95, q.y);
     vec3 ambient = mix(uDeep, mix(uShade, uSky, up), 0.35 + 0.65 * up);
@@ -216,7 +217,8 @@ void main() {
     float open = 1.0 - s.r * 0.55;
     vec3 c = uSun * sun * (1.1 + 0.9 * powder) + ambient * 0.64 * open * open;
     // The base sits in its own shadow: cooler and darker toward where it forms.
-    c = mix(uDeep * 0.9 + c * 0.3, c, 0.3 + 0.7 * smoothstep(0.0, 0.45, h));
+    // A storm's is rain-dark but low: its tower stands lit above it.
+    c = mix(uDeep * 0.9 + c * 0.3, c, uBase.y + (1.0 - uBase.y) * smoothstep(0.0, uBase.x, h));
     col += T * a * c;
     T *= 1.0 - a;
     if (T < 0.012) break;
@@ -320,6 +322,12 @@ function layerUniforms() {
     uAdvect: { value: new Vector3() },
     /** Where an anvil's fibres begin, km across and up; far away if none. */
     uFibre: { value: new Vector2(1e4, 1e4) },
+    /**
+     * The base's shadow: how far up it reaches (0..1 of the height), how
+     * much light it leaves at the foot, and how much the billows mottle the
+     * sunlit faces.
+     */
+    uBase: { value: new Vector3(0.45, 0.3, 0.55) },
     /** The eye's lean through the depth, km across and up per km deep. */
     uLook: { value: new Vector2() },
     /** The stir's heart (km across and up), its turn (radians) and reach (km). */
@@ -604,6 +612,14 @@ export function createCloudWorld() {
     const thin = cloud.genus === "cirrus" || cloud.genus === "stratus";
     u.uErode.value = thin ? 0.7 : 0.62;
     u.uFlat.value = flatBase(cloud.genus) ? 1 : 0;
+    // A storm: a short, deep shadow under a tower that stands lit and
+    // smooth-faced above it, not mottled grey all the way up.
+    const storm = cloud.genus === "cumulonimbus";
+    u.uBase.value.set(
+      storm ? 0.17 : 0.45,
+      storm ? 0.12 : 0.3,
+      storm ? 0.3 : 0.55
+    );
     u.uSigma.value = SIGMA * (thin ? 1.2 : 2.6);
   }
 
