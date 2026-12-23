@@ -11,6 +11,7 @@ import type { Tag } from "@/flavors/equipoise/lib/mobile/labels";
 import { cn, cssVars } from "@/flavors/equipoise/lib/utils";
 
 import { ElevationDrawing } from "./elevation-drawing";
+import { TagLabel } from "./tag-label";
 
 export type HungAloneProps = {
   source: ElementSource;
@@ -134,30 +135,26 @@ export function HungAlone({
           {placed.map((tag) => {
             const tool = tag.element - 1;
             return (
-              <span
+              <TagLabel
                 key={tag.element}
-                data-eq-tag={tag.element}
-                data-scene-item={elementItem(tag.element)}
+                tag={tag}
+                aspect={aspect}
                 data-off={off.includes(tool) ? "" : undefined}
-                className="eq-tag eq-weight-tag absolute"
-                style={{
-                  left: `${tag.u * 100}%`,
-                  top: `${tag.v * 100}%`,
-                  ...cssVars({
-                    "--dx": `${((still?.du[tag.element] ?? 0) * 100).toFixed(2)}cqw`,
-                    "--dy": `${((still?.dv[tag.element] ?? 0) * 100).toFixed(2)}cqh`,
-                  }),
-                }}
+                className="eq-weight-tag"
+                style={cssVars({
+                  "--dx": `${((still?.du[tag.element] ?? 0) * 100).toFixed(2)}cqw`,
+                  "--dy": `${((still?.dv[tag.element] ?? 0) * 100).toFixed(2)}cqh`,
+                })}
               >
                 <span className="caption">{tag.name ?? tools[tool]}</span>
-              </span>
+              </TagLabel>
             );
           })}
         </div>
       </div>
 
       {tools.length > 0 ? (
-        <fieldset className="min-w-0">
+        <fieldset data-print="hide" className="min-w-0">
           <legend className="label">
             Weights · {tools.length} {tools.length === 1 ? "tool" : "tools"}
           </legend>

@@ -15,6 +15,19 @@ type PointerState = {
   /** Pointer speed while down, frames per second (u across, v down). */
   vu: number;
   vv: number;
+  /**
+   * Movement since the scene last read it, in frames (u across, v down):
+   * `push*` while pressed, `air*` while hovering. Summed per event, so a
+   * fast drag that lands between two frames still gives its whole push.
+   */
+  pushU: number;
+  pushV: number;
+  airU: number;
+  airV: number;
+  /** Where the last press landed, and a count of presses. */
+  downU: number;
+  downV: number;
+  presses: number;
   /** The frame element, for its cursor. */
   host: HTMLElement | null;
 };
@@ -36,6 +49,13 @@ export const pointer: PointerState = {
   down: false,
   vu: 0,
   vv: 0,
+  pushU: 0,
+  pushV: 0,
+  airU: 0,
+  airV: 0,
+  downU: 0.5,
+  downV: 0.5,
+  presses: 0,
   host: null,
 };
 
@@ -68,6 +88,9 @@ export function bindPointer(host: HTMLElement): () => void {
     pointer.down = true;
     pointer.vu = 0;
     pointer.vv = 0;
+    pointer.downU = pointer.u;
+    pointer.downV = pointer.v;
+    pointer.presses++;
     lastX = e.clientX;
     lastY = e.clientY;
     lastT = e.timeStamp;
@@ -78,7 +101,19 @@ export function bindPointer(host: HTMLElement): () => void {
   const move = (e: PointerEvent) => {
     const touch = e.pointerType === "touch";
     if (touch && !pointer.down) return;
+    const fromU = pointer.u;
+    const fromV = pointer.v;
     place(e);
+    // Up to a frame's width at a time: one wild jump is not a gale.
+    const stepU = Math.max(-1, Math.min(1, pointer.u - fromU));
+    const stepV = Math.max(-1, Math.min(1, pointer.v - fromV));
+    if (pointer.down) {
+      pointer.pushU += stepU;
+      pointer.pushV += stepV;
+    } else if (pointer.inside) {
+      pointer.airU += stepU;
+      pointer.airV += stepV;
+    }
     if (!touch) pointer.inside = true;
     if (pointer.down) {
       const dt = Math.max(4, e.timeStamp - lastT) / 1000;

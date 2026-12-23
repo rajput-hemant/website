@@ -15,27 +15,44 @@ const MAX_STEPS = 8;
 
 /** Gravity in sheet units: tuned for a slow, heavy sway (a two second swing). */
 const GRAVITY = 11;
-/** Swing damping ratio, and the slowest decay allowed (per second). */
-const SWING_DAMPING = 0.42;
-const MIN_DECAY = 1.9;
+/**
+ * Swing damping ratio while the swing is wide, and near rest. Real steel
+ * on wire rings for a long time; a page cannot, so the damping is light
+ * while a swing is big enough to read and firm once it is too small to see,
+ * and the whole mobile still comes to rest in a few seconds.
+ */
+const SWING_DAMPING = 0.075;
+const SWING_SETTLE = 0.9;
+/** Below this swing (radians, rate weighted in) damping turns firm. */
+const SWING_QUIET = 0.05;
 const MIN_SWING = 2.3;
 /** Turn: spring and damping toward rest; the wire's twist is soft. */
-const YAW_SPRING = 5.2;
-const YAW_DAMPING = 3.6;
+const YAW_SPRING = 2.1;
+const YAW_DAMPING = 1.0;
+const YAW_SETTLE = 2.9;
+/** Below this turn (radians, rate weighted in) damping turns firm. */
+const YAW_QUIET = 0.3;
 /** A selected sheet turns a little more firmly, the rest settle harder. */
-const FACE_SPRING = 9;
-const FACE_DAMPING = 5.2;
-const SETTLE_BOOST = 1.9;
-/** Pitch: balanced arms rock back to level quickly. */
-const PITCH_SPRING = 16;
-const PITCH_DAMPING = 5;
+const FACE_SPRING = 7;
+const FACE_DAMPING = 3.6;
+const SETTLE_BOOST = 1.25;
+/** Pitch: balanced arms rock back to level, with a little ring. */
+const PITCH_SPRING = 14;
+const PITCH_DAMPING = 1.3;
+const PITCH_SETTLE = 5.5;
+const PITCH_QUIET = 0.04;
 /** Below this, everything snaps to rest and the solver reports still. */
-const REST = 1e-3;
-/** Caps on velocity, so a wild stir stays a breath of air. */
-const MAX_YAW_V = 1.6;
-const MAX_SWING_V = 0.5;
-const MAX_PITCH_V = 0.6;
-const MAX_SWING = 0.22;
+const REST = 3e-3;
+/** Caps on velocity, so a wild stir stays a mobile and not a propeller. */
+const MAX_YAW_V = 5;
+const MAX_SWING_V = 1.5;
+const MAX_PITCH_V = 1.4;
+const MAX_SWING = 0.5;
+/** Light while the motion reads, firm once it would not. */
+const fade = (amount: number, quiet: number) => {
+  const x = amount / quiet;
+  return 1 / (1 + x * x);
+};
 /**
  * Coupling, so the mobile moves as one piece. A load hangs from a point
  * that moves with its parent: when the parent swings (or turns), the load
@@ -141,11 +158,13 @@ function parentYaw(rig: Rig, mobile: Mobile, i: number): number {
 /** The turn node `i` rests at: its own, or facing the viewer when selected. */
 function targetYaw(rig: Rig, mobile: Mobile, i: number): number {
   if (i === rig.facing) {
-    // Facing the viewer: the world turn is a whole half turn (either face).
+    // Facing the viewer with its painted front: the world turn is a whole
+    // turn, the nearest one, so a sheet showing its back comes round.
     const world = parentYaw(rig, mobile, i);
     const want = -world;
     const own = rig.yaw[i] ?? 0;
-    return want + Math.round((own - want) / Math.PI) * Math.PI;
+    const turn = 2 * Math.PI;
+    return want + Math.round((own - want) / turn) * turn;
   }
   return mobile.nodes[i]?.restYaw ?? 0;
 }
@@ -169,9 +188,16 @@ function stepOnce(rig: Rig, mobile: Mobile, h: number): number {
 
     const target = targetYaw(rig, mobile, i);
     const k = facing ? FACE_SPRING : YAW_SPRING;
-    const c = (facing ? FACE_DAMPING : YAW_DAMPING) * boost;
     const yaw = rig.yaw[i] ?? 0;
     let yawV = rig.yawV[i] ?? 0;
+    const quietYaw = fade(
+      Math.abs(yaw - target) + 0.35 * Math.abs(yawV),
+      YAW_QUIET
+    );
+    const c =
+      (facing
+        ? FACE_DAMPING
+        : YAW_DAMPING + (YAW_SETTLE - YAW_DAMPING) * quietYaw) * boost;
     let yawA = -k * (yaw - target) - c * yawV;
     // A turn of the parent leaves its loads behind for a moment.
     if (p >= 0 && !facing) yawA -= YAW_COUPLE * (rig.accYaw[p] ?? 0);
@@ -187,7 +213,14 @@ function stepOnce(rig: Rig, mobile: Mobile, h: number): number {
     // Long wires swing slowly; a floor on the frequency keeps them from
     // creeping to rest, and the damping never passes critical.
     const w = Math.max(MIN_SWING, Math.sqrt(GRAVITY / Math.max(0.2, length)));
-    const ratio = Math.min(1, Math.max(SWING_DAMPING, MIN_DECAY / w));
+    const swingNow =
+      Math.abs(rig.swingX[i] ?? 0) +
+      Math.abs(rig.swingZ[i] ?? 0) +
+      (0.3 * (Math.abs(rig.swingXV[i] ?? 0) + Math.abs(rig.swingZV[i] ?? 0))) /
+        w;
+    const ratio =
+      SWING_DAMPING +
+      (SWING_SETTLE - SWING_DAMPING) * fade(swingNow, SWING_QUIET);
     const damp = 2 * ratio * w * boost;
     // The pull of the loads below: each drags its end of the arm toward
     // where it has swung, in proportion to its share of the weight.
@@ -212,7 +245,12 @@ function stepOnce(rig: Rig, mobile: Mobile, h: number): number {
     rig.accX[i] = sxA;
     sxV += sxA * h;
     sxV = clamp(sxV, -MAX_SWING_V, MAX_SWING_V);
-    sx = clamp(sx + sxV * h, -MAX_SWING, MAX_SWING);
+    sx += sxV * h;
+    // A wire swung to its stop gives the swing back, softened.
+    if (Math.abs(sx) > MAX_SWING) {
+      sx = clamp(sx, -MAX_SWING, MAX_SWING);
+      sxV *= -0.3;
+    }
     rig.swingX[i] = sx;
     rig.swingXV[i] = sxV;
     let sz = rig.swingZ[i] ?? 0;
@@ -222,7 +260,11 @@ function stepOnce(rig: Rig, mobile: Mobile, h: number): number {
     rig.accZ[i] = szA;
     szV += szA * h;
     szV = clamp(szV, -MAX_SWING_V, MAX_SWING_V);
-    sz = clamp(sz + szV * h, -MAX_SWING, MAX_SWING);
+    sz += szV * h;
+    if (Math.abs(sz) > MAX_SWING) {
+      sz = clamp(sz, -MAX_SWING, MAX_SWING);
+      szV *= -0.3;
+    }
     rig.swingZ[i] = sz;
     rig.swingZV[i] = szV;
 
@@ -232,8 +274,12 @@ function stepOnce(rig: Rig, mobile: Mobile, h: number): number {
       const restP = rig.restPitch[i] ?? 0;
       let pitch = rig.pitch[i] ?? 0;
       pitchV = rig.pitchV[i] ?? 0;
-      pitchV +=
-        (-PITCH_SPRING * (pitch - restP) - PITCH_DAMPING * boost * pitchV) * h;
+      const quietPitch = fade(
+        Math.abs(pitch - restP) + 0.25 * Math.abs(pitchV),
+        PITCH_QUIET
+      );
+      const pc = PITCH_DAMPING + (PITCH_SETTLE - PITCH_DAMPING) * quietPitch;
+      pitchV += (-PITCH_SPRING * (pitch - restP) - pc * boost * pitchV) * h;
       pitchV = clamp(pitchV, -MAX_PITCH_V, MAX_PITCH_V);
       pitch += pitchV * h;
       rig.pitch[i] = pitch;
@@ -365,13 +411,13 @@ export function push(
   while (i >= 0) {
     const node = mobile.nodes[i];
     if (!node) break;
-    nudge(rig, i, vx * 0.6 * share, 0, vx * 0.35 * share);
+    nudge(rig, i, vx * 1.0 * share, vy * 0.12 * share, vx * 0.42 * share);
     const p = node.parent;
     if (p >= 0) {
       // Down on the left end tips the arm's left down: positive pitch.
-      rock(rig, mobile, p, -node.side * vy * 0.5 * share);
+      rock(rig, mobile, p, -node.side * vy * 0.7 * share);
     }
-    share *= 0.55;
+    share *= 0.7;
     i = p;
   }
 }

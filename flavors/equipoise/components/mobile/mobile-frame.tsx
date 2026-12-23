@@ -3,7 +3,6 @@ import type { ElementSource } from "@/flavors/equipoise/lib/mobile/elements";
 import { FRAME_ASPECT } from "@/flavors/equipoise/lib/mobile/frame";
 import {
   drawing,
-  elementItem,
   encodeBoard,
   mobileModel,
   tags,
@@ -11,9 +10,13 @@ import {
 import { cn, cssVars } from "@/flavors/equipoise/lib/utils";
 
 import { ElevationDrawing } from "./elevation-drawing";
+import { TagLabel } from "./tag-label";
 
-/** Label size as a share of a wide frame (13px at 1000px and more). */
-const WIDE_EM = 0.013;
+/**
+ * Label size as a share of a wide frame: the CSS sets 2.1cqw, capped at
+ * 13px, so the model's boxes are never smaller than the labels.
+ */
+const WIDE_EM = 0.021;
 
 /**
  * The frame the mobile hangs in: the drawn elevation (the poster), the
@@ -49,7 +52,6 @@ export function MobileFrame({
     return {
       aspect,
       picture: drawing(model, facing),
-      // The wide frame is at least 1000px across and its labels are 13px.
       placed: tags(model, multi && k === 1 ? WIDE_EM : undefined),
     };
   });
@@ -87,18 +89,13 @@ export function MobileFrame({
       <div aria-hidden className="pointer-events-none absolute inset-0 z-20">
         {layouts.map((layout, k) =>
           layout.placed.map((tag) => (
-            <span
+            <TagLabel
               key={`${k}:${tag.element}`}
-              data-eq-tag={tag.element}
-              data-eq-layout={multi ? k : undefined}
-              data-scene-item={elementItem(tag.element)}
-              data-facing={tag.element === facing ? "" : undefined}
-              className="eq-tag absolute figures"
-              style={{ left: `${tag.u * 100}%`, top: `${tag.v * 100}%` }}
-            >
-              <span className="font-medium">{tag.figure}</span>
-              {tag.name ? <span className="caption"> {tag.name}</span> : null}
-            </span>
+              tag={tag}
+              aspect={layout.aspect}
+              layout={multi ? k : undefined}
+              facing={tag.element === facing}
+            />
           ))
         )}
       </div>

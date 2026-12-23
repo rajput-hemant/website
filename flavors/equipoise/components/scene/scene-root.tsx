@@ -11,7 +11,7 @@ import { World } from "./world";
  */
 export const { mountScene, enableTilt } = createSessionScene({
   world: () => <World />,
-  camera: { fov: 18, position: [0, 0, 20] },
+  camera: { fov: 24, position: [0, 0, 20] },
   antialias: "always",
   // An idle page runs no frame callback at all: pointer, scroll, store and
   // theme changes and the page's push all wake the clock.

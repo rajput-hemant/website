@@ -4,7 +4,7 @@ import type { Rig } from "./rig";
 /** The frame the mobile hangs in, width over height, on every page and screen. */
 export const FRAME_ASPECT = 5 / 6;
 /** Vertical field of view, degrees: long, so the drawing stays near an elevation. */
-export const FOV = 18;
+export const FOV = 24;
 /** Air left round the mobile, as a share of the frame. */
 const MARGIN = 0.07;
 

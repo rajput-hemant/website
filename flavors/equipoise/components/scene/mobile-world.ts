@@ -55,52 +55,104 @@ import { pointer } from "./pointer";
 /** Rod widths in CSS pixels: the steel arms, the wires, a sheet's edge. */
 const ARM_PX = 2.2;
 const WIRE_PX = 1.1;
-const EDGE_PX = 1;
+const EDGE_PX = 1.3;
 /** How far the pointer's breath of air carries, as a share of the frame. */
-const AIR = 0.17;
-/** Turn and swing given per unit of pointer speed (frames per second). */
-const AIR_TURN = 1.1;
-const AIR_SWING = 0.35;
-/** A push: swing per unit of drag speed (frames per second), per second. */
-const PUSH = 2.4;
-/** A small push when a sheet is chosen by a tap or click. */
-const TAP_PUSH = 0.5;
+const AIR = 0.2;
+/** Turn and swing given per frame's width the air moves, radians per second. */
+const AIR_TURN = 1.6;
+const AIR_SWING = 0.7;
+/** A push: rates per frame's width dragged across a sheet. */
+const PUSH = 8;
+/** A push when a sheet is chosen by a tap or click: it turns, visibly. */
+const TAP_PUSH = 1.6;
+/** "Give it a push": every sheet, alternately one way and the other. */
+const PUSH_ALL = 1.7;
+/**
+ * The camera: a few degrees of parallax under a fine pointer (radians at
+ * the frame's edge), and on arrival it comes round from the side, so the
+ * mobile shows its depth before it settles face on.
+ */
+const LOOK_YAW = 0.12;
+const LOOK_PITCH = 0.06;
+const ARRIVE_YAW = 0.42;
+const ARRIVE_PITCH = 0.08;
+/** The camera's spring, per second: critically damped. */
+const LOOK_RATE = 2.6;
+/** Unchosen sheets fade this far toward the wall (in linear light) while one is chosen. */
+const DIM = 0.09;
+/** After a push by hand, hovering does not choose for this long, ms. */
+const PUSH_QUIET = 1800;
 
 const SHEET_VERTEX = /* glsl */ `
 attribute vec3 paint;
+attribute vec3 back;
+attribute float focus;
 varying vec3 vPaint;
+varying vec3 vBack;
 varying vec3 vNormal;
+varying vec3 vWorld;
+varying float vFocus;
 void main() {
   vPaint = paint;
+  vBack = back;
+  vFocus = focus;
   vNormal = normal;
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  vec4 world = modelMatrix * vec4(position, 1.0);
+  vWorld = world.xyz;
+  gl_Position = projectionMatrix * viewMatrix * world;
 }
 `;
 
-/** Matte paint: a soft key light and a high ambient, as in a gallery. */
+/**
+ * Painted sheet steel: a key light from high on the left over a gallery's
+ * high ambient, a faint sheen where the key glances off the enamel, and a
+ * little shade as a sheet turns edge on. The front carries the status
+ * colour; the back is painted by age, pale when new and darker with every
+ * year. Unchosen sheets fade toward the wall while one is chosen.
+ */
 const SHEET_FRAGMENT = /* glsl */ `
 uniform vec3 toLight;
 uniform float ambient;
+uniform float sheen;
+uniform float dim;
+uniform vec3 wallTone;
 varying vec3 vPaint;
+varying vec3 vBack;
 varying vec3 vNormal;
+varying vec3 vWorld;
+varying float vFocus;
 void main() {
-  vec3 n = normalize(vNormal) * (gl_FrontFacing ? 1.0 : -1.0);
+  vec3 toEye = normalize(cameraPosition - vWorld);
+  vec3 n = normalize(vNormal);
+  float side = dot(n, toEye) >= 0.0 ? 1.0 : -1.0;
+  n *= side;
+  vec3 base = side > 0.0 ? vPaint : vBack;
   float lit = max(dot(n, toLight), 0.0);
-  gl_FragColor = vec4(vPaint * (ambient + (1.0 - ambient) * lit), 1.0);
+  vec3 color = base * (ambient + (1.0 - ambient) * lit);
+  float graze = abs(dot(n, toEye));
+  color *= mix(0.72, 1.0, smoothstep(0.0, 0.7, graze));
+  vec3 halfway = normalize(toLight + toEye);
+  color += sheen * pow(max(dot(n, halfway), 0.0), 60.0);
+  color = mix(color, wallTone, dim * (1.0 - vFocus));
+  gl_FragColor = vec4(color, 1.0);
   #include <colorspace_fragment>
 }
 `;
 
 const ROD_VERTEX = /* glsl */ `
+attribute vec3 tone;
+varying vec3 vTone;
 void main() {
+  vTone = tone;
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
 }
 `;
 
+/** Wire and steel in ink; a sheet's cut edge a shade darker than its paint. */
 const ROD_FRAGMENT = /* glsl */ `
-uniform vec3 ink;
+varying vec3 vTone;
 void main() {
-  gl_FragColor = vec4(ink, 1.0);
+  gl_FragColor = vec4(vTone, 1.0);
   #include <colorspace_fragment>
 }
 `;
@@ -144,7 +196,10 @@ type Built = {
   sheetPositions: Float32Array;
   sheetNormals: Float32Array;
   paint: Float32Array;
+  back: Float32Array;
+  focus: Float32Array;
   rodPositions: Float32Array;
+  rodTone: Float32Array;
   /** First vertex of each element's outline in the sheet buffer. */
   firstVertex: Int32Array;
   /** Rest position of each sheet's hole in the frame, u and v. */
@@ -174,14 +229,8 @@ type Built = {
  * rewrites positions in place. `attach` subscribes, `detach` unsubscribes
  * and frees the GPU side, so a remount starts clean.
  */
-/**
- * White sheets keep an ink edge against the warm wall; black ones keep the
- * same edge, which after hours is the light catching them.
- */
-const edgedPaint = (paint: string) => paint === "white" || paint === "black";
-
-/** Pointer speed, in frames per second, capped so a flick stays a breath. */
-const clampSpeed = (x: number) => Math.min(4, Math.max(-4, x));
+/** How dark a sheet's back is painted for its years in the collection. */
+const backShade = (span: number) => 0.12 + 0.68 * Math.min(1, span / 8);
 
 /** Writes one rod segment (two ends and a width in px); returns the next slot. */
 function segment(
@@ -208,10 +257,12 @@ function segment(
 
 export function createMobileWorld() {
   const root = new Group();
-  const ink = new Color();
   const tint = new Color();
+  const wallTone = new Color();
   const wall = { value: -1 };
   const alpha = { value: 0.12 };
+  const dim = { value: 0 };
+  const sheen = { value: 0.045 };
   const sheetMaterial = new ShaderMaterial({
     vertexShader: SHEET_VERTEX,
     fragmentShader: SHEET_FRAGMENT,
@@ -219,13 +270,15 @@ export function createMobileWorld() {
     uniforms: {
       toLight: { value: new Vector3(-0.17, 0.24, 1).normalize() },
       ambient: { value: 0.66 },
+      sheen,
+      dim,
+      wallTone: { value: wallTone },
     },
   });
   const rodMaterial = new ShaderMaterial({
     vertexShader: ROD_VERTEX,
     fragmentShader: ROD_FRAGMENT,
     side: DoubleSide,
-    uniforms: { ink: { value: ink } },
   });
   const shadowMaterial = new ShaderMaterial({
     vertexShader: SHADOW_VERTEX,
@@ -256,15 +309,27 @@ export function createMobileWorld() {
   let pinned = -1;
   let shadows = true;
   let arrived = false;
-  let lastU = 0.5;
-  let lastV = 0.5;
-  let lastMoved = 0;
+  /** The press the scene has seen, and the leaf it landed on. */
+  let seenPress = 0;
+  let pressedLeaf = -1;
   let testedAt = -1;
   let tags: (HTMLElement | null)[] = [];
   let tagU = new Float64Array(0);
   let tagV = new Float64Array(0);
   let cursor = "";
+  /** The camera's orbit about the mobile, and its rates. */
+  const look = { yaw: 0, pitch: 0, yawV: 0, pitchV: 0 };
+  let camera: PerspectiveCamera | null = null;
+  const probe = new Vector3();
+  /** Whether the frame is marked as moving (labels' leaders fade). */
+  let markedMoving = false;
+  let markedHost: HTMLElement | null = null;
+  let dimTarget = 0;
+  /** When the last push by hand was given, ms. */
+  let pushedAt = Number.NEGATIVE_INFINITY;
+  let focusOf = -2;
   const scratch = new Color();
+  const shade = new Color();
   const point = { u: 0, v: 0 };
   const along = { x: 0, y: 0, z: 0 };
   let offStore = () => {};
@@ -275,23 +340,70 @@ export function createMobileWorld() {
     if (!b) return;
     const style = (token: string, fallback: string) =>
       scratch.setStyle(tokenColor(token, fallback));
-    b.model.elements.forEach((el) => {
+    style("--color-paint-white", "#fbfaf6");
+    const white = { r: scratch.r, g: scratch.g, b: scratch.b };
+    style("--color-paint-black", "#151514");
+    const black = { r: scratch.r, g: scratch.g, b: scratch.b };
+    style("--color-paint-black-edge", "#151514");
+    const blackEdge = { r: scratch.r, g: scratch.g, b: scratch.b };
+    const dark = document.documentElement.dataset.theme === "dark";
+    style("--color-scene-ink", "#141413");
+    const ink = { r: scratch.r, g: scratch.g, b: scratch.b };
+    // The rods: wires and arms first, in ink.
+    const nodes = b.model.mobile.nodes;
+    const arms = nodes.filter((n) => n.kind === "arm").length;
+    const steel = nodes.length + arms * ARM_SEGMENTS;
+    for (let k = 0; k < steel * 4; k++) {
+      b.rodTone[k * 3] = ink.r;
+      b.rodTone[k * 3 + 1] = ink.g;
+      b.rodTone[k * 3 + 2] = ink.b;
+    }
+    b.model.elements.forEach((el, n) => {
       style(PAINT_TOKENS[el.paint], "#888888");
       const first = b.firstVertex[el.index] ?? 0;
+      const t = backShade(el.span);
+      shade.setRGB(
+        white.r + (black.r - white.r) * t,
+        white.g + (black.g - white.g) * t,
+        white.b + (black.b - white.b) * t
+      );
       for (let k = 0; k < OUTLINE_POINTS; k++) {
         const o = (first + k) * 3;
         b.paint[o] = scratch.r;
         b.paint[o + 1] = scratch.g;
         b.paint[o + 2] = scratch.b;
+        b.back[o] = shade.r;
+        b.back[o + 1] = shade.g;
+        b.back[o + 2] = shade.b;
+      }
+      // The cut edge: a shade under the paint; white and black keep the
+      // ink edge (after hours a black sheet's edge is the light on it).
+      const edge =
+        el.paint === "white"
+          ? ink
+          : el.paint === "black"
+            ? dark
+              ? blackEdge
+              : black
+            : { r: scratch.r * 0.62, g: scratch.g * 0.62, b: scratch.b * 0.62 };
+      for (let k = 0; k < OUTLINE_POINTS * 4; k++) {
+        const o = ((steel + n * OUTLINE_POINTS) * 4 + k) * 3;
+        b.rodTone[o] = edge.r;
+        b.rodTone[o + 1] = edge.g;
+        b.rodTone[o + 2] = edge.b;
       }
     });
-    const paint = b.sheets.getAttribute("paint");
-    paint.needsUpdate = true;
-    style("--color-scene-ink", "#141413");
-    ink.copy(scratch);
+    b.sheets.getAttribute("paint").needsUpdate = true;
+    b.sheets.getAttribute("back").needsUpdate = true;
+    b.rods.getAttribute("tone").needsUpdate = true;
     style("--color-scene-shadow", "#000000");
     tint.copy(scratch);
-    alpha.value = document.documentElement.dataset.theme === "dark" ? 0.5 : 0.1;
+    style("--color-wall", "#ece8de");
+    wallTone.copy(scratch);
+    // After hours a black shadow on a dark wall reads as another black
+    // sheet; it is fainter there, a pool of shade rather than a shape.
+    alpha.value = dark ? 0.12 : 0.1;
+    sheen.value = dark ? 0.03 : 0.045;
     kick();
   }
 
@@ -329,6 +441,8 @@ export function createMobileWorld() {
     const sheetPositions = new Float32Array(vertexCount * 3);
     const sheetNormals = new Float32Array(vertexCount * 3);
     const paint = new Float32Array(vertexCount * 3);
+    const back = new Float32Array(vertexCount * 3);
+    const focus = new Float32Array(vertexCount).fill(1);
     const firstVertex = new Int32Array(leaves);
     const indices: number[] = [];
     elements.forEach((el, n) => {
@@ -354,13 +468,15 @@ export function createMobileWorld() {
       new BufferAttribute(sheetNormals, 3).setUsage(DynamicDrawUsage)
     );
     sheets.setAttribute("paint", new BufferAttribute(paint, 3));
+    sheets.setAttribute("back", new BufferAttribute(back, 3));
+    sheets.setAttribute("focus", new BufferAttribute(focus, 1));
     sheets.setIndex(indices);
 
     const arms = mobile.nodes.filter((n) => n.kind === "arm").length;
-    const edged = elements.filter((e) => edgedPaint(e.paint)).length;
     const segmentCount =
-      mobile.nodes.length + arms * ARM_SEGMENTS + edged * OUTLINE_POINTS;
+      mobile.nodes.length + arms * ARM_SEGMENTS + leaves * OUTLINE_POINTS;
     const rodPositions = new Float32Array(segmentCount * 4 * 3);
+    const rodTone = new Float32Array(segmentCount * 4 * 3);
     const rodIndex: number[] = [];
     for (let s = 0; s < segmentCount; s++) {
       const v = s * 4;
@@ -371,6 +487,7 @@ export function createMobileWorld() {
       "position",
       new BufferAttribute(rodPositions, 3).setUsage(DynamicDrawUsage)
     );
+    rods.setAttribute("tone", new BufferAttribute(rodTone, 3));
     rods.setIndex(rodIndex);
 
     const sheetMesh = new Mesh(sheets, sheetMaterial);
@@ -426,7 +543,10 @@ export function createMobileWorld() {
       sheetPositions,
       sheetNormals,
       paint,
+      back,
+      focus,
       rodPositions,
+      rodTone,
       firstVertex,
       restU,
       restV,
@@ -443,9 +563,13 @@ export function createMobileWorld() {
     applyOff(built);
     paintColors();
     findTags(leaves);
-    // Just hung: a small turn of the whole, which settles in a few seconds.
+    focusOf = -2;
+    // Just hung: the whole turns, and the camera comes round from the side,
+    // and both settle in a few seconds.
     if (motionOn() && !arrived && mobile.nodes.length > 0) {
-      nudge(rig, 0, 0.35, 0.04, -0.05);
+      nudge(rig, 0, 0.9, 0.06, -0.1);
+      look.yaw = ARRIVE_YAW;
+      look.pitch = ARRIVE_PITCH;
     }
     arrived = true;
   }
@@ -472,7 +596,9 @@ export function createMobileWorld() {
     if (!b || !motionOn()) return;
     b.model.elements.forEach((el, n) => {
       const leaf = b.model.mobile.leafOf[el.index] ?? -1;
-      if (leaf >= 0) push(b.rig, b.model.mobile, leaf, n % 2 ? 0.5 : -0.6, 0.2);
+      if (leaf >= 0) {
+        push(b.rig, b.model.mobile, leaf, n % 2 ? PUSH_ALL : -PUSH_ALL, 0.4);
+      }
     });
     kick();
   }
@@ -558,6 +684,15 @@ export function createMobileWorld() {
     offTheme = () => {};
     if (pointer.host) pointer.host.style.cursor = "";
     cursor = "";
+    markedHost?.removeAttribute("data-eq-moving");
+    markedHost = null;
+    markedMoving = false;
+    camera = null;
+    look.yaw = 0;
+    look.pitch = 0;
+    look.yawV = 0;
+    look.pitchV = 0;
+    dim.value = 0;
     for (const tag of tags) if (tag) tag.style.translate = "";
     tags = [];
     free();
@@ -573,10 +708,35 @@ export function createMobileWorld() {
     arrived = false;
   }
 
+  /**
+   * The frame position of a world point through the live camera (which
+   * orbits for parallax), or the model's resting camera before the first
+   * frame.
+   */
+  function toFrame(
+    b: Built,
+    x: number,
+    y: number,
+    z: number,
+    out: { u: number; v: number }
+  ) {
+    if (!camera) {
+      project(b.view, x, y, z, out);
+      return;
+    }
+    probe.set(x, y, z).project(camera);
+    out.u = (probe.x + 1) / 2;
+    out.v = (1 - probe.y) / 2;
+  }
+
   /** Which sheet is under the pointer now, from the live outlines. */
   function sheetUnderPointer(b: Built, tapped: boolean): number {
     if (!pointer.inside && !tapped) return -1;
-    const { u, v } = pointer;
+    return sheetAt(b, pointer.u, pointer.v);
+  }
+
+  /** Which sheet covers the frame point (u, v), from the live outlines. */
+  function sheetAt(b: Built, u: number, v: number): number {
     let hit = -1;
     for (let n = 0; n < b.model.elements.length; n++) {
       const el = b.model.elements[n];
@@ -588,8 +748,8 @@ export function createMobileWorld() {
       let pv = 0;
       for (let k = 0; k <= OUTLINE_POINTS; k++) {
         const o = (first + (k % OUTLINE_POINTS)) * 3;
-        project(
-          b.view,
+        toFrame(
+          b,
           b.sheetPositions[o] ?? 0,
           b.sheetPositions[o + 1] ?? 0,
           b.sheetPositions[o + 2] ?? 0,
@@ -646,7 +806,13 @@ export function createMobileWorld() {
     b.sheets.getAttribute("normal").needsUpdate = true;
   }
 
-  function writeRods(b: Built, perPx: number, camZ: number) {
+  function writeRods(
+    b: Built,
+    perPx: number,
+    cx: number,
+    cy: number,
+    camZ: number
+  ) {
     const { model, rig, segments } = b;
     let s = 0;
     const nodes = model.mobile.nodes;
@@ -682,7 +848,6 @@ export function createMobileWorld() {
     for (let n = 0; n < model.elements.length; n++) {
       const el = model.elements[n];
       if (!el) continue;
-      if (!edgedPaint(el.paint)) continue;
       const first = b.firstVertex[el.index] ?? 0;
       for (let k = 0; k < OUTLINE_POINTS; k++) {
         const a = (first + k) * 3;
@@ -702,8 +867,6 @@ export function createMobileWorld() {
       }
     }
     // Ribbons that face the camera, a set number of pixels wide.
-    const cx = b.view.cx;
-    const cy = b.view.cy;
     const out = b.rodPositions;
     for (let k = 0; k < b.segmentCount; k++) {
       const o = k * 7;
@@ -758,8 +921,8 @@ export function createMobileWorld() {
         return;
       }
       const leaf = model.mobile.leafOf[el.index] ?? -1;
-      project(
-        b.view,
+      toFrame(
+        b,
         rig.hole[leaf * 3] ?? 0,
         rig.hole[leaf * 3 + 1] ?? 0,
         rig.hole[leaf * 3 + 2] ?? 0,
@@ -782,50 +945,62 @@ export function createMobileWorld() {
     }
   }
 
-  /** The breath of air: pointer speed pushes what hangs near it. */
-  function stir(b: Built, dt: number) {
-    if (
-      !(pointer.inside || pointer.down) ||
-      pointer.movedAt === lastMoved ||
-      dt <= 0
-    ) {
-      lastMoved = pointer.movedAt;
-      lastU = pointer.u;
-      lastV = pointer.v;
-      return;
+  /**
+   * The hand on the mobile. Pressed on a sheet, the movement since the last
+   * frame is a push on it that travels up its branch; pressed on the wall,
+   * or only passing over, it is a breath of air on whatever hangs near the
+   * pointer, falling off with distance. Movement is summed per event (see
+   * pointer.ts), so the size of a push is the size of the gesture, however
+   * the frames fall.
+   */
+  function stir(b: Built) {
+    if (pointer.presses !== seenPress) {
+      seenPress = pointer.presses;
+      const hit = sheetAt(b, pointer.downU, pointer.downV);
+      pressedLeaf = hit >= 0 ? (b.model.mobile.leafOf[hit] ?? -1) : -1;
     }
-    const su = clampSpeed((pointer.u - lastU) / dt);
-    const sv = clampSpeed((pointer.v - lastV) / dt);
-    lastU = pointer.u;
-    lastV = pointer.v;
-    lastMoved = pointer.movedAt;
-    if (pointer.down) {
-      // Pressed: a push on the sheet under the pointer, through its branch.
-      const hit = sheetUnderPointer(b, true);
-      const leaf = hit >= 0 ? (b.model.mobile.leafOf[hit] ?? -1) : -1;
-      if (leaf >= 0) {
+    const pu = pointer.pushU;
+    const pv = pointer.pushV;
+    const au = pointer.airU;
+    const av = pointer.airV;
+    pointer.pushU = 0;
+    pointer.pushV = 0;
+    pointer.airU = 0;
+    pointer.airV = 0;
+    if (pu !== 0 || pv !== 0) {
+      // A quick gesture pushes harder than a slow one of the same length.
+      const speed = Math.hypot(pointer.vu, pointer.vv);
+      const snap = Math.min(1.6, Math.max(0.7, speed / 1.5));
+      if (pressedLeaf >= 0) {
+        pushedAt = performance.now();
         push(
           b.rig,
           b.model.mobile,
-          leaf,
-          PUSH * clampSpeed(pointer.vu) * dt,
-          PUSH * clampSpeed(pointer.vv) * dt
+          pressedLeaf,
+          PUSH * pu * snap,
+          PUSH * pv * snap
         );
-        return;
+      } else {
+        breathe(b, pu * 2, pv * 2);
       }
     }
+    if (au !== 0 || av !== 0) breathe(b, au, av);
+  }
+
+  /** Air moved by (du, dv) frames at the pointer, on what hangs near it. */
+  function breathe(b: Built, du: number, dv: number) {
     for (let i = 0; i < b.rig.count; i++) {
-      const du = (b.nodeU[i] ?? 0) - pointer.u;
-      const dv = (b.nodeV[i] ?? 0) - pointer.v;
-      const w = Math.exp(-(du * du + dv * dv) / (AIR * AIR));
+      const ou = (b.nodeU[i] ?? 0) - pointer.u;
+      const ov = (b.nodeV[i] ?? 0) - pointer.v;
+      const w = Math.exp(-(ou * ou + ov * ov) / (AIR * AIR));
       if (w < 0.02) continue;
-      const side = dv > 0 ? 1 : -1;
+      const side = ov > 0 ? 1 : -1;
       nudge(
         b.rig,
         i,
-        AIR_TURN * su * w * dt * side,
-        AIR_SWING * 0.6 * sv * w * dt,
-        -AIR_SWING * su * w * dt
+        AIR_TURN * du * w * side,
+        AIR_SWING * 0.6 * dv * w,
+        -AIR_SWING * du * w
       );
     }
   }
@@ -862,6 +1037,17 @@ export function createMobileWorld() {
       kick();
       return;
     }
+    if (route === "work") {
+      // The register's mobile: a sheet takes a push, and its card is found.
+      if (!el) return;
+      if (leaf >= 0) push(b.rig, b.model.mobile, leaf, TAP_PUSH, 0);
+      kick();
+      document.getElementById(el.slug)?.scrollIntoView({
+        behavior: motionOn() ? "smooth" : "auto",
+        block: "center",
+      });
+      return;
+    }
     if (el) {
       sceneStore
         .getState()
@@ -870,7 +1056,7 @@ export function createMobileWorld() {
   }
 
   function frame(
-    camera: PerspectiveCamera,
+    cam: PerspectiveCamera,
     width: number,
     height: number,
     delta: number
@@ -890,7 +1076,12 @@ export function createMobileWorld() {
 
     if (testedAt !== pointer.movedAt) {
       testedAt = pointer.movedAt;
-      hoverSheet = sheetUnderPointer(b, false);
+      // Pressing, or just after a push, the pointer is pushing, not
+      // choosing: a choice would turn the sheet square and calm the rest.
+      hoverSheet =
+        pointer.down || performance.now() - pushedAt < PUSH_QUIET
+          ? -1
+          : sheetUnderPointer(b, false);
       const want = hoverSheet >= 0 ? "pointer" : "";
       if (pointer.host && want !== cursor) {
         cursor = want;
@@ -921,29 +1112,98 @@ export function createMobileWorld() {
       sceneStore.setState({ active: want });
     }
 
+    // Chosen on the index or the home page (not a sheet hung alone): the
+    // others fade a little toward the wall, so the choice reads at once.
+    const chosen =
+      board.alone === null &&
+      selected >= 0 &&
+      (hoveredItem >= 0 || hoverSheet >= 0 || pinned >= 0);
+    dimTarget = chosen ? DIM : 0;
+    const focusNow = chosen ? selected : -1;
+    if (focusNow !== focusOf) {
+      focusOf = focusNow;
+      for (const el of b.model.elements) {
+        const first = b.firstVertex[el.index] ?? 0;
+        const on = focusNow < 0 || el.index === focusNow ? 1 : 0;
+        b.focus.fill(on, first, first + OUTLINE_POINTS);
+      }
+      b.sheets.getAttribute("focus").needsUpdate = true;
+    }
+
     let moving = false;
     if (motion) {
-      stir(b, dt);
+      stir(b);
       moving = advance(b.rig, b.model.mobile, dt);
+      // The camera: a little parallax under a fine pointer, eased.
+      const wantYaw = pointer.inside ? (pointer.u - 0.5) * 2 * LOOK_YAW : 0;
+      const wantPitch = pointer.inside ? (pointer.v - 0.5) * 2 * LOOK_PITCH : 0;
+      const k = LOOK_RATE * LOOK_RATE;
+      const c = 2 * LOOK_RATE;
+      look.yawV += (-k * (look.yaw - wantYaw) - c * look.yawV) * dt;
+      look.pitchV += (-k * (look.pitch - wantPitch) - c * look.pitchV) * dt;
+      look.yaw += look.yawV * dt;
+      look.pitch += look.pitchV * dt;
+      const off =
+        Math.abs(look.yaw - wantYaw) +
+        Math.abs(look.pitch - wantPitch) +
+        Math.abs(look.yawV) +
+        Math.abs(look.pitchV);
+      if (off < 2e-4) {
+        look.yaw = wantYaw;
+        look.pitch = wantPitch;
+        look.yawV = 0;
+        look.pitchV = 0;
+      } else {
+        moving = true;
+      }
+      const dimOff = dimTarget - dim.value;
+      if (Math.abs(dimOff) < 4e-3) {
+        dim.value = dimTarget;
+      } else {
+        dim.value += dimOff * Math.min(1, dt * 9);
+        moving = true;
+      }
     } else {
       snap(b.rig, b.model.mobile);
+      look.yaw = 0;
+      look.pitch = 0;
+      look.yawV = 0;
+      look.pitchV = 0;
+      dim.value = dimTarget;
     }
     pose(b.rig, b.model.mobile);
 
     b.view.aspect = view;
-    camera.fov = b.view.fov;
-    camera.aspect = view;
-    camera.near = 0.1;
-    camera.far = b.view.distance - b.view.wall + 10;
-    camera.position.set(b.view.cx, b.view.cy, b.view.distance);
-    camera.lookAt(b.view.cx, b.view.cy, 0);
-    camera.updateProjectionMatrix();
+    cam.fov = b.view.fov;
+    cam.aspect = view;
+    cam.near = 0.1;
+    cam.far = b.view.distance - b.view.wall + 10;
+    // The camera orbits the mobile's middle; at rest it looks straight on.
+    const reach = b.view.distance;
+    const cp = Math.cos(look.pitch);
+    cam.position.set(
+      b.view.cx + reach * Math.sin(look.yaw) * cp,
+      b.view.cy + reach * Math.sin(look.pitch),
+      reach * Math.cos(look.yaw) * cp
+    );
+    cam.lookAt(b.view.cx, b.view.cy, 0);
+    cam.updateProjectionMatrix();
+    cam.updateMatrixWorld();
+    camera = cam;
 
     writeSheets(b);
     // World units per CSS pixel, per unit of distance from the camera.
     const perPx = (2 * b.view.tan) / Math.max(1, height);
-    writeRods(b, perPx, b.view.distance);
+    writeRods(b, perPx, cam.position.x, cam.position.y, cam.position.z);
     moveTags(b);
+    // While it moves, the labels' leaders fade (their sheets are elsewhere).
+    const host = pointer.host?.closest<HTMLElement>(".eq-frame") ?? null;
+    if (host !== markedHost || moving !== markedMoving) {
+      markedHost?.removeAttribute("data-eq-moving");
+      markedHost = host;
+      markedMoving = moving;
+      if (moving) host?.setAttribute("data-eq-moving", "");
+    }
     settle(moving);
   }
 

@@ -10,7 +10,16 @@ import {
 } from "../mobile/elements";
 import { specimenPath } from "../mobile/elevation";
 import { FRAME_ASPECT, project } from "../mobile/frame";
-import { faceBoxes, rodBoxes, sheetBoxes } from "../mobile/labels";
+import {
+  faceBoxes,
+  NEAR_EMS,
+  restBoxes,
+  rodBoxes,
+  segmentHitsBox,
+  sheetBoxes,
+  tagAnchor,
+  type Tag,
+} from "../mobile/labels";
 import {
   decodeBoard,
   drawing,
@@ -219,6 +228,14 @@ describe("labels", () => {
     a.top < b.bottom &&
     b.top < a.bottom;
 
+  const em = 0.026;
+  const rectOf = (t: Tag) => ({
+    left: t.u,
+    top: t.v,
+    right: t.u + t.w,
+    bottom: t.v + t.h,
+  });
+
   it.each([
     ["fallback", projects],
     ["forty", many(40)],
@@ -227,28 +244,36 @@ describe("labels", () => {
     const model = mobileModel(sources);
     const placed = tags(model);
     expect(placed.length).toBeGreaterThan(0);
-    const em = 0.026;
-    const rects = placed.map((t) => {
-      const chars = t.figure.length + (t.name ? t.name.length + 1 : 0);
-      return {
-        left: t.u,
-        top: t.v,
-        right: t.u + (chars * 0.58 + 0.9) * em,
-        bottom: t.v + 1.45 * em * model.frame.aspect,
-      };
-    });
-    const obstacles = [
-      ...faceBoxes(model.elements, model.mobile, model.rig, model.frame).filter(
-        (b) => b !== null
-      ),
-      ...rodBoxes(model.mobile, model.rig, model.frame),
-    ];
+    const reach = faceBoxes(
+      model.elements,
+      model.mobile,
+      model.rig,
+      model.frame
+    );
+    const rest = restBoxes(
+      model.elements,
+      model.mobile,
+      model.rig,
+      model.frame
+    );
+    const rods = rodBoxes(model.mobile, model.rig, model.frame);
+    const rects = placed.map(rectOf);
     rects.forEach((r, i) => {
+      const t = placed[i];
+      if (!t) return;
+      expect(t.w).toBeCloseTo(
+        ((t.figure.length + (t.name ? t.name.length + 1 : 0)) * 0.58 + 0.9) * em
+      );
       expect(r.left).toBeGreaterThanOrEqual(0);
       expect(r.right).toBeLessThanOrEqual(1);
       expect(r.top).toBeGreaterThanOrEqual(0);
       expect(r.bottom).toBeLessThanOrEqual(1);
-      for (const o of obstacles) expect(overlap(r, o)).toBe(false);
+      reach.forEach((o, k) => {
+        if (o && k !== t.element) expect(overlap(r, o)).toBe(false);
+      });
+      const own = rest[t.element];
+      if (own) expect(overlap(r, own)).toBe(false);
+      for (const o of rods) expect(overlap(r, o)).toBe(false);
       rects.forEach((s, j) => {
         if (i !== j) expect(overlap(r, s)).toBe(false);
       });
@@ -256,41 +281,93 @@ describe("labels", () => {
   });
 
   it.each([
-    ["fallback", projects],
-    ["forty", many(40)],
-    ["odd", odd],
-  ])("sit nearer their own sheet than any other (%s)", (_, sources) => {
-    const model = mobileModel(sources);
-    const boxes = faceBoxes(
-      model.elements,
-      model.mobile,
-      model.rig,
-      model.frame
-    );
-    const em = 0.026;
-    const distance = (
-      u: number,
-      v: number,
-      b: { left: number; top: number; right: number; bottom: number }
-    ) =>
-      Math.hypot(
-        Math.max(0, b.left - u, u - b.right),
-        Math.max(0, b.top - v, v - b.bottom) / model.frame.aspect
+    ["phone", FRAME_ASPECT, em],
+    ["wide", 1.2, 0.021],
+  ])(
+    "label every sheet of the fallback mobile, names first (%s)",
+    (_, aspect, size) => {
+      const model = mobileModel(projects, aspect);
+      const placed = tags(model, size);
+      expect(placed.map((t) => t.element)).toEqual(
+        model.elements.map((el) => el.index)
       );
-    for (const t of tags(model)) {
-      const chars = t.figure.length + (t.name ? t.name.length + 1 : 0);
-      const u = t.u + ((chars * 0.58 + 0.9) * em) / 2;
-      const v = t.v + (1.45 * em * model.frame.aspect) / 2;
-      const own = boxes[t.element];
-      if (!own) throw new Error(`no box for element ${t.element}`);
-      const mine = distance(u, v, own);
-      boxes.forEach((other, k) => {
-        if (other && k !== t.element) {
-          expect(distance(u, v, other)).toBeGreaterThanOrEqual(mine * 0.5);
-        }
-      });
+      // At most one label falls back to its figure alone.
+      expect(placed.filter((t) => t.name === null).length).toBeLessThanOrEqual(
+        1
+      );
     }
-  });
+  );
+
+  it.each([
+    ["fallback", projects, FRAME_ASPECT, em],
+    ["fallback wide", projects, 1.2, 0.021],
+    ["forty", many(40), FRAME_ASPECT, em],
+    ["odd", odd, FRAME_ASPECT, em],
+  ])(
+    "sit right beside their own sheet, or point to it (%s)",
+    (_, sources, aspect, size) => {
+      const model = mobileModel(sources, aspect);
+      const boxes = restBoxes(
+        model.elements,
+        model.mobile,
+        model.rig,
+        model.frame
+      );
+      const distance = (
+        u: number,
+        v: number,
+        b: { left: number; top: number; right: number; bottom: number }
+      ) =>
+        Math.hypot(
+          Math.max(0, b.left - u, u - b.right),
+          Math.max(0, b.top - v, v - b.bottom) / model.frame.aspect
+        );
+      const start = { u: 0, v: 0 };
+      for (const t of tags(model, size)) {
+        const own = boxes[t.element];
+        if (!own) throw new Error(`no box for element ${t.element}`);
+        const r = rectOf(t);
+        if (t.leader) {
+          // The leader ends on its own sheet and crosses no other.
+          tagAnchor(t.side, r, start);
+          const eu = start.u + t.leader.du;
+          const ev = start.v + t.leader.dv;
+          expect(distance(eu, ev, own)).toBeLessThan(1e-9);
+          boxes.forEach((other, k) => {
+            if (!other || k === t.element) return;
+            const shrunk = {
+              left: other.left + 0.005,
+              top: other.top + 0.005,
+              right: other.right - 0.005,
+              bottom: other.bottom - 0.005,
+            };
+            if (shrunk.left < shrunk.right && shrunk.top < shrunk.bottom) {
+              expect(segmentHitsBox(start.u, start.v, eu, ev, shrunk)).toBe(
+                false
+              );
+            }
+          });
+          continue;
+        }
+        // Within the cap of its sheet's outline (gap included)...
+        const gapToBox = Math.hypot(
+          Math.max(0, own.left - r.right, r.left - own.right),
+          Math.max(0, own.top - r.bottom, r.top - own.bottom) /
+            model.frame.aspect
+        );
+        expect(gapToBox).toBeLessThanOrEqual(NEAR_EMS * size + 1e-9);
+        // ...and nearer its own sheet than any other.
+        const u = (r.left + r.right) / 2;
+        const v = (r.top + r.bottom) / 2;
+        const mine = distance(u, v, own);
+        boxes.forEach((other, k) => {
+          if (other && k !== t.element) {
+            expect(distance(u, v, other)).toBeGreaterThanOrEqual(mine * 0.5);
+          }
+        });
+      }
+    }
+  );
 });
 
 describe("rig", () => {
