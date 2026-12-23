@@ -1,5 +1,6 @@
 import {
   easeLift,
+  flatStrips,
   poseVars,
   RESTING,
   tissuePoses,
@@ -9,7 +10,7 @@ import {
 const TURN_MS = 760;
 
 type PoseKey = keyof ReturnType<typeof poseVars>;
-const KEYS: readonly PoseKey[] = ["--x", "--z", "--b", "--o", "--i"];
+const KEYS: readonly PoseKey[] = ["--x", "--z", "--b", "--o", "--i", "--s"];
 
 /**
  * Binds the tissue guard over a plate: the button beside the plate lifts
@@ -33,6 +34,7 @@ export function bindTissue(tissue: HTMLElement): () => void {
 
   let lift = RESTING;
   let frame = 0;
+  let lying = -1;
   const written: string[][] = strips.map(() => []);
 
   const apply = (next: number) => {
@@ -53,6 +55,16 @@ export function bindTissue(tissue: HTMLElement): () => void {
         strip.style.setProperty(key, text);
       }
     }
+    // The strips still lying on the plate are drawn as one whole sheet,
+    // so no seam crosses them; only the curl is strips.
+    const flat = flatStrips(poses);
+    if (flat !== lying) {
+      lying = flat;
+      tissue.style.setProperty("--flat-n", String(flat));
+      for (let k = 0; k < strips.length; k++)
+        strips[k]?.toggleAttribute("data-under", k < flat);
+    }
+    tissue.toggleAttribute("data-flat", flat >= strips.length);
     const raised = lift > 0.5;
     tissue.toggleAttribute("data-lifted", raised);
     button?.setAttribute("aria-pressed", raised ? "true" : "false");
