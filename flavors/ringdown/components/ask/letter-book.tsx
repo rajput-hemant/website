@@ -2,10 +2,10 @@ import * as React from "react";
 import { cn } from "@/flavors/ringdown/lib/utils";
 
 /**
- * The correspondence as a maker's letter book: a narrow spine on the left
- * that holds the book's label and how it is kept (it stays in view beside
- * the letters on a wide screen), and the letters themselves on the right,
- * each on its own ruled leaf.
+ * The correspondence as a maker's letter book: its title page across the
+ * sheet (the part, the title, and how the book is kept beside them), then
+ * the letters in one column at reading measure, the one being written on
+ * a blank card.
  */
 export function LetterBook({
   part,
@@ -26,7 +26,7 @@ export function LetterBook({
         <div className="rd-letters-spine-in">
           <p className="label">{part}</p>
           <h1 className="rd-letters-title">{title}</h1>
-          {spine}
+          {spine ? <div className="rd-letters-notes">{spine}</div> : null}
         </div>
       </header>
       <div className="rd-letters-leaves">{children}</div>

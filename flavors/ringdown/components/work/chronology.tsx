@@ -3,10 +3,41 @@ import { cn } from "@/flavors/ringdown/lib/utils";
 import type { Experience } from "@/lib/data/types";
 import { formatTenure, monthIndex, parseIsoDate } from "@/lib/format";
 
+const TRACK_W = 1000;
+const TRACK_H = 28;
+
 /**
- * Every role, newest first, as a chronology: the years, the role, and one
- * track on a shared time scale, from the month it began to the month it
- * ended, with a dot at its end (in violet ink for the role still running).
+ * A role as a ringdown on the shared time scale: a swing that starts full
+ * at the month the role began and dies away to the month it ended, one
+ * cycle for every two months it ran, so a long role is a long, close
+ * record. A role still running has not died down: it swings on to today.
+ */
+export function ringdownPath(
+  x0: number,
+  x1: number,
+  months: number,
+  running: boolean
+): string {
+  const mid = TRACK_H / 2;
+  const amp = mid - 2;
+  const cycles = Math.min(40, Math.max(2, months / 2));
+  const decay = running ? 0.35 : 3.2;
+  const n = Math.max(24, Math.round(cycles * 12));
+  let d = "";
+  for (let i = 0; i <= n; i++) {
+    const u = i / n;
+    const x = x0 + (x1 - x0) * u;
+    const y =
+      mid - amp * Math.exp(-decay * u) * Math.sin(Math.PI * 2 * cycles * u);
+    d += `${i === 0 ? "M" : "L"}${x.toFixed(1)} ${y.toFixed(2)}`;
+  }
+  return d;
+}
+
+/**
+ * Every role, newest first, as the instrument's record: the years, the
+ * role, and its ringdown on a shared time scale (above), the pen lifting
+ * where the role ended, and the time it ran.
  */
 export function Chronology({
   roles,
@@ -28,8 +59,8 @@ export function Chronology({
   });
   const first = Math.min(now, ...rows.map((r) => r.start));
   const span = Math.max(1, now - first);
-  const at = (month: number) =>
-    `${(Math.min(span, Math.max(0, month - first)) / span) * 100}%`;
+  const x = (month: number) =>
+    (Math.min(span, Math.max(0, month - first)) / span) * TRACK_W;
   if (rows.length === 0) {
     return (
       <p className={cn("caption text-lead text-soft", className)}>
@@ -70,23 +101,40 @@ export function Chronology({
                 title
               )}
             </span>
-            <span
+            <svg
               aria-hidden
-              className="relative col-start-2 row-start-2 h-2.5 self-center sm:col-start-auto sm:row-start-auto"
+              focusable="false"
+              viewBox={`0 0 ${TRACK_W} ${TRACK_H}`}
+              preserveAspectRatio="none"
+              className="rd-ring col-start-2 row-start-2 h-7 w-full self-center overflow-visible sm:col-start-auto sm:row-start-auto"
+              data-running={running ? "" : undefined}
             >
-              <span className="absolute inset-x-0 top-1/2 h-px border-t border-dotted border-line-strong" />
-              <span
-                className="absolute top-1/2 h-px bg-ink"
-                style={{ left: at(start), right: `calc(100% - ${at(end)})` }}
+              <line
+                x1="0"
+                x2={TRACK_W}
+                y1={TRACK_H / 2}
+                y2={TRACK_H / 2}
+                className="rd-ring-axis"
               />
-              <span
-                className={cn(
-                  "absolute top-0 size-2.5 -translate-x-1/2 rounded-full border",
-                  running ? "border-accent bg-accent" : "border-ink bg-ground"
+              <path
+                d={ringdownPath(
+                  x(start),
+                  x(end),
+                  Math.max(1, end - start),
+                  running
                 )}
-                style={{ left: at(end) }}
+                className="rd-ring-swing"
               />
-            </span>
+              {running ? null : (
+                <line
+                  x1={x(end)}
+                  x2={x(end)}
+                  y1={TRACK_H / 2 - 5}
+                  y2={TRACK_H / 2 + 5}
+                  className="rd-ring-lift"
+                />
+              )}
+            </svg>
             <span className="col-start-1 row-start-2 text-sm figures sm:col-start-auto sm:row-start-auto sm:text-right">
               {formatTenure(role.startDate, role.endDate ?? today)}
               {running ? <span className="sr-only">, current role</span> : null}
