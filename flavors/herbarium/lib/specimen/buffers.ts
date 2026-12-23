@@ -6,7 +6,7 @@ import {
   type Specimen,
   type Tone,
 } from "./grow";
-import { addScaled, cross, normalize, scale, type Vec3 } from "./vec";
+import { addScaled, cross, normalize, scale, sub, type Vec3 } from "./vec";
 
 /**
  * The specimen as flat vertex arrays, built once per specimen. Every vertex
@@ -67,6 +67,12 @@ export const SWAY = 8;
 export const BLADE_STEPS = 8;
 /** Sides of a stem tube: enough for an inked line a few pixels wide. */
 const RADIAL = 5;
+/**
+ * How far each tube runs past its own ends, in its radius: pieces of a stem
+ * overlap at every joint, so no hairline gap opens where they meet, even
+ * under the hand lens at x6.
+ */
+const OVERLAP = 0.9;
 
 function writer(withNormals: boolean) {
   const position: number[] = [];
@@ -154,12 +160,15 @@ export function buildBuffers(specimen: Specimen): SpecimenBuffers {
       continue;
     }
     const { e1, e2 } = stemFrame(s);
+    const axis = normalize(sub(s.b, s.a));
+    const a0 = addScaled(s.a, axis, -s.r0 * OVERLAP);
+    const b0 = addScaled(s.b, axis, s.r1 * OVERLAP);
     const ring: number[] = [];
     for (let j = 0; j < RADIAL; j++) {
       const a = (j / RADIAL) * Math.PI * 2;
       const n = normalize(addScaled(scale(e1, Math.cos(a)), e2, Math.sin(a)));
-      const start = addScaled(s.a, n, s.r0);
-      const end = addScaled(s.b, n, s.r1);
+      const start = addScaled(a0, n, s.r0);
+      const end = addScaled(b0, n, s.r1);
       ring.push(
         tubes.vertex(start, start, s.t0, s.t1, 0, n),
         tubes.vertex(end, start, s.t0, s.t1, 0, n)

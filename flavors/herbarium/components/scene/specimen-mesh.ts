@@ -88,7 +88,76 @@ void main() {
 }
 `;
 
+/**
+ * What the hand lens finds past x3: the blade's finer venation, drawn in
+ * ink on the lamina. Tertiary veins cross between the side veins, a net of
+ * areoles fills the fields between them, and short hairs fringe the margin.
+ * All of it in the blade's own coordinates (as the relief is), faded in by
+ * the lens (`uZoom`), and skipped below it, so the whole plant at x1 is
+ * the clean plate it was. Each line is a few pixels wide at any zoom.
+ */
+const DETAIL = /* glsl */ `
+uniform float uZoom;
+
+vec2 hash2(vec2 p) {
+  p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)));
+  return fract(sin(p) * 43758.5453);
+}
+
+/** Distance to the nearest edge of a jittered cell net, in cell units. */
+float areoles(vec2 p) {
+  vec2 cell = floor(p);
+  vec2 f = fract(p);
+  float d1 = 8.0;
+  float d2 = 8.0;
+  for (int j = -1; j <= 1; j++) {
+    for (int i = -1; i <= 1; i++) {
+      vec2 o = vec2(float(i), float(j));
+      vec2 r = o + 0.15 + 0.7 * hash2(cell + o) - f;
+      float d = dot(r, r);
+      if (d < d1) {
+        d2 = d1;
+        d1 = d;
+      } else if (d < d2) {
+        d2 = d;
+      }
+    }
+  }
+  return sqrt(d2) - sqrt(d1);
+}
+
+/** An anti-aliased line where d is 0, about px pixels wide. */
+float inkLine(float d, float px) {
+  float w = fwidth(d) * px;
+  return 1.0 - smoothstep(0.0, max(w, 1e-5), abs(d));
+}
+
+/** Ink coverage of the fine detail at this point of the blade, 0 to 1. */
+float leafDetail(vec3 leaf) {
+  float show = smoothstep(2.4, 4.2, uZoom);
+  if (show <= 0.0 || leaf.z < 0.5) return 0.0;
+  float y = leaf.y;
+  float s = abs(y);
+  float n = leaf.z;
+  float k = (n + 1.0) / 0.82;
+  float t = (leaf.x - 0.06 - 0.195 * s) * k;
+  float lamina = (1.0 - smoothstep(0.9, 0.97, s)) * smoothstep(0.05, 0.1, s);
+  float between = step(0.5, t) * step(t, n + 0.5);
+  // Tertiaries: rungs across each field, from one side vein to the next.
+  float rung = inkLine(fract(s * 6.0 + 0.5 * floor(t)) - 0.5, 1.1);
+  float rungs = rung * (1.0 - inkLine(fract(t + 0.5) - 0.5, 6.0)) * between;
+  // Areoles: the finest net, smaller than a field.
+  float net = inkLine(areoles(vec2(leaf.x * 34.0, y * 7.0)), 0.9);
+  // Marginal hairs: short strokes set in from the edge.
+  float fringe = smoothstep(0.84, 0.9, s) * (1.0 - smoothstep(0.98, 1.0, s));
+  float hairs = inkLine(fract(leaf.x * 90.0 + s * 3.0) - 0.5, 0.8) * fringe;
+  float ink = max(max(0.4 * rungs, 0.32 * net) * lamina, 0.6 * hairs);
+  return ink * show;
+}
+`;
+
 const BLADE_FRAGMENT = /* glsl */ `
+uniform vec3 uInk;
 uniform vec3 uLeaf;
 uniform vec3 uDried;
 uniform vec3 uBloom;
@@ -97,6 +166,7 @@ uniform float uOpacity;
 varying float vTone;
 varying float vFacing;
 ${RELIEF_FRAGMENT}
+${DETAIL}
 void main() {
   vec3 color = vTone < 0.5 ? uLeaf : vTone < 1.5 ? uDried : uBloom;
   float alpha = uLeafAlpha * (0.55 + 0.45 * vFacing) * (vTone > 1.5 ? 1.5 : 1.0);
@@ -105,6 +175,9 @@ void main() {
   float light = max(lit, 0.0);
   color = mix(color * (1.0 - 0.5 * shade), vec3(1.0), 0.35 * light);
   alpha *= 1.0 + 1.1 * shade + 0.5 * light;
+  float ink = leafDetail(vLeaf);
+  color = mix(color, uInk, ink);
+  alpha = mix(alpha, 0.9, ink);
   gl_FragColor = vec4(color, min(alpha, 1.0) * uOpacity);
   #include <colorspace_fragment>
 }
@@ -112,18 +185,40 @@ void main() {
 
 const TUBE_VERTEX = /* glsl */ `
 ${GROW}
+varying float vFacing;
 void main() {
   vTone = toneOf();
+  vFacing = abs(normalize(normalMatrix * normal).z);
   gl_Position = projectionMatrix * modelViewMatrix * vec4(grown(position), 1.0);
 }
 `;
 
+/**
+ * The stem: an inked line at x1. Under the lens it opens into a pressed
+ * stem, a green-brown body inside its ink outline with the fibres running
+ * down it, so a close look finds a stem and not a black bar.
+ */
 const TUBE_FRAGMENT = /* glsl */ `
 uniform vec3 uInk;
+uniform vec3 uLeaf;
+uniform vec3 uDried;
 uniform float uOpacity;
+uniform float uZoom;
 varying float vTone;
+varying float vFacing;
 void main() {
-  gl_FragColor = vec4(uInk, uOpacity);
+  float show = smoothstep(2.0, 3.6, uZoom);
+  vec3 color = uInk;
+  if (show > 0.0) {
+    float across = sqrt(max(1.0 - vFacing * vFacing, 0.0));
+    vec3 body = mix(mix(uLeaf, uDried, 0.35), uInk, 0.38);
+    float edge = smoothstep(0.62, 0.86, across);
+    float d = fract(across * 4.0) - 0.5;
+    float fibre = 1.0 - smoothstep(0.0, max(fwidth(d) * 0.9, 1e-5), abs(d));
+    vec3 open = mix(mix(body, uInk, 0.45 * fibre * (1.0 - edge)), uInk, edge);
+    color = mix(uInk, open, show);
+  }
+  gl_FragColor = vec4(color, uOpacity);
   #include <colorspace_fragment>
 }
 `;
@@ -140,6 +235,8 @@ export type SpecimenUniforms = LampUniforms & {
   uDried: { value: Color };
   uBloom: { value: Color };
   uLeafAlpha: { value: number };
+  /** The hand lens's magnification: fine detail fades in past x3. */
+  uZoom: { value: number };
 };
 
 export function createUniforms(): SpecimenUniforms {
@@ -156,6 +253,7 @@ export function createUniforms(): SpecimenUniforms {
     uDried: { value: new Color() },
     uBloom: { value: new Color() },
     uLeafAlpha: { value: 0.32 },
+    uZoom: { value: 1 },
   };
 }
 

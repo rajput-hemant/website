@@ -261,6 +261,7 @@ export class Garden {
     this.framed = frame;
     this.framedAspect = aspect;
     this.framedLens = lens.rev;
+    this.uniforms.uZoom.value = lens.scale;
     // The hand lens zooms and pans the plate; the camera shows the same region.
     const o = viewOffset(frame, aspect);
     const r = lensOffset(o, lens, this.region);
