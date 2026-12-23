@@ -1111,6 +1111,58 @@
     min-height: 2.75rem;
   }
 
+  /*
+   * What is under the needle (platter/needle-readout.tsx): the band, then
+   * the sentence being read, clamped to three lines in a box of fixed
+   * height, so the arm can swing without the page below moving.
+   */
+  .needle-readout {
+    display: grid;
+    grid-template-rows: auto calc(3lh) auto;
+    gap: 0.375rem;
+    margin-top: 0.75rem;
+    padding: 0.75rem 0 0.5rem;
+    border-top: 1px solid var(--color-line-strong);
+  }
+
+  .needle-readout-line {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+    font-size: var(--text-sm);
+    line-height: 1.5;
+    color: var(--color-soft);
+  }
+
+  .needle-readout-link {
+    justify-self: start;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    min-height: 2.75rem;
+  }
+
+  .needle-readout-link:hover {
+    color: var(--color-accent);
+  }
+
+  @media (width < 30rem) {
+    .needle-readout-of {
+      display: none;
+    }
+  }
+
+  /* The note the needle is in, and its sentence, marked in the notes. */
+  .track[data-playing] .track-head .text-ink {
+    color: var(--color-accent);
+  }
+
+  ::highlight(ro-needle) {
+    background-color: color-mix(in srgb, var(--color-accent) 16%, transparent);
+    color: var(--color-ink);
+  }
+
   .needle-range {
     display: flex;
     align-items: center;
@@ -1775,13 +1827,107 @@
     padding-right: 18%;
   }
 
-  .seven-large .seven-disc {
+  /*
+   * The large single's disc sits in a flip: two faces back to back, the
+   * B-side cut one band per highlight (singles/singles-turn.tsx). Turned
+   * over, it slides further out of the die-cut sleeve and turns about its
+   * upright axis, a CSS transition, so nothing runs at rest.
+   */
+  .seven-flip {
+    position: absolute;
+    inset: 3%;
+    transform-style: preserve-3d;
     translate: 16% 0;
+    transition:
+      translate 420ms var(--ease-out),
+      transform 720ms var(--ease-out);
+  }
+
+  .seven-flip > .seven-disc {
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    backface-visibility: hidden;
+  }
+
+  .seven-flip > .seven-disc-b {
+    transform: rotateY(180deg);
+  }
+
+  .single[data-side="B"] .seven-flip {
+    translate: 34% 0;
+    transform: rotateY(180deg);
+  }
+
+  [data-motion="off"] .seven-flip,
+  [data-motion="off"] .seven-disc {
+    transition: none;
+  }
+
+  .single-turn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.625rem;
+    min-height: 2.75rem;
+    margin-top: 1rem;
+    padding: 0 1rem 0 0.75rem;
+    border: 1px solid var(--color-line-strong);
+    border-radius: 999px;
+    visibility: hidden;
+    transition:
+      color var(--duration-ui),
+      border-color var(--duration-ui);
+  }
+
+  .singles[data-turnable] .single-turn {
+    visibility: visible;
+  }
+
+  .single-turn:hover {
+    border-color: var(--color-ink);
+  }
+
+  /* The side that is up, as a half-filled dot: left half A, right half B. */
+  .single-turn-mark {
+    width: 0.875rem;
+    height: 0.875rem;
+    border-radius: 50%;
+    border: 1px solid currentColor;
+    background: linear-gradient(90deg, currentColor 50%, transparent 50%);
+    transition: rotate 420ms var(--ease-out);
+  }
+
+  .single-turn[aria-pressed="true"] .single-turn-mark {
+    rotate: 180deg;
+  }
+
+  .singles[data-turnable] .seven-large {
+    cursor: pointer;
+  }
+
+  /* The notes mark the side that is up: its rule and its letter take the accent. */
+  .single-side {
+    transition: border-color var(--duration-ui);
+  }
+
+  .single[data-side="B"] .single-side[data-face="B"],
+  .single[data-side="A"] .single-side[data-face="A"] {
+    border-top-color: var(--color-accent);
+  }
+
+  .single[data-side="B"] .single-side[data-face="B"] .single-side-mark,
+  .single[data-side="A"] .single-side[data-face="A"] .single-side-mark {
+    border-color: var(--color-accent);
+    background: var(--color-accent);
+    color: var(--color-ground);
   }
 
   @media (hover: hover) and (pointer: fine) {
-    [data-motion="on"] .single:hover .seven-large .seven-disc {
+    [data-motion="on"] .single:not([data-side="B"]):hover .seven-flip {
       translate: 30% 0;
+    }
+
+    [data-motion="on"] .single:hover .seven-large .seven-disc {
       rotate: 40deg;
     }
 
@@ -1912,6 +2058,71 @@
   .strip-title {
     font-size: var(--text-lead);
     line-height: 1.35;
+  }
+
+  /*
+   * The selector (jukebox/jukebox-select.tsx): a code is a button, the
+   * strip it plays lights, and the crown's 45 turns twice and stops.
+   */
+  .strip-code {
+    border: 0;
+    pointer-events: none;
+    transition:
+      background-color var(--duration-ui),
+      color var(--duration-ui);
+  }
+
+  .jukebox[data-selectable] .strip-code {
+    pointer-events: auto;
+    cursor: pointer;
+  }
+
+  .jukebox[data-selectable] .strip-code:hover {
+    background: #0e6b58;
+  }
+
+  .strip {
+    transition: box-shadow var(--duration-ui);
+  }
+
+  .strip[data-playing] {
+    box-shadow: 0 0 0 2px var(--color-accent);
+  }
+
+  .strip[data-playing] .strip-code {
+    background: #0e6b58;
+    color: #fff;
+    box-shadow:
+      0 0 0 3px #f6f4ee,
+      0 0 0 5px #0e6b58;
+  }
+
+  .jukebox-45 {
+    --turns: 0;
+    width: clamp(4.5rem, 3.5rem + 4vw, 7rem);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    box-shadow: 0 0.75rem 1.5rem -0.75rem rgb(0 0 0 / 0.45);
+    rotate: calc(var(--turns) * 720deg);
+    transition: rotate 1.6s cubic-bezier(0.3, 0.1, 0.2, 1);
+  }
+
+  [data-motion="off"] .jukebox-45 {
+    transition: none;
+  }
+
+  .jukebox-display {
+    min-height: 2lh;
+    max-width: 36ch;
+    visibility: hidden;
+  }
+
+  .jukebox[data-selectable] .jukebox-display {
+    visibility: visible;
+  }
+
+  .jukebox[data-playing] .jukebox-display {
+    color: var(--color-accent);
   }
 
   .ledger {
@@ -2637,7 +2848,65 @@
     margin-top: 1.5rem;
   }
 
+  /* Notes split between paragraphs, so the still never leaves a page half empty. */
   .notes section {
+    break-inside: auto;
+  }
+
+  .track-head {
+    break-after: avoid;
+  }
+
+  .track-body p,
+  .track-body li {
+    orphans: 3;
+    widows: 3;
+    break-inside: avoid;
+  }
+
+  ::highlight(ro-needle) {
+    background-color: transparent;
+    color: inherit;
+  }
+
+  .credits {
+    break-inside: avoid;
+    margin-top: 2rem;
+  }
+
+  /* The crate's list sits a little tighter on paper, so it never strands a row. */
+  .crate-desk .crate-link {
+    padding-block: 0.625rem;
+  }
+
+  .crate-desk .crate-sleeve {
+    inset: 0.625rem auto auto 0;
+    width: 3rem;
+    height: 3rem;
+  }
+
+  /* The liner notes on paper: the repertoire set tight in three columns. */
+  .gatefold-panel {
+    padding: 1.25rem;
+  }
+
+  .repertoire {
+    columns: 3;
+    column-gap: 1.5rem;
+  }
+
+  .repertoire > * {
+    break-inside: auto;
+    margin-bottom: 1rem;
+  }
+
+  .repertoire-group {
+    break-after: avoid;
+  }
+
+  .repertoire-items li {
+    padding: 0.15rem 0;
+    font-size: var(--text-sm);
     break-inside: avoid;
   }
 
