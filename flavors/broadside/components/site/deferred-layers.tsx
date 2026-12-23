@@ -21,7 +21,7 @@ export function DeferredLayers() {
   }, []);
   return (
     <>
-      <SmoothScroll />
+      <SmoothScroll sleepWhenIdle />
       <InteractionLayer />
       <ClickSound enabled={sound} voiceFor={voiceFor} onToggle={onToggle} />
       <TouchHaptics enabled={haptics} />

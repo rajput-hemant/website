@@ -12,5 +12,8 @@ export const { mountScene, enableTilt } = createSessionScene({
   world: () => <World />,
   camera: { fov: 30, position: [0, 0, 4.4] },
   drag: { x: [0, 0], y: [0, 0] },
+  // An idle page runs no frame callback at all: scroll, hover, the
+  // travelling plate's drift, fonts, store and theme changes wake the clock.
+  sleepWhenIdle: true,
   viewport: { zIndex: 10, transitionName: "scene-canvas" },
 });
