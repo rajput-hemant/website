@@ -1,4 +1,9 @@
-import { deckStore, PLAY_LIMIT, setPlaying } from "@/flavors/runout/lib/deck";
+import {
+  deckStore,
+  PLAY_LIMIT,
+  setPlaying,
+  SPIN_MS,
+} from "@/flavors/runout/lib/deck";
 import { RECORD, type Side } from "@/flavors/runout/lib/release";
 import {
   bandCodeOf,
@@ -29,7 +34,7 @@ import { evict, press, type Pressed } from "./press";
 /** The slow turn under the light, radians a second (about five turns a minute). */
 const TURN = 0.55;
 /** How long the record keeps turning after it slides out, in seconds. */
-const REVEAL_TURN = 6;
+const REVEAL_TURN = 3;
 /** A hovered release must hold this long before the record changes, so a sweep across rows does not churn. */
 const SELECT_DELAY = 0.16;
 /** Pointer over the stage turns the record for this long after it last moved, in ms. */
@@ -218,6 +223,8 @@ export function createRig(options: {
   let lastHovered: string | null = null;
   let hoverCode: string | null = null;
   let hiDirty = true;
+  /** Where the needle is, as a radius on the record, and where it is going. */
+  let armR = R * (RECORD.programInner + 0.02);
   let activeFor: Pressed | null = null;
   let fitAspect = 0;
 
@@ -256,6 +263,8 @@ export function createRig(options: {
     evict(keepSet);
   };
 
+  const routeOf = () => sceneStore.getState().route;
+
   const readBoard = () => {
     const text = sceneStore.getState().board;
     if (text === boardText) return;
@@ -267,7 +276,8 @@ export function createRig(options: {
     side = deck.side;
     flipT = -1;
     showNow(board.current);
-    slide = 1;
+    // A release page opens with the record sliding out of its sleeve.
+    slide = options.motion() && routeOf() === "project" ? 0 : 1;
     slideTarget = 1;
     // A fresh page: a few turns to show it is a record, then rest.
     turnUntil = time + (options.motion() ? 4 : 0);
@@ -411,10 +421,13 @@ export function createRig(options: {
     }
     if (playing && time - playStart > PLAY_LIMIT) setPlaying(false);
 
-    const hovering =
-      input.inside && performance.now() - input.movedAt < HOVER_TURN_MS;
+    const now = performance.now();
+    const hovering = input.inside && now - input.movedAt < HOVER_TURN_MS;
+    const reading = now - deck.spunAt < SPIN_MS;
     const turning =
-      motion && slide > 0.5 && (time < turnUntil || playing || hovering);
+      motion &&
+      slide > 0.5 &&
+      (time < turnUntil || playing || hovering || reading);
     if (turning) {
       omega = approach(omega, TURN, 1.6, dt);
       angle = (angle - omega * dt) % TAU;
@@ -452,7 +465,23 @@ export function createRig(options: {
     record.u.uLightDir.value
       .set((dx / len) * ce, Math.sin(LIGHT_ELEVATION), (dz / len) * ce)
       .normalize();
-    const reach = R * (RECORD.programInner + 0.02);
+    // The needle: on the band of the track being read, else at the run-out.
+    let reachTarget = R * (RECORD.programInner + 0.02);
+    const needleBand =
+      deck.needle && shownPressed && flipT < 0
+        ? shownPressed.codes[side].indexOf(deck.needle)
+        : -1;
+    if (needleBand >= 0 && shownPressed) {
+      const bands = shownPressed.bands[side];
+      const inner = bands[needleBand * 4] ?? RECORD.programInner;
+      const outer = bands[needleBand * 4 + 1] ?? RECORD.programOuter;
+      reachTarget = R * (inner + (outer - inner) * 0.7);
+    }
+    armR = motion ? approach(armR, reachTarget, 5, dt) : reachTarget;
+    if (Math.abs(armR - reachTarget) < 2e-4) armR = reachTarget;
+    // Lifted while it travels; set down when it arrives.
+    const lifted = Math.min(1, Math.abs(armR - reachTarget) * 40);
+    const reach = armR;
     const span = Math.max(0.01, len - reach);
     const ang = Math.atan2(-dz, -dx);
     beamMesh.scale.x = span;
@@ -470,6 +499,7 @@ export function createRig(options: {
     const glow = 0.85 * slide;
     lightMaterial.opacity = glow;
     tipMaterial.opacity = slide;
+    tip.scale.setScalar(1 + lifted * 0.8);
 
     roundShadow.position.set(
       x + 0.014 + lift * 0.4,
@@ -501,6 +531,7 @@ export function createRig(options: {
       slide !== slideTarget ||
       fade < 1 ||
       omega > 0 ||
+      armR !== reachTarget ||
       Math.abs(tiltX - leanX) > 1e-4 ||
       Math.abs(tiltZ - leanZ) > 1e-4
     );

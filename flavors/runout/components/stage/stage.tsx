@@ -1,3 +1,4 @@
+import type * as React from "react";
 import { StageArt } from "@/flavors/runout/components/art/stage-art";
 import { LazySceneLoader } from "@/flavors/runout/components/scene/lazy-scene-loader";
 import {
@@ -21,10 +22,13 @@ export function Stage({
   route,
   board,
   className,
+  children,
 }: {
   route: SceneRoute;
   board: StageBoard;
   className?: string;
+  /** Laid over the stage, e.g. a control surface over the record. */
+  children?: React.ReactNode;
 }) {
   const shown = board.releases[board.current];
   if (!shown) return null;
@@ -45,6 +49,7 @@ export function Stage({
           <StageArt spec={shown} className="size-full" />
         </div>
         <LazySceneLoader route={route} />
+        {children}
       </div>
       <StageCaption
         releases={board.releases.map((r) => ({
