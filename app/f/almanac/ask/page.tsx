@@ -5,9 +5,8 @@ import { ModerationStrip } from "@/flavors/almanac/components/ask/moderation-str
 import { Pagination } from "@/flavors/almanac/components/ask/pagination";
 import { PendingThreads } from "@/flavors/almanac/components/ask/pending";
 import { Page } from "@/flavors/almanac/components/site/page";
-import { Container } from "@/flavors/almanac/components/ui/container";
-import { PageHeader } from "@/flavors/almanac/components/ui/page-header";
-import { SectionHead } from "@/flavors/almanac/components/ui/section-head";
+import { RunningHead } from "@/flavors/almanac/components/site/running-head";
+import { roman } from "@/flavors/almanac/lib/almanac";
 
 import { loadAskList } from "@/lib/ask/pages/load";
 import { askMetadata } from "@/lib/ask/pages/metadata";
@@ -24,7 +23,11 @@ export function generateMetadata(): Promise<Metadata> {
   });
 }
 
-/** The correspondence: every question a numbered letter, the reply set beneath it. */
+/**
+ * The correspondence as a writing desk: the letter you are writing on the
+ * left, kept in view, and the register of letters received on the right,
+ * newest first, folio by folio.
+ */
 export default async function AskPage() {
   const site = await getSiteIdentity();
   const { items, total, pageCount } = await loadAskList(1);
@@ -32,77 +35,73 @@ export default async function AskPage() {
   return (
     <Page>
       <OwnerProvider>
-        <PageHeader
-          href="/ask"
-          title="Ask"
-          lede="Curious about something I built, how I work, or anything else? Write a letter, or answer one already in the correspondence."
-          meta={[
-            { label: "Letters", value: String(total) },
-            {
-              label: "Feed",
-              value: (
-                <a
-                  href="/ask/feed.xml"
-                  className="underline decoration-accent underline-offset-[0.2em]"
-                >
-                  RSS
-                </a>
-              ),
-            },
-          ]}
-        />
-
-        <Container
-          as="section"
-          id="start"
-          aria-label="Ask a question"
-          className="mt-section scroll-mt-8"
-        >
-          <div className="grid gap-8 lg:grid-cols-12 lg:items-start">
-            <Composer
-              handle={site.handle}
-              label="Ask a question"
-              placeholder="Write your letter…"
-              expandedPlaceholder="A question, a thought, or just hello."
-              collapsible
-              className="lg:col-span-8"
-            />
-            <aside
-              aria-labelledby="how-heading"
-              className="border-t border-line-strong pt-4 lg:col-span-4"
+        <div className="mx-auto w-full max-w-[90rem] px-gutter pt-[clamp(1.25rem,0.8rem+1.6vw,2.5rem)]">
+          <RunningHead
+            href="/ask"
+            folio={pageCount > 1 ? `Folio I of ${roman(pageCount)}` : undefined}
+          />
+          <div className="mt-6 grid gap-x-14 gap-y-12 lg:grid-cols-12">
+            <section
+              id="start"
+              aria-labelledby="desk-heading"
+              className="min-w-0 scroll-mt-8 lg:sticky lg:top-6 lg:col-span-5 lg:self-start"
             >
-              <h2 id="how-heading" className="caps">
-                How the correspondence works
-              </h2>
-              <ol className="mt-3 grid gap-2 text-sm leading-snug text-soft">
-                <li>1. Every note is read by hand before it appears.</li>
-                <li>2. I answer myself, under the same letter.</li>
+              <h1 id="desk-heading" className="text-title">
+                Corre&shy;spondence
+              </h1>
+              <p className="mt-4 max-w-[34ch] italic-serif text-lead text-soft">
+                Curious about something I built, how I work, or anything else?
+                Write a letter, or answer one already in the register.
+              </p>
+              <Composer
+                handle={site.name}
+                label="Ask a question"
+                placeholder="Write your letter…"
+                expandedPlaceholder="A question, a thought, or just hello."
+                collapsible
+                className="mt-8"
+              />
+              <ol className="mt-6 grid gap-1 border-t border-line pt-3 text-[1rem] leading-snug text-soft">
                 <li>
-                  3. Once approved, a question and its replies are public.
+                  <span className="mono text-faint">i. </span>I answer myself,
+                  under the same letter.
+                </li>
+                <li>
+                  <span className="mono text-faint">ii. </span>Once approved, a
+                  letter and its replies are public, with the feed.
                 </li>
               </ol>
-            </aside>
-          </div>
-          <ModerationStrip className="mt-8" />
-        </Container>
+              <ModerationStrip className="mt-6" />
+            </section>
 
-        <Container
-          as="section"
-          aria-labelledby="letters-heading"
-          className="mt-section"
-        >
-          <SectionHead
-            id="letters-heading"
-            kicker="The correspondence"
-            title="Latest questions"
-            aside={total > 0 ? `${total} letters` : undefined}
-          />
-          <div className="mt-8">
-            <PendingThreads publishedSlugs={items.map((item) => item.slug)} />
-            <Feed threads={items} startNumber={total} />
-            <Pagination page={1} pageCount={pageCount} className="mt-10" />
+            <section
+              aria-labelledby="register-heading"
+              className="min-w-0 lg:col-span-7"
+            >
+              <div className="rule-double flex flex-wrap items-baseline justify-between gap-x-6">
+                <h2 id="register-heading" className="caps">
+                  The register of letters received
+                </h2>
+                <p className="caps">
+                  {total} {total === 1 ? "letter" : "letters"} ·{" "}
+                  <a
+                    href="/ask/feed.xml"
+                    className="inline-flex min-h-11 items-center text-ink underline decoration-accent underline-offset-[0.2em]"
+                  >
+                    RSS
+                  </a>
+                </p>
+              </div>
+              <div className="mt-4">
+                <PendingThreads
+                  publishedSlugs={items.map((item) => item.slug)}
+                />
+                <Feed threads={items} startNumber={total} />
+                <Pagination page={1} pageCount={pageCount} className="mt-10" />
+              </div>
+            </section>
           </div>
-        </Container>
+        </div>
       </OwnerProvider>
     </Page>
   );
