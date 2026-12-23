@@ -19,12 +19,14 @@ test.describe("lens showcase", () => {
 
   test("the turret puts the current page in the beam and turns to the next", async ({
     page,
+    isMobile,
   }) => {
     await gotoSettled(page, "/work");
     const nav = page.getByRole("navigation", { name: "Pages" });
     await expect(nav.locator("[aria-current=page]")).toHaveText(/Experience/);
-    // In the beam and its two neighbours, plus the knurled ends.
-    await expect(nav.locator(".turret-ring a")).toHaveCount(3);
+    // In the beam and two either side on a wide header (one on a phone),
+    // plus the knurled ends.
+    await expect(nav.locator(".turret-ring a")).toHaveCount(isMobile ? 3 : 5);
     const all = page.getByRole("navigation", { name: "All pages" });
     for (const href of [
       "/",
@@ -131,7 +133,7 @@ test.describe("lens showcase", () => {
     isMobile,
   }) => {
     await gotoSettled(page, "/projects/infinitunes");
-    const elements = page.getByRole("group", { name: /The rail/ });
+    const elements = page.getByRole("group", { name: /The bench/ });
     const boxes = elements.getByRole("checkbox");
     const panels = page.locator(".rail-panel");
     await expect(boxes.nth(0)).toBeChecked();
@@ -152,6 +154,30 @@ test.describe("lens showcase", () => {
     await expect(panels.nth(0)).toBeHidden();
   });
 
+  test("sliding an element along the bench moves the focus, and says where", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/projects/infinitunes");
+    const readout = page.locator("[data-rail-readout]");
+    const before = await readout.textContent();
+    expect(before).toMatch(/focus/i);
+    const ray = page.locator("[data-rail-ray]").first();
+    const path = await ray.getAttribute("d");
+    const second = page
+      .getByRole("group", { name: /The bench/ })
+      .getByRole("checkbox")
+      .nth(1);
+    await second.focus();
+    for (let i = 0; i < 4; i++) await page.keyboard.press("ArrowLeft");
+    await expect(readout).toHaveText(
+      /Focus \d+ mm (short of|past) the image plane/
+    );
+    await expect(readout).not.toHaveText(before ?? "");
+    expect(await ray.getAttribute("d")).not.toBe(path);
+    // Sliding is not toggling: the element is still in the beam.
+    await expect(second).toBeChecked();
+  });
+
   test("a project prints every part, without the rail", async ({ page }) => {
     await gotoSettled(page, "/projects/infinitunes");
     await page.emulateMedia({ media: "print" });
@@ -166,13 +192,19 @@ test.describe("lens showcase", () => {
   }) => {
     await gotoSettled(page, "/about");
     const trace = page.locator(".trace");
-    await expect(trace.getByText("Comes to focus today")).toBeVisible();
+    await expect(
+      trace.getByText("Comes to focus today, on the axis")
+    ).toBeVisible();
     const before = await trace.locator(".trace-ray").first().getAttribute("d");
     const field = trace.getByRole("slider", { name: "Field" });
     await field.focus();
     await page.keyboard.press("ArrowRight");
     await page.keyboard.press("ArrowRight");
     await expect(trace.locator("output")).toHaveText("+1.0°");
+    // A tilted beam still focuses today, but off the axis: the readout says so.
+    await expect(
+      trace.getByText(/Comes to focus today, [\d.]+ (above|below) the axis/)
+    ).toBeVisible();
     expect(
       await trace.locator(".trace-ray").first().getAttribute("d")
     ).not.toBe(before);
@@ -181,7 +213,9 @@ test.describe("lens showcase", () => {
     await page.keyboard.press("ArrowUp");
     await expect(element).toHaveAttribute("aria-valuetext", /up/);
     await trace.getByRole("button", { name: "Realign" }).click();
-    await expect(trace.getByText("Comes to focus today")).toBeVisible();
+    await expect(
+      trace.getByText("Comes to focus today, on the axis")
+    ).toBeVisible();
   });
 
   test("a focus ring turns to the next tool", async ({ page }) => {

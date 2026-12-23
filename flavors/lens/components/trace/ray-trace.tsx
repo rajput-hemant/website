@@ -3,7 +3,7 @@
 import * as React from "react";
 import { pad2 } from "@/flavors/lens/lib/optics";
 import {
-  focusAt,
+  focusPoint,
   focusScale,
   traceRays,
   type TraceLens,
@@ -75,18 +75,30 @@ export function RayTrace({
   );
   const k = React.useMemo(() => focusScale(lenses, span), [lenses, span]);
   const rays = traceRays(lenses, span, k, field * SLOPE_PER_DEGREE, decentre);
-  const focus = focusAt(rays);
+  const point = focusPoint(rays);
+  const focus = point?.[0] ?? null;
+  const height = point?.[1] ?? 0;
   const X = (months: number) => LEFT + (months / span) * (RIGHT - LEFT);
   const Y = (units: number) => AXIS - units * UNIT;
   const longest = Math.max(1, ...elements.map((e) => e.months));
   const disturbed = field !== 0 || decentre.some((d) => d !== 0);
 
-  const focusText =
+  const when =
     focus === null
-      ? "The beam leaves parallel"
+      ? null
       : Math.abs(focus - span) < 0.5
-        ? "Comes to focus today"
-        : `Comes to focus ${focus < span ? "in" : "after"} ${formatMonthYear(monthDate(origin + Math.round(focus)))}`;
+        ? "today"
+        : `${focus < span ? "in" : "after"} ${formatMonthYear(monthDate(origin + Math.round(focus)))}`;
+  /* Height off the axis in tenths of the aperture, as a readout would round it. */
+  const off = Math.round(height * 100) / 100;
+  const where =
+    off === 0
+      ? "on the axis"
+      : `${Math.abs(off).toFixed(2)} ${off > 0 ? "above" : "below"} the axis`;
+  const focusText =
+    when === null
+      ? "The beam leaves parallel"
+      : `Comes to focus ${when}, ${where}`;
 
   return (
     <figure className={cn("trace", className)}>
@@ -148,7 +160,7 @@ export function RayTrace({
           {focus !== null && focus > 0 ? (
             <circle
               cx={f(Math.min(W - 4, X(focus)))}
-              cy={AXIS}
+              cy={f(Math.min(H - 4, Math.max(4, Y(height))))}
               r={4}
               className="trace-focus"
             />

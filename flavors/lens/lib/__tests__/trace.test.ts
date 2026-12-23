@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { focusAt, focusScale, traceRays, type TraceLens } from "../trace";
+import {
+  focusAt,
+  focusPoint,
+  focusScale,
+  traceRays,
+  type TraceLens,
+} from "../trace";
 
 const lenses: TraceLens[] = [
   { x: 6, weight: 12 },
@@ -29,6 +35,17 @@ describe("trace", () => {
     const rays = traceRays(lenses, 40, k, 0, [0, 0.6, 0]);
     const ends = rays.map((ray) => ray.points.at(-1)?.[1] ?? 0);
     expect(Math.max(...ends.map(Math.abs))).toBeGreaterThan(0.01);
+  });
+
+  it("keeps the focus at today but lifts it off the axis when disturbed", () => {
+    const k = focusScale(lenses, 40);
+    const still = focusPoint(traceRays(lenses, 40, k, 0, []));
+    expect(still?.[1]).toBeCloseTo(0, 6);
+    const tilted = focusPoint(traceRays(lenses, 40, k, 0.01, []));
+    expect(tilted?.[0]).toBeCloseTo(40, 3);
+    expect(Math.abs(tilted?.[1] ?? 0)).toBeGreaterThan(0.01);
+    const decentred = focusPoint(traceRays(lenses, 40, k, 0, [0, 0.6, 0]));
+    expect(decentred?.[1]).toBeGreaterThan(0.01);
   });
 
   it("is quiet about an empty path", () => {

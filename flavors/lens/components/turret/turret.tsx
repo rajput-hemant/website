@@ -13,6 +13,7 @@ import {
 import { cn, cssVars } from "@/flavors/lens/lib/utils";
 
 import { usePublicPathname } from "@/lib/public-pathname";
+import { useMediaQuery } from "@/components/semantic/use-media-query";
 
 const hrefs = pages.map((page) => page.href);
 const COUNT = pages.length;
@@ -24,12 +25,16 @@ const PER_STEP = 72;
  * from the front, and the one in the beam is the page you are on. Turn it
  * by dragging sideways (it clicks into the nearest objective and goes
  * there), by the knurled ends, or by tabbing: a focused objective swings
- * into the beam and brings the next one round. The objective in the beam
- * and its neighbours are links; the footer lists every page as well.
+ * into the beam and brings the next one round. The objectives in view are
+ * links (five on a wide header, three on a phone), each set on a shallow
+ * arc so even the outer ones stay upright and legible; the footer lists
+ * every page as well.
  */
 export function Turret({ className }: { className?: string }) {
   const pathname = usePublicPathname();
   const router = useRouter();
+  /* A wide header turns a five-objective arc into view; a phone shows three. */
+  const reach = useMediaQuery("(min-width: 80rem)") ? 2 : 1;
   const found = objectiveFor(pathname, hrefs);
   /** The objective in the beam: the page's own, or the index on a page off the turret. */
   const current = Math.max(0, found);
@@ -153,10 +158,10 @@ export function Turret({ className }: { className?: string }) {
                 {page.label}
               </>
             );
-            /* Only the objective in the beam and its two neighbours are
-               links: the rest are edge on or behind, too small to aim at.
+            /* Only the objectives in view are links (five on a wide
+               header, three on a phone): the rest are round the back.
                Tabbing swings the turret, so the next one comes round. */
-            const near = Math.abs(nearestTurn(turn, i, COUNT) - turn) <= 1;
+            const near = Math.abs(nearestTurn(turn, i, COUNT) - turn) <= reach;
             return (
               <li
                 key={page.href}

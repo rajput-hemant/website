@@ -88,6 +88,8 @@
     padding-bottom: 0.2rem;
     cursor: grab;
     border-radius: 999px;
+    user-select: none;
+    -webkit-user-select: none;
   }
 
   .trace-grip .micro {
@@ -194,6 +196,8 @@
     height: 13rem;
     perspective: 700px;
     cursor: grab;
+    user-select: none;
+    -webkit-user-select: none;
     overflow: hidden;
     mask-image: linear-gradient(
       180deg,
@@ -277,6 +281,33 @@
     justify-content: space-between;
     gap: 0.5rem;
     padding: 0 0.5rem 0.4rem 1rem;
+  }
+
+  .ring-steps {
+    display: flex;
+  }
+
+  .ring-step {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 999px;
+    color: var(--color-ink);
+    cursor: pointer;
+    transition: color var(--duration-ui);
+  }
+
+  .ring-step:disabled {
+    color: var(--color-faint);
+    opacity: 0.5;
+    cursor: default;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .ring-step:not(:disabled):hover {
+      color: var(--color-beam);
+    }
   }
 
   .ring:has(input:focus-visible) .ring-drum {

@@ -98,11 +98,15 @@ export function traceRays(
 }
 
 /**
- * Where the rim rays meet: the x (months from the origin) at which the
- * upper and lower rim rays cross, extrapolated past the path if they
- * have not met by its end. Null if they leave parallel.
+ * Where the rim rays meet: [x, y], the x in months from the origin and the
+ * y in aperture units off the axis, extrapolated past the path if they have
+ * not met by its end. Null if they leave parallel.
+ *
+ * The trace is linear, so tilting the light or decentring an element moves
+ * every ray alike: the focus stays at the same distance and moves off the
+ * axis instead. The y is what the reader's hand changes.
  */
-export function focusAt(rays: readonly Ray[]): number | null {
+export function focusPoint(rays: readonly Ray[]): [number, number] | null {
   const top = rays[rays.length - 1]?.points;
   const bottom = rays[0]?.points;
   if (!top || !bottom || top.length < 2 || bottom.length < 2) return null;
@@ -114,5 +118,11 @@ export function focusAt(rays: readonly Ray[]): number | null {
   const d1 = a1 - b1;
   const d2 = a2 - b2;
   if (Math.abs(d2 - d1) < 1e-9) return null;
-  return x1 + ((x2 - x1) * d1) / (d1 - d2);
+  const t = d1 / (d1 - d2);
+  return [x1 + (x2 - x1) * t, a1 + (a2 - a1) * t];
+}
+
+/** The x of the focus alone (see `focusPoint`). */
+export function focusAt(rays: readonly Ray[]): number | null {
+  return focusPoint(rays)?.[0] ?? null;
 }

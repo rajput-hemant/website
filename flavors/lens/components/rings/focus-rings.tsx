@@ -15,7 +15,8 @@ const SLOTS = 10;
 /**
  * The tools as the rings of a lens barrel: one drum per group, its tools
  * engraved round it, turned by dragging up or down (a finger drags
- * sideways) or with the arrow keys on its range. The index line marks the
+ * sideways, or taps the knurls at its foot) or with the arrow keys on its
+ * range. The index line marks the
  * tool being read. Every tool is in the page as text either way.
  */
 export function FocusRings({ groups }: { groups: readonly Group[] }) {
@@ -32,7 +33,7 @@ function Ring({ group, n }: { group: Group; n: number }) {
   const count = group.items.length;
   const slots = Math.max(SLOTS, count);
   const radius = ITEM / (2 * Math.tan(Math.PI / slots));
-  const { value, dragging, surfaceRef, inputProps } = useDragValue({
+  const { value, dragging, setValue, surfaceRef, inputProps } = useDragValue({
     min: 0,
     max: Math.max(0, count - 1),
     step: 1,
@@ -80,6 +81,29 @@ function Ring({ group, n }: { group: Group; n: number }) {
       <div className="ring-foot">
         <span className="micro">
           {pad2(value + 1)} / {pad2(count)}
+        </span>
+        {/* Visible knurls for a finger: the range below is the keyboard's. */}
+        <span className="ring-steps">
+          <button
+            type="button"
+            tabIndex={-1}
+            className="ring-step"
+            disabled={value <= 0}
+            onClick={() => setValue(value - 1)}
+          >
+            <span aria-hidden>↑</span>
+            <span className="sr-only">Previous {group.title} tool</span>
+          </button>
+          <button
+            type="button"
+            tabIndex={-1}
+            className="ring-step"
+            disabled={value >= count - 1}
+            onClick={() => setValue(value + 1)}
+          >
+            <span aria-hidden>↓</span>
+            <span className="sr-only">Next {group.title} tool</span>
+          </button>
         </span>
         <label className="sr-only">
           Turn the {group.title} ring

@@ -10,6 +10,8 @@ import { labStatusLabels } from "@/lib/data/labels";
 import { pageMetadata } from "@/lib/metadata";
 
 const page = sitePage("/lab");
+/** The slide box's capacity: a box of six, filled one trial at a time. */
+const SLOTS = 6;
 
 export function generateMetadata(): Promise<Metadata> {
   return pageMetadata(page);
@@ -65,6 +67,29 @@ export default function LabPage() {
           );
         })}
       </ul>
+      {/* The rest of the box: empty slots, waiting for the next trials. */}
+      <div
+        aria-hidden
+        data-print="hide"
+        className="slide-slots mx-auto mt-[clamp(3rem,2rem+3vw,5rem)] max-w-[100rem] px-gutter"
+      >
+        <p className="micro">
+          The box holds {SLOTS} · {SLOTS - labExperiments.length} slots empty
+        </p>
+        <ol className="slide-slots-row">
+          {Array.from(
+            { length: Math.max(0, SLOTS - labExperiments.length) },
+            (_, i) => (
+              <li key={i} className="slide-slot">
+                <span className="slide-slot-window" />
+                <span className="micro">
+                  Slot {pad2(labExperiments.length + i + 1)} · empty
+                </span>
+              </li>
+            )
+          )}
+        </ol>
+      </div>
     </Page>
   );
 }
