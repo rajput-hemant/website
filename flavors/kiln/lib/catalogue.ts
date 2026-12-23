@@ -132,6 +132,22 @@ export function piece(project: Project, n: number, now: number): Piece {
   };
 }
 
+/** The year a catalogue with no dated piece is counted against. */
+export const CATALOGUE_YEAR = 2026;
+
+/**
+ * The year the catalogue is counted against: its latest dated piece, so a
+ * pot's seasons (and so its height) come from the content alone and never
+ * from the day the site was built. With no dated piece, CATALOGUE_YEAR.
+ */
+export function catalogueYear(projects: readonly Pick<Project, "year">[]) {
+  let latest = Number.NEGATIVE_INFINITY;
+  for (const p of projects)
+    if (typeof p.year === "number" && Number.isFinite(p.year))
+      latest = Math.max(latest, Math.trunc(p.year));
+  return Number.isFinite(latest) ? latest : CATALOGUE_YEAR;
+}
+
 /** The whole catalogue, numbered from 1 in the order given. */
 export const catalogue = (projects: readonly Project[], now: number) =>
   projects.map((project, i) => piece(project, i + 1, now));

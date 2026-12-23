@@ -1,4 +1,5 @@
 import * as React from "react";
+import { publicHost } from "@/flavors/kiln/lib/host";
 import { cn } from "@/flavors/kiln/lib/utils";
 import { toPlainText } from "@portabletext/toolkit";
 
@@ -45,6 +46,7 @@ export function ResumeDocument({
   education,
   className,
 }: ResumeData & { className?: string }) {
+  const host = publicHost(site.url);
   const contact = [
     profile.location,
     profile.email,
@@ -202,12 +204,14 @@ export function ResumeDocument({
             {profile.resumeNote}
           </p>
         ) : null}
-        <p
-          data-print="hide"
-          className="font-sans text-[0.75rem] tracking-[0.06em] opacity-70"
-        >
-          {site.url.replace(/^https?:\/\//, "")}
-        </p>
+        {host ? (
+          <p
+            data-print="hide"
+            className="font-sans text-[0.75rem] tracking-[0.06em] opacity-70"
+          >
+            {host}
+          </p>
+        ) : null}
       </article>
     </div>
   );

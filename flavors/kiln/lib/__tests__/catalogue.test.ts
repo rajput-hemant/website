@@ -6,7 +6,9 @@ import type { Project } from "@/lib/data/types";
 
 import {
   catalogue,
+  CATALOGUE_YEAR,
   catalogueNo,
+  catalogueYear,
   dimensions,
   finishesIn,
   kilnLog,
@@ -90,5 +92,21 @@ describe("the kiln log", () => {
     for (const firing of log)
       expect(firing.end).toBeGreaterThanOrEqual(firing.start);
     expect(kilnLog([], new Date("2026-06-01"))).toEqual([]);
+  });
+});
+
+describe("catalogueYear", () => {
+  it("is the latest dated piece, never the clock", () => {
+    expect(
+      catalogueYear([{ year: 2022 }, { year: null }, { year: 2025 }])
+    ).toBe(2025);
+    expect(catalogueYear(projects)).toBe(
+      Math.max(...projects.flatMap((p) => (p.year === null ? [] : [p.year])))
+    );
+  });
+
+  it("falls back to a fixed year when nothing is dated", () => {
+    expect(catalogueYear([{ year: null }])).toBe(CATALOGUE_YEAR);
+    expect(catalogueYear([])).toBe(CATALOGUE_YEAR);
   });
 });

@@ -6,7 +6,11 @@ import { Shelf } from "@/flavors/kiln/components/catalogue/shelf";
 import { Page } from "@/flavors/kiln/components/site/page";
 import { Container } from "@/flavors/kiln/components/ui/container";
 import { actionLinkClass } from "@/flavors/kiln/components/ui/link-class";
-import { catalogue, kilnLog } from "@/flavors/kiln/lib/catalogue";
+import {
+  catalogue,
+  catalogueYear,
+  kilnLog,
+} from "@/flavors/kiln/lib/catalogue";
 
 import {
   getExperience,
@@ -36,7 +40,7 @@ export default async function HomePage() {
   const today = new Date();
   const pieces = catalogue(
     orderProjectsForCatalog(projects),
-    today.getFullYear()
+    catalogueYear(projects)
   );
   const featured = pieces.filter((p) => p.featured);
   const onTheWheel = (featured.length > 0 ? featured : pieces).slice(0, 5);
