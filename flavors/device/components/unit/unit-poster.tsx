@@ -1,6 +1,7 @@
 import * as React from "react";
 import { drawUnit } from "@/flavors/device/lib/scene/drawing";
 import type { Pose } from "@/flavors/device/lib/scene/poses";
+import { posterTarget } from "@/flavors/device/lib/scene/poster-target";
 
 import { PosterLive } from "./poster-live";
 
@@ -62,7 +63,7 @@ export function UnitPoster({ pose }: { pose: Pose }) {
         />
       ))}
       {d.shapes.map((shape) => (
-        <g key={shape.id}>
+        <g key={shape.id} data-control={posterTarget(shape.id) ?? undefined}>
           <polygon
             points={points(shape.hull)}
             className={`f-${shape.finish}`}
