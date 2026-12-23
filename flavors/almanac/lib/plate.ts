@@ -158,7 +158,7 @@ export type LabelSeed = {
 export type LabelSpot = { con: number; x: number; y: number };
 
 /** Where a name's box sits, for a baseline at (x, y): the span is lifted 82%. */
-const boxAt = (x: number, y: number, w: number, h: number): Box => ({
+export const boxAt = (x: number, y: number, w: number, h: number): Box => ({
   x0: x - w / 2,
   y0: y - h * 0.82,
   x1: x + w / 2,
@@ -215,6 +215,8 @@ export function placeLabels(
     selected: number;
     /** How far every name keeps in from the view's edge. */
     pad?: number;
+    /** A further test of a name's box, for a view that is not a rectangle. */
+    inside?: (box: Box) => boolean;
   }
 ): LabelSpot[] {
   const { view, gap, reserved = [], lines = [], selected } = options;
@@ -249,13 +251,14 @@ export function placeLabels(
       ) {
         return false;
       }
+      if (options.inside && !options.inside(b)) return false;
       if (taken.some((t) => overlaps(t, b))) return false;
       return !strict || !lines.some((l) => crosses(b, l));
     };
     const spot =
       candidates.find(([x, y]) => fits(x, y, true)) ??
       candidates.find(([x, y]) => fits(x, y, false)) ??
-      (s.con === selected
+      (s.con === selected && !options.inside
         ? [keepIn(s.cx, s.w), Math.min(below, view.y1 - pad - s.h * 0.18)]
         : null);
     if (!spot) continue;

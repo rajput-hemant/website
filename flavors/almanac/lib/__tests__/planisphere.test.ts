@@ -3,6 +3,7 @@ import { describe, expect, test } from "vitest";
 import {
   altitude,
   cardinals,
+  coverAltitude,
   defaultLst,
   DISC_R,
   discFigure,
@@ -13,11 +14,14 @@ import {
   horizonPath,
   hoursUp,
   LATITUDE,
+  placeNames,
   PLANI_SIZE,
+  ringDelta,
   ringReading,
   ringSlots,
   riseSet,
   slotAt,
+  wrap24,
 } from "../planisphere";
 import { figureBounds } from "../plate";
 import { direction, generateSky, type SkyProject } from "../sky";
@@ -135,8 +139,31 @@ describe("date ring", () => {
     expect(ringReading([], 3)).toBe("");
   });
 
-  test("the index opens on the latest dated year", () => {
+  test("the index opens on the latest of equally full years", () => {
     expect(slotAt(slots, defaultLst(sky))?.year).toBe(2024);
+  });
+
+  test("the index opens on the year with the most figures", () => {
+    const busy = generateSky([
+      at("a", 2021),
+      at("b", 2021, "archived"),
+      at("c", 2021, "wip"),
+      at("d", 2024),
+    ]);
+    const lst = defaultLst(busy);
+    expect(slotAt(ringSlots(busy), lst)?.year).toBe(2021);
+    // Their middle, not the slot's, crosses the meridian.
+    const ras = busy.constellations.slice(0, 3).map((c) => c.ra);
+    const mean = ras.reduce((a, b) => a + b, 0) / ras.length;
+    expect(lst).toBeCloseTo(mean, 0);
+  });
+
+  test("the ring has no ends", () => {
+    expect(wrap24(-0.5)).toBeCloseTo(23.5);
+    expect(wrap24(24)).toBe(0);
+    expect(ringDelta(23.9, 0.1)).toBeCloseTo(0.2);
+    expect(ringDelta(0.1, 23.9)).toBeCloseTo(-0.2);
+    expect(ringDelta(3, 9)).toBeCloseTo(6);
   });
 });
 
@@ -193,5 +220,61 @@ describe("figure bounds", () => {
       first.x * last.x + first.y * last.y + first.z * last.z
     );
     expect(angle).toBeLessThan(0.3);
+  });
+});
+
+describe("names on the cover", () => {
+  const busy = generateSky(
+    Array.from({ length: 9 }, (_, i) =>
+      at(`figure-number-${i}`, 2020 + (i % 3), i % 2 ? "archived" : "active")
+    )
+  );
+
+  test("the window is open above the horizon and shut beyond the disc", () => {
+    const { S, N } = cardinals();
+    const c = PLANI_SIZE / 2;
+    expect(coverAltitude(0, 0)).toBeCloseTo(LATITUDE);
+    expect(coverAltitude(0, S.y - c - 10)).toBeGreaterThan(0);
+    expect(coverAltitude(0, S.y - c + 10)).toBeLessThan(0);
+    expect(coverAltitude(0, N.y - c - 10)).toBeLessThan(0);
+    expect(coverAltitude(0, DISC_R + 1)).toBe(-90);
+  });
+
+  test("every name is inside the window, clear of the others, and only for figures up", () => {
+    const c = PLANI_SIZE / 2;
+    for (let lst = 0; lst < 24; lst += 1.5) {
+      for (const size of [22, 32]) {
+        const spots = placeNames(busy, lst, size);
+        const up = new Set(figuresUp(busy, lst));
+        const boxes = spots.map((s) => {
+          expect(up.has(s.con)).toBe(true);
+          const w = s.name.length * size * 0.8;
+          const box = {
+            x0: s.x - w / 2,
+            x1: s.x + w / 2,
+            y0: s.y - size * 0.86,
+            y1: s.y + size * 0.19,
+          };
+          for (const [x, y] of [
+            [box.x0, box.y0],
+            [box.x1, box.y0],
+            [box.x0, box.y1],
+            [box.x1, box.y1],
+          ]) {
+            expect(coverAltitude((x ?? 0) - c, (y ?? 0) - c)).toBeGreaterThan(
+              0
+            );
+          }
+          return box;
+        });
+        boxes.forEach((a, i) =>
+          boxes.slice(i + 1).forEach((b) => {
+            const apart =
+              a.x1 <= b.x0 || b.x1 <= a.x0 || a.y1 <= b.y0 || b.y1 <= a.y0;
+            expect(apart).toBe(true);
+          })
+        );
+      }
+    }
   });
 });

@@ -372,8 +372,7 @@
 
   /*
    * The planisphere: the disc turns by --turn (one transform, eased by a
-   * transition), the cover and its window stay put. Names counter-turn
-   * about their own centre so they stay upright.
+   * transition), the cover and its window stay put, and so do the names.
    */
   .planisphere {
     overflow: visible;
@@ -386,9 +385,7 @@
   }
 
   .planisphere-surface[data-dragging] .pl-disc,
-  .planisphere-surface[data-dragging] .pl-name,
-  [data-motion="off"] .planisphere .pl-disc,
-  [data-motion="off"] .planisphere .pl-name {
+  [data-motion="off"] .planisphere .pl-disc {
     transition: none;
   }
 
@@ -478,40 +475,55 @@
     fill: var(--color-sky-accent);
   }
 
+  /*
+   * Names sit on the fixed cover, set for the ring's setting (placeNames):
+   * upright, inside the window, clear of each other. After a turn they fade
+   * back once the disc has come to rest.
+   */
   .planisphere .pl-name {
     fill: var(--color-sky-ink);
     font-family: var(--font-italic);
     font-style: italic;
-    font-size: 21px;
     letter-spacing: 0.14em;
     text-anchor: middle;
     text-transform: uppercase;
     stroke: var(--color-sky-ground);
-    stroke-width: 6px;
+    stroke-width: 0.3em;
     stroke-linejoin: round;
     paint-order: stroke;
-    transform: rotate(calc(var(--turn) * -1));
-    transform-box: fill-box;
-    transform-origin: center;
-    transition:
-      transform 620ms var(--ease-out),
-      opacity var(--duration-ui) var(--ease-out);
-    opacity: 0;
+    cursor: pointer;
+    transition: fill var(--duration-ui) var(--ease-out);
   }
 
-  .planisphere .pl-fig[data-up] .pl-name {
-    opacity: 0.78;
-  }
-
-  .planisphere .pl-fig[data-lit] .pl-name {
+  .planisphere .pl-name[data-lit] {
     fill: var(--color-sky-accent);
-    opacity: 1;
+  }
+
+  .planisphere .pl-names-narrow {
+    display: none;
+  }
+
+  .planisphere .pl-names-set[data-turned] {
+    animation: pl-names-in 260ms var(--ease-out) 520ms both;
+  }
+
+  [data-motion="off"] .planisphere .pl-names-set[data-turned] {
+    animation: none;
+  }
+
+  @keyframes pl-names-in {
+    from {
+      opacity: 0;
+    }
   }
 
   @media (width < 40rem) {
-    .planisphere .pl-name {
-      font-size: 36px;
-      stroke-width: 9px;
+    .planisphere .pl-names-wide {
+      display: none;
+    }
+
+    .planisphere .pl-names-narrow {
+      display: inline;
     }
 
     .planisphere .pl-year {

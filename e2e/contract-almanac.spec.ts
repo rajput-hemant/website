@@ -43,6 +43,24 @@ test.describe("almanac planisphere", () => {
     await page.getByRole("button", { name: "An earlier year" }).click();
     await expect(status).not.toHaveText(first ?? "");
   });
+
+  test("the date ring goes round: past the last hour is the first", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/projects");
+    const ring = page.getByRole("slider", { name: /Date ring/ });
+    await ring.focus();
+    await page.keyboard.press("End");
+    await expect(ring).toHaveValue("23.9");
+    await page.keyboard.press("ArrowRight");
+    await expect(ring).toHaveValue("0");
+    await page.keyboard.press("ArrowLeft");
+    await expect(ring).toHaveValue("23.9");
+    // Names are set inside the window only, never on the turning disc.
+    await expect(page.locator("svg.planisphere .pl-disc .pl-name")).toHaveCount(
+      0
+    );
+  });
 });
 
 test.describe("almanac chart overlays", () => {

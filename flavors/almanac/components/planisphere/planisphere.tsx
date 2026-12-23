@@ -3,11 +3,12 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import {
-  discTurn,
   figuresUp,
+  ringDelta,
   ringReading,
   ringSlots,
   slotAt,
+  wrap24,
 } from "@/flavors/almanac/lib/planisphere";
 import { generateSky, type SkyProject } from "@/flavors/almanac/lib/sky";
 import { cn } from "@/flavors/almanac/lib/utils";
@@ -15,6 +16,11 @@ import { cn } from "@/flavors/almanac/lib/utils";
 import { useDragValue } from "@/components/semantic/showcase/use-drag-value";
 
 import { PlanisphereSvg } from "./planisphere-svg";
+
+/** The drag's own range: many turns either way, so the ring never stops. */
+const TURNS = 100;
+const STEP = 0.1;
+const round = (h: number) => Math.round(h * 10) / 10;
 
 const listRow = (slug: string) =>
   document.querySelector<HTMLElement>(
@@ -41,24 +47,31 @@ export function Planisphere({
   const router = useRouter();
   const sky = React.useMemo(() => generateSky(projects), [projects]);
   const slots = React.useMemo(() => ringSlots(sky), [sky]);
-  const [lst, setLst] = React.useState(initialLst);
-  const { surfaceRef, inputProps, dragging, setValue } = useDragValue({
-    min: 0,
-    max: 24,
-    step: 0.1,
-    value: lst,
-    onChange: setLst,
+  // The ring has no ends: `turned` counts hours without folding them, so the
+  // disc always eases the short way round, and the setting is it mod 24.
+  const [turned, setTurned] = React.useState(initialLst);
+  const [moves, setMoves] = React.useState(0);
+  const folded = round(wrap24(turned));
+  const lst = folded >= 24 ? 0 : folded;
+  const turnTo = (next: number) => {
+    if (next === turned) return;
+    setTurned(next);
+    setMoves((n) => n + 1);
+  };
+  const { surfaceRef, dragging } = useDragValue({
+    min: -24 * TURNS,
+    max: 24 * TURNS,
+    step: STEP,
+    value: turned,
+    onChange: turnTo,
     axis: "angle",
     // A full turn of the disc is a full turn of the ring.
-    angleSpan: -360,
-    span: 900,
+    angleSpan: -360 * 2 * TURNS,
+    span: 900 * 2 * TURNS,
   });
-  const upList = figuresUp(sky, lst);
-  const upKey = upList.join(",");
-  const up = React.useMemo(
-    () => new Set(upKey ? upKey.split(",").map(Number) : []),
-    [upKey]
-  );
+  /** Sets the ring to `h` (any hour), the short way round from where it is. */
+  const setValue = (h: number) => turnTo(round(turned + ringDelta(lst, h)));
+  const up = React.useMemo(() => new Set(figuresUp(sky, lst)), [sky, lst]);
   const [lit, setLit] = React.useState(-1);
   const reading = ringReading(slots, lst);
   const names = sky.constellations
@@ -112,7 +125,9 @@ export function Planisphere({
 
   const figureAt = (target: EventTarget | null) => {
     const g =
-      target instanceof Element ? target.closest<SVGGElement>(".pl-fig") : null;
+      target instanceof Element
+        ? target.closest<SVGElement>(".pl-fig, .pl-name")
+        : null;
     return g?.dataset.slug ?? null;
   };
 
@@ -152,9 +167,12 @@ export function Planisphere({
         <PlanisphereSvg
           sky={sky}
           slots={slots}
-          turn={discTurn(lst)}
+          lst={lst}
+          turn={-turned * 15}
           up={up}
           lit={lit}
+          names={!dragging}
+          namesKey={moves}
           className="block h-auto w-full"
         />
       </div>
@@ -175,8 +193,22 @@ export function Planisphere({
             </span>
           </span>
           <input
-            {...inputProps}
             type="range"
+            min={0}
+            max={24 - STEP}
+            step={STEP}
+            value={lst}
+            onChange={(event) => setValue(Number(event.currentTarget.value))}
+            onKeyDown={(event) => {
+              // Past either end the ring comes round again.
+              const up = event.key === "ArrowRight" || event.key === "ArrowUp";
+              const down =
+                event.key === "ArrowLeft" || event.key === "ArrowDown";
+              if ((up && lst >= 24 - STEP) || (down && lst <= 0)) {
+                event.preventDefault();
+                setValue(lst + (up ? STEP : -STEP));
+              }
+            }}
             aria-valuetext={summary}
             className="ring-range w-full"
           />

@@ -8,6 +8,7 @@ import {
   discRadius,
   horizonPath,
   LATITUDE,
+  placeNames,
   PLANI_SIZE,
   type RingSlot,
 } from "@/flavors/almanac/lib/planisphere";
@@ -120,33 +121,27 @@ const DiscBase = React.memo(function DiscBase({
   );
 });
 
-/** One figure on the disc: lines, stars and a name kept upright as the disc turns. */
+/** One figure on the disc: lines and stars, turning with it. */
 const DiscFigure = React.memo(function DiscFigure({
   sky,
   index,
   up,
   lit,
   chosen,
-  names,
 }: {
   sky: Sky;
   index: number;
   up: boolean;
   lit: boolean;
   chosen: boolean;
-  names: boolean;
 }) {
   const c = sky.constellations[index];
   if (!c) return null;
   const { stars, lines, centre } = discFigure(c);
   const extent = Math.max(
-    26,
+    22,
     ...stars.map((s) => Math.hypot(s.x - centre.x, s.y - centre.y))
   );
-  // The name sits outward from the pole, past the figure's spread.
-  const out = Math.hypot(centre.x, centre.y) || 1;
-  const nx = C + centre.x + (centre.x / out) * (extent + 22);
-  const ny = C + centre.y + (centre.y / out) * (extent + 22);
   return (
     <g
       className="pl-fig"
@@ -156,6 +151,13 @@ const DiscFigure = React.memo(function DiscFigure({
       data-lit={lit ? "" : undefined}
       data-chosen={chosen ? "" : undefined}
     >
+      {/* The pointer's hit area: the figure's own spread, a little over. */}
+      <circle
+        className="pl-hit"
+        cx={f(C + centre.x)}
+        cy={f(C + centre.y)}
+        r={f(extent + 8)}
+      />
       {lines.map((l, i) => (
         <line
           key={i}
@@ -172,24 +174,45 @@ const DiscFigure = React.memo(function DiscFigure({
           className="pl-star"
           cx={f(C + s.x)}
           cy={f(C + s.y)}
-          r={f(Math.max(3.4, starRadius(s.mag) * 1.25))}
+          r={f(Math.max(4.2, starRadius(s.mag) * 1.5))}
         />
       ))}
-      {/* A generous hit area for the pointer, the figure's whole spread. */}
-      <circle
-        className="pl-hit"
-        cx={f(C + centre.x)}
-        cy={f(C + centre.y)}
-        r={f(extent + 14)}
-      />
-      {names ? (
-        <text className="pl-name" x={f(nx)} y={f(ny)} dominantBaseline="middle">
-          {c.name}
-        </text>
-      ) : null}
     </g>
   );
 });
+
+/** The names set on the cover for one size of type, at one setting. */
+function CoverNames({
+  sky,
+  lst,
+  size,
+  lit,
+  className,
+}: {
+  sky: Sky;
+  lst: number;
+  size: number;
+  lit: number;
+  className: string;
+}) {
+  return (
+    <g className={`pl-names ${className}`}>
+      {placeNames(sky, lst, size).map((spot) => (
+        <text
+          key={spot.con}
+          className="pl-name"
+          data-slug={spot.slug}
+          data-lit={lit === spot.con ? "" : undefined}
+          x={f(spot.x)}
+          y={f(spot.y)}
+          fontSize={size}
+        >
+          {spot.name}
+        </text>
+      ))}
+    </g>
+  );
+}
 
 /**
  * The planisphere drawn flat: the disc (sky, date ring) turned by `--turn`
@@ -200,17 +223,23 @@ const DiscFigure = React.memo(function DiscFigure({
 export function PlanisphereSvg({
   sky,
   slots,
+  lst,
   turn,
   up,
   lit = -1,
   chosen = -1,
   names = true,
+  namesKey,
   className,
 }: {
   sky: Sky;
   slots: readonly RingSlot[];
-  /** Degrees the disc is turned (`discTurn(lst)`). */
+  /** The ring's setting, sidereal hours: where the names are set. */
+  lst: number;
+  /** Degrees the disc is turned: `discTurn(lst)`, or the same unwrapped. */
   turn: number;
+  /** Changes when the ring is turned, so the names fade back in once it rests. */
+  namesKey?: number;
   /** Catalogue indices above the horizon. */
   up: ReadonlySet<number>;
   lit?: number;
@@ -241,7 +270,6 @@ export function PlanisphereSvg({
             up={up.has(c.index)}
             lit={lit === c.index}
             chosen={chosen === c.index}
-            names={names}
           />
         ))}
       </g>
@@ -261,6 +289,28 @@ export function PlanisphereSvg({
           W
         </text>
       </g>
+      {names ? (
+        <g
+          key={namesKey ?? 0}
+          className="pl-names-set"
+          data-turned={namesKey ? "" : undefined}
+        >
+          <CoverNames
+            sky={sky}
+            lst={lst}
+            size={22}
+            lit={lit}
+            className="pl-names-wide"
+          />
+          <CoverNames
+            sky={sky}
+            lst={lst}
+            size={32}
+            lit={lit}
+            className="pl-names-narrow"
+          />
+        </g>
+      ) : null}
       <g className="pl-index">
         <path d={`M${C} ${C + RING_IN - 2}l-9 -16h18Z`} />
         <line x1={C} y1={C + RING_IN} x2={C} y2={C + RING_OUT + 14} />

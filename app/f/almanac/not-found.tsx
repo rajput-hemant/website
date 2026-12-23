@@ -55,6 +55,7 @@ export default function NotFound() {
           <PlanisphereSvg
             sky={EMPTY}
             slots={ringSlots(EMPTY)}
+            lst={VOID_AIM.ra}
             turn={discTurn(VOID_AIM.ra)}
             up={NO_FIGURES}
             className="mx-auto block h-auto w-full max-w-[min(100%,calc(100svh-10rem))]"

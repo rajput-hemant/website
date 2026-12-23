@@ -1,3 +1,4 @@
+import { boxAt, labelWidth, placeLabels, type Box } from "./plate";
 import type { Constellation, Sky } from "./sky";
 
 /**
@@ -20,7 +21,12 @@ export const DISC_R = 410;
 
 const DEG = Math.PI / 180;
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
-const wrap24 = (h: number) => ((h % 24) + 24) % 24;
+/** Hours folded into 0 to 24: the ring has no ends. */
+export const wrap24 = (h: number) => ((h % 24) + 24) % 24;
+
+/** The shorter way from `from` to `to` round the ring, in hours (-12 to 12). */
+export const ringDelta = (from: number, to: number) =>
+  wrap24(to - from + 12) - 12;
 
 /** Distance from the pole on the disc for a declination (equidistant). */
 export const discRadius = (dec: number) =>
@@ -128,11 +134,32 @@ export function ringReading(slots: readonly RingSlot[], lst: number): string {
   return `${part}${slot.year}`;
 }
 
-/** The sidereal time the index opens at: the middle of the latest dated year. */
+/**
+ * The sidereal time the index opens at: the year with the most figures (the
+ * latest of equals), turned so their middle crosses the meridian.
+ */
 export function defaultLst(sky: Sky): number {
   const slots = ringSlots(sky);
-  const dated = slots.filter((s) => s.year !== null);
-  return Math.round((dated.at(-1)?.mid ?? slots[0]?.mid ?? 0) * 10) / 10;
+  let best: RingSlot | null = null;
+  let most = 0;
+  for (const slot of slots) {
+    if (slot.year === null) continue;
+    const n = sky.constellations.filter((c) => c.year === slot.year).length;
+    if (n >= most) {
+      best = slot;
+      most = n;
+    }
+  }
+  const pick = best ?? slots[0];
+  if (!pick) return 0;
+  const inSlot = sky.constellations.filter((c) => c.year === pick.year);
+  // The figures' middle in right ascension, measured from the slot's start.
+  const mid = inSlot.length
+    ? pick.from +
+      inSlot.reduce((sum, c) => sum + wrap24(c.ra - pick.from), 0) /
+        inSlot.length
+    : pick.mid;
+  return Math.round(wrap24(mid) * 10) / 10;
 }
 
 /** Catalogue indices of the figures above the horizon at `lst` (by their centre). */
@@ -196,4 +223,121 @@ export function discFigure(c: Constellation, scale = FIGURE_SCALE) {
     return p && q ? [{ x1: p.x, y1: p.y, x2: q.x, y2: q.y }] : [];
   });
   return { stars, lines, centre };
+}
+
+/**
+ * Altitude, in degrees, of a point on the fixed cover (drawing units about
+ * the centre) under the window's sky; -90 off the disc. Inverts the disc's
+ * projection: the radius gives the declination, the angle the hour angle.
+ */
+export function coverAltitude(x: number, y: number, lat = LATITUDE) {
+  const r = Math.hypot(x, y);
+  if (r > DISC_R) return -90;
+  const dec = 90 - (r / DISC_R) * (90 - DEC_EDGE);
+  const h = Math.atan2(x, y);
+  const s =
+    Math.sin(lat * DEG) * Math.sin(dec * DEG) +
+    Math.cos(lat * DEG) * Math.cos(dec * DEG) * Math.cos(h);
+  return Math.asin(clamp(s, -1, 1)) / DEG;
+}
+
+/** A figure's name on the cover: its centre and baseline, in drawing units. */
+export type NameSpot = {
+  con: number;
+  slug: string;
+  name: string;
+  x: number;
+  y: number;
+};
+
+/**
+ * The names of the figures in the window at sidereal time `lst`, set on the
+ * fixed cover the way the plate sets its own (`placeLabels`): wholly inside
+ * the window, clear of the cardinal points and of each other, nearest the
+ * meridian first. A figure whose name has no clear place goes unnamed; the
+ * catalogue beside the disc names it.
+ */
+export function placeNames(
+  sky: Sky,
+  lst: number,
+  size: number,
+  scale = FIGURE_SCALE
+): NameSpot[] {
+  const c0 = PLANI_SIZE / 2;
+  const turn = discTurn(lst) * DEG;
+  const cos = Math.cos(turn);
+  const sin = Math.sin(turn);
+  const toCover = (p: { x: number; y: number }) => ({
+    x: p.x * cos - p.y * sin,
+    y: p.x * sin + p.y * cos,
+  });
+  const margin = 2;
+  const open = (x: number, y: number) => coverAltitude(x - c0, y - c0) > margin;
+  const inside = (b: Box) =>
+    open(b.x0, b.y0) &&
+    open(b.x1, b.y0) &&
+    open(b.x0, b.y1) &&
+    open(b.x1, b.y1) &&
+    open((b.x0 + b.x1) / 2, b.y0) &&
+    open((b.x0 + b.x1) / 2, b.y1);
+  const lines: { x1: number; y1: number; x2: number; y2: number }[] = [];
+  const seeds = sky.constellations
+    .filter((c) => altitude(c.ra, c.dec, lst) > 0)
+    .sort((a, b) => altitude(b.ra, b.dec, lst) - altitude(a.ra, a.dec, lst))
+    .flatMap((c) => {
+      const fig = discFigure(c, scale);
+      const stars = fig.stars.map((s) => {
+        const p = toCover(s);
+        return { x: c0 + p.x, y: c0 + p.y };
+      });
+      for (const [a, z] of c.edges) {
+        const p = stars[a];
+        const q = stars[z];
+        if (p && q) lines.push({ x1: p.x, y1: p.y, x2: q.x, y2: q.y });
+      }
+      const seen = stars.filter((p) => open(p.x, p.y));
+      if (!seen.length) return [];
+      const xs = seen.map((p) => p.x);
+      const ys = seen.map((p) => p.y);
+      const centre = toCover(fig.centre);
+      return [
+        {
+          con: c.index,
+          cx: c0 + centre.x,
+          left: Math.min(...xs) - 6,
+          right: Math.max(...xs) + 6,
+          top: Math.min(...ys) - 6,
+          bottom: Math.max(...ys) + 6,
+          w: labelWidth(c.name, size),
+          h: size * 1.05,
+        },
+      ];
+    });
+  // The cardinal letters on the window's rim keep their room.
+  const card = cardinals();
+  const reserved = [
+    boxAt(card.S.x, card.S.y - 14, 44, 44),
+    boxAt(card.N.x, card.N.y + 30, 44, 44),
+    boxAt(card.E.x + 18, card.E.y + 8, 44, 44),
+    boxAt(card.W.x - 18, card.W.y + 8, 44, 44),
+  ];
+  return placeLabels(seeds, {
+    view: {
+      x0: c0 - DISC_R,
+      y0: c0 - DISC_R,
+      x1: c0 + DISC_R,
+      y1: c0 + DISC_R,
+    },
+    gap: size * 0.45,
+    pad: 4,
+    reserved,
+    lines,
+    selected: -1,
+    inside,
+  }).flatMap((spot) => {
+    const c = sky.constellations[spot.con];
+    return c
+      ? [{ con: c.index, slug: c.slug, name: c.name, x: spot.x, y: spot.y }]
+      : [];
+  });
 }
