@@ -1,6 +1,12 @@
+import { FinishChip } from "@/flavors/kiln/components/catalogue/finish-chip";
 import { VesselPlate } from "@/flavors/kiln/components/vessel/vessel-plate";
-import { catalogueNo, type Piece } from "@/flavors/kiln/lib/catalogue";
+import {
+  catalogueNo,
+  finishesIn,
+  type Piece,
+} from "@/flavors/kiln/lib/catalogue";
 import { cssVars } from "@/flavors/kiln/lib/utils";
+import { finishes } from "@/flavors/kiln/lib/vessel/glaze";
 import { drawPlate, STAGE_ASPECT } from "@/flavors/kiln/lib/vessel/plate";
 
 import type { Project } from "@/lib/data/types";
@@ -34,10 +40,51 @@ export function ShelfRail({
   const plates = pieces.map((piece) => drawPlate(piece.params, 40));
   // The tallest pot sets the wall's height, so every pot stands on one plank.
   const tall = Math.max(120, ...plates.map((plate) => -plate.top + 14));
+  const years = pieces.flatMap((p) => (p.year === null ? [] : [p.year]));
+  const first = years.length > 0 ? Math.min(...years) : null;
+  const last = years.length > 0 ? Math.max(...years) : null;
+  const tallest = pieces.reduce<Piece | null>(
+    (best, p) => (!best || p.height > best.height ? p : best),
+    null
+  );
 
   return (
     <div className="rail-frame" style={cssVars({ "--tall": String(tall) })}>
       <div data-rail="" className="rail">
+        {/* The shelf's own label, on the wall before the first pot (md up). */}
+        <div className="rail-lead" aria-hidden>
+          <p className="label">Shelf one, in catalogue order</p>
+          <p className="rail-lead-count">
+            {pieces.length} {pieces.length === 1 ? "piece" : "pieces"}
+          </p>
+          <p className="text-sm text-soft">
+            {first !== null && last !== null
+              ? first === last
+                ? `Thrown ${first}. `
+                : `Thrown ${first} to ${last}. `
+              : null}
+            {tallest
+              ? `Tallest ${catalogueNo(tallest.n)}, H ${tallest.height} mm.`
+              : null}
+          </p>
+          <ul className="rail-lead-finishes">
+            {finishesIn(pieces).map((finish) => {
+              const one = pieces.find((p) => p.finish === finish);
+              return (
+                <li key={finish}>
+                  {one ? <FinishChip piece={one} /> : null}
+                  {finishes[finish].word}{" "}
+                  <span className="text-faint figures">
+                    {pieces.filter((p) => p.finish === finish).length}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+          <p className="rail-lead-hint label">
+            Drag or scroll along the shelf <span>→</span>
+          </p>
+        </div>
         <ProjectList
           projects={projects}
           label="Pieces on the shelf, in catalogue order"
@@ -92,6 +139,8 @@ export function ShelfRail({
           }}
         />
       </div>
+      {/* The shelf's position rule, filled by the driver; its room is kept. */}
+      <div data-rail-scale="" className="rail-scale-slot" data-print="hide" />
       <RailDeferred
         boards={Object.fromEntries(pieces.map((p) => [p.slug, p.board]))}
         names={Object.fromEntries(

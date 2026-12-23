@@ -3,7 +3,11 @@ import { FinishChip } from "@/flavors/kiln/components/catalogue/finish-chip";
 import { ShelfRail } from "@/flavors/kiln/components/shelf/shelf-rail";
 import { StockBook } from "@/flavors/kiln/components/shelf/stock-book";
 import { Page } from "@/flavors/kiln/components/site/page";
-import { catalogue, finishesIn } from "@/flavors/kiln/lib/catalogue";
+import {
+  catalogue,
+  catalogueYear,
+  finishesIn,
+} from "@/flavors/kiln/lib/catalogue";
 import { finishes } from "@/flavors/kiln/lib/vessel/glaze";
 
 import { sitePage } from "@/content/site";
@@ -24,7 +28,7 @@ export function generateMetadata(): Promise<Metadata> {
  */
 export default async function ProjectsPage() {
   const projects = orderProjectsForCatalog(await getProjects());
-  const pieces = catalogue(projects, new Date().getFullYear());
+  const pieces = catalogue(projects, catalogueYear(projects));
   const legend = finishesIn(pieces).map((finish) => ({
     finish,
     count: pieces.filter((p) => p.finish === finish).length,
@@ -46,10 +50,13 @@ export default async function ProjectsPage() {
         <div className="grid gap-3 md:w-[26rem]">
           <p className="text-soft">
             {page.description} Every pot stands at one scale, so a tea bowl
-            reads small beside a bottle. Scroll along the shelf; the piece in
-            the middle turns to show its best side.
+            reads small beside a bottle.{" "}
+            <span data-print="hide">
+              Scroll or drag along the shelf; the middle piece turns to its best
+              side, and a mouse can turn it further.
+            </span>
           </p>
-          <div data-rail-controls="" className="min-h-11" />
+          <div data-rail-controls="" data-print="hide" className="min-h-11" />
         </div>
       </header>
 

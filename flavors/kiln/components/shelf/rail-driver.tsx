@@ -6,9 +6,24 @@ import { createPortal } from "react-dom";
 
 /** How long the shelf must be still before the middle pot goes on the wheel. */
 const SETTLE_MS = 180;
+/** A press that moves less than this is a click, not a drag. */
+const CLICK_PX = 6;
+/** How far a let-go drag carries on, in ms of its last speed. */
+const CARRY_MS = 260;
 
 const behavior = (): ScrollBehavior =>
   document.documentElement.dataset.motion === "on" ? "smooth" : "auto";
+
+/**
+ * Scrolls the rail, and only the rail, so `item` stands in its middle;
+ * `scrollIntoView` would also scroll the page to show the whole bay.
+ */
+function centre(rail: HTMLElement, item: HTMLElement) {
+  const box = rail.getBoundingClientRect();
+  const r = item.getBoundingClientRect();
+  const by = r.left + r.width / 2 - (box.left + box.width / 2);
+  rail.scrollTo({ left: rail.scrollLeft + by, behavior: behavior() });
+}
 
 /** The item whose middle is nearest the rail's middle. */
 function middleOf(rail: HTMLElement, items: readonly HTMLElement[]) {
@@ -42,11 +57,12 @@ export function RailDriver({
   names: Record<string, string>;
 }) {
   // Loaded with ssr: false after idle, so the server-rendered rail is there.
-  const [{ rail, items, controls }] = React.useState(() => {
+  const [{ rail, items, controls, scale }] = React.useState(() => {
     const el = document.querySelector<HTMLElement>("[data-rail]");
     return {
       rail: el,
       controls: document.querySelector<HTMLElement>("[data-rail-controls]"),
+      scale: document.querySelector<HTMLElement>("[data-rail-scale]"),
       items: el ? [...el.querySelectorAll<HTMLElement>("[data-project]")] : [],
     };
   });
@@ -76,9 +92,10 @@ export function RailDriver({
         setSettled(held.marked?.dataset.slug ?? null);
       }, SETTLE_MS);
     };
+    // Only keyboard focus centres its lot: a mouse press is a click or a drag.
     const onFocus = (e: FocusEvent) => {
       const item =
-        e.target instanceof Element
+        e.target instanceof Element && e.target.matches(":focus-visible")
           ? e.target.closest<HTMLElement>("[data-project]")
           : null;
       if (!item) return;
@@ -105,6 +122,139 @@ export function RailDriver({
     };
   }, [rail, items]);
 
+  // Left and Right on a lot card step the shelf with the focus, so the
+  // ring and the raised card stay on one lot.
+  React.useEffect(() => {
+    if (!rail) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+      if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      const item =
+        e.target instanceof Element
+          ? e.target.closest<HTMLElement>("[data-project]")
+          : null;
+      const at = item ? items.indexOf(item) : -1;
+      if (at < 0) return;
+      e.preventDefault();
+      const next = items[at + (e.key === "ArrowRight" ? 1 : -1)];
+      next?.querySelector<HTMLElement>("a")?.focus();
+    };
+    rail.addEventListener("keydown", onKey);
+    return () => rail.removeEventListener("keydown", onKey);
+  }, [rail, items]);
+
+  // A mouse drags the plank (a finger already scrolls it), carries on a
+  // little when let go and snaps to the nearest lot; a press that did not
+  // move is still a click. On the middle pot, once live, a drag turns the
+  // pot instead (the scene's own handler) and a click opens the piece.
+  React.useEffect(() => {
+    if (!rail) return;
+    if (!matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+    rail.setAttribute("data-draggable", "");
+    let press: {
+      x: number;
+      y: number;
+      left: number;
+      id: number;
+      onPot: boolean;
+    } | null = null;
+    let dragged = false;
+    let lastX = 0;
+    let lastT = 0;
+    let speed = 0;
+    const onPot = (target: EventTarget | null) =>
+      target instanceof Element && target.closest("[data-scene-root]") !== null;
+
+    const down = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse" || e.button !== 0) return;
+      press = {
+        x: e.clientX,
+        y: e.clientY,
+        left: rail.scrollLeft,
+        id: e.pointerId,
+        onPot: onPot(e.target),
+      };
+      dragged = false;
+      lastX = e.clientX;
+      lastT = e.timeStamp;
+      speed = 0;
+    };
+    const move = (e: PointerEvent) => {
+      if (!press || press.onPot || e.pointerId !== press.id) return;
+      const dx = e.clientX - press.x;
+      if (!dragged) {
+        if (Math.abs(dx) < CLICK_PX) return;
+        dragged = true;
+        rail.setPointerCapture(e.pointerId);
+        rail.setAttribute("data-dragging", "");
+      }
+      const ms = e.timeStamp - lastT;
+      if (ms > 0) speed = speed * 0.3 + ((e.clientX - lastX) / ms) * 0.7;
+      lastX = e.clientX;
+      lastT = e.timeStamp;
+      rail.scrollTo({ left: press.left - dx, behavior: "instant" });
+    };
+    const up = (e: PointerEvent) => {
+      if (!press || e.pointerId !== press.id) return;
+      const wasPot = press.onPot;
+      const moved = Math.hypot(e.clientX - press.x, e.clientY - press.y);
+      press = null;
+      if (wasPot) {
+        // A click on the live pot opens its piece, as the plate's would.
+        if (e.type === "pointerup" && moved < CLICK_PX) {
+          const item =
+            e.target instanceof Element
+              ? e.target.closest<HTMLElement>("[data-project]")
+              : null;
+          item?.querySelector<HTMLElement>("a")?.click();
+        }
+        return;
+      }
+      if (!dragged) return;
+      rail.removeAttribute("data-dragging");
+      const held = e.timeStamp - lastT > 80;
+      const carry = held ? 0 : speed * CARRY_MS;
+      const box = rail.getBoundingClientRect();
+      const aim = box.left + box.width / 2 - carry;
+      let best: HTMLElement | null = null;
+      let gap = Infinity;
+      for (const item of items) {
+        const r = item.getBoundingClientRect();
+        const d = Math.abs(r.left + r.width / 2 - aim);
+        if (d < gap) {
+          gap = d;
+          best = item;
+        }
+      }
+      if (best) centre(rail, best);
+    };
+    // The click that ends a drag opens nothing.
+    const click = (e: MouseEvent) => {
+      if (!dragged) return;
+      dragged = false;
+      e.preventDefault();
+      e.stopPropagation();
+    };
+    const noDrag = (e: DragEvent) => e.preventDefault();
+
+    rail.addEventListener("pointerdown", down);
+    rail.addEventListener("pointermove", move);
+    rail.addEventListener("pointerup", up);
+    rail.addEventListener("pointercancel", up);
+    rail.addEventListener("click", click, true);
+    rail.addEventListener("dragstart", noDrag);
+    return () => {
+      rail.removeEventListener("pointerdown", down);
+      rail.removeEventListener("pointermove", move);
+      rail.removeEventListener("pointerup", up);
+      rail.removeEventListener("pointercancel", up);
+      rail.removeEventListener("click", click, true);
+      rail.removeEventListener("dragstart", noDrag);
+      rail.removeAttribute("data-draggable");
+      rail.removeAttribute("data-dragging");
+    };
+  }, [rail, items]);
+
   // Only a button press speaks; scrolling stays quiet.
   React.useEffect(() => {
     if (!stepped.current || !settled) return;
@@ -115,14 +265,23 @@ export function RailDriver({
   const index = items.findIndex((item) => item.dataset.slug === middle);
   const step = (by: number) => {
     const next = items[Math.min(items.length - 1, Math.max(0, index + by))];
-    if (!next) return;
+    if (!next || !rail) return;
     stepped.current = true;
-    next.scrollIntoView({
-      inline: "center",
-      block: "nearest",
-      behavior: behavior(),
-    });
+    centre(rail, next);
   };
+
+  // The position rule: a press or a drag along it brings that lot to the middle.
+  const scrub = (e: React.PointerEvent<HTMLDivElement>) => {
+    const box = e.currentTarget.getBoundingClientRect();
+    if (!(box.width > 0) || items.length === 0) return;
+    const k = (e.clientX - box.left) / box.width;
+    const at = Math.round(k * (items.length - 1));
+    const item = items[Math.min(items.length - 1, Math.max(0, at))];
+    if (!item || !rail || item.dataset.slug === middle) return;
+    centre(rail, item);
+  };
+  const place = (i: number) =>
+    `${items.length > 1 ? (i / (items.length - 1)) * 100 : 50}%`;
 
   const slot = settled
     ? (items
@@ -144,6 +303,38 @@ export function RailDriver({
               className="absolute inset-0"
             />,
             slot
+          )
+        : null}
+      {scale
+        ? createPortal(
+            <div
+              aria-hidden
+              className="rail-scale"
+              onPointerDown={(e) => {
+                e.currentTarget.setPointerCapture(e.pointerId);
+                scrub(e);
+              }}
+              onPointerMove={(e) => {
+                if (e.currentTarget.hasPointerCapture(e.pointerId)) scrub(e);
+              }}
+            >
+              {items.map((item, i) => (
+                <React.Fragment key={item.dataset.slug ?? i}>
+                  <span className="rail-tick" style={{ left: place(i) }} />
+                  <span
+                    className="rail-tick-n"
+                    data-on={i === index ? "" : undefined}
+                    style={{ left: place(i) }}
+                  >
+                    {String(i + 1).padStart(2, "0")}
+                  </span>
+                </React.Fragment>
+              ))}
+              {index >= 0 ? (
+                <span className="rail-thumb" style={{ left: place(index) }} />
+              ) : null}
+            </div>,
+            scale
           )
         : null}
       {controls

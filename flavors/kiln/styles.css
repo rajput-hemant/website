@@ -300,6 +300,7 @@
   }
 
   .rail {
+    position: relative;
     overflow-x: auto;
     overflow-y: hidden;
     overscroll-behavior-x: contain;
@@ -386,12 +387,172 @@
     pointer-events: none;
   }
 
+  /*
+   * The shelf's label on the wall before the first pot, from lg: it scrolls
+   * with the plank, so the first view is never half bare wall.
+   */
+  .rail-lead {
+    display: none;
+  }
+
+  @media (width >= 64rem) {
+    .rail-lead {
+      position: absolute;
+      z-index: 1;
+      left: var(--spacing-gutter);
+      top: 0;
+      width: min(26rem, calc(50vw - 10.5rem - var(--spacing-gutter) - 2.5rem));
+      height: var(--pots);
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      gap: 0.6rem;
+      padding-bottom: 1.6rem;
+      pointer-events: none;
+    }
+
+    /* The plank runs the whole wall, under the label too. */
+    .rail-list::before {
+      inset-inline: 0;
+    }
+  }
+
+  .rail-lead-count {
+    font-family: var(--font-display);
+    font-size: clamp(2.5rem, 1.6rem + 2vw, 3.5rem);
+    line-height: 0.95;
+    font-weight: 500;
+  }
+
+  .rail-lead-finishes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem 1rem;
+    font-size: var(--text-sm);
+  }
+
+  .rail-lead-finishes li {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .rail-lead-hint {
+    margin-top: 0.4rem;
+    color: var(--color-accent);
+  }
+
+  .rail-lead-hint span {
+    display: inline-block;
+    margin-left: 0.3rem;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    [data-motion="on"] .rail-lead-hint span {
+      animation: rail-nudge 2.4s var(--ease-out) 1.2s 2;
+    }
+  }
+
+  @keyframes rail-nudge {
+    0%,
+    100% {
+      translate: 0 0;
+    }
+    40% {
+      translate: 0.45rem 0;
+    }
+  }
+
+  /* Mouse users can drag the plank; the press shows it. */
+  @media (hover: hover) and (pointer: fine) {
+    .rail[data-draggable] {
+      cursor: grab;
+      user-select: none;
+    }
+
+    .rail[data-dragging] {
+      cursor: grabbing;
+      scroll-snap-type: none;
+    }
+
+    .rail[data-dragging] * {
+      cursor: grabbing;
+      user-select: none;
+    }
+  }
+
+  /*
+   * The position rule under the plank: one tick per lot, the middle one
+   * marked; a press or a drag along it moves the shelf.
+   */
+  .rail-scale-slot {
+    height: 2.75rem;
+    margin-top: 0.5rem;
+  }
+
+  .rail-scale {
+    position: relative;
+    width: min(calc(100% - 2 * var(--spacing-gutter)), 30rem);
+    height: 100%;
+    margin-inline: auto;
+    cursor: pointer;
+    touch-action: none;
+  }
+
+  .rail-scale::before {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    top: 0.9rem;
+    height: 1px;
+    background: var(--color-line-strong);
+  }
+
+  .rail-tick {
+    position: absolute;
+    top: 0.55rem;
+    width: 1px;
+    height: 0.7rem;
+    translate: -50% 0;
+    background: var(--color-line-strong);
+  }
+
+  .rail-tick-n {
+    position: absolute;
+    top: 1.45rem;
+    translate: -50% 0;
+    font-size: 0.625rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    color: var(--color-faint);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .rail-tick-n[data-on] {
+    color: var(--color-ink);
+  }
+
+  .rail-thumb {
+    position: absolute;
+    top: 0.45rem;
+    width: 0.55rem;
+    height: 0.9rem;
+    translate: -50% 0;
+    border-radius: 0.2rem 0.2rem 0.1rem 0.1rem;
+    background: var(--color-accent);
+    transition: left var(--duration-ui) var(--ease-out);
+  }
+
+  [data-motion="off"] .rail-thumb {
+    transition: none;
+  }
+
   .rail-item {
     position: relative;
     flex: none;
     display: grid;
     /* Fixed rows: a lot card rising or tucking never moves the page. */
-    grid-template-rows: var(--pots) 2rem 12.75rem 3.25rem;
+    grid-template-rows: var(--pots) 2rem 14rem 3.25rem;
     scroll-snap-align: center;
     counter-increment: lot;
   }
@@ -424,7 +585,27 @@
   }
 
   .rail-slot * {
-    pointer-events: none !important;
+    pointer-events: none;
+  }
+
+  /*
+   * With a mouse, the live pot in the middle bay can be turned by a drag
+   * (a plain click still opens the piece); a finger always scrolls.
+   */
+  @media (hover: hover) and (pointer: fine) {
+    :root[data-scene-live] .rail-item[data-centre] .rail-pot {
+      z-index: 1;
+    }
+
+    :root[data-scene-live]
+      .rail-item[data-centre]
+      .rail-slot
+      :is(
+        [data-scene-root][data-scene-live],
+        [data-scene-root][data-scene-live] > *
+      ) {
+      pointer-events: auto;
+    }
   }
 
   /* The live wheel draws its own copy; the paper pot steps aside under it. */
@@ -501,7 +682,7 @@
   }
 
   /* Last in the card, so tucking it away never moves the lines above. */
-  /* Two lines at most, so the card always fits its row; the link keeps the whole line in its name. */
+  /* Three lines at most, so the card always fits its row; the link keeps the whole line in its name. */
   .rail-tagline {
     order: 4;
     margin-top: 0.3rem;
@@ -510,8 +691,8 @@
     color: var(--color-soft);
     display: -webkit-box;
     -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
     overflow: hidden;
   }
 
@@ -719,6 +900,16 @@
     line-height: 1.2;
     font-weight: 600;
     overflow-wrap: anywhere;
+  }
+
+  /* The material's name in the quoted clause, underlined like a pencilled note. */
+  .tile-mark {
+    background: none;
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-color: var(--color-accent);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.2em;
   }
 
   .tile-parts {
@@ -1445,30 +1636,77 @@
     break-inside: avoid;
   }
 
-  /* The shelf rail on paper: the bays wrap into rows, every plate drawn. */
+  /*
+   * The shelf rail on paper: three bays to a row, every row the same height
+   * (the tallest pot sets it), every plate drawn and no lot raised.
+   */
   .rail {
     overflow: visible;
   }
 
+  .rail-frame {
+    --mm: 0.62px;
+  }
+
   .rail-list {
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    row-gap: 1.25rem;
     width: auto;
     padding-inline: 0;
   }
 
   .rail-list::before,
   .rail-list::after,
-  .rail-frame::before {
+  .rail-frame::before,
+  .rail-lead,
+  .rail-scale-slot {
     display: none;
   }
 
   .rail-item {
     break-inside: avoid;
+    grid-template-rows: var(--pots) 1.25rem auto auto;
+    border-bottom: 1px solid #000;
+    padding-bottom: 0.5rem;
   }
 
-  .rail-card {
+  .rail-pot {
+    width: 100%;
+  }
+
+  .rail-item .rail-box {
+    translate: -50% 0 !important;
+  }
+
+  .rail-card,
+  .rail-item[data-centre] .rail-card {
     opacity: 1 !important;
     translate: none !important;
+    margin: 0.25rem 0 0;
+    padding: 0;
+    background: none !important;
+    box-shadow: none !important;
+  }
+
+  .rail-tagline,
+  .rail-caption {
+    opacity: 1 !important;
+  }
+
+  .rail-caption {
+    margin: 0.25rem 0 0;
+  }
+
+  /* The wheel on paper: the plate and the recipe, no controls. */
+  .bench {
+    display: block;
+  }
+
+  .bench-wire,
+  .bench-tiles,
+  .bench-reading {
+    display: none !important;
   }
 
   .rail-item:has(.rail-slot > [data-scene-slot]) .rail-plate {
