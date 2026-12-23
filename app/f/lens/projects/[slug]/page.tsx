@@ -140,6 +140,7 @@ export default async function ProjectPage({
 
       <nav
         aria-label="Neighbouring plates"
+        data-print="hide"
         className="mx-auto mt-section grid max-w-[100rem] gap-4 px-gutter sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:items-center"
       >
         <Neighbour

@@ -12,10 +12,21 @@ import { safeHref } from "@/lib/safe-href";
 
 import { PrintButton } from "./print-button";
 
+/** The site's host, only when it is a public one: never a local or loopback address. */
+function publicHost(url: string): string | null {
+  try {
+    const host = new URL(url).hostname;
+    return /^(localhost|127\.|0\.0\.0\.0|\[::1\])/.test(host) ? null : host;
+  } catch {
+    return null;
+  }
+}
+
 const dates = (start: string, end?: string) =>
   `${formatMonthYear(start)} to ${end ? formatMonthYear(end) : "now"}`;
 
-const mono = "font-mono text-[0.75rem] leading-snug tracking-[0.04em]";
+const mono =
+  "font-mono text-[0.75rem] leading-snug tracking-[0.04em] print:text-[0.85rem]";
 
 function Part({
   index,
@@ -31,7 +42,7 @@ function Part({
   return (
     <section
       className={cn(
-        "grid gap-3 border-t border-current/25 pt-3 sm:grid-cols-[11rem_minmax(0,1fr)] sm:gap-6",
+        "grid gap-3 border-t border-current/25 pt-3 sm:grid-cols-[11rem_minmax(0,1fr)] sm:gap-6 print:grid-cols-[6rem_minmax(0,1fr)] print:gap-4 print:pt-2",
         className
       )}
     >
@@ -57,6 +68,7 @@ export async function ResumeDocument({
   education,
 }: ResumeData) {
   const site = await getSiteIdentity();
+  const host = publicHost(site.url);
   const contact = [
     profile.location,
     profile.email,
@@ -73,12 +85,12 @@ export async function ResumeDocument({
   const indexOf = (part: number) =>
     parts.slice(0, part + 1).filter(Boolean).length;
   return (
-    <Container className="mt-12 pb-section">
+    <Container className="mt-12 pb-section print:mt-0 print:pb-0">
       <div
         data-print="hide"
         className="flex flex-wrap items-center justify-between gap-4 pb-6"
       >
-        <p className="micro">A4 data sheet, prints to two pages</p>
+        <p className="micro">A4 data sheet, prints to one page</p>
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
           {profile.resumeUrl ? (
             <a
@@ -98,31 +110,33 @@ export async function ResumeDocument({
         style={{ colorScheme: "light" }}
         className="data-sheet grid gap-9 rounded-[4px] bg-[#fcfcfb] px-5 py-8 text-[#131518] shadow-lift sm:px-14 sm:py-14"
       >
-        <header className="grid gap-6 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
+        <header className="grid gap-6 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end print:gap-3">
           <div>
             <p className={cn(mono, "uppercase opacity-60")}>Data sheet</p>
-            <h2 className="mt-4 text-[2.75rem] leading-[0.95] font-light tracking-[-0.045em] sm:text-[4rem]">
+            <h2 className="mt-4 text-[2.75rem] leading-[0.95] font-light tracking-[-0.045em] sm:text-[4rem] print:mt-2 print:text-[2.6rem]">
               {profile.name}
             </h2>
-            <p className="mt-3 text-lead">{profile.headline}</p>
+            <p className="mt-3 text-lead print:mt-1.5 print:text-[1.125rem]">
+              {profile.headline}
+            </p>
           </div>
           <ul className={cn(mono, "grid gap-0.5 sm:text-right")}>
             {contact.map((line) => (
               <li key={line}>{line}</li>
             ))}
           </ul>
-          <p className="max-w-[72ch] text-sm leading-relaxed sm:col-span-2">
+          <p className="max-w-[72ch] text-sm leading-relaxed sm:col-span-2 print:max-w-none print:leading-snug">
             {toPlainText(profile.bio)}
           </p>
         </header>
 
         {parts[0] ? (
           <Part index={indexOf(0)} title="Experience">
-            <ol className="grid gap-5">
+            <ol className="grid gap-5 print:gap-2">
               {experience.map((role) => (
                 <li
                   key={role.id}
-                  className="print-keep grid gap-1 sm:grid-cols-[minmax(0,1fr)_10rem] sm:gap-6"
+                  className="print-keep grid gap-1 sm:grid-cols-[minmax(0,1fr)_10rem] sm:gap-6 print:grid-cols-[minmax(0,1fr)_11.5rem]"
                 >
                   <div>
                     <h3 className="text-base font-medium tracking-[-0.01em]">
@@ -134,7 +148,7 @@ export async function ResumeDocument({
                       {role.remote ? " / Remote" : ` / ${role.location}`}
                     </p>
                     {role.highlights.length > 0 ? (
-                      <ul className="mt-2 grid list-disc gap-1 pl-4 text-sm leading-snug">
+                      <ul className="mt-2 grid list-disc gap-1 pl-4 text-sm leading-snug print:mt-1 print:block print:columns-2 print:gap-x-8 print:[&>li]:break-inside-avoid">
                         {role.highlights.map((h) => (
                           <li key={h}>{h}</li>
                         ))}
@@ -163,7 +177,7 @@ export async function ResumeDocument({
             title="Selected projects"
             className="print-keep"
           >
-            <ul className="grid gap-x-8 gap-y-4 sm:grid-cols-2">
+            <ul className="grid gap-x-8 gap-y-4 sm:grid-cols-2 print:gap-y-2">
               {projects.map((project) => (
                 <li key={project.id}>
                   <h3 className="text-base font-medium tracking-[-0.01em]">
@@ -184,7 +198,7 @@ export async function ResumeDocument({
 
         {parts[2] ? (
           <Part index={indexOf(2)} title="Skills" className="print-keep">
-            <dl className="grid gap-1.5 text-sm leading-snug sm:grid-cols-[9rem_minmax(0,1fr)] sm:gap-x-6">
+            <dl className="grid gap-1.5 text-sm leading-snug sm:grid-cols-[9rem_minmax(0,1fr)] sm:gap-x-6 print:grid-cols-[6.5rem_minmax(0,1fr)] print:gap-y-1">
               {skills.map((group) => (
                 <React.Fragment key={group.id}>
                   <dt className="font-medium">{group.title}</dt>
@@ -201,7 +215,7 @@ export async function ResumeDocument({
               {education.map((entry) => (
                 <li
                   key={entry.id}
-                  className="grid gap-x-6 sm:grid-cols-[minmax(0,1fr)_10rem]"
+                  className="grid gap-x-6 sm:grid-cols-[minmax(0,1fr)_10rem] print:grid-cols-[minmax(0,1fr)_11.5rem]"
                 >
                   <span>
                     <b className="font-medium">{entry.degree}</b>,{" "}
@@ -224,9 +238,7 @@ export async function ResumeDocument({
             {profile.resumeNote}
           </p>
         ) : null}
-        <p data-print="hide" className={cn(mono, "opacity-60")}>
-          {site.url.replace(/^https?:\/\//, "")}
-        </p>
+        {host ? <p className={cn(mono, "opacity-60")}>{host}</p> : null}
       </article>
     </Container>
   );

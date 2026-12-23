@@ -123,6 +123,7 @@
 
   /* A plate: a pane of glass in a hairline frame, the type set on it. */
   .rack-plate {
+    --lift: 10%;
     position: relative;
     container-type: inline-size;
     aspect-ratio: 4 / 3;
@@ -131,6 +132,10 @@
     box-shadow:
       inset 0 0 0 1px var(--color-line-strong),
       0 24px 48px -36px rgb(10 12 16 / 0.35);
+  }
+
+  :root[data-theme="dark"] .rack-plate {
+    --lift: 20%;
   }
 
   @media (width >= 40rem) {
@@ -280,259 +285,303 @@
  * the focus pull. Gated on scroll timelines and on motion being allowed
  * (data-motion is set before first paint, so the layout never jumps).
  */
-@supports (animation-timeline: view()) {
-  [data-motion="on"] .rack {
-    height: calc(100svh + (var(--count) - 1) * var(--step));
-    view-timeline: --rack block;
-  }
-
-  [data-motion="on"] .rack-stage {
-    position: sticky;
-    top: 0;
-    height: 100svh;
-    overflow: clip;
-    animation: rack-pull linear both;
-    animation-timeline: --rack;
-    animation-range: contain 0% contain 100%;
-    --focus: calc(var(--rack-t) * (var(--count) - 1));
-  }
-
-  [data-motion="on"] .rack-head {
-    position: absolute;
-    inset-inline: 0;
-    top: 0;
-    pointer-events: none;
-  }
-
-  [data-motion="on"] .rack-head a {
-    pointer-events: auto;
-  }
-
-  [data-motion="on"] .rack-depth {
-    position: absolute;
-    inset: 0;
-    margin: 0;
-    padding: 0;
-    perspective: 1100px;
-    perspective-origin: 50% 40%;
-  }
-
-  [data-motion="on"] .rack-plates {
-    position: absolute;
-    left: 50%;
-    top: 64%;
-    width: min(86vw, 30rem);
-    max-width: none;
-    aspect-ratio: 4 / 3;
-    margin: 0;
-    display: block;
-    translate: -50% -50%;
-  }
-
-  @media (width >= 40rem) {
-    [data-motion="on"] .rack-plates {
-      aspect-ratio: 16 / 10;
-      width: min(70vw, 40rem);
-    }
-  }
-
-  @media (width >= 64rem) {
-    [data-motion="on"] .rack-plates {
-      left: 61%;
-      top: 55%;
-      width: min(46vw, 54rem);
-    }
-  }
-
-  [data-motion="on"] .rack-plate {
-    /* How far focus has gone past this plate: + toward you, - behind. */
-    --d: calc(var(--focus) - var(--i));
-    --ad: max(var(--d), calc(var(--d) * -1));
-    --spread: 7vw;
-    position: absolute;
-    inset: 0 0 auto;
-    /* The plate nearest focus on top; those focus has passed sink and leave. */
-    z-index: calc(
-      100 - round(var(--ad) * 10) - min(round(max(var(--d), 0) * 100), 60)
-    );
-    transform: translate3d(
-      calc(var(--x) * var(--spread) * min(var(--ad), 1.6)),
-      calc(var(--d) * -1.6svh - max(var(--d) - 0.55, 0) * 140svh),
-      calc(var(--d) * 300px)
-    );
-    filter: blur(calc(min(var(--ad), 2.4) * 4.5px));
-    opacity: clamp(
-      0,
-      calc(
-        1 - max(var(--d), 0) * 2.4 - max(calc(var(--d) * -1) - 0.6, 0) * 0.32
-      ),
-      1
-    );
-    will-change: transform, filter, opacity;
-  }
-
-  @media (width >= 64rem) {
-    [data-motion="on"] .rack-plate {
-      --spread: 16vw;
-    }
-  }
-
-  /* Out of focus, the type parts into colour at its edges. */
-  [data-motion="on"] .rack-name {
-    text-shadow:
-      calc(min(var(--ad), 2) * -0.04em) 0 0
-        color-mix(in srgb, var(--color-red) 60%, transparent),
-      calc(min(var(--ad), 2) * 0.04em) 0 0
-        color-mix(in srgb, var(--color-violet) 60%, transparent);
-  }
-
-  /* A focused plate comes forward and sharp, wherever focus stands. */
-  [data-motion="on"] .rack-plate:focus-within {
-    --d: 0;
-    --ad: 0;
-    z-index: 200;
-  }
-
-  /* The focus scale, down the right edge. */
-  [data-motion="on"] .rack-scale {
-    display: block;
-    position: absolute;
-    right: var(--spacing-gutter);
-    top: 50%;
-    height: min(62svh, 34rem);
-    width: 4.5rem;
-    translate: 0 -40%;
-    border-left: 1px solid var(--color-line-strong);
-  }
-
-  /* On a phone the scale lies along the foot of the stage. */
-  @media (width < 40rem) {
-    [data-motion="on"] .rack-scale {
-      top: auto;
-      bottom: 4svh;
-      left: var(--spacing-gutter);
-      right: var(--spacing-gutter);
-      width: auto;
-      height: 2.5rem;
-      translate: none;
-      border-left: 0;
-      border-top: 1px solid var(--color-line-strong);
+@media screen {
+  @supports (animation-timeline: view()) {
+    [data-motion="on"] .rack {
+      height: calc(100svh + (var(--count) - 1) * var(--step));
+      view-timeline: --rack block;
     }
 
-    [data-motion="on"] .rack-scale-unit {
-      left: auto;
-      right: 0;
-      top: -1.4rem;
+    [data-motion="on"] .rack-stage {
+      position: sticky;
+      top: 0;
+      height: 100svh;
+      overflow: clip;
+      animation: rack-pull linear both;
+      animation-timeline: --rack;
+      animation-range: contain 0% contain 100%;
+      --focus: calc(var(--rack-t) * (var(--count) - 1));
     }
 
-    [data-motion="on"] .rack-scale-mark {
-      top: 0.45rem;
-      left: calc(var(--i) / max(var(--count) - 1, 1) * 100%);
-      flex-direction: column;
-      align-items: center;
-      gap: 0.1rem;
+    [data-motion="on"] .rack-head {
+      position: absolute;
+      inset-inline: 0;
+      top: 0;
+      pointer-events: none;
+    }
+
+    [data-motion="on"] .rack-head a {
+      pointer-events: auto;
+    }
+
+    [data-motion="on"] .rack-depth {
+      position: absolute;
+      inset: 0;
+      margin: 0;
       padding: 0;
-      translate: -50% 0;
-      font-size: 0.75rem;
+      perspective: 1100px;
+      perspective-origin: 50% 40%;
     }
 
-    [data-motion="on"] .rack-scale-mark::before {
+    [data-motion="on"] .rack-plates {
+      position: absolute;
       left: 50%;
-      top: -0.45rem;
+      top: 64%;
+      width: min(86vw, 30rem);
+      max-width: none;
+      aspect-ratio: 4 / 3;
+      margin: 0;
+      display: block;
+      translate: -50% -50%;
+    }
+
+    @media (width >= 40rem) {
+      [data-motion="on"] .rack-plates {
+        aspect-ratio: 16 / 10;
+        width: min(70vw, 40rem);
+      }
+    }
+
+    @media (width >= 64rem) {
+      [data-motion="on"] .rack-plates {
+        left: 60%;
+        top: 56%;
+        width: min(54vw, 60rem);
+      }
+    }
+
+    [data-motion="on"] .rack-plate {
+      /* How far focus has gone past this plate: + toward you, - behind. */
+      --d: calc(var(--focus) - var(--i));
+      --ad: max(var(--d), calc(var(--d) * -1));
+      --spread: 7vw;
+      position: absolute;
+      inset: 0 0 auto;
+      /* The plate nearest focus on top; those focus has passed sink and leave. */
+      z-index: calc(
+        100 - round(var(--ad) * 10) - min(round(max(var(--d), 0) * 100), 60)
+      );
+      transform: translate3d(
+        calc(var(--x) * var(--spread) * min(var(--ad), 1.6)),
+        calc(var(--d) * -1.6svh - max(var(--d) - 0.55, 0) * 140svh),
+        calc(var(--d) * 300px)
+      );
+      filter: blur(calc(min(var(--ad), 2.4) * 4.5px));
+      opacity: clamp(
+        0,
+        calc(
+          1 - max(var(--d), 0) * 2.4 - max(calc(var(--d) * -1) - 0.6, 0) * 0.32
+        ),
+        1
+      );
+      will-change: transform, filter, opacity;
+      /* The plate in focus is lit from behind, as on a light table; the rest fall dark. */
+      --lit: max(0, 1 - var(--ad) * 1.6);
+      background:
+        radial-gradient(
+          120% 95% at 22% 0%,
+          color-mix(
+            in srgb,
+            var(--color-glass-tint) calc(var(--lit) * var(--lift)),
+            transparent
+          ),
+          transparent 72%
+        ),
+        color-mix(in srgb, var(--color-raise) 96%, transparent);
+      box-shadow:
+        inset 0 0 0 1px
+          color-mix(
+            in srgb,
+            var(--color-ink) calc(18% + var(--lit) * 22%),
+            transparent
+          ),
+        inset 0 1px 0 0
+          color-mix(
+            in srgb,
+            var(--color-glass-key) calc(var(--lit) * 30%),
+            transparent
+          ),
+        0 40px 70px -40px rgb(0 0 0 / 0.55);
+    }
+
+    @media (width >= 64rem) {
+      [data-motion="on"] .rack-plate {
+        --spread: 16vw;
+      }
+    }
+
+    /* Out of focus, the type parts into colour at its edges. */
+    [data-motion="on"] .rack-name {
+      text-shadow:
+        calc(min(var(--ad), 2) * -0.04em) 0 0
+          color-mix(in srgb, var(--color-red) 60%, transparent),
+        calc(min(var(--ad), 2) * 0.04em) 0 0
+          color-mix(in srgb, var(--color-violet) 60%, transparent);
+    }
+
+    /* A focused plate comes forward and sharp, wherever focus stands. */
+    [data-motion="on"] .rack-plate:focus-within {
+      --d: 0;
+      --ad: 0;
+      z-index: 200;
+    }
+
+    /* The focus scale, down the right edge. */
+    [data-motion="on"] .rack-scale {
+      display: block;
+      position: absolute;
+      right: var(--spacing-gutter);
+      top: 50%;
+      height: min(62svh, 34rem);
+      width: 4.5rem;
+      translate: 0 -40%;
+      border-left: 1px solid var(--color-line-strong);
+    }
+
+    /* On a phone the scale lies along the foot of the stage. */
+    @media (width < 40rem) {
+      [data-motion="on"] .rack-scale {
+        top: auto;
+        bottom: 4svh;
+        left: var(--spacing-gutter);
+        right: var(--spacing-gutter);
+        width: auto;
+        height: 2.5rem;
+        translate: none;
+        border-left: 0;
+        border-top: 1px solid var(--color-line-strong);
+      }
+
+      [data-motion="on"] .rack-scale-unit {
+        left: auto;
+        right: 0;
+        top: -1.4rem;
+      }
+
+      [data-motion="on"] .rack-scale-mark {
+        top: 0.45rem;
+        left: calc(var(--i) / max(var(--count) - 1, 1) * 100%);
+        flex-direction: column;
+        align-items: center;
+        gap: 0.1rem;
+        padding: 0;
+        translate: -50% 0;
+        font-size: 0.75rem;
+      }
+
+      [data-motion="on"] .rack-scale-mark::before {
+        left: 50%;
+        top: -0.45rem;
+        width: 1px;
+        height: 0.35rem;
+      }
+
+      [data-motion="on"] .rack-scale-index {
+        left: calc(var(--rack-t) * 100%);
+        top: -0.5rem;
+        width: 1px;
+        height: 0.9rem;
+        translate: -50% 0;
+      }
+
+      [data-motion="on"] .rack-scale-index::before {
+        left: -0.3rem;
+        top: -0.4rem;
+        border-inline: 0.3rem solid transparent;
+        border-block: 0;
+        border-top: 0.4rem solid var(--color-beam);
+      }
+    }
+
+    .rack-scale-unit {
+      position: absolute;
+      left: 0.6rem;
+      top: -1.6rem;
+    }
+
+    .rack-scale-marks {
+      position: absolute;
+      inset: 0;
+    }
+
+    .rack-scale-mark {
+      --gap: max(var(--focus) - var(--i), var(--i) - var(--focus));
+      position: absolute;
+      left: 0;
+      top: calc(var(--i) / max(var(--count) - 1, 1) * 100%);
+      display: flex;
+      align-items: baseline;
+      gap: 0.5rem;
+      translate: 0 -50%;
+      padding-left: 0.6rem;
+      font-size: 0.8125rem;
+      opacity: calc(1 - min(var(--gap), 1) * 0.55);
+    }
+
+    .rack-scale-mark::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 50%;
+      width: 0.35rem;
+      height: 1px;
+      background: var(--color-ink);
+    }
+
+    .rack-scale-index {
+      position: absolute;
+      left: -0.5rem;
+      top: calc(var(--rack-t) * 100%);
+      width: calc(100% + 0.5rem);
+      height: 1px;
+      background: var(--color-beam);
+      translate: 0 -50%;
+    }
+
+    .rack-scale-index::before {
+      content: "";
+      position: absolute;
+      left: -0.35rem;
+      top: -0.3rem;
+      border-block: 0.3rem solid transparent;
+      border-left: 0.4rem solid var(--color-beam);
+    }
+
+    /* Each stop is where a plate is in focus: proximity snapping rests there. */
+    [data-motion="on"] .rack-stops {
+      display: block;
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    .rack-stop {
+      position: absolute;
+      left: 0;
+      top: calc(var(--i) * var(--step));
+      height: 1px;
       width: 1px;
-      height: 0.35rem;
+      scroll-snap-align: start;
     }
 
-    [data-motion="on"] .rack-scale-index {
-      left: calc(var(--rack-t) * 100%);
-      top: -0.5rem;
-      width: 1px;
-      height: 0.9rem;
-      translate: -50% 0;
-    }
-
-    [data-motion="on"] .rack-scale-index::before {
-      left: -0.3rem;
-      top: -0.4rem;
-      border-inline: 0.3rem solid transparent;
-      border-block: 0;
-      border-top: 0.4rem solid var(--color-beam);
+    [data-motion="on"]:has(.rack-stops) {
+      scroll-snap-type: y proximity;
     }
   }
+}
 
-  .rack-scale-unit {
-    position: absolute;
-    left: 0.6rem;
-    top: -1.6rem;
+/* On paper the rack is the still grid, two plates to a row, none split. */
+@media print {
+  .rack-plates {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .rack-scale-marks {
-    position: absolute;
-    inset: 0;
+  .rack-plates > li {
+    break-inside: avoid;
   }
 
-  .rack-scale-mark {
-    --gap: max(var(--focus) - var(--i), var(--i) - var(--focus));
-    position: absolute;
-    left: 0;
-    top: calc(var(--i) / max(var(--count) - 1, 1) * 100%);
-    display: flex;
-    align-items: baseline;
-    gap: 0.5rem;
-    translate: 0 -50%;
-    padding-left: 0.6rem;
-    font-size: 0.8125rem;
-    opacity: calc(1 - min(var(--gap), 1) * 0.55);
-  }
-
-  .rack-scale-mark::before {
-    content: "";
-    position: absolute;
-    left: 0;
-    top: 50%;
-    width: 0.35rem;
-    height: 1px;
-    background: var(--color-ink);
-  }
-
-  .rack-scale-index {
-    position: absolute;
-    left: -0.5rem;
-    top: calc(var(--rack-t) * 100%);
-    width: calc(100% + 0.5rem);
-    height: 1px;
-    background: var(--color-beam);
-    translate: 0 -50%;
-  }
-
-  .rack-scale-index::before {
-    content: "";
-    position: absolute;
-    left: -0.35rem;
-    top: -0.3rem;
-    border-block: 0.3rem solid transparent;
-    border-left: 0.4rem solid var(--color-beam);
-  }
-
-  /* Each stop is where a plate is in focus: proximity snapping rests there. */
-  [data-motion="on"] .rack-stops {
-    display: block;
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-  }
-
-  .rack-stop {
-    position: absolute;
-    left: 0;
-    top: calc(var(--i) * var(--step));
-    height: 1px;
-    width: 1px;
-    scroll-snap-align: start;
-  }
-
-  [data-motion="on"]:has(.rack-stops) {
-    scroll-snap-type: y proximity;
+  .rack-plate {
+    box-shadow: inset 0 0 0 1px var(--color-line-strong);
   }
 }
 

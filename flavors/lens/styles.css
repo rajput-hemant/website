@@ -316,6 +316,42 @@
   }
 
   /*
+   * The caustic the drawn lens throws on the plate, where the live glass
+   * throws its own: a bright core in a red and violet ring.
+   */
+  .poster-caustic {
+    position: absolute;
+    left: calc(50% + 27.5cqmin);
+    top: calc(50% + 17.4cqmin);
+    width: 7cqmin;
+    height: 7cqmin;
+    translate: -50% -50%;
+    border-radius: 50%;
+    pointer-events: none;
+    background: radial-gradient(
+      circle,
+      var(--color-glass-key) 0 14%,
+      color-mix(in srgb, var(--color-violet) 40%, transparent) 38%,
+      color-mix(in srgb, var(--color-red) 36%, transparent) 46%,
+      transparent 62%
+    );
+    mix-blend-mode: plus-lighter;
+    opacity: 0.6;
+  }
+
+  :root[data-theme="light"] .poster-caustic {
+    mix-blend-mode: multiply;
+    opacity: 0.55;
+    background: radial-gradient(
+      circle,
+      transparent 0 14%,
+      color-mix(in srgb, var(--color-violet) 40%, transparent) 38%,
+      color-mix(in srgb, var(--color-red) 36%, transparent) 46%,
+      transparent 62%
+    );
+  }
+
+  /*
    * The objective turret: the pages on a nosepiece seen from the front and
    * a little above. --turn (objective steps) brings one into the beam.
    */
@@ -328,6 +364,9 @@
 
   .turret {
     --r: 9.25rem;
+    /* Degrees between objectives, and how many either side are in view. */
+    --step: 42deg;
+    --reach: 1.5;
     position: relative;
     height: 3.5rem;
     perspective: 900px;
@@ -341,8 +380,8 @@
     mask-image: linear-gradient(
       90deg,
       transparent,
-      #000 22%,
-      #000 78%,
+      #000 6%,
+      #000 94%,
       transparent
     );
   }
@@ -356,6 +395,19 @@
   @media (width >= 64rem) {
     .turret-mount {
       width: 34rem;
+    }
+  }
+
+  /* A wide header: five objectives on a shallow arc, all upright enough to read. */
+  @media (width >= 80rem) {
+    .turret-mount {
+      width: 40rem;
+    }
+
+    .turret {
+      --r: 22rem;
+      --step: 19deg;
+      --reach: 2.5;
     }
   }
 
@@ -379,21 +431,35 @@
     /* The tilt drops the front objective by r sin 10deg: lift it back. */
     top: calc(52% - var(--r) * 0.1736);
     transform-style: preserve-3d;
-    transform: translateZ(calc(var(--r) * -1)) rotateX(-10deg)
-      rotateY(calc(var(--turn) * -360deg / var(--count)));
+    transform: translateZ(calc(var(--r) * -1)) rotateX(-10deg);
   }
 
-  [data-motion="on"] .turret:not([data-dragging]) .turret-ring {
-    transition: transform var(--duration-slow) var(--ease-lens);
-  }
-
+  /*
+   * Each objective sits --o steps from the beam, the short way round
+   * (--turn is unbounded), on an arc of --step degrees an objective. Those
+   * past --reach are round the back: hidden at once, never animated in,
+   * so an objective wrapping round never crosses the front.
+   */
   .turret-objective {
+    --o: calc(
+      mod(calc(var(--i) - var(--turn) + var(--count) / 2), var(--count)) -
+        var(--count) / 2
+    );
     position: absolute;
     left: 0;
     top: 0;
-    transform: translate(-50%, -50%)
-      rotateY(calc(var(--i) * 360deg / var(--count))) translateZ(var(--r));
+    transform: translate(-50%, -50%) rotateY(calc(var(--o) * var(--step)))
+      translateZ(var(--r));
+    opacity: clamp(
+      0,
+      calc((var(--reach) - max(var(--o), calc(var(--o) * -1))) * 4),
+      1
+    );
     backface-visibility: hidden;
+  }
+
+  [data-motion="on"] .turret:not([data-dragging]) .turret-objective {
+    transition: transform var(--duration-slow) var(--ease-lens);
   }
 
   .turret-link {
@@ -573,12 +639,23 @@
  */
 @page {
   size: A4;
-  margin: 13mm 15mm 14mm;
+  margin: 10mm 12mm 10mm;
 }
 
 @media print {
   [data-print="hide"] {
     display: none !important;
+  }
+
+  /*
+   * Paper is the bright field whichever theme is on screen: pinning the
+   * scheme flips every light-dark() token, so nothing prints pale on white
+   * or dark on paper.
+   */
+  :root,
+  :root[data-theme="dark"],
+  :root[data-theme="light"] {
+    color-scheme: light;
   }
 
   html,
@@ -587,19 +664,21 @@
     color: black;
   }
 
+  /* The sheet: 9pt body, nothing under 8pt, one A4 page. */
   html:has(.data-sheet) {
-    font-size: 11px;
-    color-scheme: light;
+    font-size: 13px;
     background: none;
   }
 
   body:has(.data-sheet) {
+    min-height: 0;
     padding: 0;
   }
 
   .data-sheet {
     max-width: none;
     padding: 0;
+    gap: 0.95rem;
     box-shadow: none;
     background: none;
   }
