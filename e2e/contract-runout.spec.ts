@@ -1,7 +1,6 @@
 import { expect, test } from "@playwright/test";
 
 import { projects as fallbackProjects } from "@/content/fallback";
-import { projectSections } from "@/lib/data/sections";
 
 import { editionContract } from "./support/edition-contract";
 import { editionFromTestInfo, gotoSettled } from "./support/site";
@@ -178,6 +177,48 @@ test.describe("runout: the crate", () => {
     await expect(
       page.getByRole("navigation", { name: "Tracks" }).getByRole("link")
     ).toHaveCount(count);
+    await expect(page.locator(".personnel li")).toHaveCount(count);
+  });
+
+  test("a press released off the crate ends there: hovering back flips nothing", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "a mouse");
+    await gotoSettled(page, "/projects");
+    await page.locator("#crate[data-dug]").waitFor({ state: "attached" });
+    const current = () =>
+      page
+        .locator("#crate")
+        .evaluate((el) =>
+          el instanceof HTMLElement
+            ? el.style.getPropertyValue("--current")
+            : ""
+        );
+    const box = await page.locator("#crate [data-crate]").boundingBox();
+    if (!box) throw new Error("no crate");
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height / 3;
+    const before = await current();
+    // Press, leave sideways, release outside, then hover back and move down.
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(box.x - 60, y, { steps: 6 });
+    await page.mouse.up();
+    await page.mouse.move(x, y, { steps: 4 });
+    await page.mouse.move(x, y + 160, { steps: 8 });
+    await page.mouse.move(x, y - 80, { steps: 6 });
+    expect(await current()).toBe(before);
+    // The next click on the front sleeve opens it.
+    const front = page.locator("#crate .crate-slot[data-front]");
+    const href = await front.locator("a").getAttribute("href");
+    const sleeve = await front.locator(".crate-sleeve").boundingBox();
+    if (!sleeve || !href) throw new Error("no front sleeve");
+    await page.mouse.click(
+      sleeve.x + sleeve.width / 2,
+      sleeve.y + sleeve.height * 0.4
+    );
+    await expect(page).toHaveURL(new RegExp(`${href}$`));
   });
 
   test("on paper the crate is the whole catalogue", async ({
@@ -200,41 +241,104 @@ test.describe("runout: the platter", () => {
     test.skip(editionFromTestInfo(testInfo) !== "runout", "Run-out only");
   });
 
-  test("the tracklist names each section and jumps to it", async ({ page }) => {
+  test("the record is the sleeve's: one band per item of the stack", async ({
+    page,
+  }) => {
     const first = fallbackProjects[0];
     test.skip(!first, "no projects");
     await gotoSettled(page, `/projects/${first?.slug ?? ""}`);
-    const tracks = page
+    const rows = page
       .getByRole("navigation", { name: "Tracks" })
       .getByRole("link");
-    expect(await tracks.count()).toBeGreaterThan(0);
-    const href = await tracks.last().getAttribute("href");
-    expect(href).toMatch(/^#/);
-    await tracks.last().click();
-    await expect(page.locator(href ?? "#missing")).toBeInViewport();
+    await expect(rows).toHaveCount(first?.stack.length ?? 0);
+    await expect(rows.first()).toContainText(first?.stack[0] ?? "");
+    // Every row reaches the notes without script.
+    for (const href of await rows.evaluateAll((els) =>
+      els.map((el) => el.getAttribute("href") ?? "")
+    )) {
+      await expect(page.locator(href)).toHaveCount(1);
+    }
   });
 
-  test("the tonearm takes hold only when there is a track to move to", async ({
+  test("the needle plays through the notes without moving the page", async ({
     page,
   }) => {
-    const many = fallbackProjects.find((p) => projectSections(p).length > 1);
-    const one = fallbackProjects.find((p) => projectSections(p).length === 1);
-    if (many) {
-      await gotoSettled(page, `/projects/${many.slug}`);
-      await expect(
-        page.locator("[data-needle-surface][data-armed]")
-      ).toHaveCount(1);
-      await expect(
-        page.getByRole("slider", { name: "Needle on track" })
-      ).toBeAttached();
+    const many = fallbackProjects.find((p) => p.stack.length > 1);
+    test.skip(!many, "no release with two bands");
+    await gotoSettled(page, `/projects/${many?.slug ?? ""}`);
+    const needle = page.getByRole("slider", { name: "Needle" });
+    await expect(needle).toBeAttached();
+    await expect(page.locator("[data-needle-surface][data-armed]")).toHaveCount(
+      1
+    );
+    const readout = page.locator(".needle-readout");
+    const band = readout.locator(".mono").first();
+    await expect(band).toContainText("A1");
+    // A track row drops the needle on its band, and the page stays put.
+    await page.evaluate(() => scrollTo(0, 0));
+    const rows = page
+      .getByRole("navigation", { name: "Tracks" })
+      .getByRole("link");
+    const last = rows.last();
+    const code = (await last.locator(".mono").textContent()) ?? "";
+    await last.scrollIntoViewIfNeeded();
+    const y = await page.evaluate(() => scrollY);
+    await last.click();
+    await expect(band).toContainText(code);
+    await expect(last).toHaveAttribute("aria-current", "true");
+    expect(await page.evaluate(() => scrollY)).toBe(y);
+    // The keys step the needle back a sentence or a band at a time.
+    const before = Number(await needle.inputValue());
+    await needle.press("ArrowLeft");
+    await expect
+      .poll(async () => Number(await needle.inputValue()))
+      .toBeLessThan(before);
+    await expect(needle).toHaveAttribute("aria-valuetext", /reading /);
+  });
+
+  test("taking the tonearm keeps the deck where it is", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "a mouse drag; touch is in the manual pass");
+    const many = fallbackProjects.find((p) => p.stack.length > 1);
+    test.skip(!many, "no release with two bands");
+    await gotoSettled(page, `/projects/${many?.slug ?? ""}`);
+    await page
+      .locator("[data-needle-surface][data-armed]")
+      .waitFor({ state: "attached" });
+    await page.evaluate(() => scrollTo(0, 0));
+    const point = await page.evaluate(() => {
+      const el = document.querySelector("[data-needle-surface]");
+      if (!el) return null;
+      const r = el.getBoundingClientRect();
+      const hits: number[][] = [];
+      for (
+        let y = Math.max(0, r.top);
+        y < Math.min(innerHeight, r.bottom);
+        y += 4
+      )
+        for (let x = r.left; x < r.right; x += 4)
+          if (document.elementFromPoint(x, y) === el) hits.push([x, y]);
+      return hits[Math.floor(hits.length / 2)] ?? null;
+    });
+    const [x = 0, y = 0] = point ?? [];
+    test.skip(!point, "the grip is covered");
+    const slot = page.locator("[data-scene-slot]");
+    const top = (await slot.boundingBox())?.y;
+    const needle = page.getByRole("slider", { name: "Needle" });
+    const line = page.locator(".needle-readout-line");
+    const first = await line.textContent();
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    for (const dx of [-60, -140, -260]) {
+      await page.mouse.move(x + dx, y, { steps: 5 });
+      expect(await page.evaluate(() => scrollY)).toBe(0);
+      expect((await slot.boundingBox())?.y).toBe(top);
     }
-    if (one) {
-      await gotoSettled(page, `/projects/${one.slug}`);
-      await expect(page.locator("[data-needle-surface]")).toHaveCount(0);
-      await expect(
-        page.getByRole("slider", { name: "Needle on track" })
-      ).toHaveCount(0);
-    }
+    await page.mouse.up();
+    expect(Number(await needle.inputValue())).toBeGreaterThan(0);
+    await expect.poll(() => line.textContent()).not.toBe(first);
   });
 
   test("credits are facts, notes are text", async ({ page }) => {
@@ -360,5 +464,43 @@ test.describe("runout: the empty crate", () => {
         .getByRole("navigation", { name: "Every page", exact: true })
         .getByRole("link")
     ).toHaveCount(8);
+  });
+});
+
+test.describe("runout: singles and the jukebox", () => {
+  test.beforeEach(({}, testInfo) => {
+    test.skip(editionFromTestInfo(testInfo) !== "runout", "Run-out only");
+  });
+
+  test("a single turns over to its B-side and back", async ({ page }) => {
+    await gotoSettled(page, "/work");
+    const single = page
+      .locator(".single")
+      .filter({ has: page.locator("[data-turn]") })
+      .first();
+    const turn = single.getByRole("button", { name: "Turn over" });
+    await expect(turn).toBeVisible();
+    for (const [pressed, side] of [
+      ["true", "B"],
+      ["false", "A"],
+    ]) {
+      await turn.click();
+      await expect(turn).toHaveAttribute("aria-pressed", pressed ?? "");
+      await expect(single).toHaveAttribute("data-side", side ?? "");
+    }
+  });
+
+  test("a code plays its strip, and pressing it again stops", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/now");
+    const code = page.getByRole("button", { name: /^Play A1$/ });
+    const display = page.locator("[data-display]");
+    await code.click();
+    await expect(code).toHaveAttribute("aria-pressed", "true");
+    await expect(display).toContainText("Playing A1");
+    await code.click();
+    await expect(code).toHaveAttribute("aria-pressed", "false");
+    await expect(display).not.toContainText("Playing");
   });
 });
