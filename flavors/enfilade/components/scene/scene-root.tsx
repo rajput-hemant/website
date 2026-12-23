@@ -1,3 +1,4 @@
+import { kick } from "@/lib/scene/clock";
 import { createSessionScene } from "@/lib/scene/session";
 import { input } from "@/lib/scene/store";
 
@@ -19,6 +20,9 @@ function bindParallax() {
   const leave = () => {
     input.inside = false;
     input.movedAt = performance.now();
+    // Leaving the window sends no pointermove, so wake the clock here: the
+    // eye has to settle back to the middle.
+    kick();
   };
   addEventListener("pointermove", move, { passive: true });
   document.documentElement.addEventListener("pointerleave", leave);
@@ -34,6 +38,9 @@ export const { mountScene, enableTilt } = createSessionScene({
   world: () => <World />,
   camera: { fov: 40, position: [0, 1.58, 5.2] },
   antialias: "wide",
+  // An idle page runs no frame callback at all: the parallax, the walks
+  // between stations, the orbit, scroll, store and theme changes wake it.
+  sleepWhenIdle: true,
   bindInput: () => bindParallax(),
   // Under the page: wall labels and every section paint over the rooms.
   viewport: { zIndex: -1, transitionName: "gallery-canvas" },
