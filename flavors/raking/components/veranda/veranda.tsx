@@ -122,8 +122,15 @@ export function Veranda({
     let dragging = false;
     let swallow = false;
     let touch = false;
+    /** A finger's tap, toggled at once: the click a browser may send after it is not toggled again. */
+    let tapped: HTMLButtonElement | null = null;
+    let tappedAt = 0;
 
     const down = (e: PointerEvent) => {
+      // A touch drag ends with no click, so a flag left from one must never
+      // eat the next press: every press starts with nothing to swallow.
+      swallow = false;
+      if (e.pointerType !== "touch") tapped = null;
       const hit = screenOf(e.target);
       if (!hit || e.button !== 0 || pointerId !== -1) return;
       screen = hit;
@@ -134,6 +141,10 @@ export function Veranda({
       from = bayOf(hit)?.hasAttribute("data-open") ? 1 : 0;
       width = hit.getBoundingClientRect().width || 1;
       dragging = false;
+      // The release can land anywhere, even off the veranda before any
+      // move captured the pointer: the window hears it and ends the press.
+      window.addEventListener("pointerup", up);
+      window.addEventListener("pointercancel", up);
     };
     const move = (e: PointerEvent) => {
       if (e.pointerId !== pointerId || !screen) return;
@@ -144,6 +155,8 @@ export function Veranda({
         if (Math.abs(dy) > Math.abs(dx)) {
           pointerId = -1;
           screen = null;
+          window.removeEventListener("pointerup", up);
+          window.removeEventListener("pointercancel", up);
           return;
         }
         dragging = true;
@@ -159,20 +172,44 @@ export function Veranda({
     };
     const up = (e: PointerEvent) => {
       if (e.pointerId !== pointerId) return;
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
       const hit = screen;
       pointerId = -1;
       screen = null;
       root.removeAttribute("data-dragging");
-      if (!dragging || !hit) return;
-      swallow = true;
+      if (!hit) return;
+      if (!dragging) {
+        // A finger's tap toggles on its release: a browser may drop the
+        // click it would send (right after a drag, say), and a tap must
+        // never be lost.
+        if (touch && e.type === "pointerup") {
+          tapped = hit;
+          tappedAt = performance.now();
+          setOpen(hit, !bayOf(hit)?.hasAttribute("data-open"));
+        }
+        return;
+      }
+      dragging = false;
+      // Only a mouse or a pen follows its drag with a click to eat.
+      swallow = !touch && e.type === "pointerup";
       const slide = Number(hit.style.getPropertyValue("--slide") || from);
       setOpen(hit, from === 1 ? slide > 1 - OPEN_AT : slide > OPEN_AT);
+    };
+    // A press on the paper is a slide, never a native drag or a selection.
+    const noDrag = (e: DragEvent) => {
+      if (screenOf(e.target)) e.preventDefault();
     };
     const click = (e: MouseEvent) => {
       const hit = screenOf(e.target);
       if (!hit) return;
       if (swallow) {
         swallow = false;
+        e.preventDefault();
+        return;
+      }
+      if (tapped === hit && performance.now() - tappedAt < 1000) {
+        tapped = null;
         e.preventDefault();
         return;
       }
@@ -208,16 +245,16 @@ export function Veranda({
 
     root.addEventListener("pointerdown", down);
     root.addEventListener("pointermove", move);
-    root.addEventListener("pointerup", up);
-    root.addEventListener("pointercancel", up);
+    root.addEventListener("dragstart", noDrag);
     root.addEventListener("click", click);
     root.addEventListener("keydown", key);
     root.addEventListener("focusin", focus);
     return () => {
       root.removeEventListener("pointerdown", down);
       root.removeEventListener("pointermove", move);
-      root.removeEventListener("pointerup", up);
-      root.removeEventListener("pointercancel", up);
+      root.removeEventListener("dragstart", noDrag);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
       root.removeEventListener("click", click);
       root.removeEventListener("keydown", key);
       root.removeEventListener("focusin", focus);

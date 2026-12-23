@@ -49,35 +49,48 @@ export function bindRake(host: HTMLElement): () => void {
     rake.moved = true;
     wake();
   };
+  const up = () => {
+    window.removeEventListener("pointerup", up);
+    window.removeEventListener("pointercancel", up);
+    if (!rake.pressed) return;
+    rake.pressed = false;
+    rake.lifted = true;
+    wake();
+  };
   const down = (e: PointerEvent) => {
     if (e.button !== 0) return;
     rake.pressed = true;
     rake.lifted = true;
     if (place(e)) rake.moved = true;
+    // A release off the plate still lifts the rake: the window hears it.
+    window.addEventListener("pointerup", up, { passive: true });
+    window.addEventListener("pointercancel", up, { passive: true });
     wake();
   };
-  const up = () => {
-    rake.pressed = false;
-    wake();
-  };
+  // The gravel is raked, never selected or dragged away as an image.
+  const noDrag = (e: DragEvent) => e.preventDefault();
   const leave = (e: PointerEvent) => {
     if (e.pointerType !== "touch") rake.pressed = false;
     rake.lifted = true;
     wake();
   };
   host.style.touchAction = "pan-y";
+  host.style.userSelect = "none";
+  host.style.webkitUserSelect = "none";
   host.addEventListener("pointermove", move, { passive: true });
   host.addEventListener("pointerdown", down, { passive: true });
-  host.addEventListener("pointerup", up, { passive: true });
-  host.addEventListener("pointercancel", up, { passive: true });
   host.addEventListener("pointerleave", leave, { passive: true });
+  host.addEventListener("dragstart", noDrag);
   return () => {
     host.removeEventListener("pointermove", move);
     host.removeEventListener("pointerdown", down);
-    host.removeEventListener("pointerup", up);
-    host.removeEventListener("pointercancel", up);
     host.removeEventListener("pointerleave", leave);
+    host.removeEventListener("dragstart", noDrag);
+    window.removeEventListener("pointerup", up);
+    window.removeEventListener("pointercancel", up);
     host.style.touchAction = "";
+    host.style.userSelect = "";
+    host.style.webkitUserSelect = "";
     rake.pressed = false;
     rake.moved = false;
     rake.lifted = true;

@@ -2,6 +2,12 @@
 
 import * as React from "react";
 import dynamic from "next/dynamic";
+import {
+  panelsInView,
+  partReading,
+  restingStops,
+  stepStop,
+} from "@/flavors/raking/lib/handscroll";
 import { cn } from "@/flavors/raking/lib/utils";
 
 import { useMotionOn } from "@/components/semantic/use-root-data";
@@ -40,15 +46,23 @@ export function Handscroll({
   className?: string;
 }) {
   const scroller = React.useRef<HTMLDivElement>(null);
-  const [at, setAt] = React.useState(0);
+  const [view, setView] = React.useState<[number, number]>([0, 0]);
   const [ends, setEnds] = React.useState({ start: true, end: false });
   const [wide, setWide] = React.useState(false);
   const motion = useMotionOn();
 
-  const panels = React.useCallback(
-    () => [...(scroller.current?.querySelectorAll<HTMLElement>(PANEL) ?? [])],
-    []
-  );
+  /** Each panel's resting scroll position, held inside the travel. */
+  const stopsOf = React.useCallback((el: HTMLElement) => {
+    const edge = el.getBoundingClientRect().left;
+    const pad = parseFloat(getComputedStyle(el).scrollPaddingLeft) || 0;
+    const left = el.scrollLeft;
+    const raw = [...el.querySelectorAll<HTMLElement>(PANEL)].map(
+      (panel) => left + panel.getBoundingClientRect().left - edge - pad
+    );
+    return restingStops(raw, el.scrollWidth - el.clientWidth);
+  }, []);
+  /** Where a press of the buttons is rolling to, until the roll ends. */
+  const aim = React.useRef(-1);
 
   React.useEffect(() => {
     const el = scroller.current;
@@ -60,18 +74,13 @@ export function Handscroll({
       setWide(horizontal);
       if (!horizontal) return;
       const left = el.scrollLeft;
-      const all = panels();
-      const edge = el.getBoundingClientRect().left;
-      let current = 0;
-      all.forEach((panel, i) => {
-        if (panel.getBoundingClientRect().left - edge <= el.clientWidth * 0.4)
-          current = i;
-      });
-      const end = left + el.clientWidth >= el.scrollWidth - 2;
-      setAt(end ? all.length - 1 : current);
+      const [first, last] = panelsInView(stopsOf(el), left);
+      setView((prev) =>
+        prev[0] === first && prev[1] === last ? prev : [first, last]
+      );
       setEnds({
         start: left <= 2,
-        end,
+        end: left + el.clientWidth >= el.scrollWidth - 2,
       });
     };
     const onScroll = () => {
@@ -86,7 +95,7 @@ export function Handscroll({
       ro.disconnect();
       if (frame) cancelAnimationFrame(frame);
     };
-  }, [panels]);
+  }, [stopsOf]);
 
   // Dragging the band rolls the scroll by hand (a mouse or pen; a finger
   // already scrolls it natively).
@@ -94,20 +103,41 @@ export function Handscroll({
     const el = scroller.current;
     const band = el?.querySelector<HTMLElement>("[data-hs-band]");
     if (!el || !band) return;
+    // A press here rolls the scroll: never a selection or a native drag.
+    band.style.userSelect = "none";
+    band.style.webkitUserSelect = "none";
     let id = -1;
     let startX = 0;
     let from = 0;
     let moved = false;
+    const end = () => {
+      id = -1;
+      el.removeAttribute("data-rolling");
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
+    };
+    const up = (e: PointerEvent) => {
+      if (e.pointerId === id) end();
+    };
     const down = (e: PointerEvent) => {
-      if (e.pointerType === "touch" || e.button !== 0) return;
+      if (e.pointerType === "touch" || e.button !== 0 || id !== -1) return;
       if (el.scrollWidth <= el.clientWidth + 1) return;
       id = e.pointerId;
       startX = e.clientX;
       from = el.scrollLeft;
       moved = false;
+      // The release can land off the band before any move captured the
+      // pointer: the window hears it, so the gesture always ends.
+      window.addEventListener("pointerup", up);
+      window.addEventListener("pointercancel", up);
     };
     const move = (e: PointerEvent) => {
       if (e.pointerId !== id) return;
+      // No button held: the release was lost somewhere; nothing rolls.
+      if (e.buttons === 0) {
+        end();
+        return;
+      }
       const dx = e.clientX - startX;
       if (!moved) {
         if (Math.abs(dx) < 4) return;
@@ -121,20 +151,17 @@ export function Handscroll({
       }
       el.scrollLeft = from - dx;
     };
-    const up = (e: PointerEvent) => {
-      if (e.pointerId !== id) return;
-      id = -1;
-      el.removeAttribute("data-rolling");
-    };
+    const noDrag = (e: DragEvent) => e.preventDefault();
     band.addEventListener("pointerdown", down);
     band.addEventListener("pointermove", move);
-    band.addEventListener("pointerup", up);
-    band.addEventListener("pointercancel", up);
+    band.addEventListener("dragstart", noDrag);
     return () => {
+      end();
       band.removeEventListener("pointerdown", down);
       band.removeEventListener("pointermove", move);
-      band.removeEventListener("pointerup", up);
-      band.removeEventListener("pointercancel", up);
+      band.removeEventListener("dragstart", noDrag);
+      band.style.userSelect = "";
+      band.style.webkitUserSelect = "";
     };
   }, []);
 
@@ -177,17 +204,27 @@ export function Handscroll({
     };
   }, [motion]);
 
-  const go = (step: number) => {
+  const go = (dir: 1 | -1) => {
     const el = scroller.current;
-    const target = panels()[Math.min(count - 1, Math.max(0, at + step))];
-    if (!el || !target) return;
-    const edge = el.getBoundingClientRect().left;
-    const pad = parseFloat(getComputedStyle(el).scrollPaddingLeft) || 0;
-    el.scrollTo({
-      left: el.scrollLeft + target.getBoundingClientRect().left - edge - pad,
-      behavior: motion ? "smooth" : "auto",
-    });
+    if (!el) return;
+    // From where the scroll is (or is already rolling to), not from a
+    // panel's index: the last panels share one stop at the end.
+    const from = aim.current >= 0 ? aim.current : el.scrollLeft;
+    const target = stepStop(stopsOf(el), from, dir);
+    if (target === null) return;
+    aim.current = motion ? target : -1;
+    el.scrollTo({ left: target, behavior: motion ? "smooth" : "auto" });
   };
+
+  React.useEffect(() => {
+    const el = scroller.current;
+    if (!el) return;
+    const done = () => {
+      aim.current = -1;
+    };
+    el.addEventListener("scrollend", done);
+    return () => el.removeEventListener("scrollend", done);
+  }, []);
 
   return (
     <div
@@ -209,9 +246,7 @@ export function Handscroll({
           <span className="rl-hs-rod-mark" />
         </div>
         <p className="rl-hs-hint label">Wheel or drag to unroll</p>
-        <p className="label figures">
-          Part {Math.min(count, at + 1)} of {count}
-        </p>
+        <p className="label figures">{partReading(view, count)}</p>
         <button
           type="button"
           onClick={() => go(1)}

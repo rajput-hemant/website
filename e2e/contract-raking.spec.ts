@@ -15,6 +15,35 @@ if (!first) throw new Error("the fallback content has no projects");
 
 const screens = (page: Page) => page.locator("button[data-screen]");
 
+/** A real finger drag (touch events through CDP), from one point to another. */
+async function touchDrag(
+  page: Page,
+  from: { x: number; y: number },
+  to: { x: number; y: number },
+  steps = 8
+) {
+  const cdp = await page.context().newCDPSession(page);
+  const point = (x: number, y: number) => [{ x, y, id: 1 }];
+  await cdp.send("Input.dispatchTouchEvent", {
+    type: "touchStart",
+    touchPoints: point(from.x, from.y),
+  });
+  for (let i = 1; i <= steps; i++) {
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchMove",
+      touchPoints: point(
+        from.x + ((to.x - from.x) * i) / steps,
+        from.y + ((to.y - from.y) * i) / steps
+      ),
+    });
+  }
+  await cdp.send("Input.dispatchTouchEvent", {
+    type: "touchEnd",
+    touchPoints: [],
+  });
+  await cdp.detach();
+}
+
 test.describe("Raking Light: the veranda", () => {
   test.beforeEach(({}, testInfo) => {
     test.skip(editionFromTestInfo(testInfo) !== "raking", "Raking Light only");
@@ -54,6 +83,63 @@ test.describe("Raking Light: the veranda", () => {
     await expect(all.last()).toBeFocused();
     await page.keyboard.press("Home");
     await expect(all.first()).toBeFocused();
+  });
+
+  test("the first tap after a finger drags a screen open still works", async ({
+    page,
+    hasTouch,
+  }) => {
+    test.skip(!hasTouch, "touch only");
+    await gotoSettled(page, "/projects");
+    const first = screens(page).first();
+    await first.scrollIntoViewIfNeeded();
+    const box = await first.boundingBox();
+    expect(box).not.toBeNull();
+    const y = (box?.y ?? 0) + (box?.height ?? 0) * 0.4;
+    const x = box?.x ?? 0;
+    await touchDrag(
+      page,
+      { x: x + 12, y },
+      { x: x + (box?.width ?? 0) * 0.9, y }
+    );
+    await expect(first).toHaveAttribute("aria-pressed", "true");
+    // No click follows a finger's drag, so nothing is left to swallow the
+    // very next tap on another screen.
+    const second = screens(page).nth(1);
+    await second.scrollIntoViewIfNeeded();
+    await second.tap();
+    await expect(second).toHaveAttribute("aria-pressed", "true");
+  });
+
+  test("a press released off a screen ends there; hovering back does nothing", async ({
+    page,
+    hasTouch,
+  }) => {
+    test.skip(hasTouch, "mouse only");
+    await gotoSettled(page, "/projects");
+    const first = screens(page).first();
+    const box = await first.boundingBox();
+    expect(box).not.toBeNull();
+    const x = (box?.x ?? 0) + (box?.width ?? 0) / 2;
+    const y = (box?.y ?? 0) + 40;
+    // Press, leave upwards (too little sideways to slide), release off it.
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x, (box?.y ?? 0) - 160, { steps: 6 });
+    await page.mouse.up();
+    // Back across the screen with no button held: it must not slide.
+    await page.mouse.move(x - 60, y, { steps: 4 });
+    await page.mouse.move(x + 80, y, { steps: 8 });
+    await page.mouse.move(x - 80, y + 60, { steps: 8 });
+    await expect(first).toHaveAttribute("aria-pressed", "false");
+    expect(
+      await first.evaluate((el) =>
+        el instanceof HTMLElement ? el.style.getPropertyValue("--slide") : "x"
+      )
+    ).toBe("");
+    // The next plain click still opens it.
+    await first.click();
+    await expect(first).toHaveAttribute("aria-pressed", "true");
   });
 
   test("open screens stay open for the visit", async ({ page }) => {
@@ -123,7 +209,7 @@ test.describe("Raking Light: the handscroll", () => {
     expect((box?.y ?? 1e4) + (box?.height ?? 0)).toBeLessThan(
       viewport?.height ?? 0
     );
-    const reading = page.getByText(/^Part \d+ of \d+$/);
+    const reading = page.getByText(/^Parts? \d+.* of \d+$/);
     const total = Number(
       /of (\d+)/.exec((await reading.textContent()) ?? "")?.[1]
     );
@@ -133,12 +219,92 @@ test.describe("Raking Light: the handscroll", () => {
       await page.mouse.wheel(0, 400);
       await page.waitForTimeout(60);
     }
-    await expect(reading).toHaveText(`Part ${total} of ${total}`);
+    await expect(reading).toHaveText(new RegExp(`${total} of ${total}$`));
     await expect(unroll).toBeDisabled();
     // At its end the wheel scrolls the page again: the scroll holds no one.
     await expect
       .poll(() => page.evaluate(() => window.scrollY))
       .toBeGreaterThan(0);
+  });
+
+  test("unrolls to the end by the button and rolls back one step at a time", async ({
+    page,
+  }, testInfo) => {
+    test.skip(testInfo.project.name.startsWith("mobile"), "wide screens only");
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await gotoSettled(page, `/projects/${first.slug}`);
+    const scroller = page.getByRole("region", { name: /handscroll/ });
+    await expect
+      .poll(() =>
+        scroller.evaluate((el) => el.scrollWidth > el.clientWidth + 1)
+      )
+      .toBe(true);
+    const unroll = page.getByRole("button", { name: "Unroll" });
+    const back = page.getByRole("button", { name: "Roll back" });
+    const reading = page.getByText(/^Parts? \d+.* of \d+$/);
+    const left = () => scroller.evaluate((el) => Math.round(el.scrollLeft));
+    const readings: string[] = [(await reading.textContent()) ?? ""];
+    const stops: number[] = [await left()];
+    for (let i = 0; i < 12 && (await unroll.isEnabled()); i++) {
+      const before = stops.at(-1) ?? 0;
+      await unroll.click();
+      await expect.poll(left).toBeGreaterThan(before + 2);
+      await page.waitForTimeout(700);
+      stops.push(await left());
+      readings.push((await reading.textContent()) ?? "");
+    }
+    await expect(unroll).toBeDisabled();
+    // Every press moved it on, and the reading named each part on the way.
+    expect(new Set(readings).size).toBe(readings.length);
+    const total = Number(/of (\d+)/.exec(readings[0] ?? "")?.[1]);
+    expect(readings.at(-1)).toMatch(new RegExp(`${total} of ${total}$`));
+    const named = new Set<number>();
+    for (const text of readings) {
+      const [, a, b] = /Parts? (\d+)(?: (?:and|to) (\d+))?/.exec(text) ?? [];
+      const lo = Number(a);
+      const hi = Number(b ?? a);
+      for (let n = lo; n <= hi; n++) named.add(n);
+    }
+    expect(named.size).toBe(total);
+    // Back from the end, one stop per press, the same way it came.
+    for (let i = stops.length - 2; i >= 0; i--) {
+      const before = await left();
+      await back.click();
+      await expect.poll(left).toBeLessThan(before - 2);
+      await page.waitForTimeout(700);
+      expect(Math.abs((await left()) - (stops[i] ?? 0))).toBeLessThanOrEqual(3);
+      await expect(reading).toHaveText(readings[i] ?? "");
+    }
+    await expect(back).toBeDisabled();
+  });
+
+  test("a press on the band released off it ends there; hovering back rolls nothing", async ({
+    page,
+  }, testInfo) => {
+    test.skip(testInfo.project.name.startsWith("mobile"), "wide screens only");
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await gotoSettled(page, `/projects/${first.slug}`);
+    const scroller = page.getByRole("region", { name: /handscroll/ });
+    await expect
+      .poll(() =>
+        scroller.evaluate((el) => el.scrollWidth > el.clientWidth + 1)
+      )
+      .toBe(true);
+    const band = page.locator("[data-hs-band]");
+    const box = await band.boundingBox();
+    expect(box).not.toBeNull();
+    const x = (box?.x ?? 0) + 500;
+    const y = (box?.y ?? 0) + (box?.height ?? 0) / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    // Off the band, downwards, less than a drag's worth sideways.
+    await page.mouse.move(x + 2, y + (box?.height ?? 0) + 140, { steps: 6 });
+    await page.mouse.up();
+    const before = await scroller.evaluate((el) => el.scrollLeft);
+    await page.mouse.move(x - 200, y, { steps: 6 });
+    await page.mouse.move(x + 200, y, { steps: 12 });
+    await page.waitForTimeout(200);
+    expect(await scroller.evaluate((el) => el.scrollLeft)).toBe(before);
   });
 
   test("stacks as a plain page under reduced motion", async ({ page }) => {

@@ -76,3 +76,64 @@ export function roman(n: number): string {
   }
   return out;
 }
+
+/** Two scroll positions this close (px) are one place on the scroll. */
+const SAME_PX = 2;
+
+/**
+ * Where each panel comes to rest: its snap position, held inside the
+ * scroll's travel. Near the end several panels share the last position,
+ * since the scroll cannot roll the final ones to the start.
+ */
+export function restingStops(raw: readonly number[], max: number): number[] {
+  return raw.map((left) => Math.min(Math.max(0, max), Math.max(0, left)));
+}
+
+/**
+ * The next place to roll to from where the scroll actually is, one way or
+ * the other: the first stop past it, or the last stop before it. Null at
+ * that end. Stepping from the position rather than a panel's index means
+ * the last panels, which share one stop, never leave a press doing nothing.
+ */
+export function stepStop(
+  stops: readonly number[],
+  left: number,
+  dir: 1 | -1
+): number | null {
+  if (dir > 0) {
+    const next = stops.find((stop) => stop > left + SAME_PX);
+    return next ?? null;
+  }
+  let back: number | null = null;
+  for (const stop of stops) if (stop < left - SAME_PX) back = stop;
+  return back;
+}
+
+/**
+ * The panels the scroll shows at rest, first and last index: one panel
+ * mid-scroll, and at the end every panel that shares the last stop.
+ */
+export function panelsInView(
+  stops: readonly number[],
+  left: number
+): [number, number] {
+  let last = 0;
+  stops.forEach((stop, i) => {
+    if (stop <= left + SAME_PX) last = i;
+  });
+  const at = stops[last] ?? 0;
+  let first = last;
+  while (first > 0 && Math.abs((stops[first - 1] ?? -1e9) - at) <= SAME_PX)
+    first -= 1;
+  return [first, last];
+}
+
+/** "Part 2 of 6", or at the end "Parts 5 and 6 of 6". */
+export function partReading(
+  [first, last]: readonly [number, number],
+  count: number
+): string {
+  if (first === last) return `Part ${Math.min(count, first + 1)} of ${count}`;
+  const join = last === first + 1 ? "and" : "to";
+  return `Parts ${first + 1} ${join} ${last + 1} of ${count}`;
+}
