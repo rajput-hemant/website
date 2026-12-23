@@ -1,19 +1,19 @@
 # Fiducial
 
-Last updated: 2026-12-22.
+Last updated: 2026-12-23.
 
 The Fiducial edition (registry id `fiducial`) sets the whole portfolio as one frame from an archive of bubble chamber film, the kind scanned on lit tables in the 1960s and 70s: black tracks of bubbles on the pale, lit liquid, fiducial crosses etched on the glass, the roll and frame numbers along the film's edge and the scanners' red grease pencil. Every project is an event on the plate: a vertex where a beam particle struck and tracks fan out, curling in the magnetic field. The visitor's pointer bends that field. The page around it is quiet and editorial: a book serif and a typewriter mono.
 
-| Fiducial convention | Carries                                                                                                     |
-| ------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Event               | One per project, numbered in catalogue order (`01`), circled beside its own vertex                          |
-| Vertex              | Placed in time along the beam: earliest first, left to right (wide) or top to bottom (tall)                 |
-| Prongs              | `2 x ceil(stack / 3)`, between 2 and 6: always even, as charge is kept (two more positives than negatives)  |
-| V                   | A featured project also throws a neutral that decays in flight into a V                                     |
-| Regime              | Status: active runs fast and stiff, in progress has one track stopping, maintained curves, archived spirals |
-| Angles, momenta     | From the slug hash: every event is always drawn the same                                                    |
-| Selection           | A row of the scanning log rings its vertex; focusing it flies the scanning table to it under the reticle    |
-| Parts               | The plate, The events, Chronology, Studies, Biography, In the studio, Correspondence, Curriculum vitae      |
+| Fiducial convention | Carries                                                                                                      |
+| ------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Event               | One per project, numbered in catalogue order (`01`), circled beside its own vertex                           |
+| Vertex              | Placed in time along the beam: earliest first, left to right (wide) or top to bottom (tall)                  |
+| Prongs              | `2 x ceil(stack / 3)`, between 2 and 6: always even, as charge is kept (two more positives than negatives)   |
+| V                   | A featured project also throws a neutral that decays in flight into a V                                      |
+| Regime              | Status: active runs fast and stiff, in progress has one track stopping, maintained curves, archived spirals  |
+| Angles, momenta     | From the slug hash: every event is always drawn the same                                                     |
+| Selection           | A row of the scanning log rings its vertex; focusing it (or clicking a circled figure) flies the table to it |
+| Parts               | The plate, The events, Chronology, Studies, Biography, In the studio, Correspondence, Curriculum vitae       |
 
 ## The model (`flavors/fiducial/lib/chamber`)
 
@@ -26,14 +26,17 @@ Pure, deterministic and tested (`lib/__tests__/chamber.test.ts`); the poster, th
 - `tracks.ts`: the stepping. A charged track turns at `q B / p` per unit of path and loses momentum as it goes, so a slow one winds into a spiral; its dip carries it along the field, so a spiral is a helix running into the chamber's depth. Fixed 128 points per track, written into a preallocated `Float32Array` (xyz and path length, then ionisation and alive). The pointer's bend is a gaussian gain on the field.
 - `model.ts`: `chamberModel(sources, shape)`: passing beams and their delta rays, each event's beam (stepped back from the vertex, so it always meets it), prongs, slow electrons, V and delta ray, then the fiducial crosses on the back and front glass. `encodeBoard`/`decodeBoard` for the scene store, `eventItem` and `figureOf`.
 - `drawing.ts`: the static plate: every track at rest, projected, simplified (Douglas-Peucker) and drawn as a chain of bubbles; the window; and the labels. `placeLabels` sets each circled figure 0.95em clear of its vertex in one of eight directions, preferring behind it (the tracks fan forward, so only the beam comes in from there); a figure may not touch another figure, any vertex or the window's edge, and avoids track points where it can, over three passes. Tested for no overlaps, no covered vertex, inside the window and nearest to its own vertex, for the sample projects and for one, two and twelve events in both shapes. `pencilRing` draws the scanner's loop (stroked in drawing units: a non-scaling stroke with `pathLength` is dashed on screen in Chromium and the loop came out cut short); `eventGlyph` draws one event alone for the key.
-- `reconstruction.ts`: one event reconstructed for its page (`reconstruct`): stepped from a vertex at the origin, every charged track measured (charge, momentum in MeV/c with one chamber unit a metre in a 1.5 T field, radius, dip, range, whether it stops) and fitted, from every camera the reader can take along the base, into one 1000 x 640 frame. `sectionTracks` deals a project's sections over its prongs in reading order, `trackTools` deals its stack round them. The readings are the edition's encoding of the project, never facts about it. Tested in `lib/__tests__/reconstruction.test.ts`.
-- `recon-view.ts`: the projection alone (`viewPoint`, `viewPath`, `tipOf`), with no imports, so the page's script redraws the tracks as the camera slides without bundling the model. Tested to draw the same paths as the server.
+- `reconstruction.ts`: one event reconstructed for its page (`reconstruct`): stepped from a vertex at the origin, every charged track kept with its points in the chamber, and fitted, from every camera the reader can take along the base (up to 2.4 units either way), into one 1000 x 640 frame; each view's labels are spread clear of each other. The momentum, radius and range it keeps are drawing inputs (bubble density); the page prints none of them. Tested in `lib/__tests__/reconstruction.test.ts`.
+- `readouts.ts`: what the project page reads off the picture, from the project's own content only (`readoutsFor`): one readout per story track (the project's sections, dealt over its prongs in order), the tools (its stack; the prongs no section runs along are lit there), the beam (its year and status) and, for a featured project, the V (its published links). `readoutOfTrack` maps each track label to its readout, for the drawing and the live scene. Tested in `lib/__tests__/readouts.test.ts`.
+- `recon-view.ts`: the projection alone (`viewPoint`, `viewPath`, `tipOf`, `farthestPoint`, `spreadTips`, `leaderPath`), with no imports, so the page's script redraws the tracks as the camera slides without bundling the model. A label sits past its track's furthest point (a spiral's outer turn, not inside its curl); labels nearer than 46 drawing units are pushed apart and get a short leader. Tested to draw the same paths as the server.
+- `recon-live.ts`: the reconstruction's live state (orbit and lit readout), written by the page and read by the scene, with no imports.
 - `hover.ts`: the page's hover, written by `PlateHover` from the key rows and read by the scene. It lives on the page and is cleared when the page goes, so a client-side navigation never carries a hover over (tested in the browser: home, projects, project, next project, home).
 
 Odd data is covered: no projects (a blank frame of passing beams), one, two, many, unknown statuses, implausible years, unicode, empty and duplicate slugs.
 
 ## Tokens (`flavors/fiducial/styles.css`)
 
+- The theme toggle says what it turns to: "Negative" on the print, "Positive" on the negative (not "Print", which read as printing beside Resume).
 - **Print** (light): paper `#ecebe6`, ink `#151514`, the lit liquid `#f5f6f1` to `#c2c5bb` at the window's edge, the chamber body in film black `#181817`.
 - **Negative** (dark): the same frame as a negative on a lightbox: liquid `#101212` to black, tracks `#eef0e8`, page `#0f1010`.
 - One accent, the scanners' grease pencil: `#b02c1a` on the print, `#ff7d62` on the negative. It marks the current nav item, the active link, the loop round a chosen vertex with its name, the running role and focus. Nothing else is coloured.
@@ -48,21 +51,21 @@ Odd data is covered: no projects (a blank frame of passing beams), one, two, man
 ## Layout and chrome
 
 - **Header: the film gate.** The name on the left; in the middle the four primary pages sit at four fiducial crosses, with the roll and frame counter (an odometer of digits that turns with the page) and the advance lever between them: a link that pulls the film on to the next page in catalogue order with the forward transition. Resume, Ctrl K, "Negative" or "Print" (both labels stacked, so the width never changes), Customize. At 390 the gate takes its own row and the theme lives in Customize.
-- **A page's frame.** Every inner page opens on its own frame of film (`FrameTitle`): a band with sprocket holes and edge printing (the roll, the page's part, the frame number), the title in the lit window cut in it, figures beside it from md, and the caption below. There is no shared page header or section head.
+- **Every inner page opens its own way.** About on the logbook's first spread, Experience on a reel of film, Now on the current frame on the light table, Resume on the copy stand, Ask on a query slip pinned to the board, Lab on the contact sheet with a loupe, a study on its own exposure with the edge printing down its side. `FrameTitle` (the band with sprocket holes and the title in a lit window) is left to the owner's sign-in. There is no shared page header or section head.
 - **The plate.** A print with margins on the page, 2:1 wide and 4:5 tall: the chamber body, its rounded window and the film's strip along the foot with the roll, frame and view numbers and the picture number as a binary data box. The circled figures and their leaders are placed by CSS custom properties from the model, so nothing shifts when the scene arrives.
 - **Footer.** Email and Copy email, the other pages and socials, then the colophon.
 
 ## Pages
 
 - **Home:** the name, the line and three links, then Plate I (the live scene) with its caption, the exposure log (Experience) and the way on: three frames of film to the table, the logbook and the current frame.
-- **Projects: the scanning table.** The whole frame laid full bleed on a dark table (`ScanTable`, `TableStage`): drag to move the stage, plus and minus (or the buttons) to zoom the projector up to six times, 0 or "Whole plate" for the frame. A reticle in the middle reads plate coordinates in mm and the projection; the vertex nearest it within 42 px is named under the table with a link to its page, and Enter on the table opens it. Camera views 1, 2 and 3 (radios) tilt the chamber so its depth layers part. Beside it the scanning log is the edition's one semantic list (`ProjectList`, `[data-project-list]`): pointing at a row rings its vertex, focusing it flies the stage to it. Below, how an event is read. Without JavaScript the list and the whole plate are there.
-- **Project: the event reconstructed.** The scanning sheet heads it (roll, frame, event NN / MM, topology, status, made; the name, the line, See it live and Source). Then the event alone, enlarged, pinned while the reader goes down the sheet: each prong is a section (`#track-N`) with its measurements, its share of the project's story (`loadProjectShowcase`, `projectSections`) and the tools it carries; a featured project's V (`#vee`) says what came out of it, one leg for See it live and one for Source ("not published" when missing). The track under the reading line, or the one picked with a track button or by tapping it, is lit and its bubbles form again along it. Prints from the project follow, then back a frame, back to the table and on a frame. `dynamicParams = true`.
-- **About: the scanner's logbook.** A ruled page with a margin rule and columns for date, entry and initials (the owner's, from `getSiteIdentity`): kept by (the bio), shifts worked (every role, dated, linked to its run), instruments signed out (skills), training (education), correspondence (email, links, the resume).
-- **Experience: the run sheet.** The chronology, then every role a run, numbered down the film's edge.
-- **Now:** the items in hand pencilled on the current frame, then the film so far: each year a strip with its dated entries.
-- **Ask:** the composer on a query slip with the house rules beside it, then the board of threads. A thread written by the owner names them by name.
-- **Lab:** a contact sheet of test exposures; a study opens on its own frame.
-- **Resume:** the frame, then the shared document, which prints black on white on one A4 sheet. **Owner:** the frame and the sign-in; the passphrase input has no `name`.
+- **Projects: the scanning table.** The whole frame on a dark table that runs the height of the scanning log beside it (`ScanTable`, `TableStage`). It opens magnified (x1.6) on the event nearest the middle, so the first drag moves the plate. Drag to move the stage, Ctrl or Cmd with the wheel, plus and minus (or the buttons) to zoom the projector up to six times, 0 or "Whole plate" for the frame; on the whole plate a click flies in to where it landed. Clicking a circled figure flies the stage to it (the mark is read on pointerdown, because the pan's pointer capture retargets the click to the table). A visible hint names the keys. A reticle in the middle reads plate coordinates in mm and the projection; the vertex nearest it within 42 px is named under the table with a link to its page, and Enter on the table opens it. Camera views 1, 2 and 3 (radios) turn the chamber 24 degrees, and a resting mouse leans it up to 7 more, so its depth layers part. Beside it the scanning log is the edition's one semantic list (`ProjectList`, `[data-project-list]`): pointing at a row rings its vertex, focusing it flies the stage to it. Below, how an event is read. Without JavaScript the list and the whole plate are there.
+- **Project: the event reconstructed.** The scanning sheet heads it (roll, frame, event NN / MM, topology, status, made; the name, the line, See it live and Source). Then the event alone, enlarged, pinned while the reader goes down the readouts, with a visible legend: how the picture is drawn from the page's own facts and that it is not a measurement. The readouts come from `readoutsFor`: each story part on its own numbered track (`#track-N`, the project's sections from `loadProjectShowcase`), "Built with" (`#tools`, the stack, lighting the prongs no part runs along), the beam (`#beam`, status and year) and for a featured project "Where it went" (`#vee`, See it live and Source, "not published" when missing). No invented figures. The readout under the reading line, or the one picked with a button or by tapping a track or its number, is lit. Prints from the project follow, then back a frame, back to the table and on a frame. `dynamicParams = true`.
+- **About: the logbook on the desk.** It opens at its first spread: the cover turned back shows the bookplate (the title, the lede, the keeper by name and place), the first leaf the contents, each a link to its section. From 56rem the cover is a leaf in 3D hinged on the spine: "Close the logbook" swings it over the contents (made inert) to show its cloth front; "Open" swings it back. Below, the ruled page: kept by (the bio), shifts worked, instruments signed out, training, correspondence.
+- **Experience: the runs on a reel.** The title and figures on the film, then every role a frame wound round a drum in 3D (`RunReel`), newest first after two leader frames: the lever buttons, arrow keys, Home and End, a drag, or tabbing through the frames turn it, and the counter reads the run and its company. Each frame links to its run below. Then the chronology and the run sheet.
+- **Now: the current frame on the light table.** The frame leans under a resting mouse while the lamp's hot spot follows it (`PointerLean`); "Now" is pencilled on the film and looped; the items in hand are pencilled on the frame; then the film so far, each year a strip.
+- **Ask:** opens on a query slip pinned to the board (`AskHead`), the title written on it; then the composer on its own slip with the house rules beside it, then the board of threads. A thread written by the owner names them by name.
+- **Lab:** the contact sheet on the light table with a loupe resting on the first frame (`ContactLoupe`): it follows a mouse, or moves to the frame that takes focus, and magnifies 2.4 times through an inert, aria-hidden copy of the sheet clipped to the lens. Unexposed frames fill out the strip. A study opens on its own exposure, the edge printing run down the side of the stage.
+- **Resume:** the fair copy on the copy stand: the sheet rises from lying on the stand to face the reader as it scrolls in (a scroll-driven animation, no script) and leans under a resting mouse; it prints black on white on one A4 sheet. **Owner:** the frame and the sign-in; the passphrase input has no `name`.
 - **404:** the scanning table's empty state: a blank frame stamped "Blank 404", no event at these coordinates, and every page in the log beside it.
 
 ## Motion and interaction
@@ -71,13 +74,13 @@ Odd data is covered: no projects (a blank frame of passing beams), one, two, man
 - **Depth.** The camera drifts against the pointer by up to 0.22 units through an off-axis frustum: the vertices and labels stay put, while the back glass's crosses, the helices and the chamber body's edge move against each other.
 - **Selection.** Hovering or focusing a log row (`data-scene-item="event:<n>"`) loops that vertex in pencil on the plate and writes its name; in the live scene its tracks come forward and the rest fade. The marks follow the page (`PlateHover`, `data-hover`), not the scene, so they hold with motion off, without WebGL and while the scene sleeps; the scene follows the page's hover through `hover.ts`, never the shared store's `hovered`.
 - **The table.** Pan and zoom through the shared `usePanZoom` (pointer, wheel, pinch, keys; a vertical swipe on touch still scrolls the page). The stage writes its transform and the readout in place; it draws only while dragged or flying (a 700 ms ease), nothing when still. Zoomed in, the stage travels until a plate edge reaches the reticle, so every vertex can be read.
-- **The reconstruction.** `useSectionProgress` picks the track being read; `useDragValue` puts the camera on a range input that a drag across the picture also moves. Each change redraws the paths from the tracks' points (`recon-view.ts`), never per frame.
+- **The reconstruction.** `useSectionProgress` picks the readout being read; a pick from a button holds until the reader scrolls by hand: wheel, touch, a scroll key, or any scroll once the jump has landed (`scrollend`, or the page still for 450 ms). `useDragValue` puts the camera on a range input that a drag across the picture also moves, and a resting mouse leans it (up to 55 percent of the range sideways, and up and down in the live scene). On the drawing each change redraws the paths from the tracks' points (`recon-view.ts`): from one end of the range to the other, tracks by the back and front glass part by 40 to 70 px. "Red/cyan stereo" lays views 1 and 3 over each other in red and cyan, full size.
 - **Page changes.** The film advances (forward) or rewinds (back) by view transition types from `lib/showcase/view-transition.ts`; other changes crossfade.
 - **Motion off or reduced:** the scene never mounts; the poster is the same plate, still, drawn from the same stepping. The table moves without its flight, the camera views change without the tilt's ease, the bubbles are formed at once, and page changes crossfade.
 
 ## 3D
 
-R3F in the shared session root in slot mode (`createSessionScene`), mounted lazily into the plate's slot.
+R3F in the shared session root in slot mode (`createSessionScene`), mounted lazily into the plate's slot on the home page and into the reconstruction's slot on a project page. `World` reads the page's board: a board encoded with `"recon"` mounts the reconstruction world, any other the chamber.
 
 - Three draws: the liquid (a plane at z = 0, lit through the window, with fixed screen grain), every track in one mesh, and the chamber body (a plane in front of the front glass with the window cut by a signed distance).
 - Tracks are screen-space ribbons: each vertex fetches its point and its neighbours from one RGBA float texture (`texelFetch`) and is pushed out across the projected direction, so the width is in pixels at any depth. The fragment draws a chain of bubbles along the path length, denser and fuller where the particle ionises more, softened with distance from the middle of the liquid. All shaders end with `colorspace_fragment`.
@@ -86,10 +89,19 @@ R3F in the shared session root in slot mode (`createSessionScene`), mounted lazi
 - `attach` subscribes to the store, the page hover and the theme; `detach` unsubscribes and frees all three geometries, the data texture and all three programs (`components/scene/__tests__/chamber-world.test.ts` attaches, detaches and attaches again and counts the disposals, and checks the bend relaxes to the exact rest buffer).
 - `SceneMonitor` steps down tiers; context loss or tier 0 brings the poster back.
 
+### The event in 3D (project page)
+
+`components/scene/recon-world.ts`: the page's event alone, from `reconstruct`, turned about the middle of the picture as the reader orbits it (the camera control, a drag, or a resting mouse: up to 58 degrees round and 24 up and down).
+
+- Four draws: the lit liquid behind (a full-screen quad that never turns), each track's shadow on the back glass, the chamber's slab (back and front glass outlined, joined at the corners, the fiducial crosses on both: turning it, the two sets of crosses part, which is how depth was measured), and the tracks as screen-space ribbons of bubbles where they really run in depth. The readout being read lights its tracks in the accent.
+- At rest it is the poster: the same off-axis projection from the same camera, so the swap does not jump. The track numbers are DOM labels placed each frame at each track's furthest point and spread apart, and they pick their readout on a tap.
+- The orbit eases toward the reader's angle and calls `settle(false)` when it arrives: zero frames at rest (measured: 0 rAF in 3 s after 6 s, with the scene live). No allocations per frame beyond the labels' transform strings.
+- `attach`/`detach` subscribe to the store, the live state and the theme, and free both geometries and all four materials (`components/scene/__tests__/recon-world.test.ts`). The SVG drawing is the poster and the no-WebGL, reduced-motion and motion-off picture, with the same camera control and stereo.
+
 ### Depth without WebGL
 
-- **The table** is CSS 3D: the plate's tracks are split into five depth bands (`depthBand` in `drawing.ts`: the back glass's crosses, far and near passing beams, the events, the front glass's crosses, plus the glass and the chamber body) on layers set apart in `translateZ`, under a 1600 px perspective. Camera views 1 and 3 turn the chamber 17 degrees either way and the layers part; the events stay on one layer so their tracks never leave their vertices.
-- **The reconstruction** is a true projection: the server draws the middle camera and the stereo pair (views 1 and 3, side by side, with the camera slider disabled) from the same points; sliding the camera along the base reprojects every track, so near and far tracks part while the vertex holds still.
+- **The table** is CSS 3D: the plate's tracks are split into five depth bands (`depthBand` in `drawing.ts`) on layers set from 22 percent of the plate's width behind to 20 in front, under a perspective in the plate's own units; each layer is counter-scaled so face on they register exactly. Camera views 1 and 3 turn the chamber 24 degrees and a resting mouse leans it up to 7 more: near and far layers part by tens of pixels. The events stay on one layer so their tracks never leave their vertices.
+- **The reconstruction** without WebGL is a true projection: the server draws the middle camera and views 1 and 3 from the same points; sliding the camera reprojects every track, so near and far tracks part while the vertex holds still.
 
 ## Sound
 
@@ -97,7 +109,9 @@ The shared engine (`lib/sound/voices.ts` in this edition): `tap`, `pluck`, `lamp
 
 ## Shared code this edition uses
 
-`lib/prefs/standard.ts` (own key `hr.fd.prefs`), `lib/scene/*` and `components/semantic/scene/*`, the showcase layer (`ProjectList`, `usePanZoom`, `useDragValue`, `useSectionProgress`, `loadProjectShowcase`, `lib/showcase/view-transition.ts`), the shared command, ask, resume, lab and link-preview hooks, `ClickSound`, `TouchHaptics`, `use-copy-email`. It adds nothing to shared code. `e2e/contract-fiducial.spec.ts` runs the shared edition contract and the edition's own tests (the gate, the table, the reconstruction, the logbook, the 404). The picker tile is drawn from the sample projects by `drawChamber`.
+`lib/prefs/standard.ts` (own key `hr.fd.prefs`), `lib/scene/*` and `components/semantic/scene/*`, the showcase layer (`ProjectList`, `usePanZoom`, `useDragValue`, `useSectionProgress`, `loadProjectShowcase`, `lib/showcase/view-transition.ts`), the shared command, ask, resume, lab and link-preview hooks, `ClickSound`, `TouchHaptics`, `use-copy-email`.
+
+Shared code this branch changes: `perf(scene): opt-in clock sleep` (`lib/scene/clock.ts`, `lib/scene/session.tsx` and its test) ports the opt-in sleep of the scene clock from portfolio-3d; an edition opts in with `sleepWhenIdle`, and without it the loop is unchanged. In `e2e/editions.spec.ts` only this edition's row changed (the theme toggle's name). `e2e/contract-fiducial.spec.ts` runs the shared edition contract and the edition's own tests (the gate, the table, the reconstruction, the logbook, the 404). The picker tile is drawn from the sample projects by `drawChamber`.
 
 ## Budgets
 
@@ -117,5 +131,6 @@ Two font preloads (Source Serif 4 without the optical-size axis, IBM Plex Mono 5
 ## Known limits
 
 - The table's depth is CSS 3D, not WebGL: the bands are flat drawings set apart, so a tilt shows layers, not the continuous depth the reconstruction's camera shows.
-- A project page has 5.5 KB headroom to its ceiling and the lab study 1.9 KB.
+- A project page has about 3 KB headroom to its ceiling (the live reconstruction is a lazy chunk, outside first load) and the lab study 1.2 KB.
+- The marks on the plate are not in the tab order (they sit in an aria-hidden drawing); the scanning log is the keyboard path to every event.
 - In software WebGL (SwiftShader) the performance monitor can drop the scene to the poster while the field is bending; bending, relaxing and the idle clock were verified with the monitor held.
