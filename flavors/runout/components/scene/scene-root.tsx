@@ -1,6 +1,18 @@
+import { gsap } from "gsap";
+
 import { bindDragInput, createSessionScene } from "@/lib/scene/session";
 
 import { World } from "./world";
+
+/*
+ * The shared clock wakes on any pointer move and takes itself off the GSAP
+ * ticker at once when there is nothing to draw (a demoted stage, a still),
+ * but the ticker only checks whether it may sleep every `autoSleep` frames,
+ * 120 by default: two seconds of empty frames after every wake. This
+ * edition runs no GSAP tweens of its own, so it lets the ticker sleep on
+ * the first idle frame.
+ */
+gsap.config({ autoSleep: 1 });
 
 /**
  * The lazy scene chunk: one turntable stage for the session, drawn as view
