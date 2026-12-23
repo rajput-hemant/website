@@ -22,6 +22,13 @@ uniform vec4 uLamp;
 uniform vec3 uLampColour;
 uniform float uShadow;
 uniform vec2 uShadowShift;
+/** The bend so far: the glass is laid from x = uBend.x to the front uBend.z. */
+uniform vec3 uBend;
+
+/** 1 where the glass is laid, falling to 0 past the burner's front. */
+float laid(float x) {
+  return 1.0 - smoothstep(uBend.z - 0.12, uBend.z + 0.12, x);
+}
 
 float bHash(vec2 p) {
   return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
@@ -55,7 +62,7 @@ vec3 lightAt(vec2 xy) {
   vec4 sg = texture2D(uGlow, clamp(uv + uShadowShift, 0.0, 1.0));
   float shade = min(1.0, (sg.r + sg.g) * 1.4) * inside;
   light *= 1.0 - uShadow * shade;
-  vec4 g = texture2D(uGlow, clamp(uv, 0.0, 1.0)) * inside;
+  vec4 g = texture2D(uGlow, clamp(uv, 0.0, 1.0)) * inside * laid(xy.x);
   light += uLitA * g.r * 1.6 + uLitB * g.g * 1.6;
   vec2 d = xy - uLamp.xy;
   light += uLampColour * uLamp.w * exp(-dot(d, d) / uLamp.z);
@@ -143,6 +150,10 @@ uniform vec2 uHue;
 uniform vec2 uCoat;
 uniform vec3 uRoom;
 uniform vec3 uBatten;
+/** The lit gas held down by day, so a tube on cream paper keeps its colour. */
+uniform float uGain;
+/** The blockout drawn lighter on a small stage, as a draughtsman draws it. */
+uniform float uPaint;
 
 vec3 room(vec3 r) {
   float up = smoothstep(-0.1, 0.4, r.z);
@@ -154,6 +165,8 @@ vec3 room(vec3 r) {
 }
 
 void main() {
+  // Glass not yet bent is not on the bench.
+  if (vPos.x > uBend.z) discard;
   vec3 n = normalize(vNormal);
   vec3 v = normalize(cameraPosition - vPos);
   if (dot(n, v) < 0.0) n = -n;
@@ -168,7 +181,7 @@ void main() {
   vec3 hk = normalize(normalize(vec3(-0.45, 0.55, 0.7)) + v);
   spec += pow(max(dot(n, hk), 0.0), 220.0) * uBatten.x * 0.6;
 
-  float level = mix(uLevel.x, uLevel.y, vFill);
+  float level = mix(uLevel.x, uLevel.y, vFill) * uGain;
   float hue = mix(uHue.x, uHue.y, vFill);
   vec3 lit = mix(uLilac, mix(uLit0, uLit1, vFill), hue);
   vec3 core = mix(uCore0, uCore1, vFill);
@@ -195,6 +208,7 @@ void main() {
   } else if (vKind < 1.5) {
     // Blockout: satin black paint on the glass.
     col = vec3(0.018) * light + env * fres * 0.5 + spec * 0.35;
+    col = mix(albedoAt(vPos.xy) * light, col, uPaint);
   } else if (vKind < 2.5) {
     // The electrode's housing: frosted glass over its shell.
     col = vec3(0.32, 0.33, 0.34) * light * (0.6 + 0.4 * ndv);
@@ -202,6 +216,10 @@ void main() {
   } else {
     col = vec3(0.62, 0.36, 0.2) * light * (0.4 + 0.6 * ndv) + spec * 0.5;
   }
+  // At the burner's front the glass is soft and glows orange with heat.
+  float front = uBend.z - vPos.x;
+  float heat = exp(-front * front / 0.012) * step(uBend.z, uBend.y - 0.02);
+  col += vec3(1.0, 0.42, 0.1) * heat * 2.2;
   gl_FragColor = vec4(col, 1.0);
   #include <colorspace_fragment>
 }
@@ -215,9 +233,11 @@ uniform vec4 uSheet;
 uniform vec3 uLitA;
 uniform vec3 uLitB;
 uniform float uHalo;
+uniform vec3 uBend;
 void main() {
   vec2 uv = (vPos.xy - uSheet.xy) / (uSheet.zw - uSheet.xy);
   vec4 g = texture2D(uGlow, clamp(uv, 0.0, 1.0));
+  g *= 1.0 - smoothstep(uBend.z - 0.12, uBend.z + 0.12, vPos.x);
   vec3 hue = (uLitA * g.r + uLitB * g.g) / max(g.r + g.g, 0.02);
   vec3 col = hue * (g.b * 1.6 + (g.r + g.g) * 0.35) * uHalo;
   gl_FragColor = vec4(col, 1.0);

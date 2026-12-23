@@ -28,6 +28,7 @@ export function BenchDrawing({
   uid,
   item,
   focused = false,
+  phone = false,
   className,
 }: {
   sign: Sign;
@@ -35,6 +36,8 @@ export function BenchDrawing({
   uid: string;
   item?: string;
   focused?: boolean;
+  /** The sign a phone's bench opens on. */
+  phone?: boolean;
   className?: string | undefined;
 }) {
   const d = benchDrawingOf(sign);
@@ -48,6 +51,7 @@ export function BenchDrawing({
       focusable="false"
       data-scene-item={item}
       data-focus={focused ? "" : undefined}
+      data-phone={phone ? "" : undefined}
       className={cn("bn-sign", className)}
     >
       <defs>
@@ -102,76 +106,93 @@ export function BenchDrawing({
           )}
         </text>
       </g>
-      <g fill="none" strokeLinecap="round" strokeLinejoin="round">
-        {d.units.map((u, i) => (
-          <g key={i}>
-            <path d={u.leads} className="bn-lead" strokeWidth={t * 0.18} />
-            <path
-              d={u.housings}
-              className="bn-sleeve"
-              strokeWidth={d.housing}
-            />
-          </g>
-        ))}
-      </g>
-      <g
-        className="bn-cold"
-        fill="none"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        {d.units.map((u, i) => (
-          <g key={i}>
-            {u.back ? (
-              <use href={`#${id(i, "b")}`} stroke={PAINT} strokeWidth={t} />
-            ) : null}
-            <use
-              href={`#${id(i, "l")}`}
-              className="bn-glass-wall"
-              strokeWidth={t}
-            />
-            <use
-              href={`#${id(i, "l")}`}
-              stroke={u.fill.cold}
-              strokeOpacity={0.7}
-              strokeWidth={t * 0.7}
-            />
-            <use
-              href={`#${id(i, "l")}`}
-              stroke="#ffffff"
-              strokeOpacity={0.85}
-              strokeWidth={t * 0.16}
-              transform={`translate(${-t * 0.14} ${-t * 0.16})`}
-            />
-          </g>
-        ))}
-      </g>
-      <g
-        className="bn-hot"
-        fill="none"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        {d.units.map((u, i) => (
-          <g key={i}>
-            {u.back ? (
-              <use href={`#${id(i, "b")}`} stroke={PAINT} strokeWidth={t} />
-            ) : null}
-            <use
-              href={`#${id(i, "l")}`}
-              stroke={u.fill.lit}
-              strokeOpacity={0.75}
-              strokeWidth={t * 2.4}
-              filter={`url(#${id(0, "glow")})`}
-            />
-            <use href={`#${id(i, "l")}`} stroke={u.fill.lit} strokeWidth={t} />
-            <use
-              href={`#${id(i, "l")}`}
-              stroke={u.fill.core}
-              strokeWidth={t * 0.42}
-            />
-          </g>
-        ))}
+      {/* The glass and its fittings: on a bending bench, laid from the left. */}
+      <g className="bn-glass">
+        <g fill="none" strokeLinecap="round" strokeLinejoin="round">
+          {d.units.map((u, i) => (
+            <g key={i}>
+              <path d={u.leads} className="bn-lead" strokeWidth={t * 0.18} />
+              <path
+                d={u.housings}
+                className="bn-sleeve"
+                strokeWidth={d.housing}
+              />
+            </g>
+          ))}
+        </g>
+        <g
+          className="bn-cold"
+          fill="none"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          {d.units.map((u, i) => (
+            <g key={i}>
+              {u.back ? (
+                <use
+                  href={`#${id(i, "b")}`}
+                  stroke={PAINT}
+                  strokeWidth={t}
+                  className="bn-paint"
+                />
+              ) : null}
+              <use
+                href={`#${id(i, "l")}`}
+                className="bn-glass-wall"
+                strokeWidth={t}
+              />
+              <use
+                href={`#${id(i, "l")}`}
+                stroke={u.fill.cold}
+                strokeOpacity={0.7}
+                strokeWidth={t * 0.7}
+              />
+              <use
+                href={`#${id(i, "l")}`}
+                stroke="#ffffff"
+                strokeOpacity={0.85}
+                strokeWidth={t * 0.16}
+                transform={`translate(${-t * 0.14} ${-t * 0.16})`}
+              />
+            </g>
+          ))}
+        </g>
+        <g
+          className="bn-hot"
+          fill="none"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          {d.units.map((u, i) => (
+            <g key={i}>
+              {u.back ? (
+                <use
+                  href={`#${id(i, "b")}`}
+                  stroke={PAINT}
+                  strokeWidth={t}
+                  className="bn-paint"
+                />
+              ) : null}
+              <use
+                href={`#${id(i, "l")}`}
+                stroke={u.fill.lit}
+                strokeOpacity={0.75}
+                strokeWidth={t * 2.4}
+                filter={`url(#${id(0, "glow")})`}
+              />
+              <use
+                href={`#${id(i, "l")}`}
+                stroke={u.fill.lit}
+                strokeWidth={t}
+              />
+              <use
+                href={`#${id(i, "l")}`}
+                stroke={u.fill.core}
+                strokeWidth={t * 0.42}
+              />
+            </g>
+          ))}
+        </g>
       </g>
     </svg>
   );

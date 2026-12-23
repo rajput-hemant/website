@@ -17,6 +17,7 @@ import {
   plural,
   yearSpan,
 } from "@/flavors/benchlight/lib/collection";
+import { phoneSign } from "@/flavors/benchlight/lib/neon/view";
 
 import {
   getExperience,
@@ -49,6 +50,10 @@ export default async function HomePage() {
     0,
     c.signs.findIndex((sign) => sign.featured)
   );
+  // A phone's bench opens on the featured sign bent largest on a narrow
+  // stage (a short legend), so its letters read at a glance.
+  const featured = c.signs.some((sign) => sign.featured);
+  const phone = phoneSign(c.signs, (sign) => !featured || sign.featured);
 
   return (
     <Page>
@@ -83,6 +88,7 @@ export default async function HomePage() {
           sources={c.sources}
           signs={c.signs}
           focus={count > 0 ? hero : -1}
+          phone={count > 0 ? phone : -1}
           route="home"
           number={1}
         />

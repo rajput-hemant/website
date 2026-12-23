@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { bindSwitch } from "@/flavors/benchlight/components/bench/stage-switch";
 import { bindLamp, lamp } from "@/flavors/benchlight/components/scene/pointer";
 import { setPageHover } from "@/flavors/benchlight/lib/neon/hover";
 import { power, setPower } from "@/flavors/benchlight/lib/neon/power";
@@ -15,7 +16,12 @@ beforeEach(() => {
   host.getBoundingClientRect = () =>
     DOMRect.fromRect({ x: 0, y: 0, width: 200, height: 100 });
   document.body.append(host);
-  unbind = bindLamp(host);
+  const offLamp = bindLamp(host);
+  const offSwitch = bindSwitch(host);
+  unbind = () => {
+    offLamp();
+    offSwitch();
+  };
 });
 
 afterEach(() => {
@@ -42,7 +48,7 @@ function fire(
   );
 }
 
-describe("the hand lamp", () => {
+describe("the hand lamp and the stage's switch", () => {
   it("lets the page scroll vertically on touch", () => {
     expect(host.style.touchAction).toBe("pan-y");
   });

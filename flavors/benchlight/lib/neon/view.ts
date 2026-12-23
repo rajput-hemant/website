@@ -12,7 +12,7 @@ const REF_ASPECT = 1.5;
 /** Projected units to drawing units in the poster (whole units are fine enough). */
 export const VIEW_UNIT = 2000;
 /** The narrowest and widest a phone's bench is framed to its sign. */
-export const PHONE_ASPECT: readonly [number, number] = [1.5, 3.2];
+export const PHONE_ASPECT: readonly [number, number] = [1.25, 3.2];
 
 const SIN = Math.sin(TILT);
 const COS = Math.cos(TILT);
@@ -126,4 +126,27 @@ export function paperOf(view: View, sign: Sign, aspect: number): Sheet {
   const padX = (x1 - x0) * 0.04;
   const padY = (y1 - y0) * 0.06;
   return { x0: x0 - padX, y0: y0 - padY, x1: x1 + padX, y1: y1 + padY };
+}
+
+/**
+ * The sign a phone's bench opens on, of those offered: the one that
+ * frames closest to a phone's narrow stage (a short legend, bent large),
+ * the first of equals; -1 when none is offered.
+ */
+export function phoneSign(
+  signs: readonly Sign[],
+  offered: (sign: Sign) => boolean = () => true
+): number {
+  let best = -1;
+  let bestAspect = Infinity;
+  for (const sign of signs) {
+    if (!offered(sign)) continue;
+    const view = viewOf(sign);
+    const aspect = view.hw / Math.max(1e-6, view.hh);
+    if (aspect < bestAspect - 1e-6) {
+      best = sign.index;
+      bestAspect = aspect;
+    }
+  }
+  return best;
 }

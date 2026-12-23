@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Bench } from "@/flavors/benchlight/components/bench/bench";
 import { ShopHead } from "@/flavors/benchlight/components/shop/shop-head";
 import { CopyEmail } from "@/flavors/benchlight/components/site/copy-email";
 import { Page } from "@/flavors/benchlight/components/site/page";
 import { ExternalLink } from "@/flavors/benchlight/components/ui/external-link";
 import { RichText } from "@/flavors/benchlight/components/ui/rich-text";
+import { signFor, type SignSource } from "@/flavors/benchlight/lib/neon/sign";
 
 import { sitePage } from "@/content/site";
 import { getEducation, getProfile, getSkills } from "@/lib/data";
@@ -31,15 +33,36 @@ export default async function AboutPage() {
     getEducation(),
   ]);
   const total = skills.reduce((sum, group) => sum + group.items.length, 0);
+  // On the bench: the bender's own name, half bent, in neon (the trade's
+  // first colour), in a bore chosen by the groups of materials worked in.
+  const own: SignSource = {
+    slug: "bender",
+    name: profile.name,
+    status: "active",
+    stack: skills.length,
+    featured: false,
+  };
 
   return (
     <Page className="bn-bench-top">
-      <ShopHead
-        sign="about"
-        line={["About the bender", profile.location]}
-        title={page.title}
-        lede={page.description}
-      />
+      <div className="mx-auto grid w-full max-w-[96rem] items-end gap-x-12 gap-y-8 px-gutter pt-[clamp(2rem,1rem+3vw,4rem)] lg:grid-cols-12">
+        <ShopHead
+          sign="about"
+          line={["About the bender", profile.location]}
+          title={page.title}
+          lede={page.description}
+          className="px-0! pt-0! lg:col-span-5 lg:pb-6"
+        />
+        <Bench
+          sources={[own]}
+          signs={[signFor(own, 0)]}
+          focus={0}
+          route="about"
+          number={1}
+          bend="the name"
+          className="lg:col-span-7"
+        />
+      </div>
 
       <div className="mx-auto mt-[clamp(2.5rem,2rem+2vw,4rem)] w-full max-w-[96rem] px-gutter">
         <article

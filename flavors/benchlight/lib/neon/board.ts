@@ -2,8 +2,17 @@ import type { SignSource } from "./sign";
 
 type Row = [string, string, string, number, number];
 
-/** What the stage hands the bench: the page's signs and its own. */
-export type Board = { sources: SignSource[]; focus: number };
+/**
+ * What the stage hands the bench: the page's signs, its own, and the one
+ * a phone's bench opens on (the page's own unless the page says).
+ */
+export type Board = {
+  sources: SignSource[];
+  focus: number;
+  phone: number;
+  /** A bench where the sign is still being bent (About), not shown whole. */
+  bend: boolean;
+};
 
 const rowOf = (s: SignSource): Row => [
   s.slug,
@@ -33,12 +42,27 @@ const sourceOf = ([slug, name, status, stack, featured]: Row): SignSource => ({
 /** The signs and the page's own, as text for `data-scene-board`. */
 export function encodeBoard(
   sources: readonly SignSource[],
-  focus = -1
+  focus = -1,
+  phone = focus,
+  bend = false
 ): string {
-  return JSON.stringify({ s: sources.map(rowOf), f: focus });
+  return JSON.stringify({
+    s: sources.map(rowOf),
+    f: focus,
+    p: phone,
+    ...(bend ? { b: 1 } : {}),
+  });
 }
 
-const EMPTY: Board = { sources: [], focus: -1 };
+const EMPTY: Board = { sources: [], focus: -1, phone: -1, bend: false };
+
+const indexIn = (value: unknown, length: number) =>
+  typeof value === "number" &&
+  Number.isInteger(value) &&
+  value >= 0 &&
+  value < length
+    ? value
+    : -1;
 
 function parse(text: string | null | undefined): unknown {
   if (!text) return null;
@@ -56,15 +80,13 @@ export function decodeBoard(board: string | null | undefined): Board {
   const rows: unknown = Reflect.get(parsed, "s");
   const focus: unknown = Reflect.get(parsed, "f");
   const sources = Array.isArray(rows) ? rows.filter(isRow).map(sourceOf) : [];
+  const f = indexIn(focus, sources.length);
+  const p = indexIn(Reflect.get(parsed, "p"), sources.length);
   return {
     sources,
-    focus:
-      typeof focus === "number" &&
-      Number.isInteger(focus) &&
-      focus >= 0 &&
-      focus < sources.length
-        ? focus
-        : -1,
+    focus: f,
+    phone: p >= 0 ? p : f,
+    bend: Reflect.get(parsed, "b") === 1,
   };
 }
 

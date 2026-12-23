@@ -14,6 +14,8 @@ import { cn } from "@/flavors/benchlight/lib/utils";
 
 import { useRootData } from "@/components/semantic/use-root-data";
 
+import { bindSwitch } from "./stage-switch";
+
 const subscribePower = (listener: () => void) => onPower(listener);
 const subscribeHover = (listener: () => void) => onPageHover(listener);
 const serverPower = (): Power => "auto";
@@ -33,17 +35,25 @@ export function useBenchLight() {
 
 /**
  * Writes the switch onto its stage (`data-power`), so the drawn bench
- * lights as the live one does, and puts the switch back to "auto" when
- * the page goes: a thrown switch never follows a navigation.
+ * lights as the live one does; makes the stage itself the switch (a click
+ * or a still tap throws it, live or drawn); and puts the switch back to
+ * "auto" when the page goes: a thrown switch never follows a navigation.
  */
-export function PowerState() {
+export function PowerState({ clickable = true }: { clickable?: boolean }) {
   const ref = React.useRef<HTMLSpanElement>(null);
   const { power: p } = useBenchLight();
   React.useEffect(() => {
     const stage = ref.current?.closest<HTMLElement>(".bn-stage");
     if (stage) stage.dataset.power = p;
   }, [p]);
-  React.useEffect(() => () => setPower("auto"), []);
+  React.useEffect(() => {
+    const stage = ref.current?.closest<HTMLElement>(".bn-stage");
+    const unbind = stage && clickable ? bindSwitch(stage) : () => {};
+    return () => {
+      unbind();
+      setPower("auto");
+    };
+  }, [clickable]);
   return <span ref={ref} hidden />;
 }
 

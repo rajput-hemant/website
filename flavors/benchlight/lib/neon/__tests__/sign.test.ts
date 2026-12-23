@@ -315,8 +315,19 @@ describe("the switch and the board", () => {
     expect(board.sources).toEqual(SOURCES);
     expect(board.focus).toBe(2);
     expect(decodeBoard(encodeBoard(SOURCES, 99)).focus).toBe(-1);
-    expect(decodeBoard("{nope")).toEqual({ sources: [], focus: -1 });
+    expect(decodeBoard("{nope")).toEqual({
+      sources: [],
+      focus: -1,
+      phone: -1,
+      bend: false,
+    });
     expect(decodeBoard(null).sources).toEqual([]);
+    // A phone's sign defaults to the page's own; a bending bench says so.
+    expect(decodeBoard(encodeBoard(SOURCES, 2)).phone).toBe(2);
+    expect(decodeBoard(encodeBoard(SOURCES, 2, 0)).phone).toBe(0);
+    expect(decodeBoard(encodeBoard(SOURCES, 2, 99)).phone).toBe(2);
+    expect(decodeBoard(encodeBoard(SOURCES, 0)).bend).toBe(false);
+    expect(decodeBoard(encodeBoard(SOURCES, 0, 0, true)).bend).toBe(true);
   });
 
   it("names its scene items", () => {

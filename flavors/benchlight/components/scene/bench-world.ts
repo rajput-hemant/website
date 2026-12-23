@@ -1,3 +1,4 @@
+import { bent, bentWhole, onBend } from "@/flavors/benchlight/lib/neon/bend";
 import { decodeBoard, signItem } from "@/flavors/benchlight/lib/neon/board";
 import { onPageHover, pageHover } from "@/flavors/benchlight/lib/neon/hover";
 import {
@@ -68,6 +69,12 @@ const GLOW_WIDTH = 384;
  * is large enough to read; the drawn bench hides it below the same width.
  */
 export const JOB_MIN_WIDTH = 896;
+/** A stage narrower than this (CSS px) draws the blockout light. */
+export const PAINT_MIN_WIDTH = 640;
+/** How fast the burner's front follows the reader's feed, per second. */
+const BEND_EASE = 9;
+/** The phones' layout, where the bench opens on the page's phone sign. */
+const NARROW = "screen and (max-width: 47.999rem)";
 /** How quickly the hand lamp comes and goes, per second. */
 const LAMP_EASE = 7;
 /** Milliseconds between looks at a fence. */
@@ -188,6 +195,13 @@ export function createBenchWorld() {
   let offTheme = () => {};
   let offHover = () => {};
   let offPower = () => {};
+  let offBend = () => {};
+  let offNarrow = () => {};
+  let narrow = false;
+  /** The burner's front as shown (eased) and the sign's extent along x. */
+  let bendShown = 1;
+  let bendX0 = -1e4;
+  let bendX1 = 1e4;
 
   /** The sign on the bench (its board index), its geometry and sheet. */
   let shown = -1;
@@ -277,6 +291,7 @@ export function createBenchWorld() {
 
   function wanted(): number {
     if (hovered >= 0 && hovered < board.sources.length) return hovered;
+    if (narrow && board.phone >= 0) return board.phone;
     if (board.focus >= 0) return board.focus;
     return board.sources.length > 0 ? 0 : -1;
   }
@@ -296,6 +311,7 @@ export function createBenchWorld() {
       uLampColour: { value: lampColour },
       uShadow: { value: 0.3 },
       uShadowShift: { value: new Vector2() },
+      uBend: { value: new Vector3(-1e4, 1e4, 1e4) },
     };
     const bench = new ShaderMaterial({
       uniforms: shared,
@@ -317,6 +333,8 @@ export function createBenchWorld() {
         uCoat: { value: new Vector2() },
         uRoom: { value: roomC },
         uBatten: { value: batten },
+        uGain: { value: 1 },
+        uPaint: { value: 1 },
       },
       vertexShader: TUBE_VERTEX,
       fragmentShader: TUBE_FRAGMENT,
@@ -328,6 +346,7 @@ export function createBenchWorld() {
         uLitA: { value: litA },
         uLitB: { value: litB },
         uHalo: { value: 0 },
+        uBend: shared.uBend ?? { value: new Vector3(-1e4, 1e4, 1e4) },
       },
       vertexShader: BENCH_VERTEX,
       fragmentShader: HALO_FRAGMENT,
@@ -393,6 +412,11 @@ export function createBenchWorld() {
     if (slot instanceof Vector2) slot.set(x, y);
   }
 
+  function v3(u: Uniforms, name: string, x: number, y: number, z: number) {
+    const slot: unknown = u[name]?.value;
+    if (slot instanceof Vector3) slot.set(x, y, z);
+  }
+
   function v4(
     u: Uniforms,
     name: string,
@@ -443,6 +467,7 @@ export function createBenchWorld() {
     levelA = levelB = 0;
     laid = true;
     fitted = "";
+    bendShown = board.bend ? bent() : 1;
   }
 
   function attach() {
@@ -468,6 +493,18 @@ export function createBenchWorld() {
       kick();
     });
     offTheme = watchTheme(colours);
+    offBend = onBend(kick);
+    const mq =
+      typeof window.matchMedia === "function"
+        ? window.matchMedia(NARROW)
+        : null;
+    narrow = mq?.matches ?? false;
+    const onNarrow = () => {
+      narrow = mq?.matches ?? false;
+      kick();
+    };
+    mq?.addEventListener("change", onNarrow);
+    offNarrow = () => mq?.removeEventListener("change", onNarrow);
     readStore();
     hovered = pageHover();
     switched = power();
@@ -481,7 +518,9 @@ export function createBenchWorld() {
     offTheme();
     offHover();
     offPower();
-    offStore = offTheme = offHover = offPower = () => {};
+    offBend();
+    offNarrow();
+    offStore = offTheme = offHover = offPower = offBend = offNarrow = () => {};
     free();
     signs.clear();
     boardKey = "";
@@ -532,6 +571,16 @@ export function createBenchWorld() {
       cold0.setStyle(main.cold);
       cold1.setStyle(swash.cold);
       v2(b.tube.uniforms, "uCoat", main.coat ? 1 : 0, swash.coat ? 1 : 0);
+      // The sign's extent along x, for the burner's sweep on a bending bench.
+      let x0 = Infinity;
+      let x1 = -Infinity;
+      for (let i = 0; i < m.positions.length; i += 3) {
+        const x = m.positions[i] ?? 0;
+        if (x < x0) x0 = x;
+        if (x > x1) x1 = x;
+      }
+      bendX0 = x0 - 0.05;
+      bendX1 = x1 + 0.05;
     }
     geometry = g;
     b.tubeMesh.geometry = g;
@@ -752,7 +801,12 @@ export function createBenchWorld() {
       sceneStore.setState({ active: published });
     }
     const pointed = hovered >= 0 && hovered === want;
-    const litWanted = want >= 0 && isLit(switched, pointed, night);
+    // On a bending bench only a whole sign can be lit.
+    const bendTarget = board.bend ? bent() : 1;
+    const litWanted =
+      want >= 0 &&
+      isLit(switched, pointed, night) &&
+      (!board.bend || bentWhole(bendTarget));
 
     // Another sign: the one lit dies first, then the glass is changed.
     if (want !== shown) {
@@ -845,13 +899,31 @@ export function createBenchWorld() {
     );
     setU(b.bench.uniforms, "uShadow", night ? 0.1 : 0.24);
     setU(b.halo.uniforms, "uHalo", night ? 0.6 : 0.35);
+    setU(u, "uGain", night ? 1 : 0.62);
+    setU(
+      u,
+      "uPaint",
+      cssWidth === undefined || cssWidth >= PAINT_MIN_WIDTH ? 1 : 0.3
+    );
+    // The burner's front, eased toward the reader's feed.
+    const kb = hurried ? 1 : 1 - Math.exp(-dt * BEND_EASE);
+    bendShown += (bendTarget - bendShown) * kb;
+    if (Math.abs(bendTarget - bendShown) < 0.001) bendShown = bendTarget;
+    v3(
+      b.bench.uniforms,
+      "uBend",
+      bendX0,
+      bendX1,
+      board.bend ? bendX0 + (bendX1 - bendX0) * bendShown : 1e4
+    );
     b.haloMesh.visible = levelA + levelB > 0.001;
 
     const moving =
       phase === "striking" ||
       phase === "cooling" ||
       want !== shown ||
-      lampW !== lampTarget;
+      lampW !== lampTarget ||
+      bendShown !== bendTarget;
     settle(moving);
   }
 
@@ -869,6 +941,7 @@ export function createBenchWorld() {
       levelA,
       levelB,
       lamp: lampW,
+      bend: bendShown,
       frames,
       swaps,
       cached: signs.size,

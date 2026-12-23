@@ -5,6 +5,7 @@ import {
   paperOf,
   PHONE_ASPECT,
   phoneAspect,
+  phoneSign,
   project,
   viewOf,
 } from "@/flavors/benchlight/lib/neon/view";
@@ -95,5 +96,17 @@ describe("the bench's eye", () => {
       expect(u.rings).toHaveLength(2);
     }
     expect(a.viewBox.split(" ").map(Number).every(Number.isFinite)).toBe(true);
+  });
+
+  it("opens a phone's bench on the offered sign that frames tallest", () => {
+    const signs = ["Infinitunes", "Lipi", "leetcode"].map((name, i) =>
+      signFor(
+        { slug: name, name, status: "active", stack: 2, featured: i !== 1 },
+        i
+      )
+    );
+    expect(phoneSign(signs)).toBe(1);
+    expect(phoneSign(signs, (s) => s.featured)).toBe(2);
+    expect(phoneSign(signs, () => false)).toBe(-1);
   });
 });
