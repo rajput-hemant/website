@@ -9,7 +9,9 @@
  *   longer remakes it (written by the bath);
  * - `pulled`: the reader's own pull, as an image URL, and its width over
  *   its height (written by the bath);
- * - `empty`: the sheet was pulled and the size is clean (written by the bath).
+ * - `empty`: the sheet was pulled and the size is clean (written by the bath);
+ * - `waiting`: a pull was asked while the sheet was still being made; the
+ *   bath finishes the making and then pulls (written by the bath).
  */
 export type RecipeState = {
   limit: number;
@@ -17,6 +19,7 @@ export type RecipeState = {
   pulled: string | null;
   aspect: number;
   empty: boolean;
+  waiting: boolean;
 };
 
 const INITIAL: RecipeState = {
@@ -25,6 +28,7 @@ const INITIAL: RecipeState = {
   pulled: null,
   aspect: 1,
   empty: false,
+  waiting: false,
 };
 
 let state: RecipeState = INITIAL;
@@ -42,7 +46,8 @@ export function setRecipe(patch: Partial<RecipeState>) {
     next.taken === state.taken &&
     next.pulled === state.pulled &&
     next.aspect === state.aspect &&
-    next.empty === state.empty
+    next.empty === state.empty &&
+    next.waiting === state.waiting
   )
     return;
   state = next;

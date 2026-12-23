@@ -2,6 +2,7 @@ import { firstBand, nextBand } from "@/flavors/ebru/lib/bands";
 import { decodeBoard, sheetItem } from "@/flavors/ebru/lib/marbling/board";
 import { MAX_INKS, MAX_OPS } from "@/flavors/ebru/lib/marbling/glsl";
 import { onPageHover, pageHover } from "@/flavors/ebru/lib/marbling/hover";
+import { keptNow, setKept } from "@/flavors/ebru/lib/marbling/kept";
 import { OP_FLOATS, packOp } from "@/flavors/ebru/lib/marbling/marble";
 import { channels } from "@/flavors/ebru/lib/marbling/pigments";
 import { TALL, WHOLE, type Crop } from "@/flavors/ebru/lib/marbling/raster";
@@ -66,12 +67,17 @@ const STILL = 0.004;
 const FLOW_ROWS: Record<1 | 2, number> = { 1: 64, 2: 96 };
 /** Pressure iterations per frame. */
 const JACOBI_STEPS: Record<1 | 2, number> = { 1: 10, 2: 20 };
-/** The dye's density against the canvas, and its widest. */
-const DYE_SCALE: Record<1 | 2, number> = { 1: 0.65, 2: 1 };
+/**
+ * The dye's density against the canvas, its widest, and (on the lighter
+ * tier) its most pixels: a phone's small stage is drawn at the canvas's
+ * full density, a large one on a slow machine is thinned to fit.
+ */
+const DYE_SCALE: Record<1 | 2, number> = { 1: 1, 2: 1 };
 const DYE_MAX = 1600;
+const DYE_PIXELS: Record<1 | 2, number> = { 1: 420_000, 2: Infinity };
 /** Seconds to lay a sheet on the bath, and to lift it off. */
-const LAY = 0.32;
-const PEEL = 0.5;
+const LAY = 0.55;
+const PEEL = 0.7;
 /** Seconds for a drop of the stylus to spread to its full size. */
 const SPREAD = 0.45;
 /** A drop's radius, in stage heights. */
@@ -297,6 +303,13 @@ export function createBathWorld() {
   let seenLimit = -1;
   /** A sheet is being pulled: once lifted, the size is left clean. */
   let pulling = false;
+  /** A pull asked while the sheet was being made, taken once it is made. */
+  let pullQueued = false;
+  /** The reader worked the bath since it last stilled; and a copy is due. */
+  let worked = false;
+  let keepWanted = false;
+  /** Seconds of the reader's work since the last copy was kept. */
+  let keptAt = 0;
   let emptied = false;
   /** The reader's pull wants a flat frame drawn and copied (see `capture`). */
   let captureWanted = false;
@@ -409,7 +422,11 @@ export function createBathWorld() {
   }
 
   function targetsFor(w: number, h: number, tier: 1 | 2) {
-    const dyeScale = Math.min(DYE_SCALE[tier], DYE_MAX / Math.max(1, w));
+    const dyeScale = Math.min(
+      DYE_SCALE[tier],
+      DYE_MAX / Math.max(1, w),
+      Math.sqrt(DYE_PIXELS[tier] / Math.max(1, w * h))
+    );
     const dw = Math.max(2, Math.round(w * dyeScale));
     const dh = Math.max(2, Math.round(h * dyeScale));
     const fh = FLOW_ROWS[tier];
@@ -658,6 +675,7 @@ export function createBathWorld() {
   function attach() {
     if (attached) return;
     attached = true;
+    delete document.documentElement.dataset.ebStill;
     offStore = sceneStore.subscribe((s, prev) => {
       if (s.board !== prev.board) {
         readStore();
@@ -667,6 +685,10 @@ export function createBathWorld() {
         hurry = true;
         kick();
       }
+      // Stepped down to the poster: say so on the stage.
+      if (s.tier === 0 && prev.tier > 0)
+        document.documentElement.dataset.ebStill = "";
+      else if (s.tier > 0) delete document.documentElement.dataset.ebStill;
     });
     offHover = onPageHover(() => {
       hovered = pageHover();
@@ -704,6 +726,10 @@ export function createBathWorld() {
     phaseT = 0;
     inBath = -1;
     next = -1;
+    if (pullQueued) {
+      pullQueued = false;
+      setRecipe({ waiting: false });
+    }
     energy = 0;
     dropT = -1;
     combT = -1;
@@ -722,6 +748,9 @@ export function createBathWorld() {
     primed = -1;
     owner = null;
     delete document.documentElement.dataset.ebBath;
+    worked = false;
+    keepWanted = false;
+    keptAt = 0;
     settle(false);
   }
 
@@ -1167,7 +1196,26 @@ export function createBathWorld() {
     } else if (sceneStore.getState().active !== published) {
       sceneStore.setState({ active: published });
     }
-    const asked = takeRequest();
+    const taken = takeRequest();
+    if (taken === "again" || (taken !== null && taken !== "pull")) {
+      if (pullQueued) {
+        pullQueued = false;
+        setRecipe({ waiting: false });
+      }
+    }
+    if (taken === "pull" && phase !== "idle" && !emptied && !pulling) {
+      // Asked while the sheet is still being made: the making is finished
+      // at once and the pull follows, so a press is never lost.
+      pullQueued = true;
+      hurry = true;
+      setRecipe({ waiting: true });
+    }
+    const asked =
+      taken === null && pullQueued && phase === "idle" ? "pull" : taken;
+    if (asked === "pull" && phase === "idle" && pullQueued) {
+      pullQueued = false;
+      setRecipe({ waiting: false });
+    }
     if (asked === "again") {
       emptied = false;
       pulling = false;
@@ -1325,6 +1373,7 @@ export function createBathWorld() {
     const working = phase === "idle" && live && !finishing;
     if (stylus.stroke) {
       if (working && stylus.comb) setRecipe({ taken: true });
+      if (working) worked = true;
       if (working)
         stroke(
           stylus.x0,
@@ -1340,11 +1389,14 @@ export function createBathWorld() {
       if (working) {
         startDrop(stylus.dx, stylus.dy);
         setRecipe({ taken: true });
+        worked = true;
       }
       stylus.drop = false;
     }
-    if (working && (asked === "drop" || asked === "comb"))
+    if (working && (asked === "drop" || asked === "comb")) {
       setRecipe({ taken: true });
+      worked = true;
+    }
     if (working && asked === "drop") {
       // The keyboard's drops fall along a golden walk over the bath.
       const k = inkTurn + 1;
@@ -1396,7 +1448,23 @@ export function createBathWorld() {
     renderer.autoClear = autoClear;
     gl = null;
 
-    const moving = phase !== "idle" || flowing || dropT >= 0 || combT >= 0;
+    const moving =
+      phase !== "idle" || flowing || dropT >= 0 || combT >= 0 || pullQueued;
+    // The reader's work, kept as it lies once the bath stills; any sheet
+    // laid over it takes it away.
+    if (phase !== "idle") {
+      worked = false;
+      if (keptNow()) setKept(null);
+    } else if (worked && !finishing) {
+      // Kept as the bath stills, and every half second while the reader
+      // works it, so a bath stepped down mid-stroke still has their work.
+      keptAt += dt;
+      if (!moving || keptAt > 0.5) {
+        keepWanted = true;
+        keptAt = 0;
+        if (!moving) worked = false;
+      }
+    }
     settle(moving);
   }
 
@@ -1441,6 +1509,13 @@ export function createBathWorld() {
     }
   }
 
+  /** Whether this frame should be kept as the reader's work (asked once). */
+  function takeKeep(): { index: number } | null {
+    const wanted = keepWanted && built !== null && inBath >= 0;
+    keepWanted = false;
+    return wanted ? { index: inBath } : null;
+  }
+
   /** Whether this frame should be copied as the reader's pull (asked once). */
   function takeCapture(): boolean {
     const wanted = captureWanted && built !== null;
@@ -1455,6 +1530,7 @@ export function createBathWorld() {
     frame: tick,
     flat,
     takeCapture,
+    takeKeep,
     inspect: () => ({
       attached,
       built: built !== null,
@@ -1470,6 +1546,7 @@ export function createBathWorld() {
       madeTo,
       emptied,
       pulling,
+      pullQueued,
       warm: warmStep >= WARM_DONE,
       dye: built ? [built.dyeSize.x, built.dyeSize.y] : null,
       flow: built ? [built.flowSize.x, built.flowSize.y] : null,

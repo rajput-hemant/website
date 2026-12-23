@@ -104,6 +104,9 @@ export function BathStage({
         aria-hidden
         className="eb-rim pointer-events-none absolute inset-0 z-20"
       />
+      <span className="eb-still-note eb-ticket">
+        The bath is still on this device: the sheet is shown as it lies.
+      </span>
       <span aria-hidden className="pointer-events-none absolute inset-0 z-30">
         {plates.map(({ sheet }) => (
           <span

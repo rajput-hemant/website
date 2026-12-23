@@ -13,7 +13,9 @@ import { World } from "./world";
 export const { mountScene, enableTilt } = createSessionScene({
   world: () => <World />,
   camera: { fov: 30, position: [0, 0, 5] },
-  dpr: { 1: 0.85, 2: [1, 1.5] },
+  // A phone's stage is small: at the screen's density up to 1.25 its
+  // rings stay rings (at 0.85 they broke into blocks).
+  dpr: { 1: [1, 1.25], 2: [1, 1.5] },
   // An idle page runs no frame callback at all: the stylus, scroll, the
   // rack, the fan, the recipe, store and theme changes all wake the clock.
   sleepWhenIdle: true,

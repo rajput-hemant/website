@@ -15,22 +15,38 @@ import { request } from "@/flavors/ebru/lib/marbling/requests";
  * they worked it), lifts it off, and the pull is hung here to keep.
  */
 export function PullBench({ name, file }: { name: string; file: string }) {
-  const { pulled, aspect, empty } = React.useSyncExternalStore(
+  const { pulled, aspect, empty, waiting } = React.useSyncExternalStore(
     onRecipe,
     recipeState,
     initialRecipe
   );
+  const hung = React.useRef<HTMLElement>(null);
+  const seen = React.useRef<string | null>(null);
+  React.useEffect(() => {
+    // A new pull is hung under the button: bring it into view.
+    if (!pulled || pulled === seen.current) return;
+    seen.current = pulled;
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    hung.current?.scrollIntoView({
+      block: "nearest",
+      behavior: reduce ? "auto" : "smooth",
+    });
+  }, [pulled]);
   return (
     <div className="eb-pull-bench grid gap-5">
-      <div className="flex flex-wrap gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <button
           type="button"
           data-voice="pluck"
           disabled={empty}
-          onClick={() => request("pull")}
-          className="eb-open press disabled:opacity-50"
+          aria-disabled={waiting || undefined}
+          aria-describedby="eb-pull-state"
+          onClick={() => {
+            if (!waiting) request("pull");
+          }}
+          className="eb-open press disabled:opacity-50 aria-disabled:opacity-60"
         >
-          Pull the sheet
+          {waiting ? "Pulling when it is made" : "Pull the sheet"}
         </button>
         {pulled ? (
           <a href={pulled} download={file} className="eb-open press">
@@ -38,8 +54,19 @@ export function PullBench({ name, file }: { name: string; file: string }) {
           </a>
         ) : null}
       </div>
+      <p
+        id="eb-pull-state"
+        role="status"
+        className="min-h-[1.6em] text-sm text-soft"
+      >
+        {waiting
+          ? "The comb is still in the size: the sheet is finished first, then the paper goes down."
+          : empty
+            ? "The size is clean: Pull again, under the bath, throws the sheet anew."
+            : ""}
+      </p>
       {pulled ? (
-        <figure className="eb-your-pull">
+        <figure ref={hung} className="eb-your-pull scroll-mb-8">
           <span className="eb-mount block p-[5%]">
             <span
               className="eb-tipped relative block"

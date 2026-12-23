@@ -30,7 +30,7 @@ export function TippedSheet({
       <SheetCanvas
         pull={plate.pull}
         crop="square"
-        preview={previewOf(sheet, SQUARE, 24, 24)}
+        preview={previewOf(sheet, SQUARE, 32, 32)}
         className="eb-tipped absolute inset-[6%]"
       />
       {ticket ? (

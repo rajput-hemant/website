@@ -1,5 +1,6 @@
 import * as React from "react";
 import { Container } from "@/flavors/ebru/components/ui/container";
+import { publicHost } from "@/flavors/ebru/lib/host";
 import { cn } from "@/flavors/ebru/lib/utils";
 import { toPlainText } from "@portabletext/toolkit";
 
@@ -52,8 +53,9 @@ export function ResumeDocument({
       .filter((link) => ["GitHub", "LinkedIn", "Website"].includes(link.label))
       .map((link) => link.url.replace(/^https?:\/\/(www\.)?/, "")),
   ];
+  const host = publicHost(site.url);
   return (
-    <Container className="mt-12 print:mt-0">
+    <Container className="mt-12 print:mt-0 print:px-0">
       <div
         data-print="hide"
         className="flex flex-wrap items-center justify-between gap-4 pb-6"
@@ -81,7 +83,7 @@ export function ResumeDocument({
           "grid gap-8 bg-[#fbf8f4] px-5 py-8 text-[#1c1715] sm:px-12 sm:py-12"
         )}
       >
-        <header className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end">
+        <header className="eb-cv-head grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end">
           <div>
             <h2 className="text-[2.75rem] leading-none tracking-[-0.04em] sm:text-[3.5rem]">
               {profile.name}
@@ -99,20 +101,20 @@ export function ResumeDocument({
         </header>
 
         {experience.length > 0 ? (
-          <Part title="Experience">
+          <Part title="Experience" className="eb-cv-xp">
             <ol className="grid gap-5">
               {experience.map((role) => (
                 <li
                   key={role.id}
                   className={cn(
                     "print-keep",
-                    "grid gap-1 sm:grid-cols-[11rem_minmax(0,1fr)] sm:gap-6"
+                    "eb-cv-role grid gap-1 sm:grid-cols-[11rem_minmax(0,1fr)] sm:gap-6"
                   )}
                 >
                   <p className="text-[0.8125rem] leading-snug tracking-[0.06em]">
                     {dates(role.startDate, role.endDate)}
                     <br />
-                    <span className="opacity-75">
+                    <span className="eb-cv-tenure opacity-75">
                       {formatTenure(role.startDate, role.endDate ?? new Date())}
                     </span>
                   </p>
@@ -140,8 +142,8 @@ export function ResumeDocument({
         ) : null}
 
         {projects.length > 0 ? (
-          <Part title="Selected projects" className="print-keep">
-            <ul className="grid gap-3 sm:grid-cols-2">
+          <Part title="Selected projects" className="eb-cv-projects print-keep">
+            <ul className="eb-cv-project-list grid gap-3 sm:grid-cols-2">
               {projects.map((project) => (
                 <li key={project.id}>
                   <h3 className="text-base font-medium tracking-[-0.01em]">
@@ -161,8 +163,8 @@ export function ResumeDocument({
         ) : null}
 
         {skills.length > 0 ? (
-          <Part title="Skills" className="print-keep">
-            <dl className="grid gap-1.5 text-sm leading-snug sm:grid-cols-[9rem_minmax(0,1fr)] sm:gap-x-6">
+          <Part title="Skills" className="eb-cv-skills print-keep">
+            <dl className="eb-cv-skill-list grid gap-1.5 text-sm leading-snug sm:grid-cols-[9rem_minmax(0,1fr)] sm:gap-x-6">
               {skills.map((group) => (
                 <React.Fragment key={group.id}>
                   <dt className="font-medium">{group.title}</dt>
@@ -174,12 +176,12 @@ export function ResumeDocument({
         ) : null}
 
         {education.length > 0 ? (
-          <Part title="Education" className="print-keep">
+          <Part title="Education" className="eb-cv-edu print-keep">
             <ul className="grid gap-2 text-sm leading-snug">
               {education.map((entry) => (
                 <li
                   key={entry.id}
-                  className="grid gap-x-6 sm:grid-cols-[11rem_minmax(0,1fr)]"
+                  className="eb-cv-entry grid gap-x-6 sm:grid-cols-[11rem_minmax(0,1fr)]"
                 >
                   <span className="text-[0.8125rem] tracking-[0.06em]">
                     {entry.startYear
@@ -198,16 +200,15 @@ export function ResumeDocument({
         ) : null}
 
         {profile.resumeNote ? (
-          <p className="border-t border-current/20 pt-4 text-sm">
+          <p className="eb-cv-note border-t border-current/20 pt-4 text-sm">
             {profile.resumeNote}
           </p>
         ) : null}
-        <p
-          data-print="hide"
-          className="text-[0.75rem] tracking-[0.06em] opacity-70"
-        >
-          {site.url.replace(/^https?:\/\//, "")}
-        </p>
+        {host ? (
+          <p className="eb-cv-host text-[0.75rem] tracking-[0.06em] opacity-70">
+            {host}
+          </p>
+        ) : null}
       </article>
     </Container>
   );

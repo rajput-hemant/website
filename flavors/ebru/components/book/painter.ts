@@ -288,16 +288,53 @@ function drawBand(g: Gl, p: Pulling, from: number, to: number) {
   p.looks = 0;
 }
 
-/** Copies the finished pull out of the GL canvas into the job's canvas. */
-function copyOut(g: Gl, p: Pulling) {
+let proof: CanvasRenderingContext2D | null = null;
+
+/**
+ * Whether the GL canvas still holds the pull: a sheet is paper or ink
+ * everywhere, so a clear or pure black pixel at its middle means the
+ * drawing buffer was dropped (a lost or swapped context) and copying it would blank a
+ * plate that was already painted.
+ */
+function holdsPull(g: Gl, p: Pulling) {
+  proof ??= document.createElement("canvas").getContext("2d", {
+    willReadFrequently: true,
+  });
+  if (!proof) return true;
+  proof.canvas.width = 1;
+  proof.canvas.height = 1;
+  proof.drawImage(
+    g.canvas,
+    Math.floor(p.w / 2),
+    g.canvas.height - p.h + Math.floor(p.h / 2),
+    1,
+    1,
+    0,
+    0,
+    1,
+    1
+  );
+  // Cleared, the opaque buffer reads pure black; lost, it reads clear. No
+  // pot or paper is either.
+  const [r = 0, gr = 0, b = 0, a = 0] = proof.getImageData(0, 0, 1, 1).data;
+  return a > 0 && r + gr + b > 0;
+}
+
+/**
+ * Copies the finished pull out of the GL canvas into the job's canvas.
+ * False (and the plate left as it was) when the buffer was dropped.
+ */
+function copyOut(g: Gl, p: Pulling): boolean {
   const { canvas } = p.job;
   const ctx = canvas.getContext("2d");
-  if (!ctx) return;
+  if (!ctx) return true;
+  if (!holdsPull(g, p)) return false;
   canvas.width = p.w;
   canvas.height = p.h;
   // The pull fills the drawing buffer's bottom-left w by h.
   ctx.drawImage(g.canvas, 0, g.canvas.height - p.h, p.w, p.h, 0, 0, p.w, p.h);
   canvas.dataset.pulled = "gpu";
+  return true;
 }
 
 function bandScript(
@@ -479,8 +516,8 @@ function step(ms: number, whole = false): Stepped {
     p.rows = 0;
   }
   if (p.row >= p.h) {
-    copyOut(g, p);
-    current = null;
+    // A dropped buffer is pulled again in script; the plate keeps its paint.
+    current = copyOut(g, p) ? null : begin(p.job, true);
     return "more";
   }
   if (gpuRows <= 0) gpuRows = firstBand(p.w);

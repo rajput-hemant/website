@@ -1,4 +1,5 @@
 import * as React from "react";
+import { setKept } from "@/flavors/ebru/lib/marbling/kept";
 import {
   recipeState,
   setRecipe,
@@ -13,7 +14,9 @@ import { createBathWorld } from "./bath-world";
  * The bath, drawn in the stage's slot. Subscriptions attach on mount and
  * detach (freeing the GPU side) on cleanup, so a remount starts clean.
  * When the reader pulls their sheet, that frame is drawn once more, flat,
- * and copied off the canvas in the same task (no preserved buffer needed).
+ * and copied off the canvas in the same task (no preserved buffer needed);
+ * when the bath stills after the reader worked it, the frame is copied as
+ * it is lit, kept for the poster should the bath go still for good.
  */
 export function World() {
   const [world] = React.useState(createBathWorld);
@@ -28,8 +31,11 @@ export function World() {
       delta,
       state.gl
     );
-    if (!world.takeCapture()) return;
-    world.flat(true);
+    const pull = world.takeCapture();
+    const keep = world.takeKeep();
+    if (!pull && !keep) return;
+    // A pull is copied flat (the sheet as it would dry); kept work as lit.
+    if (pull) world.flat(true);
     const target = state.gl.getRenderTarget();
     state.gl.setRenderTarget(null);
     state.gl.render(state.scene, state.camera);
@@ -51,12 +57,25 @@ export function World() {
       .getContext("2d")
       ?.drawImage(source, 0, source.height - h, w, h, 0, 0, w, h);
     state.gl.setRenderTarget(target);
-    world.flat(false);
+    if (pull) {
+      world.flat(false);
+      state.gl.setRenderTarget(null);
+      state.gl.render(state.scene, state.camera);
+      state.gl.setRenderTarget(target);
+    }
     copy.toBlob((blob) => {
       if (!blob) return;
-      const before = recipeState().pulled;
-      setRecipe({ pulled: URL.createObjectURL(blob), aspect: w / h });
-      if (before) URL.revokeObjectURL(before);
+      if (pull) {
+        const before = recipeState().pulled;
+        setRecipe({ pulled: URL.createObjectURL(blob), aspect: w / h });
+        if (before) URL.revokeObjectURL(before);
+      }
+      if (keep)
+        setKept({
+          url: URL.createObjectURL(blob),
+          aspect: w / h,
+          index: keep.index,
+        });
     }, "image/png");
   });
   return (

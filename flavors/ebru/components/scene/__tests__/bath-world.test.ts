@@ -7,6 +7,7 @@ import { stylus } from "@/flavors/ebru/components/scene/pointer";
 import { firstBand, nextBand } from "@/flavors/ebru/lib/bands";
 import { encodeBoard, sheetItem } from "@/flavors/ebru/lib/marbling/board";
 import { setPageHover } from "@/flavors/ebru/lib/marbling/hover";
+import { recipeState } from "@/flavors/ebru/lib/marbling/recipe-store";
 import { request, takeRequest } from "@/flavors/ebru/lib/marbling/requests";
 import {
   Color,
@@ -218,11 +219,17 @@ describe("the bath world", () => {
     world.frame(600, 300, 1 / 30, gl);
     expect(materials).not.toHaveBeenCalled();
     expect(targets).toHaveBeenCalledTimes(16);
+    // A small stage keeps the canvas's full density on the lighter tier.
     expect(world.inspect()).toMatchObject({
       warm: true,
-      dye: [390, 195],
+      dye: [600, 300],
       flow: [128, 64],
     });
+    // A large one is thinned to the tier's most pixels.
+    world.frame(1600, 800, 1 / 30, gl);
+    const [dw = 0, dh = 0] = world.inspect().dye ?? [];
+    expect(dw * dh).toBeLessThanOrEqual(420_000 * 1.01);
+    expect(dw).toBeGreaterThan(800);
     world.dispose();
   });
 
@@ -255,6 +262,28 @@ describe("the bath world", () => {
     world.frame(800, 400, 1 / 30, gl);
     expect(settled.last).toBe(false);
     expect(settled.calls).toBe(calls + 1);
+    world.dispose();
+  });
+
+  it("keeps a pull asked while the sheet is being made, finishes the making and then pulls", async () => {
+    const world = createBathWorld();
+    const { gl } = fakeRenderer();
+    world.attach();
+    await warm(world, gl);
+    // Into the making.
+    for (let i = 0; i < 60 && world.inspect().phase !== "make"; i++)
+      world.frame(800, 400, 1 / 30, gl);
+    expect(world.inspect().phase).toBe("make");
+    request("pull");
+    world.frame(800, 400, 1 / 30, gl);
+    expect(world.inspect().pullQueued).toBe(true);
+    expect(recipeState().waiting).toBe(true);
+    // The clock is kept awake while the pull waits.
+    expect(settled.last).toBe(true);
+    for (let i = 0; i < 20 && !world.inspect().pulling; i++)
+      world.frame(800, 400, 1 / 30, gl);
+    expect(world.inspect()).toMatchObject({ pulling: true, pullQueued: false });
+    expect(recipeState().waiting).toBe(false);
     world.dispose();
   });
 

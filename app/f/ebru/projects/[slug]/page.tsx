@@ -248,11 +248,37 @@ export default async function ProjectPage({ params }: Props) {
             {recipe.map((step, i) => {
               const parts = story[i] ?? [];
               const last = step.kind === "pull";
+              const tile = last ? null : (
+                <figure className="eb-step-tile" aria-hidden>
+                  <span className="eb-mount eb-test-tile">
+                    <SheetCanvas
+                      pull={encodePull({
+                        source,
+                        index,
+                        latest: c.latest,
+                        upTo: step.upTo,
+                      })}
+                      crop="square"
+                      preview={previewOf(
+                        { ...sheet, ops: sheet.ops.slice(0, step.upTo) },
+                        SQUARE,
+                        12,
+                        12
+                      )}
+                      className="eb-tipped absolute inset-[7%]"
+                    />
+                  </span>
+                  <figcaption className="mt-2 label">
+                    Test pull, step {i + 1}
+                  </figcaption>
+                </figure>
+              );
               return (
                 <li
                   key={step.kind}
                   id={`step-${step.kind}`}
                   className="eb-step"
+                  data-quiet={parts.length === 0 && !last ? "" : undefined}
                 >
                   <div className="eb-step-head">
                     <span aria-hidden className="eb-step-no">
@@ -264,38 +290,29 @@ export default async function ProjectPage({ params }: Props) {
                         {step.line}
                       </p>
                     </div>
-                    {last ? null : (
-                      <span className="eb-mount eb-test-tile" aria-hidden>
-                        <SheetCanvas
-                          pull={encodePull({
-                            source,
-                            index,
-                            latest: c.latest,
-                            upTo: step.upTo,
-                          })}
-                          crop="square"
-                          preview={previewOf(
-                            { ...sheet, ops: sheet.ops.slice(0, step.upTo) },
-                            SQUARE,
-                            12,
-                            12
-                          )}
-                          className="eb-tipped absolute inset-[8%]"
-                        />
-                      </span>
-                    )}
                   </div>
-                  {parts.map((part) => (
-                    <div key={part.id} id={part.id} className="mt-6">
-                      {part.heading ? (
-                        <h3 className="text-h3">{part.heading}</h3>
-                      ) : null}
-                      <RichText
-                        value={part.body}
-                        className={part.heading ? "mt-3" : undefined}
-                      />
-                    </div>
-                  ))}
+                  <div className="eb-step-body">
+                    {tile}
+                    {parts.length > 0 ? (
+                      <div className="eb-step-story">
+                        {parts.map((part) => (
+                          <div
+                            key={part.id}
+                            id={part.id}
+                            className="[&+&]:mt-6"
+                          >
+                            {part.heading ? (
+                              <h3 className="text-h3">{part.heading}</h3>
+                            ) : null}
+                            <RichText
+                              value={part.body}
+                              className={part.heading ? "mt-3" : undefined}
+                            />
+                          </div>
+                        ))}
+                      </div>
+                    ) : null}
+                  </div>
                   {last ? (
                     <>
                       {project.stack.length > 0 ? (
