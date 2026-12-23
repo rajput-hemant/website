@@ -3,12 +3,15 @@ import { describe, expect, it } from "vitest";
 import { richText } from "@/content/fallback/rich-text";
 
 import {
+  clauses,
   names,
   quotesFor,
   sentences,
+  splitAtName,
   testTiles,
   TILE_GLAZES,
   tileGlaze,
+  tileGlazes,
 } from "../tiles";
 
 const notes = [
@@ -100,6 +103,92 @@ describe("testTiles", () => {
     ]);
     expect(tiles[0]?.quotes).toHaveLength(2);
     expect(tiles[1]?.quotes).toEqual([]);
-    expect(tiles[1]?.glaze).toBe(tileGlaze("Svelte"));
+    expect(tiles[1]?.beside).toBeNull();
+  });
+
+  it("never quotes one clause on two tiles, and points to the tile that does", () => {
+    const shared = [
+      {
+        id: "built",
+        body: richText(
+          "It is built with Next.js 14 and TypeScript, styled with Tailwind CSS and shadcn/ui."
+        ),
+      },
+    ];
+    const tiles = testTiles(
+      [
+        { material: "Next.js", parts: 40 },
+        { material: "TypeScript", parts: 30 },
+        { material: "Tailwind CSS", parts: 20 },
+        { material: "shadcn/ui", parts: 10 },
+      ],
+      shared,
+      "tenmoku"
+    );
+    expect(tiles.map((t) => t.quotes)).toEqual([
+      ["It is built with Next.js 14 and TypeScript\u2026"],
+      [],
+      ["\u2026styled with Tailwind CSS and shadcn/ui."],
+      [],
+    ]);
+    expect(tiles.map((t) => t.beside)).toEqual([
+      null,
+      "Next.js",
+      null,
+      "Tailwind CSS",
+    ]);
+    const quotes = tiles.flatMap((t) => t.quotes);
+    expect(new Set(quotes).size).toBe(quotes.length);
+  });
+});
+
+describe("tileGlazes", () => {
+  it("gives every tile its own glaze, never the pot's", () => {
+    const stack = [
+      "Next.js",
+      "TypeScript",
+      "Tailwind CSS",
+      "shadcn/ui",
+      "Jotai",
+    ];
+    for (const own of TILE_GLAZES) {
+      const rack = tileGlazes(stack, own);
+      expect(rack).toHaveLength(stack.length);
+      expect(new Set(rack).size).toBe(stack.length);
+      expect(rack).not.toContain(own);
+    }
+  });
+
+  it("starts from the name's own glaze when it is free", () => {
+    expect(tileGlazes(["Rust"])).toEqual([tileGlaze("Rust")]);
+  });
+
+  it("comes round again past the shelf, still never the pot's own", () => {
+    const stack = Array.from({ length: 12 }, (_, i) => `tool ${i}`);
+    const rack = tileGlazes(stack, "ash");
+    expect(rack).not.toContain("ash");
+    expect(new Set(rack.slice(0, 7)).size).toBe(7);
+  });
+});
+
+describe("clauses", () => {
+  it("cuts a sentence at its commas with an ellipsis at each cut", () => {
+    expect(clauses("One, two; three.")).toEqual([
+      "One\u2026",
+      "\u2026two\u2026",
+      "\u2026three.",
+    ]);
+    expect(clauses("Whole.")).toEqual(["Whole."]);
+  });
+});
+
+describe("splitAtName", () => {
+  it("finds the name as written, whole words only", () => {
+    expect(splitAtName("Built with next.js 14.", "Next.js")).toEqual([
+      "Built with ",
+      "next.js",
+      " 14.",
+    ]);
+    expect(splitAtName("A good tool.", "Go")).toBeNull();
   });
 });

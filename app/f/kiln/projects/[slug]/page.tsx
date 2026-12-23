@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Caption } from "@/flavors/kiln/components/catalogue/caption";
+import { Recipe } from "@/flavors/kiln/components/catalogue/recipe";
 import { Shelf } from "@/flavors/kiln/components/catalogue/shelf";
 import { Page } from "@/flavors/kiln/components/site/page";
 import { buttonClass } from "@/flavors/kiln/components/ui/button";
@@ -12,10 +13,15 @@ import { WheelBench } from "@/flavors/kiln/components/wheel/wheel-bench";
 import {
   catalogue,
   catalogueNo,
+  catalogueYear,
   pad2,
   thrown,
 } from "@/flavors/kiln/lib/catalogue";
-import { testTiles } from "@/flavors/kiln/lib/tiles";
+import {
+  splitAtName,
+  testTiles,
+  type TestTile,
+} from "@/flavors/kiln/lib/tiles";
 import { cutReading } from "@/flavors/kiln/lib/vessel/cut";
 import { glazes } from "@/flavors/kiln/lib/vessel/glaze";
 import { throwSection } from "@/flavors/kiln/lib/vessel/profile";
@@ -47,20 +53,26 @@ export default async function ProjectPage({ params }: Props) {
   const result = await loadProjectShowcase(slug, orderProjectsForCatalog);
   if (!result) notFound();
   const { project, projects, index, sections } = result;
-  const pieces = catalogue(projects, new Date().getFullYear());
+  const pieces = catalogue(projects, catalogueYear(projects));
   const piece = pieces[index];
   if (!piece) notFound();
   const prev = pieces[index - 1];
   const next = pieces[index + 1];
   const section = throwSection(piece.params);
   // The tiles are drawn here, on the server, so their art ships as markup.
-  const tiles = testTiles(piece.recipe, sections).map((tile, i) => ({
-    ...tile,
-    glazeName: glazes[tile.glaze].name,
-    art: (
-      <TestTileArt glaze={tile.glaze} seed={i * 7 + 3} className="tile-art" />
-    ),
-  }));
+  // So is what each tile reads out, so the quotes cost the bench nothing.
+  const tiles = testTiles(piece.recipe, sections, piece.params.glaze).map(
+    (tile, i) => ({
+      material: tile.material,
+      parts: tile.parts,
+      glaze: tile.glaze,
+      glazeName: glazes[tile.glaze].name,
+      art: (
+        <TestTileArt glaze={tile.glaze} seed={i * 7 + 3} className="tile-art" />
+      ),
+      reading: <TileReading tile={tile} />,
+    })
+  );
 
   const links = [
     { label: "See it live", href: project.live },
@@ -100,7 +112,7 @@ export default async function ProjectPage({ params }: Props) {
             <Caption piece={piece} named={false} />
           </div>
           {links.length > 0 ? (
-            <div className="mt-7 flex flex-wrap gap-3">
+            <div data-print="hide" className="mt-7 flex flex-wrap gap-3">
               {links.map((link, i) => (
                 <a
                   key={link.href}
@@ -117,11 +129,20 @@ export default async function ProjectPage({ params }: Props) {
               ))}
             </div>
           ) : null}
+          {links.length > 0 ? (
+            <ul className="mt-5 hidden text-sm print:block">
+              {links.map((link) => (
+                <li key={link.href}>
+                  {link.label}: {link.href}
+                </li>
+              ))}
+            </ul>
+          ) : null}
         </div>
 
         <section
           aria-label="The pot on the wheel"
-          className="min-w-0 lg:col-span-6 lg:col-start-1 lg:row-span-3 lg:row-start-1 xl:col-span-6"
+          className="min-w-0 lg:col-span-6 lg:col-start-1 lg:row-span-3 lg:row-start-1 xl:col-span-7"
         >
           <div className="lg:sticky lg:top-4">
             <WheelBench
@@ -169,6 +190,17 @@ export default async function ProjectPage({ params }: Props) {
                 </li>
               ))}
             </ol>
+          </section>
+
+          {/* On paper the test tiles are a plain recipe, parts of a hundred. */}
+          <section
+            aria-labelledby="recipe-heading"
+            className="mt-14 hidden print:block"
+          >
+            <h2 id="recipe-heading" className="label">
+              Glaze recipe, the stack in parts
+            </h2>
+            <Recipe lines={piece.recipe} id="recipe-heading" className="mt-4" />
           </section>
 
           <section aria-labelledby="record-heading" className="mt-14">
@@ -263,5 +295,46 @@ export default async function ProjectPage({ params }: Props) {
         />
       </nav>
     </Page>
+  );
+}
+
+/** What a tile reads out when chosen: its clauses, the name marked. */
+function TileReading({ tile }: { tile: TestTile }) {
+  if (tile.quotes.length > 0)
+    return (
+      <blockquote className="mt-2 grid gap-2">
+        {tile.quotes.map((quote) => {
+          const at = splitAtName(quote, tile.material);
+          return (
+            <p key={quote} className="font-display text-[1.25rem] leading-snug">
+              &ldquo;
+              {at ? (
+                <>
+                  {at[0]}
+                  <mark className="tile-mark">{at[1]}</mark>
+                  {at[2]}
+                </>
+              ) : (
+                quote
+              )}
+              &rdquo;
+            </p>
+          );
+        })}
+      </blockquote>
+    );
+  if (tile.beside)
+    return (
+      <p className="mt-2 text-soft">
+        The maker&apos;s notes name {tile.material} only beside {tile.beside},
+        in the line that tile quotes; it is {tile.parts} parts of the hundred in
+        this glaze.
+      </p>
+    );
+  return (
+    <p className="mt-2 text-soft">
+      The maker&apos;s notes do not name {tile.material}; it is {tile.parts}{" "}
+      parts of the hundred in this glaze.
+    </p>
   );
 }

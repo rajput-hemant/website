@@ -11,7 +11,8 @@ export type BenchTile = {
   parts: number;
   glaze: GlazeId;
   glazeName: string;
-  quotes: string[];
+  /** What the tile reads out when chosen, drawn on the server. */
+  reading: React.ReactNode;
   /** The tile drawn on the server (TestTileArt), so it ships as markup. */
   art: React.ReactNode;
 };
@@ -47,6 +48,8 @@ export function WheelBench({
 }) {
   const [cut, setCut] = React.useState(0);
   const [chosen, setChosen] = React.useState(-1);
+  // A dragged wire fires many inputs a frame; the stage takes the latest.
+  const drawn = React.useDeferredValue(cut);
   const id = React.useId();
   const tile = tiles[chosen];
   const percent = Math.round(cut * 100);
@@ -64,8 +67,8 @@ export function WheelBench({
           board={board}
           route="project"
           dipped={tile ? tile.glaze : null}
-          cut={cut}
-          className="mx-auto w-full max-w-[min(100%,calc((100svh-19rem)*0.8))]"
+          cut={drawn}
+          className="mx-auto w-full max-w-[min(100%,calc((100svh-16rem)*0.8))]"
         >
           <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-start justify-between p-3 sm:p-4">
             <p className="label" aria-hidden>
@@ -78,7 +81,7 @@ export function WheelBench({
           {percent > 0 ? (
             <dl
               aria-hidden
-              className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex h-[11.5%] flex-wrap items-center justify-center gap-x-5 gap-y-0 px-3"
+              className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex h-[11.5%] flex-wrap items-center justify-center gap-x-3 gap-y-0 px-2 sm:gap-x-5 sm:px-3"
             >
               {[
                 ["Wall", figures.wall],
@@ -174,23 +177,7 @@ export function WheelBench({
               {t(tile)} <span aria-hidden>·</span> dipped in{" "}
               {tile.glazeName.toLowerCase()}
             </p>
-            {tile.quotes.length > 0 ? (
-              <blockquote className="mt-2 grid gap-2">
-                {tile.quotes.map((quote) => (
-                  <p
-                    key={quote}
-                    className="font-display text-[1.25rem] leading-snug"
-                  >
-                    &ldquo;{quote}&rdquo;
-                  </p>
-                ))}
-              </blockquote>
-            ) : (
-              <p className="mt-2 text-soft">
-                The maker&apos;s notes do not name {tile.material}; it is{" "}
-                {tile.parts} parts of the hundred in this glaze.
-              </p>
-            )}
+            {tile.reading}
           </>
         ) : (
           <p className="text-soft">
