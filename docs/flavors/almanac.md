@@ -1,6 +1,6 @@
 # Almanac
 
-Last updated: 2026-12-17.
+Last updated: 2026-12-23.
 
 The Almanac edition (registry id `almanac`) presents the portfolio as a star atlas and its almanac. Every project is a named constellation on one night sky; the pages around the sky are set like the tables of a nautical almanac: catalogue designations, an ephemeris of roles, an epoch, fine double rules and tabular figures. In the light theme the sky is a printed atlas plate (ink on paper); in the dark theme it is the night sky itself. Nothing on a plate is drawn by hand: one pure generator (`lib/sky.ts`) makes the sky from the data, and both the live scene and the static plate draw from it.
 
@@ -13,7 +13,7 @@ The Almanac edition (registry id `almanac`) presents the portfolio as a star atl
 | Declination        | A band per status (risen figures stand high, set ones below the equator), with seeded jitter        |
 | Ephemeris          | One row per role: rising, setting, months above the horizon (`transit`)                             |
 | Visibility chart   | Each role as a band across the years it was up, this year at the right                              |
-| Plates             | Header nav as plates I to VII in roman numerals; `g` then 1 to 7 jumps, `g h` home                  |
+| Plates             | Header nav as the outer scale of a date ring, plates I to VII; `g` then 1 to 7 jumps, `g h` home    |
 | Epoch              | Today as a decimal Julian year (`J2026.96`), in the corner of each plate                            |
 
 ## Tokens (`flavors/almanac/styles.css`)
@@ -26,22 +26,30 @@ EB Garamond (roman preloaded, italic not) for text and figures, with `tabular-nu
 
 ## Layout and chrome
 
-A running head with the name and "Almanac for {year}" over a double rule; nav as numbered plates. Pages open with a kicker (plate number), a title and a lede; tables are ruled with hairlines and set in tabular figures. At 390px the plate goes square and tables become stacked rows.
+A masthead with the name and "Almanac for {year}" over a double rule, and under it the nav as the outer scale of a date ring: a fine tick scale with a major tick and roman numeral per plate, and an accent index triangle over the current one (`components/site/nav-links.tsx`). Each inner page opens with a running head (`components/site/running-head.tsx`: "Plate IV · The observer" on the left, the epoch or a folio on the right, over a hairline) and then sets its own title and layout; there is no shared page header.
 
 ## Pages
 
-- Home: the frontispiece (name, headline, counts from the data), a plate centred on the latest featured figure with a finder, the ephemeris, and the figures in view (featured projects) as cards with their glyphs.
-- Projects: the catalogue of figures, with a wide plate and a finder over every figure.
-- A project: a plate centred on its figure, the star table (Bayer letter, stack item, magnitude, coordinates), its neighbours in the catalogue.
-- Experience: the visibility chart and the ephemeris table.
-- About, Now, Lab, Ask, Resume and Owner follow the shared hooks. The 404 is a static plate of an empty patch of sky below every figure, with every plate of the almanac listed.
+Every page has its own layout:
+
+- Home: the frontispiece (name, headline, counts), a plate centred on the latest featured figure with a finder, where the reader can also turn the dome (`look`); then the figures in view as cards and the ephemeris table, each under its own ruled head.
+- Projects (`/projects`): the planisphere (`components/planisphere/`). A star-finder disc in SVG, complete at first paint: the sky turns under a fixed horizon window cut for latitude 40° N, and the date ring carries one slot per start year (plus the undated). Dragging the disc round, the range under it, or the earlier and later buttons turns it; figures above the horizon light, and their catalogue rows show a lit dot. Picking a figure that is up opens it; hovering a catalogue row lights its figure. The catalogue (the shared `ProjectList`) sits beside the disc with designations and coordinates.
+- A project: the data-first entry. The chart across the page with overlay toggles (figure lines, boundaries, grid, magnitudes) and, with the live sky, a "turn the dome" control (drag or two ranges). Then the almanac tables first (designation, the stars as the stack, rising and setting on the date ring), and the prose as numbered notes beside them, then neighbours in the catalogue.
+- Experience (`/work`): "The ephemeris". The visibility chart with a transit needle the reader drags (or steps with the range) through the months; the roles up in that month light and are read out. Then the table of risings and settings and every role in full.
+- About: "The observer". The bio as the observer's account beside a small orrery of instruments (`components/almanac/orrery.tsx`): a planet per skill group on tilted orbits, a moon per skill, Kepler-like periods. Dragging round the sun or the range turns it; radios (or clicking a planet) read a case. Then the instruments table, the training (education) and the station (contact).
+- Now: "The observing log". The current items beside the observation stamp (date, epoch, and the moon's computed phase as a glyph, `lib/moon.ts`), then the log book by year with a sticky year index and a moon glyph per entry with a day-precision date.
+- Lab: the register of instruments (poster, number, state, year, mounting, operation). A lab item: the instrument mounted across the page, then its trial sheet.
+- Ask: the correspondence desk. The composer on a sticky left column with the house rules, the register of letters received on the right. Later pages (`/ask/page/n`) are register folios: the folio's roman number large in the margin and roman folio pagination above and below. A thread (`/ask/<slug>`) is a letter laid open: the register's entry in the margin (number, from, received, moon that night, replies), a postmark with the epoch, and the letter on a sheet. The owner is shown by name, never handle.
+- Resume: "The abstract" head over the printable sheet; the site host prints only when it is public.
+- Owner: one narrow column, a notice and the passphrase form.
+- 404: the planisphere with no figures on it, turned to an empty hour, printed on the server, with every plate listed.
 
 ## Motion and interaction
 
-- The finder is a fieldset of radios (visually hidden, labelled with each figure's name): choosing one slews the sky to it and announces the figure and its coordinates once in a polite status region. The plate re-centres instantly for anyone without the live sky.
-- Hovering a figure's name lights its lines (`data-scene-item="con:<slug>"`).
-- The pointer leans the observer a little (parallax); no drag, no wheel handlers, so the page always scrolls.
-- Reduced motion, 3D off, low power, no WebGL, a lost context and print all get the static plate (`components/plate/plate-svg.tsx`), drawn by `layoutPlate` from the same sky and the same gnomonic projection the camera uses.
+- The planisphere, the transit needle and the orrery use the shared `useDragValue`: pointer drag on the drawing and a visible range input for keys and assistive tech, each with an `aria-valuetext` and a polite readout. Nothing moves unless the reader moves it.
+- The plate's finder is a fieldset of radios: choosing one slews the sky and announces it once. Hovering a figure's name lights its lines.
+- The pointer leans the observer a little (parallax). On the chart and the home plate the reader can drag the dome to look around it (touch drags horizontally only, so the page still scrolls).
+- Reduced motion, 3D off, low power, no WebGL, a lost context and print all get the static plate (`components/plate/plate-svg.tsx`), drawn by `layoutPlate` from the same sky and projection; overlays work on it too. The dome controls stay in place, disabled, so nothing shifts when the live sky arrives or never does.
 
 ## 3D: the sky
 
@@ -53,7 +61,10 @@ A running head with the name and "Almanac for {year}" over a double rule; nav as
 - Geometry is built once per catalogue; frames write a few uniforms and the camera, and allocate nothing. The slew drives the two axes of an equatorial mount, right ascension the shorter way round (across 0h when nearer) and declination straight, so north stays up and no path crosses a pole, where a look-at camera would spin; the shared clock's tween is not used for it, and the clock sleeps on arrival.
 - Every shader ends with `colorspace_fragment` and premultiplied alpha.
 - Subscriptions (scene store, sky store, theme) attach on mount and detach on cleanup; `dispose` frees every geometry and material.
-- Constellation labels are HTML spans positioned on settle only, never per frame.
+- Constellation labels (and magnitudes, when that overlay is on) are HTML spans positioned on settle only, never per frame.
+- Field stars twinkle only while the sky is moving (a slew, a look, the parallax): `uTwinkle` eases to zero at rest, and only then does the clock sleep.
+- The session opts into `sleepWhenIdle`, so a settled page runs no frame callbacks; measured 0 rAF in 3 s at rest and after scrolling the live sky into view and back.
+- Boundaries are one more `LineSegments` (an RA/Dec box round each figure, `figureBounds`); the overlays toggle object visibility from the sky store.
 
 ## Figure names
 
@@ -65,22 +76,23 @@ Six voices in `lib/sound/voices.ts`: quill (links), vernier (sliders), clamp (to
 
 ## Budgets
 
-Measured with `bun run build && bun run budget` (fallback content, no Sanity env) on `8a75859` plus this edition (re-measured after the review fixes):
+Measured with `bun run build && bun run budget` (fallback content, no Sanity env) on this branch:
 
 | Route                         | Initial JS (gz) | Ceiling |
 | ----------------------------- | --------------: | ------: |
-| Text pages (about, now, work) |        161.3 KB |  180 KB |
-| Home and `/projects`          |        167.2 KB |  180 KB |
-| `/projects/<slug>`            |        172.3 KB |  180 KB |
-| `/resume`                     |        161.9 KB |  180 KB |
-| `/owner`                      |        165.6 KB |  180 KB |
-| `/ask`                        |        176.5 KB |  240 KB |
-| `/lab/signature-field`        |        164.1 KB |  170 KB |
+| Text pages (now, lab, resume) |  161.6 to 162.2 |  180 KB |
+| About (orrery), Work (needle) | 165.3, 164.9 KB |  180 KB |
+| Home                          |        169.0 KB |  180 KB |
+| `/projects` (planisphere)     |        170.9 KB |  180 KB |
+| `/projects/<slug>`            |        174.3 KB |  180 KB |
+| `/owner`                      |        165.9 KB |  180 KB |
+| `/ask`                        |        176.8 KB |  240 KB |
+| `/lab/signature-field`        |        164.4 KB |  170 KB |
 | Fonts                         |      2 preloads |       3 |
 
-- The plate (generator, layout and finder) ships only with the pages that show it. The 404 prints its plate on the server (`components/plate/static-plate.tsx`): `not-found.tsx` sits in the layout's boundary, so a client plate there would ship with every page.
+- The plate (generator, layout and finder) ships only with the pages that show it. The 404 prints its planisphere on the server (`components/planisphere/planisphere-svg.tsx` is pure): `not-found.tsx` sits in the layout's boundary, so a client drawing there would ship with every page.
 - The scene chunk, the moderation queue, the message menu and the ⌘K dialog are lazy.
 
 ## Shared code this edition uses
 
-`lib/prefs/standard.ts` (own key `hr.al.prefs`), `lib/scene/*` and `components/semantic/scene/*`, `lib/command/standard-actions.ts` with `use-command-dialog` and `use-command-menu`, `ClickSound` with `voiceFor`, `TouchHaptics`, the ask hooks and loaders, `lib/data/project-page.ts`, `lib/resume/load.ts`, the lab shader and accent hook, `use-link-preview`, `use-visitor-count` and `use-copy-email`. It adds nothing to shared code.
+`lib/prefs/standard.ts` (own key `hr.al.prefs`), `lib/scene/*` and `components/semantic/scene/*`, `lib/command/standard-actions.ts` with `use-command-dialog` and `use-command-menu`, `ClickSound` with `voiceFor`, `TouchHaptics`, the ask hooks and loaders, `lib/data/project-page.ts`, `lib/resume/load.ts`, the lab shader and accent hook, `use-link-preview`, `use-visitor-count` and `use-copy-email`, and the showcase layer (`ProjectList`, `useDragValue`, `loadProjectShowcase`, the edition contract). It adds nothing to shared code of its own; it carries the shared opt-in clock sleep (`lib/scene/clock.ts`, `lib/scene/session.tsx`), cherry-picked from the shared lane.
