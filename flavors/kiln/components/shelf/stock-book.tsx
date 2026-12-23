@@ -19,7 +19,7 @@ export function StockBook({ pieces }: { pieces: readonly Piece[] }) {
         className="mt-4 overflow-x-auto"
         tabIndex={0}
         role="region"
-        aria-labelledby="stock-heading"
+        aria-label="Every lot as a table, scrolls sideways"
       >
         <table className="w-full min-w-[40rem] border-collapse text-sm">
           <thead>
