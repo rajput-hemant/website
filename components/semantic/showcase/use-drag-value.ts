@@ -89,6 +89,10 @@ export function useDragValue({
     const surface = surfaceEl.current;
     if (!surface) return;
     surface.style.touchAction = "pan-y";
+    // A press here is a drag of the value, never a text selection or a
+    // native drag and drop: either would take the pointer's later events.
+    surface.style.userSelect = "none";
+    surface.style.webkitUserSelect = "none";
 
     let pointerId = -1;
     let touch = false;
@@ -129,6 +133,11 @@ export function useDragValue({
         lastAngle = angleAt(startX, startY);
         turned = 0;
       }
+      // The release can land anywhere: a press that leaves the surface before
+      // its first move is never captured, so its pointerup would miss the
+      // surface and leave the gesture open. Listen on the window until it ends.
+      window.addEventListener("pointerup", up);
+      window.addEventListener("pointercancel", up);
     };
 
     const move = (event: PointerEvent) => {
@@ -139,7 +148,7 @@ export function useDragValue({
         if (Math.hypot(dx, dy) < limit) return;
         // A finger moving mostly up or down is a scroll the browser already owns.
         if (touch && Math.abs(dy) > Math.abs(dx)) {
-          pointerId = -1;
+          end();
           return;
         }
         active = true;
@@ -163,15 +172,23 @@ export function useDragValue({
       }
     };
 
-    const up = (event: PointerEvent) => {
+    const end = () => {
+      pointerId = -1;
+      active = false;
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
+    };
+
+    function up(event: PointerEvent) {
       if (event.pointerId !== pointerId) return;
       if (active) {
         swallowClick = event.type === "pointerup";
         setDragging(false);
       }
-      pointerId = -1;
-      active = false;
-    };
+      end();
+    }
+
+    const noNativeDrag = (event: DragEvent) => event.preventDefault();
 
     const click = (event: MouseEvent) => {
       if (!swallowClick) return;
@@ -182,16 +199,18 @@ export function useDragValue({
 
     surface.addEventListener("pointerdown", down);
     surface.addEventListener("pointermove", move);
-    surface.addEventListener("pointerup", up);
-    surface.addEventListener("pointercancel", up);
     surface.addEventListener("click", click, true);
+    surface.addEventListener("dragstart", noNativeDrag);
     return () => {
       surface.removeEventListener("pointerdown", down);
       surface.removeEventListener("pointermove", move);
-      surface.removeEventListener("pointerup", up);
-      surface.removeEventListener("pointercancel", up);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
       surface.removeEventListener("click", click, true);
+      surface.removeEventListener("dragstart", noNativeDrag);
       surface.style.touchAction = "";
+      surface.style.userSelect = "";
+      surface.style.webkitUserSelect = "";
     };
   }, [attached]);
 
