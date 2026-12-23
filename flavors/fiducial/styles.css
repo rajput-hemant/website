@@ -1372,6 +1372,25 @@
     scale: 0.8667;
   }
 
+  /* Walls and slabs stand at their own depth, set back to size face on. */
+  .fd-layer[data-band="wall"],
+  .fd-layer[data-band="slab"] {
+    transform: translateZ(calc(var(--z) * 1cqw));
+    scale: calc(1 - var(--z) / 150);
+  }
+
+  .fd-wall {
+    fill: none;
+    stroke: var(--color-rim);
+    stroke-width: 2;
+    stroke-opacity: 0.35;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .fd-slab {
+    fill: color-mix(in srgb, var(--color-film) 70%, black);
+  }
+
   .fd-layer[data-band="far"] .fd-tracks path,
   .fd-layer[data-band="back"] .fd-tracks path {
     stroke-opacity: 0.55;
@@ -3162,6 +3181,57 @@
     background: none !important;
   }
 
+  /* The key to reading an event: one block, three across, never split. */
+  .fd-reading {
+    padding-top: 1.25rem;
+    break-inside: avoid;
+  }
+
+  .fd-reading-card {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.75rem 1.25rem;
+  }
+
+  .fd-reading-card > div {
+    break-inside: avoid;
+  }
+
+  /* The logbook's folio stays on the page of its last entry. */
+  .fd-logbook-folio {
+    padding-top: 0.5rem;
+    break-before: avoid;
+  }
+
+  /* The first spread on paper: the bookplate, then the contents beside it. */
+  .fd-book-spread {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 0.75rem;
+  }
+
+  .fd-book-inside,
+  .fd-book-leaf {
+    padding: 1rem 1.25rem;
+  }
+
+  .fd-bookplate-keeper {
+    margin-top: 1rem;
+  }
+
+  .fd-leaf-link {
+    min-height: 0;
+    padding-block: 0.3rem;
+    font-size: 0.95rem;
+  }
+
+  /* The ledger set a little tighter, so the logbook keeps to two leaves. */
+  .fd-logbook {
+    --rule: 1.85rem;
+  }
+
+  .fd-ledger-bio {
+    font-size: 1.05rem;
+  }
+
   .fd-ledger-row,
   .fd-run,
   .fd-roll-entry {
@@ -3337,6 +3407,8 @@
     .fd-book-cover {
       grid-column: 1;
       grid-row: 1;
+      /* Over the leaf that follows it in the document, when it swings shut. */
+      z-index: 1;
       transform-origin: 100% 50%;
       transform-style: preserve-3d;
       transform: rotateY(var(--lean-y, 0deg));
@@ -4362,4 +4434,86 @@
     font-size: 1.5rem;
     color: var(--color-film-ink);
   }
+}
+
+/*
+ * Home: the scanning table's reticle on the plate (chamber/plate-reticle),
+ * and the reading above it: the event in the reticle, its sketch and the
+ * way to its reconstruction. One line, reserved, so nothing moves.
+ */
+@layer components {
+  .fd-plate-reticle-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 21;
+    pointer-events: none;
+  }
+
+  .fd-plate-reticle {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 4.5rem;
+    height: 4.5rem;
+    translate: -50% -50%;
+    fill: none;
+    stroke: var(--color-accent);
+    stroke-width: 1.3;
+    opacity: 0.55;
+    pointer-events: none;
+    filter: drop-shadow(0 0 1px var(--color-liquid-lit));
+    transition:
+      opacity var(--duration-ui) var(--ease-out),
+      scale var(--duration-ui) var(--ease-out);
+  }
+
+  .fd-plate-reticle[data-snapped] {
+    opacity: 1;
+    scale: 0.8;
+  }
+
+  .fd-plate-reading {
+    display: grid;
+    grid-template-columns: 2.75rem minmax(0, 1fr);
+    align-items: center;
+    gap: 0.75rem;
+    height: 3rem;
+    margin-bottom: 0.75rem;
+    overflow: hidden;
+  }
+
+  .fd-plate-reading > p {
+    height: 3rem;
+    line-height: 3rem;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .fd-plate-reading-glyph {
+    display: block;
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+
+  .fd-plate-reading-link {
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    color: var(--color-ink);
+  }
+
+  .fd-plate-reading-link .label {
+    color: var(--color-accent);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .fd-plate-reading-link:hover {
+      color: var(--color-accent);
+    }
+  }
+}
+
+[data-motion="off"] .fd-plate-reticle {
+  transition: none;
 }

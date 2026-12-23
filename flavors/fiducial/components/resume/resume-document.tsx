@@ -1,5 +1,6 @@
 import * as React from "react";
 import { Container } from "@/flavors/fiducial/components/ui/container";
+import { publicHost } from "@/flavors/fiducial/lib/public-host";
 import { cn } from "@/flavors/fiducial/lib/utils";
 import { toPlainText } from "@portabletext/toolkit";
 
@@ -12,18 +13,8 @@ import { safeHref } from "@/lib/safe-href";
 
 import { PrintButton } from "./print-button";
 
-/**
- * The site's host, only when it is a public one: never a local or loopback
- * address (the same test as Broadside's).
- */
-const publicHost = (() => {
-  try {
-    const host = new URL(site.url).hostname;
-    return /^(localhost|127\.|0\.0\.0\.0|\[::1\])/.test(host) ? null : host;
-  } catch {
-    return null;
-  }
-})();
+/** The site's host, only when it is a public one (lib/public-host.ts). */
+const host = publicHost(site.url);
 
 const dates = (start: string, end?: string) =>
   `${formatMonthYear(start)} to ${end ? formatMonthYear(end) : "now"}`;
@@ -223,9 +214,9 @@ export function ResumeDocument({
             {profile.resumeNote}
           </p>
         ) : null}
-        {publicHost ? (
+        {host ? (
           <p className="text-[0.75rem] tracking-[0.06em] opacity-70 print:text-[8pt]">
-            {publicHost}
+            {host}
           </p>
         ) : null}
       </article>

@@ -89,6 +89,31 @@ describe("spreadTips", () => {
     expect(tips.slice(6)).toEqual([500, 300]);
   });
 
+  it("parts two labels side by side up and down, off both tracks", () => {
+    // Two tracks ending a few units apart along one line.
+    const tips = [527, 330, 561, 329];
+    spreadTips(tips, 46, 736, 471);
+    expect(tips[0]).toBe(527);
+    expect(tips[2]).toBe(561);
+    expect(
+      Math.hypot(
+        (tips[2] ?? 0) - (tips[0] ?? 0),
+        (tips[3] ?? 0) - (tips[1] ?? 0)
+      )
+    ).toBeGreaterThanOrEqual(45);
+  });
+
+  it("parts them along their line when the frame's edge holds them", () => {
+    const tips = [300, 451, 310, 451];
+    spreadTips(tips, 46, 736, 471);
+    expect(
+      Math.hypot(
+        (tips[2] ?? 0) - (tips[0] ?? 0),
+        (tips[3] ?? 0) - (tips[1] ?? 0)
+      )
+    ).toBeGreaterThanOrEqual(45);
+  });
+
   it("leaves labels that are already clear where they are", () => {
     const tips = [100, 100, 200, 100];
     spreadTips(tips, 30, 1000, 640);

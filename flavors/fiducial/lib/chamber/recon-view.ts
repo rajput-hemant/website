@@ -112,8 +112,10 @@ export function tipOf(
 /**
  * Pushes track labels apart so no two print over each other: `tips` holds
  * x, y pairs and is moved in place, never further than the frame. Pairs
- * nearer than `gap` part along the line between them (straight up and down
- * when they sit on one point), over a few rounds. Allocates nothing.
+ * nearer than `gap` part up and down first (two tracks that end side by
+ * side keep their labels off both lines), and along the line between them
+ * only when the frame's edge holds them, over a few rounds. Allocates
+ * nothing.
  */
 export function spreadTips(
   tips: number[] | Float32Array,
@@ -141,9 +143,16 @@ export function spreadTips(
           dy = 1;
           d = 1;
         }
-        const push = (gap - Math.hypot(bx - ax, by - ay)) / 2 + 0.5;
-        const ux = dx / d;
-        const uy = dy / d;
+        // First part them up and down: a label pushed along the line
+        // between two tips that end side by side lands back on its own
+        // track. Only when the frame stops that do they part along it.
+        const vertical = r < Math.ceil(rounds / 2);
+        const push = vertical
+          ? (Math.sqrt(Math.max(0, gap * gap - dx * dx)) - Math.abs(dy)) / 2 +
+            0.5
+          : (gap - Math.hypot(bx - ax, by - ay)) / 2 + 0.5;
+        const ux = vertical ? 0 : dx / d;
+        const uy = vertical ? (dy < 0 ? -1 : 1) : dy / d;
         tips[i * 2] = Math.min(width - m, Math.max(m, ax - ux * push));
         tips[i * 2 + 1] = Math.min(height - m, Math.max(m, ay - uy * push));
         tips[j * 2] = Math.min(width - m, Math.max(m, bx + ux * push));

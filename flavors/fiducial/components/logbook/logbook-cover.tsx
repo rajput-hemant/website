@@ -9,7 +9,10 @@ import { cn } from "@/flavors/fiducial/lib/utils";
  * keeper and the lede), the first leaf the index. The cover is a real
  * leaf in 3D: close it and it swings over the index to show its front;
  * open it and it swings back. It rests open, so the page reads the same
- * without script and with motion off (the swing is then instant).
+ * without script and with motion off (the swing is then instant). The
+ * cover comes first in the document, so on a phone, to a screen reader
+ * and on paper the title leads and the contents follow; wide, the grid
+ * sets the index beside it as the right-hand leaf.
  */
 export function LogbookCover({
   inside,
@@ -32,14 +35,14 @@ export function LogbookCover({
       data-closed={closed ? "" : undefined}
     >
       <div className="fd-book-spread">
-        <div className="fd-book-leaf" inert={closed}>
-          {index}
-        </div>
         <div className="fd-book-cover">
           <div className="fd-book-inside">{inside}</div>
           <div aria-hidden className="fd-book-front">
             {front}
           </div>
+        </div>
+        <div className="fd-book-leaf" inert={closed}>
+          {index}
         </div>
       </div>
       <button
