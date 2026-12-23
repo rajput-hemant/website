@@ -22,6 +22,8 @@ export function createPlateTexture() {
   texture.minFilter = LinearFilter;
   texture.magFilter = LinearFilter;
 
+  const range = document.createRange();
+
   function text(
     g: CanvasRenderingContext2D,
     el: HTMLElement,
@@ -36,7 +38,10 @@ export function createPlateTexture() {
     g.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
     g.letterSpacing = cs.letterSpacing === "normal" ? "0px" : cs.letterSpacing;
     g.fillStyle = cs.color;
-    const box = el.getBoundingClientRect();
+    // The text's own box, not its element's: a title or a readout may sit
+    // in a box wider than it, so its element never moves when it changes.
+    range.selectNodeContents(el);
+    const box = range.getBoundingClientRect();
     const metrics = g.measureText(content);
     const ascent = metrics.fontBoundingBoxAscent;
     const descent = metrics.fontBoundingBoxDescent;

@@ -1,5 +1,5 @@
 import { parseForm, titleFit } from "@/flavors/lens/lib/scene/plate";
-import type { SceneRoute } from "@/flavors/lens/lib/scene/pose";
+import { restPose, type SceneRoute } from "@/flavors/lens/lib/scene/pose";
 import { cn, cssVars } from "@/flavors/lens/lib/utils";
 
 import { clipPolygon, LensDrawing } from "./lens-drawing";
@@ -29,6 +29,8 @@ export function Bench({
   className?: string;
 }) {
   const form = parseForm(plate.form);
+  // Drawn where the live glass rests, so the handover does not jump.
+  const pose = restPose(route, form.twist);
   return (
     <div
       data-scene-slot
@@ -42,7 +44,7 @@ export function Bench({
         aria-hidden
         className="absolute inset-0 transition-opacity duration-(--duration-ui)"
       >
-        <div className="loupe" style={{ clipPath: clipPolygon(form) }}>
+        <div className="loupe" style={{ clipPath: clipPolygon(form, pose) }}>
           <div className="loupe-copy">
             <span className="plate-axis" />
             <span
@@ -53,9 +55,11 @@ export function Bench({
             </span>
           </div>
         </div>
+        <span className="poster-caustic" />
         <LensDrawing
           form={form}
-          className="absolute top-1/2 left-1/2 size-[58cqmin] -translate-1/2 overflow-visible"
+          pose={pose}
+          className="absolute top-1/2 left-1/2 size-[59.16cqmin] -translate-1/2 overflow-visible"
         />
       </div>
       <SceneGate route={route} />

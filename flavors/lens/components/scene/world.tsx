@@ -16,7 +16,10 @@ import {
   aim,
   approach,
   breath,
-  poseFor,
+  cameraDistance,
+  GLASS_FOV,
+  GLASS_SHARE,
+  restPose,
   type Pose,
 } from "@/flavors/lens/lib/scene/pose";
 import { useFrame } from "@react-three/fiber";
@@ -42,11 +45,12 @@ import {
 } from "./glass-material";
 import { createPlateTexture } from "./plate-texture";
 
-const FOV = 26;
-/** The glass's share of the bench's shorter side; the drawn lens uses the same. */
-const SHARE = 0.58;
-/** The glass's outer radius, a little over 1 once it is turned. */
-const RADIUS = 1.04;
+/**
+ * The glass is a reading glass: its form's thickness pressed to this share,
+ * so it magnifies the plate instead of folding it, and its edge still shows
+ * as a band of glass when it turns.
+ */
+const THIN = 0.36;
 /** Seconds a re-form takes. */
 const MORPH_S = 0.95;
 /**
@@ -96,13 +100,14 @@ function createWorld(tier: 1 | 2) {
 
   const glass = createGlassMaterial(tier === 2);
   const lens = new Mesh(geometry, glass.material);
+  lens.scale.z = THIN;
   lens.frustumCulled = false;
   lens.renderOrder = 1;
 
   const shadowGeometry = new PlaneGeometry(2.6, 2.6);
   const shadow = createShadowMaterial();
   const shade = new Mesh(shadowGeometry, shadow.material);
-  shade.position.set(0.32, -0.42, -1.8);
+  shade.position.set(0.55, -0.6, -1.8);
   shade.frustumCulled = false;
 
   const pivot = new Group();
@@ -126,14 +131,19 @@ function createWorld(tier: 1 | 2) {
     shadow.uniforms.uShadow.value.set(
       tokenColor("--color-glass-shadow", "#1a1d22")
     );
-    shadow.uniforms.uOpacity.value =
-      document.documentElement.dataset.theme === "dark" ? 0.55 : 0.1;
+    const dark = document.documentElement.dataset.theme === "dark";
+    shadow.uniforms.uOpacity.value = dark ? 0.55 : 0.16;
+    shadow.uniforms.uCaustic.value.set(
+      tokenColor("--color-glass-key", "#ffffff")
+    );
+    shadow.uniforms.uGlow.value = dark ? 0.85 : 0.75;
   };
 
   /* The current form, the one arriving, and how far along the morph is. */
   let form: Form = indexForm;
   let morph = 1;
   let target = { nC: 1.61503, nd: 1.62004, nF: 1.63208 };
+  let base: Pose = restPose(sceneStore.getState().route, form.twist);
 
   /** Starts a re-form to `next`, baking any morph in flight into `from` first. */
   function reform(next: Form) {
@@ -147,6 +157,7 @@ function createWorld(tier: 1 | 2) {
     toPosition.needsUpdate = true;
     toNormal.needsUpdate = true;
     form = next;
+    base = restPose(sceneStore.getState().route, form.twist);
     morph = motionOn() ? 0 : 1;
     glass.uniforms.uMorph.value = motionOn() ? 0 : 1;
     kick();
@@ -201,7 +212,6 @@ function createWorld(tier: 1 | 2) {
     target = parseGlass(plateEl?.dataset.plateGlass);
   }
 
-  let base: Pose = poseFor(sceneStore.getState().route);
   const goal: Pose = { yaw: 0, pitch: 0, roll: 0 };
   const now: Pose = { ...base };
   const lean = { x: 0, y: 0 };
@@ -234,14 +244,13 @@ function createWorld(tier: 1 | 2) {
     ior.set(nC, nd, nF);
     glass.uniforms.uStrength.value =
       0.3 * (1 + breath(morph < 1 ? morph : 1) * 0.9);
+    shadow.uniforms.uFocus.value = nd;
 
     const px = input.inside ? input.px : 0;
     const py = input.inside ? input.py : 0;
     lean.x = moving ? approach(lean.x, px, 0.06, dt) : px;
     lean.y = moving ? approach(lean.y, py, 0.06, dt) : py;
     aim(base, sceneStore.getState().progress, lean.x, lean.y, goal);
-    goal.yaw += form.twist * 0.9;
-    goal.roll += form.twist * 0.6;
     for (const key of AXES) {
       const next = moving ? approach(now[key], goal[key], 0.09, dt) : goal[key];
       if (next !== now[key]) busy = true;
@@ -252,11 +261,8 @@ function createWorld(tier: 1 | 2) {
 
     const aspect = width / Math.max(1, height);
     const distance =
-      RADIUS /
-      SHARE /
-      Math.tan(((FOV / 2) * Math.PI) / 180) /
-      Math.min(1, aspect);
-    camera.fov = FOV;
+      cameraDistance(GLASS_SHARE, GLASS_FOV) / Math.min(1, aspect);
+    camera.fov = GLASS_FOV;
     camera.aspect = aspect;
     camera.position.set(0, 0, distance);
     camera.lookAt(0, 0, 0);
@@ -273,7 +279,7 @@ function createWorld(tier: 1 | 2) {
     });
     const offStore = sceneStore.subscribe((state, prev) => {
       if (state.route !== prev.route) {
-        base = poseFor(state.route);
+        base = restPose(state.route, form.twist);
         kick();
       }
       if (state.tier !== prev.tier && state.tier > 0) {

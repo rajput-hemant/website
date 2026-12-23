@@ -1,17 +1,36 @@
 import * as React from "react";
 import type { Form } from "@/flavors/lens/lib/optics";
 import { outline } from "@/flavors/lens/lib/scene/form-geometry";
+import {
+  cameraDistance,
+  GLASS_FOV,
+  GLASS_SHARE,
+  project,
+  type Pose,
+} from "@/flavors/lens/lib/scene/pose";
 
 const STEPS = 120;
 const f = (n: number) => n.toFixed(4);
+const DISTANCE = cameraDistance(GLASS_SHARE, GLASS_FOV);
 
-/** The front face's outline as points on a unit circle's box, +y up. */
-export function outlinePoints(form: Form, scale = 1): [number, number][] {
-  const turn = form.twist * 0.5;
+/**
+ * The outline as points in a unit circle's box, +y up. Face on (no `pose`)
+ * it is the front face, turned by half the twist; at a `pose` it is the
+ * glass's girdle turned and seen the way the scene sees it, so the drawn
+ * poster has the live glass's silhouette.
+ */
+export function outlinePoints(
+  form: Form,
+  scale = 1,
+  pose?: Pose
+): [number, number][] {
+  const turn = pose ? 0 : form.twist * 0.5;
   return Array.from({ length: STEPS }, (_, i) => {
     const theta = (i / STEPS) * Math.PI * 2;
     const r = outline(theta - turn, form.sides, form.round) * scale;
-    return [Math.cos(theta) * r, Math.sin(theta) * r];
+    const x = Math.cos(theta) * r;
+    const y = Math.sin(theta) * r;
+    return pose ? project(x, y, 0, pose, DISTANCE, [0, 0]) : [x, y];
   });
 }
 
@@ -20,8 +39,8 @@ const pathOf = (points: [number, number][]) =>
   points.map(([x, y], i) => `${i ? "L" : "M"}${f(x)} ${f(-y)}`).join("") + "Z";
 
 /** The outline as a CSS `polygon()` in percent of a square box. */
-export function clipPolygon(form: Form): string {
-  return `polygon(${outlinePoints(form)
+export function clipPolygon(form: Form, pose?: Pose): string {
+  return `polygon(${outlinePoints(form, 1, pose)
     .map(([x, y]) => `${f(50 + x * 50)}% ${f(50 - y * 50)}%`)
     .join(", ")})`;
 }
@@ -35,19 +54,27 @@ export function clipPolygon(form: Form): string {
  */
 export function LensDrawing({
   form,
+  pose,
   className,
 }: {
   form: Form;
+  /** Draw it turned to this pose (the bench's poster); face on without. */
+  pose?: Pose;
   className?: string;
 }) {
   const id = React.useId();
-  const outer = outlinePoints(form);
-  const inner = outlinePoints(form, 0.84);
-  const corners: [number, number][] =
+  const outer = outlinePoints(form, 1, pose);
+  const inner = outlinePoints(form, 0.84, pose);
+  const at = (x: number, y: number): [number, number] =>
+    pose ? project(x, y, 0, pose, DISTANCE, [0, 0]) : [x, y];
+  const turn = pose ? 0 : form.twist * 0.5;
+  const corners: [[number, number], [number, number]][] =
     form.sides >= 3
       ? Array.from({ length: form.sides }, (_, i) => {
-          const theta = (i / form.sides) * Math.PI * 2 + form.twist * 0.5;
-          return [Math.cos(theta), Math.sin(theta)];
+          const theta = (i / form.sides) * Math.PI * 2 + turn;
+          const x = Math.cos(theta);
+          const y = Math.sin(theta);
+          return [at(x * 0.84, y * 0.84), at(x, y)];
         })
       : [];
   return (
@@ -102,13 +129,13 @@ export function LensDrawing({
         strokeOpacity="0.18"
         strokeWidth="0.006"
       />
-      {corners.map(([x, y]) => (
+      {corners.map(([[x1, y1], [x2, y2]]) => (
         <line
-          key={`${f(x)}${f(y)}`}
-          x1={f(x * 0.84)}
-          y1={f(-y * 0.84)}
-          x2={f(x)}
-          y2={f(-y)}
+          key={`${f(x2)}${f(y2)}`}
+          x1={f(x1)}
+          y1={f(-y1)}
+          x2={f(x2)}
+          y2={f(-y2)}
           style={{ stroke: "var(--color-glass-edge)" }}
           strokeOpacity="0.2"
           strokeWidth="0.006"

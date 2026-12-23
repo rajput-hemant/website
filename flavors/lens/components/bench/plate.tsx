@@ -34,28 +34,40 @@ export function Plate({
     >
       <span className="plate-axis" data-plate-rule />
       <span className="plate-scale" data-plate-scale />
-      <div className="flex items-start justify-between gap-4">
-        <span data-plate-text className="micro">
+      {/* Every text box spans its share of the plate, and each is keyed to
+          the plate shown, so swapping a plate in mounts new words rather
+          than moving old ones: no layout shift. */}
+      <div className="grid grid-cols-2 items-start gap-4">
+        <span key={`${view.id}-kicker`} data-plate-text className="micro">
           {view.kicker}
         </span>
-        <span data-plate-text className="micro normal-case">
+        <span
+          key={`${view.id}-readout`}
+          data-plate-text
+          className="text-right micro normal-case"
+        >
           {view.readout}
         </span>
       </div>
-      <div className="grid place-items-center">
+      <div className="flex items-center">
         <span
+          key={`${view.id}-title`}
           data-plate-text
           style={cssVars({ "--fit": String(titleFit(view.title)) })}
-          className="plate-title"
+          className="plate-title flex w-full items-center justify-center self-stretch"
         >
           {view.title}
         </span>
       </div>
-      <div className="flex items-end justify-between gap-4">
-        <span data-plate-text className="micro">
+      <div className="grid grid-cols-2 items-end gap-4">
+        <span key={`${view.id}-left`} data-plate-text className="micro">
           {view.left}
         </span>
-        <span data-plate-text className="micro">
+        <span
+          key={`${view.id}-right`}
+          data-plate-text
+          className="text-right micro"
+        >
           {view.right}
         </span>
       </div>

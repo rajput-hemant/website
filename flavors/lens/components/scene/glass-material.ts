@@ -42,6 +42,8 @@ uniform vec3 uIor;
 /* How far colour bands spread past the glass's real dispersion. */
 uniform float uSpread;
 uniform float uStrength;
+/* The magnification across the glass's face. */
+uniform float uMag;
 uniform vec3 uGround;
 uniform vec3 uFloor;
 uniform vec3 uSky;
@@ -59,7 +61,7 @@ vec3 plate(vec2 uv) {
 
 vec2 bend(vec3 v, vec3 n, float ior) {
   vec3 r = refract(v, n, 1.0 / ior);
-  return (r.xy - v.xy) * uStrength;
+  return r.xy - v.xy;
 }
 
 vec3 studio(vec3 d) {
@@ -75,33 +77,39 @@ void main() {
   vec3 v = normalize(vView);
   float facing = clamp(dot(n, -v), 0.0, 1.0);
   float nd = uIor.y;
-  /* A thick lens magnifies what is behind it, denser glass more: read the
-     plate nearer the glass's centre where the glass faces the eye. */
+  /* A reading glass: across its face it magnifies the plate evenly about
+     its centre (by uMag, the drawn poster's own scale), so letters stay
+     letters. Only toward the rim, where the surface turns away, does the
+     light bend hard and part into colour. */
+  float face = smoothstep(0.3, 0.78, facing);
+  float edge = 1.0 - face;
   vec2 centre = vCenter.xy / vCenter.w * 0.5 + 0.5;
   vec2 uv = vClip.xy / vClip.w * 0.5 + 0.5;
-  uv = centre + (uv - centre) / (1.0 + (nd - 1.0) * 0.75 * facing);
+  uv = centre + (uv - centre) / mix(1.0, uMag, face);
+  float strength = uStrength * edge * edge;
+  float spread = uSpread * edge;
 
 #ifdef SPECTRAL
   vec3 color = vec3(0.0);
   vec3 total = vec3(0.0);
   for (int i = 0; i < 7; i++) {
     float t = float(i) / 6.0;
-    float ior = nd + (mix(uIor.z, uIor.x, t) - nd) * uSpread;
+    float ior = nd + (mix(uIor.z, uIor.x, t) - nd) * spread;
     vec3 w = vec3(
       smoothstep(0.3, 0.9, t),
       1.0 - abs(t - 0.5) * 1.8,
       1.0 - smoothstep(0.1, 0.7, t)
     );
     w = max(w, vec3(0.0));
-    color += plate(uv + bend(v, n, ior)) * w;
+    color += plate(uv + bend(v, n, ior) * strength) * w;
     total += w;
   }
   color /= max(total, vec3(1e-3));
 #else
   vec3 color = vec3(
-    plate(uv + bend(v, n, nd + (uIor.x - nd) * uSpread)).r,
-    plate(uv + bend(v, n, nd)).g,
-    plate(uv + bend(v, n, nd + (uIor.z - nd) * uSpread)).b
+    plate(uv + bend(v, n, nd + (uIor.x - nd) * spread) * strength).r,
+    plate(uv + bend(v, n, nd) * strength).g,
+    plate(uv + bend(v, n, nd + (uIor.z - nd) * spread) * strength).b
   );
 #endif
 
@@ -129,12 +137,16 @@ export type GlassUniforms = {
   uIor: { value: Vector3 };
   uSpread: { value: number };
   uStrength: { value: number };
+  uMag: { value: number };
   uGround: { value: Color };
   uFloor: { value: Color };
   uSky: { value: Color };
   uKey: { value: Color };
   uTint: { value: Color };
 };
+
+/** How much the glass magnifies across its face; the drawn loupe scales its copy the same. */
+export const GLASS_MAG = 1.24;
 
 export function createGlassMaterial(spectral: boolean) {
   const uniforms: GlassUniforms = {
@@ -143,6 +155,7 @@ export function createGlassMaterial(spectral: boolean) {
     uIor: { value: new Vector3(1.615, 1.62, 1.632) },
     uSpread: { value: 4 },
     uStrength: { value: 0.32 },
+    uMag: { value: GLASS_MAG },
     uGround: { value: new Color() },
     uFloor: { value: new Color() },
     uSky: { value: new Color() },
@@ -177,21 +190,45 @@ void main() {
 
 const shadowFragment = /* glsl */ `
 uniform vec3 uShadow;
+uniform vec3 uCaustic;
 uniform float uOpacity;
+uniform float uGlow;
+/* The glass's index at the d line: denser glass gathers the light tighter. */
+uniform float uFocus;
 varying vec2 vUv;
 void main() {
-  float d = length((vUv - 0.5) * vec2(2.0, 2.6));
-  float a = (1.0 - smoothstep(0.15, 1.0, d)) * uOpacity;
-  gl_FragColor = vec4(uShadow, a);
+  vec2 p = (vUv - 0.5) * vec2(2.0, 2.6);
+  float d = length(p);
+  float shade = (1.0 - smoothstep(0.15, 1.0, d)) * uOpacity;
+  /* The caustic: the light the glass gathers, a bright core inside its
+     shadow with a red rim outside a violet one, as a real lens throws it.
+     Its size follows the glass: f is about 1 / (n - 1). */
+  float r = 0.07 / max(uFocus - 1.0, 0.2);
+  vec2 c = p - vec2(0.45, -0.12);
+  float core = exp(-dot(c, c) / (r * r * 0.18));
+  float ring = length(c);
+  float red = exp(-pow((ring - r * 0.95) / (r * 0.16), 2.0));
+  float violet = exp(-pow((ring - r * 0.78) / (r * 0.14), 2.0));
+  vec3 light = uCaustic * core + vec3(1.0, 0.35, 0.25) * red * 0.5
+    + vec3(0.45, 0.35, 1.0) * violet * 0.5;
+  float glow = clamp((core + (red + violet) * 0.35) * uGlow, 0.0, 1.0);
+  vec3 color = mix(uShadow, light / max(core + (red + violet) * 0.5, 1e-3), glow);
+  gl_FragColor = vec4(color, max(shade * (1.0 - glow), glow * 0.75));
   #include <colorspace_fragment>
 }
 `;
 
-/** The soft shadow the glass lays on the plate, below and to the right of it. */
+/**
+ * What the glass lays on the plate, below and to the right of it: a soft
+ * shadow, and inside it the caustic, the light it brings to a focus.
+ */
 export function createShadowMaterial() {
   const uniforms = {
     uShadow: { value: new Color() },
+    uCaustic: { value: new Color() },
     uOpacity: { value: 0.12 },
+    uGlow: { value: 0.5 },
+    uFocus: { value: 1.62 },
   };
   const material = new ShaderMaterial({
     uniforms,
