@@ -23,13 +23,18 @@ function fire(
   x: number,
   y: number,
   pointerType = "mouse",
-  id = 1
+  id = 1,
+  target: EventTarget = host,
+  buttons = type === "pointerup" ? 0 : 1
 ) {
-  host.dispatchEvent(
+  // A real pointer event bubbles to the window, where the release is heard.
+  target.dispatchEvent(
     new PointerEvent(type, {
+      bubbles: true,
       clientX: x,
       clientY: y,
       button: 0,
+      buttons,
       pointerId: id,
       pointerType,
     })
@@ -37,6 +42,37 @@ function fire(
 }
 
 describe("the stylus", () => {
+  it("lifts when a press is released off the bath: a hover then never combs", () => {
+    fire("pointerdown", 100, 50);
+    fire("pointermove", 150, 50);
+    fire("pointerup", 400, 300, "mouse", 1, document.body);
+    expect(stylus.drop).toBe(false);
+    stylus.stroke = false;
+    fire("pointermove", 120, 50, "mouse", 1, host, 0);
+    fire("pointermove", 140, 50, "mouse", 1, host, 0);
+    expect(stylus.comb).toBe(false);
+  });
+
+  it("drops nothing when a press without a move is released off the bath", () => {
+    fire("pointerdown", 100, 50, "touch");
+    fire("pointerup", 400, 300, "touch", 1, document.body);
+    expect(stylus.drop).toBe(false);
+  });
+
+  it("ends a press whose release went unseen at the next buttonless move", () => {
+    fire("pointerdown", 100, 50);
+    fire("pointermove", 130, 50, "mouse", 1, host, 0);
+    fire("pointermove", 160, 50, "mouse", 1, host, 0);
+    expect(stylus.comb).toBe(false);
+  });
+
+  it("is never selected or dragged away as an image", () => {
+    expect(host.style.userSelect).toBe("none");
+    const drag = new Event("dragstart", { cancelable: true });
+    host.dispatchEvent(drag);
+    expect(drag.defaultPrevented).toBe(true);
+  });
+
   it("lets the page scroll vertically on touch", () => {
     expect(host.style.touchAction).toBe("pan-y");
   });

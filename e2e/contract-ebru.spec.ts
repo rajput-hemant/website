@@ -1,10 +1,163 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 import { editionContract } from "./support/edition-contract";
 import { editionFromTestInfo, gotoSettled } from "./support/site";
 
 // The showcase contract, on the shared ProjectList the fan is built from.
 editionContract("ebru", { listSelector: "[data-project-list]" });
+
+/** A real touch drag (touchstart, moves, touchend), as a finger sends it. */
+async function touchDrag(
+  page: Page,
+  from: { x: number; y: number },
+  to: { x: number; y: number },
+  steps = 8
+) {
+  const cdp = await page.context().newCDPSession(page);
+  const point = (x: number, y: number) => [{ x, y, id: 1 }];
+  await cdp.send("Input.dispatchTouchEvent", {
+    type: "touchStart",
+    touchPoints: point(from.x, from.y),
+  });
+  for (let i = 1; i <= steps; i++) {
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchMove",
+      touchPoints: point(
+        from.x + ((to.x - from.x) * i) / steps,
+        from.y + ((to.y - from.y) * i) / steps
+      ),
+    });
+  }
+  await cdp.send("Input.dispatchTouchEvent", {
+    type: "touchEnd",
+    touchPoints: [],
+  });
+  await cdp.detach();
+}
+
+/** Every ink's outline in the dish, to see whether anything combed it. */
+const inkPaths = (page: Page, scope: string) =>
+  page
+    .locator(`${scope} [data-dish-inks] path`)
+    .evaluateAll((paths) => paths.map((p) => p.getAttribute("d")).join("|"));
+
+test.describe("Ebru: the pointer rules", () => {
+  test.beforeEach(({}, testInfo) => {
+    test.skip(editionFromTestInfo(testInfo) !== "ebru", "Ebru only");
+  });
+
+  test("a tap on the dish after a touch comb still drops ink", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, "Touch only");
+    await gotoSettled(page, "/about");
+    const dish = page.locator(".eb-pots-dish .eb-dish");
+    await expect(dish).toHaveAttribute("data-dish-live", "");
+    const svg = dish.locator("svg[data-dish]");
+    await svg.scrollIntoViewIfNeeded();
+    const box = await svg.boundingBox();
+    if (!box) throw new Error("no dish");
+    const inks = dish.locator("[data-dish-inks] path");
+    const y = box.y + box.height / 2;
+    await touchDrag(
+      page,
+      { x: box.x + box.width * 0.2, y },
+      { x: box.x + box.width * 0.8, y }
+    );
+    await expect(dish.getByRole("status")).toContainText("1 pass of the comb");
+    const before = await inks.count();
+    await page.touchscreen.tap(box.x + box.width * 0.5, y);
+    await expect(inks).toHaveCount(before + 1);
+  });
+
+  test("a press on the dish released off it leaves it: a hover then combs nothing", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "Mouse only");
+    await gotoSettled(page, "/about");
+    const dish = page.locator(".eb-pots-dish .eb-dish");
+    await expect(dish).toHaveAttribute("data-dish-live", "");
+    const svg = dish.locator("svg[data-dish]");
+    await svg.scrollIntoViewIfNeeded();
+    const box = await svg.boundingBox();
+    if (!box) throw new Error("no dish");
+    const inks = dish.locator("[data-dish-inks] path");
+    const count = await inks.count();
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height / 2;
+    // Press, leave the dish before any move, release far off it.
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x, box.y - 120, { steps: 4 });
+    await page.mouse.up();
+    const settled = await inkPaths(page, ".eb-pots-dish");
+    // Back over the dish with no button held.
+    for (let i = 0; i <= 8; i++) {
+      await page.mouse.move(box.x + box.width * (0.2 + i * 0.075), y);
+    }
+    await page.waitForTimeout(300);
+    expect(await inkPaths(page, ".eb-pots-dish")).toBe(settled);
+    await expect(inks).toHaveCount(count);
+    expect(await page.evaluate(() => getSelection()?.toString() ?? "")).toBe(
+      ""
+    );
+  });
+
+  test("a tap on a blade after a touch spread still pulls it free", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, "Touch only");
+    await gotoSettled(page, "/projects");
+    const fan = page.locator("[data-eb-fan]");
+    await expect(fan).toHaveAttribute("data-fan-live", "");
+    const range = page.getByRole("slider", { name: "Spread the fan" });
+    const before = Number(await range.inputValue());
+    const box = await fan.boundingBox();
+    if (!box) throw new Error("no fan");
+    const y = box.y + box.height * 0.8;
+    await touchDrag(
+      page,
+      { x: box.x + box.width * 0.75, y },
+      { x: box.x + box.width * 0.3, y }
+    );
+    await expect
+      .poll(async () => Number(await range.inputValue()))
+      .not.toBe(before);
+    const blade = fan.locator(".eb-blade").last();
+    await blade.locator("[data-project-link]").tap();
+    await expect(blade).toHaveAttribute("data-pulled", "");
+    expect(new URL(page.url()).pathname).toBe("/projects");
+  });
+
+  test("a press on the fan released off it ends the spread: a hover then moves nothing", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "Mouse only");
+    await gotoSettled(page, "/projects");
+    const fan = page.locator("[data-eb-fan]");
+    await expect(fan).toHaveAttribute("data-fan-live", "");
+    const range = page.getByRole("slider", { name: "Spread the fan" });
+    const box = await fan.boundingBox();
+    if (!box) throw new Error("no fan");
+    const x = box.x + box.width * 0.5;
+    const y = box.y + box.height * 0.6;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x, box.y - 60, { steps: 3 });
+    await page.mouse.up();
+    const after = await range.inputValue();
+    for (let i = 0; i <= 8; i++) {
+      await page.mouse.move(box.x + box.width * (0.1 + i * 0.1), y);
+    }
+    await page.waitForTimeout(300);
+    expect(await range.inputValue()).toBe(after);
+    expect(new URL(page.url()).pathname).toBe("/projects");
+  });
+});
 
 test.describe("Ebru: the rack, the fan and the recipe", () => {
   test.beforeEach(({}, testInfo) => {

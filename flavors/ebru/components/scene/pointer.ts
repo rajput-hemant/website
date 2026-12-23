@@ -104,6 +104,8 @@ export function bindStylus(host: HTMLElement): () => void {
       stylus.py = at.v;
       stylus.inside = true;
     }
+    // A mouse moving with no button held was released somewhere unseen.
+    if (press && !press.touch && e.buttons === 0) cancel();
     if (press && press.id === e.pointerId) {
       const dx = e.clientX - press.x;
       const dy = e.clientY - press.y;
@@ -121,6 +123,10 @@ export function bindStylus(host: HTMLElement): () => void {
   };
   const down = (e: PointerEvent) => {
     if (e.button !== 0) return;
+    // The release can land off the bath: the window hears it and lifts
+    // the stylus, so a hover afterwards never combs.
+    window.addEventListener("pointerup", up, { passive: true });
+    window.addEventListener("pointercancel", cancel, { passive: true });
     press = {
       id: e.pointerId,
       x: e.clientX,
@@ -130,9 +136,15 @@ export function bindStylus(host: HTMLElement): () => void {
       drawing: false,
     };
   };
-  const up = (e: PointerEvent) => {
+  const lift = () => {
+    window.removeEventListener("pointerup", up);
+    window.removeEventListener("pointercancel", cancel);
+  };
+  function up(e: PointerEvent) {
     if (!press || press.id !== e.pointerId) return;
-    if (!press.moved) {
+    lift();
+    const onBath = e.target instanceof Node && host.contains(e.target);
+    if (!press.moved && onBath) {
       local(e);
       stylus.dx = at.u;
       stylus.dy = at.v;
@@ -141,11 +153,14 @@ export function bindStylus(host: HTMLElement): () => void {
     }
     press = null;
     lastX = Number.NaN;
-  };
-  const cancel = () => {
+  }
+  function cancel() {
+    lift();
     press = null;
     lastX = Number.NaN;
-  };
+  }
+  // The bath is drawn on, never selected or dragged away as an image.
+  const noDrag = (e: DragEvent) => e.preventDefault();
   const leave = (e: PointerEvent) => {
     if (!isTouch(e)) {
       stylus.inside = false;
@@ -158,18 +173,21 @@ export function bindStylus(host: HTMLElement): () => void {
   };
 
   host.style.touchAction = "pan-y";
+  host.style.userSelect = "none";
+  host.style.webkitUserSelect = "none";
   host.addEventListener("pointermove", move, { passive: true });
   host.addEventListener("pointerdown", down, { passive: true });
-  host.addEventListener("pointerup", up, { passive: true });
-  host.addEventListener("pointercancel", cancel, { passive: true });
   host.addEventListener("pointerleave", leave, { passive: true });
+  host.addEventListener("dragstart", noDrag);
   return () => {
     host.removeEventListener("pointermove", move);
     host.removeEventListener("pointerdown", down);
-    host.removeEventListener("pointerup", up);
-    host.removeEventListener("pointercancel", cancel);
     host.removeEventListener("pointerleave", leave);
+    host.removeEventListener("dragstart", noDrag);
+    lift();
     host.style.touchAction = "";
+    host.style.userSelect = "";
+    host.style.webkitUserSelect = "";
     stylus.stroke = false;
     stylus.drop = false;
     stylus.inside = false;

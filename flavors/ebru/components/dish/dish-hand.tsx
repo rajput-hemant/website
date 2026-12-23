@@ -199,16 +199,25 @@ export function DishHand({
       sx = e.clientX;
       sy = e.clientY;
       last = at;
+      // The release can land off the dish before any move captured the
+      // pointer: the window hears it, so the gesture always ends.
+      window.addEventListener("pointerup", up);
+      window.addEventListener("pointercancel", up);
     };
     const move = (e: PointerEvent) => {
       if (e.pointerId !== id) return;
+      // A mouse with no button held has been released somewhere unseen.
+      if (!touch && e.buttons === 0) {
+        end();
+        return;
+      }
       const dx = e.clientX - sx;
       const dy = e.clientY - sy;
       if (!dragging) {
         if (Math.hypot(dx, dy) < (touch ? 8 : 4)) return;
         // A finger moving up or down is the page's scroll.
         if (touch && Math.abs(dy) > Math.abs(dx)) {
-          id = -1;
+          end();
           return;
         }
         dragging = true;
@@ -228,24 +237,36 @@ export function DishHand({
       dirty = true;
       wake();
     };
-    const up = (e: PointerEvent) => {
-      if (e.pointerId !== id) return;
+    function end() {
       id = -1;
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
+    }
+    function up(e: PointerEvent) {
+      if (e.pointerId !== id) return;
+      end();
       if (dragging || e.type !== "pointerup") return;
+      // A tap drops ink only where it lifts on the dish.
+      if (!(e.target instanceof Node) || !svg?.contains(e.target)) return;
       const at = toDish(e);
       if (at) dropAt(at[0], at[1]);
-    };
+    }
+    // The ink is combed, never selected or dragged away as an image.
+    const noDrag = (e: DragEvent) => e.preventDefault();
+    svg.style.userSelect = "none";
+    svg.style.webkitUserSelect = "none";
     svg.addEventListener("pointerdown", down);
     svg.addEventListener("pointermove", move);
-    svg.addEventListener("pointerup", up);
-    svg.addEventListener("pointercancel", up);
+    svg.addEventListener("dragstart", noDrag);
     return () => {
       if (frame) cancelAnimationFrame(frame);
       svg.removeEventListener("pointerdown", down);
       svg.removeEventListener("pointermove", move);
-      svg.removeEventListener("pointerup", up);
-      svg.removeEventListener("pointercancel", up);
+      svg.removeEventListener("dragstart", noDrag);
+      end();
       svg.style.touchAction = "";
+      svg.style.userSelect = "";
+      svg.style.webkitUserSelect = "";
       delete root.dataset.dishLive;
       api.current = null;
     };
