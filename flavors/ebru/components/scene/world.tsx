@@ -8,6 +8,7 @@ import { useFrame } from "@react-three/fiber";
 
 import { SceneMonitor } from "@/components/semantic/scene/scene-monitor";
 
+import { drawLift } from "../lift/lift-bus";
 import { createBathWorld } from "./bath-world";
 
 /**
@@ -31,6 +32,9 @@ export function World() {
       delta,
       state.gl
     );
+    // The lifted sheet on a project page is drawn by this session too,
+    // before the bath (which then covers the whole canvas).
+    drawLift(state.gl, delta);
     const pull = world.takeCapture();
     const keep = world.takeKeep();
     if (!pull && !keep) return;

@@ -38,14 +38,18 @@ export function BathPoster({
   pulls,
   focus,
   crops,
-  preview,
 }: {
   pulls: readonly string[];
   focus: number;
-  /** Each frame shape the stage takes, with the classes that show it. */
-  crops: readonly { crop: CropName; className?: string }[];
-  /** The page's own sheet, pulled small on the server. */
-  preview?: string | undefined;
+  /**
+   * Each frame shape the stage takes, with the classes that show it and
+   * the page's own sheet pulled small for it on the server.
+   */
+  crops: readonly {
+    crop: CropName;
+    className?: string;
+    preview?: string | undefined;
+  }[];
 }) {
   const hovered = React.useSyncExternalStore(subscribe, pageHover, serverHover);
   const shown = hovered >= 0 && hovered < pulls.length ? hovered : focus;
@@ -56,12 +60,13 @@ export function BathPoster({
   const pull = shown === focus && limit >= 0 ? upTo(own, limit) : own;
   return (
     <>
-      {crops.map(({ crop, className }) => (
+      {crops.map(({ crop, className, preview }) => (
         <SheetCanvas
           key={crop}
           pull={pull}
           crop={crop}
           preview={shown === focus && limit < 0 ? preview : undefined}
+          covered
           className={cn("absolute inset-0", className)}
         />
       ))}

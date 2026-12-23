@@ -38,12 +38,20 @@ export function SheetCanvas({
   crop,
   preview,
   className,
+  covered = false,
 }: {
   pull: string;
   crop: CropName;
   /** A data URL of the same sheet pulled small. */
   preview?: string | undefined;
   className?: string;
+  /**
+   * The bath's poster: while the live bath lies over it (`data-eb-bath`
+   * on the root) it is not pulled at all, which spares a slow GPU the
+   * largest sheet on the page; it is pulled if the bath goes, and for
+   * paper.
+   */
+  covered?: boolean;
 }) {
   const ref = React.useRef<HTMLCanvasElement>(null);
   React.useEffect(() => {
@@ -54,9 +62,12 @@ export function SheetCanvas({
     let near = false;
     let gone = false;
     unpulled.set(canvas, { pull, crop });
+    const bathOver = () =>
+      covered && document.documentElement.dataset.ebBath !== undefined;
     const queue = () => {
       const width = canvas.offsetWidth;
       if (!width || (painted && width < painted * 1.25)) return;
+      if (bathOver()) return;
       painted = width;
       unpulled.delete(canvas);
       void loadPainter().then((p) => {
@@ -77,14 +88,32 @@ export function SheetCanvas({
     });
     seen.observe(canvas);
     sized.observe(canvas);
+    // The live bath arrived over a poster not yet pulled: it is left for
+    // paper; the bath gone, it is pulled after all.
+    const bath = covered
+      ? new MutationObserver(() => {
+          if (bathOver()) {
+            // Already pulled ("gpu" or "script"): nothing to spare.
+            const done = canvas.dataset.pulled;
+            if (done === "gpu" || done === "script") return;
+            painted = 0;
+            unpulled.set(canvas, { pull, crop });
+            void painter?.then((p) => p.dequeue(canvas));
+          } else if (near) queue();
+        })
+      : null;
+    bath?.observe(document.documentElement, {
+      attributeFilter: ["data-eb-bath"],
+    });
     return () => {
       gone = true;
+      bath?.disconnect();
       unpulled.delete(canvas);
       seen.disconnect();
       sized.disconnect();
       void painter?.then((p) => p.dequeue(canvas));
     };
-  }, [pull, crop]);
+  }, [pull, crop, covered]);
   return (
     <span
       aria-hidden

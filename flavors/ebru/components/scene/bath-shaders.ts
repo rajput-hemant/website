@@ -100,6 +100,60 @@ void main() {
 }
 `;
 
+/**
+ * The dye carried by the flow. A bilinear look-up at every step blurs the
+ * ink a little each frame, and a worked bath soon loses its hairlines, so
+ * the dye is read through a Catmull-Rom cubic (five bilinear taps, its
+ * corners left out) and the result is held within the four texels round
+ * the point it came from, so the cubic's sharpening never rings past the
+ * inks that were there. At rest (no flow) it reads each texel exactly.
+ */
+export const ADVECT_DYE = /* glsl */ `
+uniform sampler2D uVelocity;
+uniform sampler2D uSource;
+uniform vec2 uTexel;
+uniform float uDt;
+uniform float uAspect;
+varying vec2 vUv;
+vec4 cubic(vec2 uv) {
+  vec2 pos = uv / uTexel;
+  vec2 c = floor(pos - 0.5) + 0.5;
+  vec2 f = pos - c;
+  vec2 w0 = f * (-0.5 + f * (1.0 - 0.5 * f));
+  vec2 w1 = 1.0 + f * f * (-2.5 + 1.5 * f);
+  vec2 w2 = f * (0.5 + f * (2.0 - 1.5 * f));
+  vec2 w3 = f * f * (-0.5 + 0.5 * f);
+  vec2 w12 = w1 + w2;
+  vec2 t0 = (c - 1.0) * uTexel;
+  vec2 t3 = (c + 2.0) * uTexel;
+  vec2 t12 = (c + w2 / w12) * uTexel;
+  float a = w12.x * w0.y;
+  float b = w0.x * w12.y;
+  float m = w12.x * w12.y;
+  float d = w3.x * w12.y;
+  float e = w12.x * w3.y;
+  vec4 s = texture2D(uSource, vec2(t12.x, t0.y)) * a
+    + texture2D(uSource, vec2(t0.x, t12.y)) * b
+    + texture2D(uSource, t12) * m
+    + texture2D(uSource, vec2(t3.x, t12.y)) * d
+    + texture2D(uSource, vec2(t12.x, t3.y)) * e;
+  return s / (a + b + m + d + e);
+}
+void main() {
+  vec2 v = texture2D(uVelocity, vUv).xy;
+  vec2 from = vUv - v * uDt / vec2(uAspect, 1.0);
+  vec2 base = (floor(from / uTexel - 0.5) + 0.5) * uTexel;
+  vec4 p = texture2D(uSource, base);
+  vec4 q = texture2D(uSource, base + vec2(uTexel.x, 0.0));
+  vec4 r = texture2D(uSource, base + vec2(0.0, uTexel.y));
+  vec4 t = texture2D(uSource, base + uTexel);
+  vec4 lo = min(min(p, q), min(r, t));
+  vec4 hi = max(max(p, q), max(r, t));
+  gl_FragColor = clamp(cubic(from), lo, hi);
+  #include <colorspace_fragment>
+}
+`;
+
 export const DIVERGENCE = /* glsl */ `
 uniform sampler2D uVelocity;
 uniform vec2 uTexel;

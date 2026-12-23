@@ -22,23 +22,32 @@ const page = sitePage("/now");
 const SUMI = [PIGMENTS.black, PIGMENTS.indigo, PIGMENTS.bole];
 const CLEAR = "#e7e0d0";
 
+/** The board's own units: a wide dish of size, a third as deep as wide. */
+const BOARD_W = 1200;
+/** How far the outermost sets float from the dish's ends. */
+const EDGE = 60;
+const BOARD_H = 400;
+
 /**
  * The board as the bench leaves it: floated rings, one set for each thing
- * in hand and a few more, along the strip; ink and clear size by turns at
- * each, so the rings stand apart as suminagashi's do.
+ * in hand and a few more, along the dish; ink and clear size by turns at
+ * each, so the rings stand apart as suminagashi's do. They float high and
+ * low by turns, leaving clear size between for the reader's own drops.
  */
 function boardDrops(items: number): DishDrop[] {
   const sets = Math.max(7, items * 2 + 1);
   const drops: DishDrop[] = [];
   for (let k = 0; k < sets; k++) {
-    const x = (1200 / sets) * (k + 0.5) + (k % 2 ? 22 : -22);
-    const y = k % 2 ? 112 : 64;
-    for (let ring = 0; ring < 10; ring++) {
+    // Kept a ring's width in from the walls, so no set is cut by the dish.
+    const inner = BOARD_W - 2 * EDGE;
+    const x = EDGE + (inner / sets) * (k + 0.5) + (k % 2 ? 22 : -22);
+    const y = BOARD_H * (k % 2 ? 0.64 : 0.36);
+    for (let ring = 0; ring < 12; ring++) {
       const ink = SUMI[(k + (ring >> 1)) % SUMI.length] ?? PIGMENTS.black;
       drops.push({
         x,
         y,
-        r: ring % 2 ? 11 : 15,
+        r: ring % 2 ? 13 : 18,
         hex: ring % 2 ? CLEAR : ink.hex,
       });
     }
@@ -51,8 +60,8 @@ export function generateMetadata(): Promise<Metadata> {
 }
 
 /**
- * Now as the bench: what is in hand is a row of tickets pinned along a
- * marbled board, and the log is the bench book, a ledger kept by year with
+ * Now as the bench: a marbled board of size the width of the bench, and
+ * what is in hand a row of tickets pinned along its lower edge, and the log is the bench book, a ledger kept by year with
  * its years as thumb tabs down the margin.
  */
 export default async function NowPage() {
@@ -95,8 +104,8 @@ export default async function NowPage() {
             ))}
           </ol>
           <TestDish
-            w={1200}
-            h={200}
+            w={BOARD_W}
+            h={BOARD_H}
             shape="board"
             drops={boardDrops(now.items.length)}
             pots={SUMI}

@@ -311,9 +311,18 @@ test.describe("Ebru: the rack, the fan and the recipe", () => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await gotoSettled(page, "/projects/calculator");
     await expect(page.locator(".eb-step")).toHaveCount(5);
+    // No live bench: the sheet is pulled as the book keeps it, from the
+    // painted plate, so the reader can still take one away.
     await expect(
-      page.getByRole("button", { name: "Pull the sheet" })
+      page.locator(".eb-live-only").getByRole("button", {
+        name: "Pull the sheet",
+      })
     ).toBeHidden();
+    await expect(
+      page.locator(".eb-still-only").getByRole("button", {
+        name: "Pull the sheet",
+      })
+    ).toBeVisible();
   });
 
   test("the resume never shows a local address", async ({ page }) => {

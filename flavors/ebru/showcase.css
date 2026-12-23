@@ -808,6 +808,7 @@
     position: relative;
     aspect-ratio: 4 / 3;
     max-width: 34rem;
+    margin-inline: auto;
   }
 
   .eb-lift-tray {
@@ -826,9 +827,10 @@
   .eb-lift-poster {
     position: absolute;
     top: 50%;
-    left: 50%;
+    left: 22%;
     width: 56%;
-    translate: -50% -48%;
+    /* Square, so its height is its width: a margin (of the box's width) centres it. */
+    margin-top: -26.88%;
     transition: opacity var(--duration-ui) var(--ease-out);
   }
 
@@ -843,8 +845,50 @@
     transition: opacity var(--duration-ui) var(--ease-out);
   }
 
+  /* Live, the reader can take the sheet by its near edge and draw it up. */
   .eb-lift[data-lift-live] .eb-lift-canvas {
     opacity: 1;
+    pointer-events: auto;
+    cursor: grab;
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .eb-lift[data-lift-held] .eb-lift-canvas {
+    cursor: grabbing;
+  }
+
+  /*
+   * On screen the still figure takes the live one's pose: the tray laid
+   * back in perspective, the sheet standing up out of it at the back,
+   * leaning a little away, its shadow on the size. Paper keeps it flat.
+   */
+  @media screen {
+    .eb-lift {
+      perspective: 70rem;
+      perspective-origin: 50% 10%;
+    }
+
+    .eb-lift-tray {
+      inset: auto 7% 9%;
+      height: 66%;
+      transform-origin: 50% 100%;
+      transform: rotateX(60deg);
+    }
+
+    .eb-lift-tray::after {
+      content: "";
+      position: absolute;
+      inset: 18% 22% auto;
+      height: 20%;
+      border-radius: 50%;
+      background: radial-gradient(
+        closest-side,
+        rgb(30 20 8 / 0.45),
+        transparent
+      );
+    }
   }
 
   /* The plate stays painted under the canvas: its painting is the sheet's face. */
@@ -866,6 +910,18 @@
   .eb-bath:not(:has([data-scene-live])) .eb-live-only,
   :root:not([data-motion="on"]) .eb-live-only {
     display: none;
+  }
+
+  /* And the still bench where it is not (the two never show together). */
+  :root[data-eb-bath][data-motion="on"]
+    .eb-bath:has([data-scene-live])
+    .eb-still-only {
+    display: none;
+  }
+
+  /* Either bench holds its row's height before it arrives. */
+  .eb-bench-slot {
+    min-height: 5.5rem;
   }
 
   .eb-recipe-slot {
@@ -1199,39 +1255,62 @@
 @layer components {
   /* ---- The bench (Now) ---- */
 
+  /*
+   * The bench: the board first, the width of the bench and a third as deep,
+   * all of it live (a test dish: a click or tap drops ink, a drag combs it);
+   * the tickets hang below it, pinned through its lower edge, so none of
+   * the board is under paper; then the board's tools. The tickets come
+   * first in the reading order.
+   */
   .eb-bench {
-    position: relative;
+    display: grid;
+    grid-template-areas:
+      "board"
+      "tickets"
+      "tools";
   }
 
-  /*
-   * The board the tickets are pinned along: a strip of size floated with
-   * rings, the full width of the bench, and live (a test dish): a click or
-   * tap drops ink, a drag combs it. Its tools sit under the tickets.
-   */
-  .eb-bench-board {
-    margin-top: 1.25rem;
+  .eb-bench .eb-bench-board {
+    display: contents;
   }
 
   .eb-bench-board .eb-dish-tray {
-    position: absolute;
-    z-index: 0;
-    inset: 0 0 auto;
-    height: 9rem;
-    box-shadow: 0 0 0 1px var(--color-line);
+    grid-area: board;
+    /* The board's own shape, the bench's full width: never wider than the page. */
+    aspect-ratio: 3 / 1;
+    width: 100%;
+    min-width: 0;
+    border-radius: 0.3rem;
+    box-shadow:
+      0 0 0 1px var(--color-line-strong),
+      0 0 0 6px var(--color-ground),
+      0 0 0 7px var(--color-line);
+  }
+
+  .eb-bench-board .eb-dish-controls {
+    grid-area: tools;
+    margin-top: 2rem;
   }
 
   .eb-bench-tickets {
-    position: relative;
-    z-index: 1;
+    grid-area: tickets;
     display: grid;
     gap: 1.25rem;
-    padding: 4.5rem clamp(0.75rem, 0.25rem + 2vw, 2rem) 0;
+    padding: 0.9rem clamp(0.75rem, 0.25rem + 2vw, 2rem) 0;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
-    pointer-events: none;
   }
 
-  .eb-bench-ticket {
-    pointer-events: auto;
+  /* The pin runs up through the board's edge. */
+  .eb-bench-ticket::after {
+    content: "";
+    position: absolute;
+    bottom: 100%;
+    left: 50%;
+    width: 1px;
+    height: 0.9rem;
+    translate: -50% 0;
+    background: rgb(30 20 5 / 0.35);
+    pointer-events: none;
   }
 
   .eb-bench-ticket {
@@ -1827,5 +1906,22 @@
     content: "·";
     padding-inline: 0.45em;
     color: var(--color-faint);
+  }
+}
+
+/*
+ * The still lift's sheet stands in the tray (see .eb-lift above). Outside
+ * the layers, so it holds over the mount's own placement utilities.
+ */
+@media screen {
+  .eb-lift .eb-lift-poster {
+    position: absolute;
+    top: 3%;
+    left: 26.5%;
+    width: 47%;
+    margin-top: 0;
+    transform-origin: 50% 100%;
+    transform: rotateX(6deg);
+    box-shadow: 0 1.2rem 1.4rem -1.1rem rgb(20 14 4 / 0.6);
   }
 }

@@ -54,18 +54,26 @@ export function BathStage({
   className?: string;
 }) {
   const own = plates[focus]?.sheet;
-  const crops: { crop: CropName; className?: string }[] =
+  // Each frame shape with its own small pull from the server, so the first
+  // paint at any width is the sheet as that frame holds it.
+  const tall = own ? previewOf(own, TALL, 16, 20) : undefined;
+  const whole = own ? previewOf(own, WHOLE, 32, 16) : undefined;
+  const crops: {
+    crop: CropName;
+    className?: string;
+    preview?: string | undefined;
+  }[] =
     shape === "auto"
       ? [
-          { crop: "wide", className: "max-md:hidden" },
-          { crop: "tall", className: "md:hidden" },
+          { crop: "wide", className: "max-md:hidden", preview: whole },
+          { crop: "tall", className: "md:hidden", preview: tall },
         ]
       : shape === "recipe"
         ? [
-            { crop: "wide", className: "lg:hidden" },
-            { crop: "tall", className: "max-lg:hidden" },
+            { crop: "wide", className: "lg:hidden", preview: whole },
+            { crop: "tall", className: "max-lg:hidden", preview: tall },
           ]
-        : [{ crop: "tall" }];
+        : [{ crop: "tall", preview: tall }];
   return (
     <div
       data-scene-slot
@@ -89,12 +97,6 @@ export function BathStage({
             pulls={plates.map((p) => p.pull)}
             focus={focus}
             crops={crops}
-            preview={previewOf(
-              own,
-              shape === "tall" ? TALL : WHOLE,
-              shape === "tall" ? 16 : 32,
-              shape === "tall" ? 20 : 16
-            )}
           />
         ) : null}
       </div>

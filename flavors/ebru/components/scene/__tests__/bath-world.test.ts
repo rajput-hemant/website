@@ -119,6 +119,20 @@ async function warm(world: ReturnType<typeof createBathWorld>, gl: Painter) {
 }
 
 /**
+ * Warm, the page's sheet laid made at first sight, then another plate
+ * pointed at: the bath lays a sheet over it, and makes the new one.
+ */
+async function toMaking(
+  world: ReturnType<typeof createBathWorld>,
+  gl: Painter
+) {
+  await warm(world, gl);
+  world.frame(800, 400, 1 / 30, gl);
+  setPageHover(1);
+  world.frame(800, 400, 1 / 30, gl);
+}
+
+/**
  * Runs frames until the bath is idle (and the made sheet is drawn in
  * full, between frames), or gives up.
  */
@@ -154,9 +168,9 @@ describe("the bath world", () => {
     const materials = vi.spyOn(Material.prototype, "dispose");
     const textures = vi.spyOn(Texture.prototype, "dispose");
     world.detach();
-    // Three pairs, the divergence and the making; eight passes; the ops texture.
+    // Three pairs, the divergence and the making; nine passes; the ops texture.
     expect(targets).toHaveBeenCalledTimes(8);
-    expect(materials).toHaveBeenCalledTimes(8);
+    expect(materials).toHaveBeenCalledTimes(9);
     expect(textures.mock.calls.length).toBeGreaterThanOrEqual(1);
     expect(world.inspect()).toMatchObject({
       attached: false,
@@ -193,15 +207,20 @@ describe("the bath world", () => {
     // The walk alone, then every other pass, each once, one pixel, then
     // the page's sheet rough, all between frames.
     await until(() => world.inspect().warm);
-    expect(r.counts.render).toBe(9);
+    expect(r.counts.render).toBe(10);
     expect(world.inspect().warm).toBe(true);
     expect(document.documentElement.dataset.ebBath).toBe("");
     expect(r.target()).toBeNull();
     expect(r.gl.autoClear).toBe(true);
-    // At first sight the sheet lies on the bath as drawn: nothing to draw.
+    // At first sight the sheet lies on the bath made, as drawn: nothing to
+    // draw in the frame; it is drawn in full in bands between frames.
     world.frame(800, 400, 1 / 30, gl);
-    expect(world.inspect()).toMatchObject({ phase: "lay", rough: true });
-    expect(r.counts.render).toBe(9);
+    expect(world.inspect()).toMatchObject({
+      phase: "idle",
+      rough: true,
+      finishing: true,
+    });
+    expect(r.counts.render).toBe(10);
     world.detach();
     expect(document.documentElement.dataset.ebBath).toBeUndefined();
     expect(world.inspect().warm).toBe(false);
@@ -247,16 +266,28 @@ describe("the bath world", () => {
     world.dispose();
   });
 
-  it("lays, lifts and makes the page's sheet, then settles so the clock sleeps", async () => {
+  it("shows the page's sheet made at first sight, and is still at once", async () => {
     const world = createBathWorld();
     const { gl } = fakeRenderer();
     world.attach();
     await warm(world, gl);
     world.frame(800, 400, 1 / 30, gl);
+    expect(world.inspect()).toMatchObject({ inBath: 0, phase: "idle" });
+    expect(settled.last).toBe(false);
+    await until(() => !world.inspect().finishing);
+    expect(world.inspect()).toMatchObject({ rough: false, finishing: false });
+    world.dispose();
+  });
+
+  it("lays, lifts and makes a sheet pointed at, then settles so the clock sleeps", async () => {
+    const world = createBathWorld();
+    const { gl } = fakeRenderer();
+    world.attach();
+    await toMaking(world, gl);
     expect(world.inspect().phase).toBe("lay");
     expect(settled.last).toBe(true);
     expect(await runUntilIdle(world, gl)).toBeGreaterThan(10);
-    expect(world.inspect()).toMatchObject({ inBath: 0, phase: "idle" });
+    expect(world.inspect()).toMatchObject({ inBath: 1, phase: "idle" });
     // Still: no more passes are asked for.
     const calls = settled.calls;
     world.frame(800, 400, 1 / 30, gl);
@@ -269,7 +300,7 @@ describe("the bath world", () => {
     const world = createBathWorld();
     const { gl } = fakeRenderer();
     world.attach();
-    await warm(world, gl);
+    await toMaking(world, gl);
     // Into the making.
     for (let i = 0; i < 60 && world.inspect().phase !== "make"; i++)
       world.frame(800, 400, 1 / 30, gl);
@@ -291,7 +322,7 @@ describe("the bath world", () => {
     const world = createBathWorld();
     const r = fakeRenderer();
     world.attach();
-    await warm(world, r.gl);
+    await toMaking(world, r.gl);
     let sawRough = false;
     for (let i = 0; i < 600; i++) {
       world.frame(800, 400, 1 / 30, r.gl);
@@ -369,13 +400,12 @@ describe("the bath world", () => {
     const world = createBathWorld();
     const { gl } = fakeRenderer();
     world.attach();
-    await warm(world, gl);
-    world.frame(800, 400, 1 / 30, gl);
+    await toMaking(world, gl);
     expect(world.inspect().phase).toBe("lay");
     sceneStore.setState({ tier: 1 });
     world.frame(800, 400, 1 / 30, gl);
     expect(world.inspect().phase).toBe("idle");
-    expect(world.inspect().inBath).toBe(0);
+    expect(world.inspect().inBath).toBe(1);
     world.dispose();
   });
 

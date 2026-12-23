@@ -48,6 +48,7 @@ import { sceneStore } from "@/lib/scene/store";
 
 import {
   ADVECT,
+  ADVECT_DYE,
   COMPOSITE,
   DIVERGENCE,
   DROP,
@@ -238,6 +239,8 @@ export function createBathWorld() {
     pattern: ShaderMaterial;
     splat: ShaderMaterial;
     advect: ShaderMaterial;
+    /** The dye's own advection: a sharper read than the flow's. */
+    advectDye: ShaderMaterial;
     divergenceM: ShaderMaterial;
     jacobi: ShaderMaterial;
     gradient: ShaderMaterial;
@@ -330,6 +333,8 @@ export function createBathWorld() {
   let inkTurn = 0;
   let combT = -1;
   let combX = 0;
+  /** When the last frame of a lay, a peel or a making was drawn (0: none since rest). */
+  let wallAt = 0;
   let frames = 0;
   let passes = 0;
   let published: string | null = null;
@@ -476,6 +481,7 @@ export function createBathWorld() {
     }
     setTex(b.jacobi.uniforms, "uDivergence", b.divergence);
     v2(b.composite.uniforms, "uDyeTexel", 1 / dw, 1 / dh);
+    v2(b.advectDye.uniforms, "uTexel", 1 / dw, 1 / dh);
     v2(b.composite.uniforms, "uPTexel", 1 / fw, 1 / fh);
     setTex(b.composite.uniforms, "uDye", b.dye.read);
     setTex(b.composite.uniforms, "uPressure", b.pressure.read);
@@ -529,6 +535,13 @@ export function createBathWorld() {
       uAspect: { value: aspect },
       uKeep: { value: 1 },
     });
+    const advectDye = material(ADVECT_DYE, {
+      uVelocity: { value: null },
+      uSource: { value: null },
+      uTexel: { value: new Vector2(1 / dw, 1 / dh) },
+      uDt: { value: 0 },
+      uAspect: { value: aspect },
+    });
     const divergenceM = material(DIVERGENCE, {
       uVelocity: { value: null },
       uTexel: { value: flowTexel },
@@ -578,6 +591,7 @@ export function createBathWorld() {
       composite,
       splat,
       advect,
+      advectDye,
       divergenceM,
       jacobi,
       gradient,
@@ -599,6 +613,7 @@ export function createBathWorld() {
       pattern,
       splat,
       advect,
+      advectDye,
       divergenceM,
       jacobi,
       gradient,
@@ -620,6 +635,7 @@ export function createBathWorld() {
       b.pattern,
       b.splat,
       b.advect,
+      b.advectDye,
       b.divergenceM,
       b.jacobi,
       b.gradient,
@@ -652,8 +668,7 @@ export function createBathWorld() {
     board = decodeBoard(nextBoard);
     latest = latestYear(board.sources);
     cache.clear();
-    // A new page: its sheet lies on the bath as its poster drew it, and is
-    // lifted and made again.
+    // A new page: its sheet lies on the bath made, as its poster drew it.
     inBath = -1;
     next = -1;
     phase = "idle";
@@ -899,10 +914,11 @@ export function createBathWorld() {
    * doubles them each time and is done in a few. When the last is drawn
    * the dye is shown.
    */
-  function startFinish(ready: Ready) {
+  function startFinish(ready: Ready, roughDrawn = false) {
     if (!built) return;
-    // The rough sheet, whole and at once, shows until the bands are done.
-    drawPattern(ready, doneOf(ready), 0, "rough");
+    // The rough sheet, whole and at once, shows until the bands are done
+    // (the warm-up may have drawn it already).
+    if (!roughDrawn) drawPattern(ready, doneOf(ready), 0, "rough");
     rough = true;
     finishing = ready;
     finishRow = 0;
@@ -1021,9 +1037,11 @@ export function createBathWorld() {
     run(b.gradient, b.velocity.write);
     swap(b.velocity);
     setU(a, "uKeep", 1);
-    setTex(a, "uVelocity", b.velocity.read);
-    setTex(a, "uSource", b.dye.read);
-    run(b.advect, b.dye.write);
+    const d = b.advectDye.uniforms;
+    setU(d, "uDt", dt);
+    setTex(d, "uVelocity", b.velocity.read);
+    setTex(d, "uSource", b.dye.read);
+    run(b.advectDye, b.dye.write);
     swap(b.dye);
   }
 
@@ -1131,6 +1149,7 @@ export function createBathWorld() {
         b.composite,
         b.splat,
         b.advect,
+        b.advectDye,
         b.divergenceM,
         b.jacobi,
         b.gradient,
@@ -1164,6 +1183,7 @@ export function createBathWorld() {
         for (const m of [
           built.splat,
           built.advect,
+          built.advectDye,
           built.drop,
           built.composite,
         ])
@@ -1235,20 +1255,30 @@ export function createBathWorld() {
       emptied = false;
       pulling = false;
       next = chosen;
-      if (inBath === -1 && phase === "idle" && asked !== "again") {
-        // First sight: the sheet lies on the bath as the poster drew it;
-        // it is lifted, and made again in the clean size.
+      const first = inBath === -1 && phase === "idle" && asked !== "again";
+      const firstReady = first ? readyOf(chosen) : null;
+      if (firstReady) {
+        // First sight: the sheet lies on the bath made, as the poster drew
+        // it, so the bath is never an empty tray while a slow device makes
+        // it again; it is drawn full at once (rough until the bands are
+        // done) and is the reader's to work. Another sheet is laid, lifted
+        // and made in front of them.
         inBath = chosen;
-        // The warm-up drew it rough already, between frames.
-        if (primed === chosen) {
-          rough = true;
-          redraw = false;
-        } else redraw = true;
+        const lim = limitFor(chosen, firstReady);
+        madeTo = lim;
+        makingDone = lim;
+        redraw = false;
+        startFinish(firstReady, primed === chosen && lim >= firstReady.count);
+      } else {
+        if (first) {
+          inBath = chosen;
+          redraw = true;
+        }
+        phase = "lay";
+        phaseT = 0;
+        if (asked === "again") pace = 1;
       }
       primed = -1;
-      phase = "lay";
-      phaseT = 0;
-      if (asked === "again") pace = 1;
     }
     followRecipe();
 
@@ -1263,9 +1293,16 @@ export function createBathWorld() {
     let lay = 0;
     let peel = 0;
     if (phase !== "idle") {
-      phaseT += dt * (phase === "make" ? pace : Math.max(1, pace * 0.6));
+      // The making is drawn from its timeline, not simulated, so it keeps
+      // the wall's time: a slow device sees fewer frames of it, not a
+      // longer making (the scene's clock gives at most a 30th a frame).
+      const now = performance.now();
+      const wall = wallAt > 0 ? Math.min(0.25, (now - wallAt) / 1000) : dt;
+      wallAt = now;
+      const step = Math.max(dt, wall);
+      phaseT += step * (phase === "make" ? pace : Math.max(1, pace * 0.6));
       if (hurried) phaseT = Infinity;
-    }
+    } else wallAt = 0;
     if (phase === "lay") {
       lay = Math.min(1.05, phaseT / LAY);
       if (phaseT >= LAY) {

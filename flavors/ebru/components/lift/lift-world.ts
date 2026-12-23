@@ -1,79 +1,147 @@
-import { liftAngle, liftPoint, meniscus } from "@/flavors/ebru/lib/lift";
+import { gridNormals, heldPoint, meniscus } from "@/flavors/ebru/lib/lift";
 import {
   BackSide,
   BoxGeometry,
   CanvasTexture,
+  Color,
   DirectionalLight,
+  DoubleSide,
+  EquirectangularReflectionMapping,
   FrontSide,
   Group,
   HemisphereLight,
   Mesh,
+  MeshBasicMaterial,
+  MeshPhysicalMaterial,
   MeshStandardMaterial,
-  PCFSoftShadowMap,
   PerspectiveCamera,
   PlaneGeometry,
+  RepeatWrapping,
   Scene,
   SRGBColorSpace,
-  WebGLRenderer,
+  Vector4,
   type BufferGeometry,
+  type WebGLRenderer,
 } from "three";
+import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 
 import { tokenColor } from "@/lib/scene/colors";
 
 /** The tray's inside, metres: a little wider than deep, as a marbler's is. */
 const TRAY_W = 1.34;
 const TRAY_D = 1.0;
-const WALL = 0.055;
-const WALL_H = 0.12;
+const WALL = 0.06;
+const WALL_H = 0.11;
 /** The size stands this high in the tray, and climbs each wall so far. */
-const SIZE_Y = 0.085;
-const CLIMB = 0.012;
-const CLIMB_WIDTH = 0.035;
+const SIZE_Y = 0.08;
+const CLIMB = 0.01;
+const CLIMB_WIDTH = 0.03;
 /** The sheet: square, as the book keeps it. */
 const SHEET = 0.86;
+/** The sheet's grid: columns across, rows from the far edge to the near. */
+const GRID = 40;
+/** The sheet lies a little toward the reader, so its wet edge is mid-tray once lifted. */
+const SHEET_Z = 0.06;
+
+/** A canvas, drawn once, for a texture made in code. */
+function paint(
+  w: number,
+  h: number,
+  draw: (ctx: CanvasRenderingContext2D) => void
+): HTMLCanvasElement {
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d");
+  if (ctx) draw(ctx);
+  return canvas;
+}
 
 /**
- * The pull in true perspective: the marbler's tray seen at an angle from
- * the bench, the size standing in it with its meniscus up each wall, and
- * the sheet, printed underneath with the project's own pattern (the
- * painted plate), lifted by its near edge so the painted side turns up
- * to face the reader. Plain three.js on its own
- * small canvas, drawn only on demand: nothing runs while the lift is
- * still. Built materials end in three's colour-space conversion.
+ * The room the size reflects: a warm workshop, the window at the upper
+ * left (as on every page of the book) and a bright sky through it, so the
+ * wet size and the wet sheet catch a sheen where a real one would.
  */
-export function createLiftWorld(
-  canvas: HTMLCanvasElement,
-  source: HTMLCanvasElement
-) {
-  const renderer = new WebGLRenderer({
-    canvas,
-    antialias: true,
-    alpha: true,
-    powerPreference: "low-power",
+function roomCanvas() {
+  return paint(256, 128, (ctx) => {
+    const sky = ctx.createLinearGradient(0, 0, 0, 128);
+    sky.addColorStop(0, "#d9ccb4");
+    sky.addColorStop(0.42, "#a8977c");
+    sky.addColorStop(0.55, "#6e5c44");
+    sky.addColorStop(1, "#2e2418");
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, 256, 128);
+    // The windows along the bench, low and long, so the size seen from
+    // the reader's place holds them as a soft sheen across its far half.
+    const band = ctx.createLinearGradient(0, 44, 0, 76);
+    band.addColorStop(0, "rgba(255,250,238,0)");
+    band.addColorStop(0.35, "rgba(255,252,244,1)");
+    band.addColorStop(0.7, "rgba(255,250,240,0.9)");
+    band.addColorStop(1, "rgba(255,248,232,0)");
+    ctx.fillStyle = band;
+    ctx.fillRect(0, 44, 256, 32);
+    // Their frames.
+    ctx.fillStyle = "rgba(70,56,40,0.55)";
+    for (let x = 40; x < 256; x += 64) ctx.fillRect(x, 44, 10, 32);
   });
-  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = PCFSoftShadowMap;
+}
 
+/** Wood with a straight grain, light and dark by turns: the tray's walls. */
+function woodCanvas() {
+  return paint(256, 32, (ctx) => {
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, 256, 32);
+    let seed = 7;
+    const rand = () => {
+      seed = (seed * 16807) % 2147483647;
+      return seed / 2147483647;
+    };
+    for (let y = 0; y < 32; y += 1) {
+      const shade = 0.8 + 0.2 * Math.sin(y * 0.9 + rand() * 0.8);
+      ctx.fillStyle = `rgba(60,38,18,${(1 - shade) * 0.9})`;
+      ctx.fillRect(0, y, 256, 1);
+    }
+    for (let i = 0; i < 26; i++) {
+      ctx.strokeStyle = `rgba(55,34,14,${0.08 + rand() * 0.12})`;
+      ctx.lineWidth = 0.6 + rand();
+      ctx.beginPath();
+      const y = rand() * 32;
+      ctx.moveTo(0, y);
+      ctx.bezierCurveTo(80, y + rand() * 3 - 1.5, 170, y - rand() * 3, 256, y);
+      ctx.stroke();
+    }
+  });
+}
+
+/** A soft dark oval: the shadow where the paper meets the size. */
+function shadowCanvas() {
+  return paint(128, 64, (ctx) => {
+    ctx.translate(64, 32);
+    ctx.scale(1, 0.5);
+    const g = ctx.createRadialGradient(0, 0, 4, 0, 0, 62);
+    g.addColorStop(0, "rgba(0,0,0,0.85)");
+    g.addColorStop(0.55, "rgba(0,0,0,0.35)");
+    g.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = g;
+    ctx.fillRect(-64, -64, 128, 128);
+  });
+}
+
+/**
+ * The pull in true perspective: the marbler's tray seen from the bench,
+ * the size standing in it, wet and glossy, with its meniscus up each wall,
+ * and the sheet, printed underneath with the project's own pattern (the
+ * painted plate), lifted by the two corners of its near edge until it
+ * stands square to the reader, its far edge still lying on the size in a
+ * wet line with its shadow. It has no renderer of its own: the bath's
+ * session draws it (`lift-bus.ts`), on the shared clock, only while it
+ * moves. Built materials end in three's colour-space conversion.
+ */
+export function createLiftWorld(source: HTMLCanvasElement) {
   const scene = new Scene();
-  const camera = new PerspectiveCamera(32, 4 / 3, 0.1, 20);
-  camera.position.set(0.34, 1.78, 2.5);
-  camera.lookAt(0, 0.3, -0.05);
-
-  const sky = new HemisphereLight(0xffffff, 0x8a7a60, 1.25);
-  const sun = new DirectionalLight(0xfff3dc, 2.1);
-  // The window at the upper left, as on every page of the book.
-  sun.position.set(-1.6, 2.6, 0.9);
-  sun.castShadow = true;
-  sun.shadow.mapSize.set(512, 512);
-  sun.shadow.camera.left = -1;
-  sun.shadow.camera.right = 1;
-  sun.shadow.camera.top = 1;
-  sun.shadow.camera.bottom = -1;
-  sun.shadow.radius = 4;
-  sun.shadow.bias = -0.002;
-  sun.shadow.normalBias = 0.01;
-  scene.add(sky, sun);
+  const camera = new PerspectiveCamera(26, 4 / 3, 0.1, 20);
+  camera.position.set(0.24, 1.3, 3.3);
+  camera.lookAt(0.03, 0.3, -0.02);
 
   const geometries: BufferGeometry[] = [];
   const keep = <T extends BufferGeometry>(g: T) => {
@@ -81,84 +149,143 @@ export function createLiftWorld(
     return g;
   };
 
-  // The tray: a base and four walls in one material.
-  const wood = new MeshStandardMaterial({ roughness: 0.7, metalness: 0.05 });
+  const room = new CanvasTexture(roomCanvas());
+  room.mapping = EquirectangularReflectionMapping;
+  room.colorSpace = SRGBColorSpace;
+  scene.environment = room;
+  scene.environmentIntensity = 0.7;
+
+  const sky = new HemisphereLight(0xfff6e6, 0x6b5a44, 0.6);
+  const sun = new DirectionalLight(0xfff1d6, 1.7);
+  // The window at the upper left, a little in front of the sheet.
+  sun.position.set(-1.5, 2.4, 1.6);
+  // And the far window, low behind the tray: the wet size gives it back
+  // to the reader as a glint.
+  const glint = new DirectionalLight(0xfff8ea, 0.22);
+  glint.position.set(-0.5, 1.25, -3.3);
+  scene.add(sky, sun, glint);
+
+  // The tray: a base and four walls, soft-edged, in a grained wood.
+  const grain = new CanvasTexture(woodCanvas());
+  grain.colorSpace = SRGBColorSpace;
+  grain.wrapS = RepeatWrapping;
+  grain.wrapT = RepeatWrapping;
+  const wood = new MeshStandardMaterial({
+    map: grain,
+    roughness: 0.62,
+    metalness: 0,
+  });
   const tray = new Group();
   const base = new Mesh(
     keep(new BoxGeometry(TRAY_W + WALL * 2, 0.04, TRAY_D + WALL * 2)),
     wood
   );
   base.position.y = -0.02;
-  base.receiveShadow = true;
   tray.add(base);
   const walls: [number, number, number, number][] = [
     [0, -(TRAY_D + WALL) / 2, TRAY_W + WALL * 2, WALL],
     [0, (TRAY_D + WALL) / 2, TRAY_W + WALL * 2, WALL],
-    [-(TRAY_W + WALL) / 2, 0, WALL, TRAY_D],
-    [(TRAY_W + WALL) / 2, 0, WALL, TRAY_D],
+    [-(TRAY_W + WALL) / 2, 0, WALL, TRAY_D + WALL * 2],
+    [(TRAY_W + WALL) / 2, 0, WALL, TRAY_D + WALL * 2],
   ];
   for (const [x, z, w, d] of walls) {
-    const wall = new Mesh(keep(new BoxGeometry(w, WALL_H, d)), wood);
+    const wall = new Mesh(
+      keep(new RoundedBoxGeometry(w, WALL_H, d, 2, 0.014)),
+      wood
+    );
     wall.position.set(x, WALL_H / 2, z);
-    wall.castShadow = true;
-    wall.receiveShadow = true;
     tray.add(wall);
   }
   scene.add(tray);
 
-  // The size: a glossy surface that climbs each wall it meets.
-  const sizeGeo = keep(new PlaneGeometry(TRAY_W, TRAY_D, 64, 48));
+  // The size: glossy, climbing each wall it meets.
+  const sizeGeo = keep(new PlaneGeometry(TRAY_W, TRAY_D, 48, 36));
   sizeGeo.rotateX(-Math.PI / 2);
   {
     const pos = sizeGeo.getAttribute("position");
     for (let i = 0; i < pos.count; i++) {
-      const x = pos.getX(i);
-      const z = pos.getZ(i);
-      const dx = TRAY_W / 2 - Math.abs(x);
-      const dz = TRAY_D / 2 - Math.abs(z);
+      const dx = TRAY_W / 2 - Math.abs(pos.getX(i));
+      const dz = TRAY_D / 2 - Math.abs(pos.getZ(i));
       const up = Math.max(meniscus(dx, CLIMB_WIDTH), meniscus(dz, CLIMB_WIDTH));
       pos.setY(i, SIZE_Y + CLIMB * up);
     }
     sizeGeo.computeVertexNormals();
   }
-  const sizeMat = new MeshStandardMaterial({ roughness: 0.18, metalness: 0 });
+  const sizeMat = new MeshPhysicalMaterial({
+    roughness: 0.4,
+    metalness: 0,
+    clearcoat: 0.45,
+    clearcoatRoughness: 0.14,
+    // The wet size holds the window as a sheen.
+    envMapIntensity: 1.3,
+  });
   const size = new Mesh(sizeGeo, sizeMat);
-  size.receiveShadow = true;
   scene.add(size);
 
+  // The shadow along the wet line, darker as the sheet stands up.
+  const shadowTex = new CanvasTexture(shadowCanvas());
+  const shade = new MeshBasicMaterial({
+    map: shadowTex,
+    color: 0x2a1c0c,
+    transparent: true,
+    depthWrite: false,
+    opacity: 0,
+  });
+  const shadow = new Mesh(keep(new PlaneGeometry(SHEET * 1.12, 0.22)), shade);
+  shadow.rotation.x = -Math.PI / 2;
+  shadow.renderOrder = 1;
+  scene.add(shadow);
+
   // The sheet: the pattern is on its underside, the side that lay on the
-  // size, so it shows once the near edge is peeled up and back toward the
-  // reader; its top is plain paper.
-  const sheetGeo = keep(new PlaneGeometry(SHEET, SHEET, 36, 36));
+  // size, so it shows once the near edge is lifted toward the reader; its
+  // top is plain paper. Both are wet: a clear coat over the paper.
+  const sheetGeo = keep(new PlaneGeometry(SHEET, SHEET, GRID, GRID));
   sheetGeo.rotateX(-Math.PI / 2);
-  const flatZ = new Float32Array(sheetGeo.getAttribute("position").count);
+  const flatX = new Float32Array(sheetGeo.getAttribute("position").count);
+  const flatZ = new Float32Array(flatX.length);
   {
     const pos = sheetGeo.getAttribute("position");
-    for (let i = 0; i < pos.count; i++) flatZ[i] = pos.getZ(i);
+    for (let i = 0; i < pos.count; i++) {
+      flatX[i] = pos.getX(i);
+      flatZ[i] = pos.getZ(i);
+    }
   }
   const texture = new CanvasTexture(source);
   texture.colorSpace = SRGBColorSpace;
   texture.anisotropy = 4;
-  // The underside is seen from below: mirror the painting back to how the
-  // book shows it.
-  texture.repeat.set(-1, 1);
-  texture.offset.set(1, 0);
-  const face = new MeshStandardMaterial({
+  // The underside is seen from below, and the held edge is the painting's
+  // top: turn the painting so the lifted sheet reads as the book shows it.
+  texture.repeat.set(1, -1);
+  texture.offset.set(0, 1);
+  const face = new MeshPhysicalMaterial({
     map: texture,
     side: BackSide,
-    roughness: 0.85,
+    roughness: 0.55,
+    clearcoat: 0.55,
+    clearcoatRoughness: 0.18,
+    envMapIntensity: 1.4,
   });
-  const back = new MeshStandardMaterial({ side: FrontSide, roughness: 0.95 });
+  const back = new MeshStandardMaterial({ side: FrontSide, roughness: 0.9 });
   const sheet = new Group();
-  const front = new Mesh(sheetGeo, face);
-  const rear = new Mesh(sheetGeo, back);
-  front.castShadow = true;
-  rear.castShadow = true;
-  sheet.add(front, rear);
-  sheet.position.set(0, SIZE_Y + CLIMB * 0.05 + 0.002, 0.08);
+  sheet.add(new Mesh(sheetGeo, face), new Mesh(sheetGeo, back));
+  sheet.position.set(0, SIZE_Y + 0.003, SHEET_Z);
   scene.add(sheet);
 
-  const out: [number, number] = [0, 0];
+  // A thin line of wet ink where the far edge still lies on the size.
+  const wetMat = new MeshBasicMaterial({
+    color: 0x1d140a,
+    transparent: true,
+    opacity: 0,
+    depthWrite: false,
+    side: DoubleSide,
+  });
+  const wet = new Mesh(keep(new PlaneGeometry(SHEET * 1.01, 0.012)), wetMat);
+  wet.rotation.x = -Math.PI / 2;
+  wet.renderOrder = 2;
+  scene.add(wet);
+
+  const at: [number, number, number] = [0, 0, 0];
+  const cols = GRID + 1;
   let lifted = -1;
 
   function setLift(t: number) {
@@ -167,28 +294,31 @@ export function createLiftWorld(
     const pos = sheetGeo.getAttribute("position");
     const normal = sheetGeo.getAttribute("normal");
     for (let i = 0; i < pos.count; i++) {
-      const z = flatZ[i] ?? 0;
-      liftPoint(z, SHEET, t, out);
-      pos.setZ(i, out[0]);
-      pos.setY(i, out[1]);
-      // The paper turns about x only: its normal follows the angle.
-      const a = liftAngle(z, SHEET, t);
-      normal.setXYZ(i, 0, Math.cos(a), -Math.sin(a));
+      heldPoint(flatX[i] ?? 0, flatZ[i] ?? 0, SHEET, t, at);
+      pos.setXYZ(i, at[0], at[1], at[2]);
     }
+    gridNormals(pos.array, normal.array, cols, cols);
     pos.needsUpdate = true;
     normal.needsUpdate = true;
+    sheetGeo.computeBoundingSphere();
+    // The wet line and its shadow follow the strip still on the size.
+    heldPoint(0, -SHEET / 2 + SHEET * 0.05, SHEET, t, at);
+    const line = SHEET_Z + at[2];
+    wet.position.set(0, SIZE_Y + 0.0035, line);
+    wetMat.opacity = 0.35 * Math.min(1, t * 3);
+    shadow.position.set(0, SIZE_Y + 0.002, line + 0.035);
+    shade.opacity = 0.75 * Math.min(1, t * 1.6);
   }
 
   function setColors() {
-    wood.color.set(tokenColor("--color-lift-tray", "#6e5638"));
+    wood.color.set(tokenColor("--color-lift-tray", "#7a5f3e"));
     sizeMat.color.set(tokenColor("--color-size", "#e7e0d0"));
     back.color.set(tokenColor("--color-ticket", "#fbf7ee"));
   }
 
-  function resize(width: number, height: number) {
-    if (!width || !height) return;
-    renderer.setSize(width, height, false);
-    camera.aspect = width / height;
+  function setAspect(aspect: number) {
+    if (!aspect || Math.abs(camera.aspect - aspect) < 1e-4) return;
+    camera.aspect = aspect;
     camera.updateProjectionMatrix();
   }
 
@@ -196,23 +326,72 @@ export function createLiftWorld(
     texture.needsUpdate = true;
   }
 
-  function render() {
-    renderer.render(scene, camera);
+  function render(gl: WebGLRenderer) {
+    gl.render(scene, camera);
+  }
+
+  const kept = new Vector4();
+  const keptColor = new Color();
+
+  /**
+   * Draws the figure with the session's renderer into the lower left of
+   * its canvas and copies it, in the same task, onto the figure's own 2D
+   * canvas (`w` by `h` pixels), then leaves the renderer as it was; the
+   * bath is drawn over the whole canvas next. The copy is drawn smaller
+   * if the session's canvas is.
+   */
+  function drawTo(
+    gl: WebGLRenderer,
+    out: CanvasRenderingContext2D,
+    w: number,
+    h: number
+  ) {
+    const buffer = gl.domElement;
+    if (!w || !h || !buffer.width || !buffer.height) return false;
+    const scale = Math.min(1, buffer.width / w, buffer.height / h);
+    const vw = Math.max(1, Math.floor(w * scale));
+    const vh = Math.max(1, Math.floor(h * scale));
+    const ratio = gl.getPixelRatio();
+    const target = gl.getRenderTarget();
+    const scissor = gl.getScissorTest();
+    const autoClear = gl.autoClear;
+    const alpha = gl.getClearAlpha();
+    gl.getClearColor(keptColor);
+    gl.getViewport(kept);
+    gl.setRenderTarget(null);
+    gl.setScissorTest(false);
+    gl.setViewport(0, 0, vw / ratio, vh / ratio);
+    gl.autoClear = true;
+    gl.setClearColor(0x000000, 0);
+    setAspect(w / h);
+    gl.render(scene, camera);
+    out.clearRect(0, 0, w, h);
+    out.drawImage(buffer, 0, buffer.height - vh, vw, vh, 0, 0, w, h);
+    gl.setViewport(kept);
+    gl.setClearColor(keptColor, alpha);
+    gl.autoClear = autoClear;
+    gl.setScissorTest(scissor);
+    gl.setRenderTarget(target);
+    return true;
   }
 
   function dispose() {
     for (const g of geometries) g.dispose();
-    wood.dispose();
-    sizeMat.dispose();
-    face.dispose();
-    back.dispose();
-    texture.dispose();
-    renderer.dispose();
+    for (const m of [wood, sizeMat, face, back, shade, wetMat]) m.dispose();
+    for (const t of [texture, grain, room, shadowTex]) t.dispose();
   }
 
   setColors();
   setLift(0);
-  return { setLift, setColors, resize, sourceChanged, render, dispose };
+  return {
+    setLift,
+    setColors,
+    setAspect,
+    sourceChanged,
+    render,
+    drawTo,
+    dispose,
+  };
 }
 
 export type LiftWorld = ReturnType<typeof createLiftWorld>;
