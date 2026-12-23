@@ -341,6 +341,17 @@ test.describe("Nephele", () => {
     await expect(body).not.toContainText("localhost");
   });
 
+  test("an internal link opens no preview card", async ({ page, hasTouch }) => {
+    test.skip(hasTouch, "fine pointer only");
+    await gotoSettled(page, "/projects");
+    const link = page.locator("main a[href^='/projects/']").first();
+    await link.hover();
+    await page.mouse.move(1, 1);
+    await link.hover();
+    await page.waitForTimeout(900);
+    await expect(page.locator("[data-link-preview]")).toHaveCount(0);
+  });
+
   test("print drops the column of air and the tissue", async ({ page }) => {
     await gotoSettled(page, "/projects");
     await page.emulateMedia({ media: "print" });
