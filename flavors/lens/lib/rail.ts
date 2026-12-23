@@ -16,22 +16,29 @@ export type RailElement = {
   section?: ProjectSection;
 };
 
-const WORDS = 4;
+/** The most words a name takes from the text, and how many it shows when it must cut. */
+const WORDS = 8;
+const CUT = 6;
 
 /**
  * A section's name on the rail: its heading when it has one, else its
- * opening words, never anything the text does not say.
+ * opening phrase (up to the first comma or stop, when that comes within a
+ * few words), else its opening words; never anything the text does not say.
  */
 export function railLabel(section: ProjectSection, n: number): string {
   if (section.heading) return section.heading;
   const first = section.body.map(blockText).find((text) => text.length > 0);
   if (!first) return `Part ${n}`;
   const words = first.split(/\s+/);
-  const head = words
-    .slice(0, WORDS)
-    .join(" ")
-    .replace(/[,.;:!?]+$/, "");
-  return words.length > WORDS ? `${head}…` : head;
+  const clause = words.findIndex((word) => /[,.;:!?]$/.test(word));
+  if (clause >= 0 && clause < WORDS) {
+    return words
+      .slice(0, clause + 1)
+      .join(" ")
+      .replace(/[,.;:!?]+$/, "");
+  }
+  if (words.length <= WORDS) return words.join(" ");
+  return `${words.slice(0, CUT).join(" ")}…`;
 }
 
 /**

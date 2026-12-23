@@ -253,7 +253,7 @@ export function Composer({
         </div>
         <FieldError id={ids.bodyError} message={bodyError} />
         <FieldError id={ids.nameError} message={nameError} />
-        <p className="micro">
+        <p className="text-sm text-soft">
           Every note is read by hand. Nothing is public until it&rsquo;s
           approved.
         </p>

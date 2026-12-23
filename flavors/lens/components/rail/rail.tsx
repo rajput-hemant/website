@@ -54,7 +54,7 @@ export function Rail({
     <section aria-labelledby="rail-heading" className="rail" data-rail>
       <div className="rail-bench">
         <fieldset className="rail-track">
-          <legend id="rail-heading" className="rail-legend micro">
+          <legend id="rail-heading" className="rail-legend text-sm text-soft">
             <span className="text-ink">The bench</span> · put an element in the
             beam to read its part; two or more to compare; slide one along to
             move the focus
@@ -151,7 +151,7 @@ export function Rail({
             id="rail-readout"
             data-rail-readout
             aria-live="polite"
-            className="rail-readout micro"
+            className="rail-readout text-sm"
           >
             {benchReadout(trace, lenses.length)}
           </p>
@@ -159,7 +159,7 @@ export function Rail({
       </div>
 
       <div className="rail-image">
-        <p className="rail-empty micro">
+        <p className="rail-empty text-sm text-soft">
           Nothing in the beam. Put an element in to read its part.
         </p>
         {elements.map((element) => (

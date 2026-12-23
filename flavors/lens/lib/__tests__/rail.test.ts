@@ -18,8 +18,18 @@ describe("rail", () => {
   it("names a section by its opening words, never more than it says", () => {
     const [first, , third] = sections;
     if (!first || !third) throw new Error("expected three sections");
-    expect(railLabel(first, 1)).toBe("A music streaming web…");
+    expect(railLabel(first, 1)).toBe("A music streaming web app");
     expect(railLabel(third, 3)).toBe("Short");
+  });
+
+  it("cuts a long opening with no early stop, and says so", () => {
+    const [long] = splitSections(
+      richText(
+        "One two three four five six seven eight nine ten eleven twelve."
+      )
+    );
+    if (!long) throw new Error("expected a section");
+    expect(railLabel(long, 1)).toBe("One two three four five six…");
   });
 
   it("puts one element per section, then the stack and the figures", () => {

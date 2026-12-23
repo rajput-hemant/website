@@ -500,14 +500,21 @@
       display: none !important;
     }
 
+    /* The bench stays on screen: its parts follow the readouts directly. */
     .rail-image {
       display: block;
+      padding-top: 1.25rem;
     }
 
     .rail-panel {
       display: block !important;
-      margin-bottom: 1.5rem;
-      break-inside: avoid;
+      margin-bottom: 1.25rem;
+      break-inside: avoid-page;
+    }
+
+    .rail-panel p {
+      orphans: 3;
+      widows: 3;
     }
   }
 }
