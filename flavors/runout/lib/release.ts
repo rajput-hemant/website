@@ -299,3 +299,26 @@ export const allTracks = (release: Pick<Release, "tracks">) => [
   ...release.tracks.A,
   ...release.tracks.B,
 ];
+
+/**
+ * The site's host for print ("example.com"), or null when it is not a
+ * public one (localhost, a bare IP, a .local or .test name), which is never
+ * printed.
+ */
+export function publicHost(url: string): string | null {
+  let host: string;
+  try {
+    host = new URL(url).hostname;
+  } catch {
+    return null;
+  }
+  const local =
+    host === "localhost" ||
+    host.endsWith(".localhost") ||
+    host.endsWith(".local") ||
+    host.endsWith(".test") ||
+    host.endsWith(".internal") ||
+    /^[\d.]+$/.test(host) ||
+    host.includes(":");
+  return local || !host.includes(".") ? null : host.replace(/^www\./, "");
+}

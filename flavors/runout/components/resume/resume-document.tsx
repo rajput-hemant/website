@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Container } from "@/flavors/runout/components/ui/container";
+import { publicHost } from "@/flavors/runout/lib/release";
 import { cn } from "@/flavors/runout/lib/utils";
 import { toPlainText } from "@portabletext/toolkit";
 
@@ -46,6 +46,7 @@ export async function ResumeDocument({
   education,
 }: ResumeData) {
   const site = await getSiteIdentity();
+  const host = publicHost(site.url);
   const contact = [
     profile.location,
     profile.email,
@@ -54,13 +55,10 @@ export async function ResumeDocument({
       .map((link) => link.url.replace(/^https?:\/\/(www\.)?/, "")),
   ];
   return (
-    <Container className="mt-12">
-      <div
-        data-print="hide"
-        className="flex flex-wrap items-center justify-between gap-4 pb-6"
-      >
+    <div className="one-sheet-desk">
+      <div data-print="hide" className="one-sheet-rail">
         <p className="mono">The one-sheet, prints to A4</p>
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+        <div className="flex flex-col items-start gap-y-2">
           {profile.resumeUrl ? (
             <a
               href={safeHref(profile.resumeUrl)}
@@ -79,9 +77,15 @@ export async function ResumeDocument({
         style={{ colorScheme: "light" }}
         className={cn(
           "one-sheet",
-          "grid gap-8 bg-[#fbfaf7] px-5 py-8 text-[#121212] shadow-lift sm:px-12 sm:py-12"
+          "relative grid gap-8 bg-[#fbfaf7] px-5 py-8 text-[#121212] shadow-lift sm:px-12 sm:py-12"
         )}
       >
+        <p
+          aria-hidden
+          className="one-sheet-stamp font-mono text-[0.75rem] tracking-[0.14em] uppercase"
+        >
+          Promo · not for sale
+        </p>
         <header className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end">
           <div>
             <h2 className="text-[2.75rem] leading-none font-light tracking-[-0.04em] sm:text-[3.5rem]">
@@ -100,7 +104,7 @@ export async function ResumeDocument({
         </header>
 
         {experience.length > 0 ? (
-          <Part title="Experience">
+          <Part title="Discography (experience)">
             <ol className="grid gap-5">
               {experience.map((role) => (
                 <li
@@ -141,7 +145,7 @@ export async function ResumeDocument({
         ) : null}
 
         {projects.length > 0 ? (
-          <Part title="Selected projects" className="print-keep">
+          <Part title="Selected releases (projects)" className="print-keep">
             <ul className="grid gap-3 sm:grid-cols-2">
               {projects.map((project) => (
                 <li key={project.id}>
@@ -162,7 +166,7 @@ export async function ResumeDocument({
         ) : null}
 
         {skills.length > 0 ? (
-          <Part title="Skills" className="print-keep">
+          <Part title="Repertoire (skills)" className="print-keep">
             <dl className="grid gap-1.5 text-sm leading-snug sm:grid-cols-[9rem_minmax(0,1fr)] sm:gap-x-6">
               {skills.map((group) => (
                 <React.Fragment key={group.id}>
@@ -175,7 +179,7 @@ export async function ResumeDocument({
         ) : null}
 
         {education.length > 0 ? (
-          <Part title="Education" className="print-keep">
+          <Part title="Training (education)" className="print-keep">
             <ul className="grid gap-2 text-sm leading-snug">
               {education.map((entry) => (
                 <li
@@ -203,13 +207,12 @@ export async function ResumeDocument({
             {profile.resumeNote}
           </p>
         ) : null}
-        <p
-          data-print="hide"
-          className="font-mono text-[0.75rem] tracking-[0.06em] opacity-70"
-        >
-          {site.url.replace(/^https?:\/\//, "")}
-        </p>
+        {host ? (
+          <p className="font-mono text-[0.75rem] tracking-[0.06em] opacity-70">
+            {host}
+          </p>
+        ) : null}
       </article>
-    </Container>
+    </div>
   );
 }

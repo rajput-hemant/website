@@ -7,6 +7,7 @@ import {
   imprint,
   labelName,
   pressing,
+  publicHost,
   RECORD,
   releaseBySlug,
   releasesOf,
@@ -170,5 +171,21 @@ describe("discography years", () => {
     expect(yearsSpan(2020, 2020)).toBe("2020");
     expect(yearsSpan(2020, null)).toBe("2020 to now");
     expect(yearsSpan(2019, 2021)).toBe("2019 to 2021");
+  });
+});
+
+describe("publicHost", () => {
+  it("gives a public host without the scheme or www", () => {
+    expect(publicHost("https://www.example.com/path")).toBe("example.com");
+    expect(publicHost("https://example.dev")).toBe("example.dev");
+  });
+
+  it("is null for local, bare IP and broken URLs", () => {
+    expect(publicHost("http://localhost:3000")).toBeNull();
+    expect(publicHost("http://127.0.0.1:3000")).toBeNull();
+    expect(publicHost("http://[::1]:3000")).toBeNull();
+    expect(publicHost("http://studio.local")).toBeNull();
+    expect(publicHost("http://intranet")).toBeNull();
+    expect(publicHost("not a url")).toBeNull();
   });
 });

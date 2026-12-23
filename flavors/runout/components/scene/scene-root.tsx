@@ -13,5 +13,6 @@ export const { mountScene, enableTilt } = createSessionScene({
   camera: { fov: 14, position: [0, 8, 0] },
   bindInput: (host) => bindDragInput(host, { x: [0, 0], y: [0, 0] }),
   antialias: "wide",
+  sleepWhenIdle: true,
   viewport: { zIndex: 10, transitionName: "ro-stage-canvas" },
 });
