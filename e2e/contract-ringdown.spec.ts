@@ -246,6 +246,105 @@ test.describe("Ringdown showcase", () => {
   });
 });
 
+test.describe("Ringdown: gestures that end where they should", () => {
+  test.beforeEach(({}, testInfo) => {
+    test.skip(editionFromTestInfo(testInfo) !== "ringdown", "Ringdown only");
+  });
+
+  test("on a phone the bob slides up and down its rod under the finger", async ({
+    page,
+    hasTouch,
+  }) => {
+    test.skip(!hasTouch, "a finger");
+    await gotoSettled(page, "/about");
+    const bob = page.locator(".rd-tuning-bob");
+    await bob.scrollIntoViewIfNeeded();
+    const range = page.getByRole("slider", { name: /The bob, set at/ });
+    const before = await range.getAttribute("aria-valuetext");
+    const box = await bob.boundingBox();
+    if (!box) throw new Error("no bob");
+    const scroll = await page.evaluate(() => window.scrollY);
+    const cdp = await page.context().newCDPSession(page);
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height / 2;
+    const touch = (
+      type: "touchStart" | "touchMove" | "touchEnd",
+      points: { x: number; y: number }[]
+    ) =>
+      cdp.send("Input.dispatchTouchEvent", {
+        type,
+        touchPoints: points.map((p) => ({ ...p, id: 1 })),
+      });
+    await touch("touchStart", [{ x, y }]);
+    for (let i = 1; i <= 10; i++) {
+      await touch("touchMove", [{ x, y: y + i * 15 }]);
+    }
+    await touch("touchEnd", []);
+    await expect(range).not.toHaveAttribute("aria-valuetext", before ?? "");
+    // The finger moved the bob, not the page.
+    expect(await page.evaluate(() => window.scrollY)).toBe(scroll);
+  });
+
+  test("the caption names the plate a row draws", async ({
+    page,
+    hasTouch,
+  }) => {
+    test.skip(hasTouch, "hover");
+    await gotoSettled(page, "/projects");
+    const caption = page
+      .locator(".rd-instrument .rd-on-table")
+      .filter({ visible: true });
+    await expect(caption).toHaveCount(1);
+    await expect(caption).toContainText("where the dials start");
+    await page.locator(".rd-row").nth(1).hover();
+    await expect(caption).toHaveCount(1);
+    await expect(caption).toContainText("Plate II");
+    await page.mouse.move(2, 2);
+    await expect(caption).toContainText("where the dials start");
+  });
+
+  test("the projects index prints as a list, without the controls", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "print does not depend on the device");
+    await gotoSettled(page, "/projects");
+    await page.emulateMedia({ media: "print" });
+    await expect(page.getByRole("slider", { name: /Ratio/ })).toBeHidden();
+    await expect(page.locator(".rd-console-read")).toBeHidden();
+    await expect(page.locator("[data-scene-slot]")).toBeHidden();
+    const rows = page.locator(".rd-row");
+    await expect(rows.first()).toBeVisible();
+    // Each plate's line has the width the numbers leave, not a sliver.
+    const widths = await rows.evaluateAll((items) =>
+      items.map((row) => {
+        const line = row.querySelector(".rd-row-tagline");
+        return line ? line.getBoundingClientRect().width / row.clientWidth : 0;
+      })
+    );
+    for (const w of widths) expect(w).toBeGreaterThan(0.45);
+    const pdf = await page.pdf({ format: "A4" });
+    const pages = pdf.toString("latin1").match(/\/Type\s*\/Page[^s]/g) ?? [];
+    expect(pages.length).toBeLessThanOrEqual(2);
+  });
+
+  test("each role draws its own figure beside it, and Now winds the pen", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "the column the text leaves");
+    await gotoSettled(page, "/work");
+    const traces = page.locator(".rd-spec-trace").filter({ visible: true });
+    await expect(traces).toHaveCount(await page.locator(".rd-spec").count());
+    await gotoSettled(page, "/now");
+    const pen = page.getByRole("slider", { name: /The card on the table/ });
+    await expect(pen).toHaveAttribute("aria-valuetext", /the pen lifts/);
+    await pen.focus();
+    await page.keyboard.press("Home");
+    await expect(pen).toHaveAttribute("aria-valuetext", /Swing 0 of/);
+  });
+});
+
 test.describe("Ringdown: paper, hosts and hints", () => {
   test.beforeEach(({}, testInfo) => {
     test.skip(editionFromTestInfo(testInfo) !== "ringdown", "Ringdown only");
