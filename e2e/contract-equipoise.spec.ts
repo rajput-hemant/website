@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 import { projects } from "@/content/fallback";
 
@@ -135,6 +135,141 @@ test.describe("equipoise: the mobile", () => {
     await expect(
       pagesNav.getByRole("link", { name: /Projects/ })
     ).toHaveAttribute("href", "/projects");
+  });
+});
+
+/**
+ * A point inside sheet `index` of the hall's layout on screen, from the
+ * poster's drawing (the same model the live scene hangs at rest): the
+ * point inside the cut outline nearest its middle.
+ */
+const sheetPoint = (page: Page, index: number) =>
+  page.evaluate((n) => {
+    const svg = [
+      ...document.querySelectorAll<SVGSVGElement>(
+        ".eq-hall .eq-frame [data-scene-poster] svg"
+      ),
+    ].find((el) => el.getBoundingClientRect().width > 0);
+    const path = svg?.querySelectorAll<SVGPathElement>('path[class^="paint-"]')[
+      n
+    ];
+    const ctm = path?.getScreenCTM();
+    if (!svg || !path || !ctm) return null;
+    const box = path.getBBox();
+    const probe = svg.createSVGPoint();
+    let best: { x: number; y: number; d: number } | null = null;
+    for (let i = 0; i <= 12; i++) {
+      for (let j = 0; j <= 12; j++) {
+        probe.x = box.x + (box.width * i) / 12;
+        probe.y = box.y + (box.height * j) / 12;
+        if (!path.isPointInFill(probe)) continue;
+        const d = Math.hypot(i - 6, j - 6);
+        if (!best || d < best.d) {
+          const p = probe.matrixTransform(ctm);
+          best = { x: p.x, y: p.y, d };
+        }
+      }
+    }
+    return best;
+  }, index);
+
+/** The hall with its live mobile, settled; false where no WebGL scene runs. */
+async function liveHall(page: Page) {
+  await gotoSettled(page, "/projects");
+  const frame = page.locator(".eq-hall .eq-frame");
+  await frame.scrollIntoViewIfNeeded();
+  const live = await page
+    .locator(".eq-hall [data-scene-live]")
+    .waitFor({ state: "attached", timeout: 15_000 })
+    .then(() => true)
+    .catch(() => false);
+  if (!live) return false;
+  // The camera comes round on arrival; then the mobile rests.
+  await expect(frame).not.toHaveAttribute("data-eq-moving", "", {
+    timeout: 20_000,
+  });
+  return true;
+}
+
+/**
+ * How far, in cqw, the furthest visible label of the hall has been moved
+ * off the place the page set it: at rest, the live mobile hangs where the
+ * labels were laid out, so this is near zero.
+ */
+const labelDrift = (page: Page) =>
+  page.evaluate(() =>
+    Math.max(
+      0,
+      ...[...document.querySelectorAll<HTMLElement>(".eq-hall [data-eq-tag]")]
+        .filter((el) => el.getClientRects().length > 0)
+        .flatMap((el) =>
+          el.style.translate
+            .split(" ")
+            .map((part) => Math.abs(Number.parseFloat(part) || 0))
+        )
+    )
+  );
+
+test.describe("equipoise: choosing and opening a sheet", () => {
+  test.beforeEach(({}, testInfo) => {
+    test.skip(
+      editionFromTestInfo(testInfo) !== "equipoise",
+      "Equipoise-only UI"
+    );
+  });
+
+  test("a second tap 0.9s after the first opens the sheet", async ({
+    page,
+    hasTouch,
+  }) => {
+    test.slow();
+    test.skip(!(await liveHall(page)), "needs the live scene");
+    // Sheets the first tap's swing used to carry out from under the second.
+    for (const index of [3, 5, 8]) {
+      if (index >= projects.length) continue;
+      if (index !== 3)
+        test.skip(!(await liveHall(page)), "needs the live scene");
+      const at = await sheetPoint(page, index);
+      if (!at) throw new Error(`no sheet ${index}`);
+      const tap = () =>
+        hasTouch
+          ? page.touchscreen.tap(at.x, at.y)
+          : page.mouse.click(at.x, at.y);
+      await tap();
+      await page.waitForTimeout(900);
+      await tap();
+      await expect(page).toHaveURL(/\/projects\/[^/]+$/);
+    }
+  });
+
+  test("the hall hangs the layout on screen after a resize across lg", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "a desktop window resized");
+    await page.setViewportSize({ width: 1440, height: 900 });
+    test.skip(!(await liveHall(page)), "needs the live scene");
+    const frame = page.locator(".eq-hall .eq-frame");
+    await expect(frame).toHaveAttribute("data-eq-hung", "1");
+    await page.setViewportSize({ width: 700, height: 900 });
+    await frame.scrollIntoViewIfNeeded();
+    await expect(frame).toHaveAttribute("data-eq-hung", "0");
+    await expect(page.locator(".eq-hall .eq-tag:visible")).toHaveCount(
+      projects.length
+    );
+    // The camera follows the new frame, so the labels stay by their sheets.
+    await expect.poll(() => labelDrift(page)).toBeLessThan(1);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await frame.scrollIntoViewIfNeeded();
+    await expect(frame).toHaveAttribute("data-eq-hung", "1");
+    // And from a narrow load, widened.
+    await page.setViewportSize({ width: 700, height: 900 });
+    test.skip(!(await liveHall(page)), "needs the live scene");
+    await expect(frame).toHaveAttribute("data-eq-hung", "0");
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await frame.scrollIntoViewIfNeeded();
+    await expect(frame).toHaveAttribute("data-eq-hung", "1");
+    await expect.poll(() => labelDrift(page)).toBeLessThan(1);
   });
 });
 

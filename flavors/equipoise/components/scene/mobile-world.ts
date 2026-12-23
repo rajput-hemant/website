@@ -82,6 +82,19 @@ const LOOK_RATE = 2.6;
 const DIM = 0.09;
 /** After a push by hand, hovering does not choose for this long, ms. */
 const PUSH_QUIET = 1800;
+/**
+ * The second tap that opens a chosen sheet on the index: within this long
+ * of choosing it and this far from where the sheet is now (it may still be
+ * turning), it counts as a tap on that sheet. ms, CSS px.
+ */
+const GRACE_MS = 1500;
+const GRACE_PX = 56;
+/** A tap on the wall this soon after choosing keeps the choice, ms. */
+const PIN_HOLD = 2000;
+/** A finger's tap that misses every sheet takes the nearest this close, CSS px. */
+const TOUCH_REACH = 24;
+/** Where the frame changes shape (styles.css `.eq-frame[data-layouts]`): lg. */
+const WIDE_QUERY = "(width >= 64rem)";
 
 const SHEET_VERTEX = /* glsl */ `
 attribute vec3 paint;
@@ -307,6 +320,19 @@ export function createMobileWorld() {
   let selected = -1;
   /** A sheet chosen by a tap or click on the index, held until another. */
   let pinned = -1;
+  /** When it was chosen, ms. */
+  let pinnedAt = Number.NEGATIVE_INFINITY;
+  /**
+   * Whether the page shows the frame's wide shape. With two shapes the CSS
+   * picks one by the lg breakpoint and so do the labels; the scene hangs
+   * the same one, and hangs it again when the breakpoint is crossed.
+   */
+  let wideQuery: MediaQueryList | null = null;
+  let wide = false;
+  const onWide = (event: MediaQueryListEvent) => {
+    wide = event.matches;
+    kick();
+  };
   let shadows = true;
   let arrived = false;
   /** The press the scene has seen, and the leaf it landed on. */
@@ -323,6 +349,8 @@ export function createMobileWorld() {
   const probe = new Vector3();
   /** Whether the frame is marked as moving (labels' leaders fade). */
   let markedMoving = false;
+  let hungHost: HTMLElement | null = null;
+  let hungLayout = -1;
   let markedHost: HTMLElement | null = null;
   let dimTarget = 0;
   /** When the last push by hand was given, ms. */
@@ -331,6 +359,7 @@ export function createMobileWorld() {
   const scratch = new Color();
   const shade = new Color();
   const point = { u: 0, v: 0 };
+  const centre = { u: 0, v: 0 };
   const along = { x: 0, y: 0, z: 0 };
   let offStore = () => {};
   let offTheme = () => {};
@@ -671,6 +700,11 @@ export function createMobileWorld() {
     });
     offTheme = watchTheme(paintColors);
     addEventListener(PUSH_EVENT, pushAll);
+    // Without media queries (a test document) the narrow layout hangs.
+    wideQuery =
+      typeof matchMedia === "function" ? matchMedia(WIDE_QUERY) : null;
+    wide = wideQuery?.matches ?? false;
+    wideQuery?.addEventListener("change", onWide);
     readStore();
   }
 
@@ -680,6 +714,8 @@ export function createMobileWorld() {
     offStore();
     offTheme();
     removeEventListener(PUSH_EVENT, pushAll);
+    wideQuery?.removeEventListener("change", onWide);
+    wideQuery = null;
     offStore = () => {};
     offTheme = () => {};
     if (pointer.host) pointer.host.style.cursor = "";
@@ -687,6 +723,9 @@ export function createMobileWorld() {
     markedHost?.removeAttribute("data-eq-moving");
     markedHost = null;
     markedMoving = false;
+    hungHost?.removeAttribute("data-eq-hung");
+    hungHost = null;
+    hungLayout = -1;
     camera = null;
     look.yaw = 0;
     look.pitch = 0;
@@ -705,6 +744,7 @@ export function createMobileWorld() {
     route = null;
     selected = -1;
     pinned = -1;
+    pinnedAt = Number.NEGATIVE_INFINITY;
     arrived = false;
   }
 
@@ -732,7 +772,60 @@ export function createMobileWorld() {
   /** Which sheet is under the pointer now, from the live outlines. */
   function sheetUnderPointer(b: Built, tapped: boolean): number {
     if (!pointer.inside && !tapped) return -1;
-    return sheetAt(b, pointer.u, pointer.v);
+    const hit = sheetAt(b, pointer.u, pointer.v);
+    // On a phone some sheets are a fingertip wide: a tap just beside one
+    // still takes it.
+    if (hit < 0 && tapped && pointer.touch) {
+      return sheetNear(b, pointer.u, pointer.v, TOUCH_REACH);
+    }
+    return hit;
+  }
+
+  /** The frame position of sheet `index`'s centre now, into `centre`. */
+  function sheetCentre(b: Built, index: number) {
+    const first = b.firstVertex[index] ?? 0;
+    let su = 0;
+    let sv = 0;
+    for (let k = 0; k < OUTLINE_POINTS; k++) {
+      const o = (first + k) * 3;
+      toFrame(
+        b,
+        b.sheetPositions[o] ?? 0,
+        b.sheetPositions[o + 1] ?? 0,
+        b.sheetPositions[o + 2] ?? 0,
+        point
+      );
+      su += point.u;
+      sv += point.v;
+    }
+    centre.u = su / OUTLINE_POINTS;
+    centre.v = sv / OUTLINE_POINTS;
+  }
+
+  /** CSS px from frame point (u, v) to sheet `index`'s centre now. */
+  function pxToSheet(b: Built, index: number, u: number, v: number) {
+    const rect = pointer.host?.getBoundingClientRect();
+    if (!rect) return Number.POSITIVE_INFINITY;
+    sheetCentre(b, index);
+    return Math.hypot(
+      (centre.u - u) * rect.width,
+      (centre.v - v) * rect.height
+    );
+  }
+
+  /** The hanging sheet whose centre is nearest (u, v), within `reach` px; -1 if none. */
+  function sheetNear(b: Built, u: number, v: number, reach: number) {
+    let best = -1;
+    let bestD = reach;
+    for (const el of b.model.elements) {
+      if (b.leafOn[b.model.mobile.leafOf[el.index] ?? -1] !== 1) continue;
+      const d = pxToSheet(b, el.index, u, v);
+      if (d <= bestD) {
+        bestD = d;
+        best = el.index;
+      }
+    }
+    return best;
   }
 
   /** Which sheet covers the frame point (u, v), from the live outlines. */
@@ -1024,15 +1117,32 @@ export function createMobileWorld() {
       return;
     }
     if (route === "projects") {
-      if (!el) {
-        pinned = -1;
-      } else if (hit === pinned || (hit === hoverSheet && hit === selected)) {
+      const now = performance.now();
+      // The second tap may land beside the chosen sheet, which can still
+      // be turning to face you: near it and soon after, it is that sheet.
+      const target =
+        pinned >= 0 &&
+        hit !== pinned &&
+        now - pinnedAt < GRACE_MS &&
+        pxToSheet(b, pinned, pointer.u, pointer.v) <= GRACE_PX
+          ? pinned
+          : hit;
+      const chosen = b.model.elements[target];
+      if (!chosen) {
+        // A miss on the wall clears the choice, unless it was just made.
+        if (now - pinnedAt >= PIN_HOLD) pinned = -1;
+      } else if (
+        target === pinned ||
+        (target === hoverSheet && target === selected)
+      ) {
         sceneStore
           .getState()
-          .navigate?.(`/projects/${encodeURIComponent(el.slug)}`);
+          .navigate?.(`/projects/${encodeURIComponent(chosen.slug)}`);
       } else {
-        pinned = hit;
-        if (leaf >= 0) push(b.rig, b.model.mobile, leaf, TAP_PUSH, 0);
+        // No push: the turn to face you is the answer, and a push would
+        // swing the sheet out from under the second tap.
+        pinned = target;
+        pinnedAt = now;
       }
       kick();
       return;
@@ -1062,10 +1172,24 @@ export function createMobileWorld() {
     delta: number
   ) {
     if (!attached) return;
-    // The layout for the frame shape nearest this view's.
-    const view = width / Math.max(1, height);
-    const aspect = nearestAspect(board.aspects, view, FRAME_ASPECT);
-    const layout = Math.max(0, board.aspects.indexOf(aspect));
+    // Two shapes: the one the page shows at this breakpoint, as the CSS and
+    // the labels do. One: the shape nearest this view's.
+    // The slot's own box: the size the view hands down can lag a resize
+    // (the view corrects the camera for its draw, but the labels are placed
+    // with this camera first), so a measured slot wins.
+    const box = pointer.host?.getBoundingClientRect();
+    const w = box && box.height > 0 ? box.width : width;
+    const h = box && box.height > 0 ? box.height : height;
+    const view = w / Math.max(1, h);
+    const two = board.aspects.length > 1;
+    const aspect = two
+      ? (board.aspects[wide ? 1 : 0] ?? FRAME_ASPECT)
+      : nearestAspect(board.aspects, view, FRAME_ASPECT);
+    const layout = two
+      ? wide
+        ? 1
+        : 0
+      : Math.max(0, board.aspects.indexOf(aspect));
     if (!built || built.key !== sourcesKey || built.layout !== layout) {
       build(sourcesKey, aspect, layout);
     }
@@ -1193,11 +1317,18 @@ export function createMobileWorld() {
 
     writeSheets(b);
     // World units per CSS pixel, per unit of distance from the camera.
-    const perPx = (2 * b.view.tan) / Math.max(1, height);
+    const perPx = (2 * b.view.tan) / Math.max(1, h);
     writeRods(b, perPx, cam.position.x, cam.position.y, cam.position.z);
     moveTags(b);
     // While it moves, the labels' leaders fade (their sheets are elsewhere).
     const host = pointer.host?.closest<HTMLElement>(".eq-frame") ?? null;
+    // Which of the frame's layouts hangs now, for the page and its tests.
+    if (host !== hungHost || b.layout !== hungLayout) {
+      hungHost?.removeAttribute("data-eq-hung");
+      hungHost = host;
+      hungLayout = b.layout;
+      host?.setAttribute("data-eq-hung", String(b.layout));
+    }
     if (host !== markedHost || moving !== markedMoving) {
       markedHost?.removeAttribute("data-eq-moving");
       markedHost = host;

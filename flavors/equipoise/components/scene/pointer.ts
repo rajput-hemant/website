@@ -29,6 +29,8 @@ type PointerState = {
   downU: number;
   downV: number;
   presses: number;
+  /** The last press was a finger's: a tap may land beside a narrow sheet. */
+  touch: boolean;
   /** The frame element, for its cursor. */
   host: HTMLElement | null;
 };
@@ -57,6 +59,7 @@ export const pointer: PointerState = {
   downU: 0.5,
   downV: 0.5,
   presses: 0,
+  touch: false,
   host: null,
 };
 
@@ -92,6 +95,7 @@ export function bindPointer(host: HTMLElement): () => void {
     if (e.button > 0) return;
     place(e);
     pointer.down = true;
+    pointer.touch = e.pointerType === "touch";
     pointer.vu = 0;
     pointer.vv = 0;
     pointer.downU = pointer.u;
@@ -101,11 +105,20 @@ export function bindPointer(host: HTMLElement): () => void {
     lastY = e.clientY;
     lastT = e.timeStamp;
     travel = 0;
+    // A new press starts fresh: a finger's push never ends in a click, so
+    // its flag must not eat this press's.
     pushed = false;
+    // The release can land anywhere, even off the page's frame: listen on
+    // the window until it comes.
+    addEventListener("pointerup", up, { passive: true });
+    addEventListener("pointercancel", up, { passive: true });
     wake();
   };
   const move = (e: PointerEvent) => {
     const touch = e.pointerType === "touch";
+    // A mouse back over the frame with no button held lost its release
+    // somewhere the page never heard: the push is over.
+    if (!touch && pointer.down && e.buttons === 0) up();
     if (touch && !pointer.down) return;
     const fromU = pointer.u;
     const fromV = pointer.v;
@@ -137,15 +150,19 @@ export function bindPointer(host: HTMLElement): () => void {
     }
     wake();
   };
-  const up = () => {
+  function up() {
     pointer.down = false;
+    removeEventListener("pointerup", up);
+    removeEventListener("pointercancel", up);
     wake();
-  };
+  }
   const leave = (e: PointerEvent) => {
     if (e.pointerType !== "touch") pointer.inside = false;
     pointer.down = false;
     wake();
   };
+  // A press here pushes the mobile: never a native drag of what it shows.
+  const noNativeDrag = (e: DragEvent) => e.preventDefault();
   const click = (e: MouseEvent) => {
     // The end of a push is not a choice.
     if (pushed) {
@@ -158,16 +175,16 @@ export function bindPointer(host: HTMLElement): () => void {
   };
   host.addEventListener("pointerdown", down, { passive: true });
   host.addEventListener("pointermove", move, { passive: true });
-  host.addEventListener("pointerup", up, { passive: true });
-  host.addEventListener("pointercancel", up, { passive: true });
   host.addEventListener("pointerleave", leave, { passive: true });
+  host.addEventListener("dragstart", noNativeDrag);
   host.addEventListener("click", click);
   return () => {
     host.removeEventListener("pointerdown", down);
     host.removeEventListener("pointermove", move);
-    host.removeEventListener("pointerup", up);
-    host.removeEventListener("pointercancel", up);
+    removeEventListener("pointerup", up);
+    removeEventListener("pointercancel", up);
     host.removeEventListener("pointerleave", leave);
+    host.removeEventListener("dragstart", noNativeDrag);
     host.removeEventListener("click", click);
     host.style.cursor = "";
     if (pointer.host === host) pointer.host = null;
