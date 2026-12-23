@@ -1,5 +1,6 @@
 import {
   deckStore,
+  LEAD_IN,
   PLAY_LIMIT,
   setPlaying,
   SPIN_MS,
@@ -569,6 +570,12 @@ export function createRig(options: {
       const inner = bands[needleBand * 4] ?? RECORD.programInner;
       const outer = bands[needleBand * 4 + 1] ?? RECORD.programOuter;
       reachTarget = R * (outer - (outer - inner) * stylusDepth(deck.at));
+    } else if (playing && shownPressed && shownPressed.count[side] > 0) {
+      // Play with no track set: the stylus is set down in the lead-in.
+      const bands = shownPressed.bands[side];
+      const inner = bands[0] ?? RECORD.programInner;
+      const outer = bands[1] ?? RECORD.programOuter;
+      reachTarget = R * (outer - (outer - inner) * LEAD_IN);
     }
     if (slide < 0.98 || flipT >= 0) reachTarget = platterR * 1.12;
     armR = motion ? approach(armR, reachTarget, 5, dt) : reachTarget;

@@ -30,6 +30,9 @@ export type Deck = {
 /** Where in its band the stylus sits when only the track is known. */
 export const NEEDLE_AT = 0.3;
 
+/** Play with no track set: the stylus is set down this far into the first band (0 its outer edge). */
+export const LEAD_IN = 0.08;
+
 export const deckStore = createStore<Deck>()(() => ({
   playing: false,
   side: "A",

@@ -14,7 +14,7 @@ export type CaptionRelease = {
 };
 
 const buttonClass =
-  "press group invisible inline-flex min-h-11 items-center gap-2 px-1 font-mono text-micro tracking-[0.02em] text-soft transition-colors duration-(--duration-ui) live:visible fine:hover:text-ink aria-pressed:text-accent";
+  "press group inline-flex min-h-11 items-center gap-2 px-1 font-mono text-micro tracking-[0.02em] text-soft transition-colors duration-(--duration-ui) fine:hover:text-ink aria-pressed:text-accent";
 
 /**
  * What is on the turntable: catalogue number, title and side, in mono under
@@ -42,9 +42,7 @@ export function StageCaption({
       <p className="flex min-w-0 items-baseline gap-x-3 mono">
         <span className="text-ink">{shown.catalogue}</span>
         <span className="truncate">{shown.title}</span>
-        <span aria-hidden className="invisible live:visible">
-          {sideName(side)}
-        </span>
+        <span aria-hidden>{sideName(side)}</span>
       </p>
       <div data-print="hide" className="flex items-center gap-4">
         <button

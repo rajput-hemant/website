@@ -5,7 +5,7 @@ import {
   sleeveArt,
   type ArtSpec,
 } from "@/flavors/runout/lib/art";
-import { NEEDLE_AT } from "@/flavors/runout/lib/deck";
+import { LEAD_IN, NEEDLE_AT } from "@/flavors/runout/lib/deck";
 import {
   bandsFor,
   RECORD,
@@ -67,6 +67,74 @@ function Shadow({
   );
 }
 
+/** The tonearm under the pointer, or taken hold of. */
+export type GripState = "rest" | "hover" | "held";
+
+/**
+ * The light on the tonearm when it is pointed at: a soft pool along the
+ * tube and over the headshell, stacked translucent strokes (no filter).
+ * Held, the arm is lifted, so its shadow falls on the record beside it.
+ */
+function ArmLight({
+  from,
+  to,
+  angle,
+  held,
+}: {
+  from: { x: number; y: number };
+  to: { x: number; y: number };
+  angle: number;
+  held: boolean;
+}) {
+  const shell = `translate(${to.x} ${to.y}) rotate(${angle.toFixed(2)})`;
+  return (
+    <g aria-hidden>
+      {held ? (
+        <g fill="#000000" stroke="#000000" strokeLinecap="round">
+          <line
+            x1={from.x + 10}
+            y1={from.y + 8}
+            x2={to.x + 10}
+            y2={to.y + 8}
+            strokeWidth={22}
+            strokeOpacity={0.22}
+          />
+          <rect
+            x={-30}
+            y={-12}
+            width={70}
+            height={34}
+            rx={8}
+            opacity={0.24}
+            strokeWidth={0}
+            transform={`translate(10 8) ${shell}`}
+          />
+        </g>
+      ) : null}
+      <g stroke="#fffdf6" strokeLinecap="round" fill="none">
+        {[70, 46, 28].map((w, i) => (
+          <line
+            key={w}
+            x1={from.x}
+            y1={from.y - (held ? 14 : 0)}
+            x2={to.x}
+            y2={to.y - (held ? 14 : 0)}
+            strokeWidth={w}
+            strokeOpacity={held ? 0.07 + i * 0.03 : 0.05 + i * 0.025}
+          />
+        ))}
+      </g>
+      <circle
+        cx={to.x}
+        cy={to.y - (held ? 14 : 0)}
+        r={held ? 74 : 62}
+        fill="#fffdf6"
+        opacity={held ? 0.14 : 0.1}
+      />
+    </g>
+  );
+}
+
 /**
  * The record's sheen: the light's reflection runs along the line from the
  * pivot through the centre, as two thin sectors. Live, the same line is the
@@ -108,6 +176,9 @@ export function StageShapes({
   empty = false,
   needle = null,
   at = NEEDLE_AT,
+  playing = false,
+  spin = false,
+  grip = "rest",
 }: {
   spec: ArtSpec;
   side?: Side;
@@ -116,6 +187,12 @@ export function StageShapes({
   needle?: string | null;
   /** How far into that band, 0 at its outer edge. */
   at?: number;
+  /** Play is on: with no track set, the stylus sits in the lead-in. */
+  playing?: boolean;
+  /** Turn the record (a CSS turn, `.ro-spin`; only with motion on). */
+  spin?: boolean;
+  /** The tonearm under the pointer ("hover") or taken hold of ("held"). */
+  grip?: GripState;
 }) {
   const sleeve = sleeveArt(spec);
   const bands = bandsFor(spec.tracks[side], spec.seed);
@@ -131,13 +208,16 @@ export function StageShapes({
   const sleeveBox = { x: x * K, y: z * K + sleeveY, w: size * K, h: size * K };
   // The stylus rests over the run-out, short of the label, or on the
   // needle's band where the live arm sets it down (see the rig).
-  const band = needle
+  const set = needle
     ? bands.find((b) => spec.tracks[side][b.track]?.code === needle)
     : undefined;
+  // Playing with no track set: the stylus is set down in the lead-in.
+  const band = set ?? (playing ? bands[0] : undefined);
+  const depth = set ? stylusDepth(at) : LEAD_IN;
   const yaw = armYaw(
     STAGE.record.r *
       (band
-        ? band.outer - (band.outer - band.inner) * stylusDepth(at)
+        ? band.outer - (band.outer - band.inner) * depth
         : RECORD.programInner + 0.02)
   );
   const pivot = { x: LIGHT_PIVOT.x * K, y: LIGHT_PIVOT.z * K };
@@ -149,6 +229,9 @@ export function StageShapes({
   const tip = along(arm.length - 0.02);
   const tail = along(-0.085);
   const shellAngle = (yaw * 180) / Math.PI;
+  // Taken hold of, the arm rises off the record: drawn up the table, with
+  // its shadow left where it was.
+  const lift = grip === "held" ? 14 : 0;
 
   return (
     <g>
@@ -175,15 +258,20 @@ export function StageShapes({
         />
       ) : (
         <>
-          <g transform={`translate(${cx - r} ${cy - r}) scale(${(r * 2) / K})`}>
-            <ArtShapes shapes={recordArt(bands)} />
+          {/* The record and its label turn together; the sheen is the light's and stays. */}
+          <g className={spin ? "ro-spin" : undefined}>
+            <g
+              transform={`translate(${cx - r} ${cy - r}) scale(${(r * 2) / K})`}
+            >
+              <ArtShapes shapes={recordArt(bands)} />
+            </g>
+            <g
+              transform={`translate(${cx - (labelScale * K) / 2} ${cy - (labelScale * K) / 2}) scale(${labelScale})`}
+            >
+              <ArtShapes shapes={labelArt(spec, side)} />
+            </g>
           </g>
           <Sheen cx={cx} cy={cy} r={r} />
-          <g
-            transform={`translate(${cx - (labelScale * K) / 2} ${cy - (labelScale * K) / 2}) scale(${labelScale})`}
-          >
-            <ArtShapes shapes={labelArt(spec, side)} />
-          </g>
         </>
       )}
       <Shadow
@@ -222,52 +310,62 @@ export function StageShapes({
             r={50}
             fill="#2c2c2c"
           />
-          <line
-            x1={tail.x}
-            y1={tail.y}
-            x2={tip.x}
-            y2={tip.y}
-            stroke="var(--color-light, #c9c5bd)"
-            strokeWidth={12.4}
-            strokeLinecap="round"
-          />
-          <line
-            x1={tail.x}
-            y1={tail.y}
-            x2={along(-0.035).x}
-            y2={along(-0.035).y}
-            stroke="#232323"
-            strokeWidth={48}
-          />
-          <rect
-            x={pivot.x - 28}
-            y={pivot.y + armY}
-            width={56}
-            height={(rise(arm.height) - rise(platterTop)) * K}
-            fill="var(--color-light, #c9c5bd)"
-          />
-          <circle
-            cx={pivot.x}
-            cy={pivot.y + armY}
-            r={28}
-            fill="var(--color-light, #c9c5bd)"
-          />
-          <rect
-            x={-35}
-            y={-17}
-            width={70}
-            height={34}
-            fill="var(--color-light, #c9c5bd)"
-            transform={`translate(${tip.x} ${tip.y}) rotate(${shellAngle.toFixed(2)})`}
-          />
-          <rect
-            x={-6}
-            y={-10}
-            width={26}
-            height={20}
-            fill="#232323"
-            transform={`translate(${tip.x} ${tip.y}) rotate(${shellAngle.toFixed(2)})`}
-          />
+          {grip === "rest" ? null : (
+            <ArmLight
+              from={tail}
+              to={tip}
+              angle={shellAngle}
+              held={grip === "held"}
+            />
+          )}
+          <g transform={lift ? `translate(0 ${-lift})` : undefined}>
+            <line
+              x1={tail.x}
+              y1={tail.y}
+              x2={tip.x}
+              y2={tip.y}
+              stroke="var(--color-light, #c9c5bd)"
+              strokeWidth={12.4}
+              strokeLinecap="round"
+            />
+            <line
+              x1={tail.x}
+              y1={tail.y}
+              x2={along(-0.035).x}
+              y2={along(-0.035).y}
+              stroke="#232323"
+              strokeWidth={48}
+            />
+            <rect
+              x={pivot.x - 28}
+              y={pivot.y + armY}
+              width={56}
+              height={(rise(arm.height) - rise(platterTop)) * K}
+              fill="var(--color-light, #c9c5bd)"
+            />
+            <circle
+              cx={pivot.x}
+              cy={pivot.y + armY}
+              r={28}
+              fill="var(--color-light, #c9c5bd)"
+            />
+            <rect
+              x={-35}
+              y={-17}
+              width={70}
+              height={34}
+              fill="var(--color-light, #c9c5bd)"
+              transform={`translate(${tip.x} ${tip.y}) rotate(${shellAngle.toFixed(2)})`}
+            />
+            <rect
+              x={-6}
+              y={-10}
+              width={26}
+              height={20}
+              fill="#232323"
+              transform={`translate(${tip.x} ${tip.y}) rotate(${shellAngle.toFixed(2)})`}
+            />
+          </g>
         </g>
       )}
     </g>
@@ -284,6 +382,10 @@ export function StageArt({
   empty = false,
   needle = null,
   at = NEEDLE_AT,
+  playing = false,
+  spin = false,
+  grip = "rest",
+  onSpinEnd,
   className,
   style,
 }: {
@@ -292,6 +394,11 @@ export function StageArt({
   empty?: boolean;
   needle?: string | null;
   at?: number;
+  playing?: boolean;
+  spin?: boolean;
+  grip?: GripState;
+  /** The CSS turn ran its course (the live play's limit). */
+  onSpinEnd?: () => void;
   className?: string;
   style?: React.CSSProperties;
 }) {
@@ -303,6 +410,7 @@ export function StageArt({
       preserveAspectRatio="xMidYMid meet"
       className={className}
       style={style}
+      onAnimationEnd={onSpinEnd}
     >
       <StageShapes
         spec={spec}
@@ -310,6 +418,9 @@ export function StageArt({
         empty={empty}
         needle={needle}
         at={at}
+        playing={playing}
+        spin={spin}
+        grip={grip}
       />
     </svg>
   );
