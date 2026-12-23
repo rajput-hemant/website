@@ -79,20 +79,37 @@ export function TeardownLever({
     observer.observe(track);
     return () => observer.disconnect();
   }, [track]);
-  const { value, fraction, surfaceRef, inputProps } = useDragValue({
-    min: 0,
-    max: 100,
-    step: 1,
-    defaultValue: 100,
-    span,
-    onChange: (next) => {
-      setExplode(next / 100);
-      const notch = (v: number) => Math.round((v / 100) * (layers.length - 1));
-      if (notch(next) !== notch(last.current)) unitSound("detent");
-      last.current = next;
-    },
-  });
+  const { value, fraction, dragging, setValue, surfaceRef, inputProps } =
+    useDragValue({
+      min: 0,
+      max: 100,
+      step: 1,
+      defaultValue: 100,
+      span,
+      onChange: (next) => {
+        setExplode(next / 100);
+        const notch = (v: number) =>
+          Math.round((v / 100) * (layers.length - 1));
+        if (notch(next) !== notch(last.current)) unitSound("detent");
+        last.current = next;
+      },
+    });
   React.useEffect(() => resetStage, []);
+
+  // A click on the track (not a drag: the hook swallows the click a drag
+  // ends in) moves the lever there, as a hardware slide's track does not
+  // but a reader expects. A press that wandered is not a click on a spot.
+  const pressAt = React.useRef<{ x: number; y: number } | null>(null);
+  const jump = (e: React.MouseEvent) => {
+    const from = pressAt.current;
+    pressAt.current = null;
+    if (!track || !from) return;
+    if (Math.hypot(e.clientX - from.x, e.clientY - from.y) > 6) return;
+    const r = track.getBoundingClientRect();
+    if (r.width <= 0) return;
+    const at = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+    setValue(Math.round(at * 100));
+  };
 
   // Near closed the layers' balloons would stack on one corner: the bench
   // hides them until the unit is open enough for each to point at its own.
@@ -124,6 +141,10 @@ export function TeardownLever({
         <div
           ref={surfaceRef}
           aria-hidden
+          onPointerDown={(e) => {
+            pressAt.current = { x: e.clientX, y: e.clientY };
+          }}
+          onClick={jump}
           className="relative h-12 cursor-grab touch-pan-y rounded-[8px] select-none peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-focus active:cursor-grabbing"
         >
           <span
@@ -143,7 +164,11 @@ export function TeardownLever({
             style={{
               left: `calc(0.75rem + (100% - 1.5rem) * ${fraction})`,
             }}
-            className="hw-key absolute top-1/2 grid h-9 w-6 -translate-x-1/2 -translate-y-1/2 place-items-center"
+            className={cn(
+              "hw-key absolute top-1/2 grid h-9 w-6 -translate-x-1/2 -translate-y-1/2 place-items-center",
+              !dragging &&
+                "motion-safe:transition-[left] motion-safe:duration-200"
+            )}
           >
             <span className="h-4 w-0.5 rounded-full bg-signal" />
           </span>

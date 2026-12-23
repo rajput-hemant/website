@@ -25,6 +25,8 @@ import {
   programLabel,
   programsOf,
 } from "@/flavors/device/lib/product";
+import { anchorsFor } from "@/flavors/device/lib/scene/drawing";
+import { poses } from "@/flavors/device/lib/scene/poses";
 import { cn, cssVars } from "@/flavors/device/lib/utils";
 
 import { getSiteIdentity } from "@/lib/data";
@@ -49,11 +51,14 @@ function Part({
   feature,
   n,
   heading,
+  named = false,
   children,
 }: {
   feature: Feature;
   n: number;
   heading: React.ReactNode;
+  /** The heading is the part's own name: the label above gives only its number. */
+  named?: boolean;
   children: React.ReactNode;
 }) {
   return (
@@ -68,7 +73,7 @@ function Part({
         <p data-part-label className="flex items-center gap-2.5 label">
           <span className="figure text-signal-ink">{pad2(n)}</span>
           <span aria-hidden className="product-part-tick" />
-          {feature.part}
+          {named ? null : feature.part}
         </p>
         {heading}
         {children}
@@ -128,12 +133,19 @@ export default async function ProjectPage({ params }: Props) {
   const part = (
     id: string,
     heading: React.ReactNode,
-    children: React.ReactNode
+    children: React.ReactNode,
+    named = false
   ) => {
     const entry = byId.get(id);
     if (!entry) return null;
     return (
-      <Part key={id} feature={entry.feature} n={entry.n} heading={heading}>
+      <Part
+        key={id}
+        feature={entry.feature}
+        n={entry.n}
+        heading={heading}
+        named={named}
+      >
         {children}
       </Part>
     );
@@ -185,7 +197,10 @@ export default async function ProjectPage({ params }: Props) {
                 <LeaderProbe />
               </UnitSlot>
             </div>
-            <ProductLeader features={features} />
+            <ProductLeader
+              features={features}
+              posterAnchors={anchorsFor(poses.project)}
+            />
 
             {part(
               "overview",
@@ -220,14 +235,18 @@ export default async function ProjectPage({ params }: Props) {
 
             {sections.map((section, i) => {
               // A note without a heading is headed by its own first
-              // sentence, which its body then does not repeat.
+              // sentence, which its body then does not repeat; one that
+              // opens too long for that is headed by the part of the unit
+              // it is laid against ("Keys"), never by a bare number.
               const lead = section.heading ? null : noteLead(section.body);
               const body = lead ? lead.rest : section.body;
+              const partName = byId.get(section.id)?.feature.part;
+              const named = !section.heading && !lead && Boolean(partName);
               return part(
                 section.id,
                 h2(
                   section.id,
-                  section.heading ?? lead?.heading ?? `Note ${pad2(i + 1)}`,
+                  section.heading ?? lead?.heading ?? partName ?? "Note",
                   Boolean(lead)
                 ),
                 <>
@@ -259,7 +278,8 @@ export default async function ProjectPage({ params }: Props) {
                         </figure>
                       ))
                     : null}
-                </>
+                </>,
+                named
               );
             })}
 
@@ -369,9 +389,10 @@ export default async function ProjectPage({ params }: Props) {
             )}
           </div>
 
+          {/* On paper the pager goes nowhere: the sheet ends at the rating plate. */}
           <nav
             aria-label="Neighbouring programs"
-            className="grid gap-4 border-t border-line-strong py-6 sm:grid-cols-3"
+            className="grid gap-4 border-t border-line-strong py-6 sm:grid-cols-3 print:hidden"
           >
             {prev ? (
               <Link

@@ -31,6 +31,7 @@ export function PosterLive({
   const selected = useUnit((s) => s.selected);
   const programs = useUnit((s) => s.programs);
   const program = programs[selected];
+  const armed = useUnit((s) => s.armed);
 
   if (part === "display") {
     const dots = renderDisplay({
@@ -40,7 +41,10 @@ export function PosterLive({
     });
     return (
       <>
-        <path d={dotPath(dots, 2)} className="dot-on" />
+        <path
+          d={dotPath(dots, 2)}
+          className={armed ? "dot-signal" : "dot-on"}
+        />
         <path d={dotPath(dots, 3)} className="dot-signal" />
       </>
     );

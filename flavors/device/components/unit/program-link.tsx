@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { orbit } from "@/flavors/device/lib/scene/orbit";
 import { select, unitStore } from "@/flavors/device/lib/unit-store";
 
 /**
@@ -29,7 +30,15 @@ export function ProgramLink({
     <Link
       href={href}
       onPointerEnter={(event) => {
-        if (event.pointerType === "mouse") tune();
+        if (event.pointerType !== "mouse" || orbit.dragging) return;
+        // A turn of the unit let go over this row is not a point at it.
+        const landed = orbit.landed;
+        if (landed && event.currentTarget.contains(landed)) return;
+        tune();
+      }}
+      onPointerLeave={(event) => {
+        const landed = orbit.landed;
+        if (landed && event.currentTarget.contains(landed)) orbit.landed = null;
       }}
       onFocus={tune}
       className={className}

@@ -8,12 +8,14 @@ import {
 import { unitSound } from "@/flavors/device/lib/sound/voices";
 import {
   DETENT_PX,
+  disarm,
   hold,
   hover,
   press,
   release,
   selectedHref,
   step,
+  tapDisplay,
   unitStore,
 } from "@/flavors/device/lib/unit-store";
 
@@ -65,7 +67,8 @@ const orbitable = () => ORBIT_ROUTES.has(sceneStore.getState().route);
  * a key and ticks, pressing a key holds it down and acts on release, a drag
  * on the dial turns it one detent at a time, and the display opens the
  * selected program. On the configurator and the teardown a drag anywhere
- * else turns the unit itself, a little, and it glides to rest. Touch keeps
+ * else turns the unit itself, a little: it glides on, holds a moment where
+ * the hand left it, and eases back home to the page's pose. Touch keeps
  * vertical scroll: only a sideways drag on the dial or the unit captures
  * the pointer.
  */
@@ -74,6 +77,14 @@ export function bindUnitInput(host: HTMLElement) {
   let turned = 0;
   let wheel = 0;
   let over: Target | null = null;
+  /** The unit's way home after a turn, pending. */
+  let homeTimer: ReturnType<typeof setTimeout> | undefined;
+  const goHome = () => {
+    homeTimer = undefined;
+    if (orbit.dragging) return;
+    orbitTo(0, 0);
+    kick();
+  };
   /** A hand turning the unit: where it took hold, and its last speed. */
   let spin: {
     id: number;
@@ -162,6 +173,12 @@ export function bindUnitInput(host: HTMLElement) {
     if (!held) return true;
     orbit.dragging = false;
     host.style.cursor = restingCursor();
+    // Where the hand came to rest is not a hover: a program's row under it
+    // keeps still until the pointer leaves it (see `orbit.landed`).
+    orbit.landed = document.elementFromPoint(e.clientX, e.clientY);
+    // A beat where the hand left it, then home.
+    clearTimeout(homeTimer);
+    homeTimer = setTimeout(goHome, ORBIT.homeAfterMs);
     // A flick glides on a little; a hand that stopped before letting go
     // leaves the unit where it is.
     const fresh = e.timeStamp - last.t < 80;
@@ -219,8 +236,12 @@ export function bindUnitInput(host: HTMLElement) {
   const pointerdown = (e: PointerEvent) => {
     if (e.button !== 0 || down || spin) return;
     const target = at(e);
+    // A press anywhere but the display puts a woken display back to sleep.
+    if (target !== "display") disarm();
     if (!target) {
       if (!orbitable()) return;
+      clearTimeout(homeTimer);
+      homeTimer = undefined;
       const touch = e.pointerType === "touch";
       // No text selection or native drag while a mouse turns the unit.
       if (!touch) e.preventDefault();
@@ -259,12 +280,17 @@ export function bindUnitInput(host: HTMLElement) {
     }
     const landed = e.type === "pointerup" ? at(e) : null;
     if (target === "display") {
-      // On touch only a deliberate tap opens the program: one that starts
-      // and ends on the display and barely moves.
+      // On touch only a deliberate tap counts: one that starts and ends on
+      // the display and barely moves. And a finger's first tap only wakes
+      // the display (it lights up); the second opens the program, so a
+      // thumb that lands on the unit by chance never leaves the page.
+      const touch = e.pointerType === "touch";
       const still =
-        e.pointerType !== "touch" ||
-        Math.hypot(e.clientX - x, e.clientY - y) < TAP_TRAVEL;
-      if (landed === "display" && still) open();
+        !touch || Math.hypot(e.clientX - x, e.clientY - y) < TAP_TRAVEL;
+      if (landed === "display" && still) {
+        if (!touch || tapDisplay()) open();
+        else unitSound("touch");
+      }
     } else if (target === "enter") {
       release();
       if (landed === "enter") open();
@@ -304,10 +330,16 @@ export function bindUnitInput(host: HTMLElement) {
 
   const leave = () => setOver(null, false);
 
+  const away = (e: PointerEvent) => {
+    if (!(e.target instanceof Node) || !host.contains(e.target)) disarm();
+  };
+
   const noDrag = (e: Event) => e.preventDefault();
 
   host.addEventListener("pointermove", move);
   host.addEventListener("pointerdown", pointerdown);
+  // A press anywhere off the unit puts a woken display back to sleep.
+  addEventListener("pointerdown", away, true);
   // On the window, so a press released off the unit still ends its gesture.
   addEventListener("pointerup", pointerup);
   addEventListener("pointercancel", pointerup);
@@ -320,12 +352,15 @@ export function bindUnitInput(host: HTMLElement) {
     host.removeEventListener("pointerdown", pointerdown);
     removeEventListener("pointerup", pointerup);
     removeEventListener("pointercancel", pointerup);
+    removeEventListener("pointerdown", away, true);
     host.removeEventListener("pointerleave", leave);
     host.removeEventListener("wheel", wheelOn);
     host.removeEventListener("dragstart", noDrag);
     host.style.userSelect = "";
     spin = null;
     orbit.dragging = false;
+    orbit.landed = null;
+    clearTimeout(homeTimer);
     if (unitStore.getState().pressed) release();
     leave();
     // After the leave, which restores the resting cursor: the poster that

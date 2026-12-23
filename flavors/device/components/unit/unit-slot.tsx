@@ -1,5 +1,6 @@
 import type * as React from "react";
 import { LazySceneLoader } from "@/flavors/device/components/scene/lazy-scene-loader";
+import { StepDownNote } from "@/flavors/device/components/scene/step-down-note";
 import { anchorsFor } from "@/flavors/device/lib/scene/drawing";
 import type { AnchorId } from "@/flavors/device/lib/scene/model";
 import { poses, type SceneRoute } from "@/flavors/device/lib/scene/poses";
@@ -57,6 +58,7 @@ export function UnitSlot({
         {poster ?? <UnitPoster pose={pose} />}
       </div>
       <LazySceneLoader route={route} />
+      <StepDownNote />
       {callouts.map(({ anchor, n, dir }) => (
         <span
           key={anchor}

@@ -1,5 +1,7 @@
 import { programsOf } from "@/flavors/device/lib/product";
 import {
+  ARMED_MS,
+  disarm,
   hold,
   loadPrograms,
   presets,
@@ -7,9 +9,10 @@ import {
   release,
   selectedHref,
   step,
+  tapDisplay,
   unitStore,
 } from "@/flavors/device/lib/unit-store";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { projects } from "@/content/fallback";
 
@@ -22,7 +25,9 @@ beforeEach(() => {
     pressed: null,
     hovered: null,
     steps: 0,
+    armed: false,
   });
+  disarm();
 });
 
 describe("device unit store", () => {
@@ -61,5 +66,24 @@ describe("device unit store", () => {
     });
     release();
     expect(unitStore.getState().pressed).toBeNull();
+  });
+
+  it("wakes the display on a first tap and opens on the second", () => {
+    vi.useFakeTimers();
+    try {
+      expect(tapDisplay()).toBe(false);
+      expect(unitStore.getState().armed).toBe(true);
+      expect(tapDisplay()).toBe(true);
+      expect(unitStore.getState().armed).toBe(false);
+      // A woken display that waits too long goes back to sleep.
+      expect(tapDisplay()).toBe(false);
+      vi.advanceTimersByTime(ARMED_MS + 1);
+      expect(unitStore.getState().armed).toBe(false);
+      expect(tapDisplay()).toBe(false);
+      disarm();
+      expect(unitStore.getState().armed).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

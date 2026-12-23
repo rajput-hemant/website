@@ -18,6 +18,12 @@ export type UnitState = {
   hovered: ControlId | null;
   /** Bumped on every change of program, so listeners can tell a step from a load. */
   steps: number;
+  /**
+   * The display woken by a first tap of a finger: it lights in signal
+   * orange, and a second tap on it opens the program. A thumb that lands
+   * on it by chance only wakes it.
+   */
+  armed: boolean;
 };
 
 /** CSS px of drag per dial detent, on the unit and on its HTML twin alike. */
@@ -29,7 +35,33 @@ export const unitStore = createStore<UnitState>()(() => ({
   pressed: null,
   hovered: null,
   steps: 0,
+  armed: false,
 }));
+
+/** How long a woken display waits for its second tap, ms. */
+export const ARMED_MS = 4000;
+let armTimer: ReturnType<typeof setTimeout> | undefined;
+
+/**
+ * A finger's tap on the display: the first wakes it, a second within
+ * `ARMED_MS` is the one that opens. Whether this tap should open.
+ */
+export function tapDisplay(): boolean {
+  clearTimeout(armTimer);
+  if (unitStore.getState().armed) {
+    unitStore.setState({ armed: false });
+    return true;
+  }
+  unitStore.setState({ armed: true });
+  armTimer = setTimeout(disarm, ARMED_MS);
+  return false;
+}
+
+/** The display back to sleep: its wait ran out, or the hand went elsewhere. */
+export function disarm() {
+  clearTimeout(armTimer);
+  if (unitStore.getState().armed) unitStore.setState({ armed: false });
+}
 
 /** The first four featured programs sit on the preset keys. */
 export function presets(programs: readonly Program[]): number[] {

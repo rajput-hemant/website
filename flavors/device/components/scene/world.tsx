@@ -449,7 +449,7 @@ function createWorld(onDriven: (driven: boolean) => void) {
   let explodeTarget = stageStore.getState().explode ?? pose.explode;
 
   function paintDisplay() {
-    const { programs, selected } = unitStore.getState();
+    const { programs, selected, armed } = unitStore.getState();
     const program = programs[selected];
     const lit = renderDisplay({
       index: pose.signal && program ? selected : null,
@@ -457,7 +457,9 @@ function createWorld(onDriven: (driven: boolean) => void) {
       seed: program?.slug ?? "",
     });
     for (let i = 0; i < lit.length; i++) {
-      const colour = dotColours[lit[i] ?? 0];
+      // Woken by a first tap: every lit dot in signal, a second tap opens.
+      const dot = lit[i] ?? 0;
+      const colour = dotColours[armed && dot === 2 ? 3 : dot];
       if (colour) dots.setColorAt(i, colour);
     }
     if (dots.instanceColor) dots.instanceColor.needsUpdate = true;
@@ -527,6 +529,7 @@ function createWorld(onDriven: (driven: boolean) => void) {
         paintDisplay();
         if (state.steps !== prev.steps) unitSound("motor");
       }
+      if (state.armed !== prev.armed) paintDisplay();
       kick();
     });
     const offScene = sceneStore.subscribe((state, prev) => {

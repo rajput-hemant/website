@@ -4,6 +4,8 @@ import * as React from "react";
 import { VIEW_ANCHOR, type Feature } from "@/flavors/device/lib/features";
 import { leaderPath } from "@/flavors/device/lib/leader";
 import { pad2 } from "@/flavors/device/lib/product";
+import type { AnchorId } from "@/flavors/device/lib/scene/model";
+import { views } from "@/flavors/device/lib/scene/poses";
 import {
   resetStage,
   setView,
@@ -42,11 +44,20 @@ export function LeaderProbe() {
  * is below, down to the stage's foot). It is an overlay over the stage and
  * both text columns, above the canvas, so no part of it is ever clipped.
  * It is measured only when the part moves (a mutation of the probe), the
- * page scrolls or the overlay resizes, never per frame, and shows only over
- * the live unit, since the drawn poster keeps one pose. Decorative: each
- * part's name is in its section's heading.
+ * page scrolls or the overlay resizes, never per frame. Over the drawn
+ * poster (no WebGL, or a scene that stepped down mid-page) it runs from
+ * the part as the poster draws it, and the poster leans in on the part for
+ * a close-up view, as the live unit's camera does. Decorative: each part's
+ * name is in its section's heading.
  */
-export function ProductLeader({ features }: { features: readonly Feature[] }) {
+export function ProductLeader({
+  features,
+  posterAnchors,
+}: {
+  features: readonly Feature[];
+  /** Where each part sits on the poster, in percent of its drawing. */
+  posterAnchors: Readonly<Record<AnchorId, { x: number; y: number }>>;
+}) {
   const ids = React.useMemo(() => features.map((f) => f.id), [features]);
   const { current } = useSectionProgress(ids, { line: 0.55 });
   const index = Math.max(
@@ -85,15 +96,61 @@ export function ProductLeader({ features }: { features: readonly Feature[] }) {
     }
     const eyebrow = section.querySelector<HTMLElement>("[data-part-label]");
     const side = feature?.side ?? "left";
+    const anchor = feature?.anchor ?? "display";
     const wide = matchMedia("(min-width: 64rem)");
+    const drawing = slot.querySelector<SVGSVGElement>(
+      "[data-scene-poster] > svg"
+    );
+    // A close-up leans the poster in on its part, less than the camera
+    // does (a drawing enlarged is only larger); the overview and the views
+    // that turn the unit over keep it whole.
+    const view = views[feature?.view ?? "front"];
+    const lean =
+      view.elevation < 0
+        ? 1
+        : Math.min(
+            1.6,
+            Math.max(1, views.front.distance / view.distance / 1.4)
+          );
     let frame = 0;
+
+    /**
+     * The part on the poster, on screen, and where the poster leans from.
+     * Worked from the poster's own box and the drawing's fit in it (centred,
+     * whole), never from the drawing's box on screen, which the lean moves.
+     */
+    const posterPoint = () => {
+      const frame = drawing?.parentElement;
+      const box = drawing?.viewBox.baseVal;
+      if (!frame || !box || box.width === 0 || box.height === 0) return null;
+      const r = frame.getBoundingClientRect();
+      const fit = Math.min(r.width / box.width, r.height / box.height);
+      const at = posterAnchors[anchor];
+      const ox =
+        (r.width - box.width * fit) / 2 + (at.x / 100) * box.width * fit;
+      const oy =
+        (r.height - box.height * fit) / 2 + (at.y / 100) * box.height * fit;
+      return { x: r.left + ox, y: r.top + oy, ox, oy };
+    };
 
     const measure = () => {
       frame = 0;
       const o = root.getBoundingClientRect();
-      // Not laid out yet, or the probe has never been placed by the scene.
-      if (o.width === 0 || !probe.style.getPropertyValue("--x")) return;
-      const p = probe.getBoundingClientRect();
+      if (o.width === 0) return;
+      const live = slot.querySelector("[data-scene-live]") !== null;
+      let p: { left: number; top: number };
+      if (live) {
+        if (drawing) drawing.style.scale = "";
+        // The probe has never been placed by the scene.
+        if (!probe.style.getPropertyValue("--x")) return;
+        p = probe.getBoundingClientRect();
+      } else {
+        const at = posterPoint();
+        if (!at || !drawing) return;
+        drawing.style.transformOrigin = `${at.ox.toFixed(1)}px ${at.oy.toFixed(1)}px`;
+        drawing.style.scale = String(lean);
+        p = { left: at.x, top: at.y };
+      }
       const s = slot.getBoundingClientRect();
       // The label's own extent, not its full-width row.
       let left = Infinity;
@@ -132,6 +189,14 @@ export function ProductLeader({ features }: { features: readonly Feature[] }) {
     // The scene writes the probe's point only when the part moves on screen.
     const moved = new MutationObserver(schedule);
     moved.observe(probe, { attributes: true, attributeFilter: ["style"] });
+    // The scene going live over the poster, or stepping down to it.
+    const handed = new MutationObserver(schedule);
+    handed.observe(slot, {
+      attributes: true,
+      subtree: true,
+      childList: true,
+      attributeFilter: ["data-scene-live"],
+    });
     const resized = new ResizeObserver(schedule);
     resized.observe(root);
     addEventListener("scroll", schedule, { passive: true });
@@ -140,11 +205,23 @@ export function ProductLeader({ features }: { features: readonly Feature[] }) {
     return () => {
       cancelAnimationFrame(frame);
       moved.disconnect();
+      handed.disconnect();
       resized.disconnect();
       removeEventListener("scroll", schedule);
       wide.removeEventListener("change", schedule);
     };
-  }, [feature]);
+  }, [feature, posterAnchors]);
+
+  // The poster stands back up when the page is left.
+  React.useEffect(
+    () => () => {
+      const drawing = rootRef.current?.parentElement?.querySelector<SVGElement>(
+        "[data-scene-poster] > svg"
+      );
+      if (drawing) drawing.style.scale = "";
+    },
+    []
+  );
 
   if (!feature) return null;
   return (

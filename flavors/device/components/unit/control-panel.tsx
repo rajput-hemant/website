@@ -196,7 +196,15 @@ function Announcer() {
     () =>
       unitStore.subscribe((state, prev) => {
         const node = ref.current;
-        if (!node || state.steps === prev.steps) return;
+        if (!node) return;
+        if (state.armed && !prev.armed) {
+          const woken = state.programs[state.selected];
+          node.textContent = woken
+            ? `${programLabel(state.selected + 1)}, ${woken.name}: tap the display again to open it`
+            : "";
+          return;
+        }
+        if (state.steps === prev.steps) return;
         const focused = document.activeElement;
         if (focused?.getAttribute("role") === "slider") {
           return;
@@ -267,6 +275,7 @@ export function ControlPanel({
     selected,
     pressed: null,
     hovered: null,
+    armed: false,
     steps: 0,
   });
   const presetName = (control: ControlId) => {

@@ -522,8 +522,27 @@
     transition: opacity var(--duration-ui) var(--ease-out);
   }
 
-  .product:has([data-scene-live]) .product-leader[data-ready] {
+  .product-leader[data-ready] {
     opacity: 1;
+  }
+
+  /*
+   * Over the drawn poster the stage leans in on a close-up's part; the
+   * drawing stays inside the stage.
+   */
+  .product-stage [data-scene-poster] {
+    overflow: hidden;
+  }
+
+  .product-stage [data-scene-poster] > svg {
+    transition:
+      scale 600ms var(--ease-out),
+      transform-origin 600ms var(--ease-out);
+  }
+
+  /* Motion off: the drawing leans in at once. */
+  [data-motion="off"] .product-stage [data-scene-poster] > svg {
+    transition: none;
   }
 
   .product-leader-svg {

@@ -1,11 +1,13 @@
 import type { PosterTarget } from "@/flavors/device/lib/scene/poster-target";
 import { unitSound } from "@/flavors/device/lib/sound/voices";
 import {
+  disarm,
   hold,
   press,
   release,
   selectedHref,
   step,
+  tapDisplay,
 } from "@/flavors/device/lib/unit-store";
 
 import { sceneStore } from "@/lib/scene/store";
@@ -54,6 +56,7 @@ export function bindPosterInput(host: HTMLElement, poster: HTMLElement) {
   const pointerdown = (e: PointerEvent) => {
     if (e.button !== 0 || down) return;
     const target = at(e.clientX, e.clientY);
+    if (target !== "display") disarm();
     if (!target) return;
     if (e.pointerType !== "touch") e.preventDefault();
     down = { id: e.pointerId, target, x: e.clientX, y: e.clientY };
@@ -73,6 +76,11 @@ export function bindPosterInput(host: HTMLElement, poster: HTMLElement) {
     } else if (target === "display" || target === "enter") {
       const navigate = sceneStore.getState().navigate;
       if (!navigate) return;
+      // A finger's first tap on the display only wakes it (see the scene's).
+      if (target === "display" && e.pointerType === "touch" && !tapDisplay()) {
+        unitSound("touch");
+        return;
+      }
       unitSound("beep");
       navigate(selectedHref());
     } else {
@@ -93,6 +101,10 @@ export function bindPosterInput(host: HTMLElement, poster: HTMLElement) {
   const leave = () => {
     host.style.cursor = "";
   };
+  const away = (e: PointerEvent) => {
+    if (!(e.target instanceof Node) || !host.contains(e.target)) disarm();
+  };
+
   const noDrag = (e: Event) => e.preventDefault();
 
   host.addEventListener("pointerdown", pointerdown);
@@ -100,6 +112,8 @@ export function bindPosterInput(host: HTMLElement, poster: HTMLElement) {
   host.addEventListener("pointerleave", leave);
   host.addEventListener("dragstart", noDrag);
   addEventListener("pointerup", pointerup);
+  // A press anywhere off the unit puts a woken display back to sleep.
+  addEventListener("pointerdown", away, true);
   addEventListener("pointercancel", pointerup);
   return () => {
     host.removeEventListener("pointerdown", pointerdown);
@@ -108,6 +122,7 @@ export function bindPosterInput(host: HTMLElement, poster: HTMLElement) {
     host.removeEventListener("dragstart", noDrag);
     removeEventListener("pointerup", pointerup);
     removeEventListener("pointercancel", pointerup);
+    removeEventListener("pointerdown", away, true);
     if (down) end();
     host.style.cursor = "";
   };
