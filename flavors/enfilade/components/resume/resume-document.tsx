@@ -34,11 +34,16 @@ function Part({
   children: React.ReactNode;
 }) {
   return (
-    <section className={cn("border-t-2 border-current pt-3", className)}>
-      <h2 className="font-label text-[0.8125rem] font-medium tracking-[0.14em] uppercase">
+    <section
+      className={cn(
+        "border-t-2 border-current pt-3 print:pt-[1.5mm]",
+        className
+      )}
+    >
+      <h2 className="font-label text-[0.8125rem] font-medium tracking-[0.14em] uppercase print:text-[8.5pt]">
         {title}
       </h2>
-      <div className="mt-4">{children}</div>
+      <div className="mt-4 print:mt-[2.5mm]">{children}</div>
     </section>
   );
 }
@@ -75,7 +80,7 @@ export function ResumeDocument({
             Take one
           </p>
           <p className="mt-2 text-sm text-soft">
-            An A4 sheet in the holder; it prints to two pages.
+            An A4 sheet in the holder; it prints to one page.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
@@ -98,130 +103,144 @@ export function ResumeDocument({
           style={{ colorScheme: "light" }}
           className={cn(
             "cv-sheet",
-            "grid gap-8 rounded-[2px] bg-[#fbf8f4] px-5 py-8 text-[#1c1715] shadow-lift sm:px-12 sm:py-12"
+            "grid gap-8 rounded-[2px] bg-[#fbf8f4] px-5 py-8 text-[#1c1715] shadow-lift sm:px-12 sm:py-12",
+            // Paper: one A4 page, body at 9.5 pt, nothing under 8.5 pt.
+            "print:gap-[6mm] print:text-[9.5pt] print:leading-[1.4]"
           )}
         >
           <header className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end">
             <div>
-              <h1 className="text-[2.75rem] leading-none tracking-[-0.04em] sm:text-[3.5rem]">
+              <h1 className="text-[2.75rem] leading-none tracking-[-0.04em] sm:text-[3.5rem] print:text-[28pt]">
                 {profile.name}
               </h1>
-              <p className="mt-3 text-lead font-medium">{profile.headline}</p>
+              <p className="mt-3 text-lead font-medium print:mt-[2mm] print:text-[11pt]">
+                {profile.headline}
+              </p>
             </div>
-            <ul className="grid gap-0.5 font-label text-[0.8125rem] tracking-[0.06em] sm:text-right">
+            <ul className="grid gap-0.5 font-label text-[0.8125rem] tracking-[0.06em] sm:text-right print:text-[8.5pt]">
               {contact.map((line) => (
                 <li key={line}>{line}</li>
               ))}
             </ul>
-            <p className="max-w-[70ch] text-sm leading-relaxed sm:col-span-2">
+            <p className="max-w-[70ch] text-sm leading-relaxed sm:col-span-2 print:max-w-none print:text-[9.5pt] print:leading-[1.4]">
               {toPlainText(profile.bio)}
             </p>
           </header>
 
-          {experience.length > 0 ? (
-            <Part title="Experience">
-              <ol className="grid gap-5">
-                {experience.map((role) => (
-                  <li
-                    key={role.id}
-                    className={cn(
-                      "print-keep",
-                      "grid gap-1 sm:grid-cols-[11rem_minmax(0,1fr)] sm:gap-6"
-                    )}
-                  >
-                    <p className="font-label text-[0.8125rem] leading-snug tracking-[0.06em]">
-                      {dates(role.startDate, role.endDate)}
-                      <br />
-                      <span className="opacity-75">
-                        {formatTenure(
-                          role.startDate,
-                          role.endDate ?? new Date()
+          <div className="grid gap-8 print:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] print:gap-x-[7mm]">
+            <div className="grid content-start gap-8">
+              {experience.length > 0 ? (
+                <Part title="Experience">
+                  <ol className="grid gap-5 print:gap-[3.5mm]">
+                    {experience.map((role) => (
+                      <li
+                        key={role.id}
+                        className={cn(
+                          "print-keep",
+                          "grid gap-1 sm:grid-cols-[11rem_minmax(0,1fr)] sm:gap-6",
+                          "print:grid-cols-[22mm_minmax(0,1fr)] print:gap-x-[3mm]"
                         )}
-                      </span>
-                    </p>
-                    <div>
-                      <h3 className="text-base font-medium tracking-[-0.01em]">
-                        {role.title}, {role.company}
-                      </h3>
-                      <p className="font-label text-[0.75rem] tracking-[0.06em] opacity-75">
-                        {role.employmentNote ??
-                          employmentLabels[role.employmentType]}
-                        {role.remote ? " / Remote" : ` / ${role.location}`}
-                      </p>
-                      {role.highlights.length > 0 ? (
-                        <ul className="mt-2 grid list-disc gap-1 pl-4 text-sm leading-snug">
-                          {role.highlights.map((h) => (
-                            <li key={h}>{h}</li>
-                          ))}
-                        </ul>
-                      ) : null}
-                    </div>
-                  </li>
-                ))}
-              </ol>
-            </Part>
-          ) : null}
+                      >
+                        <p className="font-label text-[0.8125rem] leading-snug tracking-[0.06em] print:text-[8.5pt]">
+                          {dates(role.startDate, role.endDate)}
+                          <br />
+                          <span className="opacity-75">
+                            {formatTenure(
+                              role.startDate,
+                              role.endDate ?? new Date()
+                            )}
+                          </span>
+                        </p>
+                        <div>
+                          <h3 className="text-base font-medium tracking-[-0.01em] print:text-[10pt]">
+                            {role.title}, {role.company}
+                          </h3>
+                          <p className="font-label text-[0.75rem] tracking-[0.06em] opacity-75 print:text-[8.5pt] print:opacity-100">
+                            {role.employmentNote ??
+                              employmentLabels[role.employmentType]}
+                            {role.remote ? " / Remote" : ` / ${role.location}`}
+                          </p>
+                          {role.highlights.length > 0 ? (
+                            <ul className="mt-2 grid list-disc gap-1 pl-4 text-sm leading-snug print:mt-[1mm] print:gap-[0.5mm] print:text-[9.5pt]">
+                              {role.highlights.map((h) => (
+                                <li key={h}>{h}</li>
+                              ))}
+                            </ul>
+                          ) : null}
+                        </div>
+                      </li>
+                    ))}
+                  </ol>
+                </Part>
+              ) : null}
 
-          {projects.length > 0 ? (
-            <Part title="Selected projects" className="print-keep">
-              <ul className="grid gap-3 sm:grid-cols-2">
-                {projects.map((project) => (
-                  <li key={project.id}>
-                    <h3 className="text-base font-medium tracking-[-0.01em]">
-                      {project.name}{" "}
-                      <span className="font-label text-[0.75rem] font-medium tracking-[0.06em] opacity-75">
-                        {project.year ?? null}
-                      </span>
-                    </h3>
-                    <p className="text-sm leading-snug">{project.tagline}</p>
-                    <p className="font-label text-[0.75rem] tracking-[0.06em] opacity-75">
-                      {project.stack.slice(0, 5).join(", ")}
-                    </p>
-                  </li>
-                ))}
-              </ul>
-            </Part>
-          ) : null}
+              {education.length > 0 ? (
+                <Part title="Education" className="print-keep">
+                  <ul className="grid gap-2 text-sm leading-snug print:gap-[1.5mm] print:text-[9pt]">
+                    {education.map((entry) => (
+                      <li
+                        key={entry.id}
+                        className="grid gap-x-6 sm:grid-cols-[11rem_minmax(0,1fr)] print:grid-cols-[22mm_minmax(0,1fr)] print:gap-x-[3mm]"
+                      >
+                        <span className="font-label text-[0.8125rem] tracking-[0.06em] print:text-[8.5pt]">
+                          {entry.startYear
+                            ? `${entry.startYear} to ${entry.endYear}`
+                            : entry.endYear}
+                        </span>
+                        <span>
+                          <b className="font-medium">{entry.degree}</b>,{" "}
+                          {entry.institution}
+                          {entry.score ? `, ${entry.score}` : ""}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </Part>
+              ) : null}
+            </div>
+            <div className="grid content-start gap-8 print:gap-[6mm]">
+              {projects.length > 0 ? (
+                <Part title="Selected projects" className="print-keep">
+                  <ul className="grid gap-3 sm:grid-cols-2 print:grid-cols-1 print:gap-[2.5mm]">
+                    {projects.map((project) => (
+                      <li key={project.id}>
+                        <h3 className="text-base font-medium tracking-[-0.01em] print:text-[10pt]">
+                          {project.name}{" "}
+                          <span className="font-label text-[0.75rem] font-medium tracking-[0.06em] opacity-75 print:text-[8.5pt] print:opacity-100">
+                            {project.year ?? null}
+                          </span>
+                        </h3>
+                        <p className="text-sm leading-snug print:text-[9.5pt]">
+                          {project.tagline}
+                        </p>
+                        <p className="font-label text-[0.75rem] tracking-[0.06em] opacity-75 print:text-[8.5pt] print:opacity-100">
+                          {project.stack.slice(0, 5).join(", ")}
+                        </p>
+                      </li>
+                    ))}
+                  </ul>
+                </Part>
+              ) : null}
 
-          {skills.length > 0 ? (
-            <Part title="Skills" className="print-keep">
-              <dl className="grid gap-1.5 text-sm leading-snug sm:grid-cols-[9rem_minmax(0,1fr)] sm:gap-x-6">
-                {skills.map((group) => (
-                  <React.Fragment key={group.id}>
-                    <dt className="font-medium">{group.title}</dt>
-                    <dd className="mb-2 sm:mb-0">{group.items.join(", ")}</dd>
-                  </React.Fragment>
-                ))}
-              </dl>
-            </Part>
-          ) : null}
-
-          {education.length > 0 ? (
-            <Part title="Education" className="print-keep">
-              <ul className="grid gap-2 text-sm leading-snug">
-                {education.map((entry) => (
-                  <li
-                    key={entry.id}
-                    className="grid gap-x-6 sm:grid-cols-[11rem_minmax(0,1fr)]"
-                  >
-                    <span className="font-label text-[0.8125rem] tracking-[0.06em]">
-                      {entry.startYear
-                        ? `${entry.startYear} to ${entry.endYear}`
-                        : entry.endYear}
-                    </span>
-                    <span>
-                      <b className="font-medium">{entry.degree}</b>,{" "}
-                      {entry.institution}
-                      {entry.score ? `, ${entry.score}` : ""}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </Part>
-          ) : null}
+              {skills.length > 0 ? (
+                <Part title="Skills" className="print-keep">
+                  <dl className="grid gap-1.5 text-sm leading-snug sm:grid-cols-[9rem_minmax(0,1fr)] sm:gap-x-6 print:grid-cols-[19mm_minmax(0,1fr)] print:gap-x-[2.5mm] print:gap-y-[1.2mm] print:text-[9pt]">
+                    {skills.map((group) => (
+                      <React.Fragment key={group.id}>
+                        <dt className="font-medium">{group.title}</dt>
+                        <dd className="mb-2 sm:mb-0">
+                          {group.items.join(", ")}
+                        </dd>
+                      </React.Fragment>
+                    ))}
+                  </dl>
+                </Part>
+              ) : null}
+            </div>
+          </div>
 
           {profile.resumeNote ? (
-            <p className="border-t border-current/20 pt-4 text-sm">
+            <p className="border-t border-current/20 pt-4 text-sm print:pt-[2mm] print:text-[9pt]">
               {profile.resumeNote}
             </p>
           ) : null}
