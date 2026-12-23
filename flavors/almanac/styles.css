@@ -257,8 +257,25 @@
     letter-spacing: 0.16em;
     text-transform: uppercase;
     white-space: nowrap;
-    color: var(--color-sky-ink);
-    opacity: 0.62;
+    color: color-mix(
+      in srgb,
+      var(--color-sky-ink) 62%,
+      var(--color-sky-ground)
+    );
+    /*
+     * A knock-out in the ground under the letters, as the poster's names
+     * have: no field star shows inside a name. Painted over the glyphs'
+     * band only, so the name sits on its point as before.
+     */
+    padding-inline: 0.35em;
+    background: linear-gradient(
+        90deg,
+        transparent,
+        var(--color-sky-ground) 0.3em,
+        var(--color-sky-ground) calc(100% - 0.3em),
+        transparent
+      )
+      center 62% / 100% 66% no-repeat;
     text-shadow:
       0 0 2px var(--color-sky-ground),
       0 0 3px var(--color-sky-ground),
@@ -268,7 +285,6 @@
 
   .sky-labels > span[data-selected] {
     color: var(--color-sky-accent);
-    opacity: 1;
   }
 
   .sky-labels[data-moving] > span {
@@ -1103,6 +1119,11 @@
     padding-block: 1.1rem !important;
   }
 
+  /* A body's facts and its link stay together; only the account breaks. */
+  .almanac-body > div:first-child {
+    break-inside: avoid;
+  }
+
   .almanac-body h3 {
     font-size: 19pt !important;
   }
@@ -1127,6 +1148,11 @@
 
   .planisphere .pl-year {
     font-size: 32px !important;
+  }
+
+  /* The orrery prints half the leaf wide: its names at a phone's size, 8pt. */
+  .orrery .orrery-name {
+    font-size: 34px !important;
   }
 
   main table.figures caption {
@@ -1190,5 +1216,22 @@
 
   .abstract h2 {
     break-after: avoid;
+  }
+}
+
+/*
+ * Stepping outside: on a wide screen the frontispiece's plate leaves its
+ * column and opens across the page above the name, as large as the window
+ * lets a 4:3 sky stand with its caption in view. Same drawing, same
+ * aspect, so the names and the poster keep their places. Unlayered, so it
+ * outranks the column utilities.
+ */
+@media screen and (width >= 64rem) {
+  .frontispiece > .plate-figure[data-outside] {
+    grid-column: 1 / -1;
+    order: -1;
+    justify-self: center;
+    width: min(100%, calc((100svh - 8rem) * 4 / 3));
+    scroll-margin-top: 1.5rem;
   }
 }

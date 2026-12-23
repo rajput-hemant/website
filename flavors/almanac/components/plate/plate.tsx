@@ -73,6 +73,7 @@ export function Plate({
   finder = false,
   overlays = false,
   look = false,
+  outside = false,
   className,
   frameClassName,
   slotClassName,
@@ -88,6 +89,11 @@ export function Plate({
   overlays?: boolean;
   /** Let the reader turn the live dome by dragging (and with the look ranges). */
   look?: boolean;
+  /**
+   * Offer "Step outside": on a wide screen the plate leaves its column and
+   * opens across the page, as big as the window allows, then goes back.
+   */
+  outside?: boolean;
   className?: string;
   frameClassName?: string;
   /** The slot's aspect; square on phones and 4:3 from `sm` by default. */
@@ -102,6 +108,18 @@ export function Plate({
   );
   const view = React.useSyncExternalStore(subscribe, viewNow, viewOnServer);
   const [announce, setAnnounce] = React.useState("");
+  const [out, setOut] = React.useState(false);
+  const figureRef = React.useRef<HTMLElement>(null);
+  const stepped = React.useRef(false);
+  // Stepping out or back brings the plate's top into view, where it now is.
+  React.useEffect(() => {
+    if (!stepped.current) return;
+    stepped.current = false;
+    figureRef.current?.scrollIntoView({
+      block: "start",
+      behavior: motion ? "smooth" : "auto",
+    });
+  }, [out, motion]);
 
   React.useEffect(() => {
     publishSky(projects);
@@ -145,7 +163,11 @@ export function Plate({
   };
 
   return (
-    <figure className={cn("grid content-start gap-3", className)}>
+    <figure
+      ref={figureRef}
+      data-outside={out ? "" : undefined}
+      className={cn("plate-figure grid content-start gap-3", className)}
+    >
       {/*
         The plate never breaks across leaves: its chart is one drawing, and
         a fragment of it prints as an empty frame.
@@ -199,8 +221,24 @@ export function Plate({
             "No catalogued figure at these coordinates"
           )}
         </span>
-        <span className="mono text-faint">
-          α {formatRa(aim.ra)} · δ {formatDec(aim.dec)}
+        <span className="flex items-baseline gap-x-6">
+          <span className="mono text-faint">
+            α {formatRa(aim.ra)} · δ {formatDec(aim.dec)}
+          </span>
+          {outside ? (
+            <button
+              type="button"
+              aria-pressed={out}
+              data-print="hide"
+              onClick={() => {
+                stepped.current = true;
+                setOut((o) => !o);
+              }}
+              className="plate-outside hidden min-h-11 items-center caps text-ink lg:inline-flex fine:hover:text-accent"
+            >
+              {out ? "Back to the desk" : "Step outside"}
+            </button>
+          ) : null}
         </span>
       </figcaption>
       {overlays ? (

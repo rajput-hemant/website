@@ -28,12 +28,58 @@ const layerOf = (host: HTMLElement | undefined) =>
 /** The celestial sphere, seen from its centre: view 0 of the session canvas. */
 export function World() {
   const slot = useSceneSlot();
+  // The slot can change size with the window unchanged (the frontispiece
+  // stepping outside and back): the names follow it too. The layer the
+  // names were last set in is watched; a new page's layer replaces it.
+  const [sizer] = React.useState(() => {
+    let watched: Element | null = null;
+    let fresh = true;
+    let onResize = () => {};
+    let timer = 0;
+    const observer = new ResizeObserver(() => {
+      // Observing reports the size at once: that is not a change.
+      if (fresh) {
+        fresh = false;
+        return;
+      }
+      // The view re-reads its size a frame after the slot's: the names
+      // are set once it has, when the resize has paused.
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => onResize(), 160);
+    });
+    return {
+      watch(layer: Element) {
+        if (layer === watched) return;
+        observer.disconnect();
+        watched = layer;
+        fresh = true;
+        observer.observe(layer);
+      },
+      follow(next: () => void) {
+        onResize = next;
+      },
+      disconnect() {
+        window.clearTimeout(timer);
+        observer.disconnect();
+      },
+    };
+  });
   const [world] = React.useState(() => {
-    const labels: LabelSink = (project, sky, selected) => {
+    const labels: LabelSink = (projectInView, sky, selected, frame) => {
       const layer = layerOf(slot?.current);
       if (!layer) return;
+      sizer.watch(layer);
       const width = layer.clientWidth;
       const height = layer.clientHeight;
+      // The view's size can lag the slot's after the slot alone resizes
+      // (stepping outside): the projection is the same at the same aspect,
+      // so its points scale to the slot as it is now.
+      const sx = width / Math.max(1, frame.width);
+      const sy = height / Math.max(1, frame.height);
+      const project: typeof projectInView = (v) => {
+        const p = projectInView(v);
+        return p ? { x: p.x * sx, y: p.y * sy } : null;
+      };
       // The names are set as the poster sets them, in plate units, so a
       // name stands in the same place on both: the sky covers the slot as
       // the poster's drawing does (sliced, centred), and the names take
@@ -184,6 +230,11 @@ export function World() {
   React.useEffect(() => {
     world.relabel();
   }, [world, size.width, size.height]);
+
+  React.useEffect(() => {
+    sizer.follow(() => world.relabel());
+    return () => sizer.disconnect();
+  }, [world, sizer]);
 
   useFrame((state, delta) => {
     if (state.camera instanceof PerspectiveCamera) {

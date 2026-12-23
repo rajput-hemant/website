@@ -60,7 +60,7 @@ export default async function HomePage() {
 
   return (
     <Page>
-      <Container className="grid gap-x-14 gap-y-10 pt-[clamp(1.75rem,1rem+2.4vw,3.25rem)] lg:grid-cols-12">
+      <Container className="frontispiece grid gap-x-14 gap-y-10 pt-[clamp(1.75rem,1rem+2.4vw,3.25rem)] lg:grid-cols-12">
         <div className="min-w-0 lg:col-span-5">
           <p className="caps">
             Frontispiece <span aria-hidden>·</span> Epoch {epoch(now)}
@@ -118,8 +118,9 @@ export default async function HomePage() {
           epoch={epoch(now)}
           finder
           look
+          outside
           // On paper the plate shares the first leaf with the name.
-          className="min-w-0 lg:col-span-7 print:mx-auto print:w-3/4"
+          className="min-w-0 lg:col-span-7 print:mx-auto print:w-[91%]"
         />
       </Container>
 

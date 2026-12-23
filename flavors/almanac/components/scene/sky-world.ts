@@ -347,7 +347,9 @@ export type LabelSink = (
     z: number;
   }) => { x: number; y: number } | null,
   sky: Sky,
-  showing: number
+  showing: number,
+  /** The size `project` measures in: the view's, which can lag the slot's. */
+  frame: { width: number; height: number }
 ) => void;
 
 export function createSkyWorld(
@@ -743,7 +745,8 @@ export function createSkyWorld(
           };
         },
         current,
-        selected
+        selected,
+        { width, height }
       );
     }
 

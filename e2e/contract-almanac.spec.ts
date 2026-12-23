@@ -168,6 +168,66 @@ test.describe("almanac planisphere picking", () => {
   });
 });
 
+test.describe("almanac: the catalogue's end and stepping outside", () => {
+  onlyAlmanac();
+
+  test("scrolled to its end, the catalogue's last row turns the ring", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "the ring follows the list on wide screens only");
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await gotoSettled(page, "/projects");
+    const ring = page.getByRole("slider", { name: /Date ring/ });
+    const last = page.locator("[data-project-list] [data-slug]").last();
+    const slug = await last.getAttribute("data-slug");
+    expect(slug).toBeTruthy();
+    const year = (await last.innerText()).match(/\b(?:19|20)\d\d\b/)?.[0];
+    expect(year).toBeTruthy();
+    // Read down the list to its end, the way a reader scrolls.
+    const end = await page.evaluate(
+      () => document.documentElement.scrollHeight - innerHeight
+    );
+    for (let y = 0; y <= end; y += 300) {
+      await page.evaluate((top) => window.scrollTo(0, top), y);
+      await page.waitForTimeout(60);
+    }
+    await page.evaluate((top) => window.scrollTo(0, top), end);
+    // At the page's end the ring shows the last row's year.
+    await expect(ring).toHaveAttribute(
+      "aria-valuetext",
+      new RegExp(`\\b${year ?? "none"}\\b`)
+    );
+  });
+
+  test("the frontispiece's plate steps outside and back", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "wide screens only");
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await gotoSettled(page, "/");
+    const slot = page.locator("[data-scene-slot]").first();
+    const narrow = await slot.boundingBox();
+    await page.getByRole("button", { name: "Step outside" }).click();
+    const back = page.getByRole("button", { name: "Back to the desk" });
+    await expect(back).toHaveAttribute("aria-pressed", "true");
+    await expect
+      .poll(async () => (await slot.boundingBox())?.width ?? 0)
+      .toBeGreaterThan((narrow?.width ?? 0) + 100);
+    const wide = await slot.boundingBox();
+    // The whole sky stands in the window.
+    expect(wide?.height ?? 0).toBeLessThanOrEqual(900);
+    await back.click();
+    await expect(
+      page.getByRole("button", { name: "Step outside" })
+    ).toHaveAttribute("aria-pressed", "false");
+    await expect
+      .poll(async () => Math.round((await slot.boundingBox())?.width ?? 0))
+      .toBe(Math.round(narrow?.width ?? 0));
+  });
+});
+
 test.describe("almanac chart overlays", () => {
   onlyAlmanac();
 
