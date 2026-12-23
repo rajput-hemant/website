@@ -127,11 +127,14 @@ export default async function ProjectPage({ params }: Props) {
   const prev = c.cards[index - 1];
   const next = c.cards[index + 1];
   const count = c.signs.length;
-  const { off, on } = readingsOf(sections);
+  const { off, on } = readingsOf(sections, project.stack);
 
+  // The source is how it was made: it hangs in the unlit reading.
   const links = [
     { label: "See it live", href: project.live },
-    { label: "Source on GitHub", href: project.github },
+    ...(project.live
+      ? []
+      : [{ label: "Source on GitHub", href: project.github }]),
   ].filter((link): link is { label: string; href: string } => !!link.href);
 
   const facts: { term: string; value: string }[] = [
@@ -213,40 +216,58 @@ export default async function ProjectPage({ params }: Props) {
                     Drawn full size at a 64 mm x-height; dashed runs are the
                     back-bends, painted out.
                   </span>
+                  <span className="bn-face-note">{benderNote(sign)}</span>
                 </figcaption>
               </figure>
-              <div className="min-w-0">
-                <h3 className="label">Work order</h3>
-                <p className="mt-3 text-h3">
-                  {fillName(sign.fill)}, lit {lightName(sign.fill)}
-                </p>
-                <p className="mt-2 max-w-[52ch] text-sm text-soft">
-                  {FILL_GLOSS[sign.fill.key]}
-                </p>
-                <p className="mt-3 max-w-[52ch] text-sm text-soft">
-                  {benderNote(sign)}
-                </p>
-                <dl className="bn-spec">
-                  {facts.map((fact) => (
-                    <div key={fact.term}>
-                      <dt className="label">{fact.term}</dt>
-                      <dd className="mt-1 text-sm figures">{fact.value}</dd>
-                    </div>
-                  ))}
-                </dl>
+              <div className="bn-face-making min-w-0">
+                {off.length > 0 ? (
+                  <div className="bn-face-story">
+                    <h3 className="label">From the job notes</h3>
+                    {off.map((section) => (
+                      <Part key={section.id} section={section} level="off" />
+                    ))}
+                  </div>
+                ) : null}
                 {project.stack.length > 0 ? (
-                  <>
-                    <h3 className="mt-10 label">Made with</h3>
+                  <div className="bn-made-with print-keep">
+                    <h3 className="label">Made with</h3>
                     <ul className="bn-stack">
                       {project.stack.map((item) => (
                         <li key={item}>{item}</li>
                       ))}
                     </ul>
-                  </>
+                  </div>
                 ) : null}
-                {off.map((section) => (
-                  <Part key={section.id} section={section} level="off" />
-                ))}
+                {project.github ? (
+                  <p data-print="hide" className="mt-6">
+                    <a
+                      href={safeHref(project.github)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={actionLinkClass}
+                    >
+                      Read the source <span aria-hidden>↗</span>
+                      <span className="sr-only"> (opens in a new tab)</span>
+                    </a>
+                  </p>
+                ) : null}
+                <div className="bn-work-order print-keep">
+                  <h3 className="label">Work order</h3>
+                  <p className="mt-3 text-h3">
+                    {fillName(sign.fill)}, lit {lightName(sign.fill)}
+                  </p>
+                  <p className="mt-2 max-w-[52ch] text-sm text-soft">
+                    {FILL_GLOSS[sign.fill.key]}
+                  </p>
+                  <dl className="bn-spec">
+                    {facts.map((fact) => (
+                      <div key={fact.term}>
+                        <dt className="label">{fact.term}</dt>
+                        <dd className="mt-1 text-sm figures">{fact.value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </div>
               </div>
             </div>
           </section>
@@ -258,6 +279,7 @@ export default async function ProjectPage({ params }: Props) {
             </h2>
             <div className="bn-face-grid">
               <div className="bn-face-story min-w-0">
+                <h3 className="label">From the brief</h3>
                 {on.map((section) => (
                   <Part key={section.id} section={section} level="on" />
                 ))}
@@ -294,7 +316,21 @@ export default async function ProjectPage({ params }: Props) {
                     sizes="(min-width: 64rem) 40vw, 100vw"
                     className="mb-8 h-auto w-full"
                   />
-                ) : null}
+                ) : (
+                  <figure className="bn-face-lit print-keep mb-8">
+                    <span className="bn-plate bn-plate-lit relative block aspect-[8/5]">
+                      <SignDrawing
+                        sign={sign}
+                        uid={`lit-${sign.index}`}
+                        className="absolute top-[7%] left-[6%] h-[81%] w-[88%]"
+                      />
+                    </span>
+                    <figcaption className="mt-3 text-sm text-soft">
+                      No. {signNo(index)} lit: {fillName(sign.fill)}, burning{" "}
+                      {lightName(sign.fill)}.
+                    </figcaption>
+                  </figure>
+                )}
                 {figures.map((figure) => (
                   <figure key={figure.id} className="mb-8">
                     <Image
