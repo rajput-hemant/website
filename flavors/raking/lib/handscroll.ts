@@ -77,6 +77,24 @@ export function roman(n: number): string {
   return out;
 }
 
+/**
+ * A part with no heading of its own is named by its opening words, never
+ * by a made-up title: the first clause of its first paragraph, cut to at
+ * most `max` words (with an ellipsis where it was cut). Empty when the
+ * part has no text at all.
+ */
+export function openingWords(paragraph: string, max = 7): string {
+  const text = paragraph.replace(/\s+/g, " ").trim();
+  if (!text) return "";
+  const clause = (text.split(/[.;:!?](?:\s|$)|,\s|\s\(/)[0] ?? text).trim();
+  const words = clause.split(" ").filter(Boolean);
+  if (words.length <= max) return clause;
+  return `${words
+    .slice(0, max)
+    .join(" ")
+    .replace(/[,;:]$/, "")}\u2026`;
+}
+
 /** Two scroll positions this close (px) are one place on the scroll. */
 const SAME_PX = 2;
 

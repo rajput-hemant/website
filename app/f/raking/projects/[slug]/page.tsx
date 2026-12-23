@@ -33,6 +33,7 @@ import {
   BAND_REM,
   GAP_REM,
   HS_PAD_REM,
+  openingWords,
   PANEL_REM,
   roman,
   scrollLayout,
@@ -48,7 +49,8 @@ import {
   projectMetadata,
   projectStaticParams,
 } from "@/lib/data/project-page";
-import type { Image as SiteImage } from "@/lib/data/types";
+import { blockText } from "@/lib/data/sections";
+import type { ProjectSection, Image as SiteImage } from "@/lib/data/types";
 import { safeHref } from "@/lib/safe-href";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -66,6 +68,19 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 const REM = 16;
+
+/**
+ * A part without a heading is named as untitled manuscripts are, by its
+ * incipit: its own opening words. Only an empty part falls back to its
+ * numeral.
+ */
+function partName(section: ProjectSection, index: number): string {
+  for (const block of section.body) {
+    const words = openingWords(blockText(block));
+    if (words) return words;
+  }
+  return roman(index + 1);
+}
 
 type Plate = { id: string; image: SiteImage; caption?: string | undefined };
 
@@ -267,8 +282,7 @@ export default async function ProjectPage({ params }: Props) {
                 {roman(i + 1)}
               </p>
               <h2 id={`${section.id}-heading`} className="mt-3 text-h3">
-                {section.heading ??
-                  (i === 0 ? "The work" : `Part ${roman(i + 1)}`)}
+                {section.heading ?? partName(section, i)}
               </h2>
               <RichText value={section.body} className="mt-5 text-lead" />
             </section>
@@ -341,29 +355,38 @@ export default async function ProjectPage({ params }: Props) {
             style={width(panel++)}
           >
             <div className="rl-hs-end-body">
-              <div className="flex items-start gap-5">
-                <Seal name={site.name} className="size-14 flex-none" />
-                <p className="text-sm text-soft">
-                  {project.name}, stone {figureOf(index)} in the garden of{" "}
-                  {site.name}.
-                </p>
-              </div>
-              <ul className="rl-hs-end-list grid gap-1 border-t border-line-strong">
+              <div>
+                <div className="flex items-start gap-5">
+                  <Seal name={site.name} className="size-14 flex-none" />
+                  <p className="text-sm text-soft">
+                    {project.name}, stone {figureOf(index)} in the garden of{" "}
+                    {site.name}.
+                  </p>
+                </div>
                 {next ? (
-                  <li>
-                    <Link
-                      href={projectHref(next.slug)}
-                      className="group grid min-h-11 gap-1 border-b border-line py-4"
-                    >
-                      <span className="label">
-                        Next, stone {figureOf(index + 1)} →
-                      </span>
-                      <span className="text-h3 transition-colors duration-(--duration-ui) fine:group-hover:text-accent">
-                        {next.name}
-                      </span>
-                    </Link>
-                  </li>
+                  <Link
+                    href={projectHref(next.slug)}
+                    className="rl-hs-next group mt-8 grid gap-y-2 border-t border-line-strong pt-5"
+                  >
+                    {nextStone ? (
+                      <StoneGlyph
+                        stone={nextStone}
+                        className="rl-hs-next-glyph"
+                      />
+                    ) : null}
+                    <span className="label">
+                      Next, stone {figureOf(index + 1)} →
+                    </span>
+                    <span className="text-h3 [overflow-wrap:anywhere] transition-colors duration-(--duration-ui) fine:group-hover:text-accent">
+                      {next.name}
+                    </span>
+                    {next.tagline ? (
+                      <span className="text-sm text-soft">{next.tagline}</span>
+                    ) : null}
+                  </Link>
                 ) : null}
+              </div>
+              <ul className="rl-hs-end-list grid content-start gap-1 border-t border-line-strong">
                 {prev ? (
                   <li>
                     <Link

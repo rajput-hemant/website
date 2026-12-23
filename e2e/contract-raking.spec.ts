@@ -162,6 +162,73 @@ test.describe("Raking Light: the veranda", () => {
   });
 });
 
+test.describe("Raking Light: behind the screens", () => {
+  test.beforeEach(({}, testInfo) => {
+    test.skip(editionFromTestInfo(testInfo) !== "raking", "Raking Light only");
+  });
+
+  test("an opened bay names the tools its rings stand for", async ({
+    page,
+  }) => {
+    const withTools = projects.find((p) => p.stack.length > 0);
+    test.skip(!withTools, "no project names a tool");
+    if (!withTools) return;
+    await gotoSettled(page, "/projects");
+    const bay = page.locator(`li[data-slug="${withTools.slug}"]`);
+    const slip = bay.locator(".rl-bay-slip");
+    await expect(slip).toContainText(withTools.stack[0] ?? "");
+    await bay.locator("button[data-screen]").click();
+    await expect(slip).toBeVisible();
+    await expect(slip).toHaveCSS("opacity", "1");
+  });
+
+  test("with no WebGL the drawn plate still takes the rake, then rests", async ({
+    page,
+    hasTouch,
+  }) => {
+    test.skip(hasTouch, "a fine pointer rakes by passing over the gravel");
+    // No WebGL: the tier is 0 from the start, as after a step-down.
+    await page.addInitScript(() => {
+      const proto = HTMLCanvasElement.prototype;
+      const get: unknown = Reflect.get(proto, "getContext");
+      if (typeof get !== "function") return;
+      Object.defineProperty(proto, "getContext", {
+        value: function (this: HTMLCanvasElement, ...args: unknown[]) {
+          if (typeof args[0] === "string" && args[0].includes("webgl"))
+            return null;
+          const context: unknown = Reflect.apply(get, this, args);
+          return context;
+        },
+      });
+    });
+    await gotoSettled(page, "/");
+    const rake = page.locator("[data-poster-rake]");
+    await expect(rake).toHaveCount(1);
+    const box = await page.locator("[data-scene-slot]").first().boundingBox();
+    if (!box) throw new Error("no plate");
+    const y = box.y + box.height * 0.8;
+    for (let i = 0; i <= 16; i++) {
+      await page.mouse.move(box.x + 80 + (i * (box.width - 160)) / 16, y, {
+        steps: 2,
+      });
+    }
+    const painted = () =>
+      rake.evaluate((el) => {
+        if (!(el instanceof HTMLCanvasElement)) return 0;
+        const data = el
+          .getContext("2d")
+          ?.getImageData(0, 0, el.width, el.height).data;
+        let n = 0;
+        for (let i = 3; i < (data?.length ?? 0); i += 4)
+          if ((data?.[i] ?? 0) > 0) n++;
+        return n;
+      });
+    expect(await painted()).toBeGreaterThan(100);
+    // The strokes settle back into the rows and the canvas stops drawing.
+    await expect.poll(painted, { timeout: 9_000 }).toBe(0);
+  });
+});
+
 test.describe("Raking Light: the handscroll", () => {
   test.beforeEach(({}, testInfo) => {
     test.skip(editionFromTestInfo(testInfo) !== "raking", "Raking Light only");
@@ -340,8 +407,10 @@ test.describe("Raking Light: the path and the light", () => {
     await gotoSettled(page, "/projects");
     const dial = page.getByRole("slider", { name: "Hour of the light" });
     await dial.focus();
-    // Both ends, so the hour held always differs from the visitor's own
-    // (before 06:00 their hour already reads as the first light).
+    // Both ends, from the first, so the hour held always differs from the
+    // one shown: before 06:00 the visitor's own hour reads as the first
+    // light, after 18:00 as the last.
+    await page.keyboard.press("Home");
     await page.keyboard.press("End");
     await expect(dial).toHaveAttribute("aria-valuetext", /18:00/);
     await page.keyboard.press("Home");

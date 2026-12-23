@@ -28,7 +28,7 @@ export function StoneKey({
     );
   }
   return (
-    <ol className={cn("border-t border-line-strong", className)}>
+    <ol className={cn("rl-key border-t border-line-strong", className)}>
       {entries.map(({ stone, tagline, href }) => (
         <li
           key={`${stone.index}-${stone.slug}`}
@@ -53,12 +53,12 @@ export function StoneKey({
                   {tagline}
                 </span>
               ) : null}
-              <span className="mt-2 block label sm:hidden">
+              <span className="rl-key-meta mt-2 block label sm:hidden">
                 {STATUS_NAME[stone.status] ?? stone.status} ·{" "}
                 {stone.year ?? "Undated"}
               </span>
             </span>
-            <span className="hidden pt-1.5 sm:block">
+            <span className="rl-key-wide hidden pt-1.5 sm:block">
               <span className="block label text-ink">
                 {STATUS_NAME[stone.status] ?? stone.status}
               </span>
@@ -66,7 +66,7 @@ export function StoneKey({
                 {FORM_NAME[stone.form]}
               </span>
             </span>
-            <span className="hidden pt-1 text-right text-sm text-soft figures sm:block">
+            <span className="rl-key-wide hidden pt-1 text-right text-sm text-soft figures sm:block">
               {stone.year ?? "n.d."}
             </span>
           </Link>

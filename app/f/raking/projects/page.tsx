@@ -88,6 +88,7 @@ export default async function ProjectsPage() {
                 <Bay
                   stone={stone}
                   stack={c.sources[i]?.stack ?? 0}
+                  tools={project.stack}
                   name={project.name}
                   first={i === 0}
                 />

@@ -2,6 +2,12 @@
 
 import * as React from "react";
 import {
+  arcFraction,
+  arcPoint,
+  DIAL_H,
+  DIAL_W,
+} from "@/flavors/raking/lib/garden/dial";
+import {
   DIAL_FIRST,
   DIAL_LAST,
   formatHour,
@@ -15,29 +21,23 @@ import { useRootData } from "@/components/semantic/use-root-data";
 
 import { useHour } from "./use-hour";
 
-const W = 240;
-const H = 64;
+const W = DIAL_W;
+const H = DIAL_H;
 const TICKS = [6, 9, 12, 15, 18];
 
 const clampDial = (hour: number) =>
   Math.min(DIAL_LAST, Math.max(DIAL_FIRST, hour));
-
-/** The sun's path over the dial, as the light model runs it: up, over, down. */
-const arcPoint = (f: number) =>
-  [8 + f * (W - 16), H - 10 - Math.sin(Math.PI * f) * (H - 22)] satisfies [
-    number,
-    number,
-  ];
 
 const ARC = Array.from({ length: 33 }, (_, i) => arcPoint(i / 32))
   .map(([x, y], i) => `${i === 0 ? "M" : "L"}${x.toFixed(1)} ${y.toFixed(1)}`)
   .join("");
 
 /**
- * The hour the garden is lit at, as a sun on its arc: drag it across (or
- * use the arrow keys on the slider it stands for) and the light moves, on
- * the live gravel, on the shadows of the drawn stones and on the paper of
- * the screens. "Your own hour" lets it go back to the visitor's clock.
+ * The hour the garden is lit at, as a sun on its arc: point at a place on
+ * the arc, or drag along it, and the sun goes there (or use the arrow keys
+ * on the slider it stands for); the light moves, on the live gravel, on
+ * the shadows of the drawn stones and on the paper of the screens. "Your
+ * own hour" lets it go back to the visitor's clock.
  */
 export function LightDial({
   id,
@@ -50,14 +50,15 @@ export function LightDial({
   const { hour, held } = useHour();
   const dark = useRootData("theme", "light") === "dark";
   const shown = hour < 0 ? 9 : clampDial(hour);
-  const { fraction, inputProps, surfaceRef } = useDragValue({
+  // The slider owns the value; the face below sets it by position.
+  const { fraction, inputProps, setValue } = useDragValue({
     min: DIAL_FIRST,
     max: DIAL_LAST,
     step: 0.25,
     value: shown,
     onChange: holdHour,
-    span: W * 1.4,
   });
+  const faceRef = useSunPointer(setValue);
   const [x, y] = arcPoint(fraction);
   // Out of the dial's day, the visitor's own hour is still the one named:
   // the sun waits at the end of its arc, and the reading says why.
@@ -84,7 +85,7 @@ export function LightDial({
         aria-valuetext={reading || undefined}
         className="rl-dial-input"
       />
-      <div ref={surfaceRef} aria-hidden className="rl-dial-face">
+      <div ref={faceRef} aria-hidden className="rl-dial-face">
         <svg
           viewBox={`0 0 ${W} ${H}`}
           className="block h-auto w-full overflow-visible"
@@ -139,4 +140,98 @@ export function LightDial({
       </button>
     </div>
   );
+}
+
+/** A finger must travel this far, mostly sideways, before it moves the sun. */
+const TOUCH_SLOP = 10;
+
+/**
+ * The face's pointer: a mouse or pen press puts the sun where it points and
+ * a drag carries it along; a finger moves it once it travels sideways (a
+ * vertical swipe still scrolls, the face is pan-y) or on a tap. A press
+ * released off the face, or a move with no button held, ends the gesture.
+ */
+function useSunPointer(setValue: (hour: number) => void) {
+  const ref = React.useRef<HTMLDivElement>(null);
+  const set = React.useEffectEvent(setValue);
+
+  React.useEffect(() => {
+    const face = ref.current;
+    if (!face) return;
+    let pointerId = -1;
+    let touch = false;
+    let moving = false;
+    let startX = 0;
+    let startY = 0;
+
+    const toHour = (e: PointerEvent) => {
+      const r = face.getBoundingClientRect();
+      if (!r.width || !r.height) return;
+      // The svg keeps the face's proportions: one scale for both axes.
+      const scale = W / r.width;
+      const f = arcFraction(
+        (e.clientX - r.left) * scale,
+        (e.clientY - r.top) * scale
+      );
+      set(DIAL_FIRST + f * (DIAL_LAST - DIAL_FIRST));
+    };
+    const end = (e?: PointerEvent) => {
+      if (pointerId < 0) return;
+      if (e && e.type === "pointerup" && touch && !moving) toHour(e);
+      if (face.hasPointerCapture(pointerId))
+        face.releasePointerCapture(pointerId);
+      pointerId = -1;
+      moving = false;
+      window.removeEventListener("pointerup", end);
+      window.removeEventListener("pointercancel", end);
+    };
+    const down = (e: PointerEvent) => {
+      if (e.button !== 0 || pointerId >= 0) return;
+      pointerId = e.pointerId;
+      touch = e.pointerType === "touch";
+      startX = e.clientX;
+      startY = e.clientY;
+      moving = !touch;
+      window.addEventListener("pointerup", end);
+      window.addEventListener("pointercancel", end);
+      if (!touch) {
+        face.setPointerCapture(e.pointerId);
+        toHour(e);
+      }
+    };
+    const move = (e: PointerEvent) => {
+      if (e.pointerId !== pointerId) return;
+      // The release was lost (off the window): the gesture is over.
+      if (e.buttons === 0) {
+        end();
+        return;
+      }
+      if (!moving) {
+        const dx = Math.abs(e.clientX - startX);
+        const dy = Math.abs(e.clientY - startY);
+        if (dx < TOUCH_SLOP || dx < dy) return;
+        moving = true;
+      }
+      toHour(e);
+    };
+    const noDrag = (e: DragEvent) => e.preventDefault();
+
+    face.style.touchAction = "pan-y";
+    face.style.userSelect = "none";
+    face.style.webkitUserSelect = "none";
+    face.addEventListener("pointerdown", down);
+    face.addEventListener("pointermove", move);
+    face.addEventListener("dragstart", noDrag);
+    return () => {
+      end();
+      face.removeEventListener("pointerdown", down);
+      face.removeEventListener("pointermove", move);
+      face.removeEventListener("dragstart", noDrag);
+      face.style.touchAction = "";
+      face.style.userSelect = "";
+      face.style.webkitUserSelect = "";
+    };
+  }, []);
+
+  return ref;
 }

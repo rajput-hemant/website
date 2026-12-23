@@ -79,7 +79,7 @@ export default async function HomePage() {
             for each project, ringed by the rake. <LightCaption />
           </figcaption>
           <div className="grid gap-3 lg:col-span-4 lg:col-start-9">
-            <p className="label">
+            <p className="label" data-print="hide">
               <span className="fine:hidden">
                 Drag across the gravel to rake it
               </span>
@@ -95,7 +95,7 @@ export default async function HomePage() {
       <Container
         as="section"
         aria-labelledby="chronology-heading"
-        className="print-keep mt-section"
+        className="rl-home-chrono mt-section"
       >
         <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-4 pb-6">
           <div>
@@ -118,7 +118,7 @@ export default async function HomePage() {
       <Container
         as="section"
         aria-labelledby="key-heading"
-        className="mt-section grid gap-x-12 gap-y-10 lg:grid-cols-12"
+        className="rl-home-key mt-section grid gap-x-12 gap-y-10 lg:grid-cols-12"
       >
         <div className="lg:col-span-4">
           <p className="label">Key to the plate</p>

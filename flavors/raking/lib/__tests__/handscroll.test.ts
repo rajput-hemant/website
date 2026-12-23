@@ -1,4 +1,5 @@
 import {
+  openingWords,
   panelsInView,
   partReading,
   restingStops,
@@ -51,5 +52,26 @@ describe("the handscroll's stops", () => {
     expect(partReading([3, 3], 6)).toBe("Part 4 of 6");
     expect(partReading([4, 5], 6)).toBe("Parts 5 and 6 of 6");
     expect(partReading([3, 5], 6)).toBe("Parts 4 to 6 of 6");
+  });
+});
+
+describe("a part's opening words", () => {
+  it("takes a short first clause whole", () => {
+    expect(openingWords("It started life in Rust with Axum. Then more.")).toBe(
+      "It started life in Rust with Axum"
+    );
+    expect(openingWords("Next.js 14 and TypeScript, Valtio for state.")).toBe(
+      "Next.js 14 and TypeScript"
+    );
+  });
+
+  it("cuts a long clause to its first words", () => {
+    expect(
+      openingWords("A music streaming web app in the spirit of the original")
+    ).toBe("A music streaming web app in the\u2026");
+  });
+
+  it("is empty for an empty part", () => {
+    expect(openingWords("   ")).toBe("");
   });
 });

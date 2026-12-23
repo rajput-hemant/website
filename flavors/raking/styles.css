@@ -627,8 +627,70 @@
     opacity: 0.4;
   }
 
+  /*
+   * Home on paper: the chronology runs on from the plate, a role never
+   * split, and the key sets its stones two abreast, each with its state
+   * and year under its line.
+   */
+  .rl-home-chrono,
+  .rl-home-key {
+    margin-top: 2rem !important;
+  }
+
+  .rl-home-chrono li,
+  .rl-key-row {
+    break-inside: avoid;
+  }
+
+  .rl-home-chrono h2,
+  .rl-home-key h2 {
+    break-after: avoid;
+  }
+
+  .rl-home-key {
+    display: block !important;
+  }
+
+  .rl-home-key > div:first-child > p:not(.label) {
+    max-width: none !important;
+    margin-top: 0.75rem !important;
+  }
+
+  .rl-key {
+    margin-top: 1.25rem;
+    columns: 2;
+    column-gap: 2rem;
+  }
+
+  .rl-key-row > a {
+    min-height: 0 !important;
+    padding-block: 0.6rem !important;
+    grid-template-columns: 1.75rem 2.25rem minmax(0, 1fr) !important;
+    column-gap: 0.75rem !important;
+  }
+
+  .rl-key-row .rl-key-wide {
+    display: none !important;
+  }
+
+  .rl-key-row .rl-key-meta {
+    display: block !important;
+  }
+
+  .rl-band-figure {
+    font-size: 13px;
+  }
+
+  /* On paper every bay is open: its form, its raking and its tools. */
+  .rl-bay-form,
+  .rl-bay-slip {
+    opacity: 1 !important;
+  }
+
+  /* The figures on the plate keep to 8pt on paper, whatever its width. */
   .rl-tag {
     color: black !important;
+    font-size: 8pt !important;
   }
 
   /* No control prints: the dial, the scroll's tools, the rake's canvas. */
@@ -1192,6 +1254,7 @@
   .rl-bay-frame {
     grid-row: 1;
     position: relative;
+    container: bay / inline-size;
     aspect-ratio: 3 / 5;
     overflow: hidden;
     border-inline: 0.3rem solid var(--color-wood);
@@ -1240,9 +1303,86 @@
     text-transform: none;
   }
 
-  .rl-bay[data-open] .rl-bay-form {
+  .rl-bay[data-open] .rl-bay-form,
+  .rl-bay[data-open] .rl-bay-slip {
     opacity: 1;
     transition-delay: 260ms;
+  }
+
+  /*
+   * The slip hung in an opened bay: what the rings stand for, the
+   * project's tools one to a ring, on a strip of paper from a cord.
+   */
+  .rl-bay-slip {
+    position: absolute;
+    top: 1.9rem;
+    left: 0.75rem;
+    display: grid;
+    justify-items: start;
+    gap: 0.1rem;
+    /* Clear of the strip of paper an open screen keeps on touch. */
+    max-width: calc(100% - 4rem);
+    padding: 0.55rem 0.7rem 0.6rem;
+    background: color-mix(in srgb, var(--color-paper) 94%, transparent);
+    box-shadow:
+      0 1px 0 var(--color-line),
+      0.2rem 0.35rem 0.6rem -0.3rem rgb(0 0 0 / 0.35);
+    font-family: var(--font-display);
+    font-size: 0.875rem;
+    line-height: 1.25;
+    color: var(--color-ink);
+    opacity: 0;
+    transition: opacity var(--duration-ui) var(--ease-out);
+  }
+
+  .rl-bay-slip::before {
+    content: "";
+    position: absolute;
+    bottom: 100%;
+    left: 1rem;
+    width: 1px;
+    height: 1.4rem;
+    background: var(--color-wood-dark);
+  }
+
+  .rl-bay-slip-head {
+    margin-bottom: 0.2rem;
+    color: var(--color-soft);
+  }
+
+  .rl-bay-slip-tool {
+    overflow-wrap: anywhere;
+  }
+
+  .rl-bay-slip-more {
+    margin-top: 0.1rem;
+    font-family: var(--font-sans);
+    font-size: 0.75rem;
+    color: var(--color-soft);
+  }
+
+  .rl-bay-slip-more[data-narrow] {
+    display: none;
+  }
+
+  /* A narrow bay keeps its slip short, clear of the form's label. */
+  @container bay (width < 13rem) {
+    .rl-bay-slip {
+      top: 1.6rem;
+      left: 0.5rem;
+      max-width: calc(100% - 3.25rem);
+      padding: 0.4rem 0.5rem 0.45rem;
+      font-size: 0.8125rem;
+    }
+
+    .rl-bay-slip-tool[data-past],
+    .rl-bay-slip-more[data-wide] {
+      display: none;
+    }
+
+    .rl-bay-slip-more[data-narrow] {
+      display: block;
+    }
   }
 
   /* The figure on the post: the stone's number, cut in the wood. */
@@ -1873,6 +2013,28 @@
 
   .rl-hs-end-list {
     margin-top: 2rem;
+  }
+
+  /* The scroll closes on the next stone, drawn large, and its line. */
+  .rl-hs-next {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+  }
+
+  .rl-hs-next-glyph {
+    width: 8.5rem;
+    height: 8.5rem;
+    margin: 0.25rem 0 0.75rem -0.75rem;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .rl-hs-next:hover .rl-glyph-ring {
+      stroke: var(--color-accent);
+    }
+  }
+
+  .rl-hs-next:focus-visible .rl-glyph-ring {
+    stroke: var(--color-accent);
   }
 
   @container hs-end (width >= 40rem) {
