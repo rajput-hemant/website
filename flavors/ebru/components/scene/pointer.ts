@@ -1,3 +1,4 @@
+import { kick } from "@/lib/scene/clock";
 import { input } from "@/lib/scene/store";
 
 /**
@@ -149,6 +150,9 @@ export function bindStylus(host: HTMLElement): () => void {
     if (!isTouch(e)) {
       stylus.inside = false;
       input.movedAt = performance.now();
+      // Leaving the window from the bath sends no pointermove to wake the
+      // sleeping clock, and the stylus has to lift off the dye.
+      kick();
     }
     lastX = Number.NaN;
   };
