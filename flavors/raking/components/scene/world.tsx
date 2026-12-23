@@ -2,8 +2,7 @@ import * as React from "react";
 import { useFrame } from "@react-three/fiber";
 import { PerspectiveCamera } from "three";
 
-import { SceneMonitor } from "@/components/semantic/scene/scene-monitor";
-
+import { GardenMonitor } from "./garden-monitor";
 import { createGardenWorld } from "./garden-world";
 import { isRaking, onRaking } from "./pointer";
 
@@ -29,7 +28,7 @@ export function World() {
   return (
     <>
       <primitive object={world.root} />
-      <SceneMonitor paused={raking} />
+      <GardenMonitor paused={raking} />
     </>
   );
 }
