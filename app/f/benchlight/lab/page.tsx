@@ -33,7 +33,10 @@ export default function LabPage() {
         lede={page.description}
       />
       <div className="mx-auto mt-[clamp(2.5rem,2rem+2vw,4rem)] w-full max-w-[96rem] px-gutter">
-        <ul className="bn-pegboard">
+        <ul
+          className="bn-pegboard"
+          data-count={Math.min(labExperiments.length, 3)}
+        >
           {labExperiments.map((experiment, i) => {
             const Poster = posters[experiment.slug];
             return (

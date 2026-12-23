@@ -330,12 +330,31 @@
     stroke: var(--color-glass-wall);
   }
 
+  /* The paper seen straight through the middle of clear glass. */
+  .bn-glass-through {
+    stroke: var(--color-stage-paper);
+    stroke-opacity: 0.78;
+  }
+
   .bn-electrode-cap {
     fill: #7b8086;
   }
 
   :root[data-theme="dark"] .bn-sign .bn-cold {
     filter: brightness(0.5);
+  }
+
+  /* The bench's glass at night keeps the room's light on its walls. */
+  :root[data-theme="dark"] .bn-stage .bn-sign .bn-cold {
+    filter: brightness(0.9);
+  }
+
+  :root[data-theme="dark"] .bn-stage .bn-glass-through {
+    stroke-opacity: 0.18;
+  }
+
+  :root[data-theme="dark"] .bn-stage .bn-glass-wall {
+    stroke: #737c80;
   }
 
   .bn-stage[data-power="on"],
@@ -858,14 +877,19 @@
     filter: none !important;
   }
 
-  .bn-sign .bn-cold use:not(.bn-glass-wall) {
+  .bn-sign .bn-cold use:not(.bn-glass-wall):not(.bn-paint) {
     stroke: white !important;
     stroke-opacity: 1 !important;
   }
 
   .bn-sign .bn-cold use[stroke-dasharray],
+  .bn-sign .bn-cold use.bn-paint,
   .bn-sign .bn-cold g > use:first-child:not(.bn-glass-wall) {
     stroke: #bbb !important;
+  }
+
+  .bn-sign .bn-cold use.bn-glass-wall {
+    stroke-opacity: 1 !important;
   }
 
   .bn-glass-wall {

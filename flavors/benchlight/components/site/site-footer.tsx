@@ -10,6 +10,7 @@ import { EditionChoice } from "@/components/semantic/edition-choice";
 import { CopyEmail } from "./copy-email";
 
 const SOCIAL = new Set(["GitHub", "LinkedIn"]);
+const TARGET = "inline-flex min-h-11 min-w-11 items-center justify-center";
 
 const linkClass =
   "inline-flex min-h-11 items-center text-sm font-medium text-ink transition-colors duration-(--duration-ui) fine:hover:text-accent";
@@ -36,16 +37,17 @@ export async function SiteFooter() {
           />
         </div>
         <nav aria-label="More pages">
-          <ul className="flex flex-wrap gap-x-4.5 sm:gap-x-7">
+          {/* Each link at least 44px wide: a short word is still a fingertip. */}
+          <ul className="flex flex-wrap gap-x-2 sm:gap-x-5">
             {more.map((item) => (
               <li key={item.href}>
-                <Link href={item.href} className={linkClass}>
+                <Link href={item.href} className={`${linkClass} ${TARGET}`}>
                   {item.label}
                 </Link>
               </li>
             ))}
             <li>
-              <a href="/ask/feed.xml" className={linkClass}>
+              <a href="/ask/feed.xml" className={`${linkClass} ${TARGET}`}>
                 RSS
               </a>
             </li>
@@ -55,7 +57,7 @@ export async function SiteFooter() {
                   href={safeHref(link.url)}
                   target="_blank"
                   rel={EXTERNAL_REL}
-                  className={linkClass}
+                  className={`${linkClass} ${TARGET}`}
                 >
                   {link.label}
                   <span className="sr-only"> (opens in a new tab)</span>

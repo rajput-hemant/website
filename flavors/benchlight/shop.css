@@ -371,10 +371,30 @@
      * The sign stands off the brick on its studs: its shadow falls down and
      * right from the room's light, and away from the reader's torch.
      */
-    filter: drop-shadow(
-      var(--bn-sx, 0.35rem) var(--bn-sy, 0.6rem) 0.35rem rgb(0 0 0 / 0.6)
-    );
+    filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.55))
+      drop-shadow(
+        var(--bn-sx, 0.35rem) var(--bn-sy, 0.6rem) 0.35rem rgb(0 0 0 / 0.6)
+      );
     transition: filter 160ms linear;
+  }
+
+  /*
+   * The glass is round: its lit edge turns toward the torch and its shade
+   * away, as the shadow does, so each tube reads as a tube standing off
+   * the brick, not a line painted on it.
+   */
+  .bn-wall .bn-tube-edge {
+    translate: calc(var(--bn-sx, 0px) * -0.3) calc(var(--bn-sy, 0px) * -0.3);
+    transition: translate 160ms linear;
+  }
+
+  .bn-wall .bn-tube-shade {
+    translate: calc(var(--bn-sx, 0px) * 0.3) calc(var(--bn-sy, 0px) * 0.3);
+    transition: translate 160ms linear;
+  }
+
+  .bn-wall[data-torch] .bn-tube-shade {
+    stroke-opacity: 0.42;
   }
 
   /* The glow a lit sign throws back on the wall around it. */
@@ -611,6 +631,7 @@
     color: var(--wall-ink);
     cursor: grab;
     touch-action: manipulation;
+    user-select: none;
     outline-offset: 4px;
   }
 
@@ -2261,6 +2282,20 @@
   @media (min-width: 80rem) {
     .bn-pegboard {
       grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  /* The board is cut to the pieces on it, not to the room. */
+  @media (min-width: 48rem) {
+    .bn-pegboard[data-count="1"] {
+      width: fit-content;
+      grid-template-columns: minmax(0, 34rem);
+    }
+  }
+
+  @media (min-width: 80rem) {
+    .bn-pegboard[data-count="2"] {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
 

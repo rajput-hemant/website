@@ -91,12 +91,12 @@ export default async function NowPage() {
             <h2 id="log-heading" className="bn-daybook-title">
               The day book
             </h2>
-            <nav aria-label="Years" className="flex flex-wrap gap-x-4">
+            <nav aria-label="Years" className="flex flex-wrap gap-x-2">
               {years.map((year) => (
                 <a
                   key={year.year}
                   href={`#log-${year.year}`}
-                  className="bn-ticket-link figures"
+                  className="bn-ticket-link min-w-11 justify-center figures"
                 >
                   {year.year}
                 </a>

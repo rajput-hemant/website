@@ -15,35 +15,53 @@ export function bindSwitch(stage: HTMLElement): () => void {
   const far = (e: PointerEvent) =>
     !!press &&
     Math.hypot(e.clientX - press.x, e.clientY - press.y) > CLICK_SLOP;
+  const inside = (e: PointerEvent) => {
+    const r = stage.getBoundingClientRect();
+    return (
+      e.clientX >= r.left &&
+      e.clientX <= r.right &&
+      e.clientY >= r.top &&
+      e.clientY <= r.bottom
+    );
+  };
 
+  // While a press is down the window hears its end, wherever it lands: a
+  // press let go off the stage ends there, and throws nothing.
+  const end = () => {
+    press = null;
+    window.removeEventListener("pointerup", up);
+    window.removeEventListener("pointercancel", end);
+  };
+  const up = (e: PointerEvent) => {
+    if (!press || press.id !== e.pointerId) return;
+    const still = !press.moved && !far(e) && inside(e);
+    end();
+    if (still) throwSwitch();
+  };
   const down = (e: PointerEvent) => {
     if (e.button !== 0) return;
+    end();
     press = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false };
+    window.addEventListener("pointerup", up, { passive: true });
+    window.addEventListener("pointercancel", end, { passive: true });
   };
   const move = (e: PointerEvent) => {
     if (press && press.id === e.pointerId && far(e)) press.moved = true;
   };
-  const up = (e: PointerEvent) => {
-    if (!press || press.id !== e.pointerId) return;
-    const still = !press.moved && !far(e);
-    press = null;
-    if (still) throwSwitch();
-  };
-  const cancel = () => {
-    press = null;
-  };
+  // A drawing dragged off the stage would carry the press away with it.
+  const dragstart = (e: DragEvent) => e.preventDefault();
 
   stage.style.touchAction = "pan-y";
+  stage.style.userSelect = "none";
   stage.addEventListener("pointerdown", down, { passive: true });
   stage.addEventListener("pointermove", move, { passive: true });
-  stage.addEventListener("pointerup", up, { passive: true });
-  stage.addEventListener("pointercancel", cancel, { passive: true });
+  stage.addEventListener("dragstart", dragstart);
   return () => {
     stage.removeEventListener("pointerdown", down);
     stage.removeEventListener("pointermove", move);
-    stage.removeEventListener("pointerup", up);
-    stage.removeEventListener("pointercancel", cancel);
+    stage.removeEventListener("dragstart", dragstart);
+    end();
     stage.style.touchAction = "";
-    press = null;
+    stage.style.userSelect = "";
   };
 }

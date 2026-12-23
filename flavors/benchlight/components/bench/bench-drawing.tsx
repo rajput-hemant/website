@@ -120,6 +120,12 @@ export function BenchDrawing({
             </g>
           ))}
         </g>
+        {/*
+         * Cold: clear glass, as the live bench draws it. The walls read
+         * where the eye crosses most glass; the middle shows the paper
+         * through a faint tint of the glass; satin black paint where the
+         * tube runs behind.
+         */}
         <g
           className="bn-cold"
           fill="none"
@@ -128,35 +134,46 @@ export function BenchDrawing({
         >
           {d.units.map((u, i) => (
             <g key={i}>
+              <use
+                href={`#${id(i, "l")}`}
+                className="bn-glass-wall"
+                strokeOpacity={0.62}
+                strokeWidth={t}
+              />
+              <use
+                href={`#${id(i, "l")}`}
+                className="bn-glass-through"
+                strokeWidth={t * 0.6}
+              />
+              <use
+                href={`#${id(i, "l")}`}
+                stroke={u.fill.cold}
+                strokeOpacity={0.35}
+                strokeWidth={t * 0.6}
+              />
               {u.back ? (
                 <use
                   href={`#${id(i, "b")}`}
                   stroke={PAINT}
-                  strokeWidth={t}
+                  strokeWidth={t * 1.04}
                   className="bn-paint"
                 />
               ) : null}
               <use
                 href={`#${id(i, "l")}`}
-                className="bn-glass-wall"
-                strokeWidth={t}
-              />
-              <use
-                href={`#${id(i, "l")}`}
-                stroke={u.fill.cold}
-                strokeOpacity={0.7}
-                strokeWidth={t * 0.7}
-              />
-              <use
-                href={`#${id(i, "l")}`}
                 stroke="#ffffff"
                 strokeOpacity={0.85}
-                strokeWidth={t * 0.16}
+                strokeWidth={t * 0.14}
                 transform={`translate(${-t * 0.14} ${-t * 0.16})`}
               />
             </g>
           ))}
         </g>
+        {/*
+         * Lit: the halo first, then the paint over it (painted glass stays
+         * black when the gas is lit, as on the live bench), then the gas
+         * and its core.
+         */}
         <g
           className="bn-hot"
           fill="none"
@@ -164,22 +181,28 @@ export function BenchDrawing({
           strokeLinejoin="round"
         >
           {d.units.map((u, i) => (
-            <g key={i}>
-              {u.back ? (
-                <use
-                  href={`#${id(i, "b")}`}
-                  stroke={PAINT}
-                  strokeWidth={t}
-                  className="bn-paint"
-                />
-              ) : null}
+            <use
+              key={i}
+              href={`#${id(i, "l")}`}
+              stroke={u.fill.lit}
+              strokeOpacity={0.75}
+              strokeWidth={t * 2.4}
+              filter={`url(#${id(0, "glow")})`}
+            />
+          ))}
+          {d.units.map((u, i) =>
+            u.back ? (
               <use
-                href={`#${id(i, "l")}`}
-                stroke={u.fill.lit}
-                strokeOpacity={0.75}
-                strokeWidth={t * 2.4}
-                filter={`url(#${id(0, "glow")})`}
+                key={i}
+                href={`#${id(i, "b")}`}
+                stroke={PAINT}
+                strokeWidth={t * 1.04}
+                className="bn-paint"
               />
+            ) : null
+          )}
+          {d.units.map((u, i) => (
+            <g key={i}>
               <use
                 href={`#${id(i, "l")}`}
                 stroke={u.fill.lit}

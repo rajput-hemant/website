@@ -41,15 +41,16 @@ export function PullChain({ className }: { className?: string }) {
       aria-pressed={on}
       data-voice="lamp"
       className={cn("bn-chain", className)}
-      onClick={() => {
-        // A drag already threw it (or was let go short): the click it ends
-        // in is not a second pull.
-        if (drag.current.dragged) {
-          drag.current.dragged = false;
-          return;
-        }
+      onClick={(e) => {
+        // A mouse or pen drag already threw it (or was let go short): the
+        // click it ends in is not a second pull. A keyboard's click
+        // (detail 0) is always a pull.
+        const dragged = drag.current.dragged;
+        drag.current.dragged = false;
+        if (dragged && e.detail > 0) return;
         setOn((v) => !v);
       }}
+      onDragStart={(e) => e.preventDefault()}
       onPointerDown={(e) => {
         if (e.pointerType === "touch" || e.button !== 0) return;
         drag.current = {
@@ -75,6 +76,14 @@ export function PullChain({ className }: { className?: string }) {
         delete e.currentTarget.dataset.pulling;
         place(0);
         if (d.dragged && d.dy >= THROW) setOn((v) => !v);
+      }}
+      onLostPointerCapture={(e) => {
+        // Captured, a press ends here wherever it is let go; if the
+        // capture is lost first, the pull falls back unthrown.
+        if (drag.current.id !== e.pointerId) return;
+        drag.current.id = -1;
+        delete e.currentTarget.dataset.pulling;
+        place(0);
       }}
       onPointerCancel={(e) => {
         drag.current.id = -1;

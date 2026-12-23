@@ -8,8 +8,9 @@ import { cn } from "@/flavors/benchlight/lib/utils";
  *
  * - the pattern beneath, the tube's centre line in charcoal, a back-bend
  *   dashed where it runs behind (`.bn-pattern`);
- * - the tube cold (`.bn-cold`): clear, milky or tinted glass with its walls
- *   and a highlight;
+ * - the tube cold (`.bn-cold`): clear, milky or tinted glass with its walls,
+ *   its far side in shade and a lit edge (on the wall both turn with the
+ *   reader's torch);
  * - the tube lit (`.bn-hot`): a blurred halo, the gas's colour and its hot
  *   core.
  *
@@ -115,8 +116,18 @@ export function SignDrawing({
               stroke={u.fill.cold}
               strokeWidth={t * 0.7}
             />
+            {/* The tube's round: its far side in shade, its near side lit. */}
             <use
               href={`#${id(i, "l")}`}
+              className="bn-tube-shade"
+              stroke="#000000"
+              strokeOpacity={0.3}
+              strokeWidth={t * 0.24}
+              transform={`translate(${t * 0.15} ${t * 0.17})`}
+            />
+            <use
+              href={`#${id(i, "l")}`}
+              className="bn-tube-edge"
               stroke="#ffffff"
               strokeOpacity={0.85}
               strokeWidth={t * 0.16}
