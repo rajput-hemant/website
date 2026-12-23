@@ -15,5 +15,8 @@ export const { mountScene, enableTilt } = createSessionScene({
   camera: { fov: 28, position: [0, -4, 10] },
   dpr: { 1: 1, 2: [1, 1.75] },
   antialias: "wide",
+  // An idle page runs no frame callback at all: the lamp, the switch,
+  // scroll, hover, power, store and theme changes all wake the clock.
+  sleepWhenIdle: true,
   bindInput: bindLamp,
 });
