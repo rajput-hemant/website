@@ -74,6 +74,24 @@ export function planetAt(p: Planet, t: number) {
   };
 }
 
+/**
+ * The case nearest the reader at orrery time `t`: the planet furthest round
+ * to the front of its orbit. Turning the orrery reads whichever case it
+ * brings forward. -1 for an empty orrery.
+ */
+export function frontPlanet(planets: readonly Planet[], t: number): number {
+  let best = -1;
+  let most = -Infinity;
+  for (const p of planets) {
+    const depth = planetAt(p, t).depth;
+    if (depth > most) {
+      most = depth;
+      best = p.index;
+    }
+  }
+  return best;
+}
+
 /** The orbit's ellipse radii in the drawing. */
 export const orbitRadii = (p: Planet) => ({
   rx: p.radius,

@@ -1,6 +1,13 @@
 import { describe, expect, test } from "vitest";
 
-import { orbitRadii, orrery, ORRERY_R, planetAngle, planetAt } from "../orrery";
+import {
+  frontPlanet,
+  orbitRadii,
+  orrery,
+  ORRERY_R,
+  planetAngle,
+  planetAt,
+} from "../orrery";
 
 const groups = [
   { id: "a", title: "A", items: ["1", "2"] },
@@ -47,5 +54,19 @@ describe("the orrery", () => {
 
   test("an empty set of skills makes an empty orrery", () => {
     expect(orrery([])).toEqual([]);
+  });
+
+  test("turning brings a case to the front, and that is the one read", () => {
+    const planets = orrery(groups);
+    for (const t of [0, 0.25, 0.5, 1.7, 3.9]) {
+      const front = frontPlanet(planets, t);
+      const depths = planets.map((p) => planetAt(p, t).depth);
+      expect(front).toBe(depths.indexOf(Math.max(...depths)));
+    }
+    const seen = new Set(
+      Array.from({ length: 80 }, (_, i) => frontPlanet(planets, i / 20))
+    );
+    expect(seen.size).toBe(planets.length);
+    expect(frontPlanet([], 1)).toBe(-1);
   });
 });

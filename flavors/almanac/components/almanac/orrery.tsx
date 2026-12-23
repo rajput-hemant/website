@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import {
+  frontPlanet,
   orbitRadii,
   orrery,
   ORRERY_R,
@@ -19,8 +20,9 @@ const f = (n: number) => n.toFixed(1);
 /**
  * A small orrery of the observer's instruments: a planet per case (skill
  * group), a moon per instrument. Turn it by dragging round the sun or with
- * the range; pick a case with the radios (or by clicking its planet) to
- * read its instruments. Nothing moves unless the reader moves it.
+ * the range, and the case it brings round to the front is read out; or
+ * pick any case with the radios (or by clicking its planet). Nothing moves
+ * unless the reader moves it.
  */
 export function Orrery({
   groups,
@@ -31,13 +33,19 @@ export function Orrery({
 }) {
   const planets = React.useMemo(() => orrery(groups), [groups]);
   const [t, setT] = React.useState(0);
-  const [chosen, setChosen] = React.useState(0);
+  const [chosen, setChosen] = React.useState(() => frontPlanet(planets, 0));
+  // Turning reads the case it brings to the front; the radios still pick any.
+  const turn = (next: number) => {
+    setT(next);
+    const front = frontPlanet(planets, next);
+    if (front !== -1) setChosen(front);
+  };
   const { surfaceRef, inputProps, dragging } = useDragValue({
     min: 0,
     max: TURNS,
     step: 0.01,
     value: t,
-    onChange: setT,
+    onChange: turn,
     axis: "angle",
     angleSpan: 360 * TURNS,
     span: 1200,
@@ -126,7 +134,7 @@ export function Orrery({
       </div>
       <label className="grid gap-1">
         <span className="flex items-baseline justify-between gap-4">
-          <span className="caps">Turn the orrery</span>
+          <span className="caps">Turn a case to the front</span>
           <span className="mono text-faint" aria-hidden>
             {t.toFixed(2)} turns
           </span>
@@ -134,7 +142,7 @@ export function Orrery({
         <input
           {...inputProps}
           type="range"
-          aria-valuetext={`${t.toFixed(1)} turns of the innermost case`}
+          aria-valuetext={`${t.toFixed(1)} turns; ${current?.title ?? "no case"} at the front`}
           className="ring-range w-full"
         />
       </label>
