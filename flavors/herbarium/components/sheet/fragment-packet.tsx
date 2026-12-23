@@ -1,11 +1,17 @@
+"use client";
+
+import * as React from "react";
+
 import { safeHref } from "@/lib/safe-href";
 
 /**
  * The fragment packet glued to a sheet: a folded paper envelope that holds
  * what fell off the specimen. Here it holds the habitat (the stack, whose
  * count set the nodes on the stem) and the ways to see the plant growing.
- * A native `<details>`: it opens without script, and its flap folds back in
- * 3D when it does (motion on).
+ * A native `<details>`: it opens without script. Its flap is a real fold of
+ * card, two faces and an edge, that swings up and back on its crease (motion
+ * on), and the slip inside is drawn up out of the pocket. Escape or a press
+ * anywhere off the packet puts the slip back.
  */
 export function FragmentPacket({
   stack,
@@ -14,12 +20,48 @@ export function FragmentPacket({
   stack: readonly string[];
   links: readonly { label: string; href: string }[];
 }) {
+  const ref = React.useRef<HTMLDetailsElement>(null);
+  const [open, setOpen] = React.useState(false);
+
+  React.useEffect(() => {
+    const packet = ref.current;
+    if (!open || !packet) return;
+    const close = (focus: boolean) => {
+      packet.open = false;
+      if (focus) packet.querySelector("summary")?.focus();
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      event.preventDefault();
+      close(packet.contains(document.activeElement));
+    };
+    const onDown = (event: PointerEvent) => {
+      if (event.target instanceof Node && packet.contains(event.target)) return;
+      close(false);
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onDown);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onDown);
+    };
+  }, [open]);
+
   return (
-    <details className="packet">
+    <details
+      ref={ref}
+      className="packet"
+      onToggle={(event) => setOpen(event.currentTarget.open)}
+    >
       <summary className="packet__front">
         <span aria-hidden className="packet__envelope">
-          <span className="packet__flap" />
           <span className="packet__pocket" />
+          <span className="packet__flap">
+            <span className="packet__face packet__face--out" />
+            <span className="packet__edge" />
+            <span className="packet__edge packet__edge--2" />
+            <span className="packet__face packet__face--in" />
+          </span>
         </span>
         <span className="packet__label">
           <span className="label text-ink">Fragment packet</span>
@@ -44,7 +86,7 @@ export function FragmentPacket({
           Their count sets the nodes on the stem.
         </p>
         {links.length > 0 ? (
-          <ul className="mt-3 flex flex-wrap gap-x-5 border-t border-line pt-2">
+          <ul className="packet__links mt-3 flex flex-wrap gap-x-5 border-t border-line pt-2">
             {links.map((link) => (
               <li key={link.href}>
                 <a

@@ -1,9 +1,13 @@
 import {
+  BED_HALF_H,
   BED_MAX,
+  BED_SOIL,
   bedFit,
-  bedPositions,
+  bedShape,
   decodeBed,
   mergeBed,
+  type BedFit,
+  type BedShape,
 } from "@/flavors/herbarium/lib/specimen/bed-layout";
 import { buildBuffers } from "@/flavors/herbarium/lib/specimen/buffers";
 import {
@@ -33,8 +37,9 @@ const DAMP = 4.2;
 const LEAN = 0.04;
 const IMPULSE = 1.2;
 const EPS = 1e-4;
-/** The view's half-height at the plants' depth, in scene units. */
-const HALF_H = VIEW.distance * Math.tan((VIEW.fov * Math.PI) / 360);
+/** The sway a bed set down already grown is given, so it settles once. */
+const SETTLE = 0.32;
+const HALF_H = BED_HALF_H;
 
 /**
  * The garden bed on the key's page: every specimen in one row, grown from
@@ -50,8 +55,14 @@ export class Bed {
   private object: BedObject | null = null;
   private key: string | null = null;
   private slugs: string[] = [];
-  private heights: number[] = [];
-  private xs: number[] = [];
+  private shape: BedShape = {
+    heights: [],
+    xs: [],
+    tallest: 1,
+    left: 0,
+    right: 0,
+  };
+  private readonly fit: BedFit = { scale: 0, x: 0 };
   private readonly target = new Float32Array(BED_MAX);
   private focus: number | null = null;
   private clock = 0;
@@ -81,8 +92,7 @@ export class Bed {
       const params = decodeGrowth(p.board);
       return params ? [growSpecimen(params)] : [];
     });
-    this.heights = specimens.map((s) => s.height);
-    this.xs = bedPositions(specimens.length);
+    this.shape = bedShape(specimens);
     this.object = createBedObject(
       mergeBed(
         specimens.map((s) => buildBuffers(s)),
@@ -91,14 +101,16 @@ export class Bed {
       this.uniforms
     );
     this.inner.add(this.object.group);
-    this.uniforms.uX.value.set(this.xs);
-    this.uniforms.uH.value.set(this.heights);
+    this.uniforms.uX.value.set(this.shape.xs);
+    this.uniforms.uH.value.set(this.shape.heights);
     this.setAlive(alive);
     this.uniforms.uWilt.value.set(this.target);
     this.uniforms.uGrow.value = instant ? 1 : 0;
     this.growing = !instant;
     this.clock = 0;
     this.scale = 0;
+    // Set down grown over its own poster: one breath of air settles it.
+    if (instant) this.bendVel = SETTLE;
   }
 
   /** The specimens the key keeps (null for all): the rest wilt. */
@@ -171,7 +183,7 @@ export class Bed {
     this.uniforms.uBend.value.set(this.bend, 0);
     moving ||= Math.abs(this.bendVel) > EPS || Math.abs(this.bend - lean) > EPS;
 
-    const fit = bedFit(this.heights, this.xs, HALF_H, aspect, this.focus);
+    const fit = bedFit(this.shape, HALF_H, aspect, this.focus, this.fit);
     if (this.scale === 0) {
       this.scale = fit.scale;
       this.shift = fit.x;
@@ -189,7 +201,7 @@ export class Bed {
       }
     }
     this.inner.scale.setScalar(this.scale);
-    this.inner.position.set(this.shift, -HALF_H * 0.9, 0);
+    this.inner.position.set(this.shift, -HALF_H * BED_SOIL, 0);
 
     if (aspect !== this.framedAspect) {
       this.framedAspect = aspect;

@@ -2,6 +2,7 @@ import {
   BED_SPACING,
   bedFit,
   bedPositions,
+  bedShape,
   decodeBed,
   encodeBed,
   isBedBoard,
@@ -84,13 +85,42 @@ describe("mergeBed", () => {
 });
 
 describe("bedFit", () => {
-  it("fits the whole row, then draws up round the one plant left", () => {
-    const xs = bedPositions(5);
-    const heights = [1, 2, 3, 1, 1];
-    const all = bedFit(heights, xs, 2, 3, null);
-    expect(all.x).toBe(0);
-    const one = bedFit(heights, xs, 2, 3, 4);
-    expect(one.scale).toBeGreaterThan(all.scale);
-    expect(one.x).toBeCloseTo(-(xs[4] ?? 0) * one.scale);
+  const shape = {
+    heights: [1, 2, 3, 1, 1],
+    xs: bedPositions(5),
+    tallest: 3,
+    left: -3.2,
+    right: 3,
+  };
+
+  it("fits the whole row, leaves and all, then draws up round the one plant left", () => {
+    const out = { scale: 0, x: 0 };
+    const all = bedFit(shape, 2, 3, null, out);
+    expect(all).toBe(out);
+    // The row's reach is centred: its leaves lean a little to the left.
+    expect(all.x).toBeCloseTo(0.1 * all.scale);
+    expect((shape.right - shape.left) * all.scale).toBeLessThanOrEqual(
+      2 * 2 * 3
+    );
+    const scale = all.scale;
+    const one = bedFit(shape, 2, 3, 4, out);
+    expect(one.scale).toBeGreaterThan(scale);
+    expect(one.x).toBeCloseTo(-(shape.xs[4] ?? 0) * one.scale);
+  });
+
+  it("measures a bed's reach from its plants' leaves", () => {
+    const specimens = ["a", "b", "c"].map((slug) =>
+      growSpecimen(
+        growthParams(
+          { slug, year: 2021, stack: ["x", "y"], status: "active" },
+          2026
+        )
+      )
+    );
+    const measured = bedShape(specimens);
+    expect(measured.xs).toEqual(bedPositions(3));
+    expect(measured.left).toBeLessThan(measured.xs[0] ?? 0);
+    expect(measured.right).toBeGreaterThan(measured.xs[2] ?? 0);
+    expect(measured.tallest).toBe(Math.max(...measured.heights));
   });
 });

@@ -1,5 +1,6 @@
 import type { GrowthBuffers, MeshBuffers, SpecimenBuffers } from "./buffers";
-import { decodeGrowth } from "./grow";
+import { decodeGrowth, type Specimen } from "./grow";
+import { restYaw, silhouette, VIEW } from "./plate";
 
 /**
  * The bed: every specimen of the collection grown side by side in one row,
@@ -129,28 +130,78 @@ export function mergeBed(
   };
 }
 
+/** The view's half-height at the plants' depth, in scene units. */
+export const BED_HALF_H = VIEW.distance * Math.tan((VIEW.fov * Math.PI) / 360);
+/** Where the soil line sits, as a share of the half-height below the middle. */
+export const BED_SOIL = 0.9;
+
+/** What the fit needs to know of a bed, worked out once when it is laid out. */
+export type BedShape = {
+  /** Each plant's height and its stem's place along the row. */
+  heights: number[];
+  xs: number[];
+  tallest: number;
+  /** The row's reach, leaves included, either side (scene units, unscaled). */
+  left: number;
+  right: number;
+};
+
+/** A bed's shape: its plants' heights and places, and how far their leaves reach. */
+export function bedShape(specimens: readonly Specimen[]): BedShape {
+  const xs = bedPositions(specimens.length);
+  let left = 0;
+  let right = 0;
+  specimens.forEach((specimen, i) => {
+    const yaw = restYaw(specimen.params.seed);
+    const c = Math.cos(yaw);
+    const s = Math.sin(yaw);
+    const at = xs[i] ?? 0;
+    for (const p of silhouette(specimen)) {
+      const x = at + c * p.x + s * p.z;
+      left = Math.min(left, x);
+      right = Math.max(right, x);
+    }
+  });
+  const heights = specimens.map((s) => s.height);
+  return {
+    heights,
+    xs,
+    tallest: Math.max(0.5, ...heights),
+    left,
+    right,
+  };
+}
+
+export type BedFit = { scale: number; x: number };
+
 /**
  * How the bed sits in a view of half-height `halfH` (scene units at the
- * plants' depth) and `aspect`: its scale, and the x it is shifted by. With
- * one plant left (`focus`), the bed is drawn up round that plant until it
- * stands most of the view's height.
+ * plants' depth) and `aspect`, written into `out` (the scene calls it every
+ * frame it draws, so it allocates nothing): its scale, and the x it is
+ * shifted by, the whole row with its leaves inside the view. With one plant
+ * left (`focus`), the bed is drawn up round that plant until it stands most
+ * of the view's height.
  */
 export function bedFit(
-  heights: readonly number[],
-  xs: readonly number[],
+  shape: Readonly<BedShape>,
   halfH: number,
   aspect: number,
-  focus: number | null
-): { scale: number; x: number } {
-  const count = Math.max(heights.length, 1);
-  const rowWidth = (count - 1) * BED_SPACING + BED_SPACING * 1.2;
-  const tallest = Math.max(0.5, ...heights);
+  focus: number | null,
+  out: BedFit
+): BedFit {
+  const width = Math.max(shape.right - shape.left, BED_SPACING);
   const scale = Math.min(
-    (2 * halfH * aspect * 0.94) / rowWidth,
-    (2 * halfH * 0.84) / tallest
+    (2 * halfH * aspect * 0.94) / width,
+    (2 * halfH * 0.84) / shape.tallest
   );
-  if (focus === null) return { scale, x: 0 };
-  const h = Math.max(0.5, heights[focus] ?? tallest);
+  if (focus === null) {
+    out.scale = scale;
+    out.x = -((shape.left + shape.right) / 2) * scale;
+    return out;
+  }
+  const h = Math.max(0.5, shape.heights[focus] ?? shape.tallest);
   const near = Math.min((2 * halfH * 0.84) / h, scale * 3.2);
-  return { scale: near, x: -(xs[focus] ?? 0) * near };
+  out.scale = near;
+  out.x = -(shape.xs[focus] ?? 0) * near;
+  return out;
 }

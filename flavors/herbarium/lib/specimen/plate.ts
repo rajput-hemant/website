@@ -27,7 +27,7 @@ export const VIEW = {
 export const FOCAL = 1 / Math.tan((VIEW.fov * Math.PI) / 360);
 
 /** SVG units per focal unit. */
-const K = 1000;
+export const K = 1000;
 
 /** The turn a specimen rests at, from its seed: each plant shows its best side. */
 export function restYaw(seed: number): number {
@@ -71,7 +71,7 @@ function bladeOutline(blade: Blade, steps: number): Vec3[] {
 }
 
 /** Every point that shapes the plant's silhouette. */
-function silhouette(specimen: Specimen): Vec3[] {
+export function silhouette(specimen: Specimen): Vec3[] {
   const points: Vec3[] = [];
   for (const s of specimen.stems) points.push(s.a, s.b);
   for (const b of specimen.blades) {
@@ -158,17 +158,21 @@ export type PlateDrawing = {
   season: number;
 };
 
+export type PlateParts = Pick<PlateDrawing, "stems" | "blades" | "lines">;
+
 /**
- * The static botanical plate: the same plant projected flat, as SVG path
- * data. `thumb` drops the veins and coarsens the outlines for small plates.
+ * The plant's parts as SVG path data, through `project`: stems by stroke
+ * width (a stem's radius times `girth`, for a plant drawn at a scale),
+ * blades back to front, and the fine lines by tone. `thumb` drops the veins
+ * and coarsens the outlines for small plates.
  */
-export function drawPlate(
+export function plateParts(
   specimen: Specimen,
-  detail: "full" | "thumb" = "full"
-): PlateDrawing {
-  const frame = frameOf(specimen);
-  const project = projector(restYaw(specimen.params.seed), centerOf(specimen));
-  const digits = detail === "full" ? 1 : 0;
+  project: Projector,
+  detail: "full" | "thumb" = "full",
+  girth = 1,
+  digits = detail === "full" ? 1 : 0
+): PlateParts {
   const f = (n: number) => Number(n.toFixed(digits));
   const xy = (p: Vec3) => {
     const { u, v } = project(p);
@@ -189,7 +193,7 @@ export function drawPlate(
       push(lines, "ink", `M${xy(s.a)}L${xy(s.b)}`);
       continue;
     }
-    const r = (s.r0 + s.r1) / 2;
+    const r = ((s.r0 + s.r1) / 2) * girth;
     const width = Math.max(
       1.2,
       Math.round(((2 * r * FOCAL) / depthOf(s.a)) * K * 2) / 2
@@ -234,13 +238,29 @@ export function drawPlate(
     push(lines, m.tone, `M${m.points.map(xy).join("L")}`);
   }
 
+  return {
+    stems: [...stems].map(([width, parts]) => ({ width, d: parts.join("") })),
+    blades,
+    lines: [...lines].map(([tone, parts]) => ({ tone, d: parts.join("") })),
+  };
+}
+
+/**
+ * The static botanical plate: the same plant projected flat, as SVG path
+ * data. `thumb` drops the veins and coarsens the outlines for small plates.
+ */
+export function drawPlate(
+  specimen: Specimen,
+  detail: "full" | "thumb" = "full"
+): PlateDrawing {
+  const frame = frameOf(specimen);
+  const project = projector(restYaw(specimen.params.seed), centerOf(specimen));
+  const f = (n: number) => Number(n.toFixed(detail === "full" ? 1 : 0));
   const x = (frame.cu - frame.width / 2) * K;
   const y = -(frame.cv + frame.height / 2) * K;
   return {
     viewBox: `${f(x)} ${f(y)} ${f(frame.width * K)} ${f(frame.height * K)}`,
-    stems: [...stems].map(([width, parts]) => ({ width, d: parts.join("") })),
-    blades,
-    lines: [...lines].map(([tone, parts]) => ({ tone, d: parts.join("") })),
+    ...plateParts(specimen, project, detail),
     season: f(((specimen.season * FOCAL) / VIEW.distance) * K),
   };
 }

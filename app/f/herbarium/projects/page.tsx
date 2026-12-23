@@ -59,14 +59,27 @@ export default async function ProjectsPage() {
           </p>
         </header>
 
-        <div className="mt-8 grid gap-x-12 gap-y-12 lg:grid-cols-12">
-          <div className="lg:col-span-5">
+        {/*
+          A phone sets the bed in the round first, just above the couplet,
+          so every answer is seen to wilt it; on a wide screen it stands
+          beside the key, over the plots.
+        */}
+        <div className="mt-6 grid gap-x-12 gap-y-6 lg:mt-8 lg:grid-cols-12 lg:gap-y-8">
+          <div className="lg:col-span-5 lg:row-span-2 lg:row-start-1">
             <div className="lg:sticky lg:top-6">
               <KeyExplorer couplets={couplets} sheets={sheets} flora={flora} />
             </div>
           </div>
 
-          <section aria-labelledby="bed-heading" className="lg:col-span-7">
+          <BedStage
+            plants={sheets.map((s) => ({ slug: s.slug, board: s.board }))}
+            className="order-first lg:order-none lg:col-span-7 lg:col-start-6 lg:row-start-1"
+          />
+
+          <section
+            aria-labelledby="bed-heading"
+            className="mt-6 lg:col-span-7 lg:col-start-6 lg:row-start-2 lg:mt-0"
+          >
             <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-b border-line-strong pb-3">
               <h2 id="bed-heading" className="label text-ink">
                 The bed &middot; in the order collected
@@ -80,9 +93,6 @@ export default async function ProjectsPage() {
                   .join(" / ")}
               </p>
             </div>
-            <BedStage
-              plants={sheets.map((s) => ({ slug: s.slug, board: s.board }))}
-            />
             <ProjectList
               projects={entries.map((e) => e.project)}
               label="Every specimen in the collection"

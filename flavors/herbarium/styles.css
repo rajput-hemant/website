@@ -355,23 +355,28 @@
     }
   }
 
-  @media (min-width: 80rem) and (min-height: 46rem) {
+  @media (min-width: 80rem) and (min-height: 48rem) {
     body {
       padding-right: 3.5rem;
     }
 
+    /*
+     * The column tightens with the window's height, so every tab fits a
+     * laptop's short window (48rem and up; shorter, the tabs run along the
+     * top of the folder instead).
+     */
     .cabinet-tabs {
       position: fixed;
       inset: 0 0 0 auto;
       width: 3.5rem;
-      padding-top: 5.25rem;
+      padding-top: clamp(4rem, 9vh, 5.25rem);
       border-left: 1px solid var(--color-line-strong);
       background: var(--color-ground);
     }
 
     .cabinet-tabs__list {
       flex-direction: column;
-      gap: 0.3rem;
+      gap: clamp(0.15rem, 0.35vh, 0.3rem);
       overflow: visible;
       padding: 0;
       border: 0;
@@ -382,7 +387,7 @@
       min-height: 0;
       min-width: 2.75rem;
       width: 2.9rem;
-      padding: 0.85rem 0.35rem;
+      padding: clamp(0.45rem, 0.95vh, 0.85rem) 0.35rem;
       margin-left: -1px;
       border: 1px solid var(--color-line-strong);
       border-left: 0;
@@ -486,47 +491,67 @@
     }
   }
 
-  /* The bed in the round: the live row of every specimen, its poster the same row flat. */
+  /*
+   * The bed in the round: the live row of every specimen, its poster the
+   * same row drawn flat at true size on the same soil. On a phone it sits
+   * just above the key, so each answer is seen to wilt the bed.
+   */
   .bed-stage {
-    display: none;
-    margin-top: 1rem;
     background:
       linear-gradient(to top, var(--color-shade) 0 9%, transparent 9%),
       var(--color-sheet);
     box-shadow: var(--shadow-sheet);
   }
 
+  /* The same shape as the poster's frame (`ASPECT` in bed-stage.tsx). */
   .bed-stage__slot {
     position: relative;
-    aspect-ratio: 2.2 / 1;
-  }
-
-  /* A phone's row would be too small to read; the plots below carry the bed there. */
-  @media (min-width: 40rem) {
-    .bed-stage {
-      display: block;
-    }
-
-    .bed-stage__slot {
-      aspect-ratio: 3 / 1;
-    }
+    aspect-ratio: 3 / 1;
   }
 
   .bed-stage__poster {
     position: absolute;
-    inset: 8% 3% 5%;
-    display: flex;
-    align-items: flex-end;
+    inset: 0;
   }
 
-  .bed-stage__plant {
-    flex: 1 1 0;
-    min-width: 0;
+  .bed-poster {
+    position: absolute;
+    inset: 0;
+    width: 100%;
     height: 100%;
+    overflow: hidden;
   }
 
-  .bed-stage__plant svg {
-    object-position: bottom;
+  .bed-poster__row {
+    transform: var(--focus, none);
+    transition: transform 900ms var(--ease-out);
+  }
+
+  /* Ruled out: the plant leans over from its root and dries, as in the live bed. */
+  .bed-poster__plant {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    transition:
+      opacity 700ms var(--ease-out),
+      filter 700ms var(--ease-out),
+      rotate 700ms var(--ease-out);
+  }
+
+  .bed-poster__plant[data-wilted] {
+    opacity: 0.4;
+    filter: grayscale(1) sepia(0.6);
+  }
+
+  [data-motion="on"] .bed-poster__plant[data-wilted] {
+    rotate: 14deg;
+  }
+
+  [data-motion="on"] .bed-poster__plant[data-wilted]:nth-child(odd) {
+    rotate: -14deg;
+  }
+
+  [data-motion="off"] :is(.bed-poster__row, .bed-poster__plant) {
+    transition: none;
   }
 
   /* The bed: every specimen planted in its plot, wilting as the key excludes it. */
@@ -679,6 +704,43 @@
 
   [data-motion="off"] .bed__plot[data-wilted] .bed__plant {
     transform: none;
+  }
+
+  /*
+   * On paper each plot is whole, flat, and its plant stays in its own box:
+   * the plots are set as inline blocks, which a page break never splits.
+   */
+  @media print {
+    .bed {
+      display: block;
+    }
+
+    .bed__plot {
+      display: inline-grid;
+      vertical-align: top;
+      width: calc((100% - 2.5rem) / 3);
+      margin: 0 1.25rem 1.25rem 0;
+      break-inside: avoid;
+    }
+
+    .bed__plot:nth-child(3n) {
+      margin-right: 0;
+    }
+
+    .bed__ground {
+      perspective: none;
+    }
+
+    .bed__plant {
+      transform: none !important;
+      transition: none;
+    }
+
+    /* A border, not an outline or a shadow: those paint a stray rule at the foot of the page before. */
+    :is(.bed__ground, .bed-stage, .key-lead) {
+      box-shadow: none;
+      border: 0.5pt solid #000;
+    }
   }
 
   /* The printed key: couplets indented by depth, leader dots to the end. */
@@ -957,12 +1019,19 @@
     display: none;
   }
 
+  /*
+   * The envelope: a pocket of card with its side folds pressed in, and a
+   * flap that is a real fold, its outside and inside faces a hair apart
+   * with the card's edge between them, so it shows its thickness as it
+   * swings up and back on the crease.
+   */
   .packet__envelope {
     position: relative;
     flex: none;
-    width: 3.6rem;
-    height: 2.6rem;
-    perspective: 240px;
+    width: 6.25rem;
+    height: 4.25rem;
+    perspective: 380px;
+    perspective-origin: 50% -40%;
   }
 
   .packet__pocket {
@@ -970,35 +1039,82 @@
     inset: 0;
     background:
       linear-gradient(
-        135deg,
-        transparent 49.5%,
-        var(--color-line-strong) 50%,
-        transparent 50.5%
-      ),
+          to top right,
+          transparent calc(50% - 0.5px),
+          var(--color-line-strong) 50%,
+          transparent calc(50% + 0.5px)
+        )
+        left bottom / 50% 62% no-repeat,
       linear-gradient(
-        225deg,
-        transparent 49.5%,
-        var(--color-line-strong) 50%,
-        transparent 50.5%
-      ),
+          to top left,
+          transparent calc(50% - 0.5px),
+          var(--color-line-strong) 50%,
+          transparent calc(50% + 0.5px)
+        )
+        right bottom / 50% 62% no-repeat,
+      linear-gradient(to bottom, rgb(0 0 0 / 0.06), transparent 40%),
       var(--color-shade);
     border: 1px solid var(--color-line-strong);
+    box-shadow: 0 6px 10px -8px rgb(31 38 22 / 0.55);
   }
 
   .packet__flap {
     position: absolute;
-    inset: 0 0 45% 0;
+    inset: 0 0 auto 0;
+    height: 62%;
     z-index: 1;
-    clip-path: polygon(0 0, 100% 0, 50% 100%);
-    background: var(--color-raise);
-    border-top: 1px solid var(--color-line-strong);
     transform-origin: 50% 0;
-    transition: transform 520ms var(--ease-out);
+    transform-style: preserve-3d;
+    transition: transform 640ms var(--ease-out);
+  }
+
+  .packet__face,
+  .packet__edge {
+    position: absolute;
+    inset: 0;
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
+  }
+
+  .packet__face {
     backface-visibility: hidden;
   }
 
+  .packet__face--out {
+    transform: translateZ(1px);
+    background:
+      linear-gradient(to bottom, rgb(255 255 255 / 0.18), transparent 70%),
+      var(--color-raise);
+    border-top: 1px solid var(--color-line-strong);
+  }
+
+  /* The flap's inside: the card's other side, a shade warmer, with its crease. */
+  .packet__face--in {
+    transform: rotateX(180deg) translateZ(1px);
+    background:
+      linear-gradient(
+        to bottom,
+        var(--color-line-strong) 0 1px,
+        transparent 1px
+      ),
+      linear-gradient(to top, rgb(0 0 0 / 0.1), transparent 55%),
+      color-mix(in srgb, var(--color-raise) 82%, var(--color-dried));
+  }
+
+  /* The card's thickness: two layers of its cut edge between the faces. */
+  .packet__edge {
+    background: color-mix(
+      in srgb,
+      var(--color-line-strong) 70%,
+      var(--color-dried)
+    );
+  }
+
+  .packet__edge--2 {
+    transform: translateZ(0.5px);
+  }
+
   .packet[open] .packet__flap {
-    transform: rotateX(178deg);
+    transform: rotateX(158deg);
   }
 
   [data-motion="off"] .packet__flap {
@@ -1007,7 +1123,7 @@
 
   .packet__contents {
     position: absolute;
-    bottom: calc(100% + 0.5rem);
+    bottom: calc(100% + 2.1rem);
     left: 0;
     z-index: 12;
     width: min(22rem, 80vw);
@@ -1015,18 +1131,22 @@
     background: var(--color-raise);
     border: 1px solid var(--color-line-strong);
     box-shadow: 0 24px 40px -28px rgb(31 38 22 / 0.6);
-    transform-origin: 50% 100%;
   }
 
+  /* The slip is drawn up out of the pocket, above the open flap, as the flap clears it. */
   [data-motion="on"] .packet[open] .packet__contents {
-    animation: packet-out 360ms var(--ease-out) both;
+    animation: packet-out 520ms var(--ease-out) 160ms both;
   }
 
   @keyframes packet-out {
     from {
-      opacity: 0;
-      translate: 0 0.75rem;
-      scale: 0.96;
+      clip-path: inset(0 0 100% 0);
+      translate: 0 4.5rem;
+    }
+
+    to {
+      clip-path: inset(-3rem);
+      translate: 0 0;
     }
   }
 
@@ -1074,11 +1194,30 @@
   }
 }
 
+/*
+ * On paper the sheet is one whole page: the mount is capped so the plate,
+ * its label and the packet's habitat stay together, and the reading column
+ * follows from the next page, each slip kept whole.
+ */
 @media print {
   .packet__contents {
     position: static;
     width: auto;
+    margin-top: 0.4rem;
+    padding: 0.4rem 0 0;
+    border: 0;
+    border-top: 0.5pt solid #000;
     box-shadow: none;
+    background: none;
+    animation: none !important;
+  }
+
+  .packet__contents .text-lead {
+    font-size: 10pt;
+  }
+
+  .packet__links {
+    display: none;
   }
 
   .packet::details-content {
@@ -1086,12 +1225,44 @@
     display: block;
   }
 
+  .packet__flap {
+    transform: none !important;
+  }
+
   .deep-sheet {
     height: auto;
+    width: 150mm;
+    margin-inline: auto;
+    break-inside: avoid;
+    break-after: page;
+  }
+
+  .deep-sheet__mount {
+    aspect-ratio: auto;
+    height: 140mm;
+  }
+
+  .packet__envelope {
+    width: 3.75rem;
+    height: 2.6rem;
+  }
+
+  .deep-sheet__plate {
+    transform: none !important;
   }
 
   .deep-sheet__pins {
     display: none;
+  }
+
+  .deep-sheet__foot {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+  }
+
+  .det-slip,
+  .folder-link,
+  nav[aria-label="Neighbouring sheets"] {
+    break-inside: avoid;
   }
 }
 
@@ -1981,6 +2152,12 @@
   margin: 13mm 15mm 14mm;
 }
 
+/* The vitae's own page: a little less margin, so it keeps to one sheet. */
+@page vitae {
+  size: A4;
+  margin: 11mm 15mm 11mm;
+}
+
 @media print {
   [data-print="hide"] {
     display: none !important;
@@ -1994,11 +2171,12 @@
   }
 
   html:has(.vitae) {
-    font-size: 11px;
+    font-size: 13.33px;
     background: none;
   }
 
   body:has(.vitae) {
+    page: vitae;
     padding: 0;
   }
 
@@ -2018,6 +2196,10 @@
 
   .vitae a {
     text-decoration: none;
+  }
+
+  .vitae :is(.leading-snug, .leading-relaxed) {
+    line-height: 1.3;
   }
 
   .vitae h2 {

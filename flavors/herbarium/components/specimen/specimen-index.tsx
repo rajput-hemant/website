@@ -9,6 +9,8 @@ import {
 } from "@/flavors/herbarium/lib/herbarium";
 import { cn } from "@/flavors/herbarium/lib/utils";
 
+import { useMotionOn } from "@/components/semantic/use-root-data";
+
 import { SpecimenSheet } from "./specimen-sheet";
 
 /**
@@ -32,6 +34,21 @@ export function SpecimenIndex({
   const [chosen, setChosen] = React.useState(0);
   const sheet = sheets[chosen] ?? sheets[0];
   const id = React.useId();
+  const motion = useMotionOn();
+  const benchRef = React.useRef<HTMLDivElement>(null);
+  // Stacked (a phone, a narrow window), the sheet is below the list: a pick
+  // brings it up into view, so the plant is seen growing.
+  const pick = (i: number) => {
+    setChosen(i);
+    const bench = benchRef.current;
+    if (!bench || window.matchMedia("(min-width: 64rem)").matches) return;
+    const top = bench.getBoundingClientRect().top;
+    if (top > 0 && top < window.innerHeight * 0.35) return;
+    bench.scrollIntoView({
+      block: "start",
+      behavior: motion ? "smooth" : "auto",
+    });
+  };
   if (!sheet) return null;
   return (
     <div className={cn("grid gap-x-10 gap-y-10 lg:grid-cols-12", className)}>
@@ -50,7 +67,7 @@ export function SpecimenIndex({
                 <button
                   type="button"
                   aria-pressed={i === chosen}
-                  onClick={() => setChosen(i)}
+                  onClick={() => pick(i)}
                   className="group grid min-h-14 w-full grid-cols-[4.75rem_minmax(0,1fr)_auto] items-baseline gap-x-3 py-3 text-left"
                 >
                   <span className="label whitespace-nowrap figures group-aria-pressed:text-accent">
@@ -73,7 +90,7 @@ export function SpecimenIndex({
           </ul>
         </div>
       </div>
-      <div className="lg:col-span-7">
+      <div ref={benchRef} className="scroll-mt-4 lg:col-span-7">
         <SpecimenSheet sheet={sheet} flora={flora} route="home" />
         <p className="mt-3 flex flex-wrap justify-between gap-x-6 gap-y-1 text-sm text-soft">
           <span>{sheet.tagline}</span>

@@ -41,9 +41,11 @@ export function bindGarden(
   let host = slot?.current ?? null;
   // The key's page lends the scene a bed of every specimen instead of one.
   let bedMode = false;
-  const mode = (board: string | null, instant: boolean) => {
+  // The bed always arrives over its poster, drawn grown in the same place,
+  // so it is set down grown too rather than sown again from seed.
+  const mode = (board: string | null) => {
     const next = isBedBoard(board);
-    if (next && board) bed.show(board, bedStore.getState().alive, instant);
+    if (next && board) bed.show(board, bedStore.getState().alive, true);
     if (next !== bedMode) {
       bedMode = next;
       garden.invalidate();
@@ -53,7 +55,7 @@ export function bindGarden(
     bed.root.visible = bedMode;
   };
   const first = sceneStore.getState().board;
-  mode(first, false);
+  mode(first);
   garden.show(first, "instant");
   const offBed = bedStore.subscribe((state) => {
     bed.setAlive(state.alive);
@@ -61,7 +63,7 @@ export function bindGarden(
   });
   const offBoard = sceneStore.subscribe((state, prev) => {
     if (state.board === prev.board) return;
-    mode(state.board, false);
+    mode(state.board);
     // A new sheet (a navigation) grows its plant from seed in place; the
     // same sheet with a new board (a selection) lets the old one withdraw.
     const next = slot?.current ?? null;

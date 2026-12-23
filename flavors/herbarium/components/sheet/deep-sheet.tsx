@@ -30,6 +30,9 @@ export type SheetPin = {
 };
 
 const MAX_ZOOM = 6;
+/** How far the first drag on the whole sheet brings the lens in, and over how many px. */
+const EASE_TO = 1.6;
+const EASE_PX = 96;
 
 /**
  * One specimen's sheet, full height, under a hand lens. Drag moves the
@@ -121,6 +124,68 @@ export function DeepSheet({
     return () => layer.removeEventListener("pointerdown", keep);
   }, []);
 
+  // The whole sheet has nowhere to pan, so the first drag on it brings the
+  // lens in round the point pressed as the pointer travels (to x1.6 over
+  // about 100px), and the same drag goes on to move the magnified sheet.
+  // Pointer driven: nothing animates on its own, so no frame is spent.
+  const easeStart = React.useEffectEvent(() => pz.get().scale <= 1.001);
+  const easeTo = React.useEffectEvent(
+    (target: number, ax: number, ay: number) => {
+      const t = pz.get();
+      if (target <= t.scale) return;
+      const ratio = target / t.scale;
+      pz.set({
+        scale: target,
+        x: ax - (ax - t.x) * ratio,
+        y: ay - (ay - t.y) * ratio,
+      });
+    }
+  );
+  React.useEffect(() => {
+    const el = mountRef.current;
+    if (!el) return;
+    let id = -1;
+    let sx = 0;
+    let sy = 0;
+    let ax = 0;
+    let ay = 0;
+    const down = (event: PointerEvent) => {
+      if (id !== -1) {
+        // A second finger: a pinch, which zooms on its own.
+        id = -1;
+        return;
+      }
+      if (!event.isPrimary || event.button > 0 || !easeStart()) return;
+      const rect = el.getBoundingClientRect();
+      id = event.pointerId;
+      sx = event.clientX;
+      sy = event.clientY;
+      ax = sx - rect.left;
+      ay = sy - rect.top;
+    };
+    const move = (event: PointerEvent) => {
+      if (event.pointerId !== id) return;
+      const d = Math.hypot(event.clientX - sx, event.clientY - sy);
+      if (d < 3) return;
+      const p = Math.min(1, d / EASE_PX);
+      easeTo(1 + (EASE_TO - 1) * p * p * (3 - 2 * p), ax, ay);
+      if (p >= 1) id = -1;
+    };
+    const up = (event: PointerEvent) => {
+      if (event.pointerId === id) id = -1;
+    };
+    el.addEventListener("pointerdown", down);
+    el.addEventListener("pointermove", move);
+    el.addEventListener("pointerup", up);
+    el.addEventListener("pointercancel", up);
+    return () => {
+      el.removeEventListener("pointerdown", down);
+      el.removeEventListener("pointermove", move);
+      el.removeEventListener("pointerup", up);
+      el.removeEventListener("pointercancel", up);
+    };
+  }, []);
+
   // Every other sheet is seen whole.
   React.useEffect(() => resetLens, []);
 
@@ -144,7 +209,7 @@ export function DeepSheet({
         {...viewportProps}
         role="group"
         aria-roledescription="zoomable sheet"
-        aria-label={`The specimen under the hand lens. Drag to move the sheet; plus, minus and 0 zoom in, out and back.`}
+        aria-label="The specimen under the hand lens. Drag to bring the lens in and move the sheet; plus, minus and 0 zoom in, out and back."
         data-scene-slot
         data-scene-board={sheet.board}
         className="deep-sheet__mount"
