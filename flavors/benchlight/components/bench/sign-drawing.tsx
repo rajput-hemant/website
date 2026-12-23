@@ -11,8 +11,9 @@ import { cn } from "@/flavors/benchlight/lib/utils";
  * - the tube cold (`.bn-cold`): clear, milky or tinted glass with its walls,
  *   its far side in shade and a lit edge (on the wall both turn with the
  *   reader's torch);
- * - the tube lit (`.bn-hot`): a blurred halo, the gas's colour and its hot
- *   core.
+ * - the tube lit (`.bn-hot`): a blurred halo, the glass envelope round the
+ *   glowing column, the column's shaded side, its hot core and a glint
+ *   on the near wall.
  *
  * The painted back-bends are drawn as a draughtsman draws what lies behind:
  * a light, narrow line (`.bn-blockout`), so a small drawing reads as its
@@ -158,11 +159,44 @@ export function SignDrawing({
               strokeWidth={t * 2.4}
               filter={`url(#${id(0, "glow")})`}
             />
-            <use href={`#${id(i, "l")}`} stroke={u.fill.lit} strokeWidth={t} />
+            {/*
+              Lit glass is still glass: the envelope a little wider than
+              the glowing column, the column's far side in shade, the hot
+              core, and a glint on the near wall. Shade and glint turn
+              with the reader's torch on the wall, as the cold tube does.
+            */}
+            <use
+              href={`#${id(i, "l")}`}
+              className="bn-envelope"
+              stroke={u.fill.cold}
+              strokeOpacity={0.3}
+              strokeWidth={t * 1.2}
+            />
+            <use
+              href={`#${id(i, "l")}`}
+              stroke={u.fill.lit}
+              strokeWidth={t * 0.9}
+            />
+            <use
+              href={`#${id(i, "l")}`}
+              className="bn-tube-shade"
+              stroke="#000000"
+              strokeOpacity={0.16}
+              strokeWidth={t * 0.22}
+              transform={`translate(${t * 0.2} ${t * 0.22})`}
+            />
             <use
               href={`#${id(i, "l")}`}
               stroke={u.fill.core}
               strokeWidth={t * 0.42}
+            />
+            <use
+              href={`#${id(i, "l")}`}
+              className="bn-tube-edge"
+              stroke="#ffffff"
+              strokeOpacity={0.5}
+              strokeWidth={t * 0.09}
+              transform={`translate(${-t * 0.2} ${-t * 0.22})`}
             />
           </g>
         ))}
