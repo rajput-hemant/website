@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { StageArt } from "@/flavors/runout/components/art/stage-art";
+import { deckStore, setSide, useDeck } from "@/flavors/runout/lib/deck";
 import {
   decodeBoard,
   releaseItem,
@@ -20,15 +21,26 @@ const tilt = stageTilt();
  * WebGL, 3D off, or before it starts) pointing at or focusing a release
  * draws that release's still over the slot's own, and the caption follows
  * it, as the live record would. The last pick stays, as it does live.
- * Loaded after idle; once the scene is live it steps aside.
+ * The deck answers too: turning over shows the other side, and taking the
+ * tonearm (or reading the notes) sets the drawn stylus on that track's
+ * band. Loaded after idle; once the scene is live it steps aside.
  */
 export function PosterSwap({ slot }: { slot: HTMLElement }) {
   const poster = slot.querySelector<HTMLElement>("[data-scene-poster]");
-  const releases = React.useMemo(
-    () => decodeBoard(slot.dataset.sceneBoard ?? null)?.releases ?? [],
+  const board = React.useMemo(
+    () => decodeBoard(slot.dataset.sceneBoard ?? null),
     [slot]
   );
+  const releases = React.useMemo(() => board?.releases ?? [], [board]);
   const [shown, setShown] = React.useState<StageRelease | null>(null);
+  const side = useDeck((deck) => deck.side);
+  const needle = useDeck((deck) => deck.needle);
+  const moved = side !== "A" || needle !== null;
+  const drawn = shown ?? (moved ? releases[board?.current ?? 0] : undefined);
+  const drawnKey = React.useRef(releases[board?.current ?? 0]?.key);
+  React.useEffect(() => {
+    if (drawn) drawnKey.current = drawn.key;
+  }, [drawn]);
 
   React.useEffect(() => {
     const pick = (event: Event) => {
@@ -40,6 +52,9 @@ export function PosterSwap({ slot }: { slot: HTMLElement }) {
       const key = releaseKeyOf(id ?? null);
       const next = releases.find((r) => r.key === key);
       if (!next) return;
+      // A new record comes out side A up, as it does live.
+      if (next.key !== drawnKey.current && deckStore.getState().side !== "A")
+        setSide("A");
       setShown(next);
       sceneStore.setState({ active: releaseItem(next.key) });
     };
@@ -53,15 +68,17 @@ export function PosterSwap({ slot }: { slot: HTMLElement }) {
 
   React.useEffect(() => {
     if (!poster) return;
-    poster.toggleAttribute("data-swapped", shown !== null);
+    poster.toggleAttribute("data-swapped", drawn !== undefined);
     return () => poster.removeAttribute("data-swapped");
-  }, [poster, shown]);
+  }, [poster, drawn]);
 
-  if (!poster || !shown) return null;
+  if (!poster || !drawn) return null;
   return createPortal(
     <StageArt
-      key={shown.key}
-      spec={shown}
+      key={drawn.key}
+      spec={drawn}
+      side={side}
+      needle={needle}
       className="poster-swap absolute inset-0 size-full"
       style={{ transform: tilt }}
     />,

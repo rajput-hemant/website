@@ -104,9 +104,9 @@ describe("the stage world", () => {
     let frames = 0;
     for (; frames < 60 * 30 && busy; frames++) busy = step(1 / 60, camera);
     expect(busy).toBe(false);
-    // The few arrival turns, then a coast that ends with the label upright.
-    expect(frames).toBeGreaterThan(60 * 4);
-    expect(rig.root.getObjectByName("spin")?.rotation.y).toBe(0);
+    // A short arrival turn, then a brake: still within about 4 s of arrival.
+    expect(frames).toBeGreaterThan(60 * 2);
+    expect(frames).toBeLessThan(60 * 4.5);
     off();
   });
 

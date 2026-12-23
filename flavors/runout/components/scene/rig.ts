@@ -42,7 +42,7 @@ import { evict, press, type Pressed } from "./press";
 /** The slow turn under the light, radians a second (about five turns a minute). */
 const TURN = 0.55;
 /** How long the record keeps turning after it slides out, in seconds. */
-const REVEAL_TURN = 3;
+const REVEAL_TURN = 2.5;
 /** A hovered release must hold this long before the record changes, so a sweep across rows does not churn. */
 const SELECT_DELAY = 0.16;
 /** Pointer over the stage turns the record for this long after it last moved, in ms. */
@@ -51,8 +51,12 @@ const HOVER_TURN_MS = 4000;
 const LIGHT_ELEVATION = 0.34;
 const FLIP_SECONDS = 1.3;
 const TAU = Math.PI * 2;
-/** How hard the turn brakes as it comes to rest, radians a second squared. */
-const BRAKE = 0.32;
+/**
+ * How hard the turn brakes as it comes to rest, radians a second squared:
+ * from the slow turn to still in about 1.2 s, wherever the label is, as a
+ * record on a platter that is switched off.
+ */
+const BRAKE = 0.45;
 /**
  * Turning over tips the record away until it is edge-on to the camera,
  * swaps the side there (where neither face shows), then brings the other
@@ -363,7 +367,7 @@ export function createRig(options: {
     slide = options.motion() && routeOf() === "project" ? 0 : 1;
     slideTarget = 1;
     // A fresh page: a few turns to show it is a record, then rest.
-    turnUntil = time + (options.motion() ? 4 : 0);
+    turnUntil = time + (options.motion() ? REVEAL_TURN : 0);
     tidy();
   };
 
@@ -531,21 +535,10 @@ export function createRig(options: {
       omega = approach(omega, TURN, 1.6, dt);
       angle = (angle - omega * dt) % TAU;
     } else if (omega > 0) {
-      // Coast to rest with the label upright, as the still draws it: at
-      // the slow turn's speed, capped by a constant brake over what is
-      // left of the turn, so it never overshoots or crawls.
-      const left = ((angle % TAU) + TAU) % TAU;
-      omega = Math.min(
-        approach(omega, TURN, 1.6, dt),
-        Math.sqrt(2 * BRAKE * left)
-      );
-      const step = omega * dt;
-      if (step >= left || left < 1e-4) {
-        angle = 0;
-        omega = 0;
-      } else {
-        angle -= step;
-      }
+      // Brake to rest where it is: a constant brake, so the whole coast is
+      // about a second and the clock sleeps soon after any turn.
+      omega = Math.max(0, omega - BRAKE * dt);
+      angle = (angle - omega * dt) % TAU;
     }
     spin.rotation.y = angle;
 

@@ -100,12 +100,16 @@ export function StageShapes({
   spec,
   side = "A",
   empty = false,
+  needle = null,
 }: {
   spec: ArtSpec;
   side?: Side;
   empty?: boolean;
+  /** The track the stylus sits on ("A2"), as the live arm sets it; else over the run-out. */
+  needle?: string | null;
 }) {
   const sleeve = sleeveArt(spec);
+  const bands = bandsFor(spec.tracks[side], spec.seed);
   const { x, z, size } = STAGE.sleeve;
   const { platterTop, platterR, recordThickness, arm } = DECK;
   const r = STAGE.record.r * K;
@@ -116,8 +120,17 @@ export function StageShapes({
   const sleeveY = -rise(platterTop + recordThickness + 0.006) * K;
   const labelScale = (RECORD.runout * r * 2) / K;
   const sleeveBox = { x: x * K, y: z * K + sleeveY, w: size * K, h: size * K };
-  // The stylus rests over the run-out, short of the label.
-  const yaw = armYaw(STAGE.record.r * (RECORD.programInner + 0.02));
+  // The stylus rests over the run-out, short of the label, or on the
+  // needle's band where the live arm sets it down (see the rig).
+  const band = needle
+    ? bands.find((b) => spec.tracks[side][b.track]?.code === needle)
+    : undefined;
+  const yaw = armYaw(
+    STAGE.record.r *
+      (band
+        ? band.inner + (band.outer - band.inner) * 0.7
+        : RECORD.programInner + 0.02)
+  );
   const pivot = { x: LIGHT_PIVOT.x * K, y: LIGHT_PIVOT.z * K };
   const armY = -rise(arm.height) * K;
   const along = (d: number) => ({
@@ -154,9 +167,7 @@ export function StageShapes({
       ) : (
         <>
           <g transform={`translate(${cx - r} ${cy - r}) scale(${(r * 2) / K})`}>
-            <ArtShapes
-              shapes={recordArt(bandsFor(spec.tracks[side], spec.seed))}
-            />
+            <ArtShapes shapes={recordArt(bands)} />
           </g>
           <Sheen cx={cx} cy={cy} r={r} />
           <g
@@ -262,12 +273,14 @@ export function StageArt({
   spec,
   side = "A",
   empty = false,
+  needle = null,
   className,
   style,
 }: {
   spec: ArtSpec;
   side?: Side;
   empty?: boolean;
+  needle?: string | null;
   className?: string;
   style?: React.CSSProperties;
 }) {
@@ -280,7 +293,7 @@ export function StageArt({
       className={className}
       style={style}
     >
-      <StageShapes spec={spec} side={side} empty={empty} />
+      <StageShapes spec={spec} side={side} empty={empty} needle={needle} />
     </svg>
   );
 }

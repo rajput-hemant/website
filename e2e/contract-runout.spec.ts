@@ -294,6 +294,46 @@ test.describe("runout: the gatefold and the one-sheet", () => {
     const pdf = await page.pdf({ preferCSSPageSize: true });
     const pages = pdf.toString("latin1").match(/\/Type\s*\/Page[^s]/g) ?? [];
     expect(pages).toHaveLength(1);
+    // Readable on paper: nothing under 8pt, the body at 9pt or more.
+    const sizes = await page.locator(".one-sheet").evaluate((sheet) => {
+      const px: number[] = [];
+      const body: number[] = [];
+      const walker = document.createTreeWalker(sheet, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        const el = node.parentElement;
+        if (!el || !node.textContent?.trim()) continue;
+        if (el.getClientRects().length === 0) continue;
+        const size = parseFloat(getComputedStyle(el).fontSize);
+        px.push(size);
+        if (!el.closest(".font-mono") && el.closest("li, dd, p"))
+          body.push(size);
+      }
+      return { min: Math.min(...px), body: Math.min(...body) };
+    });
+    expect(sizes.min).toBeGreaterThanOrEqual(10.66);
+    expect(sizes.body).toBeGreaterThanOrEqual(12);
+  });
+
+  test("a release prints as one column", async ({ page, isMobile }) => {
+    test.skip(isMobile, "one print check is enough");
+    const first = fallbackProjects[0];
+    test.skip(!first, "no projects");
+    await gotoSettled(page, `/projects/${first?.slug ?? ""}`);
+    await page.emulateMedia({ media: "print" });
+    const deck = await page.locator(".platter").boundingBox();
+    const notes = await page.locator(".notes").boundingBox();
+    expect(deck && notes ? notes.y >= deck.y + deck.height - 1 : false).toBe(
+      true
+    );
+  });
+
+  test("an internal link opens no preview card", async ({ page, hasTouch }) => {
+    test.skip(hasTouch, "fine pointer only");
+    await gotoSettled(page, "/lab");
+    const link = page.locator("main a[href^='/']").first();
+    await link.hover();
+    await page.waitForTimeout(900);
+    await expect(page.locator("[data-link-preview]")).toHaveCount(0);
   });
 
   test("the one-sheet never prints a local host", async ({ page }) => {

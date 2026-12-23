@@ -937,6 +937,7 @@
       transform: none;
       opacity: 1;
       border-bottom: 1px solid var(--color-line);
+      break-inside: avoid;
     }
 
     .crate-desk .crate-link {
@@ -1052,6 +1053,21 @@
   }
 
   /*
+   * With no live scene the still is the deck: the sector the arm sweeps
+   * shows under the pointer and darkens while held, and the drawing
+   * (stage/poster-swap.tsx) sets the stylus and the side to the needle.
+   */
+  @media (hover: hover) {
+    :root:not([data-scene-live]) .needle-surface[data-armed]:hover {
+      background: color-mix(in srgb, var(--color-accent) 12%, transparent);
+    }
+  }
+
+  :root:not([data-scene-live]) .needle-surface[data-armed]:active {
+    background: color-mix(in srgb, var(--color-accent) 22%, transparent);
+  }
+
+  /*
    * Two sides, two fixed columns: auto-fit would re-flow the sides when the
    * needle slider (a full-width row) mounts after idle.
    */
@@ -1104,6 +1120,7 @@
 
   .needle-range input {
     flex: 1;
+    min-height: 2.75rem;
     accent-color: var(--color-accent);
   }
 
@@ -2597,6 +2614,30 @@
   }
 
   .print-keep {
+    break-inside: avoid;
+  }
+
+  /*
+   * A release on paper is one column: the title and the still, then the
+   * notes track by track, then the credits. Never two half-empty columns.
+   */
+  .platter-grid {
+    display: block;
+  }
+
+  .platter-deck {
+    position: static;
+  }
+
+  .platter-deck [data-scene-slot] {
+    max-width: 30rem;
+  }
+
+  .notes {
+    margin-top: 1.5rem;
+  }
+
+  .notes section {
     break-inside: avoid;
   }
 
