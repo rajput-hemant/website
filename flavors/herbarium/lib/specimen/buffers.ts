@@ -34,11 +34,19 @@ export type MeshBuffers = GrowthBuffers & {
   index: Uint32Array;
 };
 
+/**
+ * A blade's fills also know where on the blade each vertex is: along the
+ * midrib (0 at the base, 1 at the tip), across it (-1 to 1), and how many
+ * pairs of side veins the blade has. The shader raises the midrib and the
+ * veins from these, so the pressed leaf has relief under a raking light.
+ */
+export type BladeBuffers = MeshBuffers & { leaf: Float32Array };
+
 export type SpecimenBuffers = {
   /** Roots, fine stems, blade outlines, veins and marks: `LineSegments`. */
   lines: GrowthBuffers;
   /** Translucent leaf and petal fills. */
-  blades: MeshBuffers;
+  blades: BladeBuffers;
   /** The inked main stems, as thin tubes. */
   tubes: MeshBuffers;
 };
@@ -111,6 +119,7 @@ export function buildBuffers(specimen: Specimen): SpecimenBuffers {
   const lines = writer(false);
   const blades = writer(true);
   const tubes = writer(true);
+  const leaf: number[] = [];
 
   const segment = (
     a: Vec3,
@@ -169,14 +178,18 @@ export function buildBuffers(specimen: Specimen): SpecimenBuffers {
     const { left, right, mid } = bladeEdges(blade);
     const n = normalize(cross(blade.side, blade.dir));
     const k = BLADE_TONE[blade.tone] + SWAY;
+    // Petals have no veins: a flat relief but for a faint midline.
+    const veins = blade.shape === "petal" ? 0 : blade.veins;
     const l: number[] = [];
     const r: number[] = [];
     for (let i = 0; i <= BLADE_STEPS; i++) {
       const pl = left[i];
       const pr = right[i];
       if (!pl || !pr) continue;
+      const u = i / BLADE_STEPS;
       l.push(blades.vertex(pl, blade.base, blade.t0, blade.t1, k, n));
       r.push(blades.vertex(pr, blade.base, blade.t0, blade.t1, k, n));
+      leaf.push(u, -1, veins, u, 1, veins);
     }
     for (let i = 0; i < l.length - 1; i++) {
       const l0 = l[i] ?? 0;
@@ -226,7 +239,7 @@ export function buildBuffers(specimen: Specimen): SpecimenBuffers {
       tone: built.tone,
       vertices: built.vertices,
     },
-    blades: blades.done(),
+    blades: { ...blades.done(), leaf: Float32Array.from(leaf) },
     tubes: tubes.done(),
   };
 }

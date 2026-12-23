@@ -24,6 +24,7 @@ import {
   type BedUniforms,
 } from "./bed-mesh";
 import { growthEase, type Pointer } from "./garden";
+import { Lamp } from "./relief";
 
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 
@@ -74,6 +75,7 @@ export class Bed {
   private lastX = 0;
   private wasInside = false;
   private framedAspect = 0;
+  private readonly lamp = new Lamp(this.uniforms.uLamp);
 
   constructor() {
     this.root.rotation.x = VIEW.pitch;
@@ -182,6 +184,7 @@ export class Bed {
     this.bend += this.bendVel * step;
     this.uniforms.uBend.value.set(this.bend, 0);
     moving ||= Math.abs(this.bendVel) > EPS || Math.abs(this.bend - lean) > EPS;
+    moving = this.lamp.step(step, pointer) || moving;
 
     const fit = bedFit(this.shape, HALF_H, aspect, this.focus, this.fit);
     if (this.scale === 0) {

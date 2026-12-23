@@ -14,6 +14,13 @@ import {
   Vector2,
 } from "three";
 
+import {
+  createLampUniforms,
+  RELIEF_FRAGMENT,
+  RELIEF_VERTEX,
+  type LampUniforms,
+} from "./relief";
+
 /**
  * The bed's three draw calls for the whole collection. Each vertex knows
  * its plant (`aPlant`); the plant's place in the row (`uX`), its height
@@ -70,6 +77,16 @@ void main() {
 }
 `;
 
+const BLADE_VERTEX = /* glsl */ `
+${BED}
+${RELIEF_VERTEX}
+void main() {
+  vTone = toneOf();
+  vLeaf = aLeaf;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(bedPoint(position), 1.0);
+}
+`;
+
 const LINE_FRAGMENT = /* glsl */ `
 uniform vec3 uInk;
 uniform vec3 uAccent;
@@ -94,11 +111,17 @@ uniform vec3 uBloom;
 uniform float uLeafAlpha;
 varying float vTone;
 varying float vWilt;
+${RELIEF_FRAGMENT}
 void main() {
   vec3 color = vTone < 0.5 ? uLeaf : vTone < 1.5 ? uDried : uBloom;
   color = mix(color, uDried, vWilt);
   float alpha = uLeafAlpha * (vTone > 1.5 ? 1.5 : 1.0) * (1.0 - 0.55 * vWilt);
-  gl_FragColor = vec4(color, alpha);
+  float lit = raking();
+  float shade = max(-lit, 0.0);
+  float light = max(lit, 0.0);
+  color = mix(color * (1.0 - 0.5 * shade), vec3(1.0), 0.35 * light);
+  alpha *= 1.0 + 1.1 * shade + 0.5 * light;
+  gl_FragColor = vec4(color, min(alpha, 1.0));
   #include <colorspace_fragment>
 }
 `;
@@ -114,7 +137,7 @@ void main() {
 }
 `;
 
-export type BedUniforms = {
+export type BedUniforms = LampUniforms & {
   uGrow: { value: number };
   uBend: { value: Vector2 };
   uX: { value: Float32Array };
@@ -130,6 +153,7 @@ export type BedUniforms = {
 
 export function createBedUniforms(): BedUniforms {
   return {
+    ...createLampUniforms(),
     uGrow: { value: 0 },
     uBend: { value: new Vector2() },
     uX: { value: new Float32Array(BED_MAX) },
@@ -183,7 +207,7 @@ export function createBedObject(
   });
   const bladeMaterial = new ShaderMaterial({
     uniforms,
-    vertexShader: VERTEX,
+    vertexShader: BLADE_VERTEX,
     fragmentShader: BLADE_FRAGMENT,
     transparent: true,
     depthWrite: false,
@@ -198,6 +222,10 @@ export function createBedObject(
   const tubeGeometry = geometry(buffers.tubes, buffers.tubes);
   const lineGeometry = geometry(buffers.lines);
   const bladeGeometry = geometry(buffers.blades, buffers.blades);
+  bladeGeometry.setAttribute(
+    "aLeaf",
+    new BufferAttribute(buffers.blades.leaf, 3)
+  );
   const tubes = new Mesh(tubeGeometry, tubeMaterial);
   const lines = new LineSegments(lineGeometry, lineMaterial);
   const blades = new Mesh(bladeGeometry, bladeMaterial);

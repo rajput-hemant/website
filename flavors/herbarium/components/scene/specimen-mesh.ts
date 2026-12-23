@@ -11,6 +11,13 @@ import {
   Vector2,
 } from "three";
 
+import {
+  createLampUniforms,
+  RELIEF_FRAGMENT,
+  RELIEF_VERTEX,
+  type LampUniforms,
+} from "./relief";
+
 /**
  * The specimen's three draw calls (stems as inked tubes, every fine line,
  * the translucent blades) on three shader materials that share one set of
@@ -71,9 +78,11 @@ void main() {
 
 const BLADE_VERTEX = /* glsl */ `
 ${GROW}
+${RELIEF_VERTEX}
 varying float vFacing;
 void main() {
   vTone = toneOf();
+  vLeaf = aLeaf;
   vFacing = abs(normalize(normalMatrix * normal).z);
   gl_Position = projectionMatrix * modelViewMatrix * vec4(grown(position), 1.0);
 }
@@ -87,10 +96,16 @@ uniform float uLeafAlpha;
 uniform float uOpacity;
 varying float vTone;
 varying float vFacing;
+${RELIEF_FRAGMENT}
 void main() {
   vec3 color = vTone < 0.5 ? uLeaf : vTone < 1.5 ? uDried : uBloom;
   float alpha = uLeafAlpha * (0.55 + 0.45 * vFacing) * (vTone > 1.5 ? 1.5 : 1.0);
-  gl_FragColor = vec4(color, alpha * uOpacity);
+  float lit = raking();
+  float shade = max(-lit, 0.0);
+  float light = max(lit, 0.0);
+  color = mix(color * (1.0 - 0.5 * shade), vec3(1.0), 0.35 * light);
+  alpha *= 1.0 + 1.1 * shade + 0.5 * light;
+  gl_FragColor = vec4(color, min(alpha, 1.0) * uOpacity);
   #include <colorspace_fragment>
 }
 `;
@@ -113,7 +128,7 @@ void main() {
 }
 `;
 
-export type SpecimenUniforms = {
+export type SpecimenUniforms = LampUniforms & {
   uGrow: { value: number };
   uBend: { value: Vector2 };
   uFlutter: { value: number };
@@ -129,6 +144,7 @@ export type SpecimenUniforms = {
 
 export function createUniforms(): SpecimenUniforms {
   return {
+    ...createLampUniforms(),
     uGrow: { value: 0 },
     uBend: { value: new Vector2() },
     uFlutter: { value: 0 },
@@ -215,6 +231,10 @@ export function createSpecimenObject(
   const tubeGeometry = geometry(buffers.tubes, buffers.tubes);
   const lineGeometry = geometry(buffers.lines);
   const bladeGeometry = geometry(buffers.blades, buffers.blades);
+  bladeGeometry.setAttribute(
+    "aLeaf",
+    new BufferAttribute(buffers.blades.leaf, 3)
+  );
   const tubes = new Mesh(tubeGeometry, materials.tubes);
   const lines = new LineSegments(lineGeometry, materials.lines);
   const blades = new Mesh(bladeGeometry, materials.blades);

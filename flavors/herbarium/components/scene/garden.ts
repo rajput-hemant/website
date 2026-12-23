@@ -18,6 +18,7 @@ import {
 } from "@/flavors/herbarium/lib/specimen/plate";
 import { Group, type PerspectiveCamera } from "three";
 
+import { Lamp } from "./relief";
 import {
   createMaterials,
   createSpecimenObject,
@@ -106,9 +107,11 @@ export class Garden {
   private framed: Frame | null = null;
   private framedLens = -1;
   private readonly region = { x: 0, y: 0, width: 0, height: 0 };
+  private readonly lamp: Lamp;
 
   constructor() {
     this.uniforms = createUniforms();
+    this.lamp = new Lamp(this.uniforms.uLamp);
     this.materials = createMaterials(this.uniforms);
     this.root.rotation.x = VIEW.pitch;
     this.root.add(this.lift);
@@ -176,8 +179,9 @@ export class Garden {
     const step = clamp(dt, 0, 1 / 30);
     this.advanceGrowth(dt);
     const stirring = this.advanceStir(step, pointer);
+    const raking = this.lamp.step(step, pointer);
     this.frameCamera(camera, aspect);
-    return this.phase !== "rest" || stirring;
+    return this.phase !== "rest" || stirring || raking;
   }
 
   private advanceGrowth(dt: number) {

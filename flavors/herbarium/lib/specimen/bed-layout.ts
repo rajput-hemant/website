@@ -1,4 +1,9 @@
-import type { GrowthBuffers, MeshBuffers, SpecimenBuffers } from "./buffers";
+import type {
+  BladeBuffers,
+  GrowthBuffers,
+  MeshBuffers,
+  SpecimenBuffers,
+} from "./buffers";
 import { decodeGrowth, type Specimen } from "./grow";
 import { restYaw, silhouette, VIEW } from "./plate";
 
@@ -50,7 +55,7 @@ export function bedPositions(count: number): number[] {
 
 export type BedBuffers = {
   lines: GrowthBuffers & { plant: Float32Array };
-  blades: MeshBuffers & { plant: Float32Array };
+  blades: BladeBuffers & { plant: Float32Array };
   tubes: MeshBuffers & { plant: Float32Array };
 };
 
@@ -109,6 +114,16 @@ function mergeMesh(parts: readonly MeshBuffers[], yaws: readonly number[]) {
   return { ...growth, normal, index };
 }
 
+function concat(parts: readonly Float32Array[]) {
+  const out = new Float32Array(parts.reduce((sum, p) => sum + p.length, 0));
+  let at = 0;
+  for (const p of parts) {
+    out.set(p, at);
+    at += p.length;
+  }
+  return out;
+}
+
 /** One set of buffers for the whole bed, each vertex tagged with its plant. */
 export function mergeBed(
   plants: readonly SpecimenBuffers[],
@@ -119,10 +134,13 @@ export function mergeBed(
       plants.map((p) => p.lines),
       yaws
     ),
-    blades: mergeMesh(
-      plants.map((p) => p.blades),
-      yaws
-    ),
+    blades: {
+      ...mergeMesh(
+        plants.map((p) => p.blades),
+        yaws
+      ),
+      leaf: concat(plants.map((p) => p.blades.leaf)),
+    },
     tubes: mergeMesh(
       plants.map((p) => p.tubes),
       yaws
