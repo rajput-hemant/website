@@ -417,6 +417,33 @@ test.describe("Benchlight: the other rooms", () => {
     );
   });
 
+  test("a click on the time clock's tape sets the month under it", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/work");
+    const clock = page.getByRole("slider", { name: "Punch the clock" });
+    const tape = page.locator(".bn-tape");
+    const box = await tape.boundingBox();
+    if (!box) throw new Error("no tape");
+    const min = Number(await clock.getAttribute("min"));
+    const max = Number(await clock.getAttribute("max"));
+    const y = box.y + box.height / 2;
+    // A tap on a touch screen, a click with a mouse: the same place.
+    const tapAt = async (k: number) => {
+      const x = box.x + box.width * k;
+      if (test.info().project.use.hasTouch) await page.touchscreen.tap(x, y);
+      else await page.mouse.click(x, y);
+    };
+    await tapAt(0.04);
+    await expect
+      .poll(async () => Number(await clock.inputValue()))
+      .toBeLessThan(min + (max - min) * 0.2);
+    await tapAt(0.96);
+    await expect
+      .poll(async () => Number(await clock.inputValue()))
+      .toBeGreaterThan(min + (max - min) * 0.8);
+  });
+
   test("now is a letter board and a day book", async ({ page }) => {
     await gotoSettled(page, "/now");
     await expect(page.getByRole("heading", { name: "In hand" })).toBeVisible();
