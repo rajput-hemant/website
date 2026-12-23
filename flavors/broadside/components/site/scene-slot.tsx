@@ -7,7 +7,7 @@ import {
 import type { SceneRoute } from "@/flavors/broadside/lib/scene/poses";
 import { cn } from "@/flavors/broadside/lib/utils";
 
-import { ScenePoster } from "./scene-poster";
+import { ScenePoster, StackPoster } from "./scene-poster";
 
 export type { SceneRoute };
 
@@ -45,7 +45,11 @@ export function SceneSlot({
         aria-hidden
         className="absolute inset-0 transition-opacity duration-(--duration-ui)"
       >
-        {plate ? <ScenePoster plate={plate} route={route} /> : null}
+        {route === "about" ? (
+          <StackPoster plates={plates} />
+        ) : plate ? (
+          <ScenePoster plate={plate} route={route} />
+        ) : null}
       </div>
       <LazySceneLoader route={route} />
     </div>

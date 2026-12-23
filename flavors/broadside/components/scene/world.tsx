@@ -7,10 +7,20 @@ import {
 } from "@/flavors/broadside/lib/plates";
 import { drift, driftLean } from "@/flavors/broadside/lib/scene/drift";
 import {
+  FAN_AIR,
+  fanOpening,
+  fanPick,
+} from "@/flavors/broadside/lib/scene/fan";
+import {
   createSheetMotion,
   type MotionInput,
 } from "@/flavors/broadside/lib/scene/motion";
-import { poseFor, type Pose } from "@/flavors/broadside/lib/scene/poses";
+import {
+  FOV,
+  FRAME_MARGIN,
+  poseFor,
+  type Pose,
+} from "@/flavors/broadside/lib/scene/poses";
 import {
   approach,
   SHEET_H,
@@ -31,10 +41,10 @@ import { input, sceneStore } from "@/lib/scene/store";
 import { isSoundOn, playVoice } from "@/lib/sound";
 import { SceneMonitor } from "@/components/semantic/scene/scene-monitor";
 
+import { createPlateStack } from "./plate-stack";
 import { createPlateTexture, readPlateColors } from "./plate-texture";
 import { createSheetMesh } from "./sheet-mesh";
 
-const FOV = 30;
 const TAN = Math.tan(((FOV / 2) * Math.PI) / 180);
 /** Past this ruffle the printed plate is swapped, at the crest, where the paper hides the change. */
 const SWAP_AT = 0.72;
@@ -50,7 +60,7 @@ function frameCamera(
 ) {
   const aspect = width / Math.max(1, height);
   const halfH = SHEET_H / 2 / pose.fill;
-  const halfW = (SHEET_W / 2 / pose.fill) * 1.22;
+  const halfW = (SHEET_W / 2 / pose.fill) * FRAME_MARGIN;
   const distance = Math.max(halfH / TAN, halfW / (TAN * aspect));
   if (
     camera.fov === FOV &&
@@ -66,6 +76,31 @@ function frameCamera(
   camera.updateProjectionMatrix();
 }
 
+/** Frames the run's fan: the whole box it can reach, with a little air, fits the slot. */
+function frameFan(
+  camera: PerspectiveCamera,
+  width: number,
+  height: number,
+  halfW: number,
+  halfH: number
+) {
+  const aspect = width / Math.max(1, height);
+  const distance = Math.max(halfH / TAN, halfW / (TAN * aspect));
+  if (
+    camera.fov === FOV &&
+    camera.aspect === aspect &&
+    camera.position.z === distance &&
+    camera.position.y === 0
+  ) {
+    return;
+  }
+  camera.fov = FOV;
+  camera.aspect = aspect;
+  camera.position.set(0, 0, distance);
+  camera.lookAt(0, 0, 0);
+  camera.updateProjectionMatrix();
+}
+
 const samePlate = (a: Plate, b: Plate) =>
   a.slug === b.slug && a.title === b.title;
 
@@ -77,6 +112,21 @@ function createWorld() {
   const face = createPlateTexture();
   const sheet = createSheetMesh(face.texture);
   rig.add(sheet.group);
+  // About's run: every plate as a stack, built the first time it is shown.
+  const stack = createPlateStack();
+  stack.group.visible = false;
+  rig.add(stack.group);
+  let stackStale = true;
+  let picked: number | null = null;
+  let runShown = false;
+  // The plate a hovered or focused row names, read again only when either changes.
+  let seenHovered: string | null = null;
+  let named = -1;
+  const readNamed = (hovered: string | null) => {
+    seenHovered = hovered;
+    const slug = hovered?.startsWith("plate:") ? hovered.slice(6) : null;
+    named = slug ? plates.findIndex((p) => p.slug === slug) : -1;
+  };
 
   const hemi = new HemisphereLight(0xffffff, 0x8a8a80, 1.05);
   const sun = new DirectionalLight(0xffffff, 2.1);
@@ -97,6 +147,7 @@ function createWorld() {
     platesStale = false;
     const slot = document.querySelector<HTMLElement>("[data-scene-plates]");
     plates = parsePlates(slot?.dataset.scenePlates);
+    stackStale = true;
   };
 
   const motion = createSheetMotion(poseFor(sceneStore.getState().route));
@@ -122,6 +173,52 @@ function createWorld() {
     if (isSoundOn()) playVoice(voices.leaf);
   };
 
+  /** The run, on About: opens with the slot's scroll, lifts the plate pointed at. */
+  function runFrame(
+    camera: PerspectiveCamera,
+    width: number,
+    height: number,
+    live: boolean,
+    pose: Pose
+  ) {
+    const { hovered, progress } = sceneStore.getState();
+    const opening = live ? fanOpening(progress) : 1;
+    if (stackStale) {
+      stack.setPlates(plates, readPlateColors());
+      stackStale = false;
+      readNamed(hovered);
+    }
+    if (hovered !== seenHovered) readNamed(hovered);
+    if (!runShown) stack.snap(opening);
+    runShown = true;
+    let pick = named;
+    if (pick < 0 && live && input.inside) {
+      pick = fanPick(input.px, stack.count, opening) ?? -1;
+    }
+    const next = pick < 0 ? null : pick;
+    if (next !== picked) {
+      picked = next;
+      if (next !== null && live && isSoundOn()) playVoice(voices.leaf);
+    }
+    let busy = stack.step(opening, picked, live, move.dt);
+    move.live = live;
+    move.dy = 0;
+    move.pose = pose;
+    move.pointer = live && input.inside ? input : null;
+    move.ruffleTarget = 0;
+    busy = motion.step(move) || busy;
+    rig.rotation.set(-motion.pitch, motion.yaw, 0);
+    const b = stack.bounds;
+    frameFan(
+      camera,
+      width,
+      height,
+      ((b.maxX - b.minX) / 2) * FAN_AIR,
+      ((b.maxY - b.minY) / 2) * FAN_AIR
+    );
+    settle(busy);
+  }
+
   function frame(
     camera: PerspectiveCamera,
     width: number,
@@ -132,6 +229,16 @@ function createWorld() {
     const { route, board, hovered } = sceneStore.getState();
     const pose = poseFor(route);
     if (platesStale) readPlates();
+    const run = route === "about";
+    if (!run) runShown = false;
+    sheet.group.visible = !run;
+    stack.group.visible = run;
+    move.dt = Math.min(delta, 1 / 20);
+    if (run) {
+      lastY = window.scrollY;
+      runFrame(camera, width, height, live, pose);
+      return;
+    }
     const want = litPlate(plates, board, hovered) ?? BLANK;
     const y = window.scrollY;
 
@@ -182,16 +289,20 @@ function createWorld() {
     void document.fonts.ready.then(() => {
       if (!attached) return;
       face.reprint();
+      if (stack.count > 0) stack.setPlates(plates, readPlateColors(), true);
       kick();
     });
     const offTheme = watchTheme(() => {
       paint();
-      face.reprint(readPlateColors());
+      const colors = readPlateColors();
+      face.reprint(colors);
+      if (stack.count > 0) stack.setPlates(plates, colors, true);
       kick();
     });
     const offStore = sceneStore.subscribe((s, prev) => {
       if (s.route !== prev.route || s.board !== prev.board) platesStale = true;
       if (s.hovered !== prev.hovered || s.board !== prev.board) kick(8);
+      if (s.progress !== prev.progress && s.route === "about") kick();
     });
     platesStale = true;
     drift.wake = () => kick();
@@ -210,11 +321,16 @@ function createWorld() {
     dispose() {
       sheet.dispose();
       face.dispose();
+      stack.dispose();
     },
   };
 }
 
-/** The broadside: one sheet of paper that prints the plate you point at and bends to your scroll. */
+/**
+ * The broadside: one sheet of paper that prints the plate you point at and
+ * bends to your scroll, and on About the whole run of plates as a stack
+ * that fans open as it is scrolled to.
+ */
 export function World() {
   const [w] = React.useState(createWorld);
   React.useEffect(() => {

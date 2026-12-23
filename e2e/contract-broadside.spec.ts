@@ -176,4 +176,135 @@ test.describe("broadside showcase", () => {
     });
     await expect.poll(angle).toBeLessThan(0.01);
   });
+
+  test("the case study's primary link takes the click at load", async ({
+    page,
+    context,
+  }) => {
+    // Nothing leaves the test: the live site opens in a tab that is closed.
+    await context.route(/^https?:\/\/(?!localhost)/, (route) => route.abort());
+    await page.goto("/projects/lipi");
+    const live = page
+      .locator("[data-fold-sheet]")
+      .getByRole("link", { name: /See it live/ });
+    await expect(live).toBeVisible();
+    // Playwright's click checks the hit target: a folded panel lying over
+    // the button would take the click and fail it.
+    const [popup] = await Promise.all([
+      page.waitForEvent("popup"),
+      live.click({ timeout: 10_000 }),
+    ]);
+    await popup.close();
+    const onTop = await live.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      const hit = document.elementFromPoint(
+        r.left + r.width / 2,
+        r.top + r.height / 2
+      );
+      return hit !== null && el.contains(hit);
+    });
+    expect(onTop).toBe(true);
+  });
+
+  test("the travelling plate keeps clear of the name it points at", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "a pointer path; touch lines carry their own plates");
+    await gotoSettled(page, "/projects");
+    const follower = page.locator("[data-plate-follower]");
+    await expect(follower.locator("[data-scene-live]")).toHaveCount(1, {
+      timeout: 15_000,
+    });
+    for (const i of [1, 3]) {
+      const name = page.locator("[data-project-name]").nth(i);
+      await name.hover();
+      await expect
+        .poll(
+          async () => {
+            const [n, p] = await Promise.all([
+              name.boundingBox(),
+              follower.boundingBox(),
+            ]);
+            if (!n || !p) return false;
+            return p.y + p.height <= n.y + 1 || p.y >= n.y + n.height - 1;
+          },
+          { timeout: 10_000 }
+        )
+        .toBe(true);
+    }
+  });
+
+  test("About's run lists every plate and opens its fan as it is scrolled to", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/about");
+    const run = page.locator("#the-run");
+    await expect(run.getByRole("heading", { name: "The run" })).toBeVisible();
+    await expect(run.locator(".run-link")).toHaveCount(
+      await page.locator("[data-scene-plates]").evaluate((el) => {
+        const plates: unknown = JSON.parse(
+          el.getAttribute("data-scene-plates") ?? "[]"
+        );
+        return Array.isArray(plates) ? plates.length - 1 : 0;
+      })
+    );
+    const slot = page.locator(".run-slot");
+    await expect(slot).toHaveAttribute("data-scene-section");
+    const fan = () =>
+      slot.evaluate((el) =>
+        Number(getComputedStyle(el).getPropertyValue("--fan"))
+      );
+    // Below the fold the stack is squared; in view it is open.
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect.poll(fan).toBeLessThan(0.5);
+    await page.evaluate(() => {
+      const el = document.querySelector(".run-slot");
+      if (el)
+        window.scrollTo(
+          0,
+          el.getBoundingClientRect().top + window.scrollY - 120
+        );
+    });
+    await expect.poll(fan).toBe(1);
+  });
+
+  test("the run rests open with motion off", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await gotoSettled(page, "/about");
+    const fan = await page
+      .locator(".run-slot")
+      .evaluate((el) => Number(getComputedStyle(el).getPropertyValue("--fan")));
+    expect(fan).toBe(1);
+  });
+
+  test("the resume never shows a local host, on screen or on paper", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/resume");
+    const sheet = page.locator(".resume-sheet");
+    await expect(sheet).not.toContainText("localhost");
+    await page.emulateMedia({ media: "print" });
+    await expect(sheet).not.toContainText("localhost");
+  });
+
+  test("a case study prints flat, in one column, with its plate", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "print is the same from either");
+    await gotoSettled(page, "/projects/lipi");
+    await page.emulateMedia({ media: "print" });
+    await expect(page.locator("[data-fold-sheet]")).toHaveCSS(
+      "display",
+      "block"
+    );
+    await expect(
+      page.locator(".fold-plate [data-scene-poster] > div svg").first()
+    ).toBeVisible();
+    await expect(page.locator("#panel-stack")).toHaveCSS(
+      "break-inside",
+      "avoid"
+    );
+  });
 });

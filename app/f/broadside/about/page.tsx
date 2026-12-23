@@ -7,8 +7,14 @@ import { SceneSlot } from "@/flavors/broadside/components/site/scene-slot";
 import { KineticHeading } from "@/flavors/broadside/components/type/kinetic-heading";
 import { ExternalLink } from "@/flavors/broadside/components/ui/external-link";
 import { RichText } from "@/flavors/broadside/components/ui/rich-text";
-import { COVER, coverPlate, platesOf } from "@/flavors/broadside/lib/plates";
+import {
+  COVER,
+  coverPlate,
+  plateItem,
+  platesOf,
+} from "@/flavors/broadside/lib/plates";
 import { cn, cssVars, fitChars, pad2 } from "@/flavors/broadside/lib/utils";
+import { toPlainText } from "@portabletext/toolkit";
 
 import { sitePage } from "@/content/site";
 import { getEducation, getProfile, getProjects, getSkills } from "@/lib/data";
@@ -54,9 +60,11 @@ function Notice({
 
 /**
  * Sheet 04, set like the front of a paper: the name as the flag between two
- * ears (where it is printed, and the 3D plate), the dateline, the manifesto
- * in columns, then the skills, the schooling and the address as boxed
- * notices in the classifieds.
+ * ears (where it is printed, and what this edition holds), the dateline,
+ * the manifesto in columns, the run (every plate as a 3D stack of paper
+ * that fans open as it is scrolled to, beside the list of plates), then
+ * the skills, the schooling and the address as boxed notices in the
+ * classifieds.
  */
 export default async function AboutPage() {
   const [profile, skills, education, projects] = await Promise.all([
@@ -71,6 +79,11 @@ export default async function AboutPage() {
     orderProjectsForCatalog(projects)
   );
   const flag = profile.name.trim();
+  // A drop cap only when the first word has a second letter to run on to:
+  // "I'm" would leave the apostrophe inside the cap. Otherwise the opening
+  // line is set in capitals, the other way a paper opens a column.
+  const opening = toPlainText(profile.bio).trimStart();
+  const cap = /^\p{L}\p{L}/u.test(opening) ? "letter" : "line";
 
   return (
     <Page>
@@ -100,13 +113,17 @@ export default async function AboutPage() {
             })}
             className="order-1 text-center text-[length:min(10rem,calc(var(--span)/(var(--chars)*0.6)))] leading-[0.86] [--span:calc(100vw-2*var(--spacing-gutter))] lg:order-2 lg:[--span:calc(100vw-2*var(--spacing-gutter)-26rem)]"
           />
-          <div className="order-3 mx-auto h-48 w-36 max-lg:hidden">
-            <SceneSlot
-              route="about"
-              lit={COVER}
-              plates={plates}
-              className="size-full"
-            />
+          <div className="order-3 border border-ink p-3 text-center max-lg:hidden">
+            <p className="meta text-ink">In this edition</p>
+            <p className="mt-1 serif text-[1.375rem] leading-tight">
+              {projects.length} plates and a cover
+            </p>
+            <a
+              href="#the-run"
+              className="mt-1 inline-flex min-h-11 items-center meta text-ink underline decoration-signal-ink decoration-2 underline-offset-[0.4em]"
+            >
+              See the run <span aria-hidden>&nbsp;↓</span>
+            </a>
           </div>
         </header>
         <p className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 border-b-[6px] border-double border-ink py-2 meta text-ink">
@@ -127,17 +144,79 @@ export default async function AboutPage() {
           >
             {profile.headline.replace(/\.?$/, ".")}
           </h2>
-          <div className="manifesto lg:col-span-8">
+          <div data-cap={cap} className="manifesto lg:col-span-12">
             <RichText
               value={profile.bio}
               className="text-[clamp(1.1875rem,1rem+0.6vw,1.5rem)] leading-[1.45] [&_p+p]:mt-4"
             />
           </div>
-          <p className="self-end serif text-[1.5rem] leading-tight text-soft lg:col-span-4 lg:text-right">
+          <p className="serif text-[1.5rem] leading-tight text-soft lg:col-span-12 lg:text-right">
             {profile.name}
             <br />
             {profile.location}
           </p>
+        </section>
+
+        <section
+          id="the-run"
+          aria-labelledby="run-heading"
+          className="mt-[clamp(3rem,2rem+4vw,7rem)] scroll-mt-24 border-t-[6px] border-double border-ink pt-4"
+        >
+          <h2
+            id="run-heading"
+            className="flex items-baseline justify-between gap-6 meta font-sans text-ink"
+          >
+            <span>The run</span>
+            <span aria-hidden className="text-faint max-sm:hidden">
+              Every plate pulled, the last on top
+            </span>
+          </h2>
+          <div className="mt-6 grid items-center gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+            <ol className="order-2 border-t border-ink lg:order-1">
+              {plates.map((plate) => (
+                <li
+                  key={plate.slug}
+                  data-scene-item={plateItem(plate.slug)}
+                  className="run-row border-b border-line-strong"
+                >
+                  {plate.slug === COVER ? (
+                    <p className="flex min-h-11 items-baseline gap-4 py-2">
+                      <span className="w-12 shrink-0 meta">Nº {plate.n}</span>
+                      <span className="serif text-[1.375rem] leading-tight text-soft">
+                        The cover
+                      </span>
+                    </p>
+                  ) : (
+                    <Link
+                      href={`/projects/${plate.slug}`}
+                      data-cursor="Read"
+                      className="run-link flex min-h-11 items-baseline gap-4 py-2"
+                    >
+                      <span className="w-12 shrink-0 meta">Nº {plate.n}</span>
+                      <span className="min-w-0 font-display text-[clamp(1.25rem,1rem+0.8vw,1.75rem)] leading-[1.05] font-extrabold tracking-[-0.02em] [font-stretch:88%]">
+                        {plate.title}
+                      </span>
+                      <span className="ml-auto shrink-0 meta">
+                        {plate.year}
+                      </span>
+                    </Link>
+                  )}
+                </li>
+              ))}
+            </ol>
+            {/* The slot's own scroll opens the fan: the 3D stack reads it through data-scene-section, the poster through a view timeline. */}
+            <div
+              data-scene-section
+              className="run-slot order-1 aspect-[4/3] w-full sm:aspect-[3/2] lg:order-2"
+            >
+              <SceneSlot
+                route="about"
+                lit={COVER}
+                plates={plates}
+                className="size-full"
+              />
+            </div>
+          </div>
         </section>
 
         <section
