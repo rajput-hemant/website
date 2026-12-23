@@ -656,7 +656,7 @@
     line-height: 1.4;
     color: var(--color-soft);
     display: -webkit-box;
-    -webkit-line-clamp: 2;
+    -webkit-line-clamp: 3;
     -webkit-box-orient: vertical;
     overflow: hidden;
   }
@@ -713,6 +713,11 @@
   @media print {
     .bed {
       display: block;
+    }
+
+    /* The bed's heading goes over with its first row, never alone at a foot. */
+    section[aria-labelledby="bed-heading"] > :first-child {
+      break-after: avoid;
     }
 
     .bed__plot {
@@ -865,6 +870,19 @@
     transform-origin: 0 0;
   }
 
+  /*
+   * The lens scales the plate with a CSS transform, which
+   * non-scaling-stroke does not undo: the outlines divide by the lens, so
+   * they stay hairlines at x6 as they are on the live plant.
+   */
+  .deep-sheet__plate .plate .blade {
+    stroke-width: calc(0.75px / var(--lens, 1));
+  }
+
+  .deep-sheet__plate .plate .line {
+    stroke-width: calc(0.7px / var(--lens, 1));
+  }
+
   .deep-sheet__pins {
     position: absolute;
     inset: 0;
@@ -986,6 +1004,11 @@
     .deep-sheet__foot {
       grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
     }
+  }
+
+  /* The open flap lies back above the envelope: room for it under the lens's tools. */
+  .deep-sheet__foot:has(.packet[open]) {
+    margin-top: 3.1rem;
   }
 
   .deep-sheet__marks {
@@ -1121,19 +1144,23 @@
     transition: none;
   }
 
+  /*
+   * The slip comes out of the pocket below it, in the flow of the sheet's
+   * foot: it pushes the stamp down rather than lie over the lens's tools,
+   * the plant or anything else that can be pressed.
+   */
   .packet__contents {
-    position: absolute;
-    bottom: calc(100% + 2.1rem);
-    left: 0;
-    z-index: 12;
-    width: min(22rem, 80vw);
+    position: relative;
+    z-index: 1;
+    width: min(22rem, 100%);
+    margin-top: 0.6rem;
     padding: 0.9rem 1rem 0.6rem;
     background: var(--color-raise);
     border: 1px solid var(--color-line-strong);
     box-shadow: 0 24px 40px -28px rgb(31 38 22 / 0.6);
   }
 
-  /* The slip is drawn up out of the pocket, above the open flap, as the flap clears it. */
+  /* The slip is drawn out of the pocket as the flap clears it. */
   [data-motion="on"] .packet[open] .packet__contents {
     animation: packet-out 520ms var(--ease-out) 160ms both;
   }
@@ -1141,7 +1168,7 @@
   @keyframes packet-out {
     from {
       clip-path: inset(0 0 100% 0);
-      translate: 0 4.5rem;
+      translate: 0 -2.5rem;
     }
 
     to {
@@ -1251,6 +1278,10 @@
     transform: none !important;
   }
 
+  .deep-sheet__mount {
+    --lens: 1 !important;
+  }
+
   .deep-sheet__pins {
     display: none;
   }
@@ -1263,6 +1294,22 @@
   .folder-link,
   nav[aria-label="Neighbouring sheets"] {
     break-inside: avoid;
+  }
+
+  /* The neighbours are a short footnote on paper, set close under the slips. */
+  nav[aria-label="Neighbouring sheets"] {
+    margin-top: 1.25rem;
+    padding-top: 0.4rem;
+  }
+
+  nav[aria-label="Neighbouring sheets"] ul {
+    margin-top: 0.2rem;
+    gap: 0;
+  }
+
+  .folder-link {
+    min-height: 0;
+    padding: 0.2rem 0;
   }
 }
 
@@ -1419,6 +1466,7 @@
   .notebook {
     display: flex;
     overflow-x: auto;
+    overflow-y: hidden;
     overscroll-behavior-x: contain;
     scroll-snap-type: x mandatory;
     scrollbar-width: none;
@@ -1427,13 +1475,43 @@
     border-radius: 0.4rem;
     box-shadow: var(--shadow-sheet);
     outline-offset: 4px;
+    scroll-margin-top: 1rem;
+  }
+
+  /*
+   * One leaf in view (below a spread): each leaf is as tall as what is
+   * written on it, and the book takes the height of the leaf open (set by
+   * the turner, components/notebook), so a short page is not a long blank.
+   */
+  @media (max-width: 63.99rem) {
+    .notebook {
+      align-items: flex-start;
+    }
+
+    [data-motion="on"] .notebook {
+      transition: height 320ms var(--ease-out);
+    }
+  }
+
+  /* The turner rides the foot of the screen while the book is in view. */
+  .notebook-bar {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    margin-top: 0.5rem;
+    padding: 0.6rem 0 calc(0.6rem + env(safe-area-inset-bottom));
+    background: linear-gradient(
+      to bottom,
+      transparent,
+      var(--color-ground) 0.6rem
+    );
   }
 
   .leaf {
     --rule: 1.75rem;
     position: relative;
     flex: 0 0 100%;
-    min-height: 36rem;
+    min-height: min(36rem, 62svh);
     scroll-snap-align: start;
     padding: calc(var(--rule) * 2) clamp(1.25rem, 0.5rem + 3vw, 3.25rem)
       calc(var(--rule) * 2) clamp(3.25rem, 2.5rem + 3vw, 5.5rem);
@@ -1625,6 +1703,7 @@
 @media print {
   .notebook {
     display: block;
+    height: auto !important;
     overflow: visible;
     box-shadow: none;
     background: none;
@@ -1772,8 +1851,12 @@
     color: var(--color-faint);
   }
 
+  /* One gutter for every year, whether its entries carry a day or not. */
   .ledger__date {
+    box-sizing: content-box;
+    width: 7ch;
     color: var(--color-ink);
+    font-variant-numeric: tabular-nums;
   }
 
   @media (max-width: 40rem) {

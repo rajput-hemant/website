@@ -21,21 +21,25 @@ export function FragmentPacket({
   links: readonly { label: string; href: string }[];
 }) {
   const ref = React.useRef<HTMLDetailsElement>(null);
-  const [open, setOpen] = React.useState(false);
 
+  // Always listening (and doing nothing while the packet is shut), so a
+  // press that comes before the toggle event has been handled still closes it.
   React.useEffect(() => {
     const packet = ref.current;
-    if (!open || !packet) return;
+    if (!packet) return;
     const close = (focus: boolean) => {
       packet.open = false;
       if (focus) packet.querySelector("summary")?.focus();
     };
     const onKey = (event: KeyboardEvent) => {
-      if (event.key !== "Escape" || event.defaultPrevented) return;
+      if (!packet.open || event.key !== "Escape" || event.defaultPrevented) {
+        return;
+      }
       event.preventDefault();
       close(packet.contains(document.activeElement));
     };
     const onDown = (event: PointerEvent) => {
+      if (!packet.open) return;
       if (event.target instanceof Node && packet.contains(event.target)) return;
       close(false);
     };
@@ -45,14 +49,10 @@ export function FragmentPacket({
       document.removeEventListener("keydown", onKey);
       document.removeEventListener("pointerdown", onDown);
     };
-  }, [open]);
+  }, []);
 
   return (
-    <details
-      ref={ref}
-      className="packet"
-      onToggle={(event) => setOpen(event.currentTarget.open)}
-    >
+    <details ref={ref} className="packet">
       <summary className="packet__front">
         <span aria-hidden className="packet__envelope">
           <span className="packet__pocket" />

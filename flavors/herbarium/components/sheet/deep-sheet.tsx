@@ -69,6 +69,8 @@ export function DeepSheet({
     (t: { x: number; y: number; scale: number }) => {
       const mount = mountRef.current;
       const layer = pinsRef.current;
+      // The plate's outlines divide by it, so they stay hairlines at any zoom.
+      mount?.style.setProperty("--lens", String(t.scale));
       if (layer) {
         layer.style.transform = `translate3d(${t.x}px, ${t.y}px, 0) scale(${t.scale})`;
         layer.style.setProperty("--lens", String(t.scale));
@@ -149,10 +151,18 @@ export function DeepSheet({
     let sy = 0;
     let ax = 0;
     let ay = 0;
+    const end = () => {
+      id = -1;
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
+    };
+    function up(event: PointerEvent) {
+      if (event.pointerId === id) end();
+    }
     const down = (event: PointerEvent) => {
       if (id !== -1) {
         // A second finger: a pinch, which zooms on its own.
-        id = -1;
+        end();
         return;
       }
       if (!event.isPrimary || event.button > 0 || !easeStart()) return;
@@ -162,27 +172,29 @@ export function DeepSheet({
       sy = event.clientY;
       ax = sx - rect.left;
       ay = sy - rect.top;
+      // The release can land anywhere: listen on the window until it does.
+      window.addEventListener("pointerup", up);
+      window.addEventListener("pointercancel", up);
     };
     const move = (event: PointerEvent) => {
       if (event.pointerId !== id) return;
+      // No button held: the release was lost, so this press is over.
+      if (event.buttons === 0) {
+        end();
+        return;
+      }
       const d = Math.hypot(event.clientX - sx, event.clientY - sy);
       if (d < 3) return;
       const p = Math.min(1, d / EASE_PX);
       easeTo(1 + (EASE_TO - 1) * p * p * (3 - 2 * p), ax, ay);
-      if (p >= 1) id = -1;
-    };
-    const up = (event: PointerEvent) => {
-      if (event.pointerId === id) id = -1;
+      if (p >= 1) end();
     };
     el.addEventListener("pointerdown", down);
     el.addEventListener("pointermove", move);
-    el.addEventListener("pointerup", up);
-    el.addEventListener("pointercancel", up);
     return () => {
       el.removeEventListener("pointerdown", down);
       el.removeEventListener("pointermove", move);
-      el.removeEventListener("pointerup", up);
-      el.removeEventListener("pointercancel", up);
+      end();
     };
   }, []);
 

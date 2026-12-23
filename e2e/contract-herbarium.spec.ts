@@ -111,6 +111,57 @@ test.describe("herbarium: the key, the sheet and the cabinet", () => {
     await expect(page.getByText("×1.0")).toBeVisible();
   });
 
+  test("on a phone a pin answers the first tap after a touch drag", async ({
+    page,
+  }, testInfo) => {
+    test.skip(!testInfo.project.name.startsWith("mobile"), "touch layout");
+    const first = projects[0];
+    test.skip(!first, "no projects");
+    await gotoSettled(page, `/projects/${first?.slug ?? ""}`);
+    const mount = page.getByRole("group", { name: /under the hand lens/ });
+    await mount.evaluate((el) => {
+      scrollTo(0, el.getBoundingClientRect().top + scrollY - 120);
+    });
+    const box = await mount.boundingBox();
+    if (!box) throw new Error("the mount has no box");
+    const cdp = await page.context().newCDPSession(page);
+    const touch = (
+      type: "touchStart" | "touchMove" | "touchEnd",
+      points: { x: number; y: number }[]
+    ) =>
+      cdp.send("Input.dispatchTouchEvent", {
+        type,
+        touchPoints: points.map((p, id) => ({ ...p, id })),
+      });
+    const tap = async (x: number, y: number) => {
+      await touch("touchStart", [{ x, y }]);
+      await page.waitForTimeout(40);
+      await touch("touchEnd", []);
+    };
+    // A sideways finger drag: the lens comes in and the sheet moves.
+    const y = box.y + box.height * 0.5;
+    await touch("touchStart", [{ x: box.x + 100, y }]);
+    for (let i = 1; i <= 8; i++) {
+      await touch("touchMove", [{ x: box.x + 100 + i * 15, y }]);
+      await page.waitForTimeout(30);
+    }
+    await touch("touchEnd", []);
+    await expect(page.getByText("×1.0")).toBeHidden();
+    // Back to the whole sheet, then one tap on a pin.
+    const whole = await page
+      .getByRole("button", { name: "Whole sheet" })
+      .boundingBox();
+    if (!whole) throw new Error("no Whole sheet button");
+    await tap(whole.x + whole.width / 2, whole.y + whole.height / 2);
+    await expect(page.getByText("×1.0")).toBeVisible();
+    const pin = page.locator(".det-pin").first();
+    const target = await pin.getAttribute("href");
+    const at = await pin.boundingBox();
+    if (!at) throw new Error("the pin has no box");
+    await tap(at.x + at.width / 2, at.y + at.height / 2);
+    await expect(page).toHaveURL(new RegExp(`${target ?? ""}$`));
+  });
+
   test("the fragment packet puts its slip back on Escape or a press off it", async ({
     page,
   }) => {
@@ -192,6 +243,46 @@ test.describe("herbarium: the key, the sheet and the cabinet", () => {
     await expect
       .poll(() => book.evaluate((el) => el.scrollLeft))
       .toBeGreaterThan(start);
+  });
+
+  test("on a phone each leaf is its own height, the turner in reach", async ({
+    page,
+  }, testInfo) => {
+    test.skip(!testInfo.project.name.startsWith("mobile"), "phone layout");
+    await gotoSettled(page, "/about");
+    const book = page.getByRole("region", {
+      name: "The collector's field notebook",
+    });
+    const over = page.getByRole("button", { name: /Turn over/ });
+    // The turner rides the foot of the screen while the book is read.
+    await expect(over).toBeInViewport({ ratio: 1 });
+    const leafHeight = (i: number) =>
+      book
+        .locator("[data-leaf]")
+        .nth(i)
+        .evaluate((el) => el.getBoundingClientRect().height);
+    const bookHeight = () =>
+      book.evaluate((el) => el.getBoundingClientRect().height);
+    // The book is as tall as the leaf open, not as the tallest leaf.
+    const heights = await book
+      .locator("[data-leaf]")
+      .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().height));
+    expect(new Set(heights.map(Math.round)).size).toBeGreaterThan(1);
+    await expect
+      .poll(async () => Math.abs((await bookHeight()) - (await leafHeight(0))))
+      .toBeLessThan(40);
+    // Read down the first leaf, then turn: the new leaf is read from its top.
+    await page.evaluate(() => scrollBy(0, 500));
+    await over.click();
+    await expect
+      .poll(() =>
+        book.evaluate((el) => Math.round(el.getBoundingClientRect().top))
+      )
+      .toBeGreaterThanOrEqual(0);
+    await expect(book).toBeInViewport();
+    await expect
+      .poll(async () => Math.abs((await bookHeight()) - (await leafHeight(1))))
+      .toBeLessThan(40);
   });
 });
 

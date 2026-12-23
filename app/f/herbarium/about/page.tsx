@@ -191,7 +191,7 @@ export default async function AboutPage() {
               </ul>
             </section>
           </div>
-          <div className="mt-4" data-print="hide">
+          <div className="notebook-bar" data-print="hide">
             <NotebookTurn target="notebook" pages={leaves.length} />
           </div>
         </div>

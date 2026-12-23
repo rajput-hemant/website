@@ -62,13 +62,18 @@ export function PhenologyChart({
           const open = !role.endDate;
           const label = (
             <>
-              <span className="block truncate text-[1.0625rem] leading-tight text-ink">
+              <span className="block text-[1.0625rem] leading-tight text-pretty text-ink">
                 {role.company}
               </span>
-              <span className="block truncate text-sm text-soft">
+              <span className="block text-sm text-pretty text-soft">
                 {role.title}
                 {open ? (
-                  <span className="text-accent"> &middot; in flower</span>
+                  <>
+                    {" "}
+                    <span className="whitespace-nowrap text-accent">
+                      &middot; in flower
+                    </span>
+                  </>
                 ) : null}
               </span>
             </>
