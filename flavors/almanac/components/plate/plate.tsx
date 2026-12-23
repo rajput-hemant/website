@@ -206,10 +206,17 @@ export function Plate({
           </div>
         </fieldset>
       ) : null}
-      {look && view.live ? (
-        <fieldset className="grid min-w-0 gap-x-6 gap-y-1 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+      {look ? (
+        // Always set, so the page does not shift when the live sky arrives;
+        // disabled (and saying why) until it does, and wherever it cannot.
+        <fieldset
+          disabled={!view.live}
+          className="grid min-w-0 gap-x-6 gap-y-1 disabled:opacity-60 sm:grid-cols-[1fr_1fr_auto] sm:items-end"
+        >
           <legend className="caps">
-            Turn the dome: drag the sky, or use these
+            {view.live
+              ? "Turn the dome: drag the sky, or use these"
+              : "Turn the dome: only with the live sky"}
           </legend>
           <label className="grid gap-0.5 text-[1rem] text-soft">
             East and west
@@ -244,7 +251,7 @@ export function Plate({
           </label>
           <button
             type="button"
-            disabled={view.look.ra === 0 && view.look.dec === 0}
+            disabled={!view.live || (view.look.ra === 0 && view.look.dec === 0)}
             onClick={() => setLook(0, 0)}
             className="inline-flex min-h-11 items-center caps text-ink disabled:text-faint fine:enabled:hover:text-accent"
           >
