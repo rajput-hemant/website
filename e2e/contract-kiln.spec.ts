@@ -96,6 +96,40 @@ test.describe("kiln: the studio shelf", () => {
     await expect(page.locator(".rail-tick-n[data-on]")).toHaveCount(1);
   });
 
+  test("a press released off the shelf ends the drag: hovering back moves nothing", async ({
+    page,
+  }, testInfo) => {
+    test.skip(testInfo.project.name.startsWith("mobile"), "Mouse only");
+    await gotoSettled(page, "/projects");
+    const rail = page.locator("[data-rail]");
+    await expect(rail).toHaveAttribute("data-draggable", "");
+    // A pot that is not the live one: the lot to the right of the middle.
+    const card = page
+      .locator("[data-rail] [data-project]:not([data-centre]) .rail-card")
+      .last();
+    await card.scrollIntoViewIfNeeded();
+    const railBox = await rail.boundingBox();
+    const box = await card.boundingBox();
+    if (!railBox || !box) throw new Error("no shelf");
+    const x = Math.min(box.x + box.width / 2, railBox.x + railBox.width - 40);
+    const y = box.y + 20;
+    // Press, leave the shelf straight up without going sideways, release.
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x, railBox.y - 60, { steps: 6 });
+    await page.mouse.move(x + 2, 4, { steps: 4 });
+    await page.mouse.up();
+    const before = await rail.evaluate((el) => el.scrollLeft);
+    // Hover back over the shelf and along it with no button held.
+    await page.mouse.move(x, y, { steps: 6 });
+    await page.mouse.move(x - 300, y, { steps: 12 });
+    await page.mouse.move(x - 500, y + 10, { steps: 8 });
+    await page.waitForTimeout(400);
+    expect(await rail.evaluate((el) => el.scrollLeft)).toBe(before);
+    await expect(rail).not.toHaveAttribute("data-dragging", "");
+    await expect(page).toHaveURL(/\/projects$/);
+  });
+
   test("on paper the shelf drops its controls", async ({ page }) => {
     await gotoSettled(page, "/projects");
     await page.emulateMedia({ media: "print" });
@@ -260,6 +294,62 @@ test.describe("kiln: the maker's stamps and the firing chart", () => {
     const mid = Number(await dial.inputValue());
     expect(mid).toBeGreaterThan(Number(min));
     expect(mid).toBeLessThan(Number(max));
+  });
+
+  test("on a narrow chart the labels stay readable", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await gotoSettled(page, "/about");
+    const labels = page.locator(".chart-axis > span");
+    await expect(labels.first()).toBeVisible();
+    const sizes = await labels.evaluateAll((els) =>
+      els.map((el) => parseFloat(getComputedStyle(el).fontSize))
+    );
+    expect(Math.min(...sizes)).toBeGreaterThanOrEqual(11);
+    // The paper's own labels, which would shrink with it, are not drawn.
+    await expect(page.locator(".pyrometer svg text").first()).toBeHidden();
+  });
+
+  test("a vertical swipe over the chart scrolls and leaves the reading", async ({
+    page,
+  }, testInfo) => {
+    test.skip(!testInfo.project.name.startsWith("mobile"), "Touch only");
+    await gotoSettled(page, "/about");
+    const dial = page.getByRole("slider", { name: "Read the pyrometer" });
+    const chart = page.locator(".pyrometer");
+    await chart.scrollIntoViewIfNeeded();
+    const box = await chart.boundingBox();
+    if (!box) throw new Error("no chart");
+    const before = await dial.inputValue();
+    const cdp = await page.context().newCDPSession(page);
+    const x = box.x + box.width * 0.3;
+    const y0 = box.y + box.height * 0.8;
+    const touch = (
+      type: "touchStart" | "touchMove" | "touchEnd",
+      points: { x: number; y: number }[]
+    ) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: points });
+    await touch("touchStart", [{ x, y: y0 }]);
+    for (let i = 1; i <= 8; i++)
+      await touch("touchMove", [{ x: x + i, y: y0 - i * 12 }]);
+    await touch("touchEnd", []);
+    await page.waitForTimeout(300);
+    expect(await dial.inputValue()).toBe(before);
+    // A tap still reads the month under it (the page has scrolled).
+    await chart.scrollIntoViewIfNeeded();
+    const now = await chart.boundingBox();
+    if (!now) throw new Error("no chart");
+    await page.touchscreen.tap(now.x + now.width * 0.5, now.y + now.height / 2);
+    await expect.poll(() => dial.inputValue()).not.toBe(before);
+  });
+
+  test("the clip covers none of the resume's words", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await gotoSettled(page, "/resume");
+    const clip = await page.locator(".clip").boundingBox();
+    const caption = await page
+      .getByText("The curriculum on A4, prints to one page")
+      .boundingBox();
+    if (!clip || !caption) throw new Error("no clip or caption");
+    expect(caption.y).toBeGreaterThanOrEqual(clip.y + clip.height);
   });
 
   test("the resume shows no local address", async ({ page }) => {
