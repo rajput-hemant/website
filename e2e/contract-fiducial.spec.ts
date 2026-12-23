@@ -296,6 +296,53 @@ test.describe("fiducial: the inner pages", () => {
     );
   });
 
+  test("the logbook opens on its title, then its contents", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/about");
+    const order = await page.evaluate(() => {
+      const h1 = document.querySelector("h1");
+      const leaf = document.querySelector(".fd-book-leaf");
+      if (!h1 || !leaf) return null;
+      return {
+        before: Boolean(
+          h1.compareDocumentPosition(leaf) & Node.DOCUMENT_POSITION_FOLLOWING
+        ),
+        stacked: leaf.getBoundingClientRect().left < 200,
+        h1Top: h1.getBoundingClientRect().top,
+        leafTop: leaf.getBoundingClientRect().top,
+      };
+    });
+    expect(order?.before).toBe(true);
+    // Stacked on a phone, the title is above the contents.
+    if (order?.stacked) expect(order.h1Top).toBeLessThan(order.leafTop);
+  });
+
+  test("a reel pressed and released off it does not wind", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "a mouse press");
+    await gotoSettled(page, "/work");
+    const reel = page.getByRole("group", { name: /runs on the reel/ });
+    const count = reel.locator(".fd-reel-count");
+    await expect(count).toContainText("01 /");
+    const box = await reel
+      .locator(".fd-reel-frame[data-current]")
+      .boundingBox();
+    if (!box) throw new Error("no reel frame");
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2, box.y - 400, { steps: 6 });
+    await page.mouse.up();
+    // Hovering back with no button held moves nothing.
+    await page.mouse.move(box.x + box.width / 2 - 120, box.y + box.height / 2, {
+      steps: 6,
+    });
+    await page.waitForTimeout(400);
+    await expect(count).toContainText("01 /");
+  });
+
   test("experience winds its runs on a reel", async ({ page }) => {
     await gotoSettled(page, "/work");
     const reel = page.getByRole("group", { name: /runs on the reel/ });
@@ -340,10 +387,53 @@ test.describe("fiducial: the inner pages", () => {
     await expect(
       page.getByRole("heading", { level: 1, name: /No event/ })
     ).toBeVisible();
+    // A blank plate offers no figure to click.
+    await expect(page.getByText(/Click a figure|Tap a figure/)).toHaveCount(0);
     const pagesNav = page.getByRole("navigation", { name: "Every page" });
     await expect(
       pagesNav.getByRole("link", { name: /Projects/ })
     ).toBeVisible();
+  });
+});
+
+test.describe("fiducial: the home plate's reticle", () => {
+  test.beforeEach(({}, testInfo) => {
+    test.skip(editionFromTestInfo(testInfo) !== "fiducial", "fiducial only");
+  });
+
+  test("the reticle reads the event under it and opens it", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "a mouse reticle");
+    await gotoSettled(page, "/");
+    const slot = page.locator(".fd-figure [data-scene-slot]").first();
+    await slot.scrollIntoViewIfNeeded();
+    const box = await slot.boundingBox();
+    if (!box) throw new Error("no plate");
+    const tag = page.locator(".fd-tag").first();
+    const vertex = await page.evaluate(() => {
+      const el = document.querySelector<HTMLElement>(".fd-tag");
+      const s = el?.closest<HTMLElement>("[data-scene-slot]");
+      if (!el || !s) return null;
+      const st = getComputedStyle(el);
+      return [
+        Number.parseFloat(st.getPropertyValue("--wx")) / 100,
+        Number.parseFloat(st.getPropertyValue("--wy")) / 100,
+      ];
+    });
+    expect(vertex).not.toBeNull();
+    await expect(tag).toBeAttached();
+    const [u = 0, v = 0] = vertex ?? [];
+    await page.mouse.move(box.x + box.width * u, box.y + box.height * v, {
+      steps: 4,
+    });
+    const link = page.locator("[data-reticle-link]");
+    await expect(link).toBeVisible();
+    const href = await link.getAttribute("href");
+    expect(href).toMatch(/^\/projects\//);
+    await link.click();
+    await expect(page).toHaveURL(new RegExp(`${href ?? ""}$`));
   });
 });
 
