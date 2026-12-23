@@ -19,8 +19,63 @@ export const STAGE = {
   box: { x: -1.07, z: -0.57, w: 1.925, h: 1.14 },
 };
 
-/** The pivot the light's reading line comes from, inside the frame, above and right of the record. */
+/** The tonearm's pivot (and the light the sheen reads), inside the frame, above and right of the platter. */
 export const LIGHT_PIVOT = { x: STAGE.outX + 0.49, z: -0.46 };
+
+/**
+ * The deck's depth, in world units above the table: the platter the
+ * record lies on, the record itself, and the tonearm, pivot to stylus.
+ * The sleeve leans on the platter's edge.
+ */
+export const DECK = {
+  platterTop: 0.05,
+  platterR: STAGE.record.r * 1.03,
+  recordThickness: 0.008,
+  arm: { length: 0.62, height: 0.085 },
+};
+
+/**
+ * The camera: a raking view across the table, not straight down. `tilt`
+ * is the angle from straight down (degrees); `scale` shrinks the framed
+ * box so its near corners stay inside the slot. The still is drawn flat,
+ * from above, and CSS lays it on the same table (`stageTilt`), so the
+ * handoff to the live scene does not move.
+ */
+export const CAMERA = { fov: 24, tilt: 34, scale: 0.9 };
+
+const rad = (deg: number) => (deg * Math.PI) / 180;
+
+/**
+ * The still's CSS transform: the flat drawing, in a slot that is its own
+ * inline-size container, seen through the camera above. A perspective
+ * equal to the camera's focal length in pixels and a rotation by the tilt
+ * project the table plane exactly as the camera does.
+ */
+export function stageTilt(): string {
+  const aspect = STAGE.box.h / STAGE.box.w;
+  const focal = aspect / (2 * Math.tan(rad(CAMERA.fov) / 2));
+  return `perspective(calc(100cqw * ${focal.toFixed(5)})) rotateX(${CAMERA.tilt}deg) scale(${CAMERA.scale})`;
+}
+
+/** How far up the table a thing `height` above it appears, from the camera: in plane units towards -z. */
+export const rise = (height: number) => height * Math.tan(rad(CAMERA.tilt));
+
+/**
+ * The tonearm's yaw (radians, from +x towards +z, the plane seen from
+ * above) that sets its stylus `reach` from the platter's centre. Of the
+ * two solutions it takes the one that swings over the record's near right
+ * side, as a tonearm does; out of reach it points along the line to the
+ * centre or away from it, clamped.
+ */
+export function armYaw(reach: number): number {
+  const dx = STAGE.outX - LIGHT_PIVOT.x;
+  const dz = -LIGHT_PIVOT.z;
+  const d = Math.hypot(dx, dz);
+  const L = DECK.arm.length;
+  const cos = (L * L + d * d - reach * reach) / (2 * L * d);
+  const beta = Math.acos(Math.min(1, Math.max(-1, cos)));
+  return Math.atan2(dz, dx) - beta;
+}
 
 /** The poster's viewBox: the stage box in thousandths. */
 export const stageViewBox = [

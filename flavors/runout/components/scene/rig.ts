@@ -6,7 +6,10 @@ import {
 } from "@/flavors/runout/lib/deck";
 import { RECORD, type Side } from "@/flavors/runout/lib/release";
 import {
+  armYaw,
   bandCodeOf,
+  CAMERA,
+  DECK,
   decodeBoard,
   LIGHT_PIVOT,
   releaseItem,
@@ -15,13 +18,18 @@ import {
   type StageBoard,
 } from "@/flavors/runout/lib/stage";
 import {
+  AmbientLight,
   BoxGeometry,
   CanvasTexture,
   CircleGeometry,
+  CylinderGeometry,
+  DirectionalLight,
   Group,
   Mesh,
   MeshBasicMaterial,
+  MeshPhongMaterial,
   PlaneGeometry,
+  RingGeometry,
   SRGBColorSpace,
   type PerspectiveCamera,
 } from "three";
@@ -41,11 +49,19 @@ const SELECT_DELAY = 0.16;
 const HOVER_TURN_MS = 4000;
 /** The light's elevation: low, so its reflection is one thin streak. */
 const LIGHT_ELEVATION = 0.34;
-const FLIP_SECONDS = 1.15;
+const FLIP_SECONDS = 1.3;
 const TAU = Math.PI * 2;
 /** How hard the turn brakes as it comes to rest, radians a second squared. */
 const BRAKE = 0.32;
-const FOV = 14;
+/**
+ * Turning over tips the record away until it is edge-on to the camera,
+ * swaps the side there (where neither face shows), then brings the other
+ * face up through upright and down: one half turn, in place on the
+ * platter, never out past the frame.
+ */
+const EDGE_ON = Math.PI / 2 - (CAMERA.tilt * Math.PI) / 180;
+const DEG = Math.PI / 180;
+const TILT_TAN = Math.tan(CAMERA.tilt * DEG);
 
 const approach = (from: number, to: number, rate: number, dt: number) =>
   to + (from - to) * Math.exp(-rate * dt);
@@ -91,9 +107,11 @@ export type Rig = {
 };
 
 /**
- * The turntable stage: a sleeve, the record that slides out of it, their
- * soft shadows and the reading light. Everything is built once; a frame
- * only writes numbers into existing objects.
+ * The turntable stage, seen across the table at a raking angle: a sleeve
+ * lying over the edge of a platter, the record that slides out of it onto
+ * the platter, a tonearm whose stylus finds the band being read, and their
+ * soft shadows. Everything is built once; a frame only writes numbers into
+ * existing objects.
  */
 export function createRig(options: {
   motion: () => boolean;
@@ -103,6 +121,15 @@ export function createRig(options: {
   const { sleeve: sleeveBox, record: recordSpec } = STAGE;
   const R = recordSpec.r;
   const root = new Group();
+
+  const { platterTop, platterR, recordThickness: thick, arm } = DECK;
+  const lit = (color: number, shininess: number, specular = 0x555555) =>
+    new MeshPhongMaterial({ color, shininess, specular });
+
+  // A low key light from the pivot's side, and enough fill to read the forms.
+  const ambient = new AmbientLight(0xffffff, 1.1);
+  const key = new DirectionalLight(0xffffff, 2.2);
+  key.position.set(LIGHT_PIVOT.x + 1.2, 1.4, LIGHT_PIVOT.z - 0.4);
 
   // Shadows on the (transparent) table.
   const plane = new PlaneGeometry(1, 1);
@@ -119,7 +146,8 @@ export function createRig(options: {
       opacity: 0.7,
     })
   );
-  roundShadow.scale.set(R * 2 * 1.22, 1, R * 2 * 1.22);
+  roundShadow.scale.set(platterR * 2 * 1.26, 1, platterR * 2 * 1.26);
+  roundShadow.position.set(STAGE.outX + 0.03, 0.001, 0.045);
   roundShadow.renderOrder = 0;
   const squareShadow = new Mesh(
     plane,
@@ -133,13 +161,37 @@ export function createRig(options: {
   );
   squareShadow.scale.set(sleeveBox.size * 1.2, 1, sleeveBox.size * 1.2);
   squareShadow.position.set(
-    sleeveBox.x + sleeveBox.size / 2 + 0.012,
-    -0.002,
-    sleeveBox.z + sleeveBox.size / 2 + 0.018
+    sleeveBox.x + sleeveBox.size / 2 + 0.03,
+    0.001,
+    sleeveBox.z + sleeveBox.size / 2 + 0.05
   );
   squareShadow.renderOrder = 0;
 
-  // The record: a flip group (turn over), a spin group (the slow turn), the disc.
+  // The platter: a turned metal drum with a rubber mat, fixed where the record plays.
+  const platterSide = new CylinderGeometry(
+    platterR,
+    platterR * 0.985,
+    platterTop,
+    128,
+    1,
+    true
+  );
+  const platterSideMaterial = lit(0x3b3b3a, 70, 0x9a9a9a);
+  const platterSideMesh = new Mesh(platterSide, platterSideMaterial);
+  platterSideMesh.position.set(STAGE.outX, platterTop / 2, 0);
+  const mat = new CircleGeometry(platterR, 128);
+  mat.rotateX(-Math.PI / 2);
+  const matMaterial = new MeshBasicMaterial({ color: 0x151515 });
+  const matMesh = new Mesh(mat, matMaterial);
+  matMesh.position.set(STAGE.outX, platterTop, 0);
+  // Its turned rim catches the light all the way round.
+  const rim = new RingGeometry(platterR * 0.992, platterR, 128);
+  rim.rotateX(-Math.PI / 2);
+  const rimMaterial = new MeshBasicMaterial({ color: 0x8d8b86 });
+  const rimMesh = new Mesh(rim, rimMaterial);
+  rimMesh.position.set(STAGE.outX, platterTop + 0.0004, 0);
+
+  // The record: a flip group (turn over), a spin group (the slow turn), the disc and its edge.
   const flipGroup = new Group();
   const spin = new Group();
   spin.name = "spin";
@@ -147,55 +199,86 @@ export function createRig(options: {
   const record = recordMaterial(R);
   const discMesh = new Mesh(disc, record.material);
   discMesh.rotation.x = -Math.PI / 2;
+  discMesh.position.y = thick / 2;
   discMesh.renderOrder = 1;
   spin.add(discMesh);
-  flipGroup.add(spin);
+  const edge = new CylinderGeometry(R, R, thick, 160, 1, true);
+  const edgeMaterial = lit(0x0b0b0b, 40, 0x3a3a3a);
+  const edgeMesh = new Mesh(edge, edgeMaterial);
+  flipGroup.add(spin, edgeMesh);
 
-  // The sleeve's front, above the record so the record slides out from under it.
+  // The sleeve: card with a little thickness, lying over the platter's edge.
+  const sleeveTop = platterTop + thick + 0.006;
   const sleeve = sleeveMaterial();
   const sleeveMesh = new Mesh(plane, sleeve.material);
   sleeveMesh.scale.set(sleeveBox.size, 1, sleeveBox.size);
   sleeveMesh.position.set(
     sleeveBox.x + sleeveBox.size / 2,
-    0.03,
+    sleeveTop,
     sleeveBox.z + sleeveBox.size / 2
   );
   sleeveMesh.renderOrder = 2;
+  const card = new BoxGeometry(sleeveBox.size, 0.006, sleeveBox.size);
+  const cardMaterial = lit(0xd6d2c9, 8, 0x111111);
+  const cardMesh = new Mesh(card, cardMaterial);
+  cardMesh.position.set(
+    sleeveBox.x + sleeveBox.size / 2,
+    sleeveTop - 0.0035,
+    sleeveBox.z + sleeveBox.size / 2
+  );
 
-  // The reading light: a fine filament from the pivot towards the run-out, and its tip.
-  const lightMaterial = new MeshBasicMaterial({
-    color: 0xd9d6cf,
-    transparent: true,
-    depthWrite: false,
-  });
-  const beam = new BoxGeometry(1, 0.002, 0.0044);
-  const beamMesh = new Mesh(beam, lightMaterial);
-  beamMesh.renderOrder = 3;
-  const tipGeometry = new CircleGeometry(0.005, 24);
-  tipGeometry.rotateX(-Math.PI / 2);
-  const tipMaterial = new MeshBasicMaterial({
-    color: 0xf4f1ea,
-    transparent: true,
-    depthWrite: false,
-  });
-  const tip = new Mesh(tipGeometry, tipMaterial);
-  tip.renderOrder = 3;
-  // The light's pivot: a small fixed disc where the filament starts.
-  const pivotGeometry = new CircleGeometry(0.011, 32);
-  pivotGeometry.rotateX(-Math.PI / 2);
-  const pivotMaterial = new MeshBasicMaterial({ color: 0xf4f1ea });
-  const pivot = new Mesh(pivotGeometry, pivotMaterial);
-  pivot.position.set(LIGHT_PIVOT.x, 0.06, LIGHT_PIVOT.z);
-  pivot.renderOrder = 3;
+  // The tonearm: a plinth and bearing at the pivot, then the arm (tube,
+  // counterweight, headshell) on a group that yaws and lifts.
+  const plinth = new CylinderGeometry(0.05, 0.056, platterTop, 48);
+  const bearing = new CylinderGeometry(
+    0.026,
+    0.03,
+    arm.height - platterTop,
+    32
+  );
+  const armDark = lit(0x232323, 50, 0x777777);
+  const armMetal = lit(0xc9c5bd, 90, 0xffffff);
+  const plinthMesh = new Mesh(plinth, armDark);
+  plinthMesh.position.set(LIGHT_PIVOT.x, platterTop / 2, LIGHT_PIVOT.z);
+  const bearingMesh = new Mesh(bearing, armMetal);
+  bearingMesh.position.set(
+    LIGHT_PIVOT.x,
+    platterTop + (arm.height - platterTop) / 2,
+    LIGHT_PIVOT.z
+  );
+  const tube = new CylinderGeometry(0.0062, 0.0062, arm.length * 0.92, 16);
+  tube.rotateZ(-Math.PI / 2);
+  tube.translate(arm.length * 0.46, 0, 0);
+  const weight = new CylinderGeometry(0.024, 0.024, 0.05, 32);
+  weight.rotateZ(Math.PI / 2);
+  weight.translate(-0.06, 0, 0);
+  const shell = new BoxGeometry(0.07, 0.007, 0.034);
+  shell.translate(arm.length - 0.02, -0.002, 0);
+  const cartridge = new BoxGeometry(0.026, 0.016, 0.02);
+  cartridge.translate(arm.length - 0.012, -0.012, 0);
+  const armGroup = new Group();
+  armGroup.add(
+    new Mesh(tube, armMetal),
+    new Mesh(weight, armDark),
+    new Mesh(shell, armMetal),
+    new Mesh(cartridge, armDark)
+  );
+  armGroup.position.set(LIGHT_PIVOT.x, arm.height, LIGHT_PIVOT.z);
 
   root.add(
+    ambient,
+    key,
     squareShadow,
     roundShadow,
+    platterSideMesh,
+    matMesh,
+    rimMesh,
     flipGroup,
+    cardMesh,
     sleeveMesh,
-    beamMesh,
-    tip,
-    pivot
+    plinthMesh,
+    bearingMesh,
+    armGroup
   );
 
   // State, all numbers.
@@ -284,19 +367,25 @@ export function createRig(options: {
     tidy();
   };
 
+  /**
+   * The raking camera: looking at the framed box's centre from above the
+   * near edge, at the still's tilt, from a distance that matches the
+   * still's scale (see `stageTilt`), so the poster and the scene agree.
+   */
   const fit = (camera: PerspectiveCamera) => {
     if (camera.aspect === fitAspect) return;
     fitAspect = camera.aspect;
     const { box } = STAGE;
-    const half = Math.tan((FOV * Math.PI) / 360);
-    const d = Math.max(box.h / 2, box.w / 2 / camera.aspect) / half;
+    const half = Math.tan((CAMERA.fov * Math.PI) / 360);
+    const d = box.h / 2 / half / CAMERA.scale;
     const cx = box.x + box.w / 2;
     const cz = box.z + box.h / 2;
-    camera.fov = FOV;
+    const tilt = CAMERA.tilt * DEG;
+    camera.fov = CAMERA.fov;
     camera.near = Math.max(0.05, d - 2);
     camera.far = d + 2;
-    camera.up.set(0, 0, -1);
-    camera.position.set(cx, d, cz);
+    camera.up.set(0, 1, 0);
+    camera.position.set(cx, d * Math.cos(tilt), cz + d * Math.sin(tilt));
     camera.lookAt(cx, 0, cz);
     camera.updateProjectionMatrix();
   };
@@ -355,6 +444,9 @@ export function createRig(options: {
         if (deck.side !== "A") deckStore.setState({ side: "A" });
         applyRelease(entry, side);
         tidy();
+      } else {
+        // Nothing to press (a malformed board): keep what is shown, so the rig can rest.
+        want = shown;
       }
       retracting = false;
       slideTarget = 1;
@@ -362,7 +454,7 @@ export function createRig(options: {
       options.sounds.slide();
     }
 
-    // Turning over: out past the sleeve, up, over, back.
+    // Turning over: in place, lifted clear of the platter as it tips.
     if (deck.side !== side && flipT < 0 && !retracting && slide > 0.98) {
       if (motion) {
         flipT = 0;
@@ -372,24 +464,31 @@ export function createRig(options: {
         if (shownPressed) applyRelease(shownPressed, side);
       }
     }
-    let flipX = 0;
     let lift = 0;
+    let toward = 0;
     let flipAngle = 0;
     if (flipT >= 0) {
       flipT += dt / FLIP_SECONDS;
       const p = Math.min(1, flipT);
-      const out = smooth(0, 0.25, p) - smooth(0.75, 1, p);
-      flipX = (STAGE.clearX - STAGE.outX) * out;
-      lift = 0.16 * out;
-      const over = smooth(0.25, 0.75, p);
-      if (!flipSwapped && over >= 0.5) {
+      const turned = smooth(0.04, 0.96, p) * Math.PI;
+      if (!flipSwapped && turned >= EDGE_ON) {
         flipSwapped = true;
         side = deck.side;
         if (shownPressed) applyRelease(shownPressed, side);
       }
-      flipAngle = over < 0.5 ? over * Math.PI : (over - 1) * Math.PI;
+      flipAngle = turned < EDGE_ON ? -turned : Math.PI - turned;
+      // Lifted so the low edge never dips into the platter (and clear of
+      // the sleeve from the start), and drawn towards the reader by as
+      // much as the lift raises it on screen, so its middle holds still
+      // in the frame and the upright record never leaves it.
+      const tip = Math.abs(Math.sin(flipAngle));
+      lift = R * tip + 0.03 * smooth(0, 0.08, p) * (1 - smooth(0.92, 1, p));
+      toward = R * TILT_TAN * tip * 0.85;
       if (flipT >= 1) {
         flipT = -1;
+        flipAngle = 0;
+        lift = 0;
+        toward = 0;
         turnUntil = time + REVEAL_TURN / 2;
       }
     }
@@ -399,9 +498,9 @@ export function createRig(options: {
       ? approach(slide, slideTarget, slideTarget > slide ? 4.2 : 7.5, dt)
       : slideTarget;
     if (Math.abs(slide - slideTarget) < 5e-4) slide = slideTarget;
-    const x = STAGE.inX + (STAGE.outX - STAGE.inX) * slide + flipX;
-    flipGroup.position.set(x, 0.012 + lift, 0);
-    flipGroup.rotation.z = flipAngle;
+    const x = STAGE.inX + (STAGE.outX - STAGE.inX) * slide;
+    flipGroup.position.set(x, platterTop + thick / 2 + lift, toward);
+    flipGroup.rotation.x = flipAngle;
 
     // Sleeve crossfade.
     if (fade < 1) {
@@ -451,8 +550,8 @@ export function createRig(options: {
     spin.rotation.y = angle;
 
     // A small lean towards the pointer while over the stage.
-    const leanX = motion && input.inside ? -input.py * 0.035 : 0;
-    const leanZ = motion && input.inside ? input.px * 0.035 : 0;
+    const leanX = motion && input.inside ? -input.py * 0.05 : 0;
+    const leanZ = motion && input.inside ? input.px * 0.05 : 0;
     tiltX = approach(tiltX, leanX, 6, dt);
     tiltZ = approach(tiltZ, leanZ, 6, dt);
     root.rotation.set(tiltX, 0, tiltZ);
@@ -465,7 +564,8 @@ export function createRig(options: {
     record.u.uLightDir.value
       .set((dx / len) * ce, Math.sin(LIGHT_ELEVATION), (dz / len) * ce)
       .normalize();
-    // The needle: on the band of the track being read, else at the run-out.
+    // The stylus: on the band of the track being read, else at the
+    // run-out; parked off the edge while the record is out of reach.
     let reachTarget = R * (RECORD.programInner + 0.02);
     const needleBand =
       deck.needle && shownPressed && flipT < 0
@@ -477,36 +577,13 @@ export function createRig(options: {
       const outer = bands[needleBand * 4 + 1] ?? RECORD.programOuter;
       reachTarget = R * (inner + (outer - inner) * 0.7);
     }
+    if (slide < 0.98 || flipT >= 0) reachTarget = platterR * 1.12;
     armR = motion ? approach(armR, reachTarget, 5, dt) : reachTarget;
     if (Math.abs(armR - reachTarget) < 2e-4) armR = reachTarget;
     // Lifted while it travels; set down when it arrives.
     const lifted = Math.min(1, Math.abs(armR - reachTarget) * 40);
-    const reach = armR;
-    const span = Math.max(0.01, len - reach);
-    const ang = Math.atan2(-dz, -dx);
-    beamMesh.scale.x = span;
-    beamMesh.position.set(
-      LIGHT_PIVOT.x + (Math.cos(ang) * span) / 2,
-      0.06,
-      LIGHT_PIVOT.z + (Math.sin(ang) * span) / 2
-    );
-    beamMesh.rotation.y = -ang;
-    tip.position.set(
-      LIGHT_PIVOT.x + Math.cos(ang) * span,
-      0.061,
-      LIGHT_PIVOT.z + Math.sin(ang) * span
-    );
-    const glow = 0.85 * slide;
-    lightMaterial.opacity = glow;
-    tipMaterial.opacity = slide;
-    tip.scale.setScalar(1 + lifted * 0.8);
-
-    roundShadow.position.set(
-      x + 0.014 + lift * 0.4,
-      -0.001,
-      0.022 + lift * 0.3
-    );
-    roundShadow.material.opacity = 0.7 - lift * 2;
+    armGroup.rotation.y = -armYaw(armR);
+    armGroup.position.y = arm.height + lifted * 0.022;
 
     // A personnel row lights its band on the side that is up.
     if (hiDirty) {
@@ -539,9 +616,7 @@ export function createRig(options: {
 
   const paint = (accent: string, light: string) => {
     record.u.uAccent.value.setStyle(accent);
-    lightMaterial.color.setStyle(light);
-    tipMaterial.color.setStyle(light);
-    pivotMaterial.color.setStyle(light);
+    armMetal.color.setStyle(light);
   };
 
   const repress = () => {
@@ -556,20 +631,42 @@ export function createRig(options: {
 
   const dispose = () => {
     options.sounds.surface(false);
-    plane.dispose();
-    disc.dispose();
-    beam.dispose();
-    tipGeometry.dispose();
-    pivotGeometry.dispose();
+    for (const geometry of [
+      plane,
+      disc,
+      edge,
+      platterSide,
+      mat,
+      rim,
+      card,
+      plinth,
+      bearing,
+      tube,
+      weight,
+      shell,
+      cartridge,
+    ]) {
+      geometry.dispose();
+    }
+    for (const material of [
+      roundShadow.material,
+      squareShadow.material,
+      record.material,
+      sleeve.material,
+      edgeMaterial,
+      platterSideMaterial,
+      matMaterial,
+      rimMaterial,
+      cardMaterial,
+      armDark,
+      armMetal,
+    ]) {
+      material.dispose();
+    }
     roundShadowTex.dispose();
     squareShadowTex.dispose();
-    roundShadow.material.dispose();
-    squareShadow.material.dispose();
-    record.material.dispose();
-    sleeve.material.dispose();
-    lightMaterial.dispose();
-    tipMaterial.dispose();
-    pivotMaterial.dispose();
+    key.dispose();
+    ambient.dispose();
     root.clear();
   };
 

@@ -18,6 +18,8 @@ export type NeedleTrack = {
 const JUMP_LOCK_MS = 900;
 /** The record is told the reader is scrolling at most this often (ms). */
 const SPIN_EVERY_MS = 250;
+/** Sideways drag on the tonearm that moves the needle one track (px). */
+const PX_PER_TRACK = 64;
 
 const motionOn = () => document.documentElement.dataset.motion === "on";
 
@@ -25,8 +27,8 @@ const motionOn = () => document.documentElement.dataset.motion === "on";
  * Plays the sleeve notes. The section being read is the track under the
  * needle (and the side that is up); scrolling them keeps the record
  * turning for a few seconds. The needle is also a control: a range input
- * ("Needle on track") that the record itself drives by drag, so dropping
- * the needle on a band jumps to that section. Dragging inwards, as a
+ * ("Needle on track") that the tonearm drives by drag, so dropping the
+ * needle on a band jumps to that section. Swinging the arm inwards, as a
  * record plays, moves on through the tracks.
  */
 export function NeedleDrive({
@@ -37,7 +39,9 @@ export function NeedleDrive({
   surfaceSelector: string;
 }) {
   const ids = React.useMemo(() => tracks.map((t) => t.id), [tracks]);
-  const { index } = useSectionProgress(ids);
+  // A high line: the needle moves on once a section has mostly been read,
+  // not as soon as the next one shows under a short one.
+  const { index } = useSectionProgress(ids, { line: 0.22 });
   const lockUntil = React.useRef(0);
   const [jumped, setJumped] = React.useState(-1);
   const last = Math.max(0, tracks.length - 1);
@@ -86,15 +90,16 @@ export function NeedleDrive({
     value: shown,
     onChange: jump,
   });
-  // The record drives the same jump by drag, read outside in: a drag
-  // inwards, to the left over the record, moves on through the tracks.
+  // The tonearm drives the same jump by drag: swinging it inwards, to the
+  // left over the record, moves on through the tracks, a track a short
+  // pull apart.
   const arm = useDragValue({
     min: 0,
     max: last,
     value: last - shown,
     onChange: (value) => jump(last - value),
     axis: "x",
-    span: 240,
+    span: PX_PER_TRACK * Math.max(1, last),
   });
 
   // The track list marks the track under the needle.
@@ -112,8 +117,12 @@ export function NeedleDrive({
   React.useEffect(() => {
     const el = document.querySelector<HTMLElement>(surfaceSelector);
     surfaceRef(el);
-    return () => surfaceRef(null);
-  }, [surfaceRef, surfaceSelector]);
+    el?.toggleAttribute("data-armed", tracks.length > 1);
+    return () => {
+      el?.removeAttribute("data-armed");
+      surfaceRef(null);
+    };
+  }, [surfaceRef, surfaceSelector, tracks.length]);
 
   if (tracks.length < 2) return null;
   const current = tracks[shown];

@@ -1,3 +1,4 @@
+import type * as React from "react";
 import {
   labelArt,
   recordArt,
@@ -5,7 +6,14 @@ import {
   type ArtSpec,
 } from "@/flavors/runout/lib/art";
 import { bandsFor, RECORD, type Side } from "@/flavors/runout/lib/release";
-import { LIGHT_PIVOT, STAGE, stageViewBox } from "@/flavors/runout/lib/stage";
+import {
+  armYaw,
+  DECK,
+  LIGHT_PIVOT,
+  rise,
+  STAGE,
+  stageViewBox,
+} from "@/flavors/runout/lib/stage";
 
 import { ArtShapes } from "./art-shapes";
 
@@ -79,9 +87,14 @@ function Sheen({ cx, cy, r }: { cx: number; cy: number; r: number }) {
 }
 
 /**
- * The stage as a still: the sleeve, the record slid out to the right with
- * its bands, label and run-out, the sheen and the reading light, in stage
- * thousandths (see `stageViewBox`). `empty` leaves the sleeve alone.
+ * The stage as a still, drawn flat from above in stage thousandths (see
+ * `stageViewBox`); CSS then lays it on the table at the camera's angle.
+ * Things standing above the table are drawn where the camera sees them,
+ * shifted up the table by their height (`rise`): the platter's top over
+ * its base, so its near side shows; the record on it with its bands,
+ * label, run-out and sheen; the sleeve over the platter's edge; and the
+ * tonearm on its plinth, stylus over the run-out. `empty` leaves the
+ * sleeve alone on an empty platter.
  */
 export function StageShapes({
   spec,
@@ -94,22 +107,40 @@ export function StageShapes({
 }) {
   const sleeve = sleeveArt(spec);
   const { x, z, size } = STAGE.sleeve;
+  const { platterTop, platterR, recordThickness, arm } = DECK;
   const r = STAGE.record.r * K;
+  const pr = platterR * K;
   const cx = STAGE.outX * K;
-  const cy = 0;
+  const platterY = -rise(platterTop) * K;
+  const cy = -rise(platterTop + recordThickness) * K;
+  const sleeveY = -rise(platterTop + recordThickness + 0.006) * K;
   const labelScale = (RECORD.runout * r * 2) / K;
-  const sleeveBox = { x: x * K, y: z * K, w: size * K, h: size * K };
-  // The reading light rests over the run-out, short of the label.
-  const reach = r * (RECORD.programInner + 0.02);
-  const toward = Math.atan2(cy - LIGHT_PIVOT.z * K, cx - LIGHT_PIVOT.x * K);
-  const dist = Math.hypot(cx - LIGHT_PIVOT.x * K, cy - LIGHT_PIVOT.z * K);
-  const tip = {
-    x: LIGHT_PIVOT.x * K + Math.cos(toward) * (dist - reach),
-    y: LIGHT_PIVOT.z * K + Math.sin(toward) * (dist - reach),
-  };
+  const sleeveBox = { x: x * K, y: z * K + sleeveY, w: size * K, h: size * K };
+  // The stylus rests over the run-out, short of the label.
+  const yaw = armYaw(STAGE.record.r * (RECORD.programInner + 0.02));
+  const pivot = { x: LIGHT_PIVOT.x * K, y: LIGHT_PIVOT.z * K };
+  const armY = -rise(arm.height) * K;
+  const along = (d: number) => ({
+    x: pivot.x + Math.cos(yaw) * d * K,
+    y: pivot.y + armY + Math.sin(yaw) * d * K,
+  });
+  const tip = along(arm.length - 0.02);
+  const tail = along(-0.085);
+  const shellAngle = (yaw * 180) / Math.PI;
 
   return (
     <g>
+      <Shadow x={cx - pr + 30} y={-pr + 45} w={pr * 2} h={pr * 2} round />
+      {/* The platter: its base, then its top raised over it, rim lit. */}
+      <circle cx={cx} cy={0} r={pr * 0.985} fill="#4a4a48" />
+      <circle
+        cx={cx}
+        cy={platterY}
+        r={pr}
+        fill="#151515"
+        stroke="#8d8b86"
+        strokeWidth={4}
+      />
       {empty ? (
         <circle
           cx={cx}
@@ -122,7 +153,6 @@ export function StageShapes({
         />
       ) : (
         <>
-          <Shadow x={cx - r + 14} y={cy - r + 22} w={r * 2} h={r * 2} round />
           <g transform={`translate(${cx - r} ${cy - r}) scale(${(r * 2) / K})`}>
             <ArtShapes
               shapes={recordArt(bandsFor(spec.tracks[side], spec.seed))}
@@ -137,11 +167,18 @@ export function StageShapes({
         </>
       )}
       <Shadow
-        x={sleeveBox.x + 10}
-        y={sleeveBox.y + 16}
+        x={sleeveBox.x + 18}
+        y={z * K + 30}
         w={sleeveBox.w}
         h={sleeveBox.h}
         round={false}
+      />
+      <rect
+        x={sleeveBox.x}
+        y={sleeveBox.y + 4}
+        width={K}
+        height={K}
+        fill="#d6d2c9"
       />
       <g transform={`translate(${sleeveBox.x} ${sleeveBox.y})`}>
         <rect width={K} height={K} fill={sleeve.ground} />
@@ -157,27 +194,59 @@ export function StageShapes({
       </g>
       {empty ? null : (
         <g aria-hidden>
+          {/* The tonearm: plinth and bearing, then tube, weight and headshell. */}
+          <circle cx={pivot.x} cy={pivot.y} r={56} fill="#232323" />
+          <circle
+            cx={pivot.x}
+            cy={pivot.y - rise(platterTop) * K}
+            r={50}
+            fill="#2c2c2c"
+          />
           <line
-            x1={LIGHT_PIVOT.x * K}
-            y1={LIGHT_PIVOT.z * K}
+            x1={tail.x}
+            y1={tail.y}
             x2={tip.x}
             y2={tip.y}
-            stroke="var(--color-light, #d9d6cf)"
-            strokeWidth={2.2}
+            stroke="var(--color-light, #c9c5bd)"
+            strokeWidth={12.4}
             strokeLinecap="round"
-            opacity={0.85}
+          />
+          <line
+            x1={tail.x}
+            y1={tail.y}
+            x2={along(-0.035).x}
+            y2={along(-0.035).y}
+            stroke="#232323"
+            strokeWidth={48}
+          />
+          <rect
+            x={pivot.x - 28}
+            y={pivot.y + armY}
+            width={56}
+            height={(rise(arm.height) - rise(platterTop)) * K}
+            fill="var(--color-light, #c9c5bd)"
           />
           <circle
-            cx={LIGHT_PIVOT.x * K}
-            cy={LIGHT_PIVOT.z * K}
-            r={11}
-            fill="var(--color-light, #f4f1ea)"
+            cx={pivot.x}
+            cy={pivot.y + armY}
+            r={28}
+            fill="var(--color-light, #c9c5bd)"
           />
-          <circle
-            cx={tip.x}
-            cy={tip.y}
-            r={5}
-            fill="var(--color-light, #f4f1ea)"
+          <rect
+            x={-35}
+            y={-17}
+            width={70}
+            height={34}
+            fill="var(--color-light, #c9c5bd)"
+            transform={`translate(${tip.x} ${tip.y}) rotate(${shellAngle.toFixed(2)})`}
+          />
+          <rect
+            x={-6}
+            y={-10}
+            width={26}
+            height={20}
+            fill="#232323"
+            transform={`translate(${tip.x} ${tip.y}) rotate(${shellAngle.toFixed(2)})`}
           />
         </g>
       )}
@@ -194,11 +263,13 @@ export function StageArt({
   side = "A",
   empty = false,
   className,
+  style,
 }: {
   spec: ArtSpec;
   side?: Side;
   empty?: boolean;
   className?: string;
+  style?: React.CSSProperties;
 }) {
   return (
     <svg
@@ -207,6 +278,7 @@ export function StageArt({
       focusable="false"
       preserveAspectRatio="xMidYMid meet"
       className={className}
+      style={style}
     >
       <StageShapes spec={spec} side={side} empty={empty} />
     </svg>

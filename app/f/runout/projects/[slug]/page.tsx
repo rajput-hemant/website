@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SleeveArt } from "@/flavors/runout/components/art/stage-art";
+import { ArmGrip } from "@/flavors/runout/components/platter/arm-grip";
 import { LazyNeedleDrive } from "@/flavors/runout/components/platter/lazy-needle-drive";
 import { Page } from "@/flavors/runout/components/site/page";
 import { Stage } from "@/flavors/runout/components/stage/stage";
@@ -104,11 +105,7 @@ export default async function ReleasePage({
             </header>
             <div className="platter-deck">
               <Stage route="project" board={board}>
-                <div
-                  aria-hidden
-                  data-needle-surface
-                  className="needle-surface"
-                />
+                {tracks.A.length + tracks.B.length > 1 ? <ArmGrip /> : null}
               </Stage>
               <nav aria-label="Tracks" className="tracklist" data-print="hide">
                 {SIDES.map((side) =>

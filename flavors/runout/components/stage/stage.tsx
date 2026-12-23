@@ -3,20 +3,25 @@ import { StageArt } from "@/flavors/runout/components/art/stage-art";
 import { LazySceneLoader } from "@/flavors/runout/components/scene/lazy-scene-loader";
 import {
   encodeBoard,
+  stageTilt,
   type SceneRoute,
   type StageBoard,
 } from "@/flavors/runout/lib/stage";
 import { cn } from "@/flavors/runout/lib/utils";
 
+import { LazyPosterSwap } from "./lazy-poster-swap";
 import { StageCaption } from "./stage-caption";
 
 /**
  * The turntable: the drawn still plus the loader, which lends the session's
  * one canvas to this slot and hides the still once a frame is on screen.
  * The slot's box is the stage box, so the handoff never moves and CLS stays
- * 0. Under it, the caption names what is showing and, live, offers play and
- * turn over. Everything here but the caption's text is decorative: the page
- * says the same in HTML.
+ * 0. The still is drawn flat and laid on the table at the camera's raking
+ * angle in CSS (`stageTilt`), and so is `children`: a layer in table
+ * coordinates over the scene, e.g. the tonearm's grip. Under it, the
+ * caption names what is showing and, live, offers play and turn over.
+ * Everything here but the caption's text is decorative: the page says the
+ * same in HTML.
  */
 export function Stage({
   route,
@@ -32,6 +37,7 @@ export function Stage({
 }) {
   const shown = board.releases[board.current];
   if (!shown) return null;
+  const tilt = stageTilt();
   return (
     <div className={cn("min-w-0", className)}>
       <div
@@ -39,17 +45,29 @@ export function Stage({
         data-scene-route={route}
         data-scene-board={encodeBoard(board)}
         style={{ viewTransitionName: "ro-stage" }}
-        className="relative aspect-[1925/1140] w-full"
+        className="@container relative aspect-[1925/1140] w-full"
       >
         <div
           data-scene-poster
           aria-hidden
           className="absolute inset-0 transition-opacity duration-(--duration-ui)"
         >
-          <StageArt spec={shown} className="size-full" />
+          <StageArt
+            spec={shown}
+            className="size-full"
+            style={{ transform: tilt }}
+          />
         </div>
         <LazySceneLoader route={route} />
-        {children}
+        <LazyPosterSwap />
+        {children ? (
+          <div
+            className="pointer-events-none absolute inset-0 z-11 overflow-clip"
+            style={{ transform: tilt }}
+          >
+            {children}
+          </div>
+        ) : null}
       </div>
       <StageCaption
         releases={board.releases.map((r) => ({
