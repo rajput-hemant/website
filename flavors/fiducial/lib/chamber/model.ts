@@ -339,7 +339,9 @@ type Row = [string, string, number | null, number, number];
 
 export function encodeBoard(
   sources: readonly EventSource[],
-  focus = -1
+  focus = -1,
+  /** `recon`: the page shows the focused event alone, reconstructed. */
+  mode: "plate" | "recon" = "plate"
 ): string {
   const rows: Row[] = sources.map((s) => [
     s.slug,
@@ -348,7 +350,24 @@ export function encodeBoard(
     s.stack,
     s.featured ? 1 : 0,
   ]);
-  return JSON.stringify({ s: rows, f: focus });
+  return JSON.stringify(
+    mode === "recon" ? { s: rows, f: focus, m: "recon" } : { s: rows, f: focus }
+  );
+}
+
+/** Whether a board asks for the reconstruction rather than the plate. */
+export function isReconBoard(board: string | null): boolean {
+  if (!board) return false;
+  try {
+    const parsed: unknown = JSON.parse(board);
+    return (
+      typeof parsed === "object" &&
+      parsed !== null &&
+      Reflect.get(parsed, "m") === "recon"
+    );
+  } catch {
+    return false;
+  }
 }
 
 const isRow = (row: unknown): row is Row =>

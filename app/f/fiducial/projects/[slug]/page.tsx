@@ -4,28 +4,24 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { EventGlyph } from "@/flavors/fiducial/components/chamber/event-glyph";
 import { ReconReader } from "@/flavors/fiducial/components/reconstruction/recon-reader";
-import {
-  ReconSvg,
-  sectionOf,
-} from "@/flavors/fiducial/components/reconstruction/recon-svg";
+import { ReconSvg } from "@/flavors/fiducial/components/reconstruction/recon-svg";
 import { Page } from "@/flavors/fiducial/components/site/page";
 import { buttonClass } from "@/flavors/fiducial/components/ui/button";
 import { RichText } from "@/flavors/fiducial/components/ui/rich-text";
+import { STATUS_NAME, topology } from "@/flavors/fiducial/lib/chamber/events";
 import {
-  REGIME_NAME,
-  STATUS_NAME,
-  topology,
-  topologyInWords,
-} from "@/flavors/fiducial/lib/chamber/events";
-import { figureOf, filmNumbers } from "@/flavors/fiducial/lib/chamber/model";
+  encodeBoard,
+  figureOf,
+  filmNumbers,
+} from "@/flavors/fiducial/lib/chamber/model";
+import {
+  readoutOfTrack,
+  readoutsFor,
+} from "@/flavors/fiducial/lib/chamber/readouts";
 import {
   CAMERA_REACH,
-  formatMomentum,
   reconstruct,
-  sectionTracks,
-  trackTools,
   VIEWS,
-  type MeasuredTrack,
 } from "@/flavors/fiducial/lib/chamber/reconstruction";
 import { collection, projectHref } from "@/flavors/fiducial/lib/collection";
 
@@ -53,46 +49,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return projectMetadata((await params).slug);
 }
 
-const sign = (charge: number) => (charge > 0 ? "+" : "\u2212");
-
-/** One track's measurements, as the scanner typed them on the sheet. */
-function Measures({ track }: { track: MeasuredTrack }) {
-  return (
-    <dl className="fd-measures">
-      <div>
-        <dt>Charge</dt>
-        <dd>
-          <span aria-hidden>{sign(track.charge)}</span>
-          <span className="sr-only">
-            {track.charge > 0 ? "positive" : "negative"}
-          </span>
-        </dd>
-      </div>
-      <div>
-        <dt>Momentum</dt>
-        <dd>{formatMomentum(track.momentum)}</dd>
-      </div>
-      <div>
-        <dt>Radius</dt>
-        <dd>{track.radius.toFixed(2)} m</dd>
-      </div>
-      <div>
-        <dt>Dip</dt>
-        <dd>
-          {track.dip >= 0 ? "+" : "\u2212"}
-          {Math.abs(track.dip).toFixed(1)}°
-        </dd>
-      </div>
-      <div>
-        <dt>Range</dt>
-        <dd>
-          {track.length.toFixed(2)} m{track.stops ? ", stops" : ""}
-        </dd>
-      </div>
-    </dl>
-  );
-}
-
 function Story({ sections }: { sections: readonly ProjectSection[] }) {
   return sections.map((s) => (
     <div key={s.id} id={s.id} className="fd-readout-text">
@@ -101,6 +57,13 @@ function Story({ sections }: { sections: readonly ProjectSection[] }) {
     </div>
   ));
 }
+
+const READING: Record<string, string> = {
+  fast: "Active work runs fast: long, stiff tracks that leave the picture.",
+  stopping: "Work in progress has one track that stops short in a dense blob.",
+  steady: "Maintained work curves broadly and carries on.",
+  spent: "Archived work winds down into tight spirals.",
+};
 
 /**
  * One event, reconstructed on the measuring table. The scanning sheet
@@ -121,8 +84,6 @@ export default async function ProjectPage({ params }: Props) {
   const recon = reconstruct(event);
   const prongs = recon.tracks.filter((t) => t.kind === "prong");
   const legs = recon.tracks.filter((t) => t.kind === "vee");
-  const onTrack = sectionTracks(sections.length, prongs.length);
-  const tools = trackTools(project.stack, prongs.length);
   const links = [
     { label: "See it live", href: project.live },
     { label: "Source", href: project.github },
@@ -130,16 +91,40 @@ export default async function ProjectPage({ params }: Props) {
   const published = links.filter(
     (link): link is { label: string; href: string } => !!link.href
   );
-  const reader = [
-    ...prongs.map((t) => ({
-      id: t.id,
-      label: t.label,
-      name: `track ${t.label}`,
-    })),
-    ...(legs.length > 0 ? [{ id: "vee", label: "V", name: "the V" }] : []),
-  ];
+  const readouts = readoutsFor({
+    sections: sections.length,
+    prongs: prongs.map((t) => t.label),
+    legs: legs.map((t) => t.label),
+    tools: project.stack.length,
+  });
+  const readoutOf = readoutOfTrack(readouts);
+  const status = STATUS_NAME[event.status] ?? event.status;
+  const reader = readouts.map((r) => ({
+    id: r.id,
+    label: r.label,
+    name:
+      r.kind === "story"
+        ? `track ${r.label}`
+        : r.kind === "tools"
+          ? "the tools"
+          : r.kind === "beam"
+            ? "the beam"
+            : "the V",
+  }));
   const left = VIEWS[0];
   const right = VIEWS[1];
+  const route = `/projects/${project.slug}`;
+  const tools = project.stack.length;
+  const legend = (
+    <>
+      <span className="fd-recon-legend">How this picture is drawn.</span> It is
+      not a measurement: it is drawn from this page&rsquo;s own facts. {tools}{" "}
+      {tools === 1 ? "tool" : "tools"} named, so {prongs.length} prongs (one
+      pair for every three); the curl is the status ({status.toLowerCase()})
+      {event.vee ? "; a V because it is featured" : ""}. The numbers index the
+      parts below.
+    </>
+  );
 
   return (
     <Page>
@@ -203,6 +188,9 @@ export default async function ProjectPage({ params }: Props) {
         <figure className="fd-recon-figure">
           <ReconReader
             sections={reader}
+            board={encodeBoard(c.sources, index, "recon")}
+            readoutOf={readoutOf}
+            route={route}
             geometry={{
               width: recon.width,
               height: recon.height,
@@ -212,38 +200,35 @@ export default async function ProjectPage({ params }: Props) {
               marks: recon.marks,
               tracks: recon.tracks.map((t) => ({
                 id: t.id,
+                label: t.label,
                 points: t.points,
               })),
             }}
             stereo={
-              <>
-                {left ? (
-                  <div className="fd-recon-eye">
-                    <ReconSvg
-                      recon={recon}
-                      view={recon.stereo["1"]}
-                      id="recon-left"
-                      cx={left.cx}
-                    />
-                    <span aria-hidden className="label">
-                      {left.name}
-                    </span>
-                  </div>
-                ) : null}
-                {right ? (
-                  <div className="fd-recon-eye">
-                    <ReconSvg
-                      recon={recon}
-                      view={recon.stereo["3"]}
-                      id="recon-right"
-                      cx={right.cx}
-                    />
-                    <span aria-hidden className="label">
-                      {right.name}
-                    </span>
-                  </div>
-                ) : null}
-              </>
+              left && right ? (
+                <div className="fd-anaglyph">
+                  <ReconSvg
+                    recon={recon}
+                    view={recon.stereo["1"]}
+                    id="recon-left"
+                    cx={left.cx}
+                    readoutOf={readoutOf}
+                    className="fd-anaglyph-left"
+                  />
+                  <ReconSvg
+                    recon={recon}
+                    view={recon.stereo["3"]}
+                    id="recon-right"
+                    cx={right.cx}
+                    readoutOf={readoutOf}
+                    className="fd-anaglyph-right"
+                  />
+                  <span aria-hidden className="fd-anaglyph-note label">
+                    {left.name} red, {right.name} cyan: look through red and
+                    cyan glasses
+                  </span>
+                </div>
+              ) : null
             }
           >
             <ReconSvg
@@ -251,18 +236,18 @@ export default async function ProjectPage({ params }: Props) {
               view={recon.centre}
               id="recon"
               cx={0}
+              readoutOf={readoutOf}
               live
             />
           </ReconReader>
           <figcaption className="fd-recon-caption">
-            Event {figureOf(index)} reconstructed: {topologyInWords(event)},{" "}
-            {REGIME_NAME[event.regime]}. Drag across it, or slide the camera, to
-            see the depth of the chamber.
+            {legend} Drag across it, or turn the camera, to see it in depth.
           </figcaption>
         </figure>
 
         <div className="fd-readouts">
           <h2 className="sr-only">The tracks, read</h2>
+          <p className="fd-readouts-legend lg:hidden">{legend}</p>
           {project.image ? (
             <Image
               src={project.image.url}
@@ -277,89 +262,144 @@ export default async function ProjectPage({ params }: Props) {
               className="fd-readout-print"
             />
           ) : null}
-          {prongs.map((track, i) => {
-            const story = sections.filter((_, k) => onTrack[k] === i);
-            const carried = tools[i] ?? [];
+          {readouts.map((r) => {
+            if (r.kind === "story") {
+              const story = r.sections.flatMap((k) => sections[k] ?? []);
+              const first = story[0];
+              return (
+                <section
+                  key={r.id}
+                  id={r.id}
+                  aria-labelledby={`${r.id}-heading`}
+                  className="fd-readout"
+                >
+                  <div className="fd-readout-head">
+                    <span aria-hidden className="fd-readout-badge">
+                      {r.label}
+                    </span>
+                    <h3 id={`${r.id}-heading`} className="fd-readout-title">
+                      {first?.heading ??
+                        (r.sections[0] === 0 ? "The story" : "Further on")}
+                    </h3>
+                  </div>
+                  <Story
+                    sections={
+                      first?.heading
+                        ? [{ ...first, heading: undefined }, ...story.slice(1)]
+                        : story
+                    }
+                  />
+                </section>
+              );
+            }
+            if (r.kind === "tools") {
+              return (
+                <section
+                  key={r.id}
+                  id={r.id}
+                  aria-labelledby="tools-heading"
+                  className="fd-readout fd-readout-compact"
+                >
+                  <div className="fd-readout-head">
+                    <span aria-hidden className="fd-readout-badge is-wide">
+                      {r.label}
+                    </span>
+                    <h3 id="tools-heading" className="fd-readout-title">
+                      Built with
+                    </h3>
+                  </div>
+                  <ul className="fd-readout-stack">
+                    {project.stack.map((tool) => (
+                      <li key={tool}>{tool}</li>
+                    ))}
+                  </ul>
+                  <p className="fd-readout-note">
+                    {project.stack.length}{" "}
+                    {project.stack.length === 1 ? "tool" : "tools"}, so{" "}
+                    {prongs.length} prongs; the ones no part of the story runs
+                    along are lit here.
+                  </p>
+                </section>
+              );
+            }
+            if (r.kind === "beam") {
+              return (
+                <section
+                  key={r.id}
+                  id={r.id}
+                  aria-labelledby="beam-heading"
+                  className="fd-readout fd-readout-compact"
+                >
+                  <div className="fd-readout-head">
+                    <span aria-hidden className="fd-readout-badge">
+                      B
+                    </span>
+                    <h3 id="beam-heading" className="fd-readout-title">
+                      {status}
+                      {event.year ? `, since ${event.year}` : ""}
+                    </h3>
+                  </div>
+                  <p className="fd-readout-note">
+                    {READING[event.regime]} The beam comes in from the left and
+                    stops at the vertex: where the work began.
+                  </p>
+                </section>
+              );
+            }
             return (
               <section
-                key={track.id}
-                id={sectionOf(track)}
-                aria-labelledby={`${track.id}-heading`}
-                className="fd-readout"
+                key={r.id}
+                id={r.id}
+                aria-labelledby="vee-heading"
+                className="fd-readout fd-readout-compact fd-readout-vee"
               >
                 <div className="fd-readout-head">
                   <span aria-hidden className="fd-readout-badge">
-                    {track.label}
+                    V
                   </span>
-                  <h3 id={`${track.id}-heading`} className="fd-readout-title">
-                    Track {track.label}
+                  <h3 id="vee-heading" className="fd-readout-title">
+                    Where it went
                   </h3>
                 </div>
-                <Measures track={track} />
-                {story.length > 0 ? <Story sections={story} /> : null}
-                {carried.length > 0 ? (
-                  <p className="fd-readout-tools">
-                    <span className="label">Carries</span> {carried.join(", ")}
-                  </p>
-                ) : null}
+                <p className="fd-readout-note">
+                  A featured project throws a neutral that decays in flight. Its
+                  two legs are where the work can be seen.
+                </p>
+                <ul className="fd-vee-legs">
+                  {legs.map((leg, i) => {
+                    const link = links[i];
+                    return (
+                      <li key={leg.id}>
+                        <p className="fd-vee-leg">
+                          <span aria-hidden className="fd-readout-badge">
+                            {leg.label}
+                          </span>
+                          {link?.href ? (
+                            <a
+                              href={safeHref(link.href)}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="fd-vee-link"
+                            >
+                              {link.label} <span aria-hidden>↗</span>
+                              <span className="sr-only">
+                                {" "}
+                                (opens in a new tab)
+                              </span>
+                            </a>
+                          ) : (
+                            <span className="text-soft">
+                              {link?.label ?? "This leg"}: not published
+                            </span>
+                          )}
+                        </p>
+                      </li>
+                    );
+                  })}
+                </ul>
               </section>
             );
           })}
-          {legs.length > 0 ? (
-            <section
-              id="vee"
-              aria-labelledby="vee-heading"
-              className="fd-readout fd-readout-vee"
-            >
-              <div className="fd-readout-head">
-                <span aria-hidden className="fd-readout-badge">
-                  V
-                </span>
-                <h3 id="vee-heading" className="fd-readout-title">
-                  The V: what came out of it
-                </h3>
-              </div>
-              <p className="fd-readout-note">
-                A featured project throws a neutral that decays in flight. Its
-                two legs carry what the work left behind:{" "}
-                {STATUS_NAME[event.status]?.toLowerCase() ?? event.status}
-                {event.year ? ` since ${event.year}` : ""}.
-              </p>
-              <ul className="fd-vee-legs">
-                {legs.map((leg, i) => {
-                  const link = links[i];
-                  return (
-                    <li key={leg.id}>
-                      <p className="fd-vee-leg">
-                        <span aria-hidden className="fd-readout-badge">
-                          {leg.label}
-                        </span>
-                        {link?.href ? (
-                          <a
-                            href={safeHref(link.href)}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="fd-vee-link"
-                          >
-                            {link.label} <span aria-hidden>↗</span>
-                            <span className="sr-only">
-                              {" "}
-                              (opens in a new tab)
-                            </span>
-                          </a>
-                        ) : (
-                          <span className="text-soft">
-                            {link?.label ?? "This leg"}: not published
-                          </span>
-                        )}
-                      </p>
-                      <Measures track={leg} />
-                    </li>
-                  );
-                })}
-              </ul>
-            </section>
-          ) : null}
           {figures.length > 0 ? (
             <section aria-labelledby="prints-heading" className="fd-readout">
               <h3 id="prints-heading" className="fd-readout-title">

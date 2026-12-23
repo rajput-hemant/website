@@ -1,17 +1,31 @@
 import * as React from "react";
+import { isReconBoard } from "@/flavors/fiducial/lib/chamber/model";
 import { useFrame } from "@react-three/fiber";
-import { PerspectiveCamera } from "three";
+import { PerspectiveCamera, type Group } from "three";
+import { useStore } from "zustand";
 
+import { sceneStore } from "@/lib/scene/store";
 import { SceneMonitor } from "@/components/semantic/scene/scene-monitor";
 
 import { createChamberWorld } from "./chamber-world";
+import { createReconWorld } from "./recon-world";
 
-/**
- * The chamber, drawn in the plate's slot. Subscriptions attach on mount and
- * detach (freeing the GPU side) on cleanup, so a remount starts clean.
- */
-export function World() {
-  const [world] = React.useState(createChamberWorld);
+type Drawable = {
+  root: Group;
+  attach: () => void;
+  detach: () => void;
+  frame: (
+    camera: PerspectiveCamera,
+    width: number,
+    height: number,
+    dt: number,
+    dpr?: number
+  ) => void;
+};
+
+/** Mounts one world: subscriptions on mount, every GPU resource freed on cleanup. */
+function Drawn({ create }: { create: () => Drawable }) {
+  const [world] = React.useState(create);
   React.useEffect(() => {
     world.attach();
     return world.detach;
@@ -27,9 +41,23 @@ export function World() {
       );
     }
   });
+  return <primitive object={world.root} />;
+}
+
+/**
+ * What the slot shows: the chamber with every event (the plate), or one
+ * event alone in three dimensions (a project page's reconstruction), as
+ * the page's board asks.
+ */
+export function World() {
+  const recon = useStore(sceneStore, (s) => isReconBoard(s.board));
   return (
     <>
-      <primitive object={world.root} />
+      {recon ? (
+        <Drawn key="recon" create={createReconWorld} />
+      ) : (
+        <Drawn key="plate" create={createChamberWorld} />
+      )}
       <SceneMonitor />
     </>
   );

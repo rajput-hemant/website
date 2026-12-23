@@ -2,6 +2,9 @@ import type { ChamberEvent } from "./events";
 import { FRAMES } from "./frame";
 import { eventTracks } from "./model";
 import {
+  farthestPoint,
+  spreadTips,
+  TIP_GAP,
   tipOf,
   viewPath,
   viewPoint,
@@ -34,12 +37,15 @@ export type ViewId = "1" | "3";
 
 /** The stereo pair: the outer cameras, left and right along the base. */
 export const VIEWS: readonly { id: ViewId; name: string; cx: number }[] = [
-  { id: "1", name: "View 1", cx: -0.34 },
-  { id: "3", name: "View 3", cx: 0.34 },
+  { id: "1", name: "View 1", cx: -1.4 },
+  { id: "3", name: "View 3", cx: 1.4 },
 ];
 
-/** How far the reader may slide the camera along the base, either way. */
-export const CAMERA_REACH = 0.42;
+/**
+ * How far the reader may slide the camera along the base, either way: far
+ * enough that tracks by the back and front glass part by 40 to 60 px.
+ */
+export const CAMERA_REACH = 2.4;
 
 export type MeasuredTrack = {
   /** Stable and unique within the event: `track-1`, `v-plus`. */
@@ -67,8 +73,8 @@ export type MeasuredTrack = {
 /** A drawing from one camera, in the reconstruction's own units. */
 export type ReconstructionView = {
   beam: string;
-  /** The measured tracks, in the order of `tracks`. */
-  tracks: { d: string; tip: [number, number] }[];
+  /** The measured tracks, in the order of `tracks`; `tip` is spread clear of the others. */
+  tracks: { d: string; tip: [number, number]; end: [number, number] }[];
   /** Delta rays: drawn, not measured. */
   marks: string[];
 };
@@ -149,11 +155,28 @@ function drawView(
   tracks: readonly TrackPoints[],
   cx: number
 ): ReconstructionView {
+  const tips: number[] = [];
+  const ends: [number, number][] = [];
+  for (const points of tracks) {
+    const [x, y] = tipOf(r.fit, cx, points, r.width, r.height);
+    tips.push(x, y);
+    const j = farthestPoint(points) * 3;
+    const e = viewPoint(
+      r.fit,
+      cx,
+      points[j] ?? 0,
+      points[j + 1] ?? 0,
+      points[j + 2] ?? 0
+    );
+    ends.push([Math.round(e[0] * 10) / 10, Math.round(e[1] * 10) / 10]);
+  }
+  spreadTips(tips, TIP_GAP, r.width, r.height);
   return {
     beam: viewPath(r.fit, cx, r.beam),
-    tracks: tracks.map((points) => ({
+    tracks: tracks.map((points, i) => ({
       d: viewPath(r.fit, cx, points),
-      tip: tipOf(r.fit, cx, points, r.width, r.height),
+      tip: [tips[i * 2] ?? 0, tips[i * 2 + 1] ?? 0],
+      end: ends[i] ?? [0, 0],
     })),
     marks: r.marks.map((points) => viewPath(r.fit, cx, points)),
   };
@@ -262,8 +285,8 @@ export function reconstruct(event: ChamberEvent): Reconstruction {
     decay,
     centre: drawView(base, points, 0),
     stereo: {
-      "1": drawView(base, points, VIEWS[0]?.cx ?? -0.34),
-      "3": drawView(base, points, VIEWS[1]?.cx ?? 0.34),
+      "1": drawView(base, points, VIEWS[0]?.cx ?? -1.4),
+      "3": drawView(base, points, VIEWS[1]?.cx ?? 1.4),
     },
   };
 }

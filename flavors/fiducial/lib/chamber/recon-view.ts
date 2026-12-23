@@ -50,8 +50,33 @@ export function viewPath(fit: Fit, cx: number, points: TrackPoints): string {
 }
 
 /**
- * Where a track's label sits: just past its last point, away from where
- * it started, and inside the frame.
+ * The point of a track furthest from where it starts: its end, or for a
+ * spiral its outermost turn, so a label never sits inside its own curl.
+ * Returns the index of the point (not the float offset).
+ */
+export function farthestPoint(points: TrackPoints): number {
+  const n = Math.floor(points.length / 3);
+  const x0 = points[0] ?? 0;
+  const y0 = points[1] ?? 0;
+  let best = Math.max(0, n - 1);
+  let bestD = -1;
+  for (let i = 0; i < n; i++) {
+    const d = Math.hypot(
+      (points[i * 3] ?? 0) - x0,
+      (points[i * 3 + 1] ?? 0) - y0
+    );
+    // Ties and near ties go to the later point: the track's own end.
+    if (d >= bestD * 0.98) {
+      bestD = Math.max(d, bestD);
+      best = i;
+    }
+  }
+  return best;
+}
+
+/**
+ * Where a track's label sits: just past its furthest point, away from
+ * where it started, and inside the frame.
  */
 export function tipOf(
   fit: Fit,
@@ -65,7 +90,7 @@ export function tipOf(
   if (n === 0) return out;
   const start: [number, number] = [0, 0];
   viewPoint(fit, cx, points[0] ?? 0, points[1] ?? 0, points[2] ?? 0, start);
-  const j = (n - 1) * 3;
+  const j = farthestPoint(points) * 3;
   viewPoint(
     fit,
     cx,
@@ -82,4 +107,69 @@ export function tipOf(
   out[0] = Math.round(out[0] * 10) / 10;
   out[1] = Math.round(out[1] * 10) / 10;
   return out;
+}
+
+/**
+ * Pushes track labels apart so no two print over each other: `tips` holds
+ * x, y pairs and is moved in place, never further than the frame. Pairs
+ * nearer than `gap` part along the line between them (straight up and down
+ * when they sit on one point), over a few rounds. Allocates nothing.
+ */
+export function spreadTips(
+  tips: number[] | Float32Array,
+  gap: number,
+  width: number,
+  height: number,
+  rounds = 12
+): void {
+  const n = Math.floor(tips.length / 2);
+  const m = 20;
+  for (let r = 0; r < rounds; r++) {
+    let moved = false;
+    for (let i = 0; i < n; i++) {
+      for (let j = i + 1; j < n; j++) {
+        const ax = tips[i * 2] ?? 0;
+        const ay = tips[i * 2 + 1] ?? 0;
+        const bx = tips[j * 2] ?? 0;
+        const by = tips[j * 2 + 1] ?? 0;
+        let dx = bx - ax;
+        let dy = by - ay;
+        let d = Math.hypot(dx, dy);
+        if (d >= gap) continue;
+        if (d < 1e-6) {
+          dx = 0;
+          dy = 1;
+          d = 1;
+        }
+        const push = (gap - Math.hypot(bx - ax, by - ay)) / 2 + 0.5;
+        const ux = dx / d;
+        const uy = dy / d;
+        tips[i * 2] = Math.min(width - m, Math.max(m, ax - ux * push));
+        tips[i * 2 + 1] = Math.min(height - m, Math.max(m, ay - uy * push));
+        tips[j * 2] = Math.min(width - m, Math.max(m, bx + ux * push));
+        tips[j * 2 + 1] = Math.min(height - m, Math.max(m, by + uy * push));
+        moved = true;
+      }
+    }
+    if (!moved) break;
+  }
+  for (let i = 0; i < tips.length; i++)
+    tips[i] = Math.round((tips[i] ?? 0) * 10) / 10;
+}
+
+/** How far apart two track labels must sit, in drawing units. */
+export const TIP_GAP = 46;
+
+/** A leader from a track's end to its label, when the label had to move off it. */
+export function leaderPath(
+  end: readonly [number, number],
+  tip: readonly [number, number]
+): string {
+  const dx = tip[0] - end[0];
+  const dy = tip[1] - end[1];
+  const d = Math.hypot(dx, dy);
+  if (d < 40) return "";
+  // Stops short of the label's figure.
+  const k = (d - 15) / d;
+  return `M${f1(end[0] + (dx / d) * 6)} ${f1(end[1] + (dy / d) * 6)}L${f1(end[0] + dx * k)} ${f1(end[1] + dy * k)}`;
 }

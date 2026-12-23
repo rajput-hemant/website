@@ -1,14 +1,13 @@
-import { viewPoint } from "@/flavors/fiducial/lib/chamber/recon-view";
+import {
+  leaderPath,
+  viewPoint,
+} from "@/flavors/fiducial/lib/chamber/recon-view";
 import type {
   MeasuredTrack,
   Reconstruction,
   ReconstructionView,
 } from "@/flavors/fiducial/lib/chamber/reconstruction";
 import { cn } from "@/flavors/fiducial/lib/utils";
-
-/** The section a track is read in: its own, or the V's for either leg. */
-export const sectionOf = (t: Pick<MeasuredTrack, "kind" | "id">) =>
-  t.kind === "vee" ? "vee" : t.id;
 
 const f1 = (n: number) => (Math.round(n * 10) / 10).toString();
 
@@ -33,9 +32,12 @@ export function ReconSvg({
   id,
   cx,
   live = false,
+  readoutOf,
   className,
 }: {
   recon: Reconstruction;
+  /** The readout each track label (and "beam") is read in. */
+  readoutOf: Readonly<Record<string, string>>;
   view: ReconstructionView;
   /** Unique per page: the gradient and mask ids. */
   id: string;
@@ -102,7 +104,19 @@ export function ReconSvg({
           />
         ))}
       </g>
-      <path d={view.beam} className="fd-recon-beam" data-path={path("beam")} />
+      <g data-track={readoutOf.beam} className="fd-recon-track">
+        <path
+          d={view.beam}
+          className="fd-recon-beam"
+          data-path={path("beam")}
+        />
+        <path
+          d={view.beam}
+          className="fd-recon-hit"
+          data-pick={readoutOf.beam}
+          data-path={path("beam")}
+        />
+      </g>
       {view.marks.map((d, i) => (
         <path
           key={i}
@@ -117,7 +131,7 @@ export function ReconSvg({
         return (
           <g
             key={t.id}
-            data-track={sectionOf(t)}
+            data-track={readoutOf[t.label]}
             data-charge={t.charge > 0 ? "+" : "-"}
             className="fd-recon-track"
           >
@@ -136,8 +150,13 @@ export function ReconSvg({
             <path
               d={drawn.d}
               className="fd-recon-hit"
-              data-pick={sectionOf(t)}
+              data-pick={readoutOf[t.label]}
               data-path={path(t.id)}
+            />
+            <path
+              d={leaderPath(drawn.end, drawn.tip)}
+              className="fd-recon-leader"
+              data-leader={live ? t.id : undefined}
             />
             <text
               x={f1(drawn.tip[0])}

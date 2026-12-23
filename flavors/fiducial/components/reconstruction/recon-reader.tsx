@@ -1,9 +1,20 @@
 "use client";
 
 import * as React from "react";
+import { LazySceneLoader } from "@/flavors/fiducial/components/scene/lazy-scene-loader";
 import {
+  ORBIT_PITCH,
+  ORBIT_YAW,
+  setReconLive,
+} from "@/flavors/fiducial/lib/chamber/recon-live";
+import {
+  farthestPoint,
+  leaderPath,
+  spreadTips,
+  TIP_GAP,
   tipOf,
   viewPath,
+  viewPoint,
   type Fit,
   type TrackPoints,
 } from "@/flavors/fiducial/lib/chamber/recon-view";
@@ -27,32 +38,55 @@ export type ReaderGeometry = {
   reach: number;
   beam: TrackPoints;
   marks: TrackPoints[];
-  tracks: { id: string; points: TrackPoints }[];
+  tracks: { id: string; label: string; points: TrackPoints }[];
 };
 
 /** Camera positions on the range, per side. */
 const STEPS = 40;
+/** How much of the range the pointer alone sweeps, resting over the picture. */
+const HOVER = 0.55;
+
+/** How long the page stays still before a jump counts as landed. */
+const SETTLE_MS = 450;
+const SCROLL_KEYS = new Set([
+  "PageDown",
+  "PageUp",
+  "ArrowDown",
+  "ArrowUp",
+  "Home",
+  "End",
+  " ",
+]);
 
 /**
- * Reads the event track by track. The section under the reading line (or
- * the one chosen with a track button, or by tapping a track) is lit on the
- * reconstruction, and its bubbles form along it again. Dragging across the
- * picture slides the camera along the chamber's base (a range input
- * underneath, so keys and screen readers can too): near and far tracks
- * part, the vertex holds still. The stereo pair shows the outer cameras side
- * by side. Every redraw is on a change; a still page draws nothing.
+ * Reads the event part by part. The readout under the reading line (or the
+ * one chosen with a button, or by tapping a track or its number) is lit on
+ * the reconstruction. The camera is a range input that a drag across the
+ * picture also moves, and a mouse resting over the picture leans it too:
+ * on the drawing it slides along the chamber's base, so near and far tracks
+ * part while the vertex holds still; once the live scene is in, the same
+ * control orbits the event in three dimensions. Red and cyan glasses show
+ * the outer cameras' pair as one picture. Every redraw is on a change.
  */
 export function ReconReader({
   sections,
   geometry,
   stereo,
+  board,
+  readoutOf,
+  route,
   children,
 }: {
   sections: readonly ReaderSection[];
   geometry: ReaderGeometry;
-  /** The two outer cameras, side by side. */
+  /** The outer cameras' pair, laid over each other in red and cyan. */
   stereo: React.ReactNode;
-  /** The middle camera's picture, drawn live. */
+  /** The scene's board for this event (`encodeBoard(..., "recon")`). */
+  board: string;
+  /** Track label to readout id, for the live scene to light. */
+  readoutOf: Readonly<Record<string, string>>;
+  route: string;
+  /** The middle camera's picture: the poster, drawn live without WebGL. */
   children: React.ReactNode;
 }) {
   const motionOn = useMotionOn();
@@ -65,6 +99,8 @@ export function ReconReader({
   const [forced, setForced] = React.useState<string | null>(null);
   const [pair, setPair] = React.useState(false);
   const stage = React.useRef<HTMLDivElement>(null);
+  const slot = React.useRef<HTMLDivElement>(null);
+  const hover = React.useRef({ x: 0, y: 0 });
   const picked = forced ?? current ?? ids[0] ?? null;
 
   const {
@@ -80,19 +116,54 @@ export function ReconReader({
     axis: "x",
   });
 
-  // A reader scrolling by hand takes back the choice from the buttons.
+  // A reader scrolling by hand (wheel, touch, keys, or any scroll once the
+  // jump to the chosen readout has landed) takes back the choice.
   React.useEffect(() => {
     if (forced === null) return;
+    let armed = false;
     const release = () => setForced(null);
+    const arm = () => {
+      armed = true;
+    };
+    // The jump has landed once the page has been still for a moment: a
+    // smooth jump can run past any fixed time, so each of its scroll
+    // events puts the arming off again.
+    let timer = window.setTimeout(arm, SETTLE_MS);
+    const onScroll = () => {
+      if (armed) {
+        release();
+        return;
+      }
+      window.clearTimeout(timer);
+      timer = window.setTimeout(arm, SETTLE_MS);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      const t = event.target;
+      if (
+        t instanceof HTMLInputElement ||
+        t instanceof HTMLTextAreaElement ||
+        (t instanceof HTMLElement && t.isContentEditable)
+      )
+        return;
+      if (SCROLL_KEYS.has(event.key)) release();
+    };
     window.addEventListener("wheel", release, { passive: true });
     window.addEventListener("touchmove", release, { passive: true });
+    window.addEventListener("scrollend", arm, { once: true });
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("keydown", onKey);
     return () => {
+      window.clearTimeout(timer);
       window.removeEventListener("wheel", release);
       window.removeEventListener("touchmove", release);
+      window.removeEventListener("scrollend", arm);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("keydown", onKey);
     };
   }, [forced]);
 
-  // Lights the chosen track wherever it is drawn: the picture and the pair.
+  // Lights the chosen readout wherever it is drawn: the picture, the pair,
+  // the live scene and the readout itself.
   React.useEffect(() => {
     const root = stage.current?.closest("[data-fd-recon]");
     if (!root) return;
@@ -102,32 +173,74 @@ export function ReconReader({
       document
         .getElementById(id)
         ?.toggleAttribute("data-reading", id === picked);
+    setReconLive({ lit: picked ?? "" });
   }, [picked, pair, ids]);
 
-  // Redraws the middle picture from the camera's new place on the base.
+  /** Redraws the drawing from a camera at `cx` along the base. */
+  const draw = React.useCallback(
+    (cx: number) => {
+      const root = stage.current;
+      if (!root) return;
+      const { fit, width, height } = geometry;
+      const paths = (key: string, points: TrackPoints) => {
+        const d = viewPath(fit, cx, points);
+        for (const el of root.querySelectorAll(
+          `[data-path="${CSS.escape(key)}"]`
+        ))
+          el.setAttribute("d", d);
+      };
+      paths("beam", geometry.beam);
+      geometry.marks.forEach((points, i) => paths(`mark-${i}`, points));
+      const tips: number[] = [];
+      const ends: [number, number][] = [];
+      const tip: [number, number] = [0, 0];
+      for (const t of geometry.tracks) {
+        paths(t.id, t.points);
+        tipOf(fit, cx, t.points, width, height, tip);
+        tips.push(tip[0], tip[1]);
+        const j = farthestPoint(t.points) * 3;
+        ends.push(
+          viewPoint(
+            fit,
+            cx,
+            t.points[j] ?? 0,
+            t.points[j + 1] ?? 0,
+            t.points[j + 2] ?? 0
+          )
+        );
+      }
+      spreadTips(tips, TIP_GAP, width, height);
+      geometry.tracks.forEach((t, i) => {
+        const x = tips[i * 2] ?? 0;
+        const y = tips[i * 2 + 1] ?? 0;
+        const label = root.querySelector(`[data-tip="${CSS.escape(t.id)}"]`);
+        label?.setAttribute("x", String(x));
+        label?.setAttribute("y", String(y));
+        root
+          .querySelector(`[data-leader="${CSS.escape(t.id)}"]`)
+          ?.setAttribute("d", leaderPath(ends[i] ?? [0, 0], [x, y]));
+      });
+    },
+    [geometry]
+  );
+
+  /** The camera, from the control and the resting pointer together. */
+  const aim = React.useCallback(() => {
+    const k = Math.max(-1, Math.min(1, cam / STEPS + hover.current.x));
+    setReconLive({
+      yaw: k * ORBIT_YAW,
+      pitch: hover.current.y * ORBIT_PITCH,
+    });
+    // Once the live scene is in, the drawing is hidden: leave it be.
+    if (slot.current?.querySelector("[data-scene-live]")) return;
+    draw(k * geometry.reach);
+  }, [cam, draw, geometry.reach]);
+
   React.useEffect(() => {
-    const root = stage.current;
-    if (!root) return;
-    const cx = (cam / STEPS) * geometry.reach;
-    const { fit, width, height } = geometry;
-    const draw = (key: string, points: TrackPoints) => {
-      const d = viewPath(fit, cx, points);
-      for (const el of root.querySelectorAll(
-        `[data-path="${CSS.escape(key)}"]`
-      ))
-        el.setAttribute("d", d);
-    };
-    draw("beam", geometry.beam);
-    geometry.marks.forEach((points, i) => draw(`mark-${i}`, points));
-    const tip: [number, number] = [0, 0];
-    for (const t of geometry.tracks) {
-      draw(t.id, t.points);
-      tipOf(fit, cx, t.points, width, height, tip);
-      const label = root.querySelector(`[data-tip="${CSS.escape(t.id)}"]`);
-      label?.setAttribute("x", String(tip[0]));
-      label?.setAttribute("y", String(tip[1]));
-    }
-  }, [cam, geometry]);
+    aim();
+  }, [aim]);
+
+  React.useEffect(() => () => setReconLive({ yaw: 0, pitch: 0, lit: "" }), []);
 
   const read = (id: string) => {
     setForced(id);
@@ -146,8 +259,9 @@ export function ReconReader({
         className={cn("fd-recon-stage", pair && "is-pair")}
         onClick={(event) => {
           const hit =
-            event.target instanceof Element
-              ? event.target.closest<SVGElement>("[data-pick]")
+            event.target instanceof HTMLElement ||
+            event.target instanceof SVGElement
+              ? event.target.closest<HTMLElement | SVGElement>("[data-pick]")
               : null;
           const id = hit?.dataset.pick;
           if (id) read(id);
@@ -158,8 +272,46 @@ export function ReconReader({
           aria-hidden
           className="fd-recon-surface"
           data-dragging={dragging ? "" : undefined}
+          onPointerMove={(event) => {
+            if (event.pointerType !== "mouse" || !motion || dragging) return;
+            const r = event.currentTarget.getBoundingClientRect();
+            hover.current.x =
+              ((event.clientX - r.left) / r.width - 0.5) * 2 * HOVER;
+            hover.current.y =
+              ((event.clientY - r.top) / r.height - 0.5) * 2 * 0.6;
+            aim();
+          }}
+          onPointerLeave={() => {
+            hover.current.x = 0;
+            hover.current.y = 0;
+            aim();
+          }}
         >
-          {children}
+          <div
+            ref={slot}
+            data-scene-slot
+            data-scene-route={route}
+            data-scene-board={board}
+            data-fd-recon-slot={JSON.stringify(readoutOf)}
+            className="fd-recon-slot"
+          >
+            <div data-scene-poster className="fd-recon-poster">
+              {children}
+            </div>
+            <LazySceneLoader route={route} />
+            <div className="fd-recon-tips">
+              {geometry.tracks.map((t) => (
+                <span
+                  key={t.id}
+                  data-recon-tip={t.id}
+                  data-pick={readoutOf[t.label]}
+                  className="fd-recon-tip"
+                >
+                  {t.label}
+                </span>
+              ))}
+            </div>
+          </div>
         </div>
         {pair ? <div className="fd-recon-pair">{stereo}</div> : null}
         <p aria-hidden className="fd-recon-reading">
@@ -168,7 +320,7 @@ export function ReconReader({
       </div>
 
       <div className="fd-recon-controls">
-        <div role="group" aria-label="Read a track" className="fd-recon-picks">
+        <div role="group" aria-label="Read a part" className="fd-recon-picks">
           {sections.map((s) => (
             <button
               key={s.id}
@@ -186,7 +338,7 @@ export function ReconReader({
         </div>
         <label
           className={cn("fd-recon-camera", pair && "is-off")}
-          title="Slide the camera along the base, or drag across the picture"
+          title="Turn the camera, or drag across the picture"
         >
           <span className="label">Camera</span>
           <input
@@ -195,7 +347,7 @@ export function ReconReader({
             disabled={pair}
             aria-valuetext={
               cam === 0
-                ? "Centre of the base"
+                ? "Square on"
                 : `${Math.abs(cam)} steps ${cam < 0 ? "left" : "right"}`
             }
             className="fd-recon-range"
@@ -208,7 +360,7 @@ export function ReconReader({
           data-voice="lamp"
           className="fd-recon-toggle"
         >
-          Stereo pair
+          Red/cyan stereo
         </button>
       </div>
     </div>
