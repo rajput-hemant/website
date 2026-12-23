@@ -171,7 +171,8 @@
   font-weight: 400;
   letter-spacing: 0.02em;
   font-variant-numeric: tabular-nums;
-  color: var(--color-faint);
+  /* A dark panel sets --mono-ink so its small print keeps its contrast. */
+  color: var(--mono-ink, var(--color-faint));
 }
 
 @layer components {
@@ -212,6 +213,1962 @@
   /* The poster holds the slot until the live stage covers it. */
   [data-scene-poster="hidden"] {
     visibility: hidden;
+  }
+}
+
+/*
+ * The desk: the record shelf, the masthead and the page. Narrow screens
+ * stack them (the shelf is a row of spines under the masthead); from lg the
+ * shelf stands along the left edge, full height, and stays while the page
+ * scrolls.
+ */
+@layer components {
+  .desk {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "head" "shelf" "body";
+  }
+
+  .desk > header {
+    grid-area: head;
+  }
+
+  .desk > .shelf {
+    grid-area: shelf;
+  }
+
+  .desk > .desk-body {
+    grid-area: body;
+    min-width: 0;
+  }
+
+  .shelf-row {
+    display: flex;
+    gap: 2px;
+    overflow-x: auto;
+    padding: 0.625rem var(--spacing-gutter) 0;
+    border-bottom: 1px solid var(--color-line-strong);
+    scrollbar-width: none;
+  }
+
+  .shelf-slot {
+    display: flex;
+    flex-shrink: 0;
+  }
+
+  .spine {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding: 0 0.75rem;
+    outline: 1px solid var(--color-line);
+    outline-offset: -1px;
+    font-size: var(--text-sm);
+    white-space: nowrap;
+    translate: 0 4px;
+    transition:
+      translate var(--duration-ui) var(--ease-out),
+      box-shadow var(--duration-ui) var(--ease-out);
+  }
+
+  .spine:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  .spine[aria-current="page"] {
+    translate: 0 -2px;
+    box-shadow: inset 0 -3px 0 var(--color-accent);
+  }
+
+  .spine-no {
+    font-family: var(--font-mono);
+    font-size: var(--text-micro);
+    letter-spacing: 0.02em;
+    opacity: 0.7;
+  }
+
+  .spine-job {
+    display: none;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .spine:hover {
+      translate: 0 0;
+    }
+  }
+
+  @media (width >= 64rem) {
+    .desk {
+      --shelf-w: 4.5rem;
+      grid-template-columns: var(--shelf-w) minmax(0, 1fr);
+      grid-template-rows: auto 1fr;
+      grid-template-areas: "shelf head" "shelf body";
+    }
+
+    .desk > .shelf {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      align-self: start;
+      height: 100svh;
+      border-right: 1px solid var(--color-line-strong);
+    }
+
+    .shelf-row {
+      flex-direction: column;
+      height: 100%;
+      overflow: visible;
+      padding: 0.75rem 0;
+      border-bottom: 0;
+    }
+
+    .shelf-slot {
+      flex-shrink: 1;
+      flex-basis: 0;
+      min-height: max-content;
+    }
+
+    .spine {
+      flex: 1;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 0.5rem;
+      width: 3.125rem;
+      min-height: max-content;
+      padding: 0.625rem 0;
+      overflow: visible;
+      translate: -0.875rem 0;
+      box-shadow: inset -1px 0 0 rgb(0 0 0 / 0.12);
+    }
+
+    .spine[aria-current="page"] {
+      translate: 0.5rem 0;
+      box-shadow:
+        inset -3px 0 0 var(--color-accent),
+        6px 0 14px -8px rgb(0 0 0 / 0.5);
+    }
+
+    .spine-label {
+      flex: 1;
+      min-height: max-content;
+      writing-mode: vertical-rl;
+      rotate: 180deg;
+      text-align: start;
+      font-size: 0.875rem;
+      line-height: 1.25;
+      white-space: nowrap;
+    }
+
+    /* What the page is in the catalogue: a small flag beside the pulled spine. */
+    .spine-job {
+      position: absolute;
+      top: 50%;
+      left: calc(100% + 0.625rem);
+      display: block;
+      padding: 0.25rem 0.5rem;
+      background: var(--color-ink);
+      color: var(--color-ground);
+      font-family: var(--font-mono);
+      font-size: var(--text-micro);
+      opacity: 0;
+      translate: -0.25rem -50%;
+      pointer-events: none;
+      transition:
+        opacity var(--duration-ui) var(--ease-out),
+        translate var(--duration-ui) var(--ease-out);
+    }
+
+    .spine:focus-visible .spine-job {
+      opacity: 1;
+      translate: 0 -50%;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      .spine:hover {
+        translate: 0 0;
+      }
+
+      .spine[aria-current="page"]:hover {
+        translate: 0.5rem 0;
+      }
+
+      .spine:hover .spine-job {
+        opacity: 1;
+        translate: 0 -50%;
+      }
+    }
+  }
+}
+
+/*
+ * A crate divider: the card a shop files between sections, with its tab
+ * standing up. The projects index and the 404 (an empty crate) use it.
+ */
+@layer components {
+  .divider-card {
+    position: relative;
+    display: grid;
+    padding-top: calc(var(--text-title) * 1.1 + 1.25rem);
+  }
+
+  .divider-tab {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 1;
+    height: calc(var(--text-title) * 1.1 + 1.25rem + 1px);
+    padding: 0.75rem 1.5rem 0;
+    border: 1px solid var(--color-line-strong);
+    border-bottom: 0;
+    border-radius: 0.375rem 0.375rem 0 0;
+    background: var(--color-ground);
+    font-size: var(--text-title);
+    line-height: var(--text-title--line-height);
+    font-weight: 300;
+    letter-spacing: -0.035em;
+  }
+
+  .divider-body {
+    display: grid;
+    gap: 1rem 3rem;
+    border-top: 1px solid var(--color-line-strong);
+    padding-top: 1rem;
+  }
+
+  .divider-facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 2rem;
+    font-size: var(--text-sm);
+  }
+
+  .divider-facts dd {
+    margin-top: 0.125rem;
+  }
+
+  @media (width >= 64rem) {
+    .divider-body {
+      grid-template-columns: 12rem minmax(0, 1fr) auto;
+      align-items: start;
+    }
+  }
+}
+
+/*
+ * The crate (projects). Sleeves stand in depth from one number: each knows
+ * its place `--i`, the crate knows the front `--current`. Behind the front
+ * they lean back a little and rise into view by their top edges; in front
+ * they have been flipped towards the reader and rest against the crate's
+ * front board. CSS 3D on real DOM: the links stay the links.
+ */
+@layer components {
+  .crate-desk {
+    display: grid;
+    gap: 2.5rem;
+  }
+
+  .crate {
+    --s: min(60%, 23rem);
+    --gap: clamp(1.25rem, 0.8rem + 1.2vw, 2.25rem);
+    position: relative;
+    aspect-ratio: 1 / 0.84;
+    perspective: 1200px;
+    perspective-origin: 50% -70%;
+    transform-style: preserve-3d;
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .crate-stack {
+    position: absolute;
+    inset: 0;
+    transform-style: preserve-3d;
+  }
+
+  .crate-slot {
+    --d: calc(var(--i, 0) - var(--current, 0));
+    /* 1 once flipped towards the reader, else 0. */
+    --f: clamp(0, calc(-1 * var(--d)), 1);
+    --b: max(var(--d), 0);
+    --n: max(calc(-1 * var(--d)), 0);
+    position: absolute;
+    bottom: 16%;
+    left: calc(50% - var(--s) / 2);
+    width: var(--s);
+    aspect-ratio: 1;
+    transform-origin: 50% 100%;
+    transform-style: preserve-3d;
+    transform: translateY(calc(min(var(--b), 6) * -0.95rem))
+      translateZ(
+        calc(var(--b) * -1 * var(--gap) + var(--n) * 0.45rem + var(--f) * 3rem)
+      )
+      rotateX(
+        calc(
+          var(--f) * (-58deg + min(var(--n), 6) * 3deg) + (1 - var(--f)) *
+            min(3deg + var(--b) * 1.2deg, 10deg)
+        )
+      );
+    opacity: clamp(0, calc(7 - var(--d)), 1);
+    transition:
+      transform 460ms var(--ease-out),
+      opacity 300ms linear;
+  }
+
+  .crate-link {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    transform: translateZ(1px);
+  }
+
+  .crate-link:focus-visible {
+    outline-offset: 4px;
+  }
+
+  /*
+   * On touch a swipe flips and a tap opens the front sleeve, so the slivers
+   * behind it take no taps (they stay in the tab order for a keyboard).
+   */
+  @media (pointer: coarse) {
+    .crate-desk[data-view="crate"][data-dug]
+      .crate-slot:not([data-front])
+      .crate-link {
+      pointer-events: none;
+    }
+  }
+
+  .crate-desk[data-view="crate"] .crate-link > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .crate-sleeve {
+    position: absolute;
+    inset: 0;
+    background: var(--color-sunk);
+    box-shadow:
+      0 0 0 1px var(--color-line),
+      0 -1px 0 rgb(255 255 255 / 0.25) inset;
+    transition: translate 240ms var(--ease-out);
+  }
+
+  .crate-face {
+    position: absolute;
+    inset: 0;
+  }
+
+  /* The shop's sticker on each sleeve's top edge: what you read while digging. */
+  .crate-sticker {
+    position: absolute;
+    top: 3%;
+    right: 3%;
+    padding: 0.125rem 0.375rem;
+    background: #f4f2ec;
+    color: #161616;
+    font-family: var(--font-mono);
+    font-size: var(--text-micro);
+    letter-spacing: 0.02em;
+    box-shadow: 0 0 0 1px rgb(0 0 0 / 0.12);
+  }
+
+  /* Sleeves further back sit in the crate's shade. */
+  .crate-sleeve::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: #000;
+    opacity: calc(min(var(--b), 6) * 0.045 + var(--f) * 0.18);
+    pointer-events: none;
+    transition: opacity 300ms linear;
+  }
+
+  .crate-slot[data-front] .crate-sleeve,
+  .crate-desk:not([data-dug]) .crate-slot:first-child .crate-sleeve {
+    box-shadow:
+      0 0 0 1px var(--color-line),
+      0 30px 50px -30px rgb(0 0 0 / 0.55);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    [data-motion="on"]
+      .crate-slot:not([data-front])
+      .crate-link:hover
+      + .crate-sleeve {
+      translate: 0 -6%;
+    }
+
+    [data-motion="on"]
+      .crate-slot[data-front]
+      .crate-link:hover
+      + .crate-sleeve {
+      translate: 0 -3%;
+    }
+  }
+
+  .crate-front {
+    position: absolute;
+    left: 4%;
+    right: 4%;
+    bottom: 0;
+    height: 24%;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    padding: 0 1rem 0.75rem;
+    background:
+      linear-gradient(to bottom, rgb(255 255 255 / 0.08), transparent 18%),
+      var(--color-ink);
+    color: var(--color-ground);
+    transform: translateZ(calc(var(--s) * 0.55));
+    box-shadow: 0 -22px 40px -26px rgb(0 0 0 / 0.6);
+    pointer-events: none;
+  }
+
+  .crate-front {
+    --mono-ink: #b9b7b1;
+  }
+
+  .crate-cards {
+    display: grid;
+  }
+
+  .crate-card {
+    grid-area: 1 / 1;
+    visibility: hidden;
+  }
+
+  .crate-card[data-front] {
+    visibility: visible;
+  }
+
+  .crate-facts {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+    border-top: 1px solid var(--color-line-strong);
+    padding-top: 0.75rem;
+    font-size: var(--text-sm);
+  }
+
+  .crate-facts dd {
+    margin-top: 0.25rem;
+  }
+
+  .crate-pull {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    margin-top: 1.5rem;
+    padding: 0 1.125rem;
+    background: var(--color-ink);
+    color: var(--color-ground);
+    font-size: var(--text-sm);
+    font-weight: 500;
+  }
+
+  .crate-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 1rem;
+    margin-top: 2rem;
+    border-top: 1px solid var(--color-line);
+    padding-top: 0.5rem;
+    visibility: hidden;
+  }
+
+  .crate-desk[data-dug] .crate-controls {
+    visibility: visible;
+  }
+
+  .crate-step,
+  .crate-view {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    gap: 0.375rem;
+    font-family: var(--font-mono);
+    font-size: var(--text-micro);
+    color: var(--color-soft);
+    transition: color var(--duration-ui);
+  }
+
+  .crate-view {
+    margin-left: auto;
+    padding: 0 0.75rem;
+    border: 1px solid var(--color-line-strong);
+  }
+
+  .crate-view[aria-pressed="true"] {
+    background: var(--color-ink);
+    color: var(--color-ground);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .crate-step:hover,
+    .crate-view:hover {
+      color: var(--color-ink);
+    }
+  }
+
+  .crate-dig {
+    flex: 1 1 8rem;
+    display: flex;
+    min-height: 2.75rem;
+    align-items: center;
+  }
+
+  .crate-dig input {
+    width: 100%;
+    accent-color: var(--color-accent);
+  }
+
+  .crate-hint {
+    margin-top: 0.5rem;
+  }
+
+  @media (hover: none), (pointer: coarse) {
+    .fine-only {
+      display: none;
+    }
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .touch-only {
+      display: none;
+    }
+  }
+
+  /* List: the same sleeves as a plain catalogue, number order, every word showing. */
+  .crate-desk[data-view="list"] .crate {
+    aspect-ratio: auto;
+    perspective: none;
+    transform-style: flat;
+    touch-action: auto;
+    user-select: auto;
+    -webkit-user-select: auto;
+  }
+
+  .crate-desk[data-view="list"] .crate-stack {
+    position: static;
+    transform-style: flat;
+    border-top: 1px solid var(--color-line-strong);
+  }
+
+  .crate-desk[data-view="list"] .crate-slot {
+    position: relative;
+    inset: auto;
+    width: auto;
+    aspect-ratio: auto;
+    transform: none;
+    opacity: 1;
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  .crate-desk[data-view="list"] .crate-link {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.125rem 1rem;
+    padding: 1rem 0 1rem 4.5rem;
+    transform: none;
+  }
+
+  .crate-desk[data-view="list"] .crate-name {
+    font-size: var(--text-h3);
+    line-height: 1.1;
+    font-weight: 300;
+    letter-spacing: -0.025em;
+  }
+
+  .crate-desk[data-view="list"] .crate-tagline {
+    grid-column: 1;
+    color: var(--color-soft);
+    font-size: var(--text-sm);
+  }
+
+  .crate-desk[data-view="list"] .crate-year,
+  .crate-desk[data-view="list"] .crate-status {
+    grid-column: 2;
+    grid-row: span 1;
+    text-align: right;
+    font-family: var(--font-mono);
+    font-size: var(--text-micro);
+    color: var(--color-faint);
+  }
+
+  .crate-desk[data-view="list"] .crate-year {
+    grid-row: 1;
+  }
+
+  .crate-desk[data-view="list"] .crate-sleeve {
+    inset: 1rem auto auto 0;
+    width: 3.5rem;
+    height: 3.5rem;
+    translate: none;
+  }
+
+  .crate-desk[data-view="list"] .crate-step,
+  .crate-desk[data-view="list"] .crate-dig,
+  .crate-desk[data-view="list"] .crate-sleeve::after,
+  .crate-desk[data-view="list"] .crate-sticker,
+  .crate-desk[data-view="list"] .crate-front,
+  .crate-desk[data-view="list"] .crate-cards,
+  .crate-desk[data-view="list"] .crate-hint {
+    display: none;
+  }
+
+  @media (width >= 64rem) {
+    .crate-desk {
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      align-items: center;
+      gap: 3rem;
+    }
+
+    .crate-desk[data-view="list"] {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+}
+
+/*
+ * A release on the platter (project). The turntable and the track list
+ * stand on the left and stay while the sleeve notes scroll on the right;
+ * each section of the notes is a track, side A then side B.
+ */
+@layer components {
+  .platter-grid {
+    display: grid;
+    gap: 2.5rem 4rem;
+    padding-top: clamp(1.5rem, 1rem + 2vw, 3rem);
+  }
+
+  .platter-deck {
+    margin-top: 1.5rem;
+  }
+
+  .needle-surface {
+    position: absolute;
+    /* The record's square in the stage box (lib/stage.ts STAGE). */
+    left: 46%;
+    top: 7.5%;
+    width: 50.4%;
+    height: 85%;
+    z-index: 11;
+    border-radius: 50%;
+    cursor: ew-resize;
+  }
+
+  /*
+   * Two sides, two fixed columns: auto-fit would re-flow the sides when the
+   * needle slider (a full-width row) mounts after idle.
+   */
+  .tracklist {
+    display: grid;
+    gap: 0.5rem 2rem;
+    margin-top: 1rem;
+  }
+
+  @media (width >= 30rem) {
+    .tracklist {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  .tracklist-side {
+    border-bottom: 1px solid var(--color-line-strong);
+    padding-bottom: 0.25rem;
+  }
+
+  .track-row {
+    display: grid;
+    grid-template-columns: 2rem minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 0.75rem;
+    min-height: 2.75rem;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid var(--color-line);
+    font-size: var(--text-sm);
+    transition: color var(--duration-ui);
+  }
+
+  .track-row:hover,
+  .track-row[data-scene-active],
+  .track-row[aria-current="true"] {
+    color: var(--color-accent);
+  }
+
+  .needle-slot {
+    grid-column: 1 / -1;
+    min-height: 2.75rem;
+  }
+
+  .needle-range {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 2.75rem;
+  }
+
+  .needle-range input {
+    flex: 1;
+    accent-color: var(--color-accent);
+  }
+
+  .notes {
+    min-width: 0;
+  }
+
+  .notes-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding: 0 1.125rem;
+    border: 1px solid var(--color-line-strong);
+    font-size: var(--text-sm);
+    transition:
+      background-color var(--duration-ui),
+      color var(--duration-ui);
+  }
+
+  .notes-link-ink {
+    border-color: var(--color-ink);
+    background: var(--color-ink);
+    color: var(--color-ground);
+  }
+
+  .notes-title {
+    margin-top: 2.5rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--color-line-strong);
+  }
+
+  .notes-figure {
+    margin-top: 1.5rem;
+    padding: clamp(0.5rem, 0.3rem + 1vw, 1.25rem);
+    background: var(--color-sunk);
+  }
+
+  .notes-side {
+    position: relative;
+    isolation: isolate;
+    padding-top: 2.5rem;
+  }
+
+  /* The side's letter, set huge and faint like the label's side mark. */
+  .notes-side-mark {
+    position: absolute;
+    top: 0.5rem;
+    right: 0;
+    font-size: clamp(5rem, 3rem + 6vw, 10rem);
+    line-height: 0.8;
+    font-weight: 200;
+    letter-spacing: -0.06em;
+    color: var(--color-line);
+    z-index: -1;
+    pointer-events: none;
+  }
+
+  .track {
+    position: relative;
+    scroll-margin-top: 2rem;
+    padding: 1.5rem 0 2rem;
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  .track-head {
+    display: grid;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+  }
+
+  .track-heading {
+    font-size: var(--text-h3);
+    line-height: var(--text-h3--line-height);
+  }
+
+  .track-body {
+    max-width: 38rem;
+    font-size: var(--text-lead);
+    line-height: 1.55;
+  }
+
+  .credits {
+    margin-top: 4rem;
+    padding: 1.5rem;
+    background: var(--color-raise);
+    box-shadow: 0 0 0 1px var(--color-line);
+  }
+
+  .credits-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+    gap: 1rem 1.5rem;
+    margin-top: 1rem;
+    border-top: 1px solid var(--color-line-strong);
+    padding-top: 1rem;
+    font-size: var(--text-sm);
+  }
+
+  .credits-list dd {
+    margin-top: 0.125rem;
+    overflow-wrap: anywhere;
+  }
+
+  .personnel {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.25rem;
+    margin-top: 0.5rem;
+    font-size: var(--text-lead);
+  }
+
+  .neighbours {
+    display: grid;
+    gap: 1rem;
+    margin-top: var(--spacing-section);
+    border-top: 1px solid var(--color-line-strong);
+    padding-top: 1.25rem;
+  }
+
+  .neighbour {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    min-height: 2.75rem;
+  }
+
+  .neighbour-next {
+    justify-content: flex-end;
+    text-align: right;
+  }
+
+  .neighbour-sleeve {
+    flex: none;
+    width: 4rem;
+    aspect-ratio: 1;
+    outline: 1px solid var(--color-line);
+    outline-offset: -1px;
+    transition: translate var(--duration-ui) var(--ease-out);
+  }
+
+  .neighbour-back {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.75rem;
+    color: var(--color-accent);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    [data-motion="on"] .neighbour:hover .neighbour-sleeve {
+      translate: 0 -4px;
+    }
+
+    .neighbour:hover .text-lead {
+      color: var(--color-accent);
+    }
+  }
+
+  @media (width >= 40rem) {
+    .neighbours {
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+    }
+  }
+
+  @media (width >= 64rem) {
+    .platter-grid {
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    }
+
+    .platter-deck {
+      position: sticky;
+      top: 1rem;
+    }
+  }
+}
+
+/*
+ * The gatefold (about). Two panels on a spine; the cover is the back of the
+ * left panel, folded over the right one until the page scrolls. The fold
+ * is a scroll-driven animation, so it costs no script and no frame at rest.
+ */
+@layer components {
+  .gatefold-head {
+    display: grid;
+    gap: 0.75rem;
+    padding-top: clamp(1.5rem, 1rem + 2vw, 3rem);
+  }
+
+  .gatefold {
+    display: grid;
+    margin-top: clamp(2rem, 1.5rem + 2vw, 3.5rem);
+  }
+
+  .gatefold-flap {
+    position: relative;
+    display: grid;
+  }
+
+  .gatefold-panel {
+    padding: clamp(1.5rem, 1rem + 2.4vw, 3.5rem);
+    background: var(--color-raise);
+    box-shadow: 0 0 0 1px var(--color-line);
+  }
+
+  .gatefold-bio {
+    margin-top: 1.5rem;
+    max-width: 34ch;
+    font-size: clamp(1.375rem, 1rem + 1.1vw, 2rem);
+    line-height: 1.3;
+    font-weight: 300;
+    letter-spacing: -0.018em;
+  }
+
+  .gatefold-cover {
+    display: none;
+  }
+
+  .gatefold-kicker {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    border-bottom: 1px solid var(--color-line-strong);
+    padding-bottom: 0.5rem;
+    font-size: var(--text-h3);
+    line-height: var(--text-h3--line-height);
+  }
+
+  /* Groups flow down two columns like a printed tracklisting. */
+  .repertoire {
+    columns: 12rem 2;
+    column-gap: 2rem;
+    margin-top: 1.25rem;
+  }
+
+  .repertoire > * {
+    break-inside: avoid;
+    margin-bottom: 1.5rem;
+  }
+
+  .repertoire-group {
+    color: var(--color-ink);
+  }
+
+  .repertoire-items {
+    margin-top: 0.5rem;
+  }
+
+  .repertoire-items li {
+    display: flex;
+    align-items: baseline;
+    gap: 0.625rem;
+    padding: 0.3rem 0;
+    border-bottom: 1px dotted var(--color-line-strong);
+  }
+
+  .training {
+    display: grid;
+    grid-template-columns: 7.5rem minmax(0, 1fr) auto;
+    gap: 0.25rem 1rem;
+    align-items: baseline;
+    padding: 0.875rem 0;
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  .sleeve-back {
+    margin-top: clamp(3rem, 2rem + 3vw, 5rem);
+    padding: clamp(1.25rem, 1rem + 1.5vw, 2.5rem);
+    background: var(--color-ink);
+    color: var(--color-ground);
+  }
+
+  .sleeve-back {
+    --mono-ink: color-mix(in srgb, var(--color-ground) 78%, var(--color-ink));
+  }
+
+  .sleeve-back-grid {
+    display: grid;
+    gap: 1.5rem 3rem;
+    margin-top: 1rem;
+    border-top: 1px solid rgb(127 127 127 / 0.45);
+    padding-top: 1rem;
+  }
+
+  .sleeve-back-email {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    font-size: clamp(1.375rem, 1rem + 1.4vw, 2.25rem);
+    font-weight: 300;
+    letter-spacing: -0.02em;
+    word-break: break-all;
+  }
+
+  .sleeve-back-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1.75rem;
+  }
+
+  .sleeve-back a:focus-visible {
+    outline-color: currentColor;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .sleeve-back a:hover {
+      text-decoration: underline;
+    }
+  }
+
+  .sleeve-back-matrix {
+    grid-column: 1 / -1;
+  }
+
+  @media (width >= 64rem) {
+    .gatefold {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      perspective: 2600px;
+    }
+
+    .gatefold-panel {
+      min-height: min(44vw, 46rem);
+    }
+
+    /* The spine: a soft crease down the middle. */
+    .gatefold-right {
+      background:
+        linear-gradient(to right, rgb(0 0 0 / 0.08), transparent 2.5rem),
+        var(--color-raise);
+    }
+
+    .sleeve-back-grid {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+
+    @supports (animation-timeline: scroll()) {
+      [data-motion="on"] .gatefold-flap {
+        z-index: 2;
+        transform-style: preserve-3d;
+        transform-origin: 100% 50%;
+        animation: ro-gatefold linear both;
+        animation-timeline: scroll(root);
+        animation-range: 0 55vh;
+      }
+
+      [data-motion="on"] .gatefold-inside {
+        backface-visibility: hidden;
+      }
+
+      [data-motion="on"] .gatefold-cover {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        background: #2a2b2b;
+        backface-visibility: hidden;
+        transform: rotateY(180deg);
+        box-shadow: 0 0 0 1px var(--color-line);
+      }
+
+      [data-motion="on"] .gatefold-cover svg {
+        max-height: 100%;
+      }
+
+      .gatefold-open {
+        position: absolute;
+        bottom: 1.25rem;
+        left: 1.5rem;
+        --mono-ink: #b9b7b1;
+      }
+    }
+  }
+}
+
+@keyframes ro-gatefold {
+  from {
+    transform: rotateY(180deg);
+  }
+
+  to {
+    transform: rotateY(0deg);
+  }
+}
+
+/* The one-sheet (resume): a promo sheet on the desk, its rail beside it. */
+@layer components {
+  .one-sheet-title {
+    display: grid;
+    gap: 0.75rem;
+  }
+
+  .one-sheet-desk {
+    display: grid;
+    gap: 1.5rem;
+    margin-top: 2rem;
+  }
+
+  .one-sheet-rail {
+    display: grid;
+    align-content: start;
+    gap: 1rem;
+  }
+
+  .one-sheet-stamp {
+    position: absolute;
+    top: -0.875rem;
+    left: clamp(1.25rem, 0.5rem + 3vw, 3rem);
+    padding: 0.375rem 0.625rem;
+    border: 1.5px solid #0e6b58;
+    background: #fbfaf7;
+    color: #0e6b58;
+    rotate: -4deg;
+  }
+
+  @media (width >= 64rem) {
+    .one-sheet-desk {
+      grid-template-columns: 13rem minmax(0, 60rem);
+      gap: 3rem;
+    }
+
+    .one-sheet-rail {
+      position: sticky;
+      top: 2rem;
+      align-self: start;
+    }
+
+    [data-motion="on"] .one-sheet {
+      rotate: 0.4deg;
+    }
+  }
+}
+
+/*
+ * The singles (work): each role a seven-inch in a die-cut paper sleeve. The
+ * paper is a masked layer over the record, so the label shows through the
+ * hole; the record slides out a little further when its single is pointed at.
+ */
+@layer components {
+  .singles-head {
+    display: grid;
+    gap: 0.75rem;
+  }
+
+  .singles-box {
+    margin-top: 2rem;
+    border-block: 1px solid var(--color-line-strong);
+    padding: 1.25rem 0 1rem;
+  }
+
+  .singles-box ol {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(7.5rem, 1fr);
+    gap: 1.25rem;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    padding-bottom: 0.5rem;
+  }
+
+  .box-single {
+    display: grid;
+    gap: 0.375rem;
+    scroll-snap-align: start;
+  }
+
+  .seven {
+    position: relative;
+    display: block;
+    aspect-ratio: 1;
+    isolation: isolate;
+  }
+
+  .seven::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background: var(--paper);
+    mask: radial-gradient(circle at 50% 50%, transparent 17.5%, #000 18%);
+  }
+
+  .seven::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    box-shadow: inset 0 0 0 1px var(--color-line);
+    pointer-events: none;
+  }
+
+  .seven-disc {
+    position: absolute;
+    inset: 3%;
+    width: 94%;
+    height: 94%;
+    transition:
+      translate 420ms var(--ease-out),
+      rotate 900ms var(--ease-out);
+  }
+
+  .seven-hole {
+    position: absolute;
+    inset: 32%;
+    z-index: 2;
+    border-radius: 50%;
+    box-shadow: 0 0 0 1px rgb(0 0 0 / 0.18);
+  }
+
+  .seven-print {
+    position: absolute;
+    inset: auto 7% 6% 7%;
+    z-index: 2;
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
+    color: var(--paper-ink);
+    font-size: var(--text-sm);
+  }
+
+  .seven-print .mono {
+    color: inherit;
+    opacity: 0.7;
+  }
+
+  .singles {
+    margin-top: 1rem;
+  }
+
+  .single {
+    display: grid;
+    gap: 2rem 4rem;
+    scroll-margin-top: 1.5rem;
+    padding: clamp(2.5rem, 2rem + 2vw, 4rem) 0;
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  .single-sleeve {
+    max-width: 26rem;
+    padding-right: 18%;
+  }
+
+  .seven-large .seven-disc {
+    translate: 16% 0;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    [data-motion="on"] .single:hover .seven-large .seven-disc {
+      translate: 30% 0;
+      rotate: 40deg;
+    }
+
+    [data-motion="on"] .box-single:hover .seven-disc {
+      translate: 12% 0;
+    }
+  }
+
+  .single-side {
+    display: grid;
+    grid-template-columns: 2rem minmax(0, 1fr);
+    gap: 1rem;
+    margin-top: 1.5rem;
+    border-top: 1px solid var(--color-line-strong);
+    padding-top: 1rem;
+  }
+
+  .single-side-mark {
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    border: 1px solid var(--color-line-strong);
+    color: var(--color-ink);
+  }
+
+  .single-highlights {
+    display: grid;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+  }
+
+  .single-highlights li {
+    display: grid;
+    grid-template-columns: 2rem minmax(0, 1fr);
+    gap: 0.5rem;
+    line-height: 1.45;
+  }
+
+  .single-print {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+    gap: 0.75rem 1.5rem;
+    margin-top: 1.5rem;
+    border-top: 1px dashed var(--color-line-strong);
+    padding-top: 1rem;
+    font-size: var(--text-sm);
+  }
+
+  .single-print dd {
+    margin-top: 0.125rem;
+  }
+
+  @media (width >= 64rem) {
+    .single {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    }
+
+    .single-sleeve {
+      position: sticky;
+      top: 2rem;
+      align-self: start;
+    }
+  }
+}
+
+/*
+ * Now playing (now): a jukebox's crown and its title strips, then the play
+ * log as a ledger. The strips are the printed card a jukebox holds behind
+ * glass: a button code and the title between two rules.
+ */
+@layer components {
+  .jukebox {
+    display: grid;
+    gap: 2rem;
+    padding: clamp(1.25rem, 1rem + 2vw, 3rem);
+    border-radius: clamp(1.5rem, 1rem + 4vw, 8rem)
+      clamp(1.5rem, 1rem + 4vw, 8rem) 0.5rem 0.5rem;
+    background: var(--color-raise);
+    box-shadow:
+      0 0 0 1px var(--color-line),
+      inset 0 0 0 0.5rem var(--color-ground),
+      inset 0 0 0 calc(0.5rem + 1px) var(--color-line-strong);
+  }
+
+  .jukebox-crown {
+    display: grid;
+    justify-items: center;
+    gap: 0.75rem;
+    padding-top: clamp(0.5rem, 0.2rem + 2vw, 2.5rem);
+    text-align: center;
+  }
+
+  .strips {
+    display: grid;
+    gap: 0.75rem 1.25rem;
+  }
+
+  .strip {
+    display: grid;
+    grid-template-columns: 3rem minmax(0, 1fr);
+    align-items: center;
+    gap: 1rem;
+    min-height: 4.5rem;
+    padding: 0.75rem 1rem;
+    background: #f6f4ee;
+    color: #161616;
+    border-block: 3px double #0e6b58;
+  }
+
+  .strip a {
+    color: inherit;
+  }
+
+  .strip-code {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 50%;
+    background: #161616;
+    color: #f6f4ee;
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+  }
+
+  .strip-title {
+    font-size: var(--text-lead);
+    line-height: 1.35;
+  }
+
+  .ledger {
+    margin-top: var(--spacing-section);
+  }
+
+  .ledger-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.5rem 1.5rem;
+    border-bottom: 2px solid var(--color-ink);
+    padding-bottom: 0.75rem;
+  }
+
+  .ledger-years {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1rem;
+    margin-left: auto;
+  }
+
+  .ledger-years a {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    color: var(--color-ink);
+  }
+
+  .ledger-year {
+    display: grid;
+    border-bottom: 1px solid var(--color-line-strong);
+  }
+
+  .ledger-year-title {
+    scroll-margin-top: 2rem;
+    padding-top: 1rem;
+    font-size: var(--text-h3);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ledger-row {
+    display: grid;
+    gap: 0.25rem 1.25rem;
+    padding: 0.875rem 0;
+    border-bottom: 1px solid var(--color-line);
+    line-height: 1.4;
+  }
+
+  .ledger-row:last-child {
+    border-bottom: 0;
+  }
+
+  @media (width >= 40rem) {
+    .strips {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .ledger-row {
+      grid-template-columns: 6rem minmax(0, 1fr) 7rem;
+      align-items: baseline;
+    }
+
+    .ledger-row > .mono:last-child {
+      text-align: right;
+    }
+  }
+
+  @media (width >= 64rem) {
+    .ledger-year {
+      grid-template-columns: 9rem minmax(0, 1fr);
+    }
+
+    .ledger-year-title {
+      position: sticky;
+      top: 1rem;
+      align-self: start;
+    }
+  }
+}
+
+/*
+ * Outtakes (lab): test pressings with white labels, and the booth, where a
+ * take runs behind the control-room glass.
+ */
+@layer components {
+  .pressings-head {
+    display: grid;
+    gap: 0.75rem;
+  }
+
+  .pressings {
+    display: grid;
+    gap: 3rem;
+    margin-top: 2.5rem;
+  }
+
+  .pressing-link {
+    display: grid;
+    gap: 1.5rem 3rem;
+    align-items: center;
+  }
+
+  .white-label {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: min(100%, 26rem);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: repeating-radial-gradient(
+      circle at 50% 50%,
+      #161616 0 1px,
+      #1d1d1d 1px 3px
+    );
+    box-shadow:
+      0 0 0 1px rgb(0 0 0 / 0.4),
+      0 24px 40px -24px rgb(0 0 0 / 0.6);
+    transition: rotate 900ms var(--ease-out);
+  }
+
+  .white-label-paper {
+    display: grid;
+    place-content: center;
+    gap: 0.25rem;
+    width: 38%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: #f4f2ec;
+    color: #161616;
+    text-align: center;
+  }
+
+  .white-label-stamp {
+    font-family: var(--font-mono);
+    font-size: 0.625rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #0e6b58;
+  }
+
+  .white-label-hand {
+    font-size: var(--text-sm);
+    line-height: 1.15;
+    rotate: -3deg;
+  }
+
+  .pressing-still {
+    display: block;
+    aspect-ratio: 16 / 10;
+    overflow: hidden;
+    background: var(--color-sunk);
+    padding: 0.375rem;
+    box-shadow: var(--shadow-lift);
+  }
+
+  .pressing-sheet {
+    display: grid;
+    gap: 0.625rem;
+  }
+
+  .pressing-title {
+    font-size: var(--text-h2);
+    line-height: var(--text-h2--line-height);
+    font-weight: 300;
+    letter-spacing: -0.03em;
+  }
+
+  .pressing-play {
+    color: var(--color-accent);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    [data-motion="on"] .pressing-link:hover .white-label {
+      rotate: 120deg;
+    }
+
+    .pressing-link:hover .pressing-title {
+      color: var(--color-accent);
+    }
+  }
+
+  @media (width >= 64rem) {
+    .pressing-link {
+      grid-template-columns: minmax(0, 4fr) minmax(0, 5fr) minmax(0, 4fr);
+    }
+  }
+
+  .booth {
+    display: grid;
+    gap: 2rem 3rem;
+  }
+
+  .booth-glass {
+    padding: clamp(0.75rem, 0.5rem + 1vw, 1.5rem);
+    border-radius: 0.75rem;
+    background: #161616;
+    box-shadow: 0 30px 60px -36px rgb(0 0 0 / 0.7);
+  }
+
+  .booth-plate {
+    --mono-ink: #b9b7b1;
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 0.75rem;
+  }
+
+  .booth-glass figcaption {
+    color: #a3a19c;
+  }
+
+  .take-sheet {
+    align-self: start;
+    padding: 1.5rem;
+    background: var(--color-raise);
+    box-shadow:
+      0 0 0 1px var(--color-line),
+      0 18px 30px -24px rgb(0 0 0 / 0.4);
+  }
+
+  .take-facts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+    margin-top: 1.5rem;
+    border-top: 1px solid var(--color-line-strong);
+    padding-top: 1rem;
+    font-size: var(--text-sm);
+  }
+
+  .takes-nav {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-top: 3rem;
+    border-top: 1px solid var(--color-line-strong);
+    padding-top: 0.5rem;
+  }
+
+  .takes-nav a {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+  }
+
+  @media (width >= 64rem) {
+    .booth {
+      grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
+    }
+
+    [data-motion="on"] .take-sheet {
+      rotate: 1deg;
+    }
+  }
+}
+
+/* The 404: an empty crate with only its divider standing in it. */
+@layer components {
+  .empty-desk {
+    display: grid;
+    gap: 2.5rem 4rem;
+    align-items: center;
+  }
+
+  .crate-empty {
+    max-width: 34rem;
+    width: 100%;
+  }
+
+  .empty-divider {
+    position: absolute;
+    bottom: 16%;
+    left: calc(50% - var(--s) / 2);
+    width: var(--s);
+    aspect-ratio: 1 / 0.8;
+    border: 1px solid var(--color-line-strong);
+    border-radius: 0 0.375rem 0 0;
+    background: var(--color-raise);
+    transform: translateZ(calc(var(--gap) * -2)) rotateX(6deg);
+    transform-origin: 50% 100%;
+  }
+
+  .empty-divider-tab {
+    position: absolute;
+    top: -2.25rem;
+    left: -1px;
+    padding: 0.5rem 1rem;
+    border: 1px solid var(--color-line-strong);
+    border-bottom: 0;
+    border-radius: 0.375rem 0.375rem 0 0;
+    background: var(--color-raise);
+    color: var(--color-ink);
+  }
+
+  .empty-pages {
+    display: grid;
+    border-top: 1px solid var(--color-line-strong);
+  }
+
+  .empty-pages a {
+    display: grid;
+    grid-template-columns: 2.5rem minmax(0, 1fr) auto;
+    align-items: center;
+    min-height: 3rem;
+    border-bottom: 1px solid var(--color-line);
+    font-size: var(--text-lead);
+    transition: color var(--duration-ui);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .empty-pages a:hover {
+      color: var(--color-accent);
+    }
+  }
+
+  @media (width >= 64rem) {
+    .empty-desk {
+      grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+    }
+  }
+}
+
+/*
+ * Correspondence (ask): the mail desk with its reply coupon, the mailbag of
+ * letters on their own sheets, the filing box of back issues, and one
+ * letter opened out of its envelope.
+ */
+@layer components {
+  .mail-desk {
+    display: grid;
+    gap: 3rem 4rem;
+  }
+
+  .coupon {
+    position: relative;
+    margin-top: 2rem;
+    padding: 1.5rem 1.25rem 1.25rem;
+    border: 1.5px dashed var(--color-line-strong);
+    background: var(--color-raise);
+  }
+
+  .coupon-cut {
+    position: absolute;
+    top: -0.625rem;
+    left: 1rem;
+    padding: 0 0.5rem;
+    background: var(--color-ground);
+  }
+
+  .how-letters {
+    margin-top: 2rem;
+    border-top: 1px solid var(--color-line-strong);
+    padding-top: 0.75rem;
+  }
+
+  .how-letters ol {
+    display: grid;
+    gap: 0.375rem;
+    margin-top: 0.5rem;
+    counter-reset: how;
+    font-size: var(--text-sm);
+    color: var(--color-soft);
+  }
+
+  .how-letters li {
+    counter-increment: how;
+  }
+
+  .how-letters li::before {
+    content: counter(how) ". ";
+    font-family: var(--font-mono);
+    color: var(--color-ink);
+  }
+
+  .mail-bag-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    margin-bottom: 1.5rem;
+    border-bottom: 2px solid var(--color-ink);
+    padding-bottom: 0.5rem;
+    font-size: var(--text-h3);
+  }
+
+  .mailbag {
+    display: grid;
+    gap: 1.75rem;
+  }
+
+  .letter {
+    padding: clamp(1.25rem, 1rem + 1vw, 2rem);
+    background: var(--color-raise);
+    box-shadow:
+      0 0 0 1px var(--color-line),
+      0 16px 28px -22px rgb(0 0 0 / 0.45);
+  }
+
+  [data-motion="on"] .letter:nth-child(odd) {
+    rotate: -0.35deg;
+  }
+
+  [data-motion="on"] .letter:nth-child(even) {
+    rotate: 0.3deg;
+  }
+
+  .box-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 0.75rem 1.5rem;
+  }
+
+  .box-tabs ol {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 0.25rem;
+  }
+
+  .box-tab {
+    display: grid;
+    place-items: center;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    padding: 0 0.875rem;
+    border: 1px solid var(--color-line-strong);
+    border-bottom: 0;
+    border-radius: 0.375rem 0.375rem 0 0;
+    background: var(--color-sunk);
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    transition:
+      background-color var(--duration-ui),
+      translate var(--duration-ui) var(--ease-out);
+  }
+
+  .box-tab[aria-current="page"] {
+    min-height: 3.25rem;
+    background: var(--color-raise);
+    color: var(--color-accent);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .box-tab:not([aria-current]):hover {
+      background: var(--color-raise);
+    }
+  }
+
+  .file-head {
+    display: grid;
+    gap: 0.75rem;
+  }
+
+  .file-tabs {
+    margin-top: 2rem;
+  }
+
+  .file-box {
+    padding: clamp(1rem, 0.75rem + 1vw, 2rem);
+    border: 1px solid var(--color-line-strong);
+    background: var(--color-sunk);
+  }
+
+  .file-box .mailbag {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
+    align-items: start;
+  }
+
+  .envelope {
+    position: relative;
+    margin-top: 1rem;
+    padding: clamp(1.5rem, 1rem + 2vw, 3rem);
+    padding-top: clamp(4.5rem, 3rem + 4vw, 7rem);
+    background: var(--color-raise);
+    box-shadow:
+      0 0 0 1px var(--color-line),
+      0 28px 50px -34px rgb(0 0 0 / 0.55);
+    overflow: hidden;
+  }
+
+  .envelope-flap {
+    position: absolute;
+    inset: 0 0 auto;
+    height: clamp(3.5rem, 2.5rem + 4vw, 6rem);
+    background: var(--color-sunk);
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
+  }
+
+  .postmark {
+    position: absolute;
+    top: 1rem;
+    right: 1rem;
+    display: grid;
+    place-items: center;
+    width: 5.5rem;
+    height: 5.5rem;
+    border: 1.5px solid var(--color-accent);
+    border-radius: 50%;
+    color: var(--color-accent);
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    line-height: 1.2;
+    text-align: center;
+    rotate: 12deg;
+    align-content: center;
+  }
+
+  .envelope-sheet {
+    margin-top: 2rem;
+    border-top: 1px solid var(--color-line-strong);
+    padding-top: 1.5rem;
+  }
+
+  @media (width >= 64rem) {
+    .mail-desk {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    }
+  }
+}
+
+/* The front page's sides, headed like a label. */
+@layer components {
+  .side-band {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 0.75rem 1.25rem;
+    border-bottom: 1px solid var(--color-line-strong);
+    padding-bottom: 1rem;
+  }
+
+  .side-band-disc {
+    display: grid;
+    place-items: center;
+    width: 3.25rem;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: radial-gradient(
+      circle,
+      var(--color-ink) 0 7%,
+      var(--color-raise) 7.5% 62%,
+      var(--color-ink) 63%
+    );
+    box-shadow: 0 0 0 1px var(--color-line-strong);
+    font-family: var(--font-mono);
+    font-size: var(--text-micro);
+  }
+
+  .side-band-disc span {
+    translate: 0 -0.7rem;
+  }
+
+  .side-band-action {
+    grid-column: 1 / -1;
+  }
+
+  @media (width >= 40rem) {
+    .side-band {
+      grid-template-columns: auto minmax(0, 1fr) auto;
+    }
+
+    .side-band-action {
+      grid-column: auto;
+    }
   }
 }
 
@@ -359,6 +2316,15 @@
     padding: 0;
     box-shadow: none;
     background: none;
+  }
+
+  .one-sheet-stamp,
+  .gatefold-cover {
+    display: none !important;
+  }
+
+  .one-sheet {
+    rotate: none !important;
   }
 
   .one-sheet,

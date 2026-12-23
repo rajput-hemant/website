@@ -5,9 +5,7 @@ import { ModerationStrip } from "@/flavors/runout/components/ask/moderation-stri
 import { Pagination } from "@/flavors/runout/components/ask/pagination";
 import { PendingThreads } from "@/flavors/runout/components/ask/pending";
 import { Page } from "@/flavors/runout/components/site/page";
-import { Container } from "@/flavors/runout/components/ui/container";
-import { PageHeader } from "@/flavors/runout/components/ui/page-header";
-import { SectionHead } from "@/flavors/runout/components/ui/section-head";
+import { labelName } from "@/flavors/runout/lib/release";
 
 import { loadAskList } from "@/lib/ask/pages/load";
 import { askMetadata } from "@/lib/ask/pages/metadata";
@@ -24,7 +22,11 @@ export function generateMetadata(): Promise<Metadata> {
   });
 }
 
-/** Correspondence: letters to the label, each answered under it, newest first. */
+/**
+ * Correspondence: the label's mail desk. On the left, the reply coupon you
+ * fill in and how letters are handled; on the right, the mailbag, each
+ * letter on its own sheet with its answers under it.
+ */
 export default async function AskPage() {
   const site = await getSiteIdentity();
   const { items, total, pageCount } = await loadAskList(1);
@@ -32,76 +34,66 @@ export default async function AskPage() {
   return (
     <Page>
       <OwnerProvider>
-        <PageHeader
-          number={6}
-          kicker="Ask"
-          title="Correspondence"
-          lede="Curious about something I built, how I work, or anything else? Write to the label, or answer a letter already here."
-          meta={[
-            { label: "Letters", value: String(total) },
-            {
-              label: "Feed",
-              value: (
-                <a
-                  href="/ask/feed.xml"
-                  className="underline decoration-accent underline-offset-[0.24em]"
-                >
-                  RSS
-                </a>
-              ),
-            },
-          ]}
-        />
+        <div className="mx-auto w-full max-w-[96rem] px-gutter pt-[clamp(1.5rem,1rem+2vw,3rem)]">
+          <div className="mail-desk">
+            <div className="mail-side">
+              <p className="mono">
+                <span className="text-ink">{labelName(site.initials)}</span> ·
+                Mail desk
+              </p>
+              <h1 className="mt-4 text-h2">Correspondence</h1>
+              <p className="mt-4 max-w-[36ch] text-soft">
+                Curious about something I built, how I work, or anything else?
+                Write to the label, or answer a letter already here.
+              </p>
 
-        <Container
-          as="section"
-          id="start"
-          aria-label="Ask a question"
-          className="mt-[clamp(3rem,2rem+3vw,5rem)] scroll-mt-8"
-        >
-          <div className="grid gap-8 lg:grid-cols-12 lg:items-start">
-            <Composer
-              handle={site.handle}
-              label="Ask a question"
-              placeholder="Write your letter…"
-              expandedPlaceholder="A question, a thought, or just hello."
-              collapsible
-              className="lg:col-span-8"
-            />
-            <aside
-              aria-labelledby="how-heading"
-              className="border-t border-line-strong pt-4 lg:col-span-4"
-            >
-              <h2 id="how-heading" className="mono">
-                How letters work
+              <section
+                id="start"
+                aria-label="Ask a question"
+                className="coupon scroll-mt-8"
+              >
+                <p aria-hidden className="coupon-cut mono">
+                  ✂ Cut along the line
+                </p>
+                <Composer
+                  handle={site.handle}
+                  label="Ask a question"
+                  placeholder="Write your letter…"
+                  expandedPlaceholder="A question, a thought, or just hello."
+                  collapsible
+                />
+              </section>
+              <ModerationStrip className="mt-6" />
+
+              <section aria-labelledby="how-heading" className="how-letters">
+                <h2 id="how-heading" className="mono">
+                  How letters work
+                </h2>
+                <ol>
+                  <li>Every letter is read by hand before it appears.</li>
+                  <li>I answer myself, under the same letter.</li>
+                  <li>Once approved, a letter and its replies are public.</li>
+                </ol>
+                <p className="mt-3 mono">
+                  {total} {total === 1 ? "letter" : "letters"} ·{" "}
+                  <a href="/ask/feed.xml" className="text-accent">
+                    RSS feed
+                  </a>
+                </p>
+              </section>
+            </div>
+
+            <section aria-labelledby="bag-heading" className="min-w-0">
+              <h2 id="bag-heading" className="mail-bag-head">
+                <span>The mailbag</span>
+                <span className="mono">Latest letters first</span>
               </h2>
-              <ol className="mt-3 grid gap-2 text-sm leading-snug text-soft">
-                <li>1. Every letter is read by hand before it appears.</li>
-                <li>2. I answer myself, under the same letter.</li>
-                <li>3. Once approved, a letter and its replies are public.</li>
-              </ol>
-            </aside>
+              <PendingThreads publishedSlugs={items.map((item) => item.slug)} />
+              <Feed threads={items} startNumber={total} />
+              <Pagination page={1} pageCount={pageCount} className="mt-10" />
+            </section>
           </div>
-          <ModerationStrip className="mt-8" />
-        </Container>
-
-        <Container
-          as="section"
-          aria-labelledby="requests-heading"
-          className="mt-section"
-        >
-          <SectionHead
-            id="requests-heading"
-            kicker="Received"
-            title="Latest letters"
-            aside={total > 0 ? `${total} letters` : undefined}
-          />
-          <div className="mt-8">
-            <PendingThreads publishedSlugs={items.map((item) => item.slug)} />
-            <Feed threads={items} startNumber={total} />
-            <Pagination page={1} pageCount={pageCount} className="mt-10" />
-          </div>
-        </Container>
+        </div>
       </OwnerProvider>
     </Page>
   );

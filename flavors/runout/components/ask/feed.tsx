@@ -3,7 +3,10 @@ import type { Question } from "@/lib/data/types";
 import { letterLabel } from "./labels";
 import { Thread } from "./thread";
 
-/** Published threads, latest activity first. Numbers count down from `startNumber`, so they never shift. */
+/**
+ * Published threads, latest activity first, each set as a letter on its
+ * own sheet. Numbers count down from `startNumber`, so they never shift.
+ */
 export function Feed({
   threads,
   startNumber,
@@ -31,9 +34,9 @@ export function Feed({
     );
   }
   return (
-    <ol className="grid gap-10">
+    <ol className="mailbag">
       {threads.map((thread, i) => (
-        <li key={thread.id} className="border-t border-line-strong pt-6 pb-4">
+        <li key={thread.id} className="letter">
           <Thread thread={thread} label={letterLabel(startNumber - i)} />
         </li>
       ))}

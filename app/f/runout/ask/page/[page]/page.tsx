@@ -4,8 +4,6 @@ import { notFound } from "next/navigation";
 import { Feed } from "@/flavors/runout/components/ask/feed";
 import { Pagination } from "@/flavors/runout/components/ask/pagination";
 import { Page } from "@/flavors/runout/components/site/page";
-import { Container } from "@/flavors/runout/components/ui/container";
-import { PageHeader } from "@/flavors/runout/components/ui/page-header";
 
 import {
   askListMetadata,
@@ -29,6 +27,11 @@ export async function generateMetadata({
   return askListMetadata((await params).page);
 }
 
+/**
+ * The back issues: older letters filed in numbered boxes. The box tabs run
+ * across the top, the open one standing up, and the letters lie two to a
+ * row like a drawer of filed mail.
+ */
 export default async function AskListPage({
   params,
 }: PageProps<"/f/runout/ask/page/[page]">) {
@@ -36,35 +39,36 @@ export default async function AskListPage({
   if (!resolved) notFound();
   const { page, pageCount } = resolved;
   const { items, total } = await loadAskList(page);
+  const first = total - (page - 1) * ASK_PAGE_SIZE;
+  const last = Math.max(1, first - items.length + 1);
 
   return (
     <Page>
       <OwnerProvider>
-        <PageHeader
-          number={6}
-          kicker="Correspondence"
-          title="Earlier letters"
-          lede={
-            <>
-              Older threads, latest activity first. Something to say?{" "}
-              <Link
-                href="/ask"
-                className="underline decoration-accent underline-offset-[0.24em]"
-              >
+        <div className="mx-auto w-full max-w-[96rem] px-gutter pt-[clamp(1.5rem,1rem+2vw,3rem)]">
+          <header className="file-head">
+            <p className="mono">
+              <Link href="/ask" className="text-accent">
+                Correspondence
+              </Link>{" "}
+              / Back issues
+            </p>
+            <h1 className="text-title">
+              Box {page} <span className="text-soft">of {pageCount}</span>
+            </h1>
+            <p className="mono">
+              Letters {String(first).padStart(3, "0")} to{" "}
+              {String(last).padStart(3, "0")}, latest activity first.{" "}
+              <Link href="/ask#start" className="text-accent">
                 Write a letter
               </Link>
-              .
-            </>
-          }
-          meta={[{ label: "Page", value: `${page} of ${pageCount}` }]}
-        />
-        <Container className="mt-12">
-          <Feed
-            threads={items}
-            startNumber={total - (page - 1) * ASK_PAGE_SIZE}
-          />
-          <Pagination page={page} pageCount={pageCount} className="mt-10" />
-        </Container>
+            </p>
+          </header>
+          <Pagination page={page} pageCount={pageCount} className="file-tabs" />
+          <div className="file-box">
+            <Feed threads={items} startNumber={first} />
+          </div>
+        </div>
       </OwnerProvider>
     </Page>
   );

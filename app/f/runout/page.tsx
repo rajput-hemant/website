@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { SleeveCard } from "@/flavors/runout/components/catalogue/sleeve-card";
 import { Disc } from "@/flavors/runout/components/discography/disc";
+import { SideBand } from "@/flavors/runout/components/home/side-band";
 import { Page } from "@/flavors/runout/components/site/page";
 import { Stage } from "@/flavors/runout/components/stage/stage";
 import { Container } from "@/flavors/runout/components/ui/container";
@@ -9,7 +10,6 @@ import {
   actionLinkClass,
   linkClass,
 } from "@/flavors/runout/components/ui/link-class";
-import { SectionHead } from "@/flavors/runout/components/ui/section-head";
 import { boardOf, getCatalogue } from "@/flavors/runout/lib/catalogue";
 import { roleYears, yearsSpan } from "@/flavors/runout/lib/release";
 
@@ -98,9 +98,9 @@ export default async function HomePage() {
         aria-labelledby="new-heading"
         className="mt-section"
       >
-        <SectionHead
+        <SideBand
           id="new-heading"
-          kicker="Side one"
+          side="A"
           title="New releases"
           action={
             <Link href="/projects" className={actionLinkClass}>
@@ -126,13 +126,13 @@ export default async function HomePage() {
           aria-labelledby="disc-heading"
           className="mt-section"
         >
-          <SectionHead
+          <SideBand
             id="disc-heading"
-            kicker="Side two"
-            title="Discography"
+            side="B"
+            title="Singles"
             action={
               <Link href="/work" className={actionLinkClass}>
-                Every session
+                Every single
               </Link>
             }
           />

@@ -1,9 +1,6 @@
 import type { Metadata } from "next";
 import { Page } from "@/flavors/runout/components/site/page";
-import { Container } from "@/flavors/runout/components/ui/container";
 import { linkClass } from "@/flavors/runout/components/ui/link-class";
-import { PageHeader } from "@/flavors/runout/components/ui/page-header";
-import { SectionHead } from "@/flavors/runout/components/ui/section-head";
 
 import { sitePage } from "@/content/site";
 import { getChangelog, getNow } from "@/lib/data";
@@ -19,101 +16,88 @@ export function generateMetadata(): Promise<Metadata> {
   return pageMetadata(page);
 }
 
-/** Now playing: what is on the turntable now, then the dated log of everything since, by year. */
+const ROWS = ["A", "B", "C", "D", "E", "F", "G", "H"];
+
+/**
+ * Now playing, as a jukebox: what is on now is the selection, one title
+ * strip each with its button code; below the glass, the play log, every
+ * dated entry by year, as the machine's ledger.
+ */
 export default async function NowPage() {
   const [now, changelog] = await Promise.all([getNow(), getChangelog()]);
   const years = groupByYear(changelog);
 
   return (
     <Page>
-      <PageHeader
-        number={5}
-        kicker="Now"
-        title="Now playing"
-        lede={page.description}
-        meta={[
-          { label: "Updated", value: formatDate(now.updatedAt) },
-          { label: "Log entries", value: String(changelog.length) },
-        ]}
-      />
+      <div className="mx-auto w-full max-w-[96rem] px-gutter pt-[clamp(1.5rem,1rem+2vw,3rem)]">
+        <section aria-labelledby="now-heading" className="jukebox">
+          <div className="jukebox-crown">
+            <p className="mono">
+              Selection updated{" "}
+              <time dateTime={now.updatedAt}>{formatDate(now.updatedAt)}</time>
+            </p>
+            <h1 id="now-heading" className="text-title">
+              Now playing
+            </h1>
+            <p className="max-w-[40ch] text-soft">{page.description}</p>
+          </div>
+          <ol className="strips">
+            {now.items.map((item, i) => (
+              <li key={item.text} className="strip">
+                <span aria-hidden className="strip-code">
+                  {ROWS[Math.floor(i / 2) % ROWS.length]}
+                  {(i % 2) + 1}
+                </span>
+                <p className="strip-title">
+                  {item.link ? (
+                    <a {...hrefProps(item.link)} className={linkClass}>
+                      {item.text}
+                    </a>
+                  ) : (
+                    item.text
+                  )}
+                </p>
+              </li>
+            ))}
+          </ol>
+        </section>
 
-      <Container
-        as="section"
-        aria-labelledby="line-heading"
-        className="mt-section"
-      >
-        <SectionHead
-          id="line-heading"
-          kicker="On the turntable"
-          title="This season"
-        />
-        <ol className="mt-8 grid gap-x-10 sm:grid-cols-2">
-          {now.items.map((item, i) => (
-            <li
-              key={item.text}
-              className="grid grid-cols-[3rem_minmax(0,1fr)] items-baseline gap-3 border-b border-line py-5"
-            >
-              <span aria-hidden className="mono">
-                {String(i + 1).padStart(2, "0")}
-              </span>
-              <p className="text-lead">
-                {item.link ? (
-                  <a {...hrefProps(item.link)} className={linkClass}>
-                    {item.text}
-                  </a>
-                ) : (
-                  item.text
-                )}
-              </p>
-            </li>
-          ))}
-        </ol>
-      </Container>
-
-      <Container
-        as="section"
-        id="log"
-        aria-labelledby="log-heading"
-        className="mt-section scroll-mt-8"
-      >
-        <SectionHead
-          id="log-heading"
-          kicker="Every dated entry, by year"
-          title="Log"
-          action={
-            <nav aria-label="Years" className="flex flex-wrap gap-x-4">
+        <section
+          id="log"
+          aria-labelledby="log-heading"
+          className="ledger scroll-mt-8"
+        >
+          <div className="ledger-head">
+            <h2 id="log-heading" className="text-h2">
+              Play log
+            </h2>
+            <p className="mono">
+              {changelog.length} {changelog.length === 1 ? "entry" : "entries"}
+            </p>
+            <nav aria-label="Years in the log" className="ledger-years">
               {years.map((year) => (
-                <a
-                  key={year.year}
-                  href={`#log-${year.year}`}
-                  className={`inline-flex min-h-11 items-center mono ${linkClass}`}
-                >
+                <a key={year.year} href={`#log-${year.year}`} className="mono">
                   {year.year}
                 </a>
               ))}
             </nav>
-          }
-        />
-        <div data-scene-section>
+          </div>
           {years.map((year) => (
             <section
               key={year.year}
               aria-labelledby={`log-${year.year}`}
-              className="grid gap-x-6 border-b border-line-strong md:grid-cols-[8rem_minmax(0,1fr)]"
+              className="ledger-year"
             >
-              <h3 id={`log-${year.year}`} className="scroll-mt-8 pt-4 text-h3">
+              <h3 id={`log-${year.year}`} className="ledger-year-title">
                 {year.year}
               </h3>
               <ol>
                 {year.entries.map((entry) => (
-                  <li
-                    key={entry.id}
-                    className="grid gap-x-5 gap-y-1 border-b border-line py-4 last:border-b-0 sm:grid-cols-[6rem_minmax(0,1fr)_7rem] sm:items-baseline"
-                  >
+                  <li key={entry.id} className="ledger-row">
                     <time dateTime={entry.date} className="mono">
                       {formatShortDate(entry.date)}
                     </time>
-                    <p className="leading-snug">
+                    <p>
                       {entry.link ? (
                         <a {...hrefProps(entry.link)} className={linkClass}>
                           {entry.text}
@@ -122,7 +106,7 @@ export default async function NowPage() {
                         entry.text
                       )}
                     </p>
-                    <span className="mono sm:text-right">
+                    <span className="mono">
                       {updateCategoryLabels[entry.category]}
                     </span>
                   </li>
@@ -130,8 +114,8 @@ export default async function NowPage() {
               </ol>
             </section>
           ))}
-        </div>
-      </Container>
+        </section>
+      </div>
     </Page>
   );
 }

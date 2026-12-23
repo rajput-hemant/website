@@ -7,9 +7,7 @@ import {
 } from "@/flavors/runout/components/ask/labels";
 import { Thread } from "@/flavors/runout/components/ask/thread";
 import { Page } from "@/flavors/runout/components/site/page";
-import { Container } from "@/flavors/runout/components/ui/container";
-import { actionLinkClass } from "@/flavors/runout/components/ui/link-class";
-import { PageHeader } from "@/flavors/runout/components/ui/page-header";
+import { imprint } from "@/flavors/runout/lib/release";
 
 import { questionMetadata, questionStaticParams } from "@/lib/ask/pages/load";
 import { getSiteIdentity } from "@/lib/data";
@@ -37,6 +35,11 @@ export async function generateMetadata({
 const repliesLabel = (count: number) =>
   count === 0 ? "No replies yet" : count === 1 ? "1 reply" : `${count} replies`;
 
+/**
+ * One letter, opened on the desk: the envelope's flap and postmark above
+ * the sheet, the letter and every answer on it, and the way back to the
+ * mailbag below.
+ */
 export default async function QuestionPage({
   params,
 }: PageProps<"/f/runout/ask/[slug]">) {
@@ -47,43 +50,49 @@ export default async function QuestionPage({
   const questions = await getAllPublishedQuestions();
   const index = questions.findIndex((entry) => entry.slug === question.slug);
   const label = letterLabel(questions.length - (index === -1 ? 0 : index));
+  const from =
+    question.by === "owner"
+      ? `A note from ${site.name}`
+      : `A letter from ${visitorName(question.authorName)}`;
 
   return (
     <Page>
       <OwnerProvider>
-        <PageHeader
-          number={6}
-          kicker={label}
-          title={
-            question.by === "owner"
-              ? `A note from ${site.handle}`
-              : `A letter from ${visitorName(question.authorName)}`
-          }
-          meta={[
-            {
-              label: "Asked",
-              value: (
+        <div className="mx-auto w-full max-w-[52rem] px-gutter pt-[clamp(1.5rem,1rem+2vw,3rem)]">
+          <div className="envelope">
+            <div aria-hidden className="envelope-flap" />
+            <div className="postmark" aria-hidden>
+              <span>{imprint(site.initials)}</span>
+              <span>{label}</span>
+            </div>
+            <header className="envelope-head">
+              <p className="mono">
+                <Link href="/ask" className="text-accent">
+                  Correspondence
+                </Link>{" "}
+                / {label}
+              </p>
+              <h1 className="mt-3 text-h2">{from}</h1>
+              <p className="mt-2 mono">
                 <time dateTime={question.submittedAt}>
                   {formatTimestamp(question.submittedAt)}
-                </time>
-              ),
-            },
-            { label: "Replies", value: repliesLabel(question.replies.length) },
-          ]}
-        />
-        <Container className="mt-12 max-w-[64rem]">
-          <div className="border-t border-line-strong pt-6">
-            <Thread thread={question} label={label} standalone />
+                </time>{" "}
+                · {repliesLabel(question.replies.length)}
+              </p>
+            </header>
+            <div className="envelope-sheet">
+              <Thread thread={question} label={label} standalone />
+            </div>
           </div>
-          <footer className="mt-16 flex flex-wrap items-center justify-between gap-4 border-t border-line-strong pt-5">
-            <Link href="/ask" className={actionLinkClass}>
-              <span aria-hidden>← </span>Every letter
+          <footer className="takes-nav">
+            <Link href="/ask" className="mono text-accent">
+              <span aria-hidden>←</span> The mailbag
             </Link>
-            <Link href="/ask#start" className={actionLinkClass}>
+            <Link href="/ask#start" className="mono text-accent">
               Write another letter
             </Link>
           </footer>
-        </Container>
+        </div>
       </OwnerProvider>
     </Page>
   );
