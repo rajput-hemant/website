@@ -93,22 +93,13 @@ export default async function ProjectPage({ params }: Props) {
     <Page>
       <article
         aria-labelledby="entry-title"
-        className="mx-auto grid max-w-[96rem] gap-x-14 gap-y-12 px-gutter pt-[clamp(1.5rem,1rem+2.5vw,3.5rem)] lg:grid-cols-12"
+        className="eq-entry-page mx-auto grid max-w-[96rem] gap-x-14 gap-y-10 px-gutter pt-[clamp(1.5rem,1rem+2.5vw,3.5rem)] lg:grid-cols-12 lg:gap-y-10"
       >
-        <div className="min-w-0 lg:sticky lg:top-6 lg:col-span-5 lg:self-start">
-          <HungAlone
-            source={{ ...source, year: element.year }}
-            newest={c.last}
-            tools={tools}
-            lines={lines}
-            picture={drawing(model)}
-            placed={placed}
-            aspect={ALONE_ASPECT}
-            className="mx-auto max-w-[min(100%,calc((100svh-4rem)*0.8))]"
-          />
-        </div>
-
-        <div className="min-w-0 lg:col-span-6 lg:col-start-7">
+        {/*
+         * The entry's heading comes first, so a phone opens on the title;
+         * from lg it sits beside the sheet, which spans both rows.
+         */}
+        <header className="min-w-0 lg:col-span-6 lg:col-start-7 lg:row-start-1">
           <p className="label">
             Cat. {figureOf(index)} · {c.elements.length} in the collection
           </p>
@@ -122,8 +113,23 @@ export default async function ProjectPage({ params }: Props) {
           <p className="mt-6 max-w-[38ch] text-lead text-soft">
             {project.tagline}
           </p>
+        </header>
 
-          <dl className="eq-entry mt-10">
+        <div className="eq-entry-sheet min-w-0 lg:sticky lg:top-6 lg:col-span-5 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:self-start">
+          <HungAlone
+            source={{ ...source, year: element.year }}
+            newest={c.last}
+            tools={tools}
+            lines={lines}
+            picture={drawing(model)}
+            placed={placed}
+            aspect={ALONE_ASPECT}
+            className="mx-auto max-w-[min(100%,calc((100svh-4rem)*0.8))]"
+          />
+        </div>
+
+        <div className="eq-entry-body min-w-0 lg:col-span-6 lg:col-start-7 lg:row-start-2">
+          <dl className="eq-entry">
             <dt>Medium</dt>
             <dd>
               <span className="inline-flex items-center gap-2.5">
@@ -221,6 +227,7 @@ export default async function ProjectPage({ params }: Props) {
 
       <nav
         aria-label="Neighbouring elements"
+        data-print="hide"
         className="mx-auto mt-section max-w-[96rem] px-gutter"
       >
         <div className="eq-neighbours">

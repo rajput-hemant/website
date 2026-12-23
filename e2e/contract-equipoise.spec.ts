@@ -85,6 +85,46 @@ test.describe("equipoise: the mobile", () => {
     ).toBeVisible();
   });
 
+  test("every sheet on the index is labelled, in the layout on screen", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/projects");
+    const visible = page.locator(".eq-hall .eq-tag:visible");
+    await expect(visible).toHaveCount(projects.length);
+  });
+
+  test("the register hangs as a mobile too, one sheet a role", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/work");
+    const roles = await page
+      .getByRole("list", { name: "Every role, newest first" })
+      .getByRole("article")
+      .count();
+    const frame = page.locator('[data-scene-route="work"]');
+    await expect(frame.locator("[data-scene-poster]")).toBeAttached();
+    // Each role card names the sheet it hangs as.
+    await expect(
+      page.locator(".eq-register > li[data-scene-item]")
+    ).toHaveCount(roles);
+  });
+
+  test("print leaves the skip link and the weights off the paper", async ({
+    page,
+  }) => {
+    test.skip(first === undefined, "needs a project with tools");
+    if (!first) return;
+    await gotoSettled(page, `/projects/${first.slug}`);
+    await page.emulateMedia({ media: "print" });
+    await expect(
+      page.getByRole("link", { name: "Skip to content" })
+    ).toBeHidden();
+    await expect(page.getByRole("group", { name: /Weights/ })).toBeHidden();
+    await expect(
+      page.getByRole("heading", { level: 1, name: first.name })
+    ).toBeVisible();
+  });
+
   test("a missing page hangs every page from one rod", async ({ page }) => {
     const response = await page.goto("/no-such-page");
     expect(response?.status()).toBe(404);

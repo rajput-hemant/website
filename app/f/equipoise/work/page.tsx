@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { MobileFrame } from "@/flavors/equipoise/components/mobile/mobile-frame";
 import { Page } from "@/flavors/equipoise/components/site/page";
 import { ExternalLink } from "@/flavors/equipoise/components/ui/external-link";
 import { linkClass } from "@/flavors/equipoise/components/ui/link-class";
 import { RichText } from "@/flavors/equipoise/components/ui/rich-text";
-import { plural } from "@/flavors/equipoise/lib/collection";
+import { capital, plural } from "@/flavors/equipoise/lib/collection";
+import { elementItem } from "@/flavors/equipoise/lib/mobile/board";
+import { roleSources } from "@/flavors/equipoise/lib/mobile/roles";
 import { hangRegister } from "@/flavors/equipoise/lib/register";
 import { cssVars } from "@/flavors/equipoise/lib/utils";
 
@@ -21,6 +24,9 @@ export function generateMetadata(): Promise<Metadata> {
 }
 
 const pct = (n: number) => `${n.toFixed(2)}%`;
+
+/** The register's frame: square on phones, a little wide beside the heading. */
+const REGISTER_FRAMES = [1, 1.3];
 
 /**
  * The hung register: every role on one cascade, newest at the top. Each
@@ -43,22 +49,28 @@ export default async function WorkPage() {
     reach: 42,
   });
   const first = experience.at(-1);
+  // The register hung as a mobile too: one sheet a role, oldest first.
+  const sources = roleSources(
+    experience,
+    `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}`
+  );
+  const sheetOf = new Map(sources.map((source, n) => [source.slug, n]));
   const current = experience.filter((role) => !role.endDate).length;
 
   return (
     <Page>
       <div className="mx-auto max-w-[96rem] px-gutter">
-        <header className="grid gap-x-12 gap-y-6 pt-[clamp(2rem,1.5rem+2.5vw,4.5rem)] lg:grid-cols-12">
-          <div className="lg:col-span-6">
+        <header className="grid gap-x-12 gap-y-6 pt-[clamp(2rem,1.5rem+2.5vw,4.5rem)] lg:grid-cols-12 lg:grid-rows-[auto_1fr]">
+          <div className="lg:col-span-5 lg:col-start-1 lg:row-start-1">
             <p className="label">Chronology · the hung register</p>
             <h1 className="mt-5 text-title">Experience</h1>
           </div>
-          <div className="self-end lg:col-span-5 lg:col-start-8">
+          <div className="lg:col-span-5 lg:col-start-1 lg:row-start-2">
             <p className="max-w-[40ch] text-lead text-soft">
               {page.description}
             </p>
-            <p className="mt-4 caption text-soft">
-              {plural(experience.length, "role")}
+            <p className="mt-4 max-w-[46ch] caption text-soft">
+              {capital(plural(experience.length, "role"))}
               {first ? ` since ${formatMonthYear(first.startDate)}` : ""}
               {current > 0
                 ? `, ${plural(current, "still running", "still running")}`
@@ -67,6 +79,24 @@ export default async function WorkPage() {
               in months.
             </p>
           </div>
+          {experience.length > 0 ? (
+            <figure className="min-w-0 max-lg:-mx-gutter lg:col-span-7 lg:col-start-6 lg:row-span-2 lg:row-start-1">
+              <MobileFrame
+                sources={sources}
+                route="work"
+                aspects={REGISTER_FRAMES}
+                className="eq-register-frame"
+              />
+              <figcaption className="mt-3 max-w-[60ch] text-sm text-soft max-lg:px-gutter">
+                <span className="caption text-ink">
+                  The same career, hung in steel.
+                </span>{" "}
+                One sheet a role, its area its length; red while it runs, blue
+                full-time, yellow part-time, contract or freelance. Push one, or
+                choose one to find its card below.
+              </figcaption>
+            </figure>
+          ) : null}
         </header>
 
         {experience.length === 0 ? (
@@ -82,10 +112,14 @@ export default async function WorkPage() {
               const w = wide[i];
               if (!w) return null;
               const last = i === experience.length - 1;
+              const sheet = sheetOf.get(role.id);
               return (
                 <li
                   key={role.id}
                   id={role.id}
+                  data-scene-item={
+                    sheet === undefined ? undefined : elementItem(sheet)
+                  }
                   data-side={w.side < 0 ? "left" : "right"}
                   data-last={last ? "" : undefined}
                   className="eq-hung scroll-mt-8"

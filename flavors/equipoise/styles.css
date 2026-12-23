@@ -233,8 +233,9 @@
     .eq-frame[data-layouts] {
       aspect-ratio: var(--eq-a-wide);
     }
+    /* The wide frame's labels: 2.1% of its width (the model's), at most 13px. */
     .eq-frame[data-layouts] .eq-tag {
-      font-size: 0.8125rem;
+      font-size: min(2.1cqw, 0.8125rem);
     }
     .eq-frame [data-eq-view="0"],
     .eq-frame [data-eq-layout="0"] {
@@ -262,8 +263,9 @@
     opacity: 0.13;
   }
 
+  /* After hours a shadow is a pool of shade, never another black sheet. */
   [data-theme="dark"] .eq-frame .shadow {
-    opacity: 0.5;
+    opacity: 0.13;
   }
 
   .paint-red {
@@ -307,6 +309,67 @@
 
   .eq-tag > :first-child {
     color: var(--color-ink);
+  }
+
+  .eq-tag[data-eq-side="left"] {
+    text-align: right;
+  }
+
+  .eq-tag:is([data-eq-side="above"], [data-eq-side="below"]) {
+    transform: translateX(-50%);
+  }
+
+  /*
+   * A leader: from the label's edge that faces its sheet to the nearest
+   * point of the sheet, a hairline ending in a dot. Placed by the model in
+   * container units; it fades while the mobile moves, as the sheet it
+   * points to is somewhere else for a moment.
+   */
+  .eq-leader {
+    position: absolute;
+    width: 0;
+    height: 0;
+    top: 50%;
+    left: 0;
+    transition: opacity var(--duration-ui) var(--ease-out);
+  }
+
+  .eq-leader[data-side="left"] {
+    left: 100%;
+  }
+
+  .eq-leader[data-side="below"] {
+    top: 0;
+    left: 50%;
+  }
+
+  .eq-leader[data-side="above"] {
+    top: 100%;
+    left: 50%;
+  }
+
+  .eq-leader > span {
+    position: absolute;
+    top: -0.5px;
+    left: 0;
+    height: 1px;
+    transform-origin: 0 50%;
+    background: var(--color-soft);
+  }
+
+  .eq-leader > span::after {
+    content: "";
+    position: absolute;
+    right: -2px;
+    top: -1.5px;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--color-ink);
+  }
+
+  .eq-frame[data-eq-moving] .eq-leader {
+    opacity: 0;
   }
 
   /* The element turned to face you: its name in ink, its figure in red. */
@@ -519,6 +582,43 @@
   .print-keep {
     break-inside: avoid;
   }
+
+  /*
+   * A project's entry on paper: the sheet hung alone at a little under half
+   * the width beside its catalogue entry, the way a catalogue raisonné
+   * sets a plate beside its text. The weights, the live line and the
+   * neighbours are for the screen.
+   */
+  html:has(.eq-entry-page) {
+    font-size: 11px;
+  }
+
+  .eq-entry-page {
+    grid-template-columns: 40% minmax(0, 1fr) !important;
+    column-gap: 8mm !important;
+    row-gap: 4mm !important;
+    padding-top: 0 !important;
+  }
+
+  .eq-entry-page > header {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .eq-entry-sheet {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    position: static !important;
+  }
+
+  .eq-entry-body {
+    grid-column: 2;
+    grid-row: 2;
+  }
+
+  .eq-entry-page .text-title {
+    font-size: 2.5rem;
+  }
 }
 
 /*
@@ -527,9 +627,19 @@
  * the picture rail. Each page's own furniture, no shared page header.
  */
 @layer components {
-  /* The hall: the mobile across the page, the wall running edge to edge. */
+  /*
+   * The hall: on phones the wall runs edge to edge above the catalogue;
+   * from lg the frame is held in view beside it, a framed wall of its own.
+   */
   .eq-hall .eq-frame {
     border-bottom: 1px solid var(--color-line);
+  }
+
+  @media (width >= 64rem) {
+    .eq-hall .eq-frame {
+      border-bottom: 0;
+      box-shadow: inset 0 0 0 1px var(--color-line);
+    }
   }
 
   /* The push is only offered while the scene is live and motion is on. */
@@ -562,6 +672,11 @@
       visibility 0s linear var(--duration-ui);
   }
 
+  /* The resting label fills the cell, so no empty band sits under it. */
+  .eq-plaques > .eq-plaque-rest {
+    align-self: stretch;
+  }
+
   .eq-plaques > .eq-plaque[data-scene-active],
   .eq-plaques:not(:has(> [data-scene-active])) > .eq-plaque-rest {
     visibility: visible;
@@ -574,6 +689,10 @@
   }
 
   /* The checklist: the shared list, set as an exhibition checklist. */
+  .eq-checklist {
+    container-type: inline-size;
+  }
+
   .eq-checklist > .eq-check {
     position: relative;
     border-bottom: 1px solid var(--color-line);
@@ -592,7 +711,7 @@
     align-items: baseline;
   }
 
-  @media (width >= 40rem) {
+  @container (width >= 34rem) {
     .eq-check-link {
       grid-template-columns: minmax(0, 1fr) 9rem 4rem;
       grid-template-areas:
@@ -629,7 +748,7 @@
     margin-top: 0.375rem;
   }
 
-  @media (width >= 40rem) {
+  @container (width >= 34rem) {
     .eq-check-status {
       margin-top: 0;
     }
@@ -1281,6 +1400,12 @@
 
   [data-motion="on"] .eq-hung-card:is(:hover, :focus-within) {
     animation: eq-sway 1.8s var(--ease-out);
+  }
+
+  /* The role whose sheet is turned to you in the mobile above. */
+  .eq-hung[data-scene-active] .eq-hung-card {
+    outline: 1.5px solid var(--color-ink);
+    outline-offset: 3px;
   }
 }
 

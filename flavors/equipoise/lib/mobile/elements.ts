@@ -14,6 +14,11 @@ export type ElementSource = {
   name: string;
   status: string;
   year: unknown;
+  /**
+   * Years the sheet's area stands for, when it is not the years since it
+   * was made: the hung register weighs a role by its length.
+   */
+  span?: number | undefined;
 };
 
 export type MobileElement = {
@@ -99,10 +104,13 @@ export function mobileElements(
         );
   return projects.map((project, index) => {
     const year = years[index] ?? null;
+    const given = project.span;
     const span =
-      year !== null && newest !== null
-        ? Math.min(MAX_SPAN, Math.max(0, newest - year))
-        : 0;
+      given !== undefined && Number.isFinite(given)
+        ? Math.min(MAX_SPAN, Math.max(0, given))
+        : year !== null && newest !== null
+          ? Math.min(MAX_SPAN, Math.max(0, newest - year))
+          : 0;
     const area = 1 + span * AREA_PER_YEAR;
     const scale = Math.sqrt(area);
     const cut = silhouette(project.slug);

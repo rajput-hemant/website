@@ -16,8 +16,11 @@ export type Board = {
   alone: { tools: string[]; off: number[]; newest: number | null } | null;
 };
 
+type Row =
+  [string, string, number | null] | [string, string, number | null, number];
+
 type Encoded = {
-  e: [string, string, number | null][];
+  e: Row[];
   f: number;
   a?: number[];
   w?: { t: string[]; o: number[]; n: number | null };
@@ -38,7 +41,12 @@ export function encodeBoard(
   options: BoardOptions = {}
 ): string {
   const value: Encoded = {
-    e: sources.map((s) => [s.slug, s.status, plausibleYear(s.year)]),
+    e: sources.map((s): Row => {
+      const year = plausibleYear(s.year);
+      return s.span !== undefined && Number.isFinite(s.span)
+        ? [s.slug, s.status, year, Math.round(s.span * 1000) / 1000]
+        : [s.slug, s.status, year];
+    }),
     f: facing,
   };
   if (options.aspects && options.aspects.length > 0) {
@@ -56,11 +64,12 @@ export function encodeBoard(
 
 const EMPTY: Board = { sources: [], facing: -1, aspects: [], alone: null };
 
-const isRow = (row: unknown): row is [string, string, number | null] =>
+const isRow = (row: unknown): row is Row =>
   Array.isArray(row) &&
   typeof row[0] === "string" &&
   typeof row[1] === "string" &&
-  (row[2] === null || typeof row[2] === "number");
+  (row[2] === null || typeof row[2] === "number") &&
+  (row.length < 4 || (typeof row[3] === "number" && Number.isFinite(row[3])));
 
 const isAspect = (x: unknown): x is number =>
   typeof x === "number" && Number.isFinite(x) && x > 0.1 && x < 10;
@@ -103,11 +112,12 @@ export function decodeBoard(board: string | null): Board {
   const facing: unknown = Reflect.get(parsed, "f");
   const aspects: unknown = Reflect.get(parsed, "a");
   const sources = Array.isArray(rows)
-    ? rows.filter(isRow).map(([slug, status, year]) => ({
+    ? rows.filter(isRow).map(([slug, status, year, span]) => ({
         slug,
         name: "",
         status,
         year,
+        ...(span !== undefined && { span }),
       }))
     : [];
   return {
