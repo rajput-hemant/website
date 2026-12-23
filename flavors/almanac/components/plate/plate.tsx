@@ -12,13 +12,17 @@ import {
 import {
   choose,
   LOOK_LIMIT,
+  MAX_FOV,
   OVERLAY_KEYS,
   overlayTokens,
   publishSky,
+  recentre,
   resetView,
   setLook,
   setOverlay,
+  setZoom,
   skyStore,
+  ZOOM_LIMIT,
   type OverlayKey,
 } from "@/flavors/almanac/lib/scene/sky-store";
 import {
@@ -124,6 +128,10 @@ export function Plate({
     corners: cornerTexts(plate, epoch, aim.fov),
     selected: target ? target.index : -1,
   });
+  // The field the live dome shows now; the poster keeps the plate's own.
+  const field = view.live
+    ? Math.round(Math.min(MAX_FOV, aim.fov * view.zoom))
+    : aim.fov;
   const labels = sky.constellations.map((c) => ({
     con: c.index,
     name: c.name,
@@ -161,15 +169,17 @@ export function Plate({
           {motion ? (
             <LazySceneLoader route={route} labels={labels} look={look} />
           ) : null}
-          <PlateCorners plate={plate} epoch={epoch} fov={aim.fov} />
+          <PlateCorners plate={plate} epoch={epoch} fov={field} />
         </div>
       </div>
       <figcaption className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
         <span className="italic-serif text-soft">
           {target ? (
             <>
-              Centred on <span className="text-ink">{target.name}</span> (
-              {target.abbr})
+              {view.live && (view.look.ra !== 0 || view.look.dec !== 0)
+                ? "Turned away from "
+                : "Centred on "}
+              <span className="text-ink">{target.name}</span> ({target.abbr})
             </>
           ) : (
             "No catalogued figure at these coordinates"
@@ -180,7 +190,7 @@ export function Plate({
         </span>
       </figcaption>
       {overlays ? (
-        <fieldset className="min-w-0">
+        <fieldset className="min-w-0" data-print="hide">
           <legend className="caps">Overlays</legend>
           <div className="mt-1 flex flex-wrap gap-x-1 gap-y-1">
             {OVERLAY_KEYS.map((key) => (
@@ -211,11 +221,12 @@ export function Plate({
         // disabled (and saying why) until it does, and wherever it cannot.
         <fieldset
           disabled={!view.live}
-          className="grid min-w-0 gap-x-6 gap-y-1 disabled:opacity-60 sm:grid-cols-[1fr_1fr_auto] sm:items-end"
+          data-print="hide"
+          className="grid min-w-0 gap-x-6 gap-y-1 disabled:opacity-60 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-end"
         >
           <legend className="caps">
             {view.live
-              ? "Turn the dome: drag the sky, or use these"
+              ? "Turn the dome: drag the sky, pinch to open the field, or use these"
               : "Turn the dome: only with the live sky"}
           </legend>
           <label className="grid gap-0.5 text-[1rem] text-soft">
@@ -231,6 +242,20 @@ export function Plate({
               onChange={(event) =>
                 setLook(-Number(event.currentTarget.value), view.look.dec)
               }
+              onKeyDown={(event) => {
+                // The dome goes all the way round: past one end is the other.
+                const r = event.key === "ArrowRight" || event.key === "ArrowUp";
+                const l =
+                  event.key === "ArrowLeft" || event.key === "ArrowDown";
+                const at = -Math.round(view.look.ra);
+                if ((r && at >= LOOK_LIMIT.ra) || (l && at <= -LOOK_LIMIT.ra)) {
+                  event.preventDefault();
+                  setLook(
+                    r ? LOOK_LIMIT.ra - 1 : 1 - LOOK_LIMIT.ra,
+                    view.look.dec
+                  );
+                }
+              }}
               className="ring-range h-8 w-full"
             />
           </label>
@@ -249,10 +274,31 @@ export function Plate({
               className="ring-range h-8 w-full"
             />
           </label>
+          <label className="grid gap-0.5 text-[1rem] text-soft">
+            <span className="flex items-baseline justify-between gap-2">
+              Field
+              <span className="mono text-faint" aria-hidden>
+                {field}°
+              </span>
+            </span>
+            <input
+              type="range"
+              min={ZOOM_LIMIT.min}
+              max={ZOOM_LIMIT.max}
+              step={0.05}
+              value={view.zoom}
+              aria-valuetext={`${field} degrees across`}
+              onChange={(event) => setZoom(Number(event.currentTarget.value))}
+              className="ring-range h-8 w-full"
+            />
+          </label>
           <button
             type="button"
-            disabled={!view.live || (view.look.ra === 0 && view.look.dec === 0)}
-            onClick={() => setLook(0, 0)}
+            disabled={
+              !view.live ||
+              (view.look.ra === 0 && view.look.dec === 0 && view.zoom === 1)
+            }
+            onClick={recentre}
             className="inline-flex min-h-11 items-center caps text-ink disabled:text-faint fine:enabled:hover:text-accent"
           >
             Back to the figure

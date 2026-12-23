@@ -13,7 +13,7 @@ import {
   type Aim,
   type SkyRoute,
 } from "@/flavors/almanac/lib/plate";
-import { skyStore } from "@/flavors/almanac/lib/scene/sky-store";
+import { MAX_FOV, skyStore } from "@/flavors/almanac/lib/scene/sky-store";
 import { direction, SPHERE, type Sky } from "@/flavors/almanac/lib/sky";
 import {
   BufferAttribute,
@@ -489,6 +489,14 @@ export function createSkyWorld(
   let lookDec = 0;
   let wantRa = 0;
   let wantDec = 0;
+  // The reader's field, as a multiple of the plate's, damped the same way.
+  let zoom = 1;
+  let wantZoom = 1;
+  /** Takes the store's look, the short way round from where the view is. */
+  const wantLook = (atRa: number, atDec: number) => {
+    wantRa = lookRa + ((((atRa - lookRa) % 360) + 540) % 360) - 180;
+    wantDec = atDec;
+  };
 
   const point = (atRa: number, atDec: number) => {
     const a = atRa * 15 * DEG;
@@ -604,15 +612,15 @@ export function createSkyWorld(
         retarget(true);
       } else if (s.chosen !== prev.chosen) retarget();
       if (s.overlays !== prev.overlays) overlays();
-      if (s.look !== prev.look) {
-        wantRa = s.look.ra;
-        wantDec = s.look.dec;
+      if (s.look !== prev.look || s.zoom !== prev.zoom) {
+        wantLook(s.look.ra, s.look.dec);
+        wantZoom = s.zoom;
         options.onSlew?.();
         kick();
       }
     });
-    wantRa = skyStore.getState().look.ra;
-    wantDec = skyStore.getState().look.dec;
+    wantLook(skyStore.getState().look.ra, skyStore.getState().look.dec);
+    wantZoom = skyStore.getState().zoom;
     overlays();
     return () => {
       offScene();
@@ -649,15 +657,19 @@ export function createSkyWorld(
     const kl = 1 - Math.pow(1 - 0.16, dt * 60);
     lookRa += (wantRa - lookRa) * kl;
     lookDec += (wantDec - lookDec) * kl;
+    zoom += (wantZoom - zoom) * kl;
     if (
       Math.abs(wantRa - lookRa) > 0.02 ||
-      Math.abs(wantDec - lookDec) > 0.02
+      Math.abs(wantDec - lookDec) > 0.02 ||
+      Math.abs(wantZoom - zoom) > 0.002
     ) {
       busy = true;
       labelled = false;
     } else {
-      lookRa = wantRa;
+      // At rest: fold the turn back into one circle, where nothing shows it.
+      lookRa = wantRa = ((((wantRa + 180) % 360) + 360) % 360) - 180;
       lookDec = wantDec;
+      zoom = wantZoom;
     }
     const cosDec = Math.max(0.25, Math.cos(dec * DEG));
     point(
@@ -694,7 +706,8 @@ export function createSkyWorld(
 
     // viewTangents, inlined so a frame allocates nothing.
     const aspect = width / Math.max(1, height);
-    const ty0 = Math.tan((fov * Math.PI) / 360);
+    const field = Math.min(MAX_FOV, fov * zoom);
+    const ty0 = Math.tan((field * Math.PI) / 360);
     const tanY = aspect >= PLATE_ASPECT ? (ty0 * PLATE_ASPECT) / aspect : ty0;
     camera.fov = (Math.atan(tanY) * 360) / Math.PI;
     camera.aspect = aspect;

@@ -5,6 +5,7 @@ import type { SkyRoute } from "@/flavors/almanac/lib/plate";
 import {
   setLive,
   setLook,
+  setZoom,
   skyStore,
 } from "@/flavors/almanac/lib/scene/sky-store";
 import { cn } from "@/flavors/almanac/lib/utils";
@@ -15,14 +16,16 @@ const importScene = () => import("./scene-root");
 
 export type SkyLabel = { con: number; name: string };
 
-/** Degrees of sky per CSS pixel of drag. */
+/** Degrees of sky per CSS pixel of drag, at the plate's own field. */
 const LOOK_PER_PX = 0.09;
 
 /**
- * Turning the dome by hand: a drag across the live sky looks east and west,
- * and (mouse or pen) up and down. A finger only turns it sideways and lets
- * go when it moves mostly up or down, so a vertical swipe scrolls the page.
- * The range inputs beside the plate do the same from the keyboard.
+ * Turning the dome by hand: a drag across the live sky looks east and west
+ * (all the way round), and (mouse or pen) up and down; two fingers pinch,
+ * or a trackpad pinch (a wheel with ctrl), opens or closes the field. A
+ * single finger only turns it sideways and lets go when it moves mostly up
+ * or down, so a vertical swipe scrolls the page. The range inputs beside
+ * the plate do the same from the keyboard.
  */
 function useLookDrag(
   ref: React.RefObject<HTMLElement | null>,
@@ -39,19 +42,58 @@ function useLookDrag(
     let y0 = 0;
     let ra0 = 0;
     let dec0 = 0;
+    let per = LOOK_PER_PX;
+    // A second finger: the pinch's own pointer and the spread it started at.
+    let pinchId = -1;
+    let px = 0;
+    let py = 0;
+    let spread0 = 0;
+    let zoom0 = 1;
+    let x1 = 0;
+    let y1 = 0;
     const down = (e: PointerEvent) => {
-      if (id !== -1 || e.button !== 0) return;
+      if (e.button !== 0) return;
+      if (id !== -1) {
+        if (pinchId !== -1 || e.pointerType !== "touch" || !touch) return;
+        pinchId = e.pointerId;
+        px = e.clientX;
+        py = e.clientY;
+        spread0 = Math.max(1, Math.hypot(px - x1, py - y1));
+        zoom0 = skyStore.getState().zoom;
+        active = true;
+        el.dataset.looking = "";
+        try {
+          el.setPointerCapture(pinchId);
+        } catch {
+          // Gone already.
+        }
+        return;
+      }
       id = e.pointerId;
       touch = e.pointerType === "touch";
       active = false;
-      x0 = e.clientX;
-      y0 = e.clientY;
-      ({ ra: ra0, dec: dec0 } = skyStore.getState().look);
+      x0 = x1 = e.clientX;
+      y0 = y1 = e.clientY;
+      const state = skyStore.getState();
+      ra0 = state.look.ra;
+      dec0 = state.look.dec;
+      per = LOOK_PER_PX * state.zoom;
     };
     const move = (e: PointerEvent) => {
-      if (e.pointerId !== id) return;
-      const dx = e.clientX - x0;
-      const dy = e.clientY - y0;
+      if (e.pointerId === pinchId) {
+        px = e.clientX;
+        py = e.clientY;
+      } else if (e.pointerId === id) {
+        x1 = e.clientX;
+        y1 = e.clientY;
+      } else return;
+      if (pinchId !== -1) {
+        // Fingers apart narrow the field (closer), together widen it.
+        setZoom((zoom0 * spread0) / Math.max(1, Math.hypot(px - x1, py - y1)));
+        return;
+      }
+      const dx = x1 - x0;
+      const dy = y1 - y0;
       if (!active) {
         if (Math.hypot(dx, dy) < (touch ? 10 : 4)) return;
         if (touch && Math.abs(dy) > Math.abs(dx)) {
@@ -67,23 +109,41 @@ function useLookDrag(
         }
       }
       // Dragging the sky to the right brings the east (left) into view.
-      setLook(ra0 + dx * LOOK_PER_PX, touch ? dec0 : dec0 + dy * LOOK_PER_PX);
+      setLook(ra0 + dx * per, touch ? dec0 : dec0 + dy * per);
     };
     const up = (e: PointerEvent) => {
+      if (e.pointerId === pinchId) {
+        pinchId = -1;
+        // The remaining finger carries on turning from here.
+        x0 = x1;
+        y0 = y1;
+        ra0 = skyStore.getState().look.ra;
+        dec0 = skyStore.getState().look.dec;
+        return;
+      }
       if (e.pointerId !== id) return;
       id = -1;
+      pinchId = -1;
       active = false;
       delete el.dataset.looking;
+    };
+    // A trackpad pinch arrives as a wheel with ctrl; a plain wheel scrolls.
+    const wheel = (e: WheelEvent) => {
+      if (!e.ctrlKey) return;
+      e.preventDefault();
+      setZoom(skyStore.getState().zoom * Math.exp(e.deltaY * 0.01));
     };
     el.addEventListener("pointerdown", down);
     el.addEventListener("pointermove", move);
     el.addEventListener("pointerup", up);
     el.addEventListener("pointercancel", up);
+    el.addEventListener("wheel", wheel, { passive: false });
     return () => {
       el.removeEventListener("pointerdown", down);
       el.removeEventListener("pointermove", move);
       el.removeEventListener("pointerup", up);
       el.removeEventListener("pointercancel", up);
+      el.removeEventListener("wheel", wheel);
       el.style.touchAction = "";
     };
   }, [ref, enabled]);
