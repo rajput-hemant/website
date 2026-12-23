@@ -28,6 +28,25 @@ let sleeps = false;
 let ticking = false;
 let wakeQueued = 0;
 
+/**
+ * GSAP's ticker checks whether it may sleep only every `autoSleep` frames,
+ * 120 by default: up to two seconds of empty frames after the tick leaves
+ * it. A sleeping clock has it check every frame instead. The ticker still
+ * never sleeps while a tween runs or another callback (a smooth scroll)
+ * rides it, and anything that needs it again wakes it.
+ */
+const TICKER_AUTO_SLEEP = 1;
+
+/**
+ * Whether the session has a stage that could draw: a world attached and
+ * live, on screen, not paused for a foreign canvas, and not stepped down to
+ * its poster. The same session state `awake` checks before each frame.
+ */
+function canDraw() {
+  const { live, visible, paused, tier } = sceneStore.getState();
+  return live && visible && paused === 0 && tier > 0;
+}
+
 function addTick() {
   wakeQueued = 0;
   if (ticking || !render) return;
@@ -45,10 +64,12 @@ function removeTick() {
  * Puts a sleeping tick back on the ticker. Added from a frame callback, not
  * from the caller's stack: adding to a ticker that has gone to sleep runs a
  * tick at once, which would render inside an event handler or a React
- * commit.
+ * commit. A no-op while nothing could draw (no live stage, or a stage
+ * stepped down to its poster): the store change that brings a stage back
+ * wakes it, and frames asked for meanwhile are kept.
  */
 function wake() {
-  if (!sleeps || ticking || wakeQueued || !render) return;
+  if (!sleeps || ticking || wakeQueued || !render || !canDraw()) return;
   wakeQueued = requestAnimationFrame(addTick);
 }
 
@@ -147,9 +168,13 @@ export function startClock(fn: Render, options: ClockOptions = {}) {
   render = fn;
   sleeps = options.sleep === true;
   const offWake = sleeps ? listenForWake() : null;
+  // GSAP defaults it to 120 frames.
+  const { autoSleep = 120 } = gsap.config();
+  if (sleeps) gsap.config({ autoSleep: TICKER_AUTO_SLEEP });
   addTick();
   return () => {
     offWake?.();
+    if (sleeps) gsap.config({ autoSleep });
     cancelAnimationFrame(wakeQueued);
     wakeQueued = 0;
     removeTick();
