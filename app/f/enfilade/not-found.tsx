@@ -6,7 +6,11 @@ import { Stage } from "@/flavors/enfilade/components/scene/stage";
 import { FloorPlanGrid } from "@/flavors/enfilade/components/site/floor-plan";
 import { Page } from "@/flavors/enfilade/components/site/page";
 import { exhibits, pad2, roman } from "@/flavors/enfilade/lib/gallery";
-import { encodePlan, type Station } from "@/flavors/enfilade/lib/scene/hall";
+import {
+  encodePlan,
+  planWork,
+  type Station,
+} from "@/flavors/enfilade/lib/scene/hall";
 
 import { getProjects } from "@/lib/data";
 import { orderProjectsForCatalog } from "@/lib/data/project-order";
@@ -23,9 +27,7 @@ export const metadata: Metadata = {
  */
 export default async function NotFound() {
   const projects = await getProjects();
-  const works = exhibits(orderProjectsForCatalog(projects)).map(
-    ({ form, material, height }) => ({ form, material, height })
-  );
+  const works = exhibits(orderProjectsForCatalog(projects)).map(planWork);
   const station: Station = { kind: "empty", bays: works.length };
   const bay = works.length + 1;
   return (

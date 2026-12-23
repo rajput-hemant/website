@@ -176,6 +176,25 @@ function architecture(bays: number) {
   return merged;
 }
 
+/** How far the oldest work's cast turns toward verdigris. */
+const PATINA = 0.4;
+
+/** The notches in a plinth: size, spacing and how far under its top, in metres. */
+const NOTCH = {
+  width: 0.024,
+  height: 0.11,
+  depth: 0.008,
+  step: 0.064,
+  drop: 0.1,
+};
+/** The plinth's four faces, as outward directions on the floor. */
+const NOTCH_FACES: readonly (readonly [number, number])[] = [
+  [0, 1],
+  [0, -1],
+  [1, 0],
+  [-1, 0],
+];
+
 /** One work's pieces, extruded from the same silhouettes the plates draw. */
 function workGeometry(form: Parameters<typeof silhouette>[0], height: number) {
   const h = workHeight(height);
@@ -258,6 +277,9 @@ type Theme = {
   ceiling: Color;
   plinth: Color;
   spot: Color;
+  /** What age turns a cast toward, and the colour of a plinth's notches. */
+  verdigris: Color;
+  notch: Color;
   materials: Record<Material, Color>;
 };
 
@@ -270,6 +292,8 @@ function readTheme(): Theme {
     ceiling: c("--color-scene-ceiling"),
     plinth: c("--color-scene-plinth"),
     spot: c("--color-scene-spot"),
+    verdigris: c("--color-scene-verdigris"),
+    notch: c("--color-scene-notch"),
     materials: {
       bronze: c("--color-scene-bronze"),
       plaster: c("--color-scene-plaster"),
@@ -317,6 +341,9 @@ function stationFor(route: string, plan: Plan): Station {
 }
 
 /** Which work the key light picks out. */
+/** Whether the walk stands at the door (its first stop). */
+const atEntrance = () => currentStop() === "entrance";
+
 function focusFor(route: string, plan: Plan, hovered: string | null) {
   const pointed = workOf(hovered);
   if (pointed !== null && pointed <= plan.works.length) return pointed;
@@ -340,6 +367,8 @@ function createGallery(onDriven: (driven: boolean) => void) {
   const ceilingMat = new MeshLambertMaterial();
   const laylightMat = new MeshBasicMaterial();
   const plinthMat = new MeshLambertMaterial();
+  /* The notches cut in a plinth's faces, one per tool in the stack. */
+  const notchMat = new MeshLambertMaterial();
   const workMats: Record<Material, MeshLambertMaterial | MeshStandardMaterial> =
     {
       bronze: new MeshStandardMaterial({ metalness: 0.82, roughness: 0.36 }),
@@ -368,6 +397,30 @@ function createGallery(onDriven: (driven: boolean) => void) {
     blending: AdditiveBlending,
     side: DoubleSide,
   });
+  /*
+   * A beam is two crossed planes, so it reads from any side; a plane seen
+   * edge on would squeeze its whole glow into one bright line down the work
+   * (the seam). Each plane fades as it turns edge on to the eye, by its own
+   * axis (an attribute, per quad), so only the planes facing the eye glow.
+   */
+  beamMat.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace(
+        "#include <common>",
+        "#include <common>\nattribute vec3 axis;\nvarying float vFacing;"
+      )
+      .replace(
+        "#include <project_vertex>",
+        "#include <project_vertex>\nvFacing = smoothstep(0.25, 0.8, abs(dot(normalize(normalMatrix * axis), normalize(-mvPosition.xyz))));"
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <common>", "#include <common>\nvarying float vFacing;")
+      .replace(
+        "#include <opaque_fragment>",
+        "outgoingLight *= vFacing;\n#include <opaque_fragment>"
+      );
+  };
+  beamMat.customProgramCacheKey = () => "enfilade-beam";
   const poolMat = new MeshBasicMaterial({
     map: textures.pool,
     vertexColors: true,
@@ -405,6 +458,12 @@ function createGallery(onDriven: (driven: boolean) => void) {
   root.add(built);
   let signature = "";
   let works: { n: number; x: number; z: number; object: Object3D }[] = [];
+  /** Each work's own cast: its material's colour, weathered by its patina. */
+  let casts: {
+    mat: MeshLambertMaterial | MeshStandardMaterial;
+    material: Material;
+    patina: number;
+  }[] = [];
   let beams: Mesh | null = null;
   let pools: Mesh | null = null;
   const disposables: { dispose: () => void }[] = [];
@@ -413,6 +472,7 @@ function createGallery(onDriven: (driven: boolean) => void) {
     for (const item of disposables.splice(0)) item.dispose();
     built.clear();
     works = [];
+    casts = [];
     const bays = Math.max(1, plan.works.length) + 1;
     const arch = architecture(bays);
     const floor = new Mesh(arch.floor, floorMat);
@@ -443,6 +503,7 @@ function createGallery(onDriven: (driven: boolean) => void) {
     }
 
     const plinths: BufferGeometry[] = [];
+    const notches: BufferGeometry[] = [];
     const labels: BufferGeometry[] = [];
     const shadows: BufferGeometry[] = [];
     const pw = HALL.plinth.width;
@@ -452,6 +513,8 @@ function createGallery(onDriven: (driven: boolean) => void) {
     pools = new Mesh(quads(slots), poolMat);
     beams.frustumCulled = false;
     pools.frustumCulled = false;
+    const beamAxis = new BufferAttribute(new Float32Array(slots * 2 * 12), 3);
+    beams.geometry.setAttribute("axis", beamAxis);
     const beamPos = beams.geometry.getAttribute("position");
     const beamUv = beams.geometry.getAttribute("uv");
     const poolPos = pools.geometry.getAttribute("position");
@@ -479,6 +542,8 @@ function createGallery(onDriven: (driven: boolean) => void) {
         beamPos.setXYZ(o + 1, x + dx * 0.07, top, z + dz * 0.07);
         beamPos.setXYZ(o + 2, x + dx * spread, 0.02, z + dz * spread);
         beamPos.setXYZ(o + 3, x - dx * spread, 0.02, z - dz * spread);
+        // The plane's own facing: across the hall (z) or along it (x).
+        for (let v = 0; v < 4; v++) beamAxis.setXYZ(o + v, dz, 0, dx);
         beamUv.setXY(o, 0, 0);
         beamUv.setXY(o + 1, 1, 0);
         beamUv.setXY(o + 2, 1, 1);
@@ -500,6 +565,23 @@ function createGallery(onDriven: (driven: boolean) => void) {
     plan.works.forEach((work, i) => {
       const n = i + 1;
       const { side, x, z } = place(n);
+      // A notch per tool, cut in a row under the plinth's top on all four
+      // faces, so the count reads from wherever the work is seen.
+      for (const [nx, nz] of NOTCH_FACES) {
+        for (let k = 0; k < work.tools; k++) {
+          const along = (k - (work.tools - 1) / 2) * NOTCH.step;
+          notches.push(
+            box(
+              nz === 0 ? NOTCH.depth : NOTCH.width,
+              NOTCH.height,
+              nx === 0 ? NOTCH.depth : NOTCH.width,
+              x + nx * (pw / 2) + (nx === 0 ? along : 0),
+              ph - NOTCH.drop,
+              z + nz * (pw / 2) + (nz === 0 ? along : 0)
+            )
+          );
+        }
+      }
       const geometry = workGeometry(work.form, work.height);
       disposables.push(geometry);
       const group = new Group();
@@ -511,7 +593,10 @@ function createGallery(onDriven: (driven: boolean) => void) {
         disposables.push(edges);
         group.add(new LineSegments(edges, frameLines));
       }
-      const mesh = new Mesh(geometry, workMats[work.material]);
+      const cast = workMats[work.material].clone();
+      disposables.push(cast);
+      casts.push({ mat: cast, material: work.material, patina: work.patina });
+      const mesh = new Mesh(geometry, cast);
       mesh.castShadow = work.material !== "frame";
       group.add(mesh);
       built.add(group);
@@ -520,6 +605,12 @@ function createGallery(onDriven: (driven: boolean) => void) {
     // The empty bay past the last work: a plinth waiting.
     place(slots);
 
+    if (notches.length > 0) {
+      const notchGeo = mergeGeometries(notches);
+      for (const g of notches) g.dispose();
+      built.add(new Mesh(notchGeo, notchMat));
+      disposables.push(notchGeo);
+    }
     const plinthGeo = mergeGeometries(plinths);
     const labelGeo = mergeGeometries(labels);
     const shadowGeo = mergeGeometries(shadows);
@@ -584,6 +675,13 @@ function createGallery(onDriven: (driven: boolean) => void) {
     for (const name of MATERIALS) {
       workMats[name].color.copy(theme.materials[name]);
     }
+    // Age weathers a cast toward verdigris: the hang's oldest work most.
+    for (const cast of casts) {
+      cast.mat.color
+        .copy(theme.materials[cast.material])
+        .lerp(theme.verdigris, (cast.patina / 9) * PATINA);
+    }
+    notchMat.color.copy(theme.notch);
     frameLines.color.copy(theme.materials.frame);
     revealLines.color.copy(theme.spot);
     revealLines.opacity = theme.dark ? 0.2 : 0;
@@ -601,10 +699,10 @@ function createGallery(onDriven: (driven: boolean) => void) {
     // daylight needs about pi to show the limewash at its own colour.
     // By day a little less than that, and a stronger key below: the north
     // light still shows the limewash, but a white work keeps a shaded side.
-    hemi.intensity = theme.dark ? 0.22 : 2.9;
+    hemi.intensity = theme.dark ? 0.22 : 2.35;
     key.color.copy(theme.spot);
     for (const fill of fills) fill.color.copy(theme.spot);
-    shadowMat.opacity = theme.dark ? 0.65 : 0.24;
+    shadowMat.opacity = theme.dark ? 0.65 : 0.34;
     glowDirty = true;
     kick();
   }
@@ -656,7 +754,7 @@ function createGallery(onDriven: (driven: boolean) => void) {
     const state = sceneStore.getState();
     const next = parsePlan(state.board);
     const sig = next.works
-      .map((w) => `${w.form}${w.material}${w.height}`)
+      .map((w) => `${w.form}${w.material}${w.height}${w.tools}${w.patina}`)
       .join("");
     const rebuilt = sig !== signature || glow.length === 0;
     if (rebuilt) {
@@ -799,11 +897,17 @@ function createGallery(onDriven: (driven: boolean) => void) {
     // plate lights them: the key on the nearest work in view (the second;
     // the first stands behind the eye) and the fills on the two past it,
     // so the enfilade reads after hours as well as by day.
-    const overview = focusTarget === 0 && route === "home";
+    // At the Works door the first work stands in view, so the key takes it
+    // and the fills the two past it.
+    const atDoor = focusTarget === 0 && route === "projects" && atEntrance();
+    const overview = focusTarget === 0 && (route === "home" || atDoor);
     if (overview) {
-      for (const w of works) if (w.n === 1 || w.n === 2) lit = w;
+      const first = atDoor ? 1 : 2;
+      for (const w of works) if (w.n === first) lit = w;
     }
-    const strength = theme.dark ? 60 : 16;
+    // By day a stronger key against a weaker north light, so the lit work
+    // models and the rooms keep some depth instead of washing flat.
+    const strength = theme.dark ? 60 : 24;
     if (lit) {
       key.position.set(lit.x - 0.4, HALL.height - 0.1, lit.z + 0.9);
       spotAt.set(lit.x, HALL.plinth.height + 0.4, lit.z);
@@ -870,6 +974,7 @@ function createGallery(onDriven: (driven: boolean) => void) {
         revealLines,
         beamMat,
         poolMat,
+        notchMat,
         shadowMat,
         ...Object.values(workMats),
       ];

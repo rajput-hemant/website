@@ -139,9 +139,14 @@ export function orbitInto(
 export function vantage(station: Station): Vantage {
   switch (station.kind) {
     case "entrance":
+      // At the door, just right of the axis and turned a little left, as
+      // the foyer is: the first work stands whole and lit left of centre,
+      // clear of the intro in the left third, and the line of doorways
+      // recedes on the right with the second work whole in the first
+      // reveal, not sliced by its jamb.
       return {
-        position: [0.35, EYE, HALL.bay / 2 + 1.2],
-        target: [-7.8, 1.34, -40],
+        position: [0.55, EYE, HALL.bay / 2 + 1.1],
+        target: [-14, 1.3, -40],
         fov: 36,
       };
     case "foyer":
@@ -285,7 +290,8 @@ export function walkSeconds(a: Vantage, b: Vantage): number {
 
 /*
  * The plan: what the scene needs to build the works, carried on the slot as
- * `data-scene-board`. Three characters a work: form, material, height digit.
+ * `data-scene-board`. Five characters a work: form, material, then the
+ * height, notch and patina digits.
  * `<focus>:<works>`, focus 0 for none.
  */
 const FORM_CODES: Record<Form, string> = {
@@ -314,7 +320,28 @@ const materialByCode = new Map(
   MATERIALS.map((material) => [MATERIAL_CODES[material], material])
 );
 
-export type PlanWork = { form: Form; material: Material; height: number };
+export type PlanWork = {
+  form: Form;
+  material: Material;
+  /** Height digit, 4 to 9 (`heightFor`). */
+  height: number;
+  /** Notches on the plinth, one per tool, 0 to 9. */
+  tools: number;
+  /** Patina digit, 0 (newest) to 9 (oldest). */
+  patina: number;
+};
+
+/** The plan's part of an exhibit: what the rooms and the plates build. */
+export const planWork = (w: PlanWork): PlanWork => ({
+  form: w.form,
+  material: w.material,
+  height: w.height,
+  tools: w.tools,
+  patina: w.patina,
+});
+
+const digit = (n: number, lo: number) =>
+  String(Math.max(lo, Math.min(9, Math.round(n))));
 
 export type Plan = { focus: number; works: PlanWork[] };
 
@@ -322,7 +349,7 @@ export function encodePlan(plan: Plan): string {
   const works = plan.works
     .map(
       (w) =>
-        `${FORM_CODES[w.form]}${MATERIAL_CODES[w.material]}${Math.max(1, Math.min(9, Math.round(w.height)))}`
+        `${FORM_CODES[w.form]}${MATERIAL_CODES[w.material]}${digit(w.height, 1)}${digit(w.tools, 0)}${digit(w.patina, 0)}`
     )
     .join("");
   return `${plan.focus}:${works}`;
@@ -330,15 +357,21 @@ export function encodePlan(plan: Plan): string {
 
 /** Reads a plan back; anything malformed is an empty hall. */
 export function parsePlan(value: string | null): Plan {
-  const match = /^(\d{1,2}):((?:[a-z]{2}\d){0,40})$/.exec(value ?? "");
+  const match = /^(\d{1,2}):((?:[a-z]{2}\d{3}){0,40})$/.exec(value ?? "");
   if (!match) return { focus: 0, works: [] };
   const works: PlanWork[] = [];
   const body = match[2] ?? "";
-  for (let i = 0; i + 3 <= body.length; i += 3) {
+  for (let i = 0; i + 5 <= body.length; i += 5) {
     const form = formByCode.get(body.charAt(i));
     const material = materialByCode.get(body.charAt(i + 1));
     if (!form || !material) return { focus: 0, works: [] };
-    works.push({ form, material, height: Number(body.charAt(i + 2)) });
+    works.push({
+      form,
+      material,
+      height: Number(body.charAt(i + 2)),
+      tools: Number(body.charAt(i + 3)),
+      patina: Number(body.charAt(i + 4)),
+    });
   }
   const focus = Number(match[1]);
   return { focus: focus <= works.length ? focus : 0, works };

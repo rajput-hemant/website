@@ -2,9 +2,13 @@ import {
   catalogueNumber,
   collections,
   exhibits,
+  FORM_OF,
   FORMS,
   hangPlan,
+  heightFor,
+  kindOf,
   medium,
+  patinaFor,
   practiceSince,
   roman,
   sideOf,
@@ -28,6 +32,8 @@ describe("enfilade gallery model", () => {
     expect(all.map((e) => e.n)).toEqual(projects.map((_, i) => i + 1));
     for (const e of all) {
       expect(FORMS).toContain(e.form);
+      expect(e.form).toBe(FORM_OF[kindOf(e.project.stack)]);
+      expect(e.tools).toBe(Math.min(9, e.project.stack.length));
       expect(e.material).toBe(collections[e.project.status].material);
       expect(e.side).toBe(sideOf(e.n));
       expect(e.height).toBeGreaterThanOrEqual(4);
@@ -143,14 +149,58 @@ describe("what a work encodes", () => {
     );
   });
 
-  it("reads the cast from the status and the height from the stack, nothing more", () => {
-    for (const exhibit of exhibits(projects)) {
-      const text = workEncoding(exhibit);
+  it("says in words what each work encodes, nothing more", () => {
+    const all = exhibits(projects);
+    for (const exhibit of all) {
+      const text = workEncoding(exhibit, all);
       const meaning = collections[exhibit.project.status].meaning.toLowerCase();
       expect(text).toContain(`because it is ${meaning}`);
-      expect(text).toContain(catalogueNumber(exhibit.n));
       expect(text).toContain(exhibit.form);
-      expect(text).toMatch(/a stack of \w+ tools?;|no stack listed/);
+      expect(text).toContain(exhibit.kind);
+      expect(text).toMatch(/\w+ tools?|no stack listed/);
+      if (exhibit.project.year !== null)
+        expect(text).toContain(String(exhibit.project.year));
+      expect(text).not.toContain("\u2014");
     }
+  });
+
+  it("reads a project's kind from its stack alone", () => {
+    expect(kindOf(["Next.js", "Supabase", "Tailwind CSS"])).toBe("web app");
+    expect(kindOf(["TypeScript", "Hono", "Bun"])).toBe("API");
+    expect(kindOf(["Rust", "Axum"])).toBe("API");
+    expect(kindOf(["Qwik", "TypeScript"])).toBe("website");
+    expect(kindOf(["VitePress", "Rust"])).toBe("docs site");
+    expect(kindOf(["Three.js", "Vite"])).toBe("3D piece");
+    expect(kindOf(["Flutter", "Dart"])).toBe("mobile app");
+    expect(kindOf(["CLI", "LLMs"])).toBe("command-line tool");
+    expect(kindOf([])).toBe("work");
+    expect(kindOf(["COBOL"])).toBe("work");
+  });
+
+  it("spreads height across the hang's real stacks, and age as patina", () => {
+    const range = { min: 2, max: 8 };
+    expect(heightFor(2, range)).toBe(4);
+    expect(heightFor(8, range)).toBe(9);
+    expect(heightFor(5, range)).toBe(7);
+    expect(heightFor(3, { min: 3, max: 3 })).toBe(6);
+    const span = { first: 2022, last: 2025 };
+    expect(patinaFor(2025, span)).toBe(0);
+    expect(patinaFor(2022, span)).toBe(9);
+    expect(patinaFor(2024, span)).toBe(3);
+    expect(patinaFor(null, span)).toBe(0);
+    expect(patinaFor(2024, null)).toBe(0);
+  });
+
+  it("stands the hang's longest stack tallest and its shortest lowest", () => {
+    const all = exhibits(projects);
+    const sizes = all.map((e) => e.project.stack.length);
+    const tallest = all.filter(
+      (e) => e.project.stack.length === Math.max(...sizes)
+    );
+    const lowest = all.filter(
+      (e) => e.project.stack.length === Math.min(...sizes)
+    );
+    for (const e of tallest) expect(e.height).toBe(9);
+    for (const e of lowest) expect(e.height).toBe(4);
   });
 });

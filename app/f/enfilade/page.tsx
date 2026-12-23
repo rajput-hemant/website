@@ -17,7 +17,7 @@ import {
   spell,
   yearSpan,
 } from "@/flavors/enfilade/lib/gallery";
-import { encodePlan } from "@/flavors/enfilade/lib/scene/hall";
+import { encodePlan, planWork } from "@/flavors/enfilade/lib/scene/hall";
 import { cn } from "@/flavors/enfilade/lib/utils";
 
 import { labExperiments } from "@/content/lab";
@@ -62,11 +62,7 @@ export default async function HomePage() {
   const all = exhibits(orderProjectsForCatalog(projects));
   const featured = all.filter((exhibit) => exhibit.project.featured);
   const highlights = featured.length > 0 ? featured : all.slice(0, 4);
-  const works = all.map(({ form, material, height }) => ({
-    form,
-    material,
-    height,
-  }));
+  const works = all.map(planWork);
   const plan = encodePlan({ focus: 0, works });
   const since = practiceSince(experience);
   const span = yearSpan(projects);
@@ -238,9 +234,11 @@ export default async function HomePage() {
               : `${capital(spell(highlights.length))} works to begin with`}
           </h2>
           <p className="mt-4 max-w-[52ch] text-soft">
-            Each project stands as one work: cast in the material of its
-            collection, as tall as its stack is long. The form only marks its
-            place in the hang.
+            Each project stands as one work. Its form is the kind of thing it
+            is, read from its stack (a web app a stack, an API a colonnade, a
+            website an arch); its cast is its collection; its height ranks its
+            stack against the rest, with a notch on the plinth for each tool;
+            and the older it is, the deeper its patina.
           </p>
           <ol
             className={cn(
@@ -258,6 +256,8 @@ export default async function HomePage() {
                     form={exhibit.form}
                     material={exhibit.material}
                     height={exhibit.height}
+                    tools={exhibit.tools}
+                    patina={exhibit.patina}
                     className="mx-auto h-auto w-[min(100%,13rem)] transition-transform duration-(--duration-walk) ease-(--ease-walk) fine:group-hover:-translate-y-1"
                   />
                   <span className="grid gap-1 pb-6">

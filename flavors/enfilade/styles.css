@@ -52,6 +52,9 @@
   --color-scene-frame: light-dark(#8a6b45, #c49a66);
   --color-scene-spot: light-dark(#fff2dc, #ffcf8f);
   --color-scene-shadow: light-dark(rgb(40 34 26 / 0.26), rgb(0 0 0 / 0.6));
+  /* What age weathers a cast toward, and the notches cut in a plinth. */
+  --color-scene-verdigris: light-dark(#5e8f7a, #4f8d74);
+  --color-scene-notch: light-dark(#4a463f, #3a2c1c);
   /* The plates only: a face turned from the spot, and the room past the light. */
   --color-scene-umbra: light-dark(#6c655a, #070606);
   --color-scene-vignette: light-dark(rgb(64 54 42 / 0.2), rgb(0 0 0 / 0.74));
@@ -75,6 +78,7 @@
   --color-scene-frame: light-dark(#8a6b45, #e3ad5e);
   --color-scene-spot: light-dark(#fff2dc, #ffc078);
   --color-scene-umbra: light-dark(#8f877b, #050403);
+  --color-scene-notch: light-dark(#4a463f, #2a1d10);
   --color-scene-vignette: light-dark(rgb(64 54 42 / 0.2), rgb(0 0 0 / 0.8));
   /* After hours, the doorways' reveals and the foot of each wall. */
   --color-scene-reveal: light-dark(transparent, rgb(255 192 120 / 0.2));
@@ -1114,22 +1118,54 @@
     break-inside: avoid;
   }
 
+  /* The texts run on: a stop may cross a page, its heading never leaves it. */
   .wall-stop {
+    display: block !important;
     min-height: 0 !important;
     padding-block: 0 !important;
     margin-top: 7mm;
-    break-inside: avoid;
+    orphans: 3;
+    widows: 3;
   }
 
   .wall-stop h1,
-  .wall-stop h2 {
+  .wall-stop h2,
+  .wall-stop .smallcaps {
     break-after: avoid;
   }
 
-  .doorway {
-    min-height: 0 !important;
-    padding: 4mm !important;
+  .wall-stop dl,
+  .wall-stop ol {
     break-inside: avoid;
+  }
+
+  /* The rooms either side, on paper: one line of text under the materials. */
+  .doorways {
+    display: flex !important;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 1mm 8mm;
+    margin-top: 5mm !important;
+    padding: 3mm 0 0 !important;
+    border-top: 0.5pt solid #000;
+    break-inside: avoid;
+  }
+
+  .doorway {
+    display: flex !important;
+    align-items: baseline;
+    gap: 2mm;
+    min-height: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+  }
+
+  .doorway > :nth-child(3) {
+    display: none !important;
+  }
+
+  .doorway > :nth-child(2) {
+    font-size: 11pt !important;
   }
 
   .walk-list [data-project-list] {

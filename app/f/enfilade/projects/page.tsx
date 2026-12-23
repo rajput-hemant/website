@@ -13,14 +13,18 @@ import {
   COLLECTION_ORDER,
   collections,
   exhibits,
+  formReason,
   medium,
   roman,
   spanLabel,
   spell,
-  workName,
   yearSpan,
 } from "@/flavors/enfilade/lib/gallery";
-import { encodePlan, type Station } from "@/flavors/enfilade/lib/scene/hall";
+import {
+  encodePlan,
+  planWork,
+  type Station,
+} from "@/flavors/enfilade/lib/scene/hall";
 
 import { sitePage } from "@/content/site";
 import { getProjects } from "@/lib/data";
@@ -45,11 +49,7 @@ export function generateMetadata(): Promise<Metadata> {
 export default async function ProjectsPage() {
   const projects = orderProjectsForCatalog(await getProjects());
   const all = exhibits(projects);
-  const works = all.map(({ form, material, height }) => ({
-    form,
-    material,
-    height,
-  }));
+  const works = all.map(planWork);
   const plan = encodePlan({ focus: 0, works });
   const bays = works.length;
   const span = spanLabel(yearSpan(projects));
@@ -82,7 +82,7 @@ export default async function ProjectsPage() {
 
   return (
     <Page>
-      <Walkthrough labels={labels}>
+      <Walkthrough labels={labels} dock="walk-dock">
         {/* The rooms: behind every label on a wide screen. */}
         <div data-print="hide" className="absolute inset-0 hidden lg:block">
           {/* Sticky inside a box the walk's size, so it leaves with the last room. */}
@@ -98,19 +98,25 @@ export default async function ProjectsPage() {
             />
           </div>
         </div>
-        {/* On a phone the room is a band across the top; the labels pass under it. */}
+        {/* On a phone the room is a band across the top, the walk's
+            controls docked in a strip under it; the labels pass under both. */}
         <div
           data-print="hide"
-          aria-hidden
-          className="sticky top-0 z-[5] h-[38svh] overflow-hidden border-b border-line bg-sunk lg:hidden"
+          className="sticky top-0 z-[5] flex h-[calc(38svh+3.5rem)] flex-col border-b border-line bg-sunk lg:hidden"
         >
-          <StationPlates
-            stations={stations}
-            works={works}
-            prefix="band"
-            tight
-            width={900}
-            height={720}
+          <div aria-hidden className="relative min-h-0 flex-1 overflow-hidden">
+            <StationPlates
+              stations={stations}
+              works={works}
+              prefix="band"
+              tight
+              width={900}
+              height={720}
+            />
+          </div>
+          <div
+            id="walk-dock"
+            className="h-14 shrink-0 border-t border-line bg-raise"
           />
         </div>
 
@@ -137,14 +143,15 @@ export default async function ProjectsPage() {
           aria-labelledby="walk-heading"
           className="relative mx-auto flex w-full max-w-[100rem] px-gutter outline-none max-lg:pt-10 max-lg:pb-24 lg:min-h-[calc(100svh-4rem)] lg:items-end lg:pb-[16svh]"
         >
-          {/* The first work stands left of the axis, behind the intro: a
-              wash of the room's own ground keeps the words off its lit
-              plinth, as the foyer's title is kept off its rooms. */}
+          {/* The first work now stands right of the intro; a light wash of
+              the room's own ground under the words is all they need. */}
           <div
             aria-hidden
-            className="pointer-events-none absolute inset-y-0 left-0 hidden w-[min(64rem,72%)] bg-[radial-gradient(70%_60%_at_18%_72%,color-mix(in_srgb,var(--color-ground)_88%,transparent)_0%,color-mix(in_srgb,var(--color-ground)_62%,transparent)_55%,transparent_100%)] lg:block"
+            className="pointer-events-none absolute inset-y-0 left-0 hidden w-[min(40rem,42%)] bg-[radial-gradient(75%_60%_at_24%_72%,color-mix(in_srgb,var(--color-ground)_72%,transparent)_0%,color-mix(in_srgb,var(--color-ground)_38%,transparent)_55%,transparent_100%)] lg:block"
           />
-          <div className="relative max-w-xl">
+          {/* The intro keeps to the room's unlit left third, clear of the
+              first work. */}
+          <div className="relative max-w-xl lg:max-w-[max(30vw,20rem)]">
             <p className="smallcaps">
               Gallery{" "}
               <span className="numeral-italic text-[1.0625rem] tracking-normal normal-case">
@@ -184,7 +191,7 @@ export default async function ProjectsPage() {
             statusLabel={(status) => collections[status].word}
             className="grid"
             classNames={{
-              item: "bay-label panel relative flex w-full scroll-mt-[42svh] scroll-mb-[7rem] flex-col max-lg:first:mt-[6rem] p-[clamp(1.25rem,0.8rem+1.6vw,2.25rem)] max-lg:mb-[34svh] lg:my-[36svh] lg:w-[27rem] lg:odd:ml-auto",
+              item: "bay-label panel relative flex w-full scroll-mt-[calc(38svh+4.5rem)] scroll-mb-4 lg:scroll-mt-[42svh] lg:scroll-mb-[7rem] flex-col max-lg:first:mt-[6rem] p-[clamp(1.25rem,0.8rem+1.6vw,2.25rem)] max-lg:mb-[34svh] lg:my-[36svh] lg:w-[27rem] lg:odd:ml-auto",
               link: "group order-2 block outline-offset-8",
               name: "block work-title text-[clamp(2.25rem,1.6rem+2.2vw,3.5rem)] leading-[0.98] transition-colors duration-(--duration-ui) fine:group-hover:text-patina",
               tagline:
@@ -215,8 +222,11 @@ export default async function ProjectsPage() {
                     {exhibit ? (
                       <p className="text-xs leading-relaxed print:hidden">
                         <span className="smallcaps">The work</span>{" "}
-                        {workName(exhibit)}: cast for its state, as tall as its
-                        stack is long
+                        {formReason(exhibit)}, cast in{" "}
+                        {exhibit.material === "frame"
+                          ? "an open frame"
+                          : exhibit.material}
+                        , a notch for each tool
                       </p>
                     ) : null}
                     <p className="flex flex-wrap items-center gap-x-5">

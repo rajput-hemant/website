@@ -24,14 +24,26 @@ describe("enfilade hall", () => {
     const plan: Plan = {
       focus: 2,
       works: [
-        { form: "monolith", material: "bronze", height: 5 },
-        { form: "ring", material: "plaster", height: 9 },
-        { form: "colonnade", material: "frame", height: 4 },
-        { form: "slab", material: "basalt", height: 7 },
+        {
+          form: "monolith",
+          material: "bronze",
+          height: 5,
+          tools: 2,
+          patina: 0,
+        },
+        { form: "ring", material: "plaster", height: 9, tools: 8, patina: 9 },
+        {
+          form: "colonnade",
+          material: "frame",
+          height: 4,
+          tools: 0,
+          patina: 3,
+        },
+        { form: "slab", material: "basalt", height: 7, tools: 5, patina: 6 },
       ],
     };
     const board = encodePlan(plan);
-    expect(board).toBe("2:mb5rp9cf4bk7");
+    expect(board).toBe("2:mb520rp989cf403bk756");
     expect(parsePlan(board)).toEqual(plan);
   });
 
@@ -39,10 +51,12 @@ describe("enfilade hall", () => {
     const empty = { focus: 0, works: [] };
     expect(parsePlan(null)).toEqual(empty);
     expect(parsePlan("")).toEqual(empty);
-    expect(parsePlan("1:zz5")).toEqual(empty);
-    expect(parsePlan("x:mb5")).toEqual(empty);
+    expect(parsePlan("1:zz500")).toEqual(empty);
+    expect(parsePlan("x:mb500")).toEqual(empty);
+    // The old three-character works no longer parse.
+    expect(parsePlan("1:mb5")).toEqual(empty);
     // A focus past the last work lights nothing.
-    expect(parsePlan("4:mb5").focus).toBe(0);
+    expect(parsePlan("4:mb500").focus).toBe(0);
   });
 
   it("names works for hover and reads them back", () => {

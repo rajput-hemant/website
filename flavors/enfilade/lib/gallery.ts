@@ -24,7 +24,7 @@ export type Form =
   | "lintel"
   | "slab";
 
-/** The forms, assigned in catalogue order. */
+/** Every form a work can take, in plan-code order. */
 export const FORMS: readonly Form[] = [
   "monolith",
   "ring",
@@ -36,6 +36,111 @@ export const FORMS: readonly Form[] = [
   "lintel",
   "slab",
 ];
+
+/**
+ * What kind of thing a project is, read from its own stack (never from its
+ * name or prose): a tool the hang recognises decides it, in this order. A
+ * stack with nothing recognisable is just "a work".
+ */
+export type Kind =
+  | "command-line tool"
+  | "mobile app"
+  | "3D piece"
+  | "docs site"
+  | "web app"
+  | "API"
+  | "website"
+  | "work";
+
+const TOOLS = {
+  cli: ["cli"],
+  mobile: [
+    "flutter",
+    "dart",
+    "react native",
+    "expo",
+    "swift",
+    "swiftui",
+    "kotlin",
+    "android",
+    "ios",
+  ],
+  three: ["three.js", "react three fiber", "webgl", "babylon.js", "drei"],
+  docs: ["vitepress", "docusaurus", "nextra", "mkdocs", "starlight"],
+  ui: [
+    "next.js",
+    "react",
+    "qwik",
+    "qwikcity",
+    "vue",
+    "nuxt",
+    "svelte",
+    "sveltekit",
+    "astro",
+    "remix",
+    "solid",
+    "angular",
+    "vite",
+  ],
+  server: [
+    "hono",
+    "axum",
+    "actix",
+    "express",
+    "fastify",
+    "nestjs",
+    "koa",
+    "gin",
+    "django",
+    "flask",
+    "fastapi",
+  ],
+  data: [
+    "supabase",
+    "drizzle",
+    "postgresql",
+    "postgres",
+    "prisma",
+    "mongodb",
+    "mysql",
+    "sqlite",
+    "firebase",
+    "redis",
+  ],
+} satisfies Record<string, readonly string[]>;
+
+export function kindOf(stack: readonly string[]): Kind {
+  const tools = new Set(stack.map((tool) => tool.trim().toLowerCase()));
+  const has = (names: readonly string[]) => names.some((n) => tools.has(n));
+  if (has(TOOLS.cli)) return "command-line tool";
+  if (has(TOOLS.mobile)) return "mobile app";
+  if (has(TOOLS.three)) return "3D piece";
+  if (has(TOOLS.docs)) return "docs site";
+  const ui = has(TOOLS.ui);
+  if (ui && has(TOOLS.data)) return "web app";
+  if (has(TOOLS.server) && !ui) return "API";
+  if (ui) return "website";
+  return "work";
+}
+
+/**
+ * The form a kind of project takes, so like stands with like: a web app is
+ * a stack (an interface on its data), a website an arch (a door to walk
+ * through), a docs site a fold (a page), an API a colonnade (calls standing
+ * in a row), a 3D piece an orb, a mobile app a slab (a held pane), a
+ * command-line tool a monolith (one block, the terminal), anything else a
+ * ring.
+ */
+export const FORM_OF: Record<Kind, Form> = {
+  "web app": "stack",
+  website: "arch",
+  "docs site": "fold",
+  API: "colonnade",
+  "3D piece": "orb",
+  "mobile app": "slab",
+  "command-line tool": "monolith",
+  work: "ring",
+};
 
 /** What a work is cast in; it follows the project's status. */
 export type Material = "bronze" | "plaster" | "frame" | "basalt";
@@ -86,11 +191,16 @@ export type Exhibit = {
   project: Project;
   /** Catalogue number, from 1. */
   n: number;
+  kind: Kind;
   form: Form;
   material: Material;
   side: Side;
-  /** The work's height in tenths of a metre, 4 to 9: more materials, taller. */
+  /** The work's height digit, 4 to 9, spread across the hang's shortest to longest stack. */
   height: number;
+  /** One notch on the plinth per tool in the stack (at most 9 are cut). */
+  tools: number;
+  /** Weathering from the project's year, 0 (the newest in the hang, or undated) to 9 (the oldest). */
+  patina: number;
 };
 
 export const pad2 = (n: number) => String(n).padStart(2, "0");
@@ -100,22 +210,59 @@ export const catalogueNumber = (n: number) => `No. ${pad2(n)}`;
 
 export const sideOf = (n: number): Side => (n % 2 === 1 ? -1 : 1);
 
-export const heightFor = (stack: number) => Math.max(4, Math.min(9, 3 + stack));
+/** The most notches a plinth carries; a longer stack still gets this many. */
+export const MAX_NOTCHES = 9;
+
+/**
+ * A work's height digit: the hang's shortest stack stands 4, its longest 9,
+ * the rest in proportion between, so the eye can rank the works by size.
+ * A hang whose stacks are all one length stands them all at the middle.
+ */
+export function heightFor(
+  stack: number,
+  range: { min: number; max: number }
+): number {
+  if (range.max <= range.min) return 6;
+  const t = (stack - range.min) / (range.max - range.min);
+  return Math.round(4 + 5 * Math.max(0, Math.min(1, t)));
+}
+
+/** A work's patina digit: the hang's newest year 0, its oldest 9; undated 0. */
+export function patinaFor(
+  year: number | null,
+  span: { first: number; last: number } | null
+): number {
+  if (year === null || span === null || span.last <= span.first) return 0;
+  const t = (span.last - year) / (span.last - span.first);
+  return Math.round(9 * Math.max(0, Math.min(1, t)));
+}
 
 /** Every project as a work, in the order given (the catalogue order). */
 export function exhibits(projects: readonly Project[]): Exhibit[] {
-  return projects.map((project, i) => ({
-    project,
-    n: i + 1,
-    form: FORMS[i % FORMS.length] ?? "monolith",
-    material: collections[project.status].material,
-    side: sideOf(i + 1),
-    height: heightFor(project.stack.length),
-  }));
+  const sizes = projects.map((project) => project.stack.length);
+  const range = {
+    min: sizes.length > 0 ? Math.min(...sizes) : 0,
+    max: sizes.length > 0 ? Math.max(...sizes) : 0,
+  };
+  const span = yearSpan(projects);
+  return projects.map((project, i) => {
+    const kind = kindOf(project.stack);
+    return {
+      project,
+      n: i + 1,
+      kind,
+      form: FORM_OF[kind],
+      material: collections[project.status].material,
+      side: sideOf(i + 1),
+      height: heightFor(project.stack.length, range),
+      tools: Math.min(MAX_NOTCHES, project.stack.length),
+      patina: patinaFor(project.year, span),
+    };
+  });
 }
 
 const articled = (word: string) =>
-  `${/^[aeiou]/.test(word) ? "an" : "a"} ${word}`;
+  `${/^[aeiou]/i.test(word) ? "an" : "a"} ${word}`;
 
 /** "a ring in plaster", "a fold, an open frame": the work as a visitor sees it. */
 export function workName(exhibit: Pick<Exhibit, "form" | "material">): string {
@@ -124,21 +271,59 @@ export function workName(exhibit: Pick<Exhibit, "form" | "material">): string {
     : `${articled(exhibit.form)} in ${exhibit.material}`;
 }
 
+/** "a colonnade, for an API": the form and what it stands for. */
+export const formReason = (exhibit: Pick<Exhibit, "form" | "kind">) =>
+  `${articled(exhibit.form)}, for ${articled(exhibit.kind)}`;
+
 /**
  * What the work standing for a project encodes, in the wall text's words:
- * its cast is the project's status, its height the length of its stack,
- * and its form only its place in the hang. Nothing else is read into it.
+ * its form is the kind of thing the project is (read from its stack), its
+ * cast its status, its height its stack against the rest of the hang, a
+ * notch on the plinth for each tool, and its patina its year. Nothing else
+ * is read into it.
  */
-export function workEncoding(exhibit: Exhibit): string {
-  const tools = exhibit.project.stack.length;
-  const meaning = collections[exhibit.project.status].meaning.toLowerCase();
+export function workEncoding(
+  exhibit: Exhibit,
+  all: readonly Exhibit[]
+): string {
+  const { project } = exhibit;
+  const tools = project.stack.length;
+  const meaning = collections[project.status].meaning.toLowerCase();
   const cast =
     exhibit.material === "frame" ? "An open frame" : capital(exhibit.material);
-  const stack =
+  const sizes = all.map((e) => e.project.stack.length);
+  const most = Math.max(tools, ...sizes);
+  const least = Math.min(tools, ...sizes);
+  // "the most", or "among the most" when other works share it.
+  const rank = (shared: number, word: string) =>
+    shared > 1 ? `among the ${word}` : `the ${word}`;
+  const sharing = (size: number) => sizes.filter((n) => n === size).length;
+  const size =
     tools === 0
-      ? "no stack listed"
-      : `a stack of ${spell(tools)} ${tools === 1 ? "tool" : "tools"}`;
-  return `${capital(workName(exhibit))}. ${cast}, because it is ${meaning}; this tall for ${stack}; ${articled(exhibit.form)} for its place in the hang, ${catalogueNumber(exhibit.n)}.`;
+      ? "no stack listed, so the shortest in the hang"
+      : `${spell(tools)} ${tools === 1 ? "tool" : "tools"}${
+          most === least
+            ? ""
+            : tools === most
+              ? `, ${rank(sharing(most), "most")} in the hang`
+              : tools === least
+                ? `, ${rank(sharing(least), "fewest")} in the hang`
+                : `, against ${spell(least)} to ${spell(most)} across the hang`
+        }, one notch each on the plinth`;
+  const span = yearSpan(all.map((e) => e.project));
+  const dated = (year: number) =>
+    all.filter((e) => e.project.year === year).length;
+  const age =
+    project.year === null
+      ? "undated, so it carries no patina"
+      : span === null || span.first === span.last
+        ? `from ${project.year}`
+        : project.year === span.first
+          ? `from ${project.year}, ${rank(dated(span.first), "oldest")}, so the most weathered`
+          : project.year === span.last
+            ? `from ${project.year}, ${rank(dated(span.last), "newest")}, so the least weathered`
+            : `from ${project.year}, weathered between the hang's ${span.first} and ${span.last}`;
+  return `${capital(formReason(exhibit))}. ${cast}, because it is ${meaning}; this tall for ${size}; ${age}.`;
 }
 
 /** A catalogue's medium line: "TypeScript, Next.js and Tailwind CSS". */

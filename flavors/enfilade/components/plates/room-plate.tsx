@@ -41,11 +41,18 @@ const warmth: Record<Material, number> = {
   frame: 0,
 };
 
-function lit(material: Material, light: number) {
+function lit(material: Material, light: number, patina = 0) {
   const keep = Math.round(22 + light * 78);
   const warm = Math.round(light * warmth[material]);
-  return `color-mix(in srgb, color-mix(in srgb, var(--color-scene-${material}) ${100 - warm}%, var(--color-scene-spot)) ${keep}%, var(--color-scene-umbra))`;
+  // Age weathers the cast toward verdigris, the oldest work most (as the
+  // 3D room's PATINA does).
+  const aged = Math.round((patina / 9) * 40);
+  const cast = `color-mix(in srgb, var(--color-scene-${material}) ${100 - aged}%, var(--color-scene-verdigris))`;
+  return `color-mix(in srgb, color-mix(in srgb, ${cast} ${100 - warm}%, var(--color-scene-spot)) ${keep}%, var(--color-scene-umbra))`;
 }
+
+/** The notches in a plinth, as the 3D room cuts them (metres). */
+const NOTCH = { width: 0.024, height: 0.11, step: 0.064, drop: 0.1 };
 
 const sub3 = (a: Vec3, b: Vec3): Vec3 => [
   a[0] - b[0],
@@ -177,6 +184,14 @@ function Work({
       className: "fill-scene-wall-shade",
     });
   }
+  // The faces the eye sees carry the notches: one per tool in the stack.
+  const notchFaces: { axis: "x" | "z"; at: number }[] = [];
+  if (camera[2] > z + half || camera[2] < z - half) {
+    notchFaces.push({ axis: "z", at: camera[2] > z ? z + half : z - half });
+  }
+  if (camera[0] < x - half || camera[0] > x + half) {
+    notchFaces.push({ axis: "x", at: camera[0] < x ? x - half : x + half });
+  }
   return (
     <g>
       {beam ? (
@@ -206,6 +221,42 @@ function Work({
       {faces.map((face, i) => (
         <Poly key={i} p={p} points={face.points} className={face.className} />
       ))}
+      {notchFaces.flatMap((face) =>
+        Array.from({ length: work.tools }, (_, k) => {
+          const along = (k - (work.tools - 1) / 2) * NOTCH.step;
+          const y0 = ph - NOTCH.drop - NOTCH.height / 2;
+          const y1 = y0 + NOTCH.height;
+          const w = NOTCH.width / 2;
+          const points =
+            face.axis === "z"
+              ? quad(
+                  x + along - w,
+                  y0,
+                  face.at,
+                  x + along + w,
+                  y1,
+                  face.at,
+                  "z"
+                )
+              : quad(
+                  face.at,
+                  y0,
+                  z + along - w,
+                  face.at,
+                  y1,
+                  z + along + w,
+                  "x"
+                );
+          return (
+            <Poly
+              key={`${face.axis}${k}`}
+              p={p}
+              points={points}
+              className="fill-scene-notch"
+            />
+          );
+        })
+      )}
       <Poly
         p={p}
         points={quad(x - half, ph, z - half, x + half, ph, z + half, "y")}
@@ -284,7 +335,15 @@ export function RoomPlate({
     orb: `${id}-orb`,
     vignette: `${id}-vignette`,
   };
-  const materials = [...new Set(works.map((work) => work.material))];
+  // One sphere gradient per cast and patina in the hang.
+  const casts = [
+    ...new Map(
+      works.map((work) => [
+        `${work.material}-${work.patina}`,
+        { material: work.material, patina: work.patina },
+      ])
+    ).entries(),
+  ];
   const door = HALL.door.width / 2;
   const doorTop = Math.min(HALL.door.height, wallTop);
 
@@ -386,17 +445,23 @@ export function RoomPlate({
             style={{ stopColor: "var(--color-scene-vignette)" }}
           />
         </radialGradient>
-        {materials.map((material) => (
+        {casts.map(([key, { material, patina }]) => (
           <radialGradient
-            key={material}
-            id={`${ids.orb}-${material}`}
+            key={key}
+            id={`${ids.orb}-${key}`}
             cx="0.38"
             cy="0.3"
             r="0.75"
           >
-            <stop offset="0" style={{ stopColor: lit(material, 1) }} />
-            <stop offset="0.55" style={{ stopColor: lit(material, 0.55) }} />
-            <stop offset="1" style={{ stopColor: lit(material, 0.08) }} />
+            <stop offset="0" style={{ stopColor: lit(material, 1, patina) }} />
+            <stop
+              offset="0.55"
+              style={{ stopColor: lit(material, 0.55, patina) }}
+            />
+            <stop
+              offset="1"
+              style={{ stopColor: lit(material, 0.08, patina) }}
+            />
           </radialGradient>
         ))}
       </defs>
@@ -585,7 +650,9 @@ function WorkBody({
             cx={c[0].toFixed(1)}
             cy={c[1].toFixed(1)}
             r={(shape.r * kc).toFixed(1)}
-            fill={frame ? "none" : `url(#${id}-${work.material})`}
+            fill={
+              frame ? "none" : `url(#${id}-${work.material}-${work.patina})`
+            }
             className={frame ? "stroke-scene-frame" : undefined}
             strokeWidth={frame ? Math.max(1, kc * 0.025) : undefined}
           />
@@ -611,14 +678,14 @@ function WorkBody({
         <g key={`r${s}`} fill="none">
           <polygon
             points={d}
-            stroke={frame ? undefined : lit(work.material, 0.18)}
+            stroke={frame ? undefined : lit(work.material, 0.18, work.patina)}
             className={frame ? "stroke-scene-frame" : undefined}
             strokeWidth={frame ? Math.max(1, kc * 0.025) : width}
           />
           {frame ? null : (
             <polygon
               points={d}
-              stroke={lit(work.material, 0.9)}
+              stroke={lit(work.material, 0.9, work.patina)}
               strokeWidth={width * 0.45}
               transform={`translate(${(-side * width * 0.12).toFixed(1)} ${(-width * 0.22).toFixed(1)})`}
             />
@@ -697,8 +764,8 @@ function WorkBody({
           <polygon
             key={i}
             points={d}
-            fill={lit(work.material, face.light)}
-            stroke={lit(work.material, face.light)}
+            fill={lit(work.material, face.light, work.patina)}
+            stroke={lit(work.material, face.light, work.patina)}
             strokeWidth="0.6"
             strokeLinejoin="round"
           />

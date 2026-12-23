@@ -25,11 +25,17 @@ export function WorkFigure({
   form,
   material,
   height,
+  tools = 0,
+  patina = 0,
   className,
 }: {
   form: Form;
   material: Material;
   height: number;
+  /** Notches on the plinth, one per tool. */
+  tools?: number;
+  /** 0 (newest) to 9 (oldest): how far the cast has weathered. */
+  patina?: number;
   className?: string;
 }) {
   const h = workHeight(height);
@@ -62,6 +68,17 @@ export function WorkFigure({
         height="100"
         className="fill-scene-plinth stroke-line"
       />
+      {/* A notch per tool, under the plinth's top, as the rooms cut them. */}
+      {Array.from({ length: tools }, (_, k) => (
+        <rect
+          key={k}
+          x={100 + (k - (tools - 1) / 2) * 6.4 - 1.2}
+          y={top + 4.5}
+          width="2.4"
+          height="11"
+          className="fill-scene-notch"
+        />
+      ))}
       {/* The work's shadow thrown on the wall behind it, so by day a white
           work reads against it, not against the page's cream. */}
       {material === "frame" ? null : (
@@ -82,6 +99,15 @@ export function WorkFigure({
       >
         <Pieces pieces={pieces} top={top} s={s} ringClass={strokes[material]} />
       </g>
+      {/* Age: the same verdigris the rooms lay on an old cast. */}
+      {patina > 0 && material !== "frame" ? (
+        <g
+          className="fill-scene-verdigris stroke-scene-verdigris"
+          style={{ opacity: (patina / 9) * 0.4 }}
+        >
+          <Pieces pieces={pieces} top={top} s={s} />
+        </g>
+      ) : null}
     </svg>
   );
 }

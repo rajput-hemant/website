@@ -44,7 +44,10 @@ export function ThemeToggle({ className }: { className?: string }) {
         />
         <path d="M3.5 17.5h13" />
       </svg>
-      <span aria-hidden className="smallcaps text-inherit max-xl:hidden">
+      <span
+        aria-hidden
+        className="smallcaps whitespace-nowrap text-inherit max-xl:hidden"
+      >
         {dark ? "Lights up" : "After hours"}
       </span>
     </button>

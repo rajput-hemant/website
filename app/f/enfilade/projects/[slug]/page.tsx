@@ -24,7 +24,11 @@ import {
   wallTextTitle,
   workEncoding,
 } from "@/flavors/enfilade/lib/gallery";
-import { encodePlan, guideAngles } from "@/flavors/enfilade/lib/scene/hall";
+import {
+  encodePlan,
+  guideAngles,
+  planWork,
+} from "@/flavors/enfilade/lib/scene/hall";
 import { cn } from "@/flavors/enfilade/lib/utils";
 
 import { orderProjectsForCatalog } from "@/lib/data/project-order";
@@ -63,11 +67,7 @@ export default async function ProjectPage({ params }: Props) {
   const exhibit = all[index];
   if (!exhibit) notFound();
   const { n, side } = exhibit;
-  const works = all.map(({ form, material, height }) => ({
-    form,
-    material,
-    height,
-  }));
+  const works = all.map(planWork);
   const plan = encodePlan({ focus: n, works });
 
   const stops: GuideStop[] = [
@@ -217,7 +217,7 @@ export default async function ProjectPage({ params }: Props) {
                 </dd>
                 <dt className="pt-1 smallcaps">The work</dt>
                 <dd className="text-sm leading-relaxed text-soft">
-                  {workEncoding(exhibit)}
+                  {workEncoding(exhibit, all)}
                 </dd>
               </dl>
               {links.length > 0 ? (
@@ -368,7 +368,7 @@ export default async function ProjectPage({ params }: Props) {
 
       <nav
         aria-label="The rooms either side"
-        className="relative mx-auto mt-16 grid w-full max-w-[100rem] gap-4 px-gutter pb-8 sm:grid-cols-2"
+        className="doorways relative mx-auto mt-16 grid w-full max-w-[100rem] gap-4 px-gutter pb-8 sm:grid-cols-2"
       >
         {[prev, next].map((neighbour, i) =>
           neighbour ? (

@@ -4,7 +4,7 @@ import {
   silhouette,
   workHeight,
 } from "@/flavors/enfilade/lib/scene/forms";
-import { HALL, vantage } from "@/flavors/enfilade/lib/scene/hall";
+import { HALL, plinthAt, vantage } from "@/flavors/enfilade/lib/scene/hall";
 import { projector } from "@/flavors/enfilade/lib/scene/project";
 import { describe, expect, it } from "vitest";
 
@@ -27,13 +27,28 @@ describe("enfilade works in the round", () => {
     expect(pieceDepth("stack", base)).toBeGreaterThan(0.4);
   });
 
-  it("vanishes the axis in the right half of the foyer, clear of the name", () => {
+  it("vanishes the axis in the right half of the door view, clear of the intro", () => {
     const p = projector(vantage({ kind: "entrance" }), 1600, 1000);
     // A point far down the axis stands for the line of doorways.
     const far = p.toPlate(p.toCamera([0, 1.6, -400]));
     expect(far).not.toBeNull();
     const x = (far?.[0] ?? 0) / 1600;
     expect(x).toBeGreaterThan(0.6);
-    expect(x).toBeLessThan(0.8);
+    expect(x).toBeLessThan(0.85);
+  });
+
+  it("stands the first work whole right of the door's intro, the second inside the reveal", () => {
+    const p = projector(vantage({ kind: "entrance" }), 1600, 1000);
+    const at = (pt: readonly [number, number, number]) =>
+      (p.toPlate(p.toCamera(pt))?.[0] ?? -1) / 1600;
+    const one = plinthAt(1, -1);
+    const half = HALL.plinth.width / 2;
+    // The intro holds the left third.
+    expect(at([one.x - half, 1, one.z + half])).toBeGreaterThan(0.34);
+    expect(at([one.x + half, 1, one.z + half])).toBeLessThan(0.62);
+    const two = plinthAt(2, 1);
+    const jamb = at([HALL.door.width / 2, 1.5, -HALL.bay / 2]);
+    expect(at([two.x + half, 1, two.z - half])).toBeLessThan(jamb);
+    expect(jamb).toBeLessThan(1);
   });
 });
