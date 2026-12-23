@@ -16,7 +16,7 @@ function frames(n: number) {
 beforeEach(() => {
   render.mockClear();
   input.movedAt = -1e9;
-  sceneStore.setState({ live: true, visible: true, paused: 0 });
+  sceneStore.setState({ live: true, visible: true, paused: 0, tier: 2 });
   stop = startClock(render);
   // Drive the ticker manually: no rAF loop in the test.
   gsap.ticker.sleep();
@@ -82,6 +82,18 @@ describe("the scene clock in sleep mode", () => {
   // Callbacks added to the ticker since the spies went on: the clock's tick.
   const on = new Set<gsap.TickerCallback>();
   const onTicker = () => on.size;
+  /**
+   * Runs any queued wake, lets the clock go idle and the ticker sleep, then
+   * drops GSAP's own queued frame: from here `queued` holds only frames a
+   * wake asks for.
+   */
+  const idle = () => {
+    flushWake();
+    frames(2);
+    gsap.ticker.sleep();
+    queued.length = 0;
+    render.mockClear();
+  };
 
   beforeEach(() => {
     stop();
@@ -153,6 +165,66 @@ describe("the scene clock in sleep mode", () => {
     flushWake();
     frames(5);
     expect(render).toHaveBeenCalledTimes(3);
+  });
+
+  it("lets GSAP's ticker sleep on its first idle frame, until stopped", () => {
+    expect(gsap.config().autoSleep).toBe(1);
+    stop();
+    expect(gsap.config().autoSleep).toBe(120);
+  });
+
+  it("schedules no frame on a wake with no live session", () => {
+    sceneStore.setState({ live: false });
+    idle();
+    kick(3);
+    input.movedAt = performance.now();
+    window.dispatchEvent(new Event("pointermove"));
+    window.dispatchEvent(new Event("scroll"));
+    expect(queued).toHaveLength(0);
+    expect(onTicker()).toBe(0);
+    expect(render).not.toHaveBeenCalled();
+  });
+
+  it("schedules a frame on a wake with a live session", () => {
+    idle();
+    expect(onTicker()).toBe(0);
+    input.movedAt = performance.now();
+    window.dispatchEvent(new Event("pointermove"));
+    expect(queued).toHaveLength(1);
+    flushWake();
+    expect(onTicker()).toBe(1);
+    frames(1);
+    expect(render).toHaveBeenCalledTimes(1);
+  });
+
+  it("is a no-op once stepped down to the poster", () => {
+    // SceneMonitor's last step: tier 0, then the loader detaches the stage.
+    sceneStore.setState({ tier: 0, maxTier: 0 });
+    idle();
+    expect(onTicker()).toBe(0);
+    kick(2);
+    input.movedAt = performance.now();
+    window.dispatchEvent(new Event("pointermove"));
+    expect(queued).toHaveLength(0);
+
+    sceneStore.setState({ live: false });
+    window.dispatchEvent(new Event("pointermove"));
+    window.dispatchEvent(new Event("wheel"));
+    expect(queued).toHaveLength(0);
+    expect(onTicker()).toBe(0);
+    expect(render).not.toHaveBeenCalled();
+  });
+
+  it("keeps frames asked for while not live, and draws them once live", () => {
+    sceneStore.setState({ live: false });
+    idle();
+    kick(2);
+    expect(queued).toHaveLength(0);
+    sceneStore.setState({ live: true });
+    expect(queued).toHaveLength(1);
+    flushWake();
+    frames(5);
+    expect(render).toHaveBeenCalledTimes(2);
   });
 
   it("stops listening when stopped", () => {
