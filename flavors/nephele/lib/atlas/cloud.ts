@@ -374,100 +374,86 @@ function puffsFor(
     }
     case "cumulonimbus": {
       // A storm as the atlases draw one, never as a figure: nothing about
-      // it is mirrored. A broad, rain-dark base wider than the tower; a
-      // tower of hard heads that leans downwind as the shear carries its
-      // upper parts; at the tropopause the anvil, blunt on its upwind
-      // side and spreading mostly downwind, thinning to a fibrous edge;
-      // and the overshooting dome off-centre, over the upwind flank where
-      // the updraught is strongest. The wind blows toward +x.
+      // it is mirrored, and no single head reads on its own. One broad,
+      // rain-dark base under a column of merged heads as wide as half the
+      // anvil, leaning a little downwind as the shear carries its upper
+      // parts; at the tropopause the anvil, a flat-topped slab with a
+      // short lip upwind and a long, thinning wedge downwind that frays
+      // to fibres; and a low dome overshooting it over the upwind flank,
+      // where the updraught is strongest. The wind blows toward +x.
       const top = 9.4 + band * 0.6;
-      const root = -width * between(0.46, 0.56, r);
-      // How far the tower's axis has been carried downwind at its head.
-      const carry = width * between(0.42, 0.52, r);
-      const towerTop = top - 2.4;
+      const root = -width * between(0.5, 0.58, r);
+      // How far the column's axis has been carried downwind at its head.
+      const carry = width * between(0.4, 0.48, r);
+      const towerTop = top - 2.3;
       const axis = (k: number) => root + carry * k ** 1.3;
-      // The base: two broad, flattened masses, wider than the tower over
-      // them, where the rain falls from; the downwind one the longer.
-      const baseW = width * 1.5;
-      for (const [i, u] of [-0.24, 0.3].entries()) {
-        add({
-          x: root + u * baseW + between(-0.04, 0.04, r) * width,
-          y: base + 0.55 + between(-0.05, 0.05, r),
-          z: between(-0.15, 0.15, r) * width,
-          rx: baseW * (i === 0 ? 0.34 : 0.4),
-          ry: 0.68,
-          rz: width * 0.6,
-          d: 1,
-        });
-      }
-      // The tower: rows of hard heads between the base and the anvil,
-      // broad (no waist) and leaning downwind. The upwind heads are the
-      // larger and stand higher (that is where the updraught boils up);
-      // the downwind ones are smaller and lower, melting into the anvil.
-      const rows = [4, 3, 3, 2];
-      const y0 = base + 1.6;
+      // The base: one broad, flattened mass a little wider than the
+      // column, where the rain falls from.
+      add({
+        x: root + width * between(0, 0.04, r),
+        y: base + 0.75,
+        z: between(-0.1, 0.1, r) * width,
+        rx: width * 1.06,
+        ry: 1.0,
+        rz: width * 0.62,
+      });
+      // The column: rows of heads between the base and the anvil, packed
+      // so close they merge (no waist, no single ball), widening a little
+      // toward the anvil. The upwind heads stand a touch higher, where the
+      // updraught boils up.
+      const rows = [4, 4, 3, 3];
+      const y0 = base + 1.35;
       const rise = towerTop - y0;
+      const pitch = rise / (rows.length - 1);
       for (const [level, n] of rows.entries()) {
         const k = level / (rows.length - 1);
-        const tw = width * (1.3 - 0.24 * k);
-        const rad0 = (tw / n) * 0.82 * (1 - 0.18 * k);
+        const tw = width * (1.38 + 0.08 * k);
+        const rad0 = Math.min((tw / n) * 0.86, pitch * 0.95);
         for (let i = 0; i < n; i++) {
           const u = n === 1 ? 0 : i / (n - 1) - 0.5;
-          const rad = rad0 * (1 - u * 0.3) * between(0.92, 1.08, r);
+          const rad = rad0 * (1 - u * 0.16) * between(0.94, 1.06, r);
           add({
-            x: axis(k) + u * tw * 0.62 + between(-0.03, 0.03, r) * width,
-            y: y0 + k * rise - u * rad * 0.45,
+            x: axis(k) + u * tw * 0.66 + between(-0.03, 0.03, r) * width,
+            y: y0 + k * rise - u * rad * 0.25,
             z: between(-0.2, 0.2, r) * rad,
-            rx: rad * between(1, 1.1, r),
-            ry: Math.max(rad, (rise / (rows.length - 1)) * 0.8),
+            rx: rad * between(1.02, 1.12, r),
+            ry: Math.max(rad * 0.95, pitch * 0.9),
             rz: rad * 1.1,
           });
         }
       }
       const headX = axis(1);
-      // The tower's head running out into the anvil's underside, downwind
-      // only: no shoulder on the upwind side.
-      add({
-        x: headX + width * 0.45,
-        y: top - 1.9,
-        z: between(-0.1, 0.1, r) * width,
-        rx: width * 0.62,
-        ry: 1.1,
-        rz: width * 0.55,
-        a: 0.1,
-      });
-      // The anvil: a blunt nose just upwind of the tower's head, then a
-      // long wedge downwind, its top level with the tropopause, thinning
-      // and drooping a little as it goes.
-      const from = headX - width * 0.48;
-      const to = headX + width * (1.75 + 0.06 * band);
+      // The anvil: a slab whose top is level with the tropopause, thick
+      // over the column and thinning downwind, its underside rising as it
+      // goes; its upwind end a short, blunt lip past the column's edge.
+      const from = headX - width * 0.9;
+      const to = headX + width * (2.1 + 0.08 * band);
       const lens = 5;
       const gap = (to - from) / (lens - 1);
       for (let i = 0; i < lens; i++) {
         const u = i / (lens - 1);
-        const ry = 2.05 - 1.45 * u ** 1.1;
+        const ry = 1.45 - 0.85 * u ** 1.2;
         add({
           x: from + (to - from) * u,
-          y: top - ry * 0.9 - u * u * 0.4,
+          y: top - ry * 0.95 - u * u * 0.25,
           z: between(-0.1, 0.1, r) * width,
-          rx: gap * (i === 0 ? 0.85 : 1.2),
+          rx: gap * (i === 0 ? 0.95 : 1.25),
           ry,
-          rz: width * (0.62 + 0.3 * u),
-          a: i === 0 ? 0.05 : -0.03 * u,
+          rz: width * (0.66 + 0.28 * u),
+          a: i === 0 ? 0.04 : -0.025 * u,
           d: 0.97 - u * 0.2,
           fibrous: u > 0.7,
         });
       }
-      // The overshooting top, off-centre over the upwind flank of the
-      // head, where the updraught punches through.
+      // The overshooting top: a low dome off-centre over the upwind flank.
       add({
-        x: headX - width * between(0.14, 0.22, r),
+        x: headX - width * between(0.18, 0.26, r),
         y: top + 0.05,
         z: 0,
-        rx: width * 0.36,
-        ry: 0.72,
-        rz: width * 0.3,
-        a: 0.1,
+        rx: width * 0.4,
+        ry: 0.6,
+        rz: width * 0.32,
+        a: 0.06,
       });
       // The fibres streaming off the downwind edge, drooping as they go.
       const fibrous = band === 2;
@@ -475,13 +461,13 @@ function puffsFor(
       for (let i = 0; i < fibres; i++) {
         const k = i / (fibres - 1);
         add({
-          x: to + width * (0.14 + 0.2 * k) + between(-0.03, 0.03, r) * width,
-          y: top - 0.5 - k * 0.55 - between(0, 0.1, r),
+          x: to + width * (0.12 + 0.18 * k) + between(-0.03, 0.03, r) * width,
+          y: top - 0.45 - k * 0.45 - between(0, 0.1, r),
           z: between(-0.3, 0.3, r) * width,
           rx: width * between(0.2, 0.26, r),
-          ry: fibrous ? 0.14 : 0.2,
+          ry: fibrous ? 0.16 : 0.22,
           rz: width * 0.3,
-          a: -0.04 - k * 0.06,
+          a: -0.04 - k * 0.05,
           d: fibrous ? 0.6 : 0.72,
           fibrous: true,
         });

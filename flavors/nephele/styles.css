@@ -54,12 +54,16 @@
   /* The upper air, above the middle étage: the column deepens into it as the reader climbs. */
   --color-upper: light-dark(#7097bf, #02050c);
 
-  /* The drawn clouds (the poster, the plates and the print). */
-  --color-cloud-lit: light-dark(#ffffff, #c9d1dd);
-  --color-cloud-litlow: light-dark(#dfe4ea, #7e899a);
-  --color-cloud-high: light-dark(#ffffff, #e4e9f1);
-  --color-cloud-shade-draw: light-dark(#bcc5d0, #404a5b);
-  --color-cloud-deep-draw: light-dark(#8994a5, #252c38);
+  /*
+   * The drawn clouds (the poster, the plates and the print), toned to the
+   * live sky's own shading (measured side by side), so a step down from
+   * the live cloud to its drawing keeps its colour.
+   */
+  --color-cloud-lit: light-dark(#fffefb, #bcc5d3);
+  --color-cloud-litlow: light-dark(#e0e3e4, #737e90);
+  --color-cloud-high: light-dark(#ffffff, #dfe5ee);
+  --color-cloud-shade-draw: light-dark(#c3c7ca, #3b4556);
+  --color-cloud-deep-draw: light-dark(#92979d, #222a36);
   --color-cloud-rim: light-dark(rgb(188 197 208 / 0.3), rgb(64 74 91 / 0.14));
 
   /* The live sky: read by the scene through tokenColor(). */

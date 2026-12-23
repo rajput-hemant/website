@@ -293,11 +293,12 @@ export function SkyStage({
         className
       )}
     >
-      <div
-        data-scene-poster
-        aria-hidden
-        className="absolute inset-0 transition-opacity duration-(--duration-ui)"
-      >
+      {/*
+       * No fade of its own: when the scene steps down, the drawn sky is
+       * back on the frame the live one leaves, with no empty sky between.
+       * The first handoff to the live sky fades by the loader's own rule.
+       */}
+      <div data-scene-poster aria-hidden className="absolute inset-0">
         {shape === "auto" ? (
           <Poster
             clouds={clouds}

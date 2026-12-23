@@ -40,6 +40,13 @@ type Mass = {
   fibrous: boolean;
 };
 
+/**
+ * The share of a mass's radius the drawing fills: the live sky's billows
+ * erode a mass's rim, so its visible edge stands inside the ellipsoid, and
+ * the drawing keeps to that edge, not the ellipsoid's.
+ */
+const DRAWN = 0.88;
+
 function massesOf(cloud: Cloud, fit: Fit): Mass[] {
   return (
     [...cloud.puffs]
@@ -50,8 +57,8 @@ function massesOf(cloud: Cloud, fit: Fit): Mass[] {
         key,
         cx: r1(toU(fit, p.x)),
         cy: r1(toV(fit, p.y)),
-        rx: r1(p.rx * fit.scale),
-        ry: r1(p.ry * fit.scale),
+        rx: r1(p.rx * fit.scale * DRAWN),
+        ry: r1(p.ry * fit.scale * DRAWN),
         deg: r1((-p.a * 180) / Math.PI),
         fibrous: p.fibrous === true,
       }))

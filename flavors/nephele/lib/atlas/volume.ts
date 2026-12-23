@@ -23,6 +23,10 @@ const smooth = (t: number) => t * t * (3 - 2 * t);
 
 /** The density at a point (km), 0..1, before the shader's erosion. */
 export function densityAt(cloud: Cloud, x: number, y: number, z: number) {
+  // A storm's heads are packed so close they merge into one column, as the
+  // plate draws it: each mass is full nearly to its rim and the union of
+  // them carries the field, so no single head reads as a ball.
+  const merged = cloud.genus === "cumulonimbus";
   let keep = 1;
   let most = 0;
   for (const p of cloud.puffs) {
@@ -35,13 +39,15 @@ export function densityAt(cloud: Cloud, x: number, y: number, z: number) {
     const lz = (z - p.z) / p.rz;
     const e = lx * lx + ly * ly + lz * lz;
     if (e >= 1) continue;
-    const f = smooth(1 - e) * p.d;
+    const f = smooth(merged ? Math.min(1, (1 - e) * 1.3) : 1 - e) * p.d;
     keep *= 1 - f;
     most = Math.max(most, f);
   }
   // Mostly the strongest mass, so heads stay distinct with valleys between
   // them for the noise to cut into; a little of their union fills the core.
-  let d = Math.min(1, most * 0.8 + (1 - keep) * 0.35);
+  let d = merged
+    ? Math.min(1, most * 0.6 + (1 - keep) * 0.5)
+    : Math.min(1, most * 0.8 + (1 - keep) * 0.35);
   if (flatBase(cloud.genus)) {
     // Condensation begins at one level: the base is cut flat.
     const soft = 0.03 + (cloud.top - cloud.base) * 0.02;
@@ -86,7 +92,9 @@ export function bakeVolume(
   const dx = gx / most;
   const dy = gy / most;
   const dz = gz / most;
-  const stepKm = 1 / most;
+  // A storm is lit through its depth as the plate draws it: its anvil
+  // shades the column beneath only a little, so the tower stands grey-white.
+  const stepKm = (cloud.genus === "cumulonimbus" ? 0.45 : 1) / most;
   for (let k = 0; k < nz; k++) {
     for (let j = 0; j < ny; j++) {
       for (let i = 0; i < nx; i++) {

@@ -150,6 +150,7 @@ uniform float uFlat;
 uniform vec3 uAdvect;
 uniform vec2 uFibre;
 uniform vec3 uBase;
+uniform float uFloor;
 uniform vec2 uLook;
 uniform vec4 uStir;
 uniform vec3 uSun;
@@ -214,8 +215,10 @@ void main() {
     float up = smoothstep(0.05, 0.95, q.y);
     vec3 ambient = mix(uDeep, mix(uShade, uSky, up), 0.35 + 0.65 * up);
     // Deep inside a mass the sky's light is hidden: the crevices darken.
-    float open = 1.0 - s.r * 0.55;
-    vec3 c = uSun * sun * (1.1 + 0.9 * powder) + ambient * 0.64 * open * open;
+    // Light scattered round inside a big cloud keeps its folds grey-white,
+    // not charcoal: uFloor lifts the shadowed share and opens the folds.
+    float open = mix(1.0 - s.r * 0.55, 1.0, uFloor * 0.6);
+    vec3 c = uSun * (sun + uFloor * 0.5 * (1.0 - sun)) * (1.1 + 0.9 * powder) + ambient * 0.64 * open * open;
     // The base sits in its own shadow: cooler and darker toward where it forms.
     // A storm's is rain-dark but low: its tower stands lit above it.
     c = mix(uDeep * 0.9 + c * 0.3, c, uBase.y + (1.0 - uBase.y) * smoothstep(0.0, uBase.x, h));
@@ -328,6 +331,8 @@ function layerUniforms() {
      * sunlit faces.
      */
     uBase: { value: new Vector3(0.45, 0.3, 0.55) },
+    /** How far scattered light lifts the shadowed parts, 0..1. */
+    uFloor: { value: 0.3 },
     /** The eye's lean through the depth, km across and up per km deep. */
     uLook: { value: new Vector2() },
     /** The stir's heart (km across and up), its turn (radians) and reach (km). */
@@ -615,12 +620,11 @@ export function createCloudWorld() {
     // A storm: a short, deep shadow under a tower that stands lit and
     // smooth-faced above it, not mottled grey all the way up.
     const storm = cloud.genus === "cumulonimbus";
-    u.uBase.value.set(
-      storm ? 0.17 : 0.45,
-      storm ? 0.12 : 0.3,
-      storm ? 0.3 : 0.55
-    );
+    u.uBase.value.set(storm ? 0.12 : 0.45, 0.3, storm ? 0.3 : 0.55);
     u.uSigma.value = SIGMA * (thin ? 1.2 : 2.6);
+    // A storm is a big, dense cloud lit through its depth: grey-white, as
+    // the plate draws it. Other heaps keep a little more modelling.
+    u.uFloor.value = storm ? 0.85 : 0.2;
   }
 
   /** Lays a layer's quad over its cloud in the current frame. */
