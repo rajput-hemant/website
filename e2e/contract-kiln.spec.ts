@@ -72,6 +72,45 @@ test.describe("kiln: the studio shelf", () => {
     await expect(page.getByText(/on the wheel/i).first()).toBeVisible();
   });
 
+  test("a mouse drags the shelf along without opening a piece", async ({
+    page,
+  }, testInfo) => {
+    test.skip(testInfo.project.name.startsWith("mobile"), "Mouse only");
+    await gotoSettled(page, "/projects");
+    const rail = page.locator("[data-rail]");
+    await expect(rail).toHaveAttribute("data-draggable", "");
+    const card = page.locator("[data-centre] .rail-card");
+    const box = await card.boundingBox();
+    if (!box) throw new Error("no centred card");
+    const before = await rail.evaluate((el) => el.scrollLeft);
+    await page.mouse.move(box.x + box.width / 2, box.y + 20);
+    await page.mouse.down();
+    for (let i = 1; i <= 8; i++)
+      await page.mouse.move(box.x + box.width / 2 - i * 40, box.y + 20);
+    await page.mouse.up();
+    await expect
+      .poll(() => rail.evaluate((el) => el.scrollLeft))
+      .toBeGreaterThan(before + 100);
+    await expect(page).toHaveURL(/\/projects$/);
+    // The position rule marks the lot in the middle.
+    await expect(page.locator(".rail-tick-n[data-on]")).toHaveCount(1);
+  });
+
+  test("on paper the shelf drops its controls", async ({ page }) => {
+    await gotoSettled(page, "/projects");
+    await page.emulateMedia({ media: "print" });
+    await expect(page.locator("[data-rail-controls]")).toBeHidden();
+    await expect(page.locator(".rail-scale-slot")).toBeHidden();
+    await expect(page.getByText(/Scroll or drag along the shelf/)).toBeHidden();
+    await gotoSettled(page, DETAIL);
+    await page.emulateMedia({ media: "print" });
+    await expect(page.locator(".bench-wire")).toBeHidden();
+    await expect(page.locator(".bench-tiles")).toBeHidden();
+    await expect(
+      page.getByRole("heading", { name: /Glaze recipe/ })
+    ).toBeVisible();
+  });
+
   test("the shelf and the wheel load without shifting", async ({ page }) => {
     for (const path of [
       "/projects",
@@ -114,6 +153,35 @@ test.describe("kiln: the wheel", () => {
     await radios.nth(1).check({ force: true });
     await expect(radios.nth(1)).toBeChecked();
     await expect(page.locator(".bench-reading")).toContainText(/dipped in/i);
+  });
+
+  test("every tile has its own glaze and its own words", async ({ page }) => {
+    await gotoSettled(page, DETAIL);
+    const radios = page.locator("fieldset").first().getByRole("radio");
+    const count = await radios.count();
+    const glazes: string[] = [];
+    const quotes: string[] = [];
+    for (let i = 1; i < count; i++) {
+      await radios.nth(i).check({ force: true });
+      const label = await page.locator(".bench-reading .label").innerText();
+      glazes.push(label.replace(/^.*dipped in\s*/i, "").toLowerCase());
+      quotes.push(
+        ...(await page.locator(".bench-reading blockquote p").allInnerTexts())
+      );
+    }
+    const own = (
+      await page
+        .locator(".tile-pick")
+        .first()
+        .locator(".tile-parts")
+        .innerText()
+    ).toLowerCase();
+    // Eight glazes on the shelf, one of them the pot's own: past seven
+    // tiles a glaze has to come round again.
+    expect(new Set(glazes).size).toBe(Math.min(glazes.length, 7));
+    expect(new Set(glazes.slice(0, 7)).size).toBe(Math.min(glazes.length, 7));
+    expect(glazes).not.toContain(own);
+    expect(new Set(quotes).size).toBe(quotes.length);
   });
 
   test("without WebGL the wheel keeps its drawing and every control", async ({
@@ -165,6 +233,38 @@ test.describe("kiln: the maker's stamps and the firing chart", () => {
     await dial.focus();
     await page.keyboard.press("Home");
     await expect(dial).not.toHaveAttribute("aria-valuetext", before ?? "");
+  });
+
+  test("a press on the chart reads the month under it", async ({
+    page,
+  }, testInfo) => {
+    test.skip(testInfo.project.name.startsWith("mobile"), "Mouse only");
+    await gotoSettled(page, "/about");
+    const dial = page.getByRole("slider", { name: "Read the pyrometer" });
+    const chart = page.locator(".pyrometer svg");
+    const box = await chart.boundingBox();
+    if (!box) throw new Error("no chart");
+    const min = await dial.getAttribute("min");
+    const max = await dial.getAttribute("max");
+    // Left of the glaze firing reads its first month, the far right its last.
+    await page.mouse.click(box.x + box.width * 0.05, box.y + box.height / 2);
+    await expect(dial).toHaveValue(min ?? "");
+    await page.mouse.click(box.x + box.width * 0.885, box.y + box.height / 2);
+    await expect(dial).toHaveValue(max ?? "");
+    // A drag follows the pointer: back to the middle is a middle month.
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width * 0.6, box.y + box.height / 2, {
+      steps: 6,
+    });
+    await page.mouse.up();
+    const mid = Number(await dial.inputValue());
+    expect(mid).toBeGreaterThan(Number(min));
+    expect(mid).toBeLessThan(Number(max));
+  });
+
+  test("the resume shows no local address", async ({ page }) => {
+    await gotoSettled(page, "/resume");
+    await expect(page.getByText(/localhost|127\.0\.0\.1/)).toHaveCount(0);
   });
 
   test("the kiln log opens a firing's notes", async ({ page }) => {
