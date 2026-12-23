@@ -1439,6 +1439,41 @@
     break-inside: avoid;
   }
 
+  /* The shelf rail on paper: the bays wrap into rows, every plate drawn. */
+  .rail {
+    overflow: visible;
+  }
+
+  .rail-list {
+    flex-wrap: wrap;
+    width: auto;
+    padding-inline: 0;
+  }
+
+  .rail-list::before,
+  .rail-list::after,
+  .rail-frame::before {
+    display: none;
+  }
+
+  .rail-item {
+    break-inside: avoid;
+  }
+
+  .rail-card {
+    opacity: 1 !important;
+    translate: none !important;
+  }
+
+  .rail-item:has(.rail-slot > [data-scene-slot]) .rail-plate {
+    visibility: visible !important;
+    opacity: 1 !important;
+  }
+
+  [data-rail] [data-scene-slot] {
+    display: none !important;
+  }
+
   /*
    * A catalogue page on paper: the plate prints, the canvas never does. The
    * shelf is one hairline where the pot stands (SHELF_LINE), not the foot of

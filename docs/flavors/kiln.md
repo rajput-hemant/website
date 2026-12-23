@@ -1,6 +1,6 @@
 # Kiln Book
 
-Last updated: 2026-12-16 on `design/flavor-ceramics-3d` from `8a75859` (independent review applied).
+Last updated: 2026-12-23 on `design/flavor-ceramics-3d` (showcase rework: every page its own layout).
 
 The Kiln Book edition (registry id `kiln`) presents the portfolio as a ceramics studio catalogue. Every project is a thrown vessel: its profile is generated, deterministically, from the project's own data, and it is glazed according to the project's character. Selecting a piece throws it on a slowly turning wheel, rising from a lump of clay, then fires the glaze and sets it on the shelf under soft studio light. The same project always throws the same pot; two projects never share one.
 
@@ -44,24 +44,34 @@ Covered by `lib/vessel/__tests__/vessel.test.ts` (determinism, variety, odd data
 ## Layout and chrome
 
 - **Header.** The name in Cormorant with "Kiln Book"; the four pages numbered 01 to 04, the current one underlined in celadon; then Resume, the Search trigger (`use-command-trigger`), Studio/Kiln and Customize (`use-trigger-toggle`, Base UI popover). Below `md` the nav takes its own row.
-- **Stage.** `components/vessel/stage.tsx`: the wall and shelf drawn in CSS, the poster plate, then the live canvas over it. The wall and shelf never fade, so the handoff only swaps the pot.
-- **Caption.** Catalogue number, title, form, clay, glaze, finish chip, dimensions, capacity and cone, set like a museum caption.
-- **Shelf.** Every piece at one millimetre scale on ruled shelves, so a tea bowl reads small beside a bottle.
-- **Footer.** Correspondence, the other pages, social links, the colophon and "Change edition".
+- **Maker's stamps.** The footer's nav (`components/site/stamps.tsx`, landmark "Maker's stamps"): one chop per page pressed into the clay (a round K, a jar, a bent cone, a tile, a hand, a spiral, a jug, ruled lines), the current page glazed celadon with `aria-current="page"`. It is every page's way out, as well as the header.
+- **Stage.** `components/vessel/stage.tsx`: the wall and shelf drawn in CSS, the poster plate, then the live canvas over it. `bare` drops the wall for a stage inside another frame (the shelf rail). It also carries `entrance` (throw or present), `dipped` (a glaze id) and `cut` (0 to 1) to the studio through `lib/studio-bus.ts`.
+- **No shared page header.** No page uses `PageHeader` or `SectionHead`; each page sets its own title block.
+- **Footer.** The stamps, correspondence, social links, the colophon and "Change edition".
 
 ## Pages
 
-- **Home:** the maker and five pieces on the wheel (toggle buttons, `aria-pressed`); selecting one throws it and a polite status says one line ("No. 03, leetcode: lidless jar on the stage."), never the whole caption. Then the kiln log and the full shelf.
-- **Projects:** the shelf, then the pieces grouped by finish, each with its plate and caption.
-- **Project:** a sticky stage with "Throw it again", the caption, maker's notes, the glaze recipe as a table, the firing record, the studio photograph and the neighbouring pieces.
-- **Experience (/work):** the kiln log enlarged, then each firing.
-- **About, Now, Ask, Lab, Resume, Owner:** the same header (label, title, lede, ruled facts). Ask is the enquiry book; the owner sign-in reads its passphrase through a ref (no `name` attribute).
+- **Home:** the maker and five pieces on the wheel (toggle buttons, `aria-pressed`), the kiln log with its heading in a side column, and the full shelf with its caption below it, as a shelf label.
+- **Projects (the shelf rail):** one long studio shelf scrolled sideways (native horizontal scroll with snap, in catalogue order, every pot to one millimetre scale against a 300 mm ruler). The pot nearest the centre is marked `data-centre`, its lot card rises and, once the scroll settles (180 ms), the live studio is lent to that bay and presents the pot by turning it to its best side. Every other bay is an SVG plate. Previous and next buttons step the rail and announce the piece; keyboard focus scrolls a card to the centre. Below: the legend of finishes and the stock book (a table of every lot in a focusable scroll region).
+- **Project (on the wheel):** the stage with the cutting wire (a range: the live pot is cut by a vertical plane and its cut face capped, the poster draws the same half-section from the profile, and the measured wall, base, lip and depth appear) and the glaze test tiles (a radio group, one tile per material in the stack, drawn on the server; choosing one dips the pot in that tile's glaze and quotes the maker's notes about that material, or says the notes do not name it). The title block, maker's notes in numbered parts, the firing record, the studio photograph and the neighbours with the way back to the shelf.
+- **Experience (/work):** the kiln log as a ledger, one ruled line per firing with its cone pack (guide, firing and guard cones; down once a firing is done, bending with the months while it is in the kiln) and the notes folded under each line in a `<details>`; the current firing starts open.
+- **About:** the career as one firing on pyrometer paper (`lib/firing-curve.ts`): schooling is the bisque, then the heat counts the roles in the kiln at once (1080 °C for one, 80 °C more for each beside it), so the curve climbs where roles overlap and holds while the load stays the same; a cone marks each role's start. Drag across the chart (`useDragValue`, a native range underneath) to read any month: heat, cone and the roles inside. Then the maker's statement, the materials store (skills as labelled bins), the training and commissions.
+- **Now:** a ware board of what is drying (one bat each), then the studio diary (the changelog on ruled paper, a section a year, with a year index; `#log` kept for `/changelog`).
+- **Resume:** a docket beside the sheet clipped to the studio board; only the sheet prints.
+- **Ask (the visitors' book):** the book open at a spread, how it works on the left leaf, the composer on the ruled right leaf, then the entries.
+- **Ask, earlier leaves (`/ask/page/<n>`):** the leaf number set large in the margin, a running head with the entry range, the entries behind a red margin rule.
+- **Ask, one thread (`/ask/<slug>`):** a correspondence card with its postmark, who wrote it and to whom, and the letters beneath. The maker is named by name, never by handle. Both ask subpages are render-tested against a fixture (`components/ask/__tests__/ask-pages.test.tsx`), since the fallback content has no published threads.
+- **Lab:** the test tile board, each experiment hung on a pegboard with its tag card. **Lab item:** the live piece under the lamp with its firing card pinned beside it; the hint line is reserved so WebGL arriving shifts nothing.
+- **Owner:** the maker's door; the sign-in reads its passphrase through a ref (no `name` attribute).
 - **404:** a waster: a pot that cracked in the kiln (a fracture clip over a generated plate), with every page listed.
 
 ## Motion and interaction
 
 - **The throw (the signature).** The previous pot is reclaimed (0.55 s), a lump drops onto the wheel head (0.42 s), and the wall rises from the lump over 2.5 s: the shader mixes each vertex from its lump position to its thrown position with a staggered ease, so the foot is set first and the lip last, with a slight wobble that dies away. The glaze then fires (1.45 s, colour and gloss developing from dull raw glaze), the wheel slows over 1.6 s and sinks away, and the pot rests at an angle that turns its drips to the light.
 - **Turning.** A sideways drag turns the pot; a vertical drag is left to the page. No wheel or touch handlers; the host is `touch-action: pan-y`. Letting go mid-move flings the pot (its release speed, capped at 14 rad/s), and it slows to a stop in about two seconds; letting go after holding still (more than 80 ms since the last move) does not coast. A held pot lets the clock sleep, since each move kicks it, and lost pointer capture ends the drag.
+- **Present.** On the shelf the centred pot turns from a side angle to its best side (about a second) and stops.
+- **Cut and dip.** The cutting wire eases the plane to the chosen depth; a dip sweeps the new glaze down from the rim. Both settle and let the clock sleep; neither allocates per frame (the cap's positions are rewritten in place, its triangulation made once).
+- **Throwing lines.** Wet throwing rings and a slick sheen follow the wheel's speed (smoothed into `uSpin`) and fade as it stops.
 - **Zero idle frames.** `settle(studio.frame(...))` keeps the shared clock awake only while throwing, firing, turning or reframing.
 - **Reduced motion, 3D off, low power, no WebGL:** the loader is never mounted and the SVG plate stands alone. A board change without motion shows the next pot at once.
 
@@ -70,6 +80,7 @@ Covered by `lib/vessel/__tests__/vessel.test.ts` (determinism, variety, odd data
 One persistent R3F scene through the shared session (`lib/scene`), in viewport mode: a fixed canvas tracks the stage's slot (`data-scene-slot`) and the scene board says which pot to show.
 
 - `components/scene/vessel-material.ts`: one `ShaderMaterial` per pot. Throw, fire and wobble are uniforms; the fragment shader layers clay, glaze thickness (pooling in recesses, breaking thin on rims and ridges), sparse iron speckle, a few crawl islands, crackle (stained Voronoi hairlines at tier 2), gloss and a soft studio light; mid-firing the glaze warms with the kiln's heat (most where it is thick) rather than turning flat orange; and ends with `tonemapping_fragment` and `colorspace_fragment` so the live pot matches the sRGB poster.
+- `components/scene/vessel-material.ts` also takes `uCut` (fragments in front of the plane are discarded) and `uSpin`; `capMaterial()` shades the cut face as raw clay with grog, ending with `colorspace_fragment`.
 - `components/scene/studio.ts`: the pot cache (LRU of 4, disposing geometry and material on eviction), the wheel head, the contact shadow, timing, turning and camera framing (only when the span or aspect changes). No allocations per frame.
 - `components/scene/bind-studio.ts`: subscribes to the board, the theme and "Throw it again" on mount and detaches all three on cleanup, disposing the GPU resources (tested under a StrictMode double mount).
 - Context loss drops the session to tier 0 and the poster returns (checked by forcing `WEBGL_lose_context`; navigation afterwards stays on posters with no errors).
@@ -100,19 +111,25 @@ The `/flavors` tile (`flavors/picker/specimens.tsx`) draws three real pots from 
 
 ## Budgets
 
-Measured with `node node_modules/next/dist/bin/next build && bun run budget` (fallback content):
+Measured with `node node_modules/next/dist/bin/next build && bun run budget` (fallback content), 2026-12-23:
 
-| Route                  | Initial JS (gz) | Ceiling |
-| ---------------------- | --------------: | ------: |
-| Home                   |        172.2 KB |  180 KB |
-| Text pages             |        163.4 KB |  180 KB |
-| `/projects/<slug>`     |        175.2 KB |  180 KB |
-| `/ask`                 |        178.7 KB |  240 KB |
-| `/lab/signature-field` |        166.2 KB |  170 KB |
-| Fonts                  |      2 preloads |       3 |
+| Route                  |   Initial JS (gz) | Ceiling |
+| ---------------------- | ----------------: | ------: |
+| Home                   |          174.1 KB |  180 KB |
+| Text pages             | 164.1 to 168.7 KB |  180 KB |
+| `/projects`            |          164.5 KB |  180 KB |
+| `/projects/<slug>`     |          179.3 KB |  180 KB |
+| `/ask`                 |          179.4 KB |  240 KB |
+| `/lab/signature-field` |          166.9 KB |  170 KB |
+| Fonts                  |        2 preloads |       3 |
 
-The scene loader and the command dialog are lazy.
+The scene loader, the shelf rail's driver and the command dialog are lazy. The project page is close to its ceiling: the test tiles are drawn on the server for that reason, and anything new there should be too.
+
+## Tests
+
+- Unit: `lib/vessel/__tests__/cut.test.ts` (cut depth, chord width, cut face, reading, section path), `lib/__tests__/tiles.test.ts` (tile glazes, sentence splitting, whole-name matching, quotes), `lib/__tests__/firing-curve.test.ts` (holds tile the span, heat equals load, bisque before the glaze firing), `components/log/__tests__/cone-pack.test.ts`, and `components/scene/__tests__/studio.test.ts` (present, dip and cut each settle and let the clock sleep).
+- e2e: `e2e/contract-kiln.spec.ts` runs the shared showcase contract on `[data-project-list]` and the edition's own checks: the rail steps and marks its centre, a pot's link reaches its wheel, the wire and tiles work, a forced no-WebGL run keeps every drawing and control, the stamps mark the current page, the pyrometer reads, the ledger opens, and the live pages load with layout shift under 0.01.
 
 ## Shared code this edition uses
 
-`lib/prefs/standard.ts` (own key `hr.kb.prefs`), `lib/scene/*` and `components/semantic/scene/*`, `lib/command/*` with `use-command-trigger` and `use-trigger-toggle`, the shared shortcut hint, `getSiteIdentity`, `ClickSound` with `voiceFor` and `onToggle`, the ask hooks and loaders, `lib/data/project-page.ts`, `lib/resume/load.ts`, the lab shader and accent hook. It adds nothing to shared code.
+`lib/prefs/standard.ts` (own key `hr.kb.prefs`), `lib/scene/*` and `components/semantic/scene/*`, `lib/command/*` with `use-command-trigger` and `use-trigger-toggle`, the shared shortcut hint, `getSiteIdentity`, `ClickSound` with `voiceFor` and `onToggle`, the ask hooks and loaders, `lib/data/project-page.ts`, `lib/resume/load.ts`, the lab shader and accent hook; from the showcase layer, `ProjectList`, `loadProjectShowcase`, `blockText` and `useDragValue`. It adds nothing to shared code.
