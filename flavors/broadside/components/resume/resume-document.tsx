@@ -45,7 +45,9 @@ function Part({
 
 /**
  * The resume sheet: the resume on one clean sheet of warm-white paper in both
- * themes, black on white on paper. The real name heads it, as a resume must.
+ * themes, black on white on paper, and on one A4 page in print (the
+ * projects beside the skills and the schooling under the experience). The
+ * real name heads it, as a resume must.
  */
 export function ResumeDocument({
   profile,
@@ -68,7 +70,7 @@ export function ResumeDocument({
         data-print="hide"
         className="flex flex-wrap items-center justify-between gap-4 pb-6"
       >
-        <p className="meta">A4 resume, prints to two pages</p>
+        <p className="meta">A4 resume, prints to one page</p>
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
           {profile.resumeUrl ? (
             <a
@@ -91,7 +93,7 @@ export function ResumeDocument({
           "grid gap-8 rounded-[2px] bg-[#fbfaf5] px-5 py-8 text-[#0c0d0b] shadow-sheet sm:px-12 sm:py-12"
         )}
       >
-        <header className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end">
+        <header className="rs-head grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end">
           <div>
             <h2 className="text-[2.75rem] leading-none tracking-[-0.04em] sm:text-[3.5rem] print:text-[2.5rem]">
               {profile.name}
@@ -109,7 +111,7 @@ export function ResumeDocument({
         </header>
 
         {experience.length > 0 ? (
-          <Part title="Experience">
+          <Part title="Experience" className="rs-experience">
             <ol className="grid gap-5">
               {experience.map((role) => (
                 <li
@@ -136,7 +138,7 @@ export function ResumeDocument({
                       {role.remote ? " / Remote" : ` / ${role.location}`}
                     </p>
                     {role.highlights.length > 0 ? (
-                      <ul className="mt-2 grid list-disc gap-1 pl-4 text-sm leading-snug">
+                      <ul className="rs-highlights mt-2 grid list-disc gap-1 pl-4 text-sm leading-snug">
                         {role.highlights.map((h) => (
                           <li key={h}>{h}</li>
                         ))}
@@ -149,17 +151,8 @@ export function ResumeDocument({
           </Part>
         ) : null}
 
-        {/* Page two on paper opens with its own running head. */}
-        <p
-          aria-hidden
-          className="hidden items-baseline justify-between border-b border-current pb-2 text-[0.8125rem] tracking-[0.06em] print:flex print:break-before-page"
-        >
-          <span className="font-medium">{profile.name}</span>
-          <span>Resume, page 2 of 2</span>
-        </p>
-
         {projects.length > 0 ? (
-          <Part title="Selected projects" className="print-keep">
+          <Part title="Selected projects" className="rs-projects print-keep">
             <ul className="grid gap-3 sm:grid-cols-2">
               {projects.map((project) => (
                 <li key={project.id}>
@@ -180,7 +173,7 @@ export function ResumeDocument({
         ) : null}
 
         {skills.length > 0 ? (
-          <Part title="Skills" className="print-keep">
+          <Part title="Skills" className="rs-skills print-keep">
             <dl className="grid gap-1.5 text-sm leading-snug sm:grid-cols-[9rem_minmax(0,1fr)] sm:gap-x-6">
               {skills.map((group) => (
                 <React.Fragment key={group.id}>
@@ -193,7 +186,7 @@ export function ResumeDocument({
         ) : null}
 
         {education.length > 0 ? (
-          <Part title="Education" className="print-keep">
+          <Part title="Education" className="rs-education print-keep">
             <ul className="grid gap-2 text-sm leading-snug">
               {education.map((entry) => (
                 <li
@@ -217,12 +210,12 @@ export function ResumeDocument({
         ) : null}
 
         {profile.resumeNote ? (
-          <p className="border-t border-current/20 pt-4 text-sm">
+          <p className="rs-note border-t border-current/20 pt-4 text-sm">
             {profile.resumeNote}
           </p>
         ) : null}
         {publicHost ? (
-          <p className="text-[0.75rem] tracking-[0.06em] opacity-70 print:text-[0.8125rem]">
+          <p className="rs-host text-[0.75rem] tracking-[0.06em] opacity-70 print:text-[0.8125rem]">
             {publicHost}
           </p>
         ) : null}

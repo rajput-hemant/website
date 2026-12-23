@@ -91,6 +91,17 @@
     0 1px 0 var(--color-line), 0 40px 80px -48px rgb(12 13 11 / 0.55);
 }
 
+/*
+ * From lg up the four sheets are tabs fixed in the margins (about 2.25rem
+ * from the edge): the gutter never runs narrower than them, so no tab ever
+ * covers the type.
+ */
+@media (width >= 64rem) {
+  :root {
+    --spacing-gutter: clamp(3rem, 0.2rem + 2.6vw, 3.5rem);
+  }
+}
+
 @layer base {
   :root {
     color-scheme: light dark;
@@ -1034,6 +1045,18 @@
     border-top: 0;
   }
 
+  /* The stack and the next sheet are short: they share a row, so no page holds one panel alone. */
+  .fold-panel[data-panel="stack"]:has(+ [data-panel="more"]),
+  .fold-panel[data-panel="stack"] + .fold-panel[data-panel="more"] {
+    display: inline-block;
+    width: 49%;
+    vertical-align: top;
+  }
+
+  .fold-panel[data-panel="stack"] + .fold-panel[data-panel="more"] {
+    margin-left: 2%;
+  }
+
   .fold-plate {
     position: relative;
     top: auto;
@@ -1389,13 +1412,14 @@
   }
 
   /*
-   * Type is set in rem; scaling the root sizes the print for paper: two
-   * designed A4 pages with the text at 10pt (text-sm) and the small print
-   * at 9pt or more. Page one is the head and the experience; page two
-   * opens on its own running head.
+   * Type is set in rem; scaling the root sizes the print for paper: one
+   * designed A4 page with the text at about 9.7pt and nothing under
+   * 8.3pt. The head and the experience run across the sheet, each role's
+   * highlights run in as one paragraph; under them the projects take the
+   * left column, the skills and the schooling the right.
    */
   html:has(.resume-sheet) {
-    font-size: 11.45pt;
+    font-size: 10.3pt;
     color-scheme: light;
     background: none;
   }
@@ -1409,6 +1433,100 @@
     padding: 0;
     box-shadow: none;
     background: none;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas:
+      "head head"
+      "exp exp"
+      "proj skills"
+      "proj edu"
+      "note note"
+      "host host";
+    align-items: start;
+    gap: 0.95rem 2rem !important;
+  }
+
+  .resume-sheet .rs-head {
+    grid-area: head;
+    gap: 0.6rem;
+  }
+
+  .resume-sheet .rs-head h2 {
+    font-size: 2.25rem !important;
+  }
+
+  .resume-sheet .rs-experience {
+    grid-area: exp;
+  }
+
+  .resume-sheet .rs-experience ol {
+    gap: 0.7rem;
+  }
+
+  .resume-sheet .rs-experience li {
+    grid-template-columns: 10.5rem minmax(0, 1fr);
+    column-gap: 1.25rem;
+  }
+
+  .resume-sheet .rs-highlights {
+    display: block;
+    margin-top: 0.2rem;
+    padding-left: 0;
+    list-style: none;
+  }
+
+  .resume-sheet .rs-highlights > li {
+    display: inline;
+  }
+
+  .resume-sheet .rs-highlights > li + li::before {
+    content: " · ";
+  }
+
+  .resume-sheet .rs-projects {
+    grid-area: proj;
+  }
+
+  .resume-sheet .rs-projects ul {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.45rem;
+  }
+
+  .resume-sheet .rs-skills {
+    grid-area: skills;
+  }
+
+  .resume-sheet .rs-skills dl {
+    grid-template-columns: 6.5rem minmax(0, 1fr);
+    column-gap: 1rem;
+  }
+
+  .resume-sheet .rs-education {
+    grid-area: edu;
+  }
+
+  .resume-sheet .rs-education li {
+    grid-template-columns: 6rem minmax(0, 1fr);
+    column-gap: 0.75rem;
+  }
+
+  .resume-sheet .rs-note {
+    grid-area: note;
+  }
+
+  .resume-sheet .rs-host {
+    grid-area: host;
+  }
+
+  .resume-sheet :is(section) > div {
+    margin-top: 0.55rem;
+  }
+
+  .resume-sheet section {
+    padding-top: 0.45rem;
+  }
+
+  .resume-sheet :is(p, li, dd, dt, h3) {
+    line-height: 1.3 !important;
   }
 
   .resume-sheet,
@@ -1433,6 +1551,11 @@
 
 /* The 3D layer is screen only: canvases, their posters and the glyph hosts do not print. */
 @media print {
+  /* The run's heading stays with its list. */
+  #run-heading {
+    break-after: avoid;
+  }
+
   canvas,
   [data-scene-root],
   [data-scene-slot]:not(.fold-plate),
@@ -1472,9 +1595,121 @@
   }
 }
 
+/* A plate of the drawn run slides out of the fan by --lift (the run layer sets it). */
+@property --lift {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+
+[data-motion="on"] .run-plate {
+  transition: --lift 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+[data-run-fan][data-bound] {
+  cursor: pointer;
+}
+
+/*
+ * Experience: each playbill folded to its head. Opened, the notes unfold
+ * from the head's crease like a folded bill (once, a CSS animation; still
+ * with motion off). On paper every bill prints unfolded.
+ */
+.bill > summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+.bill > summary::-webkit-details-marker {
+  display: none;
+}
+
+.bill-fold {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.6rem;
+  border-bottom: 2px solid var(--color-signal-ink);
+}
+
+.bill-fold-mark {
+  width: 0.9rem;
+  height: 0.9rem;
+  background: linear-gradient(
+    135deg,
+    var(--color-ink) 0 50%,
+    var(--color-signal) 50% 100%
+  );
+  transition: rotate var(--duration-ui) var(--ease-out);
+}
+
+.bill[open] .bill-fold-mark {
+  rotate: 180deg;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .bill > summary:hover h2 {
+    font-stretch: 130%;
+  }
+}
+
+.bill > summary h2 {
+  transition: font-stretch 320ms var(--ease-out);
+}
+
+@keyframes bill-unfold {
+  from {
+    opacity: 0;
+    transform: perspective(1400px) rotateX(-78deg);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+[data-motion="on"] .bill[open] > .bill-body {
+  transform-origin: 50% 0;
+  animation: bill-unfold 560ms var(--ease-out) both;
+}
+
+@media print {
+  .bill::details-content {
+    content-visibility: visible;
+    display: contents;
+  }
+
+  .bill-fold {
+    display: none;
+  }
+}
+
+/* The cover's stack: the plates squared up beside the name, dealt open as the page arrives. */
+[data-motion="on"] .hero-stack {
+  animation: run-fan 1300ms cubic-bezier(0.2, 0.8, 0.2, 1) 250ms both;
+}
+
 @layer components {
   .run-link {
     transition: color var(--duration-ui);
+  }
+
+  .run-row[data-run-shown] .run-link,
+  .run-row[data-run-shown] p {
+    text-decoration: underline;
+    text-decoration-color: var(--color-signal-ink);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.2em;
+  }
+
+  .run-open {
+    margin-left: 0.25rem;
+    color: var(--color-ink);
+    text-decoration: underline;
+    text-decoration-color: var(--color-signal-ink);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.2em;
   }
 
   @media (hover: hover) and (pointer: fine) {
