@@ -217,7 +217,7 @@
    * (and a blade pulled from it) stays inside the column.
    */
   .eb-fan {
-    --L: clamp(15rem, min(66cqi, calc(100svh - 15rem)), 40rem);
+    --L: clamp(15rem, min(66cqi, calc(100svh - 25rem)), 40rem);
     --bw: calc(var(--L) * 0.24);
     --pivot-x: calc(var(--L) * 0.33);
     --pivot-y: calc(1.5rem + var(--L) * 0.11);
@@ -449,12 +449,17 @@
     outline-offset: 3px;
   }
 
+  /*
+   * The name starts at the tip and runs down toward the rivet, and stops
+   * before the blades crowd together there, so the next blade never covers
+   * its first letters.
+   */
   .eb-blade-name {
     position: absolute;
     left: 0;
     width: 34%;
-    top: calc(var(--L) * 0.09);
-    height: calc(var(--L) * 0.67);
+    top: calc(var(--L) * 0.025);
+    height: calc(var(--L) * 0.6);
     display: flex;
     align-items: center;
     /* Turned, the end of the line is at the tip: the part a fan shows. */
@@ -468,6 +473,18 @@
     letter-spacing: -0.005em;
     white-space: nowrap;
     text-overflow: ellipsis;
+  }
+
+  /* A phone: a longer blade and a name a size down, so the whole name shows. */
+  @container (width < 30rem) {
+    .eb-fan {
+      --L: clamp(15rem, 80cqi, 40rem);
+    }
+
+    .eb-blade-name {
+      font-size: 0.75rem;
+      letter-spacing: 0;
+    }
   }
 
   /* The rivet the blades turn on. */
@@ -557,6 +574,33 @@
     width: 100%;
     min-height: 2.75rem;
     accent-color: var(--color-accent);
+  }
+
+  /*
+   * A wide screen: the range and its hint share one line under the fan,
+   * so both are in the first view with the fan whole.
+   */
+  @media (width >= 64rem) {
+    .eb-fan-controls {
+      min-height: 0;
+      padding-top: 0.5rem;
+    }
+
+    .eb-fan-hand {
+      grid-template-columns: minmax(12rem, 20rem) minmax(0, 1fr);
+      align-items: end;
+      gap: 0.5rem 2rem;
+    }
+
+    .eb-fan-hand > .label {
+      padding-bottom: 0.6rem;
+    }
+  }
+
+  @media (pointer: fine) {
+    .eb-spread-input {
+      min-height: 1.75rem;
+    }
   }
 
   /* The reading beside the fan: one card on view at a time. */
@@ -753,6 +797,60 @@
     border-color: var(--color-accent);
     background: var(--color-accent);
     color: var(--color-ground);
+  }
+
+  /*
+   * The pull: the tray at an angle, the sheet lifted toward the reader
+   * (lift-hand.tsx). Still, the tray is drawn here and the sheet lies tipped
+   * in it; live, the canvas takes the whole box and the still figure fades.
+   */
+  .eb-lift {
+    position: relative;
+    aspect-ratio: 4 / 3;
+    max-width: 34rem;
+  }
+
+  .eb-lift-tray {
+    position: absolute;
+    inset: 9% 6% 7%;
+    border-radius: 0.3rem;
+    background: var(--color-size);
+    box-shadow:
+      0 0 0 0.55rem var(--color-lift-tray),
+      0 0.9rem 1.6rem -0.6rem rgb(20 14 4 / 0.45),
+      inset 0 0 0 1px rgb(20 18 12 / 0.25),
+      inset 0 4px 9px -3px rgb(20 18 12 / 0.35);
+    transition: opacity var(--duration-ui) var(--ease-out);
+  }
+
+  .eb-lift-poster {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 56%;
+    translate: -50% -48%;
+    transition: opacity var(--duration-ui) var(--ease-out);
+  }
+
+  .eb-lift-canvas {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--duration-ui) var(--ease-out);
+  }
+
+  .eb-lift[data-lift-live] .eb-lift-canvas {
+    opacity: 1;
+  }
+
+  /* The plate stays painted under the canvas: its painting is the sheet's face. */
+  .eb-lift[data-lift-live] .eb-lift-tray,
+  .eb-lift[data-lift-live] .eb-lift-poster {
+    opacity: 0;
   }
 
   /* A test tile: the sheet as far as this step has made it. */
@@ -1500,11 +1598,101 @@
     position: static;
   }
 
-  /* On paper the bath is a plate at the head of the recipe, not a band. */
+  /*
+   * On paper the bath is a plate set into the head of the recipe, the
+   * intro and the card beside it, so the first sheet is full and the story
+   * keeps to two. It prints the sheet the screen has already painted (the
+   * tall crop on a wide screen, the wide one on a phone), cropped to the
+   * plate, never the small pull it waited on; with nothing painted (no
+   * script) Fig. 1 stays off the paper rather than print a mosaic.
+   */
+  .eb-recipe {
+    display: block;
+  }
+
+  .eb-recipe.eb-bath {
+    break-inside: auto;
+  }
+
+  .eb-recipe-bath {
+    display: block;
+    float: left;
+    width: 32%;
+    margin: 0 1.75rem 0.75rem 0;
+  }
+
+  .eb-recipe-bath:not(
+    :has(canvas:is([data-pulled="gpu"], [data-pulled="script"]))
+  ) {
+    display: none;
+  }
+
   .eb-recipe-stage {
-    max-inline-size: 24rem;
+    max-inline-size: none;
     margin-inline: 0;
-    padding-inline: 0;
+    padding: 0;
+  }
+
+  .eb-recipe-stage .eb-stage {
+    aspect-ratio: 4 / 5;
+  }
+
+  .eb-recipe-stage .eb-pulled {
+    display: block !important;
+    background-image: none !important;
+  }
+
+  .eb-recipe-stage
+    .eb-pulled:not(
+      :has(> canvas:is([data-pulled="gpu"], [data-pulled="script"]))
+    ) {
+    display: none !important;
+  }
+
+  .eb-recipe-stage .eb-pulled > canvas {
+    object-fit: cover;
+  }
+
+  .eb-recipe-text {
+    padding-top: 0;
+  }
+
+  /* The marbler's card starts under the plate, never behind it. */
+  .eb-recipe-text .eb-card {
+    clear: both;
+  }
+
+  /* Beside the plate the lede takes the whole line left to it. */
+  .eb-recipe-intro .text-lead {
+    max-width: none;
+  }
+
+  .eb-steps {
+    margin-top: 1rem;
+  }
+
+  .eb-step-body {
+    margin-top: 0.75rem;
+  }
+
+  .eb-step-tile {
+    width: 5.5rem;
+  }
+
+  .eb-step-tile .eb-test-tile {
+    width: 5.5rem;
+  }
+
+  .eb-step .print-keep {
+    margin-top: 1.25rem;
+  }
+
+  /*
+   * The lifted sheet is Fig. 1 again: on paper the plate at the head is
+   * the sheet, and the story keeps to two sheets without the repeat.
+   */
+  .eb-step .print-keep:has(> .eb-lift) {
+    display: none;
   }
 }
 

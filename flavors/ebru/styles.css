@@ -48,6 +48,7 @@
 
   /* The bath: the size itself, and the room's light on it (read by the scene). */
   --color-size: #e7e0d0;
+  --color-lift-tray: light-dark(#7a5f3e, #5e4a32);
   --color-bath-room: light-dark(#ffffff, #b7ab95);
   --color-bath-window: light-dark(#ffffff, #ffd7a3);
 }
@@ -288,12 +289,36 @@
 
   /* A sheet's small pull from the server, softened, until it is drawn sharp. */
   .eb-pulled {
+    position: relative;
+    overflow: hidden;
     background-color: var(--color-size);
+    /* The pull itself shows only through the soft layer below. */
+    background-size: 0 0;
+  }
+
+  /*
+   * The small pull, blurred well past its pixels and scaled to hide the
+   * blur's pale edge: a soft wash of the sheet's colours, never a mosaic.
+   */
+  .eb-pulled::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image: inherit;
     background-size: cover;
     background-position: center;
+    filter: blur(12px) saturate(1.1);
+    transform: scale(1.18);
+  }
+
+  .eb-pulled:has(
+      > canvas:is([data-pulled="gpu"], [data-pulled="script"])
+    )::before {
+    display: none;
   }
 
   .eb-pulled > canvas {
+    position: relative;
     width: 100%;
     height: 100%;
   }

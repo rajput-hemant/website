@@ -31,7 +31,7 @@ function watchPrint() {
  * as text): the painter pulls it once it comes near the view, at the
  * screen's density, and again if the sheet grows a good deal wider. Until
  * then (and with no script) the sheet's small pull from the server shows,
- * softened, as its ground.
+ * blurred soft (never as a mosaic), as its ground.
  */
 export function SheetCanvas({
   pull,
@@ -68,7 +68,9 @@ export function SheetCanvas({
         near = entries.some((e) => e.isIntersecting);
         if (near) queue();
       },
-      { rootMargin: "600px 0px" }
+      // Well ahead of the view: a sheet is painted before a quick scroll
+      // reaches it, so the small pull is seldom seen at all.
+      { rootMargin: "1800px 0px" }
     );
     const sized = new ResizeObserver(() => {
       if (near) queue();
@@ -86,6 +88,7 @@ export function SheetCanvas({
   return (
     <span
       aria-hidden
+      data-crop={crop}
       className={cn("eb-pulled block", className)}
       style={preview ? { backgroundImage: `url(${preview})` } : undefined}
     >
