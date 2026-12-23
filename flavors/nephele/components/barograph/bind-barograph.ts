@@ -1,4 +1,9 @@
 import {
+  guardSurface,
+  releaseLost,
+  watchPress,
+} from "@/flavors/nephele/components/site/press";
+import {
   CHART_H,
   heldAt,
   monthName,
@@ -57,8 +62,21 @@ export function bindBarograph(baro: HTMLElement): () => void {
     on: boolean;
     touch: boolean;
   } | null = null;
+  let unwatch = () => {};
+  // Ends the press wherever and however it ended; the drum stays at the
+  // month it was wound to.
+  const end = () => {
+    if (!press) return;
+    const id = press.id;
+    press = null;
+    unwatch();
+    unwatch = () => {};
+    baro.removeAttribute("data-winding");
+    if (drum.hasPointerCapture(id)) drum.releasePointerCapture(id);
+  };
   const down = (e: PointerEvent) => {
     if (e.button !== 0) return;
+    end();
     press = {
       id: e.pointerId,
       x: e.clientX,
@@ -67,15 +85,20 @@ export function bindBarograph(baro: HTMLElement): () => void {
       on: false,
       touch: e.pointerType === "touch",
     };
+    unwatch = watchPress(e.pointerId, end, end);
   };
   const move = (e: PointerEvent) => {
     if (!press || e.pointerId !== press.id) return;
+    if (!press.touch && releaseLost(e)) {
+      end();
+      return;
+    }
     const dx = e.clientX - press.x;
     const dy = e.clientY - press.y;
     if (!press.on) {
       if (Math.hypot(dx, dy) < (press.touch ? 10 : 4)) return;
       if (press.touch && Math.abs(dy) > Math.abs(dx)) {
-        press = null;
+        end();
         return;
       }
       press.on = true;
@@ -93,27 +116,19 @@ export function bindBarograph(baro: HTMLElement): () => void {
       show(next);
     }
   };
-  const up = (e: PointerEvent) => {
-    if (!press || e.pointerId !== press.id) return;
-    press = null;
-    baro.removeAttribute("data-winding");
-    if (drum.hasPointerCapture(e.pointerId))
-      drum.releasePointerCapture(e.pointerId);
-  };
 
   drum.style.touchAction = "pan-y";
+  const unguard = guardSurface(drum);
   range.addEventListener("input", input);
   drum.addEventListener("pointerdown", down);
   drum.addEventListener("pointermove", move);
-  drum.addEventListener("pointerup", up);
-  drum.addEventListener("pointercancel", up);
   baro.setAttribute("data-bound", "");
   return () => {
     range.removeEventListener("input", input);
     drum.removeEventListener("pointerdown", down);
     drum.removeEventListener("pointermove", move);
-    drum.removeEventListener("pointerup", up);
-    drum.removeEventListener("pointercancel", up);
+    end();
+    unguard();
     drum.style.touchAction = "";
     baro.removeAttribute("data-bound");
   };

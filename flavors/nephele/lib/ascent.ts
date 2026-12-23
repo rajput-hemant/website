@@ -128,3 +128,25 @@ export function reading(km: number): string {
   if (km < 1) return `${Math.round(km * 100) * 10} m`;
   return `${km.toFixed(1)} km`;
 }
+
+/**
+ * The plates' rings on the tape, gathered where they would stack: a plate
+ * met within `gap` km of the middle of the group below it joins that
+ * group's ring, set at the middle of their levels, so consecutive rings
+ * stand at least `gap` apart and none is drawn over another. Lowest first.
+ */
+export function ringGroups<T extends { level: number }>(
+  marks: readonly T[],
+  gap = 0.9
+): { at: number; members: T[] }[] {
+  const sorted = [...marks].sort((a, b) => a.level - b.level);
+  const groups: { at: number; members: T[] }[] = [];
+  for (const mark of sorted) {
+    const last = groups.at(-1);
+    if (last && mark.level - last.at < gap) {
+      last.members.push(mark);
+      last.at += (mark.level - last.at) / last.members.length;
+    } else groups.push({ at: mark.level, members: [mark] });
+  }
+  return groups;
+}

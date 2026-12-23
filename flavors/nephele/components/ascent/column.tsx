@@ -5,6 +5,7 @@ import {
   ETAGES,
   levelOf,
   reading,
+  ringGroups,
 } from "@/flavors/nephele/lib/ascent";
 import {
   plateOf,
@@ -18,7 +19,8 @@ const KM = Array.from({ length: CEILING + 1 }, (_, km) => km);
 /**
  * The altimeter's tape and the air it measures: a kilometre scale up the
  * window's margin, the étages ruled across the column, the ground below
- * the first kilometre, and a small ring at each plate's level. The whole
+ * the first kilometre, and a small ring at each plate's level (plates met
+ * within a kilometre of each other share one, so no ring covers another). The whole
  * layer is drawn once with its 0 km line on the reading line and slides
  * down by the altitude (`--alt-km` on the column), so the scale, the
  * étage lines and the ground pass downward as the reader climbs.
@@ -54,14 +56,20 @@ export function Air({ clouds }: { clouds: readonly Cloud[] }) {
           {km}
         </span>
       ))}
-      {clouds.map((c) => (
+      {ringGroups(
+        clouds.map((c) => ({ index: c.index, level: levelOf(c) }))
+      ).map((g) => (
         <span
-          key={c.index}
+          key={g.members[0]?.index ?? 0}
           className="nf-tape-plate"
-          data-plate={c.index}
-          style={cssVars({ "--at": levelOf(c).toFixed(2) })}
+          style={cssVars({ "--at": g.at.toFixed(2) })}
         >
-          {plateOf(c.index)}
+          {g.members.map((m, i) => (
+            <React.Fragment key={m.index}>
+              {i > 0 ? <span className="nf-tape-sep">·</span> : null}
+              <span data-plate={m.index}>{plateOf(m.index)}</span>
+            </React.Fragment>
+          ))}
         </span>
       ))}
     </div>

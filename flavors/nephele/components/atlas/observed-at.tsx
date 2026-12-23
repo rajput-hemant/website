@@ -6,28 +6,11 @@ import {
   observerSnapshot,
   serverObserver,
   subscribeObserver,
+  type Observation,
 } from "@/flavors/nephele/lib/atlas/observer";
 
-/**
- * The observer's note under the plate: the visitor's local time and where
- * the light stands, and the glow of the sun (or the moon) in the stage's
- * sky, set as custom properties on the root. On the server and before
- * hydration it reads the plate's standard morning, in the same number of
- * characters, so nothing moves when the clock arrives.
- */
-export function ObservedAt() {
-  const snap = React.useSyncExternalStore(
-    subscribeObserver,
-    observerSnapshot,
-    serverObserver
-  );
-  const seen = snap ? observation(snap) : null;
-  React.useEffect(() => {
-    if (!seen) return;
-    const root = document.documentElement.style;
-    root.setProperty("--nf-glow-u", `${(seen.light.glowU * 100).toFixed(1)}%`);
-    root.setProperty("--nf-glow-v", `${(seen.light.glowV * 100).toFixed(1)}%`);
-  }, [seen]);
+/** The observer's line for one observation (null: the plate's standard morning). */
+function lineOf(seen: Observation | null): string {
   const clock = seen?.clock ?? "10:30";
   const body = seen?.night ? "moon" : "sun";
   const deg = Math.round(seen?.light.elevation ?? 44);
@@ -37,10 +20,39 @@ export function ObservedAt() {
       : (seen?.light.side ?? 0) > 0.15
         ? "right"
         : "behind";
+  return `Observed ${clock}, local time; the ${body} ${deg}° up, ${
+    side === "behind" ? "behind the observer" : `on the ${side}`
+  }`;
+}
+
+/**
+ * The observer's note under the plate: the visitor's local time and where
+ * the light stands, and the glow of the sun (or the moon) in the stage's
+ * sky, set as custom properties on the root. On the server and before
+ * hydration it reads the plate's standard morning, in the same number of
+ * characters, so nothing moves when the clock arrives. Paper always
+ * carries the day plate (print resolves to the day's colours), so the
+ * printed line is the day's at the same hour: never the moon under a
+ * sunlit sky.
+ */
+export function ObservedAt() {
+  const snap = React.useSyncExternalStore(
+    subscribeObserver,
+    observerSnapshot,
+    serverObserver
+  );
+  const seen = snap ? observation(snap) : null;
+  const day = snap ? observation(snap.replace("|night", "|day")) : null;
+  React.useEffect(() => {
+    if (!seen) return;
+    const root = document.documentElement.style;
+    root.setProperty("--nf-glow-u", `${(seen.light.glowU * 100).toFixed(1)}%`);
+    root.setProperty("--nf-glow-v", `${(seen.light.glowV * 100).toFixed(1)}%`);
+  }, [seen]);
   return (
     <span className="figures">
-      Observed {clock}, local time; the {body} {deg}° up,{" "}
-      {side === "behind" ? "behind the observer" : `on the ${side}`}
+      <span className="print:hidden">{lineOf(seen)}</span>
+      <span className="hidden print:inline">{lineOf(day)}</span>
     </span>
   );
 }

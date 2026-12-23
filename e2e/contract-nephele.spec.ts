@@ -67,12 +67,12 @@ test.describe("Nephele", () => {
     await bound(page, "[data-tissue]");
     const lift = page.getByRole("button", { name: "Lift the tissue" });
     await expect(lift).toHaveAttribute("aria-pressed", "false");
-    // Laid on the plate it is one whole sheet: no strip, so no seam.
+    // Laid on the plate it is one whole sheet, and no curl is drawn.
     const sheet = page.locator("[data-tissue]");
-    const strips = page.locator("[data-strip]");
+    const curl = page.locator("[data-curl-back]");
     await expect(sheet).toHaveAttribute("data-flat", "");
     await expect(page.locator(".nf-tissue-sheet")).toBeVisible();
-    await expect(strips.first()).toBeHidden();
+    await expect(curl).toHaveAttribute("d", "");
     await lift.click();
     await expect(lift).toHaveAttribute("aria-pressed", "true");
     await expect(page.locator("[data-tissue]")).toHaveAttribute(
@@ -82,7 +82,7 @@ test.describe("Nephele", () => {
     await lift.click();
     await expect(lift).toHaveAttribute("aria-pressed", "false");
     await expect(sheet).toHaveAttribute("data-flat", "");
-    await expect(strips.first()).toBeHidden();
+    await expect(curl).toHaveAttribute("d", "");
 
     await bound(page, "[data-leaves]");
     const count = page.locator("[data-leaf-count]");
@@ -146,15 +146,88 @@ test.describe("Nephele", () => {
     if (!box) throw new Error("no tissue");
     await page.mouse.click(box.x + box.width * 0.4, box.y + box.height * 0.4);
     await expect(tissue).toHaveAttribute("data-lifted", "");
-    // Lifted, the sheet shows nothing standing over the facing page.
+    // Lifted, the sheet has turned over past the spine: nothing of it is
+    // left on the plate, and nothing stands beside it.
     await page.waitForTimeout(900);
-    const shown = await page
-      .locator("[data-strip]")
-      .evaluateAll(
-        (els) =>
-          els.filter((el) => Number(getComputedStyle(el).opacity) > 0.01).length
-      );
-    expect(shown).toBe(0);
+    // The turned sheet lies past the spine, where the plate's clip hides it.
+    const plate = await hit.boundingBox();
+    const turned = await page.locator("[data-curl-back]").boundingBox();
+    if (!plate || !turned) throw new Error("no tissue");
+    expect(turned.x).toBeGreaterThanOrEqual(plate.x + plate.width - 1);
+    // What still lay on the plate is cut back to nothing.
+    const cutAt = await tissue.evaluate((el) =>
+      Number.parseFloat(el.style.getPropertyValue("--fold-x"))
+    );
+    expect(cutAt).toBeGreaterThanOrEqual(plate.width - 1);
+  });
+
+  // Pressed on the instrument, carried off it before a move registers on it,
+  // let go elsewhere, then hovered back across it with no button down: the
+  // press is over, so nothing turns, lifts or winds.
+  const pressLeaveHover = async (page: Page, surface: Locator) => {
+    await surface.evaluate((el) => el.scrollIntoView({ block: "center" }));
+    const box = await surface.boundingBox();
+    if (!box) throw new Error("no surface");
+    const y = box.y + box.height * 0.5;
+    await page.mouse.move(box.x + 3, y);
+    await page.mouse.down();
+    await page.mouse.move(box.x - 60, y);
+    await page.mouse.up();
+    for (let i = 0; i <= 10; i++)
+      await page.mouse.move(box.x + box.width * (0.05 + i * 0.09), y);
+    await page.waitForTimeout(300);
+    // And it is no text selection either.
+    expect(
+      await page.evaluate(() => String(window.getSelection() ?? "").length)
+    ).toBe(0);
+  };
+
+  test("a press let go off the tissue, the drum or the wheel moves nothing on hover", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "a mouse press and hover");
+    await gotoSettled(page, firstPlate);
+    await bound(page, "[data-tissue]");
+    const tissue = page.locator("[data-tissue]");
+    const flat = await tissue.evaluate((el) =>
+      el.style.getPropertyValue("--flat-n")
+    );
+    await pressLeaveHover(page, page.locator("[data-tissue-hit]"));
+    await expect(tissue).not.toHaveAttribute("data-lifted", "");
+    await expect(page.locator("[data-tissue-toggle]")).toHaveAttribute(
+      "aria-pressed",
+      "false"
+    );
+    expect(
+      await tissue.evaluate((el) => el.style.getPropertyValue("--flat-n"))
+    ).toBe(flat);
+
+    await gotoSettled(page, "/work");
+    await bound(page, "[data-barograph]");
+    const range = page.getByRole("slider", { name: /Wind the drum/ });
+    const month = await range.inputValue();
+    await pressLeaveHover(page, page.locator("[data-drum]"));
+    await expect(range).toHaveValue(month);
+    await expect(page.locator("[data-barograph]")).not.toHaveAttribute(
+      "data-winding",
+      ""
+    );
+
+    await gotoSettled(page, "/about");
+    await bound(page, "[data-wheel]");
+    const wheel = page.locator("[data-wheel]");
+    const turn = await wheel.evaluate((el) =>
+      el.style.getPropertyValue("--turn")
+    );
+    await pressLeaveHover(page, page.locator("[data-wheel-dial]"));
+    await expect(wheel).not.toHaveAttribute("data-turning", "");
+    expect(
+      await wheel.evaluate((el) => el.style.getPropertyValue("--turn"))
+    ).toBe(turn);
+    await expect(
+      page.getByRole("slider", { name: "Turn the register wheel to a group" })
+    ).toHaveValue("0");
   });
 
   test("without WebGL the ascent's first plate shows its cloud, above the ground", async ({

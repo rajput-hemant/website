@@ -123,9 +123,14 @@
     pointer-events: none;
   }
 
-  /* The air: drawn once from the ground up, slid down by the altitude. */
+  /*
+   * The air: drawn once from the ground up, slid down by the altitude.
+   * It lies over the cloud, so the tape, its rings and the étage names
+   * always read; the names sit on paper slips.
+   */
   .nf-air {
     position: absolute;
+    z-index: 2;
     inset-inline: 0;
     bottom: 50%;
     height: calc(13 * var(--km));
@@ -164,6 +169,11 @@
     letter-spacing: 0.12em;
     text-transform: uppercase;
     color: var(--color-ink);
+  }
+
+  .nf-etage-line > span {
+    padding: 0.15em 0.4em;
+    background: color-mix(in srgb, var(--color-paper) 85%, transparent);
   }
 
   .nf-tropopause {
@@ -222,10 +232,23 @@
       border-color var(--duration-ui) var(--ease-out);
   }
 
-  .nf-tape-plate[data-current] {
+  .nf-tape-plate {
+    grid-auto-flow: column;
+    gap: 0.2rem;
+  }
+
+  .nf-tape-sep {
+    font-style: normal;
+    opacity: 0.6;
+  }
+
+  .nf-tape-plate:has([data-current]) {
     border-color: var(--color-accent);
-    color: var(--color-accent);
     background: color-mix(in srgb, var(--color-paper) 92%, transparent);
+  }
+
+  .nf-tape-plate [data-current] {
+    color: var(--color-accent);
   }
 
   /* The stage, unframed: its sky is the column's. */
@@ -261,6 +284,30 @@
    */
   .nf-ascent-stage .nf-mark {
     --nf-sink: calc((var(--alt-km, 0) - var(--lvl, 0)) * 0.075);
+  }
+
+  /*
+   * Live, a new cloud condenses over about a second and a half: its
+   * letters and caption come in with it, not ahead of it, and the last
+   * one's go at once.
+   */
+  [data-motion="on"]
+    .nf-column:has([data-scene-live])
+    .nf-mark:not(.nf-poster-cloud) {
+    opacity: 0;
+    transition:
+      opacity 200ms var(--ease-out),
+      visibility 0s 200ms;
+  }
+
+  [data-motion="on"]
+    .nf-column:has([data-scene-live])
+    .nf-mark[data-hover]:not(.nf-poster-cloud),
+  [data-motion="on"]
+    .nf-column:has([data-scene-live]):not(:has(.nf-mark[data-hover]))
+    .nf-mark[data-focus]:not(.nf-poster-cloud) {
+    opacity: 1;
+    transition: opacity 700ms var(--ease-out) 650ms;
   }
 
   .nf-ascent-stage .nf-poster-cloud,
@@ -578,10 +625,15 @@
     gap: 1.25rem;
   }
 
+  /*
+   * The plate, its caption and the tissue's button fit one window together
+   * (the caption and the tools take about 12rem, the page's margins the
+   * rest), so the reader never scrolls between the plate and its control.
+   */
   .nf-verso-frame {
     position: relative;
     width: 100%;
-    max-width: min(100%, calc((100svh - 5rem) * 0.8));
+    max-width: min(100%, calc((100svh - 20.5rem) * 0.8));
     margin-inline: auto;
   }
 
@@ -645,20 +697,19 @@
   }
 
   /*
-   * The tissue: strips hinged one on the next, spine first (on the right),
-   * each placed by its own pose from lib/tissue.ts (--x, --z its hinge's
-   * travel in strip widths, --b its turn, --o and --i how much paper and
-   * ink still show), all flat siblings under the sheet's one perspective.
-   * The strips never take the pointer; the flat hit surface over them does.
+   * The tissue: one sheet. At rest it lies whole on the plate with its
+   * corner turned up; lifted, the part still on the plate is the sheet cut
+   * back to the fold line (--fold-x, written by the binder), and the roll
+   * and the paper lying back on it are one SVG surface (`.nf-curl`),
+   * clipped to the plate across so nothing stands beside it, free to stand
+   * a few pixels proud of its top and foot as a lifted sheet does. Neither
+   * takes the pointer; the flat hit surface over them does.
    */
   .nf-tissue {
     position: absolute;
     inset: 0;
     z-index: 25;
     container-type: size;
-    /* Seen from over the spine, so a turning strip grows toward the reader. */
-    perspective: 1100px;
-    perspective-origin: 100% 50%;
     pointer-events: none;
   }
 
@@ -678,85 +729,38 @@
     pointer-events: none;
   }
 
-  .nf-strip {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    right: calc(var(--k, 0) * 10%);
-    width: 10%;
-    transform-origin: right center;
-    transform: translate3d(
-        calc(var(--x, 0) * 10cqw),
-        0,
-        calc(var(--z, 0) * 10cqw)
-      )
-      rotateY(var(--b, 0deg));
-    opacity: var(--o, 1);
-  }
-
-  /*
-   * Where a joint is bent (--s), the strip's paper reaches 1px past its
-   * free edge under its neighbour, so the turning joint never opens a
-   * hairline of sky; where it lies flat there is no lap, so no line of
-   * doubled paper either. The laid-paper ribs are
-   * drawn on the print, which spans the whole sheet behind every strip,
-   * so they run on unbroken from one strip to the next.
-   */
-  .nf-strip-face {
-    --paper: color-mix(in srgb, var(--color-paper) 76%, transparent);
+  .nf-curl {
     position: absolute;
     inset: 0;
-    overflow: hidden;
-    backface-visibility: hidden;
-    background: var(--paper);
-    box-shadow: -1px 0 0
-      color-mix(
-        in srgb,
-        var(--color-paper) calc(40% * var(--s, 0)),
-        transparent
-      );
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    clip-path: inset(-14px 0);
   }
 
-  .nf-strip[data-strip="9"] > .nf-strip-face {
-    box-shadow: inset 1px 0 0 var(--color-line-strong);
-  }
-
-  .nf-strip-print,
-  .nf-tissue-paper {
-    background:
-      repeating-linear-gradient(
-        93deg,
-        transparent 0 23px,
-        color-mix(in srgb, var(--color-ink) 1.2%, transparent) 23px 24px
-      ),
-      repeating-linear-gradient(
-        4deg,
-        transparent 0 31px,
-        color-mix(in srgb, var(--color-ink) 1%, transparent) 31px 32px
-      );
-  }
-
-  .nf-strip-print {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    width: 1000%;
-    right: calc(var(--k, 0) * -100%);
-    opacity: var(--i, 1);
-  }
-
-  /*
-   * The strips still lying on the plate (--flat-n of them, from the spine)
-   * are not drawn: the whole sheet shows there instead, cut back to them,
-   * so no seam crosses the flat part. Laid flat it is the whole sheet with
-   * its corner turned up.
-   */
-  .nf-strip[data-under] {
+  .nf-tissue[data-flat] .nf-curl {
     visibility: hidden;
   }
 
+  .nf-curl-paper {
+    stop-color: color-mix(
+      in srgb,
+      var(--color-paper),
+      var(--color-ink) var(--shade, 0%)
+    );
+  }
+
+  .nf-curl-shadow {
+    stop-color: var(--color-ink);
+  }
+
+  /* The key seen through the back of the paper, mirrored. */
+  .nf-curl-key {
+    opacity: 0.3;
+  }
+
   .nf-tissue:not([data-flat]) .nf-tissue-sheet {
-    clip-path: inset(0 0 0 calc((10 - var(--flat-n, 0)) * 10%));
+    clip-path: inset(0 0 0 var(--fold-x, 0));
   }
 
   .nf-tissue:not([data-flat]) .nf-tissue-sheet::after {
@@ -789,6 +793,17 @@
   .nf-tissue-paper {
     position: absolute;
     inset: 0;
+    background:
+      repeating-linear-gradient(
+        93deg,
+        transparent 0 23px,
+        color-mix(in srgb, var(--color-ink) 1.2%, transparent) 23px 24px
+      ),
+      repeating-linear-gradient(
+        4deg,
+        transparent 0 31px,
+        color-mix(in srgb, var(--color-ink) 1%, transparent) 31px 32px
+      );
   }
 
   .nf-tissue-sheet::after {
@@ -1041,7 +1056,7 @@
 
   /* On paper the leaves run on as one text, breaking where they must. */
   .nf-leaf {
-    padding: 1rem 0 0;
+    padding: 0.5rem 0 0;
     break-inside: auto;
     animation: none;
     opacity: 1;
@@ -1053,8 +1068,49 @@
     break-inside: avoid;
   }
 
+  /*
+   * The table of the cloud's numbers is read whole, never split by a
+   * sheet: three to a row, so it is short enough to finish the first.
+   */
+  .nf-leaf-facts {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin-top: 1rem;
+    break-inside: avoid;
+  }
+
+  .nf-leaf-facts > div {
+    padding-block: 0.35rem;
+  }
+
+  /* Paper is not a book: the spread's margins and the head come in. */
+  .nf-atlas {
+    padding-top: 0;
+  }
+
+  .nf-atlas-head {
+    gap: 0.25rem;
+    padding-bottom: 1rem;
+  }
+
+  .nf-verso,
+  .nf-recto {
+    padding: 0.75rem 1rem;
+  }
+
+  /* The instruments in two tight columns, a row each, so they fit their sheet. */
+  .nf-leaf-stack {
+    display: block;
+    columns: 2;
+    column-gap: 2rem;
+  }
+
+  .nf-leaf-stack > li {
+    padding-block: 0.3rem;
+    font-size: 0.95rem;
+  }
+
   .nf-leaf-part {
-    margin-top: 1.5rem;
+    margin-top: 1rem;
   }
 
   .nf-folio {

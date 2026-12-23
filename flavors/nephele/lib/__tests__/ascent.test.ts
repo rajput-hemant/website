@@ -8,12 +8,16 @@ import {
   levelOf,
   positionIn,
   reading,
+  ringGroups,
 } from "@/flavors/nephele/lib/ascent";
 import type { Genus } from "@/flavors/nephele/lib/atlas/cloud";
 import {
   ASCENT_KM,
+  ASCENT_TAPE,
   fitCloud,
   FRAME_H,
+  frameWidth,
+  toU,
   toV,
 } from "@/flavors/nephele/lib/atlas/frame";
 import { describe, expect, test } from "vitest";
@@ -91,6 +95,48 @@ describe("the ascent", () => {
     expect(toV(fit, cloud.base) - levelOf(cloud) * km).toBeLessThan(
       FRAME_H / 2
     );
+  });
+
+  test("frames a cloud too wide for the window whole, right of the tape, at its level", () => {
+    const genus: Genus = "cumulonimbus";
+    const cloud = {
+      genus,
+      base: 1,
+      top: 11.4,
+      box: { x0: -9, y0: 0.6, z0: -3, x1: 12, y1: 11.6, z1: 3 },
+    };
+    const fit = fitCloud(cloud, "ascent");
+    const w = frameWidth("ascent");
+    expect(fit.scale).toBeLessThan(FRAME_H * ASCENT_KM);
+    expect(toU(fit, cloud.box.x0)).toBeGreaterThanOrEqual(
+      w * ASCENT_TAPE - 1e-6
+    );
+    expect(toU(fit, cloud.box.x1)).toBeLessThanOrEqual(w + 1e-6);
+    // Its middle is still on the reading line.
+    expect(toV(fit, levelOf(cloud))).toBeCloseTo(FRAME_H / 2);
+  });
+
+  test("gathers rings that would stack on the tape into one", () => {
+    const groups = ringGroups([
+      { id: "a", level: 3.1 },
+      { id: "b", level: 1 },
+      { id: "c", level: 3.4 },
+      { id: "d", level: 6 },
+      { id: "e", level: 4.3 },
+    ]);
+    expect(groups.map((g) => g.members.map((m) => m.id))).toEqual([
+      ["b"],
+      ["a", "c"],
+      ["e"],
+      ["d"],
+    ]);
+    expect(groups[1]?.at).toBeCloseTo(3.25);
+    // Every group stands clear of the next.
+    for (let i = 1; i < groups.length; i++)
+      expect(
+        (groups[i]?.at ?? 0) - (groups[i - 1]?.at ?? 0)
+      ).toBeGreaterThanOrEqual(0.9);
+    expect(ringGroups([])).toEqual([]);
   });
 
   test("finds the reading line's place among the bands", () => {

@@ -1,4 +1,9 @@
 import {
+  guardSurface,
+  releaseLost,
+  watchPress,
+} from "@/flavors/nephele/components/site/press";
+import {
   angleDelta,
   angleOf,
   groupAt,
@@ -68,9 +73,28 @@ export function bindWheel(wheel: HTMLElement): () => void {
     on: boolean;
     touch: boolean;
   } | null = null;
+  let unwatch = () => {};
+
+  // Ends the press, however it ended. A turn always settles square on a
+  // group; a tap brings up the next group only if it was let go on the
+  // disc (`tapped`).
+  const finish = (tapped: boolean) => {
+    if (!press) return;
+    const { id, on } = press;
+    press = null;
+    unwatch();
+    unwatch = () => {};
+    wheel.removeAttribute("data-turning");
+    if (dial.hasPointerCapture(id)) dial.releasePointerCapture(id);
+    if (on) {
+      write(snap(turn, count));
+      show(groupAt(turn, count));
+    } else if (tapped) settleOn((groupAt(turn, count) + 1) % count);
+  };
 
   const down = (e: PointerEvent) => {
     if (e.button !== 0) return;
+    finish(false);
     const c = centre();
     press = {
       id: e.pointerId,
@@ -80,15 +104,27 @@ export function bindWheel(wheel: HTMLElement): () => void {
       on: false,
       touch: e.pointerType === "touch",
     };
+    unwatch = watchPress(
+      e.pointerId,
+      (up) => {
+        const at = up.target;
+        finish(at instanceof Node && dial.contains(at));
+      },
+      () => finish(false)
+    );
   };
   const move = (e: PointerEvent) => {
     if (!press || e.pointerId !== press.id) return;
+    if (!press.touch && releaseLost(e)) {
+      finish(false);
+      return;
+    }
     const dx = e.clientX - press.x;
     const dy = e.clientY - press.y;
     if (!press.on) {
       if (Math.hypot(dx, dy) < (press.touch ? 10 : 4)) return;
       if (press.touch && Math.abs(dy) > Math.abs(dx)) {
-        press = null;
+        finish(false);
         return;
       }
       press.on = true;
@@ -101,39 +137,18 @@ export function bindWheel(wheel: HTMLElement): () => void {
     press.angle = angle;
     show(groupAt(turn, count));
   };
-  const up = (e: PointerEvent) => {
-    if (!press || e.pointerId !== press.id) return;
-    const turned = press.on;
-    press = null;
-    wheel.removeAttribute("data-turning");
-    if (dial.hasPointerCapture(e.pointerId))
-      dial.releasePointerCapture(e.pointerId);
-    if (turned) {
-      write(snap(turn, count));
-      show(groupAt(turn, count));
-    } else settleOn((groupAt(turn, count) + 1) % count);
-  };
-  const cancel = () => {
-    if (press?.on) {
-      wheel.removeAttribute("data-turning");
-      write(snap(turn, count));
-      show(groupAt(turn, count));
-    }
-    press = null;
-  };
   const input = () => settleOn(Number(range.value));
 
+  const unguard = guardSurface(dial);
   dial.addEventListener("pointerdown", down);
   dial.addEventListener("pointermove", move);
-  dial.addEventListener("pointerup", up);
-  dial.addEventListener("pointercancel", cancel);
   range.addEventListener("input", input);
   show(0);
   return () => {
     dial.removeEventListener("pointerdown", down);
     dial.removeEventListener("pointermove", move);
-    dial.removeEventListener("pointerup", up);
-    dial.removeEventListener("pointercancel", cancel);
+    finish(false);
+    unguard();
     range.removeEventListener("input", input);
     for (const row of rows) row.removeAttribute("data-current");
   };

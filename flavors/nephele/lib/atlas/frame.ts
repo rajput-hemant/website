@@ -49,6 +49,9 @@ const MARGIN: Record<Shape, { x: number; top: number; bottom: number }> = {
  */
 export const ASCENT_KM = 0.075;
 
+/** The share of the ascent's window the tape and its rings take, on the left. */
+export const ASCENT_TAPE = 0.13;
+
 /** The middle of a cloud, km: where the climb meets it (`levelOf`). */
 const middleOf = (c: Pick<Cloud, "base" | "top">) => (c.base + c.top) / 2;
 
@@ -72,14 +75,21 @@ export function fitCloud(
   const h = FRAME_H;
   if (shape === "ascent") {
     // True to the tape: the cloud's middle on the reading line (mid-window)
-    // when the altimeter reads it; the climb moves it from there.
-    const scale = h * ASCENT_KM;
+    // when the altimeter reads it; the climb moves it from there. It is
+    // centred in the room right of the tape, and a cloud wider than that
+    // room at the tape's scale (a storm's anvil) is drawn smaller, its
+    // middle still on its level, so it is framed whole and never covers
+    // the tape.
+    const left = w * ASCENT_TAPE;
+    const room = w - left - w * MARGIN.ascent.x;
+    const bw = Math.max(0.05, cloud.box.x1 - cloud.box.x0);
+    const scale = Math.min(h * ASCENT_KM, room / bw);
     const cx = (cloud.box.x0 + cloud.box.x1) / 2;
     return {
       w,
       h,
       scale,
-      ox: w / 2 - cx * scale,
+      ox: left + room / 2 - cx * scale,
       oy: h / 2 + middleOf(cloud) * scale,
     };
   }
