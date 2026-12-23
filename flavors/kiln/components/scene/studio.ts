@@ -1,4 +1,6 @@
+import { cutDepth, writeCutFace } from "@/flavors/kiln/lib/vessel/cut";
 import { decodeVessel, vesselParams } from "@/flavors/kiln/lib/vessel/form";
+import { clays, glazes, type GlazeId } from "@/flavors/kiln/lib/vessel/glaze";
 import { latheBuffers } from "@/flavors/kiln/lib/vessel/lathe";
 import {
   ELEVATION,
@@ -6,7 +8,7 @@ import {
   STAGE_ASPECT,
   stageSpan,
 } from "@/flavors/kiln/lib/vessel/plate";
-import { throwSection } from "@/flavors/kiln/lib/vessel/profile";
+import { throwSection, type Section } from "@/flavors/kiln/lib/vessel/profile";
 import {
   BufferAttribute,
   BufferGeometry,
@@ -16,10 +18,13 @@ import {
   Mesh,
   PlaneGeometry,
   ShaderMaterial,
+  ShapeUtils,
+  Vector2,
   type PerspectiveCamera,
 } from "three";
 
 import {
+  capMaterial,
   lightMaterial,
   qualityMaterial,
   vesselMaterial,
@@ -46,16 +51,51 @@ const REST = -0.35;
 /** How fast a flung pot slows, per second, and below what speed it stops. */
 const DRAG = 3.2;
 const STOP = 0.002;
+/** A pot set down on the shelf arrives turned this far from its rest, then comes round. */
+const PRESENT_FROM = 2.3;
+/** How quickly it comes round, per second. */
+const PRESENT_RATE = 2.4;
+/** The dip: the new glaze runs down from the rim over this long, in seconds. */
+const DIP = 1.15;
+/** Above this wheel speed, radians a second, the wet lines are at their strongest. */
+const SPIN_FULL = 7;
+/** Plane depth (world units) that cuts nothing. */
+const UNCUT = 1e3;
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 const easeOut = (t: number) => 1 - (1 - clamp01(t)) ** 3;
 const easeIn = (t: number) => clamp01(t) ** 2;
 
+type Glazing = { pool: Color; base: Color; thin: Color; gloss: number };
+
 type Entry = {
   key: string;
   span: number;
   radius: number;
+  height: number;
+  dip: number;
+  clay: Color;
+  /** The pot's own glaze, to come back to after a test dip. */
+  own: Glazing;
+  section: Section;
   mesh: Mesh<BufferGeometry, ShaderMaterial>;
+  /** The cut face, built the first time this pot is cut. */
+  cap: { geometry: BufferGeometry; positions: Float32Array } | null;
+};
+
+const glazing = (id: GlazeId, into?: Glazing): Glazing => {
+  const g = glazes[id];
+  const out = into ?? {
+    pool: new Color(),
+    base: new Color(),
+    thin: new Color(),
+    gloss: 0,
+  };
+  out.pool.set(g.pool);
+  out.base.set(g.base);
+  out.thin.set(g.thin);
+  out.gloss = g.gloss;
+  return out;
 };
 
 export type Turn = {
@@ -127,6 +167,7 @@ export class Studio {
   private readonly turntable = new Group();
   private readonly wheel: Mesh<CylinderGeometry, ShaderMaterial>;
   private readonly shadow: Mesh<PlaneGeometry, ShaderMaterial>;
+  private readonly cap: Mesh<BufferGeometry, ShaderMaterial>;
   private readonly cache = new Map<string, Entry>();
   private shown: Entry | null = null;
   private queued: Entry | null = null;
@@ -137,6 +178,18 @@ export class Studio {
   private span = 300;
   private framedSpan = -1;
   private framedAspect = -1;
+  /** Where a presented pot is coming round to, or null. */
+  private aim: number | null = null;
+  private lastAngle = REST;
+  /** The wheel's speed, 0 to 1, smoothed. */
+  private spin = 0;
+  private cutNow = 0;
+  private cutTarget = 0;
+  private cutDrawn = -1;
+  /** The glaze the pot is dipped in (null: its own) and how far the dip has run. */
+  private dipped: GlazeId | null = null;
+  private dipK = 1;
+  private readonly dipGlaze: Glazing = glazing("celadon");
   private light: StudioLight = {
     key: "#fff4e6",
     sky: "#f2efe9",
@@ -180,14 +233,30 @@ export class Studio {
     this.shadow.position.y = 0.3;
     this.shadow.renderOrder = -1;
     this.root.add(this.shadow);
+    this.cap = new Mesh(new BufferGeometry(), capMaterial());
+    this.cap.visible = false;
+    this.cap.frustumCulled = false;
+    this.root.add(this.cap);
   }
 
-  /** Shows the pot a board names: at rest, or thrown from a lump. */
-  show(board: string | null, mode: "instant" | "throw") {
+  /**
+   * Shows the pot a board names: at rest, thrown from a lump, or set down
+   * and turned round to its best side ("present", for the shelf).
+   */
+  show(board: string | null, mode: "instant" | "throw" | "present") {
     const entry = this.entry(board);
     if (!entry) {
       this.place(null);
       this.phase = "rest";
+      return;
+    }
+    if (mode === "present") {
+      this.place(entry);
+      this.rest();
+      this.span = entry.span;
+      this.angle = REST + PRESENT_FROM;
+      this.lastAngle = this.angle;
+      this.aim = REST;
       return;
     }
     if (mode === "instant" || !this.shown) {
@@ -213,8 +282,29 @@ export class Studio {
     this.begin("reclaim");
   }
 
+  /**
+   * Dips the pot on show in another glaze (null: back to its own): the
+   * colours change and the glaze runs down from the rim.
+   */
+  dip(glaze: GlazeId | null, animate: boolean) {
+    if (glaze === this.dipped) return;
+    this.dipped = glaze;
+    if (glaze) glazing(glaze, this.dipGlaze);
+    this.paint(this.shown);
+    this.dipK = animate && this.shown ? 0 : 1;
+    this.dipAt(this.dipK);
+  }
+
+  /** Cuts the pot, 0 (whole) to 1 (a half-section through the axis). */
+  setCut(amount: number, animate: boolean) {
+    this.cutTarget = Math.min(1, Math.max(0, amount));
+    if (!animate) this.cutNow = this.cutTarget;
+    this.applyCut();
+  }
+
   setColors(light: StudioLight, shadow: string, wheel: string) {
     this.light = light;
+    lightMaterial(this.cap.material, light);
     for (const entry of this.cache.values())
       lightMaterial(entry.mesh.material, light);
     const s: unknown = this.shadow.material.uniforms.uColor?.value;
@@ -249,6 +339,7 @@ export class Studio {
     }
     if (turn.dragging) {
       this.coast = 0;
+      this.aim = null;
     } else {
       if (turn.fling !== 0) {
         this.coast = turn.fling;
@@ -261,8 +352,34 @@ export class Studio {
       } else {
         this.coast = 0;
       }
+      if (this.aim !== null) {
+        if (this.coast !== 0) this.aim = null;
+        else {
+          const left = this.aim - this.angle;
+          if (Math.abs(left) < 0.003) {
+            this.angle = this.aim;
+            this.aim = null;
+          } else {
+            this.angle += left * (1 - Math.exp(-step * PRESENT_RATE));
+          }
+          moving = true;
+        }
+      }
     }
     this.turntable.rotation.y = this.angle;
+    if (this.spinAt(step)) moving = true;
+    if (Math.abs(this.cutTarget - this.cutNow) > 0.0005) {
+      this.cutNow += (this.cutTarget - this.cutNow) * (1 - Math.exp(-step * 9));
+      moving = true;
+    } else {
+      this.cutNow = this.cutTarget;
+    }
+    this.applyCut();
+    if (this.dipK < 1) {
+      this.dipK = Math.min(1, this.dipK + step / DIP);
+      this.dipAt(this.dipK);
+      moving = true;
+    }
 
     const target = this.shown?.span ?? this.span;
     if (Math.abs(target - this.span) > 0.4) {
@@ -289,10 +406,7 @@ export class Studio {
   }
 
   dispose() {
-    for (const entry of this.cache.values()) {
-      entry.mesh.geometry.dispose();
-      entry.mesh.material.dispose();
-    }
+    for (const entry of this.cache.values()) this.free(entry);
     this.cache.clear();
     this.shown = null;
     this.queued = null;
@@ -300,6 +414,7 @@ export class Studio {
     this.wheel.material.dispose();
     this.shadow.geometry.dispose();
     this.shadow.material.dispose();
+    this.cap.material.dispose();
     this.root.removeFromParent();
     this.root.clear();
   }
@@ -313,6 +428,92 @@ export class Studio {
     return this.phase === "rest";
   }
 
+  /** Smooths the wheel's speed into the shader; says whether it still changes. */
+  private spinAt(step: number): boolean {
+    const speed = step > 0 ? Math.abs(this.angle - this.lastAngle) / step : 0;
+    this.lastAngle = this.angle;
+    const target = Math.min(1, speed / SPIN_FULL);
+    const next = this.spin + (target - this.spin) * (1 - Math.exp(-step * 6));
+    const settled = Math.abs(next - target) < 0.004;
+    this.spin = settled ? target : next;
+    const u = this.mat()?.uniforms.uSpin;
+    if (u) u.value = this.spin;
+    return !settled || this.spin > 0;
+  }
+
+  /** The dip's sweep, 0 (the new glaze at the rim) to 1 (down to its line). */
+  private dipAt(k: number) {
+    const shown = this.shown;
+    const u = this.mat()?.uniforms.uDip;
+    if (!shown || !u) return;
+    u.value = shown.dip + (shown.height + 24 - shown.dip) * (1 - easeOut(k));
+  }
+
+  /** Writes the cut into the shader and the cut face, only when it changed. */
+  private applyCut() {
+    const shown = this.shown;
+    const u = this.mat()?.uniforms.uCut;
+    const cutting = shown !== null && this.cutNow > 0.001;
+    this.cap.visible = cutting;
+    if (!shown || !u) return;
+    if (!cutting) {
+      u.value = UNCUT;
+      this.cutDrawn = -1;
+      return;
+    }
+    const depth = cutDepth(shown.section, this.cutNow);
+    u.value = depth * MM;
+    if (
+      this.cutDrawn === this.cutNow &&
+      this.cap.geometry === shown.cap?.geometry
+    )
+      return;
+    const cap = this.capOf(shown);
+    writeCutFace(shown.section, depth, cap.positions);
+    const attr = cap.geometry.getAttribute("position");
+    attr.needsUpdate = true;
+    this.cap.geometry = cap.geometry;
+    this.cutDrawn = this.cutNow;
+  }
+
+  /** The cut face for a pot: its section triangulated once, refilled per cut. */
+  private capOf(entry: Entry) {
+    if (entry.cap) return entry.cap;
+    const { points } = entry.section;
+    const n = points.length;
+    const contour = points.map((p) => new Vector2(p.r, p.y));
+    const faces = ShapeUtils.triangulateShape(contour, []);
+    const index = new Uint32Array(faces.length * 6);
+    faces.forEach(([a = 0, b = 0, c = 0], i) => {
+      index.set([a, b, c], i * 6);
+      index.set([n + a, n + c, n + b], i * 6 + 3);
+    });
+    const positions = new Float32Array(n * 6);
+    const geometry = new BufferGeometry();
+    geometry.setAttribute("position", new BufferAttribute(positions, 3));
+    geometry.setIndex(new BufferAttribute(index, 1));
+    entry.cap = { geometry, positions };
+    return entry.cap;
+  }
+
+  /** Puts a pot's glaze uniforms to its own glaze or the dip's. */
+  private paint(entry: Entry | null) {
+    if (!entry) return;
+    const g = this.dipped ? this.dipGlaze : entry.own;
+    const u = entry.mesh.material.uniforms;
+    if (u.uPool?.value instanceof Color) u.uPool.value.copy(g.pool);
+    if (u.uBase?.value instanceof Color) u.uBase.value.copy(g.base);
+    if (u.uThin?.value instanceof Color) u.uThin.value.copy(g.thin);
+    if (u.uGloss) u.uGloss.value = g.gloss;
+    if (u.uDip) u.uDip.value = entry.dip;
+  }
+
+  private free(entry: Entry) {
+    entry.mesh.geometry.dispose();
+    entry.mesh.material.dispose();
+    entry.cap?.geometry.dispose();
+  }
+
   private begin(phase: "throw" | "reclaim") {
     this.phase = phase;
     this.t = 0;
@@ -323,6 +524,8 @@ export class Studio {
     this.phase = "rest";
     this.t = 0;
     this.angle = REST;
+    this.lastAngle = REST;
+    this.aim = null;
     this.coast = 0;
     this.wheel.visible = false;
     this.uniforms(1, 1, 0);
@@ -414,7 +617,13 @@ export class Studio {
     if (entry) {
       entry.mesh.position.y = 0;
       this.turntable.add(entry.mesh);
+      this.paint(entry);
+      const u = this.cap.material.uniforms;
+      if (u.uClay?.value instanceof Color) u.uClay.value.copy(entry.clay);
+      if (u.uHeight) u.uHeight.value = entry.height;
     }
+    this.cutDrawn = -1;
+    this.applyCut();
     this.shadowFor(1);
   }
 
@@ -468,14 +677,19 @@ export class Studio {
       key: board,
       span: stageSpan(section),
       radius: section.radius,
+      height: section.height,
+      dip: params.dip,
+      clay: new Color(clays[params.clay].fired),
+      own: glazing(params.glaze),
+      section,
       mesh,
+      cap: null,
     };
     this.cache.set(board, made);
     for (const [key, old] of this.cache) {
       if (this.cache.size <= CACHE) break;
       if (old === this.shown || old === this.queued) continue;
-      old.mesh.geometry.dispose();
-      old.mesh.material.dispose();
+      this.free(old);
       this.cache.delete(key);
     }
     return made;

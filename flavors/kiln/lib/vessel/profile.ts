@@ -34,7 +34,10 @@ export type Section = {
   radius: number;
   rim: number;
   foot: number;
+  /** Height of the inside floor above the shelf, in mm. */
   floor: number;
+  /** How thick the clay is under the floor, inside the foot ring, in mm. */
+  base: number;
   /** What it holds to the brim, in millilitres. */
   capacity: number;
 };
@@ -281,6 +284,7 @@ export function throwSection(params: VesselParams, detail = 64): Section {
     rim: rimOut.r,
     foot,
     floor,
+    base: floor - lift,
     capacity: capacity / 1000,
   };
 }

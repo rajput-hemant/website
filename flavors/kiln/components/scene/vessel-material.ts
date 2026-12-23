@@ -1,6 +1,6 @@
 import type { VesselParams } from "@/flavors/kiln/lib/vessel/form";
 import { clays, glazes } from "@/flavors/kiln/lib/vessel/glaze";
-import { Color, FrontSide, ShaderMaterial, Vector3 } from "three";
+import { Color, DoubleSide, FrontSide, ShaderMaterial, Vector3 } from "three";
 
 /**
  * The thrown pot's shader. The throw is one uniform: each vertex carries
@@ -32,6 +32,7 @@ varying vec3 vView;
 varying vec4 vGlaze;
 varying float vPhi;
 varying float vRise;
+varying float vDepth;
 
 float smoother(float t) {
   t = clamp(t, 0.0, 1.0);
@@ -58,6 +59,7 @@ void main() {
   vGlaze = aGlaze;
   vPhi = aPhi;
   vRise = k;
+  vDepth = world.z;
   gl_Position = projectionMatrix * viewMatrix * world;
 }
 `;
@@ -87,6 +89,12 @@ uniform float uRingPitch;
 uniform float uRingDepth;
 uniform float uHeight;
 uniform float uSeed;
+// The section cut: a vertical plane at this depth (world units) toward the
+// camera; everything nearer is cut away. Far in front when the pot is whole.
+uniform float uCut;
+// How fast the wheel turns, 0 to 1: wet throwing lines and a smeared
+// window reflection follow it.
+uniform float uSpin;
 
 varying vec3 vObj;
 varying vec3 vNormal;
@@ -94,6 +102,7 @@ varying vec3 vView;
 varying vec4 vGlaze;
 varying float vPhi;
 varying float vRise;
+varying float vDepth;
 
 const float PI = 3.141592653589793;
 
@@ -162,6 +171,7 @@ vec3 tone(float t) {
 }
 
 void main() {
+  if (vDepth > uCut) discard;
   float inner = vGlaze.w;
   float y = vObj.y;
   float edge = edgeAt(vPhi);
@@ -211,7 +221,7 @@ void main() {
 
   // Throwing rings read in the light, strongest on bare wet clay.
   vec3 n = normalize(vNormal);
-  float relief = uRingDepth * mix(0.16, mix(0.1, 0.03, glazed), fire);
+  float relief = uRingDepth * mix(0.16 + 0.22 * uSpin, mix(0.1, 0.03, glazed), fire);
   n = normalize(n + vec3(0.0, cos(y / uRingPitch * 2.0 * PI) * relief, 0.0));
   if (!gl_FrontFacing) n = -n;
   vec3 v = normalize(vView);
@@ -233,8 +243,14 @@ void main() {
   // The studio window, a tall soft rectangle up and to the left.
   // Its edge wavers with the glaze's own unevenness, so it never reads as chrome.
   float waver = (fbm(vObj * 0.03) - 0.5) * 0.12;
-  float window = smoothstep(0.4, 0.06, abs(r.x + 0.5 + waver)) * smoothstep(-0.2, 0.45, r.y);
+  // A spinning pot smears the window round it, along the throwing lines.
+  float smear = uSpin * 0.55;
+  float window = smoothstep(0.4 + smear, 0.06, abs(r.x + 0.5 + waver)) * smoothstep(-0.2, 0.45, r.y);
+  window *= 1.0 - smear * 0.6;
+  // Wet slip catches the light in rings while the wheel runs.
+  float slick = uSpin * (1.0 - fire) * smoothstep(0.55, 1.0, ring * 0.5 + 0.5);
   color += uKey * (spec + window * gloss * mix(0.07, 0.32, fresnel)) * occlusion;
+  color += uKey * slick * 0.18 * occlusion;
 
   // Firing: the pot glows from inside the kiln, then cools to its glaze.
   float glow = uGlow * smoothstep(0.02, 0.2, uFire) * (1.0 - smoothstep(0.2, 0.85, uFire));
@@ -306,6 +322,8 @@ export function vesselMaterial(params: VesselParams, quality: 1 | 2) {
       uRingPitch: { value: params.rings.pitch },
       uRingDepth: { value: params.rings.depth },
       uSeed: { value: (params.seed % 1000) / 1000 },
+      uCut: { value: 1e3 },
+      uSpin: { value: 0 },
     },
   });
   return material;
@@ -317,4 +335,56 @@ export function lightMaterial(material: ShaderMaterial, light: StudioLight) {
   if (u.uKey?.value instanceof Color) u.uKey.value.set(light.key);
   if (u.uSky?.value instanceof Color) u.uSky.value.set(light.sky);
   if (u.uFloor?.value instanceof Color) u.uFloor.value.set(light.floor);
+}
+
+const capVertex = /* glsl */ `
+varying vec3 vObj;
+void main() {
+  vObj = position;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}
+`;
+
+const capFragment = /* glsl */ `
+uniform vec3 uClay;
+uniform vec3 uKey;
+uniform vec3 uSky;
+uniform float uHeight;
+uniform float uOpacity;
+varying vec3 vObj;
+
+float hash2(vec2 p) {
+  p = fract(p * vec2(0.1031, 0.1030));
+  p += dot(p, p.yx + 33.33);
+  return fract((p.x + p.y) * p.x);
+}
+
+void main() {
+  // The cut face of fired clay: flat to the camera, lit by the window and
+  // the room, with a fine grog that catches the light.
+  float grog = hash2(floor(vObj.xy * 1.6));
+  float h = clamp(vObj.y / uHeight, 0.0, 1.0);
+  vec3 color = uClay * (uKey * 0.62 + uSky * 0.36) * (0.94 + 0.06 * h);
+  color *= 0.95 + 0.08 * grog;
+  gl_FragColor = vec4(color, uOpacity);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}
+`;
+
+/** The face a section cut leaves: the pot's clay body, cut clean. */
+export function capMaterial() {
+  return new ShaderMaterial({
+    vertexShader: capVertex,
+    fragmentShader: capFragment,
+    side: DoubleSide,
+    transparent: true,
+    uniforms: {
+      uClay: { value: new Color("#b9a58b") },
+      uKey: { value: new Color("#fff4e6") },
+      uSky: { value: new Color("#f2efe9") },
+      uHeight: { value: 200 },
+      uOpacity: { value: 1 },
+    },
+  });
 }

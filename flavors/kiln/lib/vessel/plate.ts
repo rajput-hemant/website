@@ -1,5 +1,5 @@
 import { decodeVessel, edgeAt, vesselParams, type VesselParams } from "./form";
-import { clays, glazes } from "./glaze";
+import { clays, glazes, type GlazeId } from "./glaze";
 import { radiusAt, throwSection, type Section } from "./profile";
 import { between, generator } from "./random";
 
@@ -265,8 +265,16 @@ export function drawPlate(params: VesselParams, detail = 48): Plate {
   };
 }
 
-/** The plate for a scene board, or null when the board is not a vessel. */
-export function plateOfBoard(board: string | null): Plate | null {
+/**
+ * The plate for a scene board, or null when the board is not a vessel;
+ * `glaze` dips it in another glaze from the shelf (a test tile).
+ */
+export function plateOfBoard(
+  board: string | null,
+  glaze?: GlazeId | null
+): Plate | null {
   const input = decodeVessel(board);
-  return input ? drawPlate(vesselParams(input)) : null;
+  if (!input) return null;
+  const params = vesselParams(input);
+  return drawPlate(glaze ? { ...params, glaze } : params);
 }

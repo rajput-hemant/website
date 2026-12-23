@@ -1,5 +1,12 @@
 import type * as React from "react";
-import type { Plate } from "@/flavors/kiln/lib/vessel/plate";
+import { hollowPath, sectionPath } from "@/flavors/kiln/lib/vessel/cut";
+import {
+  ELEVATION,
+  SHELF_LINE,
+  type Plate,
+} from "@/flavors/kiln/lib/vessel/plate";
+
+const COS = Math.cos(ELEVATION);
 
 /** Cylinder shading across the pot, as the studio's window light falls on it. */
 const TURN: readonly [number, string, number][] = [
@@ -36,6 +43,7 @@ export function VesselPlate({
   style,
   fracture,
   place,
+  cut = 0,
 }: {
   plate: Plate;
   id: string;
@@ -48,6 +56,12 @@ export function VesselPlate({
   fracture?: string;
   /** Where to sit inside a parent SVG, for a plate nested in a drawing. */
   place?: { x: number; y: number; width: number; height: number };
+  /**
+   * The half-section drawn over the right half, 0 (none) to 1 (drawn): the
+   * clay of the wall hatched as a potter's profile, the hollow behind it,
+   * and the axis. The paper form of the live cut.
+   */
+  cut?: number;
 }) {
   const { colors, section } = plate;
   const r = section.radius + 2;
@@ -143,6 +157,50 @@ export function VesselPlate({
             />
           ))}
         </linearGradient>
+        {cut > 0 ? (
+          <>
+            <linearGradient
+              id={`${id}-room`}
+              gradientUnits="userSpaceOnUse"
+              x1="0"
+              x2="0"
+              y1={-plate.span * SHELF_LINE}
+              y2={plate.span * (1 - SHELF_LINE)}
+            >
+              <stop offset="0.765" style={{ stopColor: "var(--color-wall)" }} />
+              <stop
+                offset="0.765"
+                style={{ stopColor: "var(--color-shelf)" }}
+              />
+            </linearGradient>
+            <pattern
+              id={`${id}-hatch`}
+              patternUnits="userSpaceOnUse"
+              width="3.2"
+              height="3.2"
+              patternTransform="rotate(45)"
+            >
+              <rect width="3.2" height="3.2" fill={colors.clay} />
+              <line
+                x1="0"
+                y1="0"
+                x2="0"
+                y2="3.2"
+                stroke={colors.iron}
+                strokeOpacity="0.55"
+                strokeWidth="0.55"
+              />
+            </pattern>
+            <clipPath id={`${id}-right`}>
+              <rect
+                x="0"
+                y={plate.top - 30}
+                width={r + 30}
+                height={-plate.top + 40}
+              />
+            </clipPath>
+          </>
+        ) : null}
         <radialGradient id={`${id}-shadow`}>
           <stop offset="0" stopColor="#2a1c10" stopOpacity="0.42" />
           <stop offset="0.55" stopColor="#2a1c10" stopOpacity="0.16" />
@@ -225,6 +283,39 @@ export function VesselPlate({
           />
         )}
       </g>
+
+      {cut > 0 ? (
+        <g opacity={Math.min(1, cut * 1.6)} data-section-drawing="">
+          <g clipPath={url("right")}>
+            <path d={plate.body} fill={url("room")} />
+            <ellipse
+              cx="0"
+              cy={plate.mouth.cy}
+              rx={plate.mouth.rx + 1}
+              ry={plate.mouth.ry + 1}
+              fill={url("room")}
+            />
+          </g>
+          <path d={hollowPath(section, COS)} fill={url("well")} />
+          <path
+            d={sectionPath(section, COS)}
+            fill={url("hatch")}
+            stroke={colors.lip}
+            strokeWidth="0.9"
+            strokeLinejoin="round"
+          />
+          <line
+            x1="0"
+            x2="0"
+            y1={plate.top - 14}
+            y2="6"
+            stroke={colors.iron}
+            strokeOpacity="0.6"
+            strokeWidth="0.5"
+            strokeDasharray="9 2.5 1.5 2.5"
+          />
+        </g>
+      ) : null}
     </svg>
   );
 }

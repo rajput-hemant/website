@@ -1,4 +1,11 @@
 import { onRethrow } from "@/flavors/kiln/lib/rethrow";
+import {
+  currentCut,
+  currentDip,
+  currentEntrance,
+  onCut,
+  onDip,
+} from "@/flavors/kiln/lib/studio-bus";
 import type { Object3D } from "three";
 
 import { kick, motionOn } from "@/lib/scene/clock";
@@ -45,9 +52,25 @@ export function bindStudio(
   paint();
   // The poster shows the finished pot, so the first live frame does too.
   studio.show(sceneStore.getState().board, "instant");
+  studio.dip(currentDip(), false);
+  studio.setCut(currentCut(), false);
   const offBoard = sceneStore.subscribe((state, prev) => {
     if (state.board === prev.board) return;
-    studio.show(state.board, moving() ? "throw" : "instant");
+    // The shelf sets each pot down and turns it round; a page throws it.
+    const mode = !moving()
+      ? "instant"
+      : currentEntrance() === "present"
+        ? "present"
+        : "throw";
+    studio.show(state.board, mode);
+    kick();
+  });
+  const offDip = onDip((glaze) => {
+    studio.dip(glaze, moving());
+    kick();
+  });
+  const offCut = onCut((amount) => {
+    studio.setCut(amount, moving());
     kick();
   });
   // A step down (or the visitor's own "low" setting) swaps the heavy
@@ -70,6 +93,8 @@ export function bindStudio(
     studio,
     detach() {
       offBoard();
+      offDip();
+      offCut();
       offTier();
       offTheme();
       offThrow();

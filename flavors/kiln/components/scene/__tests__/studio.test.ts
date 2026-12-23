@@ -99,9 +99,58 @@ describe("the studio", () => {
     run(studio, camera);
     const held = { delta: 0.2, dragging: true, fling: 0 };
     expect(studio.frame(1 / 60, camera, 0.8, held)).toBe(true);
+    // Held still, only the throwing lines fade with the wheel's speed, then it sleeps.
+    held.delta = 0;
+    let fading = 0;
+    while (studio.frame(1 / 60, camera, 0.8, held) && fading < 600) fading++;
+    expect(fading).toBeLessThan(120);
     expect(studio.frame(1 / 60, camera, 0.8, held)).toBe(false);
     held.dragging = false;
     expect(studio.frame(1 / 60, camera, 0.8, held)).toBe(false);
+    studio.dispose();
+  });
+
+  it("presents the next pot by turning it to its best side, then sleeps", () => {
+    const studio = new Studio(1);
+    const camera = new PerspectiveCamera(10, 0.8, 0.1, 80);
+    studio.show(board("one"), "instant");
+    run(studio, camera);
+    studio.show(board("two", 5), "present");
+    const frames = run(studio, camera);
+    expect(frames).toBeGreaterThan(10);
+    expect(frames).toBeLessThan(400);
+    expect(studio.resting).toBe(true);
+    expect(studio.frame(1 / 60, camera, 0.8, still())).toBe(false);
+    studio.dispose();
+  });
+
+  it("dips the pot in another glaze and back, settling each time", () => {
+    const studio = new Studio(1);
+    const camera = new PerspectiveCamera(10, 0.8, 0.1, 80);
+    studio.show(board("one"), "instant");
+    run(studio, camera);
+    studio.dip("celadon", true);
+    expect(run(studio, camera)).toBeGreaterThan(5);
+    expect(studio.frame(1 / 60, camera, 0.8, still())).toBe(false);
+    studio.dip(null, false);
+    expect(run(studio, camera)).toBeLessThan(3);
+    studio.dispose();
+  });
+
+  it("cuts the half-section and closes it again without running on", () => {
+    const studio = new Studio(1);
+    const camera = new PerspectiveCamera(10, 0.8, 0.1, 80);
+    studio.show(board("one"), "instant");
+    run(studio, camera);
+    studio.setCut(1, true);
+    const cutting = run(studio, camera);
+    expect(cutting).toBeGreaterThan(5);
+    expect(cutting).toBeLessThan(400);
+    studio.setCut(0.5, false);
+    expect(run(studio, camera)).toBeLessThan(3);
+    studio.setCut(0, true);
+    expect(run(studio, camera)).toBeLessThan(400);
+    expect(studio.frame(1 / 60, camera, 0.8, still())).toBe(false);
     studio.dispose();
   });
 

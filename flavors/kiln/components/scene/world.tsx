@@ -2,7 +2,7 @@ import * as React from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { PerspectiveCamera } from "three";
 
-import { settle } from "@/lib/scene/clock";
+import { kick, settle } from "@/lib/scene/clock";
 import { useSceneSlot } from "@/lib/scene/session";
 import { sceneStore } from "@/lib/scene/store";
 import { SceneMonitor } from "@/components/semantic/scene/scene-monitor";
@@ -20,6 +20,20 @@ export function World() {
   const slot = useSceneSlot();
   const scene = useThree((state) => state.scene);
   const studioRef = React.useRef<Studio | null>(null);
+
+  // A slot inside a sideways scroller (the shelf) moves without the page
+  // scrolling; a frame per scroll keeps the pot glued to it.
+  React.useEffect(() => {
+    const follow = (e: Event) => {
+      if (e.target !== document) kick();
+    };
+    document.addEventListener("scroll", follow, {
+      capture: true,
+      passive: true,
+    });
+    return () =>
+      document.removeEventListener("scroll", follow, { capture: true });
+  }, []);
 
   React.useEffect(() => {
     const quality = sceneStore.getState().tier === 2 ? 2 : 1;

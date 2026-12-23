@@ -2,7 +2,14 @@
 
 import * as React from "react";
 import { LazySceneLoader } from "@/flavors/kiln/components/scene/lazy-scene-loader";
+import {
+  dip,
+  setCut,
+  setEntrance,
+  type Entrance,
+} from "@/flavors/kiln/lib/studio-bus";
 import { cn } from "@/flavors/kiln/lib/utils";
+import type { GlazeId } from "@/flavors/kiln/lib/vessel/glaze";
 import { plateOfBoard } from "@/flavors/kiln/lib/vessel/plate";
 
 import { sceneStore } from "@/lib/scene/store";
@@ -16,34 +23,67 @@ import { VesselPlate } from "./vessel-plate";
  * itself to the plate's own stage, so the handoff does not move the pot.
  * With motion off, 3D off or on low power the scene is never loaded and the
  * plate stands alone; print always shows the plate.
+ *
+ * `bare` drops the wall and shelf (the shelf rail draws its own);
+ * `entrance` says how a new pot arrives; `dipped` and `cut` are the wheel's
+ * test dip and section cut, drawn on the plate and sent to the scene.
  */
 export function Stage({
   board,
   route,
   className,
+  bare = false,
+  entrance = "throw",
+  dipped = null,
+  cut = 0,
   children,
 }: {
   board: string;
   route: string;
   className?: string;
+  bare?: boolean;
+  entrance?: Entrance;
+  dipped?: GlazeId | null;
+  cut?: number;
   /** Captions or controls laid over the stage, outside the scene host. */
   children?: React.ReactNode;
 }) {
   const motion = useMotionOn();
   const scene = useRootData("scene", "auto");
-  const plate = plateOfBoard(board);
+  const plate = React.useMemo(
+    () => plateOfBoard(board, dipped),
+    [board, dipped]
+  );
 
   React.useLayoutEffect(() => {
+    setEntrance(entrance);
     sceneStore.setState({ board });
-  }, [board]);
+  }, [board, entrance]);
+
+  React.useEffect(() => {
+    dip(dipped);
+  }, [dipped]);
+
+  React.useEffect(() => {
+    setCut(cut);
+  }, [cut]);
+
+  // Leaving the page puts the pot back whole, in its own glaze.
+  React.useEffect(
+    () => () => {
+      dip(null);
+      setCut(0);
+    },
+    []
+  );
 
   return (
     <div
       data-scene-slot
       data-scene-route={route}
       data-scene-board={board}
-      style={{ viewTransitionName: "stage" }}
-      className={cn("stage", className)}
+      style={bare ? undefined : { viewTransitionName: "stage" }}
+      className={cn(bare ? "relative" : "stage", className)}
     >
       <div
         data-scene-poster
@@ -55,6 +95,7 @@ export function Stage({
             plate={plate}
             id={`stage-${route}`}
             className="size-full"
+            cut={cut}
           />
         ) : null}
       </div>
