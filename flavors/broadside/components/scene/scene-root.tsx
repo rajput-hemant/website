@@ -1,6 +1,29 @@
-import { createSessionScene } from "@/lib/scene/session";
+import { kick } from "@/lib/scene/clock";
+import {
+  bindDragInput,
+  createSessionScene,
+  type DragBounds,
+} from "@/lib/scene/session";
 
 import { World } from "./world";
+
+/** Hover only: the sheet leans toward the pointer and never drags. */
+const HOVER: DragBounds = { x: [0, 0], y: [0, 0] };
+
+/**
+ * The shared hover input, plus a kick when the pointer leaves the slot:
+ * leaving the window from the sheet sends no pointermove to wake the
+ * sleeping clock, and the sheet has to settle back.
+ */
+function bindHover(host: HTMLElement) {
+  const off = bindDragInput(host, HOVER);
+  const leave = () => kick();
+  host.addEventListener("pointerleave", leave);
+  return () => {
+    host.removeEventListener("pointerleave", leave);
+    off();
+  };
+}
 
 /**
  * The lazy scene chunk: one sheet for the whole session, drawn as view 0 of
@@ -11,7 +34,7 @@ import { World } from "./world";
 export const { mountScene, enableTilt } = createSessionScene({
   world: () => <World />,
   camera: { fov: 30, position: [0, 0, 4.4] },
-  drag: { x: [0, 0], y: [0, 0] },
+  bindInput: bindHover,
   // An idle page runs no frame callback at all: scroll, hover, the
   // travelling plate's drift, fonts, store and theme changes wake the clock.
   sleepWhenIdle: true,
