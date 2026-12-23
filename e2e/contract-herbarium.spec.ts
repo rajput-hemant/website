@@ -194,3 +194,95 @@ test.describe("herbarium: the key, the sheet and the cabinet", () => {
       .toBeGreaterThan(start);
   });
 });
+
+test.describe("herbarium: print, previews and the header on touch", () => {
+  test.beforeEach(({}, testInfo) => {
+    test.skip(editionFromTestInfo(testInfo) !== "herbarium", "herbarium only");
+  });
+
+  test("the resume never shows a local host, on screen or on paper", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/resume");
+    await expect(page.locator("body")).not.toContainText("localhost");
+    await page.emulateMedia({ media: "print" });
+    await expect(page.locator("body")).not.toContainText("localhost");
+  });
+
+  test("the resume prints on one readable A4 page", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "one print check is enough");
+    await gotoSettled(page, "/resume");
+    await page.emulateMedia({ media: "print" });
+    const pdf = await page.pdf({ format: "A4", preferCSSPageSize: true });
+    const pages = pdf.toString("latin1").match(/\/Type\s*\/Page[^s]/g) ?? [];
+    expect(pages).toHaveLength(1);
+    // Nothing under 8pt (10.66px), the body at 9pt (12px) or more.
+    const sizes = await page.locator(".vitae").evaluate((sheet) => {
+      const all: number[] = [];
+      const body: number[] = [];
+      const walker = document.createTreeWalker(sheet, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        const el = node.parentElement;
+        if (!el || !node.textContent?.trim()) continue;
+        if (el.getClientRects().length === 0) continue;
+        const size = parseFloat(getComputedStyle(el).fontSize);
+        all.push(size);
+        if (!el.closest(".font-mono") && el.closest("li, dd, p"))
+          body.push(size);
+      }
+      return { min: Math.min(...all), body: Math.min(...body) };
+    });
+    expect(sizes.min).toBeGreaterThanOrEqual(10.6);
+    expect(sizes.body).toBeGreaterThanOrEqual(12);
+  });
+
+  test("printing from the dark theme keeps the paper light", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "one print check is enough");
+    await page.emulateMedia({ colorScheme: "dark" });
+    await gotoSettled(page, "/resume");
+    await page.evaluate(() => {
+      document.documentElement.dataset.theme = "dark";
+    });
+    await page.emulateMedia({ media: "print", colorScheme: "dark" });
+    const scheme = await page.evaluate(
+      () => getComputedStyle(document.documentElement).colorScheme
+    );
+    expect(scheme).toBe("light");
+  });
+
+  test("an internal link opens no preview card", async ({ page, hasTouch }) => {
+    test.skip(hasTouch, "fine pointer only");
+    await gotoSettled(page, "/lab");
+    const link = page.locator("main a[href^='/']").first();
+    await link.hover();
+    await page.waitForTimeout(900);
+    await expect(page.locator("[data-link-preview]")).toHaveCount(0);
+  });
+
+  test("a touch screen shows the search key but no key hints", async ({
+    page,
+    hasTouch,
+  }) => {
+    test.skip(!hasTouch, "coarse pointer only");
+    await gotoSettled(page, "/");
+    const header = page.locator("header").first();
+    await expect(header.getByRole("button", { name: "Search" })).toBeVisible();
+    await expect(
+      header.getByText(/(⌘|Ctrl)\s?K/).filter({ visible: true })
+    ).toHaveCount(0);
+  });
+
+  test("the skip link never prints", async ({ page }) => {
+    await gotoSettled(page, "/");
+    await page.emulateMedia({ media: "print" });
+    await expect(
+      page.getByRole("link", { name: "Skip to content" })
+    ).toBeHidden();
+  });
+});

@@ -87,7 +87,7 @@ Synthesized by the shared engine; `flavors/herbarium/lib/sound/voices.ts`. A cab
 
 ## Print
 
-Print hides the canvas and forces the poster plate visible, so each sheet prints as an ink botanical plate. The skip link stays off paper and the ink button prints outlined. Nothing prints under 8pt.
+Print hides the canvas and forces the poster plate visible, so each sheet prints as an ink botanical plate. The skip link stays off paper and the ink button prints outlined. Nothing prints under 8pt. Paper is light whatever the screen's theme: print pins the light color-scheme on the root, so printing from the dark theme with background graphics on gives white margins, not black. Link preview cards open for external links only, so an internal link never opens a card naming the local host.
 
 - **Resume:** one balanced A4 page, body at 9.4pt (the root at 10pt), the mono meta at 8.1pt, the contact details in one row, side by side lists for highlights and projects.
 - **Project:** the sheet is the whole first page (150mm wide, the mount capped at 140mm, the plate in place, the packet's habitat printed under its envelope, its links left to the reading column), then the reading column from page two, every slip and the neighbouring sheets kept whole.

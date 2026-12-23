@@ -2163,6 +2163,16 @@
     display: none !important;
   }
 
+  /*
+   * Paper is light whatever the screen's theme: a dark color-scheme on the
+   * root would paint the page margins dark with background graphics on, so
+   * print pins the light scheme, which resolves every light-dark() token.
+   */
+  :root,
+  :root[data-theme] {
+    color-scheme: light !important;
+  }
+
   html,
   body {
     background: white;
