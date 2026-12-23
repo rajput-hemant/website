@@ -7,16 +7,22 @@ import {
 import { engrave } from "@/flavors/ringdown/lib/harmonograph/engraving";
 import {
   plateOf,
+  trace,
   type Figure,
   type FigureSource,
 } from "@/flavors/ringdown/lib/harmonograph/figure";
 import { PARTS } from "@/flavors/ringdown/lib/harmonograph/instrument";
+import {
+  arcProfile,
+  figurePath,
+} from "@/flavors/ringdown/lib/harmonograph/path";
 import { cn, cssVars } from "@/flavors/ringdown/lib/utils";
 
 import { Engraving, Leaders } from "./engraving";
 import { FigureNumbers } from "./figure-caption";
 import { FigureHover } from "./figure-hover";
 import { NudgeButton } from "./nudge-button";
+import { PosterPen } from "./poster-pen";
 
 const pct = (n: number) => `${(n * 100).toFixed(2)}%`;
 
@@ -65,11 +71,17 @@ export function InstrumentStage({
   shape = "auto",
   dial = false,
   reveal,
+  intro,
+  parts = true,
   className,
 }: {
   sources: readonly FigureSource[];
+  /** Letter the parts (A to E) over the drawing. */
+  parts?: boolean;
   /** The page's figure as a path, inked by the reader's scroll. */
   reveal?: string | undefined;
+  /** The page's own figure, drawn on the page's pen clock as it opens. */
+  intro?: Figure | undefined;
   /** The figure on the table when nothing is pointed at. */
   focus: number;
   route: string;
@@ -79,9 +91,12 @@ export function InstrumentStage({
   dial?: boolean;
   className?: string;
 }) {
+  const line = intro ? trace(intro) : null;
+  const introPath = line ? figurePath(line) : undefined;
   return (
     <div
       data-scene-slot
+      data-intro={intro ? "" : undefined}
       data-scene-route={route}
       data-scene-board={encodeBoard(sources, focus)}
       data-stage={shape}
@@ -104,6 +119,7 @@ export function InstrumentStage({
             focus={focus}
             dial={dial}
             reveal={reveal}
+            intro={introPath}
             className="max-md:hidden"
           />
         ) : null}
@@ -114,21 +130,27 @@ export function InstrumentStage({
           focus={focus}
           dial={dial}
           reveal={reveal}
+          intro={introPath}
           className={shape === "auto" ? "md:hidden" : undefined}
         />
       </div>
+      {intro && line ? (
+        <PosterPen swings={intro.swings} arc={arcProfile(line)} />
+      ) : null}
       <LazySceneLoader route={route} />
       <FigureHover />
-      <div aria-hidden className="pointer-events-none absolute inset-0 z-20">
-        {shape === "auto" ? (
-          <Leaders shape="wide" className="max-md:hidden" />
-        ) : null}
-        <Leaders
-          shape="tall"
-          className={shape === "auto" ? "md:hidden" : undefined}
-        />
-        <Letters shape={shape} />
-      </div>
+      {parts ? (
+        <div aria-hidden className="pointer-events-none absolute inset-0 z-20">
+          {shape === "auto" ? (
+            <Leaders shape="wide" className="max-md:hidden" />
+          ) : null}
+          <Leaders
+            shape="tall"
+            className={shape === "auto" ? "md:hidden" : undefined}
+          />
+          <Letters shape={shape} />
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -206,8 +228,11 @@ export function Instrument({
   idle,
   hint = true,
   reveal,
+  parts = true,
   className,
 }: {
+  /** Letter the parts and give their key (not where the story is the point). */
+  parts?: boolean;
   sources: readonly FigureSource[];
   figures: readonly Figure[];
   focus: number;
@@ -235,6 +260,10 @@ export function Instrument({
         shape={shape}
         dial={idle !== undefined}
         reveal={reveal}
+        parts={parts}
+        intro={
+          reveal === undefined ? figures[focus >= 0 ? focus : 0] : undefined
+        }
       />
       <figcaption
         className={cn(
@@ -250,7 +279,9 @@ export function Instrument({
             <span>The card is blank.</span>
           )}
         </span>
-        <PartsKey className={cn(!stacked && "lg:col-span-5")} />
+        {parts ? (
+          <PartsKey className={cn(!stacked && "lg:col-span-5")} />
+        ) : null}
         {hint ? (
           <span
             data-print="hide"

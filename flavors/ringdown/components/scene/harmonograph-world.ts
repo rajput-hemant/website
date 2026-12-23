@@ -31,9 +31,14 @@ import {
   TOP_TRAVEL,
   type Frame,
   type Material,
-  type Rig,
 } from "@/flavors/ringdown/lib/harmonograph/instrument";
 import { onNudge, takeNudge } from "@/flavors/ringdown/lib/harmonograph/nudge";
+import {
+  penDone,
+  sceneHolds,
+  sceneTakes,
+  swingsAfter,
+} from "@/flavors/ringdown/lib/harmonograph/pen-clock";
 import { onScrub, scrubNow } from "@/flavors/ringdown/lib/harmonograph/scrub";
 import {
   BoxGeometry,
@@ -41,17 +46,14 @@ import {
   BufferGeometry,
   Color,
   CylinderGeometry,
-  DirectionalLight,
   Group,
-  HemisphereLight,
+  Matrix4,
   Mesh,
-  MeshStandardMaterial,
   Quaternion,
   ShaderMaterial,
   Vector2,
   Vector3,
   type PerspectiveCamera,
-  type Texture,
 } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
@@ -60,16 +62,11 @@ import { tokenColor, watchTheme } from "@/lib/scene/colors";
 import { sceneStore } from "@/lib/scene/store";
 
 import { probe } from "./pointer";
-import { grainTexture, roomTexture } from "./surfaces";
 
-/** Swings per second at the start, and once the drawing hurries. */
-const RATE_START = 1.6;
-const RATE_FAST = 7.5;
-/** Seconds before the drawing starts to hurry, and until it is at full pace. */
-const HURRY_FROM = 2.5;
-const HURRY_TO = 7;
 /** How fast the swing dies once the pen has lifted, per second. */
 const STILL = 2.6;
+/** Swings a second the dying swing still runs at once the pen is up. */
+const RATE_AFTER = 1.6;
 /** Below this the pendulums are at rest and the clock may sleep. */
 const AT_REST = 0.0025;
 /** The ink's half width on the card (table units) and its least, in pixels. */
@@ -79,6 +76,9 @@ const INK_MIN_PX = 1.2;
 const INK_Y = CARD.center[1] + 0.0007;
 /** How high the pen lifts from the card when a figure is done. */
 const LIFT = 0.035;
+/** The engraving's hatch: a line every 5 drawing units, 0.55 wide, at 38°. */
+const HATCH_EVERY = 5;
+const HATCH_WIDTH = 0.55;
 
 const INK_VERTEX = /* glsl */ `
 uniform vec2 uResolution;
@@ -98,7 +98,7 @@ void main() {
   float px = length(e.xy / e.w * half_res - c.xy / c.w * half_res);
   // Too fine for the screen: drawn a little wider and lighter, as ink is.
   float grow = px < uMinPx ? uMinPx / max(px, 1e-4) : 1.0;
-  vCover = clamp(sqrt(px / uMinPx), 0.62, 1.0);
+  vCover = clamp(sqrt(px / uMinPx), 0.85, 1.0);
   vec3 p = position + vec3(aNormal.x, 0.0, aNormal.y) * uHalf * grow * aSide;
   vSide = aSide;
   vIndex = aIndex;
@@ -122,6 +122,119 @@ void main() {
   alpha *= 0.82 + 0.18 * smoothstep(uHead - 24.0, uHead, vIndex);
   if (alpha < 0.004) discard;
   gl_FragColor = vec4(uInk, alpha);
+  #include <colorspace_fragment>
+}
+`;
+
+/**
+ * Every solid of the instrument, in one mesh and one draw. Each vertex
+ * names the rig that moves it (`aRig`, an index into `uRig`), its tone
+ * (`aTone`) and how its edges are drawn (`aEdge`: a box's four sides, a
+ * turning's ends and silhouette, a cap's rim). The look is the poster's:
+ * flat engraver's tones, wood hatched at 38 degrees in screen space at the
+ * engraving's own pitch, turned metal shaded across by a band like the
+ * engraving's gradient, and every edge in a fine ink line. No textures,
+ * no environment map and no lights: it is all in the shader.
+ */
+const SOLID_VERTEX = /* glsl */ `
+uniform mat4 uRig[8];
+attribute float aRig;
+attribute float aTone;
+attribute float aEdge;
+varying vec3 vNormal;
+varying vec3 vView;
+varying vec2 vUv;
+varying float vTone;
+varying float vEdge;
+void main() {
+  mat4 rig = uRig[int(aRig + 0.5)];
+  vec4 world = modelMatrix * rig * vec4(position, 1.0);
+  vec4 view = viewMatrix * world;
+  vNormal = normalize(mat3(viewMatrix) * mat3(modelMatrix) * mat3(rig) * normal);
+  vView = -view.xyz;
+  vUv = uv;
+  vTone = aTone;
+  vEdge = aEdge;
+  gl_Position = projectionMatrix * view;
+}
+`;
+
+const SOLID_FRAGMENT = /* glsl */ `
+uniform vec3 uTone[6];
+uniform vec3 uLine;
+uniform float uHatchAlpha;
+uniform float uPitch;
+uniform float uHatchWidth;
+uniform float uLineWidth;
+uniform vec3 uKey;
+varying vec3 vNormal;
+varying vec3 vView;
+varying vec2 vUv;
+varying float vTone;
+varying float vEdge;
+
+// A line of ink: 1 within half its width of the edge (d in pixels), soft by a pixel.
+float ink(float d, float width) {
+  return 1.0 - smoothstep(width * 0.5 - 0.5, width * 0.5 + 0.5, d);
+}
+
+// The engraver's parallel lines, in screen space at the poster's pitch.
+float hatch(vec2 dir) {
+  float v = dot(gl_FragCoord.xy, dir) / uPitch;
+  float d = min(fract(v), 1.0 - fract(v)) * uPitch;
+  return ink(d, uHatchWidth);
+}
+
+void main() {
+  int tone = int(vTone + 0.5);
+  vec3 base = uTone[0];
+  for (int i = 1; i < 6; i++) {
+    if (i == tone) base = uTone[i];
+  }
+  vec3 n = normalize(vNormal);
+  vec3 eye = normalize(vView);
+  float lit = clamp(dot(n, uKey), 0.0, 1.0);
+  float a = 0.0;
+
+  // The wood is hatched; the apron's end grain closer, and both deeper in shadow.
+  bool wood = tone == 0 || tone == 1;
+  if (wood) {
+    float h = hatch(vec2(-0.6157, 0.7880));
+    float weight = tone == 1 ? 1.0 : 0.55;
+    a = max(a, h * uHatchAlpha * weight);
+    // In the shade, the engraver crosses the hatch.
+    float shade = 1.0 - smoothstep(0.05, 0.45, lit);
+    a = max(a, hatch(vec2(0.7880, 0.6157)) * uHatchAlpha * 0.6 * shade);
+  }
+
+  // Turned metal: the engraving's band across the turning, from the light edge
+  // to the shaded one.
+  if (vEdge > 0.5 && vEdge < 1.5 && (tone == 2 || tone == 3)) {
+    float u = clamp(n.x * 0.5 + 0.5, 0.0, 1.0);
+    float band = u < 0.34 ? mix(0.18, 0.0, u / 0.34) : mix(0.0, 0.42, (u - 0.34) / 0.66);
+    a = max(a, band);
+  }
+  // A flat face turned from the light is a touch darker, as a plate's sides are.
+  if (vEdge < 0.5 && tone != 4) a = max(a, (1.0 - lit) * 0.12);
+
+  // The ink lines: a box's edges, a turning's ends and outline, a cap's rim.
+  float line = 0.0;
+  if (vEdge < 0.5) {
+    float d = min(min(vUv.x, 1.0 - vUv.x), min(vUv.y, 1.0 - vUv.y));
+    line = ink(d / max(fwidth(d), 1e-5), uLineWidth);
+  } else if (vEdge < 1.5) {
+    float rim = min(vUv.y, 1.0 - vUv.y);
+    line = ink(rim / max(fwidth(rim), 1e-5), uLineWidth * 0.6) * 0.7;
+    float side = abs(dot(n, eye));
+    line = max(line, ink(side / max(fwidth(side), 1e-5), uLineWidth));
+  } else {
+    float r = 1.0 - length(vUv - 0.5) * 2.0;
+    line = ink(r / max(fwidth(r), 1e-5), uLineWidth * 0.6) * 0.7;
+  }
+  if (tone == 5) line = 0.0;
+  a = max(a, line);
+
+  gl_FragColor = vec4(mix(base, uLine, a), 1.0);
   #include <colorspace_fragment>
 }
 `;
@@ -198,68 +311,149 @@ function writeInk(ink: Ink, count: number) {
   g.setDrawRange(0, Math.max(0, n - 1) * 6);
 }
 
-function solidGeometry(s: (typeof SOLIDS)[number], pivot: readonly number[]) {
-  if (s.kind === "box") {
-    const g = new BoxGeometry(s.size[0], s.size[1], s.size[2]);
-    g.translate(
-      s.center[0] - (pivot[0] ?? 0),
-      s.center[1] - (pivot[1] ?? 0),
-      s.center[2] - (pivot[2] ?? 0)
-    );
-    return g;
+/**
+ * The moving parts, each with its own matrix in `uRig`: the table, the
+ * three pendulums, the card on the table pendulum, the pen, and its arms.
+ */
+const RIG = {
+  table: 0,
+  a: 1,
+  b: 2,
+  c: 3,
+  card: 4,
+  pen: 5,
+  armA: 6,
+  armB: 7,
+} satisfies Record<string, number>;
+type RigName = keyof typeof RIG;
+const RIG_NAMES: readonly RigName[] = [
+  "table",
+  "a",
+  "b",
+  "c",
+  "card",
+  "pen",
+  "armA",
+  "armB",
+];
+
+const TONE: Record<Material | "line", number> = {
+  wood: 0,
+  endgrain: 1,
+  brass: 2,
+  steel: 3,
+  paper: 4,
+  line: 5,
+};
+
+/** How a part's edges are inked: box (0), a turning's side (1), a cap (2). */
+const EDGE_BOX = 0;
+const EDGE_SIDE = 1;
+const EDGE_CAP = 2;
+
+/** Stamps a part's rig, tone and edges on every vertex. */
+function tag(g: BufferGeometry, rig: number, tone: number, sideVerts = -1) {
+  const n = g.getAttribute("position").count;
+  const r = new Float32Array(n).fill(rig);
+  const t = new Float32Array(n).fill(tone);
+  const e = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    e[i] = sideVerts < 0 ? EDGE_BOX : i < sideVerts ? EDGE_SIDE : EDGE_CAP;
   }
-  const g = new CylinderGeometry(s.rTop, s.rBottom, s.height, 32, 1);
-  g.translate(
-    s.base[0] - (pivot[0] ?? 0),
-    s.base[1] + s.height / 2 - (pivot[1] ?? 0),
-    s.base[2] - (pivot[2] ?? 0)
-  );
+  g.setAttribute("aRig", new BufferAttribute(r, 1));
+  g.setAttribute("aTone", new BufferAttribute(t, 1));
+  g.setAttribute("aEdge", new BufferAttribute(e, 1));
   return g;
 }
 
-const RIGS: readonly Rig[] = ["table", "a", "b", "c", "card"];
-const MATERIALS: readonly Material[] = [
-  "wood",
-  "endgrain",
-  "brass",
-  "steel",
-  "paper",
-];
+const RADIAL = 32;
 
-const pivotOf = (rig: Rig): readonly number[] =>
-  rig === "a" || rig === "b" || rig === "c" ? PIVOTS[rig] : [0, 0, 0];
+/** A turning: CylinderGeometry's side comes first, then its caps. */
+function turning(
+  rTop: number,
+  rBottom: number,
+  height: number,
+  rig: number,
+  tone: number,
+  radial = RADIAL
+) {
+  const g = new CylinderGeometry(rTop, rBottom, height, radial, 1);
+  return tag(g, rig, tone, (radial + 1) * 2);
+}
+
+function solidGeometry(s: (typeof SOLIDS)[number]) {
+  const rig = RIG[s.rig];
+  const pivot =
+    s.rig === "a" || s.rig === "b" || s.rig === "c" ? PIVOTS[s.rig] : null;
+  const px = pivot?.[0] ?? 0;
+  const py = pivot?.[1] ?? 0;
+  const pz = pivot?.[2] ?? 0;
+  if (s.kind === "box") {
+    const g = tag(
+      new BoxGeometry(s.size[0], s.size[1], s.size[2]),
+      rig,
+      TONE[s.material]
+    );
+    g.translate(s.center[0] - px, s.center[1] - py, s.center[2] - pz);
+    return g;
+  }
+  const g = turning(s.rTop, s.rBottom, s.height, rig, TONE[s.material]);
+  g.translate(s.base[0] - px, s.base[1] + s.height / 2 - py, s.base[2] - pz);
+  return g;
+}
+
+/** The whole instrument as one geometry: every solid, the pen and its arms. */
+function instrumentGeometry(): BufferGeometry | null {
+  const parts = SOLIDS.map(solidGeometry);
+  // The pen: a block on a point where the two arms meet, drawn in ink as the
+  // engraving draws it.
+  const block = turning(0.016, 0.016, 0.05, RIG.pen, TONE.line, 16);
+  block.translate(0, PEN.block - PEN.tip, 0);
+  const pointLength = PEN.block - PEN.tip - 0.03;
+  const point = turning(0.006, 0.0015, pointLength, RIG.pen, TONE.line, 8);
+  point.translate(0, pointLength / 2, 0);
+  // Each arm is a unit rod along y, aimed and stretched by its rig.
+  const arm = (rig: number) => {
+    const g = turning(0.0036, 0.0036, 1, rig, TONE.line, 6);
+    g.translate(0, 0.5, 0);
+    return g;
+  };
+  parts.push(block, point, arm(RIG.armA), arm(RIG.armB));
+  const merged = mergeGeometries(parts);
+  for (const p of parts) p.dispose();
+  return merged;
+}
 
 /**
  * The harmonograph as plain three.js under the shared R3F root: the table,
- * its three pendulums, the card and the pen, lit softly, and the figure in
- * ink on the card, drawn as the pendulums swing down. The page's hover
- * chooses the figure; a push from the pointer or the page draws a second
- * figure in violet over it. When the swing has died the world says so and
- * the clock sleeps. `attach` builds and subscribes; `detach` unsubscribes
- * and frees every geometry and program, so a later `attach` starts clean.
+ * its three pendulums, the card and the pen, drawn in the engraving's own
+ * manner, and the figure in ink on the card, drawn as the pendulums swing
+ * down. Three draws at most: the instrument, the figure and a push. The
+ * page's hover chooses the figure; a push from the pointer or the page
+ * draws a second figure in violet over it. When the swing has died the
+ * world says so and the clock sleeps. `attach` builds and subscribes;
+ * `detach` unsubscribes and frees every geometry and program, so a later
+ * `attach` starts clean.
  */
 export function createHarmonographWorld() {
   const root = new Group();
-  // Lit as a catalogue's engraver lights a plate: one key from high on the
-  // left that models every turned part, a cooler fill from behind on the
-  // right for the rims, and a low sky so the shadow sides stay dark.
-  const hemi = new HemisphereLight(0xffffff, 0x444444, 0.7);
-  const sun = new DirectionalLight(0xffffff, 2.4);
-  sun.position.set(-2.6, 4.2, 2.6);
-  const fill = new DirectionalLight(0xdde4f0, 0.6);
-  fill.position.set(3.4, 1.6, -2.2);
-  const standard: Record<Material, MeshStandardMaterial> = {
-    wood: new MeshStandardMaterial({ roughness: 0.58, metalness: 0 }),
-    endgrain: new MeshStandardMaterial({ roughness: 0.78, metalness: 0 }),
-    brass: new MeshStandardMaterial({ roughness: 0.3, metalness: 0.85 }),
-    steel: new MeshStandardMaterial({ roughness: 0.3, metalness: 0.75 }),
-    paper: new MeshStandardMaterial({ roughness: 0.95, metalness: 0 }),
+  const rigMatrices = RIG_NAMES.map(() => new Matrix4());
+  const tones = [0, 1, 2, 3, 4, 5].map(() => new Color());
+  const solidUniforms = {
+    uRig: { value: rigMatrices },
+    uTone: { value: tones },
+    uLine: { value: new Color("#2a251f") },
+    uHatchAlpha: { value: 0.5 },
+    uPitch: { value: 6 },
+    uHatchWidth: { value: 0.7 },
+    uLineWidth: { value: 1 },
+    uKey: { value: new Vector3(0, 1, 0) },
   };
-  /** Turned wood: the same grain, running along the turning. */
-  const turnedWood = new MeshStandardMaterial({ roughness: 0.5, metalness: 0 });
-  const allMaterials = [...MATERIALS.map((m) => standard[m]), turnedWood];
-  /** Made on attach (they need a document), freed on detach. */
-  let textures: Texture[] = [];
+  const solidMaterial = new ShaderMaterial({
+    uniforms: solidUniforms,
+    vertexShader: SOLID_VERTEX,
+    fragmentShader: SOLID_FRAGMENT,
+  });
   const inkUniforms = () => ({
     uResolution: { value: new Vector2(1, 1) },
     uHalf: { value: INK_HALF },
@@ -284,17 +478,27 @@ export function createHarmonographWorld() {
   const mainMaterial = inkMaterial(mainUniforms);
   const pushMaterial = inkMaterial(pushUniforms);
 
-  /** The rigs' groups: each pendulum tilts about its gimbal. */
-  const groups: Record<Rig, Group> = {
+  /**
+   * The rigs' poses, kept as plain groups for their matrices: each
+   * pendulum tilts about its gimbal, the card rides the table pendulum.
+   * Only the card is in the scene graph, carrying the ink.
+   */
+  const groups: Record<RigName, Group> = {
     table: new Group(),
     a: new Group(),
     b: new Group(),
     c: new Group(),
     card: new Group(),
+    pen: new Group(),
+    armA: new Group(),
+    armB: new Group(),
   };
-  const pen = new Group();
-  const armA = new Group();
-  const armB = new Group();
+  const pen = groups.pen;
+  const armA = groups.armA;
+  const armB = groups.armB;
+  groups.a.position.set(PIVOTS.a[0], PIVOTS.a[1], PIVOTS.a[2]);
+  groups.b.position.set(PIVOTS.b[0], PIVOTS.b[1], PIVOTS.b[2]);
+  groups.c.position.set(PIVOTS.c[0], PIVOTS.c[1], PIVOTS.c[2]);
 
   let built: {
     meshes: Mesh[];
@@ -322,6 +526,8 @@ export function createHarmonographWorld() {
   let t = 0;
   /** Seconds since the figure (or the push) began. */
   let elapsed = 0;
+  /** Drawing the page's own figure on the page's clock (pen-clock.ts). */
+  let intro = false;
   /** What is left of the swing after the pen lifted: 1 while drawing. */
   let fade = 1;
   let lifted = 0;
@@ -336,121 +542,36 @@ export function createHarmonographWorld() {
   const q = new Quaternion();
 
   function colors() {
-    standard.wood.color.setStyle(tokenColor("--color-wood", "#7e532f"));
-    standard.endgrain.color
-      .setStyle(tokenColor("--color-wood", "#7e532f"))
-      .multiplyScalar(0.78);
-    standard.brass.color.setStyle(tokenColor("--color-brass", "#b38b3e"));
-    standard.steel.color.setStyle(tokenColor("--color-steel", "#8e9396"));
-    standard.paper.color.setStyle(tokenColor("--color-card", "#fbf9f3"));
-    // Good paper reads bright under any light: it carries a little of its own.
-    standard.paper.emissive.copy(standard.paper.color).multiplyScalar(0.22);
+    const set = (tone: number, token: string, fallback: string) =>
+      tones[tone]?.setStyle(tokenColor(token, fallback));
+    set(TONE.wood, "--color-eng-wood", "#e6dac4");
+    set(TONE.endgrain, "--color-eng-endgrain", "#d8c7a8");
+    set(TONE.brass, "--color-eng-brass", "#ecdfb9");
+    set(TONE.steel, "--color-eng-steel", "#dcdcd6");
+    set(TONE.paper, "--color-card", "#fbf9f3");
+    set(TONE.line, "--color-eng-line", "#2a251f");
+    solidUniforms.uLine.value.setStyle(
+      tokenColor("--color-eng-line", "#2a251f")
+    );
+    const night = document.documentElement.dataset.theme === "dark";
+    // The poster's hatch: the line at half strength by day, less at night.
+    solidUniforms.uHatchAlpha.value = night ? 0.4 : 0.5;
     mainUniforms.uInk.value.setStyle(tokenColor("--color-figure", "#1f1c18"));
     pushUniforms.uInk.value.setStyle(tokenColor("--color-accent", "#5a3d98"));
-    const light = tokenColor("--color-light", "#fff8ea");
-    sun.color.setStyle(light);
-    hemi.color.setStyle(light);
-    hemi.groundColor.setStyle(tokenColor("--color-ground", "#f1ede4"));
-    turnedWood.color.copy(standard.wood.color);
-    const night = document.documentElement.dataset.theme === "dark";
-    sun.intensity = night ? 1.7 : 2.4;
-    fill.intensity = night ? 0.7 : 0.6;
-    hemi.intensity = night ? 0.5 : 0.7;
-    const room = night ? 0.55 : 1;
-    standard.brass.envMapIntensity = room;
-    standard.steel.envMapIntensity = room;
     kick();
   }
 
-  /** The grain on the wood and the room in the brass, once per attach. */
-  function surface() {
-    const grain = grainTexture();
-    const room = roomTexture();
-    if (grain) {
-      standard.wood.map = grain;
-      standard.wood.bumpMap = grain;
-      standard.wood.bumpScale = 0.6;
-      // The apron's faces are narrow: fewer, wider lines across them.
-      const end = grain.clone();
-      end.repeat.set(1.5, 0.2);
-      standard.endgrain.map = end;
-      // Round a turning the grain runs along its length.
-      const along = grain.clone();
-      along.center.set(0.5, 0.5);
-      along.rotation = Math.PI / 2;
-      along.repeat.set(1, 0.3);
-      turnedWood.map = along;
-      turnedWood.bumpMap = along;
-      turnedWood.bumpScale = 0.4;
-      textures.push(grain, end, along);
-    }
-    if (room) {
-      standard.brass.envMap = room;
-      standard.steel.envMap = room;
-      textures.push(room);
-    }
-    for (const m of allMaterials) m.needsUpdate = true;
-  }
-
-  function unsurface() {
-    for (const tex of textures) tex.dispose();
-    textures = [];
-    for (const m of allMaterials) {
-      m.map = null;
-      m.bumpMap = null;
-      m.envMap = null;
-    }
-  }
-
-  /** Box wood takes the flat grain; turned wood, the grain along its length. */
-  const materialOf = (s: (typeof SOLIDS)[number]) =>
-    s.kind === "turned" && s.material === "wood"
-      ? turnedWood
-      : standard[s.material];
-
   function build() {
+    const geometry = instrumentGeometry();
     const meshes: Mesh[] = [];
-    for (const rig of RIGS) {
-      const group = groups[rig];
-      const pivot = pivotOf(rig);
-      group.position.set(pivot[0] ?? 0, pivot[1] ?? 0, pivot[2] ?? 0);
-      for (const material of allMaterials) {
-        const parts = SOLIDS.filter(
-          (s) => s.rig === rig && materialOf(s) === material
-        ).map((s) => solidGeometry(s, pivot));
-        if (parts.length === 0) continue;
-        const merged = mergeGeometries(parts);
-        for (const p of parts) p.dispose();
-        if (!merged) continue;
-        const mesh = new Mesh(merged, material);
-        group.add(mesh);
-        meshes.push(mesh);
-      }
-      root.add(group);
-    }
-    // The pen: a brass block on a steel point, where the two arms meet.
-    const block = new Mesh(
-      new CylinderGeometry(PEN.radius, PEN.radius, 0.06, 24),
-      standard.brass
-    );
-    block.position.y = PEN.block - PEN.tip;
-    const point = new Mesh(
-      new CylinderGeometry(0.009, 0.002, PEN.block - PEN.tip - 0.03, 12),
-      standard.steel
-    );
-    point.position.y = (PEN.block - PEN.tip - 0.03) / 2;
-    pen.add(block, point);
-    meshes.push(block, point);
-    const arm = (group: Group) => {
-      const g = new CylinderGeometry(0.007, 0.007, 1, 8);
-      g.translate(0, 0.5, 0);
-      const mesh = new Mesh(g, standard.brass);
-      group.add(mesh);
+    if (geometry) {
+      const mesh = new Mesh(geometry, solidMaterial);
+      // Its parts move in the shader, so its bounds at rest mean little.
+      mesh.frustumCulled = false;
+      root.add(mesh);
       meshes.push(mesh);
-    };
-    arm(armA);
-    arm(armB);
-    root.add(pen, armA, armB, hemi, sun, fill);
+    }
+    root.add(groups.card);
 
     const ink = (material: ShaderMaterial): Ink => {
       const { g, position, normal } = inkGeometry();
@@ -468,6 +589,7 @@ export function createHarmonographWorld() {
       };
     };
     built = { meshes, main: ink(mainMaterial), push: ink(pushMaterial) };
+    built.push.mesh.visible = false;
   }
 
   function free() {
@@ -476,15 +598,19 @@ export function createHarmonographWorld() {
       m.removeFromParent();
       m.geometry.dispose();
     }
-    for (const rig of RIGS) root.remove(groups[rig]);
-    root.remove(pen, armA, armB, hemi, sun, fill);
+    root.remove(groups.card);
     built = null;
     figure = null;
     after = null;
+    intro = false;
     shown = -2;
     published = null;
     publishedIndex = -1;
   }
+
+  /** The figure the page is about: its focus, else the first plate. */
+  const pageFigure = () =>
+    board.focus >= 0 ? board.focus : board.sources.length > 0 ? 0 : -1;
 
   /**
    * Starts drawing from a still card: plate `index` of the board, or the
@@ -497,11 +623,19 @@ export function createHarmonographWorld() {
     const source = dial ? null : board.sources[index];
     after = null;
     built.push.mesh.geometry.setDrawRange(0, 0);
+    built.push.mesh.visible = false;
     pushUniforms.uHead.value = -1;
     t = 0;
     elapsed = 0;
     fade = 1;
     lifted = 0;
+    // The page's own figure picks up the page's clock where the poster has
+    // got to; any other figure ends the page's drawing.
+    const resumed =
+      !dial && key === pageFigure() && motionOn() ? sceneTakes(boardKey) : null;
+    intro = resumed !== null;
+    if (intro && resumed !== null) elapsed = resumed;
+    else penDone(boardKey);
     if (!source && !dial) {
       figure = null;
       built.main.mesh.geometry.setDrawRange(0, 0);
@@ -515,8 +649,10 @@ export function createHarmonographWorld() {
     const count = pointCount(figure);
     traceInto(figure, 0, figure.swings, count, built.main.xy, scratch);
     writeInk(built.main, count);
-    mainUniforms.uHead.value = motionOn() ? 0 : count;
-    if (!motionOn()) t = figure.swings;
+    t = motionOn()
+      ? Math.min(figure.swings, swingsAfter(elapsed))
+      : figure.swings;
+    mainUniforms.uHead.value = (t / figure.swings) * (count - 1);
   }
 
   /** A push: the figure that follows, traced into the violet ribbon. */
@@ -528,7 +664,12 @@ export function createHarmonographWorld() {
     const count = pointCount(next);
     traceInto(next, 0, next.swings, count, built.push.xy, scratch);
     writeInk(built.push, count);
+    built.push.mesh.visible = true;
     pushUniforms.uHead.value = 0;
+    if (intro) {
+      intro = false;
+      penDone(boardKey);
+    }
     // The first figure stops where the pen left it.
     if (current === figure) {
       const head = mainUniforms.uHead.value;
@@ -552,7 +693,6 @@ export function createHarmonographWorld() {
   function attach() {
     if (attached) return;
     attached = true;
-    surface();
     build();
     offStore = sceneStore.subscribe((s, prev) => {
       if (s.board !== prev.board) {
@@ -589,8 +729,7 @@ export function createHarmonographWorld() {
     offHover = () => {};
     offNudge = () => {};
     free();
-    unsurface();
-    for (const m of allMaterials) m.dispose();
+    solidMaterial.dispose();
     mainMaterial.dispose();
     pushMaterial.dispose();
     boardKey = "";
@@ -621,6 +760,12 @@ export function createHarmonographWorld() {
     camera.near = 0.1;
     camera.far = 40;
     camera.updateProjectionMatrix();
+    camera.updateMatrixWorld();
+    // The key light in view space, for the instrument's shading.
+    solidUniforms.uKey.value
+      .set(-2.6, 4.2, 2.6)
+      .normalize()
+      .transformDirection(camera.matrixWorldInverse);
   }
 
   function aim(arm: Group, fromX: number, fromY: number, fromZ: number) {
@@ -656,6 +801,14 @@ export function createHarmonographWorld() {
     );
     aim(armA, PIVOTS.a[0] + ax, ARM_ROOT_Y, PIVOTS.a[2]);
     aim(armB, PIVOTS.b[0], ARM_ROOT_Y, PIVOTS.b[2] + bz);
+    for (let i = 0; i < RIG_NAMES.length; i++) {
+      const name = RIG_NAMES[i];
+      const m = rigMatrices[i];
+      if (!name || !m) continue;
+      const g = groups[name];
+      g.updateMatrix();
+      m.copy(g.matrix);
+    }
   }
 
   function tick(
@@ -674,6 +827,11 @@ export function createHarmonographWorld() {
     }
     mainUniforms.uResolution.value.set(width * dpr, height * dpr);
     pushUniforms.uResolution.value.set(width * dpr, height * dpr);
+    // The engraving's pitch and line weights, in this canvas's pixels.
+    const scale = (width * dpr) / want.width;
+    solidUniforms.uPitch.value = HATCH_EVERY * scale;
+    solidUniforms.uHatchWidth.value = Math.max(0.6, HATCH_WIDTH * scale);
+    solidUniforms.uLineWidth.value = Math.max(0.9, 0.9 * dpr);
 
     const chosen = wanted();
     if (chosen !== shown) begin(chosen, chosen < -2 ? dialFigureNow() : null);
@@ -717,22 +875,24 @@ export function createHarmonographWorld() {
         lifted = 1;
         uniforms.uHead.value = ink.count;
       } else if (t < f.swings) {
+        // The page's clock (pen-clock.ts): slow at first, then hurrying.
         elapsed += step;
-        const hurry = Math.min(
-          1,
-          Math.max(0, (elapsed - HURRY_FROM) / (HURRY_TO - HURRY_FROM))
-        );
-        const eased = hurry * hurry * (3 - 2 * hurry);
-        const rate = RATE_START + (RATE_FAST - RATE_START) * eased;
-        t = Math.min(f.swings, t + step * rate);
+        t = Math.min(f.swings, swingsAfter(elapsed));
         uniforms.uHead.value = (t / f.swings) * (ink.count - 1);
+        if (intro) {
+          sceneHolds(elapsed);
+          if (t >= f.swings) {
+            intro = false;
+            penDone(boardKey);
+          }
+        }
         moving = true;
       } else {
         // The pen lifts, and what is left of the swing dies away.
         uniforms.uHead.value = ink.count;
         lifted = Math.min(1, lifted + step * 3);
         fade *= Math.exp(-step * STILL);
-        t += step * RATE_START;
+        t += step * RATE_AFTER;
         if (fade < AT_REST) fade = 0;
         moving = fade > 0 || lifted < 1;
       }

@@ -20,9 +20,15 @@ export function Engraving({
   focus,
   dial = false,
   reveal,
+  intro,
   className,
 }: {
   shape: Shape;
+  /**
+   * The page's own figure as a path, inked on the page's pen clock while
+   * the drawing runs (PosterPen); the finished figure shows after.
+   */
+  intro?: string | undefined;
   /** The page's figure as a path, inked up to the reader's `--pen`. */
   reveal?: string | undefined;
   /** Lay the dials' figure on the card too (the projects index). */
@@ -98,6 +104,13 @@ export function Engraving({
         <g className="rd-card-dial">
           <g transform={e.card}>
             <use href={`#${DIAL_FIGURE_ID}`} className="rd-ink" />
+          </g>
+        </g>
+      ) : null}
+      {intro ? (
+        <g className="rd-card-intro">
+          <g transform={e.card}>
+            <path d={intro} pathLength={1} className="rd-intro-ink" />
           </g>
         </g>
       ) : null}

@@ -2,9 +2,8 @@ import * as React from "react";
 import { useFrame } from "@react-three/fiber";
 import { PerspectiveCamera } from "three";
 
-import { SceneMonitor } from "@/components/semantic/scene/scene-monitor";
-
 import { createHarmonographWorld } from "./harmonograph-world";
+import { RingdownMonitor } from "./scene-monitor";
 
 /**
  * The instrument, drawn in the stage's slot. Subscriptions attach on mount
@@ -30,7 +29,7 @@ export function World() {
   return (
     <>
       <primitive object={world.root} />
-      <SceneMonitor />
+      <RingdownMonitor />
     </>
   );
 }

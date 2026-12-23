@@ -46,10 +46,14 @@
 
   /* The engraving of the instrument (the poster and the print). */
   --color-eng-line: light-dark(#2a251f, #d9d2c4);
-  --color-eng-wood: light-dark(#e6dac4, #2a231c);
-  --color-eng-endgrain: light-dark(#d8c7a8, #211b15);
-  --color-eng-brass: light-dark(#ecdfb9, #3a3122);
-  --color-eng-steel: light-dark(#dcdcd6, #2b2c2e);
+  --color-eng-wood: light-dark(#e6dac4, #3a3027);
+  --color-eng-endgrain: light-dark(#d8c7a8, #2d251e);
+  --color-eng-brass: light-dark(#ecdfb9, #4b3f2a);
+  --color-eng-steel: light-dark(#dcdcd6, #3a3b3e);
+  /* The maker's plate on About: brass, kept dark enough at night to read on. */
+  --color-plate-brass: light-dark(#ecdfb9, #3a3122);
+  /* At night a pool of lamplight on the wall behind the instrument. */
+  --color-stage-glow: light-dark(transparent, rgb(236 222 190 / 0.075));
   --color-eng-hatch: light-dark(rgb(42 37 31 / 0.5), rgb(217 210 196 / 0.38));
 
   /* The live instrument: read by the scene through tokenColor(). */
@@ -229,7 +233,13 @@
    */
   .rd-stage {
     container-type: size;
-    background: var(--color-ground);
+    background:
+      radial-gradient(
+        ellipse 62% 58% at 50% 46%,
+        var(--color-stage-glow),
+        transparent 72%
+      ),
+      var(--color-ground);
   }
 
   /* The engraving's lines and tones. */
@@ -349,6 +359,40 @@
   .rd-card-figure[data-hover],
   .rd-instrument:not(:has(.rd-mark[data-hover])) .rd-card-figure[data-focus] {
     opacity: 1;
+  }
+
+  /*
+   * The page's own drawing on the poster (PosterPen): with motion on the
+   * card opens blank, before any script, and is inked on the page's pen
+   * clock; the finished figure (and the dials' figure) waits until it is
+   * done. Without script or with motion off, the finished figure shows.
+   */
+  .rd-card-intro {
+    display: none;
+  }
+
+  .rd-intro-ink {
+    fill: none;
+    stroke: var(--color-figure);
+    stroke-width: 0.45;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 1 2;
+    stroke-dashoffset: 1;
+  }
+
+  [data-motion="on"] [data-intro]:not([data-intro-done]) .rd-card-intro {
+    display: inline;
+  }
+
+  [data-motion="on"]
+    [data-intro]:not([data-intro-done])
+    :is(.rd-card-figure[data-focus], .rd-card-dial) {
+    visibility: hidden;
+  }
+
+  .rd-instrument:has(.rd-mark[data-hover]) .rd-card-intro {
+    opacity: 0;
   }
 
   /* The caption's line for the figure on the table: one shows at a time. */
@@ -714,6 +758,16 @@
 
     .rd-plot-axis {
       font-size: 28px;
+    }
+
+    /*
+     * Too narrow for every ratio and the upright title: the crowded
+     * ratios lose their figures (their lines stay), and the damping is
+     * named by the caption above the plot and by its dial.
+     */
+    .rd-plot-minor,
+    .rd-plot-axis-y {
+      display: none;
     }
   }
 
@@ -1356,14 +1410,32 @@
     gap: 2.5rem;
   }
 
+  /*
+   * The title block comes first: above the instrument on a phone, at the
+   * head of the story's column from lg, with the instrument pinned beside
+   * both.
+   */
   @media (min-width: 64rem) {
     .rd-reader-grid {
       grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-      gap: clamp(3rem, 1rem + 4vw, 7rem);
+      column-gap: clamp(3rem, 1rem + 4vw, 7rem);
+      row-gap: 0;
       align-items: start;
     }
 
+    .rd-story-head {
+      grid-column: 2;
+      grid-row: 1;
+    }
+
+    .rd-reader-story {
+      grid-column: 2;
+      grid-row: 2;
+    }
+
     .rd-reader-stage {
+      grid-column: 1;
+      grid-row: 1 / span 2;
       align-self: stretch;
     }
 
@@ -1401,7 +1473,7 @@
     stroke: var(--color-figure);
     stroke-width: 0.6;
     stroke-dasharray: 1 2;
-    stroke-dashoffset: calc(1 - var(--pen, 1));
+    stroke-dashoffset: calc(1 - var(--pen-arc, var(--pen, 1)));
   }
 
   .rd-engraving .rd-pen-ghost {
@@ -1455,13 +1527,18 @@
     clip-path: inset(0 calc((1 - var(--pen, 1)) * 100%) 0 0);
   }
 
+  /* The cursor moves by translate, so the pen's first place is no layout shift. */
+  .rd-envelope-plot {
+    container-type: inline-size;
+  }
+
   .rd-env-cursor {
     position: absolute;
     top: -0.25rem;
     bottom: -0.25rem;
-    left: calc(var(--pen, 1) * 100%);
+    left: 0;
     width: 1.5px;
-    translate: -50% 0;
+    translate: calc(var(--pen, 1) * 100cqw - 50%) 0;
     background: var(--color-accent);
   }
 
@@ -1493,12 +1570,19 @@
     border-top: 1px solid var(--color-line-strong);
   }
 
+  /*
+   * Each section's division sits at its start in pen time (`--at`) and is
+   * as wide as its share (`--w`), both plain numbers. The page measures
+   * the real shares once it is laid out; the division moves by translate,
+   * so the correction never counts as a layout shift.
+   */
   .rd-env-mark {
     position: absolute;
     top: 0;
     bottom: 0;
-    left: var(--at);
-    width: var(--w);
+    left: 0;
+    width: calc(var(--w) * 100%);
+    translate: calc(var(--at) / max(var(--w), 0.0001) * 100%) 0;
   }
 
   .rd-env-mark::before {
@@ -1555,6 +1639,17 @@
     font-size: var(--text-lead);
     line-height: 1.5;
     color: var(--color-soft);
+  }
+
+  .rd-story-links {
+    margin-top: 2rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+
+  .rd-print-url {
+    display: none;
   }
 
   .rd-story-how {
@@ -1696,11 +1791,68 @@
 @media print {
   .rd-reader {
     --pen: 1 !important;
+    --pen-arc: 1 !important;
   }
 
   .rd-story-bar,
   .rd-envelope {
     display: none !important;
+  }
+
+  /* On paper: the title first, the engraving beside the story at 40%. */
+  .rd-reader-grid {
+    display: block !important;
+  }
+
+  .rd-reader-stage {
+    float: right;
+    width: 40%;
+    margin: 0 0 1rem 1.5rem;
+  }
+
+  .rd-reader-pin {
+    position: static !important;
+  }
+
+  .rd-reader-instrument .rd-stage {
+    max-inline-size: none !important;
+  }
+
+  .rd-story-links a {
+    min-height: 0 !important;
+    padding: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+    text-decoration: underline;
+  }
+
+  .rd-story-links a > [aria-hidden] {
+    display: none;
+  }
+
+  .rd-print-url {
+    display: inline;
+    margin-left: 0.4em;
+  }
+
+  .rd-print-url::before {
+    content: "(";
+  }
+
+  .rd-print-url::after {
+    content: ")";
+  }
+
+  .rd-story-lift {
+    clear: both;
+  }
+
+  .rd-story-facts {
+    break-inside: avoid;
+  }
+
+  .rd-stage {
+    background: none !important;
   }
 }
 
@@ -2113,7 +2265,11 @@
   }
 
   .rd-maker-plate {
-    --plate: color-mix(in srgb, var(--color-eng-brass) 55%, var(--color-paper));
+    --plate: color-mix(
+      in srgb,
+      var(--color-plate-brass) 55%,
+      var(--color-paper)
+    );
     margin-top: 1rem;
     padding: clamp(1.25rem, 0.5rem + 2vw, 2.5rem);
     background: var(--plate);
@@ -2255,6 +2411,31 @@
   }
 
   /* The rod and its weights. */
+  /* Home's record of the roles: each a swing ringing down on one time scale. */
+  .rd-ring-axis {
+    stroke: var(--color-line-strong);
+    stroke-dasharray: 1 4;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .rd-ring-swing {
+    fill: none;
+    stroke: var(--color-figure);
+    stroke-width: 0.9;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .rd-ring[data-running] .rd-ring-swing {
+    stroke: var(--color-accent);
+  }
+
+  .rd-ring-lift {
+    stroke: var(--color-eng-line);
+    stroke-width: 1.5;
+    vector-effect: non-scaling-stroke;
+  }
+
   .rd-weights {
     position: relative;
     padding-top: 2.25rem;
@@ -2658,31 +2839,52 @@
   }
 }
 
-/* Ask: the letter book. A spine that stays beside the leaves. */
+/*
+ * Ask: the letter book, kept as the catalogue keeps its plates. The book's
+ * title page runs across the sheet (its part and title, then how it is
+ * kept beside them), and the letters follow in one column at reading
+ * measure: the one being written on a blank card in a platemark, then the
+ * letters received, in the order they came.
+ */
 @layer components {
   .rd-letters {
     margin-inline: auto;
     max-width: 104rem;
     padding: clamp(2rem, 1rem + 3vw, 4.5rem) var(--spacing-gutter) 0;
-    display: grid;
-    gap: 2.5rem;
+  }
+
+  .rd-letters-spine {
+    padding-bottom: clamp(1.75rem, 1rem + 2vw, 3rem);
+    border-bottom: 1px solid var(--color-line-strong);
+  }
+
+  /* How the book is kept: a few notes set in columns under the title. */
+  .rd-letters-notes {
+    margin-top: 0.5rem;
+  }
+
+  .rd-letters-notes > * {
+    break-inside: avoid;
+  }
+
+  .rd-letters-notes > h2 {
+    break-after: avoid;
   }
 
   @media (min-width: 64rem) {
-    .rd-letters {
-      grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
-      gap: clamp(3rem, 1rem + 5vw, 8rem);
+    .rd-letters-notes {
+      columns: 3;
+      column-gap: clamp(2.5rem, 1rem + 3vw, 5rem);
     }
 
-    .rd-letters-spine-in {
-      position: sticky;
-      top: 1.5rem;
+    .rd-letters-notes > :first-child {
+      margin-top: 1.25rem;
     }
+  }
 
-    .rd-letters-spine {
-      border-right: 1px solid var(--color-line);
-      padding-right: 2.5rem;
-    }
+  .rd-letters-leaves {
+    margin: clamp(2.5rem, 1.5rem + 3vw, 4.5rem) auto 0;
+    max-width: 50rem;
   }
 
   .rd-letters-title {
@@ -2743,16 +2945,32 @@
     color: var(--color-faint);
   }
 
-  /* The letter being written: a ruled leaf. */
+  /* The letter being written: a blank card, ruled, inside a platemark. */
   .rd-letters-compose {
-    padding: clamp(1rem, 0.5rem + 1.5vw, 2rem);
+    position: relative;
+    padding: clamp(1.75rem, 1rem + 2vw, 2.75rem)
+      clamp(1.25rem, 0.75rem + 2vw, 2.75rem);
     background:
       repeating-linear-gradient(
         transparent 0 1.95rem,
         var(--color-line) 1.95rem 2rem
       ),
       var(--color-paper);
-    box-shadow: 0 0 0 1px var(--color-line);
+    box-shadow:
+      0 0 0 1px var(--color-line),
+      inset 0 0 0 0.5rem var(--color-paper),
+      inset 0 0 0 calc(0.5rem + 1px) var(--color-platemark);
+  }
+
+  .rd-letters-compose::before {
+    content: "Blank card";
+    position: absolute;
+    top: 0.85rem;
+    right: 1.1rem;
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: 0.8125rem;
+    color: var(--color-faint);
   }
 
   .rd-letters-h2 {
@@ -3226,6 +3444,15 @@
 
   .rd-card-figure[data-focus] {
     opacity: 1 !important;
+    visibility: visible !important;
+  }
+
+  .rd-card-dial {
+    visibility: visible !important;
+  }
+
+  .rd-card-intro {
+    display: none !important;
   }
 
   a {
@@ -3239,13 +3466,28 @@
     box-shadow: inset 0 0 0 1px black !important;
   }
 
+  /*
+   * The sheet at a reading size: 11px to the rem, and the small print
+   * (labels, dates, notes) lifted to 0.97rem, so nothing on paper is under
+   * 8pt. The room comes from the section gaps, not the type.
+   */
   html:has(.rd-cv) {
-    font-size: 9.75px;
+    font-size: 11px;
   }
 
-  /* Tight enough that a full resume keeps to one sheet. */
+  .rd-cv
+    :is(
+      [class*="text-[0.75rem]"],
+      [class*="text-[0.8125rem]"],
+      .text-sm,
+      .label
+    ) {
+    font-size: 0.97rem !important;
+    line-height: 1.3 !important;
+  }
+
   .rd-cv {
-    gap: 1.25rem !important;
+    gap: 0.9rem !important;
     max-width: none !important;
     padding: 0 !important;
     box-shadow: none !important;

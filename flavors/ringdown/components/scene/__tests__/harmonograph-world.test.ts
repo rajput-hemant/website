@@ -12,6 +12,11 @@ import {
   requestNudge,
   takeNudge,
 } from "@/flavors/ringdown/lib/harmonograph/nudge";
+import {
+  penSeconds,
+  posterRuns,
+  resetPenClock,
+} from "@/flavors/ringdown/lib/harmonograph/pen-clock";
 import { setScrub } from "@/flavors/ringdown/lib/harmonograph/scrub";
 import { BufferGeometry, Material, Object3D, PerspectiveCamera } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -68,6 +73,7 @@ afterEach(() => {
   setScrub(null);
   probe.pending = null;
   takeNudge();
+  resetPenClock();
   delete document.documentElement.dataset.motion;
 });
 
@@ -114,7 +120,8 @@ describe("the harmonograph world", () => {
       expect(subscribe).toHaveBeenCalledTimes(pass);
       world.frame(camera, 1000, 500, 1 / 60);
       expect(world.inspect()).toMatchObject({ built: true, attached: true });
-      expect(world.inspect().children).toBeGreaterThan(5);
+      // The instrument in one mesh, and the card that carries the ink.
+      expect(world.inspect().children).toBe(2);
       // Looking down at the table from in front and above.
       expect(camera.position.y).toBeGreaterThan(1);
       expect(camera.position.z).toBeGreaterThan(1);
@@ -139,7 +146,8 @@ describe("the harmonograph world", () => {
     world.frame(new PerspectiveCamera(), 1000, 500, 1 / 60);
     const made = meshesIn(world.root);
     const materials = new Set(made.map((m) => m.material));
-    expect(made.length).toBeGreaterThan(8);
+    // One instrument and two ribbons of ink: three draws at most.
+    expect(made).toHaveLength(3);
     const geometry = vi.spyOn(BufferGeometry.prototype, "dispose");
     const material = vi.spyOn(Material.prototype, "dispose");
     world.detach();
@@ -263,6 +271,27 @@ describe("the harmonograph world", () => {
     setScrub(0.1);
     run(world, camera, 30);
     expect(world.inspect().head).toBeLessThan(quarter);
+    world.detach();
+  });
+
+  it("picks the page's drawing up where the poster has got to, and hands it back", () => {
+    const world = createHarmonographWorld();
+    const camera = new PerspectiveCamera();
+    const board = encodeBoard(sources, 0);
+    sceneStore.setState({ board });
+    // The poster has been drawing for three seconds.
+    posterRuns(board, 3);
+    world.attach();
+    world.frame(camera, 1000, 500, 1 / 60);
+    expect(world.inspect().head).toBeGreaterThan(0);
+    expect(world.inspect().swings).toBeGreaterThan(4);
+    for (let i = 0; i < 10; i++) world.frame(camera, 1000, 500, 1 / 20);
+    // The scene holds the clock now: a step-down hands the poster its time.
+    expect(penSeconds(board)).toBeGreaterThan(3.4);
+    // A plate pointed at ends the page's drawing: the poster shows it whole.
+    setPageHover(1);
+    world.frame(camera, 1000, 500, 1 / 60);
+    expect(penSeconds(board)).toBeNull();
     world.detach();
   });
 });

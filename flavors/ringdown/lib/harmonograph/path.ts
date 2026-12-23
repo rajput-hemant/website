@@ -77,3 +77,42 @@ export function figurePath(
   });
   return kept.length === 1 ? d.slice(0, -1) : d;
 }
+
+/**
+ * How much of a traced line's length is drawn by each share of its time:
+ * `samples + 1` fractions, the k-th the share of the length laid down by
+ * time k / samples. A trace is sampled evenly in time and a dying swing
+ * slows, so the early swings take more of the line than of the time. The
+ * poster inks by length (`pathLength`), the scene by time; this keeps the
+ * two at the same place on the figure.
+ */
+export function arcProfile(xy: Float32Array, samples = 48): number[] {
+  const n = Math.floor(xy.length / 2);
+  if (n < 2) return Array.from({ length: samples + 1 }, (_, k) => k / samples);
+  const cum = new Float64Array(n);
+  for (let i = 1; i < n; i++) {
+    const dx = (xy[i * 2] ?? 0) - (xy[i * 2 - 2] ?? 0);
+    const dy = (xy[i * 2 + 1] ?? 0) - (xy[i * 2 - 1] ?? 0);
+    cum[i] = (cum[i - 1] ?? 0) + Math.hypot(dx, dy);
+  }
+  const total = cum[n - 1] || 1;
+  const out: number[] = [];
+  for (let k = 0; k <= samples; k++) {
+    const at = (k / samples) * (n - 1);
+    const i = Math.min(n - 2, Math.floor(at));
+    const f = at - i;
+    const v = ((cum[i] ?? 0) * (1 - f) + (cum[i + 1] ?? 0) * f) / total;
+    out.push(Math.round(v * 1e4) / 1e4);
+  }
+  return out;
+}
+
+/** The share of the line drawn at time fraction `u`, from {@link arcProfile}. */
+export function arcAt(profile: readonly number[], u: number): number {
+  const n = profile.length - 1;
+  if (n < 1) return Math.min(1, Math.max(0, u));
+  const at = Math.min(1, Math.max(0, u)) * n;
+  const i = Math.min(n - 1, Math.floor(at));
+  const f = at - i;
+  return (profile[i] ?? 0) * (1 - f) + (profile[i + 1] ?? 1) * f;
+}
