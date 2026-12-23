@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Disc } from "@/flavors/runout/components/discography/disc";
+import { SinglesTurn } from "@/flavors/runout/components/singles/singles-turn";
 import { Page } from "@/flavors/runout/components/site/page";
 import { ExternalLink } from "@/flavors/runout/components/ui/external-link";
 import { linkClass } from "@/flavors/runout/components/ui/link-class";
@@ -26,7 +27,8 @@ export function generateMetadata(): Promise<Metadata> {
  * record (one band a calendar year) showing through the hole. The box at
  * the top holds them all, newest first; each single below carries the role
  * on its A-side and the highlights on its B-side, with the dates and terms
- * as the sleeve's small print.
+ * as the sleeve's small print. A single with highlights can be turned
+ * over: its disc flips to a B-side cut one band per highlight.
  */
 export default async function WorkPage() {
   const experience = await getExperience();
@@ -94,21 +96,34 @@ export default async function WorkPage() {
         <ol className="singles">
           {roles.map(({ role, n, tone, tenure, from, to, current }) => (
             <li key={role.id} id={role.id} className="single">
-              <div className="single-sleeve" aria-hidden>
+              <div className="single-sleeve">
                 <div
+                  aria-hidden
                   className="seven seven-large"
                   style={cssVars({
                     "--paper": tone.ground,
                     "--paper-ink": tone.ink,
                   })}
                 >
-                  <Disc
-                    id={role.id}
-                    from={from}
-                    to={to}
-                    current={current}
-                    className="seven-disc"
-                  />
+                  <span className="seven-flip">
+                    <Disc
+                      id={role.id}
+                      from={from}
+                      to={to}
+                      current={current}
+                      className="seven-disc"
+                    />
+                    {role.highlights.length > 0 ? (
+                      <Disc
+                        id={role.id}
+                        from={from}
+                        to={to}
+                        current={current}
+                        names={role.highlights}
+                        className="seven-disc seven-disc-b"
+                      />
+                    ) : null}
+                  </span>
                   <span className="seven-hole" />
                   <span className="seven-print">
                     <span>{role.company}</span>
@@ -117,6 +132,18 @@ export default async function WorkPage() {
                     </span>
                   </span>
                 </div>
+                {role.highlights.length > 0 ? (
+                  <button
+                    type="button"
+                    className="single-turn mono"
+                    data-turn
+                    data-print="hide"
+                    aria-pressed="false"
+                  >
+                    <span aria-hidden className="single-turn-mark" />
+                    Turn over
+                  </button>
+                ) : null}
               </div>
 
               <div className="single-sides">
@@ -131,7 +158,7 @@ export default async function WorkPage() {
                   {role.company}
                 </h2>
 
-                <div className="single-side">
+                <div className="single-side" data-face="A">
                   <p className="single-side-mark mono">A</p>
                   <div className="min-w-0">
                     <h3 className="text-lead">{role.title}</h3>
@@ -145,7 +172,7 @@ export default async function WorkPage() {
                 </div>
 
                 {role.highlights.length > 0 ? (
-                  <div className="single-side">
+                  <div className="single-side" data-face="B">
                     <p className="single-side-mark mono">B</p>
                     <div className="min-w-0">
                       <h3 className="mono">Highlights</h3>
@@ -242,6 +269,8 @@ export default async function WorkPage() {
             </li>
           ))}
         </ol>
+
+        <SinglesTurn />
 
         <p className="mt-10 text-soft">
           Repertoire and training are in the{" "}

@@ -13,20 +13,25 @@ export function Disc({
   from,
   to,
   current,
+  names,
   className,
 }: {
   id: string;
   from: number;
   to: number;
   current: boolean;
+  /** The B-side: one band per name (a highlight) instead of one per year. */
+  names?: readonly string[];
   className?: string;
 }) {
   const years = Math.max(1, Math.min(12, to - from + 1));
-  const tracks: Track[] = Array.from({ length: years }, (_, i) => ({
-    code: `A${i + 1}`,
-    side: "A",
-    name: String(from + i),
-  }));
+  const tracks: Track[] = names
+    ? names.map((name, i) => ({ code: `B${i + 1}`, side: "B", name }))
+    : Array.from({ length: years }, (_, i) => ({
+        code: `A${i + 1}`,
+        side: "A",
+        name: String(from + i),
+      }));
   return (
     <svg
       viewBox="0 0 1000 1000"
@@ -34,7 +39,9 @@ export function Disc({
       focusable="false"
       className={cn("block", className)}
     >
-      <ArtShapes shapes={recordArt(bandsFor(tracks, hash(id)))} />
+      <ArtShapes
+        shapes={recordArt(bandsFor(tracks, hash(names ? `${id}|B` : id)))}
+      />
       <circle cx="500" cy="500" r="170" fill={current ? ACCENT : "#e8e6df"} />
       <circle cx="500" cy="500" r="14" fill="#0b0b0b" />
     </svg>

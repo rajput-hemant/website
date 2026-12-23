@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { Disc } from "@/flavors/runout/components/discography/disc";
+import { JukeboxSelect } from "@/flavors/runout/components/jukebox/jukebox-select";
 import { Page } from "@/flavors/runout/components/site/page";
 import { linkClass } from "@/flavors/runout/components/ui/link-class";
 
@@ -18,10 +20,15 @@ export function generateMetadata(): Promise<Metadata> {
 
 const ROWS = ["A", "B", "C", "D", "E", "F", "G", "H"];
 
+/** A strip's button code: A1, A2, B1, ... */
+const code = (i: number) =>
+  `${ROWS[Math.floor(i / 2) % ROWS.length] ?? "A"}${(i % 2) + 1}`;
+
 /**
  * Now playing, as a jukebox: what is on now is the selection, one title
- * strip each with its button code; below the glass, the play log, every
- * dated entry by year, as the machine's ledger.
+ * strip each with its button code, and pressing a code plays that strip
+ * on the crown's turntable; below the glass, the play log, every dated
+ * entry by year, as the machine's ledger.
  */
 export default async function NowPage() {
   const [now, changelog] = await Promise.all([getNow(), getChangelog()]);
@@ -40,14 +47,36 @@ export default async function NowPage() {
               Now playing
             </h1>
             <p className="max-w-[40ch] text-soft">{page.description}</p>
+            <div aria-hidden className="jukebox-45">
+              <Disc
+                id="now"
+                from={0}
+                to={Math.max(0, now.items.length - 1)}
+                current
+                className="size-full"
+              />
+            </div>
+            <p
+              data-display
+              aria-live="polite"
+              className="jukebox-display mono"
+              data-print="hide"
+            >
+              Press a code to play a selection
+            </p>
           </div>
           <ol className="strips">
             {now.items.map((item, i) => (
               <li key={item.text} className="strip">
-                <span aria-hidden className="strip-code">
-                  {ROWS[Math.floor(i / 2) % ROWS.length]}
-                  {(i % 2) + 1}
-                </span>
+                <button
+                  type="button"
+                  className="strip-code"
+                  data-cue={code(i)}
+                  aria-pressed="false"
+                  aria-label={`Play ${code(i)}`}
+                >
+                  {code(i)}
+                </button>
                 <p className="strip-title">
                   {item.link ? (
                     <a {...hrefProps(item.link)} className={linkClass}>
@@ -60,6 +89,7 @@ export default async function NowPage() {
               </li>
             ))}
           </ol>
+          <JukeboxSelect />
         </section>
 
         <section
