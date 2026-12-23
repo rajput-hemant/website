@@ -3,10 +3,12 @@
 import * as React from "react";
 import {
   frontPlanet,
+  frontRuns,
   orbitRadii,
   orrery,
   ORRERY_R,
   planetAt,
+  stepCase,
   TILT,
   type OrreryGroup,
 } from "@/flavors/almanac/lib/orrery";
@@ -32,6 +34,7 @@ export function Orrery({
   className?: string;
 }) {
   const planets = React.useMemo(() => orrery(groups), [groups]);
+  const runs = React.useMemo(() => frontRuns(planets, TURNS), [planets]);
   const [t, setT] = React.useState(0);
   const [chosen, setChosen] = React.useState(() => frontPlanet(planets, 0));
   // Turning reads the case it brings to the front; the radios still pick any.
@@ -141,6 +144,18 @@ export function Orrery({
         </span>
         <input
           {...inputProps}
+          onKeyDown={(event) => {
+            // A step goes to the next case round, never a dwell on one.
+            const dir =
+              event.key === "ArrowRight" || event.key === "ArrowUp"
+                ? 1
+                : event.key === "ArrowLeft" || event.key === "ArrowDown"
+                  ? -1
+                  : 0;
+            if (!dir) return;
+            event.preventDefault();
+            turn(stepCase(runs, t, dir));
+          }}
           type="range"
           aria-valuetext={`${t.toFixed(1)} turns; ${current?.title ?? "no case"} at the front`}
           className="ring-range w-full"

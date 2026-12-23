@@ -97,3 +97,46 @@ export const orbitRadii = (p: Planet) => ({
   rx: p.radius,
   ry: p.radius * Math.sin((TILT * Math.PI) / 180),
 });
+
+/** A stretch of orrery time over which one case stays at the front. */
+export type FrontRun = { index: number; from: number; to: number };
+
+/**
+ * The cases in the order turning brings them to the front, over `turns`
+ * turns of the innermost planet, sampled `perTurn` times a turn. The outer
+ * cases turn slowly, so one of them can hold the front for most of a turn;
+ * these runs let a step of the control go straight to the next case.
+ */
+export function frontRuns(
+  planets: readonly Planet[],
+  turns: number,
+  perTurn = 400
+): FrontRun[] {
+  const runs: FrontRun[] = [];
+  const n = Math.max(1, Math.round(turns * perTurn));
+  for (let i = 0; i <= n; i++) {
+    const t = (i / n) * turns;
+    const front = frontPlanet(planets, t);
+    const last = runs.at(-1);
+    if (last && last.index === front) last.to = t;
+    else runs.push({ index: front, from: t, to: t });
+  }
+  return runs.filter((r) => r.index !== -1);
+}
+
+/**
+ * Where one step of the control goes from time `t`: the middle of the next
+ * run (or the one before), so each step brings a different case forward.
+ * Stays put at either end.
+ */
+export function stepCase(
+  runs: readonly FrontRun[],
+  t: number,
+  dir: 1 | -1
+): number {
+  const i = runs.findIndex((r) => t >= r.from && t <= r.to);
+  const here = i === -1 ? (dir > 0 ? -1 : runs.length) : i;
+  const next = runs[here + dir];
+  if (!next) return t;
+  return Math.round(((next.from + next.to) / 2) * 100) / 100;
+}

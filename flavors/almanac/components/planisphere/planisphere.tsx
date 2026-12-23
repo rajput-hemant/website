@@ -84,7 +84,8 @@ const listRow = (slug: string) =>
  * the range under it, or the year steps) and the figures rise and set in
  * the window by their year. The catalogue list beside it is the page; this
  * marks its rows above the horizon and lights a row's figure on hover or
- * focus. Picking a figure on the disc opens it. Nothing animates at rest:
+ * focus. Picking a figure on the disc opens it; on wide screens, scrolling
+ * the list turns the ring to the row read. Nothing animates at rest:
  * the turn is one CSS transform, eased by a transition.
  */
 export function Planisphere({
@@ -132,6 +133,52 @@ export function Planisphere({
   const summary = names.length
     ? `${reading}: ${names.length} above the horizon, ${names.join(", ")}`
     : `${reading}: no figure above the horizon`;
+
+  // Where the sticky disc sits beside the list (lg up), scrolling the
+  // catalogue turns the ring: the row read at the middle of the screen
+  // brings its figure over the meridian. One timer per scroll pause, no
+  // frames; a row the ring already shows does nothing.
+  const follow = React.useRef(setValue);
+  React.useEffect(() => {
+    follow.current = setValue;
+  });
+  React.useEffect(() => {
+    const wide = matchMedia("(width >= 64rem)");
+    let timer = 0;
+    let last = "";
+    const read = () => {
+      timer = 0;
+      if (!wide.matches) return;
+      const rows = document.querySelectorAll<HTMLElement>(
+        "[data-project-list] [data-slug]"
+      );
+      const mid = innerHeight / 2;
+      let best: HTMLElement | null = null;
+      let bestD = Infinity;
+      for (const row of rows) {
+        const r = row.getBoundingClientRect();
+        const d = Math.abs((r.top + r.bottom) / 2 - mid);
+        if (d < bestD) {
+          bestD = d;
+          best = row;
+        }
+      }
+      const slug = best?.dataset.slug ?? "";
+      if (!slug || slug === last) return;
+      last = slug;
+      const c = sky.constellations.find((x) => x.slug === slug);
+      if (c) follow.current(round(c.ra));
+    };
+    const onScroll = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(read, 140);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.clearTimeout(timer);
+    };
+  }, [sky]);
 
   // The list's rows follow the window.
   React.useEffect(() => {

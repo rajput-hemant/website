@@ -13,7 +13,7 @@ export function PlateCorners({
 }) {
   const text = cornerTexts(plate, epoch, fov);
   const corner =
-    "pointer-events-none absolute z-[12] mono bg-sky-ground/85 px-1 text-[0.6875rem] text-sky-ink/70";
+    "pointer-events-none absolute z-[12] mono bg-sky-ground px-1 text-[0.6875rem] text-sky-ink/70";
   return (
     <div aria-hidden className="contents">
       <span data-plate-corner className={cn(corner, "top-2.5 left-3")}>

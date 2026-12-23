@@ -75,6 +75,9 @@ function useLookDrag(
       }
       id = e.pointerId;
       touch = e.pointerType === "touch";
+      // A mouse press that wanders off the plate before the drag is taken
+      // (the top edge, say) must not start a selection in the page beyond.
+      if (!touch) e.preventDefault();
       // The release can land anywhere: a press that leaves the plate before
       // its first move is never captured, so its pointerup would miss the
       // plate and leave the gesture open. Listen on the window until it ends.

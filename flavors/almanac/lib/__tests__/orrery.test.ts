@@ -2,11 +2,13 @@ import { describe, expect, test } from "vitest";
 
 import {
   frontPlanet,
+  frontRuns,
   orbitRadii,
   orrery,
   ORRERY_R,
   planetAngle,
   planetAt,
+  stepCase,
 } from "../orrery";
 
 const groups = [
@@ -68,5 +70,39 @@ describe("the orrery", () => {
     );
     expect(seen.size).toBe(planets.length);
     expect(frontPlanet([], 1)).toBe(-1);
+  });
+});
+
+describe("stepping the orrery", () => {
+  const planets = orrery(groups);
+  const runs = frontRuns(planets, 4);
+
+  test("the runs cover the turns, one case at a time", () => {
+    expect(runs[0]?.from).toBe(0);
+    expect(runs.at(-1)?.to).toBe(4);
+    for (let i = 1; i < runs.length; i++) {
+      expect(runs[i]?.index).not.toBe(runs[i - 1]?.index);
+    }
+  });
+
+  test("every step forward brings a different case to the front", () => {
+    let t = 0;
+    let front = frontPlanet(planets, t);
+    for (let i = 0; i < runs.length - 1; i++) {
+      const next = stepCase(runs, t, 1);
+      expect(next).toBeGreaterThan(t);
+      const now = frontPlanet(planets, next);
+      expect(now).not.toBe(front);
+      t = next;
+      front = now;
+    }
+    // At the end it stays.
+    expect(stepCase(runs, t, 1)).toBe(t);
+  });
+
+  test("a step back returns the way it came", () => {
+    const there = stepCase(runs, 0, 1);
+    const further = stepCase(runs, there, 1);
+    expect(stepCase(runs, further, -1)).toBeCloseTo(there, 2);
   });
 });

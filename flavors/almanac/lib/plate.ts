@@ -165,6 +165,13 @@ export const boxAt = (x: number, y: number, w: number, h: number): Box => ({
   y1: y + h * 0.18,
 });
 
+const grow = (b: Box, by: number): Box => ({
+  x0: b.x0 - by,
+  y0: b.y0 - by,
+  x1: b.x1 + by,
+  y1: b.y1 + by,
+});
+
 const overlaps = (a: Box, b: Box) =>
   a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
 
@@ -217,6 +224,8 @@ export function placeLabels(
     pad?: number;
     /** A further test of a name's box, for a view that is not a rectangle. */
     inside?: (box: Box) => boolean;
+    /** Clear space kept between two names, so they never touch. */
+    space?: number;
   }
 ): LabelSpot[] {
   const { view, gap, reserved = [], lines = [], selected } = options;
@@ -225,6 +234,9 @@ export function placeLabels(
     (a, b) => Number(b.con === selected) - Number(a.con === selected)
   );
   const taken: Box[] = [...reserved];
+  /** The names already set, kept `space` apart from the next. */
+  const named: Box[] = [];
+  const space = options.space ?? 0;
   const spots: LabelSpot[] = [];
   const keepIn = (x: number, w: number) =>
     Math.min(
@@ -253,6 +265,7 @@ export function placeLabels(
       }
       if (options.inside && !options.inside(b)) return false;
       if (taken.some((t) => overlaps(t, b))) return false;
+      if (named.some((t) => overlaps(t, grow(b, space)))) return false;
       return !strict || !lines.some((l) => crosses(b, l));
     };
     const spot =
@@ -264,6 +277,7 @@ export function placeLabels(
     if (!spot) continue;
     const [x, y] = spot;
     taken.push(boxAt(x, y, s.w, s.h));
+    named.push(boxAt(x, y, s.w, s.h));
     spots.push({ con: s.con, x, y });
   }
   return spots;
@@ -272,6 +286,22 @@ export function placeLabels(
 /** The plate units a name takes at `size`: italic capitals tracked 0.16em. */
 export const labelWidth = (name: string, size: number) =>
   [...name].length * size * 0.8;
+
+/**
+ * The room a plate's names keep, in plate units for names set at `size`:
+ * the gap to their figure, the margin in from the frame, and the clear
+ * space between two names. The poster and the live sky share it, so a
+ * name stands in the same place on both.
+ */
+export const plateLabelRoom = (size: number) => ({
+  gap: size * 0.6,
+  pad: size * 0.75,
+  space: size * 0.45,
+});
+
+/** Stars as points a name keeps off where it can, as it keeps off lines. */
+export const starPoints = (stars: readonly { x: number; y: number }[]) =>
+  stars.map((p) => ({ x1: p.x, y1: p.y, x2: p.x, y2: p.y }));
 
 /**
  * The views the poster is cut to: the whole 4:3 plate from `sm` up, and its
@@ -548,11 +578,10 @@ export function layoutPlate(
       ];
     });
     const spots = placeLabels(seeds, {
+      ...plateLabelRoom(size),
       view,
-      gap: size * 0.6,
-      pad: size * 0.75,
       reserved: cornerBoxes(corners, view, unitsPerPx, key === "wide"),
-      lines,
+      lines: [...lines, ...starPoints(stars)],
       selected,
     });
     return spots.flatMap((spot) => {

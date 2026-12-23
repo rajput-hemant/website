@@ -164,7 +164,12 @@ export function Plate({
           data-overlays={overlayTokens(view.overlays)}
           style={{ viewTransitionName: "almanac-plate" }}
           className={cn(
-            "relative overflow-hidden bg-sky-ground",
+            // The view-transition-name makes the plate a stacking context,
+            // which would sink its names and corner prints under the fixed
+            // sky canvas (z 10): a star could print over "Lim. mag.". Once
+            // a live frame covers the poster, the plate lifts above the
+            // canvas and lets it show through.
+            "relative overflow-hidden bg-sky-ground has-[>[data-scene-poster=hidden]]:z-[11] has-[>[data-scene-poster=hidden]]:bg-transparent",
             slotClassName ?? "aspect-square sm:aspect-[4/3]"
           )}
         >
