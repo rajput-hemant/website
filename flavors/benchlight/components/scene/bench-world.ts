@@ -55,7 +55,7 @@ import {
   TUBE_FRAGMENT,
   TUBE_VERTEX,
 } from "./bench-shaders";
-import { lamp } from "./pointer";
+import { lamp, orbit } from "./pointer";
 
 /** Radial segments of the tube per tier. */
 const RADIAL: Record<1 | 2, number> = { 1: 10, 2: 14 };
@@ -75,6 +75,8 @@ const BEND_EASE = 9;
 const NARROW = "screen and (max-width: 47.999rem)";
 /** How quickly the hand lamp comes and goes, per second. */
 const LAMP_EASE = 7;
+/** How quickly the eye follows a walk round the bench, and comes home, per second. */
+const ORBIT_EASE = 8;
 /** Milliseconds between looks at a fence. */
 const POLL = 16;
 /** A swash's tube strikes this long after the legend's. */
@@ -205,6 +207,12 @@ export function createBenchWorld() {
   let sheet: Sheet = { x0: -1, y0: -1, x1: 1, y1: 1 };
   /** The sign and frame the paper and camera were last fitted to. */
   let fitted = "";
+  /** The eye the camera was fitted to, and the walk round it now (radians). */
+  let fitView: ReturnType<typeof viewOf> | null = null;
+  let yawShown = 0;
+  let pitchShown = 0;
+  /** True while the camera stands off its fitted eye, or must come home. */
+  let walked = false;
   let phase: Phase = "cold";
   let phaseT = 0;
   let coolFromA = 0;
@@ -311,6 +319,7 @@ export function createBenchWorld() {
       uBend: { value: new Vector3(-1e4, 1e4, 1e4) },
       uHalo: { value: 0 },
       uHaloZ: { value: FACE + 0.06 },
+      uDay: { value: 0 },
     };
     const bench = new ShaderMaterial({
       uniforms: shared,
@@ -334,7 +343,6 @@ export function createBenchWorld() {
         uBatten: { value: batten },
         uGain: { value: 1 },
         uPaint: { value: 1 },
-        uDay: { value: 0 },
         uRim: { value: rim },
       },
       vertexShader: TUBE_VERTEX,
@@ -581,6 +589,8 @@ export function createBenchWorld() {
     // same one); the frame's shape changes only the lens. The paper covers
     // all the frame sees, and runs on past it.
     const view = viewOf(sign);
+    fitView = view;
+    walked = true;
     sheet = paperOf(view, sign, aspect);
     const sw = sheet.x1 - sheet.x0;
     const sh = sheet.y1 - sheet.y0;
@@ -837,6 +847,44 @@ export function createBenchWorld() {
     }
 
     fit(camera);
+    // The walk round the bench: never on a bending bench, whose drag feeds
+    // the glass. The eye turns about the bench's normal through the sign's
+    // centre and leans in or out, and comes home when the hand lets go.
+    const walkTo = board.bend || !motionOn() ? 0 : 1;
+    const ko = hurried ? 1 : 1 - Math.exp(-dt * ORBIT_EASE);
+    yawShown += (orbit.yaw * walkTo - yawShown) * ko;
+    pitchShown += (orbit.pitch * walkTo - pitchShown) * ko;
+    if (Math.abs(orbit.yaw * walkTo - yawShown) < 5e-4)
+      yawShown = orbit.yaw * walkTo;
+    if (Math.abs(orbit.pitch * walkTo - pitchShown) < 5e-4)
+      pitchShown = orbit.pitch * walkTo;
+    if (
+      fitView &&
+      camera instanceof PerspectiveCamera &&
+      (walked || yawShown !== 0 || pitchShown !== 0)
+    ) {
+      walked = yawShown !== 0 || pitchShown !== 0;
+      const { eye, target } = fitView;
+      const ox = eye.x - target.x;
+      const oy = eye.y - target.y;
+      const oz = eye.z - target.z;
+      // Lean: tip the eye's horizontal reach toward or away from the normal.
+      const reach = Math.hypot(ox, oy);
+      const lean = Math.atan2(reach, oz) + pitchShown;
+      const len = Math.hypot(reach, oz);
+      const hx = reach > 1e-6 ? ox / reach : 0;
+      const hy = reach > 1e-6 ? oy / reach : -1;
+      const r = Math.sin(lean) * len;
+      const c = Math.cos(yawShown);
+      const sn = Math.sin(yawShown);
+      camera.position.set(
+        target.x + (hx * c - hy * sn) * r,
+        target.y + (hx * sn + hy * c) * r,
+        target.z + Math.cos(lean) * len
+      );
+      camera.up.set(0, 1, 0);
+      camera.lookAt(target.x, target.y, target.z);
+    }
 
     // The hand lamp, eased in and out where the pointer is over the bench.
     const lampTarget = lamp.inside && motionOn() ? 1 : 0;
@@ -876,7 +924,7 @@ export function createBenchWorld() {
       "uHalo",
       levelA + levelB > 0.001 ? (night ? 0.6 : 0.45) : 0
     );
-    setU(u, "uGain", night ? 1 : 0.62);
+    setU(u, "uGain", night ? 1 : 0.8);
     setU(u, "uDay", night ? 0 : 1);
     setU(
       u,
@@ -900,6 +948,8 @@ export function createBenchWorld() {
       phase === "cooling" ||
       want !== shown ||
       lampW !== lampTarget ||
+      yawShown !== orbit.yaw * walkTo ||
+      pitchShown !== orbit.pitch * walkTo ||
       bendShown !== bendTarget;
     settle(moving);
   }

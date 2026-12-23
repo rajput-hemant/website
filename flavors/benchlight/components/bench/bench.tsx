@@ -254,7 +254,7 @@ export function Bench({
                   Tap the bench to throw the switch
                 </span>
                 <span className="hidden fine:inline">
-                  click the bench to throw the switch
+                  click the bench to throw the switch, drag to walk round it
                 </span>
               </span>
             </>

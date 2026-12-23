@@ -1,3 +1,5 @@
+import { CLICK_SLOP } from "@/flavors/benchlight/components/bench/stage-switch";
+
 import { kick } from "@/lib/scene/clock";
 import { input } from "@/lib/scene/store";
 
@@ -6,8 +8,10 @@ import { input } from "@/lib/scene/store";
  * each frame (fixed fields: nothing is allocated per move or per frame).
  * A mouse or a pen carries a hand lamp over the bench. The click or tap
  * that throws the switch is the stage's own (`PowerState`), so the drawn
- * bench answers it as well as the live one. A finger never drags: a
- * vertical swipe scrolls the page (touch-action: pan-y).
+ * bench answers it as well as the live one; a press dragged past a few
+ * pixels walks the eye round the bench instead (`orbit`), and the stage's
+ * own click rule already ignores a press that wandered. A finger never
+ * drags: a vertical swipe scrolls the page (touch-action: pan-y).
  */
 export type LampProbe = {
   /** Where the lamp is, the stage's own -1..1 (y up), and whether it is over. */
@@ -17,6 +21,17 @@ export type LampProbe = {
 };
 
 export const lamp: LampProbe = { x: 0, y: 0, inside: false };
+
+/**
+ * A mouse or pen dragged over the bench walks the eye round it: `yaw` turns
+ * about the bench's normal, `pitch` leans the eye in or out, both radians,
+ * and both go back to nothing when the hand lets go (the world eases them).
+ */
+export const orbit = { yaw: 0, pitch: 0, held: false };
+
+/** The farthest the eye walks round, and leans, radians. */
+const YAW = 0.42;
+const PITCH = 0.16;
 
 const isTouch = (e: PointerEvent) =>
   e.pointerType !== "mouse" && e.pointerType !== "pen";
@@ -39,13 +54,62 @@ export function bindLamp(host: HTMLElement): () => void {
     kick();
   };
 
+  // The walk: pressed on the bench, followed on the window, so a release
+  // anywhere (or one never heard) ends it. A finger never walks.
+  let start: { x: number; y: number; id: number } | null = null;
+  const down = (e: PointerEvent) => {
+    if (isTouch(e) || e.button !== 0) return;
+    start = { x: e.clientX, y: e.clientY, id: e.pointerId };
+  };
+  const walk = (e: PointerEvent) => {
+    if (!start || e.pointerId !== start.id) return;
+    if (e.buttons === 0) {
+      end();
+      return;
+    }
+    const dx = e.clientX - start.x;
+    const dy = e.clientY - start.y;
+    if (!orbit.held && Math.hypot(dx, dy) <= CLICK_SLOP) return;
+    orbit.held = true;
+    const r = host.getBoundingClientRect();
+    const clamp = (v: number, m: number) => Math.max(-m, Math.min(m, v));
+    orbit.yaw = clamp((-dx / Math.max(1, r.width)) * 1.4, YAW);
+    orbit.pitch = clamp((dy / Math.max(1, r.height)) * 0.8, PITCH);
+    kick();
+  };
+  const end = () => {
+    if (!start) return;
+    start = null;
+    if (!orbit.held) return;
+    orbit.held = false;
+    orbit.yaw = 0;
+    orbit.pitch = 0;
+    kick();
+  };
+  const noDrag = (e: Event) => e.preventDefault();
+
   host.style.touchAction = "pan-y";
+  host.style.userSelect = "none";
   host.addEventListener("pointermove", move, { passive: true });
   host.addEventListener("pointerleave", leave, { passive: true });
+  host.addEventListener("pointerdown", down);
+  host.addEventListener("dragstart", noDrag);
+  addEventListener("pointermove", walk, { passive: true });
+  addEventListener("pointerup", end);
+  addEventListener("pointercancel", end);
   return () => {
     host.removeEventListener("pointermove", move);
     host.removeEventListener("pointerleave", leave);
+    host.removeEventListener("pointerdown", down);
+    host.removeEventListener("dragstart", noDrag);
+    removeEventListener("pointermove", walk);
+    removeEventListener("pointerup", end);
+    removeEventListener("pointercancel", end);
     host.style.touchAction = "";
+    host.style.userSelect = "";
     lamp.inside = false;
+    orbit.held = false;
+    orbit.yaw = 0;
+    orbit.pitch = 0;
   };
 }
