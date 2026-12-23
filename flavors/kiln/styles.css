@@ -1841,10 +1841,11 @@
   /*
    * The 4:5 stage at the full paper width is taller than the sheet, so it
    * split across two pages and its plate landed over the notes: on paper
-   * it is narrower and kept whole.
+   * it is narrower and kept whole, small enough that the notes begin
+   * under it on the first sheet.
    */
   .bench-stage {
-    max-width: 12cm;
+    max-width: 8.5cm;
     break-inside: avoid;
   }
 

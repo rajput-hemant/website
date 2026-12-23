@@ -181,7 +181,7 @@ export default async function AboutPage() {
           </h2>
           <a
             href={`mailto:${profile.email}`}
-            className={`${linkClass} mt-4 inline-block font-display text-h3 [overflow-wrap:anywhere]`}
+            className={`${linkClass} mt-4 inline-flex min-h-11 max-w-full items-center font-display text-h3 [overflow-wrap:anywhere]`}
           >
             {profile.email}
           </a>

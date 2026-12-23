@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Caption } from "@/flavors/kiln/components/catalogue/caption";
 import { Recipe } from "@/flavors/kiln/components/catalogue/recipe";
 import { Shelf } from "@/flavors/kiln/components/catalogue/shelf";
+import { PlainImage } from "@/flavors/kiln/components/link-preview/plain-image";
 import { Page } from "@/flavors/kiln/components/site/page";
 import { buttonClass } from "@/flavors/kiln/components/ui/button";
 import { RichText } from "@/flavors/kiln/components/ui/rich-text";
@@ -17,6 +17,7 @@ import {
   pad2,
   thrown,
 } from "@/flavors/kiln/lib/catalogue";
+import { cdnSrcSet } from "@/flavors/kiln/lib/cdn-image";
 import {
   splitAtName,
   testTiles,
@@ -192,36 +193,45 @@ export default async function ProjectPage({ params }: Props) {
             </ol>
           </section>
 
-          {/* On paper the test tiles are a plain recipe, parts of a hundred. */}
-          <section
-            aria-labelledby="recipe-heading"
-            className="mt-14 hidden print:block"
-          >
-            <h2 id="recipe-heading" className="label">
-              Glaze recipe, the stack in parts
-            </h2>
-            <Recipe lines={piece.recipe} id="recipe-heading" className="mt-4" />
-          </section>
+          {/*
+            On paper the test tiles are a plain recipe, parts of a hundred,
+            set beside the firing record so the entry fits two sheets.
+          */}
+          <div className="print:mt-10 print:grid print:grid-cols-2 print:gap-x-8">
+            <section
+              aria-labelledby="recipe-heading"
+              className="mt-14 hidden print:mt-0 print:block"
+            >
+              <h2 id="recipe-heading" className="label">
+                Glaze recipe, the stack in parts
+              </h2>
+              <Recipe
+                lines={piece.recipe}
+                id="recipe-heading"
+                className="mt-4"
+              />
+            </section>
 
-          <section
-            aria-labelledby="record-heading"
-            className="mt-14 break-inside-avoid"
-          >
-            <h2 id="record-heading" className="label">
-              Firing record
-            </h2>
-            <dl className="mt-4 grid border-t border-line-strong">
-              {record.map((row) => (
-                <div
-                  key={row.label}
-                  className="grid grid-cols-[7.5rem_minmax(0,1fr)] gap-4 border-b border-line py-3"
-                >
-                  <dt className="pt-0.5 label">{row.label}</dt>
-                  <dd>{row.value}</dd>
-                </div>
-              ))}
-            </dl>
-          </section>
+            <section
+              aria-labelledby="record-heading"
+              className="mt-14 break-inside-avoid print:mt-0"
+            >
+              <h2 id="record-heading" className="label">
+                Firing record
+              </h2>
+              <dl className="mt-4 grid border-t border-line-strong">
+                {record.map((row) => (
+                  <div
+                    key={row.label}
+                    className="grid grid-cols-[7.5rem_minmax(0,1fr)] gap-4 border-b border-line py-3"
+                  >
+                    <dt className="pt-0.5 label">{row.label}</dt>
+                    <dd>{row.value}</dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+          </div>
         </div>
       </div>
 
@@ -234,17 +244,28 @@ export default async function ProjectPage({ params }: Props) {
             Studio photograph
           </h2>
           <figure className="tile mt-4 p-[clamp(0.75rem,0.4rem+1.6vw,2rem)]">
-            <Image
+            {/*
+              A plain image with the CDN's own widths: no image runtime is
+              shipped to the page (the route is at its budget).
+            */}
+            <PlainImage
               src={project.image.url}
+              {...cdnSrcSet(project.image.url)}
+              sizes="(min-width: 96rem) 90rem, 100vw"
               alt={project.image.alt}
               width={project.image.width}
               height={project.image.height}
-              placeholder={project.image.blurDataUrl ? "blur" : "empty"}
-              {...(project.image.blurDataUrl !== undefined && {
-                blurDataURL: project.image.blurDataUrl,
-              })}
-              sizes="(min-width: 96rem) 90rem, 100vw"
+              loading="lazy"
+              decoding="async"
               className="h-auto w-full"
+              style={
+                project.image.blurDataUrl
+                  ? {
+                      backgroundImage: `url(${project.image.blurDataUrl})`,
+                      backgroundSize: "cover",
+                    }
+                  : undefined
+              }
             />
             <figcaption className="mt-3 label">
               {catalogueNo(piece.n)}, {project.name}, in use

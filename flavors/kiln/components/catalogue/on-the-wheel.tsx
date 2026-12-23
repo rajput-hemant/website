@@ -68,7 +68,7 @@ export function OnTheWheel({
           </p>
         </figcaption>
       </figure>
-      <div className="lg:col-span-5 lg:row-start-2 lg:self-end lg:pt-14">
+      <div className="lg:col-span-5 lg:row-start-2 lg:pt-12">
         <p id={`${id}-label`} className="label">
           On the wheel <span aria-hidden>·</span> choose a piece to throw it
         </p>

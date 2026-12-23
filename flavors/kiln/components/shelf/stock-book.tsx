@@ -15,8 +15,11 @@ export function StockBook({ pieces }: { pieces: readonly Piece[] }) {
         The stock book <span aria-hidden>·</span> measured from each section
       </h2>
       {/* Focusable, so a narrow screen can scroll the table by keyboard. */}
+      <p aria-hidden className="mt-1 text-sm text-soft md:hidden">
+        Swipe sideways for every figure <span className="text-accent">→</span>
+      </p>
       <div
-        className="mt-4 overflow-x-auto"
+        className="stock-scroll mt-4 overflow-x-auto"
         tabIndex={0}
         role="region"
         aria-label="Every lot as a table, scrolls sideways"
