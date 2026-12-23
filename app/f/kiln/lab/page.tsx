@@ -2,9 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { posters } from "@/flavors/kiln/components/lab/experiments";
 import { Page } from "@/flavors/kiln/components/site/page";
-import { Container } from "@/flavors/kiln/components/ui/container";
-import { PageHeader } from "@/flavors/kiln/components/ui/page-header";
-import { roomOf } from "@/flavors/kiln/content";
 import { pad2 } from "@/flavors/kiln/lib/catalogue";
 
 import { labExperiments } from "@/content/lab";
@@ -18,48 +15,69 @@ export function generateMetadata(): Promise<Metadata> {
   return pageMetadata(page);
 }
 
-/** Test tiles: each experiment runs on its own page; the index shows static posters only. */
+/**
+ * The test tile board: experiments hung on a pegboard by their firing
+ * holes, each a still poster with its tag tied on; the live piece runs
+ * only on its own page.
+ */
 export default function LabPage() {
   return (
     <Page>
-      <PageHeader
-        room={roomOf("/lab")}
-        title={page.title}
-        lede={page.description}
-        meta={[{ label: "Tiles in the kiln", value: labExperiments.length }]}
-      />
-      <Container className="mt-section">
-        <ul className="grid gap-10 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="mx-auto grid w-full max-w-[96rem] gap-x-12 gap-y-6 px-gutter pt-[clamp(1.5rem,0.8rem+2vw,3rem)] lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-end">
+        <div>
+          <p className="label">
+            Kiln Book <span aria-hidden>·</span> the lab, tiles on the board
+          </p>
+          <h1 className="mt-3 -ml-[0.04em] text-title">
+            Test <em>tiles</em>
+          </h1>
+        </div>
+        <p className="text-soft">
+          {page.description} {labExperiments.length}{" "}
+          {labExperiments.length === 1 ? "tile hangs" : "tiles hang"} on the
+          board.
+        </p>
+      </div>
+      <div className="mx-auto mt-10 w-full max-w-[96rem] px-gutter">
+        <ul className="pegboard">
           {labExperiments.map((experiment, i) => {
             const Poster = posters[experiment.slug];
             return (
-              <li key={experiment.slug}>
-                <Link href={`/lab/${experiment.slug}`} className="group block">
-                  <div className="tile p-2">
-                    <div className="aspect-video overflow-hidden rounded-sm ring-accent transition-shadow duration-(--duration-ui) fine:group-hover:ring-2">
-                      <Poster />
-                    </div>
-                  </div>
-                  <div className="flex items-center justify-between gap-3 pt-3">
-                    <span className="label">
-                      Tile {pad2(i + 1)} · {experiment.year}
+              <li key={experiment.slug} className="hung">
+                <span aria-hidden className="peg" />
+                <Link
+                  href={`/lab/${experiment.slug}`}
+                  className="group grid gap-0 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]"
+                >
+                  <span className="block aspect-video overflow-hidden rounded-t-sm md:rounded-l-sm md:rounded-tr-none">
+                    <Poster />
+                  </span>
+                  <span className="tag-card">
+                    <span className="flex justify-between gap-3">
+                      <span className="label">
+                        Tile {pad2(i + 1)} <span aria-hidden>·</span>{" "}
+                        {experiment.year}
+                      </span>
+                      <span className="label">
+                        {labStatusLabels[experiment.status]}
+                      </span>
                     </span>
-                    <span className="label">
-                      {labStatusLabels[experiment.status]}
+                    <span className="mt-4 block font-display text-[clamp(1.875rem,1.4rem+1.4vw,2.75rem)] leading-tight font-semibold underline decoration-transparent underline-offset-[0.2em] fine:group-hover:decoration-accent">
+                      {experiment.title}
                     </span>
-                  </div>
-                  <h2 className="pt-2 text-[1.875rem] leading-tight font-semibold underline decoration-transparent underline-offset-[0.2em] fine:group-hover:decoration-accent">
-                    {experiment.title}
-                  </h2>
-                  <p className="pt-1.5 text-sm text-soft">
-                    {experiment.description}
-                  </p>
+                    <span className="mt-2 block text-soft">
+                      {experiment.description}
+                    </span>
+                    <span className="hand mt-4 block text-[1.125rem] text-soft">
+                      {experiment.tags.join(", ")}
+                    </span>
+                  </span>
                 </Link>
               </li>
             );
           })}
         </ul>
-      </Container>
+      </div>
     </Page>
   );
 }

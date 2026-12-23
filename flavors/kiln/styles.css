@@ -927,18 +927,26 @@
 
   /* Ledger paper: ruled lines and a red margin rule. */
   .ledger {
-    background:
-      linear-gradient(
-        to right,
-        transparent 0 4.25rem,
-        color-mix(in srgb, #b4502a 55%, transparent) 4.25rem calc(4.25rem + 1px),
-        transparent calc(4.25rem + 1px)
-      ),
-      var(--color-raise);
+    background: var(--color-raise);
     box-shadow:
       inset 0 0 0 1px var(--color-line),
       0 24px 50px -40px rgb(40 26 12 / 0.55);
     border-radius: 0.2rem;
+  }
+
+  /* The red margin rule, where the numbers stand apart from the entries. */
+  @media (width >= 48rem) {
+    .ledger {
+      background:
+        linear-gradient(
+          to right,
+          transparent 0 4.25rem,
+          color-mix(in srgb, #b4502a 55%, transparent) 4.25rem
+            calc(4.25rem + 1px),
+          transparent calc(4.25rem + 1px)
+        ),
+        var(--color-raise);
+    }
   }
 
   .ledger-row {
@@ -1020,6 +1028,276 @@
     box-shadow:
       inset 0 0 0 1px var(--color-line),
       0 24px 50px -40px rgb(40 26 12 / 0.5);
+  }
+}
+
+/* The resume: a docket and a sheet clipped to the studio board. */
+@layer components {
+  .clipboard {
+    position: relative;
+    padding: 2.25rem 0.5rem 0.5rem;
+    border-radius: 0.5rem;
+    background:
+      repeating-linear-gradient(
+        100deg,
+        transparent 0 11px,
+        rgb(40 26 12 / 0.035) 11px 13px
+      ),
+      var(--color-shelf);
+    box-shadow: inset 0 0 0 1px var(--color-line);
+  }
+
+  @media (width >= 40rem) {
+    .clipboard {
+      padding: 2.75rem 1.5rem 1.5rem;
+    }
+  }
+
+  .clip {
+    position: absolute;
+    top: 0.6rem;
+    left: 50%;
+    translate: -50% 0;
+    width: 8rem;
+    height: 2.4rem;
+    border-radius: 0.4rem 0.4rem 0.9rem 0.9rem;
+    background: linear-gradient(#b9b2a6, #8d867b 60%, #6f685e);
+    box-shadow: 0 3px 6px rgb(0 0 0 / 0.25);
+    z-index: 1;
+  }
+
+  @media print {
+    .clipboard {
+      padding: 0;
+      background: none;
+      box-shadow: none;
+    }
+  }
+}
+
+/* The visitors' book (/ask), its leaves and its correspondence cards. */
+@layer components {
+  .book {
+    display: grid;
+    border-radius: 0.35rem;
+    background: var(--color-raise);
+    box-shadow:
+      inset 0 0 0 1px var(--color-line),
+      0 30px 60px -45px rgb(40 26 12 / 0.6);
+  }
+
+  .book-leaf {
+    min-width: 0;
+    padding: 1.5rem 1.25rem;
+  }
+
+  @media (width >= 64rem) {
+    .book {
+      grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+      /* The gutter where the two leaves meet. */
+      background:
+        linear-gradient(
+          to right,
+          transparent calc(45% - 1.5rem),
+          rgb(40 26 12 / 0.07) 45%,
+          transparent calc(45% + 1.5rem)
+        ),
+        var(--color-raise);
+    }
+
+    .book-leaf {
+      padding: 2.5rem 3rem;
+    }
+  }
+
+  .book-right {
+    border-top: 1px solid var(--color-line);
+    /* A blank leaf, ruled for the entry. */
+    background: repeating-linear-gradient(
+      to bottom,
+      transparent 0 calc(2rem - 1px),
+      var(--color-line) calc(2rem - 1px) 2rem
+    );
+    background-position: 0 1.5rem;
+  }
+
+  @media (width >= 64rem) {
+    .book-right {
+      border-top: 0;
+    }
+  }
+
+  .leaf-number {
+    font-family: var(--font-display);
+    font-size: clamp(4rem, 3rem + 5vw, 8.5rem);
+    line-height: 0.85;
+    color: var(--color-faint);
+    font-variant-numeric: oldstyle-nums;
+  }
+
+  .leaf {
+    padding-left: 1.25rem;
+    border-left: 2px solid color-mix(in srgb, #b4502a 45%, transparent);
+  }
+
+  .postcard-head {
+    display: grid;
+    gap: 1.5rem;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+  }
+
+  .postmark {
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 0.15rem;
+    width: 7.5rem;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    border: 2px solid var(--color-faint);
+    outline: 1px solid var(--color-faint);
+    outline-offset: 4px;
+    color: var(--color-soft);
+    text-align: center;
+    rotate: -9deg;
+    opacity: 0.85;
+  }
+
+  @media (width < 40rem) {
+    .postcard-head {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .postmark {
+      display: none;
+    }
+  }
+
+  .postcard {
+    border-radius: 0.3rem;
+    background:
+      linear-gradient(
+        to bottom,
+        transparent 0 0.4rem,
+        var(--color-raise) 0.4rem
+      ),
+      repeating-linear-gradient(
+        135deg,
+        #b4502a 0 0.9rem,
+        var(--color-raise) 0.9rem 1.4rem,
+        #3f6a5a 1.4rem 2.3rem,
+        var(--color-raise) 2.3rem 2.8rem
+      );
+    box-shadow:
+      inset 0 0 0 1px var(--color-line),
+      0 24px 50px -40px rgb(40 26 12 / 0.55);
+  }
+}
+
+/* The lab's pegboard, the tile tags, the lamp; the owner's door. */
+@layer components {
+  .pegboard {
+    display: grid;
+    gap: 2.5rem;
+    padding: 2.5rem 1rem 2rem;
+    border-radius: 0.35rem;
+    background:
+      radial-gradient(
+          circle at 50% 50%,
+          rgb(40 26 12 / 0.22) 0 2px,
+          transparent 2.5px
+        )
+        0 0 / 1.75rem 1.75rem,
+      var(--color-shelf);
+  }
+
+  @media (width >= 40rem) {
+    .pegboard {
+      padding: 3rem 2.5rem 2.5rem;
+    }
+  }
+
+  .hung {
+    position: relative;
+    border-radius: 0.3rem;
+    background: var(--color-raise);
+    box-shadow:
+      0 1px 0 var(--color-line-strong),
+      0 22px 40px -30px rgb(40 26 12 / 0.7);
+  }
+
+  .peg {
+    position: absolute;
+    top: -1.25rem;
+    left: 50%;
+    translate: -50% 0;
+    width: 0.8rem;
+    height: 1.6rem;
+    border-radius: 0.4rem;
+    background: linear-gradient(90deg, #8a6f4f, #c9a77d 45%, #7a5f40);
+    box-shadow: 0 2px 3px rgb(0 0 0 / 0.3);
+  }
+
+  .tag-card {
+    display: block;
+    padding: 1.25rem 1.25rem 1.5rem;
+    border-radius: 0.3rem;
+    background: var(--color-raise);
+  }
+
+  aside.tag-card {
+    box-shadow:
+      inset 0 0 0 1px var(--color-line),
+      0 20px 40px -34px rgb(40 26 12 / 0.6);
+  }
+
+  /* The lamp: a warm pool of light on the bench around the live tile. */
+  .lamp {
+    padding: 0.5rem;
+    border-radius: 0.4rem;
+    background:
+      radial-gradient(
+        ellipse at 50% 0%,
+        color-mix(in srgb, #ffd9a0 35%, transparent),
+        transparent 70%
+      ),
+      var(--color-shelf);
+  }
+
+  .door {
+    position: relative;
+    aspect-ratio: 1 / 2;
+    border-radius: 6rem 6rem 0.3rem 0.3rem;
+    background:
+      repeating-linear-gradient(
+        90deg,
+        transparent 0 2.9rem,
+        rgb(40 26 12 / 0.12) 2.9rem 3rem
+      ),
+      color-mix(in srgb, var(--color-shelf-edge) 75%, var(--color-raise));
+    box-shadow: inset 0 0 0 0.5rem var(--color-shelf);
+  }
+
+  .keyhole {
+    position: absolute;
+    top: 55%;
+    right: 1.6rem;
+    width: 0.9rem;
+    height: 1.6rem;
+    background: var(--color-ink);
+    clip-path: polygon(
+      50% 0,
+      85% 15%,
+      100% 35%,
+      70% 55%,
+      90% 100%,
+      10% 100%,
+      30% 55%,
+      0 35%,
+      15% 15%
+    );
+    opacity: 0.75;
   }
 }
 

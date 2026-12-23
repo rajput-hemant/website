@@ -1,5 +1,4 @@
 import * as React from "react";
-import { Container } from "@/flavors/kiln/components/ui/container";
 import { cn } from "@/flavors/kiln/lib/utils";
 import { toPlainText } from "@portabletext/toolkit";
 
@@ -44,7 +43,8 @@ export function ResumeDocument({
   projects,
   skills,
   education,
-}: ResumeData) {
+  className,
+}: ResumeData & { className?: string }) {
   const contact = [
     profile.location,
     profile.email,
@@ -53,7 +53,7 @@ export function ResumeDocument({
       .map((link) => link.url.replace(/^https?:\/\/(www\.)?/, "")),
   ];
   return (
-    <Container className="mt-12">
+    <div className={cn("min-w-0", className)}>
       <div
         data-print="hide"
         className="flex flex-wrap items-center justify-between gap-4 pb-6"
@@ -209,6 +209,6 @@ export function ResumeDocument({
           {site.url.replace(/^https?:\/\//, "")}
         </p>
       </article>
-    </Container>
+    </div>
   );
 }

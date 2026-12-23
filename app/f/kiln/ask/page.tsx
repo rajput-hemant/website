@@ -5,10 +5,7 @@ import { ModerationStrip } from "@/flavors/kiln/components/ask/moderation-strip"
 import { Pagination } from "@/flavors/kiln/components/ask/pagination";
 import { PendingThreads } from "@/flavors/kiln/components/ask/pending";
 import { Page } from "@/flavors/kiln/components/site/page";
-import { Container } from "@/flavors/kiln/components/ui/container";
-import { PageHeader } from "@/flavors/kiln/components/ui/page-header";
-import { SectionHead } from "@/flavors/kiln/components/ui/section-head";
-import { roomOf } from "@/flavors/kiln/content";
+import { linkClass } from "@/flavors/kiln/components/ui/link-class";
 
 import { loadAskList } from "@/lib/ask/pages/load";
 import { askMetadata } from "@/lib/ask/pages/metadata";
@@ -25,7 +22,11 @@ export function generateMetadata(): Promise<Metadata> {
   });
 }
 
-/** Enquiries to the studio: every question on its own card, the answer beneath it. */
+/**
+ * The visitors' book by the studio door: open at a blank spread, the left
+ * leaf saying how it works and the right taking your entry; the entries
+ * already written run on below, newest first.
+ */
 export default async function AskPage() {
   const site = await getSiteIdentity();
   const { items, total, pageCount } = await loadAskList(1);
@@ -33,77 +34,77 @@ export default async function AskPage() {
   return (
     <Page>
       <OwnerProvider>
-        <PageHeader
-          room={roomOf("/ask")}
-          title="Ask"
-          lede="Curious about a piece, how it was made, or anything else? Leave an enquiry at the studio, or answer one already here."
-          meta={[
-            { label: "Enquiries", value: total },
-            {
-              label: "Feed",
-              value: (
-                <a
-                  href="/ask/feed.xml"
-                  className="underline decoration-accent underline-offset-[0.2em]"
-                >
-                  RSS
-                </a>
-              ),
-            },
-          ]}
-        />
-
-        <Container
-          as="section"
-          id="start"
-          aria-label="Ask a question"
-          className="mt-section scroll-mt-8"
-        >
-          <div className="grid gap-8 lg:grid-cols-12 lg:items-start">
-            <Composer
-              handle={site.handle}
-              label="Ask a question"
-              placeholder="Write your enquiry…"
-              expandedPlaceholder="A question, a thought, or just hello."
-              collapsible
-              className="lg:col-span-8"
-            />
-            <aside
-              aria-labelledby="how-heading"
-              className="border-t border-line-strong pt-4 lg:col-span-4"
-            >
-              <h2 id="how-heading" className="label">
-                How enquiries work
-              </h2>
-              <ol className="mt-3 grid gap-2 text-sm leading-snug text-soft">
-                <li>1. Every note is read by hand before it appears.</li>
-                <li>2. I answer myself, under the same enquiry.</li>
-                <li>
-                  3. Once approved, a question and its replies are public.
+        <div className="mx-auto w-full max-w-[84rem] px-gutter pt-[clamp(1.5rem,0.8rem+2vw,3rem)]">
+          <section
+            id="start"
+            aria-labelledby="book-heading"
+            className="book scroll-mt-8"
+          >
+            <div className="book-leaf book-left">
+              <p className="label">
+                Kiln Book <span aria-hidden>·</span> by the studio door
+              </p>
+              <h1 id="book-heading" className="mt-3 text-title">
+                The visitors&apos; <em>book</em>
+              </h1>
+              <p className="mt-4 max-w-[36ch] text-soft">
+                Curious about a piece, how it was made, or anything else? Write
+                it in the book, or answer an entry already here.
+              </p>
+              <ol className="mt-6 grid gap-2 text-sm leading-snug">
+                <li className="grid grid-cols-[1.5rem_1fr]">
+                  <span className="hand text-faint">i.</span>
+                  Every entry is read by hand before it appears.
+                </li>
+                <li className="grid grid-cols-[1.5rem_1fr]">
+                  <span className="hand text-faint">ii.</span>
+                  {site.firstName} answers under the same entry.
+                </li>
+                <li className="grid grid-cols-[1.5rem_1fr]">
+                  <span className="hand text-faint">iii.</span>
+                  Once approved, an entry and its replies are public.
                 </li>
               </ol>
-            </aside>
-          </div>
+              <p className="mt-6 flex flex-wrap gap-x-6 text-sm">
+                <span className="label">
+                  {total} {total === 1 ? "entry" : "entries"}
+                </span>
+                <a href="/ask/feed.xml" className={linkClass}>
+                  The book as RSS
+                </a>
+              </p>
+            </div>
+            <div className="book-leaf book-right">
+              <Composer
+                handle={site.name}
+                label="Write in the book"
+                placeholder="Write your entry…"
+                expandedPlaceholder="A question, a thought, or just hello."
+                collapsible
+              />
+            </div>
+          </section>
           <ModerationStrip className="mt-8" />
-        </Container>
+        </div>
 
-        <Container
-          as="section"
-          aria-labelledby="enquiries-heading"
-          className="mt-section"
+        <section
+          aria-labelledby="entries-heading"
+          className="mx-auto mt-section grid w-full max-w-[84rem] gap-x-12 gap-y-6 px-gutter lg:grid-cols-[13rem_minmax(0,1fr)]"
         >
-          <SectionHead
-            id="enquiries-heading"
-            kicker="At the studio"
-            title="Latest questions"
-            aside={total > 0 ? `${total} enquiries` : undefined}
-          />
-          <div className="mt-8">
+          <div className="lg:sticky lg:top-6 lg:self-start">
+            <h2 id="entries-heading" className="text-h2">
+              Entries, <em>newest first</em>
+            </h2>
+            {pageCount > 1 ? (
+              <p className="mt-2 text-sm text-soft">Leaf 1 of {pageCount}.</p>
+            ) : null}
+          </div>
+          <div className="min-w-0">
             <PendingThreads publishedSlugs={items.map((item) => item.slug)} />
             <Feed threads={items} startNumber={total} />
             <Pagination page={1} pageCount={pageCount} className="mt-10" />
           </div>
-        </Container>
+        </section>
       </OwnerProvider>
     </Page>
   );

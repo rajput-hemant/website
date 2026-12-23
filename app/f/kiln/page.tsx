@@ -6,7 +6,6 @@ import { Shelf } from "@/flavors/kiln/components/catalogue/shelf";
 import { Page } from "@/flavors/kiln/components/site/page";
 import { Container } from "@/flavors/kiln/components/ui/container";
 import { actionLinkClass } from "@/flavors/kiln/components/ui/link-class";
-import { SectionHead } from "@/flavors/kiln/components/ui/section-head";
 import { catalogue, kilnLog } from "@/flavors/kiln/lib/catalogue";
 
 import {
@@ -69,49 +68,45 @@ export default async function HomePage() {
         />
       </Container>
 
-      <Container
-        as="section"
+      <section
         aria-labelledby="log-heading"
-        className="mt-section"
+        className="mx-auto mt-section grid w-full max-w-[96rem] gap-x-12 gap-y-6 px-gutter lg:grid-cols-[15rem_minmax(0,1fr)]"
       >
-        <SectionHead
-          id="log-heading"
-          kicker={`Experience${since ? `, ${firings.length} firings since ${since}` : ""}`}
-          title={
-            <>
-              The kiln <em>log</em>
-            </>
-          }
-          action={
-            <Link href="/work" className={actionLinkClass}>
-              Every firing in detail
-            </Link>
-          }
-        />
-        <KilnLog firings={firings} className="mt-4" />
-      </Container>
+        <div className="lg:pt-2">
+          <p className="label">
+            Experience
+            {since ? `, ${firings.length} firings since ${since}` : ""}
+          </p>
+          <h2 id="log-heading" className="mt-2 text-h2">
+            The kiln <em>log</em>
+          </h2>
+          <Link href="/work" className={`${actionLinkClass} mt-4 inline-flex`}>
+            Every firing in detail
+          </Link>
+        </div>
+        <KilnLog firings={firings} />
+      </section>
 
-      <Container
-        as="section"
+      <section
         aria-labelledby="shelf-heading"
-        className="mt-section"
+        className="mx-auto mt-section w-full max-w-[96rem] px-gutter"
       >
-        <SectionHead
-          id="shelf-heading"
-          kicker={`Projects, ${pieces.length} pieces drawn to one scale`}
-          title={
-            <>
+        <Shelf pieces={pieces} idPrefix="home-shelf" />
+        <div className="mt-6 grid gap-x-12 gap-y-3 border-t border-line-strong pt-4 md:grid-cols-[minmax(0,1fr)_auto] md:items-baseline">
+          <div>
+            <h2 id="shelf-heading" className="text-h3">
               On the studio <em>shelves</em>
-            </>
-          }
-          action={
-            <Link href="/projects" className={actionLinkClass}>
-              The whole catalogue
-            </Link>
-          }
-        />
-        <Shelf pieces={pieces} className="mt-10" idPrefix="home-shelf" />
-      </Container>
+            </h2>
+            <p className="mt-1 text-sm text-soft">
+              Projects, {pieces.length} pieces drawn to one scale, in catalogue
+              order.
+            </p>
+          </div>
+          <Link href="/projects" className={actionLinkClass}>
+            Walk along the shelf
+          </Link>
+        </div>
+      </section>
     </Page>
   );
 }

@@ -85,8 +85,12 @@ export function ExperimentStage({
           </p>
         ) : null}
       </div>
-      {hint && show ? (
-        <figcaption className="mt-3 label">{hint}</figcaption>
+      {hint ? (
+        // The line is kept while the scene is not running, so the hint
+        // arriving with WebGL shifts nothing below the stage.
+        <figcaption className="mt-3 min-h-[1lh] label">
+          {show ? hint : null}
+        </figcaption>
       ) : null}
     </figure>
   );
