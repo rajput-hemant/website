@@ -291,7 +291,7 @@
   .rail-frame {
     --mm: min(
       1.08px,
-      calc((100svh - 24rem) / var(--tall)),
+      calc((100svh - 25rem) / var(--tall)),
       calc((100vw - 2rem) / 330)
     );
     --pad: 2.5rem;
@@ -391,7 +391,7 @@
     flex: none;
     display: grid;
     /* Fixed rows: a lot card rising or tucking never moves the page. */
-    grid-template-rows: var(--pots) 2rem 11.75rem 3.25rem;
+    grid-template-rows: var(--pots) 2rem 12.75rem 3.25rem;
     scroll-snap-align: center;
     counter-increment: lot;
   }
@@ -501,12 +501,18 @@
   }
 
   /* Last in the card, so tucking it away never moves the lines above. */
+  /* Two lines at most, so the card always fits its row; the link keeps the whole line in its name. */
   .rail-tagline {
     order: 4;
     margin-top: 0.3rem;
     font-size: var(--text-sm);
     line-height: 1.4;
     color: var(--color-soft);
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
   }
 
   .rail-year,
