@@ -2,13 +2,13 @@ import Link from "next/link";
 import { SleeveArt } from "@/flavors/runout/components/art/stage-art";
 import type { ArtSpec } from "@/flavors/runout/lib/art";
 import {
-  allTracks,
   pressing,
   yearLabel,
   type Release,
 } from "@/flavors/runout/lib/release";
 import { cssVars } from "@/flavors/runout/lib/utils";
 
+import { projectSections } from "@/lib/data/sections";
 import type { Project } from "@/lib/data/types";
 import { ProjectList } from "@/components/semantic/showcase/project-list";
 
@@ -88,7 +88,9 @@ export function Crate({
       <div className="crate-side">
         <ol aria-hidden className="crate-cards">
           {releases.map((release, i) => {
-            const tracks = allTracks(release).length;
+            // The release page's tracks: one per section of its notes.
+            const project = projects[i];
+            const tracks = project ? projectSections(project).length : 0;
             return (
               <li
                 key={release.key}
@@ -116,7 +118,7 @@ export function Crate({
                     <dd>{release.pressing.word}</dd>
                   </div>
                   <div>
-                    <dt className="mono">Credits</dt>
+                    <dt className="mono">Tracklist</dt>
                     <dd>
                       {tracks} {tracks === 1 ? "track" : "tracks"}
                     </dd>
@@ -146,7 +148,7 @@ export function Crate({
               max={Math.max(1, count)}
               step={1}
               defaultValue={1}
-              aria-valuetext={`${releases[0]?.catalogue ?? ""}, ${releases[0]?.title ?? ""}`}
+              aria-valuetext={`1 of ${count}, ${releases[0]?.title ?? ""}`}
             />
           </label>
           <button type="button" className="crate-step" data-step="1">

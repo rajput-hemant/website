@@ -84,6 +84,8 @@ export function CrateDig({ id }: { id: string }) {
     root.toggleAttribute("data-dug", true);
 
     // Clicks: a sleeve behind the front comes forward instead of opening.
+    // `swallow` eats only the click a mouse drag ends with; a touch swipe
+    // fires no click, so every new press clears it and the next tap opens.
     let swallow = false;
     const onClick = (event: MouseEvent) => {
       if (swallow) {
@@ -122,6 +124,7 @@ export function CrateDig({ id }: { id: string }) {
     let touch = false;
     let moved = false;
     const onDown = (event: PointerEvent) => {
+      swallow = false;
       if (listView() || event.button !== 0) return;
       pointer = event.pointerId;
       touch = event.pointerType === "touch";

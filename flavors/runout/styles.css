@@ -470,8 +470,32 @@
     gap: 2.5rem;
   }
 
+  /*
+   * The well sets the crate's width, capped so the whole crate (sleeves and
+   * front board) fits under the header at any window height; inside it one
+   * `cqw` is a hundredth of the crate's width.
+   */
+  .crate-well {
+    container-type: inline-size;
+    width: min(100%, calc((100svh - var(--crate-top, 0px)) / 0.84));
+    margin-inline: auto;
+  }
+
+  /* On a narrow crate the sleeves behind rise above its box: room for them. */
+  @media (width < 64rem) {
+    .crate-desk[data-view="crate"] .crate-well {
+      padding-top: 4.5rem;
+    }
+  }
+
+  /*
+   * Only the sleeves (and the board) take the pointer: the crate and the
+   * list are planes at depth 0 in the 3D context, and most of every sleeve
+   * leans behind them, so as hit targets they would swallow its clicks.
+   * Pointer events from a sleeve still bubble to the crate, which digs.
+   */
   .crate {
-    --s: min(60%, 23rem);
+    --s: min(60cqw, 23rem);
     --gap: clamp(1.25rem, 0.8rem + 1.2vw, 2.25rem);
     position: relative;
     aspect-ratio: 1 / 0.84;
@@ -481,14 +505,23 @@
     touch-action: pan-y;
     user-select: none;
     -webkit-user-select: none;
+    pointer-events: none;
   }
 
   .crate-stack {
     position: absolute;
     inset: 0;
     transform-style: preserve-3d;
+    pointer-events: none;
   }
 
+  /*
+   * Behind the front (d > 0) a sleeve leans back and rises by its top edge.
+   * Flipped (d < 0) it falls forward towards the board and sinks into the
+   * crate until only its top edge shows above the board, the nearer ones
+   * lower, as a dug crate looks from above; the rest of it is clipped, so
+   * it never lies across the board.
+   */
   .crate-slot {
     --d: calc(var(--i, 0) - var(--current, 0));
     /* 1 once flipped towards the reader, else 0. */
@@ -502,13 +535,21 @@
     aspect-ratio: 1;
     transform-origin: 50% 100%;
     transform-style: preserve-3d;
-    transform: translateY(calc(min(var(--b), 6) * -0.95rem))
+    transform: translateY(
+        calc(
+          min(var(--b), 6) * -0.95rem + var(--f) *
+            (100% - 16cqw + min(var(--n), 6) * 0.1rem)
+        )
+      )
       translateZ(
-        calc(var(--b) * -1 * var(--gap) + var(--n) * 0.45rem + var(--f) * 3rem)
+        calc(
+          var(--b) * -1 * var(--gap) + var(--f) *
+            (0.4rem + min(var(--n), 8) * 0.3rem)
+        )
       )
       rotateX(
         calc(
-          var(--f) * (-58deg + min(var(--n), 6) * 3deg) + (1 - var(--f)) *
+          var(--f) * (-2deg - min(var(--n), 6) * 0.5deg) + (1 - var(--f)) *
             min(3deg + var(--b) * 1.2deg, 10deg)
         )
       );
@@ -518,11 +559,20 @@
       opacity 300ms linear;
   }
 
+  .crate-slot > .crate-link,
+  .crate-slot > .crate-sleeve {
+    clip-path: inset(0 0 calc(var(--f) * 78%) 0);
+    transition:
+      clip-path 460ms var(--ease-out),
+      translate 240ms var(--ease-out);
+  }
+
   .crate-link {
     position: absolute;
     inset: 0;
     z-index: 1;
     transform: translateZ(1px);
+    pointer-events: auto;
   }
 
   .crate-link:focus-visible {
@@ -557,7 +607,6 @@
     box-shadow:
       0 0 0 1px var(--color-line),
       0 -1px 0 rgb(255 255 255 / 0.25) inset;
-    transition: translate 240ms var(--ease-out);
   }
 
   .crate-face {
@@ -615,10 +664,10 @@
 
   .crate-front {
     position: absolute;
-    left: 4%;
-    right: 4%;
-    bottom: 0;
-    height: 24%;
+    left: calc(50% - var(--s) / 2 - 1.5rem);
+    right: calc(50% - var(--s) / 2 - 1.5rem);
+    bottom: 12%;
+    height: 22%;
     display: flex;
     align-items: flex-end;
     justify-content: space-between;
@@ -627,13 +676,14 @@
       linear-gradient(to bottom, rgb(255 255 255 / 0.08), transparent 18%),
       var(--color-ink);
     color: var(--color-ground);
-    transform: translateZ(calc(var(--s) * 0.55));
+    transform: translateZ(calc(var(--s) * 0.22));
     box-shadow: 0 -22px 40px -26px rgb(0 0 0 / 0.6);
-    pointer-events: none;
+    /* It hides the flipped sleeves' lower parts, so it takes their hits too. */
+    pointer-events: auto;
   }
 
   .crate-front {
-    --mono-ink: #b9b7b1;
+    --mono-ink: color-mix(in srgb, var(--color-ground) 72%, var(--color-ink));
   }
 
   .crate-cards {
@@ -729,6 +779,8 @@
 
   .crate-dig input {
     width: 100%;
+    /* A full-size touch target, like the buttons beside it. */
+    height: 2.75rem;
     accent-color: var(--color-accent);
   }
 
@@ -749,6 +801,14 @@
   }
 
   /* List: the same sleeves as a plain catalogue, number order, every word showing. */
+  .crate-desk[data-view="list"] .crate-well {
+    width: auto;
+  }
+
+  .crate-desk[data-view="list"] .crate-slot > * {
+    clip-path: none;
+  }
+
   .crate-desk[data-view="list"] .crate {
     aspect-ratio: auto;
     perspective: none;
@@ -827,8 +887,123 @@
     display: none;
   }
 
+  @media print {
+    .crate-desk {
+      display: block;
+    }
+
+    /* On paper the crate is always the list: every release readable. */
+    .crate-desk[data-view] .crate-link > span {
+      position: static;
+      width: auto;
+      height: auto;
+      overflow: visible;
+      clip-path: none;
+      white-space: normal;
+    }
+
+    .crate-desk[data-view] .crate-well {
+      padding-top: 0;
+    }
+
+    .crate-desk .crate-well {
+      width: auto;
+    }
+
+    .crate-desk .crate-slot > * {
+      clip-path: none;
+    }
+
+    .crate-desk .crate {
+      aspect-ratio: auto;
+      perspective: none;
+      transform-style: flat;
+      touch-action: auto;
+      user-select: auto;
+      -webkit-user-select: auto;
+    }
+
+    .crate-desk .crate-stack {
+      position: static;
+      transform-style: flat;
+      border-top: 1px solid var(--color-line-strong);
+    }
+
+    .crate-desk .crate-slot {
+      position: relative;
+      inset: auto;
+      width: auto;
+      aspect-ratio: auto;
+      transform: none;
+      opacity: 1;
+      border-bottom: 1px solid var(--color-line);
+    }
+
+    .crate-desk .crate-link {
+      position: relative;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 0.125rem 1rem;
+      padding: 1rem 0 1rem 4.5rem;
+      transform: none;
+    }
+
+    .crate-desk .crate-name {
+      font-size: var(--text-h3);
+      line-height: 1.1;
+      font-weight: 300;
+      letter-spacing: -0.025em;
+    }
+
+    .crate-desk .crate-tagline {
+      grid-column: 1;
+      color: var(--color-soft);
+      font-size: var(--text-sm);
+    }
+
+    .crate-desk .crate-year,
+    .crate-desk .crate-status {
+      grid-column: 2;
+      grid-row: span 1;
+      text-align: right;
+      font-family: var(--font-mono);
+      font-size: var(--text-micro);
+      color: var(--color-faint);
+    }
+
+    .crate-desk .crate-year {
+      grid-row: 1;
+    }
+
+    .crate-desk .crate-sleeve {
+      inset: 1rem auto auto 0;
+      width: 3.5rem;
+      height: 3.5rem;
+      translate: none;
+    }
+
+    .crate-desk .crate-step,
+    .crate-desk .crate-dig,
+    .crate-desk .crate-sleeve::after,
+    .crate-desk .crate-sticker,
+    .crate-desk .crate-front,
+    .crate-desk .crate-cards,
+    .crate-desk .crate-hint {
+      display: none;
+    }
+  }
+
+  /* With motion off a dig is a cut, not a flip. */
+  [data-motion="off"] .crate-slot,
+  [data-motion="off"] .crate-slot > *,
+  [data-motion="off"] .crate-sleeve::after {
+    transition: none;
+  }
+
   @media (width >= 64rem) {
     .crate-desk {
+      /* The header, the divider card and the gap above the crate. */
+      --crate-top: 21rem;
       grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
       align-items: center;
       gap: 3rem;
@@ -856,16 +1031,24 @@
     margin-top: 1.5rem;
   }
 
+  /* The still's hover swap (stage/poster-swap.tsx) covers the slot's own. */
+  [data-scene-poster][data-swapped] > svg:not(.poster-swap) {
+    visibility: hidden;
+  }
+
+  /* The tonearm's grip (platter/arm-grip.tsx): live only once the needle control holds it. */
   .needle-surface {
     position: absolute;
-    /* The record's square in the stage box (lib/stage.ts STAGE). */
-    left: 46%;
-    top: 7.5%;
-    width: 50.4%;
-    height: 85%;
-    z-index: 11;
-    border-radius: 50%;
-    cursor: ew-resize;
+    pointer-events: none;
+  }
+
+  .needle-surface[data-armed] {
+    pointer-events: auto;
+    cursor: grab;
+  }
+
+  .needle-surface[data-armed]:active {
+    cursor: grabbing;
   }
 
   /*
@@ -962,15 +1145,18 @@
   .notes-side {
     position: relative;
     isolation: isolate;
-    padding-top: 2.5rem;
+    padding-top: 3.75rem;
   }
 
-  /* The side's letter, set huge and faint like the label's side mark. */
+  /*
+   * The side's letter, set large and faint like the label's side mark, in
+   * the band above the side's first track, clear of the text.
+   */
   .notes-side-mark {
     position: absolute;
     top: 0.5rem;
     right: 0;
-    font-size: clamp(5rem, 3rem + 6vw, 10rem);
+    font-size: clamp(3.5rem, 2.5rem + 2.6vw, 5.75rem);
     line-height: 0.8;
     font-weight: 200;
     letter-spacing: -0.06em;
@@ -1108,12 +1294,34 @@
   .gatefold-head {
     display: grid;
     gap: 0.75rem;
+    align-content: start;
     padding-top: clamp(1.5rem, 1rem + 2vw, 3rem);
+    padding-bottom: clamp(2rem, 1.5rem + 2vw, 3.5rem);
+  }
+
+  /* The open control only means something while the fold is pinned shut. */
+  .gatefold-cue {
+    display: none;
+  }
+
+  .gatefold-button {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0 1.125rem;
+    background: var(--color-ink);
+    color: var(--color-ground);
+    font-size: var(--text-sm);
+    font-weight: 500;
   }
 
   .gatefold {
     display: grid;
-    margin-top: clamp(2rem, 1.5rem + 2vw, 3.5rem);
+  }
+
+  .gatefold-training {
+    margin-top: clamp(2rem, 1.5rem + 2vw, 3rem);
   }
 
   .gatefold-flap {
@@ -1240,7 +1448,10 @@
   @media (width >= 64rem) {
     .gatefold {
       grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-      perspective: 2600px;
+    }
+
+    .gatefold-head {
+      grid-column: 1 / -1;
     }
 
     .gatefold-panel {
@@ -1258,18 +1469,97 @@
       grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     }
 
-    @supports (animation-timeline: scroll()) {
+    /*
+     * Pinned: a tall track holds the sleeve, one screen high, while the
+     * page scrolls through it. Over the first half of the track the cover
+     * swings from the right panel over the title on the left; the second
+     * half holds it open, notes beside repertoire, before the page moves on.
+     */
+    @supports (animation-timeline: view()) {
+      [data-motion="on"] .gatefold-track {
+        --fold-h: min(calc(100svh - 8rem), 46rem);
+        height: calc(var(--fold-h) + 120svh);
+        view-timeline: --fold block;
+      }
+
+      [data-motion="on"] .gatefold {
+        position: sticky;
+        top: max(1rem, calc((100svh - var(--fold-h)) / 2));
+        min-height: var(--fold-h);
+        margin-top: clamp(1rem, 0.5rem + 1vw, 2rem);
+        grid-template-areas: "left right";
+        perspective: 2600px;
+      }
+
+      [data-motion="on"] .gatefold-head {
+        grid-area: left;
+        z-index: 1;
+        align-content: end;
+        padding: clamp(1.5rem, 1rem + 2.4vw, 3.5rem);
+        box-shadow: 0 0 0 1px var(--color-line);
+      }
+
+      [data-motion="on"] .gatefold-head .text-title {
+        font-size: clamp(3.5rem, 2rem + 4vw, 6.5rem);
+        line-height: 0.95;
+      }
+
+      [data-motion="on"] .gatefold-cue {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.75rem 1.25rem;
+        margin-top: 1.5rem;
+      }
+
+      [data-motion="on"] .gatefold-panel {
+        min-height: var(--fold-h);
+      }
+
       [data-motion="on"] .gatefold-flap {
+        grid-area: left;
         z-index: 2;
         transform-style: preserve-3d;
         transform-origin: 100% 50%;
         animation: ro-gatefold linear both;
-        animation-timeline: scroll(root);
-        animation-range: 0 55vh;
+        animation-timeline: --fold;
+        animation-range: contain 0% contain 50%;
       }
 
       [data-motion="on"] .gatefold-inside {
+        display: flex;
+        flex-direction: column;
         backface-visibility: hidden;
+      }
+
+      [data-motion="on"] .gatefold-training {
+        margin-top: auto;
+        padding-top: 2rem;
+      }
+
+      [data-motion="on"] .gatefold-right {
+        grid-area: right;
+      }
+
+      /* Set tight, a pressing's tracklisting, so the whole repertoire fits the panel. */
+      [data-motion="on"] .gatefold-right .repertoire {
+        columns: 3;
+        column-gap: 1.5rem;
+      }
+
+      [data-motion="on"] .gatefold-right .repertoire > * {
+        break-inside: auto;
+        margin-bottom: 1rem;
+      }
+
+      [data-motion="on"] .gatefold-right .repertoire-group {
+        break-after: avoid;
+      }
+
+      [data-motion="on"] .gatefold-right .repertoire-items li {
+        padding: 0.15rem 0;
+        font-size: var(--text-sm);
+        break-inside: avoid;
       }
 
       [data-motion="on"] .gatefold-cover {
@@ -1283,8 +1573,12 @@
         box-shadow: 0 0 0 1px var(--color-line);
       }
 
-      [data-motion="on"] .gatefold-cover svg {
-        max-height: 100%;
+      [data-motion="on"] .gatefold-cover-art {
+        display: block;
+        width: min(72%, calc(var(--fold-h) - 9rem));
+        height: auto;
+        aspect-ratio: 1;
+        box-shadow: 0 24px 48px -24px rgb(0 0 0 / 0.7);
       }
 
       .gatefold-open {
@@ -1808,8 +2102,9 @@
     margin-bottom: 0.75rem;
   }
 
-  .booth-glass figcaption {
-    color: #a3a19c;
+  /* The caption is mono small print: the glass's own light ink, not the page's faint one. */
+  .booth-glass {
+    --mono-ink: #b9b7b1;
   }
 
   .take-sheet {
@@ -2307,13 +2602,15 @@
 
   /* The one-sheet: type set in rem, so scaling the root sizes it for paper. */
   html:has(.one-sheet) {
-    font-size: 11px;
+    font-size: 10.25px;
     background: none;
   }
 
+  /* One sheet of A4, Training included: the parts sit a little closer on paper. */
   .one-sheet {
     max-width: none;
     padding: 0;
+    gap: 1.5rem;
     box-shadow: none;
     background: none;
   }

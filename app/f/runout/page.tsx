@@ -24,7 +24,8 @@ export async function generateMetadata(): Promise<Metadata> {
 /**
  * The label's front page: the name and the record on the turntable, then
  * the new releases (the featured projects), the discography and what is
- * playing now.
+ * playing now. Wide, side A sits under the name, beside the turntable,
+ * which stays in view while it scrolls past.
  */
 export default async function HomePage() {
   const [{ site, label, releases }, profile, experience, now] =
@@ -56,8 +57,8 @@ export default async function HomePage() {
 
   return (
     <Page>
-      <Container className="grid gap-x-12 gap-y-10 pt-[clamp(2rem,1rem+4vw,5.5rem)] lg:grid-cols-12 lg:items-end">
-        <div className="min-w-0 lg:col-span-5">
+      <Container className="grid gap-x-12 gap-y-10 pt-[clamp(2rem,1rem+4vw,5.5rem)] lg:grid-cols-12">
+        <div className="min-w-0 lg:col-span-5 lg:row-start-1">
           <p className="mono">
             <span className="text-ink">{label}</span> <span aria-hidden>/</span>{" "}
             Catalogue{" "}
@@ -90,34 +91,40 @@ export default async function HomePage() {
             ) : null}
           </dl>
         </div>
-        <Stage route="home" board={board} className="lg:col-span-7" />
-      </Container>
-
-      <Container
-        as="section"
-        aria-labelledby="new-heading"
-        className="mt-section"
-      >
-        <SideBand
-          id="new-heading"
-          side="A"
-          title="New releases"
-          action={
-            <Link href="/projects" className={actionLinkClass}>
-              The full catalogue, {releases.length} releases
-            </Link>
-          }
+        {/*
+         * Wide, the turntable stands beside side A and stays while it
+         * scrolls, so hovering a sleeve puts its record on in view.
+         */}
+        <Stage
+          route="home"
+          board={board}
+          className="lg:sticky lg:top-[max(1rem,calc(50svh-17rem))] lg:col-span-7 lg:col-start-6 lg:row-span-2 lg:row-start-1 lg:self-start"
         />
-        <ul className="mt-10 grid grid-cols-2 gap-x-5 gap-y-12 sm:gap-x-8 lg:grid-cols-4">
-          {shown.map((release) => {
-            const spec = board.releases.find((r) => r.key === release.key);
-            return spec ? (
-              <li key={release.key}>
-                <SleeveCard release={release} spec={spec} />
-              </li>
-            ) : null;
-          })}
-        </ul>
+        <section
+          aria-labelledby="new-heading"
+          className="mt-section min-w-0 lg:col-span-5 lg:row-start-2 lg:mt-14"
+        >
+          <SideBand
+            id="new-heading"
+            side="A"
+            title="New releases"
+            action={
+              <Link href="/projects" className={actionLinkClass}>
+                The full catalogue, {releases.length} releases
+              </Link>
+            }
+          />
+          <ul className="mt-10 grid grid-cols-2 gap-x-5 gap-y-12 sm:gap-x-8">
+            {shown.map((release) => {
+              const spec = board.releases.find((r) => r.key === release.key);
+              return spec ? (
+                <li key={release.key}>
+                  <SleeveCard release={release} spec={spec} />
+                </li>
+              ) : null;
+            })}
+          </ul>
+        </section>
       </Container>
 
       {roles.length > 0 ? (
