@@ -54,6 +54,8 @@ uniform float uPx;
 uniform float uSel;
 uniform float uLit;
 uniform float uDraw;
+uniform float uTime;
+uniform float uTwinkle;
 varying float vLit;
 varying float vRing;
 varying float vSize;
@@ -66,6 +68,10 @@ void main() {
   float lit = figure * (1.0 - step(0.5, abs(aCon - uLit)));
   vLit = max(sel * uDraw, lit);
   float size = max(1.4 * uPx, aSize * uScale * (aRest / max(-mv.z, 0.001)));
+  // Field stars twinkle only while the reader moves the sky (uTwinkle eases
+  // to 0 at rest, and the clock then sleeps).
+  float phase = dot(position, vec3(12.9898, 78.233, 37.719));
+  size *= 1.0 + uTwinkle * (1.0 - figure) * 0.22 * sin(uTime * 7.0 + phase);
   vSize = size;
   vRing = aRing * 2.0 * uPx;
   vFaint = mix(clamp(aSize * 0.32, 0.38, 1.0), 1.0, figure);
@@ -361,6 +367,8 @@ export function createSkyWorld(
     uSel: { value: -9 },
     uLit: { value: -9 },
     uDraw: { value: 1 },
+    uTime: { value: 0 },
+    uTwinkle: { value: 0 },
   };
   const lineUniforms = {
     uInk: { value: ink },
@@ -613,6 +621,9 @@ export function createSkyWorld(
     };
   }
 
+  let twinkle = 0;
+  let twinkleTime = 0;
+
   /** One frame: the slew, the figure drawing in, the parallax, the camera. */
   function frame(
     camera: PerspectiveCamera,
@@ -696,6 +707,14 @@ export function createSkyWorld(
     pointUniforms.uScale.value =
       Math.max(width / PLATE_W, height / PLATE_H) * dpr;
 
+    // Twinkle while the sky moves; ease it out once it stops.
+    const kt = 1 - Math.pow(1 - 0.12, dt * 60);
+    twinkle += ((busy ? 1 : 0) - twinkle) * kt;
+    if (!busy && twinkle < 0.01) twinkle = 0;
+    if (twinkle > 0) twinkleTime = (twinkleTime + dt) % 1000;
+    pointUniforms.uTwinkle.value = twinkle;
+    pointUniforms.uTime.value = twinkleTime;
+
     if (!busy && (labelsDirty || !labelled) && sky && options.labels) {
       labelsDirty = false;
       labelled = true;
@@ -715,7 +734,7 @@ export function createSkyWorld(
       );
     }
 
-    settle(busy);
+    settle(busy || twinkle > 0);
     return busy;
   }
 
