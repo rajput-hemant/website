@@ -49,7 +49,7 @@ export default async function ResumePage() {
           </p>
           <dl className="mt-6 border-b border-line-strong">
             <Line term="Stock">Warm white, in either theme</Line>
-            <Line term="Format">A4, two pages</Line>
+            <Line term="Format">A4, one page</Line>
             <Line term="Set in">Anybody and Instrument Sans</Line>
             <Line term="Printing">From this page, below</Line>
           </dl>

@@ -231,6 +231,7 @@ export function StackPoster({ plates }: { plates: readonly Plate[] }) {
             key={plate.slug}
             data-fan-i={i}
             data-fan-n={`Nº ${plate.n}`}
+            data-fan-slug={plate.slug}
             data-fan-title={plate.slug === COVER ? "The cover" : plate.title}
             data-fan-href={
               plate.slug === COVER ? undefined : `/projects/${plate.slug}`

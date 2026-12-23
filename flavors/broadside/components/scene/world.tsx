@@ -6,11 +6,7 @@ import {
   type Plate,
 } from "@/flavors/broadside/lib/plates";
 import { drift, driftLean } from "@/flavors/broadside/lib/scene/drift";
-import {
-  FAN_AIR,
-  fanOpening,
-  fanPick,
-} from "@/flavors/broadside/lib/scene/fan";
+import { FAN_AIR, fanHit, fanOpening } from "@/flavors/broadside/lib/scene/fan";
 import {
   createSheetMotion,
   type MotionInput,
@@ -145,7 +141,12 @@ function createWorld() {
   let platesStale = true;
   const readPlates = () => {
     platesStale = false;
-    const slot = document.querySelector<HTMLElement>("[data-scene-plates]");
+    // The slot the canvas is lent to (Home has two; one holds it at a time).
+    const slot =
+      document
+        .querySelector("[data-scene-root]")
+        ?.closest<HTMLElement>("[data-scene-plates]") ??
+      document.querySelector<HTMLElement>("[data-scene-plates]");
     plates = parsePlates(slot?.dataset.scenePlates);
     stackStale = true;
   };
@@ -173,16 +174,21 @@ function createWorld() {
     if (isSoundOn()) playVoice(voices.leaf);
   };
 
-  /** The run, on About: opens with the slot's scroll, lifts the plate pointed at. */
+  /**
+   * The run: on About it opens with the slot's scroll; on the cover it is
+   * dealt open already. It lifts the plate a row or the run layer names
+   * (the store's hovered item), else, on About, the plate under the pointer.
+   */
   function runFrame(
     camera: PerspectiveCamera,
     width: number,
     height: number,
     live: boolean,
-    pose: Pose
+    pose: Pose,
+    cover: boolean
   ) {
     const { hovered, progress } = sceneStore.getState();
-    const opening = live ? fanOpening(progress) : 1;
+    const opening = live && !cover ? fanOpening(progress) : 1;
     if (stackStale) {
       stack.setPlates(plates, readPlateColors());
       stackStale = false;
@@ -192,8 +198,16 @@ function createWorld() {
     if (!runShown) stack.snap(opening);
     runShown = true;
     let pick = named;
-    if (pick < 0 && live && input.inside) {
-      pick = fanPick(input.px, stack.count, opening) ?? -1;
+    if (pick < 0 && live && input.inside && !cover) {
+      pick =
+        fanHit(
+          (input.px + 1) / 2,
+          (1 - input.py) / 2,
+          width / Math.max(1, height),
+          stack.count,
+          opening,
+          picked
+        ) ?? -1;
     }
     const next = pick < 0 ? null : pick;
     if (next !== picked) {
@@ -229,14 +243,15 @@ function createWorld() {
     const { route, board, hovered } = sceneStore.getState();
     const pose = poseFor(route);
     if (platesStale) readPlates();
-    const run = route === "about";
+    const cover = route === "cover";
+    const run = route === "about" || cover;
     if (!run) runShown = false;
     sheet.group.visible = !run;
     stack.group.visible = run;
     move.dt = Math.min(delta, 1 / 20);
     if (run) {
       lastY = window.scrollY;
-      runFrame(camera, width, height, live, pose);
+      runFrame(camera, width, height, live, pose, cover);
       return;
     }
     const want = litPlate(plates, board, hovered) ?? BLANK;
@@ -303,6 +318,7 @@ function createWorld() {
       if (s.route !== prev.route || s.board !== prev.board) platesStale = true;
       if (s.hovered !== prev.hovered || s.board !== prev.board) kick(8);
       if (s.progress !== prev.progress && s.route === "about") kick();
+      if (s.route !== prev.route) kick();
     });
     platesStale = true;
     drift.wake = () => kick();

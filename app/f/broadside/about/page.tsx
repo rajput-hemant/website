@@ -249,7 +249,7 @@ export default async function AboutPage() {
 
         <section
           aria-labelledby="classifieds-heading"
-          className="mt-[clamp(3rem,2rem+4vw,7rem)] border-t-[6px] border-double border-ink pt-4 print:break-before-page"
+          className="mt-[clamp(3rem,2rem+4vw,7rem)] border-t-[6px] border-double border-ink pt-4 print:mt-6"
         >
           <h2
             id="classifieds-heading"

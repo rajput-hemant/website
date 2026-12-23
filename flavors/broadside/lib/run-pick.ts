@@ -8,8 +8,6 @@
  * moves on to another plate, so a click that lays a plate back is not
  * undone by the pointer still resting on it. Pure.
  */
-import { fanPick } from "./scene/fan";
-
 export type RunChoice = {
   /** The plate a tap holds lifted. */
   held: number | null;
@@ -35,15 +33,23 @@ export const shownOf = (c: RunChoice) => c.pointed ?? c.held;
 export const namedOf = (c: RunChoice) => c.pointed ?? c.held ?? c.named;
 
 /**
- * A mouse at `x` across the fan's box (0 its left edge, 1 its right):
- * points at the plate there, unless it is the one just tapped.
+ * A mouse over plate `pick` of the fan (null: over no plate, which hands
+ * nothing): points at it, unless it is the one just tapped.
  */
-export function pointAt(c: RunChoice, x: number, n: number): RunChoice {
-  const pick = fanPick(x * 2 - 1, n, 1);
-  if (pick === null || pick === c.quiet) return c;
+export function pointAt(c: RunChoice, pick: number | null): RunChoice {
+  if (pick === null) return c.pointed === null ? c : { ...c, pointed: null };
+  if (pick === c.quiet) return c;
   if (pick === c.pointed) return c;
   return { ...c, pointed: pick, named: pick, quiet: null };
 }
+
+/** The keyboard puts plate `pick` in hand: it lifts and is named, whatever was tapped. */
+export const stepTo = (c: RunChoice, pick: number): RunChoice => ({
+  ...c,
+  pointed: pick,
+  named: pick,
+  quiet: null,
+});
 
 /** The pointer has left the fan: nothing in hand, the caption keeps its name. */
 export const leaveFan = (c: RunChoice): RunChoice => ({
@@ -53,11 +59,10 @@ export const leaveFan = (c: RunChoice): RunChoice => ({
 });
 
 /**
- * A tap at `x` across the fan's box (0 its left edge, 1 its right): picks
- * the plate there, or lays it back if it was the one held.
+ * A tap on plate `pick` (null: on no plate, which changes nothing): picks
+ * it, or lays it back if it was the one held.
  */
-export function tapAt(c: RunChoice, x: number, n: number): RunChoice {
-  const pick = fanPick(x * 2 - 1, n, 1);
+export function tapAt(c: RunChoice, pick: number | null): RunChoice {
   if (pick === null) return c;
   return {
     held: pick === c.held ? null : pick,

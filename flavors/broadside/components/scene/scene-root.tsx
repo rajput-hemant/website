@@ -1,3 +1,5 @@
+import { gsap } from "gsap";
+
 import { kick } from "@/lib/scene/clock";
 import {
   bindDragInput,
@@ -6,6 +8,15 @@ import {
 } from "@/lib/scene/session";
 
 import { World } from "./world";
+
+/*
+ * The clock leaves GSAP's ticker as soon as nothing will draw, but the
+ * ticker keeps requesting frames until its own idle check, every 120
+ * frames by default: up to two seconds of empty frames after each settle.
+ * It checks every few frames instead. It still never sleeps while a tween
+ * runs or anything else (the sleeping smooth scroll) rides it.
+ */
+gsap.config({ autoSleep: 4 });
 
 /** Hover only: the sheet leans toward the pointer and never drags. */
 const HOVER: DragBounds = { x: [0, 0], y: [0, 0] };

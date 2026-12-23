@@ -1,9 +1,9 @@
 import Link from "next/link";
-import { StackPoster } from "@/flavors/broadside/components/site/scene-poster";
+import { SceneSlot } from "@/flavors/broadside/components/site/scene-slot";
 import { KineticHeading } from "@/flavors/broadside/components/type/kinetic-heading";
 import { buttonClass } from "@/flavors/broadside/components/ui/button";
 import { RichText } from "@/flavors/broadside/components/ui/rich-text";
-import type { Plate } from "@/flavors/broadside/lib/plates";
+import { COVER, type Plate } from "@/flavors/broadside/lib/plates";
 import { cssVars, fitChars } from "@/flavors/broadside/lib/utils";
 
 import type { Profile } from "@/lib/data/types";
@@ -87,11 +87,23 @@ export function Hero({
         data-print="hide"
         className="hero-run relative mt-6 md:z-30 md:col-[2] md:row-[2] md:mt-0 md:-mb-3 md:self-end lg:-mb-6"
       >
+        <p id="run-keys" hidden>
+          The arrow keys lift each plate in turn; Enter opens its sheet.
+        </p>
         <div
           data-run-fan
+          aria-describedby="run-keys"
           className="hero-stack relative mx-auto aspect-[3/2] w-full max-w-[26rem] md:mr-0 md:w-[88%] md:max-w-none"
         >
-          <StackPoster plates={plates} />
+          {/* Drawn first; while the fan is on screen the session's canvas
+              is lent here and the run is the live stack of paper. */}
+          <SceneSlot
+            route="cover"
+            lit={COVER}
+            plates={plates}
+            holder="cover"
+            className="size-full"
+          />
         </div>
         <p
           data-run-caption

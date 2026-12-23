@@ -1593,8 +1593,8 @@
 
 /*
  * About on paper, two pages: the masthead, the manifesto and the run (two
- * columns, never split) on the first; the classifieds, three across, on
- * the second.
+ * columns, never split) open the first, and the classifieds, three across,
+ * follow straight on, each notice whole, so page one reads full.
  */
 @media print {
   .about-mast {
@@ -1634,6 +1634,10 @@
 
   .run-list > li {
     break-inside: avoid;
+  }
+
+  #classifieds-heading {
+    break-after: avoid;
   }
 
   .about-classifieds {
@@ -1706,6 +1710,11 @@
 
 [data-run-fan][data-bound] {
   cursor: pointer;
+}
+
+/* The cover's fan is one tab stop: its ring stands clear of the plates. */
+[data-run-fan]:focus-visible {
+  outline-offset: 2px;
 }
 
 /* The fan is a thing to handle, not text to select; a press dragged across it picks nothing. */
@@ -1820,6 +1829,15 @@
     text-decoration-color: var(--color-signal-ink);
     text-decoration-thickness: 2px;
     text-underline-offset: 0.2em;
+  }
+
+  /* On a phone the caption's link is a whole finger tall: padding on the
+     inline link grows its target to 44px without touching the line, so
+     the caption keeps the room it had from the first paint. */
+  @media (width < 48rem) {
+    .hero-run .run-open {
+      padding-block: 0.9375rem;
+    }
   }
 
   @media (hover: hover) and (pointer: fine) {

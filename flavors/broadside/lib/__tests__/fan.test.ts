@@ -1,13 +1,15 @@
 import {
+  FAN_AIR,
   FAN_LIFT_Z,
   fanAngle,
   fanBounds,
+  fanHit,
   fanOpening,
   fanPick,
   fanPlace,
   type FanPlace,
 } from "@/flavors/broadside/lib/scene/fan";
-import { SHEET_H } from "@/flavors/broadside/lib/scene/sheet";
+import { SHEET_H, SHEET_W } from "@/flavors/broadside/lib/scene/sheet";
 import { describe, expect, it } from "vitest";
 
 const place = (): FanPlace => ({ x: 0, y: 0, z: 0, angle: 0 });
@@ -78,5 +80,74 @@ describe("fanAngle and fanPick", () => {
     expect(fanPick(0, 9, 1)).toBe(4);
     expect(fanPick(0, 9, 0.2)).toBeNull();
     expect(fanPick(0, 0, 1)).toBeNull();
+  });
+});
+
+/** Where world point (x, y) falls across and down a fan's box `aspect` wide: fanHit's own framing, inverted. */
+function toUV(x: number, y: number, aspect: number, n: number) {
+  const box = fanBounds(n);
+  const halfW = ((box.maxX - box.minX) / 2) * FAN_AIR;
+  const halfH = ((box.maxY - box.minY) / 2) * FAN_AIR;
+  const scale = Math.max(halfW / aspect, halfH) * 2;
+  return {
+    u: 0.5 + (x - (box.minX + box.maxX) / 2) / (aspect * scale),
+    v: 0.5 - (y - (box.minY + box.maxY) / 2) / scale,
+  };
+}
+
+/** A point on plate `i`, in its own frame (fractions of its half size), placed in the world. */
+function onPlate(i: number, n: number, fx: number, fy: number, lift = 0) {
+  const p = fanPlace(i, n, 1, lift, place());
+  const lx = (fx * SHEET_W) / 2;
+  const ly = (fy * SHEET_H) / 2;
+  const c = Math.cos(p.angle);
+  const s = Math.sin(p.angle);
+  return { x: p.x + lx * c - ly * s, y: p.y + lx * s + ly * c };
+}
+
+describe("fanHit", () => {
+  const n = 10;
+  for (const aspect of [1.5, 4 / 3, 1]) {
+    it(`picks the plate whose uncovered edge is under the pointer (aspect ${aspect.toFixed(2)})`, () => {
+      for (let i = 0; i < n; i++) {
+        // Each plate shows its left edge, where its number and title are printed.
+        const at = onPlate(i, n, i === n - 1 ? 0 : -0.85, 0.6);
+        const { u, v } = toUV(at.x, at.y, aspect, n);
+        expect(fanHit(u, v, aspect, n, 1)).toBe(i);
+      }
+    });
+  }
+
+  it("picks the top plate over its big numeral, not the ones beneath", () => {
+    const at = onPlate(n - 1, n, 0.2, -0.1);
+    const { u, v } = toUV(at.x, at.y, 1.5, n);
+    expect(fanHit(u, v, 1.5, n, 1)).toBe(n - 1);
+  });
+
+  it("picks nothing in the box's empty corners", () => {
+    expect(fanHit(0.02, 0.02, 1.5, n, 1)).toBeNull();
+    expect(fanHit(0.98, 0.98, 1.5, n, 1)).toBeNull();
+    expect(fanHit(0.02, 0.98, 1.5, n, 1)).toBeNull();
+  });
+
+  it("lets the pointer follow a lifted plate up, and only that plate", () => {
+    // Above every plate at rest, on the part of plate 3 that slid out.
+    const at = onPlate(3, n, 0, 0.98, 1);
+    const { u, v } = toUV(at.x, at.y, 1.5, n);
+    expect(fanHit(u, v, 1.5, n, 1)).toBeNull();
+    expect(fanHit(u, v, 1.5, n, 1, 3)).toBe(3);
+    expect(fanHit(u, v, 1.5, n, 1, 6)).toBeNull();
+  });
+
+  it("answers the same plate whichever is lifted, where plates lie at rest", () => {
+    const at = onPlate(5, n, -0.85, 0.6);
+    const { u, v } = toUV(at.x, at.y, 1.5, n);
+    for (const lifted of [null, 2, 5, 8]) {
+      expect(fanHit(u, v, 1.5, n, 1, lifted)).toBe(5);
+    }
+  });
+
+  it("picks nothing while the fan is mostly closed", () => {
+    expect(fanHit(0.5, 0.5, 1.5, n, 0.3)).toBeNull();
   });
 });

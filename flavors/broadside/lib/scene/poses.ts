@@ -12,7 +12,8 @@ export const FRAME_MARGIN = 1.22;
  */
 export const PERSPECTIVE = 1 / (2 * Math.tan((FOV / 2) * (Math.PI / 180)));
 
-export type SceneRoute = "home" | "projects" | "project" | "about" | "notfound";
+export type SceneRoute =
+  "home" | "projects" | "project" | "about" | "cover" | "notfound";
 
 export type Pose = {
   /** Turn of the sheet about its vertical axis, radians. */
@@ -30,6 +31,8 @@ export const poses: Record<SceneRoute, Pose> = {
   projects: { yaw: -0.16, pitch: 0.06, curl: 0.28, fill: 0.9 },
   project: { yaw: -0.12, pitch: 0.05, curl: 0.2, fill: 0.92 },
   about: { yaw: 0.18, pitch: 0.06, curl: 0.3, fill: 0.9 },
+  /** The cover's fan beside the name: the run held as About holds it. */
+  cover: { yaw: 0.18, pitch: 0.06, curl: 0.3, fill: 0.9 },
   notfound: { yaw: 0.35, pitch: 0.14, curl: 1.1, fill: 0.86 },
 };
 

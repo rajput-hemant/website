@@ -97,6 +97,7 @@ export function TypeIndex({
               route="projects"
               lit={COVER}
               plates={plates}
+              holder="index"
               className="size-full"
             />
           </div>

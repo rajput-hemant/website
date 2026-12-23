@@ -125,3 +125,62 @@ export function fanPick(px: number, n: number, open: number): number | null {
   const t = (Math.min(1, Math.max(-1, px)) + 1) / 2;
   return Math.min(n - 1, Math.max(0, Math.round(t * (n - 1))));
 }
+
+/** Plate `i`'s centre and turn, at rest or lifted, for `fanHit`: reused, never allocated per call. */
+const hitPlace: FanPlace = { x: 0, y: 0, z: 0, angle: 0 };
+
+/** Whether world point (x, y) lies on plate `i` of `n`, placed for `open` and `lift`. */
+function onPlate(
+  x: number,
+  y: number,
+  i: number,
+  n: number,
+  open: number,
+  lift: number
+): boolean {
+  fanPlace(i, n, open, lift, hitPlace);
+  const dx = x - hitPlace.x;
+  const dy = y - hitPlace.y;
+  const c = Math.cos(hitPlace.angle);
+  const s = Math.sin(hitPlace.angle);
+  // Into the plate's own frame: undo its turn.
+  const lx = dx * c + dy * s;
+  const ly = -dx * s + dy * c;
+  return Math.abs(lx) <= SHEET_W / 2 && Math.abs(ly) <= SHEET_H / 2;
+}
+
+/**
+ * The plate under a pointer at (`u`, `v`) across and down a fan's box (0..1
+ * each), the box being `aspect` wide for 1 high and holding the fan's
+ * reach (`fanBounds`, with `FAN_AIR`) fitted whole and centred, as the
+ * poster's viewBox and the scene's camera both frame it. Plates are tested
+ * at rest, topmost first (a later plate lies over an earlier one), so the
+ * answer never depends on which plate is lifted and a pointer cannot make
+ * two plates trade places. Past every plate at rest, the plate `lifted`
+ * still answers where it has slid out, so the pointer can follow it up.
+ * Null in the empty corners, and while the fan is mostly closed.
+ */
+export function fanHit(
+  u: number,
+  v: number,
+  aspect: number,
+  n: number,
+  open: number,
+  lifted: number | null = null
+): number | null {
+  if (n < 1 || open < 0.6 || !(aspect > 0)) return null;
+  const box = fanBounds(n);
+  const halfW = ((box.maxX - box.minX) / 2) * FAN_AIR;
+  const halfH = ((box.maxY - box.minY) / 2) * FAN_AIR;
+  // The fitted box's half size in the slot's own units (its height is 1).
+  const scale = Math.max(halfW / aspect, halfH) * 2;
+  const x = (box.minX + box.maxX) / 2 + (u - 0.5) * aspect * scale;
+  const y = (box.minY + box.maxY) / 2 - (v - 0.5) * scale;
+  for (let i = n - 1; i >= 0; i--) {
+    if (onPlate(x, y, i, n, open, 0)) return i;
+  }
+  if (lifted !== null && lifted >= 0 && lifted < n) {
+    if (onPlate(x, y, lifted, n, open, 1)) return lifted;
+  }
+  return null;
+}

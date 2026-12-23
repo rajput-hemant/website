@@ -1,3 +1,9 @@
+import {
+  FAN_AIR,
+  fanBounds,
+  fanPlace,
+} from "@/flavors/broadside/lib/scene/fan";
+import { SHEET_H, SHEET_W } from "@/flavors/broadside/lib/scene/sheet";
 import { expect, test } from "@playwright/test";
 
 import { editionContract } from "./support/edition-contract";
@@ -6,6 +12,34 @@ import { editionFromTestInfo, gotoSettled } from "./support/site";
 // The sheet of type is the shared ProjectList itself: every line is a link
 // in the tab order.
 editionContract("broadside", { listSelector: "[data-project-list]" });
+
+/**
+ * A point on plate `i` of a fan of `n`, in the fan box's own pixels, that
+ * no later plate covers: up its left edge, where its number and title are
+ * printed (the last plate anywhere). The fan's own framing (fanHit).
+ */
+function plateSpot(
+  box: { width: number; height: number },
+  i: number,
+  n: number
+) {
+  const p = fanPlace(i, n, 1, 0, { x: 0, y: 0, z: 0, angle: 0 });
+  const lx = ((i === n - 1 ? 0 : -0.85) * SHEET_W) / 2;
+  const ly = (0.6 * SHEET_H) / 2;
+  const c = Math.cos(p.angle);
+  const s = Math.sin(p.angle);
+  const x = p.x + lx * c - ly * s;
+  const y = p.y + lx * s + ly * c;
+  const b = fanBounds(n);
+  const halfW = ((b.maxX - b.minX) / 2) * FAN_AIR;
+  const halfH = ((b.maxY - b.minY) / 2) * FAN_AIR;
+  const aspect = box.width / box.height;
+  const scale = Math.max(halfW / aspect, halfH) * 2;
+  return {
+    x: (0.5 + (x - (b.minX + b.maxX) / 2) / (aspect * scale)) * box.width,
+    y: (0.5 - (y - (b.minY + b.maxY) / 2) / scale) * box.height,
+  };
+}
 
 // Broadside's own pieces: the corner sheets, the sheet of type with its
 // travelling plate, and the folded case study.
@@ -323,11 +357,11 @@ test.describe("broadside showcase", () => {
       await page.locator('[data-run-i="2"] a').blur();
       await expect.poll(() => lift(2)).toBe(0);
     }
-    // A tap at the fan's left edge picks the first plate and holds it.
+    // A tap on the first plate picks it and holds it.
     await fan.scrollIntoViewIfNeeded();
     const box = await fan.boundingBox();
     if (!box) throw new Error("the fan has no box");
-    const at = { x: 4, y: box.height / 2 };
+    const at = plateSpot(box, 0, await fan.locator("[data-fan-i]").count());
     if (isMobile) await fan.tap({ position: at });
     else await fan.click({ position: at });
     await expect.poll(() => lift(0)).toBe(1);
@@ -364,10 +398,12 @@ test.describe("broadside showcase", () => {
         .evaluate((el) =>
           Number(getComputedStyle(el).getPropertyValue("--lift"))
         );
-    const last = (await fan.locator("[data-fan-i]").count()) - 1;
+    const count = await fan.locator("[data-fan-i]").count();
+    const last = count - 1;
+    const at = plateSpot(box, last, count);
     if (!isMobile) {
       // Pointing lifts the plate under the pointer and names it.
-      await page.mouse.move(box.x + box.width - 4, box.y + box.height / 2);
+      await page.mouse.move(box.x + at.x, box.y + at.y);
       await expect.poll(() => lift(last)).toBe(1);
       await expect(caption.getByRole("link")).toHaveText("Read the sheet");
       // Leaving lays it back; the caption keeps the plate and its link.
@@ -379,7 +415,6 @@ test.describe("broadside showcase", () => {
       );
     }
     // A tap or a click holds it; the same plate again lays it back.
-    const at = { x: box.width - 4, y: box.height / 2 };
     if (isMobile) await fan.tap({ position: at });
     else await fan.click({ position: at });
     await expect.poll(() => lift(last)).toBe(1);
@@ -395,6 +430,82 @@ test.describe("broadside showcase", () => {
     const name = await page.locator("#name").boundingBox();
     const said = await caption.boundingBox();
     expect(name && said && said.y >= name.y).toBe(true);
+  });
+
+  test("the cover's fan picks only a plate, never its empty corners or a drag", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "a mouse");
+    await gotoSettled(page, "/");
+    const fan = page.locator("section[aria-labelledby='name'] [data-run-fan]");
+    await expect(fan).toHaveAttribute("data-bound", "");
+    const box = await fan.boundingBox();
+    if (!box) throw new Error("the fan has no box");
+    const lifted = () =>
+      fan
+        .locator("[data-fan-i]")
+        .evaluateAll(
+          (els) =>
+            els.filter(
+              (el) => getComputedStyle(el).getPropertyValue("--lift") === "1"
+            ).length
+        );
+    await page.mouse.click(box.x + 4, box.y + 4);
+    await page.mouse.move(box.x - 40, box.y - 40);
+    expect(await lifted()).toBe(0);
+    const count = await fan.locator("[data-fan-i]").count();
+    const from = plateSpot(box, 2, count);
+    const to = plateSpot(box, count - 1, count);
+    await page.mouse.move(box.x + from.x, box.y + from.y);
+    await page.mouse.down();
+    await page.mouse.move(box.x + to.x, box.y + to.y, { steps: 6 });
+    await page.mouse.up();
+    await page.mouse.move(box.x - 40, box.y - 40);
+    await expect.poll(lifted).toBe(0);
+  });
+
+  test("the cover's fan answers the keyboard and opens a sheet", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/");
+    const run = page.locator("section[aria-labelledby='name'] [data-run]");
+    const fan = run.locator("[data-run-fan]");
+    await expect(fan).toHaveAttribute("data-bound", "");
+    await fan.focus();
+    await expect(fan).toBeFocused();
+    await page.keyboard.press("Home");
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("ArrowRight");
+    await expect
+      .poll(() =>
+        fan
+          .locator('[data-fan-i="2"]')
+          .evaluate((el) => getComputedStyle(el).getPropertyValue("--lift"))
+      )
+      .toBe("1");
+    const link = run.locator("[data-run-caption] a");
+    const href = await link.getAttribute("href");
+    expect(href).toMatch(/^\/projects\//);
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(new RegExp(`${href ?? ""}$`));
+  });
+
+  test("on a phone the cover's caption link is a finger tall", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, "the phone's caption");
+    await gotoSettled(page, "/");
+    const run = page.locator("section[aria-labelledby='name'] [data-run]");
+    const fan = run.locator("[data-run-fan]");
+    await expect(fan).toHaveAttribute("data-bound", "");
+    const box = await fan.boundingBox();
+    if (!box) throw new Error("the fan has no box");
+    const count = await fan.locator("[data-fan-i]").count();
+    await fan.tap({ position: plateSpot(box, count - 1, count) });
+    const link = await run.locator("[data-run-caption] a").boundingBox();
+    expect(link?.height ?? 0).toBeGreaterThanOrEqual(44);
   });
 
   test("a case study holds still while its layers arrive", async ({ page }) => {
@@ -493,6 +604,8 @@ test.describe("broadside showcase", () => {
     page,
   }) => {
     await gotoSettled(page, "/resume");
+    // The imprint says what the print test holds it to: one A4 page.
+    await expect(page.getByText("A4, one page")).toBeVisible();
     const sheet = page.locator(".resume-sheet");
     await expect(sheet).not.toContainText("localhost");
     await page.emulateMedia({ media: "print" });
