@@ -12,7 +12,10 @@ const linkPreviewsOn = () =>
 
 /**
  * Hover and focus cards for links in the page body. Decoration only: the
- * card is aria-hidden and never takes focus. Fine pointers only.
+ * card is aria-hidden and never takes focus. Fine pointers only, and
+ * external links only: a link within the site is described where it
+ * stands, and its card would name the server's own host. The card keeps
+ * clear of the header's band at the top of the page.
  */
 export function LinkPreviewLayer() {
   const fine = useFinePointer();
@@ -22,20 +25,21 @@ export function LinkPreviewLayer() {
     isOn: linkPreviewsOn,
   });
   if (!fine) return null;
+  const shown = card?.target.external ? card : null;
   return (
     <PreviewCard.Root
-      open={open}
+      open={open && shown !== null}
       onOpenChange={(next) => {
         if (!next) setOpen(false);
       }}
     >
       <PreviewCard.Portal>
         <PreviewCard.Positioner
-          anchor={card?.target.anchor}
+          anchor={shown?.target.anchor}
           side="bottom"
           align="start"
           sideOffset={16}
-          collisionPadding={24}
+          collisionPadding={{ top: 96, right: 24, bottom: 24, left: 24 }}
           className="pointer-events-none z-50"
         >
           <PreviewCard.Popup
@@ -43,11 +47,11 @@ export function LinkPreviewLayer() {
             data-link-preview
             className="origin-(--transform-origin) transition-[opacity,translate] duration-(--duration-ui) ease-out data-ending-style:opacity-0 data-starting-style:opacity-0 motion:data-starting-style:-translate-y-1"
           >
-            {card && (
+            {shown && (
               <LinkPreviewCard
-                key={card.target.key}
-                href={card.target.anchor.href}
-                preview={card.preview}
+                key={shown.target.key}
+                href={shown.target.anchor.href}
+                preview={shown.preview}
               />
             )}
           </PreviewCard.Popup>

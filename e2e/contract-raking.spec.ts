@@ -206,3 +206,79 @@ test.describe("Raking Light: the path and the light", () => {
     ).toHaveCount(8);
   });
 });
+
+test.describe("Raking Light: paper, hosts and hints", () => {
+  test.beforeEach(({}, testInfo) => {
+    test.skip(editionFromTestInfo(testInfo) !== "raking", "Raking Light only");
+  });
+
+  test("the resume never shows a local host", async ({ page }) => {
+    await gotoSettled(page, "/resume");
+    await expect(page.locator("body")).not.toContainText("localhost");
+  });
+
+  test("the resume prints on one A4 sheet at a reading size", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "one print check is enough");
+    await gotoSettled(page, "/resume");
+    await page.emulateMedia({ media: "print" });
+    await expect(page.locator("a[href='#main']").first()).toBeHidden();
+    const pdf = await page.pdf({ format: "A4", preferCSSPageSize: true });
+    const pages = pdf.toString("latin1").match(/\/Type\s*\/Page[^s]/g) ?? [];
+    expect(pages).toHaveLength(1);
+    // Readable on paper: nothing under 8pt, the body (the size most of the
+    // text is set in) between 9 and 10pt.
+    const sizes = await page.locator(".rl-sheet").evaluate((sheet) => {
+      const px: number[] = [];
+      const chars = new Map<number, number>();
+      const walker = document.createTreeWalker(sheet, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        const el = node.parentElement;
+        if (!el || !node.textContent?.trim()) continue;
+        if (el.getClientRects().length === 0) continue;
+        const size = parseFloat(getComputedStyle(el).fontSize);
+        px.push(size);
+        const length = node.textContent.trim().length;
+        chars.set(size, (chars.get(size) ?? 0) + length);
+      }
+      const [body] = [...chars].sort((a, b) => b[1] - a[1])[0] ?? [0];
+      return { min: Math.min(...px), body };
+    });
+    expect(sizes.min).toBeGreaterThanOrEqual(10.66);
+    expect(sizes.body).toBeGreaterThanOrEqual(12);
+    expect(sizes.body).toBeLessThanOrEqual(13.34);
+  });
+
+  test("an internal link opens no preview card", async ({ page, hasTouch }) => {
+    test.skip(hasTouch, "fine pointer only");
+    await gotoSettled(page, "/lab");
+    const link = page.locator("main a[href^='/']").first();
+    await link.hover();
+    await page.waitForTimeout(900);
+    await expect(page.locator("[data-link-preview]")).toHaveCount(0);
+  });
+
+  test("a touch phone shows the search but no key hints", async ({
+    page,
+    hasTouch,
+  }) => {
+    test.skip(!hasTouch, "coarse pointer only");
+    await gotoSettled(page, "/");
+    const header = page.locator("header").first();
+    await expect(header.getByRole("button", { name: "Search" })).toBeVisible();
+    const hints = await header.evaluate((el) =>
+      Array.from(el.querySelectorAll("*"))
+        .filter((node) => node.getClientRects().length > 0)
+        .some((node) =>
+          Array.from(node.childNodes).some(
+            (child) =>
+              child.nodeType === Node.TEXT_NODE &&
+              /⌘|Ctrl/.test(child.textContent ?? "")
+          )
+        )
+    );
+    expect(hints).toBe(false);
+  });
+});
