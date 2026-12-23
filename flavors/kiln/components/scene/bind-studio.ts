@@ -83,9 +83,10 @@ export function bindStudio(
     paint();
     kick();
   });
-  const offThrow = onRethrow(() => {
+  const offThrow = onRethrow((hand) => {
     if (!moving()) return;
-    studio.rethrow();
+    if (hand === "rest" || hand === "run") studio.letGo(hand === "run");
+    else studio.rethrow(hand === "hold");
     kick();
   });
   kick();

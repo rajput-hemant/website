@@ -110,6 +110,34 @@ describe("the studio", () => {
     studio.dispose();
   });
 
+  it("pulls the wall up only while a hand holds the throw, and rests it between", () => {
+    const studio = new Studio(1);
+    const camera = new PerspectiveCamera(10, 0.8, 0.1, 80);
+    studio.show(board("one"), "instant");
+    run(studio, camera);
+    studio.rethrow(true);
+    // Held for a second: past the reclaim and the drop, part way up.
+    for (let i = 0; i < 60; i++) studio.frame(1 / 60, camera, 0.8, still());
+    const first = studio.pulled ?? -1;
+    expect(first).toBeGreaterThan(0);
+    expect(first).toBeLessThan(1);
+    // Let go: the wall stands where it was and the clock sleeps.
+    studio.letGo(false);
+    run(studio, camera);
+    expect(studio.pulled).toBeCloseTo(first, 5);
+    expect(studio.frame(1 / 60, camera, 0.8, still())).toBe(false);
+    // A hand back on it picks it up where it stood, not from the lump.
+    studio.rethrow(true);
+    studio.frame(1 / 60, camera, 0.8, still());
+    expect(studio.pulled ?? -1).toBeGreaterThan(first);
+    // A quick tap's release runs it on to the firing and rest.
+    studio.letGo(true);
+    expect(run(studio, camera)).toBeLessThan(2000);
+    expect(studio.resting).toBe(true);
+    expect(studio.pulled).toBeNull();
+    studio.dispose();
+  });
+
   it("presents the next pot by turning it to its best side, then sleeps", () => {
     const studio = new Studio(1);
     const camera = new PerspectiveCamera(10, 0.8, 0.1, 80);

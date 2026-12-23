@@ -182,6 +182,12 @@ export class Studio {
   private queued: Entry | null = null;
   private phase: "rest" | "reclaim" | "throw" = "rest";
   private t = 0;
+  /**
+   * A hand on the throw: "held" pulls the wall up only while the button is
+   * held, "rested" leaves it standing where the hand let go (the wheel runs
+   * down and the clock sleeps), "none" runs it through to the firing.
+   */
+  private hand: "none" | "held" | "rested" = "none";
   private angle = REST;
   private coast = 0;
   private span = 300;
@@ -284,11 +290,32 @@ export class Studio {
     if (this.phase === "throw") this.swap();
   }
 
-  /** Throws the shown pot again, from the lump. */
-  rethrow() {
+  /**
+   * Throws the shown pot again, from the lump. `hold` puts a hand on it:
+   * the wall rises only while held (see `hold`). A hand back on a throw it
+   * rested picks it up where it stood rather than starting again.
+   */
+  rethrow(hold = false) {
     if (!this.shown) return;
+    if (hold && this.hand !== "none" && this.phase !== "rest") {
+      this.hand = "held";
+      return;
+    }
     this.queued = this.shown;
     this.begin("reclaim");
+    this.hand = hold ? "held" : "none";
+  }
+
+  /** The hand lets go: `run` lets the throw run on to the firing, else it rests. */
+  letGo(run: boolean) {
+    if (this.hand === "none") return;
+    this.hand = run ? "none" : "rested";
+  }
+
+  /** How far the wall is up while a hand holds or rests a throw, 0 to 1; else null. */
+  get pulled(): number | null {
+    if (this.hand === "none" || this.phase === "rest") return null;
+    return this.phase === "reclaim" ? 0 : clamp01((this.t - DROP) / THROW);
   }
 
   /**
@@ -529,6 +556,7 @@ export class Studio {
   }
 
   private begin(phase: "throw" | "reclaim") {
+    this.hand = "none";
     this.phase = phase;
     this.t = 0;
     this.wheel.visible = true;
@@ -572,6 +600,15 @@ export class Studio {
         this.t = DROP;
       }
       return true;
+    }
+    if (this.hand !== "none" && this.t >= DROP) {
+      // The wall is up: the kiln takes it from here.
+      if (this.t >= DROP + THROW) this.hand = "none";
+      else if (this.hand === "rested") {
+        // Left standing: time stops and the wheel runs down (`spinAt`).
+        this.t -= dt;
+        return false;
+      }
     }
     const t = this.t;
     const thrown = clamp01((t - DROP) / THROW);
