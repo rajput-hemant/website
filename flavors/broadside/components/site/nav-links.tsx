@@ -12,7 +12,8 @@ export const isActive = (pathname: string, href: string) =>
     : pathname === href || pathname.startsWith(`${href}/`);
 
 /** Which corner of the sheet each of the four numbered sheets is printed in. */
-const CORNERS = ["tl", "tr", "bl", "br"] as const;
+type Corner = "tl" | "tr" | "bl" | "br";
+const CORNERS: readonly Corner[] = ["tl", "tr", "bl", "br"];
 
 /**
  * The four numbered sheets. On phones and tablets a row under the masthead;

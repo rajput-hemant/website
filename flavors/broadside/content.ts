@@ -11,7 +11,7 @@ export type Page = NavItem & {
  * The sheets of the broadside, in order. The header prints the four with a
  * number; the rest are reached from the footer and ⌘K.
  */
-export const pages = [
+export const pages: readonly Page[] = [
   { href: "/", label: "Home", key: "h", n: "00" },
   { href: "/projects", label: "Projects", key: "1", n: "01" },
   { href: "/work", label: "Experience", key: "2", n: "02" },
@@ -20,7 +20,7 @@ export const pages = [
   { href: "/now", label: "Now", key: "5", n: "05" },
   { href: "/ask", label: "Ask", key: "6", n: "06" },
   { href: "/resume", label: "Resume", key: "7", n: "07" },
-] as const satisfies readonly Page[];
+];
 
 /** Primary navigation, in display order. */
 export const nav = pages.slice(1, 5);

@@ -11,6 +11,16 @@ import { safeHref } from "@/lib/safe-href";
 
 import { PrintButton } from "./print-button";
 
+/** The site's host, only when it is a public one: never a local or loopback address. */
+const publicHost = (() => {
+  try {
+    const host = new URL(site.url).hostname;
+    return /^(localhost|127\.|0\.0\.0\.0|\[::1\])/.test(host) ? null : host;
+  } catch {
+    return null;
+  }
+})();
+
 const dates = (start: string, end?: string) =>
   `${formatMonthYear(start)} to ${end ? formatMonthYear(end) : "now"}`;
 
@@ -83,7 +93,7 @@ export function ResumeDocument({
       >
         <header className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end">
           <div>
-            <h2 className="text-[2.75rem] leading-none tracking-[-0.04em] sm:text-[3.5rem]">
+            <h2 className="text-[2.75rem] leading-none tracking-[-0.04em] sm:text-[3.5rem] print:text-[2.5rem]">
               {profile.name}
             </h2>
             <p className="mt-3 text-lead font-medium">{profile.headline}</p>
@@ -120,7 +130,7 @@ export function ResumeDocument({
                     <h3 className="text-base font-medium tracking-[-0.01em]">
                       {role.title}, {role.company}
                     </h3>
-                    <p className="text-[0.75rem] tracking-[0.06em] opacity-75">
+                    <p className="text-[0.75rem] tracking-[0.06em] opacity-75 print:text-[0.8125rem]">
                       {role.employmentNote ??
                         employmentLabels[role.employmentType]}
                       {role.remote ? " / Remote" : ` / ${role.location}`}
@@ -139,6 +149,15 @@ export function ResumeDocument({
           </Part>
         ) : null}
 
+        {/* Page two on paper opens with its own running head. */}
+        <p
+          aria-hidden
+          className="hidden items-baseline justify-between border-b border-current pb-2 text-[0.8125rem] tracking-[0.06em] print:flex print:break-before-page"
+        >
+          <span className="font-medium">{profile.name}</span>
+          <span>Resume, page 2 of 2</span>
+        </p>
+
         {projects.length > 0 ? (
           <Part title="Selected projects" className="print-keep">
             <ul className="grid gap-3 sm:grid-cols-2">
@@ -146,12 +165,12 @@ export function ResumeDocument({
                 <li key={project.id}>
                   <h3 className="text-base font-medium tracking-[-0.01em]">
                     {project.name}{" "}
-                    <span className="text-[0.75rem] font-medium tracking-[0.06em] opacity-75">
+                    <span className="text-[0.75rem] font-medium tracking-[0.06em] opacity-75 print:text-[0.8125rem]">
                       {project.year ?? null}
                     </span>
                   </h3>
                   <p className="text-sm leading-snug">{project.tagline}</p>
-                  <p className="text-[0.75rem] tracking-[0.06em] opacity-75">
+                  <p className="text-[0.75rem] tracking-[0.06em] opacity-75 print:text-[0.8125rem]">
                     {project.stack.slice(0, 5).join(", ")}
                   </p>
                 </li>
@@ -202,12 +221,11 @@ export function ResumeDocument({
             {profile.resumeNote}
           </p>
         ) : null}
-        <p
-          data-print="hide"
-          className="text-[0.75rem] tracking-[0.06em] opacity-70"
-        >
-          {site.url.replace(/^https?:\/\//, "")}
-        </p>
+        {publicHost ? (
+          <p className="text-[0.75rem] tracking-[0.06em] opacity-70 print:text-[0.8125rem]">
+            {publicHost}
+          </p>
+        ) : null}
       </article>
     </div>
   );
