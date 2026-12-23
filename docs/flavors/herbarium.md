@@ -97,7 +97,7 @@ Measured with `node node_modules/next/dist/bin/next build && bun run budget` (fa
 | Text pages             | 158.8 to 163.1 KB |  180 KB |
 | Home                   |          169.5 KB |  180 KB |
 | `/projects`            |          171.2 KB |  180 KB |
-| `/projects/<slug>`     |          175.5 KB |  180 KB |
+| `/projects/<slug>`     |          175.8 KB |  180 KB |
 | `/ask`                 |          173.9 KB |  240 KB |
 | `/lab/signature-field` |          161.5 KB |  170 KB |
 | Fonts                  |        3 preloads |       3 |
@@ -106,7 +106,7 @@ The scene loader and the ⌘K dialog are lazy; the bed and the lens live in the 
 
 ## Measured
 
-Idle (a 3 s window after 8 s, and again after scrolling the whole page through and stopping, 1440 and 390): zero WebGL draw calls on every route. On pages with a live scene the shared clock's GSAP ticker keeps ticking (about 60 rAF callbacks a second) without drawing; that is the shared clock's design. Layout shift over a visit: 0.0014 at most (most routes 0).
+Idle (a 3 s window after 8 s, and again after scrolling the whole page through and stopping, 1440 and 390): zero WebGL draw calls on every route. On pages with a live scene the shared clock's GSAP ticker keeps ticking (about 60 rAF callbacks a second) without drawing; that is the shared clock's design. Layout shift over a visit: 0.0014 at most (most routes 0); the sheet page's foot is top-aligned and the authority sits on its own line, so the serif's arrival does not move the label (0.0002 at most on a cold load). With WebGL disabled the posters stand in, nothing draws, and layout shift stays at 0.0006 or under.
 
 ## Shared code this edition uses
 
