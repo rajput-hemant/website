@@ -914,6 +914,11 @@ export function createHarmonographWorld() {
     attach,
     detach,
     frame: tick,
+    /**
+     * A push is drawing: the frame monitor rests, as the uneven run of
+     * frames a hand sets off is not a measure of the device.
+     */
+    pushing: () => after !== null && t < after.swings,
     inspect: () => ({
       built: built !== null,
       attached,

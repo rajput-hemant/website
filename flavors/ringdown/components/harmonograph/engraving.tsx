@@ -21,9 +21,12 @@ export function Engraving({
   dial = false,
   reveal,
   intro,
+  push = false,
   className,
 }: {
   shape: Shape;
+  /** Room on the card for a push drawn on the poster (PosterPush). */
+  push?: boolean;
   /**
    * The page's own figure as a path, inked on the page's pen clock while
    * the drawing runs (PosterPen); the finished figure shows after.
@@ -111,6 +114,13 @@ export function Engraving({
         <g className="rd-card-intro">
           <g transform={e.card}>
             <path d={intro} pathLength={1} className="rd-intro-ink" />
+          </g>
+        </g>
+      ) : null}
+      {push ? (
+        <g className="rd-card-push">
+          <g transform={e.card}>
+            <path pathLength={1} className="rd-push-ink" />
           </g>
         </g>
       ) : null}

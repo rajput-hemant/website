@@ -1,8 +1,6 @@
-import { input } from "@/lib/scene/store";
+import { pushFrom } from "@/flavors/ringdown/lib/harmonograph/push";
 
-/** A click's push, in figure units, and the most a drag may give. */
-const CLICK = 0.38;
-const MOST = 0.7;
+import { input } from "@/lib/scene/store";
 
 type Push = readonly [number, number];
 
@@ -30,19 +28,13 @@ export const probe: ProbeState = {
   },
 };
 
-const clamp = (v: number) => Math.max(-MOST, Math.min(MOST, v));
-
 export function bindProbe(host: HTMLElement): () => void {
   let start: { x: number; y: number; id: number } | null = null;
-  const inside = (e: PointerEvent, r: DOMRect) =>
-    e.clientX >= r.left &&
-    e.clientX <= r.right &&
-    e.clientY >= r.top &&
-    e.clientY <= r.bottom;
   const end = () => {
     start = null;
     window.removeEventListener("pointerup", up);
     window.removeEventListener("pointercancel", cancel);
+    window.removeEventListener("pointermove", move);
   };
   const down = (e: PointerEvent) => {
     if (e.button !== 0) return;
@@ -53,29 +45,26 @@ export function bindProbe(host: HTMLElement): () => void {
     // stage ends here and never leaves a gesture open for the next hover.
     window.addEventListener("pointerup", up, { passive: true });
     window.addEventListener("pointercancel", cancel, { passive: true });
+    window.addEventListener("pointermove", move, { passive: true });
   };
   function up(e: PointerEvent) {
     if (!start || e.pointerId !== start.id) return;
-    const r = host.getBoundingClientRect();
-    const dx = e.clientX - start.x;
-    const dy = e.clientY - start.y;
+    const from = start;
     end();
     input.movedAt = performance.now();
-    if (!r.width || !r.height) return;
-    // Let go off the instrument: the press is withdrawn, like a button's.
-    if (!inside(e, r)) return;
-    const scale = Math.min(r.width, r.height);
-    if (Math.hypot(dx, dy) > 6) {
-      probe.pending = [clamp((dx / scale) * 1.6), clamp((-dy / scale) * 1.6)];
-      return;
-    }
-    // A tap on touch is how a scroll is stopped or a page is read: only a
-    // drag pushes there, as the caption says.
-    if (e.pointerType === "touch") return;
-    const u = (e.clientX - r.left) / r.width - 0.5;
-    const v = (e.clientY - r.top) / r.height - 0.5;
-    const len = Math.hypot(u, v) || 1;
-    probe.pending = [(u / len) * CLICK, (-v / len) * CLICK];
+    // Let go off the instrument, or a tap on touch: no push (push.ts).
+    const push = pushFrom(
+      host.getBoundingClientRect(),
+      from,
+      e.clientX,
+      e.clientY,
+      e.pointerType
+    );
+    if (push) probe.pending = push;
+  }
+  function move(e: PointerEvent) {
+    // A move with no button down: the release was lost, end the gesture.
+    if (start && e.pointerId === start.id && e.buttons === 0) end();
   }
   function cancel() {
     end();

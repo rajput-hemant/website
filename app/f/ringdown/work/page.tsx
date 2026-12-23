@@ -117,7 +117,7 @@ export default async function WorkPage() {
                       <dd>
                         <ExternalLink
                           href={role.companyUrl}
-                          className="inline-flex min-h-11 items-center"
+                          className="inline-flex min-h-11 min-w-11 items-center"
                         >
                           {role.company}
                         </ExternalLink>

@@ -30,18 +30,23 @@ describe("the instrument's frame monitor", () => {
 
   it("steps the pixel ratio down before it gives up to the poster", () => {
     const m = createFrameMonitor(1.5);
-    const steps = feed(m, 12, 30);
+    const steps = feed(m, 8, 40);
     expect(steps).toEqual([
       { kind: "dpr", dpr: 1 },
       { kind: "dpr", dpr: 0.75 },
+      { kind: "dpr", dpr: 0.5 },
       { kind: "poster" },
     ]);
   });
 
   it("keeps a scene that is slow but still draws at the least ratio", () => {
     const m = createFrameMonitor(1);
-    const steps = feed(m, 24, 30);
-    expect(steps).toEqual([{ kind: "dpr", dpr: 0.75 }]);
+    const steps = feed(m, 15, 40);
+    expect(steps).toEqual([
+      { kind: "dpr", dpr: 0.75 },
+      { kind: "dpr", dpr: 0.5 },
+    ]);
+    expect(m.level()).toBe(0.5);
   });
 
   it("reads a long gap as the clock asleep, not a slow frame", () => {

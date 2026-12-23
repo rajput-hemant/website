@@ -249,6 +249,7 @@ export function Composer({
             tabIndex={-1}
             autoComplete="off"
             defaultValue=""
+            className="h-11"
           />
         </div>
         <FieldError id={ids.bodyError} message={bodyError} />

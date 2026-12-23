@@ -60,6 +60,55 @@ export default async function ProjectsPage() {
   const count = c.figures.length;
   const swings = c.figures.reduce((n, f) => n + f.swings, 0);
   const first = c.figures[0];
+  const catalogue = (
+    <section aria-labelledby="plates-heading" className="rd-catalogue">
+      <div className="rd-catalogue-head">
+        <h2 id="plates-heading" className="text-h2">
+          The plates, in catalogue order
+        </h2>
+        <p className="text-sm text-soft" data-print="hide">
+          Point at a plate to light its point and draw it on the instrument.
+        </p>
+      </div>
+      <ProjectList
+        projects={c.projects}
+        label="Plates"
+        className="rd-rows"
+        classNames={{
+          item: "rd-row",
+          link: "rd-row-link",
+          name: "rd-row-name",
+          tagline: "rd-row-tagline",
+          year: "rd-row-year",
+          status: "rd-row-status",
+        }}
+        statusLabel={(status) => STATUS_NAME[status] ?? status}
+        renderExtra={(_, i) => {
+          const f = c.figures[i];
+          if (!f) return null;
+          return (
+            <>
+              <span aria-hidden className="rd-row-plate">
+                Pl. {plateOf(i)}
+              </span>
+              <span aria-hidden className="rd-row-thumb rd-sheet">
+                <FigureDrawing
+                  index={i}
+                  className="absolute inset-[8%] block size-[84%]"
+                />
+              </span>
+              <span className="rd-row-numbers">
+                <FigureNumbers figure={f} />
+                {f.table ? (
+                  <span className="label">Three pendulums</span>
+                ) : null}
+              </span>
+            </>
+          );
+        }}
+      />
+    </section>
+  );
   return (
     <Page className="rd-index">
       <FigureDefs figures={c.figures} dial={count > 0 ? 0 : -1} />
@@ -78,99 +127,68 @@ export default async function ProjectsPage() {
       </header>
 
       {count > 0 ? (
-        <section aria-labelledby="space-heading" className="rd-space-section">
-          <h2 id="space-heading" className="sr-only">
-            The plates in parameter space
-          </h2>
+        <div className="rd-space-section">
           <div className="rd-space-main">
-            <div data-print="hide">
-              <SpaceConsole sources={c.sources} />
-            </div>
-            <section aria-labelledby="reading-heading" className="rd-key">
-              <h3 id="reading-heading" className="label">
-                Key to the plot
-              </h3>
-              <dl className="rd-key-list">
-                {READING.map((row) => (
-                  <div key={row.term} className="print-keep">
-                    <dt>{row.term}</dt>
-                    <dd>{row.reading}</dd>
-                  </div>
-                ))}
-              </dl>
+            <section aria-labelledby="space-heading">
+              <h2 id="space-heading" className="sr-only">
+                The plates in parameter space
+              </h2>
+              <div data-print="hide">
+                <SpaceConsole sources={c.sources} />
+              </div>
+              <section
+                aria-labelledby="reading-heading"
+                className="rd-key"
+                data-print="hide"
+              >
+                <h3 id="reading-heading" className="label">
+                  Key to the plot
+                </h3>
+                <dl className="rd-key-list">
+                  {READING.map((row) => (
+                    <div key={row.term}>
+                      <dt>{row.term}</dt>
+                      <dd>{row.reading}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </section>
             </section>
+            {catalogue}
           </div>
+          {/*
+           * The instrument pinned beside the dials, the key and the whole
+           * catalogue: a row pointed at is drawn where it can be seen.
+           */}
           <div className="rd-space-side" data-print="hide">
-            <Instrument
-              sources={c.sources}
-              figures={c.figures}
-              focus={-1}
-              route="projects"
-              idPrefix="index"
-              number={3}
-              shape="tall"
-              idle={
-                <DialLine
-                  start={`Plate I${first?.name ? `, ${first.name}` : ""}, where the dials start`}
-                />
-              }
-              className="rd-pinned lg:sticky lg:top-24"
-            />
-          </div>
-        </section>
-      ) : (
-        <p className="rd-index-head text-soft">
-          No plates yet: the plot is empty and the card is blank.
-        </p>
-      )}
-
-      <section aria-labelledby="plates-heading" className="rd-catalogue">
-        <div className="rd-catalogue-head">
-          <h2 id="plates-heading" className="text-h2">
-            The plates, in catalogue order
-          </h2>
-          <p className="text-sm text-soft" data-print="hide">
-            Point at a plate to light its point and draw it on the instrument.
-          </p>
-        </div>
-        <ProjectList
-          projects={c.projects}
-          label="Plates"
-          className="rd-rows"
-          classNames={{
-            item: "rd-row",
-            link: "rd-row-link",
-            name: "rd-row-name",
-            tagline: "rd-row-tagline",
-            year: "rd-row-year",
-            status: "rd-row-status",
-          }}
-          statusLabel={(status) => STATUS_NAME[status] ?? status}
-          renderExtra={(_, i) => {
-            const f = c.figures[i];
-            if (!f) return null;
-            return (
-              <>
-                <span aria-hidden className="rd-row-plate">
-                  Pl. {plateOf(i)}
-                </span>
-                <span aria-hidden className="rd-row-thumb rd-sheet">
-                  <FigureDrawing
-                    index={i}
-                    className="absolute inset-[8%] block size-[84%]"
+            <div className="rd-pinned relative lg:sticky lg:top-24">
+              {/* Stamped with the plate's number when the dials find it. */}
+              <span aria-hidden className="rd-find-stamp" />
+              <Instrument
+                sources={c.sources}
+                figures={c.figures}
+                focus={-1}
+                route="projects"
+                idPrefix="index"
+                number={3}
+                shape="tall"
+                idle={
+                  <DialLine
+                    start={`Plate I${first?.name ? `, ${first.name}` : ""}, where the dials start`}
                   />
-                </span>
-                <span className="rd-row-numbers">
-                  <FigureNumbers figure={f} />
-                  {f.table ? (
-                    <span className="label">Three pendulums</span>
-                  ) : null}
-                </span>
-              </>
-            );
-          }}
-        />
-      </section>
+                }
+              />
+            </div>
+          </div>
+        </div>
+      ) : (
+        <>
+          <p className="rd-index-head text-soft">
+            No plates yet: the plot is empty and the card is blank.
+          </p>
+          {catalogue}
+        </>
+      )}
     </Page>
   );
 }

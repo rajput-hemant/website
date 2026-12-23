@@ -40,6 +40,8 @@ const pct = (n: number) => `${(n * 100).toFixed(3)}%`;
 
 /** Plate rows and plot points light with the dials, outside React. */
 const ROW = "li[data-project]";
+/** The stamp over the instrument's card (projects page), set on a find. */
+const STAMP = ".rd-find-stamp";
 
 /**
  * The projects index's instrument: a plot of parameter space (ratio
@@ -111,6 +113,26 @@ export function SpaceConsole({
       row.toggleAttribute("data-found", i === near.index && isFound);
     }
   }, [near.index, isFound]);
+
+  // Ringing the find: the dials turned onto a plate stamp the instrument's
+  // card with its number (a CSS one-shot, so nothing runs after it lands).
+  const rung = touched && isFound && nearFigure !== null;
+  const stamp = rung && nearFigure ? `Pl. ${plateOf(nearFigure.index)}` : "";
+  React.useEffect(() => {
+    for (const el of document.querySelectorAll<HTMLElement>(STAMP)) {
+      el.textContent = stamp;
+      el.toggleAttribute("data-rung", stamp !== "");
+    }
+  }, [stamp]);
+  React.useEffect(
+    () => () => {
+      for (const el of document.querySelectorAll<HTMLElement>(STAMP)) {
+        el.textContent = "";
+        el.removeAttribute("data-rung");
+      }
+    },
+    []
+  );
 
   // A plate under the pointer or the keyboard in the list lights its point.
   React.useEffect(() => {
@@ -210,6 +232,7 @@ export function SpaceConsole({
       className={cn("rd-space", className)}
       style={cssVars({ "--u": pct(u), "--v": pct(v) })}
       data-found={isFound ? "" : undefined}
+      data-rung={rung ? "" : undefined}
     >
       <figure className="rd-plot-figure">
         {/* On a phone the upright axis title gives way to this caption. */}
@@ -314,7 +337,12 @@ export function SpaceConsole({
             >
               <use href={`#${DIAL_FIGURE_ID}`} className="rd-ink" />
             </svg>
-            <span aria-hidden className="rd-plate-number">
+            <span
+              key={stamp}
+              aria-hidden
+              className="rd-plate-number"
+              data-rung={rung ? "" : undefined}
+            >
               {isFound && nearFigure
                 ? `Pl. ${plateOf(nearFigure.index)}`
                 : "Set"}

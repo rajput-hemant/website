@@ -29,7 +29,7 @@ export function World() {
   return (
     <>
       <primitive object={world.root} />
-      <RingdownMonitor />
+      <RingdownMonitor held={world.pushing} />
     </>
   );
 }

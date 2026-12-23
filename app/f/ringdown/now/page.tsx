@@ -37,16 +37,28 @@ function YearTrace({ year, entries }: { year: string; entries: number }) {
   );
   const W = 400;
   const H = 40;
+  const d = oscillogram({ ...f, swings: 14 }, W, H, 24);
+  // Upright beside the entries from 768px; across, beside the year, on a
+  // phone and on paper, so the entries keep the full measure.
   return (
     <span aria-hidden className="rd-log-trace">
       <svg
         viewBox={`0 0 ${H} ${W}`}
         preserveAspectRatio="none"
         focusable="false"
+        className="rd-log-trace-up"
       >
         <g transform={`translate(${H} 0) rotate(90)`}>
-          <path d={oscillogram({ ...f, swings: 14 }, W, H, 24)} />
+          <path d={d} />
         </g>
+      </svg>
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        preserveAspectRatio="none"
+        focusable="false"
+        className="rd-log-trace-across"
+      >
+        <path d={d} />
       </svg>
     </span>
   );
@@ -126,7 +138,11 @@ export default async function NowPage() {
             <h2 id="log-heading" className="rd-now-h2">
               The swing record
             </h2>
-            <nav aria-label="Years" className="flex flex-wrap gap-x-5">
+            <nav
+              aria-label="Years"
+              data-print="hide"
+              className="flex flex-wrap gap-x-5"
+            >
               {years.map((year) => (
                 <a
                   key={year.year}

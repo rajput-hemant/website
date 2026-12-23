@@ -1,3 +1,4 @@
+import { defaultPrefs, PREFS_KEY } from "@/flavors/ringdown/lib/prefs";
 import { expect, test } from "@playwright/test";
 
 import { projects } from "@/content/fallback";
@@ -323,6 +324,93 @@ test.describe("Ringdown: gestures that end where they should", () => {
       })
     );
     for (const w of widths) expect(w).toBeGreaterThan(0.45);
+    const pdf = await page.pdf({ format: "A4" });
+    const pages = pdf.toString("latin1").match(/\/Type\s*\/Page[^s]/g) ?? [];
+    expect(pages.length).toBeLessThanOrEqual(2);
+  });
+
+  test("the instrument stays beside the rows it draws, and rings a find", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "pinned from 1024px");
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await gotoSettled(page, "/projects");
+    const row = page.locator(".rd-row").nth(1);
+    await row.scrollIntoViewIfNeeded();
+    await row.hover();
+    const stage = page.locator(".rd-space-side [data-scene-slot]");
+    const box = await stage.boundingBox();
+    expect(box).not.toBeNull();
+    if (box) {
+      expect(box.y).toBeGreaterThanOrEqual(0);
+      expect(box.y + box.height).toBeLessThanOrEqual(900);
+    }
+    await expect(
+      page.locator(".rd-instrument .rd-on-table").filter({ visible: true })
+    ).toContainText("Plate II");
+    await page.mouse.move(2, 2);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    const stamp = page.locator(".rd-find-stamp");
+    await expect(stamp).toBeHidden();
+    const third = await page.locator(".rd-point").nth(2).boundingBox();
+    expect(third).not.toBeNull();
+    if (third) {
+      await page.mouse.click(
+        third.x + third.width / 2,
+        third.y + third.height / 2
+      );
+    }
+    await expect(stamp).toBeVisible();
+    await expect(stamp).toHaveText("Pl. III");
+  });
+
+  test("without the live scene the poster still takes a push", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "a click pushes; on touch only a drag does");
+    await page.addInitScript(
+      ({ key, prefs }) => localStorage.setItem(key, prefs),
+      {
+        key: PREFS_KEY,
+        prefs: JSON.stringify({ ...defaultPrefs, scene: "off" }),
+      }
+    );
+    await gotoSettled(page, "/");
+    await expect(page.locator("canvas")).toHaveCount(0);
+    await expect(page.locator(".rd-live-hint").first()).toBeVisible();
+    const stage = page.locator("[data-scene-slot]").first();
+    await expect(stage).toHaveCSS("user-select", "none");
+    await expect(stage).not.toHaveAttribute("data-pushed");
+    const box = await stage.boundingBox();
+    expect(box).not.toBeNull();
+    if (box) {
+      await page.mouse.click(box.x + box.width * 0.75, box.y + box.height / 2);
+    }
+    await expect(stage).toHaveAttribute("data-pushed", "");
+    await expect(
+      page.locator(".rd-push-ink").filter({ visible: true }).first()
+    ).toHaveAttribute("d", /^M/);
+  });
+
+  test("Now prints its record at full measure, without the year links", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "print does not depend on the device");
+    await gotoSettled(page, "/now");
+    await page.emulateMedia({ media: "print" });
+    await expect(page.getByRole("navigation", { name: "Years" })).toBeHidden();
+    const share = await page
+      .locator(".rd-log-text")
+      .first()
+      .evaluate(
+        (text) =>
+          text.getBoundingClientRect().width /
+          (text.closest(".rd-log")?.clientWidth ?? 1)
+      );
+    expect(share).toBeGreaterThan(0.5);
     const pdf = await page.pdf({ format: "A4" });
     const pages = pdf.toString("latin1").match(/\/Type\s*\/Page[^s]/g) ?? [];
     expect(pages.length).toBeLessThanOrEqual(2);

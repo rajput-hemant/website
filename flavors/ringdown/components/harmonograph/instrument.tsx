@@ -23,6 +23,7 @@ import { FigureNumbers } from "./figure-caption";
 import { FigureHover } from "./figure-hover";
 import { NudgeButton } from "./nudge-button";
 import { PosterPen } from "./poster-pen";
+import { PosterPush } from "./poster-push";
 
 const pct = (n: number) => `${(n * 100).toFixed(2)}%`;
 
@@ -93,6 +94,8 @@ export function InstrumentStage({
 }) {
   const line = intro ? trace(intro) : null;
   const introPath = line ? figurePath(line) : undefined;
+  // Scroll holds the pen where the figure is revealed: no push there.
+  const push = reveal === undefined;
   return (
     <div
       data-scene-slot
@@ -100,6 +103,7 @@ export function InstrumentStage({
       data-scene-route={route}
       data-scene-board={encodeBoard(sources, focus)}
       data-stage={shape}
+      data-push={push ? "" : undefined}
       className={cn(
         "rd-stage relative aspect-[4/5] w-full overflow-hidden",
         shape === "auto" && "md:aspect-[2/1]",
@@ -120,6 +124,7 @@ export function InstrumentStage({
             dial={dial}
             reveal={reveal}
             intro={introPath}
+            push={push}
             className="max-md:hidden"
           />
         ) : null}
@@ -131,12 +136,14 @@ export function InstrumentStage({
           dial={dial}
           reveal={reveal}
           intro={introPath}
+          push={push}
           className={shape === "auto" ? "md:hidden" : undefined}
         />
       </div>
       {intro && line ? (
         <PosterPen swings={intro.swings} arc={arcProfile(line)} />
       ) : null}
+      {push ? <PosterPush /> : null}
       <LazySceneLoader route={route} />
       <FigureHover />
       {parts ? (

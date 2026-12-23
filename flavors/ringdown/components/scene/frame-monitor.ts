@@ -6,8 +6,10 @@
  * scene mounts or wakes (shader compiles and the first upload land there),
  * and any gap long enough to be the clock asleep. Over each window of
  * frames it takes the mean rate; two slow windows in a row step the pixel
- * ratio down (1.5, 1, 0.75) before it gives up, and only a scene still
- * below `floor` at the least ratio goes to the poster.
+ * ratio down (1.5, 1, 0.75, 0.5) before it gives up, and only a scene
+ * still below `floor` at the least ratio goes to the poster. A software GL
+ * under load at a desktop width holds the instrument at 0.5 where it lost
+ * it at 0.75.
  */
 export type MonitorStep = { kind: "dpr"; dpr: number } | { kind: "poster" };
 
@@ -27,9 +29,9 @@ export type FrameMonitorOptions = {
 };
 
 export const MONITOR: FrameMonitorOptions = {
-  ratios: [1.5, 1, 0.75],
+  ratios: [1.5, 1, 0.75, 0.5],
   slow: 30,
-  floor: 18,
+  floor: 12,
   grace: 1,
   window: 1,
   gap: 0.25,

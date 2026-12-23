@@ -8,8 +8,8 @@ let turn = 0;
 /**
  * The keyboard's way to set the pendulums swinging: each press pushes the
  * pen's two pendulums a different way round, and a new figure is drawn in
- * violet over the old one until the swing dies. Shown only while the live
- * instrument is on the page (the CSS hides it otherwise).
+ * violet over the old one until the swing dies, by the live instrument or,
+ * without it, on the poster (poster-push.tsx). Hidden with motion off.
  */
 export function NudgeButton({ className }: { className?: string }) {
   return (
