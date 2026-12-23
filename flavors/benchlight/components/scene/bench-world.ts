@@ -23,7 +23,6 @@ import { signFor, type Sign } from "@/flavors/benchlight/lib/neon/sign";
 import { FACE, tubeMesh } from "@/flavors/benchlight/lib/neon/tube";
 import { fovOf, paperOf, viewOf } from "@/flavors/benchlight/lib/neon/view";
 import {
-  AdditiveBlending,
   BufferAttribute,
   BufferGeometry,
   CanvasTexture,
@@ -53,7 +52,6 @@ import { sceneStore } from "@/lib/scene/store";
 import {
   BENCH_FRAGMENT,
   BENCH_VERTEX,
-  HALO_FRAGMENT,
   TUBE_FRAGMENT,
   TUBE_VERTEX,
 } from "./bench-shaders";
@@ -170,10 +168,8 @@ export function createBenchWorld() {
   let built: {
     bench: ShaderMaterial;
     tube: ShaderMaterial;
-    halo: ShaderMaterial;
     benchMesh: Mesh;
     tubeMesh: Mesh;
-    haloMesh: Mesh;
     paper: ReturnType<typeof textureOf>;
     glow: ReturnType<typeof textureOf>;
     /** The same meshes once more, to compile and draw once before showing. */
@@ -271,6 +267,7 @@ export function createBenchWorld() {
   const roomC = new Color();
   const batten = new Color();
   const lampColour = new Color();
+  const rim = new Color();
   const scratch = new Color();
   const paperTone = {
     paper: "#ebe6da",
@@ -312,6 +309,8 @@ export function createBenchWorld() {
       uShadow: { value: 0.3 },
       uShadowShift: { value: new Vector2() },
       uBend: { value: new Vector3(-1e4, 1e4, 1e4) },
+      uHalo: { value: 0 },
+      uHaloZ: { value: FACE + 0.06 },
     };
     const bench = new ShaderMaterial({
       uniforms: shared,
@@ -335,49 +334,27 @@ export function createBenchWorld() {
         uBatten: { value: batten },
         uGain: { value: 1 },
         uPaint: { value: 1 },
+        uDay: { value: 0 },
+        uRim: { value: rim },
       },
       vertexShader: TUBE_VERTEX,
       fragmentShader: TUBE_FRAGMENT,
     });
-    const halo = new ShaderMaterial({
-      uniforms: {
-        uGlow: shared.uGlow ?? { value: glow },
-        uSheet: shared.uSheet ?? { value: new Vector4() },
-        uLitA: { value: litA },
-        uLitB: { value: litB },
-        uHalo: { value: 0 },
-        uBend: shared.uBend ?? { value: new Vector3(-1e4, 1e4, 1e4) },
-      },
-      vertexShader: BENCH_VERTEX,
-      fragmentShader: HALO_FRAGMENT,
-      transparent: true,
-      depthWrite: false,
-      blending: AdditiveBlending,
-    });
     const benchMesh = new Mesh(plane, bench);
     const tubeMeshObj = new Mesh(new BufferGeometry(), tube);
-    const haloMesh = new Mesh(plane, halo);
-    for (const m of [benchMesh, tubeMeshObj, haloMesh]) {
+    for (const m of [benchMesh, tubeMeshObj]) {
       m.frustumCulled = false;
       root.add(m);
     }
-    haloMesh.renderOrder = 2;
     const warmScene = new Scene();
-    for (const [g, m] of [
-      [plane, bench],
-      [plane, halo],
-    ] satisfies [PlaneGeometry, ShaderMaterial][]) {
-      const mesh = new Mesh(g, m);
-      mesh.frustumCulled = false;
-      warmScene.add(mesh);
-    }
+    const warmBench = new Mesh(plane, bench);
+    warmBench.frustumCulled = false;
+    warmScene.add(warmBench);
     built = {
       bench,
       tube,
-      halo,
       benchMesh,
       tubeMesh: tubeMeshObj,
-      haloMesh,
       paper,
       glow,
       warmScene,
@@ -391,11 +368,10 @@ export function createBenchWorld() {
     const b = built;
     b.bench.dispose();
     b.tube.dispose();
-    b.halo.dispose();
     b.paper.dispose();
     b.glow.dispose();
     b.warmTarget.dispose();
-    for (const m of [b.benchMesh, b.tubeMesh, b.haloMesh]) m.removeFromParent();
+    for (const m of [b.benchMesh, b.tubeMesh]) m.removeFromParent();
     b.warmScene.clear();
     built = null;
     geometry?.dispose();
@@ -445,11 +421,13 @@ export function createBenchWorld() {
       roomC.setRGB(0.012, 0.014, 0.02);
       batten.setRGB(0.05, 0.06, 0.08);
       lampColour.setRGB(0.95, 0.7, 0.45);
+      rim.setRGB(0.05, 0.056, 0.068);
     } else {
       ambient.setRGB(0.96, 0.95, 0.93);
       roomC.setRGB(0.55, 0.58, 0.62);
       batten.setRGB(2.4, 2.45, 2.5);
       lampColour.setRGB(0.42, 0.32, 0.2);
+      rim.setRGB(0, 0, 0);
     }
     fitted = "";
     kick();
@@ -615,12 +593,6 @@ export function createBenchWorld() {
       0
     );
     b.benchMesh.scale.set(sw * 4, sh * 4, 1);
-    b.haloMesh.position.set(
-      (sheet.x0 + sheet.x1) / 2,
-      (sheet.y0 + sheet.y1) / 2,
-      FACE + 0.06
-    );
-    b.haloMesh.scale.set(sw, sh, 1);
     const paper = paperCanvas.current;
     if (paper) {
       const w = Math.min(PAPER_MAX[tierNow], 2048 * Math.min(1, sw / sh));
@@ -898,8 +870,14 @@ export function createBenchWorld() {
       lampW * (night ? 0.75 : 0.35)
     );
     setU(b.bench.uniforms, "uShadow", night ? 0.1 : 0.24);
-    setU(b.halo.uniforms, "uHalo", night ? 0.6 : 0.35);
+    // The halo, drawn by the bench and the glass themselves, while lit.
+    setU(
+      b.bench.uniforms,
+      "uHalo",
+      levelA + levelB > 0.001 ? (night ? 0.6 : 0.45) : 0
+    );
     setU(u, "uGain", night ? 1 : 0.62);
+    setU(u, "uDay", night ? 0 : 1);
     setU(
       u,
       "uPaint",
@@ -916,7 +894,6 @@ export function createBenchWorld() {
       bendX1,
       board.bend ? bendX0 + (bendX1 - bendX0) * bendShown : 1e4
     );
-    b.haloMesh.visible = levelA + levelB > 0.001;
 
     const moving =
       phase === "striking" ||

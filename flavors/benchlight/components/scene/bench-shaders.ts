@@ -24,6 +24,9 @@ uniform float uShadow;
 uniform vec2 uShadowShift;
 /** The bend so far: the glass is laid from x = uBend.x to the front uBend.z. */
 uniform vec3 uBend;
+/** The halo's strength (0 while the sign is cold) and its plane's height. */
+uniform float uHalo;
+uniform float uHaloZ;
 
 /** 1 where the glass is laid, falling to 0 past the burner's front. */
 float laid(float x) {
@@ -69,6 +72,29 @@ vec3 lightAt(vec2 xy) {
   return light;
 }
 
+/**
+ * The halo over a lit sign: the glow map seen on a plane just above the
+ * glass, as the eye finds it through this point. Drawn here rather than as
+ * a pass of its own, so a strike costs no more pixels than the cold bench.
+ */
+vec3 haloAt(vec3 p) {
+  if (uHalo <= 0.0 || p.z > uHaloZ) return vec3(0.0);
+  float t = (uHaloZ - p.z) / max(cameraPosition.z - p.z, 1e-3);
+  vec2 xy = p.xy + (cameraPosition.xy - p.xy) * t;
+  vec2 uv = sheetUv(xy);
+  vec4 g = texture2D(uGlow, clamp(uv, 0.0, 1.0)) * onSheet(uv) * laid(xy.x);
+  vec3 hue = (uLitA * g.r + uLitB * g.g) / max(g.r + g.g, 0.02);
+  return hue * (g.b * 1.6 + (g.r + g.g) * 0.35) * uHalo;
+}
+
+/** Adds the halo as light added on screen: in the screen's encoding. */
+vec3 withHalo(vec3 col, vec3 halo) {
+  if (uHalo <= 0.0) return col;
+  vec3 s = min(sRGBTransferOETF(vec4(max(col, 0.0), 1.0)).rgb, 1.0);
+  s += sRGBTransferOETF(vec4(halo, 1.0)).rgb;
+  return sRGBTransferEOTF(vec4(min(s, 1.0), 1.0)).rgb;
+}
+
 /** What the bench is: brushed steel, and the pattern's paper on it. */
 vec3 albedoAt(vec2 xy) {
   vec2 uv = sheetUv(xy);
@@ -103,7 +129,7 @@ ${VARYINGS}
 ${BENCH}
 void main() {
   vec3 col = albedoAt(vPos.xy) * lightAt(vPos.xy);
-  gl_FragColor = vec4(col, 1.0);
+  gl_FragColor = vec4(withHalo(col, haloAt(vPos)), 1.0);
   #include <colorspace_fragment>
 }
 `;
@@ -154,6 +180,20 @@ uniform vec3 uBatten;
 uniform float uGain;
 /** The blockout drawn lighter on a small stage, as a draughtsman draws it. */
 uniform float uPaint;
+/** 1 by day: lit glass is toned so its letters keep their colour. */
+uniform float uDay;
+/** The room's light caught on the glass's edges at night, so a cold sign reads. */
+uniform vec3 uRim;
+
+/**
+ * Light compressed by its brightest channel, the hue kept: a lit tube by
+ * day reads as coloured glass, not as a white burn-out.
+ */
+vec3 toned(vec3 c) {
+  float m = max(c.r, max(c.g, c.b));
+  if (m <= 0.72) return c;
+  return c * (0.72 + 0.28 * (1.0 - exp(-(m - 0.72) / 0.28))) / m;
+}
 
 vec3 room(vec3 r) {
   float up = smoothstep(-0.1, 0.4, r.z);
@@ -184,10 +224,12 @@ void main() {
   float level = mix(uLevel.x, uLevel.y, vFill) * uGain;
   float hue = mix(uHue.x, uHue.y, vFill);
   vec3 lit = mix(uLilac, mix(uLit0, uLit1, vFill), hue);
-  vec3 core = mix(uCore0, uCore1, vFill);
+  // By day the core is the gas's own colour: the energy goes to the halo.
+  vec3 core = mix(mix(uCore0, uCore1, vFill), lit, uDay * 0.85);
   vec3 cold = mix(uCold0, uCold1, vFill);
   float coat = mix(uCoat.x, uCoat.y, vFill);
   vec3 light = lightAt(vPos.xy);
+  float edge = pow(1.0 - ndv, 2.0);
 
   vec3 col;
   if (vKind < 0.5) {
@@ -198,21 +240,28 @@ void main() {
     vec3 behind = albedoAt(hit) * lightAt(hit);
     float across = sqrt(max(0.0, 1.0 - ndv * ndv));
     vec3 tint = mix(vec3(1.0), cold, 0.55);
-    col = behind * tint * mix(1.0, 0.5, smoothstep(0.5, 1.0, across));
-    col = mix(col, cold * light * 0.92, coat * 0.88);
+    // Lit by day, the gas outshines the paper seen through it.
+    float through0 = 1.0 - 0.85 * min(level, 1.0) * uDay;
+    col = behind * tint * mix(1.0, 0.5, smoothstep(0.5, 1.0, across)) * through0;
+    col = mix(col, cold * (light * 0.92 + uRim * 1.6), coat * 0.88);
+    // A cold tube at night: the room's light along its walls.
+    col += (uRim * (0.35 + 2.2 * edge) + cold * uRim * 0.8) * (1.0 - min(level, 1.0));
     float column = 1.0 - smoothstep(0.28, 0.82, across);
     float profile = mix(column, 0.8 + 0.2 * (1.0 - across), coat);
     col += lit * level * (0.28 + 1.7 * profile);
     col += core * level * pow(column, 3.0) * (1.0 - coat) * 1.1;
     col = mix(col, env, fres) + spec + lit * level * fres * 0.4;
+    col = mix(col, toned(col), uDay);
   } else if (vKind < 1.5) {
     // Blockout: satin black paint on the glass.
     col = vec3(0.018) * light + env * fres * 0.5 + spec * 0.35;
+    col += uRim * (0.25 + 1.6 * edge);
     col = mix(albedoAt(vPos.xy) * light, col, uPaint);
   } else if (vKind < 2.5) {
     // The electrode's housing: frosted glass over its shell.
     col = vec3(0.32, 0.33, 0.34) * light * (0.6 + 0.4 * ndv);
     col = mix(col, env, fres * 0.8) + spec * 0.6 + lit * level * 0.05;
+    col += uRim * (1.0 + edge);
   } else {
     col = vec3(0.62, 0.36, 0.2) * light * (0.4 + 0.6 * ndv) + spec * 0.5;
   }
@@ -220,27 +269,9 @@ void main() {
   float front = uBend.z - vPos.x;
   float heat = exp(-front * front / 0.012) * step(uBend.z, uBend.y - 0.02);
   col += vec3(1.0, 0.42, 0.1) * heat * 2.2;
-  gl_FragColor = vec4(col, 1.0);
-  #include <colorspace_fragment>
-}
-`;
-
-/** The halo over a lit sign: its glow map added once more, softly. */
-export const HALO_FRAGMENT = /* glsl */ `
-${VARYINGS}
-uniform sampler2D uGlow;
-uniform vec4 uSheet;
-uniform vec3 uLitA;
-uniform vec3 uLitB;
-uniform float uHalo;
-uniform vec3 uBend;
-void main() {
-  vec2 uv = (vPos.xy - uSheet.xy) / (uSheet.zw - uSheet.xy);
-  vec4 g = texture2D(uGlow, clamp(uv, 0.0, 1.0));
-  g *= 1.0 - smoothstep(uBend.z - 0.12, uBend.z + 0.12, vPos.x);
-  vec3 hue = (uLitA * g.r + uLitB * g.g) / max(g.r + g.g, 0.02);
-  vec3 col = hue * (g.b * 1.6 + (g.r + g.g) * 0.35) * uHalo;
-  gl_FragColor = vec4(col, 1.0);
+  // By day the halo lies on the paper round the glass, not over the gas,
+  // where adding it on screen would clip the letters to white.
+  gl_FragColor = vec4(withHalo(col, haloAt(vPos) * (1.0 - 0.85 * uDay)), 1.0);
   #include <colorspace_fragment>
 }
 `;

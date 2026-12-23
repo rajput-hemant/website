@@ -1,8 +1,7 @@
 import * as React from "react";
 import { useFrame } from "@react-three/fiber";
 
-import { SceneMonitor } from "@/components/semantic/scene/scene-monitor";
-
+import { BenchMonitor } from "./bench-monitor";
 import { createBenchWorld } from "./bench-world";
 
 /**
@@ -28,7 +27,7 @@ export function World() {
   return (
     <>
       <primitive object={world.root} />
-      <SceneMonitor />
+      <BenchMonitor />
     </>
   );
 }

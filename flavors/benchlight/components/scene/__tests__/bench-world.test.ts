@@ -156,8 +156,8 @@ describe("the bench world", () => {
       warm: false,
       vertices: 0,
     });
-    // The bench, the tube and the halo; the paper and the light map; the sign's geometry.
-    expect(materials.mock.calls.length).toBeGreaterThanOrEqual(3);
+    // The bench and the tube (the halo is theirs); the paper and the light map; the sign's geometry.
+    expect(materials.mock.calls.length).toBeGreaterThanOrEqual(2);
     expect(textures.mock.calls.length).toBeGreaterThanOrEqual(2);
     expect(geometries.mock.calls.length).toBeGreaterThanOrEqual(1);
     expect(targets).toHaveBeenCalled();

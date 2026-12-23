@@ -44,6 +44,7 @@ function fire(
       button: 0,
       pointerId: id,
       pointerType,
+      bubbles: true,
     })
   );
 }
@@ -111,12 +112,53 @@ describe("the hand lamp and the stage's switch", () => {
     expect(power()).toBe("auto");
   });
 
+  it("throws nothing on a press let go off the stage", () => {
+    fire("pointerdown", 100, 50);
+    // Released over the page, outside the stage: the window hears it.
+    window.dispatchEvent(
+      new PointerEvent("pointerup", {
+        clientX: 100,
+        clientY: 104,
+        button: 0,
+        pointerId: 1,
+        pointerType: "mouse",
+      })
+    );
+    fire("pointerup", 100, 50);
+    expect(power()).toBe("auto");
+  });
+
+  it("ends a press let go far off the stage, so the next one is its own", () => {
+    fire("pointerdown", 100, 50);
+    window.dispatchEvent(
+      new PointerEvent("pointerup", {
+        clientX: 600,
+        clientY: 400,
+        button: 0,
+        pointerId: 1,
+        pointerType: "mouse",
+      })
+    );
+    expect(power()).toBe("auto");
+    fire("pointerdown", 100, 50);
+    fire("pointerup", 100, 50);
+    expect(power()).toBe("on");
+  });
+
+  it("keeps the stage's drawing from being dragged or selected", () => {
+    expect(host.style.userSelect).toBe("none");
+    const e = new Event("dragstart", { cancelable: true });
+    host.dispatchEvent(e);
+    expect(e.defaultPrevented).toBe(true);
+  });
+
   it("lets go of the stage when unbound", () => {
     fire("pointermove", 150, 25);
     unbind();
     unbind = () => {};
     expect(lamp.inside).toBe(false);
     expect(host.style.touchAction).toBe("");
+    expect(host.style.userSelect).toBe("");
     fire("pointerdown", 100, 50);
     fire("pointerup", 100, 50);
     expect(power()).toBe("auto");
