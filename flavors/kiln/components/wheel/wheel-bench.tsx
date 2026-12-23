@@ -6,14 +6,14 @@ import { Stage } from "@/flavors/kiln/components/vessel/stage";
 import { cn, cssVars } from "@/flavors/kiln/lib/utils";
 import type { GlazeId } from "@/flavors/kiln/lib/vessel/glaze";
 
-import { TestTileArt } from "./test-tile";
-
 export type BenchTile = {
   material: string;
   parts: number;
   glaze: GlazeId;
   glazeName: string;
   quotes: string[];
+  /** The tile drawn on the server (TestTileArt), so it ships as markup. */
+  art: React.ReactNode;
 };
 
 export type CutFigures = {
@@ -34,14 +34,14 @@ export function WheelBench({
   board,
   name,
   ownGlaze,
-  ownGlazeId,
+  ownArt,
   tiles,
   figures,
 }: {
   board: string;
   name: string;
   ownGlaze: string;
-  ownGlazeId: GlazeId;
+  ownArt: React.ReactNode;
   tiles: readonly BenchTile[];
   figures: CutFigures;
 }) {
@@ -140,7 +140,7 @@ export function WheelBench({
               onChange={() => setChosen(-1)}
               className="sr-only"
             />
-            <TestTileArt glaze={ownGlazeId} seed={0} className="tile-art" />
+            {ownArt}
             <span className="tile-name">Its own glaze</span>
             <span className="tile-parts">{ownGlaze}</span>
           </label>
@@ -153,11 +153,7 @@ export function WheelBench({
                 onChange={() => setChosen(i)}
                 className="sr-only"
               />
-              <TestTileArt
-                glaze={t.glaze}
-                seed={i * 7 + 3}
-                className="tile-art"
-              />
+              {t.art}
               <span className="tile-name">{t.material}</span>
               <span className="tile-parts">
                 {t.parts} <span className="sr-only">parts of 100</span>

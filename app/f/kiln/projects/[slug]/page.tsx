@@ -7,6 +7,7 @@ import { Shelf } from "@/flavors/kiln/components/catalogue/shelf";
 import { Page } from "@/flavors/kiln/components/site/page";
 import { buttonClass } from "@/flavors/kiln/components/ui/button";
 import { RichText } from "@/flavors/kiln/components/ui/rich-text";
+import { TestTileArt } from "@/flavors/kiln/components/wheel/test-tile";
 import { WheelBench } from "@/flavors/kiln/components/wheel/wheel-bench";
 import {
   catalogue,
@@ -52,9 +53,13 @@ export default async function ProjectPage({ params }: Props) {
   const prev = pieces[index - 1];
   const next = pieces[index + 1];
   const section = throwSection(piece.params);
-  const tiles = testTiles(piece.recipe, sections).map((tile) => ({
+  // The tiles are drawn here, on the server, so their art ships as markup.
+  const tiles = testTiles(piece.recipe, sections).map((tile, i) => ({
     ...tile,
     glazeName: glazes[tile.glaze].name,
+    art: (
+      <TestTileArt glaze={tile.glaze} seed={i * 7 + 3} className="tile-art" />
+    ),
   }));
 
   const links = [
@@ -123,7 +128,13 @@ export default async function ProjectPage({ params }: Props) {
               board={piece.board}
               name={project.name}
               ownGlaze={piece.glaze}
-              ownGlazeId={piece.params.glaze}
+              ownArt={
+                <TestTileArt
+                  glaze={piece.params.glaze}
+                  seed={0}
+                  className="tile-art"
+                />
+              }
               tiles={tiles}
               figures={cutReading(section, piece.params.wall)}
             />
