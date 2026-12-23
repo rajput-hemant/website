@@ -1,6 +1,11 @@
 import * as React from "react";
 import { sideOf, type Material } from "@/flavors/enfilade/lib/gallery";
-import { silhouette, workHeight } from "@/flavors/enfilade/lib/scene/forms";
+import {
+  pieceDepth,
+  silhouette,
+  workHeight,
+  workTurn,
+} from "@/flavors/enfilade/lib/scene/forms";
 import {
   bayCentre,
   copyEye,
@@ -174,9 +179,9 @@ function architecture(bays: number) {
 /** One work's pieces, extruded from the same silhouettes the plates draw. */
 function workGeometry(form: Parameters<typeof silhouette>[0], height: number) {
   const h = workHeight(height);
-  const depth = form === "slab" || form === "fold" ? 0.12 : 0.18;
   const pieces: BufferGeometry[] = [];
   for (const shape of silhouette(form, h)) {
+    const depth = pieceDepth(form, shape);
     if (shape.kind === "disc") {
       if (shape.hole !== undefined) {
         const tube = (shape.r - shape.hole) / 2;
@@ -481,7 +486,7 @@ function createGallery(onDriven: (driven: boolean) => void) {
       const group = new Group();
       group.position.set(x, ph, z);
       // Turned a little toward the visitor's side of the bay.
-      group.rotation.y = side * -0.55;
+      group.rotation.y = workTurn(side);
       if (work.material === "frame") {
         const edges = new EdgesGeometry(geometry, 28);
         disposables.push(edges);

@@ -136,8 +136,8 @@ export function vantage(station: Station): Vantage {
     case "entrance":
       return {
         position: [0.35, EYE, HALL.bay / 2 + 1.2],
-        target: [-7, 1.32, -40],
-        fov: 40,
+        target: [-7.8, 1.34, -40],
+        fov: 36,
       };
     case "work": {
       const { x, z } = plinthAt(station.n, station.side);

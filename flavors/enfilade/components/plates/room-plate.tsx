@@ -1,6 +1,15 @@
 import * as React from "react";
-import { sideOf, type Material } from "@/flavors/enfilade/lib/gallery";
-import { silhouette, workHeight } from "@/flavors/enfilade/lib/scene/forms";
+import {
+  sideOf,
+  type Material,
+  type Side,
+} from "@/flavors/enfilade/lib/gallery";
+import {
+  pieceDepth,
+  silhouette,
+  workHeight,
+  workTurn,
+} from "@/flavors/enfilade/lib/scene/forms";
 import {
   bayCentre,
   HALL,
@@ -17,19 +26,32 @@ import {
 
 const W = HALL.width / 2;
 
-const materialClass: Record<Material, string> = {
-  bronze: "fill-scene-bronze",
-  plaster: "fill-scene-plaster",
-  basalt: "fill-scene-basalt",
-  frame: "fill-none stroke-scene-frame",
+/*
+ * How each material takes the light on paper, as the 3D room's materials
+ * do: bronze is metal and throws back the warm spot, plaster is matte and
+ * pale, basalt drinks the light, the wire frame is edges only. A face's
+ * colour is its material, warmed by the spot and dimmed toward the umbra
+ * by how far it turns from the light.
+ */
+const warmth: Record<Material, number> = {
+  bronze: 70,
+  plaster: 38,
+  basalt: 22,
+  frame: 0,
 };
 
-const strokeClass: Record<Material, string> = {
-  bronze: "stroke-scene-bronze",
-  plaster: "stroke-scene-plaster",
-  basalt: "stroke-scene-basalt",
-  frame: "stroke-scene-frame",
-};
+function lit(material: Material, light: number) {
+  const keep = Math.round(22 + light * 78);
+  const warm = Math.round(light * warmth[material]);
+  return `color-mix(in srgb, color-mix(in srgb, var(--color-scene-${material}) ${100 - warm}%, var(--color-scene-spot)) ${keep}%, var(--color-scene-umbra))`;
+}
+
+const sub3 = (a: Vec3, b: Vec3): Vec3 => [
+  a[0] - b[0],
+  a[1] - b[1],
+  a[2] - b[2],
+];
+const dot3 = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 
 const quad = (
   x0: number,
@@ -103,7 +125,7 @@ function Work({
   n: number;
   work: PlanWork;
   lit: boolean;
-  ids: { beam: string; pool: string; shadow: string };
+  ids: { beam: string; pool: string; shadow: string; orb: string };
   camera: Vec3;
   /** Off in the plan, where a beam seen from above is only a wedge. */
   beam: boolean;
@@ -175,52 +197,16 @@ function Work({
         points={quad(x - half, ph, z - half, x + half, ph, z + half, "y")}
         className="fill-scene-plinth"
       />
-      {onPlate
-        ? silhouette(work.form, h).map((shape, i) => {
-            const at = (sx: number, sy: number) =>
-              `${(anchor[0] + sx * k).toFixed(1)},${(anchor[1] - sy * k).toFixed(1)}`;
-            const cls = materialClass[work.material];
-            const stroke =
-              work.material === "frame"
-                ? { strokeWidth: Math.max(1, k * 0.025) }
-                : {};
-            if (shape.kind === "disc") {
-              const cx = anchor[0] + shape.cx * k;
-              const cy = anchor[1] - shape.cy * k;
-              if (shape.hole !== undefined) {
-                const band = shape.r - shape.hole;
-                return (
-                  <circle
-                    key={i}
-                    cx={cx}
-                    cy={cy}
-                    r={(shape.r - band / 2) * k}
-                    className={`fill-none ${strokeClass[work.material]}`}
-                    strokeWidth={band * k}
-                  />
-                );
-              }
-              return (
-                <circle
-                  key={i}
-                  cx={cx}
-                  cy={cy}
-                  r={shape.r * k}
-                  className={cls}
-                  {...stroke}
-                />
-              );
-            }
-            return (
-              <polygon
-                key={i}
-                points={shape.points.map(([sx, sy]) => at(sx, sy)).join(" ")}
-                className={cls}
-                {...stroke}
-              />
-            );
-          })
-        : null}
+      {onPlate ? (
+        <WorkBody
+          p={p}
+          work={work}
+          at={top}
+          side={side}
+          camera={camera}
+          id={ids.orb}
+        />
+      ) : null}
       <Poly
         p={p}
         points={quad(
@@ -281,7 +267,10 @@ export function RoomPlate({
     pool: `${id}-pool`,
     shadow: `${id}-shadow`,
     depth: `${id}-depth`,
+    orb: `${id}-orb`,
+    vignette: `${id}-vignette`,
   };
+  const materials = [...new Set(works.map((work) => work.material))];
   const door = HALL.door.width / 2;
   const doorTop = Math.min(HALL.door.height, wallTop);
 
@@ -368,6 +357,31 @@ export function RoomPlate({
           />
           <stop offset="1" style={{ stopColor: "var(--color-scene-floor)" }} />
         </linearGradient>
+        {/* The house lights down: the room falls away from the lit works. */}
+        <radialGradient id={ids.vignette} cx="0.55" cy="0.55" r="0.75">
+          <stop
+            offset="0.35"
+            style={{ stopColor: "var(--color-scene-vignette)" }}
+            stopOpacity="0"
+          />
+          <stop
+            offset="1"
+            style={{ stopColor: "var(--color-scene-vignette)" }}
+          />
+        </radialGradient>
+        {materials.map((material) => (
+          <radialGradient
+            key={material}
+            id={`${ids.orb}-${material}`}
+            cx="0.38"
+            cy="0.3"
+            r="0.75"
+          >
+            <stop offset="0" style={{ stopColor: lit(material, 1) }} />
+            <stop offset="0.55" style={{ stopColor: lit(material, 0.55) }} />
+            <stop offset="1" style={{ stopColor: lit(material, 0.08) }} />
+          </radialGradient>
+        ))}
       </defs>
       <rect width={width} height={height} fill={`url(#${ids.depth})`} />
       {cut ? null : (
@@ -395,6 +409,7 @@ export function RoomPlate({
         points={quad(-W, 0, back, W, wallTop, back, "z")}
         className="fill-scene-wall-shade"
       />
+      <rect width={width} height={height} fill={`url(#${ids.vignette})`} />
       {pieces.map(({ key, kind, i, z }) => {
         const n = i + 1;
         if (kind === "door") {
@@ -427,7 +442,7 @@ export function RoomPlate({
           );
         }
         return station.kind === "empty" && i === bays - 1 ? (
-          <EmptyPlinth key={key} p={p} n={n} />
+          <EmptyPlinth key={key} p={p} n={n} ids={ids} beam={!cut} />
         ) : null;
       })}
       {outside ? sideWall(nearWall) : null}
@@ -435,12 +450,41 @@ export function RoomPlate({
   );
 }
 
-function EmptyPlinth({ p, n }: { p: Projector; n: number }) {
+/** The bay past the last work: a bare plinth, still under its light. */
+function EmptyPlinth({
+  p,
+  n,
+  ids,
+  beam,
+}: {
+  p: Projector;
+  n: number;
+  ids: { beam: string; pool: string; shadow: string };
+  beam: boolean;
+}) {
   const { x, z } = plinthAt(n, sideOf(n));
   const half = HALL.plinth.width / 2;
   const ph = HALL.plinth.height;
   return (
     <g>
+      {beam ? (
+        <Poly
+          p={p}
+          points={[
+            [x - 0.07, HALL.height, z],
+            [x + 0.07, HALL.height, z],
+            [x + 1.05, 0, z],
+            [x - 1.05, 0, z],
+          ]}
+          fill={`url(#${ids.beam})`}
+        />
+      ) : null}
+      <Poly p={p} points={ring(x, 0.002, z, 1.25)} fill={`url(#${ids.pool})`} />
+      <Poly
+        p={p}
+        points={ring(x, 0.003, z, 0.75)}
+        fill={`url(#${ids.shadow})`}
+      />
       <Poly
         p={p}
         points={quad(x - half, 0, z + half, x + half, ph, z + half, "z")}
@@ -451,6 +495,190 @@ function EmptyPlinth({ p, n }: { p: Projector; n: number }) {
         points={quad(x - half, ph, z - half, x + half, ph, z + half, "y")}
         className="fill-scene-plinth"
       />
+    </g>
+  );
+}
+
+type Face = { points: Vec3[]; light: number; far: number };
+
+/**
+ * A work as the solid the 3D room extrudes: each piece's front, back and
+ * sides, turned as the work is turned, cast through the same pinhole and
+ * shaded by how each face meets the spot. Faces turned away are dropped
+ * and the rest drawn far to near, so the orbit's stops show a different
+ * body. The ring is its tube and the orb a lit sphere.
+ */
+function WorkBody({
+  p,
+  work,
+  at,
+  side,
+  camera,
+  id,
+}: {
+  p: Projector;
+  work: PlanWork;
+  at: Vec3;
+  side: Side;
+  camera: Vec3;
+  id: string;
+}) {
+  const turn = workTurn(side);
+  const cos = Math.cos(turn);
+  const sin = Math.sin(turn);
+  // Local to world, as three.js turns a group about y.
+  const place = (x: number, y: number, z: number): Vec3 => [
+    at[0] + x * cos + z * sin,
+    at[1] + y,
+    at[2] - x * sin + z * cos,
+  ];
+  const turnNormal = (x: number, y: number, z: number): Vec3 => [
+    x * cos + z * sin,
+    y,
+    -x * sin + z * cos,
+  ];
+  // The spot hangs over the work and leans in from the middle of the hall.
+  const toLight: Vec3 = (() => {
+    const v: Vec3 = [-side * 0.5, 0.9, 0.4];
+    const l = Math.hypot(...v);
+    return [v[0] / l, v[1] / l, v[2] / l];
+  })();
+  const k = p.scaleAt(at);
+  const frame = work.material === "frame";
+  const faces: Face[] = [];
+  const round: React.ReactNode[] = [];
+
+  silhouette(work.form, workHeight(work.height)).forEach((shape, s) => {
+    if (shape.kind === "disc") {
+      const centre = place(shape.cx, shape.cy, 0);
+      const c = p.toPlate(p.toCamera(centre));
+      if (!c) return;
+      const kc = p.scaleAt(centre);
+      if (shape.hole === undefined) {
+        round.push(
+          <circle
+            key={`d${s}`}
+            cx={c[0].toFixed(1)}
+            cy={c[1].toFixed(1)}
+            r={(shape.r * kc).toFixed(1)}
+            fill={frame ? "none" : `url(#${id}-${work.material})`}
+            className={frame ? "stroke-scene-frame" : undefined}
+            strokeWidth={frame ? Math.max(1, kc * 0.025) : undefined}
+          />
+        );
+        return;
+      }
+      // The ring's tube: its centre line in perspective, drawn as a band
+      // in shade with a lit crest along its upper side.
+      const tube = (shape.r - shape.hole) / 2;
+      const radius = shape.r - tube;
+      const line: Vec3[] = Array.from({ length: 28 }, (_, i) => {
+        const a = (i / 28) * Math.PI * 2;
+        return place(
+          shape.cx + Math.cos(a) * radius,
+          shape.cy + Math.sin(a) * radius,
+          0
+        );
+      });
+      const d = p.polygon(line);
+      if (!d) return;
+      const width = 2 * tube * kc;
+      round.push(
+        <g key={`r${s}`} fill="none">
+          <polygon
+            points={d}
+            stroke={frame ? undefined : lit(work.material, 0.18)}
+            className={frame ? "stroke-scene-frame" : undefined}
+            strokeWidth={frame ? Math.max(1, kc * 0.025) : width}
+          />
+          {frame ? null : (
+            <polygon
+              points={d}
+              stroke={lit(work.material, 0.9)}
+              strokeWidth={width * 0.45}
+              transform={`translate(${(-side * width * 0.12).toFixed(1)} ${(-width * 0.22).toFixed(1)})`}
+            />
+          )}
+        </g>
+      );
+      return;
+    }
+    const depth = pieceDepth(work.form, shape);
+    const pts = shape.points;
+    let area = 0;
+    pts.forEach(([x0, y0], i) => {
+      const next = pts[(i + 1) % pts.length];
+      if (next) area += x0 * next[1] - next[0] * y0;
+    });
+    const wind = area >= 0 ? 1 : -1;
+    const front = pts.map(([x, y]) => place(x, y, depth / 2));
+    const back = pts.map(([x, y]) => place(x, y, -depth / 2));
+    const add = (points: Vec3[], normal: Vec3) => {
+      let cx = 0;
+      let cy = 0;
+      let cz = 0;
+      for (const q of points) {
+        cx += q[0];
+        cy += q[1];
+        cz += q[2];
+      }
+      const centre: Vec3 = [
+        cx / points.length,
+        cy / points.length,
+        cz / points.length,
+      ];
+      const view = sub3(camera, centre);
+      // The wire frame shows every edge; a solid only the faces toward the eye.
+      if (!frame && dot3(normal, view) <= 0) return;
+      faces.push({
+        points,
+        light: 0.12 + 0.88 * Math.max(0, dot3(normal, toLight)) ** 0.8,
+        far: Math.hypot(...view),
+      });
+    };
+    add(front, turnNormal(0, 0, 1));
+    add([...back].reverse(), turnNormal(0, 0, -1));
+    pts.forEach(([x0, y0], i) => {
+      const next = pts[(i + 1) % pts.length];
+      const a = front[i];
+      const b = front[(i + 1) % pts.length];
+      const c = back[(i + 1) % pts.length];
+      const e = back[i];
+      if (!next || !a || !b || !c || !e) return;
+      const dx = next[0] - x0;
+      const dy = next[1] - y0;
+      const l = Math.hypot(dx, dy) || 1;
+      add([a, b, c, e], turnNormal((wind * dy) / l, (-wind * dx) / l, 0));
+    });
+  });
+  faces.sort((a, b) => b.far - a.far);
+
+  return (
+    <g>
+      {faces.map((face, i) => {
+        const d = p.polygon(face.points);
+        if (!d) return null;
+        return frame ? (
+          <polygon
+            key={i}
+            points={d}
+            fill="none"
+            className="stroke-scene-frame"
+            strokeWidth={Math.max(1, k * 0.02)}
+            strokeLinejoin="round"
+          />
+        ) : (
+          <polygon
+            key={i}
+            points={d}
+            fill={lit(work.material, face.light)}
+            stroke={lit(work.material, face.light)}
+            strokeWidth="0.6"
+            strokeLinejoin="round"
+          />
+        );
+      })}
+      {round}
     </g>
   );
 }

@@ -130,7 +130,7 @@ export default async function HomePage() {
           />
           <div
             aria-hidden
-            className="pointer-events-none absolute inset-0 bg-[linear-gradient(90deg,var(--color-ground)_0%,color-mix(in_srgb,var(--color-ground)_60%,transparent)_34%,transparent_58%),linear-gradient(0deg,var(--color-ground)_0%,transparent_22%)]"
+            className="pointer-events-none absolute inset-0 bg-[linear-gradient(90deg,var(--color-ground)_0%,color-mix(in_srgb,var(--color-ground)_94%,transparent)_30%,color-mix(in_srgb,var(--color-ground)_55%,transparent)_44%,transparent_60%),linear-gradient(0deg,var(--color-ground)_0%,transparent_22%)]"
           />
         </div>
         <div className="relative aspect-[4/5] w-full overflow-hidden bg-sunk sm:aspect-[16/10] lg:hidden">
@@ -183,12 +183,12 @@ export default async function HomePage() {
             order, or straight through the door you want.
           </p>
         </div>
-        <ul className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <ul className="mt-10 grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-5 lg:grid-cols-4">
           {galleries.map((gallery) => (
             <li key={gallery.href}>
               <Link
                 href={gallery.href}
-                className="doorway-card group grid gap-5 outline-offset-4"
+                className="doorway-card group grid gap-3 outline-offset-4 sm:gap-5"
               >
                 <span aria-hidden className="doorway-view">
                   <span className="doorway-frame" />
@@ -199,7 +199,7 @@ export default async function HomePage() {
                 </span>
                 <span className="grid gap-1">
                   <span className="flex items-baseline justify-between gap-3">
-                    <span className="font-display text-h3">
+                    <span className="font-display text-h3 max-sm:text-[1.5rem]">
                       <span className="numeral-italic text-patina">
                         {gallery.numeral}
                       </span>{" "}

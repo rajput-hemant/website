@@ -1,4 +1,4 @@
-import type { Form } from "../gallery";
+import type { Form, Side } from "../gallery";
 
 /**
  * Each form as flat silhouettes: the plates draw them as they are and the 3D
@@ -104,4 +104,44 @@ export function silhouette(form: Form, h: number): Shape[] {
         },
       ];
   }
+}
+
+/**
+ * How deep a piece is cut, in metres. Every work has real volume, so the
+ * three-quarter and side views on the orbit show a different body: the
+ * monolith is a square pillar, the colonnade's shafts are square, the stack
+ * is a cairn of blocks as deep as each is wide, and the thin forms (fold,
+ * slab, arch) are cut thick enough to read as solids from the side.
+ */
+export function pieceDepth(form: Form, shape: Shape): number {
+  if (form === "stack" && shape.kind === "poly") {
+    let left = Infinity;
+    let right = -Infinity;
+    for (const [x] of shape.points) {
+      left = Math.min(left, x);
+      right = Math.max(right, x);
+    }
+    return (right - left) * 0.85;
+  }
+  switch (form) {
+    case "monolith":
+      return 0.22;
+    case "colonnade":
+      return 0.1;
+    case "arch":
+      return 0.3;
+    case "fold":
+      return 0.34;
+    case "slab":
+      return 0.3;
+    case "lintel":
+      return 0.26;
+    default:
+      return 0.2;
+  }
+}
+
+/** The turn (about y, radians) every work takes toward the visitor's side of its bay. */
+export function workTurn(side: Side) {
+  return side * -0.55;
 }
