@@ -540,3 +540,88 @@ test.describe("Benchlight: paper, hosts and hints", () => {
     expect(hints).toBe(false);
   });
 });
+
+/** Round two: the drawn bench, small targets and the board. */
+test.describe("Benchlight: drawn as it is bent", () => {
+  test.beforeEach(({}, testInfo) => skipOthers(testInfo));
+
+  test("the drawn bench keeps its paint over a lit sign, and its glass clear when cold", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await gotoSettled(page, "/");
+    const stage = page.locator(".bn-stage").first();
+    const paints = (layer: string) =>
+      stage.locator(`.bn-sign ${layer} use.bn-paint`);
+    // Both readings draw the black paint where the tube runs behind.
+    const cold = await paints(".bn-cold").count();
+    const hot = await paints(".bn-hot").count();
+    expect(cold).toBeGreaterThan(0);
+    expect(hot).toBe(cold);
+    // Cold glass shows the paper through its middle, not a grey core.
+    await expect(
+      stage.locator(".bn-cold use.bn-glass-through").first()
+    ).toBeAttached();
+  });
+
+  test("a press let go off the stage throws nothing", async ({
+    page,
+    hasTouch,
+  }) => {
+    test.skip(hasTouch, "a mouse press");
+    await gotoSettled(page, "/");
+    const stage = page.locator(".bn-stage").first();
+    await stage.scrollIntoViewIfNeeded();
+    const box = await stage.boundingBox();
+    if (!box) throw new Error("no stage");
+    const before = await stage.getAttribute("data-power");
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height + 60, {
+      steps: 4,
+    });
+    await page.mouse.up();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, {
+      steps: 4,
+    });
+    await page.waitForTimeout(300);
+    expect(await stage.getAttribute("data-power")).toBe(before);
+    expect(await stage.evaluate((el) => getComputedStyle(el).userSelect)).toBe(
+      "none"
+    );
+  });
+
+  test("the footer's short links are a fingertip wide", async ({ page }) => {
+    await gotoSettled(page, "/");
+    const links = page.locator('footer nav[aria-label="More pages"] a');
+    const n = await links.count();
+    expect(n).toBeGreaterThan(2);
+    for (let i = 0; i < n; i++) {
+      const box = await links.nth(i).boundingBox();
+      expect(box?.width ?? 0).toBeGreaterThanOrEqual(44);
+      expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+    }
+  });
+
+  test("the day book's years are a fingertip wide", async ({ page }) => {
+    await gotoSettled(page, "/now");
+    const years = page.locator('nav[aria-label="Years"] a');
+    const n = await years.count();
+    for (let i = 0; i < n; i++) {
+      const box = await years.nth(i).boundingBox();
+      expect(box?.width ?? 0).toBeGreaterThanOrEqual(44);
+    }
+  });
+
+  test("the pegboard is cut to the pieces on it", async ({ page }) => {
+    await gotoSettled(page, "/lab");
+    const board = page.locator(".bn-pegboard");
+    const pieces = await board.locator(".bn-piece").count();
+    test.skip(pieces > 1, "sized for a single piece");
+    const boardBox = await board.boundingBox();
+    const pieceBox = await board.locator(".bn-piece").first().boundingBox();
+    if (!boardBox || !pieceBox) throw new Error("no board");
+    // The board's margin round one piece, not a room's width of pegs.
+    expect(boardBox.width - pieceBox.width).toBeLessThan(160);
+  });
+});
