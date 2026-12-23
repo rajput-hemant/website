@@ -1,4 +1,12 @@
-import { Color, ShaderMaterial, Vector3, type Texture } from "three";
+import { GLASS_MAG } from "@/flavors/lens/lib/scene/aperture";
+import {
+  Color,
+  ShaderMaterial,
+  Vector2,
+  Vector3,
+  Vector4,
+  type Texture,
+} from "three";
 
 /**
  * The glass: a single pass that refracts a photograph of the plate behind
@@ -22,6 +30,8 @@ varying vec3 vNormal;
 varying vec3 vView;
 varying vec4 vClip;
 varying vec4 vCenter;
+varying vec3 vLocal;
+varying vec3 vRadial;
 
 void main() {
   vec3 p = mix(position, position2, uMorph);
@@ -29,6 +39,8 @@ void main() {
   vec4 mv = modelViewMatrix * vec4(p, 1.0);
   vView = mv.xyz;
   vNormal = normalize(normalMatrix * n);
+  vLocal = p;
+  vRadial = normalMatrix * vec3(p.xy, 0.0);
   vClip = projectionMatrix * mv;
   vCenter = projectionMatrix * modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0);
   gl_Position = vClip;
@@ -49,14 +61,33 @@ uniform vec3 uFloor;
 uniform vec3 uSky;
 uniform vec3 uKey;
 uniform vec3 uTint;
+/* The title's box on the plate (min x, min y, max x, max y, in plate uv),
+   padded: inside it the glass only magnifies, evenly. */
+uniform vec4 uText;
+/* How far past the box, in plate uv, the clear zone fades into the rim. */
+uniform vec2 uTextFade;
+/* The optic's kind: 0 singlet, 1 doublet, 2 Fresnel, 3 meniscus. */
+uniform float uKind;
 varying vec3 vNormal;
 varying vec3 vView;
 varying vec4 vClip;
 varying vec4 vCenter;
+varying vec3 vLocal;
+varying vec3 vRadial;
 
 vec3 plate(vec2 uv) {
   vec2 inside = step(vec2(0.0), uv) * step(uv, vec2(1.0));
   return mix(uGround, texture2D(uPlate, uv).rgb, inside.x * inside.y);
+}
+
+/* Off the clear zone the glass never shows a piece of the title: a bent
+   ray that lands on the title's box reads the bare ground instead, so no
+   letter is ever split, doubled or dropped at the rim. */
+float gOpen;
+vec3 lens(vec2 uv) {
+  vec2 o = max(uText.xy - uv, uv - uText.zw);
+  float on = 1.0 - step(0.0, max(o.x, o.y));
+  return mix(plate(uv), uGround, on * gOpen);
 }
 
 vec2 bend(vec3 v, vec3 n, float ior) {
@@ -81,13 +112,49 @@ void main() {
      its centre (by uMag, the drawn poster's own scale), so letters stay
      letters. Only toward the rim, where the surface turns away, does the
      light bend hard and part into colour. */
-  float face = smoothstep(0.3, 0.78, facing);
-  float edge = 1.0 - face;
   vec2 centre = vCenter.xy / vCenter.w * 0.5 + 0.5;
   vec2 uv = vClip.xy / vClip.w * 0.5 + 0.5;
+  /* The title is never bent: where the evenly magnified view lands on the
+     title's box, the glass is all face, no rim, no colour split, so every
+     letter is shown whole. The bench sizes the glass so that box always
+     sits inside it (aperture.ts). */
+  vec2 even = centre + (uv - centre) / uMag;
+  vec2 out2 = max(uText.xy - even, even - uText.zw);
+  vec2 past = max(out2, vec2(0.0)) / max(uTextFade, vec2(1e-4));
+  float clear = 1.0 - smoothstep(0.0, 1.0, length(past));
+  float face = max(smoothstep(0.3, 0.78, facing), clear);
+  float edge = 1.0 - face;
   uv = centre + (uv - centre) / mix(1.0, uMag, face);
   float strength = uStrength * edge * edge;
   float spread = uSpread * edge;
+
+  /* Each kind of optic shows itself off the title, never over it. */
+  float open = 1.0 - clear;
+  gOpen = smoothstep(0.0, 0.35, open);
+  float rho = length(vLocal.xy);
+  vec3 radial = length(vRadial) > 1e-4 ? normalize(vRadial) : vec3(0.0);
+  float outer = 0.0;
+  float seam = 0.0;
+  float groove = 0.0;
+  if (uKind > 0.5 && uKind < 1.5) {
+    /* Doublet: a crown core cemented in a flint ring, which parts colour more. */
+    outer = smoothstep(0.57, 0.63, rho) * open;
+    seam = exp(-pow((rho - 0.6) / 0.014, 2.0)) * open;
+    spread *= 1.0 + outer * 1.2;
+    strength += uStrength * 0.35 * outer;
+  } else if (uKind > 1.5 && uKind < 2.5) {
+    /* Fresnel: the lens folded flat into rings, each a slice of the curve. */
+    float ring = fract(rho * 7.0);
+    float zone = smoothstep(0.12, 0.2, rho) * open;
+    n = normalize(n + radial * (ring - 0.5) * 0.9 * zone);
+    groove = smoothstep(0.9, 1.0, ring) * zone;
+    strength += uStrength * 0.6 * zone;
+  } else if (uKind > 2.5) {
+    /* Meniscus: the inner face is hollow, so its middle turns light outward. */
+    float zone = (1.0 - smoothstep(0.55, 0.75, rho)) * open;
+    n = normalize(n - radial * 0.45 * zone);
+    strength += uStrength * 0.5 * zone;
+  }
 
 #ifdef SPECTRAL
   vec3 color = vec3(0.0);
@@ -101,22 +168,27 @@ void main() {
       1.0 - smoothstep(0.1, 0.7, t)
     );
     w = max(w, vec3(0.0));
-    color += plate(uv + bend(v, n, ior) * strength) * w;
+    color += lens(uv + bend(v, n, ior) * strength) * w;
     total += w;
   }
   color /= max(total, vec3(1e-3));
 #else
   vec3 color = vec3(
-    plate(uv + bend(v, n, nd + (uIor.x - nd) * spread) * strength).r,
-    plate(uv + bend(v, n, nd) * strength).g,
-    plate(uv + bend(v, n, nd + (uIor.z - nd) * spread) * strength).b
+    lens(uv + bend(v, n, nd + (uIor.x - nd) * spread) * strength).r,
+    lens(uv + bend(v, n, nd) * strength).g,
+    lens(uv + bend(v, n, nd + (uIor.z - nd) * spread) * strength).b
   );
 #endif
 
+  color *= 1.0 - groove * 0.22;
+  color = mix(color, color * uTint * 0.9, outer * 0.3);
+  color = mix(color, uFloor, seam * 0.35);
+
   float rim = 1.0 - facing;
   color *= mix(vec3(1.0), uTint, rim * 0.7);
-  /* The edge of thick glass goes dark where light leaves it sideways. */
-  color *= 1.0 - smoothstep(0.72, 0.98, rim) * 0.28;
+  /* The edge of thick glass goes dark where light leaves it sideways
+     (held back over the title, so it stays legible). */
+  color *= 1.0 - smoothstep(0.72, 0.98, rim) * 0.28 * (1.0 - clear);
 
   vec3 rd = reflect(v, n);
   float f0 = pow((nd - 1.0) / (nd + 1.0), 2.0);
@@ -124,7 +196,7 @@ void main() {
   color = mix(color, studio(rd), clamp(fresnel, 0.0, 1.0));
 
   float key = pow(max(dot(rd, normalize(vec3(-0.35, 0.72, 0.6))), 0.0), 80.0);
-  color += uKey * key * 0.85;
+  color += uKey * key * 0.85 * (1.0 - clear * 0.7);
 
   gl_FragColor = vec4(color, 1.0);
   #include <colorspace_fragment>
@@ -143,10 +215,10 @@ export type GlassUniforms = {
   uSky: { value: Color };
   uKey: { value: Color };
   uTint: { value: Color };
+  uText: { value: Vector4 };
+  uTextFade: { value: Vector2 };
+  uKind: { value: number };
 };
-
-/** How much the glass magnifies across its face; the drawn loupe scales its copy the same. */
-export const GLASS_MAG = 1.24;
 
 export function createGlassMaterial(spectral: boolean) {
   const uniforms: GlassUniforms = {
@@ -161,6 +233,10 @@ export function createGlassMaterial(spectral: boolean) {
     uSky: { value: new Color() },
     uKey: { value: new Color() },
     uTint: { value: new Color() },
+    /* Nothing protected until the plate is photographed. */
+    uText: { value: new Vector4(2, 2, -2, -2) },
+    uTextFade: { value: new Vector2(0.02, 0.03) },
+    uKind: { value: 0 },
   };
   const material = new ShaderMaterial({
     uniforms,

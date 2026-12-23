@@ -252,4 +252,145 @@ test.describe("lens showcase", () => {
     await gotoSettled(page, "/projects");
     await expect(page.locator("[data-project-link]")).toHaveCount(9);
   });
+  test("every title sits whole inside its glass, clear of the rim", async ({
+    page,
+  }) => {
+    for (const path of [
+      "/",
+      "/projects/rajputhemant-me",
+      "/projects/jiosaavn-api-rs",
+      "/projects/infinitunes",
+      "/projects/lipi",
+    ]) {
+      await gotoSettled(page, path);
+      await page.evaluate(() => document.fonts.ready);
+      // The drawn loupe has the live glass's outline at rest; the title,
+      // magnified as the glass magnifies it, must sit inside the clear part.
+      const misses = await page.evaluate(() => {
+        const bench = document.querySelector<HTMLElement>(".bench");
+        const loupe = bench?.querySelector<HTMLElement>(".loupe");
+        const copy = bench?.querySelector<HTMLElement>(".loupe-copy");
+        if (!bench || !loupe || !copy) return ["no bench"];
+        const box = loupe.getBoundingClientRect();
+        const cx = box.left + box.width / 2;
+        const cy = box.top + box.height / 2;
+        const clear = 0.88;
+        const polygon = (
+          getComputedStyle(loupe).clipPath.match(/[-\d.]+%/g) ?? []
+        ).map((v) => parseFloat(v) / 100);
+        const points: [number, number][] = [];
+        for (let i = 0; i + 1 < polygon.length; i += 2) {
+          const x = box.left + (polygon[i] ?? 0) * box.width;
+          const y = box.top + (polygon[i + 1] ?? 0) * box.height;
+          points.push([cx + (x - cx) * clear, cy + (y - cy) * clear]);
+        }
+        const inside = (x: number, y: number) => {
+          let hit = false;
+          for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
+            const [xi, yi] = points[i] ?? [0, 0];
+            const [xj, yj] = points[j] ?? [0, 0];
+            if (
+              yi > y !== yj > y &&
+              x < ((xj - xi) * (y - yi)) / (yj - yi) + xi
+            )
+              hit = !hit;
+          }
+          return hit;
+        };
+        const out: string[] = [];
+        const range = document.createRange();
+        // The magnified copy in the loupe is the title as the glass shows it.
+        for (const line of copy.querySelectorAll(".plate-line")) {
+          range.selectNodeContents(line);
+          const r = range.getBoundingClientRect();
+          const corners: [number, number][] = [
+            [r.left, r.top],
+            [r.right, r.top],
+            [r.left, r.bottom],
+            [r.right, r.bottom],
+          ];
+          for (const [x, y] of corners) {
+            if (!inside(x, y)) out.push(`${line.textContent} at ${x},${y}`);
+          }
+        }
+        if (points.length < 3) out.push("no outline");
+        return out;
+      });
+      expect(misses, path).toEqual([]);
+    }
+  });
+
+  test("a touch drag on the bench leaves the next tap working", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, "a touch path");
+    await gotoSettled(page, "/projects/infinitunes");
+    const bench = page.getByRole("group", { name: /The bench/ });
+    const boxes = bench.getByRole("checkbox");
+    const glasses = page.locator(".rail-element .rail-glass");
+    await glasses.nth(0).scrollIntoViewIfNeeded();
+    // Let any scroll the page is still making come to rest.
+    await page.waitForTimeout(500);
+    const from = await glasses.nth(0).boundingBox();
+    if (!from) throw new Error("no glass");
+    const cdp = await page.context().newCDPSession(page);
+    const touch = (
+      type: "touchStart" | "touchMove" | "touchEnd",
+      x: number,
+      y: number
+    ) =>
+      cdp.send("Input.dispatchTouchEvent", {
+        type,
+        touchPoints: type === "touchEnd" ? [] : [{ x, y }],
+      });
+    const x = from.x + from.width / 2;
+    const y = from.y + from.height / 2;
+    // Slide the first element sideways by touch: a drag, followed by no click.
+    await touch("touchStart", x, y);
+    for (let i = 1; i <= 6; i++) await touch("touchMove", x + i * 8, y);
+    await touch("touchEnd", x + 48, y);
+    await expect(boxes.nth(0)).toBeChecked();
+    // The very next tap on another element toggles it.
+    const before = await boxes.nth(2).isChecked();
+    await glasses.nth(2).scrollIntoViewIfNeeded();
+    await page.waitForTimeout(300);
+    const target = await glasses.nth(2).boundingBox();
+    if (!target) throw new Error("no glass");
+    await page.touchscreen.tap(
+      target.x + target.width / 2,
+      target.y + target.height / 2
+    );
+    await expect(boxes.nth(2)).toBeChecked({ checked: !before });
+  });
+
+  test("a press released off the turret ends: no turning on hover after", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "a mouse path");
+    await gotoSettled(page, "/work");
+    const turret = page.locator("[data-turret]");
+    const ring = page.locator(".turret-ring");
+    const box = await turret.boundingBox();
+    if (!box) throw new Error("no turret");
+    const turn = () =>
+      ring.evaluate((el) => getComputedStyle(el).getPropertyValue("--turn"));
+    const before = await turn();
+    const x = box.x + box.width / 2;
+    // Press, leave straight down before any sideways move, release off it.
+    await page.mouse.move(x, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(x + 1, box.y + box.height + 80, { steps: 6 });
+    await page.mouse.up();
+    // Hover across it with no button held: nothing turns.
+    await page.mouse.move(x - 120, box.y + box.height / 2);
+    await page.mouse.move(x + 120, box.y + box.height / 2, { steps: 10 });
+    await expect(turret).not.toHaveAttribute("data-dragging");
+    expect(await turn()).toBe(before);
+    // The next click goes where it says.
+    const nav = page.getByRole("navigation", { name: "Pages" });
+    await nav.locator('.turret-ring a[href="/lab"]').click();
+    await expect(page).toHaveURL(/\/lab$/);
+  });
 });

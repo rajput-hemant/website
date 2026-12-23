@@ -1,9 +1,10 @@
 "use client";
 
-import { titleFit, type PlateView } from "@/flavors/lens/lib/scene/plate";
-import { cssVars } from "@/flavors/lens/lib/utils";
+import type { PlateView } from "@/flavors/lens/lib/scene/plate";
 
 import { useSceneStore } from "@/lib/scene/store";
+
+import { PlateTitle } from "./plate-title";
 
 export type { PlateView };
 
@@ -30,6 +31,8 @@ export function Plate({
       data-plate-id={view.id}
       data-plate-form={view.form}
       data-plate-glass={view.glass}
+      data-plate-stretch={view.fit?.stretch ?? 1}
+      data-plate-kind={view.kind}
       className="plate"
     >
       <span className="plate-axis" data-plate-rule />
@@ -49,15 +52,10 @@ export function Plate({
           {view.readout}
         </span>
       </div>
-      <div className="flex items-center">
-        <span
-          key={`${view.id}-title`}
-          data-plate-text
-          style={cssVars({ "--fit": String(titleFit(view.title)) })}
-          className="plate-title flex w-full items-center justify-center self-stretch"
-        >
-          {view.title}
-        </span>
+      {/* The title sits on the bench's centre, where the glass is centred. */}
+      <div />
+      <div className="absolute inset-0 flex items-center justify-center">
+        <PlateTitle key={`${view.id}-title`} view={view} photographed />
       </div>
       <div className="grid grid-cols-2 items-end gap-4">
         <span key={`${view.id}-left`} data-plate-text className="micro">

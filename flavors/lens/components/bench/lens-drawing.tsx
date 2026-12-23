@@ -1,5 +1,5 @@
 import * as React from "react";
-import type { Form } from "@/flavors/lens/lib/optics";
+import type { Form, OpticKind } from "@/flavors/lens/lib/optics";
 import { outline } from "@/flavors/lens/lib/scene/form-geometry";
 import {
   cameraDistance,
@@ -22,13 +22,14 @@ const DISTANCE = cameraDistance(GLASS_SHARE, GLASS_FOV);
 export function outlinePoints(
   form: Form,
   scale = 1,
-  pose?: Pose
+  pose?: Pose,
+  stretch = 1
 ): [number, number][] {
   const turn = pose ? 0 : form.twist * 0.5;
   return Array.from({ length: STEPS }, (_, i) => {
     const theta = (i / STEPS) * Math.PI * 2;
     const r = outline(theta - turn, form.sides, form.round) * scale;
-    const x = Math.cos(theta) * r;
+    const x = Math.cos(theta) * r * stretch;
     const y = Math.sin(theta) * r;
     return pose ? project(x, y, 0, pose, DISTANCE, [0, 0]) : [x, y];
   });
@@ -38,10 +39,10 @@ export function outlinePoints(
 const pathOf = (points: [number, number][]) =>
   points.map(([x, y], i) => `${i ? "L" : "M"}${f(x)} ${f(-y)}`).join("") + "Z";
 
-/** The outline as a CSS `polygon()` in percent of a square box. */
-export function clipPolygon(form: Form, pose?: Pose): string {
-  return `polygon(${outlinePoints(form, 1, pose)
-    .map(([x, y]) => `${f(50 + x * 50)}% ${f(50 - y * 50)}%`)
+/** The outline as a CSS `polygon()` in percent of its box (`stretch` radii wide, one tall). */
+export function clipPolygon(form: Form, pose?: Pose, stretch = 1): string {
+  return `polygon(${outlinePoints(form, 1, pose, stretch)
+    .map(([x, y]) => `${f(50 + (x / stretch) * 50)}% ${f(50 - y * 50)}%`)
     .join(", ")})`;
 }
 
@@ -55,18 +56,38 @@ export function clipPolygon(form: Form, pose?: Pose): string {
 export function LensDrawing({
   form,
   pose,
+  stretch = 1,
+  kind = "singlet",
+  style,
   className,
 }: {
   form: Form;
   /** Draw it turned to this pose (the bench's poster); face on without. */
   pose?: Pose;
+  /** Stretched sideways, as the bench stretches the glass for a long title. */
+  stretch?: number;
+  /** The kind of optic: a doublet shows its seam, a Fresnel its rings, a meniscus its hollow face. */
+  kind?: OpticKind;
+  style?: React.CSSProperties;
   className?: string;
 }) {
   const id = React.useId();
-  const outer = outlinePoints(form, 1, pose);
-  const inner = outlinePoints(form, 0.84, pose);
+  const outer = outlinePoints(form, 1, pose, stretch);
+  const inner = outlinePoints(form, 0.84, pose, stretch);
+  const rings =
+    kind === "fresnel"
+      ? [0.3, 0.44, 0.58, 0.72].map((r) =>
+          outlinePoints(form, r, pose, stretch)
+        )
+      : [];
+  const seam =
+    kind === "doublet" ? outlinePoints(form, 0.6, pose, stretch) : null;
+  const hollow =
+    kind === "meniscus" ? outlinePoints(form, 0.66, pose, stretch) : null;
   const at = (x: number, y: number): [number, number] =>
-    pose ? project(x, y, 0, pose, DISTANCE, [0, 0]) : [x, y];
+    pose
+      ? project(x * stretch, y, 0, pose, DISTANCE, [0, 0])
+      : [x * stretch, y];
   const turn = pose ? 0 : form.twist * 0.5;
   const corners: [[number, number], [number, number]][] =
     form.sides >= 3
@@ -79,9 +100,10 @@ export function LensDrawing({
       : [];
   return (
     <svg
-      viewBox="-1.02 -1.02 2.04 2.04"
+      viewBox={`${f(-1.02 * stretch)} -1.02 ${f(2.04 * stretch)} 2.04`}
       aria-hidden
       focusable="false"
+      style={style}
       className={className}
     >
       <defs>
@@ -122,6 +144,39 @@ export function LensDrawing({
       </defs>
       <path d={pathOf(outer)} fill={`url(#${id}-rim)`} />
       <path d={pathOf(outer)} fill={`url(#${id}-light)`} />
+      {hollow ? (
+        <path
+          d={pathOf(hollow)}
+          style={{ fill: "var(--color-glass-edge)" }}
+          fillOpacity="0.07"
+        />
+      ) : null}
+      {seam ? (
+        <>
+          <path
+            d={pathOf(seam)}
+            style={{ fill: "var(--color-glass-key)" }}
+            fillOpacity="0.08"
+          />
+          <path
+            d={pathOf(seam)}
+            fill="none"
+            style={{ stroke: "var(--color-glass-edge)" }}
+            strokeOpacity="0.5"
+            strokeWidth="0.01"
+          />
+        </>
+      ) : null}
+      {rings.map((ring, i) => (
+        <path
+          key={i}
+          d={pathOf(ring)}
+          fill="none"
+          style={{ stroke: "var(--color-glass-edge)" }}
+          strokeOpacity="0.3"
+          strokeWidth="0.006"
+        />
+      ))}
       <path
         d={pathOf(inner)}
         fill="none"
@@ -141,20 +196,22 @@ export function LensDrawing({
           strokeWidth="0.006"
         />
       ))}
-      <path
-        d="M-0.62 0.58 A0.86 0.86 0 0 0 0.58 0.62"
-        fill="none"
-        style={{ stroke: "var(--color-red)" }}
-        strokeOpacity="0.45"
-        strokeWidth="0.012"
-      />
-      <path
-        d="M-0.6 0.6 A0.86 0.86 0 0 0 0.6 0.6"
-        fill="none"
-        style={{ stroke: "var(--color-violet)" }}
-        strokeOpacity="0.45"
-        strokeWidth="0.012"
-      />
+      <g transform={`scale(${f(stretch)} 1)`}>
+        <path
+          d="M-0.62 0.58 A0.86 0.86 0 0 0 0.58 0.62"
+          fill="none"
+          style={{ stroke: "var(--color-red)" }}
+          strokeOpacity="0.45"
+          strokeWidth="0.012"
+        />
+        <path
+          d="M-0.6 0.6 A0.86 0.86 0 0 0 0.6 0.6"
+          fill="none"
+          style={{ stroke: "var(--color-violet)" }}
+          strokeOpacity="0.45"
+          strokeWidth="0.012"
+        />
+      </g>
       <path
         d={pathOf(outer)}
         fill="none"

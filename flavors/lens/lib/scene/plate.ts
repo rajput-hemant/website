@@ -4,6 +4,7 @@ import {
   type Form,
   type Glass,
 } from "@/flavors/lens/lib/optics";
+import type { TitleFit } from "@/flavors/lens/lib/scene/aperture";
 
 /**
  * The plate in the DOM is the scene's only input for what to show: it
@@ -60,17 +61,20 @@ export function parseGlass(value: string | null | undefined): Indices {
   return { nC, nd, nF };
 }
 
+/** The glass's sideways stretch from the plate, 1 (round) if absent or malformed. */
+export function parseStretch(value: string | null | undefined): number {
+  const n = Number(value);
+  return Number.isFinite(n) && n >= 1 && n <= 4 ? n : 1;
+}
+
+/** The optic's kind from the plate, a singlet if absent or malformed. */
+export function parseKind(value: string | null | undefined): number {
+  const n = Number(value);
+  return Number.isInteger(n) && n >= 0 && n <= 3 ? n : 0;
+}
+
 /** Whether two forms are the same cut, so a repeat selection does not re-form. */
 export const sameForm = (a: Form, b: Form) => encodeForm(a) === encodeForm(b);
-
-/**
- * The title's size on the plate, in container-width units: long titles get
- * smaller so every title stays on one line inside the plate.
- */
-export function titleFit(title: string): number {
-  const chars = Math.max(4, [...title].length);
-  return Math.round(Math.min(26, 152 / chars) * 10) / 10;
-}
 
 /** What one plate shows: its micro type, its title, and the glass it is seen through. */
 export type PlateView = {
@@ -88,4 +92,8 @@ export type PlateView = {
   /** `encodeForm` and `encodeGlass`, for the scene. */
   form: string;
   glass: string;
+  /** The optic's kind (`kindIndex`): singlet, doublet, Fresnel or meniscus. */
+  kind: number;
+  /** How the bench sets the title under its glass (`fitTitle`), once the bench has sized it. */
+  fit?: TitleFit | undefined;
 };

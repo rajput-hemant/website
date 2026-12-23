@@ -9,6 +9,7 @@ import { buttonClass } from "@/flavors/lens/components/ui/button";
 import {
   abbe,
   formName,
+  kindNames,
   pad2,
   platesOf,
   type Plate,
@@ -71,7 +72,10 @@ export default async function ProjectPage({
       label: "Index, Abbe",
       value: `n ${plate.glass.nd.toFixed(3)}, V ${abbe(plate.glass).toFixed(1)}`,
     },
-    { label: "Cut", value: formName(plate.form) },
+    {
+      label: "Optic, cut",
+      value: `${kindNames[plate.kind]}, ${formName(plate.form).toLowerCase()}`,
+    },
     {
       label: "Year",
       value: project.year !== null ? String(project.year) : "Undated",
@@ -117,7 +121,7 @@ export default async function ProjectPage({
 
       {/* The specimen window: the plate under its own glass, full width. */}
       <div className="mx-auto mt-10 max-w-[100rem] px-gutter">
-        <div className="relative -mx-gutter aspect-[4/3] sm:mx-0 sm:aspect-[21/9]">
+        <div className="relative -mx-gutter aspect-[8/5] sm:mx-0 sm:aspect-[21/9]">
           <Bench
             route="project"
             className="size-full sm:rounded-[6px] sm:shadow-[inset_0_0_0_1px_var(--color-line)]"
@@ -134,7 +138,7 @@ export default async function ProjectPage({
         </dl>
       </div>
 
-      <div className="mt-[clamp(3.5rem,2rem+4vw,6rem)]">
+      <div className="mt-[clamp(3.5rem,2rem+4vw,6rem)] print:mt-0">
         <Rail elements={elements} stack={project.stack} figures={figures} />
       </div>
 
@@ -177,6 +181,7 @@ function Neighbour({
     >
       <LensDrawing
         form={plate.form}
+        kind={plate.kind}
         className="neighbour-lens overflow-visible"
       />
       <span className="grid gap-1.5">

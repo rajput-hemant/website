@@ -5,6 +5,8 @@ import {
   glassReadout,
   indexForm,
   indexGlass,
+  kindIndex,
+  kindNames,
   pad2,
   plateItem,
   type Form,
@@ -26,12 +28,13 @@ export function projectView(plate: Plate, total: number): PlateView {
     kicker: `Plate ${pad2(plate.n)} / ${pad2(total)}`,
     readout: glassReadout(plate.glass),
     title: plate.title,
-    left: `${plate.glass.name} · ${formName(plate.form)}`,
+    left: `${plate.glass.name} · ${kindNames[plate.kind]}, ${formName(plate.form).toLowerCase()}`,
     right: [plate.year, projectStatusLabels[plate.status]]
       .filter((part) => part !== null)
       .join(" · "),
     form: encodeForm(plate.form),
     glass: encodeGlass(plate.glass),
+    kind: kindIndex[plate.kind],
   };
 }
 
@@ -66,6 +69,7 @@ export function pageView({
     right,
     form: encodeForm(form),
     glass: encodeGlass(glass),
+    kind: kindIndex.singlet,
   };
 }
 

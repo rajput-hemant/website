@@ -30,7 +30,7 @@ const POSES: Record<SceneRoute, Pose> = {
   about: { yaw: 0.18, pitch: 0.22, roll: -0.1 },
   now: { yaw: -0.28, pitch: 0.06, roll: 0.08 },
   /* Out of focus: turned nearly edge on. */
-  notfound: { yaw: 1.18, pitch: 0.12, roll: 0.5 },
+  notfound: { yaw: 0.72, pitch: 0.12, roll: 0.3 },
 };
 
 const isRoute = (value: string): value is SceneRoute =>
@@ -41,7 +41,7 @@ export function poseFor(route: string): Pose {
 }
 
 /** The glass's share of the bench's shorter side; the drawn lens uses the same. */
-export const GLASS_SHARE = 0.58;
+export const GLASS_SHARE = 0.64;
 /** The scene camera's vertical field of view, degrees. */
 export const GLASS_FOV = 26;
 

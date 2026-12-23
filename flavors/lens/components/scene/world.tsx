@@ -10,6 +10,8 @@ import {
 import {
   parseForm,
   parseGlass,
+  parseKind,
+  parseStretch,
   sameForm,
 } from "@/flavors/lens/lib/scene/plate";
 import {
@@ -51,6 +53,10 @@ import { createPlateTexture } from "./plate-texture";
  * as a band of glass when it turns.
  */
 const THIN = 0.36;
+/** Padding round the title's box, in lines, that the glass keeps clear of its rim. */
+const TEXT_PAD = 0.12;
+/** CSS pixels past that over which the clear zone gives way to the rim. */
+const TEXT_FADE = 28;
 /** Seconds a re-form takes. */
 const MORPH_S = 0.95;
 /**
@@ -203,14 +209,30 @@ function createWorld(tier: 1 | 2) {
     markDirty();
   }
 
-  /** Re-photographs the plate and takes up its form and glass. */
+  /** Re-photographs the plate and takes up its form, glass, stretch and title box. */
   function refresh() {
     if (!host) return;
     if (!plate.draw(host, plateEl, PLATE_SCALE[tier], ground)) return;
     dirty = false;
     reform(parseForm(plateEl?.dataset.plateForm));
     target = parseGlass(plateEl?.dataset.plateGlass);
+    goalStretch = parseStretch(plateEl?.dataset.plateStretch);
+    glass.uniforms.uKind.value = parseKind(plateEl?.dataset.plateKind);
+    if (!motionOn()) stretch = goalStretch;
+    if (!plate.titleBox(host, plateEl, TEXT_PAD, glass.uniforms.uText.value)) {
+      glass.uniforms.uText.value.set(2, 2, -2, -2);
+    }
+    const rect = host.getBoundingClientRect();
+    glass.uniforms.uTextFade.value.set(
+      TEXT_FADE / Math.max(1, rect.width),
+      TEXT_FADE / Math.max(1, rect.height)
+    );
+    kick();
   }
+
+  /* The glass's sideways stretch: a long title gets a bar of glass. */
+  let stretch = 1;
+  let goalStretch = 1;
 
   const goal: Pose = { yaw: 0, pitch: 0, roll: 0 };
   const now: Pose = { ...base };
@@ -236,6 +258,13 @@ function createWorld(tier: 1 | 2) {
     }
 
     const moving = motionOn();
+    const nextStretch = moving
+      ? approach(stretch, goalStretch, 0.12, dt)
+      : goalStretch;
+    if (nextStretch !== goalStretch) busy = true;
+    stretch = nextStretch;
+    lens.scale.x = stretch;
+    shade.scale.x = stretch;
     const ior = glass.uniforms.uIor.value;
     const nC = moving ? approach(ior.x, target.nC, 0.08, dt) : target.nC;
     const nd = moving ? approach(ior.y, target.nd, 0.08, dt) : target.nd;

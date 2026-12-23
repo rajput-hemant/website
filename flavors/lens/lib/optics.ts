@@ -129,6 +129,47 @@ export function formName(form: Form): string {
   return names[form.sides] ?? `${form.sides} sided`;
 }
 
+/**
+ * The kind of optic a project is ground as, read from its own record and
+ * nothing else: retired work is a Fresnel lens (flattened into rings, the
+ * way old lighthouse optics were), work in progress a meniscus (one face
+ * still hollow), featured work in service a cemented doublet (two glasses
+ * made one, a crown core in a flint ring), and the rest a plain singlet.
+ */
+export type OpticKind = "singlet" | "doublet" | "fresnel" | "meniscus";
+
+export function kindFor(project: {
+  status: ProjectStatus;
+  featured: boolean;
+}): OpticKind {
+  if (project.status === "archived") return "fresnel";
+  if (project.status === "wip") return "meniscus";
+  return project.featured ? "doublet" : "singlet";
+}
+
+export const kindNames: Record<OpticKind, string> = {
+  singlet: "Singlet",
+  doublet: "Doublet",
+  fresnel: "Fresnel",
+  meniscus: "Meniscus",
+};
+
+/** How the scene and the drawing tell the kinds apart. */
+export const kindIndex: Record<OpticKind, number> = {
+  singlet: 0,
+  doublet: 1,
+  fresnel: 2,
+  meniscus: 3,
+};
+
+/** A kind from its index, a singlet for anything unknown. */
+export function kindAt(index: number): OpticKind {
+  if (index === 1) return "doublet";
+  if (index === 2) return "fresnel";
+  if (index === 3) return "meniscus";
+  return "singlet";
+}
+
 /** One project as a plate: its number, title and what the glass reads. */
 export type Plate = {
   id: string;
@@ -139,6 +180,7 @@ export type Plate = {
   status: ProjectStatus;
   glass: Glass;
   form: Form;
+  kind: OpticKind;
 };
 
 /** Every project as a numbered plate, in the order given. */
@@ -152,6 +194,7 @@ export function platesOf(projects: readonly Project[]): Plate[] {
     status: project.status,
     glass: glasses[project.status],
     form: formFor(project.slug),
+    kind: kindFor(project),
   }));
 }
 

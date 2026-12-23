@@ -1,8 +1,8 @@
 import * as React from "react";
 import { LensDrawing } from "@/flavors/lens/components/bench/lens-drawing";
 import {
-  formName,
   glassReadout,
+  kindNames,
   pad2,
   type Plate,
 } from "@/flavors/lens/lib/optics";
@@ -118,9 +118,13 @@ function PlateFace({
       <span className="rack-readout micro normal-case">
         {glassReadout(plate.glass)}
       </span>
-      <LensDrawing form={plate.form} className="rack-lens overflow-visible" />
+      <LensDrawing
+        form={plate.form}
+        kind={plate.kind}
+        className="rack-lens overflow-visible"
+      />
       <span className="rack-foot micro">
-        {plate.glass.name} · {formName(plate.form)}
+        {plate.glass.name} · {kindNames[plate.kind]}
         {year !== null ? ` · ${year}` : ""}
       </span>
     </div>

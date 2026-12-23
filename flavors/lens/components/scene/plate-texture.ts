@@ -107,9 +107,51 @@ export function createPlateTexture() {
     return true;
   }
 
+  /**
+   * The title's box on the plate in plate uv (min x, min y, max x, max y,
+   * +y up as the texture is read), padded by `pad` of a line, written into
+   * `out`. Returns false when the plate has no title.
+   */
+  function titleBox(
+    host: HTMLElement,
+    plate: HTMLElement | null,
+    pad: number,
+    out: { set: (x: number, y: number, z: number, w: number) => unknown }
+  ): boolean {
+    const frame = host.getBoundingClientRect();
+    if (!plate || frame.width < 1 || frame.height < 1) return false;
+    let left = Infinity;
+    let top = Infinity;
+    let right = -Infinity;
+    let bottom = -Infinity;
+    let line = 0;
+    for (const el of plate.querySelectorAll<HTMLElement>(
+      "[data-plate-title]"
+    )) {
+      range.selectNodeContents(el);
+      const box = range.getBoundingClientRect();
+      if (box.width < 1) continue;
+      left = Math.min(left, box.left);
+      top = Math.min(top, box.top);
+      right = Math.max(right, box.right);
+      bottom = Math.max(bottom, box.bottom);
+      line = Math.max(line, box.height);
+    }
+    if (line === 0) return false;
+    const px = line * pad;
+    out.set(
+      (left - px - frame.left) / frame.width,
+      1 - (bottom + px - frame.top) / frame.height,
+      (right + px - frame.left) / frame.width,
+      1 - (top - px - frame.top) / frame.height
+    );
+    return true;
+  }
+
   return {
     texture,
     draw,
+    titleBox,
     dispose() {
       texture.dispose();
       canvas.width = 0;

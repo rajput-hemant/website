@@ -66,7 +66,7 @@
     monospace;
   --font-italic: var(--font-instrument-italic), "Instrument Serif", serif;
 
-  --text-micro: 0.6875rem;
+  --text-micro: 0.75rem;
   --text-micro--line-height: 1.35;
   --text-sm: 0.9375rem;
   --text-sm--line-height: 1.5;
@@ -244,13 +244,23 @@
     user-select: none;
   }
 
+  /*
+   * The title under the glass: one line or two, sized by the bench
+   * (aperture.ts) so that, magnified, it sits whole inside the glass.
+   */
   .plate-title {
-    display: inline-block;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
     font-weight: 300;
-    font-size: calc(var(--fit, 20) * 1cqw);
+    font-size: var(--title-size, 10cqmin);
     line-height: 1;
     letter-spacing: -0.045em;
     white-space: nowrap;
+  }
+
+  .plate-line {
+    display: block;
   }
 
   /* The optical axis and its scale, which the glass bends. */
@@ -290,8 +300,8 @@
     position: absolute;
     left: 50%;
     top: 50%;
-    width: 58cqmin;
-    height: 58cqmin;
+    width: var(--glass-w);
+    height: var(--glass-h);
     translate: -50% -50%;
     overflow: hidden;
     background: var(--color-ground);
@@ -321,8 +331,8 @@
    */
   .poster-caustic {
     position: absolute;
-    left: calc(50% + 27.5cqmin);
-    top: calc(50% + 17.4cqmin);
+    left: calc(50% + 30.3cqmin * var(--stretch, 1));
+    top: calc(50% + 19.2cqmin);
     width: 7cqmin;
     height: 7cqmin;
     translate: -50% -50%;
@@ -655,7 +665,10 @@
   :root,
   :root[data-theme="dark"],
   :root[data-theme="light"] {
-    color-scheme: light;
+    /* !important: the theme script pins the scheme inline on <html>, and the
+       page's margins take their colour from the root's scheme. */
+    color-scheme: light !important;
+    background: white !important;
   }
 
   html,

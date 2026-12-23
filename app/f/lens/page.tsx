@@ -119,6 +119,7 @@ export default async function HomePage() {
                     <span aria-hidden className="slide-window">
                       <LensDrawing
                         form={plate.form}
+                        kind={plate.kind}
                         className="size-[62%] overflow-visible"
                       />
                     </span>

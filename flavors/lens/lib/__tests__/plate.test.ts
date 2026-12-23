@@ -10,7 +10,6 @@ import {
   parseForm,
   parseGlass,
   sameForm,
-  titleFit,
 } from "@/flavors/lens/lib/scene/plate";
 import { describe, expect, it } from "vitest";
 
@@ -42,11 +41,5 @@ describe("lens plate attributes", () => {
       crown: 1,
       twist: -1,
     });
-  });
-
-  it("sets long titles smaller so they stay on one line", () => {
-    expect(titleFit("Lens")).toBe(26);
-    expect(titleFit("A rather long project name")).toBeLessThan(7);
-    expect(titleFit("ab")).toBe(26);
   });
 });
