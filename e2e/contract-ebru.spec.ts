@@ -148,6 +148,8 @@ test.describe("Ebru: the rack, the fan and the recipe", () => {
     await expect(page.locator('.eb-step[aria-current="step"]')).toHaveCount(1);
     // The book's own sheet stands at the last step, live bath or not.
     await expect(page.locator("#step-pull .eb-tipped").first()).toBeVisible();
+    // The still bath's note is said only once a device stepped it down.
+    await expect(page.locator(".eb-still-note")).toBeHidden();
   });
 
   test("with motion off the recipe still reads in full, and nothing is pulled live", async ({
