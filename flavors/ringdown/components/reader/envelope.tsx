@@ -1,6 +1,7 @@
 import {
   envelope,
   oscillogram,
+  starts,
 } from "@/flavors/ringdown/lib/harmonograph/envelope";
 import type { Figure } from "@/flavors/ringdown/lib/harmonograph/figure";
 import { cn, cssVars } from "@/flavors/ringdown/lib/utils";
@@ -18,13 +19,16 @@ const H = 96;
 export function Envelope({
   figure,
   sections,
+  parts,
   className,
 }: {
   figure: Figure;
   sections: readonly { id: string; label: string }[];
+  /** Each section's share of pen time, as estimated on the server. */
+  parts: readonly number[];
   className?: string;
 }) {
-  const n = Math.max(1, sections.length);
+  const at = starts(parts);
   const trace = oscillogram(figure, W, H);
   return (
     <nav
@@ -56,8 +60,8 @@ export function Envelope({
             data-mark={i}
             className="rd-env-mark"
             style={cssVars({
-              "--at": `${((i / n) * 100).toFixed(3)}%`,
-              "--w": `${(100 / n).toFixed(3)}%`,
+              "--at": (at[i] ?? 0).toFixed(4),
+              "--w": (parts[i] ?? 0).toFixed(4),
             })}
           >
             <a href={`#${s.id}`} className="rd-env-link">

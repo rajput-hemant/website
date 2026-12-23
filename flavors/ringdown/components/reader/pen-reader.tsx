@@ -1,7 +1,14 @@
 "use client";
 
 import * as React from "react";
-import { penTime } from "@/flavors/ringdown/lib/harmonograph/envelope";
+import {
+  penTime,
+  sectionAt,
+  sectionSwings,
+  shares,
+  starts,
+} from "@/flavors/ringdown/lib/harmonograph/envelope";
+import { arcAt } from "@/flavors/ringdown/lib/harmonograph/path";
 import { setScrub } from "@/flavors/ringdown/lib/harmonograph/scrub";
 import { cn } from "@/flavors/ringdown/lib/utils";
 
@@ -10,68 +17,103 @@ import { useMotionOn } from "@/components/semantic/use-root-data";
 /** Where the reading line sits, as a share of the viewport from the top. */
 const LINE = 0.4;
 
+const swingsText = (from: number, to: number) =>
+  from === to ? `Swing ${from}` : `Swings ${from} to ${to}`;
+
 /**
  * The project page's reading model: the reader's scroll is the pen's time.
- * It measures where the story's sections start, and on each scroll (at
- * most once a frame, nothing while the page is still) writes the pen's
- * time to `--pen` on itself, for the drawing on the card and the cursor on
- * the envelope, marks the current section's marks, and hands the time to
- * the live instrument. With motion off the pen moves a whole section at a
- * time. Without script `--pen` stays 1: the figure drawn whole.
+ * The pen is down (0) with the page at its top and lifts (1) as "The pen
+ * lifts" (`[data-pen-lift]`) comes up to the reading line, and every pixel
+ * between moves it the same, so each section takes the share of the
+ * figure its height earns. On each scroll (at most once a frame, nothing
+ * while the page is still) it writes the pen's time to `--pen` on itself
+ * (the envelope's cursor) and the share of the line drawn by then to
+ * `--pen-arc` (the card's ink, drawn by length), marks the current
+ * section, and hands the time to the live instrument. With motion off the
+ * pen moves a whole section at a time. Without script both stay 1: the
+ * figure drawn whole.
  */
 export function PenReader({
   ids,
+  arc,
+  swings,
   className,
   children,
 }: {
   /** The story's section ids, in order. */
   ids: readonly string[];
+  /** The figure's arc profile (path.ts `arcProfile`). */
+  arc: readonly number[];
+  /** The figure's swings, for the sections' labels. */
+  swings: number;
   className?: string;
   children: React.ReactNode;
 }) {
   const root = React.useRef<HTMLDivElement>(null);
   const motion = useMotionOn();
   const key = ids.join(" ");
+  const profile = arc.join(" ");
 
   React.useEffect(() => {
     const el = root.current;
     const list = key ? key.split(" ") : [];
     if (!el || list.length === 0) return;
-    const story = el.querySelector<HTMLElement>("[data-story]");
+    const curve = profile.split(" ").map(Number);
+    const lift = el.querySelector<HTMLElement>("[data-pen-lift]");
     const sections = list.map((id) => document.getElementById(id));
-    const tops = new Float64Array(list.length);
-    let end = 0;
+    const n = list.length;
+    let start = 0;
+    let end = 1;
+    let at = starts(shares(list.map(() => 1)));
     let pen = -1;
     let current = -2;
     let frame = 0;
     const marks = el.querySelectorAll<HTMLElement>("[data-mark]");
     const names = el.querySelectorAll<HTMLElement>("[data-mark-name]");
+    const labels = el.querySelectorAll<HTMLElement>("[data-swings]");
 
     const measure = () => {
       const y = window.scrollY;
-      sections.forEach((s, i) => {
-        tops[i] = s ? s.getBoundingClientRect().top + y : 0;
+      const vh = window.innerHeight;
+      start = vh * LINE;
+      const room = document.documentElement.scrollHeight - vh + vh * LINE - 1;
+      const liftTop = lift ? lift.getBoundingClientRect().top + y : room;
+      // The lift must be reachable: a short page ends where it can.
+      end = Math.max(start + 1, Math.min(liftTop, room));
+      const tops = sections.map((s) =>
+        s ? s.getBoundingClientRect().top + y : start
+      );
+      // The title and the links count toward the first section.
+      tops[0] = start;
+      const heights = tops.map((top, i) =>
+        Math.max(0, Math.min(end, tops[i + 1] ?? end) - Math.max(start, top))
+      );
+      const parts = shares(heights);
+      at = starts(parts);
+      // The marks on the envelope move by translate, so nothing shifts.
+      marks.forEach((m) => {
+        const i = Number(m.dataset.mark);
+        m.style.setProperty("--at", (at[i] ?? 0).toFixed(4));
+        m.style.setProperty("--w", (parts[i] ?? 1 / n).toFixed(4));
       });
-      // The title and links count toward the first section.
-      if (story) tops[0] = story.getBoundingClientRect().top + y;
-      const last = sections[sections.length - 1];
-      end = last ? last.getBoundingClientRect().bottom + y : 0;
+      labels.forEach((l) => {
+        const i = Number(l.dataset.swings);
+        const { from, to } = sectionSwings(i, parts, swings);
+        const text = swingsText(from, to);
+        if (l.textContent !== text) l.textContent = text;
+      });
     };
 
     const update = () => {
       frame = 0;
       const line = window.scrollY + window.innerHeight * LINE;
-      const n = list.length;
-      // At the foot of the page the story is read: the pen lifts.
-      const bottom =
-        window.scrollY + window.innerHeight >=
-        document.documentElement.scrollHeight - 2;
-      let t = bottom ? 1 : penTime(line, tops, end);
-      const index = Math.min(n - 1, Math.floor(t * n));
-      if (!motion) t = Math.min(1, (index + 1) / n);
+      let t = penTime(line, start, end);
+      const index = sectionAt(t, at);
+      if (!motion) t = t >= 1 ? 1 : (at[index + 1] ?? 1);
       if (Math.abs(t - pen) > 0.0005) {
         pen = t;
         el.style.setProperty("--pen", t.toFixed(4));
+        el.style.setProperty("--pen-arc", arcAt(curve, t).toFixed(4));
         if (motion) setScrub(t);
       }
       if (index !== current) {
@@ -97,7 +139,7 @@ export function PenReader({
     update();
     el.setAttribute("data-pen-live", "");
     const ro = new ResizeObserver(remeasure);
-    if (story) ro.observe(story);
+    ro.observe(document.body);
     window.addEventListener("scroll", schedule, { passive: true });
     window.addEventListener("resize", remeasure);
     return () => {
@@ -107,9 +149,10 @@ export function PenReader({
       window.removeEventListener("resize", remeasure);
       el.removeAttribute("data-pen-live");
       el.style.removeProperty("--pen");
+      el.style.removeProperty("--pen-arc");
       setScrub(null);
     };
-  }, [key, motion]);
+  }, [key, motion, profile, swings]);
 
   return (
     <div ref={root} className={cn("rd-reader", className)}>

@@ -53,43 +53,67 @@ export function envelope(
 }
 
 /**
- * The swings a section of the story spans, when the pen's time is shared
- * evenly between `count` sections: section `i` runs from swing `from` to
- * swing `to`, counted from 1.
+ * Each section's share of the pen's time, from its weight (its height on
+ * the page, or before the page is measured an estimate from its length):
+ * the shares sum to 1, and a section with no weight still gets a sliver.
+ */
+export function shares(weights: readonly number[]): number[] {
+  const n = weights.length;
+  if (n === 0) return [];
+  const w = weights.map((v) => (Number.isFinite(v) && v > 0 ? v : 0));
+  const total = w.reduce((a, b) => a + b, 0);
+  if (total <= 0) return w.map(() => 1 / n);
+  const floor = 0.02 / n;
+  const lifted = w.map((v) => Math.max(floor, v / total));
+  const sum = lifted.reduce((a, b) => a + b, 0);
+  return lifted.map((v) => v / sum);
+}
+
+/** Where each section starts in pen time, from its share (0 for the first). */
+export function starts(parts: readonly number[]): number[] {
+  const out: number[] = [];
+  let at = 0;
+  for (const p of parts) {
+    out.push(at);
+    at += p;
+  }
+  return out;
+}
+
+/**
+ * The swings a section of the story spans, given every section's share of
+ * the pen's time: section `i` runs from swing `from` to swing `to`,
+ * counted from 1.
  */
 export function sectionSwings(
   i: number,
-  count: number,
+  parts: readonly number[],
   swings: number
 ): { from: number; to: number } {
-  const n = Math.max(1, count);
-  const from = Math.floor((i / n) * swings) + 1;
-  const to = Math.max(from, Math.round(((i + 1) / n) * swings));
+  const at = starts(parts);
+  const begin = at[i] ?? 0;
+  const end = begin + (parts[i] ?? 0);
+  const from = Math.floor(begin * swings) + 1;
+  const to = Math.max(from, Math.round(end * swings));
   return { from, to };
 }
 
 /**
- * Pen time from the reader's place: the activation line's position
- * against the sections' tops (document px, in order) and the story's
- * end. Inside section i a fraction f of the way, it is (i + f) / count;
- * before the first it is 0, after the end 1.
+ * Pen time from the reader's place, by distance: 0 where the reading line
+ * sits with the page at its top (`start`), 1 where it meets the end of the
+ * story (`end`), straight between, so every pixel read moves the pen the
+ * same. Sections share the time by their heights for the same reason.
  */
-export function penTime(
-  line: number,
-  tops: ArrayLike<number>,
-  end: number
-): number {
-  const n = tops.length;
-  if (n === 0) return 0;
-  const first = tops[0] ?? 0;
-  if (line <= first) return 0;
-  for (let i = 0; i < n; i++) {
-    const top = tops[i] ?? 0;
-    const next = i + 1 < n ? (tops[i + 1] ?? end) : end;
-    if (line < next) {
-      const span = Math.max(1, next - top);
-      return (i + Math.min(1, Math.max(0, (line - top) / span))) / n;
-    }
+export function penTime(line: number, start: number, end: number): number {
+  if (!(end > start)) return line >= end ? 1 : 0;
+  return Math.min(1, Math.max(0, (line - start) / (end - start)));
+}
+
+/** The section a pen time falls in, from the sections' starts. */
+export function sectionAt(t: number, at: readonly number[]): number {
+  let index = 0;
+  for (let i = 1; i < at.length; i++) {
+    if (t >= (at[i] ?? 1)) index = i;
   }
-  return 1;
+  return index;
 }

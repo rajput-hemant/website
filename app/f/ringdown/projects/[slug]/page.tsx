@@ -17,7 +17,10 @@ import { buttonClass } from "@/flavors/ringdown/components/ui/button";
 import { RichText } from "@/flavors/ringdown/components/ui/rich-text";
 import { collection, projectHref } from "@/flavors/ringdown/lib/collection";
 import { figureItem } from "@/flavors/ringdown/lib/harmonograph/board";
-import { sectionSwings } from "@/flavors/ringdown/lib/harmonograph/envelope";
+import {
+  sectionSwings,
+  shares,
+} from "@/flavors/ringdown/lib/harmonograph/envelope";
 import {
   dampingText,
   endingOf,
@@ -29,7 +32,10 @@ import {
   trace,
   type Figure,
 } from "@/flavors/ringdown/lib/harmonograph/figure";
-import { figurePath } from "@/flavors/ringdown/lib/harmonograph/path";
+import {
+  arcProfile,
+  figurePath,
+} from "@/flavors/ringdown/lib/harmonograph/path";
 
 import { orderProjectsForCatalog } from "@/lib/data/project-order";
 import {
@@ -37,9 +43,19 @@ import {
   projectMetadata,
   projectStaticParams,
 } from "@/lib/data/project-page";
+import { blockText } from "@/lib/data/sections";
 import { safeHref } from "@/lib/safe-href";
 
 type Props = { params: Promise<{ slug: string }> };
+
+/** A link's host, for paper, where the link itself cannot be followed. */
+function hostOf(href: string): string {
+  try {
+    return new URL(href).host.replace(/^www\./, "");
+  } catch {
+    return href;
+  }
+}
 
 /**
  * Every project is prerendered; one published after the build renders on its
@@ -104,15 +120,31 @@ export default async function ProjectPage({ params }: Props) {
   const prev = c.figures[index - 1];
   const next = c.figures[index + 1];
   const count = c.figures.length;
-  const path = figurePath(trace(figure));
+  const line = trace(figure);
+  const path = figurePath(line);
+  const arc = arcProfile(line);
 
   const links = [
     { label: "See it live", href: project.live },
     { label: "Source on GitHub", href: project.github },
   ].filter((link): link is { label: string; href: string } => !!link.href);
 
+  // Until the page is measured, each section's share of the pen's time is
+  // estimated from its length (a heading and its margins count for a line
+  // or two); PenReader corrects it by the sections' real heights.
+  const estimate = shares(
+    sections.map(
+      (s) =>
+        (s.heading ? 160 : 60) +
+        s.body.reduce(
+          (n, block) =>
+            n + ("children" in block ? blockText(block).length + 40 : 200),
+          0
+        )
+    )
+  );
   const parts = sections.map((s, i) => {
-    const { from, to } = sectionSwings(i, sections.length, figure.swings);
+    const { from, to } = sectionSwings(i, estimate, figure.swings);
     const swings = from === to ? `Swing ${from}` : `Swings ${from} to ${to}`;
     return { ...s, swings, label: s.heading ?? swings };
   });
@@ -134,7 +166,49 @@ export default async function ProjectPage({ params }: Props) {
   return (
     <Page>
       <FigureDefs figures={c.figures} />
-      <PenReader ids={parts.map((p) => p.id)} className="rd-reader-grid">
+      <PenReader
+        ids={parts.map((p) => p.id)}
+        arc={arc}
+        swings={figure.swings}
+        className="rd-reader-grid"
+      >
+        <header className="rd-story-head">
+          <p className="label">
+            Plate {plateOf(index)} of {roman(count)} ·{" "}
+            {figure.table ? "Three pendulums" : "Two pendulums"}
+          </p>
+          <h1 id="plate-title" className="rd-story-title">
+            {project.name}
+          </h1>
+          {project.tagline ? (
+            <p className="rd-story-lede">{project.tagline}</p>
+          ) : null}
+          {links.length > 0 ? (
+            <ul className="rd-story-links">
+              {links.map((link, i) => (
+                <li key={link.href}>
+                  <a
+                    href={safeHref(link.href)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={buttonClass({
+                      variant: i === 0 ? "ink" : "outline",
+                    })}
+                  >
+                    {link.label} <span aria-hidden>↗</span>
+                    <span className="sr-only"> (opens in a new tab)</span>
+                  </a>
+                  <span className="rd-print-url">{hostOf(link.href)}</span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          <p className="rd-story-how" data-print="hide">
+            Read on and the pen draws the plate: the swing starts wide here and
+            has died to rest by the time the pen lifts.
+          </p>
+        </header>
+
         <div className="rd-reader-stage">
           <div className="rd-reader-pin">
             <Instrument
@@ -147,11 +221,13 @@ export default async function ProjectPage({ params }: Props) {
               shape="tall"
               hint={false}
               reveal={path}
+              parts={false}
               className="rd-reader-instrument"
             />
             <Envelope
               figure={figure}
               sections={parts}
+              parts={estimate}
               className="rd-reader-envelope max-lg:hidden"
             />
           </div>
@@ -162,41 +238,6 @@ export default async function ProjectPage({ params }: Props) {
           aria-labelledby="plate-title"
           className="rd-reader-story"
         >
-          <header className="rd-story-head">
-            <p className="label">
-              Plate {plateOf(index)} of {roman(count)} ·{" "}
-              {figure.table ? "Three pendulums" : "Two pendulums"}
-            </p>
-            <h1 id="plate-title" className="rd-story-title">
-              {project.name}
-            </h1>
-            {project.tagline ? (
-              <p className="rd-story-lede">{project.tagline}</p>
-            ) : null}
-            {links.length > 0 ? (
-              <div className="mt-8 flex flex-wrap gap-3">
-                {links.map((link, i) => (
-                  <a
-                    key={link.href}
-                    href={safeHref(link.href)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={buttonClass({
-                      variant: i === 0 ? "ink" : "outline",
-                    })}
-                  >
-                    {link.label} <span aria-hidden>↗</span>
-                    <span className="sr-only"> (opens in a new tab)</span>
-                  </a>
-                ))}
-              </div>
-            ) : null}
-            <p className="rd-story-how" data-print="hide">
-              Read on and the pen draws the plate: the swing starts wide here
-              and has died to rest by the last line.
-            </p>
-          </header>
-
           {/* On a phone: the plate drawn by the scroll and the swing, kept in view. */}
           <div className="rd-story-bar lg:hidden" data-print="hide">
             <PenCard
@@ -207,6 +248,7 @@ export default async function ProjectPage({ params }: Props) {
             <Envelope
               figure={figure}
               sections={parts}
+              parts={estimate}
               className="min-w-0 flex-1"
             />
           </div>
@@ -235,7 +277,9 @@ export default async function ProjectPage({ params }: Props) {
             >
               <p aria-hidden className="rd-story-mark">
                 <span className="rd-story-num">{i + 1}</span>
-                <span className="label">{part.swings}</span>
+                <span className="label" data-swings={i}>
+                  {part.swings}
+                </span>
               </p>
               <h2
                 id={`${part.id}-heading`}
@@ -269,7 +313,11 @@ export default async function ProjectPage({ params }: Props) {
             </div>
           ) : null}
 
-          <section aria-labelledby="lift-heading" className="rd-story-lift">
+          <section
+            aria-labelledby="lift-heading"
+            data-pen-lift
+            className="rd-story-lift"
+          >
             <h2 id="lift-heading" className="label">
               The pen lifts
             </h2>

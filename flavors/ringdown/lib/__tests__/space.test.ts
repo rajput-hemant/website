@@ -4,7 +4,10 @@ import {
   envelope,
   oscillogram,
   penTime,
+  sectionAt,
   sectionSwings,
+  shares,
+  starts,
 } from "@/flavors/ringdown/lib/harmonograph/envelope";
 import {
   figuresFor,
@@ -150,20 +153,34 @@ describe("the envelope", () => {
     expect(envelope(f, 600, 96, 8).match(/M/g)).toHaveLength(2);
   });
 
-  it("shares the swings between sections without gaps", () => {
-    const parts = [0, 1, 2].map((i) => sectionSwings(i, 3, 90));
+  it("shares the swings between sections by weight, without gaps", () => {
+    const even = shares([1, 1, 1]);
+    const parts = [0, 1, 2].map((i) => sectionSwings(i, even, 90));
     expect(parts[0]?.from).toBe(1);
     expect(parts[2]?.to).toBe(90);
     expect(parts[1]?.from).toBe((parts[0]?.to ?? 0) + 1);
+    // A long section takes the longer share; a short one is not raced.
+    const [long = 0, short = 0] = shares([900, 100]);
+    expect(long).toBeCloseTo(0.9, 2);
+    expect(short).toBeCloseTo(0.1, 2);
+    expect(sectionSwings(1, [long, short], 100)).toEqual({ from: 91, to: 100 });
+    // Nothing measured yet, or nonsense: an even share.
+    expect(shares([0, 0])).toEqual([0.5, 0.5]);
+    expect(shares([Number.NaN, 4])[0]).toBeGreaterThan(0);
+    expect(shares([])).toEqual([]);
   });
 
-  it("turns the reader's place into pen time", () => {
-    const tops = [100, 300, 500];
-    expect(penTime(50, tops, 700)).toBe(0);
-    expect(penTime(200, tops, 700)).toBeCloseTo(0.5 / 3, 9);
-    expect(penTime(500, tops, 700)).toBeCloseTo(2 / 3, 9);
-    expect(penTime(900, tops, 700)).toBe(1);
-    expect(penTime(10, [], 0)).toBe(0);
+  it("turns the reader's place into pen time, from 0 at the top to 1 at the lift", () => {
+    expect(penTime(360, 360, 2360)).toBe(0);
+    expect(penTime(1360, 360, 2360)).toBeCloseTo(0.5, 9);
+    expect(penTime(2360, 360, 2360)).toBe(1);
+    expect(penTime(4000, 360, 2360)).toBe(1);
+    expect(penTime(10, 360, 360)).toBe(0);
+    const at = starts([0.25, 0.5, 0.25]);
+    expect(at).toEqual([0, 0.25, 0.75]);
+    expect(sectionAt(0, at)).toBe(0);
+    expect(sectionAt(0.3, at)).toBe(1);
+    expect(sectionAt(1, at)).toBe(2);
   });
 });
 
