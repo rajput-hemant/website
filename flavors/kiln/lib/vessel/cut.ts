@@ -22,30 +22,77 @@ export function cutDepth(section: Section, amount: number): number {
 export const cutWidth = (r: number, depth: number) =>
   Math.sqrt(Math.max(0, r * r - depth * depth));
 
+/** Floats `writeCutFace` writes for a triangulation of `indices` indices. */
+export const cutFaceFloats = (indices: number) => indices * 12;
+
+/** Scratch for one clipped triangle (up to four points, r and y). */
+const clip = new Float64Array(8);
+
 /**
- * Writes the cut face for `depth` into `out` (x, y, z per vertex, in mm):
- * the section's points mapped onto the plane, first the right half
- * (positive x), then the left, mirrored. Mapping each point by its own
- * radius keeps the outline's order, so one triangulation of the section
- * at depth 0 fills every later cut. `out` needs `6 * points` floats.
+ * Writes the cut face for `depth` into `out` (x, y, z per vertex, in mm,
+ * non-indexed triangles), from `triangles`, a triangulation of the section
+ * at depth 0 (three point indices per triangle, wound as the right half).
+ *
+ * The clay on the plane is every point whose radius, `sqrt(x² + d²)`, falls
+ * inside the section at its height. So each triangle is first clipped to
+ * `r >= depth` (the part the plane can reach) and only then mapped onto the
+ * plane by `x = sqrt(r² - d²)`: clipped points land on the axis, and a
+ * point the plane passes outside never drags a triangle with it. Each
+ * triangle yields up to two, right half then mirrored left; what is clipped
+ * away is written as a point, with no area. `out` needs
+ * `cutFaceFloats(triangles.length)` floats. Allocates nothing.
  */
 export function writeCutFace(
   section: Section,
+  triangles: ArrayLike<number>,
   depth: number,
   out: Float32Array
 ): Float32Array {
   const { points } = section;
-  const n = points.length;
-  for (let i = 0; i < n; i++) {
-    const p = points[i];
-    if (!p) continue;
-    const x = cutWidth(p.r, depth);
-    out[i * 3] = x;
-    out[i * 3 + 1] = p.y;
-    out[i * 3 + 2] = depth;
-    out[(n + i) * 3] = -x;
-    out[(n + i) * 3 + 1] = p.y;
-    out[(n + i) * 3 + 2] = depth;
+  const count = Math.floor(triangles.length / 3);
+  const half = count * 18;
+  for (let t = 0; t < count; t++) {
+    // Sutherland-Hodgman against the half-plane r >= depth.
+    let m = 0;
+    for (let k = 0; k < 3; k++) {
+      const p = points[triangles[t * 3 + k] ?? 0];
+      const q = points[triangles[t * 3 + ((k + 1) % 3)] ?? 0];
+      if (!p || !q) continue;
+      const pin = p.r >= depth;
+      if (pin) {
+        clip[m * 2] = p.r;
+        clip[m * 2 + 1] = p.y;
+        m++;
+      }
+      if (pin !== q.r >= depth) {
+        const w = (depth - p.r) / (q.r - p.r);
+        clip[m * 2] = depth;
+        clip[m * 2 + 1] = p.y + (q.y - p.y) * w;
+        m++;
+      }
+    }
+    // Fan (0, 1, 2) and (0, 2, 3); missing corners fall back to point 0.
+    for (let f = 0; f < 2; f++) {
+      for (let k = 0; k < 3; k++) {
+        const corner = k === 0 ? 0 : f + k;
+        const j = corner < m && m >= 3 ? corner : 0;
+        const r = m >= 3 ? (clip[j * 2] ?? 0) : depth;
+        const y = m >= 3 ? (clip[j * 2 + 1] ?? 0) : 0;
+        const x = cutWidth(r, depth);
+        const degenerate = f === 1 && m < 4;
+        const right = (t * 6 + f * 3 + k) * 3;
+        // The mirror reverses the winding so both halves face the camera.
+        const left = half + (t * 6 + f * 3 + ((3 - k) % 3)) * 3;
+        const xr = degenerate ? cutWidth(clip[0] ?? 0, depth) : x;
+        const yr = degenerate ? (clip[1] ?? 0) : y;
+        out[right] = xr;
+        out[right + 1] = yr;
+        out[right + 2] = depth;
+        out[left] = -xr;
+        out[left + 1] = yr;
+        out[left + 2] = depth;
+      }
+    }
   }
   return out;
 }

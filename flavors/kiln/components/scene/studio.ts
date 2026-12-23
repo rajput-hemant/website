@@ -1,4 +1,8 @@
-import { cutDepth, writeCutFace } from "@/flavors/kiln/lib/vessel/cut";
+import {
+  cutDepth,
+  cutFaceFloats,
+  writeCutFace,
+} from "@/flavors/kiln/lib/vessel/cut";
 import { decodeVessel, vesselParams } from "@/flavors/kiln/lib/vessel/form";
 import { clays, glazes, type GlazeId } from "@/flavors/kiln/lib/vessel/glaze";
 import { latheBuffers } from "@/flavors/kiln/lib/vessel/lathe";
@@ -80,7 +84,11 @@ type Entry = {
   section: Section;
   mesh: Mesh<BufferGeometry, ShaderMaterial>;
   /** The cut face, built the first time this pot is cut. */
-  cap: { geometry: BufferGeometry; positions: Float32Array } | null;
+  cap: {
+    geometry: BufferGeometry;
+    positions: Float32Array;
+    triangles: Uint32Array;
+  } | null;
 };
 
 const glazing = (id: GlazeId, into?: Glazing): Glazing => {
@@ -469,30 +477,29 @@ export class Studio {
     )
       return;
     const cap = this.capOf(shown);
-    writeCutFace(shown.section, depth, cap.positions);
+    writeCutFace(shown.section, cap.triangles, depth, cap.positions);
     const attr = cap.geometry.getAttribute("position");
     attr.needsUpdate = true;
     this.cap.geometry = cap.geometry;
     this.cutDrawn = this.cutNow;
   }
 
-  /** The cut face for a pot: its section triangulated once, refilled per cut. */
+  /**
+   * The cut face for a pot: its section triangulated once at depth 0, then
+   * clipped and mapped onto the plane per cut by `writeCutFace`.
+   */
   private capOf(entry: Entry) {
     if (entry.cap) return entry.cap;
-    const { points } = entry.section;
-    const n = points.length;
-    const contour = points.map((p) => new Vector2(p.r, p.y));
+    const contour = entry.section.points.map((p) => new Vector2(p.r, p.y));
     const faces = ShapeUtils.triangulateShape(contour, []);
-    const index = new Uint32Array(faces.length * 6);
-    faces.forEach(([a = 0, b = 0, c = 0], i) => {
-      index.set([a, b, c], i * 6);
-      index.set([n + a, n + c, n + b], i * 6 + 3);
-    });
-    const positions = new Float32Array(n * 6);
+    const triangles = new Uint32Array(faces.length * 3);
+    faces.forEach(([a = 0, b = 0, c = 0], i) =>
+      triangles.set([a, b, c], i * 3)
+    );
+    const positions = new Float32Array(cutFaceFloats(triangles.length));
     const geometry = new BufferGeometry();
     geometry.setAttribute("position", new BufferAttribute(positions, 3));
-    geometry.setIndex(new BufferAttribute(index, 1));
-    entry.cap = { geometry, positions };
+    entry.cap = { geometry, positions, triangles };
     return entry.cap;
   }
 
