@@ -877,7 +877,7 @@
 
 @page {
   size: A4;
-  margin: 13mm 15mm 14mm;
+  margin: 11mm 15mm 10mm;
 }
 
 @media print {
@@ -907,11 +907,7 @@
     color: #000;
   }
 
-  /* The spec sheet: body text at 9 to 10 pt, its smallest marks at 7.5 pt. */
-  html:has(.datasheet) {
-    font-size: 13.5px;
-  }
-
+  /* The spec sheet: sizes set in points on the sheet itself, body at 9 to 10 pt, nothing under 8 pt. */
   .datasheet {
     max-width: none;
     padding: 0;
