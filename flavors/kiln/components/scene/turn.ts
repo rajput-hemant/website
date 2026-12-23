@@ -13,9 +13,13 @@ export const COAST_DRAG = 3.2;
  * far and stops, or with motion off a step.
  */
 export function turnBy(radians: number, glide: boolean) {
+  // A key's turn is the same short burst as a hand's: the sampler rests
+  // through it (held, then let go at once, which rests it a while longer).
+  for (const listener of spinListeners) listener(true);
   if (glide) turn.fling = radians * COAST_DRAG;
   else turn.delta += radians;
   kick();
+  for (const listener of spinListeners) listener(false);
 }
 
 const spinListeners = new Set<(held: boolean) => void>();

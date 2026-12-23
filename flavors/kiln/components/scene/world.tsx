@@ -6,9 +6,9 @@ import { PerspectiveCamera } from "three";
 import { kick, settle } from "@/lib/scene/clock";
 import { useSceneSlot } from "@/lib/scene/session";
 import { sceneStore } from "@/lib/scene/store";
-import { SceneMonitor } from "@/components/semantic/scene/scene-monitor";
 
 import { bindStudio } from "./bind-studio";
+import { KilnMonitor } from "./kiln-monitor";
 import type { Studio } from "./studio";
 import { onSpin, turn } from "./turn";
 
@@ -16,14 +16,15 @@ import { onSpin, turn } from "./turn";
  * How long the frame-rate sampler rests after the wire or a tile moves: the
  * cut eases in about 0.8 s and the dip runs down in DIP seconds. Those are
  * short bursts of frames between still gaps, which the sampler would read
- * as a slow device and drop the pot to its poster for the session.
+ * as a slow device. The throw is not rested: it is the one long, even run
+ * of frames, so it is what the sampler measures (`kiln-monitor.tsx`).
  */
 const QUIET_MS = 1600;
 
 /**
  * True while the wire or a dip has moved within the last QUIET_MS, while a
- * hand turns the pot, and for QUIET_MS after it lets go: a hand's moves are
- * the same uneven bursts, and the coast after a fling is short.
+ * hand or a key turns the pot, and for QUIET_MS after it lets go: a hand's
+ * moves are the same uneven bursts, and the coast after a fling is short.
  */
 function useBenchQuiet() {
   const [quiet, setQuiet] = React.useState(false);
@@ -98,6 +99,5 @@ export function World() {
     settle(studio.frame(delta, state.camera, aspect, turn));
   });
 
-  // Unpausing remounts the sampler, so it starts clean after the burst.
-  return <SceneMonitor paused={quiet} />;
+  return <KilnMonitor paused={quiet} />;
 }
