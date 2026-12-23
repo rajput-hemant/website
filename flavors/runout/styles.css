@@ -1053,18 +1053,24 @@
   }
 
   /*
-   * With no live scene the still is the deck: the sector the arm sweeps
-   * shows under the pointer and darkens while held, and the drawing
-   * (stage/poster-swap.tsx) sets the stylus and the side to the needle.
+   * With no live scene the still is the deck: pointing at the arm lights
+   * it, taking it lifts it, and the drawing (stage/poster-swap.tsx) sets
+   * the stylus and the side to the needle. Play turns the record by CSS,
+   * 33 1/3 turns a minute, for as long as a live play may last (90 s).
    */
-  @media (hover: hover) {
-    :root:not([data-scene-live]) .needle-surface[data-armed]:hover {
-      background: color-mix(in srgb, var(--color-accent) 12%, transparent);
-    }
+  .ro-spin {
+    transform-box: fill-box;
+    transform-origin: center;
   }
 
-  :root:not([data-scene-live]) .needle-surface[data-armed]:active {
-    background: color-mix(in srgb, var(--color-accent) 22%, transparent);
+  [data-motion="on"] .ro-spin {
+    animation: ro-spin 1.8s linear 50;
+  }
+
+  @keyframes ro-spin {
+    to {
+      transform: rotate(1turn);
+    }
   }
 
   /*
@@ -1106,6 +1112,21 @@
     color: var(--color-accent);
   }
 
+  /* A tool the sentence under the needle names: underlined, with a dot. */
+  .track-row[data-named] .truncate {
+    text-decoration: underline 1px var(--color-accent);
+    text-underline-offset: 0.3em;
+  }
+
+  .track-row[data-named]::after {
+    content: "";
+    align-self: center;
+    width: 0.4375rem;
+    height: 0.4375rem;
+    border-radius: 50%;
+    background: var(--color-accent);
+  }
+
   .needle-slot {
     grid-column: 1 / -1;
     min-height: 2.75rem;
@@ -1123,6 +1144,12 @@
     margin-top: 0.75rem;
     padding: 0.75rem 0 0.5rem;
     border-top: 1px solid var(--color-line-strong);
+  }
+
+  .needle-readout-head {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
   }
 
   .needle-readout-line {
@@ -1812,6 +1839,8 @@
 
   .singles {
     margin-top: 1rem;
+    /* The disc out of its sleeve never widens the page. */
+    overflow-x: clip;
   }
 
   .single {
@@ -1830,17 +1859,34 @@
   /*
    * The large single's disc sits in a flip: two faces back to back, the
    * B-side cut one band per highlight (singles/singles-turn.tsx). Turned
-   * over, it slides further out of the die-cut sleeve and turns about its
-   * upright axis, a CSS transition, so nothing runs at rest.
+   * over, it comes all the way out of the die-cut sleeve, the sleeve
+   * stepping back to make room, turns about its upright axis in the open,
+   * and goes back in a little further on its other side: CSS keyframes
+   * from one `data-side` mark, so nothing runs at rest.
    */
+  .seven-large {
+    --turn-scale: 0.6;
+    transform-origin: 0 50%;
+  }
+
+  @media (width >= 64rem) {
+    .seven-large {
+      --turn-scale: 0.72;
+    }
+  }
+
+  @media (width >= 80rem) {
+    .seven-large {
+      --turn-scale: 0.86;
+    }
+  }
+
   .seven-flip {
     position: absolute;
     inset: 3%;
     transform-style: preserve-3d;
-    translate: 16% 0;
-    transition:
-      translate 420ms var(--ease-out),
-      transform 720ms var(--ease-out);
+    transform: perspective(60rem) translateX(16%) rotateY(0deg);
+    transition: transform 420ms var(--ease-out);
   }
 
   .seven-flip > .seven-disc {
@@ -1855,13 +1901,89 @@
   }
 
   .single[data-side="B"] .seven-flip {
-    translate: 34% 0;
-    transform: rotateY(180deg);
+    transform: perspective(60rem) translateX(34%) rotateY(180deg);
+  }
+
+  [data-motion="on"] .single[data-side="B"] .seven-flip {
+    animation: seven-turn-b 1.5s var(--ease-out) both;
+  }
+
+  [data-motion="on"] .single[data-side="A"] .seven-flip {
+    animation: seven-turn-a 1.5s var(--ease-out) both;
+  }
+
+  [data-motion="on"] .single[data-side="B"] .seven-large {
+    animation: seven-step-b 1.5s var(--ease-out) both;
+  }
+
+  [data-motion="on"] .single[data-side="A"] .seven-large {
+    animation: seven-step-a 1.5s var(--ease-out) both;
+  }
+
+  /* Out of the sleeve, clear of it, then turned in the open, then back in. */
+  @keyframes seven-turn-b {
+    0% {
+      transform: perspective(60rem) translateX(16%) rotateY(0deg);
+    }
+    32% {
+      transform: perspective(60rem) translateX(108%) rotateY(0deg);
+    }
+    68% {
+      transform: perspective(60rem) translateX(108%) rotateY(180deg);
+    }
+    100% {
+      transform: perspective(60rem) translateX(34%) rotateY(180deg);
+    }
+  }
+
+  @keyframes seven-turn-a {
+    0% {
+      transform: perspective(60rem) translateX(34%) rotateY(180deg);
+    }
+    32% {
+      transform: perspective(60rem) translateX(108%) rotateY(180deg);
+    }
+    68% {
+      transform: perspective(60rem) translateX(108%) rotateY(0deg);
+    }
+    100% {
+      transform: perspective(60rem) translateX(16%) rotateY(0deg);
+    }
+  }
+
+  /* The sleeve steps back while the disc is out, so both stay in the column. */
+  @keyframes seven-step-b {
+    0%,
+    100% {
+      scale: 1;
+    }
+    24%,
+    76% {
+      scale: var(--turn-scale);
+    }
+  }
+
+  @keyframes seven-step-a {
+    0%,
+    100% {
+      scale: 1;
+    }
+    24%,
+    76% {
+      scale: var(--turn-scale);
+    }
   }
 
   [data-motion="off"] .seven-flip,
   [data-motion="off"] .seven-disc {
     transition: none;
+  }
+
+  /* A single with no highlights carries its small print on the B-side. */
+  .single-side .single-print {
+    margin-top: 0.5rem;
+    border-top: 0;
+    padding-top: 0;
   }
 
   .single-turn {
@@ -1924,7 +2046,7 @@
 
   @media (hover: hover) and (pointer: fine) {
     [data-motion="on"] .single:not([data-side="B"]):hover .seven-flip {
-      translate: 30% 0;
+      transform: perspective(60rem) translateX(30%) rotateY(0deg);
     }
 
     [data-motion="on"] .single:hover .seven-large .seven-disc {
@@ -2840,8 +2962,27 @@
     position: static;
   }
 
+  /* The title beside a small still, so the notes start on page one. */
+  .platter {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 17rem;
+    gap: 1.5rem;
+    align-items: end;
+  }
+
   .platter-deck [data-scene-slot] {
-    max-width: 30rem;
+    max-width: none;
+  }
+
+  /* The back of the sleeve on paper: ink on white, a rule above. */
+  .sleeve-back {
+    margin-top: 1.5rem;
+    padding: 1rem 0 0;
+    background: none;
+    color: black;
+    border-top: 2px solid black;
+    break-inside: avoid;
+    --mono-ink: #333;
   }
 
   .notes {
@@ -2871,7 +3012,29 @@
 
   .credits {
     break-inside: avoid;
-    margin-top: 2rem;
+    margin-top: 1.25rem;
+    padding: 1rem 1.25rem;
+  }
+
+  /* A short case study fits one sheet: the notes set a little closer. */
+  .notes-title {
+    margin-top: 1.25rem;
+  }
+
+  .notes-side {
+    padding-top: 0.5rem;
+  }
+
+  .notes-side-mark {
+    display: none;
+  }
+
+  .track {
+    padding: 0.875rem 0 1rem;
+  }
+
+  .track-body {
+    font-size: var(--text-base);
   }
 
   /* The crate's list sits a little tighter on paper, so it never strands a row. */
