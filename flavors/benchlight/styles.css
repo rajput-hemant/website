@@ -442,15 +442,19 @@
   }
 
   /*
-   * By day a lit tube on cream paper is not a lamp in the dark: its
-   * glow is held down so the letters keep their colour, not white.
+   * By day a lit tube on cream paper is not a lamp in the dark: light
+   * added to cream only whitens it. Its glow is a shade of the gas's own
+   * colour over the paper (a multiply, as the live bench lays it), and
+   * the hot core gives way to the gas, so a warm white sign keeps its
+   * letters and the drawn and live benches are one colour.
    */
   :root:not([data-theme="dark"]) .bn-stage .bn-hot use[filter] {
-    stroke-opacity: 0.4;
+    mix-blend-mode: multiply;
+    stroke-opacity: 0.55;
   }
 
   :root:not([data-theme="dark"]) .bn-stage .bn-hot > g > use:last-child {
-    stroke-opacity: 0.55;
+    stroke-opacity: 0.2;
   }
 
   /*

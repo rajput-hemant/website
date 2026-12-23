@@ -27,6 +27,8 @@ uniform vec3 uBend;
 /** The halo's strength (0 while the sign is cold) and its plane's height. */
 uniform float uHalo;
 uniform float uHaloZ;
+/** 1 by day: the halo is a tinted shade on the paper, not added light. */
+uniform float uDay;
 
 /** 1 where the glass is laid, falling to 0 past the burner's front. */
 float laid(float x) {
@@ -87,9 +89,21 @@ vec3 haloAt(vec3 p) {
   return hue * (g.b * 1.6 + (g.r + g.g) * 0.35) * uHalo;
 }
 
-/** Adds the halo as light added on screen: in the screen's encoding. */
+/**
+ * Adds the halo as light added on screen: in the screen's encoding. By day
+ * light added to cream paper only whitens it (a warm white sign went white
+ * on cream), so there the glow is the gas's colour, deepened, laid over
+ * the paper as a shade: the letters stand in a tinted bloom, as the drawn
+ * bench draws them.
+ */
 vec3 withHalo(vec3 col, vec3 halo) {
   if (uHalo <= 0.0) return col;
+  if (uDay > 0.5) {
+    float m = max(halo.r, max(halo.g, halo.b));
+    if (m <= 1e-4) return col;
+    vec3 hue = halo / m;
+    return col * mix(vec3(1.0), hue * hue, min(m * 0.9, 0.6));
+  }
   vec3 s = min(sRGBTransferOETF(vec4(max(col, 0.0), 1.0)).rgb, 1.0);
   s += sRGBTransferOETF(vec4(halo, 1.0)).rgb;
   return sRGBTransferEOTF(vec4(min(s, 1.0), 1.0)).rgb;
@@ -180,8 +194,6 @@ uniform vec3 uBatten;
 uniform float uGain;
 /** The blockout drawn lighter on a small stage, as a draughtsman draws it. */
 uniform float uPaint;
-/** 1 by day: lit glass is toned so its letters keep their colour. */
-uniform float uDay;
 /** The room's light caught on the glass's edges at night, so a cold sign reads. */
 uniform vec3 uRim;
 
@@ -225,7 +237,7 @@ void main() {
   float hue = mix(uHue.x, uHue.y, vFill);
   vec3 lit = mix(uLilac, mix(uLit0, uLit1, vFill), hue);
   // By day the core is the gas's own colour: the energy goes to the halo.
-  vec3 core = mix(mix(uCore0, uCore1, vFill), lit, uDay * 0.85);
+  vec3 core = mix(mix(uCore0, uCore1, vFill), lit, uDay);
   vec3 cold = mix(uCold0, uCold1, vFill);
   float coat = mix(uCoat.x, uCoat.y, vFill);
   vec3 light = lightAt(vPos.xy);
@@ -241,9 +253,11 @@ void main() {
     float across = sqrt(max(0.0, 1.0 - ndv * ndv));
     vec3 tint = mix(vec3(1.0), cold, 0.55);
     // Lit by day, the gas outshines the paper seen through it.
-    float through0 = 1.0 - 0.85 * min(level, 1.0) * uDay;
+    float through0 = 1.0 - 0.95 * min(level * 1.4, 1.0) * uDay;
     col = behind * tint * mix(1.0, 0.5, smoothstep(0.5, 1.0, across)) * through0;
-    col = mix(col, cold * (light * 0.92 + uRim * 1.6), coat * 0.88);
+    // Lit by day the gas shows through the coat, not the milky glass.
+    float milk = 1.0 - 0.8 * min(level, 1.0) * uDay;
+    col = mix(col, cold * (light * 0.92 + uRim * 1.6), coat * 0.88 * milk);
     // A cold tube at night: the room's light along its walls.
     col += (uRim * (0.35 + 2.2 * edge) + cold * uRim * 0.8) * (1.0 - min(level, 1.0));
     float column = 1.0 - smoothstep(0.28, 0.82, across);
@@ -252,6 +266,9 @@ void main() {
     col += core * level * pow(column, 3.0) * (1.0 - coat) * 1.1;
     col = mix(col, env, fres) + spec + lit * level * fres * 0.4;
     col = mix(col, toned(col), uDay);
+    // By day a phosphor tube's wall turns away into a deeper warm edge, so
+    // a pale gas still draws its letters on cream paper.
+    col *= mix(vec3(1.0), vec3(0.62, 0.46, 0.3), uDay * coat * min(level * 1.6, 1.0) * smoothstep(0.35, 0.95, across));
   } else if (vKind < 1.5) {
     // Blockout: satin black paint on the glass.
     col = vec3(0.018) * light + env * fres * 0.5 + spec * 0.35;
@@ -271,7 +288,7 @@ void main() {
   col += vec3(1.0, 0.42, 0.1) * heat * 2.2;
   // By day the halo lies on the paper round the glass, not over the gas,
   // where adding it on screen would clip the letters to white.
-  gl_FragColor = vec4(withHalo(col, haloAt(vPos) * (1.0 - 0.85 * uDay)), 1.0);
+  gl_FragColor = vec4(withHalo(col, haloAt(vPos) * (1.0 - uDay)), 1.0);
   #include <colorspace_fragment>
 }
 `;
