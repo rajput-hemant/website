@@ -20,6 +20,8 @@ export const PANEL_REM: Record<PanelKind, number> = {
 export const GAP_REM = 4.5;
 export const LEAD_REM = 3;
 export const TAIL_REM = 6;
+/** The scroller's snap padding: a panel at rest stands this far in. */
+export const HS_PAD_REM = 3;
 /** The band of garden over the panels. */
 export const BAND_REM = 9;
 

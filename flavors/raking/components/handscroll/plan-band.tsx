@@ -49,6 +49,47 @@ export function PlanBand({
           <path key={i} d={d} />
         ))}
       </g>
+      {band.islands.map((island) => (
+        <g
+          key={`${island.kind}-${island.x}`}
+          className="rl-band-island"
+          data-kind={island.kind}
+        >
+          <path d={island.outline} className="rl-band-island-body" />
+          {island.clumps.map(([x, y, r]) => (
+            <circle key={`${x}-${y}`} cx={x} cy={y} r={r} />
+          ))}
+        </g>
+      ))}
+      {band.marks.map((mark) => (
+        <text
+          key={`${mark.text}-${mark.x}`}
+          x={mark.x}
+          y={mark.y}
+          className="rl-band-mark"
+        >
+          {mark.text}
+        </text>
+      ))}
+      {band.tools.map((tool, i) => (
+        <g
+          key={i}
+          className="rl-band-tool"
+          style={cssVars({ "--rise": String(tool.rise) })}
+        >
+          <g className="rl-band-cast">
+            {CAST_STEPS.map((k) => (
+              <path
+                key={k}
+                d={`${tool.handle}${tool.head}`}
+                style={cssVars({ "--k": String(k) })}
+              />
+            ))}
+          </g>
+          <path d={tool.handle} className="rl-band-wood" />
+          <path d={`${tool.head}${tool.teeth}`} className="rl-band-wood-dark" />
+        </g>
+      ))}
       {band.stones.map((s) => (
         <g
           key={s.index}

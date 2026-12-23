@@ -17,6 +17,7 @@ export function CopyEmail({
       onClick={() => void copy()}
       title={email}
       data-voice="chime"
+      data-print="hide"
       className={className}
     >
       Copy email

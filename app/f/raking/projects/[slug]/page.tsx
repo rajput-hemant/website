@@ -16,7 +16,12 @@ import {
   collection,
   projectHref,
 } from "@/flavors/raking/lib/collection";
-import { drawBand, type BandPlacement } from "@/flavors/raking/lib/garden/band";
+import {
+  drawBand,
+  type BandFeature,
+  type BandFeatureKind,
+  type BandPlacement,
+} from "@/flavors/raking/lib/garden/band";
 import { figureOf } from "@/flavors/raking/lib/garden/model";
 import {
   FORM_NAME,
@@ -26,8 +31,12 @@ import {
 import {
   alongPanel,
   BAND_REM,
+  GAP_REM,
+  HS_PAD_REM,
+  PANEL_REM,
   roman,
   scrollLayout,
+  TAIL_REM,
   type PanelKind,
 } from "@/flavors/raking/lib/handscroll";
 import { cssVars } from "@/flavors/raking/lib/utils";
@@ -107,7 +116,33 @@ export default async function ProjectPage({ params }: Props) {
         ]
       : []),
   ];
-  const band = drawBand(layout.total * REM, BAND_REM * REM, placements);
+  // Each panel's stretch of the band holds its own piece of the garden.
+  const PART_PATTERNS: BandFeatureKind[] = ["waves", "checker", "slant"];
+  let part = 0;
+  const features: BandFeature[] = kinds.flatMap((kind, i): BandFeature[] => {
+    const from = alongPanel(layout, i, 0);
+    const to = alongPanel(layout, i, 1);
+    if (kind === "plate") return [{ kind: "moss", from, to }];
+    if (kind === "figure") return [{ kind: "pool", from, to }];
+    if (kind === "materials") return [{ kind: "rake", from, to }];
+    if (kind === "end" && !nextStone) return [{ kind: "pool", from, to }];
+    if (kind !== "part") return [];
+    const n = part++;
+    return [
+      {
+        kind: PART_PATTERNS[n % PART_PATTERNS.length] ?? "waves",
+        from,
+        to,
+        mark: roman(n + 1),
+      },
+    ];
+  });
+  const band = drawBand(
+    layout.total * REM,
+    BAND_REM * REM,
+    placements,
+    features
+  );
   // The short band the stacked scroll opens with: this stone only.
   const short = drawBand(48 * REM, BAND_REM * REM, [
     { stone, along: 0.5, across: 0.52 },
@@ -131,7 +166,12 @@ export default async function ProjectPage({ params }: Props) {
       >
         <div
           className="rl-hs-track"
-          style={cssVars({ "--track": `${layout.total}rem` })}
+          style={cssVars({
+            "--track": `${layout.total}rem`,
+            "--end-min": `${PANEL_REM.end}rem`,
+            "--end-spread": `${HS_PAD_REM + PANEL_REM.materials + GAP_REM + TAIL_REM}rem`,
+            "--end-alone": `${HS_PAD_REM + TAIL_REM}rem`,
+          })}
         >
           <div data-hs-band className="rl-hs-band">
             <PlanBand band={band} focus={index} className="rl-hs-band-long" />
@@ -177,6 +217,7 @@ export default async function ProjectPage({ params }: Props) {
                     href={safeHref(link.href)}
                     target="_blank"
                     rel="noopener noreferrer"
+                    data-print-url
                     className={buttonClass({
                       variant: i === 0 ? "ink" : "outline",
                     })}
@@ -187,20 +228,28 @@ export default async function ProjectPage({ params }: Props) {
                 ))}
               </div>
             ) : null}
-            <LightDial id="project-light" className="mt-10 max-w-[17rem]" />
           </header>
 
-          <figure data-hs-panel className="rl-hs-panel" style={width(panel++)}>
+          <figure
+            data-hs-panel
+            className="rl-hs-panel rl-hs-plate"
+            style={width(panel++)}
+          >
             <GardenPlate
               sources={c.sources}
               focus={index}
               route="project"
               idPrefix="project"
             />
-            <figcaption className="mt-4 max-w-[52ch] text-sm text-soft">
+            <LightDial id="project-light" className="rl-hs-plate-dial" />
+            <figcaption className="mt-4 max-w-[60ch] text-sm text-soft">
               <span className="text-ink">Stone {figureOf(index)}</span>, ringed
-              in red where it lies among the others. Draw across the gravel to
-              rake it.
+              in red where it lies among the others.
+              <span data-print="hide">
+                {" "}
+                Draw across the gravel to rake it; move the sun to light it at
+                another hour.
+              </span>
             </figcaption>
           </figure>
 
@@ -271,7 +320,7 @@ export default async function ProjectPage({ params }: Props) {
               </p>
             </div>
             {project.stack.length > 0 ? (
-              <ul className="mt-6 border-t border-line">
+              <ul className="rl-hs-materials mt-6 border-t border-line">
                 {project.stack.map((item) => (
                   <li
                     key={item}
@@ -290,56 +339,58 @@ export default async function ProjectPage({ params }: Props) {
             className="rl-hs-panel rl-hs-end"
             style={width(panel++)}
           >
-            <div className="flex items-start gap-5">
-              <Seal name={site.name} className="size-14 flex-none" />
-              <p className="text-sm text-soft">
-                {project.name}, stone {figureOf(index)} in the garden of{" "}
-                {site.name}.
-              </p>
+            <div className="rl-hs-end-body">
+              <div className="flex items-start gap-5">
+                <Seal name={site.name} className="size-14 flex-none" />
+                <p className="text-sm text-soft">
+                  {project.name}, stone {figureOf(index)} in the garden of{" "}
+                  {site.name}.
+                </p>
+              </div>
+              <ul className="rl-hs-end-list grid gap-1 border-t border-line-strong">
+                {next ? (
+                  <li>
+                    <Link
+                      href={projectHref(next.slug)}
+                      className="group grid min-h-11 gap-1 border-b border-line py-4"
+                    >
+                      <span className="label">
+                        Next, stone {figureOf(index + 1)} →
+                      </span>
+                      <span className="text-h3 transition-colors duration-(--duration-ui) fine:group-hover:text-accent">
+                        {next.name}
+                      </span>
+                    </Link>
+                  </li>
+                ) : null}
+                {prev ? (
+                  <li>
+                    <Link
+                      href={projectHref(prev.slug)}
+                      className="group grid min-h-11 gap-1 border-b border-line py-4"
+                    >
+                      <span className="label">
+                        ← Before, stone {figureOf(index - 1)}
+                      </span>
+                      <span className="text-h3 transition-colors duration-(--duration-ui) fine:group-hover:text-accent">
+                        {prev.name}
+                      </span>
+                    </Link>
+                  </li>
+                ) : null}
+                <li>
+                  <Link
+                    href="/projects"
+                    className="flex min-h-14 items-center justify-between border-b border-line text-lead transition-colors duration-(--duration-ui) fine:hover:text-accent"
+                  >
+                    Back to the veranda{" "}
+                    <span aria-hidden className="label">
+                      All
+                    </span>
+                  </Link>
+                </li>
+              </ul>
             </div>
-            <ul className="mt-8 grid gap-1 border-t border-line-strong">
-              {next ? (
-                <li>
-                  <Link
-                    href={projectHref(next.slug)}
-                    className="group grid min-h-11 gap-1 border-b border-line py-4"
-                  >
-                    <span className="label">
-                      Next, stone {figureOf(index + 1)} →
-                    </span>
-                    <span className="text-h3 transition-colors duration-(--duration-ui) fine:group-hover:text-accent">
-                      {next.name}
-                    </span>
-                  </Link>
-                </li>
-              ) : null}
-              {prev ? (
-                <li>
-                  <Link
-                    href={projectHref(prev.slug)}
-                    className="group grid min-h-11 gap-1 border-b border-line py-4"
-                  >
-                    <span className="label">
-                      ← Before, stone {figureOf(index - 1)}
-                    </span>
-                    <span className="text-h3 transition-colors duration-(--duration-ui) fine:group-hover:text-accent">
-                      {prev.name}
-                    </span>
-                  </Link>
-                </li>
-              ) : null}
-              <li>
-                <Link
-                  href="/projects"
-                  className="flex min-h-14 items-center justify-between border-b border-line text-lead transition-colors duration-(--duration-ui) fine:hover:text-accent"
-                >
-                  Back to the veranda{" "}
-                  <span aria-hidden className="label">
-                    All
-                  </span>
-                </Link>
-              </li>
-            </ul>
           </nav>
         </div>
       </Handscroll>

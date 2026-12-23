@@ -27,8 +27,11 @@ export function GardenPlate({
   focus = -1,
   route,
   idPrefix = "plate",
+  shape = "both",
   className,
 }: {
+  /** Both shapes by breakpoint, or tall (4:5) at every width. */
+  shape?: "both" | "tall";
   sources: readonly StoneSource[];
   /** The stone this page is about, ringed in the accent; -1 for none. */
   focus?: number;
@@ -36,17 +39,21 @@ export function GardenPlate({
   idPrefix?: string;
   className?: string;
 }) {
-  const wide = gardenModel(sources, "wide");
   const tall = gardenModel(sources, "tall");
-  const wideDrawing = drawGarden(wide, focus);
   const tallDrawing = drawGarden(tall, focus);
+  const tallOnly = shape === "tall";
+  // A tall-only plate reads the tall drawing's places at every width.
+  const wideDrawing = tallOnly
+    ? tallDrawing
+    : drawGarden(gardenModel(sources, "wide"), focus);
   return (
     <div
       data-scene-slot
       data-scene-route={route}
       data-scene-board={encodeBoard(sources, focus)}
       className={cn(
-        "rl-plate relative aspect-[4/5] w-full md:aspect-[2/1]",
+        "rl-plate relative aspect-[4/5] w-full",
+        !tallOnly && "md:aspect-[2/1]",
         className
       )}
     >
@@ -55,16 +62,22 @@ export function GardenPlate({
         aria-hidden
         className="rl-plate-layer absolute inset-0 transition-opacity duration-(--duration-ui)"
       >
-        <PlateDrawing
-          drawing={wideDrawing}
-          id={`${idPrefix}-wide`}
-          className="max-md:hidden"
-        />
-        <PlateDrawing
-          drawing={tallDrawing}
-          id={`${idPrefix}-tall`}
-          className="md:hidden"
-        />
+        {tallOnly ? (
+          <PlateDrawing drawing={tallDrawing} id={`${idPrefix}-tall`} />
+        ) : (
+          <>
+            <PlateDrawing
+              drawing={wideDrawing}
+              id={`${idPrefix}-wide`}
+              className="max-md:hidden"
+            />
+            <PlateDrawing
+              drawing={tallDrawing}
+              id={`${idPrefix}-tall`}
+              className="md:hidden"
+            />
+          </>
+        )}
       </div>
       <LazySceneLoader route={route} />
       <PlateHover />

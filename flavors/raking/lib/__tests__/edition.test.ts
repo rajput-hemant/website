@@ -158,10 +158,54 @@ describe("the band of garden", () => {
     expect(a).toEqual(b);
   });
 
+  it("gives each stretch its own feature, and parts the rows round islands", () => {
+    const plain = drawBand(1600, 144, []);
+    const band = drawBand(
+      1600,
+      144,
+      [],
+      [
+        { kind: "waves", from: 0, to: 0.2, mark: "I" },
+        { kind: "checker", from: 0.2, to: 0.4, mark: "II" },
+        { kind: "slant", from: 0.4, to: 0.55 },
+        { kind: "moss", from: 0.55, to: 0.75 },
+        { kind: "pool", from: 0.75, to: 0.88 },
+        { kind: "rake", from: 0.88, to: 1 },
+      ]
+    );
+    expect(band.islands.map((i) => i.kind)).toEqual(["moss", "pool"]);
+    expect(band.islands[0]?.clumps.length).toBeGreaterThan(0);
+    for (const island of band.islands) {
+      expect(island.x).toBeGreaterThan(0.55 * 1600);
+      expect(island.outline.endsWith("Z")).toBe(true);
+    }
+    // Moss and the pool take their rings, as stones do.
+    expect(band.rings.length).toBeGreaterThan(0);
+    expect(band.tools).toHaveLength(1);
+    expect(band.tools[0]?.handle.startsWith("M")).toBe(true);
+    expect(band.marks.map((m) => m.text)).toEqual(["I", "II"]);
+    expect(band.marks[0]?.x).toBeLessThan(0.2 * 1600);
+    // The patterns add their own strokes beyond the plain rows.
+    expect(band.rows.length).toBeGreaterThan(plain.rows.length);
+    expect(band.rows.some((d) => d.includes("V"))).toBe(true);
+  });
+
+  it("skips a stretch too short to hold a feature", () => {
+    const band = drawBand(
+      400,
+      144,
+      [],
+      [{ kind: "moss", from: 0.5, to: 0.51 }]
+    );
+    expect(band.islands).toEqual([]);
+  });
+
   it("rakes an empty band in plain rows", () => {
     const band = drawBand(400, 144, []);
     expect(band.stones).toEqual([]);
     expect(band.rings).toEqual([]);
+    expect(band.islands).toEqual([]);
+    expect(band.tools).toEqual([]);
     expect(band.rows.length).toBeGreaterThan(3);
   });
 });

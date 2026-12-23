@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { GardenPlate } from "@/flavors/raking/components/garden/garden-plate";
 import { HangingScroll } from "@/flavors/raking/components/kakejiku/hanging-scroll";
 import { Seal } from "@/flavors/raking/components/kakejiku/seal";
 import { CopyEmail } from "@/flavors/raking/components/site/copy-email";
@@ -7,9 +8,10 @@ import { Page } from "@/flavors/raking/components/site/page";
 import { ExternalLink } from "@/flavors/raking/components/ui/external-link";
 import { linkClass } from "@/flavors/raking/components/ui/link-class";
 import { RichText } from "@/flavors/raking/components/ui/rich-text";
+import { collection, spell } from "@/flavors/raking/lib/collection";
 
 import { sitePage } from "@/content/site";
-import { getEducation, getProfile, getSkills } from "@/lib/data";
+import { getEducation, getProfile, getProjects, getSkills } from "@/lib/data";
 import { pageMetadata } from "@/lib/metadata";
 
 const page = sitePage("/about");
@@ -24,14 +26,20 @@ const years = (start: number | undefined, end: number) =>
 /**
  * The biography as a hanging scroll in an alcove: the bio, the materials
  * worked in, the training, and the seal, read top to bottom in one narrow
- * column. Beside it, on the alcove's floor board, the ways to write.
+ * column. Beside it, on the alcove's floor board, the ways to write; on
+ * the other side a window onto a small courtyard of the garden's first
+ * stones, live and raked like the garden itself.
  */
 export default async function AboutPage() {
-  const [profile, skills, education] = await Promise.all([
+  const [profile, skills, education, projects] = await Promise.all([
     getProfile(),
     getSkills(),
     getEducation(),
+    getProjects(),
   ]);
+  // Through the side window: the first stones of the garden, numbered as
+  // they are everywhere else.
+  const courtyard = collection(projects).sources.slice(0, 3);
 
   return (
     <Page>
@@ -96,6 +104,27 @@ export default async function AboutPage() {
             <Seal name={profile.name} className="size-12" />
           </footer>
         </HangingScroll>
+
+        {courtyard.length > 0 ? (
+          <figure className="rl-alcove-window" data-print="hide">
+            <div className="rl-window-frame">
+              <GardenPlate
+                sources={courtyard}
+                route="about"
+                idPrefix="courtyard"
+                shape="tall"
+              />
+            </div>
+            <figcaption className="mt-4 text-sm text-soft">
+              Through the side window, the garden&apos;s{" "}
+              {courtyard.length === 1
+                ? "first stone"
+                : `first ${spell(courtyard.length)} stones`}
+              .
+              <span data-print="hide"> Draw across the gravel to rake it.</span>
+            </figcaption>
+          </figure>
+        ) : null}
 
         <aside aria-labelledby="write-heading" className="rl-alcove-side">
           <h2 id="write-heading" className="label">

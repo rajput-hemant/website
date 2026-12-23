@@ -44,6 +44,8 @@
   --color-wood: light-dark(#6f5843, #3d332b);
   --color-wood-dark: light-dark(#3b2e24, #231d19);
   --color-paper: light-dark(#f8f5ee, #2b3036);
+  --color-moss: light-dark(#7d8460, #3f4838);
+  --color-moss-deep: light-dark(#5b6344, #2c3328);
   --color-seal: light-dark(#b3361f, #c9543a);
 }
 
@@ -597,6 +599,28 @@
     color: black !important;
   }
 
+  /* No control prints: the dial, the scroll's tools, the rake's canvas. */
+  .rl-dial,
+  .rl-hs-controls,
+  .rl-hs-edge,
+  .rl-veranda-tools,
+  button {
+    display: none !important;
+  }
+
+  /* A button-like link prints as a ruled box in ink, with its address. */
+  .bg-ink {
+    background: none !important;
+    color: black !important;
+    box-shadow: inset 0 0 0 1px black !important;
+  }
+
+  a[data-print-url]::after {
+    content: " " attr(href);
+    font-size: 0.85em;
+    overflow-wrap: anywhere;
+  }
+
   a {
     color: black !important;
     text-decoration: none;
@@ -966,11 +990,20 @@
   }
 
   .rl-dial-read {
+    grid-column: 1 / -1;
     min-height: 1.6em;
     font-size: var(--text-sm);
+    white-space: nowrap;
   }
 
+  /*
+   * Over the face's top right, where the arc has come down: holding an
+   * hour shows it without moving anything round the dial.
+   */
   .rl-dial-reset {
+    position: absolute;
+    top: -0.85rem;
+    right: 0;
     min-height: 2.75rem;
     font-size: var(--text-sm);
     font-weight: 500;
@@ -980,7 +1013,8 @@
   }
 
   .rl-dial-reset[hidden] {
-    display: none;
+    display: block;
+    visibility: hidden;
   }
 
   @media (hover: hover) and (pointer: fine) {
@@ -1040,16 +1074,46 @@
     width: 15rem;
   }
 
+  /*
+   * Rows of whole bays; a short last row is centred under the one above,
+   * as a second, shorter veranda, rather than left hanging at one side.
+   */
   .rl-veranda-run {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(10rem, 45%), 1fr));
+    --cols: 2;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
     row-gap: clamp(2rem, 1rem + 2vw, 3.5rem);
     counter-reset: bay;
   }
 
+  .rl-veranda-run > * {
+    flex: none;
+    width: calc(100% / var(--cols));
+    min-width: 0;
+  }
+
+  @media (min-width: 40rem) {
+    .rl-veranda-run {
+      --cols: 3;
+    }
+  }
+
   @media (min-width: 64rem) {
     .rl-veranda-run {
-      grid-template-columns: repeat(auto-fill, minmax(13.5rem, 1fr));
+      --cols: 4;
+    }
+  }
+
+  @media (min-width: 84rem) {
+    .rl-veranda-run {
+      --cols: 5;
+    }
+  }
+
+  @media (min-width: 110rem) {
+    .rl-veranda-run {
+      --cols: 6;
     }
   }
 
@@ -1130,10 +1194,25 @@
     inset: 0;
     z-index: 2;
     cursor: pointer;
-    translate: calc(var(--slide, var(--open)) * (100% - 0.7rem)) 0;
+    /* What stays of the paper when it is open: a finger's width to close it by. */
+    --keep: 0.7rem;
+    translate: calc(var(--slide, var(--open)) * (100% - var(--keep))) 0;
     touch-action: pan-y;
     outline-offset: -6px;
     -webkit-tap-highlight-color: transparent;
+  }
+
+  @media (pointer: coarse) {
+    .rl-screen {
+      --keep: 2.75rem;
+    }
+
+    /* Open, the pull moves to the strip that is left, the handle to close. */
+    .rl-bay[data-open] .rl-screen-pull {
+      right: auto;
+      left: 1.15rem;
+      opacity: 0.85;
+    }
   }
 
   .rl-veranda-house[data-ready] .rl-screen {
@@ -1429,7 +1508,62 @@
     }
   }
 
+  .rl-hs-edge {
+    display: none;
+  }
+
+  .rl-hs-plate {
+    position: relative;
+  }
+
+  .rl-hs-plate-dial {
+    max-width: 15rem;
+    margin-top: 1.5rem;
+  }
+
+  /* Island, mark and tool on the band: moss, a pool's pebble, the rake. */
+  .rl-band-island[data-kind="moss"] {
+    fill: var(--color-moss);
+  }
+
+  .rl-band-island[data-kind="moss"] circle {
+    fill: var(--color-moss-deep);
+    opacity: 0.55;
+  }
+
+  .rl-band-island[data-kind="pool"] {
+    fill: var(--color-stone);
+  }
+
+  .rl-band-mark {
+    font-family: var(--font-display);
+    font-size: 26px;
+    fill: var(--color-crest);
+    opacity: 0.7;
+    stroke: var(--color-gravel);
+    stroke-width: 7px;
+    stroke-linejoin: round;
+    paint-order: stroke;
+  }
+
+  .rl-band-wood {
+    fill: var(--color-wood);
+  }
+
+  .rl-band-wood-dark {
+    fill: var(--color-wood-dark);
+  }
+
+  .rl-band-tool .rl-band-cast {
+    opacity: calc(var(--rl-cast-o) * 0.14);
+  }
+
   @media (min-width: 64rem) {
+    :root[data-motion="on"] .rl-hs {
+      --hs-band: 9rem;
+      --hs-tools: 3rem;
+    }
+
     :root[data-motion="on"] .rl-hs-scroller {
       overflow-x: auto;
       overflow-y: hidden;
@@ -1438,6 +1572,7 @@
       scroll-padding-inline: 3rem;
       scroll-timeline: --rl-hs x;
       scrollbar-width: none;
+      container: hs / inline-size;
     }
 
     :root[data-motion="on"] .rl-hs-scroller::-webkit-scrollbar {
@@ -1449,25 +1584,61 @@
       user-select: none;
     }
 
+    /*
+     * The end panel takes what the view has left beside the materials, so
+     * the scroll comes to rest on whole panels: the last view is the
+     * materials and the end, or the end alone where the two do not fit.
+     */
     :root[data-motion="on"] .rl-hs-track {
+      --end-w: max(var(--end-min), calc(100cqw - var(--end-spread)));
+      position: relative;
       display: flex;
       align-items: flex-start;
       gap: 4.5rem;
-      width: var(--track);
+      width: max-content;
       max-width: none;
       margin: 0;
-      padding: calc(9rem + 3rem) 6rem 2rem 3rem;
+      padding: calc(var(--hs-band) + var(--hs-tools) + 1.5rem) 6rem 2rem 3rem;
+    }
+
+    /* The roller the scroll ends on. */
+    :root[data-motion="on"] .rl-hs-track::after {
+      content: "";
+      position: absolute;
+      top: calc(var(--hs-band) + var(--hs-tools) + 0.5rem);
+      bottom: 0.5rem;
+      right: 2.4rem;
+      width: 0.85rem;
+      border-radius: 0.45rem;
+      background: linear-gradient(
+        to right,
+        var(--color-wood-dark),
+        var(--color-wood) 45%,
+        var(--color-wood-dark)
+      );
+      box-shadow: 0.3rem 0 0.6rem -0.2rem rgb(0 0 0 / 0.25);
     }
 
     :root[data-motion="on"] .rl-hs-band {
       position: absolute;
       inset: 0 0 auto;
+      height: var(--hs-band);
       margin: 0;
       border-inline: 0;
+      /* Past the drawn band (a wide end panel) the rows run on. */
+      background:
+        repeating-linear-gradient(
+          to bottom,
+          transparent 0 calc(var(--hs-band) * 0.0523 - 1px),
+          color-mix(in srgb, var(--color-crest) 38%, var(--color-gravel))
+            calc(var(--hs-band) * 0.0523 - 1px) calc(var(--hs-band) * 0.0523)
+        ),
+        var(--color-gravel);
     }
 
     :root[data-motion="on"] .rl-hs-band-long {
       display: block;
+      width: var(--track);
     }
 
     :root[data-motion="on"] .rl-hs-band-short {
@@ -1480,6 +1651,29 @@
       scroll-snap-align: start;
     }
 
+    :root[data-motion="on"] .rl-hs-end {
+      width: var(--end-w);
+    }
+
+    /* The sun stands in the plate's own sky, over the far gravel. */
+    :root[data-motion="on"] .rl-hs-plate-dial {
+      position: absolute;
+      top: 0.25rem;
+      left: 0.75rem;
+      z-index: 25;
+      width: 15rem;
+      margin: 0;
+    }
+
+    :root[data-motion="on"] .rl-hs-materials {
+      columns: 2;
+      column-gap: 1.5rem;
+    }
+
+    :root[data-motion="on"] .rl-hs-materials li {
+      break-inside: avoid;
+    }
+
     :root[data-motion="on"] .rl-hs-part,
     :root[data-motion="on"] .rl-hs-end {
       border-left: 1px solid var(--color-line);
@@ -1487,17 +1681,23 @@
       margin-left: -2rem;
     }
 
+    /* The controls lie on the paper just under the band, always in view. */
     :root[data-motion="on"] .rl-hs-controls:not([hidden]) {
+      position: absolute;
+      top: var(--hs-band);
+      inset-inline: 0;
+      z-index: 2;
       display: grid;
-      grid-template-columns: auto minmax(0, 1fr) auto auto;
+      grid-template-columns: auto minmax(4rem, 1fr) auto auto auto;
       align-items: center;
       gap: 1.5rem;
-      padding: 0.5rem 3rem 0;
+      height: var(--hs-tools);
+      padding: 0 3rem;
     }
 
     .rl-hs-hint {
-      grid-column: 1 / -1;
-      justify-self: end;
+      color: var(--color-faint);
+      white-space: nowrap;
     }
 
     .rl-hs-rod {
@@ -1516,6 +1716,86 @@
       background: var(--color-wood);
       animation: rl-rod linear both;
       animation-timeline: --rl-hs;
+    }
+
+    /* Paper fading at an edge with more to come, and an arrow at the right. */
+    :root[data-motion="on"] .rl-hs[data-wide] .rl-hs-edge {
+      position: absolute;
+      top: calc(var(--hs-band) + var(--hs-tools));
+      bottom: 0;
+      z-index: 1;
+      display: block;
+      width: 5.5rem;
+      pointer-events: none;
+      transition: opacity var(--duration-ui) var(--ease-out);
+    }
+
+    .rl-hs-edge[data-side="start"] {
+      left: 0;
+      background: linear-gradient(to left, transparent, var(--color-ground));
+    }
+
+    .rl-hs-edge[data-side="end"] {
+      right: 0;
+      background: linear-gradient(
+        to right,
+        transparent,
+        var(--color-ground) 80%
+      );
+    }
+
+    .rl-hs[data-start] .rl-hs-edge[data-side="start"],
+    .rl-hs[data-end] .rl-hs-edge[data-side="end"] {
+      opacity: 0;
+    }
+
+    .rl-hs-edge-arrow {
+      position: absolute;
+      top: 1.5rem;
+      right: 1.25rem;
+      display: grid;
+      place-items: center;
+      width: 2.5rem;
+      height: 2.5rem;
+      border: 1px solid var(--color-line-strong);
+      border-radius: 50%;
+      font-family: var(--font-sans);
+      color: var(--color-ink);
+      background: var(--color-ground);
+    }
+  }
+
+  /* A short window: a slimmer band, so a panel still fits under it. */
+  @media (min-width: 64rem) and (max-height: 50rem) {
+    :root[data-motion="on"] .rl-hs {
+      --hs-band: 6.5rem;
+    }
+  }
+
+  /* Materials (22) + gap (4.5) + end (28) + padding (3) + tail (6). */
+  @container hs (width < 63.5rem) {
+    :root[data-motion="on"] .rl-hs-track {
+      --end-w: calc(100cqw - var(--end-alone));
+    }
+  }
+
+  .rl-hs-end {
+    container: hs-end / inline-size;
+  }
+
+  .rl-hs-end-list {
+    margin-top: 2rem;
+  }
+
+  @container hs-end (width >= 40rem) {
+    .rl-hs-end-body {
+      display: grid;
+      grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
+      gap: 3.5rem;
+    }
+
+    .rl-hs-end-list {
+      margin-top: 0;
     }
   }
 }
@@ -1559,14 +1839,47 @@
 
     .rl-alcove-scroll {
       grid-column: 2;
+      grid-row: 1;
+    }
+
+    /* The side window: in the wall left of the scroll, kept in view. */
+    .rl-alcove-window {
+      grid-column: 1;
+      grid-row: 1;
+      align-self: start;
+      position: sticky;
+      top: 6rem;
+      justify-self: end;
+      width: min(100%, 17rem);
+      margin: 4rem 0 0;
+      padding-right: 1rem;
     }
 
     .rl-alcove-side {
       grid-column: 3;
+      grid-row: 1;
       align-self: end;
       padding-left: 1rem;
       padding-right: 2rem;
     }
+  }
+
+  .rl-alcove-window {
+    width: min(100%, 20rem);
+    margin-inline: auto;
+  }
+
+  /* A cedar frame with a shoji's lattice at its edges, opened on the garden. */
+  .rl-window-frame {
+    padding: 0.55rem;
+    background: var(--color-wood);
+    box-shadow:
+      inset 0 0 0 1px var(--color-wood-dark),
+      0 0.6rem 1.2rem -0.8rem rgb(0 0 0 / 0.4);
+  }
+
+  .rl-window-frame .rl-plate {
+    box-shadow: inset 0 0 0 1px var(--color-wood-dark);
   }
 
   .rl-kj {
@@ -1793,6 +2106,11 @@
     display: block !important;
     background: none !important;
     padding: 0 !important;
+  }
+
+  .rl-alcove-side {
+    margin-top: 2.5rem !important;
+    break-inside: avoid;
   }
 }
 

@@ -104,6 +104,43 @@ test.describe("Raking Light: the handscroll", () => {
     ).toBe(true);
   });
 
+  test("keeps its controls in view, unrolls by the wheel to the last part, then lets the page go", async ({
+    page,
+  }, testInfo) => {
+    test.skip(testInfo.project.name.startsWith("mobile"), "wide screens only");
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await gotoSettled(page, `/projects/${first.slug}`);
+    const scroller = page.getByRole("region", { name: /handscroll/ });
+    await expect
+      .poll(() =>
+        scroller.evaluate((el) => el.scrollWidth > el.clientWidth + 1)
+      )
+      .toBe(true);
+    const unroll = page.getByRole("button", { name: "Unroll" });
+    const box = await unroll.boundingBox();
+    const viewport = page.viewportSize();
+    expect(box).not.toBeNull();
+    expect((box?.y ?? 1e4) + (box?.height ?? 0)).toBeLessThan(
+      viewport?.height ?? 0
+    );
+    const reading = page.getByText(/^Part \d+ of \d+$/);
+    const total = Number(
+      /of (\d+)/.exec((await reading.textContent()) ?? "")?.[1]
+    );
+    const sb = await scroller.boundingBox();
+    await page.mouse.move((sb?.x ?? 0) + 300, (sb?.y ?? 0) + 300);
+    for (let i = 0; i < 40; i++) {
+      await page.mouse.wheel(0, 400);
+      await page.waitForTimeout(60);
+    }
+    await expect(reading).toHaveText(`Part ${total} of ${total}`);
+    await expect(unroll).toBeDisabled();
+    // At its end the wheel scrolls the page again: the scroll holds no one.
+    await expect
+      .poll(() => page.evaluate(() => window.scrollY))
+      .toBeGreaterThan(0);
+  });
+
   test("stacks as a plain page under reduced motion", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await gotoSettled(page, `/projects/${first.slug}`);
@@ -137,6 +174,10 @@ test.describe("Raking Light: the path and the light", () => {
     await gotoSettled(page, "/projects");
     const dial = page.getByRole("slider", { name: "Hour of the light" });
     await dial.focus();
+    // Both ends, so the hour held always differs from the visitor's own
+    // (before 06:00 their hour already reads as the first light).
+    await page.keyboard.press("End");
+    await expect(dial).toHaveAttribute("aria-valuetext", /18:00/);
     await page.keyboard.press("Home");
     await expect(dial).toHaveAttribute("aria-valuetext", /06:00/);
     await expect(

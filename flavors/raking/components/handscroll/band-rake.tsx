@@ -3,6 +3,8 @@
 import * as React from "react";
 import { cn } from "@/flavors/raking/lib/utils";
 
+import { tokenColor, watchTheme } from "@/lib/scene/colors";
+
 /** How long a stroke stays in the gravel before it settles away, ms. */
 const SETTLE_MS = 2600;
 /** Tines of the rake, px either side of the stroke. */
@@ -38,8 +40,8 @@ export function BandRake({
     let frame = 0;
     let width = 0;
     let height = 0;
-    let crest = "#333";
-    let trough = "rgba(0,0,0,0.2)";
+    let crest = "#34322d";
+    let trough = "#2a2622";
 
     const size = () => {
       const r = band.getBoundingClientRect();
@@ -51,9 +53,13 @@ export function BandRake({
       canvas.style.width = `${width}px`;
       canvas.style.height = `${height}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const style = getComputedStyle(band);
-      crest = style.getPropertyValue("--color-crest").trim() || crest;
-      trough = style.getPropertyValue("--color-veranda").trim() || trough;
+    };
+    // The tokens are light-dark() pairs: resolved for the theme now, and
+    // again whenever it flips.
+    const paint = () => {
+      crest = tokenColor("--color-crest", crest);
+      trough = tokenColor("--color-veranda", trough);
+      if (points.length > 1) wake();
     };
 
     const draw = (now: number) => {
@@ -123,6 +129,8 @@ export function BandRake({
     };
 
     size();
+    paint();
+    const offTheme = watchTheme(paint);
     const ro = new ResizeObserver(size);
     ro.observe(el);
     band.addEventListener("pointermove", move, { passive: true });
@@ -130,6 +138,7 @@ export function BandRake({
     el.addEventListener("scroll", wake, { passive: true });
     return () => {
       ro.disconnect();
+      offTheme();
       band.removeEventListener("pointermove", move);
       band.removeEventListener("pointerleave", leave);
       el.removeEventListener("scroll", wake);
