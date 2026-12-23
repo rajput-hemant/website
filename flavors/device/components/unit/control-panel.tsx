@@ -130,6 +130,11 @@ function ProgramDial() {
       onPointerMove={(event) => {
         const d = drag.current;
         if (!d || d.id !== event.pointerId) return;
+        // Nothing held: the release was lost, so the drag is over.
+        if (event.buttons === 0) {
+          drag.current = null;
+          return;
+        }
         const detents = Math.trunc((event.clientX - d.x) / DETENT_PX);
         while (d.turned !== detents) {
           const dir = detents > d.turned ? 1 : -1;
@@ -144,6 +149,10 @@ function ProgramDial() {
       onPointerCancel={() => {
         drag.current = null;
       }}
+      onLostPointerCapture={() => {
+        drag.current = null;
+      }}
+      onDragStart={(event) => event.preventDefault()}
       className="group/dial relative grid size-[4.5rem] shrink-0 cursor-grab touch-none place-items-center rounded-full select-none active:cursor-grabbing"
     >
       <svg aria-hidden viewBox="-36 -36 72 72" className="absolute inset-0">

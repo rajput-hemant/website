@@ -45,6 +45,19 @@ const TOUCH_SLOP: readonly (readonly [number, number])[] = [
   [13, 0],
 ];
 
+/**
+ * Further down, where the keys sit under the display: a thumb on the
+ * display's lower edge is taken for the key below it.
+ */
+const KEY_REACH: readonly (readonly [number, number])[] = [
+  [0, 19],
+  [-9, 19],
+  [9, 19],
+];
+
+/** CSS px a finger may move during a tap on the display. */
+const TAP_TRAVEL = 6;
+
 const orbitable = () => ORBIT_ROUTES.has(sceneStore.getState().route);
 
 /**
@@ -87,12 +100,16 @@ export function bindUnitInput(host: HTMLElement) {
   }) => {
     const r = host.getBoundingClientRect();
     const hit = pickAt(r, e.clientX, e.clientY);
-    if (hit || e.pointerType !== "touch") return hit;
-    for (const [dx, dy] of TOUCH_SLOP) {
+    if (e.pointerType !== "touch" || (hit && hit !== "display")) return hit;
+    // A thumb on a key's edge often lands on the display just above it:
+    // the keys and the dial win over the display within the slop, so the
+    // control is the larger target and the display, which navigates, the
+    // smaller one.
+    for (const [dx, dy] of hit ? [...TOUCH_SLOP, ...KEY_REACH] : TOUCH_SLOP) {
       const near = pickAt(r, e.clientX + dx, e.clientY + dy);
-      if (near) return near;
+      if (near && near !== "display") return near;
     }
-    return null;
+    return hit;
   };
 
   const restingCursor = () => (orbitable() ? "grab" : "");
@@ -159,6 +176,13 @@ export function bindUnitInput(host: HTMLElement) {
   };
 
   const move = (e: PointerEvent) => {
+    // A hand that moves with nothing held has let go somewhere we did not
+    // hear: end the gesture instead of dragging on its hover.
+    if ((spin || down) && e.buttons === 0) {
+      pointerup(e);
+      if (!spin && !down) setOver(at(e), false);
+      return;
+    }
     if (spin && e.pointerId === spin.id) {
       turn(e);
       return;
@@ -228,14 +252,19 @@ export function bindUnitInput(host: HTMLElement) {
   const pointerup = (e: PointerEvent) => {
     if (letGo(e)) return;
     if (!down || e.pointerId !== down.id) return;
-    const { target } = down;
+    const { target, x, y } = down;
     down = null;
     if (host.hasPointerCapture(e.pointerId)) {
       host.releasePointerCapture(e.pointerId);
     }
     const landed = e.type === "pointerup" ? at(e) : null;
     if (target === "display") {
-      if (landed === "display") open();
+      // On touch only a deliberate tap opens the program: one that starts
+      // and ends on the display and barely moves.
+      const still =
+        e.pointerType !== "touch" ||
+        Math.hypot(e.clientX - x, e.clientY - y) < TAP_TRAVEL;
+      if (landed === "display" && still) open();
     } else if (target === "enter") {
       release();
       if (landed === "enter") open();
@@ -275,23 +304,32 @@ export function bindUnitInput(host: HTMLElement) {
 
   const leave = () => setOver(null, false);
 
+  const noDrag = (e: Event) => e.preventDefault();
+
   host.addEventListener("pointermove", move);
   host.addEventListener("pointerdown", pointerdown);
-  host.addEventListener("pointerup", pointerup);
-  host.addEventListener("pointercancel", pointerup);
+  // On the window, so a press released off the unit still ends its gesture.
+  addEventListener("pointerup", pointerup);
+  addEventListener("pointercancel", pointerup);
   host.addEventListener("pointerleave", leave);
   host.addEventListener("wheel", wheelOn, { passive: false });
+  host.addEventListener("dragstart", noDrag);
+  host.style.userSelect = "none";
   return () => {
     host.removeEventListener("pointermove", move);
     host.removeEventListener("pointerdown", pointerdown);
-    host.removeEventListener("pointerup", pointerup);
-    host.removeEventListener("pointercancel", pointerup);
+    removeEventListener("pointerup", pointerup);
+    removeEventListener("pointercancel", pointerup);
     host.removeEventListener("pointerleave", leave);
     host.removeEventListener("wheel", wheelOn);
-    host.style.cursor = "";
+    host.removeEventListener("dragstart", noDrag);
+    host.style.userSelect = "";
     spin = null;
     orbit.dragging = false;
     if (unitStore.getState().pressed) release();
     leave();
+    // After the leave, which restores the resting cursor: the poster that
+    // takes over cannot be turned, so it must not offer a grab.
+    host.style.cursor = "";
   };
 }
