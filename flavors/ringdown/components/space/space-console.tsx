@@ -212,6 +212,10 @@ export function SpaceConsole({
       data-found={isFound ? "" : undefined}
     >
       <figure className="rd-plot-figure">
+        {/* On a phone the upright axis title gives way to this caption. */}
+        <p aria-hidden className="mb-2 label md:hidden">
+          Damping per swing, up the plot
+        </p>
         <div className="rd-plot relative">
           <svg
             viewBox={`0 0 ${W} ${H}`}

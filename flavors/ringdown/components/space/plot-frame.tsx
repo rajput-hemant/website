@@ -12,6 +12,9 @@ export const PAD = { left: 92, right: 28, top: 26, bottom: 74 };
 export const X = (u: number) => PAD.left + u * (W - PAD.left - PAD.right);
 export const Y = (v: number) => H - PAD.bottom - v * (H - PAD.top - PAD.bottom);
 
+/** Ratios whose figures crowd their neighbours': unlabelled on a phone. */
+const MINOR = new Set(["4:3", "5:3"]);
+
 /**
  * The plot's engraving, without the points or the dials' setting: its
  * frame, the dotted graticule at the marked ratios and dampings, the
@@ -49,7 +52,11 @@ export function PlotGrid() {
               x={x}
               y={H - PAD.bottom + 30}
               textAnchor="middle"
-              className="rd-plot-num"
+              className={
+                MINOR.has(`${a}:${b}`)
+                  ? "rd-plot-num rd-plot-minor"
+                  : "rd-plot-num"
+              }
             >
               {a} : {b}
             </text>
@@ -96,7 +103,7 @@ export function PlotGrid() {
       <text
         transform={`translate(22 ${(PAD.top + H - PAD.bottom) / 2}) rotate(-90)`}
         textAnchor="middle"
-        className="rd-plot-axis"
+        className="rd-plot-axis rd-plot-axis-y"
       >
         Damping per swing
       </text>

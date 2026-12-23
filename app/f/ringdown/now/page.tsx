@@ -143,7 +143,7 @@ export default async function NowPage() {
                 <a
                   key={year.year}
                   href={`#log-${year.year}`}
-                  className={`inline-flex min-h-11 items-center font-medium figures ${linkClass}`}
+                  className={`inline-flex min-h-11 min-w-11 items-center justify-center font-medium figures ${linkClass}`}
                 >
                   {year.year}
                 </a>

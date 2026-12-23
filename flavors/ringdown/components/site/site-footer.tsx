@@ -12,7 +12,7 @@ import { CopyEmail } from "./copy-email";
 const SOCIAL = new Set(["GitHub", "LinkedIn"]);
 
 const linkClass =
-  "inline-flex min-h-11 items-center text-sm font-medium text-ink transition-colors duration-(--duration-ui) fine:hover:text-accent";
+  "inline-flex min-h-11 min-w-11 items-center justify-center text-sm font-medium text-ink transition-colors duration-(--duration-ui) fine:hover:text-accent";
 
 /** The colophon: the address, the other pages, and how the edition is made. */
 export async function SiteFooter() {

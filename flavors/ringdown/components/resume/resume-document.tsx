@@ -1,5 +1,6 @@
 import * as React from "react";
 import { Container } from "@/flavors/ringdown/components/ui/container";
+import { publicHost } from "@/flavors/ringdown/lib/host";
 import { cn } from "@/flavors/ringdown/lib/utils";
 import { toPlainText } from "@portabletext/toolkit";
 
@@ -52,6 +53,8 @@ export function ResumeDocument({
       .filter((link) => ["GitHub", "LinkedIn", "Website"].includes(link.label))
       .map((link) => link.url.replace(/^https?:\/\/(www\.)?/, "")),
   ];
+  // Shown, and printed, only when the site is on a public host.
+  const host = publicHost(site.url);
   return (
     <Container className="mt-12 print:mt-0">
       <div
@@ -202,12 +205,9 @@ export function ResumeDocument({
             {profile.resumeNote}
           </p>
         ) : null}
-        <p
-          data-print="hide"
-          className="text-[0.75rem] tracking-[0.06em] opacity-70"
-        >
-          {site.url.replace(/^https?:\/\//, "")}
-        </p>
+        {host ? (
+          <p className="text-[0.75rem] tracking-[0.06em] opacity-70">{host}</p>
+        ) : null}
       </article>
     </Container>
   );

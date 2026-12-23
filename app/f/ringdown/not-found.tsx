@@ -74,7 +74,7 @@ export default function NotFound() {
             </p>
           </div>
         </div>
-        <nav aria-label="Pages" className="rd-blank-nav">
+        <nav aria-label="Every part of the catalogue" className="rd-blank-nav">
           <ol>
             {pages.map((entry, i) => (
               <li key={entry.href}>
