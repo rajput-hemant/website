@@ -796,6 +796,12 @@
       aspect-ratio: auto;
       min-height: 0;
     }
+
+    /* Room for the label's longest form, so a font swap never resizes the mount. */
+    .deep-sheet__foot {
+      min-height: 12rem;
+      align-content: end;
+    }
   }
 
   .deep-sheet__plate {
@@ -1834,7 +1840,7 @@
 
   .propagation-case {
     padding: clamp(0.4rem, 0.2rem + 0.6vw, 0.75rem);
-    background: var(--color-shade);
+    background: var(--color-raise);
     border: 1px solid var(--color-line-strong);
     box-shadow:
       inset 0 0 0 1px rgb(255 255 255 / 0.12),

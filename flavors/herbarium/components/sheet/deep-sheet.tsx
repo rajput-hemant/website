@@ -15,7 +15,7 @@ import {
 import { resetLens, setLens } from "@/flavors/herbarium/lib/specimen/lens";
 import { plateOfBoard } from "@/flavors/herbarium/lib/specimen/plate";
 import { sow } from "@/flavors/herbarium/lib/specimen/sow";
-import { cssVars } from "@/flavors/herbarium/lib/utils";
+import { cn, cssVars } from "@/flavors/herbarium/lib/utils";
 
 import { sceneStore, useSceneStore } from "@/lib/scene/store";
 import { useSiteIdentity } from "@/components/semantic/identity/site-identity";
@@ -208,15 +208,20 @@ export function DeepSheet({
           >
             Whole sheet
           </button>
-          {motion && live ? (
-            <button
-              type="button"
-              onClick={sow}
-              className="lens-button lens-button--wide"
-            >
-              Sow again
-            </button>
-          ) : null}
+          {/* Always laid out, so the row never reflows when the scene arrives. */}
+          <button
+            type="button"
+            onClick={sow}
+            disabled={!(motion && live)}
+            aria-hidden={motion && live ? undefined : true}
+            tabIndex={motion && live ? undefined : -1}
+            className={cn(
+              "lens-button lens-button--wide",
+              !(motion && live) && "invisible"
+            )}
+          >
+            Sow again
+          </button>
         </span>
       </div>
 
