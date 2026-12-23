@@ -89,6 +89,47 @@ test.describe("fiducial: the scanning table", () => {
       "1"
     );
   });
+
+  test("the table opens magnified, so the first drag moves the plate", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "a mouse drag");
+    await gotoSettled(page, "/projects");
+    await expect(page.locator(".fd-table-readout")).toContainText("×1.6");
+    const plate = page.locator(".fd-table-plate");
+    const before = await plate.evaluate((el) => el.style.transform);
+    const box = await page.locator(".fd-table-viewport").boundingBox();
+    if (!box) throw new Error("no table");
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2 - 120, box.y + box.height / 2, {
+      steps: 6,
+    });
+    await page.mouse.up();
+    await expect
+      .poll(() => plate.evaluate((el) => el.style.transform))
+      .not.toBe(before);
+  });
+
+  test("clicking a circled event flies the stage to it", async ({ page }) => {
+    test.skip(projects.length < 2, "needs two projects");
+    await gotoSettled(page, "/projects");
+    // The second event on the plate is the log's second line.
+    const name =
+      (await page.locator("[data-fd-log] .fd-log-name").nth(1).textContent()) ??
+      "";
+    const plate = page.locator(".fd-table-plate");
+    const before = await plate.evaluate((el) => el.style.transform);
+    await page.locator('.fd-table-mark[data-event="1"]').click();
+    await expect
+      .poll(() => plate.evaluate((el) => el.style.transform))
+      .not.toBe(before);
+    await expect(
+      page.locator(".fd-table-found").getByRole("link", { name: name.trim() })
+    ).toBeVisible();
+    await expect(page.locator(".fd-table-readout")).toContainText("×2.4");
+  });
 });
 
 test.describe("fiducial: an event reconstructed", () => {
@@ -96,54 +137,110 @@ test.describe("fiducial: an event reconstructed", () => {
     test.skip(editionFromTestInfo(testInfo) !== "fiducial", "fiducial only");
   });
 
-  test("every track is a section with its measurements", async ({ page }) => {
-    test.skip(!first, "no projects");
-    await gotoSettled(page, `/projects/${firstSlug}`);
+  test("every part is read from the project itself, with nothing invented", async ({
+    page,
+  }) => {
+    test.skip(!featured, "no projects");
+    await gotoSettled(page, `/projects/${featured?.slug}`);
     await expect(
-      page.getByRole("heading", { level: 1, name: firstName })
+      page.getByRole("heading", { level: 1, name: featured?.name ?? "" })
     ).toBeVisible();
-    const tracks = page.locator("section.fd-readout[id^='track-']");
-    expect(await tracks.count()).toBeGreaterThan(0);
-    for (const track of await tracks.all())
-      await expect(track.getByText("Momentum")).toBeAttached();
+    const main = page.locator("main");
+    await expect(main).not.toContainText("MeV");
+    await expect(main).not.toContainText("Momentum");
+    await expect(main.getByText("How this picture is drawn.")).toHaveCount(2);
+    const tools = page.locator("section#tools");
+    for (const tool of featured?.stack ?? [])
+      await expect(tools.getByText(tool, { exact: true })).toBeAttached();
+    await expect(page.locator("section#beam")).toBeAttached();
+    expect(
+      await page.locator("section.fd-readout[id^='track-']").count()
+    ).toBeGreaterThan(0);
   });
 
-  test("picking a track reads it and lights it", async ({ page }) => {
+  test("picking a part reads it and lights its tracks", async ({ page }) => {
     test.skip(!first, "no projects");
     await gotoSettled(page, `/projects/${firstSlug}`);
-    const pick = page.getByRole("button", { name: "Read track 2" });
+    const pick = page.getByRole("button", { name: "Read the beam" });
     await pick.click();
     await expect(pick).toHaveAttribute("aria-pressed", "true");
-    await expect(page.locator("#track-2")).toHaveAttribute("data-reading", "");
+    await expect(page.locator("#beam")).toHaveAttribute("data-reading", "");
     await expect(
-      page.locator(".fd-recon-surface [data-track='track-2']")
+      page.locator(".fd-recon-poster [data-track='beam']")
     ).toHaveAttribute("data-on", "");
   });
 
-  test("sliding the camera redraws the tracks, the pair shows both views", async ({
+  test("a picked part lets go when the reader scrolls by keyboard", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "keyboard scrolling");
+    test.skip(!featured, "no projects");
+    await gotoSettled(page, `/projects/${featured?.slug}`);
+    const buttons = page.locator(".fd-recon-pick");
+    const last = buttons.last();
+    await last.click();
+    await expect(last).toHaveAttribute("aria-pressed", "true");
+    // Let the jump land, then page back up by keyboard.
+    await page.waitForTimeout(1300);
+    for (let i = 0; i < 4; i++) await page.keyboard.press("PageUp");
+    await expect(last).toHaveAttribute("aria-pressed", "false");
+  });
+
+  test("the camera turns the event, the stereo pair lays both views over each other", async ({
     page,
   }) => {
     test.skip(!first, "no projects");
     await gotoSettled(page, `/projects/${firstSlug}`);
-    const path = page
-      .locator(".fd-recon-surface [data-path='track-1']")
-      .first();
-    const before = await path.getAttribute("d");
+    const picture = () =>
+      page.evaluate(() =>
+        [
+          document
+            .querySelector(".fd-recon-poster [data-path='track-1']")
+            ?.getAttribute("d"),
+          ...[
+            ...document.querySelectorAll<HTMLElement>("[data-recon-tip]"),
+          ].map((el) => el.style.transform),
+        ].join("|")
+      );
+    const before = await picture();
     const camera = page.getByRole("slider", { name: "Camera" });
     await camera.focus();
     for (let i = 0; i < 10; i++) await page.keyboard.press("ArrowRight");
-    await expect.poll(() => path.getAttribute("d")).not.toBe(before);
-    await page.getByRole("button", { name: "Stereo pair" }).click();
+    await expect.poll(picture).not.toBe(before);
+    await page.getByRole("button", { name: "Red/cyan stereo" }).click();
     await expect(page.locator(".fd-recon-pair svg")).toHaveCount(2);
     await expect(camera).toBeDisabled();
   });
 
-  test("a featured project's V says what came out of it", async ({ page }) => {
+  test("with WebGL the event is live in 3D and turns with the camera", async ({
+    page,
+  }) => {
+    test.skip(!first, "no projects");
+    await gotoSettled(page, `/projects/${firstSlug}`);
+    const live = page.locator(".fd-recon-slot [data-scene-live]");
+    const ready = await live
+      .waitFor({ state: "attached", timeout: 15_000 })
+      .then(() => true)
+      .catch(() => false);
+    test.skip(!ready, "no WebGL here: the drawing stands in");
+    const tip = page.locator("[data-recon-tip]").first();
+    await expect(tip).toBeVisible();
+    const before = await tip.evaluate((el) => el.style.transform);
+    const camera = page.getByRole("slider", { name: "Camera" });
+    await camera.focus();
+    for (let i = 0; i < 12; i++) await page.keyboard.press("ArrowLeft");
+    await expect
+      .poll(() => tip.evaluate((el) => el.style.transform))
+      .not.toBe(before);
+  });
+
+  test("a featured project's V says where it went", async ({ page }) => {
     test.skip(!featured?.featured, "no featured project");
     await gotoSettled(page, `/projects/${featured?.slug}`);
     const vee = page.locator("section#vee");
     await expect(
-      vee.getByRole("heading", { name: /what came out of it/ })
+      vee.getByRole("heading", { name: "Where it went" })
     ).toBeVisible();
     await expect(vee.locator(".fd-vee-leg")).toHaveCount(2);
   });
@@ -161,6 +258,80 @@ test.describe("fiducial: the inner pages", () => {
         page.getByRole("heading", { level: 2, name, exact: true })
       ).toBeVisible();
     await expect(page.locator(".fd-ledger-row").first()).toBeVisible();
+  });
+
+  test("no inner page opens on the shared film band", async ({ page }) => {
+    for (const path of [
+      "/about",
+      "/work",
+      "/now",
+      "/resume",
+      "/ask",
+      "/lab",
+      "/lab/signature-field",
+    ]) {
+      await gotoSettled(page, path);
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      await expect(page.locator(".fd-band")).toHaveCount(0);
+    }
+  });
+
+  test("the logbook's cover closes over its contents and opens again", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "the cover turns from 56rem");
+    await gotoSettled(page, "/about");
+    const contents = page.getByRole("navigation", {
+      name: "Contents of the logbook",
+    });
+    await expect(contents.getByRole("link", { name: /Kept by/ })).toBeVisible();
+    await page.getByRole("button", { name: "Close the logbook" }).click();
+    await expect(page.locator(".fd-book")).toHaveAttribute("data-closed", "");
+    await expect(page.locator(".fd-book-leaf")).toHaveAttribute("inert", "");
+    await page.getByRole("button", { name: "Open the logbook" }).click();
+    await expect(page.locator(".fd-book")).not.toHaveAttribute(
+      "data-closed",
+      ""
+    );
+  });
+
+  test("experience winds its runs on a reel", async ({ page }) => {
+    await gotoSettled(page, "/work");
+    const reel = page.getByRole("group", { name: /runs on the reel/ });
+    await expect(reel.locator(".fd-reel-count")).toContainText("01 /");
+    await page.getByRole("button", { name: "Wind on a run" }).click();
+    await expect(reel.locator(".fd-reel-count")).toContainText("02 /");
+    await expect(
+      reel.locator(".fd-reel-frame[data-current] a")
+    ).toHaveAttribute("aria-current", "true");
+  });
+
+  test("now is the current frame on the light table", async ({ page }) => {
+    await gotoSettled(page, "/now");
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Now" })
+    ).toBeVisible();
+    await expect(
+      page.locator(".fd-lightbox .fd-notes-note").first()
+    ).toBeVisible();
+  });
+
+  test("the lab's contact sheet carries a loupe", async ({
+    page,
+    isMobile,
+  }) => {
+    await gotoSettled(page, "/lab");
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Lab" })
+    ).toBeVisible();
+    // The lens is a copy: hidden from assistive tech and out of the tab order.
+    await expect(page.locator(".fd-loupe-lens")).toHaveAttribute(
+      "aria-hidden",
+      "true"
+    );
+    await expect(page.locator(".fd-loupe-lens a")).toHaveCount(0);
+    if (!isMobile) await expect(page.locator(".fd-loupe-ring")).toBeVisible();
   });
 
   test("a lost address is a blank frame on the table", async ({ page }) => {
