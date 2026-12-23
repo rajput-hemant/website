@@ -6,6 +6,8 @@ import { cn } from "@/flavors/device/lib/utils";
 import type { LinkPreview } from "@/lib/link-previews/types";
 import { displayDomain } from "@/lib/link-previews/url";
 
+import { PlainImage } from "./plain-image";
+
 /**
  * The destination under the loupe before you go: its image in a reserved
  * 16:9 window, the title, two lines of description and the domain in
@@ -32,8 +34,7 @@ export function LinkPreviewCard({
             </span>
           ) : (
             // Arbitrary external hosts: next/image would need every one allow-listed.
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
+            <PlainImage
               src={preview.image}
               alt=""
               loading="lazy"
