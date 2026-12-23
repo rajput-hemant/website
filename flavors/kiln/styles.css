@@ -281,6 +281,748 @@
   }
 }
 
+/*
+ * The shelf rail (/projects): one plank scrolled sideways, pots at one
+ * millimetre scale (--mm), each standing with its y = 0 line on the plank.
+ * Lengths in mm come in unitless (--tall, --span, --wide, --reach) and are
+ * scaled here. The list is ProjectList; nothing here hides a link.
+ */
+@layer components {
+  .rail-frame {
+    --mm: min(
+      1.08px,
+      calc((100svh - 24rem) / var(--tall)),
+      calc((100vw - 2rem) / 330)
+    );
+    --pad: 2.5rem;
+    --pots: calc(var(--pad) + var(--tall) * var(--mm));
+    position: relative;
+  }
+
+  .rail {
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+
+  .rail::-webkit-scrollbar {
+    display: none;
+  }
+
+  .rail-list {
+    position: relative;
+    display: flex;
+    align-items: stretch;
+    width: max-content;
+    padding-inline: max(var(--spacing-gutter), calc(50vw - 7.25rem));
+    counter-reset: lot;
+  }
+
+  /* The plank: its top, its front edge, a shadow under it on the wall. */
+  .rail-list::before {
+    content: "";
+    position: absolute;
+    inset-inline: max(2.75rem, calc(50vw - 7.75rem)) 0;
+    top: var(--pots);
+    height: 2rem;
+    background: linear-gradient(
+      to bottom,
+      var(--color-shelf) 0 1.15rem,
+      var(--color-shelf-edge) 1.15rem 1.75rem,
+      color-mix(in srgb, var(--color-shelf-edge) 45%, transparent) 1.75rem
+        1.85rem,
+      transparent 1.85rem
+    );
+  }
+
+  /* A potter's rule on the wall where the shelf begins: 10 mm ticks to 300. */
+  .rail-list::after {
+    content: "300 mm";
+    position: absolute;
+    left: max(0.25rem, calc(50vw - 10.5rem));
+    top: calc(var(--pots) - 300 * var(--mm) - 1.1rem);
+    width: 2.25rem;
+    height: calc(300 * var(--mm) + 1.1rem);
+    padding-left: 0.9rem;
+    font-size: 0.625rem;
+    line-height: 1;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    color: var(--color-faint);
+    background:
+      repeating-linear-gradient(
+          to top,
+          var(--color-line-strong) 0 1px,
+          transparent 1px calc(var(--mm) * 50)
+        )
+        0 1.1rem / 0.75rem calc(100% - 1.1rem) no-repeat,
+      repeating-linear-gradient(
+          to top,
+          var(--color-line-strong) 0 1px,
+          transparent 1px calc(var(--mm) * 10)
+        )
+        0 1.1rem / 0.4rem calc(100% - 1.1rem) no-repeat,
+      linear-gradient(var(--color-line-strong), var(--color-line-strong)) 0
+        1.1rem / 1px calc(100% - 1.1rem) no-repeat;
+    pointer-events: none;
+  }
+
+  /* The wall: a little warmer behind the pots, cooler under the plank. */
+  .rail-frame::before {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    top: 0;
+    height: var(--pots);
+    background:
+      radial-gradient(
+        80% 120% at 30% 0%,
+        color-mix(in srgb, var(--color-raise) 80%, transparent),
+        transparent 70%
+      ),
+      var(--color-wall);
+    pointer-events: none;
+  }
+
+  .rail-item {
+    position: relative;
+    flex: none;
+    display: grid;
+    /* Fixed rows: a lot card rising or tucking never moves the page. */
+    grid-template-rows: var(--pots) 2rem 11.75rem 3.25rem;
+    scroll-snap-align: center;
+    counter-increment: lot;
+  }
+
+  /* The bay is as wide as its pot needs; the cards below never widen it. */
+  .rail-pot {
+    grid-row: 1;
+    grid-column: 1;
+    position: relative;
+    width: max(14.5rem, calc(var(--reach) * var(--mm) + 1.5rem));
+    pointer-events: none;
+  }
+
+  .rail-box {
+    position: absolute;
+    left: 50%;
+    width: calc(var(--wide) * var(--mm));
+    height: calc(var(--span) * var(--mm));
+    bottom: calc(var(--span) * var(--mm) * -0.2);
+    translate: -50% 0;
+    transition: translate var(--duration-ui) var(--ease-out);
+  }
+
+  .rail-plate,
+  .rail-slot {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .rail-slot * {
+    pointer-events: none !important;
+  }
+
+  /* The live wheel draws its own copy; the paper pot steps aside under it. */
+  .rail-item:has(.rail-slot > [data-scene-slot]) .rail-plate {
+    visibility: hidden;
+  }
+
+  /* The lot number, painted on the plank's edge. */
+  .rail-lot {
+    grid-row: 2;
+    grid-column: 1;
+    align-self: start;
+    justify-self: center;
+    margin-top: 1.17rem;
+    font-family: var(--font-sans);
+    font-size: 0.625rem;
+    line-height: 0.6rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    color: var(--color-ink);
+    opacity: 0.7;
+    pointer-events: none;
+  }
+
+  /* The lot card hangs from the plank on a thread; the middle one rises. */
+  .rail-card {
+    grid-row: 3;
+    grid-column: 1;
+    position: relative;
+    display: grid;
+    align-self: start;
+    align-content: start;
+    gap: 0.2rem;
+    margin: 0.9rem 0.6rem 0;
+    padding: 0.85rem 0.9rem 0.9rem;
+    contain: inline-size;
+    border-radius: 0.25rem;
+    background: color-mix(in srgb, var(--color-raise) 70%, transparent);
+    box-shadow: inset 0 0 0 1px var(--color-line);
+    outline-offset: 2px;
+    transition:
+      translate var(--duration-ui) var(--ease-out),
+      box-shadow var(--duration-ui) var(--ease-out),
+      background-color var(--duration-ui) var(--ease-out);
+  }
+
+  /* The whole bay, pot included, opens the piece. */
+  .rail-card::after {
+    content: "";
+    position: absolute;
+    left: -0.6rem;
+    right: -0.6rem;
+    top: calc(-0.9rem - 2rem - var(--pots));
+    bottom: -0.5rem;
+  }
+
+  .rail-card::before {
+    content: "No. " counter(lot, decimal-leading-zero);
+    font-size: var(--text-label);
+    font-weight: 600;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+    color: var(--color-faint);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .rail-name {
+    font-family: var(--font-display);
+    font-size: 1.375rem;
+    line-height: 1.1;
+    font-weight: 600;
+    color: var(--color-ink);
+    overflow-wrap: anywhere;
+  }
+
+  /* Last in the card, so tucking it away never moves the lines above. */
+  .rail-tagline {
+    order: 4;
+    margin-top: 0.3rem;
+    font-size: var(--text-sm);
+    line-height: 1.4;
+    color: var(--color-soft);
+  }
+
+  .rail-year,
+  .rail-status {
+    font-size: var(--text-label);
+    font-weight: 600;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+    color: var(--color-faint);
+  }
+
+  .rail-year {
+    margin-top: 0.2rem;
+  }
+
+  .rail-caption {
+    grid-row: 4;
+    grid-column: 1;
+    margin: 0.4rem 1.5rem 0;
+    contain: inline-size;
+    align-self: start;
+    font-size: var(--text-sm);
+    line-height: 1.4;
+    color: var(--color-soft);
+  }
+
+  /* Once the driver runs, only the middle lot reads in full. */
+  .rail-tagline,
+  .rail-caption {
+    transition: opacity var(--duration-ui) var(--ease-out);
+  }
+
+  /* Faded, not hidden: the tagline stays in the link's name, and its room is kept. */
+  .rail-list:has([data-centre]) .rail-item:not([data-centre]) .rail-tagline,
+  .rail-list:has([data-centre]) .rail-item:not([data-centre]) .rail-caption {
+    opacity: 0;
+  }
+
+  .rail-list:has([data-centre]) .rail-item:not([data-centre]) .rail-card {
+    translate: 0 0.6rem;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .rail-item[data-centre] .rail-card {
+    background: var(--color-raise);
+    box-shadow:
+      inset 0 0 0 1px var(--color-line-strong),
+      0 22px 40px -28px rgb(40 26 12 / 0.55);
+  }
+
+  .rail-item[data-centre] .rail-box {
+    translate: -50% -0.35rem;
+  }
+
+  .rail-card:hover .rail-name,
+  .rail-card:focus-visible .rail-name {
+    color: var(--color-accent);
+  }
+
+  .rail-step {
+    display: inline-grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 999px;
+    box-shadow: inset 0 0 0 1px var(--color-line-strong);
+    font-size: 1.125rem;
+    transition: background-color var(--duration-ui) var(--ease-out);
+  }
+
+  .rail-step:disabled {
+    opacity: 0.35;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .rail-step:not(:disabled):hover {
+      background: var(--color-raise);
+    }
+  }
+}
+
+/* The wheel (/projects/<slug>): the cutting wire and the test tiles. */
+@layer components {
+  .bench {
+    display: grid;
+    gap: 1.25rem;
+    grid-template-areas: "stage" "wire" "tiles" "reading";
+  }
+
+  .bench-stage {
+    grid-area: stage;
+  }
+
+  .bench-wire {
+    grid-area: wire;
+  }
+
+  .bench-tiles {
+    grid-area: tiles;
+  }
+
+  .bench-reading {
+    grid-area: reading;
+    min-height: 7.5rem;
+    border-top: 1px solid var(--color-line-strong);
+    padding-top: 0.75rem;
+  }
+
+  .tile-rack {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(5rem, 1fr));
+    gap: 0.5rem;
+  }
+
+  /* From lg the tiles hang in a rack beside the stage, two to a row. */
+  @media (width >= 64rem) {
+    .bench {
+      grid-template-columns: minmax(0, 1fr) 10.5rem;
+      grid-template-areas:
+        "stage tiles"
+        "wire tiles"
+        "reading reading";
+      column-gap: 1.5rem;
+    }
+
+    .tile-rack {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  .wire-range {
+    appearance: none;
+    width: 100%;
+    height: 2.75rem;
+    background: transparent;
+    cursor: ew-resize;
+  }
+
+  .wire-range::-webkit-slider-runnable-track {
+    height: 2px;
+    background: linear-gradient(
+      to right,
+      var(--color-accent) 0 var(--cut, 0%),
+      var(--color-line-strong) var(--cut, 0%)
+    );
+  }
+
+  .wire-range::-moz-range-track {
+    height: 2px;
+    background: var(--color-line-strong);
+  }
+
+  /* The wire's toggle: a wooden handle. */
+  .wire-range::-webkit-slider-thumb {
+    appearance: none;
+    width: 1.1rem;
+    height: 1.9rem;
+    margin-top: calc(-0.95rem + 1px);
+    border-radius: 0.55rem;
+    background: linear-gradient(to right, #9a7a55, #c9a77d 45%, #8a6a47);
+    box-shadow:
+      0 0 0 1px rgb(40 26 12 / 0.35),
+      0 6px 10px -6px rgb(40 26 12 / 0.6);
+  }
+
+  .wire-range::-moz-range-thumb {
+    width: 1.1rem;
+    height: 1.9rem;
+    border: 0;
+    border-radius: 0.55rem;
+    background: linear-gradient(to right, #9a7a55, #c9a77d 45%, #8a6a47);
+  }
+
+  .wire-range:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  .tile-pick {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    gap: 0.2rem;
+    padding: 0.6rem 0.35rem 0.55rem;
+    border-radius: 0.25rem;
+    cursor: pointer;
+    text-align: center;
+    box-shadow: inset 0 0 0 1px var(--color-line);
+    transition:
+      box-shadow var(--duration-ui) var(--ease-out),
+      background-color var(--duration-ui) var(--ease-out);
+  }
+
+  .tile-art {
+    width: 2.6rem;
+    height: auto;
+    transition: translate var(--duration-ui) var(--ease-out);
+  }
+
+  .tile-name {
+    max-width: 100%;
+    font-size: 0.8125rem;
+    line-height: 1.2;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  .tile-parts {
+    font-size: var(--text-label);
+    letter-spacing: 0.08em;
+    color: var(--color-faint);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tile-pick:has(input:checked) {
+    background: var(--color-raise);
+    box-shadow:
+      inset 0 0 0 1.5px var(--color-accent),
+      0 14px 24px -20px rgb(40 26 12 / 0.6);
+  }
+
+  .tile-pick:has(input:checked) .tile-art {
+    translate: 0 -0.2rem;
+  }
+
+  .tile-pick:has(input:focus-visible) {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .tile-pick:hover {
+      box-shadow: inset 0 0 0 1px var(--color-line-strong);
+    }
+  }
+}
+
+/* The maker's stamps (the foot of every page): chops pressed into clay. */
+@layer components {
+  .stamp {
+    display: block;
+    width: 3rem;
+    height: 3rem;
+    padding: 0.3rem;
+    background: var(--color-sunk);
+    box-shadow:
+      inset 0 2px 3px rgb(40 26 12 / 0.32),
+      inset 0 -1px 0 rgb(255 255 255 / 0.45),
+      0 1px 0 rgb(255 255 255 / 0.35);
+    stroke: var(--color-soft);
+    transition:
+      background-color var(--duration-ui) var(--ease-out),
+      translate var(--duration-ui) var(--ease-out);
+  }
+
+  .stamp-round {
+    border-radius: 50%;
+  }
+
+  .stamp-square {
+    border-radius: 0.35rem;
+  }
+
+  .stamp-oval {
+    border-radius: 50% / 42%;
+    width: 2.6rem;
+  }
+
+  .stamp-cone {
+    clip-path: polygon(50% 0, 100% 100%, 0 100%);
+    border-radius: 0.2rem;
+    padding-top: 0.6rem;
+  }
+
+  .stamp-tile {
+    border-radius: 0.5rem 0.5rem 0.15rem 0.15rem;
+    width: 2.5rem;
+  }
+
+  .stamp-drop {
+    border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+  }
+
+  /* The page you are on: the chop glazed celadon. */
+  a[aria-current="page"] .stamp {
+    background: var(--color-accent);
+    stroke: var(--color-ground);
+    box-shadow:
+      inset 0 2px 4px rgb(0 0 0 / 0.25),
+      inset 0 -1px 0 rgb(255 255 255 / 0.3);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    a:hover .stamp {
+      translate: 0 -2px;
+    }
+  }
+}
+
+/* The pyrometer chart and the materials bins (/about). */
+@layer components {
+  .bin {
+    padding: 1rem 1.1rem 1.2rem;
+    border-radius: 0.3rem;
+    background: var(--color-raise);
+    box-shadow:
+      inset 0 0 0 1px var(--color-line),
+      inset 0 -0.5rem 0 var(--color-shelf);
+  }
+
+  /* A paper label pasted on the bin. */
+  .bin-label {
+    display: grid;
+    gap: 0.2rem;
+    padding: 0.5rem 0.7rem;
+    border-radius: 0.15rem;
+    background: var(--color-ground);
+    box-shadow: 0 1px 0 var(--color-line-strong);
+    rotate: -0.6deg;
+  }
+
+  .bin-item {
+    padding: 0.2rem 0.55rem;
+    border-radius: 999px;
+    font-size: var(--text-sm);
+    box-shadow: inset 0 0 0 1px var(--color-line-strong);
+  }
+
+  .pyrometer {
+    padding: 0.5rem 0.25rem 0;
+    border-radius: 0.25rem;
+    background:
+      repeating-linear-gradient(
+        to right,
+        transparent 0 calc(2.5% - 1px),
+        color-mix(in srgb, var(--color-accent) 7%, transparent) calc(2.5% - 1px)
+          2.5%
+      ),
+      var(--color-raise);
+    box-shadow: inset 0 0 0 1px var(--color-line);
+  }
+
+  figure:has(input:focus-visible) .pyrometer {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 3px;
+  }
+
+  .chart-label {
+    font-family: var(--font-sans);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    fill: var(--color-faint);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .chart-note {
+    font-family: var(--font-display-italic);
+    font-style: italic;
+    font-size: 19px;
+    fill: var(--color-soft);
+  }
+
+  .chart-trace {
+    fill: none;
+    stroke: #b4502a;
+    stroke-width: 2.75;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+
+  [data-theme="dark"] .chart-trace {
+    stroke: #f08a5b;
+  }
+
+  .chart-bisque {
+    stroke-dasharray: 7 5;
+    opacity: 0.75;
+  }
+
+  .chart-cone {
+    fill: var(--color-shelf-edge);
+    stroke: var(--color-faint);
+    stroke-width: 1;
+  }
+
+  .chart-cone-n {
+    font-family: var(--font-sans);
+    font-size: 11px;
+    font-weight: 700;
+    fill: var(--color-faint);
+  }
+
+  .chart-cursor {
+    stroke: var(--color-accent);
+    stroke-width: 1.5;
+  }
+
+  .chart-dot {
+    fill: var(--color-ground);
+    stroke: var(--color-accent);
+    stroke-width: 3;
+  }
+}
+
+/* The kiln log ledger (/work) and its witness cones. */
+@layer components {
+  .cone-body {
+    fill: color-mix(in srgb, var(--color-shelf-edge) 55%, #e9dcc4);
+    stroke: var(--color-faint);
+    stroke-width: 0.8;
+  }
+
+  [data-theme="dark"] .cone-body {
+    fill: #8c7a63;
+  }
+
+  /* Ledger paper: ruled lines and a red margin rule. */
+  .ledger {
+    background:
+      linear-gradient(
+        to right,
+        transparent 0 4.25rem,
+        color-mix(in srgb, #b4502a 55%, transparent) 4.25rem calc(4.25rem + 1px),
+        transparent calc(4.25rem + 1px)
+      ),
+      var(--color-raise);
+    box-shadow:
+      inset 0 0 0 1px var(--color-line),
+      0 24px 50px -40px rgb(40 26 12 / 0.55);
+    border-radius: 0.2rem;
+  }
+
+  .ledger-row {
+    border-top: 1px solid var(--color-line);
+  }
+
+  .ledger-row > summary {
+    list-style: none;
+    cursor: pointer;
+  }
+
+  .ledger-row > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .ledger-row[open] .ledger-turn {
+    rotate: 90deg;
+  }
+
+  .ledger-turn {
+    transition: rotate var(--duration-ui) var(--ease-out);
+  }
+
+  .hand {
+    font-family: var(--font-display-italic);
+    font-style: italic;
+    font-weight: 400;
+  }
+}
+
+/* The ware board and the diary (/now). */
+@layer components {
+  /* A long board of drying ware: the plank under a row of bats. */
+  .ware-board {
+    position: relative;
+    padding: 1.25rem 1.25rem 2.25rem;
+    border-radius: 0.3rem;
+    background:
+      linear-gradient(
+        to bottom,
+        transparent calc(100% - 1.25rem),
+        var(--color-shelf-edge) calc(100% - 1.25rem)
+      ),
+      repeating-linear-gradient(
+        to bottom,
+        transparent 0 7px,
+        color-mix(in srgb, var(--color-shelf-edge) 30%, transparent) 7px 8px
+      ),
+      var(--color-shelf);
+  }
+
+  /* A round wooden bat with a pot drying on it. */
+  .bat {
+    display: grid;
+    place-items: center;
+    width: 3rem;
+    height: 3rem;
+    border-radius: 50%;
+    background:
+      radial-gradient(
+        circle,
+        transparent 54%,
+        rgb(40 26 12 / 0.12) 55% 57%,
+        transparent 58%
+      ),
+      color-mix(in srgb, var(--color-shelf-edge) 70%, var(--color-raise));
+    box-shadow: 0 3px 0 rgb(40 26 12 / 0.18);
+  }
+
+  .notebook {
+    background:
+      repeating-linear-gradient(
+        to bottom,
+        transparent 0 calc(2rem - 1px),
+        var(--color-line) calc(2rem - 1px) 2rem
+      ),
+      var(--color-raise);
+    border-radius: 0.2rem;
+    box-shadow:
+      inset 0 0 0 1px var(--color-line),
+      0 24px 50px -40px rgb(40 26 12 / 0.5);
+  }
+}
+
 /* Motion off (OS or preference): no travel, but colour and opacity still ease, shorter. */
 [data-motion="off"] *,
 [data-motion="off"] *::before,

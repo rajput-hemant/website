@@ -3,19 +3,25 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Caption } from "@/flavors/kiln/components/catalogue/caption";
-import { Recipe } from "@/flavors/kiln/components/catalogue/recipe";
 import { Shelf } from "@/flavors/kiln/components/catalogue/shelf";
-import { ThrowAgain } from "@/flavors/kiln/components/catalogue/throw-again";
 import { Page } from "@/flavors/kiln/components/site/page";
 import { buttonClass } from "@/flavors/kiln/components/ui/button";
-import { Container } from "@/flavors/kiln/components/ui/container";
 import { RichText } from "@/flavors/kiln/components/ui/rich-text";
-import { Stage } from "@/flavors/kiln/components/vessel/stage";
-import { catalogue, catalogueNo, thrown } from "@/flavors/kiln/lib/catalogue";
+import { WheelBench } from "@/flavors/kiln/components/wheel/wheel-bench";
+import {
+  catalogue,
+  catalogueNo,
+  pad2,
+  thrown,
+} from "@/flavors/kiln/lib/catalogue";
+import { testTiles } from "@/flavors/kiln/lib/tiles";
+import { cutReading } from "@/flavors/kiln/lib/vessel/cut";
+import { glazes } from "@/flavors/kiln/lib/vessel/glaze";
+import { throwSection } from "@/flavors/kiln/lib/vessel/profile";
 
 import { orderProjectsForCatalog } from "@/lib/data/project-order";
 import {
-  loadProjectPage,
+  loadProjectShowcase,
   projectMetadata,
   projectStaticParams,
 } from "@/lib/data/project-page";
@@ -30,20 +36,26 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 /**
- * One piece, as its catalogue entry: the pot on the stage beside its
- * caption, then the maker's notes, the glaze recipe (the stack), the
- * firing record, a studio photograph when there is one, and the shelf.
+ * One piece on the wheel: the pot to spin, a wire to cut a half-section
+ * through it, and its glaze test tiles (the stack) to dip it in, beside the
+ * catalogue entry: the caption, the maker's notes in parts, the firing
+ * record, a studio photograph when there is one, and the shelf.
  */
 export default async function ProjectPage({ params }: Props) {
   const { slug } = await params;
-  const result = await loadProjectPage(slug, orderProjectsForCatalog);
+  const result = await loadProjectShowcase(slug, orderProjectsForCatalog);
   if (!result) notFound();
-  const { project, projects, index } = result;
+  const { project, projects, index, sections } = result;
   const pieces = catalogue(projects, new Date().getFullYear());
   const piece = pieces[index];
   if (!piece) notFound();
   const prev = pieces[index - 1];
   const next = pieces[index + 1];
+  const section = throwSection(piece.params);
+  const tiles = testTiles(piece.recipe, sections).map((tile) => ({
+    ...tile,
+    glazeName: glazes[tile.glaze].name,
+  }));
 
   const links = [
     { label: "See it live", href: project.live },
@@ -67,33 +79,23 @@ export default async function ProjectPage({ params }: Props) {
 
   return (
     <Page>
-      <Container className="grid gap-x-14 gap-y-10 pt-[clamp(2rem,1rem+3vw,4rem)] lg:grid-cols-12">
-        <div className="lg:col-span-6 xl:col-span-7">
-          <div className="lg:sticky lg:top-6">
-            <Stage
-              board={piece.board}
-              route="project"
-              className="mx-auto w-full max-w-[min(100%,calc((100svh-6rem)*0.8))]"
-            />
-          </div>
-        </div>
-        <div className="min-w-0 lg:col-span-6 lg:pt-6 xl:col-span-5">
+      <div className="mx-auto grid w-full max-w-[96rem] gap-x-14 gap-y-10 px-gutter pt-[clamp(1.25rem,0.6rem+2vw,2.5rem)] lg:grid-cols-12">
+        <div className="min-w-0 lg:col-span-6 lg:col-start-7 lg:row-start-1 xl:col-span-5 xl:col-start-8">
           <p className="label">
             Kiln Book <span aria-hidden>·</span> {catalogueNo(piece.n)} of{" "}
-            {pieces.length}
+            {pieces.length}, on the wheel
           </p>
-          <h1 className="mt-5 -ml-[0.04em] text-title [overflow-wrap:anywhere]">
+          <h1 className="mt-4 -ml-[0.04em] text-title [overflow-wrap:anywhere]">
             {project.name}
           </h1>
-          <p className="mt-5 max-w-[36ch] text-lead text-soft">
+          <p className="mt-4 max-w-[36ch] text-lead text-soft">
             {project.tagline}
           </p>
-          <div className="mt-8 border-t border-line-strong pt-5">
+          <div className="mt-7 border-t border-line-strong pt-5">
             <Caption piece={piece} named={false} />
-            <ThrowAgain className="mt-3" />
           </div>
           {links.length > 0 ? (
-            <div className="mt-8 flex flex-wrap gap-3">
+            <div className="mt-7 flex flex-wrap gap-3">
               {links.map((link, i) => (
                 <a
                   key={link.href}
@@ -110,19 +112,52 @@ export default async function ProjectPage({ params }: Props) {
               ))}
             </div>
           ) : null}
+        </div>
 
-          <section aria-labelledby="notes-heading" className="mt-14">
+        <section
+          aria-label="The pot on the wheel"
+          className="min-w-0 lg:col-span-6 lg:col-start-1 lg:row-span-3 lg:row-start-1 xl:col-span-6"
+        >
+          <div className="lg:sticky lg:top-4">
+            <WheelBench
+              board={piece.board}
+              name={project.name}
+              ownGlaze={piece.glaze}
+              ownGlazeId={piece.params.glaze}
+              tiles={tiles}
+              figures={cutReading(section, piece.params.wall)}
+            />
+          </div>
+        </section>
+
+        <div className="min-w-0 lg:col-span-6 lg:col-start-7 xl:col-span-5 xl:col-start-8">
+          <section aria-labelledby="notes-heading">
             <h2 id="notes-heading" className="label">
-              Maker&apos;s notes
+              Maker&apos;s notes, in {sections.length}{" "}
+              {sections.length === 1 ? "part" : "parts"}
             </h2>
-            <RichText value={project.description} className="mt-4 text-lead" />
-          </section>
-
-          <section aria-labelledby="recipe-heading" className="mt-14">
-            <h2 id="recipe-heading" className="label">
-              Glaze recipe <span aria-hidden>·</span> the stack, in parts
-            </h2>
-            <Recipe lines={piece.recipe} id="recipe-heading" className="mt-4" />
+            <ol className="mt-4 grid gap-7">
+              {sections.map((part, i) => (
+                <li
+                  key={part.id}
+                  id={part.id}
+                  className="grid scroll-mt-8 grid-cols-[2.25rem_minmax(0,1fr)] gap-x-3"
+                >
+                  <span
+                    aria-hidden
+                    className="pt-1 folio text-[1.5rem] leading-none text-faint"
+                  >
+                    {pad2(i + 1)}
+                  </span>
+                  <div className="min-w-0">
+                    {part.heading ? (
+                      <h3 className="mb-2 text-h3">{part.heading}</h3>
+                    ) : null}
+                    <RichText value={part.body} className="text-lead" />
+                  </div>
+                </li>
+              ))}
+            </ol>
           </section>
 
           <section aria-labelledby="record-heading" className="mt-14">
@@ -142,13 +177,12 @@ export default async function ProjectPage({ params }: Props) {
             </dl>
           </section>
         </div>
-      </Container>
+      </div>
 
       {project.image ? (
-        <Container
-          as="section"
+        <section
           aria-labelledby="photo-heading"
-          className="mt-section"
+          className="mx-auto mt-section w-full max-w-[96rem] px-gutter"
         >
           <h2 id="photo-heading" className="label">
             Studio photograph
@@ -170,13 +204,12 @@ export default async function ProjectPage({ params }: Props) {
               {catalogueNo(piece.n)}, {project.name}, in use
             </figcaption>
           </figure>
-        </Container>
+        </section>
       ) : null}
 
-      <Container
-        as="nav"
+      <nav
         aria-label="Neighbouring pieces"
-        className="mt-section"
+        className="mx-auto mt-section w-full max-w-[96rem] px-gutter"
       >
         <div className="grid gap-4 border-t border-line-strong pt-5 sm:grid-cols-3">
           {prev ? (
@@ -193,10 +226,10 @@ export default async function ProjectPage({ params }: Props) {
             <span />
           )}
           <Link
-            href="/projects"
+            href={`/projects#project-${piece.slug}`}
             className="inline-flex min-h-11 items-center self-center text-sm font-medium underline decoration-line-strong underline-offset-[0.3em] sm:justify-self-center fine:hover:text-accent"
           >
-            The whole catalogue
+            Back to the shelf
           </Link>
           {next ? (
             <Link
@@ -217,7 +250,7 @@ export default async function ProjectPage({ params }: Props) {
           idPrefix="piece-shelf"
           data-print="hide"
         />
-      </Container>
+      </nav>
     </Page>
   );
 }

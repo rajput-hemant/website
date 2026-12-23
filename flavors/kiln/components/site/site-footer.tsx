@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { VisitorCounter } from "@/flavors/kiln/components/visitor-counter/visitor-counter";
-import { more } from "@/flavors/kiln/content";
 
 import { getProfile, getSiteIdentity } from "@/lib/data";
 import { isSanityConfigured } from "@/lib/env";
@@ -8,6 +7,7 @@ import { EXTERNAL_REL, safeHref } from "@/lib/safe-href";
 import { EditionChoice } from "@/components/semantic/edition-choice";
 
 import { CopyEmail } from "./copy-email";
+import { Stamps } from "./stamps";
 
 const SOCIAL = new Set(["GitHub", "LinkedIn"]);
 
@@ -24,6 +24,7 @@ export async function SiteFooter() {
   return (
     <footer data-print="hide" className="mt-section border-t border-line">
       <div className="mx-auto grid max-w-[96rem] gap-x-10 gap-y-6 px-gutter pt-9 pb-10 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
+        <Stamps className="border-b border-line pb-7 lg:col-span-2" />
         <div>
           <p className="label">Correspondence and commissions</p>
           <div className="mt-2 flex flex-wrap items-center gap-x-6">
@@ -39,15 +40,8 @@ export async function SiteFooter() {
             />
           </div>
         </div>
-        <nav aria-label="More pages">
+        <nav aria-label="Elsewhere">
           <ul className="flex flex-wrap gap-x-6">
-            {more.map((item) => (
-              <li key={item.href}>
-                <Link href={item.href} className={linkClass}>
-                  {item.label}
-                </Link>
-              </li>
-            ))}
             <li>
               <a href="/ask/feed.xml" className={linkClass}>
                 RSS

@@ -1,10 +1,6 @@
 import type { Metadata } from "next";
 import { Page } from "@/flavors/kiln/components/site/page";
-import { Container } from "@/flavors/kiln/components/ui/container";
 import { linkClass } from "@/flavors/kiln/components/ui/link-class";
-import { PageHeader } from "@/flavors/kiln/components/ui/page-header";
-import { SectionHead } from "@/flavors/kiln/components/ui/section-head";
-import { roomOf } from "@/flavors/kiln/content";
 import { pad2 } from "@/flavors/kiln/lib/catalogue";
 
 import { sitePage } from "@/content/site";
@@ -21,114 +17,113 @@ export function generateMetadata(): Promise<Metadata> {
   return pageMetadata(page);
 }
 
-/** On the wheel: what is being made now, then the studio diary, dated, by year. */
+/**
+ * On the wheel: what is being made now, set out on a ware board to dry,
+ * one bat each; then the studio diary, a ruled notebook dated by year.
+ */
 export default async function NowPage() {
   const [now, changelog] = await Promise.all([getNow(), getChangelog()]);
   const years = groupByYear(changelog);
 
   return (
     <Page>
-      <PageHeader
-        room={roomOf("/now")}
-        title={page.title}
-        lede={page.description}
-        meta={[
-          { label: "Updated", value: formatDate(now.updatedAt) },
-          { label: "Diary entries", value: changelog.length },
-        ]}
-      />
+      <div className="mx-auto w-full max-w-[84rem] px-gutter pt-[clamp(1.5rem,0.8rem+2vw,3rem)]">
+        <p className="label">
+          Kiln Book <span aria-hidden>·</span> now, set out to dry
+        </p>
+        <h1 className="mt-3 -ml-[0.04em] text-title">
+          On the ware <em>board</em>
+        </h1>
+        <p className="mt-4 max-w-[48ch] text-soft">
+          {page.description} Updated{" "}
+          <time dateTime={now.updatedAt} className="text-ink">
+            {formatDate(now.updatedAt)}
+          </time>
+          .
+        </p>
 
-      <Container
-        as="section"
-        aria-labelledby="line-heading"
-        className="mt-section"
-      >
-        <SectionHead
-          id="line-heading"
-          kicker="Now"
-          title={
-            <>
-              On the wheel this <em>season</em>
-            </>
-          }
-        />
-        <ol className="mt-8 grid gap-x-10 sm:grid-cols-2">
-          {now.items.map((item, i) => (
-            <li
-              key={item.text}
-              className="grid grid-cols-[3rem_minmax(0,1fr)] items-baseline gap-3 border-b border-line py-5"
-            >
-              <span aria-hidden className="folio text-[1.5rem] text-faint">
-                {pad2(i + 1)}
-              </span>
-              <p className="text-lead">
-                {item.link ? (
-                  <a {...hrefProps(item.link)} className={linkClass}>
-                    {item.text}
-                  </a>
-                ) : (
-                  item.text
-                )}
-              </p>
-            </li>
-          ))}
-        </ol>
-      </Container>
+        <section aria-labelledby="board-heading" className="mt-10">
+          <h2 id="board-heading" className="sr-only">
+            What is on the wheel now
+          </h2>
+          <ol className="ware-board grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {now.items.map((item, i) => (
+              <li
+                key={item.text}
+                className="grid grid-cols-[3rem_minmax(0,1fr)] items-start gap-4 rounded-sm bg-raise/85 p-4 shadow-[0_1px_0_var(--color-line-strong)]"
+              >
+                <span aria-hidden className="bat folio text-[1.25rem]">
+                  {pad2(i + 1)}
+                </span>
+                <p className="pt-1 text-lead">
+                  {item.link ? (
+                    <a {...hrefProps(item.link)} className={linkClass}>
+                      {item.text}
+                    </a>
+                  ) : (
+                    item.text
+                  )}
+                </p>
+              </li>
+            ))}
+          </ol>
+        </section>
+      </div>
 
-      <Container
-        as="section"
+      <section
         id="log"
-        aria-labelledby="log-heading"
-        className="mt-section scroll-mt-8"
+        aria-labelledby="diary-heading"
+        className="mx-auto mt-section grid w-full max-w-[84rem] scroll-mt-8 gap-x-12 gap-y-6 px-gutter lg:grid-cols-[14rem_minmax(0,1fr)]"
       >
-        <SectionHead
-          id="log-heading"
-          kicker="Changelog, dated, by year"
-          title={
-            <>
-              The studio <em>diary</em>
-            </>
-          }
-          action={
-            <nav aria-label="Years" className="flex flex-wrap gap-x-4">
+        <div className="lg:sticky lg:top-6 lg:self-start">
+          <h2 id="diary-heading" className="text-h2">
+            The studio <em>diary</em>
+          </h2>
+          <p className="mt-2 text-sm text-soft">
+            The changelog, dated, a page a year.
+          </p>
+          <nav aria-label="Years in the diary" className="mt-4">
+            <ul className="flex flex-wrap gap-2 lg:grid">
               {years.map((year) => (
-                <a
-                  key={year.year}
-                  href={`#log-${year.year}`}
-                  className={`inline-flex min-h-11 items-center font-medium ${linkClass}`}
-                >
-                  {year.year}
-                </a>
+                <li key={year.year}>
+                  <a
+                    href={`#log-${year.year}`}
+                    className="inline-flex min-h-11 items-center gap-2 rounded-sm px-3 font-display text-[1.375rem] shadow-[inset_0_0_0_1px_var(--color-line-strong)] fine:hover:text-accent"
+                  >
+                    {year.year}
+                    <span className="label figures">{year.entries.length}</span>
+                  </a>
+                </li>
               ))}
-            </nav>
-          }
-        />
-        <div data-scene-section>
+            </ul>
+          </nav>
+        </div>
+        <div className="grid gap-8">
           {years.map((year) => (
             <section
               key={year.year}
               aria-labelledby={`log-${year.year}`}
-              className="grid gap-x-6 border-b border-line-strong md:grid-cols-[8rem_minmax(0,1fr)]"
+              className="notebook px-4 pt-3 pb-6 sm:px-8"
             >
               <h3
                 id={`log-${year.year}`}
-                className="scroll-mt-8 pt-4 folio text-[1.75rem]"
+                className="scroll-mt-8 folio text-[2.25rem] leading-[2rem]"
               >
                 {year.year}
               </h3>
-              <ol>
+              <ol className="mt-4">
                 {year.entries.map((entry) => (
                   <li
                     key={entry.id}
-                    className="grid gap-x-5 gap-y-1 border-b border-line py-4 last:border-b-0 sm:grid-cols-[6rem_minmax(0,1fr)_7rem] sm:items-baseline"
+                    className="grid gap-x-5 py-1 leading-[2rem] sm:grid-cols-[6.5rem_minmax(0,1fr)_auto]"
                   >
                     <time
                       dateTime={entry.date}
-                      className="label text-ink! figures"
+                      className="hand text-[1.125rem] text-soft"
                     >
                       {formatShortDate(entry.date)}
                     </time>
-                    <p className="leading-snug">
+                    <p className="leading-[2rem]">
                       {entry.link ? (
                         <a {...hrefProps(entry.link)} className={linkClass}>
                           {entry.text}
@@ -137,7 +132,7 @@ export default async function NowPage() {
                         entry.text
                       )}
                     </p>
-                    <span className="label sm:text-right">
+                    <span className="label leading-[2rem] sm:text-right">
                       {updateCategoryLabels[entry.category]}
                     </span>
                   </li>
@@ -146,7 +141,7 @@ export default async function NowPage() {
             </section>
           ))}
         </div>
-      </Container>
+      </section>
     </Page>
   );
 }

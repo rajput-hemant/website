@@ -1,17 +1,10 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { Caption } from "@/flavors/kiln/components/catalogue/caption";
 import { FinishChip } from "@/flavors/kiln/components/catalogue/finish-chip";
-import { Shelf } from "@/flavors/kiln/components/catalogue/shelf";
+import { ShelfRail } from "@/flavors/kiln/components/shelf/shelf-rail";
+import { StockBook } from "@/flavors/kiln/components/shelf/stock-book";
 import { Page } from "@/flavors/kiln/components/site/page";
-import { Container } from "@/flavors/kiln/components/ui/container";
-import { PageHeader } from "@/flavors/kiln/components/ui/page-header";
-import { SectionHead } from "@/flavors/kiln/components/ui/section-head";
-import { VesselPlate } from "@/flavors/kiln/components/vessel/vessel-plate";
-import { roomOf } from "@/flavors/kiln/content";
 import { catalogue, finishesIn } from "@/flavors/kiln/lib/catalogue";
 import { finishes } from "@/flavors/kiln/lib/vessel/glaze";
-import { drawPlate } from "@/flavors/kiln/lib/vessel/plate";
 
 import { sitePage } from "@/content/site";
 import { getProjects } from "@/lib/data";
@@ -25,84 +18,80 @@ export function generateMetadata(): Promise<Metadata> {
 }
 
 /**
- * The pieces: every project on the shelves at one scale, then the
- * catalogue entries gathered by how far through the kiln each one is.
+ * The pieces: the studio shelf, scrolled sideways, every pot at one scale
+ * in catalogue order with its lot card under it; then the legend of
+ * finishes and the stock book, every measurement in one table.
  */
 export default async function ProjectsPage() {
-  const projects = await getProjects();
-  const pieces = catalogue(
-    orderProjectsForCatalog(projects),
-    new Date().getFullYear()
-  );
-  const groups = finishesIn(pieces).map((finish) => ({
+  const projects = orderProjectsForCatalog(await getProjects());
+  const pieces = catalogue(projects, new Date().getFullYear());
+  const legend = finishesIn(pieces).map((finish) => ({
     finish,
-    pieces: pieces.filter((p) => p.finish === finish),
+    count: pieces.filter((p) => p.finish === finish).length,
+    piece: pieces.find((p) => p.finish === finish),
   }));
-  const glazesUsed = new Set(pieces.map((p) => p.glaze)).size;
-  const years = pieces.flatMap((p) => (p.year === null ? [] : [p.year]));
 
   return (
     <Page>
-      <PageHeader
-        room={roomOf("/projects")}
-        title={page.title}
-        lede={page.description}
-        meta={[
-          { label: "Pieces", value: pieces.length },
-          { label: "Glazes", value: glazesUsed },
-          {
-            label: "Thrown",
-            value: years.length
-              ? `${Math.min(...years)} to ${Math.max(...years)}`
-              : "Undated",
-          },
-        ]}
-      />
+      <header className="mx-auto grid w-full max-w-[96rem] gap-x-10 gap-y-4 px-gutter pt-[clamp(1.5rem,0.8rem+2vw,3rem)] md:grid-cols-[minmax(0,1fr)_auto] md:items-end">
+        <div>
+          <p className="label">
+            Kiln Book <span aria-hidden>·</span> the pieces, {pieces.length} on
+            one shelf
+          </p>
+          <h1 className="mt-3 -ml-[0.04em] text-title">
+            The studio <em>shelf</em>
+          </h1>
+        </div>
+        <div className="grid gap-3 md:w-[26rem]">
+          <p className="text-soft">
+            {page.description} Every pot stands at one scale, so a tea bowl
+            reads small beside a bottle. Scroll along the shelf; the piece in
+            the middle turns to show its best side.
+          </p>
+          <div data-rail-controls="" className="min-h-11" />
+        </div>
+      </header>
 
-      <Container className="mt-14">
-        <Shelf pieces={pieces} idPrefix="projects-shelf" />
-      </Container>
+      <div className="mt-6">
+        <ShelfRail projects={projects} pieces={pieces} />
+      </div>
 
-      {groups.map(({ finish, pieces: group }) => (
-        <Container
-          key={finish}
-          as="section"
-          aria-labelledby={`${finish}-heading`}
-          className="mt-section"
-        >
-          <SectionHead
-            id={`${finish}-heading`}
-            kicker={finishes[finish].firing}
-            title={finishes[finish].word}
-            aside={`${group.length} ${group.length === 1 ? "piece" : "pieces"}`}
-          />
-          <ul className="grid gap-x-10 gap-y-14 pt-10 sm:grid-cols-2 xl:grid-cols-3">
-            {group.map((piece) => (
-              <li key={piece.slug} id={piece.slug} className="scroll-mt-8">
-                <Link
-                  href={`/projects/${piece.slug}`}
-                  className="group grid gap-5"
-                >
-                  <span className="stage block overflow-hidden">
-                    <VesselPlate
-                      plate={drawPlate(piece.params, 40)}
-                      id={`entry-${piece.n}`}
-                      className="absolute inset-0 size-full transition-transform duration-500 ease-(--ease-out) motion:fine:group-hover:scale-[1.03]"
-                    />
+      <section
+        aria-labelledby="legend-heading"
+        className="mx-auto mt-[clamp(2.5rem,1.5rem+3vw,4.5rem)] grid w-full max-w-[96rem] gap-x-14 gap-y-10 px-gutter lg:grid-cols-[18rem_minmax(0,1fr)]"
+      >
+        <div>
+          <h2 id="legend-heading" className="label">
+            Finishes on the shelf
+          </h2>
+          <ul className="mt-4 grid gap-3">
+            {legend.map(({ finish, count, piece }) => (
+              <li
+                key={finish}
+                className="grid grid-cols-[1.25rem_minmax(0,1fr)_auto] items-baseline gap-x-2 border-b border-line pb-3"
+              >
+                {piece ? <FinishChip piece={piece} /> : <span />}
+                <span>
+                  <span className="block font-display text-[1.375rem] leading-tight font-semibold">
+                    {finishes[finish].word}
                   </span>
-                  <Caption piece={piece} heading="h3" />
-                  <span className="flex items-center gap-2 text-sm text-soft">
-                    <FinishChip piece={piece} />
-                    <span className="[overflow-wrap:anywhere]">
-                      {piece.tagline}
-                    </span>
+                  <span className="text-sm text-soft">
+                    {finishes[finish].firing}
                   </span>
-                </Link>
+                </span>
+                <span className="label figures">{count}</span>
               </li>
             ))}
           </ul>
-        </Container>
-      ))}
+          <p className="mt-5 text-sm text-soft">
+            A pot&apos;s height is the seasons it has spent on the wheel; its
+            form counts the tools in its stack; its finish is how far through
+            the kiln it is.
+          </p>
+        </div>
+        <StockBook pieces={pieces} />
+      </section>
     </Page>
   );
 }
