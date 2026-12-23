@@ -59,8 +59,18 @@ export function LightDial({
     span: W * 1.4,
   });
   const [x, y] = arcPoint(fraction);
-  const phase = dark ? "moonlight" : PHASE_NAME[phaseOf(shown)];
-  const reading = hour < 0 ? "" : `${formatHour(shown)}, ${phase}`;
+  // Out of the dial's day, the visitor's own hour is still the one named:
+  // the sun waits at the end of its arc, and the reading says why.
+  const night = !held && hour >= 0 && hour !== shown;
+  const phase = dark
+    ? "moonlight"
+    : night
+      ? hour < DIAL_FIRST
+        ? "before first light"
+        : "after dusk"
+      : PHASE_NAME[phaseOf(shown)];
+  const reading =
+    hour < 0 ? "" : `${formatHour(night ? hour : shown)}, ${phase}`;
 
   return (
     <div className={cn("rl-dial", className)} data-held={held ? "" : undefined}>
