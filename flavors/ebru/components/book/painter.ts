@@ -328,7 +328,9 @@ function copyOut(g: Gl, p: Pulling): boolean {
   const { canvas } = p.job;
   const ctx = canvas.getContext("2d");
   if (!ctx) return true;
-  if (!holdsPull(g, p)) return false;
+  // Only a plate already painted has anything to lose (a blank first pull
+  // still shows the preview under it), so only a repaint pays for the look.
+  if (canvas.dataset.pulled && !holdsPull(g, p)) return false;
   canvas.width = p.w;
   canvas.height = p.h;
   // The pull fills the drawing buffer's bottom-left w by h.
