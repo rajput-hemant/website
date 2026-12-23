@@ -18,6 +18,13 @@ export const ORBIT = {
   perPx: 0.0062,
   /** How far a release glides: this many ms of the hand's last speed. */
   glideMs: 140,
+  /**
+   * How far past a limit the hand's ask is kept, as a multiple of the
+   * limit. The soft limit is nearly flat out there, so anything further
+   * would only be a dead zone the hand has to pay back before the unit
+   * turns again.
+   */
+  reach: 1.5,
 };
 
 /** The lowest and highest the camera may stand with the offset added. */
@@ -32,8 +39,9 @@ export function softLimit(value: number, limit: number) {
 }
 
 /**
- * The orbit's state. `raw` is what the hand has asked for, unbounded;
- * `azimuth` and `elevation` are the bounded offsets the scene eases to.
+ * The orbit's state. `raw` is what the hand has asked for, held within
+ * {@link ORBIT.reach} of the limits; `azimuth` and `elevation` are the
+ * bounded offsets the scene eases to.
  */
 export const orbit = {
   raw: { azimuth: 0, elevation: 0 },
@@ -42,17 +50,24 @@ export const orbit = {
   dragging: false,
 };
 
+const within = (value: number, limit: number) => {
+  const far = limit * ORBIT.reach;
+  return Math.min(far, Math.max(-far, value));
+};
+
 export function orbitTo(azimuth: number, elevation: number) {
-  orbit.raw.azimuth = azimuth;
-  orbit.raw.elevation = elevation;
-  orbit.azimuth = softLimit(azimuth, ORBIT.azimuth);
-  orbit.elevation = softLimit(elevation, ORBIT.elevation);
+  orbit.raw.azimuth = within(azimuth, ORBIT.azimuth);
+  orbit.raw.elevation = within(elevation, ORBIT.elevation);
+  orbit.azimuth = softLimit(orbit.raw.azimuth, ORBIT.azimuth);
+  orbit.elevation = softLimit(orbit.raw.elevation, ORBIT.elevation);
 }
 
 /**
  * A drag of `dx`, `dy` pixels from where the hand took hold. Right turns
  * the unit's face to the right (the camera goes left round it); down tips
- * its top towards the reader.
+ * its top towards the reader. Past the reach the hold slides with the
+ * hand, so a drag back turns the unit at once, within the same gesture
+ * as after it.
  */
 export function orbitFrom(
   start: { azimuth: number; elevation: number },
@@ -60,6 +75,8 @@ export function orbitFrom(
   dy: number
 ) {
   orbitTo(start.azimuth - dx * ORBIT.perPx, start.elevation + dy * ORBIT.perPx);
+  start.azimuth = orbit.raw.azimuth + dx * ORBIT.perPx;
+  start.elevation = orbit.raw.elevation - dy * ORBIT.perPx;
 }
 
 export function resetOrbit() {

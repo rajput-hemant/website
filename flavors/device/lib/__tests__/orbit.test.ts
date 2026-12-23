@@ -37,4 +37,34 @@ describe("orbit", () => {
     resetOrbit();
     expect(orbit).toMatchObject({ azimuth: 0, elevation: 0, dragging: false });
   });
+
+  it("turns back at once after an over-drag, in later gestures", () => {
+    // Two 500 px drags right, each from where the last one left the unit.
+    orbitFrom({ ...orbit.raw }, 500, 0);
+    orbitFrom({ ...orbit.raw }, 500, 0);
+    expect(Math.abs(orbit.raw.azimuth)).toBeLessThanOrEqual(
+      ORBIT.azimuth * ORBIT.reach
+    );
+    const far = orbit.azimuth;
+    // Then 100 px back: the unit turns, with no overshoot to pay off.
+    orbitFrom({ ...orbit.raw }, -100, 0);
+    expect(orbit.azimuth).toBeGreaterThan(far + 0.05);
+  });
+
+  it("turns back at once after an over-drag, within one gesture", () => {
+    const hold = { azimuth: 0, elevation: 0 };
+    orbitFrom(hold, 1000, 600);
+    const far = { azimuth: orbit.azimuth, elevation: orbit.elevation };
+    orbitFrom(hold, 850, 450);
+    expect(orbit.azimuth).toBeGreaterThan(far.azimuth + 0.05);
+    expect(orbit.elevation).toBeLessThan(far.elevation - 0.02);
+  });
+
+  it("keeps a glide's ask within reach", () => {
+    orbitTo(-40, 40);
+    expect(orbit.raw).toEqual({
+      azimuth: -ORBIT.azimuth * ORBIT.reach,
+      elevation: ORBIT.elevation * ORBIT.reach,
+    });
+  });
 });
