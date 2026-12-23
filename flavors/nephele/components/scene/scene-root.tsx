@@ -14,5 +14,8 @@ export const { mountScene, enableTilt } = createSessionScene({
   world: () => <World />,
   camera: { fov: 30, position: [0, 0, 5] },
   dpr: { 1: 0.8, 2: [1, 1.25] },
+  // An idle page runs no frame callback at all: the wind, scroll and the
+  // climb, gusts, hover, store and theme changes all wake the clock.
+  sleepWhenIdle: true,
   bindInput: bindWind,
 });
