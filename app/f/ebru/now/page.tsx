@@ -1,8 +1,12 @@
 import type { Metadata } from "next";
-import { Endpaper } from "@/flavors/ebru/components/book/endpaper";
+import {
+  TestDish,
+  type DishDrop,
+} from "@/flavors/ebru/components/dish/test-dish";
 import { Page } from "@/flavors/ebru/components/site/page";
 import { linkClass } from "@/flavors/ebru/components/ui/link-class";
 import { pad2 } from "@/flavors/ebru/lib/collection";
+import { PIGMENTS } from "@/flavors/ebru/lib/marbling/pigments";
 
 import { sitePage } from "@/content/site";
 import { getChangelog, getNow } from "@/lib/data";
@@ -13,6 +17,34 @@ import { pageMetadata } from "@/lib/metadata";
 import { hrefProps } from "@/lib/safe-href";
 
 const page = sitePage("/now");
+
+/** The board's inks: suminagashi's, ink and clear size by turns. */
+const SUMI = [PIGMENTS.black, PIGMENTS.indigo, PIGMENTS.bole];
+const CLEAR = "#e7e0d0";
+
+/**
+ * The board as the bench leaves it: floated rings, one set for each thing
+ * in hand and a few more, along the strip; ink and clear size by turns at
+ * each, so the rings stand apart as suminagashi's do.
+ */
+function boardDrops(items: number): DishDrop[] {
+  const sets = Math.max(7, items * 2 + 1);
+  const drops: DishDrop[] = [];
+  for (let k = 0; k < sets; k++) {
+    const x = (1200 / sets) * (k + 0.5) + (k % 2 ? 22 : -22);
+    const y = k % 2 ? 112 : 64;
+    for (let ring = 0; ring < 10; ring++) {
+      const ink = SUMI[(k + (ring >> 1)) % SUMI.length] ?? PIGMENTS.black;
+      drops.push({
+        x,
+        y,
+        r: ring % 2 ? 11 : 15,
+        hex: ring % 2 ? CLEAR : ink.hex,
+      });
+    }
+  }
+  return drops;
+}
 
 export function generateMetadata(): Promise<Metadata> {
   return pageMetadata(page);
@@ -43,7 +75,6 @@ export default async function NowPage() {
         </header>
 
         <section aria-labelledby="hand-heading" className="eb-bench mt-12">
-          <Endpaper binding="now" className="eb-bench-board" />
           <h2 id="hand-heading" className="sr-only">
             In hand
           </h2>
@@ -63,6 +94,15 @@ export default async function NowPage() {
               </li>
             ))}
           </ol>
+          <TestDish
+            w={1200}
+            h={200}
+            shape="board"
+            drops={boardDrops(now.items.length)}
+            pots={SUMI}
+            label="The board"
+            className="eb-bench-board"
+          />
         </section>
 
         <section

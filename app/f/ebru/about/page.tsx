@@ -2,6 +2,10 @@ import type * as React from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Endpaper } from "@/flavors/ebru/components/book/endpaper";
+import {
+  TestDish,
+  type DishDrop,
+} from "@/flavors/ebru/components/dish/test-dish";
 import { CopyEmail } from "@/flavors/ebru/components/site/copy-email";
 import { Page } from "@/flavors/ebru/components/site/page";
 import { ExternalLink } from "@/flavors/ebru/components/ui/external-link";
@@ -35,6 +39,34 @@ const POTS = [
   PIGMENTS.sap,
   PIGMENTS.bole,
 ];
+
+/**
+ * The dish as the book leaves it: every pot thrown once, in shelf order,
+ * the first three at the middle (so they open into rings), the rest along
+ * a golden walk; each drop a little smaller than the one before.
+ */
+function openingDrops(count: number): DishDrop[] {
+  const pots = Array.from(
+    { length: Math.max(1, count) },
+    (_, i) => POTS[i % POTS.length] ?? PIGMENTS.madder
+  );
+  const drops: DishDrop[] = [];
+  // Every pot once at the middle, widest first: they open into rings.
+  pots.forEach((ink, i) =>
+    drops.push({ x: 300, y: 200, r: 70 - i * 6, hex: ink.hex })
+  );
+  // Then each again, twice, scattered along a golden walk, smaller.
+  for (let k = 0; k < pots.length * 2; k++) {
+    const ink = pots[(k * 3) % pots.length] ?? PIGMENTS.madder;
+    drops.push({
+      x: 50 + ((k * 0.618034 + 0.31) % 1) * 500,
+      y: 45 + ((k * 0.381966 + 0.17) % 1) * 310,
+      r: 34 - (k % 4) * 4,
+      hex: ink.hex,
+    });
+  }
+  return drops;
+}
 
 /** The papers, one a course of study, as a recipe book lists its stock. */
 const PAPER_STOCK = [PAPERS.laid, PAPERS.wove, PAPERS.buff, PAPERS.kozo];
@@ -223,7 +255,7 @@ export default async function AboutPage() {
                     <p className="label">
                       Pot {pad2(i + 1)} · {ink.name}
                     </p>
-                    <ul className="mt-3 grid gap-0.5 text-soft">
+                    <ul className="eb-pot-items mt-3 text-soft">
                       {group.items.map((item) => (
                         <li key={item}>{item}</li>
                       ))}
@@ -232,6 +264,27 @@ export default async function AboutPage() {
                 );
               })}
             </ul>
+            <div className="eb-pots-dish mt-12 grid items-start gap-x-10 gap-y-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+              <TestDish
+                w={600}
+                h={400}
+                drops={openingDrops(skills.length)}
+                pots={skills.map(
+                  (_, i) => POTS[i % POTS.length] ?? PIGMENTS.madder
+                )}
+                label="The test dish"
+              />
+              <div className="max-lg:order-first">
+                <h3 className="text-h3">The test dish</h3>
+                <p className="mt-2 text-soft">
+                  Every pot above, thrown once into a dish of size, as a marbler
+                  tries a set before a sheet. Choose a pot and let a drop fall
+                  where you like; draw through the size to comb it. Each drop
+                  pushes the ones before it into rings, and keeps their area, as
+                  real ink does.
+                </p>
+              </div>
+            </div>
           </Leaf>
         ) : null}
 

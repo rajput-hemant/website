@@ -186,8 +186,9 @@ void main() {
  * dimple where the stylus rests; its normal bends the dye a little (the
  * size is clear) and turns the reflection of a window across it. Fresnel
  * keeps the reflection faint where the surface faces up, as water's does.
- * While a sheet is laid or lifted, its paper lies over the bath with a soft
- * shadow at its edge.
+ * While a sheet is laid or lifted, it is rolled out over the bath (or
+ * peeled back) along a slant from one corner: the roll a lit cylinder of
+ * paper with its shadow on the size.
  */
 export const COMPOSITE = /* glsl */ `
 uniform sampler2D uDye;
@@ -259,14 +260,37 @@ void main() {
   col += uWindow * glint * (0.02 + fresnel * 3.0);
   // A bright thread where the meniscus meets the wall.
   col += uWindow * 0.18 * exp(-wall / 0.0025);
-  // A sheet laid (from the left) and lifted (from the left again).
-  float x = vUv.x;
-  float covered = step(x, uLay) * step(uPeel, x);
-  float edge = uPeel > 0.0 ? uPeel : uLay;
-  float shadow = 1.0 - 0.35 * exp(-abs(x - edge) / 0.025) * step(0.001, uLay) * (1.0 - covered);
-  col *= shadow;
-  vec3 paper = uSheetPaper * uRoom * (0.97 + 0.05 * smoothstep(0.06, 0.0, abs(x - edge)));
-  col = mix(col, paper, covered);
+  // A sheet laid and lifted from one corner as paper is: rolled out over
+  // the size along a slant, and peeled back the same way. The unlaid (or
+  // lifted) part is a roll of paper lying on the size, a cylinder of radius
+  // R seen from above, lit across its curve and casting a soft shadow on the
+  // bath ahead of it; the peeled roll shows the paper's back.
+  if (uLay > 0.0) {
+    vec2 q = vec2(vUv.x * uAspect, vUv.y);
+    vec2 dir = normalize(vec2(1.0, 0.42));
+    float along = dot(q, dir);
+    const float R = 0.075;
+    float span = dot(vec2(uAspect, 1.0), dir) + 2.0 * R;
+    bool peeling = uPeel > 0.0;
+    float edge = (peeling ? uPeel : uLay) / 1.05 * span - R;
+    // Distance from the roll's axis, positive toward the bare size.
+    float off = peeling ? edge - along : along - edge;
+    vec3 paper = uSheetPaper * uRoom;
+    if (off < -R) {
+      // Flat paper on the size, a crease of shade where it meets the roll.
+      col = paper * (1.0 - 0.07 * exp((off + R) / 0.012));
+    } else if (off < R) {
+      float u = off / R;
+      float nz = sqrt(max(0.0, 1.0 - u * u));
+      // The light comes from the upper left: the roll's near side catches it.
+      float lit = 0.62 + 0.3 * nz - 0.12 * u + 0.12 * pow(nz, 24.0);
+      vec3 face = peeling ? paper * vec3(0.93, 0.91, 0.88) : paper;
+      col = face * lit;
+    } else {
+      // The roll's shadow on the size ahead of it.
+      col *= 1.0 - 0.42 * exp(-(off - R) / 0.045);
+    }
+  }
   gl_FragColor = vec4(col, 1.0);
   #include <colorspace_fragment>
 }

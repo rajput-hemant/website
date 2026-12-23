@@ -9,6 +9,7 @@ import {
 } from "@/flavors/ebru/lib/fan";
 
 import { useDragValue } from "@/components/semantic/showcase/use-drag-value";
+import { useMotionOn } from "@/components/semantic/use-root-data";
 
 const BLADE = "[data-project]";
 const LINK = "a[data-project-link]";
@@ -35,6 +36,9 @@ export function FanHand({ count, spread }: { count: number; spread: number }) {
   });
   const { surfaceRef, value } = drag;
   const spreadNow = React.useEffectEvent(() => value);
+  const openWide = React.useEffectEvent(() => {
+    if (value === spread) drag.setValue(SPREAD_MAX);
+  });
   const spreadBy = React.useEffectEvent((delta: number) =>
     drag.setValue(value + delta)
   );
@@ -43,6 +47,46 @@ export function FanHand({ count, spread }: { count: number; spread: number }) {
     fan.current?.style.setProperty("--spread", String(value));
   }, [value]);
 
+  // A fling: let go of a moving drag and the fan runs on a little, slowing
+  // as card does on card. Frames run only while it runs.
+  const motion = useMotionOn();
+  const samples = React.useRef<{ t: number; v: number }[]>([]);
+  const { dragging } = drag;
+  React.useEffect(() => {
+    if (!dragging) return;
+    samples.current.push({ t: performance.now(), v: value });
+    if (samples.current.length > 4) samples.current.shift();
+  }, [value, dragging]);
+  const flingFrom = React.useEffectEvent(() => ({ at: value, motion }));
+  const flingTo = React.useEffectEvent((v: number) => drag.setValue(v));
+  React.useEffect(() => {
+    const s = samples.current;
+    samples.current = [];
+    if (dragging) return;
+    const a = s[0];
+    const b = s.at(-1);
+    const { at: start, motion: on } = flingFrom();
+    if (!on || !a || !b || b.t - a.t < 8 || performance.now() - b.t > 90)
+      return;
+    let speed = (b.v - a.v) / (b.t - a.t);
+    if (Math.abs(speed) < 3e-4) return;
+    let at = start;
+    let last = performance.now();
+    let frame = requestAnimationFrame(function run(now) {
+      const dt = Math.min(48, now - last);
+      last = now;
+      speed *= 0.9 ** (dt / 16);
+      at = Math.min(SPREAD_MAX, Math.max(SPREAD_MIN, at + speed * dt));
+      flingTo(at);
+      const done =
+        Math.abs(speed) < 4e-5 || at <= SPREAD_MIN || at >= SPREAD_MAX;
+      frame = done ? 0 : requestAnimationFrame(run);
+    });
+    return () => {
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, [dragging]);
+
   React.useEffect(() => {
     const el = here.current
       ?.closest(".eb-fan-wrap")
@@ -50,6 +94,9 @@ export function FanHand({ count, spread }: { count: number; spread: number }) {
     if (!el) return;
     fan.current = el;
     surfaceRef(el);
+    // On a phone the blades are narrow: open the fan all the way, so each
+    // name clears the blade over it.
+    if (el.clientWidth < 480) openWide();
     const deck = el.closest<HTMLElement>(".eb-deck");
     const rivet = el.querySelector<HTMLElement>(".eb-rivet");
     const blades = [...el.querySelectorAll<HTMLElement>(BLADE)];
@@ -149,6 +196,9 @@ export function FanHand({ count, spread }: { count: number; spread: number }) {
       e.preventDefault();
       blades[to]?.querySelector<HTMLElement>(LINK)?.focus();
     };
+    // A press on a blade's name or tip would start the link's native drag
+    // (and the browser would cancel the pointer): the fan is dragged instead.
+    const nativeDrag = (e: DragEvent) => e.preventDefault();
     const wheel = (e: WheelEvent) => {
       // Only a sideways swipe spreads the fan; up and down scroll the page.
       if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
@@ -164,7 +214,9 @@ export function FanHand({ count, spread }: { count: number; spread: number }) {
     el.addEventListener("focusout", blur);
     el.addEventListener("keydown", key);
     el.addEventListener("wheel", wheel, { passive: false });
+    el.addEventListener("dragstart", nativeDrag);
     return () => {
+      el.removeEventListener("dragstart", nativeDrag);
       el.removeEventListener("pointermove", move);
       el.removeEventListener("pointerdown", down);
       el.removeEventListener("pointerleave", leave);

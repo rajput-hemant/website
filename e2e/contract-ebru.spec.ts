@@ -71,6 +71,47 @@ test.describe("Ebru: the rack, the fan and the recipe", () => {
     await expect.poll(angle).not.toBe(open);
   });
 
+  test("a drag that starts on a blade's name spreads the fan, and opens nothing", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "Mouse drag");
+    await gotoSettled(page, "/projects");
+    const fan = page.locator("[data-eb-fan]");
+    await expect(fan).toHaveAttribute("data-fan-live", "");
+    const range = page.getByRole("slider", { name: "Spread the fan" });
+    await range.focus();
+    await page.keyboard.press("End");
+    await range.blur();
+    const before = Number(await range.inputValue());
+    // Press on the last blade's link (its named tip), then drag sideways.
+    const box = await fan
+      .locator(".eb-blade")
+      .last()
+      .locator("[data-project-link]")
+      .boundingBox();
+    if (!box) throw new Error("no blade link");
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height / 2;
+    await page.evaluate(() => {
+      document.addEventListener("dragstart", () => {
+        document.documentElement.dataset.nativeDrag = "";
+      });
+    });
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    for (let i = 1; i <= 8; i++) await page.mouse.move(x - i * 30, y);
+    await page.mouse.up();
+    await expect
+      .poll(async () => Number(await range.inputValue()))
+      .toBeLessThan(before - 0.3);
+    expect(new URL(page.url()).pathname).toBe("/projects");
+    await expect(page.locator("html")).not.toHaveAttribute(
+      "data-native-drag",
+      ""
+    );
+  });
+
   test("a touch pulls a blade free first, and opens it on the second", async ({
     page,
     isMobile,
@@ -118,6 +159,81 @@ test.describe("Ebru: the rack, the fan and the recipe", () => {
     await expect(
       page.getByRole("button", { name: "Pull the sheet" })
     ).toBeHidden();
+  });
+
+  test("the resume never shows a local address", async ({ page }) => {
+    await gotoSettled(page, "/resume");
+    await expect(page.locator("main")).not.toContainText("localhost");
+    await page.emulateMedia({ media: "print" });
+    await expect(page.locator("main")).not.toContainText("localhost");
+  });
+
+  test("the test dish takes a drop where it is clicked, and from the keyboard", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/about");
+    const dish = page.locator("#pots .eb-dish");
+    await expect(dish).toHaveAttribute("data-dish-live", "");
+    const inks = dish.locator("[data-dish-inks] path");
+    const before = await inks.count();
+    expect(before).toBeGreaterThan(0);
+    await dish.locator("svg").scrollIntoViewIfNeeded();
+    await dish.locator("svg").click({ position: { x: 60, y: 60 } });
+    await expect(inks).toHaveCount(before + 1);
+    // Another pot, dropped from its button.
+    const pots = dish.getByRole("group", { name: "Pots" }).getByRole("button");
+    await pots.nth(1).click();
+    await expect(pots.nth(1)).toHaveAttribute("aria-pressed", "true");
+    await dish.getByRole("button", { name: /^Drop / }).click();
+    await expect(inks).toHaveCount(before + 2);
+    await expect(dish.getByRole("status")).toContainText("2 drops");
+    await dish.getByRole("button", { name: "Skim it clean" }).click();
+    await expect(inks).toHaveCount(before);
+  });
+
+  test("the bench board floats rings the width of the bench, and takes a drop", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/now");
+    const board = page.locator(".eb-bench-board");
+    await expect(board).toHaveAttribute("data-dish-live", "");
+    const inks = board.locator("[data-dish-inks] path");
+    const before = await inks.count();
+    await board.getByRole("button", { name: /^Drop / }).click();
+    await expect(inks).toHaveCount(before + 1);
+    // The strip runs the bench's full width.
+    const [tray, bench] = await Promise.all([
+      board.locator(".eb-dish-tray").boundingBox(),
+      page.locator(".eb-bench").boundingBox(),
+    ]);
+    expect(Math.round(tray?.width ?? 0)).toBe(Math.round(bench?.width ?? 1));
+  });
+
+  test("a hand passing the drying line swings a sheet, and it settles", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "Pointer hover");
+    await gotoSettled(page, "/work");
+    const sheet = page.locator(".eb-hung-sheet").first();
+    await sheet.scrollIntoViewIfNeeded();
+    // The air arrives once idle.
+    await page.waitForTimeout(500);
+    const box = await sheet.boundingBox();
+    if (!box) throw new Error("no sheet");
+    await page.mouse.move(box.x + 20, box.y + 4);
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height - 4, {
+      steps: 4,
+    });
+    await expect
+      .poll(() => sheet.evaluate((el) => el.style.getPropertyValue("--sway")))
+      .not.toBe("");
+    await page.mouse.move(0, 0);
+    await expect
+      .poll(() => sheet.evaluate((el) => el.style.getPropertyValue("--sway")), {
+        timeout: 6000,
+      })
+      .toBe("");
   });
 
   test("a missing page is the fan's empty state, with every page on a blank card", async ({
