@@ -60,7 +60,7 @@ export default function NotFound() {
         </div>
       </section>
       <nav
-        aria-label="Every page"
+        aria-label="Pages on the bench"
         className="mx-auto mt-12 max-w-[100rem] px-gutter"
       >
         <ul className="grid border-t border-ink sm:grid-cols-2 sm:gap-x-8 lg:grid-cols-4">

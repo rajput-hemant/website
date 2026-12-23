@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { VisitorCounter } from "@/flavors/lens/components/visitor-counter/visitor-counter";
-import { more } from "@/flavors/lens/content";
+import { pages } from "@/flavors/lens/content";
 import { glasses } from "@/flavors/lens/lib/optics";
 
 import { getProfile, getSiteIdentity } from "@/lib/data";
@@ -41,10 +41,10 @@ export async function SiteFooter() {
               />
             </div>
           </div>
-          <nav aria-label="More pages" className="lg:col-span-4 lg:col-start-9">
-            <p className="micro">Elsewhere</p>
+          <nav aria-label="All pages" className="lg:col-span-4 lg:col-start-9">
+            <p className="micro">Every page</p>
             <ul className="mt-4 grid grid-cols-2 gap-x-8">
-              {more.map((item) => (
+              {pages.map((item) => (
                 <li key={item.href}>
                   <Link href={item.href} className={linkClass}>
                     {item.label}

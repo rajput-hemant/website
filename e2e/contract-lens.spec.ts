@@ -17,12 +17,15 @@ test.describe("lens showcase", () => {
     );
   });
 
-  test("the turret lists every page and puts the current one in the beam", async ({
+  test("the turret puts the current page in the beam and turns to the next", async ({
     page,
   }) => {
     await gotoSettled(page, "/work");
     const nav = page.getByRole("navigation", { name: "Pages" });
     await expect(nav.locator("[aria-current=page]")).toHaveText(/Experience/);
+    // In the beam and its two neighbours, plus the knurled ends.
+    await expect(nav.locator(".turret-ring a")).toHaveCount(3);
+    const all = page.getByRole("navigation", { name: "All pages" });
     for (const href of [
       "/",
       "/projects",
@@ -33,11 +36,25 @@ test.describe("lens showcase", () => {
       "/ask",
       "/resume",
     ]) {
-      await expect(nav.locator(`a[href="${href}"]`).first()).toBeAttached();
+      await expect(all.locator(`a[href="${href}"]`)).toHaveCount(1);
     }
     await nav.getByRole("link", { name: "Next objective: Lab" }).click();
     await expect(page).toHaveURL(/\/lab$/);
     await expect(nav.locator("[aria-current=page]")).toHaveText(/Lab/);
+  });
+
+  test("tabbing through the turret brings the next objective round", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "a keyboard path");
+    await gotoSettled(page, "/");
+    const nav = page.getByRole("navigation", { name: "Pages" });
+    await nav.locator('.turret-ring a[href="/projects"]').focus();
+    await page.keyboard.press("Tab");
+    await expect(nav.locator('.turret-ring a[href="/work"]')).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(nav.locator('.turret-ring a[href="/lab"]')).toBeFocused();
   });
 
   test("a 404 puts no page in the beam and shows the empty rack", async ({
@@ -52,25 +69,34 @@ test.describe("lens showcase", () => {
     ).toHaveCount(0);
     await expect(page.locator(".rack-empty")).toBeVisible();
     await expect(
-      page.getByRole("navigation", { name: "Every page" }).getByRole("link")
+      page
+        .getByRole("navigation", { name: "Pages on the bench" })
+        .getByRole("link")
     ).toHaveCount(8);
   });
 
   test("scrolling pulls focus from plate to plate", async ({ page }) => {
     await gotoSettled(page, "/projects");
     const plates = page.locator(".rack-plate");
+    /** A plate's blur radius in px. */
     const blur = (i: number) =>
-      plates.nth(i).evaluate((el) => getComputedStyle(el).filter);
-    await expect.poll(() => blur(0)).toBe("blur(0px)");
-    expect(await blur(2)).not.toBe("blur(0px)");
+      plates
+        .nth(i)
+        .evaluate((el) =>
+          Number(
+            /blur\(([\d.]+)px\)/.exec(getComputedStyle(el).filter)?.[1] ?? -1
+          )
+        );
+    await expect.poll(() => blur(0)).toBeLessThan(0.5);
+    expect(await blur(2)).toBeGreaterThan(2);
     await page
       .locator(".rack-stop")
       .nth(2)
       .evaluate((el) => {
         scrollTo({ top: el.getBoundingClientRect().top + scrollY });
       });
-    await expect.poll(() => blur(2)).toBe("blur(0px)");
-    expect(await blur(0)).not.toBe("blur(0px)");
+    await expect.poll(() => blur(2)).toBeLessThan(0.5);
+    expect(await blur(0)).toBeGreaterThan(2);
   });
 
   test("a plate focused by keyboard is sharp and comes forward", async ({
@@ -84,7 +110,7 @@ test.describe("lens showcase", () => {
     const plate = page.locator(".rack-plate").nth(4);
     await expect
       .poll(() => plate.evaluate((el) => getComputedStyle(el).filter))
-      .toBe("blur(0px)");
+      .toMatch(/^blur\(0(\.0\d*)?px\)$/);
     await expect(link).toBeInViewport();
   });
 

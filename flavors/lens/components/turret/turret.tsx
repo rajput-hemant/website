@@ -24,7 +24,8 @@ const PER_STEP = 72;
  * from the front, and the one in the beam is the page you are on. Turn it
  * by dragging sideways (it clicks into the nearest objective and goes
  * there), by the knurled ends, or by tabbing: a focused objective swings
- * into the beam. Underneath it is a plain list of links, in page order.
+ * into the beam and brings the next one round. The objective in the beam
+ * and its neighbours are links; the footer lists every page as well.
  */
 export function Turret({ className }: { className?: string }) {
   const pathname = usePublicPathname();
@@ -143,26 +144,47 @@ export function Turret({ className }: { className?: string }) {
           className="turret-ring"
           style={cssVars({ "--turn": String(turn), "--count": String(COUNT) })}
         >
-          {pages.map((page, i) => (
-            <li
-              key={page.href}
-              className="turret-objective"
-              style={cssVars({ "--i": String(i) })}
-            >
-              <Link
-                href={page.href}
-                aria-current={i === found ? "page" : undefined}
-                onFocus={() => aim(i)}
-                onBlur={() => aim(current)}
-                className="turret-link"
-              >
+          {pages.map((page, i) => {
+            const label = (
+              <>
                 <span aria-hidden className="turret-power">
                   {page.plate === null ? "00" : pad2(page.plate)}
                 </span>
                 {page.label}
-              </Link>
-            </li>
-          ))}
+              </>
+            );
+            /* Only the objective in the beam and its two neighbours are
+               links: the rest are edge on or behind, too small to aim at.
+               Tabbing swings the turret, so the next one comes round. */
+            const near = Math.abs(nearestTurn(turn, i, COUNT) - turn) <= 1;
+            return (
+              <li
+                key={page.href}
+                aria-hidden={near ? undefined : true}
+                className="turret-objective"
+                style={cssVars({ "--i": String(i) })}
+              >
+                {near ? (
+                  <Link
+                    href={page.href}
+                    aria-current={i === found ? "page" : undefined}
+                    onFocus={() => aim(i)}
+                    onBlur={(event) => {
+                      // Moving on round the ring: the next focus aims; only
+                      // leaving the turret swings it back to the page.
+                      if (!ring.current?.contains(event.relatedTarget))
+                        aim(current);
+                    }}
+                    className="turret-link"
+                  >
+                    {label}
+                  </Link>
+                ) : (
+                  <span className="turret-link">{label}</span>
+                )}
+              </li>
+            );
+          })}
         </ul>
       </div>
       {next ? (

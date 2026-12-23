@@ -84,8 +84,3 @@ export const pages: readonly Page[] = [
 
 /** Primary navigation, in display order. */
 export const nav = pages.filter((page) => page.primary);
-
-/** The footer's other pages. */
-export const more = pages.filter(
-  (page) => !page.primary && page.plate !== null
-);
