@@ -46,3 +46,29 @@ export function arcFraction(x: number, y: number): number {
   }
   return (lo + hi) / 2;
 }
+
+/** The hours figured under the ground line. */
+export const DIAL_TICKS = [6, 9, 12, 15, 18];
+
+/** The ground line's height on the face. */
+export const DIAL_GROUND = H - 10;
+
+/** A press this close to a figure, in face units, is a press on it. */
+const FIGURE_REACH = 8;
+
+/**
+ * Where on its arc the sun goes for a press on the face, 0 to 1. On or
+ * under the ground line, where the hour figures stand, only the press's
+ * across counts: the ground is the dial's own scale, so a figure gives its
+ * own hour exactly, and between figures the hour runs evenly. Above the
+ * ground the sun follows the pointer's angle (`arcFraction`).
+ */
+export function faceFraction(x: number, y: number): number {
+  if (y < DIAL_GROUND - 3) return arcFraction(x, y);
+  const span = DIAL_TICKS.length - 1;
+  for (let i = 0; i <= span; i++) {
+    const f = i / span;
+    if (Math.abs(x - arcPoint(f)[0]) <= FIGURE_REACH) return f;
+  }
+  return Math.min(1, Math.max(0, (x - 8) / (W - 16)));
+}

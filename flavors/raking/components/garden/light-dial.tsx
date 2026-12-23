@@ -2,10 +2,12 @@
 
 import * as React from "react";
 import {
-  arcFraction,
   arcPoint,
+  DIAL_GROUND,
   DIAL_H,
+  DIAL_TICKS,
   DIAL_W,
+  faceFraction,
 } from "@/flavors/raking/lib/garden/dial";
 import {
   DIAL_FIRST,
@@ -23,7 +25,6 @@ import { useHour } from "./use-hour";
 
 const W = DIAL_W;
 const H = DIAL_H;
-const TICKS = [6, 9, 12, 15, 18];
 
 const clampDial = (hour: number) =>
   Math.min(DIAL_LAST, Math.max(DIAL_FIRST, hour));
@@ -36,8 +37,9 @@ const ARC = Array.from({ length: 33 }, (_, i) => arcPoint(i / 32))
  * The hour the garden is lit at, as a sun on its arc: point at a place on
  * the arc, or drag along it, and the sun goes there (or use the arrow keys
  * on the slider it stands for); the light moves, on the live gravel, on
- * the shadows of the drawn stones and on the paper of the screens. "Your
- * own hour" lets it go back to the visitor's clock.
+ * the shadows of the drawn stones and on the paper of the screens. A press
+ * on an hour figure gives that hour. "Your own hour", under the reading and
+ * clear of the arc, lets it go back to the visitor's clock.
  */
 export function LightDial({
   id,
@@ -93,12 +95,12 @@ export function LightDial({
           <line
             x1="0"
             x2={W}
-            y1={H - 10}
-            y2={H - 10}
+            y1={DIAL_GROUND}
+            y2={DIAL_GROUND}
             className="rl-dial-ground"
           />
           <path d={ARC} className="rl-dial-arc" />
-          {TICKS.map((t) => {
+          {DIAL_TICKS.map((t) => {
             const [tx] = arcPoint((t - DIAL_FIRST) / (DIAL_LAST - DIAL_FIRST));
             return (
               <g key={t}>
@@ -169,7 +171,7 @@ function useSunPointer(setValue: (hour: number) => void) {
       if (!r.width || !r.height) return;
       // The svg keeps the face's proportions: one scale for both axes.
       const scale = W / r.width;
-      const f = arcFraction(
+      const f = faceFraction(
         (e.clientX - r.left) * scale,
         (e.clientY - r.top) * scale
       );

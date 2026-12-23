@@ -426,6 +426,39 @@ test.describe("Raking Light: the path and the light", () => {
     ).toBeHidden();
   });
 
+  test("a press on an hour figure gives that hour, and the arc stays free", async ({
+    page,
+  }, testInfo) => {
+    test.skip(
+      testInfo.project.name.startsWith("mobile"),
+      "fine pointer presses on the dial face"
+    );
+    await gotoSettled(page, "/projects");
+    const dial = page.getByRole("slider", { name: "Hour of the light" });
+    const face = page.locator(".rl-veranda-dial .rl-dial-face");
+    for (const hour of ["9", "15", "12"]) {
+      await face
+        .locator(".rl-dial-hour", { hasText: new RegExp(`^${hour}$`) })
+        .click();
+      await expect(dial).toHaveAttribute(
+        "aria-valuetext",
+        new RegExp(`^${hour.padStart(2, "0")}:00,`)
+      );
+    }
+    // With an hour held, a press on the arc's afternoon still sets an hour:
+    // nothing lies over the face.
+    const box = await face.boundingBox();
+    expect(box).not.toBeNull();
+    if (!box) return;
+    const reset = page.getByRole("button", { name: "Your own hour" });
+    await expect(reset).toBeVisible();
+    const resetBox = await reset.boundingBox();
+    expect(resetBox?.y ?? 0).toBeGreaterThan(box.y + box.height - 1);
+    await page.mouse.click(box.x + box.width * 0.78, box.y + box.height * 0.35);
+    await expect(reset).toBeVisible();
+    await expect(dial).not.toHaveAttribute("aria-valuetext", /^12:00,/);
+  });
+
   test("a lost page shows the empty bay and every page that remains", async ({
     page,
   }) => {

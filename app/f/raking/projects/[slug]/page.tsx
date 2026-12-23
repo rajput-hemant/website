@@ -31,9 +31,10 @@ import {
 import {
   alongPanel,
   BAND_REM,
+  dropLead,
   GAP_REM,
   HS_PAD_REM,
-  openingWords,
+  leadPhrase,
   PANEL_REM,
   roman,
   scrollLayout,
@@ -49,7 +50,6 @@ import {
   projectMetadata,
   projectStaticParams,
 } from "@/lib/data/project-page";
-import { blockText } from "@/lib/data/sections";
 import type { ProjectSection, Image as SiteImage } from "@/lib/data/types";
 import { safeHref } from "@/lib/safe-href";
 
@@ -70,16 +70,25 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 const REM = 16;
 
 /**
- * A part without a heading is named as untitled manuscripts are, by its
- * incipit: its own opening words. Only an empty part falls back to its
- * numeral.
+ * A part without a heading is led by its own opening phrase, set as a
+ * run-in with its paragraph going on from there (`leadPhrase`), so the
+ * name is complete and never said twice. A part whose text opens with no
+ * such phrase is named by its numeral alone.
  */
-function partName(section: ProjectSection, index: number): string {
-  for (const block of section.body) {
-    const words = openingWords(blockText(block));
-    if (words) return words;
-  }
-  return roman(index + 1);
+function partLead(section: ProjectSection) {
+  const [first, ...rest] = section.body;
+  if (!first || first.listItem) return null;
+  let text = "";
+  for (const child of first.children)
+    if (child._type === "span" && typeof child.text === "string")
+      text += child.text;
+  const phrase = leadPhrase(text);
+  if (!phrase) return null;
+  return {
+    phrase: phrase.text,
+    first: dropLead(first, phrase.length),
+    rest,
+  };
 }
 
 type Plate = { id: string; image: SiteImage; caption?: string | undefined };
@@ -281,10 +290,7 @@ export default async function ProjectPage({ params }: Props) {
               <p aria-hidden className="rl-hs-numeral">
                 {roman(i + 1)}
               </p>
-              <h2 id={`${section.id}-heading`} className="mt-3 text-h3">
-                {section.heading ?? partName(section, i)}
-              </h2>
-              <RichText value={section.body} className="mt-5 text-lead" />
+              <PartText section={section} index={i} />
             </section>
           ))}
 
@@ -318,7 +324,7 @@ export default async function ProjectPage({ params }: Props) {
           <section
             data-hs-panel
             aria-labelledby="materials-heading"
-            className="rl-hs-panel"
+            className="rl-hs-panel rl-hs-matter"
             style={width(panel++)}
           >
             <h2 id="materials-heading" className="label">
@@ -419,5 +425,46 @@ export default async function ProjectPage({ params }: Props) {
         </div>
       </Handscroll>
     </Page>
+  );
+}
+
+/** A part's name and text: its heading, or a run-in lead, or its numeral. */
+function PartText({
+  section,
+  index,
+}: {
+  section: ProjectSection;
+  index: number;
+}) {
+  const id = `${section.id}-heading`;
+  if (section.heading) {
+    return (
+      <>
+        <h2 id={id} className="mt-3 text-h3">
+          {section.heading}
+        </h2>
+        <RichText value={section.body} className="mt-5 text-lead" />
+      </>
+    );
+  }
+  const lead = partLead(section);
+  if (!lead) {
+    return (
+      <>
+        <h2 id={id} className="sr-only">
+          Section {index + 1}
+        </h2>
+        <RichText value={section.body} className="mt-5 text-lead" />
+      </>
+    );
+  }
+  return (
+    <div className="rl-hs-runin mt-4 max-w-[62ch] text-lead">
+      <h2 id={id}>{lead.phrase}</h2>
+      <RichText value={[lead.first]} className="contents" />
+      {lead.rest.length > 0 ? (
+        <RichText value={lead.rest} className="mt-4" />
+      ) : null}
+    </div>
   );
 }

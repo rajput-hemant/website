@@ -769,6 +769,11 @@
     break-inside: avoid;
   }
 
+  /* A row of bays is never cut through its stones. */
+  .rl-veranda-run > * {
+    break-inside: avoid;
+  }
+
   .rl-hs-materials {
     columns: 2;
     column-gap: 1.5rem;
@@ -778,6 +783,51 @@
     break-inside: avoid;
     padding-block: 0.3rem !important;
     font-size: 0.95rem;
+  }
+
+  /*
+   * The materials follow the parts onto the first sheet, breaking between
+   * tools if they must, and the close sits beside them, compact: the next
+   * stone small beside its name, so a case study's second sheet holds only
+   * what did not fit.
+   */
+  .rl-hs-matter,
+  .rl-hs-end {
+    break-inside: auto;
+  }
+
+  .rl-hs-matter > div,
+  .rl-hs-end-body > div > div,
+  .rl-hs-next,
+  .rl-hs-end-list li {
+    break-inside: avoid;
+  }
+
+  .rl-hs-next {
+    grid-template-columns: 3.5rem minmax(0, 1fr) !important;
+    column-gap: 1rem;
+    margin-top: 1.25rem !important;
+    padding-top: 1rem !important;
+  }
+
+  .rl-hs-next > :not(.rl-hs-next-glyph) {
+    grid-column: 2;
+  }
+
+  .rl-hs-next-glyph {
+    grid-row: 1 / span 3;
+    width: 3.5rem;
+    height: 3.5rem;
+    margin: 0;
+  }
+
+  .rl-hs-end-list {
+    margin-top: 1.25rem;
+  }
+
+  .rl-hs-end-list a {
+    padding-block: 0.6rem !important;
+    min-height: 0 !important;
   }
 
   /* A section's heading stays with the first of what it heads. */
@@ -1124,19 +1174,27 @@
   }
 
   /*
-   * Over the face's top right, where the arc has come down: holding an
-   * hour shows it without moving anything round the dial.
+   * Under the reading, clear of the arc: a press anywhere on the face sets
+   * an hour, never lets it go. Its row is kept while hidden, so holding an
+   * hour moves nothing round the dial; the press area reaches up over the
+   * reading, not the face.
    */
   .rl-dial-reset {
-    position: absolute;
-    top: -0.85rem;
-    right: 0;
-    min-height: 2.75rem;
+    position: relative;
+    grid-column: 1 / -1;
+    justify-self: start;
+    min-height: 1.5rem;
     font-size: var(--text-sm);
     font-weight: 500;
     text-decoration: underline;
     text-decoration-color: var(--color-line-strong);
     text-underline-offset: 0.3em;
+  }
+
+  .rl-dial-reset::after {
+    content: "";
+    position: absolute;
+    inset: -0.6rem -0.25rem -0.4rem;
   }
 
   .rl-dial-reset[hidden] {
@@ -1652,6 +1710,23 @@
 
   .rl-hs-panel {
     min-width: 0;
+  }
+
+  /*
+   * A part with no heading: its opening phrase is its name, set as a
+   * run-in, and the paragraph runs on after it on the same line.
+   */
+  .rl-hs-runin > h2 {
+    display: inline;
+    font-family: var(--font-display);
+    font-size: 1.1em;
+    font-weight: 600;
+    line-height: 1;
+    color: var(--color-ink);
+  }
+
+  .rl-hs-runin > .contents > p:first-child {
+    display: inline;
   }
 
   .rl-hs-numeral {

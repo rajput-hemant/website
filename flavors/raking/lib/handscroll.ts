@@ -77,22 +77,107 @@ export function roman(n: number): string {
   return out;
 }
 
+/** Words that open a description rather than continue a name. */
+const PHRASE_END = new Set([
+  "in",
+  "on",
+  "with",
+  "that",
+  "which",
+  "who",
+  "whose",
+  "where",
+  "while",
+  "following",
+  "covering",
+  "built",
+  "written",
+  "using",
+  "from",
+  "across",
+  "under",
+  "to",
+  "by",
+  "as",
+  "i",
+  "we",
+]);
+
+/** Words that open a noun phrase. */
+const DETERMINER = /^(a|an|the|my|our|this|two|three|one)$/i;
+
+const LABEL_MAX = 8;
+
 /**
- * A part with no heading of its own is named by its opening words, never
- * by a made-up title: the first clause of its first paragraph, cut to at
- * most `max` words (with an ellipsis where it was cut). Empty when the
- * part has no text at all.
+ * A part with no heading of its own is led by a short, complete phrase of
+ * its own text, never a made-up title and never cut mid-phrase: its first
+ * clause where that is short (up to a full stop, colon or semicolon), else
+ * the noun phrase its first sentence opens with ("A Flutter calculator"),
+ * else its first clause up to a comma. The page sets that phrase as a
+ * run-in, the paragraph going on from where it stops, so nothing is said
+ * twice. Returns the phrase and its length in `paragraph` (which is read
+ * as given, untrimmed spacing and all), or null when no phrase fits.
  */
-export function openingWords(paragraph: string, max = 7): string {
-  const text = paragraph.replace(/\s+/g, " ").trim();
-  if (!text) return "";
-  const clause = (text.split(/[.;:!?](?:\s|$)|,\s|\s\(/)[0] ?? text).trim();
-  const words = clause.split(" ").filter(Boolean);
-  if (words.length <= max) return clause;
-  return `${words
-    .slice(0, max)
-    .join(" ")
-    .replace(/[,;:]$/, "")}\u2026`;
+export function leadPhrase(
+  paragraph: string
+): { text: string; length: number } | null {
+  const lead = paragraph.length - paragraph.trimStart().length;
+  const words = [...paragraph.matchAll(/\S+/g)];
+  if (words.length < 2) return null;
+  const take = (count: number) => {
+    const last = words[count - 1];
+    if (!last || count < 2) return null;
+    const end = (last.index ?? 0) + last[0].length;
+    // The phrase stops before its closing punctuation: that stays with
+    // the paragraph, so the run-in reads on.
+    const raw = paragraph.slice(lead, end).replace(/[.,;:!?]+$/, "");
+    return { text: raw, length: lead + raw.length };
+  };
+  // A first clause that closes inside the limit.
+  for (let i = 0; i < Math.min(words.length, LABEL_MAX); i++) {
+    const word = words[i]?.[0] ?? "";
+    if (/[.;:!?]$/.test(word)) return take(i + 1);
+    if (/,$/.test(word)) break;
+  }
+  // The noun phrase a sentence opens with.
+  if (DETERMINER.test(words[0]?.[0] ?? "")) {
+    for (let i = 1; i < words.length && i <= LABEL_MAX; i++) {
+      const word = words[i]?.[0] ?? "";
+      if (PHRASE_END.has(word.toLowerCase().replace(/\W+$/, ""))) {
+        return i >= 2 ? take(i) : null;
+      }
+      if (/^\(/.test(word)) return take(i);
+      if (/[,.;:!?]$/.test(word)) return take(i + 1);
+    }
+    return null;
+  }
+  // A first clause up to a comma.
+  for (let i = 0; i < Math.min(words.length, LABEL_MAX); i++) {
+    if (/,$/.test(words[i]?.[0] ?? "")) return take(i + 1);
+  }
+  return null;
+}
+
+/**
+ * A text block with its first `length` characters taken off, marks and
+ * links kept on what is left: the paragraph after its run-in phrase.
+ */
+export function dropLead<
+  B extends { children: ReadonlyArray<{ _type: string; text?: unknown }> },
+>(block: B, length: number): B {
+  let left = length;
+  const children: B["children"][number][] = [];
+  for (const child of block.children) {
+    if (left > 0 && child._type === "span" && typeof child.text === "string") {
+      const cut = Math.min(left, child.text.length);
+      left -= cut;
+      if (cut < child.text.length)
+        children.push({ ...child, text: child.text.slice(cut) });
+      continue;
+    }
+    children.push(child);
+  }
+  return { ...block, children };
 }
 
 /** Two scroll positions this close (px) are one place on the scroll. */
