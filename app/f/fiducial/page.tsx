@@ -68,6 +68,7 @@ export default async function HomePage() {
     item: eventItem(i),
     figure: figureOf(i),
     name: entry.event.name || entry.event.slug || "Untitled",
+    slug: entry.event.slug,
     href: entry.href,
     wide: wideAt(i),
     tall: tallAt(i),

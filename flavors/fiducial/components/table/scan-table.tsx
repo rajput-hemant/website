@@ -139,19 +139,56 @@ export function ScanTable({
       {DEPTH_BANDS.map((band) => (
         <Layer key={band} drawing={drawing} band={band} id={idPrefix} />
       ))}
-      {/* The chamber's walls: the window's outline at steps through its
-          depth, so a turned chamber shows the glass running back. */}
-      {WALLS.map((z) => (
+      {/* The chamber's glass walls: the window's outline at steps through
+          its depth, each a band of tinted glass inside the window, so a
+          turned chamber shows the walls running back as one pane, lit at
+          its front and back edges. The front pane carries the glass's
+          sheen. */}
+      {WALLS.map((z, i) => (
         <svg
           key={`wall${z}`}
           viewBox={`0 0 ${width} ${height}`}
           aria-hidden
           focusable="false"
           data-band="wall"
+          data-edge={
+            i === 0 ? "back" : i === WALLS.length - 1 ? "front" : undefined
+          }
           className="fd-layer"
           style={cssVars({ "--z": String(z) })}
         >
-          <path d={drawing.window} className="fd-wall" />
+          {i === WALLS.length - 1 ? (
+            <defs>
+              <linearGradient
+                id={`${idPrefix}-sheen`}
+                x1="0"
+                y1="0"
+                x2="1"
+                y2="1"
+              >
+                <stop offset="0.18" className="fd-sheen-off" />
+                <stop offset="0.3" className="fd-sheen-on" />
+                <stop offset="0.36" className="fd-sheen-off" />
+                <stop offset="0.62" className="fd-sheen-off" />
+                <stop offset="0.66" className="fd-sheen-on" />
+                <stop offset="0.7" className="fd-sheen-off" />
+              </linearGradient>
+            </defs>
+          ) : null}
+          {i === WALLS.length - 1 ? (
+            <path
+              d={drawing.window}
+              fill={`url(#${idPrefix}-sheen)`}
+              className="fd-sheen"
+            />
+          ) : null}
+          <path
+            d={drawing.window}
+            clipPath={`url(#${idPrefix}-window)`}
+            strokeWidth={(width * 0.05).toFixed(1)}
+            className="fd-wall"
+          />
+          <path d={drawing.window} className="fd-wall-edge" />
         </svg>
       ))}
       {/* The body's own thickness: two slabs behind its face, darker. */}

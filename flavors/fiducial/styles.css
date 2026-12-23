@@ -43,6 +43,9 @@
   --color-film: light-dark(#181817, #1f2020);
   --color-rim: light-dark(#6d6f67, #3a3c3a);
   --color-film-ink: light-dark(#b9b8b0, #a9a8a1);
+  /* The chamber's glass seen edge on: a cool tint, and its edge's glint. */
+  --color-glass: light-dark(#9fb3b0, #6f8f8c);
+  --color-glass-edge: light-dark(#c8d6d2, #8fa9a5);
   --color-on-film: light-dark(#f1f0ea, #ecebe5);
   /* The scanning table's own surface round the projected plate. */
   --color-table: light-dark(#0e0e0d, #070707);
@@ -616,6 +619,22 @@
     opacity: 0;
     translate: 0 -9vh;
   }
+}
+
+/* An event read in Home's reticle carries its sketch and name onto its
+   own sheet: the two morph from the reading line to the sheet's title
+   while the film runs on around them. */
+::view-transition-group(.fd-carry) {
+  z-index: 50;
+  animation-duration: 560ms;
+  animation-timing-function: var(--ease-enter);
+}
+
+::view-transition-old(.fd-carry),
+::view-transition-new(.fd-carry) {
+  height: 100%;
+  animation-duration: 560ms;
+  animation-timing-function: var(--ease-enter);
 }
 
 [data-motion="off"]::view-transition-new(.fd-page-in),
@@ -1379,12 +1398,48 @@
     scale: calc(1 - var(--z) / 150);
   }
 
+  /* Glass: each wall step is a band of tinted glass inside its outline
+     (the outer half is clipped away), so neighbouring steps run together
+     into one pane as the chamber turns, with a hairline at the glass's
+     edge, bright at the front and back panes, faint between. */
   .fd-wall {
     fill: none;
-    stroke: var(--color-rim);
-    stroke-width: 2;
-    stroke-opacity: 0.35;
+    stroke: var(--color-glass);
+    stroke-opacity: 0.1;
+  }
+
+  .fd-wall-edge {
+    fill: none;
+    stroke: var(--color-glass-edge);
+    stroke-width: 1;
+    stroke-opacity: 0.07;
     vector-effect: non-scaling-stroke;
+  }
+
+  [data-edge] > .fd-wall-edge {
+    stroke: var(--color-liquid-lit);
+    stroke-opacity: 0.5;
+  }
+
+  [data-edge="front"] > .fd-wall-edge {
+    stroke-width: 1.5;
+    stroke-opacity: 0.7;
+  }
+
+  /* The front pane's sheen: two soft diagonal glints across the glass. */
+  .fd-sheen {
+    opacity: 0.09;
+    mix-blend-mode: screen;
+  }
+
+  .fd-sheen-on {
+    stop-color: white;
+    stop-opacity: 1;
+  }
+
+  .fd-sheen-off {
+    stop-color: white;
+    stop-opacity: 0;
   }
 
   .fd-slab {
@@ -2190,7 +2245,7 @@
   .fd-recon-formed {
     stroke: var(--color-accent);
     stroke-width: 4.6;
-    stroke-dasharray: 2.4 2.8;
+    stroke-dasharray: 0.3 5.2;
     opacity: 0;
   }
 
@@ -4505,6 +4560,54 @@
 
   .fd-plate-reading-link .label {
     color: var(--color-accent);
+  }
+
+  /* A phone's line is too short for the name and the call to open it:
+     the name, then the call under it, both inside the link, so the whole
+     3rem reading is the target. */
+  @media (max-width: 40rem) {
+    .fd-plate-reading > p {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      line-height: 1.2;
+      white-space: normal;
+    }
+
+    .fd-plate-reading-where {
+      flex: none;
+    }
+
+    .fd-plate-reading-link {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-width: 0;
+      height: 3rem;
+    }
+
+    .fd-plate-reading-name,
+    .fd-plate-reading-cta {
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+
+    .fd-plate-reading-name {
+      font-size: 1.125rem;
+    }
+  }
+
+  /* The plate is a control (the reticle and the bend): a press dragged off
+     it selects nothing, live or still, and the drawing is never dragged. */
+  [data-scene-slot] {
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  [data-scene-slot]:focus-visible {
+    outline-offset: 3px;
   }
 
   @media (hover: hover) and (pointer: fine) {

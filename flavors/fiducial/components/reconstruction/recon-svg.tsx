@@ -12,10 +12,16 @@ import { cn } from "@/flavors/fiducial/lib/utils";
 const f1 = (n: number) => (Math.round(n * 10) / 10).toString();
 
 /** Bubbles by how hard the particle ionises: slow ones leave dense chains. */
+/**
+ * Bubble spacing by momentum, for a 3.4 wide round-capped stroke: each
+ * dash is a dot as wide as the stroke, and the gap is longer than the
+ * stroke is wide, so the beads stand apart as the live scene draws them
+ * (a slow, heavily ionising track packs them closest), never a solid line.
+ */
 const dashFor = (t: MeasuredTrack) => {
-  if (t.momentum < 120) return "2.6 2";
-  if (t.momentum < 400) return "2.2 2.6";
-  return "1.8 3";
+  if (t.momentum < 120) return "0.4 4";
+  if (t.momentum < 400) return "0.2 4.4";
+  return "0.1 4.9";
 };
 
 /**

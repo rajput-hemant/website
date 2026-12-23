@@ -33,7 +33,12 @@ import {
 } from "@/lib/data/project-page";
 import type { ProjectSection } from "@/lib/data/types";
 import { safeHref } from "@/lib/safe-href";
-import { backTypes, forwardTypes } from "@/lib/showcase/view-transition";
+import {
+  backTypes,
+  forwardTypes,
+  transitionName,
+} from "@/lib/showcase/view-transition";
+import { SharedTransition } from "@/components/semantic/showcase/view-transition";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -157,8 +162,19 @@ export default async function ProjectPage({ params }: Props) {
             </div>
           </dl>
           <div className="fd-sheet-title">
-            <EventGlyph event={event} className="fd-sheet-glyph" />
-            <h1 className="fd-sheet-name">{project.name}</h1>
+            {/* The sketch and name a reticle on Home carried here. */}
+            <SharedTransition
+              name={transitionName("fd-event-glyph", event.slug)}
+              share="fd-carry"
+            >
+              <EventGlyph event={event} className="fd-sheet-glyph" />
+            </SharedTransition>
+            <SharedTransition
+              name={transitionName("fd-event-name", event.slug)}
+              share="fd-carry"
+            >
+              <h1 className="fd-sheet-name">{project.name}</h1>
+            </SharedTransition>
           </div>
           <div className="fd-sheet-foot">
             <p className="fd-sheet-tagline">{project.tagline}</p>

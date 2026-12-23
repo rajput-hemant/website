@@ -45,7 +45,7 @@ import { kick, motionOn, settle } from "@/lib/scene/clock";
 import { tokenColor, watchTheme } from "@/lib/scene/colors";
 import { sceneStore } from "@/lib/scene/store";
 
-import { probe } from "./pointer";
+import { probe, setProbeWanted } from "./pointer";
 
 /** How far the camera slides with the pointer, chamber units. */
 const DRIFT = 0.22;
@@ -483,6 +483,7 @@ export function createChamberWorld() {
   function attach() {
     if (attached) return;
     attached = true;
+    setProbeWanted(true);
     offStore = sceneStore.subscribe((s, prev) => {
       if (s.board !== prev.board) {
         readStore();
@@ -499,6 +500,7 @@ export function createChamberWorld() {
   function detach() {
     if (!attached) return;
     attached = false;
+    setProbeWanted(false);
     offStore();
     offTheme();
     offHover();

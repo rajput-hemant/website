@@ -5,11 +5,16 @@ import Link from "next/link";
 import { setPageHover } from "@/flavors/fiducial/lib/chamber/hover";
 import { createPortal } from "react-dom";
 
+import { forwardTypes, transitionName } from "@/lib/showcase/view-transition";
+import { SharedTransition } from "@/components/semantic/showcase/view-transition";
+
 export type ReticleEvent = {
   /** The event's `data-scene-item`, as the plate's marks carry it. */
   item: string;
   figure: string;
   name: string;
+  /** The project's slug: the event's sketch and name carry to its page. */
+  slug: string;
   href: string;
   /** The vertex, as fractions of the plate, in the wide and the tall drawing. */
   wide: [number, number];
@@ -46,11 +51,71 @@ export function PlateReticle({
   const [at, setAt] = React.useState<[number, number] | null>(null);
   const activeRef = React.useRef(-1);
 
+  const helpId = React.useId();
+
   React.useEffect(() => {
     setSlot(
       root.current?.querySelector<HTMLElement>("[data-scene-slot]") ?? null
     );
   }, []);
+
+  // The keyboard's way in: the plate takes focus, the arrow keys step the
+  // reticle from vertex to vertex along the beam (left to right as drawn),
+  // Enter opens the event in it and Escape lifts the reticle off.
+  React.useEffect(() => {
+    if (!slot) return;
+    slot.setAttribute("tabindex", "0");
+    slot.setAttribute("role", "group");
+    slot.setAttribute("aria-label", "The plate's events");
+    slot.setAttribute("aria-describedby", helpId);
+    const order = () => {
+      const wide = slot.clientWidth > slot.clientHeight;
+      return events
+        .map((ev, i) => ({ i, u: (wide ? ev.wide : ev.tall)[0] }))
+        .sort((a, b) => a.u - b.u)
+        .map((e) => e.i);
+    };
+    const key = (e: KeyboardEvent) => {
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      const seq = order();
+      const pos = seq.indexOf(activeRef.current);
+      let next: number | undefined;
+      if (e.key === "ArrowRight" || e.key === "ArrowDown")
+        next = seq[pos < 0 ? 0 : Math.min(seq.length - 1, pos + 1)];
+      else if (e.key === "ArrowLeft" || e.key === "ArrowUp")
+        next = seq[pos < 0 ? seq.length - 1 : Math.max(0, pos - 1)];
+      else if (e.key === "Home") next = seq[0];
+      else if (e.key === "End") next = seq[seq.length - 1];
+      else if (e.key === "Enter" && activeRef.current >= 0) {
+        e.preventDefault();
+        root.current
+          ?.querySelector<HTMLAnchorElement>("[data-reticle-link]")
+          ?.click();
+        return;
+      } else if (e.key === "Escape" && activeRef.current >= 0) {
+        e.preventDefault();
+        activeRef.current = -1;
+        setActive(-1);
+        setAt(null);
+        return;
+      } else return;
+      e.preventDefault();
+      const ev = next === undefined ? undefined : events[next];
+      if (next === undefined || !ev) return;
+      const wide = slot.clientWidth > slot.clientHeight;
+      setAt(wide ? ev.wide : ev.tall);
+      activeRef.current = next;
+      setActive(next);
+    };
+    slot.addEventListener("keydown", key);
+    return () => {
+      slot.removeEventListener("keydown", key);
+      slot.removeAttribute("tabindex");
+      slot.removeAttribute("role");
+      slot.removeAttribute("aria-label");
+      slot.removeAttribute("aria-describedby");
+    };
+  }, [slot, events, helpId]);
 
   React.useEffect(() => {
     if (!slot) return;
@@ -156,20 +221,43 @@ export function PlateReticle({
   const current = events[active];
   return (
     <div ref={root}>
-      <div className="fd-plate-reading" data-print="hide">
+      <p id={helpId} hidden>
+        Use the arrow keys to bring the reticle to each event in turn, and Enter
+        to open its reconstruction.
+      </p>
+      <div className="fd-plate-reading" data-print="hide" aria-live="polite">
         <span aria-hidden className="fd-plate-reading-glyph">
-          {current ? glyphs[active] : null}
+          {current ? (
+            <SharedTransition
+              name={transitionName("fd-event-glyph", current.slug)}
+              share="fd-carry"
+            >
+              {glyphs[active]}
+            </SharedTransition>
+          ) : null}
         </span>
         {current ? (
           <p key="reading">
-            <span className="label">In the reticle · {current.figure}</span>{" "}
+            <span className="fd-plate-reading-where label">
+              <span className="max-sm:hidden">In the reticle · </span>
+              {current.figure}
+            </span>{" "}
             <Link
               href={current.href}
               data-reticle-link
+              transitionTypes={forwardTypes()}
               className="fd-plate-reading-link"
             >
-              {current.name}
-              <span className="label"> · Open the reconstruction</span>
+              <SharedTransition
+                name={transitionName("fd-event-name", current.slug)}
+                share="fd-carry"
+              >
+                <span className="fd-plate-reading-name">{current.name}</span>
+              </SharedTransition>
+              <span className="fd-plate-reading-cta label">
+                <span className="max-sm:hidden"> · </span>Open the
+                reconstruction
+              </span>
             </Link>
           </p>
         ) : (

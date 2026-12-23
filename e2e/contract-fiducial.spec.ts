@@ -437,6 +437,137 @@ test.describe("fiducial: the home plate's reticle", () => {
   });
 });
 
+test.describe("fiducial: the home plate without WebGL", () => {
+  test.beforeEach(async ({ page }, testInfo) => {
+    test.skip(editionFromTestInfo(testInfo) !== "fiducial", "fiducial only");
+    await page.addInitScript(() => {
+      const proto = HTMLCanvasElement.prototype;
+      const get: unknown = Reflect.get(proto, "getContext");
+      Object.defineProperty(proto, "getContext", {
+        configurable: true,
+        value: function (
+          this: HTMLCanvasElement,
+          type: string,
+          ...rest: unknown[]
+        ): unknown {
+          if (type.includes("webgl") || typeof get !== "function") return null;
+          const context: unknown = Reflect.apply(get, this, [type, ...rest]);
+          return context;
+        },
+      });
+    });
+  });
+
+  test("a press dragged off the still plate selects no text", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "a mouse press");
+    await gotoSettled(page, "/");
+    const slot = page.locator(".fd-figure [data-scene-slot]").first();
+    await slot.scrollIntoViewIfNeeded();
+    const box = await slot.boundingBox();
+    if (!box) throw new Error("no plate");
+    for (const to of [box.y - 80, box.y + box.height + 60]) {
+      await page.evaluate(() => getSelection()?.removeAllRanges());
+      await page.mouse.move(box.x + box.width * 0.3, box.y + box.height * 0.4);
+      await page.mouse.down();
+      await page.mouse.move(box.x + box.width / 2, to, { steps: 6 });
+      await page.mouse.up();
+      expect(await page.evaluate(() => String(getSelection()).length)).toBe(0);
+    }
+  });
+
+  test("the reticle steps through the events from the keyboard", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/");
+    const slot = page.locator(".fd-figure [data-scene-slot]").first();
+    await slot.focus();
+    await expect(slot).toBeFocused();
+    await page.keyboard.press("ArrowRight");
+    const link = page.locator("[data-reticle-link]");
+    await expect(link).toBeAttached();
+    const first = await link.getAttribute("href");
+    await page.keyboard.press("ArrowRight");
+    await expect.poll(() => link.getAttribute("href")).not.toBe(first);
+    const second = await link.getAttribute("href");
+    expect(second).toMatch(/^\/projects\//);
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(new RegExp(`${second ?? ""}$`));
+  });
+
+  test("on a phone the reading shows its call to open", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, "the phone's reading line");
+    await gotoSettled(page, "/");
+    const slot = page.locator(".fd-figure [data-scene-slot]").first();
+    await slot.focus();
+    await page.keyboard.press("ArrowRight");
+    const cta = page.locator(".fd-plate-reading-cta");
+    await expect(cta).toBeVisible();
+    const clipped = await cta.evaluate(
+      (el) => el.scrollWidth > el.clientWidth + 1
+    );
+    expect(clipped).toBe(false);
+    const link = await page.locator("[data-reticle-link]").boundingBox();
+    expect(link?.height ?? 0).toBeGreaterThanOrEqual(44);
+  });
+});
+
+test.describe("fiducial: the live plate leaves its drawing alone", () => {
+  test.beforeEach(({}, testInfo) => {
+    test.skip(editionFromTestInfo(testInfo) !== "fiducial", "fiducial only");
+  });
+
+  test("bending the live field never rewrites the hidden drawing", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "a mouse bend");
+    await gotoSettled(page, "/");
+    const slot = page.locator(".fd-figure [data-scene-slot]").first();
+    await slot.scrollIntoViewIfNeeded();
+    const ready = await slot
+      .locator("[data-scene-live]")
+      .waitFor({ state: "attached", timeout: 15_000 })
+      .then(() => true)
+      .catch(() => false);
+    test.skip(!ready, "no WebGL here: the still bends instead");
+    await page.evaluate(() => {
+      const w = window as Window & { __fdWrites?: number };
+      w.__fdWrites = 0;
+      const seen = new MutationObserver((list) => {
+        w.__fdWrites = (w.__fdWrites ?? 0) + list.length;
+      });
+      for (const svg of document.querySelectorAll(
+        ".fd-figure [data-scene-poster] [data-plate-drawing]"
+      ))
+        seen.observe(svg, {
+          subtree: true,
+          attributes: true,
+          attributeFilter: ["d"],
+        });
+    });
+    const box = await slot.boundingBox();
+    if (!box) throw new Error("no plate");
+    for (let i = 0; i <= 20; i++) {
+      await page.mouse.move(
+        box.x + box.width * (0.2 + (0.6 * i) / 20),
+        box.y + box.height * 0.5
+      );
+    }
+    await page.mouse.move(2, 2);
+    await page.waitForTimeout(1500);
+    const writes = await page.evaluate(
+      () => (window as Window & { __fdWrites?: number }).__fdWrites ?? -1
+    );
+    expect(writes).toBe(0);
+  });
+});
+
 test.describe("fiducial: paper, hosts and keys", () => {
   test.beforeEach(({}, testInfo) => {
     test.skip(editionFromTestInfo(testInfo) !== "fiducial", "Fiducial only");

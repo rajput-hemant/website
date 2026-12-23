@@ -1,5 +1,4 @@
 import { kick } from "@/lib/scene/clock";
-import { input } from "@/lib/scene/store";
 
 type ProbeState = {
   /** Plate position, 0..1 across and down. */
@@ -28,6 +27,24 @@ export const probe: ProbeState = {
   pressed: false,
 };
 
+/**
+ * Whether a world reads the probe (the plate's chamber does, a single
+ * event's reconstruction does not). Only then does pointer input ask the
+ * clock for frames: a frame per move, which the bend and the camera's
+ * drift extend for exactly as long as they move (`settle`), and no longer.
+ * The shared pointer grace (`input.movedAt`) would keep the clock drawing
+ * the same picture for a second after every move.
+ */
+let wanted = false;
+
+export function setProbeWanted(next: boolean) {
+  wanted = next;
+}
+
+const ask = () => {
+  if (wanted) kick();
+};
+
 export function bindProbe(host: HTMLElement): () => void {
   let touchDown = false;
   const place = (e: PointerEvent) => {
@@ -43,7 +60,7 @@ export function bindProbe(host: HTMLElement): () => void {
     probe.u = u;
     probe.v = v;
     probe.inside = true;
-    input.movedAt = performance.now();
+    ask();
   };
   const move = (e: PointerEvent) => {
     if (e.pointerType === "touch" && !touchDown) return;
@@ -65,20 +82,21 @@ export function bindProbe(host: HTMLElement): () => void {
       touchDown = false;
       probe.inside = false;
     }
-    input.movedAt = performance.now();
+    ask();
   };
   const leave = () => {
     probe.pressed = false;
     probe.inside = false;
     touchDown = false;
-    input.movedAt = performance.now();
     // Leaving the window from the plate sends no pointermove to wake the
     // sleeping clock, and the chamber has to drift back to centre.
-    kick();
+    ask();
   };
   // A release off the plate ends the hold too.
   const release = () => {
+    if (!probe.pressed) return;
     probe.pressed = false;
+    ask();
   };
   const noDrag = (e: DragEvent) => e.preventDefault();
   host.style.touchAction = "pan-y";

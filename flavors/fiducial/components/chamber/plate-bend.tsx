@@ -35,7 +35,9 @@ export function PlateBend() {
       pressed: false,
     };
 
-    const live = () => slot.dataset.sceneLive !== undefined;
+    // The live flag sits on the scene's own root inside the slot, as the
+    // reconstruction's reader reads it.
+    const live = () => slot.querySelector("[data-scene-live]") !== null;
     const drawing = () => {
       for (const svg of slot.querySelectorAll<SVGSVGElement>(
         "[data-scene-poster] [data-plate-drawing]"
@@ -50,6 +52,13 @@ export function PlateBend() {
       const dt = last ? Math.min((now - last) / 1000, 1 / 20) : 1 / 60;
       last = now;
       if (!state) return;
+      if (live()) {
+        // The scene took the plate mid-bend: the drawing under it goes back
+        // to rest and stops being written.
+        state.restore();
+        last = 0;
+        return;
+      }
       const going = state.frame(pointer, dt);
       pointer.travel = 0;
       if (going) raf = requestAnimationFrame(tick);
@@ -116,12 +125,16 @@ export function PlateBend() {
       pointer.pressed = false;
       touchDown = false;
     };
+    // The still is never dragged out as an image (CSS keeps text unselected).
+    const noDrag = (e: DragEvent) => e.preventDefault();
+    slot.addEventListener("dragstart", noDrag);
     slot.addEventListener("pointermove", move, { passive: true });
     slot.addEventListener("pointerdown", down, { passive: true });
     slot.addEventListener("pointerleave", leave, { passive: true });
     window.addEventListener("pointerup", up, { passive: true });
     window.addEventListener("pointercancel", up, { passive: true });
     return () => {
+      slot.removeEventListener("dragstart", noDrag);
       slot.removeEventListener("pointermove", move);
       slot.removeEventListener("pointerdown", down);
       slot.removeEventListener("pointerleave", leave);
