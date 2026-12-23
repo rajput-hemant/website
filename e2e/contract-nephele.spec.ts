@@ -67,6 +67,12 @@ test.describe("Nephele", () => {
     await bound(page, "[data-tissue]");
     const lift = page.getByRole("button", { name: "Lift the tissue" });
     await expect(lift).toHaveAttribute("aria-pressed", "false");
+    // Laid on the plate it is one whole sheet: no strip, so no seam.
+    const sheet = page.locator("[data-tissue]");
+    const strips = page.locator("[data-strip]");
+    await expect(sheet).toHaveAttribute("data-flat", "");
+    await expect(page.locator(".nf-tissue-sheet")).toBeVisible();
+    await expect(strips.first()).toBeHidden();
     await lift.click();
     await expect(lift).toHaveAttribute("aria-pressed", "true");
     await expect(page.locator("[data-tissue]")).toHaveAttribute(
@@ -75,6 +81,8 @@ test.describe("Nephele", () => {
     );
     await lift.click();
     await expect(lift).toHaveAttribute("aria-pressed", "false");
+    await expect(sheet).toHaveAttribute("data-flat", "");
+    await expect(strips.first()).toBeHidden();
 
     await bound(page, "[data-leaves]");
     const count = page.locator("[data-leaf-count]");
@@ -231,6 +239,52 @@ test.describe("Nephele", () => {
     await expect(remarks.locator('[data-remark="none"]')).toBeVisible();
   });
 
+  test("the register wheel turns to a group and marks its row", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/about");
+    await bound(page, "[data-wheel]");
+    const range = page.getByRole("slider", {
+      name: "Turn the register wheel to a group",
+    });
+    const shown = page.locator("[data-wheel-reading]:not([hidden])");
+    await expect(shown).toHaveAttribute("data-wheel-reading", "0");
+    await range.focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(shown).toHaveAttribute("data-wheel-reading", "1");
+    await expect(range).toHaveAttribute("aria-valuetext", /entr/);
+    await expect(page.locator('tr[data-row="1"]')).toHaveAttribute(
+      "data-current",
+      ""
+    );
+    // A tap on the wheel brings up the next group.
+    await page.locator("[data-wheel-dial]").click();
+    await expect(shown).toHaveAttribute("data-wheel-reading", "2");
+    await expect(range).toHaveValue("2");
+    // Every entry that is a button finds a plate; the rest are plain text.
+    await expect(
+      page.locator("button[data-entry]:not(:has(.nf-entry-seen))")
+    ).toHaveCount(0);
+  });
+
+  test("the sun print exposes to a fixed sheet and washes back", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/now");
+    await bound(page, "[data-cyan]");
+    const print = page.locator("[data-cyan]");
+    const note = page.locator("[data-cyan-note]");
+    await expect(note).toHaveText("Unexposed");
+    const expose = page.getByRole("button", { name: "Hold to the sky" });
+    await expose.focus();
+    for (let i = 0; i < 4; i++) await page.keyboard.press("Enter");
+    await expect(note).toHaveText(/^Fixed and washed/);
+    await expect(print).toHaveAttribute("data-fixed", "");
+    await page.getByRole("slider", { name: "Minutes" }).fill("0");
+    await expect(note).toHaveText("Unexposed");
+    await expect(print).not.toHaveAttribute("data-fixed", "");
+  });
+
   test("the barograph winds to a month and lists what was held", async ({
     page,
   }) => {
@@ -273,6 +327,18 @@ test.describe("Nephele", () => {
     ).toBeVisible();
     const every = page.getByRole("navigation", { name: "Every page" });
     await expect(every.getByRole("link")).toHaveCount(8);
+  });
+
+  test("the resume never prints a local address, on screen or on paper", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/resume");
+    const body = page.locator("body");
+    await expect(page.locator("h1").first()).toBeVisible();
+    await expect(body).not.toContainText("localhost");
+    await expect(body).not.toContainText("127.0.0.1");
+    await page.emulateMedia({ media: "print" });
+    await expect(body).not.toContainText("localhost");
   });
 
   test("print drops the column of air and the tissue", async ({ page }) => {
