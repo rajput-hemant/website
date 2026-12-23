@@ -1056,18 +1056,7 @@
     break-inside: avoid;
   }
 
-  /*
-   * Type is set in rem; scaling the root sizes the abstract for paper. At
-   * 14px the smallest print (0.75rem) is near 8pt and the body 9pt; the
-   * experience fills the first leaf and the rest the second.
-   */
-  html:has(.abstract) {
-    font-size: 14px;
-  }
-
-  .abstract [data-leaf="2"] {
-    break-before: page;
-  }
+  /* The abstract sets its print sizes in points: body 9.25pt, nothing under 8pt, one leaf. */
 
   /* Heads stay with what follows them; short tables print whole. */
   main h2,

@@ -40,7 +40,7 @@ Every page has its own layout:
 - Now: "The observing log". The current items beside the observation stamp (date, epoch, and the moon's computed phase as a glyph, `lib/moon.ts`), then the log book by year with a sticky year index and a moon glyph per entry with a day-precision date.
 - Lab: the register of instruments (poster, number, state, year, mounting, operation). A lab item: the instrument mounted across the page, then its trial sheet.
 - Ask: the correspondence desk. The composer on a sticky left column with the house rules, the register of letters received on the right. Later pages (`/ask/page/n`) are register folios: the folio's roman number large in the margin and roman folio pagination above and below. A thread (`/ask/<slug>`) is a letter laid open: the register's entry in the margin (number, from, received, moon that night, replies), a postmark with the epoch, and the letter on a sheet. The owner is shown by name, never handle.
-- Resume: "The abstract" head over the printable sheet; the site host prints only when it is public. In print the root is 14px (smallest print near 8pt, body near 9pt) and the selected projects open the second leaf, so experience fills the first.
+- Resume: "The abstract" head over the printable sheet; the site host prints only when it is public. It prints on one balanced A4 leaf with its sizes set in points: body 9.25pt, nothing under 8pt, highlights in two columns and each role's dates at the right of its title. Link preview cards open for external links only, so an internal link never opens a card naming the local host.
 - Owner: one narrow column, a notice and the passphrase form.
 - 404: the planisphere with no figures on it, turned to an empty hour, printed on the server, with every plate listed.
 
