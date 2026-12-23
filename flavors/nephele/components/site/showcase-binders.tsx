@@ -30,9 +30,18 @@ const BINDERS: readonly { selector: string; load: () => Promise<Bind> }[] = [
     load: () => import("../station/bind-register").then((m) => m.bindRegister),
   },
   {
+    selector: "[data-wheel]",
+    load: () => import("../wheel/bind-wheel").then((m) => m.bindWheel),
+  },
+  {
     selector: "[data-barograph]",
     load: () =>
       import("../barograph/bind-barograph").then((m) => m.bindBarograph),
+  },
+  {
+    selector: "[data-cyan]",
+    load: () =>
+      import("../cyanotype/bind-cyanotype").then((m) => m.bindCyanotype),
   },
   {
     selector: "[data-notes]",

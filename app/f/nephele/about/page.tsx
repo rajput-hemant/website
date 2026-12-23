@@ -5,6 +5,7 @@ import { Page } from "@/flavors/nephele/components/site/page";
 import { Okta } from "@/flavors/nephele/components/station/okta";
 import { ExternalLink } from "@/flavors/nephele/components/ui/external-link";
 import { RichText } from "@/flavors/nephele/components/ui/rich-text";
+import { RegisterWheel } from "@/flavors/nephele/components/wheel/register-wheel";
 import { plateOf } from "@/flavors/nephele/lib/atlas/cloud";
 import { collection, pad2 } from "@/flavors/nephele/lib/collection";
 import { oktasOf, platesFor } from "@/flavors/nephele/lib/station";
@@ -24,10 +25,10 @@ const years = (start: number | undefined, end: number) =>
 
 /**
  * The biography as the observer's station log: the station's particulars,
- * the remarks (the bio), then the register itself, a ruled table with one
- * row per group of skills, the group's cover in oktas and each entry a
- * button that finds the plates it was observed on; then the training, and
- * the address for correspondence.
+ * the remarks (the bio), then the register: a paper wheel (a volvelle) to
+ * turn to each group of skills, and the ruled table, one row per group,
+ * the group's cover in oktas and each entry seen on a plate a button that
+ * finds the plates; then the training, and the address for correspondence.
  */
 export default async function AboutPage() {
   const [profile, skills, education, projects] = await Promise.all([
@@ -104,10 +105,21 @@ export default async function AboutPage() {
                 The register
               </h2>
               <p className="max-w-[46ch] text-sm text-soft">
-                What the observer works in, a row to each group, its cover in
-                oktas. Choose an entry to find the plates it was observed on.
+                What the observer works in, a group to each sector of the wheel
+                and a row of the register, its cover in oktas. Turn the wheel to
+                read a group; choose an entry below to find the plates it was
+                observed on.
               </p>
             </div>
+            <RegisterWheel
+              groups={skills.map((group) => ({
+                title: group.title,
+                entries: group.items.map((item) => ({
+                  name: item,
+                  plates: platesFor(item, c.projects).length,
+                })),
+              }))}
+            />
             <div className="nf-register-wrap">
               <table className="nf-register">
                 <caption className="sr-only">
@@ -123,7 +135,7 @@ export default async function AboutPage() {
                 </thead>
                 <tbody>
                   {skills.map((group, row) => (
-                    <tr key={group.id}>
+                    <tr key={group.id} data-row={row}>
                       <td className="nf-register-no figures">
                         {pad2(row + 1)}
                       </td>
@@ -142,6 +154,15 @@ export default async function AboutPage() {
                               (e) => e.group === group.id && e.item === item
                             );
                             const seen = platesFor(item, c.projects).length;
+                            // Named on no plate: nothing to find, so plain text.
+                            if (seen === 0)
+                              return (
+                                <li key={item}>
+                                  <span className="nf-entry nf-entry-plain">
+                                    {item}
+                                  </span>
+                                </li>
+                              );
                             return (
                               <li key={item}>
                                 <button
@@ -182,6 +203,7 @@ export default async function AboutPage() {
               </p>
               {entries.map((entry, k) => {
                 const plates = platesFor(entry.item, c.projects);
+                if (plates.length === 0) return null;
                 return (
                   <div
                     key={`${entry.group}-${entry.item}`}
@@ -191,25 +213,21 @@ export default async function AboutPage() {
                     <p>
                       <span className="label">Remark</span>{" "}
                       <span className="italic">{entry.item}</span>
-                      {plates.length > 0
-                        ? `, observed on ${plates.length === 1 ? "one plate" : `${plates.length} plates`}:`
-                        : ", not named on any plate in the register."}
+                      {`, observed on ${plates.length === 1 ? "one plate" : `${plates.length} plates`}:`}
                     </p>
-                    {plates.length > 0 ? (
-                      <ul className="nf-remark-plates">
-                        {plates.map((p) => {
-                          const at = c.projects.indexOf(p);
-                          return (
-                            <li key={p.slug}>
-                              <Link href={`/projects/${p.slug}`}>
-                                <span className="label">Pl. {plateOf(at)}</span>{" "}
-                                {p.name}
-                              </Link>
-                            </li>
-                          );
-                        })}
-                      </ul>
-                    ) : null}
+                    <ul className="nf-remark-plates">
+                      {plates.map((p) => {
+                        const at = c.projects.indexOf(p);
+                        return (
+                          <li key={p.slug}>
+                            <Link href={`/projects/${p.slug}`}>
+                              <span className="label">Pl. {plateOf(at)}</span>{" "}
+                              {p.name}
+                            </Link>
+                          </li>
+                        );
+                      })}
+                    </ul>
                   </div>
                 );
               })}

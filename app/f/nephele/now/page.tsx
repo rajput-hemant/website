@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
+import { SunPrint } from "@/flavors/nephele/components/cyanotype/sun-print";
 import { NoteSymbol } from "@/flavors/nephele/components/notes/symbol";
 import { Page } from "@/flavors/nephele/components/site/page";
 import { linkClass } from "@/flavors/nephele/components/ui/link-class";
-import { pad2 } from "@/flavors/nephele/lib/collection";
+import { collection, pad2 } from "@/flavors/nephele/lib/collection";
 
 import { sitePage } from "@/content/site";
-import { getChangelog, getNow } from "@/lib/data";
+import { getChangelog, getNow, getProjects } from "@/lib/data";
 import { groupByYear } from "@/lib/data/group-by-year";
 import { updateCategoryLabels } from "@/lib/data/labels";
 import type { UpdateCategory } from "@/lib/data/types";
@@ -28,13 +29,24 @@ const KINDS: readonly UpdateCategory[] = [
 ];
 
 /**
- * Field notes: the present weather (what is in hand now) as the day's
+ * Field notes: a sun print of the plate in hand, to expose by holding it
+ * to the sky; the present weather (what is in hand now) as the day's
  * report, then the diary, every dated entry by year, each marked with
  * its sign. The key above the diary is a set of toggles that keep one
  * kind of entry or several.
  */
 export default async function NowPage() {
-  const [now, changelog] = await Promise.all([getNow(), getChangelog()]);
+  const [now, changelog, projects] = await Promise.all([
+    getNow(),
+    getChangelog(),
+    getProjects(),
+  ]);
+  // The plate in hand: the first still forming, else the first featured.
+  const clouds = collection(projects).clouds;
+  const inHand =
+    clouds.find((cl) => cl.status === "wip") ??
+    clouds.find((cl) => cl.featured) ??
+    clouds[0];
   const years = groupByYear(changelog);
   const used = KINDS.filter((kind) =>
     changelog.some((entry) => entry.category === kind)
@@ -44,11 +56,21 @@ export default async function NowPage() {
     <Page>
       <div className="nf-notes">
         <header className="nf-notes-head">
-          <p className="label">Field notes</p>
-          <h1 className="mt-5 text-title">{page.title}</h1>
-          <p className="mt-5 max-w-[36ch] text-lead text-soft">
-            {page.description}
-          </p>
+          <div>
+            <p className="label">Field notes</p>
+            <h1 className="mt-5 text-title">{page.title}</h1>
+            <p className="mt-5 max-w-[36ch] text-lead text-soft">
+              {page.description}
+            </p>
+          </div>
+          {inHand ? (
+            <SunPrint
+              cloud={inHand}
+              date={now.updatedAt}
+              dateLabel={formatDate(now.updatedAt)}
+              id="now-print"
+            />
+          ) : null}
         </header>
 
         <section aria-labelledby="present-heading" className="nf-present">
