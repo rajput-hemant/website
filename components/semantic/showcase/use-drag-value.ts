@@ -44,7 +44,8 @@ const snap = (value: number, min: number, max: number, step: number) => {
  * is the control.
  *
  * A press becomes a drag only past `threshold`, so a tap stays a click; the
- * click right after a real drag is swallowed. Move handlers allocate nothing.
+ * click right after a real mouse or pen drag is swallowed (a finger drag is
+ * never followed by one). Move handlers allocate nothing.
  */
 export function useDragValue({
   min,
@@ -114,6 +115,9 @@ export function useDragValue({
       (Math.atan2(y - centreY, x - centreX) * 180) / Math.PI;
 
     const down = (event: PointerEvent) => {
+      // A new press starts fresh: a swallow left armed by a drag whose click
+      // never came (released off the surface) must not eat this one.
+      swallowClick = false;
       if (pointerId !== -1 || event.button !== 0) return;
       const state = read();
       pointerId = event.pointerId;
@@ -182,7 +186,9 @@ export function useDragValue({
     function up(event: PointerEvent) {
       if (event.pointerId !== pointerId) return;
       if (active) {
-        swallowClick = event.type === "pointerup";
+        // A mouse or pen drag ends in a click to swallow; a finger drag never
+        // does, so arming it then would eat the next real tap.
+        swallowClick = event.type === "pointerup" && !touch;
         setDragging(false);
       }
       end();
