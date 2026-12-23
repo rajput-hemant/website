@@ -355,10 +355,10 @@ export default async function ProjectPage({ params }: Props) {
           </section>
         </div>
 
+        {/* Printed too: the neighbours close the second leaf. */}
         <nav
           aria-label="Neighbouring figures"
-          data-print="hide"
-          className="mt-section"
+          className="mt-section print:mt-8 print:break-inside-avoid"
         >
           <h2 className="rule-double caps">Neighbours in right ascension</h2>
           <ul className="mt-2">
@@ -396,7 +396,7 @@ export default async function ProjectPage({ params }: Props) {
               );
             })}
           </ul>
-          <p className="mt-4">
+          <p className="mt-4" data-print="hide">
             <Link
               href="/projects"
               className="inline-flex min-h-11 items-center caps text-accent underline decoration-current/40 underline-offset-[0.35em]"

@@ -36,7 +36,8 @@ export default async function AboutPage() {
       <div className="mx-auto w-full max-w-[90rem] px-gutter pt-[clamp(1.25rem,0.8rem+1.6vw,2.5rem)]">
         <RunningHead href="/about" folio={`Station: ${profile.location}`} />
 
-        <div className="mt-6 grid gap-x-14 gap-y-12 lg:grid-cols-12">
+        {/* On paper the account and the orrery stand side by side. */}
+        <div className="mt-6 grid gap-x-14 gap-y-12 lg:grid-cols-12 print:grid-cols-2 print:gap-x-8">
           <section
             aria-labelledby="observer-heading"
             className="min-w-0 lg:col-span-6"
@@ -166,7 +167,7 @@ export default async function AboutPage() {
               </a>
               <CopyEmail
                 email={profile.email}
-                className="inline-flex min-h-11 items-center justify-self-start caps fine:hover:text-ink"
+                className="inline-flex min-h-11 items-center justify-self-start caps print:hidden fine:hover:text-ink"
               />
             </address>
             <ul className="mt-4 grid border-t border-line">

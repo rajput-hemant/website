@@ -27,7 +27,10 @@ export function FigureCard({
     <Link
       href={`/projects/${encodeURIComponent(figure.slug)}`}
       data-scene-item={`con:${figure.slug}`}
-      className={cn("group grid content-start gap-3", className)}
+      className={cn(
+        "group grid content-start gap-3 print:break-inside-avoid",
+        className
+      )}
     >
       <div className="relative aspect-square border border-line-strong bg-raise text-ink transition-colors duration-(--duration-ui) fine:group-hover:border-ink">
         <FigureGlyph
