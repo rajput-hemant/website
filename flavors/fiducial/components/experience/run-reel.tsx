@@ -33,7 +33,17 @@ export function RunReel({
 }) {
   const [at, setAt] = React.useState(0);
   const strip = React.useRef<HTMLOListElement>(null);
-  const drag = React.useRef({ id: -1, x: 0, dx: 0, moved: false });
+  const drag = React.useRef({
+    id: -1,
+    x: 0,
+    dx: 0,
+    moved: false,
+    touch: false,
+  });
+  /** The next click is the end of a mouse or pen drag: it is eaten. */
+  const swallow = React.useRef(false);
+  const endDrag = React.useRef<(() => void) | null>(null);
+  React.useEffect(() => () => endDrag.current?.(), []);
   const n = frames.length;
 
   const turnTo = (i: number, focus = false) => {
@@ -45,6 +55,21 @@ export function RunReel({
         [next]?.focus({ preventScroll: true });
   };
 
+  /** Ends the gesture; with its pointerup, a real drag turns the reel. */
+  const stop = (stage: HTMLElement, up: PointerEvent | null) => {
+    const d = drag.current;
+    endDrag.current?.();
+    if (d.id === -1) return;
+    d.id = -1;
+    stage.toggleAttribute("data-dragging", false);
+    strip.current?.style.setProperty("--drag", "0");
+    if (d.moved && up) {
+      if (!d.touch) swallow.current = true;
+      turnTo(at + Math.round(-d.dx / PER_FRAME));
+    }
+    d.moved = false;
+  };
+
   if (n === 0) return null;
   const current = frames[at];
 
@@ -54,20 +79,47 @@ export function RunReel({
         className="fd-reel-stage"
         onPointerDown={(event) => {
           if (event.pointerType === "mouse" && event.button !== 0) return;
-          drag.current = {
+          swallow.current = false;
+          endDrag.current?.();
+          const stage = event.currentTarget;
+          const d = {
             id: event.pointerId,
             x: event.clientX,
             dx: 0,
             moved: false,
+            touch: event.pointerType === "touch",
+          };
+          drag.current = d;
+          // The release can land anywhere: the window hears it, so a press
+          // that leaves before it is captured still ends.
+          const finish = (e: PointerEvent) => {
+            if (e.pointerId !== d.id) return;
+            stop(stage, e.type === "pointerup" ? e : null);
+          };
+          window.addEventListener("pointerup", finish);
+          window.addEventListener("pointercancel", finish);
+          endDrag.current = () => {
+            window.removeEventListener("pointerup", finish);
+            window.removeEventListener("pointercancel", finish);
+            endDrag.current = null;
           };
         }}
         onPointerMove={(event) => {
           const d = drag.current;
           if (d.id !== event.pointerId) return;
+          // No button held: a release the page never heard.
+          if (event.buttons === 0) {
+            stop(event.currentTarget, null);
+            return;
+          }
           d.dx = event.clientX - d.x;
           if (!d.moved && Math.abs(d.dx) > 6) {
             d.moved = true;
-            event.currentTarget.setPointerCapture(event.pointerId);
+            try {
+              event.currentTarget.setPointerCapture(event.pointerId);
+            } catch {
+              // The pointer is already gone.
+            }
             event.currentTarget.toggleAttribute("data-dragging", true);
           }
           if (d.moved)
@@ -76,22 +128,11 @@ export function RunReel({
               String(-d.dx / PER_FRAME)
             );
         }}
-        onPointerUp={(event) => {
-          const d = drag.current;
-          if (d.id !== event.pointerId) return;
-          d.id = -1;
-          event.currentTarget.toggleAttribute("data-dragging", false);
-          strip.current?.style.setProperty("--drag", "0");
-          if (d.moved) turnTo(at + Math.round(-d.dx / PER_FRAME));
-        }}
-        onPointerCancel={(event) => {
-          drag.current.id = -1;
-          event.currentTarget.toggleAttribute("data-dragging", false);
-          strip.current?.style.setProperty("--drag", "0");
-        }}
+        onDragStart={(event) => event.preventDefault()}
         onClickCapture={(event) => {
-          if (!drag.current.moved) return;
-          drag.current.moved = false;
+          // Only the click a mouse or pen drag ends with; a touch drag fires none.
+          if (!swallow.current) return;
+          swallow.current = false;
           event.preventDefault();
           event.stopPropagation();
         }}

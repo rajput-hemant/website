@@ -125,17 +125,37 @@ export function ReconReader({
     const arm = () => {
       armed = true;
     };
+    // Whether the jump has reached its readout (or the page's end, which
+    // can stop it short). A scroll that ends anywhere else, such as one
+    // already under way when the part was picked, is not the jump's end.
+    const landed = () => {
+      const el = document.getElementById(forced);
+      if (!el) return true;
+      const margin = Number.parseFloat(getComputedStyle(el).scrollMarginTop);
+      const top = el.getBoundingClientRect().top - (margin || 0);
+      const end =
+        window.scrollY + window.innerHeight >=
+        document.documentElement.scrollHeight - 2;
+      return Math.abs(top) < 4 || end;
+    };
+    const onScrollEnd = () => {
+      if (landed()) arm();
+    };
     // The jump has landed once the page has been still for a moment: a
     // smooth jump can run past any fixed time, so each of its scroll
-    // events puts the arming off again.
-    let timer = window.setTimeout(arm, SETTLE_MS);
+    // events puts the arming off again. Where the browser says when a
+    // scroll ends, that is the signal, and the timer only covers a jump
+    // that never scrolled: a smooth scroll that stalls on a slow frame
+    // must not arm halfway and then let go of the pick.
+    const settle = "onscrollend" in window ? SETTLE_MS * 4 : SETTLE_MS;
+    let timer = window.setTimeout(arm, settle);
     const onScroll = () => {
       if (armed) {
         release();
         return;
       }
       window.clearTimeout(timer);
-      timer = window.setTimeout(arm, SETTLE_MS);
+      timer = window.setTimeout(arm, settle);
     };
     const onKey = (event: KeyboardEvent) => {
       const t = event.target;
@@ -149,14 +169,14 @@ export function ReconReader({
     };
     window.addEventListener("wheel", release, { passive: true });
     window.addEventListener("touchmove", release, { passive: true });
-    window.addEventListener("scrollend", arm, { once: true });
+    window.addEventListener("scrollend", onScrollEnd, { passive: true });
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("keydown", onKey);
     return () => {
       window.clearTimeout(timer);
       window.removeEventListener("wheel", release);
       window.removeEventListener("touchmove", release);
-      window.removeEventListener("scrollend", arm);
+      window.removeEventListener("scrollend", onScrollEnd);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("keydown", onKey);
     };

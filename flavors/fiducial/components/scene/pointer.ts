@@ -47,6 +47,8 @@ export function bindProbe(host: HTMLElement): () => void {
   };
   const move = (e: PointerEvent) => {
     if (e.pointerType === "touch" && !touchDown) return;
+    // A held button released where the plate never heard it: a lost release.
+    if (probe.pressed && e.buttons === 0) probe.pressed = false;
     place(e);
   };
   const down = (e: PointerEvent) => {
@@ -74,7 +76,17 @@ export function bindProbe(host: HTMLElement): () => void {
     // sleeping clock, and the chamber has to drift back to centre.
     kick();
   };
+  // A release off the plate ends the hold too.
+  const release = () => {
+    probe.pressed = false;
+  };
+  const noDrag = (e: DragEvent) => e.preventDefault();
   host.style.touchAction = "pan-y";
+  host.style.userSelect = "none";
+  host.style.webkitUserSelect = "none";
+  host.addEventListener("dragstart", noDrag);
+  window.addEventListener("pointerup", release, { passive: true });
+  window.addEventListener("pointercancel", release, { passive: true });
   host.addEventListener("pointermove", move, { passive: true });
   host.addEventListener("pointerdown", down, { passive: true });
   host.addEventListener("pointerup", up, { passive: true });
@@ -86,7 +98,12 @@ export function bindProbe(host: HTMLElement): () => void {
     host.removeEventListener("pointerup", up);
     host.removeEventListener("pointercancel", up);
     host.removeEventListener("pointerleave", leave);
+    window.removeEventListener("pointerup", release);
+    window.removeEventListener("pointercancel", release);
+    host.removeEventListener("dragstart", noDrag);
     host.style.touchAction = "";
+    host.style.userSelect = "";
+    host.style.webkitUserSelect = "";
     leave();
     probe.travel = 0;
   };
