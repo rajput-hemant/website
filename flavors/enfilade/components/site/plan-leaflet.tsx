@@ -9,11 +9,12 @@ import { usePublicPathname } from "@/lib/public-pathname";
 import { FloorPlanGrid } from "./floor-plan";
 
 /**
- * The visitor's leaflet: a folded floor plan in the bottom-left corner.
- * Opened, it unfolds in three leaves to the plan of the whole show, every
- * room a link and a dot where you stand. It is a disclosure, not a dialog:
- * the page stays live behind it, Escape or a click elsewhere folds it, and
- * the header's nav remains the landmark every page can be reached from.
+ * The visitor's leaflet: a folded floor plan kept in the header, beside the
+ * search, so it never stands over the wall text. Opened, it unfolds in
+ * three leaves under the header to the plan of the whole show, every room a
+ * link and a dot where you stand. It is a disclosure, not a dialog: the page
+ * stays live behind it, Escape or a click elsewhere folds it, and the
+ * header's nav remains the landmark every page can be reached from.
  */
 export function PlanLeaflet() {
   const pathname = usePublicPathname();
@@ -54,13 +55,13 @@ export function PlanLeaflet() {
       ref={root}
       data-print="hide"
       data-open={open ? "" : undefined}
-      className="leaflet fixed bottom-3 left-3 z-30 sm:bottom-5 sm:left-5"
+      className="leaflet"
     >
       <nav
         id={id}
         aria-label="Floor plan"
         hidden={!open}
-        className="leaflet-sheet absolute bottom-[calc(100%+0.5rem)] left-0 w-[min(34rem,calc(100vw-1.5rem))]"
+        className="leaflet-sheet absolute top-[calc(100%+0.5rem)] right-gutter z-30 w-[min(34rem,calc(100vw_-_2_*_var(--spacing-gutter)))]"
       >
         <div className="leaflet-leaf leaflet-leaf-1" aria-hidden />
         <div className="leaflet-leaf leaflet-leaf-2" aria-hidden />
@@ -95,7 +96,7 @@ export function PlanLeaflet() {
         aria-controls={id}
         onClick={() => setOpen((value) => !value)}
         className={cn(
-          "press panel flex h-11 items-center gap-2.5 pr-4 pl-3 smallcaps text-ink",
+          "flex min-h-11 min-w-11 items-center justify-center gap-2 px-2 smallcaps text-ink transition-colors duration-(--duration-ui) fine:hover:text-patina",
           open && "text-patina!"
         )}
       >
@@ -106,12 +107,9 @@ export function PlanLeaflet() {
             strokeWidth="1.2"
           />
         </svg>
-        <span>{open ? "Fold the plan" : "Plan"}</span>
-        {here ? (
-          <span className="text-faint max-sm:hidden" aria-hidden>
-            {here.numeral ?? "·"}
-          </span>
-        ) : null}
+        <span className="max-sm:sr-only">
+          {open ? "Fold the plan" : "Plan"}
+        </span>
       </button>
     </div>
   );

@@ -2,7 +2,6 @@
 
 import * as React from "react";
 import { LinkPreviewLayer } from "@/flavors/enfilade/components/link-preview/link-preview-layer";
-import { PlanLeaflet } from "@/flavors/enfilade/components/site/plan-leaflet";
 import { usePrefs } from "@/flavors/enfilade/lib/prefs-store";
 import { onToggle, voiceFor } from "@/flavors/enfilade/lib/sound/voices";
 
@@ -21,7 +20,6 @@ export function DeferredLayers() {
       <ClickSound enabled={sound} voiceFor={voiceFor} onToggle={onToggle} />
       <TouchHaptics enabled={haptics} />
       <LinkPreviewLayer />
-      <PlanLeaflet />
     </>
   );
 }

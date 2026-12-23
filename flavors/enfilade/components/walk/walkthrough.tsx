@@ -149,7 +149,7 @@ export function Walkthrough({
       <div
         data-print="hide"
         className={cn(
-          "pointer-events-none sticky bottom-3 z-10 mt-[-4.5rem] flex justify-center px-3 max-sm:justify-end max-sm:pl-16 sm:bottom-5",
+          "pointer-events-none sticky bottom-3 z-10 mt-[-4.5rem] flex justify-center px-3 sm:bottom-5",
           "transition-opacity duration-(--duration-ui)",
           inView ? "opacity-100" : "opacity-0"
         )}

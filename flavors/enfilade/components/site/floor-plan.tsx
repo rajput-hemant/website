@@ -35,7 +35,7 @@ export function FloorPlanGrid({
             <Link
               href={room.href}
               aria-current={here ? "page" : undefined}
-              className="group flex size-full flex-col justify-between p-1.5 text-[0.6875rem] leading-tight [overflow-wrap:anywhere] text-ink transition-colors duration-(--duration-ui) aria-[current=page]:bg-patina/10 sm:p-2 sm:text-[0.8125rem] fine:hover:bg-ink/5"
+              className="group flex size-full flex-col justify-between p-1.5 text-[0.6875rem] leading-tight break-normal hyphens-none text-ink transition-colors duration-(--duration-ui) aria-[current=page]:bg-patina/10 sm:p-2 sm:text-[0.8125rem] fine:hover:bg-ink/5"
             >
               <span>
                 {room.numeral ? (
@@ -46,12 +46,13 @@ export function FloorPlanGrid({
                 {room.name}
               </span>
               {here ? (
-                <span className="flex items-center gap-1.5 smallcaps text-patina!">
+                <span className="flex items-center gap-1.5 smallcaps whitespace-nowrap text-patina!">
                   <span
                     aria-hidden
-                    className="leaflet-dot size-2.5 rounded-full bg-patina"
+                    className="leaflet-dot size-2.5 shrink-0 rounded-full bg-patina"
                   />
-                  Here
+                  {/* On a narrow plan the dot says it; the leaflet's head names the room. */}
+                  <span className="max-sm:sr-only">Here</span>
                 </span>
               ) : null}
             </Link>
