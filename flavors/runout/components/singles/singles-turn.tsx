@@ -6,13 +6,14 @@ import { voices } from "@/flavors/runout/lib/sound/voices";
 import { isSoundOn, playVoice } from "@/lib/sound";
 
 /**
- * Turning a single over. Each single with a B-side has a "Turn over"
- * button (and its seven-inch, for a pointer, does the same): the disc
- * slides out of its die-cut sleeve and flips to the B-side, cut with one
- * band per highlight, and the notes beside it bring that side forward.
- * Everything moves by CSS transitions from one `data-side` mark on the
- * single, so nothing runs at rest; the server HTML shows both sides as
- * plain text, and the buttons only show once this has loaded.
+ * Turning a single over. Every single has a "Turn over" button (and its
+ * seven-inch, for a pointer, does the same): the disc comes out of its
+ * die-cut sleeve, flips in the open to the B-side (one band per
+ * highlight, or per line of small print for a role with none) and goes
+ * back in, and the notes beside it bring that side forward. It all runs
+ * on CSS keyframes from one `data-side` mark on the single, so nothing
+ * runs at rest; the server HTML shows both sides as plain text, and the
+ * buttons only show once this has loaded.
  */
 export function SinglesTurn() {
   React.useEffect(() => {

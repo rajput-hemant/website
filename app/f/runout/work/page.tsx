@@ -27,8 +27,10 @@ export function generateMetadata(): Promise<Metadata> {
  * record (one band a calendar year) showing through the hole. The box at
  * the top holds them all, newest first; each single below carries the role
  * on its A-side and the highlights on its B-side, with the dates and terms
- * as the sleeve's small print. A single with highlights can be turned
- * over: its disc flips to a B-side cut one band per highlight.
+ * as the sleeve's small print. Every single can be turned over: its disc
+ * comes out of the sleeve and flips to a B-side cut one band per
+ * highlight, or, for a role with none, one band per line of small print,
+ * which its B-side then carries.
  */
 export default async function WorkPage() {
   const experience = await getExperience();
@@ -94,45 +96,75 @@ export default async function WorkPage() {
         </nav>
 
         <ol className="singles">
-          {roles.map(({ role, n, tone, tenure, from, to, current }) => (
-            <li key={role.id} id={role.id} className="single">
-              <div className="single-sleeve">
-                <div
-                  aria-hidden
-                  className="seven seven-large"
-                  style={cssVars({
-                    "--paper": tone.ground,
-                    "--paper-ink": tone.ink,
-                  })}
-                >
-                  <span className="seven-flip">
-                    <Disc
-                      id={role.id}
-                      from={from}
-                      to={to}
-                      current={current}
-                      className="seven-disc"
-                    />
-                    {role.highlights.length > 0 ? (
+          {roles.map(({ role, n, tone, tenure, from, to, current }) => {
+            const smallPrint = [
+              {
+                label: "Dates",
+                value: `${formatMonthYear(role.startDate)} to ${role.endDate ? formatMonthYear(role.endDate) : "now"}`,
+              },
+              { label: "Length", value: tenure },
+              {
+                label: "Terms",
+                value:
+                  role.employmentNote ?? employmentLabels[role.employmentType],
+              },
+              {
+                label: "Recorded at",
+                value: role.remote ? `Remote, ${role.location}` : role.location,
+              },
+            ];
+            const hasHighlights = role.highlights.length > 0;
+            // The B-side: the highlights, one band each; a role without
+            // any carries its small print there instead.
+            const bSide = hasHighlights
+              ? role.highlights
+              : smallPrint.map((item) => item.value);
+            const printList = (
+              <dl className="single-print">
+                {smallPrint.map((item) => (
+                  <div key={item.label}>
+                    <dt className="mono">{item.label}</dt>
+                    <dd>{item.value}</dd>
+                  </div>
+                ))}
+              </dl>
+            );
+            return (
+              <li key={role.id} id={role.id} className="single">
+                <div className="single-sleeve">
+                  <div
+                    aria-hidden
+                    className="seven seven-large"
+                    style={cssVars({
+                      "--paper": tone.ground,
+                      "--paper-ink": tone.ink,
+                    })}
+                  >
+                    <span className="seven-flip">
                       <Disc
                         id={role.id}
                         from={from}
                         to={to}
                         current={current}
-                        names={role.highlights}
+                        className="seven-disc"
+                      />
+                      <Disc
+                        id={role.id}
+                        from={from}
+                        to={to}
+                        current={current}
+                        names={bSide}
                         className="seven-disc seven-disc-b"
                       />
-                    ) : null}
-                  </span>
-                  <span className="seven-hole" />
-                  <span className="seven-print">
-                    <span>{role.company}</span>
-                    <span className="mono">
-                      7&Prime; · {String(n).padStart(2, "0")}
                     </span>
-                  </span>
-                </div>
-                {role.highlights.length > 0 ? (
+                    <span className="seven-hole" />
+                    <span className="seven-print">
+                      <span>{role.company}</span>
+                      <span className="mono">
+                        7&Prime; · {String(n).padStart(2, "0")}
+                      </span>
+                    </span>
+                  </div>
                   <button
                     type="button"
                     className="single-turn mono"
@@ -143,131 +175,117 @@ export default async function WorkPage() {
                     <span aria-hidden className="single-turn-mark" />
                     Turn over
                   </button>
-                ) : null}
-              </div>
-
-              <div className="single-sides">
-                <p className="mono">
-                  <span className="text-ink">{String(n).padStart(2, "0")}</span>{" "}
-                  · {yearsSpan(from, current ? null : to)}
-                  {current ? (
-                    <b className="font-normal text-accent"> · Current</b>
-                  ) : null}
-                </p>
-                <h2 className="mt-3 text-h2 [overflow-wrap:anywhere]">
-                  {role.company}
-                </h2>
-
-                <div className="single-side" data-face="A">
-                  <p className="single-side-mark mono">A</p>
-                  <div className="min-w-0">
-                    <h3 className="text-lead">{role.title}</h3>
-                    {role.note ? (
-                      <p className="mt-3 text-[clamp(1.125rem,1rem+0.5vw,1.375rem)] leading-snug font-light">
-                        {role.note}
-                      </p>
-                    ) : null}
-                    <RichText value={role.body} className="mt-3 text-soft" />
-                  </div>
                 </div>
 
-                {role.highlights.length > 0 ? (
-                  <div className="single-side" data-face="B">
-                    <p className="single-side-mark mono">B</p>
+                <div className="single-sides">
+                  <p className="mono">
+                    <span className="text-ink">
+                      {String(n).padStart(2, "0")}
+                    </span>{" "}
+                    · {yearsSpan(from, current ? null : to)}
+                    {current ? (
+                      <b className="font-normal text-accent"> · Current</b>
+                    ) : null}
+                  </p>
+                  <h2 className="mt-3 text-h2 [overflow-wrap:anywhere]">
+                    {role.company}
+                  </h2>
+
+                  <div className="single-side" data-face="A">
+                    <p className="single-side-mark mono">A</p>
                     <div className="min-w-0">
-                      <h3 className="mono">Highlights</h3>
-                      <ol className="single-highlights">
-                        {role.highlights.map((highlight, i) => (
-                          <li key={highlight}>
-                            <span aria-hidden className="mono">
-                              B{i + 1}
-                            </span>
-                            <span>{highlight}</span>
-                          </li>
-                        ))}
-                      </ol>
+                      <h3 className="text-lead">{role.title}</h3>
+                      {role.note ? (
+                        <p className="mt-3 text-[clamp(1.125rem,1rem+0.5vw,1.375rem)] leading-snug font-light">
+                          {role.note}
+                        </p>
+                      ) : null}
+                      <RichText value={role.body} className="mt-3 text-soft" />
                     </div>
                   </div>
-                ) : null}
 
-                <dl className="single-print">
-                  <div>
-                    <dt className="mono">Dates</dt>
-                    <dd>
-                      {formatMonthYear(role.startDate)} to{" "}
-                      {role.endDate ? formatMonthYear(role.endDate) : "now"}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="mono">Length</dt>
-                    <dd>{tenure}</dd>
-                  </div>
-                  <div>
-                    <dt className="mono">Terms</dt>
-                    <dd>
-                      {role.employmentNote ??
-                        employmentLabels[role.employmentType]}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="mono">Recorded at</dt>
-                    <dd>
-                      {role.remote ? `Remote, ${role.location}` : role.location}
-                    </dd>
-                  </div>
-                </dl>
+                  {hasHighlights ? (
+                    <>
+                      <div className="single-side" data-face="B">
+                        <p className="single-side-mark mono">B</p>
+                        <div className="min-w-0">
+                          <h3 className="mono">Highlights</h3>
+                          <ol className="single-highlights">
+                            {role.highlights.map((highlight, i) => (
+                              <li key={highlight}>
+                                <span aria-hidden className="mono">
+                                  B{i + 1}
+                                </span>
+                                <span>{highlight}</span>
+                              </li>
+                            ))}
+                          </ol>
+                        </div>
+                      </div>
+                      {printList}
+                    </>
+                  ) : (
+                    <div className="single-side" data-face="B">
+                      <p className="single-side-mark mono">B</p>
+                      <div className="min-w-0">
+                        <h3 className="mono">Small print</h3>
+                        {printList}
+                      </div>
+                    </div>
+                  )}
 
-                {role.companyUrl ||
-                role.continuedFrom ||
-                role.continuedInto ||
-                role.endNote ? (
-                  <div className="mt-4 grid gap-1 text-sm text-soft">
-                    {role.companyUrl ? (
-                      <p>
-                        <ExternalLink
-                          href={role.companyUrl}
-                          className="inline-flex min-h-11 items-center text-ink"
-                        >
-                          {role.company}
-                        </ExternalLink>
-                      </p>
-                    ) : null}
-                    {role.continuedFrom ? (
-                      <p>
-                        Continued from{" "}
-                        <a
-                          href={`#${role.continuedFrom.id}`}
-                          className={`text-ink ${linkClass}`}
-                        >
-                          {role.continuedFrom.company}
-                        </a>
-                        {role.continuedFrom.note
-                          ? `, ${role.continuedFrom.note}`
-                          : ""}
-                        .
-                      </p>
-                    ) : null}
-                    {role.continuedInto ? (
-                      <p>
-                        Continued into{" "}
-                        <a
-                          href={`#${role.continuedInto.id}`}
-                          className={`text-ink ${linkClass}`}
-                        >
-                          {role.continuedInto.company}
-                        </a>
-                        {role.continuedInto.note
-                          ? `, ${role.continuedInto.note}`
-                          : ""}
-                        .
-                      </p>
-                    ) : null}
-                    {role.endNote ? <p>Ended: {role.endNote}</p> : null}
-                  </div>
-                ) : null}
-              </div>
-            </li>
-          ))}
+                  {role.companyUrl ||
+                  role.continuedFrom ||
+                  role.continuedInto ||
+                  role.endNote ? (
+                    <div className="mt-4 grid gap-1 text-sm text-soft">
+                      {role.companyUrl ? (
+                        <p>
+                          <ExternalLink
+                            href={role.companyUrl}
+                            className="inline-flex min-h-11 items-center text-ink"
+                          >
+                            {role.company}
+                          </ExternalLink>
+                        </p>
+                      ) : null}
+                      {role.continuedFrom ? (
+                        <p>
+                          Continued from{" "}
+                          <a
+                            href={`#${role.continuedFrom.id}`}
+                            className={`text-ink ${linkClass}`}
+                          >
+                            {role.continuedFrom.company}
+                          </a>
+                          {role.continuedFrom.note
+                            ? `, ${role.continuedFrom.note}`
+                            : ""}
+                          .
+                        </p>
+                      ) : null}
+                      {role.continuedInto ? (
+                        <p>
+                          Continued into{" "}
+                          <a
+                            href={`#${role.continuedInto.id}`}
+                            className={`text-ink ${linkClass}`}
+                          >
+                            {role.continuedInto.company}
+                          </a>
+                          {role.continuedInto.note
+                            ? `, ${role.continuedInto.note}`
+                            : ""}
+                          .
+                        </p>
+                      ) : null}
+                      {role.endNote ? <p>Ended: {role.endNote}</p> : null}
+                    </div>
+                  ) : null}
+                </div>
+              </li>
+            );
+          })}
         </ol>
 
         <SinglesTurn />
