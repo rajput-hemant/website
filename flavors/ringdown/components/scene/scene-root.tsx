@@ -17,5 +17,8 @@ export const { mountScene, enableTilt } = createSessionScene({
     position: [FRAMES.wide.eye[0], FRAMES.wide.eye[1], FRAMES.wide.eye[2]],
   },
   antialias: "always",
+  // An idle page runs no frame callback at all: pointer, scroll, store,
+  // hover, dial, nudge and scrub changes all wake the clock.
+  sleepWhenIdle: true,
   bindInput: bindProbe,
 });
