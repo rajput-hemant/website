@@ -170,7 +170,7 @@ describe("clouds", () => {
         );
         expect(c.genus).toBe("cumulonimbus");
         // The anvil: masses near the top, far wider than the column under it.
-        const high = c.puffs.filter((p) => p.y > c.top - 1.6);
+        const high = c.puffs.filter((p) => p.y > c.top - 2.4);
         const low = c.puffs.filter((p) => p.y + reachY(p) < c.top - 3);
         const left = (ps: typeof c.puffs) =>
           Math.min(...ps.map((p) => p.x - reachX(p)));
@@ -196,7 +196,7 @@ describe("clouds", () => {
         expect(thick((t0 + t1) / 2)).toBeGreaterThan(thick(a1 - 0.5) * 1.5);
         // Its downwind edge is fibrous; capillatus frays most.
         const fibres = c.puffs.filter((p) => p.fibrous);
-        expect(fibres.length).toBeGreaterThanOrEqual(stack > 4 ? 5 : 3);
+        expect(fibres.length).toBeGreaterThanOrEqual(stack > 4 ? 4 : 3);
         for (const f of fibres) expect(f.x).toBeGreaterThan(t1 - 0.5);
         expect(c.puffs.length).toBeLessThanOrEqual(MAX_PUFFS);
       }

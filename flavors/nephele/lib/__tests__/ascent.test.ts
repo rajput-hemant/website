@@ -8,8 +8,14 @@ import {
   levelOf,
   positionIn,
   reading,
-  sinkOf,
 } from "@/flavors/nephele/lib/ascent";
+import type { Genus } from "@/flavors/nephele/lib/atlas/cloud";
+import {
+  ASCENT_KM,
+  fitCloud,
+  FRAME_H,
+  toV,
+} from "@/flavors/nephele/lib/atlas/frame";
 import { describe, expect, test } from "vitest";
 
 describe("the ascent", () => {
@@ -60,11 +66,31 @@ describe("the ascent", () => {
     expect(bandAt(1, 0)).toBe(-1);
   });
 
-  test("sinks a cloud only once its level is passed, and never lifts the first", () => {
-    expect(sinkOf(0.5, 1)).toBeLessThan(0);
-    expect(sinkOf(1.5, 1)).toBe(0);
-    expect(sinkOf(3, 1)).toBeCloseTo(0.55);
-    expect(sinkOf(-1, 0)).toBe(0);
+  test("draws a cloud in the window at the tape's own scale and height", () => {
+    const genus: Genus = "stratocumulus";
+    const cloud = {
+      genus,
+      base: 0.7,
+      top: 1.5,
+      box: { x0: -2, y0: 0.6, z0: -1, x1: 2, y1: 1.6, z1: 1 },
+    };
+    const fit = fitCloud(cloud, "ascent");
+    const km = FRAME_H * ASCENT_KM;
+    // Drawn with its middle on the reading line, a kilometre to a tape's kilometre.
+    expect(toV(fit, levelOf(cloud))).toBeCloseTo(FRAME_H / 2);
+    expect(toV(fit, cloud.base) - toV(fit, cloud.top)).toBeCloseTo(0.8 * km);
+    // The window moves it by the reading less its level (the CSS and the
+    // shader's --nf-sink): then every height sits where the tape reads it.
+    for (const alt of [0, 0.48, 1.1, 4]) {
+      const sink = (alt - levelOf(cloud)) * km;
+      const tape = (h: number) => FRAME_H / 2 + (alt - h) * km;
+      expect(toV(fit, cloud.base) + sink).toBeCloseTo(tape(cloud.base));
+      expect(toV(fit, cloud.top) + sink).toBeCloseTo(tape(cloud.top));
+    }
+    // Above the ground at the foot of the climb.
+    expect(toV(fit, cloud.base) - levelOf(cloud) * km).toBeLessThan(
+      FRAME_H / 2
+    );
   });
 
   test("finds the reading line's place among the bands", () => {

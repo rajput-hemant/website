@@ -85,6 +85,94 @@ test.describe("Nephele", () => {
     await expect(count).toHaveText(/^Leaf 1 of \d+$/);
   });
 
+  test("the tissue answers the pointer after it is lifted and laid back", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(
+      isMobile,
+      "a mouse drag; the phone's sideways swipe is the same code"
+    );
+    await gotoSettled(page, firstPlate);
+    await bound(page, "[data-tissue]");
+    const tissue = page.locator("[data-tissue]");
+    const button = page.locator("[data-tissue-toggle]");
+    const hit = page.locator("[data-tissue-hit]");
+    // The button sits under the plate: clicking it scrolls the page, so the
+    // sheet is brought back into view and measured afresh before each go.
+    const inView = () =>
+      hit.evaluate((el) => el.scrollIntoView({ block: "center" }));
+    const drag = async () => {
+      await inView();
+      const box = await hit.boundingBox();
+      if (!box) throw new Error("no tissue");
+      const y = box.y + box.height * 0.45;
+      // Hit-testing lands on the flat surface, not on a turned strip or the page.
+      const under = await page.evaluate(
+        ([x, at]) =>
+          document
+            .elementFromPoint(x ?? 0, at ?? 0)
+            ?.hasAttribute("data-tissue-hit") ?? false,
+        [box.x + box.width * 0.2, y]
+      );
+      expect(under).toBe(true);
+      await page.mouse.move(box.x + box.width * 0.15, y);
+      await page.mouse.down();
+      for (let i = 1; i <= 8; i++) {
+        await page.mouse.move(box.x + box.width * (0.15 + i * 0.09), y);
+      }
+      await page.mouse.up();
+      await expect(tissue).toHaveAttribute("data-lifted", "");
+      await expect(button).toHaveAttribute("aria-pressed", "true");
+    };
+    // Lift by drag, lay back by the button, and again, twice over.
+    for (let round = 0; round < 2; round++) {
+      await drag();
+      await button.click();
+      await expect(tissue).not.toHaveAttribute("data-lifted", "");
+      await expect(button).toHaveAttribute("aria-pressed", "false");
+    }
+    // A tap lifts it too, after all that.
+    await inView();
+    const box = await hit.boundingBox();
+    if (!box) throw new Error("no tissue");
+    await page.mouse.click(box.x + box.width * 0.4, box.y + box.height * 0.4);
+    await expect(tissue).toHaveAttribute("data-lifted", "");
+    // Lifted, the sheet shows nothing standing over the facing page.
+    await page.waitForTimeout(900);
+    const shown = await page
+      .locator("[data-strip]")
+      .evaluateAll(
+        (els) =>
+          els.filter((el) => Number(getComputedStyle(el).opacity) > 0.01).length
+      );
+    expect(shown).toBe(0);
+  });
+
+  test("without WebGL the ascent's first plate shows its cloud, above the ground", async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      HTMLCanvasElement.prototype.getContext = () => null;
+    });
+    await gotoSettled(page, "/projects");
+    await bound(page, "[data-ascent]");
+    await expect(page.locator("canvas")).toHaveCount(0);
+    const cloud = visible(
+      page.locator(".nf-ascent-stage .nf-poster-cloud[data-hover]")
+    );
+    await expect(cloud).toBeVisible();
+    await expect(cloud).toHaveCSS("opacity", "1");
+    const box = await cloud.boundingBox();
+    const earth = await page.locator(".nf-earth").boundingBox();
+    const column = await page.locator("[data-ascent-column]").boundingBox();
+    if (!box || !earth || !column) throw new Error("no ascent");
+    expect(box.height).toBeGreaterThan(10);
+    // Inside the window and clear of the ground under it.
+    expect(box.y).toBeGreaterThan(column.y);
+    expect(box.y + box.height).toBeLessThan(earth.y);
+  });
+
   test("on a phone the spread is one page at a time and swipes sideways", async ({
     page,
     isMobile,
@@ -198,7 +286,7 @@ test.describe("Nephele", () => {
     await expect(page.locator("h1")).toBeVisible();
   });
 
-  test("with motion off the drawn sky stands in and no cloud sinks", async ({
+  test("with motion off the drawn sky stands in and each cloud stands at its reading", async ({
     page,
   }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
@@ -212,13 +300,20 @@ test.describe("Nephele", () => {
     await gotoSettled(page, "/projects");
     await bound(page, "[data-ascent]");
     await expect(page.locator("canvas")).toHaveCount(0);
-    // The climb still reads, but no cloud is carried down the window.
+    // The climb still reads in steps: each band's cloud stands on the
+    // reading line, at the level the altimeter reads.
     const last = page.locator("li[data-project]").last();
     await last.scrollIntoViewIfNeeded();
     await expect(last).toHaveAttribute("data-current", "");
-    const sink = await page
-      .locator(".nf-ascent-stage")
-      .evaluate((el) => getComputedStyle(el).getPropertyValue("--nf-sink"));
-    expect(Number(sink.trim() || "0")).toBe(0);
+    const column = page.locator("[data-ascent-column]");
+    const line = await column.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      return r.top + r.height / 2;
+    });
+    const cloud = visible(column.locator(".nf-poster-cloud[data-hover]"));
+    const box = await cloud.boundingBox();
+    if (!box) throw new Error("no cloud");
+    expect(box.y).toBeLessThan(line);
+    expect(box.y + box.height).toBeGreaterThan(line);
   });
 });

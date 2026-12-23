@@ -3,7 +3,7 @@ import {
   createCloudWorld,
   type Marcher,
 } from "@/flavors/nephele/components/scene/cloud-world";
-import { wind } from "@/flavors/nephele/components/scene/pointer";
+import { look, wind } from "@/flavors/nephele/components/scene/pointer";
 import { cloudItem, encodeBoard } from "@/flavors/nephele/lib/atlas/board";
 import { carry } from "@/flavors/nephele/lib/atlas/carry";
 import { requestGust, takeGust } from "@/flavors/nephele/lib/atlas/gust";
@@ -69,6 +69,8 @@ afterEach(() => {
   setPageHover(-1);
   wind.x = 0;
   wind.y = 0;
+  look.over = false;
+  look.stir = 0;
   takeGust();
   delete document.documentElement.dataset.motion;
 });
@@ -213,12 +215,21 @@ describe("the cloud world", () => {
     world.detach();
   });
 
-  it("condenses the page's cloud, then lets the clock sleep", () => {
+  it("takes over the plate's cloud formed, condenses later ones, then sleeps", () => {
     const world = createCloudWorld();
     sceneStore.setState({ board: encodeBoard(sources, 1) });
     world.attach();
+    // The plate drew this cloud: the live one arrives whole, so the sky is
+    // never empty between the poster and the scene.
     world.frame(1000, 500, 1 / 60);
     expect(world.inspect().shown).toBe(1);
+    expect(world.inspect().cover).toBe(1);
+    world.frame(1000, 500, 1 / 60);
+    expect(settled.last).toBe(false);
+    // A cloud the page asks for later condenses at its own pace.
+    setPageHover(0);
+    world.frame(1000, 500, 1 / 60);
+    expect(world.inspect().shown).toBe(0);
     expect(settled.last).toBe(true);
     expect(world.inspect().cover).toBeLessThan(0.1);
     const frames = run(world, 20);
@@ -227,6 +238,12 @@ describe("the cloud world", () => {
     // Asleep it stays asleep: more frames change nothing.
     world.frame(1000, 500, 1 / 20);
     expect(settled.last).toBe(false);
+    // A new page's board is a new plate: its cloud arrives formed too.
+    setPageHover(-1);
+    sceneStore.setState({ board: encodeBoard(sources, 2) });
+    world.frame(1000, 500, 1 / 60);
+    expect(world.inspect().shown).toBe(2);
+    expect(world.inspect().cover).toBe(1);
     world.detach();
   });
 
@@ -234,6 +251,8 @@ describe("the cloud world", () => {
     const world = createCloudWorld();
     sceneStore.setState({ board: encodeBoard(sources, 1) });
     world.attach();
+    run(world, 20);
+    setPageHover(0);
     // Slow frames alone change nothing: scene time is capped per frame and
     // a brief stall (a tab switch, a GC pause) must not pop the cloud in.
     for (let i = 0; i < 4; i++) world.frame(1000, 500, 1 / 30);
@@ -246,10 +265,56 @@ describe("the cloud world", () => {
     world.frame(1000, 500, 1 / 30);
     expect(settled.last).toBe(false);
     // A later change forms at its own pace again.
-    setPageHover(0);
+    setPageHover(2);
     world.frame(1000, 500, 1 / 30);
-    expect(world.inspect().shown).toBe(0);
+    expect(world.inspect().shown).toBe(2);
     expect(world.inspect().cover).toBeLessThan(0.1);
+    world.detach();
+  });
+
+  it("turns the eye toward a hovering pointer and back when it leaves, then sleeps", () => {
+    const world = createCloudWorld();
+    sceneStore.setState({ board: encodeBoard(sources, 1) });
+    world.attach();
+    run(world, 20);
+    look.over = true;
+    look.u = 0.9;
+    look.v = 0.2;
+    world.frame(1000, 500, 1 / 60);
+    expect(settled.last).toBe(true);
+    expect(run(world, 60)).toBeGreaterThan(5);
+    const leaned = world.inspect().look;
+    expect(leaned[0]).toBeGreaterThan(0.2);
+    expect(leaned[1]).toBeGreaterThan(0.1);
+    // Held still, it rests: the clock may sleep with the pointer over it.
+    world.frame(1000, 500, 1 / 60);
+    expect(settled.last).toBe(false);
+    look.over = false;
+    world.frame(1000, 500, 1 / 60);
+    expect(settled.last).toBe(true);
+    expect(run(world, 80)).toBeGreaterThan(5);
+    expect(world.inspect().look).toEqual([0, 0]);
+    world.detach();
+  });
+
+  it("stirs where the pointer moved, and the stir dies to rest", () => {
+    const world = createCloudWorld();
+    sceneStore.setState({ board: encodeBoard(sources, 1) });
+    world.attach();
+    run(world, 20);
+    look.u = 0.5;
+    look.v = 0.5;
+    look.stir = 0.4;
+    world.frame(1000, 500, 1 / 60);
+    expect(world.inspect().stir).toBeGreaterThan(0.5);
+    expect(settled.last).toBe(true);
+    expect(run(world, 200)).toBeGreaterThan(10);
+    expect(world.inspect().stir).toBe(0);
+    // With motion off a move stirs nothing.
+    document.documentElement.dataset.motion = "off";
+    look.stir = 0.4;
+    world.frame(1000, 500, 1 / 60);
+    expect(world.inspect().stir).toBe(0);
     world.detach();
   });
 
