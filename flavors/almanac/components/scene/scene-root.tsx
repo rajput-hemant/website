@@ -44,5 +44,7 @@ export const { mountScene, enableTilt } = createSessionScene({
   world: () => <World />,
   camera: { fov: 46, position: [0, 0, 0] },
   bindInput: bindParallax,
+  // At rest the sky draws nothing, so the clock leaves the ticker too.
+  sleepWhenIdle: true,
   viewport: { zIndex: 10, transitionName: "almanac-sky-canvas" },
 });
