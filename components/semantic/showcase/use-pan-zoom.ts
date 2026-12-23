@@ -111,6 +111,10 @@ export function usePanZoom({
     const viewport = viewportEl.current;
     if (!viewport) return;
     viewport.style.touchAction = touch === "capture" ? "none" : "pan-y";
+    // A press here pans, never a text selection or a native drag and drop:
+    // either would take the pointer's later events.
+    viewport.style.userSelect = "none";
+    viewport.style.webkitUserSelect = "none";
 
     // Up to two pointers, in flat slots: no per-move allocation.
     let idA = -1;
@@ -123,6 +127,28 @@ export function usePanZoom({
     let left = 0;
     let top = 0;
     let moved = false;
+    // Armed by a mouse or pen drag only: a click follows their release on
+    // the viewport, never a finger's, so a touch drag must not arm it.
+    let swallow = false;
+
+    // Every press starts clean, even one a child stops before it bubbles here
+    // (a link or button inside the content), so a flag left by an earlier
+    // gesture can never take that press's click.
+    const fresh = () => {
+      if (idA !== -1) return;
+      moved = false;
+      swallow = false;
+    };
+
+    const listen = (on: boolean) => {
+      if (on) {
+        window.addEventListener("pointerup", up);
+        window.addEventListener("pointercancel", up);
+      } else {
+        window.removeEventListener("pointerup", up);
+        window.removeEventListener("pointercancel", up);
+      }
+    };
 
     const down = (event: PointerEvent) => {
       if (event.pointerType === "mouse" && event.button !== 0) return;
@@ -131,6 +157,9 @@ export function usePanZoom({
         ax = event.clientX;
         ay = event.clientY;
         moved = false;
+        // The release can land anywhere, captured or not: listen on the
+        // window until the gesture ends.
+        listen(true);
       } else if (idB === -1) {
         idB = event.pointerId;
         bx = event.clientX;
@@ -150,6 +179,13 @@ export function usePanZoom({
     };
 
     const move = (event: PointerEvent) => {
+      if (event.pointerId !== idA && event.pointerId !== idB) return;
+      // No button held on a pointer still marked down: its release was lost
+      // (outside the window, or swallowed), so the gesture is over.
+      if (event.buttons === 0) {
+        up(event);
+        return;
+      }
       const t = state.current;
       if (event.pointerId === idA && idB === -1) {
         const dx = event.clientX - ax;
@@ -166,11 +202,9 @@ export function usePanZoom({
       if (event.pointerId === idA) {
         ax = event.clientX;
         ay = event.clientY;
-      } else if (event.pointerId === idB) {
+      } else {
         bx = event.clientX;
         by = event.clientY;
-      } else {
-        return;
       }
       const distance = Math.hypot(bx - ax, by - ay);
       if (lastDistance > 0 && distance > 0) {
@@ -184,7 +218,7 @@ export function usePanZoom({
       moved = true;
     };
 
-    const up = (event: PointerEvent) => {
+    function up(event: PointerEvent) {
       if (event.pointerId === idB) {
         idB = -1;
       } else if (event.pointerId === idA) {
@@ -192,15 +226,25 @@ export function usePanZoom({
         ax = bx;
         ay = by;
         idB = -1;
+      } else {
+        return;
       }
-    };
+      if (idA !== -1) return;
+      listen(false);
+      // Only a mouse or pen release is followed by a click to swallow.
+      swallow =
+        moved && event.type === "pointerup" && event.pointerType !== "touch";
+      moved = false;
+    }
 
     const click = (event: MouseEvent) => {
-      if (!moved) return;
-      moved = false;
+      if (!swallow) return;
+      swallow = false;
       event.preventDefault();
       event.stopPropagation();
     };
+
+    const noNativeDrag = (event: DragEvent) => event.preventDefault();
 
     const onWheel = (event: WheelEvent) => {
       const zooming = event.ctrlKey || event.metaKey;
@@ -221,20 +265,23 @@ export function usePanZoom({
       }
     };
 
+    viewport.addEventListener("pointerdown", fresh, true);
     viewport.addEventListener("pointerdown", down);
     viewport.addEventListener("pointermove", move);
-    viewport.addEventListener("pointerup", up);
-    viewport.addEventListener("pointercancel", up);
     viewport.addEventListener("click", click, true);
+    viewport.addEventListener("dragstart", noNativeDrag);
     viewport.addEventListener("wheel", onWheel, { passive: false });
     return () => {
+      viewport.removeEventListener("pointerdown", fresh, true);
       viewport.removeEventListener("pointerdown", down);
       viewport.removeEventListener("pointermove", move);
-      viewport.removeEventListener("pointerup", up);
-      viewport.removeEventListener("pointercancel", up);
+      listen(false);
       viewport.removeEventListener("click", click, true);
+      viewport.removeEventListener("dragstart", noNativeDrag);
       viewport.removeEventListener("wheel", onWheel);
       viewport.style.touchAction = "";
+      viewport.style.userSelect = "";
+      viewport.style.webkitUserSelect = "";
     };
   }, [attached, touch, wheel]);
 
