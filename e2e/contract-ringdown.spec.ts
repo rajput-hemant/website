@@ -80,21 +80,61 @@ test.describe("Ringdown showcase", () => {
     );
   });
 
-  test("on a project the scroll is the pen's time", async ({ page }) => {
+  test("on a project the scroll is the pen's time, from 0 to the lift", async ({
+    page,
+  }) => {
     await gotoSettled(page, `/projects/${projects[0]?.slug ?? ""}`);
     const reader = page.locator(".rd-reader");
     await expect(reader).toHaveAttribute("data-pen-live", "");
     const pen = () =>
       reader.evaluate((el) => Number(el.style.getPropertyValue("--pen")));
-    const top = await pen();
-    expect(top).toBeLessThan(1);
-    await page.evaluate(() =>
-      window.scrollTo(0, document.documentElement.scrollHeight)
+    // At the top of the page the pen is down and nothing is drawn yet.
+    expect(await pen()).toBe(0);
+    // Halfway down the story the pen is about halfway, not raced ahead.
+    const lift = page.locator("[data-pen-lift]");
+    const liftTop = await lift.evaluate(
+      (el) => el.getBoundingClientRect().top + window.scrollY
     );
+    const line = await page.evaluate(() => window.innerHeight * 0.4);
+    await page.evaluate((y) => window.scrollTo(0, y), (liftTop - line) / 2);
+    await expect.poll(pen).toBeGreaterThan(0.3);
+    expect(await pen()).toBeLessThan(0.7);
+    // The pen lifts as "The pen lifts" comes up to the reading line.
+    await page.evaluate((y) => window.scrollTo(0, y), liftTop - line - 40);
+    await expect.poll(pen).toBeLessThan(1);
+    await page.evaluate((y) => window.scrollTo(0, y), liftTop - line + 4);
     await expect.poll(pen).toBe(1);
     await expect(
       page.locator(".rd-env-mark[data-current]").filter({ visible: true })
     ).toHaveCount(1);
+  });
+
+  test("a project opens on its title, above the instrument on a phone", async ({
+    page,
+  }) => {
+    await gotoSettled(page, `/projects/${projects[0]?.slug ?? ""}`);
+    const title = await page.getByRole("heading", { level: 1 }).boundingBox();
+    const stage = await page.locator("[data-scene-slot]").first().boundingBox();
+    if (!title || !stage) throw new Error("no title or stage");
+    expect(title.y).toBeLessThan(900);
+    if ((page.viewportSize()?.width ?? 0) < 1024) {
+      expect(title.y + title.height).toBeLessThan(stage.y);
+    }
+    // The key to the lettered parts is Home's; the story does without it.
+    await expect(page.locator(".rd-parts")).toHaveCount(0);
+  });
+
+  test("the page's own drawing runs on one clock and finishes whole", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/");
+    const slot = page.locator("[data-scene-slot]").first();
+    await expect(slot).toHaveAttribute("data-intro", "");
+    // Poster or scene, whichever draws it, the drawing ends and the poster
+    // is left holding the finished figure.
+    await expect(slot).toHaveAttribute("data-intro-done", "", {
+      timeout: 30_000,
+    });
   });
 
   test("the bob retunes the pendulum to a group of skills", async ({
@@ -148,6 +188,48 @@ test.describe("Ringdown showcase", () => {
       "No figure at this setting"
     );
     await expect(page.locator(".rd-blank")).toBeVisible();
+  });
+
+  test("the 404's landmarks each have their own name", async ({ page }) => {
+    await page.goto("/no-such-page");
+    const names = await page
+      .locator("nav")
+      .evaluateAll((navs) => navs.map((n) => n.getAttribute("aria-label")));
+    expect(new Set(names).size).toBe(names.length);
+  });
+
+  test("on a phone the plot keeps its axis lettering apart", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, "the phone's plot");
+    await gotoSettled(page, "/projects");
+    await expect(page.locator(".rd-plot-minor").first()).toBeHidden();
+    await expect(page.locator(".rd-plot-axis-y")).toBeHidden();
+  });
+
+  test("the resume prints at a reading size, with no local address", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "print does not depend on the device");
+    await gotoSettled(page, "/resume");
+    await expect(page.locator("main")).not.toContainText("localhost");
+    await page.emulateMedia({ media: "print" });
+    const smallest = await page.locator(".rd-cv").evaluate((cv) => {
+      let min = Infinity;
+      for (const el of cv.querySelectorAll("*")) {
+        const own = [...el.childNodes].some(
+          (n) => n.nodeType === 3 && (n.textContent ?? "").trim()
+        );
+        if (!own || getComputedStyle(el).display === "none") continue;
+        min = Math.min(min, parseFloat(getComputedStyle(el).fontSize));
+      }
+      return min;
+    });
+    // 8pt is 10.67px.
+    expect(smallest).toBeGreaterThanOrEqual(10.6);
+    await expect(page.locator("a[href='#main']")).toBeHidden();
   });
 
   test("paper takes the story without the envelope", async ({
