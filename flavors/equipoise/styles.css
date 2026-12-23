@@ -545,6 +545,11 @@
     break-inside: avoid;
   }
 
+  .eq-hall {
+    background: none !important;
+    border: 0 !important;
+  }
+
   .eq-frame .rod {
     stroke: black;
   }
@@ -649,6 +654,24 @@
     border-bottom: 1px solid var(--color-line);
   }
 
+  /*
+   * Below lg the hall keeps its phone shape (5:6), so on a tablet it would
+   * run taller than the screen: it is held to 80% of the viewport's height,
+   * narrowed to keep its shape, on a wall that still runs edge to edge.
+   */
+  @media (width < 64rem) {
+    .eq-hall {
+      background: var(--color-wall);
+      border-bottom: 1px solid var(--color-line);
+    }
+
+    .eq-hall .eq-frame {
+      max-width: calc(80svh * var(--eq-a));
+      margin-inline: auto;
+      border-bottom: 0;
+    }
+  }
+
   @media (width >= 64rem) {
     .eq-hall .eq-frame {
       border-bottom: 0;
@@ -663,6 +686,51 @@
 
   [data-motion="on"] body:has([data-scene-live]) .eq-push {
     display: inline-flex;
+  }
+
+  /*
+   * Hints that promise the live scene (a push, a sheet turning) show only
+   * while it is live; the drawing has its own, swapped in the same cell.
+   */
+  :root:not([data-scene-live]) .eq-live-only {
+    display: none !important;
+  }
+
+  .eq-hint-swap > * {
+    grid-area: 1 / 1;
+  }
+
+  :root:not([data-scene-live]) .eq-hint-live,
+  :root[data-scene-live] .eq-hint-still {
+    visibility: hidden;
+  }
+
+  /*
+   * The drawing's sheets are links while it stands in for the scene; once
+   * the scene draws over it they take no pointer, so a press is the scene's.
+   */
+  .eq-poster-sheet path {
+    transition: opacity var(--duration-ui) var(--ease-out);
+  }
+
+  .eq-frame:has(.eq-poster-sheet[data-scene-active]) .eq-poster-sheet path {
+    opacity: 0.45;
+  }
+
+  .eq-frame .eq-poster-sheet[data-scene-active] path {
+    opacity: 1;
+    stroke: var(--color-scene-ink);
+    stroke-width: 1.5;
+    vector-effect: non-scaling-stroke;
+  }
+
+  [data-scene-poster="hidden"] .eq-poster-sheet {
+    pointer-events: none;
+  }
+
+  /* Until the scene draws (or after it steps down) its host lets presses through to the drawing. */
+  .eq-frame [data-scene-root]:not([data-scene-live]) {
+    pointer-events: none;
   }
 
   .eq-push:hover {

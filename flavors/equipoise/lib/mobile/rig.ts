@@ -62,6 +62,11 @@ const fade = (amount: number, quiet: number) => {
 const SWING_COUPLE = 0.55;
 const YAW_COUPLE = 0.35;
 const REACT = 0.3;
+/** A held sheet follows the hand on this spring, critically damped. */
+const HOLD_SPRING = 140;
+const MAX_HOLD_V = 4;
+/** How far the hand swings any one wire of the branch it holds, radians. */
+const HOLD_SWING = 0.45;
 /** A tipped arm never rests steeper than this, radians. */
 export const MAX_TIP = 0.42;
 /**
@@ -97,6 +102,17 @@ export type Rig = {
   carry: number;
   /** The leaf that should face the viewer, or -1. */
   facing: number;
+  /**
+   * The leaf held in the hand, or -1. While it is held, every node on its
+   * branch marked in `holding` swings to `holdX`/`holdZ` on a stiff spring
+   * and the arm it hangs from rocks to `holdPitch` past its rest, until it
+   * is let go into the ordinary motion (see `grip`).
+   */
+  held: number;
+  readonly holding: Uint8Array;
+  readonly holdX: Float64Array;
+  readonly holdZ: Float64Array;
+  holdPitch: number;
 };
 
 export function createRig(mobile: Mobile): Rig {
@@ -120,6 +136,11 @@ export function createRig(mobile: Mobile): Rig {
     anchor: new Float64Array(n * 3),
     carry: 0,
     facing: -1,
+    held: -1,
+    holding: new Uint8Array(n),
+    holdX: new Float64Array(n),
+    holdZ: new Float64Array(n),
+    holdPitch: 0,
   };
   rest(rig, mobile);
   pose(rig, mobile);
@@ -238,13 +259,19 @@ function stepOnce(rig: Rig, mobile: Mobile, h: number): number {
       p >= 0 && parent
         ? SWING_COUPLE * Math.min(1, (parent.drop + 0.2) / length)
         : 0;
+    // A held sheet follows the hand instead of its wire's swing.
+    const held = rig.held >= 0 && rig.holding[i] === 1;
+    const holdC = 2 * Math.sqrt(HOLD_SPRING);
+    const maxV = held ? MAX_HOLD_V : MAX_SWING_V;
     let sx = rig.swingX[i] ?? 0;
     let sxV = rig.swingXV[i] ?? 0;
-    let sxA = -w * w * sx - damp * sxV + REACT * w * w * pullX;
-    if (p >= 0) sxA -= lag * (rig.accX[p] ?? 0);
+    let sxA = held
+      ? -HOLD_SPRING * (sx - (rig.holdX[i] ?? 0)) - holdC * sxV
+      : -w * w * sx - damp * sxV + REACT * w * w * pullX;
+    if (p >= 0 && !held) sxA -= lag * (rig.accX[p] ?? 0);
     rig.accX[i] = sxA;
     sxV += sxA * h;
-    sxV = clamp(sxV, -MAX_SWING_V, MAX_SWING_V);
+    sxV = clamp(sxV, -maxV, maxV);
     sx += sxV * h;
     // A wire swung to its stop gives the swing back, softened.
     if (Math.abs(sx) > MAX_SWING) {
@@ -255,11 +282,13 @@ function stepOnce(rig: Rig, mobile: Mobile, h: number): number {
     rig.swingXV[i] = sxV;
     let sz = rig.swingZ[i] ?? 0;
     let szV = rig.swingZV[i] ?? 0;
-    let szA = -w * w * sz - damp * szV + REACT * w * w * pullZ;
-    if (p >= 0) szA -= lag * (rig.accZ[p] ?? 0);
+    let szA = held
+      ? -HOLD_SPRING * (sz - (rig.holdZ[i] ?? 0)) - holdC * szV
+      : -w * w * sz - damp * szV + REACT * w * w * pullZ;
+    if (p >= 0 && !held) szA -= lag * (rig.accZ[p] ?? 0);
     rig.accZ[i] = szA;
     szV += szA * h;
-    szV = clamp(szV, -MAX_SWING_V, MAX_SWING_V);
+    szV = clamp(szV, -maxV, maxV);
     sz += szV * h;
     if (Math.abs(sz) > MAX_SWING) {
       sz = clamp(sz, -MAX_SWING, MAX_SWING);
@@ -271,7 +300,9 @@ function stepOnce(rig: Rig, mobile: Mobile, h: number): number {
     let pitchOff = 0;
     let pitchV = 0;
     if (node.kind === "arm") {
-      const restP = rig.restPitch[i] ?? 0;
+      // The arm a held sheet hangs from is rocked by the hand too.
+      const heldHere = rig.held >= 0 && mobile.nodes[rig.held]?.parent === i;
+      const restP = (rig.restPitch[i] ?? 0) + (heldHere ? rig.holdPitch : 0);
       let pitch = rig.pitch[i] ?? 0;
       pitchV = rig.pitchV[i] ?? 0;
       const quietPitch = fade(
@@ -420,6 +451,68 @@ export function push(
     share *= 0.7;
     i = p;
   }
+}
+
+/**
+ * Holds leaf `leaf` in the hand, its middle carried (dx, dy) world units
+ * across and down from where it hangs at rest. Across is taken up the
+ * branch: the sheet swings on its own wire as far as it will, and what is
+ * left swings the wires above it, each about its own anchor, so the sheet
+ * follows the hand however short its wire. Down rocks the arm it hangs
+ * from, as far as an arm may tip. The rest of the mobile answers through
+ * the usual coupling, and `letGo` hands the branch back to the swing with
+ * whatever speed the hand gave it, which is the throw. Reads the last
+ * `pose`; allocates nothing.
+ */
+export function grip(
+  rig: Rig,
+  mobile: Mobile,
+  leaf: number,
+  dx: number,
+  dy: number
+) {
+  const node = mobile.nodes[leaf];
+  if (!node || node.kind !== "leaf") return;
+  rig.held = leaf;
+  rig.holding.fill(0);
+  rig.holdX.fill(0);
+  rig.holdZ.fill(0);
+  // The sheet's middle, the point in the hand.
+  const middle = (rig.hole[leaf * 3 + 1] ?? 0) - node.depth * 0.5;
+  let left = dx;
+  let i = leaf;
+  while (i >= 0 && Math.abs(left) > 1e-4) {
+    const at = mobile.nodes[i];
+    if (!at) break;
+    const lever = Math.max(0.2, (rig.anchor[i * 3 + 1] ?? 0) - middle);
+    const angle = clamp(left / lever, -HOLD_SWING, HOLD_SWING);
+    // The swing's frame is turned with the parent: undo the turn, so
+    // across the screen stays across the screen.
+    const turn = at.parent >= 0 ? worldTurn(rig, mobile, at.parent) : 0;
+    rig.holding[i] = 1;
+    rig.holdZ[i] = Math.cos(turn) * angle;
+    rig.holdX[i] = -Math.sin(turn) * angle;
+    left -= angle * lever;
+    i = at.parent;
+  }
+  // Every node of the branch is held, even past where the hand reaches,
+  // so the wires above stay still while the sheet is carried.
+  for (let k = i; k >= 0; k = mobile.nodes[k]?.parent ?? -1) {
+    rig.holding[k] = 1;
+  }
+  const parent = mobile.nodes[node.parent];
+  const arm =
+    parent?.kind === "arm" ? (node.side < 0 ? parent.left : parent.right) : 0;
+  // Down on the left end tips the arm's left down: positive pitch.
+  rig.holdPitch =
+    arm > 0 ? clamp((-node.side * dy) / arm, -MAX_TIP, MAX_TIP) : 0;
+}
+
+/** Lets the held sheet go into the motion, at the speed it has. */
+export function letGo(rig: Rig) {
+  rig.held = -1;
+  rig.holding.fill(0);
+  rig.holdPitch = 0;
 }
 
 /** A push on one node: a turn and a swing, in radians per second. */

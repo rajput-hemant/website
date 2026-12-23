@@ -22,6 +22,8 @@ import {
   advance,
   armPoint,
   createRig,
+  grip,
+  letGo,
   nudge,
   pose,
   push,
@@ -118,8 +120,9 @@ void main() {
 
 /**
  * Painted sheet steel: a key light from high on the left over a gallery's
- * high ambient, a faint sheen where the key glances off the enamel, and a
- * little shade as a sheet turns edge on. The front carries the status
+ * high ambient, the enamel's sheen (a tight highlight where the key glances
+ * off it and a broad soft one), a little shade as a sheet turns edge on and
+ * a lit rim at the edge-on moment. The front carries the status
  * colour; the back is painted by age, pale when new and darker with every
  * year. Unchosen sheets fade toward the wall while one is chosen.
  */
@@ -145,7 +148,12 @@ void main() {
   float graze = abs(dot(n, toEye));
   color *= mix(0.72, 1.0, smoothstep(0.0, 0.7, graze));
   vec3 halfway = normalize(toLight + toEye);
-  color += sheen * pow(max(dot(n, halfway), 0.0), 60.0);
+  float facingLight = max(dot(n, halfway), 0.0);
+  // Baked enamel: a tight highlight where the key glances off it, a broad
+  // soft one across the sheet, and a lit rim as it turns edge on.
+  color += sheen * pow(facingLight, 60.0);
+  color += 0.4 * sheen * pow(facingLight, 9.0);
+  color += 0.5 * sheen * pow(1.0 - graze, 4.0);
   color = mix(color, wallTone, dim * (1.0 - vFocus));
   gl_FragColor = vec4(color, 1.0);
   #include <colorspace_fragment>
@@ -275,7 +283,7 @@ export function createMobileWorld() {
   const wall = { value: -1 };
   const alpha = { value: 0.12 };
   const dim = { value: 0 };
-  const sheen = { value: 0.045 };
+  const sheen = { value: 0.11 };
   const sheetMaterial = new ShaderMaterial({
     vertexShader: SHEET_VERTEX,
     fragmentShader: SHEET_FRAGMENT,
@@ -432,7 +440,7 @@ export function createMobileWorld() {
     // After hours a black shadow on a dark wall reads as another black
     // sheet; it is fainter there, a pool of shade rather than a shape.
     alpha.value = dark ? 0.12 : 0.1;
-    sheen.value = dark ? 0.03 : 0.045;
+    sheen.value = dark ? 0.07 : 0.11;
     kick();
   }
 
@@ -711,6 +719,7 @@ export function createMobileWorld() {
   function detach() {
     if (!attached) return;
     attached = false;
+    if (built) letGo(built.rig);
     offStore();
     offTheme();
     removeEventListener(PUSH_EVENT, pushAll);
@@ -1051,6 +1060,22 @@ export function createMobileWorld() {
       seenPress = pointer.presses;
       const hit = sheetAt(b, pointer.downU, pointer.downV);
       pressedLeaf = hit >= 0 ? (b.model.mobile.leafOf[hit] ?? -1) : -1;
+    }
+    // A sheet pressed is held: it follows the hand on its wire, and the
+    // arm it hangs from rocks, until it is let go with the speed it has.
+    if (pointer.down && pressedLeaf >= 0) {
+      const perV = 2 * b.view.tan * b.view.distance;
+      const perU = perV * b.view.aspect;
+      const du = pointer.u - pointer.downU;
+      const dv = pointer.v - pointer.downV;
+      grip(b.rig, b.model.mobile, pressedLeaf, du * perU, dv * perV);
+      if (pointer.pushU !== 0 || pointer.pushV !== 0) {
+        pushedAt = performance.now();
+      }
+      pointer.pushU = 0;
+      pointer.pushV = 0;
+    } else if (b.rig.held >= 0) {
+      letGo(b.rig);
     }
     const pu = pointer.pushU;
     const pv = pointer.pushV;

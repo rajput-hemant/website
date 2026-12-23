@@ -1,3 +1,4 @@
+import * as React from "react";
 import type { Elevation } from "@/flavors/equipoise/lib/mobile/elevation";
 import { cn } from "@/flavors/equipoise/lib/utils";
 
@@ -8,9 +9,17 @@ import { cn } from "@/flavors/equipoise/lib/utils";
  */
 export function ElevationDrawing({
   drawing,
+  links,
   className,
 }: {
   drawing: Elevation;
+  /**
+   * Where each element's sheet leads, by element: with it each sheet of
+   * the drawing is a link, so the poster opens a project as the scene's
+   * second tap does. Out of the tab order: the key and checklist beside
+   * it are the keyboard's way in.
+   */
+  links?: readonly string[] | undefined;
   className?: string;
 }) {
   return (
@@ -30,13 +39,23 @@ export function ElevationDrawing({
           strokeWidth={rod.kind === "arm" ? 2.2 : 1.1}
         />
       ))}
-      {drawing.sheets.map((sheet) => (
-        <path
-          key={sheet.element}
-          className={`paint-${sheet.paint}`}
-          d={sheet.d}
-        />
-      ))}
+      {drawing.sheets.map((sheet) => {
+        const paint = <path className={`paint-${sheet.paint}`} d={sheet.d} />;
+        const href = links?.[sheet.element];
+        return href ? (
+          <a
+            key={sheet.element}
+            href={href}
+            tabIndex={-1}
+            data-eq-sheet={sheet.element}
+            className="eq-poster-sheet"
+          >
+            {paint}
+          </a>
+        ) : (
+          <React.Fragment key={sheet.element}>{paint}</React.Fragment>
+        );
+      })}
     </svg>
   );
 }

@@ -12,6 +12,7 @@ import {
 import { specimenPath } from "../mobile/elevation";
 import { FRAME_ASPECT, project } from "../mobile/frame";
 import {
+  distinctShortNames,
   faceBoxes,
   NEAR_EMS,
   restBoxes,
@@ -20,6 +21,7 @@ import {
   sheetBoxes,
   shortNames,
   tagAnchor,
+  wrapName,
   type Tag,
 } from "../mobile/labels";
 import {
@@ -34,6 +36,8 @@ import {
   advance,
   createRig,
   energy,
+  grip,
+  letGo,
   nudge,
   pose,
   snap,
@@ -232,6 +236,60 @@ describe("labels", () => {
     expect(shortNames("")).toEqual([]);
   });
 
+  it("keep only the cuts that still name one project in the set", () => {
+    expect(
+      distinctShortNames(["JioSaavn API", "JioSaavn API (Rust)", "Lipi"])
+    ).toEqual([[], ["JioSaavn (Rust)"], []]);
+    // A cut that is another project's full name is not a cut.
+    expect(distinctShortNames(["JioSaavn", "JioSaavn API"])).toEqual([[], []]);
+    // Names that share nothing keep every cut.
+    expect(distinctShortNames(["example.dev", "Lipi (web)"])).toEqual([
+      ["example"],
+      ["Lipi"],
+    ]);
+  });
+
+  it("wrap a name of two or more words at its most even break", () => {
+    expect(wrapName("JioSaavn API (Rust)")).toBe("JioSaavn\nAPI (Rust)");
+    expect(wrapName("JioSaavn API")).toBe("JioSaavn\nAPI");
+    expect(wrapName("Lipi")).toBe("");
+  });
+
+  it("never let two sheets of the hall read as one project, in either layout", () => {
+    const { sources } = collection(projects);
+    const names = sources.map((s) => s.name.trim());
+    const allowed = distinctShortNames(names);
+    const shown = new Map<number, string[]>();
+    for (const [aspect, em] of [
+      [FRAME_ASPECT, undefined],
+      [1.2, 0.021],
+    ]) {
+      const placed = tags(mobileModel(sources, aspect), em);
+      const seen = new Set<string>();
+      for (const tag of placed) {
+        const full = names[tag.element] ?? "";
+        if (!tag.name) continue;
+        // Its own name (on one line or two), or a cut no other project shares.
+        expect([
+          full,
+          wrapName(full),
+          ...(allowed[tag.element] ?? []),
+        ]).toContain(tag.name);
+        // A cut is never another project's name, nor a word another starts with.
+        const cut = tag.name !== full && tag.name !== wrapName(full);
+        for (const [k, other] of names.entries()) {
+          if (k === tag.element) continue;
+          expect(tag.name).not.toBe(other);
+          if (cut) expect(other.startsWith(`${tag.name} `)).toBe(false);
+        }
+        expect(seen.has(tag.name)).toBe(false);
+        seen.add(tag.name);
+        shown.set(tag.element, [...(shown.get(tag.element) ?? []), tag.name]);
+      }
+    }
+    expect(shown.size).toBe(sources.length);
+  });
+
   it("name every sheet of the hall, phone and wide", () => {
     const { sources } = collection(projects);
     for (const [aspect, em] of [
@@ -286,8 +344,13 @@ describe("labels", () => {
     rects.forEach((r, i) => {
       const t = placed[i];
       if (!t) return;
+      // A name set on two lines is as wide as its longer line.
+      const longest = Math.max(
+        0,
+        ...(t.name ?? "").split("\n").map((line) => line.length)
+      );
       expect(t.w).toBeCloseTo(
-        ((t.figure.length + (t.name ? t.name.length + 1 : 0)) * 0.58 + 0.9) * em
+        ((t.figure.length + (t.name ? longest + 1 : 0)) * 0.58 + 0.9) * em
       );
       expect(r.left).toBeGreaterThanOrEqual(0);
       expect(r.right).toBeLessThanOrEqual(1);
@@ -430,6 +493,42 @@ describe("rig", () => {
     expect(
       Math.abs(Math.sin(worldTurn(still, model.mobile, leaf)))
     ).toBeLessThan(1e-9);
+  });
+
+  it("carries a held sheet with the hand, then lets it swing back to rest", () => {
+    const model = mobileModel(projects);
+    const rig = createRig(model.mobile);
+    const leaf = model.mobile.leafOf[2] ?? -1;
+    pose(rig, model.mobile);
+    const restX = rig.hole[leaf * 3] ?? 0;
+    const restY = rig.hole[leaf * 3 + 1] ?? 0;
+    const restZ = rig.hole[leaf * 3 + 2] ?? 0;
+    const arm = model.mobile.nodes[leaf]?.parent ?? -1;
+    const restPitch = rig.pitch[arm] ?? 0;
+    // Half a second held 0.3 units to the right and 0.2 down.
+    for (let f = 0; f < 30; f++) {
+      grip(rig, model.mobile, leaf, 1.2, 0.2);
+      expect(advance(rig, model.mobile, 1 / 60)).toBe(true);
+    }
+    pose(rig, model.mobile);
+    const heldX = rig.hole[leaf * 3] ?? 0;
+    // Its wire is short: the branch above swings to carry it the rest.
+    expect(heldX - restX).toBeGreaterThan(0.6);
+    expect(heldX - restX).toBeLessThan(1.4);
+    // Its depth barely changes: across the screen stays across.
+    expect(Math.abs((rig.hole[leaf * 3 + 2] ?? 0) - restZ)).toBeLessThan(
+      0.5 * (heldX - restX)
+    );
+    // Down on its end rocks its arm.
+    expect(Math.abs((rig.pitch[arm] ?? 0) - restPitch)).toBeGreaterThan(0.01);
+    expect(Math.abs((rig.hole[leaf * 3 + 1] ?? 0) - restY)).toBeGreaterThan(0);
+    letGo(rig);
+    expect(rig.held).toBe(-1);
+    let t = 0;
+    while (advance(rig, model.mobile, 1 / 60) && t < 20) t += 1 / 60;
+    expect(t).toBeGreaterThan(0.5);
+    expect(t).toBeLessThan(8);
+    expect(energy(rig)).toBe(0);
   });
 
   it("stays finite under a long, wild stir and big frame gaps", () => {

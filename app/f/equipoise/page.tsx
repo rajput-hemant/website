@@ -11,6 +11,7 @@ import {
 import { Chronology } from "@/flavors/equipoise/components/work/chronology";
 import {
   collection,
+  newestMoving,
   plural,
   yearSpan,
 } from "@/flavors/equipoise/lib/collection";
@@ -33,7 +34,14 @@ export async function generateMetadata(): Promise<Metadata> {
  * paper it shares the first leaf with the name.
  */
 const frameWidth =
-  "mx-auto w-full max-w-[min(100%,calc((100svh-8rem)*5/6))] print:max-w-[60%]";
+  "mx-auto w-full max-w-[min(100%,calc((100svh-8rem)*7/10))] print:max-w-[52%]";
+
+/**
+ * Home hangs its own mobile: the same sheets balanced for a tall, narrow
+ * frame (7:10), so the cascade falls in one long spine instead of the
+ * hall's wide spread, with the newest work still moving turned to you.
+ */
+const HOME_ASPECT = 0.7;
 
 /**
  * The mobile on the wall with its label, the chronology straight after,
@@ -49,6 +57,10 @@ export default async function HomePage() {
   ]);
   const c = collection(projects);
   const count = c.elements.length;
+  // Home hangs the same mobile with one sheet turned to you: the newest
+  // still moving, so the front page leads with the latest work.
+  const facing = newestMoving(c);
+  const turned = c.elements[facing];
 
   return (
     <Page>
@@ -94,6 +106,9 @@ export default async function HomePage() {
           <MobileFrame
             sources={c.sources}
             route="home"
+            aspects={[HOME_ASPECT]}
+            facing={facing}
+            links={c.entries.map((entry) => entry.href)}
             className={frameWidth}
           />
           <figcaption className={`${frameWidth} mt-4 text-sm text-soft`}>
@@ -102,6 +117,17 @@ export default async function HomePage() {
             sheet and steel wire, {plural(count, "element")}, each arm balanced
             against what it carries. Colour by status, area by years in the
             collection, shape cut from the name.
+            {turned ? (
+              <>
+                {" "}
+                Turned to face you:{" "}
+                <span className="text-ink">{turned.name}</span>, the newest
+                {turned.status === "active" || turned.status === "maintained"
+                  ? " still moving"
+                  : ""}
+                .
+              </>
+            ) : null}
           </figcaption>
         </figure>
       </Container>
@@ -130,16 +156,16 @@ export default async function HomePage() {
       <Container
         as="section"
         aria-labelledby="key-heading"
-        className="mt-section grid gap-x-12 gap-y-8 lg:grid-cols-12"
+        className="mt-section grid gap-x-12 gap-y-8 lg:grid-cols-12 print:mt-10 print:break-inside-avoid print:grid-cols-12 print:gap-x-6"
       >
-        <div className="lg:col-span-4">
+        <div className="lg:col-span-4 print:col-span-3">
           <p className="label">Key</p>
           <h2 id="key-heading" className="mt-4 text-h2">
             The elements
           </h2>
           <p className="mt-5 max-w-[32ch] text-soft">
             One sheet per project, numbered as it hangs, oldest at the top.{" "}
-            <span data-print="hide">
+            <span data-print="hide" className="eq-live-only hidden fine:inline">
               Point at a name and its sheet turns to face you.
             </span>
           </p>
@@ -149,7 +175,10 @@ export default async function HomePage() {
             </Link>
           </p>
         </div>
-        <ElementKey entries={c.entries} className="lg:col-span-8" />
+        <ElementKey
+          entries={c.entries}
+          className="lg:col-span-8 print:col-span-9 print:break-inside-avoid"
+        />
       </Container>
     </Page>
   );

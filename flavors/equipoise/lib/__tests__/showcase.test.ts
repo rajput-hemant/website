@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import { projects } from "@/content/fallback";
+import type { Project } from "@/lib/data/types";
 
-import { collection } from "../collection";
+import { collection, newestMoving } from "../collection";
 import {
   aloneModel,
   presentFor,
@@ -159,5 +160,27 @@ describe("boards", () => {
     const wide = mobileModel(c.sources, 2.1);
     const shape = (m: typeof tall) => (2 * m.mobile.reach) / m.mobile.depth;
     expect(shape(wide)).toBeGreaterThan(shape(tall) * 1.8);
+  });
+});
+
+describe("the sheet home turns to you", () => {
+  it("is the newest still moving, the later on a tie", () => {
+    const c = collection(projects);
+    const i = newestMoving(c);
+    const el = c.elements[i];
+    expect(el).toBeDefined();
+    expect(["active", "maintained"]).toContain(el?.status);
+    for (const other of c.elements) {
+      if (other.status !== "active" && other.status !== "maintained") continue;
+      expect(other.year ?? 0).toBeLessThanOrEqual(el?.year ?? 0);
+    }
+  });
+  it("falls back to the newest of all, and to none when empty", () => {
+    expect(newestMoving(collection([]))).toBe(-1);
+    const archived: Project["status"] = "archived";
+    const c = collection(projects.map((p) => ({ ...p, status: archived })));
+    const el = c.elements[newestMoving(c)];
+    const newest = Math.max(...c.elements.map((e) => e.year ?? 0));
+    expect(el?.year).toBe(newest);
   });
 });

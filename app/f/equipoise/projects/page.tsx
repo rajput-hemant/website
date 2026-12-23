@@ -55,12 +55,22 @@ export default async function ProjectsPage() {
           aria-label="The mobile"
           className="eq-hall relative lg:sticky lg:top-6 lg:col-span-7 lg:self-start"
         >
-          <MobileFrame sources={c.sources} route="projects" aspects={HALL} />
+          <MobileFrame
+            sources={c.sources}
+            route="projects"
+            aspects={HALL}
+            links={c.entries.map((entry) => entry.href)}
+          />
           <p
             aria-hidden
-            className="pointer-events-none absolute right-4 bottom-3 z-30 caption text-sm text-soft max-lg:hidden"
+            className="eq-live-only pointer-events-none absolute right-4 bottom-3 z-30 caption text-sm text-soft max-lg:hidden"
           >
-            Push a sheet; choose one and it turns to you.
+            <span className="hidden fine:inline">
+              Push a sheet; choose one and it turns to you.
+            </span>
+            <span className="fine:hidden">
+              Swipe to push it; tap a sheet and it turns to you.
+            </span>
           </p>
         </section>
 
@@ -92,12 +102,36 @@ export default async function ProjectsPage() {
                 from its name; turn one and its back is painted darker with its
                 years. Every arm balances what it carries.
               </p>
+              {/*
+                Two hints in one cell, the live scene's and the drawing's:
+                only the one that is true shows, and the cell keeps the
+                taller one's height, so nothing shifts when the scene comes
+                up or steps down.
+              */}
               <p
                 data-print="hide"
-                className="mt-3 max-w-[48ch] text-sm text-soft"
+                className="eq-hint-swap mt-3 grid max-w-[48ch] text-sm text-soft"
               >
-                Point at a sheet, tap one, or focus a name in the checklist, and
-                its label hangs here.
+                <span className="eq-hint-live">
+                  <span className="hidden fine:inline">
+                    Point at a sheet, click one, or focus a name in the
+                    checklist, and its label hangs here.
+                  </span>
+                  <span className="fine:hidden">
+                    Tap a sheet and its label hangs here; tap it again to open
+                    it.
+                  </span>
+                </span>
+                <span className="eq-hint-still">
+                  <span className="hidden fine:inline">
+                    Point at a sheet or a name in the checklist and its label
+                    hangs here; click a sheet to open it.
+                  </span>
+                  <span className="fine:hidden">
+                    Tap a sheet in the drawing, or a name in the checklist, to
+                    open it.
+                  </span>
+                </span>
               </p>
             </div>
             {c.entries.map(({ element, tagline, href }) => (

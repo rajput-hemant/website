@@ -330,6 +330,48 @@ export function shortNames(name: string): string[] {
   return out;
 }
 
+/**
+ * The cuts each of `names` may carry, from {@link shortNames}, keeping only
+ * those that still name one project in the whole set: a cut another name
+ * also yields, or that is another name in full, is dropped from both. So
+ * "JioSaavn API" and "JioSaavn API (Rust)" never both read as "JioSaavn":
+ * the first keeps its full name, the second may be "JioSaavn (Rust)". The
+ * set is the whole collection, not the layout, so a sheet's possible names
+ * are the same in every frame it hangs in.
+ */
+export function distinctShortNames(names: readonly string[]): string[][] {
+  const cuts = names.map(shortNames);
+  const fulls = new Set(names.map((n) => n.trim()));
+  const seen = new Map<string, number>();
+  for (const list of cuts) {
+    for (const cut of list) seen.set(cut, (seen.get(cut) ?? 0) + 1);
+  }
+  return cuts.map((list) =>
+    list.filter((cut) => seen.get(cut) === 1 && !fulls.has(cut))
+  );
+}
+
+/**
+ * A name of two or more words set on two lines (`\n` between them), broken
+ * at the space that keeps the longer line shortest; "" for one word.
+ */
+export function wrapName(name: string): string {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  if (words.length < 2) return "";
+  let best = "";
+  let widest = Number.POSITIVE_INFINITY;
+  for (let k = 1; k < words.length; k++) {
+    const a = words.slice(0, k).join(" ");
+    const b = words.slice(k).join(" ");
+    const w = Math.max(a.length, b.length);
+    if (w < widest) {
+      widest = w;
+      best = `${a}\n${b}`;
+    }
+  }
+  return best;
+}
+
 /** A label sits at most this many ems from its sheet before it needs a leader. */
 export const NEAR_EMS = 1.2;
 /** How far out, in ems, a label with a leader may go. */
@@ -365,12 +407,15 @@ export function placeTags(
   const anchor = { u: 0, v: 0 };
   const start = { u: 0, v: 0 };
   const done = new Map<number, Tag>();
+  const cutsOf = distinctShortNames(elements.map((el) => el.name));
 
   /** Which name a pass sets: the full one, a cut of it (`shortNames`), or none. */
-  type Pass = { name: "full" | 0 | 1 | null; leader: boolean };
+  type Pass = { name: "full" | "wrap" | 0 | 1 | null; leader: boolean };
   const passes: Pass[] = [
     { name: "full", leader: false },
     { name: "full", leader: true },
+    { name: "wrap", leader: false },
+    { name: "wrap", leader: true },
     { name: 0, leader: false },
     { name: 0, leader: true },
     { name: 1, leader: false },
@@ -390,7 +435,9 @@ export function placeTags(
       const name =
         pass.name === null || pass.name === "full"
           ? full
-          : (shortNames(full)[pass.name] ?? "");
+          : pass.name === "wrap"
+            ? wrapName(full)
+            : (cutsOf[el.index]?.[pass.name] ?? "");
       if (pass.name !== null && !name) continue;
       project(
         frame,
@@ -401,9 +448,11 @@ export function placeTags(
       );
       const figure = figureOf(el.index);
       const text = pass.name !== null ? name : null;
-      const chars = figure.length + (text ? text.length + 1 : 0);
+      const lines = text ? text.split("\n") : [];
+      const longest = Math.max(0, ...lines.map((line) => line.length));
+      const chars = figure.length + (text ? longest + 1 : 0);
       const w = (chars * ADVANCE + PAD) * emU;
-      const h = LINE * emV;
+      const h = LINE * Math.max(1, lines.length) * emV;
       const midV = (own.top + own.bottom) / 2;
       const midU = (own.left + own.right) / 2;
       const reaches = pass.leader

@@ -54,6 +54,28 @@ export function collection(projects: readonly Project[]): Collection {
   };
 }
 
+/**
+ * The element home turns to face you: the newest of those still moving
+ * (active or maintained), or the newest of all when none is; on a tie in
+ * year, the later in the catalogue. -1 for an empty collection.
+ */
+export function newestMoving(c: Pick<Collection, "elements">): number {
+  const moving = c.elements.filter(
+    (el) => el.status === "active" || el.status === "maintained"
+  );
+  const pool = moving.length > 0 ? moving : c.elements;
+  let best = -1;
+  let bestYear = Number.NEGATIVE_INFINITY;
+  for (const el of pool) {
+    const year = el.year ?? Number.NEGATIVE_INFINITY;
+    if (best < 0 || year >= bestYear) {
+      best = el.index;
+      bestYear = year;
+    }
+  }
+  return best;
+}
+
 /** "2022 to 2025", "2024", or "undated". */
 export function yearSpan(c: Pick<Collection, "first" | "last">): string {
   if (c.first === null || c.last === null) return "undated";

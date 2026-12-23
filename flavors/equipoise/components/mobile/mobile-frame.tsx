@@ -35,6 +35,7 @@ export function MobileFrame({
   facing = -1,
   route,
   aspects = [FRAME_ASPECT],
+  links,
   className,
 }: {
   sources: readonly ElementSource[];
@@ -43,6 +44,8 @@ export function MobileFrame({
   route: string;
   /** Frame shapes, width over height: one, or phone then wide. */
   aspects?: readonly number[];
+  /** Each element's page, by element: the poster's sheets become links. */
+  links?: readonly string[] | undefined;
   className?: string;
 }) {
   const shapes = aspects.slice(0, 2);
@@ -61,7 +64,8 @@ export function MobileFrame({
       data-scene-slot
       data-scene-route={route}
       data-scene-board={encodeBoard(sources, facing, {
-        aspects: multi ? shapes : [],
+        // The scene hangs FRAME_ASPECT unless told otherwise.
+        aspects: multi || first !== FRAME_ASPECT ? shapes : [],
       })}
       data-layouts={multi ? "" : undefined}
       style={cssVars({
@@ -81,7 +85,7 @@ export function MobileFrame({
             data-eq-view={multi ? k : undefined}
             className="absolute inset-0"
           >
-            <ElevationDrawing drawing={layout.picture} />
+            <ElevationDrawing drawing={layout.picture} links={links} />
           </div>
         ))}
       </div>

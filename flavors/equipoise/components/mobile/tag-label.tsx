@@ -1,4 +1,4 @@
-import type * as React from "react";
+import * as React from "react";
 import { elementItem } from "@/flavors/equipoise/lib/mobile/board";
 import type { Tag } from "@/flavors/equipoise/lib/mobile/labels";
 import { cn, type CssVars } from "@/flavors/equipoise/lib/utils";
@@ -80,7 +80,21 @@ export function TagLabel({
       {children ?? (
         <>
           <span className="font-medium">{tag.figure}</span>
-          {tag.name ? <span className="caption"> {tag.name}</span> : null}
+          {tag.name ? (
+            <span className="caption">
+              {" "}
+              {tag.name.split("\n").map((line, i) =>
+                i === 0 ? (
+                  line
+                ) : (
+                  <React.Fragment key={i}>
+                    <br />
+                    {line}
+                  </React.Fragment>
+                )
+              )}
+            </span>
+          ) : null}
         </>
       )}
       <Leader tag={tag} aspect={aspect} />
