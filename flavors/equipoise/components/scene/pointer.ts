@@ -1,3 +1,4 @@
+import { kick } from "@/lib/scene/clock";
 import { input } from "@/lib/scene/store";
 
 type PointerState = {
@@ -62,11 +63,16 @@ export const pointer: PointerState = {
 /** Past this many px a press is a push, and the click it ends in is not a choice. */
 const PUSH_SLOP = 6;
 
-/** Wakes the shared clock, which sleeps unless something moved lately. */
+/**
+ * Wakes the shared clock, which sleeps unless something moved lately. The
+ * kick covers what no window pointer event announces, such as the pointer
+ * leaving the window straight from the frame.
+ */
 function wake() {
   const now = performance.now();
   pointer.movedAt = now;
   input.movedAt = now;
+  kick();
 }
 
 export function bindPointer(host: HTMLElement): () => void {
