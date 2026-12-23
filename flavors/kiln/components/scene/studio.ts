@@ -27,6 +27,7 @@ import {
   type PerspectiveCamera,
 } from "three";
 
+import { COAST_DRAG } from "./turn";
 import {
   capMaterial,
   lightMaterial,
@@ -53,7 +54,7 @@ const WHEEL = 1.9;
 /** The angle a pot comes to rest at, so the drips face the window. */
 const REST = -0.35;
 /** How fast a flung pot slows, per second, and below what speed it stops. */
-const DRAG = 3.2;
+const DRAG = COAST_DRAG;
 const STOP = 0.002;
 /** A pot set down on the shelf arrives turned this far from its rest, then comes round. */
 const PRESENT_FROM = 2.3;

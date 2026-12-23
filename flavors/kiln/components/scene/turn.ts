@@ -5,6 +5,32 @@ import type { Turn } from "./studio";
 /** The pointer's turn of the pot, written by `bindTurn` and read each frame. */
 export const turn: Turn = { delta: 0, dragging: false, fling: 0 };
 
+/** How fast a coasting pot slows, per second (the studio's drag). */
+export const COAST_DRAG = 3.2;
+
+/**
+ * Turns the pot by `radians` from the keyboard: a glide that coasts that
+ * far and stops, or with motion off a step.
+ */
+export function turnBy(radians: number, glide: boolean) {
+  if (glide) turn.fling = radians * COAST_DRAG;
+  else turn.delta += radians;
+  kick();
+}
+
+const spinListeners = new Set<(held: boolean) => void>();
+
+/**
+ * Called with true as a hand takes hold of the pot and starts to turn it,
+ * and with false as it lets go.
+ */
+export function onSpin(listener: (held: boolean) => void) {
+  spinListeners.add(listener);
+  return () => {
+    spinListeners.delete(listener);
+  };
+}
+
 /** A release later than this after the last move is a hold, not a fling. */
 const HELD_MS = 80;
 /** The fastest a fling spins the pot, radians a second. */
@@ -34,6 +60,11 @@ export function bindTurn(host: HTMLElement) {
   };
   const move = (e: PointerEvent) => {
     if (!start || e.pointerId !== start.id) return;
+    // Nothing held: a release we did not hear ends the turn here.
+    if (e.buttons === 0) {
+      up(e);
+      return;
+    }
     const dx = e.clientX - start.x;
     const dy = e.clientY - start.y;
     if (!turn.dragging) {
@@ -45,6 +76,7 @@ export function bindTurn(host: HTMLElement) {
       turn.dragging = true;
       host.setPointerCapture(e.pointerId);
       host.dataset.turning = "";
+      for (const listener of spinListeners) listener(true);
     }
     const width = host.clientWidth || 1;
     const step = ((e.clientX - lastX) / width) * Math.PI * 1.4;
@@ -55,7 +87,7 @@ export function bindTurn(host: HTMLElement) {
     lastT = e.timeStamp;
     kick();
   };
-  const up = (e: PointerEvent) => {
+  function up(e: PointerEvent) {
     if (start && e.pointerId !== start.id) return;
     start = null;
     if (turn.dragging) {
@@ -64,21 +96,31 @@ export function bindTurn(host: HTMLElement) {
       turn.dragging = false;
       delete host.dataset.turning;
       kick();
+      for (const listener of spinListeners) listener(false);
     }
-  };
+  }
+  const noDrag = (e: Event) => e.preventDefault();
 
   host.addEventListener("pointerdown", down);
   host.addEventListener("pointermove", move);
-  host.addEventListener("pointerup", up);
-  host.addEventListener("pointercancel", up);
+  // On the window, so a press released off the stage still ends the turn.
+  addEventListener("pointerup", up);
+  addEventListener("pointercancel", up);
   // Capture can be lost without a pointerup (the host leaves the page).
   host.addEventListener("lostpointercapture", up);
+  host.addEventListener("dragstart", noDrag);
+  host.style.userSelect = "none";
   return () => {
     host.removeEventListener("pointerdown", down);
     host.removeEventListener("pointermove", move);
-    host.removeEventListener("pointerup", up);
-    host.removeEventListener("pointercancel", up);
+    removeEventListener("pointerup", up);
+    removeEventListener("pointercancel", up);
     host.removeEventListener("lostpointercapture", up);
+    host.removeEventListener("dragstart", noDrag);
+    host.style.userSelect = "";
+    if (turn.dragging) {
+      for (const listener of spinListeners) listener(false);
+    }
     turn.dragging = false;
     turn.delta = 0;
     turn.fling = 0;
