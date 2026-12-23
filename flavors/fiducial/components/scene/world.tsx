@@ -1,4 +1,5 @@
 import * as React from "react";
+import { isBending, onBending } from "@/flavors/fiducial/lib/chamber/bend";
 import { isReconBoard } from "@/flavors/fiducial/lib/chamber/model";
 import { useFrame } from "@react-three/fiber";
 import { PerspectiveCamera, type Group } from "three";
@@ -51,6 +52,10 @@ function Drawn({ create }: { create: () => Drawable }) {
  */
 export function World() {
   const recon = useStore(sceneStore, (s) => isReconBoard(s.board));
+  // A bend restepping the tracks is the gesture's cost, a short burst: the
+  // sampler is held through it and starts afresh once the field relaxes,
+  // so a weak GPU is judged on the plate, not on the bend.
+  const bending = React.useSyncExternalStore(onBending, isBending, () => false);
   return (
     <>
       {recon ? (
@@ -58,7 +63,7 @@ export function World() {
       ) : (
         <Drawn key="plate" create={createChamberWorld} />
       )}
-      <SceneMonitor />
+      <SceneMonitor paused={bending} />
     </>
   );
 }

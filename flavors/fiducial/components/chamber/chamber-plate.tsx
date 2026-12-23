@@ -12,6 +12,7 @@ import {
 } from "@/flavors/fiducial/lib/chamber/model";
 import { cn, cssVars } from "@/flavors/fiducial/lib/utils";
 
+import { PlateBend } from "./plate-bend";
 import { PlateDrawing } from "./plate-drawing";
 import { PlateHover } from "./plate-hover";
 
@@ -192,6 +193,7 @@ export function ChamberPlate({
       </div>
       <LazySceneLoader route={route} />
       <PlateHover />
+      <PlateBend />
       <div aria-hidden className="pointer-events-none absolute inset-0 z-20">
         <Marks drawing={wideDrawing} focus={focus} className="max-md:hidden" />
         <Marks drawing={tallDrawing} focus={focus} className="md:hidden" />

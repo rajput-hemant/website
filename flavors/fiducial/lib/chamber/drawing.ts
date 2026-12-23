@@ -6,6 +6,7 @@ import {
   POINTS,
   restField,
   ROW_FLOATS,
+  type Field,
   type TrackKind,
   type TrackSpec,
 } from "./tracks";
@@ -14,6 +15,8 @@ type Pt = [number, number];
 
 export type DrawnTrack = {
   d: string;
+  /** The track's row in the model, so a bent field can redraw it. */
+  row: number;
   kind: TrackKind;
   event: number;
   /** Mean depth, -1 (back glass) to 1 (front glass): far tracks are paler. */
@@ -324,6 +327,7 @@ export function drawChamber(model: ChamberModel): Drawing {
     }
     tracks.push({
       d: pathOf(simplify(pts, 0.3)),
+      row,
       kind: spec.kind,
       event: spec.event,
       depth: n ? depth / n / Math.max(Math.abs(frame.back), 1e-3) : 0,
@@ -342,6 +346,43 @@ export function drawChamber(model: ChamberModel): Drawing {
     window: windowPath(frame),
     glow: { cx: c[0], cy: c[1], rx: w.hx * scale, ry: w.hy * scale },
   };
+}
+
+/**
+ * Every bending track stepped again in `field` (the pointer's bend) and
+ * drawn as the still draws it: the same stepping, projection and
+ * simplification as `drawChamber`, so with a rest field it gives the same
+ * paths. Writes each row's path into `out` (empty for a fiducial cross,
+ * which never bends, or a track too short to draw); `buffer` is reused.
+ */
+export function stepPaths(
+  model: ChamberModel,
+  field: Field,
+  buffer: Float32Array,
+  out: string[]
+): void {
+  const { frame } = model;
+  const at: Pt = [0, 0];
+  model.tracks.forEach((spec, row) => {
+    const n = integrate(spec, field, model.bounds, buffer, row);
+    if (spec.kind === "fiducial" || n < 2) {
+      out[row] = "";
+      return;
+    }
+    const base = row * ROW_FLOATS;
+    const pts: Pt[] = [];
+    for (let i = 0; i < n; i++) {
+      project(
+        frame,
+        buffer[base + i * 4] ?? 0,
+        buffer[base + i * 4 + 1] ?? 0,
+        buffer[base + i * 4 + 2] ?? 0,
+        at
+      );
+      pts.push([at[0], at[1]]);
+    }
+    out[row] = pathOf(simplify(pts, 0.3));
+  });
 }
 
 /**

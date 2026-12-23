@@ -46,6 +46,7 @@ export function PlateDrawing({
     <svg
       viewBox={`0 0 ${width} ${height}`}
       preserveAspectRatio="xMidYMid slice"
+      data-plate-drawing={width > height ? "wide" : "tall"}
       className={cn("block size-full", className)}
       aria-hidden
       focusable="false"
@@ -85,6 +86,7 @@ export function PlateDrawing({
                     : "0.85"
                   : depthOpacity(t.depth)
               }
+              data-row={t.row}
               data-event={t.event >= 0 ? t.event : undefined}
               data-focus={focus >= 0 && t.event === focus ? "" : undefined}
             />

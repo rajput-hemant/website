@@ -1,4 +1,10 @@
 import {
+  bendEnergy,
+  bendGain,
+  bendMoved,
+  setBending,
+} from "@/flavors/fiducial/lib/chamber/bend";
+import {
   frameFor,
   plateToChamber,
   type Frame,
@@ -43,12 +49,8 @@ import { probe } from "./pointer";
 
 /** How far the camera slides with the pointer, chamber units. */
 const DRIFT = 0.22;
-/** How fast the camera follows, per second, and how fast a bend fades. */
+/** How fast the camera follows, per second. */
 const FOLLOW = 4.5;
-const RELAX = 1.6;
-/** Bend from a passing pointer (tightens) and a held button (loosens). */
-const TIGHTEN = 1.7;
-const LOOSEN = -0.6;
 /** Depth of the chamber body's front edge, in front of the front glass. */
 const BODY_Z = 0.72;
 
@@ -347,6 +349,7 @@ export function createChamberWorld() {
   let bentGain = 0;
   let bentX = 0;
   let bentY = 0;
+  const bentLast = { gain: 0, x: 0, y: 0 };
   const cam = { x: 0, y: 0 };
   /** Frames drawn since attach: the idle clock is measured by it. */
   let frames = 0;
@@ -511,6 +514,8 @@ export function createChamberWorld() {
     hovered = -1;
     energy = 0;
     field.gain = 0;
+    bentGain = 0;
+    setBending(false);
     cam.x = 0;
     cam.y = 0;
     frames = 0;
@@ -591,26 +596,29 @@ export function createChamberWorld() {
     }
 
     // Travel pumps the bend; it fades on its own, and the tracks relax.
-    if (live && probe.travel > 0)
-      energy = Math.min(1, energy + probe.travel * 4.5);
+    energy = bendEnergy(energy, live ? probe.travel : 0, t);
     probe.travel = 0;
-    energy *= Math.exp(-t * RELAX);
-    if (energy < 0.003) energy = 0;
     if (probe.inside) {
       plateToChamber(f, probe.u, probe.v, at);
       field.px = at[0];
       field.py = at[1];
     }
-    field.gain = energy * (probe.pressed ? LOOSEN : TIGHTEN);
-    if (
-      field.gain !== bentGain ||
-      (field.gain !== 0 && (field.px !== bentX || field.py !== bentY))
-    ) {
+    field.gain = bendGain(energy, probe.pressed);
+    // The tracks are stepped again only when the bend has moved enough to
+    // show, which halves the work of a slow sweep; the last restep, at
+    // rest, is always made.
+    bentLast.gain = bentGain;
+    bentLast.x = bentX;
+    bentLast.y = bentY;
+    if (bendMoved(field.gain, field.px, field.py, bentLast)) {
       bentGain = field.gain;
       bentX = field.px;
       bentY = field.py;
       step(b, false);
     }
+    // While bent, the scene's frame-rate sampler is held (world.tsx): a
+    // restep frame is the gesture's cost, not the device's pace.
+    setBending(energy > 0);
     settle(energy > 0 || drifting);
   }
 
