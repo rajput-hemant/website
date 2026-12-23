@@ -262,7 +262,9 @@
     display: none;
   }
 
-  :root[data-eb-still][data-motion="on"] .eb-still-note {
+  :root[data-eb-still][data-motion="on"]
+    .eb-stage:not(:has([data-scene-live]))
+    .eb-still-note {
     display: block;
     position: absolute;
     z-index: 40;

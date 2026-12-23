@@ -172,7 +172,7 @@ test.describe("Ebru: the rack, the fan and the recipe", () => {
     page,
   }) => {
     await gotoSettled(page, "/about");
-    const dish = page.locator("#pots .eb-dish");
+    const dish = page.locator(".eb-pots-dish .eb-dish");
     await expect(dish).toHaveAttribute("data-dish-live", "");
     const inks = dish.locator("[data-dish-inks] path");
     const before = await inks.count();
