@@ -396,7 +396,7 @@ test.describe("Ringdown plates and the instrument", () => {
     await expect(marked(page)).toHaveCount(0);
 
     // The index is parameter space: a plate in the list lights its point
-    // on the plot, and nothing on the instrument is marked by it.
+    // on the plot, and the instrument's caption names the plate it draws.
     const second = page
       .locator("[data-project-list] [data-project-link]")
       .nth(1);
@@ -410,7 +410,12 @@ test.describe("Ringdown plates and the instrument", () => {
       "data-hover",
       ""
     );
-    await expect(marked(page)).toHaveCount(0);
+    // The instrument stands beside the plot from 64rem only.
+    if (!isMobile) {
+      await expect(
+        visible(page.locator(".rd-on-table[data-hover]"))
+      ).toContainText(name);
+    }
 
     await second.click();
     await page.waitForURL(/\/projects\/[^/]+$/);

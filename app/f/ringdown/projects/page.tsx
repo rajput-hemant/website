@@ -61,7 +61,7 @@ export default async function ProjectsPage() {
   const swings = c.figures.reduce((n, f) => n + f.swings, 0);
   const first = c.figures[0];
   return (
-    <Page>
+    <Page className="rd-index">
       <FigureDefs figures={c.figures} dial={count > 0 ? 0 : -1} />
       <header className="rd-index-head">
         <p className="label">
@@ -82,7 +82,24 @@ export default async function ProjectsPage() {
           <h2 id="space-heading" className="sr-only">
             The plates in parameter space
           </h2>
-          <SpaceConsole sources={c.sources} className="rd-space-main" />
+          <div className="rd-space-main">
+            <div data-print="hide">
+              <SpaceConsole sources={c.sources} />
+            </div>
+            <section aria-labelledby="reading-heading" className="rd-key">
+              <h3 id="reading-heading" className="label">
+                Key to the plot
+              </h3>
+              <dl className="rd-key-list">
+                {READING.map((row) => (
+                  <div key={row.term} className="print-keep">
+                    <dt>{row.term}</dt>
+                    <dd>{row.reading}</dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+          </div>
           <div className="rd-space-side" data-print="hide">
             <Instrument
               sources={c.sources}
@@ -112,7 +129,7 @@ export default async function ProjectsPage() {
           <h2 id="plates-heading" className="text-h2">
             The plates, in catalogue order
           </h2>
-          <p className="text-sm text-soft">
+          <p className="text-sm text-soft" data-print="hide">
             Point at a plate to light its point and draw it on the instrument.
           </p>
         </div>
@@ -153,20 +170,6 @@ export default async function ProjectsPage() {
             );
           }}
         />
-      </section>
-
-      <section aria-labelledby="reading-heading" className="rd-key">
-        <h2 id="reading-heading" className="label">
-          Key to the plot
-        </h2>
-        <dl className="rd-key-list">
-          {READING.map((row) => (
-            <div key={row.term} className="print-keep">
-              <dt>{row.term}</dt>
-              <dd>{row.reading}</dd>
-            </div>
-          ))}
-        </dl>
       </section>
     </Page>
   );

@@ -4,6 +4,7 @@ import { Page } from "@/flavors/ringdown/components/site/page";
 import { ExternalLink } from "@/flavors/ringdown/components/ui/external-link";
 import { linkClass } from "@/flavors/ringdown/components/ui/link-class";
 import { RichText } from "@/flavors/ringdown/components/ui/rich-text";
+import { RoleTrace } from "@/flavors/ringdown/components/work/role-trace";
 import { Weights } from "@/flavors/ringdown/components/work/weights";
 import { roman } from "@/flavors/ringdown/lib/harmonograph/figure";
 
@@ -84,6 +85,12 @@ export default async function WorkPage() {
                   {role.company}
                 </h2>
                 <p className="rd-spec-title">{role.title}</p>
+                <RoleTrace
+                  role={role}
+                  index={i}
+                  numeral={roman(i + 1)}
+                  today={today}
+                />
                 <dl className="rd-spec-table">
                   <div>
                     <dt className="label">Length</dt>

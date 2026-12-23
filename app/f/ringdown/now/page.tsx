@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { BenchCard } from "@/flavors/ringdown/components/now/bench-card";
 import { Page } from "@/flavors/ringdown/components/site/page";
 import { linkClass } from "@/flavors/ringdown/components/ui/link-class";
 import { pad2 } from "@/flavors/ringdown/lib/collection";
@@ -83,24 +84,11 @@ export default async function NowPage() {
         </header>
 
         <section aria-labelledby="hand-heading" className="rd-bench">
-          <figure className="rd-bench-card">
-            <span className="rd-sheet relative block aspect-square">
-              <svg
-                viewBox="-116 -116 232 232"
-                aria-hidden
-                focusable="false"
-                className="rd-bench-figure absolute inset-[7%] block size-[86%]"
-              >
-                <path d={figurePath(trace(bench))} className="rd-ink" />
-              </svg>
-              <span aria-hidden className="rd-plate-number">
-                In hand
-              </span>
-            </span>
-            <figcaption className="mt-3 label">
-              The card on the table · {formatDate(now.updatedAt)}
-            </figcaption>
-          </figure>
+          <BenchCard
+            d={figurePath(trace(bench))}
+            swings={bench.swings}
+            date={formatDate(now.updatedAt)}
+          />
           <div className="rd-bench-notes">
             <h2 id="hand-heading" className="rd-now-h2">
               In hand

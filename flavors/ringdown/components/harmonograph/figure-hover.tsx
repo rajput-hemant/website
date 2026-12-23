@@ -1,8 +1,15 @@
 "use client";
 
 import * as React from "react";
-import { itemFigure } from "@/flavors/ringdown/lib/harmonograph/board";
-import { setPageHover } from "@/flavors/ringdown/lib/harmonograph/hover";
+import {
+  figureItem,
+  itemFigure,
+} from "@/flavors/ringdown/lib/harmonograph/board";
+import {
+  onPageHover,
+  pageHover,
+  setPageHover,
+} from "@/flavors/ringdown/lib/harmonograph/hover";
 
 const PLATE = ".rd-plate-link[data-scene-item]";
 
@@ -10,40 +17,45 @@ const plateOf = (target: EventTarget | null) =>
   target instanceof Element ? target.closest<HTMLElement>(PLATE) : null;
 
 /**
- * Marks the instrument's marks for the plate under the pointer or the
- * keyboard (`data-hover`): its figure on the card and its line in the
- * caption, and tells the live scene which figure to draw. It is the page's
- * own state: it holds with motion off, without WebGL and while the scene
- * sleeps, and it is cleared when the page goes.
+ * Marks the instrument's marks for the figure the page points at
+ * (`data-hover`): its figure on the card and its line in the caption. A
+ * plate under the pointer or the keyboard sets it here; the projects
+ * index's rows set it through the same page state, so the caption always
+ * names the plate being drawn. It is the page's own state: it holds with
+ * motion off, without WebGL and while the scene sleeps, and it is cleared
+ * when the page goes.
  */
 export function FigureHover() {
   React.useEffect(() => {
     let marked: Element[] = [];
-    let current: string | null = null;
-    const mark = (id: string | null) => {
-      if (id === current) return;
-      current = id;
+    let current = -1;
+    const mark = () => {
+      const index = pageHover();
+      if (index === current) return;
+      current = index;
       for (const el of marked) el.removeAttribute("data-hover");
-      marked = id
-        ? [
-            ...document.querySelectorAll(
-              `.rd-mark[data-scene-item="${CSS.escape(id)}"]`
-            ),
-          ]
-        : [];
+      marked =
+        index >= 0
+          ? [
+              ...document.querySelectorAll(
+                `.rd-mark[data-scene-item="${CSS.escape(figureItem(index))}"]`
+              ),
+            ]
+          : [];
       for (const el of marked) el.setAttribute("data-hover", "");
-      setPageHover(itemFigure(id));
     };
+    const stop = onPageHover(mark);
+    mark();
     const over = (e: Event) => {
       const id = plateOf(e.target)?.dataset.sceneItem;
-      if (id) mark(id);
+      if (id) setPageHover(itemFigure(id));
     };
     const out = (e: PointerEvent | FocusEvent) => {
       const plate = plateOf(e.target);
       if (!plate) return;
       if (e.relatedTarget instanceof Node && plate.contains(e.relatedTarget))
         return;
-      mark(null);
+      setPageHover(-1);
     };
     document.addEventListener("pointerover", over);
     document.addEventListener("focusin", over);
@@ -54,7 +66,9 @@ export function FigureHover() {
       document.removeEventListener("focusin", over);
       document.removeEventListener("pointerout", out);
       document.removeEventListener("focusout", out);
-      mark(null);
+      stop();
+      setPageHover(-1);
+      for (const el of marked) el.removeAttribute("data-hover");
     };
   }, []);
   return null;
