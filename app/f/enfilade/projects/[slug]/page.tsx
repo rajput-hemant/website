@@ -2,10 +2,12 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { RoomPlate } from "@/flavors/enfilade/components/plates/room-plate";
 import { buttonClass } from "@/flavors/enfilade/components/primitives/button";
 import { RichText } from "@/flavors/enfilade/components/primitives/rich-text";
 import {
   GuideMap,
+  GuideStrip,
   type GuideStop,
 } from "@/flavors/enfilade/components/room/guide-map";
 import { LazyGuideDriver } from "@/flavors/enfilade/components/room/lazy-guide-driver";
@@ -40,14 +42,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 const wallClass =
-  "relative flex scroll-mt-[44svh] flex-col justify-center outline-none max-lg:py-16 lg:min-h-[88svh] lg:scroll-mt-0";
+  "wall-stop relative flex scroll-mt-[calc(40svh+3.5rem)] flex-col justify-center outline-none max-lg:py-14 lg:min-h-[62svh] lg:scroll-mt-0 lg:py-16";
 
 /**
  * One room, one work. The work stands on its plinth and the visitor walks
  * round it: numbered guide stops on the floor are the entry's parts (the
  * label, each part of the essay, the materials), and reaching a stop's
  * wall text moves the eye to that stop. The plan in the corner shows the
- * stops and where you stand; tap a stop, or drag across the plan, to walk.
+ * stops and where you stand; tap a stop, drag the room or drag across the
+ * plan to walk.
  */
 export default async function ProjectPage({ params }: Props) {
   const { slug } = await params;
@@ -82,36 +85,50 @@ export default async function ProjectPage({ params }: Props) {
   return (
     <Page>
       <article aria-labelledby="entry-heading" className="relative">
-        {/* The room, behind the wall texts on a wide screen. */}
-        <div
-          data-print="hide"
-          className="sticky top-0 -mb-[100svh] hidden h-svh lg:block"
-        >
-          <Stage
-            route="project"
-            plan={plan}
-            poster={
-              <OrbitPlates
-                n={n}
-                side={side}
-                angles={angles}
-                works={works}
-                prefix="stage"
-                lean={0.95}
-              />
-            }
-          />
+        {/*
+          The room, behind the wall texts on a wide screen. It is held
+          inside the entry (sticky within a box the entry's size), so it
+          leaves with the last stop and never stands over the doorways.
+          Take hold of it and drag sideways to walk round the work.
+        */}
+        <div data-print="hide" className="absolute inset-0 hidden lg:block">
           <div
-            aria-hidden
-            className="pointer-events-none absolute inset-0 bg-[linear-gradient(90deg,var(--color-ground)_0%,color-mix(in_srgb,var(--color-ground)_86%,transparent)_34%,transparent_56%)]"
-          />
+            id="orbit-room"
+            className="sticky top-0 h-svh select-none data-orbit-dragging:cursor-grabbing data-orbit-ready:cursor-grab"
+          >
+            <Stage
+              route="project"
+              plan={plan}
+              poster={
+                <OrbitPlates
+                  n={n}
+                  side={side}
+                  angles={angles}
+                  works={works}
+                  prefix="stage"
+                  lean={0.95}
+                />
+              }
+            />
+            <div
+              aria-hidden
+              className="pointer-events-none absolute inset-0 bg-[linear-gradient(90deg,var(--color-ground)_0%,color-mix(in_srgb,var(--color-ground)_86%,transparent)_34%,transparent_56%)]"
+            />
+          </div>
         </div>
-        {/* On a phone the room is a band at the top, its plan in the corner. */}
+        {/*
+          On a phone the room is a band at the top, a sideways drag walks
+          round the work, and the stops run in a strip under it.
+        */}
         <div
           data-print="hide"
-          className="sticky top-0 z-[5] h-[40svh] border-b border-line bg-sunk lg:hidden"
+          className="sticky top-0 z-[5] flex h-[calc(40svh+3.5rem)] flex-col border-b border-line bg-sunk lg:hidden"
         >
-          <div aria-hidden className="absolute inset-0 overflow-hidden">
+          <div
+            id="orbit-band"
+            aria-hidden
+            className="relative min-h-0 flex-1 overflow-hidden"
+          >
             <OrbitPlates
               n={n}
               side={side}
@@ -126,21 +143,42 @@ export default async function ProjectPage({ params }: Props) {
           </div>
           <nav
             aria-label="Guide stops in this room"
-            className="absolute right-2 bottom-2 w-[13rem] bg-raise/90 p-2 shadow-lift ring-1 ring-line backdrop-blur-sm"
+            className="h-14 shrink-0 border-t border-line bg-raise px-gutter py-1.5"
           >
-            <GuideMap stops={stops} angles={angles} side={side} compact>
+            <GuideStrip stops={stops}>
               <LazyGuideDriver
                 stops={stops}
                 angles={angles}
                 side={side}
                 compact
+                room="orbit-band"
               />
-            </GuideMap>
+            </GuideStrip>
           </nav>
         </div>
 
-        <div className="mx-auto w-full max-w-[100rem] px-gutter max-lg:pb-16">
-          <div className="max-w-[34rem]">
+        {/* On paper, the room as drawn from the first stop heads the entry. */}
+        <figure data-print="show" aria-hidden className="print-plate hidden">
+          <RoomPlate
+            id="paper"
+            station={{
+              kind: "orbit",
+              n,
+              side,
+              angle: angles[0] ?? 0,
+              lean: 0,
+            }}
+            works={works}
+            focus={n}
+            width={1600}
+            height={720}
+            className="block h-auto w-full"
+          />
+        </figure>
+
+        {/* Only the wall texts take the pointer; the room beside them takes a drag. */}
+        <div className="relative mx-auto w-full max-w-[100rem] px-gutter max-lg:pb-16 lg:pointer-events-none">
+          <div className="max-w-[36rem] lg:pointer-events-auto">
             <section
               id="the-work"
               tabIndex={-1}
@@ -195,8 +233,8 @@ export default async function ProjectPage({ params }: Props) {
                 </div>
               ) : null}
               <p className="mt-10 text-sm text-soft max-lg:hidden">
-                Read on to walk round the work: each part of the entry is a stop
-                on the floor.
+                Read on, or take hold of the room and drag, to walk round the
+                work: each part of the entry is a stop on the floor.
               </p>
             </section>
 
@@ -273,7 +311,7 @@ export default async function ProjectPage({ params }: Props) {
             </section>
 
             {project.image ? (
-              <figure className="m-0 pb-16">
+              <figure className="relative m-0 pb-16">
                 <Image
                   src={project.image.url}
                   alt={project.image.alt}
@@ -308,7 +346,12 @@ export default async function ProjectPage({ params }: Props) {
               <span>Floor plan</span>
             </p>
             <GuideMap stops={stops} angles={angles} side={side}>
-              <LazyGuideDriver stops={stops} angles={angles} side={side} />
+              <LazyGuideDriver
+                stops={stops}
+                angles={angles}
+                side={side}
+                room="orbit-room"
+              />
             </GuideMap>
           </nav>
         </div>
@@ -316,7 +359,7 @@ export default async function ProjectPage({ params }: Props) {
 
       <nav
         aria-label="The rooms either side"
-        className="mx-auto mt-16 grid w-full max-w-[100rem] gap-4 px-gutter pb-8 sm:grid-cols-2"
+        className="relative mx-auto mt-16 grid w-full max-w-[100rem] gap-4 px-gutter pb-8 sm:grid-cols-2"
       >
         {[prev, next].map((neighbour, i) =>
           neighbour ? (
@@ -324,7 +367,7 @@ export default async function ProjectPage({ params }: Props) {
               key={neighbour.slug}
               href={`/projects/${neighbour.slug}`}
               className={cn(
-                "doorway group relative grid min-h-56 content-end gap-1 overflow-hidden border border-line-strong p-6 pt-16 transition-colors duration-(--duration-ui) fine:hover:border-patina",
+                "doorway group relative grid min-h-56 content-end gap-1 overflow-hidden border border-line-strong bg-ground p-6 pt-16 transition-colors duration-(--duration-ui) fine:hover:border-patina",
                 i === 1 && "sm:text-right"
               )}
             >
@@ -343,7 +386,7 @@ export default async function ProjectPage({ params }: Props) {
               key={i === 0 ? "door" : "end"}
               href="/projects"
               className={cn(
-                "doorway group relative grid min-h-56 content-end gap-1 border border-dashed border-line-strong p-6 pt-16 text-soft fine:hover:text-ink",
+                "doorway group relative grid min-h-56 content-end gap-1 border border-dashed border-line-strong bg-ground p-6 pt-16 text-soft fine:hover:text-ink",
                 i === 1 && "sm:text-right"
               )}
             >

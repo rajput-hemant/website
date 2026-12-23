@@ -23,25 +23,33 @@ import type { GuideStop } from "./guide-map";
 
 /**
  * Walks the visitor round the work. Reading a stop's wall text (its section
- * crossing the upper third of the screen) moves the eye to that stop; a
- * stop on the plan scrolls to its text; dragging across the plan, or the
- * range under it, walks freely round the arc. Everything it changes is the
- * orbit store, the marker's position and the stops' `data-current`.
+ * crossing the activation line) moves the eye to that stop; a stop on the
+ * plan scrolls to its text; dragging the room itself, across the plan, or
+ * the range under it walks freely round the arc. Everything it changes is
+ * the orbit store, the marker's position and the stops' `data-current`.
+ *
+ * A page carries two guides, the wide screen's plan and the phone's strip;
+ * only the one on screen drives, so the two never pull the eye apart.
  */
 export function GuideDriver({
   stops,
   angles,
   side,
   compact = false,
+  room,
 }: {
   stops: readonly GuideStop[];
   angles: readonly number[];
   side: Side;
-  /** The phone's plan: the range keeps its label for assistive tech only. */
+  /** The phone's strip: the range keeps its label for assistive tech only. */
   compact?: boolean;
+  /** The id of the room this guide walks, so a drag across it orbits too. */
+  room?: string | undefined;
 }) {
   const ids = React.useMemo(() => stops.map((stop) => stop.id), [stops]);
-  const { index } = useSectionProgress(ids, { line: 0.4 });
+  // On a phone the room band covers the top 40% of the screen and a tapped
+  // stop lands just under it, so the line sits below the band there.
+  const { index } = useSectionProgress(ids, { line: compact ? 0.56 : 0.4 });
   const motion = useMotionOn();
   const fraction = React.useSyncExternalStore(
     onOrbit,
@@ -49,7 +57,11 @@ export function GuideDriver({
     () => fractionAt(angles[0] ?? 0)
   );
   const root = React.useRef<HTMLSpanElement>(null);
-  const stand = setOrbit;
+  // Only the guide on screen moves the eye (the other is display: none).
+  const stand = React.useCallback((angle: number, stop: number) => {
+    if (root.current?.offsetParent === null) return;
+    setOrbit(angle, stop);
+  }, []);
 
   // Reading a stop's text walks there.
   React.useEffect(() => {
@@ -109,17 +121,45 @@ export function GuideDriver({
 
   // Free walking: drag across the plan (the door side to the far side) or
   // use the range; the plates follow the nearest stop.
+  const onWalk = (value: number) => {
+    const angle = angleAt(value);
+    stand(angle, nearestStop(angles, angle));
+  };
   const walk = useDragValue({
     min: 0,
     max: 100,
     value: fraction,
-    onChange: (value) => {
-      const angle = angleAt(value);
-      stand(angle, nearestStop(angles, angle));
-    },
+    onChange: onWalk,
     axis: "x",
     span: 260,
   });
+  // Or take hold of the room and walk round the work: a sideways drag
+  // across the stage, about a screen's width for the whole arc. A finger's
+  // vertical swipe stays a scroll (the hook gives the room pan-y).
+  const turn = useDragValue({
+    min: 0,
+    max: 100,
+    value: fraction,
+    onChange: onWalk,
+    axis: "x",
+    span: compact ? 320 : 760,
+  });
+  const { surfaceRef: roomRef, dragging: turning } = turn;
+  React.useEffect(() => {
+    const surface = room ? document.getElementById(room) : null;
+    roomRef(surface);
+    surface?.setAttribute("data-orbit-ready", "");
+    return () => {
+      roomRef(null);
+      surface?.removeAttribute("data-orbit-ready");
+    };
+  }, [room, roomRef]);
+  React.useEffect(() => {
+    if (!room) return;
+    document
+      .getElementById(room)
+      ?.toggleAttribute("data-orbit-dragging", turning);
+  }, [room, turning]);
   // The plan is drawn on the server; lend it to the drag once mounted.
   const { surfaceRef } = walk;
   React.useEffect(() => {
@@ -132,16 +172,19 @@ export function GuideDriver({
 
   const near = nearestStop(angles, angleAt(fraction));
   return (
-    <span ref={root} className="mt-2 block">
+    <span
+      ref={root}
+      className={compact ? "block min-w-0 flex-1" : "mt-2 block"}
+    >
       <label className="flex items-center gap-3 text-sm text-soft">
-        <span className="shrink-0 smallcaps">Walk round</span>
+        <span className={compact ? "sr-only" : "shrink-0 smallcaps"}>
+          Walk round
+        </span>
         <input
           {...walk.inputProps}
           type="range"
           aria-valuetext={`Near stop ${near + 1}: ${stops[near]?.title ?? ""}`}
-          className={
-            compact ? "h-6 w-full accent-patina" : "h-11 w-full accent-patina"
-          }
+          className="h-11 w-full accent-patina"
         />
       </label>
     </span>

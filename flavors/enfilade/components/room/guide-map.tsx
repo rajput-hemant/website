@@ -130,3 +130,41 @@ export function GuideMap({
     </div>
   );
 }
+
+/**
+ * The phone's guide: the same numbered stops as a strip under the room
+ * band, so the plan never stands over the work. Each stop is still a link
+ * to its wall text; the driver adds the walk-round range beside them.
+ */
+export function GuideStrip({
+  stops,
+  children,
+}: {
+  stops: readonly GuideStop[];
+  children?: React.ReactNode;
+}) {
+  return (
+    <div data-guide className="flex items-center gap-3">
+      <ol aria-label="Guide stops" className="flex shrink-0 items-center">
+        {stops.map((stop, i) => (
+          <li key={stop.id}>
+            <a
+              href={`#${stop.id}`}
+              data-guide-stop={i}
+              data-current={i === 0 ? "" : undefined}
+              className="group grid size-10 place-items-center"
+            >
+              <span className="grid size-7 place-items-center rounded-full border border-ink bg-ground numeral text-[0.875rem] leading-none text-ink transition-colors duration-(--duration-ui) group-data-current:border-patina group-data-current:bg-patina group-data-current:text-ground">
+                {i + 1}
+              </span>
+              <span className="sr-only">
+                Stop {i + 1}: {stop.title}
+              </span>
+            </a>
+          </li>
+        ))}
+      </ol>
+      {children}
+    </div>
+  );
+}

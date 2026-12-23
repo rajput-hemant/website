@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { RoomPlate } from "@/flavors/enfilade/components/plates/room-plate";
 import { buttonClass } from "@/flavors/enfilade/components/primitives/button";
 import { Stage } from "@/flavors/enfilade/components/scene/stage";
 import { Page } from "@/flavors/enfilade/components/site/page";
@@ -82,19 +83,19 @@ export default async function ProjectsPage() {
     <Page>
       <Walkthrough labels={labels}>
         {/* The rooms: behind every label on a wide screen. */}
-        <div
-          data-print="hide"
-          className="sticky top-0 -mb-[100svh] hidden h-svh lg:block"
-        >
-          <Stage
-            route="projects"
-            plan={plan}
-            poster={<StationPlates stations={stations} works={works} />}
-          />
-          <div
-            aria-hidden
-            className="pointer-events-none absolute inset-0 bg-[radial-gradient(70%_80%_at_50%_45%,transparent_40%,color-mix(in_srgb,var(--color-ground)_55%,transparent))]"
-          />
+        <div data-print="hide" className="absolute inset-0 hidden lg:block">
+          {/* Sticky inside a box the walk's size, so it leaves with the last room. */}
+          <div className="sticky top-0 h-svh">
+            <Stage
+              route="projects"
+              plan={plan}
+              poster={<StationPlates stations={stations} works={works} />}
+            />
+            <div
+              aria-hidden
+              className="pointer-events-none absolute inset-0 bg-[linear-gradient(90deg,color-mix(in_srgb,var(--color-ground)_78%,transparent)_0%,color-mix(in_srgb,var(--color-ground)_40%,transparent)_30%,transparent_46%),radial-gradient(70%_80%_at_50%_45%,transparent_40%,color-mix(in_srgb,var(--color-ground)_55%,transparent))]"
+            />
+          </div>
         </div>
         {/* On a phone the room is a band across the top; the labels pass under it. */}
         <div
@@ -111,6 +112,22 @@ export default async function ProjectsPage() {
             height={720}
           />
         </div>
+
+        {/* On paper the walk is one picture, the view down the axis. */}
+        <figure
+          data-print="show"
+          aria-hidden
+          className="print-plate mx-gutter hidden"
+        >
+          <RoomPlate
+            id="paper"
+            station={{ kind: "entrance" }}
+            works={works}
+            width={1600}
+            height={560}
+            className="block h-auto w-full"
+          />
+        </figure>
 
         <section
           id="entrance"
@@ -152,7 +169,7 @@ export default async function ProjectsPage() {
           </div>
         </section>
 
-        <div className="mx-auto w-full max-w-[100rem] px-gutter">
+        <div className="walk-list relative mx-auto w-full max-w-[100rem] px-gutter">
           <ProjectList
             projects={projects}
             label="The works, in catalogue order"

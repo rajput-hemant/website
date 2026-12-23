@@ -71,6 +71,61 @@ test.describe("enfilade showcase", () => {
     await expect(stops.first()).toHaveAttribute("aria-current", "location");
   });
 
+  test("dragging the room itself walks round the work", async ({
+    page,
+    isMobile,
+  }) => {
+    await gotoSettled(page, "/projects/infinitunes");
+    const guide = page.getByRole("navigation", {
+      name: "Guide stops in this room",
+    });
+    const walkRound = guide.getByRole("slider");
+    await expect(walkRound).toBeVisible();
+    const before = Number(await walkRound.inputValue());
+    const room = page.locator(isMobile ? "#orbit-band" : "#orbit-room");
+    await expect(room).toHaveAttribute("data-orbit-ready", "");
+    // A vertical swipe stays the page's scroll.
+    await expect(room).toHaveCSS("touch-action", "pan-y");
+    const box = await room.boundingBox();
+    expect(box).not.toBeNull();
+    if (!box) return;
+    if (isMobile) {
+      // A sideways finger drag across the band, as pointer events.
+      await room.evaluate(
+        (el, at) => {
+          const fire = (type: string, x: number) =>
+            el.dispatchEvent(
+              new PointerEvent(type, {
+                bubbles: true,
+                pointerId: 7,
+                pointerType: "touch",
+                isPrimary: true,
+                button: 0,
+                clientX: x,
+                clientY: at.y,
+              })
+            );
+          fire("pointerdown", at.x);
+          for (let i = 1; i <= 8; i++) fire("pointermove", at.x + i * 20);
+          fire("pointerup", at.x + 160);
+        },
+        { x: box.x + box.width * 0.2, y: box.y + box.height / 2 }
+      );
+    } else {
+      await expect(room).toHaveCSS("cursor", "grab");
+      // The right of the stage, clear of the wall texts.
+      const x = box.x + box.width * 0.7;
+      const y = box.y + box.height * 0.45;
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x + 240, y + 6, { steps: 8 });
+      await page.mouse.up();
+    }
+    await expect
+      .poll(async () => Number(await walkRound.inputValue()))
+      .toBeGreaterThan(before);
+  });
+
   test("the floor plan leaflet unfolds with a dot where you stand", async ({
     page,
   }) => {
