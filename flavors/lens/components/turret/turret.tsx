@@ -60,8 +60,9 @@ export function Turret({ className }: { className?: string }) {
   // Sideways drag on the turret turns it freely; letting go clicks it into
   // the nearest objective and goes there. A finger's vertical swipe scrolls.
   React.useEffect(() => {
-    const el = ring.current?.parentElement;
-    if (!el) return;
+    const found = ring.current?.parentElement;
+    if (!found) return;
+    const el: HTMLElement = found;
     let id = -1;
     let startX = 0;
     let startY = 0;
@@ -72,6 +73,8 @@ export function Turret({ className }: { className?: string }) {
     const write = (value: number) =>
       ring.current?.style.setProperty("--turn", String(value));
     const down = (event: PointerEvent) => {
+      // A new press: a click left over from a drag has come or never will.
+      swallow = false;
       if (id !== -1 || event.button !== 0) return;
       id = event.pointerId;
       startX = event.clientX;
@@ -79,52 +82,78 @@ export function Turret({ className }: { className?: string }) {
       startTurn = read().turn;
       live = startTurn;
       dragging = false;
+      // The release may land off the turret (a press that leaves before it
+      // is captured), so hear it on the window until the gesture ends.
+      window.addEventListener("pointerup", up);
+      window.addEventListener("pointercancel", up);
+    };
+    const release = () => {
+      id = -1;
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
     };
     const move = (event: PointerEvent) => {
       if (event.pointerId !== id) return;
+      // No button held: the release was lost, so this is a hover, not a turn.
+      if (event.pointerType !== "touch" && event.buttons === 0) {
+        up(event);
+        return;
+      }
       const dx = event.clientX - startX;
       const dy = event.clientY - startY;
       if (!dragging) {
         const limit = event.pointerType === "touch" ? 10 : 4;
         if (Math.abs(dx) < limit) {
-          if (event.pointerType === "touch" && Math.abs(dy) > limit) id = -1;
+          if (event.pointerType === "touch" && Math.abs(dy) > limit) release();
           return;
         }
         dragging = true;
-        el.setPointerCapture(id);
+        try {
+          el.setPointerCapture(id);
+        } catch {
+          // The pointer is already gone; the turn ends on its own.
+        }
         el.dataset.dragging = "";
       }
       live = startTurn - dx / PER_STEP;
       write(live);
     };
-    const up = (event: PointerEvent) => {
+    function up(event: PointerEvent) {
       if (event.pointerId !== id) return;
-      id = -1;
+      release();
       if (!dragging) return;
       dragging = false;
-      swallow = true;
       delete el.dataset.dragging;
+      // A cancelled turn settles back where it was and goes nowhere.
+      if (event.type !== "pointerup") {
+        write(startTurn);
+        return;
+      }
       const landed = Math.round(live);
       write(landed);
+      // A finger's drag is followed by no click, so there is none to eat.
+      swallow = event.pointerType !== "touch";
       go(landed);
-    };
+    }
     const click = (event: MouseEvent) => {
       if (!swallow) return;
       swallow = false;
       event.preventDefault();
       event.stopPropagation();
     };
+    // A press on an objective is a turn, never a native drag of its link.
+    const noNativeDrag = (event: DragEvent) => event.preventDefault();
     el.addEventListener("pointerdown", down);
     el.addEventListener("pointermove", move);
-    el.addEventListener("pointerup", up);
-    el.addEventListener("pointercancel", up);
     el.addEventListener("click", click, true);
+    el.addEventListener("dragstart", noNativeDrag);
     return () => {
       el.removeEventListener("pointerdown", down);
       el.removeEventListener("pointermove", move);
-      el.removeEventListener("pointerup", up);
-      el.removeEventListener("pointercancel", up);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
       el.removeEventListener("click", click, true);
+      el.removeEventListener("dragstart", noNativeDrag);
     };
   }, []);
 

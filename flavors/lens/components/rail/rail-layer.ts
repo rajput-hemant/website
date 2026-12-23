@@ -136,6 +136,9 @@ export function bindRail(root: ParentNode): () => void {
   let swallow = false;
 
   const down = (event: PointerEvent) => {
+    // A new press means any click a drag left behind has come or never will
+    // (a finger's drag is followed by none), so it can no longer be eaten.
+    swallow = false;
     if (id !== -1 || event.button !== 0 || !(event.target instanceof Element))
       return;
     carrier = event.target.closest<HTMLElement>("[data-rail-carrier]");
@@ -157,9 +160,18 @@ export function bindRail(root: ParentNode): () => void {
       event.clientY >= glass.top - 24 &&
       event.clientY <= glass.bottom;
     mode = "none";
+    // The release may land off the bench (a press that leaves before it is
+    // captured), so hear it on the window until the gesture ends.
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
   };
   const move = (event: PointerEvent) => {
     if (event.pointerId !== id || !carrier || !input) return;
+    // No button held: the release was lost, so this is a hover, not a drag.
+    if (event.pointerType !== "touch" && event.buttons === 0) {
+      up(event);
+      return;
+    }
     const dy = event.clientY - startY;
     const dx = event.clientX - startX;
     if (mode === "none") {
@@ -191,15 +203,20 @@ export function bindRail(root: ParentNode): () => void {
       startY = event.clientY;
     }
   };
-  const up = (event: PointerEvent) => {
+  function up(event: PointerEvent) {
     if (event.pointerId !== id) return;
     id = -1;
+    window.removeEventListener("pointerup", up);
+    window.removeEventListener("pointercancel", up);
     if (carrier) delete carrier.dataset.dragging;
     items[index]?.removeAttribute("data-sliding");
-    if (mode !== "none") swallow = event.type === "pointerup";
+    // Only a mouse or pen release is followed by a click to swallow.
+    if (mode !== "none")
+      swallow = event.type === "pointerup" && event.pointerType !== "touch";
     if (mode === "slide") draw(true);
     mode = "none";
-  };
+  }
+  const noNativeDrag = (event: DragEvent) => event.preventDefault();
   const click = (event: MouseEvent) => {
     if (!swallow) return;
     swallow = false;
@@ -227,9 +244,8 @@ export function bindRail(root: ParentNode): () => void {
 
   rail.addEventListener("pointerdown", down);
   rail.addEventListener("pointermove", move);
-  rail.addEventListener("pointerup", up);
-  rail.addEventListener("pointercancel", up);
   rail.addEventListener("click", click, true);
+  rail.addEventListener("dragstart", noNativeDrag);
   rail.addEventListener("change", change);
   rail.addEventListener("keydown", key);
   // The browser may have restored the checkboxes before this bound.
@@ -239,9 +255,10 @@ export function bindRail(root: ParentNode): () => void {
     frame = 0;
     rail.removeEventListener("pointerdown", down);
     rail.removeEventListener("pointermove", move);
-    rail.removeEventListener("pointerup", up);
-    rail.removeEventListener("pointercancel", up);
+    window.removeEventListener("pointerup", up);
+    window.removeEventListener("pointercancel", up);
     rail.removeEventListener("click", click, true);
+    rail.removeEventListener("dragstart", noNativeDrag);
     rail.removeEventListener("change", change);
     rail.removeEventListener("keydown", key);
   };
