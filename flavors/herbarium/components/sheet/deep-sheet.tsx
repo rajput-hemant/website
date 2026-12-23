@@ -250,7 +250,9 @@ export function DeepSheet({
             <span className="binomial">
               {sheet.genus} {sheet.epithet}
             </span>{" "}
-            <span className="text-sm text-soft">{authority(initials)}</span>
+            <span className="block text-sm text-soft">
+              {authority(initials)}
+            </span>
           </p>
           <dl className="mt-2.5 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-0.5 text-sm">
             <dt className="label leading-[1.6]">Common name</dt>

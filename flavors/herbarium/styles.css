@@ -795,10 +795,6 @@
       aspect-ratio: auto;
       height: max(22rem, calc(100svh - 22rem));
     }
-
-    .deep-sheet__foot {
-      align-items: start;
-    }
   }
 
   .deep-sheet__plate {
@@ -919,7 +915,7 @@
   .deep-sheet__foot {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    align-items: end;
+    align-items: start;
     gap: 1rem;
     margin-top: 0.75rem;
   }
