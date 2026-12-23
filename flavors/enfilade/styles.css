@@ -64,9 +64,9 @@
  * Scoped to the plates, so the live scene keeps reading the base tokens.
  */
 .room-plate {
-  --color-scene-wall: light-dark(#e6e2da, #15120e);
-  --color-scene-wall-shade: light-dark(#d6d1c7, #0c0a08);
-  --color-scene-floor: light-dark(#cbc5bb, #1b1610);
+  --color-scene-wall: light-dark(#e6e2da, #0f0d0a);
+  --color-scene-wall-shade: light-dark(#d6d1c7, #080706);
+  --color-scene-floor: light-dark(#cbc5bb, #120f0b);
   --color-scene-ceiling: light-dark(#f0ede7, #0a0908);
   --color-scene-plinth: light-dark(#f7f5f1, #b88b52);
   --color-scene-plaster: light-dark(#f3efe7, #e3b878);
@@ -74,10 +74,17 @@
   --color-scene-basalt: light-dark(#3a3936, #5f4a32);
   --color-scene-frame: light-dark(#8a6b45, #e3ad5e);
   --color-scene-spot: light-dark(#fff2dc, #ffc078);
-  --color-scene-umbra: light-dark(#6c655a, #050403);
+  --color-scene-umbra: light-dark(#8f877b, #050403);
   --color-scene-vignette: light-dark(rgb(64 54 42 / 0.2), rgb(0 0 0 / 0.8));
   /* After hours, the doorways' reveals and the foot of each wall. */
   --color-scene-reveal: light-dark(transparent, rgb(255 192 120 / 0.2));
+  /* The beams' haze at its brightest: after hours the live rooms keep it
+     to a thin cone, so the plates do too. */
+  --plate-beam: 0.5;
+}
+
+:where([data-theme="dark"]) .room-plate {
+  --plate-beam: 0.26;
 }
 
 @theme {
@@ -849,6 +856,24 @@
   :where([data-theme="dark"]) .work-beam {
     opacity: 0.16;
   }
+
+  /* By day: each work's shadow on the wall behind it and a contact shadow
+     at the plinth's foot, so white plaster reads on the cream. */
+  .work-cast {
+    fill: var(--color-scene-shadow);
+  }
+
+  .work-cast-ring {
+    stroke: var(--color-scene-shadow);
+  }
+
+  .work-contact {
+    fill: var(--color-scene-shadow);
+  }
+
+  :where([data-theme="dark"]) .work-cast {
+    opacity: 0;
+  }
 }
 
 /* Motion off (OS or preference): no travel, but colour, opacity and strokes still ease, shorter. */
@@ -999,6 +1024,12 @@
 
 @media print {
   [data-print="hide"] {
+    display: none !important;
+  }
+
+  /* The doorway glyph is a screen ornament; on paper it sat on the text. */
+  .doorway::before,
+  .doorway::after {
     display: none !important;
   }
 

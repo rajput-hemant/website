@@ -333,8 +333,10 @@ export function RoomPlate({
         <linearGradient id={ids.beam} x1="0" y1="0" x2="0" y2="1">
           <stop
             offset="0"
-            style={{ stopColor: "var(--color-scene-spot)" }}
-            stopOpacity="0.5"
+            style={{
+              stopColor: "var(--color-scene-spot)",
+              stopOpacity: "var(--plate-beam, 0.5)",
+            }}
           />
           <stop
             offset="1"

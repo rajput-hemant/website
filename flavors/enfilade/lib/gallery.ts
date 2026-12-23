@@ -114,6 +114,33 @@ export function exhibits(projects: readonly Project[]): Exhibit[] {
   }));
 }
 
+const articled = (word: string) =>
+  `${/^[aeiou]/.test(word) ? "an" : "a"} ${word}`;
+
+/** "a ring in plaster", "a fold, an open frame": the work as a visitor sees it. */
+export function workName(exhibit: Pick<Exhibit, "form" | "material">): string {
+  return exhibit.material === "frame"
+    ? `${articled(exhibit.form)}, an open frame`
+    : `${articled(exhibit.form)} in ${exhibit.material}`;
+}
+
+/**
+ * What the work standing for a project encodes, in the wall text's words:
+ * its cast is the project's status, its height the length of its stack,
+ * and its form only its place in the hang. Nothing else is read into it.
+ */
+export function workEncoding(exhibit: Exhibit): string {
+  const tools = exhibit.project.stack.length;
+  const meaning = collections[exhibit.project.status].meaning.toLowerCase();
+  const cast =
+    exhibit.material === "frame" ? "An open frame" : capital(exhibit.material);
+  const stack =
+    tools === 0
+      ? "no stack listed"
+      : `a stack of ${spell(tools)} ${tools === 1 ? "tool" : "tools"}`;
+  return `${capital(workName(exhibit))}. ${cast}, because it is ${meaning}; this tall for ${stack}; ${articled(exhibit.form)} for its place in the hang, ${catalogueNumber(exhibit.n)}.`;
+}
+
 /** A catalogue's medium line: "TypeScript, Next.js and Tailwind CSS". */
 export function medium(stack: readonly string[]): string {
   if (stack.length === 0) return "Mixed media";

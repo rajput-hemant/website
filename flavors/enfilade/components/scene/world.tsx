@@ -186,7 +186,7 @@ function workGeometry(form: Parameters<typeof silhouette>[0], height: number) {
       if (shape.hole !== undefined) {
         const tube = (shape.r - shape.hole) / 2;
         pieces.push(
-          new TorusGeometry(shape.r - tube, tube, 18, 64).translate(
+          new TorusGeometry(shape.r - tube, tube, 32, 128).translate(
             shape.cx,
             shape.cy,
             0
@@ -194,7 +194,7 @@ function workGeometry(form: Parameters<typeof silhouette>[0], height: number) {
         );
       } else {
         pieces.push(
-          new SphereGeometry(shape.r, 48, 24).translate(shape.cx, shape.cy, 0)
+          new SphereGeometry(shape.r, 64, 32).translate(shape.cx, shape.cy, 0)
         );
       }
       continue;
@@ -212,15 +212,18 @@ function workGeometry(form: Parameters<typeof silhouette>[0], height: number) {
         bevelThickness: 0.008,
         bevelSize: 0.008,
         bevelSegments: 2,
-        curveSegments: 12,
+        curveSegments: 48,
       }).translate(0, 0, -depth / 2)
     );
   }
+  // Every piece arrives with its own normals, smooth round a torus or a
+  // sphere and crisp at an extrusion's edges. Recomputing them after the
+  // merge (on unindexed triangles) would flatten every facet and band the
+  // ring in steps, so they are kept as made.
   const merged = mergeGeometries(
     pieces.map((piece) => (piece.index ? piece.toNonIndexed() : piece))
   );
   for (const piece of pieces) piece.dispose();
-  merged.computeVertexNormals();
   return merged;
 }
 
@@ -383,10 +386,13 @@ function createGallery(onDriven: (driven: boolean) => void) {
   const hemi = new HemisphereLight(0xffffff, 0x000000, 1);
   const key = new SpotLight(0xffffff, 0, 0, 0.4, 0.7, 1);
   key.shadow.mapSize.set(1024, 1024);
-  key.shadow.bias = -0.0004;
-  key.shadow.normalBias = 0.02;
-  key.shadow.camera.near = 0.5;
-  key.shadow.camera.far = 8;
+  // Bias pushed past the acne a curved rim and a plinth's top showed, and
+  // the shadow camera held to the few metres round the lit work, so the
+  // map's texels are spent where the shadow falls.
+  key.shadow.bias = -0.0008;
+  key.shadow.normalBias = 0.05;
+  key.shadow.camera.near = 1.5;
+  key.shadow.camera.far = 6.5;
   const fills = [
     new SpotLight(0xffffff, 0, 0, 0.42, 0.8, 1),
     new SpotLight(0xffffff, 0, 0, 0.42, 0.8, 1),
@@ -519,8 +525,9 @@ function createGallery(onDriven: (driven: boolean) => void) {
     const shadowGeo = mergeGeometries(shadows);
     for (const g of [...plinths, ...labels, ...shadows]) g.dispose();
     const plinthMesh = new Mesh(plinthGeo, plinthMat);
+    // A plinth casts its shadow on the floor but takes none on itself: its
+    // own faces only ever shadowed themselves, in jagged steps.
     plinthMesh.castShadow = true;
-    plinthMesh.receiveShadow = true;
     built.add(
       plinthMesh,
       new Mesh(labelGeo, plinthMat),
@@ -592,7 +599,9 @@ function createGallery(onDriven: (driven: boolean) => void) {
     hemi.groundColor.copy(theme.floor);
     // The hemisphere's irradiance meets a Lambert albedo over pi, so
     // daylight needs about pi to show the limewash at its own colour.
-    hemi.intensity = theme.dark ? 0.22 : 3.6;
+    // By day a little less than that, and a stronger key below: the north
+    // light still shows the limewash, but a white work keeps a shaded side.
+    hemi.intensity = theme.dark ? 0.22 : 2.9;
     key.color.copy(theme.spot);
     for (const fill of fills) fill.color.copy(theme.spot);
     shadowMat.opacity = theme.dark ? 0.65 : 0.24;
@@ -794,7 +803,7 @@ function createGallery(onDriven: (driven: boolean) => void) {
     if (overview) {
       for (const w of works) if (w.n === 1 || w.n === 2) lit = w;
     }
-    const strength = theme.dark ? 60 : 10;
+    const strength = theme.dark ? 60 : 16;
     if (lit) {
       key.position.set(lit.x - 0.4, HALL.height - 0.1, lit.z + 0.9);
       spotAt.set(lit.x, HALL.plinth.height + 0.4, lit.z);

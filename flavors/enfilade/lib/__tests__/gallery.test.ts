@@ -10,6 +10,8 @@ import {
   sideOf,
   spanLabel,
   wallTextTitle,
+  workEncoding,
+  workName,
   yearSpan,
 } from "@/flavors/enfilade/lib/gallery";
 import { describe, expect, it } from "vitest";
@@ -128,5 +130,27 @@ describe("wall text titles", () => {
         4
       )
     ).toBe("A music streaming web app…");
+  });
+});
+
+describe("what a work encodes", () => {
+  it("names the work by its form and cast", () => {
+    expect(workName({ form: "ring", material: "plaster" })).toBe(
+      "a ring in plaster"
+    );
+    expect(workName({ form: "orb", material: "frame" })).toBe(
+      "an orb, an open frame"
+    );
+  });
+
+  it("reads the cast from the status and the height from the stack, nothing more", () => {
+    for (const exhibit of exhibits(projects)) {
+      const text = workEncoding(exhibit);
+      const meaning = collections[exhibit.project.status].meaning.toLowerCase();
+      expect(text).toContain(`because it is ${meaning}`);
+      expect(text).toContain(catalogueNumber(exhibit.n));
+      expect(text).toContain(exhibit.form);
+      expect(text).toMatch(/a stack of \w+ tools?;|no stack listed/);
+    }
   });
 });

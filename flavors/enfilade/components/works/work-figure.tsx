@@ -62,42 +62,73 @@ export function WorkFigure({
         height="100"
         className="fill-scene-plinth stroke-line"
       />
+      {/* The work's shadow thrown on the wall behind it, so by day a white
+          work reads against it, not against the page's cream. */}
+      {material === "frame" ? null : (
+        <g className="work-cast" transform="translate(9 5)">
+          <Pieces pieces={pieces} top={top} s={s} cast />
+        </g>
+      )}
+      <ellipse
+        cx="100"
+        cy={ground - 1}
+        rx="44"
+        ry="4"
+        className="work-contact"
+      />
       <g
         className={cn(fills[material], "work-form")}
         strokeWidth={material === "frame" ? 2 : 1}
       >
-        {pieces.map((piece, i) =>
-          piece.kind === "disc" ? (
-            piece.hole !== undefined ? (
-              <circle
-                key={i}
-                cx={100 + piece.cx * s}
-                cy={top - piece.cy * s}
-                r={((piece.r + piece.hole) / 2) * s}
-                className={cn("fill-none", strokes[material])}
-                strokeWidth={(piece.r - piece.hole) * s}
-              />
-            ) : (
-              <circle
-                key={i}
-                cx={100 + piece.cx * s}
-                cy={top - piece.cy * s}
-                r={piece.r * s}
-              />
-            )
-          ) : (
-            <polygon
-              key={i}
-              points={piece.points
-                .map(
-                  ([x, y]) =>
-                    `${(100 + x * s).toFixed(1)},${(top - y * s).toFixed(1)}`
-                )
-                .join(" ")}
-            />
-          )
-        )}
+        <Pieces pieces={pieces} top={top} s={s} ringClass={strokes[material]} />
       </g>
     </svg>
+  );
+}
+
+/** The work's pieces in plan units; `cast` draws them as a flat shadow. */
+function Pieces({
+  pieces,
+  top,
+  s,
+  ringClass,
+  cast = false,
+}: {
+  pieces: ReturnType<typeof silhouette>;
+  top: number;
+  s: number;
+  ringClass?: string;
+  cast?: boolean;
+}) {
+  return pieces.map((piece, i) =>
+    piece.kind === "disc" ? (
+      piece.hole !== undefined ? (
+        <circle
+          key={i}
+          cx={100 + piece.cx * s}
+          cy={top - piece.cy * s}
+          r={((piece.r + piece.hole) / 2) * s}
+          className={cn("fill-none", cast ? "work-cast-ring" : ringClass)}
+          strokeWidth={(piece.r - piece.hole) * s}
+        />
+      ) : (
+        <circle
+          key={i}
+          cx={100 + piece.cx * s}
+          cy={top - piece.cy * s}
+          r={piece.r * s}
+        />
+      )
+    ) : (
+      <polygon
+        key={i}
+        points={piece.points
+          .map(
+            ([x, y]) =>
+              `${(100 + x * s).toFixed(1)},${(top - y * s).toFixed(1)}`
+          )
+          .join(" ")}
+      />
+    )
   );
 }

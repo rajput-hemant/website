@@ -200,6 +200,60 @@ test.describe("enfilade showcase", () => {
       .toBeLessThan(before - 10);
   });
 
+  test.describe("on a tablet, by finger", () => {
+    test.use({ viewport: { width: 1024, height: 768 }, hasTouch: true });
+
+    test("a tap on a guide stop after a finger drag across the plan lands first time", async ({
+      page,
+      isMobile,
+    }) => {
+      test.skip(isMobile, "the tablet plan is the desktop project's");
+      await gotoSettled(page, "/projects/infinitunes");
+      const surface = page.locator("[data-guide-surface]:visible").first();
+      await expect(surface).toBeVisible();
+      const guide = page.getByRole("navigation", {
+        name: "Guide stops in this room",
+      });
+      await expect(guide.getByRole("slider")).toBeVisible();
+      const box = await surface.boundingBox();
+      expect(box).not.toBeNull();
+      if (!box) return;
+      // A finger dragged across the plan, as the browser reports it.
+      await surface.evaluate(
+        (el, at) => {
+          const fire = (type: string, x: number, buttons: number) =>
+            el.dispatchEvent(
+              new PointerEvent(type, {
+                bubbles: true,
+                pointerId: 11,
+                pointerType: "touch",
+                isPrimary: true,
+                button: 0,
+                buttons,
+                clientX: x,
+                clientY: at.y,
+              })
+            );
+          fire("pointerdown", at.x, 1);
+          for (let i = 1; i <= 8; i++) fire("pointermove", at.x + i * 18, 1);
+          fire("pointerup", at.x + 144, 0);
+        },
+        { x: box.x + box.width * 0.15, y: box.y + box.height * 0.6 }
+      );
+      // Then one tap on the last stop: it is not eaten by the drag.
+      const last = surface.locator("[data-guide-stop]").last();
+      const stop = await last.boundingBox();
+      expect(stop).not.toBeNull();
+      if (!stop) return;
+      await page.touchscreen.tap(
+        stop.x + stop.width / 2,
+        stop.y + stop.height / 2
+      );
+      await expect(last).toHaveAttribute("aria-current", "location");
+      await expect(page.locator("#materials")).toBeFocused();
+    });
+  });
+
   test("the floor plan leaflet unfolds with a dot where you stand", async ({
     page,
   }) => {

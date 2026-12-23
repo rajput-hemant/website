@@ -122,7 +122,11 @@ export default async function HomePage() {
                 id="foyer-stage"
                 station={{ kind: "foyer" }}
                 works={works}
-                width={1600}
+                // Wider than the 16:10 the vantages are composed for, so on
+                // the stages a desktop gives the hero (16:10 to 9:5) the
+                // plate fills by height and crops its sides, keeping the
+                // live camera's vertical lens: still and live match.
+                width={1800}
                 height={1000}
                 className="size-full"
               />
@@ -233,6 +237,11 @@ export default async function HomePage() {
               ? "One work to begin with"
               : `${capital(spell(highlights.length))} works to begin with`}
           </h2>
+          <p className="mt-4 max-w-[52ch] text-soft">
+            Each project stands as one work: cast in the material of its
+            collection, as tall as its stack is long. The form only marks its
+            place in the hang.
+          </p>
           <ol
             className={cn(
               "mt-12 grid grid-cols-2 gap-x-5 gap-y-12 border-b-8 border-scene-floor sm:gap-x-8",

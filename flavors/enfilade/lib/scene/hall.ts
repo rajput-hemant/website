@@ -150,9 +150,13 @@ export function vantage(station: Station): Vantage {
       // left half (behind the name) is the left wall running away, so no
       // beam or plinth stands behind the type. The first work is behind
       // the shoulder; the second stands nearest, then the rest in line.
+      // The eye stands just right of the axis, near enough to it that the
+      // second work (the ring) is seen whole through the first doorway,
+      // with the doorway's right reveal framing it at the edge of the frame
+      // rather than slicing it.
       return {
-        position: [1.2, EYE, 1],
-        target: [-10.5, 1.5, -40],
+        position: [0.6, EYE, 1],
+        target: [-9, 1.5, -40],
         fov: 30,
       };
     case "work": {

@@ -27,10 +27,12 @@ export async function SiteHeader() {
           className="flex min-h-14 items-center justify-self-start leading-none"
         >
           <span className="flex items-baseline gap-3">
-            <span className="font-display text-[1.5rem] tracking-[-0.01em] text-ink">
+            <span className="font-display text-[1.5rem] tracking-[-0.01em] whitespace-nowrap text-ink">
               {site.name}
             </span>
-            <span className="smallcaps max-md:hidden">
+            {/* Where the nav shares the row (64rem up) the subtitle waits
+                for room, so neither it nor the name wraps. */}
+            <span className="smallcaps whitespace-nowrap max-md:hidden lg:max-[72rem]:hidden">
               Enfilade · a retrospective
             </span>
           </span>

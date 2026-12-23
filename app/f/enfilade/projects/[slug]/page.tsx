@@ -22,6 +22,7 @@ import {
   pad2,
   roman,
   wallTextTitle,
+  workEncoding,
 } from "@/flavors/enfilade/lib/gallery";
 import { encodePlan, guideAngles } from "@/flavors/enfilade/lib/scene/hall";
 import { cn } from "@/flavors/enfilade/lib/utils";
@@ -213,6 +214,10 @@ export default async function ProjectPage({ params }: Props) {
                 <dt className="pt-1 smallcaps">Hung</dt>
                 <dd>
                   Bay {roman(n)}, {side === -1 ? "left" : "right"} wall
+                </dd>
+                <dt className="pt-1 smallcaps">The work</dt>
+                <dd className="text-sm leading-relaxed text-soft">
+                  {workEncoding(exhibit)}
                 </dd>
               </dl>
               {links.length > 0 ? (

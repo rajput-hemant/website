@@ -17,6 +17,7 @@ import {
   roman,
   spanLabel,
   spell,
+  workName,
   yearSpan,
 } from "@/flavors/enfilade/lib/gallery";
 import { encodePlan, type Station } from "@/flavors/enfilade/lib/scene/hall";
@@ -136,7 +137,14 @@ export default async function ProjectsPage() {
           aria-labelledby="walk-heading"
           className="relative mx-auto flex w-full max-w-[100rem] px-gutter outline-none max-lg:pt-10 max-lg:pb-24 lg:min-h-[calc(100svh-4rem)] lg:items-end lg:pb-[16svh]"
         >
-          <div className="max-w-xl">
+          {/* The first work stands left of the axis, behind the intro: a
+              wash of the room's own ground keeps the words off its lit
+              plinth, as the foyer's title is kept off its rooms. */}
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-y-0 left-0 hidden w-[min(64rem,72%)] bg-[radial-gradient(70%_60%_at_18%_72%,color-mix(in_srgb,var(--color-ground)_88%,transparent)_0%,color-mix(in_srgb,var(--color-ground)_62%,transparent)_55%,transparent_100%)] lg:block"
+          />
+          <div className="relative max-w-xl">
             <p className="smallcaps">
               Gallery{" "}
               <span className="numeral-italic text-[1.0625rem] tracking-normal normal-case">
@@ -204,6 +212,13 @@ export default async function ProjectsPage() {
                       <span className="sr-only">Medium: </span>
                       {medium(project.stack)}
                     </p>
+                    {exhibit ? (
+                      <p className="text-xs leading-relaxed print:hidden">
+                        <span className="smallcaps">The work</span>{" "}
+                        {workName(exhibit)}: cast for its state, as tall as its
+                        stack is long
+                      </p>
+                    ) : null}
                     <p className="flex flex-wrap items-center gap-x-5">
                       <span
                         aria-hidden
