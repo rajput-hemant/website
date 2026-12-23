@@ -80,7 +80,7 @@ export function TeardownLever({
   React.useEffect(() => resetStage, []);
 
   return (
-    <div className={cn("grid gap-3", className)}>
+    <div className={cn("teardown-lever grid gap-3", className)}>
       <label htmlFor={id} className="flex items-center justify-between label">
         <span>Separation</span>
         <span className="figure text-ink">

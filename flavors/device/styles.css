@@ -933,4 +933,31 @@
   [data-scene-poster] {
     opacity: 1 !important;
   }
+
+  /*
+   * The product page on paper: the drawn unit once at the top, then the
+   * features one after another, not one to a page; no leader, which only
+   * means something beside a live unit.
+   */
+  .product {
+    display: block;
+  }
+
+  .product-stage {
+    position: static;
+    height: 8cm;
+    margin: 0 0 0.5cm;
+    padding: 0;
+  }
+
+  .product-part {
+    min-height: 0;
+    padding-block: 0.4cm;
+    break-inside: avoid;
+  }
+
+  .product-leader,
+  .teardown-lever {
+    display: none !important;
+  }
 }
