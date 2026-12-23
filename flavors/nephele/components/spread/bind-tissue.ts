@@ -1,37 +1,57 @@
-import { easeLift, RESTING, tissueBends } from "@/flavors/nephele/lib/tissue";
+import {
+  easeLift,
+  poseVars,
+  RESTING,
+  tissuePoses,
+} from "@/flavors/nephele/lib/tissue";
 
 /** How long the button's lift or lowering takes, ms. */
 const TURN_MS = 760;
 
+type PoseKey = keyof ReturnType<typeof poseVars>;
+const KEYS: readonly PoseKey[] = ["--x", "--z", "--b", "--o", "--i"];
+
 /**
  * Binds the tissue guard over a plate: the button beside the plate lifts
  * it off and lays it back, and on a pointer the sheet itself can be drawn
- * toward the spine by its free edge (a tap lifts or lowers it too). A
- * finger moving mostly up or down is left to scroll the page. Raised, the
- * tissue lets the pointer through to the sky beneath, where it is the
- * wind. With motion off the sheet goes straight to where it is sent.
- * Returns the clean-up.
+ * toward the spine by its free edge (a tap lifts it too). The pointer is
+ * taken by the sheet's flat hit surface, never by the turned strips, so
+ * the sheet answers the same after any number of lifts. A finger moving
+ * mostly up or down is left to scroll the page. Raised, the tissue lets
+ * the pointer through to the sky beneath, where it is the wind. With
+ * motion off the sheet goes straight to where it is sent. Returns the
+ * clean-up.
  */
 export function bindTissue(tissue: HTMLElement): () => void {
   const strips = [...tissue.querySelectorAll<HTMLElement>("[data-strip]")];
+  const hit = tissue.querySelector<HTMLElement>("[data-tissue-hit]");
   const verso = tissue.closest(".nf-verso");
   const button = verso?.querySelector<HTMLButtonElement>(
     "[data-tissue-toggle]"
   );
-  if (strips.length === 0) return () => {};
+  if (strips.length === 0 || !hit) return () => {};
 
   let lift = RESTING;
   let frame = 0;
-  let written: string[] = [];
+  const written: string[][] = strips.map(() => []);
 
   const apply = (next: number) => {
     lift = Math.max(0, Math.min(1, next));
-    const bends = tissueBends(lift, strips.length);
+    const poses = tissuePoses(lift, strips.length);
     for (let k = 0; k < strips.length; k++) {
-      const text = `${(bends[k] ?? 0).toFixed(1)}deg`;
-      if (written[k] === text) continue;
-      written[k] = text;
-      strips[k]?.style.setProperty("--b", text);
+      const pose = poses[k];
+      const strip = strips[k];
+      const was = written[k];
+      if (!pose || !strip || !was) continue;
+      const vars = poseVars(pose);
+      for (let j = 0; j < KEYS.length; j++) {
+        const key = KEYS[j];
+        if (!key) continue;
+        const text = vars[key];
+        if (was[j] === text) continue;
+        was[j] = text;
+        strip.style.setProperty(key, text);
+      }
     }
     const raised = lift > 0.5;
     tissue.toggleAttribute("data-lifted", raised);
@@ -91,17 +111,17 @@ export function bindTissue(tissue: HTMLElement): () => void {
       press.dragging = true;
       if (frame) cancelAnimationFrame(frame);
       frame = 0;
-      tissue.setPointerCapture(e.pointerId);
+      hit.setPointerCapture(e.pointerId);
     }
-    const width = tissue.getBoundingClientRect().width || 1;
+    const width = hit.getBoundingClientRect().width || 1;
     apply(press.from + dx / (width * 0.85));
   };
   const up = (e: PointerEvent) => {
     if (!press || e.pointerId !== press.id) return;
     const dragged = press.dragging;
     press = null;
-    if (tissue.hasPointerCapture(e.pointerId))
-      tissue.releasePointerCapture(e.pointerId);
+    if (hit.hasPointerCapture(e.pointerId))
+      hit.releasePointerCapture(e.pointerId);
     if (dragged) animate(lift > 0.4 ? 1 : RESTING);
     else toggle();
   };
@@ -110,23 +130,18 @@ export function bindTissue(tissue: HTMLElement): () => void {
     press = null;
   };
 
-  tissue.style.touchAction = "pan-y";
-  tissue.addEventListener("pointerdown", down);
-  tissue.addEventListener("pointermove", move);
-  tissue.addEventListener("pointerup", up);
-  tissue.addEventListener("pointercancel", cancel);
+  hit.addEventListener("pointerdown", down);
+  hit.addEventListener("pointermove", move);
+  hit.addEventListener("pointerup", up);
+  hit.addEventListener("pointercancel", cancel);
   button?.addEventListener("click", toggle);
-  tissue.setAttribute("data-bound", "");
 
   return () => {
     if (frame) cancelAnimationFrame(frame);
-    tissue.removeEventListener("pointerdown", down);
-    tissue.removeEventListener("pointermove", move);
-    tissue.removeEventListener("pointerup", up);
-    tissue.removeEventListener("pointercancel", cancel);
+    hit.removeEventListener("pointerdown", down);
+    hit.removeEventListener("pointermove", move);
+    hit.removeEventListener("pointerup", up);
+    hit.removeEventListener("pointercancel", cancel);
     button?.removeEventListener("click", toggle);
-    tissue.style.touchAction = "";
-    tissue.removeAttribute("data-bound");
-    written = [];
   };
 }

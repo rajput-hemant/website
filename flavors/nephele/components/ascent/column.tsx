@@ -102,7 +102,7 @@ export function Column({
           focus={first}
           route="projects"
           idPrefix="ascent"
-          shape="tall"
+          shape="ascent"
           className="nf-ascent-stage"
         />
       </div>

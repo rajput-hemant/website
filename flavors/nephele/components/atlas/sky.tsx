@@ -1,4 +1,5 @@
 import { LazySceneLoader } from "@/flavors/nephele/components/scene/lazy-scene-loader";
+import { levelOf } from "@/flavors/nephele/lib/ascent";
 import { cloudItem, encodeBoard } from "@/flavors/nephele/lib/atlas/board";
 import {
   classification,
@@ -26,12 +27,25 @@ import { ObservedAt } from "./observed-at";
 
 const pct = (n: number) => `${(n * 100).toFixed(2)}%`;
 
-/** "auto": tall below 768px, wide from it. "tall": tall at every width. */
-export type StageShape = "auto" | "tall";
+/**
+ * "auto": tall below 768px, wide from it. "tall": tall at every width.
+ * "ascent": tall, at the altimeter's scale (the Projects window).
+ */
+export type StageShape = "auto" | "tall" | "ascent";
 
+/** The one frame a stage draws in below 768px (and at every width but for "auto"). */
+const narrowOf = (shape: StageShape): Shape =>
+  shape === "ascent" ? "ascent" : "tall";
+
+/**
+ * A cloud's marks: which cloud, whether it is the page's own, and the
+ * level it is met at (`--lvl`, km), which the ascent's window reads to set
+ * each cloud at its height on the tape.
+ */
 const mark = (cloud: Cloud, focus: number) => ({
   "data-scene-item": cloudItem(cloud.index),
   "data-focus": cloud.index === focus ? "" : undefined,
+  style: cssVars({ "--lvl": levelOf(cloud).toFixed(3) }),
 });
 
 /** Every cloud on the page in one frame; only the page's own (or the pointed-at) shows. */
@@ -79,7 +93,12 @@ const rise = (h: number) => ({
   "--h2": (h * h).toFixed(3),
 });
 
-const AXIS_TYPE: Record<Shape, number> = { wide: 17, tall: 27, plate: 22 };
+const AXIS_TYPE: Record<Shape, number> = {
+  wide: 17,
+  tall: 27,
+  plate: 22,
+  ascent: 27,
+};
 
 /**
  * A plate's altitude axis, true to its own scale: the ground when it is in
@@ -202,9 +221,10 @@ function Letters({
   focus: number;
   shape: StageShape;
 }) {
+  const narrow = narrowOf(shape);
   return clouds.map((c) => {
     const wide = labelsFor(c, "wide");
-    const tall = labelsFor(c, "tall");
+    const tall = labelsFor(c, narrow);
     return (
       <span key={c.index} {...mark(c, focus)} className="nf-mark nf-letters">
         {tall.map((t, i) => {
@@ -220,7 +240,7 @@ function Letters({
                 "--wy": pct(w.v),
                 "--tx": pct(t.u),
                 "--ty": pct(t.v),
-                ...rise(riseOf(c, "tall", t)),
+                ...rise(riseOf(c, narrow, t)),
               })}
             >
               {t.letter}
@@ -266,7 +286,9 @@ export function SkyStage({
       data-scene-board={encodeBoard(sources, focus)}
       data-stage={shape}
       className={cn(
-        "nf-stage relative aspect-[4/5] w-full overflow-hidden",
+        "nf-stage relative overflow-hidden",
+        // The ascent's window sizes its own stage, to the column's height.
+        shape !== "ascent" && "aspect-[4/5] w-full",
         shape === "auto" && "md:aspect-[2/1]",
         className
       )}
@@ -288,7 +310,7 @@ export function SkyStage({
         <Poster
           clouds={clouds}
           focus={focus}
-          shape="tall"
+          shape={narrowOf(shape)}
           idPrefix={idPrefix}
           className={shape === "auto" ? "md:hidden" : undefined}
         />
@@ -308,7 +330,7 @@ export function SkyStage({
         <Leaders
           clouds={clouds}
           focus={focus}
-          shape="tall"
+          shape={narrowOf(shape)}
           className={shape === "auto" ? "md:hidden" : undefined}
         />
         <Letters clouds={clouds} focus={focus} shape={shape} />

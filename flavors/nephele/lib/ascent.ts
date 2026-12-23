@@ -95,18 +95,6 @@ export const bandAt = (pos: number, count: number) =>
   count === 0 ? -1 : Math.max(0, Math.min(count - 1, Math.floor(pos)));
 
 /**
- * How far a band's cloud has sunk in the window as the climb passes it,
- * in stage heights: none until the reader reaches its level (so the first
- * paint is the plate as drawn), then down out of the window as they climb
- * on; it rises back above the window when the reader comes down past it.
- */
-export function sinkOf(pos: number, band: number, span = 0.4, most = 0.55) {
-  const v = (pos - (band + 0.5)) * span;
-  const low = band === 0 ? 0 : -most;
-  return Math.max(low, Math.min(most, v));
-}
-
-/**
  * Where the reading line is in a band laid out between `top` and
  * `bottom` (px from the viewport's top): the band's index plus the share
  * of it already climbed, for `bandPos`.

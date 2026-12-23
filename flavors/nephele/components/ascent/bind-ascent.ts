@@ -5,7 +5,6 @@ import {
   etageAt,
   positionIn,
   reading,
-  sinkOf,
 } from "@/flavors/nephele/lib/ascent";
 import { cloudItem } from "@/flavors/nephele/lib/atlas/board";
 import {
@@ -36,7 +35,6 @@ const WIDE = "(min-width: 64rem)";
  */
 export function bindAscent(section: HTMLElement): () => void {
   const column = section.querySelector<HTMLElement>("[data-ascent-column]");
-  const stage = column?.querySelector<HTMLElement>("[data-scene-slot]") ?? null;
   const items = [...section.querySelectorAll<HTMLElement>("li[data-project]")];
   const order = numbers(section.dataset.order);
   const levels = numbers(section.dataset.levels);
@@ -57,7 +55,6 @@ export function bindAscent(section: HTMLElement): () => void {
   let near = false;
   let band = -1;
   let altText = "";
-  let sinkText = "";
   let readText = "";
   let marked: Element[] = [];
 
@@ -120,12 +117,8 @@ export function bindAscent(section: HTMLElement): () => void {
           etage.textContent = alt < 0.05 ? "The station" : etageAt(alt);
       }
     }
-    const sink = stepped ? "0" : sinkOf(pos, now).toFixed(3);
-    if (sink !== sinkText) {
-      sinkText = sink;
-      stage?.style.setProperty("--nf-sink", sink);
-    }
-    setClimb(stepped ? now + 0.5 : pos);
+    // The poster's clouds read the reading from --alt-km; the live sky from here.
+    setClimb(stepped ? now + 0.5 : pos, alt);
   };
 
   const request = () => {
@@ -167,7 +160,6 @@ export function bindAscent(section: HTMLElement): () => void {
     for (const item of items) item.removeAttribute("data-current");
     for (const ring of rings.values()) ring.removeAttribute("data-current");
     section.removeAttribute("data-climbing");
-    stage?.style.removeProperty("--nf-sink");
     setPageHover(-1);
     endClimb();
   };

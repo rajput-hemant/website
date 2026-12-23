@@ -32,6 +32,11 @@ import {
 } from "@/flavors/nephele/lib/atlas/cloud";
 import { featureOf } from "@/flavors/nephele/lib/atlas/frame";
 import { collection, projectHref } from "@/flavors/nephele/lib/collection";
+import {
+  bindParts,
+  sectionCost,
+  toolsCost,
+} from "@/flavors/nephele/lib/leaves";
 
 import { orderProjectsForCatalog } from "@/lib/data/project-order";
 import {
@@ -39,6 +44,7 @@ import {
   projectMetadata,
   projectStaticParams,
 } from "@/lib/data/project-page";
+import { blockText } from "@/lib/data/sections";
 import { safeHref } from "@/lib/safe-href";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -90,34 +96,49 @@ function Neighbour({
   );
 }
 
-/** A leaf of the recto: one part of the plate's text, with its folio. */
-function Leaf({
-  id,
-  folio,
-  of,
-  kicker,
-  title,
-  children,
-}: {
+/** One part of the plate's text: its kicker, its heading and its body. */
+type Part = {
   id: string;
-  folio: number;
-  of: number;
   kicker: string;
   title: React.ReactNode;
-  children: React.ReactNode;
+  body: React.ReactNode;
+};
+
+/**
+ * A leaf of the recto, with its folio: one part of the plate's text, or
+ * several short ones bound together so the leaf reads as a page. The
+ * first part's heading names the leaf; the others follow under their own.
+ */
+function Leaf({
+  folio,
+  of,
+  parts,
+}: {
+  folio: number;
+  of: number;
+  parts: readonly Part[];
 }) {
+  const [first, ...rest] = parts;
+  if (!first) return null;
   return (
     <section
-      id={id}
-      aria-labelledby={`${id}-title`}
+      id={first.id}
+      aria-labelledby={`${first.id}-title`}
       data-leaf={folio}
       className="nf-leaf"
     >
-      <p className="label">{kicker}</p>
-      <h2 id={`${id}-title`} className="mt-3 text-h2">
-        {title}
+      <p className="label">{first.kicker}</p>
+      <h2 id={`${first.id}-title`} className="mt-3 text-h2">
+        {first.title}
       </h2>
-      <div className="mt-6">{children}</div>
+      <div className="mt-6">{first.body}</div>
+      {rest.map((part) => (
+        <div key={part.id} id={part.id} className="nf-leaf-part">
+          <p className="label">{part.kicker}</p>
+          <h3 className="mt-2 text-h3">{part.title}</h3>
+          <div className="mt-4">{part.body}</div>
+        </div>
+      ))}
       <p aria-hidden className="nf-folio figures">
         {roman(folio).toLowerCase()} / {roman(of).toLowerCase()}
       </p>
@@ -165,7 +186,76 @@ export default async function ProjectPage({ params }: Props) {
   ];
 
   const story = sections.filter((section) => section.body.length > 0);
-  const leaves = 2 + story.length;
+  const image = project.image;
+  const parts: Part[] = [
+    ...story.map((section, i) => ({
+      id: section.id,
+      kicker: `The work, ${roman(i + 1).toLowerCase()}`,
+      title: section.heading ?? (i === 0 ? "What it is" : "Further notes"),
+      body: (
+        <>
+          {i === 0 && image ? (
+            <Image
+              src={image.url}
+              alt={image.alt}
+              width={image.width}
+              height={image.height}
+              placeholder={image.blurDataUrl ? "blur" : "empty"}
+              {...(image.blurDataUrl !== undefined && {
+                blurDataURL: image.blurDataUrl,
+              })}
+              sizes="(min-width: 64rem) 45vw, 100vw"
+              className="mb-6 h-auto w-full"
+            />
+          ) : null}
+          <RichText value={section.body} className="text-lead" />
+        </>
+      ),
+    })),
+    {
+      id: "made-with",
+      kicker: "The instruments",
+      title: "Made with",
+      body: (
+        <>
+          {project.stack.length > 0 ? (
+            <ul className="nf-leaf-stack">
+              {project.stack.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-soft">No tools named.</p>
+          )}
+          <div className="mt-6 text-sm text-soft">
+            <p>
+              {project.stack.length === 1
+                ? "One tool sets"
+                : `${project.stack.length} tools set`}{" "}
+              its species, <span className="italic">{cloud.species}</span>.
+            </p>
+            <CloudNumbers cloud={cloud} className="mt-2" />
+          </div>
+        </>
+      ),
+    },
+  ];
+  // Short parts share a leaf, so no leaf is mostly blank paper.
+  const bound = bindParts([
+    ...story.map((section, i) =>
+      sectionCost(
+        section.body.reduce((n, block) => n + blockText(block).length, 0),
+        i === 0 && !!image
+      )
+    ),
+    toolsCost(project.stack.length),
+  ]).map((group) =>
+    group.flatMap((i) => {
+      const part = parts[i];
+      return part ? [part] : [];
+    })
+  );
+  const leaves = 1 + bound.length;
 
   return (
     <Page>
@@ -259,78 +349,39 @@ export default async function ProjectPage({ params }: Props) {
               tabIndex={0}
             >
               <Leaf
-                id="observation"
                 folio={1}
                 of={leaves}
-                kicker="The observation"
-                title={<span className="italic">{classification(cloud)}</span>}
-              >
-                <p className="text-lead">{noteOf(cloud)}</p>
-                <dl className="nf-leaf-facts">
-                  {facts.map((fact) => (
-                    <div key={fact.term}>
-                      <dt className="label">{fact.term}</dt>
-                      <dd className="figures">{fact.value}</dd>
-                    </div>
-                  ))}
-                </dl>
-              </Leaf>
-              {story.map((section, i) => (
+                parts={[
+                  {
+                    id: "observation",
+                    kicker: "The observation",
+                    title: (
+                      <span className="italic">{classification(cloud)}</span>
+                    ),
+                    body: (
+                      <>
+                        <p className="text-lead">{noteOf(cloud)}</p>
+                        <dl className="nf-leaf-facts">
+                          {facts.map((fact) => (
+                            <div key={fact.term}>
+                              <dt className="label">{fact.term}</dt>
+                              <dd className="figures">{fact.value}</dd>
+                            </div>
+                          ))}
+                        </dl>
+                      </>
+                    ),
+                  },
+                ]}
+              />
+              {bound.map((group, i) => (
                 <Leaf
-                  key={section.id}
-                  id={section.id}
+                  key={group[0]?.id ?? i}
                   folio={i + 2}
                   of={leaves}
-                  kicker={`The work, ${roman(i + 1).toLowerCase()}`}
-                  title={
-                    section.heading ??
-                    (i === 0 ? "What it is" : "Further notes")
-                  }
-                >
-                  {i === 0 && project.image ? (
-                    <Image
-                      src={project.image.url}
-                      alt={project.image.alt}
-                      width={project.image.width}
-                      height={project.image.height}
-                      placeholder={project.image.blurDataUrl ? "blur" : "empty"}
-                      {...(project.image.blurDataUrl !== undefined && {
-                        blurDataURL: project.image.blurDataUrl,
-                      })}
-                      sizes="(min-width: 64rem) 45vw, 100vw"
-                      className="mb-6 h-auto w-full"
-                    />
-                  ) : null}
-                  <RichText value={section.body} className="text-lead" />
-                </Leaf>
+                  parts={group}
+                />
               ))}
-              <Leaf
-                id="made-with"
-                folio={leaves}
-                of={leaves}
-                kicker="The instruments"
-                title="Made with"
-              >
-                {project.stack.length > 0 ? (
-                  <ul className="nf-leaf-stack">
-                    {project.stack.map((item) => (
-                      <li key={item}>{item}</li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="text-soft">No tools named.</p>
-                )}
-                <div className="mt-6 text-sm text-soft">
-                  <p>
-                    {project.stack.length === 1
-                      ? "One tool sets"
-                      : `${project.stack.length} tools set`}{" "}
-                    its species, <span className="italic">{cloud.species}</span>
-                    .
-                  </p>
-                  <CloudNumbers cloud={cloud} className="mt-2" />
-                </div>
-              </Leaf>
             </div>
             <div data-print="hide" className="nf-turns">
               <button

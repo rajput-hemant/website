@@ -1,7 +1,7 @@
-import { sinkOf } from "@/flavors/nephele/lib/ascent";
+import { CEILING, levelOf } from "@/flavors/nephele/lib/ascent";
 import { cloudItem, decodeBoard } from "@/flavors/nephele/lib/atlas/board";
 import { setCarry } from "@/flavors/nephele/lib/atlas/carry";
-import { bandOfCloud, climb, onClimb } from "@/flavors/nephele/lib/atlas/climb";
+import { climb, onClimb } from "@/flavors/nephele/lib/atlas/climb";
 import {
   cloudFor,
   flatBase,
@@ -9,6 +9,7 @@ import {
   type Cloud,
 } from "@/flavors/nephele/lib/atlas/cloud";
 import {
+  ASCENT_KM,
   fitCloud,
   FRAME_H,
   toU,
@@ -53,10 +54,14 @@ import { kick, motionOn, settle } from "@/lib/scene/clock";
 import { tokenColor, watchTheme } from "@/lib/scene/colors";
 import { sceneStore } from "@/lib/scene/store";
 
-import { wind as pointerWind } from "./pointer";
+import { look, wind as pointerWind } from "./pointer";
 
-/** Seconds for a cloud to condense on arrival, and to clear when it goes. */
-const FORM_FIRST = 2.6;
+/**
+ * Seconds for a cloud to condense when the page's cloud changes, and to
+ * clear when it goes. The first cloud on a page is not condensed: the
+ * drawn plate already showed it, so the live one takes over fully formed
+ * and the sky is never empty between the two.
+ */
 const FORM = 1.5;
 const CLEAR = 0.8;
 /** How fast the wind dies, per second. */
@@ -69,6 +74,22 @@ const SHEAR_C = 4.2;
 /** How far the wind may carry or shear a cloud, in stage widths. */
 const MOST_DRIFT = 0.055;
 const MOST_SHEAR = 0.07;
+/** How hard a breath of wind drives the drift (and the shear). */
+const BLOW = 1.5;
+/**
+ * The eye: how far the rays may lean through the cloud's depth (a slope,
+ * km across per km deep), toward a hovering pointer and, on the ascent,
+ * up or down with the climb, and the spring that turns it.
+ */
+const MOST_LOOK = 0.42;
+const LOOK_K = 16;
+const LOOK_C = 8;
+/** Per km the reader is above (or below) a cloud on the ascent: the slope the eye takes. */
+const CLIMB_LOOK = 0.16;
+/** The stir: the most it turns the billows (radians at its heart), its reach and how fast it dies. */
+const MOST_STIR = 1.3;
+const STIR_REACH = 0.22;
+const STIR_CALM = 1.4;
 /** Below this everything is still and the clock may sleep. */
 const STILL = 0.0004;
 /** Ray steps through a cloud at each tier. */
@@ -83,7 +104,7 @@ const MAX_STEPS = 48;
 const MARCH_DPR: Record<1 | 2, number> = { 1: 0.6, 2: 0.85 };
 
 /*
- * The quad over the cloud's fit rect. On the ascent the whole cloud sinks
+ * The quad over the cloud's fit rect. On the ascent the whole cloud moves
  * down the window by `uSink` (frame units) as the reader climbs past it:
  * the quad moves, the frame coordinates it marches in do not.
  */
@@ -128,6 +149,8 @@ uniform float uOpacity;
 uniform float uFlat;
 uniform vec3 uAdvect;
 uniform vec2 uFibre;
+uniform vec2 uLook;
+uniform vec4 uStir;
 uniform vec3 uSun;
 uniform vec3 uSky;
 uniform vec3 uShade;
@@ -141,8 +164,19 @@ void main() {
   // The wind carries the whole cloud and leans its upper parts further.
   x -= uDrift + uShear * h * h;
   y -= uLift * h;
-  vec2 q2 = (vec2(x, y) - uBoxMin.xy) / uBoxSize.xy;
-  if (q2.x < 0.0 || q2.y < 0.0 || q2.x > 1.0 || q2.y > 1.0) discard;
+  // The stir: a slow eddy round where the pointer moved, turning the air
+  // (and the cloud in it) most at its heart and not at all past its reach.
+  vec2 sd = vec2(x, y) - uStir.xy;
+  float eddy = uStir.z * exp(-dot(sd, sd) / (uStir.w * uStir.w));
+  float ec = cos(eddy);
+  float es = sin(eddy);
+  vec2 xy = uStir.xy + vec2(ec * sd.x - es * sd.y, es * sd.x + ec * sd.y);
+  vec2 q2 = (xy - uBoxMin.xy) / uBoxSize.xy;
+  // The eye leans the rays through the depth: a ray's footprint shifts by
+  // the slope across the box, so the near and far masses part.
+  vec2 lean = uLook * uBoxSize.z / uBoxSize.xy;
+  vec2 reach = abs(lean) * 0.5;
+  if (q2.x < -reach.x || q2.y < -reach.y || q2.x > 1.0 + reach.x || q2.y > 1.0 + reach.y) discard;
   float dz = 1.0 / uSteps;
   // Interleaved gradient noise: neighbouring rays start at well-spread
   // depths, so the soft upsample averages them into a smooth tone.
@@ -153,7 +187,8 @@ void main() {
   for (int i = 0; i < ${MAX_STEPS}; i++) {
     if (float(i) >= uSteps) break;
     float qz = 1.0 - (float(i) + jitter) * dz;
-    vec3 q = vec3(q2, qz);
+    vec3 q = vec3(q2 + lean * (qz - 0.5), qz);
+    if (q.x < 0.0 || q.y < 0.0 || q.x > 1.0 || q.y > 1.0) continue;
     vec2 s = texture(uVolume, q).rg;
     if (s.r < 0.004) continue;
     vec3 p = uBoxMin + q * uBoxSize;
@@ -161,6 +196,7 @@ void main() {
     // its billows are stretched across and squeezed up and down.
     float fib = smoothstep(uFibre.x, uFibre.x + 1.6, p.x) * smoothstep(uFibre.y - 0.2, uFibre.y + 0.4, p.y);
     vec3 pn = p * vec3(1.0 - 0.55 * fib, 1.0 + 0.9 * fib, 1.0);
+    pn.z += eddy * 0.6;
     float n1 = texture(uNoise, pn * 0.32 + uAdvect).r;
     float n2 = texture(uNoise, pn * 1.1 - uAdvect * 1.6).r;
     float billow = n1 * 0.7 + n2 * 0.3;
@@ -284,6 +320,10 @@ function layerUniforms() {
     uAdvect: { value: new Vector3() },
     /** Where an anvil's fibres begin, km across and up; far away if none. */
     uFibre: { value: new Vector2(1e4, 1e4) },
+    /** The eye's lean through the depth, km across and up per km deep. */
+    uLook: { value: new Vector2() },
+    /** The stir's heart (km across and up), its turn (radians) and reach (km). */
+    uStir: { value: new Vector4(0, 0, 0, 1) },
     uSun: { value: new Color(1, 1, 1) },
     uSky: { value: new Color(0.6, 0.7, 0.85) },
     uShade: { value: new Color(0.5, 0.55, 0.62) },
@@ -354,6 +394,14 @@ export function createCloudWorld() {
   let shearV = 0;
   let lift = 0;
   let liftV = 0;
+  /* The eye's lean (slopes) and its spring, and the stir and its heart. */
+  let lookX = 0;
+  let lookXV = 0;
+  let lookY = 0;
+  let lookYV = 0;
+  let stir = 0;
+  let stirU = 0.5;
+  let stirV = 0.5;
   const advect = new Vector3();
   /** The two layers in drawing order, refilled in place each frame. */
   const order: Layer[] = [];
@@ -365,6 +413,17 @@ export function createCloudWorld() {
   const deep = new Color();
   /** A low sun is a warm one: mixed into the sunlight by its elevation. */
   const low = new Color("#ffcf9a");
+  /**
+   * On the ascent the light changes as the reader climbs: hazy and warm
+   * near the ground, hard and clear above the weather, the sky's light
+   * deepening toward the blue of the upper air. Mixed per frame into these.
+   */
+  const haze = new Color("#e9d2b8");
+  const aloft = new Color("#fffdf8");
+  const upper = new Color("#7f9fd0");
+  const climbSun = new Color();
+  const climbSky = new Color();
+  let night = false;
 
   function makeLayer(geometry: PlaneGeometry, noise: Data3DTexture): Layer {
     const uniforms = layerUniforms();
@@ -492,7 +551,8 @@ export function createCloudWorld() {
         }
       }
     }
-    if (light && document.documentElement.dataset.theme !== "dark") {
+    night = document.documentElement.dataset.theme === "dark";
+    if (light && !night) {
       sun.lerp(
         low,
         Math.min(1, Math.max(0, (32 - light.elevation) / 22)) * 0.55
@@ -554,13 +614,15 @@ export function createCloudWorld() {
     const fit = fitCloud(layer.cloud, frame);
     const u = layer.uniforms;
     const box = layer.cloud.box;
-    // Room for the wind on either side, and for the lean aloft.
-    const pad = fit.w * (MOST_DRIFT + MOST_SHEAR) * 1.1;
+    // Room for the wind on either side, for the lean aloft, and for the
+    // eye leaning through the cloud's depth.
+    const deep = (box.z1 - box.z0) * MOST_LOOK * 0.5 * fit.scale;
+    const pad = fit.w * (MOST_DRIFT + MOST_SHEAR) * 1.1 + deep;
     u.uRect.value.set(
       toU(fit, box.x0) - pad,
-      toV(fit, box.y1) - fit.h * 0.03,
+      toV(fit, box.y1) - fit.h * 0.03 - deep,
       toU(fit, box.x1) + pad,
-      toV(fit, box.y0) + fit.h * 0.01
+      toV(fit, box.y0) + fit.h * 0.01 + deep
     );
     u.uFrame.value.set(fit.w, fit.h);
     u.uFit.value.set(fit.ox, fit.oy, fit.scale, layer.cloud.base);
@@ -573,6 +635,8 @@ export function createCloudWorld() {
       board = decodeBoard(sceneStore.getState().board);
       latest = latestYear(board.sources);
       cache.clear();
+      // A new page's plate has drawn its cloud: the live one takes over formed.
+      first = true;
       if (built) {
         for (const layer of [built.front, built.back]) {
           layer.cloud = null;
@@ -583,6 +647,10 @@ export function createCloudWorld() {
         }
       }
     }
+  }
+
+  function onResize() {
+    kick(3);
   }
 
   function attach() {
@@ -605,6 +673,8 @@ export function createCloudWorld() {
     });
     offGust = onGust(() => kick());
     offClimb = onClimb(() => kick());
+    // A resized canvas is cleared: draw again once its new size has landed.
+    addEventListener("resize", onResize, { passive: true });
     offTheme = watchTheme(colors);
     readStore();
     hovered = pageHover();
@@ -619,6 +689,7 @@ export function createCloudWorld() {
     offHover();
     offGust();
     offClimb();
+    removeEventListener("resize", onResize);
     offStore = () => {};
     offTheme = () => {};
     offHover = () => {};
@@ -636,6 +707,7 @@ export function createCloudWorld() {
     published = null;
     publishedIndex = -2;
     windX = windY = drift = driftV = shear = shearV = lift = liftV = 0;
+    lookX = lookXV = lookY = lookYV = stir = 0;
     advect.set(0, 0, 0);
     setCarry(0, 0, 0);
     settle(false);
@@ -672,7 +744,9 @@ export function createCloudWorld() {
       }
     }
     built.front.target = built.front.cloud ? 1 : 0;
-    built.front.pace = first ? FORM_FIRST : FORM;
+    built.front.pace = FORM;
+    // The plate drew this cloud already: the live one takes over formed.
+    if (first) built.front.cover = built.front.target;
     built.back.target = 0;
     built.back.pace = CLEAR;
     built.front.mesh.renderOrder = 2;
@@ -740,9 +814,9 @@ export function createCloudWorld() {
     const calm = Math.exp(-step * CALM);
     windX *= calm;
     windY *= calm;
-    driftV += (windX * 0.5 - DRIFT_K * drift - DRIFT_C * driftV) * step;
+    driftV += (windX * 0.5 * BLOW - DRIFT_K * drift - DRIFT_C * driftV) * step;
     drift += driftV * step;
-    shearV += (windX * 0.6 - SHEAR_K * shear - SHEAR_C * shearV) * step;
+    shearV += (windX * 0.6 * BLOW - SHEAR_K * shear - SHEAR_C * shearV) * step;
     shear += shearV * step;
     liftV += (windY * 0.3 - DRIFT_K * lift - DRIFT_C * liftV) * step;
     lift += liftV * step;
@@ -752,6 +826,45 @@ export function createCloudWorld() {
     const gusting = Math.abs(windX) + Math.abs(windY);
     advect.x -= windX * step * 0.06;
     advect.y -= windY * step * 0.03;
+
+    // The eye turns toward a hovering pointer, to look round the cloud,
+    // and springs back square when it leaves. With motion off it stays square.
+    const wantX = live && look.over ? (look.u - 0.5) * 2 * MOST_LOOK : 0;
+    const wantY = live && look.over ? (0.5 - look.v) * 2 * MOST_LOOK : 0;
+    lookXV += (LOOK_K * (wantX - lookX) - LOOK_C * lookXV) * step;
+    lookX += lookXV * step;
+    lookYV += (LOOK_K * (wantY - lookY) - LOOK_C * lookYV) * step;
+    lookY += lookYV * step;
+    if (!live) lookX = lookXV = lookY = lookYV = 0;
+    const turning =
+      Math.abs(wantX - lookX) + Math.abs(lookXV) > STILL ||
+      Math.abs(wantY - lookY) + Math.abs(lookYV) > STILL;
+
+    // The stir gathers with the pointer's moves and dies away.
+    const stirred = look.takeStir();
+    if (stirred > 0 && live) {
+      stir = Math.min(MOST_STIR, stir + stirred * 2.2);
+      stirU = look.u;
+      stirV = look.v;
+    }
+    stir *= Math.exp(-step * STIR_CALM);
+    if (!live || stir < 0.002) stir = 0;
+
+    // Climbing, the light changes with the altimeter: warm haze below,
+    // clear hard light above, the sky's own light bluer aloft.
+    const aloftBy = climb.active
+      ? Math.min(1, Math.max(0, climb.alt / (CEILING * 0.8)))
+      : -1;
+    if (aloftBy >= 0) {
+      climbSun.copy(sun);
+      climbSky.copy(sky);
+      // By night the moon's light only brightens with the climb.
+      if (!night) {
+        climbSun.lerp(haze, 0.35 * (1 - aloftBy)).lerp(aloft, 0.4 * aloftBy);
+        climbSky.lerp(upper, 0.45 * aloftBy);
+      }
+      climbSun.multiplyScalar(0.9 + 0.22 * aloftBy);
+    }
 
     let forming = false;
     const tier = sceneStore.getState().tier === 2 ? 2 : 1;
@@ -774,7 +887,8 @@ export function createCloudWorld() {
       const shown = layer.cloud !== null && layer.cover > 0.001;
       layer.mesh.visible = shown;
       if (!shown) continue;
-      place(layer, frame);
+      // On the ascent every cloud is drawn at the altimeter's scale.
+      place(layer, climb.active ? "ascent" : frame);
       const u = layer.uniforms;
       const eased = layer.cover * layer.cover * (3 - 2 * layer.cover);
       u.uCover.value = eased;
@@ -786,14 +900,38 @@ export function createCloudWorld() {
       u.uShear.value = shear * kmPerWidth;
       u.uLift.value = lift * kmPerWidth;
       u.uAdvect.value.copy(advect);
-      const band = bandOfCloud(layer.index);
-      u.uSink.value = band >= 0 ? sinkOf(climb.pos, band) * FRAME_H : 0;
+      // On the ascent each cloud stands at its height against the reading,
+      // and the eye looks down on the clouds below and up at those above.
+      const below =
+        climb.active && layer.cloud ? climb.alt - levelOf(layer.cloud) : 0;
+      u.uSink.value = below * ASCENT_KM * FRAME_H;
+      const climbLook = Math.max(
+        -MOST_LOOK,
+        Math.min(MOST_LOOK, below * CLIMB_LOOK)
+      );
+      u.uLook.value.set(
+        Math.max(-MOST_LOOK, Math.min(MOST_LOOK, lookX)),
+        Math.max(-MOST_LOOK, Math.min(MOST_LOOK, lookY + climbLook))
+      );
+      // The stir's heart, from the stage's share into the cloud's km.
+      const sx = stirU * u.uFrame.value.x;
+      const sy = stirV * u.uFrame.value.y - u.uSink.value;
+      u.uStir.value.set(
+        (sx - fit.x) / Math.max(fit.z, 1e-6),
+        (fit.y - sy) / Math.max(fit.z, 1e-6),
+        stir,
+        STIR_REACH * (u.uBoxSize.value.x + u.uBoxSize.value.y) * 0.5
+      );
+      u.uSun.value.copy(aloftBy >= 0 ? climbSun : sun);
+      u.uSky.value.copy(aloftBy >= 0 ? climbSky : sky);
       if (forming) u.uAdvect.value.y += (1 - layer.cover) * 0.08;
     }
 
     const moving =
       raised ||
       forming ||
+      turning ||
+      stir > 0 ||
       gusting > STILL ||
       Math.abs(drift) + Math.abs(driftV) > STILL ||
       Math.abs(shear) + Math.abs(shearV) > STILL ||
@@ -801,6 +939,9 @@ export function createCloudWorld() {
     if (!moving) {
       // Still: snap the last fraction so the cloud rests exactly in place.
       windX = windY = drift = driftV = shear = shearV = lift = liftV = 0;
+      lookX = wantX;
+      lookY = wantY;
+      lookXV = lookYV = 0;
     }
     // The lettered parts ride with the cloud (and rest with it).
     setCarry(drift, shear, lift);
@@ -857,6 +998,8 @@ export function createCloudWorld() {
       wind: windX,
       drift,
       shear,
+      look: [lookX, lookY],
+      stir,
       frames,
       bakes,
       cached: cache.size,

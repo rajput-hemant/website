@@ -76,8 +76,12 @@
     position: relative;
     overflow: hidden;
     container-type: size;
-    /* Kilometres in the window: about six and a half between top and foot. */
-    --km: 15cqh;
+    /*
+     * A kilometre on the tape: the same share of the window's height as the
+     * clouds are drawn at (ASCENT_KM in lib/atlas/frame.ts), so each sits
+     * between its base and summit readings.
+     */
+    --km: 7.5cqh;
     background:
       radial-gradient(
         circle at var(--nf-glow-u, 28%) var(--nf-glow-v, 22%),
@@ -229,13 +233,17 @@
     position: absolute;
     inset: 0;
     z-index: 1;
-    display: grid;
-    place-items: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     pointer-events: none;
   }
 
+  /* The window's full height, so its frame and the tape share one scale. */
   .nf-column-stage > .nf-ascent-stage {
-    width: min(100%, 80cqh);
+    flex: none;
+    width: 80cqh;
+    height: 100cqh;
     pointer-events: auto;
     background: none;
   }
@@ -245,7 +253,16 @@
     display: none;
   }
 
-  /* The cloud of the band in hand sinks as the reader climbs past it. */
+  /*
+   * Every cloud stands at its own height on the tape: drawn with its middle
+   * on the reading line, it moves down the window by the altimeter's
+   * reading less its level (--alt-km from the climb, --lvl its own), at
+   * the tape's scale, so the climb passes it as it passes the readings.
+   */
+  .nf-ascent-stage .nf-mark {
+    --nf-sink: calc((var(--alt-km, 0) - var(--lvl, 0)) * 0.075);
+  }
+
   .nf-ascent-stage .nf-poster-cloud,
   .nf-ascent-stage .nf-leaders {
     translate: 0 calc(var(--nf-sink, 0) * 1000px);
@@ -508,9 +525,11 @@
   }
 
   /* The open book: two pages of good paper and the shadow of the spine. */
+  /* Clipped, so a sheet turning toward the reader never leaves the book. */
   .nf-spread {
     position: relative;
     display: grid;
+    overflow: clip;
     background: var(--color-paper);
     box-shadow:
       0 0 0 1px var(--color-line),
@@ -564,8 +583,6 @@
     width: 100%;
     max-width: min(100%, calc((100svh - 5rem) * 0.8));
     margin-inline: auto;
-    perspective: 1700px;
-    perspective-origin: 70% 40%;
   }
 
   /* The plate is clean: its key is printed on the tissue. */
@@ -629,17 +646,35 @@
 
   /*
    * The tissue: strips hinged one on the next, spine first (on the right),
-   * each turned by its bend (--b, from lib/tissue.ts), so the sheet curls.
+   * each placed by its own pose from lib/tissue.ts (--x, --z its hinge's
+   * travel in strip widths, --b its turn, --o and --i how much paper and
+   * ink still show), all flat siblings under the sheet's one perspective.
+   * The strips never take the pointer; the flat hit surface over them does.
    */
   .nf-tissue {
     position: absolute;
     inset: 0;
     z-index: 25;
-    transform-style: preserve-3d;
+    container-type: size;
+    /* Seen from over the spine, so a turning strip grows toward the reader. */
+    perspective: 1100px;
+    perspective-origin: 100% 50%;
+    pointer-events: none;
+  }
+
+  .nf-tissue-hit {
+    position: absolute;
+    inset: 0;
+    pointer-events: auto;
+    touch-action: pan-y;
     cursor: grab;
   }
 
-  .nf-tissue[data-lifted] {
+  .nf-tissue-hit:active {
+    cursor: grabbing;
+  }
+
+  .nf-tissue[data-lifted] .nf-tissue-hit {
     pointer-events: none;
   }
 
@@ -647,24 +682,21 @@
     position: absolute;
     top: 0;
     bottom: 0;
+    right: calc(var(--k, 0) * 10%);
     width: 10%;
     transform-origin: right center;
-    transform: rotateY(var(--b, 0deg));
-    transform-style: preserve-3d;
-  }
-
-  .nf-tissue > .nf-strip {
-    right: 0;
-  }
-
-  .nf-strip .nf-strip {
-    right: 100%;
-    width: 100%;
+    transform: translate3d(
+        calc(var(--x, 0) * 10cqw),
+        0,
+        calc(var(--z, 0) * 10cqw)
+      )
+      rotateY(var(--b, 0deg));
+    opacity: var(--o, 1);
   }
 
   .nf-strip-face {
     position: absolute;
-    inset: 0 -0.5px;
+    inset: 0;
     overflow: hidden;
     background:
       repeating-linear-gradient(
@@ -690,6 +722,7 @@
     bottom: 0;
     width: 1000%;
     right: calc(var(--k, 0) * -100%);
+    opacity: var(--i, 1);
   }
 
   .nf-tissue-ink {
@@ -757,6 +790,13 @@
     scroll-snap-align: start;
     scroll-snap-stop: always;
     transform-origin: left center;
+  }
+
+  /* A short part bound onto the leaf before it, under its own heading. */
+  .nf-leaf-part {
+    margin-top: 2.75rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--color-line);
   }
 
   .nf-folio {
@@ -895,8 +935,15 @@
     display: none !important;
   }
 
+  /* The plate small, its key beside it, so the text starts on the first sheet. */
+  .nf-verso-plate {
+    grid-template-columns: 14rem minmax(0, 1fr);
+    align-items: end;
+    gap: 1.5rem;
+  }
+
   .nf-verso-frame {
-    max-width: 22rem;
+    max-width: 14rem;
     margin-inline: 0;
   }
 
@@ -905,14 +952,34 @@
     display: revert;
   }
 
+  /* The plate prints small; its letters keep to a size that can be read. */
+  .nf-verso-stage .nf-letter {
+    width: 1.1rem;
+    height: 1.1rem;
+    font-size: 0.75rem;
+  }
+
   .nf-leaves {
     display: block;
     overflow: visible;
   }
 
+  /* On paper the leaves run on as one text, breaking where they must. */
   .nf-leaf {
     padding: 1rem 0 0;
+    break-inside: auto;
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+
+  .nf-leaf-facts > div,
+  .nf-leaf-stack > li {
     break-inside: avoid;
+  }
+
+  .nf-leaf-part {
+    margin-top: 1.5rem;
   }
 
   .nf-folio {

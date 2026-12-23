@@ -1,4 +1,3 @@
-import * as React from "react";
 import {
   abbreviation,
   classification,
@@ -11,7 +10,7 @@ import {
   labelsFor,
   partsOf,
 } from "@/flavors/nephele/lib/atlas/frame";
-import { bendText, RESTING, STRIPS } from "@/flavors/nephele/lib/tissue";
+import { poseVars, RESTING, tissuePoses } from "@/flavors/nephele/lib/tissue";
 import { cssVars } from "@/flavors/nephele/lib/utils";
 
 /**
@@ -69,33 +68,35 @@ function Key({ cloud }: { cloud: Cloud }) {
 }
 
 /**
- * The tissue guard: `STRIPS` strips of thin paper, each hinged on the one
- * nearer the spine, so the sheet curls as it lifts (`lib/tissue.ts`). The
- * strips are nested, spine first; each shows its own slice of the one
- * printed key. Drawn at rest with its corner turned up; the page's binder
- * lifts it by drag or by the button beside the plate. Decorative to
- * assistive tech: the same key is the plate's caption.
+ * The tissue guard: strips of thin paper, each hinged on the free edge of
+ * the one nearer the spine, so the sheet curls as it lifts
+ * (`lib/tissue.ts`). The strips are flat siblings, each placed by its own
+ * pose under the sheet's one perspective, and each shows its own slice of
+ * the one printed key. Over them lies a flat, untransformed hit surface
+ * that takes the pointer, whatever angle the paper stands at. Drawn at
+ * rest with its corner turned up; the page's binder lifts it by drag, tap
+ * or the button beside the plate. Decorative to assistive tech: the same
+ * key is the plate's caption, and the button is the control.
  */
 export function Tissue({ cloud }: { cloud: Cloud }) {
-  const bends = bendText(RESTING);
-  const strip = (k: number): React.ReactNode =>
-    k >= STRIPS ? null : (
-      <div
-        className="nf-strip"
-        data-strip={k}
-        style={cssVars({ "--b": bends[k] ?? "0deg", "--k": String(k) })}
-      >
-        <div className="nf-strip-face">
-          <div className="nf-strip-print">
-            <Key cloud={cloud} />
-          </div>
-        </div>
-        {strip(k + 1)}
-      </div>
-    );
+  const poses = tissuePoses(RESTING);
   return (
     <div aria-hidden data-tissue className="nf-tissue">
-      {strip(0)}
+      {poses.map((pose, k) => (
+        <div
+          key={k}
+          className="nf-strip"
+          data-strip={k}
+          style={cssVars({ ...poseVars(pose), "--k": String(k) })}
+        >
+          <div className="nf-strip-face">
+            <div className="nf-strip-print">
+              <Key cloud={cloud} />
+            </div>
+          </div>
+        </div>
+      ))}
+      <div data-tissue-hit className="nf-tissue-hit" />
     </div>
   );
 }

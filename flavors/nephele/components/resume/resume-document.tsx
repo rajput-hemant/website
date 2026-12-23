@@ -161,7 +161,7 @@ export function ResumeDocument({
         ) : null}
 
         {skills.length > 0 ? (
-          <Part title="Skills" className="print-keep">
+          <Part title="Skills" className="print-keep nf-cv-half">
             <dl className="grid gap-1.5 text-sm leading-snug sm:grid-cols-[9rem_minmax(0,1fr)] sm:gap-x-6">
               {skills.map((group) => (
                 <React.Fragment key={group.id}>
@@ -174,7 +174,7 @@ export function ResumeDocument({
         ) : null}
 
         {education.length > 0 ? (
-          <Part title="Education" className="print-keep">
+          <Part title="Education" className="print-keep nf-cv-half">
             <ul className="grid gap-2 text-sm leading-snug">
               {education.map((entry) => (
                 <li

@@ -3,11 +3,18 @@ import { GENERA, reachX, reachY, type Cloud, type Etage } from "./cloud";
 /**
  * The plate's frames: the stage on a wide screen (2:1), standing on a
  * phone or beside a list (4:5), and the square of a plate in the register.
- * Every frame is 1000 units tall; x runs right and v runs down, as in SVG.
+ * The ascent's window (4:5) is the one frame not composed for its cloud:
+ * it is drawn at the altimeter's own scale (`ASCENT_KM`). Every frame is
+ * 1000 units tall; x runs right and v runs down, as in SVG.
  */
-export type Shape = "wide" | "tall" | "plate";
+export type Shape = "wide" | "tall" | "plate" | "ascent";
 
-export const ASPECT: Record<Shape, number> = { wide: 2, tall: 0.8, plate: 1 };
+export const ASPECT: Record<Shape, number> = {
+  wide: 2,
+  tall: 0.8,
+  plate: 1,
+  ascent: 0.8,
+};
 
 export const FRAME_H = 1000;
 
@@ -31,7 +38,19 @@ const MARGIN: Record<Shape, { x: number; top: number; bottom: number }> = {
   wide: { x: 0.12, top: 0.15, bottom: 0.17 },
   tall: { x: 0.13, top: 0.16, bottom: 0.18 },
   plate: { x: 0.12, top: 0.16, bottom: 0.16 },
+  ascent: { x: 0.05, top: 0.05, bottom: 0.05 },
 };
+
+/**
+ * The ascent's scale: a kilometre of air is this share of the window's
+ * height, on the altimeter's tape and for every cloud in the window, so a
+ * cloud's base and summit sit at their readings. The column's CSS draws
+ * the tape at the same measure (`--km`).
+ */
+export const ASCENT_KM = 0.075;
+
+/** The middle of a cloud, km: where the climb meets it (`levelOf`). */
+const middleOf = (c: Pick<Cloud, "base" | "top">) => (c.base + c.top) / 2;
 
 /** Low clouds sit low in the frame, high ones high: the plate's composition. */
 const CENTRE_BY_ETAGE: Record<Etage, number> = {
@@ -46,11 +65,24 @@ const CENTRE_BY_ETAGE: Record<Etage, number> = {
  * carry it and for its letters. It is never cropped, in any frame.
  */
 export function fitCloud(
-  cloud: Pick<Cloud, "box" | "genus">,
+  cloud: Pick<Cloud, "box" | "genus" | "base" | "top">,
   shape: Shape
 ): Fit {
   const w = frameWidth(shape);
   const h = FRAME_H;
+  if (shape === "ascent") {
+    // True to the tape: the cloud's middle on the reading line (mid-window)
+    // when the altimeter reads it; the climb moves it from there.
+    const scale = h * ASCENT_KM;
+    const cx = (cloud.box.x0 + cloud.box.x1) / 2;
+    return {
+      w,
+      h,
+      scale,
+      ox: w / 2 - cx * scale,
+      oy: h / 2 + middleOf(cloud) * scale,
+    };
+  }
   const m = MARGIN[shape];
   const bw = Math.max(0.05, cloud.box.x1 - cloud.box.x0);
   const bh = Math.max(0.05, cloud.box.y1 - cloud.box.y0);
@@ -305,13 +337,19 @@ export function placeLabels(
 }
 
 /** A ring's diameter in frame units, per frame (the CSS sizes match). */
-export const LETTER: Record<Shape, number> = { wide: 50, tall: 48, plate: 44 };
+export const LETTER: Record<Shape, number> = {
+  wide: 50,
+  tall: 48,
+  plate: 44,
+  ascent: 48,
+};
 
 /** The altitude scale's strip on the left of the stage, kept clear of letters. */
 export const SCALE_STRIP: Record<Shape, number> = {
   wide: 0.085,
   tall: 0.12,
   plate: 0.1,
+  ascent: 0.12,
 };
 
 /** Is a point (frame units) inside one of the cloud's masses, padded a little? */
