@@ -786,21 +786,18 @@
     cursor: grabbing;
   }
 
+  /*
+   * Wide: the mount takes the viewport's height less the sheet's furniture,
+   * as a fixed size, so a font swap in the label below never resizes it.
+   */
   @media (min-width: 64rem) {
-    .deep-sheet {
-      height: calc(100svh - 2rem);
-      min-height: 36rem;
-    }
-
     .deep-sheet__mount {
       aspect-ratio: auto;
-      min-height: 0;
+      height: max(22rem, calc(100svh - 22rem));
     }
 
-    /* Room for the label's longest form, so a font swap never resizes the mount. */
     .deep-sheet__foot {
-      min-height: 12rem;
-      align-content: end;
+      align-items: start;
     }
   }
 
