@@ -1,5 +1,6 @@
 import { throwSwitch } from "@/flavors/benchlight/lib/neon/power";
 
+import { kick } from "@/lib/scene/clock";
 import { input } from "@/lib/scene/store";
 
 /**
@@ -62,6 +63,9 @@ export function bindLamp(host: HTMLElement): () => void {
     if (isTouch(e)) return;
     lamp.inside = false;
     input.movedAt = performance.now();
+    // Leaving the window from the stage sends no pointermove to wake the
+    // sleeping clock, and the lamp has to go out.
+    kick();
   };
 
   host.style.touchAction = "pan-y";
