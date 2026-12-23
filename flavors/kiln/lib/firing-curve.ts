@@ -107,3 +107,24 @@ export function coneFor(temp: number): string | null {
   if (temp >= 900) return "Cone 08";
   return null;
 }
+
+/**
+ * The month under a point on the chart: `x` across the glaze firing's
+ * columns, from `left` to `right` (any units, the same as `x`), each month
+ * one column. Left of the firing (the bisque, the break) reads its first
+ * month, right of it its last; the cursor stands in the middle of a column.
+ */
+export function monthAt(
+  x: number,
+  left: number,
+  right: number,
+  from: number,
+  to: number
+): number {
+  const last = Math.max(from, to - 1);
+  const months = Math.max(1, to - from);
+  const span = right - left;
+  if (!(span > 0)) return last;
+  const m = Math.floor(from + ((x - left) / span) * months);
+  return Math.min(last, Math.max(from, m));
+}

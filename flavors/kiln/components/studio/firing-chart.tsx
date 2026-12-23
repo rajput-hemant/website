@@ -5,12 +5,11 @@ import {
   BISQUE,
   coneFor,
   holdAt,
+  monthAt,
   ROOM,
   type FiringCurve,
 } from "@/flavors/kiln/lib/firing-curve";
 import { cn } from "@/flavors/kiln/lib/utils";
-
-import { useDragValue } from "@/components/semantic/showcase/use-drag-value";
 
 const MONTHS = [
   "January",
@@ -28,6 +27,8 @@ const MONTHS = [
 ];
 const monthName = (m: number) =>
   `${MONTHS[((m % 12) + 12) % 12] ?? ""} ${Math.floor(m / 12)}`;
+const shortMonth = (m: number) =>
+  `${(MONTHS[((m % 12) + 12) % 12] ?? "").slice(0, 3)} ${Math.floor(m / 12)}`;
 
 /** The chart's paper, in SVG units. */
 const W = 1000;
@@ -72,14 +73,18 @@ export function FiringChart({
       : LEFT;
   const ramp = Math.min(8, ((RIGHT - glazeLeft) / months) * 0.35);
 
-  const [month, setMonth] = React.useState(Math.max(from, to - 1));
-  const { surfaceRef, inputProps } = useDragValue({
-    min: from,
-    max: Math.max(from, to - 1),
-    value: month,
-    onChange: setMonth,
-    span: 520,
-  });
+  const last = Math.max(from, to - 1);
+  const [month, setMonth] = React.useState(last);
+  // Absolute: the month under the pointer, through the chart's own scale.
+  // A press reads where it lands; a drag follows the pointer. Keys stay on
+  // the native range below.
+  const read = (e: React.PointerEvent<HTMLDivElement>) => {
+    const paper = e.currentTarget.firstElementChild ?? e.currentTarget;
+    const box = paper.getBoundingClientRect();
+    if (!(box.width > 0)) return;
+    const x = ((e.clientX - box.left) / box.width) * W;
+    setMonth(monthAt(x, glazeLeft, RIGHT, from, to));
+  };
   const hold = holdAt(curve, month);
   const inKiln = (hold?.roles ?? []).flatMap((id) => {
     const role = roles[id];
@@ -115,9 +120,20 @@ export function FiringChart({
   return (
     <figure className={cn("m-0", className)}>
       <div
-        ref={surfaceRef}
         aria-hidden
         className="pyrometer relative cursor-ew-resize touch-pan-y select-none"
+        onPointerDown={(e) => {
+          if (e.button !== 0) return;
+          e.currentTarget.setPointerCapture(e.pointerId);
+          // A finger may be starting a scroll: it reads on move or lift.
+          if (e.pointerType === "mouse" || e.pointerType === "pen") read(e);
+        }}
+        onPointerMove={(e) => {
+          if (e.currentTarget.hasPointerCapture(e.pointerId)) read(e);
+        }}
+        onPointerUp={(e) => {
+          if (e.pointerType === "touch") read(e);
+        }}
       >
         <svg
           viewBox={`0 0 ${W} ${H}`}
@@ -188,6 +204,11 @@ export function FiringChart({
               </text>
             </g>
           ))}
+          {from % 12 !== 0 ? (
+            <text x={gx(from) + 4} y={FLOOR + 20} className="chart-label">
+              {shortMonth(from)}
+            </text>
+          ) : null}
           {bisque ? (
             <g>
               <path d={bisquePath} className="chart-trace chart-bisque" />
@@ -222,8 +243,10 @@ export function FiringChart({
               (placed, { id, role, start }) => {
                 // Cones set close together stand side by side, 16 apart.
                 const prev = placed[placed.length - 1];
+                // The first stands clear of the trace's climb from the floor.
                 const x = Math.max(
                   gx(start) + 2,
+                  gx(from) + ramp * 1.6 + 9,
                   prev ? prev.x + 16 : -Infinity
                 );
                 placed.push({ id, n: role.n, x });
@@ -275,11 +298,11 @@ export function FiringChart({
           <input
             id="pyrometer"
             type="range"
-            min={inputProps.min}
-            max={inputProps.max}
-            step={inputProps.step}
-            value={inputProps.value}
-            onChange={inputProps.onChange}
+            min={from}
+            max={last}
+            step={1}
+            value={month}
+            onChange={(e) => setMonth(Number(e.currentTarget.value))}
             aria-valuetext={reading}
             className="wire-range mt-1"
           />

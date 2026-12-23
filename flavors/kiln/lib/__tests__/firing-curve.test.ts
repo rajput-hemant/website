@@ -7,6 +7,7 @@ import {
   heatFor,
   holdAt,
   loadAt,
+  monthAt,
   ROOM,
 } from "../firing-curve";
 
@@ -84,5 +85,23 @@ describe("coneFor", () => {
     expect(coneFor(ROOM)).toBeNull();
     expect(coneFor(heatFor(1))).toBe("Cone 04");
     expect(coneFor(1300)).toBe("Cone 10");
+  });
+});
+
+describe("monthAt", () => {
+  it("reads the column under the pointer, clamped to the firing", () => {
+    // 10 months across 100 units from x = 300.
+    expect(monthAt(300, 300, 400, 120, 130)).toBe(120);
+    expect(monthAt(355, 300, 400, 120, 130)).toBe(125);
+    expect(monthAt(399.9, 300, 400, 120, 130)).toBe(129);
+    expect(monthAt(400, 300, 400, 120, 130)).toBe(129);
+    expect(monthAt(80, 300, 400, 120, 130)).toBe(120);
+    expect(monthAt(900, 300, 400, 120, 130)).toBe(129);
+  });
+
+  it("is the same column the cursor is drawn in", () => {
+    const gx = (m: number) => 300 + ((m - 120) / 10) * 100;
+    for (let m = 120; m < 130; m++)
+      expect(monthAt(gx(m + 0.5), 300, 400, 120, 130)).toBe(m);
   });
 });
