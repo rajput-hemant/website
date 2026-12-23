@@ -6,21 +6,88 @@ import { tokenColor, watchTheme } from "@/lib/scene/colors";
 
 /** How long a stroke stays in the gravel before it settles away, ms. */
 const SETTLE_MS = 4000;
-/** Tines either side of the stroke, in units of the local row pitch. */
+/** Furrows either side of the stroke, in units of the local row pitch. */
 const TINES = [-1.5, -0.5, 0.5, 1.5];
+/** The lit crests between and beside the furrows. */
+const CRESTS = [-2, -1, 0, 1, 2];
 const MAX_POINTS = 320;
 /** A gap this long between two points breaks the stroke, ms. */
 const BREAK_MS = 140;
+/** Side of the grain tile, px. */
+const GRAIN = 96;
 
 type Point = {
   x: number;
   y: number;
   t: number;
-  nx: number;
-  ny: number;
   /** A held button or a finger: the rake bites deeper. */
   deep: boolean;
 };
+
+/**
+ * Normals along points `from` to `to` of a stroke, written into `nx` and
+ * `ny` at the same indices, keeping the rake's heading: each takes the side
+ * of the one before it, so on a reversal the head turns and pulls back over
+ * its own furrows instead of crossing its tines into an X.
+ */
+export function rakeHead(
+  points: ReadonlyArray<{ x: number; y: number }>,
+  from: number,
+  to: number,
+  nx: Float32Array,
+  ny: Float32Array
+) {
+  let px = 0;
+  let py = 1;
+  for (let i = from; i <= to; i++) {
+    const a = points[Math.max(from, i - 1)];
+    const b = points[Math.min(to, i + 1)];
+    let x = px;
+    let y = py;
+    if (a && b) {
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const len = Math.hypot(dx, dy);
+      // A turn on the spot has no direction: the head holds its heading.
+      if (len > 0.5) {
+        x = -dy / len;
+        y = dx / len;
+        if (i > from && x * px + y * py < 0) {
+          x = -x;
+          y = -y;
+        }
+      }
+    }
+    nx[i] = x;
+    ny[i] = y;
+    px = x;
+    py = y;
+  }
+}
+
+/** A tile of fine grain, punched out of the furrows so they read as gravel. */
+function grainTile(): HTMLCanvasElement | null {
+  const tile = document.createElement("canvas");
+  tile.width = GRAIN;
+  tile.height = GRAIN;
+  const g = tile.getContext("2d");
+  if (!g) return null;
+  const img = g.createImageData(GRAIN, GRAIN);
+  // A fixed sequence, so the grain is the same on every visit.
+  let seed = 7;
+  for (let i = 0; i < img.data.length; i += 4) {
+    seed = (seed * 16807) % 2147483647;
+    const r = seed / 2147483647;
+    img.data[i + 3] = r > 0.62 ? Math.round((r - 0.62) * 560) : 0;
+  }
+  g.putImageData(img, 0, 0);
+  return tile;
+}
+
+function luminance(rgb: string) {
+  const [r = 0, g = 0, b = 0] = (rgb.match(/\d+/g) ?? []).map(Number);
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
 
 /** The drawn plate as the visitor sees it: its viewBox, slice-fitted. */
 type Fit = {
@@ -67,7 +134,8 @@ function fitOf(slot: HTMLElement, width: number, height: number): Fit | null {
  * The rake over the drawn plate, for when the live garden cannot run (a
  * device the performance monitor stepped down, or no WebGL): the same
  * gesture as the scene's, a fine pointer passing over the gravel or a
- * finger dragging it, draws four tines along the stroke, spaced by the
+ * finger dragging it, smooths the old rows under and cuts four soft
+ * furrows with lit crests between them, grained like gravel, spaced by the
  * plate's depth so they lie on the ground, held off the stones, and
  * settling back into the rows in four seconds. A 2D canvas whose frame
  * loop runs only while a stroke is fresh, so a still page draws nothing.
@@ -83,14 +151,20 @@ export function PosterRake() {
     if (!canvas || !slot || !ctx) return;
 
     const points: Point[] = [];
+    // The rake's head per point, kept between frames.
+    const nx = new Float32Array(MAX_POINTS + 1);
+    const ny = new Float32Array(MAX_POINTS + 1);
     let frame = 0;
     let width = 0;
     let height = 0;
     let fit: Fit | null = null;
     let pressed = false;
     const overhead = slot.dataset.view === "above";
-    let crest = "#34322d";
-    let trough = "#2a2622";
+    let gravel = "#dad6cb";
+    let lit = "#f8f5ee";
+    let shade = "#2a2622";
+    const tile = grainTile();
+    const grain = tile ? ctx.createPattern(tile, "repeat") : null;
 
     const size = () => {
       const r = slot.getBoundingClientRect();
@@ -105,8 +179,12 @@ export function PosterRake() {
       ctx.clearRect(0, 0, width, height);
     };
     const paint = () => {
-      crest = tokenColor("--color-crest", crest);
-      trough = tokenColor("--color-veranda", trough);
+      gravel = tokenColor("--color-gravel", gravel);
+      shade = tokenColor("--color-veranda", shade);
+      // The crest catches the light: the paper by day, the line by night.
+      const paper = tokenColor("--color-paper", lit);
+      const line = tokenColor("--color-crest", lit);
+      lit = luminance(paper) > luminance(line) ? paper : line;
     };
 
     /** Row pitch where the stroke is, px: wider near, finer far. */
@@ -121,54 +199,125 @@ export function PosterRake() {
       return unit * Math.max(0.25, Math.min(1.2, depth * 1.1));
     };
 
+    /** One smooth path along the stroke, `side` pitches off its centre. */
+    const trace = (from: number, to: number, side: number) => {
+      ctx.beginPath();
+      let qx = 0;
+      let qy = 0;
+      for (let i = from; i <= to; i++) {
+        const p = points[i];
+        if (!p) continue;
+        const off = side * pitch(p.y);
+        const x = p.x + (nx[i] ?? 0) * off;
+        const y = p.y + (ny[i] ?? 1) * off;
+        if (i === from) ctx.moveTo(x, y);
+        else if (i === to) ctx.quadraticCurveTo(qx, qy, x, y);
+        // Through the midpoints, so the joints are one continuous curve.
+        else if (i > from + 1)
+          ctx.quadraticCurveTo(qx, qy, (qx + x) / 2, (qy + y) / 2);
+        else ctx.lineTo((qx + x) / 2, (qy + y) / 2);
+        qx = x;
+        qy = y;
+      }
+    };
+
+    const drawRun = (from: number, to: number, life: number) => {
+      rakeHead(points, from, to, nx, ny);
+      let sum = 0;
+      let deep = false;
+      for (let i = from; i <= to; i++) {
+        const p = points[i];
+        if (!p) continue;
+        sum += pitch(p.y);
+        deep ||= p.deep;
+      }
+      const unit = sum / (to - from + 1);
+      const bite = deep ? 1 : 0.65;
+      // The rake turns the old rows under: gravel smoothed over them first.
+      ctx.strokeStyle = gravel;
+      ctx.globalAlpha = life * 0.8;
+      ctx.lineWidth = unit * 4.6;
+      trace(from, to, 0);
+      ctx.stroke();
+      // Each furrow a soft trough, in two passes so its edges fall away.
+      ctx.strokeStyle = shade;
+      for (const tine of TINES) {
+        ctx.globalAlpha = life * bite * 0.12;
+        ctx.lineWidth = unit * 0.85;
+        trace(from, to, tine);
+        ctx.stroke();
+        ctx.globalAlpha = life * bite * 0.2;
+        ctx.lineWidth = unit * 0.4;
+        ctx.stroke();
+      }
+      // And the gravel pushed up between them catches the light.
+      ctx.strokeStyle = lit;
+      for (const crest of CRESTS) {
+        const edge = crest === -2 || crest === 2;
+        ctx.globalAlpha = life * bite * (edge ? 0.35 : 0.6);
+        ctx.lineWidth = unit * 0.34;
+        trace(from, to, crest);
+        ctx.stroke();
+      }
+    };
+
     const draw = (now: number) => {
       frame = 0;
       ctx.clearRect(0, 0, width, height);
-      while (points.length && now - (points[0]?.t ?? now) > SETTLE_MS)
-        points.shift();
+      // A stroke settles as one, from its last touch.
+      let cut = 0;
+      for (let i = 0; i < points.length; i++) {
+        const p = points[i];
+        const next = points[i + 1];
+        if (!p) break;
+        if (next && next.t - p.t <= BREAK_MS) continue;
+        if (now - p.t > SETTLE_MS) cut = i + 1;
+        else break;
+      }
+      if (cut) points.splice(0, cut);
       // A lone point is a stroke just begun: kept for the next move.
       if (points.length < 2) return;
       ctx.lineCap = "round";
-      for (let i = 1; i < points.length; i++) {
-        const a = points[i - 1];
-        const b = points[i];
-        if (!a || !b || b.t - a.t > BREAK_MS) continue;
-        const life = 1 - (now - b.t) / SETTLE_MS;
-        if (life <= 0) continue;
-        const bite = b.deep ? 1 : 0.6;
-        const pa = pitch(a.y);
-        const pb = pitch(b.y);
-        for (const tine of TINES) {
-          // A trough beside each crest, so the tines read as cut gravel.
-          ctx.strokeStyle = trough;
-          ctx.globalAlpha = life * 0.2 * bite;
-          ctx.lineWidth = Math.max(1, pb * 0.7);
-          ctx.beginPath();
-          ctx.moveTo(
-            a.x + a.nx * (tine + 0.25) * pa,
-            a.y + a.ny * (tine + 0.25) * pa
-          );
-          ctx.lineTo(
-            b.x + b.nx * (tine + 0.25) * pb,
-            b.y + b.ny * (tine + 0.25) * pb
-          );
-          ctx.stroke();
-          ctx.strokeStyle = crest;
-          ctx.globalAlpha = life * 0.6 * bite;
-          ctx.lineWidth = 1;
-          ctx.beginPath();
-          ctx.moveTo(a.x + a.nx * tine * pa, a.y + a.ny * tine * pa);
-          ctx.lineTo(b.x + b.nx * tine * pb, b.y + b.ny * tine * pb);
-          ctx.stroke();
-        }
+      ctx.lineJoin = "round";
+      let minX = width;
+      let minY = height;
+      let maxX = 0;
+      let maxY = 0;
+      let from = 0;
+      for (let i = 0; i < points.length; i++) {
+        const p = points[i];
+        const next = points[i + 1];
+        if (!p) break;
+        minX = Math.min(minX, p.x);
+        minY = Math.min(minY, p.y);
+        maxX = Math.max(maxX, p.x);
+        maxY = Math.max(maxY, p.y);
+        if (next && next.t - p.t <= BREAK_MS) continue;
+        const life = 1 - (now - p.t) / SETTLE_MS;
+        if (i > from && life > 0) drawRun(from, i, life);
+        from = i + 1;
+      }
+      // Grain punched out of the strokes: stipple, not ink.
+      const pad = 40;
+      if (grain && maxX >= minX) {
+        ctx.globalCompositeOperation = "destination-out";
+        ctx.globalAlpha = 0.5;
+        ctx.fillStyle = grain;
+        ctx.fillRect(
+          minX - pad,
+          minY - pad,
+          maxX - minX + pad * 2,
+          maxY - minY + pad * 2
+        );
       }
       ctx.globalAlpha = 1;
       // Stones block the rake: their outlines are cut out of the strokes.
       if (fit && fit.stones.length) {
         ctx.globalCompositeOperation = "destination-out";
+        ctx.fillStyle = "#000";
         for (const stone of fit.stones) ctx.fill(stone);
-        ctx.globalCompositeOperation = "source-over";
       }
+      ctx.globalCompositeOperation = "source-over";
       frame = requestAnimationFrame(draw);
     };
     const wake = () => {
@@ -188,28 +337,13 @@ export function PosterRake() {
         return;
       }
       const last = points.at(-1);
-      let nx = 0;
-      let ny = 1;
-      if (last && performance.now() - last.t <= BREAK_MS) {
-        const dx = x - last.x;
-        const dy = y - last.y;
-        const len = Math.hypot(dx, dy);
-        if (len < 3) return;
-        nx = -dy / len;
-        ny = dx / len;
-        // The first point of a stroke takes the stroke's direction too.
-        if (points.length > 1) {
-          const prev = points.at(-2);
-          if (prev && last.t - prev.t > BREAK_MS) {
-            last.nx = nx;
-            last.ny = ny;
-          }
-        } else {
-          last.nx = nx;
-          last.ny = ny;
-        }
-      }
-      points.push({ x, y, t: performance.now(), nx, ny, deep: pressed });
+      if (
+        last &&
+        performance.now() - last.t <= BREAK_MS &&
+        Math.hypot(x - last.x, y - last.y) < 3
+      )
+        return;
+      points.push({ x, y, t: performance.now(), deep: pressed });
       if (points.length > MAX_POINTS) points.shift();
       wake();
     };
