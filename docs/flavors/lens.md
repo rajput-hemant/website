@@ -61,7 +61,8 @@ No page uses a shared page header or section head any more (`PageHeader`, `Secti
 The bench is the slot (`data-scene-slot`). It holds three layers, all the same size, so the handover never shifts anything:
 
 1. **The plate** (`plate.tsx`, aria-hidden): the page's or the pointed-at project's micro type, its title in one or two lines, sized so that it sits whole inside the glass (`fitTitle`, below), the optical axis and a scale. It carries the lens's form and glass as `data-plate-form` and `data-plate-glass`. It is the scene's only input: the world photographs it into a canvas texture whenever it changes (Mutation and Resize observers, font loads, theme), never per frame. The photograph is plain `fillText` and `fillRect` of the plate's own computed styles (no foreign content, so the canvas is never tainted), at 1.25 texels per CSS pixel on tier 1 and 1.6 on tier 2, because the glass magnifies it about 1.4 times; no side exceeds 2048 texels.
-2. **The poster** (`data-scene-poster`): the drawn lens (`lens-drawing.tsx`, an SVG outline of the same form with a bevel, crease lines and two fringe arcs) over a loupe that clips a copy of the title, scaled 1.24 (the glass's own `GLASS_MAG`) with a red and violet text shadow, and the caustic where the glass throws it. It is drawn at the live glass's resting pose (`restPose`, projected the way three.js turns the object, `project`), at the same size (`GLASS_SHARE`), so the handover to the live glass does not jump. This is the whole lens with motion off, reduced motion, 3D off, tier 0, before WebGL is ready and in print.
+   Under the title lies **matter for the glass to bend** (`plate-matter.tsx`): an oval stage graticule sized to the glass (a fine engraved grid, every fourth line stronger, fading out from 45% of its radius), a crosshair and a reticle ring, and on a project's plate its **spectrum**: one coloured emission line per tool in its stack (`lib/spectrum.ts`). In the dark field a faint light table glows under it. Through the glass the grid swells evenly across the face and bows and parts into colour at the rim, which is what makes the glass read as glass in both fields. The photograph draws each piece the same way the CSS does (`plate-texture.ts`: a radial gradient for the glow, the grid in the oval's unit box under one radial fade, the ring as a stroked ellipse).
+2. **The poster** (`data-scene-poster`): the drawn lens (`lens-drawing.tsx`, an SVG outline of the same form with a bevel, crease lines and two fringe arcs) over a loupe that clips a copy of the title, scaled 1.24 (the glass's own `GLASS_MAG`) with a red and violet text shadow, and the caustic where the glass throws it. It is drawn at the live glass's resting pose (`restPose`, projected the way three.js turns the object, `project`), at the same size (`GLASS_SHARE`), so the handover to the live glass does not jump. This is the whole lens with motion off, reduced motion, 3D off, tier 0, before WebGL is ready and in print. It follows the tray as the live glass does (`bench-poster.tsx`): it reads `hovered` from the scene store, and binds its own `data-scene-item` hover and focus listeners whether or not the canvas is up, so pointing at a slide swaps both the plate and the drawn lens (form, kind, clip, title, spectrum) with a short fade. The page's own plate is the server's drawing; a hovered plate is drawn by the same module (`poster-view.tsx`), loaded lazily (warmed after 1.5 s on pages with a tray), so the geometry adds nothing to first-load JS.
 3. **The glass**, once the scene is live.
 
 ## 3D: the glass
@@ -97,8 +98,13 @@ Synthesized by the shared engine; recipes in `flavors/lens/lib/sound/voices.ts`,
 - **Reduced motion or the Motion switch off:** the rack is a still grid of plates (no blur, no scale), the turret and rings step without easing, the bench keeps its drawn lens and three.js never loads.
 - **No WebGL2, Save-Data, tier 0:** the drawn lens stays; every page's content is the same DOM.
 - **No scroll timelines** (older browsers): the rack is the still grid; the Now bracket stays at the top.
+- **Phones:** the tray's caption says "tap one to open its plate" on a coarse pointer (the glass swap needs a pointer); the lens data table shows a "Swipe the table for dates and terms" hint and a fade at its right edge, which lifts once it is scrolled to its end; the Lab's empty slots close up into a row of three; the trace's Field range is 44px tall.
 - **No JavaScript:** the rack (CSS), the rail (checkboxes), the turret's links and the filter wheel all work; the trace and rings show their resting state.
-- **Print:** every page prints in the bright field whichever theme is on screen (`color-scheme: light !important` pins every token and the page margins, since the theme script pins the scheme inline on the root, so printing from Dark field with background graphics on gives white margins, not black); the skip link, the neighbour panes and the bench's instruments stay home; the rail sets every part straight after the readouts (no gap where the bench was); the rack's live stage is screen only, so it prints as the grid, two plates a row; the resume is one A4 sheet at 9pt body and nothing under 8pt; the site's host prints (and shows) only when it is public; the canvas never prints.
+- **Print:** every page prints in the bright field whichever theme is on screen (`color-scheme: light !important` pins every token and the page margins, since the theme script pins the scheme inline on the root, so printing from Dark field with background graphics on gives white margins, not black); the skip link, the neighbour panes and the bench's instruments stay home; the rail sets every part straight after the readouts (no gap where the bench was); the rack's live stage is screen only, so it prints as the grid, two plates a row, each plate growing to its words with the title held to 58% of its width and the lens drawn up by the readouts, so no title runs into its lens or its meta line, and the "Scroll to pull focus" hint stays home; the resume is one A4 sheet at 9pt body and nothing under 8pt; the site's host prints (and shows) only when it is public; the canvas never prints.
+
+## The spectrum (`lib/spectrum.ts`)
+
+No project carries an image or figure in the content (`project.image` and `projectFigures` are empty in the fallback, and the rail shows them when they exist), so each project is shown by a figure drawn from its own record: its **spectrum**, one emission line per tool in its stack, on the dark of a spectroscope's window. A line's position is a stable hash of the tool's name mapped to 400 to 680 nm (so Next.js sits at the same wavelength on every plate it appears on, and two plates that share tools share lines), its strength follows the tool's place in the stack, first listed brightest; lines closer than 3.5% of the band are eased apart. It encodes the stack and nothing else, and says so: the project page's figure names every line and its caption reads "one line per tool in its stack ... where the name falls between 400 and 680 nm". It appears on the bench's plate (refracted by the glass), on each rack plate ("Spectrum · n tools"), along the foot of each slide in the home tray, and labelled under the project's readouts. Unit tested (`spectrum.test.ts`).
 
 ## Budgets
 
@@ -106,13 +112,13 @@ Measured with a production build and `bun run budget` (fallback content):
 
 | Route                  | Initial JS (gz) | Ceiling |
 | ---------------------- | --------------: | ------: |
-| Home and text pages    |        162.4 KB |  180 KB |
-| `/about`               |        169.0 KB |  180 KB |
-| `/projects/<slug>`     |        167.6 KB |  180 KB |
-| `/resume`              |        162.9 KB |  180 KB |
-| `/owner`               |        166.7 KB |  180 KB |
-| `/ask` and its pages   |        177.7 KB |  240 KB |
-| `/lab/signature-field` |        165.2 KB |  170 KB |
+| Home and text pages    |        163.8 KB |  180 KB |
+| `/about`               |        170.5 KB |  180 KB |
+| `/projects/<slug>`     |        169.1 KB |  180 KB |
+| `/resume`              |        164.4 KB |  180 KB |
+| `/owner`               |        168.2 KB |  180 KB |
+| `/ask` and its pages   |        179.1 KB |  240 KB |
+| `/lab/signature-field` |        166.6 KB |  170 KB |
 | Fonts                  |      2 preloads |       3 |
 
 The rack and the Now bracket are CSS only. The bench's drag, slide and beam trace and the rack's keyboard pull load after idle with the other deferred layers (`components/site/optics-layer.tsx`). The trace and rings are the only new client components in a page chunk (About). The scene loader, the ⌘K dialog, Customize and the link previews are all lazy.
