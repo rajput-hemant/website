@@ -210,6 +210,46 @@ describe("useDragValue", () => {
     expect(clicked).not.toHaveBeenCalled();
   });
 
+  it("lets the first tap after a finger drag through", () => {
+    const clicked = vi.fn();
+    render(<Dial />);
+    const surface = screen.getByTestId("surface");
+    surface.addEventListener("click", clicked);
+    const touch = { pointerType: "touch" };
+    act(() => {
+      surface.dispatchEvent(pointer("pointerdown", { x: 0, ...touch }));
+      surface.dispatchEvent(pointer("pointermove", { x: 20, ...touch }));
+      surface.dispatchEvent(pointer("pointerup", { x: 20, ...touch }));
+    });
+    expect(surface.textContent).toBe("70");
+    // A finger drag is never followed by a click; the next tap is a real one.
+    act(() => {
+      surface.dispatchEvent(pointer("pointerdown", { x: 20, ...touch }));
+      surface.dispatchEvent(pointer("pointerup", { x: 20, ...touch }));
+    });
+    fireEvent.click(surface);
+    expect(clicked).toHaveBeenCalledOnce();
+  });
+
+  it("clears a swallow whose click never came on the next press", () => {
+    const clicked = vi.fn();
+    render(<Dial />);
+    const surface = screen.getByTestId("surface");
+    surface.addEventListener("click", clicked);
+    act(() => {
+      surface.dispatchEvent(pointer("pointerdown", { x: 0 }));
+      surface.dispatchEvent(pointer("pointermove", { x: 20 }));
+      surface.dispatchEvent(pointer("pointerup", { x: 20 }));
+    });
+    // The drag's own click landed elsewhere; a fresh tap must still click.
+    act(() => {
+      surface.dispatchEvent(pointer("pointerdown", { x: 20 }));
+      surface.dispatchEvent(pointer("pointerup", { x: 20 }));
+    });
+    fireEvent.click(surface);
+    expect(clicked).toHaveBeenCalledOnce();
+  });
+
   it("never drags on a tap", () => {
     const clicked = vi.fn();
     const changed = vi.fn();
