@@ -20,7 +20,7 @@ export function ThemeToggle({ className }: { className?: string }) {
       aria-label={dark ? "Day (light theme)" : "Night (dark theme)"}
       onClick={() => setPrefs({ theme: dark ? "light" : "dark" })}
       className={cn(
-        "group/toggle press inline-flex min-h-11 items-center gap-2 px-2 text-sm font-medium text-soft transition-[color,scale] duration-(--duration-ui) fine:hover:text-ink",
+        "group/toggle press inline-flex min-h-11 min-w-11 items-center justify-center gap-2 px-2 text-sm font-medium text-soft transition-[color,scale] duration-(--duration-ui) fine:hover:text-ink",
         className
       )}
     >

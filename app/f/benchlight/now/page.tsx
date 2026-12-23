@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { SectionSign } from "@/flavors/benchlight/components/bench/section-sign";
+import { DaybookIndex } from "@/flavors/benchlight/components/now/daybook-index";
 import { ShopHead } from "@/flavors/benchlight/components/shop/shop-head";
 import { Page } from "@/flavors/benchlight/components/site/page";
 import { pad2 } from "@/flavors/benchlight/lib/collection";
@@ -21,11 +22,18 @@ export function generateMetadata(): Promise<Metadata> {
 /**
  * The shop's board by the door: the "now" sign lit over a felt letter
  * board of what is in hand, then the day book, every dated entry ruled
- * in by year.
+ * in by year, with a thumb index cut into its edge to keep one kind.
  */
 export default async function NowPage() {
   const [now, changelog] = await Promise.all([getNow(), getChangelog()]);
   const years = groupByYear(changelog);
+  const kinds = Object.entries(updateCategoryLabels)
+    .map(([key, label]) => ({
+      key,
+      label,
+      count: changelog.filter((entry) => entry.category === key).length,
+    }))
+    .filter((kind) => kind.count > 0);
 
   return (
     <Page>
@@ -95,6 +103,9 @@ export default async function NowPage() {
               ))}
             </nav>
           </div>
+          {kinds.length > 1 ? (
+            <DaybookIndex kinds={kinds} total={changelog.length} />
+          ) : null}
           {years.map((year) => (
             <section
               key={year.year}
@@ -106,7 +117,11 @@ export default async function NowPage() {
               </h3>
               <ol>
                 {year.entries.map((entry) => (
-                  <li key={entry.id} className="bn-daybook-row">
+                  <li
+                    key={entry.id}
+                    data-kind={entry.category}
+                    className="bn-daybook-row"
+                  >
                     <time dateTime={entry.date} className="bn-daybook-date">
                       {formatShortDate(entry.date)}
                     </time>

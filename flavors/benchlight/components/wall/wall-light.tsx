@@ -13,8 +13,9 @@ const ITEM = "[data-project]";
  * follows the pointer, written straight to its transform, one write a
  * frame at most and none while still); keyboard focus carries it to the
  * focused sign. Every sign stands off the brick, so its shadow swings
- * away from the torch as it moves. A finger has no hover, so on a touch screen the sign that
- * scrolls through the middle of the screen is the one lit (`data-lit`).
+ * away from the torch as it moves. A finger has no hover, so on a touch
+ * screen the first sign strikes on arrival and then the sign that scrolls
+ * through the middle of the screen is the one lit (`data-lit`).
  * The sign under the light strikes by the stylesheet's rules; nothing
  * here runs while nothing moves.
  */
@@ -127,7 +128,10 @@ export function WallLight() {
     // A touch screen: the sign crossing the middle of the screen is lit.
     let observer: IntersectionObserver | undefined;
     if (window.matchMedia("(hover: none)").matches) {
-      let lit: Element | null = null;
+      // On arrival the first sign strikes, so the wall is never all dark
+      // at the top; the middle band takes the light on from there.
+      let lit: Element | null = wall.querySelector(ITEM);
+      lit?.setAttribute("data-lit", "");
       observer = new IntersectionObserver(
         (entries) => {
           for (const entry of entries) {

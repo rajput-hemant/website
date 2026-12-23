@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { posters } from "@/flavors/benchlight/components/lab/experiments";
+import { PegSwing } from "@/flavors/benchlight/components/lab/peg-swing";
 import { ShopHead } from "@/flavors/benchlight/components/shop/shop-head";
 import { Page } from "@/flavors/benchlight/components/site/page";
 import { pad2 } from "@/flavors/benchlight/lib/collection";
@@ -18,8 +19,9 @@ export function generateMetadata(): Promise<Metadata> {
 
 /**
  * Test pieces, hung on the pegboard over the pump bench: each study a
- * small framed piece on two pegs with its label tied beneath. Each runs
- * on its own page; here they are posters only.
+ * small framed piece on two pegs with its label tied beneath, which swings
+ * as a hand brushes past. Each runs on its own page; here they are
+ * posters only.
  */
 export default function LabPage() {
   return (
@@ -61,6 +63,7 @@ export default function LabPage() {
             );
           })}
         </ul>
+        <PegSwing />
       </div>
     </Page>
   );

@@ -5,11 +5,12 @@ import { Page } from "@/flavors/benchlight/components/site/page";
 import { ExternalLink } from "@/flavors/benchlight/components/ui/external-link";
 import { linkClass } from "@/flavors/benchlight/components/ui/link-class";
 import { RichText } from "@/flavors/benchlight/components/ui/rich-text";
+import { TimeClock } from "@/flavors/benchlight/components/work/time-clock";
 
 import { sitePage } from "@/content/site";
 import { getExperience } from "@/lib/data";
 import { employmentLabels } from "@/lib/data/labels";
-import { formatMonthYear, formatTenure } from "@/lib/format";
+import { formatMonthYear, formatTenure, monthIndex } from "@/lib/format";
 import { pageMetadata } from "@/lib/metadata";
 
 const page = sitePage("/work");
@@ -22,6 +23,8 @@ export function generateMetadata(): Promise<Metadata> {
  * The bender's time cards, racked by the clock: one card per role, newest
  * first, punched in and out (a role still running is "on the clock"),
  * with the terms, the place and what was done on the job written below.
+ * Over the rack, the time clock's tape: punch any month and the cards on
+ * the clock then rise out of the rack.
  */
 export default async function WorkPage() {
   const experience = await getExperience();
@@ -43,6 +46,17 @@ export default async function WorkPage() {
       />
 
       <div className="mx-auto mt-[clamp(2.5rem,2rem+2vw,4rem)] w-full max-w-[96rem] px-gutter">
+        {experience.length > 0 ? (
+          <TimeClock
+            today={monthIndex(today)}
+            shifts={experience.map((role) => ({
+              id: role.id,
+              company: role.company,
+              start: monthIndex(role.startDate),
+              end: role.endDate ? monthIndex(role.endDate) : null,
+            }))}
+          />
+        ) : null}
         <ol className="bn-rack">
           {experience.map((role, i) => (
             <li key={role.id} id={role.id} className="bn-timecard">

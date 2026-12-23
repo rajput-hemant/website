@@ -31,12 +31,12 @@ export function CommandTrigger() {
       <svg
         aria-hidden
         viewBox="0 0 16 16"
-        className="size-4 fill-none stroke-current stroke-[1.6] fine:hidden"
+        className="size-4 fill-none stroke-current stroke-[1.6] sm:fine:hidden"
       >
         <circle cx="7" cy="7" r="4.5" />
         <path d="M10.5 10.5 14 14" />
       </svg>
-      <Kbd aria-hidden className="hidden fine:inline-flex">
+      <Kbd aria-hidden className="hidden sm:fine:inline-flex">
         <ShortcutLabel />
       </Kbd>
     </button>
