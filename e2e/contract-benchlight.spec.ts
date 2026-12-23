@@ -68,7 +68,7 @@ test.describe("Benchlight: the switchboard", () => {
 test.describe("Benchlight: the wall", () => {
   test.beforeEach(({}, testInfo) => skipOthers(testInfo));
 
-  test("hangs a sign and a tag for every project, all unlit", async ({
+  test("hangs a sign and a tag for every project, unlit but the one in the light", async ({
     page,
   }) => {
     await gotoSettled(page, "/projects");
@@ -78,7 +78,10 @@ test.describe("Benchlight: the wall", () => {
     await expect(
       page.getByRole("heading", { level: 1, name: "Projects" })
     ).toBeVisible();
-    for (const hang of await wall.locator("li[data-project]").all()) {
+    // A touch screen strikes its first sign on arrival; the rest hang dark.
+    for (const hang of await wall
+      .locator("li[data-project]:not([data-lit])")
+      .all()) {
       expect(await litOf(hang)).toBe(0);
     }
   });
@@ -237,8 +240,9 @@ test.describe("Benchlight: the bench", () => {
     (await card.locator(".bn-card-name").innerText())
       .replace(/^Sign \w+:\s*/, "")
       .trim();
+  // A phone's home bench opens on its own sign (`data-phone`).
   const focused = (page: Page) =>
-    visible(page.locator(".bn-on-bench[data-focus]"));
+    visible(page.locator(".bn-on-bench[data-focus], .bn-on-bench[data-phone]"));
 
   test("hover and focus stay right from home to a sign, the next, and home", async ({
     page,
@@ -326,16 +330,24 @@ test.describe("Benchlight: the bench", () => {
     );
   });
 
-  test("the bench hint hides when motion is off, and the drawn bench remains", async ({
+  test("with motion off the lamp is not offered, and the drawn bench is still the switch", async ({
     page,
   }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await gotoSettled(page, "/");
     await expect(html(page)).toHaveAttribute("data-motion", "off");
-    await expect(page.locator(".bn-live-hint").first()).toBeHidden();
+    await expect(page.locator(".bn-lamp-hint").first()).toBeHidden();
+    await expect(page.locator(".bn-live-hint").first()).toBeVisible();
     await expect(
-      visible(page.locator("[data-scene-poster] .bn-poster-sign[data-focus]"))
+      page.locator("[data-scene-poster] .bn-poster-sign[data-focus]")
     ).toBeAttached();
+    await expect(page.locator("canvas")).toHaveCount(0);
+    const stage = page.locator(".bn-stage").first();
+    await clickUntil(stage, () =>
+      expect(stage).toHaveAttribute("data-power", "on", { timeout: 2_000 })
+    );
+    await stage.click();
+    await expect(stage).toHaveAttribute("data-power", "off");
   });
 });
 
@@ -359,11 +371,50 @@ test.describe("Benchlight: the other rooms", () => {
     ).toBeVisible();
   });
 
+  test("about bends the bender's name: fed whole, it strikes", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/about");
+    const stage = page.locator(".bn-stage[data-bend]");
+    const feed = page.getByRole("slider", { name: /Bend the name/ });
+    await expect(feed).toHaveValue("42");
+    await expect(stage).not.toHaveAttribute("data-done", "");
+    await expect(async () => {
+      await feed.focus();
+      await page.keyboard.press("End");
+      await expect(feed).toHaveValue("100", { timeout: 1_000 });
+    }).toPass({ timeout: 15_000 });
+    await expect(stage).toHaveAttribute("data-done", "");
+    await expect(stage).toHaveAttribute("data-power", "on");
+    await expect(feed).toHaveAttribute("aria-valuetext", /lit/);
+    await page.keyboard.press("Home");
+    await expect(stage).not.toHaveAttribute("data-done", "");
+  });
+
   test("experience is a rack of time cards, one per role", async ({ page }) => {
     await gotoSettled(page, "/work");
     const cards = page.locator(".bn-rack > li.bn-timecard");
     expect(await cards.count()).toBeGreaterThan(0);
     await expect(cards.first().locator(".bn-stamp").first()).toBeVisible();
+  });
+
+  test("the time clock pulls up the cards on the clock in the month punched", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/work");
+    const clock = page.getByRole("slider", { name: "Punch the clock" });
+    const on = page.locator(".bn-rack > li[data-on]");
+    // It opens on today: the roles still running are up.
+    await expect(on.first()).toBeAttached();
+    // Its first month: the first card punched in, alone on the clock.
+    await expect(async () => {
+      await clock.focus();
+      await page.keyboard.press("Home");
+      await expect(on).toHaveCount(1, { timeout: 1_000 });
+    }).toPass({ timeout: 15_000 });
+    await expect(page.locator(".bn-clock-read")).toContainText(
+      "on the clock at"
+    );
   });
 
   test("now is a letter board and a day book", async ({ page }) => {
@@ -372,6 +423,36 @@ test.describe("Benchlight: the other rooms", () => {
     await expect(
       page.getByRole("heading", { name: "The day book" })
     ).toBeVisible();
+  });
+
+  test("the day book's thumb index keeps one kind of entry", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/now");
+    const index = page.getByRole("group", { name: "Show in the day book" });
+    const work = index.getByRole("button", { name: /^Work/ });
+    const rows = page.locator(".bn-daybook-row");
+    const all = await rows.count();
+    await clickUntil(work, () =>
+      expect(work).toHaveAttribute("aria-pressed", "true", { timeout: 2_000 })
+    );
+    const shown = rows.filter({ visible: true });
+    expect(await shown.count()).toBeLessThan(all);
+    for (const kind of await shown.evaluateAll((els) =>
+      els.map((el) => el.getAttribute("data-kind"))
+    ))
+      expect(kind).toBe("work");
+    await work.click();
+    await expect(rows.filter({ visible: true })).toHaveCount(all);
+  });
+
+  test("on a touch screen the wall's first sign is lit on arrival", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, "Touch screens only");
+    await gotoSettled(page, "/projects");
+    await expect(page.locator("[data-bn-wall] li[data-lit]")).toHaveCount(1);
   });
 
   test("the resume never prints a local address", async ({ page }) => {
