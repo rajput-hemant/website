@@ -1,3 +1,10 @@
+import {
+  ORBIT,
+  orbit,
+  ORBIT_ROUTES,
+  orbitFrom,
+  orbitTo,
+} from "@/flavors/device/lib/scene/orbit";
 import { unitSound } from "@/flavors/device/lib/sound/voices";
 import {
   DETENT_PX,
@@ -10,7 +17,7 @@ import {
   unitStore,
 } from "@/flavors/device/lib/unit-store";
 
-import { kick } from "@/lib/scene/clock";
+import { kick, motionOn } from "@/lib/scene/clock";
 import { sceneStore } from "@/lib/scene/store";
 
 import { picker, type Target } from "./world";
@@ -19,36 +26,143 @@ import { picker, type Target } from "./world";
 const WHEEL_STEP = 60;
 
 /**
+ * A fingertip covers more than a pixel: a tap that misses every part is
+ * tried again this far round it (CSS px), nearest first, so a preset key
+ * a few pixels wide on a phone still takes a thumb.
+ */
+const TOUCH_SLOP: readonly (readonly [number, number])[] = [
+  [0, -7],
+  [0, 7],
+  [-7, 0],
+  [7, 0],
+  [-6, -6],
+  [6, -6],
+  [-6, 6],
+  [6, 6],
+  [0, -13],
+  [0, 13],
+  [-13, 0],
+  [13, 0],
+];
+
+const orbitable = () => ORBIT_ROUTES.has(sceneStore.getState().route);
+
+/**
  * Pointer input over the slot, read through the world's picker: hover lifts
  * a key and ticks, pressing a key holds it down and acts on release, a drag
  * on the dial turns it one detent at a time, and the display opens the
- * selected program. Touch keeps vertical scroll: only a sideways drag on
- * the dial captures the pointer.
+ * selected program. On the configurator and the teardown a drag anywhere
+ * else turns the unit itself, a little, and it glides to rest. Touch keeps
+ * vertical scroll: only a sideways drag on the dial or the unit captures
+ * the pointer.
  */
 export function bindUnitInput(host: HTMLElement) {
   let down: { id: number; target: Target; x: number; y: number } | null = null;
   let turned = 0;
   let wheel = 0;
   let over: Target | null = null;
+  /** A hand turning the unit: where it took hold, and its last speed. */
+  let spin: {
+    id: number;
+    x: number;
+    y: number;
+    touch: boolean;
+    held: boolean;
+    from: { azimuth: number; elevation: number };
+    last: { x: number; y: number; t: number };
+    vx: number;
+    vy: number;
+  } | null = null;
 
-  const at = (e: { clientX: number; clientY: number }) => {
-    const r = host.getBoundingClientRect();
-    return picker.pick(
-      ((e.clientX - r.left) / r.width) * 2 - 1,
-      -(((e.clientY - r.top) / r.height) * 2 - 1)
+  const pickAt = (r: DOMRect, x: number, y: number) =>
+    picker.pick(
+      ((x - r.left) / r.width) * 2 - 1,
+      -(((y - r.top) / r.height) * 2 - 1)
     );
+
+  const at = (e: {
+    clientX: number;
+    clientY: number;
+    pointerType?: string;
+  }) => {
+    const r = host.getBoundingClientRect();
+    const hit = pickAt(r, e.clientX, e.clientY);
+    if (hit || e.pointerType !== "touch") return hit;
+    for (const [dx, dy] of TOUCH_SLOP) {
+      const near = pickAt(r, e.clientX + dx, e.clientY + dy);
+      if (near) return near;
+    }
+    return null;
   };
+
+  const restingCursor = () => (orbitable() ? "grab" : "");
 
   const setOver = (target: Target | null, sound: boolean) => {
     if (target === over) return;
     over = target;
-    host.style.cursor = target ? "pointer" : "";
+    host.style.cursor = target ? "pointer" : restingCursor();
     hover(target === "display" ? null : target);
     if (target && sound) unitSound("touch");
     kick();
   };
 
+  const turn = (e: PointerEvent) => {
+    if (!spin) return;
+    const dx = e.clientX - spin.x;
+    const dy = e.clientY - spin.y;
+    if (!spin.held) {
+      // A finger moving mostly up or down is the page's scroll.
+      if (spin.touch && Math.abs(dy) > Math.abs(dx)) {
+        if (Math.abs(dy) > 6) spin = null;
+        return;
+      }
+      if (Math.hypot(dx, dy) < (spin.touch ? 8 : 4)) return;
+      spin.held = true;
+      orbit.dragging = true;
+      host.setPointerCapture(e.pointerId);
+      host.style.cursor = "grabbing";
+    }
+    const t = e.timeStamp;
+    const dt = Math.max(1, t - spin.last.t);
+    // The hand's speed, smoothed over the last few moves (px per ms).
+    spin.vx = spin.vx * 0.5 + ((e.clientX - spin.last.x) / dt) * 0.5;
+    spin.vy = spin.vy * 0.5 + ((e.clientY - spin.last.y) / dt) * 0.5;
+    spin.last.x = e.clientX;
+    spin.last.y = e.clientY;
+    spin.last.t = t;
+    // A finger turns only round; up and down stay the page's.
+    orbitFrom(spin.from, dx, spin.touch ? 0 : dy);
+    kick();
+  };
+
+  const letGo = (e: PointerEvent) => {
+    if (!spin || e.pointerId !== spin.id) return false;
+    const { held, touch, vx, vy, last } = spin;
+    spin = null;
+    if (host.hasPointerCapture(e.pointerId)) {
+      host.releasePointerCapture(e.pointerId);
+    }
+    if (!held) return true;
+    orbit.dragging = false;
+    host.style.cursor = restingCursor();
+    // A flick glides on a little; a hand that stopped before letting go
+    // leaves the unit where it is.
+    const fresh = e.timeStamp - last.t < 80;
+    if (motionOn() && fresh && e.type === "pointerup") {
+      orbitTo(
+        orbit.raw.azimuth - vx * ORBIT.glideMs * ORBIT.perPx,
+        orbit.raw.elevation + (touch ? 0 : vy * ORBIT.glideMs * ORBIT.perPx)
+      );
+    }
+    kick();
+    return true;
+  };
+
   const move = (e: PointerEvent) => {
+    if (spin && e.pointerId === spin.id) {
+      turn(e);
+      return;
+    }
     if (down && e.pointerId === down.id && down.target === "dial") {
       const dx = e.clientX - down.x;
       const dy = e.clientY - down.y;
@@ -71,12 +185,34 @@ export function bindUnitInput(host: HTMLElement) {
     }
     if (e.pointerType === "touch") return;
     setOver(at(e), !down);
+    // Off the controls, a unit that turns says so.
+    if (!over && !down) {
+      const cursor = restingCursor();
+      if (host.style.cursor !== cursor) host.style.cursor = cursor;
+    }
   };
 
   const pointerdown = (e: PointerEvent) => {
-    if (e.button !== 0 || down) return;
+    if (e.button !== 0 || down || spin) return;
     const target = at(e);
-    if (!target) return;
+    if (!target) {
+      if (!orbitable()) return;
+      const touch = e.pointerType === "touch";
+      // No text selection or native drag while a mouse turns the unit.
+      if (!touch) e.preventDefault();
+      spin = {
+        id: e.pointerId,
+        x: e.clientX,
+        y: e.clientY,
+        touch,
+        held: false,
+        from: { ...orbit.raw },
+        last: { x: e.clientX, y: e.clientY, t: e.timeStamp },
+        vx: 0,
+        vy: 0,
+      };
+      return;
+    }
     down = { id: e.pointerId, target, x: e.clientX, y: e.clientY };
     turned = 0;
     if (target === "dial") {
@@ -90,6 +226,7 @@ export function bindUnitInput(host: HTMLElement) {
   };
 
   const pointerup = (e: PointerEvent) => {
+    if (letGo(e)) return;
     if (!down || e.pointerId !== down.id) return;
     const { target } = down;
     down = null;
@@ -152,6 +289,8 @@ export function bindUnitInput(host: HTMLElement) {
     host.removeEventListener("pointerleave", leave);
     host.removeEventListener("wheel", wheelOn);
     host.style.cursor = "";
+    spin = null;
+    orbit.dragging = false;
     if (unitStore.getState().pressed) release();
     leave();
   };

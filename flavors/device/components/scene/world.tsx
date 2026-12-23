@@ -24,6 +24,11 @@ import {
   type Layer,
   type Part,
 } from "@/flavors/device/lib/scene/model";
+import {
+  ELEVATION_RANGE,
+  orbit,
+  resetOrbit,
+} from "@/flavors/device/lib/scene/orbit";
 import { poseFor, views, type Pose } from "@/flavors/device/lib/scene/poses";
 import { unitSound } from "@/flavors/device/lib/sound/voices";
 import { stageStore } from "@/flavors/device/lib/stage-store";
@@ -502,6 +507,7 @@ function createWorld(onDriven: (driven: boolean) => void) {
    */
   function attach() {
     // Whatever changed while detached: the route, the program, the finish.
+    resetOrbit();
     pose = currentPose();
     explodeTarget = stageStore.getState().explode ?? pose.explode;
     const now = unitStore.getState();
@@ -525,13 +531,16 @@ function createWorld(onDriven: (driven: boolean) => void) {
     });
     const offScene = sceneStore.subscribe((state, prev) => {
       if (state.route !== prev.route) {
+        resetOrbit();
         pose = currentPose();
         explodeTarget = stageStore.getState().explode ?? pose.explode;
         paintDisplay();
       }
       kick();
     });
-    const offStage = stageStore.subscribe(() => {
+    const offStage = stageStore.subscribe((state, prev) => {
+      // A page turning the unit to a view takes it back from the hand.
+      if (state.view !== prev.view) resetOrbit();
       pose = currentPose();
       explodeTarget = stageStore.getState().explode ?? pose.explode;
       kick();
@@ -557,6 +566,9 @@ function createWorld(onDriven: (driven: boolean) => void) {
   const explode = { value: pose.explode };
   const tiltX = { value: 0 };
   const tiltY = { value: 0 };
+  // The hand's turn, on top of the pose: quick to follow, slower to glide.
+  const turnAz = { value: 0 };
+  const turnEl = { value: 0 };
   const eye = new Vector3();
   const look = new Vector3();
   const point = new Vector3();
@@ -618,12 +630,16 @@ function createWorld(onDriven: (driven: boolean) => void) {
     const moving = step.moving;
     let busy = false;
 
-    // A fine pointer over the slot leans the unit a few degrees towards it.
-    const lean = moving && input.inside;
+    // A fine pointer over the slot leans the unit a few degrees towards it,
+    // unless the hand is turning it.
+    const lean = moving && input.inside && !orbit.dragging;
     busy = ease(tiltX, lean ? input.px * 0.06 : 0, 0.08) || busy;
     busy = ease(tiltY, lean ? input.py * 0.04 : 0, 0.08) || busy;
     busy = ease(az, pose.azimuth, 0.07) || busy;
     busy = ease(el, pose.elevation, 0.07) || busy;
+    const follow = orbit.dragging ? 0.35 : 0.12;
+    busy = ease(turnAz, orbit.azimuth, follow) || busy;
+    busy = ease(turnEl, orbit.elevation, follow) || busy;
     busy = ease(dist, pose.distance, 0.07) || busy;
     busy = ease(tx, pose.target[0], 0.07) || busy;
     busy = ease(ty, pose.target[1], 0.07) || busy;
@@ -642,7 +658,7 @@ function createWorld(onDriven: (driven: boolean) => void) {
       if (layer) layers[layer].position.y = LIFT[layer] * explode.value;
     }
     // From below there is no floor to cast on.
-    shadow.visible = el.value > 0.05;
+    shadow.visible = el.value + turnEl.value > 0.05;
     const open = explode.value > 0.01;
     for (let i = 0; i < inside.length; i++) {
       const mesh = inside[i];
@@ -673,12 +689,19 @@ function createWorld(onDriven: (driven: boolean) => void) {
     }
 
     const aspect = width / Math.max(1, height);
-    const c = Math.cos(el.value);
+    const bearing = az.value + turnAz.value;
+    // The hand never takes the camera under the floor or over the top; a
+    // pose that is already outside the range (the underside) keeps its own.
+    const height0 = el.value;
+    const lo = Math.min(height0, ELEVATION_RANGE[0]);
+    const hi = Math.max(height0, ELEVATION_RANGE[1]);
+    const rise = Math.min(hi, Math.max(lo, height0 + turnEl.value));
+    const c = Math.cos(rise);
     look.set(tx.value, ty.value, tz.value);
     eye.set(
-      tx.value + dist.value * Math.sin(az.value) * c,
-      ty.value + dist.value * Math.sin(el.value),
-      tz.value + dist.value * Math.cos(az.value) * c
+      tx.value + dist.value * Math.sin(bearing) * c,
+      ty.value + dist.value * Math.sin(rise),
+      tz.value + dist.value * Math.cos(bearing) * c
     );
     // A slot narrower than the pose's drawing pulls the camera back to fit.
     const fit = Math.max(1, pose.aspect / aspect);
