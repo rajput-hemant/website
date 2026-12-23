@@ -284,6 +284,25 @@ test.describe("herbarium: the key, the sheet and the cabinet", () => {
       .poll(async () => Math.abs((await bookHeight()) - (await leafHeight(1))))
       .toBeLessThan(40);
   });
+
+  test("the bed lets the determined plant go to its sheet", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await gotoSettled(page, "/projects");
+    for (let i = 0; i < projects.length; i++) {
+      const lead = page.locator(".key-lead").first();
+      if ((await lead.count()) === 0) break;
+      await lead.click();
+    }
+    await expect(page.getByText("Determined")).toBeVisible();
+    const poster = page.locator(".bed-stage [data-scene-poster]");
+    await expect(poster.locator("[data-lifted]")).toHaveCount(1);
+    await page
+      .getByRole("button", { name: "Start again from couplet 1" })
+      .click();
+    await expect(poster.locator("[data-lifted]")).toHaveCount(0);
+  });
 });
 
 test.describe("herbarium: print, previews and the header on touch", () => {

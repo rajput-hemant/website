@@ -109,10 +109,16 @@ export function BedStage({
     sceneStore.setState({ board });
   }, [board]);
 
-  // The poster's plants follow the key as the live bed's do.
+  // The poster's plants follow the key as the live bed's do, and the one
+  // determined is lifted out (the key presses it on its sheet).
   React.useEffect(() => {
     markBed(posterRef.current, alive);
-  }, [alive]);
+    for (const plant of posterRef.current?.querySelectorAll<SVGElement>(
+      "[data-slug]"
+    ) ?? []) {
+      plant.toggleAttribute("data-lifted", plant.dataset.slug === only);
+    }
+  }, [alive, only]);
 
   return (
     <div aria-hidden className={cn("bed-stage", className)}>

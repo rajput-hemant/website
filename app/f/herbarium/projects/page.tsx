@@ -66,7 +66,8 @@ export default async function ProjectsPage() {
         */}
         <div className="mt-6 grid gap-x-12 gap-y-6 lg:mt-8 lg:grid-cols-12 lg:gap-y-8">
           <div className="lg:col-span-5 lg:row-span-2 lg:row-start-1">
-            <div className="lg:sticky lg:top-6">
+            {/* Over the live canvas (z-10), so a plate pressed from the bed flies above it. */}
+            <div className="relative z-[12] lg:sticky lg:top-6">
               <KeyExplorer couplets={couplets} sheets={sheets} flora={flora} />
             </div>
           </div>

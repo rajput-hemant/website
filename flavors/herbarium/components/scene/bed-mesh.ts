@@ -27,7 +27,9 @@ import {
  * (`uH`) and how far it has wilted (`uWilt`) are uniform arrays, so the key
  * wilting a plant, or the bed growing from seed, never touches geometry.
  * A wilting plant curls over from its base, sinks a little and dries to
- * the straw colour.
+ * the straw colour. A wilt below 0 is the plant the key determined being
+ * lifted out of the bed (to be pressed on its sheet, beside the key): it
+ * rises from the soil and fades.
  */
 
 const N = String(BED_MAX);
@@ -44,6 +46,7 @@ attribute float aTone;
 attribute float aPlant;
 varying float vTone;
 varying float vWilt;
+varying float vLift;
 
 float swayOf() { return step(7.5, aTone); }
 float toneOf() { return aTone - 8.0 * swayOf(); }
@@ -56,15 +59,18 @@ vec3 bedPoint(vec3 target) {
   float height = max(uH[i], 0.2);
   float h = clamp(p.y / height, 0.0, 1.4);
   p.xz += uBend * h * h * height;
-  float w = uWilt[i];
+  float w = max(uWilt[i], 0.0);
+  float lift = max(-uWilt[i], 0.0);
   float side = mod(aPlant, 2.0) < 0.5 ? 1.0 : -1.0;
   float a = side * w * 1.35 * h;
   float c = cos(a);
   float s = sin(a);
   p.xy = vec2(c * p.x - s * p.y, s * p.x + c * p.y);
   p.y *= 1.0 - 0.3 * w;
+  p.y += lift * lift * 0.5 * height;
   p.x += uX[i];
   vWilt = w;
+  vLift = lift;
   return p;
 }
 `;
@@ -94,12 +100,13 @@ uniform vec3 uDried;
 uniform float uGrow;
 varying float vTone;
 varying float vWilt;
+varying float vLift;
 void main() {
   vec3 color = vTone > 1.5 && vTone < 2.5 ? uAccent : uInk;
   float alpha = vTone > 0.5 && vTone < 1.5 ? 0.42 : 1.0;
   if (vTone > 2.5) alpha = 1.0 - smoothstep(0.18, 0.4, uGrow);
   color = mix(color, uDried, 0.6 * vWilt);
-  gl_FragColor = vec4(color, alpha * (1.0 - 0.6 * vWilt));
+  gl_FragColor = vec4(color, alpha * (1.0 - 0.6 * vWilt) * (1.0 - vLift));
   #include <colorspace_fragment>
 }
 `;
@@ -111,6 +118,7 @@ uniform vec3 uBloom;
 uniform float uLeafAlpha;
 varying float vTone;
 varying float vWilt;
+varying float vLift;
 ${RELIEF_FRAGMENT}
 void main() {
   vec3 color = vTone < 0.5 ? uLeaf : vTone < 1.5 ? uDried : uBloom;
@@ -121,7 +129,7 @@ void main() {
   float light = max(lit, 0.0);
   color = mix(color * (1.0 - 0.5 * shade), vec3(1.0), 0.35 * light);
   alpha *= 1.0 + 1.1 * shade + 0.5 * light;
-  gl_FragColor = vec4(color, min(alpha, 1.0));
+  gl_FragColor = vec4(color, min(alpha, 1.0) * (1.0 - vLift));
   #include <colorspace_fragment>
 }
 `;
@@ -131,8 +139,12 @@ uniform vec3 uInk;
 uniform vec3 uDried;
 varying float vTone;
 varying float vWilt;
+varying float vLift;
 void main() {
-  gl_FragColor = vec4(mix(uInk, uDried, 0.6 * vWilt), 1.0 - 0.6 * vWilt);
+  gl_FragColor = vec4(
+    mix(uInk, uDried, 0.6 * vWilt),
+    (1.0 - 0.6 * vWilt) * (1.0 - vLift)
+  );
   #include <colorspace_fragment>
 }
 `;

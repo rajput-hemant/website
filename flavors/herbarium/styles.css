@@ -550,6 +550,19 @@
     rotate: -14deg;
   }
 
+  /*
+   * Determined: lifted out of the bed at once, as the key flies its plate
+   * from here to its sheet, so the plant is never in two places.
+   */
+  .bed-poster__plant[data-lifted] {
+    opacity: 0;
+    transition: none;
+  }
+
+  .bed-poster__plant {
+    transition-property: opacity, filter, rotate, translate;
+  }
+
   [data-motion="off"] :is(.bed-poster__row, .bed-poster__plant) {
     transition: none;
   }

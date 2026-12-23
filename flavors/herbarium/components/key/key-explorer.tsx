@@ -15,14 +15,35 @@ import { cn } from "@/flavors/herbarium/lib/utils";
 
 const SIDES: readonly ("a" | "b")[] = ["a", "b"];
 
+/** The box round every `selector` inside `root` that is drawn, on screen. */
+function unionRect(root: Element, selector: string) {
+  let left = Infinity;
+  let top = Infinity;
+  let right = -Infinity;
+  let bottom = -Infinity;
+  for (const part of root.querySelectorAll(selector)) {
+    const r = part.getBoundingClientRect();
+    if (r.width === 0 && r.height === 0) continue;
+    left = Math.min(left, r.left);
+    top = Math.min(top, r.top);
+    right = Math.max(right, r.right);
+    bottom = Math.max(bottom, r.bottom);
+  }
+  return left < right || top < bottom
+    ? new DOMRect(left, top, right - left, bottom - top)
+    : null;
+}
+
 const specimens = (n: number) => `${n} ${n === 1 ? "specimen" : "specimens"}`;
 
 /**
  * The key, worked one couplet at a time. Each lead is a button that keeps
  * only the specimens it is true of; the bed beside it wilts the rest (the
  * shared `bedStore`, read by the DOM bed and the live one). The path so far
- * is a row of steps to go back to. When one specimen is left its sheet is
- * laid out here and its plant grows, with the way to its full sheet.
+ * is a row of steps to go back to. When one specimen is left it is lifted
+ * out of the bed and pressed on its sheet here, in one move: the plate
+ * flies from where the plant stood in the bed to its place on the paper,
+ * and the bed lets it go. Then the way to its full sheet.
  */
 export function KeyExplorer({
   couplets,
@@ -42,6 +63,7 @@ export function KeyExplorer({
       : undefined;
   const headingRef = React.useRef<HTMLParagraphElement>(null);
   const moved = React.useRef(false);
+  const sheetRef = React.useRef<HTMLDivElement>(null);
 
   const kept = slugs.length === all.length ? null : slugs;
   React.useEffect(() => {
@@ -54,6 +76,61 @@ export function KeyExplorer({
   React.useEffect(() => {
     if (moved.current) headingRef.current?.focus({ preventScroll: true });
   }, [path]);
+
+  // Before the bed hears of it (its effects run after this), the determined
+  // plant still stands where it grew: the plate on the new sheet is flown
+  // from there to its place. Animations on the compositor, no frame loop.
+  const pressed = found?.slug;
+  React.useLayoutEffect(() => {
+    if (!pressed || document.documentElement.dataset.motion !== "on") return;
+    const plant = document.querySelector(`.bed-stage [data-slug="${pressed}"]`);
+    const sheet = sheetRef.current;
+    const plate = sheet?.querySelector(".plate");
+    if (!plant || !sheet || !(plate instanceof SVGSVGElement)) return;
+    // Matched by their stems, which stand the same way in both drawings.
+    const from = unionRect(plant, ".stem") ?? unionRect(plant, "path");
+    const to = unionRect(plate, ".stem") ?? unionRect(plate, "path");
+    if (!from || !to || from.height === 0 || to.height === 0) return;
+    const box = plate.getBoundingClientRect();
+    const k = from.height / to.height;
+    const dx = from.left + from.width / 2 - (to.left + to.width / 2);
+    const dy = from.bottom - to.bottom;
+    // The plate scales round its plant's foot, which lands where it stood.
+    const ox = to.left + to.width / 2 - box.left;
+    const oy = to.bottom - box.top;
+    const flight = plate.animate(
+      [
+        {
+          transformOrigin: `${ox}px ${oy}px`,
+          transform: `translate(${dx}px, ${dy}px) scale(${k})`,
+        },
+        {
+          transformOrigin: `${ox}px ${oy}px`,
+          transform: "translate(0, -1.5%) scale(1.02)",
+          offset: 0.7,
+        },
+        { transformOrigin: `${ox}px ${oy}px`, transform: "none" },
+      ],
+      { duration: 1200, easing: "cubic-bezier(0.5, 0, 0.2, 1)" }
+    );
+    // The sheet's writing comes up round it as it lands.
+    const writing: Animation[] = [];
+    for (const part of sheet.querySelector("figure")?.children ?? []) {
+      if (part.contains(plate)) continue;
+      writing.push(
+        part.animate([{ opacity: 0 }, { opacity: 1 }], {
+          duration: 600,
+          delay: 650,
+          easing: "ease-out",
+          fill: "backwards",
+        })
+      );
+    }
+    return () => {
+      flight.cancel();
+      for (const a of writing) a.cancel();
+    };
+  }, [pressed]);
 
   const choose = (next: readonly KeyStep[]) => {
     moved.current = true;
@@ -152,13 +229,15 @@ export function KeyExplorer({
               : {found.name}
             </span>
           </p>
-          <SpecimenSheet
-            sheet={found}
-            flora={flora}
-            route="projects"
-            compact
-            scene={false}
-          />
+          <div ref={sheetRef}>
+            <SpecimenSheet
+              sheet={found}
+              flora={flora}
+              route="projects"
+              compact
+              scene={false}
+            />
+          </div>
           <Link
             href={`/projects/${found.slug}`}
             className="justify-self-start label text-accent underline decoration-current underline-offset-[0.35em] fine:hover:text-ink"

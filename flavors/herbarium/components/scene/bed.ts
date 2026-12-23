@@ -125,6 +125,12 @@ export class Bed {
       alive === null ? [] : this.slugs.filter((s) => alive.includes(s));
     this.focus =
       left.length === 1 && left[0] ? this.slugs.indexOf(left[0]) : null;
+    // The one left is lifted out at once: the key flies its plate from here
+    // to its sheet, so the plant is never in two places.
+    if (this.focus !== null && this.focus >= 0) {
+      this.target[this.focus] = -1;
+      this.uniforms.uWilt.value[this.focus] = -1;
+    }
   }
 
   setColors(colors: {
