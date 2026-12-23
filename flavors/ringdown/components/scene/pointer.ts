@@ -34,19 +34,36 @@ const clamp = (v: number) => Math.max(-MOST, Math.min(MOST, v));
 
 export function bindProbe(host: HTMLElement): () => void {
   let start: { x: number; y: number; id: number } | null = null;
+  const inside = (e: PointerEvent, r: DOMRect) =>
+    e.clientX >= r.left &&
+    e.clientX <= r.right &&
+    e.clientY >= r.top &&
+    e.clientY <= r.bottom;
+  const end = () => {
+    start = null;
+    window.removeEventListener("pointerup", up);
+    window.removeEventListener("pointercancel", cancel);
+  };
   const down = (e: PointerEvent) => {
     if (e.button !== 0) return;
+    end();
     start = { x: e.clientX, y: e.clientY, id: e.pointerId };
     input.movedAt = performance.now();
+    // The release is heard wherever it lands, so a press let go off the
+    // stage ends here and never leaves a gesture open for the next hover.
+    window.addEventListener("pointerup", up, { passive: true });
+    window.addEventListener("pointercancel", cancel, { passive: true });
   };
-  const up = (e: PointerEvent) => {
+  function up(e: PointerEvent) {
     if (!start || e.pointerId !== start.id) return;
     const r = host.getBoundingClientRect();
     const dx = e.clientX - start.x;
     const dy = e.clientY - start.y;
-    start = null;
+    end();
     input.movedAt = performance.now();
     if (!r.width || !r.height) return;
+    // Let go off the instrument: the press is withdrawn, like a button's.
+    if (!inside(e, r)) return;
     const scale = Math.min(r.width, r.height);
     if (Math.hypot(dx, dy) > 6) {
       probe.pending = [clamp((dx / scale) * 1.6), clamp((-dy / scale) * 1.6)];
@@ -59,20 +76,24 @@ export function bindProbe(host: HTMLElement): () => void {
     const v = (e.clientY - r.top) / r.height - 0.5;
     const len = Math.hypot(u, v) || 1;
     probe.pending = [(u / len) * CLICK, (-v / len) * CLICK];
-  };
-  const cancel = () => {
-    start = null;
-  };
+  }
+  function cancel() {
+    end();
+  }
+  // A press here is a push, never a text selection or a native drag.
+  const noDrag = (e: DragEvent) => e.preventDefault();
   host.style.touchAction = "pan-y";
+  host.style.userSelect = "none";
+  host.style.webkitUserSelect = "none";
   host.addEventListener("pointerdown", down, { passive: true });
-  host.addEventListener("pointerup", up, { passive: true });
-  host.addEventListener("pointercancel", cancel, { passive: true });
+  host.addEventListener("dragstart", noDrag);
   return () => {
     host.removeEventListener("pointerdown", down);
-    host.removeEventListener("pointerup", up);
-    host.removeEventListener("pointercancel", cancel);
+    host.removeEventListener("dragstart", noDrag);
     host.style.touchAction = "";
-    cancel();
+    host.style.userSelect = "";
+    host.style.webkitUserSelect = "";
+    end();
     probe.pending = null;
   };
 }

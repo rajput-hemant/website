@@ -21,8 +21,9 @@ type Notch = { id: string; title: string; count: number };
  * lights that group in the particulars beside it, and the pendulum swings
  * a few times at the period its new length gives, then comes to rest. The
  * bob's place belongs to a native range input (up and down arrows move it
- * a notch); dragging the bob moves it with a mouse, or sideways with a
- * finger, so a vertical swipe still scrolls.
+ * a notch); dragging the bob moves it with a mouse. A finger slides it up
+ * and down the rod, as it hangs: the bob alone holds the finger
+ * (touch-action: none on its grip), so the page scrolls everywhere else.
  */
 export function TuningPendulum({
   notches,
@@ -35,7 +36,10 @@ export function TuningPendulum({
   const top = Math.max(0, n - 1);
   const [notch, setNotch] = React.useState(0);
   const [swing, setSwing] = React.useState(0);
+  const [held, setHeld] = React.useState(false);
   const motion = useMotionOn();
+  const frameRef = React.useRef<HTMLDivElement>(null);
+  const swingRef = React.useRef<HTMLDivElement>(null);
   const { surfaceRef, inputProps, dragging } = useDragValue({
     min: 0,
     max: top,
@@ -77,6 +81,70 @@ export function TuningPendulum({
     return () => document.removeEventListener("click", pick);
   }, [notches]);
 
+  // A finger on the bob's grip slides it along the rod to the notch
+  // nearest the finger. The swing's capture listener keeps touches away
+  // from the mouse drag (which reads a finger sideways).
+  React.useEffect(() => {
+    const swingEl = swingRef.current;
+    const frame = frameRef.current;
+    if (!swingEl || !frame || n === 0) return;
+    let id = -1;
+    let moved = false;
+    const nearest = (clientY: number) => {
+      const r = frame.getBoundingClientRect();
+      // The rod hangs from 2rem below the frame's top to its foot.
+      const top = r.top + 32;
+      const f = (clientY - top) / Math.max(1, r.bottom - top);
+      let best = 0;
+      let gap = Infinity;
+      for (let i = 0; i < n; i++) {
+        const d = Math.abs(bobAt(notchLength(i, n)) - f);
+        if (d < gap) {
+          gap = d;
+          best = i;
+        }
+      }
+      return best;
+    };
+    const move = (e: PointerEvent) => {
+      if (e.pointerId !== id) return;
+      const i = nearest(e.clientY);
+      setNotch((was) => {
+        if (was !== i) moved = true;
+        return i;
+      });
+    };
+    const end = (e: PointerEvent) => {
+      if (e.pointerId !== id) return;
+      id = -1;
+      setHeld(false);
+      if (moved) setSwing((s) => s + 1);
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", end);
+      window.removeEventListener("pointercancel", end);
+    };
+    const down = (e: PointerEvent) => {
+      if (e.pointerType !== "touch") return;
+      const grip =
+        e.target instanceof Element ? e.target.closest("[data-grip]") : null;
+      if (!grip || id !== -1) return;
+      e.stopPropagation();
+      id = e.pointerId;
+      moved = false;
+      setHeld(true);
+      window.addEventListener("pointermove", move);
+      window.addEventListener("pointerup", end);
+      window.addEventListener("pointercancel", end);
+    };
+    swingEl.addEventListener("pointerdown", down, true);
+    return () => {
+      swingEl.removeEventListener("pointerdown", down, true);
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", end);
+      window.removeEventListener("pointercancel", end);
+    };
+  }, [n]);
+
   if (n === 0) return null;
   const id = `tune-${notches[0]?.id ?? "rod"}`;
   return (
@@ -87,7 +155,7 @@ export function TuningPendulum({
         "--period": `${seconds.toFixed(3)}s`,
       })}
     >
-      <div className="rd-tuning-frame" aria-hidden>
+      <div ref={frameRef} className="rd-tuning-frame" aria-hidden>
         <span className="rd-tuning-bracket" />
         <span className="rd-tuning-scale">
           {notches.map((g, i) => (
@@ -104,9 +172,11 @@ export function TuningPendulum({
           ))}
         </span>
         <div
+          ref={swingRef}
           className="rd-tuning-swing"
+          data-held={held || dragging ? "" : undefined}
           data-swing={
-            motion && swing > 0 && !dragging
+            motion && swing > 0 && !dragging && !held
               ? swing % 2
                 ? "a"
                 : "b"
@@ -116,6 +186,7 @@ export function TuningPendulum({
           <span className="rd-tuning-rod" />
           <span ref={surfaceRef} className="rd-tuning-bob">
             <span className="rd-tuning-screw" />
+            <span className="rd-tuning-grip" data-grip="" />
           </span>
         </div>
       </div>
@@ -146,7 +217,8 @@ export function TuningPendulum({
           </span>
         </span>
         <span className="text-sm text-soft">
-          Slide the bob to a notch to tune the pendulum to a group of skills.
+          Slide the bob up or down the rod to a notch to tune the pendulum to a
+          group of skills.
         </span>
       </figcaption>
     </figure>
