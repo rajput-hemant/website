@@ -216,6 +216,43 @@ describe("useDragValue", () => {
     expect(clicked).toHaveBeenCalledOnce();
   });
 
+  it("ends a press released off the surface, so the next drag still works", () => {
+    const changed = vi.fn();
+    render(<Dial onChange={changed} />);
+    const surface = screen.getByTestId("surface");
+    act(() => {
+      // Pressed, left before the first move (so never captured), released elsewhere.
+      surface.dispatchEvent(pointer("pointerdown", { x: 0 }));
+      document.body.dispatchEvent(pointer("pointerup", { x: 300 }));
+      // A hover with no button down is not a drag.
+      surface.dispatchEvent(pointer("pointermove", { x: 30 }));
+    });
+    expect(changed).not.toHaveBeenCalled();
+    act(() => {
+      surface.dispatchEvent(pointer("pointerdown", { x: 0 }));
+      surface.dispatchEvent(pointer("pointermove", { x: 20 }));
+      surface.dispatchEvent(pointer("pointerup", { x: 20 }));
+    });
+    expect(surface.textContent).toBe("70");
+    act(() => {
+      surface.dispatchEvent(pointer("pointerdown", { x: 0 }));
+      document.body.dispatchEvent(pointer("pointercancel", { x: 0 }));
+      surface.dispatchEvent(pointer("pointerdown", { x: 0 }));
+      surface.dispatchEvent(pointer("pointermove", { x: -10 }));
+      surface.dispatchEvent(pointer("pointerup", { x: -10 }));
+    });
+    expect(surface.textContent).toBe("60");
+  });
+
+  it("never starts a text selection or a native drag on the surface", () => {
+    render(<Dial />);
+    const surface = screen.getByTestId("surface");
+    expect(surface.style.userSelect).toBe("none");
+    const drag = new Event("dragstart", { bubbles: true, cancelable: true });
+    surface.dispatchEvent(drag);
+    expect(drag.defaultPrevented).toBe(true);
+  });
+
   it("leaves a vertical finger swipe to the page", () => {
     const changed = vi.fn();
     const { unmount } = render(<Dial onChange={changed} />);
