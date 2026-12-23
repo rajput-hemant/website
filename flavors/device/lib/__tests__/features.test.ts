@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { productFeatures } from "../features";
+import { noteTitle, productFeatures, VIEW_ANCHOR } from "../features";
 import { anchorsFor } from "../scene/drawing";
 import { views } from "../scene/poses";
 
@@ -50,5 +50,41 @@ describe("productFeatures", () => {
       expect(at.y, feature.id).toBeGreaterThan(8);
       expect(at.y, feature.id).toBeLessThan(92);
     }
+  });
+});
+
+describe("VIEW_ANCHOR", () => {
+  it("starts each feature's leader at the part its view frames", () => {
+    const features = productFeatures({ notes: ["a", "b"], connections: true });
+    for (const feature of features) {
+      expect(VIEW_ANCHOR[feature.view]).toBe(feature.anchor);
+    }
+  });
+});
+
+describe("noteTitle", () => {
+  const block = (text: string) => ({
+    _type: "block",
+    _key: "k",
+    style: "normal",
+    markDefs: [],
+    children: [{ _type: "span", _key: "s", text, marks: [] }],
+  });
+
+  it("takes the note's first clause, word for word", () => {
+    expect(
+      noteTitle([block("Next.js 14 and TypeScript, Valtio for state and Zod.")])
+    ).toBe("Next.js 14 and TypeScript");
+    expect(noteTitle([block("A tiny parser. It reads Markdown.")])).toBe(
+      "A tiny parser"
+    );
+  });
+
+  it("shortens a long clause at a word and is null with no words", () => {
+    expect(
+      noteTitle([block("one two three four five six seven eight nine")])
+    ).toBe("one two three four five six seven\u2026");
+    expect(noteTitle([])).toBeNull();
+    expect(noteTitle([block("   ")])).toBeNull();
   });
 });

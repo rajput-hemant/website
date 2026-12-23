@@ -3,14 +3,21 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ProductLeader } from "@/flavors/device/components/product/product-leader";
+import {
+  LeaderProbe,
+  ProductLeader,
+} from "@/flavors/device/components/product/product-leader";
 import { Page } from "@/flavors/device/components/site/page";
 import { SpecTable } from "@/flavors/device/components/site/spec-table";
 import { buttonClass } from "@/flavors/device/components/ui/button";
 import { RichText } from "@/flavors/device/components/ui/rich-text";
 import { UnitProvider } from "@/flavors/device/components/unit/unit-provider";
 import { UnitSlot } from "@/flavors/device/components/unit/unit-slot";
-import { productFeatures, type Feature } from "@/flavors/device/lib/features";
+import {
+  noteTitle,
+  productFeatures,
+  type Feature,
+} from "@/flavors/device/lib/features";
 import {
   designation,
   levelsFor,
@@ -19,7 +26,7 @@ import {
   programLabel,
   programsOf,
 } from "@/flavors/device/lib/product";
-import { cssVars } from "@/flavors/device/lib/utils";
+import { cn, cssVars } from "@/flavors/device/lib/utils";
 
 import { getSiteIdentity } from "@/lib/data";
 import { orderProjectsForCatalog } from "@/lib/data/project-order";
@@ -59,7 +66,7 @@ function Part({
       className="product-part"
     >
       <div className="product-part-inner">
-        <p className="flex items-center gap-2.5 label">
+        <p data-part-label className="flex items-center gap-2.5 label">
           <span className="figure text-signal-ink">{pad2(n)}</span>
           <span aria-hidden className="product-part-tick" />
           {feature.part}
@@ -145,7 +152,7 @@ export default async function ProjectPage({ params }: Props) {
       level: stackLevel,
       value: `${pad2(project.stack.length)} parts`,
     },
-    { name: "State", level: stateLevel, value: state.meaning },
+    { name: "State", level: stateLevel, value: state.word },
   ];
 
   return (
@@ -170,9 +177,10 @@ export default async function ProjectPage({ params }: Props) {
           >
             <div className="product-stage">
               <UnitSlot route="project" fill>
-                <ProductLeader features={features} />
+                <LeaderProbe />
               </UnitSlot>
             </div>
+            <ProductLeader features={features} />
 
             {part(
               "overview",
@@ -229,17 +237,7 @@ export default async function ProjectPage({ params }: Props) {
                 section.id,
                 h2(
                   section.id,
-                  section.heading ?? (
-                    <>
-                      Program notes
-                      {sections.length > 1 ? (
-                        <span className="figure text-faint">
-                          {" "}
-                          {i + 1}/{sections.length}
-                        </span>
-                      ) : null}
-                    </>
-                  )
+                  section.heading ?? noteTitle(section.body) ?? "Program notes"
                 ),
                 <>
                   <RichText
@@ -310,7 +308,6 @@ export default async function ProjectPage({ params }: Props) {
                   className="mt-8"
                   rows={[
                     { label: "Program", value: programLabel(n) },
-                    { label: "Status", value: state.meaning },
                     {
                       label: "Preset",
                       value: project.featured ? "Yes, featured" : "No",
@@ -360,13 +357,19 @@ export default async function ProjectPage({ params }: Props) {
                         href={link.href}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className={buttonClass({
-                          variant: i === 0 ? "ink" : "outline",
-                        })}
+                        className={cn(
+                          buttonClass({ variant: i === 0 ? "ink" : "outline" }),
+                          "print:hidden"
+                        )}
                       >
                         {link.label} <span aria-hidden>↗</span>
                         <span className="sr-only"> (opens in a new tab)</span>
                       </a>
+                      {/* On paper a button goes nowhere: its address instead. */}
+                      <p className="hidden text-sm print:block">
+                        <span className="label">{link.port}</span>{" "}
+                        <span className="font-mono break-all">{link.href}</span>
+                      </p>
                     </li>
                   ))}
                 </ul>

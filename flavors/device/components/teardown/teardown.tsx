@@ -18,6 +18,9 @@ import { useDragValue } from "@/components/semantic/showcase/use-drag-value";
 const subscribe = (listener: () => void) => stageStore.subscribe(listener);
 const opened = () => stageStore.getState().explode ?? poses.about.explode;
 
+/** Below this opening (percent) the layers' balloons stand down. */
+const CLOSED_BELOW = 25;
+
 /** The drawn poster opens in tenths, so a drag redraws it at most ten times. */
 const tenth = (value: number) => Math.round(value * 10) / 10;
 
@@ -64,12 +67,24 @@ export function TeardownLever({
 }) {
   const id = React.useId();
   const last = React.useRef(100);
+  // The track's own length, so the cap stays under the hand: 1 px of drag
+  // is 1 px of travel, at any width.
+  const [span, setSpan] = React.useState(280);
+  const [track, setTrack] = React.useState<HTMLElement | null>(null);
+  React.useEffect(() => {
+    if (!track) return;
+    const measure = () => setSpan(Math.max(1, track.clientWidth));
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(track);
+    return () => observer.disconnect();
+  }, [track]);
   const { value, fraction, surfaceRef, inputProps } = useDragValue({
     min: 0,
     max: 100,
     step: 1,
     defaultValue: 100,
-    span: 280,
+    span,
     onChange: (next) => {
       setExplode(next / 100);
       const notch = (v: number) => Math.round((v / 100) * (layers.length - 1));
@@ -79,8 +94,19 @@ export function TeardownLever({
   });
   React.useEffect(() => resetStage, []);
 
+  // Near closed the layers' balloons would stack on one corner: the bench
+  // hides them until the unit is open enough for each to point at its own.
+  const rootRef = React.useRef<HTMLDivElement>(null);
+  const closed = value < CLOSED_BELOW;
+  React.useEffect(() => {
+    const bench = rootRef.current?.closest<HTMLElement>(".teardown-bench");
+    if (!bench) return;
+    if (closed) bench.dataset.closed = "";
+    else delete bench.dataset.closed;
+  }, [closed]);
+
   return (
-    <div className={cn("teardown-lever grid gap-3", className)}>
+    <div ref={rootRef} className={cn("teardown-lever grid gap-3", className)}>
       <label htmlFor={id} className="flex items-center justify-between label">
         <span>Separation</span>
         <span className="figure text-ink">
@@ -88,13 +114,22 @@ export function TeardownLever({
         </span>
       </label>
       <div className="relative">
-        <input id={id} {...inputProps} className="peer sr-only" />
+        <input
+          id={id}
+          {...inputProps}
+          type="range"
+          aria-valuetext={value === 0 ? "Assembled" : `${value} percent open`}
+          className="peer sr-only"
+        />
         <div
           ref={surfaceRef}
           aria-hidden
           className="relative h-12 cursor-grab touch-pan-y rounded-[8px] select-none peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-focus active:cursor-grabbing"
         >
-          <span className="absolute inset-x-3 top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-sunk shadow-[inset_0_1px_1px_rgb(0_0_0/0.18)]" />
+          <span
+            ref={setTrack}
+            className="absolute inset-x-3 top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-sunk shadow-[inset_0_1px_1px_rgb(0_0_0/0.18)]"
+          />
           {layers.map((layer, i) => (
             <span
               key={layer}

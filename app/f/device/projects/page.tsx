@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { ProgramMemory } from "@/flavors/device/components/configurator/memory";
-import { Readout } from "@/flavors/device/components/configurator/readout";
+import {
+  Readout,
+  StageReadout,
+} from "@/flavors/device/components/configurator/readout";
 import { Page } from "@/flavors/device/components/site/page";
 import { ControlPanel } from "@/flavors/device/components/unit/control-panel";
 import { UnitProvider } from "@/flavors/device/components/unit/unit-provider";
@@ -63,8 +66,9 @@ export default async function ProjectsPage() {
           </header>
 
           <div className="grid content-start gap-6 lg:col-start-2 lg:row-span-2 lg:row-start-1">
-            <figure className="relative m-0 -mx-gutter h-[min(64svh,30rem)] sm:mx-0 lg:h-[min(72svh,48rem)]">
+            <figure className="relative m-0 -mx-gutter aspect-square sm:mx-0 sm:aspect-auto sm:h-[min(64svh,30rem)] lg:h-[min(72svh,48rem)]">
               <UnitSlot route="projects" fill />
+              <StageReadout className="lg:hidden" />
               <figcaption className="sr-only">
                 The unit loaded with the selected program. Its dial, keys and
                 presets are the controls under it.
@@ -121,6 +125,9 @@ export default async function ProjectsPage() {
                       data-on={status === "active" ? "" : undefined}
                     />
                     {productionStates[status].word}
+                    <span className="text-faint lowercase">
+                      {productionStates[status].meaning}
+                    </span>
                   </span>
                   <span className="figure">{pad2(count(status))}</span>
                 </li>

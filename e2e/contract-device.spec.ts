@@ -107,3 +107,151 @@ test.describe("device: the unit as the interface", () => {
     await expect(page.locator(".datasheet")).not.toContainText("localhost");
   });
 });
+
+test.describe("device: the product page's leaders", () => {
+  // Reduced motion: each view lands in a frame, so a software-rendered
+  // scene never sustains the slow frames that step it down to the poster.
+  test.use({ reducedMotion: "reduce" });
+
+  test.beforeEach(({}, testInfo) => {
+    test.skip(editionFromTestInfo(testInfo) !== "device", "Device-only UI");
+  });
+
+  test("each feature's leader and label render whole, above the stage, ending at its text", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/projects/lipi");
+    await expect(page.locator("html")).toHaveAttribute("data-scene-live", "");
+    const leader = page.locator(".product-leader");
+    const label = leader.locator(".product-leader-label");
+    const ids = await page
+      .locator(".product-part")
+      .evaluateAll((els) => els.map((el) => el.id));
+    expect(ids.length).toBeGreaterThan(5);
+
+    for (const [i, id] of ids.entries()) {
+      await page.evaluate((id) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const top = el.getBoundingClientRect().top + window.scrollY;
+        window.scrollTo({ top: top - innerHeight * 0.4, behavior: "instant" });
+      }, id);
+      await expect(page.locator(`#${id}`)).toHaveAttribute("data-current", "");
+      await expect(leader).toHaveAttribute("data-ready", "");
+      await expect(leader).toHaveCSS("opacity", "1");
+      await expect(label).toHaveText(
+        new RegExp(`^${String(i + 1).padStart(2, "0")} \\S`)
+      );
+
+      const m = await page.evaluate((id) => {
+        const overlay = document.querySelector<HTMLElement>(".product-leader");
+        const label = overlay?.querySelector<HTMLElement>(
+          ".product-leader-label"
+        );
+        const slot = document.querySelector(".product-stage [data-scene-slot]");
+        const canvas = document.querySelector("body > canvas");
+        const eyebrow = document.querySelector(`#${id} [data-part-label]`);
+        const points = (
+          overlay?.querySelector("polyline")?.getAttribute("points") ?? ""
+        )
+          .trim()
+          .split(" ")
+          .map((p) => p.split(",").map(Number));
+        if (!overlay || !label || !slot || !eyebrow) return null;
+        const o = overlay.getBoundingClientRect();
+        const l = label.getBoundingClientRect();
+        const s = slot.getBoundingClientRect();
+        let left = Infinity;
+        let right = -Infinity;
+        for (const child of eyebrow.children) {
+          const r = child.getBoundingClientRect();
+          left = Math.min(left, r.left);
+          right = Math.max(right, r.right);
+        }
+        const end = points.at(-1) ?? [0, 0];
+        const length = points
+          .slice(1)
+          .reduce(
+            (sum, p, k) =>
+              sum +
+              Math.hypot(
+                (p[0] ?? 0) - (points[k]?.[0] ?? 0),
+                (p[1] ?? 0) - (points[k]?.[1] ?? 0)
+              ),
+            0
+          );
+        return {
+          inStage: overlay.closest(".product-stage") === null,
+          above:
+            Number(getComputedStyle(overlay).zIndex) >
+            Number(canvas ? getComputedStyle(canvas).zIndex : 0),
+          clipped: label.scrollWidth > label.clientWidth + 1,
+          label: { left: l.left, right: l.right, top: l.top, bottom: l.bottom },
+          slot: { left: s.left, right: s.right, top: s.top, bottom: s.bottom },
+          viewport: { width: innerWidth, height: innerHeight },
+          endX: end[0] ?? 0,
+          edgeLeft: left - o.left,
+          edgeRight: right - o.left,
+          wide: matchMedia("(min-width: 64rem)").matches,
+          length,
+        };
+      }, id);
+      expect(m).not.toBeNull();
+      if (!m) continue;
+      // Drawn outside the stage's clip and over the canvas.
+      expect(m.inStage).toBe(true);
+      expect(m.above).toBe(true);
+      // The label whole: not cut by its box, inside the stage and the screen.
+      expect(m.clipped).toBe(false);
+      expect(m.label.left).toBeGreaterThanOrEqual(m.slot.left - 1);
+      expect(m.label.right).toBeLessThanOrEqual(m.slot.right + 1);
+      expect(m.label.top).toBeGreaterThanOrEqual(Math.max(0, m.slot.top) - 1);
+      expect(m.label.bottom).toBeLessThanOrEqual(m.viewport.height + 1);
+      expect(m.length).toBeGreaterThan(24);
+      // On a wide screen the line reaches the text's own label.
+      if (m.wide) {
+        const gap = Math.min(
+          Math.abs(m.endX - m.edgeLeft),
+          Math.abs(m.endX - m.edgeRight)
+        );
+        expect(gap).toBeLessThanOrEqual(16);
+      }
+    }
+  });
+
+  test("the teardown's lever stays under the pointer", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "A mouse drag; touch keeps the swipe for scrolling");
+    await gotoSettled(page, "/about");
+    const lever = page.getByRole("slider", { name: "Separation" });
+    const cap = page.locator(".teardown-lever .hw-key");
+    await cap.scrollIntoViewIfNeeded();
+    const track = await page
+      .locator(".teardown-lever [aria-hidden] > span")
+      .first()
+      .boundingBox();
+    const start = await cap.boundingBox();
+    expect(track).not.toBeNull();
+    expect(start).not.toBeNull();
+    if (!track || !start) return;
+    const x = start.x + start.width / 2;
+    const y = start.y + start.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    for (let step = 1; step <= 10; step++) {
+      await page.mouse.move(x - step * 15, y);
+    }
+    await page.mouse.up();
+    const moved = await cap.boundingBox();
+    expect(moved).not.toBeNull();
+    if (!moved) return;
+    // 150 px of hand is 150 px of cap, and the value the track's share of it.
+    expect(Math.abs(start.x - moved.x - 150)).toBeLessThanOrEqual(3);
+    const expected = Math.round(100 - (150 / track.width) * 100);
+    expect(
+      Math.abs(Number(await lever.inputValue()) - expected)
+    ).toBeLessThanOrEqual(1);
+  });
+});

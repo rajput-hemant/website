@@ -1,3 +1,6 @@
+import { blockText } from "@/lib/data/sections";
+import type { RichText } from "@/lib/data/types";
+
 import type { AnchorId } from "./scene/model";
 import type { ViewId } from "./scene/poses";
 
@@ -70,4 +73,38 @@ export function productFeatures({
     ...draft,
     side: i % 2 === 0 ? "left" : "right",
   }));
+}
+
+/** The part each view frames: where the leader starts when the unit is turned to it. */
+export const VIEW_ANCHOR: Record<ViewId, AnchorId> = {
+  front: "display",
+  display: "display",
+  dial: "dial",
+  keys: "keys",
+  faders: "faders",
+  board: "board",
+  ports: "port",
+  underside: "underside",
+};
+
+/** Words a note's title runs to before it stops at a word boundary. */
+const TITLE_WORDS = 7;
+
+/**
+ * A title for a note that has no heading: its own first clause, up to the
+ * first comma, colon, semicolon or full stop, shortened to a few words.
+ * Never new text; null when the note opens with no words at all.
+ */
+export function noteTitle(body: RichText): string | null {
+  const first = body[0];
+  if (!first) return null;
+  const text = blockText(first);
+  const clause = (text.split(/[,.;:!?(]\s/, 1)[0] ?? "")
+    .replace(/[,.;:!?]$/, "")
+    .trim();
+  if (!clause) return null;
+  const words = clause.split(/\s+/);
+  return words.length > TITLE_WORDS
+    ? `${words.slice(0, TITLE_WORDS).join(" ")}\u2026`
+    : clause;
 }

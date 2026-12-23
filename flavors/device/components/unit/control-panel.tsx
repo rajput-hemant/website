@@ -383,7 +383,7 @@ export function ControlPanel({
           <Level
             name="State"
             level={state}
-            value={program ? productionStates[program.status].meaning : "n/a"}
+            value={program ? productionStates[program.status].word : "n/a"}
           />
         </dl>
       )}

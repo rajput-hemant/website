@@ -55,7 +55,7 @@ export function Readout({ className }: { className?: string }) {
               className="led"
               data-on={program.status === "active" ? "" : undefined}
             />
-            {state.meaning}
+            {state.word}
           </dd>
         </div>
       </dl>
@@ -75,5 +75,34 @@ export function Readout({ className }: { className?: string }) {
         <span className="sr-only">: {program.name}</span>
       </Link>
     </div>
+  );
+}
+
+/**
+ * On a phone the readout is under the controls, out of sight while a thumb
+ * turns the dial: this caption on the stage says what is loaded as it
+ * changes. Decorative, since the readout and the dial's own value carry the
+ * same words; laid over the stage, so it moves nothing.
+ */
+export function StageReadout({ className }: { className?: string }) {
+  const selected = useUnit((s) => s.selected);
+  const programs = useUnit((s) => s.programs);
+  const program = programs[selected];
+  if (!program) return null;
+  return (
+    <p
+      aria-hidden
+      className={cn(
+        "pointer-events-none absolute inset-x-3 bottom-3 z-[11] flex items-baseline gap-2.5",
+        className
+      )}
+    >
+      <span className="rounded-[4px] bg-ground/85 px-2 py-1 font-mono text-label tracking-[0.06em] text-signal-ink uppercase">
+        {programLabel(selected + 1)}
+      </span>
+      <span className="min-w-0 truncate rounded-[4px] bg-ground/85 px-2 py-1 text-sm font-medium">
+        {program.name}
+      </span>
+    </p>
   );
 }
