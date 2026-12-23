@@ -47,15 +47,22 @@ export function Logbook({
 /** One section of the logbook: its heading in the margin, then its entries. */
 export function LogSection({
   id,
+  anchor,
   title,
   children,
 }: {
   id: string;
+  /** The section's own id, for the contents to link to. */
+  anchor?: string;
   title: string;
   children: React.ReactNode;
 }) {
   return (
-    <section aria-labelledby={id} className="fd-log-section">
+    <section
+      id={anchor}
+      aria-labelledby={id}
+      className="fd-log-section scroll-mt-8"
+    >
       <h2 id={id} className="fd-log-section-title">
         {title}
       </h2>

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { FrameTitle } from "@/flavors/fiducial/components/site/frame-title";
+import { RunReel } from "@/flavors/fiducial/components/experience/run-reel";
 import { Page } from "@/flavors/fiducial/components/site/page";
 import { Container } from "@/flavors/fiducial/components/ui/container";
 import { ExternalLink } from "@/flavors/fiducial/components/ui/external-link";
@@ -30,12 +30,13 @@ export default async function WorkPage() {
 
   return (
     <Page>
-      <FrameTitle
-        path="/work"
-        title="Experience"
-        lede={<p>{page.description}</p>}
-        aside={
-          <dl className="fd-window-figures">
+      <section aria-labelledby="work-title" className="fd-reel-wrap">
+        <div className="fd-reel-head">
+          <h1 id="work-title" className="fd-reel-heading">
+            Experience
+          </h1>
+          <p className="fd-reel-lede">{page.description}</p>
+          <dl className="fd-reel-figures">
             <div>
               <dt>Runs</dt>
               <dd>{pad2(experience.length)}</dd>
@@ -51,8 +52,20 @@ export default async function WorkPage() {
               </div>
             ) : null}
           </dl>
-        }
-      />
+        </div>
+        <RunReel
+          label="The runs on the reel, newest first"
+          frames={experience.map((role, i) => ({
+            id: role.id,
+            run: `Run ${pad2(experience.length - i)}`,
+            company: role.company,
+            title: role.title,
+            dates: `${formatMonthYear(role.startDate)} to ${role.endDate ? formatMonthYear(role.endDate) : "now"}`,
+            tenure: formatTenure(role.startDate, role.endDate ?? today),
+            current: !role.endDate,
+          }))}
+        />
+      </section>
 
       <Container className="mt-section">
         <Chronology

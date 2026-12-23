@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
-import { FrameTitle } from "@/flavors/fiducial/components/site/frame-title";
 import { Page } from "@/flavors/fiducial/components/site/page";
+import { PointerLean } from "@/flavors/fiducial/components/site/pointer-lean";
 import { Container } from "@/flavors/fiducial/components/ui/container";
 import { linkClass } from "@/flavors/fiducial/components/ui/link-class";
-import { pad2 } from "@/flavors/fiducial/lib/collection";
+import { filmNumbers } from "@/flavors/fiducial/lib/chamber/model";
+import { collection, pad2 } from "@/flavors/fiducial/lib/collection";
 
 import { sitePage } from "@/content/site";
-import { getChangelog, getNow } from "@/lib/data";
+import { getChangelog, getNow, getProjects } from "@/lib/data";
 import { groupByYear } from "@/lib/data/group-by-year";
 import { updateCategoryLabels } from "@/lib/data/labels";
 import { formatDate, formatShortDate } from "@/lib/format";
@@ -21,58 +22,65 @@ export function generateMetadata(): Promise<Metadata> {
 
 /** In the studio: what is in hand now, then every dated entry in the log, by year. */
 export default async function NowPage() {
-  const [now, changelog] = await Promise.all([getNow(), getChangelog()]);
+  const [now, changelog, projects] = await Promise.all([
+    getNow(),
+    getChangelog(),
+    getProjects(),
+  ]);
+  const { roll } = filmNumbers(collection(projects).sources);
   const years = groupByYear(changelog);
 
   return (
     <Page>
-      <FrameTitle
-        path="/now"
-        title={page.title}
-        lede={<p>{page.description}</p>}
-        aside={
-          <dl className="fd-window-figures">
-            <div>
-              <dt>Updated</dt>
-              <dd>{formatDate(now.updatedAt)}</dd>
+      <section aria-labelledby="now-title" className="fd-lightbox-wrap">
+        <PointerLean className="fd-lightbox" degrees={4}>
+          <div className="fd-lightbox-frame">
+            <p aria-hidden className="fd-lightbox-edge">
+              <span>Roll {roll} · the current frame</span>
+              <span>
+                {changelog.length} entries · updated {formatDate(now.updatedAt)}
+              </span>
+            </p>
+            <div className="fd-lightbox-head">
+              <h1 id="now-title" className="fd-pencil-title">
+                <span>{page.title}</span>
+                <svg
+                  aria-hidden
+                  focusable="false"
+                  viewBox="0 0 200 100"
+                  preserveAspectRatio="none"
+                  className="fd-pencil-loop"
+                >
+                  <path
+                    d="M30 58C18 28 70 9 112 11c48 2 82 22 74 50-7 26-62 36-105 32C40 89 12 72 22 46"
+                    pathLength={1}
+                  />
+                </svg>
+              </h1>
+              <p className="fd-lightbox-lede">{page.description}</p>
             </div>
-            <div>
-              <dt>Entries</dt>
-              <dd>{changelog.length}</dd>
-            </div>
-          </dl>
-        }
-      />
-
-      <Container
-        as="section"
-        aria-labelledby="line-heading"
-        className="mt-section"
-      >
-        <div className="fd-notes-frame">
-          <h2 id="line-heading" className="fd-notes-title">
-            In hand, pencilled on the current frame
-          </h2>
-          <ol className="fd-notes">
-            {now.items.map((item, i) => (
-              <li key={item.text} className="fd-notes-note">
-                <span aria-hidden className="fd-notes-ring">
-                  {pad2(i + 1)}
-                </span>
-                <p>
-                  {item.link ? (
-                    <a {...hrefProps(item.link)} className={linkClass}>
-                      {item.text}
-                    </a>
-                  ) : (
-                    item.text
-                  )}
-                </p>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </Container>
+            <h2 className="fd-notes-title">In hand, pencilled on the frame</h2>
+            <ol className="fd-notes">
+              {now.items.map((item, i) => (
+                <li key={item.text} className="fd-notes-note">
+                  <span aria-hidden className="fd-notes-ring">
+                    {pad2(i + 1)}
+                  </span>
+                  <p>
+                    {item.link ? (
+                      <a {...hrefProps(item.link)} className={linkClass}>
+                        {item.text}
+                      </a>
+                    ) : (
+                      item.text
+                    )}
+                  </p>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </PointerLean>
+      </section>
 
       <Container
         as="section"

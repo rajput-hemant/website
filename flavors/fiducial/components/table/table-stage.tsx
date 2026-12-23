@@ -11,7 +11,12 @@ import { usePanZoom } from "@/components/semantic/showcase/use-pan-zoom";
 import { usePrefersReducedMotion } from "@/components/semantic/use-media-query";
 import { useMotionOn } from "@/components/semantic/use-root-data";
 
-import { nearestEvent, plateFigures, type TableBox } from "./table-math";
+import {
+  nearestEvent,
+  plateAt,
+  plateFigures,
+  type TableBox,
+} from "./table-math";
 
 export type TableEvent = {
   index: number;
@@ -35,6 +40,10 @@ const VIEWS: { id: View; label: string }[] = [
 const MAX_ZOOM = 6;
 /** How close the stage flies in on an event chosen in the log. */
 const FLY_ZOOM = 2.4;
+/** The projection the table opens at: magnified, so a drag moves it at once. */
+const OPEN_ZOOM = 1.6;
+/** Degrees the chamber leans as the pointer crosses the table. */
+const LEAN = 7;
 const FLIGHT_MS = 700;
 /** How near the reticle's centre a vertex must be to be read, in CSS px. */
 const RETICLE_PX = 42;
@@ -44,7 +53,8 @@ const ROW = "[data-fd-log] [data-project]";
 /**
  * The scanning table at work: the plate pans under a fixed reticle and the
  * projector zooms (drag, pinch, Ctrl or Cmd with the wheel, the arrow keys
- * and `+` `-` `0` on the focused table, or the buttons). The reticle reads
+ * and `+` `-` `0` on the focused table, or the buttons). It opens magnified
+ * on the event nearest the middle, so the first drag moves it. The reticle reads
  * the table coordinates under it and names the event it sits on; Enter
  * opens that event. Pointing at a row of the scanning log rings its event,
  * and choosing one (focus, or a tap on a circled figure) flies the stage
@@ -79,6 +89,11 @@ export function TableStage({
   const [reticle, setReticle] = React.useState(-1);
   const [chosen, setChosen] = React.useState(-1);
   const reticleRef = React.useRef(-1);
+  /** The circled event under the press, read before pointer capture retargets the click. */
+  const pressed = React.useRef(-1);
+  /** The transform at a touch press, put back if the browser takes the swipe to scroll. */
+  const pressedAt = React.useRef({ x: 0, y: 0, scale: 1 });
+  const opened = React.useRef(false);
 
   const onChange = React.useEffectEvent(
     (t: { x: number; y: number; scale: number }) => {
@@ -159,6 +174,28 @@ export function TableStage({
     const b = box.current;
     const next = Math.min(1, b.vw / b.w, b.vh / b.h);
     setMinScale((prev) => (Math.abs(prev - next) > 1e-3 ? next : prev));
+    if (!opened.current && b.vw > 0 && events.length > 0) {
+      // Opens magnified on the first event: the plate travels from the start.
+      opened.current = true;
+      // The event nearest the middle: the magnified plate covers the table.
+      let e = events[0];
+      for (const c of events)
+        if (
+          e &&
+          Math.hypot(c.vu - 0.5, c.vv - 0.5) <
+            Math.hypot(e.vu - 0.5, e.vv - 0.5)
+        )
+          e = c;
+      if (e) {
+        const scale = next * OPEN_ZOOM;
+        pz.set({
+          scale,
+          x: b.vw / 2 - b.l - e.vu * b.w * scale,
+          y: b.vh / 2 - b.t - e.vv * b.h * scale,
+        });
+        return;
+      }
+    }
     pz.set({});
   });
 
@@ -183,7 +220,11 @@ export function TableStage({
 
   const flyTo = (index: number, zoom: number) => {
     const e = events[index];
-    if (!e) return;
+    if (e) flyToPoint(e.vu, e.vv, zoom);
+  };
+
+  /** Flies a point of the plate (fractions across and down) under the reticle. */
+  const flyToPoint = (u: number, v: number, zoom: number) => {
     stop();
     const b = box.current;
     const from = { ...pz.get() };
@@ -191,8 +232,8 @@ export function TableStage({
       minScale * MAX_ZOOM,
       Math.max(from.scale, minScale * zoom)
     );
-    const x = b.vw / 2 - b.l - e.vu * b.w * scale;
-    const y = b.vh / 2 - b.t - e.vv * b.h * scale;
+    const x = b.vw / 2 - b.l - u * b.w * scale;
+    const y = b.vh / 2 - b.t - v * b.h * scale;
     if (!motion) {
       pz.set({ x, y, scale });
       return;
@@ -210,6 +251,7 @@ export function TableStage({
     };
     flight.current = requestAnimationFrame(step);
   };
+
   /** The same flight, for the log's listeners. */
   const flyFromLog = React.useEffectEvent((index: number, zoom: number) =>
     flyTo(index, zoom)
@@ -296,7 +338,40 @@ export function TableStage({
         aria-describedby={helpId}
         data-view={view}
         className="fd-table-viewport"
-        onPointerDown={stop}
+        onPointerDown={(event) => {
+          stop();
+          // Read the mark now: the pan captures the pointer, so the click
+          // that follows is aimed at the table, not the mark.
+          const mark =
+            event.target instanceof Element
+              ? event.target.closest<HTMLElement>("[data-event]")
+              : null;
+          const i = Number(mark?.dataset.event ?? -1);
+          pressed.current = Number.isInteger(i) ? i : -1;
+          pressedAt.current = { ...pz.get() };
+        }}
+        onPointerCancel={(event) => {
+          // A vertical swipe the browser took for the page: undo the nudge.
+          if (event.pointerType === "touch") pz.set(pressedAt.current);
+        }}
+        onPointerMove={(event) => {
+          if (event.pointerType !== "mouse" || !motion) return;
+          const r = event.currentTarget.getBoundingClientRect();
+          const u = (event.clientX - r.left) / r.width - 0.5;
+          const v = (event.clientY - r.top) / r.height - 0.5;
+          event.currentTarget.style.setProperty(
+            "--lean-y",
+            `${(u * 2 * LEAN).toFixed(2)}deg`
+          );
+          event.currentTarget.style.setProperty(
+            "--lean-x",
+            `${(-v * 2 * LEAN * 0.6).toFixed(2)}deg`
+          );
+        }}
+        onPointerLeave={(event) => {
+          event.currentTarget.style.setProperty("--lean-y", "0deg");
+          event.currentTarget.style.setProperty("--lean-x", "0deg");
+        }}
         onWheel={stop}
         onKeyDown={(event) => {
           if (event.key === "Enter" && event.target === event.currentTarget) {
@@ -310,15 +385,24 @@ export function TableStage({
           pz.viewportProps.onKeyDown(event);
         }}
         onClick={(event) => {
-          const mark =
-            event.target instanceof Element
-              ? event.target.closest<HTMLElement>("[data-event]")
-              : null;
-          const i = Number(mark?.dataset.event ?? -1);
-          if (mark && Number.isInteger(i) && i >= 0) {
+          // A press without travel (a drag never gets here) picks.
+          const i = pressed.current;
+          pressed.current = -1;
+          if (i >= 0 && events[i]) {
             setChosen(i);
             flyTo(i, FLY_ZOOM);
+            return;
           }
+          if (event.detail === 0 || zoomedIn()) return;
+          // On the whole plate a tap flies in to where it landed.
+          const r = event.currentTarget.getBoundingClientRect();
+          const [u, v] = plateAt(
+            box.current,
+            pz.get(),
+            event.clientX - r.left,
+            event.clientY - r.top
+          );
+          if (u >= 0 && u <= 1 && v >= 0 && v <= 1) flyToPoint(u, v, OPEN_ZOOM);
         }}
       >
         <div ref={setContent} className="fd-table-plate">
@@ -342,6 +426,13 @@ export function TableStage({
         </p>
       </div>
 
+      <p aria-hidden className="fd-table-hint">
+        <span>Drag to move</span>
+        <span>
+          <kbd>Ctrl</kbd> + wheel, <kbd>+</kbd> <kbd>−</kbd> to zoom
+        </span>
+        <span>Click a figure to fly to it</span>
+      </p>
       <div className="fd-table-bar">
         <p className="fd-table-readout" aria-hidden>
           <span>
@@ -426,7 +517,8 @@ export function TableStage({
           </>
         ) : (
           <span className="fd-found-label">
-            Bring a vertex under the reticle to read it
+            Drag the plate to bring a vertex under the reticle, or click a
+            circled figure
           </span>
         )}
       </p>

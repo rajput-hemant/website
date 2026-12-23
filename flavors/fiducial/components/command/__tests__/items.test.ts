@@ -17,7 +17,7 @@ describe("fiducial command actions", () => {
   it("names the theme toggle after where it takes you", () => {
     const toggle = (theme: "dark" | "light") =>
       build({ theme }).find((a) => a.action === "toggle-theme")?.title;
-    expect(toggle("dark")).toBe("Print");
+    expect(toggle("dark")).toBe("Positive");
     expect(toggle("light")).toBe("Negative");
   });
 

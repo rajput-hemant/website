@@ -20,7 +20,7 @@ import {
 
 const themeOptions: { value: Theme; label: string }[] = [
   { value: "system", label: "Auto" },
-  { value: "light", label: "Print" },
+  { value: "light", label: "Positive" },
   { value: "dark", label: "Negative" },
 ];
 

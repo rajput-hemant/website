@@ -116,7 +116,7 @@ const shapes: Partial<Record<EditionId, EditionShape>> = {
     theme: {
       role: "button",
       fromLight: "Negative (dark theme)",
-      fromDark: "Print (light theme)",
+      fromDark: "Positive (light theme)",
       phone: false,
     },
   },

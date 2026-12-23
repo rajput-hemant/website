@@ -2,10 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ExperimentStage } from "@/flavors/fiducial/components/lab/experiment-stage";
-import { FrameTitle } from "@/flavors/fiducial/components/site/frame-title";
 import { Page } from "@/flavors/fiducial/components/site/page";
-import { Container } from "@/flavors/fiducial/components/ui/container";
-import { actionLinkClass } from "@/flavors/fiducial/components/ui/link-class";
 import { pad2 } from "@/flavors/fiducial/lib/collection";
 
 import { getLabExperiment, labExperiments } from "@/content/lab";
@@ -39,30 +36,37 @@ export default async function LabExperimentPage({ params }: Props) {
 
   return (
     <Page>
-      <FrameTitle
-        path="/lab"
-        part={`Test exposure ${pad2(n)}`}
-        title={experiment.title}
-        lede={
-          <>
-            <p>{experiment.description}</p>
-            <p className="mt-4 label">{experiment.tags.join(" / ")}</p>
-          </>
-        }
-      />
-      <Container className="mt-10">
-        <ExperimentStage
-          slug={experiment.slug}
-          label={experiment.label}
-          hint={experiment.hint}
-          className="aspect-[16/10] sm:aspect-[21/9]"
-        />
-        <p className="mt-10">
-          <Link href="/lab" className={actionLinkClass}>
-            ← The contact sheet
-          </Link>
-        </p>
-      </Container>
+      <section aria-labelledby="study-title" className="fd-study">
+        <div className="fd-study-inner">
+          <p aria-hidden className="fd-study-edge">
+            <span>Test exposure {pad2(n)}</span>
+            <span>{experiment.year}</span>
+            <span>Safety film</span>
+          </p>
+          <div className="fd-study-body">
+            <div className="fd-study-caption">
+              <h1 id="study-title" className="fd-study-title">
+                {experiment.title}
+              </h1>
+              <div>
+                <p className="fd-study-lede">{experiment.description}</p>
+                <p className="mt-3 label">{experiment.tags.join(" / ")}</p>
+              </div>
+            </div>
+            <ExperimentStage
+              slug={experiment.slug}
+              label={experiment.label}
+              hint={experiment.hint}
+              className="aspect-[16/10] sm:aspect-[21/9]"
+            />
+            <p className="mt-8">
+              <Link href="/lab" className="fd-study-back">
+                ← The contact sheet
+              </Link>
+            </p>
+          </div>
+        </div>
+      </section>
     </Page>
   );
 }

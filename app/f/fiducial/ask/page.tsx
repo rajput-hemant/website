@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
+import { AskHead } from "@/flavors/fiducial/components/ask/ask-head";
 import { Composer } from "@/flavors/fiducial/components/ask/composer";
 import { Feed } from "@/flavors/fiducial/components/ask/feed";
 import { ModerationStrip } from "@/flavors/fiducial/components/ask/moderation-strip";
 import { Pagination } from "@/flavors/fiducial/components/ask/pagination";
 import { PendingThreads } from "@/flavors/fiducial/components/ask/pending";
-import { FrameTitle } from "@/flavors/fiducial/components/site/frame-title";
 import { Page } from "@/flavors/fiducial/components/site/page";
 import { Container } from "@/flavors/fiducial/components/ui/container";
 
@@ -31,8 +31,9 @@ export default async function AskPage() {
   return (
     <Page>
       <OwnerProvider>
-        <FrameTitle
-          path="/ask"
+        <AskHead
+          part="Correspondence"
+          number={`${total} on the board`}
           title="Ask"
           lede={
             <p>
@@ -64,7 +65,7 @@ export default async function AskPage() {
           as="section"
           id="start"
           aria-label="Ask a question"
-          className="mt-section scroll-mt-8"
+          className="mt-10 scroll-mt-8"
         >
           <div className="grid gap-8 lg:grid-cols-12 lg:items-start">
             <div className="fd-slip lg:col-span-8">

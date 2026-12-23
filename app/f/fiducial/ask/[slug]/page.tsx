@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { AskHead } from "@/flavors/fiducial/components/ask/ask-head";
 import { requestLabel } from "@/flavors/fiducial/components/ask/labels";
 import { Thread } from "@/flavors/fiducial/components/ask/thread";
-import { FrameTitle } from "@/flavors/fiducial/components/site/frame-title";
 import { Page } from "@/flavors/fiducial/components/site/page";
 import { Container } from "@/flavors/fiducial/components/ui/container";
 import { actionLinkClass } from "@/flavors/fiducial/components/ui/link-class";
@@ -49,9 +49,9 @@ export default async function QuestionPage({
   return (
     <Page>
       <OwnerProvider>
-        <FrameTitle
-          path="/ask"
+        <AskHead
           part={label}
+          number="On the board"
           title={
             question.by === "owner"
               ? `A note from ${site.name}`

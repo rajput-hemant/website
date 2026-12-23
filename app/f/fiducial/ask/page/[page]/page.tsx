@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { AskHead } from "@/flavors/fiducial/components/ask/ask-head";
 import { Feed } from "@/flavors/fiducial/components/ask/feed";
 import { Pagination } from "@/flavors/fiducial/components/ask/pagination";
-import { FrameTitle } from "@/flavors/fiducial/components/site/frame-title";
 import { Page } from "@/flavors/fiducial/components/site/page";
 import { Container } from "@/flavors/fiducial/components/ui/container";
 
@@ -40,9 +40,9 @@ export default async function AskListPage({
   return (
     <Page>
       <OwnerProvider>
-        <FrameTitle
-          path="/ask"
-          part={`Correspondence, sheet ${page} of ${pageCount}`}
+        <AskHead
+          part="Correspondence, earlier"
+          number={`Sheet ${page} of ${pageCount}`}
           title="Earlier questions"
           lede={
             <p>
