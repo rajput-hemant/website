@@ -431,8 +431,8 @@
   .product-part {
     display: grid;
     align-content: start;
-    min-height: 46svh;
-    padding-block: 2rem 3rem;
+    min-height: 32svh;
+    padding-block: 1.75rem 2.25rem;
     scroll-margin-top: 50svh;
   }
 
@@ -475,10 +475,11 @@
       border-radius: 4px;
     }
 
+    /* Short enough that the next feature is already in view. */
     .product-part {
       grid-row: var(--row);
       align-content: center;
-      min-height: 58svh;
+      min-height: 44svh;
       scroll-margin-top: 0;
     }
 

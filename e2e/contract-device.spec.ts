@@ -60,10 +60,13 @@ test.describe("device: the unit as the interface", () => {
       "connections",
       "rating-plate",
     ]);
-    await page.locator("#parts").scrollIntoViewIfNeeded();
-    await page.evaluate(() =>
-      document.getElementById("parts")?.scrollIntoView({ block: "center" })
-    );
+    // Read as a visitor scrolls: the section's top just past the reading line.
+    await page.evaluate(() => {
+      const el = document.getElementById("parts");
+      if (!el) return;
+      const top = el.getBoundingClientRect().top + window.scrollY;
+      window.scrollTo({ top: top - innerHeight * 0.4, behavior: "instant" });
+    });
     await expect(page.locator("#parts")).toHaveAttribute("data-current", "");
     await expect(page.locator(".product-leader")).toHaveAttribute(
       "data-anchor",
@@ -86,6 +89,48 @@ test.describe("device: the unit as the interface", () => {
     await expect(
       page.getByRole("heading", { name: "Layers, top down" })
     ).toBeVisible();
+  });
+
+  test("with the scene off, the drawn unit takes presses and offers no grab", async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem(
+        "hr.dv.prefs",
+        JSON.stringify({ version: 1, scene: "off" })
+      );
+    });
+    await gotoSettled(page, "/projects");
+    await expect(page.locator("html")).toHaveAttribute("data-scene", "off");
+    const slot = page.locator("main [data-scene-slot]").first();
+    await expect(slot.locator("[data-scene-root]")).toHaveCount(1);
+    const dial = page.getByRole("slider", { name: "Program dial" });
+    await expect(dial).toHaveAttribute("aria-valuenow", "1");
+
+    const next = slot.locator('[data-scene-poster] [data-control="next"]');
+    const box = await next.boundingBox();
+    if (!box) throw new Error("the drawn next key has no box");
+    const host = slot.locator("[data-scene-root] > div");
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await expect(host).toHaveCSS("cursor", "pointer");
+    await page.mouse.down();
+    await page.mouse.up();
+    await expect(dial).toHaveAttribute("aria-valuenow", "2");
+
+    // Off the controls the drawn unit cannot be turned: no grab.
+    const whole = await slot.boundingBox();
+    if (!whole) throw new Error("the slot has no box");
+    await page.mouse.move(whole.x + 8, whole.y + 8);
+    await expect(host).not.toHaveCSS("cursor", "grab");
+
+    // Pressed on the drawing, released off it: nothing acts.
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(whole.x + whole.width / 2, whole.y - 40, {
+      steps: 4,
+    });
+    await page.mouse.up();
+    await expect(dial).toHaveAttribute("aria-valuenow", "2");
   });
 
   test("a missing page is the configurator with nothing loaded", async ({

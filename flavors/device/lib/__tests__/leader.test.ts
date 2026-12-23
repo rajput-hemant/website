@@ -53,17 +53,30 @@ describe("leaderPath", () => {
     expect(Math.max(...ys.map((y) => y ?? 0))).toBeLessThanOrEqual(872);
   });
 
-  it("drops straight to the stage's foot on a phone, the label kept whole", () => {
-    const path = leaderPath({
+  it("runs round the unit on a phone: out to the nearer margin, then down it", () => {
+    const right = leaderPath({
       ...base,
       wide: false,
       part: { x: 980, y: 200 },
     });
-    expect(points(path.points)).toEqual([
+    expect(points(right.points)).toEqual([
       [980, 200],
-      [980, 879],
+      [986, 200],
+      [986, 879],
     ]);
-    expect(path.label.x + 120).toBeLessThanOrEqual(992);
-    expect(path.label.y).toBe(879 - 18 - 8);
+    expect(right.label.x + 120).toBe(976);
+    expect(right.label.y).toBe(879 - 18 - 8);
+
+    const left = leaderPath({
+      ...base,
+      wide: false,
+      part: { x: 620, y: 300 },
+    });
+    expect(points(left.points)).toEqual([
+      [620, 300],
+      [514, 300],
+      [514, 879],
+    ]);
+    expect(left.label.x).toBe(524);
   });
 });

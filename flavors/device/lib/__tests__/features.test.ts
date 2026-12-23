@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { noteTitle, productFeatures, VIEW_ANCHOR } from "../features";
+import { blockText } from "@/lib/data/sections";
+
+import { noteLead, productFeatures, VIEW_ANCHOR } from "../features";
 import { anchorsFor } from "../scene/drawing";
 import { views } from "../scene/poses";
 
@@ -62,29 +64,63 @@ describe("VIEW_ANCHOR", () => {
   });
 });
 
-describe("noteTitle", () => {
-  const block = (text: string) => ({
+describe("noteLead", () => {
+  const span = (text: string, marks: string[] = []) => ({
+    _type: "span",
+    _key: text,
+    text,
+    marks,
+  });
+  const block = (...children: ReturnType<typeof span>[]) => ({
     _type: "block",
     _key: "k",
     style: "normal",
     markDefs: [],
-    children: [{ _type: "span", _key: "s", text, marks: [] }],
+    children,
   });
 
-  it("takes the note's first clause, word for word", () => {
-    expect(
-      noteTitle([block("Next.js 14 and TypeScript, Valtio for state and Zod.")])
-    ).toBe("Next.js 14 and TypeScript");
-    expect(noteTitle([block("A tiny parser. It reads Markdown.")])).toBe(
-      "A tiny parser"
-    );
+  it("heads a note with its whole first sentence, and the body goes on from the next", () => {
+    const lead = noteLead([
+      block(
+        span("It started life in Rust with Axum. Free hosting was limited.")
+      ),
+      block(span("A second paragraph.")),
+    ]);
+    expect(lead?.heading).toBe("It started life in Rust with Axum");
+    expect(lead?.rest.map(blockText)).toEqual([
+      "Free hosting was limited.",
+      "A second paragraph.",
+    ]);
   });
 
-  it("shortens a long clause at a word and is null with no words", () => {
-    expect(
-      noteTitle([block("one two three four five six seven eight nine")])
-    ).toBe("one two three four five six seven\u2026");
-    expect(noteTitle([])).toBeNull();
-    expect(noteTitle([block("   ")])).toBeNull();
+  it("keeps the marks of the text it leaves, across spans", () => {
+    const lead = noteLead([
+      block(
+        span("Built on "),
+        span("Next.js", ["strong"]),
+        span(". Uses "),
+        span("Zod", ["em"]),
+        span(" too.")
+      ),
+    ]);
+    expect(lead?.heading).toBe("Built on Next.js");
+    const rest = lead?.rest[0];
+    expect(rest ? blockText(rest) : "").toBe("Uses Zod too.");
+    expect(rest?.children[1]).toMatchObject({ text: "Zod", marks: ["em"] });
+  });
+
+  it("drops a one-sentence note's body, and does not split dotted names", () => {
+    const lead = noteLead([block(span("A wrapper on Next.js 14 and Hono."))]);
+    expect(lead).toEqual({
+      heading: "A wrapper on Next.js 14 and Hono",
+      rest: [],
+    });
+  });
+
+  it("is null for a sentence too long to head the note, or no words", () => {
+    const long = Array.from({ length: 30 }, (_, i) => `w${i}`).join(" ");
+    expect(noteLead([block(span(`${long}.`))])).toBeNull();
+    expect(noteLead([])).toBeNull();
+    expect(noteLead([block(span("   "))])).toBeNull();
   });
 });

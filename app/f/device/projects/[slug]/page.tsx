@@ -8,13 +8,12 @@ import {
   ProductLeader,
 } from "@/flavors/device/components/product/product-leader";
 import { Page } from "@/flavors/device/components/site/page";
-import { SpecTable } from "@/flavors/device/components/site/spec-table";
 import { buttonClass } from "@/flavors/device/components/ui/button";
 import { RichText } from "@/flavors/device/components/ui/rich-text";
 import { UnitProvider } from "@/flavors/device/components/unit/unit-provider";
 import { UnitSlot } from "@/flavors/device/components/unit/unit-slot";
 import {
-  noteTitle,
+  noteLead,
   productFeatures,
   type Feature,
 } from "@/flavors/device/lib/features";
@@ -139,8 +138,14 @@ export default async function ProjectPage({ params }: Props) {
       </Part>
     );
   };
-  const h2 = (id: string, text: React.ReactNode) => (
-    <h2 id={`${id}-heading`} className="mt-4 text-h2 leading-tight">
+  const h2 = (id: string, text: React.ReactNode, long = false) => (
+    <h2
+      id={`${id}-heading`}
+      className={cn(
+        "mt-4 text-balance",
+        long ? "text-h3 font-medium" : "text-h2 leading-tight"
+      )}
+    >
       {text}
     </h2>
   );
@@ -194,25 +199,6 @@ export default async function ProjectPage({ params }: Props) {
                 <p className="mt-5 max-w-[30ch] text-lead text-soft">
                   {project.tagline}
                 </p>
-                <dl className="mt-8 grid grid-cols-2 gap-y-4 border-t border-line pt-4">
-                  <div>
-                    <dt className="label">Released</dt>
-                    <dd className="mt-1 figure text-lead">
-                      {project.year ?? "Undated"}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="label">Production</dt>
-                    <dd className="mt-1 flex items-center gap-2 text-lead">
-                      <span
-                        aria-hidden
-                        className="led"
-                        data-on={project.status === "active" ? "" : undefined}
-                      />
-                      {state.word}
-                    </dd>
-                  </div>
-                </dl>
                 {project.image ? (
                   <figure className="module mt-8 overflow-hidden rounded-[12px] p-1.5">
                     <Image
@@ -232,18 +218,25 @@ export default async function ProjectPage({ params }: Props) {
               </>
             )}
 
-            {sections.map((section, i) =>
-              part(
+            {sections.map((section, i) => {
+              // A note without a heading is headed by its own first
+              // sentence, which its body then does not repeat.
+              const lead = section.heading ? null : noteLead(section.body);
+              const body = lead ? lead.rest : section.body;
+              return part(
                 section.id,
                 h2(
                   section.id,
-                  section.heading ?? noteTitle(section.body) ?? "Program notes"
+                  section.heading ?? lead?.heading ?? `Note ${pad2(i + 1)}`,
+                  Boolean(lead)
                 ),
                 <>
-                  <RichText
-                    value={section.body}
-                    className="mt-5 text-lead [&_p+p]:mt-4"
-                  />
+                  {body.length > 0 ? (
+                    <RichText
+                      value={body}
+                      className="mt-4 text-lead text-soft [&_p+p]:mt-4"
+                    />
+                  ) : null}
                   {i === sections.length - 1
                     ? figures.map((figure) => (
                         <figure
@@ -267,16 +260,16 @@ export default async function ProjectPage({ params }: Props) {
                       ))
                     : null}
                 </>
-              )
-            )}
+              );
+            })}
 
             {part(
               "specifications",
               h2("specifications", "Specifications"),
               <>
                 <p className="mt-3 text-soft">
-                  The three faders are set by the program: how recent it is in
-                  the range, how deep its stack runs and how alive it is.
+                  The faders, set by the program: its year in the range, the
+                  depth of its stack and its state.
                 </p>
                 <dl className="mt-6 grid gap-3">
                   {levels.map((level) => (
@@ -304,30 +297,12 @@ export default async function ProjectPage({ params }: Props) {
                     </div>
                   ))}
                 </dl>
-                <SpecTable
-                  className="mt-8"
-                  rows={[
-                    { label: "Program", value: programLabel(n) },
-                    {
-                      label: "Preset",
-                      value: project.featured ? "Yes, featured" : "No",
-                    },
-                  ]}
-                />
               </>
             )}
 
             {part(
               "parts",
-              h2(
-                "parts",
-                <>
-                  Parts list{" "}
-                  <span className="figure text-faint">
-                    {pad2(project.stack.length)}
-                  </span>
-                </>
-              ),
+              h2("parts", "Parts list"),
               <ol className="mt-5 grid grid-cols-2 gap-1.5">
                 {project.stack.map((item, i) => (
                   <li
@@ -387,12 +362,8 @@ export default async function ProjectPage({ params }: Props) {
                 <dl className="mt-2 grid grid-cols-[6rem_minmax(0,1fr)] gap-y-1">
                   <dt className="text-faint">Program</dt>
                   <dd>{project.name}</dd>
-                  <dt className="text-faint">Year</dt>
-                  <dd>{project.year ?? "Undated"}</dd>
-                  <dt className="text-faint">State</dt>
-                  <dd>{state.word}</dd>
-                  <dt className="text-faint">Parts</dt>
-                  <dd>{project.stack.length}</dd>
+                  <dt className="text-faint">Preset</dt>
+                  <dd>{project.featured ? "Yes, featured" : "No"}</dd>
                 </dl>
               </div>
             )}

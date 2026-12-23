@@ -33,6 +33,8 @@ export type LeaderPath = {
 
 const INSET = 8;
 const GAP = 10;
+/** On a phone, the leader's run down the stage's side. */
+const MARGIN = 14;
 
 const clamp = (v: number, lo: number, hi: number) =>
   Math.min(Math.max(v, lo), Math.max(lo, hi));
@@ -55,17 +57,17 @@ export function leaderPath({
   };
 
   if (!wide) {
-    // The text is under the stage: straight down to its foot.
+    // The text is under the stage. Out sideways to the nearer margin, then
+    // down the margin to the stage's foot, so the line runs round the unit
+    // instead of down through its body.
     const foot = stage.bottom - 1;
+    const left = dot.x - stage.left <= stage.right - dot.x;
+    const x = left ? stage.left + MARGIN : stage.right - MARGIN;
     return {
-      points: fmt([dot, { x: dot.x, y: foot }]),
+      points: fmt([dot, { x, y: dot.y }, { x, y: foot }]),
       dot,
       label: {
-        x: clamp(
-          dot.x + GAP,
-          stage.left + INSET,
-          stage.right - INSET - label.width
-        ),
+        x: left ? x + GAP : x - GAP - label.width,
         y: foot - label.height - INSET,
       },
     };

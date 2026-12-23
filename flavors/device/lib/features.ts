@@ -1,4 +1,3 @@
-import { blockText } from "@/lib/data/sections";
 import type { RichText } from "@/lib/data/types";
 
 import type { AnchorId } from "./scene/model";
@@ -87,24 +86,57 @@ export const VIEW_ANCHOR: Record<ViewId, AnchorId> = {
   underside: "underside",
 };
 
-/** Words a note's title runs to before it stops at a word boundary. */
-const TITLE_WORDS = 7;
+/** The most words a note's opening sentence may have to stand as its heading. */
+const LEAD_WORDS = 24;
+
+/** A sentence's end: a stop, then a space or the end of the text. */
+const SENTENCE_END = /[.!?](?=\s|$)/;
+
+/** The block with its first `count` characters of text taken off, marks kept. */
+function dropText(block: RichText[number], count: number): RichText[number] {
+  let left = count;
+  const children = block.children.flatMap((child) => {
+    if (left <= 0 || child._type !== "span" || typeof child.text !== "string") {
+      return [child];
+    }
+    const text = child.text;
+    if (text.length <= left) {
+      left -= text.length;
+      return [];
+    }
+    const kept = text.slice(left);
+    left = 0;
+    return [{ ...child, text: kept }];
+  });
+  return { ...block, children };
+}
 
 /**
- * A title for a note that has no heading: its own first clause, up to the
- * first comma, colon, semicolon or full stop, shortened to a few words.
- * Never new text; null when the note opens with no words at all.
+ * A note with no heading, headed by its own opening sentence, whole and
+ * word for word, with the note's body going on from the next sentence, so
+ * nothing is said twice. Null when the opening sentence is too long to be
+ * a heading or the note opens with no words; the page then gives it a
+ * plain numbered heading instead. Never new text.
  */
-export function noteTitle(body: RichText): string | null {
-  const first = body[0];
-  if (!first) return null;
-  const text = blockText(first);
-  const clause = (text.split(/[,.;:!?(]\s/, 1)[0] ?? "")
-    .replace(/[,.;:!?]$/, "")
-    .trim();
-  if (!clause) return null;
-  const words = clause.split(/\s+/);
-  return words.length > TITLE_WORDS
-    ? `${words.slice(0, TITLE_WORDS).join(" ")}\u2026`
-    : clause;
+export function noteLead(
+  body: RichText
+): { heading: string; rest: RichText } | null {
+  const [first, ...others] = body;
+  if (!first || first.listItem) return null;
+  const raw = first.children
+    .map((child) =>
+      child._type === "span" && typeof child.text === "string" ? child.text : ""
+    )
+    .join("");
+  const start = raw.length - raw.trimStart().length;
+  const stop = SENTENCE_END.exec(raw.slice(start));
+  const end = stop ? start + stop.index + 1 : raw.length;
+  const sentence = raw.slice(start, end).trim();
+  const words = sentence.split(/\s+/).filter(Boolean).length;
+  if (words === 0 || words > LEAD_WORDS) return null;
+  const after = raw.slice(end);
+  const taken = end + (after.length - after.trimStart().length);
+  const rest =
+    taken >= raw.length ? others : [dropText(first, taken), ...others];
+  return { heading: sentence.replace(/\.$/, ""), rest };
 }
