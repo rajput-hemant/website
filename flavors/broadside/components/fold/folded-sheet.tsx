@@ -186,9 +186,9 @@ function FoldMap({
       <button
         type="button"
         data-fold-whole
-        hidden
+        disabled
         aria-pressed="false"
-        className="mt-4 inline-flex min-h-11 w-full items-center justify-between gap-3 border-y border-ink px-1 meta text-ink transition-colors duration-(--duration-ui) aria-pressed:bg-signal aria-pressed:text-on-signal fine:hover:bg-signal fine:hover:text-on-signal"
+        className="fold-whole mt-4 inline-flex min-h-11 w-full items-center justify-between gap-3 border-y border-ink px-1 meta text-ink transition-colors duration-(--duration-ui) aria-pressed:bg-signal aria-pressed:text-on-signal fine:hover:bg-signal fine:hover:text-on-signal"
       >
         <span>See the whole sheet</span>
         <span aria-hidden>⤢</span>

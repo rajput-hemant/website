@@ -1,4 +1,5 @@
 import {
+  besideLine,
   createFollow,
   landFollow,
   plateTarget,
@@ -102,6 +103,21 @@ describe("stepFollow", () => {
     landFollow(f);
     expect([f.x, f.y, f.vx, f.vy]).toEqual([-50, 20, 0, 0]);
     expect(stepFollow(f, 1 / 60)).toBe(false);
+  });
+});
+
+describe("besideLine", () => {
+  it("sets the plate level with the focused line, in its own column", () => {
+    // A line centred at 500: the plate's centre comes to 500.
+    const y = besideLine({ top: 450, height: 100 }, dock, viewport.height);
+    expect(dock.top + y + dock.height / 2).toBe(500);
+  });
+
+  it("keeps the plate inside the viewport for a line near an edge", () => {
+    const low = besideLine({ top: 860, height: 60 }, dock, viewport.height);
+    expect(dock.top + low + dock.height).toBe(viewport.height - 12);
+    const high = besideLine({ top: -40, height: 60 }, dock, viewport.height);
+    expect(dock.top + high).toBe(12);
   });
 });
 

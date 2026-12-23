@@ -80,6 +80,21 @@ export function plateTarget(
 }
 
 /**
+ * The offset down from the dock that sets the plate level with a line,
+ * inside the viewport: where keyboard focus brings it, in its own column
+ * (no offset across), so it covers no name, the focused one or the next.
+ */
+export function besideLine(
+  line: { top: number; height: number },
+  dock: { top: number; height: number },
+  viewportHeight: number
+): number {
+  const top = line.top + line.height / 2 - dock.height / 2;
+  const hi = Math.max(EDGE, viewportHeight - dock.height - EDGE);
+  return clamp(top, EDGE, hi) - dock.top;
+}
+
+/**
  * One damped step toward the target, frame-rate independent. Returns true
  * while it is still travelling; it lands exactly once it is within a
  * quarter pixel, and its speed is then zero.

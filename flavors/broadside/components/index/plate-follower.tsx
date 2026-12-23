@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import {
+  besideLine,
   createFollow,
   landFollow,
   plateTarget,
@@ -37,10 +38,12 @@ const nameBox = (link: HTMLElement) =>
  * the 3D sheet (the shared scene store's `hovered`), and the sheet leaves
  * its dock to travel with the pointer, held above (or below) the line so
  * it never covers the name being read, its speed bending the paper
- * (`drift`). Keyboard focus brings it beside the focused line. It only
- * travels while the 3D sheet is live, motion is on and the desk layout
- * shows the dock; otherwise it stays docked and still swaps plates. Frames
- * run only while it travels; the transform is written directly.
+ * (`drift`). Keyboard focus brings it level with the focused line, in its
+ * own column, so it covers no name. It only travels while the 3D sheet is
+ * live, motion is on and the desk layout shows the dock; otherwise it
+ * stays docked and still swaps plates, and if the scene steps down while
+ * it is away it goes home at once. Frames run only while it travels; the
+ * transform is written directly.
  */
 export function PlateFollower() {
   const pathname = usePublicPathname();
@@ -105,18 +108,24 @@ export function PlateFollower() {
         viewport.width = document.documentElement.clientWidth;
         viewport.height = window.innerHeight;
         if (mode === "focus" && focused) {
+          // Keyboard focus: the plate stays in its own column, level with
+          // the focused line, so it covers no name, its own or the next.
           const box = nameBox(focused);
-          px =
-            Math.min(box.right, list.getBoundingClientRect().right) -
-            dock.width / 2;
-          py = box.top + box.height / 2;
-          band.top = box.top;
-          band.bottom = box.bottom;
-          banded = true;
+          f.tx = 0;
+          f.ty = besideLine(box, dock, viewport.height);
+        } else {
+          plateTarget(
+            px,
+            py,
+            dock,
+            viewport,
+            GAP,
+            target,
+            banded ? band : null
+          );
+          f.tx = target.x;
+          f.ty = target.y;
         }
-        plateTarget(px, py, dock, viewport, GAP, target, banded ? band : null);
-        f.tx = target.x;
-        f.ty = target.y;
       }
       if (!travels()) {
         cancelAnimationFrame(frame);
@@ -178,6 +187,18 @@ export function PlateFollower() {
       if (mode !== "dock") retarget();
     };
 
+    // The scene stepping down mid-travel (or the canvas leaving): the
+    // plate goes home at once, so the poster never shows over the list.
+    const stepped = new MutationObserver(() => {
+      if (!live() && (f.x !== 0 || f.y !== 0 || frame !== 0)) retarget();
+    });
+    stepped.observe(el, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ["data-scene-live"],
+    });
+
     list.addEventListener("pointermove", move);
     list.addEventListener("pointerleave", leave);
     list.addEventListener("pointerover", over);
@@ -189,6 +210,7 @@ export function PlateFollower() {
     desk.addEventListener("change", retarget);
     return () => {
       cancelAnimationFrame(frame);
+      stepped.disconnect();
       list.removeEventListener("pointermove", move);
       list.removeEventListener("pointerleave", leave);
       list.removeEventListener("pointerover", over);

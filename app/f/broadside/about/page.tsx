@@ -84,11 +84,15 @@ export default async function AboutPage() {
   // line is set in capitals, the other way a paper opens a column.
   const opening = toPlainText(profile.bio).trimStart();
   const cap = /^\p{L}\p{L}/u.test(opening) ? "letter" : "line";
+  const at = profile.email.indexOf("@");
+  const emailLocal = at > 0 ? profile.email.slice(0, at) : profile.email;
+  const emailDomain = at > 0 ? profile.email.slice(at) : "";
+  const emailChars = Math.max(8, emailLocal.length, emailDomain.length);
 
   return (
     <Page>
       <div className="mx-auto max-w-[110rem] px-gutter pt-[clamp(1rem,0.5rem+2vw,2.5rem)]">
-        <header className="grid items-center gap-x-8 gap-y-6 border-b border-ink pb-6 lg:grid-cols-[11rem_minmax(0,1fr)_11rem]">
+        <header className="about-mast grid items-center gap-x-8 gap-y-6 border-b border-ink pb-6 lg:grid-cols-[11rem_minmax(0,1fr)_11rem]">
           <div className="order-2 border border-ink p-3 text-center lg:order-1">
             <p className="meta text-ink">Printed in</p>
             <p className="mt-1 serif text-[1.375rem] leading-tight">
@@ -136,7 +140,7 @@ export default async function AboutPage() {
 
         <section
           aria-labelledby="manifesto-heading"
-          className="mt-[clamp(2.5rem,1.5rem+3vw,5rem)] grid gap-x-10 gap-y-8 lg:grid-cols-12"
+          className="about-manifesto mt-[clamp(2.5rem,1.5rem+3vw,5rem)] grid gap-x-10 gap-y-8 lg:grid-cols-12"
         >
           <h2
             id="manifesto-heading"
@@ -173,7 +177,7 @@ export default async function AboutPage() {
             </span>
           </h2>
           <div className="mt-6 grid items-center gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-            <ol className="order-2 border-t border-ink lg:order-1">
+            <ol className="run-list order-2 border-t border-ink lg:order-1">
               {plates.map((plate, i) => (
                 <li
                   key={plate.slug}
@@ -230,13 +234,12 @@ export default async function AboutPage() {
                   className="size-full"
                 />
               </div>
-              {/* Shown once the run is wired: what a tap on the fan lifted. */}
+              {/* Its room is kept from the first paint; it shows once the run is wired: what the fan lifted. */}
               <p
                 data-run-caption
                 data-idle="Tap or click a plate in the fan to lift it out."
                 aria-live="polite"
-                hidden
-                className="min-h-11 meta text-soft"
+                className="run-caption min-h-11 meta text-soft"
               >
                 Tap or click a plate in the fan to lift it out.
               </p>
@@ -246,7 +249,7 @@ export default async function AboutPage() {
 
         <section
           aria-labelledby="classifieds-heading"
-          className="mt-[clamp(3rem,2rem+4vw,7rem)] border-t-[6px] border-double border-ink pt-4"
+          className="mt-[clamp(3rem,2rem+4vw,7rem)] border-t-[6px] border-double border-ink pt-4 print:break-before-page"
         >
           <h2
             id="classifieds-heading"
@@ -257,7 +260,7 @@ export default async function AboutPage() {
               Skills, schooling, address
             </span>
           </h2>
-          <div className="mt-6 gap-6 [column-rule:1px_solid_var(--color-line-strong)] sm:columns-2 lg:columns-3">
+          <div className="about-classifieds mt-6 gap-6 [column-rule:1px_solid_var(--color-line-strong)] sm:columns-2 lg:columns-3">
             {skills.map((group) => (
               <Notice
                 key={group.id}
@@ -311,12 +314,25 @@ export default async function AboutPage() {
               title="Where to write"
               className="border-on-signal bg-signal text-on-signal"
             >
-              <p className="text-center">
+              {/*
+               * The address breaks only at its @, never inside a word, and is
+               * set no larger than its longer half fits the notice's width.
+               */}
+              <p
+                className="[container-type:inline-size] text-center"
+                style={cssVars({ "--chars": String(emailChars) })}
+              >
                 <a
                   href={`mailto:${profile.email}`}
-                  className="font-display text-[1.25rem] font-extrabold break-all underline decoration-2 underline-offset-[0.2em]"
+                  className="font-display text-[length:min(1.25rem,calc(100cqi/(var(--chars)*0.68)))] font-extrabold [overflow-wrap:normal] underline decoration-2 underline-offset-[0.2em]"
                 >
-                  {profile.email}
+                  {emailLocal}
+                  {emailDomain ? (
+                    <>
+                      <wbr />
+                      {emailDomain}
+                    </>
+                  ) : null}
                 </a>
               </p>
               <p className="text-center">

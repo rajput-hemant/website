@@ -14,7 +14,8 @@ const ROOM = 120;
  * "See the whole sheet" zooms the sheet out until every panel lies flat in
  * the window. In that view, picking a panel (or Escape, or the button
  * again) zooms back in to it. Without this layer the map is plain anchors
- * and the button stays hidden.
+ * and the button, its room kept in the server HTML so nothing moves when
+ * it is wired, stays disabled and unseen.
  */
 export function FoldLayer() {
   const pathname = usePublicPathname();
@@ -44,18 +45,20 @@ export function FoldLayer() {
     const button =
       document.querySelector<HTMLButtonElement>("[data-fold-whole]");
     if (!sheet || !wrap || !button) return;
-    button.hidden = false;
+    button.disabled = false;
 
     const isWhole = () => wrap.hasAttribute("data-whole");
     const setWhole = (on: boolean, to?: HTMLElement) => {
       if (on) {
+        // Measured as laid out zoomed out (rows as tall as their print), at full size.
+        wrap.style.setProperty("--fit", "1");
+        wrap.setAttribute("data-whole", "");
         const box = sheet.getBoundingClientRect();
         const fit = Math.min(
           1,
           (window.innerHeight - ROOM) / Math.max(1, box.height)
         );
         wrap.style.setProperty("--fit", fit.toFixed(3));
-        wrap.setAttribute("data-whole", "");
         sheet.scrollIntoView({ block: "center" });
       } else {
         wrap.removeAttribute("data-whole");
@@ -98,6 +101,7 @@ export function FoldLayer() {
       sheet.removeEventListener("click", pick);
       map?.removeEventListener("click", follow);
       document.removeEventListener("keydown", key);
+      button.disabled = true;
       if (isWhole()) {
         wrap.removeAttribute("data-whole");
         wrap.style.removeProperty("--fit");

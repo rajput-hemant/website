@@ -650,17 +650,31 @@
       color: var(--color-signal-ink);
     }
 
-    /* Before the 3D plate is in (or with no WebGL): the line under the pointer shows its own plate at its end. */
+    /*
+     * Before the 3D plate is in, with no WebGL, or once the scene has
+     * stepped down: the line under the pointer or the keyboard shows its
+     * own plate level with it in the right-hand column, where the docked
+     * plate was (it steps aside meanwhile), so the plate covers no name, its
+     * own widened one or the next line's.
+     */
     .type-sheet:not(:has([data-scene-live]))
-      .type-line:has(.type-link:hover)
+      .type-line:has(.type-link:hover, .type-link:focus-visible)
       .line-plate {
       position: absolute;
       top: 50%;
-      right: 0;
+      left: calc(100% + clamp(2rem, 1rem + 2vw, 4rem));
       z-index: 5;
       display: block;
-      width: clamp(7rem, 3rem + 6vw, 10rem);
+      width: clamp(8rem, 3rem + 7vw, 12rem);
       translate: 0 -50%;
+    }
+
+    .type-sheet:not(:has([data-scene-live])):has(
+        .type-link:hover,
+        .type-link:focus-visible
+      )
+      .type-dock-inner {
+      visibility: hidden;
     }
   }
 }
@@ -842,8 +856,14 @@
   }
 
   @media (width >= 48rem) {
+    /*
+     * Each row is tall enough for a leaf to read as a page; the first (the
+     * title and the particulars, which say little) is set tighter, so its
+     * title panel is not two thirds blank paper above the name.
+     */
     .fold-sheet {
       grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: minmax(min(44svh, 24rem), auto);
       grid-auto-rows: minmax(min(68svh, 36rem), auto);
     }
 
@@ -881,6 +901,11 @@
     }
   }
 
+  /* Unwired, the button keeps its room unseen (no shift when it arrives). */
+  .fold-whole:disabled {
+    visibility: hidden;
+  }
+
   /* The whole sheet at once: zoomed to fit the window, every panel flat; pick a panel to read it. */
   [data-whole] .fold-sheet {
     zoom: var(--fit, 0.5);
@@ -890,6 +915,23 @@
 
   [data-whole] .fold-panel {
     cursor: zoom-in;
+  }
+
+  /*
+   * Zoomed out, each panel is only as tall as what is printed on it and
+   * the plate stops riding its panel, so the sheet is short and the fit
+   * (fold-layer.tsx, measured in this state) shows it large, not as a
+   * thumbnail.
+   */
+  [data-whole] .fold-sheet {
+    grid-template-rows: none;
+    grid-auto-rows: auto;
+  }
+
+  [data-whole] .fold-plate {
+    position: relative;
+    top: auto;
+    height: min(26rem, 50svh);
   }
 
   @media (hover: hover) and (pointer: fine) {
@@ -1549,6 +1591,62 @@
   }
 }
 
+/*
+ * About on paper, two pages: the masthead, the manifesto and the run (two
+ * columns, never split) on the first; the classifieds, three across, on
+ * the second.
+ */
+@media print {
+  .about-mast {
+    grid-template-columns: minmax(0, 1fr) 11rem;
+    gap: 1.5rem;
+    padding-bottom: 0.75rem;
+  }
+
+  .about-mast > :first-child {
+    order: 2;
+  }
+
+  .about-mast > .kinetic {
+    order: 1;
+    font-size: 4.25rem !important;
+    text-align: left;
+  }
+
+  .about-manifesto {
+    margin-top: 1.25rem !important;
+    row-gap: 0.75rem;
+  }
+
+  .about-manifesto h2 {
+    font-size: 2.25rem;
+  }
+
+  #the-run {
+    margin-top: 1.5rem;
+    break-inside: avoid;
+  }
+
+  .run-list {
+    columns: 2;
+    column-gap: 2rem;
+  }
+
+  .run-list > li {
+    break-inside: avoid;
+  }
+
+  .about-classifieds {
+    columns: 3 !important;
+    gap: 1rem;
+  }
+
+  .about-classifieds > section {
+    margin-bottom: 0.75rem;
+    padding: 0.6rem;
+  }
+}
+
 /* The 3D layer is screen only: canvases, their posters and the glyph hosts do not print. */
 @media print {
   /* The run's heading stays with its list. */
@@ -1608,6 +1706,18 @@
 
 [data-run-fan][data-bound] {
   cursor: pointer;
+}
+
+/* The fan is a thing to handle, not text to select; a press dragged across it picks nothing. */
+[data-run-fan] {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* The caption's room is kept from the first paint, so nothing moves when the run is wired. */
+.run-caption:not([data-ready]) {
+  visibility: hidden;
 }
 
 /*

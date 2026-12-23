@@ -235,6 +235,26 @@ test.describe("broadside showcase", () => {
     }
   });
 
+  test("the travelling plate goes home at once when the scene steps down mid-travel", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "a pointer path; touch lines carry their own plates");
+    await gotoSettled(page, "/projects");
+    const follower = page.locator("[data-plate-follower]");
+    await expect(follower.locator("[data-scene-live]")).toHaveCount(1, {
+      timeout: 15_000,
+    });
+    await page.locator("[data-project-name]").nth(3).hover();
+    const away = () => follower.evaluate((el) => el.style.transform !== "");
+    await expect.poll(away, { timeout: 10_000 }).toBe(true);
+    // What a step-down does to the slot: the live flag leaves.
+    await follower
+      .locator("[data-scene-live]")
+      .evaluate((el) => el.removeAttribute("data-scene-live"));
+    await expect.poll(away, { timeout: 1_000 }).toBe(false);
+  });
+
   test("About's run lists every plate and opens its fan as it is scrolled to", async ({
     page,
   }) => {
@@ -322,6 +342,136 @@ test.describe("broadside showcase", () => {
     else await fan.click({ position: at });
     await expect.poll(() => lift(0)).toBe(0);
     await expect(caption).toContainText("Tap or click a plate");
+  });
+
+  test("the cover's fan lifts a plate for a pointer or a tap and names it with a link", async ({
+    page,
+    isMobile,
+  }) => {
+    await gotoSettled(page, "/");
+    const run = page.locator("section[aria-labelledby='name'] [data-run]");
+    const fan = run.locator("[data-run-fan]");
+    const caption = run.locator("[data-run-caption]");
+    // On every layout, phones included, and held open from the first paint.
+    await expect(fan).toBeVisible();
+    await expect(fan).toHaveAttribute("data-bound", "");
+    await expect(caption).toBeVisible();
+    const box = await fan.boundingBox();
+    if (!box) throw new Error("the fan has no box");
+    const lift = (i: number) =>
+      fan
+        .locator(`[data-fan-i="${i}"]`)
+        .evaluate((el) =>
+          Number(getComputedStyle(el).getPropertyValue("--lift"))
+        );
+    const last = (await fan.locator("[data-fan-i]").count()) - 1;
+    if (!isMobile) {
+      // Pointing lifts the plate under the pointer and names it.
+      await page.mouse.move(box.x + box.width - 4, box.y + box.height / 2);
+      await expect.poll(() => lift(last)).toBe(1);
+      await expect(caption.getByRole("link")).toHaveText("Read the sheet");
+      // Leaving lays it back; the caption keeps the plate and its link.
+      await page.mouse.move(box.x - 40, box.y - 40);
+      await expect.poll(() => lift(last)).toBe(0);
+      await expect(caption.getByRole("link")).toHaveAttribute(
+        "href",
+        /^\/projects\//
+      );
+    }
+    // A tap or a click holds it; the same plate again lays it back.
+    const at = { x: box.width - 4, y: box.height / 2 };
+    if (isMobile) await fan.tap({ position: at });
+    else await fan.click({ position: at });
+    await expect.poll(() => lift(last)).toBe(1);
+    await expect(caption.getByRole("link")).toHaveAttribute(
+      "href",
+      /^\/projects\//
+    );
+    if (isMobile) await fan.tap({ position: at });
+    else await fan.click({ position: at });
+    await expect.poll(() => lift(last)).toBe(0);
+    await expect(caption).toContainText("Point at a plate");
+    // The name above it is never covered by the fan's caption.
+    const name = await page.locator("#name").boundingBox();
+    const said = await caption.boundingBox();
+    expect(name && said && said.y >= name.y).toBe(true);
+  });
+
+  test("a case study holds still while its layers arrive", async ({ page }) => {
+    await page.addInitScript(() => {
+      let shifted = 0;
+      new PerformanceObserver((list) => {
+        for (const entry of list.getEntries()) {
+          const late = "hadRecentInput" in entry && entry.hadRecentInput;
+          if (!late && "value" in entry && typeof entry.value === "number")
+            shifted += entry.value;
+        }
+        document.documentElement.dataset.shifted = String(shifted);
+      }).observe({ type: "layout-shift", buffered: true });
+    });
+    await gotoSettled(page, "/projects/lipi");
+    // The whole-sheet button keeps its room from the server HTML on.
+    await expect(
+      page.getByRole("button", { name: "See the whole sheet" })
+    ).toBeEnabled();
+    const shifted = await page.evaluate(() =>
+      Number(document.documentElement.dataset.shifted ?? "0")
+    );
+    expect(shifted).toBeLessThan(0.01);
+  });
+
+  test("without WebGL, keyboard focus prints the line's plate beside it, over no name", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "the desk layout; touch lines carry their own plates");
+    await page.addInitScript(() => {
+      HTMLCanvasElement.prototype.getContext = () => null;
+    });
+    await gotoSettled(page, "/projects");
+    const links = page.locator("[data-project-link]");
+    await links.nth(1).focus();
+    await page.keyboard.press("Tab");
+    const line = page.locator("[data-project]").nth(2);
+    const plate = line.locator(".line-plate");
+    await expect(plate).toBeVisible();
+    const [p, own, next] = await Promise.all([
+      plate.boundingBox(),
+      line.locator("[data-project-name]").boundingBox(),
+      page
+        .locator("[data-project]")
+        .nth(3)
+        .locator("[data-project-name]")
+        .boundingBox(),
+    ]);
+    if (!p || !own || !next) throw new Error("a box is missing");
+    // In the right-hand column, clear of its own name and the next line's.
+    expect(p.x).toBeGreaterThanOrEqual(own.x + own.width);
+    expect(p.x).toBeGreaterThanOrEqual(next.x + next.width);
+  });
+
+  test("About prints on two pages, the address whole and the run unsplit", async ({
+    page,
+    isMobile,
+    browserName,
+  }) => {
+    test.skip(
+      isMobile || browserName !== "chromium",
+      "PDF from desktop Chromium"
+    );
+    await gotoSettled(page, "/about");
+    await page.emulateMedia({ media: "print" });
+    const pdf = await page.pdf({ format: "A4", printBackground: true });
+    const pages = pdf.toString("latin1").match(/\/Type\s*\/Page[^s]/g) ?? [];
+    expect(pages.length).toBe(2);
+    // The address breaks at its @ at most, never inside a word.
+    await expect(
+      page.locator('a[href^="mailto:"]').filter({ hasText: "@" }).first()
+    ).toHaveCSS("overflow-wrap", "normal");
+    await expect(page.locator(".run-list > li").first()).toHaveCSS(
+      "break-inside",
+      "avoid"
+    );
   });
 
   test("Experience folds every bill to its head and unfolds it on demand", async ({
