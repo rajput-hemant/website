@@ -47,20 +47,19 @@ export default async function ProjectsPage() {
             The studio <em>shelf</em>
           </h1>
         </div>
-        <div className="grid gap-3 md:w-[26rem]">
+        <div className="md:w-[26rem]">
           <p className="text-soft">
             {page.description} Every pot stands at one scale, so a tea bowl
             reads small beside a bottle.{" "}
             <span data-print="hide">
               Scroll or drag along the shelf; the middle piece turns to its best
-              side, and a mouse can turn it further.
+              side; a mouse, or Shift with the arrow keys, turns it further.
             </span>
           </p>
-          <div data-rail-controls="" data-print="hide" className="min-h-11" />
         </div>
       </header>
 
-      <div className="mt-6">
+      <div className="mt-4">
         <ShelfRail projects={projects} pieces={pieces} />
       </div>
 

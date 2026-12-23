@@ -203,7 +203,10 @@ export default async function ProjectPage({ params }: Props) {
             <Recipe lines={piece.recipe} id="recipe-heading" className="mt-4" />
           </section>
 
-          <section aria-labelledby="record-heading" className="mt-14">
+          <section
+            aria-labelledby="record-heading"
+            className="mt-14 break-inside-avoid"
+          >
             <h2 id="record-heading" className="label">
               Firing record
             </h2>

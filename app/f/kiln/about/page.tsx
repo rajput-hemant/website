@@ -76,8 +76,10 @@ export default async function AboutPage() {
           <p className="text-soft">
             The career as one firing. Schooling is the bisque; since then the
             heat counts the roles in the kiln at once, {heatFor(1)} °C for one
-            and {GLAZE_STEP} °C more for each beside it. Drag across the chart
-            to read any month.
+            and {GLAZE_STEP} °C more for each beside it.{" "}
+            <span data-print="hide">
+              Drag across the chart to read any month.
+            </span>
           </p>
         </div>
         <FiringChart

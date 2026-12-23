@@ -288,6 +288,12 @@
  * scaled here. The list is ProjectList; nothing here hides a link.
  */
 @layer components {
+  /*
+   * On a wide screen the whole bay fits the first view, card and caption
+   * included: the pots take what the header, the keys and rule, and the
+   * card rows (19.25rem) leave of the screen's height, down to a floor
+   * under which a short screen scrolls instead.
+   */
   .rail-frame {
     --mm: min(
       1.08px,
@@ -297,6 +303,16 @@
     --pad: 2.5rem;
     --pots: calc(var(--pad) + var(--tall) * var(--mm));
     position: relative;
+  }
+
+  @media (width >= 48rem) {
+    .rail-frame {
+      --mm: min(
+        1.08px,
+        max(0.55px, calc((100svh - 43.75rem) / var(--tall))),
+        calc((100vw - 2rem) / 330)
+      );
+    }
   }
 
   .rail {
@@ -485,14 +501,33 @@
    * The position rule under the plank: one tick per lot, the middle one
    * marked; a press or a drag along it moves the shelf.
    */
+  .rail-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.25rem 2rem;
+    max-width: 96rem;
+    margin: 0 auto 0.5rem;
+    padding-inline: var(--spacing-gutter);
+  }
+
+  /* Its own row on a phone, kept from the start, so filling it shifts nothing. */
   .rail-scale-slot {
+    flex: 1 1 100%;
+    max-width: 30rem;
     height: 2.75rem;
-    margin-top: 0.5rem;
+  }
+
+  @media (width >= 48rem) {
+    .rail-scale-slot {
+      flex-basis: 16rem;
+    }
   }
 
   .rail-scale {
     position: relative;
-    width: min(calc(100% - 2 * var(--spacing-gutter)), 30rem);
+    width: calc(100% - 1.5rem);
     height: 100%;
     margin-inline: auto;
     cursor: pointer;
@@ -1047,6 +1082,45 @@
     box-shadow: inset 0 0 0 1px var(--color-line);
   }
 
+  /* The chart's own labels hold while it is wide; narrower, HTML ones. */
+  .pyrometer {
+    container-type: inline-size;
+  }
+
+  .chart-axis {
+    display: none;
+  }
+
+  @container (max-width: 52rem) {
+    .pyrometer svg text {
+      display: none;
+    }
+
+    .chart-axis {
+      display: block;
+      position: absolute;
+      inset: 0.5rem 0.25rem 0;
+      pointer-events: none;
+    }
+
+    .chart-axis > span {
+      position: absolute;
+      translate: 0 -100%;
+      font-family: var(--font-sans);
+      font-size: 0.6875rem;
+      font-weight: 600;
+      line-height: 1;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+      color: var(--color-faint);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .chart-axis > span[data-under] {
+      translate: 0 0;
+    }
+  }
+
   figure:has(input:focus-visible) .pyrometer {
     outline: 2px solid var(--color-focus);
     outline-offset: 3px;
@@ -1230,9 +1304,10 @@
 
 /* The resume: a docket and a sheet clipped to the studio board. */
 @layer components {
+  /* The sheet's top edge starts under the clip, so the clip covers no text. */
   .clipboard {
     position: relative;
-    padding: 2.25rem 0.5rem 0.5rem;
+    padding: 3.5rem 0.5rem 0.5rem;
     border-radius: 0.5rem;
     background:
       repeating-linear-gradient(
@@ -1246,7 +1321,7 @@
 
   @media (width >= 40rem) {
     .clipboard {
-      padding: 2.75rem 1.5rem 1.5rem;
+      padding: 3.75rem 1.5rem 1.5rem;
     }
   }
 

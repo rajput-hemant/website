@@ -39,6 +39,10 @@ const TOP = 26;
 const FLOOR = 370;
 const MAX_T = 1400;
 const y = (t: number) => FLOOR - (t / MAX_T) * (FLOOR - TOP);
+/** A finger's travel before its move counts as a sideways read or a scroll. */
+const SLOP = 8;
+
+const pct = (v: number, of: number) => `${((v / of) * 100).toFixed(2)}%`;
 
 export type ChartRole = { company: string; title: string; n: number };
 
@@ -75,9 +79,19 @@ export function FiringChart({
 
   const last = Math.max(from, to - 1);
   const [month, setMonth] = React.useState(last);
+  /**
+   * The press being read. A mouse or pen reads from the press on; a finger
+   * reads only once its move is mostly sideways, or on a tap, so a vertical
+   * swipe over the chart scrolls the page and leaves the reading alone.
+   */
+  const press = React.useRef<{
+    id: number;
+    x: number;
+    y: number;
+    reading: boolean;
+  } | null>(null);
   // Absolute: the month under the pointer, through the chart's own scale.
-  // A press reads where it lands; a drag follows the pointer. Keys stay on
-  // the native range below.
+  // Keys stay on the native range below.
   const read = (e: React.PointerEvent<HTMLDivElement>) => {
     const paper = e.currentTarget.firstElementChild ?? e.currentTarget;
     const box = paper.getBoundingClientRect();
@@ -117,6 +131,46 @@ export function FiringChart({
   for (let m = Math.ceil(from / 12) * 12; m < to; m += 12) years.push(m);
   const cursor = gx(month + 0.5);
 
+  /*
+   * On a narrow chart the paper's own labels would shrink with it (13 units
+   * of a 1000-unit sheet is under 5px on a phone), so there the labels are
+   * HTML over the paper at a readable size, fewer of them: three heats
+   * inside the plot and the years under it. The cones' names go with the
+   * reading below.
+   */
+  const narrow: {
+    key: string;
+    x: number;
+    y: number;
+    text: string;
+    under?: boolean;
+  }[] = [
+    ...[400, 800, 1200].map((t) => ({
+      key: `t${t}`,
+      x: LEFT + 4,
+      y: y(t) - 2,
+      text: t === 1200 ? `${t} °C` : String(t),
+    })),
+    ...years.map((m) => ({
+      key: `y${m}`,
+      x: gx(m) + 3,
+      y: FLOOR + 8,
+      text: String(Math.floor(m / 12)),
+      under: true,
+    })),
+    ...(bisque
+      ? [
+          {
+            key: "bisque",
+            x: LEFT + 3,
+            y: FLOOR + 8,
+            text: String(Math.floor(bisque.from / 12)),
+            under: true,
+          },
+        ]
+      : []),
+  ];
+
   return (
     <figure className={cn("m-0", className)}>
       <div
@@ -124,16 +178,55 @@ export function FiringChart({
         className="pyrometer relative cursor-ew-resize touch-pan-y select-none"
         onPointerDown={(e) => {
           if (e.button !== 0) return;
-          e.currentTarget.setPointerCapture(e.pointerId);
-          // A finger may be starting a scroll: it reads on move or lift.
-          if (e.pointerType === "mouse" || e.pointerType === "pen") read(e);
+          const touch = e.pointerType === "touch";
+          press.current = {
+            id: e.pointerId,
+            x: e.clientX,
+            y: e.clientY,
+            reading: !touch,
+          };
+          // A finger may be starting a scroll: the browser keeps it until
+          // the move proves sideways.
+          if (!touch) {
+            e.currentTarget.setPointerCapture(e.pointerId);
+            read(e);
+          }
         }}
         onPointerMove={(e) => {
-          if (e.currentTarget.hasPointerCapture(e.pointerId)) read(e);
+          const p = press.current;
+          if (!p || p.id !== e.pointerId) return;
+          // Nothing held: the release was lost, so the read is over.
+          if (e.buttons === 0) {
+            press.current = null;
+            return;
+          }
+          if (!p.reading) {
+            const dx = Math.abs(e.clientX - p.x);
+            const dy = Math.abs(e.clientY - p.y);
+            if (dy > SLOP && dy >= dx) {
+              press.current = null;
+              return;
+            }
+            if (dx <= SLOP || dx < dy) return;
+            p.reading = true;
+            e.currentTarget.setPointerCapture(e.pointerId);
+          }
+          read(e);
         }}
         onPointerUp={(e) => {
-          if (e.pointerType === "touch") read(e);
+          const p = press.current;
+          press.current = null;
+          if (!p || p.id !== e.pointerId) return;
+          const tap = Math.hypot(e.clientX - p.x, e.clientY - p.y) <= SLOP;
+          if (p.reading || tap) read(e);
         }}
+        onPointerCancel={() => {
+          press.current = null;
+        }}
+        onLostPointerCapture={() => {
+          press.current = null;
+        }}
+        onDragStart={(e) => e.preventDefault()}
       >
         <svg
           viewBox={`0 0 ${W} ${H}`}
@@ -289,13 +382,29 @@ export function FiringChart({
             strokeWidth="1.25"
           />
         </svg>
+        <div className="chart-axis">
+          {narrow.map((label) => (
+            <span
+              key={label.key}
+              data-under={label.under ? "" : undefined}
+              style={{ left: pct(label.x, W), top: pct(label.y, H) }}
+            >
+              {label.text}
+            </span>
+          ))}
+        </div>
       </div>
       <figcaption className="mt-4 grid gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
         <div>
-          <label className="label text-ink" htmlFor="pyrometer">
+          <label
+            className="label text-ink"
+            htmlFor="pyrometer"
+            data-print="hide"
+          >
             Read the pyrometer
           </label>
           <input
+            data-print="hide"
             id="pyrometer"
             type="range"
             min={from}
