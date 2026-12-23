@@ -440,8 +440,13 @@ export function TableStage({
           <kbd>Ctrl</kbd> + wheel, <kbd>+</kbd> <kbd>−</kbd> to zoom
         </span>
         <span className="fd-hint-touch">Pinch to zoom</span>
-        <span className="fd-hint-fine">Click a figure to fly to it</span>
-        <span className="fd-hint-touch">Tap a figure to fly to it</span>
+        {/* A blank plate has no figure to fly to. */}
+        {events.length > 0 ? (
+          <>
+            <span className="fd-hint-fine">Click a figure to fly to it</span>
+            <span className="fd-hint-touch">Tap a figure to fly to it</span>
+          </>
+        ) : null}
       </p>
       <div className="fd-table-bar">
         <p className="fd-table-readout" aria-hidden>
@@ -527,8 +532,9 @@ export function TableStage({
           </>
         ) : (
           <span className="fd-found-label">
-            Drag the plate to bring a vertex under the reticle, or click a
-            circled figure
+            {events.length > 0
+              ? "Drag the plate to bring a vertex under the reticle, or click a circled figure"
+              : "Nothing was found on this frame"}
           </span>
         )}
       </p>

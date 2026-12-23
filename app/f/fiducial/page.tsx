@@ -1,6 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ChamberPlate } from "@/flavors/fiducial/components/chamber/chamber-plate";
+import { EventGlyph } from "@/flavors/fiducial/components/chamber/event-glyph";
+import {
+  PlateReticle,
+  type ReticleEvent,
+} from "@/flavors/fiducial/components/chamber/plate-reticle";
 import { Page } from "@/flavors/fiducial/components/site/page";
 import { Container } from "@/flavors/fiducial/components/ui/container";
 import {
@@ -8,6 +13,12 @@ import {
   quietLinkClass,
 } from "@/flavors/fiducial/components/ui/link-class";
 import { Chronology } from "@/flavors/fiducial/components/work/chronology";
+import { drawChamber } from "@/flavors/fiducial/lib/chamber/drawing";
+import {
+  chamberModel,
+  eventItem,
+  figureOf,
+} from "@/flavors/fiducial/lib/chamber/model";
 import {
   capital,
   collection,
@@ -31,7 +42,8 @@ export async function generateMetadata(): Promise<Metadata> {
 
 /**
  * The name and the work in a few lines, then the plate itself, every
- * project an event on one frame, then every role, then the way on.
+ * project an event on one frame, read through the scanning table's
+ * reticle, then every role, then the way on.
  */
 export default async function HomePage() {
   const [site, profile, experience, projects] = await Promise.all([
@@ -42,6 +54,24 @@ export default async function HomePage() {
   ]);
   const c = collection(projects);
   const count = c.events.length;
+  // Each event's vertex in both plate shapes, for the reticle.
+  const vertexAt = (shape: "wide" | "tall") => {
+    const d = drawChamber(chamberModel(c.sources, shape));
+    return (i: number): [number, number] => {
+      const l = d.labels.find((label) => label.index === i);
+      return l ? [l.vx / d.width, l.vy / d.height] : [0.5, 0.5];
+    };
+  };
+  const wideAt = vertexAt("wide");
+  const tallAt = vertexAt("tall");
+  const reticle: ReticleEvent[] = c.entries.map((entry, i) => ({
+    item: eventItem(i),
+    figure: figureOf(i),
+    name: entry.event.name || entry.event.slug || "Untitled",
+    href: entry.href,
+    wide: wideAt(i),
+    tall: tallAt(i),
+  }));
 
   return (
     <Page>
@@ -69,7 +99,14 @@ export default async function HomePage() {
       </Container>
 
       <figure className="fd-figure">
-        <ChamberPlate sources={c.sources} route="home" idPrefix="home" />
+        <PlateReticle
+          events={reticle}
+          glyphs={c.events.map((event) => (
+            <EventGlyph key={event.slug} event={event} className="size-full" />
+          ))}
+        >
+          <ChamberPlate sources={c.sources} route="home" idPrefix="home" />
+        </PlateReticle>
         <div className="mt-5 grid gap-x-12 gap-y-2 text-sm text-soft lg:grid-cols-12">
           <figcaption className="lg:col-span-7">
             <span className="text-ink">Plate I.</span>{" "}

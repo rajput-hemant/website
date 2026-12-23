@@ -64,6 +64,11 @@ function Layer({
   );
 }
 
+/** Depths (in the stage's cqw) of the wall outlines, back glass to body. */
+const WALLS = [-18, -12, -6, 0, 6, 12];
+/** Depths of the body's slabs behind its face (at 20). */
+const SLABS = [16, 18];
+
 /**
  * The projects index as the scanning table: the whole frame projected on
  * the table at full size, its tracks in layers through the depth of the
@@ -133,6 +138,39 @@ export function ScanTable({
       </svg>
       {DEPTH_BANDS.map((band) => (
         <Layer key={band} drawing={drawing} band={band} id={idPrefix} />
+      ))}
+      {/* The chamber's walls: the window's outline at steps through its
+          depth, so a turned chamber shows the glass running back. */}
+      {WALLS.map((z) => (
+        <svg
+          key={`wall${z}`}
+          viewBox={`0 0 ${width} ${height}`}
+          aria-hidden
+          focusable="false"
+          data-band="wall"
+          className="fd-layer"
+          style={cssVars({ "--z": String(z) })}
+        >
+          <path d={drawing.window} className="fd-wall" />
+        </svg>
+      ))}
+      {/* The body's own thickness: two slabs behind its face, darker. */}
+      {SLABS.map((z) => (
+        <svg
+          key={`slab${z}`}
+          viewBox={`0 0 ${width} ${height}`}
+          aria-hidden
+          focusable="false"
+          data-band="slab"
+          className="fd-layer"
+          style={cssVars({ "--z": String(z) })}
+        >
+          <path
+            d={`M0 0H${width}V${height}H0Z${drawing.window}`}
+            fillRule="evenodd"
+            className="fd-slab"
+          />
+        </svg>
       ))}
       <svg
         viewBox={`0 0 ${width} ${height}`}
