@@ -107,13 +107,13 @@ export function ResumeDocument({
         </header>
 
         {experience.length > 0 ? (
-          <Part title="Experience">
+          <Part title="Experience" className="bn-cv-main">
             <ol className="grid gap-5">
               {experience.map((role) => (
                 <li
                   key={role.id}
                   className={cn(
-                    "print-keep",
+                    "bn-cv-role print-keep",
                     "grid gap-1 sm:grid-cols-[11rem_minmax(0,1fr)] sm:gap-6"
                   )}
                 >
@@ -148,7 +148,7 @@ export function ResumeDocument({
         ) : null}
 
         {projects.length > 0 ? (
-          <Part title="Selected projects" className="print-keep">
+          <Part title="Selected projects" className="bn-cv-wide print-keep">
             <ul className="grid gap-3 sm:grid-cols-2">
               {projects.map((project) => (
                 <li key={project.id}>
@@ -169,8 +169,8 @@ export function ResumeDocument({
         ) : null}
 
         {skills.length > 0 ? (
-          <Part title="Skills" className="print-keep">
-            <dl className="grid gap-1.5 text-sm leading-snug sm:grid-cols-[9rem_minmax(0,1fr)] sm:gap-x-6">
+          <Part title="Skills" className="bn-cv-side print-keep">
+            <dl className="bn-cv-stack grid gap-1.5 text-sm leading-snug sm:grid-cols-[9rem_minmax(0,1fr)] sm:gap-x-6">
               {skills.map((group) => (
                 <React.Fragment key={group.id}>
                   <dt className="font-medium">{group.title}</dt>
@@ -182,12 +182,12 @@ export function ResumeDocument({
         ) : null}
 
         {education.length > 0 ? (
-          <Part title="Education" className="print-keep">
+          <Part title="Education" className="bn-cv-side print-keep">
             <ul className="grid gap-2 text-sm leading-snug">
               {education.map((entry) => (
                 <li
                   key={entry.id}
-                  className="grid gap-x-6 sm:grid-cols-[11rem_minmax(0,1fr)]"
+                  className="bn-cv-stack grid gap-x-6 sm:grid-cols-[11rem_minmax(0,1fr)]"
                 >
                   <span className="text-[0.8125rem] tracking-[0.06em]">
                     {entry.startYear
@@ -206,7 +206,7 @@ export function ResumeDocument({
         ) : null}
 
         {profile.resumeNote ? (
-          <p className="border-t border-current/20 pt-4 text-sm">
+          <p className="bn-cv-side border-t border-current/20 pt-4 text-sm">
             {profile.resumeNote}
           </p>
         ) : null}

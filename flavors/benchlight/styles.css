@@ -401,6 +401,95 @@
     visibility: visible;
   }
 
+  /*
+   * A phone's bench opens on the sign that frames best on a narrow stage
+   * (`data-phone`), so its letters are bent large enough to read.
+   */
+  @media screen and (max-width: 47.999rem) {
+    .bn-bench:not(:has(.bn-mark[data-hover])) .bn-mark[data-focus] {
+      visibility: hidden;
+    }
+
+    .bn-bench:not(:has(.bn-mark[data-hover])) .bn-mark[data-phone] {
+      visibility: visible;
+    }
+  }
+
+  /* On a narrow stage the blockout reads as the draughtsman draws it. */
+  @container (max-width: 40rem) {
+    .bn-paint {
+      stroke-opacity: 0.3;
+    }
+  }
+
+  /*
+   * By day a lit tube on cream paper is not a lamp in the dark: its
+   * glow is held down so the letters keep their colour, not white.
+   */
+  :root:not([data-theme="dark"]) .bn-stage .bn-hot use[filter] {
+    stroke-opacity: 0.4;
+  }
+
+  :root:not([data-theme="dark"]) .bn-stage .bn-hot > g > use:last-child {
+    stroke-opacity: 0.55;
+  }
+
+  /*
+   * A bending bench (About): the glass is laid over its pattern from the
+   * left as far as the reader has fed it (`--bn-bent`); only a whole sign
+   * is lit.
+   */
+  .bn-stage[data-bend]:not([data-done]),
+  .bn-stage[data-bend]:not([data-done]) .bn-mark {
+    --bn-lit: 0;
+  }
+
+  .bn-stage[data-bend]:not([data-done]) .bn-glass {
+    clip-path: inset(-20% calc((1 - var(--bn-bent, 1)) * 100%) -20% -20%)
+      fill-box;
+  }
+
+  .bn-stage[data-bend] {
+    cursor: ew-resize;
+  }
+
+  @media (scripting: none) {
+    .bn-stage[data-bend] .bn-glass {
+      clip-path: none !important;
+    }
+
+    .bn-feed {
+      display: none;
+    }
+  }
+
+  .bn-feed {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0 1rem;
+    width: min(100%, 22rem);
+  }
+
+  .bn-feed > label {
+    grid-column: 1 / -1;
+  }
+
+  .bn-feed-range {
+    width: 100%;
+    min-height: 2.75rem;
+    accent-color: var(--color-accent);
+    cursor: ew-resize;
+  }
+
+  .bn-feed-read {
+    min-width: 6.5rem;
+    text-align: right;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--color-ink);
+  }
+
   .bn-on-bench {
     display: grid;
     gap: 0.125rem;
@@ -581,17 +670,21 @@
   }
 
   /*
-   * The invitation to use the lamp, only while the live bench can feel
-   * it. It keeps its room while the bench may yet go live (so nothing
-   * below moves when it does), and gives it up when motion is off, which
-   * is known before the first paint: no live bench will come.
+   * The invitation: the bench is the switch, live or drawn, so it always
+   * says so; the lamp is offered only while the live bench can feel it.
    */
-  .bn-bench:not(:has([data-scene-live])) .bn-live-hint {
-    visibility: hidden;
+  .bn-lamp-hint {
+    display: none;
   }
 
-  :root:not([data-motion="on"]) .bn-live-hint {
-    display: none;
+  @media (hover: hover) and (pointer: fine) {
+    :root[data-motion="on"] .bn-bench:has([data-scene-live]) .bn-lamp-hint {
+      display: inline;
+    }
+  }
+
+  .bn-stage {
+    cursor: pointer;
   }
 
   /*
@@ -718,6 +811,15 @@
   [data-print="hide"],
   canvas,
   [data-scene-root] {
+    display: none !important;
+  }
+
+  /* A bending bench prints the whole sign, as drawn on its pattern. */
+  .bn-glass {
+    clip-path: none !important;
+  }
+
+  .bn-feed {
     display: none !important;
   }
 
@@ -864,17 +966,91 @@
     box-shadow: inset 0 0 0 1px black !important;
   }
 
+  /*
+   * The resume on paper: one A4 sheet, set to be read (body near 9.5pt,
+   * nothing under 8pt), the experience in a main column and the
+   * projects, skills and education in a side column beside it.
+   */
   html:has(.bn-cv) {
-    font-size: 9.75px;
+    font-size: 13.5px;
   }
 
-  /* Tight enough that a full resume keeps to one sheet. */
   .bn-cv {
-    gap: 1.25rem !important;
+    grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+    grid-auto-flow: row dense;
+    align-items: start;
+    gap: 0.9rem 1.75rem !important;
     max-width: none !important;
     padding: 0 !important;
     box-shadow: none !important;
     background: none !important;
+  }
+
+  .bn-cv > header {
+    grid-column: 1 / -1;
+    gap: 0.5rem !important;
+  }
+
+  .bn-cv > header h2 {
+    font-size: 2.6rem !important;
+  }
+
+  .bn-cv-main {
+    grid-column: 1;
+    grid-row: 2 / span 2;
+  }
+
+  .bn-cv-side {
+    grid-column: 2;
+  }
+
+  .bn-cv-wide {
+    grid-column: 1 / -1;
+  }
+
+  .bn-cv-wide ul {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 1.25rem !important;
+  }
+
+  .bn-cv section > div {
+    margin-top: 0.6rem !important;
+  }
+
+  .bn-cv-main ol {
+    gap: 0.7rem !important;
+  }
+
+  .bn-cv-role {
+    grid-template-columns: none !important;
+    gap: 0 !important;
+  }
+
+  .bn-cv-role > p:first-child br {
+    display: none;
+  }
+
+  .bn-cv-role > p:first-child > span::before {
+    content: " · ";
+  }
+
+  .bn-cv-role ul {
+    margin-top: 0.25rem !important;
+    gap: 0.1rem !important;
+  }
+
+  .bn-cv-stack {
+    grid-template-columns: none !important;
+    gap: 0.45rem !important;
+  }
+
+  .bn-cv-stack dd {
+    margin-bottom: 0.3rem !important;
+  }
+
+  .bn-cv [class*="text-[0.75rem]"],
+  .bn-cv [class*="text-[0.8125rem]"] {
+    font-size: 0.8125rem !important;
   }
 
   .bn-cv,
