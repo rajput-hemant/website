@@ -32,7 +32,10 @@ export function StaticPlate({
     <figure className={cn("grid content-start gap-3", className)}>
       <div className="relative border border-ink p-[5px]">
         <div className="pointer-events-none absolute inset-[3px] border border-line-strong" />
-        <div className="relative aspect-square overflow-hidden bg-sky-ground sm:aspect-[4/3]">
+        <div
+          data-overlays="lines grid"
+          className="relative aspect-square overflow-hidden bg-sky-ground sm:aspect-[4/3]"
+        >
           <div aria-hidden className="absolute inset-0">
             <PlateSvg
               layout={layoutPlate(sky, aim, {

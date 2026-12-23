@@ -1,27 +1,26 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { FigureGlyph } from "@/flavors/almanac/components/plate/figure-glyph";
-import { Plate } from "@/flavors/almanac/components/plate/plate";
-import {
-  StateLegend,
-  StateMark,
-} from "@/flavors/almanac/components/plate/state-mark";
+import { Planisphere } from "@/flavors/almanac/components/planisphere/planisphere";
+import { StateLegend } from "@/flavors/almanac/components/plate/state-mark";
 import { Page } from "@/flavors/almanac/components/site/page";
-import { Container } from "@/flavors/almanac/components/ui/container";
-import { PageHeader } from "@/flavors/almanac/components/ui/page-header";
-import { SectionHead } from "@/flavors/almanac/components/ui/section-head";
-import { capital, catalogue, spell } from "@/flavors/almanac/lib/almanac";
+import { RunningHead } from "@/flavors/almanac/components/site/running-head";
 import {
-  epoch,
-  formatDec,
-  formatMag,
-  formatRa,
-  generateSky,
-} from "@/flavors/almanac/lib/sky";
+  capital,
+  catalogue,
+  spell,
+  stateOf,
+} from "@/flavors/almanac/lib/almanac";
+import {
+  defaultLst,
+  figuresUp,
+  LATITUDE,
+} from "@/flavors/almanac/lib/planisphere";
+import { formatDec, formatRa, generateSky } from "@/flavors/almanac/lib/sky";
 
 import { sitePage } from "@/content/site";
 import { getProjects } from "@/lib/data";
+import { orderProjectsForCatalog } from "@/lib/data/project-order";
 import { pageMetadata } from "@/lib/metadata";
+import { ProjectList } from "@/components/semantic/showcase/project-list";
 
 const page = sitePage("/projects");
 
@@ -29,107 +28,110 @@ export function generateMetadata(): Promise<Metadata> {
   return pageMetadata(page);
 }
 
-/** The catalogue of figures: the plate with a finder, then every figure in order of right ascension. */
+/**
+ * The catalogue of figures as a planisphere: the star finder on the left,
+ * turned by its date ring, and the catalogue list on the right, which is
+ * the page at first paint and without the disc. A row's mark shows whether
+ * its figure is above the horizon at the ring's setting.
+ */
 export default async function ProjectsPage() {
-  const projects = await getProjects();
+  const projects = orderProjectsForCatalog(await getProjects());
   const cat = catalogue(projects);
   const sky = generateSky(cat);
-  const taglines = new Map(projects.map((p) => [p.slug, p.tagline]));
-  const stars = sky.constellations.reduce((n, c) => n + c.stars.length, 0);
+  const lst = defaultLst(sky);
+  const up = new Set(figuresUp(sky, lst));
+  const bySlug = new Map(sky.constellations.map((c) => [c.slug, c]));
+  const count = sky.constellations.length;
 
   return (
     <Page>
-      <PageHeader
-        href="/projects"
-        title={page.title}
-        lede={page.description}
-        meta={[
-          { label: "Figures", value: String(sky.constellations.length) },
-          { label: "Stars", value: `${stars}, one per tool in a stack` },
-          {
-            label: "Right ascension",
-            value: "from the year begun, west to east",
-          },
-          { label: "Declination", value: "from the state, north to south" },
-        ]}
-        aside={
-          <Plate
-            projects={cat}
-            route="projects"
-            slug={sky.constellations[0]?.slug ?? null}
-            plate="I"
-            epoch={epoch(new Date())}
-            finder
-          />
-        }
-      />
+      <div className="mx-auto w-full max-w-[90rem] px-gutter pt-[clamp(1.25rem,0.8rem+1.6vw,2.5rem)]">
+        <RunningHead href="/projects" />
+        <div className="mt-6 grid gap-x-12 gap-y-8 lg:grid-cols-12 lg:grid-rows-[auto_1fr]">
+          <div className="min-w-0 lg:col-span-5 lg:col-start-8 lg:row-start-1">
+            <h1
+              id="catalogue-heading"
+              className="text-title [overflow-wrap:anywhere]"
+            >
+              The catalogue <em>of figures</em>
+            </h1>
+            <p className="mt-4 max-w-[36ch] italic-serif text-lead text-soft">
+              {page.description}
+            </p>
+          </div>
 
-      <Container
-        as="section"
-        aria-labelledby="catalogue-heading"
-        className="mt-section"
-      >
-        <SectionHead
-          id="catalogue-heading"
-          kicker="In order of right ascension"
-          title={
-            <>
-              The <em>catalogue</em>
-            </>
-          }
-          aside={`${capital(spell(sky.constellations.length))} figures`}
-        />
-        <StateLegend
-          statuses={sky.constellations.map((c) => c.status)}
-          className="flex flex-wrap gap-x-8 gap-y-1 py-4 text-[1rem]"
-        />
-        {sky.constellations.length === 0 ? (
-          <p className="py-10 italic-serif text-soft">
-            The catalogue is empty for now: no figures have been charted.
-          </p>
-        ) : (
-          <ol className="border-t border-ink">
-            {sky.constellations.map((c) => (
-              <li key={c.index} className="border-b border-line">
-                <Link
-                  href={`/projects/${encodeURIComponent(c.slug)}`}
-                  data-scene-item={`con:${c.slug}`}
-                  className="group grid grid-cols-[3.5rem_minmax(0,1fr)] items-center gap-x-5 gap-y-1 py-4 sm:grid-cols-[3.5rem_4.5rem_minmax(0,1fr)_auto] lg:grid-cols-[3.5rem_4.5rem_minmax(0,1.4fr)_minmax(0,1fr)_8rem]"
-                >
-                  <span className="mono text-faint">
-                    {c.designation}
-                    <span className="block">{c.abbr}</span>
-                  </span>
-                  <FigureGlyph
-                    figure={c}
-                    className="size-[4.5rem] text-ink max-sm:hidden"
-                  />
-                  <span className="min-w-0">
-                    <span className="block text-h3 underline decoration-transparent underline-offset-[0.18em] transition-[text-decoration-color] duration-(--duration-ui) fine:group-hover:decoration-accent">
-                      {c.name}
-                    </span>
-                    <span className="mt-1 block text-soft">
-                      {taglines.get(c.slug) ?? ""}
-                    </span>
-                  </span>
-                  <span className="col-start-2 flex flex-wrap gap-x-5 gap-y-0.5 mono text-faint *:whitespace-nowrap sm:col-start-3 lg:col-start-4 lg:row-start-1">
-                    <span>α {formatRa(c.ra)}</span>
-                    <span>δ {formatDec(c.dec)}</span>
-                    <span>
-                      {c.stars.length} {c.stars.length === 1 ? "star" : "stars"}
-                      , m {formatMag(c.mag)}
-                    </span>
-                  </span>
-                  <StateMark
-                    status={c.status}
-                    className="col-start-2 caps text-ink sm:col-start-4 sm:row-start-1 sm:justify-self-end lg:col-start-5"
-                  />
-                </Link>
-              </li>
-            ))}
-          </ol>
-        )}
-      </Container>
+          <section
+            aria-labelledby="finder-heading"
+            className="min-w-0 lg:sticky lg:top-6 lg:col-span-7 lg:row-span-2 lg:row-start-1 lg:self-start"
+          >
+            <h2 id="finder-heading" className="sr-only">
+              The planisphere
+            </h2>
+            {count > 0 ? <Planisphere projects={cat} initialLst={lst} /> : null}
+            <p className="mx-auto mt-4 max-w-[min(100%,calc(100svh-13rem))] text-[1rem] text-faint">
+              A star finder cut for latitude {LATITUDE}° north. Each figure
+              stands at the right ascension of the year it was begun, so turning
+              the date ring brings each year&rsquo;s work over the meridian.
+              Drag the disc, or use the ring.
+            </p>
+          </section>
+
+          <section
+            aria-labelledby="catalogue-heading"
+            className="min-w-0 lg:col-span-5 lg:col-start-8 lg:row-start-2"
+          >
+            <p className="caps">
+              {capital(spell(count))} figures, in order of right ascension
+            </p>
+            <StateLegend
+              statuses={sky.constellations.map((c) => c.status)}
+              className="mt-3 grid gap-1 text-[1rem]"
+            />
+            {count === 0 ? (
+              <p className="py-10 italic-serif text-soft">
+                The catalogue is empty for now: no figures have been charted.
+              </p>
+            ) : (
+              <ProjectList
+                projects={projects}
+                label="The catalogue"
+                className="cat-list mt-6"
+                classNames={{
+                  item: "cat-row",
+                  link: "cat-link",
+                  name: "cat-name",
+                  tagline: "cat-tagline",
+                  year: "cat-year",
+                  status: "cat-status",
+                }}
+                statusLabel={(status) => stateOf(status).word}
+                renderExtra={(project) => {
+                  const c = bySlug.get(project.slug);
+                  if (!c) return null;
+                  return (
+                    <>
+                      <span aria-hidden className="cat-desig mono">
+                        <span
+                          data-horizon
+                          data-up={up.has(c.index) ? "" : undefined}
+                          className="cat-horizon"
+                        />
+                        {c.designation}
+                        <span className="block">{c.abbr}</span>
+                      </span>
+                      <span aria-hidden className="cat-coords mono">
+                        α {formatRa(c.ra)} δ {formatDec(c.dec)} ·{" "}
+                        {c.stars.length}{" "}
+                        {c.stars.length === 1 ? "star" : "stars"}
+                      </span>
+                    </>
+                  );
+                }}
+              />
+            )}
+          </section>
+        </div>
+      </div>
     </Page>
   );
 }

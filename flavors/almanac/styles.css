@@ -370,6 +370,410 @@
     fill-opacity: 1;
   }
 
+  /*
+   * The planisphere: the disc turns by --turn (one transform, eased by a
+   * transition), the cover and its window stay put. Names counter-turn
+   * about their own centre so they stay upright.
+   */
+  .planisphere {
+    overflow: visible;
+  }
+
+  .planisphere .pl-disc {
+    transform: rotate(var(--turn));
+    transform-origin: 500px 500px;
+    transition: transform 620ms var(--ease-out);
+  }
+
+  .planisphere-surface[data-dragging] .pl-disc,
+  .planisphere-surface[data-dragging] .pl-name,
+  [data-motion="off"] .planisphere .pl-disc,
+  [data-motion="off"] .planisphere .pl-name {
+    transition: none;
+  }
+
+  .planisphere .pl-disc-face {
+    fill: var(--color-raise);
+    stroke: var(--color-ink);
+    stroke-width: 1.4;
+  }
+
+  .planisphere .pl-sky {
+    fill: var(--color-sky-ground);
+  }
+
+  .planisphere .pl-grid {
+    fill: none;
+    stroke: var(--color-sky-ink);
+    stroke-width: 0.8;
+    stroke-opacity: 0.16;
+  }
+
+  .planisphere .pl-grid [data-eq] {
+    stroke-opacity: 0.4;
+    stroke-width: 1.1;
+  }
+
+  .planisphere .pl-field {
+    fill: var(--color-sky-ink);
+    opacity: 0.42;
+  }
+
+  .planisphere .pl-ring-edge {
+    fill: none;
+    stroke: var(--color-ink);
+    stroke-width: 1;
+  }
+
+  .planisphere .pl-ring line {
+    stroke: var(--color-ink);
+    stroke-width: 0.8;
+    opacity: 0.55;
+  }
+
+  .planisphere .pl-ring line[data-major] {
+    stroke-width: 1.3;
+    opacity: 1;
+  }
+
+  .planisphere .pl-year {
+    fill: var(--color-ink);
+    font-family: var(--font-serif);
+    font-size: 26px;
+    font-variant-numeric: lining-nums tabular-nums;
+    letter-spacing: 0.08em;
+    text-anchor: middle;
+  }
+
+  .planisphere .pl-line {
+    stroke: var(--color-sky-ink);
+    stroke-width: 2;
+    opacity: 0.7;
+  }
+
+  .planisphere .pl-star {
+    fill: var(--color-sky-ink);
+    stroke: var(--color-sky-ground);
+    stroke-width: 3;
+    paint-order: stroke;
+  }
+
+  .planisphere .pl-hit {
+    fill: transparent;
+  }
+
+  .planisphere .pl-fig[data-up] {
+    cursor: pointer;
+  }
+
+  .planisphere .pl-fig[data-lit] .pl-line,
+  .planisphere .pl-fig[data-chosen] .pl-line {
+    stroke: var(--color-sky-accent);
+    stroke-width: 2.4;
+    opacity: 1;
+  }
+
+  .planisphere .pl-fig[data-lit] .pl-star,
+  .planisphere .pl-fig[data-chosen] .pl-star {
+    fill: var(--color-sky-accent);
+  }
+
+  .planisphere .pl-name {
+    fill: var(--color-sky-ink);
+    font-family: var(--font-italic);
+    font-style: italic;
+    font-size: 21px;
+    letter-spacing: 0.14em;
+    text-anchor: middle;
+    text-transform: uppercase;
+    stroke: var(--color-sky-ground);
+    stroke-width: 6px;
+    stroke-linejoin: round;
+    paint-order: stroke;
+    transform: rotate(calc(var(--turn) * -1));
+    transform-box: fill-box;
+    transform-origin: center;
+    transition:
+      transform 620ms var(--ease-out),
+      opacity var(--duration-ui) var(--ease-out);
+    opacity: 0;
+  }
+
+  .planisphere .pl-fig[data-up] .pl-name {
+    opacity: 0.78;
+  }
+
+  .planisphere .pl-fig[data-lit] .pl-name {
+    fill: var(--color-sky-accent);
+    opacity: 1;
+  }
+
+  @media (width < 40rem) {
+    .planisphere .pl-name {
+      font-size: 36px;
+      stroke-width: 9px;
+    }
+
+    .planisphere .pl-year {
+      font-size: 34px;
+    }
+  }
+
+  /* The fixed cover: paper over the disc, open at the horizon's window. */
+  .planisphere .pl-cover {
+    fill: var(--color-raise);
+    fill-opacity: 0.9;
+  }
+
+  .planisphere .pl-horizon {
+    fill: none;
+    stroke: var(--color-ink);
+    stroke-width: 1.6;
+  }
+
+  .planisphere .pl-cardinal text,
+  .planisphere .pl-print {
+    fill: var(--color-ink);
+    font-family: var(--font-serif);
+    font-size: 22px;
+    letter-spacing: 0.2em;
+    text-anchor: middle;
+    text-transform: uppercase;
+  }
+
+  .planisphere .pl-print {
+    font-size: 18px;
+    fill: var(--color-faint);
+  }
+
+  .planisphere .pl-note {
+    fill: var(--color-soft);
+    font-family: var(--font-italic);
+    font-style: italic;
+    font-size: 24px;
+    text-anchor: middle;
+  }
+
+  @media (width < 40rem) {
+    .planisphere .pl-note {
+      display: none;
+    }
+  }
+
+  .planisphere .pl-index path {
+    fill: var(--color-accent);
+  }
+
+  .planisphere .pl-index line {
+    stroke: var(--color-accent);
+    stroke-width: 1.4;
+  }
+
+  /* The date ring's range, set as a hairline scale with a needle. */
+  .ring-range {
+    appearance: none;
+    height: 2.75rem;
+    background:
+      repeating-linear-gradient(
+          90deg,
+          var(--color-line-strong) 0 1px,
+          transparent 1px calc(100% / 24)
+        )
+        0 50% / 100% 0.6rem no-repeat,
+      linear-gradient(var(--color-ink), var(--color-ink)) 0 50% / 100% 1px
+        no-repeat;
+    cursor: pointer;
+  }
+
+  .ring-range::-webkit-slider-thumb {
+    appearance: none;
+    width: 0.875rem;
+    height: 1.75rem;
+    background: var(--color-accent);
+    clip-path: polygon(50% 100%, 0 0, 100% 0);
+  }
+
+  .ring-range::-moz-range-thumb {
+    width: 0.875rem;
+    height: 1.75rem;
+    border: 0;
+    border-radius: 0;
+    background: var(--color-accent);
+    clip-path: polygon(50% 100%, 0 0, 100% 0);
+  }
+
+  .ring-range:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  /*
+   * The catalogue beside the planisphere: each row a ruled entry, the
+   * designation in the margin, the whole row the link's hit area.
+   */
+  .cat-list {
+    border-top: 1px solid var(--color-ink);
+  }
+
+  .cat-row {
+    position: relative;
+    display: grid;
+    grid-template-columns: 3.75rem minmax(0, 1fr);
+    column-gap: 1rem;
+    padding-block: 0.875rem;
+    border-bottom: 1px solid var(--color-line);
+    transition: background-color var(--duration-ui) var(--ease-out);
+  }
+
+  .cat-row[data-lit] {
+    background: color-mix(in oklab, var(--color-accent) 7%, transparent);
+  }
+
+  .cat-link {
+    grid-column: 2;
+    grid-row: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 1rem;
+    align-items: baseline;
+    outline: none;
+  }
+
+  /* The row is the hit area; the focus ring draws round the whole entry. */
+  .cat-link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+
+  .cat-link:focus-visible::after {
+    outline: 2px solid var(--color-focus);
+    outline-offset: -2px;
+  }
+
+  .cat-name {
+    font-size: var(--text-h3);
+    line-height: var(--text-h3--line-height);
+    text-decoration: underline;
+    text-decoration-color: transparent;
+    text-underline-offset: 0.18em;
+    transition: text-decoration-color var(--duration-ui) var(--ease-out);
+  }
+
+  .cat-row[data-lit] .cat-name,
+  .cat-link:focus-visible .cat-name {
+    text-decoration-color: var(--color-accent);
+  }
+
+  .cat-year {
+    grid-column: 2;
+    grid-row: 1;
+    font-variant-numeric: lining-nums tabular-nums;
+    color: var(--color-soft);
+  }
+
+  .cat-tagline {
+    grid-column: 1 / -1;
+    margin-top: 0.25rem;
+    color: var(--color-soft);
+    line-height: 1.4;
+  }
+
+  .cat-status {
+    grid-column: 1 / -1;
+    margin-top: 0.35rem;
+    font-size: var(--text-caps);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    font-variant-caps: all-small-caps;
+    color: var(--color-ink);
+  }
+
+  .cat-desig {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    padding-top: 0.45rem;
+    color: var(--color-faint);
+  }
+
+  .cat-coords {
+    grid-column: 2;
+    grid-row: 2;
+    margin-top: 0.35rem;
+    color: var(--color-faint);
+  }
+
+  /* Above the horizon: a filled star; below it, an open ring. */
+  .cat-horizon {
+    display: inline-block;
+    width: 0.55rem;
+    height: 0.55rem;
+    margin-right: 0.4rem;
+    border: 1.5px solid var(--color-faint);
+    border-radius: 50%;
+    vertical-align: 0.05em;
+    transition:
+      background-color var(--duration-ui) var(--ease-out),
+      border-color var(--duration-ui) var(--ease-out);
+  }
+
+  .cat-horizon[data-up] {
+    background: var(--color-accent);
+    border-color: var(--color-accent);
+  }
+
+  /* The header's scale: minor ticks hang from the rule between the plates. */
+  .ring-scale {
+    background: repeating-linear-gradient(
+        90deg,
+        var(--color-line-strong) 0 1px,
+        transparent 1px 0.75rem
+      )
+      0 0 / 100% 0.375rem no-repeat;
+  }
+
+  /*
+   * The chart's overlays: the slot's data-overlays lists the layers that
+   * print; the poster hides the rest (the live sky reads the same store).
+   */
+  .plate-svg .bounds {
+    fill: none;
+    stroke: var(--color-sky-accent);
+    stroke-width: 1;
+    stroke-dasharray: 2 4;
+    opacity: 0.7;
+  }
+
+  .plate-svg .mags text,
+  .sky-mags > span {
+    fill: var(--color-sky-ink);
+    color: var(--color-sky-ink);
+    font-family: var(--font-mono);
+    font-size: 15px;
+    stroke: var(--color-sky-ground);
+    stroke-width: 4px;
+    paint-order: stroke;
+  }
+
+  .sky-mags > span {
+    position: absolute;
+    left: 0;
+    top: 0;
+    font-size: 0.6875rem;
+    text-shadow:
+      0 0 2px var(--color-sky-ground),
+      0 0 3px var(--color-sky-ground);
+  }
+
+  [data-overlays]:not([data-overlays~="bounds"]) .plate-svg .bounds,
+  [data-overlays]:not([data-overlays~="mags"]) .plate-svg .mags,
+  [data-overlays]:not([data-overlays~="lines"]) .plate-svg .figure-line,
+  [data-overlays]:not([data-overlays~="grid"])
+    .plate-svg
+    :is(.grid, .equator, .ecliptic) {
+    display: none;
+  }
+
   /* Small figure glyphs on cards and in tables. */
   .glyph .glyph-line {
     stroke: currentColor;

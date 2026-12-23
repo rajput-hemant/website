@@ -12,8 +12,9 @@ export type Page = NavItem & {
 };
 
 /**
- * The almanac, plate by plate. The header prints the four primary plates;
- * the rest are reached from the footer and ⌘K.
+ * The almanac, plate by plate. The header's date-ring scale prints every
+ * plate, I to VII; the four primary ones also keep their place in the
+ * footer's order and ⌘K.
  */
 export const pages: readonly Page[] = [
   {
@@ -82,8 +83,8 @@ export const pages: readonly Page[] = [
   },
 ];
 
-/** Primary navigation, in display order. */
-export const nav = pages.filter((page) => page.primary);
+/** The header's scale: every plate, I to VII, in order. */
+export const nav = pages.filter((page) => page.plate > 0);
 
 /** The footer's other pages. */
 export const more = pages.filter((page) => !page.primary && page.href !== "/");

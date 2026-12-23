@@ -11,8 +11,15 @@ import {
 } from "@/flavors/almanac/lib/plate";
 import {
   choose,
+  LOOK_LIMIT,
+  OVERLAY_KEYS,
+  overlayTokens,
   publishSky,
+  resetView,
+  setLook,
+  setOverlay,
   skyStore,
+  type OverlayKey,
 } from "@/flavors/almanac/lib/scene/sky-store";
 import {
   formatDec,
@@ -31,6 +38,20 @@ import { PlateSvg } from "./plate-svg";
 const subscribe = (onChange: () => void) => skyStore.subscribe(onChange);
 const chosenNow = () => skyStore.getState().chosen;
 const chosenOnServer = () => null;
+const viewNow = () => skyStore.getState();
+const viewOnServer = () => skyStore.getInitialState();
+
+const OVERLAY_LABEL: Record<OverlayKey, string> = {
+  lines: "Figure lines",
+  bounds: "Boundaries",
+  grid: "Grid",
+  mags: "Magnitudes",
+};
+
+const lookText = (deg: number, plus: string, minus: string) =>
+  Math.round(deg) === 0
+    ? "straight at the figure"
+    : `${Math.abs(Math.round(deg))} degrees ${deg > 0 ? plus : minus}`;
 
 /**
  * An atlas plate: the sky centred on this page's figure (`slug`), or on the
@@ -46,8 +67,11 @@ export function Plate({
   plate,
   epoch,
   finder = false,
+  overlays = false,
+  look = false,
   className,
   frameClassName,
+  slotClassName,
 }: {
   projects: readonly SkyProject[];
   route: SkyRoute;
@@ -56,8 +80,14 @@ export function Plate({
   plate: string;
   epoch: string;
   finder?: boolean;
+  /** Print the atlas's overlay switches under the chart. */
+  overlays?: boolean;
+  /** Let the reader turn the live dome by dragging (and with the look ranges). */
+  look?: boolean;
   className?: string;
   frameClassName?: string;
+  /** The slot's aspect; square on phones and 4:3 from `sm` by default. */
+  slotClassName?: string;
 }) {
   const sky = generateSky(projects);
   const motion = useMotionOn();
@@ -66,12 +96,17 @@ export function Plate({
     chosenNow,
     chosenOnServer
   );
+  const view = React.useSyncExternalStore(subscribe, viewNow, viewOnServer);
   const [announce, setAnnounce] = React.useState("");
 
   React.useEffect(() => {
     publishSky(projects);
     choose(null);
-    return () => choose(null);
+    resetView();
+    return () => {
+      choose(null);
+      resetView();
+    };
   }, [projects, slug]);
 
   const aimed =
@@ -109,8 +144,12 @@ export function Plate({
           data-scene-slot
           data-scene-route={route}
           data-scene-board={encodeBoard(slug)}
+          data-overlays={overlayTokens(view.overlays)}
           style={{ viewTransitionName: "almanac-plate" }}
-          className="relative aspect-square overflow-hidden bg-sky-ground sm:aspect-[4/3]"
+          className={cn(
+            "relative overflow-hidden bg-sky-ground",
+            slotClassName ?? "aspect-square sm:aspect-[4/3]"
+          )}
         >
           <div
             data-scene-poster
@@ -119,7 +158,9 @@ export function Plate({
           >
             <PlateSvg layout={layout} selected={target ? target.index : -1} />
           </div>
-          {motion ? <LazySceneLoader route={route} labels={labels} /> : null}
+          {motion ? (
+            <LazySceneLoader route={route} labels={labels} look={look} />
+          ) : null}
           <PlateCorners plate={plate} epoch={epoch} fov={aim.fov} />
         </div>
       </div>
@@ -138,6 +179,79 @@ export function Plate({
           α {formatRa(aim.ra)} · δ {formatDec(aim.dec)}
         </span>
       </figcaption>
+      {overlays ? (
+        <fieldset className="min-w-0">
+          <legend className="caps">Overlays</legend>
+          <div className="mt-1 flex flex-wrap gap-x-1 gap-y-1">
+            {OVERLAY_KEYS.map((key) => (
+              <label
+                key={key}
+                className="group flex min-h-11 cursor-pointer items-center gap-2 border border-line-strong px-3 text-[1rem] text-soft transition-colors duration-(--duration-ui) has-checked:border-ink has-checked:text-ink has-focus-visible:outline-2 has-focus-visible:outline-focus fine:hover:text-ink"
+              >
+                <input
+                  type="checkbox"
+                  checked={view.overlays[key]}
+                  onChange={(event) =>
+                    setOverlay(key, event.currentTarget.checked)
+                  }
+                  className="peer sr-only"
+                />
+                <span
+                  aria-hidden
+                  className="size-2.5 rounded-full border border-current peer-checked:border-accent peer-checked:bg-accent"
+                />
+                {OVERLAY_LABEL[key]}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      ) : null}
+      {look && view.live ? (
+        <fieldset className="grid min-w-0 gap-x-6 gap-y-1 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+          <legend className="caps">
+            Turn the dome: drag the sky, or use these
+          </legend>
+          <label className="grid gap-0.5 text-[1rem] text-soft">
+            East and west
+            <input
+              type="range"
+              min={-LOOK_LIMIT.ra}
+              max={LOOK_LIMIT.ra}
+              step={1}
+              // Right on the slider looks right on the chart, which is west.
+              value={-Math.round(view.look.ra)}
+              aria-valuetext={lookText(view.look.ra, "east", "west")}
+              onChange={(event) =>
+                setLook(-Number(event.currentTarget.value), view.look.dec)
+              }
+              className="ring-range h-8 w-full"
+            />
+          </label>
+          <label className="grid gap-0.5 text-[1rem] text-soft">
+            Up and down
+            <input
+              type="range"
+              min={-LOOK_LIMIT.dec}
+              max={LOOK_LIMIT.dec}
+              step={1}
+              value={Math.round(view.look.dec)}
+              aria-valuetext={lookText(view.look.dec, "up", "down")}
+              onChange={(event) =>
+                setLook(view.look.ra, Number(event.currentTarget.value))
+              }
+              className="ring-range h-8 w-full"
+            />
+          </label>
+          <button
+            type="button"
+            disabled={view.look.ra === 0 && view.look.dec === 0}
+            onClick={() => setLook(0, 0)}
+            className="inline-flex min-h-11 items-center caps text-ink disabled:text-faint fine:enabled:hover:text-accent"
+          >
+            Back to the figure
+          </button>
+        </fieldset>
+      ) : null}
       {finder && sky.constellations.length > 1 ? (
         <fieldset className="mt-2 min-w-0">
           <legend className="caps">Point the plate at a figure</legend>

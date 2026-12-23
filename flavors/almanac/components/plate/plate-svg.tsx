@@ -33,6 +33,7 @@ export function PlateSvg({
       <path className="grid" d={layout.grid} />
       <path className="ecliptic" d={layout.ecliptic} />
       <path className="equator" d={layout.equator} />
+      <path className="bounds" d={layout.bounds} />
       <g className="field">
         {layout.field.map((s, i) => (
           <circle
@@ -67,6 +68,13 @@ export function PlateSvg({
             cy={f(s.y)}
             r={f(Math.max(0.7, s.r))}
           />
+        ))}
+      </g>
+      <g className="mags">
+        {layout.mags.map((m, i) => (
+          <text key={i} x={f(m.x + m.r + 5)} y={f(m.y - m.r - 3)}>
+            {m.text}
+          </text>
         ))}
       </g>
       {(

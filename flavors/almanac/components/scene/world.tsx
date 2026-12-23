@@ -6,6 +6,8 @@ import {
   type Box,
   type LabelSeed,
 } from "@/flavors/almanac/lib/plate";
+import { skyStore } from "@/flavors/almanac/lib/scene/sky-store";
+import { formatMag } from "@/flavors/almanac/lib/sky";
 import { useFrame, useThree } from "@react-three/fiber";
 import { PerspectiveCamera } from "three";
 
@@ -98,6 +100,32 @@ export function World() {
         if (!spot) continue;
         el.style.transform = `translate(${Math.round(spot.x)}px, ${Math.round(spot.y)}px)`;
         el.toggleAttribute("data-selected", seed.con === selected);
+      }
+      // The magnitudes overlay: the chosen figure's stars, each marked.
+      const mags =
+        layer.parentElement?.querySelector<HTMLElement>("[data-sky-mags]");
+      if (mags) {
+        const chosen = sky.constellations[selected];
+        const on = skyStore.getState().overlays.mags && chosen;
+        const stars = on ? chosen.stars : [];
+        while (mags.children.length < stars.length) {
+          mags.append(document.createElement("span"));
+        }
+        Array.from(mags.children).forEach((el, i) => {
+          if (!(el instanceof HTMLElement)) return;
+          const star = stars[i];
+          const at = star ? project(star) : null;
+          el.hidden =
+            !star ||
+            !at ||
+            at.x < 0 ||
+            at.x > width ||
+            at.y < 0 ||
+            at.y > height;
+          if (!star || !at || el.hidden) return;
+          el.textContent = formatMag(star.mag);
+          el.style.transform = `translate(${Math.round(at.x + 8)}px, ${Math.round(at.y - 8)}px)`;
+        });
       }
       delete layer.dataset.moving;
     };

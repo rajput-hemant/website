@@ -4,6 +4,7 @@ import {
   decodeBoard,
   ecliptic,
   fieldRadius,
+  figureBounds,
   graticule,
   PLATE_ASPECT,
   PLATE_H,
@@ -251,6 +252,33 @@ export function buildLines(sky: Sky) {
   return geometry;
 }
 
+/** Every figure's boundary box as segments, for the boundaries overlay. */
+export function buildBounds(sky: Sky) {
+  const all = sky.constellations.flatMap((c) => figureBounds(c));
+  const segments = all.reduce((n, l) => n + Math.max(0, l.length - 1), 0);
+  const position = new Float32Array(segments * 6);
+  const alpha = new Float32Array(segments * 2).fill(1);
+  const r = SPHERE * 1.2;
+  let k = 0;
+  for (const line of all) {
+    for (let i = 1; i < line.length; i++) {
+      const p = line[i - 1];
+      const q = line[i];
+      if (!p || !q) continue;
+      position.set(
+        [p.x * r, p.y * r, p.z * r, q.x * r, q.y * r, q.z * r],
+        k * 6
+      );
+      k++;
+    }
+  }
+  const geometry = new BufferGeometry();
+  geometry.setAttribute("position", new BufferAttribute(position, 3));
+  geometry.setAttribute("aAlpha", new BufferAttribute(alpha, 1));
+  geometry.setDrawRange(0, k * 2);
+  return geometry;
+}
+
 /** The graticule as segments, with the equator and ecliptic stronger. */
 export function buildGrid() {
   const { lines, equator } = graticule();
@@ -343,9 +371,11 @@ export function createSkyWorld(
     uBase: { value: 0.34 },
   };
   const gridUniforms = { uInk: { value: ink }, uOpacity: { value: 0.28 } };
+  const boundUniforms = { uInk: { value: accent }, uOpacity: { value: 0.55 } };
   const pointMat = material(POINT_VERTEX, POINT_FRAGMENT, pointUniforms);
   const lineMat = material(LINE_VERTEX, LINE_FRAGMENT, lineUniforms);
   const gridMat = material(GRID_VERTEX, GRID_FRAGMENT, gridUniforms);
+  const boundMat = material(GRID_VERTEX, GRID_FRAGMENT, boundUniforms);
 
   const grid = new LineSegments(buildGrid(), gridMat);
   grid.renderOrder = 0;
@@ -355,6 +385,7 @@ export function createSkyWorld(
   let sky: Sky | null = null;
   let stars: Points | null = null;
   let lines: LineSegments | null = null;
+  let bounds: LineSegments | null = null;
   let figureStars = 0;
   let tier: Tier = 2;
 
@@ -378,8 +409,13 @@ export function createSkyWorld(
       root.remove(lines);
       lines.geometry.dispose();
     }
+    if (bounds) {
+      root.remove(bounds);
+      bounds.geometry.dispose();
+    }
     stars = null;
     lines = null;
+    bounds = null;
     sky = next;
     if (!sky) return;
     const built = buildStars(sky);
@@ -390,8 +426,22 @@ export function createSkyWorld(
     lines = new LineSegments(buildLines(sky), lineMat);
     lines.renderOrder = 1;
     lines.frustumCulled = false;
-    root.add(lines, stars);
+    bounds = new LineSegments(buildBounds(sky), boundMat);
+    bounds.renderOrder = 0;
+    bounds.frustumCulled = false;
+    root.add(lines, stars, bounds);
     drawRange();
+    overlays();
+  }
+
+  /** The atlas's overlays: which layers draw, from the sky store. */
+  function overlays() {
+    const on = skyStore.getState().overlays;
+    grid.visible = on.grid;
+    if (lines) lines.visible = on.lines;
+    if (bounds) bounds.visible = on.bounds;
+    labelsDirty = true;
+    kick();
   }
 
   // The view: where it looks now, where it is going, and how far through.
@@ -426,6 +476,11 @@ export function createSkyWorld(
   let parallaxY = 0;
   let labelsDirty = true;
   let labelled = false;
+  // The reader's turn of the view from the aim (the dome), damped.
+  let lookRa = 0;
+  let lookDec = 0;
+  let wantRa = 0;
+  let wantDec = 0;
 
   const point = (atRa: number, atDec: number) => {
     const a = atRa * 15 * DEG;
@@ -540,7 +595,17 @@ export function createSkyWorld(
         setSky(s.sky);
         retarget(true);
       } else if (s.chosen !== prev.chosen) retarget();
+      if (s.overlays !== prev.overlays) overlays();
+      if (s.look !== prev.look) {
+        wantRa = s.look.ra;
+        wantDec = s.look.dec;
+        options.onSlew?.();
+        kick();
+      }
     });
+    wantRa = skyStore.getState().look.ra;
+    wantDec = skyStore.getState().look.dec;
+    overlays();
     return () => {
       offScene();
       offSky();
@@ -569,6 +634,26 @@ export function createSkyWorld(
       busy = true;
       labelled = false;
     }
+    // The reader's look, eased toward where the drag or the keys put it.
+    const kl = 1 - Math.pow(1 - 0.16, dt * 60);
+    lookRa += (wantRa - lookRa) * kl;
+    lookDec += (wantDec - lookDec) * kl;
+    if (
+      Math.abs(wantRa - lookRa) > 0.02 ||
+      Math.abs(wantDec - lookDec) > 0.02
+    ) {
+      busy = true;
+      labelled = false;
+    } else {
+      lookRa = wantRa;
+      lookDec = wantDec;
+    }
+    const cosDec = Math.max(0.25, Math.cos(dec * DEG));
+    point(
+      ra + lookRa / 15 / cosDec,
+      Math.min(86, Math.max(-86, dec + lookDec))
+    );
+
     // The figure draws in once the slew is half done.
     if (slew > 0.5) {
       drawAt = Math.min(1, drawAt + dt / 1.2);
@@ -658,6 +743,7 @@ export function createSkyWorld(
       pointMat.dispose();
       lineMat.dispose();
       gridMat.dispose();
+      boundMat.dispose();
     },
   };
 }

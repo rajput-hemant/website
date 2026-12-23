@@ -1,6 +1,7 @@
 import {
   direction,
   findConstellation,
+  formatMag,
   MAG_LIMIT,
   SPHERE,
   starSize,
@@ -344,6 +345,10 @@ export type PlateLayout = {
   equator: string;
   /** The ecliptic, dashed. */
   ecliptic: string;
+  /** Every figure's boundary, an atlas's box of hour circles and parallels. */
+  bounds: string;
+  /** The centred figure's stars, each with its magnitude, as atlases print them. */
+  mags: { x: number; y: number; text: string; r: number }[];
 };
 
 const MARGIN = 60;
@@ -420,6 +425,42 @@ export function ecliptic(steps: number): Vec3[] {
     });
   }
   return out;
+}
+
+/**
+ * A figure's boundary as unit-vector polylines: the box of hour circles and
+ * parallels round its stars, with `margin` degrees to spare, the way the
+ * modern constellation boundaries run along right ascension and declination.
+ */
+export function figureBounds(c: Constellation, margin = 1.8): Vec3[][] {
+  let lo = 0;
+  let hi = 0;
+  let south = 90;
+  let north = -90;
+  for (const s of c.stars) {
+    const d = ((((s.ra - c.ra) % 24) + 36) % 24) - 12;
+    lo = Math.min(lo, d);
+    hi = Math.max(hi, d);
+    south = Math.min(south, s.dec);
+    north = Math.max(north, s.dec);
+  }
+  south = Math.max(-88, south - margin);
+  north = Math.min(88, north + margin);
+  const widest = Math.cos(
+    (Math.max(Math.abs(south), Math.abs(north)) * Math.PI) / 180
+  );
+  const pad = margin / 15 / Math.max(0.2, widest);
+  const from = c.ra + lo - pad;
+  const to = c.ra + hi + pad;
+  const parallel = (dec: number) =>
+    Array.from({ length: 13 }, (_, i) =>
+      direction(from + ((to - from) * i) / 12, dec)
+    );
+  const meridian = (ra: number) =>
+    Array.from({ length: 9 }, (_, i) =>
+      direction(ra, south + ((north - south) * i) / 8)
+    );
+  return [parallel(south), parallel(north), meridian(from), meridian(to)];
 }
 
 let cachedGrid: ReturnType<typeof graticule> | null = null;
@@ -528,7 +569,23 @@ export function layoutPlate(
     });
   };
   cachedGrid ??= graticule();
+  const chosen = sky.constellations[selected];
+  const mags = chosen
+    ? chosen.stars.flatMap((s) => {
+        const p = toPlate(b, s, aim.fov);
+        if (!p || !inside(p, 0)) return [];
+        return [
+          { x: p.x, y: p.y, r: starRadius(s.mag), text: formatMag(s.mag) },
+        ];
+      })
+    : [];
   return {
+    bounds: sky.constellations
+      .flatMap((c) =>
+        figureBounds(c).map((l) => polyline(b, aim.fov, l, false))
+      )
+      .join(""),
+    mags,
     field,
     stars,
     lines,
