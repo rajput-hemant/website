@@ -65,7 +65,6 @@ export class Bed {
   };
   private readonly fit: BedFit = { scale: 0, x: 0 };
   private readonly target = new Float32Array(BED_MAX);
-  private focus: number | null = null;
   private clock = 0;
   private growing = false;
   private scale = 0;
@@ -123,13 +122,14 @@ export class Bed {
     });
     const left =
       alive === null ? [] : this.slugs.filter((s) => alive.includes(s));
-    this.focus =
-      left.length === 1 && left[0] ? this.slugs.indexOf(left[0]) : null;
+    const lifted =
+      left.length === 1 && left[0] ? this.slugs.indexOf(left[0]) : -1;
     // The one left is lifted out at once: the key flies its plate from here
-    // to its sheet, so the plant is never in two places.
-    if (this.focus !== null && this.focus >= 0) {
-      this.target[this.focus] = -1;
-      this.uniforms.uWilt.value[this.focus] = -1;
+    // to its sheet, so the plant is never in two places. With it gone the
+    // bed eases back to the whole row, the gap where it stood in view.
+    if (lifted >= 0) {
+      this.target[lifted] = -1;
+      this.uniforms.uWilt.value[lifted] = -1;
     }
   }
 
@@ -192,7 +192,7 @@ export class Bed {
     moving ||= Math.abs(this.bendVel) > EPS || Math.abs(this.bend - lean) > EPS;
     moving = this.lamp.step(step, pointer) || moving;
 
-    const fit = bedFit(this.shape, HALF_H, aspect, this.focus, this.fit);
+    const fit = bedFit(this.shape, HALF_H, aspect, null, this.fit);
     if (this.scale === 0) {
       this.scale = fit.scale;
       this.shift = fit.x;

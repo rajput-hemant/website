@@ -104,8 +104,29 @@ vec2 hash2(vec2 p) {
   return fract(sin(p) * 43758.5453);
 }
 
-/** Distance to the nearest edge of a jittered cell net, in cell units. */
+float hash1(float n) {
+  return fract(sin(n * 91.345) * 47453.5453);
+}
+
+/** Smooth value noise, about -1 to 1. */
+vec2 wobble(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  vec2 a = hash2(i);
+  vec2 b = hash2(i + vec2(1.0, 0.0));
+  vec2 c = hash2(i + vec2(0.0, 1.0));
+  vec2 d = hash2(i + vec2(1.0, 1.0));
+  return 2.0 * mix(mix(a, b, u.x), mix(c, d, u.x), u.y) - 1.0;
+}
+
+/**
+ * Distance to the nearest edge of a jittered cell net, in cell units. The
+ * net is warped by a slow wobble, so its walls bend and its cells differ in
+ * size and shape, as a real areole net does.
+ */
 float areoles(vec2 p) {
+  p += 0.42 * wobble(p * 0.33);
   vec2 cell = floor(p);
   vec2 f = fract(p);
   float d1 = 8.0;
@@ -113,7 +134,7 @@ float areoles(vec2 p) {
   for (int j = -1; j <= 1; j++) {
     for (int i = -1; i <= 1; i++) {
       vec2 o = vec2(float(i), float(j));
-      vec2 r = o + 0.15 + 0.7 * hash2(cell + o) - f;
+      vec2 r = o + 0.05 + 0.9 * hash2(cell + o) - f;
       float d = dot(r, r);
       if (d < d1) {
         d2 = d1;
@@ -146,11 +167,22 @@ float leafDetail(vec3 leaf) {
   // Tertiaries: rungs across each field, from one side vein to the next.
   float rung = inkLine(fract(s * 6.0 + 0.5 * floor(t)) - 0.5, 1.1);
   float rungs = rung * (1.0 - inkLine(fract(t + 0.5) - 0.5, 6.0)) * between;
-  // Areoles: the finest net, smaller than a field.
-  float net = inkLine(areoles(vec2(leaf.x * 34.0, y * 7.0)), 0.9);
-  // Marginal hairs: short strokes set in from the edge.
-  float fringe = smoothstep(0.84, 0.9, s) * (1.0 - smoothstep(0.98, 1.0, s));
-  float hairs = inkLine(fract(leaf.x * 90.0 + s * 3.0) - 0.5, 0.8) * fringe;
+  // Areoles: the finest net, smaller than a field, finer toward the
+  // midrib and opening out toward the margin, its walls of uneven weight.
+  vec2 at = vec2(leaf.x * 34.0, y * 7.0) * mix(1.35, 0.8, s);
+  float weight = 0.65 + 0.5 * (0.5 + 0.5 * wobble(at * 0.5).x);
+  float net = inkLine(areoles(at), weight);
+  // Marginal hairs: one in five missing, each its own length, curling
+  // toward the tip as it leaves the edge.
+  float q = leaf.x * 90.0;
+  float id = floor(q);
+  float h = hash1(id + 17.0 * floor(y + 2.0));
+  float len = 0.05 + 0.07 * hash1(id + 3.1);
+  float inward = (1.0 - s) / len;
+  float curl = (h - 0.35) * 0.7 * inward * inward;
+  float fringe = smoothstep(1.0 - len, 1.0 - len * 0.7, s) *
+    (1.0 - smoothstep(0.985, 1.0, s)) * step(0.2, h);
+  float hairs = inkLine(fract(q - curl) - 0.5, 0.6 + 0.5 * h) * fringe;
   float ink = max(max(0.4 * rungs, 0.32 * net) * lamina, 0.6 * hairs);
   return ink * show;
 }

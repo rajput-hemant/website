@@ -233,6 +233,11 @@
     stroke-linejoin: round;
   }
 
+  .plate .stem[data-fill] {
+    fill: var(--color-ink);
+    stroke: none;
+  }
+
   .plate .blade {
     stroke: var(--color-ink);
     stroke-width: 0.75;
@@ -270,6 +275,15 @@
 
   .plate .line[data-tone="accent"] {
     stroke: var(--color-accent);
+  }
+
+  /*
+   * The tertiary veins are there for the hand lens: hidden at x1, they come
+   * up between x2.4 and x4 (`--lens`, set on the deep sheet), as the live
+   * plant's do.
+   */
+  .plate .line[data-tone="fine"] {
+    stroke-opacity: calc(0.4 * clamp(0, (var(--lens, 1) - 2.4) / 1.6, 1));
   }
 
   .press {
@@ -492,6 +506,25 @@
   }
 
   /*
+   * The key's column: over the live canvas (z 12 to its 10), so a plate
+   * pressed from the bed flies above it, and held in view from lg while
+   * the reader works it. Once a plant is determined the column carries its
+   * sheet and is taller than the screen, so it lets go and scrolls with
+   * the page: the sheet's label can always be reached.
+   */
+  .key-hold {
+    position: relative;
+    z-index: 12;
+  }
+
+  @media (width >= 64rem) {
+    .key-hold:not(:has([data-determined])) {
+      position: sticky;
+      top: 1.5rem;
+    }
+  }
+
+  /*
    * The bed in the round: the live row of every specimen, its poster the
    * same row drawn flat at true size on the same soil. On a phone it sits
    * just above the key, so each answer is seen to wilt the bed.
@@ -520,11 +553,6 @@
     width: 100%;
     height: 100%;
     overflow: hidden;
-  }
-
-  .bed-poster__row {
-    transform: var(--focus, none);
-    transition: transform 900ms var(--ease-out);
   }
 
   /* Ruled out: the plant leans over from its root and dries, as in the live bed. */
@@ -563,7 +591,7 @@
     transition-property: opacity, filter, rotate, translate;
   }
 
-  [data-motion="off"] :is(.bed-poster__row, .bed-poster__plant) {
+  [data-motion="off"] .bed-poster__plant {
     transition: none;
   }
 
@@ -721,11 +749,15 @@
 
   /*
    * On paper each plot is whole, flat, and its plant stays in its own box:
-   * the plots are set as inline blocks, which a page break never splits.
+   * the plots wrap in flex rows, which break between rows, never through a
+   * plot. (Inline blocks held the whole first row off page one, however
+   * much room was left there.)
    */
   @media print {
     .bed {
-      display: block;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0 1.25rem;
     }
 
     /* The bed's heading goes over with its first row, never alone at a foot. */
@@ -734,24 +766,31 @@
     }
 
     .bed__plot {
-      display: inline-grid;
-      vertical-align: top;
+      display: grid;
       width: calc((100% - 2.5rem) / 3);
-      margin: 0 1.25rem 1.25rem 0;
+      margin: 0 0 1.25rem;
       break-inside: avoid;
     }
 
-    .bed__plot:nth-child(3n) {
-      margin-right: 0;
-    }
-
+    /* A squarer plot on paper, so the first row fits under the bed on page one. */
     .bed__ground {
+      aspect-ratio: 1;
       perspective: none;
     }
 
     .bed__plant {
       transform: none !important;
       transition: none;
+    }
+
+    /*
+     * The key's page flows as text on paper (a grid row is not split by a
+     * page break, which left half a page blank: `print:block` on the page),
+     * so the first row of plots shares the first page; the key in full is
+     * kept on one page.
+     */
+    .key-full {
+      break-inside: avoid;
     }
 
     /* A border, not an outline or a shadow: those paint a stray rule at the foot of the page before. */
@@ -1714,18 +1753,58 @@
 }
 
 @media print {
+  /*
+   * On paper the leaves are set closer and run on: the note and the kit
+   * across the page (the kit's list in its columns), the schooling and the
+   * return address side by side, as a spread. Two pages, not four.
+   */
   .notebook {
-    display: block;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: stretch;
     height: auto !important;
     overflow: visible;
     box-shadow: none;
     background: none;
+    border: 0.5pt solid #000;
   }
 
   .leaf {
+    --rule: 1.3rem;
+    grid-column: 1 / -1;
     min-height: 0;
+    padding-top: var(--rule);
+    padding-bottom: var(--rule);
     break-inside: avoid;
     animation: none !important;
+    box-shadow: none !important;
+  }
+
+  .leaf + .leaf {
+    border-top: 0.5pt solid #000;
+  }
+
+  /* A long leaf may run over a page, between its bags, never through one. */
+  .leaf:has(.leaf__kit) {
+    break-inside: auto;
+  }
+
+  .leaf__kit > *,
+  .leaf__head {
+    break-inside: avoid;
+    break-after: avoid;
+  }
+
+  .leaf__kit > * {
+    break-after: auto;
+  }
+
+  .leaf:nth-last-child(-n + 2) {
+    grid-column: auto;
+  }
+
+  .leaf:last-child {
+    border-left: 0.5pt solid #000;
   }
 }
 

@@ -37,6 +37,28 @@ function unionRect(root: Element, selector: string) {
 const specimens = (n: number) => `${n} ${n === 1 ? "specimen" : "specimens"}`;
 
 /**
+ * Scrolls so the pressing is seen whole: the foot of the bed the plant
+ * leaves (`from`, its stem) and the plate it lands on, and from lg, where
+ * the bed stands beside the key, the sheet's label too. Where they cannot
+ * all fit the sheet wins. Smooth with motion on (the flight and the
+ * scroll run together, both in the page's flow, so the plant is followed
+ * down to its sheet), at once without it.
+ */
+function bringIntoView(
+  from: DOMRect,
+  plate: DOMRect,
+  sheet: Element,
+  motion: boolean
+) {
+  const wide = matchMedia("(width >= 64rem)").matches;
+  const end = wide ? sheet.getBoundingClientRect().bottom : plate.bottom;
+  const see = end + 16 - innerHeight;
+  const top = Math.max(see, Math.min(from.bottom - 48, plate.top - 16));
+  if (Math.abs(top) < 8) return;
+  scrollBy({ top, behavior: motion ? "smooth" : "instant" });
+}
+
+/**
  * The key, worked one couplet at a time. Each lead is a button that keeps
  * only the specimens it is true of; the bed beside it wilts the rest (the
  * shared `bedStore`, read by the DOM bed and the live one). The path so far
@@ -82,7 +104,8 @@ export function KeyExplorer({
   // from there to its place. Animations on the compositor, no frame loop.
   const pressed = found?.slug;
   React.useLayoutEffect(() => {
-    if (!pressed || document.documentElement.dataset.motion !== "on") return;
+    if (!pressed) return;
+    const motion = document.documentElement.dataset.motion === "on";
     const plant = document.querySelector(`.bed-stage [data-slug="${pressed}"]`);
     const sheet = sheetRef.current;
     const plate = sheet?.querySelector(".plate");
@@ -91,6 +114,8 @@ export function KeyExplorer({
     const from = unionRect(plant, ".stem") ?? unionRect(plant, "path");
     const to = unionRect(plate, ".stem") ?? unionRect(plate, "path");
     if (!from || !to || from.height === 0 || to.height === 0) return;
+    bringIntoView(from, plate.getBoundingClientRect(), sheet, motion);
+    if (!motion) return;
     const box = plate.getBoundingClientRect();
     const k = from.height / to.height;
     const dx = from.left + from.width / 2 - (to.left + to.width / 2);
@@ -113,8 +138,23 @@ export function KeyExplorer({
       ],
       { duration: 1200, easing: "cubic-bezier(0.5, 0, 0.2, 1)" }
     );
-    // The sheet's writing comes up round it as it lands.
+    // Its shadow on the paper closes as it comes down and is gone when it
+    // lies flat: the moment it is pressed.
+    const shadow = plate.animate(
+      [
+        { filter: "drop-shadow(0 1.6rem 1.1rem rgb(40 32 16 / 0.28))" },
+        {
+          filter: "drop-shadow(0 0.45rem 0.4rem rgb(40 32 16 / 0.22))",
+          offset: 0.7,
+        },
+        { filter: "drop-shadow(0 0 0 rgb(40 32 16 / 0))" },
+      ],
+      { duration: 1200, easing: "cubic-bezier(0.5, 0, 0.2, 1)" }
+    );
+    // The sheet's furniture comes up round it as it lands, the stamp with
+    // it; then its label is written in, line by line, once it is pressed.
     const writing: Animation[] = [];
+    const card = sheet.querySelector("[data-label-card]");
     for (const part of sheet.querySelector("figure")?.children ?? []) {
       if (part.contains(plate)) continue;
       writing.push(
@@ -126,8 +166,22 @@ export function KeyExplorer({
         })
       );
     }
+    for (const [i, line] of [...(card?.children ?? [])].entries()) {
+      writing.push(
+        line.animate(
+          [{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0 0 0)" }],
+          {
+            duration: 520,
+            delay: 1150 + i * 260,
+            easing: "cubic-bezier(0.3, 0, 0.3, 1)",
+            fill: "backwards",
+          }
+        )
+      );
+    }
     return () => {
       flight.cancel();
+      shadow.cancel();
       for (const a of writing) a.cancel();
     };
   }, [pressed]);
@@ -153,7 +207,9 @@ export function KeyExplorer({
               : "The key"}
         </p>
         <p className="label" aria-live="polite">
-          {specimens(slugs.length)} left in the bed
+          {found
+            ? `${found.name} pressed`
+            : `${specimens(slugs.length)} left in the bed`}
         </p>
       </div>
 
@@ -184,7 +240,13 @@ export function KeyExplorer({
       ) : null}
 
       {couplet ? (
-        <div role="group" aria-labelledby="key-now" className="mt-5 grid gap-3">
+        // On paper the key in full stands for the buttons, so the plots can share page one.
+        <div
+          role="group"
+          aria-labelledby="key-now"
+          data-print="hide"
+          className="mt-5 grid gap-3"
+        >
           {SIDES.map((side) => {
             const lead = couplet[side];
             return (
@@ -216,7 +278,7 @@ export function KeyExplorer({
       ) : null}
 
       {found ? (
-        <div className="mt-5 grid gap-4">
+        <div data-determined className="mt-5 grid gap-4">
           <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
             <span className="stamp">
               <span>Det. {found.accession}</span>

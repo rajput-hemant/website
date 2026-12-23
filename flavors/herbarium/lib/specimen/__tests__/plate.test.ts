@@ -43,6 +43,52 @@ describe("the plate", () => {
     );
   });
 
+  it("keeps tertiary veins for the lens and a seamless filled stem on the full plate only", () => {
+    const full = drawPlate(specimen);
+    const thumb = drawPlate(specimen, "thumb");
+    expect(full.lines.some((l) => l.tone === "fine" && l.d.length > 0)).toBe(
+      true
+    );
+    expect(thumb.lines.some((l) => l.tone === "fine")).toBe(false);
+    // One closed outline per stem piece, and the thumbnail strokes instead.
+    const pieces = specimen.stems.filter((s) => s.order >= 0).length;
+    expect(full.stemFill.match(/Z/g)?.length).toBe(pieces);
+    expect(thumb.stemFill).toBe("");
+    expect(thumb.stems.length).toBeGreaterThan(0);
+  });
+
+  it("joins stem pieces at one width: a piece's foot is the next one's head", () => {
+    const full = drawPlate(specimen);
+    // Each outline: the far end's cap first, then the near end's.
+    const outlines = full.stemFill
+      .split("Z")
+      .filter(Boolean)
+      .map((d) =>
+        [...d.matchAll(/(-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?)/g)].map((m) => ({
+          x: Number(m[1]),
+          y: Number(m[2]),
+        }))
+      );
+    const width = (pts: { x: number; y: number }[], from: number) => {
+      const a = pts[from];
+      const b = pts[from + 4];
+      return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0;
+    };
+    const stems = specimen.stems.filter((s) => s.order >= 0);
+    let joints = 0;
+    for (let i = 0; i + 1 < stems.length; i++) {
+      const a = stems[i];
+      const b = stems[i + 1];
+      if (!a || !b || a.b !== b.a) continue;
+      if (Math.abs(a.r1 - b.r0) > 1e-9) continue;
+      const foot = width(outlines[i] ?? [], 0);
+      const head = width(outlines[i + 1] ?? [], 5);
+      expect(Math.abs(foot - head)).toBeLessThan(0.5);
+      joints++;
+    }
+    expect(joints).toBeGreaterThan(0);
+  });
+
   it("refuses a board that does not decode", () => {
     expect(plateOfBoard("nonsense")).toBeNull();
   });

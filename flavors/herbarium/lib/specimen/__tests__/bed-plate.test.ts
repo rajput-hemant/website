@@ -1,4 +1,4 @@
-import { bedFocus, drawBed } from "@/flavors/herbarium/lib/specimen/bed-plate";
+import { drawBed } from "@/flavors/herbarium/lib/specimen/bed-plate";
 import {
   encodeGrowth,
   growthParams,
@@ -66,25 +66,5 @@ describe("drawBed", () => {
       return Math.max(...xs) - Math.min(...xs);
     };
     expect(span(narrow)).toBeLessThanOrEqual(span(wide));
-  });
-});
-
-describe("bedFocus", () => {
-  it("leaves the row alone with no plant singled out", () => {
-    const plate = drawBed(plants, 3);
-    expect(bedFocus(plate.shape, 3, null)).toEqual({ k: 1, x: 0, y: 0 });
-  });
-
-  it("draws up round the one plant left, keeping the soil low", () => {
-    const plate = drawBed(plants, 3);
-    const { heights } = plate.shape;
-    // The shortest plant, which the whole row's framing leaves smallest.
-    const at = heights.indexOf(Math.min(...heights));
-    const f = bedFocus(plate.shape, 3, at);
-    expect(f.k).toBeGreaterThan(1);
-    // Brought to the middle: the row moves the other way from where it stood.
-    expect(Math.sign(f.x)).toBe(-Math.sign(plate.shape.xs[at] ?? 0));
-    // Scaled about the soil line, so it moves up by (k - 1) times its depth.
-    expect(f.y).toBeLessThan(0);
   });
 });

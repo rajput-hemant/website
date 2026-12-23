@@ -24,7 +24,7 @@ export function Plate({
     >
       <g>
         {drawing.lines
-          .filter((line) => line.tone !== "vein")
+          .filter((line) => line.tone !== "vein" && line.tone !== "fine")
           .map((line) => (
             <path
               key={line.tone}
@@ -35,14 +35,18 @@ export function Plate({
           ))}
       </g>
       <g>
-        {drawing.stems.map((stem) => (
-          <path
-            key={stem.width}
-            d={stem.d}
-            strokeWidth={stem.width}
-            className="stem"
-          />
-        ))}
+        {drawing.stemFill ? (
+          <path d={drawing.stemFill} className="stem" data-fill="" />
+        ) : (
+          drawing.stems.map((stem) => (
+            <path
+              key={stem.width}
+              d={stem.d}
+              strokeWidth={stem.width}
+              className="stem"
+            />
+          ))
+        )}
       </g>
       <g>
         {drawing.blades.map((blade, i) => (
@@ -51,12 +55,12 @@ export function Plate({
       </g>
       <g>
         {drawing.lines
-          .filter((line) => line.tone === "vein")
+          .filter((line) => line.tone === "vein" || line.tone === "fine")
           .map((line) => (
             <path
               key={line.tone}
               d={line.d}
-              data-tone="vein"
+              data-tone={line.tone}
               className="line"
             />
           ))}

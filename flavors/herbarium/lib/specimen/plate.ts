@@ -56,8 +56,13 @@ export function projector(yaw: number, centerY: number): Projector {
   };
 }
 
-/** Steps along a blade's midrib when drawing it. */
-const STEPS = { full: 8, thumb: 5 };
+/**
+ * Steps along a blade's midrib when drawing it: the full plate's margin is
+ * a curve even under the hand lens at x6.
+ */
+const STEPS = { full: 18, thumb: 5 };
+/** Points round each rounded end of a stem piece. */
+const CAP = 4;
 
 function bladeOutline(blade: Blade, steps: number): Vec3[] {
   const left: Vec3[] = [];
@@ -68,6 +73,96 @@ function bladeOutline(blade: Blade, steps: number): Vec3[] {
     right.push(bladePoint(blade, u, 1));
   }
   return [...left, ...right.reverse()];
+}
+
+const lerp = (a: Vec3, b: Vec3, t: number): Vec3 => ({
+  x: a.x + (b.x - a.x) * t,
+  y: a.y + (b.y - a.y) * t,
+  z: a.z + (b.z - a.z) * t,
+});
+
+/** Where side vein `k` of `count` leaves the midrib and where it ends, on side `e`. */
+function sideVein(blade: Blade, k: number, count: number, e: number) {
+  const u = (k / (count + 1)) * 0.82 + 0.06;
+  return {
+    from: bladePoint(blade, u, 0),
+    to: bladePoint(blade, Math.min(1, u + 0.16), 0.82 * e),
+  };
+}
+
+/**
+ * The tertiary venation the plate keeps for the hand lens: rungs across
+ * each field from one side vein to the next, a little uneven, and the
+ * looping vein that runs inside the margin. Hairlines, shown past x3.
+ */
+function fineVeins(blade: Blade, xy: (p: Vec3) => string): string {
+  const parts: string[] = [];
+  const n = blade.veins;
+  for (const e of [-1, 1]) {
+    for (let k = 1; k < n; k++) {
+      const a = sideVein(blade, k, n, e);
+      const b = sideVein(blade, k + 1, n, e);
+      for (const [j, t] of [0.3, 0.55, 0.8].entries()) {
+        // Each rung leans a little toward the tip, by its own amount.
+        const lean = 0.06 * (((k * 7 + j * 3 + (e > 0 ? 5 : 0)) % 5) - 2);
+        const p = lerp(a.from, a.to, t);
+        const q = lerp(b.from, b.to, Math.min(0.95, Math.max(0.1, t + lean)));
+        parts.push(`M${xy(p)}L${xy(q)}`);
+      }
+    }
+    // The intramarginal vein, looping from vein end to vein end.
+    const loop: string[] = [];
+    for (let i = 0; i <= 12; i++) {
+      const u = 0.14 + (0.8 * i) / 12;
+      loop.push(xy(bladePoint(blade, u, 0.9 * e)));
+    }
+    parts.push(`M${loop.join("L")}`);
+  }
+  return parts.join("");
+}
+
+/** See {@link PlateDrawing.stemFill}. */
+function stemOutline(
+  specimen: Specimen,
+  project: Projector,
+  girth: number,
+  f: (n: number) => number
+): string {
+  const parts: string[] = [];
+  for (const s of specimen.stems) {
+    if (s.order < 0) continue;
+    const a = project(s.a);
+    const b = project(s.b);
+    const ax = a.u * K;
+    const ay = -a.v * K;
+    const bx = b.u * K;
+    const by = -b.v * K;
+    const len = Math.hypot(bx - ax, by - ay);
+    const dx = len > 1e-9 ? (bx - ax) / len : 0;
+    const dy = len > 1e-9 ? (by - ay) / len : 1;
+    const ha = Math.max(0.6, ((s.r0 * girth * FOCAL) / a.depth) * K);
+    const hb = Math.max(0.6, ((s.r1 * girth * FOCAL) / b.depth) * K);
+    const pts: string[] = [];
+    // Down one side, round the far end, back up the other, round the near.
+    for (let k = 0; k <= CAP; k++) {
+      const t = (Math.PI * k) / CAP;
+      const c = Math.cos(t);
+      const sn = Math.sin(t);
+      pts.push(
+        `${f(bx + hb * (-dy * c + dx * sn))} ${f(by + hb * (dx * c + dy * sn))}`
+      );
+    }
+    for (let k = 0; k <= CAP; k++) {
+      const t = (Math.PI * k) / CAP;
+      const c = Math.cos(t);
+      const sn = Math.sin(t);
+      pts.push(
+        `${f(ax + ha * (dy * c - dx * sn))} ${f(ay + ha * (-dx * c - dy * sn))}`
+      );
+    }
+    parts.push(`M${pts.join("L")}Z`);
+  }
+  return parts.join("");
 }
 
 /** Every point that shapes the plant's silhouette. */
@@ -143,13 +238,21 @@ export type PlateFill = { d: string; tone: Tone };
 export type PlateStroke = { d: string; width: number };
 export type PlateLines = {
   d: string;
-  tone: Exclude<MarkTone, "seed"> | "vein";
+  /** "fine": the tertiary veins the hand lens finds past x3. */
+  tone: Exclude<MarkTone, "seed"> | "vein" | "fine";
 };
 
 export type PlateDrawing = {
   viewBox: string;
-  /** Stems, by stroke width in viewBox units. */
+  /** Stems, by stroke width in viewBox units (what a thumbnail draws). */
   stems: PlateStroke[];
+  /**
+   * The full plate's stems as one filled outline, every piece tapered from
+   * its own radius to the next and its ends rounded, so the stem runs on
+   * without a step where two pieces meet, even under the lens at x6. Empty
+   * for a thumbnail, which strokes `stems`.
+   */
+  stemFill: string;
   /** One closed outline per blade, back to front. */
   blades: PlateFill[];
   /** Roots, veins, stamens and seed heads, by tone. */
@@ -158,7 +261,10 @@ export type PlateDrawing = {
   season: number;
 };
 
-export type PlateParts = Pick<PlateDrawing, "stems" | "blades" | "lines">;
+export type PlateParts = Pick<
+  PlateDrawing,
+  "stems" | "stemFill" | "blades" | "lines"
+>;
 
 /**
  * The plant's parts as SVG path data, through `project`: stems by stroke
@@ -180,14 +286,14 @@ export function plateParts(
   };
   const depthOf = (p: Vec3) => project(p).depth;
 
-  const stems = new Map<number, string[]>();
-  const lines = new Map<Exclude<MarkTone, "seed"> | "vein", string[]>();
+  const lines = new Map<PlateLines["tone"], string[]>();
   const push = <T>(map: Map<T, string[]>, key: T, d: string) => {
     const list = map.get(key);
     if (list) list.push(d);
     else map.set(key, [d]);
   };
 
+  const stems = new Map<number, string[]>();
   for (const s of specimen.stems) {
     if (s.order < 0) {
       push(lines, "ink", `M${xy(s.a)}L${xy(s.b)}`);
@@ -230,6 +336,7 @@ export function plateParts(
           `M${from}L${xy(bladePoint(blade, reach, -0.82))}M${from}L${xy(bladePoint(blade, reach, 0.82))}`
         );
       }
+      push(lines, "fine", fineVeins(blade, xy));
     }
   }
   for (const m of specimen.marks) {
@@ -240,6 +347,7 @@ export function plateParts(
 
   return {
     stems: [...stems].map(([width, parts]) => ({ width, d: parts.join("") })),
+    stemFill: detail === "full" ? stemOutline(specimen, project, girth, f) : "",
     blades,
     lines: [...lines].map(([tone, parts]) => ({ tone, d: parts.join("") })),
   };

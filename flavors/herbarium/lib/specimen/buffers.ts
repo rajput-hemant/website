@@ -63,8 +63,11 @@ const BLADE_TONE: Record<Tone, number> = { leaf: 0, dried: 1, bloom: 2 };
 /** Added to a tone for a part that flutters in the stir. */
 export const SWAY = 8;
 
-/** Midrib steps per blade in the live scene. */
-export const BLADE_STEPS = 8;
+/**
+ * Midrib steps per blade in the live scene: enough that the margin is a
+ * curve and not a polygon even under the hand lens at x6.
+ */
+export const BLADE_STEPS = 24;
 /** Sides of a stem tube: enough for an inked line a few pixels wide. */
 const RADIAL = 5;
 /**

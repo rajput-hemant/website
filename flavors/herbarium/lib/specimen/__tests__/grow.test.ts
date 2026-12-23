@@ -1,5 +1,9 @@
-import { buildBuffers } from "@/flavors/herbarium/lib/specimen/buffers";
 import {
+  BLADE_STEPS,
+  buildBuffers,
+} from "@/flavors/herbarium/lib/specimen/buffers";
+import {
+  bladePoint,
   decodeGrowth,
   encodeGrowth,
   growSpecimen,
@@ -204,5 +208,37 @@ describe("the buffers", () => {
       expect(m.index.length % 3).toBe(0);
       expect(Math.max(...m.index)).toBeLessThan(m.vertices);
     }
+  });
+});
+
+describe("the blade's margin under the lens", () => {
+  it("bends by small angles along its length, a curve and not a polygon", () => {
+    const specimen = growSpecimen(growthParams(input(), 2026));
+    let worst = 0;
+    for (const blade of specimen.blades) {
+      for (const edge of [-1, 1]) {
+        const pts = Array.from({ length: BLADE_STEPS + 1 }, (_, i) =>
+          bladePoint(blade, i / BLADE_STEPS, edge)
+        );
+        // The base and the tip are corners by nature; the sides are not.
+        for (let i = 2; i < BLADE_STEPS - 1; i++) {
+          const a = pts[i - 1];
+          const b = pts[i];
+          const c = pts[i + 1];
+          if (!a || !b || !c) continue;
+          const u = { x: b.x - a.x, y: b.y - a.y, z: b.z - a.z };
+          const v = { x: c.x - b.x, y: c.y - b.y, z: c.z - b.z };
+          const lu = Math.hypot(u.x, u.y, u.z);
+          const lv = Math.hypot(v.x, v.y, v.z);
+          if (lu < 1e-6 || lv < 1e-6) continue;
+          const cos = (u.x * v.x + u.y * v.y + u.z * v.z) / (lu * lv);
+          worst = Math.max(worst, Math.acos(Math.min(1, cos)));
+        }
+      }
+    }
+    expect(specimen.blades.length).toBeGreaterThan(0);
+    expect(BLADE_STEPS).toBeGreaterThanOrEqual(24);
+    // Under 20 degrees a step: no corner the lens can find.
+    expect((worst * 180) / Math.PI).toBeLessThan(20);
   });
 });

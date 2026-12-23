@@ -81,28 +81,3 @@ export function drawBed(plants: readonly BedPlant[], aspect: number): BedPlate {
     aspect,
   };
 }
-
-/**
- * The poster's own version of the bed drawing up round the one plant the
- * key leaves: a scale `k` about the soil and a shift, in viewBox units, that
- * carry the whole row's drawing to the scene's framing of that plant. The
- * camera's narrow field makes the projection all but linear at the plants'
- * depth, so one transform of the drawing matches it.
- */
-export function bedFocus(
-  shape: Readonly<BedShape>,
-  aspect: number,
-  focus: number | null
-): { k: number; x: number; y: number } {
-  if (focus === null) return { k: 1, x: 0, y: 0 };
-  const all = bedFit(shape, BED_HALF_H, aspect, null, { scale: 0, x: 0 });
-  const one = bedFit(shape, BED_HALF_H, aspect, focus, { scale: 0, x: 0 });
-  const k = one.scale / all.scale;
-  const toU = (FOCAL / VIEW.distance) * K;
-  const soil = toU * BED_HALF_H * BED_SOIL * Math.cos(VIEW.pitch);
-  return {
-    k,
-    x: toU * (one.x - k * all.x),
-    y: (1 - k) * soil,
-  };
-}

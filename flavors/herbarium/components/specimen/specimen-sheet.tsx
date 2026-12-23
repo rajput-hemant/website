@@ -153,7 +153,10 @@ export function SpecimenSheet({
           )}
         </div>
 
-        <div className="border border-line-strong bg-raise px-4 py-3 sm:min-w-[19rem] sm:justify-self-end">
+        <div
+          data-label-card
+          className="border border-line-strong bg-raise px-4 py-3 sm:min-w-[19rem] sm:justify-self-end"
+        >
           <p className="label">Herbarium of {collector}</p>
           <p
             id={`${id}-name`}

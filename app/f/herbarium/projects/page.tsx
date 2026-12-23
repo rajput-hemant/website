@@ -64,10 +64,10 @@ export default async function ProjectsPage() {
           so every answer is seen to wilt it; on a wide screen it stands
           beside the key, over the plots.
         */}
-        <div className="mt-6 grid gap-x-12 gap-y-6 lg:mt-8 lg:grid-cols-12 lg:gap-y-8">
+        <div className="mt-6 grid gap-x-12 gap-y-6 lg:mt-8 lg:grid-cols-12 lg:gap-y-8 print:block print:space-y-5">
           <div className="lg:col-span-5 lg:row-span-2 lg:row-start-1">
             {/* Over the live canvas (z-10), so a plate pressed from the bed flies above it. */}
-            <div className="relative z-[12] lg:sticky lg:top-6">
+            <div className="key-hold">
               <KeyExplorer couplets={couplets} sheets={sheets} flora={flora} />
             </div>
           </div>
@@ -138,7 +138,7 @@ export default async function ProjectsPage() {
 
         <section
           aria-labelledby="full-key-heading"
-          className="mt-section border-t border-line-strong pt-6"
+          className="key-full mt-section border-t border-line-strong pt-6 print:mt-8"
         >
           <div className="grid gap-x-12 gap-y-6 lg:grid-cols-12">
             <div className="lg:col-span-4">
