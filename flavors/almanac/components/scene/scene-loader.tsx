@@ -35,6 +35,10 @@ function useLookDrag(
     const el = ref.current;
     if (!el || !enabled) return;
     el.style.touchAction = "pan-y";
+    // A press here turns the sky: never a text selection or a native drag,
+    // either of which would take the pointer's later events.
+    el.style.userSelect = "none";
+    el.style.webkitUserSelect = "none";
     let id = -1;
     let touch = false;
     let active = false;
@@ -71,6 +75,11 @@ function useLookDrag(
       }
       id = e.pointerId;
       touch = e.pointerType === "touch";
+      // The release can land anywhere: a press that leaves the plate before
+      // its first move is never captured, so its pointerup would miss the
+      // plate and leave the gesture open. Listen on the window until it ends.
+      window.addEventListener("pointerup", up);
+      window.addEventListener("pointercancel", up);
       active = false;
       x0 = x1 = e.clientX;
       y0 = y1 = e.clientY;
@@ -84,6 +93,12 @@ function useLookDrag(
         px = e.clientX;
         py = e.clientY;
       } else if (e.pointerId === id) {
+        // A mouse or pen back over the plate with no button held lost its
+        // release somewhere the page never heard: the gesture is over.
+        if (!touch && e.buttons === 0) {
+          end();
+          return;
+        }
         x1 = e.clientX;
         y1 = e.clientY;
       } else return;
@@ -97,7 +112,7 @@ function useLookDrag(
       if (!active) {
         if (Math.hypot(dx, dy) < (touch ? 10 : 4)) return;
         if (touch && Math.abs(dy) > Math.abs(dx)) {
-          id = -1;
+          end();
           return;
         }
         active = true;
@@ -111,7 +126,15 @@ function useLookDrag(
       // Dragging the sky to the right brings the east (left) into view.
       setLook(ra0 + dx * per, touch ? dec0 : dec0 + dy * per);
     };
-    const up = (e: PointerEvent) => {
+    const end = () => {
+      id = -1;
+      pinchId = -1;
+      active = false;
+      delete el.dataset.looking;
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
+    };
+    function up(e: PointerEvent) {
       if (e.pointerId === pinchId) {
         pinchId = -1;
         // The remaining finger carries on turning from here.
@@ -122,11 +145,9 @@ function useLookDrag(
         return;
       }
       if (e.pointerId !== id) return;
-      id = -1;
-      pinchId = -1;
-      active = false;
-      delete el.dataset.looking;
-    };
+      end();
+    }
+    const noNativeDrag = (e: DragEvent) => e.preventDefault();
     // A trackpad pinch arrives as a wheel with ctrl; a plain wheel scrolls.
     const wheel = (e: WheelEvent) => {
       if (!e.ctrlKey) return;
@@ -135,16 +156,18 @@ function useLookDrag(
     };
     el.addEventListener("pointerdown", down);
     el.addEventListener("pointermove", move);
-    el.addEventListener("pointerup", up);
-    el.addEventListener("pointercancel", up);
+    el.addEventListener("dragstart", noNativeDrag);
     el.addEventListener("wheel", wheel, { passive: false });
     return () => {
       el.removeEventListener("pointerdown", down);
       el.removeEventListener("pointermove", move);
-      el.removeEventListener("pointerup", up);
-      el.removeEventListener("pointercancel", up);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
+      el.removeEventListener("dragstart", noNativeDrag);
       el.removeEventListener("wheel", wheel);
       el.style.touchAction = "";
+      el.style.userSelect = "";
+      el.style.webkitUserSelect = "";
     };
   }, [ref, enabled]);
 }
