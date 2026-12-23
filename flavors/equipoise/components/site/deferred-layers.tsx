@@ -9,9 +9,12 @@ import { onToggle, voiceFor } from "@/flavors/equipoise/lib/sound/voices";
 import { ClickSound } from "@/components/semantic/click-sound";
 import { TouchHaptics } from "@/components/semantic/touch-haptics";
 
-/** Everything the page can live without on first paint: sound, haptics and link previews. */
+import { useHoverSway } from "./hover-sway";
+
+/** Everything the page can live without on first paint: sound, haptics, link previews and the hover sway. */
 export function DeferredLayers() {
   const { sound, haptics } = usePrefs();
+  useHoverSway();
   React.useEffect(() => {
     // Warms the ⌘K dialog so the first press opens it without a fetch.
     void import("@/flavors/equipoise/components/command/command-dialog");

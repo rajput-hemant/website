@@ -28,12 +28,17 @@ export async function generateMetadata(): Promise<Metadata> {
   return pageMetadata({ description: site.description, path: "/" });
 }
 
-/** The frame's width cap: it never grows taller than the screen. */
-const frameWidth = "mx-auto w-full max-w-[min(100%,calc((100svh-8rem)*5/6))]";
+/**
+ * The frame's width cap: it never grows taller than the screen, and on
+ * paper it shares the first leaf with the name.
+ */
+const frameWidth =
+  "mx-auto w-full max-w-[min(100%,calc((100svh-8rem)*5/6))] print:max-w-[60%]";
 
 /**
  * The mobile on the wall with its label, the chronology straight after,
- * then the key: every element, named.
+ * then the key: every element's sheet and name, the legend to the piece
+ * (the projects index keeps the full checklist).
  */
 export default async function HomePage() {
   const [site, profile, experience, projects] = await Promise.all([
@@ -133,8 +138,15 @@ export default async function HomePage() {
             The elements
           </h2>
           <p className="mt-5 max-w-[32ch] text-soft">
-            One sheet per project, numbered as it hangs, oldest at the top.
-            Point at a name and its sheet turns to face you.
+            One sheet per project, numbered as it hangs, oldest at the top.{" "}
+            <span data-print="hide">
+              Point at a name and its sheet turns to face you.
+            </span>
+          </p>
+          <p className="mt-5">
+            <Link href="/projects" className={quietLinkClass}>
+              The full checklist
+            </Link>
           </p>
         </div>
         <ElementKey entries={c.entries} className="lg:col-span-8" />

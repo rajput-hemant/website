@@ -8,9 +8,11 @@ import { cn } from "@/flavors/equipoise/lib/utils";
 import { Specimen } from "./specimen";
 
 /**
- * The key to the mobile, as a wall label lists a work's parts: each sheet
- * cut and painted as it hangs, its figure, the project and its facts.
- * Pointing at or focusing an entry turns its sheet to face you.
+ * The key to the mobile, as a wall label keys a work's parts: each sheet
+ * cut and painted as it hangs, with its figure, name, state and year, and
+ * nothing more. The projects index carries the full checklist (lines,
+ * stacks, links); this is the legend beside the piece. Pointing at or
+ * focusing an entry turns its sheet to face you.
  */
 export function ElementKey({
   entries,
@@ -30,44 +32,38 @@ export function ElementKey({
     );
   }
   return (
-    <ol className={cn("border-t border-line-strong", className)}>
-      {entries.map(({ element, tagline, href }) => (
+    <ol
+      className={cn(
+        "grid grid-cols-1 gap-px border border-line bg-line min-[30rem]:grid-cols-2 sm:grid-cols-3",
+        className
+      )}
+    >
+      {entries.map(({ element, href }) => (
         <li
           key={`${element.index}-${element.slug}`}
           data-scene-item={elementItem(element.index)}
-          className="border-b border-line"
+          className="bg-ground"
         >
           <Link
             href={href}
             aria-current={current === element.index ? "page" : undefined}
-            className="group grid min-h-16 grid-cols-[2.5rem_2rem_minmax(0,1fr)] items-start gap-x-4 py-4 sm:grid-cols-[2.75rem_2.5rem_minmax(0,1fr)_9rem_4rem]"
+            className="group grid h-full min-h-20 grid-cols-[2.5rem_minmax(0,1fr)] items-start gap-x-4 p-4 print:grid-cols-[1.5rem_minmax(0,1fr)] print:gap-x-2 print:p-2"
           >
             <Specimen
               element={element}
               size={40}
-              className="key-mark size-10"
+              className="key-mark size-10 print:size-6"
             />
-            <span className="pt-0.5 text-sm font-medium text-faint figures">
-              {figureOf(element.index)}
-            </span>
             <span className="min-w-0">
-              <span className="block font-semibold tracking-[-0.015em] underline decoration-transparent underline-offset-[0.22em] transition-[text-decoration-color] duration-(--duration-ui) group-aria-[current=page]:decoration-ink fine:group-hover:decoration-red">
+              <span className="block text-sm font-medium text-faint figures">
+                {figureOf(element.index)}
+              </span>
+              <span className="block font-semibold tracking-[-0.015em] [overflow-wrap:anywhere] underline decoration-transparent underline-offset-[0.22em] transition-[text-decoration-color] duration-(--duration-ui) group-aria-[current=page]:decoration-ink fine:group-hover:decoration-red">
                 {element.name || element.slug || "Untitled"}
               </span>
-              {tagline ? (
-                <span className="mt-0.5 block text-sm text-soft">
-                  {tagline}
-                </span>
-              ) : null}
-              <span className="mt-1 block label sm:hidden">
+              <span className="mt-1 block label">
                 {STATUS_NAME[element.status]} · {element.year ?? "Undated"}
               </span>
-            </span>
-            <span className="hidden pt-1 label sm:block">
-              {STATUS_NAME[element.status]}
-            </span>
-            <span className="hidden pt-0.5 text-right text-sm text-soft figures sm:block">
-              {element.year ?? "n.d."}
             </span>
           </Link>
         </li>

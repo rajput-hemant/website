@@ -219,6 +219,12 @@
     aspect-ratio: var(--eq-a);
     /* A finger's vertical swipe scrolls; a sideways one pushes the mobile. */
     touch-action: pan-y;
+    /*
+     * A press here pushes the mobile: the labels are decoration (the key
+     * carries the names), so a push ending outside selects nothing.
+     */
+    user-select: none;
+    -webkit-user-select: none;
     background:
       radial-gradient(
         ellipse 70% 58% at 46% 40%,
@@ -553,6 +559,17 @@
     translate: none !important;
   }
 
+  /*
+   * Nothing on paper under 8pt: small capitals and the frame's labels (the
+   * entry's frame prints wide enough that 8pt is about the size the model
+   * placed them for).
+   */
+  .label,
+  .eq-entry > dt,
+  .eq-frame .eq-tag {
+    font-size: 8pt !important;
+  }
+
   a {
     color: black !important;
     text-decoration: none;
@@ -581,7 +598,7 @@
   }
 
   /*
-   * A project's entry on paper: the sheet hung alone at a little under half
+   * A project's entry on paper: the sheet hung alone at a little over half
    * the width beside its catalogue entry, the way a catalogue raisonné
    * sets a plate beside its text. The weights, the live line and the
    * neighbours are for the screen.
@@ -591,7 +608,7 @@
   }
 
   .eq-entry-page {
-    grid-template-columns: 40% minmax(0, 1fr) !important;
+    grid-template-columns: 58% minmax(0, 1fr) !important;
     column-gap: 8mm !important;
     row-gap: 4mm !important;
     padding-top: 0 !important;
@@ -900,43 +917,31 @@
     height: 1.5rem;
     background: var(--color-scene-ink);
   }
-
-  .eq-neighbour:hover .eq-neighbour-mark,
-  .eq-neighbour:focus-visible .eq-neighbour-mark {
-    animation: eq-sway 1.6s var(--ease-out);
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .eq-neighbour:hover .eq-neighbour-mark,
-    .eq-neighbour:focus-visible .eq-neighbour-mark {
-      animation: none;
-    }
-  }
-
-  [data-motion="off"] .eq-neighbour-mark {
-    animation: none !important;
-  }
 }
 
-/* A damped swing about the top: what anything hung does when touched. */
+/*
+ * A damped swing about the top: what anything hung does when touched.
+ * Started by hover or focus (components/site/hover-sway.ts sets
+ * `data-sway`) and always played to its end, so leaving mid-swing never
+ * snaps it straight. It swings about the thing's own hang (`--tilt`) and
+ * starts and ends there, so a tilted sheet never jumps either.
+ */
+[data-motion="on"] [data-sway] {
+  animation: eq-sway 1.8s var(--ease-out);
+}
+
 @keyframes eq-sway {
-  0% {
-    rotate: 0deg;
-  }
   14% {
-    rotate: 7deg;
+    rotate: calc(var(--tilt, 0deg) + 7deg);
   }
   34% {
-    rotate: -4.5deg;
+    rotate: calc(var(--tilt, 0deg) - 4.5deg);
   }
   54% {
-    rotate: 2.5deg;
+    rotate: calc(var(--tilt, 0deg) + 2.5deg);
   }
   74% {
-    rotate: -1.2deg;
-  }
-  100% {
-    rotate: 0deg;
+    rotate: calc(var(--tilt, 0deg) - 1.2deg);
   }
 }
 
@@ -1113,10 +1118,6 @@
 
   .eq-pinned[data-pin="black"] {
     --pin: var(--color-paint-black);
-  }
-
-  [data-motion="on"] .eq-pinned:is(:hover, :focus-within) {
-    animation: eq-sway 1.8s var(--ease-out);
   }
 
   .eq-card,
@@ -1395,10 +1396,6 @@
     }
   }
 
-  [data-motion="on"] .eq-hung-card:is(:hover, :focus-within) {
-    animation: eq-sway 1.8s var(--ease-out);
-  }
-
   /* The role whose sheet is turned to you in the mobile above. */
   .eq-hung[data-scene-active] .eq-hung-card {
     outline: 1.5px solid var(--color-ink);
@@ -1502,10 +1499,6 @@
     padding: 1.5rem 1.25rem 1.5rem;
     rotate: var(--tilt);
     transform-origin: 50% 0;
-  }
-
-  [data-motion="on"] .eq-line-item:is(:hover, :focus-within) .eq-line-sheet {
-    animation: eq-sway 2s var(--ease-out);
   }
 
   /* The day book: ruled paper, dates in the margin in pencil. */
@@ -1626,12 +1619,6 @@
     rotate: var(--tilt, 0deg);
     transform-origin: 50% -2.75rem;
   }
-
-  [data-motion="on"]
-    .eq-rail-item:has(a:is(:hover, :focus-visible))
-    .eq-hung-picture {
-    animation: eq-sway 1.8s var(--ease-out);
-  }
 }
 
 /* Correspondence, the empty hook and the hanging tags (ask, 404). */
@@ -1664,13 +1651,24 @@
   }
 
   /* Pages hung from one rod: a rule across, a wire down to each tag. */
+  /*
+   * The 404's tags hang in balanced rows (--per-row, set from the count),
+   * so none is left alone on a row of its own: two a row on a phone.
+   */
   .eq-tags {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, max-content));
     justify-content: center;
+    justify-items: center;
     gap: 2.25rem 1rem;
     border-top: 2px solid var(--color-scene-ink);
     padding-top: 1.75rem;
+  }
+
+  @media (width >= 48rem) {
+    .eq-tags {
+      grid-template-columns: repeat(var(--per-row, 4), minmax(0, max-content));
+    }
   }
 
   .eq-tags > li {
@@ -1701,9 +1699,5 @@
 
   .eq-tag-link:hover {
     color: var(--color-red);
-  }
-
-  [data-motion="on"] .eq-tag-link:is(:hover, :focus-visible) {
-    animation: eq-sway 1.6s var(--ease-out);
   }
 }

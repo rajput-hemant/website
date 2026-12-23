@@ -43,8 +43,18 @@ export default function LabPage() {
         </div>
       </div>
 
-      <div className="eq-rail-wall mt-12">
-        <ul className="eq-rail mx-auto grid max-w-[96rem] gap-x-10 gap-y-16 px-gutter sm:grid-cols-2 lg:grid-cols-3">
+      {/*
+        The wall is as long as its rail: as many bays as there are studies
+        (up to three a row), so one study is not lost on an empty wall.
+      */}
+      <div
+        className="eq-rail-wall mx-auto mt-12 w-full sm:w-fit sm:max-w-[min(96rem,calc(100%-2*var(--spacing-gutter)))] sm:border-x"
+        style={cssVars({
+          "--bays": String(Math.max(1, Math.min(3, labExperiments.length))),
+          "--bays-sm": String(Math.max(1, Math.min(2, labExperiments.length))),
+        })}
+      >
+        <ul className="eq-rail grid gap-x-10 gap-y-16 px-gutter sm:grid-cols-[repeat(var(--bays-sm),minmax(0,32rem))] lg:grid-cols-[repeat(var(--bays),minmax(0,32rem))]">
           {labExperiments.map((experiment, i) => {
             const Poster = posters[experiment.slug];
             const { tilt } = pinning(`lab:${experiment.slug}`);

@@ -92,7 +92,10 @@ export default async function ProjectsPage() {
                 from its name; turn one and its back is painted darker with its
                 years. Every arm balances what it carries.
               </p>
-              <p className="mt-3 max-w-[48ch] text-sm text-soft">
+              <p
+                data-print="hide"
+                className="mt-3 max-w-[48ch] text-sm text-soft"
+              >
                 Point at a sheet, tap one, or focus a name in the checklist, and
                 its label hangs here.
               </p>

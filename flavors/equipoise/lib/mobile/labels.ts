@@ -309,6 +309,27 @@ const inset = (box: Box, k: number): Box => {
   };
 };
 
+/**
+ * The names a crowded label may carry, cut from the project's own name,
+ * longest first and each shorter than the name: its first word with its
+ * bracketed aside ("JioSaavn API (Rust)" as "JioSaavn (Rust)"), then the
+ * first word alone ("JioSaavn"), without a trailing domain ("example.dev"
+ * as "example").
+ */
+export function shortNames(name: string): string[] {
+  const full = name.trim();
+  const aside = /\(([^)]+)\)/.exec(full)?.[1]?.trim() ?? "";
+  const plain = full.replace(/\s*\([^)]*\)\s*/g, " ").trim();
+  const word = (plain.split(/[\s/]+/)[0] ?? "").replace(/\.[a-z]{2,}$/i, "");
+  const out: string[] = [];
+  for (const cut of [aside && word ? `${word} (${aside})` : "", word]) {
+    if (cut.length >= 2 && cut.length < full.length && !out.includes(cut)) {
+      out.push(cut);
+    }
+  }
+  return out;
+}
+
 /** A label sits at most this many ems from its sheet before it needs a leader. */
 export const NEAR_EMS = 1.2;
 /** How far out, in ems, a label with a leader may go. */
@@ -345,12 +366,17 @@ export function placeTags(
   const start = { u: 0, v: 0 };
   const done = new Map<number, Tag>();
 
-  type Pass = { name: boolean; leader: boolean };
+  /** Which name a pass sets: the full one, a cut of it (`shortNames`), or none. */
+  type Pass = { name: "full" | 0 | 1 | null; leader: boolean };
   const passes: Pass[] = [
-    { name: true, leader: false },
-    { name: true, leader: true },
-    { name: false, leader: false },
-    { name: false, leader: true },
+    { name: "full", leader: false },
+    { name: "full", leader: true },
+    { name: 0, leader: false },
+    { name: 0, leader: true },
+    { name: 1, leader: false },
+    { name: 1, leader: true },
+    { name: null, leader: false },
+    { name: null, leader: true },
   ];
 
   for (const pass of passes) {
@@ -360,8 +386,12 @@ export function placeTags(
       const points = outlines[el.index];
       const leaf = mobile.leafOf[el.index] ?? -1;
       if (!own || !points || leaf < 0) continue;
-      const name = el.name.trim();
-      if (pass.name && !name) continue;
+      const full = el.name.trim();
+      const name =
+        pass.name === null || pass.name === "full"
+          ? full
+          : (shortNames(full)[pass.name] ?? "");
+      if (pass.name !== null && !name) continue;
       project(
         frame,
         rig.hole[leaf * 3] ?? 0,
@@ -370,7 +400,7 @@ export function placeTags(
         anchor
       );
       const figure = figureOf(el.index);
-      const text = pass.name ? name : null;
+      const text = pass.name !== null ? name : null;
       const chars = figure.length + (text ? text.length + 1 : 0);
       const w = (chars * ADVANCE + PAD) * emU;
       const h = LINE * emV;

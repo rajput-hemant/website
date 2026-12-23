@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Page } from "@/flavors/equipoise/components/site/page";
 import { pages } from "@/flavors/equipoise/content";
+import { cssVars } from "@/flavors/equipoise/lib/utils";
 
 export const metadata: Metadata = {
   title: "Not found",
@@ -42,6 +43,9 @@ function EmptyHook() {
   );
 }
 
+/** As many rows as seven a row needs, then as even as they go. */
+const PER_ROW = Math.ceil(pages.length / Math.ceil(pages.length / 7));
+
 export default function NotFound() {
   return (
     <Page>
@@ -59,7 +63,10 @@ export default function NotFound() {
         </p>
       </div>
       <nav aria-label="Pages" className="mx-auto mt-14 max-w-[72rem] px-gutter">
-        <ul className="eq-tags">
+        <ul
+          className="eq-tags"
+          style={cssVars({ "--per-row": String(PER_ROW) })}
+        >
           {pages.map((entry) => (
             <li key={entry.href}>
               <Link href={entry.href} className="eq-tag-link">

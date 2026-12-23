@@ -12,6 +12,7 @@ export function PushButton() {
   return (
     <button
       type="button"
+      data-print="hide"
       className="eq-push inline-flex min-h-11 items-center gap-2 label text-ink"
       onClick={() => dispatchEvent(new Event(PUSH_EVENT))}
     >

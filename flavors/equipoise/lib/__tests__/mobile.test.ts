@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { projects } from "@/content/fallback";
 
+import { collection } from "../collection";
 import { buildMobile, pivot, torque, type Mobile } from "../mobile/balance";
 import {
   mobileElements,
@@ -17,6 +18,7 @@ import {
   rodBoxes,
   segmentHitsBox,
   sheetBoxes,
+  shortNames,
   tagAnchor,
   type Tag,
 } from "../mobile/labels";
@@ -219,6 +221,29 @@ describe("frame", () => {
 });
 
 describe("labels", () => {
+  it("cut a crowded name from the name itself, longest first", () => {
+    expect(shortNames("JioSaavn API (Rust)")).toEqual([
+      "JioSaavn (Rust)",
+      "JioSaavn",
+    ]);
+    expect(shortNames("JioSaavn API")).toEqual(["JioSaavn"]);
+    expect(shortNames("example.dev")).toEqual(["example"]);
+    expect(shortNames("Lipi")).toEqual([]);
+    expect(shortNames("")).toEqual([]);
+  });
+
+  it("name every sheet of the hall, phone and wide", () => {
+    const { sources } = collection(projects);
+    for (const [aspect, em] of [
+      [FRAME_ASPECT, undefined],
+      [1.2, 0.021],
+    ]) {
+      const placed = tags(mobileModel(sources, aspect), em);
+      expect(placed).toHaveLength(sources.length);
+      for (const tag of placed) expect(tag.name).toBeTruthy();
+    }
+  });
+
   const overlap = (
     a: { left: number; top: number; right: number; bottom: number },
     b: { left: number; top: number; right: number; bottom: number }
