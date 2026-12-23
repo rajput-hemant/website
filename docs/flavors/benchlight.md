@@ -90,7 +90,7 @@ Every page is a room of the shop; none uses the shared `PageHeader` or `SectionH
 - Experience: the time clock's tape over the rack (`components/work/time-clock.tsx`, `lib/clock.ts`): every card's shift punched along one paper tape by the month, and the clock's red hand. Drag the hand along the tape, or use the range (arrows step a month), and the cards on the clock that month rise out of the rack stamped "Punched", so the overlaps a rack hides show at once; it opens on today. Then the time cards in their rack, each punched in and out with an ink stamp (red while on the clock), with time, terms and place.
 - Now: the lit "now" sign over a felt letter board of what is in hand, and a ruled day book with a red margin rule, by year, with a thumb index cut into its edge (`components/now/daybook-index.tsx`): a tab per kind of entry (with its count) keeps only that kind, and only the years that have one.
 - Ask: an order pad at the counter and a card on how it works; the letters on a spike.
-- Lab: test pieces hung on a pegboard; the paper tags tied beneath them swing as a hand brushes past (`components/lab/peg-swing.tsx`: a damped spring per tag pushed by the speed of the pass, a nudge on a tap or focus; its frame runs only while a tag moves). Each piece's page sets its stage on a test bench.
+- Lab: test pieces hung on a pegboard, cut to the pieces on it (one piece gets a board one piece wide, not the room's); the paper tags tied beneath them swing as a hand brushes past (`components/lab/peg-swing.tsx`: a damped spring per tag pushed by the speed of the pass, a nudge on a tap or focus; its frame runs only while a tag moves). Each piece's page sets its stage on a test bench.
 - 404: the wall's bare hooks with a dead `404` propped below.
 
 ## Motion and interaction
@@ -106,26 +106,34 @@ Every page is a room of the shop; none uses the shared `PageHeader` or `SectionH
 
 ## 3D
 
-- One mesh for the sign (glass, paint, electrodes and leads, told apart by a vertex attribute), one plane for the bench and paper, one additive plane for the halo: three draw calls.
+- One mesh for the sign (glass, paint, electrodes and leads, told apart by a vertex attribute) and one plane for the bench and paper: two draw calls. The halo is not a plane of its own: each of the two shaders samples the light map on the halo's plane (projected from the eye, so it lies where the old plane did) and adds it in sRGB, exactly as the additive pass blended it. Dropping that pass saved a full-screen blended fill per frame, the most a software GL pays for.
 - The glass is thin-walled: Fresnel, the paper seen through it refracted and tinted, the walls darker at the silhouette, the room's light battens and a window glint in it, and the gas column inside lit by the strike. Phosphor tubes are milky; canary glass is tinted. Paint is a satin black; electrodes are sleeved metal caps.
 - The glow reaches the paper and the bench through a light map painted once per sign (soft legend glow, soft swash glow, a tight halo mask), blurred with the 2D canvas's own filter: the cheap bloom.
 - One eye per sign (`view.ts`): the camera stays where the sign puts it and a frame of another shape only changes the lens, a uniform zoom about the centre. That is what `xMidYMid meet` does to an SVG, so one projected poster fits every breakpoint, and the paper is laid under all the frame sees (it never shows an edge).
 - The poster (`BenchDrawing`) is the same 3D centre line as the mesh (drops, electrode housings and leads included) projected through that eye, over the pattern projected the same way. It lies over the canvas with `pointer-events: none` and fades off it, so the hand-off is a cross-fade of two images that line up (checked by overlaying screenshots of both at 1440 and 390). The first sign the live bench shows is laid as the poster drew it: lit by night, not struck again.
 - Warm-up, after Ebru: the bench stays hidden (the poster stays opaque by CSS) until `compileAsync` (parallel compile where the GL has it) has finished, both textures are uploaded and one draw into a 1x1 target has run, each step a frame apart behind a WebGL2 fence. Only then does the root get `data-bn-bench` and the poster fade.
 - Idle: the world calls `settle(false)` whenever nothing moves; zero WebGL draws were counted over 3 s idle after load and after the lamp settled, by day and by night.
-- The monitor's tier step-down finishes any strike at once (`hurry`); no wall clock is read. Tier 1 uses fewer sides on the tube and a smaller paper texture.
+- The monitor is the edition's own (`frame-monitor.ts`, `bench-monitor.tsx`), not the shared `SceneMonitor`, whose defaults are left alone. A strike on a slow GL is a burst of slow frames, which the shared monitor read as a slow machine and gave up the bench to its poster on the first strike at 1440 in SwiftShader. The bench's monitor measures only frames the clock is awake for, steps the pixel ratio down in small stairs (1.75, 1.25, 1, 0.75, 0.5) after two slow one-second windows (under 24 fps), drops to tier 1 once the ratio is under 1, and falls to the poster only if, at a ratio of 0.5, it still draws under 10 fps. A wake resets its windows (not its ratio). Measured on SwiftShader at 1440 (home, three strikes, day and night): before, the bench fell to the poster during the lamp sweep or the first strike in every run; after, it stayed live through every strike, at 15 to 36 frames a second once it had stepped to 0.5.
+- The tier step-down finishes any strike at once (`hurry`); no wall clock is read. Tier 1 uses fewer sides on the tube and a smaller paper texture.
 - WebGL context loss: the session falls back to the poster (tier 0); the world does nothing while the context is lost and frees everything on detach.
-- By day the lit gas is held down (`uGain`), so a lit tube on cream paper keeps its colour rather than burning white; on a stage under 640 px the blockout is drawn toward the paper (`uPaint`), as the cards draw it.
+- By day the lit gas is held down (`uGain`) and tone-mapped hue first (`toned`: above about 0.7 a channel is compressed, keeping the ratio between channels), the paper seen through the lit glass is darkened, the core is pulled toward the gas's colour, and the halo lies on the paper round the glass rather than over it, so a lit tube on cream paper keeps its blue or its orange rather than burning white. By night the cold glass carries a faint rim and ambient (`uRim`), so a sign before it is lit reads as glass on the dark bench, not as nothing; on a stage under 640 px the blockout is drawn toward the paper (`uPaint`), as the cards draw it.
 - Paint (blockout) starts halfway down a drop, so stroke ends stay clear glass and a short stroke such as the dot of an i is not swallowed. The job is written on the pattern (live and drawn) only on a stage at least 896 px wide, where it is large enough to read.
 - Card drawings draw a back-bend as a draughtsman draws what lies behind, a light narrow line, and smaller electrodes, so a small sign reads as its letters; the bench draws the paint at full weight.
 - The mesh is rebuilt with the tier's sides when the monitor changes the tier.
-- Without WebGL, or with motion reduced, the drawn bench is the same geometry as SVG, lit or cold as the live one would be (night lit, the pointed sign lit, the switch obeyed). A day hover strikes the drawn sign with a CSS flicker when motion is on.
-- The wall is not WebGL: its signs are the drawn SVG (cold, or lit with the stylesheet's glow), so it costs no canvas and nothing runs while nothing moves.
+- Without WebGL, or with motion reduced, the drawn bench is the same geometry as SVG, lit or cold as the live one would be (night lit, the pointed sign lit, the switch obeyed), drawn in the same materials: cold glass is clear (its walls, the paper through its middle with a faint tint of the gas, a highlight), and the satin black paint is drawn in both states; lit, the halo goes under the paint, so painted glass stays black over a lit sign as it does live. A day hover strikes the drawn sign with a CSS flicker when motion is on.
+- The wall is not WebGL: its signs are the drawn SVG (cold, or lit with the stylesheet's glow), so it costs no canvas and nothing runs while nothing moves. Each tube is drawn round: a shaded far side and a lit near edge, and a contact shadow under the sign where it stands off the brick on its studs. Under the reader's torch the edge turns toward the light and the shade and drop shadow away from it, from the same two custom properties the shadow already used, so no frame runs that did not before. A second WebGL pass for nine signs was not worth its cost: the wall would need its own canvas, warm-up and monitor, on the page that is otherwise free of three.js.
 - Print: the wall prints as a plain list in three columns, each sign drawn small over its tag, the work order open beneath. Both readings of a project print as flowing blocks (the drawing floated beside the notes; a grid would move to the next sheet whole and leave its heading behind), the bench at a smaller size, the stack and the spec never split. Signs print as line drawings (no glow, no canvas), buttons as outlines, hints hidden, cards never split. The resume prints on one A4 sheet at a 13.5px root (body near 9.5pt, nothing under 8pt): the experience in a main column, skills and education beside it, the selected projects across the foot.
+
+## Gestures
+
+- The stage's switch (`stage-switch.ts`) listens for the press's end on the window while a press is down: a press let go off the stage ends there and throws nothing, and the next press is its own. The stage cancels `dragstart` and sets `user-select: none`.
+- The pull chain captures a mouse or pen press (so it ends wherever it is let go) and a lost capture lets the pull fall back unthrown; its "this click ended a drag" flag is set only by a mouse or pen drag, and a keyboard's click (detail 0) is always a pull. A finger only taps it.
+- The bend and the time clock use the shared `useDragValue` (window listeners during the drag, a native range input owns the value).
+- Footer links and the day book's year links are at least 44 px wide.
 
 ## Shared code this edition uses
 
-`lib/scene` (session, clock, store), `components/semantic/scene` (monitor, mount, loader), `useRootData`, `getSiteIdentity`, the CMS loaders and the showcase layer (`ProjectList`, `loadProjectShowcase`, `forwardTypes`), unchanged. `e2e/contract-benchlight.spec.ts` runs the shared edition contract and the edition's own tests.
+`lib/scene` (session, clock, store), `components/semantic/scene` (monitor, mount, loader), `useRootData`, `getSiteIdentity`, the CMS loaders and the showcase layer (`ProjectList`, `loadProjectShowcase`, `forwardTypes`), unchanged. `e2e/contract-benchlight.spec.ts` runs the shared edition contract and the edition's own tests; `e2e/contract-benchlight-live.spec.ts` launches Chromium on SwiftShader and checks the live bench survives a lamp sweep and three strikes at 1440, then draws nothing at rest.
 
 ## Budgets
 
@@ -146,7 +154,7 @@ Three.js loads only when the bench nears the viewport, through the shared loader
 
 | Scene budget | Target                                                              |
 | ------------ | ------------------------------------------------------------------- |
-| Draw calls   | Three (bench and paper, sign, halo)                                 |
+| Draw calls   | Two (bench and paper, sign; the halo is folded into both)           |
 | Sign mesh    | About 16k vertices and 32k triangles for the largest sign at tier 2 |
 | Textures     | Paper up to 2048 px wide (1280 at tier 1), light map 384 px wide    |
 | Idle frames  | Zero (measured: no draws over 3 s idle)                             |
@@ -169,7 +177,7 @@ The drawn bench is server-rendered SVG: the home page's nine posters, simplified
 ## Known limits
 
 - The single-line alphabet is lowercase only: a name is lowercased, its accents taken off (cafe for Café), `&` and `@` spelled out (and, at), ß as ss, dashes as the hyphen and separators as spaces; anything else (an apostrophe, an emoji, another script) is left out, and a name with nothing left falls back to its slug, then to "sign". A long word breaks before a full stop or after a hyphen.
-- The poster draws the tube with a constant stroke width; the live tube is foreshortened a few per cent toward the back of the bench, and its glass is shaded where the drawing is flat. The cross-fade covers both.
+- The poster draws the tube with a constant stroke width; the live tube is foreshortened a few per cent toward the back of the bench, and its refraction and Fresnel are approximated by flat bands. The cross-fade covers both.
 - The touch wall lights the sign in the middle band only once the page has gone idle and `WallLight` has mounted; before that every sign is cold.
 - The torch's shadow angles are measured on the first move and on resize; a layout change without a resize (fonts swapping late) leaves them a little off until then.
 - On phones the hero bench framed to a long name is short (about 110 px at 390 wide): the sign fills it, at the cost of size.
