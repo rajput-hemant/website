@@ -1,5 +1,6 @@
 import {
   abbe,
+  addressOf,
   formFor,
   formName,
   glasses,
@@ -106,5 +107,15 @@ describe("lens optics", () => {
     expect(path.elements).toEqual([]);
     expect(path.span).toBe(1);
     expect(yearsOn(path)).toBe(1);
+  });
+});
+
+describe("lens addresses", () => {
+  it("engraves a link as host and path", () => {
+    expect(addressOf("https://www.example.com/a/b/")).toBe("example.com/a/b");
+    expect(addressOf("https://lipi.example.dev")).toBe("lipi.example.dev");
+    expect(addressOf("mailto:someone@example.com")).toBeUndefined();
+    expect(addressOf("not a url")).toBeUndefined();
+    expect(addressOf(undefined)).toBeUndefined();
   });
 });

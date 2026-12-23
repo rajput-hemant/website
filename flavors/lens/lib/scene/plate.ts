@@ -95,6 +95,8 @@ export type PlateView = {
   glass: string;
   /** The optic's kind (`kindIndex`): singlet, doublet, Fresnel or meniscus. */
   kind: number;
+  /** Where the project lives (its site, its source), engraved above and below its title; none on a page's own plate. */
+  addresses?: readonly string[] | undefined;
   /** The project's spectrum, engraved on the plate for the glass to bend; none on a page's own plate. */
   lines?: readonly SpectrumLine[] | undefined;
   /** How the bench sets the title under its glass (`fitTitle`), once the bench has sized it. */

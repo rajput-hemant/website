@@ -88,6 +88,22 @@ export function SpectrumFigure({
           ))}
         </ul>
       </div>
+      {/* On a phone the names cannot hang from their lines, so a key
+          follows the strip instead: violet to red, as the lines run. */}
+      <ol aria-hidden className="spectrum-key">
+        {[...lines]
+          .sort((a, b) => a.at - b.at)
+          .map((line) => (
+            <li key={line.name}>
+              <span
+                className="spectrum-swatch"
+                style={{ background: line.color }}
+              />
+              <span className="min-w-0 truncate">{line.name}</span>
+              <span className="figure text-faint">{line.nm} nm</span>
+            </li>
+          ))}
+      </ol>
       <figcaption className="mt-3 micro">
         <span className="text-ink">Spectrum</span> · one line per tool in its
         stack ({lines.length}), where the name falls between 400 and 680 nm; the

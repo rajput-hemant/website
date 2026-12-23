@@ -39,6 +39,7 @@ export function Plate({
       <PlateMatter
         key={`${view.id}-matter`}
         lines={view.lines}
+        addresses={view.addresses}
         stretch={view.fit?.stretch ?? 1}
         photographed
       />
@@ -61,17 +62,23 @@ export function Plate({
       </div>
       {/* The title sits on the bench's centre, where the glass is centred. */}
       <div />
-      <div className="absolute inset-0 flex items-center justify-center">
+      <div className="plate-centre absolute inset-0 flex items-center justify-center">
         <PlateTitle key={`${view.id}-title`} view={view} photographed />
       </div>
-      <div className="grid grid-cols-2 items-end gap-4">
-        <span key={`${view.id}-left`} data-plate-text className="micro">
+      {/* The foot is one line: the readout on the right keeps its width,
+          the glass on the left takes the rest. */}
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-4">
+        <span
+          key={`${view.id}-left`}
+          data-plate-text
+          className="truncate micro"
+        >
           {view.left}
         </span>
         <span
           key={`${view.id}-right`}
           data-plate-text
-          className="text-right micro"
+          className="text-right micro whitespace-nowrap"
         >
           {view.right}
         </span>

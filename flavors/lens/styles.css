@@ -239,6 +239,50 @@
     container-type: size;
     position: relative;
     isolation: isolate;
+    /* A finger slides the glass sideways; an upright swipe scrolls. */
+    touch-action: pan-y;
+  }
+
+  /*
+   * The glass in hand (glass-grip.tsx): --dx and --dy are how far it has
+   * been carried, --rest-y where a bench sets its home off centre. The
+   * grip only holds keyboard focus; the bench takes the pointer.
+   */
+  .bench[data-over-glass] {
+    cursor: grab;
+  }
+
+  .bench[data-held] {
+    cursor: grabbing;
+    user-select: none;
+  }
+
+  .glass-grip {
+    position: absolute;
+    z-index: 5;
+    left: 50%;
+    top: 50%;
+    width: calc(64cqmin * var(--grip-stretch, 1));
+    height: 64cqmin;
+    translate: calc(-50% + var(--dx, 0px))
+      calc(-50% + var(--rest-y, 0px) + var(--dy, 0px));
+    border-radius: 50%;
+    pointer-events: none;
+  }
+
+  .glass-grip:focus-visible {
+    outline-offset: 8px;
+  }
+
+  /* The plate's centre pieces follow the glass's home. */
+  .plate > .plate-matter {
+    translate: -50% calc(-50% + var(--rest-y, 0px));
+  }
+
+  .plate > .plate-axis,
+  .plate > .plate-scale,
+  .plate > .plate-centre {
+    translate: 0 var(--rest-y, 0px);
   }
 
   .plate {
@@ -367,6 +411,34 @@
     background: var(--color-line-strong);
   }
 
+  /* Where the work lives, engraved above and below the title. */
+  .plate-address {
+    position: absolute;
+    left: 50%;
+    translate: -50% -50%;
+    white-space: nowrap;
+    font-family: var(--font-mono);
+    font-size: clamp(0.5625rem, 2.3cqmin, 0.75rem);
+    letter-spacing: 0.04em;
+    line-height: 1;
+    color: var(--color-soft);
+  }
+
+  .plate-address[data-at="top"] {
+    top: 27%;
+  }
+
+  .plate-address[data-at="bottom"] {
+    top: 73%;
+  }
+
+  /* A phone's bench is too small to engrave a whole address legibly. */
+  @container (width < 36rem) {
+    .plate-address {
+      display: none;
+    }
+  }
+
   .plate-emission {
     position: absolute;
     translate: -50% 0;
@@ -416,8 +488,36 @@
     height: 6.5rem;
   }
 
+  .spectrum-key {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.375rem 1.25rem;
+    margin-top: 0.75rem;
+    font-size: 0.8125rem;
+  }
+
+  .spectrum-key > li {
+    display: grid;
+    grid-template-columns: 0.75rem minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .spectrum-swatch {
+    width: 3px;
+    height: 0.875rem;
+    justify-self: center;
+    border-radius: 1px;
+  }
+
   @media (width < 40rem) {
     .spectrum-names {
+      display: none;
+    }
+  }
+
+  @media (width >= 40rem) {
+    .spectrum-key {
       display: none;
     }
   }
@@ -444,6 +544,26 @@
   .poster-view {
     position: absolute;
     inset: 0;
+  }
+
+  .poster-glass {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    translate: var(--dx, 0px) calc(var(--rest-y, 0px) + var(--dy, 0px));
+  }
+
+  /* Through the carried glass the plate stays put: the magnified copy
+     moves back by the glass's own magnification. */
+  .poster-glass .loupe-copy {
+    translate: calc(-50% - var(--dx, 0px) * 1.24)
+      calc(-50% - var(--dy, 0px) * 1.24);
+  }
+
+  /* Let go, the drawn glass settles home (with motion on; off, it cuts). */
+  [data-motion="on"] .bench:not([data-held]) .poster-glass,
+  [data-motion="on"] .bench:not([data-held]) .poster-glass .loupe-copy {
+    transition: translate 520ms var(--ease-out);
   }
 
   [data-motion="on"] .poster-view[data-swapped] {

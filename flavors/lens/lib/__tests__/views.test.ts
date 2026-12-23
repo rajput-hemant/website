@@ -34,6 +34,24 @@ describe("lens plate views", () => {
     expect(parseForm(view.form)).toEqual(parseForm(view.form));
   });
 
+  it("engraves where the work lives, as the project gives it", () => {
+    const [plate] = platesOf([
+      {
+        ...project,
+        live: "https://atlas.example.com/",
+        github: "https://github.com/someone/atlas",
+      },
+    ]);
+    if (!plate) throw new Error("no plate");
+    expect(projectView(plate, 1).addresses).toEqual([
+      "atlas.example.com",
+      "github.com/someone/atlas",
+    ]);
+    const [bare] = platesOf([project]);
+    if (!bare) throw new Error("no plate");
+    expect(projectView(bare, 1).addresses).toEqual([]);
+  });
+
   it("leaves an undated project's year off its plate", () => {
     const [plate] = platesOf([{ ...project, year: null }]);
     if (!plate) throw new Error("no plate");

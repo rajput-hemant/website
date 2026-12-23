@@ -325,6 +325,17 @@
       max-height: none;
     }
 
+    /* The glass's home rises off the bench's middle just far enough for
+       its lower edge, fringe and caustic to clear the slide tray (whose
+       top is about 15.25rem up from the foot), never past the plate's top. */
+    .home-bench .bench {
+      --rest-y: clamp(
+        calc(-50cqh + 33cqmin + 1rem),
+        calc(50cqh - 33cqmin - 15.75rem),
+        0px
+      );
+    }
+
     .home-caption {
       position: relative;
       z-index: 11;
@@ -343,6 +354,13 @@
       padding: 0.2rem 0.5rem;
       border-radius: 3px;
       background: color-mix(in srgb, var(--color-ground) 88%, transparent);
+    }
+
+    /* On a short screen the slides shrink, so the tray stays under the glass's foot. */
+    @media (height < 50rem) {
+      .home-tray .slide {
+        width: 7.25rem;
+      }
     }
 
     .home-tray {

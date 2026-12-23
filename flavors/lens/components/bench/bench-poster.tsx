@@ -6,8 +6,18 @@ import type { SceneRoute } from "@/flavors/lens/lib/scene/pose";
 
 import { clearHovered, setHovered, useSceneStore } from "@/lib/scene/store";
 
-/** The drawing of a hovered plate, loaded the first time one is wanted. */
-const PosterView = React.lazy(() => import("./poster-view"));
+import type { PosterView } from "./poster-view";
+
+type DrawPlate = typeof PosterView;
+
+/** The drawing of a hovered plate, fetched the first time one is wanted. */
+let drawn: DrawPlate | null = null;
+let loading: Promise<DrawPlate> | null = null;
+const loadDrawing = () =>
+  (loading ??= import("./poster-view").then((mod) => {
+    drawn = mod.PosterView;
+    return drawn;
+  }));
 
 const itemOf = (target: EventTarget | null) =>
   target instanceof Element
@@ -21,14 +31,30 @@ const itemOf = (target: EventTarget | null) =>
  * motion or 3D off, a stepped-down or a lost scene). Setting the same id
  * twice changes nothing, so the two never fight.
  */
-function useHoverSource(enabled: boolean, onHover: () => void) {
+function useHoverSource(enabled: boolean, onHover: (draw: DrawPlate) => void) {
   React.useEffect(() => {
     if (!enabled) return;
+    let live = true;
+    /** The item pointed at while the drawing was still on its way. */
+    let waiting: string | null = null;
     const over = (e: Event) => {
       const id = itemOf(e.target)?.dataset.sceneItem;
       if (!id) return;
-      setHovered(id);
-      onHover();
+      // The plate and the drawn glass swap together: until the drawing
+      // has arrived, neither does, so the loupe never shows the old name
+      // over the new plate.
+      if (drawn) {
+        setHovered(id);
+        onHover(drawn);
+        return;
+      }
+      waiting = id;
+      void loadDrawing().then((draw) => {
+        if (!live || waiting !== id) return;
+        waiting = null;
+        setHovered(id);
+        onHover(draw);
+      });
     };
     const out = (e: PointerEvent | FocusEvent) => {
       const el = itemOf(e.target);
@@ -37,6 +63,7 @@ function useHoverSource(enabled: boolean, onHover: () => void) {
       if (e.relatedTarget instanceof Node && el.contains(e.relatedTarget)) {
         return;
       }
+      if (waiting === id) waiting = null;
       clearHovered(id);
     };
     document.addEventListener("pointerover", over);
@@ -44,8 +71,9 @@ function useHoverSource(enabled: boolean, onHover: () => void) {
     document.addEventListener("pointerout", out);
     document.addEventListener("focusout", out);
     // Fetch the drawing while the page is idle, so the first swap is ready.
-    const warm = window.setTimeout(() => void import("./poster-view"), 1500);
+    const warm = window.setTimeout(() => void loadDrawing(), 1500);
     return () => {
+      live = false;
       window.clearTimeout(warm);
       document.removeEventListener("pointerover", over);
       document.removeEventListener("focusin", over);
@@ -74,11 +102,16 @@ export function BenchPoster({
   children: React.ReactNode;
 }) {
   // The first plate is painted as served; only a swap after that fades in.
-  const [swapped, setSwapped] = React.useState(false);
-  const markSwapped = React.useCallback(() => setSwapped(true), []);
+  const [Draw, setDraw] = React.useState<DrawPlate | null>(null);
+  const markSwapped = React.useCallback(
+    (draw: DrawPlate) => setDraw(() => draw),
+    []
+  );
   useHoverSource(plates.length > 0, markSwapped);
   const hovered = useSceneStore((s) => s.hovered);
-  const view = plates.find((plate) => plate.id === hovered) ?? base;
+  // A plate hovered from the live scene before the drawing is here keeps
+  // the served one (the poster is under the glass then, unseen).
+  const view = (Draw && plates.find((plate) => plate.id === hovered)) || base;
   return (
     <div
       data-scene-poster
@@ -86,12 +119,10 @@ export function BenchPoster({
       aria-hidden
       className="absolute inset-0 transition-opacity duration-(--duration-ui)"
     >
-      {view.id === base.id && !swapped ? (
+      {Draw === null ? (
         children
       ) : (
-        <React.Suspense fallback={children}>
-          <PosterView key={view.id} route={route} view={view} swapped />
-        </React.Suspense>
+        <Draw key={view.id} route={route} view={view} swapped />
       )}
     </div>
   );

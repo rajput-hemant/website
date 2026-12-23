@@ -39,34 +39,41 @@ export function PosterView({
       style={cssVars({ "--stretch": String(stretch) })}
       {...(swapped ? { "data-swapped": "" } : {})}
     >
-      <div
-        className="loupe"
-        style={{
-          clipPath: clipPolygon(form, pose, stretch),
-          ...cssVars({
-            "--glass-w": `${glass * stretch}cqmin`,
-            "--glass-h": `${glass}cqmin`,
-          }),
-        }}
-      >
-        <div className="loupe-copy">
-          <PlateMatter lines={view.lines} stretch={stretch} />
-          <span className="plate-axis" />
-          <PlateTitle view={view} />
+      {/* The glass and its caustic travel together when it is picked up. */}
+      <div className="poster-glass">
+        <div
+          className="loupe"
+          style={{
+            clipPath: clipPolygon(form, pose, stretch),
+            ...cssVars({
+              "--glass-w": `${glass * stretch}cqmin`,
+              "--glass-h": `${glass}cqmin`,
+            }),
+          }}
+        >
+          <div className="loupe-copy">
+            <PlateMatter
+              lines={view.lines}
+              addresses={view.addresses}
+              stretch={stretch}
+            />
+            <span className="plate-axis" />
+            <PlateTitle view={view} />
+          </div>
         </div>
+        <span className="poster-caustic" />
+        <LensDrawing
+          form={form}
+          pose={pose}
+          stretch={stretch}
+          kind={kindAt(view.kind)}
+          style={cssVars({
+            "--glass-w": `${glass * stretch * 1.02}cqmin`,
+            "--glass-h": `${glass * 1.02}cqmin`,
+          })}
+          className="absolute top-1/2 left-1/2 h-(--glass-h) w-(--glass-w) -translate-1/2 overflow-visible"
+        />
       </div>
-      <span className="poster-caustic" />
-      <LensDrawing
-        form={form}
-        pose={pose}
-        stretch={stretch}
-        kind={kindAt(view.kind)}
-        style={cssVars({
-          "--glass-w": `${glass * stretch * 1.02}cqmin`,
-          "--glass-h": `${glass * 1.02}cqmin`,
-        })}
-        className="absolute top-1/2 left-1/2 h-(--glass-h) w-(--glass-w) -translate-1/2 overflow-visible"
-      />
     </div>
   );
 }

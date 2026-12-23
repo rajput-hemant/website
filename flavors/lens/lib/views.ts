@@ -1,6 +1,6 @@
 import {
+  addressOf,
   formFor,
-  formName,
   glasses,
   glassReadout,
   indexForm,
@@ -29,7 +29,8 @@ export function projectView(plate: Plate, total: number): PlateView {
     kicker: `Plate ${pad2(plate.n)} / ${pad2(total)}`,
     readout: glassReadout(plate.glass),
     title: plate.title,
-    left: `${plate.glass.name} · ${kindNames[plate.kind]}, ${formName(plate.form).toLowerCase()}`,
+    // The cut is in the readouts under the bench; the foot keeps to one line.
+    left: `${plate.glass.name} · ${kindNames[plate.kind]}`,
     right: [plate.year, projectStatusLabels[plate.status]]
       .filter((part) => part !== null)
       .join(" · "),
@@ -37,6 +38,9 @@ export function projectView(plate: Plate, total: number): PlateView {
     glass: encodeGlass(plate.glass),
     kind: kindIndex[plate.kind],
     lines: spectrumLines(plate.stack),
+    addresses: [addressOf(plate.live), addressOf(plate.github)].filter(
+      (address): address is string => address !== undefined
+    ),
   };
 }
 

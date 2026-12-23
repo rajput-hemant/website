@@ -52,6 +52,8 @@ export function createPlateTexture() {
     // in a box wider than it, so its element never moves when it changes.
     range.selectNodeContents(el);
     const box = range.getBoundingClientRect();
+    // Not set on this bench (hidden by its width, say): nothing to draw.
+    if (box.width < 1 || box.height < 1) return;
     const metrics = g.measureText(content);
     const ascent = metrics.fontBoundingBoxAscent;
     const descent = metrics.fontBoundingBoxDescent;

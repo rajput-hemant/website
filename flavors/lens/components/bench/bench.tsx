@@ -4,6 +4,7 @@ import type { SceneRoute } from "@/flavors/lens/lib/scene/pose";
 import { cn } from "@/flavors/lens/lib/utils";
 
 import { BenchPoster } from "./bench-poster";
+import { GlassGrip } from "./glass-grip";
 import { Plate, type PlateView } from "./plate";
 import { PosterView } from "./poster-view";
 import { SceneGate } from "./scene-gate";
@@ -53,6 +54,7 @@ export function Bench({
         <PosterView route={route} view={base} />
       </BenchPoster>
       <SceneGate route={route} />
+      <GlassGrip />
     </div>
   );
 }

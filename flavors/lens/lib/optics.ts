@@ -183,6 +183,9 @@ export type Plate = {
   kind: OpticKind;
   /** The project's stack, as listed: its spectrum's lines (`spectrumLines`). */
   stack: readonly string[];
+  /** Where the work lives, as the project gives it: its live site and its source. */
+  live?: string | undefined;
+  github?: string | undefined;
 };
 
 /** Every project as a numbered plate, in the order given. */
@@ -198,6 +201,8 @@ export function platesOf(projects: readonly Project[]): Plate[] {
     form: formFor(project.slug),
     kind: kindFor(project),
     stack: project.stack,
+    live: project.live,
+    github: project.github,
   }));
 }
 
@@ -278,4 +283,22 @@ export function prescription(
 /** How long the path is, in whole years, at least one. */
 export function yearsOn(p: Prescription): number {
   return Math.max(1, Math.round(p.span / 12));
+}
+
+/**
+ * A link as it is engraved on a plate: host and path, no scheme, no
+ * `www.`, no trailing slash (`https://github.com/a/b/` → `github.com/a/b`).
+ * Undefined when the link is not an http(s) URL.
+ */
+export function addressOf(href: string | undefined): string | undefined {
+  if (!href) return undefined;
+  try {
+    const url = new URL(href);
+    if (url.protocol !== "https:" && url.protocol !== "http:") return undefined;
+    const host = url.hostname.replace(/^www\./, "");
+    const path = url.pathname.replace(/\/+$/, "");
+    return `${host}${path}`;
+  } catch {
+    return undefined;
+  }
 }

@@ -7,6 +7,7 @@ import {
   writeForm,
   type Grid,
 } from "@/flavors/lens/lib/scene/form-geometry";
+import { hold, onHold } from "@/flavors/lens/lib/scene/hold";
 import {
   parseForm,
   parseGlass,
@@ -74,6 +75,14 @@ const GRIDS = {
 } satisfies Record<1 | 2, Grid>;
 
 const AXES: readonly (keyof Pose)[] = ["yaw", "pitch", "roll"];
+
+/** How fast the glass follows a hand holding it, and how it settles home after. */
+const HELD_RATE = 0.4;
+const HOME_RATE = 0.1;
+
+/** Eases `value` toward `target`, landing on it within a tenth of a pixel. */
+const glide = (value: number, target: number, rate: number, dt: number) =>
+  Math.abs(target - value) < 0.1 ? target : approach(value, target, rate, dt);
 
 const easeInOut = (t: number) =>
   t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
@@ -223,12 +232,24 @@ function createWorld(tier: 1 | 2) {
       glass.uniforms.uText.value.set(2, 2, -2, -2);
     }
     const rect = host.getBoundingClientRect();
+    // The glass's home is the middle of the matter under it, which a bench
+    // may set off its centre (the home page lifts it clear of the tray).
+    const field = plateEl?.querySelector<HTMLElement>(".plate-matter");
+    const f = field?.getBoundingClientRect();
+    homeX = f ? f.left + f.width / 2 - (rect.left + rect.width / 2) : 0;
+    homeY = f ? f.top + f.height / 2 - (rect.top + rect.height / 2) : 0;
     glass.uniforms.uTextFade.value.set(
       TEXT_FADE / Math.max(1, rect.width),
       TEXT_FADE / Math.max(1, rect.height)
     );
     kick();
   }
+
+  /* Where the glass sits on the bench, in CSS px from its centre: its home, plus a hand's drag. */
+  let homeX = 0;
+  let homeY = 0;
+  const at = { x: 0, y: 0 };
+  let placed = false;
 
   /* The glass's sideways stretch: a long title gets a bar of glass. */
   let stretch = 1;
@@ -288,6 +309,25 @@ function createWorld(tier: 1 | 2) {
     busy = busy || lean.x !== px || lean.y !== py;
     pivot.rotation.set(now.pitch, now.yaw, now.roll);
 
+    // Carried by hand, or settling home: CSS px to glass radii, the glass
+    // spanning GLASS_SHARE of the bench's shorter side.
+    const goalX = homeX + hold.x;
+    const goalY = homeY + hold.y;
+    const rate = hold.held ? HELD_RATE : HOME_RATE;
+    const glideOn = moving && placed;
+    at.x = glideOn ? glide(at.x, goalX, rate, dt) : goalX;
+    at.y = glideOn ? glide(at.y, goalY, rate, dt) : goalY;
+    placed = true;
+    busy = busy || at.x !== goalX || at.y !== goalY;
+    const unit = (GLASS_SHARE * Math.min(width, height)) / 2;
+    root.position.set(at.x / unit, -at.y / unit, 0);
+    // Carried a fifth of its radius or more, the title bends like the rest.
+    const carried = Math.hypot(at.x - homeX, at.y - homeY) / unit;
+    glass.uniforms.uCarry.value = Math.min(
+      1,
+      Math.max(0, (carried - 0.04) / 0.16)
+    );
+
     const aspect = width / Math.max(1, height);
     const distance =
       cameraDistance(GLASS_SHARE, GLASS_FOV) / Math.min(1, aspect);
@@ -322,10 +362,12 @@ function createWorld(tier: 1 | 2) {
     void fonts.ready.then(() => {
       if (live) markDirty();
     });
+    const offHold = onHold(kick);
     colours();
     markDirty();
     return () => {
       live = false;
+      offHold();
       offTheme();
       offStore();
       fonts.removeEventListener("loadingdone", markDirty);

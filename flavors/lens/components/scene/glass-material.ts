@@ -68,6 +68,9 @@ uniform vec4 uText;
 uniform vec2 uTextFade;
 /* The optic's kind: 0 singlet, 1 doublet, 2 Fresnel, 3 meniscus. */
 uniform float uKind;
+/* 0 at the glass's home, 1 once a hand has carried it off: the title is
+   then matter like the rest, and bends at the rim with it. */
+uniform float uCarry;
 varying vec3 vNormal;
 varying vec3 vView;
 varying vec4 vClip;
@@ -87,7 +90,7 @@ float gOpen;
 vec3 lens(vec2 uv) {
   vec2 o = max(uText.xy - uv, uv - uText.zw);
   float on = 1.0 - step(0.0, max(o.x, o.y));
-  return mix(plate(uv), uGround, on * gOpen);
+  return mix(plate(uv), uGround, on * gOpen * (1.0 - uCarry));
 }
 
 vec2 bend(vec3 v, vec3 n, float ior) {
@@ -121,7 +124,7 @@ void main() {
   vec2 even = centre + (uv - centre) / uMag;
   vec2 out2 = max(uText.xy - even, even - uText.zw);
   vec2 past = max(out2, vec2(0.0)) / max(uTextFade, vec2(1e-4));
-  float clear = 1.0 - smoothstep(0.0, 1.0, length(past));
+  float clear = (1.0 - smoothstep(0.0, 1.0, length(past))) * (1.0 - uCarry);
   float face = max(smoothstep(0.3, 0.78, facing), clear);
   float edge = 1.0 - face;
   uv = centre + (uv - centre) / mix(1.0, uMag, face);
@@ -218,6 +221,7 @@ export type GlassUniforms = {
   uText: { value: Vector4 };
   uTextFade: { value: Vector2 };
   uKind: { value: number };
+  uCarry: { value: number };
 };
 
 export function createGlassMaterial(spectral: boolean) {
@@ -237,6 +241,7 @@ export function createGlassMaterial(spectral: boolean) {
     uText: { value: new Vector4(2, 2, -2, -2) },
     uTextFade: { value: new Vector2(0.02, 0.03) },
     uKind: { value: 0 },
+    uCarry: { value: 0 },
   };
   const material = new ShaderMaterial({
     uniforms,

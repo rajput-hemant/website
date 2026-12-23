@@ -1,3 +1,4 @@
+import * as React from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -94,8 +95,18 @@ export default async function ProjectPage({
             </span>{" "}
             · {projectStatusLabels[project.status]}
           </p>
-          <h1 className="mt-4 -ml-[0.05em] text-display [overflow-wrap:anywhere]">
-            {project.name}
+          {/* A name like a domain may break after its dots, never mid-word. */}
+          <h1 className="mt-4 -ml-[0.05em] text-display [overflow-wrap:break-word] hyphens-none">
+            {project.name.split(".").map((part, i) => (
+              <React.Fragment key={`${i}-${part}`}>
+                {i > 0 ? (
+                  <>
+                    .<wbr />
+                  </>
+                ) : null}
+                {part}
+              </React.Fragment>
+            ))}
           </h1>
           <p className="mt-5 max-w-[46ch] text-lead text-soft">
             {project.tagline}

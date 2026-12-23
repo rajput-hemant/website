@@ -19,6 +19,10 @@ const withAlpha = (color: string, alpha: number) =>
  * is what makes the glass read as glass. In the dark field a faint light
  * table glows under it.
  *
+ * Above and below the title it engraves where the work lives, its site
+ * and its source, as the project gives them: the plate's only words that
+ * are the work's own, set small for the glass to bring up.
+ *
  * `photographed` marks the pieces the scene draws into its picture of the
  * plate (`plate-texture.ts`); the poster's loupe sets the same matter
  * unmarked. The field is sized to the glass (`stretch` wide), so it sits
@@ -26,10 +30,12 @@ const withAlpha = (color: string, alpha: number) =>
  */
 export function PlateMatter({
   lines = [],
+  addresses = [],
   stretch = 1,
   photographed = false,
 }: {
   lines?: readonly SpectrumLine[] | undefined;
+  addresses?: readonly string[] | undefined;
   stretch?: number;
   photographed?: boolean;
 }) {
@@ -71,6 +77,16 @@ export function PlateMatter({
           />
         );
       })}
+      {addresses.slice(0, 2).map((address, i) => (
+        <span
+          key={address}
+          className="plate-address"
+          data-at={i === 0 ? "top" : "bottom"}
+          {...mark("data-plate-text")}
+        >
+          {address}
+        </span>
+      ))}
     </span>
   );
 }

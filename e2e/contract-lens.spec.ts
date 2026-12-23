@@ -458,6 +458,7 @@ test.describe("lens showcase", () => {
 
   test("a project shows its spectrum, one line per tool in its stack", async ({
     page,
+    isMobile,
   }) => {
     await gotoSettled(page, "/projects/infinitunes");
     const figure = page.locator("figure", { hasText: "one line per tool" });
@@ -467,7 +468,108 @@ test.describe("lens showcase", () => {
     await expect(page.locator("[data-lens-plate] .plate-emission")).toHaveCount(
       8
     );
+    // A phone keys the names under the strip; a wide screen hangs them.
+    const key = figure.locator(".spectrum-key li");
+    if (isMobile) await expect(key).toHaveCount(8);
+    else await expect(figure.locator(".spectrum-key")).toBeHidden();
     await gotoSettled(page, "/projects");
     await expect(page.locator(".rack-spectrum")).toHaveCount(9);
+  });
+
+  test("the glass can be picked up and slid over the plate, then goes home", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "a pointer and keyboard path");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await gotoSettled(page, "/projects/lipi");
+    const bench = page.locator(".bench");
+    await bench.scrollIntoViewIfNeeded();
+    // The plate engraves where the work lives.
+    await expect(
+      page.locator("[data-lens-plate] .plate-address").first()
+    ).toBeVisible();
+    const field = await page
+      .locator("[data-lens-plate] .plate-matter")
+      .boundingBox();
+    if (!field) throw new Error("no field");
+    const cx = field.x + field.width / 2;
+    const cy = field.y + field.height / 2;
+    const offset = () =>
+      bench.evaluate((el) => [
+        el.style.getPropertyValue("--dx"),
+        "held" in el.dataset,
+      ]);
+    for (const round of [0, 1]) {
+      await page.mouse.move(cx, cy);
+      await page.mouse.down();
+      await page.mouse.move(cx + 120 + round * 20, cy, { steps: 6 });
+      expect(await offset()).toEqual([`${120 + round * 20}.0px`, true]);
+      await page.mouse.up();
+      expect(await offset()).toEqual(["0.0px", false]);
+    }
+    // A release lost off the window ends the press: hover moves nothing.
+    await page.mouse.move(cx, cy);
+    await page.mouse.down();
+    await page.mouse.move(cx + 40, cy, { steps: 3 });
+    await page.evaluate(() =>
+      window.dispatchEvent(
+        new PointerEvent("pointermove", {
+          pointerId: 1,
+          pointerType: "mouse",
+          isPrimary: true,
+          buttons: 0,
+        })
+      )
+    );
+    expect(await offset()).toEqual(["0.0px", false]);
+    await page.mouse.move(cx + 120, cy, { steps: 3 });
+    expect(await offset()).toEqual(["0.0px", false]);
+    await page.mouse.up();
+    // A press off the glass is not a grab.
+    await page.mouse.move(field.x - 40, field.y + 10);
+    await page.mouse.down();
+    await page.mouse.move(field.x + 80, field.y + 10, { steps: 3 });
+    expect((await offset())[1]).toBe(false);
+    await page.mouse.up();
+    // The keyboard: arrows slide it, Escape sets it home.
+    const grip = page.getByRole("button", { name: /The glass/ });
+    await grip.focus();
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("ArrowRight");
+    expect(Number.parseFloat(String((await offset())[0]))).toBeGreaterThan(0);
+    await page.keyboard.press("Escape");
+    expect((await offset())[0]).toBe("0.0px");
+    await page.keyboard.press("ArrowLeft");
+    await grip.blur();
+    expect(await offset()).toEqual(["0.0px", false]);
+  });
+
+  test("the first slide pointed at swaps the plate and the drawn glass together", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "a pointer path");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/");
+    const slide = page.locator(".tray .slide").nth(1);
+    const id = (await slide.getAttribute("data-scene-item")) ?? "";
+    await slide.hover();
+    const pair = () =>
+      page.evaluate(() => [
+        document.querySelector<HTMLElement>("[data-lens-plate]")?.dataset
+          .plateId,
+        document.querySelector<HTMLElement>("[data-scene-poster]")?.dataset
+          .posterPlate,
+      ]);
+    for (let i = 0; i < 10; i++) {
+      const [plate, poster] = await pair();
+      expect(plate).toBe(poster);
+      await page.waitForTimeout(30);
+    }
+    await expect(page.locator("[data-lens-plate]")).toHaveAttribute(
+      "data-plate-id",
+      id
+    );
   });
 });
