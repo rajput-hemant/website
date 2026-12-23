@@ -17,6 +17,7 @@ import {
   plateOf,
   type Cloud,
 } from "@/flavors/nephele/lib/atlas/cloud";
+import { ascentZoom } from "@/flavors/nephele/lib/atlas/frame";
 import { collection, yearSpan } from "@/flavors/nephele/lib/collection";
 import { cssVars } from "@/flavors/nephele/lib/utils";
 
@@ -122,6 +123,9 @@ export default async function ProjectsPage() {
         data-ascent
         data-order={climb.map((cloud) => cloud.index).join(",")}
         data-levels={levels.map((l) => l.toFixed(3)).join(",")}
+        data-zooms={climb
+          .map((cloud) => ascentZoom(cloud).toFixed(3))
+          .join(",")}
         className="nf-ascent"
       >
         <header className="nf-ascent-intro">

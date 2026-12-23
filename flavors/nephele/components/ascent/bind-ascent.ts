@@ -38,6 +38,7 @@ export function bindAscent(section: HTMLElement): () => void {
   const items = [...section.querySelectorAll<HTMLElement>("li[data-project]")];
   const order = numbers(section.dataset.order);
   const levels = numbers(section.dataset.levels);
+  const zooms = numbers(section.dataset.zooms);
   const n = Math.min(items.length, order.length, levels.length);
   if (!column || n === 0) return () => {};
   const readout = column.querySelector<HTMLElement>("[data-ascent-reading]");
@@ -66,6 +67,8 @@ export function bindAscent(section: HTMLElement): () => void {
     if (ringBefore) ringBefore.removeAttribute("data-current");
     for (const el of marked) el.removeAttribute("data-hover");
     band = next;
+    // The tape takes on the scale the cloud in hand is drawn at.
+    column.style.setProperty("--nf-zoom", (zooms[band] ?? 1).toFixed(3));
     const cloud = order[band] ?? -1;
     items[band]?.setAttribute("data-current", "");
     rings.get(cloud)?.setAttribute("data-current", "");

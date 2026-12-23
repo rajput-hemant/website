@@ -9,6 +9,7 @@ import {
   type CloudSource,
 } from "@/flavors/nephele/lib/atlas/cloud";
 import {
+  ascentZoom,
   axisFor,
   frameWidth,
   labelsFor,
@@ -45,7 +46,10 @@ const narrowOf = (shape: StageShape): Shape =>
 const mark = (cloud: Cloud, focus: number) => ({
   "data-scene-item": cloudItem(cloud.index),
   "data-focus": cloud.index === focus ? "" : undefined,
-  style: cssVars({ "--lvl": levelOf(cloud).toFixed(3) }),
+  style: cssVars({
+    "--lvl": levelOf(cloud).toFixed(3),
+    "--zoom": ascentZoom(cloud).toFixed(3),
+  }),
 });
 
 /** Every cloud on the page in one frame; only the page's own (or the pointed-at) shows. */

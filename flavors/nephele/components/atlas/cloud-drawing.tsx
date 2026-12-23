@@ -132,6 +132,13 @@ export function CloudShape({
   const clip = `${id}-base`;
   const shade = `${id}-shade`;
   const lit = `${id}-lit`;
+  const lee = `${id}-lee`;
+  const foot = `${id}-foot`;
+  // A storm is drawn large enough to model as a whole: its lee flank turned
+  // from the sun in shadow, and its flat base rain-dark under it.
+  const modelled = cloud.genus === "cumulonimbus";
+  const leftU = r1(toU(fit, cloud.box.x0));
+  const rightU = r1(toU(fit, cloud.box.x1));
   const baseV = r1(toV(fit, cloud.box.y0));
   const topV = r1(toV(fit, cloud.box.y1));
   const cut = r1(toV(fit, cloud.base));
@@ -171,6 +178,34 @@ export function CloudShape({
         <stop offset="0.62" className="nf-stop-litlow" />
         <stop offset="1" className="nf-stop-litlow nf-stop-fade" />
       </linearGradient>
+      {modelled ? (
+        <>
+          <linearGradient
+            id={lee}
+            gradientUnits="userSpaceOnUse"
+            x1={u >= 0 ? rightU : leftU}
+            x2={u >= 0 ? leftU : rightU}
+            y1="0"
+            y2="0"
+          >
+            <stop offset="0" className="nf-stop-lee nf-stop-clear" />
+            <stop offset="0.16" className="nf-stop-lee nf-stop-clear" />
+            <stop offset="0.5" className="nf-stop-lee" />
+            <stop offset="1" className="nf-stop-lee" />
+          </linearGradient>
+          <linearGradient
+            id={foot}
+            gradientUnits="userSpaceOnUse"
+            x1="0"
+            x2="0"
+            y1={r1(cut - (cut - topV) * 0.3)}
+            y2={cut}
+          >
+            <stop offset="0" className="nf-stop-foot nf-stop-clear" />
+            <stop offset="1" className="nf-stop-foot" />
+          </linearGradient>
+        </>
+      ) : null}
       {flat ? (
         <clipPath id={clip}>
           <rect x="0" y="0" width={fit.w} height={cut} />
@@ -199,6 +234,20 @@ export function CloudShape({
               />
             ))}
           </g>
+          {modelled ? (
+            <>
+              <g className="nf-c-lee" fill={`url(#${lee})`}>
+                {heaped.map((m) => (
+                  <Ellipse key={m.key} m={m} dx={0} dy={0} sx={1} sy={1} />
+                ))}
+              </g>
+              <g className="nf-c-foot" fill={`url(#${foot})`}>
+                {heaped.map((m) => (
+                  <Ellipse key={m.key} m={m} dx={0} dy={0} sx={1} sy={1} />
+                ))}
+              </g>
+            </>
+          ) : null}
           {wisp ? null : (
             <g className="nf-c-round" fill={`url(#${ROUND})`}>
               {heaped.map((m) => (

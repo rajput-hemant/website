@@ -92,9 +92,9 @@ export function bakeVolume(
   const dx = gx / most;
   const dy = gy / most;
   const dz = gz / most;
-  // A storm is lit through its depth as the plate draws it: its anvil
-  // shades the column beneath only a little, so the tower stands grey-white.
-  const stepKm = (cloud.genus === "cumulonimbus" ? 0.45 : 1) / most;
+  // A storm is lit from across (cloud-world's acrossLight), as the plate
+  // draws it: its sunward flank brilliant and its lee in its own shadow.
+  const stepKm = 1 / most;
   for (let k = 0; k < nz; k++) {
     for (let j = 0; j < ny; j++) {
       for (let i = 0; i < nx; i++) {

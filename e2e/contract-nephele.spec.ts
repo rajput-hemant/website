@@ -466,4 +466,46 @@ test.describe("Nephele", () => {
     expect(box.y).toBeLessThan(line);
     expect(box.y + box.height).toBeGreaterThan(line);
   });
+  test("a storm stands on the tape at its true base and summit, the tape zoomed out for it", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await gotoSettled(page, "/projects");
+    await bound(page, "[data-ascent]");
+    const storm = page
+      .locator("li[data-project]")
+      .filter({ hasText: /Cumulonimbus/ })
+      .first();
+    test.skip((await storm.count()) === 0, "no storm in the register");
+    const numbers = (await storm.innerText()).match(
+      /Base\s+([\d.]+)\s*km\s+Top\s+([\d.]+)\s*km/
+    );
+    if (!numbers) throw new Error("no numbers");
+    const base = Number(numbers[1]);
+    const top = Number(numbers[2]);
+    await storm.scrollIntoViewIfNeeded();
+    await expect(storm).toHaveAttribute("data-current", "");
+    const column = page.locator("[data-ascent-column]");
+    // The tape's kilometre for the storm in hand, and the reading line.
+    const tape = await column.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      const zoom = Number(getComputedStyle(el).getPropertyValue("--nf-zoom"));
+      const alt = Number(el.style.getPropertyValue("--alt-km"));
+      return {
+        line: r.top + r.height / 2,
+        km: r.height * 0.075 * zoom,
+        zoom,
+        alt,
+      };
+    });
+    expect(tape.zoom).toBeLessThan(1);
+    const cloud = visible(column.locator(".nf-poster-cloud[data-hover]"));
+    const box = await cloud.boundingBox();
+    if (!box) throw new Error("no cloud");
+    const at = (km: number) => tape.line - (km - tape.alt) * tape.km;
+    // Its foot at the base reading and its summit at the top, within half
+    // a kilometre (the drawn masses are softened at their rims).
+    expect(Math.abs(box.y + box.height - at(base))).toBeLessThan(tape.km * 0.5);
+    expect(Math.abs(box.y - at(top))).toBeLessThan(tape.km * 0.5);
+  });
 });

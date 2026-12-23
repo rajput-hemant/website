@@ -77,9 +77,10 @@ export function fitCloud(
     // True to the tape: the cloud's middle on the reading line (mid-window)
     // when the altimeter reads it; the climb moves it from there. It is
     // centred in the room right of the tape, and a cloud wider than that
-    // room at the tape's scale (a storm's anvil) is drawn smaller, its
-    // middle still on its level, so it is framed whole and never covers
-    // the tape.
+    // room at the tape's scale (a storm's anvil) is drawn at a smaller
+    // scale that the tape takes on with it in hand (`ascentZoom`), so it
+    // is framed whole, never covers the tape, and still stands between its
+    // base and summit readings.
     const left = w * ASCENT_TAPE;
     const room = w - left - w * MARGIN.ascent.x;
     const bw = Math.max(0.05, cloud.box.x1 - cloud.box.x0);
@@ -116,6 +117,18 @@ export function fitCloud(
     Math.min(groundAt - cy * scale, h * (1 - m.bottom) - half)
   );
   return { w, h, scale, ox: w / 2 - cx * scale, oy: v + cy * scale };
+}
+
+/**
+ * The ascent's zoom for a cloud: 1 when it fits the window at the tape's
+ * scale, less for one wider than the room (a storm's anvil). The cloud is
+ * never shrunk against the tape: with it in hand the tape zooms out by
+ * the same share, so its base and summit still sit at their readings.
+ */
+export function ascentZoom(
+  cloud: Pick<Cloud, "box" | "genus" | "base" | "top">
+): number {
+  return fitCloud(cloud, "ascent").scale / (FRAME_H * ASCENT_KM);
 }
 
 export const toU = (f: Fit, x: number) => f.ox + x * f.scale;

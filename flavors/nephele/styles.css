@@ -340,6 +340,21 @@
     stop-opacity: 0.2;
   }
 
+  /* A storm modelled whole: its lee flank in shadow, its base rain-dark. */
+  .nf-stop-lee {
+    stop-color: var(--color-cloud-deep-draw);
+    stop-opacity: 0.78;
+  }
+
+  .nf-stop-foot {
+    stop-color: var(--color-cloud-deep-draw);
+    stop-opacity: 0.85;
+  }
+
+  .nf-stop-clear {
+    stop-opacity: 0;
+  }
+
   .nf-stop-zenith {
     stop-color: var(--color-zenith);
   }

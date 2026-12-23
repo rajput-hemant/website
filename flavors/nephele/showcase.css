@@ -3,6 +3,16 @@
  * register its own way. Imported by styles.css, so it shares its tokens.
  */
 
+/*
+ * The ascent tape's zoom (bind-ascent.ts): registered, so the tape eases
+ * to the scale of the cloud in hand instead of jumping.
+ */
+@property --nf-zoom {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+
 /* ------------------------------------------------------------------ */
 /* The ascent (Projects): a column of air climbed from the ground.     */
 /* ------------------------------------------------------------------ */
@@ -79,9 +89,12 @@
     /*
      * A kilometre on the tape: the same share of the window's height as the
      * clouds are drawn at (ASCENT_KM in lib/atlas/frame.ts), so each sits
-     * between its base and summit readings.
+     * between its base and summit readings. A cloud wider than the window
+     * at that scale (a storm's anvil) is drawn smaller, and with it in hand
+     * the tape zooms out by the same share (`--nf-zoom`, ascentZoom), so it
+     * still stands between its readings.
      */
-    --km: 7.5cqh;
+    --km: calc(7.5cqh * var(--nf-zoom));
     background:
       radial-gradient(
         circle at var(--nf-glow-u, 28%) var(--nf-glow-v, 22%),
@@ -96,6 +109,10 @@
       );
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
+  }
+
+  [data-motion="on"] .nf-column {
+    transition: --nf-zoom 900ms var(--ease-out);
   }
 
   .nf-column::before {
@@ -283,13 +300,16 @@
    * the tape's scale, so the climb passes it as it passes the readings.
    */
   .nf-ascent-stage .nf-mark {
-    --nf-sink: calc((var(--alt-km, 0) - var(--lvl, 0)) * 0.075);
+    --nf-sink: calc(
+      (var(--alt-km, 0) - var(--lvl, 0)) * 0.075 * var(--zoom, 1)
+    );
   }
 
   /*
-   * Live, a new cloud condenses over about a second and a half: its
-   * letters and caption come in with it, not ahead of it, and the last
-   * one's go at once.
+   * Live, a new cloud condenses over about a second and a half while the
+   * last one clears in half a second: its letters and caption come in
+   * once it has mostly formed, never ahead of it, and the last one's go
+   * at once.
    */
   [data-motion="on"]
     .nf-column:has([data-scene-live])
@@ -307,7 +327,7 @@
     .nf-column:has([data-scene-live]):not(:has(.nf-mark[data-hover]))
     .nf-mark[data-focus]:not(.nf-poster-cloud) {
     opacity: 1;
-    transition: opacity 700ms var(--ease-out) 650ms;
+    transition: opacity 600ms var(--ease-out) 1200ms;
   }
 
   .nf-ascent-stage .nf-poster-cloud,
@@ -521,6 +541,37 @@
   .nf-band-name {
     font-size: 1.5rem;
   }
+
+  /*
+   * Two plates to a row on paper, and the key set close in two columns,
+   * so the ascent prints on two sheets instead of four narrow ones.
+   */
+  .nf-bands {
+    columns: 2;
+    column-gap: 2.5rem;
+  }
+
+  .nf-band {
+    padding-block: 0.6rem;
+  }
+
+  .nf-ascent-intro {
+    padding-bottom: 1rem;
+  }
+
+  .nf-ascent-key {
+    padding-block: 2rem 0;
+  }
+
+  .nf-ascent-key h2 {
+    break-after: avoid;
+  }
+
+  .nf-ascent-key dl {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-top: 1rem;
+    row-gap: 0.75rem;
+  }
 }
 
 /* ------------------------------------------------------------------ */
@@ -622,18 +673,20 @@
 
   .nf-verso-plate {
     display: grid;
-    gap: 1.25rem;
+    gap: 1rem;
   }
 
   /*
    * The plate, its caption and the tissue's button fit one window together
-   * (the caption and the tools take about 12rem, the page's margins the
-   * rest), so the reader never scrolls between the plate and its control.
+   * with room to spare (the caption and the tools take about 12rem, the
+   * spread's margins and a little air the rest): the whole spread stands
+   * in the window, so the reader never scrolls between the plate and its
+   * control.
    */
   .nf-verso-frame {
     position: relative;
     width: 100%;
-    max-width: min(100%, calc((100svh - 20.5rem) * 0.8));
+    max-width: min(100%, calc((100svh - 24.5rem) * 0.8));
     margin-inline: auto;
   }
 
@@ -742,16 +795,36 @@
     visibility: hidden;
   }
 
+  /*
+   * The roll is a cylinder of thin paper: each stop is the paper's face,
+   * darkened (--shade) where it turns from the light and brightened
+   * (--glint) along the crest's highlight. By night the tissue is a pale,
+   * translucent sheet, never a black slab; its shade and its shadow on the
+   * plate are always dark, in both themes.
+   */
+  .nf-curl {
+    --nf-curl-face: light-dark(
+      color-mix(in srgb, var(--color-paper), var(--color-ink) 6%),
+      color-mix(in srgb, var(--color-paper), var(--color-ink) 22%)
+    );
+    --nf-curl-dark: light-dark(#2a2f36, #000000);
+    --nf-curl-glint: light-dark(#ffffff, #f4f1ea);
+  }
+
   .nf-curl-paper {
     stop-color: color-mix(
       in srgb,
-      var(--color-paper),
-      var(--color-ink) var(--shade, 0%)
+      color-mix(
+        in srgb,
+        var(--nf-curl-face),
+        var(--nf-curl-dark) var(--shade, 0%)
+      ),
+      var(--nf-curl-glint) var(--glint, 0%)
     );
   }
 
   .nf-curl-shadow {
-    stop-color: var(--color-ink);
+    stop-color: var(--nf-curl-dark);
   }
 
   /* The key seen through the back of the paper, mirrored. */
@@ -1946,8 +2019,118 @@
 }
 
 @media print {
-  .nf-baro {
+  /* The drum is an instrument for the screen: on paper, the record in full. */
+  .nf-baro,
+  .nf-record-drum {
     display: none;
+  }
+
+  /*
+   * The record on paper: each role's particulars in a narrow column beside
+   * its notes, the full measure used and the rows set close, so the record
+   * fills its sheets instead of running down the left of six.
+   */
+  /* Set to read as the resume is: body about 10pt, nothing under 8pt. */
+  html:has(.nf-record),
+  html:has(.nf-log) {
+    --text-label: 0.8rem;
+    font-size: 13.5px;
+  }
+
+  .nf-record {
+    padding-top: 0;
+  }
+
+  .nf-record-head {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: 1.5rem;
+    padding-bottom: 1.25rem;
+  }
+
+  .nf-record + section {
+    margin-top: 1.25rem;
+  }
+
+  .nf-record + section > p:last-child {
+    margin-top: 0.75rem;
+    break-before: avoid;
+  }
+
+  /*
+   * A block, not a grid: Chrome moves a whole grid row to the next sheet
+   * when it will not fit, which left each role's sheet half empty. The
+   * particulars float in a narrow column and the notes run beside them,
+   * free to continue on the next sheet.
+   */
+  .nf-entry-role {
+    display: block !important;
+    padding-block: 1rem !important;
+    break-inside: auto;
+  }
+
+  .nf-entry-role::after {
+    content: "";
+    display: block;
+    clear: both;
+  }
+
+  .nf-entry-role > div:first-child {
+    float: left;
+    width: 12rem;
+  }
+
+  .nf-entry-role > div:last-child {
+    margin-left: 14rem;
+  }
+
+  .nf-entry-role h3 {
+    font-size: 1.5rem !important;
+  }
+
+  /*
+   * The station log on paper: the sections set close, and a section's
+   * head never left at the foot of a sheet without its first rows.
+   */
+  .nf-log-remarks {
+    padding-block: 1.25rem;
+  }
+
+  .nf-log-section {
+    padding-top: 1.75rem;
+  }
+
+  .nf-log-section-head {
+    break-after: avoid;
+    padding-bottom: 0.75rem;
+  }
+
+  .nf-register thead {
+    break-after: avoid;
+  }
+
+  .nf-register td,
+  .nf-register tbody th {
+    padding-block: 0.45rem;
+  }
+
+  .nf-register tr {
+    break-inside: avoid;
+  }
+
+  .nf-training > li,
+  .nf-address {
+    break-inside: avoid;
+  }
+
+  .nf-register-remarks {
+    min-height: 0;
+    padding-block: 0.5rem;
+  }
+
+  .nf-entry-role p,
+  .nf-entry-role li {
+    orphans: 3;
+    widows: 3;
   }
 }
 

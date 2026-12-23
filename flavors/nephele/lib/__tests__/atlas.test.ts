@@ -212,7 +212,14 @@ describe("clouds", () => {
               .filter((p) => Math.abs(p.x - x) < p.rx * 0.5)
               .map((p) => reachY(p) * 2)
           );
-        expect(thick(mid(upper))).toBeGreaterThan(1.6);
+        expect(thick(mid(upper))).toBeGreaterThan(2.2);
+        // A slab to its end, never a spike: the last lens before the
+        // fibres is still about a kilometre deep.
+        const lenses = high.filter((p) => !p.fibrous && p.ry < 2);
+        const end = [...lenses].sort((p, q) => q.x - p.x)[0];
+        expect((end?.ry ?? 0) * 2).toBeGreaterThan(1.1);
+        // Never much wider than tall, so a plate can draw it large.
+        expect(c.box.x1 - c.box.x0).toBeLessThan((c.box.y1 - c.box.y0) * 1.7);
         expect(thick(mid(upper))).toBeGreaterThan(thick(a1 - 0.5) * 1.5);
         // Its downwind edge is fibrous; capillatus frays most.
         const fibres = c.puffs.filter((p) => p.fibrous);

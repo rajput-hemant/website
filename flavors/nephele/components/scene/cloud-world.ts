@@ -9,7 +9,6 @@ import {
   type Cloud,
 } from "@/flavors/nephele/lib/atlas/cloud";
 import {
-  ASCENT_KM,
   fitCloud,
   FRAME_H,
   toU,
@@ -57,13 +56,26 @@ import { sceneStore } from "@/lib/scene/store";
 import { look, wind as pointerWind } from "./pointer";
 
 /**
+ * A storm is lit from across and from upwind, never from overhead or from
+ * behind its anvil: whatever the hour, its sun stands well off to the
+ * left, the side the plate draws it lit from, so the tower's upwind flank
+ * is brilliant and its lee is in shadow. (A sun on the anvil's side would
+ * put the whole tower in the anvil's shadow and light it flat.)
+ */
+function acrossLight(light: Light): Light {
+  const x = -Math.max(Math.abs(light.x), 0.66);
+  const len = Math.hypot(x, light.y, light.z) || 1;
+  return { ...light, x: x / len, y: light.y / len, z: light.z / len };
+}
+
+/**
  * Seconds for a cloud to condense when the page's cloud changes, and to
  * clear when it goes. The first cloud on a page is not condensed: the
  * drawn plate already showed it, so the live one takes over fully formed
  * and the sky is never empty between the two.
  */
 const FORM = 1.5;
-const CLEAR = 0.8;
+const CLEAR = 0.5;
 /** How fast the wind dies, per second. */
 const CALM = 2.4;
 /** The wind's springs: the drift and the shear and how they are damped. */
@@ -588,7 +600,12 @@ export function createCloudWorld() {
     let data = cache.get(index);
     if (!data) {
       data = new Uint8Array(VOXELS * 2);
-      bakeVolume(cloud, light, data, scratch);
+      bakeVolume(
+        cloud,
+        cloud.genus === "cumulonimbus" ? acrossLight(light) : light,
+        data,
+        scratch
+      );
       bakes++;
       cache.set(index, data);
     }
@@ -617,14 +634,13 @@ export function createCloudWorld() {
     const thin = cloud.genus === "cirrus" || cloud.genus === "stratus";
     u.uErode.value = thin ? 0.7 : 0.62;
     u.uFlat.value = flatBase(cloud.genus) ? 1 : 0;
-    // A storm: a short, deep shadow under a tower that stands lit and
-    // smooth-faced above it, not mottled grey all the way up.
+    // A storm: a flat, rain-dark base under a tower lit on its sunward
+    // flank and shadowed on its lee, as the plate draws it.
     const storm = cloud.genus === "cumulonimbus";
-    u.uBase.value.set(storm ? 0.12 : 0.45, 0.3, storm ? 0.3 : 0.55);
+    u.uBase.value.set(storm ? 0.2 : 0.45, storm ? 0.12 : 0.3, 0.55);
     u.uSigma.value = SIGMA * (thin ? 1.2 : 2.6);
-    // A storm is a big, dense cloud lit through its depth: grey-white, as
-    // the plate draws it. Other heaps keep a little more modelling.
-    u.uFloor.value = storm ? 0.85 : 0.2;
+    // A storm's lee is in deep shadow: little light scattered round to it.
+    u.uFloor.value = storm ? 0.08 : 0.2;
   }
 
   /** Lays a layer's quad over its cloud in the current frame. */
@@ -924,7 +940,8 @@ export function createCloudWorld() {
       // and the eye looks down on the clouds below and up at those above.
       const below =
         climb.active && layer.cloud ? climb.alt - levelOf(layer.cloud) : 0;
-      u.uSink.value = below * ASCENT_KM * FRAME_H;
+      // At the cloud's own scale, which the tape takes on with it in hand.
+      u.uSink.value = below * fit.z;
       const climbLook = Math.max(
         -MOST_LOOK,
         Math.min(MOST_LOOK, below * CLIMB_LOOK)

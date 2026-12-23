@@ -12,7 +12,14 @@ import {
   type Cloud,
   type CloudSource,
 } from "@/flavors/nephele/lib/atlas/cloud";
+import { ascentZoom } from "@/flavors/nephele/lib/atlas/frame";
 import { cn, cssVars } from "@/flavors/nephele/lib/utils";
+
+/** The tape's zoom for the cloud met first, so the first paint is already true. */
+const ascentZoomOf = (clouds: readonly Cloud[], index: number) => {
+  const cloud = clouds.find((c) => c.index === index);
+  return cloud ? ascentZoom(cloud) : 1;
+};
 
 const KM = Array.from({ length: CEILING + 1 }, (_, km) => km);
 
@@ -100,7 +107,11 @@ export function Column({
     <div
       data-ascent-column
       className={cn("nf-sky nf-column", className)}
-      style={cssVars({ "--alt-km": "0", "--alt": "0" })}
+      style={cssVars({
+        "--alt-km": "0",
+        "--alt": "0",
+        "--nf-zoom": ascentZoomOf(clouds, first).toFixed(3),
+      })}
     >
       <Air clouds={clouds} />
       <div className="nf-column-stage">

@@ -374,100 +374,118 @@ function puffsFor(
     }
     case "cumulonimbus": {
       // A storm as the atlases draw one, never as a figure: nothing about
-      // it is mirrored, and no single head reads on its own. One broad,
-      // rain-dark base under a column of merged heads as wide as half the
-      // anvil, leaning a little downwind as the shear carries its upper
-      // parts; at the tropopause the anvil, a flat-topped slab with a
-      // short lip upwind and a long, thinning wedge downwind that frays
-      // to fibres; and a low dome overshooting it over the upwind flank,
-      // where the updraught is strongest. The wind blows toward +x.
+      // it is mirrored, and no single head reads on its own. A flat, dark
+      // base, wider than the column, where the rain falls from; a column
+      // of merged heads leaning a little downwind as the shear carries its
+      // upper parts, cauliflower heads boiling out of its upwind flank;
+      // and at the tropopause the anvil: a slab two to three kilometres
+      // thick over the column, spreading well beyond it, a short shelf
+      // upwind and a long reach downwind whose underside rises and whose
+      // end stays blunt and frays to fibres, never a spike. A low dome
+      // overshoots it over the upwind flank, where the updraught is
+      // strongest. The whole is not much wider than it is tall, so a plate
+      // can draw it large. The wind blows toward +x.
       const top = 9.4 + band * 0.6;
-      const root = -width * between(0.5, 0.58, r);
+      const root = -width * between(0.46, 0.5, r);
       // How far the column's axis has been carried downwind at its head.
-      const carry = width * between(0.4, 0.48, r);
-      const towerTop = top - 2.3;
+      const carry = width * between(0.38, 0.42, r);
+      const towerTop = top - 2.7;
       const axis = (k: number) => root + carry * k ** 1.3;
-      // The base: one broad, flattened mass a little wider than the
-      // column, where the rain falls from.
+      // The base: one broad, flattened mass a little wider than the column.
       add({
-        x: root + width * between(0, 0.04, r),
-        y: base + 0.75,
+        x: root + width * between(-0.02, 0.02, r),
+        y: base + 0.62,
         z: between(-0.1, 0.1, r) * width,
-        rx: width * 1.06,
-        ry: 1.0,
-        rz: width * 0.62,
+        rx: width * 0.86,
+        ry: 0.78,
+        rz: width * 0.55,
       });
       // The column: rows of heads between the base and the anvil, packed
       // so close they merge (no waist, no single ball), widening a little
-      // toward the anvil. The upwind heads stand a touch higher, where the
-      // updraught boils up.
-      const rows = [4, 4, 3, 3];
-      const y0 = base + 1.35;
+      // toward the anvil. The upwind heads stand a touch higher.
+      const rows = [3, 3, 3, 2];
+      const y0 = base + 1.3;
       const rise = towerTop - y0;
       const pitch = rise / (rows.length - 1);
+      const flank: Puff[] = [];
       for (const [level, n] of rows.entries()) {
         const k = level / (rows.length - 1);
-        const tw = width * (1.38 + 0.08 * k);
-        const rad0 = Math.min((tw / n) * 0.86, pitch * 0.95);
+        const tw = width * (0.78 + 0.14 * k);
+        const rad0 = Math.min((tw / n) * 0.95, pitch * 0.95);
         for (let i = 0; i < n; i++) {
           const u = n === 1 ? 0 : i / (n - 1) - 0.5;
-          const rad = rad0 * (1 - u * 0.16) * between(0.94, 1.06, r);
-          add({
-            x: axis(k) + u * tw * 0.66 + between(-0.03, 0.03, r) * width,
+          const rad = rad0 * (1 - u * 0.14) * between(0.94, 1.06, r);
+          const p = add({
+            x: axis(k) + u * tw * 0.62 + between(-0.03, 0.03, r) * width,
             y: y0 + k * rise - u * rad * 0.25,
             z: between(-0.2, 0.2, r) * rad,
-            rx: rad * between(1.02, 1.12, r),
+            rx: rad * between(1.02, 1.1, r),
             ry: Math.max(rad * 0.95, pitch * 0.9),
             rz: rad * 1.1,
           });
+          if (p && i === 0 && level > 0) flank.push(p);
         }
       }
+      // Cauliflower: smaller heads boiling out of the upwind flank and
+      // up under the anvil's shelf.
+      for (const p of flank) {
+        const rad = p.rx * between(0.46, 0.54, r);
+        add({
+          x: p.x - p.rx * 0.68,
+          y: p.y + p.ry * 0.36,
+          z: p.z + rad * 0.3,
+          rx: rad,
+          ry: rad * 0.94,
+          rz: rad,
+        });
+      }
       const headX = axis(1);
-      // The anvil: a slab whose top is level with the tropopause, thick
-      // over the column and thinning downwind, its underside rising as it
-      // goes; its upwind end a short, blunt lip past the column's edge.
-      const from = headX - width * 0.9;
-      const to = headX + width * (2.1 + 0.08 * band);
+      // The anvil: a slab whose top is level with the tropopause, thickest
+      // over the column, its underside rising downwind but its end still a
+      // kilometre deep; a short, blunt shelf upwind of the column.
+      const from = headX - width * 0.82;
+      const to = headX + width * (1.32 + 0.05 * band);
       const lens = 5;
       const gap = (to - from) / (lens - 1);
       for (let i = 0; i < lens; i++) {
         const u = i / (lens - 1);
-        const ry = 1.45 - 0.85 * u ** 1.2;
+        // Thickest a little downwind of the shelf, over the column.
+        const ry = 1.5 - 0.9 * Math.abs(u - 0.32) ** 1.1;
         add({
           x: from + (to - from) * u,
-          y: top - ry * 0.95 - u * u * 0.25,
+          y: top - ry * 0.98 - u * 0.12,
           z: between(-0.1, 0.1, r) * width,
-          rx: gap * (i === 0 ? 0.95 : 1.25),
-          ry,
-          rz: width * (0.66 + 0.28 * u),
-          a: i === 0 ? 0.04 : -0.025 * u,
-          d: 0.97 - u * 0.2,
-          fibrous: u > 0.7,
+          rx: gap * (i === 0 ? 0.85 : 1.18),
+          ry: Math.max(0.6, ry),
+          rz: width * (0.6 + 0.3 * u),
+          a: i === 0 ? 0.05 : -0.02 * u,
+          d: 0.97 - u * 0.15,
+          fibrous: u > 0.85,
         });
       }
       // The overshooting top: a low dome off-centre over the upwind flank.
       add({
-        x: headX - width * between(0.18, 0.26, r),
+        x: headX - width * between(0.24, 0.3, r),
         y: top + 0.05,
         z: 0,
-        rx: width * 0.4,
-        ry: 0.6,
-        rz: width * 0.32,
+        rx: width * 0.36,
+        ry: 0.62,
+        rz: width * 0.3,
         a: 0.06,
       });
-      // The fibres streaming off the downwind edge, drooping as they go.
+      // Fibres streaming off the blunt downwind end, drooping a little.
       const fibrous = band === 2;
       const fibres = fibrous ? 3 : 2;
       for (let i = 0; i < fibres; i++) {
         const k = i / (fibres - 1);
         add({
-          x: to + width * (0.12 + 0.18 * k) + between(-0.03, 0.03, r) * width,
-          y: top - 0.45 - k * 0.45 - between(0, 0.1, r),
+          x: to + width * (0.1 + 0.1 * k) + between(-0.03, 0.03, r) * width,
+          y: top - 0.5 - k * 0.55 - between(0, 0.1, r),
           z: between(-0.3, 0.3, r) * width,
-          rx: width * between(0.2, 0.26, r),
-          ry: fibrous ? 0.16 : 0.22,
+          rx: width * between(0.16, 0.2, r),
+          ry: fibrous ? 0.2 : 0.26,
           rz: width * 0.3,
-          a: -0.04 - k * 0.05,
+          a: -0.04 - k * 0.06,
           d: fibrous ? 0.6 : 0.72,
           fibrous: true,
         });
