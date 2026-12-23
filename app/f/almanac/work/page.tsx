@@ -109,7 +109,7 @@ export default async function WorkPage() {
               <li
                 key={role.id}
                 id={role.id}
-                className="grid scroll-mt-8 gap-x-14 gap-y-5 border-b border-line py-10 lg:grid-cols-12"
+                className="almanac-body grid scroll-mt-8 gap-x-14 gap-y-5 border-b border-line py-10 lg:grid-cols-12"
               >
                 <div className="lg:col-span-4">
                   <p className="caps">

@@ -44,7 +44,11 @@ export function VisibilityChart({
       role="img"
       aria-label={`${chart.rows.length} ${chart.rows.length === 1 ? "role" : "roles"} charted from ${chart.from} to ${chart.to}; the table that follows lists each one.`}
       focusable="false"
-      className={cn("block h-auto w-full overflow-visible", className)}
+      data-cut={narrow ? "narrow" : "wide"}
+      className={cn(
+        "almanac-vis block h-auto w-full overflow-visible",
+        className
+      )}
     >
       <defs>
         <pattern
@@ -112,7 +116,9 @@ export function VisibilityChart({
         // After the band when the name fits there, else before it, else
         // inside it on the ground colour: never past the chart's edge. On
         // the phone's cut the name sits over the band, from its start.
-        const room = name.length * nameSize * 0.5 + 8;
+        // Measured at the larger of the screen's size and paper's (18), so
+        // a name printed at 8pt still keeps to its side.
+        const room = name.length * Math.max(nameSize, 18) * 0.5 + 8;
         const side = narrow
           ? "over"
           : x2 + room <= W

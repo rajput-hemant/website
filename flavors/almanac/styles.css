@@ -252,7 +252,8 @@
     translate: -50% -82%;
     font-family: var(--font-italic);
     font-style: italic;
-    font-size: clamp(0.8125rem, 0.7rem + 0.3vw, 1rem);
+    /* The poster's own size for this cut, scaled as the plate is. */
+    font-size: var(--sky-label, clamp(0.8125rem, 0.7rem + 0.3vw, 1rem));
     letter-spacing: 0.16em;
     text-transform: uppercase;
     white-space: nowrap;
@@ -1072,8 +1073,78 @@
     font-size: 8pt !important;
   }
 
+  /*
+   * The served Garamond has no small-cap glyphs, so the browser draws
+   * all-small-caps as capitals at seven tenths of the size: on paper an
+   * 8pt head measured 5.2pt. Paper sets them as true capitals at their
+   * own size instead, never under 8pt, with the same tracking.
+   */
+  .caps,
+  .cat-status {
+    font-variant-caps: normal !important;
+    text-transform: uppercase !important;
+    font-size: max(8pt, calc(var(--text-caps) * 0.7)) !important;
+  }
+
+  main table.figures :is(th.caps, thead th) {
+    font-variant-caps: normal !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.08em;
+  }
+
+  /*
+   * The ephemeris on paper: each body as a two-column entry, its facts
+   * beside its account, set in points, so the bodies take two leaves.
+   */
+  .almanac-body {
+    grid-template-columns: 12.5rem minmax(0, 1fr) !important;
+    column-gap: 2rem !important;
+    row-gap: 0.5rem !important;
+    padding-block: 1.1rem !important;
+  }
+
+  .almanac-body h3 {
+    font-size: 19pt !important;
+  }
+
+  .almanac-body :is(p, dd, li, ul):not(.caps) {
+    font-size: 10.5pt !important;
+    line-height: 1.4 !important;
+  }
+
+  .almanac-body > div:last-child > p:first-child {
+    font-size: 12pt !important;
+  }
+
+  .almanac-body :is(ul, .mt-5, .mt-6) {
+    margin-top: 0.6rem !important;
+  }
+
+  /* The charts' own type, drawn in their units, kept to 8pt on paper. */
+  .almanac-vis[data-cut="wide"] text {
+    font-size: 18px !important;
+  }
+
+  .planisphere .pl-year {
+    font-size: 32px !important;
+  }
+
   main table.figures caption {
     font-size: 12pt !important;
+  }
+
+  /*
+   * The stars' Bayer letters and the notes under a table, in points too,
+   * so the three tables close up on the first leaf and the notes follow
+   * them instead of opening the second.
+   */
+  main table.figures td > .italic-serif {
+    font-size: 11pt !important;
+  }
+
+  main table.figures + p {
+    font-size: 9pt !important;
+    margin-top: 0 !important;
   }
 
   /* The chart prints as the 4:3 plate it is drawn for, filling the first leaf. */
@@ -1086,7 +1157,7 @@
    * entry starts under it on the first leaf instead of a leaf of its own.
    */
   main .print-wide-chart [data-scene-slot] {
-    aspect-ratio: 5 / 2 !important;
+    aspect-ratio: 3 / 1 !important;
   }
 
   /* A section's air is a screen's; paper closes it up. */

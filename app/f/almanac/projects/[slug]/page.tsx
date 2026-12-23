@@ -134,7 +134,7 @@ export default async function ProjectPage({ params }: Props) {
         <div className="mt-section grid gap-x-14 gap-y-14 lg:grid-cols-12">
           <section
             aria-labelledby="entry-heading"
-            className="grid min-w-0 content-start gap-10 lg:col-span-5 print:grid-cols-2 print:gap-x-8 print:gap-y-6"
+            className="grid min-w-0 content-start gap-10 lg:col-span-5 print:grid-cols-2 print:gap-x-8 print:gap-y-4"
           >
             <h2
               id="entry-heading"
@@ -224,7 +224,8 @@ export default async function ProjectPage({ params }: Props) {
               </tbody>
             </table>
 
-            <div>
+            {/* On paper the reading note stands beside its table. */}
+            <div className="print:col-span-2 print:grid print:grid-cols-2 print:items-start print:gap-x-8">
               <table className="w-full border-collapse figures">
                 <caption className={caption}>
                   Rising and setting, on the date ring at {LATITUDE}° N
@@ -260,7 +261,7 @@ export default async function ProjectPage({ params }: Props) {
                 <li
                   key={section.id}
                   id={section.id}
-                  className="grid scroll-mt-8 grid-cols-[2.5rem_minmax(0,1fr)] gap-x-4 border-b border-line py-5"
+                  className="grid scroll-mt-8 grid-cols-[2.5rem_minmax(0,1fr)] gap-x-4 border-b border-line py-5 print:break-inside-avoid"
                 >
                   <span
                     aria-hidden
