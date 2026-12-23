@@ -6,6 +6,7 @@ import { BathStage } from "@/flavors/ebru/components/book/bath";
 import { TippedSheet } from "@/flavors/ebru/components/book/plates";
 import { SheetCanvas } from "@/flavors/ebru/components/book/sheet-canvas";
 import { Swatches } from "@/flavors/ebru/components/book/swatches";
+import { SheetLift } from "@/flavors/ebru/components/lift/sheet-lift";
 import {
   LazyPullBench,
   LazyRecipeHand,
@@ -326,9 +327,10 @@ export default async function ProjectPage({ params }: Props) {
                         </div>
                       ) : null}
                       <figure className="print-keep mt-10">
-                        <TippedSheet plate={plate} className="max-w-sm" />
+                        <SheetLift plate={plate} id={`lift-${sheet.slug}`} />
                         <figcaption className="mt-3 text-sm text-soft">
-                          The sheet as the book keeps it, No. {sampleNo(index)}.
+                          The sheet lifted off the size, No. {sampleNo(index)},
+                          as the book keeps it.
                         </figcaption>
                       </figure>
                       <div className="mt-8" data-print="hide">
