@@ -734,6 +734,25 @@
     border-color: var(--color-accent);
   }
 
+  /* The plates' scale on a phone: a fade at whichever end hides more. */
+  [data-more-end] {
+    mask-image: linear-gradient(to right, #000 calc(100% - 3rem), transparent);
+  }
+
+  [data-more-start] {
+    mask-image: linear-gradient(to left, #000 calc(100% - 3rem), transparent);
+  }
+
+  [data-more-start][data-more-end] {
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      #000 3rem,
+      #000 calc(100% - 3rem),
+      transparent
+    );
+  }
+
   /* The header's scale: minor ticks hang from the rule between the plates. */
   .ring-scale {
     background: repeating-linear-gradient(
@@ -1037,9 +1056,43 @@
     break-inside: avoid;
   }
 
-  /* Type is set in rem; scaling the root sizes the abstract for paper. */
+  /*
+   * Type is set in rem; scaling the root sizes the abstract for paper. At
+   * 14px the smallest print (0.75rem) is near 8pt and the body 9pt; the
+   * experience fills the first leaf and the rest the second.
+   */
   html:has(.abstract) {
-    font-size: 11px;
+    font-size: 14px;
+  }
+
+  .abstract [data-leaf="2"] {
+    break-before: page;
+  }
+
+  /* Heads stay with what follows them; short tables print whole. */
+  main h2,
+  main h3,
+  main caption {
+    break-after: avoid;
+  }
+
+  main table.figures {
+    break-inside: avoid;
+  }
+
+  /* The chart prints as the 4:3 plate it is drawn for, filling the first leaf. */
+  main [data-scene-slot] {
+    aspect-ratio: 4 / 3 !important;
+  }
+
+  /* A section's air is a screen's; paper closes it up. */
+  main .mt-section {
+    margin-top: 2.5rem;
+  }
+
+  /* Links that printed as buttons print as their addresses. */
+  [data-print="show"] {
+    display: block !important;
   }
 
   .abstract {

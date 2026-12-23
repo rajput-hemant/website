@@ -319,7 +319,16 @@ export default async function ProjectPage({ params }: Props) {
               </figure>
             ))}
             {links.length > 0 ? (
-              <div className="mt-8 flex flex-wrap gap-3">
+              <ul data-print="show" className="mt-6 hidden">
+                {links.map((link) => (
+                  <li key={link.href}>
+                    {link.label}: {link.href.replace(/^https?:\/\//, "")}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            {links.length > 0 ? (
+              <div data-print="hide" className="mt-8 flex flex-wrap gap-3">
                 {links.map((link, i) => (
                   <a
                     key={link.href}
@@ -339,7 +348,11 @@ export default async function ProjectPage({ params }: Props) {
           </section>
         </div>
 
-        <nav aria-label="Neighbouring figures" className="mt-section">
+        <nav
+          aria-label="Neighbouring figures"
+          data-print="hide"
+          className="mt-section"
+        >
           <h2 className="rule-double caps">Neighbours in right ascension</h2>
           <ul className="mt-2">
             {[

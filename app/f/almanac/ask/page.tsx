@@ -46,7 +46,12 @@ export default async function AskPage() {
               aria-labelledby="desk-heading"
               className="min-w-0 scroll-mt-8 lg:sticky lg:top-6 lg:col-span-5 lg:self-start"
             >
-              <h1 id="desk-heading" className="text-title">
+              {/* Sized to the column from lg up, so the word sets whole
+                  there; the soft hyphen is for phones. */}
+              <h1
+                id="desk-heading"
+                className="text-title lg:text-[length:min(var(--text-title),calc(5.6vw_-_0.5rem))]"
+              >
                 Corre&shy;spondence
               </h1>
               <p className="mt-4 max-w-[34ch] italic-serif text-lead text-soft">

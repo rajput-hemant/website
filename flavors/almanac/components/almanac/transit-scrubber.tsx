@@ -59,7 +59,21 @@ export function TransitScrubber({
         data-dragging={dragging ? "" : undefined}
         className="cursor-ew-resize select-none"
       >
-        <VisibilityChart chart={chart} rows={rows} at={at} up={up} />
+        <VisibilityChart
+          chart={chart}
+          rows={rows}
+          at={at}
+          up={up}
+          className="max-sm:hidden"
+        />
+        <VisibilityChart
+          chart={chart}
+          rows={rows}
+          at={at}
+          up={up}
+          narrow
+          className="sm:hidden"
+        />
       </div>
       <label className="mt-4 grid gap-1">
         <span className="flex flex-wrap items-baseline justify-between gap-x-4">

@@ -30,14 +30,20 @@ const dates = (start: string, end?: string) =>
 function Part({
   title,
   className,
+  leaf,
   children,
 }: {
   title: string;
   className?: string | undefined;
+  /** The printed leaf this part opens, when it should start one. */
+  leaf?: string | undefined;
   children: React.ReactNode;
 }) {
   return (
-    <section className={cn("border-t-2 border-current pt-3", className)}>
+    <section
+      data-leaf={leaf}
+      className={cn("border-t-2 border-current pt-3", className)}
+    >
       <h2 className="font-serif text-[0.8125rem] font-medium tracking-[0.14em] uppercase">
         {title}
       </h2>
@@ -154,7 +160,11 @@ export function ResumeDocument({
         ) : null}
 
         {projects.length > 0 ? (
-          <Part title="Selected projects" className="print-keep">
+          <Part
+            title="Selected projects"
+            className="print-keep"
+            leaf={experience.length > 0 ? "2" : undefined}
+          >
             <ul className="grid gap-3 sm:grid-cols-2">
               {projects.map((project) => (
                 <li key={project.id}>

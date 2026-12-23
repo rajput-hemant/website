@@ -11,6 +11,7 @@ export function VisibilityChart({
   rows,
   at,
   up,
+  narrow = false,
   className,
 }: {
   chart: Visibility;
@@ -19,12 +20,22 @@ export function VisibilityChart({
   at?: number;
   /** Roles above the horizon at the needle, lit. */
   up?: ReadonlySet<string>;
+  /**
+   * The phone's cut: the same chart drawn to be shrunk to a phone's width,
+   * each band with its name set above it at a size that still reads.
+   */
+  narrow?: boolean;
   className?: string;
 }) {
   const years = chart.to - chart.from + 1;
   const W = 1000;
-  const rowH = 30;
-  const top = 34;
+  const rowH = narrow ? 92 : 30;
+  const top = narrow ? 62 : 34;
+  // The bar's place in its row, and the name's size.
+  const barY = narrow ? 50 : 6;
+  const barH = narrow ? 24 : rowH - 14;
+  const nameSize = narrow ? 34 : 15;
+  const hatch = narrow ? "almanac-hatch-narrow" : "almanac-hatch";
   const H = top + chart.rows.length * rowH + 14;
   const names = new Map(rows.map((r) => [r.role.id, r.role.company]));
   return (
@@ -37,14 +48,22 @@ export function VisibilityChart({
     >
       <defs>
         <pattern
-          id="almanac-hatch"
-          width="6"
-          height="6"
+          id={hatch}
+          width={narrow ? 14 : 6}
+          height={narrow ? 14 : 6}
           patternUnits="userSpaceOnUse"
           patternTransform="rotate(45)"
         >
-          <rect width="6" height="6" className="fill-ground" />
-          <rect width="1.6" height="6" className="fill-accent" />
+          <rect
+            width={narrow ? 14 : 6}
+            height={narrow ? 14 : 6}
+            className="fill-ground"
+          />
+          <rect
+            width={narrow ? 4 : 1.6}
+            height={narrow ? 14 : 6}
+            className="fill-accent"
+          />
         </pattern>
       </defs>
       {Array.from({ length: years + 1 }, (_, i) => {
@@ -57,14 +76,19 @@ export function VisibilityChart({
               y1={top - 8}
               y2={H}
               className="stroke-line-strong"
-              strokeWidth={i === 0 || i === years ? 1.2 : 0.6}
+              strokeWidth={
+                (i === 0 || i === years ? 1.2 : 0.6) * (narrow ? 2 : 1)
+              }
             />
             {i < years ? (
               <text
                 x={x + W / years / 2}
                 y={top - 14}
                 textAnchor="middle"
-                className="fill-faint text-[15px] figures max-sm:text-[34px]"
+                className={cn(
+                  "fill-faint figures",
+                  narrow ? "text-[34px]" : "text-[15px]"
+                )}
               >
                 {chart.from + i}
               </text>
@@ -78,7 +102,7 @@ export function VisibilityChart({
         y1={top - 8}
         y2={top - 8}
         className="stroke-ink"
-        strokeWidth={1.4}
+        strokeWidth={narrow ? 3 : 1.4}
       />
       {chart.rows.map((row, i) => {
         const y = top + i * rowH;
@@ -86,10 +110,24 @@ export function VisibilityChart({
         const x2 = row.end * W;
         const name = names.get(row.id) ?? "";
         // After the band when the name fits there, else before it, else
-        // inside it on the ground colour: never past the chart's edge.
-        const room = name.length * 7.6 + 8;
-        const side =
-          x2 + room <= W ? "after" : x1 - room >= 0 ? "before" : "inside";
+        // inside it on the ground colour: never past the chart's edge. On
+        // the phone's cut the name sits over the band, from its start.
+        const room = name.length * nameSize * 0.5 + 8;
+        const side = narrow
+          ? "over"
+          : x2 + room <= W
+            ? "after"
+            : x1 - room >= 0
+              ? "before"
+              : "inside";
+        const nameX =
+          side === "over"
+            ? Math.max(0, Math.min(x1, W - room))
+            : side === "after"
+              ? x2 + 8
+              : side === "before"
+                ? x1 - 8
+                : x1 + 8;
         return (
           <g key={row.id}>
             <line
@@ -98,13 +136,13 @@ export function VisibilityChart({
               y1={y + rowH - 4}
               y2={y + rowH - 4}
               className="stroke-line"
-              strokeWidth={0.6}
+              strokeWidth={narrow ? 1.4 : 0.6}
             />
             <rect
               x={x1}
-              y={y + 6}
+              y={y + barY}
               width={Math.max(3, x2 - x1)}
-              height={rowH - 14}
+              height={barH}
               className={
                 up?.has(row.id)
                   ? "fill-accent stroke-accent"
@@ -113,23 +151,22 @@ export function VisibilityChart({
                     : "fill-ink stroke-ink"
               }
               fill={
-                row.current && !up?.has(row.id)
-                  ? "url(#almanac-hatch)"
-                  : undefined
+                row.current && !up?.has(row.id) ? `url(#${hatch})` : undefined
               }
-              strokeWidth={1}
+              strokeWidth={narrow ? 2 : 1}
             />
             <text
-              x={
-                side === "after" ? x2 + 8 : side === "before" ? x1 - 8 : x1 + 8
-              }
-              y={y + rowH / 2 + 3}
+              x={nameX}
+              y={side === "over" ? y + barY - 12 : y + rowH / 2 + 3}
               textAnchor={side === "before" ? "end" : "start"}
+              fontSize={nameSize}
               className={cn(
-                "text-[15px] italic max-sm:hidden",
+                "italic",
                 side === "inside"
                   ? "fill-ground stroke-ink [stroke-width:3px] [paint-order:stroke]"
-                  : "fill-soft"
+                  : up?.has(row.id)
+                    ? "fill-ink"
+                    : "fill-soft"
               )}
               style={{ fontFamily: "var(--font-italic)" }}
             >
@@ -146,10 +183,14 @@ export function VisibilityChart({
             y1={top - 22}
             y2={H}
             className="stroke-accent"
-            strokeWidth={1.6}
+            strokeWidth={narrow ? 3.5 : 1.6}
           />
           <path
-            d={`M${at * W} ${top - 8}l-7 -12h14Z`}
+            d={
+              narrow
+                ? `M${at * W} ${top - 8}l-16 -26h32Z`
+                : `M${at * W} ${top - 8}l-7 -12h14Z`
+            }
             className="fill-accent"
           />
         </g>
