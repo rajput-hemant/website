@@ -12,6 +12,7 @@ import {
   ringDelta,
   ringReading,
   ringSlots,
+  slideLine,
   slotAt,
   wrap24,
 } from "@/flavors/almanac/lib/planisphere";
@@ -80,6 +81,25 @@ const listRow = (slug: string) =>
   );
 
 /**
+ * Where on the screen the catalogue is read, px from the top: the middle,
+ * except that where the page ends before the last row can reach the
+ * middle, the line slides down over the last half screen of scroll so it
+ * meets that row as the page stops. Rows pass it in order, none skipped.
+ */
+function readingLine(
+  rows: Iterable<HTMLElement>,
+  viewport: number,
+  scrollLeft: number
+) {
+  const mid = viewport / 2;
+  let lastRow: HTMLElement | null = null;
+  for (const row of rows) lastRow = row;
+  if (!lastRow) return mid;
+  const r = lastRow.getBoundingClientRect();
+  return slideLine(mid, (r.top + r.bottom) / 2, Math.max(0, scrollLeft));
+}
+
+/**
  * The projects index's star finder: turn the date ring (drag the disc, or
  * the range under it, or the year steps) and the figures rise and set in
  * the window by their year. The catalogue list beside it is the page; this
@@ -136,7 +156,8 @@ export function Planisphere({
 
   // Where the sticky disc sits beside the list (lg up), scrolling the
   // catalogue turns the ring: the row read at the middle of the screen
-  // brings its figure over the meridian. One timer per scroll pause, no
+  // brings its figure over the meridian (and near the page's end the
+  // reading line slides down, so the last row is read too). One timer per scroll pause, no
   // frames; a row the ring already shows does nothing.
   const follow = React.useRef(setValue);
   React.useEffect(() => {
@@ -152,12 +173,16 @@ export function Planisphere({
       const rows = document.querySelectorAll<HTMLElement>(
         "[data-project-list] [data-slug]"
       );
-      const mid = innerHeight / 2;
+      const line = readingLine(
+        rows,
+        innerHeight,
+        document.documentElement.scrollHeight - innerHeight - scrollY
+      );
       let best: HTMLElement | null = null;
       let bestD = Infinity;
       for (const row of rows) {
         const r = row.getBoundingClientRect();
-        const d = Math.abs((r.top + r.bottom) / 2 - mid);
+        const d = Math.abs((r.top + r.bottom) / 2 - line);
         if (d < bestD) {
           bestD = d;
           best = row;

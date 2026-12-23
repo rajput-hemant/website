@@ -124,13 +124,78 @@ export function frontRuns(
   return runs.filter((r) => r.index !== -1);
 }
 
+/** A run the control can step to, and the time it stops at. */
+export type StepRun = FrontRun & { at: number };
+
 /**
- * Where one step of the control goes from time `t`: the middle of the next
+ * The runs a step of the control stops on: a run shorter than `least` turns
+ * (a case that only grazes the front between two others) folds into the
+ * longer of its neighbours, and neighbours left on the same case join, so
+ * every step turns the planets visibly as the reading changes. Each stops
+ * in the middle of its own case's longest stretch. A folded case is still
+ * read on the way by dragging, and picked by its radio.
+ */
+export function stepRuns(runs: readonly FrontRun[], least = 0.1): StepRun[] {
+  type Piece = FrontRun & { best: FrontRun };
+  const out: Piece[] = runs.map((r) => ({ ...r, best: r }));
+  const join = (into: Piece, from: Piece) => {
+    into.from = Math.min(into.from, from.from);
+    into.to = Math.max(into.to, from.to);
+    if (
+      from.index === into.index &&
+      from.best.to - from.best.from > into.best.to - into.best.from
+    )
+      into.best = from.best;
+  };
+  for (;;) {
+    let shortest = -1;
+    for (let i = 0; i < out.length; i++) {
+      const r = out[i];
+      if (!r || r.to - r.from >= least || out.length < 2) continue;
+      if (
+        shortest < 0 ||
+        r.to - r.from < (out[shortest]?.to ?? 0) - (out[shortest]?.from ?? 0)
+      )
+        shortest = i;
+    }
+    if (shortest < 0) break;
+    const r = out[shortest];
+    const before = out[shortest - 1];
+    const after = out[shortest + 1];
+    if (!r) break;
+    const into =
+      before && (!after || before.to - before.from >= after.to - after.from)
+        ? before
+        : after;
+    if (!into) break;
+    join(into, r);
+    out.splice(shortest, 1);
+    // Neighbours now on one case become one run.
+    for (let i = 1; i < out.length; i++) {
+      const a = out[i - 1];
+      const b = out[i];
+      if (a && b && a.index === b.index) {
+        join(a, b);
+        out.splice(i, 1);
+        i--;
+      }
+    }
+  }
+  return out.map(({ index, from, to, best }) => ({
+    index,
+    from,
+    to,
+    at: Math.round(((best.from + best.to) / 2) * 100) / 100,
+  }));
+}
+
+/**
+ * Where one step of the control goes from time `t`: the stop of the next
  * run (or the one before), so each step brings a different case forward.
  * Stays put at either end.
  */
 export function stepCase(
-  runs: readonly FrontRun[],
+  runs: readonly StepRun[],
   t: number,
   dir: 1 | -1
 ): number {
@@ -138,5 +203,5 @@ export function stepCase(
   const here = i === -1 ? (dir > 0 ? -1 : runs.length) : i;
   const next = runs[here + dir];
   if (!next) return t;
-  return Math.round(((next.from + next.to) / 2) * 100) / 100;
+  return next.at;
 }

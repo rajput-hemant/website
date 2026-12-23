@@ -9,6 +9,7 @@ import {
   ORRERY_R,
   planetAt,
   stepCase,
+  stepRuns,
   TILT,
   type OrreryGroup,
 } from "@/flavors/almanac/lib/orrery";
@@ -34,7 +35,10 @@ export function Orrery({
   className?: string;
 }) {
   const planets = React.useMemo(() => orrery(groups), [groups]);
-  const runs = React.useMemo(() => frontRuns(planets, TURNS), [planets]);
+  const runs = React.useMemo(
+    () => stepRuns(frontRuns(planets, TURNS)),
+    [planets]
+  );
   const [t, setT] = React.useState(0);
   const [chosen, setChosen] = React.useState(() => frontPlanet(planets, 0));
   // Turning reads the case it brings to the front; the radios still pick any.
@@ -135,7 +139,8 @@ export function Orrery({
           {near.map(planet)}
         </svg>
       </div>
-      <label className="grid gap-1">
+      {/* The controls stay on screen; the table under it lists every case. */}
+      <label className="grid gap-1" data-print="hide">
         <span className="flex items-baseline justify-between gap-4">
           <span className="caps">Turn a case to the front</span>
           <span className="mono text-faint" aria-hidden>
@@ -161,7 +166,7 @@ export function Orrery({
           className="ring-range w-full"
         />
       </label>
-      <fieldset className="min-w-0">
+      <fieldset className="min-w-0" data-print="hide">
         <legend className="caps">Read a case of instruments</legend>
         <div className="mt-2 flex flex-wrap gap-1">
           {groups.map((g, i) => (

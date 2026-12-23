@@ -1,5 +1,7 @@
 import { describe, expect, test } from "vitest";
 
+import { skills } from "@/content/fallback/skills";
+
 import {
   frontPlanet,
   frontRuns,
@@ -9,6 +11,7 @@ import {
   planetAngle,
   planetAt,
   stepCase,
+  stepRuns,
 } from "../orrery";
 
 const groups = [
@@ -75,13 +78,16 @@ describe("the orrery", () => {
 
 describe("stepping the orrery", () => {
   const planets = orrery(groups);
-  const runs = frontRuns(planets, 4);
+  const fronts = frontRuns(planets, 4);
+  const runs = stepRuns(fronts);
 
   test("the runs cover the turns, one case at a time", () => {
-    expect(runs[0]?.from).toBe(0);
-    expect(runs.at(-1)?.to).toBe(4);
-    for (let i = 1; i < runs.length; i++) {
-      expect(runs[i]?.index).not.toBe(runs[i - 1]?.index);
+    for (const list of [fronts, runs]) {
+      expect(list[0]?.from).toBe(0);
+      expect(list.at(-1)?.to).toBe(4);
+      for (let i = 1; i < list.length; i++) {
+        expect(list[i]?.index).not.toBe(list[i - 1]?.index);
+      }
     }
   });
 
@@ -104,5 +110,43 @@ describe("stepping the orrery", () => {
     const there = stepCase(runs, 0, 1);
     const further = stepCase(runs, there, 1);
     expect(stepCase(runs, further, -1)).toBeCloseTo(there, 2);
+  });
+});
+
+describe("the orrery's steps", () => {
+  const real = orrery(skills);
+  const runs = stepRuns(frontRuns(real, 4));
+
+  test("each step turns the planets visibly", () => {
+    let t = 0;
+    let steps = 0;
+    for (;;) {
+      const next = stepCase(runs, t, 1);
+      if (next === t) break;
+      expect(next - t).toBeGreaterThanOrEqual(0.1);
+      t = next;
+      steps++;
+    }
+    expect(steps).toBeGreaterThan(3);
+  });
+
+  test("a step stops where its own case is at the front", () => {
+    for (const r of runs) expect(frontPlanet(real, r.at)).toBe(r.index);
+  });
+
+  test("a grazing run folds into its longer neighbour", () => {
+    const folded = stepRuns([
+      { index: 0, from: 0, to: 0.6 },
+      { index: 1, from: 0.6, to: 0.64 },
+      { index: 2, from: 0.64, to: 0.7 },
+      { index: 0, from: 0.7, to: 1.2 },
+    ]);
+    expect(folded).toEqual([{ index: 0, from: 0, to: 1.2, at: 0.3 }]);
+    const kept = stepRuns([
+      { index: 0, from: 0, to: 0.5 },
+      { index: 1, from: 0.5, to: 0.62 },
+      { index: 2, from: 0.62, to: 1 },
+    ]);
+    expect(kept.map((r) => r.index)).toEqual([0, 1, 2]);
   });
 });

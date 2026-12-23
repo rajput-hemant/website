@@ -20,6 +20,7 @@ import {
   ringReading,
   ringSlots,
   riseSet,
+  slideLine,
   slotAt,
   wrap24,
 } from "../planisphere";
@@ -276,5 +277,29 @@ describe("names on the cover", () => {
         );
       }
     }
+  });
+});
+
+describe("the catalogue's reading line", () => {
+  test("stays at the middle while the last row can reach it", () => {
+    expect(slideLine(450, 1400, 2000)).toBe(450);
+    expect(slideLine(450, 600, 150)).toBe(450);
+  });
+
+  test("meets a last row that cannot reach the middle as the page stops", () => {
+    // The last row will stand at 640 when the page ends.
+    expect(slideLine(450, 640, 0)).toBe(640);
+    expect(slideLine(450, 640 + 225, 225)).toBeCloseTo(450 + 190 * 0.5, 5);
+    expect(slideLine(450, 640 + 450, 450)).toBe(450);
+  });
+
+  test("closes on the last row steadily, so no row is passed over", () => {
+    let gap = Infinity;
+    for (let left = 600; left >= 0; left -= 25) {
+      const next = 640 + left - slideLine(450, 640 + left, left);
+      expect(next).toBeLessThan(gap);
+      gap = next;
+    }
+    expect(gap).toBe(0);
   });
 });

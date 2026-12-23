@@ -349,3 +349,15 @@ export function placeNames(
       : [];
   });
 }
+
+/**
+ * The reading line for a last row now centred at `last`, with `left` px of
+ * scroll to go: `mid` until the final stretch, then sliding to where that
+ * row will stand when the page stops.
+ */
+export function slideLine(mid: number, last: number, left: number) {
+  const short = last - left - mid;
+  if (short <= 0) return mid;
+  const ramp = Math.max(short, mid);
+  return mid + short * Math.min(1, Math.max(0, 1 - left / ramp));
+}
