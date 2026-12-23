@@ -85,11 +85,13 @@ export function Stage({
       style={bare ? undefined : { viewTransitionName: "stage" }}
       className={cn(bare ? "relative" : "stage", className)}
     >
-      <div
-        data-scene-poster
-        aria-hidden
-        className="absolute inset-0 transition-opacity duration-(--duration-ui)"
-      >
+      {/*
+       * No fade of its own: the shared handoff fades it out once, over the
+       * first live frame, and puts it back at full strength at once when the
+       * scene steps down, so a half-faded plate never shows as a pale,
+       * unglazed ghost of the pot.
+       */}
+      <div data-scene-poster aria-hidden className="absolute inset-0">
         {plate ? (
           <VesselPlate
             plate={plate}

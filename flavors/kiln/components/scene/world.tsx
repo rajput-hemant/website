@@ -10,7 +10,7 @@ import { SceneMonitor } from "@/components/semantic/scene/scene-monitor";
 
 import { bindStudio } from "./bind-studio";
 import type { Studio } from "./studio";
-import { turn } from "./turn";
+import { onSpin, turn } from "./turn";
 
 /**
  * How long the frame-rate sampler rests after the wire or a tile moves: the
@@ -20,7 +20,11 @@ import { turn } from "./turn";
  */
 const QUIET_MS = 1600;
 
-/** True while the wire or a dip has moved within the last QUIET_MS. */
+/**
+ * True while the wire or a dip has moved within the last QUIET_MS, while a
+ * hand turns the pot, and for QUIET_MS after it lets go: a hand's moves are
+ * the same uneven bursts, and the coast after a fling is short.
+ */
 function useBenchQuiet() {
   const [quiet, setQuiet] = React.useState(false);
   React.useEffect(() => {
@@ -32,9 +36,18 @@ function useBenchQuiet() {
     };
     const offCut = onCut(hush);
     const offDip = onDip(hush);
+    const offSpin = onSpin((held) => {
+      if (!held) {
+        hush();
+        return;
+      }
+      window.clearTimeout(timer);
+      setQuiet(true);
+    });
     return () => {
       offCut();
       offDip();
+      offSpin();
       window.clearTimeout(timer);
     };
   }, []);

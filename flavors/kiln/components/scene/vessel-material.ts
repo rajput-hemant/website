@@ -7,7 +7,7 @@ import { Color, DoubleSide, FrontSide, ShaderMaterial, Vector3 } from "three";
  * where it sits on the lump and on the finished pot, and `uThrow` rises
  * from the foot to the rim, the inside opening last. The glaze is computed
  * per fragment from the same params the plate reads: the dipped edge (its
- * waves and drips), thickness from the section (thin over edges, pooled in
+ * waves and drips), a maker's stamp on the back, thickness from the section (thin over edges, pooled in
  * recesses and on the floor, rolled just above the edge), speckle, crawl,
  * crackle and gloss. Light is a soft studio: a window key, a warm floor
  * bounce, a cool sky, and the window reflected in glossy glaze. Colours are
@@ -105,6 +105,9 @@ varying float vRise;
 varying float vDepth;
 
 const float PI = 3.141592653589793;
+// Where the maker's stamp sits round the pot: on the back, out of the
+// plate's view, so the drawn poster and the resting pot still agree.
+const float STAMP_PHI = 2.15;
 
 float hash3(vec3 p) {
   p = fract(p * 0.1031 + uSeed);
@@ -214,6 +217,23 @@ void main() {
   clay = mix(clay, uIron, smoothstep(0.9, 0.94, spot) * 0.6);
 
   vec3 fired = mix(clay, glaze, glazed);
+
+  // The maker's stamp, pressed into the wall low on the back: a ring with
+  // a bar through it. Glaze pools in the impression and bare clay darkens,
+  // so it reads on any finish, and a turn of the pot carries it round.
+  // Only the fragments facing the stamp's side do any of the work.
+  if (cos(vPhi - STAMP_PHI) > 0.7 && inner < 0.5) {
+    float stampR = clamp(uHeight * 0.085, 7.0, 13.0);
+    float around = sin(vPhi - STAMP_PHI) * length(vObj.xz);
+    vec2 sd = vec2(around, y - max(uHeight * 0.3, stampR + 8.0)) / stampR;
+    float sr = length(sd);
+    if (sr < 1.0) {
+      float seal = (1.0 - smoothstep(0.08, 0.16, abs(sr - 0.82)))
+        + (1.0 - smoothstep(0.1, 0.18, abs(sd.y))) * step(abs(sd.x), 0.55);
+      seal = clamp(seal, 0.0, 1.0);
+      fired = mix(fired, mix(clay * 0.62, uPool * 0.75, glazed), seal * 0.9);
+    }
+  }
   vec3 wet = uWet * (1.0 - 0.1 * ring);
   float fire = smoothstep(0.35, 0.95, uFire);
   vec3 albedo = mix(wet, fired, fire);
