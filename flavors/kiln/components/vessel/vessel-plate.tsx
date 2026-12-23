@@ -139,11 +139,11 @@ export function VesselPlate({
           ))}
         </linearGradient>
         <linearGradient id={`${id}-gloss`} x1="0" x2="1" y1="0" y2="0">
-          <stop offset="0.18" stopColor="#fff" stopOpacity="0" />
-          <stop offset="0.25" stopColor="#fff" stopOpacity={gloss * 0.22} />
-          <stop offset="0.29" stopColor="#fff" stopOpacity={gloss * 0.5} />
-          <stop offset="0.34" stopColor="#fff" stopOpacity={gloss * 0.12} />
-          <stop offset="0.4" stopColor="#fff" stopOpacity="0" />
+          <stop offset="0.1" stopColor="#fff" stopOpacity="0" />
+          <stop offset="0.2" stopColor="#fff" stopOpacity={gloss * 0.16} />
+          <stop offset="0.28" stopColor="#fff" stopOpacity={gloss * 0.3} />
+          <stop offset="0.37" stopColor="#fff" stopOpacity={gloss * 0.12} />
+          <stop offset="0.48" stopColor="#fff" stopOpacity="0" />
           <stop offset="0.8" stopColor="#fff" stopOpacity="0" />
           <stop offset="0.86" stopColor="#fff" stopOpacity={gloss * 0.12} />
           <stop offset="0.9" stopColor="#fff" stopOpacity="0" />

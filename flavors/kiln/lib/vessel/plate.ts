@@ -44,6 +44,26 @@ export function glazeTone(params: VesselParams, t: number): string {
     : mixHex(g.base, g.pool, (t - 0.5) / 0.5);
 }
 
+/**
+ * A dark glaze as the live pot shows it: the key light lifts it and its
+ * thin colour (tenmoku's rust) breaks through, where flat paper would read
+ * it near black. Lighter glazes are left as they are.
+ */
+function lifted(params: VesselParams, hex: string): string {
+  const n = Number.parseInt(hex.slice(1), 16);
+  const lum =
+    (0.2126 * ((n >> 16) & 255) +
+      0.7152 * ((n >> 8) & 255) +
+      0.0722 * (n & 255)) /
+    255;
+  if (lum >= 0.26) return hex;
+  return mixHex(
+    hex,
+    glazes[params.glaze].thin,
+    Math.min(0.36, (0.26 - lum) * 2.6)
+  );
+}
+
 export type Plate = {
   params: VesselParams;
   section: Section;
@@ -142,7 +162,7 @@ export function drawPlate(params: VesselParams, detail = 48): Plate {
     const p = outside[i];
     if (!p) continue;
     const offset = f(Math.min(1, Math.max(0, p.y / top)));
-    bands.push({ offset, color: glazeTone(params, p.thick) });
+    bands.push({ offset, color: lifted(params, glazeTone(params, p.thick)) });
     light.push({ offset, value: f(p.ny) });
   }
 
