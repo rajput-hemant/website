@@ -2,6 +2,16 @@
  * The sheet's route states. No three.js here, so the poster and the loader
  * read the same numbers the scene uses.
  */
+/** The scene camera's vertical field of view, degrees. */
+export const FOV = 30;
+/** The room kept beside the sheet, across, for its lean and travel. */
+export const FRAME_MARGIN = 1.22;
+/**
+ * The CSS perspective that matches the camera, as a multiple of the slot's
+ * height: the camera sits this many slot heights from the plane it frames.
+ */
+export const PERSPECTIVE = 1 / (2 * Math.tan((FOV / 2) * (Math.PI / 180)));
+
 export type SceneRoute = "home" | "projects" | "project" | "about" | "notfound";
 
 export type Pose = {
@@ -20,7 +30,7 @@ export const poses: Record<SceneRoute, Pose> = {
   projects: { yaw: -0.16, pitch: 0.06, curl: 0.28, fill: 0.9 },
   project: { yaw: -0.12, pitch: 0.05, curl: 0.2, fill: 0.92 },
   about: { yaw: 0.18, pitch: 0.06, curl: 0.3, fill: 0.9 },
-  notfound: { yaw: 0.35, pitch: 0.18, curl: 1.8, fill: 0.86 },
+  notfound: { yaw: 0.35, pitch: 0.14, curl: 1.1, fill: 0.86 },
 };
 
 export const isSceneRoute = (route: string): route is SceneRoute =>

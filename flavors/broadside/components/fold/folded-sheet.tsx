@@ -353,7 +353,7 @@ function PanelBody({
                 <span aria-hidden className="w-6 shrink-0 meta">
                   {pad2(i + 1)}
                 </span>
-                <span className="font-display text-[clamp(1.25rem,1rem+0.8vw,1.75rem)] leading-none font-extrabold tracking-[-0.03em] [overflow-wrap:anywhere]">
+                <span className="font-display text-[clamp(1.25rem,1rem+0.8vw,1.75rem)] leading-none font-extrabold tracking-[-0.03em] [overflow-wrap:break-word]">
                   {item}
                 </span>
               </li>
@@ -423,7 +423,7 @@ function Sibling({
       href={href}
       data-cursor={ahead ? "Next" : "Back"}
       className={cn(
-        "group grid min-h-32 content-between gap-4 p-4",
+        "group [container-type:inline-size] grid min-h-32 content-between gap-4 p-4",
         ahead
           ? "bg-signal text-on-signal sm:text-right"
           : "shadow-[inset_0_0_0_1px_var(--color-line-strong)]"
@@ -432,7 +432,11 @@ function Sibling({
       <span className={cn("meta", ahead && "text-on-signal")}>
         {ahead ? `${kicker} →` : `← ${kicker}`}
       </span>
-      <span className="min-w-0 font-display text-[clamp(1.5rem,1rem+1.3vw,2.25rem)] leading-[0.95] font-extrabold tracking-[-0.03em] [overflow-wrap:break-word] [font-stretch:82%] underline decoration-transparent decoration-[0.06em] underline-offset-[0.12em] fine:group-hover:decoration-current">
+      {/* Fitted to its longest word, so a long name never breaks inside one. */}
+      <span
+        style={cssVars({ "--chars": String(fitChars(title, 6)) })}
+        className="min-w-0 font-display text-[length:min(clamp(1.5rem,1rem+1.3vw,2.25rem),calc(100cqi/(var(--chars)*0.6)))] leading-[0.95] font-extrabold tracking-[-0.03em] [font-stretch:82%] underline decoration-transparent decoration-[0.06em] underline-offset-[0.12em] fine:group-hover:decoration-current"
+      >
         {title}
       </span>
     </Link>

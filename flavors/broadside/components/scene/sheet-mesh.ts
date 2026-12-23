@@ -20,6 +20,8 @@ import {
 
 const SEG_X = 20;
 const SEG_Y = 28;
+/** How much of the printed face is self-lit (see the front material). */
+export const FACE_GLOW = 0.3;
 
 /** A soft round shadow, as an alpha texture. */
 function shadowTexture() {
@@ -55,8 +57,14 @@ export function createSheetMesh(face: Texture) {
     flat[i * 2 + 1] = position.getY(i);
   }
 
+  // Part of the face glows with its own print, so a lit sheet at rest reads
+  // the paper token's white (the SVG poster's), and the lights still shade
+  // its curl and lean.
   const front = new MeshStandardMaterial({
     map: face,
+    emissive: 0xffffff,
+    emissiveMap: face,
+    emissiveIntensity: FACE_GLOW,
     roughness: 0.92,
     metalness: 0,
     side: FrontSide,

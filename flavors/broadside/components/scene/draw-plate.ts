@@ -3,6 +3,7 @@ import {
   layoutPlate,
   PLATE_H,
   PLATE_W,
+  titleMeasure,
 } from "@/flavors/broadside/lib/scene/plate-layout";
 
 export type PlateColors = {
@@ -27,7 +28,7 @@ export function plateFonts(): PlateFonts {
 
 /**
  * Prints a plate onto a 2D canvas: the sheet's texture. The same layout the
- * SVG poster draws (`layoutPlate`), here with real text metrics. Text is
+ * SVG poster draws (`layoutPlate`, sized by the same `titleMeasure`). Text is
  * part of the picture only; the page's own DOM holds every word.
  */
 export function drawPlate(
@@ -36,14 +37,11 @@ export function drawPlate(
   colors: PlateColors,
   fonts: PlateFonts
 ) {
-  const display = (size: number, weight = 800) =>
-    `${weight} ${size}px ${fonts.display}`;
+  // The width goes in the shorthand: setting `font` resets `fontStretch`.
+  const display = (size: number, weight = 800, stretch = "semi-expanded") =>
+    `${weight} ${stretch} ${size}px ${fonts.display}`;
   ctx.textBaseline = "alphabetic";
-  ctx.fontStretch = "semi-expanded";
-  const layout = layoutPlate(plate, (text, size) => {
-    ctx.font = display(size);
-    return ctx.measureText(text).width;
-  });
+  const layout = layoutPlate(plate, titleMeasure);
 
   ctx.clearRect(0, 0, PLATE_W, PLATE_H);
   ctx.fillStyle = colors.paper;
@@ -76,7 +74,6 @@ export function drawPlate(
   ctx.fillRect(40, layout.rule.y, PLATE_W - 80, 4);
 
   ctx.textAlign = "left";
-  ctx.fontStretch = "semi-expanded";
   ctx.fillStyle = colors.ink;
   for (const line of layout.title) {
     ctx.font = display(line.size);
@@ -93,8 +90,7 @@ export function drawPlate(
   ctx.rect(block.x, block.y, block.w, block.h);
   ctx.clip();
   ctx.fillStyle = colors.onSignal;
-  ctx.font = display(numeral.size, 900);
-  ctx.fontStretch = "expanded";
+  ctx.font = display(numeral.size, 900, "expanded");
   ctx.letterSpacing = `${Math.round(-numeral.size * 0.04)}px`;
   ctx.fillText(numeral.text, numeral.x, numeral.y);
   ctx.restore();

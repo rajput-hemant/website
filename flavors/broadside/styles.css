@@ -724,14 +724,22 @@
 
   .fold-sheet {
     display: grid;
+    /* The rows' stacking stays inside the sheet, under the fixed 3D canvas (z-10). */
+    isolation: isolate;
     background: var(--color-scene-paper);
     box-shadow:
       0 0 0 1px var(--color-line-strong),
       var(--shadow-sheet);
   }
 
+  /*
+   * A row lies over the rows below it: a leaf still folded swings toward the
+   * reader and past its own top edge, and it must tuck under the row above,
+   * never over its buttons (paint and hit testing follow this order).
+   */
   .fold-panel {
     position: relative;
+    z-index: calc(100 - var(--r, 1));
     min-width: 0;
     perspective: 1800px;
     view-timeline-name: --panel;
@@ -980,6 +988,10 @@
   }
 }
 
+/*
+ * The case study on paper: one column, flat, each panel whole on its page,
+ * and the plate panel printing the SVG poster (the canvas never prints).
+ */
 @media print {
   .fold-leaf,
   .fold-leaf::after {
@@ -987,8 +999,51 @@
     transform: none !important;
   }
 
-  .fold-map {
+  .fold-leaf {
+    padding: 5mm 0 6mm;
+    background: none;
+    box-shadow: none;
+  }
+
+  .fold-leaf::after {
     display: none;
+  }
+
+  .fold-map,
+  .fold-n {
+    display: none;
+  }
+
+  .fold-wrap {
+    display: block;
+  }
+
+  .fold-sheet {
+    display: block;
+    background: none;
+    box-shadow: none;
+  }
+
+  .fold-panel {
+    break-inside: avoid;
+    border-top: 1pt solid #000;
+    perspective: none;
+  }
+
+  .fold-panel[data-panel="title"] {
+    border-top: 0;
+  }
+
+  .fold-plate {
+    position: relative;
+    top: auto;
+    flex: none;
+    height: 95mm;
+  }
+
+  .fold-plate [data-scene-poster] {
+    display: block !important;
+    opacity: 1 !important;
   }
 }
 
@@ -1048,7 +1103,17 @@
     }
   }
 
-  .manifesto p:first-child::first-letter {
+  .manifesto {
+    column-fill: balance;
+  }
+
+  .manifesto[data-cap="line"] p:first-child::first-line {
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .manifesto[data-cap="letter"] p:first-child::first-letter {
     float: left;
     margin: 0.06em 0.12em 0 0;
     padding: 0.04em 0.08em 0;
@@ -1323,9 +1388,14 @@
     color: black;
   }
 
-  /* Type is set in rem; scaling the root sizes the print for paper. */
+  /*
+   * Type is set in rem; scaling the root sizes the print for paper: two
+   * designed A4 pages with the text at 10pt (text-sm) and the small print
+   * at 9pt or more. Page one is the head and the experience; page two
+   * opens on its own running head.
+   */
   html:has(.resume-sheet) {
-    font-size: 11px;
+    font-size: 11.45pt;
     color-scheme: light;
     background: none;
   }
@@ -1365,9 +1435,54 @@
 @media print {
   canvas,
   [data-scene-root],
-  [data-scene-slot],
+  [data-scene-slot]:not(.fold-plate),
   [data-scene-view],
-  [data-scene-poster] {
+  :not(.fold-plate) > [data-scene-poster] {
     display: none !important;
+  }
+}
+
+/*
+ * The run (About): the stack fans open over the slot's own scroll. The live
+ * 3D stack reads the same range from data-scene-section (lib/scene/fan.ts,
+ * FAN_FROM and FAN_TO); the poster turns each plate by --fan. With motion
+ * off, or without view timelines, it rests open.
+ */
+@property --fan {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+
+@keyframes run-fan {
+  from {
+    --fan: 0;
+  }
+
+  to {
+    --fan: 1;
+  }
+}
+
+@supports (animation-timeline: view()) {
+  [data-motion="on"] .run-slot {
+    animation: run-fan linear both;
+    animation-timeline: view();
+    animation-range: cover 12% cover 48%;
+  }
+}
+
+@layer components {
+  .run-link {
+    transition: color var(--duration-ui);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .run-link:hover {
+      text-decoration: underline;
+      text-decoration-color: var(--color-signal-ink);
+      text-decoration-thickness: 2px;
+      text-underline-offset: 0.2em;
+    }
   }
 }

@@ -13,6 +13,40 @@ const MEASURE = PLATE_W - MARGIN * 2;
 
 export type Measure = (text: string, size: number) => number;
 
+/**
+ * Advance widths of Anybody ExtraBold at the plate's width (semi-expanded),
+ * in thousandths of an em, for the printable ASCII range (space to tilde).
+ * Measured once in the browser; within about 1% of the real setting.
+ */
+const ADVANCE: readonly number[] = [
+  301, 305, 337, 880, 750, 872, 950, 211, 432, 437, 337, 337, 363, 544, 283,
+  581, 716, 680, 734, 735, 719, 724, 732, 659, 722, 734, 290, 345, 500, 347,
+  499, 735, 1096, 866, 804, 798, 794, 684, 633, 827, 818, 372, 792, 755, 616,
+  1066, 931, 828, 761, 829, 786, 803, 765, 830, 818, 1197, 815, 837, 705, 443,
+  587, 443, 461, 772, 403, 788, 789, 740, 794, 787, 592, 798, 779, 349, 366,
+  746, 347, 1142, 775, 791, 789, 790, 771, 777, 625, 773, 747, 1106, 772, 738,
+  660, 470, 244, 463, 513,
+];
+/** For anything outside the table: about an average capital. */
+const ADVANCE_OTHER = 780;
+/** The title's tracking, em. */
+export const TITLE_TRACKING = -0.03;
+
+/**
+ * The title's width at `size`, from the advance table: the same number on
+ * the server (the SVG poster) and in the browser (the canvas plate), so
+ * both pick the same size and the poster never runs off its own edge.
+ */
+export const titleMeasure: Measure = (text, size) => {
+  let units = 0;
+  let count = 0;
+  for (const ch of text) {
+    units += ADVANCE[(ch.codePointAt(0) ?? 0) - 32] ?? ADVANCE_OTHER;
+    count++;
+  }
+  return (units / 1000 + TITLE_TRACKING * count) * size * 1.01;
+};
+
 export type PlateLayout = {
   /** Registration crosses, centred on these points. */
   marks: readonly (readonly [number, number])[];

@@ -31,10 +31,16 @@ export const createFollow = (): Follow => ({
 /** The margin kept between the plate and the viewport's edges, px. */
 const EDGE = 12;
 
+/** A horizontal band of the viewport the plate must not cover: the line being read. */
+export type Band = { top: number; bottom: number };
+
 /**
  * The offset from the docked plate's box that puts the plate beside the
- * pointer: to its right with a gap, or to its left when the right would
- * leave the viewport, and always inside the viewport vertically. Writes
+ * pointer, always inside the viewport. With a `clear` band (the hovered
+ * line) it is held above that line, or below it when there is no room
+ * above, centred on the pointer across, so it never covers the name being
+ * pointed at. Without a band, or when neither side fits, it sits to the
+ * pointer's right with a gap, or to its left near the right edge. Writes
  * into `out` and returns it.
  */
 export function plateTarget(
@@ -43,22 +49,31 @@ export function plateTarget(
   dock: Box,
   viewport: { width: number; height: number },
   gap: number,
-  out: { x: number; y: number }
+  out: { x: number; y: number },
+  clear: Band | null = null
 ) {
   const half = dock.width / 2;
+  const halfH = dock.height / 2;
+  const minX = half + EDGE;
+  const maxX = Math.max(minX, viewport.width - half - EDGE);
+  const minY = halfH + EDGE;
+  const maxY = Math.max(minY, viewport.height - halfH - EDGE);
+
+  if (clear) {
+    const above = clear.top - gap - halfH;
+    const below = clear.bottom + gap + halfH;
+    const cy = above >= minY ? above : below <= maxY ? below : null;
+    if (cy !== null) {
+      out.x = clamp(px, minX, maxX) - (dock.left + half);
+      out.y = cy - (dock.top + halfH);
+      return out;
+    }
+  }
+
   let cx = px + gap + half;
   if (cx + half > viewport.width - EDGE) cx = px - gap - half;
-  cx = clamp(
-    cx,
-    half + EDGE,
-    Math.max(half + EDGE, viewport.width - half - EDGE)
-  );
-  const halfH = dock.height / 2;
-  const cy = clamp(
-    py,
-    halfH + EDGE,
-    Math.max(halfH + EDGE, viewport.height - halfH - EDGE)
-  );
+  cx = clamp(cx, minX, maxX);
+  const cy = clamp(py, minY, maxY);
   out.x = cx - (dock.left + half);
   out.y = cy - (dock.top + halfH);
   return out;

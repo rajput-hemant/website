@@ -31,6 +31,56 @@ describe("plateTarget", () => {
   });
 });
 
+describe("plateTarget with a line to keep clear", () => {
+  it("holds the plate above the hovered line, centred on the pointer", () => {
+    const band = { top: 600, bottom: 700 };
+    const out = plateTarget(500, 650, dock, viewport, 28, { x: 0, y: 0 }, band);
+    // Bottom edge 28px above the line; centre across on the pointer.
+    expect(out.y + 400 + 200).toBe(600 - 28);
+    expect(out.x + 1250).toBe(500);
+  });
+
+  it("drops below the line when there is no room above", () => {
+    const band = { top: 100, bottom: 200 };
+    const out = plateTarget(500, 150, dock, viewport, 28, { x: 0, y: 0 }, band);
+    expect(out.y + 400 - 200).toBe(200 + 28);
+  });
+
+  it("never covers the band when either side fits", () => {
+    for (const top of [40, 250, 420, 640, 780]) {
+      const band = { top, bottom: top + 90 };
+      const out = plateTarget(
+        700,
+        top + 45,
+        dock,
+        viewport,
+        28,
+        { x: 0, y: 0 },
+        band
+      );
+      const plateTop = out.y + 200;
+      const plateBottom = plateTop + 400;
+      const clear = plateBottom <= band.top || plateTop >= band.bottom;
+      const fits = band.top - 28 - 400 >= 12 || band.bottom + 28 + 400 <= 888;
+      expect(clear || !fits).toBe(true);
+    }
+  });
+
+  it("keeps the plate inside the viewport across", () => {
+    const band = { top: 600, bottom: 700 };
+    const out = plateTarget(
+      1430,
+      650,
+      dock,
+      viewport,
+      28,
+      { x: 0, y: 0 },
+      band
+    );
+    expect(out.x + 1250 + 150).toBe(1440 - 12);
+  });
+});
+
 describe("stepFollow", () => {
   it("travels toward the target, reports speed, then lands and stops", () => {
     const f = createFollow();

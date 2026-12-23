@@ -6,6 +6,7 @@ import {
   landFollow,
   plateTarget,
   stepFollow,
+  type Band,
   type Box,
 } from "@/flavors/broadside/lib/follow";
 import { drift } from "@/flavors/broadside/lib/scene/drift";
@@ -25,10 +26,17 @@ const plateOf = (target: EventTarget | null) => {
   return link && slug ? { link, id: `plate:${slug}` } : null;
 };
 
+/** The name's own box: the ink the plate must stay clear of. */
+const nameBox = (link: HTMLElement) =>
+  (
+    link.querySelector<HTMLElement>("[data-project-name]") ?? link
+  ).getBoundingClientRect();
+
 /**
  * The index's travelling plate. Pointing at a line prints that project on
  * the 3D sheet (the shared scene store's `hovered`), and the sheet leaves
- * its dock to travel beside the pointer, its speed bending the paper
+ * its dock to travel with the pointer, held above (or below) the line so
+ * it never covers the name being read, its speed bending the paper
  * (`drift`). Keyboard focus brings it beside the focused line. It only
  * travels while the 3D sheet is live, motion is on and the desk layout
  * shows the dock; otherwise it stays docked and still swaps plates. Frames
@@ -46,6 +54,8 @@ export function PlateFollower() {
     const target = { x: 0, y: 0 };
     const dock: Box = { left: 0, top: 0, width: 0, height: 0 };
     const viewport = { width: 0, height: 0 };
+    const band: Band = { top: 0, bottom: 0 };
+    let banded = false;
     let mode: "dock" | "pointer" | "focus" = "dock";
     let focused: HTMLElement | null = null;
     let px = 0;
@@ -95,14 +105,16 @@ export function PlateFollower() {
         viewport.width = document.documentElement.clientWidth;
         viewport.height = window.innerHeight;
         if (mode === "focus" && focused) {
-          const name =
-            focused.querySelector<HTMLElement>("[data-project-name]") ??
-            focused;
-          const box = name.getBoundingClientRect();
-          px = Math.min(box.right, list.getBoundingClientRect().right);
+          const box = nameBox(focused);
+          px =
+            Math.min(box.right, list.getBoundingClientRect().right) -
+            dock.width / 2;
           py = box.top + box.height / 2;
+          band.top = box.top;
+          band.bottom = box.bottom;
+          banded = true;
         }
-        plateTarget(px, py, dock, viewport, GAP, target);
+        plateTarget(px, py, dock, viewport, GAP, target, banded ? band : null);
         f.tx = target.x;
         f.ty = target.y;
       }
@@ -121,6 +133,13 @@ export function PlateFollower() {
       px = e.clientX;
       py = e.clientY;
       mode = "pointer";
+      const hit = plateOf(e.target);
+      banded = hit !== null;
+      if (hit) {
+        const box = nameBox(hit.link);
+        band.top = box.top;
+        band.bottom = box.bottom;
+      }
       retarget();
     };
     const leave = (e: PointerEvent) => {
