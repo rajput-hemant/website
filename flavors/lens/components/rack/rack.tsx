@@ -1,5 +1,6 @@
 import * as React from "react";
 import { LensDrawing } from "@/flavors/lens/components/bench/lens-drawing";
+import { Spectrum } from "@/flavors/lens/components/bench/spectrum";
 import {
   glassReadout,
   kindNames,
@@ -7,6 +8,7 @@ import {
   type Plate,
 } from "@/flavors/lens/lib/optics";
 import { focusDistances } from "@/flavors/lens/lib/rack";
+import { spectrumLines } from "@/flavors/lens/lib/spectrum";
 import { cssVars } from "@/flavors/lens/lib/utils";
 
 import type { Project } from "@/lib/data/types";
@@ -94,7 +96,8 @@ export function Rack({
 
 /**
  * Everything on a plate besides its link: the number, the glass's
- * readout, the lens it is cut as, and the registration marks. Decorative:
+ * readout, its spectrum (one line per tool in its stack), the lens it is
+ * cut as, and the registration marks. Decorative:
  * the link carries the name, tagline, year and state.
  */
 function PlateFace({
@@ -106,6 +109,7 @@ function PlateFace({
   of: number;
   year: number | null;
 }) {
+  const lines = spectrumLines(plate.stack);
   return (
     <div aria-hidden className="rack-face">
       <span className="rack-corner" data-corner="tl" />
@@ -118,6 +122,14 @@ function PlateFace({
       <span className="rack-readout micro normal-case">
         {glassReadout(plate.glass)}
       </span>
+      {lines.length > 0 ? (
+        <>
+          <Spectrum lines={lines} className="rack-spectrum spectrum-strip" />
+          <span className="rack-spectrum-key micro">
+            Spectrum · {lines.length} {lines.length === 1 ? "tool" : "tools"}
+          </span>
+        </>
+      ) : null}
       <LensDrawing
         form={plate.form}
         kind={plate.kind}

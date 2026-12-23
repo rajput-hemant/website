@@ -18,6 +18,7 @@ import {
   encodeGlass,
   type PlateView,
 } from "@/flavors/lens/lib/scene/plate";
+import { spectrumLines } from "@/flavors/lens/lib/spectrum";
 
 import { projectStatusLabels } from "@/lib/data/labels";
 
@@ -35,6 +36,7 @@ export function projectView(plate: Plate, total: number): PlateView {
     form: encodeForm(plate.form),
     glass: encodeGlass(plate.glass),
     kind: kindIndex[plate.kind],
+    lines: spectrumLines(plate.stack),
   };
 }
 

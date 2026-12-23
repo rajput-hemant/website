@@ -15,7 +15,7 @@ export function Glasses({ statuses }: { statuses: readonly ProjectStatus[] }) {
   return (
     <section
       aria-labelledby="glasses-heading"
-      className="mx-auto max-w-[100rem] px-gutter pt-section"
+      className="print-keep mx-auto max-w-[100rem] px-gutter pt-section"
     >
       <div className="grid gap-x-16 gap-y-8 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
         <div>

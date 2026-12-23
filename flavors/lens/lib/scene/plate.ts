@@ -5,6 +5,7 @@ import {
   type Glass,
 } from "@/flavors/lens/lib/optics";
 import type { TitleFit } from "@/flavors/lens/lib/scene/aperture";
+import type { SpectrumLine } from "@/flavors/lens/lib/spectrum";
 
 /**
  * The plate in the DOM is the scene's only input for what to show: it
@@ -94,6 +95,8 @@ export type PlateView = {
   glass: string;
   /** The optic's kind (`kindIndex`): singlet, doublet, Fresnel or meniscus. */
   kind: number;
+  /** The project's spectrum, engraved on the plate for the glass to bend; none on a page's own plate. */
+  lines?: readonly SpectrumLine[] | undefined;
   /** How the bench sets the title under its glass (`fitTitle`), once the bench has sized it. */
   fit?: TitleFit | undefined;
 };

@@ -212,6 +212,21 @@
     right: 6cqw;
   }
 
+  .rack-face .rack-spectrum {
+    position: absolute;
+    left: 6cqw;
+    top: calc(5cqw + 2.6rem);
+    width: 40cqw;
+    height: max(0.4rem, 1.6cqw);
+  }
+
+  .rack-spectrum-key {
+    position: absolute;
+    left: 6cqw;
+    top: calc(5cqw + 3.3rem + max(0.4rem, 1.6cqw));
+    font-size: 0.6875rem;
+  }
+
   .rack-lens {
     position: absolute;
     right: 6cqw;
@@ -582,6 +597,31 @@
 
   .rack-plate {
     box-shadow: inset 0 0 0 1px var(--color-line-strong);
+    /* On paper a plate grows to its words, which start below its readouts. */
+    aspect-ratio: auto;
+  }
+
+  .rack-link {
+    position: relative;
+    inset: auto;
+    padding-top: calc(5cqw + 5.4rem);
+  }
+
+  /* The title keeps clear of the lens, which sits up by the readouts. */
+  .rack-name {
+    max-width: 58%;
+    font-size: clamp(1.25rem, 7cqw, 2rem);
+  }
+
+  .rack-lens {
+    top: calc(5cqw + 2.4rem);
+    width: 28cqw;
+    height: 28cqw;
+    translate: 0 0;
+  }
+
+  .rack-hint {
+    display: none !important;
   }
 }
 

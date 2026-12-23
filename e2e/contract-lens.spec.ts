@@ -393,4 +393,81 @@ test.describe("lens showcase", () => {
     await nav.locator('.turret-ring a[href="/lab"]').click();
     await expect(page).toHaveURL(/\/lab$/);
   });
+
+  test("with 3D off the slide tray still swaps the drawn plate", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "a pointer path");
+    await page.addInitScript(() => {
+      localStorage.setItem(
+        "hr.ln.prefs",
+        JSON.stringify({ version: 1, scene: "off" })
+      );
+    });
+    await gotoSettled(page, "/");
+    await page.waitForTimeout(1_000);
+    await expect(page.locator("[data-scene-live]")).toHaveCount(0);
+    const poster = page.locator("[data-scene-poster]");
+    const plate = page.locator("[data-lens-plate]");
+    await expect(poster).toHaveAttribute("data-poster-plate", "page:index");
+    const slides = page.locator(".tray .slide");
+    for (const i of [0, 2, 0]) {
+      const slide = slides.nth(i);
+      const id = await slide.getAttribute("data-scene-item");
+      if (!id) throw new Error("no slide id");
+      const name = (await slide.locator(".slide-name").textContent()) ?? "";
+      await slide.hover();
+      await expect(poster).toHaveAttribute("data-poster-plate", id);
+      await expect(plate).toHaveAttribute("data-plate-id", id);
+      await expect(poster.locator(".loupe-copy")).toContainText(
+        name.replace(/\s+/g, "")
+      );
+    }
+    // Off the tray the index plate comes back.
+    await page.mouse.move(10, 300);
+    await expect(poster).toHaveAttribute("data-poster-plate", "page:index");
+    // Keyboard focus swaps it too.
+    await slides.nth(1).focus();
+    await expect(poster).toHaveAttribute(
+      "data-poster-plate",
+      (await slides.nth(1).getAttribute("data-scene-item")) ?? ""
+    );
+  });
+
+  test("a phone is told to tap a slide, and its controls are finger sized", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, "a touch path");
+    await gotoSettled(page, "/");
+    await expect(page.getByText("tap one to open its plate")).toBeVisible();
+    await expect(page.getByText("point at one to see it")).toBeHidden();
+    await gotoSettled(page, "/about");
+    const field = page.locator(".trace-field input");
+    const box = await field.boundingBox();
+    expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+    await gotoSettled(page, "/lab");
+    // The empty slots close up into one short block.
+    const slots = page.locator(".slide-slots-row");
+    const height = (await slots.boundingBox())?.height ?? 0;
+    expect(height).toBeLessThan(260);
+    await gotoSettled(page, "/work");
+    await expect(page.locator(".lens-data-hint")).toBeVisible();
+  });
+
+  test("a project shows its spectrum, one line per tool in its stack", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/projects/infinitunes");
+    const figure = page.locator("figure", { hasText: "one line per tool" });
+    await expect(figure).toBeVisible();
+    // Infinitunes lists eight tools.
+    await expect(figure.locator(".spectrum-line")).toHaveCount(8);
+    await expect(page.locator("[data-lens-plate] .plate-emission")).toHaveCount(
+      8
+    );
+    await gotoSettled(page, "/projects");
+    await expect(page.locator(".rack-spectrum")).toHaveCount(9);
+  });
 });

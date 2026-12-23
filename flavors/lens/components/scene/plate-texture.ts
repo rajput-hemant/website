@@ -1,11 +1,21 @@
 import { CanvasTexture, LinearFilter, SRGBColorSpace } from "three";
 
+/** Where the graticule starts to fade, as a share of its radius (`.plate-graticule`'s mask). */
+const FADE_AT = 0.45;
+
+/** A computed `rgb()` or `rgba()` colour with its alpha at 0. */
+const transparent = (color: string) =>
+  color.replace(
+    /^rgba?\(([^,]+),([^,]+),([^,)]+)(?:,[^)]*)?\)$/,
+    "rgba($1,$2,$3, 0)"
+  );
+
 /** The photograph's longest side, in texels, however large the bench. */
 const MAX_SIDE = 2048;
 
 /**
  * A photograph of the plate, for the glass to refract: the bench's ground,
- * then every `[data-plate-rule]`, `[data-plate-scale]` and
+ * the matter under the glass (glow, graticule, ring), then every `[data-plate-rule]`, `[data-plate-scale]` and
  * `[data-plate-text]` inside the plate, at their real positions, fonts and
  * colours. Drawn only when the plate changes (a new plate, a theme, a
  * resize, fonts arriving), never per frame. Every text element is a single
@@ -51,6 +61,87 @@ export function createPlateTexture() {
   }
 
   /**
+   * The matter under the glass, as plate-matter.tsx sets it: the dark
+   * field's light table (a radial glow filling its box's oval), the
+   * graticule (every column and row line, every fourth stronger, fading out
+   * toward the edge of its oval) and the reticle ring.
+   */
+  function matter(
+    g: CanvasRenderingContext2D,
+    plate: HTMLElement,
+    left: number,
+    top: number
+  ) {
+    const oval = (r: DOMRect) => {
+      g.beginPath();
+      g.ellipse(
+        r.left - left + r.width / 2,
+        r.top - top + r.height / 2,
+        r.width / 2,
+        r.height / 2,
+        0,
+        0,
+        Math.PI * 2
+      );
+    };
+    for (const el of plate.querySelectorAll<HTMLElement>("[data-plate-glow]")) {
+      const r = el.getBoundingClientRect();
+      const color = getComputedStyle(el).color;
+      if (r.width < 1 || r.height < 1 || /\/ 0\)$|, 0\)$/.test(color)) continue;
+      g.save();
+      g.translate(r.left - left + r.width / 2, r.top - top + r.height / 2);
+      g.scale(r.width / 2, r.height / 2);
+      const glow = g.createRadialGradient(0, 0, 0, 0, 0, 1);
+      glow.addColorStop(0, color);
+      glow.addColorStop(1, transparent(color));
+      g.fillStyle = glow;
+      g.fillRect(-1, -1, 2, 2);
+      g.restore();
+    }
+    for (const el of plate.querySelectorAll<HTMLElement>("[data-plate-grid]")) {
+      const r = el.getBoundingClientRect();
+      if (r.width < 1 || r.height < 1) continue;
+      const cs = getComputedStyle(el);
+      const cols = Number(el.dataset.cols) || 1;
+      const rows = Number(el.dataset.rows) || 1;
+      // Drawn in the oval's own unit box, so one radial gradient fades the
+      // lines out toward its edge as the CSS mask does (solid to FADE_AT).
+      const sx = r.width / 2;
+      const sy = r.height / 2;
+      g.save();
+      g.translate(r.left - left + sx, r.top - top + sy);
+      g.scale(sx, sy);
+      const fade = (color: string) => {
+        const gradient = g.createRadialGradient(0, 0, 0, 0, 0, 1);
+        gradient.addColorStop(0, color);
+        gradient.addColorStop(FADE_AT, color);
+        gradient.addColorStop(1, transparent(color));
+        return gradient;
+      };
+      const minor = fade(cs.color);
+      const major = fade(cs.borderTopColor);
+      const lineX = 1 / sx;
+      const lineY = 1 / sy;
+      for (let i = 0; i <= cols; i++) {
+        g.fillStyle = i % 4 === 0 ? major : minor;
+        g.fillRect(-1 + (2 * i) / cols, -1, lineX, 2);
+      }
+      for (let i = 0; i <= rows; i++) {
+        g.fillStyle = i % 4 === 0 ? major : minor;
+        g.fillRect(-1, -1 + (2 * i) / rows, 2, lineY);
+      }
+      g.restore();
+    }
+    for (const el of plate.querySelectorAll<HTMLElement>("[data-plate-ring]")) {
+      const r = el.getBoundingClientRect();
+      g.strokeStyle = getComputedStyle(el).borderTopColor;
+      g.lineWidth = 1;
+      oval(new DOMRect(r.left + 0.5, r.top + 0.5, r.width - 1, r.height - 1));
+      g.stroke();
+    }
+  }
+
+  /**
    * Draws `plate` as it sits over `host`, at `scale` texels per CSS pixel.
    * Returns false when there was nothing to measure yet.
    */
@@ -79,6 +170,7 @@ export function createPlateTexture() {
     ctx.fillStyle = ground;
     ctx.fillRect(0, 0, frame.width, frame.height);
     if (plate) {
+      matter(ctx, plate, frame.left, frame.top);
       for (const el of plate.querySelectorAll<HTMLElement>(
         "[data-plate-rule]"
       )) {

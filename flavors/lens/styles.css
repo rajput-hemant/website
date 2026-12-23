@@ -51,10 +51,18 @@
    */
   --color-glass-edge: light-dark(#3a3f47, #c9d2e0);
   --color-glass-floor: light-dark(#2a2e35, #030405);
-  --color-glass-sky: light-dark(#ffffff, #1a1f27);
+  --color-glass-sky: light-dark(#e6eaf0, #3a4352);
   --color-glass-key: light-dark(#ffffff, #eef2ff);
   --color-glass-tint: light-dark(#e3e9f1, #cfd8e8);
   --color-glass-shadow: light-dark(#1a1d22, #000000);
+
+  /* The plate's graticule, its every fourth line, and the dark field's light table. */
+  --color-plate-grid: light-dark(rgb(19 21 24 / 0.07), rgb(233 235 232 / 0.06));
+  --color-plate-grid-major: light-dark(
+    rgb(19 21 24 / 0.16),
+    rgb(233 235 232 / 0.15)
+  );
+  --color-plate-glow: light-dark(rgb(255 255 255 / 0), rgb(64 76 104 / 0.55));
 }
 
 @theme {
@@ -242,6 +250,8 @@
     color: var(--color-ink);
     pointer-events: none;
     user-select: none;
+    /* The light table under the graticule spills past the plate; not the page. */
+    overflow: clip;
   }
 
   /*
@@ -288,10 +298,161 @@
     );
   }
 
+  /*
+   * The matter under the glass (plate-matter.tsx): an oval stage graticule
+   * sized to the glass, its crosshair and ring, a project's spectrum lines,
+   * and in the dark field a light table glowing under it. The scene
+   * photographs each piece (plate-texture.ts), so these stay simple boxes:
+   * a grid of hairlines, an outlined oval, plain rules, a radial glow.
+   */
+  .plate-matter {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: calc(78cqmin * var(--stretch, 1));
+    height: 78cqmin;
+    translate: -50% -50%;
+    pointer-events: none;
+  }
+
+  .plate-glow {
+    position: absolute;
+    inset: -30%;
+    color: var(--color-plate-glow);
+    background: radial-gradient(closest-side, currentColor, transparent);
+  }
+
+  .plate-graticule {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    color: var(--color-plate-grid);
+    border: 0 solid var(--color-plate-grid-major);
+    background-image:
+      linear-gradient(
+        90deg,
+        var(--color-plate-grid-major) 1px,
+        transparent 1px
+      ),
+      linear-gradient(
+        180deg,
+        var(--color-plate-grid-major) 1px,
+        transparent 1px
+      ),
+      linear-gradient(90deg, currentColor 1px, transparent 1px),
+      linear-gradient(180deg, currentColor 1px, transparent 1px);
+    background-size:
+      calc(400% / var(--cols)) 100%,
+      100% calc(400% / var(--rows)),
+      calc(100% / var(--cols)) 100%,
+      100% calc(100% / var(--rows));
+    /* Solid to 45% of the radius, then gone at the rim (FADE_AT). */
+    mask-image: radial-gradient(closest-side, #000 45%, transparent);
+  }
+
+  /* The reticle ring, inside the glass, where the face magnifies it. */
+  .plate-ring {
+    position: absolute;
+    inset: 18%;
+    border-radius: 50%;
+    border: 1px solid var(--color-plate-grid-major);
+  }
+
+  .plate-cross {
+    position: absolute;
+    left: 50%;
+    top: 0;
+    width: 1px;
+    height: 100%;
+    background: var(--color-line-strong);
+  }
+
+  .plate-emission {
+    position: absolute;
+    translate: -50% 0;
+  }
+
+  .slide-window .slide-spectrum {
+    position: absolute;
+    left: 14%;
+    bottom: 9%;
+    width: 72%;
+    height: 5px;
+  }
+
   @keyframes focus-in {
     from {
       opacity: 0;
       filter: blur(6px);
+    }
+  }
+
+  /*
+   * A spectrum (spectrum.tsx): emission lines on the dark of a
+   * spectroscope's window in either field, over a faint band of colour.
+   */
+  .spectrum-strip {
+    display: block;
+    width: 100%;
+    border-radius: 2px;
+    background: #08090b;
+    box-shadow: inset 0 0 0 1px var(--color-line-strong);
+  }
+
+  .spectrum-band {
+    opacity: 0.2;
+  }
+
+  .spectrum-figure {
+    position: relative;
+  }
+
+  .spectrum-figure .spectrum-strip {
+    height: 2.75rem;
+  }
+
+  .spectrum-names {
+    position: relative;
+    height: 6.5rem;
+  }
+
+  @media (width < 40rem) {
+    .spectrum-names {
+      display: none;
+    }
+  }
+
+  .spectrum-names > li {
+    position: absolute;
+    top: 0.5rem;
+    width: 0;
+    height: 0;
+  }
+
+  /* Each name hangs from its line, turned to read upward. */
+  .spectrum-names > li > span {
+    position: absolute;
+    top: 0;
+    right: 0;
+    white-space: nowrap;
+    transform-origin: 100% 50%;
+    rotate: -60deg;
+    translate: 0 -50%;
+  }
+
+  /* A plate swapped in on the drawn bench fades up; with motion off it cuts. */
+  .poster-view {
+    position: absolute;
+    inset: 0;
+  }
+
+  [data-motion="on"] .poster-view[data-swapped] {
+    animation: poster-in var(--duration-ui) var(--ease-out);
+  }
+
+  @keyframes poster-in {
+    from {
+      opacity: 0;
     }
   }
 

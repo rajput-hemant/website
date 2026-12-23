@@ -55,6 +55,9 @@ export default async function WorkPage() {
         <h2 id="data-heading" className="sr-only">
           Lens data, one surface per role
         </h2>
+        <p aria-hidden className="lens-data-hint mb-3 micro">
+          Swipe the table for dates and terms <span>→</span>
+        </p>
         <div
           className="lens-data"
           role="region"

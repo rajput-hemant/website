@@ -335,6 +335,16 @@
       padding-bottom: 3.75rem;
     }
 
+    /* The caption sits on a strip of ground, so the glass's fringe and
+       caustic pass behind it rather than through its words. */
+    .home-tray > p {
+      width: fit-content;
+      margin-inline: -0.5rem;
+      padding: 0.2rem 0.5rem;
+      border-radius: 3px;
+      background: color-mix(in srgb, var(--color-ground) 88%, transparent);
+    }
+
     .home-tray {
       position: relative;
       z-index: 11;
@@ -387,6 +397,10 @@
     border-radius: 3px 3px 12px 12px / 3px 3px 8px 8px;
     background: var(--color-ground);
     box-shadow: inset 0 0 0 1px var(--color-line);
+  }
+
+  .slide-window {
+    position: relative;
   }
 
   .slide-label {
@@ -531,6 +545,29 @@
 
   [data-motion="off"] .slide-slot {
     transform: none;
+  }
+
+  /* On a phone the empty slots close up into one short row of three. */
+  @media (width < 40rem) {
+    .slide-slots-row {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.5rem;
+    }
+
+    .slide-slot {
+      gap: 0.4rem;
+      padding: 0.45rem;
+      border-radius: 6px;
+      transform: none;
+    }
+
+    .slide-slot-window {
+      aspect-ratio: 4 / 3;
+    }
+
+    .slide-slot-state {
+      display: none;
+    }
   }
 
   /* The field stop: a dark ring the trial is seen through. */

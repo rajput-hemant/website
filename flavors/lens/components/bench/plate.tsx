@@ -4,6 +4,7 @@ import type { PlateView } from "@/flavors/lens/lib/scene/plate";
 
 import { useSceneStore } from "@/lib/scene/store";
 
+import { PlateMatter } from "./plate-matter";
 import { PlateTitle } from "./plate-title";
 
 export type { PlateView };
@@ -35,6 +36,12 @@ export function Plate({
       data-plate-kind={view.kind}
       className="plate"
     >
+      <PlateMatter
+        key={`${view.id}-matter`}
+        lines={view.lines}
+        stretch={view.fit?.stretch ?? 1}
+        photographed
+      />
       <span className="plate-axis" data-plate-rule />
       <span className="plate-scale" data-plate-scale />
       {/* Every text box spans its share of the plate, and each is keyed to

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Bench } from "@/flavors/lens/components/bench/bench";
 import { LensDrawing } from "@/flavors/lens/components/bench/lens-drawing";
+import { Spectrum } from "@/flavors/lens/components/bench/spectrum";
 import { OpticalPath } from "@/flavors/lens/components/path/optical-path";
 import { Page } from "@/flavors/lens/components/site/page";
 import {
@@ -16,6 +17,7 @@ import {
   prescription,
   yearsOn,
 } from "@/flavors/lens/lib/optics";
+import { spectrumLines } from "@/flavors/lens/lib/spectrum";
 import { pageView, projectView } from "@/flavors/lens/lib/views";
 
 import {
@@ -100,10 +102,13 @@ export default async function HomePage() {
           <p id="tray-heading" className="micro">
             <span className="text-ink">The slide tray</span> ·{" "}
             {pad2(shownPlates.length)} of {pad2(plates.length)} plates
-            <span className="invisible fine:in-data-scene-live:visible">
+            {/* The glass, live or drawn, follows a pointer; a finger opens
+                the plate, so a touch screen is told that instead. */}
+            <span className="hidden fine:inline">
               {" "}
               · point at one to see it through the glass
             </span>
+            <span className="fine:hidden"> · tap one to open its plate</span>
           </p>
           <ol aria-labelledby="tray-heading" className="tray">
             {shownPlates.map((plate) => {
@@ -121,6 +126,10 @@ export default async function HomePage() {
                         form={plate.form}
                         kind={plate.kind}
                         className="size-[62%] overflow-visible"
+                      />
+                      <Spectrum
+                        lines={spectrumLines(plate.stack)}
+                        className="slide-spectrum spectrum-strip"
                       />
                     </span>
                     <span className="slide-label">

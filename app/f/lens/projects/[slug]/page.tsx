@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Bench } from "@/flavors/lens/components/bench/bench";
 import { LensDrawing } from "@/flavors/lens/components/bench/lens-drawing";
+import { SpectrumFigure } from "@/flavors/lens/components/bench/spectrum";
 import { Rail } from "@/flavors/lens/components/rail/rail";
 import { Page } from "@/flavors/lens/components/site/page";
 import { buttonClass } from "@/flavors/lens/components/ui/button";
@@ -15,6 +16,7 @@ import {
   type Plate,
 } from "@/flavors/lens/lib/optics";
 import { railElements } from "@/flavors/lens/lib/rail";
+import { spectrumLines } from "@/flavors/lens/lib/spectrum";
 import { projectView } from "@/flavors/lens/lib/views";
 
 import { projectStatusLabels } from "@/lib/data/labels";
@@ -136,6 +138,10 @@ export default async function ProjectPage({
             </div>
           ))}
         </dl>
+        <SpectrumFigure
+          lines={spectrumLines(project.stack)}
+          className="print-keep mt-8"
+        />
       </div>
 
       <div className="mt-[clamp(3.5rem,2rem+4vw,6rem)] print:mt-0">

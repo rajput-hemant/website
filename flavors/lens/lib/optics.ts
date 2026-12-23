@@ -181,6 +181,8 @@ export type Plate = {
   glass: Glass;
   form: Form;
   kind: OpticKind;
+  /** The project's stack, as listed: its spectrum's lines (`spectrumLines`). */
+  stack: readonly string[];
 };
 
 /** Every project as a numbered plate, in the order given. */
@@ -195,6 +197,7 @@ export function platesOf(projects: readonly Project[]): Plate[] {
     glass: glasses[project.status],
     form: formFor(project.slug),
     kind: kindFor(project),
+    stack: project.stack,
   }));
 }
 

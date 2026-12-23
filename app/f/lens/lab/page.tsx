@@ -83,7 +83,8 @@ export default function LabPage() {
               <li key={i} className="slide-slot">
                 <span className="slide-slot-window" />
                 <span className="micro">
-                  Slot {pad2(labExperiments.length + i + 1)} · empty
+                  Slot {pad2(labExperiments.length + i + 1)}
+                  <span className="slide-slot-state"> · empty</span>
                 </span>
               </li>
             )
