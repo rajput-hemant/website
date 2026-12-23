@@ -82,14 +82,14 @@ Measured with `bun run build && bun run budget` (fallback content, no Sanity env
 
 | Route                         | Initial JS (gz) | Ceiling |
 | ----------------------------- | --------------: | ------: |
-| Text pages (now, lab, resume) |  161.6 to 162.2 |  180 KB |
-| About (orrery), Work (needle) | 165.3, 164.9 KB |  180 KB |
-| Home                          |        169.0 KB |  180 KB |
-| `/projects` (planisphere)     |        170.9 KB |  180 KB |
-| `/projects/<slug>`            |        174.3 KB |  180 KB |
-| `/owner`                      |        165.9 KB |  180 KB |
-| `/ask`                        |        176.8 KB |  240 KB |
-| `/lab/signature-field`        |        164.4 KB |  170 KB |
+| Text pages (now, lab, resume) |  161.9 to 162.5 |  180 KB |
+| About (orrery), Work (needle) | 165.6, 165.7 KB |  180 KB |
+| Home                          |        169.8 KB |  180 KB |
+| `/projects` (planisphere)     |        172.0 KB |  180 KB |
+| `/projects/<slug>`            |        175.0 KB |  180 KB |
+| `/owner`                      |        166.2 KB |  180 KB |
+| `/ask`                        |        177.1 KB |  240 KB |
+| `/lab/signature-field`        |        164.7 KB |  170 KB |
 | Fonts                         |      2 preloads |       3 |
 
 - The plate (generator, layout and finder) ships only with the pages that show it. The 404 prints its planisphere on the server (`components/planisphere/planisphere-svg.tsx` is pure): `not-found.tsx` sits in the layout's boundary, so a client drawing there would ship with every page.
