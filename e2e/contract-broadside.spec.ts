@@ -278,6 +278,67 @@ test.describe("broadside showcase", () => {
     expect(fan).toBe(1);
   });
 
+  test("the run lifts a plate for a row in hand and for a tap on the fan", async ({
+    page,
+    isMobile,
+  }) => {
+    await gotoSettled(page, "/about");
+    const fan = page.locator("[data-run-fan]");
+    await expect(fan).toHaveAttribute("data-bound", "");
+    const lift = (i: number) =>
+      page
+        .locator(`[data-run-fan] [data-fan-i="${i}"]`)
+        .first()
+        .evaluate((el) =>
+          Number(getComputedStyle(el).getPropertyValue("--lift"))
+        );
+    if (!isMobile) {
+      // A row focused lifts its plate in the drawn fan, and lays it back on leaving.
+      await page.locator('[data-run-i="2"] a').focus();
+      await expect.poll(() => lift(2)).toBe(1);
+      await expect(page.locator('[data-run-i="2"]')).toHaveAttribute(
+        "data-run-shown",
+        ""
+      );
+      await page.locator('[data-run-i="2"] a').blur();
+      await expect.poll(() => lift(2)).toBe(0);
+    }
+    // A tap at the fan's left edge picks the first plate and holds it.
+    await fan.scrollIntoViewIfNeeded();
+    const box = await fan.boundingBox();
+    if (!box) throw new Error("the fan has no box");
+    const at = { x: 4, y: box.height / 2 };
+    if (isMobile) await fan.tap({ position: at });
+    else await fan.click({ position: at });
+    await expect.poll(() => lift(0)).toBe(1);
+    const caption = page.locator("[data-run-caption]");
+    await expect(caption).toContainText("lifted out of the run");
+    // The plate held is drawn over the rest, so its title reads whole.
+    await expect(
+      page.locator("[data-run-fan] [data-fan-i]").last()
+    ).toHaveAttribute("data-fan-i", "0");
+    // The same plate again lays it back.
+    if (isMobile) await fan.tap({ position: at });
+    else await fan.click({ position: at });
+    await expect.poll(() => lift(0)).toBe(0);
+    await expect(caption).toContainText("Tap or click a plate");
+  });
+
+  test("Experience folds every bill to its head and unfolds it on demand", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/work");
+    const bills = page.locator("details[data-bill]");
+    const count = await bills.count();
+    expect(count).toBeGreaterThan(1);
+    await expect(bills.first()).toHaveAttribute("open", "");
+    const second = bills.nth(1);
+    await expect(second).not.toHaveAttribute("open", "");
+    await second.locator("summary").click();
+    await expect(second).toHaveAttribute("open", "");
+    await expect(second.locator(".bill-body")).toBeVisible();
+  });
+
   test("the resume never shows a local host, on screen or on paper", async ({
     page,
   }) => {
