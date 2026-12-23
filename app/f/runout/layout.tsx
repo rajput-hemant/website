@@ -5,6 +5,7 @@ import "@/flavors/runout/styles.css";
 import { CommandMenu } from "@/flavors/runout/components/command";
 import { PrefsSync } from "@/flavors/runout/components/prefs/prefs-sync";
 import { DeferredShell } from "@/flavors/runout/components/site/deferred-shell";
+import { Shelf } from "@/flavors/runout/components/site/shelf";
 import { SiteFooter } from "@/flavors/runout/components/site/site-footer";
 import { SiteHeader } from "@/flavors/runout/components/site/site-header";
 import { SkipLink } from "@/flavors/runout/components/site/skip-link";
@@ -36,8 +37,8 @@ export const viewport: Viewport = {
 };
 
 /**
- * The Run-out edition's root layout: fonts, pre-paint prefs, the header and
- * footer, and the client singletons that survive navigations. ⌘K shortcuts
+ * The Run-out edition's root layout: fonts, pre-paint prefs, the desk (the
+ * record shelf that is the nav, the masthead, the page and the footer), and the client singletons that survive navigations. ⌘K shortcuts
  * are eager; the sheet, sound and preview layers wait for idle.
  */
 export default async function RunoutLayout({
@@ -61,9 +62,14 @@ export default async function RunoutLayout({
         <SiteIdentityProvider identity={identity}>
           <SkipLink />
           <PrefsSync />
-          <SiteHeader />
-          {children}
-          <SiteFooter />
+          <div className="desk">
+            <SiteHeader />
+            <Shelf />
+            <div className="desk-body">
+              {children}
+              <SiteFooter />
+            </div>
+          </div>
           <CommandMenu />
           <DeferredShell />
         </SiteIdentityProvider>
