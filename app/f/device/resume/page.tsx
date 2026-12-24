@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
 import { ResumeDocument } from "@/flavors/device/components/resume/resume-document";
+import { SkillsJig } from "@/flavors/device/components/resume/skills-jig";
 import { Page } from "@/flavors/device/components/site/page";
+import { jigOf } from "@/flavors/device/lib/jig";
 import { designation } from "@/flavors/device/lib/product";
 
 import { sitePage } from "@/content/site";
-import { getSiteIdentity } from "@/lib/data";
+import { getProjects, getSiteIdentity } from "@/lib/data";
+import { orderProjectsForCatalog } from "@/lib/data/project-order";
 import { pageMetadata } from "@/lib/metadata";
 import { loadResumeData } from "@/lib/resume/load";
 
@@ -19,10 +22,12 @@ export function generateMetadata(): Promise<Metadata> {
  * on the desk under a document-control strip, printed to keep.
  */
 export default async function ResumePage() {
-  const [resume, site] = await Promise.all([
+  const [resume, site, projects] = await Promise.all([
     loadResumeData(),
     getSiteIdentity(),
+    getProjects(),
   ]);
+  const jig = jigOf(resume.skills, orderProjectsForCatalog(projects));
   const model = designation(site.initials);
   return (
     <Page>
@@ -42,6 +47,7 @@ export default async function ResumePage() {
         </div>
       </div>
       <ResumeDocument {...resume} model={`Model ${model}`} />
+      {jig.first ? <SkillsJig jig={jig} /> : null}
     </Page>
   );
 }

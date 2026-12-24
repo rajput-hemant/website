@@ -402,3 +402,166 @@ test.describe("device: the product page's leaders", () => {
     ).toBeLessThanOrEqual(1);
   });
 });
+
+test.describe("device: the flash reader and the skills jig", () => {
+  test.beforeEach(({}, testInfo) => {
+    test.skip(editionFromTestInfo(testInfo) !== "device", "Device-only UI");
+  });
+
+  test("the flash reader reads the change log by address, and rests", async ({
+    page,
+    isMobile,
+  }) => {
+    await page.addInitScript(() => {
+      const w = window as Window & { __raf?: number };
+      w.__raf = 0;
+      const raf = window.requestAnimationFrame.bind(window);
+      window.requestAnimationFrame = (cb) => {
+        w.__raf = (w.__raf ?? 0) + 1;
+        return raf(cb);
+      };
+    });
+    await gotoSettled(page, "/now");
+    const reader = page.locator("[data-flash-reader]");
+    const address = reader.getByRole("slider", { name: /Address/ });
+    const text = reader.locator("[data-flash-text]");
+    const rows = page.locator("#log li[id^='entry-']");
+    const second = (await rows.nth(1).locator("p").textContent()) ?? "";
+    await expect(rows.nth(0)).toHaveAttribute("data-flash", "");
+
+    await address.focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(address).toHaveValue("1");
+    await expect(text).toContainText(second.trim());
+    await expect(rows.nth(1)).toHaveAttribute("data-flash", "");
+    await expect(rows.nth(0)).not.toHaveAttribute("data-flash", "");
+    await reader.getByRole("button", { name: /Newer/ }).click();
+    await expect(address).toHaveValue("0");
+    await reader.getByRole("button", { name: /Older/ }).click();
+    await expect(address).toHaveValue("1");
+    await expect(
+      reader.getByRole("link", { name: "Read in the log" })
+    ).toHaveAttribute(
+      "href",
+      `#${(await rows.nth(1).getAttribute("id")) ?? ""}`
+    );
+
+    const track = await reader.locator(".flash-track").boundingBox();
+    expect(track).not.toBeNull();
+    if (!track) return;
+    const y = track.y + track.height / 2;
+    if (isMobile) {
+      // A vertical swipe over the track scrolls the page and leaves the address.
+      const cdp = await page.context().newCDPSession(page);
+      const before = await page.evaluate(() => window.scrollY);
+      const x = track.x + track.width / 2;
+      await cdp.send("Input.dispatchTouchEvent", {
+        type: "touchStart",
+        touchPoints: [{ x, y }],
+      });
+      for (let i = 1; i <= 8; i++) {
+        await cdp.send("Input.dispatchTouchEvent", {
+          type: "touchMove",
+          touchPoints: [{ x, y: y - i * 20 }],
+        });
+      }
+      await cdp.send("Input.dispatchTouchEvent", {
+        type: "touchEnd",
+        touchPoints: [],
+      });
+      await expect
+        .poll(() => page.evaluate(() => window.scrollY))
+        .toBeGreaterThan(before + 40);
+      await expect(address).toHaveValue("1");
+      // A tap on the track's far end jumps there.
+      // Let any fling come to rest before aiming at the track again.
+      let last = -1;
+      await expect
+        .poll(async () => {
+          const now = await page.evaluate(() => window.scrollY);
+          const still = now === last;
+          last = now;
+          return still;
+        })
+        .toBe(true);
+      const moved = await reader.locator(".flash-track").boundingBox();
+      if (!moved) return;
+      await page.touchscreen.tap(
+        moved.x + moved.width - 2,
+        moved.y + moved.height / 2
+      );
+      await expect(address).toHaveValue(
+        (await address.getAttribute("max")) ?? ""
+      );
+    } else {
+      // A drag along the track runs the address 1:1; a click jumps.
+      await page.mouse.move(track.x + 2, y);
+      await page.mouse.down();
+      for (let i = 1; i <= 10; i++) {
+        await page.mouse.move(track.x + 2 + (i * (track.width - 4)) / 10, y);
+      }
+      await page.mouse.up();
+      const max = Number(await address.getAttribute("max"));
+      await expect(address).toHaveValue(String(max));
+      await page.mouse.click(track.x + 2, y);
+      await expect(address).toHaveValue("0");
+    }
+
+    // At rest the reader runs nothing.
+    await page.waitForTimeout(1500);
+    const a = await page.evaluate(
+      () => (window as Window & { __raf?: number }).__raf ?? 0
+    );
+    await page.waitForTimeout(1500);
+    const b = await page.evaluate(
+      () => (window as Window & { __raf?: number }).__raf ?? 0
+    );
+    expect(b - a).toBe(0);
+
+    await page.emulateMedia({ media: "print" });
+    await expect(reader).toBeHidden();
+    await expect(rows.first()).toBeVisible();
+  });
+
+  test("the skills jig lights the programs whose stack lists the probed skill", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/resume");
+    const jig = page.locator("[data-skills-jig]");
+    const probes = jig.getByRole("radio");
+    const checked = jig.getByRole("radio", { checked: true });
+    await expect(checked).toHaveCount(1);
+    const firstName = (await checked.getAttribute("value")) ?? "";
+    const line = jig.locator("[aria-live]");
+    const count = Number(
+      (await line.textContent())?.match(/Contact (\d+) of/)?.[1] ?? "0"
+    );
+    expect(count).toBeGreaterThan(0);
+    await expect(line.getByRole("link")).toHaveCount(count);
+
+    // Arrows move the probe, as radios do; the pads and links follow.
+    await checked.focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(jig.getByRole("radio", { checked: true })).not.toHaveAttribute(
+      "value",
+      firstName
+    );
+    // Each probe's count is the pads its readout lights.
+    const total = await probes.count();
+    for (const i of [0, Math.floor(total / 2), total - 1]) {
+      const probe = probes.nth(i);
+      await probe.check({ force: true });
+      const label = probe.locator("xpath=..");
+      const n = Number(
+        (await label.locator(".font-mono").textContent())?.match(/\d+/)?.[0]
+      );
+      await expect(line.getByRole("link")).toHaveCount(n);
+      await expect(
+        jig.locator(".jig-pad[fill='var(--color-signal)']")
+      ).toHaveCount(n);
+    }
+
+    await page.emulateMedia({ media: "print" });
+    await expect(jig).toBeHidden();
+  });
+});

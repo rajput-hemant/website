@@ -1,8 +1,13 @@
 import type { Metadata } from "next";
+import {
+  FlashReader,
+  type FlashEntry,
+} from "@/flavors/device/components/firmware/flash-reader";
 import { Page } from "@/flavors/device/components/site/page";
 import { SectionSpy } from "@/flavors/device/components/site/section-spy";
 import { linkClass } from "@/flavors/device/components/ui/link-class";
 import { pad2 } from "@/flavors/device/lib/product";
+import { flashAddress, flashLine } from "@/flavors/device/lib/segments";
 
 import { sitePage } from "@/content/site";
 import { getChangelog, getNow } from "@/lib/data";
@@ -28,6 +33,17 @@ const version = (date: string) => `v${date.slice(0, 4)}.${date.slice(5, 7)}`;
 export default async function NowPage() {
   const [now, changelog] = await Promise.all([getNow(), getChangelog()]);
   const years = groupByYear(changelog);
+  const flash: FlashEntry[] = years.flatMap((year, bank) =>
+    year.entries.map((entry, i) => ({
+      id: entry.id,
+      address: flashAddress(bank, i),
+      year: year.year,
+      line: flashLine(entry),
+      date: formatShortDate(entry.date),
+      category: updateCategoryLabels[entry.category],
+      text: entry.text,
+    }))
+  );
 
   return (
     <Page>
@@ -137,6 +153,7 @@ export default async function NowPage() {
               ))}
             </nav>
           </div>
+          {flash.length > 0 ? <FlashReader entries={flash} /> : null}
           <div data-scene-section>
             {years.map((year, bank) => (
               <section
@@ -160,13 +177,14 @@ export default async function NowPage() {
                   {year.entries.map((entry, i) => (
                     <li
                       key={entry.id}
-                      className="grid grid-cols-[3.25rem_minmax(0,1fr)] gap-x-4 gap-y-1 border-b border-line py-4 last:border-b-0 sm:grid-cols-[3.25rem_5.5rem_minmax(0,1fr)_7rem] sm:items-baseline"
+                      id={`entry-${entry.id}`}
+                      className="grid scroll-mt-24 grid-cols-[3.25rem_minmax(0,1fr)] gap-x-4 gap-y-1 border-b border-line py-4 last:border-b-0 sm:grid-cols-[3.25rem_5.5rem_minmax(0,1fr)_7rem] sm:items-baseline"
                     >
                       <span
                         aria-hidden
                         className="font-mono text-label text-faint"
                       >
-                        0x{(bank * 16 + i).toString(16).padStart(2, "0")}
+                        {flashAddress(bank, i)}
                       </span>
                       <time dateTime={entry.date} className="label text-ink!">
                         {formatShortDate(entry.date)}

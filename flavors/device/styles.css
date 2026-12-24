@@ -770,6 +770,70 @@
         bottom right / 10px 10px no-repeat;
   }
 
+  /*
+   * The flash reader (Now): fourteen segments per cell. Dark segments are
+   * ghosts on the glass; a change sweeps left to right, a cell every 18 ms,
+   * in CSS, and stops.
+   */
+  .flash-seg {
+    fill: none;
+    stroke: rgb(242 239 230 / 0.045);
+    stroke-width: 4.6;
+    stroke-linecap: round;
+    transition: stroke 150ms var(--ease-out) calc(var(--i) * 18ms);
+  }
+
+  .flash-seg[data-on] {
+    stroke: var(--color-dot);
+  }
+
+  .flash-cell[data-code] .flash-seg[data-on] {
+    stroke: var(--color-signal);
+  }
+
+  .flash-dot {
+    fill: rgb(242 239 230 / 0.045);
+    transition: fill 150ms var(--ease-out) calc(var(--i) * 18ms);
+  }
+
+  .flash-dot[data-on] {
+    fill: var(--color-dot);
+  }
+
+  .flash-track:not([data-dragging]) .flash-cap {
+    transition: left 200ms var(--ease-out);
+  }
+
+  /* The log row the reader is on. */
+  [data-flash] {
+    background: color-mix(in srgb, var(--color-signal) 9%, transparent);
+    box-shadow: inset 3px 0 0 var(--color-signal);
+  }
+
+  /*
+   * The skills jig (Resume): the probe plate lifts and comes down on the
+   * board when a probe is chosen, and the pads it touches light.
+   */
+  .jig-plate {
+    animation: jig-press 420ms var(--ease-out) both;
+  }
+
+  .jig-pad,
+  .jig-pin {
+    transition:
+      fill 160ms var(--ease-out) 260ms,
+      stroke 160ms var(--ease-out) 260ms;
+  }
+
+  [data-motion="off"]
+    :is(.flash-seg, .flash-dot, .flash-cap, .jig-pad, .jig-pin) {
+    transition: none !important;
+  }
+
+  [data-motion="off"] .jig-plate {
+    animation: none;
+  }
+
   /* Leader lines from a callout to the part it names. */
   .leader {
     stroke: var(--color-line-strong);
@@ -910,6 +974,29 @@
 
 ::view-transition-new(.page-in) {
   animation: sheet-in 280ms var(--ease-out) 40ms both;
+}
+
+@keyframes jig-press {
+  0% {
+    translate: 0 -10px;
+  }
+  45% {
+    translate: 0 -10px;
+  }
+  100% {
+    translate: 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-motion])
+    :is(.flash-seg, .flash-dot, .flash-cap, .jig-pad, .jig-pin) {
+    transition: none !important;
+  }
+
+  html:not([data-motion]) .jig-plate {
+    animation: none;
+  }
 }
 
 @keyframes sheet-out {
