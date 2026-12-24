@@ -1961,6 +1961,590 @@
     padding-inline: 0.45em;
     color: var(--color-faint);
   }
+  /* ---- The tool rest under the home bath (tool-rest.tsx) ---- */
+
+  .eb-rest {
+    display: grid;
+    gap: 0.6rem;
+    justify-items: inherit;
+    width: 100%;
+    max-width: 30rem;
+  }
+
+  /* A wooden rail, the tools lying across it. */
+  .eb-rest-rail {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.35rem;
+    width: 100%;
+    padding: 0.4rem 0.5rem 0.9rem;
+  }
+
+  .eb-rest-rail::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: 0.75rem;
+    border-radius: 2px;
+    background:
+      repeating-linear-gradient(
+        90deg,
+        rgb(255 255 255 / 0.05) 0 0.4rem,
+        rgb(0 0 0 / 0.06) 0.4rem 0.55rem,
+        transparent 0.55rem 1.3rem
+      ),
+      linear-gradient(
+        color-mix(in srgb, var(--color-lift-tray) 82%, white),
+        var(--color-lift-tray) 45%,
+        color-mix(in srgb, var(--color-lift-tray) 70%, black)
+      );
+    box-shadow: 0 0.35rem 0.5rem -0.3rem rgb(20 14 4 / 0.55);
+    pointer-events: none;
+  }
+
+  .eb-rest-tool {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    justify-items: center;
+    gap: 0.2rem;
+    min-height: 2.75rem;
+    padding: 0.2rem 0.25rem 0;
+    border-radius: 3px;
+    color: var(--color-ink);
+    cursor: grab;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .eb-rest-art {
+    width: 100%;
+    max-width: 8.5rem;
+    height: auto;
+    overflow: visible;
+    filter: drop-shadow(0 2px 1.5px rgb(20 14 4 / 0.4));
+    transform-origin: 50% 100%;
+    transition:
+      translate var(--duration-ui) var(--ease-out, ease-out),
+      rotate var(--duration-ui) var(--ease-out, ease-out),
+      filter var(--duration-ui) var(--ease-out, ease-out);
+  }
+
+  .eb-rest-name {
+    font-family: var(--font-ui, inherit);
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .eb-rest[data-rest-live] .eb-rest-tool:hover .eb-rest-art {
+      translate: 0 -2px;
+    }
+  }
+
+  /* In hand: lifted off the rail, tipped, its shadow fallen away. */
+  .eb-rest-tool[aria-pressed="true"] {
+    cursor: grabbing;
+  }
+
+  .eb-rest-tool[aria-pressed="true"] .eb-rest-art {
+    translate: 0 -0.55rem;
+    rotate: -4deg;
+    filter: drop-shadow(0 0.7rem 0.5rem rgb(20 14 4 / 0.3));
+  }
+
+  .eb-rest-tool[aria-pressed="true"] .eb-rest-name {
+    color: var(--color-accent);
+    text-decoration: underline;
+    text-underline-offset: 0.3em;
+  }
+
+  .eb-rest:not([data-rest-live]) .eb-rest-tool {
+    cursor: default;
+  }
+
+  .eb-rest-says {
+    min-height: 3em;
+  }
+
+  .eb-wood {
+    fill: var(--color-lift-tray);
+  }
+
+  .eb-brass {
+    fill: #b08a3e;
+  }
+
+  .eb-steel {
+    fill: #8d9298;
+  }
+
+  .eb-tines {
+    stroke: #8d9298;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+  }
+
+  .eb-cord {
+    fill: #3a2c1e;
+  }
+
+  .eb-straw {
+    fill: none;
+    stroke: #c9a86a;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+  }
+
+  .eb-ink {
+    fill: var(--color-accent);
+  }
+
+  /* The tool in hand over the size, at the pointer's tip. */
+  .eb-held {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 25;
+    display: none;
+    pointer-events: none;
+  }
+
+  .eb-held > * {
+    display: none;
+    position: absolute;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .eb-stage[data-held] {
+      cursor: none;
+    }
+
+    .eb-stage[data-held] .eb-held[data-on] {
+      display: block;
+    }
+
+    .eb-stage[data-held="stylus"] .eb-held-stylus,
+    .eb-stage[data-held="comb"] .eb-held-comb,
+    .eb-stage[data-held="drops"] .eb-held-drops {
+      display: block;
+    }
+  }
+
+  /* A pale rim, so the tool reads over the busiest sheet, and its shadow. */
+  .eb-held svg {
+    overflow: visible;
+    filter: drop-shadow(0 0 1px rgb(255 250 238 / 0.95))
+      drop-shadow(0 0 1px rgb(255 250 238 / 0.95))
+      drop-shadow(4px 7px 4px rgb(20 14 4 / 0.45));
+  }
+
+  .eb-held-stylus {
+    left: -3px;
+    bottom: -3px;
+    width: 5.5rem;
+    height: 5.5rem;
+  }
+
+  .eb-held-drops {
+    left: -2.5rem;
+    bottom: -0.35rem;
+    width: 5rem;
+    height: 5.2rem;
+  }
+
+  .eb-steel-line,
+  .eb-brass-line,
+  .eb-wood-line,
+  .eb-straw-line {
+    fill: none;
+    stroke-linecap: round;
+  }
+
+  .eb-steel-line {
+    stroke: #8d9298;
+    stroke-width: 2;
+  }
+
+  .eb-brass-line {
+    stroke: #b08a3e;
+    stroke-width: 5;
+  }
+
+  .eb-wood-line {
+    stroke: var(--color-lift-tray);
+    stroke-width: 6;
+  }
+
+  .eb-straw-line {
+    stroke: #c9a86a;
+    stroke-width: 1.6;
+  }
+
+  /*
+   * The comb as the bath draws it: five tines, 0.045 of the bath's height
+   * apart (the stage is a size container), its back above them.
+   */
+  .eb-held-comb {
+    left: calc(-9cqh - 1.5px);
+    bottom: 0;
+    width: calc(18cqh + 3px);
+    height: 3.2rem;
+    background:
+      linear-gradient(var(--color-lift-tray), var(--color-lift-tray)) 0 0 / 100%
+        0.7rem no-repeat,
+      repeating-linear-gradient(90deg, #8d9298 0 3px, transparent 3px 4.5cqh) 0
+        0.7rem / 100% 100% no-repeat;
+    filter: drop-shadow(0 0 1px rgb(255 250 238 / 0.95))
+      drop-shadow(0 0 1px rgb(255 250 238 / 0.95))
+      drop-shadow(4px 7px 4px rgb(20 14 4 / 0.45));
+  }
+
+  /* ---- The resume's comb rack (comb-rack.tsx) ---- */
+
+  .eb-combs {
+    display: grid;
+    gap: 1.25rem;
+    max-width: 56rem;
+    margin: 3rem auto 0;
+    padding: 1.5rem clamp(1rem, 3vw, 2rem) 1.75rem;
+    background: var(--color-leaf);
+    box-shadow:
+      0 0 0 1px var(--color-leaf-edge),
+      0 1rem 2rem -1.5rem rgb(20 14 4 / 0.45);
+  }
+
+  /* The rail, the combs hung from it on pegs. */
+  .eb-rack-rail {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 1.6rem 1rem;
+    padding: 0.55rem 0.5rem 0;
+    overflow-x: clip;
+  }
+
+  /*
+   * The rail in lengths, one behind each comb and across the gap to the
+   * next, so a row that wraps on a phone still hangs from a rail.
+   */
+  .eb-rack-hook::before {
+    content: "";
+    position: absolute;
+    top: -0.55rem;
+    left: -0.5rem;
+    right: -0.5rem;
+    height: 0.6rem;
+    background: linear-gradient(
+      color-mix(in srgb, var(--color-lift-tray) 80%, white),
+      var(--color-lift-tray) 50%,
+      color-mix(in srgb, var(--color-lift-tray) 70%, black)
+    );
+    box-shadow: 0 0.3rem 0.4rem -0.25rem rgb(20 14 4 / 0.5);
+    pointer-events: none;
+  }
+
+  .eb-rack-hook {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    gap: 0.35rem;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    padding: 0 0.15rem 0.2rem;
+    border-radius: 3px;
+    color: var(--color-ink);
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .eb-rack-comb {
+    display: block;
+    margin-top: -0.15rem;
+    overflow: visible;
+    filter: drop-shadow(0 2px 1.5px rgb(20 14 4 / 0.35));
+    transition:
+      translate var(--duration-ui) var(--ease-out),
+      filter var(--duration-ui) var(--ease-out);
+  }
+
+  .eb-comb-peg {
+    fill: color-mix(in srgb, var(--color-lift-tray) 60%, black);
+  }
+
+  .eb-rack-tag {
+    display: grid;
+    justify-items: center;
+    padding: 0.2rem 0.45rem 0.25rem;
+    border-top: 3px solid var(--pot);
+    background: var(--color-ticket);
+    color: var(--color-ticket-ink);
+    box-shadow: 0 1px 2px rgb(20 14 4 / 0.25);
+    line-height: 1.15;
+  }
+
+  .eb-rack-name {
+    font-size: 0.8125rem;
+  }
+
+  .eb-rack-count {
+    font-size: 0.6875rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .eb-rack-hook:hover .eb-rack-comb {
+      translate: 0 2px;
+    }
+  }
+
+  /* Taken down: off its peg, in the hand. */
+  .eb-rack-hook[aria-pressed="true"] .eb-rack-comb {
+    translate: 0 0.5rem;
+    filter: drop-shadow(0 0.6rem 0.45rem rgb(20 14 4 / 0.3));
+  }
+
+  .eb-rack-hook[aria-pressed="true"] .eb-rack-tag {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 1px;
+  }
+
+  /* The trial strip: a tray of size, the stripes floated on it. */
+  .eb-strip-wrap {
+    padding: 6px;
+    background: var(--color-lift-tray);
+    box-shadow:
+      inset 0 0 0 1px rgb(0 0 0 / 0.25),
+      0 0.5rem 0.9rem -0.6rem rgb(20 14 4 / 0.55);
+  }
+
+  .eb-strip {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 600 / 220;
+    background: var(--color-size);
+    cursor: ew-resize;
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .eb-strip[data-drawing] {
+    cursor: grabbing;
+  }
+
+  .eb-strip-comb rect {
+    fill: var(--color-lift-tray);
+    opacity: 0.9;
+  }
+
+  .eb-strip-comb circle {
+    fill: #f4efe4;
+    stroke: #1d1f26;
+    stroke-width: 0.8;
+  }
+
+  .eb-strip-controls {
+    display: grid;
+    gap: 0.75rem 2rem;
+  }
+
+  @media (width >= 48rem) {
+    .eb-strip-controls {
+      grid-template-columns: minmax(12rem, 1fr) 2fr;
+      align-items: start;
+    }
+  }
+
+  .eb-strip-range {
+    width: 100%;
+    min-height: 2.75rem;
+    accent-color: var(--color-accent);
+  }
+
+  /* ---- The lab's pattern book (pattern-book.tsx, leaf-hand.tsx) ---- */
+
+  .eb-pbook-wrap {
+    display: grid;
+    gap: 2rem;
+    margin-top: var(--spacing-section, 6rem);
+  }
+
+  .eb-pbook-hand {
+    display: grid;
+    gap: 1rem;
+  }
+
+  /*
+   * The leaves stacked in one cell, bound at the left: the open one on
+   * top, those under it showing as edges at the right, those turned over
+   * folded away past the spine (clipped, so nothing ever overflows).
+   */
+  .eb-pbook {
+    position: relative;
+    display: grid;
+    perspective: 2600px;
+    overflow-x: clip;
+    overflow-y: visible;
+    padding-right: calc(var(--under, 0) * 4px);
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .eb-pbook::before {
+    content: "";
+    position: absolute;
+    inset: 3px 0 3px 0;
+    background: var(--color-leaf);
+    box-shadow:
+      0 0 0 1px var(--color-leaf-edge),
+      -4px 0 0 -1px var(--color-leaf),
+      0 1.2rem 2rem -1.5rem rgb(20 14 4 / 0.5);
+  }
+
+  .eb-pb-leaf {
+    --turn: 0;
+    grid-area: 1 / 1;
+    position: relative;
+    min-width: 0;
+    background: var(--color-leaf);
+    box-shadow:
+      0 0 0 1px var(--color-leaf-edge),
+      inset 14px 0 18px -16px rgb(20 14 4 / 0.45);
+    transform-origin: 0 50%;
+    transform: rotateY(calc(var(--turn) * -180deg));
+    backface-visibility: hidden;
+    transition:
+      transform 640ms var(--ease-out),
+      visibility 0s linear 0s;
+    cursor: grab;
+  }
+
+  .eb-pb-leaf[data-state="turned"] {
+    --turn: 1;
+    visibility: hidden;
+    pointer-events: none;
+    transition:
+      transform 640ms var(--ease-out),
+      visibility 0s linear 640ms;
+  }
+
+  .eb-pbook[data-turning] .eb-pb-leaf {
+    transition: none;
+    visibility: visible;
+    cursor: grabbing;
+  }
+
+  :root:not([data-motion="on"]) .eb-pb-leaf {
+    transition: none;
+  }
+
+  .eb-pb-page {
+    display: grid;
+    gap: 1.5rem 2.5rem;
+    padding: clamp(1.25rem, 4vw, 2.75rem);
+    padding-left: clamp(1.75rem, 5vw, 3.5rem);
+  }
+
+  @media (width >= 48rem) {
+    .eb-pb-page {
+      grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr);
+      align-items: center;
+    }
+  }
+
+  .eb-pb-plate {
+    width: 100%;
+    max-width: 26rem;
+  }
+
+  .eb-pb-samples {
+    display: grid;
+    gap: 0.15rem;
+    margin-top: 1.25rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--color-line);
+  }
+
+  .eb-pb-samples a {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding-block: 0.6rem;
+    text-decoration: underline;
+    text-decoration-color: var(--color-line-strong);
+    text-underline-offset: 0.25em;
+    -webkit-user-drag: none;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .eb-pb-samples a:hover {
+      color: var(--color-accent);
+      text-decoration-color: var(--color-accent);
+    }
+  }
+
+  .eb-pbook-controls {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  .eb-pbook-turn {
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    font-size: 0.875rem;
+    text-decoration: underline;
+    text-decoration-color: var(--color-line-strong);
+    text-underline-offset: 0.3em;
+  }
+
+  .eb-pbook-turn:disabled {
+    color: var(--color-faint);
+    text-decoration-color: transparent;
+    cursor: default;
+  }
+
+  /* Ribbons, one a pattern, hanging out of the book's foot. */
+  .eb-ribbons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem 0.5rem;
+  }
+
+  .eb-ribbon {
+    position: relative;
+    min-height: 2.75rem;
+    padding: 0.55rem 0.75rem 0.9rem;
+    background: var(--color-raise);
+    color: var(--color-soft);
+    font-family: var(--font-display);
+    font-style: italic;
+    clip-path: polygon(
+      0 0,
+      100% 0,
+      100% 100%,
+      50% calc(100% - 0.45rem),
+      0 100%
+    );
+  }
+
+  .eb-ribbon[aria-current="true"] {
+    background: var(--color-accent);
+    color: var(--color-ground);
+  }
 }
 
 /*
@@ -2048,5 +2632,47 @@
   .eb-paper-slip,
   .eb-pot-card {
     break-inside: avoid;
+  }
+}
+
+/*
+ * The pattern book on paper: every leaf flat, two to a row, each whole.
+ * Outside the layers, so it holds over the leaves' placement.
+ */
+@media print {
+  .eb-pbook-wrap > :first-child {
+    break-after: avoid;
+  }
+
+  .eb-pbook {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+    padding: 0;
+    overflow: visible;
+    perspective: none;
+  }
+
+  .eb-pbook::before {
+    display: none;
+  }
+
+  .eb-pb-leaf {
+    grid-area: auto;
+    transform: none !important;
+    visibility: visible !important;
+    box-shadow: inset 0 0 0 0.5pt #999;
+    break-inside: avoid;
+  }
+
+  .eb-pb-page {
+    grid-template-columns: 7rem minmax(0, 1fr);
+    align-items: start;
+    gap: 0.75rem;
+    padding: 0.75rem;
+  }
+
+  .eb-pb-samples a {
+    min-height: 0;
+    padding-block: 0;
   }
 }

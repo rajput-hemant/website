@@ -16,6 +16,7 @@ import { BathControls } from "./bath-controls";
 import { BathPoster } from "./bath-poster";
 import { SheetHover } from "./sheet-hover";
 import { Swatches } from "./swatches";
+import { HeldGhost, ToolRest } from "./tool-rest";
 
 /**
  * "auto": tall below 768px, wide from it. "tall": tall at every width.
@@ -43,6 +44,7 @@ export function BathStage({
   focus,
   route,
   shape = "auto",
+  tools = false,
   className,
 }: {
   sources: readonly SheetSource[];
@@ -51,6 +53,8 @@ export function BathStage({
   focus: number;
   route: string;
   shape?: StageShape;
+  /** The tool rest goes with it: the tool in hand is drawn over the size. */
+  tools?: boolean;
   className?: string;
 }) {
   const own = plates[focus]?.sheet;
@@ -102,6 +106,7 @@ export function BathStage({
       </div>
       <LazySceneLoader route={route} />
       <SheetHover />
+      {tools ? <HeldGhost /> : null}
       <span
         aria-hidden
         className="eb-rim pointer-events-none absolute inset-0 z-20"
@@ -174,6 +179,7 @@ export function Bath({
   route,
   number,
   shape = "auto",
+  tools = false,
   className,
 }: {
   sources: readonly SheetSource[];
@@ -183,6 +189,8 @@ export function Bath({
   /** The figure's number on the page: "Fig. 1". */
   number: number;
   shape?: StageShape;
+  /** A rest of tools under the bath to pick up (the home bath). */
+  tools?: boolean;
   className?: string;
 }) {
   const stacked = shape === "tall";
@@ -194,6 +202,7 @@ export function Bath({
         focus={focus}
         route={route}
         shape={shape}
+        tools={tools}
       />
       <figcaption
         className={cn(
@@ -215,21 +224,27 @@ export function Bath({
           )}
         </span>
         <span
-          data-print="hide"
           className={cn(
-            "eb-live-hint grid content-start gap-1",
+            "grid content-start gap-3",
             !stacked && "lg:col-span-6 lg:justify-items-end lg:text-right"
           )}
         >
-          <span className="label">
-            <span className="fine:hidden">
-              Draw a finger sideways through the size; tap to drop ink
+          {tools ? <ToolRest /> : null}
+          <span
+            data-print="hide"
+            className="eb-live-hint grid content-start gap-1"
+          >
+            <span className="label">
+              <span className="fine:hidden">
+                Draw a finger sideways through the size; tap to drop ink
+              </span>
+              <span className="hidden fine:inline">
+                Move through the size to draw it; press to comb, click to drop
+                ink
+              </span>
             </span>
-            <span className="hidden fine:inline">
-              Move through the size to draw it; press to comb, click to drop ink
-            </span>
+            <BathControls className={cn(!stacked && "lg:justify-end")} />
           </span>
-          <BathControls className={cn(!stacked && "lg:justify-end")} />
         </span>
       </figcaption>
     </figure>

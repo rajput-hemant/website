@@ -1,3 +1,5 @@
+import { gestureOf, heldTool } from "@/flavors/ebru/lib/marbling/hand";
+
 import { kick } from "@/lib/scene/clock";
 import { input } from "@/lib/scene/store";
 
@@ -13,6 +15,10 @@ import { input } from "@/lib/scene/store";
  * browser takes it and cancels the pointer), a sideways drag past a few
  * pixels draws, and a tap that never moved lets a drop fall: a tap never
  * drags.
+ *
+ * A tool picked up from the home bath's rest (`hand.ts`) narrows this to
+ * its own work (`gestureOf`): the stylus draws one line, the comb draws
+ * only while pressed, the drops only fall.
  */
 export type StylusProbe = {
   /** A stroke waiting: from (x0, y0) to (x1, y1) since the last frame. */
@@ -110,16 +116,19 @@ export function bindStylus(host: HTMLElement): () => void {
       const dx = e.clientX - press.x;
       const dy = e.clientY - press.y;
       const slop = press.touch ? TOUCH_SLOP : CLICK_SLOP;
+      const g = gestureOf(heldTool(), press.touch);
       if (!press.moved && Math.hypot(dx, dy) > slop) {
         press.moved = true;
         // A finger draws only when it set off sideways; else the page scrolls.
-        press.drawing = !press.touch || Math.abs(dx) > Math.abs(dy);
+        press.drawing =
+          g.dragDraws && (!press.touch || Math.abs(dx) > Math.abs(dy));
         lastX = Number.NaN;
       }
-      if (press.drawing) stroke(at.u, at.v, !press.touch);
+      if (press.drawing) stroke(at.u, at.v, g.dragCombs);
       return;
     }
-    if (!touch) stroke(at.u, at.v, false);
+    if (!touch && gestureOf(heldTool(), false).hoverDraws)
+      stroke(at.u, at.v, false);
   };
   const down = (e: PointerEvent) => {
     if (e.button !== 0) return;
@@ -144,7 +153,7 @@ export function bindStylus(host: HTMLElement): () => void {
     if (!press || press.id !== e.pointerId) return;
     lift();
     const onBath = e.target instanceof Node && host.contains(e.target);
-    if (!press.moved && onBath) {
+    if (!press.moved && onBath && gestureOf(heldTool(), press.touch).tapDrops) {
       local(e);
       stylus.dx = at.u;
       stylus.dy = at.v;

@@ -12,7 +12,11 @@ import { ExternalLink } from "@/flavors/ebru/components/ui/external-link";
 import { linkClass } from "@/flavors/ebru/components/ui/link-class";
 import { RichText } from "@/flavors/ebru/components/ui/rich-text";
 import { pad2 } from "@/flavors/ebru/lib/collection";
-import { PAPERS, PIGMENTS } from "@/flavors/ebru/lib/marbling/pigments";
+import {
+  PAPERS,
+  PIGMENTS,
+  SKILL_POTS,
+} from "@/flavors/ebru/lib/marbling/pigments";
 import { cssVars } from "@/flavors/ebru/lib/utils";
 
 import { sitePage } from "@/content/site";
@@ -29,16 +33,7 @@ const years = (start: number | undefined, end: number) =>
   start && start !== end ? `${start} to ${end}` : String(end);
 
 /** The pots on the shelf, in the order a set is ground: one a group of skills. */
-const POTS = [
-  PIGMENTS.madder,
-  PIGMENTS.indigo,
-  PIGMENTS.ochre,
-  PIGMENTS.verdigris,
-  PIGMENTS.umber,
-  PIGMENTS.lapis,
-  PIGMENTS.sap,
-  PIGMENTS.bole,
-];
+const POTS = SKILL_POTS;
 
 /**
  * The dish as the book leaves it: every pot thrown once, in shelf order,

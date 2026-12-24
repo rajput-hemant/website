@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { posters } from "@/flavors/ebru/components/lab/experiments";
+import { PatternBook } from "@/flavors/ebru/components/lab/pattern-book";
 import { Page } from "@/flavors/ebru/components/site/page";
-import { pad2 } from "@/flavors/ebru/lib/collection";
+import { collection, pad2 } from "@/flavors/ebru/lib/collection";
 
 import { labExperiments } from "@/content/lab";
 import { sitePage } from "@/content/site";
+import { getProjects } from "@/lib/data";
 import { labStatusLabels } from "@/lib/data/labels";
 import { pageMetadata } from "@/lib/metadata";
 
@@ -22,9 +24,11 @@ const TRAYS = 3;
  * The lab as the trial board: a marbler tries a new size or a new comb in
  * a small tray before a real sheet. Each experiment is a trial in its own
  * tray, numbered on a tab, opening on its own page; trays not yet used
- * stand skimmed and empty.
+ * stand skimmed and empty. Under the board lies the pattern book, a leaf
+ * for every pattern the samples were pulled in, to turn by hand.
  */
-export default function LabPage() {
+export default async function LabPage() {
+  const { plates } = collection(await getProjects());
   const empty = Math.max(0, TRAYS - labExperiments.length);
   return (
     <Page>
@@ -82,6 +86,7 @@ export default function LabPage() {
             </li>
           ))}
         </ul>
+        <PatternBook plates={plates} />
       </div>
     </Page>
   );

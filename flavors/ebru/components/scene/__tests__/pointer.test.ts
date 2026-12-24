@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { bindStylus, stylus } from "@/flavors/ebru/components/scene/pointer";
+import { holdTool } from "@/flavors/ebru/lib/marbling/hand";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 let host: HTMLElement;
@@ -134,5 +135,65 @@ describe("the stylus", () => {
     unbind = () => {};
     expect(stylus.drop).toBe(false);
     expect(host.style.touchAction).toBe("");
+  });
+});
+
+describe("the tool in hand", () => {
+  afterEach(() => {
+    holdTool("hand");
+    stylus.stroke = false;
+    stylus.drop = false;
+  });
+
+  it("the comb draws only while pressed, and always combs", () => {
+    holdTool("comb");
+    fire("pointermove", 20, 50, "mouse", 1, host, 0);
+    fire("pointermove", 60, 50, "mouse", 1, host, 0);
+    expect(stylus.stroke).toBe(false);
+    fire("pointerdown", 60, 50);
+    fire("pointermove", 90, 50);
+    fire("pointermove", 120, 50);
+    expect(stylus.stroke).toBe(true);
+    expect(stylus.comb).toBe(true);
+    fire("pointerup", 120, 50);
+  });
+
+  it("a touch drag with the comb in hand combs, where a bare finger draws one line", () => {
+    holdTool("comb");
+    fire("pointerdown", 20, 50, "touch");
+    fire("pointermove", 60, 52, "touch");
+    fire("pointermove", 90, 52, "touch");
+    expect(stylus.comb).toBe(true);
+    fire("pointerup", 90, 52, "touch");
+  });
+
+  it("the stylus never combs, and never drops", () => {
+    holdTool("stylus");
+    fire("pointerdown", 20, 50);
+    fire("pointermove", 60, 50);
+    fire("pointermove", 90, 50);
+    expect(stylus.stroke).toBe(true);
+    expect(stylus.comb).toBe(false);
+    fire("pointerup", 90, 50);
+    stylus.stroke = false;
+    fire("pointerdown", 100, 50);
+    fire("pointerup", 100, 50, "mouse", 1, host);
+    expect(stylus.drop).toBe(false);
+  });
+
+  it("the drops only fall: a drag draws nothing, a click drops", () => {
+    holdTool("drops");
+    fire("pointermove", 20, 50, "mouse", 1, host, 0);
+    fire("pointermove", 60, 50, "mouse", 1, host, 0);
+    fire("pointerdown", 60, 50);
+    fire("pointermove", 120, 50);
+    fire("pointerup", 120, 50, "mouse", 1, host);
+    expect(stylus.stroke).toBe(false);
+    expect(stylus.drop).toBe(false);
+    fire("pointerdown", 50, 25);
+    fire("pointerup", 50, 25, "mouse", 1, host);
+    expect(stylus.drop).toBe(true);
+    expect(stylus.dx).toBeCloseTo(0.25);
+    expect(stylus.dy).toBeCloseTo(0.75);
   });
 });

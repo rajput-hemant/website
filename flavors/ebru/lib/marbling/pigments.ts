@@ -28,6 +28,21 @@ export const PIGMENTS = {
 export type PigmentId = keyof typeof PIGMENTS;
 
 /**
+ * The pots on the marbler's shelf, in the order a set is ground: one a
+ * group of skills (the About page's pots, the resume's comb rack).
+ */
+export const SKILL_POTS: readonly Pigment[] = [
+  PIGMENTS.madder,
+  PIGMENTS.indigo,
+  PIGMENTS.ochre,
+  PIGMENTS.verdigris,
+  PIGMENTS.umber,
+  PIGMENTS.lapis,
+  PIGMENTS.sap,
+  PIGMENTS.bole,
+];
+
+/**
  * Sets of pots that sit well together, each in throwing order: the ground
  * first, the colour that opens the sheet last. A sheet takes the last few
  * of a set (so the opening colour is always there) and keeps the order.

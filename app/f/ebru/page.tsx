@@ -84,6 +84,7 @@ export default async function HomePage() {
           focus={count > 0 ? hero : -1}
           route="home"
           number={1}
+          tools
         />
       </div>
 
