@@ -5,6 +5,7 @@ import { orderProjectsForCatalog } from "@/lib/data/project-order";
 
 import { editionContract } from "./support/edition-contract";
 import { editionFromTestInfo, gotoSettled } from "./support/site";
+import { expectSwipeScrollsRange } from "./support/touch";
 
 // The shared showcase contract: the schedule of pieces is the shared
 // ProjectList, in the server HTML and in the tab order as it stands.
@@ -337,5 +338,48 @@ test.describe("the maquette's smaller rooms", () => {
       () => document.documentElement.scrollWidth
     );
     expect(wide).toBeLessThanOrEqual(390);
+  });
+});
+
+test.describe("maquette: the shadow study under a finger and a mouse", () => {
+  test.beforeEach(({}, testInfo) => {
+    test.skip(editionFromTestInfo(testInfo) !== "maquette", "maquette only");
+  });
+
+  test("a scroll swipe that starts on it leaves its value; a sideways drag or a tap sets it", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, "touch on a phone");
+    await gotoSettled(page, "/");
+    const range = page.getByRole("slider", {
+      name: "Time of day for the shadow study",
+    });
+    await expect(range).toBeAttached({ timeout: 15_000 });
+    await expectSwipeScrollsRange(page, range, () =>
+      range.getAttribute("aria-valuetext")
+    );
+  });
+
+  test("a mouse click on it still sets it", async ({ page, isMobile }) => {
+    test.skip(isMobile, "a mouse");
+    await gotoSettled(page, "/");
+    const range = page.getByRole("slider", {
+      name: "Time of day for the shadow study",
+    });
+    await range.evaluate((el) => el.scrollIntoView({ block: "center" }));
+    const before = await range.getAttribute("aria-valuetext");
+    const box = await range.boundingBox();
+    expect(box).not.toBeNull();
+    const b = box ?? { x: 0, y: 0, width: 0, height: 0 };
+    await page.mouse.click(b.x + b.width * 0.15, b.y + b.height / 2);
+    await expect
+      .poll(() => range.getAttribute("aria-valuetext"))
+      .not.toBe(before);
+    const left = await range.getAttribute("aria-valuetext");
+    await page.mouse.click(b.x + b.width * 0.85, b.y + b.height / 2);
+    await expect
+      .poll(() => range.getAttribute("aria-valuetext"))
+      .not.toBe(left);
   });
 });

@@ -13,6 +13,10 @@ import {
 import { setSunMinutes, useSunMinutes } from "@/flavors/maquette/lib/sun-store";
 import { cn } from "@/flavors/maquette/lib/utils";
 
+import {
+  useRangeScrub,
+  valueAt,
+} from "@/components/semantic/showcase/use-range-scrub";
 import { useMotionOn, useRootData } from "@/components/semantic/use-root-data";
 
 const PATH = sunPath();
@@ -38,6 +42,12 @@ export function ShadowStudy({
   const id = React.useId();
   const { reading, valueText } = describeLight(minutes, night);
   const { elevation } = lightAt(minutes, night);
+  // The range's own pointer input is off: a finger sets the time only on a
+  // tap or a sideways drag, so a scroll swipe that starts on it scrolls.
+  const scrub = useRangeScrub({
+    onScrub: (share) => setSunMinutes(valueAt(share, DAY_START, DAY_END, STEP)),
+    half: 7.5,
+  });
 
   React.useEffect(() => {
     const el = scope ? document.getElementById(scope) : null;
@@ -108,17 +118,19 @@ export function ShadowStudy({
       <label htmlFor={`${id}-range`} className="sr-only">
         Time of day for the shadow study
       </label>
-      <input
-        id={`${id}-range`}
-        type="range"
-        min={DAY_START}
-        max={DAY_END}
-        step={STEP}
-        value={minutes}
-        aria-valuetext={valueText}
-        onChange={(e) => setSunMinutes(Number(e.currentTarget.value))}
-        className="sun-range"
-      />
+      <div {...scrub} className="cursor-ew-resize touch-pan-y">
+        <input
+          id={`${id}-range`}
+          type="range"
+          min={DAY_START}
+          max={DAY_END}
+          step={STEP}
+          value={minutes}
+          aria-valuetext={valueText}
+          onChange={(e) => setSunMinutes(Number(e.currentTarget.value))}
+          className="sun-range pointer-events-none"
+        />
+      </div>
       <div aria-hidden className="relative h-3.5 num">
         <span className="absolute top-0 left-0">{clock(DAY_START)}</span>
         <span

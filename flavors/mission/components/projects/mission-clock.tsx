@@ -10,6 +10,10 @@ import { setScrub } from "@/flavors/mission/lib/scrub";
 import { useToday } from "@/flavors/mission/lib/today";
 
 import { clearHovered, sceneStore, setHovered } from "@/lib/scene/store";
+import {
+  useRangeScrub,
+  valueAt,
+} from "@/components/semantic/showcase/use-range-scrub";
 
 /** How long Play takes to fly the whole manifest, in ms. */
 const PLAY_MS = 10_000;
@@ -69,6 +73,16 @@ export function MissionClock({
     .reduce((n, l) => n + l.codes.length, 0);
   const span = Math.max(1, end - start);
   const at = (m: number) => ((m - start) / span) * 100;
+  const pick = (next: number) => {
+    setPlaying(false);
+    setValue(next >= end ? null : next);
+  };
+  // The range's own pointer input is off: a finger re-dates the manifest
+  // only on a tap or a sideways drag, so a scroll swipe over the bar scrolls.
+  const scrub = useRangeScrub({
+    onScrub: (share) => pick(valueAt(share, start, end)),
+    half: 1.5,
+  });
 
   // The rows: dim the ones not launched yet at the clock's date.
   React.useEffect(() => {
@@ -233,7 +247,7 @@ export function MissionClock({
             <span className="max-sm:hidden"> in orbit</span>
           </span>
         </p>
-        <div className="clock-rail">
+        <div {...scrub} className="clock-rail cursor-ew-resize touch-pan-y">
           <div aria-hidden className="clock-marks">
             {years.map((y) => (
               <span
@@ -273,12 +287,8 @@ export function MissionClock({
             value={t}
             aria-label="Mission clock: the manifest as of this date"
             aria-valuetext={`${readout}, ${flown} of ${total} missions in orbit`}
-            onChange={(e) => {
-              setPlaying(false);
-              const next = Number(e.currentTarget.value);
-              setValue(next >= end ? null : next);
-            }}
-            className="clock-input"
+            onChange={(e) => pick(Number(e.currentTarget.value))}
+            className="clock-input pointer-events-none"
           />
         </div>
       </div>

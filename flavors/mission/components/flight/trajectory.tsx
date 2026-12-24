@@ -23,6 +23,8 @@ import {
 } from "@/flavors/mission/lib/trajectory";
 import { cn } from "@/flavors/mission/lib/utils";
 
+import { useRangeScrub } from "@/components/semantic/showcase/use-range-scrub";
+
 /** Readout units, each kept whole, joined by dots the line may break at. */
 function Units({
   items,
@@ -78,11 +80,19 @@ function PlotSvg({
   // Before launch the cursor stands in the middle of its year's slot.
   const x = slot ? (slot.x0 + slot.x1) / 2 : xAt(plot, t);
   const pre = flight.pre;
+  // A mouse or pen scrubs as it points; a finger only on a tap or a
+  // sideways drag, so a scroll swipe that starts on the plot scrolls.
   const move = (e: React.PointerEvent<SVGSVGElement>) => {
+    if (e.pointerType === "touch") return;
     const r = e.currentTarget.getBoundingClientRect();
     const px = ((e.clientX - r.left) / r.width) * size.width;
     onScrub(timeAt(plot, px, flight.now));
   };
+  const scrub = useRangeScrub({
+    onScrub: (share) => onScrub(timeAt(plot, share * size.width, flight.now)),
+    half: 0,
+    fine: "skip",
+  });
   const key = (e: React.KeyboardEvent<HTMLDivElement>) => {
     const step = KEYS[e.key];
     let next: number | null = null;
@@ -113,8 +123,15 @@ function PlotSvg({
         viewBox={`0 0 ${size.width} ${size.height}`}
         aria-hidden
         focusable="false"
-        onPointerMove={move}
-        onPointerDown={move}
+        {...scrub}
+        onPointerMove={(e) => {
+          scrub.onPointerMove?.(e);
+          move(e);
+        }}
+        onPointerDown={(e) => {
+          scrub.onPointerDown?.(e);
+          move(e);
+        }}
         onPointerLeave={(e) => {
           if (e.pointerType !== "touch") onScrub(null);
         }}

@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { editionContract } from "./support/edition-contract";
 import { editionFromTestInfo, gotoSettled, html } from "./support/site";
+import { expectSwipeScrollsRange } from "./support/touch";
 
 // The shared showcase contract, held to ProjectList's own list.
 editionContract("mission", { listSelector: "[data-project-list]" });
@@ -306,5 +307,89 @@ test.describe("Flight Plan", () => {
       expect(response.status()).toBe(200);
       expect(response.headers()["content-type"]).toContain("image/png");
     });
+  });
+});
+
+test.describe("mission: the mission clock under a finger and a mouse", () => {
+  test.beforeEach(({}, testInfo) => {
+    test.skip(editionFromTestInfo(testInfo) !== "mission", "mission only");
+  });
+
+  test("a scroll swipe that starts on it leaves its value; a sideways drag or a tap sets it", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, "touch on a phone");
+    await gotoSettled(page, "/projects");
+    const range = page.getByRole("slider", { name: /Mission clock/ });
+    await expect(range).toBeAttached({ timeout: 15_000 });
+    await expectSwipeScrollsRange(page, range, () =>
+      range.getAttribute("aria-valuetext")
+    );
+  });
+
+  test("a mouse click on it still sets it", async ({ page, isMobile }) => {
+    test.skip(isMobile, "a mouse");
+    await gotoSettled(page, "/projects");
+    const range = page.getByRole("slider", { name: /Mission clock/ });
+    await range.evaluate((el) => el.scrollIntoView({ block: "center" }));
+    const before = await range.getAttribute("aria-valuetext");
+    const box = await range.boundingBox();
+    expect(box).not.toBeNull();
+    const b = box ?? { x: 0, y: 0, width: 0, height: 0 };
+    await page.mouse.click(b.x + b.width * 0.15, b.y + b.height / 2);
+    await expect
+      .poll(() => range.getAttribute("aria-valuetext"))
+      .not.toBe(before);
+    const left = await range.getAttribute("aria-valuetext");
+    await page.mouse.click(b.x + b.width * 0.85, b.y + b.height / 2);
+    await expect
+      .poll(() => range.getAttribute("aria-valuetext"))
+      .not.toBe(left);
+  });
+});
+
+test.describe("mission: Fig. 2 on home under a finger and a mouse", () => {
+  test.beforeEach(({}, testInfo) => {
+    test.skip(editionFromTestInfo(testInfo) !== "mission", "mission only");
+  });
+
+  test("a scroll swipe that starts on it leaves its value; a sideways drag or a tap sets it", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, "touch on a phone");
+    await gotoSettled(page, "/");
+    const range = page
+      .getByRole("slider", { name: /Scrub mission elapsed time/ })
+      .filter({ visible: true })
+      .first();
+    await expect(range).toBeAttached({ timeout: 15_000 });
+    await expectSwipeScrollsRange(page, range, () =>
+      range.getAttribute("aria-valuetext")
+    );
+  });
+
+  test("a mouse click on it still sets it", async ({ page, isMobile }) => {
+    test.skip(isMobile, "a mouse");
+    await gotoSettled(page, "/");
+    const range = page
+      .getByRole("slider", { name: /Scrub mission elapsed time/ })
+      .filter({ visible: true })
+      .first();
+    await range.evaluate((el) => el.scrollIntoView({ block: "center" }));
+    const before = await range.getAttribute("aria-valuetext");
+    const box = await range.boundingBox();
+    expect(box).not.toBeNull();
+    const b = box ?? { x: 0, y: 0, width: 0, height: 0 };
+    await page.mouse.click(b.x + b.width * 0.15, b.y + b.height / 2);
+    await expect
+      .poll(() => range.getAttribute("aria-valuetext"))
+      .not.toBe(before);
+    const left = await range.getAttribute("aria-valuetext");
+    await page.mouse.click(b.x + b.width * 0.85, b.y + b.height / 2);
+    await expect
+      .poll(() => range.getAttribute("aria-valuetext"))
+      .not.toBe(left);
   });
 });
