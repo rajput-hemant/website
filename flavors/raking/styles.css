@@ -3171,3 +3171,378 @@
   margin-top: 0.6rem;
   padding-inline: 0.25rem;
 }
+
+/*
+ * Experience: the bamboo water clock under the raked bed. The bamboo
+ * leans by a custom property and eases there; a tip (a year filled) is a
+ * one-shot animation, in two copies so it can play again. Nothing runs
+ * once it has settled.
+ */
+@layer components {
+  .rl-clock {
+    display: grid;
+    gap: 1rem 3rem;
+    padding: clamp(1rem, 0.5rem + 2vw, 2rem);
+    border: 1px solid var(--color-line);
+    background: var(--color-raise);
+  }
+
+  @media (min-width: 56rem) {
+    .rl-clock {
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+      align-items: center;
+    }
+  }
+
+  .rl-clock-art {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+
+  .rl-clock-kakei {
+    stroke: var(--color-moss-deep);
+    stroke-width: 12;
+    stroke-linecap: round;
+  }
+
+  .rl-clock-kakei-lip {
+    fill: none;
+    stroke: var(--color-moss-deep);
+    stroke-width: 4;
+  }
+
+  .rl-clock-stream {
+    stroke: light-dark(#7fa6b5, #6e95a6);
+    stroke-width: 2;
+    stroke-dasharray: 4 5;
+    opacity: 0.8;
+  }
+
+  .rl-clock-post {
+    stroke: var(--color-wood-dark);
+    stroke-width: 7;
+  }
+
+  .rl-clock-tube {
+    transform-box: view-box;
+    transform-origin: 210px 111px;
+    rotate: var(--tilt);
+    transition: rotate 700ms var(--ease-out);
+  }
+
+  [data-knock="a"] .rl-clock-tube {
+    animation: rl-clock-tip-a 1100ms var(--ease-out);
+  }
+
+  [data-knock="b"] .rl-clock-tube {
+    animation: rl-clock-tip-b 1100ms var(--ease-out);
+  }
+
+  @keyframes rl-clock-tip-a {
+    35% {
+      rotate: -30deg;
+    }
+    70% {
+      rotate: 26deg;
+    }
+  }
+
+  @keyframes rl-clock-tip-b {
+    35% {
+      rotate: -30deg;
+    }
+    70% {
+      rotate: 26deg;
+    }
+  }
+
+  .rl-clock-bamboo {
+    fill: var(--color-moss);
+    stroke: var(--color-moss-deep);
+    stroke-width: 1.5;
+  }
+
+  .rl-clock-water {
+    fill: light-dark(#8fb4c2, #5d8797);
+    transform-box: fill-box;
+    transform-origin: 100% 50%;
+    scale: var(--w) 1;
+    transition: scale 500ms var(--ease-out);
+  }
+
+  .rl-clock-node {
+    stroke: var(--color-moss-deep);
+    stroke-width: 2;
+  }
+
+  .rl-clock-pin {
+    fill: var(--color-wood-dark);
+  }
+
+  .rl-clock-knock {
+    fill: var(--color-stone);
+  }
+
+  .rl-clock-basin {
+    fill: light-dark(#c9d6d8, #2c3a40);
+    stroke: var(--color-stone-lit);
+    stroke-width: 2;
+  }
+
+  .rl-clock-pebble {
+    fill: var(--color-stone-lit);
+  }
+
+  .rl-clock-ground {
+    stroke: var(--color-line-strong);
+    stroke-width: 1;
+  }
+
+  .rl-clock-cap {
+    display: grid;
+    gap: 1rem;
+  }
+
+  .rl-clock-label {
+    display: grid;
+    gap: 0.5rem;
+  }
+
+  .rl-clock-month {
+    font-family: var(--font-display);
+    font-size: var(--text-h2);
+    line-height: 1.1;
+  }
+
+  .rl-clock-range {
+    position: relative;
+    height: 2.75rem;
+    touch-action: pan-y;
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .rl-clock-range:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  /* The track: a bamboo pipe, filled with water up to the month. */
+  .rl-clock-track {
+    position: absolute;
+    inset: calc(50% - 3px) 0 auto;
+    height: 6px;
+    border-radius: 3px;
+    background:
+      linear-gradient(
+        to right,
+        light-dark(#6f97a6, #6e95a6) calc(var(--at) * 100%),
+        transparent 0
+      ),
+      color-mix(in srgb, var(--color-moss) 40%, var(--color-raise));
+  }
+
+  .rl-clock-thumb {
+    position: absolute;
+    top: 50%;
+    left: calc(var(--at) * 100%);
+    width: 1.25rem;
+    height: 1.25rem;
+    border: 2px solid var(--color-raise);
+    border-radius: 45% 55% 50% 50%;
+    background: var(--color-stone);
+    box-shadow: 0 1px 3px rgb(0 0 0 / 0.35);
+    translate: -50% -50%;
+  }
+
+  .rl-clock-read {
+    min-height: 3.2em;
+    color: var(--color-soft);
+  }
+}
+
+[data-motion="off"] .rl-clock-tube,
+[data-motion="off"] .rl-clock-water {
+  transition: none;
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rl-clock-tube,
+  .rl-clock-water {
+    transition: none;
+    animation: none !important;
+  }
+}
+
+/*
+ * Resume: the stone plan. The sheet turns by a custom property (eased
+ * after a drag or a button, followed directly while dragging); the
+ * stones' names turn back by the same angle, so they stay upright.
+ */
+@layer components {
+  .rl-plan {
+    max-width: 96rem;
+    padding: var(--spacing-section) var(--spacing-gutter) 0;
+  }
+
+  .rl-plan-body {
+    display: grid;
+    gap: 2rem 4rem;
+    margin-top: 2.5rem;
+  }
+
+  @media (min-width: 56rem) {
+    .rl-plan-body {
+      grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+      align-items: center;
+    }
+  }
+
+  .rl-plan-stage {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 1;
+    max-width: 40rem;
+    width: 100%;
+    overflow: hidden;
+    touch-action: pan-y;
+    cursor: grab;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .rl-plan-stage[data-turning] {
+    cursor: grabbing;
+  }
+
+  .rl-plan-sheet {
+    position: relative;
+    width: 70.5%;
+    aspect-ratio: 1;
+    background: var(--color-gravel);
+    box-shadow: 0 20px 40px -24px rgb(0 0 0 / 0.5);
+    rotate: var(--turn);
+    transition: rotate 600ms var(--ease-out);
+  }
+
+  .rl-plan-stage[data-turning] .rl-plan-sheet,
+  .rl-plan-stage[data-turning] .rl-plan-name {
+    transition: none;
+  }
+
+  .rl-plan-art {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .rl-plan-row {
+    stroke: color-mix(in srgb, var(--color-crest) 22%, transparent);
+    stroke-width: 0.35;
+  }
+
+  .rl-plan-ring {
+    fill: color-mix(in srgb, var(--color-gravel) 70%, transparent);
+    stroke: color-mix(in srgb, var(--color-crest) 30%, transparent);
+    stroke-width: 0.35;
+  }
+
+  .rl-plan-stone {
+    fill: var(--color-stone);
+    stroke: var(--color-stone-lit);
+    stroke-width: 0.5;
+    transition: fill var(--duration-ui) var(--ease-out);
+  }
+
+  .rl-plan-stone[data-picked] {
+    stroke: var(--color-accent);
+    stroke-width: 1;
+  }
+
+  .rl-plan-edge {
+    fill: none;
+    stroke: var(--color-wood);
+    stroke-width: 1;
+  }
+
+  .rl-plan-stones {
+    position: absolute;
+    inset: 0;
+    container-type: size;
+  }
+
+  .rl-plan-stone-hit {
+    position: absolute;
+    left: var(--x);
+    top: var(--y);
+    display: grid;
+    place-items: center;
+    width: max(2.75rem, var(--r));
+    height: max(2.75rem, var(--r));
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    translate: -50% -50%;
+    cursor: pointer;
+  }
+
+  .rl-plan-stone-hit:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  /* Centred on its stone, turned back upright, then set below it on screen. */
+  .rl-plan-name {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    padding: 0.1rem 0.35rem;
+    background: color-mix(in srgb, var(--color-raise) 88%, transparent);
+    font-size: 0.75rem;
+    letter-spacing: 0.06em;
+    white-space: nowrap;
+    color: var(--color-ink);
+    transform: rotate(calc(var(--turn) * -1))
+      translate(-50%, calc(max(2.75rem, var(--r)) / 2 + 0.2rem));
+    transform-origin: 0 0;
+    transition: transform 600ms var(--ease-out);
+  }
+
+  .rl-plan-stone-hit[aria-pressed="true"] .rl-plan-name {
+    color: var(--color-accent);
+  }
+
+  .rl-plan-turn {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding: 0 0.9rem;
+    border: 1px solid var(--color-line-strong);
+    font-size: var(--text-sm);
+  }
+
+  .rl-plan-turn:disabled {
+    opacity: 0.45;
+  }
+
+  .rl-plan-read {
+    min-height: 10rem;
+  }
+}
+
+[data-motion="off"] .rl-plan-sheet,
+[data-motion="off"] .rl-plan-name {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rl-plan-sheet,
+  .rl-plan-name {
+    transition: none;
+  }
+}

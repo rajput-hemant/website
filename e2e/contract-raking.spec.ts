@@ -517,6 +517,109 @@ test.describe("Raking Light: the path and the light", () => {
   });
 });
 
+test.describe("Raking Light: the water clock and the stone plan", () => {
+  test.beforeEach(({}, testInfo) => {
+    test.skip(editionFromTestInfo(testInfo) !== "raking", "raking only");
+  });
+
+  const restFrames = (page: Page) =>
+    page.evaluate(
+      () =>
+        new Promise<number>((resolve) => {
+          let n = 0;
+          const raf = window.requestAnimationFrame.bind(window);
+          window.requestAnimationFrame = (cb) => {
+            n++;
+            return raf(cb);
+          };
+          setTimeout(() => resolve(n), 1000);
+        })
+    );
+
+  test("the water clock fills by the month and tips once a year", async ({
+    page,
+    isMobile,
+  }) => {
+    await gotoSettled(page, "/work");
+    const slider = page.getByRole("slider", { name: "Month on the record" });
+    const read = page.locator(".rl-clock-read");
+    const max = Number(await slider.getAttribute("aria-valuemax"));
+    // It starts at today: the whole record.
+    await expect(slider).toHaveAttribute("aria-valuenow", String(max));
+    if (!isMobile) {
+      await slider.focus();
+      await page.keyboard.press("Home");
+      await expect(slider).toHaveAttribute("aria-valuenow", "0");
+      await expect(read).toContainText("Not yet a year");
+      await page.keyboard.press("PageUp");
+      await expect(slider).toHaveAttribute("aria-valuenow", "12");
+      await expect(read).toContainText("tipped once");
+      await expect(page.locator(".rl-clock")).toHaveAttribute(
+        "data-knock",
+        "a"
+      );
+      await expect(read).toContainText("running then:");
+    } else {
+      await slider.scrollIntoViewIfNeeded();
+      const box = await slider.boundingBox();
+      if (box) await page.touchscreen.tap(box.x + 4, box.y + box.height / 2);
+      await expect(slider).toHaveAttribute("aria-valuenow", "0");
+    }
+    await page.waitForTimeout(1300);
+    expect(await restFrames(page)).toBe(0);
+    await page.emulateMedia({ media: "print" });
+    await expect(page.locator(".rl-clock")).toBeHidden();
+  });
+
+  test("the stone plan turns, comes to rest, and reads a stone", async ({
+    page,
+    isMobile,
+  }) => {
+    await gotoSettled(page, "/resume");
+    const stones = page
+      .getByRole("toolbar", { name: /Stones on the plan/ })
+      .getByRole("button");
+    await expect(stones).toHaveCount(
+      await page.locator(".rl-plan-stone").count()
+    );
+    const second = stones.nth(1);
+    if (isMobile) await second.tap();
+    else await second.click();
+    await expect(second).toHaveAttribute("aria-pressed", "true");
+    const stage = page.locator(".rl-plan-stage");
+    await page.getByRole("button", { name: "Turn right" }).click();
+    await expect(stage).toHaveAttribute("style", /--turn: ?45deg/);
+    await expect(page.getByText("Seen from the east side")).toBeVisible();
+    await page.getByRole("button", { name: "Back to the veranda" }).click();
+    await expect(stage).toHaveAttribute("style", /--turn: ?0deg/);
+    if (!isMobile) {
+      const box = await stage.boundingBox();
+      if (box) {
+        await page.mouse.move(box.x + box.width * 0.3, box.y + box.height / 2);
+        await page.mouse.down();
+        await page.mouse.move(
+          box.x + box.width * 0.3 + 100,
+          box.y + box.height / 2,
+          { steps: 8 }
+        );
+        await page.mouse.up();
+      }
+      // 100 px at 0.45 degrees a pixel comes to rest on 45.
+      await expect(stage).toHaveAttribute("style", /--turn: ?45deg/);
+      // The drag's click is eaten: the picked stone is unchanged.
+      await expect(second).toHaveAttribute("aria-pressed", "true");
+      await second.focus();
+      await page.keyboard.press("End");
+      await expect(stones.last()).toBeFocused();
+      await expect(stones.last()).toHaveAttribute("aria-pressed", "true");
+    }
+    await page.waitForTimeout(900);
+    expect(await restFrames(page)).toBe(0);
+    await page.emulateMedia({ media: "print" });
+    await expect(page.locator(".rl-plan")).toBeHidden();
+  });
+});
+
 test.describe("Raking Light: paper, hosts and hints", () => {
   test.beforeEach(({}, testInfo) => {
     test.skip(editionFromTestInfo(testInfo) !== "raking", "Raking Light only");

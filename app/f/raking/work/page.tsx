@@ -5,12 +5,18 @@ import { ExternalLink } from "@/flavors/raking/components/ui/external-link";
 import { linkClass } from "@/flavors/raking/components/ui/link-class";
 import { RichText } from "@/flavors/raking/components/ui/rich-text";
 import { RakedBed } from "@/flavors/raking/components/work/raked-bed";
+import { WaterClock } from "@/flavors/raking/components/work/water-clock";
 import { capital, spell } from "@/flavors/raking/lib/collection";
 
 import { sitePage } from "@/content/site";
 import { getExperience } from "@/lib/data";
 import { employmentLabels } from "@/lib/data/labels";
-import { formatMonthYear, formatTenure, parseIsoDate } from "@/lib/format";
+import {
+  formatMonthYear,
+  formatTenure,
+  monthIndex,
+  parseIsoDate,
+} from "@/lib/format";
 import { pageMetadata } from "@/lib/metadata";
 
 const page = sitePage("/work");
@@ -31,6 +37,11 @@ export default async function WorkPage() {
   const experience = await getExperience();
   const today = new Date();
   const first = experience.at(-1);
+  const clockRoles = experience.map((role) => ({
+    company: role.company,
+    start: monthIndex(role.startDate),
+    end: role.endDate ? monthIndex(role.endDate) : monthIndex(today),
+  }));
 
   return (
     <Page>
@@ -55,6 +66,12 @@ export default async function WorkPage() {
           className="mt-12 px-gutter"
         >
           <RakedBed roles={experience} today={today} />
+          <WaterClock
+            className="mt-10"
+            first={Math.min(...clockRoles.map((r) => r.start))}
+            now={monthIndex(today)}
+            roles={clockRoles}
+          />
         </section>
       ) : (
         <p className="mt-12 px-gutter text-lead text-soft">
