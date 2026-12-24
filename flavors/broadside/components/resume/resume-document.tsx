@@ -9,6 +9,7 @@ import { hostedResumeLabel } from "@/lib/resume/hosted-resume";
 import type { ResumeData } from "@/lib/resume/load";
 import { safeHref } from "@/lib/safe-href";
 
+import { Loupe } from "./loupe";
 import { PrintButton } from "./print-button";
 
 /** The site's host, only when it is a public one: never a local or loopback address. */
@@ -47,7 +48,8 @@ function Part({
  * The resume sheet: the resume on one clean sheet of warm-white paper in both
  * themes, black on white on paper, and on one A4 page in print (the
  * projects beside the skills and the schooling under the experience). The
- * real name heads it, as a resume must.
+ * real name heads it, as a resume must. A linen tester lies on it
+ * (loupe.tsx), to read the type at two and a half times; it never prints.
  */
 export function ResumeDocument({
   profile,
@@ -90,7 +92,7 @@ export function ResumeDocument({
         style={{ colorScheme: "light" }}
         className={cn(
           "resume-sheet",
-          "grid gap-8 rounded-[2px] bg-[#fbfaf5] px-5 py-8 text-[#0c0d0b] shadow-sheet sm:px-12 sm:py-12"
+          "relative grid gap-8 rounded-[2px] bg-[#fbfaf5] px-5 py-8 text-[#0c0d0b] shadow-sheet sm:px-12 sm:py-12"
         )}
       >
         <header className="rs-head grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end">
@@ -219,6 +221,7 @@ export function ResumeDocument({
             {publicHost}
           </p>
         ) : null}
+        <Loupe />
       </article>
     </div>
   );

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { TypeIndex } from "@/flavors/broadside/components/index/type-index";
 import { Page } from "@/flavors/broadside/components/site/page";
+import { caseSorts } from "@/flavors/broadside/lib/case";
 import { coverPlate, pad2, platesOf } from "@/flavors/broadside/lib/plates";
 
 import { sitePage } from "@/content/site";
@@ -16,7 +17,8 @@ export function generateMetadata(): Promise<Metadata> {
 
 /**
  * Sheet 01: the work set as a sheet of type, one name to a line, and the
- * paper plate that travels with the pointer printing the line it is over.
+ * paper plate that travels with the pointer printing the line it is over;
+ * the case above it resets the sheet to the lines set in one sort.
  */
 export default async function ProjectsPage() {
   const [projects, profile] = await Promise.all([getProjects(), getProfile()]);
@@ -45,7 +47,11 @@ export default async function ProjectsPage() {
             {pad2(catalogue.length - live)} retired
           </p>
         </header>
-        <TypeIndex projects={catalogue} plates={plates} />
+        <TypeIndex
+          projects={catalogue}
+          plates={plates}
+          sorts={caseSorts(catalogue)}
+        />
       </div>
     </Page>
   );

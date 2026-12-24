@@ -21,6 +21,10 @@ export type CareerLine = {
   firstYear: number;
   /** Whole years from the first role to `now`. */
   years: number;
+  /** The axis's first month, as a month index (`year * 12 + month - 1`). */
+  first: number;
+  /** How many months the axis runs. */
+  months: number;
 };
 
 /**
@@ -39,6 +43,8 @@ export function careerLine(
       ticks: [],
       firstYear: now.getFullYear(),
       years: 0,
+      first: monthIndex(now),
+      months: 0,
     };
   }
   const today = monthIndex(now);
@@ -84,6 +90,8 @@ export function careerLine(
     ticks,
     firstYear,
     years: Math.floor(length / 12),
+    first,
+    months: length,
   };
 }
 

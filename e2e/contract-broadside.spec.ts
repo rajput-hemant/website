@@ -819,4 +819,247 @@ test.describe("broadside showcase", () => {
     await expect(note(1)).toBeVisible();
     await page.emulateMedia({ media: "screen" });
   });
+
+  test("Experience's tonight's bill scrubs the season by key, by hand and by tap", async ({
+    page,
+    isMobile,
+  }) => {
+    await gotoSettled(page, "/work");
+    const bill = page.locator(".season-bill");
+    await expect(bill).toHaveAttribute("data-bound", "");
+    const range = page.getByRole("slider", { name: /Tonight.s bill/ });
+    const board = bill.locator(".season-board");
+    const value = async () => Number(await range.inputValue());
+    const max = Number(await range.getAttribute("max"));
+    const min = Number(await range.getAttribute("min"));
+    expect(max).toBeGreaterThan(min);
+    // It opens on this month, with the current engagement on the bill.
+    expect(await value()).toBe(max);
+    await expect(board.locator(".season-act")).not.toHaveCount(0);
+    await expect(page.locator("[data-season-bar][data-on]")).not.toHaveCount(0);
+    const strip = bill.locator(".season-scrub");
+    await strip.scrollIntoViewIfNeeded();
+    const box = await strip.boundingBox();
+    if (!box) throw new Error("the strip has no box");
+    if (!isMobile) {
+      // One tab stop: the range's own keys.
+      await range.focus();
+      await page.keyboard.press("Home");
+      expect(await value()).toBe(min);
+      await expect(range).toHaveAttribute("aria-valuetext", /^\w+ \d{4}: /);
+      await page.keyboard.press("ArrowRight");
+      expect(await value()).toBe(min + 1);
+      await page.keyboard.press("End");
+      expect(await value()).toBe(max);
+      // A drag scrubs; released off the strip it ends and holds.
+      const y = box.y + box.height / 2;
+      await page.mouse.move(box.x + box.width * 0.9, y);
+      await page.mouse.down();
+      await page.mouse.move(box.x + box.width * 0.3, y, { steps: 6 });
+      await page.mouse.move(box.x + box.width * 0.3, y + 300, { steps: 2 });
+      await page.mouse.up();
+      const held = await value();
+      expect(held).toBeLessThan(max);
+      await page.mouse.move(box.x + box.width * 0.8, y, { steps: 4 });
+      expect(await value()).toBe(held);
+    } else {
+      // A finger moving up the strip scrolls the page and picks nothing.
+      const cdp = await page.context().newCDPSession(page);
+      const x = box.x + box.width * 0.2;
+      const y = box.y + box.height / 2;
+      const before = await page.evaluate(() => window.scrollY);
+      await cdp.send("Input.dispatchTouchEvent", {
+        type: "touchStart",
+        touchPoints: [{ x, y }],
+      });
+      for (let i = 1; i <= 8; i++) {
+        await cdp.send("Input.dispatchTouchEvent", {
+          type: "touchMove",
+          touchPoints: [{ x, y: y - i * 20 }],
+        });
+      }
+      await cdp.send("Input.dispatchTouchEvent", {
+        type: "touchEnd",
+        touchPoints: [],
+      });
+      await expect
+        .poll(() => page.evaluate(() => window.scrollY))
+        .toBeGreaterThan(before + 40);
+      expect(await value()).toBe(max);
+      await strip.scrollIntoViewIfNeeded();
+      const again = await strip.boundingBox();
+      if (!again) throw new Error("the strip has no box");
+      // A tap picks the month under it.
+      await page.touchscreen.tap(again.x + 4, again.y + again.height / 2);
+      await expect.poll(value).toBe(min);
+    }
+    // Each act on the bill unfolds its own bill below.
+    const act = board.locator(".season-act a").first();
+    const id = (await act.getAttribute("href"))?.slice(1) ?? "";
+    expect(id).not.toBe("");
+    await act.click();
+    await expect(
+      page.locator(`[id="${id}"] details[data-bill]`)
+    ).toHaveAttribute("open", "");
+    await page.emulateMedia({ media: "print" });
+    await expect(bill).toBeHidden();
+    await page.emulateMedia({ media: "screen" });
+  });
+
+  test("the resume's linen tester reads the sheet by key, by hand and by tap", async ({
+    page,
+    isMobile,
+  }) => {
+    await gotoSettled(page, "/resume");
+    const loupe = page.locator(".loupe");
+    await expect(loupe).toHaveAttribute("data-bound", "");
+    const glass = page.getByRole("slider", { name: /Linen tester/ });
+    await expect(glass).toBeVisible();
+    // The copy under the glass is inert and out of the accessibility tree.
+    await expect(loupe.locator(".loupe-lens")).toHaveAttribute(
+      "aria-hidden",
+      "true"
+    );
+    await expect(page.getByRole("heading", { level: 2 }).first()).toBeVisible();
+    const now = async () => Number(await glass.getAttribute("aria-valuenow"));
+    if (!isMobile) {
+      await glass.focus();
+      await page.keyboard.press("End");
+      expect(await now()).toBe(100);
+      await page.keyboard.press("Home");
+      expect(await now()).toBe(0);
+      await page.keyboard.press("PageDown");
+      expect(await now()).toBeGreaterThan(0);
+      await expect(glass).toHaveAttribute(
+        "aria-valuetext",
+        /^Over .+% down the sheet$/
+      );
+      // The glass is dragged by hand; released off the sheet it holds.
+      await page.keyboard.press("Home");
+      const g = await glass.boundingBox();
+      if (!g) throw new Error("the glass has no box");
+      const x = g.x + g.width / 2;
+      const y = g.y + g.height / 2;
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x + 40, y + 260, { steps: 8 });
+      await expect(loupe).toHaveAttribute("data-carrying", "");
+      await page.mouse.move(x + 2000, y + 260, { steps: 2 });
+      await page.mouse.up();
+      await expect(loupe).not.toHaveAttribute("data-carrying", "");
+      const held = await now();
+      expect(held).toBeGreaterThan(0);
+      await page.mouse.move(x, y + 400, { steps: 4 });
+      expect(await now()).toBe(held);
+      // A click on the paper sets the glass down there.
+      const sheet = await page.locator(".resume-sheet").boundingBox();
+      if (!sheet) throw new Error("the sheet has no box");
+      await page.mouse.click(
+        sheet.x + sheet.width / 2,
+        Math.min(sheet.y + sheet.height, 860) - 10
+      );
+      expect(await now()).not.toBe(held);
+    } else {
+      const sheet = page.locator(".resume-sheet");
+      const box = await sheet.boundingBox();
+      if (!box) throw new Error("the sheet has no box");
+      const start = await now();
+      // A finger moving up the sheet scrolls the page and leaves the glass.
+      const cdp = await page.context().newCDPSession(page);
+      const x = box.x + box.width / 2;
+      const y = 600;
+      const before = await page.evaluate(() => window.scrollY);
+      await cdp.send("Input.dispatchTouchEvent", {
+        type: "touchStart",
+        touchPoints: [{ x, y }],
+      });
+      for (let i = 1; i <= 8; i++) {
+        await cdp.send("Input.dispatchTouchEvent", {
+          type: "touchMove",
+          touchPoints: [{ x, y: y - i * 20 }],
+        });
+      }
+      await cdp.send("Input.dispatchTouchEvent", {
+        type: "touchEnd",
+        touchPoints: [],
+      });
+      await expect
+        .poll(() => page.evaluate(() => window.scrollY))
+        .toBeGreaterThan(before + 40);
+      expect(await now()).toBe(start);
+      // A tap sets the glass down where it lands.
+      await page.touchscreen.tap(x, 700);
+      await expect.poll(now).toBeGreaterThan(start);
+    }
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth
+      )
+    ).toBe(true);
+    await page.emulateMedia({ media: "print" });
+    await expect(glass).toBeHidden();
+    await page.emulateMedia({ media: "screen" });
+  });
+
+  test("the index's case resets the sheet to one sort's lines", async ({
+    page,
+    isMobile,
+  }) => {
+    await gotoSettled(page, "/projects");
+    const group = page.getByRole("group", {
+      name: "Set the sheet in one sort",
+    });
+    const radios = group.getByRole("radio");
+    const n = await radios.count();
+    expect(n).toBeGreaterThan(1);
+    const every = group.getByRole("radio", { name: /^Every line/ });
+    await expect(every).toBeChecked();
+    const links = page.locator("[data-project-list] a");
+    const lines = await links.count();
+    await page.locator(".type-sort").nth(1).click();
+    await expect(radios.nth(1)).toBeChecked();
+    // The picked sort's lines stand wide; the rest close up; all stay links.
+    const stretch = (sel: string) =>
+      page.evaluate((s) => {
+        const el = document.querySelector(s);
+        return el ? Number.parseFloat(getComputedStyle(el).fontStretch) : 0;
+      }, sel);
+    const described = await radios.nth(1).getAttribute("aria-describedby");
+    const names =
+      (await page.locator(`[id="${described}"]`).textContent()) ?? "";
+    expect(names).toMatch(/^Set in .+: .+\.$/);
+    const set = names
+      .replace(/^Set in .+?: /, "")
+      .replace(/\.$/, "")
+      .split(", ");
+    const wide: number[] = [];
+    const narrow: number[] = [];
+    for (const item of await page.locator(".type-list > [data-slug]").all()) {
+      const slug = await item.getAttribute("data-slug");
+      const name = (await item.locator(".type-name").textContent()) ?? "";
+      await expect
+        .poll(() => stretch(`.type-list > [data-slug="${slug}"] .type-name`))
+        .not.toBe(100);
+      const s = await stretch(`.type-list > [data-slug="${slug}"] .type-name`);
+      (set.includes(name) ? wide : narrow).push(s);
+    }
+    expect(wide.length).toBeGreaterThan(0);
+    expect(narrow.length).toBeGreaterThan(0);
+    expect(Math.min(...wide)).toBeGreaterThan(Math.max(...narrow));
+    expect(await links.count()).toBe(lines);
+    if (!isMobile) {
+      // One tab stop: the arrows pick, Home and End go to the ends.
+      await radios.nth(1).focus();
+      await page.keyboard.press("End");
+      await expect(radios.nth(n - 1)).toBeChecked();
+      await expect(radios.nth(n - 1)).toBeFocused();
+      await page.keyboard.press("Home");
+      await expect(every).toBeChecked();
+      await page.keyboard.press("ArrowRight");
+      await expect(radios.nth(1)).toBeChecked();
+    }
+    await page.emulateMedia({ media: "print" });
+    await expect(group).toBeHidden();
+    await page.emulateMedia({ media: "screen" });
+  });
 });

@@ -5,7 +5,9 @@ import { ExternalLink } from "@/flavors/broadside/components/ui/external-link";
 import { linkClass } from "@/flavors/broadside/components/ui/link-class";
 import { RichText } from "@/flavors/broadside/components/ui/rich-text";
 import { CareerLine } from "@/flavors/broadside/components/work/career-line";
+import { SeasonBill } from "@/flavors/broadside/components/work/season-bill";
 import { careerLine, roleYears } from "@/flavors/broadside/lib/career";
+import { billings } from "@/flavors/broadside/lib/season";
 import { cssVars, fitChars, pad2 } from "@/flavors/broadside/lib/utils";
 
 import { sitePage } from "@/content/site";
@@ -37,13 +39,17 @@ function Ornament() {
  * the part played in the serif. Each bill is folded to its head (a native
  * disclosure) and unfolds like paper when it is opened, the current one
  * open; the notes are inside. The career line heads the bill as the season
- * at a glance, and a bar unfolds its bill. Every bill prints unfolded.
+ * at a glance, and a bar unfolds its bill; under it, tonight's bill
+ * scrubs the season to any month and names who was playing. Every bill
+ * prints unfolded.
  */
 export default async function WorkPage() {
   const experience = await getExperience();
   const today = new Date();
   const line = careerLine(experience, today);
   const first = experience.at(-1);
+  const list = billings(experience, today);
+  const lastMonth = line.first + line.months - 1;
 
   return (
     <Page>
@@ -66,6 +72,13 @@ export default async function WorkPage() {
             The season, {line.firstYear} to now · {line.years}+ years
           </h2>
           <CareerLine line={line} />
+          <SeasonBill
+            list={list}
+            first={line.first}
+            months={line.months}
+            initial={lastMonth}
+            lanes={line.lanes}
+          />
         </section>
 
         <ol className="mx-auto mt-[clamp(3rem,2rem+4vw,6rem)] max-w-5xl">

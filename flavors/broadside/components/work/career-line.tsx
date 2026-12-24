@@ -21,6 +21,7 @@ export function CareerLine({ line }: { line: Line }) {
               key={bar.id}
               href={`#${bar.id}`}
               tabIndex={-1}
+              data-season-bar={bar.id}
               data-cursor="Jump"
               style={cssVars({
                 "--l": `${(bar.left * 100).toFixed(3)}%`,

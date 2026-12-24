@@ -1,10 +1,13 @@
 import { ScenePoster } from "@/flavors/broadside/components/site/scene-poster";
 import { SceneSlot } from "@/flavors/broadside/components/site/scene-slot";
+import { caseCss, type Sort } from "@/flavors/broadside/lib/case";
 import { COVER, plateOf, type Plate } from "@/flavors/broadside/lib/plates";
 import { fitChars, pad2 } from "@/flavors/broadside/lib/utils";
 
 import type { Project } from "@/lib/data/types";
 import { ProjectList } from "@/components/semantic/showcase/project-list";
+
+import { TypeCase } from "./type-case";
 
 /** Slugs safe to name in a CSS selector without escaping. */
 const SAFE_SLUG = /^[a-z0-9-]{1,120}$/i;
@@ -42,6 +45,8 @@ function hash(text: string): string {
  * leaves its dock and travels beside the pointer, printing that project
  * (plate-follower.tsx, after idle). On touch each line carries its own
  * plate, and before the scene is in, the hovered line shows its plate.
+ * Given `sorts`, the case above the sheet resets it to one sort's lines
+ * (type-case.tsx, CSS from the checked radio).
  */
 export function TypeIndex({
   projects,
@@ -49,6 +54,7 @@ export function TypeIndex({
   catalogue = projects,
   label = "Projects",
   hint = "Point at a line to print its plate",
+  sorts = [],
 }: {
   projects: readonly Project[];
   plates: readonly Plate[];
@@ -56,14 +62,17 @@ export function TypeIndex({
   catalogue?: readonly Project[];
   label?: string;
   hint?: string;
+  /** The case's sorts (lib/case.ts); none, and the sheet has no case. */
+  sorts?: readonly Sort[];
 }) {
-  const css = fitSheet(projects);
+  const css = fitSheet(projects) + caseCss(sorts);
   return (
     <div className="type-sheet">
       {/* React dedupes hoisted styles by href, so the href names this exact sheet. */}
       <style href={`bs-type-${hash(css)}`} precedence="default">
         {css}
       </style>
+      <TypeCase sorts={sorts} total={projects.length} />
       <ProjectList
         projects={projects}
         label={label}
