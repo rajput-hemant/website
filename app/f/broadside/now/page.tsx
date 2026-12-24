@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Galley } from "@/flavors/broadside/components/now/galley";
 import { Page } from "@/flavors/broadside/components/site/page";
 import { linkClass } from "@/flavors/broadside/components/ui/link-class";
 import { pad2 } from "@/flavors/broadside/lib/plates";
@@ -20,7 +21,9 @@ export function generateMetadata(): Promise<Metadata> {
 /**
  * Sheet 05, the stop press: the late column a paper prints in its own box,
  * stamped with the date it was set. What I am on now, as dispatches in
- * ruled columns, then the log, each year a large figure in the margin.
+ * ruled columns beside the galley proof of the log's latest lines (pulled
+ * out of the press by hand), then the log, each year a large figure in the
+ * margin.
  */
 export default async function NowPage() {
   const [now, changelog] = await Promise.all([getNow(), getChangelog()]);
@@ -56,30 +59,33 @@ export default async function NowPage() {
           <p className="mt-4 max-w-[48ch] serif text-[clamp(1.25rem,1rem+0.8vw,1.75rem)] text-soft">
             {page.description}
           </p>
-          <ol className="mt-8 grid gap-y-8 md:grid-cols-3 md:divide-x md:divide-line-strong">
-            {now.items.map((item, i) => (
-              <li
-                key={item.text}
-                className="md:px-6 md:first:pl-0 md:last:pr-0"
-              >
-                <span
-                  aria-hidden
-                  className="block font-display text-[3.5rem] leading-none font-extrabold text-signal-ink [font-stretch:60%]"
+          <div className="mt-8 grid gap-x-10 gap-y-10 lg:grid-cols-[minmax(0,1fr)_minmax(17rem,23rem)]">
+            <ol className="grid content-start gap-y-8 md:grid-cols-3 md:divide-x md:divide-line-strong">
+              {now.items.map((item, i) => (
+                <li
+                  key={item.text}
+                  className="md:px-6 md:first:pl-0 md:last:pr-0"
                 >
-                  {pad2(i + 1)}
-                </span>
-                <p className="mt-3 text-[clamp(1.1875rem,1rem+0.5vw,1.4375rem)] leading-[1.3] font-medium">
-                  {item.link ? (
-                    <a {...hrefProps(item.link)} className={linkClass}>
-                      {item.text}
-                    </a>
-                  ) : (
-                    item.text
-                  )}
-                </p>
-              </li>
-            ))}
-          </ol>
+                  <span
+                    aria-hidden
+                    className="block font-display text-[3.5rem] leading-none font-extrabold text-signal-ink [font-stretch:60%]"
+                  >
+                    {pad2(i + 1)}
+                  </span>
+                  <p className="mt-3 text-[clamp(1.1875rem,1rem+0.5vw,1.4375rem)] leading-[1.3] font-medium">
+                    {item.link ? (
+                      <a {...hrefProps(item.link)} className={linkClass}>
+                        {item.text}
+                      </a>
+                    ) : (
+                      item.text
+                    )}
+                  </p>
+                </li>
+              ))}
+            </ol>
+            <Galley entries={changelog} />
+          </div>
         </section>
 
         <section

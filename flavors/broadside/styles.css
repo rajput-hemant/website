@@ -1865,3 +1865,362 @@
     }
   }
 }
+
+/*
+ * Now's galley proof: a strip of proof paper hanging from under the press's
+ * roller, the log's latest lines set on it. `--pull` (0 in the press, 1
+ * all the way out) is written by components/interaction/pull.tsx; the strip
+ * is clipped to it and its lip rides its foot. No frame loop: a release
+ * eases the paper to rest with a transition, motion on only.
+ */
+@layer components {
+  .galley {
+    display: grid;
+    align-content: start;
+    gap: 0.75rem;
+  }
+
+  .galley-press {
+    position: relative;
+    height: clamp(24rem, 20rem + 8vw, 31rem);
+  }
+
+  /* The roller: a black steel cylinder, lit along its upper third. */
+  .galley-roller {
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 3;
+    height: 1.75rem;
+    border-radius: 999px;
+    background: linear-gradient(
+      to bottom,
+      #4a4c43 0%,
+      #1b1c18 30%,
+      #0c0d0b 55%,
+      #24261f 82%,
+      #0c0d0b 100%
+    );
+    box-shadow:
+      0 0 0 1px var(--color-line-strong),
+      0 6px 10px -4px rgb(12 13 11 / 0.45);
+  }
+
+  .galley-roller::after {
+    content: "";
+    position: absolute;
+    inset: 0.3rem 1.25rem auto;
+    height: 2px;
+    border-radius: 999px;
+    background: rgb(255 255 255 / 0.28);
+  }
+
+  .galley-run {
+    position: absolute;
+    inset: 0.875rem 0.75rem 0;
+  }
+
+  /* The galley's bed: the room the strip is pulled into, ruled faintly. */
+  .galley-run::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border: 1px dashed var(--color-line-strong);
+    border-top: 0;
+    pointer-events: none;
+  }
+
+  /* The shadow follows the paper's clipped foot: a filter on the strip sees the clip. */
+  .galley-strip {
+    position: absolute;
+    inset: 0;
+    filter: drop-shadow(0 7px 7px rgb(12 13 11 / 0.24));
+  }
+
+  .galley-paper {
+    display: grid;
+    align-content: start;
+    height: 100%;
+    overflow: hidden;
+    padding: 1.5rem 1rem 2.75rem;
+    background-color: var(--color-scene-paper);
+    /* The shade under the roller, where the strip comes out of the press. */
+    background-image: linear-gradient(
+      to bottom,
+      rgb(12 13 11 / 0.16),
+      transparent 1.75rem
+    );
+    clip-path: inset(0 0 calc((1 - var(--pull)) * 100%) 0);
+    cursor: grab;
+    user-select: none;
+    touch-action: pan-y;
+  }
+
+  .galley-line {
+    border-bottom: 1px solid var(--color-line);
+    padding-block: 0.6rem;
+  }
+
+  .galley-line:last-child {
+    border-bottom: 0;
+  }
+
+  /* The lip: the strip's foot, held to pull it. A finger-tall target straddling the edge. */
+  .galley-lip {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(var(--pull) * 100% - 1.375rem);
+    z-index: 4;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    height: 2.75rem;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+  }
+
+  /* The foot curls a little toward the reader: a lit edge and its shade. */
+  .galley-lip::before {
+    content: "";
+    position: absolute;
+    inset: auto 0 50%;
+    height: 0.9rem;
+    background: linear-gradient(
+      to bottom,
+      transparent,
+      rgb(12 13 11 / 0.08) 55%,
+      rgb(255 255 255 / 0.35) 92%,
+      transparent
+    );
+    pointer-events: none;
+  }
+
+  .galley-lip > span {
+    translate: 0 0.05rem;
+    padding: 0.2rem 0.6rem;
+    background: var(--color-signal);
+    color: var(--color-on-signal);
+    font-size: var(--text-meta);
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    box-shadow: 0 2px 0 rgb(12 13 11 / 0.25);
+  }
+
+  .galley-lip:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  [data-pulling] .galley-paper,
+  [data-pulling] .galley-lip {
+    cursor: grabbing;
+  }
+
+  [data-motion="on"] .galley-press:not([data-pulling]) .galley-paper {
+    transition: clip-path 460ms var(--ease-out);
+  }
+
+  [data-motion="on"] .galley-press:not([data-pulling]) .galley-lip {
+    transition: top 460ms var(--ease-out);
+  }
+
+  /* On paper the whole strip is out, flat, with no press round it. */
+  @media print {
+    .galley-press {
+      height: auto;
+    }
+
+    .galley-roller,
+    .galley-lip {
+      display: none;
+    }
+
+    .galley-run,
+    .galley-strip {
+      position: static;
+      filter: none;
+    }
+
+    .galley-paper {
+      height: auto;
+      padding: 0;
+      background: none;
+      clip-path: none;
+    }
+
+    .galley-line {
+      break-inside: avoid;
+    }
+  }
+}
+
+/*
+ * Lab's press bed: a specimen's proof lies over the type that printed it.
+ * `--pull` is 1 with the proof laid down and 0 with it drawn right back;
+ * the roller rides the proof's edge. The type is the poster mirrored and
+ * inked. No frame loop: the release eases with a transition, motion on.
+ */
+@layer components {
+  .forme-bed {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    background: #1b1c18;
+    box-shadow:
+      0 0 0 1px var(--color-ink),
+      inset 0 0 0 0.6rem #2a2c24,
+      inset 0 0 0 calc(0.6rem + 1px) rgb(0 0 0 / 0.6);
+  }
+
+  .forme-type {
+    position: absolute;
+    inset: 0.6rem;
+    overflow: hidden;
+  }
+
+  /*
+   * Cut in reverse, as metal type is: the poster mirrored and turned to
+   * steel, the open ground pale furniture and the faces that print
+   * standing dark with ink.
+   */
+  .forme-mirror {
+    position: absolute;
+    inset: 0;
+    scale: -1 1;
+    filter: grayscale(1) invert(0.84) contrast(1.25);
+  }
+
+  .forme-mirror::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(
+      90deg,
+      rgb(0 0 0 / 0.28) 0 1px,
+      transparent 1px 7px
+    );
+    pointer-events: none;
+  }
+
+  .forme-slug {
+    position: absolute;
+    left: 1rem;
+    bottom: 0.75rem;
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: clamp(0.875rem, 0.6rem + 0.6vw, 1.25rem);
+    letter-spacing: -0.01em;
+    text-transform: uppercase;
+    color: var(--color-ink);
+  }
+
+  /* Set pale, the slug line stands dark and inked once the forme's filter turns it. */
+  .forme-mirror .forme-slug {
+    color: #f8f6ee;
+  }
+
+  /* The proof's edge throws a shadow on the type it has left. */
+  .forme-sheet {
+    position: absolute;
+    inset: 0.6rem;
+    filter: drop-shadow(6px 0 6px rgb(0 0 0 / 0.45));
+  }
+
+  .forme-proof {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    background: var(--color-scene-paper);
+    clip-path: inset(0 calc((1 - var(--pull)) * 100%) 0 0);
+    cursor: grab;
+    user-select: none;
+    touch-action: pan-y;
+  }
+
+  /* The roller: a steel cylinder standing on the bed, lit down its left side. */
+  .forme-roller {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: calc(0.6rem + var(--pull) * (100% - 1.2rem) - 1.375rem);
+    z-index: 2;
+    width: 2.75rem;
+    cursor: grab;
+    touch-action: pan-y;
+    user-select: none;
+  }
+
+  .forme-roller::before {
+    content: "";
+    position: absolute;
+    inset: -0.25rem 0.55rem;
+    border-radius: 999px;
+    background: linear-gradient(
+      to right,
+      #0c0d0b 0%,
+      #5a5c52 22%,
+      #2a2c24 45%,
+      #0c0d0b 75%,
+      #24261f 100%
+    );
+    box-shadow:
+      0 0 0 1px rgb(236 235 226 / 0.25),
+      8px 0 12px -2px rgb(0 0 0 / 0.5);
+  }
+
+  /* The handle's grip: a lime band at the middle, where a hand would take it. */
+  .forme-roller::after {
+    content: "";
+    position: absolute;
+    top: calc(50% - 1.5rem);
+    left: 0.55rem;
+    right: 0.55rem;
+    height: 3rem;
+    border-radius: 999px;
+    background: var(--color-signal);
+    box-shadow:
+      inset 2px 0 0 rgb(255 255 255 / 0.5),
+      inset -3px 0 0 rgb(0 0 0 / 0.25);
+  }
+
+  .forme-roller:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: -2px;
+  }
+
+  [data-pulling] .forme-proof,
+  [data-pulling] .forme-roller {
+    cursor: grabbing;
+  }
+
+  [data-motion="on"] .forme-press:not([data-pulling]) .forme-proof {
+    transition: clip-path 520ms var(--ease-out);
+  }
+
+  [data-motion="on"] .forme-press:not([data-pulling]) .forme-roller {
+    transition: left 520ms var(--ease-out);
+  }
+
+  @media print {
+    .forme-bed {
+      box-shadow: 0 0 0 1pt #000;
+      background: none;
+    }
+
+    .forme-type,
+    .forme-roller {
+      display: none;
+    }
+
+    .forme-sheet {
+      inset: 0;
+      filter: none;
+    }
+
+    .forme-proof {
+      clip-path: none;
+    }
+  }
+}

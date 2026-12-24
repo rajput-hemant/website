@@ -642,4 +642,88 @@ test.describe("broadside showcase", () => {
       "avoid"
     );
   });
+
+  test("the index prints each line whole, its plate never cut across sheets", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "print is the same from either");
+    await gotoSettled(page, "/projects");
+    await page.emulateMedia({ media: "print" });
+    await expect(page.locator(".type-line").first()).toHaveCSS(
+      "break-inside",
+      "avoid"
+    );
+  });
+
+  test("Now's galley proof pulls out by hand and by key, then holds still", async ({
+    page,
+    isMobile,
+  }) => {
+    await gotoSettled(page, "/now");
+    const press = page.locator(".galley-press");
+    await expect(press).toHaveAttribute("data-bound", "");
+    const lip = page.getByRole("slider", { name: "Pull the galley proof" });
+    await lip.scrollIntoViewIfNeeded();
+    const start = Number(await lip.getAttribute("aria-valuenow"));
+    expect(start).toBeGreaterThan(0);
+    expect(start).toBeLessThan(100);
+    if (!isMobile) {
+      const box = await lip.boundingBox();
+      if (!box) throw new Error("the lip has no box");
+      const x = box.x + box.width / 2;
+      const y = box.y + box.height / 2;
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x, y + 160, { steps: 6 });
+      // Released off the press: the window hears it and the drag ends.
+      await page.mouse.move(x + 600, y + 160, { steps: 2 });
+      await page.mouse.up();
+      const pulled = Number(await lip.getAttribute("aria-valuenow"));
+      expect(pulled).toBeGreaterThan(start);
+      await expect(press).not.toHaveAttribute("data-pulling", "");
+      await page.mouse.move(x, y + 400, { steps: 4 });
+      expect(Number(await lip.getAttribute("aria-valuenow"))).toBe(pulled);
+    }
+    await lip.focus();
+    await page.keyboard.press("End");
+    await expect(lip).toHaveAttribute("aria-valuenow", "100");
+    await expect(lip).toHaveAttribute(
+      "aria-valuetext",
+      /^(\d+) of \1 lines out$/
+    );
+    await page.keyboard.press("Home");
+    await expect(lip).toHaveAttribute("aria-valuenow", "0");
+    await page.keyboard.press("ArrowDown");
+    await expect(lip).toHaveAttribute("aria-valuenow", "10");
+    // Every line is in the page whatever the pull.
+    expect(await page.locator(".galley-line").count()).toBeGreaterThan(0);
+  });
+
+  test("Lab's proof lifts off the type that printed it", async ({ page }) => {
+    await gotoSettled(page, "/lab");
+    const press = page.locator(".forme-press").first();
+    await expect(press).toHaveAttribute("data-bound", "");
+    const roller = press.getByRole("slider");
+    await expect(roller).toHaveAttribute("aria-valuenow", "100");
+    await expect(press.locator(".forme-type")).toHaveAttribute(
+      "aria-hidden",
+      "true"
+    );
+    await roller.focus();
+    await page.keyboard.press("PageDown");
+    await page.keyboard.press("ArrowLeft");
+    await expect(roller).toHaveAttribute("aria-valuenow", "65");
+    await expect(roller).toHaveAttribute(
+      "aria-valuetext",
+      "The proof is lifted 35% off its forme"
+    );
+    await page.keyboard.press("End");
+    await expect(roller).toHaveAttribute(
+      "aria-valuetext",
+      "The proof lies on its forme"
+    );
+    const link = page.getByRole("link", { name: /Run the specimen/ }).first();
+    await expect(link).toHaveAttribute("href", /^\/lab\//);
+  });
 });
