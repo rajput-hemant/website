@@ -113,11 +113,11 @@ export default async function NowPage() {
             <section
               key={year.year}
               aria-labelledby={`log-${year.year}`}
-              className="grid gap-x-10 border-b border-line-strong md:grid-cols-[minmax(10rem,18rem)_minmax(0,1fr)]"
+              className="grid gap-x-10 border-b border-line-strong md:grid-cols-[minmax(10rem,18rem)_minmax(0,1fr)] print:block"
             >
               <h3
                 id={`log-${year.year}`}
-                className="scroll-mt-24 pt-4 font-display text-[clamp(3rem,1.5rem+5vw,7rem)] leading-[0.85] [font-stretch:60%] md:sticky md:top-20 md:self-start"
+                className="scroll-mt-24 pt-4 font-display text-[clamp(3rem,1.5rem+5vw,7rem)] leading-[0.85] [font-stretch:60%] md:sticky md:top-20 md:self-start print:static print:break-after-avoid print:text-[2.5rem]"
               >
                 {year.year}
               </h3>

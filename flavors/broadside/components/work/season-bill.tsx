@@ -5,6 +5,7 @@ import { useScrub } from "@/flavors/broadside/components/interaction/use-scrub";
 import { linkClass } from "@/flavors/broadside/components/ui/link-class";
 import {
   billAt,
+  distinctBills,
   monthAtShare,
   monthLabel,
   runIn,
@@ -40,8 +41,13 @@ export function SeasonBill({
   const [month, setMonth] = React.useState(initial);
   const ref = React.useRef<HTMLDivElement>(null);
   const last = first + months - 1;
-  const on = billAt(list, month);
-  const onKey = on.map((b) => b.id).join(" ");
+  const onKey = billAt(list, month)
+    .map((b) => b.id)
+    .join(" ");
+  const bills = React.useMemo(
+    () => distinctBills(list, first, months),
+    [list, first, months]
+  );
   const scrub = useScrub((share) =>
     setMonth(monthAtShare(share, first, months))
   );
@@ -80,7 +86,7 @@ export function SeasonBill({
         "--lanes": String(lanes),
       })}
     >
-      <div {...scrub} data-cursor="Scrub the season" className="season-scrub">
+      <div {...scrub} data-cursor="Scrub" className="season-scrub">
         <span aria-hidden className="season-slug">
           <span className="season-tag">{monthLabel(month)}</span>
         </span>
@@ -97,35 +103,63 @@ export function SeasonBill({
         />
       </div>
       <div className="season-board">
-        <p className="meta text-ink">
-          Tonight&rsquo;s bill <span aria-hidden>·</span> {monthLabel(month)}
-        </p>
-        {on.length > 0 ? (
-          <ul className="season-acts">
-            {on.map((b) => (
-              <li key={b.id} className="season-act">
-                <span className="season-act-n figure">
-                  {pad2(list.length - list.indexOf(b))}
-                </span>
-                <a
-                  href={`#${b.id}`}
-                  data-cursor="Unfold"
-                  className={`season-act-company ${linkClass}`}
-                >
-                  {b.company}
-                </a>
-                <span className="season-act-part">
-                  {b.title} <span aria-hidden>·</span> {runIn(b, month)}
-                </span>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="season-dark">
-            The house is dark: no engagement on the bill this month.
-          </p>
-        )}
+        <Bill list={list} month={month} />
+        {bills.map((m) => (
+          <Bill key={m} list={list} month={m} ghost />
+        ))}
       </div>
+    </div>
+  );
+}
+
+/** A month's bill. A ghost only holds the board's height: unseen and inert. */
+function Bill({
+  list,
+  month,
+  ghost = false,
+}: {
+  list: readonly Billing[];
+  month: number;
+  ghost?: boolean;
+}) {
+  const on = billAt(list, month);
+  const Name = ghost ? "span" : "a";
+  return (
+    <div
+      data-live={ghost ? undefined : ""}
+      aria-hidden={ghost || undefined}
+      inert={ghost}
+      className={ghost ? "season-page season-ghost" : "season-page"}
+    >
+      <p className="meta text-ink">
+        Tonight&rsquo;s bill <span aria-hidden>·</span> {monthLabel(month)}
+      </p>
+      {on.length > 0 ? (
+        <ul className="season-acts">
+          {on.map((b) => (
+            <li key={b.id} className="season-act">
+              <span className="season-act-n figure">
+                {pad2(list.length - list.indexOf(b))}
+              </span>
+              <Name
+                {...(ghost
+                  ? {}
+                  : { href: `#${b.id}`, "data-cursor": "Unfold" })}
+                className={`season-act-company ${linkClass}`}
+              >
+                {b.company}
+              </Name>
+              <span className="season-act-part">
+                {b.title} <span aria-hidden>·</span> {runIn(b, month)}
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="season-dark">
+          The house is dark: no engagement on the bill this month.
+        </p>
+      )}
     </div>
   );
 }

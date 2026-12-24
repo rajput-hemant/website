@@ -80,12 +80,7 @@ export function LetterRun({
         How the letters page works
       </h2>
       <LetterRunHand>
-        <div
-          aria-hidden
-          data-run-bed
-          data-cursor="Drag the slip"
-          className="lr-bed"
-        >
+        <div aria-hidden data-run-bed data-cursor="Drag" className="lr-bed">
           <ol className="lr-marks">
             {steps.map((step, i) => (
               <li key={step.title} data-step={i} className="lr-mark">

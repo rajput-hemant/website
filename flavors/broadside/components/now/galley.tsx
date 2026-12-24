@@ -16,14 +16,18 @@ const HANGS = 0.36;
  * proof paper from under the press's roller. Pull its lip down (drag, or
  * the slider's keys) to draw the rest of the strip out; it stays where it
  * is left. Every line is in the page whatever the pull (the strip is only
- * clipped), and focus on a line still in the press pulls it out. Print and
- * motion off are handled in CSS: on paper the whole strip is out.
+ * clipped), and focus on a line still in the press pulls it out. Motion off
+ * is handled in CSS. On paper it goes: the log below prints the same lines.
  */
 export function Galley({ entries }: { entries: readonly Update[] }) {
   const lines = entries.slice(0, GALLEY_LINES);
   if (lines.length === 0) return null;
   return (
-    <figure aria-labelledby="galley-caption" className="galley">
+    <figure
+      aria-labelledby="galley-caption"
+      data-print="hide"
+      className="galley"
+    >
       <figcaption id="galley-caption" className="meta text-ink">
         Galley proof · the log&rsquo;s last {lines.length} lines
       </figcaption>

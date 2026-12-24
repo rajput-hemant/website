@@ -198,21 +198,12 @@ export function Loupe() {
         true
       );
     });
-    // Parked over the end of the name, half on the paper beside it.
-    const name = sheet.querySelector("header h2");
-    const startAt = (): Spot => {
-      if (!name) return { x: sheet.clientWidth * 0.3, y: 0 };
-      const range = document.createRange();
-      range.selectNodeContents(name);
-      // The name's last line, when it wraps.
-      const text =
-        [...range.getClientRects()].at(-1) ?? range.getBoundingClientRect();
-      const box = sheet.getBoundingClientRect();
-      return {
-        x: text.right - box.left - radius() * 0.5,
-        y: text.top - box.top + text.height / 2,
-      };
-    };
+    // Parked at the right of the Experience heading, clear of the name.
+    const rest = sheet.querySelector<HTMLElement>(".rs-experience");
+    const startAt = (): Spot => ({
+      x: sheet.clientWidth,
+      y: rest ? rest.offsetTop + radius() : 0,
+    });
     root.setAttribute("data-bound", "");
     place(startAt(), true);
     sized.observe(sheet);
@@ -245,7 +236,6 @@ export function Loupe() {
       </div>
       <div
         data-loupe-glass
-        data-cursor="Drag the glass"
         role="slider"
         tabIndex={0}
         aria-label="Linen tester: read the sheet under the glass"

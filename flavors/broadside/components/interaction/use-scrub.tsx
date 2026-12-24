@@ -31,7 +31,16 @@ export function useScrub(
   });
   React.useEffect(() => () => stop.current?.(), []);
 
+  const held = React.useRef<Element | null>(null);
+
+  // `data-scrubbing` tells the edition's cursor to stand aside.
+  const hold = (host: Element) => {
+    host.setAttribute("data-scrubbing", "");
+    held.current = host;
+  };
   const end = () => {
+    held.current?.removeAttribute("data-scrubbing");
+    held.current = null;
     press.current = null;
     stop.current?.();
     stop.current = null;
@@ -61,6 +70,7 @@ export function useScrub(
       };
       if (!touch) {
         e.preventDefault();
+        hold(e.currentTarget);
         e.currentTarget.setPointerCapture(e.pointerId);
         e.currentTarget.querySelector("input")?.focus({ preventScroll: true });
         read(e.currentTarget, e.clientX);
@@ -75,6 +85,7 @@ export function useScrub(
         if (intent === "scroll") return end();
         if (intent === "wait") return;
         p.scrubbing = true;
+        hold(e.currentTarget);
         e.currentTarget.setPointerCapture(e.pointerId);
       }
       read(e.currentTarget, e.clientX);

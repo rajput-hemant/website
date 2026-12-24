@@ -15,13 +15,14 @@ export type CursorApi = {
 
 /**
  * A small difference-blended dot that follows a fine pointer beside the
- * native cursor, trailing it a little. Over a link or control it grows into
- * a lime disc that says what a click does. It sits above the focus rings'
+ * native cursor, trailing it a little. Over a link or control it opens into
+ * a ring the words show through, or into a lime disc that says what a click
+ * does. It sits above the focus rings'
  * layer but never hides them, and with motion off it jumps and never trails.
  * The shared follower moves the root and cancels its frame on unmount. The
  * fixed root is its own stacking context, so the difference blend sits on
  * the root (a blend on the dot would only mix with the empty root) and
- * drops to normal over a control, where the lime disc must stay lime.
+ * drops to normal under a label, where the lime disc must stay lime.
  */
 export function Cursor({ ref }: { ref: React.Ref<CursorApi> }) {
   const root = React.useRef<HTMLDivElement>(null);
@@ -49,11 +50,12 @@ export function Cursor({ ref }: { ref: React.Ref<CursorApi> }) {
     <div
       ref={root}
       aria-hidden
+      data-bs-cursor
       data-print="hide"
-      className="group/cursor pointer-events-none fixed top-0 left-0 z-[300] hidden opacity-0 mix-blend-difference transition-opacity duration-150 data-over:mix-blend-normal data-shown:opacity-100 fine:block"
+      className="group/cursor pointer-events-none fixed top-0 left-0 z-[300] hidden opacity-0 mix-blend-difference transition-opacity duration-150 data-label:mix-blend-normal data-shown:opacity-100 fine:block"
     >
       <span className="absolute -top-1.5 -left-1.5 block size-3 rounded-full bg-white transition-[scale,opacity] duration-200 ease-out group-data-over/cursor:scale-0" />
-      <span className="absolute -top-9 -left-9 grid size-[4.5rem] scale-0 place-items-center rounded-full bg-signal text-on-signal opacity-0 transition-[scale,opacity] duration-200 ease-out group-data-label/cursor:scale-100 group-data-label/cursor:opacity-100 group-data-over/cursor:opacity-100 group-[[data-over]:not([data-label])]/cursor:scale-[0.45]">
+      <span className="absolute -top-9 -left-9 grid size-[4.5rem] scale-0 place-items-center rounded-full bg-signal text-on-signal opacity-0 transition-[scale,opacity] duration-200 ease-out group-data-label/cursor:scale-100 group-data-label/cursor:opacity-100 group-data-over/cursor:opacity-100 group-[[data-over]:not([data-label])]/cursor:scale-[0.45] group-[[data-over]:not([data-label])]/cursor:border-4 group-[[data-over]:not([data-label])]/cursor:border-white group-[[data-over]:not([data-label])]/cursor:bg-transparent">
         <span
           ref={label}
           className="meta text-[0.6875rem] text-on-signal opacity-0 transition-opacity duration-150 group-data-label/cursor:opacity-100"

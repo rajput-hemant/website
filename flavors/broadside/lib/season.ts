@@ -49,6 +49,26 @@ export function billAt(list: readonly Billing[], month: number): Billing[] {
     .sort((a, b) => b.from - a.from);
 }
 
+/**
+ * One month for each different company on the bill across the axis (the one
+ * that says the most), so the board can be sized to the tallest of them.
+ */
+export function distinctBills(
+  list: readonly Billing[],
+  first: number,
+  months: number
+): number[] {
+  const best = new Map<string, { month: number; length: number }>();
+  for (let month = first; month < first + months; month++) {
+    const on = billAt(list, month);
+    const key = on.map((b) => b.id).join(" ");
+    const length = on.reduce((n, b) => n + runIn(b, month).length, 0);
+    const held = best.get(key);
+    if (!held || length > held.length) best.set(key, { month, length });
+  }
+  return [...best.values()].map((b) => b.month);
+}
+
 /** A month index as an ISO date on its first day. */
 export function monthIso(month: number): string {
   const year = Math.floor(month / 12);

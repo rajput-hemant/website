@@ -1,6 +1,7 @@
 import {
   billAt,
   billings,
+  distinctBills,
   monthAtShare,
   monthIso,
   monthLabel,
@@ -103,5 +104,19 @@ describe("what the bill says", () => {
     expect(sayBill(list, gap)).toBe(
       `${monthLabel(gap)}: no engagement on the bill`
     );
+  });
+});
+
+describe("distinctBills", () => {
+  it("picks one month for each different company on the bill", () => {
+    const from = monthIndex("2021-05-01");
+    const months = monthIndex(now) - from + 1;
+    const keys = distinctBills(list, from, months).map((m) =>
+      billAt(list, m)
+        .map((b) => b.id)
+        .join(" ")
+    );
+    expect(new Set(keys).size).toBe(keys.length);
+    expect([...keys].sort()).toEqual(["", "a", "b", "c", "c b"]);
   });
 });

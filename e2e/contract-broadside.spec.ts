@@ -696,6 +696,21 @@ test.describe("broadside showcase", () => {
     await expect(lip).toHaveAttribute("aria-valuenow", "0");
     await page.keyboard.press("ArrowDown");
     await expect(lip).toHaveAttribute("aria-valuenow", "10");
+    // Pulled right out, the sixth line is inside the run.
+    await page.keyboard.press("End");
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const run = document.querySelector(".galley-run");
+          const last = [...document.querySelectorAll(".galley-line")].at(-1);
+          if (!run || !last) return -1;
+          return (
+            run.getBoundingClientRect().bottom -
+            last.getBoundingClientRect().bottom
+          );
+        })
+      )
+      .toBeGreaterThanOrEqual(0);
     // Every line is in the page whatever the pull.
     expect(await page.locator(".galley-line").count()).toBeGreaterThan(0);
   });
@@ -828,7 +843,7 @@ test.describe("broadside showcase", () => {
     const bill = page.locator(".season-bill");
     await expect(bill).toHaveAttribute("data-bound", "");
     const range = page.getByRole("slider", { name: /Tonight.s bill/ });
-    const board = bill.locator(".season-board");
+    const board = bill.locator(".season-board [data-live]");
     const value = async () => Number(await range.inputValue());
     const max = Number(await range.getAttribute("max"));
     const min = Number(await range.getAttribute("min"));
@@ -892,6 +907,16 @@ test.describe("broadside showcase", () => {
       // A tap picks the month under it.
       await page.touchscreen.tap(again.x + 4, again.y + again.height / 2);
       await expect.poll(value).toBe(min);
+    }
+    // The board stands at one height, whatever the month.
+    const tall = () =>
+      bill
+        .locator(".season-board")
+        .evaluate((el) => el.getBoundingClientRect().height);
+    const most = await tall();
+    for (const v of [min, Math.round((min + max) / 2), max]) {
+      await range.fill(String(v));
+      expect(await tall()).toBe(most);
     }
     // Each act on the bill unfolds its own bill below.
     const act = board.locator(".season-act a").first();
@@ -989,7 +1014,7 @@ test.describe("broadside showcase", () => {
       expect(await now()).toBe(start);
       // A tap sets the glass down where it lands.
       await page.touchscreen.tap(x, 700);
-      await expect.poll(now).toBeGreaterThan(start);
+      await expect.poll(now).not.toBe(start);
     }
     expect(
       await page.evaluate(

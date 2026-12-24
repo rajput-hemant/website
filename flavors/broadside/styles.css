@@ -1880,9 +1880,11 @@
     gap: 0.75rem;
   }
 
+  /* The press takes the whole strip's height, so every line can be pulled out.
+     The foot's room is the half of the lip that straddles the edge. */
   .galley-press {
     position: relative;
-    height: clamp(24rem, 20rem + 8vw, 31rem);
+    padding: 0.875rem 0.75rem 1.375rem;
   }
 
   /* The roller: a black steel cylinder, lit along its upper third. */
@@ -1915,8 +1917,7 @@
   }
 
   .galley-run {
-    position: absolute;
-    inset: 0.875rem 0.75rem 0;
+    position: relative;
   }
 
   /* The galley's bed: the room the strip is pulled into, ruled faintly. */
@@ -1931,15 +1932,12 @@
 
   /* The shadow follows the paper's clipped foot: a filter on the strip sees the clip. */
   .galley-strip {
-    position: absolute;
-    inset: 0;
     filter: drop-shadow(0 7px 7px rgb(12 13 11 / 0.24));
   }
 
   .galley-paper {
     display: grid;
     align-content: start;
-    height: 100%;
     overflow: hidden;
     padding: 1.5rem 1rem 2.75rem;
     background-color: var(--color-scene-paper);
@@ -2024,35 +2022,6 @@
 
   [data-motion="on"] .galley-press:not([data-pulling]) .galley-lip {
     transition: top 460ms var(--ease-out);
-  }
-
-  /* On paper the whole strip is out, flat, with no press round it. */
-  @media print {
-    .galley-press {
-      height: auto;
-    }
-
-    .galley-roller,
-    .galley-lip {
-      display: none;
-    }
-
-    .galley-run,
-    .galley-strip {
-      position: static;
-      filter: none;
-    }
-
-    .galley-paper {
-      height: auto;
-      padding: 0;
-      background: none;
-      clip-path: none;
-    }
-
-    .galley-line {
-      break-inside: avoid;
-    }
   }
 }
 
@@ -2595,6 +2564,13 @@
     color: #f8f6ee;
   }
 
+  /* The proof's dark ground takes the light ink in either theme. */
+  @media screen {
+    .forme-proof .forme-slug {
+      color: #f8f6ee;
+    }
+  }
+
   /* The proof's edge throws a shadow on the type it has left. */
   .forme-sheet {
     position: absolute;
@@ -2781,13 +2757,23 @@
     outline-offset: 2px;
   }
 
+  /* Every bill of the season is set in the one cell, all but tonight's
+     unseen, so the board always stands at the busiest one's height. */
   .season-board {
+    display: grid;
+    margin-top: 1.25rem;
+    text-align: center;
+  }
+
+  .season-page {
+    grid-area: 1 / 1;
     display: grid;
     align-content: start;
     gap: 0.75rem;
-    min-height: 9rem;
-    margin-top: 1.25rem;
-    text-align: center;
+  }
+
+  .season-ghost {
+    visibility: hidden;
   }
 
   .season-acts {
@@ -3044,4 +3030,13 @@
     font-stretch: 58%;
     color: var(--color-soft);
   }
+}
+
+/*
+ * While something is in the hand (a carried slip or glass, a pulled sheet, a
+ * pressed scrub) the cursor's disc stands aside, so it never covers what the
+ * object shows.
+ */
+body:has([data-carrying], [data-pulling], [data-scrubbing]) [data-bs-cursor] {
+  visibility: hidden;
 }
