@@ -726,4 +726,97 @@ test.describe("broadside showcase", () => {
     const link = page.getByRole("link", { name: /Run the specimen/ }).first();
     await expect(link).toHaveAttribute("href", /^\/lab\//);
   });
+  test("Ask's letter run carries the slip by key, by hand and by tap, then holds still", async ({
+    page,
+    isMobile,
+  }) => {
+    await gotoSettled(page, "/ask");
+    const body = page.locator(".lr-body");
+    await expect(body).toHaveAttribute("data-bound", "");
+    const group = page.getByRole("group", {
+      name: "Follow a letter through the page",
+    });
+    const write = group.getByRole("radio", { name: "You write" });
+    const read = group.getByRole("radio", { name: "I read it" });
+    const up = group.getByRole("radio", { name: "It goes up" });
+    const note = (i: number) => page.locator(`.lr-note[data-step="${i}"]`);
+    await expect(write).toBeChecked();
+    await expect(note(0)).toBeVisible();
+    await expect(note(2)).toBeHidden();
+    // Every step's note is in the page whichever is chosen.
+    await expect(page.locator(".lr-note")).toHaveCount(3);
+    const bed = page.locator(".lr-bed");
+    await bed.scrollIntoViewIfNeeded();
+    const box = await bed.boundingBox();
+    if (!box) throw new Error("the bed has no box");
+    if (!isMobile) {
+      // One tab stop: the arrows, Home and End move the slip.
+      await write.focus();
+      await page.keyboard.press("ArrowRight");
+      await expect(read).toBeChecked();
+      await page.keyboard.press("End");
+      await expect(up).toBeChecked();
+      await expect(up).toBeFocused();
+      await page.keyboard.press("Home");
+      await expect(write).toBeChecked();
+      // A drag carries the slip; released off the bed it settles.
+      const slip = await page.locator(".lr-slip").boundingBox();
+      if (!slip) throw new Error("the slip has no box");
+      const x = slip.x + slip.width / 2;
+      const y = slip.y + slip.height / 2;
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x + box.width * 0.6, y, { steps: 8 });
+      await expect(body).toHaveAttribute("data-carrying", "");
+      await page.mouse.move(x + box.width * 0.6, y + 400, { steps: 2 });
+      await page.mouse.up();
+      await expect(body).not.toHaveAttribute("data-carrying", "");
+      await expect(write).not.toBeChecked();
+      // A press that never travelled is a tap: the station under it.
+      await page.mouse.click(box.x + box.width * 0.1, box.y + box.height / 2);
+      await expect(write).toBeChecked();
+    } else {
+      // A finger moving up the bed scrolls the page and moves nothing.
+      const cdp = await page.context().newCDPSession(page);
+      const x = box.x + box.width / 2;
+      const y = box.y + box.height / 2;
+      const before = await page.evaluate(() => window.scrollY);
+      await cdp.send("Input.dispatchTouchEvent", {
+        type: "touchStart",
+        touchPoints: [{ x, y }],
+      });
+      for (let i = 1; i <= 8; i++) {
+        await cdp.send("Input.dispatchTouchEvent", {
+          type: "touchMove",
+          touchPoints: [{ x, y: y - i * 20 }],
+        });
+      }
+      await cdp.send("Input.dispatchTouchEvent", {
+        type: "touchEnd",
+        touchPoints: [],
+      });
+      await expect
+        .poll(() => page.evaluate(() => window.scrollY))
+        .toBeGreaterThan(before + 40);
+      await expect(write).toBeChecked();
+      await bed.scrollIntoViewIfNeeded();
+      const again = await bed.boundingBox();
+      if (!again) throw new Error("the bed has no box");
+      await page.touchscreen.tap(
+        again.x + again.width * 0.9,
+        again.y + again.height / 2
+      );
+      await expect(up).toBeChecked();
+    }
+    await page.locator(".lr-step").nth(2).click();
+    await expect(up).toBeChecked();
+    await expect(note(2)).toBeVisible();
+    await expect(note(2)).toContainText(/on the sheet/);
+    // On paper the bed goes and all three notes print.
+    await page.emulateMedia({ media: "print" });
+    await expect(bed).toBeHidden();
+    await expect(note(0)).toBeVisible();
+    await expect(note(1)).toBeVisible();
+    await page.emulateMedia({ media: "screen" });
+  });
 });

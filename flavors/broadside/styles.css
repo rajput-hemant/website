@@ -2057,6 +2057,480 @@
 }
 
 /*
+ * Ask's letter run (components/ask/letter-run.tsx): the letters page's three
+ * steps as stations on a press bed, a slip carried along it. The checked
+ * radio sets `--station`; a drag writes `--at` over it (letter-run-hand.tsx).
+ * From the one position `--pos` CSS draws the rest: the slip held up and
+ * askew in a hand at the first station, stamped at the second, pressed flat
+ * into the sheet and set in type at the third. No frame loop; a change
+ * eases with transitions, motion on only.
+ */
+@layer components {
+  .letter-run {
+    --station: 0;
+  }
+
+  .letter-run:has(.lr-radio[value="1"]:checked) {
+    --station: 1;
+  }
+
+  .letter-run:has(.lr-radio[value="2"]:checked) {
+    --station: 2;
+  }
+
+  .lr-body {
+    display: grid;
+    gap: 1rem 2.5rem;
+    margin-top: 1rem;
+  }
+
+  .lr-bed {
+    --pos: var(--at, var(--station));
+    --pad: clamp(0.75rem, 0.5rem + 1vw, 1.25rem);
+    --mark: clamp(2.75rem, 1.5rem + 4.5vw, 6rem);
+    /* The slip and its place sit under the station numerals. */
+    --top: calc(var(--pad) + var(--mark) * 0.8 + 0.625rem);
+    --w: min(48cqw, 22rem);
+    /* Held up off the bed until the last station presses it down. */
+    --lift: clamp(0, 2 - var(--pos), 1);
+    /* Still a slip of paper, or already set in type on the sheet. */
+    --slipness: clamp(0, (1.8 - var(--pos)) / 0.4, 1);
+    --setness: calc(1 - var(--slipness));
+    --stamped: min(clamp(0, (var(--pos) - 0.55) / 0.3, 1), var(--slipness));
+    position: relative;
+    container-type: inline-size;
+    height: clamp(17rem, 13rem + 8vw, 22rem);
+    overflow: clip;
+    perspective: 1600px;
+    perspective-origin: 50% 0;
+    background:
+      repeating-linear-gradient(
+        to bottom,
+        transparent 0 1.75rem,
+        var(--color-line) 1.75rem calc(1.75rem + 1px)
+      ),
+      color-mix(in oklab, var(--color-ink) 4%, var(--color-ground));
+    box-shadow: inset 0 0 0 1px var(--color-line-strong);
+    cursor: grab;
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  [data-carrying] .lr-bed {
+    cursor: grabbing;
+  }
+
+  .lr-marks {
+    position: absolute;
+    inset: var(--pad) var(--pad) auto;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    pointer-events: none;
+  }
+
+  .lr-mark {
+    font-size: var(--mark);
+    line-height: 0.8;
+    color: color-mix(in oklab, var(--color-ink) 13%, transparent);
+  }
+
+  .lr-mark:nth-child(2) {
+    text-align: center;
+  }
+
+  .lr-mark:nth-child(3) {
+    text-align: end;
+  }
+
+  .letter-run:has(.lr-radio[value="0"]:checked) .lr-mark[data-step="0"],
+  .letter-run:has(.lr-radio[value="1"]:checked) .lr-mark[data-step="1"],
+  .letter-run:has(.lr-radio[value="2"]:checked) .lr-mark[data-step="2"] {
+    color: var(--color-signal-ink);
+  }
+
+  /*
+   * Where the slip is going: its place in the letters' column, set faintly.
+   * When the slip lands there its rule and its head are printed in full.
+   */
+  .lr-sheet {
+    position: absolute;
+    top: var(--top);
+    right: var(--pad);
+    bottom: var(--pad);
+    width: var(--w);
+    display: grid;
+    align-content: start;
+    gap: 0.5rem;
+    border-top: 6px double
+      color-mix(
+        in oklab,
+        var(--color-ink) calc(22% + 78% * var(--setness)),
+        transparent
+      );
+    padding: 0.625rem 0.875rem;
+  }
+
+  .lr-sheet-head {
+    font-family: var(--font-display);
+    font-size: 0.9375rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    text-align: end;
+    color: color-mix(
+      in oklab,
+      var(--color-ink) calc(30% + 70% * var(--setness)),
+      transparent
+    );
+  }
+
+  .lr-sheet > span:not(.lr-sheet-head) {
+    height: 0.4375rem;
+    background: color-mix(in oklab, var(--color-ink) 9%, transparent);
+    opacity: var(--slipness);
+  }
+
+  .lr-sheet > span:last-child {
+    width: 70%;
+  }
+
+  @container (width < 36rem) {
+    .lr-sheet-head {
+      opacity: var(--setness);
+    }
+  }
+
+  .lr-slip {
+    position: absolute;
+    top: var(--top);
+    bottom: var(--pad);
+    left: var(--pad);
+    width: var(--w);
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    gap: 0.625rem;
+    padding: 0.75rem 0.875rem 0.875rem;
+    border-top: 2px dashed
+      color-mix(
+        in oklab,
+        var(--color-line-strong) calc(var(--slipness) * 100%),
+        transparent
+      );
+    background: color-mix(
+      in oklab,
+      var(--color-raise) calc(var(--slipness) * 100%),
+      transparent
+    );
+    box-shadow:
+      0 calc(var(--lift) * 14px) calc(var(--lift) * 26px)
+        rgb(12 13 11 / calc(var(--lift) * 0.24)),
+      0 0 0 1px
+        color-mix(
+          in oklab,
+          var(--color-line) calc(var(--slipness) * 100%),
+          transparent
+        );
+    transform-origin: 50% 100%;
+    translate: calc(var(--pos) / 2 * (100cqw - var(--w) - 2 * var(--pad))) 0;
+    transform: translateZ(calc(var(--lift) * 28px))
+      rotateX(calc(var(--lift) * 7deg))
+      rotate(
+        calc(
+          -2.5deg * clamp(0, 1 - var(--pos), 1) + 1.5deg *
+            clamp(0, min(var(--pos), 2 - var(--pos)), 1)
+        )
+      );
+  }
+
+  .lr-slip-head {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
+    color: var(--color-ink);
+    opacity: var(--slipness);
+  }
+
+  .lr-slip-no {
+    color: var(--color-faint);
+  }
+
+  @container (width < 36rem) {
+    .lr-slip-no {
+      display: none;
+    }
+  }
+
+  .lr-face {
+    display: grid;
+    align-content: center;
+    min-height: 0;
+  }
+
+  .lr-words,
+  .lr-set {
+    grid-area: 1 / 1;
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    overflow-wrap: anywhere;
+  }
+
+  .lr-words {
+    -webkit-line-clamp: 4;
+    font-family: var(--font-serif);
+    font-size: clamp(1.25rem, 1rem + 1vw, 1.75rem);
+    font-style: italic;
+    line-height: 1.15;
+    opacity: var(--slipness);
+  }
+
+  .lr-set {
+    -webkit-line-clamp: 4;
+    font-family: var(--font-display);
+    font-size: clamp(1.0625rem, 0.85rem + 0.85vw, 1.5rem);
+    font-weight: 800;
+    font-stretch: 120%;
+    line-height: 1.02;
+    letter-spacing: -0.03em;
+    opacity: var(--setness);
+  }
+
+  /* The rule left under the letter for the answer, once it is on the sheet. */
+  .lr-answer {
+    display: grid;
+    gap: 0.375rem;
+    border-left: 3px solid var(--color-signal);
+    padding-left: 0.75rem;
+    opacity: var(--setness);
+  }
+
+  .lr-answer > span {
+    height: 0.4375rem;
+    background: color-mix(in oklab, var(--color-ink) 20%, transparent);
+  }
+
+  .lr-answer > span:last-child {
+    width: 62%;
+  }
+
+  .lr-stamp {
+    position: absolute;
+    right: 0.75rem;
+    bottom: 0.875rem;
+    padding: 0.25rem 0.625rem 0.2rem;
+    background: var(--color-signal);
+    color: var(--color-on-signal);
+    font-family: var(--font-display);
+    font-size: 0.9375rem;
+    font-weight: 800;
+    font-stretch: 130%;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    rotate: -7deg;
+    opacity: var(--stamped);
+    scale: calc(1.4 - 0.4 * var(--stamped));
+  }
+
+  .lr-stamp-author,
+  [data-owner] .lr-stamp-reader {
+    display: none;
+  }
+
+  [data-owner] .lr-stamp-author {
+    display: inline;
+  }
+
+  [data-motion="on"] .lr-body:not([data-carrying]) .lr-slip {
+    transition:
+      translate 620ms var(--ease-out),
+      transform 620ms var(--ease-out),
+      box-shadow 620ms var(--ease-out),
+      background-color 420ms var(--ease-out),
+      border-color 420ms var(--ease-out);
+  }
+
+  [data-motion="on"]
+    .lr-body:not([data-carrying])
+    :is(.lr-words, .lr-set, .lr-answer, .lr-slip-head, .lr-sheet > span) {
+    transition:
+      opacity 420ms var(--ease-out),
+      color 420ms var(--ease-out);
+  }
+
+  [data-motion="on"] .lr-body:not([data-carrying]) .lr-sheet {
+    transition: border-color 420ms var(--ease-out);
+  }
+
+  [data-motion="on"] .lr-body:not([data-carrying]) .lr-stamp {
+    transition:
+      opacity 260ms var(--ease-out) 180ms,
+      scale 260ms var(--ease-out) 180ms;
+  }
+
+  [data-motion="on"] .lr-mark {
+    transition: color 300ms var(--ease-out);
+  }
+
+  .lr-steps {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border-bottom: 1px solid var(--color-line-strong);
+  }
+
+  .lr-step {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.125rem 0.625rem;
+    min-height: 2.75rem;
+    padding: 0.75rem 0.5rem 0.875rem;
+    cursor: pointer;
+  }
+
+  .lr-step + .lr-step {
+    border-left: 1px solid var(--color-line-strong);
+    padding-left: 0.875rem;
+  }
+
+  /* The radio stays in the tab order and the accessibility tree; its label is the target. */
+  .lr-radio {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .lr-step:has(.lr-radio:focus-visible) {
+    outline: 2px solid var(--color-focus);
+    outline-offset: -2px;
+  }
+
+  .lr-step-no {
+    font-size: clamp(1.375rem, 1rem + 1.2vw, 2.25rem);
+    line-height: 1;
+    color: var(--color-faint);
+  }
+
+  .lr-step-title {
+    font-family: var(--font-display);
+    font-size: clamp(1rem, 0.8rem + 0.8vw, 1.5rem);
+    font-weight: 800;
+    line-height: 1.05;
+    letter-spacing: -0.03em;
+  }
+
+  .lr-step:has(.lr-radio:checked) {
+    box-shadow: inset 0 -4px 0 var(--color-signal);
+  }
+
+  .lr-step:has(.lr-radio:checked) .lr-step-no {
+    color: var(--color-signal-ink);
+  }
+
+  .lr-notes {
+    display: grid;
+  }
+
+  .lr-note {
+    grid-area: 1 / 1;
+    display: grid;
+    align-content: start;
+    gap: 0.625rem;
+    max-width: 52ch;
+    visibility: hidden;
+    opacity: 0;
+  }
+
+  .letter-run:has(.lr-radio[value="0"]:checked) .lr-note[data-step="0"],
+  .letter-run:has(.lr-radio[value="1"]:checked) .lr-note[data-step="1"],
+  .letter-run:has(.lr-radio[value="2"]:checked) .lr-note[data-step="2"] {
+    visibility: visible;
+    opacity: 1;
+  }
+
+  [data-motion="on"] .lr-note {
+    transition:
+      opacity 300ms var(--ease-out),
+      visibility 300ms;
+  }
+
+  .lr-note-head {
+    font-family: var(--font-serif);
+    font-size: var(--text-lead);
+    line-height: var(--text-lead--line-height);
+  }
+
+  .lr-note-head .figure {
+    margin-right: 0.25rem;
+    font-family: var(--font-display);
+    font-style: normal;
+  }
+
+  .lr-note-facts {
+    display: grid;
+    gap: 0.375rem;
+    color: var(--color-soft);
+  }
+
+  .lr-link {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    font-weight: 500;
+    color: var(--color-ink);
+    text-decoration: underline;
+    text-decoration-color: var(--color-signal-ink);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.3em;
+  }
+
+  @media (width >= 64rem) {
+    .lr-body {
+      grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    }
+
+    .lr-bed,
+    .lr-steps {
+      grid-column: 1;
+    }
+
+    .lr-notes {
+      grid-column: 2;
+      grid-row: 1 / span 2;
+      align-self: start;
+      border-top: 2px solid var(--color-ink);
+      padding-top: 1rem;
+    }
+  }
+
+  @media print {
+    .lr-bed,
+    .lr-steps {
+      display: none;
+    }
+
+    .lr-body,
+    .lr-notes {
+      display: block;
+    }
+
+    .lr-notes {
+      border-top: 0;
+    }
+
+    .lr-note {
+      visibility: visible;
+      opacity: 1;
+      transition: none;
+      margin-bottom: 0.75rem;
+      break-inside: avoid;
+    }
+  }
+}
+
+/*
  * Lab's press bed: a specimen's proof lies over the type that printed it.
  * `--pull` is 1 with the proof laid down and 0 with it drawn right back;
  * the roller rides the proof's edge. The type is the poster mirrored and

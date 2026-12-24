@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { Composer } from "@/flavors/broadside/components/ask/composer";
 import { Feed } from "@/flavors/broadside/components/ask/feed";
+import { LetterRun } from "@/flavors/broadside/components/ask/letter-run";
 import { ModerationStrip } from "@/flavors/broadside/components/ask/moderation-strip";
 import { Pagination } from "@/flavors/broadside/components/ask/pagination";
 import { PendingThreads } from "@/flavors/broadside/components/ask/pending";
 import { Page } from "@/flavors/broadside/components/site/page";
-import { pad2 } from "@/flavors/broadside/lib/plates";
+import { pages } from "@/flavors/broadside/content";
 
 import { loadAskList } from "@/lib/ask/pages/load";
 import { askMetadata } from "@/lib/ask/pages/metadata";
@@ -22,47 +23,6 @@ export function generateMetadata(): Promise<Metadata> {
   });
 }
 
-const steps: readonly { title: string; body: string }[] = [
-  { title: "You write", body: "A question, a thought, or just hello." },
-  { title: "I read it", body: "Every note is read by hand before it appears." },
-  {
-    title: "It goes up",
-    body: "I answer under the same request, and both are public.",
-  },
-];
-
-/** The book's three steps, as a ruled strip of three columns under the slip. */
-function HowItWorks() {
-  return (
-    <section aria-labelledby="how-heading" className="mt-10">
-      <h2 id="how-heading" className="border-b-2 border-ink pb-2 meta text-ink">
-        How the letters page works
-      </h2>
-      <ol className="grid md:grid-cols-3 md:divide-x md:divide-line-strong">
-        {steps.map((step, i) => (
-          <li
-            key={step.title}
-            className="grid grid-cols-[3rem_minmax(0,1fr)] items-baseline gap-x-3 border-b border-line-strong py-4 md:border-b-0 md:px-5 md:first:pl-0"
-          >
-            <span
-              aria-hidden
-              className="figure text-[2.25rem] leading-none text-signal-ink"
-            >
-              {pad2(i + 1)}
-            </span>
-            <span>
-              <span className="block font-display text-[1.5rem] leading-tight font-extrabold tracking-[-0.03em]">
-                {step.title}
-              </span>
-              <span className="mt-1 block text-soft">{step.body}</span>
-            </span>
-          </li>
-        ))}
-      </ol>
-    </section>
-  );
-}
-
 /**
  * Sheet 06, the letters page: write in on the slip, and every letter that
  * has been read is printed below with its reply.
@@ -70,6 +30,7 @@ function HowItWorks() {
 export default async function AskPage() {
   const site = await getSiteIdentity();
   const { items, total, pageCount } = await loadAskList(1);
+  const sheet = pages.find((page) => page.href === "/ask")?.n ?? "06";
 
   return (
     <Page>
@@ -81,7 +42,7 @@ export default async function AskPage() {
             </h1>
             <div className="lg:pb-3">
               <p className="meta text-ink">
-                Sheet 06 · Letters to the page · {total}{" "}
+                Sheet {sheet} · Letters to the page · {total}{" "}
                 {total === 1 ? "letter" : "letters"} ·{" "}
                 <a
                   href="/ask/feed.xml"
@@ -113,12 +74,13 @@ export default async function AskPage() {
               />
             </div>
             <ModerationStrip className="mt-8" />
-            <HowItWorks />
+            <LetterRun items={items} total={total} sheet={sheet} />
           </section>
 
           <section
+            id="letters"
             aria-labelledby="requests-heading"
-            className="mt-[clamp(3rem,2rem+4vw,6rem)]"
+            className="mt-[clamp(3rem,2rem+4vw,6rem)] scroll-mt-8"
           >
             <h2
               id="requests-heading"
