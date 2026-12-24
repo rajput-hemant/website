@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Calorimeter } from "@/flavors/fiducial/components/resume/calorimeter";
 import { ResumeDocument } from "@/flavors/fiducial/components/resume/resume-document";
 import { Page } from "@/flavors/fiducial/components/site/page";
 import { PointerLean } from "@/flavors/fiducial/components/site/pointer-lean";
@@ -36,6 +37,7 @@ export default async function ResumePage() {
           <ResumeDocument {...resume} />
         </PointerLean>
       </section>
+      <Calorimeter layers={resume.skills} />
     </Page>
   );
 }

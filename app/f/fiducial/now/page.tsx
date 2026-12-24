@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
+import { Scintillator } from "@/flavors/fiducial/components/now/scintillator";
 import { Page } from "@/flavors/fiducial/components/site/page";
 import { PointerLean } from "@/flavors/fiducial/components/site/pointer-lean";
 import { Container } from "@/flavors/fiducial/components/ui/container";
 import { linkClass } from "@/flavors/fiducial/components/ui/link-class";
 import { filmNumbers } from "@/flavors/fiducial/lib/chamber/model";
-import { collection, pad2 } from "@/flavors/fiducial/lib/collection";
+import { collection } from "@/flavors/fiducial/lib/collection";
+import { wordsIn } from "@/flavors/fiducial/lib/instruments";
 
 import { sitePage } from "@/content/site";
 import { getChangelog, getNow, getProjects } from "@/lib/data";
@@ -60,24 +62,20 @@ export default async function NowPage() {
               <p className="fd-lightbox-lede">{page.description}</p>
             </div>
             <h2 className="fd-notes-title">In hand, pencilled on the frame</h2>
-            <ol className="fd-notes">
-              {now.items.map((item, i) => (
-                <li key={item.text} className="fd-notes-note">
-                  <span aria-hidden className="fd-notes-ring">
-                    {pad2(i + 1)}
-                  </span>
-                  <p>
-                    {item.link ? (
-                      <a {...hrefProps(item.link)} className={linkClass}>
-                        {item.text}
-                      </a>
-                    ) : (
-                      item.text
-                    )}
-                  </p>
-                </li>
-              ))}
-            </ol>
+            <Scintillator
+              label="Scintillator paddles, one per note"
+              notes={now.items.map((item) => ({
+                key: item.text,
+                words: wordsIn(item.text),
+                content: item.link ? (
+                  <a {...hrefProps(item.link)} className={linkClass}>
+                    {item.text}
+                  </a>
+                ) : (
+                  item.text
+                ),
+              }))}
+            />
           </div>
         </PointerLean>
       </section>

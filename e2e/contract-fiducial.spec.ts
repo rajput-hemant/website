@@ -364,6 +364,82 @@ test.describe("fiducial: the inner pages", () => {
     ).toBeVisible();
   });
 
+  test("now counts each note on a scintillator paddle", async ({
+    page,
+    isMobile,
+  }) => {
+    await gotoSettled(page, "/now");
+    const bank = page.getByRole("toolbar", { name: /Scintillator paddles/ });
+    const paddles = bank.getByRole("button");
+    const notes = page.locator(".fd-lightbox .fd-notes-note");
+    await expect(paddles).toHaveCount(await notes.count());
+    // The still scope already draws every pulse.
+    await expect(page.locator(".fd-scint-pulse")).toHaveCount(
+      await notes.count()
+    );
+    const read = page.locator(".fd-scint-read");
+    if (isMobile) await paddles.nth(1).tap();
+    else await paddles.nth(1).click();
+    await expect(paddles.nth(1)).toHaveAttribute("aria-pressed", "true");
+    await expect(notes.nth(1)).toHaveAttribute("data-lit", "");
+    await expect(read).toContainText(/Paddle 02 · a pulse of \d+ words/);
+    if (!isMobile) {
+      await page.keyboard.press("ArrowUp");
+      await expect(paddles.first()).toBeFocused();
+      await expect(read).toContainText("Paddle 01");
+      await page.keyboard.press("End");
+      await expect(paddles.last()).toBeFocused();
+      await notes.first().hover();
+      await expect(read).toContainText("Paddle 01");
+    }
+    // The flash ends: nothing runs once it has.
+    await page.waitForTimeout(1200);
+    const frames = await page.evaluate(
+      () =>
+        new Promise<number>((resolve) => {
+          let n = 0;
+          const raf = window.requestAnimationFrame.bind(window);
+          window.requestAnimationFrame = (cb) => {
+            n++;
+            return raf(cb);
+          };
+          setTimeout(() => resolve(n), 1000);
+        })
+    );
+    expect(frames).toBe(0);
+    await page.emulateMedia({ media: "print" });
+    await expect(page.locator(".fd-scint")).toBeHidden();
+  });
+
+  test("the resume's calorimeter lifts a layer per skill group", async ({
+    page,
+    isMobile,
+  }) => {
+    await gotoSettled(page, "/resume");
+    const bank = page.getByRole("toolbar", { name: /Calorimeter layers/ });
+    const layers = bank.getByRole("button");
+    await expect(layers).toHaveCount(
+      await page.locator(".fd-calo-layer").count()
+    );
+    const read = page.locator(".fd-calo-read");
+    await expect(read).toContainText("the whole tower is shown");
+    const second = layers.nth(1);
+    const name =
+      (await second.locator(".fd-calo-pick-name").textContent()) ?? "";
+    if (isMobile) await second.tap();
+    else await second.click();
+    await expect(second).toHaveAttribute("aria-pressed", "true");
+    await expect(read).toContainText(`Layer 02 · ${name}`);
+    await expect(page.locator(".fd-calo-layer[data-lit]")).toHaveCount(1);
+    if (!isMobile) {
+      await page.keyboard.press("Home");
+      await expect(layers.first()).toBeFocused();
+      await expect(read).toContainText("Layer 01");
+    }
+    await page.emulateMedia({ media: "print" });
+    await expect(page.locator(".fd-calo")).toBeHidden();
+  });
+
   test("the lab's contact sheet carries a loupe", async ({
     page,
     isMobile,

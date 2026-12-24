@@ -4038,6 +4038,337 @@
 }
 
 /*
+ * Now: a scintillator counter beside the notes. One paddle per note, its
+ * light piped down a fishtail guide to a phototube; the scope below draws
+ * every pulse faint and redraws the counted one in grease pencil. The
+ * flash and the redraw are CSS animations that end: a lit counter is still.
+ * Two copies of each animation (phase a and b) let the same paddle flash
+ * again on a second press.
+ */
+@layer components {
+  .fd-scint-wrap {
+    display: grid;
+    gap: 2rem 3rem;
+    margin-top: 1.75rem;
+  }
+
+  .fd-scint-wrap > .fd-notes {
+    margin-top: 0;
+  }
+
+  @media (min-width: 64rem) {
+    .fd-scint-wrap {
+      grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+      align-items: start;
+    }
+
+    .fd-scint-wrap > .fd-notes {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  .fd-lightbox .fd-notes-note[data-lit] .fd-notes-ring {
+    background: var(--color-accent);
+    color: var(--color-liquid-lit);
+  }
+
+  .fd-scint {
+    display: grid;
+    gap: 0.9rem;
+    padding: 1rem 1.1rem 0.9rem;
+    border: 1px solid var(--color-rim);
+    border-radius: 1rem;
+    background: color-mix(in oklab, var(--color-liquid) 70%, transparent);
+    font-family: var(--font-sans);
+    font-style: normal;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .fd-scint-cap {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.25rem 1rem;
+    font-size: var(--text-label);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--color-soft);
+  }
+
+  .fd-scint-rig {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 6.5rem;
+    align-items: stretch;
+  }
+
+  .fd-scint-bank {
+    display: grid;
+    gap: 0.4rem;
+    perspective: 700px;
+  }
+
+  .fd-scint-paddle {
+    position: relative;
+    display: grid;
+    grid-template-columns: 2.25rem minmax(0, 1fr);
+    align-items: center;
+    min-height: 2.75rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--color-soft);
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .fd-scint-paddle:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 3px;
+    border-radius: 0.3rem;
+  }
+
+  .fd-scint-id {
+    font-size: 0.8125rem;
+    letter-spacing: 0.08em;
+  }
+
+  /* The slab: a sheet of plastic seen a little from above, its thickness the lower edge. */
+  .fd-scint-slab {
+    position: relative;
+    height: 1.9rem;
+    overflow: hidden;
+    border: 1px solid var(--color-glass-edge);
+    border-radius: 0.2rem;
+    background:
+      linear-gradient(
+        to right,
+        color-mix(in oklab, var(--color-glass) 30%, transparent),
+        color-mix(in oklab, var(--color-glass) 55%, transparent)
+      ),
+      var(--color-liquid-lit);
+    box-shadow: 0 5px 0 -1px
+      color-mix(in oklab, var(--color-glass) 70%, var(--color-liquid-edge));
+    transform: rotateX(32deg);
+    transform-origin: 50% 100%;
+    transition:
+      background-color var(--duration-ui) var(--ease-out),
+      border-color var(--duration-ui) var(--ease-out);
+  }
+
+  /* The light the pulse leaves: a glow that runs along the slab to the guide. */
+  .fd-scint-slab::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      to right,
+      transparent,
+      color-mix(in oklab, var(--color-accent) 75%, white) 45%,
+      transparent 70%
+    );
+    opacity: 0;
+    translate: -100% 0;
+  }
+
+  .fd-scint-paddle:hover .fd-scint-slab {
+    border-color: var(--color-line-strong);
+  }
+
+  .fd-scint-paddle[data-lit] {
+    color: var(--color-accent);
+  }
+
+  .fd-scint-paddle[data-lit] .fd-scint-slab {
+    border-color: var(--color-accent);
+    background:
+      linear-gradient(
+        to right,
+        color-mix(
+          in oklab,
+          var(--color-accent) calc(var(--h) * 22%),
+          transparent
+        ),
+        color-mix(
+          in oklab,
+          var(--color-accent) calc(var(--h) * 40%),
+          transparent
+        )
+      ),
+      var(--color-liquid-lit);
+  }
+
+  [data-phase="a"] .fd-scint-paddle[data-lit] .fd-scint-slab::after {
+    animation: fd-scint-run-a 620ms var(--ease-out) both;
+  }
+
+  [data-phase="b"] .fd-scint-paddle[data-lit] .fd-scint-slab::after {
+    animation: fd-scint-run-b 620ms var(--ease-out) both;
+  }
+
+  @keyframes fd-scint-run-a {
+    0% {
+      opacity: 1;
+      translate: -70% 0;
+    }
+    100% {
+      opacity: 0;
+      translate: 110% 0;
+    }
+  }
+
+  @keyframes fd-scint-run-b {
+    0% {
+      opacity: 1;
+      translate: -70% 0;
+    }
+    100% {
+      opacity: 0;
+      translate: 110% 0;
+    }
+  }
+
+  .fd-scint-guide {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  .fd-scint-fish {
+    fill: color-mix(in oklab, var(--color-glass) 35%, transparent);
+    stroke: var(--color-glass-edge);
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .fd-scint-tube {
+    fill: var(--color-film);
+    stroke: var(--color-rim);
+    vector-effect: non-scaling-stroke;
+  }
+
+  .fd-scint-cathode {
+    fill: var(--color-accent);
+    opacity: 0;
+  }
+
+  .fd-scint-cathode.is-on {
+    opacity: 0.22;
+  }
+
+  [data-phase="a"] .fd-scint-cathode.is-on {
+    animation: fd-scint-glow-a 700ms var(--ease-out) both;
+  }
+
+  [data-phase="b"] .fd-scint-cathode.is-on {
+    animation: fd-scint-glow-b 700ms var(--ease-out) both;
+  }
+
+  @keyframes fd-scint-glow-a {
+    0%,
+    30% {
+      opacity: 0.22;
+    }
+    45% {
+      opacity: 0.9;
+    }
+  }
+
+  @keyframes fd-scint-glow-b {
+    0%,
+    30% {
+      opacity: 0.22;
+    }
+    45% {
+      opacity: 0.9;
+    }
+  }
+
+  .fd-scint-scope {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4;
+    border-radius: 0.4rem;
+    background: var(--color-film);
+  }
+
+  .fd-scint-grid {
+    stroke: color-mix(in oklab, var(--color-on-film) 14%, transparent);
+    stroke-width: 1;
+    stroke-dasharray: 2 6;
+  }
+
+  .fd-scint-base {
+    fill: none;
+    stroke: color-mix(in oklab, var(--color-on-film) 45%, transparent);
+    stroke-width: 1.2;
+  }
+
+  .fd-scint-pulse {
+    fill: none;
+    stroke: color-mix(in oklab, var(--color-on-film) 55%, transparent);
+    stroke-width: 1.6;
+    stroke-linejoin: round;
+  }
+
+  .fd-scint-pulse[data-lit] {
+    stroke: var(--color-accent);
+    stroke-width: 2.6;
+    stroke-dasharray: 1 1;
+  }
+
+  [data-phase="a"] .fd-scint-pulse[data-lit] {
+    animation: fd-scint-trace-a 560ms var(--ease-out) 240ms both;
+  }
+
+  [data-phase="b"] .fd-scint-pulse[data-lit] {
+    animation: fd-scint-trace-b 560ms var(--ease-out) 240ms both;
+  }
+
+  @keyframes fd-scint-trace-a {
+    from {
+      stroke-dashoffset: 1;
+    }
+  }
+
+  @keyframes fd-scint-trace-b {
+    from {
+      stroke-dashoffset: 1;
+    }
+  }
+
+  .fd-scint-tick {
+    fill: color-mix(in oklab, var(--color-on-film) 60%, transparent);
+    font-family: var(--font-sans);
+    font-size: 12px;
+    text-anchor: middle;
+  }
+
+  .fd-scint-read {
+    min-height: 1.6em;
+    font-size: var(--text-sm);
+    line-height: 1.6;
+    color: var(--color-soft);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fd-scint-slab::after,
+  .fd-scint-cathode.is-on,
+  .fd-scint-pulse[data-lit] {
+    animation: none !important;
+  }
+}
+
+[data-motion="off"] .fd-scint-slab::after,
+[data-motion="off"] .fd-scint-cathode.is-on,
+[data-motion="off"] .fd-scint-pulse[data-lit] {
+  animation: none !important;
+}
+
+/*
  * Resume: the fair copy on the copy stand. The sheet rises from lying on
  * the stand to face the reader as it scrolls in (a scroll-driven animation:
  * no script, no frames at rest) and leans under a resting mouse.
@@ -4143,6 +4474,278 @@
     animation: none !important;
     box-shadow: none !important;
   }
+}
+
+/*
+ * Resume: the skills as a calorimeter tower under the sheet. The layers
+ * are planes in CSS 3D, stacked along the beam; a picked layer lifts out
+ * and its cells light again in shower order (a staggered animation that
+ * ends). Not printed: the sheet above carries the skills on paper.
+ */
+@layer components {
+  .fd-calo {
+    margin-inline: auto;
+    max-width: 96rem;
+    padding: clamp(2.5rem, 1.5rem + 3vw, 5rem) var(--spacing-gutter) 0;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .fd-calo-head {
+    display: grid;
+    gap: 0.6rem 3rem;
+    align-items: end;
+  }
+
+  @media (min-width: 64rem) {
+    .fd-calo-head {
+      grid-template-columns: auto minmax(0, 1fr);
+    }
+
+    .fd-calo-tag {
+      grid-column: 1 / -1;
+    }
+  }
+
+  .fd-calo-tag {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.5rem;
+    font-family: var(--font-sans);
+    font-size: var(--text-label);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--color-soft);
+  }
+
+  .fd-calo-tag span:first-child {
+    color: var(--color-accent);
+  }
+
+  .fd-calo-title {
+    font-size: var(--text-h2);
+    line-height: 1.1;
+  }
+
+  .fd-calo-lede {
+    max-width: 52ch;
+    font-style: italic;
+    color: var(--color-soft);
+  }
+
+  .fd-calo-body {
+    display: grid;
+    gap: 1.5rem 3rem;
+    margin-top: 2rem;
+    padding: clamp(1rem, 0.5rem + 2vw, 2rem);
+    border: 1px solid var(--color-rim);
+    border-radius: 1.25rem;
+    background: var(--color-film);
+    color: var(--color-on-film);
+  }
+
+  @media (min-width: 52rem) {
+    .fd-calo-body {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      align-items: center;
+    }
+  }
+
+  .fd-calo-view {
+    display: grid;
+    place-items: center;
+    height: clamp(22rem, 16rem + 12vw, 30rem);
+    overflow: hidden;
+    perspective: 1400px;
+    perspective-origin: 50% 30%;
+  }
+
+  .fd-calo-stack {
+    --cell: clamp(1.7rem, 1.2rem + 1.4vw, 2.6rem);
+    --gap: calc(var(--cell) * 1.45);
+    position: relative;
+    width: calc(var(--cols) * var(--cell));
+    height: calc(var(--rows) * var(--cell));
+    transform-style: preserve-3d;
+    transform: translateY(calc((var(--n) - 1) * var(--gap) * 0.36))
+      rotateX(60deg) rotateZ(-38deg);
+  }
+
+  .fd-calo-layer {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template-columns: repeat(var(--cols), 1fr);
+    grid-template-rows: repeat(var(--rows), 1fr);
+    border: 1px solid
+      color-mix(in oklab, var(--color-glass-edge) 70%, transparent);
+    background: color-mix(in oklab, var(--color-glass) 16%, transparent);
+    --z: calc((var(--n) - 1 - var(--k)) * var(--gap));
+    transform: translateZ(var(--z));
+    transition:
+      transform 520ms var(--ease-out),
+      opacity var(--duration-ui) var(--ease-out);
+    cursor: pointer;
+  }
+
+  [data-picked] .fd-calo-layer {
+    opacity: 0.45;
+  }
+
+  [data-picked] .fd-calo-layer[data-lit] {
+    opacity: 1;
+    border-color: var(--color-accent);
+    transform: translateZ(calc(var(--z) + var(--gap) * 0.3))
+      translate(calc(var(--cell) * -1.4), calc(var(--cell) * 1.4));
+  }
+
+  .fd-calo-cell {
+    border: 0.5px solid
+      color-mix(in oklab, var(--color-on-film) 16%, transparent);
+  }
+
+  .fd-calo-cell[data-on] {
+    background: color-mix(
+      in oklab,
+      var(--color-accent) calc(90% - var(--r) * 3%),
+      transparent
+    );
+  }
+
+  [data-phase="a"] .fd-calo-layer[data-lit] .fd-calo-cell[data-on] {
+    animation: fd-calo-dep-a 420ms var(--ease-out) calc(var(--r) * 32ms) both;
+  }
+
+  [data-phase="b"] .fd-calo-layer[data-lit] .fd-calo-cell[data-on] {
+    animation: fd-calo-dep-b 420ms var(--ease-out) calc(var(--r) * 32ms) both;
+  }
+
+  @keyframes fd-calo-dep-a {
+    from {
+      background: transparent;
+    }
+    40% {
+      background: color-mix(in oklab, var(--color-accent) 40%, white);
+    }
+  }
+
+  @keyframes fd-calo-dep-b {
+    from {
+      background: transparent;
+    }
+    40% {
+      background: color-mix(in oklab, var(--color-accent) 40%, white);
+    }
+  }
+
+  .fd-calo-side {
+    display: grid;
+    gap: 1.25rem;
+    font-family: var(--font-sans);
+  }
+
+  .fd-calo-bank {
+    display: grid;
+    gap: 0.25rem;
+  }
+
+  .fd-calo-pick {
+    position: relative;
+    display: grid;
+    grid-template-columns: 3rem minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 2.75rem;
+    padding: 0.35rem 0.75rem 0.55rem;
+    border: 1px solid transparent;
+    border-radius: 0.4rem;
+    background: none;
+    color: var(--color-film-ink);
+    font-size: var(--text-sm);
+    text-align: left;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition:
+      color var(--duration-ui) var(--ease-out),
+      border-color var(--duration-ui) var(--ease-out);
+  }
+
+  .fd-calo-pick:hover {
+    color: var(--color-on-film);
+  }
+
+  .fd-calo-pick:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  .fd-calo-pick[aria-pressed="true"] {
+    border-color: var(--color-accent);
+    color: var(--color-on-film);
+  }
+
+  .fd-calo-pick-k {
+    font-size: 0.8125rem;
+    letter-spacing: 0.08em;
+  }
+
+  .fd-calo-pick-bar {
+    position: absolute;
+    left: 0.75rem;
+    right: 0.75rem;
+    bottom: 0.3rem;
+    height: 2px;
+    background: color-mix(in oklab, var(--color-on-film) 12%, transparent);
+  }
+
+  .fd-calo-pick-bar::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--color-accent);
+    transform: scaleX(var(--e));
+    transform-origin: 0 50%;
+  }
+
+  .fd-calo-read {
+    min-height: 7.5rem;
+    padding-top: 1rem;
+    border-top: 1px solid
+      color-mix(in oklab, var(--color-on-film) 18%, transparent);
+  }
+
+  .fd-calo-read-head {
+    font-size: var(--text-label);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--color-film-ink);
+  }
+
+  .fd-calo-read-items {
+    margin-top: 0.5rem;
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: var(--text-base);
+    line-height: 1.6;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fd-calo-layer {
+    transition: none;
+  }
+
+  .fd-calo-cell[data-on] {
+    animation: none !important;
+  }
+}
+
+[data-motion="off"] .fd-calo-layer {
+  transition: none;
+}
+
+[data-motion="off"] .fd-calo-cell[data-on] {
+  animation: none !important;
 }
 
 /*
