@@ -44,8 +44,10 @@ export function SkillsSchedule({
             >
               <table className="finish-schedule">
                 <caption>
-                  <span className="text-ink">{group.title}</span>
-                  <span>{group.items.length} items</span>
+                  <span className="flex justify-between">
+                    <span className="text-ink">{group.title}</span>
+                    <span>{group.items.length} items</span>
+                  </span>
                 </caption>
                 <thead>
                   <tr>

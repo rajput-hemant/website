@@ -48,7 +48,7 @@ export function StackFilter({
       <legend className="font-mono text-[0.625rem] tracking-[0.1em] text-ink-faint uppercase">
         Filter by stack
       </legend>
-      <div className="-mx-4 mt-2 flex [scrollbar-width:none] gap-1.5 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
+      <div className="-mx-4 mt-2 flex [scrollbar-width:none] gap-1.5 overflow-x-auto px-4 pb-1 max-sm:mask-r-from-[calc(100%-2.5rem)] max-sm:mask-r-to-100% sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
         {[{ name: "", count: 0 }, ...stacks].map((stack) => (
           <label key={stack.name || "all"} className="stack-chip">
             <input

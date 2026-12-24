@@ -57,7 +57,7 @@ export function ResumeDocument({
           </span>
           Resume at print scale
           <span className="ml-3 text-ink-faint">
-            1:1 on A4 or Letter, two pages
+            1:1 on A4 or Letter, one page
           </span>
         </p>
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
