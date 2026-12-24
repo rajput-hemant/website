@@ -138,3 +138,7 @@ On by default; nothing plays before the first click. Every voice is synthesized 
 ## Preferences (`hr.sv.prefs`)
 
 The shared standard schema (`lib/prefs/standard.ts`): theme (day sheet, night chart or auto), motion, 3D relief (auto, low or off), sound, haptics (touch screens only, on by default, through the shared `TouchHaptics`), link previews.
+
+## Print
+
+The resume prints on one A4 or Letter page with no type under 8pt, light in either theme, and shows the site address only when it is a public host. `e2e/contract-print.spec.ts` checks it.

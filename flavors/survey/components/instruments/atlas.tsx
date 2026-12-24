@@ -228,6 +228,13 @@ export function Atlas({ host }: { host: HTMLElement }) {
     };
   }, [atlas]);
 
+  // Zoomed, names run past the window's edge: it fades them out (styles.css).
+  const zoomed = scale >= 1.05;
+  React.useEffect(() => {
+    slot?.toggleAttribute("data-atlas-zoomed", zoomed);
+    return () => slot?.removeAttribute("data-atlas-zoomed");
+  }, [slot, zoomed]);
+
   if (!slot || !overlay) return null;
   const button =
     "press caps inline-flex min-h-11 min-w-11 items-center justify-center border border-rule-strong bg-sheet px-3 text-ink transition-colors duration-150 disabled:text-ink-faint fine:hover:text-water";

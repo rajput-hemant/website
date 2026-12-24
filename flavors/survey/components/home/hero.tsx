@@ -52,7 +52,7 @@ export async function Hero({
             id="sheet-title"
             className="spaced text-display tracking-[0.2em] break-words sm:tracking-[0.34em]"
           >
-            {site.handle}
+            {site.name}
           </h1>
           <p className="mt-3.5 font-serif text-lg text-ink-soft italic">
             A survey of fullstack work, from the first own projects in{" "}
