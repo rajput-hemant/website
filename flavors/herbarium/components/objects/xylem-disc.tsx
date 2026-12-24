@@ -120,7 +120,6 @@ export function XylemDisc({
                 key={`n-${w.id}`}
                 x={f(x * R)}
                 y={f(y * R)}
-                transform={`rotate(${f(w.angle)} ${f(x * R)} ${f(y * R)})`}
                 className="xylem__n"
                 data-wedge={i}
               >

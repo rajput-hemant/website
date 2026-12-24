@@ -2626,7 +2626,6 @@
   .tray-scrub {
     display: grid;
     gap: 0.35rem;
-    max-width: 44rem;
   }
 
   .tray-scrub__range {
@@ -2657,8 +2656,22 @@
     background: color-mix(in srgb, var(--color-accent) 10%, transparent);
   }
 
-  .ledger__table tr {
+  .ledger__table tr,
+  [id^="cv-"],
+  .stem-entry {
     scroll-margin-top: 5rem;
+  }
+
+  /* The line a link from the card index or the disc lands on; screen only. */
+  @media screen {
+    [id^="cv-"]:target,
+    .stem-entry:target {
+      --mark: color-mix(in srgb, var(--color-accent) 10%, transparent);
+      background: var(--mark);
+      box-shadow:
+        -0.5rem 0 0 var(--mark),
+        0.5rem 0 0 var(--mark);
+    }
   }
 }
 
@@ -2795,16 +2808,25 @@
   }
 
   .cutting__tag {
+    position: relative;
+    isolation: isolate;
     display: grid;
     gap: 0.3rem;
     max-width: 26rem;
     padding: 0.7rem 0.9rem 0.8rem 1.5rem;
     color: var(--color-ink);
     text-decoration: none;
-    background: var(--color-raise);
-    box-shadow: 0 8px 14px -10px rgb(0 0 0 / 0.5);
-    clip-path: polygon(0.9rem 0, 100% 0, 100% 100%, 0.9rem 100%, 0 50%);
     rotate: 1.5deg;
+  }
+
+  /* The pointed tag is cut behind the text, so the link's focus ring stays whole. */
+  .cutting__tag::before {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    content: "";
+    background: var(--color-raise);
+    clip-path: polygon(0.9rem 0, 100% 0, 100% 100%, 0.9rem 100%, 0 50%);
   }
 
   .cutting__title {
@@ -2901,7 +2923,9 @@
   .vasculum__inside {
     min-height: 0;
     padding: 0;
+    border-radius: 0;
     background: none;
+    box-shadow: none;
   }
 
   .vasculum-wrap {
@@ -2913,10 +2937,12 @@
   }
 
   .cutting__tag {
-    box-shadow: none;
     border: 0.5pt solid #000;
-    clip-path: none;
     rotate: none;
+  }
+
+  .cutting__tag::before {
+    content: none;
   }
 
   /* The tray prints whole with its heading, the soil left white. */
@@ -2995,7 +3021,8 @@
     rotate: var(--turn, 0deg);
   }
 
-  [data-motion="on"] .xylem__disc:not([data-dragging]) {
+  [data-motion="on"] .xylem__disc:not([data-dragging]),
+  [data-motion="on"] .xylem__disc:not([data-dragging]) .xylem__n {
     transition: rotate 0.9s cubic-bezier(0.22, 1, 0.36, 1);
   }
 
@@ -3073,6 +3100,10 @@
     text-anchor: middle;
     dominant-baseline: middle;
     fill: var(--color-soft);
+    /* The numbers stay upright while the wood turns under them. */
+    transform-box: fill-box;
+    transform-origin: center;
+    rotate: calc(-1 * var(--turn, 0deg));
   }
 
   .xylem__n[data-current] {

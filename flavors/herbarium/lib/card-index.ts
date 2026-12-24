@@ -25,6 +25,12 @@ export const SECTION_OF: Record<CardKind, string> = {
   schooling: "Schooling",
 };
 
+/** The same, short enough to print on a card's tab. */
+export const TAB_LABEL: Record<CardKind, string> = {
+  ...SECTION_OF,
+  kit: "Kit",
+};
+
 /** Where along the top a section's tabs sit, 0 (left) to 3 (right). */
 export const TAB_OF: Record<CardKind, number> = {
   station: 0,

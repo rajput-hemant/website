@@ -5,6 +5,7 @@ import {
   cardPose,
   SECTION_OF,
   sectionStarts,
+  TAB_LABEL,
   TAB_OF,
   type IndexCard,
 } from "@/flavors/herbarium/lib/card-index";
@@ -113,7 +114,7 @@ export function CardDrawer({ cards }: { cards: readonly IndexCard[] }) {
               >
                 {firstOf.has(i) ? (
                   <span className="icard__tab" data-pick={i}>
-                    {SECTION_OF[c.kind]}
+                    {TAB_LABEL[c.kind]}
                   </span>
                 ) : null}
                 <span className="icard__face">

@@ -854,6 +854,20 @@ test.describe("herbarium: the xylarium disc and the card index", () => {
     const link = page.locator(".cards__read").getByRole("link");
     const href = (await link.getAttribute("href")) ?? "";
     await expect(page.locator(`.vitae ${href}`)).toHaveCount(1);
+    // Every tab's label fits its tab.
+    expect(
+      await page
+        .locator(".icard__tab")
+        .evaluateAll(
+          (tabs) => tabs.filter((t) => t.scrollWidth > t.clientWidth).length
+        )
+    ).toBe(0);
+    // Followed, the line it lands on is marked.
+    await link.click();
+    await expect(page.locator(`.vitae ${href}`)).not.toHaveCSS(
+      "background-color",
+      "rgba(0, 0, 0, 0)"
+    );
     // A tab pulls up its section's first card.
     await page.keyboard.press("Home");
     const tab = page.locator(".icard__tab", { hasText: "Specimens" });
