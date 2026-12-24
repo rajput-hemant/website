@@ -1,4 +1,5 @@
 import { orderProjectsForCatalog } from "@/lib/data/project-order";
+import { blockText, projectSections } from "@/lib/data/sections";
 import type { Project } from "@/lib/data/types";
 
 import { gardenStones, type Stone, type StoneSource } from "./garden/stones";
@@ -88,3 +89,26 @@ export const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** Two-digit catalogue numbers: 1 → "01". */
 export const pad2 = (n: number) => String(n).padStart(2, "0");
+
+/** What stands behind a screen: the opening sentence of the project's own first part, and that part's heading, if it has one. */
+export type Excerpt = { heading: string | null; text: string };
+
+/**
+ * The first sentence of the first part of a project that has any text,
+ * word for word (a sentence ends at a full stop, question or exclamation
+ * mark followed by a space or the end), else null. Nothing is added.
+ */
+export function openingLine(project: Project): Excerpt | null {
+  for (const section of projectSections(project)) {
+    for (const block of section.body) {
+      const text = blockText(block);
+      if (!text) continue;
+      const end = /[.!?](?=\s|$)/.exec(text);
+      return {
+        heading: section.heading ?? null,
+        text: end ? text.slice(0, end.index + 1) : text,
+      };
+    }
+  }
+  return null;
+}

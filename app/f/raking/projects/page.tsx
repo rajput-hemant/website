@@ -7,6 +7,7 @@ import { Veranda } from "@/flavors/raking/components/veranda/veranda";
 import {
   capital,
   collection,
+  openingLine,
   plural,
   spell,
   yearSpan,
@@ -90,6 +91,7 @@ export default async function ProjectsPage() {
                   stack={c.sources[i]?.stack ?? 0}
                   tools={project.stack}
                   name={project.name}
+                  excerpt={openingLine(project)}
                   first={i === 0}
                 />
               ) : null;

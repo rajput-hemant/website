@@ -1467,6 +1467,36 @@
     color: var(--color-soft);
   }
 
+  /* The work's own opening line: the reveal behind the paper. */
+  .rl-bay-slip-line {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+    line-clamp: 4;
+    font-family: var(--font-serif, var(--font-display));
+    font-size: 0.875rem;
+    line-height: 1.3;
+  }
+
+  .rl-bay-slip-line + .rl-bay-slip-tools {
+    margin-top: 0.45rem;
+    padding-top: 0.4rem;
+    border-top: 1px solid var(--color-line);
+  }
+
+  .rl-bay-slip-tools {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 0.45rem;
+    font-size: 0.75rem;
+    line-height: 1.3;
+  }
+
+  .rl-bay-slip-tools > .rl-bay-slip-head {
+    flex-basis: 100%;
+  }
+
   .rl-bay-slip-tool {
     overflow-wrap: anywhere;
   }
@@ -1492,9 +1522,34 @@
       font-size: 0.8125rem;
     }
 
+    .rl-bay-slip-line {
+      -webkit-line-clamp: 3;
+      line-clamp: 3;
+      font-size: 0.8125rem;
+    }
+
+    /* The tools on one line under it, fading out where the slip ends. */
+    .rl-bay-slip-line + .rl-bay-slip-tools > .rl-bay-slip-head,
+    .rl-bay-slip-line + .rl-bay-slip-tools > .rl-bay-slip-more {
+      display: none;
+    }
+
+    .rl-bay-slip-line + .rl-bay-slip-tools {
+      flex-wrap: nowrap;
+      overflow: hidden;
+      white-space: nowrap;
+      mask-image: linear-gradient(to right, #000 80%, transparent);
+    }
+
     .rl-bay-slip-tool[data-past],
     .rl-bay-slip-more[data-wide] {
       display: none;
+    }
+
+    /* The form and its raking wrap within the bay, clear of the paper's strip. */
+    .rl-bay-form {
+      letter-spacing: 0.1em;
+      overflow-wrap: anywhere;
     }
 
     .rl-bay-slip-more[data-narrow] {
@@ -1552,8 +1607,41 @@
     }
   }
 
+  /*
+   * The screen is a panel with weight, not a flat sheet: sliding, it turns
+   * a few degrees in its track about its far stile, its leading edge
+   * coming toward the room, and it throws its shadow on the gravel ahead
+   * of that edge, longer as the sun moves west behind the garden.
+   */
+  .rl-bay-frame {
+    perspective: 55rem;
+  }
+
+  .rl-screen {
+    transform-origin: 100% 50%;
+    rotate: y calc(var(--slide, var(--open)) * -8deg);
+  }
+
+  .rl-screen::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    right: 100%;
+    width: calc(0.6rem + var(--rl-day, 0.5) * 1.6rem);
+    background: linear-gradient(
+      to left,
+      rgb(20 16 12 / calc(0.08 + var(--rl-day, 0.5) * 0.16)),
+      transparent
+    );
+    opacity: min(1, calc(var(--slide, var(--open)) * 4));
+    pointer-events: none;
+  }
+
   .rl-veranda-house[data-ready] .rl-screen {
-    transition: translate 620ms var(--ease-out);
+    transition:
+      translate 620ms var(--ease-out),
+      rotate 620ms var(--ease-out);
   }
 
   .rl-veranda-house[data-dragging] .rl-screen {

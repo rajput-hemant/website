@@ -1,4 +1,5 @@
 import { PlateDrawing } from "@/flavors/raking/components/garden/plate-drawing";
+import type { Excerpt } from "@/flavors/raking/lib/collection";
 import {
   bayDrawing,
   bayPattern,
@@ -18,15 +19,17 @@ const NARROW = 3;
  * aside. No two bays are alike: each is seen as its stone's form asks,
  * raked as its project's state asks, and ringed once for each tool. Its
  * lattice and paper are CSS; the stone behind shows through the paper as a
- * shadow before the screen is opened. Opened, the bay also shows what the
- * rings stand for: a slip hung in it names the tools, one to a ring, from
- * the project's own stack.
+ * shadow before the screen is opened. Opened, the bay shows the work: a
+ * slip hung in it carries the opening line of the project's own first part
+ * (word for word, under that part's heading when it has one) and names
+ * the tools the rings stand for, one to a ring, from its stack.
  */
 export function Bay({
   stone,
   stack,
   tools,
   name,
+  excerpt,
   first,
 }: {
   stone: Stone;
@@ -35,6 +38,8 @@ export function Bay({
   /** The project's own stack, in its order: the names the rings stand for. */
   tools: readonly string[];
   name: string;
+  /** The opening line of the project's first part, or null when it has no text. */
+  excerpt: Excerpt | null;
   /** The first screen takes the tab stop for the row. */
   first: boolean;
 }) {
@@ -52,26 +57,40 @@ export function Bay({
           id={`bay-${stone.index}`}
           className="rl-bay-drawing"
         />
-        {named.length ? (
+        {excerpt || named.length ? (
           <span className="rl-bay-slip">
-            <span className="rl-bay-slip-head label">Raked round</span>
-            {named.map((tool, i) => (
-              <span
-                key={tool}
-                data-past={i >= NARROW ? "" : undefined}
-                className="rl-bay-slip-tool"
-              >
-                {tool}
-              </span>
-            ))}
-            {more > 0 ? (
-              <span className="rl-bay-slip-more" data-wide="">
-                and {more} more
-              </span>
+            {excerpt ? (
+              <>
+                {excerpt.heading ? (
+                  <span className="rl-bay-slip-head label">
+                    {excerpt.heading}
+                  </span>
+                ) : null}
+                <span className="rl-bay-slip-line">{excerpt.text}</span>
+              </>
             ) : null}
-            {tools.length > NARROW ? (
-              <span className="rl-bay-slip-more" data-narrow="">
-                and {tools.length - NARROW} more
+            {named.length ? (
+              <span className="rl-bay-slip-tools">
+                <span className="rl-bay-slip-head label">Raked round</span>
+                {named.map((tool, i) => (
+                  <span
+                    key={tool}
+                    data-past={i >= NARROW ? "" : undefined}
+                    className="rl-bay-slip-tool"
+                  >
+                    {tool}
+                  </span>
+                ))}
+                {more > 0 ? (
+                  <span className="rl-bay-slip-more" data-wide="">
+                    and {more} more
+                  </span>
+                ) : null}
+                {tools.length > NARROW ? (
+                  <span className="rl-bay-slip-more" data-narrow="">
+                    and {tools.length - NARROW} more
+                  </span>
+                ) : null}
               </span>
             ) : null}
           </span>

@@ -1,3 +1,4 @@
+import { openingLine } from "@/flavors/raking/lib/collection";
 import { expect, test, type Page } from "@playwright/test";
 
 import { projects } from "@/content/fallback";
@@ -180,6 +181,22 @@ test.describe("Raking Light: behind the screens", () => {
     await bay.locator("button[data-screen]").click();
     await expect(slip).toBeVisible();
     await expect(slip).toHaveCSS("opacity", "1");
+  });
+
+  test("an opened bay shows the work's own opening line", async ({ page }) => {
+    const line = openingLine(first);
+    test.skip(!line, "the first project has no text");
+    await gotoSettled(page, "/projects");
+    const bay = page.locator(`li[data-slug="${first.slug}"]`);
+    await bay.locator("button[data-screen]").click();
+    const slip = bay.locator(".rl-bay-slip-line");
+    await expect(slip).toHaveText(line?.text ?? "");
+    await expect(slip).toBeVisible();
+    // The form's label sits whole inside the bay, clear of the paper's strip.
+    const form = bay.locator(".rl-bay-form");
+    await expect(form).toHaveCSS("opacity", "1");
+    const fits = await form.evaluate((el) => el.scrollWidth <= el.clientWidth);
+    expect(fits).toBe(true);
   });
 
   test("with no WebGL the drawn plate still takes the rake, then rests", async ({
@@ -457,6 +474,31 @@ test.describe("Raking Light: the path and the light", () => {
     await page.mouse.click(box.x + box.width * 0.78, box.y + box.height * 0.35);
     await expect(reset).toBeVisible();
     await expect(dial).not.toHaveAttribute("aria-valuetext", /^12:00,/);
+  });
+
+  test("before first light, the first press on the 6 gives six", async ({
+    page,
+  }, testInfo) => {
+    test.skip(
+      testInfo.project.name.startsWith("mobile"),
+      "fine pointer presses on the dial face"
+    );
+    const early = new Date();
+    early.setHours(4, 45, 0, 0);
+    await page.clock.setFixedTime(early);
+    await gotoSettled(page, "/projects");
+    const dial = page.getByRole("slider", { name: "Hour of the light" });
+    await expect(dial).toHaveAttribute("aria-valuetext", /before first light/);
+    await page
+      .locator(".rl-veranda-dial .rl-dial-face .rl-dial-hour", {
+        hasText: /^6$/,
+      })
+      // The sun waits on the 6 before first light: the press lands on it, inside the face.
+      .click({ force: true });
+    await expect(dial).toHaveAttribute("aria-valuetext", /^06:00,/);
+    await expect(
+      page.getByRole("button", { name: "Your own hour" })
+    ).toBeVisible();
   });
 
   test("a lost page shows the empty bay and every page that remains", async ({
