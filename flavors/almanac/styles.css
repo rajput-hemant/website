@@ -1493,3 +1493,294 @@
   letter-spacing: 0.08em;
   color: var(--color-ink);
 }
+
+/*
+ * The register through the spectroscope: a chromolithograph band of the
+ * spectrum (red left, as Fraunhofer drew it) veiled toward the page, the
+ * mountings as dark lines lettered under it, the cross-wire in the rubric.
+ */
+@layer components {
+  @media (min-width: 64rem) {
+    .spectroscope {
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      align-items: start;
+    }
+  }
+
+  /* A chromolithograph's colours, not a screen's: muted under the paper. */
+  .spectroscope .sp-light {
+    filter: saturate(0.5);
+  }
+
+  [data-theme="dark"] .spectroscope .sp-light {
+    filter: saturate(0.7);
+  }
+
+  .spectroscope .sp-surface,
+  .sextant .sx-surface {
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .spectroscope .sp-veil {
+    fill: light-dark(rgb(242 237 225 / 0.42), rgb(11 17 32 / 0.3));
+  }
+
+  .spectroscope .sp-frame {
+    fill: none;
+    stroke: var(--color-ink);
+    stroke-width: 1.2;
+  }
+
+  .spectroscope .sp-line {
+    fill: light-dark(#14100c, #04060c);
+    opacity: 0.88;
+  }
+
+  .spectroscope .sp-tick {
+    stroke: var(--color-ink);
+    stroke-width: 0.9;
+  }
+
+  .spectroscope .sp-nm,
+  .spectroscope .sp-end {
+    fill: var(--color-soft);
+    font-family: var(--font-serif);
+    font-size: 15px;
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+
+  .spectroscope .sp-end {
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    font-size: 13px;
+  }
+
+  .spectroscope .sp-letter {
+    fill: var(--color-ink);
+    font-family: var(--font-serif);
+    font-size: 24px;
+  }
+
+  .spectroscope .sp-name {
+    fill: var(--color-soft);
+    font-family: var(--font-mono);
+    font-size: 13px;
+  }
+
+  .spectroscope .sp-mark[data-on] :is(.sp-letter, .sp-name) {
+    fill: var(--color-accent);
+  }
+
+  .spectroscope .sp-wire,
+  .spectroscope .sp-zoom {
+    transform-box: view-box;
+    transform-origin: 0 0;
+    transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .spectroscope .sp-wire line {
+    stroke: var(--color-accent);
+    stroke-width: 1.4;
+  }
+
+  .spectroscope .sp-wire path {
+    fill: var(--color-accent);
+  }
+
+  .spectroscope .sp-surface[data-dragging] :is(.sp-wire, .sp-zoom) {
+    transition-duration: 160ms;
+  }
+
+  .spectroscope .sp-field {
+    fill: var(--color-sky-ground);
+  }
+
+  .spectroscope .sp-reticle {
+    stroke: var(--color-accent);
+    stroke-width: 0.6;
+  }
+
+  .spectroscope .sp-rim {
+    fill: none;
+    stroke: var(--color-ink);
+    stroke-width: 1.6;
+  }
+
+  .spectroscope .sp-rim-outer {
+    fill: none;
+    stroke: var(--color-ink);
+    stroke-width: 0.8;
+  }
+
+  /* On a phone the band's figures keep a readable size. */
+  @media (width < 40rem) {
+    .spectroscope .sp-nm {
+      font-size: 24px;
+    }
+
+    .spectroscope .sp-end {
+      font-size: 20px;
+    }
+
+    .spectroscope .sp-letter {
+      font-size: 34px;
+    }
+
+    .spectroscope .sp-name {
+      font-size: 22px;
+    }
+  }
+}
+
+[data-motion="off"] .spectroscope :is(.sp-wire, .sp-zoom) {
+  transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-motion]) .spectroscope :is(.sp-wire, .sp-zoom) {
+    transition: none !important;
+  }
+}
+
+@media print {
+  /* The band across the leaf, the eyepiece and the reading under it. */
+  .spectroscope {
+    grid-template-columns: minmax(0, 1fr);
+    break-inside: avoid;
+  }
+
+  .spectroscope :is(.sp-nm, .sp-end, .sp-name) {
+    font-size: 15px;
+  }
+
+  .spectroscope .sp-veil {
+    fill: rgb(255 255 255 / 0.3);
+  }
+}
+
+/*
+ * The abstract's sextant: a brass frame engraved on the page, the limb
+ * divided by years, each dated line of the sheet a sight on it, the index
+ * arm and its vernier in ink with the reading edge in the rubric.
+ */
+@layer components {
+  @media (min-width: 64rem) {
+    .sextant {
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      align-items: end;
+    }
+  }
+
+  .sextant .sx-frame {
+    fill: var(--color-raise);
+    stroke: var(--color-ink);
+    stroke-width: 1.2;
+  }
+
+  .sextant .sx-hole {
+    fill: var(--color-ground);
+    stroke: var(--color-ink);
+    stroke-width: 1;
+  }
+
+  .sextant .sx-limb {
+    fill: var(--color-ground);
+    stroke: var(--color-ink);
+    stroke-width: 1;
+  }
+
+  .sextant .sx-tick {
+    stroke: var(--color-ink);
+    stroke-width: 1;
+  }
+
+  .sextant .sx-year {
+    fill: var(--color-ink);
+    font-family: var(--font-serif);
+    font-size: 15px;
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+
+  .sextant .sx-sight {
+    fill: var(--color-ink);
+    stroke: var(--color-ground);
+    stroke-width: 1.5;
+    paint-order: stroke;
+  }
+
+  .sextant .sx-mark[data-on] .sx-sight,
+  .sextant .sx-legend .sx-sight {
+    fill: var(--color-accent);
+  }
+
+  .sextant .sx-legend .sx-sight {
+    fill: currentColor;
+  }
+
+  .sextant .sx-glass {
+    fill: var(--color-sky-ground);
+    stroke: var(--color-ink);
+    stroke-width: 1;
+  }
+
+  .sextant .sx-scope {
+    fill: var(--color-raise);
+    stroke: var(--color-ink);
+    stroke-width: 1;
+  }
+
+  .sextant .sx-arm {
+    transform-box: view-box;
+    transition: transform 460ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .sextant .sx-surface[data-dragging] .sx-arm {
+    transition-duration: 160ms;
+  }
+
+  .sextant .sx-bar {
+    fill: var(--color-raise);
+    stroke: var(--color-ink);
+    stroke-width: 1.2;
+  }
+
+  .sextant .sx-vernier {
+    fill: var(--color-raise);
+    stroke: var(--color-ink);
+    stroke-width: 1;
+  }
+
+  .sextant .sx-index {
+    stroke: var(--color-accent);
+    stroke-width: 1.6;
+  }
+
+  .sextant .sx-mirror {
+    fill: var(--color-sky-ground);
+    stroke: var(--color-ink);
+    stroke-width: 1;
+  }
+
+  .sextant .sx-pivot {
+    fill: var(--color-accent);
+  }
+
+  /* On a phone the limb's years keep a readable size. */
+  @media (width < 40rem) {
+    .sextant .sx-year {
+      font-size: 17px;
+    }
+  }
+}
+
+[data-motion="off"] .sextant .sx-arm {
+  transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-motion]) .sextant .sx-arm {
+    transition: none !important;
+  }
+}

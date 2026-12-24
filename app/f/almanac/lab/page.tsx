@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { posters } from "@/flavors/almanac/components/lab/experiments";
+import { Spectroscope } from "@/flavors/almanac/components/lab/spectroscope";
 import { Page } from "@/flavors/almanac/components/site/page";
 import { RunningHead } from "@/flavors/almanac/components/site/running-head";
 import { capital, pad2, spell } from "@/flavors/almanac/lib/almanac";
+import { linesFor } from "@/flavors/almanac/lib/spectrum";
 
 import { labExperiments } from "@/content/lab";
 import { sitePage } from "@/content/site";
@@ -22,6 +24,13 @@ export function generateMetadata(): Promise<Metadata> {
  * mounting. Each instrument runs only on its own page.
  */
 export default function LabPage() {
+  const lines = linesFor(labExperiments);
+  const instruments = labExperiments.map((e, i) => ({
+    n: i + 1,
+    slug: e.slug,
+    title: e.title,
+    year: e.year,
+  }));
   return (
     <Page>
       <div className="mx-auto w-full max-w-[90rem] px-gutter pt-[clamp(1.25rem,0.8rem+1.6vw,2.5rem)]">
@@ -37,6 +46,19 @@ export default function LabPage() {
             {page.description}
           </p>
         </div>
+
+        {lines.length > 0 ? (
+          <section aria-labelledby="spectrum-heading" className="mt-12">
+            <h2 id="spectrum-heading" className="rule-double caps">
+              The spectrum of the register
+            </h2>
+            <Spectroscope
+              lines={lines}
+              instruments={instruments}
+              className="mt-5"
+            />
+          </section>
+        ) : null}
 
         <section aria-labelledby="register-heading" className="mt-12">
           <h2 id="register-heading" className="rule-double caps">

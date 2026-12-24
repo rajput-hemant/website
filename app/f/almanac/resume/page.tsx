@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { ResumeDocument } from "@/flavors/almanac/components/resume/resume-document";
+import { Sextant } from "@/flavors/almanac/components/resume/sextant";
 import { Page } from "@/flavors/almanac/components/site/page";
 import { RunningHead } from "@/flavors/almanac/components/site/running-head";
+import { arcSpan, sightsFor } from "@/flavors/almanac/lib/sextant";
 
 import { sitePage } from "@/content/site";
 import { pageMetadata } from "@/lib/metadata";
@@ -13,9 +15,18 @@ export function generateMetadata(): Promise<Metadata> {
   return pageMetadata(page);
 }
 
-/** The abstract: the resume as one sheet, printed to keep. */
+/**
+ * The abstract: the resume as one sheet, printed to keep. Above it, on
+ * screen only, the sextant: every dated line of the sheet a sight on its
+ * limb, read by swinging the index arm.
+ */
 export default async function ResumePage() {
   const resume = await loadResumeData();
+  const today = new Date();
+  const now =
+    today.getFullYear() + (today.getMonth() + today.getDate() / 31) / 12;
+  const sights = sightsFor(resume);
+  const span = arcSpan(sights, now);
   return (
     <Page>
       <div
@@ -32,6 +43,14 @@ export default async function ResumePage() {
             in one sitting.
           </p>
         </div>
+        {sights.length > 0 ? (
+          <section aria-labelledby="sextant-heading" className="mt-10 pb-4">
+            <h2 id="sextant-heading" className="rule-double caps">
+              The sextant
+            </h2>
+            <Sextant sights={sights} span={span} className="mt-5" />
+          </section>
+        ) : null}
       </div>
       <ResumeDocument {...resume} />
     </Page>

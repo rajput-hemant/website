@@ -732,3 +732,177 @@ test.describe("almanac: the horizon outside and the dome's coast", () => {
       .toBeLessThan(5);
   });
 });
+
+test.describe("almanac: the spectroscope and the sextant", () => {
+  onlyAlmanac();
+
+  test("the spectroscope's wire steps along the lines by key", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/lab");
+    const wire = page.getByRole("slider", { name: /Set the wire on a line/ });
+    const readout = page.locator(".spectroscope [aria-live]");
+    await expect(wire).toHaveAttribute("aria-valuetext", /^Line C, 656\.3 nm/);
+    await expect(readout).toContainText("WebGL");
+    await wire.focus();
+    await page.keyboard.press("End");
+    await expect(wire).toHaveAttribute("aria-valuetext", /^Line D, 589\.3 nm/);
+    await expect(readout).toContainText("Typography");
+    await page.keyboard.press("ArrowLeft");
+    await expect(readout).toContainText("GLSL");
+    await page.keyboard.press("Home");
+    await expect(readout).toContainText("WebGL");
+    // The instruments that show the line are named, linked to their pages.
+    await expect(
+      page
+        .locator(".spectroscope")
+        .getByRole("link", { name: "Signature field" })
+    ).toHaveAttribute("href", "/lab/signature-field");
+    await page.waitForTimeout(700);
+    expect(await framesOver(page, 1_500)).toBe(0);
+  });
+
+  test("a drag along the band carries the wire; a vertical swipe scrolls", async ({
+    page,
+    hasTouch,
+  }) => {
+    await gotoSettled(page, "/lab");
+    const wire = page.getByRole("slider", { name: /Set the wire on a line/ });
+    const surface = page.locator("[data-spectrum-surface]");
+    await surface.scrollIntoViewIfNeeded();
+    if (hasTouch) {
+      const y0 = await page.evaluate(() => scrollY);
+      await swipe(page, "[data-spectrum-surface]", 0, -160);
+      await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(y0);
+      await expect(wire).toHaveValue("0");
+      await surface.scrollIntoViewIfNeeded();
+      // From the middle rightward: toward violet, past F at 486 nm.
+      await swipe(page, "[data-spectrum-surface]", 140, 0);
+      await expect(wire).toHaveValue("1");
+    } else {
+      const box = await surface.boundingBox();
+      if (!box) throw new Error("no band");
+      const y = box.y + box.height * 0.4;
+      await page.mouse.move(box.x + box.width * 0.15, y);
+      await page.mouse.down();
+      await page.mouse.move(box.x + box.width * 0.4, y, { steps: 6 });
+      await expect(wire).toHaveValue("2");
+      await page.mouse.move(box.x + box.width * 0.7, y, { steps: 6 });
+      // Released off the band: the gesture still ends there.
+      await page.mouse.move(box.x + box.width * 0.7, box.y - 80, {
+        steps: 3,
+      });
+      await page.mouse.up();
+      await expect(wire).toHaveValue("1");
+      await page.mouse.move(box.x + box.width * 0.1, y, { steps: 6 });
+      await expect(wire).toHaveValue("1");
+      // A move with no button down ends a lost press where it stands.
+      await page.mouse.move(box.x + box.width * 0.4, y);
+      await page.mouse.down();
+      await page.evaluate(() =>
+        window.dispatchEvent(
+          new PointerEvent("pointermove", {
+            pointerId: 1,
+            pointerType: "mouse",
+            buttons: 0,
+            clientX: 5,
+            clientY: 5,
+          })
+        )
+      );
+      await page.mouse.move(box.x + box.width * 0.1, y, { steps: 6 });
+      await expect(wire).toHaveValue("1");
+      await page.mouse.up();
+      // A click near a line sets the wire on it.
+      await page.mouse.click(box.x + box.width * 0.2, y);
+      await expect(wire).toHaveValue("0");
+    }
+    expect(
+      await page.evaluate(() => window.getSelection()?.toString() ?? "")
+    ).toBe("");
+    await page.waitForTimeout(700);
+    expect(await framesOver(page, 1_500)).toBe(0);
+  });
+
+  test("the sextant's arm swings through the sights of the sheet", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/resume");
+    const arm = page.getByRole("slider", { name: /Swing the arm to a sight/ });
+    const readout = page.locator(".sextant [aria-live]");
+    // It opens on the latest sight; Home goes to the first.
+    await expect(readout).toContainText("Zunta");
+    await arm.focus();
+    await page.keyboard.press("Home");
+    await expect(arm).toHaveAttribute("aria-valuetext", /^2018, completed/);
+    await expect(readout).toContainText("Matriculation");
+    await page.keyboard.press("ArrowRight");
+    await expect(readout).toContainText("Intermediate");
+    await page.keyboard.press("End");
+    await expect(readout).toContainText("Took up");
+    await page.waitForTimeout(700);
+    expect(await framesOver(page, 1_500)).toBe(0);
+  });
+
+  test("a drag across the sextant swings the arm; a vertical swipe scrolls", async ({
+    page,
+    hasTouch,
+  }) => {
+    await gotoSettled(page, "/resume");
+    const arm = page.getByRole("slider", { name: /Swing the arm to a sight/ });
+    const surface = page.locator("[data-sextant-surface]");
+    await surface.scrollIntoViewIfNeeded();
+    const last = await arm.inputValue();
+    if (hasTouch) {
+      const y0 = await page.evaluate(() => scrollY);
+      await swipe(page, "[data-sextant-surface]", 0, -160);
+      await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(y0);
+      await expect(arm).toHaveValue(last);
+      await surface.scrollIntoViewIfNeeded();
+      await swipe(page, "[data-sextant-surface]", -150, 0);
+    } else {
+      const box = await surface.boundingBox();
+      if (!box) throw new Error("no sextant");
+      const y = box.y + box.height * 0.85;
+      await page.mouse.move(box.x + box.width * 0.6, y);
+      await page.mouse.down();
+      await page.mouse.move(box.x + box.width * 0.3, y, { steps: 8 });
+      await page.mouse.move(box.x + box.width * 0.05, box.y - 60, {
+        steps: 4,
+      });
+      await page.mouse.up();
+      const after = await arm.inputValue();
+      await page.mouse.move(box.x + box.width * 0.9, y, { steps: 6 });
+      await expect(arm).toHaveValue(after);
+    }
+    await expect(arm).not.toHaveValue(last);
+    expect(
+      await page.evaluate(() => window.getSelection()?.toString() ?? "")
+    ).toBe("");
+  });
+
+  test("motion reduced, both step; on paper the band stays and the sextant goes", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    const instruments: [string, string][] = [
+      ["/lab", ".spectroscope .sp-wire"],
+      ["/resume", ".sextant .sx-arm"],
+    ];
+    for (const [path, moving] of instruments) {
+      await gotoSettled(page, path);
+      const d = await page
+        .locator(moving)
+        .evaluate((el) => getComputedStyle(el).transitionDuration);
+      expect(d.split(",").every((v) => parseFloat(v) === 0)).toBe(true);
+    }
+    await gotoSettled(page, "/lab");
+    await page.emulateMedia({ media: "print" });
+    await expect(page.locator(".spectroscope svg").first()).toBeVisible();
+    await expect(
+      page.getByRole("slider", { name: /Set the wire on a line/ })
+    ).toBeHidden();
+    await gotoSettled(page, "/resume");
+    await expect(page.locator(".sextant")).toBeHidden();
+  });
+});
