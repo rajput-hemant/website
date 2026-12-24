@@ -130,7 +130,8 @@ export function LightDial({
       </div>
       <p className="rl-dial-read">
         <span className="label">Light</span>{" "}
-        <span className="text-ink figures">{reading}</span>
+        {/* A space until the clock is read, so the line keeps its height. */}
+        <span className="text-ink figures">{reading || "\u00a0"}</span>
       </p>
       <button
         type="button"

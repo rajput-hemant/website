@@ -27,7 +27,19 @@ export function ThemeToggle({ className }: { className?: string }) {
         aria-hidden
         className="size-3 rounded-full border border-current bg-[linear-gradient(90deg,currentColor_50%,transparent_50%)]"
       />
-      <span aria-hidden>{dark ? "Daylight" : "Moonlight"}</span>
+      {/*
+       * Both words share one cell, the other kept invisible: the server
+       * cannot know the theme, so the button is as wide as the longer word
+       * either way and nothing beside it moves when the page wakes.
+       */}
+      <span aria-hidden className="inline-grid">
+        <span className={cn("col-start-1 row-start-1", !dark && "invisible")}>
+          Daylight
+        </span>
+        <span className={cn("col-start-1 row-start-1", dark && "invisible")}>
+          Moonlight
+        </span>
+      </span>
     </button>
   );
 }

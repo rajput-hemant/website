@@ -36,7 +36,8 @@ export type IncenseEntry = {
  * laid back and forth through a box of pressed ash, from the first entry
  * to the page's date, with a tag standing at each entry's place. Carry
  * the ember along the trail (press it, drag it, or a finger's sideways
- * draw) or step it from tag to tag with the arrow keys, Home and End: the
+ * draw) or step it from tag to tag with the arrow keys, Page Up and
+ * Down (three tags), Home and End: the
  * trail behind it is ash, and the entry it last burnt past is read under
  * the box. It rests at the present, the whole trail burnt, so the still
  * clock (no script, motion off) reads what is in hand now. Nothing moves
@@ -119,13 +120,16 @@ export function IncenseClock({
             ArrowUp: 1,
             ArrowLeft: -1,
             ArrowDown: -1,
+            // Page Up and Down move three tags, as a slider does a larger step.
+            PageUp: 3,
+            PageDown: -3,
           };
           const d = step[event.key];
           if (d !== undefined) {
             event.preventDefault();
             // From between two tags, a step back lands on the tag behind.
             const behind = state.t > (stops[state.stop] ?? 0) + 1e-6;
-            go(d < 0 && behind ? state.stop : state.stop + d);
+            go(d < 0 && behind ? state.stop + d + 1 : state.stop + d);
           } else if (event.key === "Home" || event.key === "End") {
             event.preventDefault();
             go(event.key === "Home" ? 0 : last);

@@ -128,8 +128,9 @@
     color: var(--color-ground);
   }
 
+  /* 2px, as the instruments use: 1.5px rounds down to one pixel on a 1x screen. */
   :focus-visible {
-    outline: 1.5px solid var(--color-focus);
+    outline: 2px solid var(--color-focus);
     outline-offset: 4px;
   }
 
@@ -1177,7 +1178,7 @@
   }
 
   .rl-dial:has(.rl-dial-input:focus-visible) .rl-dial-face {
-    outline: 1.5px solid var(--color-focus);
+    outline: 2px solid var(--color-focus);
     outline-offset: 4px;
   }
 
@@ -1326,9 +1327,17 @@
     --cols: 2;
     display: flex;
     flex-wrap: wrap;
-    justify-content: center;
     row-gap: clamp(2rem, 1rem + 2vw, 3.5rem);
     counter-reset: bay;
+  }
+
+  /*
+   * Centred only once the run is whole: while the page is still arriving,
+   * a row that is only partly there must not sit centred and then slide
+   * aside as the rest of it comes in.
+   */
+  .rl-veranda-house:has(> [data-veranda-end]) .rl-veranda-run {
+    justify-content: center;
   }
 
   .rl-veranda-run > * {
@@ -1615,6 +1624,23 @@
    */
   .rl-bay-frame {
     perspective: 55rem;
+  }
+
+  /*
+   * The perspective makes the frame its own stacking context, so the
+   * screen's order inside it no longer counts against the open bay's link
+   * cover below. The frame itself rises over that cover and lets presses
+   * through it; only its screen takes them, so a tap on a closed screen
+   * slides it and the strip left of an open one still closes it, while the
+   * rest of an open bay is the link to the work.
+   */
+  .rl-bay-frame {
+    z-index: 2;
+    pointer-events: none;
+  }
+
+  .rl-screen {
+    pointer-events: auto;
   }
 
   .rl-screen {
@@ -2900,6 +2926,56 @@
   }
 }
 
+/*
+ * The ledger and the diary on paper. A role's years stand in the margin on
+ * screen, set vertically; on paper its own label carries them, and a
+ * vertical line would make each role one unbreakable block, every one
+ * pushed to a fresh sheet. The roles run on, a role's facts kept whole
+ * under their labels. The diary sets its year small in a narrow margin, so
+ * each entry reads across the sheet, and the years follow the Log's head.
+ */
+@media print {
+  .rl-ledger-years {
+    display: none;
+  }
+
+  .rl-ledger-entry {
+    display: block;
+    padding-block: 1.75rem;
+  }
+
+  .rl-ledger-entry > div > p:first-child,
+  .rl-ledger-entry h3 {
+    break-after: avoid;
+  }
+
+  .rl-ledger-facts {
+    margin-top: 1rem;
+    break-inside: avoid;
+  }
+
+  #log {
+    margin-top: 2rem;
+  }
+
+  .rl-diary-year {
+    grid-template-columns: 4.5rem minmax(0, 1fr);
+    gap: 0 1.5rem;
+    padding-block: 0.75rem;
+  }
+
+  .rl-diary-numeral {
+    position: static;
+    font-size: 1.75rem;
+  }
+
+  .rl-diary-entry {
+    grid-template-columns: 4rem minmax(0, 1fr) auto;
+    padding-block: 0.4rem;
+    break-inside: avoid;
+  }
+}
+
 @keyframes rl-swing {
   0% {
     rotate: var(--tilt);
@@ -3220,8 +3296,9 @@
     opacity: 0.8;
   }
 
+  /* By moonlight the post, the stone and the thumb lift off the dark card. */
   .rl-clock-post {
-    stroke: var(--color-wood-dark);
+    stroke: light-dark(var(--color-wood-dark), #6b6258);
     stroke-width: 7;
   }
 
@@ -3282,7 +3359,7 @@
   }
 
   .rl-clock-knock {
-    fill: var(--color-stone);
+    fill: light-dark(var(--color-stone), #6b6258);
   }
 
   .rl-clock-basin {
@@ -3351,9 +3428,9 @@
     left: calc(var(--at) * 100%);
     width: 1.25rem;
     height: 1.25rem;
-    border: 2px solid var(--color-raise);
+    border: 2px solid light-dark(var(--color-raise), var(--color-ink));
     border-radius: 45% 55% 50% 50%;
-    background: var(--color-stone);
+    background: light-dark(var(--color-stone), #6b6258);
     box-shadow: 0 1px 3px rgb(0 0 0 / 0.35);
     translate: -50% -50%;
   }
@@ -3517,6 +3594,29 @@
     color: var(--color-accent);
   }
 
+  /*
+   * On a phone the stones lie too close for every name: each is set a size
+   * down just under its own stone, and only the picked stone is named in
+   * full; the rest carry their count, their names still read by a screen
+   * reader and named in full under the plan when picked.
+   */
+  @media (max-width: 40rem) {
+    .rl-plan-name {
+      font-size: 0.6875rem;
+      transform: rotate(calc(var(--turn) * -1))
+        translate(-50%, calc(var(--r) / 2 + 0.4rem));
+    }
+
+    .rl-plan-stone-hit:not([aria-pressed="true"]) .rl-plan-title {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+
   .rl-plan-turn {
     display: inline-flex;
     align-items: center;
@@ -3651,14 +3751,23 @@
     stroke-width: 2;
   }
 
+  /* The year in the small letterspaced label, about 11px as drawn. */
   .rl-post-year {
     font-family: var(--font-sans);
-    font-size: 15px;
+    font-size: 10.5px;
     font-weight: 500;
+    letter-spacing: 0.16em;
+    font-variant-numeric: tabular-nums;
     fill: var(--color-ink);
     stroke: light-dark(#dcc19a, #5a4636);
-    stroke-width: 4px;
+    stroke-width: 3px;
     paint-order: stroke;
+  }
+
+  @media (max-width: 40rem) {
+    .rl-post-year {
+      font-size: 13px;
+    }
   }
 
   .rl-post-cap {
@@ -3780,13 +3889,16 @@
     stroke: var(--color-accent);
   }
 
+  /* The year in the small letterspaced label, about 11px as drawn. */
   .rl-incense-tag text {
     font-family: var(--font-sans);
-    font-size: 17px;
+    font-size: 9px;
     font-weight: 500;
+    letter-spacing: 0.16em;
+    font-variant-numeric: tabular-nums;
     fill: var(--color-ink);
     stroke: light-dark(#cfc9bd, #3a3f44);
-    stroke-width: 4px;
+    stroke-width: 2.5px;
     paint-order: stroke;
   }
 
@@ -3846,8 +3958,8 @@
     }
 
     .rl-incense-art.is-tall .rl-incense-tag text {
-      font-size: 26px;
-      stroke-width: 6px;
+      font-size: 21px;
+      stroke-width: 5px;
     }
   }
 }

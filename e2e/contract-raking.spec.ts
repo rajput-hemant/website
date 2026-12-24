@@ -143,6 +143,81 @@ test.describe("Raking Light: the veranda", () => {
     await expect(first).toHaveAttribute("aria-pressed", "true");
   });
 
+  test("a press on a closed screen slides it and stays on the veranda", async ({
+    page,
+    hasTouch,
+  }) => {
+    await gotoSettled(page, "/projects");
+    const screen = screens(page).nth(1);
+    await screen.scrollIntoViewIfNeeded();
+    const box = await screen.boundingBox();
+    expect(box).not.toBeNull();
+    const x = (box?.x ?? 0) + (box?.width ?? 0) / 2;
+    const y = (box?.y ?? 0) + (box?.height ?? 0) / 2;
+    if (hasTouch) await page.touchscreen.tap(x, y);
+    else await page.mouse.click(x, y);
+    await expect(screen).toHaveAttribute("aria-pressed", "true");
+    // The click that follows a tap must not fall through to the work's link.
+    await page.waitForTimeout(800);
+    await expect(page).toHaveURL(/\/projects$/);
+    await expect(screen).toHaveAttribute("aria-pressed", "true");
+  });
+
+  test("the strip of paper an open screen keeps closes it", async ({
+    page,
+    hasTouch,
+  }) => {
+    await gotoSettled(page, "/projects");
+    const bay = page.locator("li[data-project]").nth(1);
+    const screen = bay.locator("button[data-screen]");
+    await screen.scrollIntoViewIfNeeded();
+    await screen.focus();
+    await screen.press("Enter");
+    await expect(screen).toHaveAttribute("aria-pressed", "true");
+    await page.waitForTimeout(900);
+    // The first point from the frame's right edge that the screen takes.
+    const hit = await bay.locator(".rl-bay-frame").evaluate((frame) => {
+      const r = frame.getBoundingClientRect();
+      const y = r.top + r.height / 2;
+      for (let x = Math.floor(r.right) - 1; x > r.left; x--) {
+        const el = document.elementFromPoint(x, y);
+        if (el?.closest("button[data-screen]")) {
+          return { x: x - 3, y, width: r.right - x };
+        }
+      }
+      return null;
+    });
+    expect(hit).not.toBeNull();
+    // Only a strip stays: a finger's width on touch, a narrow one for a mouse.
+    expect(hit?.width ?? 99).toBeLessThan(hasTouch ? 50 : 14);
+    const x = hit?.x ?? 0;
+    const y = hit?.y ?? 0;
+    if (hasTouch) await page.touchscreen.tap(x, y);
+    else await page.mouse.click(x, y);
+    await expect(screen).toHaveAttribute("aria-pressed", "false");
+    await page.waitForTimeout(800);
+    await expect(page).toHaveURL(/\/projects$/);
+  });
+
+  test("an open bay is the link to its work", async ({ page, hasTouch }) => {
+    await gotoSettled(page, "/projects");
+    const bay = page.locator("li[data-project]").nth(1);
+    const slug = await bay.getAttribute("data-slug");
+    const screen = bay.locator("button[data-screen]");
+    await screen.scrollIntoViewIfNeeded();
+    await screen.focus();
+    await screen.press("Enter");
+    await expect(screen).toHaveAttribute("aria-pressed", "true");
+    await page.waitForTimeout(900);
+    const box = await bay.locator(".rl-bay-frame").boundingBox();
+    expect(box).not.toBeNull();
+    const x = (box?.x ?? 0) + (box?.width ?? 0) * 0.4;
+    const y = (box?.y ?? 0) + (box?.height ?? 0) * 0.6;
+    if (hasTouch) await page.touchscreen.tap(x, y);
+    else await page.mouse.click(x, y);
+    await expect(page).toHaveURL(new RegExp(`/projects/${slug ?? "x"}$`));
+  });
+
   test("open screens stay open for the visit", async ({ page }) => {
     await gotoSettled(page, "/projects");
     await page.getByRole("button", { name: "Open every screen" }).click();
@@ -432,11 +507,14 @@ test.describe("Raking Light: the path and the light", () => {
     await expect(dial).toHaveAttribute("aria-valuetext", /18:00/);
     await page.keyboard.press("Home");
     await expect(dial).toHaveAttribute("aria-valuetext", /06:00/);
-    await expect(
-      page
-        .locator("html")
-        .evaluate((el) => el.style.getPropertyValue("--rl-day"))
-    ).resolves.not.toBe("");
+    // The sun's sync is a deferred layer: it may land a moment later.
+    await expect
+      .poll(() =>
+        page
+          .locator("html")
+          .evaluate((el) => el.style.getPropertyValue("--rl-day"))
+      )
+      .not.toBe("");
     await page.getByRole("button", { name: "Your own hour" }).click();
     await expect(
       page.getByRole("button", { name: "Your own hour" })

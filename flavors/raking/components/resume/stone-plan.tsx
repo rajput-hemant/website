@@ -246,7 +246,7 @@ export function StonePlan({
                   onClick={() => pick(i)}
                 >
                   <span className="rl-plan-name">
-                    {s.title}
+                    <span className="rl-plan-title">{s.title}</span>
                     <span className="figures"> {s.items.length}</span>
                   </span>
                 </button>

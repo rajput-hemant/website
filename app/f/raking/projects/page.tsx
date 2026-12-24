@@ -68,6 +68,7 @@ export default async function ProjectsPage() {
       ) : (
         <Veranda
           labelledBy="veranda-heading"
+          screens={count}
           aside={<LightDial id="veranda-light" className="rl-veranda-dial" />}
           className="mt-[clamp(2.5rem,1rem+4vw,4.5rem)]"
         >

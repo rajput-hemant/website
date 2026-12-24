@@ -51,16 +51,22 @@ export function Veranda({
   className,
   labelledBy,
   aside,
+  screens: initial = 0,
 }: {
   children: React.ReactNode;
   className?: string;
   labelledBy?: string;
   /** Set at the end of the tools row (the light dial). */
   aside?: React.ReactNode;
+  /**
+   * How many screens the server drew: the count reads right in the first
+   * paint, so its line does not appear late and push the dial down.
+   */
+  screens?: number;
 }) {
   const ref = React.useRef<HTMLDivElement>(null);
   const [openCount, setOpenCount] = React.useState(0);
-  const [total, setTotal] = React.useState(0);
+  const [total, setTotal] = React.useState(initial);
 
   const screens = React.useCallback(
     () => [...(ref.current?.querySelectorAll<HTMLButtonElement>(SCREEN) ?? [])],
@@ -122,15 +128,21 @@ export function Veranda({
     let dragging = false;
     let swallow = false;
     let touch = false;
-    /** A finger's tap, toggled at once: the click a browser may send after it is not toggled again. */
-    let tapped: HTMLButtonElement | null = null;
+    /**
+     * The bay a finger's tap just toggled, at once on its release: the one
+     * click a browser may send after that tap is not taken again, wherever
+     * in the bay it lands (the paper may already have slid from under it).
+     */
+    let tapped: HTMLElement | null = null;
     let tappedAt = 0;
 
     const down = (e: PointerEvent) => {
       // A touch drag ends with no click, so a flag left from one must never
       // eat the next press: every press starts with nothing to swallow.
       swallow = false;
-      if (e.pointerType !== "touch") tapped = null;
+      // A new press is a new gesture: the click of a tap before it has come
+      // and gone, so nothing of that tap is left to swallow.
+      tapped = null;
       const hit = screenOf(e.target);
       if (!hit || e.button !== 0 || pointerId !== -1) return;
       screen = hit;
@@ -184,7 +196,7 @@ export function Veranda({
         // click it would send (right after a drag, say), and a tap must
         // never be lost.
         if (touch && e.type === "pointerup") {
-          tapped = hit;
+          tapped = bayOf(hit);
           tappedAt = performance.now();
           setOpen(hit, !bayOf(hit)?.hasAttribute("data-open"));
         }
@@ -201,15 +213,23 @@ export function Veranda({
       if (screenOf(e.target)) e.preventDefault();
     };
     const click = (e: MouseEvent) => {
+      // Only the click that follows a finger's toggle, and only in its own
+      // bay: the project's link there still opens the work on any other.
+      if (
+        tapped &&
+        e.target instanceof Node &&
+        tapped.contains(e.target) &&
+        performance.now() - tappedAt < 1000
+      ) {
+        tapped = null;
+        e.preventDefault();
+        return;
+      }
+      tapped = null;
       const hit = screenOf(e.target);
       if (!hit) return;
       if (swallow) {
         swallow = false;
-        e.preventDefault();
-        return;
-      }
-      if (tapped === hit && performance.now() - tappedAt < 1000) {
-        tapped = null;
         e.preventDefault();
         return;
       }
@@ -290,6 +310,8 @@ export function Veranda({
         {aside}
       </div>
       {children}
+      {/* Past the last bay: the run is whole, so its short row may centre. */}
+      <span hidden data-veranda-end="" />
     </div>
   );
 }

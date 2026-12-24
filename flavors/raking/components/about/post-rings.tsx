@@ -17,10 +17,11 @@ import { cn } from "@/flavors/raking/lib/utils";
  * The alcove post, cut across: one growth ring per year of the record,
  * from the pith (the first year the training or the work names) to the
  * bark (this year). Press a ring, or draw a finger sideways across the
- * grain, or use the arrow keys, Home and End, and the ring is traced in
- * the accent and read beside the post: what began or ended that year, or
- * what ran through it. It rests on this year, so the still post (no
- * script, motion off) reads the present. Nothing moves at rest.
+ * grain, or use the arrow keys, Page Up and Down (five rings), Home and
+ * End, and the ring is traced in the accent and read beside the post:
+ * what began or ended that year, or what ran through it. It rests on this
+ * year, so the still post (no script, motion off) reads the present.
+ * Nothing moves at rest.
  */
 export function PostRings({
   rings,
@@ -78,6 +79,9 @@ export function PostRings({
             ArrowUp: 1,
             ArrowLeft: -1,
             ArrowDown: -1,
+            // Page Up and Down move five rings, as a slider does a larger step.
+            PageUp: 5,
+            PageDown: -5,
           };
           const d = step[event.key];
           if (d !== undefined) {
