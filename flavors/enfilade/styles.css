@@ -1231,3 +1231,476 @@
     display: none !important;
   }
 }
+
+/*
+ * Resume: the picture rail. The selected works hang by their cords from
+ * one rail; a frame's width is its stack, its picture's height the work's
+ * height digit. Frames sit at their places by a transform measured in the
+ * wall's own width (container units), so a rehang slides on the
+ * compositor and settles; the spot swings to the picked frame the same way.
+ */
+@layer components {
+  .rail-wall {
+    position: relative;
+    container-type: inline-size;
+    height: clamp(15rem, 9rem + 14vw, 28rem);
+    margin-top: 2rem;
+    overflow: hidden;
+    background:
+      linear-gradient(
+        to bottom,
+        transparent 0 calc(100% - 1.5rem),
+        var(--color-scene-wall-shade)
+      ),
+      var(--color-scene-wall);
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .rail-bar {
+    position: absolute;
+    inset: 1rem 0 auto;
+    height: 4px;
+    background: var(--color-scene-frame);
+    box-shadow: 0 2px 3px rgb(0 0 0 / 0.25);
+  }
+
+  .rail-spot {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 40cqw;
+    height: 100%;
+    pointer-events: none;
+    background: radial-gradient(
+      50% 70% at 50% 55%,
+      color-mix(in srgb, var(--color-scene-spot) 85%, transparent),
+      transparent 70%
+    );
+    mix-blend-mode: soft-light;
+    translate: calc(var(--spot-x) * 1cqw - 20cqw) 0;
+    transition: translate 520ms var(--ease-out);
+  }
+
+  :where([data-theme="dark"]) .rail-spot {
+    mix-blend-mode: screen;
+    opacity: 0.35;
+  }
+
+  .rail-frames {
+    position: absolute;
+    inset: 0;
+  }
+
+  .rail-slot {
+    --drag: 0px;
+    position: absolute;
+    top: 1rem;
+    left: 0;
+    width: calc(var(--width) * 1cqw);
+    translate: calc(var(--left) * 1cqw + var(--drag)) 0;
+    transition: translate 480ms var(--ease-out);
+  }
+
+  .rail-slot[data-dragging] {
+    z-index: 1;
+    transition: none;
+  }
+
+  .rail-cord {
+    display: block;
+    width: 100%;
+    height: clamp(1.5rem, 1rem + 2cqw, 3rem);
+    overflow: visible;
+  }
+
+  .rail-cord path {
+    fill: none;
+    stroke: var(--color-faint);
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .rail-frame {
+    display: block;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: grab;
+    touch-action: pan-y;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .rail-slot[data-dragging] .rail-frame {
+    cursor: grabbing;
+  }
+
+  .rail-frame:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 4px;
+  }
+
+  .rail-mat {
+    display: block;
+    padding: clamp(0.3rem, 0.1rem + 0.8cqw, 0.75rem);
+    background: var(--color-raise);
+    box-shadow:
+      0 0 0 1px var(--color-line-strong),
+      0 0 0 5px var(--color-scene-frame),
+      0 0 0 6px
+        color-mix(in srgb, var(--color-scene-frame) 60%, var(--color-ink)),
+      0 24px 30px -22px rgb(20 16 10 / 0.6);
+    margin: 6px;
+    transition: box-shadow var(--duration-ui) var(--ease-out);
+  }
+
+  .rail-slot[data-sel] .rail-mat {
+    box-shadow:
+      0 0 0 1px var(--color-line-strong),
+      0 0 0 5px var(--color-scene-frame),
+      0 0 0 6px
+        color-mix(in srgb, var(--color-scene-frame) 60%, var(--color-ink)),
+      0 30px 40px -20px rgb(20 16 10 / 0.7),
+      0 0 0 12px color-mix(in srgb, var(--color-scene-spot) 30%, transparent);
+  }
+
+  .rail-picture {
+    display: grid;
+    align-content: space-between;
+    height: calc(clamp(4.5rem, 2rem + 11cqw, 13rem) * var(--h) / 9);
+    min-height: 2.75rem;
+    padding: clamp(0.25rem, 0.1rem + 0.6cqw, 0.6rem);
+    overflow: hidden;
+    color: var(--color-ink);
+    text-align: left;
+  }
+
+  .rail-frame.is-bronze .rail-picture {
+    background: color-mix(
+      in srgb,
+      var(--color-scene-bronze) 45%,
+      var(--color-raise)
+    );
+  }
+
+  .rail-frame.is-plaster .rail-picture {
+    background: var(--color-scene-plaster);
+    color: #18191a;
+  }
+
+  .rail-frame.is-frame .rail-picture {
+    background: color-mix(
+      in srgb,
+      var(--color-scene-frame) 30%,
+      var(--color-raise)
+    );
+  }
+
+  .rail-frame.is-basalt .rail-picture {
+    background: color-mix(
+      in srgb,
+      var(--color-scene-basalt) 55%,
+      var(--color-raise)
+    );
+  }
+
+  .rail-no {
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: clamp(0.75rem, 0.5rem + 1cqw, 1.25rem);
+    line-height: 1;
+  }
+
+  .rail-name {
+    font-family: var(--font-display);
+    font-size: clamp(0.625rem, 0.3rem + 1.3cqw, 1.5rem);
+    line-height: 1.05;
+    overflow-wrap: break-word;
+  }
+
+  .rail-hang {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding: 0 0.9rem;
+    border: 1px solid var(--color-line-strong);
+    font-size: var(--text-sm);
+    color: var(--color-ink);
+    transition:
+      border-color var(--duration-ui) var(--ease-out),
+      background-color var(--duration-ui) var(--ease-out);
+  }
+
+  .rail-hang[aria-pressed="true"] {
+    border-color: var(--color-patina);
+    background: color-mix(in srgb, var(--color-patina) 12%, transparent);
+  }
+
+  .rail-hang:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+
+  .rail-foot {
+    display: grid;
+    gap: 1rem 2rem;
+    min-height: 13rem;
+    padding-top: 1.25rem;
+  }
+
+  @media (min-width: 48rem) {
+    .rail-foot {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+  }
+}
+
+[data-motion="off"] .rail-slot,
+[data-motion="off"] .rail-spot {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rail-slot,
+  .rail-spot {
+    transition: none;
+  }
+}
+
+/*
+ * Lab: the conservator's light table. One sheet on lit glass; each light
+ * is a layer that fades in over the others (opacity and filter only), so
+ * a change of light settles and the table is still at rest.
+ */
+@layer components {
+  .table-bench {
+    display: grid;
+    gap: 2rem 3rem;
+  }
+
+  @media (min-width: 64rem) {
+    .table-bench {
+      grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+      align-items: center;
+    }
+  }
+
+  .table-glass {
+    position: relative;
+    padding: clamp(1.25rem, 0.75rem + 3vw, 3.5rem);
+    border: 1px solid var(--color-line-strong);
+    background: var(--color-sunk);
+    box-shadow: inset 0 0 0 10px var(--color-scene-wall-shade);
+    transition:
+      background-color 480ms var(--ease-out),
+      box-shadow 480ms var(--ease-out);
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  [data-light="transmitted"] .table-glass {
+    background: #fbf8f1;
+    box-shadow:
+      inset 0 0 0 10px var(--color-scene-wall-shade),
+      inset 0 0 60px 10px #fff;
+  }
+
+  [data-light="ultraviolet"] .table-glass {
+    background: #17122a;
+  }
+
+  .table-sheet {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    box-shadow: 0 18px 30px -18px rgb(20 16 10 / 0.6);
+    rotate: -1.2deg;
+  }
+
+  .table-poster {
+    position: absolute;
+    inset: 0;
+    transition:
+      filter 480ms var(--ease-out),
+      opacity 480ms var(--ease-out);
+  }
+
+  [data-light="raking"] .table-poster {
+    filter: grayscale(1) contrast(1.7) brightness(0.92);
+  }
+
+  [data-light="transmitted"] .table-poster {
+    filter: grayscale(1) contrast(0.8);
+    opacity: 0.32;
+  }
+
+  [data-light="ultraviolet"] .table-poster {
+    filter: grayscale(1) brightness(0.35) sepia(1) hue-rotate(205deg)
+      saturate(2.4);
+  }
+
+  /* The raking lamp: low from the left, the far side in shadow, the grain of the sheet picked out. */
+  .table-rake {
+    position: absolute;
+    inset: 0;
+    background:
+      repeating-linear-gradient(
+        90deg,
+        rgb(0 0 0 / 0.07) 0 1px,
+        transparent 1px 4px
+      ),
+      linear-gradient(
+        to right,
+        rgb(255 250 235 / 0) 0%,
+        rgb(60 45 28 / 0.25) 55%,
+        rgb(30 22 14 / 0.6) 100%
+      );
+    mix-blend-mode: multiply;
+    opacity: 0;
+    transition: opacity 480ms var(--ease-out);
+  }
+
+  [data-light="raking"] .table-poster > * > span:first-child {
+    filter: drop-shadow(0.35rem 0.12rem 0.1rem rgb(0 0 0 / 0.45));
+  }
+
+  [data-light="raking"] .table-rake {
+    opacity: 1;
+  }
+
+  /* Seen through the sheet: what the study depicts, as if on its back. */
+  .table-verso {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding: 8%;
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: clamp(1rem, 0.6rem + 1.4vw, 1.75rem);
+    line-height: 1.25;
+    text-align: center;
+    color: #2a2620;
+    opacity: 0;
+    transition: opacity 480ms var(--ease-out);
+  }
+
+  [data-light="transmitted"] .table-verso {
+    opacity: 1;
+  }
+
+  .table-stamps {
+    position: absolute;
+    inset: auto 6% 8% auto;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.75rem;
+    max-width: 80%;
+    opacity: 0;
+    transition: opacity 480ms var(--ease-out);
+  }
+
+  .table-stamps li {
+    padding: 0.35rem 0.75rem;
+    border: 2px solid #c9ff6b;
+    border-radius: 0.25rem;
+    font-size: clamp(0.75rem, 0.6rem + 0.5vw, 1rem);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #c9ff6b;
+    text-shadow: 0 0 8px rgb(201 255 107 / 0.8);
+    box-shadow: 0 0 12px rgb(201 255 107 / 0.45);
+  }
+
+  [data-light="ultraviolet"] .table-stamps {
+    opacity: 1;
+  }
+
+  .table-tag {
+    position: absolute;
+    right: clamp(1.25rem, 0.75rem + 3vw, 3.5rem);
+    bottom: 0.35rem;
+    font-size: var(--text-xs, 0.75rem);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--color-faint);
+  }
+
+  [data-light="ultraviolet"] .table-tag {
+    color: #b7a8e6;
+  }
+
+  [data-light="transmitted"] .table-tag {
+    color: #5e5c56;
+  }
+
+  .table-side {
+    display: grid;
+    gap: 2rem;
+  }
+
+  .table-lamps {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  .table-lamp {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 3rem;
+    padding: 0 1rem;
+    border: 1px solid var(--color-line-strong);
+    text-align: left;
+    transition:
+      border-color var(--duration-ui) var(--ease-out),
+      background-color var(--duration-ui) var(--ease-out);
+  }
+
+  .table-lamp[aria-checked="true"] {
+    border-color: var(--color-patina);
+    background: color-mix(in srgb, var(--color-patina) 12%, transparent);
+  }
+
+  .table-lamp:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  .table-lamp-key {
+    display: grid;
+    place-items: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    border: 1px solid var(--color-line-strong);
+    font-size: 0.75rem;
+    color: var(--color-soft);
+  }
+
+  .table-note {
+    min-height: 11rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--color-line-strong);
+  }
+}
+
+[data-motion="off"] .table-glass,
+[data-motion="off"] .table-poster,
+[data-motion="off"] .table-rake,
+[data-motion="off"] .table-verso,
+[data-motion="off"] .table-stamps {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .table-glass,
+  .table-poster,
+  .table-rake,
+  .table-verso,
+  .table-stamps {
+    transition: none;
+  }
+}

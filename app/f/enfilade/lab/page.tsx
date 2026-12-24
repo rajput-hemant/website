@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { posters } from "@/flavors/enfilade/components/lab/experiments";
+import { LightTable } from "@/flavors/enfilade/components/lab/light-table";
 import { Page } from "@/flavors/enfilade/components/site/page";
 import { capital, pad2, spell } from "@/flavors/enfilade/lib/gallery";
 import { cn } from "@/flavors/enfilade/lib/utils";
@@ -113,6 +114,22 @@ export default function LabPage() {
           ))}
         </ul>
       </section>
+
+      <LightTable
+        studies={labExperiments.map((experiment) => {
+          const Poster = posters[experiment.slug];
+          return {
+            slug: experiment.slug,
+            title: experiment.title,
+            year: experiment.year,
+            tags: experiment.tags,
+            status: labStatusLabels[experiment.status],
+            label: experiment.label,
+            hint: experiment.hint,
+            poster: <Poster />,
+          };
+        })}
+      />
     </Page>
   );
 }

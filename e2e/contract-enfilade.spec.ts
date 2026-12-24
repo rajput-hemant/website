@@ -352,4 +352,116 @@ test.describe("enfilade showcase", () => {
       page.getByRole("heading", { level: 1, name: "Infinitunes" })
     ).toBeVisible();
   });
+
+  test("the resume's picture rail rehangs by drag, keys and buttons", async ({
+    page,
+    isMobile,
+  }) => {
+    await gotoSettled(page, "/resume");
+    const frames = page.getByRole("toolbar", { name: "Frames on the rail" });
+    const names = () =>
+      frames
+        .getByRole("button")
+        .evaluateAll((all) =>
+          all.map((b) => (b.getAttribute("aria-label") ?? "").split(",")[0])
+        );
+    const before = await names();
+    expect(before.length).toBeGreaterThan(1);
+    const label = page.locator(".rail-label");
+    const second = frames.getByRole("button").nth(1);
+    if (isMobile) await second.tap();
+    else await second.click();
+    await expect(second).toHaveAttribute("aria-pressed", "true");
+    await expect(label).toContainText(before[1] ?? "");
+    await page.getByRole("button", { name: "Move right" }).click();
+    expect((await names())[2]).toBe(before[1]);
+    await page.getByRole("button", { name: "As on the sheet" }).click();
+    expect(await names()).toEqual(before);
+
+    // A sideways drag carries the first frame to the far end.
+    const first = frames.getByRole("button").first();
+    const box = await first.boundingBox();
+    const wall = await page.locator(".rail-wall").boundingBox();
+    if (box && wall && !isMobile) {
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(wall.x + wall.width - 4, box.y + box.height / 2, {
+        steps: 12,
+      });
+      await page.mouse.up();
+      await expect.poll(async () => (await names()).at(-1)).toBe(before[0]);
+      await expect(page).toHaveURL(/\/resume$/);
+      // The keys: Alt and an arrow moves the picked frame back one place.
+      await page.keyboard.press("Alt+ArrowLeft");
+      await expect.poll(async () => (await names()).at(-2)).toBe(before[0]);
+    }
+    await page.waitForTimeout(800);
+    const frames0 = await page.evaluate(
+      () =>
+        new Promise<number>((resolve) => {
+          let n = 0;
+          const raf = window.requestAnimationFrame.bind(window);
+          window.requestAnimationFrame = (cb) => {
+            n++;
+            return raf(cb);
+          };
+          setTimeout(() => resolve(n), 1000);
+        })
+    );
+    expect(frames0).toBe(0);
+  });
+
+  test("the resume prints on one A4 sheet without the rail, nothing under 8pt", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "print does not depend on the device");
+    await gotoSettled(page, "/resume");
+    await page.emulateMedia({ media: "print" });
+    await expect(page.locator(".rail")).toBeHidden();
+    const pdf = await page.pdf({ preferCSSPageSize: true });
+    const pages = pdf.toString("latin1").match(/\/Type\s*\/Page[^s]/g) ?? [];
+    expect(pages).toHaveLength(1);
+    const min = await page.locator("main").evaluate((main) => {
+      const sizes: number[] = [];
+      const walker = document.createTreeWalker(main, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        const el = node.parentElement;
+        if (!el || !node.textContent?.trim()) continue;
+        if (el.getClientRects().length === 0) continue;
+        sizes.push(parseFloat(getComputedStyle(el).fontSize));
+      }
+      return Math.min(...sizes);
+    });
+    expect(min).toBeGreaterThanOrEqual(10.66);
+  });
+
+  test("the lab's light table reads the study under four lights", async ({
+    page,
+    isMobile,
+  }) => {
+    await gotoSettled(page, "/lab");
+    const lamps = page.getByRole("radiogroup", { name: "Light on the table" });
+    await expect(lamps.getByRole("radio")).toHaveCount(4);
+    const note = page.locator(".table-note [aria-live]");
+    await expect(note).toContainText("as it hangs");
+    const uv = lamps.getByRole("radio", { name: /Ultraviolet/ });
+    if (isMobile) await uv.tap();
+    else await uv.click();
+    await expect(uv).toHaveAttribute("aria-checked", "true");
+    await expect(note).toContainText("fluoresce");
+    await expect(page.locator(".table-bench")).toHaveAttribute(
+      "data-light",
+      "ultraviolet"
+    );
+    if (!isMobile) {
+      await page.keyboard.press("2");
+      await expect(lamps.getByRole("radio", { name: /Raking/ })).toBeFocused();
+      await expect(note).toContainText("how it is handled");
+      await page.keyboard.press("ArrowRight");
+      await expect(note).toContainText("what it shows");
+    }
+    await page.emulateMedia({ media: "print" });
+    await expect(page.locator(".table-bench")).toBeHidden();
+  });
 });
