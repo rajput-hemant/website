@@ -689,3 +689,205 @@ test.describe("kiln: the spy hole and the glaze chart", () => {
     expect(pages).toHaveLength(1);
   });
 });
+
+test.describe("kiln: the glaze buckets and the ware cart", () => {
+  test.beforeEach(({}, testInfo) => {
+    test.skip(editionFromTestInfo(testInfo) !== "kiln", "kiln only");
+  });
+
+  /** Frame callbacks asked for over `ms`, once whatever was moving has settled. */
+  const framesAtRest = async (page: Page, ms = 1500) => {
+    await page.waitForTimeout(1200);
+    return page.evaluate(
+      (wait) =>
+        new Promise<number>((resolve) => {
+          let n = 0;
+          const original = window.requestAnimationFrame.bind(window);
+          window.requestAnimationFrame = (cb) => {
+            n++;
+            return original(cb);
+          };
+          setTimeout(() => {
+            window.requestAnimationFrame = original;
+            resolve(n);
+          }, wait);
+        }),
+      ms
+    );
+  };
+
+  const bench = (page: Page) =>
+    page.getByRole("group", { name: "Dip the board in a glaze" });
+
+  test("a bucket dips the board, the arrows walk the bench, and a wash clears it", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/lab");
+    const radios = bench(page).getByRole("radio");
+    const n = await radios.count();
+    expect(n).toBeGreaterThan(0);
+    await expect(page.locator(".bucket-reading")).toContainText(
+      "The board is bare"
+    );
+    // A hand presses the bucket itself; its radio is visually hidden.
+    await page.locator("label.bucket").first().click();
+    await expect(radios.first()).toBeChecked();
+    const tag = await radios.first().getAttribute("value");
+    await expect(page.locator(".bucket-reading")).toContainText(tag ?? "");
+    await expect(page.locator(".bucket-reading")).toContainText("Dipped");
+    await expect(
+      page.locator('[data-lab-tile][data-dip="in"]')
+    ).not.toHaveCount(0);
+    expect(await shift(page)).toBeLessThanOrEqual(0.001);
+    // One stop: the arrows, Home and End move along it.
+    await radios.first().focus();
+    await page.keyboard.press("End");
+    await expect(radios.nth(n - 1)).toBeChecked();
+    await expect(radios.nth(n - 1)).toBeFocused();
+    await page.keyboard.press("Home");
+    await expect(radios.first()).toBeChecked();
+    if (n > 1) {
+      await page.keyboard.press("ArrowRight");
+      await expect(radios.nth(1)).toBeChecked();
+    }
+    await page.getByRole("button", { name: "Wash the board" }).click();
+    await expect(page.locator("[data-lab-tile][data-dip]")).toHaveCount(0);
+    await expect(page.locator(".bucket-reading")).toContainText(
+      "The board is bare"
+    );
+    expect(await framesAtRest(page)).toBe(0);
+  });
+
+  test("a mouse carries the tongs, and a release off the page settles them", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "Mouse only");
+    await gotoSettled(page, "/lab");
+    const radios = bench(page).getByRole("radio");
+    const n = await radios.count();
+    test.skip(n < 2, "one bucket only");
+    const tongs = page.locator("[data-tongs]");
+    await tongs.scrollIntoViewIfNeeded();
+    const box = await tongs.boundingBox();
+    const row = await page.locator(".bucket-bay").boundingBox();
+    if (!box || !row) throw new Error("no tongs");
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + row.width / n, y + 2, { steps: 6 });
+    // Let go above the window: the tongs settle on the second bucket.
+    await page.mouse.move(x + row.width / n, 1, { steps: 3 });
+    await page.mouse.up();
+    await expect(radios.nth(1)).toBeChecked();
+    // Nothing follows the pointer afterwards.
+    await page.mouse.move(x + (row.width / n) * 2, y, { steps: 4 });
+    await expect(radios.nth(1)).toBeChecked();
+    expect(await page.evaluate(() => getSelection()?.toString() ?? "")).toBe(
+      ""
+    );
+  });
+
+  test("an upright swipe on the tongs scrolls; a sideways one carries them", async ({
+    page,
+  }, testInfo) => {
+    test.skip(!testInfo.project.name.startsWith("mobile"), "Touch only");
+    await gotoSettled(page, "/lab");
+    const radios = bench(page).getByRole("radio");
+    const n = await radios.count();
+    const tongs = page.locator("[data-tongs]");
+    await tongs.scrollIntoViewIfNeeded();
+    const box = await tongs.boundingBox();
+    const row = await page.locator(".bucket-bay").boundingBox();
+    if (!box || !row) throw new Error("no tongs");
+    const cdp = await page.context().newCDPSession(page);
+    const touch = (
+      type: "touchStart" | "touchMove" | "touchEnd",
+      points: { x: number; y: number }[]
+    ) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: points });
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height / 2;
+    const scrolled = await page.evaluate(() => scrollY);
+    await touch("touchStart", [{ x, y }]);
+    for (let i = 1; i <= 8; i++)
+      await touch("touchMove", [{ x: x + 1, y: y - i * 14 }]);
+    await touch("touchEnd", []);
+    await page.waitForTimeout(400);
+    expect(await page.evaluate(() => scrollY)).toBeGreaterThan(scrolled);
+    await expect(bench(page).locator("input:checked")).toHaveCount(0);
+
+    test.skip(n < 2, "one bucket only");
+    await tongs.scrollIntoViewIfNeeded();
+    const again = await tongs.boundingBox();
+    if (!again) throw new Error("no tongs");
+    const x0 = again.x + again.width / 2;
+    const y0 = again.y + again.height / 2;
+    const step = row.width / n / 6;
+    await touch("touchStart", [{ x: x0, y: y0 }]);
+    for (let i = 1; i <= 6; i++)
+      await touch("touchMove", [{ x: x0 + i * step, y: y0 + 1 }]);
+    await touch("touchEnd", []);
+    await expect(radios.nth(1)).toBeChecked();
+  });
+
+  test("with motion off the glaze is there at once, and the bench never prints", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "one check is enough");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await gotoSettled(page, "/lab");
+    await page.locator("label.bucket").first().click();
+    const dip = page.locator('[data-dip="in"] .tile-dip').first();
+    expect(
+      await dip.evaluate((el) => getComputedStyle(el).transitionDuration)
+    ).toBe("0s");
+    expect(await dip.evaluate((el) => getComputedStyle(el).scale)).toBe("1");
+    await page.emulateMedia({ media: "print", reducedMotion: "reduce" });
+    await expect(page.locator("section.buckets")).toBeHidden();
+    await expect(dip).toBeHidden();
+  });
+
+  test("the ware cart: the visitor's pot rises as the entry is written", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/ask");
+    const cart = page.getByRole("group", {
+      name: "Pick a pot to read its entry",
+    });
+    const yours = cart.getByRole("radio", { name: /^Yours/ });
+    await expect(yours).toBeChecked();
+    const reading = page.locator(".cart-reading");
+    await expect(reading).toContainText("Nothing written yet");
+    const rise = () =>
+      page.locator(".cart-rise").evaluate((el) => Number(el.getAttribute("y")));
+    const before = await rise();
+    // Write in the book: the composer opens on a press.
+    await page.getByPlaceholder("Write your entry…").click();
+    const field = page.locator("#start textarea");
+    await field.fill("How do you choose a glaze for a piece?");
+    await expect(reading).toContainText("38 characters: it stands");
+    expect(await rise()).toBeLessThan(before);
+    // The form is untouched: the entry is still in it.
+    await expect(field).toHaveValue("How do you choose a glaze for a piece?");
+    // An empty leaf says so; a full one counts its pots.
+    const pots = await cart.getByRole("radio").count();
+    if (pots === 1) {
+      await expect(page.locator(".cart-empty")).toContainText(
+        "The first entry could be yours"
+      );
+    } else {
+      await yours.focus();
+      await page.keyboard.press("End");
+      await expect(cart.getByRole("radio").last()).toBeChecked();
+      await expect(reading).toContainText("Read the entry");
+      await page.keyboard.press("Home");
+      await expect(yours).toBeChecked();
+    }
+    expect(await shift(page)).toBeLessThanOrEqual(0.001);
+    expect(await framesAtRest(page)).toBe(0);
+    await page.emulateMedia({ media: "print" });
+    await expect(page.locator("section.cart")).toBeHidden();
+  });
+});

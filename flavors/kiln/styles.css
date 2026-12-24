@@ -1784,6 +1784,619 @@
   }
 }
 
+/* Ask's ware cart: the leaf's entries as pots, the visitor's on the wheel. */
+@layer components {
+  .cart {
+    --row: 6.75rem;
+    --plank: light-dark(#7a5a3c, #4d3b2b);
+    display: grid;
+    gap: 1.5rem 3rem;
+    margin-top: 2.5rem;
+    padding: 1.25rem 1rem;
+    border-radius: 0.35rem;
+    background: var(--color-shelf);
+    box-shadow: inset 0 0 0 1px var(--color-line);
+  }
+
+  @media (width >= 64rem) {
+    .cart {
+      grid-template-columns: minmax(0, 1fr) 22rem;
+      align-items: start;
+      padding: 1.5rem 2.5rem;
+    }
+  }
+
+  /* The wheel, then the cart: shelves of planks between two posts. */
+  .cart-shelf {
+    position: relative;
+    display: grid;
+    align-items: end;
+    gap: 0.75rem 1rem;
+    min-width: 0;
+    margin: 1rem 0 0;
+    padding: 0 0 0.9rem;
+    border: 0;
+  }
+
+  @media (width >= 40rem) {
+    .cart-shelf {
+      grid-template-columns: 6.5rem minmax(0, 1fr);
+    }
+  }
+
+  .cart-frame {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    min-height: var(--row);
+    padding: 0 0.4rem;
+    border: 0.45rem solid var(--plank);
+    border-bottom: 0;
+    border-radius: 0.2rem 0.2rem 0 0;
+    background: repeating-linear-gradient(
+      to bottom,
+      transparent 0 calc(var(--row) - 1.15rem),
+      var(--plank) calc(var(--row) - 1.15rem) var(--row)
+    );
+  }
+
+  /* The cart's castors, under its two posts. */
+  .cart-frame::before,
+  .cart-frame::after {
+    content: "";
+    position: absolute;
+    bottom: -0.85rem;
+    width: 0.85rem;
+    height: 0.85rem;
+    border-radius: 50%;
+    background: radial-gradient(
+      circle,
+      light-dark(#c9c2b8, #8a837a) 0 28%,
+      light-dark(#3a332c, #15120f) 32%
+    );
+  }
+
+  .cart-frame::before {
+    left: -0.65rem;
+  }
+
+  .cart-frame::after {
+    right: -0.65rem;
+  }
+
+  .cart-pot {
+    position: relative;
+    display: grid;
+    align-content: end;
+    justify-items: center;
+    width: 3.75rem;
+    height: var(--row);
+    padding-bottom: 1.15rem;
+    cursor: pointer;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .cart-pot.is-yours {
+    width: 6.5rem;
+    height: auto;
+    padding-bottom: 1.4rem;
+  }
+
+  .cart-pot:has(:focus-visible) {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+    border-radius: 0.25rem;
+  }
+
+  .cart-drawing {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+
+  .cart-pot:has(:checked) .cart-drawing {
+    translate: 0 -0.35rem;
+  }
+
+  /* The number chalked on the plank's face under each pot. */
+  .cart-no {
+    position: absolute;
+    bottom: 0.1rem;
+    font-size: 0.75rem;
+    line-height: 1;
+    letter-spacing: 0.04em;
+    color: #f6efe6;
+  }
+
+  .cart-pot.is-yours .cart-no {
+    bottom: 0;
+    color: var(--color-soft);
+  }
+
+  .cart-pot:has(:checked) .cart-no {
+    text-decoration: underline 1.5px currentcolor;
+    text-underline-offset: 0.2em;
+  }
+
+  .cart-pot.is-yours:has(:checked) .cart-no {
+    color: var(--color-ink);
+    text-decoration-color: var(--color-accent);
+  }
+
+  .cart-empty {
+    display: grid;
+    align-items: center;
+    width: 100%;
+    height: calc(var(--row) - 1.15rem);
+    padding-inline: 0.75rem;
+    font-size: 1.125rem;
+    color: var(--color-soft);
+  }
+
+  .cart-shadow {
+    fill: rgb(40 26 12 / 0.25);
+  }
+
+  .cart-body {
+    stroke: rgb(60 38 18 / 0.35);
+    stroke-width: 0.8;
+  }
+
+  /* Bisque: the pale, dry first firing. */
+  .is-bisque .cart-body {
+    fill: #e2c6a8;
+  }
+
+  .stop-thin {
+    stop-color: var(--g-thin);
+  }
+
+  .stop-base {
+    stop-color: var(--g-base);
+  }
+
+  .stop-pool {
+    stop-color: var(--g-pool);
+  }
+
+  .stop-clay {
+    stop-color: #b99a7b;
+  }
+
+  .cart-shade {
+    pointer-events: none;
+  }
+
+  .cart-mouth {
+    fill: rgb(40 26 12 / 0.55);
+  }
+
+  /* The wheel, its splash pan and the visitor's wet clay. */
+  .cart-pan {
+    fill: light-dark(#6f6a63, #4c4843);
+  }
+
+  .cart-wheel {
+    fill: light-dark(#a39f98, #85817b);
+  }
+
+  .cart-lump {
+    fill: #8f857a;
+    opacity: var(--lump);
+  }
+
+  .cart-wall {
+    opacity: var(--wall);
+  }
+
+  .cart-wet {
+    fill: #8f857a;
+    stroke: rgb(40 30 20 / 0.35);
+    stroke-width: 0.8;
+  }
+
+  .cart-reading {
+    min-height: 15rem;
+  }
+}
+
+@layer components {
+  [data-motion="on"] .cart-rise {
+    transition: y 520ms var(--ease-out);
+  }
+
+  [data-motion="on"] .cart-wall {
+    transition: opacity 300ms var(--ease-out);
+  }
+
+  [data-motion="on"] .cart-lump {
+    transition: opacity 300ms var(--ease-out);
+  }
+
+  [data-motion="on"] .cart-drawing {
+    transition: translate var(--duration-ui) var(--ease-out);
+  }
+}
+
+/* The lab's glaze buckets: a bucket per tag, the tongs, the dipped board. */
+@layer components {
+  .buckets {
+    display: grid;
+    gap: 1.5rem 3rem;
+    padding: 1.25rem 1rem 1rem;
+    border-radius: 0.35rem;
+    background: var(--color-shelf);
+    box-shadow: inset 0 0 0 1px var(--color-line);
+  }
+
+  @media (width >= 64rem) {
+    .buckets {
+      grid-template-columns: minmax(0, 1fr) 22rem;
+      align-items: end;
+      padding: 1.5rem 2.5rem 1.25rem;
+    }
+  }
+
+  .bucket-scroll {
+    margin-top: 0.75rem;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+  }
+
+  /* The bay: the tongs ride above a row of equal bays, one bucket each. */
+  .bucket-bay {
+    --at: var(--parked);
+    position: relative;
+    min-width: calc(var(--n) * 7rem);
+    max-width: calc(var(--n) * 13rem);
+    padding-top: 8.25rem;
+  }
+
+  .tongs {
+    position: absolute;
+    top: 0;
+    left: calc((var(--at) + 0.5) / var(--n) * 100%);
+    z-index: 0;
+    display: grid;
+    justify-items: center;
+    width: 4.5rem;
+    translate: -50% 0;
+    cursor: grab;
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  [data-carrying] > .tongs {
+    cursor: grabbing;
+  }
+
+  .tongs-arms {
+    width: 2.75rem;
+    height: 3.75rem;
+    fill: none;
+    stroke: var(--color-soft);
+    stroke-width: 2.2;
+    stroke-linecap: round;
+  }
+
+  /* The test tile in the tongs: bare clay, glazed over its foot once dipped. */
+  .tongs-tile {
+    position: relative;
+    width: 3rem;
+    height: 3.9rem;
+    margin-top: -0.6rem;
+    overflow: hidden;
+    border-radius: 0.15rem 0.15rem 0.3rem 0.3rem;
+    background: linear-gradient(to right, #c8ad8f, #dcc6aa 45%, #bfa385);
+    box-shadow:
+      inset 0 0 0 1px rgb(40 26 12 / 0.25),
+      0 6px 10px -6px rgb(40 26 12 / 0.5);
+  }
+
+  .tongs-glaze {
+    position: absolute;
+    inset: 38% 0 0;
+    background: linear-gradient(
+      to bottom,
+      var(--g-thin, transparent),
+      var(--g-base, transparent) 45%,
+      var(--g-pool, transparent)
+    );
+    clip-path: polygon(
+      0 8%,
+      14% 0,
+      30% 7%,
+      48% 1%,
+      66% 9%,
+      84% 2%,
+      100% 7%,
+      100% 100%,
+      0 100%
+    );
+    opacity: 0;
+  }
+
+  .tongs-glaze[data-on] {
+    opacity: 1;
+  }
+
+  .bucket-row {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  /* Each bucket stands on its length of the bench, the tag under it. */
+  .bucket {
+    display: grid;
+    justify-items: center;
+    gap: 0.15rem;
+    padding: 0 0.25rem 0.4rem;
+    border-radius: 0.3rem;
+    background: linear-gradient(
+        to bottom,
+        transparent 0 calc(100% - 3.35rem),
+        var(--color-shelf-edge) calc(100% - 3.35rem) calc(100% - 2.95rem),
+        transparent calc(100% - 2.95rem)
+      )
+      no-repeat;
+    text-align: center;
+    cursor: pointer;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .bucket:has(:focus-visible) {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  .bucket-drawing {
+    display: block;
+    width: min(100%, 8.5rem);
+    height: auto;
+    margin-bottom: 0.5rem;
+    overflow: visible;
+  }
+
+  .bucket-inside {
+    fill: light-dark(#5b5047, #0e0c0a);
+  }
+
+  .bucket-glaze {
+    fill: var(--g-base);
+    stroke: var(--g-pool);
+    stroke-width: 1.5;
+  }
+
+  .bucket-sheen {
+    fill: var(--g-thin);
+    opacity: 0.7;
+  }
+
+  .bucket-ripple {
+    fill: none;
+    stroke: var(--g-thin);
+    stroke-width: 2;
+    opacity: 0;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
+  .bucket-body {
+    fill: light-dark(#f1ede6, #4a433c);
+    stroke: light-dark(rgb(40 26 12 / 0.3), rgb(236 228 216 / 0.25));
+    stroke-width: 1;
+  }
+
+  .bucket-run {
+    fill: var(--g-base);
+    stroke: var(--g-pool);
+    stroke-width: 0.8;
+  }
+
+  .bucket-rim {
+    fill: none;
+    stroke: light-dark(#b9b0a4, #6b6158);
+    stroke-width: 3;
+  }
+
+  .bucket-bail {
+    fill: none;
+    stroke: light-dark(#8a8178, #8f867c);
+    stroke-width: 1.6;
+  }
+
+  .bucket-rim.back {
+    stroke-width: 2;
+    opacity: 0.7;
+  }
+
+  .bucket-tag {
+    margin-top: 0.2rem;
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    font-weight: 600;
+    line-height: 1.1;
+    text-decoration: underline 2px transparent;
+    text-underline-offset: 0.2em;
+  }
+
+  .bucket:has(:checked) .bucket-tag {
+    text-decoration-color: var(--color-accent);
+  }
+
+  .bucket:has(:checked) .bucket-drawing {
+    translate: 0 -0.2rem;
+  }
+
+  .bucket-count {
+    color: var(--color-soft);
+  }
+
+  /* The reading keeps its room, so a longer list moves nothing below. */
+  .bucket-reading {
+    min-height: 10.5rem;
+  }
+
+  .bucket-wash {
+    min-height: 2.75rem;
+    margin-top: 0.5rem;
+    padding: 0 0.9rem;
+    border-radius: 0.25rem;
+    font-size: var(--text-sm);
+    background: var(--color-raise);
+    box-shadow: inset 0 0 0 1px var(--color-line-strong);
+    cursor: pointer;
+  }
+
+  .bucket-wash:disabled {
+    color: var(--color-faint);
+    box-shadow: inset 0 0 0 1px var(--color-line);
+    cursor: default;
+  }
+
+  .bucket-wash:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  /* The board, dipped: a glaze over a tile's foot, the others stand back. */
+  .tile-dip {
+    position: absolute;
+    inset: 68% 0 0;
+    background: linear-gradient(
+      to bottom,
+      var(--g-thin, transparent),
+      var(--g-base, transparent) 35%,
+      var(--g-pool, transparent)
+    );
+    clip-path: polygon(
+      0 10%,
+      8% 3%,
+      17% 9%,
+      27% 2%,
+      38% 11%,
+      50% 4%,
+      61% 10%,
+      72% 1%,
+      83% 8%,
+      92% 3%,
+      100% 9%,
+      100% 100%,
+      0 100%
+    );
+    opacity: 0.92;
+    mix-blend-mode: multiply;
+    transform-origin: bottom;
+    scale: 1 0;
+  }
+
+  [data-theme="dark"] .tile-dip {
+    mix-blend-mode: normal;
+    opacity: 0.85;
+  }
+
+  [data-dip="in"] .tile-dip {
+    scale: 1 1;
+  }
+
+  [data-dip="out"] .tile-face {
+    opacity: 0.5;
+    filter: saturate(0.3);
+  }
+}
+
+/* With motion on the tongs glide and plunge, the glaze rises; off, it is there. */
+@layer components {
+  [data-motion="on"] .bucket-bay:not([data-carrying]) > .tongs {
+    transition: left 380ms var(--ease-out);
+  }
+
+  [data-motion="on"] .tongs-tile[data-plunge] {
+    animation: tongs-plunge 900ms var(--ease-out);
+  }
+
+  [data-motion="on"] .tongs-tile[data-plunge] .tongs-glaze[data-on] {
+    animation: tongs-coat 900ms linear;
+  }
+
+  [data-motion="on"] .bucket:has(:checked) .bucket-ripple {
+    animation: bucket-ripple 900ms var(--ease-out) 260ms;
+  }
+
+  [data-motion="on"] .bucket-drawing {
+    transition: translate var(--duration-ui) var(--ease-out);
+  }
+
+  [data-motion="on"] .tile-dip {
+    transition: scale 700ms var(--ease-out) 200ms;
+  }
+
+  [data-motion="on"] .tile-face {
+    transition:
+      opacity 400ms var(--ease-out),
+      filter 400ms var(--ease-out);
+  }
+
+  @keyframes tongs-plunge {
+    0% {
+      translate: 0 0;
+    }
+    40%,
+    55% {
+      translate: 0 4.1rem;
+    }
+    100% {
+      translate: 0 0;
+    }
+  }
+
+  @keyframes tongs-coat {
+    0%,
+    42% {
+      opacity: 0;
+    }
+    50%,
+    100% {
+      opacity: 1;
+    }
+  }
+
+  @keyframes bucket-ripple {
+    0% {
+      opacity: 0.9;
+      scale: 0.25;
+    }
+    100% {
+      opacity: 0;
+      scale: 1;
+    }
+  }
+}
+
+@media print {
+  .tile-dip {
+    display: none;
+  }
+
+  [data-dip="out"] .tile-face {
+    opacity: 1;
+    filter: none;
+  }
+}
+
 /* The lab's pegboard, the tile tags, the lamp; the owner's door. */
 @layer components {
   .pegboard {

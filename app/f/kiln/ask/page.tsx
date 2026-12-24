@@ -1,16 +1,28 @@
 import type { Metadata } from "next";
 import { Composer } from "@/flavors/kiln/components/ask/composer";
 import { Feed } from "@/flavors/kiln/components/ask/feed";
+import {
+  enquiryLabel,
+  visitorName,
+} from "@/flavors/kiln/components/ask/labels";
 import { ModerationStrip } from "@/flavors/kiln/components/ask/moderation-strip";
 import { Pagination } from "@/flavors/kiln/components/ask/pagination";
 import { PendingThreads } from "@/flavors/kiln/components/ask/pending";
+import { WareCart } from "@/flavors/kiln/components/ask/ware-cart";
 import { Page } from "@/flavors/kiln/components/site/page";
 import { linkClass } from "@/flavors/kiln/components/ui/link-class";
+import { tileGlaze } from "@/flavors/kiln/lib/tiles";
+import { glazes } from "@/flavors/kiln/lib/vessel/glaze";
+import { potPath, wareEntries } from "@/flavors/kiln/lib/ware-cart";
 
+import { askFieldLimits } from "@/lib/ask/fields";
 import { loadAskList } from "@/lib/ask/pages/load";
 import { askMetadata } from "@/lib/ask/pages/metadata";
 import { getSiteIdentity } from "@/lib/data";
 import { OwnerProvider } from "@/components/semantic/ask/owner-provider";
+
+/** The visitor's own pot on the wheel: a jar of middling height. */
+const DRAFT = potPath({ family: 1, height: 0.62, width: 0.5 });
 
 export function generateMetadata(): Promise<Metadata> {
   return askMetadata({
@@ -25,11 +37,27 @@ export function generateMetadata(): Promise<Metadata> {
 /**
  * The visitors' book by the studio door: open at a blank spread, the left
  * leaf saying how it works and the right taking your entry; the entries
- * already written run on below, newest first.
+ * already written run on below, newest first. Between them the ware cart:
+ * the entries as pots, bisque or glazed by the maker's answer, and the
+ * visitor's own pot rising on the wheel as they write.
  */
 export default async function AskPage() {
   const site = await getSiteIdentity();
   const { items, total, pageCount } = await loadAskList(1);
+  const pots = wareEntries(items, total, {
+    owner: site.name,
+    visitor: visitorName,
+  }).map((entry) => {
+    const { body, lip } = potPath(entry.shape);
+    const glaze = glazes[tileGlaze(entry.slug)];
+    return {
+      ...entry,
+      label: enquiryLabel(entry.number),
+      path: body,
+      lip,
+      glaze: { thin: glaze.thin, base: glaze.base, pool: glaze.pool },
+    };
+  });
 
   return (
     <Page>
@@ -85,6 +113,17 @@ export default async function AskPage() {
             </div>
           </section>
           <ModerationStrip className="mt-8" />
+          <WareCart
+            pots={pots}
+            draft={{
+              path: DRAFT.body,
+              lip: DRAFT.lip,
+              top: DRAFT.lip.y - DRAFT.lip.rx * 0.22 - 1,
+            }}
+            total={total}
+            limits={askFieldLimits.body}
+            maker={site.firstName}
+          />
         </div>
 
         <section

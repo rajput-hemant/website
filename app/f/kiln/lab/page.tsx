@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { posters } from "@/flavors/kiln/components/lab/experiments";
+import { GlazeBuckets } from "@/flavors/kiln/components/lab/glaze-buckets";
 import { Page } from "@/flavors/kiln/components/site/page";
+import { labBuckets } from "@/flavors/kiln/lib/buckets";
 import { pad2 } from "@/flavors/kiln/lib/catalogue";
 
 import { labExperiments } from "@/content/lab";
@@ -10,6 +12,7 @@ import { labStatusLabels } from "@/lib/data/labels";
 import { pageMetadata } from "@/lib/metadata";
 
 const page = sitePage("/lab");
+const buckets = labBuckets(labExperiments);
 
 export function generateMetadata(): Promise<Metadata> {
   return pageMetadata(page);
@@ -18,7 +21,9 @@ export function generateMetadata(): Promise<Metadata> {
 /**
  * The test tile board: experiments hung on a pegboard by their firing
  * holes, each a still poster with its tag tied on; the live piece runs
- * only on its own page.
+ * only on its own page. Above them the glaze buckets, one for every tag
+ * the tiles carry: dip the board in one and the tiles that carry it take
+ * the glaze.
  */
 export default function LabPage() {
   return (
@@ -39,18 +44,26 @@ export default function LabPage() {
         </p>
       </div>
       <div className="mx-auto mt-10 w-full max-w-[96rem] px-gutter">
+        <GlazeBuckets buckets={buckets} board={labExperiments.length} />
+      </div>
+      <div className="mx-auto mt-8 w-full max-w-[96rem] px-gutter">
         <ul className="pegboard">
           {labExperiments.map((experiment, i) => {
             const Poster = posters[experiment.slug];
             return (
-              <li key={experiment.slug} className="hung">
+              <li
+                key={experiment.slug}
+                data-lab-tile={experiment.slug}
+                className="hung"
+              >
                 <span aria-hidden className="peg" />
                 <Link
                   href={`/lab/${experiment.slug}`}
                   className="group grid gap-0 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]"
                 >
-                  <span className="block aspect-video overflow-hidden rounded-t-sm md:rounded-l-sm md:rounded-tr-none">
+                  <span className="tile-face relative block aspect-video overflow-hidden rounded-t-sm md:rounded-l-sm md:rounded-tr-none">
                     <Poster />
+                    <span aria-hidden className="tile-dip" />
                   </span>
                   <span className="tag-card">
                     <span className="flex justify-between gap-3">
