@@ -175,7 +175,12 @@ function useSunPointer(setValue: (hour: number) => void) {
         (e.clientX - r.left) * scale,
         (e.clientY - r.top) * scale
       );
-      set(DIAL_FIRST + f * (DIAL_LAST - DIAL_FIRST));
+      const hour = DIAL_FIRST + f * (DIAL_LAST - DIAL_FIRST);
+      set(hour);
+      // A press always holds the hour it points at, even where the slider
+      // already rests: before 06:00 the sun waits at 6, and a press on the
+      // 6 must still give 06:00 on the first press, not the second.
+      holdHour(clampDial(Math.round(hour * 4) / 4));
     };
     const end = (e?: PointerEvent) => {
       if (pointerId < 0) return;
