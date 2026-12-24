@@ -17,6 +17,12 @@ describe("color-scheme pin", () => {
     }
   });
 
+  it("prints light whatever the theme", () => {
+    expect(read("../color-scheme.css")).toMatch(
+      /@media print\s*{\s*:root\[data-theme\]\s*{\s*color-scheme:\s*light;/
+    );
+  });
+
   it.each(liveFlavors)("is imported by the %s edition", (id) => {
     expect(read(`../../../../flavors/${id}/styles.css`)).toContain(
       '@import "../../components/semantic/prefs/color-scheme.css";'
