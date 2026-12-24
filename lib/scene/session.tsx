@@ -20,7 +20,9 @@ import { kick, renderNow, startClock } from "./clock";
 import { attachScene, bindSceneDom, enableTilt } from "./dom";
 import { input, sceneStore } from "./store";
 import {
+  markViewDrawn,
   markViewReady,
+  settleViews,
   SLOT_VIEW,
   trackViews,
   viewStore,
@@ -192,6 +194,27 @@ function Mounted({ onMount }: { onMount: () => void }) {
 }
 
 /**
+ * Inside a view's portal: notes each time the view renders its scene, so
+ * `settleViews` can tell a view on screen that drew from one that did not.
+ */
+function DrawProbe({ track }: { track: { current: HTMLElement } }) {
+  const get = useThree((s) => s.get);
+  React.useLayoutEffect(() => {
+    // The portal's own scene: drei renders it once per drawn view.
+    const { scene } = get();
+    const previous = scene.onBeforeRender.bind(scene);
+    scene.onBeforeRender = (...args) => {
+      markViewDrawn(track.current);
+      previous(...args);
+    };
+    return () => {
+      scene.onBeforeRender = previous;
+    };
+  }, [get, track]);
+  return null;
+}
+
+/**
  * One drei `View` over a tracked element. Frames (the rect re-read) run only
  * while it's in range; a resize re-injects the portal's size.
  */
@@ -224,6 +247,7 @@ function TrackedViewport({
       frames={view?.inView ? Infinity : 0}
     >
       <Mounted onMount={onMount} />
+      <DrawProbe track={track} />
       {children}
     </View>
   );
@@ -403,6 +427,7 @@ export function createSessionScene(options: SessionSceneOptions) {
         gl.clear();
         gl.info.reset();
         advance(seconds);
+        settleViews();
         const over = recordFrame(
           gl.info.render,
           viewStore.getState().views.length
