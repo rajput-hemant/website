@@ -5,8 +5,16 @@ import { ExternalLink } from "@/flavors/ringdown/components/ui/external-link";
 import { linkClass } from "@/flavors/ringdown/components/ui/link-class";
 import { RichText } from "@/flavors/ringdown/components/ui/rich-text";
 import { RoleTrace } from "@/flavors/ringdown/components/work/role-trace";
+import {
+  SympatheticPendulums,
+  type PendulumRole,
+} from "@/flavors/ringdown/components/work/sympathetic-pendulums";
 import { Weights } from "@/flavors/ringdown/components/work/weights";
 import { roman } from "@/flavors/ringdown/lib/harmonograph/figure";
+import {
+  byStart,
+  mostShared,
+} from "@/flavors/ringdown/lib/harmonograph/sympathy";
 
 import { sitePage } from "@/content/site";
 import { getExperience } from "@/lib/data";
@@ -46,21 +54,50 @@ export default async function WorkPage() {
     };
   });
 
+  // The same roles hung in sympathy, oldest on the left.
+  const hung: PendulumRole[] = byStart(
+    experience.map((role) => {
+      const start = monthIndex(role.startDate);
+      const from = role.startDate.slice(0, 4);
+      const to = role.endDate ? role.endDate.slice(0, 4) : "now";
+      return {
+        id: role.id,
+        company: role.company,
+        start,
+        end: role.endDate ? monthIndex(role.endDate) : now,
+        running: !role.endDate,
+        years: from === to ? from : `${from} to ${to}`,
+      };
+    })
+  );
+
   return (
     <Page>
       <div className="rd-work">
-        <header className="rd-work-head">
-          <p className="label">Part III · Particulars · The weights</p>
-          <h1 className="rd-work-title">Experience</h1>
-          <p className="rd-work-lede">{page.description}</p>
-          <p className="rd-work-sum label">
-            <span>{experience.length} weights on the rod</span>
-            {first ? (
-              <span>Since {formatMonthYear(first.startDate)}</span>
-            ) : null}
-            {total ? <span>{Math.round(total / 12)} years in all</span> : null}
-          </p>
-        </header>
+        <div className="rd-work-top">
+          <header className="rd-work-head">
+            <p className="label">Part III · Particulars · The weights</p>
+            <h1 className="rd-work-title">Experience</h1>
+            <p className="rd-work-lede">{page.description}</p>
+            <p className="rd-work-sum label">
+              <span>{experience.length} weights on the rod</span>
+              {first ? (
+                <span>Since {formatMonthYear(first.startDate)}</span>
+              ) : null}
+              {total ? (
+                <span>{Math.round(total / 12)} years in all</span>
+              ) : null}
+            </p>
+          </header>
+          {hung.length > 1 ? (
+            <section
+              aria-label="The weights in sympathy"
+              className="rd-work-sym"
+            >
+              <SympatheticPendulums roles={hung} first={mostShared(hung)} />
+            </section>
+          ) : null}
+        </div>
 
         <div className="rd-work-body">
           <div className="rd-work-rod">

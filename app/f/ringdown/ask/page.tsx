@@ -1,11 +1,17 @@
 import type { Metadata } from "next";
 import { Composer } from "@/flavors/ringdown/components/ask/composer";
 import { Feed } from "@/flavors/ringdown/components/ask/feed";
+import { requestLabel } from "@/flavors/ringdown/components/ask/labels";
+import {
+  LetterBalance,
+  type BalanceLetter,
+} from "@/flavors/ringdown/components/ask/letter-balance";
 import { LetterBook } from "@/flavors/ringdown/components/ask/letter-book";
 import { ModerationStrip } from "@/flavors/ringdown/components/ask/moderation-strip";
 import { Pagination } from "@/flavors/ringdown/components/ask/pagination";
 import { PendingThreads } from "@/flavors/ringdown/components/ask/pending";
 import { Page } from "@/flavors/ringdown/components/site/page";
+import { letterWords } from "@/flavors/ringdown/lib/harmonograph/balance";
 
 import { loadAskList } from "@/lib/ask/pages/load";
 import { askMetadata } from "@/lib/ask/pages/metadata";
@@ -26,6 +32,16 @@ export function generateMetadata(): Promise<Metadata> {
 export default async function AskPage() {
   const site = await getSiteIdentity();
   const { items, total, pageCount } = await loadAskList(1);
+  // The balance weighs this page's letters, numbered as the book numbers them.
+  const weighed: BalanceLetter[] = items.map((item, i) => ({
+    slug: item.slug,
+    label: requestLabel(total - i),
+    words: letterWords(
+      item.body,
+      item.replies.map((r) => r.body)
+    ),
+    answers: item.replies.length,
+  }));
 
   return (
     <Page>
@@ -62,6 +78,12 @@ export default async function AskPage() {
             </>
           }
         >
+          <section
+            aria-label="The letter balance"
+            className="rd-letters-balance"
+          >
+            <LetterBalance letters={weighed} />
+          </section>
           <section
             id="start"
             aria-label="Ask a question"

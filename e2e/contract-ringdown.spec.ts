@@ -862,3 +862,286 @@ test.describe("Ringdown: paper, hosts and hints", () => {
     expect(hints).toBe(false);
   });
 });
+
+test.describe("Ringdown: the weights in sympathy and the letter balance", () => {
+  test.beforeEach(({ page }, testInfo) => {
+    test.skip(editionFromTestInfo(testInfo) !== "ringdown", "Ringdown only");
+    return page.addInitScript(() => {
+      Reflect.set(window, "__raf", 0);
+      const raf = window.requestAnimationFrame.bind(window);
+      window.requestAnimationFrame = (cb) =>
+        raf((t) => {
+          Reflect.set(
+            window,
+            "__raf",
+            Number(Reflect.get(window, "__raf")) + 1
+          );
+          cb(t);
+        });
+    });
+  });
+
+  const frames = (page: import("@playwright/test").Page) =>
+    page.evaluate(() => Number(Reflect.get(window, "__raf")));
+
+  // Swings on the document's clock (the roles' scroll-driven figures run
+  // on the scroll's timeline and are not counted); `swings` leaves out the
+  // colour transitions too.
+  const running = (page: import("@playwright/test").Page) =>
+    page.evaluate(
+      () =>
+        document
+          .getAnimations()
+          .filter(
+            (a) => a.playState === "running" && a.timeline === document.timeline
+          ).length
+    );
+  const swings = (page: import("@playwright/test").Page) =>
+    page.evaluate(
+      () =>
+        document
+          .getAnimations()
+          .filter(
+            (a) =>
+              a.playState === "running" &&
+              a.timeline === document.timeline &&
+              !(a instanceof CSSTransition)
+          ).length
+    );
+
+  /** Every swing has ended and no frame runs for two seconds. */
+  async function atRest(page: import("@playwright/test").Page) {
+    await expect.poll(() => running(page), { timeout: 10_000 }).toBe(0);
+    const a = await frames(page);
+    await page.waitForTimeout(2000);
+    expect((await frames(page)) - a).toBe(0);
+  }
+
+  test("the roles swing in sympathy by key, one stop in the tab order", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/work");
+    const group = page.getByRole("radiogroup", { name: "Set a role swinging" });
+    const read = page.locator(".rd-sym-read");
+    const radios = group.getByRole("radio");
+    await expect(radios).toHaveCount(6);
+    await expect(group.locator("[tabindex='0']")).toHaveCount(1);
+    // It opens on the role that ran beside the most others.
+    await expect(
+      group.getByRole("radio", { checked: true })
+    ).toHaveAccessibleName(/^Proghit/);
+    await expect(read).toContainText("Lightwork AI answers widest");
+    await expect(read).toContainText("all 10 of its months");
+    await group.getByRole("radio", { checked: true }).focus();
+    await page.keyboard.press("ArrowRight");
+    const blai = group.getByRole("radio", { name: /^Blai/ });
+    await expect(blai).toBeFocused();
+    await expect(blai).toHaveAttribute("aria-checked", "true");
+    await expect(read).toContainText("Blai set swinging");
+    await expect.poll(() => swings(page)).toBeGreaterThan(0);
+    await atRest(page);
+    await page.keyboard.press("Home");
+    await expect(group.getByRole("radio", { name: /^FastLane/ })).toBeFocused();
+    await expect(read).toContainText("FastLane set swinging");
+    await page.keyboard.press("End");
+    await expect(read).toContainText("Zunta set swinging");
+    await expect(read).toContainText("Blai answers widest: 4 of its 8 months");
+    await expect(group.locator("[tabindex='0']")).toHaveCount(1);
+    await atRest(page);
+  });
+
+  test("a bob pulled aside and let go off the drawing sets it swinging", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "a mouse");
+    await gotoSettled(page, "/work");
+    const surface = page.locator("[data-sym-surface]");
+    const read = page.locator(".rd-sym-read");
+    await surface.scrollIntoViewIfNeeded();
+    const box = await surface.boundingBox();
+    if (!box) throw new Error("no drawing");
+    // The first column is FastLane's: pull its bob right, release far off.
+    const x = box.x + box.width / 12;
+    const y = box.y + box.height * 0.8;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + 60, y + 4, { steps: 6 });
+    await page.mouse.move(x + 60, box.y + box.height + 200, { steps: 4 });
+    await page.mouse.up();
+    await expect(read).toContainText("FastLane set swinging");
+    expect(await page.evaluate(() => String(getSelection() ?? "").length)).toBe(
+      0
+    );
+    // Moving back over the drawing pulls nothing: the press has ended.
+    await page.mouse.move(box.x + box.width * 0.75, y, { steps: 4 });
+    await expect(read).toContainText("FastLane set swinging");
+    await atRest(page);
+    // A move with no button down ends a lost press where it stands.
+    const blai = box.x + (box.width * 9) / 12;
+    await page.mouse.move(blai, y);
+    await page.mouse.down();
+    await page.mouse.move(blai - 50, y, { steps: 5 });
+    await page.evaluate(() =>
+      window.dispatchEvent(
+        new PointerEvent("pointermove", {
+          pointerId: 1,
+          pointerType: "mouse",
+          buttons: 0,
+          clientX: 10,
+          clientY: 10,
+        })
+      )
+    );
+    await expect(read).toContainText("Blai set swinging");
+    await page.mouse.up();
+    // A plain click on a bob sets it swinging too.
+    await page.mouse.click(box.x + (box.width * 5) / 12, y);
+    await expect(read).toContainText("Lightwork AI set swinging");
+    await atRest(page);
+  });
+
+  test("on a phone a sideways pull swings a bob and a vertical swipe scrolls", async ({
+    page,
+    hasTouch,
+  }) => {
+    test.skip(!hasTouch, "a finger");
+    await gotoSettled(page, "/work");
+    const surface = page.locator("[data-sym-surface]");
+    const read = page.locator(".rd-sym-read");
+    await surface.evaluate((el) => {
+      scrollTo(0, el.getBoundingClientRect().top + scrollY - 120);
+    });
+    const cdp = await page.context().newCDPSession(page);
+    const touch = (
+      type: "touchStart" | "touchMove" | "touchEnd",
+      points: { x: number; y: number }[]
+    ) =>
+      cdp.send("Input.dispatchTouchEvent", {
+        type,
+        touchPoints: points.map((p, id) => ({ ...p, id })),
+      });
+    const box = async () => {
+      const b = await surface.boundingBox();
+      if (!b) throw new Error("no drawing");
+      return b;
+    };
+    const before = await page.evaluate(() => scrollY);
+    let b = await box();
+    let x = b.x + b.width / 12;
+    let y = b.y + b.height * 0.7;
+    await touch("touchStart", [{ x, y }]);
+    for (let i = 1; i <= 8; i++) {
+      await touch("touchMove", [{ x, y: y - i * 20 }]);
+      await page.waitForTimeout(30);
+    }
+    await touch("touchEnd", []);
+    await expect
+      .poll(() => page.evaluate(() => scrollY))
+      .toBeGreaterThan(before + 40);
+    await expect(read).toContainText("Proghit set swinging");
+    // A sideways pull on the last column swings Zunta's bob.
+    await expect
+      .poll(async () => {
+        const a = await page.evaluate(() => scrollY);
+        await page.waitForTimeout(250);
+        return (await page.evaluate(() => scrollY)) - a;
+      })
+      .toBe(0);
+    b = await box();
+    x = b.x + (b.width * 11) / 12;
+    y = b.y + b.height * 0.7;
+    await touch("touchStart", [{ x, y }]);
+    for (let i = 1; i <= 6; i++) {
+      await touch("touchMove", [{ x: x - i * 8, y }]);
+      await page.waitForTimeout(30);
+    }
+    await touch("touchEnd", []);
+    await expect(read).toContainText("Zunta set swinging");
+    // The next tap on a role still answers (once any fling has stopped: a
+    // tap during a fling only stops it, as on any page).
+    await expect
+      .poll(async () => {
+        const a = await page.evaluate(() => scrollY);
+        await page.waitForTimeout(250);
+        return (await page.evaluate(() => scrollY)) - a;
+      })
+      .toBe(0);
+    await page.getByRole("radio", { name: /^MixR/ }).tap();
+    await expect(read).toContainText("MixR set swinging");
+    await atRest(page);
+  });
+
+  test("with motion off the reach stands engraved and nothing swings", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await gotoSettled(page, "/work");
+    const before = await frames(page);
+    await page.getByRole("radio", { name: /^FastLane/ }).click();
+    await expect(page.locator(".rd-sym-read")).toContainText(
+      "FastLane set swinging"
+    );
+    expect(await swings(page)).toBe(0);
+    // Each answering bob's reach is drawn: an arc and the bob at both ends.
+    expect(await page.locator(".rd-sym-arc").count()).toBeGreaterThanOrEqual(4);
+    expect(await page.locator(".rd-sym-ghost").count()).toBeGreaterThanOrEqual(
+      8
+    );
+    await page.waitForTimeout(500);
+    expect((await frames(page)) - before).toBe(0);
+    await page.emulateMedia({ media: "print" });
+    await expect(page.locator(".rd-sym-drawing")).toBeVisible();
+  });
+
+  test("the balance weighs the reader's own letter and rings when knocked", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/ask");
+    const group = page.getByRole("radiogroup", {
+      name: "Put a letter on the pan",
+    });
+    const read = page.locator(".rd-bal-read");
+    const own = group.getByRole("radio", { name: "Your letter" });
+    await expect(group.locator("[tabindex='0']")).toHaveCount(1);
+    const letters = await group.getByRole("radio").count();
+    if (letters === 1) {
+      await expect(own).toHaveAttribute("aria-checked", "true");
+    } else {
+      await own.focus();
+      await page.keyboard.press("End");
+      await expect(own).toHaveAttribute("aria-checked", "true");
+    }
+    await expect(read).toContainText("Your letter weighs no words so far");
+    const needle = page.locator(".rd-bal-needle");
+    const rest = await needle.evaluate((el) => getComputedStyle(el).transform);
+    const box = page.locator("#start textarea");
+    await box.click();
+    await box.fill("How do you choose which instrument to build next?");
+    await expect(read).toContainText("Your letter weighs 9 words");
+    await expect
+      .poll(() => needle.evaluate((el) => getComputedStyle(el).transform))
+      .not.toBe(rest);
+    await atRest(page);
+    // A tap on the glass knocks the pendulum; it rings back and stands.
+    await page.locator("[data-balance-glass]").click();
+    await expect.poll(() => swings(page)).toBeGreaterThan(0);
+    await atRest(page);
+    await expect(read).toContainText("9 words");
+  });
+
+  test("with motion off the needle stands at once", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await gotoSettled(page, "/ask");
+    const before = await frames(page);
+    await page.locator("[data-balance-glass]").click();
+    expect(await swings(page)).toBe(0);
+    await page.waitForTimeout(500);
+    expect((await frames(page)) - before).toBe(0);
+    await page.emulateMedia({ media: "print" });
+    await expect(page.locator(".rd-bal-drawing")).toBeVisible();
+    await expect(
+      page.getByRole("radiogroup", { name: "Put a letter on the pan" })
+    ).toBeHidden();
+  });
+});
