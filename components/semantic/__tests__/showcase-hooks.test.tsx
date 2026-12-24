@@ -303,6 +303,45 @@ describe("useDragValue", () => {
     expect(drag.defaultPrevented).toBe(true);
   });
 
+  it("treats a move with no button held as a lost release", () => {
+    const changed = vi.fn();
+    render(<Dial onChange={changed} />);
+    const surface = screen.getByTestId("surface");
+    act(() => {
+      surface.dispatchEvent(pointer("pointerdown", { x: 0 }));
+      surface.dispatchEvent(pointer("pointermove", { x: 10 }));
+    });
+    expect(changed).toHaveBeenLastCalledWith(60);
+    changed.mockClear();
+    act(() => {
+      surface.dispatchEvent(pointer("pointermove", { x: 20, buttons: 0 }));
+      surface.dispatchEvent(pointer("pointermove", { x: 40 }));
+    });
+    expect(changed).not.toHaveBeenCalled();
+    // A lost release swallows no later click.
+    const clicked = vi.fn();
+    surface.addEventListener("click", clicked);
+    fireEvent.click(surface);
+    expect(clicked).toHaveBeenCalledOnce();
+  });
+
+  it("follows a held press off the surface, and selects no page text meanwhile", () => {
+    const changed = vi.fn();
+    render(<Dial onChange={changed} />);
+    const surface = screen.getByTestId("surface");
+    const root = document.documentElement;
+    act(() => {
+      surface.dispatchEvent(pointer("pointerdown", { x: 0 }));
+    });
+    expect(root.style.userSelect).toBe("none");
+    act(() => {
+      document.body.dispatchEvent(pointer("pointermove", { x: 30 }));
+      document.body.dispatchEvent(pointer("pointerup", { x: 30 }));
+    });
+    expect(changed).toHaveBeenLastCalledWith(80);
+    expect(root.style.userSelect).toBe("");
+  });
+
   it("leaves a vertical finger swipe to the page", () => {
     const changed = vi.fn();
     const { unmount } = render(<Dial onChange={changed} />);
