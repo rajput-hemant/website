@@ -1,6 +1,9 @@
+import { bandsOf, cutsOf, notesOf } from "@/flavors/runout/lib/needle";
+import { cleanStack, tracksOf } from "@/flavors/runout/lib/release";
 import { expect, test } from "@playwright/test";
 
 import { projects as fallbackProjects } from "@/content/fallback";
+import { projectSections } from "@/lib/data/sections";
 
 import { editionContract } from "./support/edition-contract";
 import { editionFromTestInfo, gotoSettled } from "./support/site";
@@ -177,7 +180,6 @@ test.describe("runout: the crate", () => {
     await expect(
       page.getByRole("navigation", { name: "Tracks" }).getByRole("link")
     ).toHaveCount(count);
-    await expect(page.locator(".personnel li")).toHaveCount(count);
   });
 
   test("a press released off the crate ends there: hovering back flips nothing", async ({
@@ -241,17 +243,24 @@ test.describe("runout: the platter", () => {
     test.skip(editionFromTestInfo(testInfo) !== "runout", "Run-out only");
   });
 
-  test("the record is the sleeve's: one band per item of the stack", async ({
+  test("the tracks are the notes' own sentences; the stack is the personnel", async ({
     page,
   }) => {
     const first = fallbackProjects[0];
     test.skip(!first, "no projects");
-    await gotoSettled(page, `/projects/${first?.slug ?? ""}`);
+    if (!first) return;
+    await gotoSettled(page, `/projects/${first.slug}`);
+    const notes = notesOf(projectSections(first));
+    const stack = cleanStack(first.stack);
+    const cuts = cutsOf(notes, bandsOf(tracksOf(stack)));
     const rows = page
       .getByRole("navigation", { name: "Tracks" })
       .getByRole("link");
-    await expect(rows).toHaveCount(first?.stack.length ?? 0);
-    await expect(rows.first()).toContainText(first?.stack[0] ?? "");
+    await expect(rows).toHaveCount(cuts.length);
+    await expect(rows.locator(".track-title")).toHaveText(
+      cuts.map((cut) => cut.title)
+    );
+    await expect(page.locator(".personnel li")).toHaveCount(stack.length);
     // Every row reaches the notes without script.
     for (const href of await rows.evaluateAll((els) =>
       els.map((el) => el.getAttribute("href") ?? "")
@@ -314,18 +323,17 @@ test.describe("runout: the platter", () => {
     // Straight back to the top: the lead-in, not the middle of side A.
     await page.evaluate(() => scrollTo(0, 0));
     await expect.poll(async () => Number(await needle.inputValue())).toBe(0);
-    // The readout pairs a tool with a sentence only where it names it.
+    // A track plays its own sentence, and a tool is named only where the
+    // sentence names it.
     const head = page.locator(".needle-readout-head");
-    const line = page.locator(".needle-readout-line");
-    for (const row of await page.locator(".tracklist [data-band]").all()) {
+    const line = page.locator(".needle-readout-line[data-shown]");
+    for (const row of await page.locator(".tracklist [data-cut]").all()) {
       await row.click();
-      const names = await page
-        .locator(".tracklist [data-named] .truncate")
-        .allInnerTexts();
-      const sentence = (await line.textContent()) ?? "";
-      for (const name of names) expect(sentence).toContain(name);
+      const title = (await row.locator(".track-title").textContent()) ?? "";
+      await expect(line).toHaveText(title);
       const text = (await head.textContent()) ?? "";
-      if (names.length === 0) expect(text).not.toContain("names");
+      const named = /names (.+)$/.exec(text)?.[1]?.split(", ") ?? [];
+      for (const name of named) expect(title).toContain(name);
     }
   });
 
@@ -360,7 +368,7 @@ test.describe("runout: the platter", () => {
     const slot = page.locator("[data-scene-slot]");
     const top = (await slot.boundingBox())?.y;
     const needle = page.getByRole("slider", { name: "Needle" });
-    const line = page.locator(".needle-readout-line");
+    const line = page.locator(".needle-readout-line[data-shown]");
     const first = await line.textContent();
     await page.mouse.move(x, y);
     await page.mouse.down();
@@ -415,6 +423,29 @@ test.describe("runout: the still is a deck too", () => {
     await expect(page.locator("[data-scene-poster] .poster-swap")).toHaveCount(
       1
     );
+  });
+
+  test("a still play says so, and ends", async ({ page }) => {
+    await page.clock.install();
+    await gotoSettled(page, "/");
+    const play = page.getByRole("button", { name: "Play" });
+    await play.click();
+    await expect(play).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator("[data-still-play]")).toBeVisible();
+    await page.clock.fastForward(91_000);
+    await expect(play).toHaveAttribute("aria-pressed", "false");
+    await expect(page.locator("[data-still-play]")).toHaveCount(0);
+  });
+
+  test("the lathe cuts at once with motion off", async ({ page }) => {
+    await gotoSettled(page, "/lab");
+    await page.locator(".lathe[data-ready]").waitFor({ state: "attached" });
+    await page.getByRole("button", { name: /^Cut take 01$/ }).click();
+    await expect(page.locator(".lathe")).not.toHaveAttribute(
+      "data-cutting",
+      /.*/
+    );
+    await expect(page.locator("[data-lathe-status]")).toContainText("Take 01");
   });
 });
 
@@ -582,5 +613,106 @@ test.describe("runout: singles and the jukebox", () => {
     await code.click();
     await expect(code).toHaveAttribute("aria-pressed", "false");
     await expect(display).not.toContainText("Playing");
+  });
+});
+
+test.describe("runout: the cutting room and the inner sleeve", () => {
+  test.beforeEach(({}, testInfo) => {
+    test.skip(editionFromTestInfo(testInfo) !== "runout", "Run-out only");
+  });
+
+  test("the lathe cuts a take and comes to rest", async ({ page }) => {
+    await gotoSettled(page, "/lab");
+    const lathe = page.locator(".lathe");
+    await page.locator(".lathe[data-ready]").waitFor({ state: "attached" });
+    // The poster: the first take already cut, its bands named.
+    await expect(lathe.locator(".lathe-line[data-current]")).toContainText(
+      "Take 01"
+    );
+    await page.getByRole("button", { name: /^Cut take 01$/ }).click();
+    await expect(lathe).toHaveAttribute("data-cutting", "");
+    await expect(page.locator("[data-lathe-status]")).toContainText("Cutting");
+    await expect(lathe).not.toHaveAttribute("data-cutting", /.*/, {
+      timeout: 15_000,
+    });
+    await expect(page.locator("[data-lathe-status]")).toContainText("cut in");
+    // At rest nothing runs.
+    await expect
+      .poll(
+        () =>
+          page.evaluate(
+            () =>
+              document.getAnimations().filter((a) => a.playState === "running")
+                .length
+          ),
+        { timeout: 5000 }
+      )
+      .toBe(0);
+  });
+
+  test("the record slides out of its inner sleeve by range and by tap", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/about");
+    const range = page.getByRole("slider", { name: "Slide it out" });
+    const line = page.locator(".inner-line[data-shown]");
+    await range.focus();
+    await page.keyboard.press("End");
+    await expect(line).toContainText("Out of its sleeve");
+    await page.keyboard.press("Home");
+    await expect(line).toContainText("In its sleeve");
+    // Halfway out the label is at the mouth; the bands pass on the way.
+    await range.fill("48");
+    await expect(line).toContainText("The label");
+    await range.fill("20");
+    await expect(line).toContainText("Band");
+    // A tap on the sleeve pulls it out, another pushes it back.
+    const stage = page.locator(".inner-stage[data-ready]");
+    await stage.click();
+    await expect(range).toHaveValue("100");
+    await stage.click();
+    await expect(range).toHaveValue("0");
+  });
+
+  test("a drag slides the record, and a release off the page ends it", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "a mouse drag; touch is in the manual pass");
+    await gotoSettled(page, "/about");
+    const stage = page.locator(".inner-stage[data-ready]");
+    await stage.scrollIntoViewIfNeeded();
+    const box = await stage.boundingBox();
+    if (!box) throw new Error("no stage");
+    const range = page.getByRole("slider", { name: "Slide it out" });
+    const before = Number(await range.inputValue());
+    const y = box.y + box.height / 2;
+    await page.mouse.move(box.x + box.width * 0.25, y);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width * 0.45, y, { steps: 8 });
+    await page.mouse.up();
+    const after = Number(await range.inputValue());
+    expect(after).toBeGreaterThan(before);
+    // The click that ends a drag is not a tap: the record stays put.
+    expect(Number(await range.inputValue())).toBe(after);
+    // Moving back over it with no button held drags nothing.
+    await page.mouse.move(box.x + box.width * 0.1, y, { steps: 6 });
+    expect(Number(await range.inputValue())).toBe(after);
+  });
+
+  test("Home and Work print on few sheets", async ({ page, isMobile }) => {
+    test.skip(isMobile, "one print check is enough");
+    const sheets: { path: string; most: number }[] = [
+      { path: "/", most: 3 },
+      { path: "/work", most: 4 },
+    ];
+    for (const { path, most } of sheets) {
+      await gotoSettled(page, path);
+      await page.emulateMedia({ media: "print" });
+      const pdf = await page.pdf({ preferCSSPageSize: true });
+      const pages = pdf.toString("latin1").match(/\/Type\s*\/Page[^s]/g) ?? [];
+      expect(pages.length).toBeLessThanOrEqual(most);
+      await page.emulateMedia({ media: "screen" });
+    }
   });
 });
