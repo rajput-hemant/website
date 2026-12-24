@@ -1,6 +1,6 @@
 # Almanac
 
-Last updated: 2026-12-24 (the spectroscope on the Lab, the sextant on the resume).
+Last updated: 2026-12-24 (the italic preloaded, so no title moves when it arrives).
 
 The Almanac edition (registry id `almanac`) presents the portfolio as a star atlas and its almanac. Every project is a named constellation on one night sky; the pages around the sky are set like the tables of a nautical almanac: catalogue designations, an ephemeris of roles, an epoch, fine double rules and tabular figures. In the light theme the sky is a printed atlas plate (ink on paper); in the dark theme it is the night sky itself. Nothing on a plate is drawn by hand: one pure generator (`lib/sky.ts`) makes the sky from the data, and both the live scene and the static plate draw from it.
 
@@ -22,7 +22,7 @@ Light: paper `#f2ede1`, ink `#191f2e`, a vermilion accent `#a3361f` for the chos
 
 ## Type
 
-EB Garamond (roman preloaded, italic not) for text and figures, with `tabular-nums` and old-style figures in prose; Fragment Mono, small, for coordinates and designations. Small caps (`caps`) for running heads and table heads.
+EB Garamond (roman preloaded, and its italic as a static 400 cut, about 25 KB, the one weight it is set in: nearly every first screen carries it, and swapping it in late shifted titles, ledes and the masthead year, up to 0.002 CLS at 1440; now at most 0.00002 on every page) for text and figures, with `tabular-nums` and old-style figures in prose; Fragment Mono, small, for coordinates and designations. Small caps (`caps`) for running heads and table heads.
 
 ## Layout and chrome
 
@@ -96,7 +96,7 @@ Measured with `bun run build && bun run budget` (fallback content, no Sanity env
 | `/owner`                      |        166.3 KB |  180 KB |
 | `/ask` (moon dial)            |        182.6 KB |  240 KB |
 | `/lab/signature-field`        |        164.7 KB |  170 KB |
-| Fonts                         |      2 preloads |       3 |
+| Fonts                         |      3 preloads |       3 |
 
 - The spectroscope added 4.1 to 4.6 KB to the Lab and the sextant 5.1 to 5.6 KB to the resume (both 162.0 to 162.5 KB before); no ceiling moved. On master the budget's `/f/timetable/owner` row is a known FAIL; on this branch it reads 180.4 KB against 180 (180.3 elsewhere), outside this edition.
 - The plate (generator, layout and finder) ships only with the pages that show it. The 404 prints its planisphere on the server (`components/planisphere/planisphere-svg.tsx` is pure): `not-found.tsx` sits in the layout's boundary, so a client drawing there would ship with every page.

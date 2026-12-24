@@ -10,12 +10,17 @@ const garamond = EB_Garamond({
   variable: "--font-garamond",
 });
 
-/* Its italic, for figure names and the second word of a title; not preloaded. */
+/*
+ * Its italic, for figure names, ledes and the second word of a title.
+ * Preloaded: nearly every first screen carries it, and swapping it in late
+ * moved the titles. Only the weight the italic is set in (400), so the file
+ * is a static cut, not the whole variable range.
+ */
 const garamondItalic = EB_Garamond({
   subsets: ["latin"],
   style: "italic",
+  weight: "400",
   display: "swap",
-  preload: false,
   variable: "--font-garamond-italic",
 });
 

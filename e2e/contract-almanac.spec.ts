@@ -352,6 +352,53 @@ test.describe("almanac sky at rest", () => {
   });
 });
 
+test.describe("almanac: the italic is there from the start", () => {
+  onlyAlmanac();
+
+  // Every page with an italic heading, lede or masthead year in its first
+  // screen. One test each, so each loads the fonts into an empty cache.
+  for (const path of [
+    "/",
+    "/projects",
+    "/about",
+    "/work",
+    "/now",
+    "/resume",
+    "/ask",
+    "/lab",
+    "/owner",
+    "/no-such-page",
+  ]) {
+    test(`nothing on ${path} moves when the italic arrives`, async ({
+      page,
+    }) => {
+      // The italic is preloaded; swapping it in late shifted by ~0.001.
+      await page.addInitScript(() => {
+        const shifts: number[] = [];
+        Object.assign(window, { __shifts: shifts });
+        new PerformanceObserver((list) => {
+          for (const entry of list.getEntries()) {
+            if ("value" in entry && typeof entry.value === "number") {
+              shifts.push(entry.value);
+            }
+          }
+        }).observe({ type: "layout-shift", buffered: true });
+      });
+      await gotoSettled(page, path);
+      await page.evaluate(() => document.fonts.ready);
+      await page.waitForTimeout(500);
+      const total = await page.evaluate(() => {
+        const shifts: unknown = Reflect.get(window, "__shifts");
+        return Array.isArray(shifts)
+          ? shifts.reduce((sum: number, v: unknown) => sum + Number(v), 0)
+          : -1;
+      });
+      expect(total).toBeGreaterThanOrEqual(0);
+      expect(total).toBeLessThanOrEqual(0.0005);
+    });
+  }
+});
+
 test.describe("almanac: print, previews and the header on touch", () => {
   test.beforeEach(({}, testInfo) => {
     test.skip(editionFromTestInfo(testInfo) !== "almanac", "almanac only");
