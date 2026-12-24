@@ -44,7 +44,12 @@ const snap = (value: number, min: number, max: number, step: number) => {
  * is the control.
  *
  * A press becomes a drag only past `threshold`, so a tap stays a click; the
- * click right after a real drag is swallowed. Move handlers allocate nothing.
+ * click right after a mouse or pen drag is swallowed (a finger never clicks
+ * after a drag, so nothing is swallowed on touch). The press is heard on the
+ * window until it ends: on a release or cancel anywhere, or on a move with
+ * no button held (a release lost off the page). While it lasts the page
+ * selects no text, and a native dragstart on the surface is cancelled.
+ * Move handlers allocate nothing.
  */
 export function useDragValue({
   min,
@@ -86,9 +91,15 @@ export function useDragValue({
   }));
 
   React.useEffect(() => {
-    const surface = surfaceEl.current;
-    if (!surface) return;
+    const attachedSurface = surfaceEl.current;
+    if (!attachedSurface) return;
+    // Kept as a non-null binding for the hoisted move handler below.
+    const surface: HTMLElement = attachedSurface;
+    const root = document.documentElement;
     surface.style.touchAction = "pan-y";
+    // A press here drags the value, never a text selection.
+    surface.style.userSelect = "none";
+    surface.style.webkitUserSelect = "none";
 
     let pointerId = -1;
     let touch = false;
@@ -105,11 +116,43 @@ export function useDragValue({
     let perPx = 0;
     let perDeg = 0;
     let limit = 4;
+    let rootSelect = "";
+    let rootWebkitSelect = "";
 
     const angleAt = (x: number, y: number) =>
       (Math.atan2(y - centreY, x - centreX) * 180) / Math.PI;
 
+    // The press is heard on the window from down to release, wherever the
+    // pointer goes, so a release off the surface (or off the page) ends it.
+    const listen = () => {
+      window.addEventListener("pointermove", move);
+      window.addEventListener("pointerup", up);
+      window.addEventListener("pointercancel", up);
+    };
+    const unlisten = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
+    };
+
+    const end = (released: boolean) => {
+      if (pointerId === -1) return;
+      unlisten();
+      if (active) {
+        // A mouse or pen click right after a drag would act on the surface; a
+        // finger never clicks after a drag, so its next tap is left alone.
+        swallowClick = released && !touch;
+        setDragging(false);
+      }
+      root.style.userSelect = rootSelect;
+      root.style.webkitUserSelect = rootWebkitSelect;
+      pointerId = -1;
+      active = false;
+    };
+
     const down = (event: PointerEvent) => {
+      // A new press starts fresh: no swallow left from an earlier drag.
+      if (pointerId === -1) swallowClick = false;
       if (pointerId !== -1 || event.button !== 0) return;
       const state = read();
       pointerId = event.pointerId;
@@ -122,6 +165,11 @@ export function useDragValue({
       startY = event.clientY;
       startValue = state.value;
       active = false;
+      // No text selection anywhere on the page while a press lasts.
+      rootSelect = root.style.userSelect;
+      rootWebkitSelect = root.style.webkitUserSelect;
+      root.style.userSelect = "none";
+      root.style.webkitUserSelect = "none";
       if (mode === "angle") {
         const rect = surface.getBoundingClientRect();
         centreX = rect.left + rect.width / 2;
@@ -129,17 +177,24 @@ export function useDragValue({
         lastAngle = angleAt(startX, startY);
         turned = 0;
       }
+      listen();
     };
 
-    const move = (event: PointerEvent) => {
+    function move(event: PointerEvent) {
       if (event.pointerId !== pointerId) return;
+      // No button held: the release was lost (off the page, a dialog, a
+      // context menu), so the press is over.
+      if (event.buttons === 0) {
+        end(false);
+        return;
+      }
       const dx = event.clientX - startX;
       const dy = event.clientY - startY;
       if (!active) {
         if (Math.hypot(dx, dy) < limit) return;
         // A finger moving mostly up or down is a scroll the browser already owns.
         if (touch && Math.abs(dy) > Math.abs(dx)) {
-          pointerId = -1;
+          end(false);
           return;
         }
         active = true;
@@ -147,7 +202,7 @@ export function useDragValue({
         try {
           surface.setPointerCapture(pointerId);
         } catch {
-          // The pointer is already gone; the drag simply ends on its own.
+          // The pointer is already gone; the window listeners still end it.
         }
       }
       if (mode === "angle") {
@@ -161,17 +216,12 @@ export function useDragValue({
       } else {
         commit(startValue + (mode === "x" ? dx : -dy) * perPx);
       }
-    };
+    }
 
-    const up = (event: PointerEvent) => {
+    function up(event: PointerEvent) {
       if (event.pointerId !== pointerId) return;
-      if (active) {
-        swallowClick = event.type === "pointerup";
-        setDragging(false);
-      }
-      pointerId = -1;
-      active = false;
-    };
+      end(event.type === "pointerup");
+    }
 
     const click = (event: MouseEvent) => {
       if (!swallowClick) return;
@@ -180,18 +230,20 @@ export function useDragValue({
       event.stopPropagation();
     };
 
+    // A drag on the surface never becomes a native drag of a link or image in it.
+    const dragStart = (event: DragEvent) => event.preventDefault();
+
     surface.addEventListener("pointerdown", down);
-    surface.addEventListener("pointermove", move);
-    surface.addEventListener("pointerup", up);
-    surface.addEventListener("pointercancel", up);
     surface.addEventListener("click", click, true);
+    surface.addEventListener("dragstart", dragStart);
     return () => {
+      end(false);
       surface.removeEventListener("pointerdown", down);
-      surface.removeEventListener("pointermove", move);
-      surface.removeEventListener("pointerup", up);
-      surface.removeEventListener("pointercancel", up);
       surface.removeEventListener("click", click, true);
+      surface.removeEventListener("dragstart", dragStart);
       surface.style.touchAction = "";
+      surface.style.userSelect = "";
+      surface.style.webkitUserSelect = "";
     };
   }, [attached]);
 

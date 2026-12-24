@@ -18,7 +18,13 @@ afterEach(cleanup);
 
 const pointer = (
   type: string,
-  init: { x?: number; y?: number; id?: number; pointerType?: string } = {}
+  init: {
+    x?: number;
+    y?: number;
+    id?: number;
+    pointerType?: string;
+    buttons?: number;
+  } = {}
 ) =>
   new PointerEvent(type, {
     bubbles: true,
@@ -28,6 +34,8 @@ const pointer = (
     pointerId: init.id ?? 1,
     pointerType: init.pointerType ?? "mouse",
     button: 0,
+    // A press holds the primary button until it is released.
+    buttons: init.buttons ?? (type === "pointerup" ? 0 : 1),
   });
 
 describe("useRovingIndex", () => {
@@ -235,6 +243,93 @@ describe("useDragValue", () => {
     expect(changed).not.toHaveBeenCalled();
     unmount();
     expect(surface.style.touchAction).toBe("");
+  });
+
+  it("ends a press released off the surface, so hovering back changes nothing", () => {
+    const changed = vi.fn();
+    render(<Dial onChange={changed} />);
+    const surface = screen.getByTestId("surface");
+    act(() => {
+      surface.dispatchEvent(pointer("pointerdown", { x: 0 }));
+      // The first move is already off the surface, and so is the release.
+      document.body.dispatchEvent(pointer("pointermove", { x: -300 }));
+      document.body.dispatchEvent(pointer("pointerup", { x: -300 }));
+    });
+    changed.mockClear();
+    act(() => {
+      surface.dispatchEvent(pointer("pointermove", { x: 30, buttons: 0 }));
+      surface.dispatchEvent(pointer("pointermove", { x: 60, buttons: 0 }));
+    });
+    expect(changed).not.toHaveBeenCalled();
+    // And the next press drags as usual.
+    act(() => {
+      surface.dispatchEvent(pointer("pointerdown", { x: 0 }));
+      surface.dispatchEvent(pointer("pointermove", { x: 10 }));
+      surface.dispatchEvent(pointer("pointerup", { x: 10 }));
+    });
+    // The jump off the surface took the value to 0; this drag adds 10.
+    expect(changed).toHaveBeenLastCalledWith(10);
+  });
+
+  it("treats a move with no button held as a lost release", () => {
+    const changed = vi.fn();
+    render(<Dial onChange={changed} />);
+    const surface = screen.getByTestId("surface");
+    act(() => {
+      surface.dispatchEvent(pointer("pointerdown", { x: 0 }));
+      surface.dispatchEvent(pointer("pointermove", { x: 10 }));
+    });
+    expect(changed).toHaveBeenLastCalledWith(60);
+    changed.mockClear();
+    act(() => {
+      surface.dispatchEvent(pointer("pointermove", { x: 20, buttons: 0 }));
+      surface.dispatchEvent(pointer("pointermove", { x: 40 }));
+    });
+    expect(changed).not.toHaveBeenCalled();
+    // A lost release swallows no later click.
+    const clicked = vi.fn();
+    surface.addEventListener("click", clicked);
+    fireEvent.click(surface);
+    expect(clicked).toHaveBeenCalledOnce();
+  });
+
+  it("selects no text while pressed and cancels dragstart", () => {
+    render(<Dial />);
+    const surface = screen.getByTestId("surface");
+    const root = document.documentElement;
+    act(() => {
+      surface.dispatchEvent(pointer("pointerdown", { x: 0 }));
+    });
+    expect(root.style.userSelect).toBe("none");
+    const drag = new Event("dragstart", { bubbles: true, cancelable: true });
+    surface.dispatchEvent(drag);
+    expect(drag.defaultPrevented).toBe(true);
+    act(() => {
+      window.dispatchEvent(pointer("pointercancel", { x: 0 }));
+    });
+    expect(root.style.userSelect).toBe("");
+  });
+
+  it("never swallows a click after a finger drag", () => {
+    const changed = vi.fn();
+    const clicked = vi.fn();
+    render(<Dial onChange={changed} />);
+    const surface = screen.getByTestId("surface");
+    surface.addEventListener("click", clicked);
+    act(() => {
+      surface.dispatchEvent(
+        pointer("pointerdown", { x: 0, pointerType: "touch" })
+      );
+      surface.dispatchEvent(
+        pointer("pointermove", { x: 30, pointerType: "touch" })
+      );
+      surface.dispatchEvent(
+        pointer("pointerup", { x: 30, pointerType: "touch" })
+      );
+    });
+    expect(changed).toHaveBeenLastCalledWith(80);
+    fireEvent.click(surface);
+    expect(clicked).toHaveBeenCalledOnce();
   });
 });
 

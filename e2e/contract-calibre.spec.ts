@@ -244,3 +244,47 @@ test("the bench tray answers in its own well", async ({ page }) => {
     readout.locator(".bench-mini-stone[data-on]").first()
   ).toHaveCount(1);
 });
+
+test("a crown press released off the crown ends there: hovering back turns nothing", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "a mouse press");
+  await gotoSettled(page, "/projects");
+  const crown = page.getByRole("slider", {
+    name: "Turn the crown to choose a jewel",
+  });
+  const surface = page.locator(".register-crown");
+  await surface.scrollIntoViewIfNeeded();
+  const box = await surface.boundingBox();
+  expect(box).not.toBeNull();
+  const b = box ?? { x: 0, y: 0, width: 0, height: 0 };
+  const x = b.x + b.width / 2;
+  const y = b.y + b.height / 2;
+  // A drag on the crown turns it.
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x, y - 90, { steps: 20 });
+  await page.mouse.up();
+  await expect(crown).not.toHaveAttribute("aria-valuetext", /^Jewel 01 of/);
+  await page.evaluate(() => getSelection()?.removeAllRanges());
+  // Press, jump off the crown in one move, release out there. The press
+  // follows the pointer while it is held, wherever it goes.
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x - 300, y - 150);
+  await page.mouse.up();
+  const released = (await crown.getAttribute("aria-valuetext")) ?? "";
+  // Back over the crown with no button held: nothing follows the pointer.
+  await page.mouse.move(x, y - 30);
+  await page.mouse.move(x, y + 30, { steps: 6 });
+  await page.mouse.move(x, y - 30, { steps: 6 });
+  await expect(crown).toHaveAttribute("aria-valuetext", released);
+  expect(await page.evaluate(() => String(getSelection()).length)).toBe(0);
+  // And the next press drags as before.
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x, y + 60, { steps: 15 });
+  await page.mouse.up();
+  await expect(crown).not.toHaveAttribute("aria-valuetext", released);
+});
