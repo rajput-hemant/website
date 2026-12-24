@@ -79,6 +79,20 @@ const crown = useDragValue({ min: 0, max: projects.length - 1, axis: "angle", an
 
 The value belongs to a native `<input type="range">` (keyboard, screen readers); hide it visually if you like, never with `display: none`. The surface drives it by drag: `axis` `x`, `y` or `angle` for a mouse or pen, always `x` for a finger. The surface gets `touch-action: pan-y` and gives up when a finger moves mostly vertically, so a vertical swipe always scrolls the page. A press becomes a drag only past `threshold` (4 px mouse, 10 px finger), so a tap stays a click, and the click after a mouse or pen drag is swallowed (never after a finger drag). The press is heard on the window until it ends, on a release or cancel anywhere or a move with no button held (a lost release), so a press released off the surface never leaves it following the pointer; while it lasts the page selects no text, and a native dragstart on the surface is cancelled. Options: `min`, `max`, `step`, `value` and `onChange` or `defaultValue`, `span` (px for the whole range) and `angleSpan` (degrees). Returns `value`, `fraction` (0 to 1), `dragging` and `setValue`.
 
+### `useRangeScrub(options)` for a native range or drawn slider under a finger
+
+```tsx
+const scrub = useRangeScrub({
+  onScrub: (share) => setValue(valueAt(share, min, max, step)),
+  half: 8,
+});
+<div {...scrub} className="touch-pan-y">
+  <input type="range" className="pointer-events-none" {...rest} />
+</div>;
+```
+
+A native range jumps to the finger on `touchstart`, so a scroll swipe that starts on it changes its value. Turn the range's own pointer input off (`pointer-events: none`; keys and screen readers still drive it) and spread these handlers on a `touch-action: pan-y` host. A finger then acts only on a tap or a sideways drag past 8 px; an upright swipe scrolls and leaves the value alone. A mouse or pen sets the value from the press on and drags it (`fine: "skip"` leaves mouse and pen to the host's own handlers, for a hover scrub). The share is read along the host's range input, or the host itself, with `half` the thumb's half width. The press ends on a release or cancel (on the window too), on lost capture and on a move with no button held; no click is swallowed, dragstart is cancelled and the page selects no text meanwhile. `scrubIntent`, `travelAt` and `valueAt` are exported as pure helpers.
+
 ### `useSectionProgress(ids, options)` for a reading model tied to an object
 
 ```tsx
