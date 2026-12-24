@@ -59,7 +59,10 @@ export async function Hero({
           <p className="spec">
             Calibre {calibre(site.initials)} · Fullstack · {profile.location}
           </p>
-          <h1 id="name" className="mt-6 text-name tracking-[-0.03em] lg:mt-8">
+          <h1
+            id="name"
+            className="mt-6 text-name tracking-[-0.03em] lg:mt-8 lg:text-[clamp(3.75rem,7.2vw,7.5rem)]"
+          >
             {first}
             {last ? (
               <>
