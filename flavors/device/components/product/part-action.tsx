@@ -122,6 +122,7 @@ export function PartAction({
                 variant="outline"
                 size="sm"
                 aria-label={`Preset ${i + 1}, ${target.name}`}
+                title={target.name}
                 aria-pressed={selected === index}
                 onClick={() => tap(control)}
               >
@@ -151,7 +152,9 @@ export function PartAction({
   if (!controls) return null;
   return (
     <div className="part-action mt-6 grid gap-2 print:hidden">
-      <p className="label text-faint">On the unit</p>
+      <p className="label text-faint">
+        {view === "keys" ? "Presets on the unit" : "On the unit"}
+      </p>
       <div className="flex flex-wrap gap-2">{controls}</div>
       {view === "dial" || view === "keys" ? (
         <div aria-live="polite">{status}</div>

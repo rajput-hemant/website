@@ -428,12 +428,18 @@ test.describe("device: the flash reader and the skills jig", () => {
     const second = (await rows.nth(1).locator("p").textContent()) ?? "";
     await expect(rows.nth(0)).toHaveAttribute("data-flash", "");
 
+    // Every entry reads at one height, so the track never jumps.
+    const height = () =>
+      reader.evaluate((el) => el.getBoundingClientRect().height);
+    const tall = await height();
+
     await address.focus();
     await page.keyboard.press("ArrowRight");
     await expect(address).toHaveValue("1");
     await expect(text).toContainText(second.trim());
     await expect(rows.nth(1)).toHaveAttribute("data-flash", "");
     await expect(rows.nth(0)).not.toHaveAttribute("data-flash", "");
+    expect(await height()).toBe(tall);
     await reader.getByRole("button", { name: /Newer/ }).click();
     await expect(address).toHaveValue("0");
     await reader.getByRole("button", { name: /Older/ }).click();
@@ -541,8 +547,14 @@ test.describe("device: the flash reader and the skills jig", () => {
       "value",
       firstName
     );
-    // Each probe's count is the pads its readout lights.
+    // Each probe's count is the pads its readout lights, and no choice moves
+    // the probes under the fixture.
     const total = await probes.count();
+    const probesTop = () =>
+      jig
+        .locator("fieldset")
+        .evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
+    const top = await probesTop();
     for (const i of [0, Math.floor(total / 2), total - 1]) {
       const probe = probes.nth(i);
       await probe.check({ force: true });
@@ -554,6 +566,7 @@ test.describe("device: the flash reader and the skills jig", () => {
       await expect(
         jig.locator(".jig-pad[fill='var(--color-signal)']")
       ).toHaveCount(n);
+      expect(await probesTop()).toBe(top);
     }
 
     await page.emulateMedia({ media: "print" });

@@ -7,7 +7,15 @@ import { isSoundOn, playVoice, type Voice } from "@/lib/sound";
  * Gains stay at or under 0.1.
  */
 export type VoiceName =
-  "key" | "detent" | "toggle" | "touch" | "motor" | "beep" | "boot" | "fault";
+  | "key"
+  | "detent"
+  | "sweep"
+  | "toggle"
+  | "touch"
+  | "motor"
+  | "beep"
+  | "boot"
+  | "fault";
 
 export const voices: Record<VoiceName, Voice> = {
   /* Buttons and the unit's keys: a key switch bottoming out, click then thock. */
@@ -51,6 +59,47 @@ export const voices: Record<VoiceName, Voice> = {
         attack: 0.0005,
         decay: 0.01,
         gain: 0.35,
+      },
+    ],
+  },
+  /* The flash reader's cells changing: a soft relay ticking along the row. */
+  sweep: {
+    gain: 0.035,
+    layers: [
+      {
+        kind: "noise",
+        freq: [1, 1],
+        filter: { type: "bandpass", freq: [3000, 2600], Q: 5 },
+        attack: 0.0004,
+        decay: 0.006,
+        gain: 1,
+      },
+      {
+        kind: "noise",
+        freq: [1, 1],
+        filter: { type: "bandpass", freq: [3000, 2600], Q: 5 },
+        attack: 0.0004,
+        decay: 0.006,
+        delay: 0.072,
+        gain: 0.7,
+      },
+      {
+        kind: "noise",
+        freq: [1, 1],
+        filter: { type: "bandpass", freq: [3000, 2600], Q: 5 },
+        attack: 0.0004,
+        decay: 0.006,
+        delay: 0.144,
+        gain: 0.7,
+      },
+      {
+        kind: "noise",
+        freq: [1, 1],
+        filter: { type: "bandpass", freq: [3000, 2600], Q: 5 },
+        attack: 0.0004,
+        decay: 0.006,
+        delay: 0.216,
+        gain: 0.8,
       },
     ],
   },

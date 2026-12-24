@@ -130,10 +130,15 @@ export const categoryCodes: Record<UpdateCategory, string> = {
 /** Cells on the reader: a dotted date, a gap and the four-letter code. */
 export const READER_WIDTH = 13;
 
-/** "2026.11.03 WORK": what one entry reads as on the display. */
+/**
+ * "2026.11.03 WORK": what one entry reads as on the display. Day 1 means
+ * month precision, as `formatShortDate` reads it, so the day's cells stay
+ * dark and the code stays in the last four.
+ */
 export function flashLine(entry: Pick<Update, "date" | "category">): string {
   const [y = "", m = "", d = ""] = entry.date.slice(0, 10).split("-");
-  return `${y}.${m}.${d} ${categoryCodes[entry.category]}`;
+  const day = d === "01" ? "   " : `.${d} `;
+  return `${y}.${m}${day}${categoryCodes[entry.category]}`;
 }
 
 /** The entry's flash address, as the change log prints it: `0x1a`. */

@@ -32,13 +32,24 @@ describe("device flash reader", () => {
   it("reads every change log entry in the reader's width", () => {
     for (const entry of changelog) {
       const line = flashLine(entry);
-      expect(line).toMatch(/^\d{4}\.\d{2}\.\d{2} [A-Z]{4}$/);
+      expect(line).toMatch(/^\d{4}\.\d{2}(\.\d{2} | {3})[A-Z]{4}$/);
       const cells = cellsOf(line, READER_WIDTH);
       expect(cells.at(-1)?.segments.length).toBeGreaterThan(0);
-      expect(cells.filter((cell) => cell.dot)).toHaveLength(2);
+      expect(cells.filter((cell) => cell.dot)).toHaveLength(
+        line.includes("   ") ? 1 : 2
+      );
       // 8 figures, a gap and 4 letters: nothing cut.
       expect(line.replaceAll(".", "")).toHaveLength(READER_WIDTH);
     }
+  });
+
+  it("leaves the day dark on a month-only entry", () => {
+    expect(flashLine({ date: "2024-06-01", category: "work" })).toBe(
+      "2024.06   WORK"
+    );
+    expect(flashLine({ date: "2024-06-12", category: "work" })).toBe(
+      "2024.06.12 WORK"
+    );
   });
 
   it("addresses entries as the change log prints them", () => {

@@ -160,13 +160,13 @@ export function SkillsJig({ jig }: { jig: Jig }) {
         </p>
       </div>
       <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:items-start">
-        <div className="jig sticky top-2 z-10 rounded-[14px] p-4 sm:p-7 lg:top-6">
+        <div className="jig sticky top-0 z-10 rounded-[14px] p-4 sm:p-7 lg:top-6">
           <Fixture probe={probe} programs={jig.programs} />
           <div
             aria-live="polite"
             className="mt-4 border-t border-dot/15 pt-4 text-dot"
           >
-            <p className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 font-mono text-label tracking-[0.06em] uppercase">
+            <p className="flex min-h-[3.25rem] flex-wrap content-start items-baseline justify-between gap-x-4 gap-y-1 font-mono text-label tracking-[0.06em] uppercase sm:min-h-0">
               <span>
                 <span className="text-dot/70">Probe </span>
                 {probe.name}
@@ -179,23 +179,23 @@ export function SkillsJig({ jig }: { jig: Jig }) {
                 {contactLine(probe, jig.programs.length)}
               </span>
             </p>
-            {hits.length > 0 ? (
-              <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1">
-                {hits.map((program) => (
-                  <li key={program.slug}>
-                    <Link
-                      href={`/projects/${program.slug}`}
-                      className="inline-flex min-h-11 items-center gap-2 underline decoration-dot/40 underline-offset-[0.2em] fine:hover:decoration-signal"
-                    >
-                      <span className="font-mono text-label text-dot/70">
-                        {programLabel(program.no)}
-                      </span>
-                      {program.name}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            ) : null}
+            {/* Always there, as tall as the longest list on a phone: the probes under the
+                fixture must not move when the choice lights other programs. */}
+            <ul className="mt-3 flex min-h-[8.75rem] flex-wrap content-start gap-x-4 gap-y-1 min-[22.5rem]:min-h-[5.75rem] sm:min-h-11">
+              {hits.map((program) => (
+                <li key={program.slug}>
+                  <Link
+                    href={`/projects/${program.slug}`}
+                    className="inline-flex min-h-11 items-center gap-2 underline decoration-dot/40 underline-offset-[0.2em] fine:hover:decoration-signal"
+                  >
+                    <span className="font-mono text-label text-dot/70">
+                      {programLabel(program.no)}
+                    </span>
+                    {program.name}
+                  </Link>
+                </li>
+              ))}
+            </ul>
           </div>
         </div>
         <fieldset className="grid content-start gap-4">

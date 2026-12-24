@@ -122,7 +122,7 @@ export function FlashReader({ entries }: { entries: readonly FlashEntry[] }) {
       step: 1,
       defaultValue: 0,
       span,
-      onChange: () => unitSound("detent"),
+      onChange: () => unitSound("sweep"),
     });
   const at = Math.min(last, Math.max(0, value));
   const entry = entries[at];
@@ -158,7 +158,7 @@ export function FlashReader({ entries }: { entries: readonly FlashEntry[] }) {
     <div
       data-print="hide"
       data-flash-reader
-      className="glass relative mt-6 overflow-hidden rounded-[14px] p-4 sm:p-6"
+      className="glass relative mt-6 mb-6 overflow-hidden rounded-[14px] p-4 sm:p-6"
     >
       <div className="grid gap-x-8 gap-y-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:items-center">
         <div>
@@ -177,13 +177,26 @@ export function FlashReader({ entries }: { entries: readonly FlashEntry[] }) {
           </div>
         </div>
         <div className="grid gap-4">
-          <p className="min-h-[4.5em] text-dot" data-flash-text>
-            <span className="font-mono text-label tracking-[0.06em] text-dot/70 uppercase">
-              {entry.date}, {entry.category}
-            </span>
-            <br />
-            <span className="text-lead">{entry.text}</span>
-          </p>
+          {/* Every entry shares one cell, so the longest sets the height and
+              the keys and track below never move. */}
+          <div className="grid">
+            {entries.map((e, i) => (
+              <p
+                key={e.id}
+                className={cn(
+                  "col-start-1 row-start-1 text-dot",
+                  i !== at && "invisible"
+                )}
+                data-flash-text={i === at ? "" : undefined}
+              >
+                <span className="font-mono text-label tracking-[0.06em] text-dot/70 uppercase">
+                  {e.date}, {e.category}
+                </span>
+                <br />
+                <span className="text-lead">{e.text}</span>
+              </p>
+            ))}
+          </div>
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
@@ -238,7 +251,7 @@ export function FlashReader({ entries }: { entries: readonly FlashEntry[] }) {
             }}
             onClick={jump}
             data-dragging={dragging ? "" : undefined}
-            className="flash-track relative h-12 cursor-grab touch-pan-y rounded-[8px] select-none peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-focus active:cursor-grabbing"
+            className="flash-track relative h-14 cursor-grab touch-pan-y rounded-[8px] select-none peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-focus active:cursor-grabbing"
           >
             <span className="absolute inset-x-0 top-1/2 h-px bg-dot/25" />
             {entries.map((e, i) => (
@@ -254,7 +267,14 @@ export function FlashReader({ entries }: { entries: readonly FlashEntry[] }) {
             {years.map((y) => (
               <span
                 key={y.year}
-                className="absolute bottom-0 -translate-x-1/2 font-mono text-[0.6875rem] leading-none text-dot/60"
+                className={cn(
+                  "absolute bottom-0 font-mono text-[0.6875rem] leading-none text-dot/60",
+                  y.i === 0
+                    ? "translate-x-0"
+                    : y.i === last
+                      ? "-translate-x-full"
+                      : "-translate-x-1/2"
+                )}
                 style={{
                   left: `${last > 0 ? (y.i / last) * 100 : 0}%`,
                 }}
