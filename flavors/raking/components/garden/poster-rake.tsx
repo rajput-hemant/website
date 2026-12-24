@@ -1,6 +1,12 @@
 "use client";
 
 import * as React from "react";
+import {
+  furrowLight,
+  reverses,
+  type FurrowLight,
+} from "@/flavors/raking/lib/garden/furrow";
+import { currentHour, subscribeHour } from "@/flavors/raking/lib/garden/hour";
 
 import { tokenColor, watchTheme } from "@/lib/scene/colors";
 
@@ -135,9 +141,12 @@ function fitOf(slot: HTMLElement, width: number, height: number): Fit | null {
  * device the performance monitor stepped down, or no WebGL): the same
  * gesture as the scene's, a fine pointer passing over the gravel or a
  * finger dragging it, smooths the old rows under and cuts four soft
- * furrows with lit crests between them, grained like gravel, spaced by the
- * plate's depth so they lie on the ground, held off the stones, and
- * settling back into the rows in four seconds. A 2D canvas whose frame
+ * furrows, each lit on the wall that faces the hour's sun and shaded on
+ * the wall turned from it, with lit crests between them, grained like
+ * gravel, spaced by the plate's depth so they lie on the ground, held off
+ * the stones, and settling back into the rows in four seconds. A stroke
+ * pulled back on itself starts afresh at the turn and smooths what it
+ * crosses, so a reversal re-rakes cleanly. A 2D canvas whose frame
  * loop runs only while a stroke is fresh, so a still page draws nothing.
  */
 export function PosterRake() {
@@ -154,6 +163,17 @@ export function PosterRake() {
     // The rake's head per point, kept between frames.
     const nx = new Float32Array(MAX_POINTS + 1);
     const ny = new Float32Array(MAX_POINTS + 1);
+    // How square to the light each point's furrows lie: + lights the wall
+    // on the head's left, - the one on its right, 0 runs along the light.
+    const face = new Float32Array(MAX_POINTS + 1);
+    const key: FurrowLight = { x: 0, y: -1, relief: 0.6 };
+    const relight = () => {
+      furrowLight(
+        currentHour(),
+        document.documentElement.dataset.theme === "dark",
+        key
+      );
+    };
     let frame = 0;
     let width = 0;
     let height = 0;
@@ -199,15 +219,18 @@ export function PosterRake() {
       return unit * Math.max(0.25, Math.min(1.2, depth * 1.1));
     };
 
-    /** One smooth path along the stroke, `side` pitches off its centre. */
-    const trace = (from: number, to: number, side: number) => {
+    /**
+     * One smooth path along the stroke, `side` pitches off its centre and
+     * `lean` pitches more toward whichever side the light falls on there.
+     */
+    const trace = (from: number, to: number, side: number, lean = 0) => {
       ctx.beginPath();
       let qx = 0;
       let qy = 0;
       for (let i = from; i <= to; i++) {
         const p = points[i];
         if (!p) continue;
-        const off = side * pitch(p.y);
+        const off = (side + lean * (face[i] ?? 0)) * pitch(p.y);
         const x = p.x + (nx[i] ?? 0) * off;
         const y = p.y + (ny[i] ?? 1) * off;
         if (i === from) ctx.moveTo(x, y);
@@ -224,39 +247,56 @@ export function PosterRake() {
     const drawRun = (from: number, to: number, life: number) => {
       rakeHead(points, from, to, nx, ny);
       let sum = 0;
+      let square = 0;
       let deep = false;
       for (let i = from; i <= to; i++) {
         const p = points[i];
         if (!p) continue;
         sum += pitch(p.y);
         deep ||= p.deep;
+        const f = (nx[i] ?? 0) * key.x + (ny[i] ?? 1) * key.y;
+        face[i] = f;
+        square += Math.abs(f);
       }
-      const unit = sum / (to - from + 1);
-      const bite = deep ? 1 : 0.65;
-      // The rake turns the old rows under: gravel smoothed over them first.
+      const count = to - from + 1;
+      const unit = sum / count;
+      const bite = deep ? 1 : 0.7;
+      // Light across the furrows models them; light along them barely does.
+      const model = key.relief * (0.35 + 0.65 * (square / count));
+      // The rake turns the old rows under, and any earlier furrow beneath
+      // the head with them: gravel smoothed over first, so a stroke pulled
+      // back over its own work cuts clean rather than piling up.
       ctx.strokeStyle = gravel;
-      ctx.globalAlpha = life * 0.8;
+      ctx.globalAlpha = life * 0.94;
       ctx.lineWidth = unit * 4.6;
       trace(from, to, 0);
       ctx.stroke();
-      // Each furrow a soft trough, in two passes so its edges fall away.
-      ctx.strokeStyle = shade;
       for (const tine of TINES) {
-        ctx.globalAlpha = life * bite * 0.12;
-        ctx.lineWidth = unit * 0.85;
+        // The floor of the trough, soft.
+        ctx.strokeStyle = shade;
+        ctx.globalAlpha = life * bite * 0.1;
+        ctx.lineWidth = unit * 0.8;
         trace(from, to, tine);
         ctx.stroke();
-        ctx.globalAlpha = life * bite * 0.2;
-        ctx.lineWidth = unit * 0.4;
+        // The wall turned from the light, in shadow.
+        ctx.globalAlpha = life * bite * (0.16 + 0.55 * model);
+        ctx.lineWidth = unit * 0.42;
+        trace(from, to, tine, 0.3);
+        ctx.stroke();
+        // The wall facing it, lit.
+        ctx.strokeStyle = lit;
+        ctx.globalAlpha = life * bite * (0.24 + 0.6 * model);
+        ctx.lineWidth = unit * 0.3;
+        trace(from, to, tine, -0.3);
         ctx.stroke();
       }
-      // And the gravel pushed up between them catches the light.
+      // The crests the tines push up catch the light on their sunward side.
       ctx.strokeStyle = lit;
       for (const crest of CRESTS) {
         const edge = crest === -2 || crest === 2;
-        ctx.globalAlpha = life * bite * (edge ? 0.35 : 0.6);
-        ctx.lineWidth = unit * 0.34;
-        trace(from, to, crest);
+        ctx.globalAlpha = life * bite * (edge ? 0.22 : 0.38) * (0.6 + model);
+        ctx.lineWidth = unit * 0.26;
+        trace(from, to, crest, -0.14);
         ctx.stroke();
       }
     };
@@ -301,7 +341,7 @@ export function PosterRake() {
       const pad = 40;
       if (grain && maxX >= minX) {
         ctx.globalCompositeOperation = "destination-out";
-        ctx.globalAlpha = 0.5;
+        ctx.globalAlpha = 0.32;
         ctx.fillStyle = grain;
         ctx.fillRect(
           minX - pad,
@@ -337,13 +377,22 @@ export function PosterRake() {
         return;
       }
       const last = points.at(-1);
+      const now = performance.now();
+      const live = last && now - last.t <= BREAK_MS;
+      if (live && Math.hypot(x - last.x, y - last.y) < 3) return;
+      const prev = points.at(-2);
       if (
-        last &&
-        performance.now() - last.t <= BREAK_MS &&
-        Math.hypot(x - last.x, y - last.y) < 3
-      )
-        return;
-      points.push({ x, y, t: performance.now(), deep: pressed });
+        live &&
+        prev &&
+        last.t - prev.t <= BREAK_MS &&
+        reverses(last.x - prev.x, last.y - prev.y, x - last.x, y - last.y)
+      ) {
+        // Pulled back over its own work: a new stroke from the turn, drawn
+        // over the old one, so it smooths what it crosses and cuts afresh.
+        breakStroke();
+        points.push({ x: last.x, y: last.y, t: now, deep: pressed });
+      }
+      points.push({ x, y, t: now, deep: pressed });
       if (points.length > MAX_POINTS) points.shift();
       wake();
     };
@@ -377,8 +426,15 @@ export function PosterRake() {
 
     size();
     paint();
+    relight();
     const offTheme = watchTheme(() => {
       paint();
+      relight();
+      if (points.length > 1) wake();
+    });
+    // The dial moves the sun: the furrows' light and shade follow it.
+    const offHour = subscribeHour(() => {
+      relight();
       if (points.length > 1) wake();
     });
     const ro = new ResizeObserver(size);
@@ -393,6 +449,7 @@ export function PosterRake() {
     return () => {
       ro.disconnect();
       offTheme();
+      offHour();
       slot.removeEventListener("pointermove", move);
       slot.removeEventListener("pointerdown", down);
       slot.removeEventListener("pointerleave", leave);
