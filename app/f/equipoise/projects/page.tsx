@@ -66,15 +66,16 @@ export default async function ProjectsPage() {
             className="eq-live-only pointer-events-none absolute right-4 bottom-3 z-30 caption text-sm text-soft max-lg:hidden"
           >
             <span className="hidden fine:inline">
-              Push a sheet; choose one and it turns to you.
+              Take hold of a sheet, or push it; choose one and it turns to you.
             </span>
             <span className="fine:hidden">
-              Swipe to push it; tap a sheet and it turns to you.
+              Drag a sheet to carry it, swipe to push; tap one and it turns to
+              you.
             </span>
           </p>
         </section>
 
-        <div className="min-w-0 px-gutter pt-8 lg:col-span-5 lg:px-0 lg:pt-2">
+        <div className="eq-hall-text min-w-0 px-gutter pt-8 lg:col-span-5 lg:px-0 lg:pt-2">
           <p className="label">Equipoise · Elements</p>
           <h1 className="mt-4 text-title">{page.title}</h1>
           <p className="mt-6 max-w-[40ch] text-lead text-soft">
@@ -115,21 +116,23 @@ export default async function ProjectsPage() {
                 <span className="eq-hint-live">
                   <span className="hidden fine:inline">
                     Point at a sheet, click one, or focus a name in the
-                    checklist, and its label hangs here.
+                    checklist, and its label hangs here. Press and drag a sheet
+                    to take hold of it on its wire.
                   </span>
                   <span className="fine:hidden">
                     Tap a sheet and its label hangs here; tap it again to open
-                    it.
+                    it. Drag one sideways to carry it on its wire.
                   </span>
                 </span>
                 <span className="eq-hint-still">
                   <span className="hidden fine:inline">
-                    Point at a sheet or a name in the checklist and its label
-                    hangs here; click a sheet to open it.
+                    The drawing hangs still. Point at a sheet or a name in the
+                    checklist and its label hangs here; click a sheet to open
+                    it.
                   </span>
                   <span className="fine:hidden">
-                    Tap a sheet in the drawing, or a name in the checklist, to
-                    open it.
+                    The drawing hangs still. Tap a sheet in it, or a name in the
+                    checklist, to open it.
                   </span>
                 </span>
               </p>

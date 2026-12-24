@@ -166,7 +166,8 @@ export default async function HomePage() {
           <p className="mt-5 max-w-[32ch] text-soft">
             One sheet per project, numbered as it hangs, oldest at the top.{" "}
             <span data-print="hide" className="eq-live-only hidden fine:inline">
-              Point at a name and its sheet turns to face you.
+              Point at a name and its sheet turns to face you; take hold of a
+              sheet to swing it on its wire.
             </span>
           </p>
           <p className="mt-5">

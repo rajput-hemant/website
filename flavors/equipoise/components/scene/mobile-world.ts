@@ -58,6 +58,11 @@ import { pointer } from "./pointer";
 const ARM_PX = 2.2;
 const WIRE_PX = 1.1;
 const EDGE_PX = 1.3;
+/**
+ * The sheet's gauge, in CSS pixels seen square: as a sheet turns edge on
+ * its cut edge widens to show the steel's thickness (the sine of the turn).
+ */
+const GAUGE_PX = 3.2;
 /** How far the pointer's breath of air carries, as a share of the frame. */
 const AIR = 0.2;
 /** Turn and swing given per frame's width the air moves, radians per second. */
@@ -128,6 +133,7 @@ void main() {
  */
 const SHEET_FRAGMENT = /* glsl */ `
 uniform vec3 toLight;
+uniform vec3 keyAt;
 uniform float ambient;
 uniform float sheen;
 uniform float dim;
@@ -143,8 +149,12 @@ void main() {
   float side = dot(n, toEye) >= 0.0 ? 1.0 : -1.0;
   n *= side;
   vec3 base = side > 0.0 ? vPaint : vBack;
-  float lit = max(dot(n, toLight), 0.0);
-  vec3 color = base * (ambient + (1.0 - ambient) * lit);
+  // The key is a lamp a few units off, not the sun: its angle and its fall
+  // change across a sheet, so even a sheet square to you has a soft grade.
+  vec3 toKey = keyAt - vWorld;
+  float lit = max(dot(n, normalize(toKey)), 0.0);
+  float fall = clamp(1.0 + 0.12 * (length(keyAt) - length(toKey)), 0.9, 1.1);
+  vec3 color = base * (ambient + (1.0 - ambient) * lit) * fall;
   float graze = abs(dot(n, toEye));
   color *= mix(0.72, 1.0, smoothstep(0.0, 0.7, graze));
   vec3 halfway = normalize(toLight + toEye);
@@ -162,18 +172,29 @@ void main() {
 
 const ROD_VERTEX = /* glsl */ `
 attribute vec3 tone;
+attribute vec2 rib;
 varying vec3 vTone;
+varying vec2 vRib;
 void main() {
   vTone = tone;
+  vRib = rib;
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
 }
 `;
 
-/** Wire and steel in ink; a sheet's cut edge a shade darker than its paint. */
+/**
+ * Wire and steel in ink, with the light running along the round of the
+ * rod (`rib`: across the ribbon, -1 to 1, and whether it is steel); a
+ * sheet's cut edge a shade darker than its paint.
+ */
 const ROD_FRAGMENT = /* glsl */ `
+uniform float glint;
 varying vec3 vTone;
+varying vec2 vRib;
 void main() {
-  gl_FragColor = vec4(vTone, 1.0);
+  float round = 1.0 - smoothstep(0.0, 0.7, abs(vRib.x + 0.25));
+  vec3 color = mix(vTone, vec3(1.0), glint * vRib.y * round);
+  gl_FragColor = vec4(color, 1.0);
   #include <colorspace_fragment>
 }
 `;
@@ -290,16 +311,21 @@ export function createMobileWorld() {
     side: DoubleSide,
     uniforms: {
       toLight: { value: new Vector3(-0.17, 0.24, 1).normalize() },
+      keyAt: {
+        value: new Vector3(-0.17, 0.24, 1).normalize().multiplyScalar(4),
+      },
       ambient: { value: 0.66 },
       sheen,
       dim,
       wallTone: { value: wallTone },
     },
   });
+  const glint = { value: 0.3 };
   const rodMaterial = new ShaderMaterial({
     vertexShader: ROD_VERTEX,
     fragmentShader: ROD_FRAGMENT,
     side: DoubleSide,
+    uniforms: { glint },
   });
   const shadowMaterial = new ShaderMaterial({
     vertexShader: SHADOW_VERTEX,
@@ -441,6 +467,8 @@ export function createMobileWorld() {
     // sheet; it is fainter there, a pool of shade rather than a shape.
     alpha.value = dark ? 0.12 : 0.1;
     sheen.value = dark ? 0.07 : 0.11;
+    // Light ink after hours needs less to catch the light.
+    glint.value = dark ? 0.22 : 0.3;
     kick();
   }
 
@@ -514,10 +542,19 @@ export function createMobileWorld() {
       mobile.nodes.length + arms * ARM_SEGMENTS + leaves * OUTLINE_POINTS;
     const rodPositions = new Float32Array(segmentCount * 4 * 3);
     const rodTone = new Float32Array(segmentCount * 4 * 3);
+    // Across each ribbon (-1, 1, -1, 1, as `writeRods` lays its corners)
+    // and whether it is steel (wires and arms come first) or a sheet's edge.
+    const steelCount = mobile.nodes.length + arms * ARM_SEGMENTS;
+    const rodRib = new Float32Array(segmentCount * 4 * 2);
     const rodIndex: number[] = [];
     for (let s = 0; s < segmentCount; s++) {
       const v = s * 4;
       rodIndex.push(v, v + 1, v + 2, v + 2, v + 1, v + 3);
+      const steel = s < steelCount ? 1 : 0;
+      for (let c = 0; c < 4; c++) {
+        rodRib[(v + c) * 2] = c % 2 === 0 ? -1 : 1;
+        rodRib[(v + c) * 2 + 1] = steel;
+      }
     }
     const rods = new BufferGeometry();
     rods.setAttribute(
@@ -525,6 +562,7 @@ export function createMobileWorld() {
       new BufferAttribute(rodPositions, 3).setUsage(DynamicDrawUsage)
     );
     rods.setAttribute("tone", new BufferAttribute(rodTone, 3));
+    rods.setAttribute("rib", new BufferAttribute(rodRib, 2));
     rods.setIndex(rodIndex);
 
     const sheetMesh = new Mesh(sheets, sheetMaterial);
@@ -951,6 +989,23 @@ export function createMobileWorld() {
       const el = model.elements[n];
       if (!el) continue;
       const first = b.firstVertex[el.index] ?? 0;
+      // The steel's gauge shows as the sheet turns from you.
+      const leaf = model.mobile.leafOf[el.index] ?? -1;
+      const o9 = leaf * 9;
+      const hx = rig.hole[leaf * 3] ?? 0;
+      const hy = rig.hole[leaf * 3 + 1] ?? 0;
+      const hz = rig.hole[leaf * 3 + 2] ?? 0;
+      const ex = cx - hx;
+      const ey = cy - hy;
+      const ez = camZ - hz;
+      const facing =
+        Math.abs(
+          (rig.body[o9 + 6] ?? 0) * ex +
+            (rig.body[o9 + 7] ?? 0) * ey +
+            (rig.body[o9 + 8] ?? 1) * ez
+        ) / (Math.hypot(ex, ey, ez) || 1);
+      const edgePx =
+        EDGE_PX + GAUGE_PX * Math.sqrt(Math.max(0, 1 - facing * facing));
       for (let k = 0; k < OUTLINE_POINTS; k++) {
         const a = (first + k) * 3;
         const c = (first + ((k + 1) % OUTLINE_POINTS)) * 3;
@@ -964,7 +1019,7 @@ export function createMobileWorld() {
           p[c] ?? 0,
           p[c + 1] ?? 0,
           p[c + 2] ?? 0,
-          EDGE_PX
+          edgePx
         );
       }
     }
@@ -1231,11 +1286,18 @@ export function createMobileWorld() {
         pointer.down || performance.now() - pushedAt < PUSH_QUIET
           ? -1
           : sheetUnderPointer(b, false);
-      const want = hoverSheet >= 0 ? "pointer" : "";
-      if (pointer.host && want !== cursor) {
-        cursor = want;
-        pointer.host.style.cursor = want;
-      }
+    }
+    // A sheet can be taken hold of: an open hand over one, a closed one
+    // while it is held. Read every frame, so a release shows at once.
+    const hand =
+      pointer.down && pointer.presses === seenPress && pressedLeaf >= 0
+        ? "grabbing"
+        : hoverSheet >= 0
+          ? "grab"
+          : "";
+    if (pointer.host && hand !== cursor) {
+      cursor = hand;
+      pointer.host.style.cursor = hand;
     }
     if (pointer.clicked) {
       pointer.clicked = false;

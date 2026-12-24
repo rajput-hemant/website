@@ -564,6 +564,11 @@
     translate: none !important;
   }
 
+  /* The sheet turned to you is a screen state: no key cell prints boxed. */
+  [data-scene-item] .key-mark {
+    outline: none !important;
+  }
+
   /*
    * Nothing on paper under 8pt: small capitals and the frame's labels (the
    * entry's frame prints wide enough that 8pt is about the size the model
@@ -599,6 +604,50 @@
   }
 
   .print-keep {
+    break-inside: avoid;
+  }
+
+  /*
+   * The hall on paper: the mobile at a little over half the width beside
+   * the title and the wall label, the checklist under both, so the nine
+   * rows start on the first sheet and the index ends on the second.
+   */
+  .eq-hallway {
+    display: grid !important;
+    grid-template-columns: 56% minmax(0, 1fr) !important;
+    column-gap: 6mm !important;
+    align-items: start;
+    padding-inline: 0 !important;
+  }
+
+  .eq-hallway > .eq-hall {
+    grid-column: 1;
+    grid-row: 1 / span 5;
+    position: static !important;
+  }
+
+  .eq-hallway .eq-hall .eq-frame {
+    max-width: none !important;
+  }
+
+  .eq-hall-text {
+    display: contents !important;
+  }
+
+  .eq-hall-text > * {
+    grid-column: 2;
+  }
+
+  .eq-hall-text > :first-child {
+    margin-top: 0;
+  }
+
+  .eq-hall-text > section {
+    grid-column: 1 / -1;
+    margin-top: 6mm;
+  }
+
+  .eq-hall-text .eq-check {
     break-inside: avoid;
   }
 

@@ -343,8 +343,10 @@ test.describe("equipoise: choosing and opening a sheet", () => {
       ""
     );
     // No hint promises a push or a turning sheet.
-    await expect(page.getByText("Push a sheet; choose one")).toBeHidden();
-    await expect(page.getByText("Swipe to push it")).toBeHidden();
+    await expect(
+      page.getByText("Take hold of a sheet, or push it")
+    ).toBeHidden();
+    await expect(page.getByText("Drag a sheet to carry it")).toBeHidden();
     if (!hasTouch) {
       const row = page.locator("[data-project-list] [data-project]").nth(2);
       // The bridge is a deferred layer: point again until it answers.
