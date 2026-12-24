@@ -142,6 +142,7 @@ export default async function ProjectPage({ params }: Props) {
             sticky aside with its caption and materials. */}
         <aside
           aria-label="The cloth on the loom"
+          data-print="hide"
           className="z-20 max-lg:sticky max-lg:top-0 max-lg:-mx-gutter max-lg:flex max-lg:items-center max-lg:gap-4 max-lg:border-b max-lg:border-rule max-lg:bg-ground/95 max-lg:px-gutter max-lg:py-2 max-lg:backdrop-blur-sm lg:sticky lg:top-6 lg:self-start"
         >
           <SceneSlot

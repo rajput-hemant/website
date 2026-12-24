@@ -99,7 +99,7 @@ export function CardHead({
         ends={ends}
         className={holes ? undefined : "w-56"}
       />
-      <div className="mt-6 grid gap-x-10 gap-y-4 md:grid-cols-[minmax(0,1fr)_auto] md:items-end">
+      <div className="mt-6 grid gap-x-10 gap-y-4 md:grid-cols-[minmax(0,1fr)_auto] md:items-end print:grid-cols-1">
         <div className="min-w-0">
           <p className="flex flex-wrap items-center gap-x-4 gap-y-1 label">
             {card ? (
@@ -118,7 +118,7 @@ export function CardHead({
           </h1>
         </div>
         {facts && facts.length > 0 ? (
-          <ul className="flex flex-wrap gap-x-5 gap-y-1 font-mono text-[0.75rem] tracking-[0.04em] text-ink-soft md:justify-end md:pb-2 md:text-right">
+          <ul className="flex flex-wrap gap-x-5 gap-y-1 font-mono text-[0.75rem] tracking-[0.04em] text-ink-soft md:justify-end md:pb-2 md:text-right print:justify-start print:text-left">
             {facts.map((fact, i) => (
               <li key={i}>{fact}</li>
             ))}
