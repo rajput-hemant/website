@@ -1,6 +1,10 @@
 // @vitest-environment jsdom
 import { bindSwitch } from "@/flavors/benchlight/components/bench/stage-switch";
-import { bindLamp, lamp } from "@/flavors/benchlight/components/scene/pointer";
+import {
+  bindLamp,
+  lamp,
+  orbit,
+} from "@/flavors/benchlight/components/scene/pointer";
 import { setPageHover } from "@/flavors/benchlight/lib/neon/hover";
 import { power, setPower } from "@/flavors/benchlight/lib/neon/power";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -15,6 +19,10 @@ beforeEach(() => {
   host = document.createElement("div");
   host.getBoundingClientRect = () =>
     DOMRect.fromRect({ x: 0, y: 0, width: 200, height: 100 });
+  // jsdom has no pointer capture.
+  host.setPointerCapture = () => {};
+  host.releasePointerCapture = () => {};
+  host.hasPointerCapture = () => false;
   document.body.append(host);
   const offLamp = bindLamp(host);
   const offSwitch = bindSwitch(host);
@@ -42,6 +50,7 @@ function fire(
       clientX: x,
       clientY: y,
       button: 0,
+      buttons: type === "pointerdown" || type === "pointermove" ? 1 : 0,
       pointerId: id,
       pointerType,
       bubbles: true,
@@ -96,6 +105,42 @@ describe("the hand lamp and the stage's switch", () => {
     fire("pointermove", 102, 80, "touch");
     fire("pointerup", 102, 80, "touch");
     expect(power()).toBe("auto");
+  });
+
+  it("walks round on a finger that goes sideways, only round, and throws nothing", () => {
+    fire("pointerdown", 100, 50, "touch");
+    fire("pointermove", 106, 51, "touch");
+    expect(orbit.held).toBe(false);
+    fire("pointermove", 140, 54, "touch");
+    expect(orbit.held).toBe(true);
+    expect(orbit.yaw).toBeLessThan(0);
+    expect(orbit.pitch).toBe(0);
+    fire("pointerup", 140, 54, "touch");
+    expect(orbit.held).toBe(false);
+    expect(orbit.yaw).toBe(0);
+    expect(power()).toBe("auto");
+    // The tap after it is the switch again.
+    fire("pointerdown", 100, 50, "touch");
+    fire("pointerup", 100, 50, "touch");
+    expect(power()).not.toBe("auto");
+  });
+
+  it("never walks on a finger that goes up or down first", () => {
+    fire("pointerdown", 100, 50, "touch");
+    fire("pointermove", 102, 60, "touch");
+    fire("pointermove", 140, 64, "touch");
+    expect(orbit.held).toBe(false);
+    fire("pointerup", 140, 64, "touch");
+  });
+
+  it("walks round and leans on a mouse drag, and comes home on release", () => {
+    fire("pointerdown", 100, 50);
+    fire("pointermove", 140, 70);
+    expect(orbit.held).toBe(true);
+    expect(orbit.pitch).toBeGreaterThan(0);
+    fire("pointerup", 140, 70);
+    expect(orbit.held).toBe(false);
+    expect(orbit.pitch).toBe(0);
   });
 
   it("never throws it on a drag that wandered and came back", () => {

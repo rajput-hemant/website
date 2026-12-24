@@ -21,7 +21,12 @@ import {
 } from "@/flavors/benchlight/lib/neon/power";
 import { signFor, type Sign } from "@/flavors/benchlight/lib/neon/sign";
 import { FACE, tubeMesh } from "@/flavors/benchlight/lib/neon/tube";
-import { fovOf, paperOf, viewOf } from "@/flavors/benchlight/lib/neon/view";
+import {
+  fovOf,
+  paperOf,
+  viewOf,
+  WALK,
+} from "@/flavors/benchlight/lib/neon/view";
 import {
   BufferAttribute,
   BufferGeometry,
@@ -60,7 +65,7 @@ import { lamp, orbit } from "./pointer";
 /** Radial segments of the tube per tier. */
 const RADIAL: Record<1 | 2, number> = { 1: 10, 2: 14 };
 /** The paper's widest, in canvas pixels, per tier. */
-const PAPER_MAX: Record<1 | 2, number> = { 1: 1280, 2: 2048 };
+const PAPER_MAX: Record<1 | 2, number> = { 1: 1536, 2: 2048 };
 const GLOW_WIDTH = 384;
 /**
  * The narrowest stage, CSS pixels, on which the job written on the pattern
@@ -591,7 +596,9 @@ export function createBenchWorld() {
     const view = viewOf(sign);
     fitView = view;
     walked = true;
-    sheet = paperOf(view, sign, aspect);
+    // A bench that walks lays paper for the whole walk: no edge of it
+    // shows at either end. A bending bench never walks.
+    sheet = paperOf(view, sign, aspect, board.bend ? undefined : WALK);
     const sw = sheet.x1 - sheet.x0;
     const sh = sheet.y1 - sheet.y0;
     v4(b.bench.uniforms, "uSheet", sheet.x0, sheet.y0, sheet.x1, sheet.y1);

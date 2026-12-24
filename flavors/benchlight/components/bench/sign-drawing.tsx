@@ -66,6 +66,12 @@ export function SignDrawing({
         >
           <feGaussianBlur stdDeviation={t * 1.15} />
         </filter>
+        {/* An electrode's boot: a round cap lit from the upper left. */}
+        <radialGradient id={id(0, "cap")} cx="0.36" cy="0.3" r="0.78">
+          <stop offset="0" className="bn-cap-hi" />
+          <stop offset="0.55" className="bn-cap-mid" />
+          <stop offset="1" className="bn-cap-lo" />
+        </radialGradient>
         {d.units.map((u, i) => (
           <g key={i}>
             <path id={id(i, "l")} d={u.lit} />
@@ -204,13 +210,36 @@ export function SignDrawing({
       <g className="bn-electrodes">
         {d.units.flatMap((u, i) =>
           u.electrodes.map((e, k) => (
+            // Where the tube turns back through the wall into its housing:
+            // a rubber boot a little wider than the glass, its shadow on
+            // the wall, its round lit from the upper left, and the
+            // electrode's end in it, which sparks as the sign strikes.
             <g key={`${i}-${k}`}>
-              <circle cx={e.x} cy={e.y} r={t * 0.8} className="bn-electrode" />
+              <circle
+                cx={e.x + t * 0.14}
+                cy={e.y + t * 0.18}
+                r={t * 0.6}
+                className="bn-electrode-shadow"
+              />
               <circle
                 cx={e.x}
                 cy={e.y}
-                r={t * 0.5}
+                r={t * 0.56}
+                fill={`url(#${id(0, "cap")})`}
+                className="bn-electrode"
+              />
+              <circle
+                cx={e.x - t * 0.05}
+                cy={e.y - t * 0.06}
+                r={t * 0.26}
                 className="bn-electrode-cap"
+              />
+              <circle
+                cx={e.x - t * 0.05}
+                cy={e.y - t * 0.06}
+                r={t * 0.26}
+                className="bn-electrode-rim"
+                strokeWidth={Math.max(0.8, t * 0.05)}
               />
             </g>
           ))

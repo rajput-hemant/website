@@ -63,6 +63,14 @@ export function BenchDrawing({
         >
           <feGaussianBlur stdDeviation={t * 1.15} />
         </filter>
+        <filter
+          id={id(0, "glow-day")}
+          filterUnits="userSpaceOnUse"
+          {...d.bounds}
+          colorInterpolationFilters="sRGB"
+        >
+          <feGaussianBlur stdDeviation={t * 0.7} />
+        </filter>
         {d.units.map((u, i) => (
           <g key={i}>
             <path id={id(i, "l")} d={u.lit} />
@@ -163,6 +171,7 @@ export function BenchDrawing({
                 href={`#${id(i, "l")}`}
                 stroke="#ffffff"
                 strokeOpacity={0.85}
+                className="bn-glint"
                 strokeWidth={t * 0.14}
                 transform={`translate(${-t * 0.14} ${-t * 0.16})`}
               />
@@ -181,14 +190,24 @@ export function BenchDrawing({
           strokeLinejoin="round"
         >
           {d.units.map((u, i) => (
-            <use
-              key={i}
-              href={`#${id(i, "l")}`}
-              stroke={u.fill.lit}
-              strokeOpacity={0.75}
-              strokeWidth={t * 2.4}
-              filter={`url(#${id(0, "glow")})`}
-            />
+            <g key={i}>
+              <use
+                href={`#${id(i, "l")}`}
+                stroke={u.fill.lit}
+                strokeOpacity={0.75}
+                strokeWidth={t * 2.4}
+                filter={`url(#${id(0, "glow")})`}
+                className="bn-halo-night"
+              />
+              <use
+                href={`#${id(i, "l")}`}
+                stroke={u.fill.lit}
+                strokeOpacity={0.7}
+                strokeWidth={t * 1.6}
+                filter={`url(#${id(0, "glow-day")})`}
+                className="bn-halo-day"
+              />
+            </g>
           ))}
           {d.units.map((u, i) =>
             u.back ? (

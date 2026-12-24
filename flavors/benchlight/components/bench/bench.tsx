@@ -250,11 +250,24 @@ export function Bench({
                 <span className="bn-lamp-hint">
                   The pointer is a hand lamp;{" "}
                 </span>
-                <span className="fine:hidden">
+                {/* By pointer, in CSS alone, so the server's text is already
+                    the right one: a finger, a mouse or pen, or both. */}
+                <span className="bn-hint-touch">
                   Tap the bench to throw the switch
                 </span>
-                <span className="hidden fine:inline">
-                  click the bench to throw the switch, drag to walk round it
+                <span className="bn-hint-fine">
+                  click the bench to throw the switch
+                </span>
+                <span className="bn-hint-both">
+                  click or tap the bench to throw the switch
+                </span>
+                <span className="bn-walk-hint">
+                  <span className="bn-hint-touch">
+                    , swipe sideways to walk round it
+                  </span>
+                  <span className="bn-hint-fine bn-hint-both">
+                    , drag to walk round it
+                  </span>
                 </span>
               </span>
             </>

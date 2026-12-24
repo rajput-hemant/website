@@ -99,29 +99,92 @@ export const phoneAspect = (view: View) =>
   );
 
 /**
- * The paper seen in a frame of `aspect`, on the bench (z = 0): the four
- * corners of the view laid down on it, with the sign's own sheet, and a
- * little over, so no edge of the paper is ever in view.
+ * The farthest a hand walks the eye round the bench (`yaw`, about the
+ * bench's normal through the sign's centre) and leans it in or out
+ * (`pitch`), radians. The paper is laid to cover the frame at every point
+ * of that walk, so no edge of it shows at the end of one.
  */
-export function paperOf(view: View, sign: Sign, aspect: number): Sheet {
+export const WALK = { yaw: 0.42, pitch: 0.16 };
+
+/**
+ * The eye walked round the sign's centre by `yaw` and leant by `pitch`,
+ * as the live camera places it. Writes `out`.
+ */
+export function walkedEye(view: View, yaw: number, pitch: number, out: Pt) {
+  const { eye, target } = view;
+  const ox = eye.x - target.x;
+  const oy = eye.y - target.y;
+  const oz = eye.z - target.z;
+  const reach = Math.hypot(ox, oy);
+  const lean = Math.atan2(reach, oz) + pitch;
+  const len = Math.hypot(reach, oz);
+  const hx = reach > 1e-6 ? ox / reach : 0;
+  const hy = reach > 1e-6 ? oy / reach : -1;
+  const r = Math.sin(lean) * len;
+  const c = Math.cos(yaw);
+  const sn = Math.sin(yaw);
+  out.x = target.x + (hx * c - hy * sn) * r;
+  out.y = target.y + (hx * sn + hy * c) * r;
+  out.z = target.z + Math.cos(lean) * len;
+  return out;
+}
+
+/**
+ * The paper seen in a frame of `aspect`, on the bench (z = 0): the four
+ * corners of the view laid down on it, from the home eye and from each
+ * end of the walk (`walk`, none by default), with the sign's own sheet,
+ * and a little over, so no edge of the paper is ever in view.
+ */
+export function paperOf(
+  view: View,
+  sign: Sign,
+  aspect: number,
+  walk: { yaw: number; pitch: number } = { yaw: 0, pitch: 0 }
+): Sheet {
   const v = halfHeight(view, aspect);
   const u = v * aspect;
   const s = sheetOf(sign);
   let { x0, y0, x1, y1 } = s;
-  for (const sx of [-u, u])
-    for (const sy of [-v, v]) {
-      // The ray through that corner: forward, right and up.
-      const dx = sx;
-      const dy = SIN + sy * COS;
-      const dz = -COS + sy * SIN;
-      if (dz >= -1e-6) continue;
-      const t = -view.eye.z / dz;
-      const x = view.eye.x + dx * t;
-      const y = view.eye.y + dy * t;
-      x0 = Math.min(x0, x);
-      x1 = Math.max(x1, x);
-      y0 = Math.min(y0, y);
-      y1 = Math.max(y1, y);
+  const { target } = view;
+  const eye = pt(0, 0, 0);
+  const yaws = walk.yaw > 0 ? [-walk.yaw, 0, walk.yaw] : [0];
+  const pitches = walk.pitch > 0 ? [-walk.pitch, 0, walk.pitch] : [0];
+  for (const yaw of yaws)
+    for (const pitch of pitches) {
+      walkedEye(view, yaw, pitch, eye);
+      // The camera's axes, as a look-at with y up builds them.
+      let zx = eye.x - target.x;
+      let zy = eye.y - target.y;
+      let zz = eye.z - target.z;
+      const zl = Math.hypot(zx, zy, zz) || 1;
+      zx /= zl;
+      zy /= zl;
+      zz /= zl;
+      // x = up (0, 1, 0) cross z
+      let xx = zz;
+      let xz = -zx;
+      const xl = Math.hypot(xx, xz) || 1;
+      xx /= xl;
+      xz /= xl;
+      // y = z cross x (x has no y part)
+      const yx = zy * xz;
+      const yy = zz * xx - zx * xz;
+      const yz = -zy * xx;
+      for (const sx of [-u, u])
+        for (const sy of [-v, v]) {
+          // The ray through that corner: forward, right and up.
+          const dx = -zx + sx * xx + sy * yx;
+          const dy = -zy + sy * yy;
+          const dz = -zz + sx * xz + sy * yz;
+          if (dz >= -1e-6) continue;
+          const t = -eye.z / dz;
+          const x = eye.x + dx * t;
+          const y = eye.y + dy * t;
+          x0 = Math.min(x0, x);
+          x1 = Math.max(x1, x);
+          y0 = Math.min(y0, y);
+          y1 = Math.max(y1, y);
+        }
     }
   const padX = (x1 - x0) * 0.04;
   const padY = (y1 - y0) * 0.06;

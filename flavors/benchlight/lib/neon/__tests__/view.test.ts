@@ -8,6 +8,8 @@ import {
   phoneSign,
   project,
   viewOf,
+  WALK,
+  walkedEye,
 } from "@/flavors/benchlight/lib/neon/view";
 import { PerspectiveCamera, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
@@ -81,6 +83,45 @@ describe("the bench's eye", () => {
         expect(x).toBeLessThan(paper.x1);
         expect(y).toBeGreaterThan(paper.y0);
         expect(y).toBeLessThan(paper.y1);
+      }
+    }
+  });
+
+  it("lays paper under all the frame sees at either end of a walk", () => {
+    for (const name of ["Calculator", "Infinitunes", "Lipi"]) {
+      const s = sign(name, true);
+      for (const aspect of [1.25, 2, 3]) {
+        const { camera, view } = cameraFor(s, aspect);
+        const paper = paperOf(view, s, aspect, WALK);
+        const home = paperOf(view, s, aspect);
+        // The walk's paper grows, but not past what it needs.
+        expect(paper.x1 - paper.x0).toBeGreaterThanOrEqual(home.x1 - home.x0);
+        expect((paper.y1 - paper.y0) / (home.y1 - home.y0)).toBeLessThan(1.8);
+        for (const yaw of [-WALK.yaw, WALK.yaw])
+          for (const pitch of [-WALK.pitch, WALK.pitch]) {
+            const eye = walkedEye(view, yaw, pitch, { x: 0, y: 0, z: 0 });
+            camera.position.set(eye.x, eye.y, eye.z);
+            camera.up.set(0, 1, 0);
+            camera.lookAt(view.target.x, view.target.y, view.target.z);
+            camera.updateMatrixWorld();
+            for (const [nx, ny] of [
+              [-1, -1],
+              [1, -1],
+              [-1, 1],
+              [1, 1],
+            ]) {
+              const ray = new Vector3(nx, ny, 0.5)
+                .unproject(camera)
+                .sub(camera.position);
+              const t = -camera.position.z / ray.z;
+              const x = camera.position.x + ray.x * t;
+              const y = camera.position.y + ray.y * t;
+              expect(x).toBeGreaterThan(paper.x0);
+              expect(x).toBeLessThan(paper.x1);
+              expect(y).toBeGreaterThan(paper.y0);
+              expect(y).toBeLessThan(paper.y1);
+            }
+          }
       }
     }
   });

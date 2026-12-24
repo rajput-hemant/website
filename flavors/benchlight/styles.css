@@ -283,8 +283,22 @@
     stroke: light-dark(rgb(22 23 26 / 0.4), rgb(0 0 0 / 0.75));
   }
 
-  .bn-electrode {
-    fill: light-dark(#4a4e54, #050607);
+  /* An electrode's boot on a drawn sign: a shaded round, and its shadow. */
+  .bn-cap-hi {
+    stop-color: light-dark(#d3d6da, #7a7f86);
+  }
+  .bn-cap-mid {
+    stop-color: light-dark(#80868d, #33373c);
+  }
+  .bn-cap-lo {
+    stop-color: light-dark(#363a3f, #0a0b0c);
+  }
+  .bn-electrode-shadow {
+    fill: rgb(0 0 0 / 0.32);
+  }
+  .bn-electrode-rim {
+    fill: none;
+    stroke: rgb(0 0 0 / 0.45);
   }
 
   /* An electrode's sleeve and its copper lead on the drawn bench, lit by the room. */
@@ -344,9 +358,29 @@
     filter: brightness(0.5);
   }
 
-  /* The bench's glass at night keeps the room's light on its walls. */
+  /*
+   * The bench's glass at night keeps the room's light on its walls, as dim
+   * and grey as the live bench draws it: a soft glint, not a white line.
+   */
   :root[data-theme="dark"] .bn-stage .bn-sign .bn-cold {
-    filter: brightness(0.9);
+    filter: brightness(0.74);
+  }
+
+  :root[data-theme="dark"] .bn-stage .bn-glint {
+    stroke-opacity: 0.38;
+  }
+
+  /* The halo by day is the live bench's: tighter, since daylight washes it. */
+  .bn-halo-day {
+    display: none;
+  }
+
+  :root:not([data-theme="dark"]) .bn-stage .bn-halo-day {
+    display: inline;
+  }
+
+  :root:not([data-theme="dark"]) .bn-stage .bn-halo-night {
+    display: none;
   }
 
   :root[data-theme="dark"] .bn-stage .bn-glass-through {
@@ -354,7 +388,7 @@
   }
 
   :root[data-theme="dark"] .bn-stage .bn-glass-wall {
-    stroke: #737c80;
+    stroke: #626b6f;
   }
 
   .bn-stage[data-power="on"],
@@ -700,6 +734,44 @@
     display: none;
   }
 
+  /*
+   * The live bench's hint, by the pointers the device has: a primary
+   * coarse pointer (or none) reads the finger's words, a primary fine one
+   * the mouse's, and a fine one beside a touch screen both. Media queries
+   * only, so the first paint is already right, before any script runs.
+   */
+  .bn-hint-fine,
+  .bn-hint-both {
+    display: none;
+  }
+
+  @media (pointer: fine) {
+    .bn-hint-touch {
+      display: none;
+    }
+    .bn-hint-fine {
+      display: inline;
+    }
+  }
+
+  @media (pointer: fine) and (any-pointer: coarse) {
+    .bn-hint-fine {
+      display: none;
+    }
+    .bn-hint-both {
+      display: inline;
+    }
+  }
+
+  /* The walk is offered only where it works: the live bench, motion on. */
+  .bn-walk-hint {
+    display: none;
+  }
+
+  :root[data-motion="on"] .bn-bench:has([data-scene-live]) .bn-walk-hint {
+    display: inline;
+  }
+
   @media (hover: hover) and (pointer: fine) {
     :root[data-motion="on"] .bn-bench:has([data-scene-live]) .bn-lamp-hint {
       display: inline;
@@ -944,6 +1016,11 @@
     box-shadow: none !important;
     border: 0.5pt solid #777;
     background: white !important;
+  }
+
+  /* Nothing on paper under 8pt: the ticket's job number is 10.5px on screen. */
+  .bn-ticket-no {
+    font-size: 8.25pt;
   }
 
   /*
