@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { IncenseClock } from "@/flavors/raking/components/now/incense-clock";
 import { Page } from "@/flavors/raking/components/site/page";
 import { linkClass } from "@/flavors/raking/components/ui/link-class";
 import { capital, pad2, spell } from "@/flavors/raking/lib/collection";
@@ -30,6 +31,17 @@ const tilt = (text: string) => ((Math.abs(hashString(text)) % 7) - 3) * 0.6;
 export default async function NowPage() {
   const [now, changelog] = await Promise.all([getNow(), getChangelog()]);
   const years = groupByYear(changelog);
+  // The incense trail runs the diary oldest first, up to the page's date.
+  const diary = [...changelog]
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .map((entry) => ({
+      id: entry.id,
+      date: entry.date,
+      when: formatDate(entry.date),
+      kind: updateCategoryLabels[entry.category],
+      text: entry.text,
+      link: entry.link,
+    }));
 
   return (
     <Page>
@@ -72,6 +84,35 @@ export default async function NowPage() {
           ))}
         </ol>
       </section>
+
+      {diary.length > 0 ? (
+        <section
+          aria-labelledby="incense-heading"
+          className="rl-incense-room"
+          data-print="hide"
+        >
+          <div>
+            <h2 id="incense-heading" className="label">
+              The incense clock
+            </h2>
+            <p className="mt-3 max-w-[44ch] text-soft">
+              The diary laid as one trail of incense in a box of pressed ash,
+              from the first entry to this page&apos;s date, a tag at every
+              date. Carry the ember along it to read what it burnt past.
+            </p>
+          </div>
+          <IncenseClock
+            entries={diary}
+            to={now.updatedAt.slice(0, 10)}
+            toLabel={formatDate(now.updatedAt)}
+            inHand={
+              now.items.length === 1
+                ? "one thing"
+                : `${spell(now.items.length)} things`
+            }
+          />
+        </section>
+      ) : null}
 
       <section
         id="log"

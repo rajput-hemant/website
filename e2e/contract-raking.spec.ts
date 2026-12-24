@@ -620,6 +620,202 @@ test.describe("Raking Light: the water clock and the stone plan", () => {
   });
 });
 
+test.describe("Raking Light: the alcove post and the incense clock", () => {
+  test.beforeEach(({}, testInfo) => {
+    test.skip(editionFromTestInfo(testInfo) !== "raking", "raking only");
+  });
+
+  const restFrames = (page: Page) =>
+    page.evaluate(
+      () =>
+        new Promise<number>((resolve) => {
+          let n = 0;
+          const raf = window.requestAnimationFrame.bind(window);
+          window.requestAnimationFrame = (cb) => {
+            n++;
+            return raf(cb);
+          };
+          setTimeout(() => resolve(n), 1000);
+        })
+    );
+
+  const shift = (page: Page) =>
+    page.evaluate(
+      () =>
+        new Promise<number>((resolve) => {
+          let total = 0;
+          new PerformanceObserver((list) => {
+            for (const entry of list.getEntries()) {
+              if ("value" in entry && typeof entry.value === "number") {
+                const recent =
+                  "hadRecentInput" in entry && entry.hadRecentInput === true;
+                if (!recent) total += entry.value;
+              }
+            }
+          }).observe({ type: "layout-shift", buffered: true });
+          setTimeout(() => resolve(total), 300);
+        })
+    );
+
+  test("the post reads a ring by key, press and finger", async ({
+    page,
+    isMobile,
+  }) => {
+    await gotoSettled(page, "/about");
+    const post = page.getByRole("slider", { name: "Year on the post" });
+    const max = Number(await post.getAttribute("aria-valuemax"));
+    const year = new Date().getFullYear();
+    // It rests on this year, under the bark.
+    await expect(post).toHaveAttribute("aria-valuenow", String(max));
+    await expect(post).toHaveAttribute(
+      "aria-valuetext",
+      new RegExp(`^${year}, ring`)
+    );
+    const shown = page.locator(".rl-post-read[data-at]");
+    await expect(shown).toHaveCount(1);
+    await post.scrollIntoViewIfNeeded();
+    const box = await post.boundingBox();
+    if (!box) throw new Error("no post");
+    if (!isMobile) {
+      await post.focus();
+      await page.keyboard.press("Home");
+      await expect(post).toHaveAttribute("aria-valuenow", "0");
+      await expect(shown).toContainText("Completed the Matriculation");
+      await page.keyboard.press("ArrowRight");
+      await expect(post).toHaveAttribute("aria-valuenow", "1");
+      await page.keyboard.press("End");
+      await expect(post).toHaveAttribute("aria-valuenow", String(max));
+      // A press near the heart reads an early ring; a drag out to the bark, this year.
+      const cx = box.x + box.width / 2;
+      const cy = box.y + box.height / 2;
+      await page.mouse.move(cx, cy);
+      await page.mouse.down();
+      expect(Number(await post.getAttribute("aria-valuenow"))).toBeLessThan(2);
+      await page.mouse.move(box.x + box.width - 2, cy, { steps: 6 });
+      await expect(post).toHaveAttribute("aria-valuenow", String(max));
+      // Released off the page: the press ends, and moving reads nothing more.
+      await page.mouse.move(box.x + box.width - 2, 1, { steps: 2 });
+      await page.mouse.up();
+      await page.mouse.move(cx, cy, { steps: 4 });
+      await expect(post).toHaveAttribute("aria-valuenow", String(max));
+      expect(await page.evaluate(() => getSelection()?.toString() ?? "")).toBe(
+        ""
+      );
+    } else {
+      // An upright swipe scrolls and leaves the ring; a tap reads one.
+      const cdp = await page.context().newCDPSession(page);
+      const send = (
+        type: "touchStart" | "touchMove" | "touchEnd",
+        points: { x: number; y: number }[]
+      ) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: points });
+      const x = box.x + box.width / 2;
+      const y = box.y + box.height * 0.6;
+      const scrolled = await page.evaluate(() => scrollY);
+      await send("touchStart", [{ x, y }]);
+      for (let i = 1; i <= 8; i++)
+        await send("touchMove", [{ x: x + 1, y: y - i * 14 }]);
+      await send("touchEnd", []);
+      await page.waitForTimeout(400);
+      await expect(post).toHaveAttribute("aria-valuenow", String(max));
+      expect(await page.evaluate(() => scrollY)).toBeGreaterThan(scrolled);
+      await post.scrollIntoViewIfNeeded();
+      const again = await post.boundingBox();
+      if (!again) throw new Error("no post");
+      await page.touchscreen.tap(
+        again.x + again.width / 2,
+        again.y + again.height / 2
+      );
+      await expect(post).not.toHaveAttribute("aria-valuenow", String(max));
+      await cdp.detach();
+    }
+    expect(await shift(page)).toBeLessThanOrEqual(0.001);
+    await page.waitForTimeout(600);
+    expect(await restFrames(page)).toBe(0);
+    await page.emulateMedia({ media: "print" });
+    await expect(page.locator(".rl-post")).toBeHidden();
+  });
+
+  test("the ember burns along the diary and rests at the present", async ({
+    page,
+    isMobile,
+  }) => {
+    await gotoSettled(page, "/now");
+    const ember = page.getByRole("slider", {
+      name: "The ember on the incense trail",
+    });
+    const max = Number(await ember.getAttribute("aria-valuemax"));
+    await expect(ember).toHaveAttribute("aria-valuenow", String(max));
+    await expect(ember).toHaveAttribute("aria-valuetext", /^Now, /);
+    const shown = page.locator(".rl-incense-read[data-at]");
+    await expect(shown).toContainText("in hand");
+    await ember.scrollIntoViewIfNeeded();
+    const box = await ember.boundingBox();
+    if (!box) throw new Error("no incense box");
+    if (!isMobile) {
+      await ember.focus();
+      await page.keyboard.press("Home");
+      await expect(ember).toHaveAttribute("aria-valuenow", "0");
+      await expect(shown).toContainText("Started a B.Tech");
+      await page.keyboard.press("ArrowRight");
+      await expect(ember).toHaveAttribute("aria-valuenow", "1");
+      await page.keyboard.press("End");
+      await expect(ember).toHaveAttribute("aria-valuenow", String(max));
+      // A press at the trail's start reads the first entry; a drag along the
+      // first run burns on, and a release off the page ends it.
+      const x0 = box.x + box.width * (60 / 640);
+      const y0 = box.y + box.height * (66 / 260);
+      await page.mouse.move(x0, y0);
+      await page.mouse.down();
+      await expect(ember).toHaveAttribute("aria-valuenow", "0");
+      await page.mouse.move(box.x + box.width * 0.8, y0, { steps: 8 });
+      const held = await ember.getAttribute("aria-valuenow");
+      await page.mouse.move(box.x + box.width * 0.8, 1, { steps: 2 });
+      await page.mouse.up();
+      await page.mouse.move(box.x + box.width * 0.2, box.y + box.height * 0.9, {
+        steps: 4,
+      });
+      await expect(ember).toHaveAttribute("aria-valuenow", held ?? "");
+      expect(await page.evaluate(() => getSelection()?.toString() ?? "")).toBe(
+        ""
+      );
+    } else {
+      const cdp = await page.context().newCDPSession(page);
+      const send = (
+        type: "touchStart" | "touchMove" | "touchEnd",
+        points: { x: number; y: number }[]
+      ) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: points });
+      const x = box.x + box.width / 2;
+      const y = box.y + box.height * 0.5;
+      const scrolled = await page.evaluate(() => scrollY);
+      await send("touchStart", [{ x, y }]);
+      for (let i = 1; i <= 8; i++)
+        await send("touchMove", [{ x: x + 1, y: y - i * 14 }]);
+      await send("touchEnd", []);
+      await page.waitForTimeout(400);
+      await expect(ember).toHaveAttribute("aria-valuenow", String(max));
+      expect(await page.evaluate(() => scrollY)).toBeGreaterThan(scrolled);
+      // A sideways draw along the first run carries the ember back to the start.
+      await ember.scrollIntoViewIfNeeded();
+      const again = await ember.boundingBox();
+      if (!again) throw new Error("no incense box");
+      const ry = again.y + again.height * (84 / 560);
+      const rx = again.x + again.width * 0.5;
+      await send("touchStart", [{ x: rx, y: ry }]);
+      for (let i = 1; i <= 8; i++)
+        await send("touchMove", [{ x: rx - i * 18, y: ry + 1 }]);
+      await send("touchEnd", []);
+      await expect(ember).toHaveAttribute("aria-valuenow", "0");
+      await cdp.detach();
+    }
+    expect(await shift(page)).toBeLessThanOrEqual(0.001);
+    await page.waitForTimeout(600);
+    expect(await restFrames(page)).toBe(0);
+    await page.emulateMedia({ media: "print" });
+    await expect(page.locator(".rl-incense")).toBeHidden();
+    await expect(page.locator(".rl-diary")).toBeVisible();
+  });
+});
+
 test.describe("Raking Light: paper, hosts and hints", () => {
   test.beforeEach(({}, testInfo) => {
     test.skip(editionFromTestInfo(testInfo) !== "raking", "Raking Light only");

@@ -3546,3 +3546,308 @@
     transition: none;
   }
 }
+
+/* ---------------------------------------------------------------- *
+ * The alcove post (About): the end of a cedar post, a ring a year.
+ * ---------------------------------------------------------------- */
+@layer components {
+  .rl-post-room {
+    display: grid;
+    gap: 2rem;
+    max-width: 80rem;
+    margin: var(--spacing-section) auto 0;
+    padding-inline: var(--spacing-gutter);
+  }
+
+  .rl-post {
+    display: grid;
+    gap: 1.5rem 3rem;
+    padding: clamp(1rem, 0.5rem + 2vw, 2rem);
+    border: 1px solid var(--color-line);
+    background: var(--color-raise);
+  }
+
+  @media (min-width: 48rem) {
+    .rl-post {
+      grid-template-columns: minmax(0, 24rem) minmax(0, 1fr);
+      align-items: center;
+    }
+  }
+
+  .rl-post-face {
+    width: min(100%, 24rem);
+    aspect-ratio: 1;
+    margin-inline: auto;
+    border-radius: 50%;
+    cursor: pointer;
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .rl-post-face:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 4px;
+  }
+
+  .rl-post-art {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  .rl-post-bark {
+    fill: var(--color-wood-dark);
+  }
+
+  .rl-post-wood {
+    fill: light-dark(#dcc19a, #5a4636);
+  }
+
+  .rl-post-ring {
+    fill: none;
+    stroke: light-dark(rgb(120 78 44 / 0.5), rgb(18 12 8 / 0.55));
+    stroke-width: 1.1;
+  }
+
+  /* A year that began or ended something: a darker late wood. */
+  .rl-post-ring[data-marked] {
+    stroke: light-dark(rgb(92 56 28 / 0.85), rgb(14 9 6 / 0.85));
+    stroke-width: 2.2;
+  }
+
+  .rl-post-check {
+    fill: none;
+    stroke: light-dark(rgb(70 44 24 / 0.55), rgb(12 8 5 / 0.7));
+    stroke-width: 1.4;
+    stroke-linecap: round;
+  }
+
+  .rl-post-pick {
+    fill: color-mix(in srgb, var(--color-accent) 26%, transparent);
+    stroke: var(--color-accent);
+    stroke-width: 1.5;
+  }
+
+  .rl-post-pith {
+    fill: var(--color-wood-dark);
+  }
+
+  .rl-post-pin {
+    stroke: var(--color-ink);
+    stroke-width: 1;
+    opacity: 0.7;
+  }
+
+  .rl-post-tick {
+    stroke: var(--color-ink);
+    stroke-width: 1;
+  }
+
+  .rl-post-tick[data-at] {
+    stroke: var(--color-accent);
+    stroke-width: 2;
+  }
+
+  .rl-post-year {
+    font-family: var(--font-sans);
+    font-size: 15px;
+    font-weight: 500;
+    fill: var(--color-ink);
+    stroke: light-dark(#dcc19a, #5a4636);
+    stroke-width: 4px;
+    paint-order: stroke;
+  }
+
+  .rl-post-cap {
+    display: grid;
+    gap: 0.75rem;
+    align-content: center;
+  }
+
+  .rl-post-big {
+    font-family: var(--font-display);
+    font-size: var(--text-h2);
+    line-height: 1.1;
+  }
+
+  .rl-post-reads {
+    display: grid;
+  }
+
+  .rl-post-read {
+    grid-area: 1 / 1;
+    visibility: hidden;
+    color: var(--color-soft);
+    line-height: 1.45;
+  }
+
+  .rl-post-read[data-at] {
+    visibility: visible;
+  }
+}
+
+/* ---------------------------------------------------------------- *
+ * The incense clock (Now): the diary as a trail burnt through ash.
+ * ---------------------------------------------------------------- */
+@layer components {
+  .rl-incense-room {
+    display: grid;
+    gap: 2rem;
+    margin-top: var(--spacing-section);
+    padding-inline: var(--spacing-gutter);
+  }
+
+  @media (min-width: 64rem) {
+    .rl-incense-room {
+      grid-template-columns: minmax(0, 18rem) minmax(0, 1fr);
+      gap: 3rem;
+      align-items: start;
+    }
+  }
+
+  .rl-incense {
+    display: grid;
+    gap: 1.25rem;
+  }
+
+  .rl-incense-box {
+    aspect-ratio: 640 / 260;
+    cursor: pointer;
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    border-radius: 0.5rem;
+  }
+
+  .rl-incense-box:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 4px;
+  }
+
+  .rl-incense-art {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  .rl-incense-frame {
+    fill: var(--color-wood);
+  }
+
+  .rl-incense-ash {
+    fill: light-dark(#cfc9bd, #3a3f44);
+  }
+
+  .rl-incense-press {
+    stroke: light-dark(rgb(255 255 255 / 0.32), rgb(0 0 0 / 0.22));
+    stroke-width: 1;
+  }
+
+  .rl-incense-powder,
+  .rl-incense-burnt {
+    fill: none;
+    stroke-width: 6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .rl-incense-powder {
+    stroke: light-dark(#6e4c33, #a27b5b);
+  }
+
+  .rl-incense-burnt {
+    stroke: light-dark(#f1ede4, #8e8b85);
+  }
+
+  .rl-incense-tag path {
+    stroke: var(--color-wood-dark);
+    stroke-width: 1.2;
+  }
+
+  .rl-incense-tag rect {
+    fill: light-dark(#c9a86a, #a88a52);
+    stroke: var(--color-wood-dark);
+    stroke-width: 1;
+  }
+
+  .rl-incense-tag[data-at] rect {
+    fill: var(--color-accent);
+    stroke: var(--color-accent);
+  }
+
+  .rl-incense-tag text {
+    font-family: var(--font-sans);
+    font-size: 17px;
+    font-weight: 500;
+    fill: var(--color-ink);
+    stroke: light-dark(#cfc9bd, #3a3f44);
+    stroke-width: 4px;
+    paint-order: stroke;
+  }
+
+  .rl-incense-glow {
+    fill: color-mix(in srgb, var(--color-accent) 30%, transparent);
+  }
+
+  .rl-incense-ember {
+    fill: light-dark(#d2502a, #f08a5c);
+  }
+
+  .rl-incense-smoke {
+    fill: none;
+    stroke: var(--color-ink);
+    stroke-width: 1.2;
+    stroke-linecap: round;
+    opacity: 0.35;
+  }
+
+  .rl-incense-reads {
+    display: grid;
+  }
+
+  .rl-incense-read {
+    grid-area: 1 / 1;
+    visibility: hidden;
+    max-width: 52ch;
+  }
+
+  .rl-incense-read[data-at] {
+    visibility: visible;
+  }
+}
+
+@layer components {
+  .rl-incense-art.is-tall {
+    display: none;
+  }
+
+  /* A narrow screen gets the trail laid in more, shorter runs. */
+  @media (max-width: 40rem) {
+    .rl-incense-box {
+      aspect-ratio: 640 / 560;
+    }
+
+    .rl-incense-art.is-wide {
+      display: none;
+    }
+
+    .rl-incense-art.is-tall {
+      display: block;
+    }
+
+    .rl-incense-art.is-tall .rl-incense-powder,
+    .rl-incense-art.is-tall .rl-incense-burnt {
+      stroke-width: 9;
+    }
+
+    .rl-incense-art.is-tall .rl-incense-tag text {
+      font-size: 26px;
+      stroke-width: 6px;
+    }
+  }
+}

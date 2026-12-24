@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { PostRings } from "@/flavors/raking/components/about/post-rings";
 import { GardenPlate } from "@/flavors/raking/components/garden/garden-plate";
 import { HangingScroll } from "@/flavors/raking/components/kakejiku/hanging-scroll";
 import { Seal } from "@/flavors/raking/components/kakejiku/seal";
@@ -9,9 +10,16 @@ import { ExternalLink } from "@/flavors/raking/components/ui/external-link";
 import { linkClass } from "@/flavors/raking/components/ui/link-class";
 import { RichText } from "@/flavors/raking/components/ui/rich-text";
 import { collection, spell } from "@/flavors/raking/lib/collection";
+import { ringsOf } from "@/flavors/raking/lib/rings";
 
 import { sitePage } from "@/content/site";
-import { getEducation, getProfile, getProjects, getSkills } from "@/lib/data";
+import {
+  getEducation,
+  getExperience,
+  getProfile,
+  getProjects,
+  getSkills,
+} from "@/lib/data";
 import { pageMetadata } from "@/lib/metadata";
 
 const page = sitePage("/about");
@@ -31,12 +39,26 @@ const years = (start: number | undefined, end: number) =>
  * stones, live and raked like the garden itself.
  */
 export default async function AboutPage() {
-  const [profile, skills, education, projects] = await Promise.all([
+  const [profile, skills, education, projects, experience] = await Promise.all([
     getProfile(),
     getSkills(),
     getEducation(),
     getProjects(),
+    getExperience(),
   ]);
+  // The alcove post: a growth ring for every year the training and the
+  // roles name, up to this one.
+  const yearOf = (date: string) => Number(date.slice(0, 4));
+  const rings = ringsOf(
+    education,
+    experience.map((role) => ({
+      company: role.company,
+      title: role.title,
+      startYear: yearOf(role.startDate),
+      endYear: role.endDate ? yearOf(role.endDate) : undefined,
+    })),
+    new Date().getFullYear()
+  );
   // Through the side window: the first stones of the garden, numbered as
   // they are everywhere else.
   const courtyard = collection(projects).sources.slice(0, 3);
@@ -176,6 +198,28 @@ export default async function AboutPage() {
           </ul>
         </aside>
       </div>
+
+      {rings.length > 0 ? (
+        <section
+          aria-labelledby="post-heading"
+          className="rl-post-room"
+          data-print="hide"
+        >
+          <div className="rl-post-head">
+            <h2 id="post-heading" className="label">
+              The alcove post
+            </h2>
+            <p className="mt-3 max-w-[40ch] text-soft">
+              The alcove&apos;s cedar post, cut across: a ring for every year of
+              the training and the work, from{" "}
+              <span className="figures">{rings[0]?.year}</span> at the heart to
+              this year under the bark. Press a ring, or draw across the grain,
+              to read its year.
+            </p>
+          </div>
+          <PostRings rings={rings} seed={profile.name} />
+        </section>
+      ) : null}
     </Page>
   );
 }
