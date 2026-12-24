@@ -72,13 +72,17 @@ export function baseLine(scope: Scope): string {
   return `M0 ${scope.base} H${scope.width}`;
 }
 
-/** The calorimeter's grid: five cells across, as many rows as the largest group needs, two to six. */
+/**
+ * The calorimeter's grid: five cells across and two to six rows for the
+ * largest group; past thirty skills the grid widens instead, so every skill
+ * keeps a cell.
+ */
 export function caloGrid(counts: readonly number[]): {
   cols: number;
   rows: number;
 } {
-  const cols = 5;
   const top = Math.max(1, ...counts);
+  const cols = Math.max(5, Math.ceil(top / 6));
   return { cols, rows: Math.min(6, Math.max(2, Math.ceil(top / cols))) };
 }
 

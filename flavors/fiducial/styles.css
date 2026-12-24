@@ -130,7 +130,7 @@
   }
 
   :focus-visible {
-    outline: 1.5px solid var(--color-focus);
+    outline: 2px solid var(--color-focus);
     outline-offset: 4px;
   }
 
@@ -1622,7 +1622,7 @@
   }
 
   .fd-view:has(:focus-visible) {
-    outline: 1.5px solid var(--color-focus);
+    outline: 2px solid var(--color-focus);
     outline-offset: 2px;
   }
 
@@ -1741,7 +1741,7 @@
   }
 
   .fd-log-row:has(:focus-visible) {
-    outline: 1.5px solid var(--color-focus);
+    outline: 2px solid var(--color-focus);
     outline-offset: 2px;
   }
 
@@ -4561,7 +4561,11 @@
   }
 
   .fd-calo-stack {
-    --cell: clamp(1.7rem, 1.2rem + 1.4vw, 2.6rem);
+    /* The second term only bites when a very long group widens the grid. */
+    --cell: min(
+      clamp(1.7rem, 1.2rem + 1.4vw, 2.6rem),
+      calc(16rem / var(--cols))
+    );
     --gap: calc(var(--cell) * 1.45);
     position: relative;
     width: calc(var(--cols) * var(--cell));
@@ -4597,6 +4601,14 @@
     border-color: var(--color-accent);
     transform: translateZ(calc(var(--z) + var(--gap) * 0.3))
       translate(calc(var(--cell) * -1.4), calc(var(--cell) * 1.4));
+  }
+
+  /* The planes overlap: the one under the pointer says which will lift. */
+  @media (hover: hover) {
+    .fd-calo-layer:hover {
+      border-color: var(--color-accent);
+      opacity: 1;
+    }
   }
 
   .fd-calo-cell {
@@ -5272,4 +5284,31 @@
 
 [data-motion="off"] .fd-plate-reticle {
   transition: none;
+}
+
+/*
+ * Paper keeps every printed label at 8pt or more, the plate's own numbers
+ * and edge print included, sets Now's notes in one column and keeps the
+ * Ask board's empty notice on one leaf.
+ */
+@media print {
+  .fd-plate .fd-tag,
+  .fd-plate .fd-strip,
+  .fd-measures dt,
+  .fd-window-figures dt,
+  .fd-run-edge,
+  .fd-contact-edge,
+  .fd-reel-edge,
+  .fd-study-edge {
+    font-size: 8pt;
+  }
+
+  .fd-notes,
+  .fd-scint-wrap > .fd-notes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .fd-no-letters {
+    break-inside: avoid;
+  }
 }

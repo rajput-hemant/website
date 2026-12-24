@@ -13,7 +13,8 @@ export type CaloLayer = { id: string; title: string; items: readonly string[] };
  * one cell of energy, from the shower's core outward, so the layers read
  * as the groups' sizes at a glance. Pick a layer (its button, the arrow
  * keys, or a tap on the layer itself) and it lifts out of the tower, its
- * cells light again in shower order and the readout lists its skills.
+ * cells light again in shower order and the readout lists its skills. Pick
+ * it again, or press Escape, to see the whole tower.
  * At rest every deposit is drawn, so the still tower (no script, motion
  * off) holds everything; the lighting is a CSS animation that ends.
  */
@@ -26,6 +27,8 @@ export function Calorimeter({
 }) {
   const [picked, setPicked] = React.useState(-1);
   const [shot, setShot] = React.useState(0);
+  // The layer the toolbar's single tab stop rests on, picked or not.
+  const [rove, setRove] = React.useState(0);
   const bank = React.useRef<HTMLDivElement>(null);
   const n = layers.length;
   const counts = layers.map((layer) => layer.items.length);
@@ -35,6 +38,7 @@ export function Calorimeter({
   const pick = (i: number, focus = false) => {
     const next = Math.max(0, Math.min(n - 1, i));
     setPicked(next);
+    setRove(next);
     setShot((s) => s + 1);
     if (focus)
       bank.current
@@ -42,8 +46,13 @@ export function Calorimeter({
         [next]?.focus({ preventScroll: true });
   };
 
+  // A click on the picked layer puts it back: the whole tower again.
+  const toggle = (i: number) => {
+    if (i === picked) setPicked(-1);
+    else pick(i);
+  };
+
   if (n === 0) return null;
-  const tab = picked === -1 ? 0 : picked;
   const layer = picked === -1 ? null : layers[picked];
 
   return (
@@ -89,7 +98,7 @@ export function Calorimeter({
                   className="fd-calo-layer"
                   data-lit={k === picked ? "" : undefined}
                   style={cssVars({ "--k": String(k) })}
-                  onClick={() => pick(k)}
+                  onClick={() => toggle(k)}
                 >
                   {ranks.map((rank, c) => (
                     <span
@@ -117,10 +126,17 @@ export function Calorimeter({
             aria-orientation="vertical"
             className="fd-calo-bank"
             onKeyDown={(event) => {
-              const at = picked === -1 ? 0 : picked;
-              if (event.key === "ArrowDown" || event.key === "ArrowRight") {
+              const at = picked === -1 ? rove : picked;
+              if (event.key === "Escape") {
+                if (picked === -1) return;
                 event.preventDefault();
-                pick(picked === -1 ? 0 : at + 1, true);
+                setPicked(-1);
+              } else if (
+                event.key === "ArrowDown" ||
+                event.key === "ArrowRight"
+              ) {
+                event.preventDefault();
+                pick(picked === -1 ? at : at + 1, true);
               } else if (event.key === "ArrowUp" || event.key === "ArrowLeft") {
                 event.preventDefault();
                 pick(at - 1, true);
@@ -138,10 +154,10 @@ export function Calorimeter({
                 key={l.id}
                 type="button"
                 data-calo-layer=""
-                tabIndex={k === tab ? 0 : -1}
+                tabIndex={k === rove ? 0 : -1}
                 aria-pressed={k === picked}
                 className="fd-calo-pick"
-                onClick={() => pick(k)}
+                onClick={() => toggle(k)}
               >
                 <span className="fd-calo-pick-k">L{pad2(k + 1)}</span>
                 <span className="fd-calo-pick-name">{l.title}</span>

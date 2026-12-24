@@ -48,7 +48,15 @@ describe("the calorimeter", () => {
   test("five across, rows for the largest group, two to six", () => {
     expect(caloGrid([4, 20, 3])).toEqual({ cols: 5, rows: 4 });
     expect(caloGrid([1])).toEqual({ cols: 5, rows: 2 });
-    expect(caloGrid([90])).toEqual({ cols: 5, rows: 6 });
+    expect(caloGrid([30])).toEqual({ cols: 5, rows: 6 });
+  });
+
+  test("past thirty the grid widens, so no skill goes unlit", () => {
+    for (const top of [31, 45, 90]) {
+      const { cols, rows } = caloGrid([top]);
+      expect(rows).toBeLessThanOrEqual(6);
+      expect(litRanks(top, cols, rows).filter((r) => r >= 0)).toHaveLength(top);
+    }
   });
 
   test("the shower lights the core first, every cell once", () => {

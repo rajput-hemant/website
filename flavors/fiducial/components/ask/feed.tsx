@@ -13,7 +13,7 @@ export function Feed({
 }) {
   if (threads.length === 0) {
     return (
-      <div className="bg-raise px-6 py-12 text-center ring-1 ring-line">
+      <div className="fd-no-letters bg-raise px-6 py-12 text-center ring-1 ring-line">
         <p className="text-[1.625rem] leading-tight font-medium tracking-[-0.03em]">
           No letters yet.
         </p>

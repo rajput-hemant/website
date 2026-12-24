@@ -154,7 +154,7 @@ export default async function HomePage() {
       <Container
         as="section"
         aria-labelledby="next-heading"
-        className="mt-section"
+        className="print-keep mt-section"
       >
         <h2 id="next-heading" className="fd-runs-title">
           <span className="label">Further down the roll</span>

@@ -435,7 +435,19 @@ test.describe("fiducial: the inner pages", () => {
       await page.keyboard.press("Home");
       await expect(layers.first()).toBeFocused();
       await expect(read).toContainText("Layer 01");
+      // Escape, or a second click on the picked layer, puts it back.
+      await page.keyboard.press("Escape");
+      await expect(read).toContainText("the whole tower is shown");
+      await expect(layers.first()).toBeFocused();
+    } else {
+      await second.tap();
+      await expect(read).toContainText("the whole tower is shown");
     }
+    await second.click();
+    await expect(second).toHaveAttribute("aria-pressed", "true");
+    await second.click();
+    await expect(second).toHaveAttribute("aria-pressed", "false");
+    await expect(read).toContainText("the whole tower is shown");
     await page.emulateMedia({ media: "print" });
     await expect(page.locator(".fd-calo")).toBeHidden();
   });
