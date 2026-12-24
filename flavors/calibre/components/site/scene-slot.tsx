@@ -32,7 +32,7 @@ export function SceneSlot({
       data-scene-route={route}
       data-scene-board={board}
       style={{ viewTransitionName: "scene" }}
-      className="absolute inset-0"
+      className="absolute inset-0 select-none"
     >
       <div
         data-scene-poster
