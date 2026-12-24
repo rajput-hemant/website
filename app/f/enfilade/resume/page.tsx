@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import { PictureRail } from "@/flavors/enfilade/components/resume/picture-rail";
 import { ResumeDocument } from "@/flavors/enfilade/components/resume/resume-document";
 import { Page } from "@/flavors/enfilade/components/site/page";
+import { WorkFigure } from "@/flavors/enfilade/components/works/work-figure";
 import { exhibits, medium, workName } from "@/flavors/enfilade/lib/gallery";
 import { frameWidth } from "@/flavors/enfilade/lib/hang";
 
@@ -42,6 +44,25 @@ export default async function ResumePage() {
       tagline: exhibit.project.tagline,
       href: `/projects/${exhibit.project.slug}`,
       width: frameWidth(exhibit.tools),
+      picture: exhibit.project.image ? (
+        <Image
+          src={exhibit.project.image.url}
+          alt=""
+          width={exhibit.project.image.width}
+          height={exhibit.project.image.height}
+          sizes="(min-width: 64rem) 20rem, 30vw"
+          className="rail-photo"
+        />
+      ) : (
+        <WorkFigure
+          form={exhibit.form}
+          material={exhibit.material}
+          height={exhibit.height}
+          tools={exhibit.tools}
+          patina={exhibit.patina}
+          className="rail-work"
+        />
+      ),
     }));
   return (
     <Page>

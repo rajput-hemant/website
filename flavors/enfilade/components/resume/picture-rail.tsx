@@ -29,6 +29,11 @@ export type RailWork = {
   tagline: string;
   href: string;
   width: number;
+  /**
+   * The work itself, drawn on the server: the project's own image when it
+   * has one, else the work standing on its plinth as the hang shows it.
+   */
+  picture: React.ReactNode;
 };
 
 type Hang = "sheet" | "year" | "size";
@@ -159,9 +164,10 @@ export function PictureRail({
             Rehang the selected works
           </h2>
           <p className="mt-3 max-w-[52ch] text-soft">
-            Each frame is as wide as its stack is long and its picture as tall
-            as the work stands in the walk. Pick one to read its label; drag a
-            frame along the rail, or press Alt and an arrow key, to move it.
+            Each frame holds its work as it stands in the walk, the frame as
+            wide as its stack is long and as tall as the work. Pick one to read
+            its label; drag a frame along the rail, or press Alt and an arrow
+            key, to move it.
           </p>
         </div>
         <div
@@ -333,9 +339,12 @@ export function PictureRail({
                 >
                   <span aria-hidden className="rail-mat">
                     <span className="rail-picture">
+                      {w.picture}
                       <span className="rail-no">{pad2(w.n)}</span>
-                      <span className="rail-name">{w.name}</span>
                     </span>
+                  </span>
+                  <span aria-hidden className="rail-name">
+                    {w.name}
                   </span>
                 </button>
               </div>

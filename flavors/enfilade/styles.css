@@ -73,7 +73,8 @@
  * plate and the room it stands in for share one palette. Daylight is
  * unchanged. Scoped to the plates; the live scene reads the base tokens.
  */
-.room-plate {
+.room-plate,
+.rail-picture {
   /* By day the walls as the live north light leaves them: limewash a
      shade down from the page, the ceiling in its own shadow. */
   --color-scene-wall: light-dark(#b9b2a6, #0a0907);
@@ -99,7 +100,7 @@
   --plate-beam: 0.3;
 }
 
-:where([data-theme="dark"]) .room-plate {
+:where([data-theme="dark"]) :is(.room-plate, .rail-picture) {
   --plate-beam: 0.12;
 }
 
@@ -1365,57 +1366,81 @@
       0 0 0 12px color-mix(in srgb, var(--color-scene-spot) 30%, transparent);
   }
 
+  /*
+   * Each frame holds its work as the room shows it: the project's own
+   * image when it has one, else the work drawn flat on its plinth under
+   * its beam, on the room's ground (the plates' palette, scoped above),
+   * so the rail is a second view of the hang. The picture's height is
+   * still the work's height digit; the work inside keeps the hang's one
+   * scale, so a tall work fills its frame and a short one stands low.
+   */
   .rail-picture {
+    position: relative;
     display: grid;
-    align-content: space-between;
     height: calc(clamp(4.5rem, 2rem + 11cqw, 13rem) * var(--h) / 9);
     min-height: 2.75rem;
-    padding: clamp(0.25rem, 0.1rem + 0.6cqw, 0.6rem);
     overflow: hidden;
     color: var(--color-ink);
-    text-align: left;
+    background:
+      radial-gradient(
+        60% 85% at 50% 10%,
+        color-mix(in srgb, var(--color-scene-spot) 22%, transparent),
+        transparent 70%
+      ),
+      linear-gradient(
+        to bottom,
+        var(--color-scene-wall) 0 92%,
+        var(--color-scene-floor) 92%
+      );
+    box-shadow: inset 0 0 1.25rem var(--color-scene-vignette);
   }
 
-  .rail-frame.is-bronze .rail-picture {
-    background: color-mix(
-      in srgb,
-      var(--color-scene-bronze) 45%,
-      var(--color-raise)
-    );
+  /* The figure fits the picture's height: its beam from the top, its
+     plinth on the floor band. */
+  .rail-work {
+    position: absolute;
+    inset: 7% 0 3%;
+    width: 100%;
+    height: 90%;
   }
 
-  .rail-frame.is-plaster .rail-picture {
-    background: var(--color-scene-plaster);
-    color: #18191a;
-  }
-
-  .rail-frame.is-frame .rail-picture {
-    background: color-mix(
-      in srgb,
-      var(--color-scene-frame) 30%,
-      var(--color-raise)
-    );
-  }
-
-  .rail-frame.is-basalt .rail-picture {
-    background: color-mix(
-      in srgb,
-      var(--color-scene-basalt) 55%,
-      var(--color-raise)
-    );
+  .rail-photo {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
   }
 
   .rail-no {
+    position: absolute;
+    top: clamp(0.2rem, 0.1rem + 0.5cqw, 0.5rem);
+    left: clamp(0.25rem, 0.1rem + 0.6cqw, 0.6rem);
     font-family: var(--font-display);
     font-style: italic;
     font-size: clamp(0.75rem, 0.5rem + 1cqw, 1.25rem);
     line-height: 1;
+    color: light-dark(var(--color-ink), #f3e6cf);
   }
 
+  /* A small title plate under the frame, as a museum screws one on. */
   .rail-name {
+    display: block;
+    width: fit-content;
+    max-width: 100%;
+    margin: 0.9rem auto 0;
+    padding: 0.2rem 0.5rem;
     font-family: var(--font-display);
-    font-size: clamp(0.625rem, 0.3rem + 1.3cqw, 1.5rem);
-    line-height: 1.05;
+    font-size: clamp(0.75rem, 0.4rem + 0.9cqw, 1.125rem);
+    line-height: 1.1;
+    color: var(--color-ink);
+    background: color-mix(
+      in srgb,
+      var(--color-scene-frame) 22%,
+      var(--color-raise)
+    );
+    box-shadow: 0 0 0 1px
+      color-mix(in srgb, var(--color-scene-frame) 55%, transparent);
     overflow-wrap: break-word;
   }
 
@@ -1729,6 +1754,12 @@
   }
 }
 
+@property --turn {
+  syntax: "<angle>";
+  inherits: true;
+  initial-value: 0deg;
+}
+
 /*
  * About: the revolving case. A glass column on a turntable, a face to each
  * case of materials. The column turns by one transform (the faces are
@@ -1749,16 +1780,28 @@
     -webkit-user-select: none;
   }
 
+  /*
+   * The column is glass. Each face is a shallow vitrine: a felt back with
+   * its labels on glass shelves, and a pane of glass a little in front of
+   * it, its edges catching the key and a highlight that slides across the
+   * pane as the column turns (its place is the sine of the face's own
+   * angle to the visitor, so it moves with the turn, the drag included).
+   * A face turned from the visitor falls into the case's shade. The turn
+   * is a registered angle so the transition carries the highlight with it;
+   * it settles, so nothing is recalculated at rest. The stage looks down
+   * on the turntable a few degrees, so the shelves and the drum read.
+   */
   .case-drum {
     --face: min(30rem, 74cqw);
+    --glass: 1.1rem;
     position: relative;
     display: grid;
     width: var(--face);
     margin-inline: auto;
     transform-style: preserve-3d;
-    transform: translateZ(calc(var(--depth) * var(--face) * -1))
+    transform: rotateX(-4deg) translateZ(calc(var(--depth) * var(--face) * -1))
       rotateY(var(--turn));
-    transition: transform 760ms var(--ease-walk);
+    transition: --turn 760ms var(--ease-walk);
   }
 
   .case-drum[data-dragging] {
@@ -1767,60 +1810,166 @@
   }
 
   .case-face {
+    /* The face's angle to the visitor, from its place and the turn. */
+    --a: calc(var(--i) * var(--step) + var(--turn));
+    position: relative;
     grid-area: 1 / 1;
     padding: 1.25rem 1.25rem 1.5rem;
-    border: 1px solid var(--color-line-strong);
     background:
-      linear-gradient(
-        115deg,
-        color-mix(in srgb, white 30%, transparent),
-        transparent 38%
+      radial-gradient(
+        120% 70% at 50% 0%,
+        color-mix(in srgb, var(--color-scene-spot) 18%, transparent),
+        transparent 70%
       ),
-      color-mix(in srgb, var(--color-raise) 94%, transparent);
+      light-dark(
+        color-mix(
+          in srgb,
+          var(--color-scene-wall-shade) 70%,
+          var(--color-raise)
+        ),
+        var(--color-raise)
+      );
     box-shadow:
-      inset 0 0 0 6px color-mix(in srgb, var(--color-raise) 60%, transparent),
+      inset 0 0 0 1px var(--color-line),
+      inset 0 1.5rem 2rem -1.5rem rgb(20 16 10 / 0.35),
       inset 0 -3rem 2.5rem -2rem
         color-mix(in srgb, var(--color-scene-wall-shade) 70%, transparent);
+    transform-style: preserve-3d;
     backface-visibility: hidden;
     transform: rotateY(calc(var(--i) * var(--step)))
       translateZ(calc(var(--depth) * var(--face)));
+  }
+
+  /* The shade inside the case: deepest on a face turned away. */
+  .case-face::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: var(--color-scene-umbra);
+    opacity: calc((1 - cos(var(--a))) * 0.32);
+    backface-visibility: hidden;
+  }
+
+  /* The pane: clear glass in front of the felt, lit edges, a moving glint. */
+  .case-face::after {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    pointer-events: none;
+    border: 1px solid light-dark(rgb(95 125 114 / 0.5), rgb(255 240 220 / 0.5));
+    background:
+      linear-gradient(
+          102deg,
+          transparent 0 36%,
+          light-dark(rgb(60 50 40 / 0.07), transparent) 40%,
+          rgb(255 255 255 / 0.4) 44%,
+          rgb(255 255 255 / 0.1) 47%,
+          transparent 49% 53%,
+          rgb(255 255 255 / 0.14) 55%,
+          transparent 60%
+        )
+        calc(50% - sin(var(--a)) * 190%) 0 / 280% 100% no-repeat,
+      linear-gradient(
+        to bottom,
+        rgb(255 255 255 / 0.1),
+        transparent 30% 80%,
+        rgb(255 255 255 / 0.06)
+      ),
+      color-mix(in srgb, #9fc2b4 6%, transparent);
+    box-shadow:
+      inset 0 0 0 1px rgb(255 255 255 / 0.12),
+      inset 4px 0 6px -4px rgb(255 255 255 / 0.45),
+      inset -4px 0 6px -4px rgb(255 255 255 / 0.3),
+      0 0 0 1px color-mix(in srgb, #5f7d72 35%, transparent);
+    transform: translateZ(var(--glass));
+    backface-visibility: hidden;
+  }
+
+  :where([data-theme="dark"]) .case-face::after {
+    border-color: color-mix(in srgb, var(--color-scene-spot) 35%, transparent);
+  }
+
+  .case-face > * {
+    position: relative;
   }
 
   .case-face:not([data-front]) {
     cursor: pointer;
   }
 
+  /*
+   * The labels stand on glass shelves: one under each row, a lit front
+   * edge and the shadow it throws on the felt below it.
+   */
   .case-shelf {
+    --row: 1.6rem;
+    --gap: 0.55rem;
     display: flex;
     flex-wrap: wrap;
-    gap: 0.4rem;
+    gap: var(--gap) 0.4rem;
     margin-top: 1rem;
     padding-top: 0.9rem;
+    padding-bottom: var(--gap);
     border-top: 3px solid var(--color-scene-frame);
+    background: repeating-linear-gradient(
+        to bottom,
+        transparent 0 var(--row),
+        color-mix(in srgb, var(--color-scene-key) 80%, var(--color-line-strong))
+          var(--row) calc(var(--row) + 2px),
+        color-mix(in srgb, #5f7d72 30%, transparent) calc(var(--row) + 2px)
+          calc(var(--row) + 4px),
+        rgb(20 16 10 / 0.12) calc(var(--row) + 4px),
+        transparent calc(var(--row) + var(--gap))
+      )
+      0 0.9rem / 100% calc(100% - 0.9rem) no-repeat;
   }
 
   .case-shelf li {
-    padding: 0.2rem 0.55rem;
+    display: flex;
+    align-items: center;
+    height: var(--row);
+    padding: 0 0.55rem;
     border: 1px solid var(--color-line);
     background: var(--color-ground);
     font-size: var(--text-sm);
-    line-height: 1.35;
-    box-shadow: 0 6px 10px -8px rgb(20 16 10 / 0.5);
+    line-height: 1;
+    box-shadow: 0 5px 5px -5px rgb(20 16 10 / 0.6);
   }
 
-  /* The turntable's drum under the glass. */
+  @container (width < 30rem) {
+    .case-face {
+      padding: 1rem 0.9rem 1.1rem;
+    }
+
+    .case-shelf {
+      --row: 1.4rem;
+      --gap: 0.45rem;
+      column-gap: 0.3rem;
+    }
+
+    .case-shelf li {
+      padding: 0 0.4rem;
+      font-size: 0.8125rem;
+    }
+  }
+
+  /* The turntable under the glass: a turned drum and its shadow. */
   .case-plinth {
     position: absolute;
-    inset: auto 50% 0.5rem auto;
-    width: min(34rem, 84cqw);
-    height: 1.25rem;
+    inset: auto 50% 0.4rem auto;
+    width: min(34rem, 86cqw);
+    height: 1.6rem;
     translate: 50% 0;
     border-radius: 50%;
-    background: radial-gradient(
-      closest-side,
-      rgb(20 16 10 / 0.28),
-      transparent
-    );
+    background:
+      radial-gradient(
+        closest-side,
+        transparent 86%,
+        color-mix(in srgb, var(--color-scene-frame) 70%, transparent) 88%,
+        transparent 95%
+      ),
+      radial-gradient(closest-side, rgb(20 16 10 / 0.3), transparent);
     pointer-events: none;
   }
 
@@ -1904,6 +2053,18 @@
   }
 }
 
+[data-motion="off"] .case-face::before {
+  opacity: 0;
+}
+
+[data-motion="off"] .case-face::after {
+  transform: none;
+  background-position:
+    30% 0,
+    0 0,
+    0 0;
+}
+
 @media print {
   .case-stage {
     padding: 0;
@@ -1960,8 +2121,18 @@
     content: ", ";
   }
 
-  .case-plinth {
+  .case-plinth,
+  .case-face::before,
+  .case-face::after {
     display: none;
+  }
+
+  .case-shelf {
+    background: none;
+  }
+
+  .case-shelf li {
+    height: auto;
   }
 }
 
