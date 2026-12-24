@@ -1132,8 +1132,10 @@
    * so the box is as tall as the longest (at most three lines) and the arm
    * swings without the page below moving, and without a fixed gap.
    */
+  /* One column that may shrink: the head's names never widen the deck. */
   .needle-readout {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 0.25rem;
     margin-top: 0.75rem;
     padding: 0.25rem 0 0.75rem;
