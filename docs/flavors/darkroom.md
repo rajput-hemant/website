@@ -117,3 +117,7 @@ Measured with `bun run build && bun run budget` (fallback content, no Sanity env
 ## Shared code this edition uses
 
 The showcase layer (`components/semantic/showcase/*`: `ProjectList`, `useDragValue`, `useSectionProgress`, `SharedTransition`, `forwardTypes`/`backTypes`, `transitionName`; `loadProjectShowcase` from `lib/data/project-page.ts`), `lib/prefs/standard.ts` (own key `hr.dr.prefs`; the crosses use `hr.dr.marks`), `lib/scene/*` and `components/semantic/scene/*`, `lib/command/standard-actions.ts` with `use-command-dialog` and `use-command-menu` (`onWillOpen` for the pointer check), `ClickSound` with `voiceFor` and `onToggle`, the ask hooks and loaders, `lib/data/project-page.ts`, `lib/resume/load.ts`, the lab shader and accent hook, `use-link-preview`, `use-visitor-count`, `use-copy-email` and `lib/motion/entrance.ts`. It adds nothing to shared code.
+
+## Print
+
+The resume prints on one A4 or Letter page with no type under 8pt, light in either theme, and shows the site address only when it is a public host. `e2e/contract-print.spec.ts` checks it.

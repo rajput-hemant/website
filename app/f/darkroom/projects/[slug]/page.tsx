@@ -265,6 +265,7 @@ export default async function ProjectPage({ params }: Props) {
 
         <nav
           id="cut-from"
+          data-print="hide"
           aria-label="The strip it was cut from"
           className="mt-section scroll-mt-28"
         >
