@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import { MoonGlyph } from "@/flavors/almanac/components/almanac/moon-glyph";
+import { Sundial } from "@/flavors/almanac/components/almanac/sundial";
 import { Page } from "@/flavors/almanac/components/site/page";
 import { RunningHead } from "@/flavors/almanac/components/site/running-head";
 import { linkClass } from "@/flavors/almanac/components/ui/link-class";
 import { pad2 } from "@/flavors/almanac/lib/almanac";
 import { illumination, moonPhase, phaseName } from "@/flavors/almanac/lib/moon";
 import { epoch } from "@/flavors/almanac/lib/sky";
+import { dialYears } from "@/flavors/almanac/lib/sundial";
 
 import { sitePage } from "@/content/site";
 import { getChangelog, getNow } from "@/lib/data";
@@ -25,6 +27,7 @@ export function generateMetadata(): Promise<Metadata> {
 export default async function NowPage() {
   const [now, changelog] = await Promise.all([getNow(), getChangelog()]);
   const years = groupByYear(changelog);
+  const dial = dialYears(changelog);
 
   const observed = new Date(now.updatedAt);
   const dated = Number.isFinite(observed.getTime());
@@ -90,6 +93,25 @@ export default async function NowPage() {
                 </li>
               ))}
             </ol>
+            {dial.length > 0 ? (
+              <section
+                aria-labelledby="dial-heading"
+                className="print-keep mt-10"
+              >
+                <h2 id="dial-heading" className="rule-double caps">
+                  The dial of the log
+                </h2>
+                <p className="mt-2 max-w-[56ch] italic-serif text-soft">
+                  Each hour line is a year of the log, the first at morning and
+                  the latest towards evening. Turn the sun, and the
+                  gnomon&rsquo;s shadow reads that year.
+                </p>
+                <Sundial
+                  years={dial}
+                  className="mt-5 md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]"
+                />
+              </section>
+            ) : null}
           </div>
         </section>
 
