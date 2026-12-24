@@ -30,6 +30,8 @@ export type SheetPin = {
 };
 
 const MAX_ZOOM = 6;
+/** The first zoom (a button or a key) on the whole sheet: onto the marked leaf. */
+const FIRST_ZOOM = 1.5;
 /** How far the first drag on the whole sheet brings the lens in, and over how many px. */
 const EASE_TO = 1.6;
 const EASE_PX = 96;
@@ -43,17 +45,24 @@ const EASE_PX = 96;
  * determination slips pinned around the plant are the case study's
  * sections: each pin goes to its slip beside the sheet. The fragment
  * packet glued to the sheet (`packet`) holds the habitat and the links.
+ * Written tiny on the plant's largest leaf, as a collector marks a
+ * specimen, is the year it was collected and the first thing in its stack
+ * (`mark`): too small to read whole, found under the lens; the first
+ * zoom from a button or a key goes to that leaf.
  */
 export function DeepSheet({
   sheet,
   flora,
   pins,
   packet,
+  mark,
 }: {
   sheet: SheetData;
   flora: string;
   pins: readonly SheetPin[];
   packet: React.ReactNode;
+  /** The first technology in the project's stack, for the leaf's mark. */
+  mark?: string | undefined;
 }) {
   const { name: collector, initials } = useSiteIdentity();
   const motion = useMotionOn();
@@ -64,6 +73,9 @@ export function DeepSheet({
   const mountRef = React.useRef<HTMLDivElement | null>(null);
   const pinsRef = React.useRef<HTMLDivElement>(null);
   const readoutRef = React.useRef<HTMLSpanElement>(null);
+  const markRef = React.useRef<HTMLSpanElement>(null);
+  /** The marked leaf's centre, in the sheet's own px (the lens at x1). */
+  const leaf = React.useRef<{ x: number; y: number } | null>(null);
 
   const lensMoved = React.useCallback(
     (t: { x: number; y: number; scale: number }) => {
@@ -198,6 +210,86 @@ export function DeepSheet({
     };
   }, []);
 
+  // The mark goes on the largest leaf, where the plate draws it; found again
+  // whenever the mount changes size.
+  const lensNow = React.useEffectEvent(() => pz.get().scale);
+  React.useLayoutEffect(() => {
+    const el = mountRef.current;
+    const note = markRef.current;
+    if (!el || !note) return;
+    const place = () => {
+      const content = el.querySelector<HTMLElement>(".deep-sheet__plate");
+      const box = content?.getBoundingClientRect();
+      if (!content || !box) return;
+      const scale = lensNow();
+      // The largest leaf not lying under another (the plate draws the far
+      // ones first), so the mark is never hidden in a crowd of leaves.
+      const rects = [...content.querySelectorAll(".plate .blade")].map((b) =>
+        b.getBoundingClientRect()
+      );
+      const under = (r: DOMRect, i: number) => {
+        const cx = r.left + r.width / 2;
+        const cy = r.top + r.height / 2;
+        return rects.some(
+          (o, j) =>
+            j > i && cx > o.left && cx < o.right && cy > o.top && cy < o.bottom
+        );
+      };
+      let best: DOMRect | null = null;
+      for (const pass of [true, false]) {
+        for (const [i, r] of rects.entries()) {
+          if (pass && under(r, i)) continue;
+          if (!best || r.width * r.height > best.width * best.height) best = r;
+        }
+        if (best) break;
+      }
+      if (!best || best.width === 0) {
+        note.hidden = true;
+        leaf.current = null;
+        return;
+      }
+      const x = (best.left + best.width / 2 - box.left) / scale;
+      const y = (best.top + best.height / 2 - box.top) / scale;
+      leaf.current = { x, y };
+      note.hidden = false;
+      note.style.left = `${x}px`;
+      note.style.top = `${y}px`;
+    };
+    place();
+    const sized = new ResizeObserver(place);
+    sized.observe(el);
+    return () => sized.disconnect();
+  }, [sheet.board]);
+
+  // The first zoom on the whole sheet lands on the marked leaf, not on the
+  // paper at the middle; after that, the buttons and keys zoom round it.
+  const zoomIn = () => {
+    const t = pz.get();
+    const el = mountRef.current;
+    const at = leaf.current;
+    if (t.scale > 1.001 || !el || !at) {
+      zoomBy(FIRST_ZOOM);
+      return;
+    }
+    pz.set({
+      scale: FIRST_ZOOM,
+      x: el.clientWidth / 2 - at.x * FIRST_ZOOM,
+      y: el.clientHeight / 2 - at.y * FIRST_ZOOM,
+    });
+  };
+  const onKeyDown = (event: React.KeyboardEvent) => {
+    if (
+      event.target === event.currentTarget &&
+      (event.key === "+" || event.key === "=") &&
+      pz.get().scale <= 1.001
+    ) {
+      event.preventDefault();
+      zoomIn();
+      return;
+    }
+    viewportProps.onKeyDown(event);
+  };
+
   // Every other sheet is seen whole.
   React.useEffect(() => resetLens, []);
 
@@ -219,6 +311,7 @@ export function DeepSheet({
       <div
         ref={mount}
         {...viewportProps}
+        onKeyDown={onKeyDown}
         role="group"
         aria-roledescription="zoomable sheet"
         aria-label="The specimen under the hand lens. Drag to bring the lens in and move the sheet; plus, minus and 0 zoom in, out and back."
@@ -236,6 +329,12 @@ export function DeepSheet({
         </div>
         {motion ? <LazySceneLoader route="project" /> : null}
         <div ref={pinsRef} className="deep-sheet__pins">
+          <span ref={markRef} aria-hidden hidden className="leaf-mark">
+            <span>
+              leg. {initials}, {sheet.year ?? "s.d."}
+            </span>
+            {mark ? <span>{mark}</span> : null}
+          </span>
           {pins.map((pin, i) => (
             <a
               key={pin.id}
@@ -272,7 +371,7 @@ export function DeepSheet({
           </button>
           <button
             type="button"
-            onClick={() => zoomBy(1.5)}
+            onClick={zoomIn}
             className="lens-button"
             aria-label="Zoom in"
           >

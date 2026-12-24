@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Page } from "@/flavors/herbarium/components/site/page";
+import { Sprig } from "@/flavors/herbarium/components/specimen/sprig";
 import { linkClass } from "@/flavors/herbarium/components/ui/link-class";
+import { loadCollection } from "@/flavors/herbarium/lib/collection";
 import { cssVars } from "@/flavors/herbarium/lib/utils";
 
 import { sitePage } from "@/content/site";
@@ -19,26 +21,42 @@ export function generateMetadata(): Promise<Metadata> {
 
 /**
  * This season: what is sown now, each item a seed packet on the bench (its
- * flap lifts when you point at it), then the accessions ledger, every dated
+ * flap lifts when you point at it), the collection's newest sheet laid by
+ * the heading, then the accessions ledger, every dated
  * entry ruled in by year, the newest year first.
  */
 export default async function NowPage() {
-  const [now, changelog] = await Promise.all([getNow(), getChangelog()]);
+  const [now, changelog, { sheets }] = await Promise.all([
+    getNow(),
+    getChangelog(),
+    loadCollection(),
+  ]);
+  // The collection is catalogued oldest first: its last sheet is the newest.
+  const newest = sheets.at(-1);
   const years = groupByYear(changelog);
   const noted = formatDate(now.updatedAt);
 
   return (
     <Page>
       <div className="mx-auto w-full max-w-[96rem] px-gutter pt-[clamp(1.75rem,1rem+2.5vw,3.5rem)]">
-        <header className="max-w-[52rem]">
-          <p className="label">This season &middot; noted {noted}</p>
-          <h1 className="mt-4 text-title">
-            Sown <em>this season</em>
-          </h1>
-          <p className="mt-4 max-w-[46ch] text-lead text-soft">
-            {page.description}
-          </p>
-        </header>
+        <div className="grid gap-x-10 gap-y-6 md:grid-cols-[minmax(0,52rem)_auto] md:items-end md:justify-between">
+          <header>
+            <p className="label">This season &middot; noted {noted}</p>
+            <h1 className="mt-4 text-title">
+              Sown <em>this season</em>
+            </h1>
+            <p className="mt-4 max-w-[46ch] text-lead text-soft">
+              {page.description}
+            </p>
+          </header>
+          {newest ? (
+            <Sprig
+              sheet={newest}
+              note="Last pressed"
+              className="max-md:hidden"
+            />
+          ) : null}
+        </div>
 
         <section aria-labelledby="packets-heading" className="mt-10">
           <h2 id="packets-heading" className="sr-only">

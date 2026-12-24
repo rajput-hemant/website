@@ -75,6 +75,35 @@ test.describe("herbarium: the key, the sheet and the cabinet", () => {
     await expect(page.getByText("Habitat · the stack")).toBeVisible();
   });
 
+  test("the first zoom lands on the leaf that carries the collector's mark", async ({
+    page,
+  }) => {
+    const lipi = projects.find((p) => p.slug === "lipi") ?? projects[0];
+    test.skip(!lipi, "no projects");
+    await gotoSettled(page, `/projects/${lipi?.slug ?? ""}`);
+    const mount = page.getByRole("group", { name: /under the hand lens/ });
+    const mark = page.locator(".leaf-mark");
+    // The mark is the project's own year and the first of its stack.
+    await expect(mark).toContainText(String(lipi?.year ?? "s.d."));
+    const first = lipi?.stack[0];
+    if (first) await expect(mark).toContainText(first);
+    await page.getByRole("button", { name: "Zoom in" }).click();
+    await expect(page.getByText("×1.5")).toBeVisible();
+    // The marked leaf stands at the middle of the lens.
+    const [box, leaf] = await Promise.all([
+      mount.boundingBox(),
+      mark.boundingBox(),
+    ]);
+    const cx = (box?.x ?? 0) + (box?.width ?? 0) / 2;
+    const cy = (box?.y ?? 0) + (box?.height ?? 0) / 2;
+    expect(Math.abs((leaf?.x ?? 0) + (leaf?.width ?? 0) / 2 - cx)).toBeLessThan(
+      24
+    );
+    expect(
+      Math.abs((leaf?.y ?? 0) + (leaf?.height ?? 0) / 2 - cy)
+    ).toBeLessThan(24);
+  });
+
   test("a first drag on the whole sheet brings the lens in, and moves it", async ({
     page,
   }) => {

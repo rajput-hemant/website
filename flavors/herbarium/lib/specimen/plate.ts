@@ -1,5 +1,6 @@
 import {
   bladePoint,
+  bladeU,
   decodeGrowth,
   growSpecimen,
   type Blade,
@@ -68,7 +69,7 @@ function bladeOutline(blade: Blade, steps: number): Vec3[] {
   const left: Vec3[] = [];
   const right: Vec3[] = [];
   for (let i = 0; i <= steps; i++) {
-    const u = i / steps;
+    const u = bladeU(i, steps);
     left.push(bladePoint(blade, u, -1));
     right.push(bladePoint(blade, u, 1));
   }
@@ -91,15 +92,31 @@ function sideVein(blade: Blade, k: number, count: number, e: number) {
 }
 
 /**
- * The tertiary venation the plate keeps for the hand lens: rungs across
- * each field from one side vein to the next, a little uneven, and the
- * looping vein that runs inside the margin. Hairlines, shown past x3.
+ * The fine detail the plate keeps for the hand lens, shown past x3: rungs
+ * of tertiary veins across the blade, a little uneven, the looping vein
+ * that runs inside the margin, and the short hairs along the margin. The
+ * net is laid on at least five fields a side whatever the blade's own
+ * lateral veins (a seedling's round leaf has one pair), so a small plant's
+ * leaves hold as much to find, for their size, as a grown one's.
  */
-function fineVeins(blade: Blade, xy: (p: Vec3) => string): string {
+function fineVeins(
+  blade: Blade,
+  hairs: number,
+  xy: (p: Vec3) => string
+): string {
   const parts: string[] = [];
-  const n = blade.veins;
+  const n = Math.max(blade.veins, NET);
   for (const e of [-1, 1]) {
-    for (let k = 1; k < n; k++) {
+    // Where the blade has fewer laterals than the net, the rest are drawn
+    // here as fine veins, so every rung runs between two veins.
+    if (n > blade.veins) {
+      for (let k = 1; k <= n; k++) {
+        const v = sideVein(blade, k, n, e);
+        parts.push(`M${xy(v.from)}L${xy(v.to)}`);
+      }
+    }
+    for (let k = 0; k < n; k++) {
+      // From the foot of the blade (k 0) up, field by field.
       const a = sideVein(blade, k, n, e);
       const b = sideVein(blade, k + 1, n, e);
       for (const [j, t] of [0.3, 0.55, 0.8].entries()) {
@@ -117,9 +134,27 @@ function fineVeins(blade: Blade, xy: (p: Vec3) => string): string {
       loop.push(xy(bladePoint(blade, u, 0.9 * e)));
     }
     parts.push(`M${loop.join("L")}`);
+    // Hairs along the margin, standing out from it, a little uneven.
+    for (let i = 0; i < hairs; i++) {
+      const u = 0.08 + (0.84 * (i + 0.5)) / hairs;
+      const reach = 1.05 + 0.03 * (((i * 5 + (e > 0 ? 2 : 0)) % 3) - 1);
+      parts.push(
+        `M${xy(bladePoint(blade, u, e))}L${xy(bladePoint(blade, u + 0.012, reach * e))}`
+      );
+    }
   }
   return parts.join("");
 }
+
+/** The fields a side the lens's net is laid on, at the least. */
+const NET = 5;
+/**
+ * Hairs along each margin of a blade: a few hundred to a plant, so a
+ * seedling's two leaves are fringed and a grown plant's many are not a
+ * thicket (and the plate stays light).
+ */
+const hairsFor = (blades: number) =>
+  Math.max(3, Math.min(16, Math.round(240 / Math.max(1, blades))));
 
 /** See {@link PlateDrawing.stemFill}. */
 function stemOutline(
@@ -320,11 +355,12 @@ export function plateParts(
     });
 
   if (detail === "full") {
+    const hairs = hairsFor(specimen.blades.length);
     for (const blade of specimen.blades) {
       if (blade.shape === "petal") continue;
       const mid: string[] = [];
       for (let i = 0; i <= steps; i++)
-        mid.push(xy(bladePoint(blade, i / steps, 0)));
+        mid.push(xy(bladePoint(blade, bladeU(i, steps), 0)));
       push(lines, "vein", `M${mid.join("L")}`);
       for (let k = 1; k <= blade.veins; k++) {
         const u = (k / (blade.veins + 1)) * 0.82 + 0.06;
@@ -336,7 +372,7 @@ export function plateParts(
           `M${from}L${xy(bladePoint(blade, reach, -0.82))}M${from}L${xy(bladePoint(blade, reach, 0.82))}`
         );
       }
-      push(lines, "fine", fineVeins(blade, xy));
+      push(lines, "fine", fineVeins(blade, hairs, xy));
     }
   }
   for (const m of specimen.marks) {

@@ -90,6 +90,7 @@ export default async function ProjectPage({ params }: Props) {
                 text: slipTag(section),
               }))}
               packet={<FragmentPacket stack={project.stack} links={links} />}
+              mark={project.stack[0]}
             />
           </div>
         </div>

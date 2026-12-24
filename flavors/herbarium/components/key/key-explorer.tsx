@@ -38,8 +38,9 @@ const specimens = (n: number) => `${n} ${n === 1 ? "specimen" : "specimens"}`;
 
 /**
  * Scrolls so the pressing is seen whole: the foot of the bed the plant
- * leaves (`from`, its stem) and the plate it lands on, and from lg, where
- * the bed stands beside the key, the sheet's label too. Where they cannot
+ * leaves (`from`, its stem) and the plate it lands on, and the sheet's
+ * label too (from lg, where the bed stands beside the key, the whole
+ * sheet; narrower, the label card under the plate). Where they cannot
  * all fit the sheet wins. Smooth with motion on (the flight and the
  * scroll run together, both in the page's flow, so the plant is followed
  * down to its sheet), at once without it.
@@ -51,7 +52,20 @@ function bringIntoView(
   motion: boolean
 ) {
   const wide = matchMedia("(width >= 64rem)").matches;
-  const end = wide ? sheet.getBoundingClientRect().bottom : plate.bottom;
+  // On a narrow screen the label is under the plate: it is written in as
+  // the plant lands, so it comes into view too, as far as the plate's top
+  // allows (the bed's foot gives way first).
+  const card = sheet
+    .querySelector("[data-label-card]")
+    ?.getBoundingClientRect();
+  const end = wide
+    ? sheet.getBoundingClientRect().bottom
+    : card
+      ? Math.max(
+          plate.bottom,
+          Math.min(card.bottom, plate.top + innerHeight - 32)
+        )
+      : plate.bottom;
   const see = end + 16 - innerHeight;
   const top = Math.max(see, Math.min(from.bottom - 48, plate.top - 16));
   if (Math.abs(top) < 8) return;

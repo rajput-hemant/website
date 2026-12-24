@@ -1,4 +1,5 @@
 import {
+  bladeU,
   growSpecimen,
   growthParams,
 } from "@/flavors/herbarium/lib/specimen/grow";
@@ -110,5 +111,34 @@ describe("the view offset", () => {
     const o = viewOffset(frame, 0.3, 1000);
     expect(o.width).toBeCloseTo(600);
     expect(o.width / o.height).toBeCloseTo(0.3);
+  });
+});
+
+describe("the plate under the hand lens", () => {
+  const seedling = growSpecimen(
+    growthParams(
+      { slug: "lipi", year: 2025, stack: ["Next.js"], status: "wip" },
+      2026
+    )
+  );
+  const fineOf = (s: typeof seedling) =>
+    drawPlate(s).lines.find((l) => l.tone === "fine")?.d ?? "";
+  const strokes = (d: string) => d.split("M").length - 1;
+
+  it("steps along a blade closer together at its base and tip", () => {
+    expect(bladeU(0, 18)).toBe(0);
+    expect(bladeU(18, 18)).toBeCloseTo(1, 10);
+    const first = bladeU(1, 18) - bladeU(0, 18);
+    const middle = bladeU(10, 18) - bladeU(9, 18);
+    expect(first).toBeLessThan(middle / 10);
+    for (let i = 1; i <= 18; i++)
+      expect(bladeU(i, 18)).toBeGreaterThan(bladeU(i - 1, 18));
+  });
+
+  it("gives a seedling's few leaves as much fine detail, each, as a grown plant's", () => {
+    const perBlade = (s: typeof seedling) =>
+      strokes(fineOf(s)) / s.blades.filter((b) => b.shape !== "petal").length;
+    expect(seedling.blades.length).toBeLessThan(specimen.blades.length);
+    expect(perBlade(seedling)).toBeGreaterThanOrEqual(perBlade(specimen));
   });
 });

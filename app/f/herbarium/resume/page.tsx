@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { ResumeDocument } from "@/flavors/herbarium/components/resume/resume-document";
 import { Page } from "@/flavors/herbarium/components/site/page";
+import { Sprig } from "@/flavors/herbarium/components/specimen/sprig";
+import { loadCollection } from "@/flavors/herbarium/lib/collection";
 
 import { sitePage } from "@/content/site";
 import { pageMetadata } from "@/lib/metadata";
@@ -14,24 +16,39 @@ export function generateMetadata(): Promise<Metadata> {
 
 /**
  * The fair copy of the collector's notebook: the resume as one sheet laid
- * on the cabinet's board, a pasted label naming it, printed to keep.
+ * on the cabinet's board, a pasted label naming it (and, on a wide screen,
+ * the collection's newest sheet beside it), printed to keep.
  */
 export default async function ResumePage() {
-  const resume = await loadResumeData();
+  const [resume, { sheets }] = await Promise.all([
+    loadResumeData(),
+    loadCollection(),
+  ]);
+  // The collection is catalogued oldest first: its last sheet is the newest.
+  const newest = sheets.at(-1);
   return (
     <Page>
       <div
         data-print="hide"
         className="mx-auto w-full max-w-[96rem] px-gutter pt-[clamp(1.75rem,1rem+2.5vw,3.5rem)]"
       >
-        <div className="pasted-label">
-          <p className="label">Field notebook &middot; fair copy</p>
-          <h1 className="mt-2 text-h2">
-            Curriculum <em>vitae</em>
-          </h1>
-          <p className="mt-2 max-w-[40ch] text-sm text-soft">
-            {page.description}
-          </p>
+        <div className="flex items-end justify-between gap-10">
+          <div className="pasted-label">
+            <p className="label">Field notebook &middot; fair copy</p>
+            <h1 className="mt-2 text-h2">
+              Curriculum <em>vitae</em>
+            </h1>
+            <p className="mt-2 max-w-[40ch] text-sm text-soft">
+              {page.description}
+            </p>
+          </div>
+          {newest ? (
+            <Sprig
+              sheet={newest}
+              note="Last pressed"
+              className="max-lg:hidden"
+            />
+          ) : null}
         </div>
       </div>
       <div className="vitae-board">

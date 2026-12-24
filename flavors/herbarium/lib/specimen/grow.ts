@@ -249,6 +249,16 @@ export function bladeWidth(shape: BladeShape, u: number): number {
   }
 }
 
+/**
+ * Where step `i` of `steps` falls along a blade (0 base, 1 tip): closer
+ * together at both ends, where the margin turns fastest, so the base runs
+ * round into the petiole and the tip comes to its point in a curve, with
+ * no straight cut and no corner even under the hand lens.
+ */
+export function bladeU(i: number, steps: number): number {
+  return (1 - Math.cos((Math.PI * i) / steps)) / 2;
+}
+
 /** A point on a blade: along its midrib at `u`, `edge` -1..1 across it. */
 export function bladePoint(blade: Blade, u: number, edge: number): Vec3 {
   const along = addScaled(blade.base, blade.dir, u * blade.length);

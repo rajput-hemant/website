@@ -943,6 +943,32 @@
     pointer-events: none;
   }
 
+  /*
+   * The collector's mark, pencilled on the largest leaf: a few px at x1 (a
+   * fleck of graphite), legible from about x3, plain at x6. It grows with
+   * the lens, unlike the pins.
+   */
+  .leaf-mark {
+    position: absolute;
+    display: grid;
+    justify-items: center;
+    translate: -50% -50%;
+    rotate: -9deg;
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: 2.75px;
+    line-height: 1.15;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    color: var(--color-ink);
+    opacity: 0.72;
+    pointer-events: none;
+  }
+
+  .leaf-mark[hidden] {
+    display: none;
+  }
+
   .det-pin {
     position: absolute;
     top: var(--y);
@@ -2195,6 +2221,55 @@
     outline: 1px solid var(--color-line);
     outline-offset: 3px;
     rotate: -0.6deg;
+  }
+
+  /*
+   * A sprig: one small sheet of the collection laid at a page's edge, a
+   * strap of gummed linen across its stem, its label beside it.
+   */
+  .sprig {
+    display: grid;
+    grid-template-columns: 5.5rem minmax(0, 13rem);
+    align-items: end;
+    gap: 0.9rem;
+  }
+
+  .sprig__sheet {
+    position: relative;
+    display: block;
+    aspect-ratio: 3 / 4;
+    rotate: 1.4deg;
+    transition: translate var(--duration-ui) var(--ease-out);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .sprig:hover .sprig__sheet {
+      translate: 0 -0.2rem;
+    }
+  }
+
+  .sprig__plate {
+    position: absolute;
+    inset: 9% 10% 7%;
+  }
+
+  .sprig__strap {
+    position: absolute;
+    left: 50%;
+    bottom: 26%;
+    width: 34%;
+    height: 0.45rem;
+    translate: -50% 0;
+    rotate: -4deg;
+    background: var(--color-raise);
+    box-shadow: 0 0 0 1px var(--color-line);
+    opacity: 0.92;
+  }
+
+  .sprig__label {
+    display: grid;
+    gap: 0.3rem;
+    padding-bottom: 0.2rem;
   }
 
   /* The home page's numbered heads, like a flora's plate headings. */

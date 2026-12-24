@@ -1,5 +1,6 @@
 import {
   bladePoint,
+  bladeU,
   stemFrame,
   type Blade,
   type MarkTone,
@@ -116,7 +117,7 @@ function bladeEdges(blade: Blade) {
   const right: Vec3[] = [];
   const mid: Vec3[] = [];
   for (let i = 0; i <= BLADE_STEPS; i++) {
-    const u = i / BLADE_STEPS;
+    const u = bladeU(i, BLADE_STEPS);
     left.push(bladePoint(blade, u, -1));
     right.push(bladePoint(blade, u, 1));
     mid.push(bladePoint(blade, u, 0));
@@ -198,7 +199,7 @@ export function buildBuffers(specimen: Specimen): SpecimenBuffers {
       const pl = left[i];
       const pr = right[i];
       if (!pl || !pr) continue;
-      const u = i / BLADE_STEPS;
+      const u = bladeU(i, BLADE_STEPS);
       l.push(blades.vertex(pl, blade.base, blade.t0, blade.t1, k, n));
       r.push(blades.vertex(pr, blade.base, blade.t0, blade.t1, k, n));
       leaf.push(u, -1, veins, u, 1, veins);
