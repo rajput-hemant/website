@@ -567,6 +567,34 @@ test.describe("herbarium: print, previews and the header on touch", () => {
     test.skip(editionFromTestInfo(testInfo) !== "herbarium", "herbarium only");
   });
 
+  test("no title moves when the italic arrives", async ({ page }) => {
+    // The italic is preloaded; swapping it in late moved the titles by ~0.001.
+    await page.addInitScript(() => {
+      const shifts: number[] = [];
+      Object.assign(window, { __shifts: shifts });
+      new PerformanceObserver((list) => {
+        for (const entry of list.getEntries()) {
+          if ("value" in entry && typeof entry.value === "number") {
+            shifts.push(entry.value);
+          }
+        }
+      }).observe({ type: "layout-shift", buffered: true });
+    });
+    for (const path of ["/now", "/about", "/ask"]) {
+      await gotoSettled(page, path);
+      await page.evaluate(() => document.fonts.ready);
+      await page.waitForTimeout(500);
+      const total = await page.evaluate(() => {
+        const shifts: unknown = Reflect.get(window, "__shifts");
+        return Array.isArray(shifts)
+          ? shifts.reduce((sum: number, v: unknown) => sum + Number(v), 0)
+          : -1;
+      });
+      expect(total, path).toBeGreaterThanOrEqual(0);
+      expect(total, path).toBeLessThanOrEqual(0.0005);
+    }
+  });
+
   test("the resume never shows a local host, on screen or on paper", async ({
     page,
   }) => {

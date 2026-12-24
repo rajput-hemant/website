@@ -1,6 +1,6 @@
 # Herbarium
 
-Last updated: 2026-12-24 on `design/flavor-herbarium-3d` (the showcase rework on the shared showcase layer, cherry-picked at `0759532`, then the review fixes: print, the lens, the bed poster, the packet, phones and raking light, and the third round: the pressing seen whole on every screen, a smooth leaf edge and an uneven net under the lens, the plate's own lens detail, and tighter prints; the fourth: the label card in view on a phone, rounded leaf bases, a seedling's plate as detailed as a grown one's, the collector's mark under the lens, and a sprig on Now and Resume; the fifth: the mark carried with its leaf as the live plant turns and sways, the first Ctrl and wheel aimed at the marked leaf, a seed tray on Now and a vasculum on Lab).
+Last updated: 2026-12-24 on `design/flavor-herbarium-3d` (the showcase rework on the shared showcase layer, cherry-picked at `0759532`, then the review fixes: print, the lens, the bed poster, the packet, phones and raking light, and the third round: the pressing seen whole on every screen, a smooth leaf edge and an uneven net under the lens, the plate's own lens detail, and tighter prints; the fourth: the label card in view on a phone, rounded leaf bases, a seedling's plate as detailed as a grown one's, the collector's mark under the lens, and a sprig on Now and Resume; the fifth: the mark carried with its leaf as the live plant turns and sways, the first Ctrl and wheel aimed at the marked leaf, a seed tray on Now and a vasculum on Lab; then the italic preloaded, so no title moves when it arrives).
 
 The Herbarium edition (registry id `herbarium`) presents the portfolio as a natural-history specimen archive. Every project is a pressed plant, mounted on its own sheet with a label, an accession number and a barcode. The plant is not drawn by hand: it is grown, deterministically, from the project's own data, so two projects never share a plant and the same project always grows the same one.
 
@@ -47,9 +47,9 @@ Past x3 the lens finds more (`DETAIL` in `components/scene/specimen-mesh.ts`, fa
 
 ## Type
 
-- **Source Serif 4** (variable, roman preloaded) for everything you read and every title; its italic for binomials and the second word of a title ("Where the work _grew_"). The italic is not preloaded.
-- **IBM Plex Mono** 400 and 500 for labels, accession numbers, tags and figures (the `label` utility), tracked small caps style.
-- Three preloads in all.
+- **Source Serif 4** (variable, roman preloaded) for everything you read and every title; its italic for binomials and the second word of a title ("Where the work _grew_"). The italic is preloaded too, as a static 400 cut (about 20KB, the one weight it is set in): nearly every first screen's title carries it, and swapping it in late moved the title (CLS about 0.001 on Now, About and Ask at 1440; now at most 0.0002 on every page, both widths and themes).
+- **IBM Plex Mono** 400 for labels, accession numbers, tags and figures (the `label` utility), tracked small caps style, preloaded; its 500, set only on the vasculum's bolt (a fixed round, so its swap moves nothing), is not.
+- Three preloads in all (about 81KB).
 
 ## Layout and chrome
 
