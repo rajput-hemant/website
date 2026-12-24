@@ -74,6 +74,46 @@ test.describe("device: the unit as the interface", () => {
     );
   });
 
+  test("a feature's part is worked from its text, and comes back on moving on", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/projects/infinitunes");
+    const read = async (id: string) => {
+      await page.evaluate((id) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const top = el.getBoundingClientRect().top + window.scrollY;
+        window.scrollTo({ top: top - innerHeight * 0.4, behavior: "instant" });
+      }, id);
+      await expect(page.locator(`#${id}`)).toHaveAttribute("data-current", "");
+    };
+    const dialPart = page
+      .locator(".product-part")
+      .filter({ has: page.getByRole("button", { name: /Turn on/ }) })
+      .first();
+    const dialId = (await dialPart.getAttribute("id")) ?? "";
+    await read(dialId);
+    await dialPart.getByRole("button", { name: /Turn on/ }).click();
+    await expect(dialPart.getByText(/^Showing P\d\d, /)).toBeVisible();
+    await dialPart.getByRole("button", { name: /^Back to P\d\d$/ }).click();
+    await expect(dialPart.getByText(/^Showing P\d\d, /)).toHaveCount(0);
+
+    // A turn away is put back when the reader moves on.
+    await dialPart.getByRole("button", { name: /Turn on/ }).click();
+    await read("specifications");
+    await read(dialId);
+    await expect(dialPart.getByText(/^Showing P\d\d, /)).toHaveCount(0);
+
+    await read("parts");
+    const caseKey = page
+      .locator("#parts")
+      .getByRole("button", { name: "Close the case" });
+    await caseKey.click();
+    await expect(
+      page.locator("#parts").getByRole("button", { name: "Open the case" })
+    ).toHaveAttribute("aria-pressed", "true");
+  });
+
   test("the teardown's separation lever opens and closes the unit", async ({
     page,
   }) => {

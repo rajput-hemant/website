@@ -60,6 +60,9 @@ const KEY_REACH: readonly (readonly [number, number])[] = [
 /** CSS px a finger may move during a tap on the display. */
 const TAP_TRAVEL = 6;
 
+/** How long the unit takes to ease home after a turn, ms. */
+const HOMING_MS = 1400;
+
 const orbitable = () => ORBIT_ROUTES.has(sceneStore.getState().route);
 
 /**
@@ -73,18 +76,33 @@ const orbitable = () => ORBIT_ROUTES.has(sceneStore.getState().route);
  * the pointer.
  */
 export function bindUnitInput(host: HTMLElement) {
-  let down: { id: number; target: Target; x: number; y: number } | null = null;
+  let down: {
+    id: number;
+    target: Target;
+    x: number;
+    y: number;
+    /** Picked where the unit rests, not where the hand left it turned. */
+    home: boolean;
+  } | null = null;
   let turned = 0;
   let wheel = 0;
   let over: Target | null = null;
   /** The unit's way home after a turn, pending. */
   let homeTimer: ReturnType<typeof setTimeout> | undefined;
+  /** When the unit last set off home; it is still on its way for a moment. */
+  let homeAt = -Infinity;
   const goHome = () => {
     homeTimer = undefined;
     if (orbit.dragging) return;
     orbitTo(0, 0);
+    homeAt = performance.now();
     kick();
   };
+  /** Turned by a hand, or still easing back from a turn. */
+  const awayFromHome = () =>
+    orbit.azimuth !== 0 ||
+    orbit.elevation !== 0 ||
+    performance.now() - homeAt < HOMING_MS;
   /** A hand turning the unit: where it took hold, and its last speed. */
   let spin: {
     id: number;
@@ -98,26 +116,30 @@ export function bindUnitInput(host: HTMLElement) {
     vy: number;
   } | null = null;
 
-  const pickAt = (r: DOMRect, x: number, y: number) =>
-    picker.pick(
+  const pickAt = (r: DOMRect, x: number, y: number, home = false) =>
+    (home ? picker.pickHome : picker.pick)(
       ((x - r.left) / r.width) * 2 - 1,
       -(((y - r.top) / r.height) * 2 - 1)
     );
 
-  const at = (e: {
-    clientX: number;
-    clientY: number;
-    pointerType?: string;
-  }) => {
+  const at = (
+    e: {
+      clientX: number;
+      clientY: number;
+      pointerType?: string;
+    },
+    home = false
+  ) => {
     const r = host.getBoundingClientRect();
-    const hit = pickAt(r, e.clientX, e.clientY);
+    const probe = (x: number, y: number) => pickAt(r, x, y, home);
+    const hit = probe(e.clientX, e.clientY);
     if (e.pointerType !== "touch" || (hit && hit !== "display")) return hit;
     // A thumb on a key's edge often lands on the display just above it:
     // the keys and the dial win over the display within the slop, so the
     // control is the larger target and the display, which navigates, the
     // smaller one.
     for (const [dx, dy] of hit ? [...TOUCH_SLOP, ...KEY_REACH] : TOUCH_SLOP) {
-      const near = pickAt(r, e.clientX + dx, e.clientY + dy);
+      const near = probe(e.clientX + dx, e.clientY + dy);
       if (near && near !== "display") return near;
     }
     return hit;
@@ -235,7 +257,27 @@ export function bindUnitInput(host: HTMLElement) {
 
   const pointerdown = (e: PointerEvent) => {
     if (e.button !== 0 || down || spin) return;
-    const target = at(e);
+    let target = at(e);
+    let home = false;
+    // A finger tapping a key just after turning the unit aims where the key
+    // rests, not where the turn left it: the tap takes the key there, and
+    // the unit comes straight home under it.
+    if (
+      e.pointerType === "touch" &&
+      (!target || target === "display") &&
+      orbitable() &&
+      awayFromHome()
+    ) {
+      const rest = at(e, true);
+      if (rest && rest !== "display") {
+        target = rest;
+        home = true;
+        clearTimeout(homeTimer);
+        homeTimer = undefined;
+        orbitTo(0, 0);
+        homeAt = performance.now();
+      }
+    }
     // A press anywhere but the display puts a woken display back to sleep.
     if (target !== "display") disarm();
     if (!target) {
@@ -258,7 +300,7 @@ export function bindUnitInput(host: HTMLElement) {
       };
       return;
     }
-    down = { id: e.pointerId, target, x: e.clientX, y: e.clientY };
+    down = { id: e.pointerId, target, x: e.clientX, y: e.clientY, home };
     turned = 0;
     if (target === "dial") {
       hold("dial");
@@ -273,12 +315,12 @@ export function bindUnitInput(host: HTMLElement) {
   const pointerup = (e: PointerEvent) => {
     if (letGo(e)) return;
     if (!down || e.pointerId !== down.id) return;
-    const { target, x, y } = down;
+    const { target, x, y, home } = down;
     down = null;
     if (host.hasPointerCapture(e.pointerId)) {
       host.releasePointerCapture(e.pointerId);
     }
-    const landed = e.type === "pointerup" ? at(e) : null;
+    const landed = e.type === "pointerup" ? at(e, home) : null;
     if (target === "display") {
       // On touch only a deliberate tap counts: one that starts and ends on
       // the display and barely moves. And a finger's first tap only wakes

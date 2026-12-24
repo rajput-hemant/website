@@ -3,10 +3,12 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { PartAction } from "@/flavors/device/components/product/part-action";
 import {
   LeaderProbe,
   ProductLeader,
 } from "@/flavors/device/components/product/product-leader";
+import { ProductPoster } from "@/flavors/device/components/product/product-poster";
 import { Page } from "@/flavors/device/components/site/page";
 import { buttonClass } from "@/flavors/device/components/ui/button";
 import { RichText } from "@/flavors/device/components/ui/rich-text";
@@ -26,7 +28,7 @@ import {
   programsOf,
 } from "@/flavors/device/lib/product";
 import { anchorsFor } from "@/flavors/device/lib/scene/drawing";
-import { poses } from "@/flavors/device/lib/scene/poses";
+import { posterPoses } from "@/flavors/device/lib/scene/poster-views";
 import { cn, cssVars } from "@/flavors/device/lib/utils";
 
 import { getSiteIdentity } from "@/lib/data";
@@ -50,12 +52,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 function Part({
   feature,
   n,
+  home,
   heading,
   named = false,
   children,
 }: {
   feature: Feature;
   n: number;
+  /** The page's program, from 0, which the part's controls come back to. */
+  home: number;
   heading: React.ReactNode;
   /** The heading is the part's own name: the label above gives only its number. */
   named?: boolean;
@@ -77,6 +82,7 @@ function Part({
         </p>
         {heading}
         {children}
+        <PartAction view={feature.view} home={home} />
       </div>
     </section>
   );
@@ -143,6 +149,7 @@ export default async function ProjectPage({ params }: Props) {
         key={id}
         feature={entry.feature}
         n={entry.n}
+        home={index}
         heading={heading}
         named={named}
       >
@@ -193,13 +200,18 @@ export default async function ProjectPage({ params }: Props) {
             style={cssVars({ "--parts": String(features.length) })}
           >
             <div className="product-stage">
-              <UnitSlot route="project" fill>
+              <UnitSlot route="project" fill poster={<ProductPoster />}>
                 <LeaderProbe />
               </UnitSlot>
             </div>
             <ProductLeader
               features={features}
-              posterAnchors={anchorsFor(poses.project)}
+              home={index}
+              posterAnchors={{
+                front: anchorsFor(posterPoses.front),
+                board: anchorsFor(posterPoses.board),
+                underside: anchorsFor(posterPoses.underside),
+              }}
             />
 
             {part(

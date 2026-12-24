@@ -1,10 +1,15 @@
 import {
   anchorsFor,
   dialAngle,
+  drawUnderside,
   drawUnit,
 } from "@/flavors/device/lib/scene/drawing";
 import { SHADOW } from "@/flavors/device/lib/scene/model";
 import { poseFor, poses, projector } from "@/flavors/device/lib/scene/poses";
+import {
+  posterPoses,
+  posterViewOf,
+} from "@/flavors/device/lib/scene/poster-views";
 import { describe, expect, it } from "vitest";
 
 describe("device scene drawing", () => {
@@ -60,5 +65,40 @@ describe("device scene drawing", () => {
   it("turns the dial once round the whole range", () => {
     expect(dialAngle(0, 8)).toBe(0);
     expect(dialAngle(4, 8)).toBeCloseTo(Math.PI);
+  });
+
+  it("draws the unit turned over for the underside, with its label and feet inside the slot", () => {
+    const d = drawUnderside(posterPoses.underside);
+    const ids = d.shapes.map((shape) => shape.id);
+    expect(ids[0]).toBe("shell");
+    expect(ids).toContain("rating");
+    expect(ids.filter((id) => id.startsWith("foot-"))).toHaveLength(4);
+    for (const shape of d.shapes) {
+      for (const pt of [...shape.hull, ...shape.face]) {
+        expect(pt.x).toBeGreaterThanOrEqual(0);
+        expect(pt.x).toBeLessThanOrEqual(d.width);
+        expect(pt.y).toBeGreaterThanOrEqual(0);
+        expect(pt.y).toBeLessThanOrEqual(d.height);
+      }
+    }
+    // The rating plate's leader lands on the label, not on a top face.
+    const a = anchorsFor(posterPoses.underside).underside;
+    const label = d.shapes.find((shape) => shape.id === "rating");
+    const xs = (label?.face ?? []).map((p) => (p.x / d.width) * 100);
+    const ys = (label?.face ?? []).map((p) => (p.y / d.height) * 100);
+    expect(a.x).toBeGreaterThan(Math.min(...xs));
+    expect(a.x).toBeLessThan(Math.max(...xs));
+    expect(a.y).toBeGreaterThan(Math.min(...ys));
+    expect(a.y).toBeLessThan(Math.max(...ys));
+  });
+
+  it("shows the board half opened and the plate turned over on the poster", () => {
+    expect(posterViewOf("board")).toBe("board");
+    expect(posterViewOf("underside")).toBe("underside");
+    expect(posterViewOf("dial")).toBe("front");
+    expect(posterViewOf(null)).toBe("front");
+    expect(posterPoses.board.explode).toBeGreaterThan(0.5);
+    const shapes = drawUnit(posterPoses.board).shapes.map((shape) => shape.id);
+    expect(shapes).toContain("board");
   });
 });

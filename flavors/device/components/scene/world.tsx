@@ -1,5 +1,11 @@
 import * as React from "react";
-import { COLS, renderDisplay, ROWS } from "@/flavors/device/lib/display";
+import {
+  COLS,
+  marqueeSteps,
+  renderDisplay,
+  ROWS,
+  type DisplayInput,
+} from "@/flavors/device/lib/display";
 import { levelsFor } from "@/flavors/device/lib/product";
 import { detent, dialAngle } from "@/flavors/device/lib/scene/drawing";
 import {
@@ -77,8 +83,16 @@ export type Target = ControlId | "display";
  * the slot (normalised device coordinates). The input binding reads it, so
  * the DOM listeners never import three.js themselves.
  */
-export const picker: { pick: (x: number, y: number) => Target | null } = {
+export const picker: {
+  pick: (x: number, y: number) => Target | null;
+  /**
+   * The same, against the page's resting pose with no hand's turn on it:
+   * where a key will be once the unit is home.
+   */
+  pickHome: (x: number, y: number) => Target | null;
+} = {
   pick: () => null,
+  pickHome: () => null,
 };
 
 /** Moves `state.value` towards `target`; whether it is still moving. */
@@ -184,6 +198,17 @@ const TRAVEL = 0.028;
 const HOVER_LIFT = 0.006;
 /** Steps closer than this frame gap are continuous runs, worth sampling. */
 const DRIVEN_DT = 1 / 40;
+/** How long the name's run takes per column of the display, ms. */
+const MARQUEE_MS = 22;
+/** A motor test: the faders' time at the top stop, then at the bottom, ms. */
+const SWEEP_MS = 520;
+/**
+ * Arriving on a page, the unit swings into its new pose from a little way
+ * round and a little further off, so a change of page reads as the unit
+ * being moved, not cut to its new place.
+ */
+const ARRIVE = { azimuth: 0.55, elevation: 0.12, distance: 1.22 };
+const ROUTE_ORDER = ["home", "projects", "project", "about", "notfound"];
 
 type ControlMesh = { object: Object3D; base: number; depth: { value: number } };
 
@@ -428,6 +453,24 @@ function createWorld(onDriven: (driven: boolean) => void) {
     hemi.color.set(tokenColor("--color-scene-sky", "#ffffff"));
     hemi.groundColor.set(tokenColor("--color-scene-floor", "#a8a59c"));
     rim.color.set(tokenColor("--color-scene-rim", "#b4b4b4"));
+    // Ivory is pale ABS: under Graphite's even fill it washes flat. It takes
+    // less fill and a stronger, warmer key from the upper left, so the
+    // key chamfers, the knurl and the plate's edge catch light and the
+    // sides fall into shade, as Graphite's do against its rim light.
+    const shell = finishes.get("shell")?.color;
+    const pale = shell ? shell.r + shell.g + shell.b > 1.8 : false;
+    hemi.intensity = pale ? 0.6 : 1.35;
+    key.intensity = pale ? 3.2 : 2.1;
+    key.color.set(pale ? "#fffaf2" : "#ffffff");
+    rim.intensity = pale ? 1.4 : 2;
+    for (const [finish, material] of finishes) {
+      const base = ROUGHNESS[finish];
+      // Glossier keys and knob on Ivory, so the key light leaves a highlight.
+      material.roughness =
+        pale && (finish === "key" || finish === "knob" || finish === "plate")
+          ? base * 0.72
+          : base;
+    }
     const glass = tokenColor("--color-glass", "#161718");
     dotColours[0]?.set(glass);
     dotColours[2]?.set(tokenColor("--color-dot", "#f2efe6"));
@@ -448,14 +491,33 @@ function createWorld(onDriven: (driven: boolean) => void) {
   let pose: Pose = currentPose();
   let explodeTarget = stageStore.getState().explode ?? pose.explode;
 
+  /* The name's run across the display: when it began, and the column shown. */
+  const lit = new Uint8Array(COLS * ROWS);
+  const show: DisplayInput = { index: null, count: 0, name: "" };
+  const marquee = { start: -1, steps: 0, step: Infinity };
+  const runName = () => {
+    const { programs, selected } = unitStore.getState();
+    const program = programs[selected];
+    if (!program || !pose.signal || !motionOn()) {
+      marquee.start = -1;
+      marquee.step = Infinity;
+      return;
+    }
+    marquee.start = performance.now();
+    marquee.steps = marqueeSteps(program.name);
+    marquee.step = 0;
+  };
+  /* The faders' motor test: when it began, or -1. */
+  let sweepStart = -1;
+
   function paintDisplay() {
     const { programs, selected, armed } = unitStore.getState();
     const program = programs[selected];
-    const lit = renderDisplay({
-      index: pose.signal && program ? selected : null,
-      count: programs.length,
-      seed: program?.slug ?? "",
-    });
+    show.index = pose.signal && program ? selected : null;
+    show.count = programs.length;
+    show.name = program?.name ?? "";
+    show.step = marquee.step;
+    renderDisplay(show, lit);
     for (let i = 0; i < lit.length; i++) {
       // Woken by a first tap: every lit dot in signal, a second tap opens.
       const dot = lit[i] ?? 0;
@@ -526,10 +588,14 @@ function createWorld(onDriven: (driven: boolean) => void) {
         state.programs !== prev.programs
       ) {
         aim(state, prev);
+        runName();
         paintDisplay();
         if (state.steps !== prev.steps) unitSound("motor");
       }
-      if (state.armed !== prev.armed) paintDisplay();
+      if (state.shows !== prev.shows) {
+        runName();
+        paintDisplay();
+      } else if (state.armed !== prev.armed) paintDisplay();
       kick();
     });
     const offScene = sceneStore.subscribe((state, prev) => {
@@ -537,6 +603,7 @@ function createWorld(onDriven: (driven: boolean) => void) {
         resetOrbit();
         pose = currentPose();
         explodeTarget = stageStore.getState().explode ?? pose.explode;
+        arrive(prev.route, state.route);
         paintDisplay();
       }
       kick();
@@ -544,17 +611,23 @@ function createWorld(onDriven: (driven: boolean) => void) {
     const offStage = stageStore.subscribe((state, prev) => {
       // A page turning the unit to a view takes it back from the hand.
       if (state.view !== prev.view) resetOrbit();
+      if (state.sweeps !== prev.sweeps) {
+        sweepStart = motionOn() ? performance.now() : -1;
+        if (sweepStart >= 0) unitSound("motor");
+      }
       pose = currentPose();
       explodeTarget = stageStore.getState().explode ?? pose.explode;
       kick();
     });
     picker.pick = pick;
+    picker.pickHome = pickHome;
     return () => {
       offTheme();
       offUnit();
       offScene();
       offStage();
       if (picker.pick === pick) picker.pick = () => null;
+      if (picker.pickHome === pickHome) picker.pickHome = () => null;
       pickCamera = null;
     };
   }
@@ -575,6 +648,52 @@ function createWorld(onDriven: (driven: boolean) => void) {
   const eye = new Vector3();
   const look = new Vector3();
   const point = new Vector3();
+
+  /**
+   * Into a new page's pose from a little way round (the way the reader
+   * went through the site) and a little further off: the damped camera
+   * then carries the unit into place. Reduced motion lands at once.
+   */
+  function arrive(from: string, to: string) {
+    // Not on the first load: the first frame lines up with the poster.
+    if (!framed || !motionOn()) return;
+    const a = ROUTE_ORDER.indexOf(from);
+    const b = ROUTE_ORDER.indexOf(to);
+    const dir = a < 0 || b < 0 || b >= a ? 1 : -1;
+    az.value = pose.azimuth + dir * ARRIVE.azimuth;
+    el.value = pose.elevation + ARRIVE.elevation;
+    dist.value = pose.distance * ARRIVE.distance;
+  }
+
+  /* The camera at the page's resting pose, with no hand's turn: a tap aimed where a key rests. */
+  const homeCamera = new PerspectiveCamera();
+  let homeAspect = 1;
+  const pickHome = (x: number, y: number): Target | null => {
+    if (!pickCamera) return null;
+    const fit = Math.max(1, pose.aspect / homeAspect);
+    const c = Math.cos(pose.elevation);
+    const [px, py, pz] = pose.target;
+    look.set(px, py, pz);
+    eye.set(
+      px + pose.distance * Math.sin(pose.azimuth) * c * fit,
+      py + pose.distance * Math.sin(pose.elevation) * fit,
+      pz + pose.distance * Math.cos(pose.azimuth) * c * fit
+    );
+    homeCamera.fov = pose.fov;
+    homeCamera.aspect = homeAspect;
+    homeCamera.near = pickCamera.near;
+    homeCamera.far = pickCamera.far;
+    homeCamera.position.copy(eye);
+    homeCamera.lookAt(look);
+    homeCamera.updateProjectionMatrix();
+    homeCamera.updateMatrixWorld();
+    ndc.set(x, y);
+    raycaster.setFromCamera(ndc, homeCamera);
+    hits.length = 0;
+    raycaster.intersectObjects(pickables, false, hits);
+    const hit = hits[0];
+    return hit ? (targets.get(hit.object) ?? null) : null;
+  };
 
   /* The callouts in the slot, re-read only when the slot changes. */
   let anchorHost: HTMLElement | null = null;
@@ -608,6 +727,8 @@ function createWorld(onDriven: (driven: boolean) => void) {
 
   let driven = false;
   let lastDriven = 0;
+  /** Whether a frame has been drawn yet. */
+  let framed = false;
 
   /* The frame's easing, hoisted so a frame allocates nothing. */
   const step = { dt: 0, moving: true };
@@ -671,11 +792,40 @@ function createWorld(onDriven: (driven: boolean) => void) {
     // The dial turns to its detent; the faders run to the program's levels.
     busy = ease(dialTurn, dialTarget, 0.22) || busy;
     if (dial) dial.rotation.y = dialTurn.value;
+    const now = performance.now();
+    // A motor test runs every fader to the top stop, the bottom, then home.
+    const sweep = sweepStart < 0 ? -1 : now - sweepStart;
+    if (sweep >= SWEEP_MS * 2) sweepStart = -1;
     for (let i = 0; i < faders.length; i++) {
       const fader = faders[i];
       if (!fader) continue;
-      busy = ease(fader.x, faderX(levels[i] ?? 0), 0.12) || busy;
+      const level =
+        sweep < 0 || sweep >= SWEEP_MS * 2
+          ? (levels[i] ?? 0)
+          : sweep < SWEEP_MS
+            ? 1
+            : 0;
+      busy = ease(fader.x, faderX(level), sweep < 0 ? 0.12 : 0.2) || busy;
       fader.mesh.position.x = fader.x.value;
+    }
+    if (sweepStart >= 0) busy = true;
+
+    // The name runs across the display a column at a time, then rests.
+    if (marquee.start >= 0) {
+      const at = moving
+        ? Math.floor((now - marquee.start) / MARQUEE_MS)
+        : marquee.steps;
+      if (at >= marquee.steps) {
+        marquee.start = -1;
+        marquee.step = Infinity;
+        paintDisplay();
+      } else {
+        busy = true;
+        if (at !== marquee.step) {
+          marquee.step = at;
+          paintDisplay();
+        }
+      }
     }
 
     // Keys: pressed travel down, a hovered key lifts a hair.
@@ -692,6 +842,7 @@ function createWorld(onDriven: (driven: boolean) => void) {
     }
 
     const aspect = width / Math.max(1, height);
+    homeAspect = aspect;
     const bearing = az.value + turnAz.value;
     // The hand never takes the camera under the floor or over the top; a
     // pose that is already outside the range (the underside) keeps its own.
@@ -717,9 +868,9 @@ function createWorld(onDriven: (driven: boolean) => void) {
     camera.updateMatrixWorld();
     root.updateMatrixWorld();
     pickCamera = camera;
+    framed = true;
     placeAnchors(host, camera);
 
-    const now = performance.now();
     if (busy || delta < DRIVEN_DT) {
       lastDriven = now;
       if (!driven) onDriven((driven = true));

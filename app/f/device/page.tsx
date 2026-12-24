@@ -136,7 +136,7 @@ export default async function HomePage() {
                   {
                     n: 1,
                     name: "Display.",
-                    note: "The program's number, its signature and where it sits in the range.",
+                    note: "The program's name, its number and where it sits in the range.",
                   },
                   {
                     n: 2,

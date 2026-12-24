@@ -1,4 +1,5 @@
 import * as React from "react";
+import { COLS, ROWS } from "@/flavors/device/lib/display";
 import { drawUnit } from "@/flavors/device/lib/scene/drawing";
 import type { Pose } from "@/flavors/device/lib/scene/poses";
 import { posterTarget } from "@/flavors/device/lib/scene/poster-target";
@@ -16,7 +17,14 @@ const points = (pts: readonly Pt[]) =>
  * and the faders follow the selected program, so the HTML controls still
  * drive it without WebGL.
  */
-export function UnitPoster({ pose }: { pose: Pose }) {
+export function UnitPoster({
+  pose,
+  view,
+}: {
+  pose: Pose;
+  /** Which of a page's drawings this is, when it holds more than one. */
+  view?: string;
+}) {
   const d = drawUnit(pose);
   const id = React.useId();
   const shadow = `${id}-shadow`;
@@ -26,6 +34,7 @@ export function UnitPoster({ pose }: { pose: Pose }) {
       viewBox={`0 0 ${d.width} ${d.height}`}
       aria-hidden
       focusable="false"
+      data-poster-view={view}
       className="poster block h-full w-full"
     >
       <defs>
@@ -93,7 +102,7 @@ export function UnitPoster({ pose }: { pose: Pose }) {
           {shape.id === "glass" ? (
             <g transform={`matrix(${d.display.join(" ")})`}>
               <g transform="translate(-0.5 -0.5)">
-                <rect width="48" height="14" fill={`url(#${dim})`} />
+                <rect width={COLS} height={ROWS} fill={`url(#${dim})`} />
                 <PosterLive part="display" pose={pose} />
               </g>
             </g>

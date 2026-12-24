@@ -37,7 +37,7 @@ export function PosterLive({
     const dots = renderDisplay({
       index: pose.signal && program ? selected : null,
       count: programs.length,
-      seed: program?.slug ?? "",
+      name: program?.name ?? "",
     });
     return (
       <>

@@ -12,12 +12,20 @@ export type StageState = {
   view: ViewId | null;
   /** 0 closed to 1 fully opened, or null for the pose's own. */
   explode: number | null;
+  /** Bumped to run the faders' motors to the stops and back to the program's levels. */
+  sweeps: number;
 };
 
 export const stageStore = createStore<StageState>()(() => ({
   view: null,
   explode: null,
+  sweeps: 0,
 }));
+
+/** A motor test: the faders run to their stops and back to the program's levels. */
+export function sweepFaders() {
+  stageStore.setState({ sweeps: stageStore.getState().sweeps + 1 });
+}
 
 export function setView(view: ViewId | null) {
   if (stageStore.getState().view !== view) stageStore.setState({ view });

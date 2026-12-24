@@ -7,10 +7,16 @@ import { pad2 } from "@/flavors/device/lib/product";
 import type { AnchorId } from "@/flavors/device/lib/scene/model";
 import { views } from "@/flavors/device/lib/scene/poses";
 import {
+  posterViewOf,
+  type PosterView,
+} from "@/flavors/device/lib/scene/poster-views";
+import {
   resetStage,
+  setExplode,
   setView,
   stageStore,
 } from "@/flavors/device/lib/stage-store";
+import { select } from "@/flavors/device/lib/unit-store";
 
 import { useSectionProgress } from "@/components/semantic/showcase/use-section-progress";
 
@@ -52,11 +58,16 @@ export function LeaderProbe() {
  */
 export function ProductLeader({
   features,
+  home,
   posterAnchors,
 }: {
   features: readonly Feature[];
-  /** Where each part sits on the poster, in percent of its drawing. */
-  posterAnchors: Readonly<Record<AnchorId, { x: number; y: number }>>;
+  /** The page's program, from 0: a part's control that showed another comes back to it. */
+  home: number;
+  /** Where each part sits on each of the poster's drawings, in percent of it. */
+  posterAnchors: Readonly<
+    Record<PosterView, Readonly<Record<AnchorId, { x: number; y: number }>>>
+  >;
 }) {
   const ids = React.useMemo(() => features.map((f) => f.id), [features]);
   const { current } = useSectionProgress(ids, { line: 0.55 });
@@ -72,13 +83,17 @@ export function ProductLeader({
 
   React.useEffect(() => {
     if (feature) setView(feature.view);
+    // Moving on from a part puts back what its controls changed: the
+    // page's own program on the display, the case as the view has it.
+    select(home);
+    setExplode(null);
     for (const id of ids) {
       const el = document.getElementById(id);
       if (!el) continue;
       if (id === feature?.id) el.dataset.current = "";
       else delete el.dataset.current;
     }
-  }, [feature, ids]);
+  }, [feature, ids, home]);
 
   React.useEffect(() => resetStage, []);
 
@@ -98,9 +113,19 @@ export function ProductLeader({
     const side = feature?.side ?? "left";
     const anchor = feature?.anchor ?? "display";
     const wide = matchMedia("(min-width: 64rem)");
-    const drawing = slot.querySelector<SVGSVGElement>(
-      "[data-scene-poster] > svg"
-    );
+    // The drawing this feature needs: turned over for the underside, half
+    // opened for the board, else the front view.
+    const posterView = posterViewOf(feature?.view ?? null);
+    const poster = slot.querySelector<HTMLElement>("[data-scene-poster]");
+    if (poster) poster.dataset.view = posterView;
+    const drawings = poster
+      ? Array.from(poster.querySelectorAll<SVGSVGElement>(":scope > svg"))
+      : [];
+    const drawing =
+      drawings.find((svg) => svg.dataset.posterView === posterView) ??
+      drawings[0] ??
+      null;
+    for (const svg of drawings) if (svg !== drawing) svg.style.scale = "";
     // A close-up leans the poster in on its part, less than the camera
     // does (a drawing enlarged is only larger); the overview and the views
     // that turn the unit over keep it whole.
@@ -125,7 +150,7 @@ export function ProductLeader({
       if (!frame || !box || box.width === 0 || box.height === 0) return null;
       const r = frame.getBoundingClientRect();
       const fit = Math.min(r.width / box.width, r.height / box.height);
-      const at = posterAnchors[anchor];
+      const at = posterAnchors[posterView][anchor];
       const ox =
         (r.width - box.width * fit) / 2 + (at.x / 100) * box.width * fit;
       const oy =
@@ -215,10 +240,14 @@ export function ProductLeader({
   // The poster stands back up when the page is left.
   React.useEffect(
     () => () => {
-      const drawing = rootRef.current?.parentElement?.querySelector<SVGElement>(
-        "[data-scene-poster] > svg"
+      const poster = rootRef.current?.parentElement?.querySelector<HTMLElement>(
+        "[data-scene-poster]"
       );
-      if (drawing) drawing.style.scale = "";
+      if (!poster) return;
+      delete poster.dataset.view;
+      for (const svg of poster.querySelectorAll<SVGElement>(":scope > svg")) {
+        svg.style.scale = "";
+      }
     },
     []
   );

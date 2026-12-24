@@ -6,10 +6,12 @@ import {
   DOTS,
   FADERS,
   faderX,
+  FOOT,
   GRILLE_HOLES,
   GRILLE_R,
   LIFT,
   PARTS,
+  RATING,
   SHELL,
   TOP,
   type AnchorId,
@@ -282,6 +284,85 @@ export function drawUnit(pose: Pose): Drawing {
   };
 
   return { width, height, shapes, display, holes, guides, floor };
+}
+
+/** The underside drawn from below: what faces the reader is the bottom. */
+export type UndersideDrawing = {
+  width: number;
+  height: number;
+  /** Back to front: the shell, the rating label and its mark, the feet. */
+  shapes: { id: string; finish: Finish; hull: Pt[]; face: Pt[] }[];
+};
+
+/**
+ * The unit turned over, for the poster's underside view: the shell's sides
+ * and its bottom, the rating label with its signal mark, and the four
+ * feet, from the same model and camera maths as the 3D unit's underside
+ * view. Seen from below, a part shows its bottom face over its sides.
+ */
+export function drawUnderside(pose: Pose): UndersideDrawing {
+  const width = DRAWING_WIDTH;
+  const height = Math.round(width / pose.aspect);
+  const toPt = pointMapper(pose);
+  const shapes: UndersideDrawing["shapes"] = [];
+  const solid = (
+    id: string,
+    finish: Finish,
+    plan: { x: number; z: number }[],
+    y0: number,
+    y1: number
+  ) => {
+    const face = plan.map((p) => toPt(p.x, y0, p.z));
+    const far = plan.map((p) => toPt(p.x, y1, p.z));
+    shapes.push({ id, finish, hull: hull([...face, ...far]), face });
+  };
+  const shell = PARTS.find((part) => part.id === "shell");
+  if (shell) solid("shell", "shell", footprint(shell), 0, shell.y + shell.h);
+  const flat = (
+    id: string,
+    finish: Finish,
+    x: number,
+    z: number,
+    w: number,
+    d: number
+  ) => {
+    const face = [
+      toPt(x - w / 2, -0.001, z - d / 2),
+      toPt(x + w / 2, -0.001, z - d / 2),
+      toPt(x + w / 2, -0.001, z + d / 2),
+      toPt(x - w / 2, -0.001, z + d / 2),
+    ];
+    shapes.push({ id, finish, hull: face, face });
+  };
+  flat("rating", "plate", RATING.x, RATING.z, RATING.w, RATING.d);
+  flat(
+    "rating-mark",
+    "signal",
+    RATING.x - RATING.w / 2 + 0.17,
+    RATING.z,
+    0.18,
+    0.05
+  );
+  const fx = SHELL.w / 2 - FOOT.inset;
+  const fz = SHELL.d / 2 - FOOT.inset;
+  const project = projector(pose);
+  const feet = (
+    [
+      [-fx, -fz],
+      [fx, -fz],
+      [-fx, fz],
+      [fx, fz],
+    ] satisfies [number, number][]
+  )
+    // The nearest foot drawn last.
+    .sort(
+      (a, b) => project([b[0], 0, b[1]]).depth - project([a[0], 0, a[1]]).depth
+    );
+  feet.forEach(([x, z], i) => {
+    const plan = footprint({ shape: "cylinder", x, z, w: 0, d: 0, r: FOOT.r });
+    solid(`foot-${i}`, "cap", plan, -FOOT.h, 0);
+  });
+  return { width, height, shapes };
 }
 
 /** Where each callout's point sits in the slot, as percentages. */

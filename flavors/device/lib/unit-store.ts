@@ -24,6 +24,8 @@ export type UnitState = {
    * on it by chance only wakes it.
    */
   armed: boolean;
+  /** Bumped to run the program's name across the display again. */
+  shows: number;
 };
 
 /** CSS px of drag per dial detent, on the unit and on its HTML twin alike. */
@@ -36,7 +38,13 @@ export const unitStore = createStore<UnitState>()(() => ({
   hovered: null,
   steps: 0,
   armed: false,
+  shows: 0,
 }));
+
+/** Runs the selected program's name across the display again. */
+export function showName() {
+  unitStore.setState({ shows: unitStore.getState().shows + 1 });
+}
 
 /** How long a woken display waits for its second tap, ms. */
 export const ARMED_MS = 4000;

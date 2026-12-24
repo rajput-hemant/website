@@ -277,6 +277,7 @@ export function ControlPanel({
     hovered: null,
     armed: false,
     steps: 0,
+    shows: 0,
   });
   const presetName = (control: ControlId) => {
     const index = presetIndex(programs, control);
