@@ -480,3 +480,159 @@ test.describe("kiln: print, previews and the header on touch", () => {
     ).toBeHidden();
   });
 });
+
+test.describe("kiln: the spy hole and the glaze chart", () => {
+  test.beforeEach(({}, testInfo) => {
+    test.skip(editionFromTestInfo(testInfo) !== "kiln", "kiln only");
+  });
+
+  /** Frame callbacks asked for over `ms`, once whatever was moving has settled. */
+  const framesAtRest = async (page: Page, ms = 1500) => {
+    await page.waitForTimeout(1200);
+    return page.evaluate(
+      (wait) =>
+        new Promise<number>((resolve) => {
+          let n = 0;
+          const original = window.requestAnimationFrame.bind(window);
+          window.requestAnimationFrame = (cb) => {
+            n++;
+            return original(cb);
+          };
+          setTimeout(() => {
+            window.requestAnimationFrame = original;
+            resolve(n);
+          }, wait);
+        }),
+      ms
+    );
+  };
+
+  test("the heat walks the diary: a year's cone goes down at its year's end", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/now");
+    const heat = page.getByRole("slider", { name: "Raise the heat" });
+    await expect(heat).toHaveAttribute("aria-valuetext", /cones down/);
+    const all = await heat.getAttribute("aria-valuetext");
+    // At full heat every closed year is down and the open one still leans.
+    const [, cones] = /(\d+) of (\d+) cones down/.exec(all ?? "") ?? [];
+    const years = await page
+      .getByRole("list", { name: "Fire to a year's end" })
+      .getByRole("button")
+      .count();
+    expect(Number(cones)).toBeGreaterThanOrEqual(years - 1);
+
+    const first = page
+      .getByRole("list", { name: "Fire to a year's end" })
+      .getByRole("button")
+      .first();
+    await first.click();
+    await expect(first).toHaveAttribute("aria-pressed", "true");
+    await expect(heat).toHaveAttribute(
+      "aria-valuetext",
+      /^Dec \d{4}: .* 1 of \d+ cones down/
+    );
+
+    // Page Up steps to the next year's end; an arrow a month.
+    await heat.focus();
+    const before = Number(await heat.inputValue());
+    await page.keyboard.press("PageUp");
+    expect(Number(await heat.inputValue())).toBe(
+      Math.min(before + 12, Number(await heat.getAttribute("max")))
+    );
+    await page.keyboard.press("ArrowLeft");
+    await expect(heat).toHaveAttribute("aria-valuetext", /^Nov /);
+    expect(await framesAtRest(page)).toBe(0);
+  });
+
+  test("with motion off the cones stand at once and the pack is whole", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await gotoSettled(page, "/now");
+    const tips = page.locator(".spy-tip");
+    expect(await tips.count()).toBeGreaterThan(0);
+    const duration = await tips
+      .first()
+      .evaluate((el) => getComputedStyle(el).transitionDuration);
+    expect(duration).toBe("0s");
+    await expect(page.getByText(/^Last written,/)).toBeVisible();
+  });
+
+  test("a vertical swipe over the heat scrolls and leaves the reading", async ({
+    page,
+  }, testInfo) => {
+    test.skip(!testInfo.project.name.startsWith("mobile"), "Touch only");
+    await gotoSettled(page, "/now");
+    const heat = page.getByRole("slider", { name: "Raise the heat" });
+    await heat.scrollIntoViewIfNeeded();
+    const box = await heat.boundingBox();
+    if (!box) throw new Error("no slider");
+    const before = await heat.inputValue();
+    const scrolled = await page.evaluate(() => scrollY);
+    const cdp = await page.context().newCDPSession(page);
+    const x = box.x + box.width * 0.4;
+    const y0 = box.y + box.height / 2;
+    const touch = (
+      type: "touchStart" | "touchMove" | "touchEnd",
+      points: { x: number; y: number }[]
+    ) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: points });
+    await touch("touchStart", [{ x, y: y0 }]);
+    for (let i = 1; i <= 8; i++)
+      await touch("touchMove", [{ x: x + i, y: y0 - i * 14 }]);
+    await touch("touchEnd", []);
+    await page.waitForTimeout(400);
+    expect(await heat.inputValue()).toBe(before);
+    expect(await page.evaluate(() => scrollY)).toBeGreaterThan(scrolled);
+    // A tap on a year still fires to it.
+    const year = page
+      .getByRole("list", { name: "Fire to a year's end" })
+      .getByRole("button")
+      .first();
+    await year.scrollIntoViewIfNeeded();
+    await year.tap();
+    await expect(heat).not.toHaveValue(before);
+  });
+
+  test("a glaze chip marks the sheet where it is named and lists its pieces", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/resume");
+    const marks = () =>
+      page.evaluate(() => CSS.highlights.get("kiln-glaze")?.size ?? 0);
+    // The radio is visually hidden; a hand presses its chip.
+    const chip = page.getByRole("radio", { name: "TypeScript" });
+    await page.locator("label.glaze-chip", { hasText: /^TypeScript$/ }).click();
+    await expect(chip).toBeChecked();
+    const reading = page.locator(".glaze-chart [aria-live]");
+    await expect(reading).toContainText(/marked \d+ times? on the sheet/);
+    await expect(reading).toContainText("Fired in");
+    expect(await marks()).toBeGreaterThan(0);
+    // The marks move no text.
+    expect(await shift(page)).toBeLessThanOrEqual(0.001);
+    // Arrows walk the board as one stop.
+    await chip.focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(
+      page.getByRole("radio", { name: "TypeScript" })
+    ).not.toBeChecked();
+    await page.getByRole("button", { name: "Clear the marks" }).click();
+    expect(await marks()).toBe(0);
+    await expect(reading).toContainText("the sheet is unmarked");
+    expect(await framesAtRest(page)).toBe(0);
+  });
+
+  test("a marked sheet still prints on one page", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "one print check is enough");
+    await gotoSettled(page, "/resume");
+    await page.locator("label.glaze-chip", { hasText: /^TypeScript$/ }).click();
+    await page.emulateMedia({ media: "print" });
+    await expect(page.locator(".glaze-chart")).toBeHidden();
+    const pdf = await page.pdf({ format: "A4", preferCSSPageSize: true });
+    const pages = pdf.toString("latin1").match(/\/Type\s*\/Page[^s]/g) ?? [];
+    expect(pages).toHaveLength(1);
+  });
+});
