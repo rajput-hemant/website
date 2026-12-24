@@ -1,0 +1,326 @@
+"use client";
+
+import * as React from "react";
+import Link from "next/link";
+import { capital } from "@/flavors/almanac/lib/almanac";
+import {
+  illumination,
+  moonPath,
+  moonPhase,
+  phaseName,
+  SYNODIC,
+} from "@/flavors/almanac/lib/moon";
+import {
+  dialRange,
+  discTurn,
+  lettersOn,
+  moonAge,
+  nightDate,
+  nightLabel,
+  principalPhases,
+  relativeNight,
+  shortNight,
+  stepPhase,
+  type DialLetter,
+} from "@/flavors/almanac/lib/moon-dial";
+import { cn } from "@/flavors/almanac/lib/utils";
+
+import { useDragValue } from "@/components/semantic/showcase/use-drag-value";
+
+// The dial's drawing: the disc turns about the middle of the window's sill.
+const CX = 200;
+const CY = 196;
+const R_WINDOW = 150;
+const R_ORBIT = 100;
+const R_MOON = 34;
+const R_HUMP = 41;
+const f = (n: number) => n.toFixed(1);
+
+/** A fixed scatter of stars painted on the disc (ornament, not a chart). */
+const STARS = (() => {
+  let seed = 7;
+  const rand = () => {
+    seed = (seed * 16807) % 2147483647;
+    return seed / 2147483647;
+  };
+  return Array.from({ length: 46 }, () => {
+    const a = rand() * Math.PI * 2;
+    const r = 52 + rand() * 84;
+    return {
+      x: CX + Math.cos(a) * r,
+      y: CY + Math.sin(a) * r,
+      s: 0.7 + rand() * 1.3,
+    };
+  });
+})();
+
+/** A tick or numeral's angle on the disc for a moon age, degrees. */
+const ageAngle = (age: number) => 90 - (age / SYNODIC) * 180;
+
+/**
+ * The moon dial of the correspondence desk, as a longcase clock carries
+ * it: drag across the window, or use the range, and the painted disc turns
+ * night by night, the moon rising from behind one hemisphere and setting
+ * behind the other, its face lit as it was that night. The index reads the
+ * moon's age; the readout names the night, the phase and any letter the
+ * register received then. It opens on tonight. Nothing moves unless the
+ * reader moves it.
+ */
+export function MoonDial({
+  tonight,
+  letters,
+  className,
+}: {
+  /** Tonight's night number (a UTC day), from the server, so both agree. */
+  tonight: number;
+  letters: readonly DialLetter[];
+  className?: string;
+}) {
+  const range = dialRange(letters, tonight);
+  const [night, setNight] = React.useState(tonight);
+  const { surfaceRef, inputProps, dragging } = useDragValue({
+    min: range.min,
+    max: range.max,
+    step: 1,
+    value: night,
+    onChange: setNight,
+    axis: "x",
+    span: 12 * (range.max - range.min),
+  });
+  const clip = `md-window-${React.useId().replace(/[^a-zA-Z0-9-]/g, "")}`;
+  const turn = discTurn(night, tonight);
+  const phase = moonPhase(nightDate(night));
+  const age = moonAge(night);
+  const lit = Math.round(illumination(phase) * 100);
+  const name = phaseName(phase);
+  const when = relativeNight(night, tonight);
+  const received = lettersOn(letters, night);
+  const phases = principalPhases(night);
+  const face = moonPath(phase, R_MOON);
+  const reading = `${nightLabel(night)}, ${when}: ${name.toLowerCase()}, ${lit}% lit, ${Math.round(age)} days old`;
+
+  const moon = (local: number) => (
+    <g
+      transform={`translate(${f(CX + Math.sin((local * Math.PI) / 180) * R_ORBIT)} ${f(
+        CY - Math.cos((local * Math.PI) / 180) * R_ORBIT
+      )})`}
+    >
+      {/* Counter-turned with the disc, so the face stays upright. */}
+      <g className="md-face" style={{ transform: `rotate(${f(-turn)}deg)` }}>
+        <g transform={`translate(${-R_MOON} ${-R_MOON})`}>
+          <circle className="md-moon-dark" cx={R_MOON} cy={R_MOON} r={R_MOON} />
+          {face ? <path className="md-moon-lit" d={face} /> : null}
+          <circle className="md-moon-rim" cx={R_MOON} cy={R_MOON} r={R_MOON} />
+        </g>
+      </g>
+    </g>
+  );
+
+  const hump = (side: -1 | 1) => {
+    const x = CX + side * R_ORBIT;
+    return (
+      <g className="md-hump">
+        <path
+          d={`M${x - R_HUMP} ${CY}A${R_HUMP} ${R_HUMP} 0 0 1 ${x + R_HUMP} ${CY}Z`}
+        />
+        {/* A hemisphere's graticule: two meridians and a parallel. */}
+        <path
+          className="md-graticule"
+          d={`M${x} ${CY - R_HUMP}V${CY}M${x - R_HUMP * 0.92} ${CY - R_HUMP * 0.4}H${x + R_HUMP * 0.92}M${x - R_HUMP * 0.5} ${CY}A${R_HUMP * 0.5} ${R_HUMP} 0 0 1 ${x + R_HUMP * 0.5} ${CY}`}
+        />
+      </g>
+    );
+  };
+
+  return (
+    <div
+      className={cn(
+        "grid gap-x-8 gap-y-3 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] md:items-start",
+        className
+      )}
+    >
+      <div className="grid min-w-0 gap-3">
+        <div
+          ref={surfaceRef}
+          aria-hidden
+          data-dragging={dragging ? "" : undefined}
+          className="cursor-ew-resize select-none"
+        >
+          <svg
+            viewBox="0 0 400 236"
+            focusable="false"
+            className="moon-dial block h-auto w-full"
+          >
+            <defs>
+              <clipPath id={clip}>
+                <path
+                  d={`M${CX - R_WINDOW} ${CY}A${R_WINDOW} ${R_WINDOW} 0 0 1 ${CX + R_WINDOW} ${CY}Z`}
+                />
+              </clipPath>
+            </defs>
+            <path className="md-spandrel" d={`M24 ${CY}V30H376V${CY}Z`} />
+            <g clipPath={`url(#${clip})`}>
+              <g
+                className="md-disc"
+                style={{
+                  transform: `rotate(${f(turn)}deg)`,
+                  transformOrigin: `${CX}px ${CY}px`,
+                }}
+              >
+                <circle className="md-sky" cx={CX} cy={CY} r={R_WINDOW} />
+                {STARS.map((s, i) => (
+                  <circle
+                    key={i}
+                    className="md-star"
+                    cx={f(s.x)}
+                    cy={f(s.y)}
+                    r={f(s.s)}
+                  />
+                ))}
+                {[0, 180].map((half) =>
+                  Array.from({ length: 30 }, (_, d) => {
+                    const a = ((ageAngle(d) + half) * Math.PI) / 180;
+                    const long = d % 5 === 0;
+                    return (
+                      <line
+                        key={`${half}-${d}`}
+                        className="md-tick"
+                        x1={f(CX + Math.sin(a) * 148)}
+                        y1={f(CY - Math.cos(a) * 148)}
+                        x2={f(CX + Math.sin(a) * (long ? 138 : 143))}
+                        y2={f(CY - Math.cos(a) * (long ? 138 : 143))}
+                      />
+                    );
+                  })
+                )}
+                {[0, 180].map((half) =>
+                  [5, 10, 15, 20, 25, 29.5].map((d) => (
+                    <text
+                      key={`${half}-${d}`}
+                      className="md-numeral"
+                      x={CX}
+                      y={CY - 126}
+                      textAnchor="middle"
+                      dominantBaseline="middle"
+                      transform={`rotate(${f(ageAngle(d) + half)} ${CX} ${CY})`}
+                    >
+                      {d === 29.5 ? "29\u00bd" : d}
+                    </text>
+                  ))
+                )}
+                {moon(0)}
+                {moon(180)}
+              </g>
+            </g>
+            {hump(-1)}
+            {hump(1)}
+            <path
+              className="md-arch"
+              d={`M${CX - R_WINDOW} ${CY}A${R_WINDOW} ${R_WINDOW} 0 0 1 ${CX + R_WINDOW} ${CY}`}
+            />
+            <path
+              className="md-arch-outer"
+              d={`M${CX - 158} ${CY}A158 158 0 0 1 ${CX + 158} ${CY}`}
+            />
+            <path
+              className="md-index"
+              d={`M${CX - 6} 34L${CX + 6} 34L${CX} 46Z`}
+            />
+            <rect className="md-sill" x={24} y={CY} width={352} height={36} />
+            <text
+              className="md-age"
+              x={CX}
+              y={CY + 19}
+              textAnchor="middle"
+              dominantBaseline="middle"
+            >
+              {`Age ${Math.round(age)} d \u00b7 ${lit}% lit`}
+            </text>
+          </svg>
+        </div>
+        <label className="grid gap-1" data-print="hide">
+          <span className="flex items-baseline justify-between gap-4">
+            <span className="caps">Turn the dial a night at a time</span>
+            <span className="mono text-faint" aria-hidden>
+              {shortNight(night)}
+            </span>
+          </span>
+          <input
+            {...inputProps}
+            onKeyDown={(event) => {
+              // A page key steps to the next principal phase, as almanacs list them.
+              const dir =
+                event.key === "PageUp" ? 1 : event.key === "PageDown" ? -1 : 0;
+              if (!dir) return;
+              event.preventDefault();
+              const next = stepPhase(night, dir === 1 ? 1 : -1).night;
+              setNight(Math.max(range.min, Math.min(range.max, next)));
+            }}
+            type="range"
+            aria-valuetext={reading}
+            className="ring-range w-full"
+          />
+        </label>
+      </div>
+      <div className="grid min-w-0 content-start gap-3">
+        <p className="text-lead leading-snug" aria-live="polite">
+          <span className="italic-serif text-accent">{name}</span>
+          <span className="text-soft">
+            {" "}
+            · {nightLabel(night)}, {when}
+          </span>
+        </p>
+        <div className="flex flex-wrap gap-1" data-print="hide">
+          {phases.map((p) => {
+            const inRange = p.night >= range.min && p.night <= range.max;
+            return (
+              <button
+                key={p.name}
+                type="button"
+                disabled={!inRange}
+                aria-pressed={p.night === night}
+                onClick={() => setNight(p.night)}
+                className="flex min-h-11 items-center gap-2 border border-line-strong px-3 text-[1rem] text-soft transition-colors duration-(--duration-ui) disabled:opacity-50 aria-pressed:border-ink aria-pressed:text-ink fine:hover:text-ink"
+              >
+                {p.name}
+                <span className="mono text-faint">{shortNight(p.night)}</span>
+              </button>
+            );
+          })}
+          {night !== tonight ? (
+            <button
+              type="button"
+              onClick={() => setNight(tonight)}
+              className="flex min-h-11 items-center px-3 italic-serif text-ink underline decoration-accent underline-offset-[0.2em]"
+            >
+              Back to tonight
+            </button>
+          ) : null}
+        </div>
+        <p className="border-t border-line pt-2 text-soft">
+          {received.length > 0 ? (
+            <>
+              {capital(when)} the register received{" "}
+              {received.map((l, i) => (
+                <React.Fragment key={l.slug}>
+                  {i > 0 ? ", " : null}
+                  <Link
+                    href={`/ask/${l.slug}`}
+                    className="text-ink underline decoration-accent underline-offset-[0.2em]"
+                  >
+                    {l.label}
+                  </Link>
+                </React.Fragment>
+              ))}
+              .
+            </>
+          ) : letters.length === 0 ? (
+            "The register is empty; a letter sent tonight is entered under this moon."
+          ) : (
+            `No letter was received ${when === "tonight" ? "tonight" : "that night"}.`
+          )}
+        </p>
+      </div>
+    </div>
+  );
+}

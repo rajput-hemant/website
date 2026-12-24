@@ -1,12 +1,15 @@
 import type { Metadata } from "next";
 import { Composer } from "@/flavors/almanac/components/ask/composer";
 import { Feed } from "@/flavors/almanac/components/ask/feed";
+import { letterLabel } from "@/flavors/almanac/components/ask/labels";
 import { ModerationStrip } from "@/flavors/almanac/components/ask/moderation-strip";
+import { MoonDial } from "@/flavors/almanac/components/ask/moon-dial";
 import { Pagination } from "@/flavors/almanac/components/ask/pagination";
 import { PendingThreads } from "@/flavors/almanac/components/ask/pending";
 import { Page } from "@/flavors/almanac/components/site/page";
 import { RunningHead } from "@/flavors/almanac/components/site/running-head";
 import { roman } from "@/flavors/almanac/lib/almanac";
+import { nightOf, type DialLetter } from "@/flavors/almanac/lib/moon-dial";
 
 import { loadAskList } from "@/lib/ask/pages/load";
 import { askMetadata } from "@/lib/ask/pages/metadata";
@@ -31,6 +34,14 @@ export function generateMetadata(): Promise<Metadata> {
 export default async function AskPage() {
   const site = await getSiteIdentity();
   const { items, total, pageCount } = await loadAskList(1);
+  // The dial opens on tonight and knows the nights this folio's letters came.
+  const tonight = nightOf(new Date().getTime());
+  const letters: DialLetter[] = items.flatMap((item, i) => {
+    const at = Date.parse(item.submittedAt);
+    return Number.isFinite(at)
+      ? [{ slug: item.slug, label: letterLabel(total - i), night: nightOf(at) }]
+      : [];
+  });
 
   return (
     <Page>
@@ -83,6 +94,19 @@ export default async function AskPage() {
               aria-labelledby="register-heading"
               className="min-w-0 lg:col-span-7"
             >
+              <section
+                aria-labelledby="moon-dial-heading"
+                className="print-keep mb-12"
+              >
+                <h2 id="moon-dial-heading" className="rule-double caps">
+                  The moon over the desk
+                </h2>
+                <MoonDial
+                  tonight={tonight}
+                  letters={letters}
+                  className="mt-4"
+                />
+              </section>
               <div className="rule-double flex flex-wrap items-baseline justify-between gap-x-6">
                 <h2 id="register-heading" className="caps">
                   The register of letters received

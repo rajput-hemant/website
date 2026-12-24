@@ -5,8 +5,16 @@
  */
 
 export const SYNODIC = 29.530588853;
-const NEW_MOON = Date.UTC(2000, 0, 6, 18, 14);
+export const NEW_MOON = Date.UTC(2000, 0, 6, 18, 14);
 const DAY = 86_400_000;
+
+/**
+ * Synodic months since the reference new moon, unwrapped: the phase is its
+ * fraction, and it grows without a jump, so a dial driven by it never spins
+ * back a turn at a new moon.
+ */
+export const lunations = (date: Date) =>
+  (date.getTime() - NEW_MOON) / DAY / SYNODIC;
 
 /** The phase as a fraction of the synodic month: 0 new, 0.5 full. */
 export function moonPhase(date: Date): number {
