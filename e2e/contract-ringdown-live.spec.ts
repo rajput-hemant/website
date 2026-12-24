@@ -142,12 +142,32 @@ test.describe("Ringdown: the live instrument", () => {
       return (await draws()) - a;
     };
     await expect.poll(quiet, { timeout: 20_000 }).toBe(0);
+    const bob = page.locator(".rd-tuning-bob");
+    const across = async () => {
+      const b = await bob.boundingBox();
+      const f = await frame.boundingBox();
+      return b && f ? b.x + b.width / 2 - (f.x + f.width / 2) : NaN;
+    };
+    const restX = await across();
     await page.locator(".rd-tuning input[type=range]").focus();
     await page.keyboard.press("ArrowDown");
-    // It swings at its period for a few seconds...
+    // It swings at its period for a few seconds, and the bob's hold and
+    // focus ring go with the drawn bob (the scene writes where it is)...
     await expect.poll(draws, { timeout: 5_000 }).toBeGreaterThan(20);
-    // ...then comes to rest, and the clock sleeps.
+    let widest = 0;
+    for (let i = 0; i < 12; i++) {
+      widest = Math.max(widest, Math.abs((await across()) - restX));
+      await page.waitForTimeout(60);
+    }
+    expect(widest).toBeGreaterThan(4);
+    expect(
+      await page
+        .locator(".rd-tuning-swing")
+        .evaluate((el) => el.style.getPropertyValue("--drawn-x"))
+    ).toMatch(/px$/);
+    // ...then comes to rest, and the clock sleeps, the ring back on the bob.
     await expect.poll(quiet, { timeout: 30_000 }).toBe(0);
+    expect(Math.abs((await across()) - restX)).toBeLessThan(2);
   });
 
   test("a lost GL context is given back to the live scene once", async ({

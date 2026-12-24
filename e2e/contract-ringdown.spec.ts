@@ -546,6 +546,247 @@ test.describe("Ringdown: gestures that end where they should", () => {
   });
 });
 
+// The inner pages' own objects: the resume's tuning forks and the Lab's
+// Chladni plate. Both settle to no frame at all, take keys and touch, and
+// stand still with motion off.
+test.describe("Ringdown: the forks and the plate", () => {
+  test.beforeEach(({ page }, testInfo) => {
+    test.skip(editionFromTestInfo(testInfo) !== "ringdown", "Ringdown only");
+    return page.addInitScript(() => {
+      Reflect.set(window, "__raf", 0);
+      const raf = window.requestAnimationFrame.bind(window);
+      window.requestAnimationFrame = (cb) =>
+        raf((t) => {
+          Reflect.set(
+            window,
+            "__raf",
+            Number(Reflect.get(window, "__raf")) + 1
+          );
+          cb(t);
+        });
+    });
+  });
+
+  const frames = (page: import("@playwright/test").Page) =>
+    page.evaluate(() => Number(Reflect.get(window, "__raf")));
+
+  /** No frame runs and no animation is left playing for two seconds. */
+  async function atRest(page: import("@playwright/test").Page) {
+    await expect
+      .poll(
+        () =>
+          page.evaluate(
+            () =>
+              document.getAnimations().filter((a) => a.playState === "running")
+                .length
+          ),
+        { timeout: 8_000 }
+      )
+      .toBe(0);
+    // The sand runs for 1.6 s on the canvas after a bow.
+    await page.waitForTimeout(2000);
+    const a = await frames(page);
+    await page.waitForTimeout(2000);
+    expect((await frames(page)) - a).toBe(0);
+  }
+
+  test("a struck fork rings against the reference, draws its figure and rests", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/resume");
+    const rack = page.getByRole("group", {
+      name: "Tuning forks, one for each group of skills",
+    });
+    const read = page.locator(".rd-forks-read");
+    const frontend = rack.getByRole("button", {
+      name: /^Strike the Frontend fork/,
+    });
+    await frontend.click();
+    await expect(frontend).toHaveAttribute("aria-pressed", "true");
+    await expect(frontend).toHaveAttribute("data-ringing", "");
+    await expect(read).toContainText("Frontend against Backend");
+    await expect(read).toContainText("5 : 3, two octaves down");
+    await atRest(page);
+    // By key: the reference is in unison with itself.
+    await rack
+      .getByRole("button", { name: /^Strike the Backend fork/ })
+      .focus();
+    await page.keyboard.press("Enter");
+    await expect(read).toContainText("in unison");
+    await rack
+      .getByRole("button", { name: /^Strike the Tooling fork/ })
+      .focus();
+    await page.keyboard.press("Space");
+    await expect(read).toContainText("7 : 6, one octave down");
+    await atRest(page);
+    // Paper keeps the resume to its one sheet: the rack is screen only.
+    await page.emulateMedia({ media: "print" });
+    await expect(rack).toBeHidden();
+  });
+
+  test("with motion off a fork's figure stands whole at once", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await gotoSettled(page, "/resume");
+    await page
+      .getByRole("button", { name: /^Strike the Frontend fork/ })
+      .click();
+    const ink = page.locator(".rd-fork-ink");
+    await expect(ink).toHaveCount(1);
+    expect(
+      await ink.evaluate((el) => getComputedStyle(el).strokeDasharray)
+    ).toBe("none");
+    // No shiver and no inking: only the colour's own short transition.
+    expect(
+      await page
+        .locator(".rd-forks")
+        .evaluate(
+          (el) =>
+            el
+              .getAnimations({ subtree: true })
+              .filter((a) => a instanceof CSSAnimation).length
+        )
+    ).toBe(0);
+  });
+
+  test("the plate is bowed at a notch, by key and by a stroke, and rests", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "a mouse stroke");
+    await gotoSettled(page, "/lab");
+    const rim = page.getByRole("group", {
+      name: "Bow the plate at a piece of apparatus",
+    });
+    const read = page.locator(".rd-chladni-read");
+    await expect(read).toContainText("WebGL");
+    const base = await frames(page);
+    const glsl = rim.getByRole("button", { name: /^Bow the plate at GLSL/ });
+    await glsl.click();
+    await expect(glsl).toHaveAttribute("aria-pressed", "true");
+    await expect(read).toContainText("GLSL");
+    // The sand moves for its 1.6 s, then no frame runs.
+    await expect
+      .poll(async () => (await frames(page)) - base)
+      .toBeGreaterThan(10);
+    await atRest(page);
+    await rim
+      .getByRole("button", { name: /^Bow the plate at Typography/ })
+      .focus();
+    await page.keyboard.press("Space");
+    await expect(read).toContainText("Typography");
+    // A sideways stroke from the plate's left bows it at the first notch,
+    // and a press let go off the plate (heard on the window) ends there.
+    const plate = page.locator("[data-chladni-surface]");
+    const box = await plate.boundingBox();
+    if (!box) throw new Error("no plate");
+    const y = box.y + box.height / 2;
+    await page.mouse.move(box.x + box.width * 0.12, y);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width * 1.25, y, { steps: 8 });
+    await page.mouse.up();
+    await expect(read).toContainText("Bowed at WebGL");
+    expect(await page.evaluate(() => String(getSelection() ?? "").length)).toBe(
+      0
+    );
+    await atRest(page);
+  });
+
+  test("on a phone a sideways stroke bows the plate and a vertical swipe scrolls", async ({
+    page,
+    hasTouch,
+  }) => {
+    test.skip(!hasTouch, "a finger");
+    await gotoSettled(page, "/lab");
+    const plate = page.locator("[data-chladni-surface]");
+    const read = page.locator(".rd-chladni-read");
+    await plate.evaluate((el) => {
+      scrollTo(0, el.getBoundingClientRect().top + scrollY - 120);
+    });
+    const cdp = await page.context().newCDPSession(page);
+    const touch = (
+      type: "touchStart" | "touchMove" | "touchEnd",
+      points: { x: number; y: number }[]
+    ) =>
+      cdp.send("Input.dispatchTouchEvent", {
+        type,
+        touchPoints: points.map((p, id) => ({ ...p, id })),
+      });
+    const box = async () => {
+      const b = await plate.boundingBox();
+      if (!b) throw new Error("no plate");
+      return b;
+    };
+    // A vertical swipe on the plate scrolls the page and bows nothing.
+    const before = await page.evaluate(() => scrollY);
+    let b = await box();
+    let x = b.x + b.width * 0.5;
+    let y = b.y + b.height * 0.6;
+    await touch("touchStart", [{ x, y }]);
+    for (let i = 1; i <= 8; i++) {
+      await touch("touchMove", [{ x, y: y - i * 20 }]);
+      await page.waitForTimeout(30);
+    }
+    await touch("touchEnd", []);
+    await expect
+      .poll(() => page.evaluate(() => scrollY))
+      .toBeGreaterThan(before + 40);
+    await expect(read).toContainText("Bowed at WebGL");
+    // A sideways stroke from the right bows it at the last notch.
+    b = await box();
+    x = b.x + b.width * 0.88;
+    y = b.y + b.height * 0.5;
+    await touch("touchStart", [{ x, y }]);
+    for (let i = 1; i <= 8; i++) {
+      await touch("touchMove", [{ x: x - i * 12, y }]);
+      await page.waitForTimeout(30);
+    }
+    await touch("touchEnd", []);
+    await expect(read).toContainText("Bowed at Typography");
+    // And the next tap on a notch still answers (once the swipe's fling
+    // has stopped: a tap during a fling only stops it, as on any page).
+    await expect
+      .poll(async () => {
+        const a = await page.evaluate(() => scrollY);
+        await page.waitForTimeout(250);
+        return (await page.evaluate(() => scrollY)) - a;
+      })
+      .toBe(0);
+    await page.getByRole("button", { name: /^Bow the plate at GLSL/ }).tap();
+    await expect(read).toContainText("Bowed at GLSL");
+    await atRest(page);
+  });
+
+  test("with motion off the sand lies in its new pattern at once; paper keeps it", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await gotoSettled(page, "/lab");
+    const before = await frames(page);
+    await page.getByRole("button", { name: /^Bow the plate at GLSL/ }).click();
+    await expect(page.locator(".rd-chladni-read")).toContainText("GLSL");
+    await page.waitForTimeout(500);
+    expect((await frames(page)) - before).toBe(0);
+    // The sand is drawn: some of the canvas is inked.
+    const inked = await page.locator(".rd-chladni-sand").evaluate((el) => {
+      if (!(el instanceof HTMLCanvasElement)) return 0;
+      const ctx = el.getContext("2d");
+      if (!ctx) return 0;
+      const data = ctx.getImageData(0, 0, el.width, el.height).data;
+      let n = 0;
+      for (let i = 3; i < data.length; i += 4) if ((data[i] ?? 0) > 0) n++;
+      return n;
+    });
+    expect(inked).toBeGreaterThan(1000);
+    await page.emulateMedia({ media: "print" });
+    await expect(page.locator(".rd-chladni-sand")).toBeVisible();
+    await expect(
+      page.getByRole("group", { name: "Bow the plate at a piece of apparatus" })
+    ).toBeVisible();
+  });
+});
+
 test.describe("Ringdown: paper, hosts and hints", () => {
   test.beforeEach(({}, testInfo) => {
     test.skip(editionFromTestInfo(testInfo) !== "ringdown", "Ringdown only");

@@ -106,3 +106,49 @@ export function onTuning(listener: () => void) {
     listeners.delete(listener);
   };
 }
+
+/**
+ * Where the live scene drew the bob's centre, in CSS pixels from the
+ * pivot's place on the page (the stage's middle, 2rem below its top), and
+ * the rod's lean on screen in degrees (clockwise, as CSS turns). Written
+ * by the scene on each frame it draws the pendulum, read by the page so
+ * the bob's grip and focus ring sit on the drawn bob through a swing (the
+ * drawing is seen a little from above and the right, so it is not the
+ * page's flat swing). One object, rewritten in place: nothing allocates.
+ */
+export type DrawnBob = { x: number; y: number; lean: number };
+
+const drawnBob: DrawnBob = { x: 0, y: 0, lean: 0 };
+let drawnSet = false;
+const drawnListeners = new Set<(bob: Readonly<DrawnBob>) => void>();
+
+export function setDrawnBob(x: number, y: number, lean: number) {
+  if (
+    drawnSet &&
+    Math.abs(x - drawnBob.x) < 0.05 &&
+    Math.abs(y - drawnBob.y) < 0.05 &&
+    Math.abs(lean - drawnBob.lean) < 0.01
+  )
+    return;
+  drawnSet = true;
+  drawnBob.x = x;
+  drawnBob.y = y;
+  drawnBob.lean = lean;
+  for (const listener of drawnListeners) listener(drawnBob);
+}
+
+/** The last drawn bob, or null before the scene has drawn one. */
+export const drawnBobNow = (): Readonly<DrawnBob> | null =>
+  drawnSet ? drawnBob : null;
+
+/** Forgets the drawn bob (the scene left the pendulum). */
+export function clearDrawnBob() {
+  drawnSet = false;
+}
+
+export function onDrawnBob(listener: (bob: Readonly<DrawnBob>) => void) {
+  drawnListeners.add(listener);
+  return () => {
+    drawnListeners.delete(listener);
+  };
+}

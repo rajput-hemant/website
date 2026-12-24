@@ -18,6 +18,8 @@ import {
   resetPenClock,
 } from "@/flavors/ringdown/lib/harmonograph/pen-clock";
 import {
+  drawnBobNow,
+  onDrawnBob,
   period,
   setTuning,
 } from "@/flavors/ringdown/lib/harmonograph/pendulum";
@@ -350,6 +352,50 @@ describe("the harmonograph world", () => {
     expect(world.inspect().about).toBe(false);
     expect(visible()).toBe(2);
     expect(world.inspect().pushed).toBe(false);
+    world.detach();
+  });
+
+  it("tells the page where it draws the bob, so the focus ring rides the swing", () => {
+    const world = createHarmonographWorld();
+    const camera = new PerspectiveCamera();
+    sceneStore.setState({ board: null, route: "about" });
+    setTuning({ bob: 0.5, period: period(0.6), swing: 0, held: false });
+    world.attach();
+    world.frame(camera, 400, 600, 1 / 60);
+    const rest = drawnBobNow();
+    expect(rest).not.toBeNull();
+    const restX = rest?.x ?? NaN;
+    const restY = rest?.y ?? NaN;
+    // At rest the bob hangs under the pivot (seen from a little to the
+    // right, so within a few pixels), about where the page puts it.
+    expect(Math.abs(restX)).toBeLessThan(8);
+    expect(restY).toBeGreaterThan(0.5 * (600 - 32) * 0.8);
+    expect(restY).toBeLessThan(0.5 * (600 - 32) * 1.2);
+    expect(Math.abs(rest?.lean ?? NaN)).toBeLessThan(1);
+
+    // Through a swing it moves off to the side and leans with the rod,
+    // and every frame drawn tells the page; it comes back at rest.
+    let calls = 0;
+    const off = onDrawnBob(() => calls++);
+    setTuning({ bob: 0.5, period: period(0.6), swing: 1, held: false });
+    let widest = 0;
+    let leanAtWidest = 0;
+    for (let i = 0; i < 12; i++) {
+      world.frame(camera, 400, 600, 1 / 60);
+      const b = drawnBobNow();
+      if (b && Math.abs(b.x - restX) > Math.abs(widest)) {
+        widest = b.x - restX;
+        leanAtWidest = b.lean;
+      }
+    }
+    expect(Math.abs(widest)).toBeGreaterThan(10);
+    // The bob out to the right means the rod is turned anticlockwise.
+    expect(Math.sign(leanAtWidest)).toBe(-Math.sign(widest));
+    expect(calls).toBeGreaterThan(6);
+    while (settled.last) world.frame(camera, 400, 600, 1 / 20);
+    world.frame(camera, 400, 600, 1 / 20);
+    expect(drawnBobNow()?.x ?? NaN).toBeCloseTo(restX, 0);
+    off();
     world.detach();
   });
 });

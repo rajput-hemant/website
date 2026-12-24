@@ -40,7 +40,9 @@ import {
   swingsAfter,
 } from "@/flavors/ringdown/lib/harmonograph/pen-clock";
 import {
+  clearDrawnBob,
   onTuning,
+  setDrawnBob,
   SWING_PERIODS,
   swingAngle,
   tuningNow,
@@ -949,6 +951,7 @@ export function createHarmonographWorld() {
     swingSeen = tuningNow()?.swing ?? 0;
     swingTime = -1;
     bobShown = -1;
+    clearDrawnBob();
     if (pendulum) {
       shown = -2;
       publishedIndex = -2;
@@ -1054,6 +1057,19 @@ export function createHarmonographWorld() {
     bobRig
       ?.copy(turn.matrix)
       .multiply(m0.makeTranslation(0, -bobShown * stretch, 0));
+    // Tell the page where the bob is drawn, so its grip and focus ring
+    // follow it through the swing: the bob's centre and the pivot,
+    // projected to the stage's pixels.
+    if (bobRig) {
+      v0.set(0, 0, 0).applyMatrix4(bobRig).project(camera);
+      v1.set(0, 0, 0).project(camera);
+      const bx = ((v0.x + 1) / 2) * width;
+      const by = ((1 - v0.y) / 2) * height;
+      const px = ((v1.x + 1) / 2) * width;
+      const py = ((1 - v1.y) / 2) * height;
+      const lean = (-Math.atan2(bx - px, by - py) * 180) / Math.PI;
+      setDrawnBob(bx - width / 2, by - pivot * rem, lean);
+    }
     return moving;
   }
 

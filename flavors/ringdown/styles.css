@@ -2270,6 +2270,22 @@
     box-shadow: none;
   }
 
+  /*
+   * Live, the hold and the focus ring sit on the bob as the scene draws it
+   * (seen from above and the right, at its own swing): the scene writes
+   * where, frame by frame, and the page's flat swing stands down.
+   */
+  .rd-tuning-frame:has(> [data-scene-live]) .rd-tuning-swing {
+    animation: none;
+  }
+
+  .rd-tuning-frame:has(> [data-scene-live]) .rd-tuning-bob {
+    left: var(--drawn-x, 0px);
+    top: var(--drawn-y, var(--bob));
+    rotate: var(--drawn-lean, 0deg);
+    transition: none;
+  }
+
   /* The finger's hold on the bob: the bob alone takes a touch (the page
      scrolls everywhere else), with a margin round it to aim at. */
   .rd-tuning-grip {
@@ -3654,6 +3670,136 @@
     background: var(--color-paper);
     box-shadow: 0 0 0 1px var(--color-line);
   }
+
+  /*
+   * The Chladni plate beside the notebook's head: a brass plate clamped
+   * at its centre, sand on a canvas over it, and its rim of notches.
+   */
+  .rd-lab-top {
+    display: grid;
+    gap: 2.5rem 4rem;
+  }
+
+  @media (min-width: 64rem) {
+    .rd-lab-top {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 40rem);
+      align-items: end;
+    }
+  }
+
+  .rd-chladni {
+    display: grid;
+    gap: 1.25rem 2rem;
+  }
+
+  @media (min-width: 40rem) {
+    .rd-chladni {
+      grid-template-columns: minmax(0, 21rem) minmax(0, 1fr);
+      align-items: end;
+    }
+  }
+
+  .rd-chladni-surface {
+    position: relative;
+    aspect-ratio: 1;
+    background: var(--color-eng-brass);
+    box-shadow:
+      inset 0 0 0 1px var(--color-eng-line),
+      0 0 0 0.5rem var(--color-paper),
+      0 0 0 calc(0.5rem + 1px) var(--color-line);
+    margin: calc(0.5rem + 1px);
+    cursor: ew-resize;
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .rd-chladni-sand {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    color: var(--color-figure);
+  }
+
+  .rd-chladni-print-ink {
+    position: absolute;
+    width: 0;
+    height: 0;
+    overflow: hidden;
+    color-scheme: light;
+    color: var(--color-figure);
+  }
+
+  .rd-chladni-clamp {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 0.875rem;
+    height: 0.875rem;
+    translate: -50% -50%;
+    border-radius: 50%;
+    background: var(--color-eng-steel);
+    box-shadow: inset 0 0 0 1px var(--color-eng-line);
+  }
+
+  .rd-chladni-rim {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    margin-inline: calc(0.5rem + 1px);
+  }
+
+  .rd-chladni-notch {
+    display: grid;
+    justify-items: center;
+    align-content: start;
+    gap: 0.25rem;
+    min-height: 2.75rem;
+    padding: 0.5rem 0.125rem 0;
+    color: var(--color-faint);
+    cursor: pointer;
+    transition: color var(--duration-ui) var(--ease-out);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .rd-chladni-notch:hover,
+  .rd-chladni-notch[aria-pressed="true"] {
+    color: var(--color-accent);
+  }
+
+  .rd-chladni-notch:focus-visible {
+    outline: 1.5px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  .rd-chladni-notch-mark {
+    width: 1px;
+    height: 0.625rem;
+    background: currentColor;
+  }
+
+  .rd-chladni-notch-name {
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: 0.875rem;
+    line-height: 1.15;
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+
+  .rd-chladni-caption {
+    display: grid;
+    gap: 0.375rem;
+    max-width: 36ch;
+    padding-bottom: 3.25rem;
+  }
+
+  .rd-chladni-read {
+    font-family: var(--font-display);
+    font-size: var(--text-h3);
+    line-height: 1.3;
+  }
 }
 
 /* Resume: the last plate, the sheet inside its platemark. */
@@ -3697,6 +3843,254 @@
         0 0 0 15px var(--color-platemark),
         0 30px 40px -30px rgb(0 0 0 / 0.35);
       margin: 15px;
+    }
+  }
+}
+
+/*
+ * The resume's rack of tuning forks (screen only): the forks stand on a
+ * resonance box, each as long as its group is large; the card beside them
+ * draws the figure the struck fork makes with the reference.
+ */
+@layer components {
+  .rd-forks-bench {
+    margin-inline: auto;
+    max-width: 104rem;
+    padding: clamp(1.5rem, 1rem + 2vw, 3rem) var(--spacing-gutter) 0;
+  }
+
+  /* On a phone the rack runs across, the card and its caption under it. */
+  .rd-forks {
+    display: grid;
+    grid-template-columns: clamp(7rem, 30vw, 10rem) minmax(0, 1fr);
+    gap: 1.25rem clamp(1rem, 0.5rem + 2vw, 2.5rem);
+    align-items: center;
+  }
+
+  .rd-forks-rack {
+    grid-column: 1 / -1;
+  }
+
+  @media (min-width: 48rem) {
+    .rd-forks {
+      grid-template-columns: minmax(0, 1fr) 13rem;
+      align-items: end;
+    }
+
+    .rd-forks-rack {
+      grid-column: auto;
+    }
+
+    .rd-forks-caption {
+      grid-column: 1 / -1;
+    }
+  }
+
+  @media (min-width: 64rem) {
+    .rd-forks {
+      grid-template-columns: minmax(0, 32rem) 13rem minmax(0, 22rem);
+    }
+
+    .rd-forks-caption {
+      grid-column: auto;
+      align-self: end;
+    }
+  }
+
+  /* The resonance box: wood in the engraver's tones, the forks stood in it. */
+  .rd-forks-rack {
+    position: relative;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    padding: 0 0.5rem 0.75rem;
+    border-bottom: 0.75rem solid var(--color-eng-wood);
+    box-shadow:
+      0 1px 0 var(--color-eng-line),
+      inset 0 -1px 0 var(--color-eng-line);
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .rd-fork {
+    display: grid;
+    justify-items: center;
+    gap: 0.25rem;
+    min-height: 2.75rem;
+    padding: 0.25rem 0.125rem 0;
+    border-radius: 0.25rem;
+    color: var(--color-faint);
+    cursor: pointer;
+    transition: color var(--duration-ui) var(--ease-out);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .rd-fork:hover,
+  .rd-fork[aria-pressed="true"] {
+    color: var(--color-accent);
+  }
+
+  .rd-fork:focus-visible {
+    outline: 1.5px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  .rd-fork-body {
+    display: block;
+    width: clamp(2rem, 1.5rem + 1.6vw, 2.75rem);
+  }
+
+  .rd-fork-drawing {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+
+  .rd-fork-steel {
+    fill: var(--color-eng-steel);
+    stroke: var(--color-eng-line);
+    stroke-width: 0.9;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .rd-fork[aria-pressed="true"] .rd-fork-steel {
+    stroke: var(--color-accent);
+  }
+
+  .rd-fork-tine {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+  }
+
+  .rd-fork-tine-l {
+    --dir: -1;
+  }
+
+  .rd-fork-tine-r {
+    --dir: 1;
+  }
+
+  [data-motion="on"] .rd-fork[data-ringing] .rd-fork-tine {
+    animation: rd-tine 1.7s linear both;
+  }
+
+  .rd-fork-name {
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: clamp(0.75rem, 0.68rem + 0.25vw, 0.875rem);
+    line-height: 1.15;
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+
+  .rd-fork-count {
+    font-size: 0.75rem;
+    line-height: 1;
+    color: var(--color-faint);
+  }
+
+  .rd-forks-card {
+    width: min(13rem, 100%);
+    justify-self: start;
+  }
+
+  @media (min-width: 48rem) {
+    .rd-forks-card {
+      justify-self: end;
+    }
+  }
+
+  .rd-fork-ink {
+    fill: none;
+    stroke: var(--color-figure);
+    stroke-width: 0.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  [data-motion="on"] .rd-fork-ink-new {
+    stroke: var(--color-accent);
+    stroke-dasharray: 1;
+    animation: rd-fork-ink 2.6s cubic-bezier(0.25, 0.6, 0.3, 1) both;
+  }
+
+  @keyframes rd-fork-ink {
+    from {
+      stroke-dashoffset: 1;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+
+  .rd-forks-caption {
+    display: grid;
+    gap: 0.375rem;
+    max-width: 40ch;
+  }
+
+  .rd-forks-read .figures {
+    white-space: nowrap;
+  }
+
+  .rd-forks-read {
+    font-family: var(--font-display);
+    font-size: var(--text-h3);
+    line-height: 1.3;
+  }
+  @keyframes rd-tine {
+    0%,
+    100% {
+      rotate: 0deg;
+    }
+    5.9% {
+      rotate: calc(var(--dir) * 2.6deg);
+    }
+    11.8% {
+      rotate: calc(var(--dir) * -2.18deg);
+    }
+    17.6% {
+      rotate: calc(var(--dir) * 1.83deg);
+    }
+    23.5% {
+      rotate: calc(var(--dir) * -1.54deg);
+    }
+    29.4% {
+      rotate: calc(var(--dir) * 1.29deg);
+    }
+    35.3% {
+      rotate: calc(var(--dir) * -1.09deg);
+    }
+    41.2% {
+      rotate: calc(var(--dir) * 0.91deg);
+    }
+    47.1% {
+      rotate: calc(var(--dir) * -0.77deg);
+    }
+    52.9% {
+      rotate: calc(var(--dir) * 0.64deg);
+    }
+    58.8% {
+      rotate: calc(var(--dir) * -0.54deg);
+    }
+    64.7% {
+      rotate: calc(var(--dir) * 0.45deg);
+    }
+    70.6% {
+      rotate: calc(var(--dir) * -0.38deg);
+    }
+    76.5% {
+      rotate: calc(var(--dir) * 0.32deg);
+    }
+    82.4% {
+      rotate: calc(var(--dir) * -0.27deg);
+    }
+    88.2% {
+      rotate: calc(var(--dir) * 0.23deg);
+    }
+    94.1% {
+      rotate: calc(var(--dir) * -0.19deg);
     }
   }
 }
@@ -3930,6 +4324,45 @@
   [data-scene-poster] {
     opacity: 1 !important;
     visibility: visible !important;
+  }
+
+  /* The Chladni plate prints small beside the head, its sand as it lies. */
+  .rd-chladni-sand {
+    display: block !important;
+  }
+
+  .rd-lab-top {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
+  }
+
+  .rd-chladni {
+    grid-template-columns: 5.5cm minmax(0, 18rem);
+    gap: 1.25rem;
+    break-inside: avoid;
+  }
+
+  .rd-chladni-notch-name {
+    font-size: 8pt;
+    overflow-wrap: normal;
+  }
+
+  .rd-chladni-surface {
+    box-shadow: inset 0 0 0 0.5pt #555;
+    margin: 0;
+  }
+
+  .rd-chladni-rim {
+    margin-inline: 0;
+  }
+
+  .rd-chladni-notch {
+    min-height: 0;
+    padding-top: 0.25rem;
+  }
+
+  .rd-chladni-caption {
+    padding-bottom: 1.5rem;
   }
 
   /* A plate, the instrument and its caption never split across sheets. */

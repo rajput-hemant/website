@@ -4,8 +4,10 @@ import * as React from "react";
 import { LazySceneLoader } from "@/flavors/ringdown/components/scene/lazy-scene-loader";
 import {
   bobAt,
+  drawnBobNow,
   lengthText,
   notchLength,
+  onDrawnBob,
   period,
   periodText,
   setTuning,
@@ -66,6 +68,23 @@ export function TuningPendulum({
     setTuning({ bob, period: seconds, swing, held: holding });
   }, [bob, seconds, swing, holding]);
   React.useEffect(() => () => setTuning(null), []);
+
+  // Live, the scene draws the bob seen a little from above and the right;
+  // the page's own bob (the grip and the focus ring) follows where it is
+  // drawn, written straight to the swing's style on the frames the scene
+  // draws (no render), and read only while the scene is live (styles.css).
+  React.useEffect(() => {
+    const el = swingRef.current;
+    if (!el) return;
+    const put = (bob: { x: number; y: number; lean: number }) => {
+      el.style.setProperty("--drawn-x", `${bob.x.toFixed(2)}px`);
+      el.style.setProperty("--drawn-y", `${bob.y.toFixed(2)}px`);
+      el.style.setProperty("--drawn-lean", `${bob.lean.toFixed(3)}deg`);
+    };
+    const now = drawnBobNow();
+    if (now) put(now);
+    return onDrawnBob(put);
+  }, []);
 
   // The group the bob is set at is lit in the particulars.
   React.useEffect(() => {

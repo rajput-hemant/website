@@ -1,7 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ChladniPlate } from "@/flavors/ringdown/components/lab/chladni-plate";
 import { posters } from "@/flavors/ringdown/components/lab/experiments";
 import { Page } from "@/flavors/ringdown/components/site/page";
+import {
+  modeText,
+  notchesFor,
+} from "@/flavors/ringdown/lib/harmonograph/chladni";
 import { roman } from "@/flavors/ringdown/lib/harmonograph/figure";
 
 import { labExperiments } from "@/content/lab";
@@ -18,17 +23,38 @@ export function generateMetadata(): Promise<Metadata> {
 /**
  * Experiments, as the instrument maker's notebook keeps them: each a
  * numbered entry with its apparatus, method and result beside a still of
- * the work. The studies run on their own pages; here, stills only.
+ * the work. The studies run on their own pages; here, stills only. Beside
+ * the head, the Chladni plate: a notch on its rim for every piece of
+ * apparatus the experiments name, each ringing the plate in its own mode.
  */
 export default function LabPage() {
+  const notches = notchesFor(labExperiments).map((n) => ({
+    name: n.name,
+    mode: n.mode,
+    at: n.at,
+    modeText: modeText(n.mode),
+    usedText: n.used
+      .map((k) => {
+        const e = labExperiments[k - 1];
+        return e ? `Expt. ${roman(k)}, ${e.title}` : `Expt. ${roman(k)}`;
+      })
+      .join("; "),
+  }));
   return (
     <Page>
       <div className="rd-lab">
-        <header className="rd-lab-head">
-          <p className="label">Part IV · Experiments · The notebook</p>
-          <h1 className="rd-lab-title">{page.title}</h1>
-          <p className="rd-lab-lede">{page.description}</p>
-        </header>
+        <div className="rd-lab-top">
+          <header className="rd-lab-head">
+            <p className="label">Part IV · Experiments · The notebook</p>
+            <h1 className="rd-lab-title">{page.title}</h1>
+            <p className="rd-lab-lede">{page.description}</p>
+          </header>
+          {notches.length > 0 ? (
+            <section aria-label="The Chladni plate" className="rd-lab-plate">
+              <ChladniPlate notches={notches} />
+            </section>
+          ) : null}
+        </div>
         <ol className="rd-notebook">
           {labExperiments.map((experiment, i) => {
             const Poster = posters[experiment.slug];
