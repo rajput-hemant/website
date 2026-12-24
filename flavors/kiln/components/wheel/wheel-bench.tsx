@@ -61,12 +61,16 @@ export function WheelBench({
   const d = (figures.outer + 2) * (1 - cut);
   const wall = wallAt(figures.outer, figures.wall, d);
   const lip = wallAt(figures.rim, figures.lip, d);
+  // Short of the hollow the wire passes through clay only; short of the
+  // lip's radius it has not met the lip at all.
+  const solid = d >= figures.outer - figures.wall;
+  const wallText = solid ? `${wall} mm, solid` : `${wall} mm`;
   const cutText =
     percent === 0
       ? "Whole, not cut"
       : percent === 100
         ? `Cut through the middle: wall ${wall} mm, base ${figures.base} mm`
-        : `Cut ${percent} percent of the way in: the wall reads ${wall} mm`;
+        : `Cut ${percent} percent of the way in: the wall reads ${wall} mm${solid ? ", solid clay, short of the hollow" : ""}`;
 
   return (
     <div className="bench">
@@ -92,16 +96,18 @@ export function WheelBench({
               className="pointer-events-none absolute inset-x-0 bottom-0 z-20 grid h-[11.5%] grid-cols-[auto_auto] content-center justify-center gap-x-6 gap-y-0 px-3 sm:flex sm:flex-wrap sm:items-center sm:gap-x-5"
             >
               {[
-                ["Wall", wall],
-                ["Base", figures.base],
-                ["Lip", lip],
-                ["Depth", figures.depth],
-              ].map(([term, mm]) => (
-                <div key={term} className="flex items-baseline gap-1.5">
-                  <dt className="label">{term}</dt>
-                  <dd className="text-sm figures">{mm} mm</dd>
-                </div>
-              ))}
+                ["Wall", wallText],
+                ["Base", `${figures.base} mm`],
+                ["Lip", lip > 0 ? `${lip} mm` : ""],
+                ["Depth", `${figures.depth} mm`],
+              ]
+                .filter(([, text]) => text !== "")
+                .map(([term, text]) => (
+                  <div key={term} className="flex items-baseline gap-1.5">
+                    <dt className="label">{term}</dt>
+                    <dd className="text-sm figures">{text}</dd>
+                  </div>
+                ))}
             </dl>
           ) : null}
         </Stage>
@@ -121,7 +127,7 @@ export function WheelBench({
           <output htmlFor={`${id}-wire`} className="text-sm text-soft figures">
             {percent === 0
               ? "Drag to cut a half-section"
-              : `Wall ${wall} mm, base ${figures.base} mm`}
+              : `Wall ${wallText}, base ${figures.base} mm`}
           </output>
         </div>
         <input

@@ -255,16 +255,35 @@ export function VesselPlate({
 
       {wire.face ? (
         <g data-section-drawing="">
-          <path d={wire.face} fill={colors.clay} />
-          <path d={wire.hollow} fill={url("well")} />
+          {/*
+            The live cap is one flat face with no outline: a hairline of its
+            own colour closes the seam where the two halves meet.
+          */}
           <path
             d={wire.face}
-            fill="none"
-            stroke={colors.iron}
-            strokeOpacity="0.5"
-            strokeWidth="0.6"
+            fill={colors.clay}
+            stroke={colors.clay}
+            strokeWidth="0.5"
             strokeLinejoin="round"
           />
+          <clipPath id={`${id}-hollow`}>
+            <path d={wire.hollow} />
+          </clipPath>
+          <g clipPath={url("hollow")}>
+            <rect {...box} fill={url("well")} />
+            {/* The inside is the same speckled clay, lit from the window side. */}
+            {plate.speckles.map((s, i) => (
+              <circle
+                key={i}
+                cx={s.x}
+                cy={s.y}
+                r={s.r}
+                fill={colors.iron}
+                fillOpacity="0.4"
+              />
+            ))}
+            <rect {...box} fill={url("across")} className="plate-shade" />
+          </g>
         </g>
       ) : null}
     </svg>

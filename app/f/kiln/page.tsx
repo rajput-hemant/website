@@ -74,7 +74,7 @@ export default async function HomePage() {
 
       <section
         aria-labelledby="log-heading"
-        className="mx-auto mt-section grid w-full max-w-[96rem] gap-x-12 gap-y-6 px-gutter lg:grid-cols-[15rem_minmax(0,1fr)]"
+        className="home-log mx-auto mt-section grid w-full max-w-[96rem] gap-x-12 gap-y-6 px-gutter lg:grid-cols-[15rem_minmax(0,1fr)]"
       >
         <div className="lg:pt-2">
           <p className="label">
@@ -93,7 +93,7 @@ export default async function HomePage() {
 
       <section
         aria-labelledby="shelf-heading"
-        className="mx-auto mt-section w-full max-w-[96rem] px-gutter"
+        className="home-shelf mx-auto mt-section w-full max-w-[96rem] px-gutter"
       >
         <Shelf pieces={pieces} idPrefix="home-shelf" />
         <div className="mt-6 grid gap-x-12 gap-y-3 border-t border-line-strong pt-4 md:grid-cols-[minmax(0,1fr)_auto] md:items-baseline">

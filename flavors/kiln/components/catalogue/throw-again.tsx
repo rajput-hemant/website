@@ -1,7 +1,12 @@
 "use client";
 
 import * as React from "react";
-import { letGo, rethrow } from "@/flavors/kiln/lib/rethrow";
+import {
+  isStanding,
+  letGo,
+  onStanding,
+  rethrow,
+} from "@/flavors/kiln/lib/rethrow";
 import { cn } from "@/flavors/kiln/lib/utils";
 
 import { useSceneStore } from "@/lib/scene/store";
@@ -21,6 +26,12 @@ export function ThrowAgain({ className }: { className?: string }) {
   const live = useSceneStore((s) => s.live);
   const motion = useMotionOn();
   const press = React.useRef(-1);
+  // A throw left standing, unfired: the button finishes it.
+  const standing = React.useSyncExternalStore(
+    onStanding,
+    isStanding,
+    () => false
+  );
 
   const hold = (e: React.PointerEvent) => {
     if (!live || !motion || e.pointerType === "touch" || e.button !== 0) {
@@ -47,7 +58,8 @@ export function ThrowAgain({ className }: { className?: string }) {
       return;
     }
     if (live && motion) {
-      rethrow();
+      if (standing) letGo(true);
+      else rethrow();
       return;
     }
     const poster = e.currentTarget.ownerDocument.querySelector(
@@ -83,12 +95,12 @@ export function ThrowAgain({ className }: { className?: string }) {
         <path d="M13 2.5v2.6h-2.6" />
       </svg>
       <span className="underline decoration-current/40 underline-offset-[0.3em] fine:group-hover:decoration-current">
-        Throw it again
+        {standing && live && motion ? "Finish the throw" : "Throw it again"}
       </span>
       {live && motion ? (
         // A mouse's hint only: a finger's press is a tap.
         <span aria-hidden className="-ml-2 hidden text-soft fine:inline">
-          , or hold it
+          {standing ? ", or hold to raise it" : ", or hold it"}
         </span>
       ) : null}
     </button>

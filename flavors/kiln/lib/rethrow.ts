@@ -25,3 +25,25 @@ export function onRethrow(listener: Listener) {
     listeners.delete(listener);
   };
 }
+
+/**
+ * The other way: whether the scene has a throw standing where a hand let go
+ * of it, unfired, so the button can say how to finish it. Last value kept.
+ */
+let standing = false;
+const standingListeners = new Set<(standing: boolean) => void>();
+
+export function setStanding(next: boolean) {
+  if (next === standing) return;
+  standing = next;
+  for (const listener of standingListeners) listener(next);
+}
+
+export const isStanding = () => standing;
+
+export function onStanding(listener: (standing: boolean) => void) {
+  standingListeners.add(listener);
+  return () => {
+    standingListeners.delete(listener);
+  };
+}

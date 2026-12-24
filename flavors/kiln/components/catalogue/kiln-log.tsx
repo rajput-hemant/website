@@ -68,7 +68,7 @@ export function KilnLog({
         {firings.map((f) => (
           <li
             key={f.role.id}
-            className="grid grid-cols-[4.5rem_minmax(0,1fr)] gap-x-4 gap-y-1 border-b border-line py-4 sm:grid-cols-[5.5rem_minmax(0,1.3fr)_minmax(0,1fr)_auto] sm:items-baseline"
+            className="log-row grid grid-cols-[4.5rem_minmax(0,1fr)] gap-x-4 gap-y-1 border-b border-line py-4 sm:grid-cols-[5.5rem_minmax(0,1.3fr)_minmax(0,1fr)_auto] sm:items-baseline"
           >
             <span className="label figures">Firing {pad2(f.n)}</span>
             <Heading className="font-display text-[1.5rem] leading-tight font-semibold">

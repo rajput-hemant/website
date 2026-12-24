@@ -1373,8 +1373,23 @@
  * padding grows its box and a matching negative margin keeps the line
  * exactly where it was.
  */
+  /*
+   * Only links in running text: a card or any other block link is already
+   * a large target, and padding it out laid its hit box 24px over each
+   * neighbour on the shelf.
+   */
   @media (pointer: coarse) {
-    main :is(p, li, dd, h3) > a:not(.min-h-11) {
+    main
+      :is(p, li, dd, h3)
+      > a:not(
+        .min-h-11,
+        .rail-card,
+        .block,
+        .grid,
+        .flex,
+        .inline-flex,
+        .inline-block
+      ) {
       padding: 0.75rem;
       margin: -0.75rem;
     }
@@ -1831,6 +1846,67 @@
 
   .rail-caption {
     margin: 0.25rem 0 0;
+  }
+
+  /*
+   * Home on paper: the stage at its full width is taller than what the name
+   * leaves of the sheet, so it split and its plate landed on the next page
+   * over the caption. Narrower and kept whole, it stands under the name with
+   * its caption below it on the first sheet.
+   */
+  .home-figure {
+    break-inside: avoid;
+  }
+
+  .home-figure > .stage {
+    max-width: 8.5cm;
+    margin-inline: 0;
+    break-inside: avoid;
+  }
+
+  .home-figure > figcaption {
+    max-width: none;
+    margin-inline: 0;
+  }
+
+  /*
+   * The log and the shelf share the second sheet: the log starts it (its
+   * label no longer left at the foot of the first), the shelf is drawn at
+   * a smaller scale and kept whole with its caption.
+   */
+  .home-log {
+    break-before: page;
+    margin-top: 0;
+  }
+
+  .home-shelf {
+    margin-top: 1.5rem;
+    break-inside: avoid;
+  }
+
+  /* One row of nine at a third of a pixel to the millimetre. */
+  .home-shelf > ul {
+    --mm: 0.3px;
+    flex-wrap: nowrap;
+  }
+
+  .home-shelf > ul > li {
+    padding-inline: 0.25rem;
+  }
+
+  /* A firing on one line, the dates in a column of their own that wraps. */
+  .log-row {
+    grid-template-columns: 4.5rem minmax(0, 1fr) minmax(0, 1.1fr) max-content;
+    align-items: baseline;
+    padding-block: 0.5rem;
+  }
+
+  .log-row > * {
+    grid-column: auto !important;
+  }
+
+  .log-row > :last-child {
+    text-align: right;
   }
 
   /* The wheel on paper: the plate and the recipe, no controls. */

@@ -260,9 +260,13 @@ export function drawPlate(params: VesselParams, detail = 48): Plate {
   const bands: { offset: number; color: string }[] = [];
   const shine: { offset: number; value: number }[] = [];
   const gloss = glazes[params.glaze].gloss;
-  for (let i = 0; i < outside.length; i += step) {
-    const p = outside[i];
+  // Up the wall to the crown, every point of the last 10 mm: the glaze
+  // breaks thin over the lip (tenmoku's rust rim), a band the coarse step
+  // skipped, so the plate's rim read as the body's colour.
+  for (let i = 0; i < wall.length; i++) {
+    const p = wall[i];
     if (!p) continue;
+    if (i % step !== 0 && i !== wall.length - 1 && top - p.y > 10) continue;
     const offset = f(Math.min(1, Math.max(0, p.y / top)));
     const color = lit(glazeTone(params, p.thick), p.nr, p.ny, p.y);
     bands.push({ offset, color });

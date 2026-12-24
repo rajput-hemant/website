@@ -67,4 +67,53 @@ describe("the studio's frame monitor", () => {
     expect(run(m, 10, 1.05)).toEqual([]);
     expect(m.dpr()).toBe(1);
   });
+
+  it("climbs back a notch after sustained fast windows, not above its start", () => {
+    const m = createFrameMonitor(1);
+    expect(run(m, 10, 3.5)).toEqual([{ kind: "dpr", dpr: 0.75 }]);
+    // Three fast windows are not enough; the fourth climbs.
+    expect(run(m, 60, MONITOR.grace + 3.2)).toEqual([]);
+    expect(run(m, 60, 1.2)).toEqual([{ kind: "dpr", dpr: 1 }]);
+    expect(run(m, 60, 10)).toEqual([]);
+    expect(m.dpr()).toBe(1);
+  });
+
+  it("does not see-saw: a notch that fails twice is not tried again", () => {
+    const m = createFrameMonitor(1);
+    run(m, 10, 3.5);
+    run(m, 60, 6);
+    expect(m.dpr()).toBe(1);
+    expect(run(m, 10, 3.5)).toEqual([{ kind: "dpr", dpr: 0.75 }]);
+    expect(run(m, 60, 12)).toEqual([]);
+    expect(m.dpr()).toBe(0.75);
+  });
+
+  it("a moderate rate neither climbs nor falls", () => {
+    const m = createFrameMonitor(1);
+    run(m, 10, 3.5);
+    expect(run(m, 35, 12)).toEqual([]);
+    expect(m.dpr()).toBe(0.75);
+  });
+
+  it("sends a device under two frames a second to the poster", () => {
+    const m = createFrameMonitor(1);
+    expect(m.sample(0.8)).toBeNull();
+    expect(m.sample(0.8)).toBeNull();
+    expect(m.sample(0.8)).toBeNull();
+    expect(m.sample(0.8)).toEqual({ kind: "poster" });
+  });
+
+  it("a lone long gap between ordinary frames is a stall, not a verdict", () => {
+    const m = createFrameMonitor(1);
+    for (let i = 0; i < 6; i++) {
+      expect(m.sample(1.2)).toBeNull();
+      run(m, 40, 0.2);
+    }
+    m.sample(1);
+    m.sample(1);
+    m.sample(1);
+    m.reset();
+    expect(m.sample(1)).toBeNull();
+    expect(m.dpr()).toBe(1);
+  });
 });

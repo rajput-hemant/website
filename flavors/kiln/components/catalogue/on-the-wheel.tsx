@@ -40,7 +40,7 @@ export function OnTheWheel({
     >
       {/* Phones see the pot under the name; from lg it stands beside both. */}
       <div className="lg:col-span-5 lg:row-start-1">{intro}</div>
-      <figure className="m-0 lg:col-span-7 lg:col-start-6 lg:row-span-2 lg:row-start-1">
+      <figure className="home-figure m-0 lg:col-span-7 lg:col-start-6 lg:row-span-2 lg:row-start-1">
         <Stage
           board={piece.board}
           route="home"
@@ -68,7 +68,8 @@ export function OnTheWheel({
           </p>
         </figcaption>
       </figure>
-      <div className="lg:col-span-5 lg:row-start-2 lg:pt-12">
+      {/* A screen control: paper shows the piece on the stage only. */}
+      <div data-print="hide" className="lg:col-span-5 lg:row-start-2 lg:pt-12">
         <p id={`${id}-label`} className="label">
           On the wheel <span aria-hidden>·</span> choose a piece to throw it
         </p>

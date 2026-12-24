@@ -1,4 +1,4 @@
-import { onRethrow } from "@/flavors/kiln/lib/rethrow";
+import { onRethrow, setStanding } from "@/flavors/kiln/lib/rethrow";
 import {
   currentCut,
   currentDip,
@@ -63,14 +63,17 @@ export function bindStudio(
         ? "present"
         : "throw";
     studio.show(state.board, mode);
+    setStanding(studio.standing);
     kick();
   });
   const offDip = onDip((glaze) => {
     studio.dip(glaze, moving());
+    setStanding(studio.standing);
     kick();
   });
   const offCut = onCut((amount) => {
     studio.setCut(amount, moving());
+    setStanding(studio.standing);
     kick();
   });
   // A step down (or the visitor's own "low" setting) swaps the heavy
@@ -87,6 +90,7 @@ export function bindStudio(
     if (!moving()) return;
     if (hand === "rest" || hand === "run") studio.letGo(hand === "run");
     else studio.rethrow(hand === "hold");
+    setStanding(studio.standing);
     kick();
   });
   kick();
@@ -99,6 +103,7 @@ export function bindStudio(
       offTier();
       offTheme();
       offThrow();
+      setStanding(false);
       studio.dispose();
     },
   };

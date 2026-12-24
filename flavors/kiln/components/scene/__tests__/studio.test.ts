@@ -138,6 +138,47 @@ describe("the studio", () => {
     studio.dispose();
   });
 
+  it("a held wall rises at a hand's pace, slower than a free throw", () => {
+    const studio = new Studio(1);
+    const camera = new PerspectiveCamera(10, 0.8, 0.1, 80);
+    studio.show(board("one"), "instant");
+    run(studio, camera);
+    studio.rethrow(true);
+    // Two and a half seconds held: a free throw would be fully up.
+    for (let i = 0; i < 150; i++) studio.frame(1 / 60, camera, 0.8, still());
+    expect(studio.pulled ?? -1).toBeGreaterThan(0.2);
+    expect(studio.pulled ?? 1).toBeLessThan(0.6);
+    studio.dispose();
+  });
+
+  it("a throw left standing finishes when the wire or a tile is used", () => {
+    const studio = new Studio(1);
+    const camera = new PerspectiveCamera(10, 0.8, 0.1, 80);
+    studio.show(board("one"), "instant");
+    run(studio, camera);
+    studio.rethrow(true);
+    for (let i = 0; i < 60; i++) studio.frame(1 / 60, camera, 0.8, still());
+    studio.letGo(false);
+    run(studio, camera);
+    expect(studio.standing).toBe(true);
+    // The wire: the kiln takes the pot, then the cut follows.
+    studio.setCut(0.5, true);
+    expect(studio.standing).toBe(false);
+    expect(run(studio, camera)).toBeLessThan(2000);
+    expect(studio.resting).toBe(true);
+    // And again with a tile.
+    studio.rethrow(true);
+    for (let i = 0; i < 60; i++) studio.frame(1 / 60, camera, 0.8, still());
+    studio.letGo(false);
+    run(studio, camera);
+    expect(studio.standing).toBe(true);
+    studio.dip("tenmoku", true);
+    expect(studio.standing).toBe(false);
+    expect(run(studio, camera)).toBeLessThan(2000);
+    expect(studio.resting).toBe(true);
+    studio.dispose();
+  });
+
   it("presents the next pot by turning it to its best side, then sleeps", () => {
     const studio = new Studio(1);
     const camera = new PerspectiveCamera(10, 0.8, 0.1, 80);

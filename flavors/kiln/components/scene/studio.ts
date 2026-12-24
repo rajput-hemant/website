@@ -49,6 +49,12 @@ const FIRE = 1.45;
 const SETTLE = 1.6;
 const END = DROP + THROW + SETTLE;
 const RECLAIM = 0.55;
+/**
+ * How fast the wall rises under a held hand, against a free throw: a hand
+ * pulls slower than the wheel left to itself, so the wall takes about five
+ * seconds to come up and there is time to feel it.
+ */
+const HELD_RATE = 0.5;
 /** The wheel's speed while throwing, radians a second: slow, a potter's pace. */
 const WHEEL = 1.9;
 /** The angle a pot comes to rest at, so the drips face the window. */
@@ -312,6 +318,11 @@ export class Studio {
     this.hand = run ? "none" : "rested";
   }
 
+  /** True while a throw stands where a hand let go of it, unfired. */
+  get standing() {
+    return this.hand === "rested" && this.phase !== "rest";
+  }
+
   /** How far the wall is up while a hand holds or rests a throw, 0 to 1; else null. */
   get pulled(): number | null {
     if (this.hand === "none" || this.phase === "rest") return null;
@@ -324,6 +335,7 @@ export class Studio {
    */
   dip(glaze: GlazeId | null, animate: boolean) {
     if (glaze === this.dipped) return;
+    this.finishStanding();
     this.dipped = glaze;
     if (glaze) glazing(glaze, this.dipGlaze);
     this.paint(this.shown);
@@ -333,7 +345,9 @@ export class Studio {
 
   /** Cuts the pot, 0 (whole) to 1 (a half-section through the axis). */
   setCut(amount: number, animate: boolean) {
-    this.cutTarget = Math.min(1, Math.max(0, amount));
+    const target = Math.min(1, Math.max(0, amount));
+    if (target !== this.cutTarget) this.finishStanding();
+    this.cutTarget = target;
     if (!animate) this.cutNow = this.cutTarget;
     this.applyCut();
   }
@@ -555,6 +569,14 @@ export class Studio {
     entry.cap?.geometry.dispose();
   }
 
+  /**
+   * The wire or a tile on a throw left standing: there is no fired wall to
+   * cut or dip yet, so the kiln takes the pot and both follow once it rests.
+   */
+  private finishStanding() {
+    if (this.standing) this.hand = "none";
+  }
+
   private begin(phase: "throw" | "reclaim") {
     this.hand = "none";
     this.phase = phase;
@@ -608,6 +630,9 @@ export class Studio {
         // Left standing: time stops and the wheel runs down (`spinAt`).
         this.t -= dt;
         return false;
+      } else {
+        // Held: the wall rises at a hand's pace.
+        this.t -= dt * (1 - HELD_RATE);
       }
     }
     const t = this.t;
