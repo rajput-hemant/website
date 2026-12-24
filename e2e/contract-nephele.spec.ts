@@ -513,6 +513,50 @@ test.describe("Nephele", () => {
     expect(Math.abs(box.y - at(top))).toBeLessThan(tape.km * 0.5);
   });
 
+  test("a long unbroken string stays inside the letter field", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/ask");
+    const field = page.locator('#start textarea[name="body"]');
+    const url = `https://example.com/${"a".repeat(160)}`;
+    expect(url).toHaveLength(180);
+    for (const width of [1440, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      await field.fill("");
+      await field.fill(url);
+      await expect
+        .poll(() =>
+          page.evaluate(() => {
+            const root = document.documentElement;
+            return root.scrollWidth - root.clientWidth;
+          })
+        )
+        .toBeLessThanOrEqual(0);
+      const box = await field.boundingBox();
+      expect(box?.width).toBeLessThanOrEqual(width);
+    }
+  });
+
+  test("the sunshine panel holds one height, whatever stands under the glass", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/resume");
+    await bound(page, "[data-sunshine]");
+    const range = page.getByRole("slider", {
+      name: "Move the glass along the years",
+    });
+    const tall = () =>
+      page
+        .locator("[data-sunshine]")
+        .evaluate((el) => el.getBoundingClientRect().height);
+    const most = await tall();
+    const max = Number(await range.getAttribute("max"));
+    for (let step = 0; step <= 8; step++) {
+      await range.fill(String(Math.round((max * step) / 8)));
+      expect(await tall()).toBe(most);
+    }
+  });
+
   test("the sunshine card moves its glass along the years and marks the sheet", async ({
     page,
   }) => {

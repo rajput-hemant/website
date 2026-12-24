@@ -20,7 +20,7 @@ type Figure = {
   glass: SVGGElement | null;
   clip: SVGRectElement | null;
   embers: SVGCircleElement[];
-  marks: SVGTextElement[];
+  marks: SVGElement[];
 };
 
 /**
@@ -46,7 +46,7 @@ export function bindSunshine(root: HTMLElement): () => void {
     glass: svg.querySelector<SVGGElement>("[data-sun-glass]"),
     clip: svg.querySelector<SVGRectElement>("[data-sun-clip]"),
     embers: [...svg.querySelectorAll<SVGCircleElement>("[data-sun-ember]")],
-    marks: [...svg.querySelectorAll<SVGTextElement>("[data-sun-mark]")],
+    marks: [...svg.querySelectorAll<SVGElement>("[data-sun-mark]")],
   }));
   const surface = root.querySelector<HTMLElement>("[data-sun-surface]");
   const range = root.querySelector<HTMLInputElement>("[data-sun-range]");

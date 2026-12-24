@@ -2171,8 +2171,10 @@
     padding-bottom: 2.5rem;
   }
 
+  /* The rule starts at the gutter, not the window's edge: the head is padded. */
   .nf-form-head {
-    border-bottom: 2px solid var(--color-ink);
+    background: linear-gradient(var(--color-ink) 0 0) bottom center /
+      calc(100% - 2 * var(--spacing-gutter)) 2px no-repeat;
   }
 
   /* Field notes open with the sun print beside the title. */
@@ -3358,7 +3360,16 @@
     fill: #2a2016;
   }
 
-  .nf-sun-mark[data-unburnt] {
+  /* The narrow card names each work row beside its first burn. */
+  [data-variant="narrow"] .nf-sun-mark {
+    font-size: 19px;
+    paint-order: stroke;
+    stroke: light-dark(#d6e2e6, #aebcc2);
+    stroke-width: 4px;
+  }
+
+  .nf-sun-mark[data-unburnt],
+  .nf-sun-mark [data-unburnt] {
     visibility: hidden;
   }
 
@@ -3451,8 +3462,20 @@
     color: var(--color-faint);
   }
 
+  /* The fullest months are set unseen in the one cell, so the panel holds
+     the busiest one's height and the sheet below never jumps. */
   .nf-sun-panel {
+    display: grid;
+    align-content: start;
     min-height: 9rem;
+  }
+
+  .nf-sun-panel > div {
+    grid-area: 1 / 1;
+  }
+
+  .nf-sun-ghost {
+    visibility: hidden;
   }
 
   .nf-sun-when {
@@ -3477,7 +3500,8 @@
     padding-top: 0.2rem;
   }
 
-  .nf-sun-list a {
+  .nf-sun-list a,
+  .nf-sun-title {
     font-size: var(--text-lead);
   }
 
@@ -3485,6 +3509,30 @@
     .nf-sun-list a:hover {
       color: var(--color-accent);
     }
+  }
+}
+
+/*
+ * The instruments' sliders wear their focus ring on the thumb. The clear
+ * outline on the track is what forced colours paint instead.
+ */
+@layer components {
+  :is(.nf-pb-range, .nf-ch-range, .nf-sun-range, .nf-baro-range)
+    input:focus-visible {
+    outline: 2px solid transparent;
+  }
+
+  :is(.nf-pb-range, .nf-ch-range, .nf-sun-range, .nf-baro-range)
+    input:focus-visible::-webkit-slider-thumb {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 3px;
+    border-radius: 50%;
+  }
+
+  :is(.nf-pb-range, .nf-ch-range, .nf-sun-range, .nf-baro-range)
+    input:focus-visible::-moz-range-thumb {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 3px;
   }
 }
 

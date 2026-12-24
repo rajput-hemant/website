@@ -167,6 +167,51 @@ export function monthAtX(
 export const burningAt = (burns: readonly Burn[], month: number) =>
   burns.filter((b) => b.from <= month && month <= b.to);
 
+/**
+ * The fullest sets of burns the glass ever stands over: one for each set
+ * that no other month's set contains. The panel holds the height of these.
+ */
+export function fullestBurns(
+  card: Pick<Card, "burns" | "start" | "now">
+): Burn[][] {
+  const sets: Burn[][] = [];
+  for (let month = card.start; month <= card.now; month++) {
+    const on = burningAt(card.burns, month);
+    if (sets.some((set) => on.every((b) => set.includes(b)))) continue;
+    for (let i = sets.length - 1; i >= 0; i--)
+      if (sets[i]?.every((b) => on.includes(b))) sets.splice(i, 1);
+    sets.push(on);
+  }
+  return sets;
+}
+
+/** A unit of the narrow card's row name, per letter, at its type size. */
+const NAME_UNIT = 9.5;
+
+/**
+ * The narrow card's names for the work grooves: each row's burns, earliest
+ * first, written together to the left of the row's first burn, where the
+ * card is blank. A row without the room for its names goes unnamed.
+ */
+export function rowNames<T extends { burn: Burn; mark: string }>(
+  entries: readonly T[],
+  card: Pick<Card, "start" | "now">,
+  geo: Geometry
+): { row: number; end: number; names: T[] }[] {
+  const rows = new Map<number, T[]>();
+  for (const entry of [...entries].sort((a, b) => a.burn.from - b.burn.from)) {
+    if (entry.burn.groove !== "work") continue;
+    rows.set(entry.burn.row, [...(rows.get(entry.burn.row) ?? []), entry]);
+  }
+  return [...rows].flatMap(([row, names]) => {
+    const first = names[0];
+    if (!first) return [];
+    const end = xAt(first.burn.from, card, geo) - 12;
+    const width = names.map((n) => n.mark).join(", ").length * NAME_UNIT;
+    return width <= end - geo.x0 ? [{ row, end, names }] : [];
+  });
+}
+
 /** What the card reads at a month, said in words for the slider. */
 export function readingOf(burns: readonly Burn[], month: number): string {
   const on = burningAt(burns, month);

@@ -3,10 +3,12 @@ import { monthName } from "@/flavors/nephele/lib/barograph";
 import {
   burningAt,
   cardOf,
+  fullestBurns,
   GROOVE_NAMES,
   GROOVES,
   NARROW,
   readingOf,
+  rowNames,
   spanOf,
   WIDE,
   xAt,
@@ -233,6 +235,23 @@ function CardFigure({
       </g>
 
       {/* Each trace's name, written on once its burn has begun. */}
+      {variant === "narrow"
+        ? rowNames(entries, card, geo).map(({ row, end, names }) => (
+            <text
+              key={row}
+              x={end.toFixed(1)}
+              y={top.work + row * ROW + ROW / 2 + 6}
+              textAnchor="end"
+              className="nf-sun-mark"
+            >
+              {names.map(({ burn, mark }, i) => (
+                <tspan key={`${burn.id}-${i}`} data-sun-mark={burn.from}>
+                  {i > 0 ? `, ${mark}` : mark}
+                </tspan>
+              ))}
+            </text>
+          ))
+        : null}
       {variant === "wide"
         ? entries.map(({ burn, mark }, i) => {
             const x0 = x(burn.from);
@@ -366,29 +385,47 @@ export function SunshineCard(
             <span>{monthName(card.now)}</span>
           </span>
         </label>
-        <div aria-live="polite" className="nf-sun-panel">
-          <p className="nf-sun-when" data-sun-when>
-            {monthName(card.now)}
-          </p>
-          <ul className="nf-sun-list">
-            {entries.map(({ burn, title, detail }, i) => (
-              <li
-                key={`${burn.id}-${i}`}
-                data-from={burn.from}
-                data-to={burn.to}
-                data-cv-ref={burn.id}
-                data-groove={burn.groove}
-                hidden={!on.has(burn)}
-              >
-                <span className="label">{GROOVE_NAMES[burn.groove]}</span>
-                <a href={`#cv-${burn.id}`}>{title}</a>
-                <span className="text-sm text-soft">{detail}</span>
-              </li>
-            ))}
-          </ul>
-          <p data-sun-none className="text-sm text-soft" hidden={on.size > 0}>
-            No sun on the card this month.
-          </p>
+        <div className="nf-sun-panel">
+          <div aria-live="polite">
+            <p className="nf-sun-when" data-sun-when>
+              {monthName(card.now)}
+            </p>
+            <ul className="nf-sun-list">
+              {entries.map(({ burn, title, detail }, i) => (
+                <li
+                  key={`${burn.id}-${i}`}
+                  data-from={burn.from}
+                  data-to={burn.to}
+                  data-cv-ref={burn.id}
+                  data-groove={burn.groove}
+                  hidden={!on.has(burn)}
+                >
+                  <span className="label">{GROOVE_NAMES[burn.groove]}</span>
+                  <a href={`#cv-${burn.id}`}>{title}</a>
+                  <span className="text-sm text-soft">{detail}</span>
+                </li>
+              ))}
+            </ul>
+            <p data-sun-none className="text-sm text-soft" hidden={on.size > 0}>
+              No sun on the card this month.
+            </p>
+          </div>
+          {fullestBurns(card).map((set, n) => (
+            <div key={n} aria-hidden inert className="nf-sun-ghost">
+              <p className="nf-sun-when">{monthName(card.now)}</p>
+              <ul className="nf-sun-list">
+                {entries
+                  .filter(({ burn }) => set.includes(burn))
+                  .map(({ burn, title, detail }, i) => (
+                    <li key={`${burn.id}-${i}`}>
+                      <span className="label">{GROOVE_NAMES[burn.groove]}</span>
+                      <span className="nf-sun-title">{title}</span>
+                      <span className="text-sm text-soft">{detail}</span>
+                    </li>
+                  ))}
+              </ul>
+            </div>
+          ))}
         </div>
       </div>
     </section>

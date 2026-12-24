@@ -127,7 +127,7 @@ export function Composer({
             if (!expanded) textareaRef.current?.focus();
           }}
           className={cn(
-            "bg-raise shadow-[inset_0_0_0_1px_var(--color-line)] transition-[shadow,translate,opacity] duration-(--duration-ui) ease-out",
+            "min-w-0 bg-raise shadow-[inset_0_0_0_1px_var(--color-line)] transition-[shadow,translate,opacity] duration-(--duration-ui) ease-out",
             !expanded && "cursor-text",
             "has-[textarea:focus-visible]:shadow-[inset_0_0_0_2px_var(--color-focus)] fine:hover:shadow-[inset_0_0_0_1px_var(--color-ink)]",
             bodyError && "shadow-[inset_0_0_0_2px_var(--color-danger)]",
@@ -153,7 +153,7 @@ export function Composer({
               bodyError && ids.bodyError
             )}
             className={cn(
-              "block [field-sizing:content] max-h-80 w-full resize-none bg-transparent px-4 text-ink placeholder:text-soft focus-visible:outline-none",
+              "block [field-sizing:content] max-h-80 w-full max-w-full min-w-0 resize-none bg-transparent px-4 [overflow-wrap:anywhere] text-ink placeholder:text-soft focus-visible:outline-none",
               expanded ? "min-h-24 pt-3 pb-1 text-lead" : "min-h-12 py-3"
             )}
           />

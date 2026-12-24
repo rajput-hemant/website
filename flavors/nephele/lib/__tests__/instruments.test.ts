@@ -30,9 +30,11 @@ import {
 import {
   burningAt,
   cardOf,
+  fullestBurns,
   monthAtX,
   NARROW,
   readingOf,
+  rowNames,
   WIDE,
   xAt,
 } from "@/flavors/nephele/lib/sunshine";
@@ -238,6 +240,29 @@ describe("the sunshine card", () => {
     expect(on.sort()).toEqual(current.sort());
     expect(readingOf(card.burns, card.now)).toMatch(/^December 2026: /);
     expect(readingOf([], card.now)).toMatch(/no sun/);
+  });
+
+  test("the fullest sets cover every month's burns", () => {
+    const sets = fullestBurns(card);
+    for (let m = card.start; m <= card.now; m++) {
+      const on = burningAt(card.burns, m);
+      expect(sets.some((set) => on.every((b) => set.includes(b)))).toBe(true);
+    }
+    for (const a of sets)
+      for (const b of sets)
+        if (a !== b) expect(a.every((x) => b.includes(x))).toBe(false);
+  });
+
+  test("the narrow card names a work row only where there is room", () => {
+    const entries = card.burns.map((burn) => ({ burn, mark: "Zunta" }));
+    const rows = rowNames(entries, card, NARROW);
+    expect(rows.length).toBeGreaterThan(0);
+    for (const { end, names } of rows) {
+      expect(end).toBeGreaterThan(NARROW.x0);
+      expect(names.every((n) => n.burn.groove === "work")).toBe(true);
+    }
+    const long = card.burns.map((burn) => ({ burn, mark: "x".repeat(99) }));
+    expect(rowNames(long, card, NARROW)).toEqual([]);
   });
 
   test("an empty resume is still one ruled year", () => {
