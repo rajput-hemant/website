@@ -59,33 +59,49 @@ export function TrialFrame({ lenses }: { lenses: TrialLens[] }) {
           <span className="trial-bridge" />
           <span className="trial-rim is-occluded" />
         </div>
-        <div aria-live="polite">
-          <div key={lens.id} className="trial-chart">
-            <p className="micro">
-              <span className="text-ink">{lens.title}</span> · in focus through
-              the +{lens.power}
-            </p>
-            <ol className="mt-5 grid gap-3">
-              {lens.rows.map((row, r) => (
-                <li
-                  key={row.join("|")}
-                  className={cn("trial-row", r === 0 && "is-top")}
-                  style={cssVars({ "--size": `${rowSize(r)}rem` })}
-                >
-                  <span aria-hidden className="trial-row-n micro">
-                    {r + 1}
-                  </span>
-                  <span className="trial-names">
-                    {row.map((name) => (
-                      <span key={name}>{name}</span>
-                    ))}
-                  </span>
-                </li>
-              ))}
-            </ol>
+        <div className="trial-stack">
+          {lenses.map((l) => (
+            <div key={l.id} aria-hidden className="trial-sizer">
+              <Chart lens={l} />
+            </div>
+          ))}
+          <div aria-live="polite">
+            <div key={lens.id} className="trial-chart">
+              <Chart lens={lens} />
+            </div>
           </div>
         </div>
       </div>
     </div>
+  );
+}
+
+/** One lens's chart: its group's skills set top to bottom in falling sizes. */
+function Chart({ lens }: { lens: TrialLens }) {
+  return (
+    <>
+      <p className="micro">
+        <span className="text-ink">{lens.title}</span> · in focus through the +
+        {lens.power}
+      </p>
+      <ol className="mt-5 grid gap-3">
+        {lens.rows.map((row, r) => (
+          <li
+            key={row.join("|")}
+            className={cn("trial-row", r === 0 && "is-top")}
+            style={cssVars({ "--size": `${rowSize(r)}rem` })}
+          >
+            <span aria-hidden className="trial-row-n micro">
+              {r + 1}
+            </span>
+            <span className="trial-names">
+              {row.map((name) => (
+                <span key={name}>{name}</span>
+              ))}
+            </span>
+          </li>
+        ))}
+      </ol>
+    </>
   );
 }

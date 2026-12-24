@@ -82,7 +82,11 @@ export default async function AskPage() {
           aria-labelledby="questions-heading"
           className="mx-auto mt-section max-w-[100rem] px-gutter"
         >
-          <div className="flex flex-wrap items-baseline justify-between gap-4 pb-6">
+          {/* With nothing in the open, the heading and the empty card stay off paper. */}
+          <div
+            data-print={total === 0 ? "hide" : undefined}
+            className="flex flex-wrap items-baseline justify-between gap-4 pb-6"
+          >
             <h2 id="questions-heading" className="text-h2">
               In the <em>open</em>
             </h2>

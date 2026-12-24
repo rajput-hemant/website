@@ -410,3 +410,81 @@
     }
   }
 }
+
+/*
+ * Paper cannot turn a ring or scroll a table: each group's tools are listed
+ * whole, and the lens data wraps to the sheet.
+ */
+@media print {
+  .rings {
+    display: block;
+    background: none;
+  }
+
+  .ring {
+    display: block;
+    border-right: 0;
+    border-bottom: 1px solid var(--color-line);
+    padding-bottom: 0.5rem;
+    break-inside: avoid;
+  }
+
+  .ring-drum {
+    height: auto;
+    overflow: visible;
+    perspective: none;
+    background: none;
+    mask-image: none;
+  }
+
+  .ring-items {
+    position: static;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+    height: auto;
+    padding: 0.5rem 1rem 0;
+    transform: none;
+    transform-style: flat;
+  }
+
+  .ring-item {
+    position: static;
+    display: block;
+    height: auto;
+    padding: 0;
+    overflow: visible;
+    white-space: normal;
+    color: var(--color-ink);
+    transform: none;
+    backface-visibility: visible;
+  }
+
+  .ring-index,
+  .ring-foot,
+  .lens-data-hint {
+    display: none !important;
+  }
+
+  .lens-data {
+    overflow: visible;
+    mask-image: none;
+    animation: none;
+  }
+
+  .lens-data table {
+    min-width: 0;
+    font-size: 9pt;
+  }
+
+  .lens-data :is(th, td) {
+    padding-inline: 0.25rem;
+    white-space: normal;
+  }
+
+  /* A role's head and facts stay whole, and with its notes. */
+  .surface-head {
+    break-inside: avoid;
+    break-after: avoid;
+  }
+}

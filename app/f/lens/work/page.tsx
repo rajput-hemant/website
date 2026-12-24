@@ -148,11 +148,12 @@ export default async function WorkPage() {
             >
               <p
                 aria-hidden
+                data-print="hide"
                 className="text-title leading-none font-extralight text-faint lg:col-span-2"
               >
                 S{pad2(n)}
               </p>
-              <div className="lg:col-span-3">
+              <div className="surface-head lg:col-span-3">
                 <p className="micro">
                   Surface {pad2(n)} ·{" "}
                   {current ? (

@@ -13,7 +13,10 @@ export function Feed({
 }) {
   if (threads.length === 0) {
     return (
-      <div className="sheet rounded-[14px] px-6 py-14 text-center">
+      <div
+        data-print="hide"
+        className="sheet rounded-[14px] px-6 py-14 text-center"
+      >
         <p className="text-h3 font-light">Nothing under the eyepiece yet.</p>
         <p className="mx-auto mt-3 max-w-[42ch] text-soft">
           Ask about something I built, how I work, or anything on your mind. The

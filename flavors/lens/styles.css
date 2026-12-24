@@ -427,8 +427,8 @@
     color: var(--color-soft);
   }
 
-  /* A phone's bench is too small to engrave a whole address legibly. */
-  @container (width < 36rem) {
+  /* A small bench (a phone's, a tablet's) would engrave it under 8px. */
+  @container (width < 36rem) or (height < 28rem) {
     .plate-address {
       display: none;
     }

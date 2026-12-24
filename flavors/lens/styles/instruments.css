@@ -228,13 +228,36 @@
   }
 
   /* The test chart: a white card, the group's skills in falling sizes. */
-  .trial-chart {
+  .trial-chart,
+  .trial-sizer {
     padding: 1.5rem clamp(1rem, 0.5rem + 2vw, 2.5rem) 2rem;
     border-radius: 4px;
     background: #fcfcfb;
     color: #131518;
     color-scheme: light;
     box-shadow: var(--shadow-lift);
+  }
+
+  /*
+   * Every group's chart is laid in the chart's own cell, unseen, so the view
+   * is as tall as the longest and a lens put in never moves the page.
+   */
+  .trial-stack {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .trial-stack > * {
+    grid-area: 1 / 1;
+    min-width: 0;
+  }
+
+  .trial-stack > [aria-live] {
+    display: grid;
+  }
+
+  .trial-sizer {
+    visibility: hidden;
   }
 
   .trial-row {
@@ -476,7 +499,7 @@
   }
 
   .stage-pick:has(:focus-visible) {
-    outline: 1.5px solid var(--color-focus);
+    outline: 2px solid var(--color-focus);
     outline-offset: 2px;
   }
 
@@ -554,7 +577,7 @@
   }
 
   .stage-rack:has(.stage-range:focus-visible) {
-    outline: 1.5px solid var(--color-focus);
+    outline: 2px solid var(--color-focus);
     outline-offset: 3px;
     border-radius: 4px;
   }
@@ -767,7 +790,7 @@
   }
 
   .path-station:has(:focus-visible) {
-    outline: 1.5px solid var(--color-focus);
+    outline: 2px solid var(--color-focus);
     outline-offset: 2px;
   }
 
@@ -853,7 +876,7 @@
   }
 
   .iris:has(.iris-range:focus-visible) .iris-scope {
-    outline: 1.5px solid var(--color-focus);
+    outline: 2px solid var(--color-focus);
     outline-offset: 4px;
   }
 
@@ -1001,10 +1024,5 @@
   .iris-roles > li:not([data-in]),
   .iris-roles > li:not([data-in]) .text-ink {
     color: var(--color-faint);
-  }
-
-  .iris-roles > li:not([data-in]) > :nth-child(2) {
-    text-decoration: line-through;
-    text-decoration-color: var(--color-line-strong);
   }
 }

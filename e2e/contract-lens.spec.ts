@@ -737,7 +737,13 @@ test.describe("lens instruments", () => {
     await expect(page.getByRole("radio").first()).toBeChecked();
     const second = lenses.nth(1);
     const title = (await second.locator("span.block").innerText()).trim();
+    const tall = () =>
+      page
+        .locator(".trial")
+        .evaluate((el) => el.getBoundingClientRect().height);
+    const before = await tall();
     await second.click();
+    expect(await tall()).toBe(before);
     await expect(chart).toContainText(title);
     await expect(page.locator(".trial-cell")).toContainText(/^\+\d+$/);
     // Arrows walk the case as one stop.
