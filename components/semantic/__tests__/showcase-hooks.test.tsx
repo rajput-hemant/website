@@ -459,6 +459,67 @@ describe("usePanZoom", () => {
     expect(tapped).toHaveBeenCalledOnce();
   });
 
+  it("lets a click or tap on a link inside reach the link: no capture on pointerdown", () => {
+    const capture = vi.fn();
+    Object.defineProperty(Element.prototype, "setPointerCapture", {
+      value: capture,
+      configurable: true,
+      writable: true,
+    });
+    const opened = vi.fn();
+    function Linked() {
+      const pz = usePanZoom({
+        bounds: { minX: -100, maxX: 100, minY: -100, maxY: 100 },
+      });
+      return (
+        <div ref={pz.viewportRef} {...pz.viewportProps} role="application">
+          <div ref={pz.contentRef}>
+            <a
+              href="#station"
+              onClick={(event) => {
+                event.preventDefault();
+                opened();
+              }}
+            >
+              Station
+            </a>
+          </div>
+        </div>
+      );
+    }
+    try {
+      render(<Linked />);
+      const link = screen.getByRole("link", { name: "Station" });
+      // A mouse jitters a pixel within a click, a finger a few px within a tap.
+      const taps: { pointerType: string; x: number }[] = [
+        { pointerType: "mouse", x: 11 },
+        { pointerType: "touch", x: 16 },
+      ];
+      for (const { pointerType, x } of taps) {
+        act(() => {
+          link.dispatchEvent(pointer("pointerdown", { x: 10, pointerType }));
+          link.dispatchEvent(pointer("pointermove", { x, pointerType }));
+          link.dispatchEvent(pointer("pointerup", { x, pointerType }));
+        });
+        // Capturing at pointerdown retargets the click to the viewport.
+        expect(capture).not.toHaveBeenCalled();
+        fireEvent.click(link);
+      }
+      expect(opened).toHaveBeenCalledTimes(2);
+      // A real pan captures, once it moves.
+      act(() => {
+        link.dispatchEvent(pointer("pointerdown", { x: 10 }));
+        document.body.dispatchEvent(pointer("pointermove", { x: 40 }));
+      });
+      expect(capture).toHaveBeenCalledOnce();
+      act(() => {
+        document.body.dispatchEvent(pointer("pointerup", { x: 40 }));
+      });
+    } finally {
+      Reflect.deleteProperty(Element.prototype, "setPointerCapture");
+    }
+  });
+
   it("ends a press released off the viewport, or whose release was lost", () => {
     const changed = vi.fn();
     render(<Canvas onChange={changed} />);
