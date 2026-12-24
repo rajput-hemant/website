@@ -716,3 +716,106 @@ test.describe("runout: the cutting room and the inner sleeve", () => {
     }
   });
 });
+
+test.describe("runout: the pigeonholes", () => {
+  test.beforeEach(({ isMobile }, testInfo) => {
+    test.skip(
+      editionFromTestInfo(testInfo) !== "runout",
+      `Run-out only (mobile: ${isMobile})`
+    );
+  });
+
+  test("the pigeonholes open by key, by click, by tap and by a sweep, and never take a scroll", async ({
+    page,
+    isMobile,
+  }) => {
+    await gotoSettled(page, "/ask");
+    const body = page.locator(".rack-body");
+    await expect(body).toHaveAttribute("data-bound", "");
+    const group = page.getByRole("group", { name: "Look in a pigeonhole" });
+    const coupons = group.getByRole("radio", { name: /^Coupons/ });
+    const unread = group.getByRole("radio", { name: /^To be read/ });
+    const awaiting = group.getByRole("radio", { name: /^Awaiting a reply/ });
+    const answered = group.getByRole("radio", { name: /^Answered/ });
+    const note = (key: string) =>
+      page.locator(`.rack-note[data-hole="${key}"]`);
+    await expect(coupons).toBeChecked();
+    await expect(note("coupons")).toBeVisible();
+    await expect(note("answered")).toBeHidden();
+    // Every hole's note is in the page whichever is open.
+    await expect(page.locator(".rack-note")).toHaveCount(4);
+    // A hole's name carries its count: from the data, or "empty".
+    await expect(awaiting).toHaveAccessibleName(
+      /^Awaiting a reply \((empty|\d+ letters?)\)$/
+    );
+    const holes = page.locator(".rack-hole");
+    const cabinet = page.locator(".rack-cabinet");
+    await cabinet.scrollIntoViewIfNeeded();
+    if (!isMobile) {
+      await coupons.focus();
+      await page.keyboard.press("ArrowRight");
+      await expect(unread).toBeChecked();
+      await page.keyboard.press("End");
+      await expect(answered).toBeChecked();
+      await expect(answered).toBeFocused();
+      await page.keyboard.press("Home");
+      await expect(coupons).toBeChecked();
+      // A sweep across the rack opens each hole it passes; released off it, it ends.
+      const a = await holes.nth(0).boundingBox();
+      const d = await holes.nth(3).boundingBox();
+      if (!a || !d) throw new Error("the holes have no box");
+      const y = a.y + a.height * 0.4;
+      await page.mouse.move(a.x + 16, y);
+      await page.mouse.down();
+      await page.mouse.move(d.x + 16, y, { steps: 10 });
+      await expect(body).toHaveAttribute("data-sweeping", "");
+      await expect(answered).toBeChecked();
+      await page.mouse.move(d.x + 16, y + 400, { steps: 2 });
+      await page.mouse.up();
+      await expect(body).not.toHaveAttribute("data-sweeping", "");
+      await holes.nth(2).click();
+      await expect(awaiting).toBeChecked();
+    } else {
+      // A finger moving up the rack scrolls the page and opens nothing.
+      const box = await cabinet.boundingBox();
+      if (!box) throw new Error("the rack has no box");
+      const cdp = await page.context().newCDPSession(page);
+      const x = box.x + box.width / 2;
+      const y = box.y + box.height / 2;
+      const before = await page.evaluate(() => window.scrollY);
+      await cdp.send("Input.dispatchTouchEvent", {
+        type: "touchStart",
+        touchPoints: [{ x, y }],
+      });
+      for (let i = 1; i <= 8; i++) {
+        await cdp.send("Input.dispatchTouchEvent", {
+          type: "touchMove",
+          touchPoints: [{ x, y: y - i * 20 }],
+        });
+      }
+      await cdp.send("Input.dispatchTouchEvent", {
+        type: "touchEnd",
+        touchPoints: [],
+      });
+      await expect
+        .poll(() => page.evaluate(() => window.scrollY))
+        .toBeGreaterThan(before + 40);
+      await expect(coupons).toBeChecked();
+      await cabinet.scrollIntoViewIfNeeded();
+      const c = await holes.nth(2).boundingBox();
+      if (!c) throw new Error("the hole has no box");
+      await page.touchscreen.tap(c.x + c.width / 2, c.y + c.height / 3);
+      await expect(awaiting).toBeChecked();
+    }
+    await expect(note("awaiting")).toBeVisible();
+    await expect(note("awaiting")).toContainText(
+      /No letter is waiting for a reply|Letter \d{3}/
+    );
+    // On paper the rack goes and all four notes print.
+    await page.emulateMedia({ media: "print" });
+    await expect(cabinet).toBeHidden();
+    await expect(note("coupons")).toBeVisible();
+    await expect(note("answered")).toBeVisible();
+    await page.emulateMedia({ media: "screen" });
+  });
+});

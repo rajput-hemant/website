@@ -4,6 +4,7 @@ import { Feed } from "@/flavors/runout/components/ask/feed";
 import { ModerationStrip } from "@/flavors/runout/components/ask/moderation-strip";
 import { Pagination } from "@/flavors/runout/components/ask/pagination";
 import { PendingThreads } from "@/flavors/runout/components/ask/pending";
+import { Pigeonholes } from "@/flavors/runout/components/ask/pigeonholes";
 import { Page } from "@/flavors/runout/components/site/page";
 import { labelName } from "@/flavors/runout/lib/release";
 
@@ -24,8 +25,9 @@ export function generateMetadata(): Promise<Metadata> {
 
 /**
  * Correspondence: the label's mail desk. On the left, the reply coupon you
- * fill in and how letters are handled; on the right, the mailbag, each
- * letter on its own sheet with its answers under it.
+ * fill in; on the right, the pigeonholes letters are sorted into (how
+ * letters work), then the mailbag, each letter on its own sheet with its
+ * answers under it.
  */
 export default async function AskPage() {
   const site = await getSiteIdentity();
@@ -65,33 +67,32 @@ export default async function AskPage() {
               </section>
               <ModerationStrip className="mt-6" />
 
-              <section aria-labelledby="how-heading" className="how-letters">
-                <h2 id="how-heading" className="mono">
-                  How letters work
-                </h2>
-                <ol>
-                  <li>Every letter is read by hand before it appears.</li>
-                  <li>I answer myself, under the same letter.</li>
-                  <li>Once approved, a letter and its replies are public.</li>
-                </ol>
-                <p className="mt-3 mono">
-                  {total} {total === 1 ? "letter" : "letters"} ·{" "}
-                  <a href="/ask/feed.xml" className="text-accent">
-                    RSS feed
-                  </a>
-                </p>
-              </section>
+              <p className="mt-6 mono">
+                {total} {total === 1 ? "letter" : "letters"} ·{" "}
+                <a href="/ask/feed.xml" className="text-accent">
+                  RSS feed
+                </a>
+              </p>
             </div>
 
-            <section aria-labelledby="bag-heading" className="min-w-0">
-              <h2 id="bag-heading" className="mail-bag-head">
-                <span>The mailbag</span>
-                <span className="mono">Latest letters first</span>
-              </h2>
-              <PendingThreads publishedSlugs={items.map((item) => item.slug)} />
-              <Feed threads={items} startNumber={total} />
-              <Pagination page={1} pageCount={pageCount} className="mt-10" />
-            </section>
+            <div className="grid min-w-0 content-start gap-[clamp(2.5rem,2rem+2vw,4rem)]">
+              <Pigeonholes
+                items={items}
+                total={total}
+                label={labelName(site.initials)}
+              />
+              <section aria-labelledby="bag-heading" className="min-w-0">
+                <h2 id="bag-heading" className="mail-bag-head">
+                  <span>The mailbag</span>
+                  <span className="mono">Latest letters first</span>
+                </h2>
+                <PendingThreads
+                  publishedSlugs={items.map((item) => item.slug)}
+                />
+                <Feed threads={items} startNumber={total} />
+                <Pagination page={1} pageCount={pageCount} className="mt-10" />
+              </section>
+            </div>
           </div>
         </div>
       </OwnerProvider>
