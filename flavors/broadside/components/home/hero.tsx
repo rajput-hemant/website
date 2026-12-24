@@ -36,7 +36,7 @@ export function Hero({
   return (
     <section
       aria-labelledby="name"
-      className="relative pt-6 md:grid md:grid-cols-[minmax(0,1fr)_33%] lg:pt-10"
+      className="relative pt-6 md:grid md:grid-cols-[minmax(0,1fr)_33%] lg:grid-cols-[minmax(0,1fr)_44%] lg:pt-10"
     >
       <p className="flex flex-wrap items-center gap-x-5 gap-y-1 meta md:col-span-2">
         <span>Nº 00 / Cover</span>
@@ -66,7 +66,7 @@ export function Hero({
             : []),
         ]}
         style={cssVars({ "--chars": String(chars) })}
-        className="scroll-narrow relative z-20 mt-6 text-[length:min(var(--text-name),calc(var(--span)/(var(--chars)*0.64)))] leading-[0.84] [--span:92vw] md:col-[1/-1] md:row-[2] lg:mt-9"
+        className="scroll-narrow relative z-20 mt-6 text-[length:min(var(--text-name),calc(var(--span)/(var(--chars)*0.64)))] leading-[0.84] [--span:92vw] md:z-0 md:col-[1/-1] md:row-[2] lg:mt-9"
       />
       {/*
        * The run in hand: every plate, squared up and dealt open on arrival,
@@ -80,7 +80,9 @@ export function Hero({
        * drawing inside it (a wider box throws the fan past its foot); its
        * top is the room a lifted plate rises into. The caption (two lines
        * kept, so a long title moves nothing) sits under it. Above the
-       * name's box (z-30), so the fan, not the heading, takes the pointer.
+       * name's box (z-30), so the fan, not the heading, takes the pointer;
+       * from md up the name drops under the scene's canvas too, so the
+       * paper lies over the type where the fan reaches into it.
        */}
       <div
         data-run
@@ -93,7 +95,7 @@ export function Hero({
         <div
           data-run-fan
           aria-describedby="run-keys"
-          className="hero-stack relative mx-auto aspect-[3/2] w-full max-w-[26rem] md:mr-0 md:w-[88%] md:max-w-none"
+          className="hero-stack relative mx-auto aspect-[3/2] w-full max-w-[26rem] md:mr-0 md:w-[88%] md:max-w-none lg:w-full"
         >
           {/* Drawn first; while the fan is on screen the session's canvas
               is lent here and the run is the live stack of paper. */}
