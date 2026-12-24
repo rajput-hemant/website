@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 import { editionContract } from "./support/edition-contract";
 import { editionFromTestInfo, gotoSettled } from "./support/site";
@@ -580,5 +580,205 @@ test.describe("lens showcase", () => {
       "data-plate-id",
       id
     );
+  });
+});
+
+// The spectroscope on Now and the trial frame on the resume.
+test.describe("lens instruments", () => {
+  test.beforeEach(({}, testInfo) => {
+    test.skip(editionFromTestInfo(testInfo) !== "lens", "lens only");
+  });
+
+  /** Frame callbacks asked for over `ms`, once whatever was moving has settled. */
+  const framesAtRest = async (page: Page, ms = 1500) => {
+    await page.waitForTimeout(1200);
+    return page.evaluate(
+      (wait) =>
+        new Promise<number>((resolve) => {
+          let n = 0;
+          const original = window.requestAnimationFrame.bind(window);
+          window.requestAnimationFrame = (cb) => {
+            n++;
+            return original(cb);
+          };
+          setTimeout(() => {
+            window.requestAnimationFrame = original;
+            resolve(n);
+          }, wait);
+        }),
+      ms
+    );
+  };
+
+  test("the spectroscope reads the present, then steps line to line", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/now");
+    const cross = page.getByRole("slider", { name: "Move the crosshair" });
+    const reading = page.locator(".scope-reading");
+    await expect(cross).toHaveAttribute("aria-valuetext", /the present/);
+    await expect(reading).toContainText("The present");
+    // Three lines in the triplet, one for each thing in focus.
+    await expect(page.locator(".scope-line.is-now")).toHaveCount(
+      await page.locator("#focus-heading + ol > li").count()
+    );
+    await cross.focus();
+    await page.keyboard.press("ArrowLeft");
+    await expect(cross).not.toHaveAttribute("aria-valuetext", /the present/);
+    await expect(reading).toContainText("In the log");
+    await page.keyboard.press("Home");
+    const first = await cross.getAttribute("aria-valuetext");
+    await page.keyboard.press("ArrowLeft");
+    await expect(cross).toHaveAttribute("aria-valuetext", first ?? "");
+    await page.keyboard.press("End");
+    await expect(cross).toHaveAttribute("aria-valuetext", /the present/);
+    expect(await framesAtRest(page)).toBe(0);
+  });
+
+  test("a press on the band reads the line under it", async ({ page }) => {
+    await gotoSettled(page, "/now");
+    const band = page.locator(".scope-band");
+    await band.scrollIntoViewIfNeeded();
+    const box = await band.boundingBox();
+    if (!box) throw new Error("no band");
+    await page.mouse.click(box.x + box.width * 0.06, box.y + box.height / 2);
+    await expect(
+      page.getByRole("slider", { name: "Move the crosshair" })
+    ).not.toHaveAttribute("aria-valuetext", /the present/);
+    expect(await page.evaluate(() => getSelection()?.toString() ?? "")).toBe(
+      ""
+    );
+  });
+
+  test("a mouse drags the crosshair, and a release off the page ends the drag", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "Mouse only");
+    await gotoSettled(page, "/now");
+    const cross = page.getByRole("slider", { name: "Move the crosshair" });
+    const band = page.locator(".scope-band");
+    await band.scrollIntoViewIfNeeded();
+    const box = await band.boundingBox();
+    if (!box) throw new Error("no band");
+    const y = box.y + box.height / 2;
+    await page.mouse.move(box.x + box.width * 0.1, y);
+    await page.mouse.down();
+    const first = await cross.inputValue();
+    await page.mouse.move(box.x + box.width * 0.5, y, { steps: 4 });
+    const held = await cross.inputValue();
+    expect(Number(held)).toBeGreaterThan(Number(first));
+    await page.mouse.move(box.x + box.width * 0.5, 1, { steps: 3 });
+    await page.mouse.up();
+    await page.mouse.move(box.x + box.width * 0.9, y, { steps: 4 });
+    await expect(cross).toHaveValue(held);
+  });
+
+  test("a sideways drag of a finger moves the crosshair", async ({
+    page,
+  }, testInfo) => {
+    test.skip(!testInfo.project.name.startsWith("mobile"), "Touch only");
+    await gotoSettled(page, "/now");
+    const cross = page.getByRole("slider", { name: "Move the crosshair" });
+    const band = page.locator(".scope-band");
+    await band.scrollIntoViewIfNeeded();
+    const box = await band.boundingBox();
+    if (!box) throw new Error("no band");
+    const before = await cross.inputValue();
+    const cdp = await page.context().newCDPSession(page);
+    const y = box.y + box.height / 2;
+    const x0 = box.x + box.width * 0.85;
+    const touch = (
+      type: "touchStart" | "touchMove" | "touchEnd",
+      points: { x: number; y: number }[]
+    ) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: points });
+    await touch("touchStart", [{ x: x0, y }]);
+    for (let i = 1; i <= 8; i++)
+      await touch("touchMove", [{ x: x0 - i * 20, y: y + 1 }]);
+    await touch("touchEnd", []);
+    await expect(cross).not.toHaveValue(before);
+  });
+
+  test("a vertical swipe over the band scrolls and leaves the crosshair", async ({
+    page,
+  }, testInfo) => {
+    test.skip(!testInfo.project.name.startsWith("mobile"), "Touch only");
+    await gotoSettled(page, "/now");
+    const cross = page.getByRole("slider", { name: "Move the crosshair" });
+    const band = page.locator(".scope-band");
+    await band.scrollIntoViewIfNeeded();
+    const box = await band.boundingBox();
+    if (!box) throw new Error("no band");
+    const before = await cross.inputValue();
+    const scrolled = await page.evaluate(() => scrollY);
+    const cdp = await page.context().newCDPSession(page);
+    const x = box.x + box.width * 0.3;
+    const y0 = box.y + box.height * 0.8;
+    const touch = (
+      type: "touchStart" | "touchMove" | "touchEnd",
+      points: { x: number; y: number }[]
+    ) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: points });
+    await touch("touchStart", [{ x, y: y0 }]);
+    for (let i = 1; i <= 8; i++)
+      await touch("touchMove", [{ x: x + i, y: y0 - i * 12 }]);
+    await touch("touchEnd", []);
+    await page.waitForTimeout(400);
+    expect(await cross.inputValue()).toBe(before);
+    expect(await page.evaluate(() => scrollY)).toBeGreaterThan(scrolled);
+  });
+
+  test("a trial lens put in the frame brings its group into focus", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/resume");
+    const chart = page.locator(".trial-chart");
+    const lenses = page.locator(".trial-lens");
+    expect(await lenses.count()).toBeGreaterThan(1);
+    await expect(page.getByRole("radio").first()).toBeChecked();
+    const second = lenses.nth(1);
+    const title = (await second.locator("span.block").innerText()).trim();
+    await second.click();
+    await expect(chart).toContainText(title);
+    await expect(page.locator(".trial-cell")).toContainText(/^\+\d+$/);
+    // Arrows walk the case as one stop.
+    await page.getByRole("radio").nth(1).focus();
+    await page.keyboard.press("ArrowDown");
+    await expect(page.getByRole("radio").nth(2)).toBeChecked();
+    expect(await framesAtRest(page)).toBe(0);
+  });
+
+  test("with motion off the chart is sharp at once", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await gotoSettled(page, "/resume");
+    await page.locator(".trial-lens").nth(1).click();
+    const filter = await page
+      .locator(".trial-chart")
+      .evaluate((el) => getComputedStyle(el).filter);
+    expect(filter).toBe("none");
+  });
+
+  test("the resume prints on one page at 8pt or more, without the frame", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "one print check is enough");
+    await gotoSettled(page, "/resume");
+    await page.emulateMedia({ media: "print" });
+    await expect(page.locator(".trial")).toBeHidden();
+    const pdf = await page.pdf({ format: "A4", preferCSSPageSize: true });
+    const pages = pdf.toString("latin1").match(/\/Type\s*\/Page[^s]/g) ?? [];
+    expect(pages).toHaveLength(1);
+    const min = await page.locator(".data-sheet").evaluate((sheet) => {
+      let least = Infinity;
+      const walker = document.createTreeWalker(sheet, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        const el = node.parentElement;
+        if (!el || !node.textContent?.trim()) continue;
+        if (el.getClientRects().length === 0) continue;
+        least = Math.min(least, parseFloat(getComputedStyle(el).fontSize));
+      }
+      return least;
+    });
+    expect(min).toBeGreaterThanOrEqual(10.6);
   });
 });
