@@ -20,12 +20,18 @@ import {
   walkPoint,
   walkSeconds,
   workOf,
+  type Eye,
   type Plan,
   type Station,
   type Vantage,
 } from "@/flavors/enfilade/lib/scene/hall";
 import { currentAngle, onOrbit } from "@/flavors/enfilade/lib/scene/orbit";
-import { currentStop, onStop } from "@/flavors/enfilade/lib/scene/walk";
+import {
+  currentDrag,
+  currentStop,
+  onDrag,
+  onStop,
+} from "@/flavors/enfilade/lib/scene/walk";
 import { useFrame, useThree } from "@react-three/fiber";
 import {
   AdditiveBlending,
@@ -177,7 +183,12 @@ function architecture(bays: number) {
 }
 
 /** How far the oldest work's cast turns toward verdigris. */
-const PATINA = 0.4;
+/**
+ * How far the oldest cast weathers toward verdigris, by day and after
+ * hours: under the night key a face reads paler, so it weathers further to
+ * read as far as the drawn plate's 40 per cent.
+ */
+const PATINA = [0.4, 0.5] satisfies [number, number];
 
 /** The notches in a plinth: size, spacing and how far under its top, in metres. */
 const NOTCH = {
@@ -196,10 +207,14 @@ const NOTCH_FACES: readonly (readonly [number, number])[] = [
 ];
 
 /** One work's pieces, extruded from the same silhouettes the plates draw. */
-function workGeometry(form: Parameters<typeof silhouette>[0], height: number) {
+function workGeometry(
+  form: Parameters<typeof silhouette>[0],
+  height: number,
+  tools: number
+) {
   const h = workHeight(height);
   const pieces: BufferGeometry[] = [];
-  for (const shape of silhouette(form, h)) {
+  for (const shape of silhouette(form, h, tools)) {
     const depth = pieceDepth(form, shape);
     if (shape.kind === "disc") {
       if (shape.hole !== undefined) {
@@ -277,6 +292,8 @@ type Theme = {
   ceiling: Color;
   plinth: Color;
   spot: Color;
+  key: Color;
+  fill: Color;
   /** What age turns a cast toward, and the colour of a plinth's notches. */
   verdigris: Color;
   notch: Color;
@@ -292,6 +309,8 @@ function readTheme(): Theme {
     ceiling: c("--color-scene-ceiling"),
     plinth: c("--color-scene-plinth"),
     spot: c("--color-scene-spot"),
+    key: c("--color-scene-key"),
+    fill: c("--color-scene-fill"),
     verdigris: c("--color-scene-verdigris"),
     notch: c("--color-scene-notch"),
     materials: {
@@ -582,7 +601,7 @@ function createGallery(onDriven: (driven: boolean) => void) {
           );
         }
       }
-      const geometry = workGeometry(work.form, work.height);
+      const geometry = workGeometry(work.form, work.height, work.tools);
       disposables.push(geometry);
       const group = new Group();
       group.position.set(x, ph, z);
@@ -641,7 +660,9 @@ function createGallery(onDriven: (driven: boolean) => void) {
     if (!beams || !pools) return;
     const beamColor = beams.geometry.getAttribute("color");
     const poolColor = pools.geometry.getAttribute("color");
-    const beamScale = theme.dark ? 0.5 : 0.06;
+    // After hours the haze stays thin: it is additive, and any more would
+    // gild every work it falls across and hide what each is cast in.
+    const beamScale = theme.dark ? 0.3 : 0.06;
     const poolScale = theme.dark ? 0.55 : 0.3;
     for (let i = 0; i < glow.length; i++) {
       const g = glow[i]?.value ?? 0;
@@ -679,7 +700,7 @@ function createGallery(onDriven: (driven: boolean) => void) {
     for (const cast of casts) {
       cast.mat.color
         .copy(theme.materials[cast.material])
-        .lerp(theme.verdigris, (cast.patina / 9) * PATINA);
+        .lerp(theme.verdigris, (cast.patina / 9) * PATINA[theme.dark ? 1 : 0]);
     }
     notchMat.color.copy(theme.notch);
     frameLines.color.copy(theme.materials.frame);
@@ -692,16 +713,18 @@ function createGallery(onDriven: (driven: boolean) => void) {
       .multiplyScalar(theme.dark ? 0.28 : 1.06);
     // North light by day is neutral, a touch of the ceiling's own white; the
     // warm tungsten belongs to the spotlights alone.
-    if (theme.dark) hemi.color.copy(theme.spot);
+    // After hours a faint cool spill, so a face turned from the key falls
+    // toward the cast's own colour, not toward more gold.
+    if (theme.dark) hemi.color.copy(theme.fill);
     else hemi.color.copy(theme.ceiling).lerp(WHITE, 0.6);
     hemi.groundColor.copy(theme.floor);
     // The hemisphere's irradiance meets a Lambert albedo over pi, so
     // daylight needs about pi to show the limewash at its own colour.
     // By day a little less than that, and a stronger key below: the north
     // light still shows the limewash, but a white work keeps a shaded side.
-    hemi.intensity = theme.dark ? 0.22 : 2.35;
-    key.color.copy(theme.spot);
-    for (const fill of fills) fill.color.copy(theme.spot);
+    hemi.intensity = theme.dark ? 0.3 : 2.35;
+    key.color.copy(theme.key);
+    for (const fill of fills) fill.color.copy(theme.key);
     shadowMat.opacity = theme.dark ? 0.65 : 0.34;
     glowDirty = true;
     kick();
@@ -717,6 +740,16 @@ function createGallery(onDriven: (driven: boolean) => void) {
   let stationKey = "";
   let route = "";
   let plan: Plan = { focus: 0, works: [] };
+  /** Every stop of the walk as a vantage, in order, for a drag between them. */
+  const stopEyes: Eye[] = [];
+  function buildStops(bays: number) {
+    stopEyes.length = 0;
+    stopEyes.push(eyeAt(vantage({ kind: "entrance" })));
+    for (let n = 1; n <= bays; n++) {
+      stopEyes.push(eyeAt(vantage({ kind: "work", n, side: sideOf(n) })));
+    }
+    stopEyes.push(eyeAt(vantage({ kind: "exit", bays: Math.max(1, bays) })));
+  }
 
   function go(station: Station, instant: boolean) {
     const key = JSON.stringify(station);
@@ -765,6 +798,9 @@ function createGallery(onDriven: (driven: boolean) => void) {
       recolor();
     }
     plan = next;
+    if (stopEyes.length !== plan.works.length + 2) {
+      buildStops(plan.works.length);
+    }
     const routeChanged = state.route !== route;
     route = state.route;
     // The plan lifts the ceiling off and cuts the walls down to a dado, as
@@ -804,6 +840,16 @@ function createGallery(onDriven: (driven: boolean) => void) {
   });
   const offStop = onStop(() => refresh(false));
   const offOrbit = onOrbit(() => kick());
+  // A drag draws a frame per move; letting go walks on from where the hand
+  // left the eye to the stop the walk settles on.
+  const offDrag = onDrag((at) => {
+    if (at !== null) {
+      kick();
+      return;
+    }
+    stationKey = "";
+    refresh(false);
+  });
   const offTheme = watchTheme(recolor);
   refresh(true);
 
@@ -828,6 +874,7 @@ function createGallery(onDriven: (driven: boolean) => void) {
     // progress: standing once it reaches 1.
     let busy = step.value < 1;
     const orbiting = route === "project" && plan.focus > 0;
+    const dragAt = route === "projects" ? currentDrag() : null;
     if (orbiting) {
       // One room: the eye circles the work, eased toward the guide stop or
       // the drag, and leans the work right on a wide stage, left of which
@@ -843,6 +890,13 @@ function createGallery(onDriven: (driven: boolean) => void) {
         aspect > 1.25 ? 0.95 : 0,
         eye
       );
+    } else if (dragAt !== null && stopEyes.length > 1) {
+      // Walked by hand: the eye stands wherever the drag holds it, on the
+      // same rails (and with the same gait) as a walk between two stops.
+      const i = Math.min(stopEyes.length - 2, Math.max(0, Math.floor(dragAt)));
+      const a = stopEyes[i];
+      const b = stopEyes[i + 1];
+      if (a && b) walkPoint(a, b, Math.min(1, Math.max(0, dragAt - i)), eye);
     } else if (busy) walkPoint(from, to, walkEase(step.value), eye);
     else copyEye(eye, to);
 
@@ -907,7 +961,7 @@ function createGallery(onDriven: (driven: boolean) => void) {
     }
     // By day a stronger key against a weaker north light, so the lit work
     // models and the rooms keep some depth instead of washing flat.
-    const strength = theme.dark ? 60 : 24;
+    const strength = theme.dark ? 40 : 24;
     if (lit) {
       key.position.set(lit.x - 0.4, HALL.height - 0.1, lit.z + 0.9);
       spotAt.set(lit.x, HALL.plinth.height + 0.4, lit.z);
@@ -962,6 +1016,7 @@ function createGallery(onDriven: (driven: boolean) => void) {
       offStore();
       offStop();
       offOrbit();
+      offDrag();
       offTheme();
       for (const item of disposables.splice(0)) item.dispose();
       const mats: ThreeMaterial[] = [

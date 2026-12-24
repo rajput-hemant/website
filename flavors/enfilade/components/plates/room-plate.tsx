@@ -31,24 +31,26 @@ const W = HALL.width / 2;
  * How each material takes the light on paper, as the 3D room's materials
  * do: bronze is metal and throws back the warm spot, plaster is matte and
  * pale, basalt drinks the light, the wire frame is edges only. A face's
- * colour is its material, warmed by the spot and dimmed toward the umbra
+ * colour is its material, warmed by the key and dimmed toward the umbra
  * by how far it turns from the light.
  */
 const warmth: Record<Material, number> = {
   bronze: 70,
-  plaster: 38,
+  plaster: 58,
   basalt: 22,
   frame: 0,
 };
 
 function lit(material: Material, light: number, patina = 0) {
-  const keep = Math.round(22 + light * 78);
+  // A face turned right away from the key falls nearly to the umbra, as
+  // the live rooms' turned faces do; a face square to it keeps all its own.
+  const keep = Math.min(100, Math.round(12 + light * 104));
   const warm = Math.round(light * warmth[material]);
   // Age weathers the cast toward verdigris, the oldest work most (as the
   // 3D room's PATINA does).
-  const aged = Math.round((patina / 9) * 40);
+  const aged = Math.round((patina / 9) * 32);
   const cast = `color-mix(in srgb, var(--color-scene-${material}) ${100 - aged}%, var(--color-scene-verdigris))`;
-  return `color-mix(in srgb, color-mix(in srgb, ${cast} ${100 - warm}%, var(--color-scene-spot)) ${keep}%, var(--color-scene-umbra))`;
+  return `color-mix(in srgb, color-mix(in srgb, ${cast} ${100 - warm}%, var(--color-scene-key)) ${keep}%, var(--color-scene-umbra))`;
 }
 
 /** The notches in a plinth, as the 3D room cuts them (metres). */
@@ -637,111 +639,113 @@ function WorkBody({
   const faces: Face[] = [];
   const round: React.ReactNode[] = [];
 
-  silhouette(work.form, workHeight(work.height)).forEach((shape, s) => {
-    if (shape.kind === "disc") {
-      const centre = place(shape.cx, shape.cy, 0);
-      const c = p.toPlate(p.toCamera(centre));
-      if (!c) return;
-      const kc = p.scaleAt(centre);
-      if (shape.hole === undefined) {
+  silhouette(work.form, workHeight(work.height), work.tools).forEach(
+    (shape, s) => {
+      if (shape.kind === "disc") {
+        const centre = place(shape.cx, shape.cy, 0);
+        const c = p.toPlate(p.toCamera(centre));
+        if (!c) return;
+        const kc = p.scaleAt(centre);
+        if (shape.hole === undefined) {
+          round.push(
+            <circle
+              key={`d${s}`}
+              cx={c[0].toFixed(1)}
+              cy={c[1].toFixed(1)}
+              r={(shape.r * kc).toFixed(1)}
+              fill={
+                frame ? "none" : `url(#${id}-${work.material}-${work.patina})`
+              }
+              className={frame ? "stroke-scene-frame" : undefined}
+              strokeWidth={frame ? Math.max(1, kc * 0.025) : undefined}
+            />
+          );
+          return;
+        }
+        // The ring's tube: its centre line in perspective, drawn as a band
+        // in shade with a lit crest along its upper side.
+        const tube = (shape.r - shape.hole) / 2;
+        const radius = shape.r - tube;
+        const line: Vec3[] = Array.from({ length: 28 }, (_, i) => {
+          const a = (i / 28) * Math.PI * 2;
+          return place(
+            shape.cx + Math.cos(a) * radius,
+            shape.cy + Math.sin(a) * radius,
+            0
+          );
+        });
+        const d = p.polygon(line);
+        if (!d) return;
+        const width = 2 * tube * kc;
         round.push(
-          <circle
-            key={`d${s}`}
-            cx={c[0].toFixed(1)}
-            cy={c[1].toFixed(1)}
-            r={(shape.r * kc).toFixed(1)}
-            fill={
-              frame ? "none" : `url(#${id}-${work.material}-${work.patina})`
-            }
-            className={frame ? "stroke-scene-frame" : undefined}
-            strokeWidth={frame ? Math.max(1, kc * 0.025) : undefined}
-          />
+          <g key={`r${s}`} fill="none">
+            <polygon
+              points={d}
+              stroke={frame ? undefined : lit(work.material, 0.18, work.patina)}
+              className={frame ? "stroke-scene-frame" : undefined}
+              strokeWidth={frame ? Math.max(1, kc * 0.025) : width}
+            />
+            {frame ? null : (
+              <polygon
+                points={d}
+                stroke={lit(work.material, 0.9, work.patina)}
+                strokeWidth={width * 0.45}
+                transform={`translate(${(-side * width * 0.12).toFixed(1)} ${(-width * 0.22).toFixed(1)})`}
+              />
+            )}
+          </g>
         );
         return;
       }
-      // The ring's tube: its centre line in perspective, drawn as a band
-      // in shade with a lit crest along its upper side.
-      const tube = (shape.r - shape.hole) / 2;
-      const radius = shape.r - tube;
-      const line: Vec3[] = Array.from({ length: 28 }, (_, i) => {
-        const a = (i / 28) * Math.PI * 2;
-        return place(
-          shape.cx + Math.cos(a) * radius,
-          shape.cy + Math.sin(a) * radius,
-          0
-        );
+      const depth = pieceDepth(work.form, shape);
+      const pts = shape.points;
+      let area = 0;
+      pts.forEach(([x0, y0], i) => {
+        const next = pts[(i + 1) % pts.length];
+        if (next) area += x0 * next[1] - next[0] * y0;
       });
-      const d = p.polygon(line);
-      if (!d) return;
-      const width = 2 * tube * kc;
-      round.push(
-        <g key={`r${s}`} fill="none">
-          <polygon
-            points={d}
-            stroke={frame ? undefined : lit(work.material, 0.18, work.patina)}
-            className={frame ? "stroke-scene-frame" : undefined}
-            strokeWidth={frame ? Math.max(1, kc * 0.025) : width}
-          />
-          {frame ? null : (
-            <polygon
-              points={d}
-              stroke={lit(work.material, 0.9, work.patina)}
-              strokeWidth={width * 0.45}
-              transform={`translate(${(-side * width * 0.12).toFixed(1)} ${(-width * 0.22).toFixed(1)})`}
-            />
-          )}
-        </g>
-      );
-      return;
+      const wind = area >= 0 ? 1 : -1;
+      const front = pts.map(([x, y]) => place(x, y, depth / 2));
+      const back = pts.map(([x, y]) => place(x, y, -depth / 2));
+      const add = (points: Vec3[], normal: Vec3) => {
+        let cx = 0;
+        let cy = 0;
+        let cz = 0;
+        for (const q of points) {
+          cx += q[0];
+          cy += q[1];
+          cz += q[2];
+        }
+        const centre: Vec3 = [
+          cx / points.length,
+          cy / points.length,
+          cz / points.length,
+        ];
+        const view = sub3(camera, centre);
+        // The wire frame shows every edge; a solid only the faces toward the eye.
+        if (!frame && dot3(normal, view) <= 0) return;
+        faces.push({
+          points,
+          light: 0.12 + 0.88 * Math.max(0, dot3(normal, toLight)) ** 0.8,
+          far: Math.hypot(...view),
+        });
+      };
+      add(front, turnNormal(0, 0, 1));
+      add([...back].reverse(), turnNormal(0, 0, -1));
+      pts.forEach(([x0, y0], i) => {
+        const next = pts[(i + 1) % pts.length];
+        const a = front[i];
+        const b = front[(i + 1) % pts.length];
+        const c = back[(i + 1) % pts.length];
+        const e = back[i];
+        if (!next || !a || !b || !c || !e) return;
+        const dx = next[0] - x0;
+        const dy = next[1] - y0;
+        const l = Math.hypot(dx, dy) || 1;
+        add([a, b, c, e], turnNormal((wind * dy) / l, (-wind * dx) / l, 0));
+      });
     }
-    const depth = pieceDepth(work.form, shape);
-    const pts = shape.points;
-    let area = 0;
-    pts.forEach(([x0, y0], i) => {
-      const next = pts[(i + 1) % pts.length];
-      if (next) area += x0 * next[1] - next[0] * y0;
-    });
-    const wind = area >= 0 ? 1 : -1;
-    const front = pts.map(([x, y]) => place(x, y, depth / 2));
-    const back = pts.map(([x, y]) => place(x, y, -depth / 2));
-    const add = (points: Vec3[], normal: Vec3) => {
-      let cx = 0;
-      let cy = 0;
-      let cz = 0;
-      for (const q of points) {
-        cx += q[0];
-        cy += q[1];
-        cz += q[2];
-      }
-      const centre: Vec3 = [
-        cx / points.length,
-        cy / points.length,
-        cz / points.length,
-      ];
-      const view = sub3(camera, centre);
-      // The wire frame shows every edge; a solid only the faces toward the eye.
-      if (!frame && dot3(normal, view) <= 0) return;
-      faces.push({
-        points,
-        light: 0.12 + 0.88 * Math.max(0, dot3(normal, toLight)) ** 0.8,
-        far: Math.hypot(...view),
-      });
-    };
-    add(front, turnNormal(0, 0, 1));
-    add([...back].reverse(), turnNormal(0, 0, -1));
-    pts.forEach(([x0, y0], i) => {
-      const next = pts[(i + 1) % pts.length];
-      const a = front[i];
-      const b = front[(i + 1) % pts.length];
-      const c = back[(i + 1) % pts.length];
-      const e = back[i];
-      if (!next || !a || !b || !c || !e) return;
-      const dx = next[0] - x0;
-      const dy = next[1] - y0;
-      const l = Math.hypot(dx, dy) || 1;
-      add([a, b, c, e], turnNormal((wind * dy) / l, (-wind * dx) / l, 0));
-    });
-  });
+  );
   faces.sort((a, b) => b.far - a.far);
 
   return (

@@ -18,6 +18,7 @@ import {
   roman,
   spanLabel,
   spell,
+  toolMarks,
   yearSpan,
 } from "@/flavors/enfilade/lib/gallery";
 import {
@@ -172,10 +173,10 @@ export default async function ProjectsPage() {
             </p>
             <p data-print="hide" className="mt-5 text-soft">
               From the door every doorway lines up. Scroll to walk the axis one
-              bay at a time
+              bay at a time, or drag the rooms sideways to walk them by hand
               <span className="max-sm:hidden">
-                , or press <kbd className="font-label text-ink">→</kbd> and{" "}
-                <kbd className="font-label text-ink">←</kbd>;{" "}
+                ; <kbd className="font-label text-ink">→</kbd> and{" "}
+                <kbd className="font-label text-ink">←</kbd> step too, and{" "}
                 <kbd className="font-label text-ink">Home</kbd> brings you back
                 to the door
               </span>
@@ -191,8 +192,10 @@ export default async function ProjectsPage() {
             statusLabel={(status) => collections[status].word}
             className="grid"
             classNames={{
-              item: "bay-label panel relative flex w-full scroll-mt-[calc(38svh+4.5rem)] scroll-mb-4 lg:scroll-mt-[42svh] lg:scroll-mb-[7rem] flex-col max-lg:first:mt-[6rem] p-[clamp(1.25rem,0.8rem+1.6vw,2.25rem)] max-lg:mb-[34svh] lg:my-[36svh] lg:w-[27rem] lg:odd:ml-auto",
-              link: "group order-2 block outline-offset-8",
+              // The focus ring goes round the whole label, its stack and
+              // its work lines too, not only the linked title block.
+              item: "bay-label panel relative flex has-[>a:focus-visible]:outline-2 has-[>a:focus-visible]:outline-offset-4 has-[>a:focus-visible]:outline-focus has-[>a:focus-visible]:outline-solid w-full scroll-mt-[calc(38svh+4.5rem)] scroll-mb-4 lg:scroll-mt-[42svh] lg:scroll-mb-[7rem] flex-col max-lg:first:mt-[6rem] p-[clamp(1.25rem,0.8rem+1.6vw,2.25rem)] max-lg:mb-[34svh] lg:my-[36svh] lg:w-[27rem] lg:odd:ml-auto",
+              link: "group order-2 block focus-visible:outline-none",
               name: "block work-title text-[clamp(2.25rem,1.6rem+2.2vw,3.5rem)] leading-[0.98] transition-colors duration-(--duration-ui) fine:group-hover:text-patina",
               tagline:
                 "mt-4 block border-t border-line pt-4 text-[1.0625rem] leading-relaxed",
@@ -226,7 +229,7 @@ export default async function ProjectsPage() {
                         {exhibit.material === "frame"
                           ? "an open frame"
                           : exhibit.material}
-                        , a notch for each tool
+                        , {toolMarks(exhibit)}
                       </p>
                     ) : null}
                     <p className="flex flex-wrap items-center gap-x-5">

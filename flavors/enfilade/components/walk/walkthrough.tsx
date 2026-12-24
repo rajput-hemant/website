@@ -3,8 +3,10 @@
 import * as React from "react";
 import {
   currentStop,
+  landing,
   onStop,
   parseStop,
+  setDrag,
   setStop,
   type WalkStop,
 } from "@/flavors/enfilade/lib/scene/walk";
@@ -31,13 +33,26 @@ const isField = (el: EventTarget | null) =>
     el.closest("input, textarea, select, [role=combobox], [role=dialog]") !==
       null);
 
+/** Where a press may not start a walk: the controls keep their own gestures. */
+const keepsPress = (el: EventTarget | null) =>
+  el instanceof Element &&
+  el.closest(
+    "button, input, textarea, select, label, summary, [contenteditable], [role=slider], [role=dialog]"
+  ) !== null;
+
+/** How far a press travels before it is a drag, in CSS pixels. */
+const SLOP = 10;
+
 /**
  * Drives the walk: whichever station crosses the middle of the screen is
  * where the visitor stands, so the camera (or the drawn plate) goes there.
  * The arrow keys, j and k step from station to station while the walk is
  * on screen, and the two buttons do the same for a pointer or a screen
- * reader. Every station is a real section of the page; this only moves
- * between them.
+ * reader. A sideways drag anywhere on the walk (mouse, pen or touch) walks
+ * the hall by hand: the rooms follow the hand between stops, and on letting
+ * go the throw carries on a moment and settles on the nearest stop, which
+ * the page then scrolls to. Vertical swipes still scroll. Every station is
+ * a real section of the page; this only moves between them.
  */
 export function Walkthrough({
   children,
@@ -60,6 +75,10 @@ export function Walkthrough({
   const motion = useMotionOn();
   const [stop, setLocal] = React.useState<WalkStop>("entrance");
   const [inView, setInView] = React.useState(false);
+  /** Until when the scroll observer stands aside: a drag has just said where to go. */
+  const steering = React.useRef(0);
+  /** Sets the stop from the stations on screen now (the observer's own pick). */
+  const pick = React.useRef<() => void>(() => {});
 
   React.useEffect(() => onStop(setLocal), []);
 
@@ -85,14 +104,20 @@ export function Walkthrough({
             visible.set(entry.target, entry.intersectionRatio);
           else visible.delete(entry.target);
         }
-        // The station nearest the middle band wins; ties go to the later one.
-        let best: HTMLElement | null = null;
-        for (const el of stopsIn(root)) if (visible.has(el)) best = el;
-        const next = stopOf(best);
-        if (next !== null) setStop(next);
+        // A drag has already set the stop it lands on; the stations the
+        // page scrolls past on the way there must not walk the rooms back.
+        if (performance.now() < steering.current) return;
+        pick.current();
       },
       { rootMargin: "-45% 0px -45% 0px" }
     );
+    pick.current = () => {
+      // The station nearest the middle band wins; ties go to the later one.
+      let best: HTMLElement | null = null;
+      for (const el of stopsIn(root)) if (visible.has(el)) best = el;
+      const next = stopOf(best);
+      if (next !== null) setStop(next);
+    };
     for (const el of stopsIn(root)) io.observe(el);
     const presence = new IntersectionObserver((entries) => {
       setInView(entries.some((entry) => entry.isIntersecting));
@@ -106,18 +131,22 @@ export function Walkthrough({
   }, []);
 
   const goTo = React.useCallback(
-    (index: number) => {
+    (index: number, focus = true) => {
       const root = ref.current;
       if (!root) return;
       const stops = stopsIn(root);
       const target = stops[Math.max(0, Math.min(stops.length - 1, index))];
       if (!target) return;
+      // A key or a button walks by the scroll again, even straight after a drag.
+      steering.current = 0;
       target.scrollIntoView({
         behavior: motion ? "smooth" : "auto",
         block: "center",
       });
       // A station section takes focus itself; a catalogue label hands it to
-      // its link, so Enter then opens the entry.
+      // its link, so Enter then opens the entry. A drag by hand leaves focus
+      // where it was: the live region still names the stop.
+      if (!focus) return;
       const focusable = target.hasAttribute("tabindex")
         ? target
         : target.querySelector<HTMLElement>("a[href]");
@@ -135,6 +164,163 @@ export function Walkthrough({
     },
     [goTo]
   );
+
+  // The walk by hand. No frame loop of its own: each move tells the rooms
+  // where the hand stands, and the scene draws only when told.
+  React.useEffect(() => {
+    const root = ref.current;
+    if (!root) return;
+    let id: number | null = null;
+    let touch = false;
+    let engaged = false;
+    let x0 = 0;
+    let y0 = 0;
+    let start = 0;
+    let count = 0;
+    let per = 300;
+    let at = 0;
+    let lastX = 0;
+    let lastT = 0;
+    /** Stops a second, smoothed over the last few moves. */
+    let velocity = 0;
+
+    const release = () => {
+      id = null;
+      engaged = false;
+      delete root.dataset.walkArmed;
+      removeEventListener("pointermove", onMove);
+      removeEventListener("pointerup", onUp);
+      removeEventListener("pointercancel", onCancel);
+    };
+
+    // A mouse or pen drag that began on a label's link must not open it;
+    // a touch drag never arms this (a moved touch fires no click anyway,
+    // and the next tap must work).
+    const swallow = (e: MouseEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+    };
+    const armSwallow = () => {
+      addEventListener("click", swallow, { capture: true, once: true });
+      setTimeout(
+        () => removeEventListener("click", swallow, { capture: true }),
+        0
+      );
+    };
+
+    const land = (throwing: boolean) => {
+      const stops = stopsIn(root);
+      const target = landing(at, throwing ? velocity : 0, stops.length);
+      if (!touch) armSwallow();
+      const next = stopOf(stops[target]);
+      if (next !== null) setStop(next);
+      setDrag(null);
+      goTo(target, false);
+      // Until the scroll there ends, the stations it passes must not walk
+      // the rooms back; then the observer picks up from where it landed.
+      const until = performance.now() + 1600;
+      steering.current = until;
+      const settled = () => {
+        removeEventListener("scrollend", settled);
+        if (steering.current !== until) return;
+        steering.current = 0;
+        pick.current();
+      };
+      addEventListener("scrollend", settled, { once: true });
+      setTimeout(settled, 1600);
+    };
+
+    const onMove = (e: PointerEvent) => {
+      if (e.pointerId !== id) return;
+      // A press let go outside the window: end it where it stands.
+      if (e.buttons === 0) {
+        if (engaged) land(false);
+        release();
+        return;
+      }
+      const dx = e.clientX - x0;
+      const dy = e.clientY - y0;
+      if (!engaged) {
+        if (Math.abs(dy) > SLOP && Math.abs(dy) >= Math.abs(dx)) {
+          // A vertical swipe: the page scrolls, the walk stays out of it.
+          release();
+          return;
+        }
+        if (Math.abs(dx) <= SLOP || Math.abs(dx) < Math.abs(dy) * 1.2) return;
+        const stops = stopsIn(root);
+        count = stops.length;
+        if (count < 2) return;
+        engaged = true;
+        start = Math.max(
+          0,
+          stops.findIndex((el) => stopOf(el) === currentStop())
+        );
+        // A third of the window walks one bay, within reason.
+        per = Math.min(420, Math.max(180, innerWidth * 0.32));
+        // Only the slop is lost to telling a drag from a press.
+        x0 += Math.sign(dx) * SLOP;
+        lastX = e.clientX;
+        lastT = e.timeStamp;
+        velocity = 0;
+        try {
+          root.setPointerCapture(e.pointerId);
+        } catch {
+          // The pointer is already gone; the window listeners still end it.
+        }
+      }
+      e.preventDefault();
+      // Dragging the hall toward you walks on, as a map pans.
+      at = Math.max(0, Math.min(count - 1, start - (e.clientX - x0) / per));
+      const dt = e.timeStamp - lastT;
+      if (dt > 0) {
+        const now = (-(e.clientX - lastX) / per / dt) * 1000;
+        velocity = velocity * 0.5 + now * 0.5;
+        lastX = e.clientX;
+        lastT = e.timeStamp;
+      }
+      setDrag(at);
+      const near = stopOf(stopsIn(root)[Math.round(at)]);
+      if (near !== null) setStop(near);
+    };
+
+    const onUp = (e: PointerEvent) => {
+      if (e.pointerId !== id) return;
+      // A hand that stopped before letting go throws nothing.
+      if (engaged) land(e.timeStamp - lastT < 90);
+      release();
+    };
+
+    const onCancel = (e: PointerEvent) => {
+      if (e.pointerId !== id) return;
+      if (engaged) land(false);
+      release();
+    };
+
+    const onDown = (e: PointerEvent) => {
+      if (id !== null || !e.isPrimary || e.button !== 0) return;
+      if (keepsPress(e.target)) return;
+      id = e.pointerId;
+      touch = e.pointerType === "touch";
+      engaged = false;
+      x0 = e.clientX;
+      y0 = e.clientY;
+      // No text selection may start under a drag.
+      root.dataset.walkArmed = "";
+      addEventListener("pointermove", onMove, { passive: false });
+      addEventListener("pointerup", onUp);
+      addEventListener("pointercancel", onCancel);
+    };
+    const noDrag = (e: DragEvent) => e.preventDefault();
+
+    root.addEventListener("pointerdown", onDown);
+    root.addEventListener("dragstart", noDrag);
+    return () => {
+      root.removeEventListener("pointerdown", onDown);
+      root.removeEventListener("dragstart", noDrag);
+      release();
+      setDrag(null);
+    };
+  }, [goTo]);
 
   React.useEffect(() => {
     if (!inView) return;
@@ -233,7 +419,13 @@ export function Walkthrough({
   );
 
   return (
-    <div ref={ref} className={cn("relative", className)}>
+    <div
+      ref={ref}
+      className={cn(
+        "relative touch-pan-y touch-pinch-zoom data-walk-armed:select-none",
+        className
+      )}
+    >
       {children}
       {docked ? (
         createPortal(bar, docked)

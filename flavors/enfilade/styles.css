@@ -51,6 +51,11 @@
   --color-scene-basalt: light-dark(#3a3936, #4a4844);
   --color-scene-frame: light-dark(#8a6b45, #c49a66);
   --color-scene-spot: light-dark(#fff2dc, #ffcf8f);
+  /* The light a work is modelled in: the spot by day; after hours a warm
+     white, so the gold stays in the haze and the pools and each cast keeps
+     its own colour. The fill is the cool spill that shows a turned face. */
+  --color-scene-key: light-dark(#fff2dc, #fff0dc);
+  --color-scene-fill: light-dark(#ffffff, #7f93a8);
   --color-scene-shadow: light-dark(rgb(40 34 26 / 0.26), rgb(0 0 0 / 0.6));
   /* What age weathers a cast toward, and the notches cut in a plinth. */
   --color-scene-verdigris: light-dark(#5e8f7a, #4f8d74);
@@ -61,34 +66,41 @@
 }
 
 /*
- * The drawn rooms after hours, lit as the 3D rooms are: a near-black hall
- * where the only light is the warm spot, so every lit face takes its gold
- * and every face turned away falls toward black. Daylight is unchanged.
- * Scoped to the plates, so the live scene keeps reading the base tokens.
+ * The drawn rooms after hours, lit as the 3D rooms are: a near-black hall,
+ * the gold kept to the beams and the pools, each work in its own cast under
+ * the warm white key, and a face turned away falling toward the cool spill.
+ * The works, plinths and key are the live scene's own tokens, so the still
+ * plate and the room it stands in for share one palette. Daylight is
+ * unchanged. Scoped to the plates; the live scene reads the base tokens.
  */
 .room-plate {
-  --color-scene-wall: light-dark(#e6e2da, #0f0d0a);
-  --color-scene-wall-shade: light-dark(#d6d1c7, #080706);
-  --color-scene-floor: light-dark(#cbc5bb, #120f0b);
-  --color-scene-ceiling: light-dark(#f0ede7, #0a0908);
-  --color-scene-plinth: light-dark(#f7f5f1, #b88b52);
-  --color-scene-plaster: light-dark(#f3efe7, #e3b878);
-  --color-scene-bronze: light-dark(#4f6e60, #cf9746);
-  --color-scene-basalt: light-dark(#3a3936, #5f4a32);
-  --color-scene-frame: light-dark(#8a6b45, #e3ad5e);
+  /* By day the walls as the live north light leaves them: limewash a
+     shade down from the page, the ceiling in its own shadow. */
+  --color-scene-wall: light-dark(#b9b2a6, #0a0907);
+  --color-scene-wall-shade: light-dark(#aaa397, #050404);
+  --color-scene-floor: light-dark(#cdc7bd, #0c0a07);
+  --color-scene-ceiling: light-dark(#a9a194, #070605);
   --color-scene-spot: light-dark(#fff2dc, #ffc078);
-  --color-scene-umbra: light-dark(#8f877b, #050403);
+  /* A plinth's lit face, as the live key leaves it: limewash a little
+     down from white by day, warm under the night key. */
+  --color-scene-plinth: light-dark(#e6dfd2, #a8977c);
+  /* Paper has no tone mapping to warm a bright face as the live renderer
+     does, so the plates warm their lit faces toward a slightly yellower key. */
+  --color-scene-key: light-dark(#fff0d2, #ffe8c0);
+  /* A face turned from the key: the cool spill the live rooms leave it. */
+  --color-scene-umbra: light-dark(#8f877b, #07090c);
   --color-scene-notch: light-dark(#4a463f, #2a1d10);
   --color-scene-vignette: light-dark(rgb(64 54 42 / 0.2), rgb(0 0 0 / 0.8));
   /* After hours, the doorways' reveals and the foot of each wall. */
   --color-scene-reveal: light-dark(transparent, rgb(255 192 120 / 0.2));
   /* The beams' haze at its brightest: after hours the live rooms keep it
-     to a thin cone, so the plates do too. */
-  --plate-beam: 0.5;
+     to a thin cone, so the plates do too; by day the north light all but
+     drowns them. */
+  --plate-beam: 0.3;
 }
 
 :where([data-theme="dark"]) .room-plate {
-  --plate-beam: 0.26;
+  --plate-beam: 0.12;
 }
 
 @theme {

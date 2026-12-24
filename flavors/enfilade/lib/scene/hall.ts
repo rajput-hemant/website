@@ -143,10 +143,12 @@ export function vantage(station: Station): Vantage {
       // the foyer is: the first work stands whole and lit left of centre,
       // clear of the intro in the left third, and the line of doorways
       // recedes on the right with the second work whole in the first
-      // reveal, not sliced by its jamb.
+      // reveal, not sliced by its jamb. The eye stands a little low and
+      // tips down a touch, so the first plinth's foot sits clear of the
+      // walk's controls along the bottom of the window.
       return {
-        position: [0.55, EYE, HALL.bay / 2 + 1.1],
-        target: [-14, 1.3, -40],
+        position: [0.55, 1.32, HALL.bay / 2 + 1.1],
+        target: [-14, 0.1, -40],
         fov: 36,
       };
     case "foyer":

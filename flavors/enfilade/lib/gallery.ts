@@ -271,6 +271,12 @@ export function workName(exhibit: Pick<Exhibit, "form" | "material">): string {
     : `${articled(exhibit.form)} in ${exhibit.material}`;
 }
 
+/** The card's count line: what a visitor can count on the work, per tool. */
+export const toolMarks = (exhibit: Pick<Exhibit, "form">) =>
+  exhibit.form === "stack"
+    ? "a block and a notch for each tool"
+    : "a notch for each tool";
+
 /** "a colonnade, for an API": the form and what it stands for. */
 export const formReason = (exhibit: Pick<Exhibit, "form" | "kind">) =>
   `${articled(exhibit.form)}, for ${articled(exhibit.kind)}`;
@@ -309,7 +315,7 @@ export function workEncoding(
               : tools === least
                 ? `, ${rank(sharing(least), "fewest")} in the hang`
                 : `, against ${spell(least)} to ${spell(most)} across the hang`
-        }, one notch each on the plinth`;
+        }, ${exhibit.form === "stack" ? "one block and one notch on the plinth each" : "one notch each on the plinth"}`;
   const span = yearSpan(all.map((e) => e.project));
   const dated = (year: number) =>
     all.filter((e) => e.project.year === year).length;

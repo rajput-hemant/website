@@ -43,7 +43,7 @@ export function WorkFigure({
   const s = 100;
   const ground = 300;
   const top = ground - 100;
-  const pieces = silhouette(form, h);
+  const pieces = silhouette(form, h, tools);
   return (
     <svg
       aria-hidden

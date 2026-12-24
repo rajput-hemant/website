@@ -20,8 +20,16 @@ export function workHeight(height: number) {
   return 0.45 + height * 0.11;
 }
 
-/** The silhouettes the plates draw, one or more pieces a form. */
-export function silhouette(form: Form, h: number): Shape[] {
+/** How many blocks a stack is cut into: one per tool, at least two. */
+export const stackBlocks = (tools: number) =>
+  Math.max(2, Math.min(9, Math.round(tools)));
+
+/**
+ * The silhouettes the plates draw, one or more pieces a form. A stack is
+ * cut into one block per tool (`tools`), so its blocks and its plinth's
+ * notches count the same.
+ */
+export function silhouette(form: Form, h: number, tools = 4): Shape[] {
   const rect = (x0: number, y0: number, x1: number, y1: number): Shape => ({
     kind: "poly",
     points: [
@@ -37,14 +45,18 @@ export function silhouette(form: Form, h: number): Shape[] {
     case "ring":
       return [{ kind: "disc", cx: 0, cy: h / 2, r: h / 2, hole: h * 0.3 }];
     case "stack": {
-      const n = 4;
+      const n = stackBlocks(tools);
       const step = h / n;
+      // Each block steps in from the one below, the whole cairn tapering
+      // by the same amount however many blocks it has.
+      const taper = 0.15 / (n - 1);
+      const gap = Math.min(0.015, step * 0.1);
       return Array.from({ length: n }, (_, i) =>
         rect(
-          -0.3 + i * 0.05,
+          -0.3 + i * taper,
           i * step,
-          0.3 - i * 0.05 - (i % 2) * 0.06,
-          (i + 1) * step - 0.015
+          0.3 - i * taper - (i % 2) * 0.06,
+          (i + 1) * step - gap
         )
       );
     }

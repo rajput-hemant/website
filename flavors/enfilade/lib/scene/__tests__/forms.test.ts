@@ -2,6 +2,7 @@ import { FORMS } from "@/flavors/enfilade/lib/gallery";
 import {
   pieceDepth,
   silhouette,
+  stackBlocks,
   workHeight,
 } from "@/flavors/enfilade/lib/scene/forms";
 import { HALL, plinthAt, vantage } from "@/flavors/enfilade/lib/scene/hall";
@@ -50,5 +51,19 @@ describe("enfilade works in the round", () => {
     const jamb = at([HALL.door.width / 2, 1.5, -HALL.bay / 2]);
     expect(at([two.x + half, 1, two.z - half])).toBeLessThan(jamb);
     expect(jamb).toBeLessThan(1);
+  });
+
+  it("cuts a stack into one block per tool, as many as the plinth's notches", () => {
+    for (const tools of [2, 5, 8, 9]) {
+      const blocks = silhouette("stack", workHeight(6), tools);
+      expect(blocks).toHaveLength(tools);
+      for (const block of blocks) {
+        if (block.kind !== "poly") continue;
+        const xs = block.points.map(([x]) => x);
+        expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThan(0.1);
+      }
+    }
+    expect(stackBlocks(1)).toBe(2);
+    expect(stackBlocks(14)).toBe(9);
   });
 });

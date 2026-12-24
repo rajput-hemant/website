@@ -95,6 +95,68 @@ test.describe("enfilade showcase", () => {
     await expect(here).toContainText("The door");
   });
 
+  test("a sideways drag walks the hall by hand and settles on the nearest stop", async ({
+    page,
+    hasTouch,
+  }) => {
+    await gotoSettled(page, "/projects");
+    const walk = page.getByRole("navigation", {
+      name: "Walk through the rooms",
+    });
+    const here = walk.locator("[aria-live='polite']");
+    await expect(here).toContainText("The door");
+    // A press dragged along the axis, as the browser reports it: a little
+    // over one bay to the left, held still, then let go (no throw).
+    const drag = (dx: number, dy: number, type: string) =>
+      page.locator("#entrance").evaluate(
+        (el, at) => {
+          const box = el.getBoundingClientRect();
+          const x0 = box.left + box.width * 0.7;
+          const y0 = Math.min(box.bottom - 40, innerHeight * 0.6);
+          const per = Math.min(420, Math.max(180, innerWidth * 0.32));
+          const fire = (kind: string, x: number, y: number, buttons: number) =>
+            el.dispatchEvent(
+              new PointerEvent(kind, {
+                bubbles: true,
+                pointerId: 7,
+                pointerType: at.type,
+                isPrimary: true,
+                button: 0,
+                buttons,
+                clientX: x,
+                clientY: y,
+              })
+            );
+          const dx = at.dx * per;
+          fire("pointerdown", x0, y0, 1);
+          for (let i = 1; i <= 12; i++) {
+            fire("pointermove", x0 + (dx * i) / 12, y0 + (at.dy * i) / 12, 1);
+          }
+          return new Promise<void>((done) =>
+            setTimeout(() => {
+              fire("pointerup", x0 + dx, y0 + at.dy, 0);
+              done();
+            }, 200)
+          );
+        },
+        { dx, dy, type }
+      );
+    const type = hasTouch ? "touch" : "mouse";
+    // Mostly up and down: a scroll, not a walk.
+    await drag(-0.1, 160, type);
+    await page.waitForTimeout(300);
+    await expect(here).toContainText("The door");
+    // Sideways, a little over a bay: it settles on the first work.
+    await drag(-1.35, 6, type);
+    await expect(here).toContainText("No. 01");
+    // The keys still step on from there.
+    if (!hasTouch) {
+      await page.keyboard.press("ArrowRight");
+      await expect(here).toContainText("No. 02");
+    }
+    await expect(page).toHaveURL(/\/projects$/);
+  });
+
   test("a catalogue entry is one room with numbered guide stops", async ({
     page,
   }) => {
