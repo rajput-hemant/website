@@ -594,6 +594,59 @@ test.describe("kiln: the spy hole and the glaze chart", () => {
     await expect(heat).not.toHaveValue(before);
   });
 
+  test("a mouse drags the heat, and a release off the page ends the drag", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "Mouse only");
+    await gotoSettled(page, "/now");
+    const heat = page.getByRole("slider", { name: "Raise the heat" });
+    await heat.scrollIntoViewIfNeeded();
+    const box = await heat.boundingBox();
+    if (!box) throw new Error("no slider");
+    const y = box.y + box.height / 2;
+    await page.mouse.move(box.x + 12, y);
+    await page.mouse.down();
+    await expect(heat).toHaveValue(String(await heat.getAttribute("min")));
+    await page.mouse.move(box.x + box.width / 2, y, { steps: 4 });
+    const held = await heat.inputValue();
+    expect(Number(held)).toBeGreaterThan(
+      Number(await heat.getAttribute("min"))
+    );
+    // Let go above the window, then come back over the range: nothing follows.
+    await page.mouse.move(box.x + box.width / 2, 1, { steps: 3 });
+    await page.mouse.up();
+    await page.mouse.move(box.x + box.width - 12, y, { steps: 4 });
+    await expect(heat).toHaveValue(held);
+    expect(await page.evaluate(() => getSelection()?.toString() ?? "")).toBe(
+      ""
+    );
+  });
+
+  test("a sideways drag of a finger moves the heat", async ({
+    page,
+  }, testInfo) => {
+    test.skip(!testInfo.project.name.startsWith("mobile"), "Touch only");
+    await gotoSettled(page, "/now");
+    const heat = page.getByRole("slider", { name: "Raise the heat" });
+    await heat.scrollIntoViewIfNeeded();
+    const box = await heat.boundingBox();
+    if (!box) throw new Error("no slider");
+    const before = await heat.inputValue();
+    const cdp = await page.context().newCDPSession(page);
+    const y = box.y + box.height / 2;
+    const x0 = box.x + box.width * 0.8;
+    const touch = (
+      type: "touchStart" | "touchMove" | "touchEnd",
+      points: { x: number; y: number }[]
+    ) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: points });
+    await touch("touchStart", [{ x: x0, y }]);
+    for (let i = 1; i <= 8; i++)
+      await touch("touchMove", [{ x: x0 - i * 20, y: y + 1 }]);
+    await touch("touchEnd", []);
+    await expect(heat).not.toHaveValue(before);
+  });
+
   test("a glaze chip marks the sheet where it is named and lists its pieces", async ({
     page,
   }) => {

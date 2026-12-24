@@ -1419,13 +1419,21 @@
   }
 
   /* The pyrometer's scale: dull red to white heat, filled to the reading. */
+  /* The host takes the pointer (useScrub); the range keeps keys and focus. */
+  .heat-host {
+    cursor: ew-resize;
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
   .heat-range {
+    display: block;
     appearance: none;
     width: 100%;
     height: 2.75rem;
     background: transparent;
-    cursor: ew-resize;
-    touch-action: pan-y;
+    pointer-events: none;
   }
 
   .heat-range::-webkit-slider-runnable-track {

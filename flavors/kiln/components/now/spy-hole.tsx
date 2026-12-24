@@ -14,6 +14,8 @@ import { cn, cssVars } from "@/flavors/kiln/lib/utils";
 
 import { hrefProps } from "@/lib/safe-href";
 
+import { useScrub } from "./use-scrub";
+
 const SIZE = 320;
 const PAD_Y = 236;
 
@@ -36,7 +38,8 @@ function layout(n: number) {
  * cones, seen as dark shapes against the glow. Raising the heat walks the
  * diary month by month; each year's cone leans as its entries are written
  * and goes down once its year is out. A native range carries the heat (so
- * keys, touch and a screen reader work as they do on any slider), the
+ * keys and a screen reader work as on any slider; a pointer goes through
+ * `useScrub`, so a finger's upright swipe scrolls the page), the
  * years under the hole fire straight to a year's end, and Page Up and Page
  * Down step a year. Nothing runs at rest: the cones bend by CSS transition
  * when motion is on and stand at once when it is off.
@@ -51,6 +54,12 @@ export function SpyHole({ spy }: { spy: SpyHoleData }) {
   const spots = layout(spy.cones.length);
   const latestYear = latest ? Math.floor(latest.month / 12) : null;
   const reading = `${monthLabel(heat)}: ${written.length} of ${spy.entries.length} entries written, ${down} of ${spy.cones.length} cones down`;
+
+  // The thumb is 1.25rem wide: the travel starts and ends half of it in.
+  const scrub = useScrub(
+    (t) => setHeat(spy.from + Math.round(t * (spy.to - spy.from))),
+    10
+  );
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key !== "PageUp" && e.key !== "PageDown") return;
@@ -186,21 +195,22 @@ export function SpyHole({ spy }: { spy: SpyHoleData }) {
         >
           Raise the heat
         </label>
-        <input
-          id={`${id}-heat`}
-          data-print="hide"
-          type="range"
-          min={spy.from}
-          max={spy.to}
-          step={1}
-          value={heat}
-          onChange={(e) => setHeat(Number(e.currentTarget.value))}
-          onKeyDown={onKeyDown}
-          aria-valuetext={reading}
-          aria-describedby={`${id}-keys`}
-          className="heat-range"
-          style={cssVars({ "--heat": `${share * 100}%` })}
-        />
+        <div data-print="hide" className="heat-host" {...scrub}>
+          <input
+            id={`${id}-heat`}
+            type="range"
+            min={spy.from}
+            max={spy.to}
+            step={1}
+            value={heat}
+            onChange={(e) => setHeat(Number(e.currentTarget.value))}
+            onKeyDown={onKeyDown}
+            aria-valuetext={reading}
+            aria-describedby={`${id}-keys`}
+            className="heat-range"
+            style={cssVars({ "--heat": `${share * 100}%` })}
+          />
+        </div>
         <p id={`${id}-keys`} className="sr-only">
           Page Up and Page Down step a year.
         </p>
