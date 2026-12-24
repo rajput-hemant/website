@@ -1,13 +1,15 @@
-import type { Voice } from "@/lib/sound";
+import { isSoundOn, playVoice, type Voice } from "@/lib/sound";
 
 /**
- * The workshop's six sounds, synthesized by the shared engine (no
+ * The workshop's seven sounds, synthesized by the shared engine (no
  * recordings): a knock on the bench, a pair of tongs set down, the
- * transformer's switch thrown, a page of the order book turned.
+ * transformer's switch thrown, a page of the order book turned, a tube
+ * striking.
  * Soft and short, the way a quiet station sounds. Gains stay at or under
  * 0.12.
  */
-export type VoiceName = "tap" | "pluck" | "lamp" | "draught" | "chime" | "hang";
+export type VoiceName =
+  "tap" | "pluck" | "lamp" | "draught" | "chime" | "hang" | "strike";
 
 export const voices: Record<VoiceName, Voice> = {
   /* Links: a knuckle on the bench, a dull little knock. */
@@ -92,6 +94,49 @@ export const voices: Record<VoiceName, Voice> = {
       },
     ],
   },
+  /* A tube striking: the transformer's hum, and a tick at each stutter of
+     the stylesheet's `bn-strike` (7%, 20% and 36% of 700ms). */
+  strike: {
+    gain: 0.05,
+    layers: [
+      {
+        kind: "osc",
+        type: "sawtooth",
+        freq: [100, 100],
+        filter: { type: "lowpass", freq: [420, 420] },
+        attack: 0.06,
+        decay: 0.55,
+        gain: 1,
+      },
+      {
+        kind: "noise",
+        freq: [1, 1],
+        filter: { type: "highpass", freq: [3800, 3800], Q: 0.7 },
+        attack: 0.0005,
+        decay: 0.008,
+        delay: 0.05,
+        gain: 0.8,
+      },
+      {
+        kind: "noise",
+        freq: [1, 1],
+        filter: { type: "highpass", freq: [3800, 3800], Q: 0.7 },
+        attack: 0.0005,
+        decay: 0.008,
+        delay: 0.14,
+        gain: 0.55,
+      },
+      {
+        kind: "noise",
+        freq: [1, 1],
+        filter: { type: "highpass", freq: [3800, 3800], Q: 0.7 },
+        attack: 0.0005,
+        decay: 0.008,
+        delay: 0.25,
+        gain: 1,
+      },
+    ],
+  },
   /* Confirmations (copied): a small hand bell, a ring then its echo. */
   chime: {
     gain: 0.08,
@@ -159,3 +204,8 @@ export function voiceFor(el: Element): Voice | null {
 
 /** A disclosure opening or closing: a page turned. */
 export const onToggle = (): Voice => voices.draught;
+
+/** The strike outside a click (a stick pulled from the rack): only with sound on. */
+export function playStrike() {
+  if (isSoundOn()) playVoice(voices.strike);
+}

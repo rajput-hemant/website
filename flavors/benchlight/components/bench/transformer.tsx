@@ -38,7 +38,7 @@ export function Transformer() {
       type="button"
       aria-pressed={on}
       aria-describedby="reading-note"
-      data-voice="lamp"
+      data-voice={on ? "lamp" : "strike"}
       onClick={() => {
         // Only a throw by hand turns the page with motion; the first paint never does.
         const reading = ref.current?.closest<HTMLElement>(".bn-reading");

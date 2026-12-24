@@ -39,7 +39,7 @@ export function PullChain({ className }: { className?: string }) {
       ref={ref}
       type="button"
       aria-pressed={on}
-      data-voice="lamp"
+      data-voice={on ? "lamp" : "strike"}
       className={cn("bn-chain", className)}
       onClick={(e) => {
         // A mouse or pen drag already threw it (or was let go short): the

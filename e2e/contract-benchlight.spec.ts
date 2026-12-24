@@ -669,6 +669,12 @@ test.describe("Benchlight: the rack and the test panel", () => {
     // Each stick's count is the signs its tag names and the colours it lights.
     const sticks = rack.getByRole("radio");
     const total = await sticks.count();
+    // No choice moves the rack: under 64rem the tag above it keeps its height.
+    const rackTop = () =>
+      rack
+        .locator(".bn-stock")
+        .evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
+    const top = await rackTop();
     for (const i of [0, Math.floor(total / 2), total - 1]) {
       const stick = sticks.nth(i);
       await stick.check({ force: true });
@@ -683,7 +689,15 @@ test.describe("Benchlight: the rack and the test panel", () => {
       await expect(
         label.locator(".bn-stick-gas:not(.bn-stick-bare)")
       ).toHaveCount(n);
+      expect(await rackTop()).toBe(top);
     }
+    // And the tag's one row of signs never widens the rack past the page.
+    const right = await rack
+      .locator(".bn-stock")
+      .evaluate((el) => el.getBoundingClientRect().right);
+    expect(right).toBeLessThanOrEqual(
+      await page.evaluate(() => document.documentElement.clientWidth)
+    );
 
     // Arrows move between sticks, as radios do.
     await sticks.nth(0).check({ force: true });

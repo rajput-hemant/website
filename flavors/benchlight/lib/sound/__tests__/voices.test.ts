@@ -11,18 +11,22 @@ const el = (html: string) => {
 };
 
 describe("benchlight voices", () => {
-  it("has six quiet voices and no stamp or pencil", () => {
+  it("has seven quiet voices and no stamp or pencil", () => {
     expect(Object.keys(voices).sort()).toEqual([
       "chime",
       "draught",
       "hang",
       "lamp",
       "pluck",
+      "strike",
       "tap",
     ]);
-    for (const voice of Object.values(voices)) {
+    for (const [name, voice] of Object.entries(voices)) {
       expect(voice.gain).toBeLessThanOrEqual(0.12);
-      expect(voice.layers.length).toBeLessThanOrEqual(2);
+      // The strike is a hum and three ticks: the engine's four sources.
+      expect(voice.layers.length).toBeLessThanOrEqual(
+        name === "strike" ? 4 : 2
+      );
     }
   });
 

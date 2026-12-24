@@ -11,6 +11,7 @@ import {
 } from "@/flavors/benchlight/lib/panel";
 import { cn, cssVars } from "@/flavors/benchlight/lib/utils";
 
+import { ASK_PAGE_SIZE } from "@/lib/ask/pages/pagination";
 import { bodyMax, bodyMin } from "@/components/semantic/ask/use-composer";
 
 const zero = () => 0;
@@ -163,7 +164,7 @@ export function TestPanel({
           reading={letters > 0 ? answered / letters : 0}
           lamp={spikeLamp(answered, letters)}
           test={test}
-          scale={["0", letters > 0 ? String(letters) : "0"]}
+          scale={["0", String(letters > 0 ? letters : ASK_PAGE_SIZE)]}
         />
       </div>
       <dl className="bn-panel-read">
@@ -187,6 +188,7 @@ export function TestPanel({
       </dl>
       <button
         type="button"
+        data-voice="strike"
         onClick={() => setTest((n) => n + 1)}
         className="bn-panel-test press"
       >

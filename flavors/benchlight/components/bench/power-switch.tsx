@@ -67,7 +67,7 @@ export function PowerSwitch({ className }: { className?: string }) {
     <button
       type="button"
       aria-pressed={lit}
-      data-voice="lamp"
+      data-voice={lit ? "lamp" : "strike"}
       onClick={throwSwitch}
       className={cn(
         "bn-switch press inline-flex min-h-11 items-center gap-2.5 font-sans text-sm text-ink",

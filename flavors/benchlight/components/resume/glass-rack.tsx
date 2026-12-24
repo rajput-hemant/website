@@ -8,7 +8,11 @@ import {
   stockLine,
   type Rack,
 } from "@/flavors/benchlight/lib/rack";
+import { playStrike } from "@/flavors/benchlight/lib/sound/voices";
 import { cssVars } from "@/flavors/benchlight/lib/utils";
+
+/** The light of a stick no sign has used. */
+const BARE = "#9b968d";
 
 /**
  * The glass rack: a stick of stock per skill, racked by group, each as long
@@ -67,7 +71,10 @@ export function GlassRack({ rack, total }: { rack: Rack; total: number }) {
                             name={name}
                             value={s.id}
                             checked={on}
-                            onChange={() => setPulled(s.id)}
+                            onChange={() => {
+                              setPulled(s.id);
+                              playStrike();
+                            }}
                             className="sr-only"
                           />
                           <span className="bn-stick-name">
@@ -81,6 +88,7 @@ export function GlassRack({ rack, total }: { rack: Rack; total: number }) {
                                 "--bn-len": String(
                                   stickLength(s.signs.length, rack.most)
                                 ),
+                                "--bn-halo": s.signs[0]?.colour ?? BARE,
                               })}
                             >
                               {s.signs.length > 0 ? (
@@ -115,29 +123,28 @@ export function GlassRack({ rack, total }: { rack: Rack; total: number }) {
           <p className="bn-rack-tag-line">
             {stick.group}. {stockLine(stick, total)}.
           </p>
-          {stick.signs.length > 0 ? (
-            <ul className="mt-3 grid gap-1">
-              {stick.signs.map((sign) => (
-                <li key={sign.slug}>
-                  <Link
-                    href={`/projects/${encodeURIComponent(sign.slug)}`}
-                    className="bn-rack-sign"
-                  >
-                    <span
-                      aria-hidden
-                      className="bn-rack-dot"
-                      style={cssVars({ "--bn-gas": sign.colour })}
-                    />
-                    <span className="bn-rack-sign-no">{sign.no}</span>
-                    <span>
-                      {sign.name}
-                      <span className="bn-rack-sign-light">, {sign.light}</span>
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          ) : null}
+          {/* Always there, so a phone's tag keeps one height over the rack. */}
+          <ul className="mt-3">
+            {stick.signs.map((sign) => (
+              <li key={sign.slug}>
+                <Link
+                  href={`/projects/${encodeURIComponent(sign.slug)}`}
+                  className="bn-rack-sign"
+                >
+                  <span
+                    aria-hidden
+                    className="bn-rack-dot"
+                    style={cssVars({ "--bn-gas": sign.colour })}
+                  />
+                  <span className="bn-rack-sign-no">{sign.no}</span>
+                  <span>
+                    {sign.name}
+                    <span className="bn-rack-sign-light">, {sign.light}</span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
         </div>
       </div>
     </section>
