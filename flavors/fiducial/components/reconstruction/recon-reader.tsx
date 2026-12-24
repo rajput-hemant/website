@@ -22,6 +22,7 @@ import { cn } from "@/flavors/fiducial/lib/utils";
 
 import { useDragValue } from "@/components/semantic/showcase/use-drag-value";
 import { useSectionProgress } from "@/components/semantic/showcase/use-section-progress";
+import { SharedTransition } from "@/components/semantic/showcase/view-transition";
 import {
   useMediaQuery,
   usePrefersReducedMotion,
@@ -75,6 +76,7 @@ export function ReconReader({
   board,
   readoutOf,
   route,
+  carry,
   children,
 }: {
   sections: readonly ReaderSection[];
@@ -86,6 +88,11 @@ export function ReconReader({
   /** Track label to readout id, for the live scene to light. */
   readoutOf: Readonly<Record<string, string>>;
   route: string;
+  /**
+   * The transition name the event's tracks carry from Home's plate: the
+   * picture is where they land.
+   */
+  carry: string;
   /** The middle camera's picture: the poster, drawn live without WebGL. */
   children: React.ReactNode;
 }) {
@@ -307,31 +314,33 @@ export function ReconReader({
             aim();
           }}
         >
-          <div
-            ref={slot}
-            data-scene-slot
-            data-scene-route={route}
-            data-scene-board={board}
-            data-fd-recon-slot={JSON.stringify(readoutOf)}
-            className="fd-recon-slot"
-          >
-            <div data-scene-poster className="fd-recon-poster">
-              {children}
+          <SharedTransition name={carry} share="fd-carry">
+            <div
+              ref={slot}
+              data-scene-slot
+              data-scene-route={route}
+              data-scene-board={board}
+              data-fd-recon-slot={JSON.stringify(readoutOf)}
+              className="fd-recon-slot"
+            >
+              <div data-scene-poster className="fd-recon-poster">
+                {children}
+              </div>
+              <LazySceneLoader route={route} />
+              <div className="fd-recon-tips">
+                {geometry.tracks.map((t) => (
+                  <span
+                    key={t.id}
+                    data-recon-tip={t.id}
+                    data-pick={readoutOf[t.label]}
+                    className="fd-recon-tip"
+                  >
+                    {t.label}
+                  </span>
+                ))}
+              </div>
             </div>
-            <LazySceneLoader route={route} />
-            <div className="fd-recon-tips">
-              {geometry.tracks.map((t) => (
-                <span
-                  key={t.id}
-                  data-recon-tip={t.id}
-                  data-pick={readoutOf[t.label]}
-                  className="fd-recon-tip"
-                >
-                  {t.label}
-                </span>
-              ))}
-            </div>
-          </div>
+          </SharedTransition>
         </div>
         {pair ? <div className="fd-recon-pair">{stereo}</div> : null}
         <p aria-hidden className="fd-recon-reading">

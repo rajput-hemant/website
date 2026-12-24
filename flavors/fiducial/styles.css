@@ -1401,18 +1401,27 @@
   /* Glass: each wall step is a band of tinted glass inside its outline
      (the outer half is clipped away), so neighbouring steps run together
      into one pane as the chamber turns, with a hairline at the glass's
-     edge, bright at the front and back panes, faint between. */
+     edge only at the front and back panes. */
+  /* Face on the six panes stand in one line: a faint soft falloff at the
+     window's edge, never a band. Turned, they part and run together into
+     one softly graded pane (each blurred, so no step shows as a stripe). */
   .fd-wall {
     fill: none;
     stroke: var(--color-glass);
-    stroke-opacity: 0.1;
+    stroke-opacity: 0.035;
+    transition: stroke-opacity 520ms var(--ease-out);
+  }
+
+  [data-view="1"] .fd-wall,
+  [data-view="3"] .fd-wall {
+    stroke-opacity: 0.11;
   }
 
   .fd-wall-edge {
     fill: none;
     stroke: var(--color-glass-edge);
     stroke-width: 1;
-    stroke-opacity: 0.07;
+    stroke-opacity: 0;
     vector-effect: non-scaling-stroke;
   }
 
@@ -4497,6 +4506,47 @@
  * way to its reconstruction. One line, reserved, so nothing moves.
  */
 @layer components {
+  /* An opened event's tracks, lifted off the plate in the accent: the
+     carry flies them to the reconstruction's picture. */
+  .fd-plate-lift {
+    position: absolute;
+    inset: 0;
+    z-index: 21;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  .fd-plate-lift path {
+    fill: none;
+    stroke: var(--color-accent);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  /* The plate's keys, while it has keyboard focus: a slip on the glass. */
+  .fd-plate-keys {
+    position: absolute;
+    left: 0.75rem;
+    bottom: 0.75rem;
+    z-index: 22;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+    max-width: calc(100% - 1.5rem);
+    padding: 0.375rem 0.625rem;
+    background: var(--color-raise);
+    border: 1px solid var(--color-line-strong);
+    font-size: 0.8125rem;
+    line-height: 1.2;
+    color: var(--color-ink);
+    pointer-events: none;
+  }
+
+  .fd-plate-keys > span {
+    margin-right: 0.375rem;
+  }
+
   .fd-plate-reticle-layer {
     position: absolute;
     inset: 0;

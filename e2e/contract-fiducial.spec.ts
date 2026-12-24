@@ -480,11 +480,16 @@ test.describe("fiducial: the home plate without WebGL", () => {
 
   test("the reticle steps through the events from the keyboard", async ({
     page,
+    isMobile,
   }) => {
     await gotoSettled(page, "/");
     const slot = page.locator(".fd-figure [data-scene-slot]").first();
     await slot.focus();
     await expect(slot).toBeFocused();
+    // The keys are shown while the plate has keyboard focus, not to a finger.
+    const keys = slot.locator(".fd-plate-keys");
+    if (isMobile) await expect(keys).toBeHidden();
+    else await expect(keys).toBeVisible();
     await page.keyboard.press("ArrowRight");
     const link = page.locator("[data-reticle-link]");
     await expect(link).toBeAttached();
@@ -495,6 +500,8 @@ test.describe("fiducial: the home plate without WebGL", () => {
     expect(second).toMatch(/^\/projects\//);
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL(new RegExp(`${second ?? ""}$`));
+    // Focus arrives on the sheet's title, not the body.
+    await expect(page.locator("[data-sheet-title]")).toBeFocused();
   });
 
   test("on a phone the reading shows its call to open", async ({

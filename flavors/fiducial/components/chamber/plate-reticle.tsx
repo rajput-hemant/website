@@ -2,11 +2,16 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { Kbd } from "@/flavors/fiducial/components/ui/kbd";
 import { setPageHover } from "@/flavors/fiducial/lib/chamber/hover";
-import { createPortal } from "react-dom";
+import { liftOf, type Lift } from "@/flavors/fiducial/lib/chamber/lift";
+import { createPortal, flushSync } from "react-dom";
 
 import { forwardTypes, transitionName } from "@/lib/showcase/view-transition";
-import { SharedTransition } from "@/components/semantic/showcase/view-transition";
+import {
+  SharedTransition,
+  useViewTransitionsAllowed,
+} from "@/components/semantic/showcase/view-transition";
 
 export type ReticleEvent = {
   /** The event's `data-scene-item`, as the plate's marks carry it. */
@@ -25,6 +30,24 @@ export type ReticleEvent = {
 const SNAP = 0.07;
 /** Mouse travel (px) after which a press is a bend, not a pick. */
 const PICK_SLOP = 6;
+
+/**
+ * After Enter opens an event, focus goes to its sheet's title once the
+ * page is in, a frame after the router has placed its own focus. Bounded:
+ * it gives up after a few seconds if the sheet never arrives.
+ */
+function focusSheetTitle() {
+  const started = performance.now();
+  const find = () => {
+    const title = document.querySelector<HTMLElement>("[data-sheet-title]");
+    if (title) {
+      requestAnimationFrame(() => title.focus({ preventScroll: true }));
+      return;
+    }
+    if (performance.now() - started < 4000) requestAnimationFrame(find);
+  };
+  requestAnimationFrame(find);
+}
 
 /**
  * The scanning table's reticle, brought to the home plate. Over the plate
@@ -49,6 +72,9 @@ export function PlateReticle({
   const [slot, setSlot] = React.useState<HTMLElement | null>(null);
   const [active, setActive] = React.useState(-1);
   const [at, setAt] = React.useState<[number, number] | null>(null);
+  const [keyed, setKeyed] = React.useState(false);
+  const [lift, setLift] = React.useState<Lift | null>(null);
+  const carries = useViewTransitionsAllowed();
   const activeRef = React.useRef(-1);
 
   const helpId = React.useId();
@@ -91,6 +117,7 @@ export function PlateReticle({
         root.current
           ?.querySelector<HTMLAnchorElement>("[data-reticle-link]")
           ?.click();
+        focusSheetTitle();
         return;
       } else if (e.key === "Escape" && activeRef.current >= 0) {
         e.preventDefault();
@@ -107,9 +134,16 @@ export function PlateReticle({
       activeRef.current = next;
       setActive(next);
     };
+    // The keys are shown on the plate while it has keyboard focus.
+    const focus = () => setKeyed(slot.matches(":focus-visible"));
+    const blur = () => setKeyed(false);
     slot.addEventListener("keydown", key);
+    slot.addEventListener("focus", focus);
+    slot.addEventListener("blur", blur);
     return () => {
       slot.removeEventListener("keydown", key);
+      slot.removeEventListener("focus", focus);
+      slot.removeEventListener("blur", blur);
       slot.removeAttribute("tabindex");
       slot.removeAttribute("role");
       slot.removeAttribute("aria-label");
@@ -247,6 +281,18 @@ export function PlateReticle({
               data-reticle-link
               transitionTypes={forwardTypes()}
               className="fd-plate-reading-link"
+              onClick={(e) => {
+                if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey)
+                  return;
+                // Lift the event's tracks before the page is captured, so
+                // they leave the plate with its sketch and name.
+                const next = carries && slot ? liftOf(slot, active) : null;
+                if (!next) return;
+                flushSync(() => setLift(next));
+                // Still here once the carry is over (a navigation that did
+                // not happen): put the tracks back on the plate.
+                window.setTimeout(() => setLift(null), 1500);
+              }}
             >
               <SharedTransition
                 name={transitionName("fd-event-name", current.slug)}
@@ -272,6 +318,43 @@ export function PlateReticle({
         )}
       </div>
       {children}
+      {slot && keyed
+        ? createPortal(
+            // The hidden description, shown: a pointer's own prompt is the
+            // line above, and a finger never sees it.
+            <p aria-hidden className="fd-plate-keys hidden fine:flex">
+              <Kbd>←</Kbd>
+              <Kbd>→</Kbd>
+              <span>step through the events</span>
+              <Kbd>Enter</Kbd>
+              <span>opens</span>
+              <Kbd>Esc</Kbd>
+              <span>lifts</span>
+            </p>,
+            slot
+          )
+        : null}
+      {slot && lift && current
+        ? createPortal(
+            <SharedTransition
+              name={transitionName("fd-event-tracks", current.slug)}
+              share="fd-carry"
+            >
+              <svg
+                aria-hidden
+                focusable="false"
+                viewBox={lift.viewBox}
+                preserveAspectRatio="xMidYMid slice"
+                className="fd-plate-lift"
+              >
+                {lift.paths.map((p, i) => (
+                  <path key={i} d={p.d} strokeWidth={p.w} />
+                ))}
+              </svg>
+            </SharedTransition>,
+            slot
+          )
+        : null}
       {slot && at
         ? createPortal(
             // Placed by transform on a layer the plate's size, so moving

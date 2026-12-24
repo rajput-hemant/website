@@ -133,6 +133,32 @@ export function ScanTable({
           <clipPath id={`${idPrefix}-window`}>
             <path d={drawing.window} />
           </clipPath>
+          {/* Glass thickens softly toward its edge; a hard band reads as a
+              frame. Each wall's tint is blurred inside the window. */}
+          <filter
+            id={`${idPrefix}-glass`}
+            x="-5%"
+            y="-5%"
+            width="110%"
+            height="110%"
+          >
+            <feGaussianBlur stdDeviation={(width * 0.014).toFixed(1)} />
+          </filter>
+          {/* The window with a soft edge, so no pane ends on a hard line. */}
+          <mask
+            id={`${idPrefix}-pane`}
+            maskUnits="userSpaceOnUse"
+            x="0"
+            y="0"
+            width={width}
+            height={height}
+          >
+            <path
+              d={drawing.window}
+              fill="white"
+              filter={`url(#${idPrefix}-glass)`}
+            />
+          </mask>
         </defs>
         <path d={drawing.window} fill={`url(#${idPrefix}-glow)`} />
       </svg>
@@ -182,12 +208,14 @@ export function ScanTable({
               className="fd-sheen"
             />
           ) : null}
-          <path
-            d={drawing.window}
-            clipPath={`url(#${idPrefix}-window)`}
-            strokeWidth={(width * 0.05).toFixed(1)}
-            className="fd-wall"
-          />
+          <g mask={`url(#${idPrefix}-pane)`}>
+            <path
+              d={drawing.window}
+              filter={`url(#${idPrefix}-glass)`}
+              strokeWidth={(width * 0.07).toFixed(1)}
+              className="fd-wall"
+            />
+          </g>
           <path d={drawing.window} className="fd-wall-edge" />
         </svg>
       ))}

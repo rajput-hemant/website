@@ -173,7 +173,9 @@ export default async function ProjectPage({ params }: Props) {
               name={transitionName("fd-event-name", event.slug)}
               share="fd-carry"
             >
-              <h1 className="fd-sheet-name">{project.name}</h1>
+              <h1 data-sheet-title tabIndex={-1} className="fd-sheet-name">
+                {project.name}
+              </h1>
             </SharedTransition>
           </div>
           <div className="fd-sheet-foot">
@@ -207,6 +209,7 @@ export default async function ProjectPage({ params }: Props) {
             board={encodeBoard(c.sources, index, "recon")}
             readoutOf={readoutOf}
             route={route}
+            carry={transitionName("fd-event-tracks", event.slug)}
             geometry={{
               width: recon.width,
               height: recon.height,
