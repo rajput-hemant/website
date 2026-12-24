@@ -1968,3 +1968,13 @@
     transition: none !important;
   }
 }
+
+/*
+ * A shut line of the kiln log keeps no box for its notes: Chromium lays out
+ * the hidden content of a closed details, and its links' padded hit areas
+ * (44px under a finger) were measured over the next line's summary. Outside
+ * the layers, so the notes' own grid utility does not win over it.
+ */
+.ledger-row:not([open]) > :not(summary) {
+  display: none;
+}
