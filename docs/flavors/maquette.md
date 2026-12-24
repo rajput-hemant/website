@@ -122,3 +122,7 @@ Measured with `bun run build && bun run budget` (fallback content, no Sanity env
 ## Shared code this edition uses
 
 `lib/prefs/standard.ts` (own key `hr.mq.prefs`), `lib/scene/*` and `components/semantic/scene/*`, `lib/command/standard-actions.ts` with `use-command-dialog` and `use-command-menu`, `ClickSound` with `voiceFor` and `onToggle`, `TouchHaptics`, the ask hooks and loaders, `lib/data/project-page.ts`, `lib/resume/load.ts`, the lab shader and accent hook, `use-link-preview`, `use-visitor-count` and `use-copy-email`, and from the showcase layer `ProjectList`, `loadProjectShowcase` (`splitSections`), `useDragValue`, `useSectionProgress` and the view-transition types. It adds nothing to shared code. `e2e/contract-maquette.spec.ts` runs the shared edition contract plus the edition's own checks (the step keys and vitrine, the filter, the section plane, the sun dial, the lift panel, the resume's first screen and the 404's blocks).
+
+## Print
+
+The resume prints on one A4 or Letter page with no type under 8pt, light in either theme, and shows the site address only when it is a public host. `e2e/contract-print.spec.ts` checks it.
