@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { posters } from "@/flavors/lens/components/lab/experiments";
+import { FocusStage } from "@/flavors/lens/components/lab/focus-stage";
 import { Page } from "@/flavors/lens/components/site/page";
 import { pad2 } from "@/flavors/lens/lib/optics";
 
@@ -20,7 +21,8 @@ export function generateMetadata(): Promise<Metadata> {
 /**
  * The slide box: each trial a 35mm slide in its mount, held up to the
  * light; the label written on the mount. A trial runs on its own page;
- * this box shows its still only.
+ * this box shows its still only. Above it the stage: a slide under the
+ * objective, its fine focus racked through the slide's planes.
  */
 export default function LabPage() {
   return (
@@ -36,7 +38,25 @@ export default function LabPage() {
         </div>
         <p className="text-soft lg:pb-3">{page.description}</p>
       </header>
-      <ul className="slide-box mx-auto mt-14 max-w-[100rem] px-gutter">
+      <div className="mx-auto mt-14 max-w-[100rem] px-gutter">
+        <FocusStage
+          slides={labExperiments.map((experiment, i) => ({
+            slug: experiment.slug,
+            number: pad2(i + 1),
+            title: experiment.title,
+            year: experiment.year,
+            state: labStatusLabels[experiment.status],
+            shows: experiment.label,
+            hint: experiment.hint,
+            tags: experiment.tags,
+          }))}
+          posters={labExperiments.map((experiment) => {
+            const Poster = posters[experiment.slug];
+            return <Poster key={experiment.slug} />;
+          })}
+        />
+      </div>
+      <ul className="slide-box mx-auto mt-[clamp(3rem,2rem+3vw,5rem)] max-w-[100rem] px-gutter">
         {labExperiments.map((experiment, i) => {
           const Poster = posters[experiment.slug];
           return (

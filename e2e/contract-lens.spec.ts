@@ -782,3 +782,249 @@ test.describe("lens instruments", () => {
     expect(min).toBeGreaterThanOrEqual(10.6);
   });
 });
+
+test.describe("lens: the stage on Lab and the path of a note on Ask", () => {
+  test.beforeEach(({}, testInfo) => {
+    test.skip(editionFromTestInfo(testInfo) !== "lens", "lens only");
+  });
+
+  /** Frame callbacks asked for over `ms`, once whatever was moving has settled. */
+  const framesAtRest = async (page: Page, ms = 1500) => {
+    await page.waitForTimeout(1200);
+    return page.evaluate(
+      (wait) =>
+        new Promise<number>((resolve) => {
+          let n = 0;
+          const original = window.requestAnimationFrame.bind(window);
+          window.requestAnimationFrame = (cb) => {
+            n++;
+            return original(cb);
+          };
+          setTimeout(() => {
+            window.requestAnimationFrame = original;
+            resolve(n);
+          }, wait);
+        }),
+      ms
+    );
+  };
+
+  /** Layout shift so far, from the buffered entries. */
+  const shift = (page: Page) =>
+    page.evaluate(
+      () =>
+        new Promise<number>((resolve) => {
+          let total = 0;
+          new PerformanceObserver((list) => {
+            for (const entry of list.getEntries()) {
+              if ("value" in entry && typeof entry.value === "number") {
+                const recent =
+                  "hadRecentInput" in entry && entry.hadRecentInput === true;
+                if (!recent) total += entry.value;
+              }
+            }
+          }).observe({ type: "layout-shift", buffered: true });
+          setTimeout(() => resolve(total), 300);
+        })
+    );
+
+  const touch = async (page: Page) => {
+    const cdp = await page.context().newCDPSession(page);
+    return (
+      type: "touchStart" | "touchMove" | "touchEnd",
+      points: { x: number; y: number }[]
+    ) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: points });
+  };
+
+  test("the fine focus racks through the slide's planes", async ({ page }) => {
+    await gotoSettled(page, "/lab");
+    const focus = page.getByRole("slider", { name: "Fine focus" });
+    await expect(focus).toHaveAttribute(
+      "aria-valuetext",
+      "50 µm: the specimen, in focus"
+    );
+    const reading = page.locator(".stage-reading");
+    await focus.focus();
+    await page.keyboard.press("PageUp");
+    await expect(focus).toHaveValue("14");
+    await expect(reading).toContainText("the label, in focus");
+    await page.keyboard.press("PageDown");
+    await page.keyboard.press("PageDown");
+    await expect(focus).toHaveValue("86");
+    await expect(reading).toContainText("Made with");
+    await page.keyboard.press("ArrowLeft");
+    await page.keyboard.press("Home");
+    await expect(focus).toHaveValue("0");
+    await expect(reading).toContainText("Nothing is sharp at this depth");
+    // The plane in focus is sharp; the others are blurred.
+    await page.keyboard.press("End");
+    await page.keyboard.press("PageUp");
+    const blur = (cls: string) =>
+      page
+        .locator(`.stage-plane.${cls}`)
+        .evaluate((el) => getComputedStyle(el).filter);
+    await expect.poll(() => blur("is-underside")).toBe("blur(0px)");
+    expect(await blur("is-label")).not.toBe("blur(0px)");
+    await expect(
+      reading.getByRole("link", { name: /^Run trial 01/ })
+    ).toBeVisible();
+    expect(await shift(page)).toBeLessThanOrEqual(0.001);
+    expect(await framesAtRest(page)).toBe(0);
+  });
+
+  test("a mouse racks the focus, and a release off the page ends it", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "Mouse only");
+    await gotoSettled(page, "/lab");
+    const focus = page.getByRole("slider", { name: "Fine focus" });
+    await focus.scrollIntoViewIfNeeded();
+    const box = await focus.boundingBox();
+    if (!box) throw new Error("no slider");
+    const y = box.y + box.height / 2;
+    await page.mouse.move(box.x + 10, y);
+    await page.mouse.down();
+    await expect(focus).toHaveValue("0");
+    await page.mouse.move(box.x + box.width * 0.3, y, { steps: 4 });
+    const held = await focus.inputValue();
+    expect(Number(held)).toBeGreaterThan(0);
+    await page.mouse.move(box.x + box.width * 0.3, 1, { steps: 3 });
+    await page.mouse.up();
+    await page.mouse.move(box.x + box.width - 10, y, { steps: 4 });
+    await expect(focus).toHaveValue(held);
+    expect(await page.evaluate(() => getSelection()?.toString() ?? "")).toBe(
+      ""
+    );
+  });
+
+  test("an upright swipe on the rack scrolls; a sideways one racks", async ({
+    page,
+  }, testInfo) => {
+    test.skip(!testInfo.project.name.startsWith("mobile"), "Touch only");
+    await gotoSettled(page, "/lab");
+    const focus = page.getByRole("slider", { name: "Fine focus" });
+    await focus.scrollIntoViewIfNeeded();
+    const box = await focus.boundingBox();
+    if (!box) throw new Error("no slider");
+    const send = await touch(page);
+    const x = box.x + box.width * 0.2;
+    const y = box.y + box.height / 2;
+    const scrolled = await page.evaluate(() => scrollY);
+    await send("touchStart", [{ x, y }]);
+    for (let i = 1; i <= 8; i++)
+      await send("touchMove", [{ x: x + 1, y: y - i * 14 }]);
+    await send("touchEnd", []);
+    await page.waitForTimeout(400);
+    await expect(focus).toHaveValue("50");
+    expect(await page.evaluate(() => scrollY)).toBeGreaterThan(scrolled);
+
+    await focus.scrollIntoViewIfNeeded();
+    const again = await focus.boundingBox();
+    if (!again) throw new Error("no slider");
+    const y0 = again.y + again.height / 2;
+    const x0 = again.x + again.width * 0.5;
+    await send("touchStart", [{ x: x0, y: y0 }]);
+    for (let i = 1; i <= 8; i++)
+      await send("touchMove", [{ x: x0 + i * 15, y: y0 + 1 }]);
+    await send("touchEnd", []);
+    await expect(focus).not.toHaveValue("50");
+  });
+
+  test("with motion off the planes change at once, and the stage never prints", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "one check is enough");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await gotoSettled(page, "/lab");
+    expect(
+      await page
+        .locator(".stage-plane")
+        .first()
+        .evaluate((el) => getComputedStyle(el).transitionDuration)
+    ).toBe("0s");
+    await page.emulateMedia({ media: "print", reducedMotion: "reduce" });
+    await expect(page.locator("section.stage")).toBeHidden();
+  });
+
+  test("the path of a note: the stations, the drag and the notes", async ({
+    page,
+    isMobile,
+  }) => {
+    await gotoSettled(page, "/ask");
+    const group = page.getByRole("group", {
+      name: "Follow a note along the bench",
+    });
+    const radios = group.getByRole("radio");
+    await expect(radios).toHaveCount(4);
+    await expect(radios.first()).toBeChecked();
+    const on = page.locator(".path-note-text.is-on");
+    await expect(on).toContainText("Between 10 and 1000 characters");
+    // The slip at the source reads the note being written above.
+    await page.getByPlaceholder("Write your question…").click();
+    await page.locator("#start textarea").fill("What got you into Rust?");
+    await expect(on).toContainText("23 on the slip; ready to send.");
+    await expect(page.locator("#start textarea")).toHaveValue(
+      "What got you into Rust?"
+    );
+    // A tap on a station's name; then the keys, one stop.
+    await page.locator("label.path-station").nth(2).click();
+    await expect(radios.nth(2)).toBeChecked();
+    await expect(on).toContainText(/answered/);
+    await radios.nth(2).focus();
+    await page.keyboard.press("End");
+    await expect(radios.nth(3)).toBeChecked();
+    await expect(on).toContainText(/in the open/);
+    await page.keyboard.press("Home");
+    await expect(radios.first()).toBeChecked();
+    expect(await shift(page)).toBeLessThanOrEqual(0.001);
+
+    const bench = page.locator(".path-bench");
+    await bench.scrollIntoViewIfNeeded();
+    const box = await bench.boundingBox();
+    if (!box) throw new Error("no bench");
+    const x = box.x + box.width * 0.125;
+    const y = box.y + box.height * 0.45;
+    if (!isMobile) {
+      // A mouse carries the note two stations; released off the page it settles.
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x + box.width * 0.5, y + 2, { steps: 6 });
+      await page.mouse.move(x + box.width * 0.5, 1, { steps: 3 });
+      await page.mouse.up();
+      await expect(radios.nth(2)).toBeChecked();
+      await page.mouse.move(x + box.width * 0.8, y, { steps: 4 });
+      await expect(radios.nth(2)).toBeChecked();
+    } else {
+      const send = await touch(page);
+      const scrolled = await page.evaluate(() => scrollY);
+      await send("touchStart", [{ x, y }]);
+      for (let i = 1; i <= 8; i++)
+        await send("touchMove", [{ x: x + 1, y: y - i * 14 }]);
+      await send("touchEnd", []);
+      await page.waitForTimeout(400);
+      await expect(radios.first()).toBeChecked();
+      expect(await page.evaluate(() => scrollY)).toBeGreaterThan(scrolled);
+      await bench.scrollIntoViewIfNeeded();
+      const again = await bench.boundingBox();
+      if (!again) throw new Error("no bench");
+      const x0 = again.x + again.width * 0.125;
+      const y0 = again.y + again.height * 0.45;
+      await send("touchStart", [{ x: x0, y: y0 }]);
+      for (let i = 1; i <= 8; i++)
+        await send("touchMove", [
+          { x: x0 + (i * again.width * 0.25) / 8, y: y0 + 1 },
+        ]);
+      await send("touchEnd", []);
+      await expect(radios.nth(1)).toBeChecked();
+    }
+    expect(await framesAtRest(page)).toBe(0);
+    // On paper the four notes print as a list.
+    await page.emulateMedia({ media: "print" });
+    await expect(page.locator(".path-bench")).toBeHidden();
+    await expect(page.locator(".path-note-text")).toHaveCount(4);
+    for (const note of await page.locator(".path-note-text").all())
+      await expect(note).toBeVisible();
+  });
+});

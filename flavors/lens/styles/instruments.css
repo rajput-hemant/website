@@ -287,3 +287,541 @@
 .scope-scale > li {
   color: #b9bec3;
 }
+
+/* The lab's stage: a slide under the objective, racked through its planes. */
+@layer components {
+  .stage {
+    display: grid;
+    gap: 2rem 4rem;
+    align-items: center;
+  }
+
+  @media (width >= 64rem) {
+    .stage {
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    }
+  }
+
+  .stage-scope {
+    position: relative;
+    justify-self: center;
+    width: min(100% - 1.5rem, 34rem);
+  }
+
+  /*
+   * The field of view: bright field in the light theme (white light through
+   * the slide), dark field in the dark one (the specimen lit from the side
+   * on black). A field stop rings it.
+   */
+  .stage-field {
+    --field: light-dark(#fbfcfb, #050607);
+    --field-ink: light-dark(#131518, #e9ebe8);
+    position: relative;
+    aspect-ratio: 1;
+    overflow: hidden;
+    border-radius: 50%;
+    color: var(--field-ink);
+    background: radial-gradient(
+      circle at 50% 48%,
+      var(--field) 0 58%,
+      color-mix(in srgb, var(--field) 82%, #7a808a) 72%,
+      light-dark(#a9aeb5, #000) 100%
+    );
+    box-shadow:
+      0 0 0 0.6rem light-dark(#1c1f24, #22262c),
+      0 0 0 0.7rem var(--color-line-strong),
+      0 40px 70px -40px rgb(10 12 16 / 0.55);
+  }
+
+  .stage-plane {
+    position: absolute;
+    display: grid;
+    place-items: center;
+    filter: blur(var(--blur));
+    opacity: var(--alpha);
+  }
+
+  .stage-plane.is-specimen {
+    inset: 22% 12%;
+  }
+
+  .stage-specimen {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border-radius: 3px;
+    box-shadow: 0 0 0 1px var(--color-line);
+  }
+
+  .stage-plane.is-label {
+    inset: 9% 18% auto;
+  }
+
+  /* The frosted end of the slide, pencilled. */
+  .stage-label {
+    display: grid;
+    gap: 0.35rem;
+    padding: 0.6rem 0.9rem 0.7rem;
+    border-radius: 2px;
+    color: #131518;
+    background:
+      repeating-linear-gradient(
+        45deg,
+        rgb(19 21 24 / 0.03) 0 2px,
+        transparent 2px 4px
+      ),
+      #eef0ee;
+    box-shadow: 0 0 0 1px rgb(19 21 24 / 0.18);
+    text-align: center;
+  }
+
+  .stage-label .micro {
+    color: #3f444a;
+  }
+
+  .stage-label-title {
+    font-size: clamp(1.125rem, 0.9rem + 1vw, 1.625rem);
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+  }
+
+  .stage-plane.is-underside {
+    inset: auto 16% 10%;
+  }
+
+  .stage-under {
+    display: grid;
+    gap: 0.35rem;
+    max-width: 26ch;
+    text-align: center;
+    font-size: var(--text-sm);
+    line-height: 1.35;
+  }
+
+  .stage-under .micro {
+    color: inherit;
+    opacity: 0.75;
+  }
+
+  /* The eyepiece reticle: a fine cross and a ruled scale across the field. */
+  .stage-reticle {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+      linear-gradient(
+          to right,
+          transparent calc(50% - 0.5px),
+          light-dark(rgb(59 68 201 / 0.45), rgb(169 175 255 / 0.4))
+            calc(50% - 0.5px) calc(50% + 0.5px),
+          transparent calc(50% + 0.5px)
+        )
+        50% 50% / 100% 100% no-repeat,
+      linear-gradient(
+          to bottom,
+          transparent calc(50% - 0.5px),
+          light-dark(rgb(59 68 201 / 0.45), rgb(169 175 255 / 0.4))
+            calc(50% - 0.5px) calc(50% + 0.5px),
+          transparent calc(50% + 0.5px)
+        )
+        50% 50% / 100% 100% no-repeat,
+      repeating-linear-gradient(
+          to right,
+          light-dark(rgb(59 68 201 / 0.5), rgb(169 175 255 / 0.45)) 0 1px,
+          transparent 1px 4%
+        )
+        50% 50% / 60% 0.6rem no-repeat;
+  }
+
+  /* The fine focus knob on the limb: it turns with the focus. */
+  .stage-knob {
+    position: absolute;
+    right: -0.25rem;
+    bottom: 8%;
+    width: clamp(3.5rem, 2.5rem + 3vw, 4.75rem);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background:
+      radial-gradient(circle, #2a2e35 0 34%, transparent 35%),
+      repeating-conic-gradient(#3a3f47 0 6deg, #1c1f24 6deg 12deg);
+    box-shadow:
+      0 0 0 1px var(--color-line-strong),
+      0 14px 24px -14px rgb(10 12 16 / 0.7);
+    rotate: var(--turn);
+  }
+
+  .stage-knob::after {
+    content: "";
+    position: absolute;
+    top: 14%;
+    left: calc(50% - 1px);
+    width: 2px;
+    height: 18%;
+    background: #a9afff;
+  }
+
+  .stage-pick {
+    display: inline-grid;
+    place-items: center;
+    min-height: 2.75rem;
+    padding: 0 0.9rem;
+    border-radius: 999px;
+    box-shadow: inset 0 0 0 1px var(--color-line-strong);
+    cursor: pointer;
+  }
+
+  .stage-pick:has(:checked) {
+    box-shadow: inset 0 0 0 1.5px var(--color-beam);
+  }
+
+  .stage-pick:has(:focus-visible) {
+    outline: 1.5px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  /* The rack: the range takes keys and focus, its host takes the pointer. */
+  .stage-rack {
+    position: relative;
+    margin-top: 0.5rem;
+    padding-bottom: 1.75rem;
+    cursor: ew-resize;
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .stage-range {
+    display: block;
+    width: 100%;
+    height: 2.75rem;
+    margin: 0;
+    appearance: none;
+    background: transparent;
+    pointer-events: none;
+  }
+
+  .stage-range::-webkit-slider-runnable-track {
+    height: 0.6rem;
+    border-radius: 999px;
+    background:
+      linear-gradient(
+        to right,
+        var(--color-beam) 0 var(--focus),
+        transparent var(--focus)
+      ),
+      repeating-linear-gradient(
+        to right,
+        var(--color-line-strong) 0 1px,
+        transparent 1px 6px
+      ),
+      var(--color-well);
+    box-shadow: inset 0 0 0 1px var(--color-line-strong);
+  }
+
+  .stage-range::-moz-range-track {
+    height: 0.6rem;
+    border-radius: 999px;
+    background: var(--color-well);
+  }
+
+  .stage-range::-moz-range-progress {
+    height: 0.6rem;
+    border-radius: 999px;
+    background: var(--color-beam);
+  }
+
+  .stage-range::-webkit-slider-thumb {
+    appearance: none;
+    width: 1.25rem;
+    height: 1.75rem;
+    margin-top: -0.575rem;
+    border-radius: 4px;
+    background:
+      repeating-linear-gradient(to right, #3a3f47 0 2px, #1c1f24 2px 4px),
+      #2a2e35;
+    box-shadow:
+      0 0 0 1px rgb(233 235 232 / 0.35),
+      0 6px 10px -6px rgb(10 12 16 / 0.7);
+  }
+
+  .stage-range::-moz-range-thumb {
+    width: 1.25rem;
+    height: 1.75rem;
+    border: 0;
+    border-radius: 4px;
+    background: #2a2e35;
+  }
+
+  .stage-rack:has(.stage-range:focus-visible) {
+    outline: 1.5px solid var(--color-focus);
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+
+  .stage-depths {
+    position: absolute;
+    inset: auto 0.625rem 0;
+    height: 1.5rem;
+  }
+
+  .stage-depths > li {
+    position: absolute;
+    left: var(--at);
+    translate: -50% 0;
+    white-space: nowrap;
+  }
+
+  .stage-depths > li::before {
+    content: "";
+    position: absolute;
+    bottom: calc(100% + 0.1rem);
+    left: 50%;
+    width: 1px;
+    height: 0.45rem;
+    background: var(--color-line-strong);
+  }
+
+  .stage-depths > li.is-sharp {
+    color: var(--color-ink);
+  }
+
+  /* The reading keeps its room, so a longer hint moves nothing below. */
+  .stage-reading {
+    min-height: 13rem;
+    padding-top: 1rem;
+  }
+}
+
+@layer components {
+  [data-motion="on"] .stage-plane {
+    transition:
+      filter 160ms var(--ease-out),
+      opacity 160ms var(--ease-out);
+  }
+
+  [data-motion="on"] .stage-knob {
+    transition: rotate 160ms var(--ease-out);
+  }
+}
+
+/* Ask's path of a note: an optical bench a note is carried along. */
+@layer components {
+  .path-bench {
+    --at: 0;
+    position: relative;
+    margin-top: 1.25rem;
+    cursor: grab;
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .path-bench[data-carrying] {
+    cursor: grabbing;
+  }
+
+  .path-drawing {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+
+  .path-rail {
+    fill: var(--color-line-strong);
+  }
+
+  .path-post {
+    stroke: var(--color-line-strong);
+    stroke-width: 3;
+  }
+
+  .path-carrier {
+    fill: var(--color-raise);
+    stroke: var(--color-line-strong);
+    stroke-width: 1.5;
+  }
+
+  .path-axis {
+    stroke: var(--color-line-strong);
+    stroke-width: 1;
+    stroke-dasharray: 6 6;
+  }
+
+  /* The beam, drawn from the source as far as the note has gone. */
+  .path-reveal {
+    width: calc((var(--at) + 0.5) * 250px);
+  }
+
+  .path-ray {
+    fill: none;
+    stroke: var(--color-beam);
+    stroke-width: 2.25;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .path-ray.is-raw {
+    stroke: var(--color-soft);
+    stroke-dasharray: 2 5;
+  }
+
+  .path-slip rect {
+    fill: var(--color-raise);
+    stroke: var(--color-ink);
+    stroke-width: 1.5;
+  }
+
+  .path-slip path {
+    fill: none;
+    stroke: var(--color-line-strong);
+    stroke-width: 3;
+    stroke-linecap: round;
+  }
+
+  .path-bench.is-written .path-slip path {
+    stroke: var(--color-beam);
+  }
+
+  .path-filter {
+    fill: color-mix(in srgb, var(--color-beam) 22%, transparent);
+    stroke: var(--color-beam);
+    stroke-width: 1.5;
+  }
+
+  .path-lens {
+    fill: color-mix(in srgb, var(--color-glass-tint) 70%, transparent);
+    stroke: var(--color-ink);
+    stroke-width: 1.5;
+  }
+
+  .path-screen {
+    fill: var(--color-ink);
+  }
+
+  .path-spot {
+    fill: var(--color-beam);
+    opacity: 0;
+  }
+
+  .path-bench[data-at="3"] .path-spot {
+    opacity: 1;
+    filter: drop-shadow(0 0 6px var(--color-beam));
+  }
+
+  /* The note itself: a wavefront riding the axis, the hand's grip. */
+  .path-note {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: calc((var(--at) + 0.5) / 4 * 100%);
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    translate: -50% 0;
+  }
+
+  .path-front {
+    width: 3px;
+    height: 46%;
+    border-radius: 999px;
+    background: var(--color-beam);
+    box-shadow: 0 0 14px 3px
+      color-mix(in srgb, var(--color-beam) 45%, transparent);
+    translate: 0 -4%;
+  }
+
+  .path-stations {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .path-station {
+    display: grid;
+    justify-items: center;
+    align-content: start;
+    gap: 0.2rem;
+    min-height: 2.75rem;
+    padding: 0.5rem 0.25rem;
+    border-radius: 4px;
+    text-align: center;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .path-station-title {
+    font-size: var(--text-sm);
+    line-height: 1.2;
+    text-decoration: underline 1.5px transparent;
+    text-underline-offset: 0.3em;
+  }
+
+  .path-station:has(:checked) .path-station-title {
+    color: var(--color-beam);
+    text-decoration-color: currentcolor;
+  }
+
+  .path-station:has(:focus-visible) {
+    outline: 1.5px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  @media (width < 40rem) {
+    .path-station-no {
+      display: none;
+    }
+  }
+
+  /* Every note shares one cell, so changing station moves nothing below. */
+  .path-notes {
+    display: grid;
+    max-width: 44rem;
+    margin: 1rem auto 0;
+    text-align: center;
+  }
+
+  .path-note-text {
+    grid-area: 1 / 1;
+    visibility: hidden;
+  }
+
+  .path-note-text.is-on {
+    visibility: visible;
+  }
+}
+
+@layer components {
+  [data-motion="on"] .path-bench:not([data-carrying]) .path-note {
+    transition: left 420ms var(--ease-out);
+  }
+
+  [data-motion="on"] .path-bench:not([data-carrying]) .path-reveal {
+    transition: width 420ms var(--ease-out);
+  }
+
+  [data-motion="on"] .path-spot {
+    transition: opacity 300ms var(--ease-out) 200ms;
+  }
+}
+
+@media print {
+  .path-stations {
+    display: none;
+  }
+
+  .path-notes {
+    gap: 0.75rem;
+    margin: 0.5rem 0 0;
+    text-align: left;
+  }
+
+  .path-note-text {
+    grid-area: auto;
+    visibility: visible;
+  }
+}
