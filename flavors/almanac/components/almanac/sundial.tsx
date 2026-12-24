@@ -1,7 +1,14 @@
 "use client";
 
 import * as React from "react";
+import { CarriedNote } from "@/flavors/almanac/components/almanac/carried-note";
+import { RingRange } from "@/flavors/almanac/components/almanac/ring-range";
 import { capital, spell } from "@/flavors/almanac/lib/almanac";
+import {
+  carriedDate,
+  carryDate,
+  nearestIndex,
+} from "@/flavors/almanac/lib/almanac-date";
 import { LATITUDE } from "@/flavors/almanac/lib/planisphere";
 import {
   entriesText,
@@ -33,8 +40,8 @@ const at = (angle: number, r: number) => {
 /**
  * The dial of the log: a horizontal sundial cut for the planisphere's
  * latitude, whose hour lines are the log's years, the first in the morning
- * and the latest in the afternoon. Drag across the dial, or use the range,
- * and the gnomon's shadow swings to a year (its length follows the sun's
+ * and the latest in the afternoon. Drag across the dial, click or tap a
+ * year's line, or use the range, and the gnomon's shadow swings to a year (its length follows the sun's
  * height at that hour), settling on the line; the year's entries are read
  * beside it. Nothing moves unless the reader moves it.
  */
@@ -46,16 +53,56 @@ export function Sundial({
   className?: string;
 }) {
   const last = Math.max(0, years.length - 1);
-  const [index, setIndex] = React.useState(last);
-  const { surfaceRef, inputProps, dragging } = useDragValue({
+  // It opens on the almanac's date when another instrument set one.
+  const [carried] = React.useState(() => carriedDate("sundial"));
+  const [moved, setMoved] = React.useState(false);
+  const [index, setIndex] = React.useState(() => {
+    const i = carried
+      ? nearestIndex(
+          years.map((y) => y.year + 0.5),
+          carried.year
+        )
+      : -1;
+    return i >= 0 ? i : last;
+  });
+  const choose = (i: number) => {
+    setIndex(i);
+    setMoved(true);
+    const y = years[i];
+    if (y) carryDate(y.year + 0.5, "sundial", String(y.year));
+  };
+  const { surfaceRef, inputProps, dragging, setValue } = useDragValue({
     min: 0,
     max: last,
     step: 1,
     value: index,
-    onChange: setIndex,
+    onChange: choose,
     axis: "x",
     span: 520,
   });
+  const svgRef = React.useRef<SVGSVGElement>(null);
+  // A click or tap on the dial turns the sun to the hour line nearest it,
+  // by its bearing from the gnomon's root (a click that ends a mouse drag
+  // is swallowed by the drag).
+  const pick = (event: React.MouseEvent) => {
+    const svg = svgRef.current;
+    if (!svg || years.length === 0) return;
+    const r = svg.getBoundingClientRect();
+    const k = W / Math.max(1, r.width);
+    const dx = (event.clientX - r.left) * k - OX;
+    const dy = OY - (event.clientY - r.top) * k;
+    const bearing = (Math.atan2(dx, Math.max(1, dy)) * 180) / Math.PI;
+    let best = 0;
+    let gap = Infinity;
+    years.forEach((line, i) => {
+      const d = Math.abs(line.angle - bearing);
+      if (d < gap) {
+        gap = d;
+        best = i;
+      }
+    });
+    setValue(best);
+  };
   const year = years[index];
   const hour = hourAt(years, index);
   const angle = lineAngle(hour);
@@ -70,8 +117,10 @@ export function Sundial({
           aria-hidden
           data-dragging={dragging ? "" : undefined}
           className="cursor-ew-resize select-none"
+          onClick={pick}
         >
           <svg
+            ref={svgRef}
             viewBox={`0 0 ${W} 318`}
             focusable="false"
             className="sundial block h-auto w-full"
@@ -222,13 +271,18 @@ export function Sundial({
               {hour < 0 ? "a.m." : hour > 0 ? "p.m." : "noon"}
             </span>
           </span>
-          <input
+          <RingRange
             {...inputProps}
-            type="range"
+            onValue={setValue}
             aria-valuetext={year ? `${year.year}, ${count}` : "no year"}
-            className="ring-range w-full"
+            className="w-full"
           />
         </label>
+        <CarriedNote
+          date={moved ? null : carried}
+          shown={year ? String(year.year) : undefined}
+          className="mt-1"
+        />
       </div>
       <div className="min-w-0">
         <p className="caps" aria-live="polite">

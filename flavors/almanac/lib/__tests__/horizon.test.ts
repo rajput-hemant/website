@@ -39,3 +39,25 @@ describe("the horizon outside", () => {
     expect(across.some((m) => m.label === "N")).toBe(true);
   });
 });
+
+describe("the land outside", () => {
+  test("the profile is the land's height by azimuth, turning with the reader", async () => {
+    const { azimuthAt, landHeight, landmarksInView, skyline } =
+      await import("../horizon");
+    expect(azimuthAt(0.5, 180, 46)).toBeCloseTo(180, 6);
+    expect(azimuthAt(0.2, 180, 46)).toBeLessThan(180);
+    const p = skyline(180, 46, 2, 10);
+    expect(p).toHaveLength(11);
+    expect(p.every((q) => q.h >= 0.08 && q.h <= 0.85)).toBe(true);
+    // The same azimuth reads the same height from any facing.
+    expect(landHeight(200)).toBeCloseTo(landHeight(560), 9);
+    // The observatory stands just right of south as the reader steps out.
+    const dome = landmarksInView(180, 46, 2).find((m) => m.kind === "dome");
+    expect(dome?.x).toBeGreaterThan(0.5);
+    expect(dome?.x).toBeLessThan(1);
+    // Facing north it is behind the reader.
+    expect(landmarksInView(0, 46, 2).some((m) => m.kind === "dome")).toBe(
+      false
+    );
+  });
+});

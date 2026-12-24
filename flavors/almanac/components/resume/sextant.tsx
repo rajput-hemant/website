@@ -1,7 +1,14 @@
 "use client";
 
 import * as React from "react";
+import { CarriedNote } from "@/flavors/almanac/components/almanac/carried-note";
+import { RingRange } from "@/flavors/almanac/components/almanac/ring-range";
 import { capital, spell } from "@/flavors/almanac/lib/almanac";
+import {
+  carriedDate,
+  carryDate,
+  nearestIndex,
+} from "@/flavors/almanac/lib/almanac-date";
 import {
   kindVerb,
   LIMB_HALF,
@@ -85,7 +92,27 @@ export function Sextant({
   className?: string;
 }) {
   const last = sights.length - 1;
-  const [at, setAt] = React.useState(Math.max(0, last));
+  // It opens on the almanac's date when another instrument set one.
+  const [carried] = React.useState(() => carriedDate("sextant"));
+  const [moved, setMoved] = React.useState(false);
+  const [at, setSight] = React.useState(() => {
+    const i = carried
+      ? nearestIndex(
+          sights.map((s) => s.when),
+          carried.year
+        )
+      : -1;
+    return i >= 0 ? i : Math.max(0, last);
+  });
+  const setAt = React.useCallback(
+    (i: number) => {
+      setSight(i);
+      setMoved(true);
+      const s = sights[i];
+      if (s) carryDate(s.when, "sextant", s.date);
+    },
+    [sights]
+  );
   const surfaceRef = React.useRef<HTMLDivElement>(null);
   const svgRef = React.useRef<SVGSVGElement>(null);
 
@@ -166,7 +193,7 @@ export function Sextant({
       surface.removeEventListener("dragstart", noDrag);
       stop();
     };
-  }, [sights, span]);
+  }, [sights, span, setAt]);
 
   const sight = sights[at];
   if (!sight) return null;
@@ -313,18 +340,23 @@ export function Sextant({
               {readingText(reading(angle))}
             </span>
           </span>
-          <input
-            type="range"
+          <RingRange
             min={0}
             max={Math.max(0, last)}
             step={1}
             value={at}
             onChange={(e) => setAt(Number(e.currentTarget.value))}
+            onValue={setAt}
             aria-valuetext={`${sight.date}, ${kindVerb[sight.kind].toLowerCase()} ${sight.title}`}
-            className="ring-range w-full"
+            className="w-full"
             disabled={last < 1}
           />
         </label>
+        <CarriedNote
+          date={moved ? null : carried}
+          shown={sight.date}
+          className="mt-1"
+        />
       </div>
       <figcaption id="sextant-caption" className="min-w-0">
         <p className="caps">

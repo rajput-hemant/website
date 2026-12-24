@@ -2,6 +2,13 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
+import { CarriedNote } from "@/flavors/almanac/components/almanac/carried-note";
+import { RingRange } from "@/flavors/almanac/components/almanac/ring-range";
+import {
+  carriedDate,
+  carryDate,
+  nearestIndex,
+} from "@/flavors/almanac/lib/almanac-date";
 import {
   coverAltitude,
   discFigure,
@@ -122,7 +129,20 @@ export function Planisphere({
   const slots = React.useMemo(() => ringSlots(sky), [sky]);
   // The ring has no ends: `turned` counts hours without folding them, so the
   // disc always eases the short way round, and the setting is it mod 24.
-  const [turned, setTurned] = React.useState(initialLst);
+  // It opens on the almanac's date when another instrument set one: the
+  // year's slot over the meridian.
+  const [carried] = React.useState(() => carriedDate("planisphere"));
+  const [turned, setTurned] = React.useState(() => {
+    const dated = slots.filter((x) => x.year !== null);
+    const i = carried
+      ? nearestIndex(
+          dated.map((x) => (x.year ?? 0) + 0.5),
+          carried.year
+        )
+      : -1;
+    const slot = dated[i];
+    return slot ? round(slot.mid) : initialLst;
+  });
   const [moves, setMoves] = React.useState(0);
   const folded = round(wrap24(turned));
   const lst = folded >= 24 ? 0 : folded;
@@ -130,6 +150,8 @@ export function Planisphere({
     if (next === turned) return;
     setTurned(next);
     setMoves((n) => n + 1);
+    const year = slotAt(slots, wrap24(next))?.year;
+    if (year != null) carryDate(year + 0.5, "planisphere", String(year));
   };
   const { surfaceRef, dragging } = useDragValue({
     min: -24 * TURNS,
@@ -372,13 +394,13 @@ export function Planisphere({
               {reading}
             </span>
           </span>
-          <input
-            type="range"
+          <RingRange
             min={0}
             max={24 - STEP}
             step={STEP}
             value={lst}
             onChange={(event) => setValue(Number(event.currentTarget.value))}
+            onValue={setValue}
             onKeyDown={(event) => {
               // Past either end the ring comes round again.
               const up = event.key === "ArrowRight" || event.key === "ArrowUp";
@@ -390,7 +412,7 @@ export function Planisphere({
               }
             }}
             aria-valuetext={summary}
-            className="ring-range w-full"
+            className="w-full"
           />
         </label>
         <button
@@ -402,6 +424,11 @@ export function Planisphere({
           <span className="sr-only">A later year</span>
         </button>
       </div>
+      <CarriedNote
+        date={moves === 0 ? carried : null}
+        shown={String(slotAt(slots, lst)?.year ?? "")}
+        className={cn("mx-auto mt-2", MEASURE)}
+      />
       <p className={cn("mx-auto mt-3 text-soft", MEASURE)} aria-live="polite">
         <span className="caps text-ink">Above the horizon </span>
         {names.length ? names.join(", ") : "Nothing charted is up."}

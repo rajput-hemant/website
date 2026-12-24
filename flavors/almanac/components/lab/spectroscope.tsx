@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { RingRange } from "@/flavors/almanac/components/almanac/ring-range";
 import { capital, pad2, spell } from "@/flavors/almanac/lib/almanac";
 import {
   bandAt,
@@ -313,15 +314,15 @@ export function Spectroscope({
         </div>
         <label className="mt-2 grid gap-1" data-print="hide">
           <span className="caps">Set the wire on a line</span>
-          <input
-            type="range"
+          <RingRange
             min={0}
             max={Math.max(0, last)}
             step={1}
             value={order.indexOf(at)}
             onChange={(e) => setAt(order[Number(e.currentTarget.value)] ?? at)}
+            onValue={(i) => setAt(order[i] ?? at)}
             aria-valuetext={`Line ${line.letter}, ${nmText(line.nm)}, ${line.name}`}
-            className="ring-range w-full"
+            className="w-full"
             disabled={last < 1}
           />
         </label>

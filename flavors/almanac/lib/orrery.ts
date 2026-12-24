@@ -205,3 +205,71 @@ export function stepCase(
   if (!next) return t;
   return next.at;
 }
+
+/** How far the reader may tilt the orrery's plane, degrees from edge on. */
+export const TILT_RANGE = { min: 16, max: 64 };
+/** The eye's distance from the sun, in drawing units: the perspective. */
+const EYE = 2200;
+
+/** A projector for the orrery seen at `tilt` degrees from edge on. */
+export type OrreryView = {
+  tilt: number;
+  /** Drawing-wide scale, so every tilt fits the frame the default fills. */
+  fit: number;
+  /**
+   * A point on the plane at angle `deg` and radius `r`: screen x and y
+   * about the sun, `k` the perspective size factor (near is larger) and
+   * `depth` from -1 (far) to 1 (near).
+   */
+  at: (
+    deg: number,
+    r: number
+  ) => { x: number; y: number; k: number; depth: number };
+};
+
+const project = (tilt: number, deg: number, r: number) => {
+  const e = (tilt * Math.PI) / 180;
+  const a = (deg * Math.PI) / 180;
+  const z = r * Math.sin(a);
+  const k = EYE / (EYE - z * Math.cos(e));
+  return {
+    x: r * Math.cos(a) * k,
+    y: z * Math.sin(e) * k,
+    k,
+    depth: Math.sin(a),
+  };
+};
+
+/** The outer orbit's reach above and below the sun, at a tilt. */
+const reach = (tilt: number, r: number) => ({
+  up: -project(tilt, -90, r).y,
+  down: project(tilt, 90, r).y,
+});
+
+/**
+ * The orrery seen at `tilt`, in perspective: the near side of each orbit
+ * swells and drops, the far side shrinks and rises, and the whole is
+ * scaled down where a steep tilt would outgrow the frame the default
+ * tilt fills (`outer` is the outermost orbit's radius).
+ */
+export function orreryView(tilt: number, outer: number = ORRERY_R): OrreryView {
+  const t = Math.min(TILT_RANGE.max, Math.max(TILT_RANGE.min, tilt));
+  const frame = reach(TILT, outer);
+  const now = reach(t, outer);
+  const fit = Math.min(
+    1,
+    frame.up / Math.max(1, now.up),
+    frame.down / Math.max(1, now.down)
+  );
+  return {
+    tilt: t,
+    fit,
+    at: (deg, r) => {
+      const p = project(t, deg, r);
+      return { x: p.x * fit, y: p.y * fit, k: p.k * fit, depth: p.depth };
+    },
+  };
+}
+
+/** The frame every tilt is fitted to: the default tilt's reach, in drawing units. */
+export const orreryFrame = (outer: number = ORRERY_R) => reach(TILT, outer);

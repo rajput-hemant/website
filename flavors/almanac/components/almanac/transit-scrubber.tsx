@@ -1,12 +1,15 @@
 "use client";
 
 import * as React from "react";
+import { CarriedNote } from "@/flavors/almanac/components/almanac/carried-note";
+import { RingRange } from "@/flavors/almanac/components/almanac/ring-range";
 import {
   monthLabel,
   upAt,
   type EphemerisRow,
   type Visibility,
 } from "@/flavors/almanac/lib/almanac";
+import { carriedDate, carryDate } from "@/flavors/almanac/lib/almanac-date";
 
 import { useDragValue } from "@/components/semantic/showcase/use-drag-value";
 
@@ -34,8 +37,21 @@ export function TransitScrubber({
     chart.to * 12 + 11,
     now.getFullYear() * 12 + now.getMonth()
   );
-  const [month, setMonth] = React.useState(last);
-  const { surfaceRef, inputProps, dragging } = useDragValue({
+  // It opens on the almanac's date when another instrument set one.
+  const [carried] = React.useState(() => {
+    const date = carriedDate("transit needle");
+    if (!date) return null;
+    const m = Math.floor(date.year * 12);
+    return { date, month: Math.min(last, Math.max(first, m)) };
+  });
+  const [moved, setMoved] = React.useState(false);
+  const [month, setNeedle] = React.useState(() => carried?.month ?? last);
+  const setMonth = (m: number) => {
+    setNeedle(m);
+    setMoved(true);
+    carryDate((m + 0.5) / 12, "transit needle", monthLabel(m));
+  };
+  const { surfaceRef, inputProps, dragging, setValue } = useDragValue({
     min: first,
     max: last,
     step: 1,
@@ -82,13 +98,18 @@ export function TransitScrubber({
             {monthLabel(month)}
           </span>
         </span>
-        <input
+        <RingRange
           {...inputProps}
-          type="range"
+          onValue={setValue}
           aria-valuetext={`${monthLabel(month)}: ${reading}`}
-          className="ring-range w-full"
+          className="w-full"
         />
       </label>
+      <CarriedNote
+        date={moved ? null : (carried?.date ?? null)}
+        shown={monthLabel(month)}
+        className="mt-1"
+      />
       <p className="mt-3 text-soft" aria-live="polite">
         <span className="caps text-ink">Up in {monthLabel(month)} </span>
         {bodies.length === 0

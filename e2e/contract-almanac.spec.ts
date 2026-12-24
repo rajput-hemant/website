@@ -970,3 +970,151 @@ test.describe("almanac: the spectroscope and the sextant", () => {
     await expect(page.locator(".sextant")).toBeHidden();
   });
 });
+
+test.describe("almanac: one date, a turned moon, a tilted orrery, the land outside", () => {
+  onlyAlmanac();
+
+  test("a click or tap on a year's line turns the sundial to it", async ({
+    page,
+    hasTouch,
+  }) => {
+    await gotoSettled(page, "/now");
+    const sun = page.getByRole("slider", { name: /Turn the sun to a year/ });
+    const dial = page.locator("svg.sundial").first();
+    await dial.scrollIntoViewIfNeeded();
+    await sun.focus();
+    await page.keyboard.press("End");
+    const latest = await sun.inputValue();
+    const box = await dial.boundingBox();
+    if (!box) throw new Error("no dial");
+    // The far left of the dial is the morning: the log's first year.
+    const x = box.x + box.width * 0.08;
+    const y = box.y + box.height * 0.6;
+    if (hasTouch) await page.touchscreen.tap(x, y);
+    else await page.mouse.click(x, y);
+    await expect(sun).toHaveValue("0");
+    expect(latest).not.toBe("0");
+  });
+
+  test("the moon dial turns by its rim, clockwise to later nights", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "a mouse turning round the pivot");
+    await gotoSettled(page, "/ask");
+    const dial = page.getByRole("slider", {
+      name: /Turn the dial a night at a time/,
+    });
+    const svg = page.locator("svg.moon-dial").first();
+    await svg.scrollIntoViewIfNeeded();
+    const box = await svg.boundingBox();
+    if (!box) throw new Error("no dial");
+    const k = box.width / 400;
+    const cx = box.x + 200 * k;
+    const cy = box.y + 196 * k;
+    const r = 130 * k;
+    const before = Number(await dial.inputValue());
+    await page.mouse.move(cx + r * Math.sin(-0.4), cy - r * Math.cos(-0.4));
+    await page.mouse.down();
+    for (let a = -0.35; a <= 0.41; a += 0.05)
+      await page.mouse.move(cx + r * Math.sin(a), cy - r * Math.cos(a));
+    await page.mouse.up();
+    // About 46 degrees of turn, at 6.1 degrees a night.
+    await expect
+      .poll(async () => Number(await dial.inputValue()) - before)
+      .toBeGreaterThanOrEqual(6);
+    expect(Number(await dial.inputValue()) - before).toBeLessThanOrEqual(9);
+  });
+
+  test("the orrery tilts in perspective without changing its height", async ({
+    page,
+    isMobile,
+  }) => {
+    await gotoSettled(page, "/about");
+    const svg = page.locator("svg.orrery").first();
+    await svg.scrollIntoViewIfNeeded();
+    const tilt = page.getByRole("slider", { name: /Tilt the plane/ });
+    const h0 = (await svg.boundingBox())?.height ?? 0;
+    const orbit = page.locator(".orrery-orbit").last();
+    const d0 = await orbit.getAttribute("d");
+    await tilt.focus();
+    await page.keyboard.press("End");
+    await expect(tilt).toHaveAttribute("aria-valuetext", /64 degrees/);
+    expect(await orbit.getAttribute("d")).not.toBe(d0);
+    expect(
+      Math.abs(((await svg.boundingBox())?.height ?? 0) - h0)
+    ).toBeLessThan(1);
+    if (!isMobile) {
+      // A mouse drag up tilts the plane toward edge on.
+      const box = await svg.boundingBox();
+      if (!box) throw new Error("no orrery");
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height * 0.6);
+      await page.mouse.down();
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height * 0.2, {
+        steps: 8,
+      });
+      await page.mouse.up();
+      const v = Number(await tilt.inputValue());
+      expect(v).toBeLessThan(64);
+    }
+  });
+
+  test("a date set on one instrument opens the next on it", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/now");
+    const sun = page.getByRole("slider", { name: /Turn the sun to a year/ });
+    await sun.focus();
+    await page.keyboard.press("Home");
+    const year = ((await sun.getAttribute("aria-valuetext")) ?? "").slice(0, 4);
+    // A client-side move keeps the visit's date.
+    await page.evaluate(() => {
+      const a = document.querySelector<HTMLAnchorElement>('a[href="/resume"]');
+      a?.click();
+    });
+    await page.waitForURL(/\/resume$/);
+    await expect(page.locator("[data-carried]")).toContainText(
+      `the date set on the sundial`
+    );
+    await expect(page.locator("[data-carried]")).toContainText(year);
+    // Moving the sextant takes the note away.
+    const arm = page.getByRole("slider", { name: /Swing the arm to a sight/ });
+    await arm.focus();
+    await page.keyboard.press("End");
+    await expect(page.locator("[data-carried]")).toHaveCount(0);
+    // A fresh load starts from the instrument's own default.
+    await page.reload();
+    await expect(page.locator("[data-carried]")).toHaveCount(0);
+  });
+
+  test("outside, the sky runs the window's width over engraved land", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "wide screens only");
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await gotoSettled(page, "/");
+    await page.getByRole("button", { name: "Step outside" }).click();
+    const slot = page.locator("[data-scene-slot]").first();
+    await expect
+      .poll(async () => (await slot.boundingBox())?.width ?? 0)
+      .toBeGreaterThan(1400);
+    await expect(page.locator(".skyline")).toBeVisible();
+    await expect(page.locator(".skyline-mark").first()).toBeAttached();
+    // Nothing is left transitioning, and the page does not scroll sideways.
+    await expect
+      .poll(() =>
+        page.evaluate(() =>
+          document.documentElement.hasAttribute("data-stepping")
+        )
+      )
+      .toBe(false);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth
+      )
+    ).toBe(true);
+    await page.getByRole("button", { name: "Back to the desk" }).click();
+    await expect(page.locator(".skyline")).toHaveCount(0);
+  });
+});

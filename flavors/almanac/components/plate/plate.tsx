@@ -1,11 +1,15 @@
 "use client";
 
 import * as React from "react";
+import { RingRange } from "@/flavors/almanac/components/almanac/ring-range";
 import { LazySceneLoader } from "@/flavors/almanac/components/scene/lazy-scene-loader";
 import {
   compassMarks,
   facingFor,
   facingName,
+  landmarksInView,
+  skyline,
+  type LandmarkKind,
 } from "@/flavors/almanac/lib/horizon";
 import {
   aimFor,
@@ -38,6 +42,7 @@ import {
   type SkyProject,
 } from "@/flavors/almanac/lib/sky";
 import { cn } from "@/flavors/almanac/lib/utils";
+import { flushSync } from "react-dom";
 
 import { useMotionOn } from "@/components/semantic/use-root-data";
 
@@ -163,6 +168,49 @@ export function Plate({
   // Outside, the reader faces the figure as it transits, due south.
   const facing = facingFor(view.live ? view.look.ra : 0);
 
+  // Stepping out or back: with motion on, the plate moves there by a view
+  // transition (the engraved poster stands in for the live sky while it
+  // moves, then the sky takes over again); otherwise it is an instant change.
+  const step = () => {
+    const next = !out;
+    // Outside the reader faces the figure as it transits, due south, and
+    // back at the desk the plate is the figure's own: either way the dome
+    // comes back to it (so the poster that stands in while the plate moves
+    // shows what the live sky will).
+    resetView();
+    const figure = figureRef.current;
+    const root = document.documentElement;
+    if (
+      !motion ||
+      !figure ||
+      typeof document.startViewTransition !== "function"
+    ) {
+      stepped.current = true;
+      setOut(next);
+      return;
+    }
+    // The old picture keeps the poster's names; the new one leaves them
+    // off, so they fade out as the plate moves and the live names, set
+    // again for the new view, fade in once it has arrived.
+    figure.setAttribute("data-stepping", "old");
+    root.setAttribute("data-stepping", "");
+    const move = document.startViewTransition(() => {
+      figure.setAttribute("data-stepping", "new");
+      flushSync(() => setOut(next));
+      figure.scrollIntoView({ block: "start", behavior: "auto" });
+    });
+    const clear = () => {
+      root.removeAttribute("data-stepping");
+      // The poster fades out over the live sky (400ms) with its names off.
+      figure.setAttribute("data-stepping", "done");
+      window.setTimeout(() => {
+        if (figure.getAttribute("data-stepping") === "done")
+          figure.removeAttribute("data-stepping");
+      }, 500);
+    };
+    void move.finished.then(clear, clear);
+  };
+
   const pick = (next: string) => {
     choose(next === slug ? null : next);
     const c = sky.constellations.find((x) => x.slug === next);
@@ -209,6 +257,7 @@ export function Plate({
           >
             <PlateSvg layout={layout} selected={target ? target.index : -1} />
           </div>
+          {out ? <Skyline facing={facing} fov={field} /> : null}
           {motion ? (
             <LazySceneLoader route={route} labels={labels} look={look} />
           ) : null}
@@ -243,10 +292,7 @@ export function Plate({
               type="button"
               aria-pressed={out}
               data-print="hide"
-              onClick={() => {
-                stepped.current = true;
-                setOut((o) => !o);
-              }}
+              onClick={step}
               className="plate-outside hidden min-h-11 items-center caps text-ink lg:inline-flex fine:hover:text-accent"
             >
               {out ? "Back to the desk" : "Step outside"}
@@ -296,8 +342,7 @@ export function Plate({
           </legend>
           <label className="grid gap-0.5 text-[1rem] text-soft">
             East and west
-            <input
-              type="range"
+            <RingRange
               min={-LOOK_LIMIT.ra}
               max={LOOK_LIMIT.ra}
               step={1}
@@ -307,6 +352,7 @@ export function Plate({
               onChange={(event) =>
                 setLook(-Number(event.currentTarget.value), view.look.dec)
               }
+              onValue={(v) => setLook(-v, view.look.dec)}
               onKeyDown={(event) => {
                 // The dome goes all the way round: past one end is the other.
                 const r = event.key === "ArrowRight" || event.key === "ArrowUp";
@@ -321,13 +367,12 @@ export function Plate({
                   );
                 }
               }}
-              className="ring-range h-8 w-full"
+              className="h-8 w-full"
             />
           </label>
           <label className="grid gap-0.5 text-[1rem] text-soft">
             Up and down
-            <input
-              type="range"
+            <RingRange
               min={-LOOK_LIMIT.dec}
               max={LOOK_LIMIT.dec}
               step={1}
@@ -336,7 +381,8 @@ export function Plate({
               onChange={(event) =>
                 setLook(view.look.ra, Number(event.currentTarget.value))
               }
-              className="ring-range h-8 w-full"
+              onValue={(v) => setLook(view.look.ra, v)}
+              className="h-8 w-full"
             />
           </label>
           <label className="grid gap-0.5 text-[1rem] text-soft">
@@ -346,15 +392,15 @@ export function Plate({
                 {field}°
               </span>
             </span>
-            <input
-              type="range"
+            <RingRange
               min={ZOOM_LIMIT.min}
               max={ZOOM_LIMIT.max}
               step={0.05}
               value={view.zoom}
               aria-valuetext={`${field} degrees across`}
               onChange={(event) => setZoom(Number(event.currentTarget.value))}
-              className="ring-range h-8 w-full"
+              onValue={setZoom}
+              className="h-8 w-full"
             />
           </label>
           <button
@@ -409,6 +455,121 @@ export function Plate({
         {announce}
       </p>
     </figure>
+  );
+}
+
+/** A landmark's silhouette, drawn in its own box (px), its foot at the bottom middle. */
+const LANDMARK: Record<LandmarkKind, { w: number; h: number; d: string }> = {
+  // The observatory: a drum under a hemisphere with its shutter open.
+  dome: {
+    w: 48,
+    h: 40,
+    d: "M4 40V22H44V40ZM6 22A18 18 0 0 1 42 22ZM21 22V6.5A18 18 0 0 1 27 6.5V22Z",
+  },
+  tree: {
+    w: 22,
+    h: 34,
+    d: "M10 34V22H12V34ZM11 2C4 6 2 13 4 18C6 23 16 23 18 18C20 13 18 6 11 2Z",
+  },
+  house: {
+    w: 40,
+    h: 30,
+    d: "M4 30V14L20 3L36 14V30ZM27 9V3H31V12Z",
+  },
+  pole: {
+    w: 14,
+    h: 36,
+    d: "M6.4 36V2H7.6V36ZM1 6H13V7.2H1Z",
+  },
+};
+
+/**
+ * The land under the sky outside: low engraved ground along the horizon,
+ * hatched as the plate's engraver would cut it, with the observatory, a
+ * farmhouse, trees and a line of poles standing on it. Its profile is set
+ * by azimuth through the chart's own projection, so turning the dome turns
+ * the land with the compass tape. Ornament, never a survey.
+ */
+function Skyline({ facing, fov }: { facing: number; fov: number }) {
+  const [box, setBox] = React.useState<HTMLDivElement | null>(null);
+  const [aspect, setAspect] = React.useState(2);
+  React.useEffect(() => {
+    const slot = box?.parentElement;
+    if (!slot) return;
+    const read = () =>
+      setAspect(slot.clientWidth / Math.max(1, slot.clientHeight));
+    read();
+    const observer = new ResizeObserver(read);
+    observer.observe(slot);
+    return () => observer.disconnect();
+  }, [box]);
+  const profile = skyline(facing, fov, aspect);
+  const land =
+    `M0 100L` +
+    profile
+      .map((p) => `${(p.x * 1000).toFixed(1)} ${(100 - p.h * 100).toFixed(1)}`)
+      .join("L") +
+    "L1000 100Z";
+  const clip = `skyline-${React.useId().replace(/[^a-zA-Z0-9-]/g, "")}`;
+  return (
+    <div
+      ref={setBox}
+      aria-hidden
+      className="skyline pointer-events-none absolute inset-x-0 bottom-0 hidden h-[clamp(4rem,11svh,6.5rem)] lg:block"
+    >
+      <svg
+        viewBox="0 0 1000 100"
+        preserveAspectRatio="none"
+        focusable="false"
+        className="absolute inset-0 block h-full w-full overflow-visible"
+      >
+        <defs>
+          <clipPath id={clip}>
+            <path d={land} />
+          </clipPath>
+        </defs>
+        <path className="skyline-land" d={land} />
+        <g clipPath={`url(#${clip})`}>
+          {Array.from({ length: 24 }, (_, i) => (
+            <line
+              key={i}
+              className="skyline-hatch"
+              x1={0}
+              x2={1000}
+              y1={14 + i * 3.6}
+              y2={14 + i * 3.6}
+              vectorEffect="non-scaling-stroke"
+            />
+          ))}
+        </g>
+        <path
+          className="skyline-edge"
+          d={land.slice(0, land.lastIndexOf("L1000"))}
+          vectorEffect="non-scaling-stroke"
+        />
+      </svg>
+      {landmarksInView(facing, fov, aspect).map((m) => {
+        const shape = LANDMARK[m.kind];
+        return (
+          <svg
+            key={m.az}
+            viewBox={`0 0 ${shape.w} ${shape.h}`}
+            width={shape.w}
+            height={shape.h}
+            focusable="false"
+            className="skyline-mark absolute"
+            style={{
+              left: `${(m.x * 100).toFixed(2)}%`,
+              // Its foot a hair into the ground, so it stands on the land.
+              bottom: `calc(${(m.h * 100).toFixed(2)}% - 3px)`,
+              translate: "-50% 0",
+            }}
+          >
+            <path d={shape.d} />
+          </svg>
+        );
+      })}
+    </div>
   );
 }
 

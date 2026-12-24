@@ -248,7 +248,13 @@
     position: absolute;
     left: 0;
     top: 0;
-    /* Sits on its point the way SVG text sits on its baseline. */
+    /*
+     * Sits on its point the way SVG text sits on its baseline. The box is
+     * one em tall, so the lift is the same share at every size; with the
+     * page's own leading it grew with the line and set the live names
+     * 2 to 3px above the poster's.
+     */
+    line-height: 1;
     translate: -50% -82%;
     font-family: var(--font-italic);
     font-style: italic;
@@ -275,7 +281,7 @@
         var(--color-sky-ground) calc(100% - 0.3em),
         transparent
       )
-      center 62% / 100% 66% no-repeat;
+      center 45% / 100% 72% no-repeat;
     text-shadow:
       0 0 2px var(--color-sky-ground),
       0 0 3px var(--color-sky-ground),
@@ -850,6 +856,45 @@
 
   .orrery .orrery-moon {
     fill: var(--color-soft);
+  }
+
+  /* Each planet lit from the sun: bright toward it, dark away. */
+  .orrery .orrery-lit {
+    stop-color: light-dark(
+      color-mix(in srgb, var(--color-ink) 45%, var(--color-ground)),
+      var(--color-ink)
+    );
+  }
+
+  .orrery .orrery-mid {
+    stop-color: light-dark(
+      var(--color-ink),
+      color-mix(in srgb, var(--color-ink) 62%, var(--color-ground))
+    );
+  }
+
+  .orrery .orrery-dark {
+    stop-color: light-dark(
+      color-mix(in srgb, var(--color-ink) 85%, black),
+      color-mix(in srgb, var(--color-ink) 22%, var(--color-ground))
+    );
+  }
+
+  .orrery .orrery-planet[data-on] .orrery-lit {
+    stop-color: color-mix(in srgb, var(--color-accent) 55%, white);
+  }
+
+  .orrery .orrery-planet[data-on] :is(.orrery-mid, .orrery-dark) {
+    stop-color: var(--color-accent);
+  }
+
+  .orrery .orrery-planet[data-on] .orrery-dark {
+    stop-color: color-mix(in srgb, var(--color-accent) 60%, black);
+  }
+
+  /* The far side recedes: its planets a little veiled. */
+  .orrery .orrery-planet[data-far] {
+    opacity: 0.8;
   }
 
   .orrery .orrery-planet[data-on] .orrery-body,
@@ -1459,13 +1504,126 @@
  * outranks the column utilities.
  */
 @media screen and (width >= 64rem) {
+  /*
+   * Outside, the sky runs the window's full width: the figure leaves the
+   * page's measure (the body clips the overflow), the frame keeps only its
+   * top and bottom rules, and the sky is as tall as the window lets it
+   * stand with the ground and the caption in view. The drawing covers the
+   * wider slot as it covers the plate (sliced, centred), so the field
+   * across stays the plate's and the names are set again for what shows.
+   */
   .frontispiece > .plate-figure[data-outside] {
     grid-column: 1 / -1;
     order: -1;
-    justify-self: center;
-    width: min(100%, calc((100svh - 10.75rem) * 4 / 3));
-    scroll-margin-top: 1.5rem;
+    width: 100vw;
+    margin-inline: calc(50% - 50vw);
+    scroll-margin-top: 0;
   }
+
+  .plate-figure[data-outside] > .print-keep {
+    border-inline: 0;
+    padding-inline: 0;
+  }
+
+  .plate-figure[data-outside] > .print-keep > [data-scene-slot] {
+    aspect-ratio: auto;
+    height: max(26rem, calc(100svh - 7.5rem));
+  }
+
+  .plate-figure[data-outside] > :is(figcaption, fieldset) {
+    padding-inline: clamp(1.5rem, 4vw, 3.5rem);
+  }
+}
+
+/*
+ * The land outside: engraved ground on the horizon, hatched with level
+ * strokes, its edge one ink line; the landmarks cut the same way.
+ */
+.skyline-land,
+.skyline-mark path {
+  fill: light-dark(
+    var(--color-sky-ground),
+    color-mix(in srgb, var(--color-sky-ground) 70%, black)
+  );
+}
+
+.skyline-mark path {
+  stroke: var(--color-sky-ink);
+  stroke-width: 1px;
+  stroke-linejoin: round;
+}
+
+.skyline-hatch {
+  stroke: color-mix(in srgb, var(--color-sky-ink) 34%, transparent);
+  stroke-width: 1px;
+}
+
+.skyline-edge {
+  fill: none;
+  stroke: var(--color-sky-ink);
+  stroke-width: 1.25px;
+  stroke-linejoin: round;
+}
+
+/*
+ * Stepping out or back: while the plate moves (a view transition), the
+ * engraved poster stands in for the live sky, whose canvas and names wait
+ * hidden and come back once it has arrived.
+ */
+.plate-figure:is([data-stepping="old"], [data-stepping="new"])
+  [data-scene-poster] {
+  opacity: 1 !important;
+  transition: none !important;
+}
+
+.plate-figure:is([data-stepping="old"], [data-stepping="new"])
+  [data-scene-slot] {
+  background: var(--color-sky-ground);
+}
+
+/* The live names wait while the plate moves; the poster's stay off as it fades. */
+.plate-figure:is([data-stepping="old"], [data-stepping="new"])
+  [data-sky-labels],
+.plate-figure:is([data-stepping="new"], [data-stepping="done"])
+  .plate-svg
+  :is(.labels-wide, .labels-square) {
+  opacity: 0;
+}
+
+html[data-stepping]::view-transition-group(almanac-plate) {
+  /* The browser's own move from the old box to the new, which page changes switch off. */
+  animation: revert;
+  animation-duration: 560ms;
+  animation-timing-function: var(--ease-out);
+  overflow: clip;
+}
+
+html[data-stepping]::view-transition-old(almanac-plate) {
+  display: block;
+}
+
+html[data-stepping]::view-transition-old(almanac-plate),
+html[data-stepping]::view-transition-new(almanac-plate) {
+  height: 100%;
+  object-fit: cover;
+  animation: fade 560ms var(--ease-out) both;
+}
+
+html[data-stepping]::view-transition-old(almanac-plate) {
+  animation-direction: reverse;
+}
+
+html[data-stepping]::view-transition-new(almanac-sky-canvas) {
+  animation: fade 1ms linear 600ms both;
+}
+
+html[data-stepping]::view-transition-old(root),
+html[data-stepping]::view-transition-new(root) {
+  animation: fade 320ms var(--ease-out) both;
+}
+
+html[data-stepping]::view-transition-old(root) {
+  animation-direction: reverse;
 }
 
 /*

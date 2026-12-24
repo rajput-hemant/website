@@ -2,7 +2,15 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { CarriedNote } from "@/flavors/almanac/components/almanac/carried-note";
+import { RingRange } from "@/flavors/almanac/components/almanac/ring-range";
 import { capital } from "@/flavors/almanac/lib/almanac";
+import {
+  carriedDate,
+  carryDate,
+  instantOf,
+  yearOf,
+} from "@/flavors/almanac/lib/almanac-date";
 import {
   illumination,
   moonPath,
@@ -26,8 +34,6 @@ import {
 } from "@/flavors/almanac/lib/moon-dial";
 import { cn } from "@/flavors/almanac/lib/utils";
 
-import { useDragValue } from "@/components/semantic/showcase/use-drag-value";
-
 // The dial's drawing: the disc turns about the middle of the window's sill.
 const CX = 200;
 const CY = 196;
@@ -35,6 +41,7 @@ const R_WINDOW = 150;
 const R_ORBIT = 100;
 const R_MOON = 34;
 const R_HUMP = 41;
+const VIEW_W = 400;
 const f = (n: number) => n.toFixed(1);
 
 /** A fixed scatter of stars painted on the disc (ornament, not a chart). */
@@ -59,12 +66,130 @@ const STARS = (() => {
 const subscribe = () => () => {};
 const readNight = () => nightOf(Date.now());
 
+/** The disc turns half a turn per lunation: degrees per night. */
+const DEG_PER_NIGHT = 180 / SYNODIC;
+/** A press must travel this far (CSS px) before it turns: mouse, finger. */
+const SLOP_MOUSE = 4;
+const SLOP_TOUCH = 10;
+
+/**
+ * Turning the disc by its rim: a press anywhere on the window and a move
+ * round the disc's pivot (the middle of the sill) turns it with the
+ * pointer, clockwise to later nights. `onTurn` gets the night the press
+ * began on and the degrees turned since. The release is heard on the
+ * window, a move with no button held ends a lost press, a finger moving
+ * mostly up or down is left to the page (`touch-action: pan-y`), a mouse
+ * press selects nothing and native drags are cancelled.
+ */
+function useRimTurn(
+  night: number,
+  onTurn: (start: number, turned: number) => void
+) {
+  const [dragging, setDragging] = React.useState(false);
+  const [el, surfaceRef] = React.useState<HTMLDivElement | null>(null);
+  const read = React.useEffectEvent(() => night);
+  const turn = React.useEffectEvent(onTurn);
+
+  React.useEffect(() => {
+    if (!el) return;
+    const surface: HTMLDivElement = el;
+    const root = document.documentElement;
+    let pointer = -1;
+    let touch = false;
+    let active = false;
+    let x0 = 0;
+    let y0 = 0;
+    let cx = 0;
+    let cy = 0;
+    let last = 0;
+    let turned = 0;
+    let start = 0;
+    let select = "";
+    const bearing = (x: number, y: number) =>
+      (Math.atan2(x - cx, cy - y) * 180) / Math.PI;
+    const stop = () => {
+      if (pointer === -1) return;
+      pointer = -1;
+      if (active) setDragging(false);
+      active = false;
+      root.style.userSelect = select;
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
+    };
+    function move(e: PointerEvent) {
+      if (e.pointerId !== pointer) return;
+      // No button down: the release was lost (off the page).
+      if (e.buttons === 0) {
+        stop();
+        return;
+      }
+      if (!active) {
+        const dx = e.clientX - x0;
+        const dy = e.clientY - y0;
+        if (Math.hypot(dx, dy) < (touch ? SLOP_TOUCH : SLOP_MOUSE)) return;
+        // A finger moving up or down is the page's scroll.
+        if (touch && Math.abs(dy) > Math.abs(dx)) {
+          stop();
+          return;
+        }
+        active = true;
+        setDragging(true);
+      }
+      const b = bearing(e.clientX, e.clientY);
+      let d = b - last;
+      if (d > 180) d -= 360;
+      else if (d < -180) d += 360;
+      turned += d;
+      last = b;
+      turn(start, turned);
+    }
+    function up(e: PointerEvent) {
+      if (e.pointerId === pointer) stop();
+    }
+    const down = (e: PointerEvent) => {
+      if (pointer !== -1 || e.button !== 0) return;
+      pointer = e.pointerId;
+      touch = e.pointerType === "touch";
+      if (!touch) e.preventDefault();
+      const svg = surface.querySelector("svg");
+      const r = (svg ?? surface).getBoundingClientRect();
+      // The pivot, in the drawing's units scaled to the screen.
+      const k = r.width / VIEW_W;
+      cx = r.left + CX * k;
+      cy = r.top + CY * k;
+      x0 = e.clientX;
+      y0 = e.clientY;
+      last = bearing(x0, y0);
+      turned = 0;
+      start = read();
+      active = false;
+      select = root.style.userSelect;
+      root.style.userSelect = "none";
+      window.addEventListener("pointermove", move);
+      window.addEventListener("pointerup", up);
+      window.addEventListener("pointercancel", up);
+    };
+    const noDrag = (e: Event) => e.preventDefault();
+    surface.addEventListener("pointerdown", down);
+    surface.addEventListener("dragstart", noDrag);
+    return () => {
+      stop();
+      surface.removeEventListener("pointerdown", down);
+      surface.removeEventListener("dragstart", noDrag);
+    };
+  }, [el]);
+
+  return { surfaceRef, dragging };
+}
+
 /** A tick or numeral's angle on the disc for a moon age, degrees. */
 const ageAngle = (age: number) => 90 - (age / SYNODIC) * 180;
 
 /**
  * The moon dial of the correspondence desk, as a longcase clock carries
- * it: drag across the window, or use the range, and the painted disc turns
+ * it: take the window by its rim and turn it round the pivot, or use the
+ * range, and the painted disc turns
  * night by night, the moon rising from behind one hemisphere and setting
  * behind the other, its face lit as it was that night. The index reads the
  * moon's age; the readout names the night, the phase and any letter the
@@ -87,18 +212,32 @@ export function MoonDial({
 }) {
   const tonight = React.useSyncExternalStore(subscribe, readNight, () => built);
   const range = dialRange(letters, tonight);
-  // Null until the reader turns the dial, so it follows tonight.
-  const [turned, setNight] = React.useState<number | null>(null);
-  const night = turned ?? tonight;
-  const { surfaceRef, inputProps, dragging } = useDragValue({
-    min: range.min,
-    max: range.max,
-    step: 1,
-    value: night,
-    onChange: setNight,
-    axis: "x",
-    span: 12 * (range.max - range.min),
+  // It opens on the almanac's date when another instrument set one within
+  // the dial's reach; otherwise it follows tonight.
+  const [carried] = React.useState(() => {
+    const date = carriedDate("moon dial");
+    if (!date) return null;
+    const n = nightOf(instantOf(date.year));
+    const reach = dialRange(letters, nightOf(Date.now()));
+    return n >= reach.min && n <= reach.max ? { date, night: n } : null;
   });
+  const [moved, setMoved] = React.useState(false);
+  // Null until the reader turns the dial (or a carried date), so it follows tonight.
+  const [turned, setTurned] = React.useState<number | null>(
+    () => carried?.night ?? null
+  );
+  const setNight = (n: number | null) => {
+    setTurned(n);
+    setMoved(true);
+    const at = n ?? tonight;
+    carryDate(yearOf(nightDate(at).getTime()), "moon dial", nightLabel(at));
+  };
+  const night = turned ?? tonight;
+  const clamp = (n: number) => Math.max(range.min, Math.min(range.max, n));
+  const setValue = (n: number) => setNight(clamp(Math.round(n)));
+  const { surfaceRef, dragging } = useRimTurn(night, (start, turned) =>
+    setValue(start + turned / DEG_PER_NIGHT)
+  );
   const clip = `md-window-${React.useId().replace(/[^a-zA-Z0-9-]/g, "")}`;
   const turn = discTurn(night, built);
   const phase = moonPhase(nightDate(night));
@@ -156,7 +295,7 @@ export function MoonDial({
           ref={surfaceRef}
           aria-hidden
           data-dragging={dragging ? "" : undefined}
-          className="cursor-ew-resize select-none"
+          className="md-surface cursor-grab touch-pan-y select-none data-dragging:cursor-grabbing"
         >
           <svg
             viewBox="0 0 400 236"
@@ -257,8 +396,13 @@ export function MoonDial({
               {shortNight(night)}
             </span>
           </span>
-          <input
-            {...inputProps}
+          <RingRange
+            min={range.min}
+            max={range.max}
+            step={1}
+            value={night}
+            onChange={(event) => setValue(Number(event.currentTarget.value))}
+            onValue={setValue}
             onKeyDown={(event) => {
               // A page key steps to the next principal phase, as almanacs list them.
               const dir =
@@ -268,11 +412,14 @@ export function MoonDial({
               const next = stepPhase(night, dir === 1 ? 1 : -1).night;
               setNight(Math.max(range.min, Math.min(range.max, next)));
             }}
-            type="range"
             aria-valuetext={reading}
-            className="ring-range w-full"
+            className="w-full"
           />
         </label>
+        <CarriedNote
+          date={moved ? null : (carried?.date ?? null)}
+          shown={nightLabel(night)}
+        />
       </div>
       <div className="grid min-w-0 content-start gap-3">
         {/* Two lines kept, so a long reading moves nothing under it. */}

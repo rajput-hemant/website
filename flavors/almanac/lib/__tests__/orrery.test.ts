@@ -150,3 +150,32 @@ describe("the orrery's steps", () => {
     expect(kept.map((r) => r.index)).toEqual([0, 1, 2]);
   });
 });
+
+describe("the orrery in perspective", () => {
+  test("the near side swells and drops, the far side shrinks and rises", async () => {
+    const { orreryView, TILT } = await import("../orrery");
+    const v = orreryView(TILT);
+    const near = v.at(90, 300);
+    const far = v.at(270, 300);
+    expect(near.k).toBeGreaterThan(far.k);
+    expect(near.y).toBeGreaterThan(0);
+    expect(far.y).toBeLessThan(0);
+    expect(near.depth).toBe(1);
+    expect(far.depth).toBe(-1);
+    // At the default tilt the drawing fills its frame unscaled.
+    expect(v.fit).toBe(1);
+  });
+
+  test("a steep tilt is fitted to the frame, a flat one is not enlarged", async () => {
+    const { orreryFrame, orreryView, TILT_RANGE, ORRERY_R } =
+      await import("../orrery");
+    const frame = orreryFrame();
+    const steep = orreryView(TILT_RANGE.max);
+    expect(steep.fit).toBeLessThan(1);
+    expect(steep.at(90, ORRERY_R).y).toBeLessThanOrEqual(frame.down + 1e-6);
+    expect(-steep.at(270, ORRERY_R).y).toBeLessThanOrEqual(frame.up + 1e-6);
+    expect(orreryView(TILT_RANGE.min).fit).toBe(1);
+    // Out of range tilts are held to it.
+    expect(orreryView(200).tilt).toBe(TILT_RANGE.max);
+  });
+});
