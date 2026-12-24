@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { GlazeChart } from "@/flavors/kiln/components/resume/glaze-chart";
 import { ResumeDocument } from "@/flavors/kiln/components/resume/resume-document";
 import { Page } from "@/flavors/kiln/components/site/page";
 import { linkClass } from "@/flavors/kiln/components/ui/link-class";
+import { glazeChart } from "@/flavors/kiln/lib/glaze-chart";
 
 import { sitePage } from "@/content/site";
+import { getProjects } from "@/lib/data";
 import { pageMetadata } from "@/lib/metadata";
 import { loadResumeData } from "@/lib/resume/load";
 
@@ -20,15 +23,19 @@ export function generateMetadata(): Promise<Metadata> {
  * and the clip stay on the wall.
  */
 export default async function ResumePage() {
-  const resume = await loadResumeData();
+  const [resume, projects] = await Promise.all([
+    loadResumeData(),
+    getProjects(),
+  ]);
+  const chart = glazeChart(resume.skills, projects);
   const roles = resume.experience.length;
   return (
     <Page>
-      <div className="mx-auto grid w-full max-w-[96rem] gap-x-12 gap-y-8 px-gutter pt-[clamp(1.5rem,0.8rem+2vw,3rem)] xl:grid-cols-[17rem_minmax(0,1fr)] print:block print:p-0">
+      <div className="mx-auto grid w-full max-w-[96rem] gap-x-12 gap-y-8 px-gutter pt-[clamp(1.5rem,0.8rem+2vw,3rem)] xl:grid-cols-[17rem_minmax(0,1fr)] xl:grid-rows-[auto_1fr] print:block print:p-0">
         <aside
           data-print="hide"
           aria-labelledby="resume-heading"
-          className="docket xl:sticky xl:top-6 xl:self-start"
+          className="docket xl:col-start-1 xl:row-start-1"
         >
           <p className="label">
             Kiln Book <span aria-hidden>·</span> the resume
@@ -53,10 +60,19 @@ export default async function ResumePage() {
             .
           </p>
         </aside>
-        <div className="clipboard">
+        <div className="clipboard xl:col-start-2 xl:row-span-2 xl:row-start-1">
           <span aria-hidden data-print="hide" className="clip" />
           <ResumeDocument {...resume} />
         </div>
+        {/* After the sheet on a phone, beside it under the docket from xl. */}
+        {chart.length > 0 ? (
+          <div
+            data-print="hide"
+            className="xl:col-start-1 xl:row-start-2 xl:self-start"
+          >
+            <GlazeChart rows={chart} sheetSelector=".vitae" />
+          </div>
+        ) : null}
       </div>
     </Page>
   );

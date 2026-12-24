@@ -1308,6 +1308,250 @@
   }
 }
 
+/* The spy hole (/now): the diary's cones seen through the kiln door. */
+@layer components {
+  /* The kiln door: firebrick courses around the hole. */
+  .spy-door {
+    position: relative;
+    padding: 1rem 1rem 0.5rem;
+    border-radius: 0.4rem;
+    background:
+      repeating-linear-gradient(
+        to bottom,
+        transparent 0 calc(1.6rem - 2px),
+        rgb(40 26 12 / 0.16) calc(1.6rem - 2px) 1.6rem
+      ),
+      linear-gradient(
+        to right,
+        color-mix(in srgb, var(--color-shelf-edge) 85%, #9b6b48),
+        color-mix(in srgb, var(--color-shelf-edge) 70%, #7d5236)
+      );
+    box-shadow:
+      inset 0 0 0 1px var(--color-line-strong),
+      var(--shadow-lift);
+  }
+
+  .spy-flame {
+    opacity: var(--flame);
+  }
+
+  .spy-white {
+    opacity: var(--white);
+  }
+
+  .spy-shelf {
+    fill: #2a120a;
+    opacity: 0.55;
+  }
+
+  .spy-pad {
+    fill: #3a1a0e;
+    opacity: 0.8;
+  }
+
+  .spy-cone {
+    fill: #2b1109;
+    opacity: 0.88;
+  }
+
+  .spy-rim {
+    fill: none;
+    stroke: #4a2414;
+    stroke-width: 14;
+    stroke-opacity: 0.85;
+  }
+
+  /* One button per year under its cone, 44 px square. */
+  .spy-years {
+    position: relative;
+    height: 3rem;
+    margin-top: 0.25rem;
+  }
+
+  .spy-years > li {
+    position: absolute;
+    top: 0;
+    left: var(--x);
+    translate: -50% 0;
+  }
+
+  .spy-years.is-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.25rem;
+    height: auto;
+  }
+
+  .spy-years.is-row > li {
+    position: static;
+    translate: none;
+  }
+
+  .spy-year {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 0.25rem;
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    color: #f4e7d6;
+    background: rgb(30 14 8 / 0.35);
+    box-shadow: inset 0 0 0 1px rgb(255 230 200 / 0.25);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .spy-year.is-down {
+    background: rgb(30 14 8 / 0.6);
+  }
+
+  .spy-year[aria-pressed="true"] {
+    color: #2b1109;
+    background: #ffd88a;
+  }
+
+  .spy-year:focus-visible,
+  .heat-range:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  /* The pyrometer's scale: dull red to white heat, filled to the reading. */
+  .heat-range {
+    appearance: none;
+    width: 100%;
+    height: 2.75rem;
+    background: transparent;
+    cursor: ew-resize;
+    touch-action: pan-y;
+  }
+
+  .heat-range::-webkit-slider-runnable-track {
+    height: 0.5rem;
+    border-radius: 0.25rem;
+    background:
+      linear-gradient(
+        to right,
+        transparent 0 var(--heat),
+        var(--color-sunk) var(--heat)
+      ),
+      linear-gradient(to right, #5a160a, #c8421a 45%, #ffb257 75%, #fff4d6);
+    box-shadow: inset 0 0 0 1px var(--color-line-strong);
+  }
+
+  .heat-range::-moz-range-track {
+    height: 0.5rem;
+    border-radius: 0.25rem;
+    background: linear-gradient(
+      to right,
+      #5a160a,
+      #c8421a 45%,
+      #ffb257 75%,
+      #fff4d6
+    );
+  }
+
+  .heat-range::-webkit-slider-thumb {
+    appearance: none;
+    width: 1.25rem;
+    height: 1.9rem;
+    margin-top: -0.7rem;
+    border-radius: 0.2rem;
+    background: linear-gradient(to right, #3a332c, #6b6158 45%, #3a332c);
+    box-shadow:
+      0 0 0 1px rgb(240 228 216 / 0.4),
+      0 6px 10px -6px rgb(40 26 12 / 0.6);
+  }
+
+  .heat-range::-moz-range-thumb {
+    width: 1.25rem;
+    height: 1.9rem;
+    border: 0;
+    border-radius: 0.2rem;
+    background: linear-gradient(to right, #3a332c, #6b6158 45%, #3a332c);
+  }
+
+  /* The reading keeps its room, so a longer entry moves nothing below. */
+  .spy-reading {
+    min-height: 13rem;
+  }
+}
+
+/* With motion on the cones bend and the glow warms; off, they stand at once. */
+@layer components {
+  [data-motion="on"] .spy-tip {
+    transition: transform 520ms var(--ease-out);
+  }
+
+  [data-motion="on"] .spy-flame,
+  [data-motion="on"] .spy-white {
+    transition: opacity 420ms var(--ease-out);
+  }
+}
+
+/* The glaze chart beside the resume: a board of test chips. */
+@layer components {
+  .glaze-chart {
+    padding: 1rem;
+    border-radius: 0.3rem;
+    background: var(--color-shelf);
+    box-shadow: inset 0 0 0 1px var(--color-line);
+  }
+
+  .glaze-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-height: 2.75rem;
+    padding: 0.3rem 0.65rem 0.3rem 0.35rem;
+    border-radius: 0.25rem;
+    font-size: var(--text-sm);
+    line-height: 1.2;
+    background: var(--color-raise);
+    box-shadow: inset 0 0 0 1px var(--color-line);
+    cursor: pointer;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .glaze-chip:has(:checked) {
+    box-shadow:
+      inset 0 0 0 2px var(--color-accent),
+      0 6px 12px -8px rgb(40 26 12 / 0.5);
+  }
+
+  .glaze-chip:has(:focus-visible) {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  /* A small fired chip: bare clay below, dipped to --dip from the top. */
+  .glaze-swatch {
+    flex: none;
+    width: 1.6rem;
+    height: 2rem;
+    border-radius: 0.15rem;
+    background: linear-gradient(
+      to bottom,
+      var(--g-thin),
+      var(--g-base) calc(var(--dip) * 0.5),
+      var(--g-pool) var(--dip),
+      #b89a7c var(--dip)
+    );
+    box-shadow:
+      inset 0 0 0 1px rgb(40 26 12 / 0.2),
+      inset 3px 0 4px -2px rgb(255 255 255 / 0.35);
+  }
+
+  /* The sheet is warm-white paper in both themes: the light celadon. */
+  ::highlight(kiln-glaze) {
+    background-color: rgb(47 93 76 / 0.2);
+    text-decoration: underline 2px #2f5d4c;
+  }
+}
+
 /* The resume: a docket and a sheet clipped to the studio board. */
 @layer components {
   /* The sheet's top edge starts under the clip, so the clip covers no text. */
@@ -1730,6 +1974,11 @@
 }
 
 @media print {
+  ::highlight(kiln-glaze) {
+    background-color: transparent;
+    text-decoration: none;
+  }
+
   [data-print="hide"] {
     display: none !important;
   }

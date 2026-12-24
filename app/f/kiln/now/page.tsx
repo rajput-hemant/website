@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import { SpyHole } from "@/flavors/kiln/components/now/spy-hole";
 import { Page } from "@/flavors/kiln/components/site/page";
 import { linkClass } from "@/flavors/kiln/components/ui/link-class";
 import { pad2 } from "@/flavors/kiln/lib/catalogue";
+import { spyHole } from "@/flavors/kiln/lib/spy-hole";
 
 import { sitePage } from "@/content/site";
 import { getChangelog, getNow } from "@/lib/data";
@@ -19,11 +21,14 @@ export function generateMetadata(): Promise<Metadata> {
 
 /**
  * On the wheel: what is being made now, set out on a ware board to dry,
- * one bat each; then the studio diary, a ruled notebook dated by year.
+ * one bat each; the kiln's spy hole, where the diary's years stand as
+ * cones that bend as the heat walks the diary; then the studio diary, a
+ * ruled notebook dated by year.
  */
 export default async function NowPage() {
   const [now, changelog] = await Promise.all([getNow(), getChangelog()]);
   const years = groupByYear(changelog);
+  const spy = spyHole(changelog, now.updatedAt);
 
   return (
     <Page>
@@ -69,6 +74,24 @@ export default async function NowPage() {
           </ol>
         </section>
       </div>
+
+      {spy ? (
+        <section
+          aria-labelledby="spy-heading"
+          data-print="hide"
+          className="mx-auto mt-section w-full max-w-[84rem] px-gutter"
+        >
+          <h2 id="spy-heading" className="text-h2">
+            Through the <em>spy hole</em>
+          </h2>
+          <p className="mt-2 mb-8 max-w-[52ch] text-soft">
+            The diary as one long firing: a cone in the pack for every year it
+            has entries. Raise the heat and each year&apos;s cone leans as its
+            entries are written, and goes down once its year is out.
+          </p>
+          <SpyHole spy={spy} />
+        </section>
+      ) : null}
 
       <section
         id="log"
