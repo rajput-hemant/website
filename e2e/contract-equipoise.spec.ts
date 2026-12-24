@@ -324,10 +324,14 @@ test.describe("equipoise: choosing and opening a sheet", () => {
         type: "hall",
         description: `sheet ${index}: ${shown}, live at presses ${JSON.stringify(log)}`,
       });
-      // Only the drawing opens on the first tap; the live scene's first
-      // tap chooses the sheet and never opens it.
-      if (log.length === 1) expect(log[0]).toBe(false);
-      else expect(log).toHaveLength(2);
+      // On touch only the drawing opens on the first tap; the live scene's
+      // first tap chooses the sheet and never opens it. A mouse points
+      // before it clicks, and once a frame has seen it pointing, a click on
+      // the sheet it points at opens it, live or not (a slow machine often
+      // draws that frame between the move and the click).
+      if (log.length === 1) {
+        if (hasTouch) expect(log[0]).toBe(false);
+      } else expect(log).toHaveLength(2);
     }
   });
 
@@ -489,5 +493,293 @@ test.describe("equipoise: print, previews and the header on touch", () => {
     await expect(
       page.getByRole("link", { name: "Skip to content" })
     ).toBeHidden();
+  });
+});
+
+/** Counts every frame the page asks for, from the first script on. */
+const countFrames = (page: Page) =>
+  page.addInitScript(() => {
+    const raf = window.requestAnimationFrame.bind(window);
+    Object.assign(window, { eqFrames: 0 });
+    window.requestAnimationFrame = (callback) => {
+      Object.assign(window, {
+        eqFrames: Number(Reflect.get(window, "eqFrames")) + 1,
+      });
+      return raf(callback);
+    };
+  });
+
+const frameCount = (page: Page) =>
+  page.evaluate(() => Number(Reflect.get(window, "eqFrames")));
+
+/** Waits until a whole second passes with no frame asked for (at most 15 s). */
+async function atRest(page: Page) {
+  await expect
+    .poll(
+      async () => {
+        const before = await frameCount(page);
+        await page.waitForTimeout(1000);
+        return (await frameCount(page)) - before;
+      },
+      { timeout: 15_000, intervals: [0] }
+    )
+    .toBe(0);
+}
+
+/** A touch drag by CDP, from (x, y) by (dx, dy) in steps: the browser decides whether it scrolls. */
+async function touchDrag(
+  page: Page,
+  x: number,
+  y: number,
+  dx: number,
+  dy: number
+) {
+  const cdp = await page.context().newCDPSession(page);
+  const at = (t: number) => [{ x: x + dx * t, y: y + dy * t }];
+  await cdp.send("Input.dispatchTouchEvent", {
+    type: "touchStart",
+    touchPoints: at(0),
+  });
+  for (let i = 1; i <= 10; i += 1) {
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchMove",
+      touchPoints: at(i / 10),
+    });
+    await page.waitForTimeout(16);
+  }
+  await cdp.send("Input.dispatchTouchEvent", {
+    type: "touchEnd",
+    touchPoints: [],
+  });
+  await cdp.detach();
+}
+
+const transformOf = (page: Page, selector: string) =>
+  page
+    .locator(selector)
+    .first()
+    .evaluate((el) => el.getAttribute("transform") ?? el.style.transform);
+
+test.describe("equipoise: the small objects (ask, lab, now)", () => {
+  test.beforeEach(async ({ page }, testInfo) => {
+    test.skip(editionFromTestInfo(testInfo) !== "equipoise", "equipoise only");
+    await countFrames(page);
+  });
+
+  test("the desk balance swings from a pan, takes a draft's weight, and rests with no frames", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/ask");
+    const scale = page.locator(".eq-scale");
+    await scale.scrollIntoViewIfNeeded();
+    await atRest(page);
+    const beam = ".eq-scale svg > g:has(.eq-scale-beam)";
+    const level = await transformOf(page, beam);
+    await scale.getByRole("button", { name: /^Letters/ }).click();
+    await expect
+      .poll(() => transformOf(page, beam), { timeout: 2_000 })
+      .not.toBe(level);
+    await atRest(page);
+    expect(await transformOf(page, beam)).toBe(level);
+    // A letter being written tips it toward the letters, and keeps it there.
+    const letter = page.locator("#start textarea").first();
+    await letter.click();
+    await letter.fill("A question about the mobile");
+    await expect(page.locator(".eq-scale-draft")).toHaveCount(1);
+    await atRest(page);
+    const tipped = await transformOf(page, beam);
+    expect(tipped).not.toBe(level);
+    expect(Number(/rotate\((-?[\d.]+)/.exec(tipped)?.[1])).toBeLessThan(0);
+  });
+
+  test("the balance toy rocks from the keyboard and a sideways drag, then rests with no frames", async ({
+    page,
+    hasTouch,
+  }) => {
+    await gotoSettled(page, "/lab");
+    const toy = page.getByRole("button", {
+      name: /^Rock the balance toy for /,
+    });
+    await toy.first().scrollIntoViewIfNeeded();
+    await atRest(page);
+    const g = ".eq-rocker svg > g";
+    const still = await transformOf(page, g);
+    await toy.first().focus();
+    await page.keyboard.press("ArrowRight");
+    await expect
+      .poll(() => transformOf(page, g), { timeout: 2_000 })
+      .not.toBe(still);
+    await atRest(page);
+    expect(await transformOf(page, g)).toBe(still);
+    const box = await toy.first().boundingBox();
+    if (!box) throw new Error("no toy");
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height * 0.4;
+    if (hasTouch) {
+      await touchDrag(page, x, y, 90, 0);
+    } else {
+      // Held, then released far outside: the press still ends.
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x + 60, y, { steps: 6 });
+      await expect
+        .poll(() => transformOf(page, g), { timeout: 2_000 })
+        .not.toBe(still);
+      await page.mouse.move(x + 600, y + 300, { steps: 4 });
+      await page.mouse.up();
+      expect(
+        await page.evaluate(() => String(getSelection() ?? "").length)
+      ).toBe(0);
+    }
+    await atRest(page);
+    expect(await transformOf(page, g)).toBe(still);
+  });
+
+  test("the chime rings a tube, swings it, and rests with no frames", async ({
+    page,
+    hasTouch,
+  }) => {
+    await gotoSettled(page, "/now");
+    const tubes = page.getByRole("button", { name: /^Ring \d\d:/ });
+    await expect(tubes).toHaveCount(3);
+    await tubes.first().scrollIntoViewIfNeeded();
+    await atRest(page);
+    await tubes.first().click();
+    await expect(tubes.first()).toHaveAttribute("data-rung", "");
+    await expect
+      .poll(() => tubes.first().evaluate((el) => el.style.transform))
+      .not.toBe("");
+    await atRest(page);
+    // Run across them: each one crossed rings.
+    const box = await page.locator(".eq-chime").boundingBox();
+    if (!box) throw new Error("no chime");
+    const y = box.y + 70;
+    if (hasTouch) {
+      await touchDrag(page, box.x + 4, y, box.width - 8, 0);
+    } else {
+      await page.mouse.move(box.x + 2, y);
+      await page.mouse.move(box.x + box.width - 2, y, { steps: 12 });
+    }
+    await expect
+      .poll(() => page.locator(".eq-chime-tube[style*='rotate']").count())
+      .toBeGreaterThan(0);
+    await atRest(page);
+    await expect(page.locator(".eq-chime-tube[style*='rotate']")).toHaveCount(
+      0
+    );
+  });
+
+  test("a vertical swipe that starts on an object scrolls the page", async ({
+    page,
+    hasTouch,
+  }) => {
+    test.skip(!hasTouch, "touch only");
+    const objects: [string, string][] = [
+      ["/ask", ".eq-scale svg"],
+      ["/lab", ".eq-rocker"],
+      ["/now", ".eq-chime"],
+    ];
+    for (const [path, selector] of objects) {
+      await gotoSettled(page, path);
+      const el = page.locator(selector).first();
+      await el.scrollIntoViewIfNeeded();
+      const box = await el.boundingBox();
+      if (!box) throw new Error(`no ${selector}`);
+      const before = await page.evaluate(() => scrollY);
+      await touchDrag(
+        page,
+        box.x + box.width / 2,
+        box.y + Math.min(box.height / 2, 150),
+        0,
+        -180
+      );
+      await expect
+        .poll(() => page.evaluate(() => scrollY))
+        .toBeGreaterThan(before + 40);
+    }
+  });
+
+  test("with motion reduced every object stands complete and still, and asks for no frame", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    const objects: [string, string, RegExp][] = [
+      ["/ask", ".eq-scale-beam", /^Letters/],
+      ["/lab", ".eq-rocker-sheet", /^Rock the balance toy/],
+      ["/now", ".eq-chime-tube", /^Ring 01:/],
+    ];
+    for (const [path, selector, press] of objects) {
+      await gotoSettled(page, path);
+      await expect(page.locator(selector).first()).toBeVisible();
+      await atRest(page);
+      const before = await frameCount(page);
+      await page.getByRole("button", { name: press }).first().click();
+      await page.waitForTimeout(600);
+      expect(await frameCount(page)).toBe(before);
+    }
+    await expect(page.locator(".eq-chime-tube[style*='rotate']")).toHaveCount(
+      0
+    );
+  });
+
+  test("the objects load without shifting the page, and print without their hints", async ({
+    page,
+  }) => {
+    const objects: [string, string][] = [
+      ["/ask", ".eq-scale"],
+      ["/lab", ".eq-rocker"],
+      ["/now", ".eq-chime"],
+    ];
+    for (const [path, selector] of objects) {
+      await page.goto(path);
+      await page.evaluate(
+        () =>
+          new Promise<void>((resolve) => {
+            let shift = 0;
+            new PerformanceObserver((list) => {
+              for (const entry of list.getEntries()) {
+                if (!Reflect.get(entry, "hadRecentInput")) {
+                  shift += Number(Reflect.get(entry, "value"));
+                }
+              }
+              Object.assign(window, { eqShift: shift });
+            }).observe({ type: "layout-shift", buffered: true });
+            setTimeout(resolve, 1500);
+          })
+      );
+      const shift = await page.evaluate(() =>
+        Number(Reflect.get(window, "eqShift") ?? 0)
+      );
+      expect(shift).toBeLessThanOrEqual(0.001);
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - innerWidth
+      );
+      expect(overflow).toBeLessThanOrEqual(0);
+      await page.emulateMedia({ media: "print" });
+      await expect(page.locator(selector).first()).toBeVisible();
+      await expect(
+        page.locator("main [data-print='hide']").filter({ visible: true })
+      ).toHaveCount(0);
+      // Nothing on an object prints under 8pt (10.66px): the toy's tags, the pans' names.
+      const smallest = await page.evaluate(() =>
+        Math.min(
+          ...[
+            ...document.querySelectorAll(".eq-object text, .eq-object .label"),
+          ]
+            .filter((el) => el.getClientRects().length > 0)
+            .map((el) => {
+              const svg = el.closest("svg");
+              const size = parseFloat(getComputedStyle(el).fontSize);
+              if (!(el instanceof SVGElement) || !svg) return size;
+              return (
+                (size * svg.getBoundingClientRect().width) /
+                svg.viewBox.baseVal.width
+              );
+            })
+        )
+      );
+      expect(smallest).toBeGreaterThanOrEqual(10.6);
+      await page.emulateMedia({ media: "screen" });
+    }
   });
 });

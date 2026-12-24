@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Chime } from "@/flavors/equipoise/components/objects/chime";
 import { Page } from "@/flavors/equipoise/components/site/page";
 import { linkClass } from "@/flavors/equipoise/components/ui/link-class";
 import { Pinned } from "@/flavors/equipoise/components/wall/pinned";
@@ -43,14 +44,43 @@ export default async function NowPage() {
               <p className="label">In the studio · the drying line</p>
               <h1 className="mt-5 text-title">{page.title}</h1>
             </div>
-            <div className="self-end lg:col-span-5 lg:col-start-8">
-              <p className="max-w-[40ch] text-lead text-soft">
-                {page.description}
-              </p>
-              <p className="mt-3 caption text-soft">
-                {plural(count, "thing")} in hand, updated{" "}
-                {formatDate(now.updatedAt)}.
-              </p>
+            <div className="self-end lg:col-span-6 lg:col-start-7">
+              <div className="flex items-end gap-y-6 max-sm:flex-col max-sm:items-start">
+                {count > 0 ? (
+                  <div className="shrink-0 px-16 max-sm:order-last max-sm:self-center">
+                    <Chime lines={now.items.map((item) => item.text)} />
+                  </div>
+                ) : null}
+                <div>
+                  <p className="max-w-[40ch] text-lead text-soft">
+                    {page.description}
+                  </p>
+                  <p className="mt-3 caption text-soft">
+                    {plural(count, "thing")} in hand, updated{" "}
+                    {formatDate(now.updatedAt)}.
+                  </p>
+                  {count > 0 ? (
+                    <p className="mt-3 max-w-[40ch] text-sm text-soft">
+                      The chime hangs one tube for each, cut to the length of
+                      its line: the longer the line, the lower the note.
+                      <span data-print="hide">
+                        {" "}
+                        <span className="hidden fine:inline">
+                          Run the pointer across it, or press a tube, to ring
+                          it.
+                        </span>
+                        <span className="fine:hidden">
+                          Run a finger across it, or tap a tube, to ring it.
+                        </span>
+                        <span className="hidden motion:inline">
+                          {" "}
+                          Its sheet on the line swings with it.
+                        </span>
+                      </span>
+                    </p>
+                  ) : null}
+                </div>
+              </div>
             </div>
           </div>
         </div>

@@ -5,12 +5,15 @@ import { Feed } from "@/flavors/equipoise/components/ask/feed";
 import { ModerationStrip } from "@/flavors/equipoise/components/ask/moderation-strip";
 import { Pagination } from "@/flavors/equipoise/components/ask/pagination";
 import { PendingThreads } from "@/flavors/equipoise/components/ask/pending";
+import { Scale } from "@/flavors/equipoise/components/objects/scale";
 import { Page } from "@/flavors/equipoise/components/site/page";
 import { plural } from "@/flavors/equipoise/lib/collection";
+import { correspondence, readScale } from "@/flavors/equipoise/lib/scale";
 
 import { loadAskList } from "@/lib/ask/pages/load";
 import { askMetadata } from "@/lib/ask/pages/metadata";
 import { getSiteIdentity } from "@/lib/data";
+import { getAllPublishedQuestions } from "@/lib/markdown/questions";
 import { OwnerProvider } from "@/components/semantic/ask/owner-provider";
 
 export function generateMetadata(): Promise<Metadata> {
@@ -29,7 +32,11 @@ export function generateMetadata(): Promise<Metadata> {
  */
 export default async function AskPage() {
   const site = await getSiteIdentity();
-  const { items, total, pageCount } = await loadAskList(1);
+  const [{ items, total, pageCount }, published] = await Promise.all([
+    loadAskList(1),
+    getAllPublishedQuestions(),
+  ]);
+  const weights = correspondence(published);
 
   return (
     <Page>
@@ -80,11 +87,45 @@ export default async function AskPage() {
           <section aria-labelledby="letters-heading" className="mt-section">
             <h2
               id="letters-heading"
-              className="border-b border-line-strong pb-3 caption text-h3"
+              className="eq-desk-heading border-b border-line-strong pb-3 caption text-h3"
             >
               Letters received
             </h2>
-            <div className="eq-letters mt-8">
+            <figure
+              aria-labelledby="balance-heading"
+              className="eq-desk-balance mt-8 grid items-end gap-x-10 gap-y-4 sm:grid-cols-[minmax(0,21rem)_minmax(0,1fr)]"
+            >
+              <Scale
+                letters={weights.letters}
+                answers={weights.answers}
+                className="mx-auto w-full max-w-[21rem]"
+              />
+              <figcaption className="pb-14">
+                <p id="balance-heading" className="label">
+                  The desk balance
+                </p>
+                <p className="mt-3 max-w-[38ch] caption text-lead">
+                  {readScale(weights)}
+                </p>
+                <p
+                  className="mt-3 max-w-[44ch] text-sm text-soft"
+                  data-print="hide"
+                >
+                  <span className="hidden motion:inline">
+                    <span className="hidden fine:inline">
+                      Press a pan, or drag the beam sideways: it swings and
+                      settles where the letters put it.{" "}
+                    </span>
+                    <span className="fine:hidden">
+                      Tap a pan, or drag the beam sideways: it swings and
+                      settles where the letters put it.{" "}
+                    </span>
+                  </span>
+                  A letter you write weighs on the left pan as it grows.
+                </p>
+              </figcaption>
+            </figure>
+            <div className="eq-letters mt-10">
               <PendingThreads publishedSlugs={items.map((item) => item.slug)} />
               <Feed threads={items} startNumber={total} />
               <Pagination page={1} pageCount={pageCount} className="mt-10" />

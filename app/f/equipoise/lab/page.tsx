@@ -1,17 +1,27 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { posters } from "@/flavors/equipoise/components/lab/experiments";
+import { Rocker } from "@/flavors/equipoise/components/objects/rocker";
 import { Page } from "@/flavors/equipoise/components/site/page";
 import { pad2, plural } from "@/flavors/equipoise/lib/collection";
+import { silhouette } from "@/flavors/equipoise/lib/mobile/silhouette";
+import { readRocker, rocker } from "@/flavors/equipoise/lib/rocker";
 import { cssVars } from "@/flavors/equipoise/lib/utils";
 import { pinning } from "@/flavors/equipoise/lib/wall";
 
-import { labExperiments } from "@/content/lab";
+import { labExperiments, type LabStatus } from "@/content/lab";
 import { sitePage } from "@/content/site";
 import { labStatusLabels } from "@/lib/data/labels";
 import { pageMetadata } from "@/lib/metadata";
 
 const page = sitePage("/lab");
+
+/** A study's paint, as the mobile paints a project: red live, yellow in progress, black archived. */
+const PAINT: Record<LabStatus, string> = {
+  live: "paint-red",
+  "in-progress": "paint-yellow",
+  archived: "paint-black",
+};
 
 export function generateMetadata(): Promise<Metadata> {
   return pageMetadata(page);
@@ -91,6 +101,71 @@ export default function LabPage() {
           })}
         </ul>
       </div>
+
+      <section
+        aria-labelledby="bench-heading"
+        className="eq-bench mx-auto mt-section max-w-[96rem] px-gutter"
+      >
+        <div className="grid gap-x-12 gap-y-8 lg:grid-cols-12">
+          <div className="lg:col-span-4">
+            <p className="label">The bench</p>
+            <h2 id="bench-heading" className="mt-4 caption text-h2">
+              Balanced on a point
+            </h2>
+            <p className="mt-4 max-w-[36ch] text-soft">
+              Each study also stands on a pin as a balance toy: its sheet cut
+              from its slug the way the mobile&apos;s are, painted by its
+              status, and its tags hung as weights where they balance.
+            </p>
+            <p
+              className="mt-3 max-w-[36ch] text-sm text-soft"
+              data-print="hide"
+            >
+              <span className="hidden motion:inline">
+                <span className="hidden fine:inline">
+                  Press one, or drag it sideways, and it rocks back upright;
+                  with it focused, the arrow keys push it.
+                </span>
+                <span className="fine:hidden">
+                  Tap one, or drag it sideways, and it rocks back upright.
+                </span>
+              </span>
+              <span className="motion:hidden">It stands still, level.</span>
+            </p>
+          </div>
+          <ul className="grid gap-x-10 gap-y-12 sm:grid-cols-2 lg:col-span-8">
+            {labExperiments.map((experiment, i) => (
+              <li key={experiment.slug} className="min-w-0">
+                <figure>
+                  <Rocker
+                    outline={silhouette(experiment.slug).outline}
+                    title={experiment.title}
+                    tags={experiment.tags}
+                    paint={PAINT[experiment.status]}
+                    className="mx-auto max-w-[26rem]"
+                  />
+                  <figcaption className="mt-4 border-t border-line-strong pt-3">
+                    <span className="flex items-center justify-between gap-3">
+                      <span className="label figures">
+                        Study {pad2(i + 1)} · {experiment.year}
+                      </span>
+                      <span className="label">
+                        {labStatusLabels[experiment.status]}
+                      </span>
+                    </span>
+                    <span className="mt-2 block font-semibold">
+                      {experiment.title}
+                    </span>
+                    <span className="mt-1 block caption text-soft">
+                      {readRocker(rocker(experiment.tags))}
+                    </span>
+                  </figcaption>
+                </figure>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
     </Page>
   );
 }

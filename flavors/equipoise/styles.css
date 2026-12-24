@@ -1818,3 +1818,263 @@
     color: var(--color-red);
   }
 }
+
+/*
+ * The small objects (ask, lab, now): a beam balance, a balance toy and a
+ * wind chime, SVG and DOM with one damped swing each. A vertical swipe over
+ * any of them scrolls the page; nothing on them can be selected.
+ */
+@layer components {
+  .eq-object {
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  /* The desk balance. */
+  .eq-scale svg {
+    overflow: visible;
+    cursor: grab;
+  }
+
+  .eq-scale:active svg {
+    cursor: grabbing;
+  }
+
+  .eq-scale-post,
+  .eq-scale-beam,
+  .eq-scale-needle,
+  .eq-scale-wire,
+  .eq-scale-dial path {
+    fill: none;
+    stroke: var(--color-scene-ink);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .eq-scale-post {
+    stroke-width: 3;
+  }
+
+  .eq-scale-beam {
+    stroke-width: 3.4;
+  }
+
+  .eq-scale-needle {
+    stroke: var(--color-red);
+    stroke-width: 1.5;
+  }
+
+  .eq-scale-wire {
+    stroke-width: 1;
+  }
+
+  .eq-scale-dial path {
+    stroke: var(--color-pencil);
+    stroke-width: 1;
+  }
+
+  .eq-scale-pan,
+  .eq-scale-foot,
+  .eq-scale-knife {
+    fill: var(--color-scene-ink);
+  }
+
+  .eq-scale-pivot {
+    fill: var(--color-ground);
+    stroke: var(--color-scene-ink);
+    stroke-width: 2;
+  }
+
+  .eq-scale-draft {
+    fill: color-mix(in srgb, var(--color-ink) 12%, transparent);
+    stroke: var(--color-ink);
+    stroke-width: 1.2;
+    stroke-dasharray: 2 2;
+  }
+
+  .eq-scale-count {
+    font: 600 12px var(--font-sans);
+    fill: var(--color-ink);
+  }
+
+  .eq-scale-press {
+    border-top: 1px solid var(--color-line-strong);
+    color: var(--color-ink);
+  }
+
+  .eq-scale-press:hover {
+    color: var(--color-red);
+  }
+
+  /* The balance toy on its pin. */
+  .eq-rocker {
+    cursor: grab;
+    border-radius: 0.25rem;
+  }
+
+  .eq-rocker:active {
+    cursor: grabbing;
+  }
+
+  .eq-rocker svg {
+    overflow: visible;
+  }
+
+  .eq-rocker-pin {
+    fill: var(--color-scene-ink);
+  }
+
+  .eq-rocker-floor {
+    stroke: var(--color-line-strong);
+    stroke-width: 1.5;
+  }
+
+  .eq-rocker-rod,
+  .eq-rocker-wire {
+    fill: none;
+    stroke: var(--color-scene-ink);
+    stroke-linecap: round;
+  }
+
+  .eq-rocker-rod {
+    stroke-width: 2.6;
+  }
+
+  .eq-rocker-wire {
+    stroke-width: 1;
+  }
+
+  .eq-rocker-weight {
+    fill: var(--color-paint-black);
+    stroke: var(--color-paint-black-edge);
+  }
+
+  .eq-rocker-tag {
+    font: italic 400 16px var(--font-serif);
+    fill: var(--color-ink);
+  }
+
+  .eq-rocker-point {
+    fill: var(--color-red);
+  }
+
+  /* The wind chime: steel tubes hung in a row from a bar. */
+  .eq-chime {
+    position: relative;
+    width: var(--chime-w);
+    height: var(--chime-h);
+  }
+
+  /* A wooden bar, cut from the same stock as the drying line's pegs. */
+  .eq-chime-bar {
+    position: absolute;
+    top: 0.875rem;
+    left: 0.25rem;
+    right: 0.25rem;
+    height: 0.5rem;
+    border-radius: 0.25rem;
+    background: linear-gradient(180deg, #d9b07a, #b88a57 55%, #a67748);
+    box-shadow: 0.15rem 0.25rem 0.3rem -0.1rem rgb(0 0 0 / 0.25);
+  }
+
+  /* The cord the bar hangs from. */
+  .eq-chime-bar::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: 100%;
+    width: 1px;
+    height: 0.875rem;
+    background: var(--color-scene-ink);
+  }
+
+  .eq-chime-hook {
+    position: absolute;
+    top: 26px;
+    left: var(--x);
+    width: 0;
+    height: var(--len);
+  }
+
+  .eq-chime-tube {
+    position: absolute;
+    top: 0;
+    left: calc(var(--tube) / -2);
+    width: var(--tube);
+    height: var(--len);
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding-bottom: 0.3rem;
+    border-radius: 0.15rem;
+    transform-origin: 50% 0;
+    background: linear-gradient(
+      90deg,
+      #5f5c56,
+      #d9d5cb 32%,
+      #a29e95 58%,
+      #4e4b46
+    );
+    box-shadow: 0.25rem 0.35rem 0.5rem -0.3rem
+      color-mix(in srgb, var(--color-scene-shadow) 55%, transparent);
+    cursor: pointer;
+  }
+
+  .eq-chime-tube:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  .eq-chime-tube[data-rung] {
+    background: linear-gradient(
+      90deg,
+      #77736b,
+      #fffdf6 32%,
+      #c9c4b9 58%,
+      #67635c
+    );
+  }
+
+  .eq-chime-mark {
+    font-size: 0.625rem;
+    font-weight: 600;
+    line-height: 1;
+    color: #1c1b18;
+  }
+}
+
+@media print {
+  .eq-object,
+  .eq-bench,
+  .eq-desk-balance {
+    break-inside: avoid;
+  }
+
+  .eq-desk-heading {
+    break-after: avoid;
+  }
+
+  /* The chime prints small beside the heading, so the line still starts on the first sheet. */
+  .eq-chime {
+    zoom: 0.6;
+  }
+
+  /* Its figures would print under 8pt at that size; the line beside it numbers the sheets. */
+  .eq-chime-mark {
+    visibility: hidden;
+  }
+
+  /* One toy a row, wide enough that its tags print at 8pt or more. */
+  .eq-bench ul {
+    grid-template-columns: minmax(0, 26rem);
+  }
+
+  .eq-chime-tube,
+  .eq-chime-bar {
+    background: white !important;
+    border: 0.75pt solid black;
+    box-shadow: none !important;
+  }
+}
