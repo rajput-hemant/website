@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { CardIndex } from "@/flavors/herbarium/components/objects/card-index";
 import { ResumeDocument } from "@/flavors/herbarium/components/resume/resume-document";
 import { Page } from "@/flavors/herbarium/components/site/page";
 import { Sprig } from "@/flavors/herbarium/components/specimen/sprig";
@@ -50,6 +51,7 @@ export default async function ResumePage() {
             />
           ) : null}
         </div>
+        <CardIndex {...resume} />
       </div>
       <div className="vitae-board">
         <ResumeDocument {...resume} />

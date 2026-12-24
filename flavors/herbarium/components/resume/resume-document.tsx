@@ -1,5 +1,6 @@
 import * as React from "react";
 import { Container } from "@/flavors/herbarium/components/ui/container";
+import { anchorOf } from "@/flavors/herbarium/lib/card-index";
 import { cn } from "@/flavors/herbarium/lib/utils";
 import { toPlainText } from "@portabletext/toolkit";
 
@@ -118,6 +119,7 @@ export function ResumeDocument({
               {experience.map((role) => (
                 <li
                   key={role.id}
+                  id={anchorOf("station", role.id)}
                   className={cn(
                     "print-keep",
                     "grid gap-1 sm:grid-cols-[11rem_minmax(0,1fr)] sm:gap-6 print:grid-cols-[11rem_minmax(0,1fr)] print:gap-4"
@@ -157,7 +159,7 @@ export function ResumeDocument({
           <Part title="Selected projects" className="print-keep">
             <ul className="grid gap-3 sm:grid-cols-2 print:grid-cols-2 print:gap-x-6 print:gap-y-1">
               {projects.map((project) => (
-                <li key={project.id}>
+                <li key={project.id} id={anchorOf("specimen", project.id)}>
                   <h3 className="text-base tracking-[-0.01em]">
                     {project.name}{" "}
                     <span className="font-mono text-[0.75rem] tracking-[0.06em] opacity-75 print:text-[0.8125rem]">
@@ -179,7 +181,9 @@ export function ResumeDocument({
             <dl className="grid gap-1.5 text-sm leading-snug sm:grid-cols-[9rem_minmax(0,1fr)] sm:gap-x-6 print:grid-cols-[5.75rem_minmax(0,1fr)] print:gap-x-4 print:gap-y-0.5">
               {skills.map((group) => (
                 <React.Fragment key={group.id}>
-                  <dt className="font-medium">{group.title}</dt>
+                  <dt id={anchorOf("kit", group.id)} className="font-medium">
+                    {group.title}
+                  </dt>
                   <dd className="mb-2 sm:mb-0">{group.items.join(", ")}</dd>
                 </React.Fragment>
               ))}
@@ -193,6 +197,7 @@ export function ResumeDocument({
               {education.map((entry) => (
                 <li
                   key={entry.id}
+                  id={anchorOf("schooling", entry.id)}
                   className="grid gap-x-6 sm:grid-cols-[11rem_minmax(0,1fr)] print:grid-cols-[11rem_minmax(0,1fr)] print:gap-x-4"
                 >
                   <span className="font-mono text-[0.8125rem] tracking-[0.06em]">

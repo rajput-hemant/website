@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { XylemDisc } from "@/flavors/herbarium/components/objects/xylem-disc";
 import { Page } from "@/flavors/herbarium/components/site/page";
 import { PhenologyChart } from "@/flavors/herbarium/components/specimen/phenology-chart";
 import { ExternalLink } from "@/flavors/herbarium/components/ui/external-link";
@@ -69,6 +70,8 @@ export default async function WorkPage() {
             className="mt-4"
           />
         </section>
+
+        <XylemDisc roles={experience} today={today} />
 
         <section aria-labelledby="entries-heading" className="mt-section">
           <h2 id="entries-heading" className="sr-only">

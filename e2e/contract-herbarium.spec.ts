@@ -1,10 +1,21 @@
-import { expect, test } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
-import { changelog, projects } from "@/content/fallback";
+import {
+  changelog,
+  education,
+  experience,
+  projects,
+  skills,
+} from "@/content/fallback";
 import { labExperiments } from "@/content/lab";
 
 import { editionContract } from "./support/edition-contract";
-import { editionFromTestInfo, gotoSettled } from "./support/site";
+import {
+  editionFromTestInfo,
+  gotoSettled,
+  waitForAnimationsSettled,
+} from "./support/site";
 
 // The shared showcase contract: the bed on /projects is the shared list.
 editionContract("herbarium", { listSelector: "[data-project-list]" });
@@ -679,5 +690,351 @@ test.describe("herbarium: print, previews and the header on touch", () => {
     await expect(
       page.getByRole("link", { name: "Skip to content" })
     ).toBeHidden();
+  });
+});
+
+test.describe("herbarium: the xylarium disc and the card index", () => {
+  test.beforeEach(({}, testInfo) => {
+    test.skip(editionFromTestInfo(testInfo) !== "herbarium", "herbarium only");
+  });
+
+  const byStart = [...experience].sort(
+    (a, b) => a.startDate.localeCompare(b.startDate) || 0
+  );
+  const oldest = byStart[0];
+  const newest = byStart.at(-1);
+
+  async function touchOf(page: Page) {
+    const cdp = await page.context().newCDPSession(page);
+    return (
+      type: "touchStart" | "touchMove" | "touchEnd",
+      points: { x: number; y: number }[]
+    ) =>
+      cdp.send("Input.dispatchTouchEvent", {
+        type,
+        touchPoints: points.map((p, id) => ({ ...p, id })),
+      });
+  }
+
+  async function centre(locator: Locator) {
+    const box = await locator.boundingBox();
+    if (!box) throw new Error("no box");
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  }
+
+  test("the disc turns a station under its needle by key, drag and tap", async ({
+    page,
+    hasTouch,
+  }) => {
+    test.skip(hasTouch, "fine pointer; touch has its own check");
+    await gotoSettled(page, "/work");
+    const disc = page.getByRole("slider", { name: /Xylarium slide/ });
+    const read = page.locator(".xylem__read");
+    await expect(disc).toHaveAttribute(
+      "aria-valuemax",
+      String(experience.length)
+    );
+    // The newest station faces the needle first.
+    await expect(disc).toHaveAttribute(
+      "aria-valuenow",
+      String(experience.length)
+    );
+    await expect(read).toContainText(newest?.company ?? "");
+    await disc.focus();
+    await page.keyboard.press("Home");
+    await expect(disc).toHaveAttribute("aria-valuenow", "1");
+    await expect(disc).toHaveAttribute(
+      "aria-valuetext",
+      new RegExp(oldest?.company ?? "")
+    );
+    await expect(read.getByRole("link")).toHaveAttribute(
+      "href",
+      `#${oldest?.id ?? ""}`
+    );
+    await page.keyboard.press("ArrowRight");
+    await expect(disc).toHaveAttribute("aria-valuenow", "2");
+    await page.keyboard.press("End");
+    await expect(disc).toHaveAttribute(
+      "aria-valuenow",
+      String(experience.length)
+    );
+    // A drag sideways turns it to another station and settles there.
+    const at = await centre(disc);
+    await page.mouse.move(at.x, at.y);
+    await page.mouse.down();
+    for (let i = 1; i <= 10; i++) {
+      await page.mouse.move(at.x - i * 14, at.y + 2);
+    }
+    await page.mouse.up();
+    await expect(disc).not.toHaveAttribute(
+      "aria-valuenow",
+      String(experience.length)
+    );
+    await expect(page.locator(".xylem__disc[data-dragging]")).toHaveCount(0);
+    // A press on a wedge brings it round.
+    await page.keyboard.press("End");
+    const wedge = page.locator('.xylem__band[data-wedge="0"]');
+    await wedge.click({ force: true });
+    await expect(disc).toHaveAttribute("aria-valuenow", "1");
+    await expect(wedge).toHaveAttribute("data-current", "");
+    // The link reads its entry.
+    await read.getByRole("link").click();
+    await expect(page).toHaveURL(new RegExp(`#${oldest?.id ?? ""}$`));
+  });
+
+  test("on a phone the disc turns on a sideways swipe and a vertical one scrolls", async ({
+    page,
+    hasTouch,
+  }) => {
+    test.skip(!hasTouch, "touch only");
+    await gotoSettled(page, "/work");
+    const disc = page.getByRole("slider", { name: /Xylarium slide/ });
+    await disc.evaluate((el) => {
+      scrollTo(0, el.getBoundingClientRect().top + scrollY - 200);
+    });
+    const touch = await touchOf(page);
+    const before = await page.evaluate(() => scrollY);
+    let at = await centre(disc);
+    await touch("touchStart", [at]);
+    for (let i = 1; i <= 12; i++) {
+      await touch("touchMove", [{ x: at.x + 2, y: at.y - i * 25 }]);
+      await page.waitForTimeout(30);
+    }
+    await touch("touchEnd", []);
+    await expect
+      .poll(() => page.evaluate(() => scrollY))
+      .toBeGreaterThan(before + 20);
+    await expect(disc).toHaveAttribute(
+      "aria-valuenow",
+      String(experience.length)
+    );
+    at = await centre(disc);
+    await touch("touchStart", [at]);
+    for (let i = 1; i <= 8; i++) {
+      await touch("touchMove", [{ x: at.x - i * 16, y: at.y }]);
+      await page.waitForTimeout(30);
+    }
+    await touch("touchEnd", []);
+    await expect(disc).not.toHaveAttribute(
+      "aria-valuenow",
+      String(experience.length)
+    );
+    // A tap on the read-out's link still follows it.
+    await page.locator(".xylem__read").getByRole("link").tap();
+    await expect(page).toHaveURL(/#\w+/);
+  });
+
+  test("the card index flicks through the vitae by key, drag and tab", async ({
+    page,
+    hasTouch,
+  }) => {
+    await gotoSettled(page, "/resume");
+    const drawer = page.getByRole("slider", { name: /Card index/ });
+    const total =
+      experience.length +
+      projects.filter((p) => p.featured).length +
+      skills.length +
+      education.length;
+    await expect(drawer).toHaveAttribute("aria-valuemax", String(total));
+    await expect(drawer).toHaveAttribute("aria-valuenow", "1");
+    await expect(page.locator('.icard[data-pose="front"]')).toContainText(
+      experience[0]?.company ?? ""
+    );
+    await drawer.focus();
+    await page.keyboard.press("End");
+    await expect(drawer).toHaveAttribute("aria-valuenow", String(total));
+    await expect(drawer).toHaveAttribute(
+      "aria-valuetext",
+      new RegExp(education.at(-1)?.degree ?? "")
+    );
+    await page.keyboard.press("Home");
+    await page.keyboard.press("PageDown");
+    await expect(drawer).toHaveAttribute("aria-valuenow", "4");
+    // The card's link goes to its line in the vitae.
+    const link = page.locator(".cards__read").getByRole("link");
+    const href = (await link.getAttribute("href")) ?? "";
+    await expect(page.locator(`.vitae ${href}`)).toHaveCount(1);
+    // A tab pulls up its section's first card.
+    await page.keyboard.press("Home");
+    const tab = page.locator(".icard__tab", { hasText: "Specimens" });
+    if (hasTouch) await tab.tap();
+    else await tab.click();
+    await expect(drawer).toHaveAttribute(
+      "aria-valuenow",
+      String(experience.length + 1)
+    );
+    if (hasTouch) {
+      // A vertical swipe scrolls and flicks nothing; a sideways one flicks.
+      const touch = await touchOf(page);
+      await drawer.evaluate((el) => {
+        scrollTo(0, el.getBoundingClientRect().top + scrollY - 200);
+      });
+      const before = await page.evaluate(() => scrollY);
+      let at = await centre(drawer);
+      await touch("touchStart", [at]);
+      for (let i = 1; i <= 12; i++) {
+        await touch("touchMove", [{ x: at.x, y: at.y - i * 25 }]);
+        await page.waitForTimeout(30);
+      }
+      await touch("touchEnd", []);
+      await expect
+        .poll(() => page.evaluate(() => scrollY))
+        .toBeGreaterThan(before + 20);
+      await expect(drawer).toHaveAttribute(
+        "aria-valuenow",
+        String(experience.length + 1)
+      );
+      at = await centre(drawer);
+      await touch("touchStart", [at]);
+      for (let i = 1; i <= 8; i++) {
+        await touch("touchMove", [{ x: at.x - i * 12, y: at.y }]);
+        await page.waitForTimeout(30);
+      }
+      await touch("touchEnd", []);
+    } else {
+      const at = await centre(drawer);
+      await page.mouse.move(at.x, at.y);
+      await page.mouse.down();
+      for (let i = 1; i <= 8; i++) {
+        await page.mouse.move(at.x - i * 12, at.y + 1);
+      }
+      await page.mouse.up();
+    }
+    await expect
+      .poll(async () => Number(await drawer.getAttribute("aria-valuenow")))
+      .toBeGreaterThan(experience.length + 1);
+  });
+
+  test("the disc and the drawer leave no frame running at rest", async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      const tally = { frames: 0 };
+      Object.assign(window, { __tally: tally });
+      const raf = window.requestAnimationFrame.bind(window);
+      window.requestAnimationFrame = (cb) =>
+        raf((t) => {
+          tally.frames += 1;
+          cb(t);
+        });
+    });
+    const count = () =>
+      page.evaluate(() => {
+        const tally: unknown = Reflect.get(window, "__tally");
+        return typeof tally === "object" && tally !== null
+          ? Number(Reflect.get(tally, "frames"))
+          : -1;
+      });
+    const objects: { path: string; name: RegExp }[] = [
+      { path: "/work", name: /Xylarium slide/ },
+      { path: "/resume", name: /Card index/ },
+    ];
+    for (const { path, name } of objects) {
+      await gotoSettled(page, path);
+      const slider = page.getByRole("slider", { name });
+      await slider.focus();
+      await page.keyboard.press("Home");
+      await page.keyboard.press("ArrowRight");
+      await page.waitForTimeout(2500);
+      const a = await count();
+      await page.waitForTimeout(2000);
+      expect((await count()) - a, path).toBe(0);
+    }
+  });
+
+  test("with motion off both stand still and still answer keys", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await gotoSettled(page, "/work");
+    const disc = page.getByRole("slider", { name: /Xylarium slide/ });
+    await expect(page.locator(".xylem__band")).toHaveCount(experience.length);
+    expect(
+      await page
+        .locator(".xylem__disc")
+        .evaluate((el) => getComputedStyle(el).transitionDuration)
+    ).toBe("0s");
+    await disc.focus();
+    await page.keyboard.press("Home");
+    await expect(disc).toHaveAttribute("aria-valuenow", "1");
+    await gotoSettled(page, "/resume");
+    const drawer = page.getByRole("slider", { name: /Card index/ });
+    expect(
+      await page
+        .locator(".icard")
+        .first()
+        .evaluate((el) => getComputedStyle(el).transitionDuration)
+    ).toBe("0s");
+    await drawer.focus();
+    await page.keyboard.press("End");
+    await expect(page.locator('.icard[data-pose="front"]')).toContainText(
+      education.at(-1)?.degree ?? ""
+    );
+  });
+
+  test("axe finds nothing serious on the disc and the drawer, light and dark", async ({
+    page,
+  }) => {
+    test.slow();
+    const failures: unknown[] = [];
+    const schemes: ("light" | "dark")[] = ["light", "dark"];
+    for (const scheme of schemes) {
+      await page.emulateMedia({ colorScheme: scheme });
+      for (const width of [390, 1440]) {
+        await page.setViewportSize({ width, height: 900 });
+        for (const path of ["/work", "/resume"]) {
+          await gotoSettled(page, path);
+          await expect(page.locator("html")).toHaveAttribute(
+            "data-theme",
+            scheme
+          );
+          await waitForAnimationsSettled(page);
+          const results = await new AxeBuilder({ page })
+            .include(path === "/work" ? ".xylem" : ".cards")
+            .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+            .analyze();
+          for (const v of results.violations) {
+            failures.push({ path, width, scheme, id: v.id });
+          }
+        }
+      }
+    }
+    expect(failures).toEqual([]);
+  });
+
+  test("nothing moves as the disc and the drawer arrive, and neither prints", async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      const shifts: number[] = [];
+      Object.assign(window, { __shifts: shifts });
+      new PerformanceObserver((list) => {
+        for (const entry of list.getEntries()) {
+          if ("value" in entry && typeof entry.value === "number") {
+            shifts.push(entry.value);
+          }
+        }
+      }).observe({ type: "layout-shift", buffered: true });
+    });
+    const objects: { path: string; object: string }[] = [
+      { path: "/work", object: ".xylem" },
+      { path: "/resume", object: ".cards" },
+    ];
+    for (const { path, object } of objects) {
+      await page.emulateMedia({ media: "screen" });
+      await gotoSettled(page, path);
+      await page.evaluate(() => document.fonts.ready);
+      await page.waitForTimeout(500);
+      const total = await page.evaluate(() => {
+        const shifts: unknown = Reflect.get(window, "__shifts");
+        return Array.isArray(shifts)
+          ? shifts.reduce((sum: number, v: unknown) => sum + Number(v), 0)
+          : -1;
+      });
+      expect(total, path).toBeGreaterThanOrEqual(0);
+      expect(total, path).toBeLessThanOrEqual(0.001);
+      await page.emulateMedia({ media: "print" });
+      await expect(page.locator(object)).toBeHidden();
+    }
   });
 });
