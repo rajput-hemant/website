@@ -2634,3 +2634,517 @@
     --color-focus: #a8330d;
   }
 }
+
+/* ---- Ask: the counter's test panel ---- */
+
+@layer components {
+  /* A transformer's steel front: two meters, their lamps and a test key. */
+  .bn-panel {
+    display: grid;
+    gap: 0.9rem;
+    padding: 1rem 1rem 1.1rem;
+    border-radius: 0.6rem;
+    background: linear-gradient(180deg, #3b3f44, #2b2e32);
+    color: #ece7de;
+    color-scheme: dark;
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.08),
+      inset 0 0 0 1px rgb(0 0 0 / 0.5),
+      0 1rem 1.6rem -1rem rgb(20 18 14 / 0.55);
+  }
+
+  .bn-panel-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: var(--font-mono);
+    font-size: 0.71875rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+
+  .bn-panel-plate {
+    padding: 0.1rem 0.45rem;
+    border-radius: 0.2rem;
+    background: #c9c2b2;
+    color: #16181b;
+  }
+
+  .bn-meter {
+    margin: 0;
+  }
+
+  .bn-meter-face {
+    fill: #f1ebdd;
+    stroke: #121416;
+    stroke-width: 3;
+  }
+
+  .bn-meter-arc {
+    fill: none;
+    stroke: #16181b;
+    stroke-width: 1.2;
+  }
+
+  .bn-meter-tick {
+    stroke: #16181b;
+    stroke-width: 1.4;
+  }
+
+  .bn-meter-mark {
+    stroke: #c2410c;
+    stroke-width: 2.4;
+  }
+
+  .bn-meter-scale {
+    fill: #43464b;
+    font-family: var(--font-mono);
+    font-size: 10px;
+  }
+
+  .bn-meter-pivot {
+    fill: #16181b;
+  }
+
+  /* The needle swings on its pivot and settles with a little overshoot, as a damped coil does. */
+  .bn-needle {
+    transform-box: view-box;
+    transform-origin: 100px 110px;
+    rotate: var(--bn-a);
+    stroke: #b4230b;
+    stroke-width: 2;
+    stroke-linecap: round;
+    transition: rotate 700ms cubic-bezier(0.3, 1.45, 0.5, 1);
+  }
+
+  .bn-needle[data-test] {
+    animation: bn-needle-test 1100ms cubic-bezier(0.3, 1.2, 0.5, 1) both;
+  }
+
+  @keyframes bn-needle-test {
+    0% {
+      rotate: var(--bn-a);
+    }
+    40% {
+      rotate: 50deg;
+    }
+    100% {
+      rotate: var(--bn-a);
+    }
+  }
+
+  .bn-meter-lamp {
+    fill: #55504a;
+    stroke: #121416;
+    stroke-width: 1.5;
+    transition: fill var(--duration-ui) var(--ease-out);
+  }
+
+  .bn-meter-lamp[data-lamp="amber"] {
+    fill: #f2a33a;
+  }
+
+  .bn-meter-lamp[data-lamp="on"] {
+    fill: #ff4d1f;
+  }
+
+  .bn-meter-lamp[data-test] {
+    animation: bn-lamp-test 1100ms steps(1, end) both;
+  }
+
+  @keyframes bn-lamp-test {
+    0%,
+    50% {
+      fill: #ff4d1f;
+    }
+  }
+
+  .bn-meter-title {
+    margin-top: 0.3rem;
+    font-family: var(--font-mono);
+    font-size: 0.71875rem;
+    letter-spacing: 0.12em;
+    text-align: center;
+    text-transform: uppercase;
+    color: #d6d0c4;
+  }
+
+  .bn-panel-read {
+    display: grid;
+    gap: 0.35rem;
+    margin: 0;
+    font-size: 0.875rem;
+    line-height: 1.45;
+  }
+
+  .bn-panel-read > div {
+    display: grid;
+    grid-template-columns: 3.5rem minmax(0, 1fr);
+    gap: 0.5rem;
+  }
+
+  .bn-panel-read dt {
+    font-family: var(--font-mono);
+    font-size: 0.71875rem;
+    letter-spacing: 0.12em;
+    line-height: 1.9;
+    text-transform: uppercase;
+    color: #b9b2a6;
+  }
+
+  .bn-panel-read dd {
+    margin: 0;
+  }
+
+  .bn-panel-ok {
+    color: #ffb08f;
+  }
+
+  .bn-panel-test {
+    justify-self: start;
+    min-height: 2.75rem;
+    padding: 0 1rem;
+    border-radius: 0.4rem;
+    background: #16181b;
+    color: #ece7de;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    box-shadow:
+      inset 0 0 0 1px rgb(255 255 255 / 0.16),
+      0 2px 0 #0b0c0d;
+  }
+
+  .bn-panel-test:focus-visible {
+    outline: 2px solid #ff8257;
+    outline-offset: 3px;
+  }
+
+  [data-motion="off"] .bn-needle {
+    transition: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-motion]) .bn-needle {
+    transition: none !important;
+  }
+}
+
+/* ---- Resume: the glass rack ---- */
+
+@layer components {
+  .bn-rack-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    justify-content: space-between;
+    gap: 1rem 3rem;
+    padding-bottom: 0.9rem;
+    border-bottom: 1px solid var(--color-line-strong);
+  }
+
+  .bn-rack-head h2 {
+    display: grid;
+    gap: 0.4rem;
+  }
+
+  .bn-rack-head p {
+    max-width: 46ch;
+    color: var(--color-soft);
+    font-size: var(--text-sm);
+  }
+
+  .bn-rack-line {
+    font-family: var(--font-sans);
+    font-size: var(--text-label);
+    font-stretch: 80%;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--color-faint);
+  }
+
+  .bn-rack-title {
+    font-size: var(--text-h2);
+    line-height: 1.1;
+  }
+
+  .bn-rack-grid {
+    display: grid;
+    gap: 1.5rem;
+    margin-top: 1.75rem;
+    align-items: start;
+  }
+
+  @media (min-width: 64rem) {
+    .bn-rack-grid {
+      grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
+    }
+  }
+
+  /* The rack: two steel arms on the wall, the sticks lying across them. */
+  .bn-stock {
+    min-width: 0;
+    padding: 1rem clamp(0.75rem, 0.5rem + 1vw, 1.5rem) 0.25rem;
+    border-radius: 0.5rem;
+    background: var(--color-sunk);
+    box-shadow: inset 0 0 0 1px var(--color-line);
+  }
+
+  @media (min-width: 48rem) {
+    .bn-rack-cols {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: 2.5rem;
+    }
+  }
+
+  .bn-rack-row {
+    display: grid;
+    gap: 0.1rem;
+    min-width: 0;
+    margin-bottom: 1.25rem;
+  }
+
+  .bn-rack-group {
+    padding-bottom: 0.3rem;
+    font-family: var(--font-sans);
+    font-size: var(--text-label);
+    font-stretch: 80%;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--color-faint);
+  }
+
+  .bn-stick {
+    display: grid;
+    grid-template-columns: minmax(0, 7.5rem) minmax(0, 1fr) 1.5rem;
+    align-items: center;
+    gap: 0.6rem;
+    min-height: 2.75rem;
+    cursor: pointer;
+    border-radius: 0.3rem;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .bn-stick {
+      min-height: 2.25rem;
+    }
+  }
+
+  .bn-stick:has(:focus-visible) {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  .bn-stick-name {
+    overflow-wrap: anywhere;
+    font-size: 0.875rem;
+    line-height: 1.25;
+  }
+
+  .bn-stick[data-on] .bn-stick-name {
+    font-weight: 600;
+  }
+
+  .bn-stick-count {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    text-align: right;
+    color: var(--color-faint);
+  }
+
+  /* The bay the stick lies in, and the stick: clear glass, round in section. */
+  .bn-stick-bay {
+    position: relative;
+    height: 0.9rem;
+  }
+
+  .bn-stick-glass {
+    position: absolute;
+    inset-block: 0;
+    left: 0;
+    display: flex;
+    width: calc(var(--bn-len) * 100% - 0.75rem);
+    overflow: hidden;
+    border-radius: 999px;
+    background: linear-gradient(
+      180deg,
+      rgb(255 255 255 / 0.75),
+      var(--color-glass-wall) 55%,
+      rgb(255 255 255 / 0.35)
+    );
+    box-shadow:
+      inset 0 0 0 1px rgb(0 0 0 / 0.22),
+      0 2px 2px -1px rgb(0 0 0 / 0.3);
+    transition: translate 320ms var(--ease-out);
+  }
+
+  .bn-stick-gas {
+    flex: 1 1 0;
+    opacity: 0;
+    background: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--bn-gas) 55%, white),
+      var(--bn-gas) 45%,
+      color-mix(in srgb, var(--bn-gas) 70%, black)
+    );
+  }
+
+  .bn-stick-gas + .bn-stick-gas {
+    border-left: 1px solid rgb(0 0 0 / 0.35);
+  }
+
+  .bn-stick-bare {
+    --bn-gas: #9b968d;
+  }
+
+  /* Pulled: out of the bay by a hand's width, and struck. */
+  .bn-stick[data-on] .bn-stick-glass {
+    translate: 0.75rem 0;
+    box-shadow:
+      inset 0 0 0 1px rgb(0 0 0 / 0.22),
+      0 0 0.9rem -0.1rem
+        color-mix(in srgb, var(--color-accent) 55%, transparent);
+  }
+
+  .bn-stick[data-on] .bn-stick-gas {
+    opacity: 1;
+    animation: bn-strike 700ms linear both;
+  }
+
+  .bn-stick[data-on] .bn-stick-bare {
+    opacity: 0.5;
+    animation: none;
+  }
+
+  /* The stock tag, tied on the pulled stick. */
+  .bn-rack-tag {
+    padding: 1rem 1.1rem 1.2rem;
+    color: var(--color-ticket-ink);
+    background: var(--color-ticket);
+    color-scheme: light;
+    box-shadow: 0 1rem 1.6rem -1rem rgb(20 18 14 / 0.5);
+    rotate: -0.6deg;
+  }
+
+  /* The tag stays in view while the sticks scroll past: above the rack on a phone. */
+  .bn-rack-tag {
+    position: sticky;
+    top: 0.5rem;
+    z-index: 2;
+    order: -1;
+  }
+
+  .bn-rack-tag ul {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 1rem;
+  }
+
+  @media (min-width: 64rem) {
+    .bn-rack-tag {
+      top: 1.5rem;
+      order: 0;
+    }
+
+    .bn-rack-tag ul {
+      display: grid;
+    }
+  }
+
+  .bn-rack-tag-no {
+    font-family: var(--font-mono);
+    font-size: 0.71875rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--color-ticket-accent);
+  }
+
+  .bn-rack-tag-name {
+    margin-top: 0.2rem;
+    font-size: var(--text-h3);
+    line-height: 1.2;
+  }
+
+  .bn-rack-tag-line {
+    margin-top: 0.3rem;
+    font-size: 0.875rem;
+    color: #43464b;
+  }
+
+  .bn-rack-sign {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    min-height: 2.75rem;
+    text-decoration: underline;
+    text-decoration-color: rgb(22 24 27 / 0.35);
+    text-underline-offset: 0.2em;
+  }
+
+  .bn-rack-sign:focus-visible {
+    outline: 2px solid #a8330d;
+    outline-offset: 2px;
+  }
+
+  .bn-rack-dot {
+    width: 0.65rem;
+    height: 0.65rem;
+    border-radius: 999px;
+    background: var(--bn-gas);
+    box-shadow: 0 0 0 1px rgb(0 0 0 / 0.35);
+  }
+
+  .bn-rack-sign-no {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: #585b61;
+  }
+
+  .bn-rack-sign-light {
+    color: #585b61;
+  }
+
+  [data-motion="off"] .bn-stick-glass {
+    transition: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-motion]) .bn-stick-glass {
+    transition: none !important;
+  }
+}
+
+/* ---- The bench: a word when the live bench steps down ---- */
+
+@layer components {
+  /* Bottom right: the job written on the pattern takes the bottom left. */
+  .bn-step-down {
+    position: absolute;
+    right: 0.6rem;
+    bottom: 0.6rem;
+    z-index: 31;
+    max-width: calc(100% - 1.2rem);
+    padding: 0.3rem 0.55rem;
+    background: var(--color-ticket);
+    color: var(--color-ticket-ink);
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    line-height: 1.35;
+    pointer-events: none;
+    box-shadow: 0 2px 5px -2px rgb(10 10 10 / 0.3);
+  }
+
+  .bn-step-down:empty {
+    display: none;
+  }
+
+  @media print {
+    .bn-step-down {
+      display: none;
+    }
+  }
+}

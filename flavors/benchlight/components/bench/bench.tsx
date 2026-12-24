@@ -17,6 +17,7 @@ import { BenchDrawing } from "./bench-drawing";
 import { BendControl } from "./bend-control";
 import { PowerState, PowerSwitch } from "./power-switch";
 import { SignHover } from "./sign-hover";
+import { StepDownNote } from "./step-down-note";
 
 /** "auto": tall below 768px, wide from it. "tall": tall at every width. */
 export type StageShape = "auto" | "tall";
@@ -102,6 +103,7 @@ export function BenchStage({
       <LazySceneLoader route={route} />
       <SignHover />
       <PowerState clickable={!bend} />
+      <StepDownNote />
       <span aria-hidden className="pointer-events-none absolute inset-0 z-30">
         {signs.map((sign) => (
           <span

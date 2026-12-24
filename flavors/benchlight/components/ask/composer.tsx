@@ -1,7 +1,9 @@
 "use client";
 
+import * as React from "react";
 import { Button } from "@/flavors/benchlight/components/ui/button";
 import { Kbd } from "@/flavors/benchlight/components/ui/kbd";
+import { letterLoad } from "@/flavors/benchlight/lib/letter-load";
 import { voices } from "@/flavors/benchlight/lib/sound/voices";
 import { cn } from "@/flavors/benchlight/lib/utils";
 import { ArrowUp, CircleAlert, LoaderCircle } from "lucide-react";
@@ -101,6 +103,18 @@ export function Composer({
     },
     onCancel,
   });
+
+  // The new letter's length reaches the counter's test panel; a reply's does not.
+  React.useEffect(() => {
+    if (isReply) return;
+    letterLoad.set(body.length);
+  }, [body, isReply]);
+  React.useEffect(
+    () => () => {
+      if (!isReply) letterLoad.set(0);
+    },
+    [isReply]
+  );
 
   return (
     <form

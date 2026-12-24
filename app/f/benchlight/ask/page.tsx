@@ -4,8 +4,10 @@ import { Feed } from "@/flavors/benchlight/components/ask/feed";
 import { ModerationStrip } from "@/flavors/benchlight/components/ask/moderation-strip";
 import { Pagination } from "@/flavors/benchlight/components/ask/pagination";
 import { PendingThreads } from "@/flavors/benchlight/components/ask/pending";
+import { TestPanel } from "@/flavors/benchlight/components/ask/test-panel";
 import { ShopHead } from "@/flavors/benchlight/components/shop/shop-head";
 import { Page } from "@/flavors/benchlight/components/site/page";
+import { answered } from "@/flavors/benchlight/lib/panel";
 
 import { loadAskList } from "@/lib/ask/pages/load";
 import { askMetadata } from "@/lib/ask/pages/metadata";
@@ -65,18 +67,21 @@ export default async function AskPage() {
                 collapsible
               />
             </div>
-            <aside aria-labelledby="how-heading" className="bn-counter-card">
-              <h2 id="how-heading" className="bn-ticket-label">
-                How the counter works
-              </h2>
-              <ol className="mt-3 grid gap-2 text-sm leading-snug">
-                <li>1. Every note is read by hand before it appears.</li>
-                <li>2. I answer myself, under the same letter.</li>
-                <li>
-                  3. Once approved, a question and its replies are public.
-                </li>
-              </ol>
-            </aside>
+            <div className="grid gap-6">
+              <aside aria-labelledby="how-heading" className="bn-counter-card">
+                <h2 id="how-heading" className="bn-ticket-label">
+                  How the counter works
+                </h2>
+                <ol className="mt-3 grid gap-2 text-sm leading-snug">
+                  <li>1. Every note is read by hand before it appears.</li>
+                  <li>2. I answer myself, under the same letter.</li>
+                  <li>
+                    3. Once approved, a question and its replies are public.
+                  </li>
+                </ol>
+              </aside>
+              <TestPanel answered={answered(items)} letters={items.length} />
+            </div>
           </div>
           <ModerationStrip className="mt-8" />
         </section>

@@ -652,3 +652,99 @@ test.describe("Benchlight: drawn as it is bent", () => {
     expect(boardBox.width - pieceBox.width).toBeLessThan(160);
   });
 });
+
+test.describe("Benchlight: the rack and the test panel", () => {
+  test.beforeEach(({}, testInfo) => skipOthers(testInfo));
+
+  test("the glass rack lights a stick in the colours of the signs it went into", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/resume");
+    const rack = page.locator("[data-glass-rack]");
+    const tag = rack.locator(".bn-rack-tag");
+    const pulled = rack.getByRole("radio", { checked: true });
+    await expect(pulled).toHaveCount(1);
+    const first = (await pulled.getAttribute("value")) ?? "";
+
+    // Each stick's count is the signs its tag names and the colours it lights.
+    const sticks = rack.getByRole("radio");
+    const total = await sticks.count();
+    for (const i of [0, Math.floor(total / 2), total - 1]) {
+      const stick = sticks.nth(i);
+      await stick.check({ force: true });
+      const label = rack.locator(".bn-stick").nth(i);
+      await expect(label).toHaveAttribute("data-on", "");
+      const n = Number(
+        (await label.locator(".bn-stick-count").textContent())?.match(
+          /\d+/
+        )?.[0]
+      );
+      await expect(tag.getByRole("link")).toHaveCount(n);
+      await expect(
+        label.locator(".bn-stick-gas:not(.bn-stick-bare)")
+      ).toHaveCount(n);
+    }
+
+    // Arrows move between sticks, as radios do.
+    await sticks.nth(0).check({ force: true });
+    await sticks.nth(0).focus();
+    await page.keyboard.press("ArrowDown");
+    await expect(sticks.nth(1)).toBeChecked();
+    expect(first).not.toBe("");
+
+    await page.emulateMedia({ media: "print" });
+    await expect(rack).toBeHidden();
+  });
+
+  test("the test panel reads the letter on the pad, and proves its lamps", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/ask");
+    const panel = page.locator("[data-test-panel]");
+    const load = panel.locator("[data-load]");
+    await expect(load).toHaveAttribute("data-load", "empty");
+    const pad = page.getByRole("textbox", { name: "Ask a question" });
+    await pad.click();
+    await pad.pressSequentially("Hi");
+    await expect(load).toHaveAttribute("data-load", "short");
+    await expect(load).toContainText("2 of");
+    await expect(panel.locator(".bn-meter-lamp").first()).toHaveAttribute(
+      "data-lamp",
+      "amber"
+    );
+    await pad.pressSequentially(" there, a question");
+    await expect(load).toHaveAttribute("data-load", "ready");
+    await expect(panel.locator(".bn-meter-lamp").first()).toHaveAttribute(
+      "data-lamp",
+      "on"
+    );
+    // The needle stands where the reading puts it.
+    const angle = await panel
+      .locator(".bn-needle")
+      .first()
+      .evaluate((el) => getComputedStyle(el).getPropertyValue("--bn-a"));
+    expect(Number.parseFloat(angle)).toBeGreaterThan(-50);
+
+    await panel.getByRole("button", { name: "Test the lamps" }).click();
+    await expect(panel.locator(".bn-needle[data-test]")).toHaveCount(2);
+
+    // Settled, the panel runs nothing.
+    await page.waitForTimeout(1600);
+    const frames = await page.evaluate(
+      () =>
+        new Promise<number>((resolve) => {
+          let n = 0;
+          const raf = window.requestAnimationFrame.bind(window);
+          window.requestAnimationFrame = (cb) => {
+            n += 1;
+            return raf(cb);
+          };
+          setTimeout(() => resolve(n), 1500);
+        })
+    );
+    expect(frames).toBe(0);
+
+    await page.emulateMedia({ media: "print" });
+    await expect(panel).toBeHidden();
+  });
+});
