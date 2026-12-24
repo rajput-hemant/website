@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { CloudChamber } from "@/flavors/nephele/components/chamber/cloud-chamber";
 import { posters } from "@/flavors/nephele/components/lab/experiments";
 import { Page } from "@/flavors/nephele/components/site/page";
 import { pad2 } from "@/flavors/nephele/lib/collection";
@@ -25,20 +26,27 @@ export default function LabPage() {
     <Page>
       <div className="nf-room">
         <header className="nf-room-head">
-          <p className="label">The instrument room</p>
-          <h1 className="mt-5 text-title">{page.title}</h1>
-          <p className="mt-5 max-w-[38ch] text-lead text-soft">
-            {page.description}
-          </p>
-          <p className="mt-6 label">
-            {pad2(labExperiments.length)} in the cabinet
-          </p>
+          <div>
+            <p className="label">The instrument room</p>
+            <h1 className="mt-5 text-title">{page.title}</h1>
+            <p className="mt-5 max-w-[38ch] text-lead text-soft">
+              {page.description}
+            </p>
+            <p className="mt-6 label">
+              {pad2(labExperiments.length)} in the cabinet
+            </p>
+          </div>
+          <CloudChamber studies={labExperiments} />
         </header>
         <ol className="nf-cases">
           {labExperiments.map((experiment, i) => {
             const Poster = posters[experiment.slug];
             return (
-              <li key={experiment.slug} className="nf-case">
+              <li
+                key={experiment.slug}
+                className="nf-case"
+                data-track-for={experiment.slug}
+              >
                 <Link href={`/lab/${experiment.slug}`} className="nf-case-link">
                   <span className="nf-case-glass">
                     <span className="nf-case-still">

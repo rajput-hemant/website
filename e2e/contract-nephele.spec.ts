@@ -512,4 +512,164 @@ test.describe("Nephele", () => {
     expect(Math.abs(box.y + box.height - at(base))).toBeLessThan(tape.km * 0.5);
     expect(Math.abs(box.y - at(top))).toBeLessThan(tape.km * 0.5);
   });
+
+  test("the sunshine card moves its glass along the years and marks the sheet", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/resume");
+    await bound(page, "[data-sunshine]");
+    const range = page.getByRole("slider", {
+      name: "Move the glass along the years",
+    });
+    const when = page.locator("[data-sun-when]");
+    const sheet = page.locator(".nf-cv [data-cv][data-current]");
+    const now = await when.innerText();
+    await expect(sheet.first()).toBeVisible();
+    await range.focus();
+    await page.keyboard.press("Home");
+    await expect(when).toHaveText(/^January \d{4}$/);
+    await expect(range).toHaveAttribute("aria-valuetext", /^January \d{4}: /);
+    // Before any role, nothing of the work on the sheet is marked.
+    await expect(
+      page.locator(".nf-cv li[data-cv][data-current] h3")
+    ).toHaveCount(0);
+    await page.keyboard.press("End");
+    await expect(when).toHaveText(now);
+    // A tap on the card sets the glass where it lands.
+    const card = visible(page.locator("[data-sun-card]"));
+    await card.scrollIntoViewIfNeeded();
+    const box = await card.boundingBox();
+    if (!box) throw new Error("no card");
+    await page.mouse.click(box.x + box.width * 0.45, box.y + box.height * 0.6);
+    await expect(when).not.toHaveText(now);
+    // On paper only the sheet prints, on one page.
+    await page.emulateMedia({ media: "print" });
+    await expect(page.locator("[data-sunshine]")).toBeHidden();
+  });
+
+  test("the cloud chamber relaxes on its piston and its tracks form again", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/lab");
+    await bound(page, "[data-chamber]");
+    const chamber = page.locator("[data-chamber]");
+    await expect(chamber).toHaveAttribute("data-exp", "127");
+    await expect(page.locator("[data-track]")).toHaveCount(
+      await page.locator("li[data-track-for]").count()
+    );
+    const range = page.getByRole("slider", { name: /Draw the piston/ });
+    await range.focus();
+    await page.keyboard.press("Home");
+    await expect(chamber).toHaveAttribute("data-exp", "100");
+    await expect(page.locator("[data-ch-state]")).toHaveText(
+      /holds its vapour/
+    );
+    await expect(range).toHaveAttribute("aria-valuetext", /^1\.00, /);
+    await page.getByRole("button", { name: "Expand again" }).click();
+    await expect(chamber).toHaveAttribute("data-exp", "127");
+    await expect(page.locator("[data-ch-ratio]")).toHaveText("1.27");
+    // On paper the jar prints in ink on white, without its controls.
+    await page.emulateMedia({ media: "print" });
+    await expect(page.locator(".nf-ch-jar")).toBeVisible();
+    await expect(range).toBeHidden();
+  });
+
+  test("the pilot balloon fills with the letter and goes up when it is sent", async ({
+    page,
+  }) => {
+    await page.route("**/api/owner/session", (route) =>
+      route.request().method() === "GET"
+        ? route.fulfill({ json: { owner: false } })
+        : route.fallback()
+    );
+    await page.route("**/api/ask", (route) =>
+      route.request().method() === "POST"
+        ? route.fulfill({
+            json: { ok: true, slug: "abcd1234", status: "pending" },
+          })
+        : route.fallback()
+    );
+    await gotoSettled(page, "/ask");
+    await bound(page, "[data-pibal]");
+    const pibal = page.locator("[data-pibal]");
+    const balloon = page.locator("[data-pb-balloon]");
+    const r = () =>
+      balloon.evaluate((el) => parseFloat(getComputedStyle(el).r));
+    const empty = await r();
+    const field = page.locator('#start textarea[name="body"]');
+    await field.fill(
+      "How were the clouds chosen for each project, and what would a storm mean?"
+    );
+    await expect(pibal).toHaveAttribute("data-ready", "");
+    // The balloon swells by a short transition.
+    await expect.poll(r).toBeGreaterThan(empty);
+    await expect(page.locator("[data-pb-gauge]")).toHaveText(
+      /^Filled to \d+ of/
+    );
+    await page.getByRole("button", { name: /^Send/ }).click();
+    await expect(page.locator("[data-pb-mine] g")).toHaveCount(1, {
+      timeout: 10_000,
+    });
+    await expect(page.locator("[data-pb-status]")).toHaveText(/away/);
+    await expect(pibal).not.toHaveAttribute("data-ready", "");
+  });
+
+  test("a press let go off the chamber or the card moves nothing on hover", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "a mouse press and hover");
+    await gotoSettled(page, "/lab");
+    await bound(page, "[data-chamber]");
+    await pressLeaveHover(page, page.locator("[data-ch-surface]"));
+    await expect(page.locator("[data-chamber]")).toHaveAttribute(
+      "data-exp",
+      "127"
+    );
+    await gotoSettled(page, "/resume");
+    await bound(page, "[data-sunshine]");
+    const range = page.getByRole("slider", {
+      name: "Move the glass along the years",
+    });
+    const value = await range.inputValue();
+    await pressLeaveHover(page, page.locator("[data-sun-surface]"));
+    await expect(range).toHaveValue(value);
+  });
+
+  test("on a phone a vertical swipe over an instrument scrolls the page", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, "touch");
+    await gotoSettled(page, "/lab");
+    await bound(page, "[data-chamber]");
+    const jar = page.locator("[data-ch-surface]");
+    await jar.evaluate((el) => el.scrollIntoView({ block: "center" }));
+    const box = await jar.boundingBox();
+    if (!box) throw new Error("no jar");
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height / 2;
+    const cdp = await page.context().newCDPSession(page);
+    const before = await page.evaluate(() => window.scrollY);
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchStart",
+      touchPoints: [{ x, y: y + 60 }],
+    });
+    for (let i = 1; i <= 8; i++)
+      await cdp.send("Input.dispatchTouchEvent", {
+        type: "touchMove",
+        touchPoints: [{ x: x + 2, y: y + 60 - i * 15 }],
+      });
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchEnd",
+      touchPoints: [],
+    });
+    await expect
+      .poll(() => page.evaluate(() => window.scrollY))
+      .toBeGreaterThan(before + 40);
+    await expect(page.locator("[data-chamber]")).toHaveAttribute(
+      "data-exp",
+      "127"
+    );
+  });
 });

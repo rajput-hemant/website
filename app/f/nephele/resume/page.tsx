@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { ResumeDocument } from "@/flavors/nephele/components/resume/resume-document";
 import { Page } from "@/flavors/nephele/components/site/page";
+import { SunshineCard } from "@/flavors/nephele/components/sunshine/sunshine-card";
 
 import { sitePage } from "@/content/site";
 import { pageMetadata } from "@/lib/metadata";
@@ -24,6 +25,11 @@ export default async function ResumePage() {
           {page.description} One sheet, set to print in black on white.
         </p>
       </header>
+      <SunshineCard
+        experience={resume.experience}
+        education={resume.education}
+        projects={resume.projects}
+      />
       <ResumeDocument {...resume} />
     </Page>
   );

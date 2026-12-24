@@ -1,0 +1,259 @@
+import * as React from "react";
+import { requestLabel } from "@/flavors/nephele/components/ask/labels";
+import {
+  ascentsOf,
+  balloonR,
+  pathOf,
+  PB_C,
+  PB_R,
+  PB_SIZE,
+  polar,
+  sightOf,
+} from "@/flavors/nephele/lib/pibal";
+import { cssVars } from "@/flavors/nephele/lib/utils";
+
+import { askFieldLimits } from "@/lib/ask/fields";
+import { askEntryHref } from "@/lib/ask/format";
+import type { Question } from "@/lib/data/types";
+import { formatTimestamp } from "@/lib/format";
+
+const readingsLabel = (n: number) =>
+  n === 1 ? "one reading" : `${n} readings`;
+
+/**
+ * The pilot balloon: the plotting board a pibal observer kept, seen from
+ * above, the station at its centre. Each letter received is an ascent
+ * already made, plotted as its track (a reading for the letter, one for
+ * each answer). The theodolite is laid on the newest; the slider, a tap
+ * or a draw round the board lays it on another, and the letter it sights
+ * is named under the board and marked in the list. At the station the
+ * balloon for the letter being written fills as it grows; when the
+ * letter is sent it is let go and its track is plotted with the rest.
+ */
+export function PilotBalloon({
+  letters,
+  startNumber,
+}: {
+  letters: readonly Question[];
+  startNumber: number;
+}) {
+  const { step, ascents } = ascentsOf(letters);
+  const sights = ascents.map(sightOf);
+  // A ring a reading out, as far as the board's scale reaches.
+  const reach = Math.floor((PB_R - 8) / step);
+  const rings = Array.from({ length: reach }, (_, i) => i + 1)
+    .filter((k) => reach <= 4 || k % 2 === 0)
+    .map((k) => ({ k, r: step * k }));
+  const first = letters[0];
+  const { min, max } = askFieldLimits.body;
+  const valueText = (i: number) => {
+    const letter = letters[i];
+    const ascent = ascents[i];
+    if (!letter || !ascent) return "";
+    return `${requestLabel(startNumber - i)}, ${readingsLabel(ascent.readings)}, received ${formatTimestamp(letter.submittedAt)}`;
+  };
+
+  return (
+    <section
+      aria-labelledby="pb-heading"
+      className="nf-pb"
+      data-pibal
+      data-min={min}
+      data-max={max}
+      data-sights={sights.map((s) => s.toFixed(1)).join(",")}
+      data-step={step.toFixed(2)}
+      style={cssVars({ "--az": `${(sights[0] ?? 0).toFixed(1)}deg` })}
+    >
+      <h2 id="pb-heading" className="label">
+        The pilot balloon
+      </h2>
+      <div className="nf-pb-board" data-pb-surface>
+        <svg
+          aria-hidden
+          focusable="false"
+          viewBox={`0 0 ${PB_SIZE} ${PB_SIZE}`}
+          className="nf-pb-svg"
+          data-pb-svg
+        >
+          <circle cx={PB_C} cy={PB_C} r={PB_R + 18} className="nf-pb-disc" />
+          {rings.map(({ k, r }) => (
+            <g key={k}>
+              <circle
+                cx={PB_C}
+                cy={PB_C}
+                r={r.toFixed(1)}
+                className="nf-pb-ring"
+              />
+              <text
+                x={PB_C + 3}
+                y={(PB_C - r - 2).toFixed(1)}
+                className="nf-pb-min"
+              >
+                {k}
+              </text>
+            </g>
+          ))}
+          {Array.from({ length: 36 }, (_, k) => {
+            const b = k * 10;
+            const a = polar(b, PB_R + (b % 30 === 0 ? 2 : 8));
+            const z = polar(b, PB_R + 14);
+            return (
+              <path
+                key={b}
+                d={`M${a.x} ${a.y}L${z.x} ${z.y}`}
+                className={
+                  b % 90 === 0 ? "nf-pb-tick nf-pb-cardinal" : "nf-pb-tick"
+                }
+              />
+            );
+          })}
+          {[
+            [0, "N"],
+            [90, "E"],
+            [180, "S"],
+            [270, "W"],
+          ].map(([b, name]) => {
+            const p = polar(Number(b), PB_R - 12);
+            return (
+              <text
+                key={name}
+                x={p.x}
+                y={p.y + 4}
+                textAnchor="middle"
+                className="nf-pb-point"
+              >
+                {name}
+              </text>
+            );
+          })}
+          <path
+            d={`M${PB_C - PB_R} ${PB_C}H${PB_C + PB_R}M${PB_C} ${PB_C - PB_R}V${PB_C + PB_R}`}
+            className="nf-pb-cross"
+          />
+
+          {ascents.map((ascent, i) => {
+            const end = ascent.points[ascent.points.length - 1];
+            return (
+              <g
+                key={ascent.slug}
+                className="nf-pb-track"
+                data-pb-track={i}
+                data-current={i === 0 ? "" : undefined}
+              >
+                <path d={pathOf(ascent.points)} className="nf-pb-line" />
+                {ascent.points.map((p, k) => (
+                  <circle
+                    key={k}
+                    cx={p.x}
+                    cy={p.y}
+                    r="2.6"
+                    className="nf-pb-reading"
+                  />
+                ))}
+                {end ? (
+                  <text
+                    x={end.x + (end.x >= PB_C ? 7 : -7)}
+                    y={end.y + 4}
+                    textAnchor={end.x >= PB_C ? "start" : "end"}
+                    className="nf-pb-no"
+                  >
+                    {String(startNumber - i)}
+                  </text>
+                ) : null}
+              </g>
+            );
+          })}
+          <g data-pb-mine />
+
+          {/* The theodolite at the station, laid on a bearing. */}
+          <g className="nf-pb-sight">
+            <path
+              d={`M${PB_C} ${PB_C - 10}V${PB_C - PB_R - 6}`}
+              className="nf-pb-sightline"
+            />
+            <rect
+              x={PB_C - 3}
+              y={PB_C - 22}
+              width="6"
+              height="16"
+              rx="1.5"
+              className="nf-pb-scope"
+            />
+          </g>
+          <circle
+            cx={PB_C}
+            cy={PB_C}
+            r={balloonR(0)}
+            className="nf-pb-balloon"
+            data-pb-balloon
+          />
+          <path
+            d={`M${PB_C} ${PB_C - 5}L${PB_C + 4.5} ${PB_C + 3}H${PB_C - 4.5}Z`}
+            className="nf-pb-station"
+          />
+          {letters.length === 0 ? (
+            <text
+              x={PB_C}
+              y={PB_C + 46}
+              textAnchor="middle"
+              className="nf-pb-empty"
+            >
+              No ascents yet
+            </text>
+          ) : null}
+        </svg>
+      </div>
+
+      {letters.length > 0 && first ? (
+        <div className="nf-pb-sighting">
+          <label className="nf-pb-range">
+            <span className="label">Sight the theodolite on a letter</span>
+            <input
+              type="range"
+              min={0}
+              max={letters.length - 1}
+              step={1}
+              defaultValue={0}
+              aria-valuetext={valueText(0)}
+              data-pb-range
+            />
+          </label>
+          <ul aria-live="polite" className="nf-pb-letters">
+            {letters.map((letter, i) => (
+              <li
+                key={letter.id}
+                data-pb-letter={i}
+                data-thread={letter.id}
+                hidden={i !== 0}
+              >
+                <a href={askEntryHref(letter.slug)}>
+                  {requestLabel(startNumber - i)}
+                </a>
+                <span className="text-sm text-soft">
+                  {readingsLabel(ascents[i]?.readings ?? 1)}, received{" "}
+                  {formatTimestamp(letter.submittedAt)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+
+      <div className="nf-pb-lift">
+        <p className="label">Free lift</p>
+        <span aria-hidden className="nf-pb-meter">
+          <span className="nf-pb-meter-fill" data-pb-fill />
+          <span
+            className="nf-pb-meter-min"
+            style={cssVars({ "--at": String(min / max) })}
+          />
+        </span>
+        <p className="text-sm text-soft" data-pb-gauge>
+          The balloon is empty. Write a letter to fill it; it may go at {min}{" "}
+          characters.
+        </p>
+        <p className="text-sm" data-pb-status hidden />
+      </div>
+    </section>
+  );
+}

@@ -114,6 +114,8 @@ export function ResumeDocument({
               {experience.map((role) => (
                 <li
                   key={role.id}
+                  id={`cv-${role.id}`}
+                  data-cv={role.id}
                   className={cn(
                     "print-keep",
                     "grid gap-1 sm:grid-cols-[11rem_minmax(0,1fr)] sm:gap-6"
@@ -153,7 +155,11 @@ export function ResumeDocument({
           <Part title="Selected projects" className="print-keep">
             <ul className="grid gap-3 sm:grid-cols-2">
               {projects.map((project) => (
-                <li key={project.id}>
+                <li
+                  key={project.id}
+                  id={`cv-${project.id}`}
+                  data-cv={project.id}
+                >
                   <h3 className="text-base font-medium tracking-[-0.01em]">
                     {project.name}{" "}
                     <span className="text-[0.75rem] font-medium tracking-[0.06em] opacity-75">
@@ -189,6 +195,8 @@ export function ResumeDocument({
               {education.map((entry) => (
                 <li
                   key={entry.id}
+                  id={`cv-${entry.id}`}
+                  data-cv={entry.id}
                   className="grid gap-x-6 sm:grid-cols-[11rem_minmax(0,1fr)]"
                 >
                   <span className="text-[0.8125rem] tracking-[0.06em]">

@@ -2750,3 +2750,787 @@
     }
   }
 }
+
+/* ------------------------------------------------------------------ */
+/* The observer's instruments on Ask, Lab and Resume: the pilot        */
+/* balloon, the cloud chamber and the sunshine card. Each is drawn in  */
+/* full by the server and moved by CSS alone, so nothing runs at rest. */
+/* ------------------------------------------------------------------ */
+@layer components {
+  /* The pilot balloon: the plotting board, the station at its centre. */
+  .nf-post-side {
+    display: grid;
+    gap: 2.5rem;
+    align-content: start;
+  }
+
+  .nf-pb {
+    display: grid;
+    gap: 1rem;
+  }
+
+  .nf-pb-board {
+    max-width: 26rem;
+    touch-action: pan-y;
+    cursor: crosshair;
+  }
+
+  .nf-pb-svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .nf-pb-disc {
+    fill: var(--color-paper);
+    stroke: var(--color-line-strong);
+    stroke-width: 1;
+  }
+
+  .nf-pb-ring {
+    fill: none;
+    stroke: var(--color-line);
+    stroke-width: 0.8;
+  }
+
+  .nf-pb-cross {
+    stroke: var(--color-line);
+    stroke-width: 0.6;
+    stroke-dasharray: 2 4;
+  }
+
+  .nf-pb-min {
+    font-family: var(--font-sans);
+    font-size: 9px;
+    fill: var(--color-faint);
+  }
+
+  .nf-pb-tick {
+    stroke: var(--color-faint);
+    stroke-width: 0.8;
+  }
+
+  .nf-pb-cardinal {
+    stroke: var(--color-ink);
+    stroke-width: 1.4;
+  }
+
+  .nf-pb-point {
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: 15px;
+    fill: var(--color-soft);
+  }
+
+  .nf-pb-line {
+    fill: none;
+    stroke: var(--color-soft);
+    stroke-width: 1;
+    stroke-dasharray: 3 3;
+  }
+
+  .nf-pb-reading {
+    fill: var(--color-paper);
+    stroke: var(--color-soft);
+    stroke-width: 1.2;
+  }
+
+  .nf-pb-no {
+    font-family: var(--font-sans);
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    fill: var(--color-soft);
+  }
+
+  .nf-pb-track[data-current] .nf-pb-line {
+    stroke: var(--color-accent);
+    stroke-width: 1.6;
+    stroke-dasharray: none;
+  }
+
+  .nf-pb-track[data-current] .nf-pb-reading {
+    fill: var(--color-accent);
+    stroke: var(--color-accent);
+  }
+
+  .nf-pb-track[data-current] .nf-pb-no {
+    fill: var(--color-accent);
+  }
+
+  .nf-pb-sight {
+    transform: rotate(var(--az, 0deg));
+    transform-box: view-box;
+    transform-origin: 200px 200px;
+  }
+
+  [data-motion="on"] .nf-pb:not([data-sighting]) .nf-pb-sight {
+    transition: transform 520ms var(--ease-out);
+  }
+
+  .nf-pb-sightline {
+    stroke: var(--color-accent);
+    stroke-width: 1;
+    stroke-dasharray: 1 3;
+  }
+
+  .nf-pb-scope {
+    fill: var(--color-ink);
+  }
+
+  .nf-pb-station {
+    fill: var(--color-ink);
+  }
+
+  .nf-pb-empty {
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: 15px;
+    fill: var(--color-faint);
+  }
+
+  /* The balloon, seen from above: red rubber, filled by the letter. */
+  .nf-pb-balloon {
+    fill: color-mix(in srgb, var(--color-accent) 22%, transparent);
+    stroke: var(--color-accent);
+    stroke-width: 1.4;
+  }
+
+  .nf-pb[data-ready] .nf-pb-balloon {
+    fill: color-mix(in srgb, var(--color-accent) 42%, transparent);
+  }
+
+  [data-motion="on"] .nf-pb-balloon {
+    transition:
+      r 240ms var(--ease-out),
+      fill 240ms var(--ease-out);
+  }
+
+  /* Let go: it climbs away on its bearing, smaller as it rises, out of sight. */
+  .nf-pb-flown {
+    transform-box: view-box;
+    transform-origin: 200px 200px;
+  }
+
+  .nf-pb-sent[data-away] .nf-pb-flown {
+    opacity: 0;
+  }
+
+  [data-motion="on"] .nf-pb-flown {
+    transition:
+      transform 2600ms cubic-bezier(0.35, 0.1, 0.45, 1),
+      opacity 700ms linear 1900ms;
+  }
+
+  /* Its first reading is plotted as it passes. */
+  .nf-pb-sent .nf-pb-reading,
+  .nf-pb-sent .nf-pb-no,
+  .nf-pb-sent .nf-pb-line {
+    opacity: 0;
+  }
+
+  .nf-pb-sent[data-away] .nf-pb-reading,
+  .nf-pb-sent[data-away] .nf-pb-no,
+  .nf-pb-sent[data-away] .nf-pb-line {
+    opacity: 1;
+  }
+
+  [data-motion="on"] .nf-pb-sent .nf-pb-reading,
+  [data-motion="on"] .nf-pb-sent .nf-pb-no,
+  [data-motion="on"] .nf-pb-sent .nf-pb-line {
+    transition: opacity 300ms linear 500ms;
+  }
+
+  .nf-pb-range {
+    display: grid;
+    gap: 0.4rem;
+  }
+
+  .nf-pb-range input {
+    width: 100%;
+    min-height: 2.75rem;
+    accent-color: var(--color-accent);
+    cursor: pointer;
+  }
+
+  .nf-pb-letters li {
+    display: grid;
+    gap: 0.15rem;
+    padding-block: 0.5rem;
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  .nf-pb-letters a {
+    font-size: var(--text-lead);
+    text-decoration: underline;
+    text-decoration-color: var(--color-accent);
+    text-underline-offset: 0.2em;
+  }
+
+  .nf-pb-lift {
+    display: grid;
+    gap: 0.5rem;
+  }
+
+  .nf-pb-meter {
+    position: relative;
+    display: block;
+    height: 0.5rem;
+    background: var(--color-sunk);
+    box-shadow: inset 0 0 0 1px var(--color-line);
+  }
+
+  .nf-pb-meter-fill {
+    position: absolute;
+    inset: 0;
+    background: var(--color-accent);
+    transform: scaleX(var(--lift, 0));
+    transform-origin: left;
+  }
+
+  [data-motion="on"] .nf-pb-meter-fill {
+    transition: transform 240ms var(--ease-out);
+  }
+
+  .nf-pb-meter-min {
+    position: absolute;
+    top: -0.25rem;
+    bottom: -0.25rem;
+    left: calc(var(--at, 0) * 100%);
+    border-left: 1px solid var(--color-ink);
+  }
+
+  /* A letter sighted on the board is marked in the list below. */
+  .nf-post [data-scene-item][data-current] {
+    box-shadow:
+      inset 3px 0 0 var(--color-accent),
+      0 0 0 1px var(--color-line-strong);
+  }
+
+  /* The cloud chamber beside the room's title. */
+  @media (min-width: 64rem) {
+    .nf-room-head {
+      display: grid;
+      grid-template-columns: minmax(0, 6fr) minmax(0, 6fr);
+      gap: 3rem 4rem;
+      align-items: start;
+    }
+  }
+
+  .nf-ch {
+    --ch-floor: #0b0d10;
+    --ch-floor-edge: #020304;
+    --ch-lamp: #fff4dc;
+    --ch-drop: #f6f2e8;
+    --ch-brass: light-dark(#a8864a, #8c7240);
+    display: grid;
+    gap: 1.25rem;
+    margin-top: 2.5rem;
+  }
+
+  @media (min-width: 64rem) {
+    .nf-ch {
+      margin-top: 0;
+    }
+  }
+
+  .nf-ch-jar {
+    width: min(100%, 34rem);
+    justify-self: center;
+    touch-action: pan-y;
+    cursor: ew-resize;
+  }
+
+  .nf-ch-svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .nf-ch-stop-floor {
+    stop-color: var(--ch-floor);
+  }
+
+  .nf-ch-stop-edge {
+    stop-color: var(--ch-floor-edge);
+  }
+
+  .nf-ch-stop-lamp {
+    stop-color: var(--ch-lamp);
+  }
+
+  .nf-ch-collar {
+    fill: none;
+    stroke: var(--ch-brass);
+    stroke-width: 14;
+  }
+
+  .nf-ch-wall {
+    fill: none;
+    stroke: light-dark(rgb(120 150 170 / 0.5), rgb(160 190 210 / 0.35));
+    stroke-width: 18;
+  }
+
+  .nf-ch-tick {
+    stroke: light-dark(#5f4a22, #e9d9b0);
+    stroke-width: 1.2;
+  }
+
+  .nf-ch-glint {
+    fill: none;
+    stroke: rgb(255 255 255 / 0.4);
+    stroke-width: 3;
+    stroke-linecap: round;
+  }
+
+  .nf-ch-needle {
+    stroke: #c9c2b2;
+    stroke-width: 3;
+    stroke-linecap: round;
+  }
+
+  .nf-ch-source {
+    fill: var(--ch-brass);
+    stroke: #f2e6c8;
+    stroke-width: 1;
+  }
+
+  /* The droplets: as many as the vapour allows, condensing as they grow. */
+  .nf-ch-drop {
+    fill: var(--ch-drop);
+    opacity: var(--c, 1);
+    transform: scale(calc(0.35 + var(--c, 1) * 0.65));
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
+  .nf-ch-fog .nf-ch-drop {
+    opacity: calc(var(--c, 1) * 0.45);
+  }
+
+  .nf-ch-track[data-kind="faint"] .nf-ch-drop {
+    opacity: calc(var(--c, 1) * 0.42);
+  }
+
+  .nf-ch-tag,
+  .nf-ch-name {
+    fill: var(--ch-drop);
+    opacity: var(--c, 1);
+  }
+
+  .nf-ch-tag {
+    font-family: var(--font-sans);
+    font-size: 13px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .nf-ch-name {
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: 21px;
+  }
+
+  .nf-ch-year {
+    font-family: var(--font-sans);
+    font-style: normal;
+    font-size: 13px;
+    letter-spacing: 0.08em;
+  }
+
+  /* On a phone the jar is small: its names are set larger to stay legible. */
+  @media (max-width: 40rem) {
+    .nf-ch-tag {
+      font-size: 18px;
+    }
+
+    .nf-ch-name {
+      font-size: 25px;
+    }
+
+    .nf-ch-year {
+      font-size: 16px;
+    }
+  }
+
+  .nf-ch-track[data-hover] .nf-ch-name {
+    fill: #ffb89c;
+  }
+
+  [data-motion="on"] .nf-ch-drop,
+  [data-motion="on"] .nf-ch-tag,
+  [data-motion="on"] .nf-ch-name {
+    transition:
+      opacity 420ms var(--ease-out),
+      transform 420ms var(--ease-out);
+  }
+
+  /* Condensing from the source outward, a droplet after another. */
+  [data-motion="on"] .nf-ch[data-forming] .nf-ch-drop {
+    transition-delay: calc(var(--d, 0) * 9ms);
+  }
+
+  [data-motion="on"] .nf-ch[data-forming] .nf-ch-name,
+  [data-motion="on"] .nf-ch[data-forming] .nf-ch-tag {
+    transition-delay: 600ms;
+  }
+
+  .nf-ch[data-snap] .nf-ch-drop,
+  .nf-ch[data-snap] .nf-ch-tag,
+  .nf-ch[data-snap] .nf-ch-name {
+    transition: none;
+  }
+
+  .nf-ch-controls {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.5rem 1.5rem;
+    align-items: end;
+  }
+
+  .nf-ch-range {
+    grid-column: 1 / -1;
+    display: grid;
+    gap: 0.4rem;
+  }
+
+  .nf-ch-range input {
+    width: 100%;
+    min-height: 2.75rem;
+    accent-color: var(--color-accent);
+    cursor: pointer;
+  }
+
+  .nf-ch-gauge {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 0.75rem;
+  }
+
+  .nf-ch-gauge .figures {
+    font-size: var(--text-h3);
+  }
+
+  .nf-ch-expand {
+    min-height: 2.75rem;
+    padding-inline: 1rem;
+    border: 1px solid var(--color-line-strong);
+    font-family: var(--font-sans);
+    font-size: var(--text-label);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    transition: color var(--duration-ui) var(--ease-out);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .nf-ch-expand:hover {
+      color: var(--color-accent);
+      border-color: var(--color-accent);
+    }
+  }
+
+  .nf-ch-caption {
+    display: grid;
+    gap: 0.75rem;
+  }
+
+  .nf-ch-key {
+    display: grid;
+    gap: 0.35rem;
+    font-size: var(--text-sm);
+    color: var(--color-soft);
+  }
+
+  .nf-ch-key > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+
+  .nf-ch-swatch {
+    width: 1.75rem;
+    height: 0.5rem;
+    background: radial-gradient(circle, var(--color-ink) 40%, transparent 45%) 0
+      50% / 0.3rem 0.3rem repeat-x;
+  }
+
+  .nf-ch-key [data-kind="beta"] .nf-ch-swatch {
+    background-size: 0.6rem 0.3rem;
+  }
+
+  .nf-ch-key [data-kind="faint"] .nf-ch-swatch {
+    opacity: 0.45;
+    background-size: 0.45rem 0.45rem;
+  }
+
+  /* The sunshine card, over the sheet. */
+  .nf-sun {
+    max-width: 96rem;
+    margin-inline: auto;
+    padding: clamp(2rem, 1rem + 2vw, 3rem) var(--spacing-gutter) 0;
+  }
+
+  .nf-sun-figure {
+    margin-top: 0.5rem;
+    touch-action: pan-y;
+    cursor: ew-resize;
+  }
+
+  .nf-sun-svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+
+  .nf-sun-svg[data-variant="narrow"] {
+    display: none;
+  }
+
+  @media (max-width: 40rem) {
+    .nf-sun-svg[data-variant="wide"] {
+      display: none;
+    }
+
+    .nf-sun-svg[data-variant="narrow"] {
+      display: block;
+    }
+  }
+
+  /* The card is printed blue-grey, as the recorder's cards are, in both themes. */
+  .nf-sun-paper {
+    fill: light-dark(#d6e2e6, #aebcc2);
+    stroke: rgb(40 60 70 / 0.35);
+    stroke-width: 1;
+  }
+
+  .nf-sun-clip {
+    fill: var(--ch-brass, light-dark(#a8864a, #8c7240));
+    stroke: rgb(60 40 10 / 0.35);
+    stroke-width: 1;
+  }
+
+  .nf-sun-year {
+    stroke: #4c616c;
+    stroke-width: 1;
+  }
+
+  .nf-sun-quarter {
+    stroke: #4c616c;
+    stroke-opacity: 0.4;
+    stroke-width: 0.7;
+  }
+
+  .nf-sun-groove {
+    stroke: #4c616c;
+    stroke-opacity: 0.55;
+    stroke-width: 0.8;
+    stroke-dasharray: 2 3;
+  }
+
+  .nf-sun-num {
+    font-family: var(--font-sans);
+    font-size: 15px;
+    letter-spacing: 0.06em;
+    font-variant-numeric: tabular-nums;
+    fill: #24343d;
+  }
+
+  .nf-sun-name {
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: 17px;
+    fill: #24343d;
+  }
+
+  [data-variant="narrow"] .nf-sun-num {
+    font-size: 21px;
+  }
+
+  [data-variant="narrow"] .nf-sun-name {
+    font-size: 22px;
+  }
+
+  .nf-sun-mark {
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: 14px;
+    fill: #2a2016;
+  }
+
+  .nf-sun-mark[data-unburnt] {
+    visibility: hidden;
+  }
+
+  .nf-sun-scorch {
+    fill: #7a4b22;
+    fill-opacity: 0.4;
+    stroke: #7a4b22;
+    stroke-opacity: 0.42;
+    stroke-width: 11;
+    stroke-linecap: round;
+  }
+
+  .nf-sun-char {
+    fill: #1f130a;
+    stroke: #1f130a;
+    stroke-width: 4.2;
+    stroke-linecap: round;
+  }
+
+  path.nf-sun-scorch,
+  path.nf-sun-char {
+    fill: none;
+  }
+
+  .nf-sun-beam {
+    stroke: #ffc75a;
+    stroke-opacity: 0.7;
+    stroke-width: 2;
+  }
+
+  .nf-sun-ray {
+    fill: none;
+    stroke: #d99a2b;
+    stroke-opacity: 0.7;
+    stroke-width: 1;
+  }
+
+  .nf-sun-ring {
+    fill: none;
+    stroke: light-dark(#a8864a, #8c7240);
+    stroke-width: 3.5;
+  }
+
+  .nf-sun-sphere {
+    stroke: rgb(30 50 60 / 0.4);
+    stroke-width: 1;
+  }
+
+  .nf-sun-glint {
+    fill: #ffffff;
+    opacity: 0.85;
+  }
+
+  .nf-sun-ember {
+    opacity: 0;
+  }
+
+  .nf-sun-ember[data-on] {
+    opacity: 1;
+  }
+
+  .nf-sun-controls {
+    display: grid;
+    gap: 1.5rem 4rem;
+    padding-top: 1.5rem;
+  }
+
+  @media (min-width: 48rem) {
+    .nf-sun-controls {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      align-items: start;
+    }
+  }
+
+  .nf-sun-range {
+    display: grid;
+    gap: 0.4rem;
+  }
+
+  .nf-sun-range input {
+    width: 100%;
+    min-height: 2.75rem;
+    accent-color: var(--color-accent);
+    cursor: pointer;
+  }
+
+  .nf-sun-ends {
+    display: flex;
+    justify-content: space-between;
+    color: var(--color-faint);
+  }
+
+  .nf-sun-panel {
+    min-height: 9rem;
+  }
+
+  .nf-sun-when {
+    font-size: var(--text-h3);
+    line-height: 1.2;
+  }
+
+  .nf-sun-list li {
+    display: grid;
+    grid-template-columns: 4.5rem minmax(0, 1fr);
+    gap: 0.1rem 1rem;
+    padding-block: 0.45rem;
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  .nf-sun-list li > :not(.label) {
+    grid-column: 2;
+  }
+
+  .nf-sun-list li > .label {
+    grid-row: span 2;
+    padding-top: 0.2rem;
+  }
+
+  .nf-sun-list a {
+    font-size: var(--text-lead);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .nf-sun-list a:hover {
+      color: var(--color-accent);
+    }
+  }
+}
+
+/* On screen, what the glass stands over is marked on the sheet. */
+@media screen {
+  .nf-cv [data-cv] {
+    transition: box-shadow var(--duration-ui) var(--ease-out);
+  }
+
+  .nf-cv [data-cv][data-current] {
+    box-shadow: -0.9rem 0 0 -0.6rem #d39a2c;
+  }
+}
+
+@media print {
+  /* The instruments' controls are for the screen; the board and the jar print. */
+  .nf-pb-lift,
+  .nf-pb-range,
+  .nf-ch-controls {
+    display: none;
+  }
+
+  .nf-pb-board {
+    max-width: 18rem;
+  }
+
+  /* The chamber on paper: the tracks in ink on white, not a black disc. */
+  .nf-ch {
+    --ch-floor: #ffffff;
+    --ch-floor-edge: #ffffff;
+    --ch-lamp: #ffffff;
+    --ch-drop: #111111;
+    --c: 1 !important;
+    break-inside: avoid;
+  }
+
+  .nf-ch-jar {
+    width: 16rem;
+  }
+
+  .nf-ch-wall {
+    stroke: #999999;
+    stroke-width: 2;
+  }
+
+  .nf-ch-collar {
+    stroke-width: 2;
+  }
+}

@@ -44,6 +44,18 @@ const BINDERS: readonly { selector: string; load: () => Promise<Bind> }[] = [
       import("../cyanotype/bind-cyanotype").then((m) => m.bindCyanotype),
   },
   {
+    selector: "[data-sunshine]",
+    load: () => import("../sunshine/bind-sunshine").then((m) => m.bindSunshine),
+  },
+  {
+    selector: "[data-chamber]",
+    load: () => import("../chamber/bind-chamber").then((m) => m.bindChamber),
+  },
+  {
+    selector: "[data-pibal]",
+    load: () => import("../pibal/bind-pibal").then((m) => m.bindPibal),
+  },
+  {
     selector: "[data-notes]",
     load: () => import("../notes/bind-notes").then((m) => m.bindNotes),
   },

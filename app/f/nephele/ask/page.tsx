@@ -4,6 +4,7 @@ import { Feed } from "@/flavors/nephele/components/ask/feed";
 import { ModerationStrip } from "@/flavors/nephele/components/ask/moderation-strip";
 import { Pagination } from "@/flavors/nephele/components/ask/pagination";
 import { PendingThreads } from "@/flavors/nephele/components/ask/pending";
+import { PilotBalloon } from "@/flavors/nephele/components/pibal/pilot-balloon";
 import { Page } from "@/flavors/nephele/components/site/page";
 
 import { loadAskList } from "@/lib/ask/pages/load";
@@ -76,16 +77,19 @@ export default async function AskPage() {
               />
               <ModerationStrip className="mt-6" />
             </div>
-            <aside aria-labelledby="how-heading" className="nf-post-how">
-              <h2 id="how-heading" className="label">
-                How letters are kept
-              </h2>
-              <ol>
-                <li>Every note is read by hand before it appears.</li>
-                <li>I answer myself, under the same letter.</li>
-                <li>Once approved, a question and its replies are public.</li>
-              </ol>
-            </aside>
+            <div className="nf-post-side">
+              <PilotBalloon letters={items} startNumber={total} />
+              <aside aria-labelledby="how-heading" className="nf-post-how">
+                <h2 id="how-heading" className="label">
+                  How letters are kept
+                </h2>
+                <ol>
+                  <li>Every note is read by hand before it appears.</li>
+                  <li>I answer myself, under the same letter.</li>
+                  <li>Once approved, a question and its replies are public.</li>
+                </ol>
+              </aside>
+            </div>
           </section>
 
           <section

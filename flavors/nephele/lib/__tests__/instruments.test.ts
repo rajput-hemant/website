@@ -1,0 +1,248 @@
+import {
+  CH_C,
+  CH_R,
+  condensed,
+  EXP_REST,
+  EXP_THRESHOLD,
+  fogOf,
+  kindOf,
+  ratioOf,
+  stateOf,
+  tracksOf,
+} from "@/flavors/nephele/lib/chamber";
+import {
+  ascentsOf,
+  balloonR,
+  bearingGap,
+  bearingOf,
+  liftOf,
+  MAX_READINGS,
+  nearest,
+  pathOf,
+  PB_C,
+  PB_R,
+  PB_STEP,
+  readyAt,
+  sightOf,
+  stepFor,
+  trackOf,
+} from "@/flavors/nephele/lib/pibal";
+import {
+  burningAt,
+  cardOf,
+  monthAtX,
+  NARROW,
+  readingOf,
+  WIDE,
+  xAt,
+} from "@/flavors/nephele/lib/sunshine";
+import { describe, expect, test } from "vitest";
+
+import { education, experience, projects } from "@/content/fallback";
+import { labExperiments } from "@/content/lab";
+
+const onFloor = (p: { x: number; y: number }) =>
+  Math.hypot(p.x - CH_C, p.y - CH_C) <= CH_R;
+
+describe("the cloud chamber", () => {
+  test("a study's state gives its kind of track", () => {
+    expect(kindOf("live")).toBe("alpha");
+    expect(kindOf("in-progress")).toBe("beta");
+    expect(kindOf("archived")).toBe("faint");
+  });
+
+  test("every track and its branches stay on the floor, one branch to a tag", () => {
+    const studies = [
+      ...labExperiments,
+      { slug: "a-beta", status: "in-progress", tags: ["One", "Two"] },
+      { slug: "an-old-one", status: "archived", tags: [] },
+    ];
+    const tracks = tracksOf(studies);
+    expect(tracks.map((t) => t.kind)).toEqual(["alpha", "beta", "faint"]);
+    tracks.forEach((track, i) => {
+      expect(track.drops.length).toBeGreaterThan(20);
+      expect(track.drops.every(onFloor)).toBe(true);
+      expect(track.rays.map((r) => r.tag)).toEqual([
+        ...(studies[i]?.tags ?? []),
+      ]);
+      expect(onFloor(track.label)).toBe(true);
+      for (const ray of track.rays) {
+        expect(ray.drops.every(onFloor)).toBe(true);
+        expect(ray.drops.length).toBeGreaterThan(3);
+      }
+    });
+  });
+
+  test("a track is always drawn the same, and differs from slug to slug", () => {
+    const one = tracksOf(labExperiments);
+    expect(tracksOf(labExperiments)).toEqual(one);
+    const other = tracksOf([{ ...labExperiments[0], slug: "elsewhere" }]);
+    expect(other[0]?.drops).not.toEqual(one[0]?.drops);
+  });
+
+  test("a live track is denser than one in progress", () => {
+    const [alpha, beta] = tracksOf([
+      { slug: "x", status: "live", tags: [] },
+      { slug: "x", status: "in-progress", tags: [] },
+    ]);
+    expect(alpha?.drops.length ?? 0).toBeGreaterThan(beta?.drops.length ?? 0);
+  });
+
+  test("nothing condenses below the threshold, everything at rest", () => {
+    expect(condensed(100)).toBe(0);
+    expect(condensed(EXP_THRESHOLD - 1)).toBe(0);
+    expect(condensed(EXP_THRESHOLD)).toBeGreaterThan(0);
+    expect(condensed(EXP_REST)).toBe(1);
+    expect(ratioOf(127)).toBe("1.27");
+    expect(stateOf(110)).toMatch(/holds/);
+    expect(stateOf(EXP_REST)).toMatch(/condense/);
+  });
+
+  test("the fog is fixed and on the floor", () => {
+    expect(fogOf()).toEqual(fogOf());
+    expect(fogOf().every(onFloor)).toBe(true);
+  });
+});
+
+describe("the pilot balloon", () => {
+  test("a letter's track has a reading for it and one for each answer", () => {
+    const {
+      step,
+      ascents: [a, b],
+    } = ascentsOf([
+      { slug: "first", replies: [] },
+      { slug: "second", replies: [1, 2, 3] },
+    ]);
+    expect(a?.readings).toBe(1);
+    expect(b?.readings).toBe(4);
+    expect(b?.points).toHaveLength(4);
+    expect(trackOf("long", 40).readings).toBe(MAX_READINGS);
+    // The board is scaled to its longest track, never to fewer than three readings.
+    expect(step).toBe(stepFor(4));
+    expect(stepFor(1)).toBe(stepFor(3));
+    expect(stepFor(99)).toBe(PB_STEP);
+    const last = b?.points[3];
+    expect(
+      Math.hypot((last?.x ?? 0) - PB_C, (last?.y ?? 0) - PB_C)
+    ).toBeLessThan(PB_R);
+  });
+
+  test("no track leaves the board, and each is drawn the same every time", () => {
+    for (let i = 0; i < 60; i++) {
+      const t = trackOf(`letter-${i}`, 3, stepFor(3));
+      for (const p of t.points)
+        expect(Math.hypot(p.x - PB_C, p.y - PB_C)).toBeLessThan(PB_R);
+    }
+    for (let i = 0; i < 60; i++) {
+      const t = trackOf(`letter-${i}`, MAX_READINGS);
+      for (const p of t.points)
+        expect(Math.hypot(p.x - PB_C, p.y - PB_C)).toBeLessThan(PB_R);
+      expect(trackOf(`letter-${i}`, MAX_READINGS)).toEqual(t);
+    }
+    expect(pathOf([{ x: 1, y: 2 }])).toBe(`M${PB_C} ${PB_C}L1 2`);
+  });
+
+  test("bearings read clockwise from north, the short way round", () => {
+    expect(bearingOf(PB_C, PB_C - 10)).toBeCloseTo(0);
+    expect(bearingOf(PB_C + 10, PB_C)).toBeCloseTo(90);
+    expect(bearingOf(PB_C, PB_C + 10)).toBeCloseTo(180);
+    expect(bearingOf(PB_C - 10, PB_C)).toBeCloseTo(270);
+    expect(bearingGap(350, 10)).toBe(20);
+    expect(nearest([10, 120, 250], 355)).toBe(0);
+    expect(nearest([10, 120, 250], 200)).toBe(2);
+    expect(nearest([], 10)).toBe(-1);
+    const t = trackOf("sighted", 3);
+    const last = t.points[2];
+    expect(sightOf(t)).toBeCloseTo(bearingOf(last?.x ?? 0, last?.y ?? 0));
+  });
+
+  test("the balloon fills with the letter and may go once it can be sent", () => {
+    expect(liftOf(0, 2000)).toBe(0);
+    expect(liftOf(1000, 2000)).toBe(0.5);
+    expect(liftOf(5000, 2000)).toBe(1);
+    expect(balloonR(0)).toBeLessThan(balloonR(0.25));
+    expect(balloonR(1)).toBe(26);
+    expect(readyAt(9, 10)).toBe(false);
+    expect(readyAt(10, 10)).toBe(true);
+  });
+});
+
+describe("the sunshine card", () => {
+  const today = new Date(Date.UTC(2026, 11, 24));
+  const card = cardOf(
+    {
+      roles: experience,
+      study: education,
+      plates: projects.filter((p) => p.featured),
+    },
+    today
+  );
+
+  test("the card runs from a January to this month, a year ruled for each", () => {
+    expect(card.start % 12).toBe(0);
+    expect(card.now).toBe(2026 * 12 + 11);
+    expect(card.years[0]).toBe(card.start / 12);
+    expect(card.years[card.years.length - 1]).toBe(2026);
+  });
+
+  test("every resume entry with a date burns once, in its own groove", () => {
+    const work = card.burns.filter((b) => b.groove === "work");
+    expect(work.map((b) => b.id).sort()).toEqual(
+      experience.map((r) => r.id).sort()
+    );
+    const study = card.burns.filter((b) => b.groove === "study");
+    expect(study).toHaveLength(education.length);
+    // A course known by one year only is a pin burn; a course of years is not.
+    for (const entry of education) {
+      const burn = study.find((b) => b.id === entry.id);
+      expect(burn?.pin).toBe(entry.startYear === undefined);
+    }
+    const plates = card.burns.filter((b) => b.groove === "plates");
+    expect(plates.every((b) => b.pin)).toBe(true);
+  });
+
+  test("burns at once never share a row", () => {
+    for (const a of card.burns)
+      for (const b of card.burns) {
+        if (a === b || a.groove !== b.groove || a.row !== b.row) continue;
+        expect(a.to < b.from || b.to < a.from).toBe(true);
+      }
+    const rows = cardOf(
+      {
+        roles: [
+          { id: "a", startDate: "2024-01-01" },
+          { id: "b", startDate: "2024-06-01", endDate: "2025-01-01" },
+          { id: "c", startDate: "2025-06-01" },
+        ],
+        study: [],
+        plates: [],
+      },
+      today
+    );
+    expect(rows.rows.work).toBe(2);
+    expect(rows.burns.find((b) => b.id === "c")?.row).toBe(1);
+  });
+
+  test("the glass reads the card month by month, and back", () => {
+    expect(xAt(card.start, card)).toBe(WIDE.x0);
+    expect(xAt(card.now, card)).toBe(WIDE.x1);
+    expect(xAt(card.now + 40, card)).toBe(WIDE.x1);
+    expect(xAt(card.now, card, NARROW)).toBe(NARROW.x1);
+    for (const geo of [WIDE, NARROW])
+      for (const m of [card.start, card.start + 17, card.now])
+        expect(monthAtX(xAt(m, card, geo), card, geo)).toBe(m);
+    const current = experience.filter((r) => !r.endDate).map((r) => r.id);
+    const on = burningAt(card.burns, card.now)
+      .filter((b) => b.groove === "work")
+      .map((b) => b.id);
+    expect(on.sort()).toEqual(current.sort());
+    expect(readingOf(card.burns, card.now)).toMatch(/^December 2026: /);
+    expect(readingOf([], card.now)).toMatch(/no sun/);
+  });
+
+  test("an empty resume is still one ruled year", () => {
+    const empty = cardOf({ roles: [], study: [], plates: [] }, today);
+    expect(empty.years).toEqual([2026]);
+    expect(empty.burns).toEqual([]);
+  });
+});
