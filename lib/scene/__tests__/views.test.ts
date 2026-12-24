@@ -1,10 +1,13 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { renderNow } from "../clock";
+import { kick, renderNow } from "../clock";
 import { sceneStore } from "../store";
 import {
+  markViewDrawn,
   markViewReady,
+  REDRAW_FRAMES,
+  settleViews,
   SLOT_VIEW,
   trackViews,
   VIEW_MARGIN,
@@ -13,7 +16,11 @@ import {
 
 vi.mock("../clock", async (actual) => {
   const clock = await actual<typeof import("../clock")>();
-  return { ...clock, renderNow: vi.fn(clock.renderNow) };
+  return {
+    ...clock,
+    kick: vi.fn(clock.kick),
+    renderNow: vi.fn(clock.renderNow),
+  };
 });
 
 /** A controllable IntersectionObserver, one per tracked element. */
@@ -174,5 +181,69 @@ describe("trackViews", () => {
     stop();
     renderNow();
     expect(poster.dataset.scenePoster).toBe("");
+  });
+});
+
+describe("settleViews", () => {
+  beforeEach(() => {
+    for (const [key, value] of [
+      ["clientWidth", 1000],
+      ["clientHeight", 800],
+    ] satisfies [string, number][]) {
+      Object.defineProperty(document.documentElement, key, {
+        configurable: true,
+        value,
+      });
+    }
+    vi.mocked(kick).mockClear();
+  });
+  afterEach(() => {
+    Reflect.deleteProperty(document.documentElement, "clientWidth");
+    Reflect.deleteProperty(document.documentElement, "clientHeight");
+  });
+
+  it("asks for frames while a view back on screen has not drawn, a bounded few", () => {
+    const stop = trackViews(slot, { accepts });
+    vi.mocked(kick).mockClear();
+    for (let i = 0; i < REDRAW_FRAMES; i++) settleViews();
+    expect(kick).toHaveBeenCalledTimes(REDRAW_FRAMES);
+    settleViews();
+    settleViews();
+    expect(kick).toHaveBeenCalledTimes(REDRAW_FRAMES);
+    stop();
+  });
+
+  it("stops asking once the view draws, and counts afresh after", () => {
+    const stop = trackViews(slot, { accepts });
+    vi.mocked(kick).mockClear();
+    settleViews();
+    expect(kick).toHaveBeenCalledTimes(1);
+    markViewDrawn(slot);
+    settleViews();
+    expect(kick).toHaveBeenCalledTimes(1);
+    // A settled page that drew every frame asks for nothing.
+    for (let i = 0; i < 3; i++) {
+      markViewDrawn(slot);
+      settleViews();
+    }
+    expect(kick).toHaveBeenCalledTimes(1);
+    for (let i = 0; i < REDRAW_FRAMES + 2; i++) settleViews();
+    expect(kick).toHaveBeenCalledTimes(1 + REDRAW_FRAMES);
+    stop();
+  });
+
+  it("asks nothing for a view out of range, or in range but off screen", () => {
+    const stop = trackViews(slot, { accepts });
+    // Inside the 100px margin: drei counts it off screen and rightly skips it.
+    at(slot, -250);
+    vi.mocked(kick).mockClear();
+    settleViews();
+    expect(kick).not.toHaveBeenCalled();
+    at(slot, 0);
+    FakeIO.fire(slot, false);
+    vi.mocked(kick).mockClear();
+    settleViews();
+    expect(kick).not.toHaveBeenCalled();
+    stop();
   });
 });
