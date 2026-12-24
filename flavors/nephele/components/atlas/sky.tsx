@@ -370,7 +370,7 @@ export function CloudNumbers({
         <abbr title="Breadth across the sky" className="no-underline">
           Across
         </abbr>{" "}
-        {km(cloud.extent)}
+        {km(cloud.across)}
       </span>
     </span>
   );

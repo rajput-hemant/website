@@ -395,8 +395,15 @@ export function insideCloud(cloud: Cloud, fit: Fit, u: number, v: number) {
 /** The lettered parts of a cloud in one frame. */
 export function labelsFor(cloud: Cloud, shape: Shape): Label[] {
   const fit = fitCloud(cloud, shape);
+  // Never under the ground: a ring the horizon would cut sits above it.
+  const ground = toV(fit, 0);
+  const below: Rect[] =
+    ground < fit.h ? [{ x0: 0, y0: ground, x1: fit.w, y1: fit.h }] : [];
   return placeLabels(anchorsOf(cloud, fit), fit.w, fit.h, LETTER[shape], {
-    avoid: [{ x0: 0, y0: 0, x1: fit.w * SCALE_STRIP[shape], y1: fit.h }],
+    avoid: [
+      { x0: 0, y0: 0, x1: fit.w * SCALE_STRIP[shape], y1: fit.h },
+      ...below,
+    ],
     onCloud: (u, v) => insideCloud(cloud, fit, u, v),
   });
 }

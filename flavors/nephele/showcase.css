@@ -376,16 +376,21 @@
     text-transform: uppercase;
   }
 
+  /* The slip is each cloud's line's own ground, so it fades with its
+     words while one cloud clears and the next forms: never an empty box. */
   .nf-column-caption {
     position: absolute;
     right: 1rem;
     bottom: 1rem;
     z-index: 3;
     max-width: min(20rem, 60cqw);
-    padding: 0.6rem 0.8rem 0.7rem;
     font-size: var(--text-sm);
     line-height: 1.4;
     color: var(--color-soft);
+  }
+
+  .nf-column-caption .nf-on-plate {
+    padding: 0.6rem 0.8rem 0.7rem;
     background: color-mix(in srgb, var(--color-paper) 92%, transparent);
   }
 
@@ -791,7 +796,8 @@
     clip-path: inset(-14px 0);
   }
 
-  .nf-tissue[data-flat] .nf-curl {
+  .nf-tissue[data-flat] .nf-curl,
+  .nf-tissue[data-away] .nf-curl {
     visibility: hidden;
   }
 
@@ -807,8 +813,12 @@
       color-mix(in srgb, var(--color-paper), var(--color-ink) 6%),
       color-mix(in srgb, var(--color-paper), var(--color-ink) 22%)
     );
-    --nf-curl-dark: light-dark(#2a2f36, #000000);
-    --nf-curl-glint: light-dark(#ffffff, #f4f1ea);
+    /* By night the roll is paper in low light, not chrome: a warm grey
+       turn and a soft highlight, half the day's contrast. Its shadow on
+       the plate stays dark. */
+    --nf-curl-dark: light-dark(#2a2f36, #3b3732);
+    --nf-curl-glint: light-dark(#ffffff, #d9d3c8);
+    --nf-curl-drop: light-dark(#2a2f36, #000000);
   }
 
   .nf-curl-paper {
@@ -824,7 +834,7 @@
   }
 
   .nf-curl-shadow {
-    stop-color: var(--nf-curl-dark);
+    stop-color: var(--nf-curl-drop);
   }
 
   /* The key seen through the back of the paper, mirrored. */
@@ -859,7 +869,12 @@
     --ear: clamp(1.75rem, 7cqw, 3rem);
     position: absolute;
     inset: 0;
-    background: color-mix(in srgb, var(--color-paper) 76%, transparent);
+    /* Laid flat, the plate reads through it as through tissue: by night
+       a thinner veil, so the dark plate is not lost under a grey sheet. */
+    background: light-dark(
+      color-mix(in srgb, var(--color-paper) 76%, transparent),
+      color-mix(in srgb, var(--color-paper) 58%, transparent)
+    );
     box-shadow: inset 1px 0 0 var(--color-line-strong);
   }
 

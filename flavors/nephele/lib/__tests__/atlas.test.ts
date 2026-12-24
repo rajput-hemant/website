@@ -39,7 +39,11 @@ import {
   type Anchor,
   type Shape,
 } from "@/flavors/nephele/lib/atlas/frame";
-import { clockText, lightAt } from "@/flavors/nephele/lib/atlas/light";
+import {
+  acrossLight,
+  clockText,
+  lightAt,
+} from "@/flavors/nephele/lib/atlas/light";
 import {
   bakeVolume,
   densityAt,
@@ -322,6 +326,47 @@ describe("labels", () => {
           expect(l.x - LETTER[shape] / 2).toBeGreaterThanOrEqual(
             f.w * SCALE_STRIP[shape]
           );
+        }
+      }
+    }
+  });
+
+  it("prints a cloud's breadth as drawn, a storm's anvil included", () => {
+    for (const c of collection(fallbackProjects).clouds) {
+      const reach = c.puffs.map((p) => [p.x - reachX(p), p.x + reachX(p)]);
+      const x0 = Math.min(...reach.map(([a = 0]) => a));
+      const x1 = Math.max(...reach.map(([, b = 0]) => b));
+      expect(c.across).toBeCloseTo(x1 - x0);
+      if (c.genus === "cumulonimbus") {
+        expect(c.across).toBeGreaterThan(c.extent * 2);
+      }
+    }
+  });
+
+  it("lights a storm from the left at every hour, and says so", () => {
+    for (const night of [false, true]) {
+      for (let h = 0; h < 24; h += 1.5) {
+        const light = acrossLight(lightAt(h, night));
+        expect(light.x).toBeLessThan(0);
+        expect(light.side).toBeLessThan(-0.15);
+        expect(light.glowU).toBeLessThan(0.5);
+        expect(Math.hypot(light.x, light.y, light.z)).toBeCloseTo(1);
+      }
+    }
+  });
+
+  it("never set a ring the ground would cut, the storm's ascent included", () => {
+    const clouds = [
+      ...spread.map((s) => cloudFor(s, 0, 2025)),
+      ...collection(fallbackProjects).clouds,
+    ];
+    for (const c of clouds) {
+      for (const shape of SHAPES) {
+        const f = fitCloud(c, shape);
+        const ground = toV(f, 0);
+        if (ground >= f.h) continue;
+        for (const l of labelsFor(c, shape)) {
+          expect(l.y + LETTER[shape] / 2).toBeLessThanOrEqual(ground + 1e-6);
         }
       }
     }

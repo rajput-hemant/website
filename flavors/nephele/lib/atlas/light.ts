@@ -51,6 +51,29 @@ export function lightAt(hour: number, night: boolean): Light {
   };
 }
 
+/**
+ * A storm is lit from across and from upwind, never from overhead or from
+ * behind its anvil: whatever the hour, its light stands well off to the
+ * left, the side the plate draws it lit from, so the tower's upwind flank
+ * is brilliant and its lee is in shadow. (A light on the anvil's side would
+ * put the whole tower in the anvil's shadow and light it flat.) The side
+ * and the sky's glow move with it, so the storm's caption names the side
+ * its light is drawn from.
+ */
+export function acrossLight(light: Light): Light {
+  const x = -Math.max(Math.abs(light.x), 0.66);
+  const len = Math.hypot(x, light.y, light.z) || 1;
+  const side = -Math.max(Math.abs(light.side), 0.66);
+  return {
+    ...light,
+    x: x / len,
+    y: light.y / len,
+    z: light.z / len,
+    side,
+    glowU: clamp(0.5 + side * 0.42, 0.06, 0.94),
+  };
+}
+
 /** "10:42", from a Date, for the observer's note. */
 export function clockText(date: Date): string {
   const hh = String(date.getHours()).padStart(2, "0");

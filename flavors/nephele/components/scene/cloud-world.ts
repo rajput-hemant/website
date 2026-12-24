@@ -17,7 +17,7 @@ import {
 } from "@/flavors/nephele/lib/atlas/frame";
 import { onGust, takeGust } from "@/flavors/nephele/lib/atlas/gust";
 import { onPageHover, pageHover } from "@/flavors/nephele/lib/atlas/hover";
-import type { Light } from "@/flavors/nephele/lib/atlas/light";
+import { acrossLight, type Light } from "@/flavors/nephele/lib/atlas/light";
 import { lightNow } from "@/flavors/nephele/lib/atlas/observer";
 import {
   bakeVolume,
@@ -54,19 +54,6 @@ import { tokenColor, watchTheme } from "@/lib/scene/colors";
 import { sceneStore } from "@/lib/scene/store";
 
 import { look, wind as pointerWind } from "./pointer";
-
-/**
- * A storm is lit from across and from upwind, never from overhead or from
- * behind its anvil: whatever the hour, its sun stands well off to the
- * left, the side the plate draws it lit from, so the tower's upwind flank
- * is brilliant and its lee is in shadow. (A sun on the anvil's side would
- * put the whole tower in the anvil's shadow and light it flat.)
- */
-function acrossLight(light: Light): Light {
-  const x = -Math.max(Math.abs(light.x), 0.66);
-  const len = Math.hypot(x, light.y, light.z) || 1;
-  return { ...light, x: x / len, y: light.y / len, z: light.z / len };
-}
 
 /**
  * Seconds for a cloud to condense when the page's cloud changes, and to

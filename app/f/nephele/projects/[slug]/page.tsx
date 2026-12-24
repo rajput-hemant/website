@@ -180,7 +180,7 @@ export default async function ProjectPage({ params }: Props) {
     { term: "Met at", value: reading(levelOf(cloud)) },
     { term: "Base", value: km(cloud.base) },
     { term: "Summit", value: km(cloud.top) },
-    { term: "Across", value: km(cloud.extent) },
+    { term: "Across", value: km(cloud.across) },
     { term: "Feature", value: featureOf(cloud) },
     { term: "Made", value: cloud.year ? String(cloud.year) : "Undated" },
     { term: "Status", value: STATUS_NAME[cloud.status] ?? cloud.status },
@@ -333,7 +333,7 @@ export default async function ProjectPage({ params }: Props) {
                 </span>
                 <PartsKey clouds={c.clouds} focus={index} />
                 <span className="text-faint">
-                  <ObservedAt />
+                  <ObservedAt storm={cloud.genus === "cumulonimbus"} />
                 </span>
               </figcaption>
             </figure>

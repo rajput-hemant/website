@@ -213,6 +213,9 @@ export function bindTissue(tissue: HTMLElement): () => void {
       curlInto(lift, curl);
       draw();
     }
+    // Wholly lifted, the roll has left the plate past the spine: nothing
+    // of it is drawn, not even a hairline standing proud at the spine.
+    tissue.toggleAttribute("data-away", lift > 0.999);
     const raised = lift > 0.5;
     tissue.toggleAttribute("data-lifted", raised);
     button?.setAttribute("aria-pressed", raised ? "true" : "false");

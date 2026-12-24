@@ -151,9 +151,13 @@ test.describe("Nephele", () => {
     await page.waitForTimeout(900);
     // The turned sheet lies past the spine, where the plate's clip hides it.
     const plate = await hit.boundingBox();
-    const turned = await page.locator("[data-curl-back]").boundingBox();
-    if (!plate || !turned) throw new Error("no tissue");
-    expect(turned.x).toBeGreaterThanOrEqual(plate.x + plate.width - 1);
+    const turned = await page
+      .locator("[data-curl-back]")
+      .evaluate((el) => el.getBoundingClientRect().x);
+    if (!plate) throw new Error("no tissue");
+    expect(turned).toBeGreaterThanOrEqual(plate.x + plate.width - 1);
+    // And once it is wholly over, no hairline of the roll stands at the spine.
+    await expect(tissue.locator(".nf-curl")).toBeHidden();
     // What still lay on the plate is cut back to nothing.
     const cutAt = await tissue.evaluate((el) =>
       Number.parseFloat(el.style.getPropertyValue("--fold-x"))

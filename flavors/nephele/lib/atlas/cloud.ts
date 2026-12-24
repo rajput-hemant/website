@@ -64,8 +64,10 @@ export type Cloud = {
   /** Base and top of the cloud, km above the observer. */
   base: number;
   top: number;
-  /** Width across the sky, km. */
+  /** The width its masses are built across, km (the tower's, for a storm). */
   extent: number;
+  /** Its whole breadth as drawn, edge to edge of its masses, km: what the caption prints. */
+  across: number;
   /** Years the project has run, read into `extent`. */
   years: number;
   /** How many tools the project names, read into the species and masses. */
@@ -649,6 +651,18 @@ export function reachY(p: Puff): number {
 }
 
 /** The cloud's bounds, padded a little so the volume never clips a mass. */
+/** Edge to edge of a cloud's masses across the sky, km: an anvil included. */
+export function breadthOf(puffs: readonly Puff[]): number {
+  let x0 = Infinity;
+  let x1 = -Infinity;
+  for (const p of puffs) {
+    const rx = reachX(p);
+    x0 = Math.min(x0, p.x - rx);
+    x1 = Math.max(x1, p.x + rx);
+  }
+  return x1 > x0 ? x1 - x0 : 0;
+}
+
 export function boxOf(puffs: readonly Puff[]): Box {
   if (puffs.length === 0) return { x0: -1, y0: 0, z0: -1, x1: 1, y1: 1, z1: 1 };
   let x0 = Infinity;
@@ -727,6 +741,7 @@ export function cloudFor(
     base: realBase,
     top,
     extent,
+    across: breadthOf(puffs),
     years,
     stack,
     puffs,

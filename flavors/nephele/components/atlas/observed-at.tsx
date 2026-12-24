@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { acrossLight } from "@/flavors/nephele/lib/atlas/light";
 import {
   observation,
   observerSnapshot,
@@ -33,16 +34,22 @@ function lineOf(seen: Observation | null): string {
  * characters, so nothing moves when the clock arrives. Paper always
  * carries the day plate (print resolves to the day's colours), so the
  * printed line is the day's at the same hour: never the moon under a
- * sunlit sky.
+ * sunlit sky. Under a storm's own plate (`storm`) the light, its glow and
+ * the line are the storm's, lit from across (`acrossLight`).
  */
-export function ObservedAt() {
+export function ObservedAt({ storm = false }: { storm?: boolean }) {
   const snap = React.useSyncExternalStore(
     subscribeObserver,
     observerSnapshot,
     serverObserver
   );
-  const seen = snap ? observation(snap) : null;
-  const day = snap ? observation(snap.replace("|night", "|day")) : null;
+  // Under a storm's own plate the light is the storm's: from across.
+  const read = (value: string) => {
+    const o = observation(value);
+    return storm ? { ...o, light: acrossLight(o.light) } : o;
+  };
+  const seen = snap ? read(snap) : null;
+  const day = snap ? read(snap.replace("|night", "|day")) : null;
   React.useEffect(() => {
     if (!seen) return;
     const root = document.documentElement.style;
