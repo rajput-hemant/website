@@ -516,7 +516,7 @@ const PENDULUM = {
   tail: { r: 0.13, length: 0.55 },
   /** The card the shadow falls on, behind the pivot, and the lamp. */
   ground: -2.4,
-  lamp: [0.22, -0.3, -1] as const,
+  lamp: { x: 0.22, y: -0.3, z: -1 },
   /** The camera's lean: a little from above and from the right. */
   pitch: (12 * Math.PI) / 180,
   yaw: (20 * Math.PI) / 180,
@@ -787,7 +787,7 @@ export function createHarmonographWorld() {
   /** Flattens a point onto the card behind the pendulum, along the lamp. */
   const shadow = new Matrix4();
   {
-    const [lx, ly, lz] = PENDULUM.lamp;
+    const { x: lx, y: ly, z: lz } = PENDULUM.lamp;
     const zp = PENDULUM.ground;
     shadow.set(
       1,

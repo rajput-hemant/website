@@ -52,10 +52,11 @@ describe("the instruments heard", () => {
     const { plateHz } =
       await import("@/flavors/ringdown/lib/sound/instruments");
     expect(plateHz(1, 2)).toBeLessThan(plateHz(3, 5));
-    for (const [m, n] of [
+    const modes: readonly (readonly [number, number])[] = [
       [1, 2],
       [4, 7],
-    ] as const) {
+    ];
+    for (const [m, n] of modes) {
       expect(plateHz(m, n)).toBeGreaterThanOrEqual(260);
       expect(plateHz(m, n)).toBeLessThanOrEqual(1800);
     }
