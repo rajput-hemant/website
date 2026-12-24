@@ -18,6 +18,11 @@ export type SkyLabel = { con: number; name: string };
 
 /** Degrees of sky per CSS pixel of drag, at the plate's own field. */
 const LOOK_PER_PX = 0.09;
+/** A release faster than this (px per ms) lets the dome coast on. */
+const COAST_MIN = 0.15;
+/** The coast's decay time, ms, and the speed it stops under (px per ms). */
+const COAST_TAU = 260;
+const COAST_STOP = 0.015;
 
 /**
  * Turning the dome by hand: a drag across the live sky looks east and west
@@ -25,7 +30,9 @@ const LOOK_PER_PX = 0.09;
  * or a trackpad pinch (a wheel with ctrl), opens or closes the field. A
  * single finger only turns it sideways and lets go when it moves mostly up
  * or down, so a vertical swipe scrolls the page. The range inputs beside
- * the plate do the same from the keyboard.
+ * the plate do the same from the keyboard. A brisk release lets the dome
+ * coast on a little, easing to rest within about a second (frames run only
+ * while it coasts; a new press stops it).
  */
 function useLookDrag(
   ref: React.RefObject<HTMLElement | null>,
@@ -55,11 +62,42 @@ function useLookDrag(
     let zoom0 = 1;
     let x1 = 0;
     let y1 = 0;
+    // The release's speed, px per ms, smoothed over the last moves.
+    let vx = 0;
+    let vy = 0;
+    let lastT = 0;
+    let pinched = false;
+    let coastId = 0;
+    const stopCoast = () => {
+      if (coastId) cancelAnimationFrame(coastId);
+      coastId = 0;
+    };
+    const coast = (sideways: boolean) => {
+      let prev = performance.now();
+      const step = (now: number) => {
+        const dt = Math.min(48, now - prev);
+        prev = now;
+        const decay = Math.exp(-dt / COAST_TAU);
+        vx *= decay;
+        vy *= decay;
+        const state = skyStore.getState();
+        const k = LOOK_PER_PX * state.zoom * dt;
+        setLook(
+          state.look.ra + vx * k,
+          sideways ? state.look.dec : state.look.dec + vy * k
+        );
+        coastId =
+          Math.hypot(vx, vy) < COAST_STOP ? 0 : requestAnimationFrame(step);
+      };
+      coastId = requestAnimationFrame(step);
+    };
     const down = (e: PointerEvent) => {
       if (e.button !== 0) return;
+      stopCoast();
       if (id !== -1) {
         if (pinchId !== -1 || e.pointerType !== "touch" || !touch) return;
         pinchId = e.pointerId;
+        pinched = true;
         px = e.clientX;
         py = e.clientY;
         spread0 = Math.max(1, Math.hypot(px - x1, py - y1));
@@ -86,6 +124,10 @@ function useLookDrag(
       active = false;
       x0 = x1 = e.clientX;
       y0 = y1 = e.clientY;
+      vx = 0;
+      vy = 0;
+      lastT = e.timeStamp;
+      pinched = false;
       const state = skyStore.getState();
       ra0 = state.look.ra;
       dec0 = state.look.dec;
@@ -101,6 +143,12 @@ function useLookDrag(
         if (!touch && e.buttons === 0) {
           end();
           return;
+        }
+        const dt = e.timeStamp - lastT;
+        if (dt > 0) {
+          vx = 0.7 * ((e.clientX - x1) / dt) + 0.3 * vx;
+          vy = 0.7 * ((e.clientY - y1) / dt) + 0.3 * vy;
+          lastT = e.timeStamp;
         }
         x1 = e.clientX;
         y1 = e.clientY;
@@ -148,7 +196,17 @@ function useLookDrag(
         return;
       }
       if (e.pointerId !== id) return;
+      // Only a turn released on the move coasts: not a pinch, not a pause.
+      const fling =
+        active &&
+        !pinched &&
+        e.type === "pointerup" &&
+        e.timeStamp - lastT < 100 &&
+        Math.hypot(vx, touch ? 0 : vy) > COAST_MIN &&
+        !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const sideways = touch;
       end();
+      if (fling) coast(sideways);
     }
     const noNativeDrag = (e: DragEvent) => e.preventDefault();
     // A trackpad pinch arrives as a wheel with ctrl; a plain wheel scrolls.
@@ -162,6 +220,7 @@ function useLookDrag(
     el.addEventListener("dragstart", noNativeDrag);
     el.addEventListener("wheel", wheel, { passive: false });
     return () => {
+      stopCoast();
       el.removeEventListener("pointerdown", down);
       el.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);

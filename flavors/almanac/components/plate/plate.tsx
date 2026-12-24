@@ -3,6 +3,11 @@
 import * as React from "react";
 import { LazySceneLoader } from "@/flavors/almanac/components/scene/lazy-scene-loader";
 import {
+  compassMarks,
+  facingFor,
+  facingName,
+} from "@/flavors/almanac/lib/horizon";
+import {
   aimFor,
   cornerTexts,
   encodeBoard,
@@ -155,6 +160,8 @@ export function Plate({
     name: c.name,
   }));
   const id = React.useId();
+  // Outside, the reader faces the figure as it transits, due south.
+  const facing = facingFor(view.live ? view.look.ra : 0);
 
   const pick = (next: string) => {
     choose(next === slug ? null : next);
@@ -207,6 +214,7 @@ export function Plate({
           ) : null}
           <PlateCorners plate={plate} epoch={epoch} fov={field} />
         </div>
+        {out ? <HorizonTape facing={facing} fov={field} /> : null}
       </div>
       <figcaption className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
         <span className="italic-serif text-soft">
@@ -216,6 +224,7 @@ export function Plate({
                 ? "Turned away from "
                 : "Centred on "}
               <span className="text-ink">{target.name}</span> ({target.abbr})
+              {out ? <>, facing {facingName(facing)}</> : null}
             </>
           ) : (
             "No catalogued figure at these coordinates"
@@ -396,5 +405,28 @@ export function Plate({
         {announce}
       </p>
     </figure>
+  );
+}
+
+/**
+ * The horizon under the plate outside: a ground line with a compass tape,
+ * its marks set by the chart's own projection under the sky they name, so
+ * turning the dome east or west slides the points along it.
+ */
+function HorizonTape({ facing, fov }: { facing: number; fov: number }) {
+  const marks = compassMarks(facing, fov);
+  return (
+    <div aria-hidden className="horizon-tape relative h-11 overflow-hidden">
+      {marks.map((m) => (
+        <span
+          key={m.az}
+          data-point={m.label ? "" : undefined}
+          className="horizon-mark absolute top-0"
+          style={{ left: `${(m.x * 100).toFixed(2)}%` }}
+        >
+          {m.label ? <span className="horizon-label">{m.label}</span> : null}
+        </span>
+      ))}
+    </div>
   );
 }
