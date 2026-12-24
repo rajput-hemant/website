@@ -80,8 +80,13 @@ export default async function ProjectsPage() {
                   Station information
                 </p>
                 <p className="text-sm leading-snug text-ink-soft">
-                  Point at a station, or tab to one, to see where it goes and
-                  where to change.
+                  <span className="pointer-coarse:hidden">
+                    Point at a station, or tab to one,
+                  </span>
+                  <span className="hidden pointer-coarse:inline">
+                    Tap a station
+                  </span>{" "}
+                  to see where it goes and where to change.
                 </p>
               </div>
             }

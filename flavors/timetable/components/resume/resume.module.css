@@ -12,7 +12,7 @@
 @media print {
   /* Type is set in rem; scaling the root sizes the guide for paper. */
   :global(html):has(.guide) {
-    font-size: 11px;
+    font-size: 12.25px;
     color-scheme: light;
   }
 
@@ -20,7 +20,7 @@
      padding utility) fits the sheet on one A4 or Letter page; type keeps
      its size. */
   .guide {
-    --spacing: 0.2rem;
+    --spacing: 0.16rem;
     max-width: none;
     padding: 0;
     box-shadow: none;
@@ -44,5 +44,70 @@
 
   .keep {
     break-inside: avoid;
+  }
+
+  /* Nothing on paper under 8pt: the small classes all floor there. */
+  .guide :is(:global(.text-xs), :global(.text-sm), [class*="text-[0."]),
+  .guide [class*="text-mono"],
+  .guide :global(.caps) {
+    font-size: max(0.875rem, 10.67px) !important;
+  }
+
+  /* Long bullet lists run in two columns so the sheet stays on one page. */
+  .guide :global(ul.list-disc) {
+    display: block;
+    columns: 2;
+    column-gap: 1.5rem;
+  }
+
+  /* Tighter still here: the services and departures are tables. */
+  .guide {
+    --spacing: 0.12rem;
+  }
+
+  .guide [class*="text-mono"] {
+    line-height: 1.3 !important;
+  }
+
+  .guide td {
+    padding-top: 2px;
+    padding-bottom: 2px;
+  }
+
+  .guide th {
+    padding-bottom: 2px;
+  }
+
+  .guide td:nth-child(2):not(:last-child) {
+    width: 58%;
+  }
+
+  .guide > * + * {
+    margin-top: 4px !important;
+  }
+
+  .guide section {
+    padding-top: 5px;
+  }
+
+  .guide > header h2 {
+    margin-top: 6px;
+    font-size: 2.25rem;
+  }
+
+  .guide ul:global(.mt-2) {
+    display: block;
+    columns: 2;
+    column-gap: 1.5rem;
+    margin-top: 3px;
+  }
+
+  /* Tight enough for Letter, the shorter sheet, as well as A4. */
+  .guide {
+    --spacing: 0.12rem;
+  }
+
+  .guide :is(p, li, dt, dd, span, td) {
+    line-height: 1.28 !important;
   }
 }
