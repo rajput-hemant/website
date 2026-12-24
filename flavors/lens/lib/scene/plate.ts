@@ -4,7 +4,7 @@ import {
   type Form,
   type Glass,
 } from "@/flavors/lens/lib/optics";
-import type { TitleFit } from "@/flavors/lens/lib/scene/aperture";
+import type { AddressFit, TitleFit } from "@/flavors/lens/lib/scene/aperture";
 import type { SpectrumLine } from "@/flavors/lens/lib/spectrum";
 
 /**
@@ -101,4 +101,6 @@ export type PlateView = {
   lines?: readonly SpectrumLine[] | undefined;
   /** How the bench sets the title under its glass (`fitTitle`), once the bench has sized it. */
   fit?: TitleFit | undefined;
+  /** The addresses as the bench engraves them inside its glass (`fitAddresses`), once sized. */
+  engraved?: readonly AddressFit[] | undefined;
 };

@@ -352,3 +352,129 @@ export function fitTitle(title: string, form: Form, route: string): TitleFit {
   memo.set(key, best);
   return best;
 }
+
+/**
+ * Whether a box centred at (`cx`, `cy`), `halfW` by `halfH` glass radii,
+ * lies inside `polygon`: its corners and points along every edge.
+ */
+export function boxInsideAt(
+  polygon: readonly [number, number][],
+  cx: number,
+  cy: number,
+  halfW: number,
+  halfH: number
+): boolean {
+  const n = 8;
+  for (let i = 0; i <= n; i++) {
+    const t = -1 + (2 * i) / n;
+    if (
+      !inside(polygon, cx + t * halfW, cy + halfH) ||
+      !inside(polygon, cx + t * halfW, cy - halfH) ||
+      !inside(polygon, cx + halfW, cy + t * halfH) ||
+      !inside(polygon, cx - halfW, cy + t * halfH)
+    ) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/** An engraved address's preferred size, in cqmin (the bench caps it at 12px). */
+export const ADDRESS_SIZE = 2.3;
+/** The smallest an address is engraved, in cqmin, before it is shortened or left off. */
+export const ADDRESS_MIN = 1.6;
+/** The mono face's advance per character, in em, with the address's 0.04em tracking. */
+const MONO_ADVANCE = 0.64;
+/** Clear space between the title's box and an address's, in glass radii. */
+const ADDRESS_GAP = 0.04;
+
+/**
+ * An address as it may be engraved, longest first: whole, then its host
+ * and last path segment (`github.com/…/infinitunes`). Never the host
+ * alone: a shared host (`github.com`) does not name the work.
+ */
+export function addressOptions(address: string): string[] {
+  const slash = address.indexOf("/");
+  if (slash < 0) return [address];
+  const host = address.slice(0, slash);
+  const parts = address
+    .slice(slash + 1)
+    .split("/")
+    .filter(Boolean);
+  const options = [address];
+  const last = parts.at(-1);
+  if (parts.length > 1 && last) options.push(`${host}/…/${last}`);
+  return options;
+}
+
+/**
+ * One engraved address: the text set (perhaps shortened), its size in
+ * cqmin, its centre's offset below the glass's centre in cqmin (negative
+ * above) and which of the plate's addresses it is (`of`).
+ */
+export type AddressFit = { text: string; size: number; y: number; of: number };
+
+/**
+ * Sets a plate's addresses (its site, then its source) above and below its
+ * title, each wholly inside the glass's clear aperture at every rest pose,
+ * clear of the title: as large as it may be up to `ADDRESS_SIZE`, shortened
+ * when it will not fit whole at `ADDRESS_MIN`, left off when it will not
+ * fit shortened. A plate's only address may take either side. Deterministic,
+ * so the drawn poster and the live glass agree.
+ */
+export function fitAddresses(
+  addresses: readonly string[],
+  title: TitleFit,
+  form: Form,
+  route: string
+): AddressFit[] {
+  if (addresses.length === 0) return [];
+  const poses = restPoses(route, form.twist);
+  const outlines = poses.map((pose) =>
+    silhouette(form, title.stretch, pose, CLEAR)
+  );
+  const block = titleBox(title.lines, title.size);
+  const placed: AddressFit[] = [];
+  const pairs = addresses.slice(0, 2);
+  pairs.forEach((address, i) => {
+    const sides = pairs.length === 1 ? [1, -1] : [i === 0 ? 1 : -1];
+    // Whole on either side before shortened on either.
+    for (const [up, text] of addressOptions(address).flatMap((option) =>
+      sides.map((side): [number, string] => [side, option])
+    )) {
+      const chars = [...text].length;
+      for (let tenth = 0; ; tenth++) {
+        const size = ADDRESS_SIZE - tenth * 0.1;
+        if (size < ADDRESS_MIN - 1e-9) break;
+        const scale = (GLASS_MAG * size) / GLASS_RADIUS / 2;
+        const halfW = chars * MONO_ADVANCE * 1.03 * scale;
+        const halfH = LINE_BOX * scale;
+        // Every centre, outward from the title, where the line sits inside.
+        let first = -1;
+        let last = -1;
+        for (let k = 0; k <= 60; k++) {
+          const c = block.halfH + ADDRESS_GAP + halfH + k * 0.01;
+          if (c + halfH > 1) break;
+          const fits = outlines.every((outline) =>
+            boxInsideAt(outline, 0, up * c, halfW, halfH)
+          );
+          if (fits) {
+            if (first < 0) first = c;
+            last = c;
+          } else if (first >= 0) break;
+        }
+        if (first >= 0) {
+          const c = (first + last) / 2;
+          placed.push({
+            of: i,
+            text,
+            size: Math.round(size * 100) / 100,
+            y: Math.round(((-up * c * GLASS_RADIUS) / GLASS_MAG) * 100) / 100,
+          });
+          return;
+        }
+      }
+    }
+  });
+  return placed;
+}

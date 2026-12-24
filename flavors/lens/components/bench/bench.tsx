@@ -1,4 +1,4 @@
-import { fitTitle } from "@/flavors/lens/lib/scene/aperture";
+import { fitAddresses, fitTitle } from "@/flavors/lens/lib/scene/aperture";
 import { parseForm } from "@/flavors/lens/lib/scene/plate";
 import type { SceneRoute } from "@/flavors/lens/lib/scene/pose";
 import { cn } from "@/flavors/lens/lib/utils";
@@ -32,10 +32,16 @@ export function Bench({
   className?: string;
 }) {
   // Each plate's title is set to sit whole inside its glass on this bench.
-  const fitted = (view: PlateView): PlateView => ({
-    ...view,
-    fit: fitTitle(view.title, parseForm(view.form), route),
-  });
+  // and its addresses inside the same glass, clear of the title.
+  const fitted = (view: PlateView): PlateView => {
+    const form = parseForm(view.form);
+    const fit = fitTitle(view.title, form, route);
+    return {
+      ...view,
+      fit,
+      engraved: fitAddresses(view.addresses ?? [], fit, form, route),
+    };
+  };
   const base = fitted(plate);
   const shown = plates?.map(fitted);
   return (

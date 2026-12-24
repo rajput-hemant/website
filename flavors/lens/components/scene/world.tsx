@@ -7,7 +7,12 @@ import {
   writeForm,
   type Grid,
 } from "@/flavors/lens/lib/scene/form-geometry";
-import { hold, onHold } from "@/flavors/lens/lib/scene/hold";
+import {
+  hold,
+  onHold,
+  settleStep,
+  THROW_MAX,
+} from "@/flavors/lens/lib/scene/hold";
 import {
   parseForm,
   parseGlass,
@@ -76,9 +81,8 @@ const GRIDS = {
 
 const AXES: readonly (keyof Pose)[] = ["yaw", "pitch", "roll"];
 
-/** How fast the glass follows a hand holding it, and how it settles home after. */
+/** How fast the glass follows a hand holding it (let go, it rides a spring home). */
 const HELD_RATE = 0.4;
-const HOME_RATE = 0.1;
 
 /** Eases `value` toward `target`, landing on it within a tenth of a pixel. */
 const glide = (value: number, target: number, rate: number, dt: number) =>
@@ -249,6 +253,9 @@ function createWorld(tier: 1 | 2) {
   let homeX = 0;
   let homeY = 0;
   const at = { x: 0, y: 0 };
+  /** Each axis as it settles, with the speed the hand left it. */
+  const sx = { x: 0, v: 0 };
+  const sy = { x: 0, v: 0 };
   let placed = false;
 
   /* The glass's sideways stretch: a long title gets a bar of glass. */
@@ -313,12 +320,32 @@ function createWorld(tier: 1 | 2) {
     // spanning GLASS_SHARE of the bench's shorter side.
     const goalX = homeX + hold.x;
     const goalY = homeY + hold.y;
-    const rate = hold.held ? HELD_RATE : HOME_RATE;
-    const glideOn = moving && placed;
-    at.x = glideOn ? glide(at.x, goalX, rate, dt) : goalX;
-    at.y = glideOn ? glide(at.y, goalY, rate, dt) : goalY;
+    const glideOn = moving && placed && dt > 0;
+    if (!glideOn) {
+      at.x = goalX;
+      at.y = goalY;
+      sx.v = 0;
+      sy.v = 0;
+    } else if (hold.held) {
+      // In hand it follows closely; how fast it went is kept for the throw.
+      const x = glide(at.x, goalX, HELD_RATE, dt);
+      const y = glide(at.y, goalY, HELD_RATE, dt);
+      const cap = (v: number) => Math.max(-THROW_MAX, Math.min(THROW_MAX, v));
+      sx.v = cap((x - at.x) / dt);
+      sy.v = cap((y - at.y) / dt);
+      at.x = x;
+      at.y = y;
+    } else {
+      // Let go, it carries on a little, stops softly past home and returns.
+      sx.x = at.x;
+      sy.x = at.y;
+      settleStep(sx, goalX, dt);
+      settleStep(sy, goalY, dt);
+      at.x = sx.x;
+      at.y = sy.x;
+    }
     placed = true;
-    busy = busy || at.x !== goalX || at.y !== goalY;
+    busy = busy || at.x !== goalX || at.y !== goalY || sx.v !== 0 || sy.v !== 0;
     const unit = (GLASS_SHARE * Math.min(width, height)) / 2;
     root.position.set(at.x / unit, -at.y / unit, 0);
     // Carried a fifth of its radius or more, the title bends like the rest.

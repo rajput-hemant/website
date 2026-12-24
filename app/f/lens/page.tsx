@@ -110,7 +110,11 @@ export default async function HomePage() {
             </span>
             <span className="fine:hidden"> · tap one to open its plate</span>
           </p>
-          <ol aria-labelledby="tray-heading" className="tray">
+          <ol
+            aria-labelledby="tray-heading"
+            className="tray"
+            data-glass-keepout
+          >
             {shownPlates.map((plate) => {
               const project = shown.find((p) => p.id === plate.id);
               return (

@@ -8,8 +8,7 @@ import {
 import { cssVars } from "@/flavors/lens/lib/utils";
 
 import { clipPolygon, LensDrawing } from "./lens-drawing";
-import { PlateMatter } from "./plate-matter";
-import { PlateTitle } from "./plate-title";
+import { PlateFace } from "./plate-face";
 
 /**
  * One plate on the drawn bench: its title and matter magnified in a loupe
@@ -51,14 +50,12 @@ export function PosterView({
             }),
           }}
         >
+          {/* The whole plate, magnified about the glass's centre: carried
+              anywhere, the drawn glass shows what lies under it. */}
           <div className="loupe-copy">
-            <PlateMatter
-              lines={view.lines}
-              addresses={view.addresses}
-              stretch={stretch}
-            />
-            <span className="plate-axis" />
-            <PlateTitle view={view} />
+            <div className="plate">
+              <PlateFace view={view} />
+            </div>
           </div>
         </div>
         <span className="poster-caustic" />

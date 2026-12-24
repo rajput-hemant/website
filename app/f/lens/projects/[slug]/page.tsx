@@ -10,6 +10,7 @@ import { Page } from "@/flavors/lens/components/site/page";
 import { buttonClass } from "@/flavors/lens/components/ui/button";
 import {
   abbe,
+  addressOf,
   formName,
   kindNames,
   pad2,
@@ -128,6 +129,14 @@ export default async function ProjectPage({
                 <span className="sr-only"> (opens in a new tab)</span>
               </a>
             ))}
+            {/* On paper a button has no address; print where each one goes. */}
+            <ul className="hidden basis-full font-mono text-[0.875rem] leading-snug print:block">
+              {links.map((link) => (
+                <li key={link.href}>
+                  {link.label}: {addressOf(link.href) ?? link.href}
+                </li>
+              ))}
+            </ul>
           </div>
         ) : null}
       </header>

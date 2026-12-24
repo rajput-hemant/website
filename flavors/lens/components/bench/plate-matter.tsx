@@ -1,3 +1,4 @@
+import type { AddressFit } from "@/flavors/lens/lib/scene/aperture";
 import type { SpectrumLine } from "@/flavors/lens/lib/spectrum";
 import { cssVars } from "@/flavors/lens/lib/utils";
 
@@ -21,7 +22,8 @@ const withAlpha = (color: string, alpha: number) =>
  *
  * Above and below the title it engraves where the work lives, its site
  * and its source, as the project gives them: the plate's only words that
- * are the work's own, set small for the glass to bring up.
+ * are the work's own, set small for the glass to bring up, each sized and
+ * placed inside the glass's clear aperture (`fitAddresses`).
  *
  * `photographed` marks the pieces the scene draws into its picture of the
  * plate (`plate-texture.ts`); the poster's loupe sets the same matter
@@ -30,12 +32,12 @@ const withAlpha = (color: string, alpha: number) =>
  */
 export function PlateMatter({
   lines = [],
-  addresses = [],
+  engraved = [],
   stretch = 1,
   photographed = false,
 }: {
   lines?: readonly SpectrumLine[] | undefined;
-  addresses?: readonly string[] | undefined;
+  engraved?: readonly AddressFit[] | undefined;
   stretch?: number;
   photographed?: boolean;
 }) {
@@ -77,14 +79,18 @@ export function PlateMatter({
           />
         );
       })}
-      {addresses.slice(0, 2).map((address, i) => (
+      {engraved.map((address) => (
         <span
-          key={address}
+          key={address.text}
           className="plate-address"
-          data-at={i === 0 ? "top" : "bottom"}
+          data-at={address.y < 0 ? "top" : "bottom"}
+          style={cssVars({
+            "--address-y": `${address.y}cqmin`,
+            "--address-size": `${address.size}cqmin`,
+          })}
           {...mark("data-plate-text")}
         >
-          {address}
+          {address.text}
         </span>
       ))}
     </span>

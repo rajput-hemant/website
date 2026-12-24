@@ -412,24 +412,18 @@
   }
 
   /* Where the work lives, engraved above and below the title. */
+  /* Placed and sized by fitAddresses; capped, never grown, so it still fits. */
   .plate-address {
     position: absolute;
     left: 50%;
+    top: calc(50% + var(--address-y, 0px));
     translate: -50% -50%;
     white-space: nowrap;
     font-family: var(--font-mono);
-    font-size: clamp(0.5625rem, 2.3cqmin, 0.75rem);
+    font-size: min(var(--address-size, 2.3cqmin), 0.75rem);
     letter-spacing: 0.04em;
     line-height: 1;
     color: var(--color-soft);
-  }
-
-  .plate-address[data-at="top"] {
-    top: 27%;
-  }
-
-  .plate-address[data-at="bottom"] {
-    top: 73%;
   }
 
   /* A phone's bench is too small to engrave a whole address legibly. */
@@ -557,13 +551,14 @@
      moves back by the glass's own magnification. */
   .poster-glass .loupe-copy {
     translate: calc(-50% - var(--dx, 0px) * 1.24)
-      calc(-50% - var(--dy, 0px) * 1.24);
+      calc(-50% - (var(--rest-y, 0px) + var(--dy, 0px)) * 1.24);
   }
 
-  /* Let go, the drawn glass settles home (with motion on; off, it cuts). */
+  /* Let go, the drawn glass settles home on a soft stop, a little past
+     and back, as the live one does (with motion on; off, it cuts). */
   [data-motion="on"] .bench:not([data-held]) .poster-glass,
   [data-motion="on"] .bench:not([data-held]) .poster-glass .loupe-copy {
-    transition: translate 520ms var(--ease-out);
+    transition: translate 640ms cubic-bezier(0.3, 1.32, 0.5, 1);
   }
 
   [data-motion="on"] .poster-view[data-swapped] {
@@ -1014,5 +1009,10 @@
 
   [data-scene-poster] {
     opacity: 1 !important;
+  }
+
+  /* Too small to read on paper; the header prints the addresses at body size. */
+  .plate-address {
+    display: none !important;
   }
 }

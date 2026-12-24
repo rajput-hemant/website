@@ -188,10 +188,13 @@ void main() {
   color = mix(color, uFloor, seam * 0.35);
 
   float rim = 1.0 - facing;
-  color *= mix(vec3(1.0), uTint, rim * 0.7);
+  /* Carried, the glass lets a little more through and its rim catches
+     the light, so in hand it reads as glass, never a dark slab. */
+  color *= mix(vec3(1.0), uTint, rim * 0.7 * (1.0 - 0.4 * uCarry));
   /* The edge of thick glass goes dark where light leaves it sideways
      (held back over the title, so it stays legible). */
-  color *= 1.0 - smoothstep(0.72, 0.98, rim) * 0.28 * (1.0 - clear);
+  color *= 1.0 - smoothstep(0.72, 0.98, rim) * 0.28 * (1.0 - clear) * (1.0 - 0.5 * uCarry);
+  color += uKey * smoothstep(0.7, 0.97, rim) * 0.14 * uCarry;
 
   vec3 rd = reflect(v, n);
   float f0 = pow((nd - 1.0) / (nd + 1.0), 2.0);

@@ -252,7 +252,7 @@ test.describe("lens showcase", () => {
     await gotoSettled(page, "/projects");
     await expect(page.locator("[data-project-link]")).toHaveCount(9);
   });
-  test("every title sits whole inside its glass, clear of the rim", async ({
+  test("every title and address sits whole inside its glass, clear of the rim", async ({
     page,
   }) => {
     for (const path of [
@@ -299,10 +299,15 @@ test.describe("lens showcase", () => {
         };
         const out: string[] = [];
         const range = document.createRange();
-        // The magnified copy in the loupe is the title as the glass shows it.
-        for (const line of copy.querySelectorAll(".plate-line")) {
+        // The magnified copy in the loupe is the plate as the glass shows
+        // it: its title and its engraved addresses.
+        for (const line of copy.querySelectorAll(
+          ".plate-line, .plate-address"
+        )) {
           range.selectNodeContents(line);
           const r = range.getBoundingClientRect();
+          // Not set on this bench (a phone hides the addresses).
+          if (r.width < 1 || r.height < 1) continue;
           const corners: [number, number][] = [
             [r.left, r.top],
             [r.right, r.top],
@@ -539,7 +544,11 @@ test.describe("lens showcase", () => {
     await page.keyboard.press("ArrowRight");
     expect(Number.parseFloat(String((await offset())[0]))).toBeGreaterThan(0);
     await page.keyboard.press("Escape");
-    expect((await offset())[0]).toBe("0.0px");
+    // Set down, the bench is no longer held even while the grip has focus.
+    expect(await offset()).toEqual(["0.0px", false]);
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("Enter");
+    expect(await offset()).toEqual(["0.0px", false]);
     await page.keyboard.press("ArrowLeft");
     await grip.blur();
     expect(await offset()).toEqual(["0.0px", false]);

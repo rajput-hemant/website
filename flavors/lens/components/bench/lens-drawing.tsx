@@ -39,6 +39,10 @@ export function outlinePoints(
 const pathOf = (points: [number, number][]) =>
   points.map(([x, y], i) => `${i ? "L" : "M"}${f(x)} ${f(-y)}`).join("") + "Z";
 
+/** An open stretch of outline as an SVG path, y flipped for the screen. */
+const lineOf = (points: [number, number][]) =>
+  points.map(([x, y], i) => `${i ? "L" : "M"}${f(x)} ${f(-y)}`).join("");
+
 /** The outline as a CSS `polygon()` in percent of its box (`stretch` radii wide, one tall). */
 export function clipPolygon(form: Form, pose?: Pose, stretch = 1): string {
   return `polygon(${outlinePoints(form, 1, pose, stretch)
@@ -89,6 +93,12 @@ export function LensDrawing({
       ? project(x * stretch, y, 0, pose, DISTANCE, [0, 0])
       : [x * stretch, y];
   const turn = pose ? 0 : form.twist * 0.5;
+  // The lower stretch of the outline, drawn in to `scale` of itself.
+  const fringe = (scale: number) =>
+    outlinePoints(form, scale, pose, stretch).filter((_, i) => {
+      const t = i / STEPS;
+      return t > 0.59 && t < 0.91;
+    });
   const corners: [[number, number], [number, number]][] =
     form.sides >= 3
       ? Array.from({ length: form.sides }, (_, i) => {
@@ -111,7 +121,7 @@ export function LensDrawing({
           <stop
             offset="0"
             stopColor="var(--color-glass-key)"
-            stopOpacity="0.55"
+            stopOpacity="0.3"
           />
           <stop
             offset="0.35"
@@ -126,7 +136,7 @@ export function LensDrawing({
           <stop
             offset="1"
             stopColor="var(--color-glass-edge)"
-            stopOpacity="0.16"
+            stopOpacity="0.08"
           />
         </linearGradient>
         <radialGradient id={`${id}-rim`} cx="0.5" cy="0.5" r="0.5">
@@ -138,7 +148,7 @@ export function LensDrawing({
           <stop
             offset="1"
             stopColor="var(--color-glass-edge)"
-            stopOpacity="0.28"
+            stopOpacity="0.14"
           />
         </radialGradient>
       </defs>
@@ -196,22 +206,22 @@ export function LensDrawing({
           strokeWidth="0.006"
         />
       ))}
-      <g transform={`scale(${f(stretch)} 1)`}>
-        <path
-          d="M-0.62 0.58 A0.86 0.86 0 0 0 0.58 0.62"
-          fill="none"
-          style={{ stroke: "var(--color-red)" }}
-          strokeOpacity="0.45"
-          strokeWidth="0.012"
-        />
-        <path
-          d="M-0.6 0.6 A0.86 0.86 0 0 0 0.6 0.6"
-          fill="none"
-          style={{ stroke: "var(--color-violet)" }}
-          strokeOpacity="0.45"
-          strokeWidth="0.012"
-        />
-      </g>
+      {/* The split of colour runs in the rim, along the glass's own lower
+          edge, outside the clear aperture where the plate's words sit. */}
+      <path
+        d={lineOf(fringe(0.945))}
+        fill="none"
+        style={{ stroke: "var(--color-red)" }}
+        strokeOpacity="0.45"
+        strokeWidth="0.012"
+      />
+      <path
+        d={lineOf(fringe(0.93))}
+        fill="none"
+        style={{ stroke: "var(--color-violet)" }}
+        strokeOpacity="0.45"
+        strokeWidth="0.012"
+      />
       <path
         d={pathOf(outer)}
         fill="none"

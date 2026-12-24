@@ -1,7 +1,12 @@
 "use client";
 
 import * as React from "react";
-import { clampHold, onGlass, setHold } from "@/flavors/lens/lib/scene/hold";
+import {
+  clampHold,
+  liftClear,
+  onGlass,
+  setHold,
+} from "@/flavors/lens/lib/scene/hold";
 import { GLASS_SHARE } from "@/flavors/lens/lib/scene/pose";
 
 /**
@@ -66,7 +71,15 @@ export function GlassGrip() {
         m.glass,
         m.home
       );
-      write(c.x, c.y, held);
+      // Never under what the page sets over the bench (the home's tray).
+      const keepOut = [
+        ...(bench.parentElement?.closest("section") ?? bench).querySelectorAll(
+          "[data-glass-keepout]"
+        ),
+      ].map((el) => el.getBoundingClientRect());
+      const cx = m.rect.left + m.rect.width / 2 + m.home.x + c.x;
+      const cy = m.rect.top + m.rect.height / 2 + m.home.y + c.y;
+      write(c.x, c.y + (liftClear(cx, cy, m.glass, keepOut) - cy), held);
     };
 
     /** Whether a point on the page lies on the glass where it is now. */
@@ -182,7 +195,9 @@ export function GlassGrip() {
       if (event.key === "Escape" || event.key === "Home") {
         if (x === 0 && y === 0) return;
         event.preventDefault();
-        write(0, 0, true);
+        // Set down: the bench is no longer held (no grabbing cursor, text
+        // selectable) until an arrow picks the glass up again.
+        write(0, 0, false);
       }
     };
     // The focus ring is drawn round the glass as it is cut now.
@@ -193,7 +208,7 @@ export function GlassGrip() {
         String(Number(plate?.dataset.plateStretch) || 1)
       );
     };
-    const home = () => write(0, 0, document.activeElement === button);
+    const home = () => write(0, 0, false);
     const blur = () => write(0, 0, false);
 
     bench.addEventListener("pointerdown", down);
