@@ -88,6 +88,55 @@ export function markViewReady(el: HTMLElement) {
   });
 }
 
+/**
+ * How many frames in a row a view that is on screen but drew nothing may ask
+ * for. drei's `View` keeps "off screen" in React state and only draws once
+ * that state is false, so the first frame after a view comes back in one
+ * jump (a skip link, a hash, Shift+Tab, `scrollTo`) flips the state and
+ * draws nothing; the commit then clears the region. A few more frames let it
+ * draw, and the bound keeps a view that never draws from holding the clock.
+ */
+export const REDRAW_FRAMES = 6;
+
+const drawn = new WeakSet<HTMLElement>();
+const misses = new WeakMap<HTMLElement, number>();
+
+/** Called as a view renders its scene, with the element it tracks. */
+export function markViewDrawn(el: HTMLElement) {
+  drawn.add(el);
+}
+
+/** drei `View`'s own test: the rect overlaps the canvas, no margin. */
+function onScreen(el: Element, width: number, height: number) {
+  const r = el.getBoundingClientRect();
+  return r.bottom >= 0 && r.top <= height && r.right >= 0 && r.left <= width;
+}
+
+/**
+ * Run after each frame: a view in range whose rect is on screen but that
+ * drew nothing this frame asks for one more, up to {@link REDRAW_FRAMES} in
+ * a row; drawing, or leaving the screen, resets its count. Views that drew
+ * cost no layout read, so a settled page pays nothing.
+ */
+export function settleViews() {
+  const { clientWidth, clientHeight } = document.documentElement;
+  let more = false;
+  for (const { el, inView } of viewStore.getState().views) {
+    if (
+      drawn.delete(el) ||
+      !inView ||
+      !onScreen(el, clientWidth, clientHeight)
+    ) {
+      misses.delete(el);
+      continue;
+    }
+    const count = (misses.get(el) ?? 0) + 1;
+    misses.set(el, count);
+    if (count <= REDRAW_FRAMES) more = true;
+  }
+  if (more) kick();
+}
+
 export type TrackOptions = {
   /** Whether the edition renders anything for a placeholder id. */
   accepts: (id: string) => boolean;
