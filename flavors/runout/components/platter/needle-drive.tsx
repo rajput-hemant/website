@@ -4,16 +4,17 @@ import * as React from "react";
 import { dropNeedle, placeNeedle, spin } from "@/flavors/runout/lib/deck";
 import {
   bandAt,
-  bandT,
+  cutAt,
+  cutStop,
   namedIn,
   NEEDLE_STEPS,
   notesEdge,
-  pageStop,
   readingAt,
   scrolledT,
   stepStop,
   stopsOf,
   type NeedleBand,
+  type NeedleCut,
   type NeedleNote,
 } from "@/flavors/runout/lib/needle";
 
@@ -77,10 +78,10 @@ const deckBesideNotes = () => matchMedia("(width >= 64rem)").matches;
 /**
  * Plays the sleeve notes. The needle travels the whole record, side A's
  * bands then side B's (the stack, as on every sleeve), and the notes are
- * laid along the same travel, sentence by sentence (lib/needle.ts). It is
- * a native range ("Needle"), which the tonearm drives by drag and the
- * track list by click; the arrow keys step it a sentence, Page Up and Page
- * Down a band.
+ * laid along the same travel, sentence by sentence (lib/needle.ts); the
+ * tracks are those sentences. It is a native range ("Needle"), which the
+ * tonearm drives by drag and the track list by click; the arrow keys step
+ * it a sentence, Page Up and Page Down a track.
  *
  * Scrolling the notes moves the needle with the reading, and turns the
  * record for a few seconds. Moving the needle never scrolls the page
@@ -92,17 +93,16 @@ const deckBesideNotes = () => matchMedia("(width >= 64rem)").matches;
 export function NeedleDrive({
   bands,
   notes,
+  cuts,
   surfaceSelector,
 }: {
   bands: readonly NeedleBand[];
   notes: readonly NeedleNote[];
+  cuts: readonly NeedleCut[];
   surfaceSelector: string;
 }) {
   const ids = React.useMemo(() => notes.map((n) => n.id), [notes]);
-  const stops = React.useMemo(
-    () => stopsOf(notes, bands.length),
-    [notes, bands.length]
-  );
+  const stops = React.useMemo(() => stopsOf(notes), [notes]);
   // A high line: the needle moves on once a sentence has mostly been read.
   const { index, progress } = useSectionProgress(ids, {
     line: LINE,
@@ -227,36 +227,36 @@ export function NeedleDrive({
     });
   }, [arm.dragging, noteId]);
 
-  // The track list drops the needle at the start of a band, without leaving the deck.
+  // A track drops the needle at the start of its sentence, without leaving the deck.
   React.useEffect(() => {
     const list = document.querySelector<HTMLElement>(".tracklist");
     if (!list) return;
     const onClick = (event: MouseEvent) => {
       if (!(event.target instanceof Element)) return;
-      const row = event.target.closest<HTMLElement>("[data-band]");
-      const i = Number(row?.dataset.band ?? Number.NaN);
-      if (!row || !Number.isInteger(i)) return;
+      const row = event.target.closest<HTMLElement>("[data-cut]");
+      const cut = cuts[Number(row?.dataset.cut ?? Number.NaN)];
+      if (!row || !cut) return;
       event.preventDefault();
-      setHeld(bandT(bands.length, i));
+      setHeld(cut.t);
     };
     list.addEventListener("click", onClick);
     return () => list.removeEventListener("click", onClick);
-  }, [bands.length]);
+  }, [cuts]);
 
-  // The track list marks the band under the needle.
-  const bandIndex = bandAt(bands.length, t).index;
+  // The track list marks the track under the needle.
+  const cutIndex = cutAt(cuts, reading);
   React.useEffect(() => {
-    const row = document.querySelector(`.tracklist [data-band="${bandIndex}"]`);
+    const row = document.querySelector(`.tracklist [data-cut="${cutIndex}"]`);
     row?.setAttribute("aria-current", "true");
     return () => row?.removeAttribute("aria-current");
-  }, [bandIndex]);
+  }, [cutIndex]);
 
   const onKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
     if (event.altKey || event.metaKey || event.ctrlKey) return;
     const key = event.key;
     if (key === "PageUp" || key === "PageDown") {
       event.preventDefault();
-      setHeld(pageStop(bands.length, t, key === "PageDown" ? 1 : -1));
+      setHeld(cutStop(cuts, t, key === "PageDown" ? 1 : -1));
       return;
     }
     const dir =
@@ -270,15 +270,14 @@ export function NeedleDrive({
     setHeld(stepStop(stops, t, dir));
   };
 
-  const band = bands[bandIndex];
+  const cut = cuts[cutIndex];
   const note = notes[reading.note];
-  // The band is a place on the record; a tool of the stack is only named
-  // with a sentence that names it.
+  // A tool of the stack is only named with a sentence that names it.
   const named = namedIn(note?.sentences[reading.sentence] ?? "", bands)
     .map((i) => bands[i]?.name)
     .filter(Boolean);
   const valueText = [
-    band ? `band ${band.code}` : "",
+    cut ? `track ${cut.code}` : "",
     note
       ? `reading ${note.title}, sentence ${reading.sentence + 1} of ${note.sentences.length}`
       : "",
@@ -298,7 +297,7 @@ export function NeedleDrive({
         aria-valuetext={valueText}
       />
       <span aria-hidden className="mono text-ink">
-        {band?.code}
+        {cut?.code}
       </span>
     </label>
   );

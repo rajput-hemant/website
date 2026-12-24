@@ -1,14 +1,15 @@
 import Link from "next/link";
 import { SleeveArt } from "@/flavors/runout/components/art/stage-art";
 import type { ArtSpec } from "@/flavors/runout/lib/art";
+import { bandsOf, cutsOf, notesOf } from "@/flavors/runout/lib/needle";
 import {
-  allTracks,
   pressing,
   yearLabel,
   type Release,
 } from "@/flavors/runout/lib/release";
 import { cssVars } from "@/flavors/runout/lib/utils";
 
+import { projectSections } from "@/lib/data/sections";
 import type { Project } from "@/lib/data/types";
 import { ProjectList } from "@/components/semantic/showcase/project-list";
 
@@ -88,8 +89,14 @@ export function Crate({
       <div className="crate-side">
         <ol aria-hidden className="crate-cards">
           {releases.map((release, i) => {
-            // The record's tracks, one band each: the stack, as every sleeve draws it.
-            const tracks = allTracks(release).length;
+            // The tracklist its release page plays: the sleeve notes' sentences.
+            const project = projects[i];
+            const tracks = project
+              ? cutsOf(
+                  notesOf(projectSections(project)),
+                  bandsOf(release.tracks)
+                ).length
+              : 0;
             return (
               <li
                 key={release.key}

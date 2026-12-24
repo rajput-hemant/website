@@ -3,10 +3,11 @@
 import * as React from "react";
 import { useDeck } from "@/flavors/runout/lib/deck";
 import {
-  bandAt,
+  cutAt,
   namedIn,
   readingAt,
   type NeedleBand,
+  type NeedleCut,
   type NeedleNote,
 } from "@/flavors/runout/lib/needle";
 
@@ -46,35 +47,36 @@ function rangeOf(root: Element, sentence: string): Range | null {
 }
 
 /**
- * What is under the needle: the band (an item of the stack) and the
- * sentence of the notes the stylus is reading, which follows the arm as it
- * swings. It sits under the deck, so it stays in view while the arm is
- * held, and the notes mark the same sentence where they are on screen.
- * Server-rendered at the lead-in, the same size at every position.
+ * What is under the needle: the track (a sentence of the notes) and its
+ * words, which follow the arm as it swings, and the tools of the stack the
+ * sentence names, if it names any. It sits under the deck, so it stays in
+ * view while the arm is held, and the notes mark the same sentence where
+ * they are on screen. Every sentence is laid in the same cell and only the
+ * one under the needle shows, so the box is as tall as the longest of them
+ * (clamped to three lines) at any width, and never moves what is below.
  */
 export function NeedleReadout({
   bands,
   notes,
+  cuts,
 }: {
   bands: readonly NeedleBand[];
   notes: readonly NeedleNote[];
+  cuts: readonly NeedleCut[];
 }) {
   const travel = useDeck((deck) => deck.travel);
   const t = travel ?? 0;
-  const band = bands[bandAt(bands.length, t).index];
   const reading = readingAt(notes, t);
   const note = notes[reading.note];
   const sentence = note?.sentences[reading.sentence] ?? "";
+  const cut = cutAt(cuts, reading);
   const placed = travel !== null;
-  // The record's bands are the stack, in order, and the notes run along the
-  // same travel on their own: the band under the stylus is a place, not
-  // the sentence's subject. A tool is named only with a sentence that
-  // names it, and the track list marks it there.
+  // The record's bands are the stack, in order: a tool is named only with
+  // a sentence that names it, matched whole.
   const named = React.useMemo(
     () => namedIn(sentence, bands),
     [sentence, bands]
   );
-  const namedKey = named.join(",");
 
   // The notes mark the note and the sentence being read.
   React.useEffect(() => {
@@ -93,41 +95,47 @@ export function NeedleReadout({
     };
   }, [placed, note, sentence]);
 
-  React.useEffect(() => {
-    if (!placed || !namedKey) return;
-    const rows = namedKey
-      .split(",")
-      .map((i) => document.querySelector(`.tracklist [data-band="${i}"]`));
-    for (const row of rows) row?.setAttribute("data-named", "");
-    return () => {
-      for (const row of rows) row?.removeAttribute("data-named");
-    };
-  }, [placed, namedKey]);
-
   if (!note) return null;
   return (
     <div className="needle-readout" data-print="hide">
-      <p className="needle-readout-head mono">
-        <span className="text-ink">{band?.code ?? "A1"}</span>
-        <span>
-          {" "}
-          · note {reading.note + 1}
-          <span className="needle-readout-of"> of {notes.length}</span>
-        </span>
-        {named.length > 0 ? (
-          <span className="needle-readout-names">
+      <div className="needle-readout-bar">
+        <p className="needle-readout-head mono">
+          <span className="text-ink">{cuts[cut]?.code ?? "A1"}</span>
+          <span className="needle-readout-of">
             {" "}
-            · names{" "}
-            <span className="text-ink">
-              {named.map((i) => bands[i]?.name).join(", ")}
-            </span>
+            · track {cut + 1} of {cuts.length}
           </span>
-        ) : null}
-      </p>
-      <p className="needle-readout-line">{sentence}</p>
-      <a href={`#${note.id}`} className="needle-readout-link mono">
-        Read it in the notes <span aria-hidden>↓</span>
-      </a>
+          {named.length > 0 ? (
+            <span className="needle-readout-names">
+              {" "}
+              · names{" "}
+              <span className="text-ink">
+                {named.map((i) => bands[i]?.name).join(", ")}
+              </span>
+            </span>
+          ) : null}
+        </p>
+        <a href={`#${note.id}`} className="needle-readout-link mono">
+          In the notes <span aria-hidden>↓</span>
+        </a>
+      </div>
+      <div className="needle-readout-lines">
+        {notes.map((n, ni) =>
+          n.sentences.map((line, si) => {
+            const shown = ni === reading.note && si === reading.sentence;
+            return (
+              <p
+                key={`${n.id}-${si}`}
+                aria-hidden={shown ? undefined : true}
+                data-shown={shown ? "" : undefined}
+                className="needle-readout-line"
+              >
+                {line}
+              </p>
+            );
+          })
+        )}
+      </div>
     </div>
   );
 }

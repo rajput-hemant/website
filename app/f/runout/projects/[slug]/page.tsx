@@ -10,15 +10,7 @@ import { Page } from "@/flavors/runout/components/site/page";
 import { Stage } from "@/flavors/runout/components/stage/stage";
 import { RichText } from "@/flavors/runout/components/ui/rich-text";
 import { boardOf, getCatalogue } from "@/flavors/runout/lib/catalogue";
-import {
-  bandAt,
-  bandsOf,
-  bandSpan,
-  bandT,
-  notesOf,
-  readingAt,
-  readingT,
-} from "@/flavors/runout/lib/needle";
+import { bandsOf, cutsOf, cutSpan, notesOf } from "@/flavors/runout/lib/needle";
 import {
   allTracks,
   sideName,
@@ -46,10 +38,12 @@ const SIDES: Side[] = ["A", "B"];
  * One release on the platter. The record is the same one the sleeve, the
  * crate and Home show: one band per item of the stack, side A the first
  * half. The sleeve notes (the case study) are laid along the needle's
- * travel across those bands, sentence by sentence (lib/needle.ts), so
- * taking the tonearm, the track list or the needle range plays through
- * them, and reading them moves the needle. The credits are the facts, the
- * personnel the stack.
+ * travel across those bands, sentence by sentence (lib/needle.ts), and
+ * the tracklist is those sentences, each named by its own words (or, for
+ * a long case study, each note), so taking the tonearm, a track or the
+ * needle range plays through them, and reading them moves the needle. A
+ * tool of the stack is named only where a sentence names it. The credits
+ * are the facts, the personnel the stack.
  */
 export default async function ReleasePage({
   params,
@@ -80,12 +74,11 @@ export default async function ReleasePage({
     bands.length > 1 ||
     (bands.length === 1 &&
       notes.reduce((sum, n) => sum + n.sentences.length, 0) > 1);
-  // The note each band opens on, for the track list's links without script.
-  const bandNote = (i: number) =>
-    notes[readingAt(notes, bandT(bands.length, i)).note]?.id ?? notes[0]?.id;
+  // The tracklist: the notes' own sentences, each on the side its groove starts on.
+  const cuts = cutsOf(notes, bands);
   // The notes, grouped by the side of the record they start on.
   const noteSide = (i: number): Side =>
-    bands[bandAt(bands.length, readingT(notes, i, 0)).index]?.side ?? "A";
+    cuts.find((c) => c.note === i)?.side ?? "A";
   const sideGroups = SIDES.map((side) => ({
     side,
     notes: notesTracks.filter((_, i) => noteSide(i) === side),
@@ -126,41 +119,45 @@ export default async function ReleasePage({
               <Stage route="project" board={board}>
                 {playable ? <ArmGrip /> : null}
               </Stage>
-              {playable ? <NeedleReadout bands={bands} notes={notes} /> : null}
+              {playable ? (
+                <NeedleReadout bands={bands} notes={notes} cuts={cuts} />
+              ) : null}
               <nav aria-label="Tracks" className="tracklist" data-print="hide">
-                {SIDES.map((side) =>
-                  release.tracks[side].length > 0 ? (
+                {SIDES.map((side) => {
+                  const list = cuts.filter((cut) => cut.side === side);
+                  return list.length > 0 ? (
                     <div key={side}>
                       <p className="tracklist-side mono">{sideName(side)}</p>
                       <ol>
-                        {release.tracks[side].map((track) => {
-                          const i = bands.findIndex(
-                            (b) => b.code === track.code
-                          );
+                        {list.map((cut) => {
+                          const band = bands[cut.band];
                           return (
-                            <li key={track.code}>
+                            <li key={cut.code}>
                               <a
-                                href={`#${bandNote(i) ?? "credits-heading"}`}
-                                data-scene-item={bandItem(track.code)}
-                                data-band={i}
+                                href={`#${notes[cut.note]?.id ?? "credits-heading"}`}
+                                data-scene-item={
+                                  band ? bandItem(band.code) : undefined
+                                }
+                                data-cut={cuts.indexOf(cut)}
                                 className="track-row"
                               >
-                                <span className="mono">{track.code}</span>
-                                <span className="truncate">{track.name}</span>
+                                <span className="mono">{cut.code}</span>
+                                <span className="track-title">{cut.title}</span>
                               </a>
                             </li>
                           );
                         })}
                       </ol>
                     </div>
-                  ) : null
-                )}
+                  ) : null;
+                })}
                 {playable ? (
                   // The needle's row is reserved here, so it mounts after idle without moving the notes.
                   <div className="needle-slot">
                     <LazyNeedleDrive
                       bands={bands}
                       notes={notes}
+                      cuts={cuts}
                       surfaceSelector="[data-needle-surface]"
                     />
                   </div>
@@ -218,7 +215,7 @@ export default async function ReleasePage({
                   {group.map((track) => {
                     const i = notesTracks.indexOf(track);
                     const section = sections.find((s) => s.id === track.id);
-                    const span = bandSpan(notes, bands, i);
+                    const span = cutSpan(cuts, i);
                     return section ? (
                       <section
                         key={track.id}

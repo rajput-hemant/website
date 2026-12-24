@@ -205,26 +205,28 @@ export function namedIn(
   return out;
 }
 
+/** Just inside a stretch that starts at `start` and is `width` long, so the reading there is that stretch's, not the one before. */
+const inside = (start: number, width: number) =>
+  start <= 0 ? 0 : Math.min(1, start + Math.min(width / 2, 0.5 / NEEDLE_STEPS));
+
 /**
- * Every place the needle can be stepped to by key: each band's start and
- * each sentence's start, in order, without repeats.
+ * Every place the needle can be stepped to by key: the lead-in, just
+ * inside each sentence's start, and the run-out, in order, without repeats.
  */
-export function stopsOf(notes: readonly NeedleNote[], bands: number): number[] {
+export function stopsOf(notes: readonly NeedleNote[]): number[] {
   const total = totalOf(notes);
-  const out: number[] = [];
-  for (let i = 0; i < bands; i++) out.push(bandT(bands, i));
+  const out: number[] = [0];
   if (total > 0) {
     let at = 0;
     for (const note of notes) {
       for (const w of note.weights) {
-        out.push(at / total);
+        out.push(inside(at / total, w / total));
         at += w;
       }
     }
   }
   out.push(1);
-  const rounded = out.map((t) => Math.round(t * NEEDLE_STEPS) / NEEDLE_STEPS);
-  return [...new Set(rounded)].toSorted((a, b) => a - b);
+  return [...new Set(out)].toSorted((a, b) => a - b);
 }
 
 /** The next stop after `t` (dir 1) or before it (dir -1); `t` itself at either end. */
@@ -235,33 +237,106 @@ export function stepStop(stops: readonly number[], t: number, dir: 1 | -1) {
 }
 
 /**
- * Page Down and Page Up: the start of the next band, or the run-out past
- * the last; the start of the band the needle is in, or of the one before
+ * A track of the release page's tracklist: a sentence of the sleeve notes
+ * (or, for a long case study, a whole note), named by its own words, never
+ * by a tool of the stack. Its code counts the tracks on each side, the side
+ * being the one its groove starts on.
+ */
+export type NeedleCut = {
+  code: string;
+  side: Side;
+  /** The sentence as written, or the note's heading or opening words. */
+  title: string;
+  /** Just inside its start on the travel: a click sets the needle here. */
+  t: number;
+  /** The note it is in, and its sentence there (-1 for a whole note). */
+  note: number;
+  sentence: number;
+  /** The band its groove starts in, or -1 with no bands. */
+  band: number;
+};
+
+/** Up to this many sentences, every sentence is a track; past it, every note is. */
+export const MAX_SENTENCE_CUTS = 12;
+
+/** The tracklist: the notes cut into tracks along the needle's travel. */
+export function cutsOf(
+  notes: readonly NeedleNote[],
+  bands: readonly NeedleBand[]
+): NeedleCut[] {
+  const total = totalOf(notes);
+  if (total <= 0) return [];
+  const sentences = notes.reduce((sum, n) => sum + n.sentences.length, 0);
+  const bySentence = sentences <= MAX_SENTENCE_CUTS;
+  const raw: Omit<NeedleCut, "code" | "side" | "band">[] = [];
+  let at = 0;
+  notes.forEach((note, n) => {
+    if (bySentence) {
+      note.weights.forEach((w, s) => {
+        raw.push({
+          title: note.sentences[s] ?? note.title,
+          t: inside(at / total, w / total),
+          note: n,
+          sentence: s,
+        });
+        at += w;
+      });
+      return;
+    }
+    const size = note.weights.reduce((a, b) => a + b, 0);
+    raw.push({
+      title: note.title,
+      t: inside(at / total, size / total),
+      note: n,
+      sentence: -1,
+    });
+    at += size;
+  });
+  const counts: Record<Side, number> = { A: 0, B: 0 };
+  return raw.map((cut) => {
+    const band = bandAt(bands.length, cut.t).index;
+    const side = bands[band]?.side ?? "A";
+    counts[side] += 1;
+    return { ...cut, code: `${side}${counts[side]}`, side, band };
+  });
+}
+
+/** The track being read: the last one that starts at or before the reading. -1 with none. */
+export function cutAt(cuts: readonly NeedleCut[], reading: Reading): number {
+  if (cuts.length === 0) return -1;
+  return Math.max(
+    0,
+    cuts.findLastIndex(
+      (c) =>
+        c.note < reading.note ||
+        (c.note === reading.note && c.sentence <= reading.sentence)
+    )
+  );
+}
+
+/**
+ * Page Down and Page Up: the start of the next track, or the run-out past
+ * the last; the start of the track the needle is in, or of the one before
  * when it already sits there, or the lead-in. Never backwards on Page
  * Down, never forwards on Page Up.
  */
-export function pageStop(count: number, t: number, dir: 1 | -1): number {
-  if (count <= 0) return dir > 0 ? 1 : 0;
-  const eps = 0.5 / NEEDLE_STEPS;
-  const { index } = bandAt(count, t);
-  if (dir > 0) return index + 1 < count ? bandT(count, index + 1) : 1;
-  const start = bandT(count, index);
-  if (t > start + eps) return start;
-  return index > 0 ? bandT(count, index - 1) : 0;
+export function cutStop(
+  cuts: readonly NeedleCut[],
+  t: number,
+  dir: 1 | -1
+): number {
+  const eps = 0.5 / NEEDLE_STEPS / 4;
+  if (dir > 0) return cuts.find((c) => c.t > t + eps)?.t ?? 1;
+  const i = cuts.findLastIndex((c) => c.t <= t + eps);
+  const here = cuts[i];
+  if (here && t > here.t + eps) return here.t;
+  return cuts[i - 1]?.t ?? 0;
 }
 
-/** The bands a note plays across, as "A1" or "A1 to B2". */
-export function bandSpan(
-  notes: readonly NeedleNote[],
-  bands: readonly NeedleBand[],
-  index: number
-): string {
-  if (bands.length === 0) return "";
-  const start = readingT(notes, index, 0);
-  const end = readingT(notes, index, 1);
-  const first = bands[bandAt(bands.length, start).index]?.code ?? "";
-  // The band the note ends in, not the next one it only touches.
-  const last =
-    bands[bandAt(bands.length, Math.max(start, end - 1e-6)).index]?.code ?? "";
+/** The tracks a note holds, as "A1" or "A1 to B2". */
+export function cutSpan(cuts: readonly NeedleCut[], note: number): string {
+  const own = cuts.filter((c) => c.note === note);
+  const first = own[0]?.code ?? "";
+  const last = own.at(-1)?.code ?? "";
   return first === last ? first : `${first} to ${last}`;
 }

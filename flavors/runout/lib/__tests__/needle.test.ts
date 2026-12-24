@@ -5,13 +5,15 @@ import type { ProjectSection, RichText } from "@/lib/data/types";
 import {
   bandAt,
   bandsOf,
-  bandSpan,
   bandT,
+  cutAt,
+  cutsOf,
+  cutSpan,
+  cutStop,
+  MAX_SENTENCE_CUTS,
   namedIn,
-  NEEDLE_STEPS,
   notesEdge,
   notesOf,
-  pageStop,
   readingAt,
   readingT,
   scrolledT,
@@ -106,23 +108,25 @@ describe("the reading under the needle", () => {
       expect(readingT(notes, r.note, r.progress)).toBeCloseTo(t, 5);
     }
   });
-
-  it("names the bands a note plays across", () => {
-    expect(bandSpan(notes, bands, 0)).toBe("A1 to B1");
-    expect(bandSpan(notes, bands, 1)).toBe("B1");
-    expect(bandSpan(notes, [], 0)).toBe("");
-  });
 });
 
 describe("stepping the needle by key", () => {
-  const stops = stopsOf(notes, bands.length);
+  const stops = stopsOf(notes);
 
-  it("stops at every band and every sentence, in order", () => {
+  it("stops just inside every sentence, in order, from lead-in to run-out", () => {
     expect(stops[0]).toBe(0);
     expect(stops.at(-1)).toBe(1);
-    expect(stops).toContain(Math.round((NEEDLE_STEPS * 2) / 3) / NEEDLE_STEPS);
-    expect(stops).toContain(Math.round((NEEDLE_STEPS * 3) / 13) / NEEDLE_STEPS);
+    expect(stops).toHaveLength(notes.flatMap((n) => n.sentences).length + 1);
     expect([...stops].toSorted((a, b) => a - b)).toEqual(stops);
+    // Each stop reads its own sentence, never the one before.
+    expect(readingAt(notes, stops[1] ?? 0)).toMatchObject({
+      note: 0,
+      sentence: 1,
+    });
+    expect(readingAt(notes, stops[2] ?? 0)).toMatchObject({
+      note: 1,
+      sentence: 0,
+    });
   });
 
   it("steps to the next or previous stop, and holds at the ends", () => {
@@ -130,6 +134,63 @@ describe("stepping the needle by key", () => {
     expect(stepStop(stops, stops[2] ?? 0, -1)).toBe(stops[1]);
     expect(stepStop(stops, 0, -1)).toBe(0);
     expect(stepStop(stops, 1, 1)).toBe(1);
+  });
+});
+
+describe("the tracklist", () => {
+  const cuts = cutsOf(notes, bands);
+
+  it("is the notes' own sentences, never the stack", () => {
+    expect(cuts.map((c) => c.title)).toEqual([
+      "First one here.",
+      "Second one is longer than that.",
+      "Only sentence in two.",
+    ]);
+    for (const cut of cuts) {
+      expect(bands.map((b) => b.name)).not.toContain(cut.title);
+    }
+  });
+
+  it("numbers each side's tracks by the side their groove starts on", () => {
+    // 3 + 6 + 4 words across three equal bands (A1, A2, B1).
+    expect(cuts.map((c) => c.code)).toEqual(["A1", "A2", "B1"]);
+    expect(cuts.map((c) => bands[c.band]?.code)).toEqual(["A1", "A1", "B1"]);
+  });
+
+  it("drops the needle on the track's own sentence", () => {
+    for (const cut of cuts) {
+      const reading = readingAt(notes, cut.t);
+      expect(reading.note).toBe(cut.note);
+      expect(reading.sentence).toBe(cut.sentence);
+      expect(cuts[cutAt(cuts, reading)]).toBe(cut);
+    }
+    expect(cutAt([], { note: 0, sentence: 0, progress: 0 })).toBe(-1);
+  });
+
+  it("names the tracks a note holds", () => {
+    expect(cutSpan(cuts, 0)).toBe("A1 to A2");
+    expect(cutSpan(cuts, 1)).toBe("B1");
+  });
+
+  it("cuts a long case study by note instead", () => {
+    const long = notesOf([
+      section(
+        "a",
+        Array.from({ length: MAX_SENTENCE_CUTS }, (_, i) => `Line ${i}.`).join(
+          " "
+        )
+      ),
+      section("b", "One more."),
+    ]);
+    const byNote = cutsOf(long, bands);
+    expect(byNote).toHaveLength(2);
+    expect(byNote.map((c) => c.sentence)).toEqual([-1, -1]);
+    expect(cutAt(byNote, readingAt(long, 0.5))).toBe(0);
+  });
+
+  it("is empty with no notes, and all side A with no bands", () => {
+    expect(cutsOf([], bands)).toEqual([]);
+    expect(cutsOf(notes, []).map((c) => c.code)).toEqual(["A1", "A2", "A3"]);
   });
 });
 
@@ -152,18 +213,19 @@ describe("past the end of the notes", () => {
   });
 });
 
-describe("pageStop", () => {
+describe("cutStop", () => {
   it("never moves backwards on Page Down, nor forwards on Page Up", () => {
-    expect(pageStop(3, 0, 1)).toBeCloseTo(1 / 3);
-    expect(pageStop(3, 0.7, 1)).toBe(1);
-    expect(pageStop(3, 1, 1)).toBe(1);
-    expect(pageStop(3, 1, -1)).toBeCloseTo(2 / 3);
-    expect(pageStop(3, 2 / 3, -1)).toBeCloseTo(1 / 3);
-    expect(pageStop(3, 0.1, -1)).toBe(0);
-    expect(pageStop(3, 0, -1)).toBe(0);
+    const cuts = cutsOf(notes, bands);
+    const [a, b, c] = cuts.map((cut) => cut.t);
+    expect(cutStop(cuts, 0, 1)).toBe(b);
+    expect(cutStop(cuts, c ?? 0, 1)).toBe(1);
+    expect(cutStop(cuts, 1, 1)).toBe(1);
+    expect(cutStop(cuts, 1, -1)).toBe(c);
+    expect(cutStop(cuts, c ?? 0, -1)).toBe(b);
+    expect(cutStop(cuts, a ?? 0, -1)).toBe(0);
     for (const t of [0, 0.2, 0.5, 0.9, 1]) {
-      expect(pageStop(3, t, 1)).toBeGreaterThanOrEqual(t);
-      expect(pageStop(3, t, -1)).toBeLessThanOrEqual(t);
+      expect(cutStop(cuts, t, 1)).toBeGreaterThanOrEqual(t);
+      expect(cutStop(cuts, t, -1)).toBeLessThanOrEqual(t);
     }
   });
 });
