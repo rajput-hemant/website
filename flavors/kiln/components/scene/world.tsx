@@ -56,6 +56,43 @@ function useBenchQuiet() {
 }
 
 /**
+ * Whether the stage shows a row of pixels. The shared session runs frames
+ * for a stage within 100 px of the viewport, so it is measured before it
+ * scrolls in, but draws nothing there; the throw waits while the stage is
+ * off screen, as it does further away, instead of playing out unseen. An
+ * observer, not a rect read per frame; a change asks for a frame.
+ */
+function useStageShown() {
+  const shown = React.useRef(true);
+  const watched = React.useRef<Element | null>(null);
+  const observer = React.useRef<IntersectionObserver | null>(null);
+  React.useEffect(() => {
+    const io = new IntersectionObserver((entries) => {
+      const entry = entries.at(-1);
+      if (!entry || entry.isIntersecting === shown.current) return;
+      shown.current = entry.isIntersecting;
+      kick();
+    });
+    observer.current = io;
+    return () => {
+      io.disconnect();
+      observer.current = null;
+      watched.current = null;
+    };
+  }, []);
+  return (el: Element) => {
+    const io = observer.current;
+    if (io && el !== watched.current) {
+      io.disconnect();
+      io.observe(el);
+      watched.current = el;
+      shown.current = true;
+    }
+    return shown.current;
+  };
+}
+
+/**
  * The studio, drawn as view 0 over whichever stage is on the page. Its
  * subscriptions attach in one effect and detach in its cleanup, which also
  * frees the GPU (`bind-studio.ts`).
@@ -65,6 +102,7 @@ export function World() {
   const scene = useThree((state) => state.scene);
   const studioRef = React.useRef<Studio | null>(null);
   const quiet = useBenchQuiet();
+  const stageShown = useStageShown();
 
   // A slot inside a sideways scroller (the shelf) moves without the page
   // scrolling; a frame per scroll keeps the pot glued to it.
@@ -94,6 +132,10 @@ export function World() {
     const studio = studioRef.current;
     const el = slot?.current;
     if (!studio || !el || !(state.camera instanceof PerspectiveCamera)) return;
+    if (!stageShown(el)) {
+      settle(false);
+      return;
+    }
     const height = el.clientHeight;
     const aspect = height > 0 ? el.clientWidth / height : 0.8;
     settle(studio.frame(delta, state.camera, aspect, turn));

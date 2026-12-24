@@ -21,8 +21,9 @@ import { VesselPlate } from "./vessel-plate";
  * The stage: the studio wall and shelf (CSS, never moving), the pot drawn
  * flat as the poster, and the live scene lent over it. The scene frames
  * itself to the plate's own stage, so the handoff does not move the pot.
- * With motion off, 3D off or on low power the scene is never loaded and the
- * plate stands alone; print always shows the plate.
+ * With motion off or 3D off the scene is never loaded and the plate stands
+ * alone; "Low" loads it at the light tier (the plain glaze, a lower pixel
+ * ratio, `kiln-monitor.tsx`); print always shows the plate.
  *
  * `bare` drops the wall and shelf (the shelf rail draws its own);
  * `entrance` says how a new pot arrives; `dipped` and `cut` are the wheel's
@@ -101,7 +102,7 @@ export function Stage({
           />
         ) : null}
       </div>
-      {motion && scene === "auto" ? <LazySceneLoader route={route} /> : null}
+      {motion && scene !== "off" ? <LazySceneLoader route={route} /> : null}
       {children}
     </div>
   );

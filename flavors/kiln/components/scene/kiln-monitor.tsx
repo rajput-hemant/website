@@ -5,7 +5,10 @@ import { useFrame, useThree } from "@react-three/fiber";
 
 import { sceneStore } from "@/lib/scene/store";
 
-import { createFrameMonitor } from "./frame-monitor";
+import { createFrameMonitor, startRatio } from "./frame-monitor";
+
+/** The visitor's own "Low" in Customize (the shared tier already maps it to 1). */
+const lowPref = () => document.documentElement.dataset.scene === "low";
 
 /**
  * Steps the studio down on a slow device: the pixel ratio a notch at a
@@ -16,36 +19,58 @@ import { createFrameMonitor } from "./frame-monitor";
  * and a slow machine keeps a live pot at a lower ratio instead of losing
  * it. `paused` rests it through the uneven bursts a hand makes (the wire,
  * a dip, a turn), which are not a measure of the device. Allocates nothing
- * per frame.
+ * per frame. At the visitor's "Low" it starts at a ratio of 0.75 and never
+ * climbs above it, on the light glaze the shared tier 1 already gives.
  */
 export function KilnMonitor({ paused }: { paused: boolean }) {
   const setDpr = useThree((s) => s.setDpr);
   const get = useThree((s) => s.get);
   const dpr = useThree((s) => s.viewport.dpr);
-  const [monitor] = React.useState(() => createFrameMonitor(dpr));
+  const [first] = React.useState(() => ({
+    low: lowPref(),
+    monitor: createFrameMonitor(startRatio(dpr, lowPref())),
+  }));
+  const state = React.useRef(first);
   const last = React.useRef(-1);
   const rest = React.useRef(paused);
 
   React.useEffect(() => {
     rest.current = paused;
     // Back from a rest: the grace again, as after a wake.
-    monitor.reset();
+    state.current.monitor.reset();
     last.current = -1;
-  }, [paused, monitor]);
+  }, [paused]);
+
+  // The first stage may go live before the subscription below is made.
+  React.useEffect(() => {
+    const ratio = state.current.monitor.dpr();
+    if (ratio < get().viewport.dpr) setDpr(ratio);
+  }, [get, setDpr]);
 
   React.useEffect(
     () =>
       sceneStore.subscribe((s, prev) => {
-        if (s.wake !== prev.wake || (s.live && !prev.live)) {
+        const shown = s.live && !prev.live;
+        // "Low" turned on or off in Customize remounts the stage: judge
+        // afresh from the ratio the session starts it at.
+        if (shown && lowPref() !== state.current.low) {
+          const low = lowPref();
+          state.current = {
+            low,
+            monitor: createFrameMonitor(startRatio(get().viewport.dpr, low)),
+          };
+        }
+        const { monitor } = state.current;
+        if (s.wake !== prev.wake || shown) {
           monitor.reset();
           last.current = -1;
         }
         // A new stage resets the session's ratio: keep the one found.
-        if (s.live && !prev.live && monitor.dpr() < get().viewport.dpr) {
+        if (shown && monitor.dpr() < get().viewport.dpr) {
           setDpr(monitor.dpr());
         }
       }),
-    [monitor, get, setDpr]
+    [get, setDpr]
   );
 
   useFrame(() => {
@@ -57,7 +82,7 @@ export function KilnMonitor({ paused }: { paused: boolean }) {
     const before = last.current;
     last.current = now;
     if (before < 0) return;
-    const step = monitor.sample((now - before) / 1000);
+    const step = state.current.monitor.sample((now - before) / 1000);
     if (!step) return;
     if (step.kind === "dpr") {
       setDpr(step.dpr);

@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 
 import {
   createFrameMonitor,
+  LOW_RATIO,
   MONITOR,
+  startRatio,
   type MonitorStep,
 } from "../frame-monitor";
 
@@ -115,5 +117,18 @@ describe("the studio's frame monitor", () => {
     m.reset();
     expect(m.sample(1)).toBeNull();
     expect(m.dpr()).toBe(1);
+  });
+
+  it("starts the visitor's Low at 0.75 and never climbs past it", () => {
+    expect(startRatio(1.25, true)).toBe(LOW_RATIO);
+    expect(startRatio(0.5, true)).toBe(0.5);
+    expect(startRatio(1.25, false)).toBe(1.25);
+    const m = createFrameMonitor(startRatio(1, true));
+    expect(m.dpr()).toBe(0.75);
+    expect(run(m, 60, 12)).toEqual([]);
+    expect(m.dpr()).toBe(0.75);
+    // It still steps down, and back up only to where it started.
+    expect(run(m, 10, 3.5)).toEqual([{ kind: "dpr", dpr: 0.5 }]);
+    expect(run(m, 60, 12)).toEqual([{ kind: "dpr", dpr: 0.75 }]);
   });
 });

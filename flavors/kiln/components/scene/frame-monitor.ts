@@ -53,6 +53,14 @@ export const MONITOR: FrameMonitorOptions = {
   stalls: 4,
 };
 
+/** The ratio the visitor's "Low" starts at, and the most it climbs to. */
+export const LOW_RATIO = 0.75;
+
+/** Where a monitor starts: the session's ratio, capped at "Low". */
+export function startRatio(sessionDpr: number, low: boolean) {
+  return low ? Math.min(sessionDpr, LOW_RATIO) : sessionDpr;
+}
+
 export function createFrameMonitor(
   startDpr: number,
   o: FrameMonitorOptions = MONITOR
