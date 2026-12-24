@@ -1,12 +1,12 @@
 import * as React from "react";
 import { Container } from "@/flavors/jacquard/components/ui/container";
-import { publicHost } from "@/flavors/jacquard/lib/text";
 import { cn } from "@/flavors/jacquard/lib/utils";
 import { toPlainText } from "@portabletext/toolkit";
 
 import { site } from "@/content/site";
 import { employmentLabels } from "@/lib/data/labels";
 import { formatMonthYear, formatTenure } from "@/lib/format";
+import { publicHost } from "@/lib/public-host";
 import { hostedResumeLabel } from "@/lib/resume/hosted-resume";
 import type { ResumeData } from "@/lib/resume/load";
 import { EXTERNAL_REL, safeHref } from "@/lib/safe-href";

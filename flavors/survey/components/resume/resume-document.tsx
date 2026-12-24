@@ -12,6 +12,7 @@ import type {
   SkillGroup,
 } from "@/lib/data/types";
 import { formatMonthYear, formatTenure } from "@/lib/format";
+import { publicHost } from "@/lib/public-host";
 import { hostedResumeLabel } from "@/lib/resume/hosted-resume";
 import { EXTERNAL_REL, safeHref } from "@/lib/safe-href";
 
@@ -72,6 +73,7 @@ export function ResumeDocument({
   skills,
   education,
 }: ResumeDocumentProps) {
+  const host = publicHost(site.url);
   const contact = [
     profile.location,
     profile.email,
@@ -238,9 +240,11 @@ export function ResumeDocument({
             {profile.resumeNote}
           </p>
         ) : null}
-        <p data-print="hide" className="caps text-[#536361]">
-          {site.url.replace(/^https?:\/\//, "")}
-        </p>
+        {host ? (
+          <p data-print="hide" className="caps text-[#536361]">
+            {host}
+          </p>
+        ) : null}
       </article>
     </Container>
   );

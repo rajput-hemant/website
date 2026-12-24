@@ -1,4 +1,4 @@
-import { count, publicHost, sentence } from "@/flavors/jacquard/lib/text";
+import { count, sentence } from "@/flavors/jacquard/lib/text";
 import { describe, expect, it } from "vitest";
 
 describe("count", () => {
@@ -16,18 +16,5 @@ describe("sentence", () => {
     expect(sentence("Moved with my manager.")).toBe(" Moved with my manager.");
     expect(sentence(undefined)).toBe("");
     expect(sentence("  ")).toBe("");
-  });
-});
-
-describe("publicHost", () => {
-  it("prints a public address bare", () => {
-    expect(publicHost("https://example.dev")).toBe("example.dev");
-    expect(publicHost("https://example.dev/cv/")).toBe("example.dev/cv");
-  });
-  it("never prints a dev host as the site", () => {
-    expect(publicHost("http://localhost:3000")).toBeNull();
-    expect(publicHost("http://127.0.0.1:4610")).toBeNull();
-    expect(publicHost("http://app.local")).toBeNull();
-    expect(publicHost("not a url")).toBeNull();
   });
 });

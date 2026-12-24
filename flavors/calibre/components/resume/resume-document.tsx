@@ -6,6 +6,7 @@ import { toPlainText } from "@portabletext/toolkit";
 import { site } from "@/content/site";
 import { employmentLabels } from "@/lib/data/labels";
 import { formatMonthYear, formatTenure } from "@/lib/format";
+import { publicHost } from "@/lib/public-host";
 import { hostedResumeLabel } from "@/lib/resume/hosted-resume";
 import type { ResumeData } from "@/lib/resume/load";
 import { EXTERNAL_REL, safeHref } from "@/lib/safe-href";
@@ -132,6 +133,7 @@ export function ResumeDocument({
     },
     ...(first ? [{ label: "In service since", value: first.slice(0, 4) }] : []),
   ];
+  const host = publicHost(site.url);
   const contact = [
     profile.location,
     profile.email,
@@ -310,12 +312,14 @@ export function ResumeDocument({
             {profile.resumeNote}
           </p>
         ) : null}
-        <p
-          data-print="hide"
-          className="font-spec text-[0.75rem] tracking-[0.06em] opacity-70"
-        >
-          {site.url.replace(/^https?:\/\//, "")}
-        </p>
+        {host ? (
+          <p
+            data-print="hide"
+            className="font-spec text-[0.75rem] tracking-[0.06em] opacity-70"
+          >
+            {host}
+          </p>
+        ) : null}
       </article>
       <PrintFit />
     </Container>

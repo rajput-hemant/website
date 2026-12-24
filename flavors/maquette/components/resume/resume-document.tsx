@@ -7,6 +7,7 @@ import { site } from "@/content/site";
 import { employmentLabels } from "@/lib/data/labels";
 import { formatMonthYear, formatTenure } from "@/lib/format";
 import { pad2 } from "@/lib/pad2";
+import { publicHost } from "@/lib/public-host";
 import { hostedResumeLabel } from "@/lib/resume/hosted-resume";
 import type { ResumeData } from "@/lib/resume/load";
 import { EXTERNAL_REL, safeHref } from "@/lib/safe-href";
@@ -74,6 +75,7 @@ export function ResumeDocument({
   skills,
   education,
 }: ResumeData) {
+  const host = publicHost(site.url);
   const contact = [
     profile.location,
     profile.email,
@@ -267,7 +269,7 @@ export function ResumeDocument({
           className="print-keep grid grid-cols-2 border border-current sm:grid-cols-[minmax(0,2fr)_repeat(4,minmax(0,1fr))] sm:[&>*]:border-t-0 [&>*:not(:first-child)]:border-t sm:[&>*:not(:first-child)]:border-l max-sm:[&>*:nth-child(odd):not(:first-child)]:border-l"
         >
           <Cell label="Drawn by" className="max-sm:col-span-2">
-            {profile.name}, {site.url.replace(/^https?:\/\//, "")}
+            {[profile.name, host].filter(Boolean).join(", ")}
           </Cell>
           <Cell label="Site">{profile.location}</Cell>
           <Cell label="Revision">{revision}</Cell>
