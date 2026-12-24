@@ -825,3 +825,186 @@
     visibility: visible;
   }
 }
+
+/* Experience's iris: the career through an iris diaphragm, a ring per role. */
+@layer components {
+  .iris {
+    display: grid;
+    gap: 2rem 4rem;
+    align-items: center;
+  }
+
+  @media (width >= 64rem) {
+    .iris {
+      grid-template-columns: minmax(0, 6fr) minmax(0, 6fr);
+    }
+  }
+
+  .iris-scope {
+    justify-self: center;
+    width: min(100% - 1rem, 30rem);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    cursor: ew-resize;
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .iris:has(.iris-range:focus-visible) .iris-scope {
+    outline: 1.5px solid var(--color-focus);
+    outline-offset: 4px;
+  }
+
+  .iris-art {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  .iris-barrel {
+    fill: light-dark(#2a2e35, #1a1d22);
+    stroke: light-dark(#131518, #3a3f47);
+    stroke-width: 1;
+  }
+
+  .iris-ring,
+  .iris-blade {
+    transform-box: view-box;
+    transform-origin: 200px 200px;
+  }
+
+  .iris-ring {
+    rotate: var(--ring);
+  }
+
+  .iris-knurl {
+    stroke: light-dark(#5a606a, #4a515c);
+    stroke-width: 1.4;
+  }
+
+  .iris-index {
+    fill: var(--color-beam);
+  }
+
+  .iris-light-core {
+    stop-color: light-dark(#ffffff, #2a2f5c);
+  }
+
+  .iris-light-rim {
+    stop-color: light-dark(#dfe2f4, #10122a);
+  }
+
+  .iris-role circle {
+    fill: none;
+    stroke: var(--color-line-strong);
+    stroke-width: 1;
+    stroke-dasharray: 2 4;
+  }
+
+  .iris-role[data-in] circle {
+    stroke: var(--color-beam);
+    stroke-dasharray: none;
+  }
+
+  .iris-role text {
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    fill: light-dark(#131518, #e9ebe8);
+    /* A halo of the field's own light, so the ring line never cuts a letter. */
+    stroke: light-dark(#f4f5fb, #1c2044);
+    stroke-width: 4px;
+    paint-order: stroke;
+  }
+
+  .iris-blade {
+    fill: light-dark(#2f343c, #22262c);
+    stroke: light-dark(#596070, #4a515c);
+    stroke-width: 1;
+    transform: rotate(calc(var(--a) + var(--swing)))
+      translateX(calc(var(--open) * 1px));
+  }
+
+  [data-motion="on"] .iris-scope:not([data-drag]) .iris-blade,
+  [data-motion="on"] .iris-scope:not([data-drag]) .iris-ring {
+    transition:
+      transform 420ms cubic-bezier(0.2, 0.7, 0.2, 1),
+      rotate 420ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+
+  .iris-stop {
+    fill: none;
+    stroke: light-dark(#131518, #000);
+    stroke-width: 3;
+  }
+
+  .iris-range {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .iris-scale {
+    display: flex;
+    gap: 0.25rem;
+    margin-top: 0.5rem;
+  }
+
+  .iris-scale > li {
+    display: grid;
+    place-items: center;
+    min-width: 2rem;
+    height: 2rem;
+    border: 1px solid var(--color-line-strong);
+    border-radius: 999px;
+    font-family: var(--font-mono);
+    font-size: var(--text-micro);
+    color: var(--color-soft);
+  }
+
+  .iris-scale > li[data-at] {
+    border-color: var(--color-beam);
+    color: var(--color-ink);
+    box-shadow: inset 0 0 0 1px var(--color-beam);
+  }
+
+  .iris-reading {
+    min-height: 3em;
+    margin-top: 1.25rem;
+    color: var(--color-soft);
+  }
+
+  .iris-roles {
+    display: grid;
+    margin-top: 0.75rem;
+    border-top: 1px solid var(--color-line-strong);
+  }
+
+  .iris-roles > li {
+    display: grid;
+    grid-template-columns: 2.75rem minmax(0, 1fr) auto;
+    gap: 0.75rem;
+    align-items: baseline;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid var(--color-line);
+    color: var(--color-soft);
+  }
+
+  /* Behind the blades: set back, and still legible. */
+  .iris-roles > li:not([data-in]),
+  .iris-roles > li:not([data-in]) .text-ink {
+    color: var(--color-faint);
+  }
+
+  .iris-roles > li:not([data-in]) > :nth-child(2) {
+    text-decoration: line-through;
+    text-decoration-color: var(--color-line-strong);
+  }
+}

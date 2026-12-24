@@ -5,12 +5,14 @@ import { Page } from "@/flavors/lens/components/site/page";
 import { ExternalLink } from "@/flavors/lens/components/ui/external-link";
 import { linkClass } from "@/flavors/lens/components/ui/link-class";
 import { RichText } from "@/flavors/lens/components/ui/rich-text";
+import { Iris } from "@/flavors/lens/components/work/iris";
+import { byRecency } from "@/flavors/lens/lib/iris";
 import { pad2, prescription, yearsOn } from "@/flavors/lens/lib/optics";
 
 import { sitePage } from "@/content/site";
 import { getExperience } from "@/lib/data";
 import { employmentLabels } from "@/lib/data/labels";
-import { formatMonthYear, formatTenure } from "@/lib/format";
+import { formatMonthYear, formatTenure, monthIndex } from "@/lib/format";
 import { pageMetadata } from "@/lib/metadata";
 
 const page = sitePage("/work");
@@ -34,6 +36,29 @@ export default async function WorkPage() {
     months: element.months,
     tenure: formatTenure(element.role.startDate, element.role.endDate ?? today),
   }));
+  // The iris: a ring per role, newest at the centre, numbered as the lens
+  // data numbers its surfaces.
+  const irisRoles = byRecency(
+    path.elements.map(({ role, n }) => ({
+      id: role.id,
+      company: role.company,
+      title: role.title,
+      surface: `S${pad2(n)}`,
+      start: monthIndex(role.startDate),
+      end: role.endDate ? monthIndex(role.endDate) : undefined,
+      startDate: role.startDate,
+      from: formatMonthYear(role.startDate),
+    }))
+  );
+  const irisStops = irisRoles.map((_, k) => {
+    const earliest = irisRoles
+      .slice(0, k + 1)
+      .reduce((a, b) => (b.start < a.start ? b : a));
+    return {
+      back: formatMonthYear(earliest.startDate),
+      span: formatTenure(earliest.startDate, today),
+    };
+  });
 
   return (
     <Page>
@@ -104,6 +129,7 @@ export default async function WorkPage() {
           </table>
         </div>
         <OpticalPath path={path} className="mt-12" />
+        <Iris roles={irisRoles} stops={irisStops} className="mt-section" />
       </section>
 
       <section

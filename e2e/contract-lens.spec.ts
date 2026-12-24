@@ -1028,3 +1028,181 @@ test.describe("lens: the stage on Lab and the path of a note on Ask", () => {
       await expect(note).toBeVisible();
   });
 });
+
+test.describe("lens: the iris on Experience", () => {
+  test.beforeEach(({}, testInfo) => {
+    test.skip(editionFromTestInfo(testInfo) !== "lens", "lens only");
+  });
+
+  const framesAtRest = async (page: Page, ms = 1500) => {
+    await page.waitForTimeout(1200);
+    return page.evaluate(
+      (wait) =>
+        new Promise<number>((resolve) => {
+          let n = 0;
+          const original = window.requestAnimationFrame.bind(window);
+          window.requestAnimationFrame = (cb) => {
+            n++;
+            return original(cb);
+          };
+          setTimeout(() => {
+            window.requestAnimationFrame = original;
+            resolve(n);
+          }, wait);
+        }),
+      ms
+    );
+  };
+
+  const shift = (page: Page) =>
+    page.evaluate(
+      () =>
+        new Promise<number>((resolve) => {
+          let total = 0;
+          new PerformanceObserver((list) => {
+            for (const entry of list.getEntries()) {
+              if ("value" in entry && typeof entry.value === "number") {
+                const recent =
+                  "hadRecentInput" in entry && entry.hadRecentInput === true;
+                if (!recent) total += entry.value;
+              }
+            }
+          }).observe({ type: "layout-shift", buffered: true });
+          setTimeout(() => resolve(total), 300);
+        })
+    );
+
+  const inBeam = (page: Page) => page.locator(".iris-roles > li[data-in]");
+
+  test("the aperture steps a role at a time, and the table stays", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/work");
+    // The table is still the record, for every reader.
+    await expect(
+      page.getByRole("region", { name: "Lens data" }).locator("tbody tr")
+    ).toHaveCount(await page.locator(".iris-roles > li").count());
+    const range = page.getByRole("slider", { name: "Aperture" });
+    const n = await page.locator(".iris-roles > li").count();
+    // Wide open at first: the whole path in the beam.
+    await expect(range).toHaveValue(String(n - 1));
+    await expect(inBeam(page)).toHaveCount(n);
+    await range.focus();
+    await page.keyboard.press("Home");
+    await expect(range).toHaveValue("0");
+    await expect(inBeam(page)).toHaveCount(1);
+    await expect(range).toHaveAttribute(
+      "aria-valuetext",
+      /^Stop 1 of \d+, stopped down: /
+    );
+    await page.keyboard.press("ArrowRight");
+    await expect(inBeam(page)).toHaveCount(2);
+    await expect(page.locator(".iris-reading")).toContainText(
+      `2 of ${n} roles in the beam`
+    );
+    await page.keyboard.press("End");
+    await expect(inBeam(page)).toHaveCount(n);
+    expect(await shift(page)).toBeLessThanOrEqual(0.001);
+    expect(await framesAtRest(page)).toBe(0);
+    await page.emulateMedia({ media: "print" });
+    await expect(page.locator("section.iris")).toBeHidden();
+    await expect(page.locator(".lens-data table")).toBeVisible();
+  });
+
+  test("a mouse turns the ring, a press opens to a ring, and a release off the page ends it", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "Mouse only");
+    await gotoSettled(page, "/work");
+    const range = page.getByRole("slider", { name: "Aperture" });
+    const scope = page.locator(".iris-scope");
+    await scope.scrollIntoViewIfNeeded();
+    const box = await scope.boundingBox();
+    if (!box) throw new Error("no iris");
+    const cx = box.x + box.width / 2;
+    const cy = box.y + box.height / 2;
+    // A press at the centre opens the iris just to the newest role.
+    await page.mouse.click(cx, cy);
+    await expect(range).toHaveValue("0");
+    // Drag right: the ring turns and the iris opens.
+    await page.mouse.move(cx, cy + box.height * 0.3);
+    await page.mouse.down();
+    await page.mouse.move(cx + box.width * 0.45, cy + box.height * 0.3, {
+      steps: 10,
+    });
+    await expect(scope).toHaveAttribute("data-drag", "");
+    // Released off the page: the press ends and settles on a whole stop.
+    await page.mouse.move(cx + box.width * 0.45, 1, { steps: 3 });
+    await page.mouse.up();
+    await expect(scope).not.toHaveAttribute("data-drag", "");
+    const held = await range.inputValue();
+    expect(Number(held)).toBeGreaterThan(0);
+    await page.mouse.move(cx - box.width * 0.4, cy, { steps: 4 });
+    await expect(range).toHaveValue(held);
+    expect(await page.evaluate(() => getSelection()?.toString() ?? "")).toBe(
+      ""
+    );
+  });
+
+  test("an upright swipe on the iris scrolls; a sideways one turns it", async ({
+    page,
+  }, testInfo) => {
+    test.skip(!testInfo.project.name.startsWith("mobile"), "Touch only");
+    await gotoSettled(page, "/work");
+    const range = page.getByRole("slider", { name: "Aperture" });
+    const scope = page.locator(".iris-scope");
+    await scope.scrollIntoViewIfNeeded();
+    const box = await scope.boundingBox();
+    if (!box) throw new Error("no iris");
+    const start = await range.inputValue();
+    const cdp = await page.context().newCDPSession(page);
+    const send = (
+      type: "touchStart" | "touchMove" | "touchEnd",
+      points: { x: number; y: number }[]
+    ) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: points });
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height * 0.7;
+    const scrolled = await page.evaluate(() => scrollY);
+    await send("touchStart", [{ x, y }]);
+    for (let i = 1; i <= 8; i++)
+      await send("touchMove", [{ x: x + 1, y: y - i * 14 }]);
+    await send("touchEnd", []);
+    await page.waitForTimeout(400);
+    await expect(range).toHaveValue(start);
+    expect(await page.evaluate(() => scrollY)).toBeGreaterThan(scrolled);
+
+    await scope.scrollIntoViewIfNeeded();
+    const again = await scope.boundingBox();
+    if (!again) throw new Error("no iris");
+    const x0 = again.x + again.width * 0.8;
+    const y0 = again.y + again.height * 0.5;
+    await send("touchStart", [{ x: x0, y: y0 }]);
+    for (let i = 1; i <= 8; i++)
+      await send("touchMove", [{ x: x0 - i * 18, y: y0 + 1 }]);
+    await send("touchEnd", []);
+    await expect(range).not.toHaveValue(start);
+    // A tap at the centre opens the iris just to the newest role.
+    await page.touchscreen.tap(
+      again.x + again.width / 2,
+      again.y + again.height / 2
+    );
+    await expect(range).toHaveValue("0");
+    await cdp.detach();
+  });
+
+  test("with motion off the blades move at once", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "one check is enough");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await gotoSettled(page, "/work");
+    expect(
+      await page
+        .locator(".iris-blade")
+        .first()
+        .evaluate((el) => getComputedStyle(el).transitionDuration)
+    ).toBe("0s");
+  });
+});
