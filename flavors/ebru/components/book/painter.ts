@@ -40,6 +40,11 @@ type Job = {
    * pull to keep): called once it is copied out.
    */
   sized?: { w: number; h: number; done: () => void };
+  /**
+   * The box (CSS pixels) to pull a canvas at when it has none now: a
+   * poster that paper hides until it is pulled.
+   */
+  box?: { width: number; height: number } | undefined;
 };
 
 /** The job being pulled, band by band. */
@@ -401,7 +406,9 @@ function begin(job: Job, script = false): Pulling | null {
   // blade is turned, and its turned bounds are wider than it is.
   const rect = job.sized
     ? { width: job.sized.w, height: job.sized.h }
-    : { width: job.canvas.offsetWidth, height: job.canvas.offsetHeight };
+    : job.canvas.offsetWidth > 0 || !job.box
+      ? { width: job.canvas.offsetWidth, height: job.canvas.offsetHeight }
+      : job.box;
   if (!rect.width || !rect.height) return null;
   const g = script ? null : makeGpu();
   const { w, h } = g
@@ -584,7 +591,8 @@ function schedule() {
 export function enqueue(
   canvas: HTMLCanvasElement,
   pullText: string,
-  crop: CropName
+  crop: CropName,
+  box?: { width: number; height: number }
 ) {
   if (idleTimer) {
     clearTimeout(idleTimer);
@@ -594,7 +602,7 @@ export function enqueue(
   if (current?.job.canvas === canvas) drop();
   const at = queue.findIndex((job) => job.canvas === canvas);
   if (at >= 0) queue.splice(at, 1);
-  queue.push({ canvas, pull: pullText, crop });
+  queue.push({ canvas, pull: pullText, crop, box });
   schedule();
 }
 

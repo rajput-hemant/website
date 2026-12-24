@@ -45,6 +45,32 @@ const GRID = 40;
 /** The sheet lies a little toward the reader, so its wet edge is mid-tray once lifted. */
 const SHEET_Z = 0.06;
 
+/**
+ * The face's mip chain, halved in 2D down to one pixel. A canvas scales
+ * in sRGB, as the plate on the page is scaled, so a far level keeps the
+ * sheet's colours apart; the GPU's own mipmaps average in linear light,
+ * which lifts every fine dark vein toward grey and washes the face out
+ * where it is small (a phone).
+ */
+export function mipChain(source: HTMLCanvasElement): HTMLCanvasElement[] {
+  const levels = [source];
+  let w = source.width;
+  let h = source.height;
+  let from = source;
+  while (w > 1 || h > 1) {
+    w = Math.max(1, w >> 1);
+    h = Math.max(1, h >> 1);
+    const prev = from;
+    from = paint(w, h, (ctx) => {
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(prev, 0, 0, w, h);
+    });
+    levels.push(from);
+  }
+  return levels;
+}
+
 /** A canvas, drawn once, for a texture made in code. */
 function paint(
   w: number,
@@ -298,10 +324,11 @@ export function createLiftWorld(source: HTMLCanvasElement) {
   const texture = new CanvasTexture(source);
   texture.colorSpace = SRGBColorSpace;
   // The face is a pull of its own at a mip-friendly 1024 (lift-hand),
-  // filtered down through its mipmaps and as steeply as the GPU allows
+  // filtered down through its own sRGB mipmaps (`mipChain`) and as steeply as the GPU allows
   // (three clamps this), so fine veins seen at a slant never shimmer.
   texture.anisotropy = 16;
-  texture.generateMipmaps = true;
+  texture.mipmaps = mipChain(source);
+  texture.generateMipmaps = false;
   texture.minFilter = LinearMipmapLinearFilter;
   // The underside is seen from below, and the held edge is the painting's
   // top: turn the painting so the lifted sheet reads as the book shows it.
@@ -383,8 +410,11 @@ export function createLiftWorld(source: HTMLCanvasElement) {
    * Draws the figure with the session's renderer into the lower left of
    * its canvas and copies it, in the same task, onto the figure's own 2D
    * canvas (`w` by `h` pixels), then leaves the renderer as it was; the
-   * bath is drawn over the whole canvas next. The copy is drawn smaller
-   * if the session's canvas is.
+   * bath is drawn over the whole canvas next. Where the session's canvas
+   * is smaller than the figure (a phone's bath is a short strip), the
+   * figure is drawn in tiles, each a window on the same frustum
+   * (`setViewOffset`), so it is always drawn at its own resolution: never
+   * drawn small and stretched, which blurs the sheet's fine veins to grey.
    */
   function drawTo(
     gl: WebGLRenderer,
@@ -393,10 +423,13 @@ export function createLiftWorld(source: HTMLCanvasElement) {
     h: number
   ) {
     const buffer = gl.domElement;
-    if (!w || !h || !buffer.width || !buffer.height) return false;
-    const scale = Math.min(1, buffer.width / w, buffer.height / h);
-    const vw = Math.max(1, Math.floor(w * scale));
-    const vh = Math.max(1, Math.floor(h * scale));
+    const bw = buffer.width;
+    const bh = buffer.height;
+    if (!w || !h || !bw || !bh) return false;
+    const cols = Math.ceil(w / bw);
+    const rows = Math.ceil(h / bh);
+    const tw = Math.ceil(w / cols);
+    const th = Math.ceil(h / rows);
     const ratio = gl.getPixelRatio();
     const target = gl.getRenderTarget();
     const scissor = gl.getScissorTest();
@@ -406,13 +439,24 @@ export function createLiftWorld(source: HTMLCanvasElement) {
     gl.getViewport(kept);
     gl.setRenderTarget(null);
     gl.setScissorTest(false);
-    gl.setViewport(0, 0, vw / ratio, vh / ratio);
     gl.autoClear = true;
     gl.setClearColor(0x000000, 0);
     setAspect(w / h);
-    gl.render(scene, camera);
     out.clearRect(0, 0, w, h);
-    out.drawImage(buffer, 0, buffer.height - vh, vw, vh, 0, 0, w, h);
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const x = c * tw;
+        const y = r * th;
+        const cw = Math.min(tw, w - x);
+        const ch = Math.min(th, h - y);
+        if (cw < 1 || ch < 1) continue;
+        if (cols > 1 || rows > 1) camera.setViewOffset(w, h, x, y, cw, ch);
+        gl.setViewport(0, 0, cw / ratio, ch / ratio);
+        gl.render(scene, camera);
+        out.drawImage(buffer, 0, bh - ch, cw, ch, x, y, cw, ch);
+      }
+    }
+    if (cols > 1 || rows > 1) camera.clearViewOffset();
     gl.setViewport(kept);
     gl.setClearColor(keptColor, alpha);
     gl.autoClear = autoClear;

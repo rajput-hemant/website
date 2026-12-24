@@ -1,4 +1,4 @@
-import { MARBLE_GLSL } from "@/flavors/ebru/lib/marbling/glsl";
+import { MARBLE_GLSL, MAX_INKS } from "@/flavors/ebru/lib/marbling/glsl";
 
 /**
  * The live bath's passes. Every pass draws one full-screen triangle; the
@@ -107,8 +107,23 @@ void main() {
  * corners left out) and the result is held within the four texels round
  * the point it came from, so the cubic's sharpening never rings past the
  * inks that were there. At rest (no flow) it reads each texel exactly.
+ *
+ * Size keeps its colours apart: inks float side by side and never mix.
+ * A texel the flow carried a good way is a blend of its neighbours, and a
+ * heavy pass of the comb blends blends until the middle of the bath goes
+ * to mud. So a moving texel is read as a blend of the ink nearest it and
+ * the one of the sheet's other inks (its paper among them) it most nearly
+ * lies between with it, and is drawn a little toward the nearer of the two (HOLD of the way each step, by how
+ * far it moved: nothing under a third of a texel, all of it from one texel
+ * up). A blend is unmixed into its own two inks, never pulled toward some
+ * third colour that happens to sit near the average.
+ * Only the stirred size is held: the slow drift after a stroke, and dye at
+ * rest, keep their finest veins as they were.
  */
 export const ADVECT_DYE = /* glsl */ `
+const float HOLD = 0.1;
+uniform vec3 uInks[${MAX_INKS}];
+uniform vec3 uPaper;
 uniform sampler2D uVelocity;
 uniform sampler2D uSource;
 uniform vec2 uTexel;
@@ -149,7 +164,40 @@ void main() {
   vec4 t = texture2D(uSource, base + uTexel);
   vec4 lo = min(min(p, q), min(r, t));
   vec4 hi = max(max(p, q), max(r, t));
-  gl_FragColor = clamp(cubic(from), lo, hi);
+  vec4 c = clamp(cubic(from), lo, hi);
+  float moved = length((vUv - from) / uTexel);
+  float hold = HOLD * smoothstep(0.3, 1.0, moved);
+  if (hold > 0.0) {
+    // The ink nearest the texel, then the one it is most nearly a blend
+    // of with it, and how far along between them it lies.
+    vec3 pal[${MAX_INKS + 1}];
+    for (int i = 0; i < ${MAX_INKS}; i++) pal[i] = uInks[i];
+    pal[${MAX_INKS}] = uPaper;
+    int ni = 0;
+    float dn = 1e9;
+    for (int i = 0; i < ${MAX_INKS + 1}; i++) {
+      float e = dot(c.rgb - pal[i], c.rgb - pal[i]);
+      if (e < dn) { dn = e; ni = i; }
+    }
+    vec3 a = pal[0];
+    for (int i = 1; i < ${MAX_INKS + 1}; i++) if (i == ni) a = pal[i];
+    float best = dn;
+    vec3 shift = vec3(0.0);
+    for (int j = 0; j < ${MAX_INKS + 1}; j++) {
+      vec3 d = pal[j] - a;
+      float len2 = dot(d, d);
+      if (j == ni || len2 < 1e-6) continue;
+      float along = clamp(dot(c.rgb - a, d) / len2, 0.0, 1.0);
+      vec3 on = a + d * along;
+      float e = dot(c.rgb - on, c.rgb - on);
+      if (e < best) {
+        best = e;
+        shift = d * (step(0.5, along) - along);
+      }
+    }
+    c.rgb += shift * hold;
+  }
+  gl_FragColor = c;
   #include <colorspace_fragment>
 }
 `;

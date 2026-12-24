@@ -536,6 +536,9 @@ export function createBathWorld() {
       uKeep: { value: 1 },
     });
     const advectDye = material(ADVECT_DYE, {
+      // The same arrays the pattern reads: the sheet's own inks and paper.
+      uInks: { value: inks },
+      uPaper: { value: sizeColour },
       uVelocity: { value: null },
       uSource: { value: null },
       uTexel: { value: new Vector2(1 / dw, 1 / dh) },

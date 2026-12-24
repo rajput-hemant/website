@@ -67,6 +67,7 @@ export function BathPoster({
           crop={crop}
           preview={shown === focus && limit < 0 ? preview : undefined}
           covered
+          paper={own}
           className={cn("absolute inset-0", className)}
         />
       ))}

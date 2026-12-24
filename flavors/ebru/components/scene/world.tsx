@@ -27,25 +27,25 @@ export function World() {
     world.attach();
     return world.detach;
   }, [world]);
-  // Paper: the poster under the live bath is never pulled while the bath
-  // covers it, so before the page lays out for print the bath's frame is
-  // copied into it, flat, in the same task (paper wants Fig. 1).
+  // Paper: the posters under the live bath are pulled whole before the
+  // page prints (`sheet-canvas.tsx`), the sheet as the book keeps it,
+  // never the bath half made or held at a step. Only once the reader has
+  // worked the bath is its frame what paper wants: then it is copied
+  // into the posters, flat, in the same task, over whatever they hold.
   React.useEffect(() => {
     const toPaper = () => {
+      const { taken, empty } = recipeState();
+      if (!taken || empty || !world.inspect().built) return;
       const posters = document.querySelectorAll<HTMLCanvasElement>(
         "canvas[data-poster]"
       );
-      const bare = [...posters].filter((c) => {
-        const done = c.dataset.pulled;
-        return done !== "gpu" && done !== "script";
-      });
-      if (bare.length === 0 || !world.inspect().built) return;
+      if (posters.length === 0) return;
       world.flat(true);
       const copy = copyFrame(getState());
       world.flat(false);
       redraw(getState());
       if (!copy) return;
-      for (const canvas of bare) {
+      for (const canvas of posters) {
         canvas.width = copy.width;
         canvas.height = copy.height;
         canvas.getContext("2d")?.drawImage(copy, 0, 0);
