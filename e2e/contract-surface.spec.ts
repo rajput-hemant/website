@@ -101,6 +101,11 @@ test.describe("surface: the console", () => {
     await jog.focus();
     await page.keyboard.press("Home");
     await expect(keys.first()).toHaveAttribute("aria-current", "location");
+    // An arrow is a second of tape, not a thousandth of it.
+    for (let press = 0; press < 3; press++) {
+      await page.keyboard.press("ArrowRight");
+    }
+    await expect(jog).toHaveAttribute("aria-valuetext", /^00:03 of /);
   });
 
   test("Play runs the tape: the counter advances and the take is lit", async ({

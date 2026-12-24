@@ -67,7 +67,7 @@ export default function NotFound() {
           className="mx-auto max-w-[34rem] lg:col-span-5"
         />
       </div>
-      <nav aria-label="Channels" className="mt-12">
+      <nav aria-label="Channels, from here" className="mt-12">
         <ul className="flex flex-wrap gap-2">
           {channels.map((item) => (
             <li key={item.href}>
