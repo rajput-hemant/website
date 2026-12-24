@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { createGardenWorld } from "@/flavors/raking/components/scene/garden-world";
+import { setPlan } from "@/flavors/raking/components/scene/plan-turn";
 import { rake } from "@/flavors/raking/components/scene/pointer";
 import { encodeBoard, stoneItem } from "@/flavors/raking/lib/garden/model";
 import {
@@ -171,6 +172,92 @@ describe("the garden world", () => {
     sceneStore.setState({ hovered: stoneItem(3) });
     world.frame(camera, 1000, 500, 1 / 60);
     expect(sceneStore.getState().active).toBe(stoneItem(3));
+    world.detach();
+  });
+
+  it("keeps a pressed stroke, and the next plate of the garden takes it", () => {
+    const world = createGardenWorld();
+    const camera = new PerspectiveCamera();
+    sceneStore.setState({ board: encodeBoard(sources) });
+    world.attach();
+    world.frame(camera, 1000, 500, 1 / 60);
+    rake.lifted = true;
+    rake.pressed = true;
+    rake.u = 0.2;
+    rake.v = 0.96;
+    rake.moved = true;
+    world.frame(camera, 1000, 500, 1 / 60);
+    rake.u = 0.45;
+    rake.moved = true;
+    world.frame(camera, 1000, 500, 1 / 60);
+    rake.pressed = false;
+    const field = world.field();
+    for (let i = 0; i < 60 * 30 && (field?.peak() ?? 0) > 0; i++) {
+      world.frame(camera, 1000, 500, 1 / 20);
+    }
+    // Settled, yet still in the gravel.
+    expect(field?.peak()).toBe(0);
+    expect(field?.kept()).toBe(true);
+    const raked = (f: typeof field) =>
+      f
+        ? f.data.filter((_, k) => k % 4 === 0 && (f.data[k] ?? 0) > 0).length
+        : 0;
+    expect(raked(field)).toBeGreaterThan(0);
+    // The next page's plate of the same garden: the world is put away and
+    // set out again, as a client navigation does.
+    world.detach();
+    world.attach();
+    world.frame(camera, 1000, 500, 1 / 60);
+    const next = world.field();
+    expect(next).not.toBe(field);
+    expect(next?.kept()).toBe(true);
+    expect(raked(next)).toBeGreaterThan(0);
+    world.detach();
+  });
+
+  it("sets the stone plan on its own and walks the eye round to its turn", () => {
+    const world = createGardenWorld();
+    const camera = new PerspectiveCamera();
+    const groups = [
+      {
+        slug: "languages",
+        name: "",
+        status: "",
+        year: null,
+        stack: 4,
+        featured: false,
+      },
+      {
+        slug: "frontend",
+        name: "",
+        status: "",
+        year: null,
+        stack: 20,
+        featured: false,
+      },
+    ];
+    // A frame every 16 ms of the wall clock.
+    let now = 1000;
+    vi.spyOn(performance, "now").mockImplementation(() => (now += 16));
+    setPlan({ turn: 0, picked: 1 });
+    sceneStore.setState({ board: encodeBoard(groups, -1, "plan") });
+    world.attach();
+    world.frame(camera, 600, 600, 1 / 60);
+    expect(camera.fov).toBe(26);
+    expect(meshes(world.root)).toHaveLength(2);
+    expect(camera.position.z).toBeGreaterThan(0);
+    expect(Math.abs(camera.position.x)).toBeLessThan(1e-6);
+    // The picked stone is ringed.
+    expect(sceneStore.getState().active).toBe(stoneItem(1));
+    // Turned a quarter clockwise, the eye goes east, easing there.
+    setPlan({ turn: 90 });
+    world.frame(camera, 600, 600, 1 / 60);
+    const partway = camera.position.x;
+    expect(partway).toBeGreaterThan(0);
+    for (let i = 0; i < 200; i++) world.frame(camera, 600, 600, 1 / 60);
+    expect(camera.position.x).toBeGreaterThan(partway);
+    expect(Math.abs(camera.position.z)).toBeLessThan(1e-3);
+    setPlan({ turn: 0, picked: 0 });
     world.detach();
   });
 });

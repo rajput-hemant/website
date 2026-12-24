@@ -1,12 +1,13 @@
 import type { Voice } from "@/lib/sound";
 
 /**
- * The garden's six sounds, synthesized by the shared engine (no samples):
+ * The garden's seven sounds, synthesized by the shared engine (no samples):
  * gravel underfoot, a pebble on stone, a pair of wooden clappers. Soft and
  * short, the way a quiet garden sounds. Gains stay at or under
  * 0.12.
  */
-export type VoiceName = "tap" | "pluck" | "lamp" | "draught" | "chime" | "hang";
+export type VoiceName =
+  "tap" | "pluck" | "lamp" | "draught" | "chime" | "hang" | "knock";
 
 export const voices: Record<VoiceName, Voice> = {
   /* Links: a pebble set on a stone, a dull little knock. */
@@ -111,6 +112,29 @@ export const voices: Record<VoiceName, Voice> = {
         decay: 0.24,
         delay: 0.12,
         gain: 0.7,
+      },
+    ],
+  },
+  /* The water clock tipping: bamboo struck on its stone, a hollow "kon". */
+  knock: {
+    gain: 0.11,
+    layers: [
+      {
+        kind: "osc",
+        type: "triangle",
+        freq: [720, 560],
+        filter: { type: "lowpass", freq: [2600, 1400] },
+        attack: 0.001,
+        decay: 0.11,
+        gain: 1,
+      },
+      {
+        kind: "noise",
+        freq: [1, 1],
+        filter: { type: "bandpass", freq: [1900, 1500], Q: 2.5 },
+        attack: 0.0005,
+        decay: 0.018,
+        gain: 0.55,
       },
     ],
   },

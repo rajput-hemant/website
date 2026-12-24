@@ -318,6 +318,35 @@ test.describe("Raking Light: behind the screens", () => {
     expect(await painted()).toBeGreaterThan(100);
     // The strokes settle back into the rows and the canvas stops drawing.
     await expect.poll(painted, { timeout: 9_000 }).toBe(0);
+
+    // A stroke drawn with the button held is kept for the visit: it
+    // settles halfway, and then the canvas rests with it still drawn.
+    await page.mouse.move(box.x + 80, y);
+    await page.mouse.down();
+    for (let i = 0; i <= 16; i++) {
+      await page.mouse.move(box.x + 80 + (i * (box.width - 160)) / 16, y, {
+        steps: 2,
+      });
+    }
+    await page.mouse.up();
+    await page.mouse.move(box.x + box.width / 2, box.y - 40);
+    await page.waitForTimeout(5_000);
+    const kept = await painted();
+    expect(kept).toBeGreaterThan(100);
+    const frames = await page.evaluate(
+      () =>
+        new Promise<number>((resolve) => {
+          let n = 0;
+          const raf = window.requestAnimationFrame.bind(window);
+          window.requestAnimationFrame = (cb) => {
+            n++;
+            return raf(cb);
+          };
+          setTimeout(() => resolve(n), 1000);
+        })
+    );
+    expect(frames).toBe(0);
+    expect(await painted()).toBe(kept);
   });
 });
 
@@ -636,6 +665,9 @@ test.describe("Raking Light: the water clock and the stone plan", () => {
         "data-knock",
         "a"
       );
+      // The year's pebble drops into the basin, and the basin ripples.
+      await expect(page.locator(".rl-clock-pebble[data-fresh]")).toHaveCount(1);
+      await expect(page.locator(".rl-clock-ripple")).toHaveCount(1);
       await expect(read).toContainText("running then:");
     } else {
       await slider.scrollIntoViewIfNeeded();
@@ -643,7 +675,8 @@ test.describe("Raking Light: the water clock and the stone plan", () => {
       if (box) await page.touchscreen.tap(box.x + 4, box.y + box.height / 2);
       await expect(slider).toHaveAttribute("aria-valuenow", "0");
     }
-    await page.waitForTimeout(1300);
+    // The tip's choreography is 2 s of CSS, and the ripple 2.6 s.
+    await page.waitForTimeout(2800);
     expect(await restFrames(page)).toBe(0);
     await page.emulateMedia({ media: "print" });
     await expect(page.locator(".rl-clock")).toBeHidden();
@@ -691,7 +724,8 @@ test.describe("Raking Light: the water clock and the stone plan", () => {
       await expect(stones.last()).toBeFocused();
       await expect(stones.last()).toHaveAttribute("aria-pressed", "true");
     }
-    await page.waitForTimeout(900);
+    // Live, the eye eases round to the last turn in about a second.
+    await page.waitForTimeout(1800);
     expect(await restFrames(page)).toBe(0);
     await page.emulateMedia({ media: "print" });
     await expect(page.locator(".rl-plan")).toBeHidden();

@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { capital, spell } from "@/flavors/raking/lib/collection";
+import { voices } from "@/flavors/raking/lib/sound/voices";
 import { cn, cssVars } from "@/flavors/raking/lib/utils";
 import {
   clockAt,
@@ -12,8 +13,23 @@ import {
   type ClockRole,
 } from "@/flavors/raking/lib/water-clock";
 
+import { isSoundOn, playVoice } from "@/lib/sound";
+import { useMotionOn } from "@/components/semantic/use-root-data";
+
 const times = (n: number) =>
   n === 1 ? "once" : n === 2 ? "twice" : `${spell(n)} times`;
+
+/**
+ * When, in a tip, the bamboo strikes its stone: 64% of the tip's 2 s (the
+ * `rl-clock-tip` keyframes), so the knock is heard as it is seen.
+ */
+const STRIKE_S = 1.28;
+
+/** Where the basin holds pebble `k` of the years. */
+const pebbleAt = (k: number) => ({
+  x: 262 + ((k * 23) % 110),
+  y: 194 + (k % 2) * 4,
+});
 
 /**
  * The years kept by a bamboo water clock (shishi-odoshi): a month of
@@ -23,8 +39,14 @@ const times = (n: number) =>
  * arrow keys, Page Up and Down for a year, Home and End) and the bamboo
  * fills and leans, the pebbles count the whole years, and the line under
  * it names the roles running that month. It starts at today, so the
- * still clock (no script, motion off) shows the whole record. A tip is a
- * CSS animation that ends; nothing runs at rest.
+ * still clock (no script, motion off) shows the whole record.
+ *
+ * A year is an event: the bamboo fills to the brim, tips and pours, swings
+ * back and strikes its stone (heard, with sound on, as the garden's knock),
+ * and the year's pebble drops into the basin with a ripple. Each month's
+ * water runs from the spout for a moment and the level eases up slowly.
+ * Every part is a CSS animation that ends; nothing runs at rest, and with
+ * motion off the clock simply shows the month.
  */
 export function WaterClock({
   roles,
@@ -43,6 +65,9 @@ export function WaterClock({
   const [m, setM] = React.useState(total);
   /** Bumped on each tip, so the knock plays again. */
   const [knock, setKnock] = React.useState(0);
+  /** Whether the last tip went forward, a year added (its pebble drops). */
+  const [added, setAdded] = React.useState(false);
+  const motion = useMotionOn();
   const { years, fill } = clockAt(m);
   const month = first + m;
   const running = runningAt(roles, month);
@@ -65,7 +90,12 @@ export function WaterClock({
 
   const go = (next: number) => {
     const v = Math.max(0, Math.min(total, next));
-    if (tips(m, v)) setKnock((k) => k + 1);
+    if (tips(m, v)) {
+      setKnock((k) => k + 1);
+      setAdded(v > m);
+      if (isSoundOn())
+        playVoice(voices.knock, { delay: motion ? STRIKE_S : 0 });
+    }
     setM(v);
   };
 
@@ -88,10 +118,14 @@ export function WaterClock({
         {/* The spout (kakei) the water comes from. */}
         <path d="M18 54 H118" className="rl-clock-kakei" />
         <path d="M118 54 q8 0 10 10" className="rl-clock-kakei-lip" />
-        {fill > 0 ? <path d="M127 64 V98" className="rl-clock-stream" /> : null}
+        {/* A month's water: it runs for a moment each time the month moves. */}
+        {fill > 0 ? (
+          <path key={m} d="M127 64 V98" className="rl-clock-stream" />
+        ) : null}
         {/* The post and its pivot. */}
         <path d="M210 112 V196" className="rl-clock-post" />
-        <g className="rl-clock-tube">
+        {/* Remounted on each tip, so its one-shot tip plays again. */}
+        <g key={`tube-${knock}`} className="rl-clock-tube">
           <rect
             x="96"
             y="100"
@@ -112,22 +146,47 @@ export function WaterClock({
           <path d="M168 100 V122 M246 100 V122" className="rl-clock-node" />
           <circle cx="210" cy="111" r="4" className="rl-clock-pin" />
         </g>
+        {/* What it pours, from the open end at the bottom of its tip. */}
+        <path
+          key={`spill-${knock}`}
+          d="M113 166 q-3 12 -2 28"
+          className="rl-clock-spill"
+        />
         {/* The stone it knocks on, and the basin with a pebble per year. */}
         <path
+          key={`knock-${knock}`}
           d="M300 168 q16 -14 34 -4 q10 8 -2 18 h-30 z"
           className="rl-clock-knock"
         />
         <ellipse cx="320" cy="196" rx="86" ry="14" className="rl-clock-basin" />
-        {Array.from({ length: Math.min(years, 12) }, (_, k) => (
-          <ellipse
-            key={k}
-            cx={262 + ((k * 23) % 110)}
-            cy={194 + (k % 2) * 4}
-            rx="7"
-            ry="4"
-            className="rl-clock-pebble"
-          />
-        ))}
+        {knock > 0 ? (
+          <g
+            key={`ripple-${knock}`}
+            className="rl-clock-ripple"
+            style={cssVars({
+              "--px": `${(years > 0 && years <= 12 ? pebbleAt(years - 1).x : 320).toFixed(0)}px`,
+              "--py": `${(years > 0 && years <= 12 ? pebbleAt(years - 1).y : 196).toFixed(0)}px`,
+            })}
+          >
+            <ellipse cx="0" cy="0" rx="22" ry="5" />
+            <ellipse cx="0" cy="0" rx="22" ry="5" />
+          </g>
+        ) : null}
+        {Array.from({ length: Math.min(years, 12) }, (_, k) => {
+          const at = pebbleAt(k);
+          const fresh = added && knock > 0 && k === years - 1;
+          return (
+            <ellipse
+              key={fresh ? `${k}-${knock}` : k}
+              cx={at.x}
+              cy={at.y}
+              rx="7"
+              ry="4"
+              className="rl-clock-pebble"
+              data-fresh={fresh ? "" : undefined}
+            />
+          );
+        })}
         <path d="M0 196 H420" className="rl-clock-ground" />
       </svg>
       <figcaption className="rl-clock-cap">

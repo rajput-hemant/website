@@ -12,11 +12,16 @@ import { tokenColor, watchTheme } from "@/lib/scene/colors";
 
 /** How long a stroke stays in the gravel before it settles away, ms. */
 const SETTLE_MS = 4000;
+/**
+ * A stroke made with a held button or a finger settles only this far: it
+ * stays drawn in the gravel for the rest of the visit, fainter than fresh.
+ */
+const KEEP_LIFE = 0.5;
 /** Furrows either side of the stroke, in units of the local row pitch. */
 const TINES = [-1.5, -0.5, 0.5, 1.5];
 /** The lit crests between and beside the furrows. */
 const CRESTS = [-2, -1, 0, 1, 2];
-const MAX_POINTS = 320;
+const MAX_POINTS = 1600;
 /** A gap this long between two points breaks the stroke, ms. */
 const BREAK_MS = 140;
 /** Side of the grain tile, px. */
@@ -144,7 +149,9 @@ function fitOf(slot: HTMLElement, width: number, height: number): Fit | null {
  * furrows, each lit on the wall that faces the hour's sun and shaded on
  * the wall turned from it, with lit crests between them, grained like
  * gravel, spaced by the plate's depth so they lie on the ground, held off
- * the stones, and settling back into the rows in four seconds. A stroke
+ * the stones, and settling back into the rows in four seconds; a stroke
+ * made with a held button or a finger settles only halfway and stays for
+ * the visit (the canvas keeps it, so it costs nothing at rest). A stroke
  * pulled back on itself starts afresh at the turn and smooths what it
  * crosses, so a reversal re-rakes cleanly. A 2D canvas whose frame
  * loop runs only while a stroke is fresh, so a still page draws nothing.
@@ -301,20 +308,30 @@ export function PosterRake() {
       }
     };
 
+    /** Whether any point of a run was raked with a press: it is kept. */
+    const deepRun = (from: number, to: number) => {
+      for (let i = from; i <= to; i++) if (points[i]?.deep) return true;
+      return false;
+    };
+
     const draw = (now: number) => {
       frame = 0;
       ctx.clearRect(0, 0, width, height);
-      // A stroke settles as one, from its last touch.
-      let cut = 0;
+      // A stroke settles as one, from its last touch; a passing one goes,
+      // a pressed one stays.
+      let start = 0;
       for (let i = 0; i < points.length; i++) {
         const p = points[i];
         const next = points[i + 1];
         if (!p) break;
         if (next && next.t - p.t <= BREAK_MS) continue;
-        if (now - p.t > SETTLE_MS) cut = i + 1;
-        else break;
+        if (now - p.t > SETTLE_MS && !deepRun(start, i)) {
+          points.splice(start, i - start + 1);
+          i = start - 1;
+          continue;
+        }
+        start = i + 1;
       }
-      if (cut) points.splice(0, cut);
       // A lone point is a stroke just begun: kept for the next move.
       if (points.length < 2) return;
       ctx.lineCap = "round";
@@ -324,6 +341,7 @@ export function PosterRake() {
       let maxX = 0;
       let maxY = 0;
       let from = 0;
+      let settling = false;
       for (let i = 0; i < points.length; i++) {
         const p = points[i];
         const next = points[i + 1];
@@ -333,7 +351,10 @@ export function PosterRake() {
         maxX = Math.max(maxX, p.x);
         maxY = Math.max(maxY, p.y);
         if (next && next.t - p.t <= BREAK_MS) continue;
-        const life = 1 - (now - p.t) / SETTLE_MS;
+        const fresh = 1 - (now - p.t) / SETTLE_MS;
+        const floor = deepRun(from, i) ? KEEP_LIFE : 0;
+        if (fresh > floor) settling = true;
+        const life = Math.max(floor, fresh);
         if (i > from && life > 0) drawRun(from, i, life);
         from = i + 1;
       }
@@ -358,7 +379,9 @@ export function PosterRake() {
         for (const stone of fit.stones) ctx.fill(stone);
       }
       ctx.globalCompositeOperation = "source-over";
-      frame = requestAnimationFrame(draw);
+      // Once every stroke has settled the canvas holds what is kept, and
+      // the loop stops.
+      if (settling) frame = requestAnimationFrame(draw);
     };
     const wake = () => {
       if (!frame) frame = requestAnimationFrame(draw);

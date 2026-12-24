@@ -16,26 +16,41 @@ const importScene = () => import("./scene-root");
  * scene cannot run (no WebGL, or the monitor stepped a slow device down to
  * the poster), the drawing itself takes the rake, so raking never ends.
  */
-export function SceneLoader({ route }: { route: string }) {
+export function SceneLoader({
+  route,
+  stillRake = true,
+  className,
+}: {
+  route: string;
+  /** Whether the drawn plate takes the rake where the scene cannot run. */
+  stillRake?: boolean;
+  className?: string;
+}) {
   const motion = useMotionOn();
   const still = useSceneStore((s) => s.tier === 0);
   if (!motion) return null;
   return (
     <>
-      <LiveScene route={route} />
-      {still ? <PosterRake /> : null}
+      <LiveScene route={route} className={className} />
+      {still && stillRake ? <PosterRake /> : null}
     </>
   );
 }
 
-function LiveScene({ route }: { route: string }) {
+function LiveScene({
+  route,
+  className,
+}: {
+  route: string;
+  className?: string | undefined;
+}) {
   const { rootRef, hostRef, live } = useSceneMount(route, importScene);
   return (
     <div
       ref={rootRef}
       data-scene-root
       data-scene-live={live ? "" : undefined}
-      className="absolute inset-0"
+      className={className ?? "absolute inset-0"}
     >
       <div ref={hostRef} aria-hidden className="absolute inset-0" />
     </div>

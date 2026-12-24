@@ -33,7 +33,15 @@ import {
   stoneItem,
 } from "@/flavors/raking/lib/garden/model";
 import {
+  PLAN_SIZE,
+  planEye,
+  planFrame,
+  planReach,
+  planStones,
+} from "@/flavors/raking/lib/garden/plan";
+import {
   createRakeField,
+  KEEP,
   REST,
   SETTLE_SECONDS,
 } from "@/flavors/raking/lib/garden/rake";
@@ -419,5 +427,104 @@ describe("the rake", () => {
     expect(field.peak()).toBeLessThan(REST);
     expect(field.data.every((v) => v === 0)).toBe(true);
     expect(field.settle(1 / 60)).toBe(false);
+  });
+
+  it("keeps a pressed stroke for the visit, settled to its floor", () => {
+    const field = createRakeField(rect, 32, 32);
+    field.stroke(-1, 0, 1, 0, 1, true);
+    expect(field.kept()).toBe(true);
+    let frames = 0;
+    while (field.settle(1 / 60) && frames < 60 * 60) frames++;
+    expect(frames).toBeLessThan(60 * 60);
+    // At rest: no frames asked for, yet the tines are still in the gravel.
+    expect(field.settle(1 / 60)).toBe(false);
+    const k = (16 * 32 + 16) * 4;
+    expect(field.data[k]).toBeGreaterThan(KEEP * 0.5);
+    expect(field.data[k]).toBeLessThanOrEqual(KEEP + 1e-6);
+    expect(field.data[k + 1]).toBeCloseTo(1, 5);
+  });
+
+  it("carries the kept raking to another plate of the same garden", () => {
+    const from = createRakeField(rect, 64, 64);
+    from.stroke(-1, 0, 1, 0, 1, true);
+    while (from.settle(1 / 30));
+    // A smaller, offset map over the same ground.
+    const to = createRakeField({ x0: -1, z0: -1, x1: 3, z1: 1 }, 48, 24);
+    to.carry(from);
+    expect(to.kept()).toBe(true);
+    // (0, 0) lies at texel (12, 12) of the new map.
+    const k = (12 * 48 + 12) * 4;
+    expect(to.data[k]).toBeGreaterThan(0.2);
+    expect(to.floor[12 * 48 + 12]).toBeGreaterThan(0.2);
+    // Beyond the old map nothing is carried.
+    expect(to.data[(12 * 48 + 47) * 4]).toBe(0);
+  });
+});
+
+describe("the stone plan in the garden", () => {
+  const groups: StoneSource[] = [
+    {
+      slug: "languages",
+      name: "",
+      status: "",
+      year: null,
+      stack: 4,
+      featured: false,
+    },
+    {
+      slug: "frontend",
+      name: "",
+      status: "",
+      year: null,
+      stack: 20,
+      featured: false,
+    },
+    {
+      slug: "backend",
+      name: "",
+      status: "",
+      year: null,
+      stack: 3,
+      featured: false,
+    },
+  ];
+
+  it("sets each group in its drawn seat, the largest standing", () => {
+    const stones = planStones(groups);
+    expect(stones).toHaveLength(3);
+    const [a, b] = stones;
+    // Seat (20, 30) on the sheet, its centre at the origin.
+    expect(a?.x).toBeCloseTo(-0.3 * PLAN_SIZE, 5);
+    expect(a?.z).toBeCloseTo(-0.2 * PLAN_SIZE, 5);
+    expect(b?.form).toBe("standing");
+    expect(b?.featured).toBe(true);
+    expect((b?.rx ?? 0) > (a?.rx ?? 0)).toBe(true);
+  });
+
+  it("reads back from its board and fits the whole sheet in view", () => {
+    const board = decodeBoard(encodeBoard(groups, -1, "plan"));
+    expect(board.view).toBe("plan");
+    const model = gardenModel(board.sources, "wide", board.view);
+    expect(model.stones.map((s) => s.slug)).toEqual(groups.map((g) => g.slug));
+    for (const turn of [0, 45, 135, 270]) {
+      const frame = planFrame(turn);
+      expect(frame.aspect).toBe(1);
+      for (const stone of model.stones) {
+        const at = project(frame, [stone.x, stone.height, stone.z]);
+        expect(at.x).toBeGreaterThan(0.05);
+        expect(at.x).toBeLessThan(0.95);
+        expect(at.y).toBeGreaterThan(0.05);
+        expect(at.y).toBeLessThan(0.95);
+      }
+    }
+  });
+
+  it("walks the eye east as the plan turns clockwise", () => {
+    const eye = planEye(90, planReach(), [0, 0, 0]);
+    expect(eye[0]).toBeGreaterThan(0);
+    expect(Math.abs(eye[2])).toBeLessThan(1e-9);
+    const front = planEye(0, planReach(), [0, 0, 0]);
+    expect(front[2]).toBeGreaterThan(0);
+    expect(front[1]).toBeGreaterThan(0);
   });
 });

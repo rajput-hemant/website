@@ -11,11 +11,12 @@ const el = (html: string) => {
 };
 
 describe("raking voices", () => {
-  it("has six quiet voices and no stamp or pencil", () => {
+  it("has seven quiet voices and no stamp or pencil", () => {
     expect(Object.keys(voices).sort()).toEqual([
       "chime",
       "draught",
       "hang",
+      "knock",
       "lamp",
       "pluck",
       "tap",

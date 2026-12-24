@@ -18,6 +18,12 @@ import {
   stoneItem,
 } from "@/flavors/raking/lib/garden/model";
 import {
+  PLAN_SIZE,
+  planEye,
+  planFrame,
+  planReach,
+} from "@/flavors/raking/lib/garden/plan";
+import {
   createRakeField,
   RAKE_HALF,
   type RakeField,
@@ -51,10 +57,23 @@ import { kick, motionOn, settle } from "@/lib/scene/clock";
 import { tokenColor, watchTheme } from "@/lib/scene/colors";
 import { sceneStore } from "@/lib/scene/store";
 
+import { onPlan, plan } from "./plan-turn";
 import { rake, setRaking } from "./pointer";
 
 /** How long after its last change a stroke still holds the sampler, ms. */
 const STROKE_HOLD_MS = 400;
+/** Seconds for the plan's eye to close most of the way to a new turn. */
+const PLAN_EASE = 0.14;
+/** Degrees from its turn at which the plan's eye comes to rest. */
+const PLAN_REST = 0.05;
+
+/**
+ * The visitor's raking, kept between plates for the visit: the map each
+ * garden's last plate left behind, by garden (the same stones in the same
+ * plate shape lie in the same places in every view, so the next plate of
+ * that garden takes it over; the stone plan is a garden of its own).
+ */
+const keptRake = new Map<string, RakeField>();
 
 /** Crest height of the raked rows, metres. */
 const AMPLITUDE = 0.011;
@@ -287,7 +306,12 @@ type Built = {
   /** The board and plate shape it was built for. */
   board: string;
   shape: Shape;
+  /** Which garden the rake map belongs to: its stones and plate shape. */
+  garden: string;
   frame: Frame;
+  /** The stone plan: the turn `frame` was made for, and the eye's reach. */
+  planTurn: number;
+  planReach: number;
   stones: Placed[];
   gravel: Mesh<PlaneGeometry, ShaderMaterial>;
   rocks: Mesh<BufferGeometry, ShaderMaterial> | null;
@@ -407,6 +431,12 @@ export function createGardenWorld() {
   let offStore = () => {};
   let offTheme = () => {};
   let offHour = () => {};
+  let offPlan = () => {};
+  /** The turn the plan's eye is at, degrees. */
+  let shownTurn = 0;
+  /** performance.now() of the last frame of a turn, 0 at rest. */
+  let planAt = 0;
+  const eye: [number, number, number] = [0, 0, 0];
   let lastU = 0;
   let lastV = 0;
   let hasLast = false;
@@ -443,6 +473,8 @@ export function createGardenWorld() {
 
   function free() {
     if (!built) return;
+    // The raking stays for the visit: the next plate of this garden takes it.
+    if (built.field.kept()) keptRake.set(built.garden, built.field);
     root.remove(built.gravel);
     built.gravel.geometry.dispose();
     if (built.rocks) {
@@ -464,9 +496,15 @@ export function createGardenWorld() {
     );
     if (pattern === "waves") uniforms.uWave.value.set(WAVE_AMP, WAVE_LENGTH);
     else uniforms.uWave.value.set(0, 1);
+    const isPlan = board.view === "plan";
     const area = visibleGround(frame);
     let plane: PlaneGeometry;
-    if (board.view === "garden") {
+    if (isPlan) {
+      // The plan turns under the eye: a square round it, out past the haze.
+      const half = frame.fogFar * 1.1;
+      plane = new PlaneGeometry(half * 2, half * 2, 200, 200);
+      plane.rotateX(-Math.PI / 2);
+    } else if (board.view === "garden") {
       plane = new PlaneGeometry(
         area.wide * 2,
         area.z1 + 1 - area.far,
@@ -494,19 +532,32 @@ export function createGardenWorld() {
       root.add(rocks);
     }
 
-    // The rake map covers the near ground, where a stroke reads.
-    const rect = {
-      x0: area.x0,
-      x1: area.x1,
-      z0: Math.max(area.z0, area.z1 - 9),
-      z1: area.z1,
-    };
+    // The rake map covers the near ground, where a stroke reads; on the
+    // plan, the whole sheet, whichever way it is turned.
+    const sheet = PLAN_SIZE * 0.75;
+    const rect = isPlan
+      ? { x0: -sheet, x1: sheet, z0: -sheet, z1: sheet }
+      : {
+          x0: area.x0,
+          x1: area.x1,
+          z0: Math.max(area.z0, area.z1 - 9),
+          z1: area.z1,
+        };
     const field = createRakeField(
       rect,
-      192,
-      144,
+      isPlan ? 160 : 192,
+      isPlan ? 160 : 144,
       (x, z) => fieldDistance(stones, x, z) < 0
     );
+    const garden = `${isPlan ? "plan" : shape}|${stones.map((s) => s.slug).join("|")}`;
+    const kept = keptRake.get(garden);
+    if (kept) {
+      field.carry(kept);
+      keptRake.delete(garden);
+      // Fresh again on this plate: the clock runs until it settles.
+      dirty = true;
+      kick();
+    }
     const texture = new DataTexture(
       field.data,
       field.width,
@@ -541,10 +592,14 @@ export function createGardenWorld() {
       }
     }
     uniforms.uFog.value.set(frame.fogNear, frame.fogFar);
+    if (isPlan) shownTurn = plan.turn;
     built = {
       board: boardKey,
       shape,
-      frame,
+      garden,
+      frame: isPlan ? planFrame(shownTurn) : frame,
+      planTurn: shownTurn,
+      planReach: planReach(),
       stones,
       gravel,
       rocks,
@@ -577,6 +632,7 @@ export function createGardenWorld() {
       relight();
       kick();
     });
+    offPlan = onPlan(kick);
     readStore();
     colors();
   }
@@ -587,9 +643,11 @@ export function createGardenWorld() {
     offStore();
     offTheme();
     offHour();
+    offPlan();
     offStore = () => {};
     offTheme = () => {};
     offHour = () => {};
+    offPlan = () => {};
     free();
     // Programs too: three compiles them again if this world is attached again.
     gravelMaterial.dispose();
@@ -605,14 +663,20 @@ export function createGardenWorld() {
 
   /** The stone the page or the pointer asks for: a hovered key row wins. */
   function wanted(): number {
+    if (board.view === "plan") return plan.picked;
     if (hoveredStone >= 0) return hoveredStone;
     return board.focus;
   }
 
-  function rakeTo(b: Built): boolean {
+  function rakeTo(b: Built, turning: boolean): boolean {
     if (!rake.moved) return false;
     rake.moved = false;
     if (!motionOn()) return false;
+    // On the plan a press turns it: only a passing mouse rakes, at rest.
+    if (board.view === "plan" && (rake.pressed || turning)) {
+      hasLast = false;
+      return false;
+    }
     const hit = groundAt(b.frame, rake.u, rake.v, ground);
     if (!hit) {
       hasLast = false;
@@ -627,12 +691,15 @@ export function createGardenWorld() {
       rake.lifted = false;
       return false;
     }
+    // A held button or a finger rakes for the visit; a passing mouse
+    // only stirs the gravel, and it settles back.
     const changed = b.field.stroke(
       prevGround[0],
       prevGround[1],
       hit[0],
       hit[1],
-      rake.pressed ? BITE_PRESS : BITE_HOVER
+      rake.pressed ? BITE_PRESS : BITE_HOVER,
+      rake.pressed
     );
     prevGround[0] = hit[0];
     prevGround[1] = hit[1];
@@ -655,9 +722,34 @@ export function createGardenWorld() {
     const b = built;
     if (!b) return;
 
+    // The plan's eye eases round to its turn by the wall clock, and the
+    // frame the rake reads is made again once it rests there.
+    let turning = false;
+    if (board.view === "plan") {
+      const gap = plan.turn - shownTurn;
+      const at = performance.now();
+      if (Math.abs(gap) > PLAN_REST) {
+        // By the wall clock, so a slow device turns in the same time; the
+        // first step after a rest is one ordinary frame.
+        const step = planAt ? Math.min((at - planAt) / 1000, 0.1) : 1 / 60;
+        planAt = at;
+        shownTurn += gap * (1 - Math.exp(-step / PLAN_EASE));
+        turning = true;
+      } else {
+        shownTurn = plan.turn;
+        planAt = 0;
+      }
+      if (!turning && b.planTurn !== shownTurn) {
+        b.frame = planFrame(shownTurn);
+        b.planTurn = shownTurn;
+      }
+    }
     const f = b.frame;
     if (camera.fov !== f.fov) camera.fov = f.fov;
-    camera.position.set(f.eye[0], f.eye[1], f.eye[2]);
+    if (board.view === "plan") {
+      planEye(shownTurn, b.planReach, eye);
+      camera.position.set(eye[0], eye[1], eye[2]);
+    } else camera.position.set(f.eye[0], f.eye[1], f.eye[2]);
     camera.lookAt(f.target[0], f.target[1], f.target[2]);
     camera.updateProjectionMatrix();
 
@@ -669,7 +761,7 @@ export function createGardenWorld() {
     }
 
     const now = performance.now();
-    const raked = rakeTo(b);
+    const raked = rakeTo(b, turning);
     if (raked) rakedAt = now;
     // The gravel settles by the wall clock, not by frames: on a device
     // that draws slowly a stroke still clears in seconds, so its frames
@@ -688,7 +780,7 @@ export function createGardenWorld() {
     setRaking(rake.pressed || now - rakedAt < STROKE_HOLD_MS);
 
     if (!fresh) lastFrameAt = 0;
-    settle(fresh);
+    settle(fresh || turning || dirty);
   }
 
   return {

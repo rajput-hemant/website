@@ -7,13 +7,15 @@ import type { Placed } from "./layout";
  * garden (home and the projects index). `stone`: kneeling by the one
  * stone a project page is about, its neighbours behind it in the haze.
  * `above`: from the upper window, looking down on the raking (About).
+ * `plan`: the resume's stone plan, one stone per skill group, seen from
+ * above at a slant and turned by the visitor.
  */
-export type View = "garden" | "stone" | "above";
+export type View = "garden" | "stone" | "above" | "plan";
 
-export const VIEWS: readonly View[] = ["garden", "stone", "above"];
+export const VIEWS: readonly View[] = ["garden", "stone", "above", "plan"];
 
 export const isView = (v: unknown): v is View =>
-  v === "garden" || v === "stone" || v === "above";
+  v === "garden" || v === "stone" || v === "above" || v === "plan";
 
 /** The ways a bed is raked beyond its rings. */
 export type Pattern = "rows" | "waves" | "chequer" | "diagonal";

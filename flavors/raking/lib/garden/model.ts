@@ -1,5 +1,6 @@
 import { frameFor, FRAMES, type Frame, type Shape } from "./frame";
 import { placeStones, type Placed } from "./layout";
+import { planFrame, planStones } from "./plan";
 import { gardenStones, plausibleYear, type StoneSource } from "./stones";
 import {
   aboveFrame,
@@ -24,6 +25,7 @@ export const VIEW_PATTERN: Record<View, Pattern> = {
   garden: "rows",
   stone: "rows",
   above: "waves",
+  plan: "rows",
 };
 
 /**
@@ -37,6 +39,12 @@ export function gardenModel(
   view: View = "garden",
   focus = -1
 ): GardenModel {
+  if (view === "plan")
+    return {
+      frame: planFrame(0),
+      stones: planStones(sources),
+      pattern: "rows",
+    };
   const base = FRAMES[shape];
   const stones = placeStones(gardenStones(sources), base);
   const focused = stones[focus];

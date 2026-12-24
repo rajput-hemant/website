@@ -3250,9 +3250,11 @@
 
 /*
  * Experience: the bamboo water clock under the raked bed. The bamboo
- * leans by a custom property and eases there; a tip (a year filled) is a
- * one-shot animation, in two copies so it can play again. Nothing runs
- * once it has settled.
+ * leans by a custom property and eases there, slowly, as water does; a
+ * tip (a year filled) is one 2 s choreography of one-shot animations on
+ * parts remounted for each tip: fill to the brim, pour, strike the stone
+ * at 64% (the knock is timed to it), drop the year's pebble and ripple
+ * the basin. Nothing runs once it has settled.
  */
 @layer components {
   .rl-clock {
@@ -3294,6 +3296,17 @@
     stroke-width: 2;
     stroke-dasharray: 4 5;
     opacity: 0.8;
+    /* Remounted each month: the water runs down for a moment, then rests. */
+    animation: rl-clock-run 450ms linear 3;
+  }
+
+  @keyframes rl-clock-run {
+    from {
+      stroke-dashoffset: 9;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
   }
 
   /* By moonlight the post, the stone and the thumb lift off the dark card. */
@@ -3306,32 +3319,178 @@
     transform-box: view-box;
     transform-origin: 210px 111px;
     rotate: var(--tilt);
-    transition: rotate 700ms var(--ease-out);
+    transition: rotate 1000ms var(--ease-out);
   }
 
-  [data-knock="a"] .rl-clock-tube {
-    animation: rl-clock-tip-a 1100ms var(--ease-out);
+  /*
+   * The tip: up to level as the last water brims it, over and down to
+   * pour, back hard onto the stone (64%), a rebound, and home to the new
+   * month's lean.
+   */
+  [data-knock] .rl-clock-tube {
+    animation: rl-clock-tip 2000ms linear;
   }
 
-  [data-knock="b"] .rl-clock-tube {
-    animation: rl-clock-tip-b 1100ms var(--ease-out);
-  }
-
-  @keyframes rl-clock-tip-a {
-    35% {
+  @keyframes rl-clock-tip {
+    0% {
+      rotate: 6deg;
+      animation-timing-function: ease-in-out;
+    }
+    20% {
+      rotate: 0deg;
+      animation-timing-function: ease-in;
+    }
+    40% {
+      rotate: -32deg;
+      animation-timing-function: ease-in-out;
+    }
+    50% {
       rotate: -30deg;
+      animation-timing-function: ease-in;
     }
-    70% {
-      rotate: 26deg;
+    64% {
+      rotate: 25deg;
+      animation-timing-function: ease-out;
+    }
+    72% {
+      rotate: 18deg;
+      animation-timing-function: ease-in-out;
+    }
+    82% {
+      rotate: 23deg;
+      animation-timing-function: ease-in-out;
     }
   }
 
-  @keyframes rl-clock-tip-b {
-    35% {
-      rotate: -30deg;
+  /* The water in the bamboo brims, then empties as it pours. */
+  [data-knock] .rl-clock-water {
+    animation: rl-clock-pour 2000ms linear;
+  }
+
+  @keyframes rl-clock-pour {
+    0%,
+    30% {
+      scale: 1 1;
     }
-    70% {
-      rotate: 26deg;
+    48% {
+      scale: 0 1;
+    }
+  }
+
+  .rl-clock-spill {
+    fill: none;
+    stroke: light-dark(#7fa6b5, #6e95a6);
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-dasharray: 6 4;
+    opacity: 0;
+  }
+
+  [data-knock] .rl-clock-spill {
+    animation: rl-clock-spill 2000ms linear;
+  }
+
+  @keyframes rl-clock-spill {
+    0%,
+    34% {
+      opacity: 0;
+      stroke-dashoffset: 20;
+    }
+    40% {
+      opacity: 0.9;
+    }
+    52% {
+      opacity: 0.7;
+      stroke-dashoffset: 0;
+    }
+    60%,
+    100% {
+      opacity: 0;
+      stroke-dashoffset: -10;
+    }
+  }
+
+  /* The stone takes the strike. */
+  [data-knock] .rl-clock-knock {
+    animation: rl-clock-struck 2000ms linear;
+  }
+
+  @keyframes rl-clock-struck {
+    0%,
+    63% {
+      translate: 0 0;
+    }
+    65% {
+      translate: 0 1.5px;
+    }
+    70%,
+    100% {
+      translate: 0 0;
+    }
+  }
+
+  /* The year's pebble drops into the basin just after the strike. */
+  .rl-clock-pebble[data-fresh] {
+    animation: rl-clock-drop 2000ms linear both;
+  }
+
+  @keyframes rl-clock-drop {
+    0%,
+    64% {
+      opacity: 0;
+      translate: 0 -46px;
+      animation-timing-function: ease-in;
+    }
+    65% {
+      opacity: 1;
+    }
+    72% {
+      translate: 0 0;
+      animation-timing-function: ease-out;
+    }
+    76% {
+      translate: 0 -3px;
+      animation-timing-function: ease-in;
+    }
+    80%,
+    100% {
+      opacity: 1;
+      translate: 0 0;
+    }
+  }
+
+  /* Two rings spread over the basin from where it lands, and are gone. */
+  .rl-clock-ripple {
+    transform-box: view-box;
+    translate: var(--px) var(--py);
+  }
+
+  .rl-clock-ripple ellipse {
+    fill: none;
+    stroke: light-dark(#5a8494, #9fc0cc);
+    stroke-width: 1.6;
+    opacity: 0;
+    transform-box: fill-box;
+    transform-origin: 50% 50%;
+    animation: rl-clock-ripple 2600ms ease-out both;
+  }
+
+  .rl-clock-ripple ellipse + ellipse {
+    animation-delay: 220ms;
+  }
+
+  @keyframes rl-clock-ripple {
+    0%,
+    54% {
+      opacity: 0;
+      scale: 0.15;
+    }
+    58% {
+      opacity: 0.8;
+    }
+    100% {
+      opacity: 0;
+      scale: 2.2;
     }
   }
 
@@ -3346,7 +3505,7 @@
     transform-box: fill-box;
     transform-origin: 100% 50%;
     scale: var(--w) 1;
-    transition: scale 500ms var(--ease-out);
+    transition: scale 900ms var(--ease-out);
   }
 
   .rl-clock-node {
@@ -3441,15 +3600,30 @@
   }
 }
 
-[data-motion="off"] .rl-clock-tube,
-[data-motion="off"] .rl-clock-water {
+[data-motion="off"]
+  :is(
+    .rl-clock-tube,
+    .rl-clock-water,
+    .rl-clock-stream,
+    .rl-clock-spill,
+    .rl-clock-knock,
+    .rl-clock-pebble,
+    .rl-clock-ripple ellipse
+  ) {
   transition: none;
   animation: none !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .rl-clock-tube,
-  .rl-clock-water {
+  :is(
+    .rl-clock-tube,
+    .rl-clock-water,
+    .rl-clock-stream,
+    .rl-clock-spill,
+    .rl-clock-knock,
+    .rl-clock-pebble,
+    .rl-clock-ripple ellipse
+  ) {
     transition: none;
     animation: none !important;
   }
@@ -3480,8 +3654,7 @@
   }
 
   .rl-plan-stage {
-    display: grid;
-    place-items: center;
+    position: relative;
     aspect-ratio: 1;
     max-width: 40rem;
     width: 100%;
@@ -3496,6 +3669,36 @@
     cursor: grabbing;
   }
 
+  /* The drawn plan: the scene's poster, and its still. */
+  .rl-plan-poster {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+  }
+
+  /*
+   * The live plan: the garden itself, seen through a round opening that
+   * fades into the page, so the turning gravel has no hard edge.
+   */
+  .rl-plan-live {
+    position: absolute;
+    inset: 0;
+    mask-image: radial-gradient(closest-side, #000 74%, transparent 100%);
+  }
+
+  /* The names' layer keeps the drawn sheet's box, and turns as it does. */
+  .rl-plan-layer {
+    position: absolute;
+    top: 14.75%;
+    left: 14.75%;
+    z-index: 2;
+    width: 70.5%;
+    aspect-ratio: 1;
+    rotate: var(--spin);
+    transition: rotate 600ms var(--ease-out);
+  }
+
   .rl-plan-sheet {
     position: relative;
     width: 70.5%;
@@ -3507,8 +3710,22 @@
   }
 
   .rl-plan-stage[data-turning] .rl-plan-sheet,
+  .rl-plan-stage[data-turning] .rl-plan-layer,
   .rl-plan-stage[data-turning] .rl-plan-name {
     transition: none;
+  }
+
+  /*
+   * Live, the names sit over the stones as the eye sees them at rest: they
+   * lift while it walks round, and come back once it stands still.
+   */
+  .rl-plan-stage[data-live] .rl-plan-name {
+    transition: opacity 240ms var(--ease-out);
+  }
+
+  .rl-plan-stage[data-live]:is([data-turning], [data-moving]) .rl-plan-name {
+    opacity: 0;
+    transition-duration: 120ms;
   }
 
   .rl-plan-art {
@@ -3552,10 +3769,15 @@
     container-type: size;
   }
 
+  /*
+   * Set by translate, in the layer's own units, not by left and top: when
+   * the live plan takes over and the stones are seen from the slant, they
+   * move without shifting the layout.
+   */
   .rl-plan-stone-hit {
     position: absolute;
-    left: var(--x);
-    top: var(--y);
+    left: 0;
+    top: 0;
     display: grid;
     place-items: center;
     width: max(2.75rem, var(--r));
@@ -3564,7 +3786,7 @@
     border: 0;
     border-radius: 50%;
     background: none;
-    translate: -50% -50%;
+    translate: calc(var(--x) * 1cqw - 50%) calc(var(--y) * 1cqh - 50%);
     cursor: pointer;
   }
 
@@ -3584,8 +3806,8 @@
     letter-spacing: 0.06em;
     white-space: nowrap;
     color: var(--color-ink);
-    transform: rotate(calc(var(--turn) * -1))
-      translate(-50%, calc(max(2.75rem, var(--r)) / 2 + 0.2rem));
+    transform: rotate(calc(var(--spin) * -1))
+      translate(-50%, calc(max(2.75rem, var(--lift, var(--r))) / 2 + 0.2rem));
     transform-origin: 0 0;
     transition: transform 600ms var(--ease-out);
   }
@@ -3603,8 +3825,8 @@
   @media (max-width: 40rem) {
     .rl-plan-name {
       font-size: 0.6875rem;
-      transform: rotate(calc(var(--turn) * -1))
-        translate(-50%, calc(var(--r) / 2 + 0.4rem));
+      transform: rotate(calc(var(--spin) * -1))
+        translate(-50%, calc(var(--lift, var(--r)) / 2 + 0.4rem));
     }
 
     .rl-plan-stone-hit:not([aria-pressed="true"]) .rl-plan-title {
@@ -3636,12 +3858,14 @@
 }
 
 [data-motion="off"] .rl-plan-sheet,
+[data-motion="off"] .rl-plan-layer,
 [data-motion="off"] .rl-plan-name {
   transition: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .rl-plan-sheet,
+  .rl-plan-layer,
   .rl-plan-name {
     transition: none;
   }
