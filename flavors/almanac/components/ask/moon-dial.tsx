@@ -17,6 +17,7 @@ import {
   moonAge,
   nightDate,
   nightLabel,
+  nightOf,
   principalPhases,
   relativeNight,
   shortNight,
@@ -54,6 +55,10 @@ const STARS = (() => {
   });
 })();
 
+/** Nothing to listen to: the night is read once the page is in the browser. */
+const subscribe = () => () => {};
+const readNight = () => nightOf(Date.now());
+
 /** A tick or numeral's angle on the disc for a moon age, degrees. */
 const ageAngle = (age: number) => 90 - (age / SYNODIC) * 180;
 
@@ -67,17 +72,24 @@ const ageAngle = (age: number) => 90 - (age / SYNODIC) * 180;
  * reader moves it.
  */
 export function MoonDial({
-  tonight,
+  tonight: built,
   letters,
   className,
 }: {
-  /** Tonight's night number (a UTC day), from the server, so both agree. */
+  /**
+   * The night (a UTC day number) the page was rendered on. The page is
+   * static, so this is only the first paint's "tonight": the browser's own
+   * night takes over once it has hydrated.
+   */
   tonight: number;
   letters: readonly DialLetter[];
   className?: string;
 }) {
+  const tonight = React.useSyncExternalStore(subscribe, readNight, () => built);
   const range = dialRange(letters, tonight);
-  const [night, setNight] = React.useState(tonight);
+  // Null until the reader turns the dial, so it follows tonight.
+  const [turned, setNight] = React.useState<number | null>(null);
+  const night = turned ?? tonight;
   const { surfaceRef, inputProps, dragging } = useDragValue({
     min: range.min,
     max: range.max,
@@ -88,7 +100,7 @@ export function MoonDial({
     span: 12 * (range.max - range.min),
   });
   const clip = `md-window-${React.useId().replace(/[^a-zA-Z0-9-]/g, "")}`;
-  const turn = discTurn(night, tonight);
+  const turn = discTurn(night, built);
   const phase = moonPhase(nightDate(night));
   const age = moonAge(night);
   const lit = Math.round(illumination(phase) * 100);
@@ -263,7 +275,8 @@ export function MoonDial({
         </label>
       </div>
       <div className="grid min-w-0 content-start gap-3">
-        <p className="text-lead leading-snug" aria-live="polite">
+        {/* Two lines kept, so a long reading moves nothing under it. */}
+        <p className="min-h-[2lh] text-lead leading-snug" aria-live="polite">
           <span className="italic-serif text-accent">{name}</span>
           <span className="text-soft">
             {" "}
@@ -287,15 +300,15 @@ export function MoonDial({
               </button>
             );
           })}
-          {night !== tonight ? (
-            <button
-              type="button"
-              onClick={() => setNight(tonight)}
-              className="flex min-h-11 items-center px-3 italic-serif text-ink underline decoration-accent underline-offset-[0.2em]"
-            >
-              Back to tonight
-            </button>
-          ) : null}
+          {/* Always in place, so the row never re-wraps under the pointer. */}
+          <button
+            type="button"
+            disabled={night === tonight}
+            onClick={() => setNight(null)}
+            className="flex min-h-11 items-center px-3 italic-serif text-ink underline decoration-accent underline-offset-[0.2em] disabled:invisible"
+          >
+            Back to tonight
+          </button>
         </div>
         <p className="border-t border-line pt-2 text-soft">
           {received.length > 0 ? (

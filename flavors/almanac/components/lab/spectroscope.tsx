@@ -70,6 +70,11 @@ export function Spectroscope({
   const surfaceRef = React.useRef<HTMLDivElement>(null);
   const svgRef = React.useRef<SVGSVGElement>(null);
   const last = lines.length - 1;
+  // The range runs along the band, red to violet, as the wire does; the
+  // lines themselves keep the order they were lettered in.
+  const order = lines
+    .map((_, i) => i)
+    .sort((a, b) => (lines[b]?.nm ?? 0) - (lines[a]?.nm ?? 0));
   const most = Math.max(1, ...lines.map((l) => l.used.length));
 
   // A drag along the band carries the wire to the nearest line.
@@ -313,8 +318,8 @@ export function Spectroscope({
             min={0}
             max={Math.max(0, last)}
             step={1}
-            value={at}
-            onChange={(e) => setAt(Number(e.currentTarget.value))}
+            value={order.indexOf(at)}
+            onChange={(e) => setAt(order[Number(e.currentTarget.value)] ?? at)}
             aria-valuetext={`Line ${line.letter}, ${nmText(line.nm)}, ${line.name}`}
             className="ring-range w-full"
             disabled={last < 1}
@@ -352,7 +357,11 @@ export function Spectroscope({
         </svg>
         <figcaption id={`${id}-caption`} className="min-w-0">
           <p className="caps">The register through the spectroscope</p>
-          <p className="mt-2 text-h3 leading-snug" aria-live="polite">
+          {/* Two lines kept, so a long name changes no height. */}
+          <p
+            className="mt-2 min-h-[2lh] text-h3 leading-snug"
+            aria-live="polite"
+          >
             Line <span className="text-accent">{line.letter}</span>,{" "}
             <span className="figures">{nmText(line.nm)}</span>:{" "}
             <span className="text-accent">{line.name}</span>

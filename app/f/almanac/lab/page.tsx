@@ -60,7 +60,10 @@ export default function LabPage() {
           </section>
         ) : null}
 
-        <section aria-labelledby="register-heading" className="mt-12">
+        <section
+          aria-labelledby="register-heading"
+          className="print-keep mt-12"
+        >
           <h2 id="register-heading" className="rule-double caps">
             The register of instruments
           </h2>

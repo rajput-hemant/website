@@ -59,6 +59,18 @@ describe("the moon dial", () => {
     expect(moonAge(full)).toBeLessThan(16.5);
   });
 
+  test("a new moon's night opens its own lunation", () => {
+    let n = night(2026, 0, 1);
+    for (let i = 0; i < 24; i++) {
+      const next = stepPhase(n, 1);
+      n = next.night;
+      expect(principalPhases(n).map((p) => p.night)).toContain(n);
+      if (next.name === "New moon") {
+        expect(principalPhases(n)[0]?.night).toBe(n);
+      }
+    }
+  });
+
   test("a phase step never stays on the same night", () => {
     let n = night(2026, 0, 1);
     for (let i = 0; i < 12; i++) {

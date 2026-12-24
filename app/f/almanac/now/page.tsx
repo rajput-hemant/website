@@ -94,21 +94,21 @@ export default async function NowPage() {
               ))}
             </ol>
             {dial.length > 0 ? (
-              <section
-                aria-labelledby="dial-heading"
-                className="print-keep mt-10"
-              >
+              <section aria-labelledby="dial-heading" className="mt-10">
                 <h2 id="dial-heading" className="rule-double caps">
                   The dial of the log
                 </h2>
-                <p className="mt-2 max-w-[56ch] italic-serif text-soft">
+                <p
+                  data-print="hide"
+                  className="mt-2 max-w-[56ch] italic-serif text-soft"
+                >
                   Each hour line is a year of the log, the first at morning and
                   the latest towards evening. Turn the sun, and the
                   gnomon&rsquo;s shadow reads that year.
                 </p>
                 <Sundial
                   years={dial}
-                  className="mt-5 md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]"
+                  className="print-keep mt-5 md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]"
                 />
               </section>
             ) : null}

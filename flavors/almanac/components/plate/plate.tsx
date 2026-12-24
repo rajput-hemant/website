@@ -224,7 +224,11 @@ export function Plate({
                 ? "Turned away from "
                 : "Centred on "}
               <span className="text-ink">{target.name}</span> ({target.abbr})
-              {out ? <>, facing {facingName(facing)}</> : null}
+              {out ? (
+                <span className="hidden lg:inline">
+                  , facing {facingName(facing)}
+                </span>
+              ) : null}
             </>
           ) : (
             "No catalogued figure at these coordinates"
@@ -416,7 +420,10 @@ export function Plate({
 function HorizonTape({ facing, fov }: { facing: number; fov: number }) {
   const marks = compassMarks(facing, fov);
   return (
-    <div aria-hidden className="horizon-tape relative h-11 overflow-hidden">
+    <div
+      aria-hidden
+      className="horizon-tape relative hidden h-11 overflow-hidden lg:block"
+    >
       {marks.map((m) => (
         <span
           key={m.az}

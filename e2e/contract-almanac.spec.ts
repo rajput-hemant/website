@@ -647,6 +647,17 @@ test.describe("almanac: the dial of the log and the moon on the desk", () => {
     expect(selected).toBe("");
   });
 
+  test("the moon dial's tonight is the reader's, not the build's", async ({
+    page,
+  }) => {
+    // A visit well after the page was rendered.
+    await page.clock.setFixedTime(new Date("2031-05-10T20:00:00Z"));
+    await gotoSettled(page, "/ask");
+    await expect(
+      page.getByRole("slider", { name: /Turn the dial a night at a time/ })
+    ).toHaveAttribute("aria-valuetext", /10 May 2031, tonight/);
+  });
+
   test("the moon dial turns night by night and steps the phases", async ({
     page,
   }) => {
@@ -734,6 +745,10 @@ test.describe("almanac: the horizon outside and the dome's coast", () => {
     await expect(page.locator(".plate-figure figcaption")).toContainText(
       "facing south"
     );
+    // Narrowed below the desk, the plate is the desk's again.
+    await page.setViewportSize({ width: 900, height: 900 });
+    await expect(tape).toBeHidden();
+    await page.setViewportSize({ width: 1440, height: 900 });
     // The sky and its horizon stand in the window together.
     const box = await tape.boundingBox();
     expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(900);
@@ -793,10 +808,12 @@ test.describe("almanac: the spectroscope and the sextant", () => {
     await expect(readout).toContainText("WebGL");
     await wire.focus();
     await page.keyboard.press("End");
+    // The range runs red to violet, so End is the violet-most line.
+    await expect(wire).toHaveAttribute("aria-valuetext", /^Line F, 486\.1 nm/);
+    await expect(readout).toContainText("GLSL");
+    await page.keyboard.press("ArrowLeft");
     await expect(wire).toHaveAttribute("aria-valuetext", /^Line D, 589\.3 nm/);
     await expect(readout).toContainText("Typography");
-    await page.keyboard.press("ArrowLeft");
-    await expect(readout).toContainText("GLSL");
     await page.keyboard.press("Home");
     await expect(readout).toContainText("WebGL");
     // The instruments that show the line are named, linked to their pages.
@@ -825,7 +842,7 @@ test.describe("almanac: the spectroscope and the sextant", () => {
       await surface.scrollIntoViewIfNeeded();
       // From the middle rightward: toward violet, past F at 486 nm.
       await swipe(page, "[data-spectrum-surface]", 140, 0);
-      await expect(wire).toHaveValue("1");
+      await expect(wire).toHaveValue("2");
     } else {
       const box = await surface.boundingBox();
       if (!box) throw new Error("no band");
@@ -833,16 +850,16 @@ test.describe("almanac: the spectroscope and the sextant", () => {
       await page.mouse.move(box.x + box.width * 0.15, y);
       await page.mouse.down();
       await page.mouse.move(box.x + box.width * 0.4, y, { steps: 6 });
-      await expect(wire).toHaveValue("2");
+      await expect(wire).toHaveValue("1");
       await page.mouse.move(box.x + box.width * 0.7, y, { steps: 6 });
       // Released off the band: the gesture still ends there.
       await page.mouse.move(box.x + box.width * 0.7, box.y - 80, {
         steps: 3,
       });
       await page.mouse.up();
-      await expect(wire).toHaveValue("1");
+      await expect(wire).toHaveValue("2");
       await page.mouse.move(box.x + box.width * 0.1, y, { steps: 6 });
-      await expect(wire).toHaveValue("1");
+      await expect(wire).toHaveValue("2");
       // A move with no button down ends a lost press where it stands.
       await page.mouse.move(box.x + box.width * 0.4, y);
       await page.mouse.down();
@@ -858,7 +875,7 @@ test.describe("almanac: the spectroscope and the sextant", () => {
         )
       );
       await page.mouse.move(box.x + box.width * 0.1, y, { steps: 6 });
-      await expect(wire).toHaveValue("1");
+      await expect(wire).toHaveValue("2");
       await page.mouse.up();
       // A click near a line sets the wire on it.
       await page.mouse.click(box.x + box.width * 0.2, y);

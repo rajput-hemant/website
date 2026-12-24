@@ -1252,6 +1252,17 @@
     letter-spacing: 0.04em;
   }
 
+  /* The dial alone, small enough to share the first leaf: the log below
+     already prints every year's entries. */
+  .sundial-instrument > :first-child {
+    width: min(100%, 18rem);
+    margin-inline: auto;
+  }
+
+  .sundial-instrument > :last-child {
+    display: none;
+  }
+
   /* The disc's day numerals stand at any angle; the sill prints the age. */
   .moon-dial .md-numeral {
     display: none;

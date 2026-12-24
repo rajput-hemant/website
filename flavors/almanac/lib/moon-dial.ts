@@ -44,7 +44,10 @@ const nightAtLunation = (t: number) => nightOf(NEW_MOON + t * SYNODIC * DAY);
 
 /** The four principal phases of the lunation a night falls in, in order. */
 export function principalPhases(night: number): PhaseMark[] {
-  const n = Math.floor(lunations(nightDate(night)));
+  let n = Math.floor(lunations(nightDate(night)));
+  // A new moon falls a few hours after the evening its night is read at:
+  // that night already belongs to the lunation it opens.
+  if (nightAtLunation(n + 1) === night) n += 1;
   return PHASES.map((name, k) => ({
     name,
     night: nightAtLunation(n + k / 4),
