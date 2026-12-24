@@ -750,19 +750,52 @@
   /*
    * The handscroll on paper: the band across the head of the sheet, then
    * the panels two abreast (the opening beside its plate, part beside
-   * part), the materials in columns, so a case study keeps to two sheets.
+   * part), the materials in columns, so a case study keeps to one sheet
+   * where it fits.
    */
   .rl-hs-track {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 1.75rem 2.25rem;
+    gap: 1.25rem 2.25rem;
     max-width: none;
     padding: 0;
   }
 
   .rl-hs-band {
     grid-column: 1 / -1;
-    height: 6rem;
+    height: 3.75rem;
     margin-inline: 0;
+  }
+
+  .rl-hs {
+    margin-top: 0 !important;
+  }
+
+  .rl-hs-panel > h1 {
+    margin-top: 0.5rem !important;
+  }
+
+  /* The opening set close: its facts and its addresses tight under the line. */
+  .rl-hs-panel > .text-lead {
+    margin-top: 0.75rem !important;
+  }
+
+  .rl-hs-panel > dl {
+    margin-top: 1rem !important;
+  }
+
+  .rl-hs-panel > dl + div {
+    margin-top: 1rem !important;
+    gap: 0.4rem !important;
+  }
+
+  /* On paper a link is its address in a ruled box, not a finger-sized button. */
+  .rl-hs-panel > dl + div > a {
+    min-height: 0 !important;
+    padding: 0.3rem 0.65rem !important;
+  }
+
+  .rl-hs-numeral {
+    font-size: 1.75rem;
   }
 
   .rl-hs-panel {
@@ -775,21 +808,41 @@
   }
 
   .rl-hs-materials {
-    columns: 2;
-    column-gap: 1.5rem;
+    columns: 3;
+    column-gap: 1.25rem;
+    margin-top: 0.75rem !important;
   }
 
   .rl-hs-materials li {
     break-inside: avoid;
-    padding-block: 0.3rem !important;
-    font-size: 0.95rem;
+    padding-block: 0.15rem !important;
+    font-size: 0.875rem;
+  }
+
+  /* The stone's own line is enough on paper: its glyph is on the plate above. */
+  .rl-hs-matter > div {
+    grid-template-columns: minmax(0, 1fr) !important;
+    margin-top: 0.75rem !important;
+  }
+
+  .rl-hs-matter > div > svg {
+    display: none;
+  }
+
+  /*
+   * The way back and the stone before are for the screen; on paper the
+   * close is the seal and the next stone, so it sits beside the materials
+   * and the sheet carries the whole case study, not a third-used second.
+   */
+  .rl-hs-end-list {
+    display: none !important;
   }
 
   /*
    * The materials follow the parts onto the first sheet, breaking between
    * tools if they must, and the close sits beside them, compact: the next
-   * stone small beside its name, so a case study's second sheet holds only
-   * what did not fit.
+   * stone small beside its name, so a long case study's second sheet
+   * holds only what did not fit.
    */
   .rl-hs-matter,
   .rl-hs-end {
@@ -806,8 +859,14 @@
   .rl-hs-next {
     grid-template-columns: 3.5rem minmax(0, 1fr) !important;
     column-gap: 1rem;
-    margin-top: 1.25rem !important;
-    padding-top: 1rem !important;
+    margin-top: 0.75rem !important;
+    padding-top: 0.6rem !important;
+  }
+
+  /* The seal small on paper, a line beside it: the close stays on the sheet. */
+  .rl-hs-end-body .rl-seal {
+    width: 2.25rem !important;
+    height: 2.25rem !important;
   }
 
   .rl-hs-next > :not(.rl-hs-next-glyph) {
