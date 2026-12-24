@@ -57,7 +57,7 @@ export default async function HomePage() {
 
   return (
     <Page>
-      <Container className="grid gap-x-12 gap-y-10 pt-[clamp(2rem,1rem+4vw,5.5rem)] lg:grid-cols-12">
+      <Container className="home-top grid gap-x-12 gap-y-10 pt-[clamp(2rem,1rem+4vw,5.5rem)] lg:grid-cols-12">
         <div className="min-w-0 lg:col-span-5 lg:row-start-1">
           <p className="mono">
             <span className="text-ink">{label}</span> <span aria-hidden>/</span>{" "}
@@ -98,11 +98,11 @@ export default async function HomePage() {
         <Stage
           route="home"
           board={board}
-          className="lg:sticky lg:top-[max(1rem,calc(50svh-17rem))] lg:col-span-7 lg:col-start-6 lg:row-span-2 lg:row-start-1 lg:self-start"
+          className="home-stage lg:sticky lg:top-[max(1rem,calc(50svh-17rem))] lg:col-span-7 lg:col-start-6 lg:row-span-2 lg:row-start-1 lg:self-start"
         />
         <section
           aria-labelledby="new-heading"
-          className="mt-section min-w-0 lg:col-span-5 lg:row-start-2 lg:mt-14"
+          className="home-new mt-section min-w-0 lg:col-span-5 lg:row-start-2 lg:mt-14"
         >
           <SideBand
             id="new-heading"
@@ -131,7 +131,7 @@ export default async function HomePage() {
         <Container
           as="section"
           aria-labelledby="disc-heading"
-          className="mt-section"
+          className="home-singles mt-section"
         >
           <SideBand
             id="disc-heading"
@@ -178,7 +178,7 @@ export default async function HomePage() {
         <Container
           as="section"
           aria-labelledby="now-heading"
-          className="mt-section grid gap-x-12 gap-y-6 lg:grid-cols-12"
+          className="home-now mt-section grid gap-x-12 gap-y-6 lg:grid-cols-12"
         >
           <div className="lg:col-span-4">
             <p className="mono">Run-out</p>

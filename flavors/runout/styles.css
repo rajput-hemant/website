@@ -3048,6 +3048,156 @@
     height: 3rem;
   }
 
+  /*
+   * The front page on paper, on two sheets: the name beside a small still,
+   * the new releases four across, then the singles and what is playing.
+   */
+  .home-top {
+    grid-template-columns: minmax(0, 1fr) 15rem;
+    gap: 1.5rem;
+    padding-top: 0;
+  }
+
+  .home-stage {
+    align-self: end;
+  }
+
+  .home-new {
+    grid-column: 1 / -1;
+    margin-top: 0.5rem;
+  }
+
+  .home-new ul {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1rem;
+    margin-top: 1.25rem;
+  }
+
+  .home-new li {
+    break-inside: avoid;
+  }
+
+  .home-new h3 {
+    font-size: var(--text-base);
+  }
+
+  .home-singles,
+  .home-now {
+    margin-top: 2rem;
+    break-inside: avoid;
+  }
+
+  .home-singles li {
+    padding-block: 0.625rem;
+    break-inside: avoid;
+  }
+
+  .home-now ul {
+    font-size: var(--text-base);
+  }
+
+  /*
+   * The singles on paper: each sleeve small beside its sides, a heading
+   * never left at the foot of a sheet, the small print kept whole. The box
+   * of thumbnails is the screen's index, not needed on paper.
+   */
+  .singles-box {
+    display: none;
+  }
+
+  /* Type in rem: a smaller root sets the singles at about 9pt on paper, never under 8pt. */
+  html:has(.singles) {
+    font-size: 14px;
+  }
+
+  html:has(.singles) .mono {
+    font-size: 8pt;
+  }
+
+  .single-highlights {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.25rem 1.5rem;
+  }
+
+  .singles {
+    margin-top: 1.25rem;
+  }
+
+  .single {
+    position: relative;
+    display: block;
+    padding: 1rem 0;
+  }
+
+  /* The sleeve small beside the heading; the sides take the full width under it. */
+  .single-sleeve {
+    position: absolute;
+    top: 1rem;
+    left: 0;
+    width: 3.75rem;
+    max-width: none;
+    padding: 0;
+  }
+
+  .single-a > p:first-child,
+  .single-a > h2 {
+    padding-left: 5rem;
+  }
+
+  /* A heading never stands alone at the foot of a sheet: it goes with its A-side. */
+  .single-a {
+    break-inside: avoid;
+  }
+
+  .single-a > h2 {
+    margin-top: 0.25rem;
+    min-height: 2.25rem;
+    font-size: var(--text-h3);
+  }
+
+  .single-side .leading-snug {
+    margin-top: 0.375rem;
+    font-size: var(--text-base);
+  }
+
+  .single-side {
+    margin-top: 0.875rem;
+    padding-top: 0.625rem;
+  }
+
+  /* The A-side's notes in two columns, a single's sleeve notes on paper. */
+  .single-side .max-w-\[62ch\] {
+    max-width: none;
+    columns: 2;
+    column-gap: 1.5rem;
+    font-size: var(--text-sm);
+  }
+
+  .single-side .max-w-\[62ch\] p {
+    break-inside: avoid-column;
+  }
+
+  .single-side[data-face="B"],
+  .single-print,
+  .single-highlights li {
+    break-inside: avoid;
+  }
+
+  .single-print {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.25rem 1rem;
+    margin-top: 0.75rem;
+    padding-top: 0.5rem;
+  }
+
+  .single-sides > .mt-4 {
+    margin-top: 0.5rem;
+  }
+
+  .single-sides > .mt-4 .min-h-11 {
+    min-height: 0;
+  }
+
   /* The liner notes on paper: the repertoire set tight in three columns. */
   .gatefold-panel {
     padding: 1.25rem;

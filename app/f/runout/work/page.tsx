@@ -178,29 +178,35 @@ export default async function WorkPage() {
                 </div>
 
                 <div className="single-sides">
-                  <p className="mono">
-                    <span className="text-ink">
-                      {String(n).padStart(2, "0")}
-                    </span>{" "}
-                    · {yearsSpan(from, current ? null : to)}
-                    {current ? (
-                      <b className="font-normal text-accent"> · Current</b>
-                    ) : null}
-                  </p>
-                  <h2 className="mt-3 text-h2 [overflow-wrap:anywhere]">
-                    {role.company}
-                  </h2>
-
-                  <div className="single-side" data-face="A">
-                    <p className="single-side-mark mono">A</p>
-                    <div className="min-w-0">
-                      <h3 className="text-lead">{role.title}</h3>
-                      {role.note ? (
-                        <p className="mt-3 text-[clamp(1.125rem,1rem+0.5vw,1.375rem)] leading-snug font-light">
-                          {role.note}
-                        </p>
+                  {/* The heading and the A-side, kept together on paper. */}
+                  <div className="single-a">
+                    <p className="mono">
+                      <span className="text-ink">
+                        {String(n).padStart(2, "0")}
+                      </span>{" "}
+                      · {yearsSpan(from, current ? null : to)}
+                      {current ? (
+                        <b className="font-normal text-accent"> · Current</b>
                       ) : null}
-                      <RichText value={role.body} className="mt-3 text-soft" />
+                    </p>
+                    <h2 className="mt-3 text-h2 [overflow-wrap:anywhere]">
+                      {role.company}
+                    </h2>
+
+                    <div className="single-side" data-face="A">
+                      <p className="single-side-mark mono">A</p>
+                      <div className="min-w-0">
+                        <h3 className="text-lead">{role.title}</h3>
+                        {role.note ? (
+                          <p className="mt-3 text-[clamp(1.125rem,1rem+0.5vw,1.375rem)] leading-snug font-light">
+                            {role.note}
+                          </p>
+                        ) : null}
+                        <RichText
+                          value={role.body}
+                          className="mt-3 text-soft"
+                        />
+                      </div>
                     </div>
                   </div>
 
