@@ -135,7 +135,7 @@ export default async function WorkPage() {
                   </ul>
                 ) : null}
                 {role.continuedFrom || role.continuedInto ? (
-                  <p className="mt-6 text-sm text-soft">
+                  <p className="rd-spec-links mt-6 text-sm text-soft">
                     {role.continuedFrom ? (
                       <>
                         Continued from{" "}

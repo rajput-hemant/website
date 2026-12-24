@@ -12,7 +12,11 @@ import {
   traceInto,
   type FigureSource,
 } from "@/flavors/ringdown/lib/harmonograph/figure";
-import { setPageHover } from "@/flavors/ringdown/lib/harmonograph/hover";
+import {
+  onPageHover,
+  pageHover,
+  setPageHover,
+} from "@/flavors/ringdown/lib/harmonograph/hover";
 import { figurePath } from "@/flavors/ringdown/lib/harmonograph/path";
 import {
   DAMP_TICKS,
@@ -42,6 +46,8 @@ const pct = (n: number) => `${(n * 100).toFixed(3)}%`;
 const ROW = "li[data-project]";
 /** The stamp over the instrument's card (projects page), set on a find. */
 const STAMP = ".rd-find-stamp";
+/** Nothing is pointed at while the page is rendered on the server. */
+const noHover = () => -1;
 
 /**
  * The projects index's instrument: a plot of parameter space (ratio
@@ -116,8 +122,14 @@ export function SpaceConsole({
 
   // Ringing the find: the dials turned onto a plate stamp the instrument's
   // card with its number (a CSS one-shot, so nothing runs after it lands).
+  // The stamp names the plate on the card, so it is withheld while a row
+  // pointed at draws another plate, and lands again when the row is left.
   const rung = touched && isFound && nearFigure !== null;
-  const stamp = rung && nearFigure ? `Pl. ${plateOf(nearFigure.index)}` : "";
+  const drawn = React.useSyncExternalStore(onPageHover, pageHover, noHover);
+  const stamp =
+    rung && nearFigure && (drawn < 0 || drawn === nearFigure.index)
+      ? `Pl. ${plateOf(nearFigure.index)}`
+      : "";
   React.useEffect(() => {
     for (const el of document.querySelectorAll<HTMLElement>(STAMP)) {
       el.textContent = stamp;

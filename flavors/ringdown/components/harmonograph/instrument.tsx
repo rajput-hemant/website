@@ -147,7 +147,10 @@ export function InstrumentStage({
       <LazySceneLoader route={route} />
       <FigureHover />
       {parts ? (
-        <div aria-hidden className="pointer-events-none absolute inset-0 z-20">
+        <div
+          aria-hidden
+          className="rd-parts-overlay pointer-events-none absolute inset-0 z-20"
+        >
           {shape === "auto" ? (
             <Leaders shape="wide" className="max-md:hidden" />
           ) : null}

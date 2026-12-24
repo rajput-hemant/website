@@ -26,6 +26,12 @@ describe("a press on the instrument", () => {
     expect(push?.[1]).toBeCloseTo(0);
   });
 
+  it("still pushes a click dead centre", () => {
+    const push = pushFrom(rect, { x: 200, y: 100 }, 200, 100, "mouse");
+    expect(push).not.toBeNull();
+    expect(Math.hypot(push?.[0] ?? 0, push?.[1] ?? 0)).toBeCloseTo(CLICK);
+  });
+
   it("withdraws a press let go off the instrument", () => {
     expect(pushFrom(rect, { x: 100, y: 100 }, 500, 100, "mouse")).toBeNull();
   });

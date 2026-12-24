@@ -13,7 +13,7 @@ const clamp = (v: number) => Math.max(-MOST, Math.min(MOST, v));
  * The push a press on the instrument gives when it is let go at (x, y):
  * a drag pushes the pen's pendulums the way it went (across the card for
  * one, along it for the other), a click without a drag pushes them from
- * the middle towards the pointer. Let go off the instrument, the press is
+ * the middle towards the pointer (a click dead centre pushes both alike). Let go off the instrument, the press is
  * withdrawn, like a button's. A tap on touch is how a scroll is stopped
  * or a page is read: only a drag pushes there. Shared by the live scene's
  * input (pointer.ts) and the poster (poster-push.tsx).
@@ -36,6 +36,9 @@ export function pushFrom(
   if (pointerType === "touch") return null;
   const u = (x - r.left) / r.width - 0.5;
   const v = (y - r.top) / r.height - 0.5;
-  const len = Math.hypot(u, v) || 1;
+  const len = Math.hypot(u, v);
+  // Dead centre has no direction: push both pendulums alike, so a click
+  // there still swings the pen.
+  if (len < 1e-3) return [CLICK * Math.SQRT1_2, CLICK * Math.SQRT1_2];
   return [(u / len) * CLICK, (-v / len) * CLICK];
 }

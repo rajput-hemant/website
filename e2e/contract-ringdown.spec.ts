@@ -326,7 +326,23 @@ test.describe("Ringdown: gestures that end where they should", () => {
     for (const w of widths) expect(w).toBeGreaterThan(0.45);
     const pdf = await page.pdf({ format: "A4" });
     const pages = pdf.toString("latin1").match(/\/Type\s*\/Page[^s]/g) ?? [];
-    expect(pages.length).toBeLessThanOrEqual(2);
+    expect(pages.length).toBe(1);
+  });
+
+  test("Experience prints in four sheets at most, nothing stranded", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "print does not depend on the device");
+    await gotoSettled(page, "/work");
+    await page.emulateMedia({ media: "print" });
+    await expect(page.locator(".rd-spec-links").first()).toHaveCSS(
+      "break-before",
+      "avoid"
+    );
+    const pdf = await page.pdf({ format: "A4" });
+    const pages = pdf.toString("latin1").match(/\/Type\s*\/Page[^s]/g) ?? [];
+    expect(pages.length).toBeLessThanOrEqual(4);
   });
 
   test("the instrument stays beside the rows it draws, and rings a find", async ({
@@ -363,6 +379,103 @@ test.describe("Ringdown: gestures that end where they should", () => {
     }
     await expect(stamp).toBeVisible();
     await expect(stamp).toHaveText("Pl. III");
+  });
+
+  test("beside the pinned instrument the rows keep name, year and tagline apart", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "pinned from 1024px");
+    await gotoSettled(page, "/projects");
+    for (const width of [1024, 1100, 1280]) {
+      await page.setViewportSize({ width, height: 800 });
+      const report = await page.evaluate(() => {
+        const hit = (a: DOMRect, b: DOMRect) =>
+          Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 &&
+          Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
+        let overlaps = 0;
+        let narrowest = Infinity;
+        for (const row of document.querySelectorAll(".rd-row")) {
+          const name = row.querySelector(".rd-row-name");
+          const year = row.querySelector(".rd-row-year");
+          const tagline = row.querySelector(".rd-row-tagline");
+          const link = row.querySelector(".rd-row-link");
+          const numbers = row.querySelector(".rd-row-numbers");
+          if (!name || !tagline || !link || !numbers) continue;
+          const text = document.createRange();
+          text.selectNodeContents(name);
+          const words = text.getBoundingClientRect();
+          if (year && hit(words, year.getBoundingClientRect())) overlaps++;
+          if (
+            hit(link.getBoundingClientRect(), numbers.getBoundingClientRect())
+          )
+            overlaps++;
+          narrowest = Math.min(
+            narrowest,
+            tagline.getBoundingClientRect().width
+          );
+        }
+        return { overlaps, narrowest };
+      });
+      expect(report.overlaps, `at ${width}px`).toBe(0);
+      expect(report.narrowest, `at ${width}px`).toBeGreaterThan(240);
+    }
+  });
+
+  test("the find stamp gives way while a row draws another plate", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "pinned from 1024px");
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await gotoSettled(page, "/projects");
+    const stamp = page.locator(".rd-find-stamp");
+    const fourth = await page.locator(".rd-point").nth(3).boundingBox();
+    expect(fourth).not.toBeNull();
+    if (fourth) {
+      await page.mouse.click(
+        fourth.x + fourth.width / 2,
+        fourth.y + fourth.height / 2
+      );
+    }
+    await expect(stamp).toHaveText("Pl. IV");
+    await page.locator(".rd-row").nth(2).hover();
+    await expect(stamp).toBeHidden();
+    // The found plate's own row agrees with the stamp, so it stays.
+    await page.locator(".rd-row").nth(3).hover();
+    await expect(stamp).toBeVisible();
+    await page.locator(".rd-row-link").nth(2).focus();
+    await expect(stamp).toBeHidden();
+    await page.locator(".rd-row-link").nth(2).blur();
+    await page.mouse.move(2, 450);
+    await expect(stamp).toBeVisible();
+    await expect(stamp).toHaveText("Pl. IV");
+  });
+
+  test("in a short window the pinned instrument keeps its push in view", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "pinned from 1024px");
+    const sizes: [number, number][] = [
+      [1280, 720],
+      [1024, 768],
+    ];
+    for (const [width, height] of sizes) {
+      await page.setViewportSize({ width, height });
+      await gotoSettled(page, "/projects");
+      const row = page.locator(".rd-row").nth(4);
+      await row.scrollIntoViewIfNeeded();
+      await row.hover();
+      const hint = page.locator(".rd-pinned .rd-live-hint");
+      const box = await hint.boundingBox();
+      expect(box, `at ${width}x${height}`).not.toBeNull();
+      if (box) {
+        expect(box.y + box.height, `at ${width}x${height}`).toBeLessThanOrEqual(
+          height
+        );
+      }
+    }
   });
 
   test("without the live scene the poster still takes a push", async ({
