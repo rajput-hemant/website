@@ -10,6 +10,7 @@
 @import "./styles/rail.css";
 @import "./styles/trace.css";
 @import "./styles/pages.css";
+@import "./styles/instruments.css";
 
 /* The pre-paint script resolves `theme: system`, so `dark:` follows data-theme. */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));

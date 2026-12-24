@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import { Spectroscope } from "@/flavors/lens/components/now/spectroscope";
 import { Page } from "@/flavors/lens/components/site/page";
 import { linkClass } from "@/flavors/lens/components/ui/link-class";
 import { pad2 } from "@/flavors/lens/lib/optics";
+import { spectroscope } from "@/flavors/lens/lib/spectroscope";
 import { cssVars } from "@/flavors/lens/lib/utils";
 
 import { sitePage } from "@/content/site";
@@ -19,14 +21,16 @@ export function generateMetadata(): Promise<Metadata> {
 }
 
 /**
- * Depth of field: what is in focus now, set large and sharp, then the log
- * receding year by year. Down the side, a focus scale engraved with the
+ * Depth of field: what is in focus now, set large and sharp, then the
+ * spectroscope, the log as an emission spectrum, then the log receding
+ * year by year. Down the side, a focus scale engraved with the
  * years, and the depth-of-field bracket that slides along it as you read
  * (a scroll-driven animation, so nothing runs while the page is still).
  */
 export default async function NowPage() {
   const [now, changelog] = await Promise.all([getNow(), getChangelog()]);
   const years = groupByYear(changelog);
+  const scope = spectroscope(changelog, now);
 
   return (
     <Page>
@@ -90,6 +94,26 @@ export default async function NowPage() {
               ))}
             </ol>
           </section>
+
+          {scope.lines.length > 0 ? (
+            <section
+              aria-labelledby="scope-heading"
+              data-print="hide"
+              className="mt-section"
+            >
+              <div className="flex flex-wrap items-baseline justify-between gap-4">
+                <h2 id="scope-heading" className="text-h2">
+                  The <em>spectroscope</em>
+                </h2>
+                <p className="max-w-[46ch] text-sm text-soft">
+                  The log as a spectrum: a line at each entry&apos;s date, from
+                  violet at the first to red today, where what is in focus
+                  stands as a bright triplet. Move the crosshair to read a line.
+                </p>
+              </div>
+              <Spectroscope scope={scope} />
+            </section>
+          ) : null}
 
           <section
             id="log"
