@@ -76,17 +76,17 @@ export default async function NowPage() {
         </div>
 
         {/* The rod the banners hang from. */}
-        <div aria-hidden className="banner-rod mt-14" />
+        <div aria-hidden className="banner-rod mt-14 print:mt-4" />
         <ol
           aria-label={`${capital(spell(now.items.length))} on view`}
           className={cn(
-            "grid grid-cols-1 gap-x-5 gap-y-8 sm:grid-cols-2",
+            "grid grid-cols-1 gap-x-5 gap-y-8 sm:grid-cols-2 print:break-inside-avoid print:grid-cols-3",
             now.items.length >= 4 ? "lg:grid-cols-4" : "lg:grid-cols-3"
           )}
         >
           {now.items.map((item, i) => (
             <li key={item.text} className="banner">
-              <div className="banner-cloth grid min-h-[22rem] content-between gap-8 p-6 pt-9">
+              <div className="banner-cloth grid min-h-[22rem] content-between gap-8 p-6 pt-9 print:min-h-0 print:gap-3 print:p-4 print:pt-5">
                 <span
                   aria-hidden
                   className="numeral-italic text-[clamp(4rem,3rem+3vw,6rem)] leading-[0.8] text-patina"

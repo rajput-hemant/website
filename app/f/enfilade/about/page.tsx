@@ -42,7 +42,7 @@ export default async function AboutPage() {
     <Page>
       <section aria-labelledby="about-heading" className="bio-wall">
         <WallLight />
-        <div className="mx-auto w-full max-w-[100rem] px-gutter pt-[clamp(3rem,2rem+5vw,7rem)] pb-[clamp(3rem,2rem+4vw,6rem)]">
+        <div className="mx-auto w-full max-w-[100rem] px-gutter pt-[clamp(3rem,2rem+5vw,7rem)] pb-[clamp(3rem,2rem+4vw,6rem)] print:py-2">
           <div className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-2">
             <p className="smallcaps">
               Gallery{" "}
@@ -63,19 +63,19 @@ export default async function AboutPage() {
           </div>
           <h1
             id="about-heading"
-            className="mt-8 -ml-[0.04em] text-display [overflow-wrap:anywhere]"
+            className="mt-8 -ml-[0.04em] text-display [overflow-wrap:anywhere] print:mt-2 print:text-[2.5rem]"
           >
             {page.title}
           </h1>
-          <p className="mt-4 max-w-[36ch] text-lead text-soft">
+          <p className="mt-4 max-w-[36ch] text-lead text-soft print:mt-1 print:max-w-none">
             {page.description}
           </p>
-          <div className="mt-12 grid gap-x-14 gap-y-10 lg:grid-cols-12 lg:items-end">
+          <div className="mt-12 grid gap-x-14 gap-y-10 lg:grid-cols-12 lg:items-end print:mt-4 print:grid-cols-[minmax(0,1fr)_16rem] print:gap-x-6">
             <RichText
               value={profile.bio}
-              className="font-display text-[clamp(1.75rem,1.1rem+2.2vw,3.5rem)] leading-[1.14] lg:col-span-8 [&_p+p]:mt-6"
+              className="font-display text-[clamp(1.75rem,1.1rem+2.2vw,3.5rem)] leading-[1.14] lg:col-span-8 print:text-[1.25rem] [&_p+p]:mt-6"
             />
-            <dl className="panel grid grid-cols-[7.5rem_minmax(0,1fr)] gap-x-4 gap-y-3 self-end p-6 text-sm lg:col-span-4">
+            <dl className="panel grid grid-cols-[7.5rem_minmax(0,1fr)] gap-x-4 gap-y-3 self-end p-6 text-sm lg:col-span-4 print:gap-y-1 print:p-3">
               <dt className="col-span-2 font-display text-[1.75rem] leading-tight">
                 <cite>{profile.name}</cite>
               </dt>
@@ -99,7 +99,7 @@ export default async function AboutPage() {
         <div aria-hidden className="dado-rail" />
         <section
           aria-labelledby="strip-heading"
-          className="mx-auto w-full max-w-[100rem] px-gutter pt-5"
+          className="mx-auto w-full max-w-[100rem] px-gutter pt-5 print:break-inside-avoid print:pt-2"
         >
           <h2 id="strip-heading" className="smallcaps">
             Chronology, along the rail
@@ -111,16 +111,16 @@ export default async function AboutPage() {
         <div aria-hidden className="h-6 border-t-[6px] border-line-strong" />
       </section>
 
-      <div className="mx-auto grid w-full max-w-[100rem] gap-x-10 gap-y-14 px-gutter pt-section lg:grid-cols-12">
+      <div className="mx-auto grid w-full max-w-[100rem] gap-x-10 gap-y-14 px-gutter pt-section lg:grid-cols-12 print:block print:pt-3">
         {skills.length > 0 ? (
           <section
             aria-labelledby="materials-heading"
-            className="lg:col-span-7"
+            className="lg:col-span-7 print:break-inside-avoid"
           >
             <h2 id="materials-heading" className="text-h3">
               Materials, by kind
             </h2>
-            <div className="mt-8">
+            <div className="mt-8 print:mt-3">
               <RevolvingCase
                 cases={skills.map((group) => ({
                   id: group.id,
@@ -132,15 +132,18 @@ export default async function AboutPage() {
           </section>
         ) : null}
 
-        <div className="grid content-start gap-14 lg:col-span-4 lg:col-start-9">
+        <div className="grid content-start gap-14 lg:col-span-4 lg:col-start-9 print:mt-4 print:grid-cols-2 print:gap-x-10">
           {education.length > 0 ? (
             <section aria-labelledby="training-heading">
               <h2 id="training-heading" className="text-h3">
                 Training
               </h2>
-              <ol className="mt-8 border-t border-line-strong">
+              <ol className="mt-8 border-t border-line-strong print:mt-2">
                 {education.map((entry) => (
-                  <li key={entry.id} className="border-b border-line py-5">
+                  <li
+                    key={entry.id}
+                    className="border-b border-line py-5 print:break-inside-avoid print:py-2"
+                  >
                     <p className="smallcaps">
                       {years(entry.startYear, entry.endYear)}
                       {entry.score ? (
@@ -160,11 +163,14 @@ export default async function AboutPage() {
             </section>
           ) : null}
 
-          <section aria-labelledby="enquiries-heading">
+          <section
+            aria-labelledby="enquiries-heading"
+            className="print:break-inside-avoid"
+          >
             <h2 id="enquiries-heading" className="text-h3">
               Enquiries
             </h2>
-            <ul className="mt-8 grid gap-1 border-t border-line-strong pt-4">
+            <ul className="mt-8 grid gap-1 border-t border-line-strong pt-4 print:mt-2 print:gap-0 print:pt-2 print:[&_a]:min-h-0 print:[&_button]:hidden">
               <li className="grid justify-items-start">
                 <a
                   href={`mailto:${profile.email}`}

@@ -1419,6 +1419,13 @@
     overflow-wrap: break-word;
   }
 
+  /* Frames too narrow for a name: the number stays, the label below names it. */
+  @container (width < 40rem) {
+    .rail-name {
+      display: none;
+    }
+  }
+
   .rail-hang {
     display: inline-flex;
     align-items: center;
@@ -1609,6 +1616,8 @@
     font-size: clamp(0.75rem, 0.6rem + 0.5vw, 1rem);
     letter-spacing: 0.12em;
     text-transform: uppercase;
+    /* A dark ground under each, so the glow reads on any sheet. */
+    background: #17122a;
     color: #c9ff6b;
     text-shadow: 0 0 8px rgb(201 255 107 / 0.8);
     box-shadow: 0 0 12px rgb(201 255 107 / 0.45);
@@ -1616,6 +1625,21 @@
 
   [data-light="ultraviolet"] .table-stamps {
     opacity: 1;
+  }
+
+  /* On a phone the stamps sit in one row at the sheet's foot, under the word. */
+  @media (width < 40rem) {
+    .table-stamps {
+      inset: auto 4% 5% 4%;
+      justify-content: center;
+      gap: 0.4rem;
+      max-width: none;
+    }
+
+    .table-stamps li {
+      padding: 0.15rem 0.4rem;
+      font-size: 0.625rem;
+    }
   }
 
   .table-tag {
@@ -1888,16 +1912,52 @@
 
   .case-drum {
     width: auto;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 4mm;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2mm;
     transform: none !important;
   }
 
+  /* A case to a row: its number and name, then its labels beside them. */
   .case-face {
+    display: grid;
+    grid-template-columns: 11rem minmax(0, 1fr);
+    align-content: start;
+    column-gap: 5mm;
     grid-area: auto;
     visibility: visible !important;
     transform: none !important;
     break-inside: avoid;
+    padding: 2mm 3mm;
+    box-shadow: none;
+  }
+
+  .case-face > h3 {
+    grid-column: 1;
+    margin: 0;
+    font-size: 14pt;
+  }
+
+  /* On paper the labels run as one line of names, so five cases stay short. */
+  .case-shelf {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: center;
+    display: block;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .case-shelf li {
+    display: inline;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  .case-shelf li:not(:last-child)::after {
+    content: ", ";
   }
 
   .case-plinth {
@@ -1952,6 +2012,13 @@
 
   .marker-open {
     min-height: calc(var(--most) * 1.6rem);
+  }
+
+  /* On a phone each open role takes two lines. */
+  @media (width < 40rem) {
+    .marker-open {
+      min-height: calc(var(--most) * 2.35rem);
+    }
   }
 
   .marker-host {
@@ -2063,7 +2130,8 @@
   }
 
   .ci-card[data-pos="past"] {
-    transform: translateY(0.5rem) rotateX(-86deg);
+    /* Lifted as it leans, so it stays behind the drawer's front. */
+    transform: translateY(-1.5rem) rotateX(-86deg);
   }
 
   .ci-card[data-pos="gone"] {
@@ -2094,6 +2162,16 @@
     letter-spacing: 0.06em;
     white-space: nowrap;
     color: var(--color-soft);
+  }
+
+  /* A finger-sized target round the drawn tab. */
+  @media (pointer: coarse) {
+    .ci-tab::before {
+      content: "";
+      position: absolute;
+      z-index: 1;
+      inset: -0.5625rem 0;
+    }
   }
 
   .ci-tab[aria-checked="true"] {

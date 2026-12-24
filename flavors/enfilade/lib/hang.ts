@@ -97,7 +97,7 @@ export function conditionNote(study: Study, light: Light): string {
     case "daylight":
       return `${study.title}, ${study.year}, as it hangs: ${study.status.toLowerCase()}.`;
     case "raking":
-      return `Raking light brings up the surface, how it is handled: ${study.hint}`;
+      return `Raking light brings up the surface, how it is handled. In its own room: ${study.hint}`;
     case "transmitted":
       return `Held to the light, what it shows: ${study.label}`;
     case "ultraviolet":

@@ -83,6 +83,9 @@ test.describe("enfilade showcase", () => {
     });
     const here = walk.locator("[aria-live='polite']");
     await expect(here).toContainText("The door");
+    // The arrow keys bind once the walk is seen to be on screen, which is
+    // also when its bar shows.
+    await expect(walk.locator("..")).not.toHaveClass(/opacity-0/);
     await page.keyboard.press("ArrowRight");
     await expect(here).toContainText("No. 01");
     await page.keyboard.press("ArrowRight");
@@ -151,6 +154,12 @@ test.describe("enfilade showcase", () => {
     await expect(here).toContainText("No. 01");
     // The keys still step on from there.
     if (!hasTouch) {
+      // The page is still scrolling to where the hand landed: let it arrive.
+      await page.waitForFunction(async () => {
+        const at = scrollY;
+        await new Promise((done) => setTimeout(done, 400));
+        return at > 0 && scrollY === at;
+      });
       await page.keyboard.press("ArrowRight");
       await expect(here).toContainText("No. 02");
     }
@@ -671,6 +680,53 @@ test.describe("enfilade showcase", () => {
     await page.emulateMedia({ media: "print" });
     await expect(page.locator(".ci-drawer")).toBeHidden();
     await expect(page.locator("#log table").first()).toBeVisible();
+  });
+
+  test("About and Now print on two sheets", async ({ page, isMobile }) => {
+    test.skip(isMobile, "print does not depend on the device");
+    for (const path of ["/about", "/now"]) {
+      await gotoSettled(page, path);
+      await page.emulateMedia({ media: "print" });
+      const pdf = await page.pdf({ preferCSSPageSize: true });
+      expect(pdf.toString("latin1").match(/\/Type\s*\/Page[^s]/g)?.length).toBe(
+        2
+      );
+      await page.emulateMedia({ media: "screen" });
+    }
+  });
+
+  test("on a phone the small parts stay usable", async ({ page, isMobile }) => {
+    test.skip(!isMobile, "the phone layout");
+    await gotoSettled(page, "/resume");
+    await expect(page.locator(".rail-name").first()).toBeHidden();
+    await gotoSettled(page, "/now");
+    const tab = page.locator('.ci-tab[aria-checked="true"]');
+    await tab.evaluate((el) => el.scrollIntoView({ block: "center" }));
+    // The tab answers a finger past its drawn edge, above and below.
+    expect(
+      await tab.evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        return [r.top - 6, r.bottom + 6].every(
+          (y) => document.elementFromPoint(r.x + r.width / 2, y) === el
+        );
+      })
+    ).toBe(true);
+    await gotoSettled(page, "/lab");
+    await page.getByRole("radio", { name: /Ultraviolet/ }).click();
+    await expect(page.locator(".table-stamps li").first()).toHaveCSS(
+      "background-color",
+      "rgb(23, 18, 42)"
+    );
+    await gotoSettled(page, "/work");
+    const range = page.locator(".marker-range");
+    const tall = () =>
+      page
+        .locator(".marker")
+        .evaluate((el) => el.getBoundingClientRect().height);
+    await range.fill((await range.getAttribute("min")) ?? "");
+    const first = await tall();
+    await range.fill((await range.getAttribute("max")) ?? "");
+    expect(await tall()).toBe(first);
   });
 });
 
