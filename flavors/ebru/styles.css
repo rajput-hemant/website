@@ -312,7 +312,11 @@
   }
 
   .eb-pulled:has(
-      > canvas:is([data-pulled="gpu"], [data-pulled="script"])
+      > canvas:is(
+          [data-pulled="gpu"],
+          [data-pulled="script"],
+          [data-pulled="live"]
+        )
     )::before {
     display: none;
   }

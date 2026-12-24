@@ -121,7 +121,12 @@ export function SheetCanvas({
       className={cn("eb-pulled block", className)}
       style={preview ? { backgroundImage: `url(${preview})` } : undefined}
     >
-      <canvas ref={ref} data-pulled className="block size-full" />
+      <canvas
+        ref={ref}
+        data-pulled
+        data-poster={covered ? "" : undefined}
+        className="block size-full"
+      />
     </span>
   );
 }

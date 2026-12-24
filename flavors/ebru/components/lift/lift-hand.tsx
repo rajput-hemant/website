@@ -12,7 +12,8 @@ import { setLiftFigure, wakeLift } from "./lift-bus";
 
 type LiftWorld = import("./lift-world").LiftWorld;
 
-const PAINTED = 'canvas[data-pulled="gpu"], canvas[data-pulled="script"]';
+/** The sheet's face is pulled at this size a side: a power of two, for its mipmaps. */
+const FACE = 1024;
 
 /** The bath's session can draw the lift: it is live and has not stepped down to the poster. */
 const sessionUp = () => {
@@ -33,7 +34,7 @@ const sessionUp = () => {
  * draws nothing. A bath that steps down to its poster hands the figure
  * back to its still plate.
  */
-export function LiftHand({ figure }: { figure: string }) {
+export function LiftHand({ figure, pull }: { figure: string; pull: string }) {
   const motion = useMotionOn();
   const [live, setLive] = React.useState(false);
   const canvasRef = React.useRef<HTMLCanvasElement>(null);
@@ -43,7 +44,9 @@ export function LiftHand({ figure }: { figure: string }) {
     const canvas = canvasRef.current;
     const out = canvas?.getContext("2d");
     if (!motion || !host || !canvas || !out) return;
-    if (detectTier() < 2) return;
+    // A phone's bath runs a tier down, and lifts too (as it scrolls).
+    const tier = detectTier();
+    if (tier < 1) return;
 
     let world: LiftWorld | null = null;
     let gone = false;
@@ -86,7 +89,7 @@ export function LiftHand({ figure }: { figure: string }) {
     };
 
     const size = () => {
-      const ratio = Math.min(2, window.devicePixelRatio || 1);
+      const ratio = Math.min(tier < 2 ? 1.5 : 2, window.devicePixelRatio || 1);
       const w = Math.round(canvas.clientWidth * ratio);
       const h = Math.round(canvas.clientHeight * ratio);
       if (!w || !h || (w === canvas.width && h === canvas.height)) return;
@@ -115,28 +118,18 @@ export function LiftHand({ figure }: { figure: string }) {
       setLiftFigure({ draw });
     };
 
-    // The sheet's face is the plate's own painting: wait until it is made.
-    let painted: MutationObserver | null = null;
+    // The sheet's face: the plate's own sheet, pulled once at a size of
+    // its own (the plate's is far smaller), as the book keeps it.
     let source: HTMLCanvasElement | null = null;
     const whenPainted = () => {
-      const found = host.querySelector<HTMLCanvasElement>(PAINTED);
-      if (found) {
-        source = found;
-        painted?.disconnect();
-        painted = new MutationObserver(() => {
-          world?.sourceChanged();
-          dirty = true;
-          wakeLift();
+      void import("../book/painter")
+        .then((p) => p.pullSized(pull, "square", FACE, FACE))
+        .then((face) => {
+          const done = face.dataset.pulled;
+          if (gone || (done !== "gpu" && done !== "script")) return;
+          source = face;
+          if (sessionUp()) void start(face);
         });
-        painted.observe(found, { attributeFilter: ["data-pulled"] });
-        if (sessionUp()) void start(found);
-        return;
-      }
-      painted ??= new MutationObserver(whenPainted);
-      painted.observe(host, {
-        subtree: true,
-        attributeFilter: ["data-pulled"],
-      });
     };
 
     let begun = false;
@@ -181,6 +174,8 @@ export function LiftHand({ figure }: { figure: string }) {
       if (!world || press || e.button !== 0) return;
       press = { id: e.pointerId, y: e.clientY, from: held ?? lift };
       host.setAttribute("data-lift-held", "");
+      // Taken once: the hint has done its work.
+      host.setAttribute("data-lift-tried", "");
       // A release anywhere ends the hold, on the figure or off it.
       window.addEventListener("pointerup", onUp);
       window.addEventListener("pointercancel", onUp);
@@ -211,7 +206,6 @@ export function LiftHand({ figure }: { figure: string }) {
       end();
       seen.disconnect();
       sized.disconnect();
-      painted?.disconnect();
       offTheme();
       offStore();
       canvas.removeEventListener("pointerdown", onDown);
@@ -220,7 +214,7 @@ export function LiftHand({ figure }: { figure: string }) {
       window.removeEventListener("scroll", onScroll);
       standDown();
     };
-  }, [figure, motion]);
+  }, [figure, pull, motion]);
 
   React.useEffect(() => {
     const host = document.getElementById(figure);

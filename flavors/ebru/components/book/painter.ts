@@ -31,7 +31,16 @@ import { sheetFor, type Sheet } from "@/flavors/ebru/lib/marbling/sheet";
  * on the next job.
  */
 
-type Job = { canvas: HTMLCanvasElement; pull: string; crop: CropName };
+type Job = {
+  canvas: HTMLCanvasElement;
+  pull: string;
+  crop: CropName;
+  /**
+   * A pull at a size of its own, into a canvas off the page (the reader's
+   * pull to keep): called once it is copied out.
+   */
+  sized?: { w: number; h: number; done: () => void };
+};
 
 /** The job being pulled, band by band. */
 type Pulling = {
@@ -336,6 +345,7 @@ function copyOut(g: Gl, p: Pulling): boolean {
   // The pull fills the drawing buffer's bottom-left w by h.
   ctx.drawImage(g.canvas, 0, g.canvas.height - p.h, p.w, p.h, 0, 0, p.w, p.h);
   canvas.dataset.pulled = "gpu";
+  p.job.sized?.done();
   return true;
 }
 
@@ -366,6 +376,8 @@ function bandScript(
 
 /** Script pulls at most this many pixels a side; the GPU at most this. */
 const SCRIPT_MAX = 420;
+/** Script pulls a sheet to keep (the reader's own) at most this a side. */
+const SCRIPT_KEEP = 960;
 const GPU_MAX = 1600;
 
 /** The pull's size in pixels for a canvas of `rect` at `most` a side. */
@@ -384,18 +396,21 @@ function sizeFor(
 /** Starts a job: null when its sheet or canvas is gone or has no size. */
 function begin(job: Job, script = false): Pulling | null {
   const sheet = sheetOf(job.pull);
-  if (!sheet || !job.canvas.isConnected) return null;
+  if (!sheet || !(job.sized || job.canvas.isConnected)) return null;
   // The canvas's own box, not its bounds on screen: a sheet on a fan
   // blade is turned, and its turned bounds are wider than it is.
-  const rect = {
-    width: job.canvas.offsetWidth,
-    height: job.canvas.offsetHeight,
-  };
+  const rect = job.sized
+    ? { width: job.sized.w, height: job.sized.h }
+    : { width: job.canvas.offsetWidth, height: job.canvas.offsetHeight };
   if (!rect.width || !rect.height) return null;
   const g = script ? null : makeGpu();
   const { w, h } = g
-    ? sizeFor(rect, Math.min(2, window.devicePixelRatio || 1), GPU_MAX)
-    : sizeFor(rect, 1, SCRIPT_MAX);
+    ? sizeFor(
+        rect,
+        job.sized ? 1 : Math.min(2, window.devicePixelRatio || 1),
+        GPU_MAX
+      )
+    : sizeFor(rect, 1, job.sized ? SCRIPT_KEEP : SCRIPT_MAX);
   let scratch: CanvasRenderingContext2D | null = null;
   if (!g) {
     const c = document.createElement("canvas");
@@ -453,10 +468,14 @@ function step(ms: number, whole = false): Stepped {
     const job = queue.shift();
     if (!job) return "empty";
     current = begin(job);
-    if (!current) return "more";
+    if (!current) {
+      // Nothing to pull: a sheet to keep is answered blank.
+      job.sized?.done();
+      return "more";
+    }
   }
   const p = current;
-  if (!p.job.canvas.isConnected) {
+  if (!p.job.sized && !p.job.canvas.isConnected) {
     if (p.fence && p.on) p.on.gl.deleteSync(p.fence);
     current = null;
     return "more";
@@ -482,6 +501,7 @@ function step(ms: number, whole = false): Stepped {
         out.drawImage(ctx.canvas, 0, 0);
         canvas.dataset.pulled = "script";
       }
+      p.job.sized?.done();
       current = null;
     }
     return "more";
@@ -596,4 +616,31 @@ export function flush() {
   while (step(Number.POSITIVE_INFINITY, true) !== "empty") {
     // Each step pulls the rest of the current sheet at once.
   }
+}
+
+/**
+ * Pulls a sheet at `w` by `h` (device pixels) into a canvas of its own,
+ * off the page, in turn with the rest: the reader's pull to keep, at the
+ * size it is hung. Resolves with the canvas once it is pulled.
+ */
+export function pullSized(
+  pullText: string,
+  crop: CropName,
+  w: number,
+  h: number
+): Promise<HTMLCanvasElement> {
+  return new Promise((resolve) => {
+    const canvas = document.createElement("canvas");
+    if (idleTimer) {
+      clearTimeout(idleTimer);
+      idleTimer = null;
+    }
+    queue.unshift({
+      canvas,
+      pull: pullText,
+      crop,
+      sized: { w, h, done: () => resolve(canvas) },
+    });
+    schedule();
+  });
 }

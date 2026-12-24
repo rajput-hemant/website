@@ -7,9 +7,11 @@ import {
   DirectionalLight,
   DoubleSide,
   EquirectangularReflectionMapping,
+  ExtrudeGeometry,
   FrontSide,
   Group,
   HemisphereLight,
+  LinearMipmapLinearFilter,
   Mesh,
   MeshBasicMaterial,
   MeshPhysicalMaterial,
@@ -18,12 +20,12 @@ import {
   PlaneGeometry,
   RepeatWrapping,
   Scene,
+  Shape,
   SRGBColorSpace,
   Vector4,
   type BufferGeometry,
   type WebGLRenderer,
 } from "three";
-import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 
 import { tokenColor } from "@/lib/scene/colors";
 
@@ -113,6 +115,57 @@ function woodCanvas() {
   });
 }
 
+/** The rim's chamfer: how far its top edges are cut back, in and out. */
+const CHAMFER = 0.012;
+/** The tray's floor: the rim runs down past it, so the sides are one board. */
+const BASE = 0.04;
+
+/** A rounded rectangle, centred, as a shape's outline (or a hole's). */
+function roundedRect(target: Shape, w: number, d: number, r: number) {
+  const x = w / 2;
+  const y = d / 2;
+  target.moveTo(-x + r, -y);
+  target.lineTo(x - r, -y);
+  target.quadraticCurveTo(x, -y, x, -y + r);
+  target.lineTo(x, y - r);
+  target.quadraticCurveTo(x, y, x - r, y);
+  target.lineTo(-x + r, y);
+  target.quadraticCurveTo(-x, y, -x, y - r);
+  target.lineTo(-x, -y + r);
+  target.quadraticCurveTo(-x, -y, -x + r, -y);
+  return target;
+}
+
+/**
+ * The tray's rim as one solid: its outline with the tray's inside cut out,
+ * stood up from under the floor to the wall's height, its edges chamfered.
+ * Lies from the floor's underside to the wall's height once placed.
+ */
+function rimGeometry() {
+  const outline = roundedRect(
+    new Shape(),
+    TRAY_W + WALL * 2 - CHAMFER * 2,
+    TRAY_D + WALL * 2 - CHAMFER * 2,
+    0.035
+  );
+  // The bevel grows the hole's edge into it too: cut it that much larger,
+  // so the inner face stands at the tray's inside.
+  outline.holes.push(
+    roundedRect(new Shape(), TRAY_W + CHAMFER * 2, TRAY_D + CHAMFER * 2, 0.012)
+  );
+  const g = new ExtrudeGeometry(outline, {
+    depth: WALL_H + BASE - CHAMFER * 2,
+    bevelEnabled: true,
+    bevelThickness: CHAMFER,
+    bevelSize: CHAMFER,
+    bevelSegments: 2,
+    curveSegments: 6,
+  });
+  // Extruded along z: stand it up (z to y).
+  g.rotateX(-Math.PI / 2);
+  return g;
+}
+
 /** A soft dark oval: the shadow where the paper meets the size. */
 function shadowCanvas() {
   return paint(128, 64, (ctx) => {
@@ -165,11 +218,14 @@ export function createLiftWorld(source: HTMLCanvasElement) {
   glint.position.set(-0.5, 1.25, -3.3);
   scene.add(sky, sun, glint);
 
-  // The tray: a base and four walls, soft-edged, in a grained wood.
+  // The tray: a base and one rim around it, cut from a single grained
+  // board with a chamfered top, so its corners are one piece of wood (the
+  // grain runs on along the long sides and shows its ends on the short).
   const grain = new CanvasTexture(woodCanvas());
   grain.colorSpace = SRGBColorSpace;
   grain.wrapS = RepeatWrapping;
   grain.wrapT = RepeatWrapping;
+  grain.repeat.set(0.8, 1.4);
   const wood = new MeshStandardMaterial({
     map: grain,
     roughness: 0.62,
@@ -177,25 +233,14 @@ export function createLiftWorld(source: HTMLCanvasElement) {
   });
   const tray = new Group();
   const base = new Mesh(
-    keep(new BoxGeometry(TRAY_W + WALL * 2, 0.04, TRAY_D + WALL * 2)),
+    keep(new BoxGeometry(TRAY_W + CHAMFER * 2, BASE, TRAY_D + CHAMFER * 2)),
     wood
   );
-  base.position.y = -0.02;
+  base.position.y = -BASE / 2;
   tray.add(base);
-  const walls: [number, number, number, number][] = [
-    [0, -(TRAY_D + WALL) / 2, TRAY_W + WALL * 2, WALL],
-    [0, (TRAY_D + WALL) / 2, TRAY_W + WALL * 2, WALL],
-    [-(TRAY_W + WALL) / 2, 0, WALL, TRAY_D + WALL * 2],
-    [(TRAY_W + WALL) / 2, 0, WALL, TRAY_D + WALL * 2],
-  ];
-  for (const [x, z, w, d] of walls) {
-    const wall = new Mesh(
-      keep(new RoundedBoxGeometry(w, WALL_H, d, 2, 0.014)),
-      wood
-    );
-    wall.position.set(x, WALL_H / 2, z);
-    tray.add(wall);
-  }
+  const rim = new Mesh(keep(rimGeometry()), wood);
+  rim.position.y = CHAMFER - BASE;
+  tray.add(rim);
   scene.add(tray);
 
   // The size: glossy, climbing each wall it meets.
@@ -252,7 +297,12 @@ export function createLiftWorld(source: HTMLCanvasElement) {
   }
   const texture = new CanvasTexture(source);
   texture.colorSpace = SRGBColorSpace;
-  texture.anisotropy = 4;
+  // The face is a pull of its own at a mip-friendly 1024 (lift-hand),
+  // filtered down through its mipmaps and as steeply as the GPU allows
+  // (three clamps this), so fine veins seen at a slant never shimmer.
+  texture.anisotropy = 16;
+  texture.generateMipmaps = true;
+  texture.minFilter = LinearMipmapLinearFilter;
   // The underside is seen from below, and the held edge is the painting's
   // top: turn the painting so the lifted sheet reads as the book shows it.
   texture.repeat.set(1, -1);
@@ -322,10 +372,6 @@ export function createLiftWorld(source: HTMLCanvasElement) {
     camera.updateProjectionMatrix();
   }
 
-  function sourceChanged() {
-    texture.needsUpdate = true;
-  }
-
   function render(gl: WebGLRenderer) {
     gl.render(scene, camera);
   }
@@ -387,7 +433,6 @@ export function createLiftWorld(source: HTMLCanvasElement) {
     setLift,
     setColors,
     setAspect,
-    sourceChanged,
     render,
     drawTo,
     dispose,

@@ -38,9 +38,9 @@ export function LazyRecipeHand(props: HandProps) {
  * still; CSS shows one of the two, and both keep the same height.
  */
 export function LazyPullBench({
-  figure,
+  pull,
   ...props
-}: React.ComponentProps<typeof PullBench> & { figure: string }) {
+}: React.ComponentProps<typeof PullBench> & { pull: string }) {
   const ready = useIdleReady();
   return (
     <>
@@ -48,7 +48,7 @@ export function LazyPullBench({
         {ready ? <PullBench {...props} /> : null}
       </div>
       <div className="eb-still-only eb-bench-slot" data-print="hide">
-        {ready ? <StillBench {...props} figure={figure} /> : null}
+        {ready ? <StillBench {...props} pull={pull} /> : null}
       </div>
     </>
   );

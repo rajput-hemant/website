@@ -459,6 +459,60 @@ test.describe("Ebru: paper, hosts and hints", () => {
     expect(sizes.body).toBeLessThanOrEqual(13.34);
   });
 
+  test("a project prints its Fig. 1 with motion on, the live bath over it or not", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/projects/calculator");
+    // Give the live bath (where this browser has WebGL) time to arrive
+    // over the poster; without it the poster is pulled as usual.
+    await expect
+      .poll(
+        () =>
+          page.evaluate(
+            () => document.documentElement.dataset.ebBath !== undefined
+          ),
+        { timeout: 15_000 }
+      )
+      .toBe(true)
+      .catch(() => undefined);
+    await page.emulateMedia({ media: "print" });
+    const plate = page.locator(".eb-recipe-bath");
+    await expect(plate).toBeVisible();
+    // A painted sheet is paper or ink everywhere: its middle is neither
+    // clear nor the black of a dropped buffer.
+    const painted = await plate.evaluate((box) => {
+      const shown = [...box.querySelectorAll("canvas")].filter(
+        (c) => c.getClientRects().length > 0 && c.width > 0 && c.height > 0
+      );
+      const probe = document.createElement("canvas").getContext("2d");
+      if (!probe) return false;
+      return shown.some((c) => {
+        probe.clearRect(0, 0, 1, 1);
+        probe.drawImage(
+          c,
+          Math.floor(c.width / 2),
+          Math.floor(c.height / 2),
+          1,
+          1,
+          0,
+          0,
+          1,
+          1
+        );
+        const [r = 0, g = 0, b = 0, a = 0] = probe.getImageData(
+          0,
+          0,
+          1,
+          1
+        ).data;
+        return a > 0 && r + g + b > 0;
+      });
+    });
+    expect(painted).toBe(true);
+    const pdf = await page.pdf({ format: "A4", preferCSSPageSize: true });
+    expect(pdf.byteLength).toBeGreaterThan(0);
+  });
+
   test("an internal link opens no preview card", async ({ page, hasTouch }) => {
     test.skip(hasTouch, "fine pointer only");
     await gotoSettled(page, "/lab");

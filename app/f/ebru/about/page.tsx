@@ -264,7 +264,10 @@ export default async function AboutPage() {
                 );
               })}
             </ul>
-            <div className="eb-pots-dish mt-12 grid items-start gap-x-10 gap-y-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+            <div
+              data-print="hide"
+              className="eb-pots-dish mt-12 grid items-start gap-x-10 gap-y-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]"
+            >
               <TestDish
                 w={600}
                 h={400}

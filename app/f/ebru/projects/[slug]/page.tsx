@@ -337,7 +337,7 @@ export default async function ProjectPage({ params }: Props) {
                         <LazyPullBench
                           name={project.name}
                           file={`ebru-${sheet.slug}.png`}
-                          figure={`lift-${sheet.slug}`}
+                          pull={plate.pull}
                         />
                       </div>
                     </>

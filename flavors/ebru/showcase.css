@@ -859,6 +859,37 @@
     cursor: grabbing;
   }
 
+  /* The hint under the tray, once live: how to take the sheet. */
+  .eb-lift-hint {
+    position: absolute;
+    inset: auto 0 0;
+    text-align: center;
+    font-size: var(--text-xs, 0.75rem);
+    letter-spacing: 0.04em;
+    color: var(--color-soft);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--duration-ui) var(--ease-out);
+  }
+
+  .eb-lift[data-lift-live]:not([data-lift-tried]) .eb-lift-hint {
+    opacity: 1;
+  }
+
+  .eb-lift-hint-touch {
+    display: none;
+  }
+
+  @media (pointer: coarse) {
+    .eb-lift-hint-fine {
+      display: none;
+    }
+
+    .eb-lift-hint-touch {
+      display: inline;
+    }
+  }
+
   /*
    * On screen the still figure takes the live one's pose: the tray laid
    * back in perspective, the sheet standing up out of it at the back,
@@ -1287,6 +1318,17 @@
       0 0 0 7px var(--color-line);
   }
 
+  /*
+   * On a wide screen the board is a longer, lower strip, so the first
+   * row of tickets stands above the fold with it (the board's rings are
+   * kept clear of the strip's cut edges).
+   */
+  @media (min-width: 64rem) {
+    .eb-bench-board .eb-dish-tray {
+      aspect-ratio: 4 / 1;
+    }
+  }
+
   .eb-bench-board .eb-dish-controls {
     grid-area: tools;
     margin-top: 2rem;
@@ -1701,7 +1743,13 @@
   }
 
   .eb-recipe-bath:not(
-    :has(canvas:is([data-pulled="gpu"], [data-pulled="script"]))
+    :has(
+      canvas:is(
+        [data-pulled="gpu"],
+        [data-pulled="script"],
+        [data-pulled="live"]
+      )
+    )
   ) {
     display: none;
   }
@@ -1723,7 +1771,13 @@
 
   .eb-recipe-stage
     .eb-pulled:not(
-      :has(> canvas:is([data-pulled="gpu"], [data-pulled="script"]))
+      :has(
+        > canvas:is(
+            [data-pulled="gpu"],
+            [data-pulled="script"],
+            [data-pulled="live"]
+          )
+      )
     ) {
     display: none !important;
   }
@@ -1923,5 +1977,76 @@
     transform-origin: 50% 100%;
     transform: rotateX(6deg);
     box-shadow: 0 1.2rem 1.4rem -1.1rem rgb(20 14 4 / 0.6);
+  }
+}
+
+/*
+ * About on paper: the book set close, a leaf to a page (never a leaf's
+ * last lines alone on the next), four pages in all. Leaves are set flat and tight, the tap-sized rows of the
+ * screen drop to their text, and the test dish (a toy for the hand) stays
+ * off the paper. Outside the layers, so it holds over the utilities.
+ */
+@media print {
+  .eb-book {
+    gap: 1.25rem;
+    padding-top: 0;
+  }
+
+  .eb-contents {
+    margin-top: 1rem;
+  }
+
+  .eb-contents a {
+    min-height: 0;
+    padding-block: 0.15rem;
+    font-size: 0.875rem;
+  }
+
+  .eb-leaf {
+    width: 100%;
+    padding: 1rem 1.5rem 2.25rem;
+    break-inside: avoid;
+  }
+
+  .eb-folio {
+    bottom: 0.5rem;
+  }
+
+  .eb-leaf::before {
+    rotate: none;
+    box-shadow: 0 0 0 1px var(--color-leaf-edge);
+  }
+
+  .eb-leaf-title {
+    margin-top: 0.75rem;
+  }
+
+  .eb-foreword {
+    font-size: 1rem;
+    line-height: 1.5;
+  }
+
+  .eb-recipe-list > div {
+    grid-template-columns: 9rem minmax(0, 1fr);
+    padding-block: 0.25rem;
+  }
+
+  .eb-recipe-list :is(a, button) {
+    min-height: 0;
+  }
+
+  .eb-pots {
+    gap: 1rem 1.5rem;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin-top: 1rem;
+  }
+
+  .eb-paper-slip {
+    padding-block: 0.4rem;
+  }
+
+  .eb-paper-slip,
+  .eb-pot-card {
+    break-inside: avoid;
   }
 }
