@@ -82,7 +82,7 @@ export default async function NowPage() {
           className="mx-auto mt-section w-full max-w-[84rem] px-gutter"
         >
           <h2 id="spy-heading" className="text-h2">
-            Through the <em>spy hole</em>
+            Through the spy hole
           </h2>
           <p className="mt-2 mb-8 max-w-[52ch] text-soft">
             The diary as one long firing: a cone in the pack for every year it
