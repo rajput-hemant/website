@@ -1,4 +1,4 @@
-import { contactLine, jigOf, partKey } from "@/flavors/device/lib/jig";
+import { contactLine, jigOf, padLine, partKey } from "@/flavors/device/lib/jig";
 import {
   cellsOf,
   flashAddress,
@@ -85,6 +85,47 @@ describe("device skills jig", () => {
       most
     );
     expect(new Set(all.map((probe) => probe.id)).size).toBe(all.length);
+  });
+
+  it("keeps every skill, with the ones no stack lists off the board by name", () => {
+    const jig = jigOf(skills, projects);
+    const onBoard = jig.banks.flatMap((bank) => bank.probes);
+    // No probe reads zero: those skills are named off the board instead.
+    for (const probe of onBoard)
+      expect(probe.contacts.length).toBeGreaterThan(0);
+    const off = jig.offBoard.flatMap((group) => group.names);
+    for (const name of off) {
+      for (const project of projects) {
+        expect(project.stack.map(partKey)).not.toContain(partKey(name));
+      }
+    }
+    const listed = new Set(
+      skills.flatMap((group) =>
+        group.items.map((n) => `${group.id}-${partKey(n)}`)
+      )
+    );
+    expect(onBoard.length + off.length).toBe(listed.size);
+    // Most contacts first within a bank.
+    for (const bank of jig.banks) {
+      const counts = bank.probes.map((p) => p.contacts.length);
+      expect(counts).toEqual([...counts].sort((a, b) => b - a));
+    }
+  });
+
+  it("answers a pressed pad with the probes its stack lists, both ways round", () => {
+    const jig = jigOf(skills, projects);
+    const probes = jig.banks.flatMap((bank) => bank.probes);
+    jig.programs.forEach((program, i) => {
+      for (const id of program.parts) {
+        expect(probes.find((p) => p.id === id)?.contacts).toContain(i);
+      }
+      const touching = probes.filter((p) => p.contacts.includes(i));
+      expect(program.parts).toHaveLength(touching.length);
+    });
+    const program = { no: 1, slug: "a", name: "A", parts: [] };
+    expect(padLine(program)).toMatch(/^No probe/);
+    expect(padLine({ ...program, parts: ["x"] })).toBe("1 probe answers");
+    expect(padLine({ ...program, parts: ["x", "y"] })).toBe("2 probes answer");
   });
 
   it("says an open probe plainly", () => {

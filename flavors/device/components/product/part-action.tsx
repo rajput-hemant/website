@@ -3,7 +3,7 @@
 import * as React from "react";
 import { Button } from "@/flavors/device/components/ui/button";
 import { useUnit } from "@/flavors/device/components/unit/unit-provider";
-import { programLabel } from "@/flavors/device/lib/product";
+import { levelsFor, programLabel } from "@/flavors/device/lib/product";
 import type { ControlId } from "@/flavors/device/lib/scene/model";
 import type { ViewId } from "@/flavors/device/lib/scene/poses";
 import { unitSound } from "@/flavors/device/lib/sound/voices";
@@ -20,6 +20,11 @@ import {
   showName,
   step,
 } from "@/flavors/device/lib/unit-store";
+
+import { sweepDrawnFaders } from "./drawn-sweep";
+
+/** As the scene clock reads it, without pulling the clock into the page. */
+const motionOn = () => document.documentElement.dataset.motion === "on";
 
 const PRESET_KEYS: readonly ControlId[] = ["p1", "p2", "p3", "p4"];
 
@@ -133,7 +138,26 @@ export function PartAction({
         : null;
   } else if (view === "faders") {
     controls = (
-      <Button variant="outline" size="sm" onClick={sweepFaders}>
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={(e) => {
+          // The live scene runs (and sounds) its own test; the drawn unit's
+          // is run here, so the drawing answers the button too.
+          const stage = e.currentTarget
+            .closest(".product")
+            ?.querySelector(".product-stage");
+          const smooth = motionOn();
+          if (
+            stage &&
+            sweepDrawnFaders(stage, levelsFor(program, programs), smooth) &&
+            smooth
+          ) {
+            unitSound("motor");
+          }
+          sweepFaders();
+        }}
+      >
         Run the motors
       </Button>
     );

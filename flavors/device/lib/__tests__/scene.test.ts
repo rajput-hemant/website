@@ -3,6 +3,7 @@ import {
   dialAngle,
   drawUnderside,
   drawUnit,
+  faderTravel,
 } from "@/flavors/device/lib/scene/drawing";
 import { SHADOW } from "@/flavors/device/lib/scene/model";
 import { poseFor, poses, projector } from "@/flavors/device/lib/scene/poses";
@@ -18,6 +19,22 @@ describe("device scene drawing", () => {
       const p = projector(pose)(pose.target);
       expect(p.x).toBeCloseTo(0.5, 5);
       expect(p.y).toBeCloseTo(0.5, 5);
+    }
+  });
+
+  it("slides each drawn cap to its stops for a motor test", () => {
+    const pose = posterPoses.front;
+    const mid = faderTravel(pose, [0.5, 0.5, 0.5]);
+    expect(mid).toHaveLength(3);
+    for (const t of mid) {
+      // Opposite ways along the slot, and a visible distance each way.
+      expect(Math.hypot(t.top.x, t.top.y)).toBeGreaterThan(4);
+      expect(Math.hypot(t.bottom.x, t.bottom.y)).toBeGreaterThan(4);
+      expect(t.top.x * t.bottom.x + t.top.y * t.bottom.y).toBeLessThan(0);
+    }
+    // A cap already at its top stop has no way up to go.
+    for (const t of faderTravel(pose, [1, 1, 1])) {
+      expect(Math.hypot(t.top.x, t.top.y)).toBeLessThan(0.5);
     }
   });
 
@@ -97,6 +114,10 @@ describe("device scene drawing", () => {
     expect(posterViewOf("underside")).toBe("underside");
     expect(posterViewOf("dial")).toBe("front");
     expect(posterViewOf(null)).toBe("front");
+    // "Close the case" on the board's feature draws the unit shut.
+    expect(posterViewOf("board", 0)).toBe("front");
+    expect(posterViewOf("board", null)).toBe("board");
+    expect(posterViewOf("dial", 0)).toBe("front");
     expect(posterPoses.board.explode).toBeGreaterThan(0.5);
     const shapes = drawUnit(posterPoses.board).shapes.map((shape) => shape.id);
     expect(shapes).toContain("board");

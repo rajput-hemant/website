@@ -825,6 +825,31 @@
       stroke 160ms var(--ease-out) 260ms;
   }
 
+  /* A pressed pad stands the plate up off the board. */
+  .jig-plate-up {
+    animation-name: jig-lift;
+  }
+
+  /* The pad keys over the drawn pads: a ring on hover, none at rest. */
+  .jig-pad-key {
+    transition: box-shadow var(--duration-ui) var(--ease-out);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .jig-pad-key:hover:not([data-pressed]) {
+      box-shadow: inset 0 0 0 1px rgb(242 239 230 / 0.35);
+    }
+  }
+
+  /* With a pad pressed, the probes it does not answer step back. */
+  .jig-probe {
+    transition: opacity var(--duration-ui) var(--ease-out);
+  }
+
+  .jig-probe[data-answer="off"] {
+    opacity: 0.45;
+  }
+
   [data-motion="off"]
     :is(.flash-seg, .flash-dot, .flash-cap, .jig-pad, .jig-pin) {
     transition: none !important;
@@ -832,6 +857,10 @@
 
   [data-motion="off"] .jig-plate {
     animation: none;
+  }
+
+  [data-motion="off"] .jig-plate-up {
+    translate: 0 -10px;
   }
 
   /* Leader lines from a callout to the part it names. */
@@ -988,6 +1017,15 @@
   }
 }
 
+@keyframes jig-lift {
+  0% {
+    translate: 0 0;
+  }
+  100% {
+    translate: 0 -10px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html:not([data-motion])
     :is(.flash-seg, .flash-dot, .flash-cap, .jig-pad, .jig-pin) {
@@ -996,6 +1034,10 @@
 
   html:not([data-motion]) .jig-plate {
     animation: none;
+  }
+
+  html:not([data-motion]) .jig-plate-up {
+    translate: 0 -10px;
   }
 }
 

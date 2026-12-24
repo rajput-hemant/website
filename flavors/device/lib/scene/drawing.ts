@@ -182,6 +182,38 @@ export function drawFaders(pose: Pose, levels: Levels): Shape[] {
     .map((part) => shapeOf(part, pose.explode, toPt));
 }
 
+/**
+ * How far each drawn cap travels to the top stop and to the bottom stop from
+ * the program's levels, in drawing units, front to back as `drawFaders`
+ * lists them: the drawn unit's motor test slides each cap by these.
+ */
+export function faderTravel(
+  pose: Pose,
+  levels: Levels
+): { top: Pt; bottom: Pt }[] {
+  const centre = (shape: Shape) => {
+    const n = Math.max(1, shape.top.length);
+    let x = 0;
+    let y = 0;
+    for (const p of shape.top) {
+      x += p.x;
+      y += p.y;
+    }
+    return { x: x / n, y: y / n };
+  };
+  const home = drawFaders(pose, levels).map(centre);
+  const up = drawFaders(pose, [1, 1, 1]).map(centre);
+  const down = drawFaders(pose, [0, 0, 0]).map(centre);
+  return home.map((h, i) => {
+    const a = up[i] ?? h;
+    const b = down[i] ?? h;
+    return {
+      top: { x: +(a.x - h.x).toFixed(1), y: +(a.y - h.y).toFixed(1) },
+      bottom: { x: +(b.x - h.x).toFixed(1), y: +(b.y - h.y).toFixed(1) },
+    };
+  });
+}
+
 /** The dial's index line for a selected program, centre to rim on its top. */
 export function dialIndex(
   pose: Pose,

@@ -15,9 +15,16 @@ export const posterPoses: Record<PosterView, Pose> = {
   underside: { ...views.underside, distance: 14 },
 };
 
-/** The drawing a project page view is shown with when the 3D unit is not live. */
-export function posterViewOf(view: ViewId | null): PosterView {
-  if (view === "board") return "board";
+/**
+ * The drawing a project page view is shown with when the 3D unit is not
+ * live. `explode` is the page's own override (the board's "Close the
+ * case"): closed, the board is drawn shut, which is the front drawing.
+ */
+export function posterViewOf(
+  view: ViewId | null,
+  explode: number | null = null
+): PosterView {
+  if (view === "board") return explode === 0 ? "front" : "board";
   if (view === "underside") return "underside";
   return "front";
 }

@@ -23,6 +23,8 @@ import { useSectionProgress } from "@/components/semantic/showcase/use-section-p
 const subscribe = (listener: () => void) => stageStore.subscribe(listener);
 const anchorNow = () => VIEW_ANCHOR[stageStore.getState().view ?? "front"];
 const anchorFirst = () => VIEW_ANCHOR.front;
+const explodeNow = () => stageStore.getState().explode;
+const explodeFirst = () => null;
 
 /**
  * The point on the unit the leader starts from: a zero-sized mark inside
@@ -70,6 +72,12 @@ export function ProductLeader({
   >;
 }) {
   const ids = React.useMemo(() => features.map((f) => f.id), [features]);
+  // "Close the case" on the board: the drawn unit closes too.
+  const explode = React.useSyncExternalStore(
+    subscribe,
+    explodeNow,
+    explodeFirst
+  );
   const { current } = useSectionProgress(ids, { line: 0.55 });
   const index = Math.max(
     0,
@@ -114,8 +122,9 @@ export function ProductLeader({
     const anchor = feature?.anchor ?? "display";
     const wide = matchMedia("(min-width: 64rem)");
     // The drawing this feature needs: turned over for the underside, half
-    // opened for the board, else the front view.
-    const posterView = posterViewOf(feature?.view ?? null);
+    // opened for the board (shut again once its case is closed), else the
+    // front view.
+    const posterView = posterViewOf(feature?.view ?? null, explode);
     const poster = slot.querySelector<HTMLElement>("[data-scene-poster]");
     if (poster) poster.dataset.view = posterView;
     const drawings = poster
@@ -235,7 +244,7 @@ export function ProductLeader({
       removeEventListener("scroll", schedule);
       wide.removeEventListener("change", schedule);
     };
-  }, [feature, posterAnchors]);
+  }, [feature, posterAnchors, explode]);
 
   // The poster stands back up when the page is left.
   React.useEffect(

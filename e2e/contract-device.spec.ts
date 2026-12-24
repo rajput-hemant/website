@@ -173,6 +173,70 @@ test.describe("device: the unit as the interface", () => {
     await expect(dial).toHaveAttribute("aria-valuenow", "2");
   });
 
+  test("with the scene off, the drawn unit runs its motors and closes its case", async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem(
+        "hr.dv.prefs",
+        JSON.stringify({ version: 1, scene: "off" })
+      );
+    });
+    await gotoSettled(page, "/projects/infinitunes");
+    const read = async (id: string) => {
+      await page.evaluate((id) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const top = el.getBoundingClientRect().top + window.scrollY;
+        window.scrollTo({ top: top - innerHeight * 0.4, behavior: "instant" });
+      }, id);
+      await expect(page.locator(`#${id}`)).toHaveAttribute("data-current", "");
+    };
+    const poster = page.locator(".product-stage [data-scene-poster]");
+
+    // The motors: the drawn caps slide to their stops and come home.
+    const fadersPart = page
+      .locator(".product-part")
+      .filter({ has: page.getByRole("button", { name: "Run the motors" }) })
+      .first();
+    await read((await fadersPart.getAttribute("id")) ?? "");
+    const caps = poster.locator(
+      'svg[data-poster-view="front"] [data-poster-faders] > g'
+    );
+    await fadersPart.getByRole("button", { name: "Run the motors" }).click();
+    await expect
+      .poll(() =>
+        caps.evaluateAll(
+          (els) => els.filter((el) => el.getAnimations().length > 0).length
+        )
+      )
+      .toBe(3);
+    // And nothing is left running once they land.
+    await expect
+      .poll(
+        () =>
+          caps.evaluateAll((els) =>
+            els.reduce((n, el) => n + el.getAnimations().length, 0)
+          ),
+        { timeout: 5000 }
+      )
+      .toBe(0);
+
+    // The case: closing it shows the drawing shut, opening it the board again.
+    await read("parts");
+    await expect(poster).toHaveAttribute("data-view", "board");
+    await page
+      .locator("#parts")
+      .getByRole("button", { name: "Close the case" })
+      .click();
+    await expect(poster).toHaveAttribute("data-view", "front");
+    await page
+      .locator("#parts")
+      .getByRole("button", { name: "Open the case" })
+      .click();
+    await expect(poster).toHaveAttribute("data-view", "board");
+  });
+
   test("a missing page is the configurator with nothing loaded", async ({
     page,
   }) => {
@@ -529,8 +593,9 @@ test.describe("device: the flash reader and the skills jig", () => {
   }) => {
     await gotoSettled(page, "/resume");
     const jig = page.locator("[data-skills-jig]");
-    const probes = jig.getByRole("radio");
-    const checked = jig.getByRole("radio", { checked: true });
+    const bank = jig.locator("fieldset[data-probes]");
+    const probes = bank.getByRole("radio");
+    const checked = bank.getByRole("radio", { checked: true });
     await expect(checked).toHaveCount(1);
     const firstName = (await checked.getAttribute("value")) ?? "";
     const line = jig.locator("[aria-live]");
@@ -543,17 +608,14 @@ test.describe("device: the flash reader and the skills jig", () => {
     // Arrows move the probe, as radios do; the pads and links follow.
     await checked.focus();
     await page.keyboard.press("ArrowRight");
-    await expect(jig.getByRole("radio", { checked: true })).not.toHaveAttribute(
-      "value",
-      firstName
-    );
+    await expect(
+      bank.getByRole("radio", { checked: true })
+    ).not.toHaveAttribute("value", firstName);
     // Each probe's count is the pads its readout lights, and no choice moves
     // the probes under the fixture.
     const total = await probes.count();
     const probesTop = () =>
-      jig
-        .locator("fieldset")
-        .evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
+      bank.evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
     const top = await probesTop();
     for (const i of [0, Math.floor(total / 2), total - 1]) {
       const probe = probes.nth(i);
@@ -567,7 +629,29 @@ test.describe("device: the flash reader and the skills jig", () => {
         jig.locator(".jig-pad[fill='var(--color-signal)']")
       ).toHaveCount(n);
       expect(await probesTop()).toBe(top);
+      // No probe on the board reads zero.
+      expect(n).toBeGreaterThan(0);
     }
+
+    // Worked the other way: a pressed pad lights the probes its stack lists.
+    const pad = jig.locator("[data-jig-pad]").first();
+    await pad.click();
+    await expect(pad.locator("input")).toBeChecked();
+    await expect(bank.getByRole("radio", { checked: true })).toHaveCount(0);
+    const answers = Number(
+      (await line.textContent())?.match(/(\d+) probes? answer/)?.[1] ?? "0"
+    );
+    await expect(bank.locator('[data-answer="on"]')).toHaveCount(answers);
+    await expect(line.getByRole("link")).toHaveCount(1);
+    expect(await probesTop()).toBe(top);
+    // A probe takes the board back.
+    await probes.nth(0).check({ force: true });
+    await expect(bank.locator("[data-answer]")).toHaveCount(0);
+
+    // Skills no program lists are named off the board, not shown as zeros.
+    await expect(jig.locator("[data-off-board]")).toContainText(
+      "used outside these programs"
+    );
 
     await page.emulateMedia({ media: "print" });
     await expect(jig).toBeHidden();

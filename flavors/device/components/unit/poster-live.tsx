@@ -63,10 +63,15 @@ export function PosterLive({
       />
     );
   }
-  return drawFaders(pose, levelsFor(program, programs)).map((shape) => (
-    <g key={shape.id}>
-      <polygon points={points(shape.hull)} className="f-fader" />
-      <polygon points={points(shape.top)} className="f-fader edge" />
+  // `data-poster-faders`: the product page's "Run the motors" slides these.
+  return (
+    <g data-poster-faders>
+      {drawFaders(pose, levelsFor(program, programs)).map((shape) => (
+        <g key={shape.id}>
+          <polygon points={points(shape.hull)} className="f-fader" />
+          <polygon points={points(shape.top)} className="f-fader edge" />
+        </g>
+      ))}
     </g>
-  ));
+  );
 }
