@@ -290,7 +290,11 @@ export function GlazeBuckets({
         </div>
         <button
           type="button"
-          onClick={() => setPicked(null)}
+          onClick={() => {
+            // The button disables itself: hand focus to the bench first.
+            radios.current[0]?.focus({ preventScroll: true });
+            setPicked(null);
+          }}
           disabled={picked === null}
           className="bucket-wash"
         >

@@ -43,7 +43,7 @@ export async function SiteFooter() {
         <nav aria-label="Elsewhere">
           <ul className="flex flex-wrap gap-x-6">
             <li>
-              <a href="/ask/feed.xml" className={linkClass}>
+              <a href="/ask/feed.xml" className={`min-w-11 ${linkClass}`}>
                 RSS
               </a>
             </li>

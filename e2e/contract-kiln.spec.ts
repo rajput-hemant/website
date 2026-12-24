@@ -669,8 +669,13 @@ test.describe("kiln: the spy hole and the glaze chart", () => {
     await expect(
       page.getByRole("radio", { name: "TypeScript" })
     ).not.toBeChecked();
+    const picked = page.locator(".glaze-chart input:checked");
+    const name = (await picked.getAttribute("value")) ?? "";
     await page.getByRole("button", { name: "Clear the marks" }).click();
     expect(await marks()).toBe(0);
+    await expect(
+      page.locator(`.glaze-chart input[value="${name}"]`)
+    ).toBeFocused();
     await expect(reading).toContainText("the sheet is unmarked");
     expect(await framesAtRest(page)).toBe(0);
   });
@@ -752,6 +757,7 @@ test.describe("kiln: the glaze buckets and the ware cart", () => {
     }
     await page.getByRole("button", { name: "Wash the board" }).click();
     await expect(page.locator("[data-lab-tile][data-dip]")).toHaveCount(0);
+    await expect(radios.first()).toBeFocused();
     await expect(page.locator(".bucket-reading")).toContainText(
       "The board is bare"
     );

@@ -23,7 +23,7 @@ export function NavLinks({ className }: { className?: string }) {
           <Link
             href={item.href}
             aria-current={isActive(pathname, item.href) ? "page" : undefined}
-            className="group grid min-h-11 auto-cols-max grid-flow-col content-center items-baseline gap-1.5 whitespace-nowrap text-soft transition-colors duration-(--duration-ui) aria-[current=page]:text-ink fine:hover:text-ink"
+            className="group grid min-h-11 min-w-11 auto-cols-max grid-flow-col content-center items-baseline gap-1.5 whitespace-nowrap text-soft transition-colors duration-(--duration-ui) aria-[current=page]:text-ink fine:hover:text-ink"
           >
             <span aria-hidden className="folio text-[0.9375rem] text-faint">
               {pad2(i + 1)}

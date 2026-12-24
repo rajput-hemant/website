@@ -127,7 +127,8 @@ export function GlazeChart({
           </div>
         ))}
       </fieldset>
-      <div aria-live="polite" className="mt-3 min-h-[4.5rem] text-sm">
+      {/* Room for the longest reading, so a pick moves nothing below. */}
+      <div aria-live="polite" className="mt-3 min-h-[9.5rem] text-sm">
         {chip ? (
           <>
             <p>
@@ -169,7 +170,15 @@ export function GlazeChart({
             )}
             <button
               type="button"
-              onClick={() => pick(null)}
+              onClick={(event) => {
+                // The button leaves with the reading: hand focus to the
+                // chip it was about first.
+                event.currentTarget
+                  .closest("section")
+                  ?.querySelector<HTMLInputElement>("input:checked")
+                  ?.focus({ preventScroll: true });
+                pick(null);
+              }}
               className={`mt-1 min-h-11 ${linkClass}`}
             >
               Clear the marks

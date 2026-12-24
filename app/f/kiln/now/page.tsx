@@ -51,11 +51,11 @@ export default async function NowPage() {
           <h2 id="board-heading" className="sr-only">
             What is on the wheel now
           </h2>
-          <ol className="ware-board grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          <ol className="ware-board grid gap-3 sm:grid-cols-2 xl:grid-cols-3 print:grid-cols-1 print:gap-1">
             {now.items.map((item, i) => (
               <li
                 key={item.text}
-                className="grid grid-cols-[3rem_minmax(0,1fr)] items-start gap-4 rounded-sm bg-raise/85 p-4 shadow-[0_1px_0_var(--color-line-strong)]"
+                className="grid grid-cols-[3rem_minmax(0,1fr)] items-start gap-4 rounded-sm bg-raise/85 p-4 shadow-[0_1px_0_var(--color-line-strong)] print:p-1"
               >
                 <span aria-hidden className="bat folio text-[1.25rem]">
                   {pad2(i + 1)}
@@ -96,7 +96,7 @@ export default async function NowPage() {
       <section
         id="log"
         aria-labelledby="diary-heading"
-        className="mx-auto mt-section grid w-full max-w-[84rem] scroll-mt-8 gap-x-12 gap-y-6 px-gutter lg:grid-cols-[14rem_minmax(0,1fr)]"
+        className="mx-auto mt-section grid w-full max-w-[84rem] scroll-mt-8 gap-x-12 gap-y-6 px-gutter lg:grid-cols-[14rem_minmax(0,1fr)] print:mt-6 print:gap-y-3"
       >
         <div className="lg:sticky lg:top-6 lg:self-start">
           <h2 id="diary-heading" className="text-h2">
@@ -105,7 +105,11 @@ export default async function NowPage() {
           <p className="mt-2 text-sm text-soft">
             The changelog, dated, a page a year.
           </p>
-          <nav aria-label="Years in the diary" className="mt-4">
+          <nav
+            aria-label="Years in the diary"
+            data-print="hide"
+            className="mt-4"
+          >
             <ul className="flex flex-wrap gap-2 lg:grid">
               {years.map((year) => (
                 <li key={year.year}>
@@ -121,24 +125,24 @@ export default async function NowPage() {
             </ul>
           </nav>
         </div>
-        <div className="grid gap-8">
+        <div className="grid gap-8 print:gap-2">
           {years.map((year) => (
             <section
               key={year.year}
               aria-labelledby={`log-${year.year}`}
-              className="notebook px-4 pt-3 pb-6 sm:px-8"
+              className="notebook break-inside-avoid px-4 pt-3 pb-6 sm:px-8 print:bg-none print:pt-1 print:pb-1"
             >
               <h3
                 id={`log-${year.year}`}
-                className="scroll-mt-8 folio text-[2.25rem] leading-[2rem]"
+                className="scroll-mt-8 break-after-avoid folio text-[2.25rem] leading-[2rem] print:text-[1.5rem] print:leading-7"
               >
                 {year.year}
               </h3>
-              <ol className="mt-4">
+              <ol className="mt-4 print:mt-0">
                 {year.entries.map((entry) => (
                   <li
                     key={entry.id}
-                    className="grid gap-x-5 py-1 leading-[2rem] sm:grid-cols-[6.5rem_minmax(0,1fr)_auto]"
+                    className="grid gap-x-5 py-1 leading-[2rem] sm:grid-cols-[6.5rem_minmax(0,1fr)_auto] print:py-0 print:leading-6"
                   >
                     <time
                       dateTime={entry.date}
@@ -146,7 +150,7 @@ export default async function NowPage() {
                     >
                       {formatShortDate(entry.date)}
                     </time>
-                    <p className="leading-[2rem]">
+                    <p className="leading-[2rem] print:leading-6">
                       {entry.link ? (
                         <a {...hrefProps(entry.link)} className={linkClass}>
                           {entry.text}
@@ -155,7 +159,7 @@ export default async function NowPage() {
                         entry.text
                       )}
                     </p>
-                    <span className="label leading-[2rem] sm:text-right">
+                    <span className="label leading-[2rem] sm:text-right print:leading-6">
                       {updateCategoryLabels[entry.category]}
                     </span>
                   </li>

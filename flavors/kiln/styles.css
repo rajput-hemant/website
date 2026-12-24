@@ -2159,7 +2159,8 @@
 
   .bucket:has(:focus-visible) {
     outline: 2px solid var(--color-focus);
-    outline-offset: 2px;
+    /* Inside the bucket: the scrolling bench would clip a ring outside. */
+    outline-offset: -2px;
   }
 
   .bucket-drawing {
@@ -2847,4 +2848,24 @@
  */
 .ledger-row:not([open]) > :not(summary) {
   display: none;
+}
+
+/*
+ * Without script the studio's controls cannot answer, so they go: the heat
+ * and its year bricks, the buckets' radios and wash, the glaze chart. The
+ * drawings stay as figures.
+ */
+@media (scripting: none) {
+  .heat-host,
+  .spy-years,
+  .bucket input,
+  .bucket-wash,
+  .glaze-chart {
+    display: none;
+  }
+
+  .bucket,
+  .tongs {
+    pointer-events: none;
+  }
 }
