@@ -544,3 +544,235 @@ test.describe("Ebru: paper, hosts and hints", () => {
     expect(hints).toBe(false);
   });
 });
+
+test.describe("Ebru: the tool rest, the comb rack and the pattern book", () => {
+  test.beforeEach(({}, testInfo) => {
+    test.skip(editionFromTestInfo(testInfo) !== "ebru", "Ebru only");
+  });
+
+  test("the home bath's tools lie on a rest, and one picked up is in hand", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/");
+    const rest = page.locator(".eb-rest");
+    await expect(rest.locator(".eb-rest-tool")).toHaveCount(3);
+    const live = await rest
+      .and(page.locator("[data-rest-live]"))
+      .waitFor({ timeout: 20_000 })
+      .then(() => true)
+      .catch(() => false);
+    test.skip(!live, "No live bath in this browser");
+    const comb = rest.getByRole("button", { name: "Comb", exact: true });
+    await comb.click();
+    await expect(comb).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator(".eb-stage").first()).toHaveAttribute(
+      "data-held",
+      "comb"
+    );
+    await expect(rest.locator("[aria-live]")).toContainText("comb is in hand");
+    // Another tool takes its place; a second press puts it back.
+    const drops = rest.getByRole("button", { name: "Drops", exact: true });
+    await drops.click();
+    await expect(comb).toHaveAttribute("aria-pressed", "false");
+    await expect(drops).toHaveAttribute("aria-pressed", "true");
+    await drops.click();
+    await expect(drops).toHaveAttribute("aria-pressed", "false");
+    await expect(page.locator(".eb-stage").first()).not.toHaveAttribute(
+      "data-held",
+      /./
+    );
+    // Escape puts a tool back too.
+    await comb.click();
+    await page.keyboard.press("Escape");
+    await expect(comb).toHaveAttribute("aria-pressed", "false");
+  });
+
+  test("with motion off the tools rest as a still picture, out of the tab order", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await gotoSettled(page, "/");
+    const rest = page.locator(".eb-rest");
+    await expect(rest.locator(".eb-rest-art")).toHaveCount(3);
+    await expect(rest.locator(".eb-rest-art").first()).toBeVisible();
+    await expect(rest.locator(".eb-rest-rail")).toHaveAttribute("inert", "");
+    await expect(rest).toContainText("kept still");
+  });
+
+  test("the comb rack has a comb for each group of skills, drawn from the keyboard", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/resume");
+    const rack = page.locator(".eb-combs");
+    const combs = rack.locator(".eb-rack-hook");
+    expect(await combs.count()).toBeGreaterThan(1);
+    await expect(combs.first()).toHaveAttribute("aria-pressed", "true");
+    const second = combs.nth(1);
+    const name = (await second.locator(".eb-rack-name").innerText()).trim();
+    await second.click();
+    await expect(second).toHaveAttribute("aria-pressed", "true");
+    await expect(combs.first()).toHaveAttribute("aria-pressed", "false");
+    await expect(rack.locator("[aria-live]")).toContainText(name);
+    const stripe = rack.locator(".eb-strip path").nth(12);
+    const before = await stripe.getAttribute("d");
+    const range = rack.getByRole("slider", { name: "Draw the comb" });
+    await range.focus();
+    await page.keyboard.press("End");
+    await expect(range).toHaveValue("100");
+    await expect.poll(() => stripe.getAttribute("d")).not.toBe(before);
+    await page.keyboard.press("Home");
+    await expect.poll(() => stripe.getAttribute("d")).toBe(before);
+  });
+
+  test("a sideways drag draws the comb through the strip; a vertical swipe scrolls", async ({
+    page,
+    isMobile,
+  }) => {
+    await gotoSettled(page, "/resume");
+    const strip = page.locator(".eb-strip");
+    await strip.scrollIntoViewIfNeeded();
+    const box = await strip.boundingBox();
+    if (!box) throw new Error("no strip");
+    const range = page.getByRole("slider", { name: "Draw the comb" });
+    const y = box.y + box.height / 2;
+    if (isMobile) {
+      const top = await page.evaluate(() => window.scrollY);
+      await touchDrag(
+        page,
+        { x: box.x + box.width / 2, y: box.y + box.height * 0.8 },
+        { x: box.x + box.width / 2 + 4, y: box.y + box.height * 0.8 - 160 }
+      );
+      await expect
+        .poll(() => page.evaluate(() => window.scrollY))
+        .toBeGreaterThan(top + 40);
+      await expect(range).toHaveValue("0");
+      const now = await strip.boundingBox();
+      if (!now) throw new Error("no strip");
+      const ny = now.y + now.height / 2;
+      await touchDrag(
+        page,
+        { x: now.x + 10, y: ny },
+        { x: now.x + now.width * 0.7, y: ny + 4 }
+      );
+    } else {
+      await page.mouse.move(box.x + 10, y);
+      await page.mouse.down();
+      await page.mouse.move(box.x + box.width * 0.7, y, { steps: 8 });
+      await page.mouse.up();
+    }
+    expect(Number(await range.inputValue())).toBeGreaterThan(40);
+    if (!isMobile) {
+      // Pressed, dragged off and let go there: a hover then draws nothing.
+      await page.mouse.move(box.x + 40, box.y + 10);
+      await page.mouse.down();
+      await page.mouse.move(box.x + 40, box.y - 200, { steps: 4 });
+      await page.mouse.up();
+      const at = await range.inputValue();
+      await page.mouse.move(box.x + box.width * 0.6, y, { steps: 6 });
+      await expect(range).toHaveValue(at);
+    }
+  });
+
+  test("the pattern book turns a leaf at a time; only the open leaf can be reached", async ({
+    page,
+    isMobile,
+  }) => {
+    await gotoSettled(page, "/lab");
+    const book = page.locator(".eb-pbook");
+    const leaves = book.locator(".eb-pb-leaf");
+    const count = await leaves.count();
+    expect(count).toBeGreaterThan(1);
+    const status = page.locator(".eb-pbook-controls [aria-live]");
+    await expect(status).toContainText(`Leaf 1 of ${count}`);
+    await expect(leaves.nth(1)).toHaveAttribute("inert", "");
+    await page.getByRole("button", { name: /Turn over/ }).click();
+    await expect(status).toContainText(`Leaf 2 of ${count}`);
+    await expect(leaves.nth(0)).toHaveAttribute("data-state", "turned");
+    await expect(leaves.nth(1)).not.toHaveAttribute("inert", /.*/);
+    await page.getByRole("button", { name: /Turn back/ }).click();
+    await expect(status).toContainText(`Leaf 1 of ${count}`);
+    // A ribbon opens its pattern's leaf.
+    const ribbons = page.locator(".eb-ribbon");
+    await ribbons.last().click();
+    await expect(status).toContainText(`Leaf ${count} of ${count}`);
+    await ribbons.first().click();
+    await book.scrollIntoViewIfNeeded();
+    const box = await book.boundingBox();
+    if (!box) throw new Error("no book");
+    const y = box.y + Math.min(box.height / 2, 200);
+    if (isMobile) {
+      const top = await page.evaluate(() => window.scrollY);
+      await touchDrag(
+        page,
+        { x: box.x + box.width / 2, y: y + 60 },
+        { x: box.x + box.width / 2 + 4, y: y - 120 }
+      );
+      await expect
+        .poll(() => page.evaluate(() => window.scrollY))
+        .toBeGreaterThan(top + 40);
+      await expect(status).toContainText(`Leaf 1 of ${count}`);
+      await book.evaluate((el) => el.scrollIntoView({ block: "start" }));
+      const now = await book.boundingBox();
+      if (!now) throw new Error("no book");
+      const ny = now.y + 150;
+      await touchDrag(
+        page,
+        { x: now.x + now.width * 0.85, y: ny },
+        { x: now.x + now.width * 0.1, y: ny + 4 }
+      );
+    } else {
+      await page.mouse.move(box.x + box.width * 0.85, y);
+      await page.mouse.down();
+      await page.mouse.move(box.x + box.width * 0.15, y, { steps: 8 });
+      await page.mouse.up();
+    }
+    await expect(status).toContainText(`Leaf 2 of ${count}`);
+    if (isMobile) {
+      // A tap after a touch turn is still a tap: it follows the link. (A
+      // beat after: a tap within Chrome's fling of a quick swipe only
+      // stops the fling, on any page.)
+      await page.waitForTimeout(600);
+      const link = book.locator('.eb-pb-leaf[data-state="open"] a').first();
+      await link.scrollIntoViewIfNeeded();
+      const lb = await link.boundingBox();
+      if (!lb) throw new Error("no link");
+      await page.touchscreen.tap(lb.x + lb.width / 2, lb.y + lb.height / 2);
+      await expect(page).toHaveURL(/\/projects\/[^/]+$/);
+    }
+  });
+
+  test("a project printed in its first second has the whole sheet as Fig. 1", async ({
+    page,
+  }) => {
+    // Printed as soon as the page has loaded: the bath is still making
+    // the sheet, and the recipe holds it at its first step (a clean size).
+    await page.goto("/projects/lipi", { waitUntil: "load" });
+    await page.waitForTimeout(300);
+    await page.emulateMedia({ media: "print" });
+    const plate = page.locator(".eb-recipe-bath");
+    await expect(plate).toBeVisible();
+    // The whole sheet, not the clean size of step one: its colours vary.
+    const spread = await plate.evaluate((box) => {
+      const shown = [...box.querySelectorAll("canvas")].find(
+        (c) => c.getClientRects().length > 0 && c.width > 0 && c.height > 0
+      );
+      const probe = document.createElement("canvas");
+      probe.width = 16;
+      probe.height = 16;
+      const ctx = probe.getContext("2d");
+      if (!shown || !ctx) return 0;
+      ctx.drawImage(shown, 0, 0, 16, 16);
+      const data = ctx.getImageData(0, 0, 16, 16).data;
+      let sum = 0;
+      let sq = 0;
+      for (let i = 0; i < data.length; i += 4) {
+        const v = (data[i] ?? 0) + (data[i + 1] ?? 0) + (data[i + 2] ?? 0);
+        sum += v;
+        sq += v * v;
+      }
+      const n = data.length / 4;
+      return Math.sqrt(sq / n - (sum / n) ** 2);
+    });
+    expect(spread).toBeGreaterThan(20);
+  });
+});
