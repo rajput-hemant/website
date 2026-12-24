@@ -470,3 +470,265 @@ test.describe("almanac: print, previews and the header on touch", () => {
     ).toBeHidden();
   });
 });
+
+/** A finger's swipe over an element, by CDP touch events. */
+async function swipe(
+  page: Page,
+  selector: string,
+  dx: number,
+  dy: number
+): Promise<void> {
+  const box = await page.locator(selector).first().boundingBox();
+  if (!box) throw new Error(`no ${selector}`);
+  const cdp = await page.context().newCDPSession(page);
+  const x0 = box.x + box.width / 2;
+  const y0 = box.y + box.height / 2;
+  await cdp.send("Input.dispatchTouchEvent", {
+    type: "touchStart",
+    touchPoints: [{ x: x0, y: y0 }],
+  });
+  for (let i = 1; i <= 10; i++) {
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchMove",
+      touchPoints: [{ x: x0 + (dx * i) / 10, y: y0 + (dy * i) / 10 }],
+    });
+  }
+  await cdp.send("Input.dispatchTouchEvent", {
+    type: "touchEnd",
+    touchPoints: [],
+  });
+}
+
+/** Frame callbacks the page asks for over `ms`, once it is still. */
+async function framesOver(page: Page, ms: number): Promise<number> {
+  return page.evaluate(
+    (wait) =>
+      new Promise<number>((resolve) => {
+        let n = 0;
+        const native = window.requestAnimationFrame.bind(window);
+        window.requestAnimationFrame = (cb) => {
+          n += 1;
+          return native(cb);
+        };
+        setTimeout(() => {
+          window.requestAnimationFrame = native;
+          resolve(n);
+        }, wait);
+      }),
+    ms
+  );
+}
+
+test.describe("almanac: the dial of the log and the moon on the desk", () => {
+  onlyAlmanac();
+
+  test("the sundial's shadow reads a year of the log", async ({ page }) => {
+    await gotoSettled(page, "/now");
+    const sun = page.getByRole("slider", { name: /Turn the sun to a year/ });
+    const readout = page.locator(".sundial-instrument [aria-live]");
+    // It opens on the latest year of the log.
+    const years = await page
+      .locator("[aria-label='Years of the log'] a")
+      .allInnerTexts();
+    const numbers = years.map((t) => Number(t.match(/\d{4}/)?.[0]));
+    const first = Math.min(...numbers);
+    const last = Math.max(...numbers);
+    await expect(readout).toContainText(`${last} on the dial`);
+    await sun.focus();
+    await page.keyboard.press("Home");
+    await expect(sun).toHaveAttribute(
+      "aria-valuetext",
+      new RegExp(`^${first}`)
+    );
+    await expect(readout).toContainText(`${first} on the dial`);
+    // The year's entries are the log's own, word for word.
+    const entry = (
+      await page
+        .locator(
+          `section[aria-labelledby='log-${first}'] tbody tr td:nth-child(3)`
+        )
+        .first()
+        .innerText()
+    ).trim();
+    await expect(page.locator(".sundial-instrument ol")).toContainText(entry);
+    await page.keyboard.press("ArrowRight");
+    await expect(sun).toHaveAttribute(
+      "aria-valuetext",
+      new RegExp(`^${first + 1}`)
+    );
+    // The shadow settles: no frames once it has come to rest.
+    await page.waitForTimeout(700);
+    expect(await framesOver(page, 1_500)).toBe(0);
+  });
+
+  test("dragging across the sundial turns the sun; a vertical swipe scrolls", async ({
+    page,
+    hasTouch,
+  }) => {
+    await gotoSettled(page, "/now");
+    const sun = page.getByRole("slider", { name: /Turn the sun to a year/ });
+    const surface = page.locator(".sundial").first();
+    await surface.scrollIntoViewIfNeeded();
+    const before = await sun.inputValue();
+    if (hasTouch) {
+      const y0 = await page.evaluate(() => scrollY);
+      await swipe(page, ".sundial", 0, -160);
+      await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(y0);
+      await expect(sun).toHaveValue(before);
+      await surface.scrollIntoViewIfNeeded();
+      await swipe(page, ".sundial", -220, 0);
+    } else {
+      const box = await surface.boundingBox();
+      if (!box) throw new Error("no dial");
+      const y = box.y + box.height * 0.6;
+      await page.mouse.move(box.x + box.width * 0.8, y);
+      await page.mouse.down();
+      await page.mouse.move(box.x + box.width * 0.5, y, { steps: 8 });
+      await page.mouse.move(box.x + box.width * 0.2, y, { steps: 8 });
+      // Released off the dial: the gesture still ends.
+      await page.mouse.move(box.x + box.width * 0.1, box.y - 60, { steps: 4 });
+      await page.mouse.up();
+      await page.mouse.move(box.x + box.width * 0.9, y, { steps: 6 });
+    }
+    await expect(sun).not.toHaveValue(before);
+    const after = await sun.inputValue();
+    await page.waitForTimeout(400);
+    await expect(sun).toHaveValue(after);
+    const selected = await page.evaluate(
+      () => window.getSelection()?.toString() ?? ""
+    );
+    expect(selected).toBe("");
+  });
+
+  test("the moon dial turns night by night and steps the phases", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/ask");
+    const dial = page.getByRole("slider", {
+      name: /Turn the dial a night at a time/,
+    });
+    await expect(dial).toHaveAttribute("aria-valuetext", /tonight/);
+    await dial.focus();
+    await page.keyboard.press("ArrowLeft");
+    await expect(dial).toHaveAttribute("aria-valuetext", /last night/);
+    // From the dial's first night, a page key goes to the next principal
+    // phase, which the buttons name.
+    await page.keyboard.press("Home");
+    await page.keyboard.press("PageUp");
+    const phase = page
+      .getByRole("button", {
+        name: /New moon|First quarter|Full moon|Last quarter/,
+      })
+      .and(page.locator("[aria-pressed='true']"));
+    await expect(phase).toHaveCount(1);
+    const name = (await phase.innerText()).split(/\s+\d/)[0]?.trim() ?? "";
+    await expect(dial).toHaveAttribute(
+      "aria-valuetext",
+      new RegExp(name.toLowerCase())
+    );
+    await page.getByRole("button", { name: "Back to tonight" }).click();
+    await expect(dial).toHaveAttribute("aria-valuetext", /tonight/);
+    await page.waitForTimeout(800);
+    expect(await framesOver(page, 1_500)).toBe(0);
+  });
+
+  test("the instruments are whole and still with motion reduced", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    const instruments: [string, string][] = [
+      ["/now", ".sundial"],
+      ["/ask", ".moon-dial"],
+    ];
+    for (const [path, svg] of instruments) {
+      await gotoSettled(page, path);
+      await expect(page.locator(svg)).toBeVisible();
+      const moving = await page
+        .locator(`${svg} :is(.sd-shadow, .md-disc)`)
+        .evaluate((el) => getComputedStyle(el).transitionDuration);
+      expect(moving.split(",").every((d) => parseFloat(d) === 0)).toBe(true);
+    }
+  });
+
+  test("the instruments print still, their controls left off", async ({
+    page,
+  }) => {
+    const instruments: [string, string][] = [
+      ["/now", ".sundial"],
+      ["/ask", ".moon-dial"],
+    ];
+    for (const [path, svg] of instruments) {
+      await gotoSettled(page, path);
+      await page.emulateMedia({ media: "print" });
+      await expect(page.locator(svg)).toBeVisible();
+      await expect(
+        page.getByRole("slider", { name: /Turn the (sun|dial)/ })
+      ).toBeHidden();
+      await page.emulateMedia({ media: "screen" });
+    }
+  });
+});
+
+test.describe("almanac: the horizon outside and the dome's coast", () => {
+  onlyAlmanac();
+
+  test("outside, a compass horizon names the way the reader faces", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "wide screens only");
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await gotoSettled(page, "/");
+    await expect(page.locator(".horizon-tape")).toHaveCount(0);
+    await page.getByRole("button", { name: "Step outside" }).click();
+    const tape = page.locator(".horizon-tape");
+    await expect(tape).toBeVisible();
+    await expect(tape.locator(".horizon-label")).toContainText(["S"]);
+    await expect(page.locator(".plate-figure figcaption")).toContainText(
+      "facing south"
+    );
+    // The sky and its horizon stand in the window together.
+    const box = await tape.boundingBox();
+    expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(900);
+  });
+
+  test("a brisk release lets the dome coast on, then the clock sleeps", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "a mouse fling");
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await gotoSettled(page, "/");
+    const ew = page.getByRole("slider", { name: "East and west" });
+    await expect(ew).toBeEnabled({ timeout: 20_000 });
+    const slot = page.locator("[data-scene-slot]").first();
+    await slot.scrollIntoViewIfNeeded();
+    const box = await slot.boundingBox();
+    if (!box) throw new Error("no plate");
+    const y = box.y + box.height / 2;
+    await page.mouse.move(box.x + box.width * 0.3, y);
+    await page.mouse.down();
+    for (let i = 1; i <= 6; i++) {
+      await page.mouse.move(box.x + box.width * (0.3 + i * 0.05), y);
+    }
+    await page.mouse.up();
+    const released = Number(await ew.inputValue());
+    // It carries on a little past the release, then stops.
+    await expect
+      .poll(async () => Number(await ew.inputValue()))
+      .not.toBe(released);
+    await expect
+      .poll(
+        async () => {
+          const before = await ew.inputValue();
+          await page.waitForTimeout(400);
+          return before === (await ew.inputValue());
+        },
+        { timeout: 10_000, intervals: [0] }
+      )
+      .toBe(true);
+    await expect
+      .poll(() => framesOver(page, 1_500), { timeout: 20_000, intervals: [0] })
+      .toBeLessThan(5);
+  });
+});
