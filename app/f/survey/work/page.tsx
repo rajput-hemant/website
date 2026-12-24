@@ -13,12 +13,12 @@ import {
 import { isoMonth } from "@/flavors/survey/lib/relief";
 import { getRelief } from "@/flavors/survey/lib/sheet";
 
-import { sitePage } from "@/content/site";
+import { experiencePage } from "@/content/site";
 import { getExperience } from "@/lib/data";
 import { formatMonthYear } from "@/lib/format";
 import { pageMetadata } from "@/lib/metadata";
 
-const page = sitePage("/work");
+const page = experiencePage;
 
 export function generateMetadata(): Promise<Metadata> {
   return pageMetadata(page);

@@ -16,11 +16,11 @@ import { RoleStrip } from "@/flavors/surface/components/work/role-strip";
 import { VerticalTape } from "@/flavors/surface/components/work/vertical-tape";
 import { clipEnds, layTape, tenureMonths } from "@/flavors/surface/lib/tape";
 
-import { sitePage } from "@/content/site";
+import { experiencePage } from "@/content/site";
 import { getExperience } from "@/lib/data";
 import { pageMetadata } from "@/lib/metadata";
 
-const page = sitePage("/work");
+const page = experiencePage;
 
 export function generateMetadata(): Promise<Metadata> {
   return pageMetadata(page);

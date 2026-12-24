@@ -10,14 +10,14 @@ import { linkClass } from "@/flavors/darkroom/components/ui/link-class";
 import { RichText } from "@/flavors/darkroom/components/ui/rich-text";
 import { filmRoll } from "@/flavors/darkroom/lib/roll";
 
-import { sitePage } from "@/content/site";
+import { experiencePage } from "@/content/site";
 import { getExperience } from "@/lib/data";
 import { employmentLabels } from "@/lib/data/labels";
 import { formatMonthYear } from "@/lib/format";
 import { pageMetadata } from "@/lib/metadata";
 import { pad2 } from "@/lib/pad2";
 
-const page = sitePage("/work");
+const page = experiencePage;
 
 export function generateMetadata(): Promise<Metadata> {
   return pageMetadata(page);

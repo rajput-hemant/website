@@ -14,14 +14,14 @@ import {
   towerBoard,
 } from "@/flavors/maquette/lib/model";
 
-import { sitePage } from "@/content/site";
+import { experiencePage } from "@/content/site";
 import { getExperience } from "@/lib/data";
 import { employmentLabels } from "@/lib/data/labels";
 import { formatMonthYear } from "@/lib/format";
 import { pageMetadata } from "@/lib/metadata";
 import { pad2 } from "@/lib/pad2";
 
-const page = sitePage("/work");
+const page = experiencePage;
 
 /** A note as its own sentence: capital first, one full stop at the end. */
 const sentence = (note: string) =>
@@ -57,7 +57,7 @@ export default async function WorkPage() {
         <p className="caps">Room 02 · Phasing model</p>
         <div className="mt-3 grid items-end gap-x-10 gap-y-5 border-b border-line pb-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,34rem)]">
           <h1 className="-ml-[0.04em] text-display tracking-[-0.035em]">
-            Work
+            Experience
           </h1>
           <div>
             <p className="font-display text-lead tracking-[-0.005em]">{LEDE}</p>

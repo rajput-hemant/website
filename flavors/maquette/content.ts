@@ -14,7 +14,7 @@ export type Page = NavItem & {
 export const pages: readonly Page[] = [
   { href: "/", label: "Home", key: "h", job: "Site model" },
   { href: "/projects", label: "Projects", key: "1", job: "Vitrines" },
-  { href: "/work", label: "Work", key: "2", job: "Phasing plan" },
+  { href: "/work", label: "Experience", key: "2", job: "Phasing plan" },
   { href: "/lab", label: "Lab", key: "3", job: "Test massing" },
   { href: "/about", label: "About", key: "4", job: "Wall label" },
   { href: "/now", label: "Now", key: "5", job: "Revisions" },

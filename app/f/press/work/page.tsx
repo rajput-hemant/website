@@ -13,18 +13,17 @@ import { PressLog } from "@/flavors/press/components/work/press-log";
 import { pressLog } from "@/flavors/press/lib/proof";
 import { VIEW, viewData } from "@/flavors/press/lib/scene/views";
 
-import { sitePage } from "@/content/site";
+import { experiencePage } from "@/content/site";
 import { getExperience } from "@/lib/data";
 import { employmentLabels } from "@/lib/data/labels";
 import { formatMonthYear } from "@/lib/format";
 import { pageMetadata } from "@/lib/metadata";
 import { pad2 } from "@/lib/pad2";
 
-const page = sitePage("/work");
+const page = experiencePage;
 
-/** Named as the header, the h1 and ⌘K name it. */
 export function generateMetadata(): Promise<Metadata> {
-  return pageMetadata({ ...page, title: "Experience" });
+  return pageMetadata(page);
 }
 
 /** The press log: every run on one axis, then each run's job ticket, newest first. */

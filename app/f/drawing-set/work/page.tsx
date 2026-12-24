@@ -13,11 +13,11 @@ import {
 import { pageLede, sheetFor } from "@/flavors/drawing-set/content";
 import { workPageMeta } from "@/flavors/drawing-set/lib/work-page-meta";
 
-import { sitePage } from "@/content/site";
+import { experiencePage } from "@/content/site";
 import { getExperience } from "@/lib/data";
 import { pageMetadata } from "@/lib/metadata";
 
-const page = sitePage("/work");
+const page = experiencePage;
 const sheet = sheetFor(page.path)?.sheet ?? "02";
 
 export function generateMetadata(): Promise<Metadata> {
