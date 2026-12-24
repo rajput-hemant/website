@@ -269,7 +269,9 @@ void main() {
   window *= 1.0 - smear * 0.6;
   // Wet slip catches the light in rings while the wheel runs.
   float slick = uSpin * (1.0 - fire) * smoothstep(0.55, 1.0, ring * 0.5 + 0.5);
-  color += uKey * (spec + window * gloss * mix(0.07, 0.32, fresnel)) * occlusion;
+  // Inside, the window is the room's dark and the wall's own shade: no
+  // streak, as the plate's hollow and mouth have none.
+  color += uKey * (spec + window * gloss * mix(0.07, 0.32, fresnel)) * occlusion * (1.0 - 0.85 * inner);
   color += uKey * slick * 0.18 * occlusion;
 
   // Firing: the pot glows from inside the kiln, then cools to its glaze.

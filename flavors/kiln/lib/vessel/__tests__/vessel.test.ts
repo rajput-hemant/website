@@ -10,7 +10,7 @@ import {
 } from "../form";
 import { glazes } from "../glaze";
 import { latheBuffers, LUMP } from "../lathe";
-import { drawPlate, plateOfBoard, stageSpan } from "../plate";
+import { drawPlate, glazeTone, plateOfBoard, stageSpan } from "../plate";
 import { radiusAt, throwSection } from "../profile";
 import { hash } from "../random";
 
@@ -154,6 +154,39 @@ describe("the generator", () => {
     expect(radiusAt(section, section.height / 2)).toBeLessThanOrEqual(
       section.radius + 1e-6
     );
+  });
+});
+
+describe("the plate's mouth", () => {
+  const params = (glaze: "tenmoku") => ({
+    ...throwOf({
+      slug: "jar",
+      year: 2022,
+      stack: ["a", "b"],
+      status: "active",
+    }),
+    glaze,
+  });
+
+  it("is a broad lip in the rim's own colour, not a dark ellipse", () => {
+    const plate = drawPlate(params("tenmoku"));
+    expect(plate.mouth.lip.rx).toBeGreaterThan(plate.mouth.rx);
+    expect(plate.colors.rim).toBe(plate.bands.at(-1)?.color);
+    // The far wall seen over the lip starts in the lip's thin glaze.
+    const top = plate.inside[0]?.color ?? "";
+    const thick = plate.hollow[0]?.color ?? "";
+    expect(top).not.toBe(thick);
+    expect(plate.inside).toHaveLength(3);
+  });
+
+  it("keeps the cut's hollow in the thick glaze, darker than the mouth", () => {
+    const plate = drawPlate(params("tenmoku"));
+    const lum = (hex: string) =>
+      [1, 3, 5].reduce((sum, i) => sum + parseInt(hex.slice(i, i + 2), 16), 0);
+    expect(lum(plate.hollow[0]?.color ?? "#000000")).toBeLessThan(
+      lum(plate.inside[0]?.color ?? "#000000")
+    );
+    expect(glazeTone(params("tenmoku"), 0.1)).toBe(plate.colors.lip);
   });
 });
 

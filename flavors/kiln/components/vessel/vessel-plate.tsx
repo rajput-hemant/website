@@ -154,6 +154,15 @@ export function VesselPlate({
             />
           ))}
         </linearGradient>
+        <linearGradient id={`${id}-hollow-wall`} x1="0" x2="0" y1="0" y2="1">
+          {plate.hollow.map((stop) => (
+            <stop
+              key={stop.offset}
+              offset={stop.offset}
+              stopColor={stop.color}
+            />
+          ))}
+        </linearGradient>
         <linearGradient id={`${id}-well`} x1="0" x2="0" y1="0" y2="1">
           {plate.inside.map((stop) => (
             <stop
@@ -241,15 +250,34 @@ export function VesselPlate({
         </g>
 
         {fracture ? null : (
-          <ellipse
-            cx="0"
-            cy={plate.mouth.cy}
-            rx={plate.mouth.rx}
-            ry={plate.mouth.ry}
-            fill={url("well")}
-            stroke={colors.lip}
-            strokeWidth="0.9"
-          />
+          <g>
+            {/*
+              The lip's broad top in the rim's colour (tenmoku's rust), and
+              inside it the far wall, thin glaze at the lip into shade.
+            */}
+            <ellipse
+              cx="0"
+              cy={plate.mouth.cy}
+              rx={plate.mouth.lip.rx}
+              ry={plate.mouth.lip.ry}
+              fill={colors.rim}
+            />
+            <ellipse
+              cx="0"
+              cy={plate.mouth.cy}
+              rx={plate.mouth.rx}
+              ry={plate.mouth.ry}
+              fill={url("well")}
+            />
+            {/* The theme's dimmer room, as over the body. */}
+            <ellipse
+              cx="0"
+              cy={plate.mouth.cy}
+              rx={plate.mouth.lip.rx}
+              ry={plate.mouth.lip.ry}
+              className="plate-shade plate-room"
+            />
+          </g>
         )}
       </g>
 
@@ -270,7 +298,7 @@ export function VesselPlate({
             <path d={wire.hollow} />
           </clipPath>
           <g clipPath={url("hollow")}>
-            <rect {...box} fill={url("well")} />
+            <rect {...box} fill={url("hollow-wall")} />
             {/* The inside is the same speckled clay, lit from the window side. */}
             {plate.speckles.map((s, i) => (
               <circle

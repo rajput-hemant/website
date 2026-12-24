@@ -166,7 +166,17 @@ export type Plate = {
   span: number;
   body: string;
   glazed: string;
-  mouth: { rx: number; ry: number; cy: number };
+  /**
+   * The top of the pot: the lip seen from just above (`lip`, out to the
+   * crown, in the rim's own lit colour) and the opening inside it (`rx`,
+   * `ry`), where the far wall shows (`inside`).
+   */
+  mouth: {
+    rx: number;
+    ry: number;
+    cy: number;
+    lip: { rx: number; ry: number };
+  };
   shadow: { rx: number; ry: number };
   /** The glaze's colour by height, foot (0) to lip (1), lit on the window side. */
   bands: readonly { offset: number; color: string }[];
@@ -185,6 +195,8 @@ export type Plate = {
   rings: string;
   /** The far inside wall seen through the mouth, lip (0) to depth (1). */
   inside: readonly { offset: number; color: string }[];
+  /** The whole inside wall behind the wire's cut, lip (0) to floor (1). */
+  hollow: readonly { offset: number; color: string }[];
   colors: {
     clay: string;
     /** The bare clay as the window lights it. */
@@ -194,6 +206,8 @@ export type Plate = {
     mottleOpacity: number;
     iron: string;
     lip: string;
+    /** The lip's top, lit as the crown of the wall is. */
+    rim: string;
     pool: string;
     gloss: number;
   };
@@ -354,7 +368,24 @@ export function drawPlate(params: VesselParams, detail = 48): Plate {
   // The inside as the shader lights it: the far wall faces the window,
   // in its own shade (0.45 deep down to 0.85 at the lip), deeper still in
   // a narrow pot than in an open bowl whose floor catches the light.
-  const well = [
+  // Over the near lip the camera sees only so far down the far wall: for a
+  // narrow neck a few mm, all of it the thin, broken glaze at the lip
+  // (tenmoku's rust), so its mouth reads as a broad rust lip, not a dark
+  // hole; an open bowl shows the wall falling into its glaze and shade.
+  const seen = (2 * innerRim * SIN) / COS;
+  const well = [0, 0.35, 1].map((offset) => {
+    const d = offset * seen;
+    const thick =
+      d < 6 ? 0.1 + (0.35 * d) / 6 : Math.min(0.75, 0.45 + (d - 6) / 30);
+    const shade = 0.85 - (0.25 + 0.15 * depth) * Math.min(1, d / 50);
+    return {
+      offset,
+      color: lit(glazeTone(params, thick), 0.6, 0.3, 10, shade),
+    };
+  });
+  // Behind the cut the whole inside shows, in its own shade: thick glaze
+  // falling to the pool on the floor.
+  const hollow = [
     { offset: 0, color: lit(glazeTone(params, 0.45), 0.6, 0.3, 10, 0.85) },
     {
       offset: 0.55,
@@ -369,7 +400,12 @@ export function drawPlate(params: VesselParams, detail = 48): Plate {
     span,
     body,
     glazed,
-    mouth: { rx: f(innerRim), ry: f(innerRim * SIN), cy: f(rimY) },
+    mouth: {
+      rx: f(innerRim),
+      ry: f(innerRim * SIN),
+      cy: f(rimY),
+      lip: { rx: f(rim), ry: f(rim * SIN) },
+    },
     shadow: {
       rx: f(section.radius * 1.05),
       ry: f(section.radius * SIN * 1.6 + 3),
@@ -385,6 +421,7 @@ export function drawPlate(params: VesselParams, detail = 48): Plate {
     crawl,
     rings: ringLines.join(" "),
     inside: well,
+    hollow,
     colors: {
       clay: clay.fired,
       fired: lit(clay.fired, 1, 0, 10),
@@ -393,6 +430,7 @@ export function drawPlate(params: VesselParams, detail = 48): Plate {
       mottleOpacity: lum(glazes[params.glaze].base) < 0.2 ? 1 : 0.35,
       iron: clay.iron,
       lip: glazeTone(params, 0.1),
+      rim: bands[bands.length - 1]?.color ?? glazeTone(params, 0.1),
       pool: glaze.pool,
       gloss: glaze.gloss,
     },
