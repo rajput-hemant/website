@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { StabileWall } from "@/flavors/equipoise/components/objects/stabile-wall";
 import { CopyEmail } from "@/flavors/equipoise/components/site/copy-email";
 import { Page } from "@/flavors/equipoise/components/site/page";
 import { ExternalLink } from "@/flavors/equipoise/components/ui/external-link";
@@ -49,6 +50,22 @@ export default async function AboutPage() {
             <p className="mt-6 caption text-soft">
               {profile.name}, {profile.location}
             </p>
+            {skills.length > 0 ? (
+              <div className="mt-10">
+                <p className="max-w-[34ch] text-sm text-soft" data-print="hide">
+                  The materials stand as a stabile, one steel fin a group, its
+                  size the group&rsquo;s.{" "}
+                  <span className="hidden fine:inline">
+                    Drag it sideways, press a fin, or use the arrow keys to turn
+                    it.
+                  </span>
+                  <span className="fine:hidden">
+                    Swipe it sideways, or tap a fin, to turn it.
+                  </span>
+                </p>
+                <StabileWall groups={skills} />
+              </div>
+            ) : null}
           </header>
 
           <Pinned

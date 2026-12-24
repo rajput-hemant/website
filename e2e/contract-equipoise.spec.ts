@@ -1,6 +1,7 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-import { projects } from "@/content/fallback";
+import { experience, projects, skills } from "@/content/fallback";
 
 import { editionContract } from "./support/edition-contract";
 import { editionFromTestInfo, gotoSettled } from "./support/site";
@@ -780,6 +781,291 @@ test.describe("equipoise: the small objects (ask, lab, now)", () => {
       );
       expect(smallest).toBeGreaterThanOrEqual(10.6);
       await page.emulateMedia({ media: "screen" });
+    }
+  });
+});
+
+test.describe("equipoise: the stabile and the plumb line (about, resume)", () => {
+  test.beforeEach(async ({ page }, testInfo) => {
+    test.skip(editionFromTestInfo(testInfo) !== "equipoise", "equipoise only");
+    await countFrames(page);
+  });
+
+  const lastGroup = skills.at(-1);
+
+  test("the stabile turns a fin square to you by key, drag and press, then rests", async ({
+    page,
+    hasTouch,
+  }) => {
+    await gotoSettled(page, "/about");
+    const stabile = page.getByRole("slider", {
+      name: "Turn the stabile of materials",
+    });
+    const label = page.locator(".eq-stabile-label");
+    await stabile.scrollIntoViewIfNeeded();
+    await expect(stabile).toHaveAttribute(
+      "aria-valuemax",
+      String(skills.length)
+    );
+    await expect(stabile).toHaveAttribute("aria-valuenow", "1");
+    await expect(label).toContainText(skills[0]?.title ?? "");
+    await expect(page.locator(".eq-fin-plate[data-facing]")).toHaveAttribute(
+      "data-fin",
+      "0"
+    );
+    await stabile.focus();
+    await page.keyboard.press("End");
+    await expect(stabile).toHaveAttribute(
+      "aria-valuenow",
+      String(skills.length)
+    );
+    await expect(label).toContainText(lastGroup?.title ?? "");
+    await expect(label).toContainText(lastGroup?.items.join(", ") ?? "");
+    await page.keyboard.press("Home");
+    await page.keyboard.press("ArrowRight");
+    await expect(stabile).toHaveAttribute("aria-valuenow", "2");
+    await atRest(page);
+    // A sideways drag turns it with the hand, and it settles square on a fin.
+    const turner = page.locator(".eq-stabile-turn");
+    const turnOf = async () =>
+      parseFloat(
+        await turner.evaluate((el) => el.style.getPropertyValue("--turn"))
+      );
+    const before = await turnOf();
+    const box = await stabile.boundingBox();
+    if (!box) throw new Error("no stabile");
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height * 0.6;
+    if (hasTouch) {
+      await touchDrag(page, x, y, 120, 0);
+    } else {
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x + 120, y, { steps: 8 });
+      await expect(turner).toHaveAttribute("data-dragging", "");
+      expect(await turnOf()).not.toBeCloseTo(before);
+      // Released well below it: the press still ends.
+      await page.mouse.move(x + 120, y + 400, { steps: 3 });
+      await page.mouse.up();
+      expect(
+        await page.evaluate(() => String(getSelection() ?? "").length)
+      ).toBe(0);
+    }
+    await expect(page.locator(".eq-stabile-turn[data-dragging]")).toHaveCount(
+      0
+    );
+    const settled = await turnOf();
+    const facing = Number(await stabile.getAttribute("aria-valuenow")) - 1;
+    const step = 360 / skills.length;
+    const off = (((settled + facing * step) % 360) + 360) % 360;
+    expect(Math.min(off, 360 - off)).toBeLessThan(0.01);
+    expect(settled).not.toBeCloseTo(before);
+    // A press on a fin brings it round.
+    await page.keyboard.press("Home");
+    const fin = page.locator('.eq-fin-plate[data-fin="1"]');
+    if (hasTouch) await fin.tap({ force: true });
+    else await fin.click({ force: true });
+    await expect(stabile).toHaveAttribute("aria-valuenow", "2");
+    await atRest(page);
+  });
+
+  test("the plumb line falls through the roles of its month by key and drag, swings, then rests", async ({
+    page,
+    hasTouch,
+  }) => {
+    await gotoSettled(page, "/resume");
+    const plumb = page.getByRole("slider", { name: "Plumb line" });
+    const bars = page.locator(".eq-pencil-chrono ol > li");
+    const thread = page.locator(".eq-plumb-thread");
+    await plumb.scrollIntoViewIfNeeded();
+    await atRest(page);
+    const running = experience.filter((role) => !role.endDate);
+    await expect(page.locator("li[data-plumb]")).toHaveCount(running.length);
+    await expect(plumb).toHaveAttribute(
+      "aria-valuetext",
+      new RegExp(running.map((r) => r.company).join(", "))
+    );
+    await plumb.focus();
+    await page.keyboard.press("Home");
+    const oldest = [...experience].sort((a, b) =>
+      a.startDate.localeCompare(b.startDate)
+    )[0];
+    await expect(page.locator(".eq-plumb-read")).toContainText(
+      oldest?.company ?? ""
+    );
+    await expect(page.locator("li[data-plumb]")).toHaveCount(1);
+    // A year on, more ran at once.
+    await page.keyboard.press("PageUp");
+    expect(await page.locator("li[data-plumb]").count()).toBeGreaterThan(1);
+    expect(await bars.count()).toBe(experience.length);
+    await atRest(page);
+    // Dragged, the bob lags and swings, then hangs plumb and asks for no frames.
+    const box = await page.locator(".eq-pencil-chrono").boundingBox();
+    if (!box) throw new Error("no chronology");
+    const before = await plumb.getAttribute("aria-valuenow");
+    const x = box.x + box.width * 0.85;
+    const y = box.y + box.height * 0.5;
+    if (hasTouch) {
+      await touchDrag(page, x, y, -box.width * 0.6, 0);
+    } else {
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x - box.width * 0.6, y, { steps: 12 });
+      await page.mouse.move(x - box.width * 0.6, y + 400, { steps: 2 });
+      await page.mouse.up();
+    }
+    await expect(plumb).not.toHaveAttribute("aria-valuenow", before ?? "");
+    await expect
+      .poll(
+        () => thread.evaluate((el) => el.style.getPropertyValue("--swing")),
+        {
+          timeout: 2_000,
+        }
+      )
+      .not.toMatch(/^(|0\.00deg|-0\.00deg)$/);
+    await atRest(page);
+    expect(
+      await thread.evaluate((el) => el.style.getPropertyValue("--swing"))
+    ).toMatch(/^-?0\.00deg$/);
+    await expect(page.locator(".eq-pencil-chrono[data-dragging]")).toHaveCount(
+      0
+    );
+  });
+
+  test("a vertical swipe on the stabile or the chronology scrolls the page", async ({
+    page,
+    hasTouch,
+  }) => {
+    test.skip(!hasTouch, "touch only");
+    const objects: { path: string; selector: string; slider: string }[] = [
+      {
+        path: "/about",
+        selector: ".eq-stabile",
+        slider: "Turn the stabile of materials",
+      },
+      { path: "/resume", selector: ".eq-pencil-chrono", slider: "Plumb line" },
+    ];
+    for (const { path, selector, slider } of objects) {
+      await gotoSettled(page, path);
+      const el = page.locator(selector).first();
+      await el.scrollIntoViewIfNeeded();
+      const control = page.getByRole("slider", { name: slider });
+      const value = await control.getAttribute("aria-valuenow");
+      const box = await el.boundingBox();
+      if (!box) throw new Error(`no ${selector}`);
+      const before = await page.evaluate(() => scrollY);
+      await touchDrag(
+        page,
+        box.x + box.width / 2,
+        box.y + Math.min(box.height / 2, 150),
+        0,
+        -180
+      );
+      await expect
+        .poll(() => page.evaluate(() => scrollY))
+        .toBeGreaterThan(before + 40);
+      await expect(control).toHaveAttribute("aria-valuenow", value ?? "");
+    }
+  });
+
+  test("with motion reduced both stand complete and still, and ask for no frame", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await gotoSettled(page, "/about");
+    await expect(page.locator(".eq-fin-plate")).toHaveCount(skills.length);
+    expect(
+      await page
+        .locator(".eq-stabile-turn")
+        .evaluate((el) => getComputedStyle(el).transitionDuration)
+    ).toBe("0s");
+    await atRest(page);
+    let before = await frameCount(page);
+    await page
+      .getByRole("slider", { name: "Turn the stabile of materials" })
+      .focus();
+    await page.keyboard.press("End");
+    await expect(page.locator(".eq-fin-plate[data-facing]")).toHaveAttribute(
+      "data-fin",
+      String(skills.length - 1)
+    );
+    await gotoSettled(page, "/resume");
+    await atRest(page);
+    before = await frameCount(page);
+    const plumb = page.getByRole("slider", { name: "Plumb line" });
+    await plumb.focus();
+    await page.keyboard.press("Home");
+    await page.keyboard.press("PageUp");
+    await page.waitForTimeout(600);
+    expect(await frameCount(page)).toBe(before);
+    await expect(page.locator(".eq-plumb-read")).not.toContainText("between");
+  });
+
+  test("axe finds nothing serious on the stabile and the plumb line, light and dark", async ({
+    page,
+  }) => {
+    test.slow();
+    const failures: unknown[] = [];
+    const schemes: ("light" | "dark")[] = ["light", "dark"];
+    for (const scheme of schemes) {
+      await page.emulateMedia({ colorScheme: scheme });
+      for (const width of [390, 1440]) {
+        await page.setViewportSize({ width, height: 900 });
+        for (const path of ["/about", "/resume"]) {
+          await gotoSettled(page, path);
+          await expect(page.locator("html")).toHaveAttribute(
+            "data-theme",
+            scheme
+          );
+          await atRest(page);
+          const results = await new AxeBuilder({ page })
+            .include(path === "/about" ? ".eq-stabile-figure" : ".eq-plumb")
+            .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+            .analyze();
+          for (const v of results.violations) {
+            failures.push({ path, width, scheme, id: v.id });
+          }
+        }
+      }
+    }
+    expect(failures).toEqual([]);
+  });
+
+  test("both load without shifting the page and stay off the paper", async ({
+    page,
+  }) => {
+    const objects: { path: string; selector: string }[] = [
+      { path: "/about", selector: ".eq-stabile-figure" },
+      { path: "/resume", selector: ".eq-plumb" },
+    ];
+    for (const { path, selector } of objects) {
+      await page.emulateMedia({ media: "screen" });
+      await page.goto(path);
+      await page.evaluate(
+        () =>
+          new Promise<void>((resolve) => {
+            let shift = 0;
+            new PerformanceObserver((list) => {
+              for (const entry of list.getEntries()) {
+                if (!Reflect.get(entry, "hadRecentInput")) {
+                  shift += Number(Reflect.get(entry, "value"));
+                }
+              }
+              Object.assign(window, { eqShift: shift });
+            }).observe({ type: "layout-shift", buffered: true });
+            setTimeout(resolve, 1500);
+          })
+      );
+      const shift = await page.evaluate(() =>
+        Number(Reflect.get(window, "eqShift") ?? 0)
+      );
+      expect(shift, path).toBeLessThanOrEqual(0.001);
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - innerWidth
+      );
+      expect(overflow, path).toBeLessThanOrEqual(0);
+      await page.emulateMedia({ media: "print" });
+      await expect(page.locator(selector)).toBeHidden();
     }
   });
 });

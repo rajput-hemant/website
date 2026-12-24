@@ -1,5 +1,6 @@
+import { Plumb } from "@/flavors/equipoise/components/objects/plumb";
 import { spans } from "@/flavors/equipoise/lib/span";
-import { cn, cssVars } from "@/flavors/equipoise/lib/utils";
+import { cssVars } from "@/flavors/equipoise/lib/utils";
 
 import type { Experience } from "@/lib/data/types";
 import { formatTenure, monthIndex } from "@/lib/format";
@@ -7,7 +8,8 @@ import { formatTenure, monthIndex } from "@/lib/format";
 /**
  * The career sketched in pencil on a sheet pinned beside the CV: a year
  * rule across the top, and every role a pencilled bar on that one scale,
- * hatched where it is still running, its company written above it.
+ * hatched where it is still running, its company written above it, and a
+ * plumb line hung over it (`Plumb`) that says which roles ran together.
  */
 export function PencilChronology({
   roles,
@@ -19,16 +21,23 @@ export function PencilChronology({
   className?: string;
 }) {
   const now = monthIndex(today);
-  const { rows, years } = spans(
-    roles.map((role) => ({
-      start: monthIndex(role.startDate),
-      end: role.endDate ? monthIndex(role.endDate) : null,
-    })),
-    now
-  );
+  const months = roles.map((role) => ({
+    start: monthIndex(role.startDate),
+    end: role.endDate ? monthIndex(role.endDate) : null,
+  }));
+  const { rows, years, first } = spans(months, now);
   if (roles.length === 0) return null;
   return (
-    <div className={cn("eq-pencil-chrono", className)}>
+    <Plumb
+      roles={roles.map((role, i) => ({
+        company: role.company,
+        start: months[i]?.start ?? now,
+        end: months[i]?.end ?? null,
+      }))}
+      first={first}
+      now={now}
+      className={className}
+    >
       <div aria-hidden className="eq-pencil-years">
         {years.map((y) => (
           <span
@@ -66,6 +75,6 @@ export function PencilChronology({
           );
         })}
       </ol>
-    </div>
+    </Plumb>
   );
 }

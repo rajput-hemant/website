@@ -2078,3 +2078,215 @@
     box-shadow: none !important;
   }
 }
+
+/*
+ * The stabile (/about): the materials as a standing sculpture on a
+ * turntable, one steel fin a group. Turned in CSS 3D: a damped transition
+ * with motion on, at once without. The fin square to the reader is red.
+ */
+@layer components {
+  .eq-stabile-figure {
+    display: grid;
+    gap: 0.75rem;
+    max-width: 24rem;
+  }
+
+  .eq-stabile {
+    position: relative;
+    height: 19rem;
+    perspective: 900px;
+    cursor: grab;
+  }
+
+  .eq-stabile:active {
+    cursor: grabbing;
+  }
+
+  .eq-stabile:focus-visible {
+    outline: 2px solid var(--color-red);
+    outline-offset: 4px;
+  }
+
+  .eq-stabile-stage {
+    position: absolute;
+    inset: 0 0 1.6rem;
+    transform-style: preserve-3d;
+    transform: rotateX(-10deg);
+  }
+
+  .eq-stabile-turn {
+    position: absolute;
+    inset: 0;
+    transform-style: preserve-3d;
+    transform: rotateY(var(--turn, 0deg));
+  }
+
+  [data-motion="on"] .eq-stabile-turn:not([data-dragging]) {
+    transition: transform 1.3s
+      linear(0, 0.62 9%, 1.16 19%, 1.06 25%, 0.93 36%, 1.03 50%, 0.99 66%, 1);
+  }
+
+  .eq-stabile-spine {
+    position: absolute;
+    left: 50%;
+    top: 2rem;
+    bottom: 0;
+    width: 3px;
+    margin-left: -1.5px;
+    background: var(--color-scene-ink);
+    border-radius: 2px;
+  }
+
+  .eq-fin {
+    position: absolute;
+    left: 50%;
+    top: calc(5rem + var(--drop) * 10.5rem);
+    width: 0;
+    height: 0;
+    transform-style: preserve-3d;
+    transform: rotateY(var(--a));
+  }
+
+  .eq-fin-arm {
+    position: absolute;
+    left: 0;
+    top: -1px;
+    width: var(--reach);
+    height: 2px;
+    background: var(--color-scene-ink);
+    transform-origin: 0 50%;
+    transform: rotateY(-90deg);
+  }
+
+  .eq-fin-plate {
+    position: absolute;
+    left: var(--x);
+    top: var(--y);
+    overflow: visible;
+    transform: translateZ(var(--reach));
+    cursor: pointer;
+  }
+
+  .eq-fin-plate path {
+    fill: var(--color-paint-black);
+    stroke: var(--color-paint-black-edge);
+    stroke-width: 1;
+  }
+
+  .eq-fin-plate[data-facing] path {
+    fill: var(--color-paint-red);
+    stroke: none;
+  }
+
+  [data-motion="on"] .eq-fin-plate path {
+    transition: fill 0.35s var(--ease-out);
+  }
+
+  .eq-fin-plate circle {
+    fill: var(--color-scene-ink);
+  }
+
+  .eq-stabile-base {
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    width: 11rem;
+    translate: -50% 0;
+    overflow: visible;
+  }
+
+  .eq-stabile-base path {
+    fill: none;
+    stroke: var(--color-scene-ink);
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .eq-stabile-table {
+    fill: color-mix(in srgb, var(--color-scene-ink) 8%, transparent);
+    stroke: var(--color-scene-ink);
+    stroke-width: 1;
+  }
+
+  .eq-stabile-label {
+    max-width: 34ch;
+  }
+}
+
+/*
+ * The plumb line (/resume): a clip on the chronology's year rule, a thread
+ * and a bob that falls through the roles running that month. The bob's
+ * swing is written per frame only while it moves.
+ */
+@layer components {
+  .eq-plumb .eq-pencil-chrono {
+    position: relative;
+    padding-bottom: 2.4rem;
+    cursor: ew-resize;
+  }
+
+  .eq-plumb-line,
+  .eq-plumb-clip {
+    position: absolute;
+    left: var(--at);
+  }
+
+  [data-motion="on"] .eq-pencil-chrono:not([data-dragging]) .eq-plumb-line,
+  [data-motion="on"] .eq-pencil-chrono:not([data-dragging]) .eq-plumb-clip {
+    transition: left 0.38s var(--ease-out);
+  }
+
+  .eq-plumb-line {
+    top: 1.15rem;
+    bottom: 0.3rem;
+    width: 0;
+    pointer-events: none;
+  }
+
+  .eq-plumb-thread {
+    position: absolute;
+    top: 0;
+    left: -0.5px;
+    width: 1px;
+    height: 100%;
+    background: var(--color-ink);
+    transform-origin: 50% 0;
+    rotate: var(--swing, 0deg);
+  }
+
+  .eq-plumb-bob {
+    position: absolute;
+    bottom: -0.15rem;
+    left: -0.4rem;
+    width: 0.8rem;
+    height: 1.15rem;
+    background: var(--color-scene-ink);
+    clip-path: polygon(50% 100%, 0 38%, 18% 0, 82% 0, 100% 38%);
+  }
+
+  .eq-plumb-clip {
+    top: 0.55rem;
+    width: 1.25rem;
+    height: 1.25rem;
+    translate: -50% 0;
+    background: var(--color-paper);
+    border: 2px solid var(--color-ink);
+    border-radius: 50%;
+    cursor: ew-resize;
+  }
+
+  .eq-plumb-clip:focus-visible {
+    outline: 2px solid var(--color-red);
+    outline-offset: 3px;
+  }
+
+  .eq-pencil-chrono li[data-plumb] .eq-pencil-bar {
+    border-block-width: 2px;
+    border-color: var(--color-ink);
+  }
+
+  .eq-pencil-chrono li[data-plumb] .eq-pencil-name {
+    font-weight: 600;
+  }
+}
