@@ -705,6 +705,8 @@ test.describe("runout: the cutting room and the inner sleeve", () => {
     const sheets: { path: string; most: number }[] = [
       { path: "/", most: 3 },
       { path: "/work", most: 4 },
+      { path: "/lab", most: 1 },
+      { path: "/ask", most: 1 },
     ];
     for (const { path, most } of sheets) {
       await gotoSettled(page, path);

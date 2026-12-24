@@ -16,7 +16,11 @@ export function Feed({
 }) {
   if (threads.length === 0) {
     return (
-      <div className="rounded-[3px] bg-raise px-6 py-12 text-center shadow-lift ring-1 ring-line">
+      // An empty bag is an invitation to write: nothing to put on paper.
+      <div
+        data-print="hide"
+        className="rounded-[3px] bg-raise px-6 py-12 text-center shadow-lift ring-1 ring-line"
+      >
         <p className="text-[1.625rem] leading-tight font-light tracking-[-0.03em]">
           No letters yet.
         </p>

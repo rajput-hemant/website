@@ -43,7 +43,15 @@ export function JukeboxSelect() {
       button.setAttribute("aria-pressed", "true");
       box.setAttribute("data-playing", "");
       const title = strip.querySelector(".strip-title")?.textContent?.trim();
-      display.textContent = `Playing ${button.dataset.cue ?? ""}${title ? `: ${title}` : ""}`;
+      // The lit strip carries the sentence; the display shows the code, and
+      // says the sentence to a screen reader only.
+      display.textContent = `Playing ${button.dataset.cue ?? ""}`;
+      if (title) {
+        const said = document.createElement("span");
+        said.className = "sr-only";
+        said.textContent = `: ${title}`;
+        display.append(said);
+      }
       turns += 1;
       deck?.style.setProperty("--turns", String(turns));
       if (isSoundOn()) playVoice(voices.needle);

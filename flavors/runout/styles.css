@@ -1585,6 +1585,17 @@
     fill: rgb(255 255 255 / 0.08);
   }
 
+  /* On the vinyl ground the record needs a lit edge to be seen at rest. */
+  [data-theme="dark"] .inner-vinyl {
+    stroke: rgb(255 255 255 / 0.28);
+    stroke-width: 1.5px;
+    vector-effect: non-scaling-stroke;
+  }
+
+  [data-theme="dark"] .inner-sheen {
+    fill: rgb(255 255 255 / 0.16);
+  }
+
   .inner-label {
     fill: #e7e1d2;
   }
@@ -2864,6 +2875,22 @@
   @media (width >= 64rem) {
     .pressing-link {
       grid-template-columns: minmax(0, 4fr) minmax(0, 5fr) minmax(0, 4fr);
+    }
+  }
+
+  /* On paper a test pressing is one short row, never cut across two sheets. */
+  @media print {
+    .pressings {
+      margin-top: 1.5rem;
+    }
+
+    .pressing {
+      break-inside: avoid;
+    }
+
+    .pressing-link {
+      grid-template-columns: 40mm minmax(0, 4fr) minmax(0, 5fr);
+      gap: 1rem;
     }
   }
 

@@ -82,7 +82,11 @@ export default async function AskPage() {
                 label={labelName(site.initials)}
               />
               <section aria-labelledby="bag-heading" className="min-w-0">
-                <h2 id="bag-heading" className="mail-bag-head">
+                <h2
+                  id="bag-heading"
+                  data-print={items.length === 0 ? "hide" : undefined}
+                  className="mail-bag-head"
+                >
                   <span>The mailbag</span>
                   <span className="mono">Latest letters first</span>
                 </h2>

@@ -6,17 +6,22 @@
  * turn, and the readout names the one there. Distances are in the disc's
  * own units: 500 is its edge.
  */
-export const DISC = {
+export const DISC: Readonly<
+  Record<"edge" | "outer" | "inner" | "label" | "land" | "pitch", number>
+> = {
   edge: 500,
   outer: 478,
   inner: 196,
   label: 168,
   land: 9,
   pitch: 7,
-} as const;
+};
 
 /** The disc's width as a share of the sleeve's, and how far it travels out, in its own widths (CSS matches both). */
-export const SLIDE = { size: 0.92, travel: 1.04 } as const;
+export const SLIDE: Readonly<Record<"size" | "travel", number>> = {
+  size: 0.92,
+  travel: 1.04,
+};
 
 export type DiscBand = {
   title: string;

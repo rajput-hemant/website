@@ -8,7 +8,9 @@ import { seeded } from "./release";
  * from its year. Distances are in the drawing's units, measured from the
  * disc's centre.
  */
-export const LATHE = {
+export const LATHE: Readonly<
+  Record<"disc" | "outer" | "inner" | "label" | "land" | "pitch", number>
+> = {
   /** The lacquer's edge. */
   disc: 280,
   /** Where the cut starts, just inside the edge. */
@@ -21,7 +23,7 @@ export const LATHE = {
   land: 10,
   /** Groove lines are this far apart at the finest pitch. */
   pitch: 4.5,
-} as const;
+};
 
 export type LatheBand = {
   name: string;
