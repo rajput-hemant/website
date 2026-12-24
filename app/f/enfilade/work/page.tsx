@@ -5,7 +5,9 @@ import { linkClass } from "@/flavors/enfilade/components/primitives/link-class";
 import { RichText } from "@/flavors/enfilade/components/primitives/rich-text";
 import { Page } from "@/flavors/enfilade/components/site/page";
 import { Chronology } from "@/flavors/enfilade/components/works/chronology";
+import { DocentMarker } from "@/flavors/enfilade/components/works/docent-marker";
 import { capital, pad2, spell } from "@/flavors/enfilade/lib/gallery";
+import { markerPlan } from "@/flavors/enfilade/lib/objects";
 
 import { sitePage } from "@/content/site";
 import { getExperience } from "@/lib/data";
@@ -24,7 +26,9 @@ export function generateMetadata(): Promise<Metadata> {
  * Each role is a vitrine with its label rail in front; as a case comes up
  * the screen its glass bed tilts up from the floor plan to face the
  * visitor (a CSS scroll-driven tilt, flat with motion off), and what lies
- * in it is the role's note, its account and its highlights as objects.
+ * in it is the role's note, its account and its highlights as objects. On
+ * the chronology wall the docent's marker slides along the year rail and
+ * lights the roles open in the month it stands at.
  */
 export default async function WorkPage() {
   const experience = await getExperience();
@@ -52,7 +56,11 @@ export default async function WorkPage() {
         </p>
       </div>
 
-      <Chronology experience={experience} full />
+      <Chronology
+        experience={experience}
+        full
+        marker={<DocentMarker {...markerPlan(experience, today)} />}
+      />
 
       <section
         aria-labelledby="cases-heading"

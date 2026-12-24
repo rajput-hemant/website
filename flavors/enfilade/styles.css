@@ -1704,3 +1704,513 @@
     transition: none;
   }
 }
+
+/*
+ * About: the revolving case. A glass column on a turntable, a face to each
+ * case of materials. The column turns by one transform (the faces are
+ * placed round it once, in container units), so a turn settles on the
+ * compositor and the case is still at rest. The front face stands at z 0,
+ * so its text is drawn at its own size.
+ */
+@layer components {
+  .case-stage {
+    position: relative;
+    container-type: inline-size;
+    padding: 1.5rem 0 2.25rem;
+    perspective: 1800px;
+    overflow-x: clip;
+    cursor: grab;
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .case-drum {
+    --face: min(30rem, 74cqw);
+    position: relative;
+    display: grid;
+    width: var(--face);
+    margin-inline: auto;
+    transform-style: preserve-3d;
+    transform: translateZ(calc(var(--depth) * var(--face) * -1))
+      rotateY(var(--turn));
+    transition: transform 760ms var(--ease-walk);
+  }
+
+  .case-drum[data-dragging] {
+    transition: none;
+    cursor: grabbing;
+  }
+
+  .case-face {
+    grid-area: 1 / 1;
+    padding: 1.25rem 1.25rem 1.5rem;
+    border: 1px solid var(--color-line-strong);
+    background:
+      linear-gradient(
+        115deg,
+        color-mix(in srgb, white 30%, transparent),
+        transparent 38%
+      ),
+      color-mix(in srgb, var(--color-raise) 94%, transparent);
+    box-shadow:
+      inset 0 0 0 6px color-mix(in srgb, var(--color-raise) 60%, transparent),
+      inset 0 -3rem 2.5rem -2rem
+        color-mix(in srgb, var(--color-scene-wall-shade) 70%, transparent);
+    backface-visibility: hidden;
+    transform: rotateY(calc(var(--i) * var(--step)))
+      translateZ(calc(var(--depth) * var(--face)));
+  }
+
+  .case-face:not([data-front]) {
+    cursor: pointer;
+  }
+
+  .case-shelf {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-top: 1rem;
+    padding-top: 0.9rem;
+    border-top: 3px solid var(--color-scene-frame);
+  }
+
+  .case-shelf li {
+    padding: 0.2rem 0.55rem;
+    border: 1px solid var(--color-line);
+    background: var(--color-ground);
+    font-size: var(--text-sm);
+    line-height: 1.35;
+    box-shadow: 0 6px 10px -8px rgb(20 16 10 / 0.5);
+  }
+
+  /* The turntable's drum under the glass. */
+  .case-plinth {
+    position: absolute;
+    inset: auto 50% 0.5rem auto;
+    width: min(34rem, 84cqw);
+    height: 1.25rem;
+    translate: 50% 0;
+    border-radius: 50%;
+    background: radial-gradient(
+      closest-side,
+      rgb(20 16 10 / 0.28),
+      transparent
+    );
+    pointer-events: none;
+  }
+
+  .case-foot {
+    display: grid;
+    gap: 0.75rem;
+  }
+
+  .case-dial {
+    display: flex;
+    flex-wrap: wrap;
+    border-top: 1px solid var(--color-line-strong);
+  }
+
+  .case-dial:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 4px;
+  }
+
+  .case-notch {
+    display: grid;
+    justify-items: center;
+    gap: 0.35rem;
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 2.75rem;
+    padding-bottom: 0.35rem;
+    cursor: pointer;
+    font-size: var(--text-sm);
+    color: var(--color-soft);
+  }
+
+  .case-notch-mark {
+    width: 1px;
+    height: 0.6rem;
+    background: var(--color-line-strong);
+    transition:
+      height var(--duration-ui) var(--ease-out),
+      background-color var(--duration-ui) var(--ease-out);
+  }
+
+  .case-notch-name {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    text-align: center;
+  }
+
+  @media (max-width: 30rem) {
+    .case-notch {
+      font-size: 0.8125rem;
+    }
+  }
+
+  .case-notch.is-front {
+    color: var(--color-ink);
+  }
+
+  .case-notch.is-front .case-notch-mark {
+    width: 3px;
+    height: 0.9rem;
+    background: var(--color-patina);
+  }
+}
+
+[data-motion="off"] .case-drum {
+  transform: none;
+  transition: none;
+}
+
+[data-motion="off"] .case-face {
+  transform: none;
+}
+
+[data-motion="off"] .case-face:not([data-front]) {
+  visibility: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .case-drum {
+    transition: none;
+  }
+}
+
+@media print {
+  .case-stage {
+    padding: 0;
+    perspective: none;
+  }
+
+  .case-drum {
+    width: auto;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4mm;
+    transform: none !important;
+  }
+
+  .case-face {
+    grid-area: auto;
+    visibility: visible !important;
+    transform: none !important;
+    break-inside: avoid;
+  }
+
+  .case-plinth {
+    display: none;
+  }
+}
+
+/*
+ * Work: the docent's marker. The rows of the chronology light from one
+ * custom property, `--at`, the marker's place on the axis (0 to 1): a row
+ * is lit while its `--from` and `--to` hold it, a plumb line drops through
+ * every track, and nothing but that property changes as it slides.
+ */
+@layer components {
+  .chrono-row {
+    --lit: calc(
+      clamp(0, (var(--at) - var(--from)) * 100000, 1) *
+        clamp(0, (var(--to) - var(--at)) * 100000, 1)
+    );
+  }
+
+  .chrono-bar {
+    background: color-mix(
+      in oklab,
+      var(--color-patina) calc(var(--lit) * 100%),
+      color-mix(in oklab, var(--color-ink) 40%, transparent)
+    );
+  }
+
+  .chrono-name {
+    color: color-mix(
+      in oklab,
+      var(--color-patina) calc(var(--lit) * 100%),
+      var(--color-ink)
+    );
+  }
+
+  .chrono-track::after {
+    content: "";
+    position: absolute;
+    top: -1.1rem;
+    bottom: -1.1rem;
+    left: calc(var(--at) * 100%);
+    width: 1px;
+    translate: -50% 0;
+    background: repeating-linear-gradient(
+      to bottom,
+      var(--color-scene-bronze) 0 3px,
+      transparent 3px 6px
+    );
+  }
+
+  .marker-open {
+    min-height: calc(var(--most) * 1.6rem);
+  }
+
+  .marker-host {
+    position: relative;
+    padding-block: 0.75rem;
+    cursor: ew-resize;
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .marker-range {
+    display: block;
+    width: calc(var(--span) * 1% + 24px);
+    margin-inline-start: calc(var(--lead) * 1% - 12px);
+    height: 2.75rem;
+    background: transparent;
+    appearance: none;
+    pointer-events: none;
+  }
+
+  .marker-range:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 4px;
+  }
+
+  .marker-range::-webkit-slider-runnable-track {
+    height: 4px;
+    background: var(--color-scene-frame);
+    box-shadow: 0 1px 0 var(--color-line-strong);
+  }
+
+  .marker-range::-moz-range-track {
+    height: 4px;
+    background: var(--color-scene-frame);
+  }
+
+  /* The marker: a brass pointer stood on the rail. */
+  .marker-range::-webkit-slider-thumb {
+    appearance: none;
+    width: 24px;
+    height: 2.25rem;
+    margin-top: calc(-1.125rem + 2px);
+    border: 0;
+    background: linear-gradient(
+      90deg,
+      transparent 0 9px,
+      var(--color-scene-bronze) 9px 15px,
+      transparent 15px
+    );
+    clip-path: polygon(50% 100%, 0 30%, 0 0, 100% 0, 100% 30%);
+    filter: drop-shadow(0 2px 2px rgb(0 0 0 / 0.3));
+    background-color: var(--color-scene-bronze);
+  }
+
+  .marker-range::-moz-range-thumb {
+    width: 24px;
+    height: 2.25rem;
+    border: 0;
+    border-radius: 0;
+    background-color: var(--color-scene-bronze);
+    clip-path: polygon(50% 100%, 0 30%, 0 0, 100% 0, 100% 30%);
+  }
+}
+
+@media print {
+  .chrono-track::after {
+    display: none;
+  }
+}
+
+/*
+ * Now: the registrar's card index. Cards stand in one drawer; the picked
+ * card stands upright, the ones behind it rise a tab's height each so
+ * their tabs show, and the one riffled past leans forward over the
+ * drawer's front. Only transform and opacity change, so a riffle settles
+ * on the compositor and the drawer is still at rest.
+ */
+@layer components {
+  .ci-drawer {
+    position: relative;
+    padding-top: 9.5rem;
+    perspective: 1100px;
+    perspective-origin: 50% 0;
+    cursor: grab;
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .ci-cards {
+    display: grid;
+    padding-inline: 0.75rem;
+  }
+
+  .ci-card {
+    position: relative;
+    grid-area: 1 / 1;
+    z-index: var(--z);
+    transform-origin: 50% 100%;
+    transition:
+      transform 420ms var(--ease-out),
+      opacity 420ms var(--ease-out);
+  }
+
+  .ci-card[data-pos="behind"] {
+    transform: translateY(calc(var(--d) * -1.55rem))
+      scale(calc(1 - var(--d) * 0.012));
+  }
+
+  .ci-card[data-pos="past"] {
+    transform: translateY(0.5rem) rotateX(-86deg);
+  }
+
+  .ci-card[data-pos="gone"] {
+    transform: translateY(calc(var(--d) * -1.55rem))
+      scale(calc(1 - var(--d) * 0.012));
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .ci-card[data-pos="past"] .ci-tab {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .ci-tab {
+    position: absolute;
+    bottom: calc(100% - 1px);
+    left: calc(var(--place) * 20%);
+    width: 20%;
+    min-width: 4.25rem;
+    height: 1.75rem;
+    padding: 0 0.4rem;
+    border: 1px solid var(--color-line-strong);
+    border-bottom: 0;
+    border-radius: 0.4rem 0.4rem 0 0;
+    background: var(--color-raise);
+    font-size: 0.75rem;
+    letter-spacing: 0.06em;
+    white-space: nowrap;
+    color: var(--color-soft);
+  }
+
+  .ci-tab[aria-checked="true"] {
+    background: color-mix(in srgb, var(--color-patina) 16%, var(--color-raise));
+    border-color: var(--color-patina);
+    color: var(--color-ink);
+  }
+
+  .ci-tab:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+    z-index: 1;
+  }
+
+  .ci-face {
+    position: relative;
+    min-height: 15rem;
+    padding: 1.25rem 1.25rem 4.5rem;
+    border: 1px solid var(--color-line-strong);
+    background:
+      repeating-linear-gradient(
+          to bottom,
+          transparent 0 1.6rem,
+          color-mix(in srgb, var(--color-patina) 14%, transparent) 1.6rem
+            calc(1.6rem + 1px)
+        )
+        0 3.75rem / 100% calc(100% - 3.75rem) no-repeat,
+      var(--color-raise);
+    box-shadow: 0 -10px 18px -14px rgb(20 16 10 / 0.45);
+  }
+
+  .ci-card[data-pos="behind"] .ci-face::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: rgb(20 16 10 / calc(0.05 * var(--d)));
+  }
+
+  .ci-card[data-pos="behind"],
+  .ci-card[data-pos="past"] {
+    cursor: pointer;
+  }
+
+  /* The drawer's front, over the feet of the cards, with its label holder and pull. */
+  .ci-front {
+    position: absolute;
+    inset: auto 0 0;
+    z-index: 100;
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 0.4rem;
+    height: 4rem;
+    border: 1px solid var(--color-line-strong);
+    background:
+      linear-gradient(
+        to bottom,
+        color-mix(in srgb, white 14%, transparent),
+        transparent 40%
+      ),
+      light-dark(
+        var(--color-scene-frame),
+        color-mix(in srgb, var(--color-scene-frame) 30%, var(--color-ground))
+      );
+    box-shadow: 0 22px 30px -22px rgb(20 16 10 / 0.6);
+    pointer-events: none;
+  }
+
+  .ci-holder {
+    padding: 0.1rem 0.75rem;
+    border: 1px solid
+      color-mix(in srgb, var(--color-scene-bronze) 70%, var(--color-ink));
+    background: var(--color-raise);
+    color: var(--color-ink);
+  }
+
+  .ci-pull {
+    width: 3.5rem;
+    height: 0.5rem;
+    border-radius: 0 0 1rem 1rem;
+    background: var(--color-scene-bronze);
+  }
+
+  .ci-hand {
+    padding-top: 1rem;
+    border-top: 1px solid var(--color-line-strong);
+  }
+
+  .ci-key {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    border-top: 1px solid var(--color-line);
+    font-size: 0.75rem;
+    letter-spacing: 0.06em;
+    color: var(--color-soft);
+  }
+
+  .ci-key li {
+    padding: 0.4rem 0.2rem 0;
+    border-top: 3px solid transparent;
+    margin-top: -2px;
+    text-align: center;
+  }
+
+  .ci-key li.is-on {
+    border-top-color: var(--color-patina);
+    color: var(--color-ink);
+  }
+}
+
+[data-motion="off"] .ci-card {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ci-card {
+    transition: none;
+  }
+}

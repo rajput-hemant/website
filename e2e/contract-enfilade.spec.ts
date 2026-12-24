@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 import { editionContract } from "./support/edition-contract";
 import { editionFromTestInfo, gotoSettled } from "./support/site";
@@ -464,4 +464,288 @@ test.describe("enfilade showcase", () => {
     await page.emulateMedia({ media: "print" });
     await expect(page.locator(".table-bench")).toBeHidden();
   });
+  test("the biography wall's revolving case turns by drag, dial and keys", async ({
+    page,
+    isMobile,
+  }) => {
+    await gotoSettled(page, "/about");
+    const dial = page.getByRole("slider", { name: "Turn the case" });
+    const front = page.locator(".case-face[data-front]");
+    const n = await page.locator(".case-face").count();
+    expect(n).toBeGreaterThan(2);
+    await expect(dial).toHaveAttribute("aria-valuenow", "1");
+    await expect(front).toHaveAttribute("data-face", "0");
+    // Only the face in front is read; the others are behind the glass.
+    await expect(page.locator(".case-face[aria-hidden]")).toHaveCount(n - 1);
+
+    if (isMobile) {
+      await page.locator(".case-notch").nth(2).tap();
+      await expect(dial).toHaveAttribute("aria-valuenow", "3");
+    } else {
+      // A sideways drag of more than half a face brings the next one round.
+      await page.locator(".case-stage").scrollIntoViewIfNeeded();
+      const drum = await page.locator(".case-drum").boundingBox();
+      expect(drum).not.toBeNull();
+      if (drum) {
+        const y = drum.y + 60;
+        const x = drum.x + drum.width / 2;
+        await page.mouse.move(x, y);
+        await page.mouse.down();
+        await page.mouse.move(x - drum.width * 0.6, y, { steps: 10 });
+        await page.mouse.up();
+        await expect(dial).toHaveAttribute("aria-valuenow", "2");
+        await expect(front).toHaveAttribute("data-face", "1");
+      }
+      await dial.focus();
+      await page.keyboard.press("End");
+      await expect(dial).toHaveAttribute("aria-valuenow", String(n));
+      await page.keyboard.press("ArrowLeft");
+      await expect(dial).toHaveAttribute("aria-valuenow", String(n - 1));
+      await page.keyboard.press("Home");
+      await expect(dial).toHaveAttribute("aria-valuenow", "1");
+      await expect(page).toHaveURL(/\/about$/);
+    }
+
+    // A vertical swipe that starts on the glass leaves the case alone.
+    const before = await dial.getAttribute("aria-valuenow");
+    await touchSwipe(page, ".case-stage", 0, 60);
+    await expect(dial).toHaveAttribute("aria-valuenow", before ?? "");
+
+    await page.waitForTimeout(1000);
+    expect(await countFrames(page)).toBe(0);
+
+    // In print every case is listed flat.
+    await page.emulateMedia({ media: "print" });
+    await expect(page.locator(".case-face").last()).toBeVisible();
+    await expect(page.locator(".case-dial")).toBeHidden();
+  });
+
+  test("the revolving case stands still with motion off, one face at a time", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await gotoSettled(page, "/about");
+    await expect(page.locator("html")).toHaveAttribute("data-motion", "off");
+    await expect(page.locator(".case-face[data-front]")).toBeVisible();
+    await expect(page.locator(".case-face").nth(1)).toBeHidden();
+    const dial = page.getByRole("slider", { name: "Turn the case" });
+    await dial.focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(page.locator(".case-face").nth(1)).toBeVisible();
+    const transform = await page
+      .locator(".case-drum")
+      .evaluate((el) => getComputedStyle(el).transform);
+    expect(transform).toBe("none");
+  });
+
+  test("the docent's marker lights the roles open in the month it stands at", async ({
+    page,
+    isMobile,
+  }) => {
+    await gotoSettled(page, "/work");
+    const range = page.getByRole("slider", { name: /docent/ });
+    const marker = page.locator(".marker");
+    const max = (await range.getAttribute("max")) ?? "";
+    const min = (await range.getAttribute("min")) ?? "";
+    await expect(range).toHaveValue(max);
+    // Each row's bar colour, and whether the marker stands inside its span.
+    const lit = () =>
+      page.locator(".chrono-row").evaluateAll((rows) => {
+        const wall = rows[0]?.closest<HTMLElement>("[data-chronology]");
+        const at = parseFloat(wall?.style.getPropertyValue("--at") ?? "");
+        return rows.map((row) => {
+          const from = parseFloat(row.style.getPropertyValue("--from"));
+          const to = parseFloat(row.style.getPropertyValue("--to"));
+          const bar = row.querySelector(".chrono-bar");
+          return {
+            inside: from <= at && at < to,
+            colour: bar ? getComputedStyle(bar).backgroundColor : "",
+          };
+        });
+      });
+
+    await range.focus();
+    await page.keyboard.press("Home");
+    await expect(range).toHaveValue(min);
+    await expect(marker).toContainText("1 of");
+    // The first month lights only the roles open then, and their reading names them.
+    const first = await lit();
+    const on = first.filter((r) => r.inside);
+    const off = first.filter((r) => !r.inside);
+    expect(on.length).toBeGreaterThan(0);
+    expect(on.length).toBe(await marker.locator(".marker-open li").count());
+    expect(new Set(on.map((r) => r.colour)).size).toBe(1);
+    for (const r of off) expect(r.colour).not.toBe(on[0]?.colour);
+    await page.keyboard.press("PageUp");
+    await expect(range).toHaveValue(String(Number(min) + 12));
+
+    // A vertical swipe that starts on the rail scrolls, and the marker stays.
+    const held = await range.inputValue();
+    await touchSwipe(page, ".marker-host", 0, 60);
+    await expect(range).toHaveValue(held);
+    // A tap at the right end takes it there.
+    await touchTap(page, ".marker-host", 0.995);
+    await expect(range).toHaveValue(max);
+
+    if (!isMobile) {
+      await page.locator(".marker-host").scrollIntoViewIfNeeded();
+      const host = await page.locator(".marker-host").boundingBox();
+      if (host) {
+        await page.mouse.move(
+          host.x + host.width - 2,
+          host.y + host.height / 2
+        );
+        await page.mouse.down();
+        await page.mouse.move(host.x + 2, host.y + host.height / 2, {
+          steps: 8,
+        });
+        await page.mouse.up();
+        await expect(range).toHaveValue(min);
+      }
+    }
+    await page.waitForTimeout(800);
+    expect(await countFrames(page)).toBe(0);
+    await page.emulateMedia({ media: "print" });
+    await expect(marker).toBeHidden();
+  });
+
+  test("the registrar's card index riffles by drag, tab and keys", async ({
+    page,
+    isMobile,
+  }) => {
+    await gotoSettled(page, "/now");
+    const group = page.getByRole("radiogroup", { name: "Cards in the index" });
+    const cards = group.getByRole("radio");
+    const n = await cards.count();
+    expect(n).toBeGreaterThan(3);
+    await expect(cards.first()).toHaveAttribute("aria-checked", "true");
+    const hand = page.locator(".ci-hand");
+    await expect(hand).toContainText(`card 1 of ${n}`);
+
+    if (isMobile) {
+      await cards.nth(1).tap();
+      await expect(cards.nth(1)).toHaveAttribute("aria-checked", "true");
+    } else {
+      await cards.first().focus();
+      await page.keyboard.press("ArrowRight");
+      await expect(cards.nth(1)).toBeFocused();
+      await expect(cards.nth(1)).toHaveAttribute("aria-checked", "true");
+      await page.keyboard.press("End");
+      await expect(cards.nth(n - 1)).toHaveAttribute("aria-checked", "true");
+      await page.keyboard.press("Home");
+      await page.keyboard.press("PageDown");
+      const next = await group
+        .locator("[aria-checked=true]")
+        .getAttribute("aria-label");
+      const firstLabel = (await cards.first().getAttribute("aria-label")) ?? "";
+      expect(next?.slice(4, 8)).not.toBe(firstLabel.slice(4, 8));
+
+      // A leftward drag across the drawer riffles on, a card a step.
+      await page.keyboard.press("Home");
+      await page.locator(".ci-drawer").scrollIntoViewIfNeeded();
+      const drawer = await page.locator(".ci-drawer").boundingBox();
+      if (drawer) {
+        const y = drawer.y + drawer.height - 120;
+        const x = drawer.x + drawer.width / 2;
+        await page.mouse.move(x, y);
+        await page.mouse.down();
+        await page.mouse.move(x - 28 * 3 - 4, y, { steps: 10 });
+        await page.mouse.up();
+        await expect(cards.nth(3)).toHaveAttribute("aria-checked", "true");
+        await expect(hand).toContainText(`card 4 of ${n}`);
+        await expect(page).toHaveURL(/\/now$/);
+      }
+    }
+
+    const checked = await group
+      .locator("[aria-checked=true]")
+      .getAttribute("aria-label");
+    await touchSwipe(page, ".ci-drawer", 0, 60);
+    await expect(group.locator("[aria-checked=true]")).toHaveAttribute(
+      "aria-label",
+      checked ?? ""
+    );
+
+    await page.waitForTimeout(800);
+    expect(await countFrames(page)).toBe(0);
+    await page.emulateMedia({ media: "print" });
+    await expect(page.locator(".ci-drawer")).toBeHidden();
+    await expect(page.locator("#log table").first()).toBeVisible();
+  });
 });
+
+/** requestAnimationFrame calls in one second. */
+async function countFrames(page: Page) {
+  return page.evaluate(
+    () =>
+      new Promise<number>((resolve) => {
+        let n = 0;
+        const raf = window.requestAnimationFrame.bind(window);
+        window.requestAnimationFrame = (cb) => {
+          n++;
+          return raf(cb);
+        };
+        setTimeout(() => resolve(n), 1000);
+      })
+  );
+}
+
+/** A finger's press, move and release on an element, as pointer events. */
+async function touchSwipe(
+  page: Page,
+  selector: string,
+  dx: number,
+  dy: number
+) {
+  await page
+    .locator(selector)
+    .first()
+    .evaluate(
+      (el, { mx, my }) => {
+        const box = el.getBoundingClientRect();
+        const x = box.left + box.width / 2;
+        const y = box.top + box.height / 2;
+        const at = (type: string, cx: number, cy: number, buttons: number) =>
+          new PointerEvent(type, {
+            bubbles: true,
+            cancelable: true,
+            pointerId: 41,
+            pointerType: "touch",
+            isPrimary: true,
+            clientX: cx,
+            clientY: cy,
+            buttons,
+          });
+        el.dispatchEvent(at("pointerdown", x, y, 1));
+        for (let i = 1; i <= 6; i++)
+          el.dispatchEvent(
+            at("pointermove", x + (mx * i) / 6, y + (my * i) / 6, 1)
+          );
+        el.dispatchEvent(at("pointerup", x + mx, y + my, 0));
+      },
+      { mx: dx, my: dy }
+    );
+}
+
+/** A finger's tap at a share of an element's width, as pointer events. */
+async function touchTap(page: Page, selector: string, share: number) {
+  await page
+    .locator(selector)
+    .first()
+    .evaluate((el, t) => {
+      const box = el.getBoundingClientRect();
+      const init = {
+        bubbles: true,
+        cancelable: true,
+        pointerId: 42,
+        pointerType: "touch",
+        isPrimary: true,
+        clientX: box.left + box.width * t,
+        clientY: box.top + box.height / 2,
+      };
+      el.dispatchEvent(
+        new PointerEvent("pointerdown", { ...init, buttons: 1 })
+      );
+      el.dispatchEvent(new PointerEvent("pointerup", { ...init, buttons: 0 }));
+    }, share);
+}

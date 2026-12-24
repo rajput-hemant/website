@@ -6,6 +6,7 @@ import { RichText } from "@/flavors/enfilade/components/primitives/rich-text";
 import { CopyEmail } from "@/flavors/enfilade/components/site/copy-email";
 import { Page } from "@/flavors/enfilade/components/site/page";
 import { DadoStrip } from "@/flavors/enfilade/components/wall/dado-strip";
+import { RevolvingCase } from "@/flavors/enfilade/components/wall/revolving-case";
 import { WallLight } from "@/flavors/enfilade/components/wall/wall-light";
 import { practiceSince } from "@/flavors/enfilade/lib/gallery";
 
@@ -25,8 +26,8 @@ const years = (start: number | undefined, end: number) =>
 /**
  * Gallery IV, the biography wall: one long wall text in vinyl between the
  * cornice and the dado rail, the chronology strip along the rail, and
- * below it, at the height a hand reaches, the object labels: materials by
- * kind, training and where to write.
+ * below it, at the height a hand reaches, the materials in a revolving
+ * case (a face to each kind, turned by hand), training and where to write.
  */
 export default async function AboutPage() {
   const [profile, skills, education, experience] = await Promise.all([
@@ -119,23 +120,15 @@ export default async function AboutPage() {
             <h2 id="materials-heading" className="text-h3">
               Materials, by kind
             </h2>
-            <ul className="mt-8 grid gap-4 sm:grid-cols-2">
-              {skills.map((group, i) => (
-                <li
-                  key={group.id}
-                  className="panel grid content-start gap-3 p-5"
-                >
-                  <p className="flex items-baseline justify-between gap-3 smallcaps">
-                    <span>Case {i + 1}</span>
-                    <span>{group.items.length} materials</span>
-                  </p>
-                  <h3 className="font-display text-[1.625rem] leading-tight">
-                    {group.title}
-                  </h3>
-                  <p className="text-soft">{group.items.join(", ")}</p>
-                </li>
-              ))}
-            </ul>
+            <div className="mt-8">
+              <RevolvingCase
+                cases={skills.map((group) => ({
+                  id: group.id,
+                  title: group.title,
+                  items: group.items,
+                }))}
+              />
+            </div>
           </section>
         ) : null}
 

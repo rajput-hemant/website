@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { CardIndex } from "@/flavors/enfilade/components/now/card-index";
 import { linkClass } from "@/flavors/enfilade/components/primitives/link-class";
 import { Page } from "@/flavors/enfilade/components/site/page";
 import { capital, spell } from "@/flavors/enfilade/lib/gallery";
@@ -8,7 +9,12 @@ import { sitePage } from "@/content/site";
 import { getChangelog, getNow } from "@/lib/data";
 import { groupByYear } from "@/lib/data/group-by-year";
 import { updateCategoryLabels } from "@/lib/data/labels";
-import { formatDate, formatShortDate } from "@/lib/format";
+import {
+  formatDate,
+  formatMonthYear,
+  formatShortDate,
+  toDateTime,
+} from "@/lib/format";
 import { pageMetadata } from "@/lib/metadata";
 import { hrefProps } from "@/lib/safe-href";
 
@@ -21,12 +27,25 @@ export function generateMetadata(): Promise<Metadata> {
 /**
  * Off the plan, in the atrium: what is on now hangs as banners from one
  * rod, each a single item, swinging a little as it comes into view and
- * when pointed at. Under them, the exhibition register: every change to
- * the show, ruled by year as a registrar keeps it.
+ * when pointed at. Under them the registrar's card index, a card to each
+ * change to the show, to riffle by hand; then the exhibition register
+ * itself, ruled by year as a registrar keeps it.
  */
 export default async function NowPage() {
   const [now, changelog] = await Promise.all([getNow(), getChangelog()]);
   const years = groupByYear(changelog);
+  const kinds = Object.keys(updateCategoryLabels);
+  const cards = changelog.map((entry) => ({
+    id: entry.id,
+    year: Number(entry.date.slice(0, 4)),
+    month: formatMonthYear(entry.date),
+    date: formatDate(entry.date),
+    dateTime: toDateTime(entry.date),
+    kind: updateCategoryLabels[entry.category],
+    place: Math.max(0, kinds.indexOf(entry.category)),
+    text: entry.text,
+    ...hrefProps(entry.link),
+  }));
 
   return (
     <Page>
@@ -88,6 +107,8 @@ export default async function NowPage() {
           ))}
         </ol>
       </section>
+
+      <CardIndex cards={cards} kinds={Object.values(updateCategoryLabels)} />
 
       <section
         id="log"
