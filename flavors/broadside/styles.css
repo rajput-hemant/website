@@ -579,6 +579,13 @@
     display: none;
   }
 
+  /* On paper a line is one unit: its name, its plate and its facts stay on one sheet. */
+  @media print {
+    .type-line {
+      break-inside: avoid;
+    }
+  }
+
   /* Touch, or a narrow window: each line carries its own plate. */
   @media not ((width >= 64rem) and (hover: hover) and (pointer: fine)) {
     .type-sheet {
@@ -870,6 +877,15 @@
     .fold-panel {
       grid-column: var(--c) / span var(--cs);
       grid-row: var(--r) / span var(--rs);
+    }
+
+    /*
+     * Seen from the panel's own head, a leaf swung toward the reader grows
+     * down and out, never up: its far top corner (where the numeral sits)
+     * no longer rises past the row edge and tucks under the row above.
+     */
+    .fold-panel[data-hinge="left"] {
+      perspective-origin: 50% 0;
     }
 
     .fold-panel[data-hinge="left"] .fold-leaf {
