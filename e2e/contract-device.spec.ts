@@ -413,11 +413,10 @@ test.describe("device: the flash reader and the skills jig", () => {
     isMobile,
   }) => {
     await page.addInitScript(() => {
-      const w = window as Window & { __raf?: number };
-      w.__raf = 0;
+      Reflect.set(window, "__raf", 0);
       const raf = window.requestAnimationFrame.bind(window);
       window.requestAnimationFrame = (cb) => {
-        w.__raf = (w.__raf ?? 0) + 1;
+        Reflect.set(window, "__raf", Number(Reflect.get(window, "__raf")) + 1);
         return raf(cb);
       };
     });
@@ -509,13 +508,9 @@ test.describe("device: the flash reader and the skills jig", () => {
 
     // At rest the reader runs nothing.
     await page.waitForTimeout(1500);
-    const a = await page.evaluate(
-      () => (window as Window & { __raf?: number }).__raf ?? 0
-    );
+    const a = await page.evaluate(() => Number(Reflect.get(window, "__raf")));
     await page.waitForTimeout(1500);
-    const b = await page.evaluate(
-      () => (window as Window & { __raf?: number }).__raf ?? 0
-    );
+    const b = await page.evaluate(() => Number(Reflect.get(window, "__raf")));
     expect(b - a).toBe(0);
 
     await page.emulateMedia({ media: "print" });
