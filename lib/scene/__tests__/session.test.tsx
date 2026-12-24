@@ -48,7 +48,9 @@ vi.mock("@react-three/fiber", () => {
     events: {},
     extend: () => {},
     flushSync: (fn: () => void) => fn(),
-    useThree: () => () => {},
+    // Selects `set` (called with a patch) or `get` (read for the view's
+    // portal scene); one stub answers both.
+    useThree: () => () => ({ scene: { onBeforeRender() {} } }),
     createRoot: () => ({
       configure: (
         config: { onCreated: (s: typeof state) => void } & NonNullable<
