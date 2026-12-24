@@ -17,6 +17,10 @@ import {
   posterRuns,
   resetPenClock,
 } from "@/flavors/ringdown/lib/harmonograph/pen-clock";
+import {
+  period,
+  setTuning,
+} from "@/flavors/ringdown/lib/harmonograph/pendulum";
 import { setScrub } from "@/flavors/ringdown/lib/harmonograph/scrub";
 import { BufferGeometry, Material, Object3D, PerspectiveCamera } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -67,7 +71,13 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.restoreAllMocks();
-  sceneStore.setState({ board: null, hovered: null, active: null });
+  sceneStore.setState({
+    board: null,
+    hovered: null,
+    active: null,
+    route: "home",
+  });
+  setTuning(null);
   setPageHover(-1);
   setDialFigure(null);
   setScrub(null);
@@ -120,8 +130,9 @@ describe("the harmonograph world", () => {
       expect(subscribe).toHaveBeenCalledTimes(pass);
       world.frame(camera, 1000, 500, 1 / 60);
       expect(world.inspect()).toMatchObject({ built: true, attached: true });
-      // The instrument in one mesh, and the card that carries the ink.
-      expect(world.inspect().children).toBe(2);
+      // The instrument in one mesh, the About pendulum in another (hidden
+      // here), and the card that carries the ink.
+      expect(world.inspect().children).toBe(3);
       // Looking down at the table from in front and above.
       expect(camera.position.y).toBeGreaterThan(1);
       expect(camera.position.z).toBeGreaterThan(1);
@@ -146,8 +157,9 @@ describe("the harmonograph world", () => {
     world.frame(new PerspectiveCamera(), 1000, 500, 1 / 60);
     const made = meshesIn(world.root);
     const materials = new Set(made.map((m) => m.material));
-    // One instrument and two ribbons of ink: three draws at most.
-    expect(made).toHaveLength(3);
+    // One instrument, two ribbons of ink and the pendulum: three draws at
+    // most on a page, as the pendulum is drawn only where the rest is not.
+    expect(made).toHaveLength(4);
     const geometry = vi.spyOn(BufferGeometry.prototype, "dispose");
     const material = vi.spyOn(Material.prototype, "dispose");
     world.detach();
@@ -292,6 +304,52 @@ describe("the harmonograph world", () => {
     setPageHover(1);
     world.frame(camera, 1000, 500, 1 / 60);
     expect(penSeconds(board)).toBeNull();
+    world.detach();
+  });
+
+  it("draws the About pendulum in place of the instrument, swings it at its period and rests", () => {
+    const world = createHarmonographWorld();
+    const camera = new PerspectiveCamera();
+    const visible = () => world.root.children.filter((o) => o.visible).length;
+    sceneStore.setState({ board: null, route: "about" });
+    setTuning({ bob: 0.4, period: period(0.5), swing: 0, held: false });
+    world.attach();
+    world.frame(camera, 400, 600, 1 / 60);
+    expect(world.inspect().about).toBe(true);
+    // The pendulum alone: one mesh, one draw.
+    expect(visible()).toBe(1);
+    // The bob hangs where the page set it, in rem below the pivot.
+    expect(world.inspect().bob).toBeCloseTo(0.4 * (600 / 16 - 2), 5);
+    // Nothing moves until it is retuned: the clock may sleep.
+    expect(settled.last).toBe(false);
+    expect(sceneStore.getState().active).toBeNull();
+
+    // A retuning lowers the bob and swings it for four periods, then rests.
+    const T = period(0.8);
+    setTuning({ bob: 0.7, period: T, swing: 1, held: false });
+    world.frame(camera, 400, 600, 1 / 20);
+    expect(world.inspect().swinging).toBe(true);
+    let frames = 0;
+    while (settled.last && frames < 400) {
+      world.frame(camera, 400, 600, 1 / 20);
+      frames++;
+    }
+    expect(settled.last).toBe(false);
+    expect(frames * (1 / 20)).toBeGreaterThan(T * 3.5);
+    expect(world.inspect().swinging).toBe(false);
+    expect(world.inspect().bob).toBeCloseTo(0.7 * (600 / 16 - 2), 5);
+
+    // A press on the stage there is no push, and none is kept for later.
+    probe.pending = [0.3, 0.3];
+    world.frame(camera, 400, 600, 1 / 20);
+    expect(probe.pending).toBeNull();
+
+    // Back on another page, the instrument again.
+    sceneStore.setState({ route: "home", board: encodeBoard(sources) });
+    world.frame(camera, 1000, 500, 1 / 20);
+    expect(world.inspect().about).toBe(false);
+    expect(visible()).toBe(2);
+    expect(world.inspect().pushed).toBe(false);
     world.detach();
   });
 });

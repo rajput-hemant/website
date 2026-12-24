@@ -1,12 +1,14 @@
 "use client";
 
 import * as React from "react";
+import { LazySceneLoader } from "@/flavors/ringdown/components/scene/lazy-scene-loader";
 import {
   bobAt,
   lengthText,
   notchLength,
   period,
   periodText,
+  setTuning,
 } from "@/flavors/ringdown/lib/harmonograph/pendulum";
 import { cn, cssVars } from "@/flavors/ringdown/lib/utils";
 
@@ -56,6 +58,14 @@ export function TuningPendulum({
   const length = notchLength(notch, n);
   const seconds = period(length);
   const current = notches[notch];
+
+  // The live pendulum reads the setting; the page clears it when it goes.
+  const bob = bobAt(length);
+  const holding = held || dragging;
+  React.useEffect(() => {
+    setTuning({ bob, period: seconds, swing, held: holding });
+  }, [bob, seconds, swing, holding]);
+  React.useEffect(() => () => setTuning(null), []);
 
   // The group the bob is set at is lit in the particulars.
   React.useEffect(() => {
@@ -151,12 +161,21 @@ export function TuningPendulum({
     <figure
       className={cn("rd-tuning", className)}
       style={cssVars({
-        "--bob": `${(bobAt(length) * 100).toFixed(2)}%`,
+        "--bob": `${(bob * 100).toFixed(2)}%`,
         "--period": `${seconds.toFixed(3)}s`,
       })}
     >
-      <div ref={frameRef} className="rd-tuning-frame" aria-hidden>
-        <span className="rd-tuning-bracket" />
+      <div
+        ref={frameRef}
+        className="rd-tuning-frame"
+        aria-hidden
+        data-scene-slot
+        data-scene-route="about"
+      >
+        <div data-scene-poster className="absolute inset-0">
+          <span className="rd-tuning-bracket" />
+        </div>
+        <LazySceneLoader route="about" />
         <span className="rd-tuning-scale">
           {notches.map((g, i) => (
             <span

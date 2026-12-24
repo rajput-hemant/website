@@ -107,4 +107,80 @@ test.describe("Ringdown: the live instrument", () => {
     await page.mouse.click(box.x + box.width * 0.7, box.y + box.height * 0.4);
     await expect.poll(draws, { timeout: 5_000 }).toBeGreaterThan(before);
   });
+
+  test("About hangs the pendulum live: a retuning swings it, then it rests", async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    await gotoSettled(page, "/about");
+    const frame = page.locator(".rd-tuning-frame");
+    await frame.scrollIntoViewIfNeeded();
+    const live = await frame
+      .locator("[data-scene-live]")
+      .waitFor({ state: "attached", timeout: 20_000 })
+      .then(() => true)
+      .catch(() => false);
+    test.skip(!live, "needs the live scene (WebGL)");
+    // The poster's bracket gives way to the drawn pendulum.
+    await expect(frame.locator("[data-scene-poster]")).toHaveAttribute(
+      "data-scene-poster",
+      "hidden"
+    );
+    expect(await page.evaluate(COUNT_DRAWS)).toBe(true);
+    const draws = () =>
+      page.evaluate(() =>
+        "__draws" in window &&
+        typeof window.__draws === "object" &&
+        window.__draws !== null &&
+        "draws" in window.__draws
+          ? Number(window.__draws.draws)
+          : 0
+      );
+    const quiet = async () => {
+      const a = await draws();
+      await page.waitForTimeout(1_200);
+      return (await draws()) - a;
+    };
+    await expect.poll(quiet, { timeout: 20_000 }).toBe(0);
+    await page.locator(".rd-tuning input[type=range]").focus();
+    await page.keyboard.press("ArrowDown");
+    // It swings at its period for a few seconds...
+    await expect.poll(draws, { timeout: 5_000 }).toBeGreaterThan(20);
+    // ...then comes to rest, and the clock sleeps.
+    await expect.poll(quiet, { timeout: 30_000 }).toBe(0);
+  });
+
+  test("a lost GL context is given back to the live scene once", async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    await gotoSettled(page, "/");
+    const slot = page.locator("[data-scene-slot]").first();
+    const live = await slot
+      .locator("[data-scene-live]")
+      .waitFor({ state: "attached", timeout: 20_000 })
+      .then(() => true)
+      .catch(() => false);
+    test.skip(!live, "needs the live scene (WebGL)");
+    await page.evaluate(() => {
+      const gl = document.querySelector("canvas")?.getContext("webgl2");
+      const lose = gl?.getExtension("WEBGL_lose_context") ?? null;
+      Object.assign(window, { __lose: lose });
+      lose?.loseContext();
+    });
+    await expect(slot.locator("[data-scene-live]")).toHaveCount(0);
+    await page.evaluate(() => {
+      const lose =
+        "__lose" in window && window.__lose instanceof Object
+          ? window.__lose
+          : null;
+      if (lose && "restoreContext" in lose) {
+        const restore = lose.restoreContext;
+        if (typeof restore === "function") restore.call(lose);
+      }
+    });
+    await expect(slot.locator("[data-scene-live]")).toHaveCount(1, {
+      timeout: 10_000,
+    });
+  });
 });

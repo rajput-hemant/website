@@ -2128,6 +2128,11 @@
     box-shadow: 0 0 0 1px var(--color-line);
   }
 
+  /*
+   * The poster's pendulum is drawn as the live one is, in the engraver's
+   * manner: flat brass and steel, an ink line round every part, and the
+   * turned bob shaded across by a band, light edge to shaded edge.
+   */
   .rd-tuning-bracket {
     position: absolute;
     left: 50%;
@@ -2135,12 +2140,8 @@
     width: 7rem;
     height: 0.75rem;
     translate: -50% 0;
-    border-radius: 2px;
-    background: linear-gradient(
-      var(--color-brass),
-      color-mix(in srgb, var(--color-brass) 60%, black)
-    );
-    box-shadow: 0 2px 3px -1px rgb(0 0 0 / 0.4);
+    background: var(--color-eng-brass);
+    box-shadow: inset 0 0 0 1px var(--color-eng-line);
   }
 
   .rd-tuning-bracket::after {
@@ -2152,8 +2153,8 @@
     height: 0.625rem;
     translate: -50% -50%;
     border-radius: 50%;
-    background: var(--color-steel);
-    box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.35);
+    background: var(--color-eng-steel);
+    box-shadow: inset 0 0 0 1px var(--color-eng-line);
   }
 
   .rd-tuning-scale {
@@ -2218,12 +2219,10 @@
     bottom: 4%;
     width: 3px;
     translate: -50% 0;
-    background: linear-gradient(
-      to right,
-      color-mix(in srgb, var(--color-steel) 70%, black),
-      color-mix(in srgb, var(--color-steel) 60%, white),
-      var(--color-steel)
-    );
+    background: var(--color-eng-steel);
+    box-shadow:
+      inset 1px 0 0 var(--color-eng-line),
+      inset -1px 0 0 var(--color-eng-line);
   }
 
   .rd-tuning-bob {
@@ -2233,26 +2232,42 @@
     width: 4.25rem;
     height: 5rem;
     translate: -50% -50%;
-    border-radius: 0.375rem / 0.75rem;
+    border-radius: 50% / 0.45rem;
     cursor: grab;
-    background:
-      linear-gradient(
-        rgb(255 255 255 / 0.18),
-        transparent 12%,
-        transparent 88%,
-        rgb(0 0 0 / 0.25)
-      ),
-      linear-gradient(
-        to right,
-        color-mix(in srgb, var(--color-brass) 70%, black),
-        color-mix(in srgb, var(--color-brass) 55%, white) 30%,
-        var(--color-brass) 55%,
-        color-mix(in srgb, var(--color-brass) 60%, black)
-      );
-    box-shadow:
-      0 0 0 1px color-mix(in srgb, var(--color-brass) 40%, black),
-      0 6px 12px -6px rgb(0 0 0 / 0.5);
+    background: linear-gradient(
+      to right,
+      color-mix(in srgb, var(--color-eng-line) 18%, var(--color-eng-brass)),
+      var(--color-eng-brass) 34%,
+      color-mix(in srgb, var(--color-eng-line) 42%, var(--color-eng-brass))
+    );
+    box-shadow: inset 0 0 0 1px var(--color-eng-line);
     transition: top 480ms var(--ease-out);
+  }
+
+  /* The turned bob's top, seen a little from above. */
+  .rd-tuning-bob::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: 0.9rem;
+    border-radius: 50%;
+    background: var(--color-eng-brass);
+    box-shadow: inset 0 0 0 1px var(--color-eng-line);
+  }
+
+  /*
+   * Live, the scene draws the rod and the bob: the page's own give way,
+   * keeping their hold for the hand and the focus ring round the bob.
+   */
+  .rd-tuning-frame:has(> [data-scene-live]) .rd-tuning-rod,
+  .rd-tuning-frame:has(> [data-scene-live]) .rd-tuning-screw,
+  .rd-tuning-frame:has(> [data-scene-live]) .rd-tuning-bob::before {
+    visibility: hidden;
+  }
+
+  .rd-tuning-frame:has(> [data-scene-live]) .rd-tuning-bob {
+    background: none;
+    box-shadow: none;
   }
 
   /* The finger's hold on the bob: the bob alone takes a touch (the page
@@ -2275,13 +2290,11 @@
     right: -0.5rem;
     top: 50%;
     width: 0.625rem;
-    height: 0.875rem;
+    height: 0.8rem;
     translate: 0 -50%;
-    border-radius: 2px;
-    background: linear-gradient(
-      var(--color-steel),
-      color-mix(in srgb, var(--color-steel) 50%, black)
-    );
+    border-radius: 0 0.2rem 0.2rem 0 / 0 50% 50% 0;
+    background: var(--color-eng-steel);
+    box-shadow: inset 0 0 0 1px var(--color-eng-line);
   }
 
   .rd-tuning:has(.rd-dial-input:focus-visible) .rd-tuning-bob {

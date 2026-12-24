@@ -32,3 +32,77 @@ export const periodText = (seconds: number) => `${seconds.toFixed(2)} s`;
 
 /** "0.62 m". */
 export const lengthText = (metres: number) => `${metres.toFixed(2)} m`;
+
+/**
+ * The swing after a retuning, as the drawn pendulum makes it: out to 6
+ * degrees in a quarter period, then dying away over four periods, peak by
+ * peak (one peak every half period). The same peaks as the poster's CSS
+ * swing (styles.css, rd-swing-a), so the live pendulum and the poster's
+ * swing agree; `dir` is 1 for the first retuning's way, -1 for the next.
+ */
+export const SWING_PEAKS: readonly number[] = [
+  6, 5, 3.9, 3, 2.2, 1.5, 0.9, 0.4, 0,
+];
+
+/** How many periods the swing lasts. */
+export const SWING_PERIODS = 4;
+
+/** The swing's angle in degrees, `seconds` after it began. */
+export function swingAngle(
+  seconds: number,
+  periodSeconds: number,
+  dir: 1 | -1 = 1
+): number {
+  if (seconds <= 0 || periodSeconds <= 0) return 0;
+  const phase = seconds / periodSeconds;
+  if (phase >= SWING_PERIODS) return 0;
+  // Peaks stand at a quarter period and every half period after it.
+  const k = (phase - 0.25) * 2;
+  const last = SWING_PEAKS.length - 1;
+  const at = Math.max(0, Math.min(last, k));
+  const i = Math.floor(at);
+  const a = SWING_PEAKS[i] ?? 0;
+  const b = SWING_PEAKS[Math.min(last, i + 1)] ?? 0;
+  const peak = k < 0 ? (SWING_PEAKS[0] ?? 0) : a + (b - a) * (at - i);
+  return dir * peak * Math.sin(phase * 2 * Math.PI);
+}
+
+/**
+ * The pendulum's setting, written by the About page's tuning control and
+ * read by the live scene: where the bob hangs (0 at the pivot to 1 at the
+ * rod's foot, as `bobAt`), the period, and a count bumped by each
+ * retuning, which starts a swing. `held` while a hand moves the bob.
+ */
+export type Tuning = {
+  bob: number;
+  period: number;
+  swing: number;
+  held: boolean;
+};
+
+let tuning: Tuning | null = null;
+const listeners = new Set<() => void>();
+
+export const tuningNow = () => tuning;
+
+export function setTuning(next: Tuning | null) {
+  if (
+    next === tuning ||
+    (next &&
+      tuning &&
+      next.bob === tuning.bob &&
+      next.period === tuning.period &&
+      next.swing === tuning.swing &&
+      next.held === tuning.held)
+  )
+    return;
+  tuning = next;
+  for (const listener of listeners) listener();
+}
+
+export function onTuning(listener: () => void) {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}

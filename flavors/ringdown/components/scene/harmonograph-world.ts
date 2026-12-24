@@ -39,6 +39,12 @@ import {
   sceneTakes,
   swingsAfter,
 } from "@/flavors/ringdown/lib/harmonograph/pen-clock";
+import {
+  onTuning,
+  SWING_PERIODS,
+  swingAngle,
+  tuningNow,
+} from "@/flavors/ringdown/lib/harmonograph/pendulum";
 import { onScrub, scrubNow } from "@/flavors/ringdown/lib/harmonograph/scrub";
 import {
   BoxGeometry,
@@ -425,6 +431,75 @@ function instrumentGeometry(): BufferGeometry | null {
 }
 
 /**
+ * The About page's tuning pendulum, in rem (the stage's CSS is set in rem,
+ * so the drawn pendulum sits on the page's notches): a brass bracket with
+ * a steel pin, the steel rod (drawn in ink, as the poster draws it), and
+ * the brass bob with its tuning screw. The pivot is the origin. Its rigs: the bracket stands still (0), the rod
+ * swings and is stretched to the stage's height (1), the bob swings and
+ * slides along the rod (2).
+ */
+const PENDULUM = {
+  /** The pivot below the stage's top edge. */
+  pivot: 2,
+  bracket: { width: 7, height: 0.75, depth: 1.75 },
+  pin: { r: 0.3125, length: 2.25 },
+  rod: { r: 0.09375, reach: 0.96 },
+  bob: { r: 2.125, height: 5 },
+  screw: { r: 0.4, length: 0.75 },
+  /** The camera's lean: a little from above and from the right. */
+  pitch: (12 * Math.PI) / 180,
+  yaw: (20 * Math.PI) / 180,
+  fov: 12,
+};
+const PENDULUM_RIG = { still: 0, rod: 1, bob: 2 } satisfies Record<
+  string,
+  number
+>;
+
+function pendulumGeometry(): BufferGeometry | null {
+  const { bracket, pin, rod, bob, screw } = PENDULUM;
+  const block = tag(
+    new BoxGeometry(bracket.width, bracket.height, bracket.depth),
+    PENDULUM_RIG.still,
+    TONE.brass
+  );
+  block.translate(0, bracket.height / 2, 0);
+  const axle = turning(
+    pin.r,
+    pin.r,
+    pin.length,
+    PENDULUM_RIG.still,
+    TONE.steel,
+    16
+  );
+  axle.rotateX(Math.PI / 2);
+  // The rod: a unit turning hanging from the pivot, stretched by its rig.
+  const stem = turning(rod.r, rod.r, 1, PENDULUM_RIG.rod, TONE.line, 8);
+  stem.translate(0, -0.5, 0);
+  const weight = turning(
+    bob.r,
+    bob.r,
+    bob.height,
+    PENDULUM_RIG.bob,
+    TONE.brass
+  );
+  const nut = turning(
+    screw.r,
+    screw.r,
+    screw.length,
+    PENDULUM_RIG.bob,
+    TONE.steel,
+    12
+  );
+  nut.rotateZ(Math.PI / 2);
+  nut.translate(bob.r + screw.length / 2 - 0.05, 0, 0);
+  const parts = [block, axle, stem, weight, nut];
+  const merged = mergeGeometries(parts);
+  for (const p of parts) p.dispose();
+  return merged;
+}
+
+/**
  * The harmonograph as plain three.js under the shared R3F root: the table,
  * its three pendulums, the card and the pen, drawn in the engraving's own
  * manner, and the figure in ink on the card, drawn as the pendulums swing
@@ -504,6 +579,10 @@ export function createHarmonographWorld() {
     meshes: Mesh[];
     main: Ink;
     push: Ink;
+    /** The instrument's solids: hidden while the pendulum is drawn. */
+    table: Mesh | null;
+    /** The About page's pendulum: shown only there. */
+    pendulum: Mesh | null;
   } | null = null;
   let attached = false;
   let boardKey = "";
@@ -516,6 +595,21 @@ export function createHarmonographWorld() {
   let offNudge = () => {};
   let offDial = () => {};
   let offScrub = () => {};
+  let offTuning = () => {};
+
+  /* The pendulum's state (About). */
+  /** Drawing the pendulum, not the instrument. */
+  let about = false;
+  /** The page's root size in pixels: the pendulum is set in rem. */
+  let rem = 16;
+  /** The bob where it is drawn, sliding to where the page has set it. */
+  let bobShown = -1;
+  /** The retuning the swing belongs to, its seconds and its way. */
+  let swingSeen = 0;
+  let swingTime = -1;
+  let swingDir: 1 | -1 = 1;
+  let viewW = 0;
+  let viewH = 0;
 
   /* The drawing's state. */
   let figure: Figure | null = null;
@@ -540,6 +634,9 @@ export function createHarmonographWorld() {
   const v1 = new Vector3();
   const up = new Vector3(0, 1, 0);
   const q = new Quaternion();
+  const m0 = new Matrix4();
+  /** The pendulum's swing about its pivot, kept for its matrix. */
+  const swing = new Group();
 
   function colors() {
     const set = (tone: number, token: string, fallback: string) =>
@@ -564,12 +661,23 @@ export function createHarmonographWorld() {
   function build() {
     const geometry = instrumentGeometry();
     const meshes: Mesh[] = [];
+    let table: Mesh | null = null;
+    let pendulum: Mesh | null = null;
     if (geometry) {
-      const mesh = new Mesh(geometry, solidMaterial);
+      table = new Mesh(geometry, solidMaterial);
       // Its parts move in the shader, so its bounds at rest mean little.
-      mesh.frustumCulled = false;
-      root.add(mesh);
-      meshes.push(mesh);
+      table.frustumCulled = false;
+      root.add(table);
+      meshes.push(table);
+    }
+    const hanging = pendulumGeometry();
+    if (hanging) {
+      // The same engraver's material, with the pendulum's own rigs.
+      pendulum = new Mesh(hanging, solidMaterial);
+      pendulum.frustumCulled = false;
+      pendulum.visible = false;
+      root.add(pendulum);
+      meshes.push(pendulum);
     }
     root.add(groups.card);
 
@@ -588,7 +696,13 @@ export function createHarmonographWorld() {
         count: 0,
       };
     };
-    built = { meshes, main: ink(mainMaterial), push: ink(pushMaterial) };
+    built = {
+      meshes,
+      main: ink(mainMaterial),
+      push: ink(pushMaterial),
+      table,
+      pendulum,
+    };
     built.push.mesh.visible = false;
   }
 
@@ -600,6 +714,11 @@ export function createHarmonographWorld() {
     }
     root.remove(groups.card);
     built = null;
+    about = false;
+    bobShown = -1;
+    swingTime = -1;
+    viewW = 0;
+    viewH = 0;
     figure = null;
     after = null;
     intro = false;
@@ -707,7 +826,9 @@ export function createHarmonographWorld() {
     offNudge = onNudge(() => kick());
     offDial = onDialFigure(() => kick());
     offScrub = onScrub(() => kick());
+    offTuning = onTuning(() => kick());
     offTheme = watchTheme(colors);
+    rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
     readStore();
     hovered = pageHover();
     colors();
@@ -722,6 +843,8 @@ export function createHarmonographWorld() {
     offNudge();
     offDial();
     offScrub();
+    offTuning();
+    offTuning = () => {};
     offDial = () => {};
     offScrub = () => {};
     offStore = () => {};
@@ -811,6 +934,129 @@ export function createHarmonographWorld() {
     }
   }
 
+  /** Changes between the instrument and the pendulum. */
+  function enter(pendulum: boolean) {
+    if (!built) return;
+    about = pendulum;
+    if (built.table) built.table.visible = !pendulum;
+    if (built.pendulum) built.pendulum.visible = pendulum;
+    groups.card.visible = !pendulum;
+    // Whichever is drawn next places its own camera.
+    frame = null;
+    viewW = 0;
+    viewH = 0;
+    // A swing set going before the stage was live is not replayed.
+    swingSeen = tuningNow()?.swing ?? 0;
+    swingTime = -1;
+    bobShown = -1;
+    if (pendulum) {
+      shown = -2;
+      publishedIndex = -2;
+      published = null;
+      if (sceneStore.getState().active !== null) {
+        sceneStore.setState({ active: null });
+      }
+    }
+  }
+
+  /**
+   * The pendulum's frame: the camera set so a rem on the page is a rem on
+   * the stage (the drawn pivot and bob land on the page's notches), the
+   * bob sliding to its notch, and a retuning's swing at the period its
+   * length gives, dying away over four periods. Returns whether it moves.
+   */
+  function hang(
+    camera: PerspectiveCamera,
+    width: number,
+    height: number,
+    dt: number,
+    dpr: number
+  ): boolean {
+    const { pitch, yaw, fov, pivot, rod } = PENDULUM;
+    const stretch = 1 / Math.cos(pitch);
+    if (width !== viewW || height !== viewH) {
+      viewW = width;
+      viewH = height;
+      const tall = height / rem;
+      const distance = tall / 2 / Math.tan((fov * Math.PI) / 360);
+      // The pivot `pivot` rem below the top edge, seen a little from above.
+      const cy = -(tall / 2 - pivot) * stretch;
+      camera.position.set(
+        distance * Math.sin(yaw) * Math.cos(pitch),
+        cy + distance * Math.sin(pitch),
+        distance * Math.cos(yaw) * Math.cos(pitch)
+      );
+      camera.up.set(0, 1, 0);
+      camera.lookAt(0, cy, 0);
+      camera.fov = fov;
+      camera.near = Math.max(0.1, distance - 40);
+      camera.far = distance + 40;
+      camera.updateProjectionMatrix();
+      camera.updateMatrixWorld();
+      solidUniforms.uKey.value
+        .set(-2.6, 4.2, 2.6)
+        .normalize()
+        .transformDirection(camera.matrixWorldInverse);
+    }
+    solidUniforms.uPitch.value = HATCH_EVERY * dpr;
+    solidUniforms.uHatchWidth.value = Math.max(0.6, HATCH_WIDTH * dpr);
+    solidUniforms.uLineWidth.value = Math.max(0.9, 0.9 * dpr);
+
+    // A press on the pendulum's stage is not a push: the instrument is not
+    // here, and a push kept would land on the next page's instrument.
+    probe.take();
+    takeNudge();
+    const tuning = tuningNow();
+    const live = motionOn();
+    // The rod hangs from the pivot to near the stage's foot.
+    const hang = Math.max(1, height / rem - pivot);
+    const target = (tuning?.bob ?? 0.5) * hang;
+    const step = Math.min(dt, 1 / 20);
+    let moving = false;
+    if (bobShown < 0 || !live) bobShown = target;
+    else {
+      // Eased as the page's bob is (480ms; quicker under a hand).
+      const gap = target - bobShown;
+      const k = 1 - Math.exp(-step / (tuning?.held ? 0.04 : 0.11));
+      bobShown = Math.abs(gap) < 0.002 ? target : bobShown + gap * k;
+      moving = bobShown !== target;
+    }
+    if (tuning && tuning.swing !== swingSeen) {
+      swingSeen = tuning.swing;
+      swingDir = tuning.swing % 2 ? 1 : -1;
+      swingTime = live && tuning.swing > 0 ? 0 : -1;
+    }
+    // A hand on the bob holds the swing still, as the page's does.
+    if (tuning?.held) swingTime = -1;
+    let angle = 0;
+    const period = tuning?.period ?? 1;
+    if (swingTime >= 0 && live) {
+      swingTime += step;
+      if (swingTime >= period * SWING_PERIODS) swingTime = -1;
+      else {
+        angle = swingAngle(swingTime, period, swingDir);
+        moving = true;
+      }
+    }
+    // The page's swing turns clockwise for a positive angle; three, anti.
+    const theta = (-angle * Math.PI) / 180;
+    const still = rigMatrices[PENDULUM_RIG.still];
+    const rodRig = rigMatrices[PENDULUM_RIG.rod];
+    const bobRig = rigMatrices[PENDULUM_RIG.bob];
+    still?.identity();
+    const turn = swing;
+    turn.rotation.set(0, 0, theta);
+    turn.scale.set(1, hang * rod.reach * stretch, 1);
+    turn.updateMatrix();
+    rodRig?.copy(turn.matrix);
+    turn.scale.set(1, 1, 1);
+    turn.updateMatrix();
+    bobRig
+      ?.copy(turn.matrix)
+      .multiply(m0.makeTranslation(0, -bobShown * stretch, 0));
+    return moving;
+  }
+
   function tick(
     camera: PerspectiveCamera,
     width: number,
@@ -820,6 +1066,12 @@ export function createHarmonographWorld() {
   ) {
     if (!attached || !built || !width || !height) return;
     frames++;
+    const onAbout = sceneStore.getState().route === "about";
+    if (onAbout !== about) enter(onAbout);
+    if (about) {
+      settle(hang(camera, width, height, dt, dpr));
+      return;
+    }
     const want = frameFor(width / height);
     if (want !== frame) {
       frame = want;
@@ -918,7 +1170,7 @@ export function createHarmonographWorld() {
      * A push is drawing: the frame monitor rests, as the uneven run of
      * frames a hand sets off is not a measure of the device.
      */
-    pushing: () => after !== null && t < after.swings,
+    pushing: () => !about && after !== null && t < after.swings,
     inspect: () => ({
       built: built !== null,
       attached,
@@ -931,6 +1183,9 @@ export function createHarmonographWorld() {
       frames,
       head: mainUniforms.uHead.value,
       pushHead: pushUniforms.uHead.value,
+      about,
+      bob: bobShown,
+      swinging: swingTime >= 0,
     }),
     /** The traced line on the card, for tests. */
     ink: () => (built ? built.main.xy.subarray(0, built.main.count * 2) : null),

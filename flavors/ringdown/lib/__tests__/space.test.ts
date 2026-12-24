@@ -18,8 +18,14 @@ import {
   LENGTH_MAX,
   LENGTH_MIN,
   notchLength,
+  onTuning,
   period,
   periodText,
+  setTuning,
+  SWING_PEAKS,
+  SWING_PERIODS,
+  swingAngle,
+  tuningNow,
 } from "@/flavors/ringdown/lib/harmonograph/pendulum";
 import {
   dampToV,
@@ -193,6 +199,33 @@ describe("the tuning pendulum", () => {
     expect(period(0.25)).toBeCloseTo(1.003, 2);
     expect(bobAt(LENGTH_MAX)).toBeGreaterThan(bobAt(LENGTH_MIN));
     expect(periodText(1.5)).toBe("1.50 s");
+  });
+
+  it("swings out to its first peak in a quarter period, then dies away to rest", () => {
+    const T = 1.4;
+    expect(swingAngle(0, T)).toBe(0);
+    expect(swingAngle(T / 4, T)).toBeCloseTo(SWING_PEAKS[0] ?? 0, 6);
+    expect(swingAngle((3 * T) / 4, T)).toBeCloseTo(-(SWING_PEAKS[1] ?? 0), 6);
+    expect(swingAngle(T / 4, T, -1)).toBeCloseTo(-(SWING_PEAKS[0] ?? 0), 6);
+    expect(swingAngle(SWING_PERIODS * T, T)).toBe(0);
+    let late = 0;
+    for (let s = 3 * T; s < 4 * T; s += 0.01) {
+      late = Math.max(late, Math.abs(swingAngle(s, T)));
+    }
+    expect(late).toBeLessThan(1);
+  });
+
+  it("tells the live pendulum of a new setting, and only a new one", () => {
+    let heard = 0;
+    const off = onTuning(() => heard++);
+    setTuning({ bob: 0.5, period: 1, swing: 0, held: false });
+    setTuning({ bob: 0.5, period: 1, swing: 0, held: false });
+    expect(heard).toBe(1);
+    setTuning({ bob: 0.5, period: 1, swing: 1, held: false });
+    expect(tuningNow()?.swing).toBe(1);
+    setTuning(null);
+    expect(heard).toBe(3);
+    off();
   });
 });
 
