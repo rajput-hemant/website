@@ -14,7 +14,20 @@ import { useDragValue } from "../showcase/use-drag-value";
 import { usePanZoom } from "../showcase/use-pan-zoom";
 import { useRovingIndex } from "../showcase/use-roving-index";
 
-afterEach(cleanup);
+/** jsdom has no pointer capture: a spy stands in for it, removed after each test. */
+const stubCapture = () => {
+  const capture = vi.fn();
+  Object.defineProperty(Element.prototype, "setPointerCapture", {
+    value: capture,
+    configurable: true,
+    writable: true,
+  });
+  return capture;
+};
+afterEach(() => {
+  cleanup();
+  Reflect.deleteProperty(Element.prototype, "setPointerCapture");
+});
 
 const pointer = (
   type: string,
@@ -351,7 +364,9 @@ describe("usePanZoom", () => {
         aria-label="Map"
         role="application"
       >
-        <div ref={pz.contentRef} data-testid="content" />
+        <div ref={pz.contentRef} data-testid="content">
+          <a href="#station">Station</a>
+        </div>
       </div>
     );
   }
@@ -385,6 +400,95 @@ describe("usePanZoom", () => {
     );
     fireEvent.click(viewport);
     expect(clicked).not.toHaveBeenCalled();
+  });
+
+  it("lets a click or tap on a link inside reach the link", () => {
+    const capture = stubCapture();
+    render(<Canvas />);
+    const link = screen.getByRole("link", { name: "Station" });
+    const opened = vi.fn((event: Event) => event.preventDefault());
+    link.addEventListener("click", opened);
+    // A mouse jitters a pixel within a click, a finger a few px within a tap.
+    const taps: { pointerType: string; x: number }[] = [
+      { pointerType: "mouse", x: 11 },
+      { pointerType: "touch", x: 16 },
+    ];
+    for (const { pointerType, x } of taps) {
+      act(() => {
+        link.dispatchEvent(pointer("pointerdown", { x: 10, pointerType }));
+        link.dispatchEvent(pointer("pointermove", { x, pointerType }));
+        link.dispatchEvent(pointer("pointerup", { x, pointerType }));
+      });
+      // Capturing at pointerdown would retarget the click to the viewport.
+      expect(capture).not.toHaveBeenCalled();
+      fireEvent.click(link);
+    }
+    expect(opened).toHaveBeenCalledTimes(2);
+  });
+
+  it("captures only once it pans, and ends on a release anywhere or a lost one", () => {
+    const capture = stubCapture();
+    const changed = vi.fn();
+    render(<Canvas onChange={changed} />);
+    const viewport = screen.getByRole("application");
+    act(() => {
+      viewport.dispatchEvent(pointer("pointerdown", { x: 10, y: 10 }));
+    });
+    expect(capture).not.toHaveBeenCalled();
+    expect(document.documentElement.style.userSelect).toBe("none");
+    act(() => {
+      document.body.dispatchEvent(pointer("pointermove", { x: 30, y: 10 }));
+    });
+    expect(capture).toHaveBeenCalledOnce();
+    act(() => {
+      document.body.dispatchEvent(pointer("pointerup", { x: 30, y: 10 }));
+    });
+    expect(document.documentElement.style.userSelect).toBe("");
+    changed.mockClear();
+    act(() => {
+      viewport.dispatchEvent(pointer("pointermove", { x: 60, buttons: 0 }));
+    });
+    expect(changed).not.toHaveBeenCalled();
+    // A lost release (a move with no button held) ends a press too.
+    act(() => {
+      viewport.dispatchEvent(pointer("pointerdown", { x: 10, y: 10 }));
+      viewport.dispatchEvent(pointer("pointermove", { x: 20, y: 10 }));
+      viewport.dispatchEvent(
+        pointer("pointermove", { x: 40, y: 10, buttons: 0 })
+      );
+    });
+    changed.mockClear();
+    act(() => {
+      viewport.dispatchEvent(pointer("pointermove", { x: 80, y: 10 }));
+    });
+    expect(changed).not.toHaveBeenCalled();
+  });
+
+  it("swallows no click after a finger pan and cancels dragstart", () => {
+    stubCapture();
+    const clicked = vi.fn();
+    render(<Canvas />);
+    const viewport = screen.getByRole("application");
+    viewport.addEventListener("click", clicked);
+    act(() => {
+      viewport.dispatchEvent(
+        pointer("pointerdown", { x: 10, pointerType: "touch" })
+      );
+      viewport.dispatchEvent(
+        pointer("pointermove", { x: 40, pointerType: "touch" })
+      );
+      viewport.dispatchEvent(
+        pointer("pointerup", { x: 40, pointerType: "touch" })
+      );
+    });
+    expect(screen.getByTestId("content").style.transform).toBe(
+      "translate3d(30px, 0px, 0) scale(1)"
+    );
+    fireEvent.click(viewport);
+    expect(clicked).toHaveBeenCalledOnce();
+    const drag = new Event("dragstart", { bubbles: true, cancelable: true });
+    screen.getByRole("link").dispatchEvent(drag);
+    expect(drag.defaultPrevented).toBe(true);
   });
 
   it("zooms on Ctrl+wheel only, leaving a plain wheel to scroll the page", () => {

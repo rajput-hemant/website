@@ -104,3 +104,23 @@ test.describe("timetable: the network", () => {
     await expect(page).toHaveTitle(/Not in service/);
   });
 });
+
+test.describe("timetable: a station opens its project", () => {
+  test.beforeEach(({}, testInfo) => {
+    test.skip(editionFromTestInfo(testInfo) !== "timetable", "timetable only");
+  });
+
+  test("on a click, or a tap on a phone", async ({ page, isMobile }) => {
+    await gotoSettled(page, "/projects");
+    const station = page
+      .getByRole("region", { name: /Project network map/ })
+      .locator("a[data-station]")
+      .first();
+    await station.scrollIntoViewIfNeeded();
+    const href = await station.getAttribute("href");
+    expect(href).toBeTruthy();
+    if (isMobile) await station.tap();
+    else await station.click();
+    await expect(page).toHaveURL(new RegExp(`${href ?? ""}$`));
+  });
+});

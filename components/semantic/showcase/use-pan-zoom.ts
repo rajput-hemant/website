@@ -47,6 +47,12 @@ const IDENTITY: PanZoom = { x: 0, y: 0, scale: 1 };
  * layer that moves: its `transform` is written directly, never through React
  * state, so a drag re-renders nothing and allocates no objects per move.
  * Read the live transform with `get()`, or subscribe with `onChange`.
+ *
+ * Links inside open on a click or a tap: a press pans only past 3px (10px
+ * for a finger), and only the click after a mouse or pen pan is swallowed.
+ * The press is heard on the window until it ends, on a release or cancel
+ * anywhere or on a move with no button held; while it lasts the page
+ * selects no text, and a native dragstart inside is cancelled.
  */
 export function usePanZoom({
   initial = IDENTITY,
@@ -111,7 +117,11 @@ export function usePanZoom({
     const viewport = viewportEl.current;
     if (!viewport) return;
     viewport.style.touchAction = touch === "capture" ? "none" : "pan-y";
+    // A press here pans, never a text selection.
+    viewport.style.userSelect = "none";
+    viewport.style.webkitUserSelect = "none";
 
+    const root = document.documentElement;
     // Up to two pointers, in flat slots: no per-move allocation.
     let idA = -1;
     let idB = -1;
@@ -123,6 +133,60 @@ export function usePanZoom({
     let left = 0;
     let top = 0;
     let moved = false;
+    let touchPress = false;
+    let swallowClick = false;
+    let rootSelect = "";
+    let rootWebkitSelect = "";
+
+    // The press is heard on the window, not captured on the press: a
+    // capture at pointerdown retargets the click to the viewport, so a link
+    // inside would never open. The pointer is captured only once it pans.
+    const listen = () => {
+      window.addEventListener("pointermove", move);
+      window.addEventListener("pointerup", up);
+      window.addEventListener("pointercancel", up);
+    };
+    const unlisten = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
+    };
+
+    const capture = (pointerId: number) => {
+      try {
+        viewport.setPointerCapture(pointerId);
+      } catch {
+        // Already released; the window listeners still end the press.
+      }
+    };
+
+    /** Lets go of one pointer; the press ends with the last one. */
+    const release = (pointerId: number, released: boolean) => {
+      if (pointerId === idB) {
+        idB = -1;
+      } else if (pointerId === idA) {
+        idA = idB;
+        ax = bx;
+        ay = by;
+        idB = -1;
+      } else {
+        return;
+      }
+      if (idA !== -1) return;
+      unlisten();
+      // A mouse or pen click right after a pan would open what it ends on; a
+      // finger never clicks after a pan, so its next tap is left alone.
+      swallowClick = released && moved && !touchPress;
+      root.style.userSelect = rootSelect;
+      root.style.webkitUserSelect = rootWebkitSelect;
+    };
+
+    // Every press starts clean, even one a child stops before it bubbles
+    // here (a button inside the content), so a swallow left by an earlier
+    // pan can never take that press's click.
+    const fresh = () => {
+      if (idA === -1) swallowClick = false;
+    };
 
     const down = (event: PointerEvent) => {
       if (event.pointerType === "mouse" && event.button !== 0) return;
@@ -131,6 +195,13 @@ export function usePanZoom({
         ax = event.clientX;
         ay = event.clientY;
         moved = false;
+        touchPress = event.pointerType === "touch";
+        // No text selection anywhere on the page while a press lasts.
+        rootSelect = root.style.userSelect;
+        rootWebkitSelect = root.style.webkitUserSelect;
+        root.style.userSelect = "none";
+        root.style.webkitUserSelect = "none";
+        listen();
       } else if (idB === -1) {
         idB = event.pointerId;
         bx = event.clientX;
@@ -139,23 +210,31 @@ export function usePanZoom({
         const rect = viewport.getBoundingClientRect();
         left = rect.left;
         top = rect.top;
-      } else {
-        return;
-      }
-      try {
-        viewport.setPointerCapture(event.pointerId);
-      } catch {
-        // Already released; nothing to capture.
+        // Two fingers: a pinch from here on.
+        moved = true;
+        capture(idA);
+        capture(idB);
       }
     };
 
-    const move = (event: PointerEvent) => {
+    function move(event: PointerEvent) {
+      if (event.pointerId !== idA && event.pointerId !== idB) return;
+      // No button held: the release was lost (off the page, a dialog, a
+      // context menu), so that pointer is gone.
+      if (event.buttons === 0) {
+        release(event.pointerId, false);
+        return;
+      }
       const t = state.current;
       if (event.pointerId === idA && idB === -1) {
         const dx = event.clientX - ax;
         const dy = event.clientY - ay;
-        if (!moved && Math.hypot(dx, dy) < 3) return;
-        moved = true;
+        if (!moved) {
+          // A finger wobbles more than a mouse within a tap.
+          if (Math.hypot(dx, dy) < (touchPress ? 10 : 3)) return;
+          moved = true;
+          capture(idA);
+        }
         t.x += dx;
         t.y += dy;
         ax = event.clientX;
@@ -166,11 +245,9 @@ export function usePanZoom({
       if (event.pointerId === idA) {
         ax = event.clientX;
         ay = event.clientY;
-      } else if (event.pointerId === idB) {
+      } else {
         bx = event.clientX;
         by = event.clientY;
-      } else {
-        return;
       }
       const distance = Math.hypot(bx - ax, by - ay);
       if (lastDistance > 0 && distance > 0) {
@@ -181,26 +258,21 @@ export function usePanZoom({
         );
       }
       lastDistance = distance;
-      moved = true;
-    };
+    }
 
-    const up = (event: PointerEvent) => {
-      if (event.pointerId === idB) {
-        idB = -1;
-      } else if (event.pointerId === idA) {
-        idA = idB;
-        ax = bx;
-        ay = by;
-        idB = -1;
-      }
-    };
+    function up(event: PointerEvent) {
+      release(event.pointerId, event.type === "pointerup");
+    }
 
     const click = (event: MouseEvent) => {
-      if (!moved) return;
-      moved = false;
+      if (!swallowClick) return;
+      swallowClick = false;
       event.preventDefault();
       event.stopPropagation();
     };
+
+    // A pan that starts on a link or an image never becomes a native drag of it.
+    const dragStart = (event: DragEvent) => event.preventDefault();
 
     const onWheel = (event: WheelEvent) => {
       const zooming = event.ctrlKey || event.metaKey;
@@ -221,20 +293,24 @@ export function usePanZoom({
       }
     };
 
+    viewport.addEventListener("pointerdown", fresh, true);
     viewport.addEventListener("pointerdown", down);
-    viewport.addEventListener("pointermove", move);
-    viewport.addEventListener("pointerup", up);
-    viewport.addEventListener("pointercancel", up);
     viewport.addEventListener("click", click, true);
+    viewport.addEventListener("dragstart", dragStart);
     viewport.addEventListener("wheel", onWheel, { passive: false });
     return () => {
+      if (idA !== -1) {
+        idB = -1;
+        release(idA, false);
+      }
+      viewport.removeEventListener("pointerdown", fresh, true);
       viewport.removeEventListener("pointerdown", down);
-      viewport.removeEventListener("pointermove", move);
-      viewport.removeEventListener("pointerup", up);
-      viewport.removeEventListener("pointercancel", up);
       viewport.removeEventListener("click", click, true);
+      viewport.removeEventListener("dragstart", dragStart);
       viewport.removeEventListener("wheel", onWheel);
       viewport.style.touchAction = "";
+      viewport.style.userSelect = "";
+      viewport.style.webkitUserSelect = "";
     };
   }, [attached, touch, wheel]);
 

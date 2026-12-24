@@ -154,6 +154,11 @@ export function NetworkExplorer({
     const station = stationOf(event.target);
     if (!station) return;
     setChosen(station.dataset.station ?? null);
+    // Only keyboard focus docks the card and pans the station into the
+    // frame. A tap focuses the link before its click lands: docking then
+    // would cover the station (and a pan would move it) under the finger,
+    // so the click would fall on the card and the station would not open.
+    if (!station.matches(":focus-visible")) return;
     setDocked(true);
     keepInFrame(station);
   };
