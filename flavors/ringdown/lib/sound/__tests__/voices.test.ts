@@ -38,4 +38,13 @@ describe("ringdown voices", () => {
     );
     expect(voiceFor(el('<button data-voice="stamp"></button>'))).toBeNull();
   });
+
+  it("leaves an instrument to sound itself, unless motion is off", () => {
+    const fork = el('<button data-voice="instrument"></button>');
+    document.documentElement.dataset.motion = "on";
+    expect(voiceFor(fork)).toBeNull();
+    document.documentElement.dataset.motion = "off";
+    expect(voiceFor(fork)).toBe(voices.pluck);
+    delete document.documentElement.dataset.motion;
+  });
 });

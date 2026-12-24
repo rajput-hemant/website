@@ -144,12 +144,20 @@ const isVoiceName = (name: string): name is VoiceName =>
   Object.prototype.hasOwnProperty.call(voices, name);
 
 /**
- * Which voice a click plays: an element's own `data-voice`, else a link
+ * Which voice a click plays: an element's own `data-voice` ("instrument"
+ * for one that sounds itself), else a link
  * taps, a switch or radio clicks the gimbal, anything else touches a
  * weight. Passed to the shared `ClickSound` as `voiceFor`.
  */
 export function voiceFor(el: Element): Voice | null {
   const named = el.getAttribute("data-voice");
+  // An instrument plays its own sound (ring.ts) while motion is on; with
+  // motion off it is silent there, so the press plays a plain pluck.
+  if (named === "instrument") {
+    return document.documentElement.dataset.motion === "on"
+      ? null
+      : voices.pluck;
+  }
   if (named) return isVoiceName(named) ? voices[named] : null;
   if (el.closest("a")) return voices.tap;
   const role = el.getAttribute("role");

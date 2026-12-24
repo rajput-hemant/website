@@ -2243,13 +2243,48 @@
     translate: -50% -50%;
     border-radius: 50% / 0.45rem;
     cursor: grab;
-    background: linear-gradient(
-      to right,
-      color-mix(in srgb, var(--color-eng-line) 18%, var(--color-eng-brass)),
-      var(--color-eng-brass) 34%,
-      color-mix(in srgb, var(--color-eng-line) 42%, var(--color-eng-brass))
-    );
+    /* Engraved as the live bob is: lines along the turning on its shaded
+       side, over the band from the light edge to the shaded one. */
+    background:
+      repeating-linear-gradient(
+          to right,
+          transparent 0 0.22rem,
+          color-mix(in srgb, var(--color-eng-line) 55%, transparent) 0.22rem
+            calc(0.22rem + 1px)
+        )
+        right / 46% 100% no-repeat,
+      linear-gradient(
+        to right,
+        color-mix(in srgb, var(--color-eng-line) 18%, var(--color-eng-brass)),
+        var(--color-eng-brass) 34%,
+        color-mix(in srgb, var(--color-eng-line) 42%, var(--color-eng-brass))
+      );
     box-shadow: inset 0 0 0 1px var(--color-eng-line);
+    transition: top 480ms var(--ease-out);
+  }
+
+  /* The bob's shadow on the card behind it, hatched and crossed, as the
+     live scene casts it, a little down and to the right. */
+  .rd-tuning-shade {
+    position: absolute;
+    left: 0;
+    top: var(--bob);
+    width: 4.25rem;
+    height: 5.5rem;
+    translate: calc(-50% + 0.6rem) calc(-50% + 0.9rem);
+    border-radius: 50% / 0.45rem;
+    pointer-events: none;
+    background:
+      repeating-linear-gradient(
+        -52deg,
+        var(--color-eng-hatch) 0 1px,
+        transparent 1px 5px
+      ),
+      repeating-linear-gradient(
+        38deg,
+        color-mix(in srgb, var(--color-eng-hatch) 55%, transparent) 0 1px,
+        transparent 1px 5px
+      );
     transition: top 480ms var(--ease-out);
   }
 
@@ -2270,7 +2305,8 @@
    */
   .rd-tuning-frame:has(> [data-scene-live]) .rd-tuning-rod,
   .rd-tuning-frame:has(> [data-scene-live]) .rd-tuning-screw,
-  .rd-tuning-frame:has(> [data-scene-live]) .rd-tuning-bob::before {
+  .rd-tuning-frame:has(> [data-scene-live]) .rd-tuning-bob::before,
+  .rd-tuning-frame:has(> [data-scene-live]) .rd-tuning-shade {
     visibility: hidden;
   }
 
@@ -2305,20 +2341,31 @@
     -webkit-user-select: none;
   }
 
+  .rd-tuning-swing[data-held] .rd-tuning-shade {
+    transition-duration: 140ms;
+  }
+
   .rd-tuning-swing[data-held] .rd-tuning-bob {
     cursor: grabbing;
     transition-duration: 140ms;
   }
 
+  /* The rating nut under the bob, knurled, the screw that tunes it. */
   .rd-tuning-screw {
     position: absolute;
-    right: -0.5rem;
-    top: 50%;
-    width: 0.625rem;
-    height: 0.8rem;
-    translate: 0 -50%;
-    border-radius: 0 0.2rem 0.2rem 0 / 0 50% 50% 0;
-    background: var(--color-eng-steel);
+    left: 50%;
+    top: 100%;
+    width: 1.25rem;
+    height: 0.5rem;
+    translate: -50% 0;
+    border-radius: 0.1rem;
+    background:
+      repeating-linear-gradient(
+        to right,
+        transparent 0 2px,
+        color-mix(in srgb, var(--color-eng-line) 60%, transparent) 2px 3px
+      ),
+      var(--color-eng-steel);
     box-shadow: inset 0 0 0 1px var(--color-eng-line);
   }
 

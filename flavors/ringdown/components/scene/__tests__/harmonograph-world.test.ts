@@ -21,6 +21,7 @@ import {
   drawnBobNow,
   onDrawnBob,
   period,
+  setLean,
   setTuning,
 } from "@/flavors/ringdown/lib/harmonograph/pendulum";
 import { setScrub } from "@/flavors/ringdown/lib/harmonograph/scrub";
@@ -190,6 +191,28 @@ describe("the harmonograph world", () => {
     world.detach();
   });
 
+  it("draws within DRAW_MAX by the wall clock, and finishes at once when frames stay slow", () => {
+    const world = createHarmonographWorld();
+    const camera = new PerspectiveCamera();
+    sceneStore.setState({ board: encodeBoard(sources, 0) });
+    world.attach();
+    world.frame(camera, 1000, 500, 1 / 60);
+    expect(world.inspect().drawing).toBe(true);
+    // Steady frames: done by DRAW_MAX (8 s), however long the figure.
+    for (let i = 0; i < 8.1 * 60; i++) world.frame(camera, 1000, 500, 1 / 60);
+    expect(world.inspect().drawing).toBe(false);
+    world.detach();
+
+    // Frames of a fifth of a second: the pen does not hold eight of them.
+    const slow = createHarmonographWorld();
+    slow.attach();
+    slow.frame(camera, 1000, 500, 1 / 60);
+    expect(slow.inspect().drawing).toBe(true);
+    for (let i = 0; i < 8; i++) slow.frame(camera, 1000, 500, 0.2);
+    expect(slow.inspect().drawing).toBe(false);
+    slow.detach();
+  });
+
   it("follows the page's own figure, and the page's hover over it", () => {
     const world = createHarmonographWorld();
     const camera = new PerspectiveCamera();
@@ -352,6 +375,44 @@ describe("the harmonograph world", () => {
     expect(world.inspect().about).toBe(false);
     expect(visible()).toBe(2);
     expect(world.inspect().pushed).toBe(false);
+    world.detach();
+  });
+
+  it("turns the pendulum's view after the pointer, eases back and rests", () => {
+    const world = createHarmonographWorld();
+    const camera = new PerspectiveCamera();
+    sceneStore.setState({ board: null, route: "about" });
+    setTuning({ bob: 0.5, period: period(0.6), swing: 0, held: false });
+    world.attach();
+    world.frame(camera, 400, 600, 1 / 60);
+    expect(settled.last).toBe(false);
+    const square = camera.position.x;
+    // The pointer at the stage's right edge: the eye moves right, a few
+    // degrees, and stops there.
+    setLean(1);
+    let frames = 0;
+    do {
+      world.frame(camera, 400, 600, 1 / 20);
+      frames++;
+    } while (settled.last && frames < 200);
+    expect(settled.last).toBe(false);
+    expect(camera.position.x).toBeGreaterThan(square);
+    // Away again: back to square, then at rest.
+    setLean(0);
+    frames = 0;
+    do {
+      world.frame(camera, 400, 600, 1 / 20);
+      frames++;
+    } while (settled.last && frames < 200);
+    expect(settled.last).toBe(false);
+    expect(camera.position.x).toBeCloseTo(square, 3);
+    // With motion off the view never turns.
+    document.documentElement.dataset.motion = "off";
+    setLean(-1);
+    world.frame(camera, 400, 600, 1 / 20);
+    expect(settled.last).toBe(false);
+    expect(camera.position.x).toBeCloseTo(square, 3);
+    setLean(0);
     world.detach();
   });
 

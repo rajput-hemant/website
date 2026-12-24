@@ -12,6 +12,7 @@ import {
   swingKeys,
   type SympathyRole,
 } from "@/flavors/ringdown/lib/harmonograph/sympathy";
+import { hear } from "@/flavors/ringdown/lib/sound/ring";
 import { cn, cssVars } from "@/flavors/ringdown/lib/utils";
 
 import { useMotionOn } from "@/components/semantic/use-root-data";
@@ -98,6 +99,11 @@ export function SympatheticPendulums({
       setDriver(i);
       still();
       if (!motionRef.current) return;
+      // With sound on, the weight knocks as it goes and the cord takes it.
+      const period = bobs[i]?.period;
+      if (period) {
+        hear((m) => m.releaseWeight(period, Math.abs(amp) / DRIVE_DEG));
+      }
       const rs = responses(roles, i);
       bobs.forEach((b, j) => {
         const el = swingRefs.current[j];
@@ -378,7 +384,7 @@ export function SympatheticPendulums({
               tabIndex={on ? 0 : -1}
               aria-label={`${b.company}, ${roles[j]?.years ?? ""}${on ? ", swinging" : r ? `, ${sharedText(r)} beside the swinging role` : ""}`}
               className="rd-sym-role"
-              data-voice="pluck"
+              data-voice="instrument"
               onClick={() => drive(j, DRIVE_DEG)}
               onKeyDown={(e) => onKey(e, j)}
             >

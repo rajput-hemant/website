@@ -152,3 +152,32 @@ export function onDrawnBob(listener: (bob: Readonly<DrawnBob>) => void) {
     drawnListeners.delete(listener);
   };
 }
+
+/**
+ * The reader's pointer across the pendulum's stage, -1 at its left edge to
+ * 1 at its right, 0 when it is away: the live scene turns its view a few
+ * degrees after it (`LEAN_DEG` at an edge), so the bracket and the shadow
+ * on the card shift against the rod as they would to a moving eye. Written
+ * by the page on a fine pointer's moves, read by the scene.
+ */
+export const LEAN_DEG = 7;
+
+let lean = 0;
+const leanListeners = new Set<() => void>();
+
+export const leanNow = () => lean;
+
+export function setLean(x: number) {
+  const next = Number.isFinite(x) ? Math.min(1, Math.max(-1, x)) : 0;
+  if (Math.abs(next - lean) < 0.005 && next !== 0) return;
+  if (next === lean) return;
+  lean = next;
+  for (const listener of leanListeners) listener();
+}
+
+export function onLean(listener: () => void) {
+  leanListeners.add(listener);
+  return () => {
+    leanListeners.delete(listener);
+  };
+}

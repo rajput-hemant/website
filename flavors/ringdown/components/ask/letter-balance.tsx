@@ -12,6 +12,7 @@ import {
   wordsIn,
   wordsText,
 } from "@/flavors/ringdown/lib/harmonograph/balance";
+import { hear } from "@/flavors/ringdown/lib/sound/ring";
 import { cn } from "@/flavors/ringdown/lib/utils";
 
 import { useMotionOn } from "@/components/semantic/use-root-data";
@@ -91,6 +92,8 @@ export function LetterBalance({
       el?.getAnimations().forEach((a) => a.cancel())
     );
     if (!motionRef.current || !needle || !pan) return;
+    // With sound on, the pivot ticks as the pendulum turns at each end.
+    hear((m) => m.ringBalance(from, to));
     const keys = ringKeys(from, to);
     const timing = { duration: RING_SECONDS * 1000, easing: "linear" };
     needle.animate(

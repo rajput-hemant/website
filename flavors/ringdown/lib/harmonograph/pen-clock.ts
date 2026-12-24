@@ -44,6 +44,29 @@ export function secondsFor(swings: number): number {
   return hi;
 }
 
+/**
+ * The longest a drawing may take, in seconds. A long figure (a featured
+ * project of many years runs to 90 swings, about 16 s at the pace above)
+ * is drawn on the same curve, sped up to land in this time, so the pen
+ * never holds the page's frames for long.
+ */
+export const DRAW_MAX = 8;
+
+/** Seconds a figure of `swings` takes to draw: its natural time, at most DRAW_MAX. */
+export const drawSeconds = (swings: number) =>
+  Math.min(secondsFor(swings), DRAW_MAX);
+
+/**
+ * Swings drawn `seconds` after the pen went down on a figure of `swings`:
+ * {@link swingsAfter}, sped up as {@link drawSeconds} asks. Never more
+ * than `swings`.
+ */
+export function drawnAfter(seconds: number, swings: number): number {
+  if (!(swings > 0)) return 0;
+  const pace = secondsFor(swings) / drawSeconds(swings);
+  return Math.min(swings, swingsAfter(seconds * pace));
+}
+
 type Listener = () => void;
 
 let page = "";

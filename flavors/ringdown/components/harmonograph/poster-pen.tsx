@@ -7,13 +7,13 @@ import {
 } from "@/flavors/ringdown/lib/harmonograph/dial";
 import { arcAt } from "@/flavors/ringdown/lib/harmonograph/path";
 import {
+  drawnAfter,
+  drawSeconds,
   onPenDone,
   penDone,
   penSeconds,
   posterRuns,
   posterStarts,
-  secondsFor,
-  swingsAfter,
 } from "@/flavors/ringdown/lib/harmonograph/pen-clock";
 
 import { sceneStore } from "@/lib/scene/store";
@@ -56,10 +56,13 @@ export function PosterPen({
     }
     const key = slot.dataset.sceneBoard ?? "";
     const shares = profile.split(" ").map(Number);
-    const total = secondsFor(swings);
+    const total = drawSeconds(swings);
     const frames: Keyframe[] = [];
     for (let k = 0; k <= STEPS; k++) {
-      const share = Math.min(1, swingsAfter((total * k) / STEPS) / swings);
+      const share = Math.min(
+        1,
+        drawnAfter((total * k) / STEPS, swings) / swings
+      );
       frames.push({
         offset: k / STEPS,
         strokeDashoffset: String(1 - arcAt(shares, share)),

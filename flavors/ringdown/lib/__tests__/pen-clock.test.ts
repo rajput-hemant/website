@@ -1,6 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
+  DRAW_MAX,
+  drawnAfter,
+  drawSeconds,
   HURRY_FROM,
   HURRY_TO,
   penDone,
@@ -39,6 +42,23 @@ describe("the pen's clock", () => {
     for (const n of [3, 30, 90]) {
       expect(swingsAfter(secondsFor(n))).toBeCloseTo(n, 3);
     }
+  });
+
+  it("draws any figure within DRAW_MAX, a short one at its own pace", () => {
+    // A short figure is not hurried.
+    expect(drawSeconds(10)).toBeCloseTo(secondsFor(10), 6);
+    expect(drawnAfter(2, 10)).toBeCloseTo(swingsAfter(2), 6);
+    // A long one lands in DRAW_MAX on the same curve, never past its end.
+    for (const n of [60, 90, 400]) {
+      expect(secondsFor(n)).toBeGreaterThan(DRAW_MAX);
+      expect(drawSeconds(n)).toBe(DRAW_MAX);
+      expect(drawnAfter(DRAW_MAX, n)).toBeCloseTo(n, 3);
+      expect(drawnAfter(DRAW_MAX + 5, n)).toBe(n);
+      for (let s = 0; s < DRAW_MAX; s += 0.5) {
+        expect(drawnAfter(s + 0.5, n)).toBeGreaterThan(drawnAfter(s, n));
+      }
+    }
+    expect(drawnAfter(3, 0)).toBe(0);
   });
 
   it("hands the page's drawing from the poster to the scene and back", () => {

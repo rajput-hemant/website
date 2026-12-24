@@ -8,6 +8,7 @@ import {
   strew,
   type Mode,
 } from "@/flavors/ringdown/lib/harmonograph/chladni";
+import { hear } from "@/flavors/ringdown/lib/sound/ring";
 
 import { useMotionOn } from "@/components/semantic/use-root-data";
 
@@ -178,6 +179,8 @@ export function ChladniPlate({ notches }: { notches: readonly PlateNotch[] }) {
       }
       s.start = performance.now();
       s.jolt = Math.min(1, Math.max(0.2, jolt));
+      // With sound on, the plate sings in its mode as the sand flies.
+      hear((m) => m.bowPlate(notch.mode.m, notch.mode.n, s.jolt));
       const out = [0, 0];
       const a: [number, number] = [0, 0];
       const thrown: [number, number] = [0, 0];
@@ -317,7 +320,7 @@ export function ChladniPlate({ notches }: { notches: readonly PlateNotch[] }) {
               className="rd-chladni-notch"
               aria-pressed={i === at}
               aria-label={`Bow the plate at ${n.name}, mode ${n.modeText}`}
-              data-voice="pluck"
+              data-voice="instrument"
               onClick={() => bow(i, 0.7)}
             >
               <span className="rd-chladni-notch-mark" />

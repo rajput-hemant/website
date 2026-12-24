@@ -90,7 +90,7 @@ export function CustomizeControls() {
         />
         <Switch
           label="Sound"
-          description="A pen nib, a brass weight and the gimbal"
+          description="The instruments ring, and a pen nib taps"
           checked={prefs.sound}
           onCheckedChange={(sound) => {
             setPrefs({ sound });

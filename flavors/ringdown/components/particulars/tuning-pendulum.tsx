@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { LazySceneLoader } from "@/flavors/ringdown/components/scene/lazy-scene-loader";
+import { struckGroup } from "@/flavors/ringdown/lib/harmonograph/cabinet";
 import {
   bobAt,
   drawnBobNow,
@@ -10,14 +11,20 @@ import {
   onDrawnBob,
   period,
   periodText,
+  setLean,
   setTuning,
+  SWING_PEAKS,
 } from "@/flavors/ringdown/lib/harmonograph/pendulum";
+import { beatPendulum, stopBeats } from "@/flavors/ringdown/lib/sound/ring";
 import { cn, cssVars } from "@/flavors/ringdown/lib/utils";
 
 import { useDragValue } from "@/components/semantic/showcase/use-drag-value";
 import { useMotionOn } from "@/components/semantic/use-root-data";
 
 type Notch = { id: string; title: string; count: number };
+
+/** The cabinet is read once per page: nothing to subscribe to. */
+const noChange = () => () => {};
 
 /**
  * A pendulum the reader retunes: the brass bob slides along a steel rod
@@ -38,7 +45,18 @@ export function TuningPendulum({
 }) {
   const n = notches.length;
   const top = Math.max(0, n - 1);
-  const [notch, setNotch] = React.useState(0);
+  // One cabinet: a fork struck on the resume this session hangs the bob at
+  // its group's notch when the page opens (read after hydration; the
+  // server and the first paint hang it at the first notch), until the
+  // reader sets it here.
+  const struck = React.useSyncExternalStore(noChange, struckGroup, () => null);
+  const [chosen, setNotch] = React.useState<number | null>(null);
+  const struckAt = struck ? notches.findIndex((g) => g.id === struck) : -1;
+  const notch = chosen ?? Math.max(0, struckAt);
+  const notchRef = React.useRef(notch);
+  React.useLayoutEffect(() => {
+    notchRef.current = notch;
+  }, [notch]);
   const [swing, setSwing] = React.useState(0);
   const [held, setHeld] = React.useState(false);
   const motion = useMotionOn();
@@ -69,6 +87,21 @@ export function TuningPendulum({
   }, [bob, seconds, swing, holding]);
   React.useEffect(() => () => setTuning(null), []);
 
+  // With sound on, the escapement ticks through each retuning's swing, at
+  // its period; a hand on the bob stops it, as it stops the swing.
+  const beaten = React.useRef(0);
+  React.useEffect(() => {
+    if (holding) {
+      beaten.current = swing;
+      stopBeats();
+      return;
+    }
+    if (swing === beaten.current || !motion) return;
+    beaten.current = swing;
+    beatPendulum(seconds, SWING_PEAKS);
+  }, [swing, holding, motion, seconds]);
+  React.useEffect(() => stopBeats, []);
+
   // Live, the scene draws the bob seen a little from above and the right;
   // the page's own bob (the grip and the focus ring) follows where it is
   // drawn, written straight to the swing's style on the frames the scene
@@ -84,6 +117,27 @@ export function TuningPendulum({
     const now = drawnBobNow();
     if (now) put(now);
     return onDrawnBob(put);
+  }, []);
+
+  // A mouse or pen across the stage turns the live scene's view a little
+  // after it (the bracket and the shadow shift against the rod); a finger
+  // does not, and leaving puts it square again.
+  React.useEffect(() => {
+    const frame = frameRef.current;
+    if (!frame) return;
+    const move = (e: PointerEvent) => {
+      if (e.pointerType === "touch") return;
+      const r = frame.getBoundingClientRect();
+      setLean(((e.clientX - r.left) / Math.max(1, r.width)) * 2 - 1);
+    };
+    const leave = () => setLean(0);
+    frame.addEventListener("pointermove", move, { passive: true });
+    frame.addEventListener("pointerleave", leave, { passive: true });
+    return () => {
+      frame.removeEventListener("pointermove", move);
+      frame.removeEventListener("pointerleave", leave);
+      setLean(0);
+    };
   }, []);
 
   // The group the bob is set at is lit in the particulars.
@@ -138,10 +192,8 @@ export function TuningPendulum({
     const move = (e: PointerEvent) => {
       if (e.pointerId !== id) return;
       const i = nearest(e.clientY);
-      setNotch((was) => {
-        if (was !== i) moved = true;
-        return i;
-      });
+      if (notchRef.current !== i) moved = true;
+      setNotch(i);
     };
     const end = (e: PointerEvent) => {
       if (e.pointerId !== id) return;
@@ -221,6 +273,7 @@ export function TuningPendulum({
               : undefined
           }
         >
+          <span className="rd-tuning-shade" />
           <span className="rd-tuning-rod" />
           <span ref={surfaceRef} className="rd-tuning-bob">
             <span className="rd-tuning-screw" />

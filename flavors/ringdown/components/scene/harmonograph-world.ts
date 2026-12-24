@@ -34,13 +34,16 @@ import {
 } from "@/flavors/ringdown/lib/harmonograph/instrument";
 import { onNudge, takeNudge } from "@/flavors/ringdown/lib/harmonograph/nudge";
 import {
+  drawnAfter,
   penDone,
   sceneHolds,
   sceneTakes,
-  swingsAfter,
 } from "@/flavors/ringdown/lib/harmonograph/pen-clock";
 import {
   clearDrawnBob,
+  LEAN_DEG,
+  leanNow,
+  onLean,
   onTuning,
   setDrawnBob,
   SWING_PERIODS,
@@ -71,6 +74,9 @@ import { sceneStore } from "@/lib/scene/store";
 
 import { probe } from "./pointer";
 
+/** A frame this long (seconds) while drawing is slow; this many in a row end the drawing. */
+const SLOW_FRAME = 0.1;
+const SLOW_RUN = 8;
 /** How fast the swing dies once the pen has lifted, per second. */
 const STILL = 2.6;
 /** Swings a second the dying swing still runs at once the pen is up. */
@@ -149,11 +155,13 @@ uniform mat4 uRig[8];
 attribute float aRig;
 attribute float aTone;
 attribute float aEdge;
+attribute float aLines;
 varying vec3 vNormal;
 varying vec3 vView;
 varying vec2 vUv;
 varying float vTone;
 varying float vEdge;
+varying float vLines;
 void main() {
   mat4 rig = uRig[int(aRig + 0.5)];
   vec4 world = modelMatrix * rig * vec4(position, 1.0);
@@ -163,12 +171,13 @@ void main() {
   vUv = uv;
   vTone = aTone;
   vEdge = aEdge;
+  vLines = aLines;
   gl_Position = projectionMatrix * view;
 }
 `;
 
 const SOLID_FRAGMENT = /* glsl */ `
-uniform vec3 uTone[6];
+uniform vec3 uTone[7];
 uniform vec3 uLine;
 uniform float uHatchAlpha;
 uniform float uPitch;
@@ -180,6 +189,7 @@ varying vec3 vView;
 varying vec2 vUv;
 varying float vTone;
 varying float vEdge;
+varying float vLines;
 
 // A line of ink: 1 within half its width of the edge (d in pixels), soft by a pixel.
 float ink(float d, float width) {
@@ -196,8 +206,19 @@ float hatch(vec2 dir) {
 void main() {
   int tone = int(vTone + 0.5);
   vec3 base = uTone[0];
-  for (int i = 1; i < 6; i++) {
+  for (int i = 1; i < 7; i++) {
     if (i == tone) base = uTone[i];
+  }
+  // A cast shadow on the card behind (About): the engraver's close hatch
+  // on the ground's own tone, and nothing between the lines, so the card
+  // shows through and overlapping faces draw it once.
+  if (tone == 6) {
+    float s = max(hatch(vec2(-0.6157, 0.7880)), hatch(vec2(0.7880, 0.6157)) * 0.6);
+    float sa = s * uHatchAlpha * 0.7;
+    if (sa < 0.02) discard;
+    gl_FragColor = vec4(mix(base, uLine, sa), 1.0);
+    #include <colorspace_fragment>
+    return;
   }
   vec3 n = normalize(vNormal);
   vec3 eye = normalize(vView);
@@ -224,6 +245,26 @@ void main() {
   }
   // A flat face turned from the light is a touch darker, as a plate's sides are.
   if (vEdge < 0.5 && tone != 4) a = max(a, (1.0 - lit) * 0.12);
+
+  // Engraved metal (About's pendulum, vLines > 0). A turning is cut with
+  // lines along its axis, vLines of them round it, swelling from nothing
+  // in the light to full weight in the shade, as an engraver models a
+  // cylinder; its caps carry the lathe's rings. A flat face is ruled
+  // across, closer as it turns from the light.
+  if (vLines > 0.5) {
+    float shade = 1.0 - smoothstep(0.05, 0.75, lit);
+    if (vEdge > 0.5 && vEdge < 1.5) {
+      float around = vUv.x * vLines;
+      float d = min(fract(around), 1.0 - fract(around)) / max(fwidth(around), 1e-4);
+      a = max(a, ink(d, uLineWidth * 1.6 * shade) * smoothstep(0.3, 0.6, shade) * 0.8);
+    } else if (vEdge > 1.5) {
+      float r = length(vUv - 0.5) * 2.0 * vLines * 0.25;
+      float d = min(fract(r), 1.0 - fract(r)) / max(fwidth(r), 1e-4);
+      a = max(a, ink(d, uLineWidth * 0.6) * 0.3);
+    } else {
+      a = max(a, hatch(vec2(0.0, 1.0)) * uHatchAlpha * smoothstep(0.25, 0.75, shade));
+    }
+  }
 
   // The ink lines: a box's edges, a turning's ends and outline, a cap's rim.
   float line = 0.0;
@@ -353,14 +394,26 @@ const TONE: Record<Material | "line", number> = {
   paper: 4,
   line: 5,
 };
+/** The ground a cast shadow falls on (About's card). */
+const TONE_SHADOW = 6;
 
 /** How a part's edges are inked: box (0), a turning's side (1), a cap (2). */
 const EDGE_BOX = 0;
 const EDGE_SIDE = 1;
 const EDGE_CAP = 2;
 
-/** Stamps a part's rig, tone and edges on every vertex. */
-function tag(g: BufferGeometry, rig: number, tone: number, sideVerts = -1) {
+/**
+ * Stamps a part's rig, tone and edges on every vertex, and its engraving:
+ * `lines` round a turning (or 1 for a ruled flat face), 0 for the
+ * instrument's plain engraver's tones.
+ */
+function tag(
+  g: BufferGeometry,
+  rig: number,
+  tone: number,
+  sideVerts = -1,
+  lines = 0
+) {
   const n = g.getAttribute("position").count;
   const r = new Float32Array(n).fill(rig);
   const t = new Float32Array(n).fill(tone);
@@ -371,6 +424,10 @@ function tag(g: BufferGeometry, rig: number, tone: number, sideVerts = -1) {
   g.setAttribute("aRig", new BufferAttribute(r, 1));
   g.setAttribute("aTone", new BufferAttribute(t, 1));
   g.setAttribute("aEdge", new BufferAttribute(e, 1));
+  g.setAttribute(
+    "aLines",
+    new BufferAttribute(new Float32Array(n).fill(lines), 1)
+  );
   return g;
 }
 
@@ -383,10 +440,11 @@ function turning(
   height: number,
   rig: number,
   tone: number,
-  radial = RADIAL
+  radial = RADIAL,
+  lines = 0
 ) {
   const g = new CylinderGeometry(rTop, rBottom, height, radial, 1);
-  return tag(g, rig, tone, (radial + 1) * 2);
+  return tag(g, rig, tone, (radial + 1) * 2, lines);
 }
 
 function solidGeometry(s: (typeof SOLIDS)[number]) {
@@ -434,68 +492,178 @@ function instrumentGeometry(): BufferGeometry | null {
 
 /**
  * The About page's tuning pendulum, in rem (the stage's CSS is set in rem,
- * so the drawn pendulum sits on the page's notches): a brass bracket with
- * a steel pin, the steel rod (drawn in ink, as the poster draws it), and
- * the brass bob with its tuning screw. The pivot is the origin. Its rigs: the bracket stands still (0), the rod
- * swings and is stretched to the stage's height (1), the bob swings and
- * slides along the rod (2).
+ * so the drawn pendulum sits on the page's notches), engraved as the
+ * instrument is, and closer: a brass cock screwed to the card with a steel
+ * pin, the suspension block, the steel rod, and the turned brass bob (a
+ * collar, a cone, a bead, the drum, a bead, a cone) with its knurled
+ * rating nut under it on the rod's threaded tail, the screw a clockmaker
+ * turns to tune it. The metal is cut with lines along each turning (see
+ * SOLID_FRAGMENT), and the pendulum casts a hatched shadow on the card
+ * behind it. The pivot is the origin.
  */
 const PENDULUM = {
   /** The pivot below the stage's top edge. */
   pivot: 2,
   bracket: { width: 7, height: 0.75, depth: 1.75 },
   pin: { r: 0.3125, length: 2.25 },
-  rod: { r: 0.09375, reach: 0.96 },
-  bob: { r: 2.125, height: 5 },
-  screw: { r: 0.4, length: 0.75 },
+  /** The suspension block the rod hangs from, under the pin. */
+  block: { width: 0.6, height: 0.95, depth: 0.55 },
+  rod: { r: 0.11, reach: 0.96 },
+  /** The drum's radius and height; its beads stand a little proud. */
+  bob: { r: 2, height: 3.3, bead: 2.125, beadHeight: 0.3, cone: 0.55 },
+  collar: { r: 0.38, height: 0.45 },
+  nut: { r: 0.62, height: 0.5 },
+  tail: { r: 0.13, length: 0.55 },
+  /** The card the shadow falls on, behind the pivot, and the lamp. */
+  ground: -2.4,
+  lamp: [0.22, -0.3, -1] as const,
   /** The camera's lean: a little from above and from the right. */
   pitch: (12 * Math.PI) / 180,
   yaw: (20 * Math.PI) / 180,
   fov: 12,
 };
-const PENDULUM_RIG = { still: 0, rod: 1, bob: 2 } satisfies Record<
-  string,
-  number
->;
+const PENDULUM_RIG = {
+  still: 0,
+  rod: 1,
+  bob: 2,
+  /** Swings with the rod but is not stretched: the suspension block. */
+  hanger: 3,
+  /** The shadows of the still parts, the rod and the bob on the card. */
+  stillShadow: 4,
+  rodShadow: 5,
+  bobShadow: 6,
+} satisfies Record<string, number>;
+
+/** Each shadow's rig and the rig whose pose it flattens. */
+const SHADOW_RIGS: readonly (readonly [number, number])[] = [
+  [PENDULUM_RIG.stillShadow, PENDULUM_RIG.still],
+  [PENDULUM_RIG.rodShadow, PENDULUM_RIG.rod],
+  [PENDULUM_RIG.bobShadow, PENDULUM_RIG.bob],
+];
+
+/** Engraved lines round a turning of radius `r`: one every 0.3 rem. */
+const linesRound = (r: number) =>
+  Math.max(3, Math.round((2 * Math.PI * r) / 0.3));
+
+/** A turning of the pendulum, engraved, centred at `y`. */
+function cut(
+  rTop: number,
+  rBottom: number,
+  height: number,
+  y: number,
+  rig: number,
+  tone: number,
+  radial = RADIAL,
+  lines = linesRound(Math.max(rTop, rBottom))
+) {
+  const g = turning(rTop, rBottom, height, rig, tone, radial, lines);
+  g.translate(0, y, 0);
+  return g;
+}
 
 function pendulumGeometry(): BufferGeometry | null {
-  const { bracket, pin, rod, bob, screw } = PENDULUM;
-  const block = tag(
+  const { bracket, pin, block, rod, bob, collar, nut, tail } = PENDULUM;
+  const R = PENDULUM_RIG;
+  const cock = tag(
     new BoxGeometry(bracket.width, bracket.height, bracket.depth),
-    PENDULUM_RIG.still,
-    TONE.brass
+    R.still,
+    TONE.brass,
+    -1,
+    1
   );
-  block.translate(0, bracket.height / 2, 0);
-  const axle = turning(
-    pin.r,
-    pin.r,
-    pin.length,
-    PENDULUM_RIG.still,
-    TONE.steel,
-    16
-  );
+  cock.translate(0, bracket.height / 2, 0);
+  // Two screw heads hold the cock to the card.
+  const screws = [-1, 1].map((side) => {
+    const g = turning(0.26, 0.26, 0.12, R.still, TONE.steel, 16, 6);
+    g.rotateX(Math.PI / 2);
+    g.translate(side * 2.7, bracket.height / 2, bracket.depth / 2 + 0.06);
+    return g;
+  });
+  const axle = turning(pin.r, pin.r, pin.length, R.still, TONE.steel, 16, 7);
   axle.rotateX(Math.PI / 2);
-  // The rod: a unit turning hanging from the pivot, stretched by its rig.
-  const stem = turning(rod.r, rod.r, 1, PENDULUM_RIG.rod, TONE.line, 8);
-  stem.translate(0, -0.5, 0);
-  const weight = turning(
-    bob.r,
-    bob.r,
-    bob.height,
-    PENDULUM_RIG.bob,
-    TONE.brass
-  );
-  const nut = turning(
-    screw.r,
-    screw.r,
-    screw.length,
-    PENDULUM_RIG.bob,
+  const hanger = tag(
+    new BoxGeometry(block.width, block.height, block.depth),
+    R.hanger,
     TONE.steel,
-    12
+    -1,
+    1
   );
-  nut.rotateZ(Math.PI / 2);
-  nut.translate(bob.r + screw.length / 2 - 0.05, 0, 0);
-  const parts = [block, axle, stem, weight, nut];
+  hanger.translate(0, -block.height / 2 + 0.2, 0);
+  // The rod: a unit turning hanging from the pivot, stretched by its rig.
+  const stem = cut(rod.r, rod.r, 1, -0.5, R.rod, TONE.steel, 8, 4);
+  const half = bob.height / 2;
+  const beadY = half + bob.beadHeight / 2;
+  const coneY = half + bob.beadHeight + bob.cone / 2;
+  const top = half + bob.beadHeight + bob.cone;
+  const neck = 1.3;
+  const turned = [
+    cut(
+      collar.r,
+      collar.r,
+      collar.height,
+      top + collar.height / 2,
+      R.bob,
+      TONE.brass,
+      16
+    ),
+    cut(neck, bob.r, bob.cone, coneY, R.bob, TONE.brass),
+    cut(bob.bead, bob.bead, bob.beadHeight, beadY, R.bob, TONE.brass),
+    cut(bob.r, bob.r, bob.height, 0, R.bob, TONE.brass),
+    cut(bob.bead, bob.bead, bob.beadHeight, -beadY, R.bob, TONE.brass),
+    cut(bob.r, neck, bob.cone, -coneY, R.bob, TONE.brass),
+    // The rating nut, knurled fine, and the threaded tail under it.
+    cut(
+      nut.r,
+      nut.r,
+      nut.height,
+      -top - nut.height / 2,
+      R.bob,
+      TONE.steel,
+      24,
+      26
+    ),
+    cut(
+      tail.r,
+      tail.r,
+      tail.length,
+      -top - nut.height - tail.length / 2,
+      R.bob,
+      TONE.steel,
+      8,
+      3
+    ),
+  ];
+  // The shadows: the cock, the rod and the bob's outline, flattened onto
+  // the card by their rigs (hang's shadow matrix).
+  const shadowCock = tag(
+    new BoxGeometry(bracket.width, bracket.height, bracket.depth),
+    R.stillShadow,
+    TONE_SHADOW
+  );
+  shadowCock.translate(0, bracket.height / 2, 0);
+  const shadowRod = tag(
+    new CylinderGeometry(rod.r * 1.6, rod.r * 1.6, 1, 6, 1),
+    R.rodShadow,
+    TONE_SHADOW
+  );
+  shadowRod.translate(0, -0.5, 0);
+  const reach = top + nut.height;
+  const shadowBob = tag(
+    new CylinderGeometry(bob.bead, bob.bead, reach * 2, 24, 1),
+    R.bobShadow,
+    TONE_SHADOW
+  );
+  const parts = [
+    cock,
+    ...screws,
+    axle,
+    hanger,
+    stem,
+    ...turned,
+    shadowCock,
+    shadowRod,
+    shadowBob,
+  ];
   const merged = mergeGeometries(parts);
   for (const p of parts) p.dispose();
   return merged;
@@ -515,7 +683,7 @@ function pendulumGeometry(): BufferGeometry | null {
 export function createHarmonographWorld() {
   const root = new Group();
   const rigMatrices = RIG_NAMES.map(() => new Matrix4());
-  const tones = [0, 1, 2, 3, 4, 5].map(() => new Color());
+  const tones = [0, 1, 2, 3, 4, 5, 6].map(() => new Color());
   const solidUniforms = {
     uRig: { value: rigMatrices },
     uTone: { value: tones },
@@ -598,6 +766,7 @@ export function createHarmonographWorld() {
   let offDial = () => {};
   let offScrub = () => {};
   let offTuning = () => {};
+  let offLean = () => {};
 
   /* The pendulum's state (About). */
   /** Drawing the pendulum, not the instrument. */
@@ -612,6 +781,33 @@ export function createHarmonographWorld() {
   let swingDir: 1 | -1 = 1;
   let viewW = 0;
   let viewH = 0;
+  /** The view's turn after the reader's pointer, eased, in degrees. */
+  let leanShown = 0;
+  let leanPlaced = Number.NaN;
+  /** Flattens a point onto the card behind the pendulum, along the lamp. */
+  const shadow = new Matrix4();
+  {
+    const [lx, ly, lz] = PENDULUM.lamp;
+    const zp = PENDULUM.ground;
+    shadow.set(
+      1,
+      0,
+      -lx / lz,
+      (lx / lz) * zp,
+      0,
+      1,
+      -ly / lz,
+      (ly / lz) * zp,
+      0,
+      0,
+      0,
+      zp,
+      0,
+      0,
+      0,
+      1
+    );
+  }
 
   /* The drawing's state. */
   let figure: Figure | null = null;
@@ -622,6 +818,9 @@ export function createHarmonographWorld() {
   let t = 0;
   /** Seconds since the figure (or the push) began. */
   let elapsed = 0;
+  /** Slow frames in a row while drawing, and the last frame's wall time. */
+  let slowFrames = 0;
+  let lastWall = 0;
   /** Drawing the page's own figure on the page's clock (pen-clock.ts). */
   let intro = false;
   /** What is left of the swing after the pen lifted: 1 while drawing. */
@@ -649,6 +848,7 @@ export function createHarmonographWorld() {
     set(TONE.steel, "--color-eng-steel", "#dcdcd6");
     set(TONE.paper, "--color-card", "#fbf9f3");
     set(TONE.line, "--color-eng-line", "#2a251f");
+    set(TONE_SHADOW, "--color-paper", "#fbf9f3");
     solidUniforms.uLine.value.setStyle(
       tokenColor("--color-eng-line", "#2a251f")
     );
@@ -721,6 +921,8 @@ export function createHarmonographWorld() {
     swingTime = -1;
     viewW = 0;
     viewH = 0;
+    leanShown = 0;
+    leanPlaced = Number.NaN;
     figure = null;
     after = null;
     intro = false;
@@ -748,6 +950,7 @@ export function createHarmonographWorld() {
     pushUniforms.uHead.value = -1;
     t = 0;
     elapsed = 0;
+    slowFrames = 0;
     fade = 1;
     lifted = 0;
     // The page's own figure picks up the page's clock where the poster has
@@ -770,9 +973,7 @@ export function createHarmonographWorld() {
     const count = pointCount(figure);
     traceInto(figure, 0, figure.swings, count, built.main.xy, scratch);
     writeInk(built.main, count);
-    t = motionOn()
-      ? Math.min(figure.swings, swingsAfter(elapsed))
-      : figure.swings;
+    t = motionOn() ? drawnAfter(elapsed, figure.swings) : figure.swings;
     mainUniforms.uHead.value = (t / figure.swings) * (count - 1);
   }
 
@@ -798,6 +999,7 @@ export function createHarmonographWorld() {
     }
     t = 0;
     elapsed = 0;
+    slowFrames = 0;
     fade = 1;
     kick();
   }
@@ -829,6 +1031,7 @@ export function createHarmonographWorld() {
     offDial = onDialFigure(() => kick());
     offScrub = onScrub(() => kick());
     offTuning = onTuning(() => kick());
+    offLean = onLean(() => kick());
     offTheme = watchTheme(colors);
     rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
     readStore();
@@ -847,6 +1050,8 @@ export function createHarmonographWorld() {
     offScrub();
     offTuning();
     offTuning = () => {};
+    offLean();
+    offLean = () => {};
     offDial = () => {};
     offScrub = () => {};
     offStore = () => {};
@@ -947,6 +1152,9 @@ export function createHarmonographWorld() {
     frame = null;
     viewW = 0;
     viewH = 0;
+    leanShown = 0;
+    leanPlaced = Number.NaN;
+    lastWall = 0;
     // A swing set going before the stage was live is not replayed.
     swingSeen = tuningNow()?.swing ?? 0;
     swingTime = -1;
@@ -977,17 +1185,34 @@ export function createHarmonographWorld() {
   ): boolean {
     const { pitch, yaw, fov, pivot, rod } = PENDULUM;
     const stretch = 1 / Math.cos(pitch);
-    if (width !== viewW || height !== viewH) {
+    const live = motionOn();
+    const step = dt;
+    let moving = false;
+    // The view turns a few degrees after the reader's pointer, eased; with
+    // motion off it stays square.
+    const leanTo = live ? leanNow() * LEAN_DEG : 0;
+    if (!live) leanShown = leanTo;
+    else {
+      const gap = leanTo - leanShown;
+      leanShown =
+        Math.abs(gap) < 0.01
+          ? leanTo
+          : leanShown + gap * (1 - Math.exp(-step / 0.18));
+      moving = leanShown !== leanTo;
+    }
+    if (width !== viewW || height !== viewH || leanShown !== leanPlaced) {
       viewW = width;
       viewH = height;
+      leanPlaced = leanShown;
+      const turn = yaw + (leanShown * Math.PI) / 180;
       const tall = height / rem;
       const distance = tall / 2 / Math.tan((fov * Math.PI) / 360);
       // The pivot `pivot` rem below the top edge, seen a little from above.
       const cy = -(tall / 2 - pivot) * stretch;
       camera.position.set(
-        distance * Math.sin(yaw) * Math.cos(pitch),
+        distance * Math.sin(turn) * Math.cos(pitch),
         cy + distance * Math.sin(pitch),
-        distance * Math.cos(yaw) * Math.cos(pitch)
+        distance * Math.cos(turn) * Math.cos(pitch)
       );
       camera.up.set(0, 1, 0);
       camera.lookAt(0, cy, 0);
@@ -1010,19 +1235,16 @@ export function createHarmonographWorld() {
     probe.take();
     takeNudge();
     const tuning = tuningNow();
-    const live = motionOn();
     // The rod hangs from the pivot to near the stage's foot.
     const hang = Math.max(1, height / rem - pivot);
     const target = (tuning?.bob ?? 0.5) * hang;
-    const step = Math.min(dt, 1 / 20);
-    let moving = false;
     if (bobShown < 0 || !live) bobShown = target;
     else {
       // Eased as the page's bob is (480ms; quicker under a hand).
       const gap = target - bobShown;
       const k = 1 - Math.exp(-step / (tuning?.held ? 0.04 : 0.11));
       bobShown = Math.abs(gap) < 0.002 ? target : bobShown + gap * k;
-      moving = bobShown !== target;
+      if (bobShown !== target) moving = true;
     }
     if (tuning && tuning.swing !== swingSeen) {
       swingSeen = tuning.swing;
@@ -1054,9 +1276,15 @@ export function createHarmonographWorld() {
     rodRig?.copy(turn.matrix);
     turn.scale.set(1, 1, 1);
     turn.updateMatrix();
+    rigMatrices[PENDULUM_RIG.hanger]?.copy(turn.matrix);
     bobRig
       ?.copy(turn.matrix)
       .multiply(m0.makeTranslation(0, -bobShown * stretch, 0));
+    // Each part's shadow: its own pose, flattened onto the card.
+    for (const [to, from] of SHADOW_RIGS) {
+      const pose = rigMatrices[from];
+      if (pose) rigMatrices[to]?.multiplyMatrices(shadow, pose);
+    }
     // Tell the page where the bob is drawn, so its grip and focus ring
     // follow it through the swing: the bob's centre and the pivot,
     // projected to the stage's pixels.
@@ -1082,10 +1310,19 @@ export function createHarmonographWorld() {
   ) {
     if (!attached || !built || !width || !height) return;
     frames++;
+    // The wall clock's step since the last frame drawn here: the shared
+    // clock steps at most 1/30 s, which would slow a swing or a drawing
+    // on a busy device below its true time.
+    const wallNow = performance.now();
+    const wallStep = lastWall > 0 ? (wallNow - lastWall) / 1000 : 0;
+    lastWall = wallNow;
     const onAbout = sceneStore.getState().route === "about";
     if (onAbout !== about) enter(onAbout);
     if (about) {
-      settle(hang(camera, width, height, dt, dpr));
+      // The pendulum keeps its true period, up to a fifth of a second a frame.
+      settle(
+        hang(camera, width, height, Math.min(0.2, Math.max(dt, wallStep)), dpr)
+      );
       return;
     }
     const want = frameFor(width / height);
@@ -1143,9 +1380,15 @@ export function createHarmonographWorld() {
         lifted = 1;
         uniforms.uHead.value = ink.count;
       } else if (t < f.swings) {
-        // The page's clock (pen-clock.ts): slow at first, then hurrying.
-        elapsed += step;
-        t = Math.min(f.swings, swingsAfter(elapsed));
+        // The page's clock (pen-clock.ts): slow at first, then hurrying,
+        // done within DRAW_MAX. It keeps the wall clock's time through
+        // slow frames (up to a quarter second a frame; the shared clock
+        // steps at most 1/30 s), so a busy device does not stretch it; and if frames stay that slow, the figure
+        // is finished at once rather than held over many of them.
+        const wall = Math.min(0.25, Math.max(dt, wallStep));
+        slowFrames = wall > SLOW_FRAME ? slowFrames + 1 : 0;
+        elapsed += wall;
+        t = slowFrames >= SLOW_RUN ? f.swings : drawnAfter(elapsed, f.swings);
         uniforms.uHead.value = (t / f.swings) * (ink.count - 1);
         if (intro) {
           sceneHolds(elapsed);

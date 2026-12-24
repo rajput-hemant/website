@@ -1,6 +1,8 @@
 "use client";
 
 import * as React from "react";
+import { strikeGroup } from "@/flavors/ringdown/lib/harmonograph/cabinet";
+import { hear } from "@/flavors/ringdown/lib/sound/ring";
 import { cn, cssVars } from "@/flavors/ringdown/lib/utils";
 
 export type RackFork = {
@@ -12,6 +14,8 @@ export type RackFork = {
   reference: boolean;
   /** "5 : 3". */
   ratio: string;
+  /** The same ratio as numbers, the reference's pitch to this fork's: what is heard. */
+  pitch: readonly [number, number];
   /** "5 : 3, two octaves down". */
   interval: string;
   /** The figure the pair draws, in plate units. */
@@ -80,11 +84,15 @@ export function ForkRack({ forks }: { forks: readonly RackFork[] }) {
             className="rd-fork"
             aria-pressed={i === shown}
             aria-label={`Strike the ${f.title} fork, ${f.count} ${f.count === 1 ? "skill" : "skills"}${f.reference ? ", the reference" : ""}`}
-            data-voice="chime"
+            data-voice="instrument"
             data-ringing={i === shown && strikes > 0 ? "" : undefined}
             onClick={() => {
               setShown(i);
               setStrikes((s) => s + 1);
+              // With sound on, the pair is heard: this fork and the reference.
+              hear((m) => m.strikeFork(f.pitch, f.reference));
+              // The About pendulum hangs at this group on the next visit.
+              strikeGroup(f.id);
             }}
           >
             <span

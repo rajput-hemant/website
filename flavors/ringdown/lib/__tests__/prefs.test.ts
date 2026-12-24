@@ -8,7 +8,7 @@ import {
 } from "@/flavors/ringdown/lib/prefs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { standardPrefsScript } from "@/lib/prefs/standard";
+import { standardDefaults, standardPrefsScript } from "@/lib/prefs/standard";
 
 function mockMedia(matching: string[]) {
   vi.stubGlobal("matchMedia", (query: string) => ({
@@ -22,10 +22,10 @@ afterEach(() => {
 });
 
 describe("ringdown prefs", () => {
-  it("starts with every switch on and the theme following the OS", () => {
+  it("starts with every switch on but sound, and the theme following the OS", () => {
     expect(defaultPrefs).toMatchObject({
       theme: "system",
-      sound: true,
+      sound: false,
       motion: true,
       scene: "auto",
     });
@@ -58,12 +58,30 @@ describe("ringdown prefs", () => {
     const root = document.createElement("html");
     applyPrefs(defaultPrefs, root);
     expect(root.dataset.motion).toBe("off");
+    expect(root.dataset.sound).toBe("off");
+    applyPrefs({ ...defaultPrefs, sound: true }, root);
     expect(root.dataset.sound).toBe("on");
   });
 
-  it("ships the shared pre-paint script, reading this edition's key", () => {
-    expect(prefsScript).toBe(standardPrefsScript(PREFS_KEY));
+  it("ships the shared pre-paint script with sound off, reading this edition's key", () => {
+    // The shared script, but for the defaults it starts from.
+    expect(prefsScript).toBe(
+      standardPrefsScript(PREFS_KEY).replace(
+        JSON.stringify(standardDefaults),
+        JSON.stringify(defaultPrefs)
+      )
+    );
     expect(prefsScript).toContain(JSON.stringify(PREFS_KEY));
+    expect(prefsScript).toContain('"sound":false');
+  });
+
+  it("an empty store gives sound off, a stored choice wins", () => {
+    mockMedia([]);
+    const root = document.createElement("html");
+    applyPrefs(migratePrefs(null), root);
+    expect(root.dataset.sound).toBe("off");
+    applyPrefs(migratePrefs({ ...defaultPrefs, sound: true }), root);
+    expect(root.dataset.sound).toBe("on");
   });
 });
 

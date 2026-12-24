@@ -24,9 +24,9 @@ import {
   figurePath,
 } from "@/flavors/ringdown/lib/harmonograph/path";
 import {
+  drawnAfter,
+  drawSeconds,
   penDone,
-  secondsFor,
-  swingsAfter,
 } from "@/flavors/ringdown/lib/harmonograph/pen-clock";
 import { pushFrom } from "@/flavors/ringdown/lib/harmonograph/push";
 
@@ -94,7 +94,7 @@ export function PosterPush() {
       const chained = pushed && base === figure;
       const from = chained && pushed ? pushed : figure;
       const t = chained
-        ? Math.min(from.swings, swingsAfter((performance.now() - since) / 1000))
+        ? drawnAfter((performance.now() - since) / 1000, from.swings)
         : figure.swings;
       const next = nudged(from, t, by, chained ? 1 : 0.35);
       for (const a of anims) a.cancel();
@@ -105,12 +105,12 @@ export function PosterPush() {
       const line = trace(next);
       const d = figurePath(line);
       const arc = arcProfile(line);
-      const total = secondsFor(next.swings);
+      const total = drawSeconds(next.swings);
       const frames: Keyframe[] = [];
       for (let k = 0; k <= STEPS; k++) {
         const share = Math.min(
           1,
-          swingsAfter((total * k) / STEPS) / next.swings
+          drawnAfter((total * k) / STEPS, next.swings) / next.swings
         );
         frames.push({
           offset: k / STEPS,

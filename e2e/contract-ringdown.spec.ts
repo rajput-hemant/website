@@ -1148,3 +1148,143 @@ test.describe("Ringdown: the weights in sympathy and the letter balance", () => 
     ).toBeHidden();
   });
 });
+
+test.describe("Ringdown: one cabinet, heard", () => {
+  test.beforeEach(({ page }, testInfo) => {
+    test.skip(editionFromTestInfo(testInfo) !== "ringdown", "Ringdown only");
+    // Records every oscillator's starting pitch and every audio context made.
+    return page.addInitScript(() => {
+      const heard: number[] = [];
+      const made = { contexts: 0 };
+      Object.assign(window, { __heard: heard, __made: made });
+      const Osc = window.OscillatorNode;
+      const Ctx = window.AudioContext;
+      if (Osc) {
+        window.OscillatorNode = class extends Osc {
+          constructor(context: BaseAudioContext, options?: OscillatorOptions) {
+            super(context, options);
+            heard.push(Math.round(options?.frequency ?? 0));
+          }
+        };
+      }
+      if (Ctx) {
+        window.AudioContext = class extends Ctx {
+          constructor(options?: AudioContextOptions) {
+            super(options);
+            made.contexts++;
+          }
+        };
+      }
+    });
+  });
+
+  const heard = (page: import("@playwright/test").Page) =>
+    page.evaluate(() => {
+      const list: unknown = Reflect.get(window, "__heard");
+      return Array.isArray(list) ? list.map(Number) : [];
+    });
+  const contexts = (page: import("@playwright/test").Page) =>
+    page.evaluate(() => {
+      const made: unknown = Reflect.get(window, "__made");
+      return made && typeof made === "object" && "contexts" in made
+        ? Number(made.contexts)
+        : 0;
+    });
+  const soundOn = (page: import("@playwright/test").Page) =>
+    page.addInitScript(
+      ({ key, prefs }) => window.localStorage.setItem(key, prefs),
+      {
+        key: PREFS_KEY,
+        prefs: JSON.stringify({ ...defaultPrefs, sound: true }),
+      }
+    );
+
+  test("sound is off until asked: a struck fork is silent", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/resume");
+    await expect(page.locator("html")).toHaveAttribute("data-sound", "off");
+    await page
+      .getByRole("button", { name: /^Strike the Frontend fork/ })
+      .click();
+    await page.waitForTimeout(800);
+    expect(await contexts(page)).toBe(0);
+  });
+
+  test("with sound on, a fork rings against the reference at the pair's ratio", async ({
+    page,
+  }) => {
+    await soundOn(page);
+    await gotoSettled(page, "/resume");
+    await expect(page.locator("html")).toHaveAttribute("data-sound", "on");
+    // Frontend against Backend is 5 : 3: the reference at 880 Hz, the
+    // struck fork at three fifths of it.
+    await page
+      .getByRole("button", { name: /^Strike the Frontend fork/ })
+      .click();
+    await expect
+      .poll(() => heard(page))
+      .toEqual(expect.arrayContaining([528, 880]));
+  });
+
+  test("with motion off the instruments do not ring", async ({ page }) => {
+    await soundOn(page);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await gotoSettled(page, "/resume");
+    await page
+      .getByRole("button", { name: /^Strike the Frontend fork/ })
+      .click();
+    await page.waitForTimeout(800);
+    expect(await heard(page)).not.toContain(528);
+  });
+
+  test("a fork struck on the resume hangs the About bob at its group", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/resume");
+    await page
+      .getByRole("button", { name: /^Strike the Databases fork/ })
+      .click();
+    await gotoSettled(page, "/about");
+    await expect(
+      page.getByRole("slider", { name: /The bob, set at Databases/ })
+    ).toBeVisible();
+    await expect(page.locator('[data-group="databases"]')).toHaveAttribute(
+      "data-tuned",
+      ""
+    );
+  });
+
+  test("the page's own drawing is done within its time cap", async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      const start = performance.now();
+      new MutationObserver((_, observer) => {
+        const slot = document.querySelector("[data-scene-slot]");
+        if (slot?.hasAttribute("data-intro-done")) {
+          Reflect.set(window, "__drawn", performance.now() - start);
+          observer.disconnect();
+        }
+      }).observe(document, {
+        subtree: true,
+        attributes: true,
+        attributeFilter: ["data-intro-done"],
+      });
+    });
+    await gotoSettled(page, "/");
+    await expect
+      .poll(
+        () =>
+          page.evaluate(
+            () => typeof Reflect.get(window, "__drawn") === "number"
+          ),
+        { timeout: 20_000 }
+      )
+      .toBe(true);
+    // DRAW_MAX is 8 s; the rest is the page loading under a test runner.
+    expect(
+      await page.evaluate(() => Number(Reflect.get(window, "__drawn")))
+    ).toBeLessThan(14_000);
+  });
+});

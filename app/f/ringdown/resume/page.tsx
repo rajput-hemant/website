@@ -42,6 +42,7 @@ export default async function ResumePage() {
     tine: f.tine,
     reference: f.reference,
     ratio: forkRatioText(f),
+    pitch: f.ratio,
     interval: forkIntervalText(f),
     d: figurePath(trace(forkFigure(f, i))),
   }));
