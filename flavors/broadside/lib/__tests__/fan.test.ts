@@ -4,6 +4,7 @@ import {
   fanAngle,
   fanBounds,
   fanHit,
+  fanLayer,
   fanOpening,
   fanPick,
   fanPlace,
@@ -149,5 +150,24 @@ describe("fanHit", () => {
 
   it("picks nothing while the fan is mostly closed", () => {
     expect(fanHit(0.5, 0.5, 1.5, n, 0.3)).toBeNull();
+  });
+});
+
+describe("fanLayer", () => {
+  it("paints later plates over earlier ones at rest", () => {
+    for (let i = 1; i < 9; i++) {
+      expect(fanLayer(i, 9, 0)).toBeGreaterThan(fanLayer(i - 1, 9, 0));
+    }
+  });
+
+  it("puts a fully lifted plate over every plate at rest", () => {
+    for (let j = 0; j < 9; j++) {
+      expect(fanLayer(0, 9, 1)).toBeGreaterThan(fanLayer(j, 9, 0));
+    }
+  });
+
+  it("climbs past the plates after it as it lifts", () => {
+    expect(fanLayer(3, 9, 0.1)).toBeLessThan(fanLayer(5, 9, 0));
+    expect(fanLayer(3, 9, 0.5)).toBeGreaterThan(fanLayer(5, 9, 0));
   });
 });

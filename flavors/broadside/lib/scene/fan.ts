@@ -69,6 +69,16 @@ export function fanPlace(
   return out;
 }
 
+/**
+ * The order plate `i` of `n` is painted in, lifted `lift` (0..1): later
+ * plates over earlier ones, and a lifting plate climbs past the plates
+ * after it until, fully up, it is over all of them. The stack paints in
+ * this order rather than by depth, so sheets a hair apart never fight.
+ */
+export function fanLayer(i: number, n: number, lift: number): number {
+  return i + Math.min(1, Math.max(0, lift)) * Math.max(1, n);
+}
+
 export type FanBounds = {
   minX: number;
   maxX: number;

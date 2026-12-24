@@ -1,6 +1,7 @@
 import type { Plate } from "@/flavors/broadside/lib/plates";
 import {
   fanBounds,
+  fanLayer,
   fanPlace,
   STACK_MAX,
   type FanBounds,
@@ -103,6 +104,11 @@ export function createPlateStack() {
       map: texture,
       vertexColors: true,
       side: DoubleSide,
+      // The run is paper laid on paper, a hair apart: depth cannot tell the
+      // sheets apart where they cross (the lifted plate's foot tore into a
+      // comb), so they are painted in their layer order instead (`lay`).
+      depthTest: false,
+      depthWrite: false,
     });
     const mesh = new Mesh(geometry, front);
     fan.add(mesh);
@@ -127,6 +133,9 @@ export function createPlateStack() {
       fanPlace(i, count, open.value, c.lift.value, place);
       c.mesh.position.set(place.x, place.y, place.z);
       c.mesh.rotation.set(0, 0, place.angle);
+      // Later plates lie over earlier ones; a lifting plate comes forward
+      // past them one by one, and is over the whole run once it is up.
+      c.mesh.renderOrder = fanLayer(i, count, c.lift.value);
     }
   };
 
