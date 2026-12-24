@@ -1,17 +1,26 @@
 "use client";
 
 import * as React from "react";
-import { setPlaying, setSide, useDeck } from "@/flavors/runout/lib/deck";
+import {
+  PLAY_LIMIT,
+  setPlaying,
+  setSide,
+  useDeck,
+} from "@/flavors/runout/lib/deck";
 import { flip, sideName } from "@/flavors/runout/lib/release";
 import { releaseKeyOf } from "@/flavors/runout/lib/stage";
 
 import { useSceneStore } from "@/lib/scene/store";
+import { useMotionOn } from "@/components/semantic/use-root-data";
 
 export type CaptionRelease = {
   key: string;
   catalogue: string;
   title: string;
 };
+
+/** How long a play lasts, as a sleeve lists a side: "1:30". */
+const playTime = `${Math.floor(PLAY_LIMIT / 60)}:${String(PLAY_LIMIT % 60).padStart(2, "0")}`;
 
 const buttonClass =
   "press group inline-flex min-h-11 items-center gap-2 px-1 font-mono text-micro tracking-[0.02em] text-soft transition-colors duration-(--duration-ui) fine:hover:text-ink aria-pressed:text-accent";
@@ -21,6 +30,9 @@ const buttonClass =
  * the stage. Hovering a row in the catalogue changes the record, and the
  * caption follows it. Live, two quiet controls: Play, a toggle that turns
  * the record under the light (with sound, when sound is on), and Turn over.
+ * With motion off nothing turns: Play sets the stylus down, the caption
+ * says so in words, and the play ends after as long as a live one may
+ * last, as a side does.
  */
 export function StageCaption({
   releases,
@@ -33,6 +45,19 @@ export function StageCaption({
   const playing = useDeck((d) => d.playing);
   const side = useDeck((d) => d.side);
   const [status, setStatus] = React.useState("");
+  const motionOn = useMotionOn();
+  const still = playing && !motionOn;
+
+  // A still play ends too: the live record and the CSS spin stop after
+  // PLAY_LIMIT, and so does the stylus set down with motion off.
+  React.useEffect(() => {
+    if (!still) return;
+    const timer = setTimeout(() => {
+      setPlaying(false);
+      setStatus("Stopped");
+    }, PLAY_LIMIT * 1000);
+    return () => clearTimeout(timer);
+  }, [still]);
   const shown =
     releases.find((r) => r.key === active) ?? releases[current] ?? releases[0];
   if (!shown) return null;
@@ -43,6 +68,11 @@ export function StageCaption({
         <span className="text-ink">{shown.catalogue}</span>
         <span className="truncate">{shown.title}</span>
         <span aria-hidden>{sideName(side)}</span>
+        {still ? (
+          <span aria-hidden className="text-accent" data-still-play>
+            Needle down, {playTime}
+          </span>
+        ) : null}
       </p>
       <div data-print="hide" className="flex items-center gap-4">
         <button
@@ -51,7 +81,13 @@ export function StageCaption({
           className={buttonClass}
           onClick={() => {
             setPlaying(!playing);
-            setStatus(playing ? "Stopped" : "Playing");
+            setStatus(
+              playing
+                ? "Stopped"
+                : motionOn
+                  ? "Playing"
+                  : `Needle down for ${playTime}, motion off`
+            );
           }}
         >
           <span
