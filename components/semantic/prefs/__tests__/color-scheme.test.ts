@@ -19,7 +19,7 @@ describe("color-scheme pin", () => {
 
   it("prints light whatever the theme", () => {
     expect(read("../color-scheme.css")).toMatch(
-      /@media print\s*{\s*:root\[data-theme\]\s*{\s*color-scheme:\s*light;/
+      /@media print\s*{\s*:root\[data-theme\]\s*{\s*color-scheme:\s*light !important;/
     );
   });
 

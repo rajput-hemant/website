@@ -15,8 +15,9 @@
   }
 
   @media print {
+    /* Important: most editions also pin an inline color-scheme. */
     :root[data-theme] {
-      color-scheme: light;
+      color-scheme: light !important;
     }
   }
 }
