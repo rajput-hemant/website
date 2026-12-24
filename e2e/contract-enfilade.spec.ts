@@ -184,6 +184,15 @@ test.describe("enfilade showcase", () => {
     await walkRound.focus();
     await page.keyboard.press("End");
     await expect(stops.last()).toHaveAttribute("aria-current", "location");
+    // The range never jumps to a finger: an upright swipe that starts on it
+    // leaves the walk where it was, a tap walks to where it lands.
+    const held = await walkRound.inputValue();
+    await touchSwipe(page, "[data-walk-scrub] >> visible=true", 0, 70);
+    await expect(walkRound).toHaveValue(held);
+    await touchTap(page, "[data-walk-scrub] >> visible=true", 0.05);
+    await expect
+      .poll(async () => Number(await walkRound.inputValue()))
+      .toBeLessThan(Number(held));
     await stops.first().click();
     await expect(stops.first()).toHaveAttribute("aria-current", "location");
   });
@@ -218,6 +227,8 @@ test.describe("enfilade showcase", () => {
                 pointerType: "touch",
                 isPrimary: true,
                 button: 0,
+                // A finger in contact holds its button; let go, none.
+                buttons: type === "pointerup" ? 0 : 1,
                 clientX: x,
                 clientY: at.y,
               })
@@ -376,6 +387,10 @@ test.describe("enfilade showcase", () => {
         );
     const before = await names();
     expect(before.length).toBeGreaterThan(1);
+    // Each frame holds its work: the project's image or the work drawn.
+    await expect(frames.locator(".rail-picture")).toHaveCount(before.length);
+    for (const picture of await frames.locator(".rail-picture").all())
+      expect(await picture.locator("svg, img").count()).toBe(1);
     const label = page.locator(".rail-label");
     const second = frames.getByRole("button").nth(1);
     if (isMobile) await second.tap();

@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useScrub } from "@/flavors/enfilade/components/works/use-scrub";
 import type { Side } from "@/flavors/enfilade/lib/gallery";
 import {
   angleAt,
@@ -145,6 +146,10 @@ export function GuideDriver({
     span: compact ? 320 : 760,
   });
   const { surfaceRef: roomRef, dragging: turning } = turn;
+  // The range's own pointer input is off, so it never jumps to a finger: a
+  // finger's upright swipe that starts on it scrolls the page, a sideways
+  // one or a tap walks (the thumb is about 16 px wide).
+  const scrub = useScrub((t) => onWalk(Math.round(t * 100)), 8);
   React.useEffect(() => {
     const surface = room ? document.getElementById(room) : null;
     roomRef(surface);
@@ -180,12 +185,14 @@ export function GuideDriver({
         <span className={compact ? "sr-only" : "shrink-0 smallcaps"}>
           Walk round
         </span>
-        <input
-          {...walk.inputProps}
-          type="range"
-          aria-valuetext={`Near stop ${near + 1}: ${stops[near]?.title ?? ""}`}
-          className="h-11 w-full accent-patina"
-        />
+        <span data-walk-scrub className="block w-full touch-pan-y" {...scrub}>
+          <input
+            {...walk.inputProps}
+            type="range"
+            aria-valuetext={`Near stop ${near + 1}: ${stops[near]?.title ?? ""}`}
+            className="pointer-events-none h-11 w-full accent-patina"
+          />
+        </span>
       </label>
     </span>
   );
