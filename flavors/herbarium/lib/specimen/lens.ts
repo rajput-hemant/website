@@ -87,3 +87,35 @@ export function lensOffset(
   out.height = off ? base.height : base.height / l.scale;
   return out;
 }
+
+/**
+ * The collector's mark under the lens: which blade it is written on (its
+ * place in the specimen's list, -1 for none), and how far the live plant
+ * has carried that blade from where the plate draws it, in the sheet's own
+ * px (the lens at x1). The deep sheet sets the blade; the scene writes the
+ * shift on the frames it draws (the plant turns toward the pointer, leans
+ * and sways), so the mark stays on its leaf. Nothing is written at rest.
+ */
+export const leafMark = { blade: -1, dx: 0, dy: 0 };
+
+const markListeners = new Set<() => void>();
+
+export function setMarkBlade(blade: number) {
+  leafMark.blade = blade;
+  moveMark(0, 0);
+}
+
+export function moveMark(dx: number, dy: number) {
+  if (Math.abs(dx - leafMark.dx) < 0.01 && Math.abs(dy - leafMark.dy) < 0.01)
+    return;
+  leafMark.dx = dx;
+  leafMark.dy = dy;
+  for (const listener of markListeners) listener();
+}
+
+export function onMark(listener: () => void) {
+  markListeners.add(listener);
+  return () => {
+    markListeners.delete(listener);
+  };
+}

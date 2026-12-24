@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
+import { SeedTray } from "@/flavors/herbarium/components/now/seed-tray";
 import { Page } from "@/flavors/herbarium/components/site/page";
 import { Sprig } from "@/flavors/herbarium/components/specimen/sprig";
 import { linkClass } from "@/flavors/herbarium/components/ui/link-class";
 import { loadCollection } from "@/flavors/herbarium/lib/collection";
+import { trayOf } from "@/flavors/herbarium/lib/tray";
 import { cssVars } from "@/flavors/herbarium/lib/utils";
 
 import { sitePage } from "@/content/site";
@@ -22,7 +24,9 @@ export function generateMetadata(): Promise<Metadata> {
 /**
  * This season: what is sown now, each item a seed packet on the bench (its
  * flap lifts when you point at it), the collection's newest sheet laid by
- * the heading, then the accessions ledger, every dated
+ * the heading, the seed tray (every ledger entry sown in the month it was
+ * entered, the season turned back with its scrubber), then the accessions
+ * ledger, every dated
  * entry ruled in by year, the newest year first.
  */
 export default async function NowPage() {
@@ -35,6 +39,7 @@ export default async function NowPage() {
   const newest = sheets.at(-1);
   const years = groupByYear(changelog);
   const noted = formatDate(now.updatedAt);
+  const tray = trayOf(changelog, now.updatedAt);
 
   return (
     <Page>
@@ -90,6 +95,33 @@ export default async function NowPage() {
           </ol>
         </section>
 
+        {tray.cells.length > 0 ? (
+          <section
+            aria-labelledby="tray-heading"
+            className="tray-section mt-section"
+          >
+            <div className="grid gap-x-10 gap-y-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] lg:items-end">
+              <div>
+                <p className="label">
+                  {tray.cells.length} sown since{" "}
+                  {tray.cells[0]?.date.slice(0, 4)}
+                </p>
+                <h2 id="tray-heading" className="mt-3 text-h2">
+                  The seed <em>tray</em>
+                </h2>
+              </div>
+              <p className="text-sm text-soft">
+                Every entry in the ledger is sown in its own cell in the month
+                it was made, and has grown since. Turn the season back to see
+                the tray as it stood.
+              </p>
+            </div>
+            <div className="mt-6">
+              <SeedTray tray={tray} />
+            </div>
+          </section>
+        ) : null}
+
         <section
           id="log"
           aria-labelledby="log-heading"
@@ -131,7 +163,7 @@ export default async function NowPage() {
                   </thead>
                   <tbody>
                     {year.entries.map((entry) => (
-                      <tr key={entry.id}>
+                      <tr key={entry.id} id={`entry-${entry.id}`}>
                         <td className="ledger__date">
                           <time dateTime={entry.date}>
                             {formatShortDate(entry.date)}

@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { posters } from "@/flavors/herbarium/components/lab/experiments";
+import { Vasculum } from "@/flavors/herbarium/components/lab/vasculum";
 import { Page } from "@/flavors/herbarium/components/site/page";
+import { cuttingOf, seasonsOf } from "@/flavors/herbarium/lib/cuttings";
+import { yearNow } from "@/flavors/herbarium/lib/herbarium";
 
 import { labExperiments } from "@/content/lab";
 import { sitePage } from "@/content/site";
@@ -18,9 +21,11 @@ export function generateMetadata(): Promise<Metadata> {
  * The glasshouse: each experiment is a cutting raised in its own cold
  * frame, a glass case whose lid lifts when you point at it. The index
  * shows each frame's still (its poster) and a pot label; the live cutting
- * grows on its own page.
+ * grows on its own page. Above them, the vasculum the cuttings came in.
  */
 export default function LabPage() {
+  const year = yearNow();
+  const cuttings = labExperiments.map((e) => cuttingOf(e, year));
   return (
     <Page>
       <div className="mx-auto w-full max-w-[96rem] px-gutter pt-[clamp(1.75rem,1rem+2.5vw,3.5rem)]">
@@ -37,6 +42,11 @@ export default function LabPage() {
             {page.description}
           </p>
         </header>
+        {cuttings.length > 0 ? (
+          <div className="mt-10">
+            <Vasculum cuttings={cuttings} seasons={seasonsOf(cuttings)} />
+          </div>
+        ) : null}
         <ul className="glasshouse mt-12">
           {labExperiments.map((experiment, i) => {
             const Poster = posters[experiment.slug];

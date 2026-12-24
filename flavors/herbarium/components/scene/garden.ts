@@ -1,22 +1,27 @@
 import { buildBuffers } from "@/flavors/herbarium/lib/specimen/buffers";
 import {
+  bladePoint,
   decodeGrowth,
   growSpecimen,
+  type Blade,
 } from "@/flavors/herbarium/lib/specimen/grow";
 import {
+  leafMark,
   lens,
   lensOffset,
+  moveMark,
   takePush,
 } from "@/flavors/herbarium/lib/specimen/lens";
 import {
   centerOf,
   frameOf,
+  MARK_AT,
   restYaw,
   VIEW,
   viewOffset,
   type Frame,
 } from "@/flavors/herbarium/lib/specimen/plate";
-import { Group, type PerspectiveCamera } from "three";
+import { Group, Vector3, type PerspectiveCamera } from "three";
 
 import { Lamp } from "./relief";
 import {
@@ -42,6 +47,7 @@ type Entry = {
   center: number;
   yaw: number;
   height: number;
+  blades: Blade[];
   /** Seconds a full growth takes: older plants take a little longer. */
   duration: number;
 };
@@ -108,6 +114,11 @@ export class Garden {
   private framedLens = -1;
   private readonly region = { x: 0, y: 0, width: 0, height: 0 };
   private readonly lamp: Lamp;
+  /** The marked blade's middle in the plant's own frame, and two scratch points. */
+  private readonly markLocal = new Vector3();
+  private readonly markRest = new Vector3();
+  private readonly markNow = new Vector3();
+  private markOf = "";
 
   constructor() {
     this.uniforms = createUniforms();
@@ -181,6 +192,7 @@ export class Garden {
     const stirring = this.advanceStir(step, pointer);
     const raking = this.lamp.step(step, pointer);
     this.frameCamera(camera, aspect);
+    this.trackMark(camera);
     return this.phase !== "rest" || stirring || raking;
   }
 
@@ -276,6 +288,47 @@ export class Garden {
     );
   }
 
+  /**
+   * Where the live plant has carried the marked leaf from its place on the
+   * plate (the plant at its resting turn, unbent): the leaf's middle put
+   * through the plant's turn and the stir's bend (as the vertex shader bends
+   * it), projected both ways, the difference in the sheet's px at x1.
+   */
+  private trackMark(camera: PerspectiveCamera) {
+    const shown = this.shown;
+    const blade = shown?.blades[leafMark.blade];
+    if (!shown || !blade || this.grow < 1 || !(lens.width > 0)) {
+      moveMark(0, 0);
+      return;
+    }
+    const key = `${shown.key}:${leafMark.blade}`;
+    if (key !== this.markOf) {
+      this.markOf = key;
+      const p = bladePoint(blade, MARK_AT, 0);
+      this.markLocal.set(p.x, p.y, p.z);
+    }
+    const local = this.markLocal;
+    const matrix = shown.object.group.matrixWorld;
+    camera.updateMatrixWorld();
+    const turned = this.turn.rotation.y;
+    this.turn.rotation.y = shown.yaw;
+    this.root.updateMatrixWorld(true);
+    this.markRest.copy(local).applyMatrix4(matrix).project(camera);
+    this.turn.rotation.y = turned;
+    this.root.updateMatrixWorld(true);
+    const h = clamp(local.y / shown.height, 0, 1.4);
+    const lean = h * h * shown.height;
+    const bend = this.uniforms.uBend.value;
+    this.markNow
+      .set(local.x + bend.x * lean, local.y, local.z + bend.y * lean)
+      .applyMatrix4(matrix)
+      .project(camera);
+    moveMark(
+      (((this.markNow.x - this.markRest.x) / 2) * lens.width) / lens.scale,
+      (((this.markRest.y - this.markNow.y) / 2) * lens.height) / lens.scale
+    );
+  }
+
   private setGrow(value: number) {
     this.grow = value;
     this.uniforms.uGrow.value = value;
@@ -299,6 +352,7 @@ export class Garden {
       center: centerOf(specimen),
       yaw: restYaw(params.seed),
       height: specimen.height,
+      blades: specimen.blades,
       duration: Math.min(3.4, 2.3 + 0.13 * params.age),
     };
     this.cache.set(key, made);
@@ -335,5 +389,6 @@ export class Garden {
     this.root.removeFromParent();
     this.shown = null;
     this.wanted = null;
+    moveMark(0, 0);
   }
 }

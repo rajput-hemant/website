@@ -50,7 +50,14 @@ export function Plate({
       </g>
       <g>
         {drawing.blades.map((blade, i) => (
-          <path key={i} d={blade.d} data-tone={blade.tone} className="blade" />
+          <path
+            key={i}
+            d={blade.d}
+            data-tone={blade.tone}
+            data-leaf={blade.mid ? blade.leaf : undefined}
+            data-mid={blade.mid}
+            className="blade"
+          />
         ))}
       </g>
       <g>

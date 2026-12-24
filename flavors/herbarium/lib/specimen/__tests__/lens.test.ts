@@ -1,9 +1,13 @@
 import {
+  leafMark,
   lens,
   lensOffset,
+  moveMark,
   onLens,
+  onMark,
   resetLens,
   setLens,
+  setMarkBlade,
   takePush,
 } from "@/flavors/herbarium/lib/specimen/lens";
 import { afterEach, describe, expect, it } from "vitest";
@@ -59,5 +63,28 @@ describe("setLens", () => {
     expect(told).toBe(2);
     expect(lens.rev).toBeGreaterThan(0);
     off();
+  });
+});
+
+describe("the collector's mark", () => {
+  it("tells its listeners only when the leaf has really moved", () => {
+    let heard = 0;
+    const off = onMark(() => {
+      heard += 1;
+    });
+    setMarkBlade(3);
+    expect(leafMark).toEqual({ blade: 3, dx: 0, dy: 0 });
+    moveMark(4, -2);
+    moveMark(4.001, -2.001);
+    expect(heard).toBe(1);
+    expect(leafMark.dx).toBe(4);
+    // A new leaf starts where the plate draws it.
+    setMarkBlade(-1);
+    expect(leafMark).toEqual({ blade: -1, dx: 0, dy: 0 });
+    expect(heard).toBe(2);
+    off();
+    moveMark(1, 1);
+    expect(heard).toBe(2);
+    moveMark(0, 0);
   });
 });

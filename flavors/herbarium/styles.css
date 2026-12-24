@@ -952,7 +952,7 @@
     position: absolute;
     display: grid;
     justify-items: center;
-    translate: -50% -50%;
+    translate: calc(-50% + var(--mx, 0px)) calc(-50% + var(--my, 0px));
     rotate: -9deg;
     font-family: var(--font-display);
     font-style: italic;
@@ -2491,5 +2491,448 @@
   [data-scene-poster] {
     opacity: 1 !important;
     visibility: visible !important;
+  }
+}
+
+/*
+ * The seed tray (/now): every ledger entry sown in its own cell, grown as
+ * far as the months since carry it. Each part of a seedling shows once the
+ * cell's stage (`--s`, set by the scrubber) reaches its own (`--k`).
+ */
+@layer components {
+  .tray {
+    display: grid;
+    gap: 1.1rem;
+  }
+
+  .seed-tray {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 5px;
+    padding: 8px;
+    list-style: none;
+    background: color-mix(in srgb, var(--color-dried) 26%, var(--color-shade));
+    border-radius: 3px;
+    box-shadow:
+      var(--shadow-sheet),
+      inset 0 0 0 1px var(--color-line-strong);
+  }
+
+  @media (width >= 40rem) {
+    .seed-tray {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+    }
+  }
+
+  .tray-cell__link {
+    display: grid;
+    gap: 5px;
+    padding-bottom: 4px;
+    color: inherit;
+    text-decoration: none;
+    border-radius: 2px;
+  }
+
+  .tray-cell__soil {
+    display: block;
+    aspect-ratio: 2 / 3;
+    overflow: hidden;
+    border-radius: 2px 2px 6px 6px;
+    background:
+      radial-gradient(
+          circle at 30% 70%,
+          rgb(255 255 255 / 0.06) 0 1px,
+          transparent 1.5px
+        )
+        0 0 / 7px 6px,
+      linear-gradient(
+        to bottom,
+        color-mix(in srgb, var(--color-well) 70%, var(--color-dried)) 0 12%,
+        var(--color-well) 12%
+      );
+    box-shadow: inset 0 7px 9px -6px rgb(0 0 0 / 0.6);
+    transition: box-shadow var(--duration-ui) var(--ease-out);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .tray-cell__link:hover .tray-cell__soil {
+      box-shadow:
+        inset 0 7px 9px -6px rgb(0 0 0 / 0.6),
+        0 0 0 2px var(--color-accent);
+    }
+  }
+
+  .tray-plant {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  .tray-plant path {
+    fill: none;
+    stroke-linecap: round;
+  }
+
+  .tp-stem path {
+    stroke: var(--color-scene-leaf);
+    stroke-width: 1.3;
+  }
+
+  .tp-leaf path {
+    fill: var(--color-scene-leaf);
+    stroke: color-mix(
+      in srgb,
+      var(--color-scene-leaf) 55%,
+      var(--color-well-ink)
+    );
+    stroke-width: 0.35;
+  }
+
+  .tp-seed path {
+    stroke: var(--color-scene-dried);
+    stroke-width: 1.5;
+  }
+
+  .tp-bud path {
+    fill: var(--color-scene-bloom);
+  }
+
+  .tp-part {
+    opacity: clamp(0, calc(var(--s) - var(--k) + 1), 1);
+    transform: scale(clamp(0.2, calc(var(--s) - var(--k) + 1), 1));
+    transform-box: view-box;
+    transform-origin: var(--o);
+  }
+
+  [data-motion="on"] .tp-part {
+    transition:
+      opacity 320ms var(--ease-out),
+      transform 620ms var(--ease-out);
+    transition-delay: calc((var(--k) - 1) * 45ms);
+  }
+
+  .tray-cell__tag {
+    font-family: var(--font-mono);
+    font-size: var(--text-label);
+    line-height: 1.3;
+    letter-spacing: 0.06em;
+    text-align: center;
+    text-transform: uppercase;
+    white-space: pre-line;
+    color: var(--color-soft);
+  }
+
+  .tray-scrub {
+    display: grid;
+    gap: 0.35rem;
+    max-width: 44rem;
+  }
+
+  .tray-scrub__range {
+    width: 100%;
+    height: 2.75rem;
+    margin: 0;
+    accent-color: var(--color-accent);
+    touch-action: pan-y;
+    cursor: ew-resize;
+  }
+
+  .tray-scrub__years {
+    position: relative;
+    height: 1rem;
+    list-style: none;
+    font-family: var(--font-mono);
+    font-size: var(--text-label);
+    color: var(--color-soft);
+  }
+
+  .tray-scrub__years li {
+    position: absolute;
+    left: var(--at);
+    translate: calc(var(--at) * -1) 0;
+  }
+
+  .ledger__table tr:target td {
+    background: color-mix(in srgb, var(--color-accent) 10%, transparent);
+  }
+
+  .ledger__table tr {
+    scroll-margin-top: 5rem;
+  }
+}
+
+/*
+ * The vasculum (/lab): the collector's tin. A brass bolt on the rim holds
+ * the door shut; slid (or pressed) the door drops forward on its lower
+ * hinge and the cuttings inside, with their tags, can be read and followed.
+ */
+@layer components {
+  .vasculum-wrap {
+    display: grid;
+    gap: 0.9rem;
+    max-width: 46rem;
+    /* The dropped door leans out toward the reader: never past the page's side. */
+    overflow-x: clip;
+  }
+
+  .vasculum {
+    position: relative;
+    display: grid;
+  }
+
+  .vasculum__rim {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    height: 3rem;
+    padding: 0 1.25rem;
+    border-radius: 999px 999px 4px 4px;
+    background:
+      linear-gradient(
+        to bottom,
+        rgb(255 255 255 / 0.14),
+        transparent 45%,
+        rgb(0 0 0 / 0.25)
+      ),
+      var(--tin);
+    box-shadow: inset 0 -2px 0 var(--brass);
+  }
+
+  .vasculum__slot {
+    position: relative;
+    display: block;
+    width: calc(var(--travel) + 2.75rem);
+    height: 2.75rem;
+    margin-inline: auto;
+  }
+
+  .vasculum__slot::before {
+    content: "";
+    position: absolute;
+    inset: 50% 0.6rem auto;
+    height: 6px;
+    translate: 0 -50%;
+    border-radius: 3px;
+    background: rgb(0 0 0 / 0.45);
+    box-shadow: 0 1px 0 rgb(255 255 255 / 0.12);
+  }
+
+  .vasculum__bolt {
+    position: absolute;
+    inset: 0 auto 0 0;
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    border-radius: 50%;
+    background: radial-gradient(
+      circle at 38% 32%,
+      color-mix(in srgb, var(--brass) 55%, white),
+      var(--brass) 55%,
+      color-mix(in srgb, var(--brass) 60%, black)
+    );
+    box-shadow: 0 2px 4px rgb(0 0 0 / 0.45);
+    color: #1d1708;
+    font-family: var(--font-mono);
+    font-size: 0.625rem;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    translate: var(--slide, 0px) 0;
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+    cursor: grab;
+  }
+
+  .vasculum[data-open] .vasculum__bolt {
+    translate: var(--slide, var(--travel)) 0;
+  }
+
+  [data-motion="on"] .vasculum:not([data-sliding]) .vasculum__bolt {
+    transition: translate 260ms var(--ease-out);
+  }
+
+  .vasculum__tin {
+    position: relative;
+    perspective: 1000px;
+    perspective-origin: 50% 0;
+  }
+
+  .vasculum__inside {
+    min-height: 10rem;
+    padding: 1.1rem clamp(1rem, 0.5rem + 3vw, 2.75rem) 1.3rem;
+    border-radius: 4px 4px 999px 999px / 4px 4px 3.5rem 3.5rem;
+    background:
+      linear-gradient(to bottom, rgb(0 0 0 / 0.28), transparent 1.25rem),
+      color-mix(in srgb, var(--color-shade) 45%, var(--color-sheet));
+    box-shadow: inset 0 0 0 1px var(--color-line-strong);
+  }
+
+  .vasculum__contents {
+    display: grid;
+    gap: 1rem;
+    list-style: none;
+    visibility: hidden;
+  }
+
+  .vasculum[data-open] .vasculum__contents {
+    visibility: visible;
+  }
+
+  .cutting {
+    display: grid;
+    grid-template-columns: 5.5rem minmax(0, 1fr);
+    align-items: center;
+    gap: 1rem;
+  }
+
+  .cutting__plant {
+    display: block;
+    height: 9.5rem;
+    rotate: -8deg;
+  }
+
+  .cutting__tag {
+    display: grid;
+    gap: 0.3rem;
+    max-width: 26rem;
+    padding: 0.7rem 0.9rem 0.8rem 1.5rem;
+    color: var(--color-ink);
+    text-decoration: none;
+    background: var(--color-raise);
+    box-shadow: 0 8px 14px -10px rgb(0 0 0 / 0.5);
+    clip-path: polygon(0.9rem 0, 100% 0, 100% 100%, 0.9rem 100%, 0 50%);
+    rotate: 1.5deg;
+  }
+
+  .cutting__title {
+    font-size: var(--text-h3);
+    line-height: 1.15;
+  }
+
+  .cutting__tags {
+    font-size: var(--text-sm);
+    color: var(--color-soft);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .cutting__tag:hover .cutting__title {
+      color: var(--color-accent);
+    }
+  }
+
+  .vasculum__door {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    border-radius: 4px 4px 999px 999px / 4px 4px 3.5rem 3.5rem;
+    background:
+      radial-gradient(
+        ellipse at 50% 0%,
+        rgb(255 255 255 / 0.14),
+        transparent 60%
+      ),
+      linear-gradient(to bottom, transparent 92%, rgb(0 0 0 / 0.3)), var(--tin);
+    box-shadow:
+      inset 0 0 0 2px color-mix(in srgb, var(--brass) 70%, transparent),
+      0 18px 26px -18px rgb(0 0 0 / 0.6);
+    transform-origin: 50% 100%;
+    backface-visibility: hidden;
+  }
+
+  .vasculum[data-open] .vasculum__door {
+    transform: rotateX(-84deg);
+    visibility: hidden;
+  }
+
+  [data-motion="on"] .vasculum__door {
+    transition:
+      transform 640ms var(--ease-out),
+      visibility 0s;
+  }
+
+  [data-motion="on"] .vasculum[data-open] .vasculum__door {
+    transition:
+      transform 640ms var(--ease-out),
+      visibility 0s 640ms;
+  }
+
+  .vasculum__plate {
+    display: grid;
+    justify-items: center;
+    gap: 0.15rem;
+    padding: 0.55rem 1.1rem 0.6rem;
+    border-radius: 3px;
+    background: linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--brass) 75%, white),
+      var(--brass)
+    );
+    box-shadow:
+      0 1px 0 rgb(255 255 255 / 0.3) inset,
+      0 2px 3px rgb(0 0 0 / 0.4);
+    color: #1d1708;
+    font-family: var(--font-mono);
+    font-size: var(--text-label);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .vasculum-wrap {
+    --tin: light-dark(#2f3d2a, #26321f);
+    --brass: light-dark(#b8954a, #a88a45);
+    --travel: 3.5rem;
+  }
+}
+
+@media print {
+  .vasculum__rim,
+  .vasculum__door {
+    display: none !important;
+  }
+
+  .vasculum__contents {
+    visibility: visible !important;
+  }
+
+  .vasculum__inside {
+    min-height: 0;
+    padding: 0;
+    background: none;
+  }
+
+  .vasculum-wrap {
+    break-inside: avoid;
+  }
+
+  .cutting__plant {
+    height: 5.5rem;
+  }
+
+  .cutting__tag {
+    box-shadow: none;
+    border: 0.5pt solid #000;
+    clip-path: none;
+    rotate: none;
+  }
+
+  /* The tray prints whole with its heading, the soil left white. */
+  .tray-section {
+    break-inside: avoid;
+  }
+
+  .seed-tray {
+    box-shadow: none;
+    background: none;
+    border: 0.5pt solid #000;
+  }
+
+  .tray-cell__soil {
+    background: none;
+    box-shadow: none;
+    border: 0.5pt solid #000;
   }
 }

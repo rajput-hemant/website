@@ -142,3 +142,18 @@ describe("the plate under the hand lens", () => {
     expect(perBlade(seedling)).toBeGreaterThanOrEqual(perBlade(specimen));
   });
 });
+
+describe("the plate's blades and the collector's mark", () => {
+  it("names every blade's place in the specimen and the middle of its midrib", () => {
+    const full = drawPlate(specimen);
+    const leaves = full.blades.map((b) => b.leaf).sort((a, b) => a - b);
+    expect(leaves).toEqual(specimen.blades.map((_, i) => i));
+    for (const blade of full.blades) {
+      const [x, y] = (blade.mid ?? "").split(" ").map(Number);
+      expect(Number.isFinite(x)).toBe(true);
+      expect(Number.isFinite(y)).toBe(true);
+    }
+    // Thumbnails stay light: no midrib points.
+    expect(drawPlate(specimen, "thumb").blades.every((b) => !b.mid)).toBe(true);
+  });
+});

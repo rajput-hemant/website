@@ -12,7 +12,13 @@ import {
   seasons,
   type SheetData,
 } from "@/flavors/herbarium/lib/herbarium";
-import { resetLens, setLens } from "@/flavors/herbarium/lib/specimen/lens";
+import {
+  leafMark,
+  onMark,
+  resetLens,
+  setLens,
+  setMarkBlade,
+} from "@/flavors/herbarium/lib/specimen/lens";
 import { plateOfBoard } from "@/flavors/herbarium/lib/specimen/plate";
 import { sow } from "@/flavors/herbarium/lib/specimen/sow";
 import { cn, cssVars } from "@/flavors/herbarium/lib/utils";
@@ -224,9 +230,10 @@ export function DeepSheet({
       const scale = lensNow();
       // The largest leaf not lying under another (the plate draws the far
       // ones first), so the mark is never hidden in a crowd of leaves.
-      const rects = [...content.querySelectorAll(".plate .blade")].map((b) =>
-        b.getBoundingClientRect()
-      );
+      const paths = [
+        ...content.querySelectorAll<SVGPathElement>(".plate .blade"),
+      ];
+      const rects = paths.map((b) => b.getBoundingClientRect());
       const under = (r: DOMRect, i: number) => {
         const cx = r.left + r.width / 2;
         const cy = r.top + r.height / 2;
@@ -235,21 +242,34 @@ export function DeepSheet({
             j > i && cx > o.left && cx < o.right && cy > o.top && cy < o.bottom
         );
       };
-      let best: DOMRect | null = null;
+      let best = -1;
+      const area = (i: number) =>
+        (rects[i]?.width ?? 0) * (rects[i]?.height ?? 0);
       for (const pass of [true, false]) {
         for (const [i, r] of rects.entries()) {
           if (pass && under(r, i)) continue;
-          if (!best || r.width * r.height > best.width * best.height) best = r;
+          if (best < 0 || area(i) > area(best)) best = i;
         }
-        if (best) break;
+        if (best >= 0) break;
       }
-      if (!best || best.width === 0) {
+      const path = paths[best];
+      const r = rects[best];
+      if (!path || !r || r.width === 0) {
         note.hidden = true;
         leaf.current = null;
+        setMarkBlade(-1);
         return;
       }
-      const x = (best.left + best.width / 2 - box.left) / scale;
-      const y = (best.top + best.height / 2 - box.top) / scale;
+      // On the middle of its midrib, where the live plant's leaf is tracked.
+      const [mx, my] = (path.dataset.mid ?? "").split(" ").map(Number);
+      const ctm = path.getScreenCTM();
+      const at =
+        ctm && mx !== undefined && my !== undefined && Number.isFinite(my)
+          ? new DOMPoint(mx, my).matrixTransform(ctm)
+          : { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+      const x = (at.x - box.left) / scale;
+      const y = (at.y - box.top) / scale;
+      setMarkBlade(Number(path.dataset.leaf ?? -1));
       leaf.current = { x, y };
       note.hidden = false;
       note.style.left = `${x}px`;
@@ -258,8 +278,51 @@ export function DeepSheet({
     place();
     const sized = new ResizeObserver(place);
     sized.observe(el);
-    return () => sized.disconnect();
+    // The live plant carries the leaf as it turns and sways: so does the mark.
+    const off = onMark(() => {
+      note.style.setProperty("--mx", `${leafMark.dx}px`);
+      note.style.setProperty("--my", `${leafMark.dy}px`);
+    });
+    return () => {
+      sized.disconnect();
+      off();
+      setMarkBlade(-1);
+    };
   }, [sheet.board]);
+
+  // The first Ctrl or Cmd and wheel (or trackpad pinch) from the whole sheet
+  // aims at the marked leaf as the + button does: as the lens comes in to
+  // x1.5 the leaf is drawn to the middle; past that it zooms round the pointer.
+  const aiming = React.useRef(false);
+  const aim = React.useEffectEvent((event: WheelEvent, el: HTMLElement) => {
+    if (!(event.ctrlKey || event.metaKey)) return;
+    const t = pz.get();
+    const at = leaf.current;
+    if (t.scale <= 1.001) aiming.current = event.deltaY < 0 && at !== null;
+    if (!aiming.current || !at || t.scale >= FIRST_ZOOM) {
+      aiming.current = false;
+      return;
+    }
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    const scale = Math.min(
+      FIRST_ZOOM,
+      Math.max(1, t.scale * Math.exp(-event.deltaY * 0.0025))
+    );
+    const p = (scale - 1) / (FIRST_ZOOM - 1);
+    pz.set({
+      scale,
+      x: at.x + (el.clientWidth / 2 - at.x) * p - at.x * scale,
+      y: at.y + (el.clientHeight / 2 - at.y) * p - at.y * scale,
+    });
+  });
+  React.useEffect(() => {
+    const el = mountRef.current;
+    if (!el) return;
+    const wheel = (event: WheelEvent) => aim(event, el);
+    el.addEventListener("wheel", wheel, { capture: true, passive: false });
+    return () => el.removeEventListener("wheel", wheel, { capture: true });
+  }, []);
 
   // The first zoom on the whole sheet lands on the marked leaf, not on the
   // paper at the middle; after that, the buttons and keys zoom round it.

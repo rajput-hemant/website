@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
-import { projects } from "@/content/fallback";
+import { changelog, projects } from "@/content/fallback";
+import { labExperiments } from "@/content/lab";
 
 import { editionContract } from "./support/edition-contract";
 import { editionFromTestInfo, gotoSettled } from "./support/site";
@@ -102,6 +103,233 @@ test.describe("herbarium: the key, the sheet and the cabinet", () => {
     expect(
       Math.abs((leaf?.y ?? 0) + (leaf?.height ?? 0) / 2 - cy)
     ).toBeLessThan(24);
+  });
+
+  test("the first Ctrl and wheel from the whole sheet aims at the marked leaf", async ({
+    page,
+    hasTouch,
+  }) => {
+    test.skip(hasTouch, "a wheel and a fine pointer");
+    const lipi = projects.find((p) => p.slug === "lipi") ?? projects[0];
+    test.skip(!lipi, "no projects");
+    await gotoSettled(page, `/projects/${lipi?.slug ?? ""}`);
+    const mount = page.getByRole("group", { name: /under the hand lens/ });
+    await mount.scrollIntoViewIfNeeded();
+    const box = await mount.boundingBox();
+    if (!box) throw new Error("the mount has no box");
+    // From the paper's corner, not the leaf: the leaf still comes to the middle.
+    await page.mouse.move(box.x + 30, box.y + 30);
+    await page.keyboard.down("Control");
+    for (let i = 0; i < 3; i++) await page.mouse.wheel(0, -80);
+    await page.keyboard.up("Control");
+    await expect(page.getByText("×1.5")).toBeVisible();
+    const leaf = await page.locator(".leaf-mark").boundingBox();
+    expect(
+      Math.abs((leaf?.x ?? 0) + (leaf?.width ?? 0) / 2 - box.x - box.width / 2)
+    ).toBeLessThan(24);
+    expect(
+      Math.abs(
+        (leaf?.y ?? 0) + (leaf?.height ?? 0) / 2 - box.y - box.height / 2
+      )
+    ).toBeLessThan(24);
+    // Past x1.5 the wheel zooms round the pointer again.
+    await page.keyboard.down("Control");
+    await page.mouse.wheel(0, -200);
+    await page.keyboard.up("Control");
+    await expect(page.getByText("×1.5")).toBeHidden();
+  });
+
+  test("the mark rides its leaf while the live plant turns", async ({
+    page,
+    hasTouch,
+  }) => {
+    test.skip(hasTouch, "the plant turns to a hovering pointer");
+    const lipi = projects.find((p) => p.slug === "lipi") ?? projects[0];
+    test.skip(!lipi, "no projects");
+    await gotoSettled(page, `/projects/${lipi?.slug ?? ""}`);
+    const live = await page
+      .locator("html")
+      .evaluate((el) => "sceneLive" in el.dataset);
+    test.skip(!live, "no live scene here (software GL stepped down)");
+    const mount = page.getByRole("group", { name: /under the hand lens/ });
+    await mount.scrollIntoViewIfNeeded();
+    const box = await mount.boundingBox();
+    if (!box) throw new Error("the mount has no box");
+    const mark = page.locator(".leaf-mark");
+    const shift = () =>
+      mark.evaluate((el) =>
+        Math.hypot(
+          Number.parseFloat(el.style.getPropertyValue("--mx") || "0"),
+          Number.parseFloat(el.style.getPropertyValue("--my") || "0")
+        )
+      );
+    await page.mouse.move(box.x + box.width - 20, box.y + 20, { steps: 6 });
+    await expect.poll(shift, { timeout: 8000 }).toBeGreaterThan(0.5);
+    // Off the sheet the plant turns back to its plate, and so does the mark.
+    await page.mouse.move(2, 2, { steps: 4 });
+    await expect.poll(shift, { timeout: 12000 }).toBeLessThan(0.5);
+  });
+
+  test("the seed tray turns the season back, a cell per ledger entry", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/now");
+    const cells = page.locator(".tray-cell[data-sown]");
+    await expect(cells).toHaveCount(changelog.length);
+    const range = page.getByRole("slider", { name: "Turn the season back" });
+    const said = page.locator(".tray-scrub output");
+    const all = changelog.length;
+    await expect(said).toContainText(`${all} of ${all} sown`);
+    await range.focus();
+    await page.keyboard.press("Home");
+    const firsts = changelog.filter(
+      (e) =>
+        e.date.slice(0, 7) ===
+        [...changelog]
+          .map((c) => c.date)
+          .sort()[0]
+          ?.slice(0, 7)
+    ).length;
+    await expect(said).toContainText(`${firsts} of ${all} sown`);
+    await expect(page.locator('.tray-cell[data-stage="0"]')).toHaveCount(
+      all - firsts
+    );
+    await page.keyboard.press("End");
+    await expect(said).toContainText(`${all} of ${all} sown`);
+    await expect(page.locator('.tray-cell[data-stage="0"]')).toHaveCount(0);
+    // Each cell is the way to its line in the ledger.
+    const first = cells.first().locator("a");
+    const href = await first.getAttribute("href");
+    await first.click();
+    await expect(page).toHaveURL(new RegExp(`${href ?? ""}$`));
+    await expect(page.locator(`tr${href ?? ""}`)).toBeInViewport();
+  });
+
+  test("the seed tray prints as it stands this season, without its scrubber", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/now");
+    await page.getByRole("slider", { name: "Turn the season back" }).focus();
+    await page.keyboard.press("Home");
+    await page.evaluate(() => window.dispatchEvent(new Event("beforeprint")));
+    await page.emulateMedia({ media: "print" });
+    await expect(page.locator(".tray-scrub")).toBeHidden();
+    await expect(page.locator('.tray-cell[data-stage="0"]')).toHaveCount(0);
+    await expect(page.locator(".seed-tray")).toBeVisible();
+  });
+
+  test("the vasculum opens on its bolt and shuts on Escape", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/lab");
+    const bolt = page.getByRole("button", { name: /the vasculum$/ });
+    const tag = page.locator(".cutting__tag").first();
+    await expect(page.locator(".cutting")).toHaveCount(labExperiments.length);
+    await expect(bolt).toHaveAttribute("aria-expanded", "false");
+    await expect(tag).toBeHidden();
+    await expect(page.locator(".vasculum__plate")).toContainText(
+      `${labExperiments.length} cutting`
+    );
+    await bolt.click();
+    await expect(bolt).toHaveAttribute("aria-expanded", "true");
+    await expect(tag).toBeVisible();
+    const first = labExperiments[0];
+    if (first) {
+      await expect(tag).toContainText(first.title);
+      await expect(tag).toContainText(first.tags.join(", "));
+      await expect(tag).toHaveAttribute("href", `/lab/${first.slug}`);
+    }
+    await tag.focus();
+    await page.keyboard.press("Escape");
+    await expect(bolt).toHaveAttribute("aria-expanded", "false");
+    await expect(bolt).toBeFocused();
+    // Paper shows what the tin holds, open or shut.
+    await page.emulateMedia({ media: "print" });
+    await expect(tag).toBeVisible();
+  });
+
+  test("on a phone the vasculum's bolt slides open and a vertical swipe scrolls", async ({
+    page,
+  }, testInfo) => {
+    test.skip(!testInfo.project.name.startsWith("mobile"), "touch layout");
+    await gotoSettled(page, "/lab");
+    const bolt = page.getByRole("button", { name: /the vasculum$/ });
+    await bolt.evaluate((el) => {
+      scrollTo(0, el.getBoundingClientRect().top + scrollY - 300);
+    });
+    const cdp = await page.context().newCDPSession(page);
+    const touch = (
+      type: "touchStart" | "touchMove" | "touchEnd",
+      points: { x: number; y: number }[]
+    ) =>
+      cdp.send("Input.dispatchTouchEvent", {
+        type,
+        touchPoints: points.map((p, id) => ({ ...p, id })),
+      });
+    const centre = async () => {
+      const b = await bolt.boundingBox();
+      if (!b) throw new Error("the bolt has no box");
+      return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+    };
+    // A vertical swipe that starts on the bolt scrolls the page, and opens nothing.
+    const before = await page.evaluate(() => scrollY);
+    let at = await centre();
+    await touch("touchStart", [at]);
+    for (let i = 1; i <= 8; i++) {
+      await touch("touchMove", [{ x: at.x, y: at.y - i * 20 }]);
+      await page.waitForTimeout(30);
+    }
+    await touch("touchEnd", []);
+    await expect
+      .poll(() => page.evaluate(() => scrollY))
+      .toBeGreaterThan(before + 40);
+    await expect(bolt).toHaveAttribute("aria-expanded", "false");
+    // A sideways slide opens it, and the next tap shuts it.
+    at = await centre();
+    await touch("touchStart", [at]);
+    for (let i = 1; i <= 8; i++) {
+      await touch("touchMove", [{ x: at.x + i * 9, y: at.y }]);
+      await page.waitForTimeout(30);
+    }
+    await touch("touchEnd", []);
+    await expect(bolt).toHaveAttribute("aria-expanded", "true");
+    await page.waitForTimeout(400);
+    at = await centre();
+    await touch("touchStart", [at]);
+    await page.waitForTimeout(40);
+    await touch("touchEnd", []);
+    await expect(bolt).toHaveAttribute("aria-expanded", "false");
+  });
+
+  test("the tray and the vasculum leave no frame running at rest", async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      const w = window as Window & { __raf?: number };
+      w.__raf = 0;
+      const raf = window.requestAnimationFrame.bind(window);
+      window.requestAnimationFrame = (cb) =>
+        raf((t) => {
+          w.__raf = (w.__raf ?? 0) + 1;
+          cb(t);
+        });
+    });
+    const count = () =>
+      page.evaluate(() => (window as Window & { __raf?: number }).__raf ?? 0);
+    await gotoSettled(page, "/now");
+    await page.getByRole("slider", { name: "Turn the season back" }).focus();
+    await page.keyboard.press("Home");
+    await page.keyboard.press("End");
+    await page.waitForTimeout(2500);
+    let a = await count();
+    await page.waitForTimeout(2000);
+    expect((await count()) - a).toBe(0);
+    await gotoSettled(page, "/lab");
+    await page.getByRole("button", { name: /the vasculum$/ }).click();
+    await page.waitForTimeout(2500);
+    a = await count();
+    await page.waitForTimeout(2000);
+    expect((await count()) - a).toBe(0);
   });
 
   test("a first drag on the whole sheet brings the lens in, and moves it", async ({
@@ -398,7 +626,7 @@ test.describe("herbarium: print, previews and the header on touch", () => {
   test("an internal link opens no preview card", async ({ page, hasTouch }) => {
     test.skip(hasTouch, "fine pointer only");
     await gotoSettled(page, "/lab");
-    const link = page.locator("main a[href^='/']").first();
+    const link = page.locator("main .glasshouse a[href^='/']").first();
     await link.hover();
     await page.waitForTimeout(900);
     await expect(page.locator("[data-link-preview]")).toHaveCount(0);

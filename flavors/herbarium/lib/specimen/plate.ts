@@ -269,7 +269,17 @@ export function viewOffset(frame: Frame, aspect: number, S = 1000) {
   };
 }
 
-export type PlateFill = { d: string; tone: Tone };
+export type PlateFill = {
+  d: string;
+  tone: Tone;
+  /** The blade's place in the specimen's own list (the plate sorts them by depth). */
+  leaf: number;
+  /** On the full plate, the middle of its midrib (`MARK_AT`), in viewBox units. */
+  mid?: string | undefined;
+};
+
+/** How far along a blade's midrib its mark is written: its middle, where it is widest. */
+export const MARK_AT = 0.45;
 export type PlateStroke = { d: string; width: number };
 export type PlateLines = {
   d: string;
@@ -344,13 +354,15 @@ export function plateParts(
 
   const steps = STEPS[detail];
   const blades = specimen.blades
-    .map((blade) => ({ blade, depth: depthOf(blade.base) }))
+    .map((blade, leaf) => ({ blade, leaf, depth: depthOf(blade.base) }))
     .sort((a, b) => b.depth - a.depth)
-    .map(({ blade }): PlateFill => {
+    .map(({ blade, leaf }): PlateFill => {
       const outline = bladeOutline(blade, steps);
       return {
         d: `M${outline.map(xy).join("L")}Z`,
         tone: blade.tone,
+        leaf,
+        mid: detail === "full" ? xy(bladePoint(blade, MARK_AT, 0)) : undefined,
       };
     });
 
