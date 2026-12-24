@@ -690,6 +690,9 @@ test.describe("Ringdown: the forks and the plate", () => {
     expect(await page.evaluate(() => String(getSelection() ?? "").length)).toBe(
       0
     );
+    // A plain tap on the plate bows it at the notch nearest the tap.
+    await page.mouse.click(box.x + box.width * 0.88, y);
+    await expect(read).toContainText("Bowed at Typography");
     await atRest(page);
   });
 

@@ -1204,6 +1204,9 @@
 
   /* The plates in catalogue order: ruled rows, a small plate at each. */
   .rd-catalogue {
+    /* The head reads its own measure, as the rows do. */
+    container: rd-cat / inline-size;
+    width: 100%;
     margin: var(--spacing-section) auto 0;
     max-width: 104rem;
     padding-inline: var(--spacing-gutter);
@@ -1216,7 +1219,8 @@
     border-bottom: 1px solid var(--color-line-strong);
   }
 
-  @media (min-width: 48rem) {
+  /* The hint sits beside the heading only where both have room. */
+  @container rd-cat (min-width: 60rem) {
     .rd-catalogue-head {
       grid-template-columns: minmax(0, 1fr) auto;
       align-items: end;
@@ -1950,6 +1954,11 @@
 }
 
 @media print {
+  /* The lettered parts never print under 8 pt. */
+  .rd-letter.rd-letter {
+    font-size: max(8pt, 3.1cqw);
+  }
+
   .rd-reader {
     --pen: 1 !important;
     --pen-arc: 1 !important;
@@ -3533,6 +3542,13 @@
     color: var(--color-faint);
   }
 
+  /* On a narrow card the corner label takes its own line over the field. */
+  @media (max-width: 29.999rem) {
+    .rd-letters-compose {
+      padding-top: 3rem;
+    }
+  }
+
   .rd-letters-h2 {
     font-size: var(--text-h2);
     line-height: var(--text-h2--line-height);
@@ -3770,7 +3786,7 @@
 
   .rd-chladni-notch:focus-visible {
     outline: 1.5px solid var(--color-focus);
-    outline-offset: 2px;
+    outline-offset: -2px;
   }
 
   .rd-chladni-notch-mark {
@@ -4699,6 +4715,8 @@
 
   .rd-sym-role {
     display: grid;
+    /* Room for a name on two lines, so every fraction shares a baseline. */
+    grid-template-rows: 2.3em auto;
     align-content: start;
     justify-items: center;
     gap: 0.125rem;
@@ -4723,6 +4741,7 @@
   }
 
   .rd-sym-name {
+    align-self: end;
     font-family: var(--font-display);
     font-style: italic;
     font-size: clamp(0.6875rem, 0.6rem + 0.35vw, 0.875rem);

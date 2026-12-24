@@ -26,13 +26,16 @@ export type PlateNotch = {
 const GRAINS = 2400;
 /** A sideways stroke this long (CSS px) along the plate bows it. */
 const BOW_MIN = 24;
+/** A press that moves less than this (CSS px) is a tap, and bows too. */
+const TAP_MAX = 6;
 
 /**
  * The Chladni plate on the Lab: a square plate strewn with sand, with a
  * notch on its rim for every piece of apparatus the experiments name.
  * Bowed at a notch (its button: click, tap, Enter or Space; or a sideways
  * stroke along the plate, by mouse, pen or finger, bowing at the notch
- * nearest where the stroke began, harder for a longer stroke) the plate
+ * nearest where the stroke began, harder for a longer stroke; or a tap on
+ * the plate itself, at the notch nearest the tap) the plate
  * rings in that notch's mode and the sand hops off the moving parts onto
  * the lines that stand still. The sand is drawn on a canvas for the 1.6 s
  * it moves and then the loop stops: nothing runs at rest. With motion off
@@ -207,7 +210,7 @@ export function ChladniPlate({ notches }: { notches: readonly PlateNotch[] }) {
     [draw, notches]
   );
 
-  // A sideways stroke along the plate bows it at the nearest notch.
+  // A sideways stroke or a tap on the plate bows it at the nearest notch.
   React.useEffect(() => {
     const el = surfaceRef.current;
     if (!el || notches.length === 0) return;
@@ -237,17 +240,19 @@ export function ChladniPlate({ notches }: { notches: readonly PlateNotch[] }) {
       window.removeEventListener("pointerup", up);
       window.removeEventListener("pointercancel", cancel);
     };
-    const finish = () => {
+    const finish = (released: boolean) => {
+      const tapped = released && Math.hypot(dx, dy) < TAP_MAX;
       const bowed = Math.abs(dx) >= BOW_MIN && Math.abs(dx) > Math.abs(dy);
       const from = started;
       stop();
       if (bowed) bow(from, Math.abs(dx) / 220);
+      else if (tapped) bow(from, 0.7);
     };
     const move = (e: PointerEvent) => {
       if (e.pointerId !== id) return;
       // No button down: the release was lost (outside the window).
       if (e.buttons === 0) {
-        finish();
+        finish(false);
         return;
       }
       dx = e.clientX - x0;
@@ -257,7 +262,7 @@ export function ChladniPlate({ notches }: { notches: readonly PlateNotch[] }) {
       if (e.pointerId !== id) return;
       dx = e.clientX - x0;
       dy = e.clientY - y0;
-      finish();
+      finish(true);
     };
     // A cancelled touch is the page scrolling: no bow.
     const cancel = (e: PointerEvent) => {
@@ -329,9 +334,9 @@ export function ChladniPlate({ notches }: { notches: readonly PlateNotch[] }) {
         </span>
         <span className="text-sm text-soft">Used in {current.usedText}.</span>
         <span className="text-sm text-soft" data-print="hide">
-          Bow the plate at a piece of apparatus, or stroke along it sideways:
-          the sand leaves the parts that move and gathers on the lines that
-          stand still.
+          Bow the plate at a piece of apparatus, tap it, or stroke along it
+          sideways: the sand leaves the parts that move and gathers on the lines
+          that stand still.
         </span>
       </figcaption>
     </figure>
