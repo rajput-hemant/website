@@ -123,7 +123,7 @@ Measured with `node node_modules/next/dist/bin/next build && bun run budget` (fa
 | Route                  |   Initial JS (gz) | Ceiling |
 | ---------------------- | ----------------: | ------: |
 | Home                   |          176.1 KB |  180 KB |
-| Text pages             | 164.1 to 169.3 KB |  180 KB |
+| Text pages             | 164.1 to 169.7 KB |  180 KB |
 | `/projects`            |          164.5 KB |  180 KB |
 | `/projects/<slug>`     |          176.0 KB |  180 KB |
 | `/ask`                 |          179.4 KB |  240 KB |
