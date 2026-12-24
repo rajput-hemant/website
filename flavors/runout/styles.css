@@ -1504,6 +1504,165 @@
     border-bottom: 1px solid var(--color-line);
   }
 
+  /*
+   * The record inside (inner-sleeve/inner-sleeve.tsx): a paper inner sleeve
+   * with a round die-cut hole, the repertoire's disc behind it. `--out`,
+   * 0 to 1, slides the disc its own width out and turns it a little; a
+   * short transition carries a tap or a key, none follows a drag.
+   */
+  .inner-sleeve {
+    display: grid;
+    gap: 2rem 4rem;
+    margin-top: clamp(3rem, 2rem + 3vw, 5rem);
+    border-top: 1px solid var(--color-line-strong);
+    padding-top: 1.5rem;
+  }
+
+  @media (width >= 64rem) {
+    .inner-sleeve {
+      grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+      align-items: start;
+    }
+  }
+
+  .inner-sleeve-text {
+    display: grid;
+    gap: 0.75rem;
+  }
+
+  .inner-stage {
+    position: relative;
+    aspect-ratio: 2 / 1;
+  }
+
+  .inner-stage[data-ready] {
+    cursor: grab;
+  }
+
+  .inner-stage[data-dragging] {
+    cursor: grabbing;
+  }
+
+  .inner-record {
+    position: absolute;
+    top: 4%;
+    left: 2%;
+    width: 46%;
+    aspect-ratio: 1;
+    transform: translateX(calc(var(--out) * 104%))
+      rotate(calc(var(--out) * 1turn));
+    transition: transform 650ms var(--ease-out);
+  }
+
+  [data-motion="off"] .inner-record,
+  .inner-stage[data-dragging] .inner-record {
+    transition: none;
+  }
+
+  .inner-disc {
+    display: block;
+    width: 100%;
+    height: 100%;
+    filter: drop-shadow(0 18px 22px rgb(0 0 0 / 0.28));
+  }
+
+  /* A hairline rim in the theme's line colour, so the disc reads on the vinyl ground too. */
+  .inner-vinyl {
+    fill: #151515;
+    stroke: var(--color-line-strong);
+    stroke-width: 3;
+  }
+
+  .inner-groove {
+    fill: none;
+    stroke: rgb(255 255 255 / 0.18);
+    stroke-width: 2;
+  }
+
+  .inner-sheen {
+    fill: rgb(255 255 255 / 0.08);
+  }
+
+  .inner-label {
+    fill: #e7e1d2;
+  }
+
+  .inner-label-mono {
+    fill: #3a3833;
+    font-family: var(--font-mono);
+    font-size: 28px;
+    letter-spacing: 0.04em;
+    text-anchor: middle;
+  }
+
+  .inner-label-name {
+    fill: #121212;
+    font-size: 40px;
+    font-weight: 300;
+    text-anchor: middle;
+  }
+
+  .inner-spindle {
+    fill: var(--color-ground);
+  }
+
+  /* Paper with a hole a little smaller than the label, so only the label shows through. */
+  .inner-paper {
+    position: absolute;
+    inset: 0 50% 0 0;
+    background: #f1efe9;
+    box-shadow:
+      inset 0 0 0 1px rgb(0 0 0 / 0.08),
+      0 18px 30px -22px rgb(0 0 0 / 0.5);
+    mask: radial-gradient(circle closest-side, transparent 28%, #000 28.6%);
+  }
+
+  /* Printed on the paper: the same ink in either theme. */
+  .inner-paper {
+    --mono-ink: #55534d;
+  }
+
+  .inner-paper > span {
+    position: absolute;
+    inset: auto 6% 5% 6%;
+  }
+
+  .inner-readout {
+    display: grid;
+    margin-top: 1rem;
+    border-top: 1px solid var(--color-line-strong);
+    padding-top: 0.625rem;
+  }
+
+  .inner-line {
+    grid-area: 1 / 1;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+    visibility: hidden;
+    font-size: var(--text-sm);
+    line-height: 1.5;
+    color: var(--color-soft);
+  }
+
+  .inner-line[data-shown] {
+    visibility: visible;
+  }
+
+  .inner-range {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 2.75rem;
+  }
+
+  .inner-range input {
+    flex: 1;
+    min-height: 2.75rem;
+    accent-color: var(--color-accent);
+  }
+
   .sleeve-back {
     margin-top: clamp(3rem, 2rem + 3vw, 5rem);
     padding: clamp(1.25rem, 1rem + 1.5vw, 2.5rem);
@@ -2346,6 +2505,267 @@
   .pressings-head {
     display: grid;
     gap: 0.75rem;
+  }
+
+  /* The cutting room: the heading beside the lathe, wide; the lathe under it, narrow. */
+  .cutting-room {
+    display: grid;
+    gap: 2rem 4rem;
+    align-items: end;
+  }
+
+  @media (width >= 64rem) {
+    .cutting-room {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    }
+  }
+
+  /*
+   * The lathe (lathe/lathe.tsx): drawn from above, the take already cut at
+   * rest. Cutting is one `data-cutting` mark: the head rides in from its
+   * rest to the end of the cut while the uncut lacquer shrinks behind it
+   * and the white label turns twice, then the head lifts back to its rest,
+   * all in one run of keyframes. Nothing runs at rest; with motion off
+   * there is no cut to watch, only its result.
+   */
+  .lathe {
+    --lathe-cut: 3.2s;
+    margin: 0;
+  }
+
+  .lathe-art {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1000 / 620;
+  }
+
+  .lathe-plinth {
+    fill: var(--color-raise);
+    stroke: var(--color-line-strong);
+    stroke-width: 1.5;
+  }
+
+  .lathe-rail {
+    stroke: var(--color-line-strong);
+    stroke-width: 3;
+  }
+
+  .lathe-platter {
+    fill: #0f0f0f;
+  }
+
+  .lathe-lacquer {
+    fill: #1b1b1b;
+  }
+
+  .lathe-groove {
+    fill: none;
+    stroke: rgb(255 255 255 / 0.17);
+    stroke-width: 1.3;
+  }
+
+  .lathe-sheen {
+    fill: rgb(255 255 255 / 0.09);
+  }
+
+  .lathe-take:not([data-current]) {
+    display: none;
+  }
+
+  .lathe-blank,
+  .lathe-label {
+    transform-box: view-box;
+    transform-origin: 320px 310px;
+  }
+
+  .lathe-blank {
+    transform: scale(var(--lathe-end));
+  }
+
+  .lathe-paper {
+    fill: #f4f2ec;
+    stroke: rgb(0 0 0 / 0.25);
+  }
+
+  .lathe-stamp {
+    fill: #0e6b58;
+    font-family: var(--font-mono);
+    font-size: 15px;
+    letter-spacing: 0.12em;
+    text-anchor: middle;
+  }
+
+  .lathe-hand {
+    fill: #121212;
+    font-size: 22px;
+    font-weight: 300;
+    text-anchor: middle;
+  }
+
+  .lathe-title {
+    font-size: 18px;
+  }
+
+  .lathe-spindle {
+    fill: #9a978f;
+  }
+
+  .lathe-carriage {
+    transform: translateX(48px);
+  }
+
+  .lathe-body {
+    fill: var(--color-ground);
+    stroke: var(--color-ink);
+    stroke-width: 1.5;
+  }
+
+  .lathe-head {
+    fill: var(--color-light);
+    stroke: var(--color-ink);
+    stroke-width: 1.5;
+  }
+
+  .lathe-stylus {
+    fill: var(--color-ink);
+  }
+
+  .lathe-scope {
+    fill: none;
+    stroke: var(--color-ink);
+    stroke-width: 1.5;
+  }
+
+  .lathe-lamp {
+    fill: var(--color-line-strong);
+    transition: fill var(--duration-ui);
+  }
+
+  .lathe[data-cutting] .lathe-lamp {
+    fill: var(--color-accent);
+  }
+
+  [data-motion="on"] .lathe[data-cutting] .lathe-carriage {
+    animation: lathe-carriage var(--lathe-cut) linear both;
+  }
+
+  [data-motion="on"] .lathe[data-cutting] .lathe-blank {
+    animation: lathe-blank var(--lathe-cut) linear both;
+  }
+
+  [data-motion="on"] .lathe[data-cutting] .lathe-label[data-current] {
+    animation: lathe-spin var(--lathe-cut) linear both;
+  }
+
+  /* In from its rest, across the cut, then lifted back to rest. */
+  @keyframes lathe-carriage {
+    0% {
+      transform: translateX(48px);
+    }
+
+    8% {
+      transform: translateX(0);
+    }
+
+    84% {
+      transform: translateX(var(--lathe-run));
+      animation-timing-function: var(--ease-out);
+    }
+
+    100% {
+      transform: translateX(48px);
+    }
+  }
+
+  @keyframes lathe-blank {
+    0%,
+    8% {
+      transform: scale(1);
+    }
+
+    84%,
+    100% {
+      transform: scale(var(--lathe-end));
+    }
+  }
+
+  /* Two whole turns, so the label ends where it started. */
+  @keyframes lathe-spin {
+    to {
+      transform: rotate(2turn);
+    }
+  }
+
+  .lathe-caption {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.25rem 1.5rem;
+    margin-top: 0.75rem;
+    border-top: 1px solid var(--color-line-strong);
+    padding-top: 0.25rem;
+  }
+
+  .lathe-readout {
+    display: grid;
+    flex: 1 1 18rem;
+    min-height: 2.75rem;
+    align-items: center;
+  }
+
+  .lathe-line {
+    display: contents;
+  }
+
+  .lathe-line > span {
+    grid-area: 1 / 1;
+    visibility: hidden;
+  }
+
+  .lathe:not([data-cutting]) .lathe-line[data-current] > .lathe-line-cut,
+  .lathe[data-cutting] .lathe-line[data-current] > .lathe-line-cutting {
+    visibility: visible;
+  }
+
+  .lathe-line-cutting {
+    color: var(--color-accent);
+  }
+
+  .lathe-takes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+  }
+
+  .lathe:not([data-ready]) .lathe-takes {
+    visibility: hidden;
+  }
+
+  .lathe-cut {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding: 0 0.25rem;
+    color: var(--color-ink);
+    transition: color var(--duration-ui);
+  }
+
+  .lathe-cut:hover {
+    color: var(--color-accent);
+  }
+
+  .lathe-cut-mark {
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    border: 1px solid currentColor;
+  }
+
+  .lathe[data-cutting] .lathe-cut-mark {
+    background: currentColor;
   }
 
   .pressings {

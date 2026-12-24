@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { SleeveArt } from "@/flavors/runout/components/art/stage-art";
 import { GatefoldOpen } from "@/flavors/runout/components/gatefold/gatefold-open";
+import { InnerSleeve } from "@/flavors/runout/components/inner-sleeve/inner-sleeve";
 import { Page } from "@/flavors/runout/components/site/page";
 import { ExternalLink } from "@/flavors/runout/components/ui/external-link";
 import { RichText } from "@/flavors/runout/components/ui/rich-text";
@@ -35,8 +36,9 @@ const years = (start: number | undefined, end: number) =>
  * swings the cover over on its spine, a CSS scroll-driven animation, so
  * nothing runs while the page is still. The inside of the cover is the
  * notes and the training; the right panel the repertoire. It holds open
- * for a while before the page moves on to the back of the sleeve, where
- * to write. Without scroll timelines, with reduced motion, on narrow
+ * for a while before the page moves on to the record inside (the
+ * repertoire as a disc that slides out of its inner sleeve) and the back
+ * of the sleeve, where to write. Without scroll timelines, with reduced motion, on narrow
  * screens and in print it lies open under the title.
  */
 export default async function AboutPage() {
@@ -165,6 +167,12 @@ export default async function AboutPage() {
             </div>
           </div>
         </div>
+
+        <InnerSleeve
+          groups={skills}
+          name={profile.name}
+          catalogue={`${letters} LP 01`}
+        />
 
         <section aria-labelledby="reach-heading" className="sleeve-back">
           <h2 id="reach-heading" className="mono">
