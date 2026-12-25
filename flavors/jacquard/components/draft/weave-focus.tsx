@@ -111,6 +111,13 @@ export function WeaveFocus({ summary }: { summary: DraftSummary }) {
               String(pinned?.type === "pick" && pinned.i === j)
             );
         }
+        // The warp-end slider follows the thread in focus, however it was chosen.
+        const slider = draft.querySelector<HTMLElement>("[data-end-slider]");
+        if (slider && end >= 0 && num(slider.dataset.weaveEnd) !== end) {
+          slider.dataset.weaveEnd = String(end);
+          slider.setAttribute("aria-valuenow", String(end + 1));
+          slider.setAttribute("aria-valuetext", endText(summary, end));
+        }
         const line = draft.querySelector<HTMLElement>("[data-draft-readout]");
         if (line)
           line.textContent = readout(summary, next) ?? line.dataset.rest ?? "";
@@ -163,6 +170,9 @@ export function WeaveFocus({ summary }: { summary: DraftSummary }) {
       if (next) apply(next, event.type === "pointerover");
     };
     const out = (event: PointerEvent | FocusEvent) => {
+      // A finger has no hover: what it chose stays until it chooses again.
+      if (event instanceof PointerEvent && event.pointerType === "touch")
+        return;
       const from =
         event.target instanceof Element ? event.target.closest(SOURCE) : null;
       if (!from) return;
@@ -190,12 +200,12 @@ export function WeaveFocus({ summary }: { summary: DraftSummary }) {
       current = null;
       apply(pinned ?? next, false);
     };
-    const move = (event: PointerEvent) => {
-      const grid =
-        event.target instanceof Element
-          ? event.target.closest<SVGSVGElement>("[data-draft-grid]")
-          : null;
-      if (!grid) return;
+    /** What a point on the draft points at: a warp end in the threading, or a pick. */
+    const pointAt = (
+      grid: SVGSVGElement,
+      clientX: number,
+      clientY: number
+    ): Focus => {
       const r = grid.getBoundingClientRect();
       const cols = num(grid.dataset.cols);
       const rows = Number(grid.dataset.rows);
@@ -203,16 +213,91 @@ export function WeaveFocus({ summary }: { summary: DraftSummary }) {
       const tall = Number(grid.dataset.pick);
       const x = Math.min(
         cols - 1,
-        Math.max(0, Math.floor(((event.clientX - r.left) / r.width) * cols))
+        Math.max(0, Math.floor(((clientX - r.left) / r.width) * cols))
       );
-      const y = ((event.clientY - r.top) / r.height) * rows;
+      const y = ((clientY - r.top) / r.height) * rows;
       const pick = Math.floor((y - top) / tall);
       const shafts = num(grid.dataset.shafts);
-      if (y >= 1 && y < 1 + shafts) apply({ type: "end", i: x }, true);
-      else if (pick >= 0 && pick < summary.picks.length)
-        apply({ type: "pick", i: pick }, true);
+      if (y >= 1 && y < 1 + shafts) return { type: "end", i: x };
+      if (pick >= 0 && pick < summary.picks.length)
+        return { type: "pick", i: pick };
+      return null;
+    };
+    const gridOf = (target: EventTarget | null) =>
+      target instanceof Element
+        ? target.closest<SVGSVGElement>("[data-draft-grid]")
+        : null;
+
+    // A finger on the draft: a tap chooses the thread or pick under it, a
+    // sideways drag runs along the threads, and an upright swipe scrolls
+    // the page and chooses nothing (the grid is pan-y).
+    let press: {
+      id: number;
+      grid: SVGSVGElement;
+      x: number;
+      y: number;
+      mode: "wait" | "scrub" | "scroll";
+    } | null = null;
+    const endPress = () => {
+      press = null;
+    };
+
+    const move = (event: PointerEvent) => {
+      if (event.pointerType === "touch") {
+        if (!press || event.pointerId !== press.id) return;
+        if (event.buttons === 0) {
+          endPress();
+          return;
+        }
+        const dx = event.clientX - press.x;
+        const dy = event.clientY - press.y;
+        if (press.mode === "wait") {
+          if (Math.abs(dy) > 8 && Math.abs(dy) >= Math.abs(dx))
+            press.mode = "scroll";
+          else if (Math.abs(dx) > 8) press.mode = "scrub";
+        }
+        if (press.mode !== "scrub") return;
+        const at = pointAt(press.grid, event.clientX, press.y);
+        if (at?.type === "end") apply(at, true);
+        return;
+      }
+      const grid = gridOf(event.target);
+      if (!grid) return;
+      const at = pointAt(grid, event.clientX, event.clientY);
+      if (at) apply(at, true);
+    };
+    const down = (event: PointerEvent) => {
+      if (event.pointerType !== "touch") {
+        move(event);
+        return;
+      }
+      // A finger set down off the draft and off every pick or thread lets
+      // go of what it chose.
+      const on =
+        event.target instanceof Element &&
+        event.target.closest(`.draft, ${SOURCE}`);
+      if (!on) apply(pinned, false);
+      const grid = gridOf(event.target);
+      press = grid
+        ? {
+            id: event.pointerId,
+            grid,
+            x: event.clientX,
+            y: event.clientY,
+            mode: "wait",
+          }
+        : null;
+    };
+    const up = (event: PointerEvent) => {
+      if (!press || event.pointerId !== press.id) return;
+      if (press.mode === "wait") {
+        const at = pointAt(press.grid, event.clientX, event.clientY);
+        if (at) apply(at, true);
+      }
+      endPress();
     };
     const leave = (event: PointerEvent) => {
+      if (event.pointerType === "touch") return;
       if (
         event.target instanceof Element &&
         event.target.matches("[data-draft-grid]")
@@ -273,7 +358,9 @@ export function WeaveFocus({ summary }: { summary: DraftSummary }) {
     document.addEventListener("focusout", out);
     document.addEventListener("click", click);
     document.addEventListener("pointermove", move);
-    document.addEventListener("pointerdown", move);
+    document.addEventListener("pointerdown", down);
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", endPress);
     document.addEventListener("pointerleave", leave, true);
     return () => {
       document.removeEventListener("keydown", key);
@@ -283,7 +370,9 @@ export function WeaveFocus({ summary }: { summary: DraftSummary }) {
       document.removeEventListener("focusout", out);
       document.removeEventListener("click", click);
       document.removeEventListener("pointermove", move);
-      document.removeEventListener("pointerdown", move);
+      document.removeEventListener("pointerdown", down);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", endPress);
       document.removeEventListener("pointerleave", leave, true);
       const id = sceneId(current);
       if (id) clearHovered(id);

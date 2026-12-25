@@ -209,6 +209,7 @@ export function PanZoomView({
       ) : null}
       <div
         ref={controls}
+        data-print="hide"
         className="absolute right-0 bottom-0 z-1 flex items-center border-t border-l border-line-strong bg-sheet-deep font-mono text-[0.6875rem]"
       >
         <span

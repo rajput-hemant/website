@@ -50,6 +50,6 @@ export function turnPointer(
 
 /** The poster's and the canvas host's classes: the canvas fades in over the poster while live. */
 export const posterClass =
-  "absolute inset-0 size-full transition-opacity duration-(--duration-ui) group-data-live:opacity-0";
+  "absolute inset-0 size-full transition-opacity duration-(--duration-ui) group-data-live:opacity-0 print:opacity-100!";
 export const hostClass =
   "pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-(--duration-ui) group-data-live:opacity-100";

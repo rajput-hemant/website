@@ -18,17 +18,21 @@ export const sheetId = (code: string) => code.toLowerCase();
  * strip of sheet codes. It is CSS only: each tab is a link to its sheet's
  * fragment and `:target` shows that sheet (the first with no fragment), so
  * it works at T0, keeps the URL shareable (`#a-301`), never shifts layout on
- * hydration, and prints every sheet. The Redline toggle overlays the
+ * hydration, and prints every sheet, each on its own bordered page with
+ * a title block at the foot. The Redline toggle overlays the
  * remarks layer (`[data-redline]` notes inside the sheets).
  */
 export function SheetSet({
   sheets,
   label,
+  drawing,
   className,
 }: {
   sheets: SetSheet[];
   /** What the set is, for the sheet index's name. */
   label: string;
+  /** The set's drawing number (e.g. "DWG 001"), for each sheet's title block. */
+  drawing?: string;
   className?: string;
 }) {
   return (
@@ -81,6 +85,33 @@ export function SheetSet({
               </span>
             </h2>
             <div className="mt-6">{sheet.body}</div>
+            {/* On paper each sheet is its own page, bordered, with its
+                title block at the foot on the right; it repeats the
+                facts above, so it is out of the accessibility tree. */}
+            <div aria-hidden className="sheet-title-block">
+              <span className="sheet-title-block-cell">
+                <span>Project</span>
+                <b>{label}</b>
+              </span>
+              <span className="sheet-title-block-cell">
+                <span>Sheet</span>
+                <b>{sheet.title}</b>
+              </span>
+              <span className="sheet-title-block-cell">
+                <span>No.</span>
+                <b>{sheet.code}</b>
+              </span>
+              <span className="sheet-title-block-cell">
+                <span>Drawing</span>
+                <b>{drawing ?? "-"}</b>
+              </span>
+              <span className="sheet-title-block-cell">
+                <span>Of</span>
+                <b>
+                  {i + 1} / {sheets.length}
+                </b>
+              </span>
+            </div>
           </section>
         ))}
       </div>

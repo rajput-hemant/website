@@ -155,6 +155,7 @@ export function StripGear({
             {years.map((year) => (
               <span
                 key={year}
+                data-year={`'${String(year).slice(-2)}`}
                 style={cssVars({
                   "--at": String(faderAt(year, span)),
                 })}

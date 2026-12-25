@@ -55,7 +55,7 @@ Every inner page opens on the same title band (`components/sheet/sheet-head.tsx`
 
 ### Phones
 
-The atlas is cut square at phone widths and each band 4:3, so the map reads at 390 rather than as a strip. The board carries a second, narrow window (`cropTo`): the atlas's is centred on the median site's easting, a band's on the page's focus. The poster and lettering are laid at full width and offset to that crop (`cropStyle`), and the live relief picks whichever window is nearer the slot's shape, so all three agree. On the atlas the reader pans east from there at scale 1, and pinch zoom still works. The home strip fades at both edges, so a name cut by the screen reads as running on.
+The atlas is cut square at phone widths and each band 4:3, so the map reads at 390 rather than as a strip. The board carries a second, narrow window (`cropTo`): the atlas's is centred on the median site's easting, a band's on the page's focus. The poster and lettering are laid at full width and offset to that crop (`cropStyle`), and the live relief picks whichever window is nearer the slot's shape, so all three agree. On the atlas the reader pans east from there at scale 1, and pinch zoom still works. The home strip fades at both edges, so a name cut by the screen reads as running on. It opens on the coast (today), so most sites are a pan west: under it two keys (`components/home/strip-pan.tsx`, lettered with the sheet's first and last years) pan it most of a screen at a time and mark the end they have reached (`aria-disabled`), a finger still drags it, and a site that takes keyboard focus is scrolled clear of the faded edge (`scroll-padding-inline`).
 
 ### Instruments (`components/instruments/`)
 
@@ -142,3 +142,5 @@ The shared standard schema (`lib/prefs/standard.ts`): theme (day sheet, night ch
 ## Print
 
 The resume prints on one A4 or Letter page with no type under 8pt, light in either theme, and shows the site address only when it is a public host. `e2e/contract-print.spec.ts` checks it.
+
+A site report prints on two pages in either theme: the plate, then the relief block as its drawn poster (half the page wide, without "Drag to turn it"), and the traverse. Every glyph's printed twin shows on paper (`posterClass` has `print:opacity-100`), so the Position station prints its symbol, not an empty box where the canvas was.

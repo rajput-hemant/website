@@ -2,6 +2,7 @@ import { facingLight } from "@/flavors/jacquard/lib/scene/light";
 import {
   cellAt,
   poses,
+  scrollWoven,
   type SceneRoute,
   type Weave,
 } from "@/flavors/jacquard/lib/scene/poses";
@@ -17,6 +18,10 @@ import {
 const WEFT = "#cdccc4";
 const WARP = "#2b2e33";
 const LABEL = "#b8393f";
+/** The shuttle and the heddle frames, walnut as in the live loom. */
+const WALNUT = "#8a5e3b";
+/** How far below the fell the heddle frame's top bar rides, in cloth heights. */
+const HEDDLE_DROP = 0.135;
 /** The yarns, spun brighter than the page's dyes, as the live cloth has them. */
 const YARNS = ["#4a66b3", "#b8393f", "#cfa634", "#8a5e3b", "#77519e"];
 
@@ -80,6 +85,35 @@ function onCloth(columns: PosterFrame["columns"], u: number, v: number): Point {
   return lerp(lerp(a.top, b.top, f), lerp(a.hem, b.hem, f), v);
 }
 
+/**
+ * A rod across the projected cloth at height `v`, following the drape column
+ * by column, and running on past the edges by `over` cloth widths left and
+ * right (the shuttle's point, the heddle frame's ends).
+ */
+function acrossCloth(
+  columns: PosterFrame["columns"],
+  v: number,
+  over: readonly [number, number]
+) {
+  const points = columns.map((col): Point => [
+    col.top[0] + (col.hem[0] - col.top[0]) * v,
+    col.top[1] + (col.hem[1] - col.top[1]) * v,
+  ]);
+  const first = points[0];
+  const last = points[points.length - 1];
+  if (!first || !last) return "";
+  const dx = last[0] - first[0];
+  const dy = last[1] - first[1];
+  const line: Point[] = [
+    [first[0] - dx * over[0], first[1] - dy * over[0]],
+    ...points,
+    [last[0] + dx * over[1], last[1] + dy * over[1]],
+  ];
+  return line
+    .map(([x, y], k) => `${k ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`)
+    .join("");
+}
+
 /** The broken end's path: down the empty column from the rod, then a slack curl. */
 function snappedEnd(columns: PosterFrame["columns"], u: number) {
   const [x0, y0] = onCloth(columns, u, 0);
@@ -115,9 +149,14 @@ export function ScenePoster({
   const across = weave.w * pose.repeat[0];
   const broken = pose.broken ? Math.floor(weave.w * 0.55) : -1;
 
+  // A cloth woven by reading opens on the loom: woven to its first tenth,
+  // bare warp below the fell, as the live cloth is at the top of the page.
+  // With motion off the live cloth is whole, so the poster is too.
+  const fell = pose.scrolled ? scrollWoven(0, weave.h * pose.repeat[1]) : 1;
+
   // The live cloth discards the broken column; the poster masks it out.
   const mask = broken >= 0 ? `url(#${id}-broken)` : undefined;
-  const cloth = (
+  const woven = (
     <>
       <rect width="1" height="1" fill={`url(#${id}-weave)`} />
       <rect width="1" height="1" fill={`url(#${id}-pleat)`} />
@@ -130,6 +169,24 @@ export function ScenePoster({
       />
     </>
   );
+  const cloth =
+    fell < 1 ? (
+      <>
+        <g className="motion:hidden">{woven}</g>
+        <g className="hidden motion:inline" clipPath={`url(#${id}-fell)`}>
+          {woven}
+        </g>
+        <rect
+          y={fell}
+          width="1"
+          height={1 - fell}
+          fill={`url(#${id}-warp)`}
+          className="hidden motion:inline"
+        />
+      </>
+    ) : (
+      woven
+    );
 
   const strips = Array.from({ length: POSTER_STRIPS }, (_, i) => {
     const left = frame.columns[i];
@@ -209,6 +266,28 @@ export function ScenePoster({
           <stop offset=".7" stopColor="#fff" stopOpacity=".12" />
           <stop offset="1" stopColor="#000" stopOpacity=".25" />
         </linearGradient>
+        {fell < 1 ? (
+          <>
+            <clipPath id={`${id}-fell`}>
+              <rect x="-0.1" y="-0.1" width="1.2" height={fell + 0.1} />
+            </clipPath>
+            <pattern
+              id={`${id}-warp`}
+              width={1 / across}
+              height="1"
+              patternUnits="userSpaceOnUse"
+            >
+              {/* By night in the live cloth's loose colour (#c9ccd6). */}
+              <rect
+                x={0.22 / across}
+                width={0.56 / across}
+                height="1"
+                fill={WARP}
+                className="dark:fill-[#c9ccd6]"
+              />
+            </pattern>
+          </>
+        ) : null}
         {broken >= 0 ? (
           <mask
             id={`${id}-broken`}
@@ -240,6 +319,24 @@ export function ScenePoster({
           strokeWidth="1.4"
           className="dark:stroke-ink-soft"
         />
+      ) : null}
+      {fell < 1 ? (
+        <g
+          className={`hidden motion:inline ${NIGHT_CLASS}`}
+          fill="none"
+          stroke={WALNUT}
+          strokeLinecap="round"
+        >
+          {/* The shuttle on the fell, and the heddle frame's bar below it. */}
+          <path
+            d={acrossCloth(frame.columns, fell, [0.12, 0.03])}
+            strokeWidth="3.2"
+          />
+          <path
+            d={acrossCloth(frame.columns, fell + HEDDLE_DROP, [0.05, 0.03])}
+            strokeWidth="2.4"
+          />
+        </g>
       ) : null}
       <line
         x1={frame.rod.from[0]}

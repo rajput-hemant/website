@@ -94,3 +94,10 @@ Archivo and Azeret Mono are preloaded, but Newsreader is not, and a preloaded fa
 ## Print
 
 The resume prints on one A4 or Letter page with no type under 8pt, light in either theme, and shows the site address only when it is a public host. `e2e/contract-print.spec.ts` checks it.
+
+A project prints as a whiteprint set: every sheet on its own page inside a ruled double border, with a title block at its foot on the right (project, sheet, number, drawing, sheet n of N; `aria-hidden`, since it repeats the page). A-101 lays View A beside the general notes, so the summary and its title block keep to the first page under the sheet head; the viewport's chrome (the VP tag, the zoom readout and keys, the scale rule) and the redline leaders are left off, the remarks print in the notes column, and A-301 prints its schedule without the live axonometric. Every project prints on two pages, light from either theme (`e2e/drawing-set.spec.ts` checks the sheets, borders and title blocks).
+
+## Layout shift and idle frames
+
+- The body is a flow root (`display: flow-root`), so the shell's frame margin stays inside it. Without it the first paint (an empty, streamed body) put the body at the top and the arriving shell's margin then collapsed through it, moving the body 12px: CLS 0.008 on /work and /ask under load.
+- The scene chunk sets GSAP's `autoSleep` to 8 frames. GSAP checks whether its ticker can sleep only every `autoSleep` frames (120 by default), so after the clock left the ticker the page still ran up to two seconds of empty frames; now it stops about eight frames after the desk settles. The chunk loads only on Drawing Set pages.

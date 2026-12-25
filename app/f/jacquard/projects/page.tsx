@@ -48,6 +48,7 @@ export default async function ProjectsPage() {
         title={page.title}
         lede="Every project is a pick across the same warp. Read across a row for what it was built with, or down a column for everything built with one thing."
         ends
+        compact
         holes={draft.ends.map((end) => ({ on: true, kind: end.kind }))}
         facts={[
           count(projects.length, "project"),
@@ -55,7 +56,7 @@ export default async function ProjectsPage() {
           draft.years ? `${draft.years.from} to ${draft.years.to}` : "Undated",
         ]}
       />
-      <div className="mx-auto mt-12 grid w-full max-w-[90rem] gap-x-8 gap-y-8 px-gutter xl:grid-cols-[minmax(15rem,18rem)_minmax(0,1fr)]">
+      <div className="mx-auto mt-12 grid w-full max-w-[90rem] gap-x-8 gap-y-8 px-gutter lg:mt-8 xl:grid-cols-[minmax(15rem,18rem)_minmax(0,1fr)]">
         <aside
           aria-label="The cloth on the loom"
           className="xl:sticky xl:top-6 xl:self-start"

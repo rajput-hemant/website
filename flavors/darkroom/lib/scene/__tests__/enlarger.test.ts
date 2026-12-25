@@ -2,9 +2,12 @@ import {
   enlargement,
   enlargerHeight,
   enlargerText,
+  exposureFactor,
   heightAt,
   MAX_ENLARGE,
+  secondsText,
   setEnlargerHeight,
+  stepSeconds,
   subscribeEnlarger,
 } from "@/flavors/darkroom/lib/scene/enlarger";
 import { describe, expect, it, vi } from "vitest";
@@ -54,7 +57,22 @@ describe("the enlarger column under a pointer", () => {
   it("says the height and the enlargement", () => {
     expect(enlargerText(0)).toBe("Head 0% up, print 1.0 times");
     expect(enlargerText(100)).toBe(
-      `Head 100% up, print ${MAX_ENLARGE.toFixed(1)} times`
+      `Head 100% up, print ${MAX_ENLARGE.toFixed(1)} times, exposures ${(MAX_ENLARGE ** 2).toFixed(1)} times as long`
     );
+  });
+
+  it("lengthens every step of the strip by the square of the enlargement", () => {
+    expect(exposureFactor(0)).toBe(1);
+    expect(exposureFactor(1)).toBeCloseTo(MAX_ENLARGE ** 2);
+    expect([0, 1, 2, 3, 4].map((i) => stepSeconds(i, 0))).toEqual([
+      2, 4, 8, 16, 32,
+    ]);
+    expect(stepSeconds(0, 1)).toBeCloseTo(2 * MAX_ENLARGE ** 2);
+  });
+
+  it("prints a step's time in tenths under ten seconds", () => {
+    expect(secondsText(2)).toBe("2 s");
+    expect(secondsText(2.94)).toBe("2.9 s");
+    expect(secondsText(38.72)).toBe("39 s");
   });
 });

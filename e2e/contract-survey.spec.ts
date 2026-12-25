@@ -176,3 +176,43 @@ test.describe("survey: the cutting line under a finger and a mouse", () => {
       .not.toBe(left);
   });
 });
+
+test.describe("survey phone sheet", () => {
+  test.beforeEach(({ isMobile }, testInfo) => {
+    test.skip(
+      !isMobile || editionFromTestInfo(testInfo) !== "survey",
+      "runs on the survey phone project"
+    );
+  });
+
+  test("the folded home sheet pans by its keys and brings a focused site into view", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/");
+    const strip = page.locator("[data-sheet-strip]");
+    const west = page.getByRole("button", { name: /Pan the sheet west/ });
+    const east = page.getByRole("button", { name: /Pan the sheet east/ });
+    // Opens on the coast: east is done, west pans.
+    await expect(east).toHaveAttribute("aria-disabled", "true");
+    const start = await strip.evaluate((el) => el.scrollLeft);
+    await west.click();
+    await expect
+      .poll(() => strip.evaluate((el) => el.scrollLeft))
+      .toBeLessThan(start - 40);
+    await expect(east).not.toHaveAttribute("aria-disabled", "true");
+
+    // A site out of view comes into the screen when it takes focus.
+    await east.click();
+    await expect(east).toHaveAttribute("aria-disabled", "true");
+    const site = strip.locator('a[href^="/projects/"]').first();
+    const width = page.viewportSize()?.width ?? 0;
+    expect((await site.boundingBox())?.x ?? 0).toBeLessThan(0);
+    await site.focus();
+    await expect
+      .poll(async () => {
+        const box = await site.boundingBox();
+        return box ? box.x >= 0 && box.x + box.width <= width : false;
+      })
+      .toBe(true);
+  });
+});

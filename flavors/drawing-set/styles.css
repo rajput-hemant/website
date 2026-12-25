@@ -196,6 +196,10 @@
   }
 
   body {
+    /* Its own formatting context: the shell's frame margin stays inside the
+       body instead of collapsing through it, so the body does not drop
+       12px when the streamed shell arrives after the first paint. */
+    display: flow-root;
     min-height: 100svh;
     background: var(--color-ground);
     color: var(--color-ink);
@@ -1146,24 +1150,119 @@
     transform: translate3d(0, 0.4rem, 0) rotate(-2deg);
   }
 }
+.sheet-title-block {
+  display: none;
+}
+/*
+ * On paper the set is a whiteprint set: every sheet on its own page inside a
+ * ruled border, its views as figures (no viewport chrome, no live layers),
+ * and a title block at the foot on the right, as a drawing sheet carries.
+ */
 @media print {
   .sheet-panel {
     display: block !important;
     break-before: page;
+    padding: 5mm 5mm 4mm;
+    border: 0.6mm solid black;
+    outline: 0.2mm solid black;
+    outline-offset: 1.2mm;
+    animation: none !important;
   }
   .sheet-panel[data-first] {
     break-before: auto;
+    margin-top: 4mm;
   }
   .sheet-set nav,
-  .sheet-set button {
+  .sheet-set button,
+  .sheet-set [data-scale-rule],
+  .sheet-set .redline-layer,
+  .sheet-set figure > div > span[aria-hidden] {
     display: none !important;
   }
-  .redline-note {
+  .sheet-set figure > div {
+    background: none !important;
+  }
+  /* Tighter gaps on paper, so the summary and its title block keep to the
+     first page under the sheet head. */
+  .sheet-set {
+    margin-top: 3mm !important;
+  }
+  .sheet-panel > h2 + div {
+    margin-top: 3mm;
+  }
+  .sheet-panel .gap-y-10 {
+    row-gap: 4mm;
+  }
+  .sheet-panel .gap-6 {
+    gap: 3mm;
+  }
+  /* A-101 as a drawing sheet: View A on the left, the general notes in a
+     column on the right, so the summary and its title block keep to the
+     first page however long the notes run. */
+  .sheet-panel[data-first] .lg\:grid-cols-12 {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: 6mm;
+  }
+  .sheet-panel[data-first] .lg\:col-span-8 {
+    grid-column: span 7 / span 7;
+  }
+  .sheet-panel[data-first] .lg\:col-span-4 {
+    grid-column: span 5 / span 5;
+  }
+  .sheet-set [data-redline-target] {
+    outline: none !important;
+  }
+  /* Remarks print in the notes column, in the reading order. */
+  .sheet-set .redline-note,
+  .sheet-set:not([data-redline-on]) .redline-note {
     position: static !important;
     width: auto !important;
     height: auto !important;
+    overflow: visible !important;
     clip-path: none !important;
     white-space: normal !important;
+    transform: none;
+    animation: none !important;
+  }
+  .sheet-set table :is(td, th) {
+    padding-block: 1.6mm !important;
+  }
+  .issue-stamp > span:first-child {
+    font-size: 8pt !important;
+  }
+  .sheet-title-block {
+    display: grid;
+    grid-template-columns: repeat(4, auto);
+    width: 105mm;
+    margin: 4mm 0 0 auto;
+    border: 0.4mm solid black;
+    break-inside: avoid;
+    font-family: var(--font-mono);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .sheet-title-block-cell {
+    display: grid;
+    gap: 0.6mm;
+    padding: 1.2mm 2mm;
+    border-right: 0.2mm solid black;
+    border-top: 0.2mm solid black;
+    font-size: 8pt;
+  }
+  .sheet-title-block-cell:first-child {
+    grid-column: 1 / -1;
+    border-top: 0;
+  }
+  .sheet-title-block-cell:last-child {
+    border-right: 0;
+  }
+  .sheet-title-block-cell > span {
+    color: #444;
+  }
+  .sheet-title-block-cell > b {
+    font-weight: 600;
+    font-size: 9pt;
+    color: black;
   }
 }
 

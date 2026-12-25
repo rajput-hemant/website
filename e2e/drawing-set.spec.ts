@@ -209,6 +209,46 @@ test.describe("plan chest and sheet set", () => {
     for (const id of ["#a-101", "#a-301"])
       await expect(page.locator(id)).toBeVisible();
   });
+
+  test("the body holds the frame margin, so the streamed shell never drops it", async ({
+    page,
+  }) => {
+    // The shell's 12px frame margin used to collapse through an empty body
+    // after the first paint and move it (CLS about 0.008 on /work and /ask).
+    await gotoSettled(page, "/work");
+    await expect(page.locator("body")).toHaveCSS("display", "flow-root");
+    const top = await page.evaluate(
+      () => document.body.getBoundingClientRect().top + window.scrollY
+    );
+    expect(top).toBe(0);
+  });
+
+  test("print sets each sheet as a whiteprint page with its title block", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "print layout does not depend on the device");
+    await gotoSettled(page, "/projects/infinitunes");
+    await page.emulateMedia({ media: "print" });
+    const panels = page.locator(".sheet-panel");
+    const count = await panels.count();
+    expect(count).toBeGreaterThan(1);
+    for (let i = 0; i < count; i++) {
+      const sheet = panels.nth(i);
+      // Bordered, every sheet after the first on a new page.
+      await expect(sheet).toHaveCSS("border-top-style", "solid");
+      await expect(sheet).toHaveCSS("break-before", i === 0 ? "auto" : "page");
+      await expect(sheet.locator(".sheet-title-block")).toBeVisible();
+    }
+    // No live chrome on paper: no zoom controls, no grey live viewport, and
+    // the remarks sit in the notes instead of over them.
+    await expect(page.locator("#a-101").getByText("1.0×")).toBeHidden();
+    await expect(page.locator("#a-301 figure")).toBeHidden();
+    await expect(page.locator("#a-101 .redline-note")).toHaveCSS(
+      "position",
+      "static"
+    );
+  });
 });
 
 test.describe("command menu focus", () => {

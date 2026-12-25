@@ -6,6 +6,7 @@ import {
   gotoSettled,
   waitForNetworkIdleBounded,
 } from "./support/site";
+import { touchSwipe } from "./support/touch";
 
 // The Darkroom's light table is the shared ProjectList itself: every frame
 // on the contact sheet is a link in the tab order.
@@ -90,6 +91,66 @@ test.describe("darkroom showcase", () => {
     expect(pick && sheet && pick.y + pick.height <= sheet.y).toBe(true);
   });
 
+  test("with the loupe up the sheet still scrolls, and only the glass drags", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, "the touch path");
+    await gotoSettled(page, "/projects");
+    await page.getByRole("button", { name: /Pick up the loupe/ }).click();
+    const sheet = page.locator(".loupe-wrap");
+    const rim = page.locator(".loupe-rim");
+    await expect(sheet).toHaveAttribute("data-loupe", "on");
+
+    // The glass is set down on the sheet, never over the filter above it.
+    const inside = async () => {
+      const s = await sheet.boundingBox();
+      const r = await rim.boundingBox();
+      return Boolean(
+        s &&
+        r &&
+        r.x >= s.x - 1 &&
+        r.y >= s.y - 1 &&
+        r.x + r.width <= s.x + s.width + 1 &&
+        r.y + r.height <= s.y + s.height + 1
+      );
+    };
+    await expect.poll(inside).toBe(true);
+
+    // An upright swipe on the sheet, away from the glass, scrolls the page.
+    const s = (await sheet.boundingBox()) ?? {
+      x: 0,
+      y: 0,
+      width: 0,
+      height: 0,
+    };
+    const vh = page.viewportSize()?.height ?? 800;
+    const startY = Math.min(s.y + s.height - 20, vh - 140);
+    const glass = await rim.boundingBox();
+    const startX = glass && glass.x > s.x + 60 ? s.x + 24 : s.x + s.width - 24;
+    const before = await page.evaluate(() => window.scrollY);
+    await touchSwipe(
+      page,
+      { x: startX, y: startY },
+      { x: startX, y: startY - 200 }
+    );
+    expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(
+      before + 40
+    );
+
+    // A drag that starts on the glass slides it and leaves the page put.
+    await rim.evaluate((el) => el.scrollIntoView({ block: "center" }));
+    await page.waitForTimeout(300);
+    const r0 = (await rim.boundingBox()) ?? { x: 0, y: 0, width: 0, height: 0 };
+    const y0 = await page.evaluate(() => window.scrollY);
+    const c = { x: r0.x + r0.width / 2, y: r0.y + r0.height / 2 };
+    await touchSwipe(page, c, { x: c.x, y: c.y + 90 });
+    expect(await page.evaluate(() => window.scrollY)).toBe(y0);
+    const r1 = (await rim.boundingBox()) ?? r0;
+    expect(r1.y - r0.y).toBeGreaterThan(40);
+    await expect.poll(inside).toBe(true);
+  });
+
   test("the notes show a frame before one is under the glass", async ({
     page,
   }) => {
@@ -138,6 +199,41 @@ test.describe("darkroom showcase", () => {
     await page.keyboard.press("End");
     await expect(head).toHaveAttribute("aria-valuetext", /print 2\.2 times/);
     await expect(page.locator("output")).toContainText("2.2");
+  });
+
+  test("raising the enlarger re-times every step of the test strip", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/projects/calculator");
+    const strip = page.getByRole("navigation", { name: "Exposures" });
+    const first = strip.locator(".step-time").first();
+    await expect(first).toHaveText("2 s");
+    const head = page.getByRole("slider", { name: "Enlarger" });
+    await head.focus();
+    await page.keyboard.press("End");
+    // 2 s at 2.2 times the size: 2 x 2.2 squared.
+    await expect(first).toHaveText("9.7 s");
+    await expect(head).toHaveAttribute(
+      "aria-valuetext",
+      /exposures 4\.8 times as long/
+    );
+  });
+
+  test("the poster is the tray the scene draws, turned the same way", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/");
+    // The print is laid on the tray through the scene's camera at the
+    // page's yaw, so it is turned and foreshortened, not drawn flat.
+    const print = page.locator('[data-scene-poster] g[transform^="matrix"]');
+    const m = ((await print.first().getAttribute("transform")) ?? "")
+      .replace(/[^\d. -]/g, "")
+      .trim()
+      .split(/\s+/)
+      .map(Number);
+    expect(m).toHaveLength(6);
+    // A turn shows in the matrix's skew terms.
+    expect(Math.abs(m[1] ?? 0)).toBeGreaterThan(0.005);
   });
 
   test("the test strip marks the exposure being read", async ({ page }) => {

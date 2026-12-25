@@ -8,7 +8,8 @@ import { Frame } from "./frame";
  * The contact sheet: every frame of the roll printed in strips on one sheet
  * of paper, three to a strip on a phone and up to six on a wide screen. The
  * strips are cut as evenly as the count allows, and the last one is closed
- * with unexposed film, so the sheet stays a rectangle.
+ * with unexposed film, so the sheet stays a rectangle; the very end of the
+ * film is the leader, cut to a tongue and marked as the end of the roll.
  */
 export function ContactSheet({
   frames,
@@ -44,6 +45,8 @@ export function ContactSheet({
             key={`blank-${i}`}
             aria-hidden
             data-blank
+            data-tail-phone={i === layout.blank.phone - 1 || undefined}
+            data-tail-wide={i === layout.blank.wide - 1 || undefined}
             className={cn(
               "frame",
               i >= layout.blank.phone && "max-md:hidden",
@@ -51,7 +54,9 @@ export function ContactSheet({
             )}
           >
             <div className="frame-band top" />
-            <span className="block aspect-[3/2] bg-unexposed" />
+            <span className="tail-film block aspect-[3/2] bg-unexposed">
+              <span className="tail-mark">End of roll {ROLL}</span>
+            </span>
             <div className="frame-band bot" />
           </li>
         ))}

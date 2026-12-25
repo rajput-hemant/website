@@ -258,7 +258,8 @@ export function SitePlate({
         </figcaption>
       </figure>
 
-      <figure className="m-0 print:hidden">
+      {/* On paper the block prints as its drawn poster, half the page wide. */}
+      <figure className="m-0 break-inside-avoid print:w-1/2">
         <div className="border-[1.5px] border-rule-strong bg-sheet px-4 pt-3 pb-2">
           <RidgeGlyph spec={block} poster={poster} className="w-full" />
         </div>
@@ -268,8 +269,9 @@ export function SitePlate({
           </span>
           <span className="font-serif text-sm text-ink-soft italic">
             {east
-              ? `The ground ${site.name} stands on, cut out east to the coast: ${east} role${east === 1 ? "" : "s"} as hills, each as high as its months. Drag to turn it.`
-              : `The ground ${site.name} stands on, cut out east to the coast: level own-work lowland. Drag to turn it.`}
+              ? `The ground ${site.name} stands on, cut out east to the coast: ${east} role${east === 1 ? "" : "s"} as hills, each as high as its months.`
+              : `The ground ${site.name} stands on, cut out east to the coast: level own-work lowland.`}
+            <span className="print:hidden"> Drag to turn it.</span>
           </span>
         </figcaption>
       </figure>

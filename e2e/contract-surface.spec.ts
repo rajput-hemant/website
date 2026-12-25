@@ -159,6 +159,47 @@ test.describe("surface: the console", () => {
     await expect(page.locator(".patch-output[data-lit]")).toHaveCount(0);
   });
 
+  test("on a wide screen a cable runs from the patched jack to every lit output", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "the outputs stand beside the jacks from xl");
+    await gotoSettled(page, "/about");
+    const jack = page.getByRole("button", { name: "React", exact: true });
+    await jack.click();
+    const lit = await page.locator(".patch-output[data-lit]").count();
+    expect(lit).toBeGreaterThan(0);
+    const wires = page.locator("[data-output-wires] path");
+    await expect(wires).toHaveCount(lit);
+    await jack.click();
+    await expect(wires).toHaveCount(0);
+  });
+
+  test("the faders' scale is lettered in years, and the key says what it reads", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/projects");
+    const years = projects.flatMap((p) => (p.year != null ? [p.year] : []));
+    const first = Math.min(...years);
+    await expect(
+      page.locator(
+        `.strip-scale > span[data-year="'${String(first).slice(-2)}"]`
+      )
+    ).toHaveCount(projects.length);
+    await expect(page.getByRole("list", { name: "Console key" })).toContainText(
+      `Fader: year built, ${first} at the foot`
+    );
+  });
+
+  test("on a touch screen the knob's grip is ringed", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, "coarse pointers only");
+    await gotoSettled(page, "/");
+    await expect(page.locator(".knob-grip").first()).toBeVisible();
+  });
+
   test("the select bank along the bottom links every channel", async ({
     page,
   }) => {
