@@ -765,6 +765,12 @@
       break-after: avoid;
     }
 
+    /* A numbered head stays whole and goes over with its first row. */
+    .flora-head {
+      break-inside: avoid;
+      break-after: avoid;
+    }
+
     .bed__plot {
       display: grid;
       width: calc((100% - 2.5rem) / 3);
@@ -3291,6 +3297,13 @@
   @media (width >= 56rem) {
     .cards {
       grid-template-columns: minmax(0, 18rem) minmax(0, 28rem) minmax(0, 1fr);
+    }
+  }
+
+  /* On a phone a long title takes two lines: room for them on every card. */
+  @media (width < 48rem) {
+    .cards__link {
+      min-height: 3rem;
     }
   }
 

@@ -966,6 +966,43 @@ test.describe("herbarium: the xylarium disc and the card index", () => {
     await expect
       .poll(async () => Number(await drawer.getAttribute("aria-valuenow")))
       .toBeGreaterThan(experience.length + 1);
+    // However quick, a flick carries on three cards at most past the drag.
+    await drawer.focus();
+    await page.keyboard.press("Home");
+    const from = await centre(drawer);
+    if (hasTouch) {
+      const touch = await touchOf(page);
+      await touch("touchStart", [from]);
+      for (let i = 1; i <= 4; i++) {
+        await touch("touchMove", [{ x: from.x - i * 30, y: from.y }]);
+      }
+      await touch("touchEnd", []);
+    } else {
+      await page.mouse.move(from.x, from.y);
+      await page.mouse.down();
+      await page.mouse.move(from.x - 120, from.y, { steps: 4 });
+      await page.mouse.up();
+    }
+    await expect
+      .poll(async () => Number(await drawer.getAttribute("aria-valuenow")))
+      .toBeGreaterThan(1);
+    expect(
+      Number(await drawer.getAttribute("aria-valuenow"))
+    ).toBeLessThanOrEqual(8);
+    // The drawer's section is one height on every card, so nothing below
+    // it moves.
+    await drawer.focus();
+    await page.keyboard.press("Home");
+    const heights = new Set<number>();
+    for (let i = 0; i < total; i++) {
+      heights.add(
+        await page
+          .locator(".cards")
+          .evaluate((el) => Math.round(el.getBoundingClientRect().height))
+      );
+      await page.keyboard.press("ArrowRight");
+    }
+    expect(heights.size).toBe(1);
   });
 
   test("the disc and the drawer leave no frame running at rest", async ({

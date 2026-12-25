@@ -61,10 +61,11 @@ export function CardDrawer({ cards }: { cards: readonly IndexCard[] }) {
         from.current = Number.isInteger(n) ? go(n) : from.current;
         return;
       }
-      // A flick carries on a little way, as the disc's does, then settles.
-      from.current = go(
-        from.current - Math.round((dx + vx * THROW_S) / FLICK_PX)
-      );
+      // A flick carries on a little way, as the disc's does, then settles:
+      // three cards at most, however quick.
+      const limit = 3 * FLICK_PX;
+      const thrown = Math.max(-limit, Math.min(limit, vx * THROW_S));
+      from.current = go(from.current - Math.round((dx + thrown) / FLICK_PX));
     },
   });
 
@@ -158,7 +159,7 @@ export function CardDrawer({ cards }: { cards: readonly IndexCard[] }) {
         <p className="label figures">
           Card {front + 1} of {count} &middot; {section}
         </p>
-        <p className="mt-1">
+        <p className="cards__link mt-1">
           <a
             href={`#${card.anchor}`}
             className="inline-flex min-h-11 items-center text-sm underline decoration-accent underline-offset-[0.2em]"
