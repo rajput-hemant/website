@@ -11,7 +11,9 @@ async function openRack(page: Page) {
   const open = page.getByRole("button", { name: "Take a comb down" });
   if (await open.isVisible()) {
     await open.click();
-    await expect(open).toHaveAttribute("aria-expanded", "true");
+    await expect(
+      page.getByRole("button", { name: "Hang the combs back up" })
+    ).toHaveAttribute("aria-expanded", "true");
   }
 }
 
