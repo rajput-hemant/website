@@ -31,10 +31,31 @@ let stop = () => {};
 let detach = () => {};
 let host: HTMLElement;
 let elsewhere: HTMLElement;
+/**
+ * What `performance.now()` reads: moved only by `frames`, so a stall on a
+ * loaded machine cannot outlast the clock's pointer grace mid-test.
+ */
+let now = 0;
 
-/** Runs `n` ticker frames by hand. */
+/** GSAP's default ticker frame rate, put back after each test. */
+const GSAP_FPS = 240;
+/**
+ * Adding a tick to a sleeping GSAP ticker dispatches a frame at once when
+ * more than one frame's time has passed on the wall clock since the last
+ * frame (1/240 s at the default rate). On a loaded machine that happens
+ * between two lines of a test, and the wake draws a frame the test did not
+ * run. At this rate a frame is a thousand seconds long, so the ticker
+ * draws only the frames `frames` runs.
+ */
+const HAND_TICKED_FPS = 0.001;
+const FRAME_MS = 1000 / 60;
+
+/** Runs `n` ticker frames by hand, a 60 Hz frame apart. */
 function frames(n: number) {
-  for (let i = 0; i < n; i++) gsap.ticker.tick();
+  for (let i = 0; i < n; i++) {
+    now += FRAME_MS;
+    gsap.ticker.tick();
+  }
 }
 
 /** Runs the frame callbacks the clock queued to wake itself. */
@@ -66,6 +87,9 @@ function move(target: HTMLElement) {
 }
 
 beforeEach(() => {
+  now = 1000;
+  vi.spyOn(performance, "now").mockImplementation(() => now);
+  gsap.ticker.fps(HAND_TICKED_FPS);
   render.mockClear();
   on.clear();
   input.movedAt = -1e9;
@@ -117,6 +141,7 @@ afterEach(() => {
   queued.length = 0;
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
+  gsap.ticker.fps(GSAP_FPS);
 });
 
 describe("pointer moves and the sleeping scene clock", () => {
