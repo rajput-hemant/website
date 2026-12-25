@@ -99,7 +99,7 @@ No route uses the edition's `PageHeader` or `SectionHead` any more; each page is
 
 ## Shared code this edition uses
 
-`lib/scene` (session, clock, store, `SceneMonitor`, `useSceneMount`, colours), the showcase layer (`ProjectList`, `useDragValue`, `useSectionProgress`, `SharedTransition`, `loadProjectShowcase`, `useIdleReady`), `getSiteIdentity`, the CMS loaders, the shared lab experiment, `cmdk` for the command menu. Shared code changed by this edition: none outside its own folders (`lib/scene`, `components/semantic` and `components/ui` untouched); before that, only Ebru's own test in `e2e/editions.spec.ts` (it starts on home's shelf now that the index is a fan). The edition's contract and its own e2e tests are in `e2e/contract-ebru.spec.ts`.
+`lib/scene` (session, clock, store, `SceneMonitor`, `useSceneMount`, colours), the showcase layer (`ProjectList`, `useDragValue`, `useRangeScrub`, `useSectionProgress`, `SharedTransition`, `loadProjectShowcase`, `useIdleReady`), `getSiteIdentity`, the CMS loaders, the shared lab experiment, `cmdk` for the command menu. Shared code changed by this edition: none outside its own folders (`lib/scene`, `components/semantic` and `components/ui` untouched); before that, only Ebru's own test in `e2e/editions.spec.ts` (it starts on home's shelf now that the index is a fan). The edition's contract and its own e2e tests are in `e2e/contract-ebru.spec.ts`.
 
 ## Budgets
 
@@ -107,17 +107,17 @@ First-load JS from `bun run budget` (production build, this branch):
 
 | Route                         | Measured | Ceiling |
 | ----------------------------- | -------- | ------- |
-| `/f/ebru`                     | 165.0 KB | 180 KB  |
-| `/f/ebru/projects`            | 160.5 KB | 180 KB  |
-| `/f/ebru/projects/[slug]`     | 170.8 KB | 180 KB  |
-| `/f/ebru/about`               | 160.1 KB | 180 KB  |
-| `/f/ebru/work`                | 160.0 KB | 180 KB  |
+| `/f/ebru`                     | 167.6 KB | 180 KB  |
+| `/f/ebru/projects`            | 161.1 KB | 180 KB  |
+| `/f/ebru/projects/[slug]`     | 173.7 KB | 180 KB  |
+| `/f/ebru/about`               | 160.8 KB | 180 KB  |
+| `/f/ebru/work`                | 160.7 KB | 180 KB  |
 | `/f/ebru/now`                 | 159.4 KB | 180 KB  |
-| `/f/ebru/lab`                 | 158.9 KB | 180 KB  |
+| `/f/ebru/lab`                 | 162.3 KB | 180 KB  |
 | `/f/ebru/owner`               | 163.2 KB | 180 KB  |
-| `/f/ebru/ask`                 | 174.9 KB | 240 KB  |
+| `/f/ebru/ask`                 | 175.5 KB | 240 KB  |
 | `/f/ebru/lab/signature-field` | 161.7 KB | 170 KB  |
-| `/f/ebru/resume`              | 159.5 KB | 180 KB  |
+| `/f/ebru/resume`              | 164.2 KB | 180 KB  |
 
 The projects index no longer loads the bath (or three.js) at all: the fan is CSS 3D, and its hand is a small idle-loaded chunk.
 
