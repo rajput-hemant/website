@@ -733,6 +733,55 @@
     background: var(--color-ink-3);
   }
 
+  /* The scale's years, two figures left of each tick: the cap sits on its own. */
+  .strip-scale > span::before {
+    content: attr(data-year);
+    position: absolute;
+    right: calc(100% + 2px);
+    bottom: 0;
+    translate: 0 50%;
+    font-family: var(--font-display);
+    font-size: 0.5625rem;
+    line-height: 1;
+    color: var(--color-ink-3);
+    white-space: nowrap;
+  }
+
+  /* The console key's marks: a fader cap on its slot, a meter column. */
+  .key-fader,
+  .key-meter {
+    position: relative;
+    display: inline-block;
+    width: 0.625rem;
+    height: 0.875rem;
+  }
+  .key-fader {
+    background: linear-gradient(
+      90deg,
+      transparent 4px,
+      var(--color-plate-lo) 4px 6px,
+      transparent 6px
+    );
+  }
+  .key-fader::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    top: 5px;
+    height: 4px;
+    border-radius: 1px;
+    background: #2a2a27;
+  }
+  .key-meter {
+    width: 0.375rem;
+    border-radius: 1px;
+    background: linear-gradient(
+      to top,
+      var(--color-meter) 0 60%,
+      var(--color-meter-well) 60%
+    );
+  }
+
   .strip-cap,
   .fader-cap {
     --cap-h: 1.5rem;
@@ -1099,6 +1148,37 @@
 
   .patch-cable {
     stroke: var(--color-ink);
+  }
+
+  /* The knob's grip ring: on touch screens only, brighter while turned. */
+  .knob-grip {
+    display: none;
+    stroke: color-mix(in oklab, var(--color-signal) 75%, var(--color-ink));
+    opacity: 0.7;
+    transition: opacity 160ms var(--ease-out);
+  }
+  .knob-grip-head {
+    fill: color-mix(in oklab, var(--color-signal) 75%, var(--color-ink));
+    stroke: none;
+  }
+  @media (pointer: coarse) {
+    .knob-grip {
+      display: block;
+    }
+    [role="slider"]:active ~ .knob-grip {
+      opacity: 1;
+    }
+  }
+  @media print {
+    .knob-grip {
+      display: none;
+    }
+  }
+
+  /* The output cables: thinner, in the signal colour, under the lit lamps. */
+  .patch-wire {
+    stroke: color-mix(in oklab, var(--color-signal) 80%, var(--color-ink));
+    opacity: 0.8;
   }
 
   /* /work's rail: a clip on the tape stood on end. */

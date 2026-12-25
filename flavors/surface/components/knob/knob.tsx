@@ -687,6 +687,34 @@ export function Knob({
         data-cursor="Turn"
         className="absolute top-[12.5%] left-[12.5%] size-[75%] cursor-grab touch-none rounded-full active:cursor-grabbing"
       />
+      {/* On a touch screen the grip is ringed, with arrows turning both ways
+          round it, so a thumb that lands on the knob expects it to turn, not
+          scroll. */}
+      <svg
+        aria-hidden
+        viewBox="-50 -50 100 100"
+        className="knob-grip pointer-events-none absolute top-[9%] left-[9%] size-[82%] overflow-visible"
+      >
+        <circle r="47" fill="none" strokeWidth="1.2" strokeDasharray="2 3" />
+        <path
+          d="M-33.2 -33.2 A47 47 0 0 1 -12.2 -45.4"
+          fill="none"
+          strokeWidth="1.6"
+        />
+        <path
+          d="M-37.5 -29 L-30.2 -30.2 L-36.2 -36.2 z"
+          className="knob-grip-head"
+        />
+        <path
+          d="M33.2 -33.2 A47 47 0 0 0 12.2 -45.4"
+          fill="none"
+          strokeWidth="1.6"
+        />
+        <path
+          d="M37.5 -29 L30.2 -30.2 L36.2 -36.2 z"
+          className="knob-grip-head"
+        />
+      </svg>
       <p id={hint} className="sr-only">
         Arrow keys turn it; Enter opens the selection.
       </p>

@@ -4,6 +4,7 @@ import { Knob } from "@/flavors/surface/components/knob/knob";
 import { KnobReadout } from "@/flavors/surface/components/knob/knob-readout";
 import {
   Console,
+  METER,
   yearSpan,
 } from "@/flavors/surface/components/projects/console";
 import { ConsoleMaster } from "@/flavors/surface/components/projects/console-master";
@@ -58,7 +59,7 @@ export default async function ProjectsPage() {
           </h1>
           <p className="mt-3 max-w-[58ch] text-ink-2">{page.description}</p>
         </div>
-        <LampKey className="lg:justify-end" />
+        <LampKey span={span} meter={METER} className="lg:justify-end" />
       </header>
 
       <ConsoleMaster

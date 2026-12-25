@@ -43,6 +43,35 @@ function cablePath(layout: Layout, patched: number | null) {
   return `M${bus.x} ${bus.y} Q${(bus.x + to.x) / 2} ${low}, ${to.x} ${to.y}`;
 }
 
+/** Side by side from `xl`: only then do the outputs sit beside the jacks. */
+const WIDE = "(min-width: 80rem)";
+
+/**
+ * The output cables, from the patched jack to the lamp of every lit output,
+ * in px from the bay's top-left. Drawn only while the outputs stand beside
+ * the jacks; stacked, they are a screen away and the lamps say it alone.
+ */
+function outputWires(bay: HTMLElement, patched: number | null): string[] {
+  if (patched === null || !window.matchMedia(WIDE).matches) return [];
+  const box = bay.getBoundingClientRect();
+  const jack = bay.querySelectorAll("[data-jack-socket]")[patched];
+  if (!jack) return [];
+  const j = jack.getBoundingClientRect();
+  const x1 = j.left + j.width / 2 - box.left;
+  const y1 = j.top + j.height / 2 - box.top;
+  return Array.from(
+    bay.querySelectorAll("#patch-outputs [data-lit] .led"),
+    (led) => {
+      const r = led.getBoundingClientRect();
+      const x2 = r.left + r.width / 2 - box.left;
+      const y2 = r.top + r.height / 2 - box.top;
+      const reach = Math.max(40, (x2 - x1) * 0.7);
+      const f = (n: number) => n.toFixed(1);
+      return `M${f(x1)} ${f(y1)} C${f(x1 + reach)} ${f(y1 + 10)}, ${f(x2 - reach * 0.5)} ${f(y2)}, ${f(x2)} ${f(y2)}`;
+    }
+  );
+}
+
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
 /**
@@ -100,6 +129,33 @@ export function SkillPatch({
     handle.current?.patch(patched);
   }, [handle, patched]);
 
+  // The output cables follow the patch, the bay's reflow and the sticky
+  // outputs on scroll; nothing runs while nothing is patched.
+  const bayRef = React.useRef<HTMLDivElement>(null);
+  const [wires, setWires] = React.useState<string[]>([]);
+  React.useLayoutEffect(() => {
+    const bay = bayRef.current;
+    if (!bay) return;
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      setWires(outputWires(bay, patched));
+    };
+    update();
+    if (patched === null) return;
+    const soon = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    const observer = new ResizeObserver(soon);
+    observer.observe(bay);
+    window.addEventListener("scroll", soon, { passive: true });
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("scroll", soon);
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, [patched]);
+
   const lit = new Set(patched === null ? [] : (map.lights[patched] ?? []));
   const names = map.groups.flatMap((group) => group.jacks);
   const projects = map.outputs.filter((o) => o.kind === "project");
@@ -122,12 +178,32 @@ export function SkillPatch({
 
   return (
     <div
+      ref={bayRef}
       data-patch={patched === null ? undefined : "on"}
       className={cn(
-        "grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,17rem)] xl:items-start",
+        "relative grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,17rem)] xl:items-start",
         className
       )}
     >
+      {wires.length > 0 ? (
+        <svg
+          aria-hidden
+          data-print="hide"
+          data-output-wires={wires.length}
+          className="pointer-events-none absolute inset-0 z-20 size-full overflow-visible"
+        >
+          {wires.map((d, n) => (
+            <path
+              key={n}
+              d={d}
+              fill="none"
+              strokeWidth="2"
+              strokeLinecap="round"
+              className="patch-wire"
+            />
+          ))}
+        </svg>
+      ) : null}
       <div ref={fieldRef} className="patch-field mod relative p-4 sm:p-5">
         <div className="mb-4 flex items-center justify-between gap-3">
           <p className="legend text-[0.6875rem]">Inputs</p>
