@@ -2140,32 +2140,89 @@
   }
 
   /*
-   * The poster's pendulum is drawn as the live one is, in the engraver's
-   * manner: flat brass and steel, an ink line round every part, and the
-   * turned bob shaded across by a band, light edge to shaded edge.
+   * The poster's pendulum is the live one drawn (components/particulars/
+   * pendulum-drawn.tsx, from the scene's own form and view): flat brass
+   * and steel, an ink line round every part, lines cut along each turning
+   * on its shaded side, and a crossed hatch for the shadow on the card.
+   * Each part is a one-rem SVG at its own point, drawn past its box.
    */
-  .rd-tuning-bracket {
+  .rd-drawn {
     position: absolute;
-    left: 50%;
-    top: 1.25rem;
-    width: 7rem;
-    height: 0.75rem;
-    translate: -50% 0;
-    background: var(--color-eng-brass);
-    box-shadow: inset 0 0 0 1px var(--color-eng-line);
+    left: 0;
+    top: 0;
+    width: 1rem;
+    height: 1rem;
+    translate: -50% -50%;
+    overflow: visible;
+    pointer-events: none;
   }
 
-  .rd-tuning-bracket::after {
-    content: "";
-    position: absolute;
+  .rd-drawn-bracket {
     left: 50%;
-    top: 100%;
-    width: 0.625rem;
-    height: 0.625rem;
-    translate: -50% -50%;
-    border-radius: 50%;
-    background: var(--color-eng-steel);
-    box-shadow: inset 0 0 0 1px var(--color-eng-line);
+    top: 2rem;
+  }
+
+  .rd-drawn-bob {
+    left: 50%;
+    top: 50%;
+  }
+
+  .rd-drawn path,
+  .rd-drawn ellipse {
+    stroke: var(--color-eng-line);
+    stroke-width: 0.8px;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .rd-drawn-brass,
+  .rd-drawn-brass .rd-drawn-turn {
+    fill: var(--color-eng-brass);
+  }
+
+  .rd-drawn-steel,
+  .rd-drawn-steel .rd-drawn-turn {
+    fill: var(--color-eng-steel);
+  }
+
+  .rd-drawn .rd-drawn-lit {
+    fill: color-mix(in srgb, white 30%, var(--color-eng-brass));
+  }
+
+  .rd-drawn-steel .rd-drawn-lit,
+  .rd-drawn-steel.rd-drawn-lit {
+    fill: color-mix(in srgb, white 30%, var(--color-eng-steel));
+  }
+
+  .rd-drawn .rd-drawn-dark {
+    fill: color-mix(in srgb, var(--color-eng-line) 22%, var(--color-eng-brass));
+  }
+
+  .rd-drawn-steel.rd-drawn-dark {
+    fill: color-mix(in srgb, var(--color-eng-line) 22%, var(--color-eng-steel));
+  }
+
+  .rd-drawn .rd-drawn-cut {
+    fill: none;
+    stroke: color-mix(in srgb, var(--color-eng-line) 55%, transparent);
+    stroke-width: 0.6px;
+  }
+
+  .rd-drawn-bracket g path,
+  .rd-drawn-shade path {
+    stroke: none;
+  }
+
+  .rd-drawn-line-a,
+  .rd-drawn-line-b {
+    stroke: var(--color-eng-hatch);
+    stroke-width: 0.75px;
+    vector-effect: non-scaling-stroke;
+    opacity: 0.7;
+  }
+
+  .rd-drawn-line-b {
+    opacity: 0.45;
   }
 
   .rd-tuning-scale {
@@ -2231,9 +2288,13 @@
     width: 3px;
     translate: -50% 0;
     background: var(--color-eng-steel);
+    /* Its shadow on the card, down and to the right along the lamp, as
+       the bob's (pendulum-drawing.ts, onCard). */
     box-shadow:
       inset 1px 0 0 var(--color-eng-line),
-      inset -1px 0 0 var(--color-eng-line);
+      inset -1px 0 0 var(--color-eng-line),
+      1.32rem 0.27rem 0 -0.5px
+        color-mix(in srgb, var(--color-eng-hatch) 45%, transparent);
   }
 
   .rd-tuning-bob {
@@ -2245,23 +2306,6 @@
     translate: -50% -50%;
     border-radius: 50% / 0.45rem;
     cursor: grab;
-    /* Engraved as the live bob is: lines along the turning on its shaded
-       side, over the band from the light edge to the shaded one. */
-    background:
-      repeating-linear-gradient(
-          to right,
-          transparent 0 0.22rem,
-          color-mix(in srgb, var(--color-eng-line) 55%, transparent) 0.22rem
-            calc(0.22rem + 1px)
-        )
-        right / 46% 100% no-repeat,
-      linear-gradient(
-        to right,
-        color-mix(in srgb, var(--color-eng-line) 18%, var(--color-eng-brass)),
-        var(--color-eng-brass) 34%,
-        color-mix(in srgb, var(--color-eng-line) 42%, var(--color-eng-brass))
-      );
-    box-shadow: inset 0 0 0 1px var(--color-eng-line);
     transition: top 480ms var(--ease-out);
   }
 
@@ -2271,34 +2315,10 @@
     position: absolute;
     left: 0;
     top: var(--bob);
-    width: 4.25rem;
-    height: 5.5rem;
-    translate: calc(-50% + 0.6rem) calc(-50% + 0.9rem);
-    border-radius: 50% / 0.45rem;
+    width: 0;
+    height: 0;
     pointer-events: none;
-    background:
-      repeating-linear-gradient(
-        -52deg,
-        var(--color-eng-hatch) 0 1px,
-        transparent 1px 5px
-      ),
-      repeating-linear-gradient(
-        38deg,
-        color-mix(in srgb, var(--color-eng-hatch) 55%, transparent) 0 1px,
-        transparent 1px 5px
-      );
     transition: top 480ms var(--ease-out);
-  }
-
-  /* The turned bob's top, seen a little from above. */
-  .rd-tuning-bob::before {
-    content: "";
-    position: absolute;
-    inset: 0 0 auto;
-    height: 0.9rem;
-    border-radius: 50%;
-    background: var(--color-eng-brass);
-    box-shadow: inset 0 0 0 1px var(--color-eng-line);
   }
 
   /*
@@ -2306,15 +2326,9 @@
    * keeping their hold for the hand and the focus ring round the bob.
    */
   .rd-tuning-frame:has(> [data-scene-live]) .rd-tuning-rod,
-  .rd-tuning-frame:has(> [data-scene-live]) .rd-tuning-screw,
-  .rd-tuning-frame:has(> [data-scene-live]) .rd-tuning-bob::before,
+  .rd-tuning-frame:has(> [data-scene-live]) .rd-drawn,
   .rd-tuning-frame:has(> [data-scene-live]) .rd-tuning-shade {
     visibility: hidden;
-  }
-
-  .rd-tuning-frame:has(> [data-scene-live]) .rd-tuning-bob {
-    background: none;
-    box-shadow: none;
   }
 
   /*
@@ -2350,25 +2364,6 @@
   .rd-tuning-swing[data-held] .rd-tuning-bob {
     cursor: grabbing;
     transition-duration: 140ms;
-  }
-
-  /* The rating nut under the bob, knurled, the screw that tunes it. */
-  .rd-tuning-screw {
-    position: absolute;
-    left: 50%;
-    top: 100%;
-    width: 1.25rem;
-    height: 0.5rem;
-    translate: -50% 0;
-    border-radius: 0.1rem;
-    background:
-      repeating-linear-gradient(
-        to right,
-        transparent 0 2px,
-        color-mix(in srgb, var(--color-eng-line) 60%, transparent) 2px 3px
-      ),
-      var(--color-eng-steel);
-    box-shadow: inset 0 0 0 1px var(--color-eng-line);
   }
 
   .rd-tuning:has(.rd-dial-input:focus-visible) .rd-tuning-bob {
@@ -3496,6 +3491,54 @@
 
     .rd-letters-notes > :first-child {
       margin-top: 1.25rem;
+    }
+  }
+
+  /*
+   * The book's instrument at full size on its title page (Ask: the letter
+   * balance): under the notes on a narrow sheet, beside them on a wide
+   * one, where it heads the page.
+   */
+  .rd-letters-figure {
+    margin-top: clamp(2rem, 1rem + 3vw, 3rem);
+  }
+
+  .rd-letters-figure .rd-letters-balance {
+    margin-bottom: 0;
+  }
+
+  @media (min-width: 40rem) {
+    .rd-letters-figure .rd-bal {
+      grid-template-columns: minmax(0, 26rem) minmax(0, 1fr);
+    }
+  }
+
+  @media (min-width: 64rem) {
+    .rd-letters-spine[data-figure] {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 32rem);
+      gap: 0 clamp(2.5rem, 1rem + 4vw, 6rem);
+      align-items: start;
+    }
+
+    .rd-letters-spine[data-figure] .rd-letters-notes {
+      columns: 2;
+    }
+
+    .rd-letters-spine[data-figure] .rd-letters-figure {
+      margin-top: 0;
+    }
+
+    .rd-letters-figure .rd-bal {
+      grid-template-columns: minmax(0, 1fr);
+      align-items: start;
+    }
+
+    .rd-letters-figure .rd-bal-frame,
+    .rd-letters-figure .rd-bal-caption,
+    .rd-letters-figure .rd-bal-pans {
+      grid-column: 1;
+      grid-row: auto;
     }
   }
 
@@ -5195,5 +5238,77 @@
 
   .rd-bal-read {
     font-size: 11pt;
+  }
+}
+
+/*
+ * The cabinet's sound key (Fig. 6, Fig. 9): engraved, Silent / Heard, the
+ * way it is set inked in the accent. Hidden on paper.
+ */
+@layer components {
+  .rd-sound-key {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    justify-self: start;
+    min-height: 2.75rem;
+    padding: 0 0.75rem 0 0.5rem;
+    border: 1px solid var(--color-line);
+    border-radius: 999px;
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: 0.9375rem;
+    color: var(--color-faint);
+    transition: border-color var(--duration-ui) var(--ease-out);
+  }
+
+  @media (hover: hover) {
+    .rd-sound-key:hover {
+      border-color: var(--color-ink);
+    }
+  }
+
+  .rd-sound-key:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  .rd-sound-mark {
+    width: 1.25rem;
+    height: 1rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.2;
+    stroke-linecap: round;
+  }
+
+  .rd-sound-ring {
+    opacity: 0.25;
+    transition: opacity var(--duration-ui) var(--ease-out);
+  }
+
+  .rd-sound-key[aria-pressed="true"] .rd-sound-mark {
+    color: var(--color-accent);
+  }
+
+  .rd-sound-key[aria-pressed="true"] .rd-sound-ring {
+    opacity: 1;
+  }
+
+  .rd-sound-way[data-on] {
+    color: var(--color-accent);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+  }
+
+  .rd-sound-slash {
+    opacity: 0.5;
+  }
+}
+
+@media print {
+  .rd-sound-key {
+    display: none !important;
   }
 }

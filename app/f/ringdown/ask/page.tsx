@@ -77,13 +77,15 @@ export default async function AskPage() {
               </ol>
             </>
           }
+          figure={
+            <section
+              aria-label="The letter balance"
+              className="rd-letters-balance"
+            >
+              <LetterBalance letters={weighed} />
+            </section>
+          }
         >
-          <section
-            aria-label="The letter balance"
-            className="rd-letters-balance"
-          >
-            <LetterBalance letters={weighed} />
-          </section>
           <section
             id="start"
             aria-label="Ask a question"

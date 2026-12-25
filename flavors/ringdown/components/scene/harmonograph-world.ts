@@ -50,6 +50,7 @@ import {
   swingAngle,
   tuningNow,
 } from "@/flavors/ringdown/lib/harmonograph/pendulum";
+import { PENDULUM } from "@/flavors/ringdown/lib/harmonograph/pendulum-drawing";
 import { onScrub, scrubNow } from "@/flavors/ringdown/lib/harmonograph/scrub";
 import {
   BoxGeometry,
@@ -490,38 +491,13 @@ function instrumentGeometry(): BufferGeometry | null {
   return merged;
 }
 
-/**
- * The About page's tuning pendulum, in rem (the stage's CSS is set in rem,
- * so the drawn pendulum sits on the page's notches), engraved as the
- * instrument is, and closer: a brass cock screwed to the card with a steel
- * pin, the suspension block, the steel rod, and the turned brass bob (a
- * collar, a cone, a bead, the drum, a bead, a cone) with its knurled
- * rating nut under it on the rod's threaded tail, the screw a clockmaker
- * turns to tune it. The metal is cut with lines along each turning (see
+/*
+ * The About page's tuning pendulum (`PENDULUM`, in rem, shared with the
+ * drawn poster in lib/harmonograph/pendulum-drawing.ts), engraved as the
+ * instrument is: the metal is cut with lines along each turning (see
  * SOLID_FRAGMENT), and the pendulum casts a hatched shadow on the card
  * behind it. The pivot is the origin.
  */
-const PENDULUM = {
-  /** The pivot below the stage's top edge. */
-  pivot: 2,
-  bracket: { width: 7, height: 0.75, depth: 1.75 },
-  pin: { r: 0.3125, length: 2.25 },
-  /** The suspension block the rod hangs from, under the pin. */
-  block: { width: 0.6, height: 0.95, depth: 0.55 },
-  rod: { r: 0.11, reach: 0.96 },
-  /** The drum's radius and height; its beads stand a little proud. */
-  bob: { r: 2, height: 3.3, bead: 2.125, beadHeight: 0.3, cone: 0.55 },
-  collar: { r: 0.38, height: 0.45 },
-  nut: { r: 0.62, height: 0.5 },
-  tail: { r: 0.13, length: 0.55 },
-  /** The card the shadow falls on, behind the pivot, and the lamp. */
-  ground: -2.4,
-  lamp: { x: 0.22, y: -0.3, z: -1 },
-  /** The camera's lean: a little from above and from the right. */
-  pitch: (12 * Math.PI) / 180,
-  yaw: (20 * Math.PI) / 180,
-  fov: 12,
-};
 const PENDULUM_RIG = {
   still: 0,
   rod: 1,
@@ -562,7 +538,8 @@ function cut(
 }
 
 function pendulumGeometry(): BufferGeometry | null {
-  const { bracket, pin, block, rod, bob, collar, nut, tail } = PENDULUM;
+  const { bracket, screw, pin, block, rod, bob, neck, collar, nut, tail } =
+    PENDULUM;
   const R = PENDULUM_RIG;
   const cock = tag(
     new BoxGeometry(bracket.width, bracket.height, bracket.depth),
@@ -574,9 +551,9 @@ function pendulumGeometry(): BufferGeometry | null {
   cock.translate(0, bracket.height / 2, 0);
   // Two screw heads hold the cock to the card.
   const screws = [-1, 1].map((side) => {
-    const g = turning(0.26, 0.26, 0.12, R.still, TONE.steel, 16, 6);
+    const g = turning(screw.r, screw.r, 0.12, R.still, TONE.steel, 16, 6);
     g.rotateX(Math.PI / 2);
-    g.translate(side * 2.7, bracket.height / 2, bracket.depth / 2 + 0.06);
+    g.translate(side * screw.x, bracket.height / 2, bracket.depth / 2 + 0.06);
     return g;
   });
   const axle = turning(pin.r, pin.r, pin.length, R.still, TONE.steel, 16, 7);
@@ -595,7 +572,6 @@ function pendulumGeometry(): BufferGeometry | null {
   const beadY = half + bob.beadHeight / 2;
   const coneY = half + bob.beadHeight + bob.cone / 2;
   const top = half + bob.beadHeight + bob.cone;
-  const neck = 1.3;
   const turned = [
     cut(
       collar.r,

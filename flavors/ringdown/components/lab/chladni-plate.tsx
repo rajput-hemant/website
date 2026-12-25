@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { SoundKey } from "@/flavors/ringdown/components/sound/sound-key";
 import {
   grainAt,
   settle,
@@ -331,6 +332,7 @@ export function ChladniPlate({ notches }: { notches: readonly PlateNotch[] }) {
       </div>
       <figcaption id="chladni-caption" className="rd-chladni-caption">
         <span className="label">Fig. 6. The plate, strewn with sand</span>
+        <SoundKey />
         <span className="rd-chladni-read" aria-live="polite">
           Bowed at <em>{current.name}</em>: mode{" "}
           <span className="figures">{current.modeText}</span>

@@ -1226,6 +1226,29 @@ test.describe("Ringdown: one cabinet, heard", () => {
     expect(await contexts(page)).toBe(0);
   });
 
+  test("the sound key beside the forks turns the cabinet's sound on and off", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/resume");
+    const key = page
+      .locator("#forks-caption")
+      .getByRole("button", { name: /Sound/ });
+    await expect(key).toHaveAttribute("aria-pressed", "false");
+    await key.click();
+    await expect(key).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator("html")).toHaveAttribute("data-sound", "on");
+    await page
+      .getByRole("button", { name: /^Strike the Frontend fork/ })
+      .click();
+    await expect
+      .poll(() => heard(page))
+      .toEqual(expect.arrayContaining([528, 880]));
+    await key.click();
+    await expect(page.locator("html")).toHaveAttribute("data-sound", "off");
+    await page.emulateMedia({ media: "print" });
+    await expect(key).toBeHidden();
+  });
+
   test("with sound on, a fork rings against the reference at the pair's ratio", async ({
     page,
   }) => {
@@ -1301,5 +1324,46 @@ test.describe("Ringdown: one cabinet, heard", () => {
     expect(
       await page.evaluate(() => Number(Reflect.get(window, "__drawn")))
     ).toBeLessThan(14_000);
+  });
+});
+
+test.describe("Ringdown: the drawn pendulum and the balance at full size", () => {
+  test.beforeEach(({}, testInfo) => {
+    test.skip(editionFromTestInfo(testInfo) !== "ringdown", "Ringdown only");
+  });
+
+  test("the About poster draws the live pendulum's parts", async ({ page }) => {
+    await page.addInitScript(
+      ({ key, prefs }) => window.localStorage.setItem(key, prefs),
+      {
+        key: PREFS_KEY,
+        prefs: JSON.stringify({ ...defaultPrefs, scene: "off" }),
+      }
+    );
+    await gotoSettled(page, "/about");
+    const frame = page.locator(".rd-tuning-frame");
+    for (const part of [
+      ".rd-drawn-bracket",
+      ".rd-drawn-block",
+      ".rd-drawn-bob",
+      ".rd-drawn-shade",
+    ]) {
+      await expect(frame.locator(part)).toBeVisible();
+    }
+    // Two screws hold the cock, and the bob is turned in eight bands.
+    await expect(frame.locator(".rd-drawn-bracket ellipse")).toHaveCount(3);
+    await expect(frame.locator(".rd-drawn-bob .rd-drawn-turn")).toHaveCount(8);
+  });
+
+  test("the letter balance heads the letter book", async ({ page }) => {
+    await gotoSettled(page, "/ask");
+    const figure = page.locator(".rd-letters-spine .rd-letters-figure");
+    await expect(figure.locator(".rd-bal-frame")).toBeVisible();
+    const box = await figure.locator(".rd-bal-frame").boundingBox();
+    const width = page.viewportSize()?.width ?? 0;
+    // At full size: most of a phone's measure, a wide column on a desktop.
+    expect(box?.width ?? 0).toBeGreaterThan(
+      width >= 1024 ? 400 : Math.min(320, width * 0.8)
+    );
   });
 });

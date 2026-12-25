@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { SoundKey } from "@/flavors/ringdown/components/sound/sound-key";
 import { strikeGroup } from "@/flavors/ringdown/lib/harmonograph/cabinet";
 import { hear } from "@/flavors/ringdown/lib/sound/ring";
 import { cn, cssVars } from "@/flavors/ringdown/lib/utils";
@@ -130,6 +131,7 @@ export function ForkRack({ forks }: { forks: readonly RackFork[] }) {
       </div>
       <figcaption id="forks-caption" className="rd-forks-caption">
         <span className="label">Fig. 9. The forks, after Lissajous</span>
+        <SoundKey />
         <span className="rd-forks-read" aria-live="polite">
           <em>{current.title}</em> {against}:{" "}
           <span className="figures">{current.interval}</span>

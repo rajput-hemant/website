@@ -1,6 +1,12 @@
 "use client";
 
 import * as React from "react";
+import {
+  DrawnBlock,
+  DrawnBob,
+  DrawnBobShadow,
+  DrawnBracket,
+} from "@/flavors/ringdown/components/particulars/pendulum-drawn";
 import { LazySceneLoader } from "@/flavors/ringdown/components/scene/lazy-scene-loader";
 import { struckGroup } from "@/flavors/ringdown/lib/harmonograph/cabinet";
 import {
@@ -244,7 +250,7 @@ export function TuningPendulum({
         data-scene-route="about"
       >
         <div data-scene-poster className="absolute inset-0">
-          <span className="rd-tuning-bracket" />
+          <DrawnBracket />
         </div>
         <LazySceneLoader route="about" />
         <span className="rd-tuning-scale">
@@ -273,10 +279,13 @@ export function TuningPendulum({
               : undefined
           }
         >
-          <span className="rd-tuning-shade" />
+          <span className="rd-tuning-shade">
+            <DrawnBobShadow />
+          </span>
           <span className="rd-tuning-rod" />
+          <DrawnBlock />
           <span ref={surfaceRef} className="rd-tuning-bob">
-            <span className="rd-tuning-screw" />
+            <DrawnBob />
             <span className="rd-tuning-grip" data-grip="" />
           </span>
         </div>
