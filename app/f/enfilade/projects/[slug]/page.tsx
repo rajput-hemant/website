@@ -255,7 +255,7 @@ export default async function ProjectPage({ params }: Props) {
                   id={section.id}
                   tabIndex={-1}
                   aria-labelledby={`${section.id}-heading`}
-                  className={wallClass}
+                  className={cn(wallClass, "print:break-inside-avoid")}
                 >
                   <div>
                     <p className="flex items-center gap-3 smallcaps">
@@ -275,7 +275,9 @@ export default async function ProjectPage({ params }: Props) {
                       className={cn(
                         "mt-5 font-display text-[clamp(1.3125rem,1.1rem+0.6vw,1.625rem)] leading-[1.4] [&_p+p]:mt-4",
                         i === 0 &&
-                          "first-letter:float-left first-letter:mt-1 first-letter:mr-3 first-letter:text-[3.6em] first-letter:leading-[0.8]"
+                          // Screen only: a floated initial printed on the sheet before
+                          // or after its own paragraph.
+                          "first-letter:float-left first-letter:mt-1 first-letter:mr-3 first-letter:text-[3.6em] first-letter:leading-[0.8] print:first-letter:float-none print:first-letter:m-0 print:first-letter:text-[1em] print:first-letter:leading-[inherit]"
                       )}
                     />
                   </div>

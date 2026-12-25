@@ -1367,6 +1367,18 @@
   }
 
   /*
+   * By night a translucent band round the picked frame read as a smudge:
+   * its outer edge is lit instead, and its plate with it.
+   */
+  :where([data-theme="dark"]) .rail-slot[data-sel] .rail-mat {
+    box-shadow:
+      0 0 0 1px var(--color-line-strong),
+      0 0 0 5px var(--color-scene-frame),
+      0 0 0 7px var(--color-scene-spot),
+      0 30px 40px -20px rgb(20 16 10 / 0.7);
+  }
+
+  /*
    * Each frame holds its work as the room shows it: the project's own
    * image when it has one, else the work drawn flat on its plinth under
    * its beam, on the room's ground (the plates' palette, scoped above),
@@ -1442,6 +1454,15 @@
     box-shadow: 0 0 0 1px
       color-mix(in srgb, var(--color-scene-frame) 55%, transparent);
     overflow-wrap: break-word;
+  }
+
+  :where([data-theme="dark"]) .rail-slot[data-sel] .rail-name {
+    background: color-mix(
+      in srgb,
+      var(--color-scene-frame) 55%,
+      var(--color-raise)
+    );
+    box-shadow: 0 0 0 1px var(--color-scene-spot);
   }
 
   /* Frames too narrow for a name: the number stays, the label below names it. */
@@ -1863,7 +1884,7 @@
           102deg,
           transparent 0 36%,
           light-dark(rgb(60 50 40 / 0.07), transparent) 40%,
-          rgb(255 255 255 / 0.4) 44%,
+          light-dark(rgb(255 255 255 / 0.18), rgb(255 255 255 / 0.4)) 44%,
           rgb(255 255 255 / 0.1) 47%,
           transparent 49% 53%,
           rgb(255 255 255 / 0.14) 55%,

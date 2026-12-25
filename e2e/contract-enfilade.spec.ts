@@ -697,6 +697,36 @@ test.describe("enfilade showcase", () => {
     await expect(page.locator("#log table").first()).toBeVisible();
   });
 
+  test("paper keeps each drop cap with its word and gives the register its line", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "print does not depend on the device");
+    await gotoSettled(page, "/projects/lipi");
+    await page.emulateMedia({ media: "print" });
+    const floats = await page
+      .locator("main p")
+      .evaluateAll((ps) =>
+        ps.map((p) => getComputedStyle(p, "::first-letter").float)
+      );
+    expect(floats).not.toContain("left");
+
+    await page.emulateMedia({ media: "screen" });
+    await gotoSettled(page, "/now");
+    await page.emulateMedia({ media: "print" });
+    const share = await page
+      .locator("#log tbody tr")
+      .first()
+      .evaluate((tr) => {
+        const entry = tr.children[1];
+        return (
+          (entry?.getBoundingClientRect().width ?? 0) /
+          tr.getBoundingClientRect().width
+        );
+      });
+    expect(share).toBeGreaterThan(0.6);
+  });
+
   test("About and Now print on two sheets", async ({ page, isMobile }) => {
     test.skip(isMobile, "print does not depend on the device");
     for (const path of ["/about", "/now"]) {

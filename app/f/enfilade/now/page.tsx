@@ -144,11 +144,11 @@ export default async function NowPage() {
           <section
             key={year.year}
             aria-labelledby={`log-${year.year}`}
-            className="grid gap-x-8 border-b border-line-strong md:grid-cols-[10rem_minmax(0,1fr)]"
+            className="grid gap-x-8 border-b border-line-strong md:grid-cols-[10rem_minmax(0,1fr)] print:grid-cols-[5rem_minmax(0,1fr)]"
           >
             <h3
               id={`log-${year.year}`}
-              className="scroll-mt-8 pt-5 numeral-italic text-[clamp(2.5rem,2rem+2vw,4rem)] leading-none text-faint md:sticky md:top-6 md:self-start md:pb-5"
+              className="scroll-mt-8 pt-5 numeral-italic text-[clamp(2.5rem,2rem+2vw,4rem)] leading-none text-faint md:sticky md:top-6 md:self-start md:pb-5 print:text-[2rem]"
             >
               {year.year}
             </h3>
@@ -169,7 +169,7 @@ export default async function NowPage() {
                     key={entry.id}
                     className="border-b border-line last:border-b-0 max-sm:grid max-sm:py-3"
                   >
-                    <td className="py-4 pr-5 align-baseline whitespace-nowrap max-sm:py-0 sm:w-28">
+                    <td className="py-4 pr-5 align-baseline whitespace-nowrap max-sm:py-0 sm:w-28 print:w-20">
                       <time
                         dateTime={entry.date}
                         className="smallcaps text-ink!"
@@ -177,7 +177,7 @@ export default async function NowPage() {
                         {formatShortDate(entry.date)}
                       </time>
                     </td>
-                    <td className="py-4 pr-5 align-baseline leading-snug max-sm:py-1">
+                    <td className="py-4 pr-5 align-baseline leading-snug max-sm:py-1 print:w-full">
                       {entry.link ? (
                         <a {...hrefProps(entry.link)} className={linkClass}>
                           {entry.text}
@@ -186,7 +186,7 @@ export default async function NowPage() {
                         entry.text
                       )}
                     </td>
-                    <td className="py-4 align-baseline max-sm:py-0 sm:w-32 sm:text-right">
+                    <td className="py-4 align-baseline max-sm:py-0 sm:w-32 sm:text-right print:whitespace-nowrap">
                       <span className="smallcaps">
                         {updateCategoryLabels[entry.category]}
                       </span>
