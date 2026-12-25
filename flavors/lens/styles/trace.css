@@ -133,13 +133,24 @@
     min-height: 2.75rem;
   }
 
-  /* The track stays thin; the hit area is a full 44px tall for a finger. */
+  /*
+   * The track stays thin; the hit area is a full 44px tall for a finger.
+   * The wrapper takes the pointer (`useScrub`), so a finger acts only on a
+   * tap or a sideways drag; the input keeps the keys and assistive tech.
+   */
+  .trace-field-track {
+    display: flex;
+    align-items: center;
+    min-height: 2.75rem;
+    touch-action: pan-y;
+  }
+
   .trace-field input {
     width: min(16rem, 48vw);
     height: 2.75rem;
     margin: 0;
     accent-color: var(--color-beam);
-    touch-action: pan-y;
+    pointer-events: none;
   }
 
   .trace-field output {

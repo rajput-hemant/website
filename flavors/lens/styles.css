@@ -555,6 +555,14 @@
       calc(-50% - (var(--rest-y, 0px) + var(--dy, 0px)) * 1.24);
   }
 
+  /* In the rim the copy is at the plate's own size, so it moves back by
+     the glass's travel alone. */
+  .poster-glass .loupe-rim .loupe-copy {
+    scale: 1;
+    translate: calc(-50% - var(--dx, 0px))
+      calc(-50% - (var(--rest-y, 0px) + var(--dy, 0px)));
+  }
+
   /* Let go, the drawn glass settles home on a soft stop, a little past
      and back, as the live one does (with motion on; off, it cuts). */
   [data-motion="on"] .bench:not([data-held]) .poster-glass,
@@ -864,8 +872,11 @@
 }
 
 /*
- * Page changes: the old page dims out, the new one comes into focus. The
- * header and the glass stay where they are.
+ * Page changes are a rack of the focus, as one microscope moving from one
+ * slide to the next: the old page drifts out of focus as it goes, the new
+ * one comes up through focus, passes it by a hair and settles, with the
+ * slight change of scale ("breathing") a real focus pull has. The header
+ * and the glass stay where they are. With motion off it is a plain fade.
  */
 ::view-transition {
   pointer-events: none;
@@ -893,11 +904,41 @@
 }
 
 ::view-transition-old(.page-out) {
-  animation: dim-out 160ms var(--ease-in) both;
+  animation: rack-out 200ms var(--ease-in) both;
 }
 
 ::view-transition-new(.page-in) {
-  animation: focus-in 420ms var(--ease-out) 60ms both;
+  animation: rack-in 520ms var(--ease-out) 80ms both;
+}
+
+@keyframes rack-out {
+  to {
+    opacity: 0;
+    filter: blur(6px);
+    scale: 1.012;
+  }
+}
+
+@keyframes rack-in {
+  0% {
+    opacity: 0;
+    filter: blur(6px);
+    scale: 0.988;
+  }
+
+  62% {
+    opacity: 1;
+    filter: blur(0);
+  }
+
+  80% {
+    filter: blur(0.9px);
+  }
+
+  100% {
+    filter: blur(0);
+    scale: 1;
+  }
 }
 
 @keyframes dim-out {

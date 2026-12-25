@@ -196,7 +196,7 @@ test.describe("lens showcase", () => {
       trace.getByText("Comes to focus today, on the axis")
     ).toBeVisible();
     const before = await trace.locator(".trace-ray").first().getAttribute("d");
-    const field = trace.getByRole("slider", { name: "Field" });
+    const field = trace.getByRole("slider", { name: /^Field/ });
     await field.focus();
     await page.keyboard.press("ArrowRight");
     await page.keyboard.press("ArrowRight");
@@ -264,17 +264,20 @@ test.describe("lens showcase", () => {
     ]) {
       await gotoSettled(page, path);
       await page.evaluate(() => document.fonts.ready);
-      // The drawn loupe has the live glass's outline at rest; the title,
-      // magnified as the glass magnifies it, must sit inside the clear part.
+      // The drawn loupe that magnifies is cut to the live glass's clear
+      // aperture at rest; the title, magnified as the glass magnifies it,
+      // must sit inside it. (The rim around it reads at the plate's size.)
       const misses = await page.evaluate(() => {
         const bench = document.querySelector<HTMLElement>(".bench");
-        const loupe = bench?.querySelector<HTMLElement>(".loupe");
-        const copy = bench?.querySelector<HTMLElement>(".loupe-copy");
+        const loupe = bench?.querySelector<HTMLElement>(
+          ".loupe:not(.loupe-rim)"
+        );
+        const copy = loupe?.querySelector<HTMLElement>(".loupe-copy");
         if (!bench || !loupe || !copy) return ["no bench"];
         const box = loupe.getBoundingClientRect();
         const cx = box.left + box.width / 2;
         const cy = box.top + box.height / 2;
-        const clear = 0.88;
+        const clear = 1;
         const polygon = (
           getComputedStyle(loupe).clipPath.match(/[-\d.]+%/g) ?? []
         ).map((v) => parseFloat(v) / 100);
@@ -425,9 +428,9 @@ test.describe("lens showcase", () => {
       await slide.hover();
       await expect(poster).toHaveAttribute("data-poster-plate", id);
       await expect(plate).toHaveAttribute("data-plate-id", id);
-      await expect(poster.locator(".loupe-copy")).toContainText(
-        name.replace(/\s+/g, "")
-      );
+      await expect(
+        poster.locator(".loupe:not(.loupe-rim) .loupe-copy")
+      ).toContainText(name.replace(/\s+/g, ""));
     }
     // Off the tray the index plate comes back.
     await page.mouse.move(10, 300);
@@ -1210,5 +1213,78 @@ test.describe("lens: the iris on Experience", () => {
         .first()
         .evaluate((el) => getComputedStyle(el).transitionDuration)
     ).toBe("0s");
+  });
+});
+
+test.describe("lens round 6: the rim and the field", () => {
+  test.beforeEach(({}, testInfo) => {
+    test.skip(editionFromTestInfo(testInfo) !== "lens", "Lens only");
+  });
+
+  test("the drawn glass reads the plate at its own size in the rim, so type carried under its edge runs on", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/projects/infinitunes");
+    const rim = page.locator("[data-scene-poster] .loupe-rim");
+    await expect(rim).toHaveCount(1);
+    // The rim's copy is the whole plate, unmagnified; the aperture's is magnified.
+    await expect(rim.locator(".loupe-copy")).toContainText("Infinitunes");
+    expect(
+      await rim
+        .locator(".loupe-copy")
+        .evaluate((el) => getComputedStyle(el).scale)
+    ).toBe("1");
+    expect(
+      await page
+        .locator("[data-scene-poster] .loupe:not(.loupe-rim) .loupe-copy")
+        .evaluate((el) => getComputedStyle(el).scale)
+    ).toBe("1.24");
+  });
+
+  test("a swipe up that starts on the field range scrolls and leaves it", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, "a finger");
+    await gotoSettled(page, "/about");
+    const range = page.getByRole("slider", { name: /^Field/ });
+    await range.scrollIntoViewIfNeeded();
+    const box = await range.boundingBox();
+    if (!box) throw new Error("the range has no box");
+    const before = await range.inputValue();
+    const start = await page.evaluate(() => window.scrollY);
+    const cdp = await page.context().newCDPSession(page);
+    const x = box.x + box.width * 0.8;
+    const y = box.y + box.height / 2;
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchStart",
+      touchPoints: [{ x, y }],
+    });
+    for (let i = 1; i <= 8; i++) {
+      await cdp.send("Input.dispatchTouchEvent", {
+        type: "touchMove",
+        touchPoints: [{ x: x + i, y: y - i * 20 }],
+      });
+    }
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchEnd",
+      touchPoints: [],
+    });
+    await cdp.detach();
+    await expect
+      .poll(() => page.evaluate(() => window.scrollY))
+      .toBeGreaterThan(start + 40);
+    expect(await range.inputValue()).toBe(before);
+    // A tap still sets it.
+    await range.scrollIntoViewIfNeeded();
+    const tapBox = await range.boundingBox();
+    if (!tapBox) throw new Error("the range has no box");
+    await page.touchscreen.tap(
+      tapBox.x + tapBox.width * 0.9,
+      tapBox.y + tapBox.height / 2
+    );
+    await expect
+      .poll(async () => Number(await range.inputValue()))
+      .toBeGreaterThan(0);
   });
 });

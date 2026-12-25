@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useScrub } from "@/flavors/lens/components/now/use-scrub";
 import { pad2 } from "@/flavors/lens/lib/optics";
 import {
   focusPoint,
@@ -65,6 +66,12 @@ export function RayTrace({
   className?: string;
 }) {
   const [field, setField] = React.useState(0);
+  // A finger on the field range acts only on a tap or a sideways drag, so
+  // an upright swipe that starts on it scrolls the page.
+  const fieldScrub = useScrub(
+    (t) => setField(Math.round((-FIELD + t * 2 * FIELD) * 2) / 2),
+    8
+  );
   const [decentre, setDecentre] = React.useState<number[]>(() =>
     elements.map(() => 0)
   );
@@ -188,15 +195,17 @@ export function RayTrace({
       <figcaption className="trace-controls">
         <label className="trace-field">
           <span className="micro">Field</span>
-          <input
-            type="range"
-            min={-FIELD}
-            max={FIELD}
-            step={0.5}
-            value={field}
-            onChange={(event) => setField(Number(event.currentTarget.value))}
-            aria-valuetext={`${field} degrees`}
-          />
+          <span className="trace-field-track" {...fieldScrub}>
+            <input
+              type="range"
+              min={-FIELD}
+              max={FIELD}
+              step={0.5}
+              value={field}
+              onChange={(event) => setField(Number(event.currentTarget.value))}
+              aria-valuetext={`${field} degrees`}
+            />
+          </span>
           <output className="figure text-sm">
             {field > 0 ? "+" : ""}
             {field.toFixed(1)}°

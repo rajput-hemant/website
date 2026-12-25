@@ -43,9 +43,17 @@ const pathOf = (points: [number, number][]) =>
 const lineOf = (points: [number, number][]) =>
   points.map(([x, y], i) => `${i ? "L" : "M"}${f(x)} ${f(-y)}`).join("");
 
-/** The outline as a CSS `polygon()` in percent of its box (`stretch` radii wide, one tall). */
-export function clipPolygon(form: Form, pose?: Pose, stretch = 1): string {
-  return `polygon(${outlinePoints(form, 1, pose, stretch)
+/**
+ * The outline as a CSS `polygon()` in percent of its box (`stretch` radii
+ * wide, one tall), drawn in to `scale` of itself (the clear aperture, say).
+ */
+export function clipPolygon(
+  form: Form,
+  pose?: Pose,
+  stretch = 1,
+  scale = 1
+): string {
+  return `polygon(${outlinePoints(form, scale, pose, stretch)
     .map(([x, y]) => `${f(50 + (x / stretch) * 50)}% ${f(50 - y * 50)}%`)
     .join(", ")})`;
 }
