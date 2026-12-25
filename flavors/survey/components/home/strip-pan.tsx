@@ -8,8 +8,18 @@ import * as React from "react";
  * The two keys say so and pan it a screen at a time; a finger still drags
  * the strip itself, and a key at the strip's end is marked as done.
  */
-export function StripPan({ from, to }: { from: number; to: number }) {
+export function StripPan({
+  from,
+  to,
+  year,
+}: {
+  from: number;
+  to: number;
+  /** One grid square's share of the sheet's width, for the scale bar. */
+  year: number;
+}) {
   const ref = React.useRef<HTMLDivElement>(null);
+  const barRef = React.useRef<HTMLSpanElement>(null);
   const [end, setEnd] = React.useState<"east" | "west" | null>("east");
 
   const strip = React.useCallback(
@@ -19,6 +29,20 @@ export function StripPan({ from, to }: { from: number; to: number }) {
         ?.querySelector<HTMLElement>("[data-sheet-strip]") ?? null,
     []
   );
+
+  // The sheet's own scale bar sits at its west end, off the folded strip, so
+  // one grid square is drawn here at the strip's scale.
+  React.useEffect(() => {
+    const map = strip()?.querySelector("svg[aria-labelledby]");
+    const bar = barRef.current;
+    if (!map || !bar) return;
+    const size = () => {
+      bar.style.width = `${map.getBoundingClientRect().width * year}px`;
+    };
+    const observer = new ResizeObserver(size);
+    observer.observe(map);
+    return () => observer.disconnect();
+  }, [strip, year]);
 
   React.useEffect(() => {
     const el = strip();
@@ -65,8 +89,11 @@ export function StripPan({ from, to }: { from: number; to: number }) {
       >
         <span aria-hidden>←</span> {from}
       </button>
-      <span aria-hidden className="caps text-ink-faint">
-        Pan the sheet
+      <span aria-hidden className="grid justify-items-center gap-1">
+        <span ref={barRef} className="flex h-1 border border-ink">
+          <span className="w-1/2 bg-ink" />
+        </span>
+        <span className="caps text-ink-faint">1 year · pan the sheet</span>
       </span>
       <button
         type="button"

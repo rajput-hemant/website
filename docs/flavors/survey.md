@@ -64,6 +64,8 @@ Pages render their ground, lists and text on the server and mark an empty `[data
 - **Sun and contours** (`relief-controls.tsx`): drag the sun round a dial (`useDragValue`, with a visually hidden range input) to throw the hill shading from another bearing; choose a contour every 1, 2 or 4 months and the rings ease to it. Shown only while the relief is live (tier above 0); they write `lib/scene/instruments.ts`, which the shader reads as uniforms.
 - Facts stay true to the data: sites carry a year only, so distances between them are told in whole years; bearings and the scale bar are the drawing's.
 
+The adjoining-sheets strip opens scrolled to the current sheet, the home strip carries a one-year scale bar, and the revision scrubber takes a sideways drag or a tap while an upright swipe scrolls.
+
 ## Motion and interaction
 
 - **The loupe** (`lib/loupe.ts`) is the signature: a lens in sheet units shared by the DOM and the mesh. It eases 0.2 of the way per frame and snaps with motion off; the relief listens and draws one frame per step of the lens, so it stops the frame the lens lands. On home it follows the pointer over the map, magnifies the relief under it and reads out real data; pointing at or focusing a summit, site, summit row or gazetteer row sends it there.

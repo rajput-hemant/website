@@ -3,6 +3,11 @@
 import * as React from "react";
 import { eastingOf, monthLabel } from "@/flavors/survey/lib/relief";
 
+import {
+  useRangeScrub,
+  valueAt,
+} from "@/components/semantic/showcase/use-range-scrub";
+
 type Span = { company: string; start: number; end: number };
 
 function isSpan(value: unknown): value is Span {
@@ -46,6 +51,12 @@ export function RevisionScrubber({ host }: { host: HTMLElement }) {
   const [month, setMonth] = React.useState(setup.today);
   const id = React.useId();
   const running = setup.roles.filter((r) => r.start <= month && month < r.end);
+  // The range's own pointer input is off: a finger moves it only on a tap or
+  // a sideways drag, so a scroll swipe that starts on it scrolls.
+  const scrub = useRangeScrub({
+    onScrub: (share) =>
+      setMonth(valueAt(share, setup.from * 12, setup.today, 1)),
+  });
 
   React.useEffect(() => {
     const frame = { from: setup.from, yearW: setup.yearW };
@@ -83,17 +94,19 @@ export function RevisionScrubber({ host }: { host: HTMLElement }) {
       <label htmlFor={id} className="caps text-ink-soft">
         Survey as at
       </label>
-      <input
-        id={id}
-        type="range"
-        min={setup.from * 12}
-        max={setup.today}
-        step={1}
-        value={month}
-        aria-valuetext={`${monthLabel(month)}, ${running.length} role${running.length === 1 ? "" : "s"} running`}
-        onChange={(event) => setMonth(Number(event.currentTarget.value))}
-        className="h-11 w-full min-w-0 cursor-pointer accent-revision"
-      />
+      <div {...scrub} className="flex min-w-0 cursor-pointer touch-pan-y">
+        <input
+          id={id}
+          type="range"
+          min={setup.from * 12}
+          max={setup.today}
+          step={1}
+          value={month}
+          aria-valuetext={`${monthLabel(month)}, ${running.length} role${running.length === 1 ? "" : "s"} running`}
+          onChange={(event) => setMonth(Number(event.currentTarget.value))}
+          className="pointer-events-none h-11 w-full min-w-0 accent-revision"
+        />
+      </div>
       <p className="font-sans font-semibold tracking-[0.08em] text-revision tabular-nums sm:col-start-1">
         {monthLabel(month)}
       </p>

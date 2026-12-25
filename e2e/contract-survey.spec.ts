@@ -216,3 +216,28 @@ test.describe("survey phone sheet", () => {
       .toBe(true);
   });
 });
+
+test.describe("survey under a finger", () => {
+  test.beforeEach(({ isMobile }, testInfo) => {
+    test.skip(
+      !isMobile || editionFromTestInfo(testInfo) !== "survey",
+      "runs on the survey phone project"
+    );
+  });
+
+  test("an upright swipe on the revision scrubber scrolls; a drag or a tap dates the sheet", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/now");
+    const slider = page.getByRole("slider", { name: "Survey as at" });
+    await expectSwipeScrollsRange(page, slider, () => slider.inputValue());
+  });
+
+  test("the adjoining sheets open on the current one", async ({ page }) => {
+    await gotoSettled(page, "/now");
+    const current = page
+      .getByRole("navigation", { name: "Adjoining sheets" })
+      .locator('a[aria-current="page"]');
+    await expect(current).toBeInViewport();
+  });
+});

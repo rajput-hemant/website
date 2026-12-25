@@ -3,6 +3,7 @@ import { places } from "@/flavors/survey/content";
 import { cn } from "@/flavors/survey/lib/utils";
 
 import { SearchCell } from "./search-cell";
+import { SheetStrip } from "./sheet-strip";
 
 /**
  * Where each page lies on the 3 by 3 diagram, as the sheet itself lies:
@@ -50,10 +51,10 @@ export function AdjoiningSheets({
       aria-label="Adjoining sheets"
       className={cn("w-full min-w-0", className)}
     >
-      <p aria-hidden className="caps mb-1.5 text-ink-faint">
+      <p aria-hidden className="caps mb-1.5 text-ink-faint max-sm:hidden">
         Adjoining sheets
       </p>
-      <ul className="flex gap-1 overflow-x-auto max-lg:mask-x-from-[calc(100%-1.5rem)] max-lg:mask-x-to-100% lg:grid lg:grid-cols-3 lg:gap-0 lg:overflow-visible lg:border-t lg:border-l lg:border-rule-strong">
+      <SheetStrip className="flex gap-1 overflow-x-auto max-lg:mask-x-from-[calc(100%-1.5rem)] max-lg:mask-x-to-100% lg:grid lg:grid-cols-3 lg:gap-0 lg:overflow-visible lg:border-t lg:border-l lg:border-rule-strong">
         {LAYOUT.map((key) => {
           if (key === "search") {
             return (
@@ -92,7 +93,7 @@ export function AdjoiningSheets({
             </li>
           );
         })}
-      </ul>
+      </SheetStrip>
     </nav>
   );
 }
