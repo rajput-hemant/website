@@ -221,12 +221,28 @@ export function CombRack({ groups }: { groups: readonly SkillGroup[] }) {
             className="eb-strip-range"
           />
         </label>
-        <p aria-live="polite" className="text-sm text-soft">
-          <span className="text-ink">{group.title}</span>, {group.items.length}{" "}
-          {group.items.length === 1 ? "tine" : "tines"}:{" "}
-          {group.items.join(", ")}.
-        </p>
+        {/* Every group's line, unseen, holds the longest's height: no shift. */}
+        <div className="eb-strip-read text-sm text-soft">
+          {groups.map((g) => (
+            <p key={g.id} aria-hidden className="invisible">
+              <Tines group={g} />
+            </p>
+          ))}
+          <p aria-live="polite">
+            <Tines group={group} />
+          </p>
+        </div>
       </div>
     </section>
+  );
+}
+
+/** A comb read out: its group, how many tines, and the skill on each. */
+function Tines({ group }: { group: SkillGroup }) {
+  return (
+    <>
+      <span className="text-ink">{group.title}</span>, {group.items.length}{" "}
+      {group.items.length === 1 ? "tine" : "tines"}: {group.items.join(", ")}.
+    </>
   );
 }

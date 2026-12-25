@@ -587,6 +587,24 @@ test.describe("Ebru: the tool rest, the comb rack and the pattern book", () => {
     await expect(comb).toHaveAttribute("aria-pressed", "false");
   });
 
+  test("a bath stepped down to its still plate takes the tools out of hand", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/");
+    const rest = page.locator(".eb-rest");
+    // Mark the page as the step-down does, and hold the mark there.
+    await page.evaluate(() => {
+      const root = document.documentElement;
+      const keep = () => {
+        if (root.dataset.ebStill === undefined) root.dataset.ebStill = "";
+      };
+      new MutationObserver(keep).observe(root, { attributes: true });
+      keep();
+    });
+    await expect(rest.locator(".eb-rest-rail")).toHaveAttribute("inert", "");
+    await expect(rest).toContainText("kept still");
+  });
+
   test("with motion off the tools rest as a still picture, out of the tab order", async ({
     page,
   }) => {
@@ -608,11 +626,14 @@ test.describe("Ebru: the tool rest, the comb rack and the pattern book", () => {
     expect(await combs.count()).toBeGreaterThan(1);
     await expect(combs.first()).toHaveAttribute("aria-pressed", "true");
     const second = combs.nth(1);
+    const tall = () => rack.evaluate((el) => el.getBoundingClientRect().height);
+    const height = await tall();
     const name = (await second.locator(".eb-rack-name").innerText()).trim();
     await second.click();
     await expect(second).toHaveAttribute("aria-pressed", "true");
     await expect(combs.first()).toHaveAttribute("aria-pressed", "false");
     await expect(rack.locator("[aria-live]")).toContainText(name);
+    expect(await tall()).toBe(height);
     const stripe = rack.locator(".eb-strip path").nth(12);
     const before = await stripe.getAttribute("d");
     const range = rack.getByRole("slider", { name: "Draw the comb" });
@@ -694,6 +715,13 @@ test.describe("Ebru: the tool rest, the comb rack and the pattern book", () => {
     // A ribbon opens its pattern's leaf.
     const ribbons = page.locator(".eb-ribbon");
     await ribbons.last().click();
+    await expect(status).toContainText(`Leaf ${count} of ${count}`);
+    // At the last leaf, the turn button keeps the keyboard's focus.
+    const over = page.getByRole("button", { name: /Turn over/ });
+    await expect(over).toHaveAttribute("aria-disabled", "true");
+    await over.focus();
+    await page.keyboard.press("Enter");
+    await expect(over).toBeFocused();
     await expect(status).toContainText(`Leaf ${count} of ${count}`);
     await ribbons.first().click();
     await book.scrollIntoViewIfNeeded();

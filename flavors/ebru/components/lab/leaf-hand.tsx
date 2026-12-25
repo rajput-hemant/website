@@ -161,7 +161,8 @@ export function LeafHand({
       <div data-print="hide" className="eb-pbook-controls">
         <button
           type="button"
-          disabled={at === 0}
+          // Still focusable at either end, so the keyboard keeps its place.
+          aria-disabled={at === 0}
           onClick={() => setAt((n) => Math.max(0, n - 1))}
           className="eb-pbook-turn press"
         >
@@ -173,7 +174,7 @@ export function LeafHand({
         </p>
         <button
           type="button"
-          disabled={at >= count - 1}
+          aria-disabled={at >= count - 1}
           onClick={() => setAt((n) => Math.min(count - 1, n + 1))}
           className="eb-pbook-turn press justify-self-end"
         >

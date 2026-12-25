@@ -2499,6 +2499,14 @@
     gap: 1rem;
   }
 
+  .eb-strip-read {
+    display: grid;
+  }
+
+  .eb-strip-read > * {
+    grid-area: 1 / 1;
+  }
+
   .eb-pbook-turn {
     white-space: nowrap;
     display: inline-flex;
@@ -2511,7 +2519,7 @@
     text-underline-offset: 0.3em;
   }
 
-  .eb-pbook-turn:disabled {
+  .eb-pbook-turn[aria-disabled="true"] {
     color: var(--color-faint);
     text-decoration-color: transparent;
     cursor: default;

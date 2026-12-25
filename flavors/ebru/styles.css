@@ -782,6 +782,11 @@
     box-shadow: 0 0 0 0.5pt #777 !important;
   }
 
+  /* Its small caps set 7.9pt on screen's scale: nothing under 8pt on paper. */
+  .eb-ticket-no {
+    font-size: 8pt;
+  }
+
   /*
    * Three samples to a row on paper. Chrome splits grid items across
    * sheets whatever break-inside says; an inline block never splits, so a
@@ -964,4 +969,11 @@
   h3 {
     break-after: avoid;
   }
+}
+
+/* A drag on the still lift is not a selection of its caption. */
+.eb-lift,
+.eb-lift + figcaption {
+  user-select: none;
+  -webkit-user-select: none;
 }

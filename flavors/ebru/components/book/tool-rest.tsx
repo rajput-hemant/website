@@ -104,8 +104,10 @@ function ToolArt({ tool }: { tool: Laid }) {
 export function ToolRest({ className }: { className?: string }) {
   const held = React.useSyncExternalStore(onTool, heldTool, serverTool);
   const bath = useRootData("ebBath", "none");
+  // Set when the device steps the live bath down to its still plate.
+  const still = useRootData("ebStill", "none");
   const motion = useRootData("motion", "on");
-  const live = bath !== "none" && motion === "on";
+  const live = bath !== "none" && still === "none" && motion === "on";
   const here = React.useRef<HTMLSpanElement>(null);
 
   // The page that picked a tool up puts it back when it goes.
