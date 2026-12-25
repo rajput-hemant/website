@@ -22,7 +22,10 @@ export function TurnCaption({
   className?: string;
 }) {
   return (
-    <figcaption className={cn("text-center spec text-balance", className)}>
+    <figcaption
+      data-print="hide"
+      className={cn("text-center spec text-balance", className)}
+    >
       {lead}
       <span aria-hidden>
         {lead ? " · " : null}

@@ -672,6 +672,54 @@
     background: white;
     color: black;
   }
+
+  /* Paper drops backgrounds, so a filled button would print white on white. */
+  main a.press {
+    background: none !important;
+    color: black !important;
+    box-shadow: inset 0 0 0 1px currentcolor !important;
+  }
+
+  main a.press * {
+    color: inherit !important;
+  }
+
+  /* The phone's stage strip and the go/no-go polls are screen controls. */
+  .seq-strip,
+  .seq-poll {
+    display: none !important;
+  }
+
+  /* A smaller patch and whole stages keep the sequence to two sheets. */
+  .seq-stage .relief,
+  .seq-head .relief {
+    max-width: 40mm;
+  }
+
+  /* The patch's ring lettering would print under 8pt, and the name is in the
+     heading beside it. */
+  .relief textPath {
+    display: none;
+  }
+
+  /* Nothing on paper under 8pt: the form's field numbers and labels. */
+  .dossier dt,
+  .dossier dt span {
+    font-size: max(0.6875rem, 10.67px);
+  }
+
+  .seq-stage {
+    padding-block: 1.25rem;
+    break-inside: avoid;
+  }
+
+  .seq-stage-head {
+    margin-bottom: 0.75rem;
+  }
+
+  .seq-vehicle li {
+    padding-block: 0.3rem;
+  }
 }
 
 /* The 3D layer is screen only: canvases, their posters and the glyph hosts do not print. */

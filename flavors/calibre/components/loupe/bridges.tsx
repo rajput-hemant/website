@@ -74,7 +74,13 @@ export function Bridges({
               className="scroll-mt-24 border-b border-line"
             >
               <h3>
+                {/* The screw is a screen control; paper gets the words. */}
+                <span className="hidden py-3 print:grid">
+                  <span className="spec">{part.label}</span>
+                  <span className="font-display text-lead">{part.title}</span>
+                </span>
                 <button
+                  data-print="hide"
                   {...group.getTriggerProps(part.id)}
                   data-voice="ratchet"
                   className="group/bridge flex min-h-14 w-full items-center gap-4 py-3 text-left"
@@ -105,7 +111,10 @@ export function Bridges({
         })}
       </ol>
       {parts.length > 1 ? (
-        <p className="mt-4 flex flex-wrap items-center justify-between gap-3">
+        <p
+          data-print="hide"
+          className="mt-4 flex flex-wrap items-center justify-between gap-3"
+        >
           <span className="spec" aria-live="polite">
             {lifted} of {parts.length} bridges off
           </span>

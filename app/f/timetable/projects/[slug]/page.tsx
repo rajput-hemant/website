@@ -123,6 +123,7 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
                     href={safeHref(link.href)}
                     target="_blank"
                     rel={EXTERNAL_REL}
+                    data-print-url
                   >
                     {link.label}
                     <span aria-hidden>↗</span>

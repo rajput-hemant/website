@@ -64,7 +64,7 @@ The Press Proof edition (registry id `press`) presents the portfolio as the proo
 - **Peel release** springs back with the momentum of the let-go (`lib/scene/spring.ts`, slightly underdamped) instead of easing to rest.
 - **Layout.** The press caption and the header's command hint (`Ctrl K` is wider than `⌘K`) keep their room before they appear, so neither shifts the page.
 - **Proof dates** (`site/proof-date.tsx`) render on the client from the reader's clock, so a cached page never shows a stale day.
-- **Print.** Every page prints as a plain proof: black text, the two-plate title the only colour, no figures, buttons or neighbour nav, links followed by their address.
+- **Print.** Every page prints as a plain proof: black text, the two-plate title the only colour, no figures, buttons or neighbour nav, links followed by their address. The print pins the multiply blend (a dark theme's screen blend would blank the plates) and sets 12mm by 14mm page margins.
 - **Sound:** see below.
 - **Motion off or reduced:** nothing moves or snaps; colour still changes.
 

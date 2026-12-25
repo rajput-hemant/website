@@ -87,10 +87,13 @@ export async function Hero({
             </Link>
           </p>
         </div>
+        {/* The service record, last in the source, sets the row's height: it
+            and the reserve hold back until it is parsed, or a slow parse
+            would show both of them move. */}
         <PowerReserve
           availability={profile.availability}
           email={profile.email}
-          className="border-t border-line-strong pt-5"
+          className="border-t border-line-strong pt-5 [section:not(:has(>[data-hero-end]))_&]:invisible"
         />
       </div>
       <figure className="m-0 flex min-w-0 flex-col justify-start">
@@ -111,9 +114,10 @@ export async function Hero({
         <ServiceRecord
           record={record}
           hrefFor={(id) => `/work#${id}`}
-          className="border-t border-line-strong pt-5"
+          className="border-t border-line-strong pt-5 [section:not(:has(>[data-hero-end]))_&]:invisible"
         />
       </div>
+      <span hidden data-hero-end />
     </section>
   );
 }

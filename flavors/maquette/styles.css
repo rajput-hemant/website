@@ -1024,6 +1024,17 @@
     color: black;
   }
 
+  /* Paper drops backgrounds, so a filled button would print white on white. */
+  main a.press {
+    background: none !important;
+    color: black !important;
+    box-shadow: inset 0 0 0 1px currentcolor !important;
+  }
+
+  main a.press * {
+    color: inherit !important;
+  }
+
   /* Type is set in rem; scaling the root sizes the print for paper. */
   html:has(.spec-sheet) {
     font-size: 12.25px;

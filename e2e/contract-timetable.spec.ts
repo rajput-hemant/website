@@ -124,3 +124,23 @@ test.describe("timetable: a station opens its project", () => {
     await expect(page).toHaveURL(new RegExp(`${href ?? ""}$`));
   });
 });
+
+test.describe("timetable: the map's caption", () => {
+  test.beforeEach(({}, testInfo) => {
+    test.skip(
+      editionFromTestInfo(testInfo) !== "timetable",
+      "runs on the timetable projects"
+    );
+  });
+
+  test("tells a touch reader to tap, a mouse reader to point", async ({
+    page,
+    isMobile,
+  }) => {
+    await gotoSettled(page, "/projects");
+    const tap = page.getByText("Tap a station for its card.");
+    const point = page.getByText("Point at or tab to a station for its card.");
+    await expect(isMobile ? tap : point).toBeVisible();
+    await expect(isMobile ? point : tap).toBeHidden();
+  });
+});

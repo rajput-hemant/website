@@ -54,7 +54,7 @@ export default async function AskPage() {
           as="section"
           id="start"
           aria-label="Ask a question"
-          className="mt-section scroll-mt-8"
+          className="mt-8 scroll-mt-8"
         >
           <div className="grid gap-x-14 gap-y-10 lg:grid-cols-[minmax(0,7fr)_minmax(0,4fr)] lg:items-start">
             <div className="grid gap-8">
