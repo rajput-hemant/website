@@ -1,6 +1,7 @@
 import * as React from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { CarryLanding } from "@/flavors/broadside/components/run/carry-landing";
 import { SceneSlot } from "@/flavors/broadside/components/site/scene-slot";
 import { buttonClass } from "@/flavors/broadside/components/ui/button";
 import { RichText } from "@/flavors/broadside/components/ui/rich-text";
@@ -101,6 +102,7 @@ export function FoldedSheet(props: FoldedSheetProps) {
   const panels = layoutSheet(sheetPanels(props));
   return (
     <div className="fold-wrap">
+      <CarryLanding />
       <FoldMap panels={panels} sections={sections} figures={figures} />
       <article
         id="sheet"
@@ -114,6 +116,7 @@ export function FoldedSheet(props: FoldedSheetProps) {
             key={panel.id}
             id={panel.id}
             data-panel={panel.kind}
+            data-carry-to={panel.kind === "title" ? "" : undefined}
             data-hinge={panel.hinge}
             data-row={panel.row}
             aria-labelledby={`${panel.id}-heading`}

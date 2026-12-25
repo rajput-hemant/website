@@ -1397,6 +1397,56 @@
   animation: none;
 }
 
+/*
+ * A plate opened from a run is carried into its sheet (components/run/
+ * carry.ts): the copy laid over the fan and the sheet's title panel share
+ * one name, so the plate flies to the panel and turns into it.
+ */
+.carry-copy {
+  position: fixed;
+  z-index: 60;
+  overflow: clip;
+  pointer-events: none;
+}
+
+html[data-carry="in"] [data-carry-to] {
+  view-transition-name: plate-carry;
+}
+
+::view-transition-group(plate-carry) {
+  z-index: 90;
+  animation-duration: 680ms;
+  animation-timing-function: var(--ease-wipe);
+}
+
+::view-transition-old(plate-carry) {
+  animation: carry-out 680ms var(--ease-wipe) both;
+}
+
+::view-transition-new(plate-carry) {
+  animation: carry-in 680ms var(--ease-wipe) both;
+}
+
+@keyframes carry-out {
+  60% {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes carry-in {
+  from {
+    opacity: 0;
+  }
+
+  45% {
+    opacity: 0;
+  }
+}
+
 ::view-transition-old(.page-out) {
   animation: page-out 420ms var(--ease-wipe) both;
 }
@@ -1960,6 +2010,21 @@
 
   .galley-line:last-child {
     border-bottom: 0;
+  }
+
+  .galley-year {
+    font-family: var(--font-display);
+    font-size: 1.625rem;
+    font-weight: 800;
+    font-stretch: 62%;
+    line-height: 1;
+  }
+
+  /* The first line set, under a perforation: where the proof tears off. */
+  .galley-first {
+    margin-top: 0.4rem;
+    border-top: 2px dotted var(--color-line-strong);
+    padding-top: 0.9rem;
   }
 
   /* The lip: the strip's foot, held to pull it. A finger-tall target straddling the edge. */
@@ -2844,12 +2909,66 @@
     clip-path: circle(calc(var(--lr) - 3px) at var(--lx, 30%) var(--ly, 3rem));
   }
 
+  /* Under the glass the ink spreads a hair into the paper, as it does. */
   .loupe-copy {
     position: absolute;
     inset: 0;
     background: #fbfaf5;
     transform-origin: var(--lx, 30%) var(--ly, 3rem);
     scale: var(--lz, 2.5);
+    text-shadow:
+      0.14px 0 0 currentColor,
+      0 0.1px 0 currentColor,
+      0 0 0.6px color-mix(in srgb, currentColor 45%, transparent);
+  }
+
+  /* And the paper's weave shows, ruled as the tester counts threads. */
+  .loupe-lens::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+      repeating-linear-gradient(
+        0deg,
+        rgb(60 52 30 / 0.045) 0 1px,
+        transparent 1px 4px
+      ),
+      repeating-linear-gradient(
+        90deg,
+        rgb(60 52 30 / 0.04) 0 1px,
+        transparent 1px 5px
+      );
+    mix-blend-mode: multiply;
+  }
+
+  .loupe-rim {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  .loupe-band {
+    fill: none;
+    stroke: #c9f23a;
+    stroke-width: 6.4;
+  }
+
+  .loupe-tick {
+    stroke: #0c0d0b;
+    stroke-width: 0.5;
+  }
+
+  .loupe-slug {
+    fill: #0c0d0b;
+    font-family: var(--font-sans);
+    font-size: 4.4px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    dominant-baseline: central;
   }
 
   .loupe-glass {

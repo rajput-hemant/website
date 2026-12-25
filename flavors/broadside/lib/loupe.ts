@@ -80,3 +80,45 @@ export function sayGlass(part: string, px: number, down: number): string {
   const size = px > 0 ? `, ${Math.round(px)}px type` : "";
   return `Over ${part}${size}, ${down}% down the sheet`;
 }
+
+/** The edition's faces as a font stack names them (next/font mangles the family). */
+const FACES: readonly [RegExp, string][] = [
+  [/anybody/i, "Anybody"],
+  [/instrument[ _-]?serif/i, "Instrument Serif"],
+  [/instrument[ _-]?sans/i, "Instrument Sans"],
+];
+
+/** The face a computed `font-family` sets: the first family of the stack, by its name. */
+export function faceOf(family: string): string {
+  const first =
+    family
+      .split(",")[0]
+      ?.trim()
+      .replace(/^["']|["']$/g, "") ?? "";
+  for (const [test, name] of FACES) if (test.test(first)) return name;
+  return first.replace(/^_+/, "").replace(/_/g, " ");
+}
+
+/** A CSS pixel size as points (a point is 4/3 px), to the half point. */
+export const pointsOf = (px: number) => Math.round(px * 0.75 * 2) / 2;
+
+/**
+ * What the tester's rim reads for the type under its centre, as a
+ * compositor's slug: the face, its size in points, its weight and, for
+ * a face set narrower or wider than normal, its width.
+ */
+export function rimOf(type: {
+  family: string;
+  px: number;
+  weight: string;
+  stretch: string;
+}): string {
+  if (!(type.px > 0)) return "";
+  const parts = [faceOf(type.family), `${pointsOf(type.px)} pt`];
+  const weight = Number.parseFloat(type.weight);
+  if (Number.isFinite(weight)) parts.push(String(Math.round(weight)));
+  const stretch = Number.parseFloat(type.stretch);
+  if (Number.isFinite(stretch) && Math.round(stretch) !== 100)
+    parts.push(`${Math.round(stretch)}% wide`);
+  return parts.join(" · ");
+}

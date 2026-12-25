@@ -6,6 +6,7 @@ import {
   keepOnSheet,
   LOUPE_ZOOM,
   partAt,
+  rimOf,
   sayGlass,
   spotByKey,
   type Spot,
@@ -15,8 +16,11 @@ import { cssVars } from "@/flavors/broadside/lib/utils";
 
 /**
  * The linen tester: a round glass on the resume sheet showing the type
- * under it at 2.5 times, with the part it is over and the size of its
- * type. The glass holds a copy of the sheet (cloned once when it binds,
+ * under it at 2.5 times, with the part it is over, and on its rim the
+ * face, size in points, weight and width of the type under its centre,
+ * as a compositor's slug. Under the glass the press shows what the eye
+ * misses at reading size: the ink spreading a hair into the paper and the
+ * paper's own weave, ruled as a linen tester counts threads. The glass holds a copy of the sheet (cloned once when it binds,
  * inert and hidden from assistive tech) scaled about the glass's centre
  * and clipped to its round, so only CSS moves when it moves: no frame
  * loop, nothing at rest.
@@ -32,6 +36,7 @@ import { cssVars } from "@/flavors/broadside/lib/utils";
  */
 export function Loupe() {
   const ref = React.useRef<HTMLDivElement>(null);
+  const id = React.useId().replace(/:/g, "");
 
   React.useEffect(() => {
     const root = ref.current;
@@ -39,6 +44,7 @@ export function Loupe() {
     const zoom = root?.querySelector<HTMLElement>("[data-loupe-copy]");
     const glass = root?.querySelector<HTMLElement>("[data-loupe-glass]");
     const read = root?.querySelector<HTMLElement>("[data-loupe-read]");
+    const rim = root?.querySelector<SVGTextPathElement>("[data-loupe-rim]");
     if (!root || !sheet || !zoom || !glass || !read) return;
 
     // The copy under the glass: every part of the sheet, inert.
@@ -68,11 +74,19 @@ export function Loupe() {
     let frac = { x: 0.3, y: 0 };
     let spot: Spot = { x: 0, y: 0 };
     const radius = () => glass.offsetWidth / 2;
+    // The type under the glass's centre, as the page sets it.
     const typeAt = (s: Spot) => {
       const box = sheet.getBoundingClientRect();
       const hits = document.elementsFromPoint(box.left + s.x, box.top + s.y);
       const hit = hits.find((el) => !root.contains(el) && sheet.contains(el));
-      return hit ? Number.parseFloat(getComputedStyle(hit).fontSize) : 0;
+      if (!hit) return { family: "", px: 0, weight: "", stretch: "" };
+      const style = getComputedStyle(hit);
+      return {
+        family: style.fontFamily,
+        px: Number.parseFloat(style.fontSize),
+        weight: style.fontWeight,
+        stretch: style.fontStretch,
+      };
     };
     const place = (next: Spot, tell: boolean) => {
       const w = sheet.clientWidth;
@@ -86,10 +100,14 @@ export function Loupe() {
       const down = downTheSheet(spot.y, h, r);
       read.textContent = part;
       glass.setAttribute("aria-valuenow", String(down));
+      // The rim reads the face under the centre, as a compositor's slug.
+      const type = typeAt(spot);
+      const slug = rimOf(type);
+      if (rim && rim.textContent !== slug) rim.textContent = slug;
       if (tell) {
         glass.setAttribute(
           "aria-valuetext",
-          sayGlass(part, typeAt(spot), down)
+          `${sayGlass(part, type.px, down)}${slug ? `; ${slug}` : ""}`
         );
       }
     };
@@ -245,6 +263,35 @@ export function Loupe() {
         aria-valuenow={0}
         className="loupe-glass"
       >
+        {/* The rim: a scale for counting the weave, and the face's slug. */}
+        <svg aria-hidden viewBox="0 0 100 100" className="loupe-rim">
+          <defs>
+            <path
+              id={`${id}-rim`}
+              d="M 50 50 m -45.6 0 a 45.6 45.6 0 1 1 91.2 0 a 45.6 45.6 0 1 1 -91.2 0"
+            />
+          </defs>
+          <circle cx="50" cy="50" r="45.6" className="loupe-band" />
+          {Array.from({ length: 24 }, (_, k) => (
+            <line
+              key={k}
+              x1="50"
+              y1={k % 6 === 0 ? 8 : 8.6}
+              x2="50"
+              y2="10"
+              transform={`rotate(${k * 15} 50 50)`}
+              className="loupe-tick"
+            />
+          ))}
+          <text className="loupe-slug">
+            <textPath
+              href={`#${id}-rim`}
+              startOffset="25%"
+              textAnchor="middle"
+              data-loupe-rim
+            />
+          </text>
+        </svg>
         <span aria-hidden data-loupe-read className="loupe-read" />
       </div>
     </div>

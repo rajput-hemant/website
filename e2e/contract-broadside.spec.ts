@@ -489,6 +489,37 @@ test.describe("broadside showcase", () => {
     expect(href).toMatch(/^\/projects\//);
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL(new RegExp(`${href ?? ""}$`));
+    // The plate was carried to the sheet's title panel: the copy is gone
+    // from the new page and the mark is cleared once it has landed.
+    await expect(page.locator("[data-carry-copy]")).toHaveCount(0);
+    await expect(page.locator("[data-carry-to]")).toHaveCount(1);
+    await expect(page.locator("html")).not.toHaveAttribute("data-carry", /.+/, {
+      timeout: 6000,
+    });
+  });
+
+  test("on Projects the travelling plate stays under the sheet's top", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "a pointer path; touch lines carry their own plates");
+    await gotoSettled(page, "/projects");
+    const follower = page.locator("[data-plate-follower]");
+    const name = page.locator("[data-project-name]").first();
+    const box = await name.boundingBox();
+    if (!box) throw new Error("the first line has no box");
+    await page.mouse.move(box.x + 20, box.y + box.height / 2, { steps: 4 });
+    await expect
+      .poll(
+        async () => {
+          const list = await page.locator("[data-project-list]").boundingBox();
+          const top = list?.y ?? 0;
+          const p = await follower.boundingBox();
+          return p !== null && p.height > 0 && p.y >= top - 1;
+        },
+        { timeout: 10_000 }
+      )
+      .toBe(true);
   });
 
   test("on a phone the cover's caption link is a finger tall", async ({
@@ -713,6 +744,11 @@ test.describe("broadside showcase", () => {
       .toBeGreaterThanOrEqual(0);
     // Every line is in the page whatever the pull.
     expect(await page.locator(".galley-line").count()).toBeGreaterThan(0);
+    // The galley tallies the log by year and ends on its first line.
+    await expect(page.locator(".galley-year").first()).toHaveText(/^\d{4}$/);
+    await expect(page.locator(".galley-line").last()).toContainText(
+      "The first line set"
+    );
   });
 
   test("Lab's proof lifts off the type that printed it", async ({ page }) => {
@@ -957,7 +993,12 @@ test.describe("broadside showcase", () => {
       expect(await now()).toBeGreaterThan(0);
       await expect(glass).toHaveAttribute(
         "aria-valuetext",
-        /^Over .+% down the sheet$/
+        /^Over .+% down the sheet(; .+ · \d+(\.5)? pt.*)?$/
+      );
+      // The rim reads the face under the centre as a compositor's slug.
+      await page.keyboard.press("Home");
+      await expect(loupe.locator("[data-loupe-rim]")).toHaveText(
+        /^(Anybody|Instrument Sans|Instrument Serif) · \d+(\.5)? pt · \d+/
       );
       // The glass is dragged by hand; released off the sheet it holds.
       await page.keyboard.press("Home");

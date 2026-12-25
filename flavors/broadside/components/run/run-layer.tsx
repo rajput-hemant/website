@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
+import { carryPlate } from "@/flavors/broadside/components/run/carry";
 import {
   emptyChoice,
   leaveFan,
@@ -35,6 +36,8 @@ const CLICK_SLOP = 6;
  * keep: the fan answers clicks, so a touch drag over it scrolls and picks
  * nothing, and nothing is armed to swallow the click after it; a mouse
  * press released more than a few pixels away picks nothing either.
+ * Opening a plate's sheet (the caption's link, or Enter) carries the
+ * plate into it (`carryPlate`): it flies to the sheet's title panel.
  *
  * The plate under the pointer is the plate drawn there (`fanHit`): over
  * the empty corners of the fan's box nothing is picked. On the cover,
@@ -215,9 +218,11 @@ function bindRun(section: HTMLElement, go: (href: string) => void): () => void {
     else if (e.key === "Home") next = 0;
     else if (e.key === "End") next = n - 1;
     else if (e.key === "Enter") {
-      const href = at === null ? undefined : drawn[at]?.dataset.fanHref;
+      const plate = at === null ? undefined : drawn[at];
+      const href = plate?.dataset.fanHref;
       if (!href) return;
       e.preventDefault();
+      carryPlate(plate);
       go(href);
       return;
     } else if (e.key === "Escape") {
@@ -246,6 +251,8 @@ function bindRun(section: HTMLElement, go: (href: string) => void): () => void {
     const href = link?.getAttribute("href");
     if (!href) return;
     e.preventDefault();
+    // The plate the caption names is carried into its sheet.
+    carryPlate(said === null ? undefined : drawn[said]);
     go(href);
   };
   // A claimed canvas going back to the index takes the cover's plate with it.

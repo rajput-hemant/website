@@ -84,3 +84,34 @@ describe("reading the glass", () => {
     expect(sayGlass("Skills", 0, 40)).toBe("Over Skills, 40% down the sheet");
   });
 });
+
+describe("the tester's rim", () => {
+  it("names the face from a mangled stack, in points, with weight and width", async () => {
+    const { faceOf, pointsOf, rimOf } =
+      await import("@/flavors/broadside/lib/loupe");
+    expect(faceOf("'__Anybody_3a1b2c', '__Anybody_Fallback_3a1b2c'")).toBe(
+      "Anybody"
+    );
+    expect(faceOf('"__Instrument_Serif_9f", serif')).toBe("Instrument Serif");
+    expect(faceOf("__Instrument_Sans_12, ui-sans-serif")).toBe(
+      "Instrument Sans"
+    );
+    expect(faceOf("Georgia, serif")).toBe("Georgia");
+    expect(pointsOf(14)).toBe(10.5);
+    expect(pointsOf(11)).toBe(8.5);
+    expect(
+      rimOf({ family: "__Anybody_1", px: 28, weight: "800", stretch: "62%" })
+    ).toBe("Anybody · 21 pt · 800 · 62% wide");
+    expect(
+      rimOf({
+        family: "__Instrument_Sans_1",
+        px: 14,
+        weight: "400",
+        stretch: "100%",
+      })
+    ).toBe("Instrument Sans · 10.5 pt · 400");
+    expect(rimOf({ family: "x", px: 0, weight: "400", stretch: "100%" })).toBe(
+      ""
+    );
+  });
+});
