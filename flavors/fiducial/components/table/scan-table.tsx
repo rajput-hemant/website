@@ -302,15 +302,18 @@ export function ScanTable({
           />
         </svg>
       ))}
+      {/* The body: the film round the window, carried well past the plate's
+          edge (the stage clips it to the plate), so a turned chamber never
+          shows a far plane slipping out beside it. */}
       <svg
         viewBox={`0 0 ${width} ${height}`}
         aria-hidden
         focusable="false"
         data-band="body"
-        className="fd-layer"
+        className="fd-layer fd-layer-body"
       >
         <path
-          d={`M0 0H${width}V${height}H0Z${drawing.window}`}
+          d={`M${-width} ${-height}H${2 * width}V${2 * height}H${-width}Z${drawing.window}`}
           fillRule="evenodd"
           className="fd-film"
         />

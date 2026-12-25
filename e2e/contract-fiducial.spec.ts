@@ -168,6 +168,34 @@ test.describe("fiducial: the scanning table", () => {
     );
     expect(new Set(depths).size).toBe(depths.length);
   });
+
+  test("turned, the chamber stays inside its film: nothing hangs past the plate", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/projects");
+    await page.locator(".fd-view", { hasText: "View 1" }).click();
+    // The depth is cut at the plate, and the body runs on past it on every
+    // side, so a far plane can only be seen through the window.
+    const depth = page.locator(".fd-table-viewport .fd-depth");
+    expect(await depth.evaluate((el) => getComputedStyle(el).overflow)).toBe(
+      "clip"
+    );
+    const reach = await page
+      .locator('.fd-table-viewport [data-band="body"]')
+      .evaluate((svg) => {
+        const path = svg.querySelector("path");
+        if (!(svg instanceof SVGSVGElement) || !path) return null;
+        const box = path.getBBox();
+        const view = svg.viewBox.baseVal;
+        return {
+          left: box.x <= -view.width * 0.5,
+          right: box.x + box.width >= view.width * 1.5,
+          top: box.y <= -view.height * 0.5,
+          bottom: box.y + box.height >= view.height * 1.5,
+        };
+      });
+    expect(reach).toEqual({ left: true, right: true, top: true, bottom: true });
+  });
 });
 
 test.describe("fiducial: an event reconstructed", () => {
@@ -271,6 +299,36 @@ test.describe("fiducial: an event reconstructed", () => {
     await expect
       .poll(() => tip.evaluate((el) => el.style.transform))
       .not.toBe(before);
+  });
+
+  test("the live picture says it bends, in the hand's own words", async ({
+    page,
+    hasTouch,
+  }) => {
+    test.skip(!first, "no projects");
+    await gotoSettled(page, `/projects/${firstSlug}`);
+    const cue = page.locator(".fd-recon-cue");
+    const live = page.locator(".fd-recon-slot [data-scene-live]");
+    const ready = await live
+      .waitFor({ state: "attached", timeout: 15_000 })
+      .then(() => true)
+      .catch(() => false);
+    if (!ready) {
+      // The still does not bend, so it promises nothing.
+      await expect(cue).toBeHidden();
+      return;
+    }
+    await expect(cue).toBeVisible();
+    // Both wordings are in the page; the hand's own is the one shown.
+    const fine = cue.locator(".fd-recon-cue-fine");
+    const touch = cue.locator(".fd-recon-cue-touch");
+    await expect(hasTouch ? touch : fine).toBeVisible();
+    await expect(hasTouch ? fine : touch).toBeHidden();
+    await expect(hasTouch ? touch : fine).toHaveText(
+      hasTouch
+        ? "Rest a finger on it to bend the field"
+        : "Pass over it to bend the field; hold a button to loosen it"
+    );
   });
 
   test("a featured project's V says where it went", async ({ page }) => {
@@ -498,6 +556,27 @@ test.describe("fiducial: the inner pages", () => {
     await expect(read).toContainText("the whole tower is shown");
     await page.emulateMedia({ media: "print" });
     await expect(page.locator(".fd-calo")).toBeHidden();
+  });
+
+  test("each calorimeter layer is a slab, with edges that stay in 3D when one is picked", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/resume");
+    const layers = page.locator(".fd-calo-layer");
+    const n = await layers.count();
+    expect(n).toBeGreaterThan(0);
+    await expect(page.locator(".fd-calo-layer > .fd-calo-edge")).toHaveCount(
+      n * 4
+    );
+    await page.locator(".fd-calo-pick").nth(0).click();
+    // Dimming the others must not flatten their edges onto them.
+    const kept = await layers.evaluateAll((els) =>
+      els.map((el) => {
+        const s = getComputedStyle(el);
+        return s.transformStyle === "preserve-3d" && s.opacity === "1";
+      })
+    );
+    expect(kept.every(Boolean)).toBe(true);
   });
 
   test("the calorimeter turns in the hand and squares up again", async ({

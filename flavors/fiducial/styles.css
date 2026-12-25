@@ -1338,6 +1338,15 @@
     position: absolute;
     inset: 0;
     perspective: 150cqw;
+    /* The plate is a flat film on the table: whatever the camera's turn,
+       the chamber is seen through its window and nothing of it hangs past
+       the film's edge. The body runs on past the plate (scan-table.tsx)
+       and is cut here, so every turned plane behind it stays behind it. */
+    overflow: clip;
+  }
+
+  .fd-layer-body {
+    overflow: visible;
   }
 
   /* The chamber leans with the pointer (--lean-*) on top of the camera's
@@ -2354,6 +2363,42 @@
 
   .is-pair .fd-recon-reading {
     display: none;
+  }
+
+  /* The bend's cue: only the live picture bends, and only with motion on. */
+  .fd-recon-cue {
+    position: absolute;
+    right: 0.9rem;
+    bottom: 0.6rem;
+    max-width: calc(100% - 1.8rem);
+    /* A slip laid on the film, so it reads over the tracks under it. */
+    padding: 0.2rem 0.45rem;
+    border-radius: 2px;
+    background: color-mix(in srgb, var(--color-liquid) 88%, transparent);
+    font-size: var(--text-xs);
+    color: var(--color-soft);
+    text-align: right;
+    pointer-events: none;
+    visibility: hidden;
+  }
+
+  :root[data-motion="on"] .fd-recon-stage:has([data-scene-live]) .fd-recon-cue {
+    visibility: visible;
+  }
+
+  .is-pair .fd-recon-cue,
+  .fd-recon-cue-touch {
+    display: none;
+  }
+
+  @media (hover: none), (pointer: coarse) {
+    .fd-recon-cue-fine {
+      display: none;
+    }
+
+    .fd-recon-cue-touch {
+      display: inline;
+    }
   }
 
   .fd-recon-controls {
@@ -4683,12 +4728,66 @@
     cursor: pointer;
   }
 
+  /* A layer is a slab: its edge faces stand in 3D under it, so it keeps
+     its own 3D space, and the dimming of the rest is done on what it holds
+     (an opacity on the layer itself would flatten its edges onto it). */
+  .fd-calo-layer {
+    --thick: calc(var(--cell) * 0.34);
+    transform-style: preserve-3d;
+  }
+
+  .fd-calo-edge {
+    position: absolute;
+    pointer-events: none;
+    background: color-mix(in oklab, var(--color-glass-edge) 38%, transparent);
+    border: 1px solid
+      color-mix(in oklab, var(--color-glass-edge) 55%, transparent);
+    transition: opacity var(--duration-ui) var(--ease-out);
+  }
+
+  .fd-calo-edge[data-side="n"] {
+    inset: auto 0 100% 0;
+    height: var(--thick);
+    transform-origin: bottom;
+    transform: rotateX(90deg);
+  }
+
+  .fd-calo-edge[data-side="s"] {
+    inset: 100% 0 auto 0;
+    height: var(--thick);
+    transform-origin: top;
+    transform: rotateX(-90deg);
+  }
+
+  .fd-calo-edge[data-side="e"] {
+    inset: 0 auto 0 100%;
+    width: var(--thick);
+    transform-origin: left;
+    transform: rotateY(90deg);
+  }
+
+  .fd-calo-edge[data-side="w"] {
+    inset: 0 100% 0 auto;
+    width: var(--thick);
+    transform-origin: right;
+    transform: rotateY(-90deg);
+  }
+
   [data-picked] .fd-calo-layer {
+    border-color: color-mix(in oklab, var(--color-glass-edge) 30%, transparent);
+    background: color-mix(in oklab, var(--color-glass) 7%, transparent);
+  }
+
+  [data-picked] .fd-calo-layer > * {
     opacity: 0.45;
   }
 
-  [data-picked] .fd-calo-layer[data-lit] {
+  [data-picked] .fd-calo-layer[data-lit] > * {
     opacity: 1;
+  }
+
+  [data-picked] .fd-calo-layer[data-lit] {
+    background: color-mix(in oklab, var(--color-glass) 16%, transparent);
     border-color: var(--color-accent);
     transform: translateZ(calc(var(--z) + var(--gap) * 0.3))
       translate(calc(var(--cell) * -1.4), calc(var(--cell) * 1.4));
@@ -4698,6 +4797,9 @@
   @media (hover: hover) {
     .fd-calo-layer:hover {
       border-color: var(--color-accent);
+    }
+
+    .fd-calo-layer:hover > * {
       opacity: 1;
     }
   }

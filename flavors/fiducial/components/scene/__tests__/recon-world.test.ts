@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { probe } from "@/flavors/fiducial/components/scene/pointer";
 import { createReconWorld } from "@/flavors/fiducial/components/scene/recon-world";
 import { encodeBoard } from "@/flavors/fiducial/lib/chamber/model";
 import {
@@ -91,5 +92,37 @@ describe("the reconstruction world", () => {
     expect(world.inspect().yaw).toBe(0);
     expect(world.inspect().tracks).toBe(2);
     world.detach();
+  });
+
+  it("bends the field under a resting finger, and relaxes exactly to rest", () => {
+    const world = createReconWorld();
+    const camera = new PerspectiveCamera();
+    sceneStore.setState({ board: encodeBoard(sources, 0, "recon") });
+    world.attach();
+    world.frame(camera, 1000, 640, 1 / 60);
+    probe.u = 0.4;
+    probe.v = 0.5;
+    probe.inside = true;
+    probe.held = true;
+    try {
+      for (let i = 0; i < 90; i++) world.frame(camera, 1000, 640, 1 / 30);
+      // Held for three seconds: well bent, and still while it stays.
+      expect(world.inspect().energy).toBeGreaterThan(0.35);
+      expect(world.inspect().gain).toBeGreaterThan(0.6);
+      probe.held = false;
+      probe.inside = false;
+      let frames = 0;
+      while (world.inspect().energy > 0 && frames < 600) {
+        world.frame(camera, 1000, 640, 1 / 30);
+        frames++;
+      }
+      expect(frames).toBeLessThan(600);
+      expect(world.inspect().gain).toBe(0);
+    } finally {
+      probe.held = false;
+      probe.inside = false;
+      probe.travel = 0;
+      world.detach();
+    }
   });
 });

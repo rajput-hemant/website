@@ -5,6 +5,9 @@ import { pad2 } from "@/flavors/fiducial/lib/collection";
 import { caloGrid, litRanks } from "@/flavors/fiducial/lib/instruments";
 import { cn, cssVars } from "@/flavors/fiducial/lib/utils";
 
+/** The four sides of a layer, each carrying an edge face. */
+const EDGES = ["n", "e", "s", "w"];
+
 export type CaloLayer = { id: string; title: string; items: readonly string[] };
 
 /** The tower's turn about its axis and its tilt toward the reader, degrees. */
@@ -260,6 +263,15 @@ export function Calorimeter({
                   style={cssVars({ "--k": String(k) })}
                   onClick={() => toggle(k)}
                 >
+                  {/* The plane's thickness: four edge faces hung below it,
+                      so the turned tower reads as absorber, not cards. */}
+                  {EDGES.map((side) => (
+                    <span
+                      key={side}
+                      data-side={side}
+                      className="fd-calo-edge"
+                    />
+                  ))}
                   {ranks.map((rank, c) => (
                     <span
                       key={c}

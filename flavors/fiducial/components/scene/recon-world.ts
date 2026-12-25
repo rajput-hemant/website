@@ -54,6 +54,12 @@ const FOLLOW = 7;
 const MAX_LIT = 12;
 /** Labels nearer than this on screen are pushed apart, CSS px. */
 const TIP_GAP_PX = 32;
+/**
+ * The travel a resting finger stands for, plate widths a second: it holds
+ * the bend at about half its strength (`BEND` in lib/chamber/bend.ts), as a
+ * mouse passing at an easy pace does, for as long as the finger stays.
+ */
+const HELD_TRAVEL = 0.18;
 
 const BACKDROP_VERTEX = /* glsl */ `
 varying vec2 vUv;
@@ -674,7 +680,9 @@ export function createReconWorld() {
 
     // Travel across the picture pumps the bend under the pointer; with
     // motion off the field holds still.
-    energy = bendEnergy(energy, motionOn() ? probe.travel : 0, t);
+    // A resting finger pumps it as a steady pass would, where it rests.
+    const travel = probe.travel + (probe.held ? HELD_TRAVEL * t : 0);
+    energy = bendEnergy(energy, motionOn() ? travel : 0, t);
     probe.travel = 0;
     if (probe.inside) {
       // The pointer on the vertex's plane, as the poster's projection puts it.

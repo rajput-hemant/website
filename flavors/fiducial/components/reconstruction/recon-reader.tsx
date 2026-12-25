@@ -346,6 +346,16 @@ export function ReconReader({
         <p aria-hidden className="fd-recon-reading">
           {name ? <span>{name}</span> : null}
         </p>
+        {/* Says the live picture answers: shown only once it is live with
+            motion on (styles.css), laid over the stage so it moves nothing. */}
+        <p aria-hidden className="fd-recon-cue">
+          <span className="fd-recon-cue-fine">
+            Pass over it to bend the field; hold a button to loosen it
+          </span>
+          <span className="fd-recon-cue-touch">
+            Rest a finger on it to bend the field
+          </span>
+        </p>
       </div>
 
       <div className="fd-recon-controls">

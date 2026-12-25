@@ -10,13 +10,19 @@ type ProbeState = {
   travel: number;
   /** A mouse button is held: the field loosens instead of tightening. */
   pressed: boolean;
+  /**
+   * A finger resting on the picture: it bends the field where it rests,
+   * as a passing mouse does (a finger's drag turns the camera or scrolls).
+   */
+  held: boolean;
 };
 
 /**
  * The pointer over the plate, written by its listeners and read by the
  * world each frame. Moving a mouse across the chamber bends the field
  * under it, and the spirals there tighten; holding a button loosens them.
- * On touch, a drag bends it, and a vertical swipe still scrolls the page
+ * On touch, a drag bends it, a finger resting still for a moment bends it
+ * where it rests, and a vertical swipe still scrolls the page
  * (touch-action: pan-y on the plate).
  */
 export const probe: ProbeState = {
@@ -25,7 +31,13 @@ export const probe: ProbeState = {
   inside: false,
   travel: 0,
   pressed: false,
+  held: false,
 };
+
+/** How long a finger rests before it bends the field, ms. */
+const HOLD_MS = 280;
+/** How far it may wander and still be resting, px. */
+const HOLD_SLOP = 8;
 
 /**
  * Whether a world reads the probe (the plate's chamber does, a single
@@ -47,6 +59,15 @@ const ask = () => {
 
 export function bindProbe(host: HTMLElement): () => void {
   let touchDown = false;
+  let holdTimer = 0;
+  let holdFrom = { x: 0, y: 0 };
+  const unhold = () => {
+    window.clearTimeout(holdTimer);
+    holdTimer = 0;
+    if (!probe.held) return;
+    probe.held = false;
+    ask();
+  };
   const place = (e: PointerEvent) => {
     const r = host.getBoundingClientRect();
     if (!r.width || !r.height) return;
@@ -64,6 +85,12 @@ export function bindProbe(host: HTMLElement): () => void {
   };
   const move = (e: PointerEvent) => {
     if (e.pointerType === "touch" && !touchDown) return;
+    // A finger that moves is dragging or scrolling, not resting.
+    if (
+      e.pointerType === "touch" &&
+      Math.hypot(e.clientX - holdFrom.x, e.clientY - holdFrom.y) > HOLD_SLOP
+    )
+      unhold();
     // A held button released where the plate never heard it: a lost release.
     if (probe.pressed && e.buttons === 0) probe.pressed = false;
     place(e);
@@ -73,6 +100,14 @@ export function bindProbe(host: HTMLElement): () => void {
     if (e.pointerType === "touch") {
       touchDown = true;
       probe.inside = false;
+      holdFrom = { x: e.clientX, y: e.clientY };
+      window.clearTimeout(holdTimer);
+      holdTimer = window.setTimeout(() => {
+        holdTimer = 0;
+        if (!touchDown) return;
+        probe.held = true;
+        ask();
+      }, HOLD_MS);
     } else probe.pressed = true;
     place(e);
   };
@@ -81,6 +116,7 @@ export function bindProbe(host: HTMLElement): () => void {
     if (e.pointerType === "touch") {
       touchDown = false;
       probe.inside = false;
+      unhold();
     }
     ask();
   };
@@ -88,6 +124,7 @@ export function bindProbe(host: HTMLElement): () => void {
     probe.pressed = false;
     probe.inside = false;
     touchDown = false;
+    unhold();
     // Leaving the window from the plate sends no pointermove to wake the
     // sleeping clock, and the chamber has to drift back to centre.
     ask();
@@ -99,10 +136,15 @@ export function bindProbe(host: HTMLElement): () => void {
     ask();
   };
   const noDrag = (e: DragEvent) => e.preventDefault();
+  // A resting finger is bending the field, not asking for a menu.
+  const noMenu = (e: Event) => {
+    if (probe.held) e.preventDefault();
+  };
   host.style.touchAction = "pan-y";
   host.style.userSelect = "none";
   host.style.webkitUserSelect = "none";
   host.addEventListener("dragstart", noDrag);
+  host.addEventListener("contextmenu", noMenu);
   window.addEventListener("pointerup", release, { passive: true });
   window.addEventListener("pointercancel", release, { passive: true });
   host.addEventListener("pointermove", move, { passive: true });
@@ -119,6 +161,7 @@ export function bindProbe(host: HTMLElement): () => void {
     window.removeEventListener("pointerup", release);
     window.removeEventListener("pointercancel", release);
     host.removeEventListener("dragstart", noDrag);
+    host.removeEventListener("contextmenu", noMenu);
     host.style.touchAction = "";
     host.style.userSelect = "";
     host.style.webkitUserSelect = "";
