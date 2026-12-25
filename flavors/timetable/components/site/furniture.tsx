@@ -1,6 +1,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { SplitHeading } from "@/flavors/timetable/components/motion/split-heading";
+import { LazySceneLoader } from "@/flavors/timetable/components/scene/lazy-scene-loader";
 import {
   SceneSlot,
   type SceneRoute,
@@ -11,6 +12,7 @@ import {
   type MetaListItem,
 } from "@/flavors/timetable/components/ui/meta-list";
 import { platforms } from "@/flavors/timetable/content";
+import { indicatorShown } from "@/flavors/timetable/lib/scene/poses";
 import { cn } from "@/flavors/timetable/lib/utils";
 
 /**
@@ -82,11 +84,30 @@ export function Canopy({
   className,
   children,
 }: CanopyProps) {
+  // A platform that leads with its own object keeps no indicator: its
+  // canopy only hosts the session canvas (bare) for the page's views.
+  const hangs =
+    scene !== null && (sceneSlot !== undefined || indicatorShown(scene));
+  const host = scene !== null && !hangs && live !== false ? scene : null;
   return (
     <header
       data-canopy
-      className={cn("pt-[clamp(1.25rem,0.5rem+2vw,2.5rem)]", className)}
+      className={cn(
+        "relative pt-[clamp(1.25rem,0.5rem+2vw,2.5rem)]",
+        className
+      )}
     >
+      {host ? (
+        <div
+          aria-hidden
+          data-scene-slot
+          data-scene-route={host}
+          data-print="hide"
+          className="pointer-events-none absolute inset-0 select-none"
+        >
+          <LazySceneLoader route={host} bare />
+        </div>
+      ) : null}
       <Container>
         <div className="flex items-center gap-4">
           <PlatformBlock n={platform} />
@@ -101,11 +122,11 @@ export function Canopy({
         </div>
         <div
           className={cn(
-            scene &&
+            hangs &&
               "lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] lg:items-start lg:gap-x-10"
           )}
         >
-          {scene ? (
+          {scene && hangs ? (
             <div className="mt-2 max-w-[38rem] max-sm:max-w-[18rem] lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:mt-4 lg:max-w-none">
               {sceneSlot ?? (
                 <SceneSlot
@@ -122,7 +143,7 @@ export function Canopy({
             as="h1"
             className={cn(
               "-ml-[0.04em] max-w-[18ch] text-display font-extrabold tracking-[-0.035em] break-words",
-              scene ? "mt-5 lg:col-start-1 lg:row-start-1 lg:mt-5" : "mt-6"
+              hangs ? "mt-5 lg:col-start-1 lg:row-start-1 lg:mt-5" : "mt-6"
             )}
           >
             {title}

@@ -192,8 +192,8 @@
     --color-line-4: #2fb47a;
     --color-line-5: #f59a3a;
     --color-line-6: #c8925e;
-  --color-line-7: #3cc6cf;
-  --color-line-8: #f06aaf;
+    --color-line-7: #3cc6cf;
+    --color-line-8: #f06aaf;
     --color-line-7: #3cc6cf;
     --color-line-8: #f06aaf;
     --color-badge-ink: #0f1316;
@@ -533,9 +533,35 @@
   transition: stroke-dashoffset 1100ms var(--ease-glide) var(--delay, 0ms);
 }
 
+/*
+ * The line being read stands out: the others step back, but only their
+ * stroke goes faint; their names and dates stay readable. Night strokes
+ * step back less, since a dark line on the dark board vanishes sooner.
+ */
+[data-network] {
+  --line-rest: 0.32;
+}
+
+[data-theme="dark"] [data-network] {
+  --line-rest: 0.5;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) [data-network] {
+    --line-rest: 0.5;
+  }
+}
+
 [data-network]:has([data-line][data-scene-active])
-  [data-line]:not([data-scene-active]) {
-  opacity: 0.3;
+  [data-line]:not([data-scene-active])
+  .draw-line {
+  opacity: var(--line-rest);
+}
+
+[data-network]:has([data-line][data-scene-active])
+  [data-line]:not([data-scene-active])
+  text {
+  opacity: 0.8;
 }
 
 /*

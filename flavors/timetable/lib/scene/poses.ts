@@ -208,6 +208,24 @@ export function fitDistance(
   return Math.max(height / 2 / t, width / 2 / (t * aspect));
 }
 
+/**
+ * Where the indicator itself hangs: the concourse (home), the two pages
+ * whose board reads the station or line you point at as it docks beside
+ * the map (projects, work), the owner's locked board and the 404. Every
+ * other platform leads with its own object; the session canvas still mounts
+ * in its canopy (a bare host) for that page's views.
+ */
+const INDICATOR_ROUTES: ReadonlySet<SceneRoute> = new Set<SceneRoute>([
+  "home",
+  "projects",
+  "work",
+  "owner",
+  "notfound",
+]);
+
+export const indicatorShown = (route: SceneRoute): boolean =>
+  INDICATOR_ROUTES.has(route);
+
 /** The shared store holds any edition's route; this narrows it to ours. */
 export const asSceneRoute = (route: string): SceneRoute =>
   isRouteIn(poses, route) ? route : "home";

@@ -9,6 +9,7 @@ import {
 import {
   asSceneRoute,
   HOUSING,
+  indicatorShown,
   MINI_H,
   poses,
   type SceneRoute,
@@ -314,6 +315,8 @@ export function createWorld(handle: string) {
     .catch(() => {});
 
   let route: SceneRoute | null = null;
+  /** Whether this route hangs the indicator at all (`indicatorShown`). */
+  let shown = true;
   let label = "";
   let line: number | null = null;
   let time = 0;
@@ -395,6 +398,8 @@ export function createWorld(handle: string) {
   function update(state: ReturnType<typeof sceneStore.getState>) {
     if (state.route !== route) {
       route = asSceneRoute(state.route);
+      shown = indicatorShown(route);
+      root.visible = shown;
       const pose = poses[route];
       const frame = framing(pose);
       tween(base, {
@@ -484,6 +489,11 @@ export function createWorld(handle: string) {
     delta: number
   ) {
     time += delta;
+    // A platform that leads with its own object: nothing to turn or draw.
+    if (!shown) {
+      settle(false);
+      return;
+    }
     if (noticeUntil > 0 && time >= noticeUntil) {
       noticeUntil = 0;
       update(sceneStore.getState());
