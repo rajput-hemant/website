@@ -53,11 +53,11 @@ export function ScenePoster({
           />
         </radialGradient>
       </defs>
-      <path className="fill-scene-tray" d={tray.outline} />
+      <path className="poster-tray" d={tray.outline} />
       <path className="fill-scene-light opacity-35" d={tray.opening} />
-      <path className="fill-scene-tray" d={tray.floor} />
+      <path className="poster-tray" d={tray.floor} />
       {tray.ribs.map((d, i) => (
-        <path key={i} className="fill-scene-tray opacity-70" d={d} />
+        <path key={i} className="poster-tray opacity-70" d={d} />
       ))}
       {/* The tray's own glow (the scene's emissive), screened over it. */}
       <path className="poster-glow" d={tray.outline} />

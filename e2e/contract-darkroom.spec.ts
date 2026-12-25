@@ -201,6 +201,22 @@ test.describe("darkroom showcase", () => {
     await expect(page.locator("output")).toContainText("2.2");
   });
 
+  test("arrows move the enlarger head by a visible step", async ({ page }) => {
+    await gotoSettled(page, "/projects/calculator");
+    const head = page.getByRole("slider", { name: "Enlarger" });
+    await head.focus();
+    // The wider step arrives with hydration; until then an arrow moves one.
+    await expect(async () => {
+      await page.keyboard.press("Home");
+      await page.keyboard.press("ArrowRight");
+      await expect(head).toHaveValue("5", { timeout: 500 });
+    }).toPass();
+    await page.keyboard.press("PageUp");
+    await expect(head).toHaveValue("30");
+    await page.keyboard.press("ArrowLeft");
+    await expect(head).toHaveValue("25");
+  });
+
   test("raising the enlarger re-times every step of the test strip", async ({
     page,
   }) => {

@@ -8,6 +8,38 @@
 @import "../../components/semantic/command/shortcut-label.css";
 @import "../../components/semantic/command/shortcut-hint.css";
 
+/*
+ * next/font's swap fallbacks are sized from local Arial. Where Arial is not
+ * installed (most Linux), the metric-compatible clones take the same
+ * overrides, so the real faces still land without moving a line.
+ */
+@font-face {
+  font-family: "Darkroom Text Fit";
+  src: local("Liberation Sans"), local("Arimo");
+  ascent-override: 93.46%;
+  descent-override: 24.67%;
+  line-gap-override: 0%;
+  size-adjust: 104.49%;
+}
+
+@font-face {
+  font-family: "Darkroom Edge Fit";
+  src: local("Liberation Sans"), local("Arimo");
+  ascent-override: 147.51%;
+  descent-override: 49.17%;
+  line-gap-override: 0%;
+  size-adjust: 61.01%;
+}
+
+@font-face {
+  font-family: "Darkroom Hand Fit";
+  src: local("Liberation Sans"), local("Arimo");
+  ascent-override: 112.52%;
+  descent-override: 54.63%;
+  line-gap-override: 2.22%;
+  size-adjust: 140.85%;
+}
+
 /* The pre-paint script resolves `theme: system`, so `dark:` follows data-theme. */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 @custom-variant motion (&:where([data-motion="on"], [data-motion="on"] *));
@@ -69,11 +101,12 @@
 
 @theme {
   --font-sans:
-    var(--font-schibsted), "Schibsted Grotesk", ui-sans-serif, system-ui,
-    sans-serif;
+    var(--font-schibsted), "Darkroom Text Fit", "Schibsted Grotesk",
+    ui-sans-serif, system-ui, sans-serif;
   --font-edge:
-    var(--font-sofia), "Sofia Sans Extra Condensed", "Arial Narrow", sans-serif;
-  --font-hand: var(--font-rock-salt), "Rock Salt", cursive;
+    var(--font-sofia), "Darkroom Edge Fit", "Sofia Sans Extra Condensed",
+    "Arial Narrow", sans-serif;
+  --font-hand: var(--font-rock-salt), "Darkroom Hand Fit", "Rock Salt", cursive;
 
   --text-edge: 0.8125rem;
   --text-edge--line-height: 1.2;
@@ -603,6 +636,16 @@
     }
   }
 
+  /* The strip's row is 28px: a fallback face's taller or wider glyphs may not
+     grow the link's painted box, which would count as a shift when the face
+     lands. Narrow strips write the caption under the frame, over any lines. */
+  @media (width >= 48rem) {
+    .frame-link {
+      height: 28px;
+      overflow: hidden;
+    }
+  }
+
   .frame-link::after {
     content: "";
     position: absolute;
@@ -852,7 +895,8 @@
   .loupe-view {
     position: absolute;
     inset: 0;
-    transform-origin: var(--lx) var(--ly);
+    /* Where the pointer is; the glass itself stops at the sheet's edges. */
+    transform-origin: var(--ox, var(--lx)) var(--oy, var(--ly));
   }
 
   .loupe-rim {
@@ -904,6 +948,12 @@
       0 0 0 1px var(--color-line),
       0 40px 90px -40px rgb(0 0 0 / 0.6),
       0 0 120px -30px var(--glow);
+  }
+
+  /* The poster's tray under its glow comes out the live tray's warm grey by
+     day; by night the scene's own tray colour already matches. */
+  .poster-tray {
+    fill: light-dark(#63625d, var(--color-scene-tray));
   }
 
   .poster-glow {
@@ -1122,6 +1172,12 @@
       ),
       radial-gradient(130% 120% at 20% 10%, #3a1d14, #120806 70%);
     color: #f6e3d6;
+  }
+
+  /* In the dark the print and the bench are both near black: a rim of paper. */
+  :where([data-theme="dark"]) .now-print {
+    outline: 3px solid color-mix(in srgb, #f6e3d6 55%, transparent);
+    outline-offset: -3px;
   }
 
   .now-print::after {
@@ -1769,9 +1825,36 @@
     background: none !important;
   }
 
-  /* Type is set in rem; scaling the root sizes the print for paper. */
+  /* Three to a strip on paper too: the rebate print stays at 8pt. */
+  .frame-band {
+    font-size: 11px;
+  }
+
+  /* The roll is a sideways scroller on screen; on paper it wraps, so the
+     browser never shrinks the whole page to fit it. */
+  .roll-scroller {
+    margin-inline: 0 !important;
+    overflow: visible !important;
+    padding-inline: 0 !important;
+  }
+
+  .roll-scroller > ol {
+    width: 100% !important;
+    grid-auto-flow: row !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+
+  /* No frame is in the gate on paper: all six print alike. */
+  .roll-scroller [data-roll-item] > a {
+    box-shadow: none !important;
+    opacity: 1 !important;
+    aspect-ratio: auto !important;
+  }
+
+  /* Type is set in rem; scaling the root sizes the print for paper. The
+     small classes floor at 0.875rem, 9pt at this root. */
   html:has(.fibre-print) {
-    font-size: 12.25px;
+    font-size: 13.7px;
     color-scheme: light;
     background: none;
   }

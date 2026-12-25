@@ -85,7 +85,10 @@ export default async function AboutPage() {
               value={profile.bio}
               className="mt-4 max-w-[44ch] text-[clamp(1.25rem,1rem+0.9vw,1.875rem)] leading-[1.25] font-medium tracking-[-0.02em]"
             />
-            <p aria-hidden className="mt-6 -rotate-2 hand text-[1rem]">
+            <p
+              aria-hidden
+              className="mt-6 -rotate-2 hand text-[1rem] leading-10"
+            >
               {first}, roll {ROLL}
             </p>
           </div>

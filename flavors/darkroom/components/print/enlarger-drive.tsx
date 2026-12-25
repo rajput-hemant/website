@@ -87,7 +87,25 @@ export function EnlargerDrive() {
       input.focus({ preventScroll: true });
     };
 
+    // The arrows move the head 5 steps, Page Up and Down 25; a drag keeps 1.
+    const keys: Record<string, number> = {
+      ArrowUp: 5,
+      ArrowRight: 5,
+      ArrowDown: -5,
+      ArrowLeft: -5,
+      PageUp: 25,
+      PageDown: -25,
+    };
+    const onKey = (event: KeyboardEvent) => {
+      const by = keys[event.key];
+      if (by === undefined || event.metaKey || event.ctrlKey || event.altKey)
+        return;
+      event.preventDefault();
+      setValue(Math.min(100, Math.max(0, Number(input.value) + by)));
+    };
+
     column.style.touchAction = "none";
+    input.addEventListener("keydown", onKey);
     input.addEventListener("input", apply);
     column.addEventListener("pointerdown", onDown);
     column.addEventListener("pointermove", onMove);
@@ -98,6 +116,7 @@ export function EnlargerDrive() {
     return () => {
       column.style.touchAction = "";
       input.removeEventListener("input", apply);
+      input.removeEventListener("keydown", onKey);
       column.removeEventListener("pointerdown", onDown);
       column.removeEventListener("pointermove", onMove);
       column.removeEventListener("pointerup", onUp);

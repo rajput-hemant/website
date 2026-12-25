@@ -118,21 +118,28 @@ export function Loupe({
     let raf = 0;
     let x = 0;
     let y = 0;
+    let ox = 0;
+    let oy = 0;
     const place = () => {
       raf = 0;
       wrap.style.setProperty("--lx", `${x}px`);
       wrap.style.setProperty("--ly", `${y}px`);
+      wrap.style.setProperty("--ox", `${ox}px`);
+      wrap.style.setProperty("--oy", `${oy}px`);
     };
     const touchMode = () => wrap.dataset.touch === "on";
     /** The glass's radius, from the CSS. */
     const radius = () =>
       parseFloat(getComputedStyle(wrap).getPropertyValue("--lr")) || 0;
-    // The loupe's centre stays on the sheet; on touch the whole glass does.
+    // The whole glass stays on the sheet. A mouse or focus still magnifies
+    // about its own point, so the sheet's corners can be read from inside.
     const moveTo = (nx: number, ny: number) => {
       const box = wrap.getBoundingClientRect();
-      const m = touchMode() ? Math.min(radius(), box.width / 2) : 0;
+      const m = Math.min(radius(), box.width / 2);
       x = clampTo(nx, m, box.width - m);
       y = clampTo(ny, m, box.height - m);
+      ox = touchMode() ? x : clampTo(nx, 0, box.width);
+      oy = touchMode() ? y : clampTo(ny, 0, box.height);
       if (!raf) raf = requestAnimationFrame(place);
     };
     const frameAt = (target: EventTarget | null) =>
@@ -309,30 +316,28 @@ export function Loupe({
       <div className="min-w-0">
         {/* On touch the loupe is a tool you pick up, so it sits above the
             sheet and stays with it while the sheet is on screen. */}
-        {coarse ? (
-          <div className="sticky top-3 z-[4] mb-3 flex">
-            <button
-              type="button"
-              aria-pressed={touchMode}
-              data-voice="tongs"
-              onClick={() => {
-                const wrap = wrapRef.current;
-                if (touchMode) {
-                  if (wrap) delete wrap.dataset.loupe;
-                } else if (wrap) {
-                  // Set the glass down before the state renders, so the
-                  // clamp reads the touch mode.
-                  wrap.dataset.touch = "on";
-                  pickUpRef.current?.();
-                }
-                setTouchMode((on) => !on);
-              }}
-              className="press inline-flex min-h-11 items-center gap-2 rounded-[3px] bg-ground/90 px-3.5 text-sm font-semibold shadow-[inset_0_0_0_1px_var(--color-line-strong),0_6px_16px_-8px_rgb(0_0_0/0.5)] backdrop-blur-sm aria-pressed:bg-ink aria-pressed:text-ground"
-            >
-              {touchMode ? "Put the loupe down" : "Pick up the loupe"}
-            </button>
-          </div>
-        ) : null}
+        <div className="sticky top-3 z-[4] mb-3 hidden pointer-coarse:flex">
+          <button
+            type="button"
+            aria-pressed={touchMode}
+            data-voice="tongs"
+            onClick={() => {
+              const wrap = wrapRef.current;
+              if (touchMode) {
+                if (wrap) delete wrap.dataset.loupe;
+              } else if (wrap) {
+                // Set the glass down before the state renders, so the
+                // clamp reads the touch mode.
+                wrap.dataset.touch = "on";
+                pickUpRef.current?.();
+              }
+              setTouchMode((on) => !on);
+            }}
+            className="press inline-flex min-h-11 items-center gap-2 rounded-[3px] bg-ground/90 px-3.5 text-sm font-semibold shadow-[inset_0_0_0_1px_var(--color-line-strong),0_6px_16px_-8px_rgb(0_0_0/0.5)] backdrop-blur-sm aria-pressed:bg-ink aria-pressed:text-ground"
+          >
+            {touchMode ? "Put the loupe down" : "Pick up the loupe"}
+          </button>
+        </div>
         <div
           ref={wrapRef}
           data-touch={touchMode ? "on" : undefined}

@@ -34,6 +34,8 @@ The Darkroom edition (registry id `darkroom`) presents the portfolio as a contac
 - **Sofia Sans Extra Condensed** 600 and 700 for edge print (the `edge` utility): frame numbers, DX codes, the stock, labels.
 - **Rock Salt** only for grease-pencil tags, which are `aria-hidden` and never carry information that isn't also in text. It is not preloaded, so the page keeps two font preloads.
 
+next/font sizes its swap fallbacks from local Arial; the `Darkroom * Fit` faces repeat those overrides on Liberation Sans and Arimo, so the swap moves no lines where Arial is missing.
+
 ## Layout and chrome
 
 - **Header.** The name and "Roll 26", then availability, Resume, ⌘K, the safelight switch (its label names where it takes you; both words share one cell, so the switch keeps one width before and after hydration and the header never shifts) and Customize. No nav in the header.
@@ -62,6 +64,8 @@ The Darkroom edition (registry id `darkroom`) presents the portfolio as a contac
 - **Buttons** press to 0.97 on `:active`. UI transitions stay under 300 ms with custom ease-out curves.
 - **⌘K** opens without motion from the keyboard (⌘K, `/`, or Enter on the trigger) and with a short fade and scale only from a pointer click on the trigger (`command/open-source.ts`).
 - **Motion off or reduced:** no chemistry and no travel. Frames fade up in 240 ms instead of developing, the ring still draws, page changes crossfade in 140 ms, the tray shows its developed print and still liquid, and dragging still turns the tray (direct manipulation).
+
+- **Enlarger keys and loupe edge.** Arrow keys move the head 5 steps and PageUp/PageDown 25. The loupe glass stays inside the sheet while its optics keep reading the point under the pointer.
 
 ## 3D: the developer tray
 
@@ -121,3 +125,5 @@ The showcase layer (`components/semantic/showcase/*`: `ProjectList`, `useDragVal
 ## Print
 
 The resume prints on one A4 or Letter page with no type under 8pt, light in either theme, and shows the site address only when it is a public host. `e2e/contract-print.spec.ts` checks it.
+
+No type prints under 8pt (the resume root is 13.7px on screen units, a 9pt floor), and the film roll prints as two rows of three frames.

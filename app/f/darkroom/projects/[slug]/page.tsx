@@ -256,7 +256,10 @@ export default async function ProjectPage({ params }: Props) {
                   ))}
                 </div>
               ) : null}
-              <p aria-hidden className="mt-6 -rotate-2 hand text-[0.9375rem]">
+              <p
+                aria-hidden
+                className="mt-6 -rotate-2 hand text-[0.9375rem] leading-10"
+              >
                 {stage.tag}, {project.year ?? `roll ${ROLL}`}
               </p>
             </div>
