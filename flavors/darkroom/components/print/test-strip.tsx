@@ -1,6 +1,7 @@
 import { cn, cssVars } from "@/flavors/darkroom/lib/utils";
 
 import { LazyStripProgress } from "./lazy-strip-progress";
+import { StepTime } from "./step-time";
 
 export type Exposure = { id: string; label: string };
 
@@ -9,7 +10,8 @@ export type Exposure = { id: string; label: string };
  * top, lightest to darkest, as a strip is stepped under the enlarger, and
  * then the parts of the page after them, five steps at least (`testStrip`).
  * The
- * section being read is the correct exposure, circled in wax. Each step is
+ * section being read is the correct exposure, circled in wax. Each step
+ * carries its time, which the enlarger head re-times as it rises. Each step is
  * a link to its section, so the strip is also the page's contents. The
  * strip is server-rendered with the first exposure marked; which section is
  * being read is followed by a small layer loaded after the page.
@@ -44,6 +46,7 @@ export function TestStrip({
               })}
               className="test-step group relative grid h-full min-h-16 content-end gap-0.5 px-2.5 pt-7 pb-2"
             >
+              <StepTime step={i} />
               <span className="relative w-fit edge text-[0.6875rem] text-inherit">
                 {i + 1}
                 <span aria-hidden> / {total}</span>

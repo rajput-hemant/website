@@ -32,6 +32,9 @@ export type LoupeFrame = {
 /** How much the loupe magnifies. */
 const POWER = 2.4;
 
+const clampTo = (v: number, min: number, max: number) =>
+  max < min ? (min + max) / 2 : Math.min(max, Math.max(min, v));
+
 const typing = (target: EventTarget | null) =>
   target instanceof HTMLElement &&
   (target.isContentEditable ||
@@ -43,8 +46,8 @@ const typing = (target: EventTarget | null) =>
  * you see through the glass is the sheet itself, not a picture of it (the
  * copy is inert and hidden from assistive tech). It follows a fine pointer,
  * jumps to the frame keyboard focus is on, and on touch becomes a mode you
- * switch on: then a drag moves it and a tap picks a frame instead of
- * opening it. Beside the sheet, the frame under the glass is written up,
+ * switch on: then a drag on the glass slides it, a tap sets it on a frame
+ * and picks it instead of opening it, and every other swipe scrolls. Beside the sheet, the frame under the glass is written up,
  * with a link to open it and the cross (`x`) that marks it as one of the
  * reader's own selects. Positions are CSS variables set in a frame, so
  * moving the loupe never renders React.
@@ -60,6 +63,8 @@ export function Loupe({
 }) {
   const wrapRef = React.useRef<HTMLDivElement>(null);
   const viewRef = React.useRef<HTMLDivElement>(null);
+  const rimRef = React.useRef<HTMLDivElement>(null);
+  const pickUpRef = React.useRef<(() => void) | null>(null);
   const [slug, setSlug] = React.useState<string | null>(null);
   const [touchMode, setTouchMode] = React.useState(false);
   const coarse = useCoarsePointer();
@@ -102,10 +107,14 @@ export function Loupe({
     }
   }, [marks]);
 
-  // Following the pointer and focus, one style write per frame.
+  // Following the pointer and focus, one style write per frame. On touch
+  // the loupe is a glass you set down: a drag that starts on the glass
+  // slides it over the sheet, a tap on the sheet sets it there, and any
+  // other swipe scrolls the page, so picking the loupe up never locks it.
   React.useEffect(() => {
     const wrap = wrapRef.current;
-    if (!wrap) return;
+    const rim = rimRef.current;
+    if (!wrap || !rim) return;
     let raf = 0;
     let x = 0;
     let y = 0;
@@ -114,31 +123,48 @@ export function Loupe({
       wrap.style.setProperty("--lx", `${x}px`);
       wrap.style.setProperty("--ly", `${y}px`);
     };
+    const touchMode = () => wrap.dataset.touch === "on";
+    /** The glass's radius, from the CSS. */
+    const radius = () =>
+      parseFloat(getComputedStyle(wrap).getPropertyValue("--lr")) || 0;
+    // The loupe's centre stays on the sheet; on touch the whole glass does.
     const moveTo = (nx: number, ny: number) => {
-      x = nx;
-      y = ny;
+      const box = wrap.getBoundingClientRect();
+      const m = touchMode() ? Math.min(radius(), box.width / 2) : 0;
+      x = clampTo(nx, m, box.width - m);
+      y = clampTo(ny, m, box.height - m);
       if (!raf) raf = requestAnimationFrame(place);
     };
     const frameAt = (target: EventTarget | null) =>
       target instanceof Element
         ? target.closest<HTMLElement>("[data-project]")
         : null;
+    // The frame under a point of the sheet, by its box (the glass may be on top).
+    const frameUnder = (cx: number, cy: number) => {
+      for (const item of wrap.querySelectorAll<HTMLElement>("[data-project]")) {
+        const r = item.getBoundingClientRect();
+        if (cx >= r.left && cx <= r.right && cy >= r.top && cy <= r.bottom)
+          return item;
+      }
+      return null;
+    };
+    const pickUnderGlass = () => {
+      const box = wrap.getBoundingClientRect();
+      const item = frameUnder(box.left + x, box.top + y);
+      if (item?.dataset.slug) setSlug(item.dataset.slug);
+    };
     const show = (on: boolean) => {
       if (on) wrap.dataset.loupe = "on";
       else delete wrap.dataset.loupe;
     };
 
     const onMove = (event: PointerEvent) => {
-      const touch = event.pointerType === "touch";
-      if (touch && wrap.dataset.touch !== "on") return;
+      // On touch the glass moves only by its own drag, or a tap.
+      if (event.pointerType === "touch") return;
       const box = wrap.getBoundingClientRect();
       moveTo(event.clientX - box.left, event.clientY - box.top);
       show(true);
-      const item = frameAt(
-        touch
-          ? document.elementFromPoint(event.clientX, event.clientY)
-          : event.target
-      );
+      const item = frameAt(event.target);
       if (item?.dataset.slug) setSlug(item.dataset.slug);
     };
     const onLeave = (event: PointerEvent) => {
@@ -161,16 +187,79 @@ export function Loupe({
         wrap.contains(event.relatedTarget)
       )
         return;
-      if (!wrap.matches(":hover") && wrap.dataset.touch !== "on") show(false);
+      if (!wrap.matches(":hover") && !touchMode()) show(false);
     };
-    // In touch mode a tap picks the frame under the glass; the notes open it.
+    // In touch mode a tap sets the glass down there and picks the frame
+    // under it; the notes open it.
     const onClick = (event: MouseEvent) => {
-      if (wrap.dataset.touch !== "on") return;
+      if (!touchMode()) return;
+      if (event.target === rim) {
+        pickUnderGlass();
+        return;
+      }
       const item = frameAt(event.target);
+      const box = wrap.getBoundingClientRect();
+      moveTo(event.clientX - box.left, event.clientY - box.top);
+      show(true);
       if (!item) return;
       event.preventDefault();
       if (item.dataset.slug) setSlug(item.dataset.slug);
     };
+
+    // Sliding the glass: from a press on it, until the finger lifts
+    // anywhere (window listeners) or the press is lost.
+    let drag: { id: number; dx: number; dy: number } | null = null;
+    const endDrag = () => {
+      if (!drag) return;
+      drag = null;
+      delete wrap.dataset.dragging;
+      window.removeEventListener("pointermove", onDragMove);
+      window.removeEventListener("pointerup", endDrag);
+      window.removeEventListener("pointercancel", endDrag);
+    };
+    const onDragMove = (event: PointerEvent) => {
+      if (!drag || event.pointerId !== drag.id) return;
+      if (event.buttons === 0) {
+        endDrag();
+        return;
+      }
+      event.preventDefault();
+      const box = wrap.getBoundingClientRect();
+      moveTo(
+        event.clientX - box.left - drag.dx,
+        event.clientY - box.top - drag.dy
+      );
+      pickUnderGlass();
+    };
+    const onRimDown = (event: PointerEvent) => {
+      if (!touchMode() || event.button !== 0) return;
+      const box = wrap.getBoundingClientRect();
+      drag = {
+        id: event.pointerId,
+        dx: event.clientX - box.left - x,
+        dy: event.clientY - box.top - y,
+      };
+      wrap.dataset.dragging = "";
+      window.addEventListener("pointermove", onDragMove, { passive: false });
+      window.addEventListener("pointerup", endDrag);
+      window.addEventListener("pointercancel", endDrag);
+    };
+    const noDrag = (event: DragEvent) => event.preventDefault();
+
+    // Picking the loupe up sets it on the middle of the sheet in view.
+    const onPickUp = () => {
+      const box = wrap.getBoundingClientRect();
+      const top = Math.max(box.top, 0);
+      // The rebate nav runs along the screen's foot; stay above it.
+      const bottom = Math.min(box.bottom, window.innerHeight * 0.86);
+      moveTo(
+        box.width / 2,
+        bottom > top ? (top + bottom) / 2 - box.top : box.height / 2
+      );
+      show(true);
+      requestAnimationFrame(pickUnderGlass);
+    };
+    pickUpRef.current = onPickUp;
 
     wrap.addEventListener("pointermove", onMove);
     wrap.addEventListener("pointerdown", onMove);
@@ -178,14 +267,20 @@ export function Loupe({
     wrap.addEventListener("focusin", onFocus);
     wrap.addEventListener("focusout", onBlur);
     wrap.addEventListener("click", onClick, true);
+    rim.addEventListener("pointerdown", onRimDown);
+    rim.addEventListener("dragstart", noDrag);
     return () => {
       cancelAnimationFrame(raf);
+      endDrag();
+      pickUpRef.current = null;
       wrap.removeEventListener("pointermove", onMove);
       wrap.removeEventListener("pointerdown", onMove);
       wrap.removeEventListener("pointerleave", onLeave);
       wrap.removeEventListener("focusin", onFocus);
       wrap.removeEventListener("focusout", onBlur);
       wrap.removeEventListener("click", onClick, true);
+      rim.removeEventListener("pointerdown", onRimDown);
+      rim.removeEventListener("dragstart", noDrag);
     };
   }, []);
 
@@ -221,9 +316,16 @@ export function Loupe({
               aria-pressed={touchMode}
               data-voice="tongs"
               onClick={() => {
-                setTouchMode((on) => !on);
                 const wrap = wrapRef.current;
-                if (wrap && touchMode) delete wrap.dataset.loupe;
+                if (touchMode) {
+                  if (wrap) delete wrap.dataset.loupe;
+                } else if (wrap) {
+                  // Set the glass down before the state renders, so the
+                  // clamp reads the touch mode.
+                  wrap.dataset.touch = "on";
+                  pickUpRef.current?.();
+                }
+                setTouchMode((on) => !on);
               }}
               className="press inline-flex min-h-11 items-center gap-2 rounded-[3px] bg-ground/90 px-3.5 text-sm font-semibold shadow-[inset_0_0_0_1px_var(--color-line-strong),0_6px_16px_-8px_rgb(0_0_0/0.5)] backdrop-blur-sm aria-pressed:bg-ink aria-pressed:text-ground"
             >
@@ -245,7 +347,7 @@ export function Loupe({
               style={{ scale: String(POWER) }}
             />
           </div>
-          <div aria-hidden className="loupe-rim" />
+          <div ref={rimRef} aria-hidden className="loupe-rim" />
         </div>
       </div>
 
@@ -301,7 +403,7 @@ export function Loupe({
         ) : null}
         <p className="mt-5 border-t border-line pt-4 text-sm text-soft">
           {coarse
-            ? "Pick up the loupe, then drag it over the sheet; a tap chooses a frame."
+            ? "Pick up the loupe, then drag the glass over the sheet or tap a frame to set it there. The page still scrolls."
             : "Run the loupe over the sheet, or tab through the frames. Press x to cross a frame as one of your selects."}
         </p>
         <p className="mt-5 edge" aria-live="polite">

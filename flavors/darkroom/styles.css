@@ -726,14 +726,85 @@
 
   @media (width < 48rem) {
     .sheet-paper[data-blank-phone] [data-project-list]::after {
-      content: "";
+      content: "End of roll" / "";
       padding-block: 30px;
     }
   }
 
   @media (width >= 48rem) {
     .sheet-paper[data-blank-wide] [data-project-list]::after {
-      content: "";
+      content: "End of roll" / "";
+    }
+  }
+
+  /*
+   * The end of the film: the leader is cut to a tongue (a long taper off
+   * the top edge) and marked in edge print, so the last strip ends as a
+   * roll ends instead of on a blank frame.
+   */
+  .sheet-paper [data-project-list]::after {
+    display: flex;
+    align-items: center;
+    text-indent: 10px;
+    color: var(--color-edge-ink);
+    font: 600 11px/1 var(--font-edge);
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    clip-path: polygon(
+      0 0,
+      calc(100% - 3.25rem) 0,
+      100% 46%,
+      100% 100%,
+      0 100%
+    );
+  }
+
+  .frame[data-blank] .tail-film {
+    position: relative;
+  }
+
+  .tail-mark {
+    display: none;
+    position: absolute;
+    left: 8px;
+    top: 50%;
+    translate: 0 -50%;
+    color: var(--color-edge-ink);
+    font: 600 11px/1 var(--font-edge);
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  @media (width < 48rem) {
+    .frame[data-tail-phone] {
+      clip-path: polygon(
+        0 0,
+        calc(100% - 2.5rem) 0,
+        100% 46%,
+        100% 100%,
+        0 100%
+      );
+    }
+
+    .frame[data-tail-phone] .tail-mark {
+      display: block;
+    }
+  }
+
+  @media (width >= 48rem) {
+    .frame[data-tail-wide] {
+      clip-path: polygon(
+        0 0,
+        calc(100% - 3.25rem) 0,
+        100% 46%,
+        100% 100%,
+        0 100%
+      );
+    }
+
+    .frame[data-tail-wide] .tail-mark {
+      display: block;
     }
   }
 
@@ -753,8 +824,18 @@
     }
   }
 
-  .loupe-wrap[data-touch="on"] {
+  /* On touch only the glass takes a drag; the sheet around it still scrolls. */
+  .loupe-wrap[data-touch="on"] .loupe-rim {
+    pointer-events: auto;
     touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  .loupe-wrap[data-dragging] {
+    user-select: none;
+    -webkit-user-select: none;
   }
 
   .loupe-lens {
@@ -823,6 +904,18 @@
       0 0 0 1px var(--color-line),
       0 40px 90px -40px rgb(0 0 0 / 0.6),
       0 0 120px -30px var(--glow);
+  }
+
+  .poster-glow {
+    fill: var(--color-scene-glow);
+    mix-blend-mode: screen;
+    opacity: 0.45;
+  }
+
+  /* The safelight grades harder but leaves the paper pale, as the shader does. */
+  .poster-grade {
+    fill: light-dark(rgb(244 247 249 / 0.6), rgb(255 90 60 / 0.3));
+    mix-blend-mode: color;
   }
 
   .poster-print {
@@ -935,6 +1028,17 @@
 
   .test-step > span {
     color: inherit;
+  }
+
+  /* The step's time, pencilled under its density band. */
+  .test-step .step-time {
+    position: absolute;
+    top: calc(1.25rem + 3px);
+    right: 0.5rem;
+    font: 600 10px/1 var(--font-edge);
+    letter-spacing: 0.08em;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
   }
 
   /* Wax on the print's paper reads red in both lights. */

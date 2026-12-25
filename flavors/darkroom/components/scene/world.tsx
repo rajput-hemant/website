@@ -12,6 +12,24 @@ import {
   PRINT_W,
   type PrintShape,
 } from "@/flavors/darkroom/lib/scene/prints";
+import {
+  CAMERA_TARGET,
+  cameraPosition,
+  FOV,
+  LIQUID_D,
+  LIQUID_W,
+  PAPER_H,
+  PAPER_W,
+  PAPER_Y,
+  RIB_D,
+  RIB_H,
+  RIB_Z,
+  TRAY_D,
+  TRAY_FLOOR,
+  TRAY_HW,
+  TRAY_T,
+  TRAY_W,
+} from "@/flavors/darkroom/lib/scene/tray";
 import { useFrame } from "@react-three/fiber";
 import {
   AdditiveBlending,
@@ -46,20 +64,19 @@ import { releaseGpu } from "@/lib/scene/release";
 import { input, sceneStore, type SceneState } from "@/lib/scene/store";
 import { SceneMonitor } from "@/components/semantic/scene/scene-monitor";
 
-/** Tray width, depth, wall and height; the liquid inside it; the print lying on the bottom. */
-const W = 4.3;
-const D = 3.2;
-const T = 0.09;
-const HW = 0.46;
-const LW = W - 2 * T;
-const LD = D - 2 * T;
-const PW = 3.4;
-const PH = (PW * PRINT_H) / PRINT_W;
+/** The tray's measures and the camera, shared with the poster (`lib/scene/tray.ts`). */
+const W = TRAY_W;
+const D = TRAY_D;
+const T = TRAY_T;
+const HW = TRAY_HW;
+const LW = LIQUID_W;
+const LD = LIQUID_D;
+const PW = PAPER_W;
+const PH = PAPER_H;
 const LIQUID_Y = 0.3;
 /** Height-field resolution: about 6k triangles. */
 const GX = 64;
 const GY = 48;
-const FOV = 30;
 /** How long a print takes to come up, seconds; darks reach density first. */
 const DEVELOP_S = 1.8;
 /** A ripple dies out after this long, ms. */
@@ -221,12 +238,12 @@ export function createWorld(inspect: InspectFrame) {
     mesh.position.set(x, y, z);
     rig.add(mesh);
   };
-  box(W, 0.1, D, 0, -0.05, 0);
+  box(W, TRAY_FLOOR, D, 0, -TRAY_FLOOR / 2, 0);
   box(W, HW, T, 0, HW / 2, D / 2 - T / 2);
   box(W, HW, T, 0, HW / 2, -D / 2 + T / 2);
   box(T, HW, LD, W / 2 - T / 2, HW / 2, 0);
   box(T, HW, LD, -W / 2 + T / 2, HW / 2, 0);
-  for (let i = 0; i < 4; i++) box(LW, 0.035, 0.06, 0, 0.017, -1.1 + i * 0.73);
+  for (const z of RIB_Z) box(LW, RIB_H, RIB_D, 0, RIB_H / 2, z);
 
   // The developer: specular only, added over the print, sharing its height field.
   const geo = new PlaneGeometry(LW, LD, GX, GY).rotateX(-Math.PI / 2);
@@ -289,7 +306,7 @@ export function createWorld(inspect: InspectFrame) {
     new PlaneGeometry(PW, PH).rotateX(-Math.PI / 2),
     paperMat
   );
-  paper.position.y = 0.055;
+  paper.position.y = PAPER_Y;
   rig.add(paper);
 
   let route = sceneStore.getState().route;
@@ -456,11 +473,10 @@ export function createWorld(inspect: InspectFrame) {
       camera.fov !== FOV
     ) {
       framedAspect = aspect;
-      const distance = Math.max(7.4, 5.6 / (0.536 * aspect));
       camera.fov = FOV;
       camera.aspect = aspect;
-      camera.position.set(0, distance * 0.94, distance * 0.34);
-      camera.lookAt(0, 0, 0.05);
+      camera.position.set(...cameraPosition(aspect));
+      camera.lookAt(...CAMERA_TARGET);
       camera.updateProjectionMatrix();
     }
 

@@ -44,6 +44,9 @@ export function SwingLayer() {
 
     const onMove = (event: PointerEvent) => {
       if (document.documentElement.dataset.motion !== "on") return;
+      // The browser re-sends a move when a swinging print slides under a
+      // resting pointer; only a pointer that moved pushes.
+      if (event.movementX === 0) return;
       const target =
         event.target instanceof Element
           ? event.target.closest<HTMLElement>("[data-swing]")
