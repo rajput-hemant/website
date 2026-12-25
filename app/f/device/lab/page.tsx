@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { posters } from "@/flavors/device/components/lab/experiments";
+import { LogicBench } from "@/flavors/device/components/lab/logic-bench";
 import { Page } from "@/flavors/device/components/site/page";
+import { benchFrames, slotsFor } from "@/flavors/device/lib/bench";
 import { pad2 } from "@/flavors/device/lib/product";
 
 import { labExperiments } from "@/content/lab";
@@ -16,9 +18,11 @@ export function generateMetadata(): Promise<Metadata> {
 }
 
 /**
- * The prototype bench: every experiment as an engineering board on a cutting
- * mat, tagged with its EVT number and a status LED. Each runs on its own
- * page; the index shows static posters only.
+ * The prototype bench: the unit's logic board with each experiment a
+ * daughterboard in a slot on its edge, seated to power it (`LogicBench`),
+ * then every experiment as an engineering board on the cutting mat, tagged
+ * with its EVT number and a status LED. Each runs on its own page; the
+ * index shows static posters only.
  */
 export default function LabPage() {
   return (
@@ -49,6 +53,18 @@ export default function LabPage() {
               </span>
             </p>
           </header>
+          <LogicBench
+            boards={labExperiments.map((experiment) => ({
+              slug: experiment.slug,
+              title: experiment.title,
+              status: labStatusLabels[experiment.status],
+              live: experiment.status === "live",
+              year: experiment.year,
+              tags: experiment.tags,
+            }))}
+            frames={benchFrames(labExperiments.map((e) => e.title))}
+            slots={slotsFor(labExperiments.length)}
+          />
           <ul className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {labExperiments.map((experiment, i) => {
               const Poster = posters[experiment.slug];

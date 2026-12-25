@@ -230,6 +230,11 @@ test.describe("device: the unit as the interface", () => {
       .getByRole("button", { name: "Close the case" })
       .click();
     await expect(poster).toHaveAttribute("data-view", "front");
+    // Shut, the leader ends on the case, not through it on the display.
+    await expect(page.locator("[data-leader-probe]")).toHaveAttribute(
+      "data-anchor",
+      "shell"
+    );
     await page
       .locator("#parts")
       .getByRole("button", { name: "Open the case" })
@@ -570,6 +575,33 @@ test.describe("device: the flash reader and the skills jig", () => {
       await expect(address).toHaveValue("0");
     }
 
+    // The unit the reader belongs to: its dial turns the reader, one entry
+    // a detent, and a press on it steps one older.
+    const dial = reader.locator("[data-reader-dial]");
+    await expect(reader.locator("[data-reader-unit]")).toBeVisible();
+    if (isMobile) {
+      await address.focus();
+      await page.keyboard.press("Home");
+      await dial.tap();
+      await expect(address).toHaveValue("1");
+    } else {
+      await page.mouse.click(track.x + 2, y);
+      await expect(address).toHaveValue("0");
+      const hub = await dial.boundingBox();
+      expect(hub).not.toBeNull();
+      if (hub) {
+        const cx = hub.x + hub.width / 2;
+        const cy = hub.y + hub.height / 2;
+        await page.mouse.move(cx, cy);
+        await page.mouse.down();
+        await page.mouse.move(cx + 56, cy, { steps: 6 });
+        await page.mouse.up();
+        await expect(address).toHaveValue("2");
+        await page.mouse.click(cx, cy);
+        await expect(address).toHaveValue("3");
+      }
+    }
+
     // At rest the reader runs nothing.
     await page.waitForTimeout(1500);
     const a = await page.evaluate(() => Number(Reflect.get(window, "__raf")));
@@ -649,5 +681,50 @@ test.describe("device: the flash reader and the skills jig", () => {
 
     await page.emulateMedia({ media: "print" });
     await expect(jig).toBeHidden();
+  });
+});
+
+test.describe("device: the lab's logic board and the desk's printer", () => {
+  test.beforeEach(({}, testInfo) => {
+    test.skip(editionFromTestInfo(testInfo) !== "device", "Device-only UI");
+  });
+
+  test("a daughterboard seats to power it, and pulls to cut it", async ({
+    page,
+    isMobile,
+  }) => {
+    await gotoSettled(page, "/lab");
+    const bench = page.locator("[data-bench]");
+    const board = bench.getByRole("button", { name: /EVT-01/ });
+    await expect(board).toHaveAttribute("aria-pressed", "true");
+    await expect(bench).toHaveAttribute("data-powered", "");
+    if (isMobile) await board.tap();
+    else await board.click();
+    await expect(board).toHaveAttribute("aria-pressed", "false");
+    await expect(bench).not.toHaveAttribute("data-powered", "");
+    await expect(bench).toContainText("no board seated");
+    await board.focus();
+    await page.keyboard.press("Enter");
+    await expect(board).toHaveAttribute("aria-pressed", "true");
+    await expect(
+      bench.getByRole("link", { name: /Run EVT-01/ })
+    ).toHaveAttribute("href", /\/lab\//);
+    await page.emulateMedia({ media: "print" });
+    await expect(bench).toBeHidden();
+  });
+
+  test("the desk's printer prints the ticket as it is typed", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/ask");
+    const printer = page.locator("[data-ticket-printer]");
+    await expect(printer).toContainText("Ready");
+    const field = page.getByRole("textbox", { name: "Ask a question" });
+    await field.click();
+    await field.fill("Is the fourteen-segment font drawn by hand?");
+    await expect(printer).toContainText(
+      "Is the fourteen-segment font drawn by hand?"
+    );
+    await expect(printer).toContainText("Printing");
   });
 });

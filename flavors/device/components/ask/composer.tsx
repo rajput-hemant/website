@@ -1,5 +1,7 @@
 "use client";
 
+import * as React from "react";
+import { TicketPrinter } from "@/flavors/device/components/ask/ticket-printer";
 import { Button } from "@/flavors/device/components/ui/button";
 import { Kbd } from "@/flavors/device/components/ui/kbd";
 import { voices } from "@/flavors/device/lib/sound/voices";
@@ -49,6 +51,7 @@ export function Composer({
   autoFocus = false,
   onSent,
   onCancel,
+  printer,
   className,
 }: {
   /** The author's handle, passed in so this client file never imports site config. */
@@ -62,9 +65,15 @@ export function Composer({
   autoFocus?: boolean;
   onSent?: (status: PostStatus) => void;
   onCancel?: (() => void) | undefined;
+  /** The desk's ticket printer over the field, with the number the ticket will take. */
+  printer?: { number: string };
   className?: string;
 }) {
   const apple = useIsApple();
+  // The printed text of the ticket just sent, while it is torn away.
+  const [torn, setTorn] = React.useState<string | null>(null);
+  const printed = React.useRef("");
+  const clearTorn = React.useCallback(() => setTorn(null), []);
   const {
     body,
     bodyError,
@@ -93,6 +102,7 @@ export function Composer({
     autoFocus,
     onSent: (sent) => {
       emit({ type: "ask:sent" });
+      if (printer) setTorn(printed.current);
       // A rare confirmation, so it plays on touch too: the piezo beeps once.
       if (document.documentElement.dataset.sound === "on") {
         playVoice(voices.beep);
@@ -105,12 +115,26 @@ export function Composer({
   return (
     <form
       ref={formRef}
+      onInput={(event) => {
+        // What the printer has printed, kept for the tear after the send
+        // empties the field.
+        if (event.target === textareaRef.current)
+          printed.current = textareaRef.current.value;
+      }}
       onSubmit={handleSubmit}
       onBlur={handleBlur}
       noValidate
       aria-busy={isSending}
       className={cn("relative min-w-0", className)}
     >
+      {printer ? (
+        <TicketPrinter
+          number={printer.number}
+          text={body}
+          torn={torn}
+          onTorn={clearTorn}
+        />
+      ) : null}
       <fieldset disabled={isSending} className="grid min-w-0 gap-3">
         <label
           htmlFor={ids.body}

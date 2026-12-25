@@ -3,6 +3,10 @@ import {
   FlashReader,
   type FlashEntry,
 } from "@/flavors/device/components/firmware/flash-reader";
+import {
+  readerUnitData,
+  ReaderUnitDrawing,
+} from "@/flavors/device/components/firmware/reader-unit";
 import { Page } from "@/flavors/device/components/site/page";
 import { SectionSpy } from "@/flavors/device/components/site/section-spy";
 import { linkClass } from "@/flavors/device/components/ui/link-class";
@@ -153,7 +157,15 @@ export default async function NowPage() {
               ))}
             </nav>
           </div>
-          {flash.length > 0 ? <FlashReader entries={flash} /> : null}
+          {flash.length > 0 ? (
+            <FlashReader
+              entries={flash}
+              unit={{
+                data: readerUnitData(flash),
+                drawing: <ReaderUnitDrawing />,
+              }}
+            />
+          ) : null}
           <div data-scene-section>
             {years.map((year, bank) => (
               <section

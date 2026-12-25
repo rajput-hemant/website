@@ -21,7 +21,18 @@ import { select } from "@/flavors/device/lib/unit-store";
 import { useSectionProgress } from "@/components/semantic/showcase/use-section-progress";
 
 const subscribe = (listener: () => void) => stageStore.subscribe(listener);
-const anchorNow = () => VIEW_ANCHOR[stageStore.getState().view ?? "front"];
+
+/**
+ * Where the leader meets the unit: the part's own anchor, except that a
+ * logic board shut in its case is pointed to on the case's seam, not
+ * through the plate to where the board lies under the display.
+ */
+const leaderAnchor = (anchor: AnchorId, explode: number | null): AnchorId =>
+  anchor === "board" && explode === 0 ? "shell" : anchor;
+const anchorNow = () => {
+  const { view, explode } = stageStore.getState();
+  return leaderAnchor(VIEW_ANCHOR[view ?? "front"], explode);
+};
 const anchorFirst = () => VIEW_ANCHOR.front;
 const explodeNow = () => stageStore.getState().explode;
 const explodeFirst = () => null;
@@ -119,7 +130,7 @@ export function ProductLeader({
     }
     const eyebrow = section.querySelector<HTMLElement>("[data-part-label]");
     const side = feature?.side ?? "left";
-    const anchor = feature?.anchor ?? "display";
+    const anchor = leaderAnchor(feature?.anchor ?? "display", explode);
     const wide = matchMedia("(min-width: 64rem)");
     // The drawing this feature needs: turned over for the underside, half
     // opened for the board (shut again once its case is closed), else the

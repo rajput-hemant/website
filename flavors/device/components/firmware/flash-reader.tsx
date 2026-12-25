@@ -13,6 +13,8 @@ import { cn, cssVars } from "@/flavors/device/lib/utils";
 
 import { useDragValue } from "@/components/semantic/showcase/use-drag-value";
 
+import type { ReaderUnitData } from "./reader-unit";
+
 export type FlashEntry = {
   id: string;
   address: string;
@@ -42,6 +44,8 @@ const STROKES: Record<Segment, readonly [number, number, number, number]> = {
   m: [23, 38, 30, 55],
 };
 const PITCH = 46;
+/** CSS px of drag per detent: the unit's own dial's (`DETENT_PX`). */
+const DETENT = 26;
 /** The code's four cells take the signal colour; the date is the dots' warm white. */
 const CODE_FROM = READER_WIDTH - 4;
 
@@ -102,7 +106,14 @@ function Segments({ line }: { line: string }) {
  * log below marks the row being read. Segments change with a short sweep,
  * left to right, in CSS: nothing runs once they have changed.
  */
-export function FlashReader({ entries }: { entries: readonly FlashEntry[] }) {
+export function FlashReader({
+  entries,
+  unit,
+}: {
+  entries: readonly FlashEntry[];
+  /** The unit the reader belongs to: its still drawing, and a frame per entry. */
+  unit?: { data: ReaderUnitData; drawing: React.ReactNode };
+}) {
   const id = React.useId();
   const last = entries.length - 1;
   const [track, setTrack] = React.useState<HTMLElement | null>(null);
@@ -167,7 +178,22 @@ export function FlashReader({ entries }: { entries: readonly FlashEntry[] }) {
       data-flash-reader
       className="glass relative mt-6 mb-6 overflow-hidden rounded-[14px] p-4 sm:p-6"
     >
-      <div className="grid gap-x-8 gap-y-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:items-center">
+      <div
+        className={cn(
+          "grid gap-x-8 gap-y-5 lg:items-center",
+          unit
+            ? "lg:grid-cols-[minmax(0,12rem)_minmax(0,1.35fr)_minmax(0,1fr)] xl:grid-cols-[minmax(0,14rem)_minmax(0,1.35fr)_minmax(0,1fr)]"
+            : "lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]"
+        )}
+      >
+        {unit ? (
+          <UnitFace
+            data={unit.data}
+            drawing={unit.drawing}
+            at={at}
+            onStep={(to) => setValue(Math.min(last, Math.max(0, to)))}
+          />
+        ) : null}
         <div>
           <p className="mb-3 flex items-center justify-between font-mono text-label tracking-[0.08em] text-dot/70 uppercase">
             <span className="flex items-center gap-2.5">
@@ -297,6 +323,119 @@ export function FlashReader({ entries }: { entries: readonly FlashEntry[] }) {
           </div>
         </div>
       </div>
+    </div>
+  );
+}
+
+/**
+ * The unit the reader belongs to, drawn: while the reader reads, its
+ * display spells the entry's address in its own capitals, with the entry's
+ * number and its place on the index strip, and its dial points at it. The
+ * dial turns the reader: a sideways drag over it steps one entry a detent
+ * (a finger heading up or down scrolls the page), and a press steps one
+ * older. Decorative for assistive technology: the range below holds the
+ * address, and the keys beside it step it.
+ */
+function UnitFace({
+  data,
+  drawing,
+  at,
+  onStep,
+}: {
+  data: ReaderUnitData;
+  drawing: React.ReactNode;
+  at: number;
+  onStep: (to: number) => void;
+}) {
+  const frame = data.frames[at];
+  const end = React.useRef<(() => void) | null>(null);
+  React.useEffect(() => () => end.current?.(), []);
+  if (!frame) return null;
+  const [a, b] = frame.dial;
+  return (
+    <div
+      aria-hidden
+      data-reader-unit
+      className="relative mx-auto w-full max-w-[11rem] lg:max-w-none"
+    >
+      {drawing}
+      <svg
+        viewBox={`0 0 ${data.width} ${data.height}`}
+        focusable="false"
+        className="poster pointer-events-none absolute inset-0 size-full"
+      >
+        <g transform={data.display}>
+          <path d={frame.on} className="dot-on" />
+          <path d={frame.signal} className="dot-signal" />
+        </g>
+        <line
+          x1={a.x}
+          y1={a.y}
+          x2={b.x}
+          y2={b.y}
+          className="stroke-signal"
+          strokeWidth={5}
+          strokeLinecap="round"
+        />
+        <circle
+          data-reader-dial
+          cx={data.hub.x}
+          cy={data.hub.y}
+          r={Math.max(data.reach * 1.5, 60)}
+          fill="transparent"
+          className="pointer-events-auto cursor-grab touch-pan-y select-none"
+          onDragStart={(e) => e.preventDefault()}
+          onPointerDown={(e) => {
+            if (e.pointerType === "mouse" && e.button !== 0) return;
+            end.current?.();
+            const target = e.currentTarget;
+            const pointer = e.pointerId;
+            const touch = e.pointerType === "touch";
+            const x0 = e.clientX;
+            const y0 = e.clientY;
+            const from = at;
+            let moved = false;
+            const move = (ev: PointerEvent) => {
+              if (ev.pointerId !== pointer) return;
+              if (ev.buttons === 0) {
+                finish(ev, false);
+                return;
+              }
+              const dx = ev.clientX - x0;
+              const dy = ev.clientY - y0;
+              if (!moved) {
+                // Heading up or down: the page's scroll, not a turn.
+                if (touch && Math.abs(dy) > 8 && Math.abs(dy) > Math.abs(dx)) {
+                  finish(ev, false);
+                  return;
+                }
+                if (Math.abs(dx) < 6) return;
+                moved = true;
+                try {
+                  target.setPointerCapture(pointer);
+                } catch {
+                  // The pointer is already gone.
+                }
+              }
+              onStep(from + Math.trunc(dx / DETENT));
+            };
+            const finish = (ev: PointerEvent, up = ev.type === "pointerup") => {
+              if (ev.pointerId !== pointer) return;
+              if (up && !moved) onStep(from + 1);
+              end.current?.();
+            };
+            window.addEventListener("pointermove", move);
+            window.addEventListener("pointerup", finish);
+            window.addEventListener("pointercancel", finish);
+            end.current = () => {
+              window.removeEventListener("pointermove", move);
+              window.removeEventListener("pointerup", finish);
+              window.removeEventListener("pointercancel", finish);
+              end.current = null;
+            };
+          }}
+        />
+      </svg>
     </div>
   );
 }

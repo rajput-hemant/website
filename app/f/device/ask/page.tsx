@@ -107,6 +107,7 @@ export default async function AskPage() {
                   placeholder="Describe your question…"
                   expandedPlaceholder="A question, a thought, or just hello."
                   collapsible
+                  printer={{ number: pad2(total + 1) }}
                   className="mt-4"
                 />
               </div>
