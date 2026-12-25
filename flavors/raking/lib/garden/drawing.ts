@@ -652,7 +652,12 @@ function stoneShape(
 }
 
 /** The first crest round one stone alone: the focus mark, traced by bisection. */
-export function focusRing(stone: Placed, frame: Frame, width: number, height: number) {
+export function focusRing(
+  stone: Placed,
+  frame: Frame,
+  width: number,
+  height: number
+) {
   const target = COLLAR + PITCH * 0.5;
   const pts: Pt[] = [];
   for (let k = 0; k < 72; k++) {

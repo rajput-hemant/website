@@ -191,11 +191,7 @@ export function StonePlan({
         </p>
       </div>
 
-      <div
-        className="rl-plan-body"
-        onPointerEnter={want}
-        onFocusCapture={want}
-      >
+      <div className="rl-plan-body" onPointerEnter={want} onFocusCapture={want}>
         <div
           ref={sheet}
           className="rl-plan-stage"
