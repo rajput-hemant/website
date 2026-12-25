@@ -13,6 +13,7 @@ export type JigProgram = {
   no: number;
   slug: string;
   name: string;
+  stack: string[];
   /** The probes (skills on the sheet) this program's stack lists, by id. */
   parts: string[];
 };
@@ -51,6 +52,7 @@ export function jigOf(
     no: i + 1,
     slug: project.slug,
     name: project.name,
+    stack: [...project.stack],
     parts: [],
   }));
   const stacks = projects.map((project) => new Set(project.stack.map(partKey)));
@@ -92,10 +94,22 @@ export function jigOf(
   return { programs, banks, offBoard, first };
 }
 
-/** The readout for a pressed pad: how many of the sheet's probes answer it. */
+/**
+ * The readout for a pressed pad: how many of the sheet's probes answer it,
+ * or, when none does, the stack it has instead.
+ */
 export function padLine(program: JigProgram): string {
   const n = program.parts.length;
-  if (n === 0) return "No probe on the sheet answers";
+  if (n === 0) {
+    const { stack } = program;
+    if (stack.length === 0) return "No probe on the sheet answers";
+    const none = ["is not", "neither is", "none is"][
+      Math.min(stack.length, 3) - 1
+    ];
+    return stack.length === 1
+      ? `Stack ${stack[0]} ${none} on this sheet`
+      : `Stack ${stack.join(", ")}: ${none} on this sheet`;
+  }
   return `${n} ${n === 1 ? "probe answers" : "probes answer"}`;
 }
 

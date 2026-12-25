@@ -805,9 +805,23 @@
   }
 
   /* The log row the reader is on. */
+  /* The tint and its bar reach out past the row, so the address stays clear. */
   [data-flash] {
-    background: color-mix(in srgb, var(--color-signal) 9%, transparent);
-    box-shadow: inset 3px 0 0 var(--color-signal);
+    position: relative;
+    isolation: isolate;
+  }
+
+  [data-flash]::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 0 -0.75rem;
+    z-index: -1;
+    pointer-events: none;
+    background: linear-gradient(
+      90deg,
+      var(--color-signal) 3px,
+      color-mix(in srgb, var(--color-signal) 9%, transparent) 3px
+    );
   }
 
   /*

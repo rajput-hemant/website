@@ -144,3 +144,29 @@ export function flashLine(entry: Pick<Update, "date" | "category">): string {
 /** The entry's flash address, as the change log prints it: `0x1a`. */
 export const flashAddress = (bank: number, index: number) =>
   `0x${(bank * 16 + index).toString(16).padStart(2, "0")}`;
+
+/**
+ * The year labels that fit under a reader track `span` pixels wide: the first
+ * and last always, and any other only with `room` pixels to the labels kept
+ * on either side. `i` is the year's first entry, `last` the final index.
+ */
+export function yearTicks<T extends { i: number }>(
+  years: readonly T[],
+  last: number,
+  span: number,
+  room: number
+): T[] {
+  const x = (year: T) => (last > 0 ? (year.i / last) * span : 0);
+  const [first, ...rest] = years;
+  const end = rest.pop();
+  if (!first) return [];
+  if (!end) return [first];
+  const kept = [end];
+  let right = x(end);
+  for (const year of rest.reverse()) {
+    if (right - x(year) < room || x(year) - x(first) < room) continue;
+    kept.push(year);
+    right = x(year);
+  }
+  return [first, ...kept.reverse()];
+}

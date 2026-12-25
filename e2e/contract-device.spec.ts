@@ -543,25 +543,19 @@ test.describe("device: the flash reader and the skills jig", () => {
         .toBeGreaterThan(before + 40);
       await expect(address).toHaveValue("1");
       // A tap on the track's far end jumps there.
-      // Let any fling come to rest before aiming at the track again.
-      let last = -1;
-      await expect
-        .poll(async () => {
-          const now = await page.evaluate(() => window.scrollY);
-          const still = now === last;
-          last = now;
-          return still;
-        })
-        .toBe(true);
-      const moved = await reader.locator(".flash-track").boundingBox();
-      if (!moved) return;
-      await page.touchscreen.tap(
-        moved.x + moved.width - 2,
-        moved.y + moved.height / 2
-      );
-      await expect(address).toHaveValue(
-        (await address.getAttribute("max")) ?? ""
-      );
+      // A tap made while the fling is still coasting only stops it, so tap
+      // again until one lands.
+      const max = (await address.getAttribute("max")) ?? "";
+      await expect(async () => {
+        const moved = await reader.locator(".flash-track").boundingBox();
+        expect(moved).not.toBeNull();
+        if (!moved) return;
+        await page.touchscreen.tap(
+          moved.x + moved.width - 2,
+          moved.y + moved.height / 2
+        );
+        await expect(address).toHaveValue(max, { timeout: 1000 });
+      }).toPass();
     } else {
       // A drag along the track runs the address 1:1; a click jumps.
       await page.mouse.move(track.x + 2, y);

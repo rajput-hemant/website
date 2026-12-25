@@ -5,6 +5,7 @@ import {
   flashLine,
   glyph,
   READER_WIDTH,
+  yearTicks,
 } from "@/flavors/device/lib/segments";
 import { describe, expect, it } from "vitest";
 
@@ -50,6 +51,15 @@ describe("device flash reader", () => {
     expect(flashLine({ date: "2024-06-12", category: "work" })).toBe(
       "2024.06.12 WORK"
     );
+  });
+
+  it("labels only the years with room, keeping both ends", () => {
+    const years = [0, 3, 4, 6, 7, 8].map((i) => ({ i }));
+    const at = (span: number, room: number) =>
+      yearTicks(years, 8, span, room).map((y) => y.i);
+    expect(at(800, 44)).toEqual([0, 3, 4, 6, 7, 8]);
+    expect(at(320, 44)).toEqual([0, 4, 6, 8]);
+    expect(yearTicks([{ i: 0 }], 0, 320, 34)).toEqual([{ i: 0 }]);
   });
 
   it("addresses entries as the change log prints them", () => {
@@ -122,10 +132,23 @@ describe("device skills jig", () => {
       const touching = probes.filter((p) => p.contacts.includes(i));
       expect(program.parts).toHaveLength(touching.length);
     });
-    const program = { no: 1, slug: "a", name: "A", parts: [] };
+    const program = { no: 1, slug: "a", name: "A", stack: [], parts: [] };
     expect(padLine(program)).toMatch(/^No probe/);
     expect(padLine({ ...program, parts: ["x"] })).toBe("1 probe answers");
     expect(padLine({ ...program, parts: ["x", "y"] })).toBe("2 probes answer");
+  });
+
+  it("names the stack of a pad no probe answers", () => {
+    const program = { no: 1, slug: "a", name: "A", parts: [] };
+    expect(padLine({ ...program, stack: ["X"] })).toBe(
+      "Stack X is not on this sheet"
+    );
+    expect(padLine({ ...program, stack: ["X", "Y"] })).toBe(
+      "Stack X, Y: neither is on this sheet"
+    );
+    expect(padLine({ ...program, stack: ["X", "Y", "Z"] })).toBe(
+      "Stack X, Y, Z: none is on this sheet"
+    );
   });
 
   it("says an open probe plainly", () => {

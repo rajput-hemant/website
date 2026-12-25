@@ -48,7 +48,7 @@ function Fixture({
     <svg
       aria-hidden
       viewBox={`0 0 ${width} ${HEIGHT}`}
-      className="block h-auto w-full"
+      className="block h-auto w-full overflow-visible"
     >
       {/* The board under test, with a trace from each pad to the edge connector. */}
       <rect
@@ -238,10 +238,9 @@ export function SkillsJig({ jig }: { jig: Jig }) {
                   style={{
                     left: `${((x - PITCH / 2) / width) * 100}%`,
                     width: `${(PITCH / width) * 100}%`,
-                    top: `${((PAD_Y - 12) / HEIGHT) * 100}%`,
                     bottom: 0,
                   }}
-                  className="jig-pad-key absolute cursor-pointer rounded-[6px] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-0 has-[:focus-visible]:outline-focus"
+                  className="jig-pad-key absolute top-[15%] cursor-pointer touch-manipulation rounded-[6px] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-0 has-[:focus-visible]:outline-focus sm:top-[59.5%]"
                 >
                   <input
                     type="radio"
@@ -261,11 +260,13 @@ export function SkillsJig({ jig }: { jig: Jig }) {
               );
             })}
           </fieldset>
+          {/* As tall as the longest readout on a phone: the probes under the
+              fixture must not move when the choice lights other programs. */}
           <div
             aria-live="polite"
-            className="mt-4 border-t border-dot/15 pt-4 text-dot"
+            className="mt-4 min-h-[13rem] border-t border-dot/15 pt-4 text-dot min-[22.5rem]:min-h-[9rem] sm:min-h-0"
           >
-            <p className="flex min-h-[3.25rem] flex-wrap content-start items-baseline justify-between gap-x-4 gap-y-1 font-mono text-label tracking-[0.06em] uppercase sm:min-h-0">
+            <p className="flex flex-wrap content-start items-baseline justify-between gap-x-4 gap-y-1 font-mono text-label tracking-[0.06em] uppercase">
               <span>
                 <span className="text-dot/70">{probe ? "Probe " : "Pad "}</span>
                 {probe ? probe.name : programLabel(padProgram?.no ?? 1)}
@@ -278,9 +279,7 @@ export function SkillsJig({ jig }: { jig: Jig }) {
                     : null}
               </span>
             </p>
-            {/* Always there, as tall as the longest list on a phone: the probes under the
-                fixture must not move when the choice lights other programs. */}
-            <ul className="mt-3 flex min-h-[8.75rem] flex-wrap content-start gap-x-4 gap-y-1 min-[22.5rem]:min-h-[5.75rem] sm:min-h-11">
+            <ul className="mt-3 flex flex-wrap content-start gap-x-4 gap-y-1 sm:min-h-11">
               {hits.map((program) => (
                 <li key={program.slug}>
                   <Link

@@ -5,6 +5,7 @@ import {
   cellsOf,
   READER_WIDTH,
   SEGMENTS,
+  yearTicks,
   type Segment,
 } from "@/flavors/device/lib/segments";
 import { unitSound } from "@/flavors/device/lib/sound/voices";
@@ -148,8 +149,14 @@ export function FlashReader({ entries }: { entries: readonly FlashEntry[] }) {
   };
 
   if (!entry) return null;
-  const years = entries.flatMap((e, i) =>
-    i === 0 || entries[i - 1]?.year !== e.year ? [{ year: e.year, i }] : []
+  // Narrow tracks print two-digit years, so their labels need less room.
+  const years = yearTicks(
+    entries.flatMap((e, i) =>
+      i === 0 || entries[i - 1]?.year !== e.year ? [{ year: e.year, i }] : []
+    ),
+    last,
+    span,
+    span < 480 ? 34 : 44
   );
   const step = (delta: number) =>
     setValue(Math.min(last, Math.max(0, at + delta)));
@@ -279,7 +286,8 @@ export function FlashReader({ entries }: { entries: readonly FlashEntry[] }) {
                   left: `${last > 0 ? (y.i / last) * 100 : 0}%`,
                 }}
               >
-                {y.year}
+                <span className="sm:hidden">&rsquo;{y.year.slice(2)}</span>
+                <span className="max-sm:hidden">{y.year}</span>
               </span>
             ))}
             <span
