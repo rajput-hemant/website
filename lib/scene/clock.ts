@@ -22,7 +22,9 @@ export const motionOn = () => document.documentElement.dataset.motion === "on";
  * callback at all and GSAP's own loop stops once nothing else needs it.
  * Anything that can wake the clock puts the tick back: `kick`, `tween`,
  * scroll, pointer, wheel, touch, key and tilt input, and any scene store
- * change. Without it the tick stays on the ticker and checks every frame.
+ * change. A pointer move wakes it only once a stage on screen has heard it
+ * (see `wakeOnPointer`). Without it the tick stays on the ticker and checks
+ * every frame.
  */
 let sleeps = false;
 let ticking = false;
@@ -71,6 +73,38 @@ function removeTick() {
 function wake() {
   if (!sleeps || ticking || wakeQueued || !render || !canDraw()) return;
   wakeQueued = requestAnimationFrame(addTick);
+}
+
+/** A live stage is on screen and not paused: one a move could redraw. */
+function stageOnScreen() {
+  const { live, visible, paused } = sceneStore.getState();
+  return live && visible && paused === 0;
+}
+
+/** A stage's input heard the pointer recently enough for `awake` to draw. */
+const pointerHeard = () => performance.now() - input.movedAt < POINTER_AWAKE_MS;
+
+/** The bubble phase on the window: after every listener on the path. */
+const LATE = { once: true, passive: true };
+
+function wakeIfHeard() {
+  if (pointerHeard()) wake();
+}
+
+/**
+ * A pointer move wakes the clock only while a stage is on screen, and only
+ * if that stage's input heard it, that is set `input.movedAt` (input that
+ * kicks wakes by itself): any other move would cost a frame callback, and
+ * GSAP's ticker one more, to find nothing to draw. The capture listener
+ * runs before the stage's own listeners, so when the move is not yet heard
+ * it adds a one-off listener for the window's bubble phase, which runs
+ * after them, still inside the same dispatch: the first move over a stage
+ * wakes it in that frame, as before.
+ */
+function wakeOnPointer() {
+  if (!sleeps || ticking || wakeQueued || !render || !stageOnScreen()) return;
+  if (pointerHeard()) wake();
+  else addEventListener("pointermove", wakeIfHeard, LATE);
 }
 
 /** Requests at least `n` more frames. */
@@ -141,10 +175,12 @@ export type ClockOptions = {
   sleep?: boolean;
 };
 
-/** Input that can wake the clock: listened for on the window, capture and passive. */
+/**
+ * Input that can wake the clock: listened for on the window, capture and
+ * passive. Pointer moves have their own rule (`wakeOnPointer`).
+ */
 const WAKE_EVENTS: readonly (keyof WindowEventMap)[] = [
   "scroll",
-  "pointermove",
   "pointerdown",
   "pointerup",
   "wheel",
@@ -157,9 +193,12 @@ const WAKE_EVENTS: readonly (keyof WindowEventMap)[] = [
 function listenForWake(): () => void {
   const listener = { capture: true, passive: true };
   for (const type of WAKE_EVENTS) addEventListener(type, wake, listener);
+  addEventListener("pointermove", wakeOnPointer, listener);
   const offStore = sceneStore.subscribe(wake);
   return () => {
     for (const type of WAKE_EVENTS) removeEventListener(type, wake, listener);
+    removeEventListener("pointermove", wakeOnPointer, listener);
+    removeEventListener("pointermove", wakeIfHeard);
     offStore();
   };
 }
