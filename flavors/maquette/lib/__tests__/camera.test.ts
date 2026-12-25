@@ -141,3 +141,27 @@ describe("the shared camera fit", () => {
     }
   });
 });
+
+describe("the dolly to one piece", () => {
+  it("frames the piece with the plinth's nearer edge, never past the plinth", () => {
+    const hw = PLINTH.w / 2;
+    const hd = PLINTH.d / 2;
+    for (const block of home.blocks) {
+      const points = boundsOf(home, block.id);
+      const xs = points.map((p) => p.x);
+      const zs = points.map((p) => p.z);
+      expect(Math.min(...xs)).toBeGreaterThanOrEqual(-hw - 1e-9);
+      expect(Math.max(...xs)).toBeLessThanOrEqual(hw + 1e-9);
+      expect(Math.min(...zs)).toBeGreaterThanOrEqual(-hd - 1e-9);
+      expect(Math.max(...zs)).toBeLessThanOrEqual(hd + 1e-9);
+      // One side edge and one front or back edge of the plinth are in frame.
+      const xEdge =
+        Math.min(...xs) <= -hw + 1e-9 || Math.max(...xs) >= hw - 1e-9;
+      const zEdge =
+        Math.min(...zs) <= -hd + 1e-9 || Math.max(...zs) >= hd - 1e-9;
+      expect(xEdge && zEdge).toBe(true);
+      // The plinth's foot is in frame too.
+      expect(Math.min(...points.map((p) => p.y))).toBeLessThan(0);
+    }
+  });
+});
