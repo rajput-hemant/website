@@ -848,7 +848,7 @@ export function createHarmonographWorld() {
     set(TONE.steel, "--color-eng-steel", "#dcdcd6");
     set(TONE.paper, "--color-card", "#fbf9f3");
     set(TONE.line, "--color-eng-line", "#2a251f");
-    set(TONE_SHADOW, "--color-paper", "#fbf9f3");
+    set(TONE_SHADOW, "--color-stage", "#fbf9f3");
     solidUniforms.uLine.value.setStyle(
       tokenColor("--color-eng-line", "#2a251f")
     );

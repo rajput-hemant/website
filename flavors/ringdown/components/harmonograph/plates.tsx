@@ -51,7 +51,7 @@ export function FigurePlate({
         {plate.tagline ? (
           <span className="text-sm text-soft">{plate.tagline}</span>
         ) : null}
-        <FigureNumbers figure={figure} className="mt-1" />
+        <FigureNumbers figure={figure} className="rd-plate-data mt-1" />
         <span className="label">
           {STATUS_NAME[figure.status] ?? figure.status} ·{" "}
           {figure.year ?? "Undated"}

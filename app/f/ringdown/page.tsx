@@ -85,7 +85,7 @@ export default async function HomePage() {
       <Container
         as="section"
         aria-labelledby="plates-heading"
-        className="mt-section"
+        className="rd-home-plates mt-section"
       >
         <div className="rd-home-head">
           <p className="label">
@@ -116,7 +116,7 @@ export default async function HomePage() {
       <Container
         as="section"
         aria-labelledby="chronology-heading"
-        className="print-keep mt-section"
+        className="print-keep rd-home-roles mt-section"
       >
         <div className="rd-home-head">
           <p className="label">Part III · Particulars</p>

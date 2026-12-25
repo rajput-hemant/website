@@ -43,6 +43,8 @@
   --color-paper: light-dark(#fbf9f3, #070708);
   --color-platemark: light-dark(rgb(60 48 30 / 0.16), rgb(236 231 220 / 0.1));
   --color-figure: light-dark(#1f1c18, #efebe2);
+  /* About's stage: a sheet by day, the page's own ground at night. */
+  --color-stage: light-dark(#fbf9f3, #101113);
 
   /* The engraving of the instrument (the poster and the print). */
   --color-eng-line: light-dark(#2a251f, #d9d2c4);
@@ -2133,7 +2135,7 @@
   .rd-tuning-frame {
     position: relative;
     height: clamp(24rem, 62svh, 38rem);
-    background: var(--color-paper);
+    background: var(--color-stage);
     box-shadow: 0 0 0 1px var(--color-line);
   }
 
@@ -2809,6 +2811,11 @@
       grid-template-columns: minmax(0, 1fr) auto;
       justify-items: start;
       text-align: left;
+    }
+
+    /* Room for the running dot beside the years. */
+    .rd-weight[data-running] {
+      padding-right: 1.75rem;
     }
   }
 
@@ -4624,6 +4631,94 @@
 
   .print-keep {
     break-inside: avoid;
+  }
+
+  /*
+   * Home on two sheets: the title and instrument, then every plate five to a
+   * row and every role. The screen's links, its pointing hint and the
+   * figures' numbers (each project's own sheet carries them) stay off.
+   */
+  .rd-home-head {
+    gap: 0;
+    padding-bottom: 0.5rem;
+    break-inside: avoid;
+    break-after: avoid;
+  }
+
+  .rd-home-head > a,
+  .rd-home-plates > p,
+  .rd-home-plates .rd-plate-data {
+    display: none;
+  }
+
+  .rd-home-h2 {
+    font-size: 16pt;
+  }
+
+  .rd-home-plates,
+  .rd-home-roles {
+    margin-top: 0.75rem;
+  }
+
+  .rd-home-plates .rd-plates {
+    margin-top: 0.75rem;
+  }
+
+  .rd-home-plates .rd-plates > li,
+  .rd-home-plates .rd-plates > li:nth-child(3n) {
+    width: calc((100% - 4rem) / 5);
+    margin: 0 1rem 0.75rem 0;
+  }
+
+  .rd-home-plates .rd-plates > li:nth-child(5n) {
+    margin-right: 0;
+  }
+
+  .rd-home-plates .rd-sheet {
+    aspect-ratio: auto;
+    height: 2.6cm;
+  }
+
+  .rd-home-plates .rd-plate-name {
+    font-size: 10.5pt;
+    line-height: 1.2;
+  }
+
+  .rd-home-plates .rd-plate-link > span:last-child {
+    margin-top: 0.25rem;
+    gap: 0.125rem;
+  }
+
+  .rd-home-plates .rd-plate-link .text-sm,
+  .rd-home-plates .rd-plate-link .label {
+    font-size: 8pt;
+    line-height: 1.35;
+  }
+
+  .rd-home-roles ol li {
+    row-gap: 0;
+    padding-block: 0.3rem;
+    font-size: 8pt;
+  }
+
+  .rd-home-roles ol .text-h3 {
+    font-size: 11pt;
+    line-height: 1.2;
+  }
+
+  .rd-home-roles ol .text-sm,
+  .rd-home-roles ol li > .text-sm {
+    font-size: 8pt;
+    line-height: 1.35;
+  }
+
+  .rd-home-roles > p {
+    margin-top: 0.75rem;
+  }
+
+  /* About's links are for the screen; the address prints above them. */
+  .rd-address-links {
+    display: none;
   }
 
   /* A section's heading stays with the first of what it heads. */

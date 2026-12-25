@@ -345,6 +345,21 @@ test.describe("Ringdown: gestures that end where they should", () => {
     expect(pages.length).toBeLessThanOrEqual(4);
   });
 
+  test("Home and About each print on two sheets", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "print does not depend on the device");
+    for (const path of ["/", "/about"]) {
+      await gotoSettled(page, path);
+      await page.emulateMedia({ media: "print" });
+      const pdf = await page.pdf({ format: "A4", preferCSSPageSize: true });
+      const pages = pdf.toString("latin1").match(/\/Type\s*\/Page[^s]/g) ?? [];
+      expect(pages.length, path).toBeLessThanOrEqual(2);
+      await page.emulateMedia({ media: "screen" });
+    }
+  });
+
   test("the instrument stays beside the rows it draws, and rings a find", async ({
     page,
     isMobile,
