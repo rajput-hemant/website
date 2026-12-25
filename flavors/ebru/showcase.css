@@ -2070,6 +2070,51 @@
     min-height: 3em;
   }
 
+  /*
+   * The home bath's rest: a rail the bath's width along its near edge,
+   * the tools laid on it at full size; the one in hand leaves its place on
+   * the rail empty (a pale print of it), as a tool lifted off a rest does.
+   */
+  .eb-rest-wide {
+    max-width: none;
+    margin-top: 0.75rem;
+    justify-items: stretch;
+  }
+
+  .eb-rest-wide .eb-rest-rail {
+    gap: clamp(0.5rem, 3vw, 3rem);
+    padding: 0.6rem clamp(0.5rem, 4vw, 4rem) 1.15rem;
+  }
+
+  .eb-rest-wide .eb-rest-rail::after {
+    height: 1rem;
+  }
+
+  .eb-rest-wide .eb-rest-art {
+    max-width: 17rem;
+  }
+
+  .eb-rest-wide .eb-rest-name {
+    font-size: 0.78rem;
+  }
+
+  .eb-rest-wide .eb-rest-says {
+    text-align: center;
+  }
+
+  @media (width >= 48rem) {
+    .eb-rest-wide .eb-rest-says {
+      min-height: 1.5em;
+    }
+  }
+
+  .eb-rest-wide .eb-rest-tool[aria-pressed="true"] .eb-rest-art {
+    translate: none;
+    rotate: none;
+    opacity: 0.2;
+    filter: none;
+  }
+
   .eb-wood {
     fill: var(--color-lift-tray);
   }
@@ -2207,7 +2252,7 @@
 
   .eb-combs {
     display: grid;
-    gap: 1.25rem;
+    gap: 1rem;
     max-width: 56rem;
     margin: 3rem auto 0;
     padding: 1.5rem clamp(1rem, 3vw, 2rem) 1.75rem;
@@ -2215,6 +2260,32 @@
     box-shadow:
       0 0 0 1px var(--color-leaf-edge),
       0 1rem 2rem -1.5rem rgb(20 14 4 / 0.45);
+  }
+
+  /*
+   * On a wide screen the rack stands beside the resume's heading, its
+   * strip a band, so the sheet itself starts in the first screen.
+   */
+  @media (width >= 64rem) {
+    .eb-resume-top {
+      display: grid;
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      align-items: start;
+      gap: 3rem;
+    }
+
+    .eb-resume-top > .eb-card-head {
+      justify-items: start;
+      align-self: start;
+      text-align: left;
+    }
+
+    .eb-resume-top > .eb-combs {
+      gap: 0.75rem;
+      margin: clamp(1.5rem, 0.5rem + 3vw, 3.5rem) 0 0;
+      max-width: none;
+      padding-block: 1.25rem;
+    }
   }
 
   /* The rail, the combs hung from it on pegs. */
@@ -2303,10 +2374,17 @@
     }
   }
 
-  /* Taken down: off its peg, in the hand. */
-  .eb-rack-hook[aria-pressed="true"] .eb-rack-comb {
-    translate: 0 0.5rem;
-    filter: drop-shadow(0 0.6rem 0.45rem rgb(20 14 4 / 0.3));
+  /* Taken down: off its peg and onto the strip; its place is left empty. */
+  .eb-rack-body {
+    transition: opacity var(--duration-ui) var(--ease-out);
+  }
+
+  .eb-rack-comb[data-taken] {
+    filter: none;
+  }
+
+  .eb-rack-comb[data-taken] .eb-rack-body {
+    opacity: 0.16;
   }
 
   .eb-rack-hook[aria-pressed="true"] .eb-rack-tag {
@@ -2327,7 +2405,9 @@
     display: block;
     width: 100%;
     height: auto;
-    aspect-ratio: 600 / 220;
+    aspect-ratio: 600 / 132;
+    /* The comb waits at the strip's left edge, its back over the tray; the stripes are clipped to the strip. */
+    overflow: visible;
     background: var(--color-size);
     cursor: ew-resize;
     touch-action: pan-y;
@@ -2335,31 +2415,56 @@
     -webkit-user-select: none;
   }
 
+  /* A phone's strip is narrow: stand it taller, so the combing reads. */
+  @media (width < 40rem) {
+    .eb-strip {
+      aspect-ratio: 600 / 190;
+    }
+  }
+
   .eb-strip[data-drawing] {
     cursor: grabbing;
   }
 
-  .eb-strip-comb rect {
-    fill: var(--color-lift-tray);
-    opacity: 0.9;
+  /* The comb in the hand: a wooden back, steel tines, a shadow on the size. */
+  .eb-strip-comb-shadow {
+    fill: rgb(20 14 4 / 0.22);
+    transform: translate(5px, 3px);
   }
 
-  .eb-strip-comb circle {
-    fill: #f4efe4;
-    stroke: #1d1f26;
+  .eb-strip-back {
+    fill: var(--color-lift-tray);
+    stroke: color-mix(in srgb, var(--color-lift-tray) 60%, black);
     stroke-width: 0.8;
+  }
+
+  .eb-strip-tines {
+    fill: none;
+    stroke: #9aa0a6;
+    stroke-width: 1.2;
+    stroke-linecap: round;
+  }
+
+  .eb-strip-tip {
+    fill: #2b2d33;
+  }
+
+  /* The range under the strip, its width: a finger scrubs it sideways only. */
+  .eb-strip-scrub {
+    margin-top: -0.5rem;
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .eb-strip-scrub .eb-strip-range {
+    display: block;
+    pointer-events: none;
   }
 
   .eb-strip-controls {
     display: grid;
     gap: 0.75rem 2rem;
-  }
-
-  @media (width >= 48rem) {
-    .eb-strip-controls {
-      grid-template-columns: minmax(12rem, 1fr) 2fr;
-      align-items: start;
-    }
   }
 
   .eb-strip-range {
@@ -2419,7 +2524,8 @@
       0 0 0 1px var(--color-leaf-edge),
       inset 14px 0 18px -16px rgb(20 14 4 / 0.45);
     transform-origin: 0 50%;
-    transform: rotateY(calc(var(--turn) * -180deg));
+    /* Turned away from the reader, so a leaf mid-turn stays inside the book. */
+    transform: rotateY(calc(var(--turn) * 180deg));
     backface-visibility: hidden;
     transition:
       transform 640ms var(--ease-out),

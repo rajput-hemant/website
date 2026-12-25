@@ -15,43 +15,59 @@ import { SKILL_POTS } from "@/flavors/ebru/lib/marbling/pigments";
 import { cssVars } from "@/flavors/ebru/lib/utils";
 
 import type { SkillGroup } from "@/lib/data/types";
+import { useRangeScrub } from "@/components/semantic/showcase/use-range-scrub";
 
 /** Pixels a press may travel before it is a drag (a touch: sideways only). */
 const SLOP = 6;
 /** A comb on the rack: tines this far apart, in its own drawing's units. */
-const TINE = 6;
+const TINE = 8;
+/** The comb's height on the rack, back and tines. */
+const COMB_H = 54;
 
 const potOf = (i: number) => SKILL_POTS[i % SKILL_POTS.length]?.hex ?? "#333";
 /** A stripe's ink: a pot, or the sheet's bare paper (-1). */
 const ink = (i: number) => (i < 0 ? "#efe7d4" : potOf(i));
 
-/** A comb as it hangs on the rack: its back, and a tine for each skill. */
-function RackComb({ tines }: { tines: number }) {
-  const w = tines * TINE + 10;
+/**
+ * A comb as it hangs on the rack: its back, and a tine for each skill.
+ * Taken down, only its peg is left and the comb's place on the rail.
+ */
+function RackComb({ tines, taken }: { tines: number; taken: boolean }) {
+  const w = tines * TINE + 12;
   return (
     <svg
       aria-hidden
-      viewBox={`0 0 ${w} 40`}
+      viewBox={`0 0 ${w} ${COMB_H}`}
       width={w}
-      height={40}
+      height={COMB_H}
       className="eb-rack-comb"
+      data-taken={taken ? "" : undefined}
     >
       <rect
         className="eb-comb-peg"
-        x={w / 2 - 3}
+        x={w / 2 - 3.5}
         y="0"
-        width="6"
-        height="6"
+        width="7"
+        height="8"
         rx="1"
       />
-      <path
-        className="eb-tines"
-        d={Array.from(
-          { length: tines },
-          (_, i) => `M${5 + TINE / 2 + i * TINE} 13V38`
-        ).join("")}
-      />
-      <rect className="eb-wood" x="1" y="5" width={w - 2} height="9" rx="2" />
+      <g className="eb-rack-body">
+        <path
+          className="eb-tines"
+          d={Array.from(
+            { length: tines },
+            (_, i) => `M${6 + TINE / 2 + i * TINE} 17V${COMB_H - 2}`
+          ).join("")}
+        />
+        <rect
+          className="eb-wood"
+          x="1"
+          y="6"
+          width={w - 2}
+          height="12"
+          rx="2.5"
+        />
+      </g>
     </svg>
   );
 }
@@ -70,11 +86,15 @@ export function CombRack({ groups }: { groups: readonly SkillGroup[] }) {
   const [chosen, setChosen] = React.useState(0);
   const [draw, setDraw] = React.useState(0);
   const strip = React.useRef<SVGSVGElement>(null);
+  const clip = `eb-strip-${React.useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const group = groups[chosen];
   const comb = React.useMemo(() => combOf(group?.items.length ?? 1), [group]);
   const paths = React.useMemo(() => stripePaths(comb, draw), [comb, draw]);
   const edges = React.useMemo(() => stripeEdges(), []);
   const pots = Math.max(1, Math.min(groups.length, SKILL_POTS.length));
+  const scrub = useRangeScrub({
+    onScrub: (share) => setDraw(Math.round(share * 100) / 100),
+  });
 
   // A sideways drag on the strip draws the comb to the pointer.
   React.useEffect(() => {
@@ -160,7 +180,8 @@ export function CombRack({ groups }: { groups: readonly SkillGroup[] }) {
         <h2 id="combs-heading" className="mt-2 text-h3">
           A comb for each kind of work
         </h2>
-        <p className="mt-2 max-w-[52ch] text-sm text-soft">
+        {/* Beside the heading on a wide screen, so said there (page.tsx). */}
+        <p className="mt-2 max-w-[52ch] text-sm text-soft lg:hidden">
           {groups.length} combs, a tine for each skill. Take one down and draw
           it through the stripes: the more tines, the finer it combs.
         </p>
@@ -175,7 +196,10 @@ export function CombRack({ groups }: { groups: readonly SkillGroup[] }) {
             className="eb-rack-hook press"
             style={cssVars({ "--pot": potOf(i) })}
           >
-            <RackComb tines={Math.max(1, g.items.length)} />
+            <RackComb
+              tines={Math.max(1, g.items.length)}
+              taken={i === chosen}
+            />
             <span className="eb-rack-tag">
               <span className="eb-rack-name">{g.title}</span>
               <span className="eb-rack-count">
@@ -193,34 +217,81 @@ export function CombRack({ groups }: { groups: readonly SkillGroup[] }) {
           preserveAspectRatio="none"
           className="eb-strip"
         >
-          {paths.map((d, k) => (
-            <path key={edges[k] ?? k} d={d} fill={ink(stripeInk(k, pots))} />
-          ))}
+          <defs>
+            <clipPath id={clip}>
+              <rect width={STRIP_W} height={STRIP_H} />
+            </clipPath>
+          </defs>
+          <g clipPath={`url(#${clip})`}>
+            {paths.map((d, k) => (
+              <path key={edges[k] ?? k} d={d} fill={ink(stripeInk(k, pots))} />
+            ))}
+          </g>
+          {/*
+            The comb in the hand, seen from above: its wooden back trailing
+            the stroke, a steel tine for each skill reaching into the size,
+            and its shadow on the stripes.
+          */}
           <g
             className="eb-strip-comb"
             transform={`translate(${Math.round(combX * 10) / 10} 0)`}
           >
-            <rect x="-5" y="0" width="5" height={STRIP_H} />
+            <rect
+              className="eb-strip-comb-shadow"
+              x="-15"
+              y="-4"
+              width="12"
+              height={STRIP_H + 8}
+              rx="3"
+            />
+            <path
+              className="eb-strip-tines"
+              d={comb.tines
+                .map((y) => {
+                  const t = Math.round(y * 10) / 10;
+                  return `M-11 ${t}H0`;
+                })
+                .join("")}
+            />
             {comb.tines.map((y) => (
-              <circle key={y} cx="0" cy={Math.round(y * 10) / 10} r="1.8" />
+              <circle
+                key={y}
+                cx="0"
+                cy={Math.round(y * 10) / 10}
+                r="1.6"
+                className="eb-strip-tip"
+              />
             ))}
+            <rect
+              className="eb-strip-back"
+              x="-19"
+              y="-6"
+              width="9"
+              height={STRIP_H + 12}
+              rx="2.5"
+            />
           </g>
         </svg>
       </div>
+      {/*
+        The range runs the strip's width under it, so thumb and comb travel
+        together. A finger on it acts only on a tap or a sideways draw; an
+        upright swipe scrolls the page (useRangeScrub).
+      */}
+      <div {...scrub} className="eb-strip-scrub">
+        <input
+          type="range"
+          min={0}
+          max={100}
+          step={1}
+          value={percent}
+          aria-label="Draw the comb"
+          aria-valuetext={`${group.title} comb, ${percent} percent across`}
+          onChange={(e) => setDraw(Number(e.target.value) / 100)}
+          className="eb-strip-range"
+        />
+      </div>
       <div className="eb-strip-controls">
-        <label className="grid gap-1 text-sm">
-          <span className="label">Draw the comb</span>
-          <input
-            type="range"
-            min={0}
-            max={100}
-            step={1}
-            value={percent}
-            aria-valuetext={`${group.title} comb, ${percent} percent across`}
-            onChange={(e) => setDraw(Number(e.target.value) / 100)}
-            className="eb-strip-range"
-          />
-        </label>
         {/* Every group's line, unseen, holds the longest's height: no shift. */}
         <div className="eb-strip-read text-sm text-soft">
           {groups.map((g) => (

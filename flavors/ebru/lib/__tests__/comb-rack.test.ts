@@ -16,7 +16,7 @@ import { describe, expect, it } from "vitest";
 describe("the comb rack", () => {
   it("gives a comb a tine for each skill, spread evenly down the strip", () => {
     const comb = combOf(4);
-    expect(comb.tines).toEqual([27.5, 82.5, 137.5, 192.5]);
+    expect(comb.tines).toEqual([16.5, 49.5, 82.5, 115.5]);
     expect(combOf(0).tines).toHaveLength(1);
     expect(combOf(20).lambda).toBeLessThan(comb.lambda);
   });

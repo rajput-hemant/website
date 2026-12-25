@@ -15,13 +15,15 @@ export function generateMetadata(): Promise<Metadata> {
 
 /**
  * The curriculum vitae: the resume as one sheet, printed to keep, and
- * over it on screen the comb rack, a comb for each group of skills.
+ * over it on screen the comb rack, a comb for each group of skills, set
+ * beside the heading on a wide screen so the sheet's head is in the first
+ * screen.
  */
 export default async function ResumePage() {
   const resume = await loadResumeData();
   return (
     <Page>
-      <div data-print="hide" className="eb-figure">
+      <div data-print="hide" className="eb-figure eb-resume-top">
         <header className="eb-card-head">
           <p className="label">The recipe book · Curriculum vitae</p>
           <h1 className="mt-4 text-title">{page.title}</h1>
@@ -29,6 +31,13 @@ export default async function ResumePage() {
           <p className="mt-3 caption text-soft italic">
             The whole recipe on one card, ready to pin over the bench.
           </p>
+          {resume.skills.length > 0 ? (
+            <p className="mt-8 hidden max-w-[40ch] text-sm text-soft lg:block">
+              Beside it, the comb rack: {resume.skills.length} combs, a tine for
+              each skill. Take one down and draw it through the stripes: the
+              more tines, the finer it combs.
+            </p>
+          ) : null}
         </header>
         {resume.skills.length > 0 ? <CombRack groups={resume.skills} /> : null}
       </div>

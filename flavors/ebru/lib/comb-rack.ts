@@ -11,7 +11,7 @@
  * stripes never cross: each is pulled into a row of points, one a tine.
  */
 export const STRIP_W = 600;
-export const STRIP_H = 220;
+export const STRIP_H = 132;
 /** The stripes, a stripe this wide, and a few more off the left for the pull. */
 export const STRIPE = 24;
 const LEFT_STRIPES = 4;
