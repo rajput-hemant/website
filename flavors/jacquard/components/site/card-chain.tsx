@@ -69,7 +69,7 @@ export function CardChain() {
       <ol
         ref={list}
         style={cssVars({ "--at": Math.max(0, at), "--n": cards.length })}
-        className="chain relative flex snap-x snap-mandatory [scrollbar-width:none] gap-1.5 overflow-x-auto px-gutter py-2 lg:absolute lg:inset-x-0 lg:top-1/2 lg:flex-col lg:gap-0 lg:overflow-visible lg:px-2.5 lg:py-0"
+        className="chain relative flex snap-x snap-mandatory [scrollbar-width:none] gap-1.5 overflow-x-auto px-gutter py-2 lg:absolute lg:inset-x-0 lg:top-1/2 lg:flex-col lg:gap-0 lg:overflow-visible lg:px-2 lg:py-0"
       >
         {cards.map((card, i) => {
           const current = i === at;

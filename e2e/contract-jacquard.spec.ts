@@ -41,3 +41,27 @@ test.describe("jacquard: the draft under a finger", () => {
     expect((box?.y ?? height) + (box?.height ?? 0) / 2).toBeLessThan(height);
   });
 });
+
+test.describe("jacquard on paper", () => {
+  test.beforeEach(({ isMobile }, testInfo) => {
+    test.skip(
+      isMobile || editionFromTestInfo(testInfo) !== "jacquard",
+      "runs on the jacquard desktop project"
+    );
+  });
+
+  test("a project prints its own cloth, and the drawdown prints as strips", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/projects/infinitunes");
+    const cloth = page.locator("[data-print-cloth]");
+    await expect(cloth).toBeHidden();
+    await page.emulateMedia({ media: "print" });
+    await expect(cloth).toBeVisible();
+    await page.emulateMedia({ media: "screen" });
+    await gotoSettled(page, "/projects");
+    await page.emulateMedia({ media: "print" });
+    await expect(page.locator("table[data-matrix]")).toBeHidden();
+    await expect(page.locator("[data-matrix-strips]")).toBeVisible();
+  });
+});

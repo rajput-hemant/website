@@ -66,20 +66,28 @@ export function Matrix({
         ))}
         <label className="ml-3 inline-flex min-h-9 items-center gap-2 md:hidden">
           <span className="label">Built with</span>
-          <select
-            data-sort-select
-            defaultValue=""
-            className="min-h-9 max-w-[11rem] rounded-[2px] border border-rule-strong bg-ground px-2 text-sm text-ink"
-          >
-            <option value="">Anything</option>
-            {[...draft.ends]
-              .sort((a, b) => a.tech.localeCompare(b.tech, "en"))
-              .map((end) => (
-                <option key={end.index} value={end.index}>
-                  {end.tech}
-                </option>
-              ))}
-          </select>
+          <span className="relative inline-flex">
+            <select
+              data-sort-select
+              defaultValue=""
+              className="press min-h-9 max-w-[11rem] appearance-none rounded-[2px] border border-rule-strong bg-ground pr-7 pl-3 text-sm text-ink-soft"
+            >
+              <option value="">Anything</option>
+              {[...draft.ends]
+                .sort((a, b) => a.tech.localeCompare(b.tech, "en"))
+                .map((end) => (
+                  <option key={end.index} value={end.index}>
+                    {end.tech}
+                  </option>
+                ))}
+            </select>
+            <span
+              aria-hidden
+              className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-[0.625rem] text-ink-soft"
+            >
+              ▾
+            </span>
+          </span>
         </label>
         <span
           data-sort-status

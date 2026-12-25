@@ -586,7 +586,7 @@
   }
 
   .card-chain .punch-card {
-    padding-inline: 0.75rem;
+    padding-inline: 0.5rem;
   }
 
   .card-chain .punch-card::before {
@@ -812,5 +812,44 @@
   [data-scene-view],
   [data-scene-poster] {
     display: none !important;
+  }
+}
+
+/* Nothing on paper under 8pt: the small mono labels and the draft's lettering
+   floor there (the draft is drawn about 11px to the unit on A4). */
+@media print {
+  .text-\[0\.5625rem\],
+  .text-\[0\.625rem\],
+  .selvedge-label > span,
+  .strip-name {
+    font-size: max(8pt, 0.6875rem) !important;
+  }
+
+  .loom-draft svg {
+    min-width: 0;
+    /* Room for the longer skill names above the threading. */
+    margin-top: 10mm;
+  }
+
+  .loom-draft svg :is(g, text) {
+    font-size: 0.95px !important;
+    letter-spacing: 0 !important;
+  }
+}
+
+/* On paper the drawdown is each project's punched strip: the 29-column table
+   is wider than the sheet, and the browser shrank the whole page to fit it. */
+@media print {
+  .matrix-scroll,
+  .matrix-wrap [role="group"] {
+    display: none !important;
+  }
+
+  .matrix-wrap [data-matrix-strips] {
+    display: grid !important;
+  }
+
+  .matrix-wrap [data-strip-row] {
+    break-inside: avoid;
   }
 }

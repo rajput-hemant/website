@@ -135,15 +135,21 @@ export function ScenePoster({
   route,
   weave,
   aspect = 5 / 6,
+  whole = false,
 }: {
   route: SceneRoute;
   weave: Weave;
   /** The slot's width over height, when the slot is not 5:6. */
   aspect?: number;
+  /**
+   * The finished cloth with no night tint, for paper: a second poster on
+   * the page, so its ids carry their own suffix.
+   */
+  whole?: boolean;
 }) {
   const pose = poses[route];
   const frame = posterFrame(route, aspect);
-  const id = `jq-poster-${route}`;
+  const id = `jq-poster-${route}${whole ? "-print" : ""}`;
   const tileW = 1 / pose.repeat[0];
   const tileH = 1 / pose.repeat[1];
   const across = weave.w * pose.repeat[0];
@@ -152,7 +158,8 @@ export function ScenePoster({
   // A cloth woven by reading opens on the loom: woven to its first tenth,
   // bare warp below the fell, as the live cloth is at the top of the page.
   // With motion off the live cloth is whole, so the poster is too.
-  const fell = pose.scrolled ? scrollWoven(0, weave.h * pose.repeat[1]) : 1;
+  const fell =
+    pose.scrolled && !whole ? scrollWoven(0, weave.h * pose.repeat[1]) : 1;
 
   // The live cloth discards the broken column; the poster masks it out.
   const mask = broken >= 0 ? `url(#${id}-broken)` : undefined;
@@ -306,11 +313,13 @@ export function ScenePoster({
             />
           </mask>
         ) : null}
-        <filter id="jq-poster-night" colorInterpolationFilters="linearRGB">
-          <feColorMatrix type="matrix" values={NIGHT_MATRIX} />
-        </filter>
+        {whole ? null : (
+          <filter id="jq-poster-night" colorInterpolationFilters="linearRGB">
+            <feColorMatrix type="matrix" values={NIGHT_MATRIX} />
+          </filter>
+        )}
       </defs>
-      <g className={NIGHT_CLASS}>{strips}</g>
+      <g className={whole ? undefined : NIGHT_CLASS}>{strips}</g>
       {broken >= 0 ? (
         <path
           d={snappedEnd(frame.columns, (broken + 0.5) / across)}

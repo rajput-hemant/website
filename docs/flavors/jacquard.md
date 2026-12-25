@@ -120,3 +120,5 @@ Touch taps buzz instead through the shared `TouchHaptics` (on by default; a Hapt
 ## Print
 
 The resume prints on one A4 or Letter page with no type under 8pt, light in either theme, and shows the site address only when it is a public host. `e2e/contract-print.spec.ts` checks it.
+
+A project page prints a still of its own cloth beside the card head, and the drawdown prints as each project's punched strip so the page is not shrunk to fit 29 columns.

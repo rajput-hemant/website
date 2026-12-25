@@ -10,6 +10,7 @@ import {
   PunchedCard,
 } from "@/flavors/jacquard/components/site/card-head";
 import { Page } from "@/flavors/jacquard/components/site/page";
+import { ScenePoster } from "@/flavors/jacquard/components/site/scene-poster";
 import { SceneSlot } from "@/flavors/jacquard/components/site/scene-slot";
 import { buttonClass } from "@/flavors/jacquard/components/ui/button";
 import { RichText } from "@/flavors/jacquard/components/ui/rich-text";
@@ -98,6 +99,15 @@ export default async function ProjectPage({ params }: Props) {
     <Page>
       <WeaveFocus summary={summarize(draft)} />
       <LazyBandProgress ids={bands.map((band) => band.band)} />
+      {/* The loom stays on screen; paper gets this project's cloth, whole,
+          beside the title. */}
+      <div
+        aria-hidden
+        data-print-cloth
+        className="float-right mt-6 mr-gutter hidden aspect-[5/6] w-[48mm] print:block"
+      >
+        <ScenePoster route="project" weave={twillWeave(draft, pick)} whole />
+      </div>
       <CardHead
         card={2}
         kicker={`${pick ? `Pick ${pad2(pick.index + 1)} · ` : ""}${accession}`}
@@ -274,7 +284,7 @@ export default async function ProjectPage({ params }: Props) {
       <nav
         aria-label="Neighbouring cards"
         data-print="hide"
-        className="mx-auto mt-section w-full max-w-[90rem] px-gutter"
+        className="mx-auto mt-10 w-full max-w-[90rem] px-gutter"
       >
         <p className="label">The chain either side</p>
         <ul className="mt-4 grid gap-5 sm:grid-cols-2">
