@@ -922,18 +922,26 @@
   animation: none;
 }
 
+/* A rack of focus: the old page goes soft first and only then fades, and
+   the new one comes up through focus once the old is past reading, so the
+   two are never both legible at once. */
 ::view-transition-old(.page-out) {
-  animation: rack-out 200ms var(--ease-in) both;
+  animation: rack-out 240ms linear both;
 }
 
 ::view-transition-new(.page-in) {
-  animation: rack-in 520ms var(--ease-out) 80ms both;
+  animation: rack-in 520ms var(--ease-out) 120ms both;
 }
 
 @keyframes rack-out {
-  to {
-    opacity: 0;
+  40% {
+    opacity: 0.75;
     filter: blur(6px);
+  }
+
+  100% {
+    opacity: 0;
+    filter: blur(10px);
     scale: 1.012;
   }
 }
@@ -941,16 +949,21 @@
 @keyframes rack-in {
   0% {
     opacity: 0;
-    filter: blur(6px);
+    filter: blur(8px);
     scale: 0.988;
   }
 
-  62% {
+  25% {
+    opacity: 0.55;
+    filter: blur(5px);
+  }
+
+  60% {
     opacity: 1;
     filter: blur(0);
   }
 
-  80% {
+  78% {
     filter: blur(0.9px);
   }
 

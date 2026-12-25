@@ -1313,3 +1313,86 @@ test.describe("lens round 6: the rim and the field", () => {
       .toBeGreaterThan(0);
   });
 });
+
+test.describe("lens round 7: the rack of focus between pages", () => {
+  test.beforeEach(({}, testInfo) => {
+    test.skip(editionFromTestInfo(testInfo) !== "lens", "Lens only");
+  });
+
+  test("the old page goes soft before the new one can be read", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "one viewport is enough for the timing");
+    await gotoSettled(page, "/");
+    // Hold the page change still as soon as it starts, then step through it.
+    await page.evaluate(() => {
+      const w = window as Window & { __held?: boolean };
+      const poll = () => {
+        const parts = document
+          .getAnimations()
+          .filter((a) =>
+            a.effect instanceof KeyframeEffect
+              ? /^::view-transition-(old|new)/.test(
+                  a.effect.pseudoElement ?? ""
+                )
+              : false
+          );
+        if (parts.length >= 2) {
+          for (const a of parts) a.pause();
+          w.__held = true;
+          return;
+        }
+        requestAnimationFrame(poll);
+      };
+      requestAnimationFrame(poll);
+    });
+    await page
+      .locator('a[href="/work"]')
+      .filter({ visible: true })
+      .first()
+      .click();
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () => (window as Window & { __held?: boolean }).__held === true
+        )
+      )
+      .toBe(true);
+    const both: string[] = [];
+    for (const t of [40, 80, 120, 160, 200, 240, 280]) {
+      const frame = await page.evaluate((t) => {
+        const read = (kind: string) => {
+          const a = document
+            .getAnimations()
+            .find((x) =>
+              x.effect instanceof KeyframeEffect
+                ? (x.effect.pseudoElement ?? "").startsWith(
+                    `::view-transition-${kind}(`
+                  )
+                : false
+            );
+          if (!a || !(a.effect instanceof KeyframeEffect)) return null;
+          a.currentTime = t;
+          const style = getComputedStyle(
+            document.documentElement,
+            a.effect.pseudoElement ?? ""
+          );
+          const blur = /blur\(([\d.]+)px\)/.exec(style.filter)?.[1];
+          return { blur: Number(blur ?? 0), opacity: Number(style.opacity) };
+        };
+        return { old: read("old"), next: read("new") };
+      }, t);
+      const legible = (p: { blur: number; opacity: number } | null) =>
+        p !== null && p.opacity > 0.25 && p.blur < 3.5;
+      if (legible(frame.old) && legible(frame.next)) {
+        both.push(`${t}ms ${JSON.stringify(frame)}`);
+      }
+    }
+    await page.evaluate(() => {
+      for (const a of document.getAnimations()) a.finish();
+    });
+    expect(both).toEqual([]);
+    await expect(page).toHaveURL(/\/work$/);
+  });
+});
