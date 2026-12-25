@@ -5,6 +5,8 @@ import {
   bridgeOpen,
   BRIDGES,
   CLOSE_ZOOM,
+  FOCUS_SHIFT,
+  FOCUS_ZOOM,
   FRAME,
   LAYOUT,
   litJewel,
@@ -99,9 +101,6 @@ function ease(t: number) {
   const c = Math.max(0, Math.min(1, t));
   return c * c * (3 - 2 * c);
 }
-/** How far a focused jewel is drawn towards the centre, and the camera in. */
-const FOCUS_SHIFT = 0.55;
-const FOCUS_ZOOM = 0.3;
 /** How near, px, a click must land to a jewel to pick it. */
 const PICK_REACH = 22;
 

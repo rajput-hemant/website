@@ -288,3 +288,65 @@ test("a crown press released off the crown ends there: hovering back turns nothi
   await page.mouse.up();
   await expect(crown).not.toHaveAttribute("aria-valuetext", released);
 });
+
+test("the band follows the hand from the first degree, wherever it is taken, and settles on release", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "a mouse drag");
+  await gotoSettled(page, "/projects");
+  const caseEl = page.locator("[data-register] > div").first();
+  const band = page.locator("[data-register-band]");
+  await band.scrollIntoViewIfNeeded();
+  const box = await band.boundingBox();
+  expect(box).not.toBeNull();
+  const b = box ?? { x: 0, y: 0, width: 0, height: 0 };
+  const cx = b.x + b.width / 2;
+  const cy = b.y + b.height / 2;
+  // On the outer edge of the band, between two stones, at about IX o'clock.
+  const r = b.width * 0.485;
+  const at = (deg: number) => {
+    const a = (deg * Math.PI) / 180;
+    return { x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r };
+  };
+  const nudge = () =>
+    caseEl.evaluate((el) => el.style.getPropertyValue("--nudge").trim());
+  const start = at(165);
+  await page.mouse.move(start.x, start.y);
+  await page.mouse.down();
+  // Ten degrees: well short of a stone's share, yet the ring has moved.
+  for (let d = 165; d <= 175; d += 2) {
+    const p = at(d);
+    await page.mouse.move(p.x, p.y);
+  }
+  await expect(caseEl).toHaveAttribute("data-band-drag", "");
+  await expect
+    .poll(async () => Math.abs(Number.parseFloat(await nudge()) || 0))
+    .toBeGreaterThan(2);
+  await page.mouse.up();
+  await expect(caseEl).not.toHaveAttribute("data-band-drag", "");
+  await expect.poll(nudge).toBe("");
+});
+
+test("Ask's caseback sits beside the book in the first screen", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "the two-column first screen");
+  await gotoSettled(page, "/ask");
+  const book = await page
+    .getByRole("region", { name: "Ask a question" })
+    .boundingBox();
+  const caseback = await page
+    .locator("figure:has(.caseback)")
+    .first()
+    .boundingBox();
+  expect(book).not.toBeNull();
+  expect(caseback).not.toBeNull();
+  const viewport = page.viewportSize()?.height ?? 900;
+  expect(caseback?.y ?? viewport).toBeLessThan(viewport);
+  expect(caseback?.x ?? 0).toBeGreaterThan(
+    (page.viewportSize()?.width ?? 0) / 2
+  );
+  expect(book?.y ?? viewport).toBeLessThan(viewport);
+});

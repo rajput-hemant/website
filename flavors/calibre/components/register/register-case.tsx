@@ -84,6 +84,77 @@ export function RegisterCase({
     span: PER_JEWEL * Math.max(1, last),
   });
 
+  // While the band is dragged the stones follow the pointer between
+  // clicks (`--nudge`, at most half a stone either way), so the ring is
+  // seen to turn under the hand from the first degree, wherever on the
+  // band it was taken; on release it settles on the stone at XII.
+  const band = React.useRef<HTMLDivElement | null>(null);
+  const press = React.useRef({ angle: 0, index: 0 });
+  const attachBand = React.useCallback(
+    (el: HTMLDivElement | null) => {
+      band.current = el;
+      bandRef(el);
+    },
+    [bandRef]
+  );
+  const indexNow = React.useRef(index);
+  React.useEffect(() => {
+    indexNow.current = index;
+  }, [index]);
+  React.useEffect(() => {
+    const el = band.current;
+    const host = caseRef.current;
+    if (!el || !host) return;
+    const angleAt = (x: number, y: number) => {
+      const rect = el.getBoundingClientRect();
+      return (
+        (Math.atan2(
+          y - rect.top - rect.height / 2,
+          x - rect.left - rect.width / 2
+        ) *
+          180) /
+        Math.PI
+      );
+    };
+    const down = (event: PointerEvent) => {
+      press.current = {
+        angle: angleAt(event.clientX, event.clientY),
+        index: indexNow.current,
+      };
+    };
+    el.addEventListener("pointerdown", down);
+    if (!bandDragging) {
+      host.style.removeProperty("--nudge");
+      return () => el.removeEventListener("pointerdown", down);
+    }
+    const stepDeg = 360 / Math.max(1, count);
+    let lastAngle = press.current.angle;
+    let turnedDeg = 0;
+    const move = (event: PointerEvent) => {
+      const angle = angleAt(event.clientX, event.clientY);
+      let delta = angle - lastAngle;
+      if (delta > 180) delta -= 360;
+      else if (delta < -180) delta += 360;
+      lastAngle = angle;
+      turnedDeg += delta;
+      const start = press.current.index;
+      const to = Math.min(
+        last,
+        Math.max(0, start - Math.round(turnedDeg / stepDeg))
+      );
+      const nudge = Math.max(
+        -stepDeg / 2,
+        Math.min(stepDeg / 2, turnedDeg - (start - to) * stepDeg)
+      );
+      host.style.setProperty("--nudge", `${nudge.toFixed(2)}deg`);
+    };
+    window.addEventListener("pointermove", move);
+    return () => {
+      el.removeEventListener("pointerdown", down);
+      window.removeEventListener("pointermove", move);
+    };
+  }, [bandDragging, count, last]);
+
   // The movement turns with the bezel and lights the jewel at XII.
   React.useEffect(() => {
     const slot =
@@ -154,10 +225,15 @@ export function RegisterCase({
       className="@container/register mx-auto w-full max-w-[min(46rem,calc(100svh-17rem),calc(100%-2.5rem))] min-w-[min(100%-2.5rem,20rem)]"
       style={vars}
     >
-      <div ref={caseRef} className="relative aspect-square w-full">
+      <div
+        ref={caseRef}
+        data-band-drag={bandDragging ? "" : undefined}
+        className="relative aspect-square w-full"
+      >
         {/* The band: a rhodium bezel with minute ticks, set with stones. */}
         <div
-          ref={bandRef}
+          ref={attachBand}
+          data-register-band
           aria-hidden
           className={cn(
             "absolute inset-0 rounded-full fine:cursor-grab",
