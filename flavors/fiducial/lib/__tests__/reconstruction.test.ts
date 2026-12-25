@@ -1,6 +1,7 @@
 import {
   DEPTH_BANDS,
   depthBand,
+  depthSlices,
   drawChamber,
 } from "@/flavors/fiducial/lib/chamber/drawing";
 import {
@@ -18,6 +19,7 @@ import {
   RECON_HEIGHT,
   RECON_WIDTH,
   reconstruct,
+  restep,
   sectionTracks,
   trackTools,
 } from "@/flavors/fiducial/lib/chamber/reconstruction";
@@ -82,6 +84,29 @@ describe("formatMomentum", () => {
   it("writes MeV/c to the nearest 5 and GeV/c from 1000", () => {
     expect(formatMomentum(412)).toBe("410 MeV/c");
     expect(formatMomentum(1840)).toBe("1.84 GeV/c");
+  });
+});
+
+describe("restep", () => {
+  const c = collection(projects);
+
+  it("gives the reconstruction's own points in a field at rest", () => {
+    for (const event of c.events) {
+      const r = reconstruct(event);
+      const rest = restep(event, { gain: 0, px: 0, py: 0, sigma: 0.6 });
+      expect(rest.tracks).toEqual(r.tracks.map((t) => t.points));
+      expect(rest.beam).toEqual(r.beam);
+      expect(rest.marks).toEqual(r.marks);
+    }
+  });
+
+  it("tightens the tracks under a bend and keeps their count", () => {
+    const event = c.events[0];
+    if (!event) throw new Error("no event");
+    const r = reconstruct(event);
+    const bent = restep(event, { gain: 1.7, px: 0, py: 0, sigma: 0.6 });
+    expect(bent.tracks).toHaveLength(r.tracks.length);
+    expect(bent.tracks).not.toEqual(r.tracks.map((t) => t.points));
   });
 });
 
@@ -199,6 +224,40 @@ describe("depthBand", () => {
     expect(depthBand({ kind: "beam", depth: 0.4, event: -1 })).toBe("near");
     expect(depthBand({ kind: "prong", depth: 0.6, event: 2 })).toBe("mid");
     expect(depthBand({ kind: "fiducial", depth: -1, event: -1 })).toBe("back");
+  });
+});
+
+describe("depthSlices", () => {
+  const model = chamberModel(collection(projects).sources, "wide");
+
+  it("cuts the tracks through the depth, back glass to front", () => {
+    const slices = depthSlices(model, 9);
+    expect(slices.map((s) => s.depth)).toEqual(
+      Array.from({ length: 9 }, (_, k) => (k / 8) * 2 - 1)
+    );
+    const runs = slices.flatMap((s) => s.runs);
+    expect(runs.length).toBeGreaterThan(0);
+    for (const run of runs) {
+      expect(run.d.startsWith("M")).toBe(true);
+      expect(run.kind).not.toBe("fiducial");
+    }
+    // More than one slice is used: the tracks have depth.
+    expect(slices.filter((s) => s.runs.length > 0).length).toBeGreaterThan(2);
+  });
+
+  it("starts every event's tracks at its vertex's slice, the middle", () => {
+    const slices = depthSlices(model, 9);
+    const drawing = drawChamber(model);
+    for (const label of drawing.labels) {
+      const starts = slices
+        .flatMap((s, k) => s.runs.map((run) => ({ run, k })))
+        .filter(({ run }) => run.event === label.index)
+        .filter(({ run }) => {
+          const [x, y] = run.d.slice(1).split(/[ L]/).map(Number);
+          return Math.hypot((x ?? 0) - label.vx, (y ?? 0) - label.vy) < 1.5;
+        });
+      for (const { k } of starts) expect(k).toBe(4);
+    }
   });
 });
 

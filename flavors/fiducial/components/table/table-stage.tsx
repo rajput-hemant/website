@@ -57,8 +57,8 @@ const ROW = "[data-fd-log] [data-project]";
  * on the event nearest the middle, so the first drag moves it. The reticle reads
  * the table coordinates under it and names the event it sits on; Enter
  * opens that event. Pointing at a row of the scanning log rings its event,
- * and choosing one (focus, or a tap on a circled figure) flies the stage
- * to it. Three camera views tilt the chamber so near and far tracks part.
+ * and choosing one (focus, or a click or tap on a circled figure) flies the
+ * stage to it; a click or tap on the figure already in the reticle opens it. Three camera views tilt the chamber so near and far tracks part.
  * A plain wheel and a vertical swipe scroll the page; nothing animates with
  * motion off, and every frame stops when the stage does.
  */
@@ -396,6 +396,14 @@ export function TableStage({
           const i = pressed.current;
           pressed.current = -1;
           if (i >= 0 && events[i]) {
+            // A figure already in the reticle opens; any other flies in.
+            const slug = events[i]?.slug;
+            if (i === reticleRef.current && slug) {
+              router.push(projectHref(slug), {
+                transitionTypes: forwardTypes(),
+              });
+              return;
+            }
             setChosen(i);
             flyTo(i, FLY_ZOOM);
             return;

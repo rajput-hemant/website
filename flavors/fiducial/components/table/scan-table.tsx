@@ -1,11 +1,11 @@
 import type * as React from "react";
 import {
-  DEPTH_BANDS,
   depthBand,
+  depthSlices,
   drawChamber,
   type DepthBand,
   type Drawing,
-  type DrawnTrack,
+  type SliceRun,
 } from "@/flavors/fiducial/lib/chamber/drawing";
 import type {
   ChamberEvent,
@@ -19,7 +19,10 @@ import { TableStage, type TableEvent } from "./table-stage";
 const pct = (n: number) => `${(n * 100).toFixed(3)}%`;
 
 /** Bubble spacing and size by how hard the particle ionises the liquid. */
-function bubbles(t: DrawnTrack): { width: number; dash: string } {
+function bubbles(t: Pick<SliceRun, "kind" | "ion">): {
+  width: number;
+  dash: string;
+} {
   if (t.kind === "fiducial") return { width: 1.1, dash: "none" };
   if (t.kind === "beam") return { width: 1, dash: "0.9 1.5" };
   if (t.ion > 0.12) return { width: 1.55, dash: "1.1 0.9" };
@@ -37,7 +40,10 @@ function Layer({
   band: DepthBand;
   id: string;
 }) {
-  const tracks = drawing.tracks.filter((t) => depthBand(t) === band);
+  // Only the fiducials keep a band here; the tracks are cut into slices.
+  const tracks = drawing.tracks.filter(
+    (t) => t.kind === "fiducial" && depthBand(t) === band
+  );
   return (
     <svg
       viewBox={`0 0 ${drawing.width} ${drawing.height}`}
@@ -48,6 +54,53 @@ function Layer({
     >
       <g clipPath={`url(#${id}-window)`} className="fd-tracks">
         {tracks.map((t, i) => {
+          const b = bubbles(t);
+          return (
+            <path
+              key={i}
+              d={t.d}
+              strokeWidth={b.width}
+              strokeDasharray={b.dash}
+              data-event={t.event >= 0 ? t.event : undefined}
+            />
+          );
+        })}
+      </g>
+    </svg>
+  );
+}
+
+/** How many slices the tracks are cut into through the chamber's depth. */
+const SLICES = 33;
+/** The glass's depth in the stage, cqw: the back at minus, the front at plus. */
+const GLASS_CQW = 15;
+
+/** One slice of the chamber's depth: the runs of track that lie in it. */
+function Slice({
+  runs,
+  depth,
+  width,
+  height,
+  id,
+}: {
+  runs: readonly SliceRun[];
+  depth: number;
+  width: number;
+  height: number;
+  id: string;
+}) {
+  if (runs.length === 0) return null;
+  return (
+    <svg
+      viewBox={`0 0 ${width} ${height}`}
+      aria-hidden
+      focusable="false"
+      data-band="slice"
+      className="fd-layer"
+      style={cssVars({ "--z": (depth * GLASS_CQW).toFixed(2) })}
+    >
+      <g clipPath={`url(#${id}-window)`} className="fd-tracks">
+        {runs.map((t, i) => {
           const b = bubbles(t);
           return (
             <path
@@ -95,6 +148,7 @@ export function ScanTable({
 }) {
   const model = chamberModel(sources, "wide");
   const drawing = drawChamber(model);
+  const slices = depthSlices(model, SLICES);
   const { width, height, glow } = drawing;
   const table: TableEvent[] = drawing.labels.map((l) => ({
     index: l.index,
@@ -162,9 +216,20 @@ export function ScanTable({
         </defs>
         <path d={drawing.window} fill={`url(#${idPrefix}-glow)`} />
       </svg>
-      {DEPTH_BANDS.map((band) => (
-        <Layer key={band} drawing={drawing} band={band} id={idPrefix} />
+      {/* The fiducials on their glass, and the tracks cut through the
+          depth between, so a turned chamber shows each spiral winding in. */}
+      <Layer drawing={drawing} band="back" id={idPrefix} />
+      {slices.map((slice, k) => (
+        <Slice
+          key={k}
+          runs={slice.runs}
+          depth={slice.depth}
+          width={width}
+          height={height}
+          id={idPrefix}
+        />
       ))}
+      <Layer drawing={drawing} band="front" id={idPrefix} />
       {/* The chamber's glass walls: the window's outline at steps through
           its depth, each a band of tinted glass inside the window, so a
           turned chamber shows the walls running back as one pane, lit at

@@ -16,6 +16,7 @@ import {
   P_STOP,
   restField,
   ROW_FLOATS,
+  type Field,
   type TrackSpec,
 } from "./tracks";
 
@@ -187,18 +188,48 @@ function drawView(
  * charged ones and fits them, from every camera the reader can take, into
  * one frame.
  */
-export function reconstruct(event: ChamberEvent): Reconstruction {
+/** The event's tracks as the reconstruction steps them, in a field. */
+function stepEvent(event: ChamberEvent, field: Field) {
   const specs: TrackSpec[] = [];
   eventTracks(event, { x: 0, y: 0 }, FRAMES.wide, specs);
   const shown = specs.map((s) =>
     s.kind === "beam" ? { ...s, length: BEAM_IN } : s
   );
   const bounds = { hx: 4, hy: 4, hz: 1 };
-  const field = restField();
   const buffer = new Float32Array(shown.length * ROW_FLOATS);
   const counts = shown.map((spec, row) =>
     integrate(spec, field, bounds, buffer, row)
   );
+  return { shown, buffer, counts };
+}
+
+/**
+ * The event stepped again in a bent field (the pointer's, on the live
+ * reconstruction): the measured tracks' points in `reconstruct`'s order,
+ * then the beam and the delta rays, for the same fit. At rest it gives
+ * exactly `reconstruct`'s points.
+ */
+export function restep(
+  event: ChamberEvent,
+  field: Field
+): { tracks: number[][]; beam: number[]; marks: number[][] } {
+  const { shown, buffer, counts } = stepEvent(event, field);
+  const tracks: number[][] = [];
+  const marks: number[][] = [];
+  let beam: number[] = [];
+  shown.forEach((spec, row) => {
+    const n = counts[row] ?? 0;
+    if (spec.kind === "prong" || spec.kind === "vee")
+      tracks.push(thin(buffer, row, n));
+    else if (spec.kind === "delta") marks.push(thin(buffer, row, n));
+    else if (spec.kind === "beam" && beam.length === 0)
+      beam = thin(buffer, row, n);
+  });
+  return { tracks, beam, marks };
+}
+
+export function reconstruct(event: ChamberEvent): Reconstruction {
+  const { shown, buffer, counts } = stepEvent(event, restField());
 
   // One fit for every camera along the base, so sliding it shows depth only.
   let x0 = -0.35;

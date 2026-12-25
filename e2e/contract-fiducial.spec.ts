@@ -130,6 +130,44 @@ test.describe("fiducial: the scanning table", () => {
     ).toBeVisible();
     await expect(page.locator(".fd-table-readout")).toContainText("×2.4");
   });
+
+  test("a click or tap on the circled event in the reticle opens it", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(projects.length < 2, "needs two projects");
+    await gotoSettled(page, "/projects");
+    const mark = page.locator('.fd-table-mark[data-event="1"]');
+    // The first press flies it under the reticle.
+    if (isMobile) await mark.tap();
+    else await mark.click();
+    await expect(page.locator(".fd-table-readout")).toContainText("×2.4");
+    await page.waitForTimeout(900);
+    const href =
+      (await page
+        .locator(".fd-table-found")
+        .getByRole("link")
+        .getAttribute("href")) ?? "";
+    expect(href).toMatch(/\/projects\//);
+    // The second, on the figure now in the reticle, opens it.
+    if (isMobile) await mark.tap();
+    else await mark.click();
+    await page.waitForURL((url) =>
+      url.pathname.endsWith(href.split("/").pop() ?? "")
+    );
+  });
+
+  test("turned, the tracks part through the chamber's depth", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/projects");
+    const slices = page.locator('.fd-table-viewport [data-band="slice"]');
+    expect(await slices.count()).toBeGreaterThan(2);
+    const depths = await slices.evaluateAll((els) =>
+      els.map((el) => getComputedStyle(el).getPropertyValue("--z").trim())
+    );
+    expect(new Set(depths).size).toBe(depths.length);
+  });
 });
 
 test.describe("fiducial: an event reconstructed", () => {
@@ -364,33 +402,43 @@ test.describe("fiducial: the inner pages", () => {
     ).toBeVisible();
   });
 
-  test("now counts each note on a scintillator paddle", async ({
+  test("now counts each year of the film on a scintillator paddle", async ({
     page,
     isMobile,
   }) => {
     await gotoSettled(page, "/now");
     const bank = page.getByRole("toolbar", { name: /Scintillator paddles/ });
     const paddles = bank.getByRole("button");
-    const notes = page.locator(".fd-lightbox .fd-notes-note");
-    await expect(paddles).toHaveCount(await notes.count());
+    const years = page.locator(".fd-roll-year");
+    await expect(paddles).toHaveCount(await years.count());
     // The still scope already draws every pulse.
     await expect(page.locator(".fd-scint-pulse")).toHaveCount(
-      await notes.count()
+      await years.count()
     );
     const read = page.locator(".fd-scint-read");
+    const second = (await years.nth(1).innerText()).trim();
+    const counted = await page
+      .locator(".fd-roll")
+      .nth(1)
+      .locator(".fd-roll-entry")
+      .count();
     if (isMobile) await paddles.nth(1).tap();
     else await paddles.nth(1).click();
     await expect(paddles.nth(1)).toHaveAttribute("aria-pressed", "true");
-    await expect(notes.nth(1)).toHaveAttribute("data-lit", "");
-    await expect(read).toContainText(/Paddle 02 · a pulse of \d+ words/);
+    await expect(read).toContainText(
+      new RegExp(`${second} · ${counted} entr(y|ies) counted`)
+    );
+    // The way down to that year of the film.
+    const go = page.locator(".fd-scint-go");
+    await expect(go).toHaveAttribute("href", `#log-${second}`);
     if (!isMobile) {
       await page.keyboard.press("ArrowUp");
       await expect(paddles.first()).toBeFocused();
-      await expect(read).toContainText("Paddle 01");
+      await expect(read).toContainText(
+        (await years.first().innerText()).trim()
+      );
       await page.keyboard.press("End");
       await expect(paddles.last()).toBeFocused();
-      await notes.first().hover();
-      await expect(read).toContainText("Paddle 01");
     }
     // The flash ends: nothing runs once it has.
     await page.waitForTimeout(1200);
@@ -450,6 +498,36 @@ test.describe("fiducial: the inner pages", () => {
     await expect(read).toContainText("the whole tower is shown");
     await page.emulateMedia({ media: "print" });
     await expect(page.locator(".fd-calo")).toBeHidden();
+  });
+
+  test("the calorimeter turns in the hand and squares up again", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "a mouse drag; a finger turns it by the buttons");
+    await gotoSettled(page, "/resume");
+    const view = page.locator(".fd-calo-view");
+    await view.scrollIntoViewIfNeeded();
+    const stack = page.locator(".fd-calo-stack");
+    const turn = () =>
+      stack.evaluate((el) => el.style.getPropertyValue("--yaw"));
+    const before = await turn();
+    const box = await view.boundingBox();
+    if (!box) throw new Error("no calorimeter");
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2 + 140, box.y + box.height / 2, {
+      steps: 6,
+    });
+    await page.mouse.up();
+    expect(await turn()).not.toBe(before);
+    // The drag picked nothing and selected nothing.
+    await expect(page.locator(".fd-calo-layer[data-lit]")).toHaveCount(0);
+    expect(await page.evaluate(() => String(window.getSelection()))).toBe("");
+    await page.getByRole("button", { name: "Square it up" }).click();
+    expect(await turn()).toBe(before);
+    await page.getByRole("button", { name: "Turn right" }).click();
+    expect(await turn()).not.toBe(before);
   });
 
   test("the lab's contact sheet carries a loupe", async ({
@@ -522,6 +600,25 @@ test.describe("fiducial: the home plate's reticle", () => {
     expect(href).toMatch(/^\/projects\//);
     await link.click();
     await expect(page).toHaveURL(new RegExp(`${href ?? ""}$`));
+  });
+});
+
+test.describe("fiducial: the home plate in the first screen", () => {
+  test.beforeEach(({}, testInfo) => {
+    test.skip(editionFromTestInfo(testInfo) !== "fiducial", "fiducial only");
+  });
+
+  test("at 1440 by 900 the whole plate stands above the fold", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "a wide screen");
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await gotoSettled(page, "/");
+    const box = await page.locator("[data-scene-slot]").first().boundingBox();
+    if (!box) throw new Error("no plate");
+    expect(box.y + box.height).toBeLessThanOrEqual(900);
+    expect(box.width).toBeGreaterThan(900);
   });
 });
 

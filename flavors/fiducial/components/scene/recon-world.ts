@@ -1,4 +1,13 @@
-import { chamberEvents } from "@/flavors/fiducial/lib/chamber/events";
+import {
+  bendEnergy,
+  bendGain,
+  bendMoved,
+  setBending,
+} from "@/flavors/fiducial/lib/chamber/bend";
+import {
+  chamberEvents,
+  type ChamberEvent,
+} from "@/flavors/fiducial/lib/chamber/events";
 import { decodeBoard } from "@/flavors/fiducial/lib/chamber/model";
 import {
   onReconLive,
@@ -11,8 +20,10 @@ import {
 } from "@/flavors/fiducial/lib/chamber/recon-view";
 import {
   reconstruct,
+  restep,
   type Reconstruction,
 } from "@/flavors/fiducial/lib/chamber/reconstruction";
+import { restField } from "@/flavors/fiducial/lib/chamber/tracks";
 import {
   BufferGeometry,
   Color,
@@ -32,6 +43,8 @@ import {
 import { kick, motionOn, settle } from "@/lib/scene/clock";
 import { tokenColor, watchTheme } from "@/lib/scene/colors";
 import { sceneStore } from "@/lib/scene/store";
+
+import { probe, setProbeWanted } from "./pointer";
 
 /** The glasses either side of the liquid, chamber units. */
 const GLASS_Z = 0.62;
@@ -148,7 +161,10 @@ void main() {
 
 type Built = {
   board: string;
+  event: ChamberEvent;
   recon: Reconstruction;
+  /** The shadows on the back glass and the tracks: one geometry, swapped on a bend. */
+  meshes: Mesh[];
   /** Track index of each label's track, and the labels' elements. */
   labels: { el: HTMLElement; track: number }[];
   /** Each label's anchor (the track's furthest point) and its vertex, chamber units. */
@@ -158,10 +174,16 @@ type Built = {
   glass: BufferGeometry;
 };
 
+type RibbonLines = {
+  tracks: readonly (readonly number[])[];
+  beam: readonly number[];
+  marks: readonly (readonly number[])[];
+};
+
 /** One ribbon per track: the event's tracks, then the beam, then the delta rays. */
-function ribbonGeometry(r: Reconstruction): BufferGeometry {
+function ribbonGeometry(r: RibbonLines): BufferGeometry {
   const lines: { points: readonly number[]; track: number }[] = [
-    ...r.tracks.map((t, i) => ({ points: t.points, track: i })),
+    ...r.tracks.map((points, i) => ({ points, track: i })),
     { points: r.beam, track: r.tracks.length },
     ...r.marks.map((points) => ({ points, track: MAX_LIT })),
   ];
@@ -371,6 +393,12 @@ export function createReconWorld() {
   let offTheme = () => {};
   let offLive = () => {};
   const angle = { yaw: 0, pitch: 0 };
+  // The field the reader's pointer bends, as on the plate: travel across
+  // the picture pumps it and it fades on its own; the tracks are stepped
+  // again only when the bend has moved enough to show.
+  const field = restField();
+  let energy = 0;
+  const bent = { gain: 0, x: 0, y: 0 };
   const tmp = new Vector3();
   const tmp2 = new Vector3();
 
@@ -421,7 +449,11 @@ export function createReconWorld() {
     } catch {
       readoutOf = {};
     }
-    const geometry = ribbonGeometry(recon);
+    const geometry = ribbonGeometry({
+      tracks: recon.tracks.map((t) => t.points),
+      beam: recon.beam,
+      marks: recon.marks,
+    });
     const glass = glassGeometry(recon);
     const shadows = new Mesh(geometry, shadowMaterial);
     shadows.frustumCulled = false;
@@ -460,7 +492,9 @@ export function createReconWorld() {
     });
     built = {
       board: boardKey,
+      event,
       recon,
+      meshes: [shadows, tracks],
       labels,
       ends,
       tips: new Float32Array(labels.length * 2),
@@ -485,9 +519,32 @@ export function createReconWorld() {
     }
   }
 
+  /** The tracks stepped again in the bent field (or exactly at rest). */
+  function bend(b: Built) {
+    const lines =
+      field.gain === 0
+        ? {
+            tracks: b.recon.tracks.map((t) => t.points),
+            beam: b.recon.beam,
+            marks: b.recon.marks,
+          }
+        : restep(b.event, field);
+    const geometry = ribbonGeometry(lines);
+    // The labels follow their tracks' furthest points.
+    b.labels.forEach((l, i) => {
+      const pts = lines.tracks[l.track] ?? [];
+      const j = farthestPoint(pts) * 3;
+      for (let a = 0; a < 3; a++) b.ends[i * 6 + a] = pts[j + a] ?? 0;
+    });
+    b.geometry.dispose();
+    b.geometry = geometry;
+    for (const mesh of b.meshes) mesh.geometry = geometry;
+  }
+
   function attach() {
     if (attached) return;
     attached = true;
+    setProbeWanted(true);
     offStore = sceneStore.subscribe((s, prev) => {
       if (s.board !== prev.board) kick();
     });
@@ -499,6 +556,11 @@ export function createReconWorld() {
   function detach() {
     if (!attached) return;
     attached = false;
+    setProbeWanted(false);
+    setBending(false);
+    energy = 0;
+    field.gain = 0;
+    bent.gain = 0;
     offStore();
     offTheme();
     offLive();
@@ -610,8 +672,27 @@ export function createReconWorld() {
     ribbonUniforms.uPxUnit.value =
       b.recon.fit.scale * (width / b.recon.width) * dpr;
 
+    // Travel across the picture pumps the bend under the pointer; with
+    // motion off the field holds still.
+    energy = bendEnergy(energy, motionOn() ? probe.travel : 0, t);
+    probe.travel = 0;
+    if (probe.inside) {
+      // The pointer on the vertex's plane, as the poster's projection puts it.
+      const { fit } = b.recon;
+      field.px = (probe.u * b.recon.width - fit.ox) / fit.scale;
+      field.py = (fit.oy - probe.v * b.recon.height) / fit.scale;
+    }
+    field.gain = bendGain(energy, probe.pressed);
+    if (bendMoved(field.gain, field.px, field.py, bent)) {
+      bent.gain = field.gain;
+      bent.x = field.px;
+      bent.y = field.py;
+      bend(b);
+    }
+    setBending(energy > 0);
+
     placeLabels(camera, b, width, height);
-    settle(moving);
+    settle(moving || energy > 0);
   }
 
   return {
@@ -626,6 +707,8 @@ export function createReconWorld() {
       pitch: angle.pitch,
       tracks: built?.recon.tracks.length ?? 0,
       lit: litKey,
+      energy,
+      gain: field.gain,
     }),
     dispose: detach,
   };

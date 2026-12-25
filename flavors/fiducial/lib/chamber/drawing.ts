@@ -420,6 +420,84 @@ export function eventGlyph(event: ChamberEvent): string[] {
 
 export type DepthBand = "back" | "far" | "mid" | "near" | "front";
 
+/** Points a depth slice's run carries on past each end of its slice. */
+const OVERLAP = 2;
+
+/** One run of a track that lies within a slice of the chamber's depth. */
+export type SliceRun = {
+  d: string;
+  kind: TrackKind;
+  event: number;
+  ion: number;
+};
+
+/**
+ * The tracks cut by depth, for a table that turns: each charged track's
+ * projected path split into runs, one per slice of the chamber's depth it
+ * passes through (back glass to front), every run overlapping the next
+ * by a couple of points so the track stays whole face on and turned. Turned, the slices part
+ * and a spiral is seen to wind into the chamber, not lie on a plane. An
+ * event's tracks are cut by depth from their own vertex, so they leave it
+ * where its circle stands. Fiducials are left to their glass.
+ */
+export function depthSlices(
+  model: ChamberModel,
+  count: number
+): { depth: number; runs: SliceRun[] }[] {
+  const { frame } = model;
+  const back = Math.max(Math.abs(frame.back), 1e-3);
+  const slices: { depth: number; runs: SliceRun[] }[] = Array.from(
+    { length: count },
+    (_, k) => ({ depth: count === 1 ? 0 : (k / (count - 1)) * 2 - 1, runs: [] })
+  );
+  const buffer = new Float32Array(model.tracks.length * ROW_FLOATS);
+  const field = restField();
+  const sliceOf = (z: number) =>
+    Math.min(count - 1, Math.max(0, Math.round(((z + 1) / 2) * (count - 1))));
+  model.tracks.forEach((spec, row) => {
+    const n = integrate(spec, field, model.bounds, buffer, row);
+    if (spec.kind === "fiducial" || n < 2) return;
+    const base = row * ROW_FLOATS;
+    const aux = base + POINTS * 4;
+    const z0 = spec.event >= 0 ? (buffer[base + 2] ?? 0) : 0;
+    // Each run carries on OVERLAP points past either end of its slice, so turned
+    // the neighbouring runs overlap at the step instead of leaving a gap.
+    const pts: Pt[] = [];
+    const ks: number[] = [];
+    const ions: number[] = [];
+    for (let i = 0; i < n; i++) {
+      const z = buffer[base + i * 4 + 2] ?? 0;
+      const p = project(
+        frame,
+        buffer[base + i * 4] ?? 0,
+        buffer[base + i * 4 + 1] ?? 0,
+        z
+      );
+      pts.push([p[0], p[1]]);
+      ks.push(sliceOf((z - z0) / back));
+      ions.push(buffer[aux + i * 4] ?? 0);
+    }
+    let start = 0;
+    for (let i = 1; i <= n; i++) {
+      if (i < n && ks[i] === ks[start]) continue;
+      const from = Math.max(0, start - OVERLAP);
+      const to = Math.min(n - 1, i - 1 + OVERLAP);
+      const run = pts.slice(from, to + 1);
+      let ion = 0;
+      for (let j = start; j < i; j++) ion += ions[j] ?? 0;
+      if (run.length >= 2)
+        slices[ks[start] ?? 0]?.runs.push({
+          d: pathOf(simplify(run, 0.3)),
+          kind: spec.kind,
+          event: spec.event,
+          ion: ion / Math.max(1, i - start),
+        });
+      start = i;
+    }
+  });
+  return slices;
+}
+
 /** The depth layers of the scanning table, back to front. */
 export const DEPTH_BANDS: readonly DepthBand[] = [
   "back",

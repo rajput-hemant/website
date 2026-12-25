@@ -76,7 +76,7 @@ export default async function HomePage() {
 
   return (
     <Page>
-      <Container className="grid gap-x-12 gap-y-8 pt-[clamp(2.5rem,1rem+5vw,6rem)] pb-[clamp(2rem,1rem+3vw,3.75rem)] lg:grid-cols-12 lg:items-end">
+      <Container className="grid gap-x-12 gap-y-8 pt-[clamp(2.5rem,1rem+5vw,6rem)] pb-[clamp(2rem,1rem+3vw,3.75rem)] lg:grid-cols-12 lg:items-end lg:pt-[clamp(2rem,4svh,3.5rem)] lg:pb-[clamp(1.25rem,2.5svh,2.25rem)]">
         <div className="min-w-0 lg:col-span-8">
           <p className="label">Fiducial · Plates from a working life</p>
           <h1 className="mt-7 -ml-[0.04em] text-name [overflow-wrap:anywhere]">
@@ -99,7 +99,7 @@ export default async function HomePage() {
         </div>
       </Container>
 
-      <figure className="fd-figure">
+      <figure className="fd-figure fd-figure-home">
         <PlateReticle
           events={reticle}
           glyphs={c.events.map((event) => (

@@ -761,6 +761,19 @@
     padding-inline: var(--spacing-gutter);
   }
 
+  /* Home on a wide screen: the whole plate stands in the first screen.
+     Its width is capped so its 2:1 height fits under the masthead and
+     the reading line (about --plate-room tall), never under 36rem. */
+  @media (min-width: 64rem) {
+    .fd-figure-home {
+      --plate-room: 25rem;
+      max-width: calc(
+        max(36rem, min(104rem, (100svh - var(--plate-room)) * 2)) +
+          var(--spacing-gutter) * 2
+      );
+    }
+  }
+
   /* The scanner's verdict on an empty frame, in grease pencil. */
   .fd-blank {
     position: absolute;
@@ -1371,16 +1384,6 @@
     scale: 1.1;
   }
 
-  .fd-layer[data-band="far"] {
-    transform: translateZ(-8cqw);
-    scale: 1.0533;
-  }
-
-  .fd-layer[data-band="near"] {
-    transform: translateZ(8cqw);
-    scale: 0.9467;
-  }
-
   .fd-layer[data-band="front"] {
     transform: translateZ(15cqw);
     scale: 0.9;
@@ -1391,9 +1394,11 @@
     scale: 0.8667;
   }
 
-  /* Walls and slabs stand at their own depth, set back to size face on. */
+  /* Walls, slabs and the tracks' depth slices stand at their own depth,
+     set back to size face on. */
   .fd-layer[data-band="wall"],
-  .fd-layer[data-band="slab"] {
+  .fd-layer[data-band="slab"],
+  .fd-layer[data-band="slice"] {
     transform: translateZ(calc(var(--z) * 1cqw));
     scale: calc(1 - var(--z) / 150);
   }
@@ -1455,13 +1460,17 @@
     fill: color-mix(in srgb, var(--color-film) 70%, black);
   }
 
-  .fd-layer[data-band="far"] .fd-tracks path,
   .fd-layer[data-band="back"] .fd-tracks path {
     stroke-opacity: 0.55;
   }
 
   .fd-layer[data-band="front"] .fd-tracks path {
     stroke-opacity: 0.85;
+  }
+
+  /* Far slices paler, near ones darker, as the bands were. */
+  .fd-layer[data-band="slice"] .fd-tracks path {
+    stroke-opacity: calc(0.8 + var(--z) / 60);
   }
 
   .fd-layer[data-band="marks"] {
@@ -4067,11 +4076,6 @@
     }
   }
 
-  .fd-lightbox .fd-notes-note[data-lit] .fd-notes-ring {
-    background: var(--color-accent);
-    color: var(--color-liquid-lit);
-  }
-
   .fd-scint {
     display: grid;
     gap: 0.9rem;
@@ -4111,7 +4115,7 @@
   .fd-scint-paddle {
     position: relative;
     display: grid;
-    grid-template-columns: 2.25rem minmax(0, 1fr);
+    grid-template-columns: 3rem minmax(0, 1fr);
     align-items: center;
     min-height: 2.75rem;
     padding: 0;
@@ -4346,11 +4350,34 @@
     text-anchor: middle;
   }
 
+  .fd-scint-foot {
+    display: grid;
+    gap: 0.1rem;
+  }
+
+  /* Two lines kept, so a long reading moves nothing under it. */
   .fd-scint-read {
-    min-height: 1.6em;
+    min-height: 3.2em;
     font-size: var(--text-sm);
     line-height: 1.6;
     color: var(--color-soft);
+  }
+
+  .fd-scint-go {
+    display: inline-flex;
+    align-items: center;
+    justify-self: start;
+    min-height: 2.75rem;
+    font-size: var(--text-sm);
+    color: var(--color-ink);
+    text-decoration: underline;
+    text-decoration-color: var(--color-accent);
+    text-underline-offset: 0.2em;
+  }
+
+  .fd-scint-go:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
   }
 }
 
@@ -4554,10 +4581,16 @@
   .fd-calo-view {
     display: grid;
     place-items: center;
-    height: clamp(22rem, 16rem + 12vw, 30rem);
+    height: clamp(24rem, 16rem + 16vw, 36rem);
     overflow: hidden;
     perspective: 1400px;
     perspective-origin: 50% 30%;
+    cursor: grab;
+    touch-action: pan-y;
+  }
+
+  .fd-calo-view[data-dragging] {
+    cursor: grabbing;
   }
 
   .fd-calo-stack {
@@ -4566,13 +4599,63 @@
       clamp(1.7rem, 1.2rem + 1.4vw, 2.6rem),
       calc(16rem / var(--cols))
     );
-    --gap: calc(var(--cell) * 1.45);
+    --gap: calc(var(--cell) * 1.45 * var(--spread, 1));
     position: relative;
     width: calc(var(--cols) * var(--cell));
     height: calc(var(--rows) * var(--cell));
     transform-style: preserve-3d;
     transform: translateY(calc((var(--n) - 1) * var(--gap) * 0.36))
-      rotateX(60deg) rotateZ(-38deg);
+      rotateX(var(--pitch, 60deg)) rotateZ(var(--yaw, -38deg));
+    transition: transform 420ms var(--ease-out);
+  }
+
+  /* Held, the tower follows the hand at once. */
+  [data-dragging] > .fd-calo-stack {
+    transition: none;
+  }
+
+  /* A pointer resting on the tower parts its layers, to see between them. */
+  @media (hover: hover) {
+    .fd-calo-view:hover .fd-calo-stack {
+      --spread: 1.4;
+    }
+  }
+
+  .fd-calo-turn {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem;
+  }
+
+  .fd-calo-turn-btn,
+  .fd-calo-turn-reset {
+    display: inline-grid;
+    place-items: center;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    border: 1px solid var(--color-glass-edge);
+    border-radius: 0.4rem;
+    background: none;
+    color: var(--color-on-film);
+    font-size: var(--text-sm);
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  .fd-calo-turn-reset {
+    padding-inline: 0.85rem;
+    margin-left: 0.5rem;
+  }
+
+  :is(.fd-calo-turn-btn, .fd-calo-turn-reset):disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+
+  :is(.fd-calo-turn-btn, .fd-calo-turn-reset):focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
   }
 
   .fd-calo-layer {
@@ -4743,7 +4826,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .fd-calo-layer {
+  .fd-calo-layer,
+  .fd-calo-stack {
     transition: none;
   }
 
@@ -4752,7 +4836,7 @@
   }
 }
 
-[data-motion="off"] .fd-calo-layer {
+[data-motion="off"] :is(.fd-calo-layer, .fd-calo-stack) {
   transition: none;
 }
 
