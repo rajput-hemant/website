@@ -1,5 +1,43 @@
+import { expect, test } from "@playwright/test";
+
 import { editionContract } from "./support/edition-contract";
+import { editionFromTestInfo, gotoSettled } from "./support/site";
+import { expectSwipeScrollsRange } from "./support/touch";
 
 // Jacquard's index is a drawdown matrix: a real table whose row headers link
 // each project, in the tab order from the first paint.
 editionContract("jacquard", { listSelector: "table[data-matrix]" });
+
+test.describe("jacquard: the draft under a finger", () => {
+  test.beforeEach(({ isMobile }, testInfo) => {
+    test.skip(
+      !isMobile || editionFromTestInfo(testInfo) !== "jacquard",
+      "runs on the jacquard phone project"
+    );
+  });
+
+  test("an upright swipe on the threading scrolls; a sideways drag or a tap points at a thread", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/");
+    const slider = page.locator("[data-end-slider]");
+    await expectSwipeScrollsRange(page, slider, () =>
+      slider.getAttribute("aria-valuenow")
+    );
+    // What the finger chose stays named in the readout after it lifts.
+    const readout = page.locator("[data-draft-readout]");
+    await expect(readout).not.toHaveText(
+      (await readout.getAttribute("data-rest")) ?? ""
+    );
+  });
+
+  test("the first screen holds the cloth", async ({ page }) => {
+    await gotoSettled(page, "/");
+    const slot = page.locator('[data-scene-slot][data-scene-route="home"]');
+    const box = await slot.boundingBox();
+    const height = page.viewportSize()?.height ?? 0;
+    expect(box).not.toBeNull();
+    // At least half the cloth's slot is above the fold.
+    expect((box?.y ?? height) + (box?.height ?? 0) / 2).toBeLessThan(height);
+  });
+});

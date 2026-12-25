@@ -68,6 +68,7 @@ export function CardHead({
   facts,
   holes,
   ends = false,
+  compact = false,
   children,
   className,
 }: {
@@ -80,6 +81,11 @@ export function CardHead({
   /** The card's holes; by default its number in binary. */
   holes?: Hole[];
   ends?: boolean;
+  /**
+   * A page whose subject must show on arrival (the drawdown): from `lg` the
+   * title is smaller and the lede set in body type, so the head is short.
+   */
+  compact?: boolean;
   children?: React.ReactNode;
   className?: string;
 }) {
@@ -113,7 +119,12 @@ export function CardHead({
             ) : null}
             <span>{kicker}</span>
           </p>
-          <h1 className="mt-3 -ml-[0.03em] text-title [overflow-wrap:anywhere]">
+          <h1
+            className={cn(
+              "mt-3 -ml-[0.03em] text-title [overflow-wrap:anywhere]",
+              compact && "lg:text-[4rem]"
+            )}
+          >
             {title}
           </h1>
         </div>
@@ -126,7 +137,12 @@ export function CardHead({
         ) : null}
       </div>
       {lede ? (
-        <div className="mt-5 max-w-[52ch] text-lead font-medium tracking-[-0.012em]">
+        <div
+          className={cn(
+            "mt-5 max-w-[52ch] text-lead font-medium tracking-[-0.012em]",
+            compact && "lg:mt-3 lg:max-w-[72ch] lg:text-[1.0625rem]"
+          )}
+        >
           {lede}
         </div>
       ) : null}
