@@ -5,7 +5,7 @@ import type { SkillGroup } from "@/lib/data/types";
 import { Stabile, type FinDrawing } from "./stabile";
 
 /** Px to a unit of fin. */
-const UNIT = 30;
+const UNIT = 54;
 
 /**
  * The stabile of materials, its fins cut and measured here on the server;
@@ -35,7 +35,7 @@ export function StabileWall({ groups }: { groups: readonly SkillGroup[] }) {
       items: fin.items,
       angle: fin.angle,
       drop: fin.drop,
-      reach: Math.round(28 + size * 0.55),
+      reach: Math.round(50 + size * 0.55),
       path: finPath(fin.outline, size),
       x: Math.floor(minX - pad),
       y: Math.floor(minY - pad),

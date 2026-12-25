@@ -1735,6 +1735,87 @@
     background: var(--color-scene-ink);
   }
 
+  /*
+   * A bay of two: the still, and its balance toy on a shelf hung from the
+   * same rail. Side by side from 64rem; on narrower walls the shelf hangs
+   * under the still's label, on a rail of its own.
+   */
+  .eq-rail-pair {
+    display: grid;
+    gap: 3.5rem 3rem;
+    max-width: 32rem;
+  }
+
+  @media (width >= 64rem) {
+    .eq-rail-pair {
+      max-width: none;
+      grid-template-columns: minmax(0, 32rem) minmax(0, 22rem);
+      align-items: start;
+    }
+  }
+
+  .eq-rail-picture,
+  .eq-shelf {
+    position: relative;
+  }
+
+  /* Cords measured from the rail: the li's top padding is their length. */
+  .eq-rail-picture > .eq-cords,
+  .eq-shelf > .eq-cords {
+    top: -2.75rem;
+  }
+
+  .eq-shelf {
+    margin: 0;
+  }
+
+  @media (width < 64rem) {
+    .eq-shelf {
+      padding-top: 3.25rem;
+    }
+
+    .eq-shelf::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: -1.25rem;
+      right: -1.25rem;
+      height: 0.5rem;
+      background: linear-gradient(
+        to bottom,
+        var(--color-raise),
+        var(--color-line-strong)
+      );
+      box-shadow: 0 0.2rem 0.3rem -0.1rem rgb(0 0 0 / 0.15);
+    }
+
+    .eq-shelf > .eq-cords {
+      top: 0.5rem;
+    }
+  }
+
+  /* The shelf: a board on its cords, the toy standing on it. */
+  .eq-shelf-board {
+    padding: 1.25rem 1rem 0;
+    border-bottom: 0.45rem solid var(--color-raise);
+    box-shadow:
+      0 1px 0 var(--color-line-strong),
+      0 0.7rem 1rem -0.6rem
+        color-mix(in srgb, var(--color-scene-shadow) 45%, transparent);
+  }
+
+  @media print {
+    .eq-shelf::before,
+    .eq-cords {
+      display: none;
+    }
+
+    .eq-shelf-board {
+      box-shadow: none;
+      border-bottom: 0.75pt solid black;
+    }
+  }
+
   .eq-hung-picture {
     border: 0.5rem solid var(--color-paper);
     box-shadow:
@@ -1968,6 +2049,32 @@
     fill: var(--color-red);
   }
 
+  /* The chime's sound switch: a small lamp, lit red while sound is on. */
+  .eq-chime-sound {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 2.75rem;
+    color: var(--color-soft);
+    cursor: pointer;
+  }
+
+  .eq-chime-sound:hover {
+    color: var(--color-ink);
+  }
+
+  .eq-chime-sound-mark {
+    width: 0.55rem;
+    height: 0.55rem;
+    border-radius: 50%;
+    border: 1px solid var(--color-line-strong);
+  }
+
+  .eq-chime-sound[aria-checked="true"] .eq-chime-sound-mark {
+    border-color: transparent;
+    background: var(--color-paint-red);
+  }
+
   /* The wind chime: steel tubes hung in a row from a bar. */
   .eq-chime {
     position: relative;
@@ -2074,11 +2181,6 @@
     visibility: hidden;
   }
 
-  /* One toy a row, wide enough that its tags print at 8pt or more. */
-  .eq-bench ul {
-    grid-template-columns: minmax(0, 26rem);
-  }
-
   .eq-chime-tube,
   .eq-chime-bar {
     background: white !important;
@@ -2089,21 +2191,50 @@
 
 /*
  * The stabile (/about): the materials as a standing sculpture on a
- * turntable, one steel fin a group. Turned in CSS 3D: a damped transition
- * with motion on, at once without. The fin square to the reader is red.
+ * turntable, one steel fin a group, with the groups listed beside it. Turned
+ * in CSS 3D by a registered angle, so the paint's light follows the turn: a
+ * damped transition with motion on, at once without. The fin square to the
+ * reader is red. Drawn at full size and scaled down whole on a phone.
  */
+@property --turn {
+  syntax: "<angle>";
+  inherits: true;
+  initial-value: 0deg;
+}
+
 @layer components {
   .eq-stabile-figure {
     display: grid;
-    gap: 0.75rem;
-    max-width: 24rem;
+    gap: 2rem 3rem;
+    align-items: center;
+  }
+
+  @media (width >= 64rem) {
+    .eq-stabile-figure {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 27rem);
+    }
   }
 
   .eq-stabile {
+    --k: 0.8;
     position: relative;
-    height: 19rem;
-    perspective: 900px;
+    width: 100%;
+    max-width: 38rem;
+    justify-self: center;
+    height: calc(34rem * var(--k));
     cursor: grab;
+  }
+
+  @media (width >= 30rem) {
+    .eq-stabile {
+      --k: 0.9;
+    }
+  }
+
+  @media (width >= 40rem) {
+    .eq-stabile {
+      --k: 1;
+    }
   }
 
   .eq-stabile:active {
@@ -2115,46 +2246,110 @@
     outline-offset: 4px;
   }
 
-  .eq-stabile-stage {
+  .eq-stabile-scale {
     position: absolute;
-    inset: 0 0 1.6rem;
-    transform-style: preserve-3d;
-    transform: rotateX(-10deg);
+    left: 50%;
+    top: 0;
+    width: 100%;
+    height: 34rem;
+    margin-left: -50%;
+    perspective: 1600px;
+    transform-origin: 50% 0;
+    scale: var(--k);
     /* The planes, spine and arms never take a press off a fin behind them. */
     pointer-events: none;
+  }
+
+  .eq-stabile-stage {
+    position: absolute;
+    inset: 0 0 2.75rem;
+    transform-style: preserve-3d;
+    transform: rotateX(-10deg);
   }
 
   .eq-stabile-turn {
     position: absolute;
     inset: 0;
     transform-style: preserve-3d;
-    transform: rotateY(var(--turn, 0deg));
+    transform: rotateY(var(--turn));
   }
 
   [data-motion="on"] .eq-stabile-turn:not([data-dragging]) {
-    transition: transform 1.3s
+    transition: --turn 1.3s
       linear(0, 0.62 9%, 1.16 19%, 1.06 25%, 0.93 36%, 1.03 50%, 0.99 66%, 1);
   }
 
   .eq-stabile-spine {
     position: absolute;
     left: 50%;
-    top: 2rem;
+    top: 3.5rem;
     bottom: 0;
-    width: 3px;
-    margin-left: -1.5px;
-    background: var(--color-scene-ink);
+    width: 4px;
+    margin-left: -2px;
+    background: linear-gradient(
+      to right,
+      var(--color-scene-ink) 30%,
+      color-mix(in oklab, var(--color-scene-ink), var(--color-wall) 45%)
+    );
     border-radius: 2px;
+  }
+
+  /* The turntable, lying flat under the spine, and the fins' shadows on it. */
+  .eq-stabile-table {
+    position: absolute;
+    left: 50%;
+    top: 100%;
+    width: 22rem;
+    height: 22rem;
+    margin: -11rem 0 0 -11rem;
+    border-radius: 50%;
+    border: 1px solid var(--color-scene-ink);
+    background: radial-gradient(
+      closest-side,
+      color-mix(in srgb, var(--color-scene-ink) 4%, transparent),
+      color-mix(in srgb, var(--color-scene-ink) 10%, transparent)
+    );
+    transform: rotateX(90deg);
+  }
+
+  .eq-fin-shadow {
+    position: absolute;
+    left: 50%;
+    top: 100%;
+    width: calc(var(--w) * 0.8);
+    height: calc(var(--w) * 0.34);
+    margin-left: calc(var(--w) * -0.4);
+    margin-top: calc(var(--w) * -0.17);
+    border-radius: 50%;
+    background: radial-gradient(
+      closest-side,
+      color-mix(in srgb, var(--color-scene-shadow) 30%, transparent),
+      color-mix(in srgb, var(--color-scene-shadow) 12%, transparent) 55%,
+      transparent
+    );
+    transform: rotateY(var(--a)) translateZ(var(--reach)) translateY(-1px)
+      rotateX(90deg);
+  }
+
+  .eq-stabile {
+    /* What the lamp lifts the black paint toward: the wall by day, a lit grey at night. */
+    --eq-steel-lit: light-dark(var(--color-wall), #d4cebf);
   }
 
   .eq-fin {
     position: absolute;
     left: 50%;
-    top: calc(5rem + var(--drop) * 10.5rem);
+    top: calc(9rem + var(--drop) * 18rem);
     width: 0;
     height: 0;
     transform-style: preserve-3d;
     transform: rotateY(var(--a));
+    /*
+     * How square the plate stands to the lamp, at the front and a little
+     * left: 1 facing it, 0 edge on (both faces are painted steel).
+     */
+    --toward: cos(var(--a) + var(--turn) + 35deg);
+    --lit: max(var(--toward), -1 * var(--toward));
   }
 
   .eq-fin-arm {
@@ -2162,41 +2357,69 @@
     left: 0;
     top: -1px;
     width: var(--reach);
-    height: 2px;
+    height: 3px;
     background: var(--color-scene-ink);
+    border-radius: 2px;
     transform-origin: 0 50%;
     transform: rotateY(-90deg);
   }
 
-  .eq-fin-plate {
+  .eq-fin-plate,
+  .eq-fin-layer {
     position: absolute;
     left: var(--x);
     top: var(--y);
     overflow: visible;
-    transform: translateZ(var(--reach));
+    transform: translateZ(calc(var(--reach) - var(--layer) * 1.75px));
     cursor: pointer;
   }
 
   .eq-fin-plate path.eq-fin-hit {
     fill: transparent;
     stroke: transparent;
-    stroke-width: 10;
+    stroke-width: 12;
     pointer-events: all;
   }
 
-  .eq-fin-plate path {
-    fill: var(--color-paint-black);
+  .eq-fin-plate path,
+  .eq-fin-layer path {
+    fill: color-mix(
+      in oklab,
+      var(--color-paint-black),
+      var(--eq-steel-lit) calc(3% + var(--lit) * 17%)
+    );
     stroke: var(--color-paint-black-edge);
     stroke-width: 1;
   }
 
-  .eq-fin-plate[data-facing] path {
-    fill: var(--color-paint-red);
+  .eq-fin[data-facing] .eq-fin-plate path,
+  .eq-fin[data-facing] .eq-fin-layer path {
+    fill: color-mix(
+      in oklab,
+      var(--color-paint-red),
+      black calc(30% - var(--lit) * 30%)
+    );
     stroke: none;
   }
 
-  [data-motion="on"] .eq-fin-plate path {
-    transition: fill 0.35s var(--ease-out);
+  /* The cut edge: raw steel, a shade off the paint. */
+  .eq-fin-gauge path {
+    fill: color-mix(
+      in oklab,
+      var(--color-paint-black),
+      var(--eq-steel-lit) 42%
+    );
+    stroke: none;
+  }
+
+  .eq-fin[data-facing] .eq-fin-gauge path {
+    fill: color-mix(in oklab, var(--color-paint-red), black 42%);
+  }
+
+  .eq-fin-plate path.eq-fin-hit,
+  .eq-fin[data-facing] .eq-fin-plate path.eq-fin-hit {
+    fill: transparent;
+    stroke: transparent;
   }
 
   .eq-fin-plate circle {
@@ -2207,38 +2430,90 @@
     position: absolute;
     left: 50%;
     bottom: 0;
-    width: 11rem;
+    width: 20rem;
     translate: -50% 0;
     overflow: visible;
-    pointer-events: none;
   }
 
   .eq-stabile-base path {
     fill: none;
     stroke: var(--color-scene-ink);
-    stroke-width: 3;
+    stroke-width: 2.5;
     stroke-linecap: round;
     stroke-linejoin: round;
   }
 
-  .eq-stabile-table {
-    fill: color-mix(in srgb, var(--color-scene-ink) 8%, transparent);
-    stroke: var(--color-scene-ink);
-    stroke-width: 1;
-  }
-
-  .eq-stabile-label {
+  /* The groups beside it: every one written out, the facing one marked. */
+  .eq-stabile-label ol {
     display: grid;
-    max-width: 34ch;
+    border-bottom: 1px solid var(--color-line);
   }
 
-  .eq-stabile-label > * {
-    grid-area: 1 / 1;
-    visibility: hidden;
+  .eq-stabile-row {
+    position: relative;
+    display: grid;
+    gap: 0.2rem;
+    width: 100%;
+    padding: 0.8rem 0 0.9rem 1.5rem;
+    border-top: 1px solid var(--color-line);
+    text-align: left;
+    color: var(--color-soft);
+    cursor: pointer;
   }
 
-  .eq-stabile-label > .is-on {
-    visibility: visible;
+  .eq-stabile-row::before {
+    content: "";
+    position: absolute;
+    left: 0.2rem;
+    top: 1.15rem;
+    width: 0.55rem;
+    height: 0.55rem;
+    border-radius: 50%;
+    border: 1px solid var(--color-line-strong);
+  }
+
+  .is-on > .eq-stabile-row::before {
+    border-color: transparent;
+    background: var(--color-paint-red);
+  }
+
+  .eq-stabile-title {
+    font-size: var(--text-lead);
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    color: var(--color-ink);
+  }
+
+  .eq-stabile-items {
+    font-size: var(--text-sm);
+    line-height: 1.55;
+  }
+
+  .is-on > .eq-stabile-row {
+    color: var(--color-ink);
+  }
+
+  .is-on > .eq-stabile-row .label {
+    color: var(--color-red);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .eq-stabile-row:hover .eq-stabile-title {
+      text-decoration: underline;
+      text-decoration-color: var(--color-red);
+      text-underline-offset: 0.2em;
+    }
+  }
+
+  /* The materials' cards print in its place. */
+  .eq-print-only {
+    display: none;
+  }
+
+  @media print {
+    .eq-print-only {
+      display: grid;
+    }
   }
 }
 

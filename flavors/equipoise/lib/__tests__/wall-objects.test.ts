@@ -13,9 +13,32 @@ import {
   type PlumbRole,
 } from "../plumb";
 import { spans } from "../span";
-import { faceTurn, facingFin, finKey, finPath, stabile } from "../stabile";
+import {
+  faceTurn,
+  facingFin,
+  finKey,
+  finPath,
+  pickFin,
+  stabile,
+} from "../stabile";
 
 describe("the stabile", () => {
+  it("gives a fin seen edge on a fingertip of room, before the fin it stands on", () => {
+    const wide = { left: 100, right: 220, top: 0, bottom: 100 };
+    const sliver = { left: 200, right: 208, top: 10, bottom: 90 };
+    // A tap 14 px off the sliver, on the wide fin: the sliver takes it.
+    expect(pickFin([wide, sliver], 190, 50, 44, 0)).toBe(1);
+    // Well inside the wide fin, clear of the sliver's band: the fin hit.
+    expect(pickFin([wide, sliver], 130, 50, 44, 0)).toBe(0);
+    // A mouse is precise: a 16 px band only.
+    expect(pickFin([wide, sliver], 190, 50, 16, 0)).toBe(0);
+    // Beside both, nothing hit: the nearest fin whose band holds it.
+    expect(pickFin([sliver], 221, 50, 44, null)).toBe(0);
+    expect(pickFin([sliver], 240, 50, 44, null)).toBeNull();
+    // Above or below a fin by more than a few px is not a press on it.
+    expect(pickFin([sliver], 204, 0, 44, null)).toBeNull();
+  });
+
   it("stands one fin for each group, set evenly round the spine, top to foot", () => {
     const fins = stabile(skills);
     expect(fins.map((f) => f.id)).toEqual(skills.map((g) => g.id));

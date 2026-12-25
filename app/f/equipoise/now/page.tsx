@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Chime } from "@/flavors/equipoise/components/objects/chime";
+import { ChimeSound } from "@/flavors/equipoise/components/objects/chime-sound";
 import { Page } from "@/flavors/equipoise/components/site/page";
 import { linkClass } from "@/flavors/equipoise/components/ui/link-class";
 import { Pinned } from "@/flavors/equipoise/components/wall/pinned";
@@ -77,6 +78,11 @@ export default async function NowPage() {
                           Its sheet on the line swings with it.
                         </span>
                       </span>
+                    </p>
+                  ) : null}
+                  {count > 0 ? (
+                    <p className="mt-2" data-print="hide">
+                      <ChimeSound />
                     </p>
                   ) : null}
                 </div>

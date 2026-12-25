@@ -24,8 +24,9 @@ const years = (start: number | undefined, end: number) =>
   start && start !== end ? `${start} to ${end}` : String(end);
 
 /**
- * The studio wall: the biography pinned up as the main sheet, a pencil
- * study for each group of materials (skills), index cards for the
+ * The studio wall: the biography pinned up as the main sheet, the
+ * materials (skills) as a stabile with its groups listed beside it (on
+ * paper, a card with a pencil study for each group), index cards for the
  * training, and a postcard with the address. Each sheet hangs from its own
  * pin, a little off true, and swings when touched.
  */
@@ -50,22 +51,6 @@ export default async function AboutPage() {
             <p className="mt-6 caption text-soft">
               {profile.name}, {profile.location}
             </p>
-            {skills.length > 0 ? (
-              <div className="mt-10">
-                <p className="max-w-[34ch] text-sm text-soft" data-print="hide">
-                  The materials stand as a stabile, one steel fin a group, its
-                  size the group&rsquo;s.{" "}
-                  <span className="hidden fine:inline">
-                    Drag it sideways, press a fin, or use the arrow keys to turn
-                    it.
-                  </span>
-                  <span className="fine:hidden">
-                    Swipe it sideways, or tap a fin, to turn it.
-                  </span>
-                </p>
-                <StabileWall groups={skills} />
-              </div>
-            ) : null}
           </header>
 
           <Pinned
@@ -97,7 +82,25 @@ export default async function AboutPage() {
                 {plural(total, "skill")} in {plural(skills.length, "group")}
               </p>
             </div>
-            <ul className="mt-8 grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+            <p
+              className="mt-4 max-w-[52ch] text-sm text-soft"
+              data-print="hide"
+            >
+              They stand as a stabile, one steel fin a group, its size the
+              group&rsquo;s.{" "}
+              <span className="hidden fine:inline">
+                Drag it sideways, press a fin or a group, or use the arrow keys
+                to turn it.
+              </span>
+              <span className="fine:hidden">
+                Swipe it sideways, or tap a fin or a group, to turn it.
+              </span>
+            </p>
+            <div className="mt-8">
+              <StabileWall groups={skills} />
+            </div>
+            {/* On paper the stabile cannot turn: each group prints as a card. */}
+            <ul className="eq-print-only mt-8 gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
               {skills.map((group) => (
                 <Pinned
                   key={group.id}

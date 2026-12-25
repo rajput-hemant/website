@@ -89,3 +89,51 @@ export function finPath(outline: readonly number[], size: number): string {
   }
   return d ? `${d}Z` : "";
 }
+
+/** A fin's box on screen, as `getBoundingClientRect` gives it. */
+export type FinBox = {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+};
+
+/**
+ * The fin a press at (`x`, `y`) means. A fin turned nearly edge on is a
+ * sliver a fingertip can miss by a few px and land on the fin beside or
+ * behind it, so every fin narrower than `minWidth` is widened to it, round
+ * its middle, and a press in that band takes the nearest such fin. Failing
+ * that, the fin the press actually hit (`direct`), then any fin whose box,
+ * so widened, holds the press; else none.
+ */
+export function pickFin(
+  boxes: readonly FinBox[],
+  x: number,
+  y: number,
+  minWidth: number,
+  direct: number | null
+): number | null {
+  const slack = 6;
+  let narrow: number | null = null;
+  let narrowGap = Infinity;
+  let any: number | null = null;
+  let anyGap = Infinity;
+  for (let i = 0; i < boxes.length; i += 1) {
+    const box = boxes[i];
+    if (!box) continue;
+    const width = box.right - box.left;
+    const middle = (box.left + box.right) / 2;
+    const half = Math.max(width, minWidth) / 2;
+    const gap = Math.abs(x - middle);
+    if (gap > half || y < box.top - slack || y > box.bottom + slack) continue;
+    if (width < minWidth && gap < narrowGap) {
+      narrow = i;
+      narrowGap = gap;
+    }
+    if (gap < anyGap) {
+      any = i;
+      anyGap = gap;
+    }
+  }
+  return narrow ?? direct ?? any;
+}
