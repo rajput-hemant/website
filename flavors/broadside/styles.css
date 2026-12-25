@@ -2638,11 +2638,44 @@ html[data-carry="in"] [data-carry-to] {
     color: #f8f6ee;
   }
 
-  /* The proof's dark ground takes the light ink in either theme. */
+  /*
+   * On bone the proof is pulled on bone stock in solid black: the poster's
+   * well turns to the stock, its word to the ink, and its density steps to
+   * the stock laid over the ink, so the chart reads from a full solid down
+   * to four tenths, as the dark theme's does in light ink. By night it is
+   * the light ink on the dark ground, as before.
+   */
+  .forme-proof {
+    --color-well: light-dark(#f8f6ee, #050604);
+    --color-soft: light-dark(#0c0d0b, #c4c3b8);
+    --color-ground: light-dark(#f8f6ee, #0b0c0a);
+  }
+
   @media screen {
     .forme-proof .forme-slug {
-      color: #f8f6ee;
+      color: light-dark(#0c0d0b, #f8f6ee);
     }
+  }
+
+  /*
+   * The roller leaves the ink wet where it has just passed: a glossy band
+   * that rides the proof's edge at the roller, darker ink with a sheen.
+   */
+  .forme-wet {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    right: calc((1 - var(--pull)) * 100%);
+    width: clamp(1rem, 0.6rem + 1.2vw, 1.75rem);
+    pointer-events: none;
+    background: linear-gradient(
+      to right,
+      transparent,
+      light-dark(rgb(12 13 11 / 0.55), rgb(236 235 226 / 0.14)) 55%,
+      light-dark(rgb(255 255 255 / 0.55), rgb(255 255 255 / 0.22)) 72%,
+      light-dark(rgb(12 13 11 / 0.7), rgb(236 235 226 / 0.18)) 86%,
+      transparent
+    );
   }
 
   /* The proof's edge throws a shadow on the type it has left. */
@@ -2727,6 +2760,10 @@ html[data-carry="in"] [data-carry-to] {
     transition: left 520ms var(--ease-out);
   }
 
+  [data-motion="on"] .forme-press:not([data-pulling]) .forme-wet {
+    transition: right 520ms var(--ease-out);
+  }
+
   @media print {
     .forme-bed {
       box-shadow: 0 0 0 1pt #000;
@@ -2734,7 +2771,8 @@ html[data-carry="in"] [data-carry-to] {
     }
 
     .forme-type,
-    .forme-roller {
+    .forme-roller,
+    .forme-wet {
       display: none;
     }
 
@@ -2899,6 +2937,25 @@ html[data-carry="in"] [data-carry-to] {
     .resume-sheet {
       touch-action: pan-y pinch-zoom;
     }
+  }
+
+  /*
+   * The printer's control strip in the sheet's head margin
+   * (components/resume/control-strip.tsx): a hairline of colour at reading
+   * size, its names and dots legible only under the glass.
+   */
+  .control-strip {
+    height: auto;
+    overflow: visible;
+  }
+
+  .control-strip-name {
+    font-family: var(--font-sans);
+    font-size: 3.1px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    fill: #151515;
   }
 
   .loupe {

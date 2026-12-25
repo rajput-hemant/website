@@ -11,6 +11,8 @@
  * panel and crossfades one into the other. With motion off, without view
  * transitions, or if the sheet never lands, nothing is carried and the
  * copy and the mark are cleared within moments. Nothing runs at rest.
+ * Every plate link carries its plate the same way: the index's lines lay
+ * a copy of the line's own plate where the visitor sees it (`carryPoster`).
  */
 
 const NAME = "plate-carry";
@@ -62,6 +64,36 @@ export function carryPlate(g: SVGGElement | undefined) {
   holder.style.top = `${plate.top}px`;
   holder.style.width = `${plate.width}px`;
   holder.style.height = `${plate.height}px`;
+  holder.style.viewTransitionName = NAME;
+  holder.append(copy);
+  document.body.append(holder);
+  root.setAttribute("data-carry", "out");
+  cleared = setTimeout(clearCarry, WAIT_MS);
+}
+
+/**
+ * Lays a copy of a drawn plate (`poster`, a line's own plate as printed)
+ * over the page at `at`, where the visitor sees that plate (the index's
+ * travelling plate, or the line's own on a phone), named for the carry.
+ * The same landing then flies it into the sheet, as from the cover's fan.
+ */
+export function carryPoster(poster: Element | null, at: DOMRect | null) {
+  const root = document.documentElement;
+  if (!poster || !at || root.dataset.motion !== "on") return;
+  if (!("startViewTransition" in document)) return;
+  if (at.width === 0 || at.height === 0) return;
+  clearCarry();
+  const copy = poster.cloneNode(true);
+  if (!(copy instanceof Element)) return;
+  for (const el of copy.querySelectorAll("[id]")) el.removeAttribute("id");
+  const holder = document.createElement("div");
+  holder.setAttribute("data-carry-copy", "");
+  holder.setAttribute("aria-hidden", "true");
+  holder.className = "carry-copy carry-poster";
+  holder.style.left = `${at.left}px`;
+  holder.style.top = `${at.top}px`;
+  holder.style.width = `${at.width}px`;
+  holder.style.height = `${at.height}px`;
   holder.style.viewTransitionName = NAME;
   holder.append(copy);
   document.body.append(holder);

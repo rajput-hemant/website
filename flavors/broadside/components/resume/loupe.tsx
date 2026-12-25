@@ -14,13 +14,19 @@ import {
 import { scrubIntent } from "@/flavors/broadside/lib/scrub";
 import { cssVars } from "@/flavors/broadside/lib/utils";
 
+/** The rim's slug over the printer's control strip. */
+const STRIP_SLUG = "Control strip · C M Y K · Screen 5 to 100";
+
 /**
  * The linen tester: a round glass on the resume sheet showing the type
  * under it at 2.5 times, with the part it is over, and on its rim the
  * face, size in points, weight and width of the type under its centre,
  * as a compositor's slug. Under the glass the press shows what the eye
  * misses at reading size: the ink spreading a hair into the paper and the
- * paper's own weave, ruled as a linen tester counts threads. The glass holds a copy of the sheet (cloned once when it binds,
+ * paper's own weave, ruled as a linen tester counts threads. Under the
+ * imprint the printer's control strip (`ControlStrip`) is a hairline at
+ * reading size; under the glass its targets, solids and halftone dots
+ * resolve, and the rim names the marks. The glass holds a copy of the sheet (cloned once when it binds,
  * inert and hidden from assistive tech) scaled about the glass's centre
  * and clipped to its round, so only CSS moves when it moves: no frame
  * loop, nothing at rest.
@@ -102,6 +108,16 @@ export function Loupe() {
         stretch: style.fontStretch,
       };
     };
+    // Over the printer's control strip the rim names the marks, not a face.
+    const strip = sheet.querySelector(".control-strip");
+    const onStrip = (s: Spot) => {
+      if (!strip) return false;
+      const box = sheet.getBoundingClientRect();
+      const r = strip.getBoundingClientRect();
+      const x = box.left + s.x;
+      const y = box.top + s.y;
+      return x >= r.left && x <= r.right && y >= r.top - 4 && y <= r.bottom + 4;
+    };
     const place = (next: Spot, tell: boolean) => {
       const w = sheet.clientWidth;
       const h = sheet.clientHeight;
@@ -116,7 +132,7 @@ export function Loupe() {
       glass.setAttribute("aria-valuenow", String(down));
       // The rim reads the face under the centre, as a compositor's slug.
       const type = typeAt(spot);
-      const slug = rimOf(type);
+      const slug = onStrip(spot) ? STRIP_SLUG : rimOf(type);
       if (rim && rim.textContent !== slug) rim.textContent = slug;
       if (tell) {
         glass.setAttribute(

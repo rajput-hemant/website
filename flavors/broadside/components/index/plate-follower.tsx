@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { carryPoster } from "@/flavors/broadside/components/run/carry";
 import {
   besideLine,
   createFollow,
@@ -43,7 +44,8 @@ const nameBox = (link: HTMLElement) =>
  * lines, so the case and the page's head stay clear. It only travels while the 3D sheet is
  * live, motion is on and the desk layout shows the dock; otherwise it
  * stays docked and still swaps plates, and if the scene steps down while
- * it is away it goes home at once. Frames run only while it travels; the
+ * it is away it goes home at once. Opening a line carries its plate into
+ * the sheet (`carryPoster`), as the cover's fan does. Frames run only while it travels; the
  * transform is written directly.
  */
 export function PlateFollower() {
@@ -190,6 +192,28 @@ export function PlateFollower() {
     const reflow = () => {
       if (mode !== "dock") retarget();
     };
+    // Opening a line carries its plate into the sheet: from beside the line
+    // where its own plate shows (a phone, or before the scene is in), else
+    // from the travelling plate, wherever it stands.
+    const open = (e: MouseEvent) => {
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)
+        return;
+      const hit = plateOf(e.target);
+      if (!hit) return;
+      const own = hit.link
+        .closest("[data-project]")
+        ?.querySelector<HTMLElement>(".line-plate");
+      // The line's plate as printed: its poster's frame fills the box it is laid in.
+      const poster = own?.firstElementChild ?? null;
+      const ownBox = own?.getBoundingClientRect();
+      const box =
+        ownBox && ownBox.width > 0
+          ? ownBox
+          : desk.matches
+            ? el.getBoundingClientRect()
+            : null;
+      carryPoster(poster, box ?? null);
+    };
 
     // The scene stepping down mid-travel (or the canvas leaving): the
     // plate goes home at once, so the poster never shows over the list.
@@ -209,6 +233,7 @@ export function PlateFollower() {
     list.addEventListener("pointerout", out);
     list.addEventListener("focusin", focusIn);
     list.addEventListener("focusout", focusOut);
+    list.addEventListener("click", open, true);
     addEventListener("scroll", reflow, { passive: true });
     addEventListener("resize", reflow);
     desk.addEventListener("change", retarget);
@@ -221,6 +246,7 @@ export function PlateFollower() {
       list.removeEventListener("pointerout", out);
       list.removeEventListener("focusin", focusIn);
       list.removeEventListener("focusout", focusOut);
+      list.removeEventListener("click", open, true);
       removeEventListener("scroll", reflow);
       removeEventListener("resize", reflow);
       desk.removeEventListener("change", retarget);

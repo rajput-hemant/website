@@ -7,7 +7,9 @@ import { Pull } from "@/flavors/broadside/components/interaction/pull";
  * (drag, or the slider's keys), lifting the sheet off to show the forme
  * beneath, the same picture cut in reverse and inked. Laid down, it is
  * the specimen's poster as before; the forme is a mirror of it, so both
- * are real. On paper and with no script, the proof lies down.
+ * are real. On bone the proof is pulled in solid black on bone stock, and
+ * by either light the roller leaves a wet edge of ink where it stands. On
+ * paper and with no script, the proof lies down.
  */
 export function Forme({
   title,
@@ -41,6 +43,7 @@ export function Forme({
                 {number} {title} {year}
               </span>
             </div>
+            <span aria-hidden className="forme-wet" />
           </div>
           <div
             role="slider"

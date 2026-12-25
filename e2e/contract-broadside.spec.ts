@@ -498,6 +498,89 @@ test.describe("broadside showcase", () => {
     });
   });
 
+  test("every plate link carries its plate: a line on Projects and the next sheet", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/projects");
+    const link = page.locator("[data-project-link]").nth(1);
+    await link.scrollIntoViewIfNeeded();
+    // A click held back from navigating still lays the plate's copy where
+    // the visitor sees the plate (the line's own, or the travelling one).
+    await expect
+      .poll(
+        () =>
+          link.evaluate((el) => {
+            const hold = (e: Event) => {
+              e.preventDefault();
+              e.stopPropagation();
+            };
+            el.addEventListener("click", hold, { capture: true });
+            el.dispatchEvent(
+              new MouseEvent("click", { bubbles: true, cancelable: true })
+            );
+            el.removeEventListener("click", hold, { capture: true });
+            const copy =
+              document.querySelector<HTMLElement>("[data-carry-copy]");
+            return copy !== null && copy.offsetWidth > 0
+              ? document.documentElement.dataset.carry
+              : "none";
+          }),
+        { timeout: 15_000 }
+      )
+      .toBe("out");
+    const href = await link.getAttribute("href");
+    await link.click();
+    await expect(page).toHaveURL(new RegExp(`${href ?? ""}$`));
+    await expect(page.locator("[data-carry-to]")).toHaveCount(1);
+    await expect(page.locator("html")).not.toHaveAttribute("data-carry", /.+/, {
+      timeout: 6000,
+    });
+    await expect(page.locator("[data-carry-copy]")).toHaveCount(0);
+
+    // The next sheet's panel carries its plate out into that sheet.
+    const next = page.locator('a[data-cursor="Next"]');
+    await expect(next.locator("[data-carry-from]")).toHaveCount(1);
+    const to = await next.getAttribute("href");
+    await next.scrollIntoViewIfNeeded();
+    await next.click();
+    await expect(page).toHaveURL(new RegExp(`${to ?? ""}$`));
+    await expect(page.locator("html")).not.toHaveAttribute("data-carry", /.+/, {
+      timeout: 6000,
+    });
+    await expect(page.locator("[data-carry-copy]")).toHaveCount(0);
+  });
+
+  test("the resume's tester has a subject: the printer's control strip", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/resume");
+    const strip = page.locator(".resume-sheet > header .control-strip");
+    await expect(strip).toBeVisible();
+    // A hairline at reading size: about a dozen pixels tall.
+    const box = await strip.boundingBox();
+    expect(box?.height ?? 99).toBeLessThan(16);
+    await page.emulateMedia({ media: "print" });
+    await expect(strip).toBeHidden();
+  });
+
+  test("on bone, Lab's proof is pulled in solid black on bone stock", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme: "light" });
+    await gotoSettled(page, "/lab");
+    const proof = page.locator(".forme-proof").first();
+    // The poster's well is the stock and its word the ink.
+    await expect(proof.locator(".bg-well").first()).toHaveCSS(
+      "background-color",
+      "rgb(248, 246, 238)"
+    );
+    await expect(proof.locator(".text-soft").first()).toHaveCSS(
+      "color",
+      "rgb(12, 13, 11)"
+    );
+    await expect(page.locator(".forme-wet").first()).toBeAttached();
+  });
+
   test("on Projects the travelling plate stays under the sheet's top", async ({
     page,
     isMobile,

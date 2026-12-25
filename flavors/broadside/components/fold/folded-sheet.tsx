@@ -2,6 +2,8 @@ import * as React from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { CarryLanding } from "@/flavors/broadside/components/run/carry-landing";
+import { CarryLink } from "@/flavors/broadside/components/run/carry-link";
+import { ScenePoster } from "@/flavors/broadside/components/site/scene-poster";
 import { SceneSlot } from "@/flavors/broadside/components/site/scene-slot";
 import { buttonClass } from "@/flavors/broadside/components/ui/button";
 import { RichText } from "@/flavors/broadside/components/ui/rich-text";
@@ -377,12 +379,20 @@ function PanelBody({
               href={previous ? `/projects/${previous.slug}` : "/projects"}
               kicker={previous ? `Sheet ${pad2(index)}` : "The index"}
               title={previous ? previous.name : "All projects"}
+              plate={
+                previous
+                  ? plates.find((p) => p.slug === previous.slug)
+                  : undefined
+              }
             />
             <Sibling
               direction="next"
               href={next ? `/projects/${next.slug}` : "/projects"}
               kicker={next ? `Sheet ${pad2(index + 2)}` : "The index"}
               title={next ? next.name : "All projects"}
+              plate={
+                next ? plates.find((p) => p.slug === next.slug) : undefined
+              }
             />
           </div>
           <p className="mt-4">
@@ -414,15 +424,18 @@ function Sibling({
   href,
   kicker,
   title,
+  plate,
 }: {
   direction: "previous" | "next";
   href: string;
   kicker: string;
   title: string;
+  /** The sheet's plate, drawn small in the corner and carried into it when opened. */
+  plate?: Plate | undefined;
 }) {
   const ahead = direction === "next";
   return (
-    <Link
+    <CarryLink
       href={href}
       data-cursor={ahead ? "Next" : "Back"}
       className={cn(
@@ -432,8 +445,24 @@ function Sibling({
           : "shadow-[inset_0_0_0_1px_var(--color-line-strong)]"
       )}
     >
-      <span className={cn("meta", ahead && "text-on-signal")}>
-        {ahead ? `${kicker} →` : `← ${kicker}`}
+      <span
+        className={cn(
+          "flex items-start justify-between gap-3",
+          ahead && "sm:flex-row-reverse"
+        )}
+      >
+        <span className={cn("meta", ahead && "text-on-signal")}>
+          {ahead ? `${kicker} →` : `← ${kicker}`}
+        </span>
+        {plate ? (
+          <span
+            aria-hidden
+            data-carry-from
+            className="sibling-plate relative block aspect-[3/4] w-14 shrink-0 print:hidden"
+          >
+            <ScenePoster plate={plate} route="projects" />
+          </span>
+        ) : null}
       </span>
       {/* Fitted to its longest word, so a long name never breaks inside one. */}
       <span
@@ -442,6 +471,6 @@ function Sibling({
       >
         {title}
       </span>
-    </Link>
+    </CarryLink>
   );
 }

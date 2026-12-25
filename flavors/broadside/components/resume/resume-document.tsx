@@ -9,6 +9,7 @@ import { hostedResumeLabel } from "@/lib/resume/hosted-resume";
 import type { ResumeData } from "@/lib/resume/load";
 import { safeHref } from "@/lib/safe-href";
 
+import { ControlStrip } from "./control-strip";
 import { Loupe } from "./loupe";
 import { PrintButton } from "./print-button";
 
@@ -102,11 +103,14 @@ export function ResumeDocument({
             </h2>
             <p className="mt-3 text-lead font-medium">{profile.headline}</p>
           </div>
-          <ul className="grid gap-0.5 text-[0.8125rem] tracking-[0.06em] sm:text-right">
-            {contact.map((line) => (
-              <li key={line}>{line}</li>
-            ))}
-          </ul>
+          <div className="grid gap-3 sm:justify-items-end">
+            <ul className="grid gap-0.5 text-[0.8125rem] tracking-[0.06em] sm:text-right">
+              {contact.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+            <ControlStrip />
+          </div>
           <p className="max-w-[70ch] text-sm leading-relaxed sm:col-span-2">
             {toPlainText(profile.bio)}
           </p>
