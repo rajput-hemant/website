@@ -129,3 +129,64 @@ describe("drift", () => {
     expect(driftLean(-100_000)).toBe(-0.35);
   });
 });
+
+describe("plateTarget under the sheet's top", () => {
+  it("never rises over the case and the head above the lines", () => {
+    const band = { top: 230, bottom: 300 };
+    // No room above the first line under a ceiling at 220: it goes below.
+    const out = plateTarget(
+      150,
+      260,
+      dock,
+      viewport,
+      28,
+      { x: 0, y: 0 },
+      band,
+      220
+    );
+    expect(out.y + 400 - 200).toBe(300 + 28);
+    // Beside the pointer near the top, its top stays at the ceiling.
+    const free = plateTarget(
+      150,
+      120,
+      dock,
+      viewport,
+      28,
+      { x: 0, y: 0 },
+      null,
+      220
+    );
+    expect(free.y + 400 - 200).toBe(220);
+  });
+
+  it("in a short window the name still wins over the ceiling", () => {
+    // A band low in a 720px window: no room below, none above under the
+    // ceiling at 300, so it rises above the line past the ceiling.
+    const band = { top: 500, bottom: 580 };
+    const out = plateTarget(
+      150,
+      540,
+      dock,
+      { width: 1280, height: 720 },
+      28,
+      { x: 0, y: 0 },
+      band,
+      300
+    );
+    expect(out.y + 200 + 400).toBe(500 - 28);
+  });
+
+  it("a ceiling scrolled away leaves the viewport's own margin", () => {
+    const out = plateTarget(
+      400,
+      5,
+      dock,
+      viewport,
+      28,
+      { x: 0, y: 0 },
+      null,
+      -500
+    );
+    expect(out.y + 400).toBe(212);
+  });
+});

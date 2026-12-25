@@ -40,8 +40,14 @@ export type Band = { top: number; bottom: number };
  * line) it is held above that line, or below it when there is no room
  * above, centred on the pointer across, so it never covers the name being
  * pointed at. Without a band, or when neither side fits, it sits to the
- * pointer's right with a gap, or to its left near the right edge. Writes
- * into `out` and returns it.
+ * pointer's right with a gap, or to its left near the right edge. A
+ * `ceiling` (px from the viewport's top: the top of the sheet's lines)
+ * keeps the plate off the page's head and the case above the lines: held
+ * above a line only when it fits under the ceiling, else below it; only in
+ * a window too short for either does it rise above the line past the
+ * ceiling, since the name pointed at matters more. Beside the pointer its
+ * top stays at the ceiling at the least.
+ * Writes into `out` and returns it.
  */
 export function plateTarget(
   px: number,
@@ -50,19 +56,30 @@ export function plateTarget(
   viewport: { width: number; height: number },
   gap: number,
   out: { x: number; y: number },
-  clear: Band | null = null
+  clear: Band | null = null,
+  ceiling = 0
 ) {
   const half = dock.width / 2;
   const halfH = dock.height / 2;
   const minX = half + EDGE;
   const maxX = Math.max(minX, viewport.width - half - EDGE);
-  const minY = halfH + EDGE;
+  const minY = Math.max(EDGE, ceiling) + halfH;
   const maxY = Math.max(minY, viewport.height - halfH - EDGE);
 
   if (clear) {
     const above = clear.top - gap - halfH;
     const below = clear.bottom + gap + halfH;
-    const cy = above >= minY ? above : below <= maxY ? below : null;
+    // Above the line under the ceiling, else below it; in a window too
+    // short for either, above it as far as the window's edge, since the
+    // name pointed at matters more than the page's head.
+    const cy =
+      above >= minY
+        ? above
+        : below <= maxY
+          ? below
+          : above >= EDGE + halfH
+            ? above
+            : null;
     if (cy !== null) {
       out.x = clamp(px, minX, maxX) - (dock.left + half);
       out.y = cy - (dock.top + halfH);

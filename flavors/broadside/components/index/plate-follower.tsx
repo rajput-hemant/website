@@ -39,7 +39,8 @@ const nameBox = (link: HTMLElement) =>
  * its dock to travel with the pointer, held above (or below) the line so
  * it never covers the name being read, its speed bending the paper
  * (`drift`). Keyboard focus brings it level with the focused line, in its
- * own column, so it covers no name. It only travels while the 3D sheet is
+ * own column, so it covers no name. It never rises above the top of the
+ * lines, so the case and the page's head stay clear. It only travels while the 3D sheet is
  * live, motion is on and the desk layout shows the dock; otherwise it
  * stays docked and still swaps plates, and if the scene steps down while
  * it is away it goes home at once. Frames run only while it travels; the
@@ -114,6 +115,8 @@ export function PlateFollower() {
           f.tx = 0;
           f.ty = besideLine(box, dock, viewport.height);
         } else {
+          // The sheet's lines begin under the case: the plate never rises
+          // over the case or the page's head above them.
           plateTarget(
             px,
             py,
@@ -121,7 +124,8 @@ export function PlateFollower() {
             viewport,
             GAP,
             target,
-            banded ? band : null
+            banded ? band : null,
+            list.getBoundingClientRect().top
           );
           f.tx = target.x;
           f.ty = target.y;

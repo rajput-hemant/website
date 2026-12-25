@@ -14,7 +14,7 @@ export type CursorApi = {
 };
 
 /**
- * A small difference-blended dot that follows a fine pointer beside the
+ * A small difference-blended ring (the words under it show through) that follows a fine pointer beside the
  * native cursor, trailing it a little. Over a link or control it opens into
  * a ring the words show through, or into a lime disc that says what a click
  * does. It sits above the focus rings'
@@ -54,7 +54,7 @@ export function Cursor({ ref }: { ref: React.Ref<CursorApi> }) {
       data-print="hide"
       className="group/cursor pointer-events-none fixed top-0 left-0 z-[300] hidden opacity-0 mix-blend-difference transition-opacity duration-150 data-label:mix-blend-normal data-shown:opacity-100 fine:block"
     >
-      <span className="absolute -top-1.5 -left-1.5 block size-3 rounded-full bg-white transition-[scale,opacity] duration-200 ease-out group-data-over/cursor:scale-0" />
+      <span className="absolute -top-2 -left-2 block size-4 rounded-full border-2 border-white transition-[scale,opacity] duration-200 ease-out group-data-over/cursor:scale-0" />
       <span className="absolute -top-9 -left-9 grid size-[4.5rem] scale-0 place-items-center rounded-full bg-signal text-on-signal opacity-0 transition-[scale,opacity] duration-200 ease-out group-data-label/cursor:scale-100 group-data-label/cursor:opacity-100 group-data-over/cursor:opacity-100 group-[[data-over]:not([data-label])]/cursor:scale-[0.45] group-[[data-over]:not([data-label])]/cursor:border-4 group-[[data-over]:not([data-label])]/cursor:border-white group-[[data-over]:not([data-label])]/cursor:bg-transparent">
         <span
           ref={label}
