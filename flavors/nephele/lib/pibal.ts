@@ -145,3 +145,26 @@ export const balloonR = (lift: number) => round(6 + 20 * Math.sqrt(lift));
 
 /** Whether the letter is long enough to send, so the balloon may be let go. */
 export const readyAt = (chars: number, min: number) => chars >= min;
+
+/** A running sentence counts a reading again after this many characters. */
+export const READING_CHARS = 140;
+
+/**
+ * The readings the letter being written has made so far: one for each
+ * sentence it holds (a stop, a question, an exclamation or a line break
+ * ends one), and a long sentence another for every 140 characters, so a
+ * letter in one breath still climbs. A reading needs at least a word.
+ */
+export function draftReadings(text: string): number {
+  let n = 0;
+  for (const piece of text.split(/[.!?]+(?=\s|$)|\n+/)) {
+    const words = piece.trim();
+    if (words.length < 2) continue;
+    n += Math.max(1, Math.ceil(words.length / READING_CHARS));
+  }
+  return n;
+}
+
+/** The most readings the board can plot at its scale before the rim. */
+export const readingsAt = (step: number) =>
+  Math.max(1, Math.min(MAX_READINGS, Math.floor((PB_R - 24) / (step * 1.15))));

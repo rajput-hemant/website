@@ -1,3 +1,4 @@
+import { HourNote } from "@/flavors/nephele/components/site/hour-note";
 import {
   classification,
   plateOf,
@@ -136,6 +137,9 @@ export function SunPrint({
         <output data-cyan-note aria-live="polite" className="nf-cyan-note">
           {noteOf(0)}
         </output>
+        <span className="text-sm text-soft print:hidden">
+          The sky at the station&rsquo;s hour: <HourNote />.
+        </span>
       </figcaption>
     </figure>
   );

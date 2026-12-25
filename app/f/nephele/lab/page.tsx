@@ -7,7 +7,9 @@ import { pad2 } from "@/flavors/nephele/lib/collection";
 
 import { labExperiments } from "@/content/lab";
 import { sitePage } from "@/content/site";
-import { labStatusLabels } from "@/lib/data/labels";
+import { getProjects } from "@/lib/data";
+import { labStatusLabels, projectStatusLabels } from "@/lib/data/labels";
+import { orderProjectsForCatalog } from "@/lib/data/project-order";
 import { pageMetadata } from "@/lib/metadata";
 
 const page = sitePage("/lab");
@@ -21,7 +23,15 @@ export function generateMetadata(): Promise<Metadata> {
  * still of it behind the glass and its card beside it (what it measures,
  * when it was made, whether it runs). Each runs on its own page.
  */
-export default function LabPage() {
+export default async function LabPage() {
+  const works = orderProjectsForCatalog(await getProjects()).map((p) => ({
+    slug: p.slug,
+    name: p.name,
+    year: p.year,
+    status: p.status,
+    href: `/projects/${p.slug}`,
+    state: projectStatusLabels[p.status].toLowerCase(),
+  }));
   return (
     <Page>
       <div className="nf-room">
@@ -36,7 +46,7 @@ export default function LabPage() {
               {pad2(labExperiments.length)} in the cabinet
             </p>
           </div>
-          <CloudChamber studies={labExperiments} />
+          <CloudChamber studies={labExperiments} works={works} />
         </header>
         <ol className="nf-cases">
           {labExperiments.map((experiment, i) => {

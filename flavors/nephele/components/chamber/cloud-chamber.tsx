@@ -1,21 +1,26 @@
 import * as React from "react";
+import { HourNote } from "@/flavors/nephele/components/site/hour-note";
 import {
   CH_C,
   CH_R,
   CH_SIZE,
   condensed,
+  crossingsOf,
   EXP_MAX,
   EXP_MIN,
   EXP_REST,
   fogOf,
   KIND_NAMES,
+  PER_EXPANSION,
   ratioOf,
+  roundsOf,
   SOURCE,
   stateOf,
   tracksOf,
   type Drop,
   type TrackKind,
 } from "@/flavors/nephele/lib/chamber";
+import { spell } from "@/flavors/nephele/lib/collection";
 import { cssVars } from "@/flavors/nephele/lib/utils";
 
 const Drops = ({ drops }: { drops: readonly Drop[] }) =>
@@ -41,6 +46,7 @@ const Drops = ({ drops }: { drops: readonly Drop[] }) =>
  */
 export function CloudChamber({
   studies,
+  works = [],
 }: {
   studies: readonly {
     slug: string;
@@ -49,8 +55,19 @@ export function CloudChamber({
     status: string;
     tags: readonly string[];
   }[];
+  /** The register's works, which cross the jar a few to an expansion. */
+  works?: readonly {
+    slug: string;
+    name: string;
+    year: number | null;
+    status: string;
+    href: string;
+    state: string;
+  }[];
 }) {
   const tracks = tracksOf(studies);
+  const crossings = crossingsOf(works);
+  const rounds = works.length > 0 ? roundsOf(works.length) : 0;
   const fog = fogOf();
   const kinds = new Map<TrackKind, number>();
   for (const t of tracks) kinds.set(t.kind, (kinds.get(t.kind) ?? 0) + 1);
@@ -116,6 +133,32 @@ export function CloudChamber({
             <g className="nf-ch-fog">
               <Drops drops={fog} />
             </g>
+            {crossings.map((ray, i) => {
+              const work = works[i];
+              if (!work) return null;
+              return (
+                <g
+                  key={ray.slug}
+                  className="nf-ch-cross"
+                  data-kind={ray.kind}
+                  data-round={ray.round}
+                  data-on={ray.round === 0 ? "" : undefined}
+                >
+                  <Drops drops={ray.drops} />
+                  <text
+                    x={ray.label.x}
+                    y={ray.label.y}
+                    textAnchor={ray.label.end}
+                    className="nf-ch-name nf-ch-work"
+                  >
+                    {work.name}
+                    {work.year ? (
+                      <tspan className="nf-ch-year"> {work.year}</tspan>
+                    ) : null}
+                  </text>
+                </g>
+              );
+            })}
             {tracks.map((track, i) => {
               const study = studies[i];
               if (!study) return null;
@@ -195,11 +238,43 @@ export function CloudChamber({
           Expand again
         </button>
       </div>
+      {rounds > 0 ? (
+        <div className="nf-ch-caught" data-ch-rounds={rounds}>
+          <p className="label">
+            Caught on expansion{" "}
+            <span className="figures" data-ch-round>
+              1
+            </span>{" "}
+            of <span className="figures">{rounds}</span>
+          </p>
+          <ul aria-live="polite" className="nf-ch-caught-list">
+            {works.map((work, i) => (
+              <li
+                key={work.slug}
+                data-ch-caught={Math.floor(i / PER_EXPANSION)}
+                hidden={i >= PER_EXPANSION}
+              >
+                <a href={work.href}>{work.name}</a>
+                <span className="text-sm text-soft">
+                  {work.year ? `${work.year}, ` : ""}
+                  {work.state}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
       <figcaption id="ch-caption" className="nf-ch-caption">
         <span className="caption">
           The cloud chamber. Each study in the cabinet leaves its track from the
-          source; each of its tags strikes a branch. After C. T. R. Wilson, who
-          began making clouds in a jar in 1895.
+          source; each of its tags strikes a branch.
+          {rounds > 0
+            ? ` The register's works cross it from outside, as rays do, ${spell(PER_EXPANSION)} to an expansion: expand again to catch the next.`
+            : ""}{" "}
+          After C. T. R. Wilson, who began making clouds in a jar in 1895.
+        </span>
+        <span className="text-sm text-soft">
+          The lamp at the station&rsquo;s hour: <HourNote />.
         </span>
         <span className="nf-ch-key">
           {[...kinds].map(([kind, n]) => (
@@ -209,6 +284,13 @@ export function CloudChamber({
               {n > 1 ? ` (${n})` : ""}
             </span>
           ))}
+          {rounds > 0 ? (
+            <span data-kind="cross">
+              <span aria-hidden className="nf-ch-swatch" />
+              Long, from the wall: a work from the register (dense if running,
+              curled if in progress, faint if archived)
+            </span>
+          ) : null}
         </span>
       </figcaption>
     </figure>

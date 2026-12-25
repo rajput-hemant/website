@@ -271,3 +271,53 @@ describe("the sunshine card", () => {
     expect(empty.burns).toEqual([]);
   });
 });
+
+describe("the chamber's works and the letter's readings", () => {
+  test("works cross three to an expansion, on the floor, the same each time", async () => {
+    const { crossingsOf, roundsOf, workKind } =
+      await import("@/flavors/nephele/lib/chamber");
+    const works = Array.from({ length: 7 }, (_, i) => ({
+      slug: `w-${i}`,
+      status: ["active", "wip", "archived", "maintained"][i % 4] ?? "active",
+      name: `Work ${i}`,
+    }));
+    const rays = crossingsOf(works);
+    expect(rays.map((r) => r.round)).toEqual([0, 0, 0, 1, 1, 1, 2]);
+    expect(roundsOf(7)).toBe(3);
+    expect(roundsOf(0)).toBe(1);
+    expect(workKind("wip")).toBe("beta");
+    expect(workKind("archived")).toBe("faint");
+    expect(workKind("maintained")).toBe("alpha");
+    for (const r of rays) {
+      expect(r.drops.length).toBeGreaterThan(20);
+      for (const d of r.drops)
+        expect(Math.hypot(d.x - CH_C, d.y - CH_C)).toBeLessThanOrEqual(CH_R);
+    }
+    expect(crossingsOf(works)).toEqual(rays);
+  });
+
+  test("a reading a sentence, and a long sentence again every 140 characters", async () => {
+    const { draftReadings, readingsAt, stepFor } =
+      await import("@/flavors/nephele/lib/pibal");
+    expect(draftReadings("")).toBe(0);
+    expect(draftReadings("  .  ")).toBe(0);
+    expect(draftReadings("Hi")).toBe(1);
+    expect(draftReadings("One. Two? Three!")).toBe(3);
+    expect(draftReadings("One line\nanother line")).toBe(2);
+    expect(draftReadings("v1.2 is out")).toBe(1);
+    expect(draftReadings("a".repeat(300))).toBe(3);
+    expect(readingsAt(stepFor(8))).toBe(8);
+    expect(readingsAt(stepFor(3))).toBe(3);
+  });
+
+  test("the station's hour warms as the sun goes down, and not at night", async () => {
+    const { hourOf } = await import("@/flavors/nephele/lib/hour");
+    const noon = hourOf("12:00", false);
+    const evening = hourOf("16:50", false);
+    expect(noon.warm).toBe(0);
+    expect(evening.warm).toBeGreaterThan(0.5);
+    expect(hourOf("16:50", true).warm).toBe(0);
+    expect(evening.line).toMatch(/^Read at 16:50 local time, the sun \d+° up$/);
+    expect(hourOf("23:10", true).line).toMatch(/the moon/);
+  });
+});

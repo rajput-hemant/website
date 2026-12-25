@@ -577,8 +577,13 @@ test.describe("Nephele", () => {
     await expect(
       page.locator(".nf-cv li[data-cv][data-current] h3")
     ).toHaveCount(0);
+    // What had not begun by then fades back on the sheet.
+    expect(
+      await page.locator(".nf-cv [data-cv][data-future]").count()
+    ).toBeGreaterThan(0);
     await page.keyboard.press("End");
     await expect(when).toHaveText(now);
+    await expect(page.locator(".nf-cv [data-cv][data-future]")).toHaveCount(0);
     // A tap on the card sets the glass where it lands.
     const card = visible(page.locator("[data-sun-card]"));
     await card.scrollIntoViewIfNeeded();
@@ -601,6 +606,11 @@ test.describe("Nephele", () => {
     await expect(page.locator("[data-track]")).toHaveCount(
       await page.locator("li[data-track-for]").count()
     );
+    // The register's works cross a few to an expansion; relaxing it and
+    // expanding again catches the next few.
+    const caught = page.locator("[data-ch-caught]:not([hidden]) a");
+    const first = await caught.allInnerTexts();
+    expect(first.length).toBeGreaterThan(0);
     const range = page.getByRole("slider", { name: /Draw the piston/ });
     await range.focus();
     await page.keyboard.press("Home");
@@ -612,6 +622,11 @@ test.describe("Nephele", () => {
     await page.getByRole("button", { name: "Expand again" }).click();
     await expect(chamber).toHaveAttribute("data-exp", "127");
     await expect(page.locator("[data-ch-ratio]")).toHaveText("1.27");
+    await expect(page.locator("[data-ch-round]")).toHaveText("2");
+    await expect(caught.first()).not.toHaveText(first[0] ?? "");
+    await expect(page.locator("[data-round][data-on]")).toHaveCount(
+      await caught.count()
+    );
     // On paper the jar prints in ink on white, without its controls.
     await page.emulateMedia({ media: "print" });
     await expect(page.locator(".nf-ch-jar")).toBeVisible();
@@ -650,10 +665,18 @@ test.describe("Nephele", () => {
     await expect(page.locator("[data-pb-gauge]")).toHaveText(
       /^Filled to \d+ of/
     );
+    // Plotted as it is written: a reading for its one sentence so far.
+    await expect(page.locator("[data-pb-draft] circle")).toHaveCount(1);
+    await field.pressSequentially(" Thank you.");
+    await expect(page.locator("[data-pb-draft] circle")).toHaveCount(2);
     await page.getByRole("button", { name: /^Send/ }).click();
     await expect(page.locator("[data-pb-mine] g")).toHaveCount(1, {
       timeout: 10_000,
     });
+    // It goes up along the ascent drawn while it was written.
+    await expect(
+      page.locator("[data-pb-mine] circle.nf-pb-reading")
+    ).toHaveCount(2);
     await expect(page.locator("[data-pb-status]")).toHaveText(/away/);
     await expect(pibal).not.toHaveAttribute("data-ready", "");
   });
@@ -715,5 +738,47 @@ test.describe("Nephele", () => {
       "data-exp",
       "127"
     );
+  });
+
+  test("on a phone a vertical swipe that starts on a slider leaves it, a tap sets it", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, "touch");
+    await gotoSettled(page, "/lab");
+    await bound(page, "[data-chamber]");
+    const range = page.getByRole("slider", { name: /Draw the piston/ });
+    await range.evaluate((el) => el.scrollIntoView({ block: "center" }));
+    const box = await range.boundingBox();
+    if (!box) throw new Error("no range");
+    const cdp = await page.context().newCDPSession(page);
+    const touch = async (
+      type: "touchStart" | "touchMove" | "touchEnd",
+      x: number,
+      y: number
+    ) =>
+      cdp.send("Input.dispatchTouchEvent", {
+        type,
+        touchPoints: type === "touchEnd" ? [] : [{ x, y }],
+      });
+    const x = box.x + box.width * 0.1;
+    const y = box.y + box.height / 2;
+    const before = await page.evaluate(() => window.scrollY);
+    await touch("touchStart", x, y);
+    for (let i = 1; i <= 8; i++) await touch("touchMove", x + 1, y - i * 15);
+    await touch("touchEnd", x, y);
+    await expect
+      .poll(() => page.evaluate(() => window.scrollY))
+      .toBeGreaterThan(before + 40);
+    await expect(range).toHaveValue("127");
+    // A tap near the start of the track relaxes the piston there.
+    await range.evaluate((el) => el.scrollIntoView({ block: "center" }));
+    const at = await range.boundingBox();
+    if (!at) throw new Error("no range");
+    await touch("touchStart", at.x + at.width * 0.1, at.y + at.height / 2);
+    await touch("touchEnd", 0, 0);
+    await expect
+      .poll(async () => Number(await range.inputValue()))
+      .toBeLessThan(110);
   });
 });

@@ -1,6 +1,7 @@
 import {
   guardSurface,
   releaseLost,
+  scrubRange,
   watchPress,
 } from "@/flavors/nephele/components/site/press";
 import {
@@ -37,6 +38,24 @@ export function bindChamber(root: HTMLElement): () => void {
   let exp = Number(root.dataset.exp) || EXP_REST;
   let timer = 0;
 
+  // The register's works caught on this expansion: relaxing the chamber
+  // below the threshold clears it, and the next expansion catches the
+  // next few (they are switched while nothing shows, so they condense).
+  const crossings = [...root.querySelectorAll<SVGGElement>("[data-round]")];
+  const caught = [...root.querySelectorAll<HTMLElement>("[data-ch-caught]")];
+  const count = root.querySelector<HTMLElement>("[data-ch-round]");
+  const rounds = Number(
+    root.querySelector<HTMLElement>("[data-ch-rounds]")?.dataset.chRounds ?? 0
+  );
+  let round = 0;
+  const showRound = (next: number) => {
+    round = next;
+    for (const g of crossings)
+      g.toggleAttribute("data-on", Number(g.dataset.round) === round);
+    for (const li of caught) li.hidden = Number(li.dataset.chCaught) !== round;
+    if (count) count.textContent = String(round + 1);
+  };
+
   const write = (next: number, forming: boolean) => {
     const was = exp;
     exp = Math.min(EXP_MAX, Math.max(EXP_MIN, Math.round(next)));
@@ -45,6 +64,8 @@ export function bindChamber(root: HTMLElement): () => void {
       "data-forming",
       forming || (was < EXP_THRESHOLD && exp >= EXP_THRESHOLD)
     );
+    if (rounds > 1 && was >= EXP_THRESHOLD && exp < EXP_THRESHOLD)
+      showRound((round + 1) % rounds);
     root.dataset.exp = String(exp);
     root.style.setProperty("--c", String(condensed(exp)));
     range.value = String(exp);
@@ -153,6 +174,8 @@ export function bindChamber(root: HTMLElement): () => void {
   const unguard = guardSurface(surface);
   surface.addEventListener("pointerdown", down);
   surface.addEventListener("pointermove", move);
+  const host = range.closest("label") ?? range.parentElement;
+  const unscrub = host ? scrubRange(host, range) : () => {};
   range.addEventListener("input", input);
   again?.addEventListener("click", click);
   return () => {
@@ -162,6 +185,7 @@ export function bindChamber(root: HTMLElement): () => void {
     finish(null);
     unguard();
     range.removeEventListener("input", input);
+    unscrub();
     again?.removeEventListener("click", click);
     for (const off of offs) off();
     root.removeAttribute("data-forming");

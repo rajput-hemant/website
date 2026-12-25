@@ -1,4 +1,5 @@
 import * as React from "react";
+import { HourNote } from "@/flavors/nephele/components/site/hour-note";
 import { monthName } from "@/flavors/nephele/lib/barograph";
 import {
   burningAt,
@@ -369,22 +370,27 @@ export function SunshineCard(
         />
       </div>
       <div className="nf-sun-controls">
-        <label className="nf-sun-range">
-          <span className="label">Move the glass along the years</span>
-          <input
-            type="range"
-            min={0}
-            max={span}
-            step={1}
-            defaultValue={span}
-            aria-valuetext={reading}
-            data-sun-range
-          />
-          <span className="nf-sun-ends label" aria-hidden>
-            <span>{card.years[0]}</span>
-            <span>{monthName(card.now)}</span>
-          </span>
-        </label>
+        <div className="grid content-start gap-3">
+          <label className="nf-sun-range">
+            <span className="label">Move the glass along the years</span>
+            <input
+              type="range"
+              min={0}
+              max={span}
+              step={1}
+              defaultValue={span}
+              aria-valuetext={reading}
+              data-sun-range
+            />
+            <span className="nf-sun-ends label" aria-hidden>
+              <span>{card.years[0]}</span>
+              <span>{monthName(card.now)}</span>
+            </span>
+          </label>
+          <p className="text-sm text-soft">
+            The glass in the sun today: <HourNote />.
+          </p>
+        </div>
         <div className="nf-sun-panel">
           <div aria-live="polite">
             <p className="nf-sun-when" data-sun-when>

@@ -238,3 +238,105 @@ export function stateOf(exp: number): string {
   if (exp < EXP_THRESHOLD) return "near saturation, nothing condenses yet";
   return "supersaturated, the tracks condense";
 }
+
+/*
+ * The register's works cross the jar too. A cloud chamber is never empty:
+ * rays from outside cross it on every expansion, from anywhere on its
+ * wall. Here those rays are the register's works, a few to an expansion,
+ * so expanding again catches the next few, until every work has crossed
+ * and the round begins again. Each comes in through the wall and runs
+ * across the floor; how it looks follows its state as the studies' tracks
+ * do (a running work dense and straight, one in progress curled, an
+ * archived one faint), and where it enters comes from its slug, so a
+ * work's ray is always drawn the same.
+ */
+
+const round1 = (n: number) => Math.round(n * 10) / 10;
+
+/** Works caught on one expansion. */
+export const PER_EXPANSION = 3;
+
+export type Crossing = {
+  slug: string;
+  kind: TrackKind;
+  /** Which expansion of the round catches it, from 0. */
+  round: number;
+  drops: Drop[];
+  label: { x: number; y: number; end: End };
+};
+
+export const workKind = (status: string): TrackKind =>
+  status === "active" || status === "maintained"
+    ? "alpha"
+    : status === "wip"
+      ? "beta"
+      : "faint";
+
+const CROSS: Record<
+  TrackKind,
+  { step: number; r: number; spread: number; curl: number }
+> = {
+  alpha: { step: 5, r: 1.9, spread: 1.2, curl: 0 },
+  beta: { step: 9, r: 1.4, spread: 1, curl: 1 / 300 },
+  faint: { step: 8, r: 3, spread: 4, curl: 0 },
+};
+
+/** How many expansions a round takes to catch every work. */
+export const roundsOf = (works: number, per = PER_EXPANSION) =>
+  Math.max(1, Math.ceil(works / Math.max(1, per)));
+
+/**
+ * The works' rays, in the order given, `per` to an expansion. Each enters
+ * at a point on the wall and crosses on a chord, the works of one
+ * expansion spread round the wall so their rays do not lie on each other.
+ */
+export function crossingsOf(
+  works: readonly { slug: string; status: string; name: string }[],
+  per = PER_EXPANSION
+): Crossing[] {
+  return works.map((work, i) => {
+    const round = Math.floor(i / Math.max(1, per));
+    const place = i % Math.max(1, per);
+    const kind = workKind(work.status);
+    const spec = CROSS[kind];
+    const rand = sequence(hashString(`ray-${work.slug}`));
+    // Spread round the wall: a third of the turn apart, then turned by the slug.
+    const enter = ((place + rand() * 0.6) / per) * Math.PI * 2 + round * 0.9;
+    const x0 = CH_C + Math.cos(enter) * (CH_R - 10);
+    const y0 = CH_C + Math.sin(enter) * (CH_R - 10);
+    // Across the floor, on a chord that misses the centre a little.
+    const angle = enter + Math.PI + (rand() - 0.5) * 0.9;
+    const sign = rand() < 0.5 ? -1 : 1;
+    const path = walk(
+      rand,
+      x0,
+      y0,
+      angle,
+      CH_R * 2,
+      spec.step,
+      spec.r,
+      spec.spread,
+      spec.curl * sign
+    );
+    // The name is set inside the floor, back from where the ray leaves,
+    // reading toward the centre.
+    const back = path.drops[Math.max(0, path.drops.length - 12)];
+    const bx = back?.x ?? CH_C;
+    const by = back?.y ?? CH_C;
+    const right = bx < CH_C;
+    const width = work.name.length * 8.4 + 44;
+    const nudge = right ? 10 : -10;
+    const fits = inside(bx + nudge + (right ? width : -width), by - 10, 4);
+    return {
+      slug: work.slug,
+      kind,
+      round,
+      drops: path.drops,
+      label: {
+        x: round1(fits ? bx + nudge : CH_C + (right ? -width / 2 : width / 2)),
+        y: round1(by - 10),
+        end: right ? "start" : "end",
+      },
+    };
+  });
+}

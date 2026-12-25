@@ -347,3 +347,92 @@ describe("the pilot balloon", () => {
     expect(root.querySelectorAll("[data-pb-mine] g")).toHaveLength(1);
   });
 });
+
+describe("the cloud chamber's works", () => {
+  const works = projects.map((p) => ({
+    slug: p.slug,
+    name: p.name,
+    year: p.year,
+    status: p.status,
+    href: `/projects/${p.slug}`,
+    state: p.status,
+  }));
+
+  test("each expansion catches the next works, round and round", () => {
+    vi.useFakeTimers();
+    const root = mount(
+      renderToStaticMarkup(
+        <CloudChamber studies={labExperiments} works={works} />
+      ),
+      "[data-chamber]"
+    );
+    const off = bindChamber(root);
+    const shown = () =>
+      [...root.querySelectorAll<HTMLElement>("[data-ch-caught]")]
+        .filter((li) => !li.hidden)
+        .map((li) => li.querySelector("a")?.textContent);
+    const on = () => root.querySelectorAll("[data-round][data-on]").length;
+    expect(shown()).toEqual(works.slice(0, 3).map((w) => w.name));
+    expect(on()).toBe(3);
+    find(root, "[data-ch-expand]").click();
+    vi.advanceTimersByTime(100);
+    expect(shown()).toEqual(works.slice(3, 6).map((w) => w.name));
+    expect(find(root, "[data-ch-round]").textContent).toBe("2");
+    const rounds = Math.ceil(works.length / 3);
+    for (let k = 1; k < rounds; k++) {
+      find(root, "[data-ch-expand]").click();
+      vi.advanceTimersByTime(100);
+    }
+    // Every work has crossed; the round begins again.
+    expect(shown()).toEqual(works.slice(0, 3).map((w) => w.name));
+    // The slider held above the threshold catches nothing new.
+    const range = find(root, "[data-ch-range]");
+    if (!(range instanceof HTMLInputElement)) throw new Error("no range");
+    input(range, 130);
+    expect(find(root, "[data-ch-round]").textContent).toBe("1");
+    input(range, 110);
+    expect(find(root, "[data-ch-round]").textContent).toBe("2");
+    off();
+    vi.useRealTimers();
+  });
+});
+
+describe("the letter being written", () => {
+  const page = renderToStaticMarkup(
+    <>
+      <section id="start">
+        <form>
+          <textarea name="body" />
+        </form>
+      </section>
+      <PilotBalloon letters={[]} startNumber={0} />
+    </>
+  );
+
+  test("is plotted as it is written, a reading a sentence", () => {
+    const root = mount(page, "[data-pibal]");
+    const off = bindPibal(root);
+    const textarea = document.querySelector("textarea");
+    if (!textarea) throw new Error("no textarea");
+    const write = (text: string) => {
+      textarea.value = text;
+      textarea.dispatchEvent(new Event("input", { bubbles: true }));
+    };
+    expect(root.hasAttribute("data-drafting")).toBe(false);
+    write("Hello there");
+    expect(root.hasAttribute("data-drafting")).toBe(true);
+    expect(root.querySelectorAll("[data-pb-draft] circle")).toHaveLength(1);
+    write("Hello there. How are the plates made? And the storm!");
+    expect(root.querySelectorAll("[data-pb-draft] circle")).toHaveLength(3);
+    expect(one(root, "[data-pb-draft-line]").getAttribute("d")).toMatch(
+      /^M200 200(L[\d.]+ [\d.]+){3}$/
+    );
+    expect(find(root, "[data-pb-gauge]").textContent).toMatch(
+      /3 readings plotted/
+    );
+    write("");
+    expect(root.hasAttribute("data-drafting")).toBe(false);
+    expect(root.querySelectorAll("[data-pb-draft] circle")).toHaveLength(0);
+    off();
+  });
+});

@@ -1,11 +1,13 @@
 import {
   guardSurface,
   releaseLost,
+  scrubRange,
   watchPress,
 } from "@/flavors/nephele/components/site/press";
 import {
   balloonR,
   bearingOf,
+  draftReadings,
   liftOf,
   nearest,
   pathOf,
@@ -13,6 +15,7 @@ import {
   PB_R,
   PB_SIZE,
   polar,
+  readingsAt,
   readyAt,
   sightOf,
   stepFor,
@@ -22,6 +25,13 @@ import {
 import { onSceneEvent } from "@/lib/scene/store";
 
 const SVG = "http://www.w3.org/2000/svg";
+
+const plottedText = (n: number) =>
+  n === 0
+    ? "no reading plotted yet"
+    : n === 1
+      ? "one reading plotted"
+      : `${n} readings plotted`;
 
 /** The signed turn from one bearing to another, the short way round. */
 const turn = (from: number, to: number) =>
@@ -92,10 +102,54 @@ export function bindPibal(root: HTMLElement): () => void {
     }
   };
 
+  // Letters sent from this form on this visit, and the one about to go.
+  let armed = 0;
+  let released = 0;
+  let refill = 0;
+
+  // The letter being written, plotted as it goes: a reading for each
+  // sentence, on the bearing the next letter takes, at the board's scale.
+  const draft = root.querySelector<SVGGElement>("[data-pb-draft]");
+  const draftLine = root.querySelector<SVGPathElement>("[data-pb-draft-line]");
+  const draftNo = root.querySelector<SVGTextElement>("[data-pb-draft-no]");
+  const seedBase = root.dataset.draft ?? "draft";
+  const most = readingsAt(step);
+  let readings = 0;
+  const plotDraft = (text: string) => {
+    readings = Math.min(most, draftReadings(text));
+    root.toggleAttribute("data-drafting", readings > 0);
+    if (!draft || !draftLine) return;
+    const ascent = trackOf(`${seedBase}-${released}`, readings, step);
+    const points = readings > 0 ? ascent.points : [];
+    draftLine.setAttribute("d", points.length ? pathOf(points) : "");
+    const dots = [...draft.querySelectorAll<SVGCircleElement>("circle")];
+    points.forEach((p, k) => {
+      let dot = dots[k];
+      if (!dot) {
+        dot = document.createElementNS(SVG, "circle");
+        dot.setAttribute("r", "2.6");
+        dot.setAttribute("class", "nf-pb-reading");
+        draft.insertBefore(dot, draftNo);
+      }
+      dot.setAttribute("cx", String(p.x));
+      dot.setAttribute("cy", String(p.y));
+    });
+    for (const extra of dots.slice(points.length)) extra.remove();
+    const end = points[points.length - 1];
+    if (draftNo && end) {
+      const right = end.x >= PB_C;
+      draftNo.setAttribute("x", String(end.x + (right ? 7 : -7)));
+      draftNo.setAttribute("y", String(end.y + 4));
+      draftNo.setAttribute("text-anchor", right ? "start" : "end");
+    }
+  };
+
   // The balloon at the station, filled by the letter in the form.
   let chars = 0;
   const inflate = () => {
-    chars = textarea ? textarea.value.trim().length : 0;
+    const text = textarea ? textarea.value : "";
+    chars = text.trim().length;
+    plotDraft(text);
     const lift = liftOf(chars, max);
     // As a style, so the balloon swells by its transition rather than jumping.
     balloon.style.setProperty("r", `${balloonR(lift)}px`);
@@ -104,37 +158,40 @@ export function bindPibal(root: HTMLElement): () => void {
     if (!gauge) return;
     gauge.textContent =
       chars === 0
-        ? `The balloon is empty. Write a letter to fill it; it may go at ${min} characters.`
+        ? `The balloon is empty. Write a letter to fill it; each sentence plots a reading of its ascent on the board, and it may go at ${min} characters.`
         : readyAt(chars, min)
-          ? `Filled to ${chars} of ${max} characters. It goes up when the letter is sent.`
-          : `Filling: ${chars} characters. It may go at ${min}.`;
+          ? `Filled to ${chars} of ${max} characters; ${plottedText(readings)}. It goes up when the letter is sent.`
+          : `Filling: ${chars} characters; ${plottedText(readings)}. It may go at ${min}.`;
   };
 
   // Sent from this form: let the balloon go, as filled when it was sent.
-  let armed = 0;
-  let released = 0;
-  let refill = 0;
   const form = textarea?.form ?? null;
+  let armedReadings = 0;
   const submit = () => {
     armed = chars;
+    armedReadings = Math.max(1, readings);
   };
   const release = () => {
     if (!armed || !mine) return;
     const filled = armed;
     armed = 0;
+    // The ascent the board drew while the letter was written.
+    const ascent = trackOf(`${seedBase}-${released}`, armedReadings, step);
     released++;
-    const ascent = trackOf(`sent-${released}-${filled}`, 1, step);
-    const at = ascent.points[0];
+    const at = ascent.points[ascent.points.length - 1];
     if (!at) return;
     // Its first reading stays plotted, with its track from the station.
     const line = document.createElementNS(SVG, "path");
     line.setAttribute("d", pathOf(ascent.points));
     line.setAttribute("class", "nf-pb-line nf-pb-sent-line");
-    const reading = document.createElementNS(SVG, "circle");
-    reading.setAttribute("cx", String(at.x));
-    reading.setAttribute("cy", String(at.y));
-    reading.setAttribute("r", "2.6");
-    reading.setAttribute("class", "nf-pb-reading");
+    const dots = ascent.points.map((p) => {
+      const reading = document.createElementNS(SVG, "circle");
+      reading.setAttribute("cx", String(p.x));
+      reading.setAttribute("cy", String(p.y));
+      reading.setAttribute("r", "2.6");
+      reading.setAttribute("class", "nf-pb-reading");
+      return reading;
+    });
     const right = at.x >= PB_C;
     const name = document.createElementNS(SVG, "text");
     name.setAttribute("x", String(at.x + (right ? 7 : -7)));
@@ -152,7 +209,7 @@ export function bindPibal(root: HTMLElement): () => void {
     const g = document.createElementNS(SVG, "g");
     g.setAttribute("class", "nf-pb-track nf-pb-sent");
     g.setAttribute("data-current", "");
-    g.append(line, reading, name, flown);
+    g.append(line, ...dots, name, flown);
     mine.append(g);
     // Reading a box flushes the balloon at the station, so its flight transitions from there.
     void g.getBoundingClientRect();
@@ -170,7 +227,7 @@ export function bindPibal(root: HTMLElement): () => void {
       status.hidden = false;
       status.textContent =
         released === 1
-          ? "Your balloon is away: its first reading is plotted on the board, and the letter shows here once it is approved."
+          ? "Your balloon is away: its ascent is plotted on the board, and the letter shows here once it is approved."
           : `${released} balloons away from this visit, each plotted on the board.`;
     }
   };
@@ -252,6 +309,8 @@ export function bindPibal(root: HTMLElement): () => void {
   const unguard = guardSurface(surface);
   surface.addEventListener("pointerdown", down);
   surface.addEventListener("pointermove", move);
+  const host = range?.closest("label") ?? range?.parentElement;
+  const unscrub = range && host ? scrubRange(host, range) : () => {};
   range?.addEventListener("input", input);
   textarea?.addEventListener("input", inflate);
   form?.addEventListener("submit", submit);
@@ -267,6 +326,7 @@ export function bindPibal(root: HTMLElement): () => void {
     finish(null);
     unguard();
     range?.removeEventListener("input", input);
+    unscrub();
     textarea?.removeEventListener("input", inflate);
     form?.removeEventListener("submit", submit);
     offSent();

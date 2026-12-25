@@ -1,14 +1,17 @@
 import * as React from "react";
 import { requestLabel } from "@/flavors/nephele/components/ask/labels";
+import { HourNote } from "@/flavors/nephele/components/site/hour-note";
 import {
   ascentsOf,
   balloonR,
+  MAX_READINGS,
   pathOf,
   PB_C,
   PB_R,
   PB_SIZE,
   polar,
   sightOf,
+  stepFor,
 } from "@/flavors/nephele/lib/pibal";
 import { cssVars } from "@/flavors/nephele/lib/utils";
 
@@ -37,7 +40,11 @@ export function PilotBalloon({
   letters: readonly Question[];
   startNumber: number;
 }) {
-  const { step, ascents } = ascentsOf(letters);
+  const plotted = ascentsOf(letters);
+  const { ascents } = plotted;
+  // An empty board keeps the scale for the longest ascent, so the letter
+  // being written has room to climb on it.
+  const step = letters.length > 0 ? plotted.step : stepFor(MAX_READINGS);
   const sights = ascents.map(sightOf);
   // A ring a reading out, as far as the board's scale reaches.
   const reach = Math.floor((PB_R - 8) / step);
@@ -62,6 +69,7 @@ export function PilotBalloon({
       data-max={max}
       data-sights={sights.map((s) => s.toFixed(1)).join(",")}
       data-step={step.toFixed(2)}
+      data-draft={`draft-${startNumber + 1}`}
       style={cssVars({ "--az": `${(sights[0] ?? 0).toFixed(1)}deg` })}
     >
       <h2 id="pb-heading" className="label">
@@ -164,6 +172,13 @@ export function PilotBalloon({
             );
           })}
           <g data-pb-mine />
+          {/* The letter being written, plotted as it goes: a reading a sentence. */}
+          <g className="nf-pb-track nf-pb-draft" data-pb-draft>
+            <path className="nf-pb-line" data-pb-draft-line d="" />
+            <text className="nf-pb-no" data-pb-draft-no>
+              Yours
+            </text>
+          </g>
 
           {/* The theodolite at the station, laid on a bearing. */}
           <g className="nf-pb-sight">
@@ -249,10 +264,13 @@ export function PilotBalloon({
           />
         </span>
         <p className="text-sm text-soft" data-pb-gauge>
-          The balloon is empty. Write a letter to fill it; it may go at {min}{" "}
-          characters.
+          The balloon is empty. Write a letter to fill it; each sentence plots a
+          reading of its ascent on the board, and it may go at {min} characters.
         </p>
         <p className="text-sm" data-pb-status hidden />
+        <p className="text-sm text-soft">
+          The board at the station&rsquo;s hour: <HourNote />.
+        </p>
       </div>
     </section>
   );

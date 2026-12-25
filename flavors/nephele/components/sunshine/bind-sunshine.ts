@@ -1,6 +1,7 @@
 import {
   guardSurface,
   releaseLost,
+  scrubRange,
   watchPress,
 } from "@/flavors/nephele/components/site/press";
 import { monthName } from "@/flavors/nephele/lib/barograph";
@@ -74,6 +75,11 @@ export function bindSunshine(root: HTMLElement): () => void {
     rowsOf.set(id, [...(rowsOf.get(id) ?? []), row]);
   }
 
+  // When each entry on the sheet first burns.
+  const firstOf = new Map<string, number>();
+  for (const b of burns)
+    firstOf.set(b.id, Math.min(firstOf.get(b.id) ?? Infinity, b.from));
+
   let month = now;
   const show = (next: number) => {
     month = Math.min(now, Math.max(start, Math.round(next)));
@@ -98,8 +104,19 @@ export function bindSunshine(root: HTMLElement): () => void {
         lit.add(li.dataset.cvRef ?? "");
       }
     });
-    for (const [id, rows] of rowsOf)
-      for (const row of rows) row.toggleAttribute("data-current", lit.has(id));
+    // On the sheet: the rows the glass stands over burn, and the rows
+    // that had not begun by that month fade back, as the card is unburnt
+    // past the glass.
+    for (const [id, rows] of rowsOf) {
+      const begun = firstOf.get(id);
+      for (const row of rows) {
+        row.toggleAttribute("data-current", lit.has(id));
+        row.toggleAttribute(
+          "data-future",
+          month < now && begun !== undefined && begun > month
+        );
+      }
+    }
     if (none) none.hidden = count > 0;
     range.setAttribute("aria-valuetext", readingOf(burns, month));
   };
@@ -180,6 +197,8 @@ export function bindSunshine(root: HTMLElement): () => void {
   const unguard = guardSurface(surface);
   surface.addEventListener("pointerdown", down);
   surface.addEventListener("pointermove", move);
+  const host = range.closest("label") ?? range.parentElement;
+  const unscrub = host ? scrubRange(host, range) : () => {};
   range.addEventListener("input", input);
   show(now);
   return () => {
@@ -188,7 +207,11 @@ export function bindSunshine(root: HTMLElement): () => void {
     finish(null);
     unguard();
     range.removeEventListener("input", input);
+    unscrub();
     for (const rows of rowsOf.values())
-      for (const row of rows) row.removeAttribute("data-current");
+      for (const row of rows) {
+        row.removeAttribute("data-current");
+        row.removeAttribute("data-future");
+      }
   };
 }

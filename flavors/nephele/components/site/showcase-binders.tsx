@@ -56,6 +56,11 @@ const BINDERS: readonly { selector: string; load: () => Promise<Bind> }[] = [
     load: () => import("../pibal/bind-pibal").then((m) => m.bindPibal),
   },
   {
+    // The station's hour, for the instruments: only where one is.
+    selector: "html:has([data-hour-note])",
+    load: () => import("./bind-hour").then((m) => m.bindHour),
+  },
+  {
     selector: "[data-notes]",
     load: () => import("../notes/bind-notes").then((m) => m.bindNotes),
   },
