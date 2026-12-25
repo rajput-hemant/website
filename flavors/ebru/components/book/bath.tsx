@@ -204,6 +204,8 @@ export function Bath({
         shape={shape}
         tools={tools}
       />
+      {/* The tools lie on a rail along the bath's whole near edge. */}
+      {tools ? <ToolRest className="eb-rest-wide" /> : null}
       <figcaption
         className={cn(
           "mt-5 grid gap-x-10 gap-y-4 text-sm text-soft",
@@ -229,7 +231,6 @@ export function Bath({
             !stacked && "lg:col-span-6 lg:justify-items-end lg:text-right"
           )}
         >
-          {tools ? <ToolRest /> : null}
           <span
             data-print="hide"
             className="eb-live-hint grid content-start gap-1"
