@@ -54,7 +54,6 @@ export default async function LabExperimentPage({ params }: Props) {
       <InnerSheet
         route="experiment"
         sheet={4}
-        caption="Fig. 2  The press rests while the test runs."
         head={
           <SheetHead
             sheet={4}

@@ -3,6 +3,7 @@ import { createPrint } from "@/flavors/press/components/scene/print";
 import {
   asSceneRoute,
   posesFor,
+  pressShown,
   printFor,
   samePrint,
   type PrintContent,
@@ -285,16 +286,24 @@ export function createWorld(initials: string) {
     })
     .catch(() => {});
 
+  /** Whether this route draws the press at all (`pressShown`). */
+  let shown = pressShown(asSceneRoute(sceneStore.getState().route));
+  root.visible = shown;
+
   /** What the press last heard from the store, so a remount can catch up. */
   let heard = sceneStore.getState();
   const hear = (state: SceneState, prev: SceneState) => {
     heard = state;
     if (state.route !== prev.route) {
-      pose = poses[asSceneRoute(state.route)];
+      const route = asSceneRoute(state.route);
+      pose = poses[route];
+      shown = pressShown(route);
+      root.visible = shown;
       // A new page feeds a new sheet out of the nip, a link or a peel turn
-      // alike. The sound lands with the sheet-in view transition.
-      if (motionOn()) S.feed = -FEED;
-      if (isSoundOn()) {
+      // alike. The sound lands with the sheet-in view transition. An inner
+      // sheet draws no press, so it feeds nothing and stays silent.
+      if (shown && motionOn()) S.feed = -FEED;
+      if (shown && isSoundOn()) {
         feeds.play(pressVoices.feed, {
           delay: motionOn() ? SHEET_IN_DELAY : 0,
         });
@@ -361,6 +370,12 @@ export function createWorld(initials: string) {
     height: number,
     delta: number
   ) {
+    // An inner sheet: nothing of the press to step or draw.
+    if (!shown) {
+      armed = false;
+      settle(false);
+      return;
+    }
     const live = motionOn();
     const dt = Math.min(delta, 1 / 20);
     const hoveredId = sceneStore.getState().hovered;

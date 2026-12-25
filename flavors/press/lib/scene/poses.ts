@@ -139,6 +139,14 @@ export function posesFor(initials: string): Record<SceneRoute, Pose> {
   return { ...poses, home: { ...poses.home, glyph: initials } };
 }
 
+/**
+ * Where the press itself is drawn: the title sheet and the spoiled sheet.
+ * Every inner sheet leads with its own object instead; the session canvas
+ * still mounts there (an inner sheet's bare host) for the page's views.
+ */
+export const pressShown = (route: SceneRoute): boolean =>
+  route === "home" || route === "notfound";
+
 /** The shared store holds any edition's route; this narrows it to ours. */
 export const asSceneRoute = (route: string): SceneRoute =>
   isRouteIn(poses, route) ? route : "home";

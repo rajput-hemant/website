@@ -41,7 +41,6 @@ export default async function NowPage() {
       <InnerSheet
         route="now"
         sheet={6}
-        caption="Fig. 2  The sheet feeds out of the press as the log is read."
         head={
           <SheetHead
             sheet={6}
@@ -92,7 +91,7 @@ export default async function NowPage() {
                   poster={<FountainPoster items={now.items.length} />}
                 />
                 <figcaption className="mt-2 slug">
-                  Fig. 3 &nbsp;The P3 fountain: a step a slip
+                  Fig. 1 &nbsp;The P3 fountain: a step a slip
                 </figcaption>
               </figure>
             </li>

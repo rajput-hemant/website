@@ -26,7 +26,6 @@ export default async function ResumePage() {
       <InnerSheet
         route="resume"
         sheet={8}
-        caption="Fig. 1  The final print comes off the press."
         head={
           <div data-print="hide">
             <SheetHead

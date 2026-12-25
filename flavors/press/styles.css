@@ -1139,6 +1139,38 @@ html[data-plate-swap][data-motion="off"]::view-transition-new(root) {
     );
   }
 
+  /* The job's plate: its stack set solid, a tool to a word, in its ink. */
+  .proof-type {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.02em 0.32em;
+    max-width: 100%;
+    font-size: clamp(1.625rem, 1rem + 1.6vw, 2.5rem);
+    font-weight: 900;
+    line-height: 0.96;
+    letter-spacing: -0.035em;
+    overflow-wrap: anywhere;
+  }
+
+  .proof-type > span {
+    mix-blend-mode: var(--blend);
+    transition: opacity var(--duration-ui) linear;
+  }
+
+  .proof-type > [data-ink="p1"] {
+    color: var(--color-pink);
+  }
+
+  .proof-type > [data-ink="p2"] {
+    color: var(--color-blue);
+  }
+
+  /* Both plates: blue over a pink plate a hair out of register. */
+  .proof-type > [data-ink="both"] {
+    color: var(--color-blue);
+    text-shadow: -0.04em 0.025em 0 var(--color-pink);
+  }
+
   .proof-ok {
     position: absolute;
     top: 2.5rem;
@@ -1314,6 +1346,20 @@ html[data-plate-swap][data-motion="off"]::view-transition-new(root) {
 .separations:has(input[value="p1"]:checked) .proof-initial .p2,
 .separations:has(input[value="p2"]:checked) .proof-initial .p1 {
   opacity: 0.08;
+}
+
+.separations:has(input[value="p1"]:checked) .proof-type > [data-ink="p2"],
+.separations:has(input[value="p2"]:checked) .proof-type > [data-ink="p1"] {
+  opacity: 0.1;
+}
+
+.separations:has(input[value="p1"]:checked) .proof-type > [data-ink="both"] {
+  color: var(--color-pink);
+  text-shadow: none;
+}
+
+.separations:has(input[value="p2"]:checked) .proof-type > [data-ink="both"] {
+  text-shadow: none;
 }
 
 .separations:has(input[value="p1"]:checked) .proof-tint {

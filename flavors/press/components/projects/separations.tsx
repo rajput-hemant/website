@@ -3,7 +3,12 @@ import { Overprint } from "@/flavors/press/components/print/overprint";
 import { PlatesPoster } from "@/flavors/press/components/scene/view-posters";
 import { ViewSlot } from "@/flavors/press/components/scene/view-slot";
 import { RegMark } from "@/flavors/press/components/ui/reg-mark";
-import { printStatus, separate, type Ink } from "@/flavors/press/lib/proof";
+import {
+  inkFor,
+  printStatus,
+  separate,
+  type Ink,
+} from "@/flavors/press/lib/proof";
 import { ITEM, VIEW } from "@/flavors/press/lib/scene/views";
 import type { Note, Patch } from "@/flavors/press/lib/separations";
 import { cn } from "@/flavors/press/lib/utils";
@@ -149,8 +154,22 @@ export function Separations({
                 <Overprint>{initial}</Overprint>
               </span>
             </SharedTransition>
-            <span className="proof-tint" />
-            <span className="proof-rules" />
+            {project.stack.length > 0 ? (
+              // The job's own plate: its stack set solid, each tool in the
+              // ink it prints on, so P1 and P2 pull their own words.
+              <p className="proof-type" data-proof-type>
+                {project.stack.map((tech) => (
+                  <span key={tech} data-ink={inkFor(tech)}>
+                    {tech}
+                  </span>
+                ))}
+              </p>
+            ) : (
+              <>
+                <span className="proof-tint" />
+                <span className="proof-rules" />
+              </>
+            )}
             <figure className="proof-plates">
               {/* The plates exploded: the selector and the inks pull them forward. */}
               <ViewSlot
@@ -159,7 +178,7 @@ export function Separations({
                 poster={<PlatesPoster />}
               />
               <figcaption className="mt-1 slug">
-                Fig. 3 &nbsp;The plates: P1, P2, the composite
+                Fig. 1 &nbsp;The plates: P1, P2, the composite
               </figcaption>
             </figure>
             <div className="proof-ok">

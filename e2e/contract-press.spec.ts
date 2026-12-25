@@ -1,4 +1,4 @@
-import { expect, type Locator, type Page, test } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { projects } from "@/content/fallback";
 
@@ -89,6 +89,85 @@ test.describe("press edition", () => {
       "4",
       proof.getByRole("radio", { name: /OK to print/ })
     );
+  });
+
+  test("the proof prints the job's own plate, and each key pulls its words", async ({
+    page,
+  }) => {
+    test.skip(!first || first.stack.length === 0, "A project with a stack");
+    await gotoSettled(page, `/projects/${first?.slug ?? ""}`);
+    const words = page.locator("[data-proof-type] > span");
+    await expect(words).toHaveCount(first?.stack.length ?? 0);
+    const proof = page.locator("[data-separations]");
+    await proof.getByText("P1", { exact: true }).click();
+    const p2 = page.locator('[data-proof-type] > [data-ink="p2"]').first();
+    if ((await p2.count()) > 0) {
+      await expect
+        .poll(() => p2.evaluate((el) => Number(getComputedStyle(el).opacity)))
+        .toBeLessThan(0.2);
+    }
+  });
+
+  test("an inner sheet leads with its own objects, not the press", async ({
+    page,
+    isMobile,
+  }) => {
+    await gotoSettled(page, "/now");
+    // No press on the sheet: its only host is the head's bare one.
+    await expect(page.locator("figure [data-scene-slot]")).toHaveCount(0);
+    await expect(
+      page.getByRole("navigation", { name: "Previous and next sheet" })
+    ).toBeVisible();
+    const here = page.locator("[data-folio-imposition] [data-here]");
+    if (isMobile) await expect(here).toBeHidden();
+    else await expect(here).toHaveText("06");
+    // The page's own object is the first view on it.
+    await expect(page.locator("[data-scene-view]").first()).toHaveAttribute(
+      "data-scene-view",
+      /fountain/
+    );
+  });
+
+  test("the lab's field settles into the word and then rests", async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      const count = { frames: 0 };
+      Object.assign(window, { __frames: count });
+      const raf = window.requestAnimationFrame.bind(window);
+      window.requestAnimationFrame = (cb) =>
+        raf((t) => {
+          count.frames++;
+          cb(t);
+        });
+    });
+    await gotoSettled(page, "/lab/signature-field");
+    const stage = page.locator("[data-stage]");
+    await expect(stage).toHaveAttribute("data-stage-live", "", {
+      timeout: 20_000,
+    });
+    const frames = () =>
+      page.evaluate(() =>
+        "__frames" in window &&
+        typeof window.__frames === "object" &&
+        window.__frames !== null &&
+        "frames" in window.__frames
+          ? Number(window.__frames.frames)
+          : 0
+      );
+    // Settled: no frames at all over a second, after the field has run its
+    // full settle (3.2s of frames; a stalled field stops after a few).
+    await expect
+      .poll(
+        async () => {
+          const a = await frames();
+          await page.waitForTimeout(1_000);
+          return (await frames()) - a;
+        },
+        { timeout: 30_000 }
+      )
+      .toBe(0);
+    expect(await frames()).toBeGreaterThan(60);
   });
 
   test("the loupe opens on screen, stays there, and draws no stray plates", async ({
