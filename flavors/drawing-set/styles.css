@@ -433,6 +433,11 @@
     box-shadow: none !important;
   }
 
+  /* The title's separators are hairline-pale on screen; on paper they ink. */
+  span[aria-hidden].text-line-strong {
+    color: inherit !important;
+  }
+
   h1,
   h2,
   h3 {
