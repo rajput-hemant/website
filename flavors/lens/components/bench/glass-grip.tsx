@@ -60,6 +60,9 @@ export function GlassGrip() {
       bench.style.setProperty("--dy", `${y.toFixed(1)}px`);
       if (held) bench.dataset.held = "";
       else delete bench.dataset.held;
+      // Off its home, the drawn glass eases over its wider rim (styles.css).
+      if (held && (x !== 0 || y !== 0)) bench.dataset.carried = "";
+      else delete bench.dataset.carried;
     };
 
     const moveTo = (nx: number, ny: number, held: boolean) => {

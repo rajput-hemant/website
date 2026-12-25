@@ -555,12 +555,31 @@
       calc(-50% - (var(--rest-y, 0px) + var(--dy, 0px)) * 1.24);
   }
 
-  /* In the rim the copy is at the plate's own size, so it moves back by
-     the glass's travel alone. */
-  .poster-glass .loupe-rim .loupe-copy {
-    scale: 1;
-    translate: calc(-50% - var(--dx, 0px))
-      calc(-50% - (var(--rest-y, 0px) + var(--dy, 0px)));
+  /* The warp reads up to a glass's magnification past the loupe's box at
+     its edge, so the copy is clipped that much wider than the box (the
+     clip path then cuts it to the glass), and the copy carries the ground
+     so what it reads there is the plate, not the page beneath. */
+  .loupe-warp {
+    filter: var(--warp);
+    overflow: clip;
+    overflow-clip-margin: calc(var(--glass-w) * 0.14);
+  }
+
+  .loupe-warp .loupe-copy {
+    background: var(--color-ground);
+  }
+
+  /* Carried off its home, the glass eases down over a wider rim, as the
+     live one does. */
+  .bench[data-carried] .loupe-warp {
+    filter: var(--warp-carried);
+  }
+
+  .loupe-warp-defs {
+    position: absolute;
+    width: 0;
+    height: 0;
+    overflow: hidden;
   }
 
   /* Let go, the drawn glass settles home on a soft stop, a little past

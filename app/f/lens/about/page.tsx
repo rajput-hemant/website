@@ -75,8 +75,12 @@ export default async function AboutPage() {
           </h2>
           <p className="max-w-[46ch] text-sm text-soft">
             Each role is an element, as thick as it was long, standing at its
-            dates. The beam comes to focus today. Tilt the light, or drag an
-            element off the axis, and the rays are traced again.
+            dates. The beam comes to focus today.
+            <span data-print="hide">
+              {" "}
+              Tilt the light, or drag an element off the axis, and the rays are
+              traced again.
+            </span>
           </p>
         </div>
         <RayTrace

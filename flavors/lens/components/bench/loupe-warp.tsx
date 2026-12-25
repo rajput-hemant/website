@@ -1,0 +1,206 @@
+import { CLEAR, GLASS_MAG } from "@/flavors/lens/lib/scene/aperture";
+
+/**
+ * The drawn glass's one continuous bend, as an SVG filter on the loupe.
+ *
+ * The loupe's copy of the plate is magnified evenly (by `GLASS_MAG`) about
+ * the glass's centre. Inside the clear aperture the filter leaves it so,
+ * pixel for pixel. From the aperture out to the edge it reads the copy
+ * further and further out, along the radius, until at the edge it reads
+ * the plate at its own size, where the plate beyond the glass takes over.
+ * So the magnification falls smoothly from `GLASS_MAG` to 1 across the
+ * rim, as the live glass's does where its surface turns away: a line of
+ * type carried under the edge is pressed together there, never cut,
+ * dropped or doubled.
+ *
+ * The bend is a displacement map built from three images: a ramp across
+ * (red), a ramp down (green) and the rim's profile (a smoothstep from the
+ * clear aperture to the glass's own outline, grey). Composited, each pixel's red and
+ * green say how far out along its radius to read: `0.5 + 0.5 * u * s(ρ)`,
+ * with `u` the pixel's offset from the centre in half-widths and `s` the
+ * profile, so the reading point is `r * (1 + (GLASS_MAG - 1) * s(ρ))`.
+ * Everything is in the loupe's own box (objectBoundingBox), so one filter
+ * fits any glass at any size, and the profile follows the glass's own
+ * outline as the poster draws it, so the plate meets itself at the edge.
+ */
+
+/** The rim's profile at `t` of the way from the clear aperture to the edge. */
+const smooth = (t: number) => t * t * (3 - 2 * t);
+
+const svg = (body: string) =>
+  `data:image/svg+xml,${encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1" preserveAspectRatio="none" width="64" height="64">${body}</svg>`
+  )}`;
+
+const ramp = (x2: number, y2: number, color: string) =>
+  svg(
+    `<linearGradient id="g" x1="0" y1="0" x2="${x2}" y2="${y2}"><stop offset="0" stop-color="#000"/><stop offset="1" stop-color="${color}"/></linearGradient><rect width="1" height="1" fill="url(#g)"/>`
+  );
+
+/** The ramp across, in red. */
+const ACROSS = ramp(1, 0, "#f00");
+/** The ramp down, in green. */
+const DOWN = ramp(0, 1, "#0f0");
+/** Bands in the drawn profile, which a blur then melts into one slope. */
+const BANDS = 24;
+
+/**
+ * The profile for one glass: black inside `from` of its outline (its
+ * clear aperture, by default), rising smoothly to white at the outline
+ * itself (and white beyond), whatever its shape. `outline` is the glass's silhouette in its box, 0 to 1 across and
+ * down. The outline is drawn once and stamped smaller toward the centre,
+ * band by band, then blurred a band's width so the steps melt.
+ */
+export function profileImage(
+  outline: readonly [number, number][],
+  from = CLEAR
+): string {
+  const d =
+    outline
+      .map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(4)} ${y.toFixed(4)}`)
+      .join("") + "Z";
+  const band = (1 - from) / BANDS;
+  const stamps = Array.from({ length: BANDS + 1 }, (_, i) => {
+    // From the outline in: band i spans scales 1 - i*band to 1 - (i+1)*band.
+    const k = 1 - i * band;
+    const grey =
+      i === BANDS ? 0 : Math.round(smooth(1 - (i + 0.5) / BANDS) * 255);
+    return `<use href="#o" fill="rgb(${grey},${grey},${grey})" transform="translate(.5 .5) scale(${k.toFixed(4)}) translate(-.5 -.5)"/>`;
+  }).join("");
+  return svg(
+    `<defs><path id="o" d="${d}"/><filter id="b" x="-.1" y="-.1" width="1.2" height="1.2"><feGaussianBlur stdDeviation="${(band * 0.6).toFixed(4)}"/></filter></defs><rect width="1" height="1" fill="#fff"/><g filter="url(#b)">${stamps}</g>`
+  );
+}
+
+/** How far past the loupe's box the filter may read: the edge reads `GLASS_MAG` out. */
+const REACH = (GLASS_MAG - 1) / 2 + 0.02;
+
+/** The rim's softening, in the loupe's box (about two pixels on a desktop glass). */
+const SOFT = 0.003;
+
+/**
+ * Carried, the glass no longer holds the title clear: like the live one,
+ * whose face then magnifies by how squarely it meets the eye, it eases
+ * down from this share of its outline, so the slope is gentle and a word
+ * crossing the rim is only pressed, not crushed.
+ */
+export const CARRIED_FROM = 0.6;
+
+/**
+ * The two warps for one glass: at rest (`id`), evenly over the clear
+ * aperture, and carried (`${id}-carried`), over a wider, gentler rim.
+ */
+export function LoupeWarp({
+  id,
+  outline,
+}: {
+  id: string;
+  /** The glass's silhouette in its box, 0 to 1 across and down. */
+  outline: readonly [number, number][];
+}) {
+  return (
+    <svg aria-hidden focusable="false" className="loupe-warp-defs">
+      <WarpFilter id={id} profile={profileImage(outline)} />
+      <WarpFilter
+        id={`${id}-carried`}
+        profile={profileImage(outline, CARRIED_FROM)}
+      />
+    </svg>
+  );
+}
+
+function WarpFilter({ id, profile }: { id: string; profile: string }) {
+  return (
+    <filter
+      id={id}
+      filterUnits="objectBoundingBox"
+      primitiveUnits="objectBoundingBox"
+      x={-REACH}
+      y={-REACH}
+      width={1 + 2 * REACH}
+      height={1 + 2 * REACH}
+      colorInterpolationFilters="sRGB"
+    >
+      <feImage
+        href={ACROSS}
+        x="0"
+        y="0"
+        width="1"
+        height="1"
+        preserveAspectRatio="none"
+        result="across"
+      />
+      <feImage
+        href={DOWN}
+        x="0"
+        y="0"
+        width="1"
+        height="1"
+        preserveAspectRatio="none"
+        result="down"
+      />
+      <feComposite
+        in="across"
+        in2="down"
+        operator="arithmetic"
+        k2="1"
+        k3="1"
+        x="0"
+        y="0"
+        width="1"
+        height="1"
+        result="ramp"
+      />
+      <feImage
+        href={profile}
+        x="0"
+        y="0"
+        width="1"
+        height="1"
+        preserveAspectRatio="none"
+        result="profile"
+      />
+      {/* 0.5 + (ramp - 0.5) * profile, in each channel; alpha stays 1. */}
+      <feComposite
+        in="ramp"
+        in2="profile"
+        operator="arithmetic"
+        k1="1"
+        k3="-0.5"
+        k4="0.5"
+        x="0"
+        y="0"
+        width="1"
+        height="1"
+        result="map"
+      />
+      {/* At the edge (u = 1, s = 1) read GLASS_MAG - 1 half-widths out. */}
+      <feDisplacementMap
+        in="SourceGraphic"
+        in2="map"
+        scale={GLASS_MAG - 1}
+        xChannelSelector="R"
+        yChannelSelector="G"
+        result="sharp"
+      />
+      {/* Across the rim the plate is pressed together, so a stroke read
+            there would break into dots: the rim reads a softened copy
+            instead, as much as the profile says, like the live rim's blur. */}
+      <feGaussianBlur in="SourceGraphic" stdDeviation={SOFT} result="soft" />
+      <feDisplacementMap
+        in="soft"
+        in2="map"
+        scale={GLASS_MAG - 1}
+        xChannelSelector="R"
+        yChannelSelector="G"
+        result="pressed"
+      />
+      <feColorMatrix in="profile" type="luminanceToAlpha" result="rim" />
+      <feComposite in="pressed" in2="rim" operator="in" result="edge" />
+      <feMerge>
+        <feMergeNode in="sharp" />
+        <feMergeNode in="edge" />
+      </feMerge>
+    </filter>
+  );
+}

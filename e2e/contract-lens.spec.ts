@@ -282,23 +282,22 @@ test.describe("lens showcase", () => {
     ]) {
       await gotoSettled(page, path);
       await page.evaluate(() => document.fonts.ready);
-      // The drawn loupe that magnifies is cut to the live glass's clear
-      // aperture at rest; the title, magnified as the glass magnifies it,
-      // must sit inside it. (The rim around it reads at the plate's size.)
+      // The drawn loupe magnifies evenly over the live glass's clear
+      // aperture at rest (its `data-clear` outline); the title, magnified
+      // as the glass magnifies it, must sit inside it. (Across the rim the
+      // warp eases the plate down to its own size.)
       const misses = await page.evaluate(() => {
         const bench = document.querySelector<HTMLElement>(".bench");
-        const loupe = bench?.querySelector<HTMLElement>(
-          ".loupe:not(.loupe-rim)"
-        );
+        const loupe = bench?.querySelector<HTMLElement>(".loupe-warp");
         const copy = loupe?.querySelector<HTMLElement>(".loupe-copy");
         if (!bench || !loupe || !copy) return ["no bench"];
         const box = loupe.getBoundingClientRect();
         const cx = box.left + box.width / 2;
         const cy = box.top + box.height / 2;
         const clear = 1;
-        const polygon = (
-          getComputedStyle(loupe).clipPath.match(/[-\d.]+%/g) ?? []
-        ).map((v) => parseFloat(v) / 100);
+        const polygon = (loupe.dataset.clear?.match(/[-\d.]+%/g) ?? []).map(
+          (v) => parseFloat(v) / 100
+        );
         const points: [number, number][] = [];
         for (let i = 0; i + 1 < polygon.length; i += 2) {
           const x = box.left + (polygon[i] ?? 0) * box.width;
@@ -446,9 +445,9 @@ test.describe("lens showcase", () => {
       await slide.hover();
       await expect(poster).toHaveAttribute("data-poster-plate", id);
       await expect(plate).toHaveAttribute("data-plate-id", id);
-      await expect(
-        poster.locator(".loupe:not(.loupe-rim) .loupe-copy")
-      ).toContainText(name.replace(/\s+/g, ""));
+      await expect(poster.locator(".loupe-warp .loupe-copy")).toContainText(
+        name.replace(/\s+/g, "")
+      );
     }
     // Off the tray the index plate comes back.
     await page.mouse.move(10, 300);
@@ -1239,24 +1238,32 @@ test.describe("lens round 6: the rim and the field", () => {
     test.skip(editionFromTestInfo(testInfo) !== "lens", "Lens only");
   });
 
-  test("the drawn glass reads the plate at its own size in the rim, so type carried under its edge runs on", async ({
+  test("the drawn glass eases from its magnification to the plate's own size across the rim, in one copy", async ({
     page,
   }) => {
     await gotoSettled(page, "/projects/infinitunes");
-    const rim = page.locator("[data-scene-poster] .loupe-rim");
-    await expect(rim).toHaveCount(1);
-    // The rim's copy is the whole plate, unmagnified; the aperture's is magnified.
-    await expect(rim.locator(".loupe-copy")).toContainText("Infinitunes");
+    const loupe = page.locator("[data-scene-poster] .loupe");
+    // One copy, magnified as the glass magnifies, so no seam can cut a line.
+    await expect(loupe).toHaveCount(1);
+    await expect(loupe.locator(".loupe-copy")).toContainText("Infinitunes");
     expect(
-      await rim
+      await loupe
         .locator(".loupe-copy")
         .evaluate((el) => getComputedStyle(el).scale)
-    ).toBe("1");
-    expect(
-      await page
-        .locator("[data-scene-poster] .loupe:not(.loupe-rim) .loupe-copy")
-        .evaluate((el) => getComputedStyle(el).scale)
     ).toBe("1.24");
+    // Its warp is a radial displacement that reaches the plate's own size
+    // at the edge: the glass's magnification less one, in the loupe's box.
+    const warp = await loupe.evaluate((el) => {
+      const id = /url\("?#([^")]+)"?\)/.exec(getComputedStyle(el).filter)?.[1];
+      const filter = id ? document.getElementById(id) : null;
+      const map = filter?.querySelector("feDisplacementMap");
+      return {
+        units: filter?.getAttribute("primitiveUnits"),
+        scale: map?.getAttribute("scale"),
+      };
+    });
+    expect(warp.units).toBe("objectBoundingBox");
+    expect(Number(warp.scale)).toBeCloseTo(0.24, 5);
   });
 
   test("a swipe up that starts on the field range scrolls and leaves it", async ({
