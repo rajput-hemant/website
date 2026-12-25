@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { linkClass } from "@/flavors/kiln/components/ui/link-class";
-import { nameSpans, type GlazeRow } from "@/flavors/kiln/lib/glaze-chart";
+import { ownSpans, type GlazeRow } from "@/flavors/kiln/lib/glaze-chart";
 import { cssVars } from "@/flavors/kiln/lib/utils";
 import { glazes } from "@/flavors/kiln/lib/vessel/glaze";
 
@@ -17,13 +17,17 @@ const canMark = () =>
   "highlights" in CSS &&
   typeof Highlight !== "undefined";
 
-/** Every range of text inside `root` that names `name`. */
-function rangesFor(root: Element, name: string): Range[] {
+/** Every range of text inside `root` that names `name`, not one of `others`. */
+function rangesFor(
+  root: Element,
+  name: string,
+  others: readonly string[]
+): Range[] {
   const ranges: Range[] = [];
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
     const text = node.textContent ?? "";
-    for (const [start, end] of nameSpans(text, name)) {
+    for (const [start, end] of ownSpans(text, name, others)) {
       const range = document.createRange();
       range.setStart(node, start);
       range.setEnd(node, end);
@@ -55,6 +59,9 @@ export function GlazeChart({
   const [at, setAt] = React.useState(-1);
   // Whether the chart is out of view (a phone, reading the sheet above it).
   const [away, setAway] = React.useState(false);
+  // Focus is in the foot bar: it stays put rather than leave under the
+  // reader's hand when a mark brings the chart back into view.
+  const [held, setHeld] = React.useState(false);
   const sectionRef = React.useRef<HTMLElement>(null);
   const id = React.useId();
   const chip = picked
@@ -114,6 +121,7 @@ export function GlazeChart({
   const pick = (name: string | null) => {
     setPicked(name);
     setAt(-1);
+    setHeld(false);
     ranges.current = [];
     if (!canMark()) return setMarks(null);
     CSS.highlights.delete(HERE);
@@ -122,7 +130,11 @@ export function GlazeChart({
       CSS.highlights.delete(HIGHLIGHT);
       return setMarks(null);
     }
-    const found = rangesFor(sheet, name);
+    const found = rangesFor(
+      sheet,
+      name,
+      rows.flatMap((row) => row.chips.map((c) => c.name))
+    );
     ranges.current = found;
     CSS.highlights.set(HIGHLIGHT, new Highlight(...found));
     setMarks(found.length);
@@ -259,8 +271,13 @@ export function GlazeChart({
         )}
       </div>
       {/* Phones and narrow screens only: the chart is under the sheet. */}
-      {chip && marks && away ? (
+      {chip && marks && (away || held) ? (
         <div
+          onFocus={() => setHeld(true)}
+          onBlur={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget))
+              setHeld(false);
+          }}
           role="group"
           aria-label="The glaze picked"
           className="glaze-bar fixed inset-x-3 bottom-3 z-40 flex items-center gap-3 rounded-[0.3rem] px-3 py-1 xl:hidden"
@@ -273,7 +290,11 @@ export function GlazeChart({
           </span>
           <button
             type="button"
-            onClick={findNext}
+            onClick={(event) => {
+              // Not every browser focuses a tapped button.
+              event.currentTarget.focus({ preventScroll: true });
+              findNext();
+            }}
             className={`min-h-11 text-sm ${linkClass}`}
           >
             {at < 0 ? "Find" : "Next"}

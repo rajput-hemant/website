@@ -63,3 +63,23 @@ export function nameSpans(text: string, name: string): [number, number][] {
   }
   return spans;
 }
+
+/** Names that hold a shorter one but are no chip of their own. */
+const COMPOUNDS = ["React Native"];
+
+/**
+ * `nameSpans` less the places where another, longer name holds the match:
+ * "React" is not named by "React Native" when that is a material of its own.
+ */
+export function ownSpans(
+  text: string,
+  name: string,
+  others: readonly string[]
+): [number, number][] {
+  const held = [...others, ...COMPOUNDS]
+    .filter((other) => other.trim().length > name.trim().length)
+    .flatMap((other) => nameSpans(text, other));
+  return nameSpans(text, name).filter(
+    ([start, end]) => !held.some(([from, to]) => from <= start && end <= to)
+  );
+}

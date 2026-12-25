@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { glazeChart, nameSpans } from "../glaze-chart";
+import { glazeChart, nameSpans, ownSpans } from "../glaze-chart";
 
 const projects = [
   { slug: "one", name: "One", stack: ["TypeScript", "Next.js"] },
@@ -55,5 +55,18 @@ describe("nameSpans", () => {
 
   it("finds nothing for an empty name", () => {
     expect(nameSpans("anything", " ")).toEqual([]);
+  });
+});
+
+describe("ownSpans", () => {
+  const others = ["React", "React Query", "Go"];
+
+  it("leaves a longer material's name to that material", () => {
+    const text = "React, React Native, React Query and React.";
+    expect(ownSpans(text, "React", others)).toEqual([
+      [0, 5],
+      [37, 42],
+    ]);
+    expect(ownSpans(text, "React Query", others)).toEqual([[21, 32]]);
   });
 });

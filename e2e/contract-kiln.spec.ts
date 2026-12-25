@@ -153,6 +153,19 @@ test.describe("kiln: the studio shelf", () => {
     await expect(page.locator("[data-tilting]")).toHaveCount(0);
   });
 
+  test("on paper the plank's numbers are 8pt", async ({ page }) => {
+    await gotoSettled(page, "/projects");
+    await page.emulateMedia({ media: "print" });
+    const sizes = await page
+      .locator(".rail-lot")
+      .evaluateAll((els) =>
+        els.map((el) => parseFloat(getComputedStyle(el).fontSize))
+      );
+    expect(sizes.length).toBeGreaterThan(0);
+    for (const px of sizes)
+      expect(px).toBeGreaterThanOrEqual((8 * 4) / 3 - 0.01);
+  });
+
   test("on paper the shelf drops its controls", async ({ page }) => {
     await gotoSettled(page, "/projects");
     await page.emulateMedia({ media: "print" });
@@ -741,6 +754,45 @@ test.describe("kiln: the spy hole and the glaze chart", () => {
         page.getByRole("radio", { name: "TypeScript" })
       ).toBeFocused();
       await expect(bar).toBeHidden();
+    }
+  });
+
+  test("a chip leaves a longer material's name to that material", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/resume");
+    await page.locator("label.glaze-chip", { hasText: /^React$/ }).click();
+    const marked = await page.evaluate(() => {
+      const after: string[] = [];
+      for (const range of CSS.highlights.get("kiln-glaze") ?? []) {
+        if (!(range instanceof Range)) continue;
+        const text = range.startContainer.textContent ?? "";
+        after.push(text.slice(range.startOffset, range.endOffset + 14));
+      }
+      return after;
+    });
+    expect(marked.length).toBeGreaterThan(0);
+    for (const at of marked) {
+      expect(at).not.toMatch(/^React (Native|Three Fiber|Query)/);
+    }
+  });
+
+  test("the foot bar stays while it holds focus", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, "the bar is for narrow screens");
+    await page.setViewportSize({ width: 820, height: 1100 });
+    await gotoSettled(page, "/resume");
+    // Two marks far apart: the second Next brings the chart back into view.
+    await page.locator("label.glaze-chip", { hasText: /^JavaScript$/ }).tap();
+    await page.getByRole("button", { name: "Find it on the sheet" }).click();
+    const bar = page.getByRole("group", { name: "The glaze picked" });
+    await expect(bar).toBeVisible();
+    const next = bar.getByRole("button", { name: /^(Find|Next)$/ });
+    for (let i = 0; i < 4; i++) {
+      await next.tap();
+      await expect(next).toBeFocused();
     }
   });
 

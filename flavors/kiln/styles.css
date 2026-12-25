@@ -2700,6 +2700,11 @@
     display: none;
   }
 
+  /* Nothing on paper under 8pt: the number painted on the plank was 7.5. */
+  .rail-lot {
+    font-size: 8pt;
+  }
+
   .rail-item {
     break-inside: avoid;
     grid-template-rows: var(--pots) 1.25rem auto auto;
