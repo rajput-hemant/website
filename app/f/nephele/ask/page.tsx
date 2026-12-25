@@ -9,7 +9,7 @@ import { Page } from "@/flavors/nephele/components/site/page";
 
 import { loadAskList } from "@/lib/ask/pages/load";
 import { askMetadata } from "@/lib/ask/pages/metadata";
-import { getSiteIdentity } from "@/lib/data";
+import { getChangelog, getSiteIdentity } from "@/lib/data";
 import { OwnerProvider } from "@/components/semantic/ask/owner-provider";
 
 export function generateMetadata(): Promise<Metadata> {
@@ -24,8 +24,11 @@ export function generateMetadata(): Promise<Metadata> {
 
 /** Correspondence: every letter in the order it arrived, each answer set beneath it. */
 export default async function AskPage() {
-  const site = await getSiteIdentity();
-  const { items, total, pageCount } = await loadAskList(1);
+  const [site, { items, total, pageCount }, log] = await Promise.all([
+    getSiteIdentity(),
+    loadAskList(1),
+    getChangelog(),
+  ]);
 
   return (
     <Page>
@@ -78,7 +81,7 @@ export default async function AskPage() {
               <ModerationStrip className="mt-6" />
             </div>
             <div className="nf-post-side">
-              <PilotBalloon letters={items} startNumber={total} />
+              <PilotBalloon letters={items} startNumber={total} log={log} />
               <aside aria-labelledby="how-heading" className="nf-post-how">
                 <h2 id="how-heading" className="label">
                   How letters are kept

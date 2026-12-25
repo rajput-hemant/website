@@ -138,7 +138,7 @@ export function SunPrint({
           {noteOf(0)}
         </output>
         <span className="text-sm text-soft print:hidden">
-          The sky at the station&rsquo;s hour: <HourNote />.
+          <HourNote lead="The sky at the station’s hour:" />
         </span>
       </figcaption>
     </figure>

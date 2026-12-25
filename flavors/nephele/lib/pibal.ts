@@ -168,3 +168,39 @@ export function draftReadings(text: string): number {
 /** The most readings the board can plot at its scale before the rim. */
 export const readingsAt = (step: number) =>
   Math.max(1, Math.min(MAX_READINGS, Math.floor((PB_R - 24) / (step * 1.15))));
+
+/** Years of the log plotted at most, while no letter has gone up. */
+export const MAX_SOUNDINGS = 6;
+
+export type Sounding = { year: string; entries: number };
+
+/**
+ * The station's own soundings, for a board no letter has reached yet:
+ * each year of the log is an ascent the station made itself, a reading for
+ * each entry that year, newest first. Read from the log's dates only, so
+ * nothing is plotted that the log does not hold; an empty log plots none.
+ */
+export function soundingsOf(log: readonly { date: string }[]): Sounding[] {
+  const counts = new Map<string, number>();
+  for (const { date } of log) {
+    const year = date.slice(0, 4);
+    if (!/^\d{4}$/.test(year)) continue;
+    counts.set(year, (counts.get(year) ?? 0) + 1);
+  }
+  return [...counts]
+    .sort(([a], [b]) => b.localeCompare(a))
+    .slice(0, MAX_SOUNDINGS)
+    .map(([year, entries]) => ({ year, entries }));
+}
+
+/** The soundings' tracks, at a scale for the longest. */
+export function soundingAscents(soundings: readonly Sounding[]): {
+  step: number;
+  ascents: Ascent[];
+} {
+  const step = stepFor(Math.max(0, ...soundings.map((s) => s.entries)));
+  return {
+    step,
+    ascents: soundings.map((s) => trackOf(`log-${s.year}`, s.entries, step)),
+  };
+}

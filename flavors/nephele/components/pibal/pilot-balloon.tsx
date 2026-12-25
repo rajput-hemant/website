@@ -1,6 +1,7 @@
 import * as React from "react";
 import { requestLabel } from "@/flavors/nephele/components/ask/labels";
 import { HourNote } from "@/flavors/nephele/components/site/hour-note";
+import { UNREAD_CLOCK } from "@/flavors/nephele/lib/hour";
 import {
   ascentsOf,
   balloonR,
@@ -11,60 +12,119 @@ import {
   PB_SIZE,
   polar,
   sightOf,
+  soundingAscents,
+  soundingsOf,
   stepFor,
+  type Ascent,
 } from "@/flavors/nephele/lib/pibal";
 import { cssVars } from "@/flavors/nephele/lib/utils";
 
 import { askFieldLimits } from "@/lib/ask/fields";
 import { askEntryHref } from "@/lib/ask/format";
-import type { Question } from "@/lib/data/types";
+import type { Question, Update } from "@/lib/data/types";
 import { formatTimestamp } from "@/lib/format";
 
 const readingsLabel = (n: number) =>
   n === 1 ? "one reading" : `${n} readings`;
 
+const entriesLabel = (n: number) => (n === 1 ? "one entry" : `${n} entries`);
+
+/** One ascent on the board, with how it is named under the board and in the list. */
+type Plot = {
+  key: string;
+  ascent: Ascent;
+  /** The figure at the track's end. */
+  mark: string;
+  name: string;
+  href: string;
+  detail: string;
+  /** The letter's thread, so its row in the feed is marked when sighted. */
+  thread?: string;
+};
+
 /**
  * The pilot balloon: the plotting board a pibal observer kept, seen from
  * above, the station at its centre. Each letter received is an ascent
  * already made, plotted as its track (a reading for the letter, one for
- * each answer). The theodolite is laid on the newest; the slider, a tap
- * or a draw round the board lays it on another, and the letter it sights
- * is named under the board and marked in the list. At the station the
- * balloon for the letter being written fills as it grows; when the
- * letter is sent it is let go and its track is plotted with the rest.
+ * each answer). Until a letter has gone up, the board carries the
+ * station's own soundings instead: each year of its log an ascent, a
+ * reading per entry, drawn fainter and named as the log's; with neither,
+ * it says plainly that nothing has gone up. The theodolite is laid on the
+ * newest; the slider, a tap or a draw round the board lays it on another,
+ * named under the board. The sun (or the moon) stands on the rim at the
+ * station's hour and the board's corner carries the clock it was read at.
+ * At the station the balloon for the letter being written fills as it
+ * grows; when the letter is sent it is let go and its track is plotted
+ * with the rest.
  */
 export function PilotBalloon({
   letters,
   startNumber,
+  log = [],
 }: {
   letters: readonly Question[];
   startNumber: number;
+  /** The station's log, newest first: its soundings while no letter is kept. */
+  log?: readonly Update[];
 }) {
-  const plotted = ascentsOf(letters);
-  const { ascents } = plotted;
+  const fromLog = letters.length === 0;
+  const soundings = fromLog ? soundingsOf(log) : [];
+  const plotted = fromLog ? soundingAscents(soundings) : ascentsOf(letters);
+  const plots: Plot[] = fromLog
+    ? soundings.flatMap((s, i): Plot[] => {
+        const ascent = plotted.ascents[i];
+        if (!ascent) return [];
+        return [
+          {
+            key: `log-${s.year}`,
+            ascent,
+            mark: s.year,
+            name: `The log, ${s.year}`,
+            href: `/now#log-${s.year}`,
+            detail: `${entriesLabel(s.entries)} in the station\u2019s log, ${
+              ascent.readings === s.entries
+                ? s.entries === 1
+                  ? "one reading"
+                  : "a reading each"
+                : `${readingsLabel(ascent.readings)} plotted`
+            }`,
+          },
+        ];
+      })
+    : letters.flatMap((letter, i): Plot[] => {
+        const ascent = plotted.ascents[i];
+        if (!ascent) return [];
+        return [
+          {
+            key: letter.id,
+            ascent,
+            mark: String(startNumber - i),
+            name: requestLabel(startNumber - i),
+            href: askEntryHref(letter.slug),
+            detail: `${readingsLabel(ascent.readings)}, received ${formatTimestamp(letter.submittedAt)}`,
+            thread: letter.id,
+          },
+        ];
+      });
   // An empty board keeps the scale for the longest ascent, so the letter
   // being written has room to climb on it.
-  const step = letters.length > 0 ? plotted.step : stepFor(MAX_READINGS);
-  const sights = ascents.map(sightOf);
+  const step = plots.length > 0 ? plotted.step : stepFor(MAX_READINGS);
+  const sights = plots.map((p) => sightOf(p.ascent));
   // A ring a reading out, as far as the board's scale reaches.
   const reach = Math.floor((PB_R - 8) / step);
   const rings = Array.from({ length: reach }, (_, i) => i + 1)
     .filter((k) => reach <= 4 || k % 2 === 0)
     .map((k) => ({ k, r: step * k }));
-  const first = letters[0];
+  const first = plots[0];
   const { min, max } = askFieldLimits.body;
-  const valueText = (i: number) => {
-    const letter = letters[i];
-    const ascent = ascents[i];
-    if (!letter || !ascent) return "";
-    return `${requestLabel(startNumber - i)}, ${readingsLabel(ascent.readings)}, received ${formatTimestamp(letter.submittedAt)}`;
-  };
+  const sun = polar(0, PB_R - 36);
 
   return (
     <section
       aria-labelledby="pb-heading"
       className="nf-pb"
       data-pibal
+      data-from-log={fromLog && plots.length > 0 ? "" : undefined}
       data-min={min}
       data-max={max}
       data-sights={sights.map((s) => s.toFixed(1)).join(",")}
@@ -84,6 +144,25 @@ export function PilotBalloon({
           data-pb-svg
         >
           <circle cx={PB_C} cy={PB_C} r={PB_R + 18} className="nf-pb-disc" />
+          {/* The light at the station's hour, on the rim where it stands. */}
+          <g className="nf-pb-sun" data-pb-sun>
+            <path
+              d={`M${PB_C} ${PB_C}L${sun.x} ${sun.y + 9}`}
+              className="nf-pb-sunline"
+            />
+            <g className="nf-pb-sun-rays">
+              {Array.from({ length: 8 }, (_, k) => {
+                const a = (k * Math.PI) / 4;
+                return (
+                  <path
+                    key={k}
+                    d={`M${(sun.x + Math.sin(a) * 9).toFixed(1)} ${(sun.y - Math.cos(a) * 9).toFixed(1)}L${(sun.x + Math.sin(a) * 13).toFixed(1)} ${(sun.y - Math.cos(a) * 13).toFixed(1)}`}
+                  />
+                );
+              })}
+            </g>
+            <circle cx={sun.x} cy={sun.y} r="6" className="nf-pb-sun-disc" />
+          </g>
           {rings.map(({ k, r }) => (
             <g key={k}>
               <circle
@@ -139,12 +218,12 @@ export function PilotBalloon({
             className="nf-pb-cross"
           />
 
-          {ascents.map((ascent, i) => {
+          {plots.map(({ key, ascent, mark }, i) => {
             const end = ascent.points[ascent.points.length - 1];
             return (
               <g
-                key={ascent.slug}
-                className="nf-pb-track"
+                key={key}
+                className={fromLog ? "nf-pb-track nf-pb-log" : "nf-pb-track"}
                 data-pb-track={i}
                 data-current={i === 0 ? "" : undefined}
               >
@@ -165,7 +244,7 @@ export function PilotBalloon({
                     textAnchor={end.x >= PB_C ? "start" : "end"}
                     className="nf-pb-no"
                   >
-                    {String(startNumber - i)}
+                    {mark}
                   </text>
                 ) : null}
               </g>
@@ -206,7 +285,7 @@ export function PilotBalloon({
             d={`M${PB_C} ${PB_C - 5}L${PB_C + 4.5} ${PB_C + 3}H${PB_C - 4.5}Z`}
             className="nf-pb-station"
           />
-          {letters.length === 0 ? (
+          {plots.length === 0 ? (
             <text
               x={PB_C}
               y={PB_C + 46}
@@ -216,38 +295,55 @@ export function PilotBalloon({
               No ascents yet
             </text>
           ) : null}
+          {/* The clock the board was read at, in its corner. */}
+          <text
+            x={PB_SIZE - 2}
+            y={PB_SIZE - 4}
+            textAnchor="end"
+            className="nf-pb-clock"
+            data-hour-clock
+          >
+            {UNREAD_CLOCK}
+          </text>
         </svg>
       </div>
 
-      {letters.length > 0 && first ? (
+      {fromLog ? (
+        <p className="text-sm text-soft" data-pb-log-note>
+          {plots.length > 0
+            ? "No letters have gone up yet, so the board carries the station\u2019s own soundings: each year of its log an ascent, a reading for every entry. The first letter sent is plotted over them."
+            : "Nothing has gone up yet: no letters, and no log entries to plot."}
+        </p>
+      ) : null}
+
+      {first ? (
         <div className="nf-pb-sighting">
           <label className="nf-pb-range">
-            <span className="label">Sight the theodolite on a letter</span>
+            <span className="label">
+              {fromLog
+                ? "Sight the theodolite on a sounding"
+                : "Sight the theodolite on a letter"}
+            </span>
             <input
               type="range"
               min={0}
-              max={letters.length - 1}
+              max={plots.length - 1}
               step={1}
               defaultValue={0}
-              aria-valuetext={valueText(0)}
+              aria-valuetext={`${first.name}, ${first.detail}`}
               data-pb-range
             />
           </label>
           <ul aria-live="polite" className="nf-pb-letters">
-            {letters.map((letter, i) => (
+            {plots.map((plot, i) => (
               <li
-                key={letter.id}
+                key={plot.key}
                 data-pb-letter={i}
-                data-thread={letter.id}
+                data-thread={plot.thread}
                 hidden={i !== 0}
               >
-                <a href={askEntryHref(letter.slug)}>
-                  {requestLabel(startNumber - i)}
-                </a>
-                <span className="text-sm text-soft">
-                  {readingsLabel(ascents[i]?.readings ?? 1)}, received{" "}
-                  {formatTimestamp(letter.submittedAt)}
-                </span>
+                <a href={plot.href}>{plot.name}</a>
+                <span className="text-sm text-soft">{plot.detail}</span>
               </li>
             ))}
           </ul>
@@ -269,7 +365,7 @@ export function PilotBalloon({
         </p>
         <p className="text-sm" data-pb-status hidden />
         <p className="text-sm text-soft">
-          The board at the station&rsquo;s hour: <HourNote />.
+          <HourNote lead="The board at the station’s hour:" />
         </p>
       </div>
     </section>

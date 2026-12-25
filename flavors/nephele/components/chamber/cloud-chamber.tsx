@@ -21,6 +21,7 @@ import {
   type TrackKind,
 } from "@/flavors/nephele/lib/chamber";
 import { spell } from "@/flavors/nephele/lib/collection";
+import { UNREAD_CLOCK } from "@/flavors/nephele/lib/hour";
 import { cssVars } from "@/flavors/nephele/lib/utils";
 
 const Drops = ({ drops }: { drops: readonly Drop[] }) =>
@@ -123,12 +124,14 @@ export function CloudChamber({
             );
           })}
           <g clipPath="url(#nf-ch-floor-clip)">
+            {/* The lamp, swung round the jar to the side the station's sun is on. */}
             <rect
               x="0"
               y="0"
               width={CH_SIZE}
               height={CH_SIZE}
               fill="url(#nf-ch-lamp)"
+              className="nf-ch-lamp"
             />
             <g className="nf-ch-fog">
               <Drops drops={fog} />
@@ -217,7 +220,7 @@ export function CloudChamber({
               );
             })}
           </g>
-          {/* The source on its needle, through the wall on the lamp's side. */}
+          {/* The source on its needle, through the wall. */}
           <path
             d={`M${SOURCE.x - 34} ${SOURCE.y}H${SOURCE.x - 2}`}
             className="nf-ch-needle"
@@ -228,6 +231,16 @@ export function CloudChamber({
             r="4.5"
             className="nf-ch-source"
           />
+          {/* The clock the jar was read at, in its corner. */}
+          <text
+            x={CH_SIZE - 2}
+            y={CH_SIZE - 6}
+            textAnchor="end"
+            className="nf-ch-clock"
+            data-hour-clock
+          >
+            {UNREAD_CLOCK}
+          </text>
           <path
             d={`M${CH_C - 150} ${CH_C - CH_R + 30}A${CH_R - 8} ${CH_R - 8} 0 0 1 ${CH_C + 60} ${CH_C - CH_R + 9}`}
             className="nf-ch-glint"
@@ -295,7 +308,7 @@ export function CloudChamber({
           After C. T. R. Wilson, who began making clouds in a jar in 1895.
         </span>
         <span className="text-sm text-soft">
-          The lamp at the station&rsquo;s hour: <HourNote />.
+          <HourNote lead="The lamp at the station’s hour:" />
         </span>
         <span className="nf-ch-key">
           {[...kinds].map(([kind, n]) => (

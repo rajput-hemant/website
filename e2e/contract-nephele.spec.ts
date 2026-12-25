@@ -644,6 +644,32 @@ test.describe("Nephele", () => {
     ).toHaveText("Read at 02:31 local time, by the day lamp");
   });
 
+  test("the instruments carry the hour on their faces", async ({ page }) => {
+    await page.clock.setFixedTime(new Date("2026-06-01T16:40:00"));
+    await page.emulateMedia({ colorScheme: "light" });
+    await gotoSettled(page, "/lab");
+    await expect(visible(page.locator(".nf-ch-clock"))).toHaveText("16:40");
+    // The lamp is swung to the evening sun, in the west-south-west.
+    await expect
+      .poll(() =>
+        page
+          .locator(".nf-ch-lamp")
+          .first()
+          .evaluate((el) => getComputedStyle(el).transform)
+      )
+      .not.toBe("none");
+    await gotoSettled(page, "/ask");
+    await expect(page.locator(".nf-pb-clock")).toHaveText("16:40");
+    await expect(page.locator("[data-pb-sun]")).toHaveCSS("opacity", "1");
+    // With no letter kept, the board carries the station's own soundings.
+    const pibal = page.locator("[data-pibal]");
+    const fromLog = await pibal.getAttribute("data-from-log");
+    if (fromLog !== null) {
+      expect(await page.locator(".nf-pb-log").count()).toBeGreaterThan(0);
+      await expect(page.locator("[data-pb-range]")).toBeVisible();
+    }
+  });
+
   test("the pilot balloon fills with the letter and goes up when it is sent", async ({
     page,
   }) => {
@@ -791,5 +817,23 @@ test.describe("Nephele", () => {
     await expect
       .poll(async () => Number(await range.inputValue()))
       .toBeLessThan(110);
+  });
+});
+
+test.describe("Nephele before the clock is read", () => {
+  test.use({ javaScriptEnabled: false });
+  test.beforeEach(({ page: _page }, testInfo) => {
+    test.skip(editionFromTestInfo(testInfo) !== "nephele", "Nephele only");
+  });
+
+  test("the notes name no hour the visitor has not got", async ({ page }) => {
+    await page.goto("/lab");
+    await expect(
+      page.locator("[data-hour-note] [data-hour-screen]").first()
+    ).toHaveText("Read at --:-- local time, the clock not yet taken");
+    await expect(page.locator(".nf-ch-clock").first()).toHaveText("--:--");
+    await page.goto("/projects");
+    await expect(page.locator("main")).not.toContainText("10:30");
+    await expect(page.locator("main")).toContainText("the light not yet read");
   });
 });

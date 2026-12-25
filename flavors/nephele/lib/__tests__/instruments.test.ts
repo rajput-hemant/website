@@ -354,4 +354,39 @@ describe("the chamber's works and the letter's readings", () => {
     for (const clock of ["07:00", "17:00"])
       expect(hourOf(clock, false).line).toMatch(/the sun \d+° up$/);
   });
+
+  test("the light's bearing runs east to south to west through the day", async () => {
+    const { hourOf } = await import("@/flavors/nephele/lib/hour");
+    expect(hourOf("07:00", false).bearing).toBe(105);
+    expect(hourOf("12:00", false).bearing).toBe(180);
+    expect(hourOf("17:00", false).bearing).toBe(255);
+    expect(hourOf("02:31", false).bearing).toBe(105);
+    expect(hourOf("12:00", false).day).toBe(0.5);
+    // The moon keeps the sun's path half a day apart.
+    expect(hourOf("00:00", true).bearing).toBe(180);
+  });
+
+  test("the station's soundings: a year of the log an ascent, an entry a reading", async () => {
+    const { soundingsOf, soundingAscents, MAX_SOUNDINGS } =
+      await import("@/flavors/nephele/lib/pibal");
+    expect(soundingsOf([])).toEqual([]);
+    const log = [
+      { date: "2026-09-25" },
+      { date: "2026-05-01" },
+      { date: "2024-06-01" },
+      { date: "bad" },
+    ];
+    expect(soundingsOf(log)).toEqual([
+      { year: "2026", entries: 2 },
+      { year: "2024", entries: 1 },
+    ]);
+    const many = Array.from({ length: 10 }, (_, i) => ({
+      date: `${2010 + i}-01-01`,
+    }));
+    const kept = soundingsOf(many);
+    expect(kept).toHaveLength(MAX_SOUNDINGS);
+    expect(kept[0]?.year).toBe("2019");
+    const { ascents } = soundingAscents(soundingsOf(log));
+    expect(ascents.map((a) => a.readings)).toEqual([2, 1]);
+  });
 });

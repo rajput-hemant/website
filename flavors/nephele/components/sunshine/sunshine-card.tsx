@@ -304,6 +304,62 @@ function CardFigure({
   );
 }
 
+/** Today's card's own units: the hours ruled on it, and where. */
+const TODAY_FROM = 7;
+const TODAY_TO = 17;
+const TODAY_X0 = 14;
+const TODAY_X1 = 226;
+
+/**
+ * Today's card: the recorder's ordinary day card, ruled in the hours of
+ * light (07 to 17, as the plates hold the sun), burned from the first
+ * hour to the station's hour as the visitor's clock reads it. It marks
+ * the clock, not the weather: no sunshine is recorded, only how much of
+ * the day has gone by. Unread (before the clock is known), it is blank.
+ */
+function TodayCard() {
+  const hours = Array.from(
+    { length: TODAY_TO - TODAY_FROM + 1 },
+    (_, k) => TODAY_FROM + k
+  );
+  const at = (h: number) =>
+    TODAY_X0 +
+    ((h - TODAY_FROM) / (TODAY_TO - TODAY_FROM)) * (TODAY_X1 - TODAY_X0);
+  return (
+    <div className="nf-sun-today">
+      <span className="label">Today&rsquo;s card, 07 to 17</span>
+      <svg
+        aria-hidden
+        focusable="false"
+        viewBox="0 0 240 44"
+        className="nf-sun-today-svg"
+      >
+        <rect x="4" y="6" width="232" height="22" className="nf-sun-paper" />
+        {hours.map((h) => (
+          <g key={h}>
+            <path
+              d={`M${at(h).toFixed(1)} 6V${h % 5 === 2 ? 28 : 12}`}
+              className="nf-sun-quarter"
+            />
+            {h % 5 === 2 ? (
+              <text
+                x={at(h).toFixed(1)}
+                y="41"
+                textAnchor="middle"
+                className="nf-sun-today-num"
+              >
+                {String(h).padStart(2, "0")}
+              </text>
+            ) : null}
+          </g>
+        ))}
+        <path d={`M${TODAY_X0} 17H${TODAY_X1}`} className="nf-sun-today-burn" />
+        <circle cx={TODAY_X0} cy="17" r="4" className="nf-sun-today-ember" />
+      </svg>
+    </div>
+  );
+}
+
 /**
  * The sunshine card: a Campbell-Stokes recorder's glass over a card ruled
  * in years, every role, course and featured plate on the resume burned
@@ -387,8 +443,9 @@ export function SunshineCard(
               <span>{monthName(card.now)}</span>
             </span>
           </label>
+          <TodayCard />
           <p className="text-sm text-soft">
-            The glass in the sun today: <HourNote />.
+            <HourNote lead="The glass in the sun today:" />
           </p>
         </div>
         <div className="nf-sun-panel">

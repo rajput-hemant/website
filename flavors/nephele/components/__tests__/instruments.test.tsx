@@ -5,12 +5,13 @@ import { bindChamber } from "@/flavors/nephele/components/chamber/bind-chamber";
 import { CloudChamber } from "@/flavors/nephele/components/chamber/cloud-chamber";
 import { bindPibal } from "@/flavors/nephele/components/pibal/bind-pibal";
 import { PilotBalloon } from "@/flavors/nephele/components/pibal/pilot-balloon";
+import { HourNote } from "@/flavors/nephele/components/site/hour-note";
 import { bindSunshine } from "@/flavors/nephele/components/sunshine/bind-sunshine";
 import { SunshineCard } from "@/flavors/nephele/components/sunshine/sunshine-card";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeAll, describe, expect, test, vi } from "vitest";
 
-import { education, experience, projects } from "@/content/fallback";
+import { changelog, education, experience, projects } from "@/content/fallback";
 import { labExperiments } from "@/content/lab";
 import type { Question } from "@/lib/data/types";
 import { emit } from "@/lib/scene/store";
@@ -345,6 +346,68 @@ describe("the pilot balloon", () => {
     );
     emit({ type: "ask:sent" });
     expect(root.querySelectorAll("[data-pb-mine] g")).toHaveLength(1);
+  });
+});
+
+describe("the pilot balloon before any letter", () => {
+  const board = (log: typeof changelog) =>
+    renderToStaticMarkup(
+      <>
+        <section id="start">
+          <form>
+            <textarea name="body" />
+          </form>
+        </section>
+        <PilotBalloon letters={[]} startNumber={0} log={log} />
+      </>
+    );
+
+  test("it carries the station's own soundings from the log, sightable", () => {
+    const root = mount(board(changelog), "[data-pibal]");
+    const years = new Set(changelog.map((u) => u.date.slice(0, 4)));
+    const tracks = root.querySelectorAll(".nf-pb-log");
+    expect(tracks.length).toBe(Math.min(6, years.size));
+    expect(root.hasAttribute("data-from-log")).toBe(true);
+    expect(find(root, "[data-pb-log-note]").textContent).toMatch(
+      /station’s own soundings/
+    );
+    expect(root.querySelector(".nf-pb-empty")).toBeNull();
+    const off = bindPibal(root);
+    const range = find(root, "[data-pb-range]");
+    if (!(range instanceof HTMLInputElement)) throw new Error("no range");
+    input(range, 1);
+    expect(
+      root.querySelector('[data-pb-track="1"]')?.hasAttribute("data-current")
+    ).toBe(true);
+    expect(range.getAttribute("aria-valuetext")).toMatch(
+      /^The log, \d{4}, (one entry|\d+ entries) in the station’s log, /
+    );
+    expect(find(root, '[data-pb-letter="1"] a').getAttribute("href")).toMatch(
+      /^\/now#log-\d{4}$/
+    );
+    off();
+  });
+
+  test("with no log either it says nothing has gone up, and plots nothing", () => {
+    const root = mount(board([]), "[data-pibal]");
+    expect(root.querySelectorAll("[data-pb-track]")).toHaveLength(0);
+    expect(root.querySelector("[data-pb-range]")).toBeNull();
+    expect(find(root, "[data-pb-log-note]").textContent).toMatch(
+      /^Nothing has gone up yet/
+    );
+    expect(one(root, ".nf-pb-empty").textContent).toBe("No ascents yet");
+  });
+});
+
+describe("the hour note before the clock is read", () => {
+  test("it names no hour, and holds every shape it can take", () => {
+    const html = renderToStaticMarkup(<HourNote lead="The lamp:" />);
+    expect(html).not.toMatch(/10:30/);
+    const root = mount(html, "[data-hour-note]");
+    expect(find(root, "[data-hour-screen]").textContent).toBe(
+      "Read at --:-- local time, the clock not yet taken"
+    );
+    expect(root.querySelectorAll(".nf-hour-reserve").length).toBeGreaterThan(2);
   });
 });
 
