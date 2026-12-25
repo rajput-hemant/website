@@ -713,6 +713,12 @@ test.describe("equipoise: the small objects (ask, lab, now)", () => {
         (still?.x ?? 0) + (still?.width ?? 0)
       );
       expect(Math.abs((shelf?.y ?? 0) - (still?.y ?? 0))).toBeLessThan(2);
+      // What the shelf is stands under the toy, in its column.
+      const note = await pairs.first().locator(".eq-shelf-note").boundingBox();
+      expect(Math.abs((note?.x ?? 0) - (shelf?.x ?? 0))).toBeLessThan(2);
+      expect(note?.y ?? 0).toBeGreaterThan(
+        (shelf?.y ?? 0) + (shelf?.height ?? 0)
+      );
     }
   });
 
