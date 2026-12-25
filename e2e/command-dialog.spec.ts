@@ -42,6 +42,18 @@ test.describe("⌘K dialog", () => {
   test("`g` then the Projects key closes the menu and opens Projects", async ({
     page,
   }) => {
+    // `g` and the page key count as one jump only within `GO_SEQUENCE_MS`
+    // (lib/command/shortcuts.ts; its unit tests cover the window), which the
+    // dialog times with `Date.now()`. Playwright sends the second key only
+    // once the page has handled the first, and with the scene drawing long
+    // frames on a loaded machine that wait alone can pass a second, so the
+    // field reads "g1". Stop the page's wall clock here so the test's own
+    // pace cannot end the sequence; timers, frames and event stamps keep
+    // real time.
+    await page.evaluate(() => {
+      const now = Date.now();
+      Date.now = () => now;
+    });
     // Each edition picks its own key; the menu shows it on the Projects row.
     const projects = page
       .getByRole("option")
