@@ -2163,7 +2163,9 @@
 @media print {
   .eq-object,
   .eq-bench,
-  .eq-desk-balance {
+  .eq-desk-balance,
+  .eq-index-card,
+  .eq-postcard {
     break-inside: avoid;
   }
 
@@ -2336,6 +2338,17 @@
     --eq-steel-lit: light-dark(var(--color-wall), #d4cebf);
   }
 
+  /* At night the black plates keep a face, or they read as wire hoops. */
+  [data-theme="dark"] .eq-stabile {
+    --eq-fin-floor: 16%;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme]) .eq-stabile {
+      --eq-fin-floor: 16%;
+    }
+  }
+
   .eq-fin {
     position: absolute;
     left: 50%;
@@ -2386,7 +2399,7 @@
     fill: color-mix(
       in oklab,
       var(--color-paint-black),
-      var(--eq-steel-lit) calc(3% + var(--lit) * 17%)
+      var(--eq-steel-lit) calc(var(--eq-fin-floor, 3%) + var(--lit) * 17%)
     );
     stroke: var(--color-paint-black-edge);
     stroke-width: 1;
