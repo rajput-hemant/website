@@ -210,3 +210,61 @@ describe("the register wheel", () => {
     off();
   });
 });
+
+describe("a native range under a finger", () => {
+  const setup = () => {
+    const host = mount(
+      `<label><span>Name</span><input type="range" min="0" max="10" step="1" value="5" /></label>`
+    );
+    const range = host.querySelector("input");
+    if (!range) throw new Error("no range");
+    range.getBoundingClientRect = () => new DOMRect(0, 0, 216, 40);
+    const seen: string[] = [];
+    range.addEventListener("input", () => seen.push(range.value));
+    return { host, range, seen };
+  };
+  const touch = (type: string, x: number, y: number, buttons = 1) =>
+    new PointerEvent(type, {
+      bubbles: true,
+      cancelable: true,
+      clientX: x,
+      clientY: y,
+      pointerId: 9,
+      pointerType: "touch",
+      button: 0,
+      buttons,
+    });
+
+  test("an upright swipe scrolls and leaves it; a tap or a sideways draw sets it", async () => {
+    const { scrubRange } =
+      await import("@/flavors/nephele/components/site/press");
+    const { host, range, seen } = setup();
+    const off = scrubRange(host, range);
+    expect(range.style.pointerEvents).toBe("none");
+    expect(host.style.touchAction).toBe("pan-y");
+    // Upright from near the far end: nothing changes.
+    host.dispatchEvent(touch("pointerdown", 200, 20));
+    host.dispatchEvent(touch("pointermove", 202, 50));
+    host.dispatchEvent(touch("pointermove", 203, 90));
+    window.dispatchEvent(touch("pointerup", 203, 90, 0));
+    expect(range.value).toBe("5");
+    expect(seen).toEqual([]);
+    // A tap sets it where it lands.
+    host.dispatchEvent(touch("pointerdown", 8, 20));
+    window.dispatchEvent(touch("pointerup", 8, 20, 0));
+    expect(range.value).toBe("0");
+    // A sideways draw follows the finger.
+    host.dispatchEvent(touch("pointerdown", 20, 20));
+    host.dispatchEvent(touch("pointermove", 108, 22));
+    expect(range.value).toBe("5");
+    host.dispatchEvent(touch("pointermove", 208, 22));
+    window.dispatchEvent(touch("pointerup", 208, 22, 0));
+    expect(range.value).toBe("10");
+    // A press on the label's words is not on the track.
+    host.dispatchEvent(touch("pointerdown", 100, 120));
+    window.dispatchEvent(touch("pointerup", 100, 120, 0));
+    expect(range.value).toBe("10");
+    off();
+    expect(range.style.pointerEvents).toBe("");
+  });
+});

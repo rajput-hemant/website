@@ -1,3 +1,4 @@
+import { scrubRange } from "@/flavors/nephele/components/site/press";
 import {
   exposed,
   FULL_MINUTES,
@@ -102,6 +103,8 @@ export function bindCyanotype(figure: HTMLElement): () => void {
   button.addEventListener("lostpointercapture", cancel);
   button.addEventListener("click", click);
   button.addEventListener("contextmenu", menu);
+  const host = range.closest("label") ?? range.parentElement;
+  const unscrub = host ? scrubRange(host, range) : () => {};
   range.addEventListener("input", input);
   return () => {
     stop();
@@ -112,5 +115,6 @@ export function bindCyanotype(figure: HTMLElement): () => void {
     button.removeEventListener("click", click);
     button.removeEventListener("contextmenu", menu);
     range.removeEventListener("input", input);
+    unscrub();
   };
 }

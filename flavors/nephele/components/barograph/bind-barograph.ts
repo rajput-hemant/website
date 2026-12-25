@@ -1,6 +1,7 @@
 import {
   guardSurface,
   releaseLost,
+  scrubRange,
   watchPress,
 } from "@/flavors/nephele/components/site/press";
 import {
@@ -119,12 +120,15 @@ export function bindBarograph(baro: HTMLElement): () => void {
 
   drum.style.touchAction = "pan-y";
   const unguard = guardSurface(drum);
+  const host = range.closest("label") ?? range.parentElement;
+  const unscrub = host ? scrubRange(host, range) : () => {};
   range.addEventListener("input", input);
   drum.addEventListener("pointerdown", down);
   drum.addEventListener("pointermove", move);
   baro.setAttribute("data-bound", "");
   return () => {
     range.removeEventListener("input", input);
+    unscrub();
     drum.removeEventListener("pointerdown", down);
     drum.removeEventListener("pointermove", move);
     end();
