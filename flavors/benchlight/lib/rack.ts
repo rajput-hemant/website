@@ -6,7 +6,7 @@
  */
 import type { Project, SkillGroup } from "@/lib/data/types";
 
-import { fillFor, lightName, signNo } from "./neon/sign";
+import { fillFor, lightName, signNo, type Fill } from "./neon/sign";
 
 /** "Next.js", "next js" and "NextJS" are one stock; "CSS" is not "Tailwind CSS". */
 export const stockKey = (name: string) =>
@@ -19,6 +19,10 @@ export type RackSign = {
   /** The lit tube's colour and its plain name. */
   colour: string;
   light: string;
+  /** Its gas and glass, its hot core and its glass unlit. */
+  gas: Fill["key"];
+  core: string;
+  cold: string;
 };
 
 export type Stick = {
@@ -31,8 +35,31 @@ export type Stick = {
 
 export type RackRow = { id: string; title: string; sticks: Stick[] };
 
+/**
+ * Skills on the ticket that no sign's stack lists, by group: stock the shop
+ * holds but has not bent into any of these signs. Named in the uncut-stock
+ * bin, never shown as a stick of no length.
+ */
+export type Offcuts = { id: string; title: string; names: string[] };
+
+/**
+ * One gas the shop's signs are lit with, as a circuit on the rack: thrown,
+ * it lights every stick that went into a sign of that gas, in that light.
+ */
+export type Circuit = {
+  gas: Fill["key"];
+  light: string;
+  colour: string;
+  /** Signs lit with this gas, and sticks of stock in them. */
+  signs: number;
+  sticks: number;
+};
+
 export type Rack = {
+  /** Stock bent into at least one sign. */
   rows: RackRow[];
+  uncut: Offcuts[];
+  circuits: Circuit[];
   /** The most signs any one stick went into, for the sticks' lengths. */
   most: number;
   /** The stick pulled on arrival: the most used, earliest on a tie. */
@@ -49,9 +76,11 @@ export function rackOf(
   let most = 0;
   let first = "";
   let best = -1;
+  const uncut: Offcuts[] = [];
   const rows = skills
     .map((group) => {
       const sticks: Stick[] = [];
+      const offcuts: string[] = [];
       for (const name of group.items) {
         const key = stockKey(name);
         const id = `${group.id}-${key}`;
@@ -67,9 +96,16 @@ export function rackOf(
               name: p.name,
               colour: fill.lit,
               light: lightName(fill),
+              gas: fill.key,
+              core: fill.core,
+              cold: fill.cold,
             },
           ];
         });
+        if (signs.length === 0) {
+          offcuts.push(name);
+          continue;
+        }
         most = Math.max(most, signs.length);
         if (signs.length > best) {
           best = signs.length;
@@ -77,17 +113,60 @@ export function rackOf(
         }
         sticks.push({ id, name, group: group.title, signs });
       }
+      if (offcuts.length > 0) {
+        uncut.push({ id: group.id, title: group.title, names: offcuts });
+      }
       return { id: group.id, title: group.title, sticks };
     })
     .filter((row) => row.sticks.length > 0);
-  return { rows, most, first };
+  return { rows, uncut, circuits: circuitsOf(projects, rows), most, first };
 }
 
-/** A stick's length on the rack, 0.18 to 1: an unbent stick is a short offcut, never nothing. */
+/** The gases the signs are lit with, in the fills' order, each with its reach. */
+function circuitsOf(
+  projects: readonly Project[],
+  rows: readonly RackRow[]
+): Circuit[] {
+  const order: Fill["key"][] = [
+    "neon-clear",
+    "mercury-clear",
+    "mercury-warm",
+    "mercury-canary",
+  ];
+  const sticks = rows.flatMap((row) => row.sticks);
+  return order.flatMap((gas): Circuit[] => {
+    const lit = projects.filter((p) => fillFor(p.status).key === gas);
+    const first = lit[0];
+    if (!first) return [];
+    const fill = fillFor(first.status);
+    return [
+      {
+        gas,
+        light: lightName(fill),
+        colour: fill.lit,
+        signs: lit.length,
+        sticks: sticks.filter((s) => s.signs.some((sign) => sign.gas === gas))
+          .length,
+      },
+    ];
+  });
+}
+
+/** What a thrown circuit says: "Blue circuit: 6 sticks, in 3 signs". */
+export function circuitLine(circuit: Circuit): string {
+  const sticks = `${circuit.sticks} ${circuit.sticks === 1 ? "stick" : "sticks"}`;
+  const signs = `${circuit.signs} ${circuit.signs === 1 ? "sign" : "signs"}`;
+  const light = circuit.light[0]?.toUpperCase() + circuit.light.slice(1);
+  return circuit.sticks > 0
+    ? `${light} circuit: ${sticks} lit, in ${signs}`
+    : `${light} circuit: ${signs}, none of their stock on this ticket`;
+}
+
+/** A stick's length on the rack, 0.18 to 1: a short stick still reads as glass. */
 export const stickLength = (signs: number, most: number) =>
   most > 0 ? 0.18 + 0.82 * Math.min(1, signs / most) : 0.18;
 
-/** "Bent into 4 of 9 signs", or the plain truth for stock still on the rack. */
+/** "Bent into 4 of 9 signs". */
 export function stockLine(stick: Stick, total: number): string {
   const n = stick.signs.length;
   if (n === 0) return "On the rack: no sign lists it yet";

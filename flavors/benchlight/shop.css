@@ -1897,7 +1897,7 @@
 
   .bn-tape-row {
     position: relative;
-    height: 1.5rem;
+    height: 1.75rem;
   }
 
   .bn-tape-bar {
@@ -2821,13 +2821,61 @@
     outline-offset: 3px;
   }
 
-  [data-motion="off"] .bn-needle {
+  /* Under 64rem the panel comes up beside the pad, above the card. */
+  @media (max-width: 63.999rem) {
+    .bn-panel {
+      order: -1;
+    }
+  }
+
+  /* The pad's count, and under 64rem the panel's load meter docked by it. */
+  .bn-pad-count {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .bn-pad-gauge {
+    width: 2.75rem;
+    height: auto;
+    overflow: visible;
+  }
+
+  .bn-pad-gauge path {
+    fill: none;
+    stroke: currentcolor;
+    stroke-width: 1.4;
+    opacity: 0.55;
+  }
+
+  .bn-pad-gauge line {
+    stroke: #b4230b;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    transform-box: view-box;
+    transform-origin: 20px 21px;
+    transition: rotate 500ms cubic-bezier(0.3, 1.45, 0.5, 1);
+  }
+
+  @media (min-width: 64rem) {
+    .bn-pad-gauge {
+      display: none;
+    }
+  }
+
+  @media (max-width: 63.999rem) {
+    .bn-pad-max {
+      display: none;
+    }
+  }
+
+  [data-motion="off"] :is(.bn-needle, .bn-pad-gauge line) {
     transition: none;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html:not([data-motion]) .bn-needle {
+  html:not([data-motion]) :is(.bn-needle, .bn-pad-gauge line) {
     transition: none !important;
   }
 }
@@ -2934,10 +2982,6 @@
   }
 
   @media (hover: hover) and (pointer: fine) {
-    .bn-stick:not([data-on]):hover .bn-stick-glass {
-      translate: 0.25rem 0;
-    }
-
     .bn-stick:hover .bn-stick-name {
       color: var(--color-ink);
     }
@@ -2965,67 +3009,216 @@
     color: var(--color-faint);
   }
 
-  /* The bay the stick lies in, and the stick: clear glass, round in section. */
+  /* The bay the stick lies in, and the stick: the wall's own glass. */
   .bn-stick-bay {
     position: relative;
-    height: 0.9rem;
+    height: 1.75rem;
   }
 
-  .bn-stick-glass {
+  .bn-tube {
     position: absolute;
     inset-block: 0;
-    left: 0;
-    display: flex;
-    width: calc(var(--bn-len) * 100% - 0.75rem);
-    overflow: hidden;
-    border-radius: 999px;
-    background: linear-gradient(
-      180deg,
-      rgb(255 255 255 / 0.75),
-      var(--color-glass-wall) 55%,
-      rgb(255 255 255 / 0.35)
-    );
-    box-shadow:
-      inset 0 0 0 1px rgb(0 0 0 / 0.22),
-      0 2px 2px -1px rgb(0 0 0 / 0.3);
+    left: 0.5rem;
+    width: calc(var(--bn-len) * (100% - 1.5rem));
+    height: 100%;
+    overflow: visible;
     transition: translate 320ms var(--ease-out);
   }
 
-  .bn-stick-gas {
-    flex: 1 1 0;
+  .bn-tube-wall {
+    stroke: var(--color-glass-wall);
+    stroke-width: 13px;
+  }
+
+  .bn-tube-boot {
+    fill: #5d6167;
+    stroke: rgb(0 0 0 / 0.35);
+    stroke-width: 1px;
+  }
+
+  /* Each sign's length of column: dark until its stick is pulled, or its
+     gas's circuit is thrown. */
+  .bn-tube-seg {
+    visibility: hidden;
     opacity: 0;
-    background: linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--bn-gas) 55%, white),
-      var(--bn-gas) 45%,
-      color-mix(in srgb, var(--bn-gas) 70%, black)
-    );
   }
 
-  .bn-stick-gas + .bn-stick-gas {
-    border-left: 1px solid rgb(0 0 0 / 0.35);
-  }
-
-  .bn-stick-bare {
-    --bn-gas: #9b968d;
-  }
-
-  /* Pulled: out of the bay by a hand's width, and struck. */
-  .bn-stick[data-on] .bn-stick-glass {
-    translate: 0.75rem 0;
-    box-shadow:
-      inset 0 0 0 1px rgb(0 0 0 / 0.22),
-      0 0 0.9rem -0.1rem color-mix(in srgb, var(--bn-halo) 70%, transparent);
-  }
-
-  .bn-stick[data-on] .bn-stick-gas {
+  .bn-stick[data-on] .bn-tube-seg,
+  .bn-stock[data-circuit="neon-clear"] .bn-tube-seg[data-gas="neon-clear"],
+  .bn-stock[data-circuit="mercury-clear"]
+    .bn-tube-seg[data-gas="mercury-clear"],
+  .bn-stock[data-circuit="mercury-warm"] .bn-tube-seg[data-gas="mercury-warm"],
+  .bn-stock[data-circuit="mercury-canary"]
+    .bn-tube-seg[data-gas="mercury-canary"] {
+    visibility: visible;
     opacity: 1;
+  }
+
+  /* Struck as the wall's signs strike: neon stutters, mercury warms up. */
+  :root[data-motion="on"]
+    .bn-stick[data-on]
+    .bn-tube-seg[data-gas="neon-clear"],
+  :root[data-motion="on"]
+    .bn-stock[data-circuit="neon-clear"]
+    .bn-tube-seg[data-gas="neon-clear"] {
     animation: bn-strike 700ms linear both;
   }
 
-  .bn-stick[data-on] .bn-stick-bare {
-    opacity: 0.5;
-    animation: none;
+  :root[data-motion="on"] .bn-stick[data-on] .bn-tube-seg[data-gas^="mercury"],
+  :root[data-motion="on"]
+    .bn-stock[data-circuit="mercury-clear"]
+    .bn-tube-seg[data-gas="mercury-clear"],
+  :root[data-motion="on"]
+    .bn-stock[data-circuit="mercury-warm"]
+    .bn-tube-seg[data-gas="mercury-warm"],
+  :root[data-motion="on"]
+    .bn-stock[data-circuit="mercury-canary"]
+    .bn-tube-seg[data-gas="mercury-canary"] {
+    animation: bn-warm 1600ms var(--ease-out) both;
+  }
+
+  /* By day a lit tube's bloom is a stain on the board more than a glow. */
+  :root:not([data-theme="dark"]) .bn-tube-bloom {
+    stroke-opacity: 0.45;
+  }
+
+  /* Pulled: out of the bay by a hand's width. */
+  .bn-stick[data-on] .bn-tube {
+    translate: 0.75rem 0;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .bn-stick:not([data-on]):hover .bn-tube {
+      translate: 0.25rem 0;
+    }
+  }
+
+  /* The circuits: one switch per gas the signs are lit with. */
+  .bn-circuits {
+    margin-bottom: 1rem;
+  }
+
+  .bn-circuit-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .bn-circuit {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    min-height: 2.75rem;
+    padding: 0 0.9rem;
+    border-radius: 999px;
+    background: var(--color-sunk);
+    box-shadow: inset 0 0 0 1px var(--color-line-strong);
+    font-size: 0.875rem;
+    cursor: pointer;
+  }
+
+  .bn-circuit:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  .bn-circuit-name::first-letter {
+    text-transform: uppercase;
+  }
+
+  .bn-circuit-count {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--color-faint);
+  }
+
+  .bn-circuit-lamp {
+    width: 0.7rem;
+    height: 0.7rem;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--bn-gas) 30%, #55595f);
+    box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.35);
+    transition:
+      background var(--duration-ui) var(--ease-out),
+      box-shadow var(--duration-ui) var(--ease-out);
+  }
+
+  .bn-circuit[aria-pressed="true"] {
+    box-shadow:
+      inset 0 0 0 1.5px color-mix(in srgb, var(--bn-gas) 70%, black),
+      0 0 0.8rem -0.2rem var(--bn-gas);
+  }
+
+  .bn-circuit[aria-pressed="true"] .bn-circuit-lamp {
+    background: var(--bn-gas);
+    box-shadow:
+      inset 0 0 0 1px rgb(0 0 0 / 0.25),
+      0 0 0.5rem 0.05rem var(--bn-gas);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .bn-circuit:hover {
+      box-shadow: inset 0 0 0 1px var(--color-ink);
+    }
+  }
+
+  .bn-circuit-line {
+    min-height: 1lh;
+    margin-top: 0.5rem;
+    font-size: 0.875rem;
+    color: var(--color-soft);
+  }
+
+  /* The uncut-stock bin: the ticket's other skills, by name. */
+  .bn-uncut {
+    margin-top: 1rem;
+    padding: 0.9rem clamp(0.75rem, 0.5rem + 1vw, 1.5rem) 1rem;
+    border: 1px dashed var(--color-line-strong);
+    border-radius: 0.5rem;
+  }
+
+  .bn-uncut-line {
+    max-width: 62ch;
+    font-size: 0.875rem;
+    color: var(--color-soft);
+  }
+
+  .bn-uncut-list {
+    display: grid;
+    gap: 0.35rem;
+    margin-top: 0.75rem;
+    font-size: 0.875rem;
+  }
+
+  .bn-uncut-list > div {
+    display: grid;
+    gap: 0 1rem;
+  }
+
+  @media (min-width: 40rem) {
+    .bn-uncut-list > div {
+      grid-template-columns: 7rem minmax(0, 1fr);
+    }
+  }
+
+  .bn-uncut-list dt {
+    font-family: var(--font-mono);
+    font-size: 0.71875rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--color-faint);
+    padding-top: 0.15rem;
+  }
+
+  .bn-uncut-list dd {
+    color: var(--color-soft);
+  }
+
+  .bn-rack-defs {
+    position: absolute;
+    width: 0;
+    height: 0;
+    overflow: hidden;
   }
 
   /* The stock tag, tied on the pulled stick. */
@@ -3138,13 +3331,13 @@
     color: #585b61;
   }
 
-  [data-motion="off"] .bn-stick-glass {
+  [data-motion="off"] :is(.bn-tube, .bn-circuit-lamp) {
     transition: none;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html:not([data-motion]) .bn-stick-glass {
+  html:not([data-motion]) :is(.bn-tube, .bn-circuit-lamp) {
     transition: none !important;
   }
 }

@@ -23,6 +23,59 @@ export function loadOf(length: number, min: number, max: number): Load {
   return "ready";
 }
 
+/** How much the load meter's scale stretches its first characters. */
+const LOG_KNEE = 40;
+
+/**
+ * The load meter's reading for a letter of `length`, on a logarithmic
+ * scale, as a meter for a wide range is drawn: the first hundred
+ * characters cross over a third of the dial, the last nine hundred the rest,
+ * so the needle answers while a normal question is written.
+ */
+export function loadReading(length: number, max: number): number {
+  if (max <= 0) return 0;
+  const k = Math.log1p(Math.max(0, length) / LOG_KNEE);
+  return Math.min(1, k / Math.log1p(max / LOG_KNEE));
+}
+
+/**
+ * The line from the order pad to the counter: off until a letter is sent,
+ * up while it goes, then held (read by hand first) or up on the spike, as
+ * the site's answer to the send says.
+ */
+export type Line = "off" | "sending" | "held" | "up";
+
+/** Where the line meter's needle stands for each state. */
+export const lineReading: Record<Line, number> = {
+  off: 0,
+  sending: 1,
+  held: 0.5,
+  up: 1,
+};
+
+export const lineWords: Record<Line, string> = {
+  off: "Off: nothing sent from this pad yet",
+  sending: "Sending to the counter",
+  held: "Held at the counter, to be read by hand before it goes up",
+  up: "Up on the spike",
+};
+
+/** What the load line says beyond the lamp's word, without the pad's own count. */
+export function loadHint(load: Load, length: number, min: number, max: number) {
+  switch (load) {
+    case "empty":
+      return `Least ${min} characters, most ${max}.`;
+    case "short": {
+      const more = min - length;
+      return `${more} more ${more === 1 ? "character" : "characters"} to send.`;
+    }
+    case "over":
+      return `${length - max} over.`;
+    default:
+      return "Send throws the line.";
+  }
+}
+
 export const loadWords: Record<Load, string> = {
   empty: "No load",
   short: "Too short to send",

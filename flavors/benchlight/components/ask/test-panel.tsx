@@ -1,20 +1,25 @@
 "use client";
 
 import * as React from "react";
-import { letterLoad } from "@/flavors/benchlight/lib/letter-load";
+import { counterLine, letterLoad } from "@/flavors/benchlight/lib/letter-load";
 import {
+  lineReading,
+  lineWords,
+  loadHint,
   loadOf,
+  loadReading,
   loadWords,
   needleAngle,
   spikeLine,
+  type Line,
   type Load,
 } from "@/flavors/benchlight/lib/panel";
 import { cn, cssVars } from "@/flavors/benchlight/lib/utils";
 
-import { ASK_PAGE_SIZE } from "@/lib/ask/pages/pagination";
 import { bodyMax, bodyMin } from "@/components/semantic/ask/use-composer";
 
 const zero = () => 0;
+const off = (): Line => "off";
 
 /** One moving-coil meter: an arc scale, a red zone, a needle and its lamp. */
 function Meter({
@@ -24,6 +29,12 @@ function Meter({
   lamp,
   test,
   scale,
+  ticks: at = Array.from({ length: 11 }, (_, i) => ({
+    at: i / 10,
+    major: i % 5 === 0,
+  })),
+  labels = [],
+  state,
 }: {
   title: string;
   /** 0 to 1. */
@@ -34,10 +45,16 @@ function Meter({
   /** Bumped by the lamp test; each value sweeps the needle once. */
   test: number;
   scale: readonly [string, string];
+  /** Where the scale's ticks fall, 0 to 1. */
+  ticks?: readonly { at: number; major: boolean }[];
+  /** Figures printed over the arc, 0 to 1. */
+  labels?: readonly { at: number; text: string }[];
+  /** For the CSS: a state the needle and lamp show (the line's). */
+  state?: string;
 }) {
-  const ticks = Array.from({ length: 11 }, (_, i) => needleAngle(i / 10));
+  const ticks = at.map((t) => ({ a: needleAngle(t.at), major: t.major }));
   return (
-    <figure className="bn-meter">
+    <figure className="bn-meter" data-state={state}>
       <svg aria-hidden viewBox="0 0 200 124" className="block h-auto w-full">
         <rect
           x={4}
@@ -48,17 +65,31 @@ function Meter({
           className="bn-meter-face"
         />
         <path d="M46.4 65 A70 70 0 0 1 153.6 65" className="bn-meter-arc" />
-        {ticks.map((a, i) => (
+        {ticks.map((t, i) => (
           <line
             key={i}
             x1={100}
-            y1={i % 5 === 0 ? 28 : 33}
+            y1={t.major ? 28 : 33}
             x2={100}
             y2={40}
-            transform={`rotate(${a} 100 110)`}
+            transform={`rotate(${t.a} 100 110)`}
             className="bn-meter-tick"
           />
         ))}
+        {labels.map((l) => {
+          const a = (needleAngle(l.at) * Math.PI) / 180;
+          return (
+            <text
+              key={l.text}
+              x={100 + Math.sin(a) * 96}
+              y={110 - Math.cos(a) * 96}
+              textAnchor="middle"
+              className="bn-meter-scale"
+            >
+              {l.text}
+            </text>
+          );
+        })}
         {mark !== undefined ? (
           <line
             x1={100}
@@ -99,14 +130,6 @@ function Meter({
   );
 }
 
-const spikeLamp = (
-  answered: number,
-  letters: number
-): "off" | "amber" | "on" => {
-  if (letters <= 0) return "off";
-  return answered === letters ? "on" : "amber";
-};
-
 const lampFor: Record<Load, "off" | "amber" | "on"> = {
   empty: "off",
   short: "amber",
@@ -114,14 +137,34 @@ const lampFor: Record<Load, "off" | "amber" | "on"> = {
   over: "amber",
 };
 
+/** The load scale's ticks and figures, at 0, 10, 20, 50, 100, 200, 500 and 1000 characters. */
+const loadTicks = (max: number) =>
+  [0, 10, 20, 50, 100, 200, 500, 1000]
+    .filter((n) => n <= max)
+    .map((n) => ({
+      at: loadReading(n, max),
+      major: n === 0 || n === 10 || n === 100 || n === 1000,
+    }));
+
+const lineLamp: Record<Line, "off" | "amber" | "on"> = {
+  off: "off",
+  sending: "on",
+  held: "amber",
+  up: "on",
+};
+
 /**
- * The counter's test panel: a transformer's front with two meters. Load
- * reads the letter on the order pad as it is written, against the pad's
- * least and most; its lamp is amber while the letter is too short and lit
- * once it can be sent. Spike reads how many of the newest letters have an
- * answer. "Test the lamps" swings both needles to full scale and back, as
- * a panel is proved before a job. The needles settle in CSS; nothing runs
- * at rest, and with motion off they move at once.
+ * The counter's transformer: the order pad's power panel. Load reads the
+ * letter as it is written, on a logarithmic scale, so the needle answers
+ * from the first words; its lamp is amber while the letter is too short and
+ * lit once it can be sent. Line is the pad's line to the counter: Send
+ * throws it (the needle swings full scale while the letter goes), and the
+ * site's answer sets where it holds: half scale with an amber lamp while
+ * the letter waits to be read by hand, full scale once it is up. "Test the
+ * lamps" swings both needles and lights both lamps, as a panel is proved
+ * before a job. Under 64rem the panel comes up beside the pad, and a small
+ * load meter rides in the pad's footer while typing. The needles settle in
+ * CSS; nothing runs at rest, and with motion off they move at once.
  */
 export function TestPanel({
   answered,
@@ -134,6 +177,11 @@ export function TestPanel({
     letterLoad.subscribe,
     letterLoad.get,
     zero
+  );
+  const line = React.useSyncExternalStore(
+    counterLine.subscribe,
+    counterLine.get,
+    off
   );
   const [test, setTest] = React.useState(0);
   const load = loadOf(length, bodyMin, bodyMax);
@@ -153,36 +201,55 @@ export function TestPanel({
       <div className="grid grid-cols-2 gap-3">
         <Meter
           title="Load"
-          reading={length / bodyMax}
-          mark={bodyMin / bodyMax}
+          reading={loadReading(length, bodyMax)}
+          mark={loadReading(bodyMin, bodyMax)}
           lamp={lampFor[load]}
           test={test}
           scale={["0", String(bodyMax)]}
+          ticks={loadTicks(bodyMax)}
+          labels={
+            bodyMax >= 100
+              ? [{ at: loadReading(100, bodyMax), text: "100" }]
+              : []
+          }
         />
         <Meter
-          title="Spike"
-          reading={letters > 0 ? answered / letters : 0}
-          lamp={spikeLamp(answered, letters)}
+          title="Line"
+          reading={lineReading[line]}
+          lamp={lineLamp[line]}
           test={test}
-          scale={["0", String(letters > 0 ? letters : ASK_PAGE_SIZE)]}
+          scale={["Off", "Up"]}
+          ticks={[
+            { at: 0, major: true },
+            { at: 0.5, major: true },
+            { at: 1, major: true },
+          ]}
+          labels={[{ at: 0.5, text: "Held" }]}
+          state={line}
         />
       </div>
       <dl className="bn-panel-read">
         <div>
           <dt>Load</dt>
           <dd data-load={load}>
-            {length} of {bodyMax} characters.{" "}
             <span className={cn(load === "ready" && "bn-panel-ok")}>
-              {loadWords[load]}
-            </span>
+              {loadWords[load]}.
+            </span>{" "}
+            {loadHint(load, length, bodyMin, bodyMax)}
+          </dd>
+        </div>
+        <div>
+          <dt>Line</dt>
+          <dd data-line={line} aria-live="polite">
+            {lineWords[line]}.
           </dd>
         </div>
         <div>
           <dt>Spike</dt>
           <dd>
             {letters > 0
-              ? `Newest ${letters}: ${spikeLine(answered, letters)}`
-              : spikeLine(answered, letters)}
+              ? `Newest ${letters}: ${spikeLine(answered, letters)}.`
+              : `${spikeLine(answered, letters)}.`}
           </dd>
         </div>
       </dl>

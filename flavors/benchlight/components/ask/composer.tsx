@@ -3,7 +3,8 @@
 import * as React from "react";
 import { Button } from "@/flavors/benchlight/components/ui/button";
 import { Kbd } from "@/flavors/benchlight/components/ui/kbd";
-import { letterLoad } from "@/flavors/benchlight/lib/letter-load";
+import { counterLine, letterLoad } from "@/flavors/benchlight/lib/letter-load";
+import { loadReading, needleAngle } from "@/flavors/benchlight/lib/panel";
 import { voices } from "@/flavors/benchlight/lib/sound/voices";
 import { cn } from "@/flavors/benchlight/lib/utils";
 import { ArrowUp, CircleAlert, LoaderCircle } from "lucide-react";
@@ -95,6 +96,7 @@ export function Composer({
     autoFocus,
     onSent: (sent) => {
       emit({ type: "ask:sent" });
+      if (!slug) counterLine.set(sent === "pending" ? "held" : "up");
       // A rare confirmation, so it plays on touch too: the shutter closing on a frame.
       if (document.documentElement.dataset.sound === "on") {
         playVoice(voices.hang);
@@ -115,6 +117,18 @@ export function Composer({
     },
     [isReply]
   );
+  // Send throws the counter's line; a failed send drops it again, and a
+  // new letter begun after one went puts it back to off.
+  React.useEffect(() => {
+    if (isReply) return;
+    if (isSending) counterLine.set("sending");
+    else if (counterLine.get() === "sending") counterLine.set("off");
+  }, [isSending, isReply]);
+  React.useEffect(() => {
+    if (isReply || body.length === 0) return;
+    const now = counterLine.get();
+    if (now === "held" || now === "up") counterLine.set("off");
+  }, [body.length, isReply]);
 
   return (
     <form
@@ -218,11 +232,30 @@ export function Composer({
                 <span
                   aria-hidden
                   className={cn(
-                    "label tabular-nums",
+                    "bn-pad-count label tabular-nums",
                     body.length >= bodyMax * 0.9 && "text-danger!"
                   )}
                 >
-                  {body.length}/{bodyMax}
+                  {/* Under 64rem the test panel is out of view while typing:
+                      its load meter docks here, small, beside the count. */}
+                  {isReply ? null : (
+                    <svg viewBox="0 0 40 24" className="bn-pad-gauge">
+                      <path d="M6 20 A15 15 0 0 1 34 20" />
+                      <line
+                        x1={20}
+                        y1={21}
+                        x2={20}
+                        y2={7}
+                        style={{
+                          rotate: `${needleAngle(loadReading(body.length, bodyMax)).toFixed(1)}deg`,
+                        }}
+                      />
+                    </svg>
+                  )}
+                  <span>
+                    {body.length}
+                    <span className="bn-pad-max">/{bodyMax}</span>
+                  </span>
                 </span>
               ) : null}
               <span className="hidden items-center gap-1 fine:flex" aria-hidden>

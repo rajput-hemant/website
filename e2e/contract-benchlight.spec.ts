@@ -676,9 +676,10 @@ test.describe("Benchlight: the rack and the test panel", () => {
         .evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
     const top = await rackTop();
     for (const i of [0, Math.floor(total / 2), total - 1]) {
-      const stick = sticks.nth(i);
-      await stick.check({ force: true });
       const label = rack.locator(".bn-stick").nth(i);
+      await label.evaluate((el) => el.scrollIntoView({ block: "center" }));
+      await label.click();
+      await expect(sticks.nth(i)).toBeChecked();
       await expect(label).toHaveAttribute("data-on", "");
       const n = Number(
         (await label.locator(".bn-stick-count").textContent())?.match(
@@ -686,9 +687,9 @@ test.describe("Benchlight: the rack and the test panel", () => {
         )?.[0]
       );
       await expect(tag.getByRole("link")).toHaveCount(n);
-      await expect(
-        label.locator(".bn-stick-gas:not(.bn-stick-bare)")
-      ).toHaveCount(n);
+      await expect(label.locator(".bn-tube-seg")).toHaveCount(n);
+      // No stick on the rack is of no length: those skills are uncut stock.
+      expect(n).toBeGreaterThan(0);
       expect(await rackTop()).toBe(top);
     }
     // And the tag's one row of signs never widens the rack past the page.
@@ -699,12 +700,50 @@ test.describe("Benchlight: the rack and the test panel", () => {
       await page.evaluate(() => document.documentElement.clientWidth)
     );
 
-    // Arrows move between sticks, as radios do.
-    await sticks.nth(0).check({ force: true });
+    // Arrows move between sticks, as radios do. (Centred first: on a phone
+    // the tag is stuck over the top of the window.)
+    const firstStick = rack.locator(".bn-stick").first();
+    await firstStick.evaluate((el) => el.scrollIntoView({ block: "center" }));
+    await firstStick.click();
+    await expect(sticks.nth(0)).toBeChecked();
     await sticks.nth(0).focus();
     await page.keyboard.press("ArrowDown");
     await expect(sticks.nth(1)).toBeChecked();
     expect(first).not.toBe("");
+
+    // A circuit lights every stick that went into a sign of its gas, and
+    // only its gas's lengths; thrown again, it is off.
+    const circuit = rack.locator(".bn-circuit").first();
+    const gas = (await circuit.getAttribute("data-gas")) ?? "";
+    await circuit.click();
+    await expect(circuit).toHaveAttribute("aria-pressed", "true");
+    const lit = await rack
+      .locator(`.bn-stick:not([data-on]) .bn-tube-seg[data-gas="${gas}"]`)
+      .evaluateAll(
+        (els) =>
+          els.filter((el) => getComputedStyle(el).visibility === "visible")
+            .length
+      );
+    const all = await rack
+      .locator(`.bn-stick:not([data-on]) .bn-tube-seg[data-gas="${gas}"]`)
+      .count();
+    expect(lit).toBe(all);
+    const others = await rack
+      .locator(`.bn-stick:not([data-on]) .bn-tube-seg:not([data-gas="${gas}"])`)
+      .evaluateAll(
+        (els) =>
+          els.filter((el) => getComputedStyle(el).visibility === "visible")
+            .length
+      );
+    expect(others).toBe(0);
+    await expect(rack.locator(".bn-circuit-line")).toContainText("circuit:");
+    await circuit.click();
+    await expect(circuit).toHaveAttribute("aria-pressed", "false");
+
+    // The skills no sign lists are named, not racked as zeros.
+    await expect(rack.locator("[data-uncut]")).toContainText(
+      "used outside these signs"
+    );
 
     await page.emulateMedia({ media: "print" });
     await expect(rack).toBeHidden();
@@ -721,7 +760,8 @@ test.describe("Benchlight: the rack and the test panel", () => {
     await pad.click();
     await pad.pressSequentially("Hi");
     await expect(load).toHaveAttribute("data-load", "short");
-    await expect(load).toContainText("2 of");
+    // The panel says what the pad's count does not: how far there is to go.
+    await expect(load).toContainText(/\d+ more characters? to send/);
     await expect(panel.locator(".bn-meter-lamp").first()).toHaveAttribute(
       "data-lamp",
       "amber"
@@ -738,6 +778,35 @@ test.describe("Benchlight: the rack and the test panel", () => {
       .first()
       .evaluate((el) => getComputedStyle(el).getPropertyValue("--bn-a"));
     expect(Number.parseFloat(angle)).toBeGreaterThan(-50);
+
+    // The load scale is logarithmic: a short question already moves it.
+    // (20 characters: about -38 degrees, where a linear scale would sit at -48.)
+    expect(Number.parseFloat(angle)).toBeGreaterThan(-40);
+
+    // Send throws the line; a letter held to be read by hand holds it amber.
+    await page.route("**/api/ask", (route) =>
+      route.request().method() === "POST"
+        ? route.fulfill({
+            status: 200,
+            contentType: "application/json",
+            body: JSON.stringify({
+              ok: true,
+              slug: "abcd1234",
+              status: "pending",
+            }),
+          })
+        : route.fallback()
+    );
+    const line = panel.locator("[data-line]");
+    await expect(line).toHaveAttribute("data-line", "off");
+    await page.locator("#start").getByRole("button", { name: /^Send/ }).click();
+    await expect(line).toHaveAttribute("data-line", "held", { timeout: 15000 });
+    await expect(
+      panel.locator('.bn-meter[data-state="held"] .bn-meter-lamp')
+    ).toHaveAttribute("data-lamp", "amber");
+    // A new letter begun puts the line back to off.
+    await pad.pressSequentially("Again");
+    await expect(line).toHaveAttribute("data-line", "off");
 
     await panel.getByRole("button", { name: "Test the lamps" }).click();
     await expect(panel.locator(".bn-needle[data-test]")).toHaveCount(2);
