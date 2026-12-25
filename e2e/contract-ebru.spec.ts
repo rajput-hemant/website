@@ -587,6 +587,31 @@ test.describe("Ebru: the tool rest, the comb rack and the pattern book", () => {
     await expect(comb).toHaveAttribute("aria-pressed", "false");
   });
 
+  test("the rest runs the bath's width, and a tool in hand leaves its place on it", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/");
+    const rest = page.locator(".eb-rest");
+    const [r, stage] = await Promise.all([
+      rest.locator(".eb-rest-rail").boundingBox(),
+      page.locator(".eb-bath .eb-stage").first().boundingBox(),
+    ]);
+    expect(r?.width ?? 0).toBeGreaterThan((stage?.width ?? 0) * 0.95);
+    const live = await rest.evaluate((el) => el.hasAttribute("data-rest-live"));
+    test.skip(!live, "the bath is kept still on this run");
+    const comb = rest.getByRole("button", { name: "Comb", exact: true });
+    await comb.click();
+    await expect(comb).toHaveAttribute("aria-pressed", "true");
+    await expect
+      .poll(() =>
+        comb
+          .locator(".eb-rest-art")
+          .evaluate((el) => Number(getComputedStyle(el).opacity))
+      )
+      .toBeLessThan(0.5);
+    await comb.click();
+  });
+
   test("a bath stepped down to its still plate takes the tools out of hand", async ({
     page,
   }) => {
@@ -692,6 +717,103 @@ test.describe("Ebru: the tool rest, the comb rack and the pattern book", () => {
       await page.mouse.move(box.x + box.width * 0.6, y, { steps: 6 });
       await expect(range).toHaveValue(at);
     }
+  });
+
+  test("the comb taken down leaves its peg, and a finger's upright swipe on the range scrolls", async ({
+    page,
+    isMobile,
+  }) => {
+    await gotoSettled(page, "/resume");
+    const rack = page.locator(".eb-combs");
+    const combs = rack.locator(".eb-rack-hook");
+    await expect(rack.locator(".eb-rack-comb[data-taken]")).toHaveCount(1);
+    await expect(
+      combs.first().locator(".eb-rack-comb[data-taken]")
+    ).toHaveCount(1);
+    await combs.nth(1).click();
+    await expect(combs.nth(1).locator(".eb-rack-comb[data-taken]")).toHaveCount(
+      1
+    );
+    // The range runs the strip's width, under it.
+    const range = rack.getByRole("slider", { name: "Draw the comb" });
+    const [strip, track] = await Promise.all([
+      rack.locator(".eb-strip-wrap").boundingBox(),
+      range.boundingBox(),
+    ]);
+    expect(Math.abs((track?.width ?? 0) - (strip?.width ?? 0))).toBeLessThan(2);
+    const scrub = rack.locator(".eb-strip-scrub");
+    await scrub.scrollIntoViewIfNeeded();
+    const box = await scrub.boundingBox();
+    if (!box) throw new Error("no range");
+    const y = box.y + box.height / 2;
+    if (isMobile) {
+      const top = await page.evaluate(() => window.scrollY);
+      await touchDrag(
+        page,
+        { x: box.x + box.width * 0.6, y },
+        { x: box.x + box.width * 0.6 + 3, y: y - 160 }
+      );
+      await expect
+        .poll(() => page.evaluate(() => window.scrollY))
+        .toBeGreaterThan(top + 40);
+      await expect(range).toHaveValue("0");
+      const now = await scrub.boundingBox();
+      if (!now) throw new Error("no range");
+      const ny = now.y + now.height / 2;
+      await touchDrag(
+        page,
+        { x: now.x + 12, y: ny },
+        { x: now.x + now.width * 0.5, y: ny + 2 }
+      );
+    } else {
+      await page.mouse.click(box.x + box.width * 0.5, y);
+    }
+    await expect
+      .poll(async () => Number(await range.inputValue()))
+      .toBeGreaterThan(35);
+  });
+
+  test("a leaf mid-turn stays inside the book, clear of the heading", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "a mouse holds the leaf mid-turn");
+    await gotoSettled(page, "/lab");
+    const book = page.locator(".eb-pbook");
+    await book.scrollIntoViewIfNeeded();
+    const box = await book.boundingBox();
+    if (!box) throw new Error("no book");
+    const heading = await page.locator("#pattern-book-heading").boundingBox();
+    const y = box.y + Math.min(box.height / 2, 200);
+    await page.mouse.move(box.x + box.width * 0.9, y);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width * 0.5, y, { steps: 6 });
+    const leaf = book.locator('.eb-pb-leaf[data-state="open"]');
+    await expect
+      .poll(() => leaf.evaluate((el) => el.style.getPropertyValue("--turn")))
+      .not.toBe("");
+    const turning = await leaf.boundingBox();
+    await page.mouse.up();
+    expect(turning?.y ?? 0).toBeGreaterThanOrEqual(box.y - 2);
+    expect(turning?.y ?? 0).toBeGreaterThan(
+      (heading?.y ?? 0) + (heading?.height ?? 0)
+    );
+    expect((turning?.y ?? 0) + (turning?.height ?? 0)).toBeLessThanOrEqual(
+      box.y + box.height + 2
+    );
+  });
+
+  test("the resume's sheet starts in the first screen at 1440 by 900", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "a wide screen sets the rack beside the heading");
+    await gotoSettled(page, "/resume");
+    const sheet = page.locator(".eb-resume-top + *");
+    const top = await sheet.evaluate(
+      (el) => el.getBoundingClientRect().top + scrollY
+    );
+    expect(top).toBeLessThan(820);
   });
 
   test("the pattern book turns a leaf at a time; only the open leaf can be reached", async ({
