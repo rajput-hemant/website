@@ -824,6 +824,47 @@ test.describe("herbarium: the xylarium disc and the card index", () => {
     await expect(page).toHaveURL(/#\w+/);
   });
 
+  test("with WebGL the disc is a lit slice under the drawn numbers, turned by the same hand", async ({
+    page,
+    hasTouch,
+  }) => {
+    await gotoSettled(page, "/work");
+    const disc = page.getByRole("slider", { name: /Xylarium slide/ });
+    await disc.scrollIntoViewIfNeeded();
+    const slot = page.locator(".xylem__slot");
+    await expect(slot).toHaveAttribute("data-scene-board", /^xylem\|/);
+    const live = await expect
+      .poll(() => slot.locator("[data-scene-live]").count(), {
+        timeout: 15_000,
+      })
+      .toBe(1)
+      .then(
+        () => true,
+        () => false
+      );
+    test.skip(!live, "no live scene here (software GL stepped down)");
+    // The drawing hands over; its numbers and needle stay drawn over the slice.
+    await expect(page.locator(".xylem__poster")).toHaveAttribute(
+      "data-scene-poster",
+      "hidden"
+    );
+    for (const sel of [".xylem__disc", ".xylem__scale"]) {
+      expect(
+        await page
+          .locator(sel)
+          .evaluate((el) => Number(getComputedStyle(el).zIndex))
+      ).toBeGreaterThan(10);
+    }
+    // A wedge pressed through the live slice still comes round.
+    const wedge = page.locator('.xylem__hit[data-pick="0"]');
+    const box = await wedge.boundingBox();
+    if (!box) throw new Error("the wedge has no box");
+    const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    if (hasTouch) await page.touchscreen.tap(at.x, at.y);
+    else await page.mouse.click(at.x, at.y);
+    await expect(disc).toHaveAttribute("aria-valuenow", "1");
+  });
+
   test("the card index flicks through the vitae by key, drag and tab", async ({
     page,
     hasTouch,

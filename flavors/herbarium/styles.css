@@ -3120,22 +3120,36 @@
     outline-offset: 4px;
   }
 
+  .xylem__slot,
+  .xylem__poster,
   .xylem__disc,
   .xylem__scale {
     position: absolute;
     inset: 0;
   }
 
+  /*
+   * The numbers and the needle are drawn over the scene's canvas (z 10),
+   * so they stay on the lit slice as they do on the drawn one.
+   */
+  .xylem__disc,
+  .xylem__scale {
+    z-index: 11;
+  }
+
+  .xylem__poster,
   .xylem__disc {
     rotate: var(--turn, 0deg);
   }
 
-  [data-motion="on"] .xylem__disc:not([data-dragging]),
-  [data-motion="on"] .xylem__disc:not([data-dragging]) .xylem__n {
+  [data-motion="on"] .xylem__host:not([data-dragging]) .xylem__poster,
+  [data-motion="on"] .xylem__host:not([data-dragging]) .xylem__disc,
+  [data-motion="on"] .xylem__host:not([data-dragging]) .xylem__n {
     transition: rotate 0.9s cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   .xylem__wood,
+  .xylem__marks,
   .xylem__scale {
     width: 100%;
     height: 100%;

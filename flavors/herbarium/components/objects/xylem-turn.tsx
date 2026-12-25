@@ -1,9 +1,14 @@
 "use client";
 
 import * as React from "react";
+import { LazySceneLoader } from "@/flavors/herbarium/components/scene/lazy-scene-loader";
 import { keyStep } from "@/flavors/herbarium/lib/side-drag";
 import { cssVars } from "@/flavors/herbarium/lib/utils";
 import { turnTo, wedgeAt } from "@/flavors/herbarium/lib/xylem";
+import { xylemStore } from "@/flavors/herbarium/lib/xylem-slice";
+
+import { sceneStore } from "@/lib/scene/store";
+import { useMotionOn } from "@/components/semantic/use-root-data";
 
 import { useSideDrag } from "./use-side-drag";
 
@@ -38,18 +43,29 @@ function besideWords(beside: number): string {
  * nearest wedge, and a tap on a wedge that brings it round. The turn is a
  * CSS rotation (a transition with motion on, at once without it), so
  * nothing runs at rest. The station under the needle is read out below.
+ *
+ * With motion on, the drawn wood is the poster of a lit slice in the
+ * shared scene (`scene/slice.ts`): the page hands it the stations as its
+ * board and every turn through `xylemStore`, and the slice turns with the
+ * drawing's own curve under the numbers and the needle, which stay drawn
+ * over it. Without WebGL, or with motion off, the drawing is the disc.
  */
 export function XylemTurn({
   wedges,
   start,
   first,
+  board,
   wood,
+  marks,
   scale,
 }: {
   wedges: readonly WedgeFacts[];
   start: number;
   first: string;
+  /** The stations as the scene's slice board (`sliceBoard`). */
+  board: string;
   wood: React.ReactNode;
+  marks: React.ReactNode;
   scale: React.ReactNode;
 }) {
   const count = wedges.length;
@@ -57,31 +73,40 @@ export function XylemTurn({
   const initial = startWedge ? turnTo(startWedge.angle, 0) : 0;
   const [index, setIndex] = React.useState(start);
   const hostRef = React.useRef<HTMLDivElement>(null);
-  const discRef = React.useRef<HTMLDivElement>(null);
   const turn = React.useRef(initial);
   const from = React.useRef(initial);
   const headingId = React.useId();
+  const motion = useMotionOn();
 
-  const write = (deg: number, dragging: boolean) => {
+  // The scene's slice starts where the drawing does; the slot's
+  // `data-scene-board` asks for it (read by the shared DOM scan).
+  React.useLayoutEffect(() => {
+    xylemStore.setState({ turn: initial, dragging: false, current: start });
+    sceneStore.setState({ board });
+  }, [board, initial, start]);
+
+  const write = (deg: number, dragging: boolean, current: number) => {
     turn.current = deg;
-    const disc = discRef.current;
-    if (!disc) return;
-    disc.style.setProperty("--turn", `${Math.round(deg * 100) / 100}deg`);
-    disc.toggleAttribute("data-dragging", dragging);
+    xylemStore.setState({ turn: deg, dragging, current });
+    const host = hostRef.current;
+    if (!host) return;
+    host.style.setProperty("--turn", `${Math.round(deg * 100) / 100}deg`);
+    host.toggleAttribute("data-dragging", dragging);
   };
 
   const pick = (next: number) => {
     const wedge = wedges[next];
     if (!wedge) return;
-    write(turnTo(wedge.angle, turn.current), false);
+    write(turnTo(wedge.angle, turn.current), false, next);
     setIndex(next);
   };
 
   useSideDrag(hostRef, {
     drag(dx) {
       const deg = from.current + dx * DEG_PER_PX;
-      write(deg, true);
-      setIndex(wedgeAt(deg, count));
+      const at = wedgeAt(deg, count);
+      write(deg, true, at);
+      setIndex(at);
     },
     end({ dragged, vx, target }) {
       if (!dragged) {
@@ -144,6 +169,7 @@ export function XylemTurn({
         aria-valuetext={valueText}
         aria-orientation="horizontal"
         className="xylem__host"
+        style={cssVars({ "--turn": `${initial}deg` })}
         onKeyDown={(event) => {
           const next = keyStep(event.key, index, count);
           if (next === null) return;
@@ -152,13 +178,13 @@ export function XylemTurn({
           from.current = turn.current;
         }}
       >
-        <div
-          ref={discRef}
-          className="xylem__disc"
-          style={cssVars({ "--turn": `${initial}deg` })}
-        >
-          {wood}
+        <div data-scene-slot data-scene-board={board} className="xylem__slot">
+          <div data-scene-poster className="xylem__poster">
+            {wood}
+          </div>
+          {motion ? <LazySceneLoader route="work" /> : null}
         </div>
+        <div className="xylem__disc">{marks}</div>
         {scale}
       </div>
       <div className="xylem__read">

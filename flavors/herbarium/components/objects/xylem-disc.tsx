@@ -5,6 +5,7 @@ import {
   wedgePath,
   xylem,
 } from "@/flavors/herbarium/lib/xylem";
+import { sliceBoard } from "@/flavors/herbarium/lib/xylem-slice";
 
 import type { Experience } from "@/lib/data/types";
 import { monthIndex } from "@/lib/format";
@@ -27,16 +28,14 @@ export function XylemDisc({
   today: Date;
 }) {
   const now = monthIndex(today);
-  const disc = xylem(
-    roles.map((role) => ({
-      id: role.id,
-      company: role.company,
-      title: role.title,
-      start: monthIndex(role.startDate),
-      end: role.endDate ? monthIndex(role.endDate) : null,
-    })),
-    now
-  );
+  const stations = roles.map((role) => ({
+    id: role.id,
+    company: role.company,
+    title: role.title,
+    start: monthIndex(role.startDate),
+    end: role.endDate ? monthIndex(role.endDate) : null,
+  }));
+  const disc = xylem(stations, now);
   const count = disc.wedges.length;
   if (count === 0) return null;
   const facts: WedgeFacts[] = disc.wedges.map((w) => ({
@@ -60,6 +59,7 @@ export function XylemDisc({
       wedges={facts}
       start={start}
       first={monthLabel(disc.first)}
+      board={sliceBoard(stations, now)}
       wood={
         <svg
           aria-hidden
@@ -113,6 +113,15 @@ export function XylemDisc({
               })
             : null}
           <circle r={disc.pith * R} className="xylem__pith" />
+        </svg>
+      }
+      marks={
+        <svg
+          aria-hidden
+          focusable="false"
+          viewBox="-134 -134 268 268"
+          className="xylem__marks"
+        >
           {disc.wedges.map((w, i) => {
             const [x, y] = ringPoint(1.1, w.angle);
             return (

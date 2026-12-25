@@ -5,6 +5,7 @@ import {
   growthParams,
 } from "@/flavors/herbarium/lib/specimen/grow";
 import { sow } from "@/flavors/herbarium/lib/specimen/sow";
+import { sliceBoard } from "@/flavors/herbarium/lib/xylem-slice";
 import {
   BufferGeometry,
   Group,
@@ -153,8 +154,8 @@ describe("binding the garden", () => {
     first.detach();
     expect(scene.children).toHaveLength(0);
     const second = bindGarden(scene, slot, () => colors);
-    // One garden and one bed, the bed hidden until a bed board arrives.
-    expect(scene.children).toHaveLength(2);
+    // One garden, one bed and one slice, the last two hidden until their boards arrive.
+    expect(scene.children).toHaveLength(3);
 
     const firstShow = vi.spyOn(first.garden, "show");
     const firstSow = vi.spyOn(first.garden, "sow");
@@ -175,9 +176,10 @@ describe("binding the garden", () => {
     sceneStore.setState({ board: board("one") });
     const scene = new Group();
     const bound = bindGarden(scene, slot, () => colors);
-    const [gardenRoot, bedRoot] = scene.children;
+    const [gardenRoot, bedRoot, sliceRoot] = scene.children;
     expect(gardenRoot?.visible).toBe(true);
     expect(bedRoot?.visible).toBe(false);
+    expect(sliceRoot?.visible).toBe(false);
     sceneStore.setState({
       board: encodeBed([
         { slug: "one", board: board("one") },
@@ -190,6 +192,16 @@ describe("binding the garden", () => {
     sceneStore.setState({ board: board("three") });
     expect(gardenRoot?.visible).toBe(true);
     expect(bedRoot?.visible).toBe(false);
+    // The field record's slice, then a sheet again.
+    sceneStore.setState({
+      board: sliceBoard([{ start: 24290, end: 24305 }], 24320),
+    });
+    expect(sliceRoot?.visible).toBe(true);
+    expect(gardenRoot?.visible).toBe(false);
+    expect(bedRoot?.visible).toBe(false);
+    sceneStore.setState({ board: board("four") });
+    expect(sliceRoot?.visible).toBe(false);
+    expect(gardenRoot?.visible).toBe(true);
     bound.detach();
     expect(scene.children).toHaveLength(0);
   });
