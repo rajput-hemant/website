@@ -1,4 +1,5 @@
 import {
+  caseBays,
   dragTurn,
   faceAt,
   faceDepth,
@@ -9,6 +10,7 @@ import {
   monthOf,
   openAt,
   riffle,
+  settleFilled,
   settleTurn,
   travelAt,
   turnTo,
@@ -166,5 +168,23 @@ describe("the registrar's card index", () => {
     expect(yearCard(years, 2, -1)).toBe(0);
     expect(yearCard(years, 0, -1)).toBe(0);
     expect(yearCard([], 0, 1)).toBe(0);
+  });
+});
+
+describe("the case's bays", () => {
+  test("never fewer than eight, so the faces beside the front stand at 45 degrees", () => {
+    expect(caseBays(0)).toBe(0);
+    expect(caseBays(1)).toBe(1);
+    expect(caseBays(5)).toBe(8);
+    expect(caseBays(11)).toBe(11);
+    expect(faceStep(caseBays(5))).toBe(45);
+  });
+
+  test("a turn let go over an empty bay goes on to the nearest face", () => {
+    // Five faces in eight bays: bays 5, 6 and 7 stand empty at the back.
+    expect(settleFilled(-45 * 2, 5, 8)).toBe(-90);
+    expect(faceAt(settleFilled(-45 * 5, 5, 8), 8)).toBe(4);
+    expect(faceAt(settleFilled(45, 5, 8), 8)).toBe(0);
+    expect(faceAt(settleFilled(-45 * 6.4, 5, 8), 8)).toBe(0);
   });
 });

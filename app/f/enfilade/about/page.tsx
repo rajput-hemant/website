@@ -115,7 +115,7 @@ export default async function AboutPage() {
         {skills.length > 0 ? (
           <section
             aria-labelledby="materials-heading"
-            className="lg:col-span-7 print:break-inside-avoid"
+            className="lg:col-span-12 print:break-inside-avoid"
           >
             <h2 id="materials-heading" className="text-h3">
               Materials, by kind
@@ -132,9 +132,12 @@ export default async function AboutPage() {
           </section>
         ) : null}
 
-        <div className="grid content-start gap-14 lg:col-span-4 lg:col-start-9 print:mt-4 print:grid-cols-2 print:gap-x-10">
+        <div className="grid content-start gap-14 lg:col-span-12 lg:grid-cols-12 lg:gap-x-10 print:mt-4 print:grid-cols-2 print:gap-x-10">
           {education.length > 0 ? (
-            <section aria-labelledby="training-heading">
+            <section
+              aria-labelledby="training-heading"
+              className="lg:col-span-7"
+            >
               <h2 id="training-heading" className="text-h3">
                 Training
               </h2>
@@ -165,7 +168,7 @@ export default async function AboutPage() {
 
           <section
             aria-labelledby="enquiries-heading"
-            className="print:break-inside-avoid"
+            className="lg:col-span-4 lg:col-start-9 print:break-inside-avoid"
           >
             <h2 id="enquiries-heading" className="text-h3">
               Enquiries

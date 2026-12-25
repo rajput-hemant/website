@@ -412,7 +412,17 @@ test.describe("enfilade showcase", () => {
       await page.mouse.move(wall.x + wall.width - 4, box.y + box.height / 2, {
         steps: 12,
       });
+      // Carried, it leans on its cords and the frame it passes steps aside
+      // into the place it left, before it is let go.
+      const slot = page.locator(".rail-slot").nth(1);
+      await expect
+        .poll(async () => (await slot.boundingBox())?.x ?? 0)
+        .toBeLessThan(box.x + 4);
       await page.mouse.up();
+      // Let go, it swings and settles: the swing ends by itself.
+      await expect(page.locator(".rail-slot[data-settle]")).toHaveCount(0, {
+        timeout: 5_000,
+      });
       await expect.poll(async () => (await names()).at(-1)).toBe(before[0]);
       await expect(page).toHaveURL(/\/resume$/);
       // The keys: Alt and an arrow moves the picked frame back one place.

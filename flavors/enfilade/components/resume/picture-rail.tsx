@@ -52,7 +52,8 @@ const SLOP = 8;
  * frame as wide as its stack is long and its picture as tall as the work
  * stands in the walk. Pick a frame (a press, or the arrow keys) and the
  * spot swings onto it and its label is read below; rehang the rail by
- * dragging a frame sideways, with Alt or Shift and an arrow key, with the
+ * dragging a frame sideways (the others step aside to make room while it
+ * is carried, it leans on its cords and swings to rest when let go), with Alt or Shift and an arrow key, with the
  * move buttons, or all at once by year or by size. Frames slide on the
  * compositor and settle; with motion off they move at once. A vertical
  * swipe over the rail scrolls the page.
@@ -75,9 +76,15 @@ export function PictureRail({
     x: 0,
     y: 0,
     dx: 0,
+    lastX: 0,
     moved: false,
     touch: false,
   });
+  // While a frame is carried: the place it would drop into, so the
+  // others step aside to make room for it before it is let go.
+  const [carry, setCarry] = React.useState<{ id: string; to: number } | null>(
+    null
+  );
   const swallow = React.useRef(false);
   const endDrag = React.useRef<(() => void) | null>(null);
   React.useEffect(() => () => endDrag.current?.(), []);
@@ -88,6 +95,18 @@ export function PictureRail({
     return w ? [w] : [];
   });
   const slots = railSlots(hung.map((w) => w.width));
+  // Where each frame stands while one is carried: the rail as it would hang
+  // with the carried frame dropped at its place, the rest closed up round it.
+  const shown = new Map<string, (typeof slots)[number]>();
+  if (carry) {
+    const from = order.indexOf(carry.id);
+    const preview = rehang(order, from, carry.to);
+    const pw = railSlots(preview.map((id) => byId.get(id)?.width ?? 0));
+    preview.forEach((id, k) => {
+      const slot = pw[k];
+      if (slot && id !== carry.id) shown.set(id, slot);
+    });
+  }
   const at = Math.max(
     0,
     hung.findIndex((w) => w.id === sel)
@@ -128,7 +147,16 @@ export function PictureRail({
       `[data-frame-slot="${d.id}"]`
     );
     el?.style.setProperty("--drag", "0px");
+    el?.style.removeProperty("--tilt");
     el?.toggleAttribute("data-dragging", false);
+    setCarry(null);
+    // Let go, the frame swings on its cords and settles (a CSS animation
+    // that ends; none with motion off).
+    if (d.moved && el) {
+      el.removeAttribute("data-settle");
+      void el.offsetWidth;
+      el.setAttribute("data-settle", "");
+    }
     const from = order.indexOf(d.id);
     if (d.moved && up && wall.current && from !== -1) {
       if (!d.touch) swallow.current = true;
@@ -235,12 +263,16 @@ export function PictureRail({
           }}
         >
           {hung.map((w, i) => {
-            const slot = slots[i];
+            const slot = shown.get(w.id) ?? slots[i];
             return (
               <div
                 key={w.id}
                 data-frame-slot={w.id}
                 className="rail-slot"
+                onAnimationEnd={(event) => {
+                  if (event.target === event.currentTarget)
+                    event.currentTarget.removeAttribute("data-settle");
+                }}
                 data-sel={w.id === sel ? "" : undefined}
                 style={cssVars({
                   "--left": String(slot?.left ?? 0),
@@ -275,6 +307,7 @@ export function PictureRail({
                       x: event.clientX,
                       y: event.clientY,
                       dx: 0,
+                      lastX: event.clientX,
                       moved: false,
                       touch: event.pointerType === "touch",
                     };
@@ -321,10 +354,27 @@ export function PictureRail({
                         true
                       );
                     }
-                    event.currentTarget.parentElement?.style.setProperty(
-                      "--drag",
-                      `${d.dx}px`
+                    const el = event.currentTarget.parentElement;
+                    el?.style.setProperty("--drag", `${d.dx}px`);
+                    // Carried, it leans back against the way it moves, on its cords.
+                    const lean = Math.max(
+                      -5,
+                      Math.min(5, (d.lastX - event.clientX) * 0.5)
                     );
+                    el?.style.setProperty("--tilt", `${lean.toFixed(1)}deg`);
+                    d.lastX = event.clientX;
+                    const from = order.indexOf(d.id);
+                    const slot = slots[from];
+                    const width =
+                      wall.current?.getBoundingClientRect().width || 1;
+                    if (slot) {
+                      const to = nearestSlot(
+                        slots,
+                        slot.left + slot.width / 2 + (d.dx / width) * 100
+                      );
+                      if (to !== carry?.to || carry.id !== d.id)
+                        setCarry({ id: d.id, to });
+                    }
                   }}
                   onDragStart={(event) => event.preventDefault()}
                   onFocus={() => setSel(w.id)}

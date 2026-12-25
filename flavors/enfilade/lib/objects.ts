@@ -8,6 +8,15 @@
 
 /* The revolving case (About). */
 
+/**
+ * The bays round a case of `n` faces: never fewer than eight, so a face
+ * either side of the front stands at 45 degrees, open enough to read,
+ * not edge-on as on a pentagon. Bays past the last face stand empty, at
+ * the back, as frosted glass.
+ */
+export const caseBays = (n: number) =>
+  n < 2 ? Math.max(0, n) : Math.max(n, 8);
+
 /** Degrees between two faces of a case with `n` faces. */
 export const faceStep = (n: number) => 360 / Math.max(1, n);
 
@@ -42,6 +51,22 @@ export const dragTurn = (base: number, dx: number, width: number, n: number) =>
 /** A turn let go between faces settles on the nearest face. */
 export const settleTurn = (angle: number, n: number) =>
   n < 2 ? 0 : Math.round(angle / faceStep(n)) * faceStep(n);
+
+/**
+ * A turn let go in a case of `bays` bays, `filled` of them holding a face:
+ * it settles on the nearest bay, and a turn that would leave an empty bay
+ * in front goes on to the nearest face instead (the first or the last).
+ */
+export function settleFilled(angle: number, filled: number, bays: number) {
+  const settled = settleTurn(angle, bays);
+  const at = faceAt(settled, bays);
+  if (at < filled) return settled;
+  const toFirst = turnTo(settled, 0, bays);
+  const toLast = turnTo(settled, filled - 1, bays);
+  return Math.abs(toFirst - settled) <= Math.abs(toLast - settled)
+    ? toFirst
+    : toLast;
+}
 
 /* The docent's marker (Work). */
 

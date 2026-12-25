@@ -3,11 +3,12 @@
 import * as React from "react";
 import { capital, spell } from "@/flavors/enfilade/lib/gallery";
 import {
+  caseBays,
   dragTurn,
   faceAt,
   faceDepth,
   faceStep,
-  settleTurn,
+  settleFilled,
   turnTo,
 } from "@/flavors/enfilade/lib/objects";
 import { cn, cssVars } from "@/flavors/enfilade/lib/utils";
@@ -20,7 +21,10 @@ const count = (n: number) => `${n} ${n === 1 ? "material" : "materials"}`;
 
 /**
  * The materials in a revolving case: a glass column on a turntable, one
- * face to each case of materials, its labels laid on the shelf. Turn it
+ * face to each case of materials, its labels laid on the shelf. The
+ * column has at least eight bays, so the faces either side of the front
+ * stand open at 45 degrees and can be read; bays past the last face stand
+ * empty at the back, frosted. Turn it
  * by a sideways drag across the glass (a vertical swipe still scrolls),
  * a press on a face at the side, the arrow keys, Home and End on the case
  * itself (one tab stop, a slider), or the turn buttons under it. The
@@ -35,7 +39,9 @@ export function RevolvingCase({ cases }: { cases: readonly CaseFace[] }) {
   const drum = React.useRef<HTMLDivElement>(null);
   const base = React.useRef(0);
   const width = React.useRef(1);
-  const front = faceAt(turn, n);
+  // The bays round the column: the faces, then empty frosted bays at the back.
+  const m = caseBays(n);
+  const front = faceAt(turn, m);
 
   const writeTurn = (angle: number) =>
     drum.current?.style.setProperty("--turn", `${angle}deg`);
@@ -46,9 +52,13 @@ export function RevolvingCase({ cases }: { cases: readonly CaseFace[] }) {
       width.current = drum.current?.getBoundingClientRect().width || 1;
       setDragging(true);
     },
-    onMove: (dx) => writeTurn(dragTurn(base.current, dx, width.current, n)),
+    onMove: (dx) => writeTurn(dragTurn(base.current, dx, width.current, m)),
     onEnd: (dx) => {
-      const next = settleTurn(dragTurn(base.current, dx, width.current, n), n);
+      const next = settleFilled(
+        dragTurn(base.current, dx, width.current, m),
+        n,
+        m
+      );
       writeTurn(next);
       setDragging(false);
       setTurn(next);
@@ -56,7 +66,7 @@ export function RevolvingCase({ cases }: { cases: readonly CaseFace[] }) {
   });
 
   if (n === 0) return null;
-  const go = (index: number) => setTurn((t) => turnTo(t, index, n));
+  const go = (index: number) => setTurn((t) => turnTo(t, index, m));
   const current = cases[front];
 
   const onKeyDown = (event: React.KeyboardEvent) => {
@@ -95,8 +105,8 @@ export function RevolvingCase({ cases }: { cases: readonly CaseFace[] }) {
           className="case-drum"
           style={cssVars({
             "--turn": `${turn}deg`,
-            "--step": `${faceStep(n)}deg`,
-            "--depth": String(faceDepth(n)),
+            "--step": `${faceStep(m)}deg`,
+            "--depth": String(faceDepth(m)),
           })}
         >
           {cases.map((c, i) => (
@@ -122,6 +132,14 @@ export function RevolvingCase({ cases }: { cases: readonly CaseFace[] }) {
                 ))}
               </ul>
             </section>
+          ))}
+          {Array.from({ length: m - n }, (_, k) => (
+            <span
+              key={k}
+              aria-hidden
+              className="case-bay"
+              style={cssVars({ "--i": String(n + k) })}
+            />
           ))}
         </div>
         <span aria-hidden className="case-plinth" />
