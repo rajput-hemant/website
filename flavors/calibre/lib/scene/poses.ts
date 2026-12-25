@@ -203,3 +203,69 @@ export function settings(jewels: number): Setting[] {
   }
   return seats;
 }
+
+/** How far a focused jewel is drawn towards the centre, and the camera in (the scene's focus). */
+export const FOCUS_SHIFT = 0.55;
+export const FOCUS_ZOOM = 0.3;
+
+/** The poster's scale: plate units to its 200 unit square, centred on 100. */
+export const POSTER_SCALE = 92;
+
+export type PosterView = {
+  /** SVG `matrix(a b c d e f)` that turns and tilts the flat drawing as the scene's rig does. */
+  matrix: readonly [number, number, number, number, number, number];
+  /** The camera's square window at the plate, in poster units. */
+  viewBox: string;
+};
+
+/**
+ * The poster seen through the scene's camera at rest on this route, from
+ * the same pose data: the rig's turn (the pose's, plus the crown's dial) and
+ * tilt as an affine map of the flat drawing (the tilt foreshortens; the
+ * scene's slight perspective is left out), and the window the camera sees
+ * at the plate, brought in and shifted toward the subject when the pose
+ * focuses (the lit jewel on a project page, the balance on the rate log).
+ * The bezel's window is square, so the view is too.
+ */
+export function posterView(route: string, value: string | null): PosterView {
+  const pose = poseFor(route);
+  const board = parseBoard(value);
+  const S = POSTER_SCALE;
+  const close = pose.close === "balance";
+  const lit = board.lit;
+  const turn =
+    pose.turn + (board.dial * Math.PI * 2) / Math.max(1, board.jewels);
+  const ct = Math.cos(pose.tilt);
+  const cos = Math.cos(turn);
+  const sin = Math.sin(turn);
+  // Screen offsets from the centre, (u, v) with v down: u' = a u + c v, v' = b u + d v.
+  const a = cos;
+  const c = sin;
+  const b = -sin * ct;
+  const d = cos * ct;
+  const e = 100 - 100 * a - 100 * c;
+  const f = 100 - 100 * b - 100 * d;
+  const focused = close || (board.focus && lit > 0);
+  let subject: { x: number; y: number } | null = null;
+  if (close) subject = LAYOUT.balance;
+  else if (focused) {
+    const seat = settings(board.jewels).find((s) => s.n === lit);
+    if (seat) subject = { x: seat.x, y: seat.y };
+  }
+  let cx = 100;
+  let cy = 100;
+  if (subject) {
+    const u = subject.x * S;
+    const v = -subject.y * S;
+    const k = close ? 1 : FOCUS_SHIFT;
+    cx += (a * u + c * v) * k;
+    cy += (b * u + d * v) * k;
+  }
+  const zoom = focused ? (close ? CLOSE_ZOOM : FOCUS_ZOOM) : 0;
+  const half = FRAME * (1 - zoom) * S;
+  const r = (n: number) => Math.round(n * 1000) / 1000;
+  return {
+    matrix: [r(a), r(b), r(c), r(d), r(e), r(f)],
+    viewBox: `${r(cx - half)} ${r(cy - half)} ${r(2 * half)} ${r(2 * half)}`,
+  };
+}

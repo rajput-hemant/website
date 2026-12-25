@@ -67,7 +67,6 @@ export default async function AboutPage() {
       <InnerSheet
         route="about"
         sheet={5}
-        caption="Fig. 2  The press prints the ink group you point at."
         head={
           <SheetHead
             sheet={5}
@@ -187,7 +186,7 @@ export default async function AboutPage() {
                       poster={<TinsPoster plates={tins.map((t) => t.plate)} />}
                     />
                     <figcaption className="mt-2 slug">
-                      Fig. 3 &nbsp;The tins, one a group, lidded in its main
+                      Fig. 1 &nbsp;The tins, one a group, lidded in its main
                       plate
                     </figcaption>
                   </figure>
@@ -242,7 +241,7 @@ export default async function AboutPage() {
                 poster={<BooksPoster count={education.length} />}
               />
               <figcaption className="mt-2 slug">
-                Fig. 4 &nbsp;One volume an imprint
+                Fig. 2 &nbsp;One volume an imprint
               </figcaption>
             </figure>
           </section>

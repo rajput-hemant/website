@@ -36,7 +36,7 @@ test.describe("Flight Plan", () => {
     test("the craft and the launch site are filled, never stroked", async ({
       page,
     }) => {
-      await gotoSettled(page, "/now");
+      await gotoSettled(page, "/projects");
       const marks = page.locator(
         ".globe .st > circle:not(.rg), .globe rect.st"
       );
@@ -211,7 +211,7 @@ test.describe("Flight Plan", () => {
 
   test.describe("figures", () => {
     test("the inspect hint never sits on a drawing", async ({ page }) => {
-      await gotoSettled(page, "/now");
+      await gotoSettled(page, "/projects");
       await expect(
         page.locator("[data-scene-root] [data-inspect-hint]")
       ).toHaveCount(0);
@@ -259,6 +259,69 @@ test.describe("Flight Plan", () => {
       await expect(page.locator(".quals-readout a").first()).toBeVisible();
     });
   });
+  test.describe("round six", () => {
+    test("Ask draws the loop: three legs, one tab stop, and the keys walk it", async ({
+      page,
+    }) => {
+      await gotoSettled(page, "/ask");
+      // The loop is the figure here, not the globe.
+      await expect(page.locator("[data-scene-slot]")).toHaveCount(0);
+      const loop = page.locator("[data-loop]");
+      await expect(loop).toHaveAttribute("data-leg", "transmit");
+      const legs = loop.getByRole("radio");
+      await expect(legs).toHaveCount(3);
+      await expect(loop.locator('[role="radio"][tabindex="0"]')).toHaveCount(1);
+      await legs.first().focus();
+      await page.keyboard.press("ArrowRight");
+      await expect(loop).toHaveAttribute("data-leg", "answer");
+      await expect(legs.nth(1)).toBeFocused();
+      await expect(legs.nth(1)).toHaveAttribute("aria-checked", "true");
+      await page.keyboard.press("End");
+      await expect(loop).toHaveAttribute("data-leg", "release");
+      await expect(loop.locator("figcaption")).toContainText(
+        "the transcript is public"
+      );
+      await page.keyboard.press("Home");
+      await expect(loop).toHaveAttribute("data-leg", "transmit");
+    });
+
+    test("Now plots each log entry as a burn, and reading one lights it", async ({
+      page,
+    }) => {
+      await gotoSettled(page, "/now");
+      await expect(page.locator("[data-scene-slot]")).toHaveCount(0);
+      const burns = page.locator(".traj .burn");
+      expect(await burns.count()).toBeGreaterThan(0);
+      await expect(page.locator(".traj .burn.on")).toHaveCount(0);
+      await page
+        .locator("#log [data-log-t] .log-body")
+        .first()
+        .dispatchEvent("pointerover", { bubbles: true });
+      await expect(page.locator(".traj .burn.on").first()).toBeAttached();
+    });
+
+    test("a jump back to the top rests Fig. 2 on today", async ({ page }) => {
+      await gotoSettled(page, "/work");
+      const slider = page.locator('[role="slider"]').first();
+      const today = await slider.getAttribute("aria-valuenow");
+      // Read down to a briefing, then jump straight back up.
+      await page
+        .locator('section[aria-labelledby="briefings-heading"] [id]')
+        .nth(2)
+        .scrollIntoViewIfNeeded();
+      await page.evaluate(() => window.scrollBy(0, 120));
+      await expect
+        .poll(() => slider.getAttribute("aria-valuenow"), { timeout: 5000 })
+        .not.toBe(today);
+      await page.evaluate(() =>
+        window.scrollTo({ top: 0, behavior: "instant" })
+      );
+      await expect
+        .poll(() => slider.getAttribute("aria-valuenow"), { timeout: 5000 })
+        .toBe(today);
+    });
+  });
+
   test.describe("round two", () => {
     test("on a phone, scrolling rocks the patch relief", async ({
       page,

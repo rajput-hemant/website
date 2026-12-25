@@ -60,30 +60,39 @@ export default async function AskPage() {
           aria-label="Ask a question"
           className="mt-12 scroll-mt-20"
         >
-          <div className="grid gap-8 lg:grid-cols-12 lg:items-start">
-            <Composer
-              handle={site.handle}
-              label="Ask a question"
-              placeholder="Write your request…"
-              expandedPlaceholder="A question, a thought, or just hello."
-              collapsible
-              className="lg:col-span-8"
-            />
-            <aside
-              aria-labelledby="how-heading"
-              className="border-t border-line-strong pt-4 lg:col-span-4"
-            >
-              <h2 id="how-heading" className="spec">
-                How the book works
-              </h2>
-              <ol className="mt-3 grid gap-2 text-sm leading-snug text-soft">
-                <li>1. Every note is read by hand before it appears.</li>
-                <li>2. I answer myself, under the same request.</li>
-                <li>
-                  3. Once approved, a question and its replies are public.
-                </li>
-              </ol>
-            </aside>
+          {/*
+           * The book beside the caseback it is cut into: the composer and
+           * how the book works on the left, the caseback on the right from
+           * the first screen, so the two read as one object.
+           */}
+          <div className="grid gap-x-12 gap-y-10 lg:grid-cols-12 lg:items-start">
+            <div className="grid gap-8 lg:col-span-7">
+              <Composer
+                handle={site.handle}
+                label="Ask a question"
+                placeholder="Write your request…"
+                expandedPlaceholder="A question, a thought, or just hello."
+                collapsible
+              />
+              <aside
+                aria-labelledby="how-heading"
+                className="border-t border-line-strong pt-4"
+              >
+                <h2 id="how-heading" className="spec">
+                  How the book works
+                </h2>
+                <ol className="mt-3 grid gap-2 text-sm leading-snug text-soft">
+                  <li>1. Every note is read by hand before it appears.</li>
+                  <li>2. I answer myself, under the same request.</li>
+                  <li>
+                    3. Once approved, a question and its replies are public.
+                  </li>
+                </ol>
+              </aside>
+            </div>
+            <div className="mx-auto w-full max-w-[30rem] lg:col-span-5">
+              <Caseback threads={items} total={total} />
+            </div>
           </div>
           <ModerationStrip className="mt-8" />
         </Container>
@@ -93,7 +102,7 @@ export default async function AskPage() {
           aria-labelledby="requests-heading"
           className="mt-section"
         >
-          <div className="grid items-center gap-x-14 gap-y-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)]">
+          <div>
             <div>
               <p className="spec">In the book</p>
               <h2
@@ -105,11 +114,10 @@ export default async function AskPage() {
               </h2>
               <p className="mt-5 max-w-[44ch] text-lead text-soft">
                 {total > 0
-                  ? "The newest questions are cut round the back of the case, newest outermost. Each line opens its thread; every one is in full below."
-                  : "Nothing is cut yet. The first question asked goes round the outer ring: write it in the book above."}
+                  ? "The newest questions are cut round the back of the case above, newest outermost. Each line opens its thread; every one is in full below."
+                  : "Nothing is cut yet. The first question asked goes round the caseback's outer ring: write it in the book above."}
               </p>
             </div>
-            <Caseback threads={items} total={total} />
           </div>
           <div className="mt-12">
             <PendingThreads publishedSlugs={items.map((item) => item.slug)} />

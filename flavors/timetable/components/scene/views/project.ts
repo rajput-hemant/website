@@ -1,3 +1,4 @@
+import { PUNCH_HOLES } from "@/flavors/timetable/components/about/punch-button";
 import {
   BoxGeometry,
   CylinderGeometry,
@@ -30,7 +31,7 @@ import {
 
 const TICKET = { w: 3.4, h: 1.8, d: 0.05 };
 /** Holes the ticket takes before it starts again from the first. */
-const HOLES = 6;
+const HOLES = PUNCH_HOLES;
 /** How long a punched chad takes to fall out of view. */
 const DROP = 0.12;
 

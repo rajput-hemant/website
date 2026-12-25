@@ -16,14 +16,11 @@ export type { SceneRoute };
 export function SceneSlot({
   route,
   caption,
-  compact = false,
   className,
 }: {
   route: SceneRoute;
   /** What the press does on this page; the home hero's when left out. */
   caption?: string;
-  /** In an inner sheet's rail: the callouts are dropped, the caption is shorter type. */
-  compact?: boolean;
   className?: string;
 }) {
   return (
@@ -39,11 +36,11 @@ export function SceneSlot({
           aria-hidden
           className="absolute inset-0 transition-opacity duration-(--duration-ui)"
         >
-          <ScenePoster route={route} callouts={!compact} />
+          <ScenePoster route={route} callouts />
         </div>
         <LazySceneLoader route={route} />
       </div>
-      {compact ? null : <SceneCallouts route={route} />}
+      <SceneCallouts route={route} />
       {caption ? (
         <figcaption aria-hidden className="mt-2 slug max-sm:hidden">
           {caption}

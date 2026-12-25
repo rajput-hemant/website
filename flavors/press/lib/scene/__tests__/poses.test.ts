@@ -1,9 +1,11 @@
 import {
   poses,
   posesFor,
+  pressShown,
   printFor,
   samePrint,
   type PrintItem,
+  type SceneRoute,
 } from "@/flavors/press/lib/scene/poses";
 import { describe, expect, it } from "vitest";
 
@@ -61,5 +63,21 @@ describe("printFor", () => {
       },
     ]).slug;
     expect(slug.length).toBeLessThanOrEqual("SIGNATURE  /  ".length + 28);
+  });
+});
+
+describe("pressShown", () => {
+  it("draws the press on the title sheet and the spoiled sheet only", () => {
+    expect(pressShown("home")).toBe(true);
+    expect(pressShown("notfound")).toBe(true);
+    for (const route of [
+      "projects",
+      "project",
+      "work",
+      "now",
+      "lab",
+    ] satisfies SceneRoute[]) {
+      expect(pressShown(route)).toBe(false);
+    }
   });
 });

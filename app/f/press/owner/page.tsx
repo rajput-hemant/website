@@ -26,7 +26,6 @@ export default function OwnerPage() {
         <InnerSheet
           route="owner"
           sheet={null}
-          caption="Fig. 2  The press, locked up until you sign in."
           head={
             <SheetHead
               sheet={null}

@@ -11,26 +11,40 @@ const importScene = () => import("./scene-root");
 /**
  * Renders inside the scene slot, next to its `[data-scene-poster]`: the host
  * the shared mount hook lends the session canvas to, plus the tilt button on
- * touch screens.
+ * touch screens. `bare` is a canopy without the indicator
+ * (`indicatorShown`): the host takes no pointer and offers no swing or
+ * tilt; it only lends the canvas to the page's own views.
  */
-export function SceneLoader({ route }: { route: SceneRoute }) {
+export function SceneLoader({
+  route,
+  bare = false,
+}: {
+  route: SceneRoute;
+  bare?: boolean;
+}) {
   const { rootRef, hostRef, live, canTilt, enableTilt } = useSceneMount(
     route,
     importScene
   );
+  const swing = live && !bare;
 
   return (
-    <div ref={rootRef} data-scene-root className="absolute inset-0">
+    <div
+      ref={rootRef}
+      data-scene-root
+      className={cn("absolute inset-0", bare && "pointer-events-none")}
+    >
       <div
         ref={hostRef}
         aria-hidden
-        data-cursor={live ? "Swing" : undefined}
+        data-cursor={swing ? "Swing" : undefined}
         className={cn(
-          "absolute inset-0 touch-pan-y",
-          live && "cursor-grab active:cursor-grabbing"
+          "absolute inset-0",
+          bare ? "pointer-events-none" : "touch-pan-y",
+          swing && "cursor-grab active:cursor-grabbing"
         )}
       />
-      {canTilt && (
+      {canTilt && !bare && (
         // A small plate clipped to the rail, clear of the board's face.
         <button
           type="button"

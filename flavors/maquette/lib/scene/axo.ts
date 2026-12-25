@@ -92,10 +92,21 @@ export function boundsOf(
     const w = ((near.cols + 2 * pad) * BAY) / 2;
     const d = ((near.rows + 2 * pad) * BAY) / 2;
     const top = blockFloor(near) + blockHeight(near) + LIFT + PIN_ROOM * 1.6;
+    // The frame also reaches the plinth's edge on the piece's nearer side
+    // (and its foot), so the piece is seen standing on its site, the
+    // model's edge in view, never a crop of card with no edge to read it
+    // by; and it never runs past the plinth into the empty room.
+    const plinth = plinthOf(site);
+    const hw = plinth.w / 2;
+    const hd = plinth.d / 2;
+    const x0 = Math.max(-hw, c.x < 0 ? Math.min(c.x - w, -hw) : c.x - w);
+    const x1 = Math.min(hw, c.x < 0 ? c.x + w : Math.max(c.x + w, hw));
+    const z0 = Math.max(-hd, c.z < 0 ? Math.min(c.z - d, -hd) : c.z - d);
+    const z1 = Math.min(hd, c.z < 0 ? c.z + d : Math.max(c.z + d, hd));
     const points: V3[] = [];
-    for (const x of [c.x - w, c.x + w])
-      for (const z of [c.z - d, c.z + d])
-        for (const y of [CARD, top]) points.push({ x, y, z });
+    for (const x of [x0, x1])
+      for (const z of [z0, z1])
+        for (const y of [-plinth.h, top]) points.push({ x, y, z });
     return points;
   }
   const tallest = board.blocks.reduce(

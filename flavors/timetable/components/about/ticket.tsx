@@ -3,13 +3,15 @@ import { SceneView } from "@/flavors/timetable/components/site/scene-view";
 import { TicketPoster } from "@/flavors/timetable/components/site/view-posters";
 import { cn } from "@/flavors/timetable/lib/utils";
 
+import { PunchButton } from "./punch-button";
+
 export type TicketField = { label: string; value: React.ReactNode };
 
 /**
  * About's ticket: who travels (the passenger), on what class (the
  * headline), from where, valid from when (the first role), with the bio as
  * the conditions of travel. The stub holds the 3D ticket, which the
- * "Punch the ticket" button punches. Card stock in both themes, so it
+ * "Punch the ticket" button punches, leaving its holes in a row on the stub. Card stock in both themes, so it
  * keeps the day ink (the bio's rich text reads the ink tokens); it tilts
  * toward a fine pointer.
  */
@@ -79,13 +81,7 @@ export function Ticket({
           poster={<TicketPoster />}
           className="h-28 w-full max-w-48"
         />
-        <button
-          type="button"
-          data-ticket-punch
-          className="min-h-11 rounded-md border-2 border-[#1b1a16] px-3 font-mono text-mono-xs font-bold tracking-[0.08em] uppercase fine:hover:bg-[#1b1a16] fine:hover:text-[#f1e7cc]"
-        >
-          Punch the ticket
-        </button>
+        <PunchButton />
       </div>
     </div>
   );

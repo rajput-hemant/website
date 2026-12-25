@@ -26,7 +26,6 @@ export default function LabPage() {
       <InnerSheet
         route="lab"
         sheet={4}
-        caption="Fig. 2  The press prints the test you point at."
         head={
           <SheetHead
             sheet={4}

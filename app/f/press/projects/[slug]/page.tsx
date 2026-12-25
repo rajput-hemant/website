@@ -58,7 +58,6 @@ export default async function ProjectPage({ params }: Props) {
       <InnerSheet
         route="project"
         sheet={2}
-        caption="Fig. 2  The press prints this signature."
         head={
           <SheetHead
             sheet={2}

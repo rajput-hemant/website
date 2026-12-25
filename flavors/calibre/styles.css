@@ -422,8 +422,21 @@
      a turned corner must never cover the buttons under the case. */
   .register-ring {
     pointer-events: none;
-    rotate: calc(var(--dial) * var(--step) * -1);
+    rotate: calc(var(--dial) * var(--step) * -1 + var(--nudge, 0deg));
     transition: rotate 420ms var(--ease-out);
+  }
+
+  /* Held, the ring follows the hand; the clicks between stones still animate. */
+  [data-band-drag] .register-ring {
+    transition-duration: 160ms;
+  }
+
+  /* The band says it turns: a fine pointer over it brightens the rim. */
+  @media (pointer: fine) {
+    [data-register-band]:hover .band,
+    [data-band-drag] .band {
+      filter: brightness(1.06);
+    }
   }
 
   .register-stone {
@@ -567,6 +580,23 @@
     transition: background-position 420ms var(--ease-out);
     box-shadow: 0 2px 6px rgb(0 0 0 / 0.35);
     touch-action: pan-y;
+  }
+
+  /*
+   * On a touch screen the crown keeps its drawn size but takes a thumb: a
+   * 48 by 64px target (a finger swipes it sideways), reaching in over the
+   * band rather than out past the page's margin.
+   */
+  @media (pointer: coarse) {
+    .register-crown::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: max(100%, 3rem);
+      height: max(100%, 4rem);
+      translate: -75% -50%;
+    }
   }
 
   [data-motion="off"] :is(.register-ring, .register-stone, .register-crown) {

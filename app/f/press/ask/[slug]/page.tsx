@@ -59,7 +59,6 @@ export default async function QuestionPage({
         <InnerSheet
           route="thread"
           sheet={7}
-          caption="Fig. 2  The press prints this query."
           head={
             <SheetHead
               sheet={7}

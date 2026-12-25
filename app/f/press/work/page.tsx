@@ -37,7 +37,6 @@ export default async function WorkPage() {
       <InnerSheet
         route="work"
         sheet={3}
-        caption="Fig. 2  The press prints the run you point at."
         head={
           <SheetHead
             sheet={3}
@@ -79,7 +78,7 @@ export default async function WorkPage() {
             className="mt-8 self-start max-xl:hidden xl:sticky xl:top-8 xl:col-start-2 xl:row-start-2"
             caption={
               <>
-                Fig. 3 &nbsp;The delivery pile: a sheet a run, as thick as it
+                Fig. 1 &nbsp;The delivery pile: a sheet a run, as thick as it
                 was long
               </>
             }

@@ -44,7 +44,6 @@ export default async function AskListPage({
         <InnerSheet
           route="ask"
           sheet={7}
-          caption="Fig. 2  The press prints the query you point at."
           head={
             <SheetHead
               sheet={7}

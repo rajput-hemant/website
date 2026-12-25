@@ -363,6 +363,20 @@
     fill: var(--color-signal);
   }
 
+  /* Now's log as burns on the axis: ink at rest, red at the cursor's month. */
+  .traj .burn {
+    fill: none;
+    stroke: var(--color-ink-soft);
+    stroke-width: 1.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .traj .burn.on {
+    stroke: var(--color-signal);
+    stroke-width: 2.2;
+  }
+
   /* A mission patch: the orbits turn 14 degrees when its card is pointed at. */
   .patch .pr {
     fill: none;
@@ -2146,6 +2160,41 @@
     }
   }
 
+  /*
+   * Few articles: each stand in use is drawn large, the free one beside it
+   * as a narrow bay, instead of a row of mostly empty stands.
+   */
+  .stands[data-few] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  @media (width >= 48rem) {
+    .stands[data-few="1"] {
+      grid-template-columns: minmax(0, 3fr) minmax(0, 1fr);
+    }
+
+    .stands[data-few="2"] {
+      grid-template-columns: repeat(2, minmax(0, 3fr)) minmax(0, 1fr);
+    }
+  }
+
+  /* Wide enough to read as the one stand, short enough to sit in a screen. */
+  .stands[data-few] > :not([data-empty]) .stand-bay {
+    aspect-ratio: 16 / 9;
+  }
+
+  @media (width >= 48rem) {
+    .stands[data-few] > [data-empty] {
+      display: grid;
+      grid-template-rows: minmax(0, 1fr) auto;
+      gap: 0.5rem;
+    }
+
+    .stands[data-few] > [data-empty] .stand-bay {
+      aspect-ratio: auto;
+    }
+  }
+
   .stand-fire {
     display: grid;
     gap: 0.5rem;
@@ -2312,5 +2361,61 @@
 
   to {
     clip-path: inset(0 0 0 0);
+  }
+}
+
+/*
+ * Ask's Fig. 1, the loop (`components/ask/loop-figure.tsx`): each leg in
+ * faint ink until it is picked, then in the signal red. A transmission
+ * sends one pulse up the uplink; with motion off it is not drawn.
+ */
+.loop-leg {
+  stroke: var(--color-ink-faint);
+  transition: stroke var(--duration-ui, 160ms) linear;
+}
+
+.loop-leg.is-lit {
+  stroke: var(--color-signal);
+}
+
+.loop-hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 18;
+  pointer-events: stroke;
+  cursor: pointer;
+}
+
+.loop-tag {
+  fill: var(--color-ink-soft);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.08em;
+}
+
+.loop-pulse {
+  display: none;
+  stroke: var(--color-signal);
+  stroke-linecap: round;
+  stroke-dasharray: 10 110;
+  stroke-dashoffset: 10;
+}
+
+[data-motion="on"] .loop-pulse {
+  display: inline;
+  animation: loop-pulse 1.4s var(--ease-out, ease-out) forwards;
+}
+
+@keyframes loop-pulse {
+  from {
+    stroke-dashoffset: 10;
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  to {
+    stroke-dashoffset: -100;
+    opacity: 0;
   }
 }

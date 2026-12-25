@@ -36,7 +36,6 @@ export default async function ProjectsPage() {
       <InnerSheet
         route="projects"
         sheet={2}
-        caption="Fig. 2  The press prints the signature you point at."
         head={
           <SheetHead
             sheet={2}
