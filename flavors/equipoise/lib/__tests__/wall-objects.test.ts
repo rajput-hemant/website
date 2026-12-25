@@ -23,11 +23,13 @@ import {
 } from "../stabile";
 
 describe("the stabile", () => {
-  it("gives a fin seen edge on a fingertip of room, before the fin it stands on", () => {
+  it("gives a fin seen edge on a fingertip of room where no fin is hit", () => {
     const wide = { left: 100, right: 220, top: 0, bottom: 100 };
     const sliver = { left: 200, right: 208, top: 10, bottom: 90 };
-    // A tap 14 px off the sliver, on the wide fin: the sliver takes it.
-    expect(pickFin([wide, sliver], 190, 50, 44, 0)).toBe(1);
+    // A tap 14 px off the sliver, on nothing: the sliver takes it.
+    expect(pickFin([wide, sliver], 190, 50, 44, null)).toBe(1);
+    // The same tap squarely on the wide fin: the fin under the finger.
+    expect(pickFin([wide, sliver], 190, 50, 44, 0)).toBe(0);
     // Well inside the wide fin, clear of the sliver's band: the fin hit.
     expect(pickFin([wide, sliver], 130, 50, 44, 0)).toBe(0);
     // A mouse is precise: a 16 px band only.

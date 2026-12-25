@@ -1041,6 +1041,73 @@ test.describe("equipoise: the stabile and the plumb line (about, resume)", () =>
     );
   });
 
+  test("a press squarely on a broad fin takes it, though a fin edge on stands beside it", async ({
+    page,
+    hasTouch,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await gotoSettled(page, "/about");
+    const stabile = page.getByRole("slider", {
+      name: "Turn the stabile of materials",
+    });
+    await stabile.scrollIntoViewIfNeeded();
+    // Half the band a narrow fin is widened to: 44 px by touch, 16 by mouse.
+    const band = hasTouch ? 22 : 8;
+    // Find a turn where a press on a broad fin's own paint also falls in the
+    // band of a fin seen nearly edge on.
+    let tried = 0;
+    for (let deg = 0; deg < 360 && tried < 3; deg += 6) {
+      const point = await stabile.evaluate(
+        (host, { turn, half }) => {
+          const turner = host.querySelector<HTMLElement>(".eq-stabile-turn");
+          turner?.style.setProperty("--turn", `${turn}deg`);
+          const plates = [
+            ...host.querySelectorAll<SVGSVGElement>(".eq-fin-plate[data-fin]"),
+          ];
+          for (const sliver of plates) {
+            if (sliver.hasAttribute("data-facing")) continue;
+            const thin = sliver.getBoundingClientRect();
+            if (thin.width >= half * 2) continue;
+            const middle = thin.left + thin.width / 2;
+            // Whole px: a tap is delivered rounded to them.
+            const top = Math.ceil(thin.top) + 4;
+            for (let y = top; y < thin.bottom - 4; y += 4) {
+              for (let dx = -half + 1; dx < half; dx += 1) {
+                const x = Math.round(middle + dx);
+                if (Math.abs(x - middle) >= half) continue;
+                const hit = document.elementFromPoint(x, y);
+                const broad = hit?.closest<SVGSVGElement>(".eq-fin-plate");
+                if (!broad || broad === sliver) continue;
+                if (broad.getBoundingClientRect().width < 60) continue;
+                // On the paint itself, not the margin round it.
+                const paint =
+                  broad.querySelector<SVGPathElement>(".eq-fin-hit");
+                const matrix = paint?.getScreenCTM();
+                if (!paint || !matrix) continue;
+                const local = new DOMPoint(x, y).matrixTransform(
+                  matrix.inverse()
+                );
+                if (!paint.isPointInFill(local)) continue;
+                return { fin: Number(broad.dataset.fin), x, y };
+              }
+            }
+          }
+          return null;
+        },
+        { turn: deg, half: band }
+      );
+      if (!point) continue;
+      tried++;
+      if (hasTouch) await page.touchscreen.tap(point.x, point.y);
+      else await page.mouse.click(point.x, point.y);
+      await expect(stabile, `broad fin at turn ${deg}`).toHaveAttribute(
+        "aria-valuenow",
+        String(point.fin + 1)
+      );
+    }
+    expect(tried, "some turn lays an edge-on band over a broad fin").toBe(3);
+  });
+
   test("the plumb line falls through the roles of its month by key and drag, swings, then rests", async ({
     page,
     hasTouch,

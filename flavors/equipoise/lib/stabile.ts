@@ -99,12 +99,12 @@ export type FinBox = {
 };
 
 /**
- * The fin a press at (`x`, `y`) means. A fin turned nearly edge on is a
- * sliver a fingertip can miss by a few px and land on the fin beside or
- * behind it, so every fin narrower than `minWidth` is widened to it, round
- * its middle, and a press in that band takes the nearest such fin. Failing
- * that, the fin the press actually hit (`direct`), then any fin whose box,
- * so widened, holds the press; else none.
+ * The fin a press at (`x`, `y`) means. The fin the press actually hit
+ * (`direct`) is what it means. A fin turned nearly edge on is a sliver a
+ * fingertip can miss by a few px, so when no fin was hit every fin narrower
+ * than `minWidth` is widened to it, round its middle, and a press in that
+ * band takes the nearest such fin, ahead of the other fins whose boxes,
+ * so widened, hold the press; else none.
  */
 export function pickFin(
   boxes: readonly FinBox[],
@@ -135,5 +135,5 @@ export function pickFin(
       anyGap = gap;
     }
   }
-  return narrow ?? direct ?? any;
+  return direct ?? narrow ?? any;
 }
