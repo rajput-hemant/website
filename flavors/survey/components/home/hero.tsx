@@ -16,6 +16,7 @@ import type { Profile } from "@/lib/data/types";
 import { formatMonthYear } from "@/lib/format";
 
 import { MapKey } from "./map-key";
+import { StripPan } from "./strip-pan";
 
 /**
  * The home page is the sheet itself: a title band, the relief map with its
@@ -79,7 +80,7 @@ export async function Hero({
       <div
         data-sheet-strip
         // The strip's edges fade, so a name cut by the screen's edge reads as running on, not clipped.
-        className="-mx-gutter overflow-x-auto overscroll-x-contain pt-3 [direction:rtl] max-md:mask-x-from-[calc(100%-1.5rem)] max-md:mask-x-to-100% md:mx-0 md:overflow-visible md:[direction:ltr] lg:self-start lg:pt-8"
+        className="-mx-gutter scroll-px-8 overflow-x-auto overscroll-x-contain pt-3 [direction:rtl] max-md:mask-x-from-[calc(100%-1.5rem)] max-md:mask-x-to-100% md:mx-0 md:overflow-visible md:[direction:ltr] lg:self-start lg:pt-8"
       >
         <div className="w-[158%] [direction:ltr] md:w-full">
           <SheetMap
@@ -92,14 +93,7 @@ export async function Hero({
         </div>
       </div>
 
-      <p
-        aria-hidden
-        className="caps mt-2 flex justify-between text-ink-faint md:hidden"
-      >
-        <span>← {relief.from}</span>
-        <span>Pan the sheet</span>
-        <span>{relief.to - 1} →</span>
-      </p>
+      <StripPan from={relief.from} to={relief.to - 1} />
 
       <aside
         aria-label="Sheet notes"

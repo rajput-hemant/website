@@ -1,0 +1,84 @@
+"use client";
+
+import * as React from "react";
+
+/**
+ * The folded sheet's pan keys on a phone: the strip opens on the coast
+ * (today), so the years west of it, where most sites stand, are a pan away.
+ * The two keys say so and pan it a screen at a time; a finger still drags
+ * the strip itself, and a key at the strip's end is marked as done.
+ */
+export function StripPan({ from, to }: { from: number; to: number }) {
+  const ref = React.useRef<HTMLDivElement>(null);
+  const [end, setEnd] = React.useState<"east" | "west" | null>("east");
+
+  const strip = React.useCallback(
+    () =>
+      ref.current
+        ?.closest("section")
+        ?.querySelector<HTMLElement>("[data-sheet-strip]") ?? null,
+    []
+  );
+
+  React.useEffect(() => {
+    const el = strip();
+    if (!el) return;
+    const read = () => {
+      // An rtl scroller: 0 at the east end, negative towards the west.
+      const span = el.scrollWidth - el.clientWidth;
+      if (span <= 1) setEnd(null);
+      else if (el.scrollLeft >= -1) setEnd("east");
+      else if (el.scrollLeft <= -span + 1) setEnd("west");
+      else setEnd(null);
+    };
+    read();
+    el.addEventListener("scroll", read, { passive: true });
+    return () => el.removeEventListener("scroll", read);
+  }, [strip]);
+
+  const pan = (dir: -1 | 1) => {
+    const el = strip();
+    if (!el) return;
+    const reduce = document.documentElement.dataset.motion !== "on";
+    el.scrollBy({
+      left: dir * el.clientWidth * 0.8,
+      behavior: reduce ? "auto" : "smooth",
+    });
+  };
+
+  const key =
+    "caps inline-flex min-h-11 items-center gap-1.5 px-1 text-ink-soft aria-disabled:text-ink-faint fine:hover:text-water";
+  return (
+    <div
+      ref={ref}
+      className="mt-1 flex items-center justify-between md:hidden"
+      data-print="hide"
+    >
+      <button
+        type="button"
+        aria-disabled={end === "west" || undefined}
+        aria-label={`Pan the sheet west, towards ${from}`}
+        onClick={() => {
+          if (end !== "west") pan(-1);
+        }}
+        className={key}
+      >
+        <span aria-hidden>←</span> {from}
+      </button>
+      <span aria-hidden className="caps text-ink-faint">
+        Pan the sheet
+      </span>
+      <button
+        type="button"
+        aria-disabled={end === "east" || undefined}
+        aria-label={`Pan the sheet east, towards ${to}`}
+        onClick={() => {
+          if (end !== "east") pan(1);
+        }}
+        className={key}
+      >
+        {to} <span aria-hidden>→</span>
+      </button>
+    </div>
+  );
+}
