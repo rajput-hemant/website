@@ -152,3 +152,5 @@ On by default; nothing plays before the first click. Every voice is synthesized 
 ## Print
 
 The resume prints on one A4 or Letter page with no type under 8pt, light in either theme, and shows the site address only when it is a public host. `e2e/contract-print.spec.ts` checks it.
+
+A project page prints in the day ink from either theme: the dark tokens apply to screens only, links print as words and addresses, and the platform arrows stay off paper.
