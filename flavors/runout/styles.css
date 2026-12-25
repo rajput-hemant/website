@@ -2603,7 +2603,9 @@
   }
 
   [data-motion="off"] .jukebox-45,
+  [data-motion="off"] .jukebox-mech[data-playing] .jukebox-45,
   [data-motion="off"] .mech-arm,
+  [data-motion="off"] .jukebox-mech[data-playing] .mech-arm,
   [data-motion="off"] .mech-edge {
     transition: none;
   }
@@ -2715,7 +2717,7 @@
   .cutting-room {
     display: grid;
     gap: 2rem 4rem;
-    align-items: end;
+    align-items: start;
   }
 
   @media (width >= 64rem) {
@@ -3035,8 +3037,16 @@
       transform: translateX(48px);
     }
 
-    .lathe-line {
+    /* As specific as the screen rule that shows the line, so only the
+       print line is on paper. */
+    .lathe-line[data-shown]:not([data-print-line]) {
       visibility: hidden;
+    }
+
+    /* 8pt or more on paper. */
+    .lathe-stamp {
+      font-size: 17.5px;
+      letter-spacing: 0.04em;
     }
 
     .lathe-line[data-print-line] {

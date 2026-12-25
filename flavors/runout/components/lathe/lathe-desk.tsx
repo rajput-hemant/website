@@ -88,7 +88,11 @@ export function LatheDesk({
   }, []);
 
   const stopRun = React.useCallback(() => {
-    if (frame.current !== 0) cancelAnimationFrame(frame.current);
+    if (frame.current !== 0) {
+      cancelAnimationFrame(frame.current);
+      // A run stopped by hand is no longer cutting; say nothing of it.
+      setStatus("");
+    }
     frame.current = 0;
     setRunning(false);
   }, []);

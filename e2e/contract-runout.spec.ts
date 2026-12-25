@@ -615,6 +615,26 @@ test.describe("runout: singles and the jukebox", () => {
     await expect(code).toHaveAttribute("aria-pressed", "false");
     await expect(display).not.toContainText("Playing");
   });
+
+  test("with motion off the 45 is simply on the deck", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await gotoSettled(page, "/now");
+    const code = page.getByRole("button", { name: /^Play A1$/ });
+    await code.click();
+    await expect(code).toHaveAttribute("aria-pressed", "true");
+    const running = await page.evaluate(
+      () =>
+        document
+          .getAnimations()
+          .filter(
+            (a) =>
+              a.effect instanceof KeyframeEffect &&
+              a.effect.target?.closest(".jukebox-mech") &&
+              a.playState === "running"
+          ).length
+    );
+    expect(running).toBe(0);
+  });
 });
 
 test.describe("runout: the cutting room and the inner sleeve", () => {
@@ -632,6 +652,10 @@ test.describe("runout: the cutting room and the inner sleeve", () => {
     // The poster: a blank lacquer, every band still to cut.
     await expect(line).toContainText("a blank lacquer");
     await expect(lathe.locator(".lathe-log li[data-cut]")).toHaveCount(0);
+    // On paper the resting page prints one line, not the shown one over it.
+    await page.emulateMedia({ media: "print" });
+    await expect(lathe.locator(".lathe-line:visible")).toHaveCount(1);
+    await page.emulateMedia({ media: "screen" });
     // The head by keys: in a step it cuts the first band.
     const head = page.getByRole("slider", { name: "Cutting head" });
     await head.focus();
@@ -655,6 +679,14 @@ test.describe("runout: the cutting room and the inner sleeve", () => {
     });
     await expect(head).toHaveValue("0");
     await expect(lathe).not.toHaveAttribute("data-cutting", /.*/);
+    // A run stopped by hand takes its "Cutting" with it.
+    await page.getByRole("button", { name: "New lacquer" }).click();
+    await page.getByRole("button", { name: /^Cut take 01$/ }).click();
+    const status = page.locator("[data-lathe-status]");
+    await expect(status).toContainText("Cutting");
+    await head.focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(status).toHaveText("");
     // At rest nothing runs.
     await expect
       .poll(
