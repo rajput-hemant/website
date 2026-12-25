@@ -597,8 +597,12 @@ test.describe("Ebru: the tool rest, the comb rack and the pattern book", () => {
       page.locator(".eb-bath .eb-stage").first().boundingBox(),
     ]);
     expect(r?.width ?? 0).toBeGreaterThan((stage?.width ?? 0) * 0.95);
-    const live = await rest.evaluate((el) => el.hasAttribute("data-rest-live"));
-    test.skip(!live, "the bath is kept still on this run");
+    const live = await rest
+      .and(page.locator("[data-rest-live]"))
+      .waitFor({ timeout: 20_000 })
+      .then(() => true)
+      .catch(() => false);
+    test.skip(!live, "No live bath in this browser");
     const comb = rest.getByRole("button", { name: "Comb", exact: true });
     await comb.click();
     await expect(comb).toHaveAttribute("aria-pressed", "true");
