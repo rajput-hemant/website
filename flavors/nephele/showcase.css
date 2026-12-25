@@ -3178,10 +3178,15 @@
     opacity: calc(var(--c, 1) * 0.42);
   }
 
+  /* A floor-coloured halo knocks a crossing track out behind the letters. */
   .nf-ch-tag,
   .nf-ch-name {
     fill: var(--ch-drop);
     opacity: var(--c, 1);
+    paint-order: stroke;
+    stroke: var(--ch-floor);
+    stroke-width: 4px;
+    stroke-linejoin: round;
   }
 
   .nf-ch-tag {
@@ -3254,7 +3259,7 @@
     display: grid;
     gap: 0.35rem;
     /* Room for a full expansion, so the caption below holds still. */
-    min-height: calc(3 * 1.75rem);
+    min-height: calc(3 * 2.75rem + 2 * 0.35rem);
   }
 
   .nf-ch-caught-list li {
@@ -3265,6 +3270,9 @@
   }
 
   .nf-ch-caught-list a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
     font-family: var(--font-display);
     font-style: italic;
     font-size: var(--text-h3);
@@ -3685,10 +3693,18 @@
 
   /* Under the glass: scorched, as the card's burn is, a bar at its edge. */
   .nf-cv [data-cv][data-current] {
+    position: relative;
     background-color: color-mix(in srgb, #d39a2c 13%, transparent);
-    box-shadow:
-      -0.5rem 0 0 0 color-mix(in srgb, #d39a2c 13%, transparent),
-      -0.75rem 0 0 0 #b8741c;
+    box-shadow: -0.5rem 0 0 0 color-mix(in srgb, #d39a2c 13%, transparent);
+  }
+
+  /* The bar stands outside the tint, clear of the date. */
+  .nf-cv [data-cv][data-current]::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 -0.75rem;
+    width: 0.25rem;
+    background: #b8741c;
   }
 
   /* Not begun yet at the glass's month: faded back, unburnt. */
@@ -3710,6 +3726,21 @@
     max-width: 18rem;
   }
 
+  /* The board's and the register's small figures print at 8pt or larger. */
+  .nf-pb-min,
+  .nf-pb-no {
+    font-size: 15px;
+  }
+
+  .nf-entry-seen {
+    font-size: 8pt;
+  }
+
+  /* The cases start the next sheet: no rule left on its own above them. */
+  .nf-cases {
+    border-top: 0;
+  }
+
   /* The chamber on paper: the tracks in ink on white, not a black disc. */
   .nf-ch {
     --ch-floor: #ffffff;
@@ -3720,8 +3751,38 @@
     break-inside: avoid;
   }
 
+  /* The jar beside the room's title, so both stay on the first sheet. */
+  .nf-room-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 24rem;
+    gap: 0 2rem;
+    align-items: start;
+  }
+
+  .nf-ch {
+    margin-top: 0;
+  }
+
+  .nf-case {
+    break-inside: avoid;
+  }
+
   .nf-ch-jar {
-    width: 16rem;
+    width: 100%;
+  }
+
+  /* The jar's lettering keeps to 8pt or larger at this size. */
+  .nf-ch-tag,
+  .nf-ch-year {
+    font-size: 18px;
+  }
+
+  .nf-ch-name {
+    font-size: 25px;
+  }
+
+  .nf-ch-work {
+    font-size: 21px;
   }
 
   .nf-ch-wall {

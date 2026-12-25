@@ -9,11 +9,12 @@ import {
   subscribeObserver,
   type Observation,
 } from "@/flavors/nephele/lib/atlas/observer";
+import { sunUp } from "@/flavors/nephele/lib/hour";
 
 /** The observer's line for one observation (null: the plate's standard morning). */
 function lineOf(seen: Observation | null): string {
   const clock = seen?.clock ?? "10:30";
-  const body = seen?.night ? "moon" : "sun";
+  const [hh = "10", mm = "30"] = clock.split(":");
   const deg = Math.round(seen?.light.elevation ?? 44);
   const side =
     (seen?.light.side ?? -0.5) < -0.15
@@ -21,17 +22,21 @@ function lineOf(seen: Observation | null): string {
       : (seen?.light.side ?? 0) > 0.15
         ? "right"
         : "behind";
-  return `Observed ${clock}, local time; the ${body} ${deg}° up, ${
-    side === "behind" ? "behind the observer" : `on the ${side}`
-  }`;
+  const where = side === "behind" ? "behind the observer" : `on the ${side}`;
+  // A height only for a sun the clock can have; the moon keeps no clock.
+  if (!seen?.night && sunUp(Number(hh) + Number(mm) / 60))
+    return `Observed ${clock}, local time; the sun ${deg}° up, ${where}`;
+  const lit = seen?.night ? "under the night sky" : "by the day lamp";
+  return `Observed ${clock}, local time; ${lit}, light ${where}`;
 }
 
 /**
  * The observer's note under the plate: the visitor's local time and where
  * the light stands, and the glow of the sun (or the moon) in the stage's
  * sky, set as custom properties on the root. On the server and before
- * hydration it reads the plate's standard morning, in the same number of
- * characters, so nothing moves when the clock arrives. Paper always
+ * hydration it reads the plate's standard morning, in the same shape, so
+ * nothing moves when the clock arrives. The sun's height is stated only
+ * when the clock can have it (`sunUp`), the moon's never. Paper always
  * carries the day plate (print resolves to the day's colours), so the
  * printed line is the day's at the same hour: never the moon under a
  * sunlit sky. Under a storm's own plate (`storm`) the light, its glow and

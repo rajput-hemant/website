@@ -286,6 +286,46 @@ export const roundsOf = (works: number, per = PER_EXPANSION) =>
   Math.max(1, Math.ceil(works / Math.max(1, per)));
 
 /**
+ * Where a crossing's name goes: inside the floor, back from where the ray
+ * leaves, set 14 units off the ray along its normal (the upper side) and
+ * reading away from it, so its own ray never runs through the letters.
+ */
+function labelOf(drops: readonly Drop[], width: number): Crossing["label"] {
+  const n = drops.length;
+  const spots = [n - 12, n - 18, n - 24, Math.floor(n / 2)];
+  let spare: Crossing["label"] | null = null;
+  for (const spot of spots) {
+    const k = Math.max(0, Math.min(n - 5, spot));
+    const a = drops[k];
+    const b = drops[k + 4];
+    if (!a || !b) continue;
+    const len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+    let nx = (b.y - a.y) / len;
+    let ny = -(b.x - a.x) / len;
+    if (ny > 0) {
+      nx = -nx;
+      ny = -ny;
+    }
+    const right = Math.abs(nx) > 0.25 ? nx > 0 : a.x < CH_C;
+    const x = a.x + nx * 14;
+    const y = a.y + ny * 14 + (Math.abs(nx) > 0.7 ? 5 : 0);
+    const label: Crossing["label"] = {
+      x: round1(x),
+      y: round1(y),
+      end: right ? "start" : "end",
+    };
+    if (inside(x + (right ? width : -width), y - 8, 4) && inside(x, y - 8, 4))
+      return label;
+    // No room there: the best so far is centred over the ray's far half.
+    spare ??= {
+      ...label,
+      x: round1(CH_C + (right ? -width / 2 : width / 2)),
+    };
+  }
+  return spare ?? { x: CH_C, y: CH_C, end: "start" };
+}
+
+/**
  * The works' rays, in the order given, `per` to an expansion. Each enters
  * at a point on the wall and crosses on a chord, the works of one
  * expansion spread round the wall so their rays do not lie on each other.
@@ -318,25 +358,7 @@ export function crossingsOf(
       spec.spread,
       spec.curl * sign
     );
-    // The name is set inside the floor, back from where the ray leaves,
-    // reading toward the centre.
-    const back = path.drops[Math.max(0, path.drops.length - 12)];
-    const bx = back?.x ?? CH_C;
-    const by = back?.y ?? CH_C;
-    const right = bx < CH_C;
-    const width = work.name.length * 8.4 + 44;
-    const nudge = right ? 10 : -10;
-    const fits = inside(bx + nudge + (right ? width : -width), by - 10, 4);
-    return {
-      slug: work.slug,
-      kind,
-      round,
-      drops: path.drops,
-      label: {
-        x: round1(fits ? bx + nudge : CH_C + (right ? -width / 2 : width / 2)),
-        y: round1(by - 10),
-        end: right ? "start" : "end",
-      },
-    };
+    const label = labelOf(path.drops, work.name.length * 8.4 + 44);
+    return { slug: work.slug, kind, round, drops: path.drops, label };
   });
 }

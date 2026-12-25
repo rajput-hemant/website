@@ -133,6 +133,33 @@ export function CloudChamber({
             <g className="nf-ch-fog">
               <Drops drops={fog} />
             </g>
+            {crossings.map((ray) => (
+              <g
+                key={ray.slug}
+                className="nf-ch-cross"
+                data-kind={ray.kind}
+                data-round={ray.round}
+                data-on={ray.round === 0 ? "" : undefined}
+              >
+                <Drops drops={ray.drops} />
+              </g>
+            ))}
+            {tracks.map((track) => (
+              <g
+                key={track.slug}
+                className="nf-ch-track"
+                data-kind={track.kind}
+                data-track={track.slug}
+              >
+                <Drops drops={track.drops} />
+                {track.rays.map((ray) => (
+                  <g key={ray.tag} className="nf-ch-ray">
+                    <Drops drops={ray.drops} />
+                  </g>
+                ))}
+              </g>
+            ))}
+            {/* The names last, so their halo knocks out any ray under them. */}
             {crossings.map((ray, i) => {
               const work = works[i];
               if (!work) return null;
@@ -140,11 +167,9 @@ export function CloudChamber({
                 <g
                   key={ray.slug}
                   className="nf-ch-cross"
-                  data-kind={ray.kind}
-                  data-round={ray.round}
+                  data-label-round={ray.round}
                   data-on={ray.round === 0 ? "" : undefined}
                 >
-                  <Drops drops={ray.drops} />
                   <text
                     x={ray.label.x}
                     y={ray.label.y}
@@ -166,22 +191,18 @@ export function CloudChamber({
                 <g
                   key={track.slug}
                   className="nf-ch-track"
-                  data-kind={track.kind}
-                  data-track={track.slug}
+                  data-track-label={track.slug}
                 >
-                  <Drops drops={track.drops} />
                   {track.rays.map((ray) => (
-                    <g key={ray.tag} className="nf-ch-ray">
-                      <Drops drops={ray.drops} />
-                      <text
-                        x={ray.x}
-                        y={ray.y}
-                        textAnchor={ray.end}
-                        className="nf-ch-tag"
-                      >
-                        {ray.tag}
-                      </text>
-                    </g>
+                    <text
+                      key={ray.tag}
+                      x={ray.x}
+                      y={ray.y}
+                      textAnchor={ray.end}
+                      className="nf-ch-tag"
+                    >
+                      {ray.tag}
+                    </text>
                   ))}
                   <text
                     x={track.label.x}

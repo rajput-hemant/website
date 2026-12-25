@@ -296,6 +296,27 @@ describe("the chamber's works and the letter's readings", () => {
     expect(crossingsOf(works)).toEqual(rays);
   });
 
+  test("a work's name stands clear of its own ray", async () => {
+    const { crossingsOf } = await import("@/flavors/nephele/lib/chamber");
+    const works = Array.from({ length: 12 }, (_, i) => ({
+      slug: `work-${i}`,
+      status: ["active", "wip", "archived"][i % 3] ?? "active",
+      name: "Infinitunes",
+    }));
+    for (const { drops, label } of crossingsOf(works)) {
+      const width = "Infinitunes".length * 8.4 + 44;
+      const from = label.end === "start" ? label.x : label.x - width;
+      const across = drops.filter(
+        (d) =>
+          d.x > from &&
+          d.x < from + width &&
+          d.y > label.y - 12 &&
+          d.y < label.y
+      );
+      expect(across).toEqual([]);
+    }
+  });
+
   test("a reading a sentence, and a long sentence again every 140 characters", async () => {
     const { draftReadings, readingsAt, stepFor } =
       await import("@/flavors/nephele/lib/pibal");
@@ -318,6 +339,19 @@ describe("the chamber's works and the letter's readings", () => {
     expect(evening.warm).toBeGreaterThan(0.5);
     expect(hourOf("16:50", true).warm).toBe(0);
     expect(evening.line).toMatch(/^Read at 16:50 local time, the sun \d+° up$/);
-    expect(hourOf("23:10", true).line).toMatch(/the moon/);
+  });
+
+  test("the hour note never states a height the clock cannot have", async () => {
+    const { hourOf } = await import("@/flavors/nephele/lib/hour");
+    for (const clock of ["02:31", "06:59", "17:01", "23:10"])
+      expect(hourOf(clock, false).line).toBe(
+        `Read at ${clock} local time, by the day lamp`
+      );
+    for (const clock of ["13:10", "23:10"])
+      expect(hourOf(clock, true).line).toBe(
+        `Read at ${clock} local time, under the night sky`
+      );
+    for (const clock of ["07:00", "17:00"])
+      expect(hourOf(clock, false).line).toMatch(/the sun \d+° up$/);
   });
 });

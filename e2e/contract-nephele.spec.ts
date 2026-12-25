@@ -633,6 +633,17 @@ test.describe("Nephele", () => {
     await expect(range).toBeHidden();
   });
 
+  test("the hour note claims no sun the clock cannot have", async ({
+    page,
+  }) => {
+    await page.clock.setFixedTime(new Date("2026-06-01T02:31:00"));
+    await page.emulateMedia({ colorScheme: "light" });
+    await gotoSettled(page, "/lab");
+    await expect(
+      page.locator("[data-hour-note] [data-hour-screen]").first()
+    ).toHaveText("Read at 02:31 local time, by the day lamp");
+  });
+
   test("the pilot balloon fills with the letter and goes up when it is sent", async ({
     page,
   }) => {

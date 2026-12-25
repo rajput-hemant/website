@@ -41,7 +41,9 @@ export function bindChamber(root: HTMLElement): () => void {
   // The register's works caught on this expansion: relaxing the chamber
   // below the threshold clears it, and the next expansion catches the
   // next few (they are switched while nothing shows, so they condense).
-  const crossings = [...root.querySelectorAll<SVGGElement>("[data-round]")];
+  const crossings = [
+    ...root.querySelectorAll<SVGGElement>("[data-round], [data-label-round]"),
+  ];
   const caught = [...root.querySelectorAll<HTMLElement>("[data-ch-caught]")];
   const count = root.querySelector<HTMLElement>("[data-ch-round]");
   const rounds = Number(
@@ -51,7 +53,10 @@ export function bindChamber(root: HTMLElement): () => void {
   const showRound = (next: number) => {
     round = next;
     for (const g of crossings)
-      g.toggleAttribute("data-on", Number(g.dataset.round) === round);
+      g.toggleAttribute(
+        "data-on",
+        Number(g.dataset.round ?? g.dataset.labelRound) === round
+      );
     for (const li of caught) li.hidden = Number(li.dataset.chCaught) !== round;
     if (count) count.textContent = String(round + 1);
   };
@@ -151,8 +156,11 @@ export function bindChamber(root: HTMLElement): () => void {
   // A study's case marks its track while it is hovered or focused.
   const cases = [...document.querySelectorAll<HTMLElement>("[data-track-for]")];
   const mark = (slug: string, on: boolean) => {
-    for (const t of root.querySelectorAll<SVGGElement>("[data-track]"))
-      if (t.dataset.track === slug) t.toggleAttribute("data-hover", on);
+    for (const t of root.querySelectorAll<SVGGElement>(
+      "[data-track], [data-track-label]"
+    ))
+      if ((t.dataset.track ?? t.dataset.trackLabel) === slug)
+        t.toggleAttribute("data-hover", on);
   };
   const offs = cases.map((c) => {
     const slug = c.dataset.trackFor ?? "";
