@@ -141,6 +141,8 @@ Reduced motion renders each part's final pose with no lean or spring. Sounds reu
 - **Footer (rear panel).** Auxiliary channels (Now, Ask, Resume, RSS), the visit counter as six seven-segment digits (dark under "Counting" until it knows, and under "No carrier" with no counter service), the Service switches (3D parts, Sound, Keys 0-4, and Haptics on coarse pointers) and the serial line with Change edition.
 - The edition has `/about` and redirects `/changelog` to `/now#log`. Unknown paths render "No signal on this channel".
 
+Below 640px the Projects key folds into a "Key" disclosure. In print the console strips wrap five to a row.
+
 ## Motion
 
 - Sprung detents with slight overshoot (knob and CSS), 150ms lamp fades, a 1.8s blink only for work in progress (stepped, not faded: a smooth pulse repainted every frame and, on software GL, held the bench's first pixel copy for seconds), 80ms key presses, a short fade on route change.

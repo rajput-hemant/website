@@ -177,8 +177,11 @@ test.describe("surface: the console", () => {
 
   test("the faders' scale is lettered in years, and the key says what it reads", async ({
     page,
+    isMobile,
   }) => {
     await gotoSettled(page, "/projects");
+    // On a phone the key is folded away.
+    if (isMobile) await page.locator("summary", { hasText: "Key" }).click();
     const years = projects.flatMap((p) => (p.year != null ? [p.year] : []));
     const first = Math.min(...years);
     await expect(
@@ -189,6 +192,18 @@ test.describe("surface: the console", () => {
     await expect(page.getByRole("list", { name: "Console key" })).toContainText(
       `Fader: year built, ${first} at the foot`
     );
+  });
+
+  test("on a phone the console key is folded away until asked for", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, "phones only");
+    await gotoSettled(page, "/projects");
+    const key = page.getByRole("list", { name: "Console key" });
+    await expect(key).toBeHidden();
+    await page.locator("summary", { hasText: "Key" }).click();
+    await expect(key).toBeVisible();
   });
 
   test("on a touch screen the knob's grip is ringed", async ({

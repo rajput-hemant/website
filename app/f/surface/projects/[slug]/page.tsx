@@ -121,11 +121,13 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
         </div>
       </header>
 
-      <div className="grid items-start gap-8 lg:grid-cols-[17rem_minmax(0,1fr)] xl:gap-12">
+      {/* The rail after the notes sits in their column, under them, so a tall
+          rack leaves no band above it. */}
+      <div className="grid items-start gap-8 lg:grid-cols-[17rem_minmax(0,1fr)] lg:grid-rows-[auto_1fr] xl:gap-x-12">
         {/* On phones the notes come first; the rack follows them. */}
         <aside
           aria-labelledby="spec"
-          className="solo-rack max-lg:order-2 lg:sticky lg:top-[calc(var(--header-height)+1rem)]"
+          className="solo-rack max-lg:order-2 lg:sticky lg:top-[calc(var(--header-height)+1rem)] lg:col-start-1 lg:row-span-2 lg:row-start-1"
         >
           <SharedTransition
             name={transitionName("preset", project.slug)}
@@ -170,7 +172,7 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
           </div>
         </aside>
 
-        <div className="min-w-0 max-lg:order-1">
+        <div className="min-w-0 max-lg:order-1 lg:col-start-2 lg:row-start-1">
           {project.image && (
             <figure className="mod mb-6 p-3">
               <div className="glass overflow-hidden p-1.5">
@@ -266,57 +268,61 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
             </section>
           )}
         </div>
-      </div>
 
-      <nav
-        aria-label="Other presets"
-        data-print="hide"
-        className="seam-t mt-16 grid grid-cols-2 items-center gap-3 pt-6 sm:flex sm:flex-wrap sm:justify-between"
-      >
-        {prev ? (
-          <Link
-            href={`/projects/${prev.slug}`}
-            transitionTypes={backTypes()}
-            className="key justify-self-start text-left"
-          >
-            <span aria-hidden>←</span> {pad2(index)} {prev.name}
-          </Link>
-        ) : (
-          <span />
-        )}
-        <div className="col-span-2 row-start-2 flex items-center justify-center gap-3">
-          <span className="grid justify-items-center gap-0.5">
-            <NavToggle
-              key={project.slug}
-              prev={prev && `/projects/${prev.slug}`}
-              next={next && `/projects/${next.slug}`}
-            />
-            <span
-              aria-hidden
-              className="legend flex w-32 justify-between px-2 text-[0.625rem]"
+        <nav
+          aria-label="Other presets"
+          data-print="hide"
+          className="seam-t mt-8 grid grid-cols-2 items-center gap-3 pt-6 max-lg:order-3 sm:flex sm:flex-wrap sm:justify-between lg:col-start-2 lg:row-start-2"
+        >
+          {prev ? (
+            <Link
+              href={`/projects/${prev.slug}`}
+              transitionTypes={backTypes()}
+              className="key justify-self-start text-left"
             >
-              <span>Prev</span>
-              <span>Next</span>
+              <span aria-hidden>←</span> {pad2(index)} {prev.name}
+            </Link>
+          ) : (
+            <span />
+          )}
+          <div className="col-span-2 row-start-2 flex items-center justify-center gap-3">
+            <span className="grid justify-items-center gap-0.5">
+              <NavToggle
+                key={project.slug}
+                prev={prev && `/projects/${prev.slug}`}
+                next={next && `/projects/${next.slug}`}
+              />
+              <span
+                aria-hidden
+                className="legend flex w-32 justify-between px-2 text-[0.625rem]"
+              >
+                <span>Prev</span>
+                <span>Next</span>
+              </span>
             </span>
-          </span>
-          <Link href="/projects" transitionTypes={backTypes()} className="key">
-            All presets
-          </Link>
-        </div>
-        {next ? (
-          <Link
-            href={`/projects/${next.slug}`}
-            transitionTypes={forwardTypes()}
-            className="key justify-self-end text-right"
-          >
-            {pad2(index + 2)} {next.name} <span aria-hidden>→</span>
-          </Link>
-        ) : (
-          <Legend as="span" className="self-center justify-self-end">
-            Last preset
-          </Legend>
-        )}
-      </nav>
+            <Link
+              href="/projects"
+              transitionTypes={backTypes()}
+              className="key"
+            >
+              All presets
+            </Link>
+          </div>
+          {next ? (
+            <Link
+              href={`/projects/${next.slug}`}
+              transitionTypes={forwardTypes()}
+              className="key justify-self-end text-right"
+            >
+              {pad2(index + 2)} {next.name} <span aria-hidden>→</span>
+            </Link>
+          ) : (
+            <Legend as="span" className="self-center justify-self-end">
+              Last preset
+            </Legend>
+          )}
+        </nav>
+      </div>
     </Page>
   );
 }

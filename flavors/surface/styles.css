@@ -586,10 +586,15 @@
     scale: 0.94 1;
   }
 
+  /* The switch is 18px tall; its hit area is 24px, and 44px for a finger. */
+  .slide::before {
+    content: "";
+    position: absolute;
+    inset: -3px -4px;
+  }
+
   @media (pointer: coarse) {
     .slide::before {
-      content: "";
-      position: absolute;
       inset: -13px -4px;
     }
   }
@@ -1143,6 +1148,11 @@
   }
 
   .jack[aria-pressed="true"] .jack-label {
+    background: color-mix(
+      in oklab,
+      var(--color-signal) 14%,
+      var(--color-plate-2)
+    );
     font-weight: 600;
   }
 
@@ -1220,7 +1230,7 @@
     z-index: 20;
     padding: 0.0625rem 0.25rem;
     border-radius: 3px;
-    background: color-mix(in oklab, var(--color-plate-2) 88%, transparent);
+    background: var(--color-plate-2);
   }
 
   /* Phones and tablets: what the patched jack lit, docked over the select bank. */
@@ -1863,6 +1873,19 @@
 
   body {
     padding-bottom: 0;
+  }
+
+  /* The console's strips wrap on paper instead of running off the page. */
+  .console-row {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    row-gap: 0.75rem;
+    overflow: visible;
+  }
+
+  /* Nothing on paper under 8pt. */
+  .text-\[0\.59375rem\] {
+    font-size: 8pt;
   }
 }
 
