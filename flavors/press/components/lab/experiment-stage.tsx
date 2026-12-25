@@ -52,10 +52,8 @@ export function ExperimentStage({
   const live = show && ready;
   // The stage has its own WebGL context: the press's views rest as posters
   // (frames 0) until it is paused or back on its poster. The hold starts as
-  // soon as the stage is going to run, before its canvas exists: a press
-  // frame drawn while the field settles (the session mounting or its views
-  // changing) also steps the stage's root outside its own loop, which
-  // leaves the field frozen half-settled, so the two never overlap.
+  // soon as the stage is going to run, before its canvas exists, to save the
+  // session's draws while the stage starts.
   React.useEffect(() => (show ? pauseScene() : undefined), [show]);
   const note = paused
     ? "Motion paused"
