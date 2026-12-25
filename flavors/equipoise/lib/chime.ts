@@ -38,6 +38,8 @@ export type Tube = {
   x: number;
   /** Detune of its note in cents from the shortest tube's (always <= 0): about two and a half octaves at most. */
   detune: number;
+  /** The same as a frequency ratio to the shortest tube's note, (shortest / length) squared: what the sound engine takes. */
+  ratio: number;
 };
 
 const words = (text: string) => text.trim().split(/\s+/).filter(Boolean).length;
@@ -56,6 +58,7 @@ export function tubes(lines: readonly string[]): Tube[] {
       length,
       x: i * PITCH,
       detune: 2400 * Math.log2(SHORTEST / length),
+      ratio: (SHORTEST / length) ** 2,
     };
   });
 }

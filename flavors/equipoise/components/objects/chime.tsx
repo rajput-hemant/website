@@ -24,7 +24,7 @@ const sound = async () => {
     import("@/lib/sound"),
     import("@/flavors/equipoise/lib/sound/voices"),
   ]);
-  return { playVoice, chime: voices.chime };
+  return { playVoice, tube: voices.tube };
 };
 
 /** Room either side of the outer tubes, and above them for the bar and strings, in px. */
@@ -59,9 +59,10 @@ export function Chime({ lines }: { lines: readonly string[] }) {
         host.current?.querySelectorAll<HTMLElement>("[data-tube]")[index];
       if (!tube || !el) return;
       if (soundOn()) {
-        void sound().then(({ playVoice, chime }) =>
-          playVoice(chime, {
-            detune: tube.detune,
+        // The engine takes a frequency ratio, not cents.
+        void sound().then(({ playVoice, tube: voice }) =>
+          playVoice(voice, {
+            detune: tube.ratio,
             gain: 0.4 + 0.6 * strength,
           })
         );

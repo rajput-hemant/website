@@ -230,6 +230,10 @@ describe("the wind chime", () => {
     expect(list[2]?.length).toBeLessThan(LONGEST);
     expect(list[0]?.detune).toBeCloseTo(0, 9);
     expect(list[1]?.detune).toBeLessThan(list[2]?.detune ?? 0);
+    // The engine's ratio: 1 for the shortest, a quarter (two octaves down) for one twice as long.
+    expect(list[0]?.ratio).toBeCloseTo(1, 9);
+    expect(list[1]?.ratio).toBeCloseTo((SHORTEST / LONGEST) ** 2, 9);
+    list.forEach((t) => expect(t.ratio).toBeCloseTo(2 ** (t.detune / 1200), 9));
     expect(list.map((t) => t.x)).toEqual([0, PITCH, 2 * PITCH]);
     expect(tubes(["same", "same"]).map((t) => t.length)).toEqual([
       LONGEST,

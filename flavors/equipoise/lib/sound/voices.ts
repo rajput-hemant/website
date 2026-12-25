@@ -6,7 +6,8 @@ import type { Voice } from "@/lib/sound";
  * way a mobile sounds when two of its leaves touch. Gains stay at or under
  * 0.12.
  */
-export type VoiceName = "tap" | "pluck" | "lamp" | "draught" | "chime" | "hang";
+export type VoiceName =
+  "tap" | "pluck" | "lamp" | "draught" | "chime" | "tube" | "hang";
 
 export const voices: Record<VoiceName, Voice> = {
   /* Links: a fingertip on a painted sheet, a dull little knock. */
@@ -111,6 +112,40 @@ export const voices: Record<VoiceName, Voice> = {
         decay: 0.24,
         delay: 0.12,
         gain: 0.7,
+      },
+    ],
+  },
+  /*
+   * A tube of the wind chime: a free steel tube rings at partials 1, 2.76
+   * and 5.40 of its fundamental (a free bar's modes), the upper ones dying
+   * first. Tuned per tube by the chime (`detune`, from its length).
+   */
+  tube: {
+    gain: 0.07,
+    layers: [
+      {
+        kind: "osc",
+        type: "sine",
+        freq: [1320, 1320],
+        attack: 0.002,
+        decay: 1.1,
+        gain: 1,
+      },
+      {
+        kind: "osc",
+        type: "sine",
+        freq: [3638, 3638],
+        attack: 0.002,
+        decay: 0.55,
+        gain: 0.42,
+      },
+      {
+        kind: "osc",
+        type: "sine",
+        freq: [7133, 7133],
+        attack: 0.001,
+        decay: 0.22,
+        gain: 0.16,
       },
     ],
   },

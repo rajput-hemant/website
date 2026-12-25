@@ -11,7 +11,7 @@ const el = (html: string) => {
 };
 
 describe("equipoise voices", () => {
-  it("has six quiet voices and no stamp or pencil", () => {
+  it("has seven quiet voices and no stamp or pencil", () => {
     expect(Object.keys(voices).sort()).toEqual([
       "chime",
       "draught",
@@ -19,10 +19,12 @@ describe("equipoise voices", () => {
       "lamp",
       "pluck",
       "tap",
+      "tube",
     ]);
-    for (const voice of Object.values(voices)) {
+    for (const [name, voice] of Object.entries(voices)) {
       expect(voice.gain).toBeLessThanOrEqual(0.12);
-      expect(voice.layers.length).toBeLessThanOrEqual(2);
+      // Only a chime tube rings with three partials.
+      expect(voice.layers.length).toBeLessThanOrEqual(name === "tube" ? 3 : 2);
     }
   });
 
