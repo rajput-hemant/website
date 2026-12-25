@@ -670,6 +670,52 @@ test.describe("equipoise: the small objects (ask, lab, now)", () => {
     );
   });
 
+  test("the chime's sound switch shows and sets the visitor's sound", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/now");
+    const html = page.locator("html");
+    const toggle = page.getByRole("switch", { name: "Sound" });
+    const was = await html.getAttribute("data-sound");
+    await expect(toggle).toHaveAttribute("aria-checked", String(was === "on"));
+    await toggle.click();
+    await expect(html).toHaveAttribute(
+      "data-sound",
+      was === "on" ? "off" : "on"
+    );
+    await expect(toggle).toHaveAttribute("aria-checked", String(was !== "on"));
+    await toggle.click();
+    await expect(html).toHaveAttribute("data-sound", was ?? "on");
+  });
+
+  test("each study on the rail hangs as a pair with its balance toy", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/lab");
+    const pairs = page.locator(".eq-rail-pair");
+    const count = await pairs.count();
+    expect(count).toBeGreaterThan(0);
+    for (let i = 0; i < count; i++) {
+      const pair = pairs.nth(i);
+      await expect(pair.locator("a[href^='/lab/']")).toHaveCount(1);
+      await expect(
+        pair.getByRole("button", { name: /^Rock the balance toy for / })
+      ).toHaveCount(1);
+    }
+    const width = page.viewportSize()?.width ?? 0;
+    if (width >= 1024) {
+      // Side by side: the toy's shelf starts level with the still, to its right.
+      const [still, shelf] = await Promise.all([
+        pairs.first().locator(".eq-rail-picture").boundingBox(),
+        pairs.first().locator(".eq-shelf").boundingBox(),
+      ]);
+      expect(shelf?.x ?? 0).toBeGreaterThan(
+        (still?.x ?? 0) + (still?.width ?? 0)
+      );
+      expect(Math.abs((shelf?.y ?? 0) - (still?.y ?? 0))).toBeLessThan(2);
+    }
+  });
+
   test("a vertical swipe that starts on an object scrolls the page", async ({
     page,
     hasTouch,
@@ -801,7 +847,7 @@ test.describe("equipoise: the stabile and the plumb line (about, resume)", () =>
     const stabile = page.getByRole("slider", {
       name: "Turn the stabile of materials",
     });
-    const label = page.locator(".eq-stabile-label > .is-on");
+    const label = page.locator(".eq-stabile-label li.is-on");
     await stabile.scrollIntoViewIfNeeded();
     await expect(stabile).toHaveAttribute(
       "aria-valuemax",
@@ -923,6 +969,76 @@ test.describe("equipoise: the stabile and the plumb line (about, resume)", () =>
         await expect(stabile).toHaveAttribute("aria-valuenow", String(fin + 1));
       }
     }
+  });
+
+  test("a fin seen edge on takes a tap beside it, and a group in the list turns its fin round", async ({
+    page,
+    hasTouch,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await gotoSettled(page, "/about");
+    const stabile = page.getByRole("slider", {
+      name: "Turn the stabile of materials",
+    });
+    await stabile.scrollIntoViewIfNeeded();
+    // The hint above never sits under the slider's focus ring.
+    const hintBottom = await page
+      .locator("#materials-heading")
+      .evaluate(
+        (h) =>
+          h.parentElement?.nextElementSibling?.getBoundingClientRect().bottom ??
+          0
+      );
+    const top = (await stabile.boundingBox())?.y ?? 0;
+    expect(top - hintBottom).toBeGreaterThanOrEqual(12);
+    // Stand the stabile where some fin is nearly edge on (motion off, so the
+    // turn is at once), then tap just off that fin's middle.
+    let found = false;
+    for (let deg = 0; deg < 360 && !found; deg += 6) {
+      const sliver = await stabile.evaluate((host, turn) => {
+        const turner = host.querySelector<HTMLElement>(".eq-stabile-turn");
+        turner?.style.setProperty("--turn", `${turn}deg`);
+        const plates = [
+          ...host.querySelectorAll<SVGSVGElement>(".eq-fin-plate[data-fin]"),
+        ];
+        for (const plate of plates) {
+          if (plate.hasAttribute("data-facing")) continue;
+          const box = plate.getBoundingClientRect();
+          if (box.width >= 12) continue;
+          return {
+            fin: Number(plate.dataset.fin),
+            x: box.left + box.width / 2,
+            y: box.top + box.height / 2,
+          };
+        }
+        return null;
+      }, deg);
+      if (!sliver) continue;
+      found = true;
+      // A fingertip 14 px off its middle, a mouse 6 px.
+      if (hasTouch) await page.touchscreen.tap(sliver.x + 14, sliver.y);
+      else await page.mouse.click(sliver.x + 6, sliver.y);
+      await expect(stabile).toHaveAttribute(
+        "aria-valuenow",
+        String(sliver.fin + 1)
+      );
+    }
+    expect(found, "some turn shows a fin edge on").toBe(true);
+    // The list beside it: each group turns its fin square and is marked.
+    const count = skills.length;
+    const rows = page.locator(".eq-stabile-row");
+    await expect(rows).toHaveCount(count);
+    const last = rows.nth(count - 1);
+    if (hasTouch) await last.tap();
+    else await last.click();
+    await expect(stabile).toHaveAttribute("aria-valuenow", String(count));
+    await expect(page.locator(".eq-stabile-label li.is-on")).toContainText(
+      lastGroup?.title ?? ""
+    );
+    await expect(page.locator(".eq-fin-plate[data-facing]")).toHaveAttribute(
+      "data-fin",
+      String(count - 1)
+    );
   });
 
   test("the plumb line falls through the roles of its month by key and drag, swings, then rests", async ({
